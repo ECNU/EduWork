@@ -240,6 +240,7 @@ function providerFetch(options = {}) {
       const atHash = createHash('sha256').update(accessToken).digest().subarray(0, 16).toString('base64url')
       return Response.json({
         access_token: accessToken, refresh_token: 'refresh-token', token_type: 'Bearer', expires_in: 3600,
+        ...(options.tokenResponse ?? {}),
         id_token: jwt(privateKey, {
           iss: profile.oidc.issuer, aud: options.audience ?? profile.oidc.clientId,
           ...(options.azp === undefined ? {} : { azp: options.azp }), sub: subject, nonce: currentNonce, at_hash: atHash,
@@ -370,3 +371,84 @@ for (const suffix of ['', '&iss=', '&iss=https://wrong.example', '&iss=https://i
     assert.ok(!provider.calls.some(call => call.target.startsWith('https://tokens.example.net/oauth/token')))
   })
 }
+
+async function signInForScopes(state, provider) {
+  const authorization = new URL((await state.backend.begin(profile.id)).authorizationURL)
+  provider.setNonce(authorization.searchParams.get('nonce'))
+  const response = callbackResponse()
+  await state.route().handler({ url: `/oauth/callback?code=x&state=${authorization.searchParams.get('state')}` }, response)
+  return response
+}
+
+for (const scope of ['openid profile offline_access', 'openid']) {
+  test('standard login persists the returned grant across backend restart: ' + scope, async () => {
+    const provider = providerFetch({ tokenResponse: { scope } }), state = harness(provider.fetch)
+    assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+    assert.deepEqual(JSON.parse(state.secrets.get(sessionRef(profile))).scopes, scope.split(' '))
+    const restarted = new WebOidcBackend(state.ctx, new Map([[profile.id, profile]]), {}, { fetch: provider.fetch })
+    assert.deepEqual((await restarted.accountAuthorization(profile.id)).scopes, scope.split(' '))
+  })
+}
+
+test('a fresh omitted scope uses only the scopes sent in that authorization flow', async () => {
+  const provider = providerFetch(), state = harness(provider.fetch)
+  const authorization = new URL((await state.backend.begin(profile.id)).authorizationURL)
+  provider.setNonce(authorization.searchParams.get('nonce'))
+  state.backend.profiles.set(profile.id, normalizeEnterpriseProfile({ ...raw, oidc: { ...raw.oidc, scopes: [...raw.oidc.scopes, 'example.extra'] } }))
+  const response = callbackResponse()
+  await state.route().handler({ url: `/oauth/callback?code=x&state=${authorization.searchParams.get('state')}` }, response)
+  assert.match(response.headers.location, /dsh_oidc=connected/)
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, authorization.searchParams.get('scope').split(' '))
+})
+
+test('standard refresh replaces a narrowed grant and retains it when a later response omits scope', async () => {
+  const options = { tokenResponse: { scope: 'openid profile' } }
+  const provider = providerFetch(options), state = harness(provider.fetch)
+  assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+  options.tokenResponse = { scope: 'openid' }
+  state.backend.now = () => Date.now() + 3600_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, ['openid'])
+  assert.deepEqual(JSON.parse(state.secrets.get(sessionRef(profile))).scopes, ['openid'])
+  options.tokenResponse = {}
+  state.backend.now = () => Date.now() + 7200_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, ['openid'])
+  const refreshes = provider.calls.filter(call => call.init.body?.get('grant_type') === 'refresh_token')
+  assert.equal(refreshes.length, 2)
+  assert.ok(refreshes.every(call => !call.init.body.has('scope')), 'renewal must not request configured or additional scopes')
+})
+
+test('legacy sessions remain usable with unknown scopes until the provider explicitly returns a grant', async () => {
+  const options = { tokenResponse: { scope: 'openid' } }
+  const provider = providerFetch(options), state = harness(provider.fetch)
+  assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+  const saved = JSON.parse(state.secrets.get(sessionRef(profile)))
+  delete saved.scopes
+  state.secrets.set(sessionRef(profile), JSON.stringify(saved))
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, [])
+  options.tokenResponse = {}
+  state.backend.now = () => Date.now() + 3600_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, [])
+  assert.equal(Object.hasOwn(JSON.parse(state.secrets.get(sessionRef(profile))), 'scopes'), false)
+  assert.equal((await state.backend.status(profile.id)).state, 'connected')
+  options.tokenResponse = { scope: 'openid' }
+  state.backend.now = () => Date.now() + 7200_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, ['openid'])
+})
+
+test('invalid token scope is rejected before login or refresh can persist it', async t => {
+  for (const scope of [null, ['openid'], '', 'openid\tprofile', 'openid "profile"']) {
+    await t.test(JSON.stringify(scope), async () => {
+      const options = { tokenResponse: { scope } }
+      const provider = providerFetch(options), state = harness(provider.fetch)
+      assert.match((await signInForScopes(state, provider)).headers.location, /oidc_token_invalid/)
+      assert.equal(state.secrets.size, 0)
+      options.tokenResponse = { scope: 'openid profile' }
+      assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+      const before = state.secrets.get(sessionRef(profile))
+      options.tokenResponse = { scope }
+      state.backend.now = () => Date.now() + 3600_000
+      await assert.rejects(state.backend.accountAuthorization(profile.id), error => error.code === 'oidc_refresh_failed')
+      assert.equal(state.secrets.get(sessionRef(profile)), before)
+    })
+  }
+})

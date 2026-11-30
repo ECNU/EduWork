@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.14",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-27T04:27:36.488Z",
-  "fileSetSHA256": "7784156582ea019642af9e03b3d917c0623ddd4356640927f1d89b7dd7f0ff2f",
+  "createdAt": "2026-11-30T05:48:39.033Z",
+  "fileSetSHA256": "6e232980cc733ffd78c60ff3a9d78bdb387480147aeba72ed038c766e5ae0c76",
   "files": [
     {
       "path": ".gitattributes",
@@ -7101,7 +7101,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/index.js",
-      "sha256": "600af73878fd04d2b17953e0237c0d73652dd95a3e1a57b7168ecb2184efc84b"
+      "sha256": "c0ded85366a85513c6e028ada30883ecf807154f4f611a0091cd12c5e3209acf"
     },
     {
       "path": "packages/dsh-oidc/src/host/litellm-protocol.js",
@@ -7121,7 +7121,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/oidc.js",
-      "sha256": "9e06c619b402134f09f30b133673836aacf0c9c2218f331c0f6d50f75f68d959"
+      "sha256": "81d393b102682dcde8831992b5e4c8bacc3be32e9f30a498ca0219655d2bcecb"
     },
     {
       "path": "packages/dsh-oidc/src/host/profile.js",
@@ -7225,7 +7225,7 @@
     },
     {
       "path": "packages/dsh-oidc/test/oidc.test.js",
-      "sha256": "f3755c99a3e0bddd2ebb68b8799d618aac747a369219ba2cbd3e8dedc4df95f8"
+      "sha256": "08371a7e9560315752597ed10dbc1a123287a2c7ffeab35b0c6a06ebfeaa1372"
     },
     {
       "path": "packages/dsh-oidc/test/presentation.test.js",

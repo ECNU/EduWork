@@ -62,6 +62,18 @@ function sessionRef(profile) {
   return `DSH_OIDC_${profile.id.toUpperCase().replace(/-/g, '_')}_SESSION`
 }
 
+// RFC 6749 sections 3.3 and 5.1: an explicit scope is authoritative.
+// Missing scope can inherit only a known grant (or this fresh login's request).
+function tokenScopes(value, fallback, stage) {
+  if (value === undefined) return fallback === undefined ? undefined : [...fallback]
+  if (typeof value !== 'string') throw publicError(stage, 'OIDC token scope is invalid')
+  const scopes = value.split(' ')
+  if (scopes.some(scope => !scope || /[^\x21\x23-\x5b\x5d-\x7e]/u.test(scope))) {
+    throw publicError(stage, 'OIDC token scope is invalid')
+  }
+  return [...new Set(scopes)]
+}
+
 function nowSeconds(now) {
   return Math.floor(now() / 1000)
 }
@@ -266,12 +278,13 @@ export class WebOidcBackend {
     const nonce = base64url(randomBytes(32))
     const verifier = base64url(randomBytes(48))
     const challenge = base64url(createHash('sha256').update(verifier).digest())
-    const flow = { profileID: profile.id, nonce, verifier, redirectURI, createdAt: this.now(), epoch: this.accountEpoch(profile) }
+    const scopes = [...profile.oidc.scopes]
+    const flow = { profileID: profile.id, nonce, verifier, redirectURI, scopes, createdAt: this.now(), epoch: this.accountEpoch(profile) }
     this.flows.set(state, flow)
     const target = new URL(discovery.authorizationEndpoint)
     for (const [key, value] of Object.entries({
       response_type: 'code', client_id: profile.oidc.clientId, redirect_uri: redirectURI,
-      scope: profile.oidc.scopes.join(' '), state, nonce, code_challenge: challenge,
+      scope: scopes.join(' '), state, nonce, code_challenge: challenge,
       code_challenge_method: 'S256',
     })) target.searchParams.set(key, value)
     return { state, flow, authorizationURL: target.toString() }
@@ -319,10 +332,10 @@ export class WebOidcBackend {
       throw publicError('oidc_callback_invalid', 'OIDC authorization response issuer is missing or invalid')
     }
     if (singleQueryParameter(requested, 'error')) throw publicError('oidc_authorization_rejected', 'OIDC authorization was rejected')
-    return this.exchangeCode(profile, discovery, singleQueryParameter(requested, 'code', true), flow.verifier, flow.nonce, flow.redirectURI)
+    return this.exchangeCode(profile, discovery, singleQueryParameter(requested, 'code', true), flow.verifier, flow.nonce, flow.redirectURI, flow.scopes)
   }
 
-  async exchangeCode(profile, discovery, code, verifier, nonce, redirectURI = this.redirectURI) {
+  async exchangeCode(profile, discovery, code, verifier, nonce, redirectURI = this.redirectURI, requestedScopes) {
     const body = new URLSearchParams({
       grant_type: 'authorization_code', client_id: profile.oidc.clientId,
       code, redirect_uri: redirectURI, code_verifier: verifier,
@@ -337,6 +350,7 @@ export class WebOidcBackend {
     }
     const expiresIn = token.expires_in === undefined ? 3600 : Number(token.expires_in)
     if (!Number.isFinite(expiresIn) || expiresIn <= 0) throw publicError('oidc_token_invalid', 'OIDC token expiry is invalid')
+    const scopes = tokenScopes(token.scope, requestedScopes, 'oidc_token_invalid')
     const timing = accessTokenTiming(expiresIn, this.now)
     const claims = await this.verifyIDToken(profile, discovery, token.id_token, nonce, token.access_token)
     const userInfo = await this.userInfo(discovery.userInfoEndpoint, token.access_token)
@@ -348,6 +362,7 @@ export class WebOidcBackend {
       clientId: profile.oidc.clientId,
       accessToken: token.access_token,
       refreshToken: typeof token.refresh_token === 'string' ? token.refresh_token : '',
+      scopes,
       ...timing,
       identity: {
         sub: claims.sub,
@@ -492,6 +507,8 @@ export class WebOidcBackend {
       ...session,
       accessToken: token.access_token,
       refreshToken: typeof token.refresh_token === 'string' ? token.refresh_token : session.refreshToken,
+      // Old records have no known grant; never fill it from current config.
+      scopes: tokenScopes(token.scope, session.scopes, 'oidc_refresh_failed'),
       ...accessTokenTiming(expiresIn, this.now),
     }
     await this.saveSession(profile, next, epoch)
