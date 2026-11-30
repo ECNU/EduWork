@@ -16,6 +16,7 @@ import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from './
 import { pinnedDistribution } from './pinned-distribution.mjs'
 import { copyDshBundledSkills, resolveDshSkillChild } from './lib/dsh-skills.mjs'
 import { verifyPublishedPackageFiles } from './published-package-inputs.mjs'
+import { editionClientExternals } from './lib/edition-client.mjs'
 
 const { values } = parseArgs({ options: Object.fromEntries(['product','edition','version','publisher-descriptors','channel','runtime-lock'].map(key=>[key,{type:'string'}])) })
 for(const key of ['product','version']) if(!values[key]) throw Error('Missing --'+key)
@@ -55,7 +56,7 @@ if(values.edition){
     runtime.dependencies[plugin.name]=manifest.version
     entries.push({id:plugin.id,name:plugin.name,config:plugin.config??{}})
     if(manifest.dsh?.client && await access(join(destination,'src/client.ts')).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error})) await build({absWorkingDir:destination,entryPoints:['src/client.ts'],outfile:'lib/client.js',bundle:true,platform:'browser',format:'cjs',target:'es2022',minify:true,
-      nodePaths:[join(product,'d/node_modules')],external:['react','react/*','@deepseek-ai/cordis','@deepseek-ai/dsh-client-ui-slots','@deepseek-ai/dsh-client-store'],
+      nodePaths:[join(product,'d/node_modules')],external:editionClientExternals(manifest),
       banner:{js:`window.__ModuleLoader__.load({id:${JSON.stringify(plugin.name)},factory:(require)=>{var module={exports:{}};var exports=module.exports;`},footer:{js:'return module.exports;}});'}})
   }
   const boot=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href)
