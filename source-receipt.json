@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-30T07:16:35.168Z",
-  "fileSetSHA256": "91fac59dd0f6c66c93817e480a458f9a278a8d0193961a8837927c4c633b8f88",
+  "createdAt": "2026-11-30T13:27:07.499Z",
+  "fileSetSHA256": "87f310c1d5fc550bd7c4fb3162ccb84ebc296603a058eb16cca52df1f0989636",
   "files": [
     {
       "path": ".gitattributes",
@@ -61,7 +61,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "4ad38d8ef705084bbcd722012fa3b4ab147866c9e7694ae3edea1bd0f5b7c0bc"
+      "sha256": "78203f4b77dd614768ad3af7d31e4cc20330d0e1620d462595f3aa9ec90be4c7"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -1384,8 +1384,16 @@
       "sha256": "a8fb9e56ea684b8e296d7ffd92c73e60c3fcc07dcdbc21959b9b4e647231234c"
     },
     {
+      "path": "dsh-electron/tests/desktop-smoke-config.mjs",
+      "sha256": "6fea17a9a7c1cf9a30359536d74e78cc287557b249a234c7059edaf8000fb312"
+    },
+    {
+      "path": "dsh-electron/tests/desktop-smoke-config.test.mjs",
+      "sha256": "6b4bf2f8e7ca69e2ba8923a88afb9dc286bc3aabbe42e515f8d65c17b5980646"
+    },
+    {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "cf9e8e09e5b615605f19a27d7864f3c90566515703a37e25e0b3e6cf4a2688fd"
+      "sha256": "457af6ac8cf3d461236e4ef38b473e1340077afac11ad0aa3be37a9e27ccbb96"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
