@@ -98,14 +98,14 @@ describe('resolveSageExecutable', () => {
     await writeFile(sagePath, '#!/bin/sh\nexit 0\n')
     if (process.platform !== 'win32') await chmod(sagePath, 0o755)
 
-    const previousHome = process.env.HOME
-    process.env.HOME = home
+    const previousHome = process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME']
+    process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME'] = home
     try {
       expect(sageSearchDirs()).toContain(envBin)
       expect(resolveSageExecutable()).toBe(sagePath)
     } finally {
-      if (previousHome === undefined) delete process.env.HOME
-      else process.env.HOME = previousHome
+      if (previousHome === undefined) delete process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME']
+      else process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME'] = previousHome
     }
   })
 

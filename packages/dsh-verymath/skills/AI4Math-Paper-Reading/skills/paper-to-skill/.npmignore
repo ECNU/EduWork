@@ -1,0 +1,2 @@
+# EduWork packaging metadata; preserve the official .gitignore in npm archives.
+!.gitignore

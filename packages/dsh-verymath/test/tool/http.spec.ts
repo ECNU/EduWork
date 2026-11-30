@@ -35,7 +35,7 @@ interface Registered {
 }
 
 /** Capture the routes the plugin registers, without a real host connection. */
-function mount(workspace: string, extras: { withWrite?: (path: string, task: () => Promise<unknown>) => Promise<unknown>, invalidate?: () => void, python?: () => string | undefined } = {}): Map<string, Registered> {
+function mount(workspace: string, extras: { withWrite?: (path: string, task: () => Promise<unknown>) => Promise<unknown>, invalidate?: () => void, python?: () => string | undefined, resolvedPython?: () => Promise<string | undefined> } = {}): Map<string, Registered> {
   const routes = new Map<string, Registered>()
   const connection = {
     fetch: {
@@ -49,6 +49,7 @@ function mount(workspace: string, extras: { withWrite?: (path: string, task: () 
     ...(extras.withWrite !== undefined ? { withWrite: extras.withWrite } : {}),
     ...(extras.invalidate !== undefined ? { invalidateGlossaryCache: extras.invalidate } : {}),
     ...(extras.python !== undefined ? { resolvePythonExecutable: extras.python } : {}),
+    ...(extras.resolvedPython !== undefined ? { resolvePython: extras.resolvedPython } : {}),
   }, connection)
   expect(ok).toBe(true)
   return routes
@@ -162,6 +163,17 @@ describe('panel routes', () => {
     expect(body.glossaries).toHaveLength(1)
     expect(body.glossaries[0]).toMatchObject({ path: 'glossary/glossary.json', terms: 1 })
   })
+
+  it('prefers the successful asynchronous Python probe over an unusable path match', async () => {
+    let fallbackCalls = 0, probeCalls = 0
+    const routes = mount(await makeWorkspace(), {
+      python: () => { fallbackCalls++; return 'nonexistent-store-alias' },
+      resolvedPython: async () => { probeCalls++; return process.execPath },
+    })
+    const { body } = await call(routes, '/api/verymath/env')
+    expect(probeCalls).toBe(1); expect(fallbackCalls).toBe(0)
+    expect(body.rows.find((row: { id: string }) => row.id === 'python').state).toBe('ready')
+  }, 60_000)
 
   it('queries one glossary and returns stats plus hits', async () => {
     const workspace = await makeWorkspace()
@@ -352,13 +364,14 @@ describe('panel routes', () => {
       terms: [{ term_id: 'manifold', en: 'manifold', cn: '流形（几何）' }],
     })
     expect(result.status).toBe(200)
-    expect(lockCalls).toHaveLength(1)
+    expect(lockCalls).toHaveLength(2)
+    expect(lockCalls[1]).toContain('修改记录.md')
     expect(lockCalls[0]).toContain('glossary.json')
     expect(invalidations).toBe(1)
 
     const removed = await callPost(routes, '/api/verymath/glossary/delete', { path: 'glossary.json', term_id: 'manifold' })
     expect(removed.status).toBe(200)
-    expect(lockCalls).toHaveLength(2)
+    expect(lockCalls).toHaveLength(4)
     expect(invalidations).toBe(2)
   })
 
@@ -374,7 +387,7 @@ describe('panel routes', () => {
   it('lists the bundled skills with descriptions', async () => {
     const routes = mount(await makeWorkspace())
     const { body } = await call(routes, '/api/verymath/skills')
-    expect(body.skills.length).toBe(16)
+    expect(body.skills.length).toBe(30)
     const glossary = body.skills.find((skill: { name: string }) => skill.name === 'math-glossary')
     expect(glossary).toBeDefined()
     expect(glossary.description.length).toBeGreaterThan(10)

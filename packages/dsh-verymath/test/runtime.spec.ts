@@ -272,7 +272,7 @@ describe('VeryMathRuntime skill registration', () => {
 
     // Bodies load with directory resource bases.
     const skill = await registry.get('math-glossary')
-    expect(skill?.resourceBase).toEqual({ kind: 'directory', path: expect.stringContaining('skills/math-glossary') })
+    expect(skill?.resourceBase).toEqual({ kind: 'directory', path: expect.stringMatching(/[\\/]AI4Math-MathTool[\\/]skills[\\/]math-glossary$/) })
     expect(skill?.content.length).toBeGreaterThan(100)
 
     // Provider class is exported and instantiable for direct testing.
@@ -304,7 +304,7 @@ describe('VeryMathRuntime Python resolution', () => {
     expect(resolved).not.toBe('python3')
     expect(resolved).not.toBe('python')
     expect(resolved).toMatch(/^(?:[A-Za-z]:[\\/]|\/)/)
-    const executable = resolved.split(/[\\/]/).pop()?.toLowerCase()
+    const executable = resolved.split(/[\\/]/).pop()?.toLowerCase().replace(/\.exe$/, '')
     expect(executable === 'python' || executable === 'python3' || executable?.startsWith('python3.')).toBe(true)
   })
 
@@ -312,7 +312,7 @@ describe('VeryMathRuntime Python resolution', () => {
     const { Context: CordisContext } = await import('@deepseek-ai/cordis')
     const { chmod, copyFile, mkdir, writeFile } = await import('node:fs/promises')
     const { join } = await import('node:path')
-    const originalHome = process.env.HOME
+    const originalHome = process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME']
     const originalPath = process.env.PATH
     try {
       const home = await makeDir()
@@ -326,14 +326,15 @@ describe('VeryMathRuntime Python resolution', () => {
         await chmod(executable, 0o755)
       }
 
-      process.env.HOME = home
+      process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME'] = home
       process.env.PATH = join(home, 'empty-path')
       const runtime = new VeryMathRuntime(new CordisContext())
-      expect(runtime.resolvePythonExecutable()).toBe(executable)
-      expect(await runtime.resolvePython()).toBe(executable)
+      const normalizeCase = (path: string | undefined) => process.platform === 'win32' ? path?.toLowerCase() : path
+      expect(normalizeCase(runtime.resolvePythonExecutable())).toBe(normalizeCase(executable))
+      expect(normalizeCase(await runtime.resolvePython())).toBe(normalizeCase(executable))
     } finally {
-      if (originalHome === undefined) delete process.env.HOME
-      else process.env.HOME = originalHome
+      if (originalHome === undefined) delete process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME']
+      else process.env[process.platform === 'win32' ? 'USERPROFILE' : 'HOME'] = originalHome
       if (originalPath === undefined) delete process.env.PATH
       else process.env.PATH = originalPath
     }

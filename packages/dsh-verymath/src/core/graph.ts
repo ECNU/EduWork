@@ -346,13 +346,9 @@ const TYPE_SYMBOLS: Readonly<Record<string, string>> = {
   COROLLARY: '📎',
 }
 
-/** Mermaid node id: alphanumerics and hyphens only. */
+/** Injective UTF-16 encoding: punctuation and Unicode labels must not collide. */
 function mermaidId(label: string): string {
-  const id = label.replace(/[^A-Za-z0-9-]/g, '')
-  if (id.length > 0) return id
-  let hash = 0
-  for (const char of label) hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0
-  return `n${Math.abs(hash)}`
+  return 'n' + label.split('').map(char => char.charCodeAt(0).toString(16).padStart(4, '0')).join('')
 }
 
 /** Clean one statement into a safe ≤50-char Mermaid display text (upstream §3.2):

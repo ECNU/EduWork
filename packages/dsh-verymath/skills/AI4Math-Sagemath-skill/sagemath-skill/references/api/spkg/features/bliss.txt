@@ -1,0 +1,27 @@
+Features for testing the presence of bliss
+
+class sage.features.bliss.Bliss(*args, **kwds)
+Bases: JoinFeature
+
+A Feature which describes whether the sage.graphs.bliss module is available in this installation of Sage.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.bliss import Bliss
+>>> Bliss().require()  # optional - bliss
+
+class sage.features.bliss.BlissLibrary(*args, **kwds)
+Bases: CythonFeature
+
+A Feature which describes whether the Bliss library is present and functional.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.bliss import BlissLibrary
+>>> BlissLibrary().require()  # optional - libbliss
+
+sage.features.bliss.all_features()

@@ -1,0 +1,81 @@
+Places of function fields: rational
+
+class sage.rings.function_field.place_rational.FunctionFieldPlace_rational(parent, prime)
+Bases: FunctionFieldPlace
+
+Places of rational function fields.
+
+degree()
+Return the degree of the place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(2)), names=('x',)); (x,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> i = O.ideal(x**Integer(2) + x + Integer(1))
+>>> p = i.place()
+>>> p.degree()
+2
+
+is_infinite_place()
+Return True if the place is at infinite.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(2)), names=('x',)); (x,) = F._first_ngens(1)
+>>> F.places()
+[Place (1/x), Place (x), Place (x + 1)]
+>>> [p.is_infinite_place() for p in F.places()]
+[True, False, False]
+
+local_uniformizer()
+Return a local uniformizer of the place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(2)), names=('x',)); (x,) = F._first_ngens(1)
+>>> F.places()
+[Place (1/x), Place (x), Place (x + 1)]
+>>> [p.local_uniformizer() for p in F.places()]
+[1/x, x, x + 1]
+
+residue_field(name=None)
+Return the residue field of the place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(2)), names=('x',)); (x,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> p = O.ideal(x**Integer(2) + x + Integer(1)).place()
+>>> k, fr_k, to_k = p.residue_field()                                     # needs sage.rings.function_field
+>>> k                                                                     # needs sage.rings.function_field
+Finite Field in z2 of size 2^2
+>>> fr_k                                                                  # needs sage.rings.function_field
+Ring morphism:
+  From: Finite Field in z2 of size 2^2
+  To:   Valuation ring at Place (x^2 + x + 1)
+>>> to_k                                                                  # needs sage.rings.function_field
+Ring morphism:
+  From: Valuation ring at Place (x^2 + x + 1)
+  To:   Finite Field in z2 of size 2^2
+
+valuation_ring()
+Return the valuation ring at the place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> p = L.places_finite()[Integer(0)]                                              # needs sage.rings.function_field
+>>> p.valuation_ring()                                                    # needs sage.rings.function_field
+Valuation ring at Place (x, x*y)

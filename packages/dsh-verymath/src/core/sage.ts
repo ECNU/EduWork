@@ -1,23 +1,19 @@
 /**
- * SageMath reference search engine — clean-room TypeScript implementation of
- * the lookup scoring contract described by the VeryMath `sage_ref_search.py`
- * behavior (query/term scoring weights, excerpt extraction). No GPLv3 code is
- * copied: this module only implements a documented scoring shape against a
- * CC BY-SA corpus (SageMath official docs) that the user places outside the
- * package (default `~/.verymath/sagemath-corpus`).
- * @module @eduwork/dsh-verymath/core
+ * SageMath reference search, implemented in TypeScript. The default data is the
+ * complete pinned official skill corpus; VERYMATH_SAGE_CORPUS can override it.
+ * See LICENSING.md for the separate source and reference-document licenses.
  */
 import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { officialResource } from './paths.ts'
 import { join, resolve } from 'node:path'
 import readline from 'node:readline'
 import { VeryMathError } from './error.ts'
 
-/** Default corpus root (user-side, outside the npm package). */
+/** Default bundled corpus, with an explicit user override. */
 export function defaultCorpusRoot(): string {
   const env = process.env.VERYMATH_SAGE_CORPUS
-  return env !== undefined && env.length > 0 ? resolve(env) : join(homedir(), '.verymath', 'sagemath-corpus')
+  return env !== undefined && env.length > 0 ? resolve(env) : officialResource('AI4Math-Sagemath-skill', 'sagemath-skill/references')
 }
 
 /** One manifest row (subset of fields the scorer uses). */
@@ -53,7 +49,7 @@ export async function resolveCorpusRoot(configured?: string): Promise<string> {
     throw new VeryMathError(
       `SageMath reference corpus not found at ${root} (expected reference_manifest.jsonl + api/). ` +
         'Place the SageMath docs corpus there, or set VERYMATH_SAGE_CORPUS. ' +
-        'The corpus is SageMath official documentation (CC BY-SA 3.0) and is distributed separately from this MIT package.',
+        'The bundled official reference corpus retains its upstream license; see LICENSING.md.',
       'VERYMATH_SAGE_CORPUS_MISSING',
       { cause: error },
     )

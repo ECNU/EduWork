@@ -1,0 +1,78 @@
+\(q\)-expansions of theta series
+
+AUTHOR:
+
+-
+William Stein
+
+sage.modular.modform.theta.theta2_qexp(prec=10, var='q', K=Integer Ring, sparse=False)
+Return the \(q\)-expansion of the series \(\theta_2 = \sum_{n \text{ odd}} q^{n^2}\).
+
+INPUT:
+
+-
+prec – integer; the absolute precision of the output
+
+-
+var – (default: 'q') variable name
+
+-
+K – (default: ZZ) base ring of answer
+
+OUTPUT: a power series over K
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> theta2_qexp(Integer(18))
+q + q^9 + O(q^18)
+>>> theta2_qexp(Integer(49))
+q + q^9 + q^25 + O(q^49)
+>>> theta2_qexp(Integer(100), 'q', QQ)
+q + q^9 + q^25 + q^49 + q^81 + O(q^100)
+>>> f = theta2_qexp(Integer(100), 't', GF(Integer(3))); f
+t + t^9 + t^25 + t^49 + t^81 + O(t^100)
+>>> parent(f)
+Power Series Ring in t over Finite Field of size 3
+>>> theta2_qexp(Integer(200))
+q + q^9 + q^25 + q^49 + q^81 + q^121 + q^169 + O(q^200)
+>>> f = theta2_qexp(Integer(20),sparse=True); f
+q + q^9 + O(q^20)
+>>> parent(f)
+Sparse Power Series Ring in q over Integer Ring
+
+sage.modular.modform.theta.theta_qexp(prec=10, var='q', K=Integer Ring, sparse=False)
+Return the \(q\)-expansion of the standard \(\theta\) series \(\theta = 1 + 2\sum_{n=1}^{\infty} q^{n^2}\).
+
+INPUT:
+
+-
+prec – integer; the absolute precision of the output
+
+-
+var – (default: 'q') variable name
+
+-
+K – (default: ZZ) base ring of answer
+
+OUTPUT: a power series over K
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> theta_qexp(Integer(25))
+1 + 2*q + 2*q^4 + 2*q^9 + 2*q^16 + O(q^25)
+>>> theta_qexp(Integer(10))
+1 + 2*q + 2*q^4 + 2*q^9 + O(q^10)
+>>> theta_qexp(Integer(100))
+1 + 2*q + 2*q^4 + 2*q^9 + 2*q^16 + 2*q^25 + 2*q^36 + 2*q^49 + 2*q^64 + 2*q^81 + O(q^100)
+>>> theta_qexp(Integer(100), 't')
+1 + 2*t + 2*t^4 + 2*t^9 + 2*t^16 + 2*t^25 + 2*t^36 + 2*t^49 + 2*t^64 + 2*t^81 + O(t^100)
+>>> theta_qexp(Integer(100), 't', GF(Integer(2)))
+1 + O(t^100)
+>>> f = theta_qexp(Integer(20),sparse=True); f
+1 + 2*q + 2*q^4 + 2*q^9 + 2*q^16 + O(q^20)
+>>> parent(f)
+Sparse Power Series Ring in q over Integer Ring

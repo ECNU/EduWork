@@ -1,0 +1,21 @@
+Python technicalities
+
+SageMath has various modules to provide access to low-level Python internals.
+
+- Utilities for interfacing with the standard library’s atexit module.
+- String <-> bytes encoding/decoding
+- Various functions to debug Python internals
+- Variants of getattr()
+- Metaclasses for Cython extension types
+- Delete item from PyDict by exact value and hash
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

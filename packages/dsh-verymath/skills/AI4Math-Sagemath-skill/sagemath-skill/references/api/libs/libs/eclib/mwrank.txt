@@ -1,0 +1,122 @@
+Cython interface to Cremona’s eclib library (also known as mwrank)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.eclib.mwrank import _Curvedata, _mw
+>>> c = _Curvedata(Integer(1),Integer(2),Integer(3),Integer(4),Integer(5))
+
+>>> print(c)
+[1,2,3,4,5]
+b2 = 9       b4 = 11         b6 = 29         b8 = 35
+c4 = -183           c6 = -3429
+disc = -10351       (# real components = 1)
+#torsion not yet computed
+
+>>> t= _mw(c)
+>>> t.search(Integer(10))
+>>> t
+[[1:2:1]]
+
+sage.libs.eclib.mwrank.get_precision()
+Return the working floating point bit precision of mwrank, which is equal to the global NTL real number precision.
+
+OUTPUT: integer; the current precision in bits
+
+See also set_precision().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> mwrank_get_precision()
+150
+
+sage.libs.eclib.mwrank.initprimes(filename, verb=False)
+Initialises mwrank/eclib’s internal prime list.
+
+INPUT:
+
+-
+filename – string; the name of a file of primes
+
+-
+verb – boolean (default: False); verbose or not
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import tempfile
+>>> with tempfile.NamedTemporaryFile(mode='w+t') as f:
+...     data = ' '.join(str(p) for p in prime_range(Integer(10)**Integer(7), Integer(10)**Integer(7) + Integer(20)))
+...     _ = f.write(data)
+...     f.flush()
+...     mwrank_initprimes(f.name, verb=True)
+Computed 78519 primes, largest is 1000253
+reading primes from file ...
+read extra prime 10000019
+finished reading primes from file ...
+Extra primes in list: 10000019
+
+>>> mwrank_initprimes(f.name, True)
+Traceback (most recent call last):
+...
+OSError: No such file or directory: ...
+
+sage.libs.eclib.mwrank.parse_point_list(s)
+Parse a string representing a list of points.
+
+INPUT:
+
+-
+s – string representation of a list of points; for example ‘[]’, ‘[[1:2:3]]’, or ‘[[1:2:3],[4:5:6]]’
+
+OUTPUT: list of triples of integers, for example [], [[1,2,3]], [[1,2,3],[4,5,6]]
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.eclib.mwrank import parse_point_list
+>>> parse_point_list('[]')
+[]
+>>> parse_point_list('[[1:2:3]]')
+[[1, 2, 3]]
+>>> parse_point_list('[[1:2:3],[4:5:6]]')
+[[1, 2, 3], [4, 5, 6]]
+
+sage.libs.eclib.mwrank.set_precision(n)
+Set the working floating point bit precision of mwrank, which is equal to the global NTL real number precision.
+
+NTL real number bit precision. This has a massive effect on the speed of mwrank calculations. The default (used if this function is not called) is n=150, but it might have to be increased if a computation fails.
+
+INPUT:
+
+-
+n – positive integer; the number of bits of precision
+
+Warning
+
+This change is global and affects all future calls of eclib functions by Sage.
+
+Note
+
+The minimal value to which the precision may be set is 53. Lower values will be increased to 53.
+
+See also get_precision().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.eclib.mwrank import set_precision, get_precision
+>>> old_prec = get_precision(); old_prec
+150
+>>> set_precision(Integer(50))
+>>> get_precision()
+53
+>>> set_precision(old_prec)
+>>> get_precision()
+150

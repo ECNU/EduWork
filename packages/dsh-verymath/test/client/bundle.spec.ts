@@ -38,6 +38,7 @@ function loadBundle(): { id: string, exports: Record<string, unknown> } {
   run(fakeWindow)
   if (loaded === undefined) throw new Error('bundle did not call window.__ModuleLoader__.load')
   const react = {
+    createContext: (value: unknown) => ({ Provider: () => undefined, value }),
     createElement: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
   }
   const exports = loaded.factory((name: string) => {

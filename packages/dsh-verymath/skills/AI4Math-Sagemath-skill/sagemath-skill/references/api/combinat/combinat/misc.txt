@@ -1,0 +1,129 @@
+Miscellaneous
+
+class sage.combinat.misc.DoublyLinkedList(l)
+Bases: object
+
+A doubly linked list class that provides constant time hiding and unhiding of entries.
+
+Note that this list’s indexing is 1-based.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> dll = sage.combinat.misc.DoublyLinkedList([Integer(1),Integer(2),Integer(3)]); dll
+Doubly linked list of [1, 2, 3]: [1, 2, 3]
+>>> dll.hide(Integer(1)); dll
+Doubly linked list of [1, 2, 3]: [2, 3]
+>>> dll.unhide(Integer(1)); dll
+Doubly linked list of [1, 2, 3]: [1, 2, 3]
+>>> dll.hide(Integer(2)); dll
+Doubly linked list of [1, 2, 3]: [1, 3]
+>>> dll.unhide(Integer(2)); dll
+Doubly linked list of [1, 2, 3]: [1, 2, 3]
+
+head()
+
+hide(i)
+
+next(j)
+
+prev(j)
+
+unhide(i)
+
+class sage.combinat.misc.IterableFunctionCall(f, *args, **kwargs)
+Bases: object
+
+This class wraps functions with a yield statement (generators) by an object that can be iterated over. For example,
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> def f(): yield 'a'; yield 'b'
+
+This does not work:
+
+Python
+>>> from sage.all import *
+>>> for z in f: print(z)
+Traceback (most recent call last):
+...
+TypeError: 'function' object is not iterable
+
+Use IterableFunctionCall if you want something like the above to work:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.misc import IterableFunctionCall
+>>> g = IterableFunctionCall(f)
+>>> for z in g: print(z)
+a
+b
+
+If your function takes arguments, just put them after the function name. You needn’t enclose them in a tuple or anything, just put them there:
+
+Python
+>>> from sage.all import *
+>>> def f(n, m): yield 'a' * n; yield 'b' * m; yield 'foo'
+>>> g = IterableFunctionCall(f, Integer(2), Integer(3))
+>>> for z in g: print(z)
+aa
+bbb
+foo
+
+sage.combinat.misc.check_integer_list_constraints(l, **kwargs)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.misc import check_integer_list_constraints
+>>> cilc = check_integer_list_constraints
+>>> l = [[Integer(2),Integer(1),Integer(3)],[Integer(1),Integer(2)],[Integer(3),Integer(3)],[Integer(4),Integer(1),Integer(1)]]
+>>> cilc(l, min_part=Integer(2))
+[[3, 3]]
+>>> cilc(l, max_part=Integer(2))
+[[1, 2]]
+>>> cilc(l, length=Integer(2))
+[[1, 2], [3, 3]]
+>>> cilc(l, max_length=Integer(2))
+[[1, 2], [3, 3]]
+>>> cilc(l, min_length=Integer(3))
+[[2, 1, 3], [4, 1, 1]]
+>>> cilc(l, max_slope=Integer(0))
+[[3, 3], [4, 1, 1]]
+>>> cilc(l, min_slope=Integer(1))
+[[1, 2]]
+>>> cilc(l, outer=[Integer(2),Integer(2)])
+[[1, 2]]
+>>> cilc(l, inner=[Integer(2),Integer(2)])
+[[3, 3]]
+
+Python
+>>> from sage.all import *
+>>> cilc([Integer(1),Integer(2),Integer(3)], length=Integer(3), singleton=True)
+[1, 2, 3]
+>>> cilc([Integer(1),Integer(2),Integer(3)], length=Integer(2), singleton=True) is None
+True
+
+sage.combinat.misc.umbral_operation(poly)
+Return the umbral operation \(\downarrow\) applied to poly.
+
+The umbral operation replaces each instance of \(x_i^{a_i}\) with \(x_i*(x_i - 1)*\cdots*(x_i - a_i + 1)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(2), 'x')
+>>> x = P.gens()
+>>> from sage.combinat.misc import umbral_operation
+>>> umbral_operation(x[Integer(0)]**Integer(3)) == x[Integer(0)]*(x[Integer(0)]-Integer(1))*(x[Integer(0)]-Integer(2))
+True
+>>> umbral_operation(x[Integer(0)]*x[Integer(1)])
+x0*x1
+>>> umbral_operation(x[Integer(0)]+x[Integer(1)])
+x0 + x1
+>>> umbral_operation(x[Integer(0)]**Integer(2)*x[Integer(1)]**Integer(2)) == x[Integer(0)]*(x[Integer(0)]-Integer(1))*x[Integer(1)]*(x[Integer(1)]-Integer(1))
+True

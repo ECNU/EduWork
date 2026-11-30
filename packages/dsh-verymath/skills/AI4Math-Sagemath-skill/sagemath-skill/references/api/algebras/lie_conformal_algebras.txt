@@ -1,0 +1,61 @@
+Lie Conformal Algebras
+
+The main classes to work with Lie conformal algebras
+
+- Lie Conformal Algebra
+- LieConformalAlgebra
+- Examples of Lie Conformal Algebras
+- Lie Conformal Algebra Element
+- LCAStructureCoefficientsElement
+- LCAWithGeneratorsElement
+- T()
+- is_monomial()
+See also
+
+The Category of Lie Conformal Algebras
+
+Implemented examples of Lie Conformal Algebras
+
+- Abelian Lie Conformal Algebra
+- AbelianLieConformalAlgebra
+- Affine Lie Conformal Algebra
+- AffineLieConformalAlgebra
+- cartan_type()
+- Bosonic Ghosts Lie Conformal Algebra
+- BosonicGhostsLieConformalAlgebra
+- Fermionic Ghosts Super Lie Conformal Algebra
+- FermionicGhostsLieConformalAlgebra
+- Free Bosons Lie Conformal Algebra
+- FreeBosonsLieConformalAlgebra
+- gram_matrix()
+- Free Fermions Super Lie Conformal Algebra.
+- FreeFermionsLieConformalAlgebra
+- gram_matrix()
+- N=2 Super Lie Conformal Algebra
+- N2LieConformalAlgebra
+- Neveu-Schwarz Super Lie Conformal Algebra
+- NeveuSchwarzLieConformalAlgebra
+- Virasoro Lie Conformal Algebra
+- VirasoroLieConformalAlgebra
+- Weyl Lie Conformal Algebra
+- WeylLieConformalAlgebra
+- gram_matrix()
+
+See also
+
+- Finitely and Freely Generated Lie Conformal Algebras.
+- FinitelyFreelyGeneratedLCA
+- central_elements()
+- gens()
+- ngens()
+- Freely Generated Lie Conformal Algebras
+- FreelyGeneratedLieConformalAlgebra
+- central_elements()
+- lie_conformal_algebra_generators()
+- Graded Lie Conformal Algebras
+- GradedLieConformalAlgebra
+- Lie Conformal Algebras With Basis
+- LieConformalAlgebraWithBasis
+- Lie Conformal Algebras With Structure Coefficients
+- LieConformalAlgebraWithStructureCoefficients
+- structure_coefficients()

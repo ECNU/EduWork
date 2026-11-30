@@ -1,0 +1,92 @@
+name: truncation_based_l2_approximation_on_unbounded_domain
+zh_name: 无界域上的截断式 L2 逼近
+category: proof_pattern
+description: "EN: Extend compact-domain approximation results to an unbounded-domain L2 bound by splitting compact and tail regions. ZH: 将紧域逼近定理通过紧集/尾部分解扩展为无界域 L2 误差界。"
+status: accepted_candidate
+source:
+  paper_title: null
+  paper_md: examples/auto_research_trial/papers/vES22INUKm/paper.md
+  source_blocks:
+    - lines 204-212
+    - lines 531-619
+    - lines 632-662
+  start_line: 204
+  end_line: 212
+input:
+  - target function on an unbounded domain
+  - compact-domain approximator
+  - sampling distribution with moment or tail control
+  - truncation radius
+  - desired tolerance
+output:
+  - full-domain L2 approximation bound
+  - tail-control proof obligation
+  - parameter choice for the truncation radius
+assumptions:
+  - Compact approximation is available.
+  - Tail probabilities or moments are bounded.
+  - The approximator outside the compact region is controlled.
+core_steps:
+  - Select a compact truncation region.
+  - Construct or invoke uniform approximation on the compact region.
+  - Extend the approximator outside the compact region.
+  - Split L2 error into compact and tail terms.
+  - Bound compact error using uniform approximation.
+  - Bound tail error using moment and concentration inequalities.
+  - Choose truncation radius to meet the tolerance.
+trigger_keywords:
+  - unbounded domain
+  - truncation argument
+  - L2 approximation
+  - tail bound
+  - compact approximation
+limitations:
+  - Tail assumptions are essential.
+  - Constants can be poor in high dimension.
+mathematical_dependencies: []
+independent_verification:
+  status: not_run
+  checks: []
+failure_cases: []
+cross_problem_reuse:
+  status: not_run
+  cases: []
+promotion:
+  status: candidate
+  rationale: Existing extraction retained; no separate mathematical verification or reuse was recorded for this card.
+  unmet_requirements:
+    - Check theorem dependencies and the exact reusable statement.
+    - Record independent verification, actual reuse, and a failure boundary.
+quality:
+  reusability: 5
+  clarity: 4
+  generality: 5
+  verifiability: 4
+  agent_callability: 4
+  mathematical_risk: 3
+  total_score: 4.1
+synthesis:
+  cluster_id: C02
+  source_skill_ids:
+    - vES22INUKm:truncation_based_l2_approximation_on_unbounded_domain
+  source_papers:
+    - paper_id: vES22INUKm
+      paper_md: examples/auto_research_trial/papers/vES22INUKm/paper.md
+      start_line: 204
+      end_line: 212
+    - paper_id: vES22INUKm
+      paper_md: examples/auto_research_trial/papers/vES22INUKm/paper.md
+      start_line: 531
+      end_line: 619
+    - paper_id: vES22INUKm
+      paper_md: examples/auto_research_trial/papers/vES22INUKm/paper.md
+      start_line: 632
+      end_line: 662
+  merge_status: needs_human_review
+  generalization_notes:
+    - Single-paper source, but the proof pattern is standard and operational.
+    - The three source ranges refer to one paper, including its supporting proof sections.
+    - Quality scores are inherited from the single source card and have not been reassessed for synthesis.
+  conflicts_or_risks:
+    - Reuse requires explicit tail control.
+  conflict_resolutions: []

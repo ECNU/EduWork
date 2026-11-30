@@ -1,0 +1,980 @@
+Reed-Solomon codes and Generalized Reed-Solomon codes
+
+Given \(n\) different evaluation points \(\alpha_1, \dots, \alpha_n\) from some finite field \(F\), the corresponding Reed-Solomon code (RS code) of dimension \(k\) is the set:
+
+\[\{ (f(\alpha_1), \ldots, f(\alpha_n)) \mid f \in F[x], \deg f < k \}\]
+An RS code is often called “classical” if \(\alpha_i = \alpha^{i-1}\) and \(\alpha\) is a primitive \(n\)-th root of unity.
+
+More generally, given also \(n\) “column multipliers” \(\beta_1, \dots, \beta_n\), the corresponding Generalized Reed-Solomon code (GRS code) of dimension \(k\) is the set:
+
+\[\{ (\beta_1 f(\alpha_1), \ldots, \beta_n f(\alpha_n)) \mid f \in F[x], \deg f < k \}\]
+Here is a list of all content related to GRS codes:
+
+-
+GeneralizedReedSolomonCode, the class for GRS codes
+
+-
+ReedSolomonCode(), function for constructing classical Reed-Solomon codes.
+
+-
+GRSEvaluationVectorEncoder, an encoder with a vectorial message space
+
+-
+GRSEvaluationPolynomialEncoder, an encoder with a polynomial message space
+
+-
+GRSBerlekampWelchDecoder, a decoder which corrects errors using Berlekamp-Welch algorithm
+
+-
+GRSGaoDecoder, a decoder which corrects errors using Gao algorithm
+
+-
+GRSErrorErasureDecoder, a decoder which corrects both errors and erasures
+
+-
+GRSKeyEquationSyndromeDecoder, a decoder which corrects errors using the key equation on syndrome polynomials
+
+class sage.coding.grs_code.GRSBerlekampWelchDecoder(code)
+Bases: Decoder
+
+Decoder for (Generalized) Reed-Solomon codes which uses Berlekamp-Welch decoding algorithm to correct errors in codewords.
+
+This algorithm recovers the error locator polynomial by solving a linear system. See [HJ2004] pp. 51-52 for details.
+
+INPUT:
+
+-
+code – a code associated to this decoder
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSBerlekampWelchDecoder(C)
+>>> D
+Berlekamp-Welch decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+Actually, we can construct the decoder from C directly:
+
+Python
+>>> from sage.all import *
+>>> D = C.decoder("BerlekampWelch")
+>>> D
+Berlekamp-Welch decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+decode_to_code(r)
+Correct the errors in r and returns a codeword.
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be returned as is.
+
+INPUT:
+
+-
+r – a vector of the ambient space of self.code()
+
+OUTPUT:
+
+-
+a vector of self.code()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSBerlekampWelchDecoder(C)
+>>> c = C.random_element()
+>>> Chan = channels.StaticErrorRateChannel(C.ambient_space(),
+...                                        D.decoding_radius())
+>>> y = Chan(c)
+>>> c == D.decode_to_code(y)
+True
+
+decode_to_message(r)
+Decode r to an element in message space of self.
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be unencoded as is. In that case, if r is not a codeword, the output is unspecified.
+
+INPUT:
+
+-
+r – a codeword of self
+
+OUTPUT: a vector of self message space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSBerlekampWelchDecoder(C)
+>>> c = C.random_element()
+>>> Chan = channels.StaticErrorRateChannel(C.ambient_space(),
+...                                        D.decoding_radius())
+>>> y = Chan(c)
+>>> D.connected_encoder().unencode(c) == D.decode_to_message(y)
+True
+
+decoding_radius()
+Return maximal number of errors that self can decode.
+
+OUTPUT: the number of errors as an integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSBerlekampWelchDecoder(C)
+>>> D.decoding_radius()
+14
+
+class sage.coding.grs_code.GRSErrorErasureDecoder(code)
+Bases: Decoder
+
+Decoder for (Generalized) Reed-Solomon codes which is able to correct both errors and erasures in codewords.
+
+Let \(C\) be a GRS code of length \(n\) and dimension \(k\). Considering \(y\) a codeword with at most \(t\) errors (\(t\) being the \(\left\lfloor \frac{d-1}{2} \right\rfloor\) decoding radius), and \(e\) the erasure vector, this decoder works as follows:
+
+-
+Puncture the erased coordinates which are identified in \(e\).
+
+-
+Create a new GRS code of length \(n - w(e)\), where \(w\) is the Hamming weight function, and dimension \(k\).
+
+-
+Use Gao decoder over this new code one the punctured word built on the first step.
+
+-
+Recover the original message from the decoded word computed on the previous step.
+
+-
+Encode this message using an encoder over \(C\).
+
+INPUT:
+
+-
+code – the associated code of this decoder
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSErrorErasureDecoder(C)
+>>> D
+Error-Erasure decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+Actually, we can construct the decoder from C directly:
+
+Python
+>>> from sage.all import *
+>>> D = C.decoder("ErrorErasure")
+>>> D
+Error-Erasure decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+decode_to_message(word_and_erasure_vector)
+Decode word_and_erasure_vector to an element in message space of self
+
+INPUT:
+
+-
+word_and_erasure_vector – tuple whose:
+
+-
+first element is an element of the ambient space of the code
+
+-
+second element is a vector over \(\GF{2}\) whose length is the same as the code’s, containing erasure positions
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be unencoded as is. If the number of erasures is exactly \(n - k\), where \(n\) is the length of the code associated to self and \(k\) its dimension, r will be returned as is. In either case, if r is not a codeword, the output is unspecified.
+
+OUTPUT: a vector of self message space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSErrorErasureDecoder(C)
+>>> c = C.random_element()
+>>> n_era = randint(Integer(0), C.minimum_distance() - Integer(2))
+>>> Chan = channels.ErrorErasureChannel(C.ambient_space(),
+...                                     D.decoding_radius(n_era), n_era)
+>>> y = Chan(c)
+>>> D.connected_encoder().unencode(c) == D.decode_to_message(y)
+True
+>>> n_era = C.minimum_distance() - Integer(1)
+>>> Chan = channels.ErrorErasureChannel(C.ambient_space(),
+...                                     D.decoding_radius(n_era), n_era)
+>>> y = Chan(c)
+>>> D.connected_encoder().unencode(c) == D.decode_to_message(y)
+True
+
+decoding_radius(number_erasures)
+Return maximal number of errors that self can decode according to how many erasures it receives.
+
+INPUT:
+
+-
+number_erasures – the number of erasures when we try to decode
+
+OUTPUT: the number of errors as an integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSErrorErasureDecoder(C)
+>>> D.decoding_radius(Integer(5))
+11
+
+If we receive too many erasures, it returns an exception as codeword will be impossible to decode:
+
+Python
+>>> from sage.all import *
+>>> D.decoding_radius(Integer(30))
+Traceback (most recent call last):
+...
+ValueError: The number of erasures exceed decoding capability
+
+class sage.coding.grs_code.GRSEvaluationPolynomialEncoder(code, polynomial_ring=None)
+Bases: Encoder
+
+Encoder for (Generalized) Reed-Solomon codes which uses evaluation of polynomials to obtain codewords.
+
+Let \(C\) be a GRS code of length \(n\) and dimension \(k\) over some finite field \(F\). We denote by \(\alpha_i\) its evaluations points and by \(\beta_i\) its column multipliers, where \(1 \leq i \leq n\). Let \(p\) be a polynomial of degree at most \(k-1\) in \(F[x]\) be the message.
+
+The encoding of \(m\) will be the following codeword:
+
+\[(\beta_1 p(\alpha_1), \dots, \beta_n p(\alpha_n)).\]
+INPUT:
+
+-
+code – the associated code of this encoder
+
+-
+polynomial_ring – (default: None) a polynomial ring to specify the message space of self, if needed; it is set to \(F[x]\) (where \(F\) is the base field of code) if default value is kept
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> E = codes.encoders.GRSEvaluationPolynomialEncoder(C)
+>>> E
+Evaluation polynomial-style encoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+>>> E.message_space()
+Univariate Polynomial Ring in x over Finite Field of size 59
+
+Actually, we can construct the encoder from C directly:
+
+Python
+>>> from sage.all import *
+>>> E = C.encoder("EvaluationPolynomial")
+>>> E
+Evaluation polynomial-style encoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+We can also specify another polynomial ring:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(F, 'y')
+>>> E = C.encoder("EvaluationPolynomial", polynomial_ring=R)
+>>> E.message_space()
+Univariate Polynomial Ring in y over Finite Field of size 59
+
+encode(p)
+Transform the polynomial p into a codeword of code().
+
+One can use the following shortcut to encode a word with an encoder E:
+
+E(word)
+
+INPUT:
+
+-
+p – a polynomial from the message space of self of degree less than self.code().dimension()
+
+OUTPUT: a codeword in associated code of self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> Fx = F['x']; (x,) = Fx._first_ngens(1)
+>>> n, k = Integer(10) , Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> E = C.encoder("EvaluationPolynomial")
+>>> p = x**Integer(2) + Integer(3)*x + Integer(10)
+>>> c = E.encode(p); c
+(10, 3, 9, 6, 5, 6, 9, 3, 10, 8)
+>>> c in C
+True
+
+If a polynomial of too high degree is given, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> p = x**Integer(10)
+>>> E.encode(p)
+Traceback (most recent call last):
+...
+ValueError: The polynomial to encode must have degree at most 4
+
+If p is not an element of the proper polynomial ring, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> Qy = QQ['y']; (y,) = Qy._first_ngens(1)
+>>> p = y**Integer(2) + Integer(1)
+>>> E.encode(p)
+Traceback (most recent call last):
+...
+ValueError: The value to encode must be in
+Univariate Polynomial Ring in x over Finite Field of size 11
+
+message_space()
+Return the message space of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10) , Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> E = C.encoder("EvaluationPolynomial")
+>>> E.message_space()
+Univariate Polynomial Ring in x over Finite Field of size 11
+
+polynomial_ring()
+alias of message_space().
+
+unencode_nocheck(c)
+Return the message corresponding to the codeword c.
+
+Use this method with caution: it does not check if c belongs to the code, and if this is not the case, the output is unspecified. Instead, use unencode().
+
+INPUT:
+
+-
+c – a codeword of code()
+
+OUTPUT:
+
+-
+a polynomial of degree less than self.code().dimension()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10) , Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> E = C.encoder("EvaluationPolynomial")
+>>> c = vector(F, (Integer(10), Integer(3), Integer(9), Integer(6), Integer(5), Integer(6), Integer(9), Integer(3), Integer(10), Integer(8)))
+>>> c in C
+True
+>>> p = E.unencode_nocheck(c); p
+x^2 + 3*x + 10
+>>> E.encode(p) == c
+True
+
+Note that no error is thrown if c is not a codeword, and that the result is undefined:
+
+Python
+>>> from sage.all import *
+>>> c = vector(F, (Integer(11), Integer(3), Integer(9), Integer(6), Integer(5), Integer(6), Integer(9), Integer(3), Integer(10), Integer(8)))
+>>> c in C
+False
+>>> p = E.unencode_nocheck(c); p
+6*x^4 + 6*x^3 + 2*x^2
+>>> E.encode(p) == c
+False
+
+class sage.coding.grs_code.GRSEvaluationVectorEncoder(code)
+Bases: Encoder
+
+Encoder for (Generalized) Reed-Solomon codes that encodes vectors into codewords.
+
+Let \(C\) be a GRS code of length \(n\) and dimension \(k\) over some finite field \(F\). We denote by \(\alpha_i\) its evaluations points and by \(\beta_i\) its column multipliers, where \(1 \leq i \leq n\). Let \(m = (m_1, \dots, m_k)\), a vector over \(F\), be the message. We build a polynomial using the coordinates of \(m\) as coefficients:
+
+\[p = \Sigma_{i=1}^{m} m_i x^i.\]
+The encoding of \(m\) will be the following codeword:
+
+\[(\beta_1 p(\alpha_1), \dots, \beta_n p(\alpha_n)).\]
+INPUT:
+
+-
+code – the associated code of this encoder
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> E = codes.encoders.GRSEvaluationVectorEncoder(C)
+>>> E
+Evaluation vector-style encoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+Actually, we can construct the encoder from C directly:
+
+Python
+>>> from sage.all import *
+>>> E = C.encoder("EvaluationVector")
+>>> E
+Evaluation vector-style encoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+generator_matrix()
+Return a generator matrix of self.
+
+Considering a GRS code of length \(n\), dimension \(k\), with evaluation points \((\alpha_1, \dots, \alpha_n)\) and column multipliers \((\beta_1, \dots, \beta_n)\), its generator matrix \(G\) is built using the following formula:
+
+\[G = [g_{i,j}], g_{i,j} = \beta_j \alpha_{j}^{i}.\]
+This matrix is a Vandermonde matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> E = codes.encoders.GRSEvaluationVectorEncoder(C)
+>>> E.generator_matrix()
+[1 1 1 1 1 1 1 1 1 1]
+[0 1 2 3 4 5 6 7 8 9]
+[0 1 4 9 5 3 3 5 9 4]
+[0 1 8 5 9 4 7 2 6 3]
+[0 1 5 4 3 9 9 3 4 5]
+
+class sage.coding.grs_code.GRSGaoDecoder(code)
+Bases: Decoder
+
+Decoder for (Generalized) Reed-Solomon codes which uses Gao decoding algorithm to correct errors in codewords.
+
+Gao decoding algorithm uses early terminated extended Euclidean algorithm to find the error locator polynomial. See [Ga02] for details.
+
+INPUT:
+
+-
+code – the associated code of this decoder
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSGaoDecoder(C)
+>>> D
+Gao decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+Actually, we can construct the decoder from C directly:
+
+Python
+>>> from sage.all import *
+>>> D = C.decoder("Gao")
+>>> D
+Gao decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+decode_to_code(r)
+Correct the errors in r and returns a codeword.
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be returned as is.
+
+INPUT:
+
+-
+r – a vector of the ambient space of self.code()
+
+OUTPUT:
+
+-
+a vector of self.code()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSGaoDecoder(C)
+>>> c = C.random_element()
+>>> Chan = channels.StaticErrorRateChannel(C.ambient_space(),
+...                                        D.decoding_radius())
+>>> y = Chan(c)
+>>> c == D.decode_to_code(y)
+True
+
+decode_to_message(r)
+Decode r to an element in message space of self.
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be unencoded as is. In that case, if r is not a codeword, the output is unspecified.
+
+INPUT:
+
+-
+r – a codeword of self
+
+OUTPUT: a vector of self message space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSGaoDecoder(C)
+>>> c = C.random_element()
+>>> Chan = channels.StaticErrorRateChannel(C.ambient_space(),
+...                                        D.decoding_radius())
+>>> y = Chan(c)
+>>> D.connected_encoder().unencode(c) == D.decode_to_message(y)
+True
+
+decoding_radius()
+Return maximal number of errors that self can decode.
+
+OUTPUT: the number of errors as an integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> D = codes.decoders.GRSGaoDecoder(C)
+>>> D.decoding_radius()
+14
+
+class sage.coding.grs_code.GRSKeyEquationSyndromeDecoder(code)
+Bases: Decoder
+
+Decoder for (Generalized) Reed-Solomon codes which uses a Key equation decoding based on the syndrome polynomial to correct errors in codewords.
+
+This algorithm uses early terminated extended euclidean algorithm to solve the key equations, as described in [Rot2006], pp. 183-195.
+
+INPUT:
+
+-
+code – the associated code of this decoder
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[Integer(1):n+Integer(1)], k)
+>>> D = codes.decoders.GRSKeyEquationSyndromeDecoder(C)
+>>> D
+Key equation decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+Actually, we can construct the decoder from C directly:
+
+Python
+>>> from sage.all import *
+>>> D = C.decoder("KeyEquationSyndrome")
+>>> D
+Key equation decoder for [40, 12, 29] Reed-Solomon Code over GF(59)
+
+decode_to_code(r)
+Correct the errors in r and returns a codeword.
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be returned as is.
+
+INPUT:
+
+-
+r – a vector of the ambient space of self.code()
+
+OUTPUT:
+
+-
+a vector of self.code()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[Integer(1):n+Integer(1)], k)
+>>> D = codes.decoders.GRSKeyEquationSyndromeDecoder(C)
+>>> c = C.random_element()
+>>> Chan = channels.StaticErrorRateChannel(C.ambient_space(),
+...                                        D.decoding_radius())
+>>> y = Chan(c)
+>>> c == D.decode_to_code(y)
+True
+
+decode_to_message(r)
+Decode r to an element in message space of self.
+
+Note
+
+If the code associated to self has the same length as its dimension, r will be unencoded as is. In that case, if r is not a codeword, the output is unspecified.
+
+INPUT:
+
+-
+r – a codeword of self
+
+OUTPUT: a vector of self message space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[Integer(1):n+Integer(1)], k)
+>>> D = codes.decoders.GRSKeyEquationSyndromeDecoder(C)
+>>> c = C.random_element()
+>>> Chan = channels.StaticErrorRateChannel(C.ambient_space(),
+...                                        D.decoding_radius())
+>>> y = Chan(c)
+>>> D.connected_encoder().unencode(c) == D.decode_to_message(y)
+True
+
+decoding_radius()
+Return maximal number of errors that self can decode.
+
+OUTPUT: the number of errors as an integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[Integer(1):n+Integer(1)], k)
+>>> D = codes.decoders.GRSKeyEquationSyndromeDecoder(C)
+>>> D.decoding_radius()
+14
+
+class sage.coding.grs_code.GeneralizedReedSolomonCode(evaluation_points, dimension, column_multipliers=None)
+Bases: AbstractLinearCode
+
+Representation of a (Generalized) Reed-Solomon code.
+
+INPUT:
+
+-
+evaluation_points – list of distinct elements of some finite field \(F\)
+
+-
+dimension – the dimension of the resulting code
+
+-
+column_multipliers – (default: None) list of nonzero elements of \(F\); all column multipliers are set to 1 if default value is kept
+
+EXAMPLES:
+
+Often, one constructs a Reed-Solomon code by taking all nonzero elements of the field as evaluation points, and specifying no column multipliers (see also ReedSolomonCode() for constructing classical Reed-Solomon codes directly):
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(7))
+>>> evalpts = [F(i) for i in range(Integer(1),Integer(7))]
+>>> C = codes.GeneralizedReedSolomonCode(evalpts, Integer(3))
+>>> C
+[6, 3, 4] Reed-Solomon Code over GF(7)
+
+More generally, the following is a Reed-Solomon code where the evaluation points are a subset of the field and includes zero:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C
+[40, 12, 29] Reed-Solomon Code over GF(59)
+
+It is also possible to specify the column multipliers:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> colmults = F.list()[Integer(1):n+Integer(1)]
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k, colmults)
+>>> C
+[40, 12, 29] Generalized Reed-Solomon Code over GF(59)
+
+SageMath implements efficient decoding algorithms for GRS codes:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[Integer(1):n+Integer(1)], k)
+>>> r = vector(F, (Integer(8), Integer(2), Integer(6), Integer(10), Integer(6), Integer(10), Integer(7), Integer(6), Integer(7), Integer(2)))
+>>> C.decode_to_message(r)
+(3, 6, 6, 3, 1)
+
+column_multipliers()
+Return the vector of column multipliers of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.column_multipliers()
+(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+
+covering_radius()
+Return the covering radius of self.
+
+The covering radius of a linear code \(C\) is the smallest number \(r\) s.t. any element of the ambient space of \(C\) is at most at distance \(r\) to \(C\).
+
+As GRS codes are Maximum Distance Separable codes (MDS), their covering radius is always \(d-1\), where \(d\) is the minimum distance. This is opposed to random linear codes where the covering radius is computationally hard to determine.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(2)**Integer(8), 'a')
+>>> n, k = Integer(256), Integer(100)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.covering_radius()
+156
+
+dual_code()
+Return the dual code of self, which is also a GRS code.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F =  GF(Integer(59))
+>>> colmults = [ F._random_nonzero_element() for i in range(Integer(40)) ]
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:Integer(40)], Integer(12), colmults)
+>>> Cd = C.dual_code(); Cd
+[40, 28, 13] Generalized Reed-Solomon Code over GF(59)
+
+The dual code of the dual code is the original code:
+
+Python
+>>> from sage.all import *
+>>> C == Cd.dual_code()
+True
+
+evaluation_points()
+Return the vector of field elements used for the polynomial evaluations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.evaluation_points()
+(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
+
+is_generalized()
+Return whether self is a Generalized Reed-Solomon code or a regular Reed-Solomon code.
+
+self is a Generalized Reed-Solomon code if its column multipliers are not all 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.column_multipliers()
+(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+>>> C.is_generalized()
+False
+>>> colmults = [ Integer(1), Integer(2), Integer(3), Integer(4), Integer(5), Integer(6), Integer(7), Integer(8), Integer(9), Integer(1)]
+>>> C2 = codes.GeneralizedReedSolomonCode(F.list()[:n], k, colmults)
+>>> C2.is_generalized()
+True
+
+minimum_distance()
+Return the minimum distance between any two words in self.
+
+Since a GRS code is always Maximum-Distance-Separable (MDS), this returns C.length()-C.dimension()+1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(59))
+>>> n, k = Integer(40), Integer(12)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.minimum_distance()
+29
+
+multipliers_product()
+Return the component-wise product of the column multipliers of self with the column multipliers of the dual GRS code.
+
+This is a simple Cramer’s rule-like expression on the evaluation points of self. Recall that the column multipliers of the dual GRS code are also the column multipliers of the parity check matrix of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.multipliers_product()
+[10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+
+parity_check_matrix()
+Return the parity check matrix of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.parity_check_matrix()
+[10  9  8  7  6  5  4  3  2  1]
+[ 0  9  5 10  2  3  2 10  5  9]
+[ 0  9 10  8  8  4  1  4  7  4]
+[ 0  9  9  2 10  9  6  6  1  3]
+[ 0  9  7  6  7  1  3  9  8  5]
+
+parity_column_multipliers()
+Return the list of column multipliers of the parity check matrix of self. They are also column multipliers of the generator matrix for the dual GRS code of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.parity_column_multipliers()
+[10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+
+weight_distribution()
+Return the list whose \(i\)-th entry is the number of words of weight \(i\) in self.
+
+Computing the weight distribution for a GRS code is very fast. Note that for random linear codes, it is computationally hard.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(11))
+>>> n, k = Integer(10), Integer(5)
+>>> C = codes.GeneralizedReedSolomonCode(F.list()[:n], k)
+>>> C.weight_distribution()                                               # needs sage.symbolic
+[1, 0, 0, 0, 0, 0, 2100, 6000, 29250, 61500, 62200]
+
+sage.coding.grs_code.ReedSolomonCode(base_field, length, dimension, primitive_root=None)
+Construct a classical Reed-Solomon code.
+
+A classical \([n,k]\) Reed-Solomon code over \(\GF{q}\) with \(1 \le k \le n\) and \(n | (q-1)\) is a Reed-Solomon code whose evaluation points are the consecutive powers of a primitive \(n\)-th root of unity \(\alpha\), i.e. \(\alpha_i = \alpha^{i-1}\), where \(\alpha_1, \ldots, \alpha_n\) are the evaluation points. A classical Reed-Solomon codes has all column multipliers equal \(1\).
+
+Classical Reed-Solomon codes are cyclic, unlike most Generalized Reed-Solomon codes.
+
+Use GeneralizedReedSolomonCode if you instead wish to construct non-classical Reed-Solomon and Generalized Reed-Solomon codes.
+
+INPUT:
+
+-
+base_field – the finite field for which to build the classical Reed-Solomon code
+
+-
+length – the length of the classical Reed-Solomon code. Must divide \(q-1\) where \(q\) is the cardinality of base_field
+
+-
+dimension – the dimension of the resulting code
+
+-
+primitive_root – (default: None) a primitive \(n\)-th root of unity to use for constructing the classical Reed-Solomon code; if not supplied, one will be computed and can be recovered as C.evaluation_points()[1] where \(C\) is the code returned by this method
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.ReedSolomonCode(GF(Integer(7)), Integer(6), Integer(3)); C
+[6, 3, 4] Reed-Solomon Code over GF(7)
+
+This code is cyclic as can be seen by coercing it into a cyclic code:
+
+Python
+>>> from sage.all import *
+>>> Ccyc = codes.CyclicCode(code=C); Ccyc
+[6, 3] Cyclic Code over GF(7)
+
+>>> Ccyc.generator_polynomial()
+x^3 + 3*x^2 + x + 6
+
+Another example over an extension field:
+
+Python
+>>> from sage.all import *
+>>> C = codes.ReedSolomonCode(GF(Integer(64),'a'), Integer(9), Integer(4)); C
+[9, 4, 6] Reed-Solomon Code over GF(64)
+
+The primitive \(n\)-th root of unity can be recovered as the 2nd evaluation point of the code:
+
+Python
+>>> from sage.all import *
+>>> alpha = C.evaluation_points()[Integer(1)]; alpha
+a^5 + a^4 + a^2 + a
+
+We can also supply a different primitive \(n\)-th root of unity:
+
+Python
+>>> from sage.all import *
+>>> beta = alpha**Integer(2); beta
+a^4 + a
+>>> beta.multiplicative_order()
+9
+>>> D = codes.ReedSolomonCode(GF(Integer(64)), Integer(9), Integer(4), primitive_root=beta); D
+[9, 4, 6] Reed-Solomon Code over GF(64)
+>>> C == D
+False

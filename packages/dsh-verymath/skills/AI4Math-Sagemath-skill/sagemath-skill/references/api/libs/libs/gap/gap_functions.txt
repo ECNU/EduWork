@@ -1,0 +1,1 @@
+Common global functions defined by GAP.

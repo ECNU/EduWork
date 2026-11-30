@@ -2,47 +2,56 @@
 
 [English](README_EN.md)
 
-EduWork 的可选插件：把 VeryMath 的数学科研能力接入对话，覆盖论文阅读与定理依赖、双语术语库、数学写作与幻灯片、优化与计算、形式化，以及研究工作流，共 16 个技能与 14 个工具。已在 DSH `0.2.2-rc.3`（EduWork 0.4.14 内嵌版本）、`0.2.2-rc.1`（0.4.13）与 `0.2.1-rc.5` 上实测；peer 范围覆盖这些版本及后续 0.2.x。
+EduWork 的可选 VeryMath 插件：官方 Skills 提供数学工作流程，原生插件提供技能选择、环境检查、术语库管理和论文依赖图。收录九个工作方向及原有 MathTool，共 30 个顶层技能；子技能、脚本、参考资料与模板保留官方目录结构。
+
+## 启用与选择技能
+
+在已装配本包的发行版里，打开「插件 → EduWork 扩展」，启用默认关闭的「数学科研」。左侧出现 VeryMath 面板，进入其「技能」页签，勾选需要加载的工作流程。选中的内容通过 DSH 注册到通用「技能」列表；取消勾选会移除相应注册，选择保存到宿主配置，重启后保留。关闭整个插件会卸载全部技能和工具。
+
+本 PR 的源码接入不代表当前正式客户端已包含本包；npm 发布与产品装配独立进行。源码试用见[构建指南](DEVELOPMENT.md)。不具备可写设置接口的宿主只显示列表，可在插件配置中设置 `disabledSkills`。
+
+## 能做什么
+
+| 工作方向 | 官方来源 |
+| --- | --- |
+| 论文精读、结构提取与 OCR 后审校 | [AI4Math-Paper-Reading](https://github.com/VeryMath/AI4Math-Paper-Reading) |
+| 数学问题探索与证明思路分析 | [AI4Math-Auto-Research](https://github.com/VeryMath/AI4Math-Auto-Research) |
+| 优化建模与求解 | [AI4Math-Optimization](https://github.com/VeryMath/AI4Math-Optimization) |
+| 数学计算与代码复现 | [AI4Math-Computational-Mathematics](https://github.com/VeryMath/AI4Math-Computational-Mathematics) |
+| Lean 环境与形式化证明 | [AI4Math-Lean-Agents](https://github.com/VeryMath/AI4Math-Lean-Agents) |
+| SageMath 精确计算与参考查询 | [AI4Math-Sagemath-skill](https://github.com/VeryMath/AI4Math-Sagemath-skill) |
+| 数学搜索与程序改进 | [AI4Math-Evolving](https://github.com/VeryMath/AI4Math-Evolving) |
+| 论文写作与 Beamer 课件 | [AI4Math-Writing](https://github.com/VeryMath/AI4Math-Writing) |
+| 长期数学研究与协作 | [co-mathematician](https://github.com/VeryMath/co-mathematician) |
+| 双语术语库与 MATLAB 接入 | [AI4Math-MathTool](https://github.com/VeryMath/AI4Math-MathTool) |
+
+技能中的相对资源从各自官方目录加载，嵌套模块不会重复列成全局技能。插件提供 14 个辅助工具；Skills 也可以按官方说明调用本机环境，不要求每个步骤都改写成插件工具。
+
+## 原生面板
+
+- **环境**：探测工具链，提供缺失项说明和修复指引，不自动安装或执行修复命令。
+- **术语库**：查询、新增、编辑和删除；保留多条例句，支持清空可选字段。修改后写入同目录 `修改记录.md`；JSON 已保存但记录失败时会单独提示。与官方 Flask 页面不同，面板不自动覆盖 Excel，需要时运行随包官方 `glossary_export.py`。官方 Flask 工具本身仍完整保留。
+- **论文图**：选择同一篇论文的一个或多个结构批次，合并校验后显示可交互依赖图、节点详情、外部引用和复现顺序。
+- **技能**：按需选择官方工作流程；这个选择控制技能注册，不单独卸载插件的辅助工具。
+
+面板显式选择已打开的工作区；多工作区时不会猜测目标目录。对话工具继续使用会话的工作区与宿主文件权限。
 
 ## 先试两句
 
-启用后，下面两段可以直接复制到对话里跑。产物都写进当前会话工作区。
-
-**① 双语术语库**（需要本机 `python3` + `PyYAML`。`verymath_python_check` 只确认 `python3` 可用；缺 `PyYAML` 时脚本会报 `No module named 'yaml'`，用 `pip install PyYAML` 补上）
-
 ```text
-从 source.csv 构建一份中英数学术语表，输出 glossary/glossary.json；
-然后查「同调」对应的英文。
+从 source.csv 构建一份中英数学术语表，输出 glossary/glossary.json；然后查「同调」对应的英文。
 ```
 
-得到 `glossary/glossary.json`（条目有序、`term_id` 唯一、`idx` 连续）和 `同调 → homology` 的查询结果。样例输入见 `docs/examples/source.csv`。
-
-**② 论文定理依赖**（不需要 Python，不需要联网）
-
 ```text
-帮我读 papers/maynard/fulltext.txt（arXiv 1311.4600）的第 1 节，
-把里面的定义提取成结构 JSON 并用工具校验。
+读取论文全文，分批提取定义、引理和定理，生成结构 JSON；合并批次后展示主定理的依赖关系，并标明原文位置。
 ```
 
-再追问「画出 Theorem 1.2 的依赖关系，标明每个节点对应的原文位置」就得到依赖图。论文全文仓库不分发，按 `docs/examples/README.md` 里的两条命令自行下载转换。
+输入样例、既有能力示例见[能力示例](docs/capability-examples.md)。外部程序是否可用取决于本机环境。
 
-其余 12 项能力（OCR 后校对、二次规划、混合整数规划、最小二乘、Lean、Sage 文档查询、MATLAB、Beamer 等）的提示词、输入样例与验证情况见[能力示例](docs/capability-examples.md)。
+## 能力与来源边界
 
-## 安装与使用
+Python、SageMath、TeX Live、Lean/elan、MATLAB 和 Co-Math CLI 不随包安装。Python 按插件配置、`DSH_OFFICE_PYTHON`、PATH 与常见环境目录解析；面板和工具共用解析结果。Sage 参考资料随技能保留，执行 Sage 仍需要用户准备环境。MATLAB 需要自备许可及对应 MCP 服务。
 
-1. 提供本插件的预装版本：打开左侧“插件 → EduWork 扩展”，启用“数学科研”。源码试用可按[构建指南](DEVELOPMENT.md)准备插件，再通过插件页从本地目录安装。
-2. 直接描述任务即可（上面两段可以直接用）。术语库、论文结构 JSON、依赖图等产物写入当前会话工作区，可继续交给后续任务。
-3. 技能方法论与工具的对应关系见[能力示例](docs/capability-examples.md)，每个场景给出可复制提示词、输入样例与验证情况。
+论文图只校验结构和依赖，不判断数学证明是否正确。Lean 补丁检查会报告已删除或改名的声明，但词法检查不能代替 Lean 编译或数学审查。
 
-Python 解释器按“插件配置 → `DSH_OFFICE_PYTHON` → PATH → 常见 conda/Homebrew 目录”解析；工具与面板共用同一个绝对路径。
-
-## 能力边界
-
-- Python、SageMath、TeX Live、Lean/elan、MATLAB 由用户自行安装，插件只做探测，缺失时返回安装提示，不随包分发。Sage 侧只做文档查询，不执行代码；MATLAB 需用户自备 license，并经 MathWorks 官方 MCP server 配置。
-- 论文结构校验只检查依赖完整性、环与断链，不判断数学证明是否正确。
-- 依赖图与术语库读写由 TypeScript 确定性计算完成。术语库写入区分「新增译名」（同一英文的另一种译法存为 `en__N` 别名行，保留原有译名）与「纠正译名」（带 `term_id` 指定要改的那一行，`en` 必须一致）。
-- Beamer 模板只调用本机 TeX Live 的 Beamer 主题，不随包分发第三方 `.sty`、`.cls` 或字体。
-- 当前在 macOS 上验收，Windows 尚未测试。外部二进制的发现按 PATH 与 PATHEXT 解析，不再指向平台固定路径，但未在 Windows 上实测。
-- 技能内容改编自 VeryMath 的 MIT 仓库，许可范围见[许可说明](LICENSING.md)与[溯源记录](UPSTREAM.json)。
-
-开发与测试见[构建指南](DEVELOPMENT.md)。
+官方文件按 [UPSTREAM.json](UPSTREAM.json) 中的固定提交收录，逐文件记录哈希；唯一正文外补丁是已标明的 Lean 声明删除检查。许可证按组件保留，包含 MIT、GPL-3.0 及 Sage 文档的 CC BY-SA 3.0，不统一改成木兰许可。详见[许可说明](LICENSING.md)与[来源声明](NOTICE.md)。

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { join } from 'node:path'
 import {
   docPath,
   findExcerpt,
@@ -68,7 +69,7 @@ describe('findExcerpt', () => {
 
 describe('docPath', () => {
   it('strips the references/ prefix from manifest paths', () => {
-    expect(docPath('/corpus', row())).toBe('/corpus/api/test/doc.txt')
+    expect(docPath('/corpus', row())).toBe(join('/corpus', 'api/test/doc.txt'))
   })
 })
 

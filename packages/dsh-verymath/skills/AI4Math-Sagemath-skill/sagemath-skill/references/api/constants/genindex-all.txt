@@ -1,0 +1,60 @@
+Index
+
+C | D | E | G | K | L | M | N | P | S | T | U
+
+C
+
+- Catalan (class in sage.symbolic.constants)
+- Constant (class in sage.symbolic.constants)
+
+D
+
+- domain() (sage.symbolic.constants.Constant method)
+
+E
+
+- EulerGamma (class in sage.symbolic.constants)
+- expression() (sage.symbolic.constants.Constant method)
+
+G
+
+- Glaisher (class in sage.symbolic.constants)
+- GoldenRatio (class in sage.symbolic.constants)
+
+K
+
+- Khinchin (class in sage.symbolic.constants)
+
+L
+
+- Log2 (class in sage.symbolic.constants)
+
+M
+
+- Mertens (class in sage.symbolic.constants)
+- minpoly() (sage.symbolic.constants.GoldenRatio method)
+-  module
+- sage.symbolic.constants
+
+N
+
+- name() (sage.symbolic.constants.Constant method)
+- NotANumber (class in sage.symbolic.constants)
+
+P
+
+- Pi (class in sage.symbolic.constants)
+- pi (in module sage.symbolic.constants)
+
+S
+
+-  sage.symbolic.constants
+- module
+
+T
+
+- TwinPrime (class in sage.symbolic.constants)
+
+U
+
+- unpickle_Constant() (in module sage.symbolic.constants)

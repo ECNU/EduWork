@@ -255,7 +255,7 @@ describe('renderMermaid', () => {
     const mermaid = renderMermaid(doc)
     expect(mermaid).toContain('-.->|⚠️ UNCERTAIN|')
     expect(mermaid).toContain('-.->|📎 EXTERNAL|')
-    expect(mermaid).toContain('ext9GPY')
+    expect(mermaid).toMatch(/extn[0-9a-f]+\(📎/)
   })
 
   it('marks shared and auto-labeled nodes', () => {
@@ -279,7 +279,7 @@ describe('renderMermaid', () => {
     many.entities = [entity('Theorem 1', 'THEOREM', ['Def0']), ...many.entities ?? []]
     const degraded = renderMermaid(many)
     expect(degraded).toContain('degraded to THEOREM-rooted depth-2 subgraphs')
-    expect(degraded).toContain('subgraph Theorem1_sub')
+    expect(degraded).toMatch(/subgraph n[0-9a-f]+_sub/)
     expect(degraded).toContain('Text list of')
     const full = renderMermaid(many, { forceFull: true })
     expect(full).not.toContain('degraded to THEOREM-rooted')

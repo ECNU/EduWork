@@ -1,0 +1,107 @@
+Partition species
+
+class sage.combinat.species.partition_species.PartitionSpecies(min=None, max=None, weight=None)
+Bases: GenericCombinatorialSpecies
+
+Return the species of partitions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.PartitionSpecies()
+>>> P.generating_series()[Integer(0):Integer(5)]
+[1, 1, 1, 5/6, 5/8]
+>>> P.isotype_generating_series()[Integer(0):Integer(5)]
+[1, 1, 2, 3, 5]
+
+>>> P = species.PartitionSpecies()
+>>> P._check()
+True
+>>> P == loads(dumps(P))
+True
+
+class sage.combinat.species.partition_species.PartitionSpeciesStructure(parent, labels, list)
+Bases: GenericSpeciesStructure
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.partition_species import PartitionSpeciesStructure
+>>> P = species.PartitionSpecies()
+doctest:warning...
+DeprecationWarning: combinat.species is superseded by LazyCombinatorialSpecies
+See https://github.com/sagemath/sage/issues/38544 for details.
+>>> s = PartitionSpeciesStructure(P, ['a','b','c'], [[Integer(1),Integer(2)],[Integer(3)]]); s
+{{'a', 'b'}, {'c'}}
+>>> s == loads(dumps(s))
+True
+
+automorphism_group()
+Return the group of permutations whose action on this set partition leave it fixed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PermutationGroupElement((Integer(2),Integer(3)))
+>>> from sage.combinat.species.partition_species import PartitionSpeciesStructure
+>>> a = PartitionSpeciesStructure(None, [Integer(2),Integer(3),Integer(4)], [[Integer(1),Integer(2)],[Integer(3)]]); a
+{{2, 3}, {4}}
+>>> a.automorphism_group()
+Permutation Group with generators [(1,2)]
+
+canonical_label()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.PartitionSpecies()
+>>> S = P.structures(["a", "b", "c"])
+>>> [s.canonical_label() for s in S]
+[{{'a', 'b', 'c'}},
+ {{'a', 'b'}, {'c'}},
+ {{'a', 'b'}, {'c'}},
+ {{'a', 'b'}, {'c'}},
+ {{'a'}, {'b'}, {'c'}}]
+
+change_labels(labels)
+Return a relabelled structure.
+
+INPUT:
+
+-
+labels – list of labels
+
+OUTPUT:
+
+A structure with the \(i\)-th label of self replaced with the \(i\)-th label of the list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PermutationGroupElement((Integer(2),Integer(3)))
+>>> from sage.combinat.species.partition_species import PartitionSpeciesStructure
+>>> a = PartitionSpeciesStructure(None, [Integer(2),Integer(3),Integer(4)], [[Integer(1),Integer(2)],[Integer(3)]]); a
+{{2, 3}, {4}}
+>>> a.change_labels([Integer(1),Integer(2),Integer(3)])
+{{1, 2}, {3}}
+
+transport(perm)
+Return the transport of this set partition along the permutation perm. For set partitions, this is the direct product of the automorphism groups for each of the blocks.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PermutationGroupElement((Integer(2),Integer(3)))
+>>> from sage.combinat.species.partition_species import PartitionSpeciesStructure
+>>> a = PartitionSpeciesStructure(None, [Integer(2),Integer(3),Integer(4)], [[Integer(1),Integer(2)],[Integer(3)]]); a
+{{2, 3}, {4}}
+>>> a.transport(p)
+{{2, 4}, {3}}
+
+sage.combinat.species.partition_species.PartitionSpecies_class
+alias of PartitionSpecies

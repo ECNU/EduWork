@@ -1,0 +1,113 @@
+Free Monoids
+
+AUTHORS:
+
+-
+David Kohel (2005-09)
+
+-
+Simon King (2011-04): Put free monoids into the category framework
+
+Sage supports free monoids on any prescribed finite number \(n\geq 0\) of generators. Use the FreeMonoid function to create a free monoid, and the gen and gens functions to obtain the corresponding generators. You can print the generators as arbitrary strings using the optional names argument to the FreeMonoid function.
+
+class sage.monoids.free_monoid.FreeMonoid(n, names=None)
+Bases: Monoid_class, UniqueRepresentation
+
+Return a free monoid on \(n\) generators or with the generators indexed by a set \(I\).
+
+We construct free monoids by specifying either:
+
+-
+the number of generators and/or the names of the generators
+
+-
+the indexing set for the generators
+
+INPUT:
+
+-
+index_set – an indexing set for the generators; if an integer \(n\), than this becomes \(\{0, 1, \ldots, n-1\}\)
+
+-
+names – names of generators
+
+-
+commutative – boolean (default: False); whether the free monoid is commutative or not
+
+OUTPUT: a free monoid
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(Integer(3),'x'); F
+Free monoid on 3 generators (x0, x1, x2)
+>>> x = F.gens()
+>>> x[Integer(0)]*x[Integer(1)]**Integer(5) * (x[Integer(0)]*x[Integer(2)])
+x0*x1^5*x0*x2
+>>> F = FreeMonoid(Integer(3), 'a')
+>>> F
+Free monoid on 3 generators (a0, a1, a2)
+
+>>> F = FreeMonoid(names=('a', 'b', 'c', 'd', 'e',)); (a, b, c, d, e,) = F._first_ngens(5); F
+Free monoid on 5 generators (a, b, c, d, e)
+>>> FreeMonoid(index_set=ZZ)
+Free monoid indexed by Integer Ring
+
+>>> F = FreeMonoid(abelian=True, names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3); F
+Free abelian monoid on 3 generators (x, y, z)
+>>> FreeMonoid(index_set=ZZ, commutative=True)
+Free abelian monoid indexed by Integer Ring
+
+Element
+alias of FreeMonoidElement
+
+cardinality()
+Return the cardinality of self.
+
+This is \(\infty\) if there is at least one generator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(Integer(2005), 'a')
+>>> F.cardinality()
++Infinity
+
+>>> F = FreeMonoid(Integer(0), [])
+>>> F.cardinality()
+1
+
+gen(i=0)
+The \(i\)-th generator of the monoid.
+
+INPUT:
+
+-
+i – integer (default: 0)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(Integer(3), 'a')
+>>> F.gen(Integer(1))
+a1
+>>> F.gen(Integer(2))
+a2
+>>> F.gen(Integer(5))
+Traceback (most recent call last):
+...
+IndexError: argument i (= 5) must be between 0 and 2
+
+ngens()
+The number of free generators of the monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(Integer(2005), 'a')
+>>> F.ngens()
+2005

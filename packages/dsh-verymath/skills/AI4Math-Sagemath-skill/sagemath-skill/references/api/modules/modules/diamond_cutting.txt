@@ -1,0 +1,126 @@
+Diamond cutting implementation
+
+AUTHORS:
+
+-
+Jan Poeschko (2012-07-02): initial version
+
+sage.modules.diamond_cutting.calculate_voronoi_cell(basis, radius=None, verbose=False)
+Calculate the Voronoi cell of the lattice defined by basis.
+
+INPUT:
+
+-
+basis – embedded basis matrix of the lattice
+
+-
+radius – square of radius of basis vectors to consider
+
+-
+verbose – whether to print debug information
+
+OUTPUT: a Polyhedron instance
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.diamond_cutting import calculate_voronoi_cell
+>>> V = calculate_voronoi_cell(matrix([[Integer(1), Integer(0)], [Integer(0), Integer(1)]]))
+>>> V.volume()
+1
+
+sage.modules.diamond_cutting.diamond_cut(V, GM, C, verbose=False)
+Perform diamond cutting on polyhedron V with basis matrix GM and squared radius C.
+
+INPUT:
+
+-
+V – polyhedron to cut from
+
+-
+GM – half of the basis matrix of the lattice
+
+-
+C – square of the radius to use in cutting algorithm
+
+-
+verbose – boolean (default: False); whether to print debug information
+
+OUTPUT: a Polyhedron instance
+
+ALGORITHM:
+
+Use the algorithm in (2.8) of [FP1985] to iterate through the nonzero vectors hv of length at most \(\sqrt{C}\) in the lattice spanned by GM. (Actually, the algorithm only constructs one vector from each pair {hv,-hv}.) For each such vector hv, intersect V with the half-spaces defined by plane_inequality(hv) and plane_inequality(-hv).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.diamond_cutting import diamond_cut
+>>> V = Polyhedron([[Integer(0)], [Integer(2)]])
+>>> GM = matrix([Integer(2)])
+>>> V = diamond_cut(V, GM, Integer(4))
+>>> V.vertices()
+(A vertex at (2), A vertex at (0))
+
+sage.modules.diamond_cutting.jacobi(M)
+Compute the upper-triangular part of the Cholesky/Jacobi decomposition of the symmetric matrix M.
+
+Let \(M\) be a symmetric \(n \times n\)-matrix over a field \(F\). Let \(m_{i,j}\) denote the \((i,j)\)-th entry of \(M\) for any \(1 \leq i \leq n\) and \(1 \leq j \leq n\). Then, the upper-triangular part computed by this method is the upper-triangular \(n \times n\)-matrix \(Q\) whose \((i,j)\)-th entry \(q_{i,j}\) satisfies
+
+\[\begin{split}q_{i,j} = \begin{cases} \frac{1}{q_{i,i}} \left( m_{i,j} - \sum_{r<i} q_{r,r} q_{r,i} q_{r,j} \right) & i < j, \\ m_{i,j} - \sum_{r<i} q_{r,r} q_{r,i}^2 & i = j, \\ 0 & i > j, \end{cases}\end{split}\]
+for all \(1 \leq i \leq n\) and \(1 \leq j \leq n\). (These equalities determine the entries of \(Q\) uniquely by recursion.) This matrix \(Q\) is defined for every invertible \(n \times n\)-matrix \(M\). Its definition is taken from (2.3) of [FP1985].
+
+Note
+
+This should be a method of matrices.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.diamond_cutting import jacobi
+>>> jacobi(identity_matrix(Integer(3)) * Integer(4))
+[4 0 0]
+[0 4 0]
+[0 0 4]
+
+>>> def testall(M):
+...      Q = jacobi(M)
+...      for j in range(Integer(3)):
+...          for i in range(j):
+...              if Q[i,j] * Q[i,i] != M[i,j] - sum(Q[r,i] * Q[r,j] * Q[r,r] for r in range(i)):
+...                  return False
+...      for i in range(Integer(3)):
+...          if Q[i,i] != M[i,i] - sum(Q[r,i] ** Integer(2) * Q[r,r] for r in range(i)):
+...              return False
+...          for j in range(i):
+...              if Q[i,j] != Integer(0):
+...                  return False
+...      return True
+
+>>> M = Matrix(QQ, [[Integer(8),Integer(1),Integer(5)], [Integer(1),Integer(6),Integer(0)], [Integer(5),Integer(0),Integer(3)]])
+>>> Q = jacobi(M); Q
+[    8   1/8   5/8]
+[    0  47/8 -5/47]
+[    0     0 -9/47]
+>>> testall(M)
+True
+
+>>> M = Matrix(QQ, [[Integer(3),Integer(6),-Integer(1),Integer(7)],[Integer(6),Integer(9),Integer(8),Integer(5)],[-Integer(1),Integer(8),Integer(2),Integer(4)],[Integer(7),Integer(5),Integer(4),Integer(0)]])
+>>> testall(M)
+True
+
+sage.modules.diamond_cutting.plane_inequality(v)
+Return the inequality for points on the same side as the origin with respect to the plane through v normal to v.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.diamond_cutting import plane_inequality
+>>> ieq = plane_inequality([Integer(1), -Integer(1)]); ieq
+[2, -1, 1]
+>>> ieq[Integer(0)] + vector(ieq[Integer(1):]) * vector([Integer(1), -Integer(1)])
+0

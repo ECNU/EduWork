@@ -6,6 +6,8 @@
  * @module @eduwork/dsh-verymath/core
  */
 import { Context, Service } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/cordis-plugin-loader'
+import type { SettingsForms } from '@deepseek-ai/dsh-settings'
 import z from '@deepseek-ai/schemastery'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -13,11 +15,11 @@ import { normalize } from 'node:path'
 import { isErrnoCode, VeryMathError } from './error.ts'
 import { resolveExecutable, resolvePythonExecutable } from './exec.ts'
 import { parseGlossary, queryGlossary, validateGlossaryInvariants, type GlossaryHit, type GlossaryQueryOptions, type GlossaryTerm } from './glossary.ts'
-import { bundledSkillsDir } from './paths.ts'
-import { VeryMathSkillProvider } from './skills.ts'
+import { officialResource } from './paths.ts'
+import { VeryMathSkillProvider, listBundledSkills } from './skills.ts'
 
 export { VeryMathError, isVeryMathError, isErrnoCode } from './error.ts'
-export { bundledSkillsDir } from './paths.ts'
+export { bundledSkillsDir, officialResource } from './paths.ts'
 export {
   executableSearchDirs, sageSearchDirs, resolveExecutable, resolveSageExecutable, resolvePythonExecutable,
 } from './exec.ts'
@@ -75,6 +77,8 @@ export interface VeryMathRuntimeConfig {
    * Omitted resolves `DSH_OFFICE_PYTHON`, then `python3`, then `python`.
    */
   readonly pythonExecutable?: string
+  /** Skills omitted from this provider, persisted by the host settings service. */
+  readonly disabledSkills?: string[] | { get(): string[] }
   /** Default hit cap for glossary queries. */
   readonly queryMaxHits?: number
 }
@@ -86,13 +90,36 @@ export interface VeryMathRuntimeConfig {
 export class VeryMathRuntime extends Service {
   /** The bundled-skill provider needs the host skill registry. */
   static inject = ['skills']
-  static Config: z<VeryMathRuntimeConfig> = z.object({
+  static Config = z.object({
     pythonExecutable: z.string(),
     queryMaxHits: z.number(),
+    disabledSkills: typeof z.string().volatile === 'function' ? z.array(z.string()).default([]).volatile() : z.array(z.string()).default([]),
   })
 
   /** Resolved service config with every default applied. */
   readonly config: Required<VeryMathRuntimeConfig>
+  private readonly ownerContext: Context
+
+  private readDisabledSkills: () => readonly string[] = () => []
+  private invalidateSkills: () => void = () => {}
+  private selectionSettings: SettingsForms | undefined
+
+  async skillSelection() {
+    const skills = await listBundledSkills()
+    const entry = this.ownerContext.fiber.entry?.options.id
+    return { writable: !!entry && this.selectionSettings?.writable === true, skills: skills.map(skill => ({ name: skill.name, description: skill.description, repository: skill.repository, commit: skill.commit, loaded: !this.readDisabledSkills().includes(skill.name) })) }
+  }
+
+  async selectSkill(name: string, loaded: boolean): Promise<void> {
+    const entry = this.ownerContext.fiber.entry?.options.id
+    if (!entry || !this.selectionSettings?.writable) throw new Error('当前宿主不支持持久保存技能选择')
+    if (!(await listBundledSkills()).some(skill => skill.name === name)) throw new Error('未知技能')
+    const descriptor = this.selectionSettings.describe().find(row => row.ns === entry)
+    if (!descriptor) throw new Error('技能配置当前不可编辑，请重新加载面板')
+    const disabled = new Set(this.readDisabledSkills())
+    if (loaded) disabled.delete(name); else disabled.add(name)
+    await this.selectionSettings.update(entry, { disabledSkills: [...disabled] }, descriptor.revision)
+  }
 
   private readonly glossaryCache = new Map<string, GlossaryTerm[]>()
   private readonly glossaryWrites = new Map<string, Promise<unknown>>()
@@ -100,11 +127,19 @@ export class VeryMathRuntime extends Service {
 
   constructor(ctx: Context, config: VeryMathRuntimeConfig = {}) {
     super(ctx, 'verymath')
+    this.ownerContext = ctx
     this.config = {
       pythonExecutable: config.pythonExecutable ?? process.env.DSH_OFFICE_PYTHON ?? 'python3',
       queryMaxHits: config.queryMaxHits ?? 20,
+      disabledSkills: config.disabledSkills ?? [],
     }
+    this.readDisabledSkills = () => Array.isArray(config.disabledSkills) ? config.disabledSkills : config.disabledSkills?.get() ?? []
     this.registerBundledSkills(ctx)
+    ctx.on('loader/volatile-update', () => this.invalidateSkills())
+    ctx.inject(['settings'], inner => {
+      this.selectionSettings = inner.settings
+      inner.effect(() => () => { this.selectionSettings = undefined })
+    })
   }
 
   /**
@@ -119,7 +154,7 @@ export class VeryMathRuntime extends Service {
       this.ctx.logger?.warn?.('verymath: skills service unavailable; bundled skills not registered')
       return
     }
-    const dispose = skills.registerProvider(() => new VeryMathSkillProvider())
+    const dispose = skills.registerProvider(control => { this.invalidateSkills = control.invalidate; return new VeryMathSkillProvider(() => this.readDisabledSkills()) })
     this.ctx.effect(() => dispose, 'verymath bundled skills')
   }
 
@@ -276,7 +311,7 @@ export class VeryMathRuntime extends Service {
     if (!/^[\w.-]+\.py$/.test(script)) {
       throw new VeryMathError(`invalid glossary script name ${JSON.stringify(script)}`, 'VERYMATH_IO')
     }
-    const scriptPath = bundledSkillsDir() + '/math-glossary/scripts/' + script
+    const scriptPath = officialResource('AI4Math-MathTool', 'skills/math-glossary/scripts', script)
     return this.runPython(python, [scriptPath, ...args], timeoutMs)
   }
 

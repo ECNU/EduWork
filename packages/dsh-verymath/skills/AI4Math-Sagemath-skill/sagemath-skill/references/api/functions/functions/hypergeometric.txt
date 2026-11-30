@@ -1,0 +1,562 @@
+Hypergeometric functions
+
+This module implements manipulation of infinite hypergeometric series represented in standard parametric form (as \(\,_pF_q\) functions).
+
+AUTHORS:
+
+-
+Fredrik Johansson (2010): initial version
+
+-
+Eviatar Bach (2013): major changes
+
+EXAMPLES:
+
+Examples from Issue #9908:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> maxima('integrate(bessel_j(2, x), x)').sage()
+1/24*x^3*hypergeometric((3/2,), (5/2, 3), -1/4*x^2)
+>>> sum(((Integer(2)*I)**x/(x**Integer(3) + Integer(1))*(Integer(1)/Integer(4))**x), x, Integer(0), oo)
+hypergeometric((1, 1, -1/2*I*sqrt(3) - 1/2, 1/2*I*sqrt(3) - 1/2),...
+(2, -1/2*I*sqrt(3) + 1/2, 1/2*I*sqrt(3) + 1/2), 1/2*I)
+>>> res = sum((-Integer(1))**x/((Integer(2)*x + Integer(1))*factorial(Integer(2)*x + Integer(1))), x, Integer(0), oo)
+>>> res                                   # not tested (depends on maxima version)
+hypergeometric((1/2,), (3/2, 3/2), -1/4)
+>>> res in [hypergeometric((Integer(1)/Integer(2),), (Integer(3)/Integer(2), Integer(3)/Integer(2)), -Integer(1)/Integer(4)), sin_integral(Integer(1))]
+True
+
+Simplification (note that simplify_full does not yet call simplify_hypergeometric):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> hypergeometric([-Integer(2)], [], x).simplify_hypergeometric()
+x^2 - 2*x + 1
+>>> hypergeometric([], [], x).simplify_hypergeometric()
+e^x
+>>> a = hypergeometric((hypergeometric((), (), x),), (),
+...                    hypergeometric((), (), x))
+>>> a.simplify_hypergeometric()
+1/((-e^x + 1)^e^x)
+>>> a.simplify_hypergeometric(algorithm='sage')
+1/((-e^x + 1)^e^x)
+
+Equality testing:
+
+Python
+>>> from sage.all import *
+>>> bool(hypergeometric([], [], x).derivative(x) ==                               # needs sage.symbolic
+...      hypergeometric([], [], x))  # diff(e^x, x) == e^x
+True
+>>> bool(hypergeometric([], [], x) == hypergeometric([], [Integer(1)], x))                 # needs sage.symbolic
+False
+
+Computing terms and series:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> var('z')
+z
+>>> hypergeometric([], [], z).series(z, Integer(0))
+Order(1)
+>>> hypergeometric([], [], z).series(z, Integer(1))
+1 + Order(z)
+>>> hypergeometric([], [], z).series(z, Integer(2))
+1 + 1*z + Order(z^2)
+>>> hypergeometric([], [], z).series(z, Integer(3))
+1 + 1*z + 1/2*z^2 + Order(z^3)
+
+>>> # needs sage.symbolic
+>>> hypergeometric([-Integer(2)], [], z).series(z, Integer(3))
+1 + (-2)*z + 1*z^2
+>>> hypergeometric([-Integer(2)], [], z).series(z, Integer(6))
+1 + (-2)*z + 1*z^2
+>>> hypergeometric([-Integer(2)], [], z).series(z, Integer(6)).is_terminating_series()
+True
+>>> hypergeometric([-Integer(2)], [], z).series(z, Integer(2))
+1 + (-2)*z + Order(z^2)
+>>> hypergeometric([-Integer(2)], [], z).series(z, Integer(2)).is_terminating_series()
+False
+
+>>> hypergeometric([Integer(1)], [], z).series(z, Integer(6))                                       # needs sage.symbolic
+1 + 1*z + 1*z^2 + 1*z^3 + 1*z^4 + 1*z^5 + Order(z^6)
+>>> hypergeometric([], [Integer(1)/Integer(2)], -z**Integer(2)/Integer(4)).series(z, Integer(11))                               # needs sage.symbolic
+1 + (-1/2)*z^2 + 1/24*z^4 + (-1/720)*z^6 + 1/40320*z^8 +...
+(-1/3628800)*z^10 + Order(z^11)
+
+>>> hypergeometric([Integer(1)], [Integer(5)], x).series(x, Integer(5))                                      # needs sage.symbolic
+1 + 1/5*x + 1/30*x^2 + 1/210*x^3 + 1/1680*x^4 + Order(x^5)
+
+>>> sum(hypergeometric([Integer(1), Integer(2)], [Integer(3)], Integer(1)/Integer(3)).terms(Integer(6))).n()                            # needs sage.symbolic
+1.29788359788360
+>>> hypergeometric([Integer(1), Integer(2)], [Integer(3)], Integer(1)/Integer(3)).n()                                          # needs sage.symbolic
+1.29837194594696
+>>> hypergeometric([], [], x).series(x, Integer(20))(x=Integer(1)).n() == e.n()                     # needs sage.symbolic
+True
+
+Plotting:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> __tmp__=var("x"); f = symbolic_expression(hypergeometric([Integer(1), Integer(1)], [Integer(3), Integer(3), Integer(3)], x)).function(x)
+>>> plot(f, x, -Integer(30), Integer(30))                                                           # needs sage.plot
+Graphics object consisting of 1 graphics primitive
+>>> __tmp__=var("x"); g = symbolic_expression(hypergeometric([x], [], Integer(2))).function(x)
+>>> complex_plot(g, (-Integer(1), Integer(1)), (-Integer(1), Integer(1)))                                             # needs sage.plot
+Graphics object consisting of 1 graphics primitive
+
+Numeric evaluation:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> hypergeometric([Integer(1)], [], Integer(1)/Integer(10)).n()  # geometric series
+1.11111111111111
+>>> hypergeometric([], [], Integer(1)).n()  # e
+2.71828182845905
+>>> hypergeometric([], [], RealNumber('3.'), hold=True)
+hypergeometric((), (), 3.00000000000000)
+>>> hypergeometric([Integer(1), Integer(2), Integer(3)], [Integer(4), Integer(5), Integer(6)], Integer(1)/Integer(2)).n()
+1.02573619590134
+>>> hypergeometric([Integer(1), Integer(2), Integer(3)], [Integer(4), Integer(5), Integer(6)], Integer(1)/Integer(2)).n(digits=Integer(30))
+1.02573619590133865036584139535
+>>> hypergeometric([Integer(5) - Integer(3)*I], [Integer(3)/Integer(2), Integer(2) + I, sqrt(Integer(2))], Integer(4) + I).n()
+5.52605111678803 - 7.86331357527540*I
+>>> hypergeometric((Integer(10), Integer(10)), (Integer(50),), RealNumber('2.'))
+-1705.75733163554 - 356.749986056024*I
+
+Conversions:
+
+Python
+>>> from sage.all import *
+>>> maxima(hypergeometric([Integer(1), Integer(1), Integer(1)], [Integer(3), Integer(3), Integer(3)], x))                               # needs sage.symbolic
+hypergeometric([1,1,1],[3,3,3],_SAGE_VAR_x)
+>>> hypergeometric((Integer(5),), (Integer(4),), Integer(3))._sympy_()                                   # needs sympy sage.symbolic
+hyper((5,), (4,), 3)
+>>> hypergeometric((Integer(5), Integer(4)), (Integer(4), Integer(4)), Integer(3))._mathematica_init_()                        # needs sage.symbolic
+'HypergeometricPFQ[{5,4},{4,4},3]'
+
+Arbitrary level of nesting for conversions:
+
+Python
+>>> from sage.all import *
+>>> maxima(nest(lambda y: hypergeometric([y], [], x), Integer(3), Integer(1)))                      # needs sage.symbolic
+1/(1-_SAGE_VAR_x)^(1/(1-_SAGE_VAR_x)^(1/(1-_SAGE_VAR_x)))
+>>> maxima(nest(lambda y: hypergeometric([y], [Integer(3)], x), Integer(3), Integer(1)))._sage_()            # needs sage.symbolic
+hypergeometric((hypergeometric((hypergeometric((1,), (3,), x),), (3,),...
+x),), (3,), x)
+>>> nest(lambda y: hypergeometric([y], [], x), Integer(3), Integer(1))._mathematica_init_()         # needs sage.symbolic
+'HypergeometricPFQ[{HypergeometricPFQ[{HypergeometricPFQ[{1},{},x]},...
+
+The confluent hypergeometric functions can arise as solutions to second-order differential equations (example from here):
+
+Python
+>>> from sage.all import *
+>>> var('m')                                                                      # needs sage.symbolic
+m
+>>> y = function('y')(x)                                                          # needs sage.symbolic
+>>> desolve(diff(y, x, Integer(2)) + Integer(2)*x*diff(y, x) - Integer(4)*m*y, y,                            # needs sage.symbolic
+...         contrib_ode=true, ivar=x)
+[y(x) == _K1*hypergeometric_M(-m, 1/2, -x^2) +...
+ _K2*hypergeometric_U(-m, 1/2, -x^2)]
+
+Series expansions of confluent hypergeometric functions:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric_M(Integer(2), Integer(2), x).series(x, Integer(3))                                        # needs sage.symbolic
+1 + 1*x + 1/2*x^2 + Order(x^3)
+>>> hypergeometric_U(Integer(2), Integer(2), x).series(x == Integer(3), Integer(100)).subs(x=Integer(1)).n()                   # needs sage.symbolic
+0.403652637676806
+>>> hypergeometric_U(Integer(2), Integer(2), Integer(1)).n()                                                 # needs mpmath sage.symbolic
+0.403652637676806
+
+class sage.functions.hypergeometric.Hypergeometric
+Bases: BuiltinFunction
+
+Represent a (formal) generalized infinite hypergeometric series.
+
+It is defined as
+
+\[\,_pF_q(a_1, \ldots, a_p; b_1, \ldots, b_q; z) = \sum_{n=0}^{\infty} \frac{(a_1)_n \cdots (a_p)_n}{(b_1)_n \cdots(b_q)_n} \, \frac{z^n}{n!},\]
+where \((x)_n\) is the rising factorial.
+
+class EvaluationMethods
+Bases: object
+
+deflated(a, b, z)
+Rewrite as a linear combination of functions of strictly lower degree by eliminating all parameters a[i] and b[j] such that a[i] = b[i] + m for nonnegative integer m.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> x = hypergeometric([Integer(6), Integer(1)], [Integer(3), Integer(4), Integer(5)], Integer(10))
+>>> y = x.deflated(); y
+1/252*hypergeometric((4,), (7, 8), 10)
+ + 1/12*hypergeometric((3,), (6, 7), 10)
+ + 1/2*hypergeometric((2,), (5, 6), 10)
+ + hypergeometric((1,), (4, 5), 10)
+>>> x.n(); y.n()
+2.87893612686782
+2.87893612686782
+
+>>> # needs sage.symbolic
+>>> x = hypergeometric([Integer(6), Integer(7)], [Integer(3), Integer(4), Integer(5)], Integer(10))
+>>> y = x.deflated(); y
+25/27216*hypergeometric((), (11,), 10)
+ + 25/648*hypergeometric((), (10,), 10)
+ + 265/504*hypergeometric((), (9,), 10)
+ + 181/63*hypergeometric((), (8,), 10)
+ + 19/3*hypergeometric((), (7,), 10)
+ + 5*hypergeometric((), (6,), 10)
+ + hypergeometric((), (5,), 10)
+>>> x.n(); y.n()
+63.0734110716969
+63.0734110716969
+
+eliminate_parameters(a, b, z)
+Eliminate repeated parameters by pairwise cancellation of identical terms in a and b.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric([Integer(1), Integer(1), Integer(2), Integer(5)], [Integer(5), Integer(1), Integer(4)],                           # needs sage.symbolic
+...                Integer(1)/Integer(2)).eliminate_parameters()
+hypergeometric((1, 2), (4,), 1/2)
+>>> hypergeometric([x], [x], x).eliminate_parameters()                # needs sage.symbolic
+hypergeometric((), (), x)
+>>> hypergeometric((Integer(5), Integer(4)), (Integer(4), Integer(4)), Integer(3)).eliminate_parameters()          # needs sage.symbolic
+hypergeometric((5,), (4,), 3)
+
+is_absolutely_convergent(a, b, z)
+Determine whether self converges absolutely as an infinite series. False is returned if not all terms are finite.
+
+EXAMPLES:
+
+Degree giving infinite radius of convergence:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric([Integer(2), Integer(3)], [Integer(4), Integer(5)],                                    # needs sage.symbolic
+...                Integer(6)).is_absolutely_convergent()
+True
+>>> hypergeometric([Integer(2), Integer(3)], [-Integer(4), Integer(5)],                                   # needs sage.symbolic
+...                Integer(6)).is_absolutely_convergent()  # undefined
+False
+>>> (hypergeometric([Integer(2), Integer(3)], [-Integer(4), Integer(5)], Infinity)                        # needs sage.symbolic
+...  .is_absolutely_convergent())  # undefined
+False
+
+Ordinary geometric series (unit radius of convergence):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> hypergeometric([Integer(1)], [], Integer(1)/Integer(2)).is_absolutely_convergent()
+True
+>>> hypergeometric([Integer(1)], [], Integer(2)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(1)], [], Integer(1)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(1)], [], -Integer(1)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(1)], [], -Integer(1)).n()  # Sum still exists
+0.500000000000000
+
+Degree \(p = q+1\) (unit radius of convergence):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> hypergeometric([Integer(2), Integer(3)], [Integer(4)], Integer(6)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(2), Integer(3)], [Integer(4)], Integer(1)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(2), Integer(3)], [Integer(5)], Integer(1)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(2), Integer(3)], [Integer(6)], Integer(1)).is_absolutely_convergent()
+True
+>>> hypergeometric([-Integer(2), Integer(3)], [Integer(4)],
+...                Integer(5)).is_absolutely_convergent()
+True
+>>> hypergeometric([Integer(2), -Integer(3)], [Integer(4)],
+...                Integer(5)).is_absolutely_convergent()
+True
+>>> hypergeometric([Integer(2), -Integer(3)], [-Integer(4)],
+...                Integer(5)).is_absolutely_convergent()
+True
+>>> hypergeometric([Integer(2), -Integer(3)], [-Integer(1)],
+...                Integer(5)).is_absolutely_convergent()
+False
+
+Degree giving zero radius of convergence:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric([Integer(1), Integer(2), Integer(3)], [Integer(4)],                                    # needs sage.symbolic
+...                Integer(2)).is_absolutely_convergent()
+False
+>>> hypergeometric([Integer(1), Integer(2), Integer(3)], [Integer(4)],                                    # needs sage.symbolic
+...                Integer(1)/Integer(2)).is_absolutely_convergent()
+False
+>>> (hypergeometric([Integer(1), Integer(2), -Integer(3)], [Integer(4)], Integer(1)/Integer(2))                             # needs sage.symbolic
+...  .is_absolutely_convergent())  # polynomial
+True
+
+is_terminating(a, b, z)
+Determine whether the series represented by self terminates after a finite number of terms.
+
+This happens if any of the numerator parameters are nonnegative integers (with no preceding nonnegative denominator parameters), or \(z = 0\).
+
+If terminating, the series represents a polynomial of \(z\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric([Integer(1), Integer(2)], [Integer(3), Integer(4)], x).is_terminating()                # needs sage.symbolic
+False
+>>> hypergeometric([Integer(1), -Integer(2)], [Integer(3), Integer(4)], x).is_terminating()               # needs sage.symbolic
+True
+>>> hypergeometric([Integer(1), -Integer(2)], [], x).is_terminating()                   # needs sage.symbolic
+True
+
+is_termwise_finite(a, b, z)
+Determine whether all terms of self are finite.
+
+Any infinite terms or ambiguous terms beyond the first zero, if one exists, are ignored.
+
+Ambiguous cases (where a term is the product of both zero and an infinity) are not considered finite.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> hypergeometric([Integer(2)], [Integer(3), Integer(4)], Integer(5)).is_termwise_finite()
+True
+>>> hypergeometric([Integer(2)], [-Integer(3), Integer(4)], Integer(5)).is_termwise_finite()
+False
+>>> hypergeometric([-Integer(2)], [-Integer(3), Integer(4)], Integer(5)).is_termwise_finite()
+True
+>>> hypergeometric([-Integer(3)], [-Integer(3), Integer(4)],
+...                Integer(5)).is_termwise_finite()  # ambiguous
+False
+
+>>> # needs sage.symbolic
+>>> hypergeometric([Integer(0)], [-Integer(1)], Integer(5)).is_termwise_finite()
+True
+>>> hypergeometric([Integer(0)], [Integer(0)],
+...                Integer(5)).is_termwise_finite()  # ambiguous
+False
+>>> hypergeometric([Integer(1)], [Integer(2)], Infinity).is_termwise_finite()
+False
+>>> (hypergeometric([Integer(0)], [Integer(0)], Infinity)
+...  .is_termwise_finite())  # ambiguous
+False
+>>> (hypergeometric([Integer(0)], [], Infinity)
+...  .is_termwise_finite())  # ambiguous
+False
+
+sorted_parameters(a, b, z)
+Return with parameters sorted in a canonical order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric([Integer(2), Integer(1), Integer(3)], [Integer(5), Integer(4)],                                 # needs sage.symbolic
+...                Integer(1)/Integer(2)).sorted_parameters()
+hypergeometric((1, 2, 3), (4, 5), 1/2)
+
+terms(a, b, z, n=None)
+Generate the terms of self (optionally only n terms).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> list(hypergeometric([-Integer(2), Integer(1)], [Integer(3), Integer(4)], x).terms())                  # needs sage.symbolic
+[1, -1/6*x, 1/120*x^2]
+>>> list(hypergeometric([-Integer(2), Integer(1)], [Integer(3), Integer(4)], x).terms(Integer(2)))                 # needs sage.symbolic
+[1, -1/6*x]
+>>> list(hypergeometric([-Integer(2), Integer(1)], [Integer(3), Integer(4)], x).terms(Integer(0)))                 # needs sage.symbolic
+[]
+
+class sage.functions.hypergeometric.Hypergeometric_M
+Bases: BuiltinFunction
+
+The confluent hypergeometric function of the first kind, \(y = M(a,b,z)\), is defined to be the solution to Kummer’s differential equation
+
+\[zy'' + (b-z)y' - ay = 0.\]
+This is not the same as Kummer’s \(U\)-hypergeometric function, though it satisfies the same differential equation that \(M\) does.
+
+Warning
+
+In the literature, both are called “Kummer confluent hypergeometric” functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> hypergeometric_M(Integer(1), Integer(1), RealNumber('1.'))                                                # needs mpmath
+2.71828182845905
+
+>>> # needs sage.symbolic
+>>> hypergeometric_M(Integer(1), Integer(1), Integer(1))
+hypergeometric_M(1, 1, 1)
+>>> hypergeometric_M(Integer(1), Integer(1), Integer(1)).n(Integer(70))                                           # needs mpmath
+2.7182818284590452354
+>>> hypergeometric_M(Integer(1), Integer(1), Integer(1)).simplify_hypergeometric()
+e
+>>> hypergeometric_M(Integer(1), Integer(3)/Integer(2), Integer(1)).simplify_hypergeometric()
+1/2*sqrt(pi)*erf(1)*e
+>>> hypergeometric_M(Integer(1), Integer(1)/Integer(2), x).simplify_hypergeometric()
+(-I*sqrt(pi)*x*erf(I*sqrt(-x))*e^x + sqrt(-x))/sqrt(-x)
+
+class EvaluationMethods
+Bases: object
+
+generalized(a, b, z)
+Return as a generalized hypergeometric function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> var('a b z')                                                      # needs sage.symbolic
+(a, b, z)
+>>> hypergeometric_M(a, b, z).generalized()                           # needs sage.symbolic
+hypergeometric((a,), (b,), z)
+
+class sage.functions.hypergeometric.Hypergeometric_U
+Bases: BuiltinFunction
+
+The confluent hypergeometric function of the second kind, \(y = U(a,b,z)\), is defined to be the solution to Kummer’s differential equation
+
+\[zy'' + (b-z)y' - ay = 0.\]
+This satisfies \(U(a,b,z) \sim z^{-a}\), as \(z\rightarrow \infty\), and is sometimes denoted \(z^{-a}{}_2F_0(a,1+a-b;;-1/z)\). This is not the same as Kummer’s \(M\)-hypergeometric function, denoted sometimes as \(_1F_1(\alpha,\beta,z)\), though it satisfies the same DE that \(U\) does.
+
+Warning
+
+In the literature, both are called “Kummer confluent hypergeometric” functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs mpmath
+>>> hypergeometric_U(Integer(1), Integer(1), Integer(1))
+hypergeometric_U(1, 1, 1)
+>>> hypergeometric_U(Integer(1), Integer(1), RealNumber('1.'))
+0.596347362323194
+
+>>> # needs sage.symbolic
+>>> hypergeometric_U(Integer(1), Integer(1), Integer(1)).n(Integer(70))                                           # needs mpmath
+0.59634736232319407434
+>>> hypergeometric_U(Integer(10)**Integer(4), Integer(1)/Integer(3), Integer(1)).n()                                        # needs sage.libs.pari
+6.60377008885811e-35745
+>>> hypergeometric_U(Integer(1), Integer(2), Integer(2)).simplify_hypergeometric()
+1/2
+
+>>> hypergeometric_U(Integer(2) + I, Integer(2), Integer(1)).n()                                         # needs sage.symbolic
+0.183481989942099 - 0.458685959185190*I
+>>> hypergeometric_U(Integer(1), Integer(3), x).simplify_hypergeometric()                       # needs sage.symbolic
+(x + 1)/x^2
+
+class EvaluationMethods
+Bases: object
+
+generalized(a, b, z)
+Return in terms of the generalized hypergeometric function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> var('a b z')
+(a, b, z)
+>>> hypergeometric_U(a, b, z).generalized()
+hypergeometric((a, a - b + 1), (), -1/z)/z^a
+>>> hypergeometric_U(Integer(1), Integer(3), Integer(1)/Integer(2)).generalized()
+2*hypergeometric((1, -1), (), -2)
+>>> hypergeometric_U(Integer(3), I, Integer(2)).generalized()
+1/8*hypergeometric((3, -I + 4), (), -1/2)
+
+sage.functions.hypergeometric.closed_form(hyp)
+Try to evaluate hyp in closed form using elementary (and other simple) functions.
+
+It may be necessary to call Hypergeometric.deflated() first to find some closed forms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> from sage.functions.hypergeometric import closed_form
+>>> var('a b c z')
+(a, b, c, z)
+>>> closed_form(hypergeometric([Integer(1)], [], Integer(1) + z))
+-1/z
+>>> closed_form(hypergeometric([], [], Integer(1) + z))
+e^(z + 1)
+>>> closed_form(hypergeometric([], [Integer(1)/Integer(2)], Integer(4)))
+cosh(4)
+>>> closed_form(hypergeometric([], [Integer(3)/Integer(2)], Integer(4)))
+1/4*sinh(4)
+>>> closed_form(hypergeometric([], [Integer(5)/Integer(2)], Integer(4)))
+3/16*cosh(4) - 3/64*sinh(4)
+>>> closed_form(hypergeometric([], [-Integer(3)/Integer(2)], Integer(4)))
+19/3*cosh(4) - 4*sinh(4)
+>>> closed_form(hypergeometric([-Integer(3), Integer(1)], [var('a')], z))
+-3*z/a + 6*z^2/((a + 1)*a) - 6*z^3/((a + 2)*(a + 1)*a) + 1
+>>> closed_form(hypergeometric([-Integer(3), Integer(1)/Integer(3)], [-Integer(4)], z))
+7/162*z^3 + 1/9*z^2 + 1/4*z + 1
+>>> closed_form(hypergeometric([], [], z))
+e^z
+>>> closed_form(hypergeometric([a], [], z))
+1/((-z + 1)^a)
+>>> closed_form(hypergeometric([Integer(1), Integer(1), Integer(2)], [Integer(1), Integer(1)], z))
+(z - 1)^(-2)
+>>> closed_form(hypergeometric([Integer(2), Integer(3)], [Integer(1)], x))
+-1/(x - 1)^3 + 3*x/(x - 1)^4
+>>> closed_form(hypergeometric([Integer(1)/Integer(2)], [Integer(3)/Integer(2)], -Integer(5)))
+1/10*sqrt(5)*sqrt(pi)*erf(sqrt(5))
+>>> closed_form(hypergeometric([Integer(2)], [Integer(5)], Integer(3)))
+4
+>>> closed_form(hypergeometric([Integer(2)], [Integer(5)], Integer(5)))
+48/625*e^5 + 612/625
+>>> closed_form(hypergeometric([Integer(1)/Integer(2), Integer(7)/Integer(2)], [Integer(3)/Integer(2)], z))
+1/5*z^2/(-z + 1)^(5/2) + 2/3*z/(-z + 1)^(3/2) + 1/sqrt(-z + 1)
+>>> closed_form(hypergeometric([Integer(1)/Integer(2), Integer(1)], [Integer(2)], z))
+-2*(sqrt(-z + 1) - 1)/z
+>>> closed_form(hypergeometric([Integer(1), Integer(1)], [Integer(2)], z))
+-log(-z + 1)/z
+>>> closed_form(hypergeometric([Integer(1), Integer(1)], [Integer(3)], z))
+-2*((z - 1)*log(-z + 1)/z - 1)/z
+>>> closed_form(hypergeometric([Integer(1), Integer(1), Integer(1)], [Integer(2), Integer(2)], x))
+hypergeometric((1, 1, 1), (2, 2), x)
+
+sage.functions.hypergeometric.rational_param_as_tuple(x)
+Utility function for converting rational \(\,_pF_q\) parameters to tuples (which mpmath handles more efficiently).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.functions.hypergeometric import rational_param_as_tuple
+>>> rational_param_as_tuple(Integer(1)/Integer(2))
+(1, 2)
+>>> rational_param_as_tuple(Integer(3))
+3
+>>> rational_param_as_tuple(pi)                                               # needs sage.symbolic
+pi

@@ -1,0 +1,43 @@
+3D Graphics
+
+- Introduction
+Function and Data Plots
+
+- Plotting functions
+- Parametric plots
+- Surfaces of revolution
+- Plotting 3D fields
+- Implicit plots
+- List plots
+
+Basic Shapes and Primitives
+
+- Base classes for 3D graphics objects and plotting
+- Basic objects such as Sphere, Box, Cone, etc.
+- Classes for Lines, Frames, Rulers, Spheres, Points, Dots, and Text
+- Platonic solids
+- Parametric surface
+- Graphics 3D object for representing and triangulating isosurfaces
+
+Infrastructure
+
+- Texture support
+- Indexed face sets
+- Transformations
+- Adaptive refinement code for 3d surface plotting
+
+Backends
+
+- The Tachyon 3D Ray Tracer
+- Three.js JavaScript WebGL Renderer
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

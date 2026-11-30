@@ -1,0 +1,63 @@
+nbclient: Client library for executing notebooks. Formerly nbconvert’s ExecutePreprocessor
+
+Description
+
+Client library for executing notebooks. Formerly nbconvert’s ExecutePreprocessor
+
+License
+
+BSD
+
+Upstream Contact
+
+https://pypi.org/project/nbclient/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+jupyter_client: Jupyter protocol implementation and client libraries
+
+-
+jupyter_core: Jupyter core package
+
+-
+nbformat: The Jupyter Notebook format
+
+-
+traitlets: Traitlets Python configuration system
+
+Version Information
+
+package-version.txt:
+
+0.10.4
+
+version_requirements.txt:
+
+nbclient
+
+Equivalent System Packages
+
+conda-forge
+$ conda install nbclient
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-nbclient
+
+Gentoo Linux
+$ sudo emerge dev-python/nbclient
+
+Void Linux
+$ sudo xbps-install python3-nbclient
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

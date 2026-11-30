@@ -1,0 +1,21 @@
+Games
+
+Sage includes a sophisticated Sudoku solver. It also has a Rubik’s cube solver (see Rubik’s Cube Group).
+
+- Sudoku Puzzles
+- Family Games America’s Quantumino solver
+- Hexads in S(5, 6, 12)
+Internals
+
+- This module contains Cython code for a backtracking algorithm to solve Sudoku puzzles.
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

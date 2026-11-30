@@ -1,0 +1,59 @@
+fpylll: Python interface for FPLLL
+
+Description
+
+A Python interface for https://github.com/fplll/fplll (Lattice algorithms using floating-point arithmetic)
+
+License
+
+GPL version 2 or later
+
+Upstream Contact
+
+https://github.com/fplll/fpylll
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cysignals: Interrupt and signal handling for Cython
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+-
+fplll: Lattice algorithms, including LLL with floating-point orthogonalization
+
+-
+numpy: Package for scientific computing with Python
+
+Version Information
+
+package-version.txt:
+
+0.6.4
+
+version_requirements.txt:
+
+fpylll >=0.5.9
+
+Equivalent System Packages
+
+conda-forge
+$ conda install fpylll\>=0.5.9
+
+Gentoo Linux
+$ sudo emerge dev-python/fpylll
+
+See https://repology.org/project/fpylll/versions, https://repology.org/project/python:fpylll/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

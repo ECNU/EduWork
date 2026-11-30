@@ -1,0 +1,35 @@
+schema_version: 1
+package_id: math-glossary
+course:
+  id: 2026-summer-ai-research-practice-math
+  name_zh: 人工智能赋能科研实践（数学）
+submission:
+  internal_id: course-2026-summer-03
+  original_filename: private-intake-record
+  sha256: 872877a01ca5e57d19a975dbb040dbab2052f1dc6561b1258f1ff50c7b843705
+  checksum_verified: true
+  archive_scope: teacher-controlled-private-intake
+  archive_in_git: false
+contributor:
+  public_display_name: Yunfeng Lu
+  display_name_policy: course-roster-romanization
+authorization:
+  source_code_publication: approved
+  approval_basis: course-owner-instruction
+  approval_date: 2026-07-27
+  target_repository: VeryMath/AI4Math-MathTool
+  target_license: MIT
+  license_spdx: MIT
+  third_party_material_review: passed
+  third_party_review_scope: repository-tracked-files
+normalization:
+  edition: verymath-course-edition
+  core_workflow_preserved: true
+  contributor_diff_confirmation: not-collected
+  course_owner_review: approved
+release:
+  integration_state: released
+  publication_state: public
+  repository_url: https://github.com/VeryMath/AI4Math-MathTool
+  initial_release: v0.1.0
+  blockers: []

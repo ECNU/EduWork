@@ -1,0 +1,16 @@
+Feature for testing the presence of kenzo
+
+class sage.features.kenzo.Kenzo(*args, **kwds)
+Bases: Feature
+
+A Feature describing the presence of Kenzo.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.kenzo import Kenzo
+>>> Kenzo().is_present()  # optional - kenzo
+FeatureTestResult('kenzo', True)
+
+sage.features.kenzo.all_features()

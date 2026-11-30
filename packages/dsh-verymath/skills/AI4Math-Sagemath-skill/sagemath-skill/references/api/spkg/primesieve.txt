@@ -1,0 +1,64 @@
+primesieve: CLI program and C/C++ library for generating primes
+
+Description
+
+A CLI program and C/C++ library for quickly generating prime numbers. https://github.com/kimwalisch/primesieve
+
+A dependency of the standard spkg primecount.
+
+License
+
+BSD-2-clause
+
+Upstream Contact
+
+-
+https://github.com/kimwalisch/primesieve
+
+Type
+
+standard
+
+Dependencies
+
+-
+cmake: A cross-platform build system generator
+
+Version Information
+
+package-version.txt:
+
+12.11
+
+Equivalent System Packages
+
+Alpine
+$ apk add primesieve-dev primesieve
+
+Arch Linux
+$ sudo pacman -S primesieve
+
+conda-forge
+$ conda install primesieve
+
+Debian/Ubuntu
+$ sudo apt-get install libprimesieve-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install primesieve-devel primesieve
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/primesieve
+
+Homebrew
+$ brew install primesieve
+
+openSUSE
+$ sudo zypper install primesieve
+
+Void Linux
+$ sudo xbps-install primesieve-devel
+
+See https://repology.org/project/primesieve/versions
+
+If the system package is installed, ./configure will check if it can be used.

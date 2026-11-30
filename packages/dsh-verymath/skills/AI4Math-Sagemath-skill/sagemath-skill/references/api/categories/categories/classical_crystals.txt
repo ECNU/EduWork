@@ -1,0 +1,222 @@
+Classical Crystals
+
+class sage.categories.classical_crystals.ClassicalCrystals
+Bases: Category_singleton
+
+The category of classical crystals, that is crystals of finite Cartan type.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ClassicalCrystals()
+>>> C
+Category of classical crystals
+>>> C.super_categories()
+[Category of regular crystals,
+ Category of finite crystals,
+ Category of highest weight crystals]
+>>> C.example()
+Highest weight crystal of type A_3 of highest weight omega_1
+
+class ElementMethods
+Bases: object
+
+lusztig_involution()
+Return the Lusztig involution on the classical highest weight crystal self.
+
+The Lusztig involution on a finite-dimensional highest weight crystal \(B(\lambda)\) of highest weight \(\lambda\) maps the highest weight vector to the lowest weight vector and the Kashiwara operator \(f_i\) to \(e_{i^*}\), where \(i^*\) is defined as \(\alpha_{i^*} = -w_0(\alpha_i)\). Here \(w_0\) is the longest element of the Weyl group acting on the \(i\)-th simple root \(\alpha_i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = crystals.Tableaux(['A',Integer(3)],shape=[Integer(2),Integer(1)])
+>>> b = B(rows=[[Integer(1),Integer(2)],[Integer(4)]])
+>>> b.lusztig_involution()
+[[1, 4], [3]]
+>>> b.to_tableau().schuetzenberger_involution(n=Integer(4))
+[[1, 4], [3]]
+
+>>> all(b.lusztig_involution().to_tableau() == b.to_tableau().schuetzenberger_involution(n=Integer(4)) for b in B)
+True
+
+>>> B = crystals.Tableaux(['D',Integer(4)],shape=[Integer(1)])
+>>> [[b,b.lusztig_involution()] for b in B]
+[[[[1]], [[-1]]], [[[2]], [[-2]]], [[[3]], [[-3]]], [[[4]], [[-4]]], [[[-4]],
+[[4]]], [[[-3]], [[3]]], [[[-2]], [[2]]], [[[-1]], [[1]]]]
+
+>>> B = crystals.Tableaux(['D',Integer(3)],shape=[Integer(1)])
+>>> [[b,b.lusztig_involution()] for b in B]
+[[[[1]], [[-1]]], [[[2]], [[-2]]], [[[3]], [[3]]], [[[-3]], [[-3]]],
+[[[-2]], [[2]]], [[[-1]], [[1]]]]
+
+>>> C = CartanType(['E',Integer(6)])
+>>> La = C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(1)])
+>>> t = T[Integer(3)]; t
+[(-4, 2, 5)]
+>>> t.lusztig_involution()
+[(-2, -3, 4)]
+
+class ParentMethods
+Bases: object
+
+cardinality()
+Return the number of elements of the crystal, using Weyl’s dimension formula on each connected component.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ClassicalCrystals().example(Integer(5))
+>>> C.cardinality()
+6
+
+character(R=None)
+Return the character of this crystal.
+
+INPUT:
+
+-
+R – a WeylCharacterRing (default: the default WeylCharacterRing for this Cartan type)
+
+Returns the character of self as an element of R.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Tableaux("A2", shape=[Integer(2),Integer(1)])
+>>> chi = C.character(); chi
+A2(2,1,0)
+
+>>> T = crystals.TensorProduct(C,C)
+>>> chiT = T.character(); chiT
+A2(2,2,2) + 2*A2(3,2,1) + A2(3,3,0) + A2(4,1,1) + A2(4,2,0)
+>>> chiT == chi**Integer(2)
+True
+
+One may specify an alternate WeylCharacterRing:
+
+Python
+>>> from sage.all import *
+>>> R = WeylCharacterRing("A2", style='coroots')
+>>> chiT = T.character(R); chiT
+A2(0,0) + 2*A2(1,1) + A2(0,3) + A2(3,0) + A2(2,2)
+>>> chiT in R
+True
+
+It should have the same Cartan type and use the same realization of the weight lattice as self:
+
+Python
+>>> from sage.all import *
+>>> R = WeylCharacterRing("A3", style='coroots')
+>>> T.character(R)
+Traceback (most recent call last):
+...
+ValueError: Weyl character ring does not have the right Cartan type
+
+demazure_character(w, f=None)
+Return the Demazure character associated to w.
+
+INPUT:
+
+-
+w – an element of the ambient weight lattice realization of the crystal, or a reduced word, or an element in the associated Weyl group
+
+OPTIONAL:
+
+-
+f – a function from the crystal to a module
+
+This is currently only supported for crystals whose underlying weight space is the ambient space.
+
+The Demazure character is obtained by applying the Demazure operator \(D_w\) (see sage.categories.regular_crystals.RegularCrystals.ParentMethods.demazure_operator()) to the highest weight element of the classical crystal. The simple Demazure operators \(D_i\) (see sage.categories.regular_crystals.RegularCrystals.ElementMethods.demazure_operator_simple()) do not braid on the level of crystals, but on the level of characters they do. That is why it makes sense to input w either as a weight, a reduced word, or as an element of the underlying Weyl group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = crystals.Tableaux(['A',Integer(2)], shape = [Integer(2),Integer(1)])
+>>> e = T.weight_lattice_realization().basis()
+>>> weight = e[Integer(0)] + Integer(2)*e[Integer(2)]
+>>> weight.reduced_word()
+[2, 1]
+>>> T.demazure_character(weight)
+x1^2*x2 + x1*x2^2 + x1^2*x3 + x1*x2*x3 + x1*x3^2
+
+>>> T = crystals.Tableaux(['A',Integer(3)],shape=[Integer(2),Integer(1)])
+>>> T.demazure_character([Integer(1),Integer(2),Integer(3)])
+x1^2*x2 + x1*x2^2 + x1^2*x3 + x1*x2*x3 + x2^2*x3
+>>> W = WeylGroup(['A',Integer(3)])
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(3)])
+>>> T.demazure_character(w)
+x1^2*x2 + x1*x2^2 + x1^2*x3 + x1*x2*x3 + x2^2*x3
+
+>>> T = crystals.Tableaux(['B',Integer(2)], shape = [Integer(2)])
+>>> e = T.weight_lattice_realization().basis()
+>>> weight = -Integer(2)*e[Integer(1)]
+>>> T.demazure_character(weight)
+x1^2 + x1*x2 + x2^2 + x1 + x2 + x1/x2 + 1/x2 + 1/x2^2 + 1
+
+>>> T = crystals.Tableaux("B2",shape=[Integer(1)/Integer(2),Integer(1)/Integer(2)])
+>>> b2=WeylCharacterRing("B2",base_ring=QQ).ambient()
+>>> T.demazure_character([Integer(1),Integer(2)],f=lambda x:b2(x.weight()))
+b2(-1/2,1/2) + b2(1/2,-1/2) + b2(1/2,1/2)
+
+REFERENCES:
+
+-
+[De1974]
+
+-
+[Ma2009]
+
+class TensorProducts(category, *args)
+Bases: TensorProductsCategory
+
+The category of classical crystals constructed by tensor product of classical crystals.
+
+extra_super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ClassicalCrystals().TensorProducts().extra_super_categories()
+[Category of classical crystals]
+
+additional_structure()
+Return None.
+
+Indeed, the category of classical crystals defines no additional structure: it only states that its objects are \(U_q(\mathfrak{g})\)-crystals, where \(\mathfrak{g}\) is of finite type.
+
+See also
+
+Category.additional_structure()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ClassicalCrystals().additional_structure()
+
+example(n=3)
+Return an example of highest weight crystals, as per Category.example().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = ClassicalCrystals().example(); B
+Highest weight crystal of type A_3 of highest weight omega_1
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ClassicalCrystals().super_categories()
+[Category of regular crystals,
+ Category of finite crystals,
+ Category of highest weight crystals]

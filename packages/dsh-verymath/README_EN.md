@@ -1,49 +1,47 @@
-# Math research
+# Mathematics research
 
 [中文](README.md)
 
-An optional EduWork plugin that brings VeryMath's math research skills and tools into the conversation: structured paper reading with theorem dependency graphs, a bilingual glossary, paper writing and Beamer slides, mixed-integer and quadratic programming, least squares and invariant computation, Lean patch acceptance, research-workflow gates, plus Sage documentation lookup and MATLAB execution. 16 skills and 14 tools. Tested on DSH `0.2.2-rc.3` (the version bundled with EduWork 0.4.14), `0.2.2-rc.1` (0.4.13) and `0.2.1-rc.5`; the peer range covers these versions and later 0.2.x releases.
+An optional VeryMath plugin for EduWork. Official Skills supply mathematical workflows; the native plugin supplies skill selection, environment checks, glossary management and interactive paper dependency graphs. It includes 30 top-level skills across the nine requested workflow families plus MathTool, preserving nested skills, scripts, references and templates in their original layouts.
 
-## Try it in two prompts
+## Enable and select
 
-Once enabled, either block below can be pasted straight into the conversation. Artifacts land in the current session workspace.
+In a distribution that includes this package, enable the default-off **Mathematics research** entry under **Plugins → EduWork extensions**. Open VeryMath in the sidebar and select workflows in its **Skills** tab. Selected entries register with DSH's general Skills system. Deselection removes registration, choices persist across restarts, and disabling the plugin unloads its skills and tools.
 
-**1. Bilingual glossary** (needs local `python3` + `PyYAML`. `verymath_python_check` only confirms that `python3` is available; without `PyYAML` the script fails with `No module named 'yaml'`, which `pip install PyYAML` fixes)
+Source integration does not mean an existing released client includes this package. npm publication and product assembly are separate steps; see [development](DEVELOPMENT.md) for source testing. Hosts without writable settings show a read-only list; `disabledSkills` can be configured explicitly.
 
-```text
-从 source.csv 构建一份中英数学术语表，输出 glossary/glossary.json；
-然后查「同调」对应的英文。
-```
+## Included workflows
 
-You get a `glossary/glossary.json` with sorted entries, unique `term_id` and contiguous `idx`, plus the lookup `同调 → homology`. Sample input: `docs/examples/source.csv`.
+- Paper reading, structured extraction and post-OCR review: AI4Math-Paper-Reading.
+- Problem exploration and proof planning: AI4Math-Auto-Research.
+- Optimization modeling and solving: AI4Math-Optimization.
+- Computation and reproducibility: AI4Math-Computational-Mathematics.
+- Lean setup and formal proofs: AI4Math-Lean-Agents.
+- SageMath exact computation and reference search: AI4Math-Sagemath-skill.
+- Mathematical search and program evolution: AI4Math-Evolving.
+- Paper writing and Beamer: AI4Math-Writing.
+- Long-term research and collaboration: co-mathematician.
+- Bilingual glossaries and MATLAB: AI4Math-MathTool.
 
-**2. Theorem dependencies of a paper** (no Python, no network)
+All repositories are under [VeryMath](https://github.com/VeryMath); exact commits and paths are in [UPSTREAM.json](UPSTREAM.json). Relative resources resolve from each official skill directory. Nested modules are preserved without duplicate global registrations. The plugin supplies 14 helper tools, while workflows may also use local programs as documented upstream.
 
-```text
-帮我读 papers/maynard/fulltext.txt（arXiv 1311.4600）的第 1 节，
-把里面的定义提取成结构 JSON 并用工具校验。
-```
+## Native panel
 
-Then ask "draw the dependency graph of Theorem 1.2 and mark each node's source location" to get the graph. The repo does not redistribute paper full texts; follow the two commands in `docs/examples/README.md` to fetch and convert one.
+- **Environment** checks tools and offers setup guidance; it does not install software or execute repairs automatically.
+- **Glossary** supports search, create, edit and delete, preserving all examples and allowing optional fields to be cleared. Changes append to the sibling `修改记录.md`; journal failure is reported separately from JSON persistence. Unlike the official Flask UI, this panel does not overwrite Excel automatically: use the included official `glossary_export.py` when needed. The official Flask files remain intact.
+- **Paper graph** merges selected batches from the same paper, validates combined dependencies, and shows node details, external references and reproduction order.
+- **Skills** selects registered workflows; it does not individually disable the plugin's helper tools.
 
-Prompts, sample inputs and verification notes for the remaining 12 capabilities (OCR post-review, QP, MILP, least squares, Lean, Sage doc lookup, MATLAB, Beamer, ...) are in the [capability examples](docs/capability-examples.md).
+The panel uses an explicitly selected registered workspace. Chat tools continue to use the session workspace and host file permissions.
 
-## Install and use
+## Try it
 
-1. In a distribution that ships this plugin, open "Plugins → EduWork extensions" on the left and enable "Math research". To try it from source, prepare the plugin following the [build guide](DEVELOPMENT.md) and install it from a local directory in the same page.
-2. Describe the task directly (the two prompts above can be used as-is). Artifacts are written to the current session workspace.
-3. Glossary files, paper structure JSON and dependency graphs stay in the workspace and can feed follow-up tasks.
-4. The mapping between skills and tools is documented in the [capability examples](docs/capability-examples.md), which also gives copy-paste prompts, sample inputs and verification notes for each scenario.
+Ask to build `glossary/glossary.json` from `source.csv`, then query a term. Or ask to read a paper, extract definitions and theorems in batches, merge them and show the main theorem's dependencies with source locations. See [capability examples](docs/capability-examples.md) for inputs and existing examples.
 
-Python is resolved once through the plugin setting, `DSH_OFFICE_PYTHON`, PATH and the common conda/Homebrew directories; the tools and the panel share one absolute interpreter path.
+## Boundaries
 
-## Capability boundaries
+Python, SageMath, TeX Live, Lean/elan, MATLAB and the Co-Math CLI are not installed by this package. Python resolution uses plugin configuration, `DSH_OFFICE_PYTHON`, PATH and common environment locations consistently across the panel and tools. Sage reference data is included, but Sage execution still requires a local environment. MATLAB requires its own license and MCP service.
 
-- Python, SageMath, TeX Live, Lean/elan and MATLAB are installed by the user. The plugin only probes for them, returns install hints when something is missing, and is distributed without them. Sage support is documentation lookup only; MATLAB needs the user's own license through the official MathWorks MCP server.
-- Paper structure validation checks dependency integrity, cycles and dangling links. It does not judge whether a proof is correct.
-- Dependency graphs and glossary writes are computed deterministically in TypeScript rather than assembled by the model. A glossary write distinguishes adding another translation (stored as an `en__N` alias row, the existing translation is kept) from correcting one (the `term_id` names the row to change, and its English term must match).
-- Beamer templates only reference the local TeX Live themes; no third-party `.sty`, `.cls` or font files are redistributed.
-- Verified on macOS; Windows is untested. External binaries are discovered through PATH and PATHEXT rather than a fixed platform path, but that discovery has not been exercised on Windows.
-- Skill content is adapted from the VeryMath MIT repositories; see [licensing](LICENSING.md) and [provenance](UPSTREAM.json).
+Graph validation checks structure, not mathematical correctness. The Lean patch guard now reports removed or renamed declarations, but lexical checks do not replace compilation or mathematical review.
 
-Development and testing are described in the [build guide](DEVELOPMENT.md).
+Official resources are pinned and hashed, with one documented Lean deletion-check patch. Component licenses are preserved, including MIT, GPL-3.0 and CC BY-SA 3.0 for Sage documentation; they are not relicensed as MulanPSL. See [licensing](LICENSING.md) and [attribution](NOTICE.md).

@@ -1,0 +1,119 @@
+Base class for abelian group elements
+
+This is the base class for both abelian_group_element and dual_abelian_group_element.
+
+As always, elements are immutable once constructed.
+
+class sage.groups.abelian_gps.element_base.AbelianGroupElementBase(parent, exponents)
+Bases: MultiplicativeGroupElement
+
+Base class for abelian group elements.
+
+The group element is defined by a tuple whose i-th entry is an integer in the range from 0 (inclusively) to G.gen(i).order() (exclusively) if the \(i\)-th generator is of finite order, and an arbitrary integer if the \(i\)-th generator is of infinite order.
+
+INPUT:
+
+-
+exponents – 1 or a list/tuple/iterable of integers; the exponent vector (with respect to the parent generators) defining the group element
+
+-
+parent – abelian group; the parent of the group element
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(3),[Integer(7),Integer(8),Integer(9)])
+>>> Fd = F.dual_group(names='ABC')                                            # needs sage.rings.number_field
+>>> A,B,C = Fd.gens()                                                         # needs sage.rings.number_field
+>>> A*B**-Integer(1) in Fd                                                              # needs sage.rings.number_field
+True
+
+exponents()
+The exponents of the generators defining the group element.
+
+OUTPUT:
+
+A tuple of integers for an abelian group element. The integer can be arbitrary if the corresponding generator has infinite order. If the generator is of finite order, the integer is in the range from 0 (inclusive) to the order (exclusive).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup([Integer(7),Integer(8),Integer(9),Integer(0)], names=('a', 'b', 'c', 'f',)); (a, b, c, f,) = F._first_ngens(4)
+>>> (a**Integer(3)*b**Integer(2)*c).exponents()
+(3, 2, 1, 0)
+>>> F([Integer(3), Integer(2), Integer(1), Integer(0)])
+a^3*b^2*c
+>>> (c**Integer(42)).exponents()
+(0, 0, 6, 0)
+>>> (f**Integer(42)).exponents()
+(0, 0, 0, 42)
+
+is_trivial()
+Test whether self is the trivial group element 1.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AbelianGroup([Integer(0),Integer(5)], names=('a', 'b',)); (a, b,) = G._first_ngens(2)
+>>> (a**Integer(5)).is_trivial()
+False
+>>> (b**Integer(5)).is_trivial()
+True
+
+list()
+Return a copy of the exponent vector.
+
+Use exponents() instead.
+
+OUTPUT:
+
+The underlying coordinates used to represent this element. If this is a word in an abelian group on \(n\) generators, then this is a list of nonnegative integers of length \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.number_field
+>>> F = AbelianGroup(Integer(5),[Integer(2), Integer(3), Integer(5), Integer(7), Integer(8)], names='abcde')
+>>> a,b,c,d,e = F.gens()
+>>> Ad = F.dual_group(names='ABCDE')
+>>> A,B,C,D,E = Ad.gens()
+>>> (A*B*C**Integer(2)*D**Integer(20)*E**Integer(65)).exponents()
+(1, 1, 2, 6, 1)
+>>> X = A*B*C**Integer(2)*D**Integer(2)*E**-Integer(6)
+>>> X.exponents()
+(1, 1, 2, 2, 2)
+
+multiplicative_order()
+alias of order().
+
+order()
+Return the order of this element.
+
+OUTPUT: integer or infinity
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(3),[Integer(7),Integer(8),Integer(9)])
+>>> Fd = F.dual_group()                                                   # needs sage.rings.number_field
+>>> A,B,C = Fd.gens()                                                     # needs sage.rings.number_field
+>>> (B*C).order()                                                         # needs sage.rings.number_field
+72
+
+>>> F = AbelianGroup(Integer(3),[Integer(7),Integer(8),Integer(9)]); F
+Multiplicative Abelian group isomorphic to C7 x C8 x C9
+>>> F.gens()[Integer(2)].order()
+9
+>>> a,b,c = F.gens()
+>>> (b*c).order()
+72
+>>> G = AbelianGroup(Integer(3),[Integer(7),Integer(8),Integer(9)])
+>>> type((G.gen(0) * G.gen(1)).order())==Integer
+True

@@ -1,0 +1,48 @@
+gdb: The GNU Project debugger
+
+Description
+
+GDB, the GNU Project debugger, allows you to see what is going on “inside” another program while it executes – or what another program was doing at the moment it crashed.
+
+License
+
+GPL v3+
+
+Upstream Contact
+
+http://www.gnu.org/software/gdb/
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add gdb
+
+conda-forge
+No package needed.
+
+Fedora/Redhat/CentOS
+$ sudo dnf install gdb
+
+Homebrew
+$ brew install gdb
+
+MacPorts
+$ sudo port install gdb
+
+openSUSE
+$ sudo zypper install gdb
+
+Void Linux
+$ sudo xbps-install gdb
+
+See https://repology.org/project/gdb/versions
+
+However, these system packages will not be used for building Sage because spkg-configure.m4 has not been written for this package; see Issue #27330 for more information.

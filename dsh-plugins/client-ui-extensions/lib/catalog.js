@@ -1,6 +1,10 @@
 // Product metadata only: no activation state, executable paths or credentials.
 // Assembly admits an entry only after its published npm lock is available.
 export const extensions = Object.freeze([
+  { name: '@eduwork/dsh-verymath', defaultEnabled: false,
+    title: { zh: 'VeryMath 数学科研', en: 'VeryMath' },
+    description: { zh: '按需加载官方数学工作流程，查看环境、维护术语库和论文依赖图。', en: 'Select official math workflows, check local tools, edit glossaries and explore paper dependencies.' },
+  },
   { name: '@eduwork/dsh-annotation', defaultEnabled: true,
     title: { zh: '批注', en: 'Annotations' },
     description: { zh: '选中回复中的文字，添加批注并随下一条消息发送。', en: 'Select text in a reply and send annotations with your next message.' },

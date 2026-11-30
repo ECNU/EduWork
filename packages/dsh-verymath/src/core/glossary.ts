@@ -225,6 +225,8 @@ export interface TermUpsert {
   readonly source?: string
   /** Optional bilingual example. */
   readonly example?: { readonly en: string; readonly cn: string }
+  /** Complete example list; [] clears it. Omission preserves existing examples. */
+  readonly examples?: readonly { readonly en: string; readonly cn: string }[]
 }
 
 /** Result of one upsert batch. */
@@ -319,14 +321,29 @@ export function upsertTerms(terms: readonly GlossaryTerm[], upserts: readonly Te
   }
 
   for (const request of upserts) {
+    if (request === null || typeof request !== 'object' || typeof request.en !== 'string' || typeof request.cn !== 'string') {
+      throw new VeryMathError('upsert requires string en and cn', 'VERYMATH_GLOSSARY_INVALID')
+    }
+    if (request.example !== undefined && request.examples !== undefined) {
+      throw new VeryMathError('use examples or legacy example, not both', 'VERYMATH_GLOSSARY_INVALID')
+    }
+    for (const key of ['pos', 'source'] as const) {
+      if (request[key] !== undefined && typeof request[key] !== 'string') throw new VeryMathError(`${key} must be a string`, 'VERYMATH_GLOSSARY_INVALID')
+    }
+    if (request.field !== undefined && (!Array.isArray(request.field) || !request.field.every(value => typeof value === 'string'))) {
+      throw new VeryMathError('field must be a string array', 'VERYMATH_GLOSSARY_INVALID')
+    }
     const en = request.en.trim()
     const cn = request.cn.trim()
     if (en.length === 0 || cn.length === 0) {
       throw new VeryMathError('upsert requires non-empty en and cn', 'VERYMATH_GLOSSARY_INVALID')
     }
     const enKey = en.toLowerCase()
-    const field = request.field !== undefined && request.field.length > 0 ? [...request.field] : undefined
-    const examples = request.example !== undefined ? [{ ...request.example }] : undefined
+    const field = request.field !== undefined ? [...request.field] : undefined
+    const examples = request.examples ?? (request.example !== undefined ? [request.example] : undefined)
+    if (examples !== undefined && (!Array.isArray(examples) || !examples.every(value => value && typeof value.en === 'string' && typeof value.cn === 'string'))) {
+      throw new VeryMathError('examples must contain bilingual en/cn strings', 'VERYMATH_GLOSSARY_INVALID')
+    }
     const key = pairKey(en, cn)
 
     let termId: string | undefined
@@ -407,7 +424,7 @@ export function upsertTerms(terms: readonly GlossaryTerm[], upserts: readonly Te
     const pos = keepOr(request.pos, existing.pos)
     const mergedField = keepOr(field, existing.field)
     const source = keepOr(request.source, existing.source)
-    const mergedExamples = keepOr(examples, existing.examples)
+    const mergedExamples = keepOr<GlossaryTerm['examples']>(examples, existing.examples)
     byId.set(termId, {
       ...existing,
       // `en` is deliberately not rewritten: a correction fixes the translation,

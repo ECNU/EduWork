@@ -1,0 +1,117 @@
+PowComputer
+
+A class for computing and caching powers of the same integer.
+
+This class is designed to be used as a field of \(p\)-adic rings and fields. Since elements of \(p\)-adic rings and fields need to use powers of p over and over, this class precomputes and stores powers of p. There is no reason that the base has to be prime however.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = PowComputer(Integer(3), Integer(4), Integer(10))
+>>> X(Integer(3))
+27
+>>> X(Integer(10)) == Integer(3)**Integer(10)
+True
+
+AUTHORS:
+
+-
+David Roe
+
+sage.rings.padics.pow_computer.PowComputer(m, cache_limit, prec_cap, in_field=False, prec_type=None)
+Return a PowComputer that caches the values \(1, m, m^2, \ldots, m^{C}\), where \(C\) is cache_limit.
+
+Once you create a PowComputer, merely call it to get values out.
+
+You can input any integer, even if it’s outside of the precomputed range.
+
+INPUT:
+
+-
+m – integer; the base that you want to exponentiate
+
+-
+cache_limit – positive integer; that you want to cache powers up to
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PC = PowComputer(Integer(3), Integer(5), Integer(10))
+>>> PC
+PowComputer for 3
+>>> PC(Integer(4))
+81
+>>> PC(Integer(6))
+729
+>>> PC(-Integer(1))
+1/3
+
+class sage.rings.padics.pow_computer.PowComputer_base
+Bases: PowComputer_class
+
+Initialization.
+
+class sage.rings.padics.pow_computer.PowComputer_class
+Bases: SageObject
+
+Initialize self.
+
+INPUT:
+
+-
+prime – the prime that is the base of the exponentials stored in this pow_computer
+
+-
+cache_limit – how high to cache powers of prime
+
+-
+prec_cap – data stored for \(p\)-adic elements using this pow_computer (so they have C-level access to fields common to all elements of the same parent)
+
+-
+ram_prec_cap – prec_cap * e
+
+-
+in_field – same idea as prec_cap
+
+-
+poly – same idea as prec_cap
+
+-
+shift_seed – same idea as prec_cap
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PC = PowComputer(Integer(3), Integer(5), Integer(10))
+>>> PC.pow_Integer_Integer(Integer(2))
+9
+
+pow_Integer_Integer(n)
+Test the pow_Integer function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PC = PowComputer(Integer(3), Integer(5), Integer(10))
+>>> PC.pow_Integer_Integer(Integer(4))
+81
+>>> PC.pow_Integer_Integer(Integer(6))
+729
+>>> PC.pow_Integer_Integer(Integer(0))
+1
+>>> PC.pow_Integer_Integer(Integer(10))
+59049
+
+>>> PC = PowComputer_ext_maker(Integer(3), Integer(5), Integer(10), Integer(20), False, ntl.ZZ_pX([-Integer(3),Integer(0),Integer(1)], Integer(3)**Integer(10)), 'big','e',ntl.ZZ_pX([Integer(1)],Integer(3)**Integer(10)))
+>>> PC.pow_Integer_Integer(Integer(4))
+81
+>>> PC.pow_Integer_Integer(Integer(6))
+729
+>>> PC.pow_Integer_Integer(Integer(0))
+1
+>>> PC.pow_Integer_Integer(Integer(10))
+59049

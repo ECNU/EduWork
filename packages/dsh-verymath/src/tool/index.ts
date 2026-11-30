@@ -12,8 +12,9 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type {} from '@deepseek-ai/dsh-fs'
 import { spawn } from 'node:child_process'
 import { isAbsolute, resolve } from 'node:path'
+import { recordGlossaryChanges } from '../core/glossary-journal.ts'
 import { VeryMathError, isVeryMathError } from '../core/index.ts'
-import { bundledSkillsDir, checkGate, computeTopology, dependencySummary, executableSearchDirs, findExcerpt, focusClosure, loadManifest, mergeBatches, mergeStructures, parsePaperBatch, parsePaperStructure, readCorpusDocWindow, renderMermaid, resolveCorpusRoot, resolveExecutable, resolveSageExecutable, sageSearchDirs, searchSageRefs, termsFor, upsertTerms, type GateResult, type TermUpsert } from '../core/index.ts'
+import { officialResource, checkGate, computeTopology, dependencySummary, executableSearchDirs, findExcerpt, focusClosure, loadManifest, mergeBatches, mergeStructures, parsePaperBatch, parsePaperStructure, readCorpusDocWindow, renderMermaid, resolveCorpusRoot, resolveExecutable, resolveSageExecutable, sageSearchDirs, searchSageRefs, termsFor, upsertTerms, type GateResult, type TermUpsert } from '../core/index.ts'
 
 
 // Re-exported for the tool-level tests and for callers that imported these from
@@ -394,6 +395,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
             pos: { type: 'string' },
             field: { type: 'array', items: { type: 'string' } },
             source: { type: 'string' },
+            examples: { type: 'array', description: 'Complete bilingual example list; [] clears. Omit to preserve. Do not combine with example.', items: { type: 'object', additionalProperties: false, properties: { en: { type: 'string', required: true }, cn: { type: 'string', required: true } } } },
             example: {
               type: 'object',
               additionalProperties: false,
@@ -417,15 +419,17 @@ export const apply = (ctx: Context, config: Config = {}): void => {
           added: { type: 'array', items: { type: 'string' } },
           updated: { type: 'array', items: { type: 'string' } },
           totalTerms: { type: 'number' },
+          warnings: { type: 'array', items: { type: 'string' } },
         },
       },
       render: (_args, value) => {
-        const result = value as { glossary: string, added: string[], updated: string[], totalTerms: number }
+        const result = value as { glossary: string, added: string[], updated: string[], totalTerms: number, warnings?: string[] }
         const parts = [
           `Glossary updated: ${result.glossary}`,
           `added: ${result.added.length > 0 ? result.added.join(', ') : '(none)'}`,
           `updated: ${result.updated.length > 0 ? result.updated.join(', ') : '(none)'}`,
           `total terms: ${result.totalTerms}`,
+          ...(result.warnings ?? []),
         ]
         return [{ type: 'text', text: parts.join('\n') }]
       },
@@ -457,6 +461,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
           ...(request.field !== undefined ? { field: request.field } : {}),
           ...(request.source !== undefined ? { source: request.source } : {}),
           ...(validExample !== undefined ? { example: validExample } : {}),
+          ...(request.examples !== undefined ? { examples: request.examples } : {}),
         }
       })
       // Whole read-modify-write inside one per-document lock: concurrent upserts on
@@ -480,6 +485,11 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         // Write through ctx.fs so the session sandbox policy governs the write.
         const sandboxPolicy = ctx.get('sandboxPolicy')?.resolve(exec.agent !== undefined ? { session: exec.agent.session } : {})
         await fs.writeText(target, JSON.stringify(result.document, null, 2) + '\n', undefined, exec.signal, sandboxPolicy)
+        const warnings = await recordGlossaryChanges(canonicalPath, current?.terms ?? [], result.document, {
+          withLock: (path, task) => ctx.verymath.withGlossaryWrite(path, task),
+          read: async path => fs.readText(await fs.resolve(path, { signal: exec.signal }), exec.signal),
+          write: async (path, text) => { await fs.writeText(await fs.resolve(path, { signal: exec.signal }), text, undefined, exec.signal, sandboxPolicy) },
+        })
         // Queries cache by the path string they were given, and one document can be
         // reached through several strings (relative, absolute, symlink alias).
         // Dropping only the keys this call happens to know about leaves an earlier
@@ -491,6 +501,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
           added: [...result.added],
           updated: [...result.updated],
           totalTerms: result.document.length,
+          warnings,
         }
       })
     },
@@ -565,7 +576,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
           hint: 'Install Python 3 first (see verymath_python_check), then: python3 -m pip install \'osqp>=1,<2\'',
         }
       }
-      const scriptPath = bundledSkillsDir() + '/osqp-solver/scripts/check_osqp_environment.py'
+      const scriptPath = officialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/check_osqp_environment.py')
       const result = await ctx.verymath.runPythonCommand(python, [scriptPath, '--json'], 30_000)
       let parsed: { ready?: boolean, packages?: Array<{ name?: string, available?: boolean, version?: string }>, install_hint?: string, hint?: string }
       try {
@@ -647,7 +658,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         throw new VeryMathError('verymath_osqp_solve requires the fs service', 'VERYMATH_IO')
       }
       const problemPath = toWorkspacePath(args.problem, exec.agent?.session.header.cwd)
-      const scriptPath = bundledSkillsDir() + '/osqp-solver/scripts/solve_qp.py'
+      const scriptPath = officialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/solve_qp.py')
       const scriptArgs = [scriptPath, fs.processPath(await fs.resolve(problemPath, { signal: exec.signal }))]
       let outputPath: string | undefined
       if (args.output !== undefined) {
@@ -729,7 +740,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         throw new VeryMathError('verymath_lean_detect_sorry requires the fs service', 'VERYMATH_IO')
       }
       const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
-      const scriptPath = bundledSkillsDir() + '/lean-formalization/lean-runtime/scripts/ai4m_lean.py'
+      const scriptPath = officialResource('AI4Math-Lean-Agents', 'skills/lean-runtime/scripts/ai4m_lean.py')
       const result = await ctx.verymath.runPythonCommand(
         python,
         [scriptPath, 'detect-sorry', '--file', fs.processPath(await fs.resolve(absolute, { signal: exec.signal }))],
@@ -1000,7 +1011,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
       // The scan script reads host paths: map the workspace path into the fs execution world.
       const processPath = fs.processPath(await fs.resolve(absolute, { signal: exec.signal }))
-      const scriptPath = bundledSkillsDir() + '/after-ocr/scripts/scan_markdown_ocr.py'
+      const scriptPath = officialResource('AI4Math-Paper-Reading', 'skills/after-ocr/scripts/scan_markdown_ocr.py')
       const scriptArgs = [scriptPath, '--format', 'json', processPath]
       if (args.startLine !== undefined) scriptArgs.push('--start-line', String(args.startLine))
       if (args.endLine !== undefined) scriptArgs.push('--end-line', String(args.endLine))

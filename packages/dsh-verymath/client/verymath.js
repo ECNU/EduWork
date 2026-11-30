@@ -16,7 +16,7 @@
  *   环境   —— 本机工具链就绪度 + 可复制的修复命令 + 可导出报告
  *   术语库 —— 可选可查可改可删（手改 JSON 的痛苦正是它存在的理由）
  *   论文图 —— 依赖图可点节点看陈述/度数/依赖关系
- *   技能   —— 随包 16 个技能与其说明
+ *   技能   —— 选择加载随包官方技能
  *
  * 数据全部走宿主侧 `/api/verymath/*` 精确路由（`src/http.ts`），与工具共用同一份
  * 核心实现：面板改了术语库，对话里的 `verymath_glossary_query` 立刻看到。
@@ -34,6 +34,8 @@ window.__ModuleLoader__.load({
     const useCallback = react.useCallback
 
     const PANEL_ID = 'verymath'
+    const WorkspaceContext = react.createContext('')
+    const workspacePath = (path, workspace) => path && workspace ? path + (path.includes('?') ? '&' : '?') + 'workspace=' + encodeURIComponent(workspace) : path
 
     // ------------------------------------------------------------ 取数
 
@@ -122,7 +124,9 @@ window.__ModuleLoader__.load({
       return h('div', { style: { padding: '22px 0', ...S.hint } }, props.children)
     }
 
-    function useEndpoint(path) {
+    function useEndpoint(rawPath) {
+      const workspace = react.useContext(WorkspaceContext)
+      const path = workspacePath(rawPath, workspace)
       const [state, setState] = useState({ status: 'loading', data: undefined, error: '', tick: 0 })
       const reload = useCallback(() => setState((prev) => ({ ...prev, tick: prev.tick + 1 })), [])
       useEffect(() => {
@@ -221,8 +225,7 @@ window.__ModuleLoader__.load({
         pos: term && term.pos ? term.pos : '',
         field: term && term.field ? term.field.join(', ') : '',
         source: term && term.source ? term.source : '',
-        exampleEn: term && term.examples && term.examples[0] ? term.examples[0].en : '',
-        exampleCn: term && term.examples && term.examples[0] ? term.examples[0].cn : '',
+        examples: term && term.examples ? term.examples.map(item => ({ ...item })) : [],
       })
       const [draft, setDraft] = useState(() => draftFor(props.term))
       const [busy, setBusy] = useState(false)
@@ -246,10 +249,10 @@ window.__ModuleLoader__.load({
         try {
           const payload = { en: draft.en.trim(), cn: draft.cn.trim() }
           if (draft.term_id) payload.term_id = draft.term_id
-          if (draft.pos.trim()) payload.pos = draft.pos.trim()
-          if (draft.field.trim()) payload.field = draft.field.split(',').map((part) => part.trim()).filter(Boolean)
-          if (draft.source.trim()) payload.source = draft.source.trim()
-          if (draft.exampleEn.trim() && draft.exampleCn.trim()) payload.example = { en: draft.exampleEn.trim(), cn: draft.exampleCn.trim() }
+          payload.pos = draft.pos.trim()
+          payload.field = draft.field.split(',').map((part) => part.trim()).filter(Boolean)
+          payload.source = draft.source.trim()
+          payload.examples = draft.examples.map(item => ({ en: item.en.trim(), cn: item.cn.trim() }))
           await props.onSave(payload)
           props.onDone()
         } catch (cause) {
@@ -268,11 +271,16 @@ window.__ModuleLoader__.load({
           h('label', { style: S.hint }, '词性（可选）', h('div', { style: { marginTop: 2 } }, input('pos', '名词'))),
           h('label', { style: S.hint }, '子领域（逗号分隔）', h('div', { style: { marginTop: 2 } }, input('field', '代数拓扑, 微分几何'))),
           h('label', { style: S.hint }, '来源（可选）', h('div', { style: { marginTop: 2 } }, input('source', '新英汉数学词汇'))),
-          h('label', { style: S.hint }, '例句 英文（可选）', h('div', { style: { marginTop: 2 } }, input('exampleEn', 'a smooth manifold'))),
+
         ),
-        h('div', { style: { marginTop: 8 } },
-          h('label', { style: S.hint }, '例句 中文（可选）',
-            h('div', { style: { marginTop: 2 } }, input('exampleCn', '一个光滑流形', { width: '100%' })))),
+        ...draft.examples.map((example, index) => h('div', { key: index, style: { marginTop: 8, display: 'flex', gap: 8 } },
+          ...['en', 'cn'].map(language => h('label', { key: language, style: S.hint }, `例句 ${index + 1} ${language === 'en' ? '英文' : '中文'}`,
+            h('input', { style: S.input, value: example[language], onChange: event => {
+              const value = event.target.value
+              setDraft(previous => ({ ...previous, examples: previous.examples.map((item, i) => i === index ? { ...item, [language]: value } : item) }))
+            } }))),
+          h('button', { style: S.btn, 'aria-label': `删除例句 ${index + 1}`, onClick: () => setDraft(previous => ({ ...previous, examples: previous.examples.filter((_, i) => i !== index) })) }, '删除例句'))),
+        h('button', { style: { ...S.btn, marginTop: 8 }, onClick: () => setDraft(previous => ({ ...previous, examples: [...previous.examples, { en: '', cn: '' }] })) }, '添加例句'),
         draft.term_id
           ? h('div', { style: { ...S.hint, marginTop: 6 } },
               '带 term_id 提交 = 纠正这一行的中文与可选字段；英文必须与该行一致（改名不支持）。')
@@ -326,6 +334,8 @@ window.__ModuleLoader__.load({
     }
 
     function GlossaryTab() {
+      const workspace = react.useContext(WorkspaceContext)
+      const post = (path, payload) => postJson(workspacePath(path, workspace), payload)
       const list = useEndpoint('/api/verymath/glossaries')
       const [selected, setSelected] = useState('')
       const [query, setQuery] = useState('')
@@ -334,6 +344,7 @@ window.__ModuleLoader__.load({
       // stale draft over a fresh edit.
       const [adding, setAdding] = useState(false)
       const [editingId, setEditingId] = useState('')
+      const [notice, setNotice] = useState('')
 
       const glossaries = (list.data && list.data.glossaries) || []
       useEffect(() => {
@@ -348,12 +359,14 @@ window.__ModuleLoader__.load({
       const refresh = useCallback(() => { list.reload(); result.reload() }, [list.reload, result.reload])
 
       const upsert = useCallback(async (payload) => {
-        await postJson('/api/verymath/glossary/upsert', { path: selected, terms: [payload] })
+        const saved = await post('/api/verymath/glossary/upsert', { path: selected, terms: [payload] })
+        setNotice((saved.warnings || []).join(' '))
         refresh()
       }, [selected, refresh])
 
       const remove = useCallback(async (termId) => {
-        await postJson('/api/verymath/glossary/delete', { path: selected, term_id: termId })
+        const saved = await post('/api/verymath/glossary/delete', { path: selected, term_id: termId })
+        setNotice((saved.warnings || []).join(' '))
         refresh()
       }, [selected, refresh])
 
@@ -411,6 +424,7 @@ window.__ModuleLoader__.load({
           value: query, onChange: (event) => setQuery(event.target.value),
           placeholder: '查术语：英文、中文、term_id 或子领域（留空只看统计）', style: { ...S.input, width: '100%' },
         }),
+        notice ? h('div', { role: 'status', style: S.hint }, notice) : null,
         adding ? h(TermEditor, { term: undefined, onSave: upsert, onDone: () => setAdding(false) }) : null,
         h('div', { style: { marginTop: 12 } },
           // Stale-while-revalidate: a reload must NOT unmount the list. Rendering only
@@ -541,6 +555,7 @@ window.__ModuleLoader__.load({
       const list = useEndpoint('/api/verymath/structures')
       const [selected, setSelected] = useState('')
       const [focus, setFocus] = useState('')
+      const [batches, setBatches] = useState([])
 
       const structures = (list.data && list.data.structures) || []
       useEffect(() => {
@@ -549,7 +564,7 @@ window.__ModuleLoader__.load({
 
       const endpoint = selected === ''
         ? undefined
-        : `/api/verymath/paper?path=${encodeURIComponent(selected)}&focus=${encodeURIComponent(focus)}`
+        : `/api/verymath/paper?${[selected, ...batches].map(path => 'path=' + encodeURIComponent(path)).join('&')}&focus=${encodeURIComponent(focus)}`
       const result = useEndpoint(endpoint)
 
       if (list.status === 'loading' && list.data === undefined) return h(Loading, { label: '正在扫描工作区里的 *_structure.json…' })
@@ -564,13 +579,17 @@ window.__ModuleLoader__.load({
       const data = result.data
       return h('div', null,
         h('div', { style: S.toolbar },
-          h('select', { value: selected, onChange: (event) => setSelected(event.target.value), style: S.select },
+          h('select', { value: selected, onChange: (event) => { setSelected(event.target.value); setBatches([]) }, style: S.select, 'aria-label': '论文结构文件' },
             ...structures.map((item) => h('option', { key: item.path, value: item.path }, `${item.title}（${item.entities} 实体）`))),
           h('input', {
             value: focus, onChange: (event) => setFocus(event.target.value),
             placeholder: '聚焦某条定理看依赖闭包（可留空）', style: { ...S.input, width: 250 },
           }),
         ),
+        h('details', { style: { marginBottom: 10 } }, h('summary', null, '合并同一论文的其他批次'),
+          ...structures.filter(item => item.path !== selected).map(item => h('label', { key: item.path, style: { display: 'block', marginTop: 6 } },
+            h('input', { type: 'checkbox', checked: batches.includes(item.path), onChange: event => { const checked = event.target.checked; setBatches(previous => checked ? [...previous, item.path] : previous.filter(path => path !== item.path)) } }),
+            ` ${item.title} — ${item.path}`))),
         result.status === 'loading' ? h(Loading, null) : null,
         result.status === 'failed' ? h(Failure, { message: result.error, onRetry: result.reload }) : null,
         result.status === 'ready' && data
@@ -613,19 +632,29 @@ window.__ModuleLoader__.load({
 
     function SkillsTab() {
       const { status, data, error, reload } = useEndpoint('/api/verymath/skills')
+      const [saving, setSaving] = useState('')
+      const [saveError, setSaveError] = useState('')
+      const toggle = async (skill, loaded) => {
+        setSaving(skill.name); setSaveError('')
+        try { await postJson('/api/verymath/skills', { name: skill.name, loaded }); reload() }
+        catch (error) { setSaveError(String(error.message || error)) }
+        finally { setSaving('') }
+      }
       if (status === 'loading' && data === undefined) return h(Loading, { label: '读取随包技能…' })
       if (status === 'failed') return h(Failure, { message: error, onRetry: reload })
       const skills = (data && data.skills) || []
       return h('div', null,
         h('div', { style: S.toolbar },
           h('div', { style: { fontSize: 14, fontWeight: 600 } }, `${skills.length} 个随包技能`),
-          h('div', { style: S.hint }, '与工具同版本发布'),
+          h('div', { style: S.hint }, '选择加载到「技能」列表的官方工作流程；技能页仍可控制是否允许调用。'),
           h('button', { onClick: reload, style: { ...S.btn, marginLeft: 'auto' } }, '刷新'),
         ),
+        saveError ? h('div', { role: 'alert', style: S.hint }, saveError) : null,
+        data && !data.writable ? h('div', { style: S.hint }, '当前宿主仅支持查看；可通过插件配置 disabledSkills 选择加载范围。') : null,
         ...skills.map((skill) => h('div', { key: skill.name, style: S.card },
           h('div', { style: { display: 'flex', gap: 8, alignItems: 'baseline' } },
-            h('span', { style: { fontWeight: 600 } }, skill.name),
-            h('span', { style: { ...S.code, marginLeft: 'auto' } }, `${skill.files} 个文件`)),
+            h('label', { style: { fontWeight: 600 } }, h('input', { type: 'checkbox', checked: skill.loaded !== false, disabled: !data.writable || !!saving, onChange: event => toggle(skill, event.target.checked) }), ' ', skill.name),
+            h('span', { style: { ...S.code, marginLeft: 'auto' } }, saving === skill.name ? '保存中…' : (skill.repository || 'VeryMath'))),
           h('div', { style: { ...S.hint, marginTop: 3 } }, skill.description),
         )),
       )
@@ -650,6 +679,10 @@ window.__ModuleLoader__.load({
 
     function VeryMathPanel() {
       const [tab, setTab] = useState('env')
+      const [workspace, setWorkspace] = useState('')
+      const workspaceList = useEndpoint('/api/verymath/workspaces')
+      const workspaces = workspaceList.data?.workspaces || []
+      useEffect(() => { if (!workspace && workspaces.length === 1) setWorkspace(workspaces[0].id) }, [workspace, workspaces])
       return h('div', { style: S.wrap },
         h('style', null, '@keyframes verymath-spin{to{transform:rotate(360deg)}}'),
         h('div', { style: S.head },
@@ -659,12 +692,13 @@ window.__ModuleLoader__.load({
             style: item.id === tab ? { ...S.tab, ...S.tabOn } : S.tab,
           }, item.label))),
         ),
-        h('div', { style: S.body },
+        h('label', { style: { padding: '8px 16px', ...S.hint } }, '工作区 ', h('select', { 'aria-label': 'VeryMath 工作区', value: workspace, onChange: event => setWorkspace(event.target.value), style: S.select }, h('option', { value: '' }, '请选择工作区'), ...workspaces.map(row => h('option', { key: row.id, value: row.id }, row.path)))),
+        h(WorkspaceContext.Provider, { value: workspace }, h('div', { key: workspace, style: S.body },
           tab === 'env' ? h(EnvTab, null) : null,
           tab === 'glossary' ? h(GlossaryTab, null) : null,
           tab === 'paper' ? h(PaperTab, null) : null,
           tab === 'skills' ? h(SkillsTab, null) : null,
-        ),
+        )),
       )
     }
 

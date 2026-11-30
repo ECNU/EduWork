@@ -12,7 +12,7 @@
  * It also registers the routes that back the browser panel (see `./http`), so the
  * panel and the chat tools read one implementation of the same logic.
  *
- * Upstream: VeryMath AI4Math repositories (MIT). See NOTICE.md and
+ * Upstream: VeryMath AI4Math repositories; component licenses vary. See NOTICE.md and
  * UPSTREAM.json for per-repository provenance.
  *
  * @module @eduwork/dsh-verymath
@@ -50,22 +50,21 @@ function optionalService<T>(ctx: Context, service: string): T | undefined {
 /**
  * The workspace the panel browses.
  *
- * Preferred source is the host's `workspaceRegistry` (each record carries the
- * canonical directory); when that service is absent — a different host build, or
- * a headless run — fall back to the process cwd. The resolved root is returned to
- * the panel so the user can see which directory it reads instead of wondering why
- * a glossary is "missing".
+ * Read only a registered workspace explicitly selected by the panel. A single
+ * registered workspace can be selected automatically; there is no cwd fallback.
  */
-function resolveWorkspace(ctx: Context): string {
-  const registry = optionalService<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')
-  const entities = registry?.entities
-  if (entities instanceof Map) {
-    for (const entity of entities.values()) {
-      const path = entity?.path
-      if (typeof path === 'string' && path.length > 0) return path
-    }
-  }
-  return process.cwd()
+export function registeredWorkspaces(ctx: Context): Array<{ id: string; path: string }> {
+  const entities = optionalService<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')?.entities
+  if (!(entities instanceof Map)) return []
+  return [...entities].flatMap(([id, entity]) => typeof entity.path === 'string' && entity.path ? [{ id, path: entity.path }] : [])
+}
+
+export function resolveWorkspace(ctx: Context, request: Request): string {
+  const rows = registeredWorkspaces(ctx)
+  const id = new URL(request.url).searchParams.get('workspace')
+  const selected = id ? rows.find(row => row.id === id) : rows.length === 1 ? rows[0] : undefined
+  if (!selected) throw new Error('请先选择已打开的工作区；VeryMath 不会默认读写其他目录。')
+  return selected.path
 }
 
 /**
@@ -81,13 +80,16 @@ function resolveWorkspace(ctx: Context): string {
  */
 /** The slice of `ctx.verymath` the panel's routes share with the tools. */
 interface VeryMathServiceLike {
+  readonly skillSelection?: () => Promise<unknown>
+  readonly selectSkill?: (name: string, loaded: boolean) => Promise<void>
   readonly withGlossaryWrite?: <T>(path: string, task: () => Promise<T>) => Promise<T>
   readonly invalidateAllGlossaries?: () => void
   readonly resolvePythonExecutable?: () => string | undefined
+  readonly resolvePython?: () => Promise<string | undefined>
 }
 
 export const apply = (ctx: Context): void => {
-  ctx.inject(['connection'], (inner) => {
+  ctx.inject(['connection', 'verymath'], (inner) => {
     const connection = optionalService<ConnectionLike>(inner, 'connection')
     // The routes must share the service's write lock and cache instead of keeping
     // their own: two independent lock chains let a panel write and a tool write drop
@@ -95,7 +97,10 @@ export const apply = (ctx: Context): void => {
     // from the pre-write snapshot.
     const service = optionalService<VeryMathServiceLike>(inner, 'verymath')
     registerHttp({
-      workspace: () => resolveWorkspace(inner),
+      ...(service?.skillSelection ? { skillSelection: service.skillSelection.bind(service) } : {}),
+      ...(service?.selectSkill ? { selectSkill: service.selectSkill.bind(service) } : {}),
+      workspace: request => resolveWorkspace(inner, request),
+      workspaces: () => registeredWorkspaces(inner),
       log: (message: string) => inner.logger?.warn?.(message),
       ...(service?.withGlossaryWrite !== undefined
         ? { withWrite: service.withGlossaryWrite.bind(service) }
@@ -105,6 +110,9 @@ export const apply = (ctx: Context): void => {
         : {}),
       ...(service?.resolvePythonExecutable !== undefined
         ? { resolvePythonExecutable: service.resolvePythonExecutable.bind(service) }
+        : {}),
+      ...(service?.resolvePython !== undefined
+        ? { resolvePython: service.resolvePython.bind(service) }
         : {}),
     }, connection)
   })

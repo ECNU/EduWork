@@ -12,3 +12,8 @@ const moduleDir = dirname(fileURLToPath(import.meta.url))
 export function bundledSkillsDir(): string {
   return normalize(join(moduleDir, '..', '..', 'skills'))
 }
+
+/** Trusted package resources with upstream relative paths. */
+export function officialResource(repository: string, ...parts: string[]): string {
+  return join(bundledSkillsDir(), repository, ...parts)
+}

@@ -1,0 +1,54 @@
+Ring homomorphisms from a polynomial ring to another ring
+
+This module currently implements the canonical ring homomorphism from \(A[x]\) to \(B[x]\) induced by a ring homomorphism from \(A\) to \(B\).
+
+Todo
+
+Implement homomorphisms from \(A[x]\) to an arbitrary ring \(R\), given by a ring homomorphism from \(A\) to \(R\) and the image of \(x\) in \(R\).
+
+AUTHORS:
+
+-
+Peter Bruin (March 2014): initial version
+
+class sage.rings.polynomial.polynomial_ring_homomorphism.PolynomialRingHomomorphism_from_base
+Bases: RingHomomorphism_from_base
+
+The canonical ring homomorphism from \(R[x]\) to \(S[x]\) induced by a ring homomorphism from \(R\) to \(S\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ['x'].coerce_map_from(ZZ['x'])
+Ring morphism:
+  From: Univariate Polynomial Ring in x over Integer Ring
+  To:   Univariate Polynomial Ring in x over Rational Field
+  Defn: Induced from base ring by
+        Natural morphism:
+          From: Integer Ring
+          To:   Rational Field
+
+is_injective()
+Return whether this morphism is injective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> S = QQ['x']; (x,) = S._first_ngens(1)
+>>> R.hom(S).is_injective()
+True
+
+is_surjective()
+Return whether this morphism is surjective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> S = Zmod(Integer(2))['x']; (x,) = S._first_ngens(1)
+>>> R.hom(S).is_surjective()
+True

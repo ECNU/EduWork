@@ -1,0 +1,1127 @@
+Fast Expression Evaluation
+
+For many applications such as numerical integration, differential equation approximation, plotting a 3d surface, optimization problems, Monte-Carlo simulations, etc., one wishes to pass around and evaluate a single algebraic expression many, many times at various floating point values. Other applications may need to evaluate an expression many times in interval arithmetic, or in a finite field. Doing this via recursive calls over a python representation of the object (even if Maxima or other outside packages are not involved) is extremely inefficient.
+
+This module provides a function, fast_callable(), to transform such expressions into a form where they can be evaluated quickly:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> f = sin(x) + Integer(3)*x**Integer(2)
+>>> ff = fast_callable(f, vars=[x])
+>>> ff(RealNumber('3.5'))
+36.3992167723104
+>>> ff(RIF(RealNumber('3.5')))
+36.39921677231038?
+
+By default, fast_callable() only removes some interpretive overhead from the evaluation, but all of the individual arithmetic operations are done using standard Sage arithmetic. This is still a huge win over sage.calculus, which evidently has a lot of overhead. Compare the cost of evaluating Wilkinson’s polynomial (in unexpanded form) at \(x = 30\):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> wilk = prod((x-i) for i in (ellipsis_range(Integer(1) ,Ellipsis, Integer(20)))); wilk
+(x - 1)*(x - 2)*(x - 3)*(x - 4)*(x - 5)*(x - 6)*(x - 7)*(x - 8)*(x - 9)*(x - 10)*(x - 11)*(x - 12)*(x - 13)*(x - 14)*(x - 15)*(x - 16)*(x - 17)*(x - 18)*(x - 19)*(x - 20)
+>>> timeit('wilk.subs(x=30)')         # random    # long time
+625 loops, best of 3: 1.43 ms per loop
+>>> fc_wilk = fast_callable(wilk, vars=[x])
+>>> timeit('fc_wilk(30)')             # random    # long time
+625 loops, best of 3: 9.72 us per loop
+
+You can specify a particular domain for the evaluation using domain=:
+
+Python
+>>> from sage.all import *
+>>> fc_wilk_zz = fast_callable(wilk, vars=[x], domain=ZZ)                         # needs sage.symbolic
+
+The meaning of domain=D is that each intermediate and final result is converted to type D. For instance, the previous example of sin(x)+3*x^2 with domain=D would be equivalent to D(D(sin(D(x)))+D(D(3)*D(D(x)^2))). (This example also demonstrates the one exception to the general rule: if an exponent is an integral constant, then it is not wrapped with D().)
+
+At first glance, this seems like a very bad idea if you want to compute quickly. And it is a bad idea, for types where we don’t have a special interpreter. It’s not too bad of a slowdown, though. To mitigate the costs, we check whether the value already has the correct parent before we call D.
+
+We don’t yet have a special interpreter with domain ZZ, so we can see how that compares to the generic fc_wilk example above:
+
+Python
+>>> from sage.all import *
+>>> timeit('fc_wilk_zz(30)')          # random    # long time                     # needs sage.symbolic
+625 loops, best of 3: 15.4 us per loop
+
+However, for other types, using domain=D will get a large speedup, because we have special-purpose interpreters for those types. One example is RDF. Since with domain=RDF we know that every single operation will be floating-point, we can just execute the floating-point operations directly and skip all the Python object creations that you would get from actually using RDF objects:
+
+Python
+>>> from sage.all import *
+>>> fc_wilk_rdf = fast_callable(wilk, vars=[x], domain=RDF)                       # needs sage.symbolic
+>>> timeit('fc_wilk_rdf(30.0)')       # random    # long time                     # needs sage.symbolic
+625 loops, best of 3: 7 us per loop
+
+The domain does not need to be a Sage type; for instance, domain=float also works. (We actually use the same fast interpreter for domain=float and domain=RDF; the only difference is that when domain=RDF is used, the return value is an RDF element, and when domain=float is used, the return value is a Python float.)
+
+Python
+>>> from sage.all import *
+>>> fc_wilk_float = fast_callable(wilk, vars=[x], domain=float)                   # needs sage.symbolic
+>>> timeit('fc_wilk_float(30.0)')     # random    # long time                     # needs sage.symbolic
+625 loops, best of 3: 5.04 us per loop
+
+We also have support for RR:
+
+Python
+>>> from sage.all import *
+>>> fc_wilk_rr = fast_callable(wilk, vars=[x], domain=RR)                         # needs sage.symbolic
+>>> timeit('fc_wilk_rr(30.0)')        # random    # long time                     # needs sage.symbolic
+625 loops, best of 3: 13 us per loop
+
+For CC:
+
+Python
+>>> from sage.all import *
+>>> fc_wilk_cc = fast_callable(wilk, vars=[x], domain=CC)                         # needs sage.symbolic
+>>> timeit('fc_wilk_cc(30.0)')        # random    # long time                     # needs sage.symbolic
+625 loops, best of 3: 23 us per loop
+
+And support for CDF:
+
+Python
+>>> from sage.all import *
+>>> fc_wilk_cdf = fast_callable(wilk, vars=[x], domain=CDF)                       # needs sage.symbolic
+>>> timeit('fc_wilk_cdf(30.0)')       # random    # long time                     # needs sage.symbolic
+625 loops, best of 3: 10.2 us per loop
+
+Currently, fast_callable() can accept two kinds of objects: polynomials (univariate and multivariate) and symbolic expressions (elements of the Symbolic Ring). For polynomials, you can omit the vars argument; the variables will default to the ring generators (in the order used when creating the ring).
+
+Python
+>>> from sage.all import *
+>>> K = QQ['x, y, z']; (x, y, z,) = K._first_ngens(3)
+>>> p = Integer(10)*y + Integer(100)*z + x
+>>> fp = fast_callable(p)
+>>> fp(Integer(1),Integer(2),Integer(3))
+321
+
+But you can also specify the variable names to override the default ordering (you can include extra variable names here, too).
+
+Python
+>>> from sage.all import *
+>>> fp = fast_callable(p, vars=('x','w','z','y'))
+
+For symbolic expressions, you need to specify the variable names, so that fast_callable() knows what order to use.
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> var('y,z,x')
+(y, z, x)
+>>> f = Integer(10)*y + Integer(100)*z + x
+>>> ff = fast_callable(f, vars=(x,y,z))
+>>> ff(Integer(1),Integer(2),Integer(3))
+321
+
+You can also specify extra variable names:
+
+Python
+>>> from sage.all import *
+>>> ff = fast_callable(f, vars=('x','w','z','y'))                                 # needs sage.symbolic
+>>> ff(Integer(1),Integer(2),Integer(3),Integer(4))                                                                   # needs sage.symbolic
+341
+
+This should be enough for normal use of fast_callable(); let’s discuss some more advanced topics.
+
+Sometimes it may be useful to create a fast version of an expression without going through symbolic expressions or polynomials; perhaps because you want to describe to fast_callable() an expression with common subexpressions.
+
+Internally, fast_callable() works in two stages: it constructs an expression tree from its argument, and then it builds a fast evaluator from that expression tree. You can bypass the first phase by building your own expression tree and passing that directly to fast_callable(), using an ExpressionTreeBuilder.
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=('x','y','z'))
+
+An ExpressionTreeBuilder has three interesting methods: constant(), var(), and call(). All of these methods return ExpressionTree objects.
+
+The var() method takes a string, and returns an expression tree for the corresponding variable.
+
+Python
+>>> from sage.all import *
+>>> x = etb.var('x')
+>>> y = etb.var('y')
+>>> z = etb.var('y')
+
+Expression trees support Python’s numeric operators, so you can easily build expression trees representing arithmetic expressions.
+
+Python
+>>> from sage.all import *
+>>> v1 = (x+y)*(y+z) + (y//z)
+
+The constant() method takes a Sage value, and returns an expression tree representing that value.
+
+Python
+>>> from sage.all import *
+>>> v2 = etb.constant(RealNumber('3.14159')) * x + etb.constant(Integer(1729)) * y
+
+The call() method takes a sage/Python function and zero or more expression trees, and returns an expression tree representing the function call.
+
+Python
+>>> from sage.all import *
+>>> v3 = etb.call(sin, v1+v2)
+>>> v3                                                                            # needs sage.symbolic
+sin(add(add(mul(add(v_0, v_1), add(v_1, v_1)), floordiv(v_1, v_1)),
+        add(mul(3.14159000000000, v_0), mul(1729, v_1))))
+
+Many sage/Python built-in functions are specially handled; for instance, when evaluating an expression involving sin() over RDF, the C math library function sin() is called. Arbitrary functions are allowed, but will be much slower since they will call back to Python code on every call; for example, the following will work.
+
+Python
+>>> from sage.all import *
+>>> def my_sqrt(x): return pow(x, RealNumber('0.5'))
+>>> e = etb.call(my_sqrt, v1); e
+{my_sqrt}(add(mul(add(v_0, v_1), add(v_1, v_1)), floordiv(v_1, v_1)))
+>>> fast_callable(e)(Integer(1), Integer(2), Integer(3))
+3.60555127546399
+
+To provide fast_callable() for your own class (so that fast_callable(x) works when x is an instance of your class), implement a method _fast_callable_(self,etb) for your class. This method takes an ExpressionTreeBuilder, and returns an expression tree built up using the methods described above.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> var('x')                                                                      # needs sage.symbolic
+x
+>>> f = fast_callable(sqrt(x**Integer(7)+Integer(1)), vars=[x], domain=float)                        # needs sage.symbolic
+
+Python
+>>> from sage.all import *
+>>> f(Integer(1))                                                                          # needs sage.symbolic
+1.4142135623730951
+>>> f.op_list()                                                                   # needs sage.symbolic
+[('load_arg', 0), ('ipow', 7), ('load_const', 1.0), 'add', 'sqrt', 'return']
+
+To interpret that last line, we load argument 0 (x in this case) onto the stack, push the constant \(7.0\) onto the stack, call the pow() functionn(which takes 2 arguments from the stack), push the constant \(1.0\), add the top two arguments of the stack, and then call sqrt().
+
+Here we take sin() of the first argument and add it to f:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder('x')
+>>> x = etb.var('x')
+>>> f = etb.call(sqrt, x**Integer(7) + Integer(1))
+>>> g = etb.call(sin, x)
+>>> fast_callable(f+g).op_list()
+[('load_arg', 0), ('ipow', 7), ('load_const', 1), 'add',
+ ('py_call', <function sqrt at ...>, 1), ('load_arg', 0), ('py_call', sin, 1),
+ 'add', 'return']
+
+AUTHOR:
+
+-
+Carl Witty (2009-02): initial version (heavily inspired by Robert Bradshaw’s fast_eval.pyx)
+
+Todo
+
+The following bits of text were written for the module docstring. They are not true yet, but I hope they will be true someday, at which point I will move them into the main text.
+
+The final interesting method of ExpressionTreeBuilder is choice(). This produces conditional expressions, like the C COND?T:F expression or the Python T if COND else F. This lets you define piecewise functions using fast_callable().
+
+Python
+>>> from sage.all import *
+>>> v4 = etb.choice(v3 >= etb.constant(Integer(0)), v1, v2)  # not tested
+
+The arguments are (COND,T,F) (the same order as in C), so the above means that if v3 evaluates to a nonnegative number, then v4 will evaluate to the result of v1; otherwise, v4 will evaluate to the result of v2.
+
+Let’s see an example where we see that fast_callable() does not evaluate common subexpressions more than once. We’ll make a fast_callable() expression that gives the result of 16 iterations of the Mandelbrot function.
+
+Python
+>>> from sage.all import *
+>>> etb = ExpressionTreeBuilder('c')
+>>> z = etb.constant(Integer(0))
+>>> c = etb.var('c')
+>>> for i in range(Integer(16)):
+...     z = z*z + c
+>>> mand = fast_callable(z, domain=CDF)                                       # needs sage.rings.complex_double
+
+Now ff does 32 complex arithmetic operations on each call (16 additions and 16 multiplications). However, if z*z produced code that evaluated z twice, then this would do many thousands of arithmetic operations instead.
+
+Note that the handling for common subexpressions only checks whether expression trees are the same Python object; for instance, the following code will evaluate x+1 twice:
+
+Python
+>>> from sage.all import *
+>>> etb = ExpressionTreeBuilder('x')
+>>> x = etb.var('x')
+>>> (x+Integer(1))*(x+Integer(1))
+mul(add(v_0, 1), add(v_0, 1))
+
+but this code will only evaluate x+1 once:
+
+Python
+>>> from sage.all import *
+>>> v = x+Integer(1); v*v
+mul(add(v_0, 1), add(v_0, 1))
+
+class sage.ext.fast_callable.CompilerInstrSpec(n_inputs, n_outputs, parameters)
+Bases: object
+
+Describe a single instruction to the fast_callable() code generator.
+
+An instruction has a number of stack inputs, a number of stack outputs, and a parameter list describing extra arguments that must be passed to the InstructionStream.instr() method (that end up as extra words in the code).
+
+The parameter list is a list of strings. Each string is one of the following:
+
+-
+'args' – the instruction argument refers to an input argument of the wrapper class; it is just appended to the code
+
+-
+'constants', 'py_constants' – the instruction argument is a value; the value is added to the corresponding list (if it’s not already there) and the index is appended to the code.
+
+-
+'n_inputs', 'n_outputs' – the instruction actually takes a variable number of inputs or outputs (the n_inputs and n_outputs attributes of this instruction are ignored). The instruction argument specifies the number of inputs or outputs (respectively); it is just appended to the code.
+
+class sage.ext.fast_callable.Expression
+Bases: object
+
+Represent an expression for fast_callable().
+
+Supports the standard Python arithmetic operators; if arithmetic is attempted between an Expression and a non-Expression, the non-Expression is converted to an expression (using the __call__() method of the Expression’s ExpressionTreeBuilder).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))
+>>> x = etb.var(x)
+>>> etb(x)
+v_0
+>>> etb(Integer(3))
+3
+>>> etb.call(sin, x)
+sin(v_0)
+>>> (x+Integer(1))/(x-Integer(1))
+div(add(v_0, 1), sub(v_0, 1))
+>>> x//Integer(5)
+floordiv(v_0, 5)
+>>> -abs(~x)
+neg(abs(inv(v_0)))
+
+abs()
+Compute the absolute value of an Expression.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))
+>>> x = etb(x)
+>>> abs(x)
+abs(v_0)
+>>> x.abs()
+abs(v_0)
+>>> x.__abs__()
+abs(v_0)
+
+class sage.ext.fast_callable.ExpressionCall
+Bases: Expression
+
+An Expression that represents a function call.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                    # needs sage.symbolic
+>>> type(etb.call(sin, x))                                                    # needs sage.symbolic
+<class 'sage.ext.fast_callable.ExpressionCall'>
+
+arguments()
+Return the arguments from this ExpressionCall.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> etb.call(sin, x).arguments()                                          # needs sage.symbolic
+[v_0]
+
+function()
+Return the function from this ExpressionCall.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> etb.call(sin, x).function()                                           # needs sage.symbolic
+sin
+
+class sage.ext.fast_callable.ExpressionChoice
+Bases: Expression
+
+A conditional expression.
+
+(It’s possible to create choice nodes, but they don’t work yet.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                    # needs sage.symbolic
+>>> etb.choice(etb.call(operator.eq, x, Integer(0)), Integer(0), Integer(1)/x)                           # needs sage.symbolic
+(0 if {eq}(v_0, 0) else div(1, v_0))
+
+condition()
+Return the condition of an ExpressionChoice.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> x = etb(x)                                                            # needs sage.symbolic
+>>> etb.choice(x, ~x, Integer(0)).condition()                                      # needs sage.symbolic
+v_0
+
+if_false()
+Return the false branch of an ExpressionChoice.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> x = etb(x)                                                            # needs sage.symbolic
+>>> etb.choice(x, ~x, Integer(0)).if_false()                                       # needs sage.symbolic
+0
+
+if_true()
+Return the true branch of an ExpressionChoice.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> x = etb(x)                                                            # needs sage.symbolic
+>>> etb.choice(x, ~x, Integer(0)).if_true()                                        # needs sage.symbolic
+inv(v_0)
+
+class sage.ext.fast_callable.ExpressionConstant
+Bases: Expression
+
+An Expression that represents an arbitrary constant.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                    # needs sage.symbolic
+>>> type(etb(Integer(3)))                                                              # needs sage.symbolic
+<class 'sage.ext.fast_callable.ExpressionConstant'>
+
+value()
+Return the constant value of an ExpressionConstant.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> etb(Integer(3)).value()                                                        # needs sage.symbolic
+3
+
+class sage.ext.fast_callable.ExpressionIPow
+Bases: Expression
+
+A power Expression with an integer exponent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                    # needs sage.symbolic
+>>> type(etb.var('x')**Integer(17))                                                     # needs sage.symbolic
+<class 'sage.ext.fast_callable.ExpressionIPow'>
+
+base()
+Return the base from this ExpressionIPow.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> (etb(Integer(33))**Integer(42)).base()                                                   # needs sage.symbolic
+33
+
+exponent()
+Return the exponent from this ExpressionIPow.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> (etb(x)**(-Integer(1))).exponent()                                              # needs sage.symbolic
+-1
+
+class sage.ext.fast_callable.ExpressionTreeBuilder
+Bases: object
+
+A class with helper methods for building Expressions.
+
+An instance of this class is passed to _fast_callable_() methods; you can also instantiate it yourself to create your own expressions for fast_callable(), bypassing _fast_callable_().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder('x')
+>>> x = etb.var('x')
+>>> (x+Integer(3))*Integer(5)
+mul(add(v_0, 3), 5)
+
+call(fn, *args)
+Construct a call node, given a function and a list of arguments.
+
+The arguments will be converted to Expressions using ExpressionTreeBuilder.__call__().
+
+As a special case, notice if the function is operator.pow() and the second argument is integral, and construct an ExpressionIPow instead.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))
+>>> etb.call(cos, x)
+cos(v_0)
+>>> etb.call(sin, Integer(1))
+sin(1)
+>>> etb.call(sin, etb(Integer(1)))
+sin(1)
+>>> etb.call(factorial, x+Integer(57))
+{factorial}(add(v_0, 57))
+>>> etb.call(operator.pow, x, Integer(543))
+ipow(v_0, 543)
+
+choice(cond, iftrue, iffalse)
+Construct a choice node (a conditional expression), given the condition, and the values for the true and false cases.
+
+(It’s possible to create choice nodes, but they don’t work yet.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> etb.choice(etb.call(operator.eq, x, Integer(0)), Integer(0), Integer(1)/x)                       # needs sage.symbolic
+(0 if {eq}(v_0, 0) else div(1, v_0))
+
+constant(c)
+Turn the argument into an ExpressionConstant, converting it to our domain if we have one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder('x')
+>>> etb.constant(pi)                                                      # needs sage.symbolic
+pi
+>>> etb = ExpressionTreeBuilder('x', domain=RealField(Integer(200)))               # needs sage.rings.real_mpfr
+>>> etb.constant(pi)                                                      # needs sage.rings.real_mpfr sage.symbolic
+3.1415926535897932384626433832795028841971693993751058209749
+
+var(v)
+Turn the argument into an ExpressionVariable. Look it up in the list of variables. (Variables are matched by name.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> var('a,b,some_really_long_name')
+(a, b, some_really_long_name)
+>>> x = polygen(QQ)
+>>> etb = ExpressionTreeBuilder(vars=('a','b',some_really_long_name, x))
+>>> etb.var(some_really_long_name)
+v_2
+>>> etb.var('some_really_long_name')
+v_2
+>>> etb.var(x)
+v_3
+>>> etb.var('y')
+Traceback (most recent call last):
+...
+ValueError: Variable 'y' not found...
+
+class sage.ext.fast_callable.ExpressionVariable
+Bases: Expression
+
+An Expression that represents a variable.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                    # needs sage.symbolic
+>>> type(etb.var(x))                                                          # needs sage.symbolic
+<class 'sage.ext.fast_callable.ExpressionVariable'>
+
+variable_index()
+Return the variable index of an ExpressionVariable.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=(x,))                                # needs sage.symbolic
+>>> etb(x).variable_index()                                               # needs sage.symbolic
+0
+
+class sage.ext.fast_callable.FastCallableFloatWrapper(ff, imag_tol)
+Bases: object
+
+A class to alter the return types of the fast-callable functions.
+
+When applying numerical routines (including plotting) to symbolic expressions and functions, we generally first convert them to a faster form with fast_callable(). That function takes a domain parameter that forces the end (and all intermediate) results of evaluation to a specific type. Though usually always want the end result to be of type float, correctly choosing the domain presents some problems:
+
+-
+float is a bad choice because it’s common for real functions to have complex terms in them. Moreover precision issues can produce terms like 1.0+1e-12*I that are hard to avoid if calling real() on everything is infeasible.
+
+-
+complex has essentially the same problem as float. There are several symbolic functions like min_symbolic(), max_symbolic(), and floor() that are unable to operate on complex numbers.
+
+-
+None leaves the types of the inputs/outputs alone, but due to the lack of a specialized interpreter, slows down evaluation by an unacceptable amount.
+
+-
+CDF has none of the other issues, because CDF has its own specialized interpreter, a lexicographic ordering (for min/max), and supports floor(). However, most numerical functions cannot handle complex numbers, so using CDF would require us to wrap every evaluation in a CDF-to-float conversion routine. That would slow things down less than a domain of None would, but is unattractive mainly because of how invasive it would be to “fix” the output everywhere.
+
+Creating a new fast-callable interpreter that has different input and output types solves most of the problems with a CDF domain, but fast_callable() and the interpreter classes in sage.ext.interpreters are not really written with that in mind. The domain parameter to fast_callable(), for example, is expecting a single Sage ring that corresponds to one interpreter. You can make it accept, for example, a string like “CDF-to-float”, but the hacks required to make that work feel wrong.
+
+Thus we arrive at this solution: a class to wrap the result of fast_callable(). Whenever we need to support intermediate complex terms in a numerical routine, we can set domain=CDF while creating its fast-callable incarnation, and then wrap the result in this class. The __call__() method of this class then ensures that the CDF output is converted to a float if its imaginary part is within an acceptable tolerance.
+
+EXAMPLES:
+
+An error is thrown if the answer is complex:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> from sage.ext.fast_callable import FastCallableFloatWrapper
+>>> f = sqrt(x)
+>>> ff = fast_callable(f, vars=[x], domain=CDF)
+>>> fff = FastCallableFloatWrapper(ff, imag_tol=RealNumber('1e-8'))
+>>> fff(Integer(1))
+1.0
+>>> fff(-Integer(1))
+Traceback (most recent call last):
+...
+ValueError: complex fast-callable function result
+1.0*I for arguments (-1,)
+
+class sage.ext.fast_callable.InstructionStream
+Bases: object
+
+An InstructionStream takes a sequence of instructions (passed in by a series of method calls) and computes the data structures needed by the interpreter. This is the stage where we switch from operating on Expression trees to a linear representation. If we had a peephole optimizer (we don’t) it would go here.
+
+Currently, this class is not very general; it only works for interpreters with a fixed set of memory chunks (with fixed names). Basically, it only works for stack-based expression interpreters. It should be generalized, so that the interpreter metadata includes a description of the memory chunks involved and the instruction stream can handle any interpreter.
+
+Once you’re done adding instructions, you call get_current() to retrieve the information needed by the interpreter (as a Python dictionary).
+
+current_op_list()
+Return the list of instructions that have been added to this InstructionStream so far.
+
+It’s OK to call this, then add more instructions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> instr_stream.instr('load_arg', Integer(0))
+>>> instr_stream.instr('py_call', math.sin, Integer(1))
+>>> instr_stream.instr('abs')
+>>> instr_stream.instr('return')
+>>> instr_stream.current_op_list()
+[('load_arg', 0), ('py_call', <built-in function sin>, 1), 'abs', 'return']
+
+get_current()
+Return the current state of the InstructionStream, as a dictionary suitable for passing to a wrapper class.
+
+NOTE: The dictionary includes internal data structures of the InstructionStream; you must not modify it.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> instr_stream.get_current()
+{'args': 1,
+ 'code': [],
+ 'constants': [],
+ 'domain': None,
+ 'py_constants': [],
+ 'stack': 0}
+>>> instr_stream.instr('load_arg', Integer(0))
+>>> instr_stream.instr('py_call', math.sin, Integer(1))
+>>> instr_stream.instr('abs')
+>>> instr_stream.instr('return')
+>>> instr_stream.current_op_list()
+[('load_arg', 0), ('py_call', <built-in function sin>, 1), 'abs', 'return']
+>>> instr_stream.get_current()
+{'args': 1,
+ 'code': [0, 0, 3, 0, 1, 12, 2],
+ 'constants': [],
+ 'domain': None,
+ 'py_constants': [<built-in function sin>],
+ 'stack': 1}
+
+get_metadata()
+Return the interpreter metadata being used by the current InstructionStream.
+
+The code generator sometimes uses this to decide which code to generate.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> md = instr_stream.get_metadata()
+>>> type(md)
+<class 'sage.ext.fast_callable.InterpreterMetadata'>
+
+has_instr(opname)
+Check whether this InstructionStream knows how to generate code for a given instruction.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> instr_stream.has_instr('return')
+True
+>>> instr_stream.has_instr('factorial')
+False
+>>> instr_stream.has_instr('abs')
+True
+
+instr(opname, *args)
+Generate code in this InstructionStream for the given instruction and arguments.
+
+The opname is used to look up a CompilerInstrSpec; the CompilerInstrSpec describes how to interpret the arguments. (This is documented in the class docstring for CompilerInstrSpec.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> instr_stream.instr('load_arg', Integer(0))
+>>> instr_stream.instr('sin')                                             # needs sage.symbolic
+>>> instr_stream.instr('py_call', math.sin, Integer(1))
+>>> instr_stream.instr('abs')
+>>> instr_stream.instr('factorial')
+Traceback (most recent call last):
+...
+KeyError: 'factorial'
+>>> instr_stream.instr('return')
+>>> instr_stream.current_op_list()                                        # needs sage.symbolic
+[('load_arg', 0), 'sin', ('py_call', <built-in function sin>, 1), 'abs', 'return']
+
+load_arg(n)
+Add a 'load_arg' instruction to this InstructionStream.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream
+>>> instr_stream = InstructionStream(metadata, Integer(12))
+>>> instr_stream.load_arg(Integer(5))
+>>> instr_stream.current_op_list()
+[('load_arg', 5)]
+>>> instr_stream.load_arg(Integer(3))
+>>> instr_stream.current_op_list()
+[('load_arg', 5), ('load_arg', 3)]
+
+load_const(c)
+Add a 'load_const' instruction to this InstructionStream.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream, op_list
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> instr_stream.load_const(Integer(5))
+>>> instr_stream.current_op_list()
+[('load_const', 5)]
+>>> instr_stream.load_const(Integer(7))
+>>> instr_stream.load_const(Integer(5))
+>>> instr_stream.current_op_list()
+[('load_const', 5), ('load_const', 7), ('load_const', 5)]
+
+Note that constants are shared: even though we load 5 twice, it only appears once in the constant table.
+
+Python
+>>> from sage.all import *
+>>> instr_stream.get_current()['constants']
+[5, 7]
+
+class sage.ext.fast_callable.IntegerPowerFunction(n)
+Bases: object
+
+This class represents the function \(x^n\) for an arbitrary integral power \(n\).
+
+That is, IntegerPowerFunction(2) is the squaring function; IntegerPowerFunction(-1) is the reciprocal function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import IntegerPowerFunction
+>>> square = IntegerPowerFunction(Integer(2))
+>>> square
+(^2)
+>>> square(pi)                                                                # needs sage.symbolic
+pi^2
+>>> square(I)                                                                 # needs sage.symbolic
+-1
+>>> square(RIF(-Integer(1), Integer(1))).str(style='brackets')
+'[0.0000000000000000 .. 1.0000000000000000]'
+>>> IntegerPowerFunction(-Integer(1))
+(^(-1))
+>>> IntegerPowerFunction(-Integer(1))(Integer(22)/Integer(7))
+7/22
+>>> v = Integers(Integer(123456789))(Integer(54321))
+>>> v**Integer(9876543210)
+79745229
+>>> IntegerPowerFunction(Integer(9876543210))(v)
+79745229
+
+class sage.ext.fast_callable.InterpreterMetadata
+Bases: object
+
+The interpreter metadata for a fast_callable() interpreter.
+
+Currently consists of a dictionary mapping instruction names to (CompilerInstrSpec, opcode) pairs, a list mapping opcodes to (instruction name, CompilerInstrSpec) pairs, and a range of exponents for which the 'ipow' instruction can be used. This range can be False (if the 'ipow' instruction should never be used), a pair of two integers \((a, b)\), if 'ipow' should be used for \(a \le n \le b\), or True, if 'ipow' should always be used. When 'ipow' cannot be used, then we fall back on calling IntegerPowerFunction.
+
+See the class docstring for CompilerInstrSpec for more information.
+
+NOTE: You must not modify the metadata.
+
+by_opcode
+
+by_opname
+
+ipow_range
+
+class sage.ext.fast_callable.Wrapper
+Bases: object
+
+The parent class for all fast_callable() wrappers.
+
+Implements shared behavior (currently only debugging).
+
+get_orig_args()
+Get the original arguments used when initializing this wrapper.
+
+(Probably only useful when writing doctests.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> fast_callable(sin(x)/x, vars=[x], domain=RDF).get_orig_args()         # needs sage.symbolic
+{'args': 1,
+ 'code': [0, 0, 16, 0, 0, 8, 2],
+ 'constants': [],
+ 'domain': Real Double Field,
+ 'py_constants': [],
+ 'stack': 2}
+
+op_list()
+Return the list of instructions in this wrapper.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> fast_callable(cos(x) * x, vars=[x], domain=RDF).op_list()             # needs sage.symbolic
+[('load_arg', 0), ('load_arg', 0), 'cos', 'mul', 'return']
+
+python_calls()
+List the Python functions that are called in this wrapper.
+
+(Python function calls are slow, so ideally this list would be empty. If it is not empty, then perhaps there is an optimization opportunity where a Sage developer could speed this up by adding a new instruction to the interpreter.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> fast_callable(abs(sin(x)), vars=[x], domain=RDF).python_calls()       # needs sage.symbolic
+[]
+>>> fast_callable(abs(sin(factorial(x))), vars=[x]).python_calls()        # needs sage.symbolic
+[factorial, sin]
+
+sage.ext.fast_callable.fast_callable(x, domain=None, vars=None, expect_one_var=False)
+Given an expression x, compile it into a form that can be quickly evaluated, given values for the variables in x.
+
+Currently, x can be an expression object, an element of SR, or a (univariate or multivariate) polynomial; this list will probably be extended soon.
+
+By default, x is evaluated the same way that a Python function would evaluate it – addition maps to PyNumber_Add, etc. However, you can specify domain=D where D is some Sage parent or Python type; in this case, all arithmetic is done in that domain. If we have a special-purpose interpreter for that parent (like RDF or float), domain=... will trigger the use of that interpreter.
+
+If vars is None and x is a polynomial, then we will use the generators of parent(x) as the variables; otherwise, vars must be specified (unless x is a symbolic expression with only one variable, and expect_one_var is True, in which case we will use that variable).
+
+INPUT:
+
+-
+x – an expression, element of SR, or polynomial to compile
+
+-
+domain – (default: None) a Sage parent or Python type; arithmetic will be done in this domain. Supports fast interpreters for RDF, float, etc.
+
+-
+vars – (default: None) a list of variables to use; required unless x is a polynomial (in which case the generators of parent(x) are used) or a symbolic expression with a single variable and expect_one_var=True
+
+-
+expect_one_var – boolean (default: False); if True, allows skipping vars when x is a symbolic expression with exactly one variable
+
+OUTPUT:
+
+A callable object that can be evaluated rapidly by calling it with the appropriate variable values.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> var('x')
+x
+>>> expr = sin(x) + Integer(3)*x**Integer(2)
+>>> f = fast_callable(expr, vars=[x])
+>>> f(Integer(2))
+sin(2) + 12
+>>> f(RealNumber('2.0'))
+12.9092974268257
+
+We have special fast interpreters for domain=float and domain=RDF. (Actually it’s the same interpreter; only the return type varies.) Note that the float interpreter is not actually more accurate than the RDF interpreter; elements of RDF just don’t display all their digits. We have special fast interpreter for domain=CDF:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> f_float = fast_callable(expr, vars=[x], domain=float)
+>>> f_float(Integer(2))
+12.909297426825681
+>>> f_rdf = fast_callable(expr, vars=[x], domain=RDF)
+>>> f_rdf(Integer(2))
+12.909297426825681
+>>> f_cdf = fast_callable(expr, vars=[x], domain=CDF)
+>>> f_cdf(Integer(2))
+12.909297426825681
+>>> f_cdf(Integer(2)+I)
+10.40311925062204 + 11.510943740958707*I
+>>> f = fast_callable(expr, vars=('z','x','y'))
+>>> f(Integer(1), Integer(2), Integer(3))
+sin(2) + 12
+
+>>> K = QQ['x']; (x,) = K._first_ngens(1)
+>>> p = -Integer(1)/Integer(4)*x**Integer(6) + Integer(1)/Integer(2)*x**Integer(5) - x**Integer(4) - Integer(12)*x**Integer(3) + Integer(1)/Integer(2)*x**Integer(2) - Integer(1)/Integer(95)*x - Integer(1)/Integer(2)
+>>> fp = fast_callable(p, domain=RDF)
+>>> fp.op_list()
+[('load_arg', 0), ('load_const', -0.25), 'mul', ('load_const', 0.5), 'add',
+ ('load_arg', 0), 'mul', ('load_const', -1.0), 'add', ('load_arg', 0), 'mul',
+ ('load_const', -12.0), 'add', ('load_arg', 0), 'mul', ('load_const', 0.5),
+ 'add', ('load_arg', 0), 'mul', ('load_const', -0.010526315789473684),
+ 'add', ('load_arg', 0), 'mul', ('load_const', -0.5), 'add', 'return']
+>>> fp(RealNumber('3.14159'))
+-552.4182988917153
+
+>>> K = QQ['x, y, z']; (x, y, z,) = K._first_ngens(3)
+>>> p = x*y**Integer(2) + Integer(1)/Integer(3)*y**Integer(2) - x*z - y*z
+>>> fp = fast_callable(p, domain=RDF)
+>>> fp.op_list()
+[('load_const', 0.0), ('load_const', 1.0), ('load_arg', 0), ('ipow', 1),
+ ('load_arg', 1), ('ipow', 2), 'mul', 'mul', 'add',
+ ('load_const', 0.3333333333333333), ('load_arg', 1), ('ipow', 2), 'mul', 'add',
+ ('load_const', -1.0), ('load_arg', 0), ('ipow', 1), ('load_arg', 2),
+ ('ipow', 1), 'mul', 'mul', 'add', ('load_const', -1.0), ('load_arg', 1),
+ ('ipow', 1), ('load_arg', 2), ('ipow', 1), 'mul', 'mul', 'add', 'return']
+>>> fp(e, pi, sqrt(Integer(2)))   # abs tol 3e-14                                      # needs sage.symbolic
+21.831120464939584
+>>> symbolic_result = p(e, pi, sqrt(Integer(2))); symbolic_result                      # needs sage.symbolic
+pi^2*e + 1/3*pi^2 - sqrt(2)*pi - sqrt(2)*e
+>>> n(symbolic_result)                                                        # needs sage.symbolic
+21.8311204649396
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder
+>>> etb = ExpressionTreeBuilder(vars=('x','y'), domain=float)
+>>> x = etb.var('x')
+>>> y = etb.var('y')
+>>> expr = etb.call(sin, x**Integer(2) + y); expr
+sin(add(ipow(v_0, 2), v_1))
+>>> fc = fast_callable(expr, domain=float)
+>>> fc(Integer(5), Integer(7))
+0.5514266812416906
+
+Check that fast_callable() also works for symbolic functions with evaluation functions:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> def evalf_func(self, x, y, parent):
+...     return parent(x*y) if parent is not None else x*y
+>>> x,y = var('x,y')
+>>> f = function('f', evalf_func=evalf_func)
+>>> fc = fast_callable(f(x, y), vars=[x, y])
+>>> fc(Integer(3), Integer(4))
+f(3, 4)
+
+And also when there are complex values involved:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> def evalf_func(self, x, y, parent):
+...     return parent(I*x*y) if parent is not None else I*x*y
+>>> g = function('g', evalf_func=evalf_func)
+>>> fc = fast_callable(g(x, y), vars=[x, y])
+>>> fc(Integer(3), Integer(4))
+g(3, 4)
+>>> fc2 = fast_callable(g(x, y), domain=complex, vars=[x, y])
+>>> fc2(Integer(3), Integer(4))
+12j
+>>> fc3 = fast_callable(g(x, y), domain=float, vars=[x, y])
+>>> fc3(Integer(3), Integer(4))
+Traceback (most recent call last):
+    ...
+TypeError: unable to simplify to float approximation
+
+sage.ext.fast_callable.function_name(fn)
+Given a function, return a string giving a name for the function.
+
+For functions we recognize, we use our standard opcode name for the function (so operator.add() becomes 'add', and sage.functions.trig.sin() becomes 'sin').
+
+For functions we don’t recognize, we try to come up with a name, but the name will be wrapped in braces; this is a signal that we’ll definitely use a slow Python call to call this function. (We may use a slow Python call even for functions we do recognize, if we’re targeting an interpreter without an opcode for the function.)
+
+Only used when printing Expressions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import function_name
+>>> function_name(operator.pow)
+'pow'
+>>> function_name(cos)                                                        # needs sage.symbolic
+'cos'
+>>> function_name(factorial)
+'{factorial}'
+
+sage.ext.fast_callable.generate_code(expr, stream)
+Generate code from an Expression tree; write the result into an InstructionStream.
+
+In fast_callable(), first we create an Expression, either directly with an ExpressionTreeBuilder or with _fast_callable_() methods. Then we optimize the Expression in tree form. (Unfortunately, this step is currently missing – we do no optimizations.)
+
+Then we linearize the Expression into a sequence of instructions, by walking the Expression and sending the corresponding stack instructions to an InstructionStream.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import ExpressionTreeBuilder, generate_code, InstructionStream
+
+>>> # needs sage.symbolic
+>>> etb = ExpressionTreeBuilder('x')
+>>> x = etb.var('x')
+>>> expr = (x+pi) * (x+Integer(1))
+>>> from sage.ext.interpreters.wrapper_py import metadata, Wrapper_py
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> generate_code(expr, instr_stream)
+>>> instr_stream.instr('return')
+>>> v = Wrapper_py(instr_stream.get_current())
+>>> type(v)
+<class '...interpreters.wrapper_py.Wrapper_py'>
+>>> v(Integer(7))
+8*pi + 56
+
+sage.ext.fast_callable.get_builtin_functions()
+Return a dictionary from Sage and Python functions to opcode names.
+
+The result is cached.
+
+The dictionary is used in ExpressionCall.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.fast_callable import get_builtin_functions
+>>> builtins = get_builtin_functions()
+>>> sorted(set(builtins.values()))                                            # needs sage.symbolic
+['abs', 'acos', 'acosh', 'add', 'asin', 'asinh', 'atan', 'atanh', 'ceil',
+ 'cos', 'cosh', 'cot', 'csc', 'div', 'exp', 'floor', 'floordiv', 'inv', 'log',
+ 'mul', 'neg', 'pow', 'sec', 'sin', 'sinh', 'sqrt', 'sub', 'tan', 'tanh']
+>>> builtins[sin]                                                             # needs sage.symbolic
+'sin'
+>>> builtins[ln]
+'log'
+
+sage.ext.fast_callable.op_list(args, metadata)
+Given a dictionary with the result of calling get_current() on an InstructionStream, and the corresponding interpreter metadata, return a list of the instructions, in a simple somewhat human-readable format.
+
+For debugging only. (That is, it’s probably not a good idea to try to programmatically manipulate the result of this function; the expected use is just to print the returned list to the screen.)
+
+There’s probably no reason to call this directly; if you have a wrapper object, call op_list() on it; if you have an InstructionStream object, call current_op_list() on it.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.ext.interpreters.wrapper_el import metadata
+>>> from sage.ext.interpreters.wrapper_rdf import metadata                    # needs sage.modules
+>>> from sage.ext.fast_callable import InstructionStream, op_list
+>>> instr_stream = InstructionStream(metadata, Integer(1))
+>>> instr_stream.instr('load_arg', Integer(0))
+>>> instr_stream.instr('abs')
+>>> instr_stream.instr('return')
+>>> instr_stream.current_op_list()
+[('load_arg', 0), 'abs', 'return']
+>>> op_list(instr_stream.get_current(), metadata)
+[('load_arg', 0), 'abs', 'return']

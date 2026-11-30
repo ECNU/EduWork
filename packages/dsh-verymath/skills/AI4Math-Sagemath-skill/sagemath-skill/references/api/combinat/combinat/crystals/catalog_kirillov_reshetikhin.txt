@@ -1,0 +1,15 @@
+Catalog of crystal models for Kirillov-Reshetikhin crystals
+
+We currently have the following models:
+
+-
+KashiwaraNakashimaTableaux
+
+-
+KirillovReshetikhinTableaux
+
+-
+LSPaths
+
+-
+RiggedConfigurations

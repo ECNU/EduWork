@@ -1,0 +1,199 @@
+Orders of function fields
+
+An order of a function field is a subring that is, as a module over the base maximal order, finitely generated and of maximal rank \(n\), where \(n\) is the extension degree of the function field. All orders are subrings of maximal orders.
+
+A rational function field has two maximal orders: maximal finite order \(o\) and maximal infinite order \(o_\infty\). The maximal order of a rational function field over constant field \(k\) is just the polynomial ring \(o=k[x]\). The maximal infinite order is the set of rational functions whose denominator has degree greater than or equal to that of the numerator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(Integer(1)/x); I
+Ideal (1/x) of Maximal order of Rational function field in x over Rational Field
+>>> Integer(1)/x in O
+False
+>>> Oinf = K.maximal_order_infinite()
+>>> Integer(1)/x in Oinf
+True
+
+In an extension of a rational function field, an order over the maximal finite order is called a finite order while an order over the maximal infinite order is called an infinite order. Thus a function field has one maximal finite order \(O\) and one maximal infinite order \(O_\infty\). There are other non-maximal orders such as equation orders:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(3)), names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) - y - x, names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.equation_order()
+>>> Integer(1)/y in O
+False
+>>> x/y in O
+True
+
+Sage provides an extensive functionality for computations in maximal orders of function fields. For example, you can decompose a prime ideal of a rational function field in an extension:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['t']; (t,) = _._first_ngens(1)
+>>> o = K.maximal_order()
+>>> p = o.ideal(x + Integer(1))
+>>> p.is_prime()                                                                  # needs sage.libs.pari
+True
+
+>>> F = K.extension(t**Integer(3) - x**Integer(2)*(x**Integer(2) + x + Integer(1))**Integer(2), names=('y',)); (y,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> O.decomposition(p)
+[(Ideal (x + 1, y + 1) of Maximal order
+ of Function field in y defined by y^3 + x^6 + x^4 + x^2, 1, 1),
+ (Ideal (x + 1, (1/(x^3 + x^2 + x))*y^2 + y + 1) of Maximal order
+ of Function field in y defined by y^3 + x^6 + x^4 + x^2, 2, 1)]
+
+>>> p1, relative_degree,ramification_index = O.decomposition(p)[Integer(1)]
+>>> p1.parent()
+Monoid of ideals of Maximal order of Function field in y
+defined by y^3 + x^6 + x^4 + x^2
+>>> relative_degree
+2
+>>> ramification_index
+1
+
+When the base constant field is the algebraic field \(\QQbar\), the only prime ideals of the maximal order of the rational function field are linear polynomials.
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQbar, names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - (x**Integer(3)-x**Integer(2)), names=('y',)); (y,) = L._first_ngens(1)
+>>> p = K.maximal_order().ideal(x)
+>>> L.maximal_order().decomposition(p)
+[(Ideal (1/x*y - I) of Maximal order of Function field in y defined by y^2 - x^3 + x^2,
+  1,
+  1),
+ (Ideal (1/x*y + I) of Maximal order of Function field in y defined by y^2 - x^3 + x^2,
+  1,
+  1)]
+
+AUTHORS:
+
+-
+William Stein (2010): initial version
+
+-
+Maarten Derickx (2011-09-14): fixed ideal_with_gens_over_base() for rational function fields
+
+-
+Julian Rueth (2011-09-14): added check in _element_constructor_
+
+-
+Kwankyu Lee (2017-04-30): added maximal orders of global function fields
+
+-
+Brent Baccala (2019-12-20): support orders in characteristic zero
+
+class sage.rings.function_field.order.FunctionFieldMaximalOrder(field, ideal_class=<class'sage.rings.function_field.ideal.FunctionFieldIdeal'>, category=None)
+Bases: UniqueRepresentation, FunctionFieldOrder
+
+Base class of maximal orders of function fields.
+
+unit_ideal()
+Return self.ideal(1). We cache this to avoid overhead because it is used frequently.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionField(QQ,'y').maximal_order().unit_ideal()
+Ideal (1) of Maximal order of Rational function field in y over Rational Field
+
+class sage.rings.function_field.order.FunctionFieldMaximalOrderInfinite(field, ideal_class=<class'sage.rings.function_field.ideal.FunctionFieldIdeal'>, category=None)
+Bases: FunctionFieldMaximalOrder, FunctionFieldOrderInfinite
+
+Base class of maximal infinite orders of function fields.
+
+class sage.rings.function_field.order.FunctionFieldOrder(field, ideal_class=<class'sage.rings.function_field.ideal.FunctionFieldIdeal'>, category=None)
+Bases: FunctionFieldOrder_base
+
+Base class for orders in function fields.
+
+class sage.rings.function_field.order.FunctionFieldOrderInfinite(field, ideal_class=<class'sage.rings.function_field.ideal.FunctionFieldIdeal'>, category=None)
+Bases: FunctionFieldOrder_base
+
+Base class for infinite orders in function fields.
+
+class sage.rings.function_field.order.FunctionFieldOrder_base(field, ideal_class=<class'sage.rings.function_field.ideal.FunctionFieldIdeal'>, category=None)
+Bases: CachedRepresentation, Parent
+
+Base class for orders in function fields.
+
+INPUT:
+
+-
+field – function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(QQ,'y')
+>>> F.maximal_order()
+Maximal order of Rational function field in y over Rational Field
+
+fraction_field()
+alias of function_field().
+
+function_field()
+Return the function field to which the order belongs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionField(QQ,'y').maximal_order().function_field()
+Rational function field in y over Rational Field
+
+ideal_monoid()
+Return the monoid of ideals of the order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionField(QQ,'y').maximal_order().ideal_monoid()
+Monoid of ideals of Maximal order of Rational function field in y over Rational Field
+
+is_field(proof=True)
+Return False since orders are never fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionField(QQ,'y').maximal_order().is_field()
+False
+
+is_noetherian()
+Return True since orders in function fields are Noetherian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionField(QQ,'y').maximal_order().is_noetherian()
+True
+
+is_subring(other)
+Return True if the order is a subring of the other order.
+
+INPUT:
+
+-
+other – order of the function field or the field itself
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(QQ,'y')
+>>> O = F.maximal_order()
+>>> O.is_subring(F)
+True

@@ -1,0 +1,70 @@
+sbcl: a lisp compiler and runtime system
+
+Description
+
+Steel Bank Common Lisp (SBCL) is a high performance Common Lisp compiler. It is open source / free software, with a permissive license (see https://www.sbcl.org/history.html). In addition to the compiler and runtime system for ANSI Common Lisp, it provides an interactive environment including a debugger, a statistical profiler, a code coverage tool, and many other extensions.
+
+(taken from https://www.sbcl.org)
+
+License
+
+-
+a mix of BSD-style and public domain
+
+Upstream Contact
+
+-
+https://www.sbcl.org
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add sbcl
+
+Arch Linux
+$ sudo pacman -S sbcl
+
+conda-forge
+$ conda install sbcl
+
+Debian/Ubuntu
+$ sudo apt-get install sbcl
+
+Fedora/Redhat/CentOS
+$ sudo dnf install sbcl
+
+FreeBSD
+$ sudo pkg install lang/sbcl
+
+Gentoo Linux
+$ sudo emerge dev-lisp/sbcl
+
+Homebrew
+$ brew install sbcl
+
+MacPorts
+$ sudo port install sbcl
+
+Nixpkgs
+$ nix-env --install sbcl
+
+OpenBSD
+install the following packages: lang/sbcl
+
+openSUSE
+$ sudo zypper install sbcl
+
+Void Linux
+$ sudo xbps-install sbcl
+
+See https://repology.org/project/sbcl/versions
+
+If the system package is installed, ./configure will check if it can be used.

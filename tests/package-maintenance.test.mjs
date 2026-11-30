@@ -75,6 +75,20 @@ function tarball(files) {
   return gzipSync(Buffer.concat([...records, Buffer.alloc(1024)]))
 }
 
+test('VeryMath preserves complete upstream resources and rejects altered or unlisted test payloads', () => {
+  const selected = selectPackage('dsh-verymath')
+  const manifest = { name: selected.name, version: '0.1.0-dev', repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory } }
+  const content = 'official synthetic fixture', path = 'tests/example.txt'
+  const upstream = { patches: [], sources: [{ repository: 'VeryMath/Example', commit: 'a'.repeat(40), files: [{ path, size: Buffer.byteLength(content), sha256: createHash('sha256').update(content).digest('hex') }] }] }
+  const files = { 'package/package.json': JSON.stringify(manifest), 'package/UPSTREAM.json': JSON.stringify(upstream), 'package/skills/Example/tests/example.txt': content }
+  for (const name of ['SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'LICENSE', 'LICENSE-MIT', 'cordis.patch.yml']) files['package/' + name] = ''
+  assert.doesNotThrow(() => inspectArchive(tarball(files), selected, manifest.version))
+  assert.throws(() => inspectArchive(tarball({ ...files, 'package/skills/Example/tests/example.txt': 'changed' }), selected, manifest.version), /Official resource changed/)
+  assert.throws(() => inspectArchive(tarball({ ...files, 'package/skills/Example/tests/extra.txt': 'not inventoried' }), selected, manifest.version), /Unexpected packed file/)
+  const missing = { ...files }; delete missing['package/skills/Example/tests/example.txt']
+  assert.throws(() => inspectArchive(tarball(missing), selected, manifest.version), /Missing official/)
+})
+
 test('migrated archives retain both the new license and historical MIT grant', async () => {
   const selected = selectPackage('dsh-oidc')
   const manifest = { name: selected.name, version: '1.2.3', license: 'MulanPSL-2.0 AND MIT', repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory } }

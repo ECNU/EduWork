@@ -1,0 +1,575 @@
+libSingular: Functions
+
+Sage implements a C wrapper around the Singular interpreter which allows to call any function directly from Sage without string parsing or interprocess communication overhead. Users who do not want to call Singular functions directly, usually do not have to worry about this interface, since it is handled by higher level functions in Sage.
+
+EXAMPLES:
+
+The direct approach for loading a Singular function is to call the function singular_function() with the function name as parameter:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(GF(Integer(7)), names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = P._first_ngens(4)
+>>> std = singular_function('std')
+>>> I = sage.rings.ideal.Cyclic(P)
+>>> std(I)
+[a + b + c + d,
+ b^2 + 2*b*d + d^2,
+ b*c^2 + c^2*d - b*d^2 - d^3,
+ b*c*d^2 + c^2*d^2 - b*d^3 + c*d^3 - d^4 - 1,
+ b*d^4 + d^5 - b - d,
+ c^3*d^2 + c^2*d^3 - c - d,
+ c^2*d^4 + b*c - b*d + c*d - 2*d^2]
+
+If a Singular library needs to be loaded before a certain function is available, use the lib() function as shown below:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function, lib as singular_lib
+>>> primdecSY = singular_function('primdecSY')
+Traceback (most recent call last):
+...
+NameError: Singular library function 'primdecSY' is not defined
+
+>>> singular_lib('primdec.lib')
+>>> primdecSY = singular_function('primdecSY')
+
+There is also a short-hand notation for the above:
+
+Python
+>>> from sage.all import *
+>>> import sage.libs.singular.function_factory
+>>> primdecSY = sage.libs.singular.function_factory.ff.primdec__lib.primdecSY
+
+The above line will load “primdec.lib” first and then load the function primdecSY.
+
+AUTHORS:
+
+-
+Michael Brickenstein (2009-07): initial implementation, overall design
+
+-
+Martin Albrecht (2009-07): clean up, enhancements, etc.
+
+-
+Michael Brickenstein (2009-10): extension to more Singular types
+
+-
+Martin Albrecht (2010-01): clean up, support for attributes
+
+-
+Simon King (2011-04): include the documentation provided by Singular as a code block
+
+-
+Burcin Erocal, Michael Brickenstein, Oleksandr Motsak, Alexander Dreyer, Simon King (2011-09): plural support
+
+class sage.libs.singular.function.BaseCallHandler
+Bases: object
+
+A call handler is an abstraction which hides the details of the implementation differences between kernel and library functions.
+
+class sage.libs.singular.function.Converter
+Bases: SageObject
+
+A Converter interfaces between Sage objects and Singular interpreter objects.
+
+ring()
+Return the ring in which the arguments of this list live.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import Converter
+>>> P = PolynomialRing(GF(Integer(127)), names=('a', 'b', 'c',)); (a, b, c,) = P._first_ngens(3)
+>>> Converter([a,b,c],ring=P).ring()
+Multivariate Polynomial Ring in a, b, c over Finite Field of size 127
+
+class sage.libs.singular.function.KernelCallHandler
+Bases: BaseCallHandler
+
+A call handler is an abstraction which hides the details of the implementation differences between kernel and library functions.
+
+This class implements calling a kernel function.
+
+Note
+
+Do not construct this class directly, use singular_function() instead.
+
+class sage.libs.singular.function.LibraryCallHandler
+Bases: BaseCallHandler
+
+A call handler is an abstraction which hides the details of the implementation differences between kernel and library functions.
+
+This class implements calling a library function.
+
+Note
+
+Do not construct this class directly, use singular_function() instead.
+
+class sage.libs.singular.function.Resolution
+Bases: object
+
+A simple wrapper around Singular’s resolutions.
+
+class sage.libs.singular.function.RingWrap
+Bases: object
+
+A simple wrapper around Singular’s rings.
+
+characteristic()
+Get characteristic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).characteristic()
+0
+
+is_commutative()
+Determine whether a given ring is commutative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).is_commutative()
+True
+
+ngens()
+Get number of generators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).ngens()
+3
+
+npars()
+Get number of parameters.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).npars()
+0
+
+ordering_string()
+Get Singular string defining monomial ordering.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).ordering_string()
+'dp(3),C'
+
+par_names()
+Get parameter names.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).par_names()
+[]
+
+var_names()
+Get names of variables.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ringlist = singular_function("ringlist")
+>>> l = ringlist(P)
+>>> ring = singular_function("ring")
+>>> ring(l, ring=P).var_names()
+['x', 'y', 'z']
+
+class sage.libs.singular.function.SingularFunction
+Bases: SageObject
+
+The base class for Singular functions either from the kernel or from the library.
+
+class sage.libs.singular.function.SingularKernelFunction
+Bases: SingularFunction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import SingularKernelFunction
+>>> R = PolynomialRing(QQ, order='lex', names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> I = R.ideal(x, x+Integer(1))
+>>> f = SingularKernelFunction("std")
+>>> f(I)
+[1]
+
+class sage.libs.singular.function.SingularLibraryFunction
+Bases: SingularFunction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import SingularLibraryFunction
+>>> R = PolynomialRing(QQ, order='lex', names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> I = R.ideal(x, x+Integer(1))
+>>> f = SingularLibraryFunction("groebner")
+>>> f(I)
+[1]
+
+sage.libs.singular.function.all_singular_poly_wrapper(s)
+Test for a sequence s, whether it consists of singular polynomials.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import all_singular_poly_wrapper
+>>> P = QQ['x, y, z']; (x, y, z,) = P._first_ngens(3)
+>>> all_singular_poly_wrapper([x+Integer(1), y])
+True
+>>> all_singular_poly_wrapper([x+Integer(1), y, Integer(1)])
+False
+
+sage.libs.singular.function.all_vectors(s)
+Check if a sequence s consists of free module elements over a singular ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import all_vectors
+>>> P = QQ['x, y, z']; (x, y, z,) = P._first_ngens(3)
+>>> M = P**Integer(2)
+>>> all_vectors([x])
+False
+>>> all_vectors([(x,y)])
+False
+>>> all_vectors([M(Integer(0)), M((x,y))])
+True
+>>> all_vectors([M(Integer(0)), M((x,y)),(Integer(0),Integer(0))])
+False
+
+sage.libs.singular.function.get_printlevel()
+Return the value of the variable printlevel.
+
+This is useful to switch off and back the comments.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import get_printlevel, set_printlevel
+>>> l = get_printlevel()
+>>> set_printlevel(-Integer(1))
+>>> get_printlevel()
+-1
+>>> set_printlevel(l)
+
+sage.libs.singular.function.is_sage_wrapper_for_singular_ring(ring)
+Check whether wrapped ring arises from Singular or Singular/Plural.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import is_sage_wrapper_for_singular_ring
+>>> P = QQ['x, y, z']; (x, y, z,) = P._first_ngens(3)
+>>> is_sage_wrapper_for_singular_ring(P)
+True
+
+Python
+>>> from sage.all import *
+>>> A = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> P = A.g_algebra(relations={y*x:-x*y}, order = 'lex')
+>>> is_sage_wrapper_for_singular_ring(P)
+True
+
+sage.libs.singular.function.is_singular_poly_wrapper(p)
+Check if p is some data type corresponding to some singular poly.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import is_singular_poly_wrapper
+>>> A = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> H = A.g_algebra({z*x:x*z+Integer(2)*x, z*y:y*z-Integer(2)*y}, names=('x', 'y', 'z',)); (x, y, z,) = H._first_ngens(3)
+>>> is_singular_poly_wrapper(x+y)
+True
+
+sage.libs.singular.function.lib(name)
+Load the Singular library name.
+
+INPUT:
+
+-
+name – a Singular library name
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> from sage.libs.singular.function import lib as singular_lib
+>>> singular_lib('general.lib')
+>>> primes = singular_function('primes')
+>>> primes(Integer(2),Integer(10), ring=GF(Integer(127))['x,y,z'])
+(2, 3, 5, 7)
+
+sage.libs.singular.function.list_of_functions(packages=False)
+Return a list of all function names currently available.
+
+INPUT:
+
+-
+packages – include local functions in packages
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import list_of_functions
+>>> 'groebner' in list_of_functions()
+True
+
+sage.libs.singular.function.set_printlevel(l)
+Set the value of the variable printlevel.
+
+This is useful to switch off and back the comments.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import get_printlevel, set_printlevel
+>>> l = get_printlevel()
+>>> set_printlevel(Integer(2))
+>>> get_printlevel()
+2
+>>> set_printlevel(l)
+
+sage.libs.singular.function.singular_function(name)
+Construct a new libSingular function object for the given name.
+
+This function works both for interpreter and built-in functions.
+
+INPUT:
+
+-
+name – the name of the function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> f = Integer(3)*x*y + Integer(2)*z + Integer(1)
+>>> g = Integer(2)*x + Integer(1)/Integer(2)
+>>> I = Ideal([f,g])
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import singular_function
+>>> std = singular_function("std")
+>>> std(I)
+[3*y - 8*z - 4, 4*x + 1]
+>>> size = singular_function("size")
+>>> size([Integer(2), Integer(3), Integer(3)])
+3
+>>> size("sage")
+4
+>>> size(["hello", "sage"])
+2
+>>> factorize = singular_function("factorize")
+>>> factorize(f)
+[[1, 3*x*y + 2*z + 1], (1, 1)]
+>>> factorize(f, Integer(1))
+[3*x*y + 2*z + 1]
+
+We give a wrong number of arguments:
+
+Python
+>>> from sage.all import *
+>>> factorize()
+Traceback (most recent call last):
+...
+RuntimeError: error in Singular function call 'factorize':
+Wrong number of arguments (got 0 arguments, arity is CMD_12)
+>>> factorize(f, Integer(1), Integer(2))
+Traceback (most recent call last):
+...
+RuntimeError: error in Singular function call 'factorize':
+Wrong number of arguments (got 3 arguments, arity is CMD_12)
+>>> factorize(f, Integer(1), Integer(2), Integer(3))
+Traceback (most recent call last):
+...
+RuntimeError: error in Singular function call 'factorize':
+Wrong number of arguments (got 4 arguments, arity is CMD_12)
+
+The Singular function list can be called with any number of arguments:
+
+Python
+>>> from sage.all import *
+>>> singular_list = singular_function("list")
+>>> singular_list(Integer(2), Integer(3), Integer(6))
+[2, 3, 6]
+>>> singular_list()
+[]
+>>> singular_list(Integer(1))
+[1]
+>>> singular_list(Integer(1), Integer(2), Integer(3), Integer(4), Integer(5), Integer(6), Integer(7), Integer(8), Integer(9), Integer(10))
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+We try to define a non-existing function:
+
+Python
+>>> from sage.all import *
+>>> number_foobar = singular_function('number_foobar')
+Traceback (most recent call last):
+...
+NameError: Singular library function 'number_foobar' is not defined
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.function import lib as singular_lib
+>>> singular_lib('general.lib')
+>>> number_e = singular_function('number_e')
+>>> number_e(10)
+67957045707/25000000000
+>>> RR(number_e(10))
+2.71828182828000
+
+Python
+>>> from sage.all import *
+>>> singular_lib('primdec.lib')
+>>> primdecGTZ = singular_function("primdecGTZ")
+>>> primdecGTZ(I)
+[[[y - 8/3*z - 4/3, x + 1/4], [y - 8/3*z - 4/3, x + 1/4]]]
+>>> singular_list((Integer(1),Integer(2),Integer(3)),Integer(3),[Integer(1),Integer(2),Integer(3)], ring=P)
+[(1, 2, 3), 3, [1, 2, 3]]
+>>> ringlist=singular_function("ringlist")
+>>> l = ringlist(P)
+>>> l[Integer(3)].__class__
+<class 'sage.rings.polynomial.multi_polynomial_sequence.PolynomialSequence_generic'>
+>>> l
+[0, ['x', 'y', 'z'], [['dp', (1, 1, 1)], ['C', (0,)]], [0]]
+>>> ring=singular_function("ring")
+>>> ring(l)
+<RingWrap>
+>>> matrix = Matrix(P,Integer(2),Integer(2))
+>>> matrix.randomize(terms=Integer(1))
+>>> det = singular_function("det")
+>>> det(matrix) == matrix[Integer(0), Integer(0)] * matrix[Integer(1), Integer(1)] - matrix[Integer(0), Integer(1)] * matrix[Integer(1), Integer(0)]
+True
+>>> coeffs = singular_function("coeffs")
+>>> coeffs(x*y+y+Integer(1),y)
+[    1]
+[x + 1]
+>>> intmat = Matrix(ZZ, Integer(2),Integer(2), [Integer(100),Integer(2),Integer(3),Integer(4)])
+>>> det(intmat)
+394
+>>> random = singular_function("random")
+>>> A = random(Integer(10),Integer(2),Integer(3)); A.nrows(), max(A.list()) <= Integer(10)
+(2, True)
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> M=P**Integer(3)
+>>> leadcoef = singular_function("leadcoef")
+>>> v=M((Integer(100)*x,Integer(5)*y,Integer(10)*z*x*y))
+>>> leadcoef(v)
+10
+>>> v = M([x+y,x*y+y**Integer(3),z])
+>>> lead = singular_function("lead")
+>>> lead(v)
+(0, y^3)
+>>> jet = singular_function("jet")
+>>> jet(v, Integer(2))
+(x + y, x*y, z)
+>>> syz = singular_function("syz")
+>>> I = P.ideal([x+y,x*y-y, y*Integer(2),x**Integer(2)+Integer(1)])
+>>> M = syz(I)
+>>> M
+[(-2*y, 2, y + 1, 0), (0, -2, x - 1, 0), (x*y - y, -y + 1, 1, -y), (x^2 + 1, -x - 1, -1, -x)]
+>>> singular_lib("mprimdec.lib")
+>>> syz(M)
+[(-x - 1, y - 1, 2*x, -2*y)]
+>>> GTZmod = singular_function("GTZmod")
+>>> GTZmod(M)
+[[[(-2*y, 2, y + 1, 0), (0, x + 1, 1, -y), (0, -2, x - 1, 0), (x*y - y, -y + 1, 1, -y), (x^2 + 1, 0, 0, -x - y)], [0]]]
+>>> mres = singular_function("mres")
+>>> resolution = mres(M, Integer(0))
+>>> resolution
+<Resolution>
+>>> singular_list(resolution)
+[[(-2*y, 2, y + 1, 0), (0, -2, x - 1, 0), (x*y - y, -y + 1, 1, -y), (x^2 + 1, -x - 1, -1, -x)], [(-x - 1, y - 1, 2*x, -2*y)], [(0)]]
+
+>>> A = FreeAlgebra(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> P = A.g_algebra({y*x:-x*y}, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> I= Sequence([x*y,x+y], check=False, immutable=True)
+>>> twostd = singular_function("twostd")
+>>> twostd(I)
+[x + y, y^2]
+>>> M=syz(I)
+doctest...
+>>> M
+[(x + y, x*y)]
+>>> syz(M)
+[(0)]
+>>> mres(I, Integer(0))
+<Resolution>
+>>> M=P**Integer(3)
+>>> v=M((Integer(100)*x,Integer(5)*y,Integer(10)*y*x*y))
+>>> leadcoef(v)
+-10
+>>> v = M([x+y,x*y+y**Integer(3),x])
+>>> lead(v)
+(0, y^3)
+>>> jet(v, Integer(2))
+(x + y, x*y, x)
+>>> l = ringlist(P)
+>>> len(l)
+6
+>>> ring(l)
+<noncommutative RingWrap>
+>>> I=twostd(I)
+>>> l[Integer(3)]=I
+>>> ring(l)
+<noncommutative RingWrap>

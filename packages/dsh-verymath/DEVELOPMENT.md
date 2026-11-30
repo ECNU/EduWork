@@ -1,29 +1,30 @@
 # 构建与验证 / Build and validation
 
-需要 Node.js 24.22.1 及以上（实测于 24.22.2）。开发依赖锁定 EduWork 0.4.14 所用的 DSH `0.2.2-rc.3`，peer 范围同时覆盖 `0.2.1-rc.5`、`0.2.2-rc.1` 与后续 `0.2.x`。
-Requires Node.js 24.22.1+ (verified on 24.22.2). Development dependencies pin DSH `0.2.2-rc.3`, the runtime bundled with EduWork 0.4.14; the peer range also covers `0.2.1-rc.5`, `0.2.2-rc.1` and later `0.2.x`.
+需要 Node.js 24.22.1+。开发依赖锁定 DSH 0.2.2-rc.3；技能选择使用其原生 Loader、Settings 和配置补丁机制，不修改 Runtime。旧宿主若没有可写设置接口，则技能选择页只读，不伪报保存成功。
 
 ```sh
 npm ci
 npm run check
+python -B test/lean_patch_test.py
+npm pack
 ```
 
-`lib/` 与 `node_modules/` 不提交；安装时使用已构建的 `lib/`。
-`lib/` and `node_modules/` are not committed; installation consumes the built `lib/`.
+`lib/`、`node_modules/` 与本机验收产物不提交。`check` 执行类型检查、构建、单元/DOM/实际原生配置测试、官方资源哈希校验及 Runtime 探针。探针使用真实注册表、工具执行器和文件服务，输入为合成工作区，不调用远程模型。Lean 的 Python 回归不要求安装 Lean。
 
-## check 覆盖范围 / What check covers
+测试覆盖技能选择保存、即时失效、重启恢复、卸载；术语多例句保留与清空、变更记录、跨工作区选择；论文批次合并与外部引用。它们不等同于桌面端到端验收，也不证明 Lean/Sage/MATLAB 等外部环境中的真实数学任务已通过。跨平台桌面和真实模型工作流须另外验收。
 
-`npm run check` 依次执行类型检查、构建、185 项 vitest 测试与 16 项 runtime probe 检查。probe 挂载真实的 `ctx.verymath` 服务、工具与技能注册表，并按 DSH 0.2.2 的要求装载原生工具执行器，用合成工作区执行全部工具（含 upsert 的别名新增／按 `term_id` 纠正／整批回滚，以及 `verymath_paper_graph` 的跨批合并），不调用模型、不访问网络。
-`npm run check` runs type checking, build, 185 vitest tests and 16 runtime probe checks. The probe mounts the real `ctx.verymath` service, tool and skill registries, then executes every tool against a synthetic workspace — including upsert alias creation, correction by `term_id`, whole-batch rollback, and `verymath_paper_graph` batch merging — without model calls or network access.
+## 官方内容更新
 
-The separate upstream Python suite is available only in a development checkout with the sibling `research/AI4Math-MathTool/` clone. Its tests load scripts relative to their own test file, while `npm run check` exercises the bundled build script; provenance is recorded in `UPSTREAM.json`.
+1. 从官方仓库锁定完整 commit，取 `UPSTREAM.json` 指定根目录及根许可证。保留完整目录，不挑选删去脚本/测试/参考文件。
+2. 更新每个文件的大小、Git blob 和 SHA-256，再更新 `SKILLS.json` 中的入口及 commit。嵌套子技能作为资源保留，不重复注册。
+3. 官方内容不直接改写；确需修复时保存最小补丁、原因、原始与修改后哈希。当前只有 Lean 声明删除检查补丁。
+4. 运行 `node scripts/verify-upstream.mjs`。Git 对 vendor 文件禁用换行转换，以免跨平台 checkout 改变字节。
+5. 对实际 npm tarball 运行仓库 `scripts/packages/archive.mjs` 的验收。官方资源必须全部在包内且哈希匹配；仅这些已核验文件允许携带上游测试目录和上游示例路径。两处新增的 `.npmignore` 仅作为 npm 打包元数据，防止 npm 遗漏官方 `.gitignore`；位置见 `packagingOverlays`。
 
-## 不在 CI 覆盖内 / Not covered by CI
+包包含完整官方资源，所以比原先的改编版大；发布前应再次检查 tarball 大小及许可。源码合并不更新产品锁、不发布 npm。后续装配锁定 npm 原包时，插件中心策略默认关闭 VeryMath；用户启用后才注册技能和工具。
 
-Python、SageMath、TeX Live、Lean/elan、MATLAB 不随包分发，测试只证明探测与降级路径，不证明这些环境里的真实执行。真实模型任务链路不在 `check` 内，其记录见仓库的能力示例文档。
-Python, SageMath, TeX Live, Lean/elan and MATLAB are not bundled; tests prove the probe and degradation paths, not execution inside those environments. Real-model task chains are outside `check` and are recorded in the capability examples in the repository.
+## English
 
-## 包内容 / Package contents
+Use Node.js 24.22.1+ and the locked DSH 0.2.2-rc.3 dependencies. `npm run check` runs types, build, synthetic/DOM tests, real native-profile persistence checks, upstream hashes and a Runtime probe without remote model calls. `python -B test/lean_patch_test.py` tests the deletion guard without Lean. These are not native desktop or mathematical end-to-end acceptance.
 
-`package.json` 的 `files` 决定发布内容：`lib`、`skills`、`docs/capability-examples.md`、`docs/examples`、`cordis.patch.yml`、双语 README、本文件、`NOTICE.md`、`UPSTREAM.json` 与三份许可文件。源码与测试不进入 npm 包。
-`files` in `package.json` controls the published content: `lib`, `skills`, `docs/capability-examples.md`, `docs/examples`, `cordis.patch.yml`, both READMEs, this file, `NOTICE.md`, `UPSTREAM.json` and the three license documents. Sources and tests are not packed.
+Update official sources by immutable commit, preserve complete trees and licenses, regenerate hashes and entry metadata, and keep any modification as an explicit patch. Validate the actual npm archive, including all vendored support files. Publication and product assembly are separate; the product catalog makes the plugin opt-in when a published package is locked into a distribution.

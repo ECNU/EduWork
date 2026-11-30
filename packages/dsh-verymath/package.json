@@ -14,6 +14,8 @@
   "files": [
     "lib",
     "skills",
+    "skills/AI4Math-Paper-Reading/skills/paper-to-skill/.gitignore",
+    "skills/AI4Math-Computational-Mathematics/skills/scientific-computing-reproduction/.gitignore",
     "docs/capability-examples.md",
     "docs/examples",
     "cordis.patch.yml",
@@ -25,8 +27,8 @@
     "LICENSE",
     "LICENSE-MIT",
     "LICENSING.md",
-    "!**/tests",
-    "!**/test"
+    "SKILLS.json",
+    "patches"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-client.mjs",
@@ -48,10 +50,14 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/cordis-plugin-loader": "1.1.0",
+    "@deepseek-ai/dsh-app-boot": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-config-editor": "0.2.2-rc.3",
     "@deepseek-ai/dsh-fs": "0.2.2-rc.3",
     "@deepseek-ai/dsh-fs-local": "0.2.2-rc.3",
     "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
     "@deepseek-ai/dsh-scope": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-settings": "0.2.2-rc.3",
     "@deepseek-ai/dsh-skill": "0.2.2-rc.3",
     "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
     "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.3",
@@ -74,7 +80,7 @@
   "dependencies": {
     "js-yaml": "4.3.2"
   },
-  "license": "MulanPSL-2.0 AND MIT",
+  "license": "SEE LICENSE IN LICENSING.md",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

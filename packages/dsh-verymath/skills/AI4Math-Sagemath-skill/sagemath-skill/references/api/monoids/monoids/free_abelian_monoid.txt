@@ -1,0 +1,161 @@
+Free abelian monoids
+
+AUTHORS:
+
+-
+David Kohel (2005-09)
+
+Sage supports free abelian monoids on any prescribed finite number \(n\geq 0\) of generators. Use the FreeAbelianMonoid function to create a free abelian monoid, and the gen and gens functions to obtain the corresponding generators. You can print the generators as arbitrary strings using the optional names argument to the FreeAbelianMonoid function.
+
+EXAMPLE 1: It is possible to create an abelian monoid in zero or more variables; the syntax T(1) creates the monoid identity element even in the rank zero case.
+
+Python
+>>> from sage.all import *
+>>> T = FreeAbelianMonoid(Integer(0), '')
+>>> T
+Free abelian monoid on 0 generators ()
+>>> T.gens()
+()
+>>> T(Integer(1))
+1
+
+EXAMPLE 2: A free abelian monoid uses a multiplicative representation of elements, but the underlying representation is lists of integer exponents.
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(Integer(5),names='a,b,c,d,e')
+>>> (a,b,c,d,e) = F.gens()
+>>> a*b**Integer(2)*e*d
+a*b^2*d*e
+>>> x = b**Integer(2)*e*d*a**Integer(7)
+>>> x
+a^7*b^2*d*e
+>>> x.list()
+[7, 2, 0, 1, 1]
+
+sage.monoids.free_abelian_monoid.FreeAbelianMonoid(index_set=None, names=None, **kwds)
+Return a free abelian monoid on \(n\) generators or with the generators indexed by a set \(I\).
+
+We construct free abelian monoids by specifying either:
+
+-
+the number of generators and/or the names of the generators
+
+-
+the indexing set for the generators (this ignores the other two inputs)
+
+INPUT:
+
+-
+index_set – an indexing set for the generators; if an integer, then this becomes \(\{0, 1, \ldots, n-1\}\)
+
+-
+names – names of generators
+
+OUTPUT: a free abelian monoid
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(names=('a', 'b', 'c', 'd', 'e',)); (a, b, c, d, e,) = F._first_ngens(5); F
+Free abelian monoid on 5 generators (a, b, c, d, e)
+>>> FreeAbelianMonoid(index_set=ZZ)
+Free abelian monoid indexed by Integer Ring
+>>> FreeAbelianMonoid(names='x,y')
+Free abelian monoid on 2 generators (x, y)
+
+class sage.monoids.free_abelian_monoid.FreeAbelianMonoidFactory
+Bases: UniqueFactory
+
+Create the free abelian monoid in \(n\) generators.
+
+INPUT:
+
+-
+n – integer
+
+-
+names – names of generators
+
+OUTPUT: free abelian monoid
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FreeAbelianMonoid(Integer(0), '')
+Free abelian monoid on 0 generators ()
+>>> F = FreeAbelianMonoid(Integer(5),names = list("abcde"))
+>>> F
+Free abelian monoid on 5 generators (a, b, c, d, e)
+>>> F(Integer(1))
+1
+>>> (a, b, c, d, e) = F.gens()
+>>> mul([ a, b, a, c, b, d, c, d ], F(Integer(1)))
+a^2*b^2*c^2*d^2
+>>> a**Integer(2) * b**Integer(3) * a**Integer(2) * b**Integer(4)
+a^4*b^7
+
+Python
+>>> from sage.all import *
+>>> loads(dumps(F)) is F
+True
+
+create_key(n, names)
+
+create_object(version, key)
+
+class sage.monoids.free_abelian_monoid.FreeAbelianMonoid_class(n, names)
+Bases: Parent
+
+Free abelian monoid on \(n\) generators.
+
+Element
+alias of FreeAbelianMonoidElement
+
+cardinality()
+Return the cardinality of self, which is \(\infty\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(Integer(3000), 'a')
+>>> F.cardinality()
++Infinity
+
+gen(i=0)
+The \(i\)-th generator of the abelian monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(Integer(5),'a')
+>>> F.gen(Integer(0))
+a0
+>>> F.gen(Integer(2))
+a2
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(Integer(5),'a')
+>>> F.gens()
+(a0, a1, a2, a3, a4)
+
+ngens()
+The number of free generators of the abelian monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(Integer(3000), 'a')
+>>> F.ngens()
+3000

@@ -1,0 +1,895 @@
+H(yperplane) and V(ertex) representation objects for polyhedra
+
+class sage.geometry.polyhedron.representation.Equation(polyhedron_parent)
+Bases: Hrepresentation
+
+A linear equation of the polyhedron. That is, the polyhedron is strictly smaller-dimensional than the ambient space, and contained in this hyperplane. Inherits from Hrepresentation.
+
+contains(Vobj)
+Test whether the hyperplane defined by the equation contains the given vertex/ray/line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> v = next(p.vertex_generator())
+>>> v
+A vertex at (0, 0, 0)
+>>> a = next(p.equation_generator())
+>>> a
+An equation (0, 0, 1) x + 0 == 0
+>>> a.contains(v)
+True
+
+interior_contains(Vobj)
+Test whether the interior of the halfspace (excluding its boundary) defined by the inequality contains the given vertex/ray/line.
+
+Note
+
+Return False for any equation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> v = next(p.vertex_generator())
+>>> v
+A vertex at (0, 0, 0)
+>>> a = next(p.equation_generator())
+>>> a
+An equation (0, 0, 1) x + 0 == 0
+>>> a.interior_contains(v)
+False
+
+is_equation()
+Test if this object is an equation. By construction, it must be.
+
+type()
+Return the type (equation/inequality/vertex/ray/line) as an integer.
+
+OUTPUT:
+
+Integer. One of PolyhedronRepresentation.INEQUALITY, .EQUATION, .VERTEX, .RAY, or .LINE.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> repr_obj = next(p.equation_generator())
+>>> repr_obj.type()
+1
+>>> repr_obj.type() == repr_obj.INEQUALITY
+False
+>>> repr_obj.type() == repr_obj.EQUATION
+True
+>>> repr_obj.type() == repr_obj.VERTEX
+False
+>>> repr_obj.type() == repr_obj.RAY
+False
+>>> repr_obj.type() == repr_obj.LINE
+False
+
+class sage.geometry.polyhedron.representation.Hrepresentation(polyhedron_parent)
+Bases: PolyhedronRepresentation
+
+The internal base class for H-representation objects of a polyhedron. Inherits from PolyhedronRepresentation.
+
+A()
+Return the coefficient vector \(A\) in \(A\vec{x}+b\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)],[Integer(1),-Integer(1),Integer(0),],[Integer(1),Integer(0),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(2))
+>>> pH.A()
+(1, 0)
+
+adjacent()
+Alias for neighbors().
+
+b()
+Return the constant \(b\) in \(A\vec{x}+b\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)],[Integer(1),-Integer(1),Integer(0),],[Integer(1),Integer(0),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(2))
+>>> pH.b()
+0
+
+eval(Vobj)
+Evaluate the left hand side \(A\vec{x}+b\) on the given vertex/ray/line.
+
+Note
+
+-
+Evaluating on a vertex returns \(A\vec{x}+b\)
+
+-
+Evaluating on a ray returns \(A\vec{r}\). Only the sign or whether it is zero is meaningful.
+
+-
+Evaluating on a line returns \(A\vec{l}\). Only whether it is zero or not is meaningful.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> triangle = Polyhedron(vertices=[[Integer(1),Integer(0)],[Integer(0),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> ineq = next(triangle.inequality_generator())
+>>> ineq
+An inequality (2, -1) x + 1 >= 0
+>>> [ ineq.eval(v) for v in triangle.vertex_generator() ]
+[0, 0, 3]
+>>> [ ineq * v for v in triangle.vertex_generator() ]
+[0, 0, 3]
+
+If you pass a vector, it is assumed to be the coordinate vector of a point:
+
+Python
+>>> from sage.all import *
+>>> ineq.eval( vector(ZZ, [Integer(3),Integer(2)]) )
+5
+
+incident()
+Return a generator for the incident H-representation objects, that is, the vertices/rays/lines satisfying the (in)equality.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> triangle = Polyhedron(vertices=[[Integer(1),Integer(0)],[Integer(0),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> ineq = next(triangle.inequality_generator())
+>>> ineq
+An inequality (2, -1) x + 1 >= 0
+>>> [ v for v in ineq.incident()]
+[A vertex at (-1, -1), A vertex at (0, 1)]
+>>> p = Polyhedron(vertices=[[Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]], rays=[[Integer(1),-Integer(1),-Integer(1)]])
+>>> ineq = p.Hrepresentation(Integer(2))
+>>> ineq
+An inequality (1, 0, 1) x + 0 >= 0
+>>> [ x for x in ineq.incident() ]
+[A vertex at (0, 0, 0),
+ A vertex at (0, 1, 0),
+ A ray in the direction (1, -1, -1)]
+
+is_H()
+Return True if the object is part of a H-representation (inequality or equation).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)],[Integer(1),-Integer(1),Integer(0),],[Integer(1),Integer(0),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(0))
+>>> pH.is_H()
+True
+
+is_equation()
+Return True if the object is an equation of the H-representation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)],[Integer(1),-Integer(1),Integer(0),],[Integer(1),Integer(0),-Integer(1)]], eqns = [[Integer(1),Integer(1),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(0))
+>>> pH.is_equation()
+True
+
+is_incident(Vobj)
+Return whether the incidence matrix element (Vobj,self) == 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(0),Integer(1),Integer(0),],[Integer(0),Integer(1),Integer(0),Integer(0)],
+...     [Integer(1),-Integer(1),Integer(0),Integer(0)],[Integer(1),Integer(0),-Integer(1),Integer(0),],[Integer(1),Integer(0),Integer(0),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(0))
+>>> pH.is_incident(p.Vrepresentation(Integer(1)))
+True
+>>> pH.is_incident(p.Vrepresentation(Integer(5)))
+False
+
+is_inequality()
+Return True if the object is an inequality of the H-representation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)],[Integer(1),-Integer(1),Integer(0),],[Integer(1),Integer(0),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(0))
+>>> pH.is_inequality()
+True
+
+neighbors()
+Iterate over the adjacent facets (i.e. inequalities).
+
+Only defined for inequalities.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(0),Integer(1),Integer(0),],[Integer(0),Integer(1),Integer(0),Integer(0)],
+...                        [Integer(1),-Integer(1),Integer(0),Integer(0)],[Integer(1),Integer(0),-Integer(1),Integer(0),],[Integer(1),Integer(0),Integer(0),-Integer(1)]])
+>>> pH = p.Hrepresentation(Integer(0))
+>>> a = list(pH.neighbors())
+>>> a[Integer(0)]
+An inequality (0, -1, 0) x + 1 >= 0
+>>> list(a[Integer(0)])
+[1, 0, -1, 0]
+
+repr_pretty(**kwds)
+Return a pretty representation of this equality/inequality.
+
+INPUT:
+
+-
+prefix – string
+
+-
+indices – tuple or other iterable
+
+-
+latex – boolean
+
+OUTPUT: string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(ieqs=[(Integer(0), Integer(1), Integer(0), Integer(0)), (Integer(1), Integer(2), Integer(1), Integer(0))],
+...                eqns=[(Integer(1), -Integer(1), -Integer(1), Integer(1))])
+>>> for h in P.Hrepresentation():
+...     print(h.repr_pretty())
+x0 + x1 - x2 == 1
+x0 >= 0
+2*x0 + x1 >= -1
+
+class sage.geometry.polyhedron.representation.Inequality(polyhedron_parent)
+Bases: Hrepresentation
+
+A linear inequality (supporting hyperplane) of the polyhedron. Inherits from Hrepresentation.
+
+contains(Vobj)
+Test whether the halfspace (including its boundary) defined by the inequality contains the given vertex/ray/line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = polytopes.cross_polytope(Integer(3))
+>>> i1 = next(p.inequality_generator())
+>>> [i1.contains(q) for q in p.vertex_generator()]
+[True, True, True, True, True, True]
+>>> p2 = Integer(3)*polytopes.hypercube(Integer(3))
+>>> [i1.contains(q) for q in p2.vertex_generator()]
+[True, True, False, True, False, True, False, False]
+
+interior_contains(Vobj)
+Test whether the interior of the halfspace (excluding its boundary) defined by the inequality contains the given vertex/ray/line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = polytopes.cross_polytope(Integer(3))
+>>> i1 = next(p.inequality_generator())
+>>> [i1.interior_contains(q) for q in p.vertex_generator()]
+[False, True, True, False, False, True]
+>>> p2 = Integer(3)*polytopes.hypercube(Integer(3))
+>>> [i1.interior_contains(q) for q in p2.vertex_generator()]
+[True, True, False, True, False, True, False, False]
+
+If you pass a vector, it is assumed to be the coordinate vector of a point:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(1),Integer(1)],[Integer(1),-Integer(1)],[-Integer(1),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> p = vector(ZZ, [Integer(1),Integer(0)] )
+>>> [ ieq.interior_contains(p) for ieq in P.inequality_generator() ]
+[True, True, False, True]
+
+is_facet_defining_inequality(other)
+Check if self defines a facet of other.
+
+INPUT:
+
+-
+other – a polyhedron
+
+See also
+
+slack_matrix()incidence_matrix()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)]], rays=[[Integer(1),Integer(0),Integer(0)]])
+>>> P.inequalities()
+(An inequality (1, 0, 0) x + 0 >= 0,
+ An inequality (0, 1, 0) x + 0 >= 0,
+ An inequality (0, -1, 0) x + 1 >= 0)
+>>> Q = Polyhedron(ieqs=[[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+True
+>>> Q = Polyhedron(ieqs=[[Integer(0),Integer(2),Integer(0),Integer(3)]])
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+True
+>>> Q = Polyhedron(ieqs=[[Integer(0),AA(Integer(2)).sqrt(),Integer(0),Integer(3)]])                           # needs sage.rings.number_field
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+True
+>>> Q = Polyhedron(ieqs=[[Integer(1),Integer(1),Integer(0),Integer(0)]])
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+False
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)]], lines=[[Integer(1),Integer(0),Integer(0)]])
+>>> P.inequalities()
+(An inequality (0, 1, 0) x + 0 >= 0, An inequality (0, -1, 0) x + 1 >= 0)
+>>> Q = Polyhedron(ieqs=[[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+False
+>>> Q = Polyhedron(ieqs=[[Integer(0),-Integer(1),Integer(0),Integer(0)]])
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+False
+>>> Q = Polyhedron(ieqs=[[Integer(0),Integer(0),Integer(1),Integer(3)]])
+>>> Q.inequalities()[Integer(0)].is_facet_defining_inequality(P)
+True
+
+is_inequality()
+Return True since this is, by construction, an inequality.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> a = next(p.inequality_generator())
+>>> a.is_inequality()
+True
+
+outer_normal()
+Return the outer normal vector of self.
+
+OUTPUT: the normal vector directed away from the interior of the polyhedron
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices=[[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> a = next(p.inequality_generator())
+>>> a.outer_normal()
+(1, -1, 0)
+
+type()
+Return the type (equation/inequality/vertex/ray/line) as an integer.
+
+OUTPUT:
+
+Integer. One of PolyhedronRepresentation.INEQUALITY, .EQUATION, .VERTEX, .RAY, or .LINE.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> repr_obj = next(p.inequality_generator())
+>>> repr_obj.type()
+0
+>>> repr_obj.type() == repr_obj.INEQUALITY
+True
+>>> repr_obj.type() == repr_obj.EQUATION
+False
+>>> repr_obj.type() == repr_obj.VERTEX
+False
+>>> repr_obj.type() == repr_obj.RAY
+False
+>>> repr_obj.type() == repr_obj.LINE
+False
+
+class sage.geometry.polyhedron.representation.Line(polyhedron_parent)
+Bases: Vrepresentation
+
+A line (Minkowski summand \(\simeq\RR\)) of the polyhedron. Inherits from Vrepresentation.
+
+evaluated_on(Hobj)
+Return \(A\vec{\ell}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(1), Integer(0), Integer(0), Integer(1)],[Integer(1),Integer(1),Integer(0),Integer(0)]])
+>>> a = next(p.line_generator())
+>>> h = next(p.inequality_generator())
+>>> a.evaluated_on(h)
+0
+
+homogeneous_vector(base_ring=None)
+Return homogeneous coordinates for this line.
+
+Since a line is given by a direction, this is the vector with a 0 appended.
+
+INPUT:
+
+-
+base_ring – the base ring of the vector
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[(Integer(2),Integer(0))], rays=[(Integer(1),Integer(0))], lines=[(Integer(3),Integer(2))])
+>>> P.lines()[Integer(0)].homogeneous_vector()
+(3, 2, 0)
+>>> P.lines()[Integer(0)].homogeneous_vector(RDF)
+(3.0, 2.0, 0.0)
+
+is_line()
+Test if the object is a line. By construction it must be.
+
+type()
+Return the type (equation/inequality/vertex/ray/line) as an integer.
+
+OUTPUT:
+
+Integer. One of PolyhedronRepresentation.INEQUALITY, .EQUATION, .VERTEX, .RAY, or .LINE.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(1), Integer(0), Integer(0), Integer(1)],[Integer(1),Integer(1),Integer(0),Integer(0)]])
+>>> repr_obj = next(p.line_generator())
+>>> repr_obj.type()
+4
+>>> repr_obj.type() == repr_obj.INEQUALITY
+False
+>>> repr_obj.type() == repr_obj.EQUATION
+False
+>>> repr_obj.type() == repr_obj.VERTEX
+False
+>>> repr_obj.type() == repr_obj.RAY
+False
+>>> repr_obj.type() == repr_obj.LINE
+True
+
+class sage.geometry.polyhedron.representation.PolyhedronRepresentation
+Bases: SageObject
+
+The internal base class for all representation objects of Polyhedron (vertices/rays/lines and inequalities/equations)
+
+Note
+
+You should not (and cannot) instantiate it yourself. You can only obtain them from a Polyhedron() class.
+
+EQUATION=1
+
+INEQUALITY=0
+
+LINE=4
+
+RAY=3
+
+VERTEX=2
+
+count(i)
+Count the number of occurrences of i in the coordinates.
+
+INPUT:
+
+-
+i – anything
+
+OUTPUT: integer; the number of occurrences of i in the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices=[(Integer(0),Integer(1),Integer(1),Integer(2),Integer(1))])
+>>> v = p.Vrepresentation(Integer(0)); v
+A vertex at (0, 1, 1, 2, 1)
+>>> v.count(Integer(1))
+3
+
+index()
+Return an arbitrary but fixed number according to the internal storage order.
+
+Note
+
+H-representation and V-representation objects are enumerated independently. That is, amongst all vertices/rays/lines there will be one with index()==0, and amongst all inequalities/equations there will be one with index()==0, unless the polyhedron is empty or spans the whole space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = Polyhedron(vertices=[[Integer(1)],[-Integer(1)]])
+>>> first_vertex = next(s.vertex_generator())
+>>> first_vertex.index()
+0
+>>> first_vertex == s.Vrepresentation(Integer(0))
+True
+
+polyhedron()
+Return the underlying polyhedron.
+
+vector(base_ring=None)
+Return the vector representation of the H/V-representation object.
+
+INPUT:
+
+-
+base_ring – the base ring of the vector
+
+OUTPUT:
+
+For a V-representation object, a vector of length ambient_dim(). For a H-representation object, a vector of length ambient_dim() + 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = polytopes.cuboctahedron()
+>>> v = next(s.vertex_generator())
+>>> v
+A vertex at (-1, -1, 0)
+>>> v.vector()
+(-1, -1, 0)
+>>> v()
+(-1, -1, 0)
+>>> type(v())
+<class 'sage.modules.vector_integer_dense.Vector_integer_dense'>
+
+Conversion to a different base ring can be forced with the optional argument:
+
+Python
+>>> from sage.all import *
+>>> v.vector(RDF)
+(-1.0, -1.0, 0.0)
+>>> vector(RDF, v)
+(-1.0, -1.0, 0.0)
+
+class sage.geometry.polyhedron.representation.Ray(polyhedron_parent)
+Bases: Vrepresentation
+
+A ray of the polyhedron. Inherits from Vrepresentation.
+
+evaluated_on(Hobj)
+Return \(A\vec{r}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(1),Integer(0)],[Integer(1),-Integer(1),Integer(0)]])
+>>> a = next(p.ray_generator())
+>>> h = next(p.inequality_generator())
+>>> a.evaluated_on(h)
+0
+
+homogeneous_vector(base_ring=None)
+Return homogeneous coordinates for this ray.
+
+Since a ray is given by a direction, this is the vector with a 0 appended.
+
+INPUT:
+
+-
+base_ring – the base ring of the vector
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[(Integer(2),Integer(0))], rays=[(Integer(1),Integer(0))], lines=[(Integer(3),Integer(2))])
+>>> P.rays()[Integer(0)].homogeneous_vector()
+(1, 0, 0)
+>>> P.rays()[Integer(0)].homogeneous_vector(RDF)
+(1.0, 0.0, 0.0)
+
+is_ray()
+Test if this object is a ray. Always True by construction.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(1),Integer(0)],[Integer(1),-Integer(1),Integer(0)]])
+>>> a = next(p.ray_generator())
+>>> a.is_ray()
+True
+
+type()
+Return the type (equation/inequality/vertex/ray/line) as an integer.
+
+OUTPUT:
+
+Integer. One of PolyhedronRepresentation.INEQUALITY, .EQUATION, .VERTEX, .RAY, or .LINE.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(1),Integer(0)],[Integer(1),-Integer(1),Integer(0)]])
+>>> repr_obj = next(p.ray_generator())
+>>> repr_obj.type()
+3
+>>> repr_obj.type() == repr_obj.INEQUALITY
+False
+>>> repr_obj.type() == repr_obj.EQUATION
+False
+>>> repr_obj.type() == repr_obj.VERTEX
+False
+>>> repr_obj.type() == repr_obj.RAY
+True
+>>> repr_obj.type() == repr_obj.LINE
+False
+
+class sage.geometry.polyhedron.representation.Vertex(polyhedron_parent)
+Bases: Vrepresentation
+
+A vertex of the polyhedron. Inherits from Vrepresentation.
+
+evaluated_on(Hobj)
+Return \(A\vec{x}+b\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = polytopes.hypercube(Integer(3))
+>>> v = next(p.vertex_generator())
+>>> h = next(p.inequality_generator())
+>>> v
+A vertex at (1, -1, -1)
+>>> h
+An inequality (-1, 0, 0) x + 1 >= 0
+>>> v.evaluated_on(h)
+0
+
+homogeneous_vector(base_ring=None)
+Return homogeneous coordinates for this vertex.
+
+Since a vertex is given by an affine point, this is the vector with a 1 appended.
+
+INPUT:
+
+-
+base_ring – the base ring of the vector
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[(Integer(2),Integer(0))], rays=[(Integer(1),Integer(0))], lines=[(Integer(3),Integer(2))])
+>>> P.vertices()[Integer(0)].homogeneous_vector()
+(2, 0, 1)
+>>> P.vertices()[Integer(0)].homogeneous_vector(RDF)
+(2.0, 0.0, 1.0)
+
+is_integral()
+Return whether the coordinates of the vertex are all integral.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron([(Integer(1)/Integer(2),Integer(3),Integer(5)), (Integer(0),Integer(0),Integer(0)), (Integer(2),Integer(3),Integer(7))])
+>>> [ v.is_integral() for v in p.vertex_generator() ]
+[True, False, True]
+
+is_vertex()
+Test if this object is a vertex. By construction it always is.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(1),Integer(0)],[Integer(1),-Integer(1),Integer(0)]])
+>>> a = next(p.vertex_generator())
+>>> a.is_vertex()
+True
+
+type()
+Return the type (equation/inequality/vertex/ray/line) as an integer.
+
+OUTPUT:
+
+Integer. One of PolyhedronRepresentation.INEQUALITY, .EQUATION, .VERTEX, .RAY, or .LINE.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)]])
+>>> repr_obj = next(p.vertex_generator())
+>>> repr_obj.type()
+2
+>>> repr_obj.type() == repr_obj.INEQUALITY
+False
+>>> repr_obj.type() == repr_obj.EQUATION
+False
+>>> repr_obj.type() == repr_obj.VERTEX
+True
+>>> repr_obj.type() == repr_obj.RAY
+False
+>>> repr_obj.type() == repr_obj.LINE
+False
+
+class sage.geometry.polyhedron.representation.Vrepresentation(polyhedron_parent)
+Bases: PolyhedronRepresentation
+
+The base class for V-representation objects of a polyhedron. Inherits from PolyhedronRepresentation.
+
+adjacent()
+Alias for neighbors().
+
+incident()
+Return a generator for the equations/inequalities that are satisfied on the given vertex/ray/line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> triangle = Polyhedron(vertices=[[Integer(1),Integer(0)],[Integer(0),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> ineq = next(triangle.inequality_generator())
+>>> ineq
+An inequality (2, -1) x + 1 >= 0
+>>> [ v for v in ineq.incident()]
+[A vertex at (-1, -1), A vertex at (0, 1)]
+>>> p = Polyhedron(vertices=[[Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]], rays=[[Integer(1),-Integer(1),-Integer(1)]])
+>>> ineq = p.Hrepresentation(Integer(2))
+>>> ineq
+An inequality (1, 0, 1) x + 0 >= 0
+>>> [ x for x in ineq.incident() ]
+[A vertex at (0, 0, 0),
+ A vertex at (0, 1, 0),
+ A ray in the direction (1, -1, -1)]
+
+is_V()
+Return True if the object is part of a V-representation (a vertex, ray, or line).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0)],[Integer(1),Integer(0)],[Integer(0),Integer(3)],[Integer(1),Integer(3)]])
+>>> v = next(p.vertex_generator())
+>>> v.is_V()
+True
+
+is_incident(Hobj)
+Return whether the incidence matrix element (self,Hobj) == 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = polytopes.hypercube(Integer(3))
+>>> h1 = next(p.inequality_generator())
+>>> h1
+An inequality (-1, 0, 0) x + 1 >= 0
+>>> v1 = next(p.vertex_generator())
+>>> v1
+A vertex at (1, -1, -1)
+>>> v1.is_incident(h1)
+True
+
+is_line()
+Return True if the object is a line of the V-representation. This method is over-ridden by the corresponding method in the derived class Line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(1), Integer(0), Integer(0), Integer(0), Integer(1)], [Integer(1), Integer(1), Integer(0), Integer(0), Integer(0)], [Integer(1), Integer(0), Integer(1), Integer(0), Integer(0)]])
+>>> line1 = next(p.line_generator())
+>>> line1.is_line()
+True
+>>> v1 = next(p.vertex_generator())
+>>> v1.is_line()
+False
+
+is_ray()
+Return True if the object is a ray of the V-representation. This method is over-ridden by the corresponding method in the derived class Ray.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(ieqs = [[Integer(1), Integer(0), Integer(0), Integer(0), Integer(1)], [Integer(1), Integer(1), Integer(0), Integer(0), Integer(0)], [Integer(1), Integer(0), Integer(1), Integer(0), Integer(0)]])
+>>> r1 = next(p.ray_generator())
+>>> r1.is_ray()
+True
+>>> v1 = next(p.vertex_generator())
+>>> v1
+A vertex at (-1, -1, 0, -1)
+>>> v1.is_ray()
+False
+
+is_vertex()
+Return True if the object is a vertex of the V-representation. This method is over-ridden by the corresponding method in the derived class Vertex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0)],[Integer(1),Integer(0)],[Integer(0),Integer(3)],[Integer(1),Integer(3)]])
+>>> v = next(p.vertex_generator())
+>>> v.is_vertex()
+True
+>>> p = Polyhedron(ieqs = [[Integer(1), Integer(0), Integer(0), Integer(0), Integer(1)], [Integer(1), Integer(1), Integer(0), Integer(0), Integer(0)], [Integer(1), Integer(0), Integer(1), Integer(0), Integer(0)]])
+>>> r1 = next(p.ray_generator())
+>>> r1.is_vertex()
+False
+
+neighbors()
+Return a generator for the adjacent vertices/rays/lines.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices = [[Integer(0),Integer(0)],[Integer(1),Integer(0)],[Integer(0),Integer(3)],[Integer(1),Integer(4)]])
+>>> v = next(p.vertex_generator())
+>>> next(v.neighbors())
+A vertex at (0, 3)
+
+sage.geometry.polyhedron.representation.repr_pretty(coefficients, type, prefix='x', indices=None, latex=False, style='>=', split=False)
+Return a pretty representation of equation/inequality represented by the coefficients.
+
+INPUT:
+
+-
+coefficients – tuple or other iterable
+
+-
+type – either 0 (PolyhedronRepresentation.INEQUALITY) or 1 (PolyhedronRepresentation.EQUATION)
+
+-
+prefix – string (default: 'x')
+
+-
+indices – tuple or other iterable
+
+-
+latex – boolean
+
+-
+split – boolean (default: False); if set to True, the output is split into a 3-tuple containing the left-hand side, the relation, and the right-hand side of the object
+
+-
+style – either 'positive' (making all coefficients positive), or '<=' or '>='
+
+OUTPUT: a string or 3-tuple of strings (depending on split)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.geometry.polyhedron.representation import repr_pretty
+>>> from sage.geometry.polyhedron.representation import PolyhedronRepresentation
+>>> print(repr_pretty((Integer(0), Integer(1), Integer(0), Integer(0)), PolyhedronRepresentation.INEQUALITY))
+x0 >= 0
+>>> print(repr_pretty((Integer(1), Integer(2), Integer(1), Integer(0)), PolyhedronRepresentation.INEQUALITY))
+2*x0 + x1 >= -1
+>>> print(repr_pretty((Integer(1), -Integer(1), -Integer(1), Integer(1)), PolyhedronRepresentation.EQUATION))
+-x0 - x1 + x2 == -1

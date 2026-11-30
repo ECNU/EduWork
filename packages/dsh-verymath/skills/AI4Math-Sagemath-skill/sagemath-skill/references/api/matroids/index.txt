@@ -1,0 +1,60 @@
+Matroid Theory
+
+Basics
+
+- Matroid construction
+- The abstract Matroid class
+
+Database of matroids
+
+- Catalog of matroids
+- Collections of matroids
+- Database of matroids
+
+Concrete implementations
+
+- Basis matroids
+- Circuit closures matroids
+- Circuits matroids
+- Flats matroids
+- Gammoids
+- Graphic matroids
+- Linear matroids
+- Rank function matroids
+- Transversal matroids
+
+Chow rings of matroids
+
+- Chow ring ideals of matroids
+- Chow rings of matroids
+
+Abstract matroid classes
+
+- Basis exchange matroids
+- Dual matroids
+- Minors of matroids
+
+Advanced functionality
+
+- Advanced matroid functionality
+- Iterators for linear subclasses
+- Some useful functions for the matroid class.
+
+Internals
+
+- Lean matrices
+- Helper functions for plotting the geometric representation of matroids
+- Set systems
+- Union of matroids
+- Unpickling methods
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

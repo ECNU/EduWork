@@ -1,0 +1,179 @@
+Jacobi elliptic functions
+
+This module implements the 12 Jacobi elliptic functions, along with their inverses and the Jacobi amplitude function.
+
+Jacobi elliptic functions can be thought of as generalizations of both ordinary and hyperbolic trig functions. There are twelve Jacobian elliptic functions. Each of the twelve corresponds to an arrow drawn from one corner of a rectangle to another.
+
+n ------------------- d
+|                     |
+|                     |
+|                     |
+s ------------------- c
+
+Each of the corners of the rectangle are labeled, by convention, s, c, d, and n. The rectangle is understood to be lying on the complex plane, so that s is at the origin, c is on the real axis, and n is on the imaginary axis. The twelve Jacobian elliptic functions are then \(\operatorname{pq}(x)\), where p and q are one of the letters s, c, d, n.
+
+The Jacobian elliptic functions are then the unique doubly-periodic, meromorphic functions satisfying the following three properties:
+
+-
+There is a simple zero at the corner p, and a simple pole at the corner q.
+
+-
+The step from p to q is equal to half the period of the function \(\operatorname{pq}(x)\); that is, the function \(\operatorname{pq}(x)\) is periodic in the direction pq, with the period being twice the distance from p to q. \(\operatorname{pq}(x)\) is periodic in the other two directions as well, with a period such that the distance from p to one of the other corners is a quarter period.
+
+-
+If the function \(\operatorname{pq}(x)\) is expanded in terms of \(x\) at one of the corners, the leading term in the expansion has a coefficient of 1. In other words, the leading term of the expansion of \(\operatorname{pq}(x)\) at the corner p is \(x\); the leading term of the expansion at the corner q is \(1/x\), and the leading term of an expansion at the other two corners is 1.
+
+We can write
+
+\[\operatorname{pq}(x) = \frac{\operatorname{pr}(x)}{\operatorname{qr}(x)}\]
+where p, q, and r are any of the letters s, c, d, n, with the understanding that \(\mathrm{ss} = \mathrm{cc} = \mathrm{dd} = \mathrm{nn} = 1\).
+
+Let
+
+\[u = \int_0^{\phi} \frac{d\theta} {\sqrt {1-m \sin^2 \theta}},\]
+then the Jacobi elliptic function\(\operatorname{sn}(u)\) is given by
+
+\[\operatorname{sn}{u} = \sin{\phi}\]
+and \(\operatorname{cn}(u)\) is given by
+
+\[\operatorname{cn}{u} = \cos{\phi}\]
+and
+
+\[\operatorname{dn}{u} = \sqrt{1 - m\sin^2 \phi}.\]
+To emphasize the dependence on \(m\), one can write \(\operatorname{sn}(u|m)\) for example (and similarly for \(\mathrm{cn}\) and \(\mathrm{dn}\)). This is the notation used below.
+
+For a given \(k\) with \(0 < k < 1\) they therefore are solutions to the following nonlinear ordinary differential equations:
+
+-
+\(\operatorname{sn}\,(x;k)\) solves the differential equations
+
+\[\frac{d^2 y}{dx^2} + (1+k^2) y - 2 k^2 y^3 = 0 \quad \text{ and } \quad \left(\frac{dy}{dx}\right)^2 = (1-y^2) (1-k^2 y^2).\]
+-
+\(\operatorname{cn}(x;k)\) solves the differential equations
+
+\[\frac{d^2 y}{dx^2} + (1-2k^2) y + 2 k^2 y^3 = 0 \quad \text{ and } \quad \left(\frac{dy}{dx}\right)^2 = (1-y^2)(1-k^2 + k^2 y^2).\]
+-
+\(\operatorname{dn}(x;k)\) solves the differential equations
+
+\[\frac{d^2 y}{dx^2} - (2 - k^2) y + 2 y^3 = 0 \quad \text{ and } \quad \left(\frac{dy}{dx}\right)^2 = y^2 (1 - k^2 - y^2).\]
+If \(K(m)\) denotes the complete elliptic integral of the first kind (named elliptic_kc in Sage), the elliptic functions \(\operatorname{sn}(x|m)\) and \(\operatorname{cn}(x|m)\) have real periods \(4K(m)\), whereas \(\operatorname{dn}(x|m)\) has a period \(2K(m)\). The limit \(m \rightarrow 0\) gives \(K(0) = \pi/2\) and trigonometric functions: \(\operatorname{sn}(x|0) = \sin{x}\), \(\operatorname{cn}(x|0) = \cos{x}\), \(\operatorname{dn}(x|0) = 1\). The limit \(m \rightarrow 1\) gives \(K(1) \rightarrow \infty\) and hyperbolic functions: \(\operatorname{sn}(x|1) = \tanh{x}\), \(\operatorname{cn}(x|1) = \operatorname{sech}{x}\), \(\operatorname{dn}(x|1) = \operatorname{sech}{x}\).
+
+REFERENCES:
+
+-
+Wikipedia article Jacobi%27s_elliptic_functions
+
+-
+[KS2002]
+
+AUTHORS:
+
+-
+David Joyner (2006): initial version
+
+-
+Eviatar Bach (2013): complete rewrite, new numerical evaluation, and addition of the Jacobi amplitude function
+
+class sage.functions.jacobi.InverseJacobi(kind)
+Bases: BuiltinFunction
+
+Base class for the inverse Jacobi elliptic functions.
+
+class sage.functions.jacobi.Jacobi(kind)
+Bases: BuiltinFunction
+
+Base class for the Jacobi elliptic functions.
+
+class sage.functions.jacobi.JacobiAmplitude
+Bases: BuiltinFunction
+
+The Jacobi amplitude function \(\operatorname{am}(x|m) = \int_0^x \operatorname{dn}(t|m) dt\) for \(-K(m) \leq x \leq K(m)\), \(F(\operatorname{am}(x|m)|m) = x\).
+
+sage.functions.jacobi.inverse_jacobi(kind, x, m, **kwargs)
+The inverses of the 12 Jacobi elliptic functions. They have the property that
+
+\[\operatorname{pq}(\operatorname{arcpq}(x|m)|m) = \operatorname{pq}(\operatorname{pq}^{-1}(x|m)|m) = x.\]
+INPUT:
+
+-
+kind – string of the form 'pq', where p, q are in c, d, n, s
+
+-
+x – a real number
+
+-
+m – a real number; note that \(m = k^2\), where \(k\) is the elliptic modulus
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> jacobi('dn', inverse_jacobi('dn', Integer(3), RealNumber('0.4')), RealNumber('0.4'))                           # needs mpmath
+3.00000000000000
+>>> inverse_jacobi('dn', Integer(10), Integer(1)/Integer(10)).n(digits=Integer(50))                               # needs mpmath
+2.4777736267904273296523691232988240759001423661683*I
+>>> inverse_jacobi_dn(x, Integer(1))                                                   # needs sage.symbolic
+arcsech(x)
+>>> inverse_jacobi_dn(Integer(1), Integer(3))                                                   # needs mpmath
+0
+
+>>> # needs sage.symbolic
+>>> m = var('m')
+>>> z = inverse_jacobi_dn(x, m).series(x, Integer(4)).subs(x=RealNumber('0.1'), m=RealNumber('0.7'))
+>>> jacobi_dn(z, RealNumber('0.7'))
+0.0999892750039819...
+>>> inverse_jacobi_nd(x, Integer(1))
+arccosh(x)
+
+>>> # needs mpmath
+>>> inverse_jacobi_nd(Integer(1), Integer(2))
+0
+>>> inverse_jacobi_ns(Integer(10)**-Integer(5), Integer(3)).n()
+5.77350269202456e-6 + 1.17142008414677*I
+>>> jacobi('sn', Integer(1)/Integer(2), Integer(1)/Integer(2))
+jacobi_sn(1/2, 1/2)
+>>> jacobi('sn', Integer(1)/Integer(2), Integer(1)/Integer(2)).n()
+0.470750473655657
+>>> inverse_jacobi('sn', RealNumber('0.47'), Integer(1)/Integer(2))
+0.499098231322220
+>>> inverse_jacobi('sn', RealNumber('0.4707504'), RealNumber('0.5'))
+0.499999911466555
+>>> P = plot(inverse_jacobi('sn', x, RealNumber('0.5')), Integer(0), Integer(1))                              # needs sage.plot
+
+sage.functions.jacobi.inverse_jacobi_f(kind, x, m)
+Internal function for numerical evaluation of a continuous complex branch of each inverse Jacobi function, as described in [Tee1997]. Only accepts real arguments.
+
+sage.functions.jacobi.jacobi(kind, z, m, **kwargs)
+The 12 Jacobi elliptic functions.
+
+INPUT:
+
+-
+kind – string of the form 'pq', where p, q are in c, d, n, s
+
+-
+z – a complex number
+
+-
+m – a complex number; note that \(m = k^2\), where \(k\) is the elliptic modulus
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs mpmath
+>>> jacobi('sn', Integer(1), Integer(1))
+tanh(1)
+>>> jacobi('cd', Integer(1), Integer(1)/Integer(2))
+jacobi_cd(1, 1/2)
+>>> RDF(jacobi('cd', Integer(1), Integer(1)/Integer(2)))
+0.7240097216593705
+>>> (RDF(jacobi('cn', Integer(1), Integer(1)/Integer(2))), RDF(jacobi('dn', Integer(1), Integer(1)/Integer(2))),
+...  RDF(jacobi('cn', Integer(1), Integer(1)/Integer(2)) / jacobi('dn', Integer(1), Integer(1)/Integer(2))))
+(0.5959765676721407, 0.8231610016315962, 0.7240097216593705)
+
+>>> jsn = jacobi('sn', x, Integer(1))                                                  # needs sage.symbolic
+>>> P = plot(jsn, Integer(0), Integer(1))                                                       # needs sage.plot sage.symbolic
+
+sage.functions.jacobi.jacobi_am_f(x, m)
+Internal function for numeric evaluation of the Jacobi amplitude function for real arguments. Procedure described in [Eh2013].

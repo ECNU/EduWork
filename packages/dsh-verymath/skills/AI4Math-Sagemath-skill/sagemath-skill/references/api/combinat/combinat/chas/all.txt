@@ -1,0 +1,25 @@
+Combinatorial Hopf algebras
+
+-
+Symmetric functions
+
+-
+Noncommutative symmetric functions and quasi-symmetric functions
+
+-
+Symmetric functions in non-commuting variables
+
+-
+Schubert polynomials
+
+-
+Poirier-Reutenauer Hopf algebra of standard tableaux
+
+-
+Free quasi-symmetric functions
+
+-
+Grossman-Larson Hopf algebras
+
+-
+Word quasi-symmetric functions

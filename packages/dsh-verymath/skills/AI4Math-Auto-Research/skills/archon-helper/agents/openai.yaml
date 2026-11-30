@@ -1,0 +1,4 @@
+interface:
+  display_name: "Archon Helper"
+  short_description: "持久记录 Archon 安装路径并在 OpenCode 项目中运行"
+  default_prompt: "使用 $archon-helper 查找已登记的 Archon 安装，并在当前 OpenCode 项目中执行形式化任务。"

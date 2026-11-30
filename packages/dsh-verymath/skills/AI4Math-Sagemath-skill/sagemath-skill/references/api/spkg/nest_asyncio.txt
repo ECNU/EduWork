@@ -1,0 +1,51 @@
+nest_asyncio: Patch asyncio to allow nested event loops
+
+Description
+
+Patch asyncio to allow nested event loops
+
+License
+
+BSD
+
+Upstream Contact
+
+https://pypi.org/project/nest-asyncio/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+1.6.0
+
+version_requirements.txt:
+
+nest-asyncio
+
+Equivalent System Packages
+
+conda-forge
+$ conda install nest-asyncio
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-nest-asyncio
+
+Gentoo Linux
+$ sudo emerge dev-python/nest_asyncio
+
+Void Linux
+$ sudo xbps-install python3-nest_asyncio
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

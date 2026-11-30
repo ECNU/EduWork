@@ -7,7 +7,7 @@
  * @module @eduwork/dsh-verymath/core
  */
 import { readFile, readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, basename } from 'node:path'
 import { VeryMathError } from './error.ts'
 import { load as loadYaml } from 'js-yaml'
 
@@ -123,7 +123,7 @@ export function hasSection(text: string, section: string): boolean {
 
 /** Issues for one workstream per the upstream completion contract. */
 export async function workstreamIssues(workstream: string): Promise<string[]> {
-  const label = workstream.split('/').pop() ?? workstream
+  const label = basename(workstream)
   const issues: string[] = []
   const status = await loadStatus(workstream)
   const reviews = await loadReviews(workstream)
@@ -196,7 +196,7 @@ export async function checkGoalApproval(workspace: string, goalId?: string): Pro
 export async function checkWorkstreamCompletion(workspace: string, workstreamId?: string): Promise<GateResult> {
   const workstreams = await listWorkstreams(workspace, workstreamId)
   const issues: string[] = []
-  const details: Record<string, unknown> = { workstreams: workstreams.map(path => path.split('/').pop()) }
+  const details: Record<string, unknown> = { workstreams: workstreams.map(path => basename(path)) }
   if (workstreams.length === 0) issues.push('No workstream directories were found.')
   for (const workstream of workstreams) issues.push(...(await workstreamIssues(workstream)))
   return { gate: 'workstream_completion', passed: issues.length === 0, issues, details }
@@ -211,7 +211,7 @@ export async function checkFinalRender(workspace: string): Promise<GateResult> {
   const approved: string[] = []
   const rejected: Record<string, readonly string[]> = {}
   for (const workstream of workstreams) {
-    const label = workstream.split('/').pop() ?? workstream
+    const label = basename(workstream)
     const issues = await workstreamIssues(workstream)
     if (issues.length === 0) approved.push(label)
     else rejected[label] = issues

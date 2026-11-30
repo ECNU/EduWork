@@ -1,0 +1,60 @@
+idna: Internationalized Domain Names in Applications (IDNA)
+
+Description
+
+Internationalized Domain Names in Applications (IDNA)
+
+License
+
+BSD-3-Clause
+
+Upstream Contact
+
+https://pypi.org/project/idna/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+3.11
+
+version_requirements.txt:
+
+idna
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-idna
+
+conda-forge
+$ conda install idna
+
+Debian/Ubuntu
+$ sudo apt-get install python3-idna
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-idna
+
+Gentoo Linux
+$ sudo emerge dev-python/idna
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-idna
+
+Void Linux
+$ sudo xbps-install python3-idna
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

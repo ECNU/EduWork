@@ -1,114 +1,57 @@
-/**
- * Bundled-skill provider for the VeryMath capability seam: exposes the
- * skills shipped inside the plugin package through the DSH skill registry,
- * mirroring the filesystem provider's bundled-root behavior (rank 600,
- * `source: 'bundled'`, directory resource bases).
- * @module @eduwork/dsh-verymath/core
- */
-import { readFile, realpath, readdir } from 'node:fs/promises'
-import type { Dirent } from 'node:fs'
-import { join } from 'node:path'
+/** Official skill resources remain unchanged; DSH metadata is an adapter concern. */
+import { readFile } from 'node:fs/promises'
+import { join, dirname } from 'node:path'
+import { load, JSON_SCHEMA } from 'js-yaml'
 import { BUNDLED_SKILL_RANK, isSkillName, type SkillProvider, type SkillCandidate, type SkillDefinition, type SkillLookupOptions } from '@deepseek-ai/dsh-skill'
 import { bundledSkillsDir } from './paths.ts'
 
-/** Minimal YAML frontmatter parse for SKILL.md (name/description/whenToUse). */
-function parseFrontmatter(raw: string): { data: Record<string, string>; body: string } | undefined {
+export function parseFrontmatter(raw: string): { data: Record<string, unknown>; body: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw)
-  if (match === null || match[1] === undefined || match[2] === undefined) return undefined
-  const data: Record<string, string> = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const entry = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line)
-    if (entry === null || entry[1] === undefined || entry[2] === undefined) continue
-    data[entry[1]] = entry[2].trim().replace(/^["']|["']$/g, '')
-  }
-  return { data, body: match[2] }
+  if (!match) throw new Error('Official SKILL.md has no YAML frontmatter')
+  const data = load(match[1]!, { schema: JSON_SCHEMA })
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid skill frontmatter')
+  return { data: data as Record<string, unknown>, body: match[2]! }
 }
-
-/** One discovered bundled skill's file locator. */
-interface BundledLocator {
-  readonly path: string
-  readonly directory: string
+interface Entry { path: string; repository: string; commit: string }
+export interface BundledSkill extends SkillCandidate { repository: string; commit: string }
+let catalog: Promise<readonly BundledSkill[]> | undefined
+export function listBundledSkills(): Promise<readonly BundledSkill[]> {
+  catalog ??= (async () => {
+    const root = bundledSkillsDir()
+    const entries: Entry[] = JSON.parse(await readFile(join(root, '..', 'SKILLS.json'), 'utf8'))
+    const names = new Set<string>()
+    return await Promise.all(entries.map(async entry => {
+      if (entry.path.split(/[\\/]/).includes('..')) throw new Error('Invalid bundled skill path')
+      const path = join(root, entry.path)
+      const parsed = parseFrontmatter(await readFile(path, 'utf8'))
+      const { name, description } = parsed.data
+      if (typeof name !== 'string' || !isSkillName(name) || typeof description !== 'string' || !description.trim()) throw new Error(`Invalid official skill metadata: ${entry.path}`)
+      if (names.has(name)) throw new Error(`Duplicate official skill name: ${name}`)
+      names.add(name)
+      const directory = dirname(path)
+      return {
+        name, description, repository: entry.repository, commit: entry.commit,
+        invocation: { modelInvocable: parsed.data['disable-model-invocation'] !== true, userInvocable: parsed.data['user-invocable'] !== false },
+        provider: 'verymath-bundled', source: 'bundled', rank: BUNDLED_SKILL_RANK,
+        locator: { path, directory }, resourceBase: { kind: 'directory', path: directory }, path,
+      } satisfies BundledSkill
+    }))
+  })()
+  return catalog
 }
-
-/** Real discovery: read `<skills>/<name>/SKILL.md` frontmatter for each entry. */
-async function listBundledSkills(signal?: AbortSignal): Promise<readonly SkillCandidate[]> {
-  const root = bundledSkillsDir()
-  let entries: Dirent[]
-  try {
-    entries = await readdir(root, { withFileTypes: true, encoding: 'utf8' })
-  } catch {
-    return []
-  }
-  if (signal?.aborted === true) return []
-  const candidates: SkillCandidate[] = []
-  for (const entry of [...entries].sort((left, right) => left.name.localeCompare(right.name))) {
-    if (!entry.isDirectory()) continue
-    const directory = join(root, entry.name)
-    const skillPath = join(directory, 'SKILL.md')
-    let raw: string
-    try {
-      raw = await readFile(skillPath, { encoding: 'utf8', signal })
-    } catch {
-      continue
-    }
-    const parsed = parseFrontmatter(raw)
-    const name = parsed?.data.name
-    const description = parsed?.data.description
-    if (parsed === undefined || name === undefined || description === undefined || !isSkillName(name)) continue
-    candidates.push({
-      name,
-      description,
-      ...(parsed.data.whenToUse !== undefined ? { whenToUse: parsed.data.whenToUse } : {}),
-      invocation: { modelInvocable: true, userInvocable: true },
-      provider: 'verymath-bundled',
-      source: 'bundled',
-      rank: BUNDLED_SKILL_RANK,
-      locator: { path: skillPath, directory },
-      resourceBase: { kind: 'directory', path: directory },
-      path: skillPath,
-    })
-  }
-  return candidates
-}
-
-/** Load one bundled skill body from its locator. */
-async function loadBundledSkill(candidate: SkillCandidate, signal?: AbortSignal): Promise<SkillDefinition | undefined> {
-  const locator = candidate.locator as BundledLocator
-  let raw: string
-  try {
-    const resolved = await realpath(locator.path)
-    raw = await readFile(resolved, { encoding: 'utf8', signal })
-  } catch {
-    return undefined
-  }
-  const parsed = parseFrontmatter(raw)
-  if (parsed === undefined) return undefined
-  return {
-    name: parsed.data.name ?? candidate.name,
-    description: parsed.data.description ?? candidate.description,
-    ...(parsed.data.whenToUse !== undefined ? { whenToUse: parsed.data.whenToUse } : {}),
-    invocation: { modelInvocable: true, userInvocable: true },
-    provider: 'verymath-bundled',
-    source: 'bundled',
-    resourceBase: { kind: 'directory', path: locator.directory },
-    path: locator.path,
-    content: parsed.body.trim(),
-  }
-}
-
-/**
- * Provider over the plugin package's `skills/` directory.
- * Registered on `ctx.skills` during `apply()`; bodies are loaded from disk
- * on demand so registry startup stays cheap.
- */
 export class VeryMathSkillProvider implements SkillProvider {
   readonly name = 'verymath-bundled'
-
+  private readonly disabled: () => readonly string[]
+  constructor(disabled: () => readonly string[] = () => []) { this.disabled = disabled }
   async list(options: SkillLookupOptions): Promise<readonly SkillCandidate[]> {
-    return listBundledSkills(options.signal)
+    options.signal?.throwIfAborted()
+    return (await listBundledSkills()).filter(skill => !this.disabled().includes(skill.name))
   }
-
   async get(candidate: SkillCandidate, options: SkillLookupOptions): Promise<SkillDefinition | undefined> {
-    return loadBundledSkill(candidate, options.signal)
+    if (this.disabled().includes(candidate.name)) return undefined
+    const skill = (await listBundledSkills()).find(item => item.name === candidate.name)
+    if (!skill?.path) return undefined
+    const parsed = parseFrontmatter(await readFile(skill.path, { encoding: 'utf8', signal: options.signal }))
+    return { ...skill, content: parsed.body.trim() }
   }
 }

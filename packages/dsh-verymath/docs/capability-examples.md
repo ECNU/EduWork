@@ -483,7 +483,7 @@ broken-proof.lean 是我准备提交的 Lean 补丁。按验收纪律检查它�
 
 ## 13. SageMath 文档查询（反幻觉）
 
-技能与工具：`verymath_sage_check`、`verymath_sage_search`（SageMath 技能本体为 GPLv3，未收录；此处是干净房间重实现的查询能力）
+技能与工具：`verymath_sage_check`、`verymath_sage_search`（完整官方 SageMath Skill 与参考资料已收录，许可见 LICENSING.md；这两个工具提供环境探测和文档查询，实际计算仍需 Sage 环境）
 
 ### 谁在什么情况下使用
 

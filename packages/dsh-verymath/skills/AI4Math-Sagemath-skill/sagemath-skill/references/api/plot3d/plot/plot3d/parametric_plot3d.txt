@@ -1,0 +1,602 @@
+Parametric plots
+
+sage.plot.plot3d.parametric_plot3d.parametric_plot3d(f, urange, vrange=None, plot_points='automatic', boundary_style=None, **kwds)
+Return a parametric three-dimensional space curve or surface.
+
+There are four ways to call this function:
+
+-
+parametric_plot3d([f_x,f_y,f_z],(u_min,u_max)): \(f_x, f_y, f_z\) are three functions and \(u_{\min}\) and \(u_{\max}\) are real numbers
+
+-
+parametric_plot3d([f_x,f_y,f_z],(u,u_min,u_max)): \(f_x, f_y, f_z\) can be viewed as functions of \(u\)
+
+-
+parametric_plot3d([f_x,f_y,f_z],(u_min,u_max),(v_min,v_max)): \(f_x, f_y, f_z\) are each functions of two variables
+
+-
+parametric_plot3d([f_x,f_y,f_z],(u,u_min,u_max),(v,v_min,v_max)): \(f_x, f_y, f_z\) can be viewed as functions of \(u\) and \(v\)
+
+INPUT:
+
+-
+f – a 3-tuple of functions or expressions, or vector of size 3
+
+-
+urange – a 2-tuple (u_min, u_max) or a 3-tuple (u, u_min, u_max)
+
+-
+vrange – (optional, only used for surfaces) a 2-tuple (v_min, v_max) or a 3-tuple (v, v_min, v_max)
+
+-
+plot_points – (default: “automatic”, which is 75 for curves and [40,40] for surfaces) initial number of sample points in each parameter; an integer for a curve, and a pair of integers for a surface.
+
+-
+boundary_style – (default: None, no boundary) a dict that describes how to draw the boundaries of regions by giving options that are passed to the line3d command.
+
+-
+mesh – boolean (default: False); whether to display mesh grid lines
+
+-
+dots – boolean (default: False); whether to display dots at mesh grid points
+
+Note
+
+-
+By default for a curve any points where \(f_x\), \(f_y\), or \(f_z\) do not evaluate to a real number are skipped.
+
+-
+Currently for a surface \(f_x\), \(f_y\), and \(f_z\) have to be defined everywhere. This will change.
+
+-
+mesh and dots are not supported when using the Tachyon ray tracer renderer.
+
+EXAMPLES: We demonstrate each of the four ways to call this function.
+
+-
+A space curve defined by three functions of 1 variable:
+
+Python
+>>> from sage.all import *
+>>> parametric_plot3d((sin, cos, lambda u: u/Integer(10)), (Integer(0),Integer(20)))
+Graphics3d Object
+
+Note above the lambda function, which creates a callable Python function that sends \(u\) to \(u/10\).
+
+-
+Next we draw the same plot as above, but using symbolic functions:
+
+Python
+>>> from sage.all import *
+>>> u = var('u')
+>>> parametric_plot3d((sin(u), cos(u), u/Integer(10)), (u,Integer(0),Integer(20)))
+Graphics3d Object
+
+-
+We draw a parametric surface using 3 Python functions (defined using lambda):
+
+Python
+>>> from sage.all import *
+>>> f = (lambda u,v: cos(u), lambda u,v: sin(u)+cos(v), lambda u,v: sin(v))
+>>> parametric_plot3d(f, (Integer(0),Integer(2)*pi), (-pi,pi))
+Graphics3d Object
+
+-
+The same surface, but where the defining functions are symbolic:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d((cos(u), sin(u)+cos(v), sin(v)), (u,Integer(0),Integer(2)*pi), (v,-pi,pi))
+Graphics3d Object
+
+The surface, but with a mesh:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d((cos(u), sin(u)+cos(v), sin(v)), (u,Integer(0),Integer(2)*pi), (v,-pi,pi), mesh=True)
+Graphics3d Object
+
+We increase the number of plot points, and make the surface green and transparent:
+
+Python
+>>> from sage.all import *
+>>> parametric_plot3d((cos(u), sin(u)+cos(v), sin(v)), (u,Integer(0),Integer(2)*pi), (v,-pi,pi),
+... color='green', opacity=RealNumber('0.1'), plot_points=[Integer(30),Integer(30)])
+Graphics3d Object
+
+One can also color the surface using a coloring function and a colormap as follows. Note that the coloring function must take values in the interval [0,1].
+
+Python
+>>> from sage.all import *
+>>> u,v = var('u,v')
+>>> def cf(u, v): return sin(u+v/Integer(2))**Integer(2)
+>>> P = parametric_plot3d((cos(u), sin(u)+cos(v), sin(v)),
+...   (u,Integer(0),Integer(2)*pi), (v,-pi,pi), color=(cf,colormaps.PiYG), plot_points=[Integer(60),Integer(60)])
+>>> P.show(viewer='tachyon')
+
+Another example, a colored Möbius band:
+
+Python
+>>> from sage.all import *
+>>> cm = colormaps.ocean
+>>> def c(x, y): return sin(x*y)**Integer(2)
+>>> from sage.plot.plot3d.parametric_surface import MoebiusStrip
+>>> MoebiusStrip(Integer(5), Integer(1), plot_points=Integer(200), color=(c,cm))
+Graphics3d Object
+
+Yet another colored example:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.parametric_surface import ParametricSurface
+>>> cm = colormaps.autumn
+>>> def c(x, y): return sin(x*y)**Integer(2)
+>>> def g(x, y): return x, y+sin(y), x**Integer(2) + y**Integer(2)
+>>> ParametricSurface(g, (srange(-Integer(10),Integer(10),RealNumber('0.1')), srange(-Integer(5),RealNumber('5.0'),RealNumber('0.1'))), color=(c,cm))
+Graphics3d Object
+
+We call the space curve function but with polynomials instead of symbolic variables.
+
+Python
+>>> from sage.all import *
+>>> R = RDF['t']; (t,) = R._first_ngens(1)
+>>> parametric_plot3d((t, t**Integer(2), t**Integer(3)), (t,Integer(0),Integer(3)))
+Graphics3d Object
+
+Next we plot the same curve, but because we use (0, 3) instead of (t, 0, 3), each polynomial is viewed as a callable function of one variable:
+
+Python
+>>> from sage.all import *
+>>> parametric_plot3d((t, t**Integer(2), t**Integer(3)), (Integer(0),Integer(3)))
+Graphics3d Object
+
+We do a plot but mix a symbolic input, and an integer:
+
+Python
+>>> from sage.all import *
+>>> t = var('t')
+>>> parametric_plot3d((Integer(1), sin(t), cos(t)), (t,Integer(0),Integer(3)))
+Graphics3d Object
+
+We specify a boundary style to show us the values of the function at its extrema:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d((cos(u), sin(u)+cos(v), sin(v)), (u,Integer(0),pi), (v,Integer(0),pi),
+...              boundary_style={"color": "black", "thickness": Integer(2)})
+Graphics3d Object
+
+We can plot vectors:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> parametric_plot3d(vector([x-y, x*y, x*cos(y)]), (x,Integer(0),Integer(2)), (y,Integer(0),Integer(2)))
+Graphics3d Object
+
+Python
+>>> from sage.all import *
+>>> t = var('t')
+>>> p = vector([Integer(1),Integer(2),Integer(3)])
+>>> q = vector([Integer(2),-Integer(1),Integer(2)])
+>>> parametric_plot3d(p*t+q, (t,Integer(0),Integer(2)))
+Graphics3d Object
+
+Any options you would normally use to specify the appearance of a curve are valid as entries in the boundary_style dict.
+
+MANY MORE EXAMPLES:
+
+We plot two interlinked tori:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f1 = (Integer(4)+(Integer(3)+cos(v))*sin(u), Integer(4)+(Integer(3)+cos(v))*cos(u), Integer(4)+sin(v))
+>>> f2 = (Integer(8)+(Integer(3)+cos(v))*cos(u), Integer(3)+sin(v), Integer(4)+(Integer(3)+cos(v))*sin(u))
+>>> p1 = parametric_plot3d(f1, (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), texture='red')
+>>> p2 = parametric_plot3d(f2, (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), texture='blue')
+>>> p1 + p2
+Graphics3d Object
+
+A cylindrical Star of David:
+
+Python
+>>> from sage.all import *
+>>> u,v = var('u v')
+>>> K = (abs(cos(u))**Integer(200)+abs(sin(u))**Integer(200))**(-RealNumber('1.0')/Integer(200))
+>>> f_x = cos(u) * cos(v) * (abs(cos(Integer(3)*v/Integer(4)))**Integer(500)+abs(sin(Integer(3)*v/Integer(4)))**Integer(500))**(-Integer(1)/Integer(260)) * K
+>>> f_y = cos(u) * sin(v) * (abs(cos(Integer(3)*v/Integer(4)))**Integer(500)+abs(sin(Integer(3)*v/Integer(4)))**Integer(500))**(-Integer(1)/Integer(260)) * K
+>>> f_z = sin(u) * K
+>>> parametric_plot3d([f_x, f_y, f_z], (u, -pi, pi), (v, Integer(0), Integer(2)*pi))
+Graphics3d Object
+
+Double heart:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> G1 = abs(sqrt(Integer(2))*tanh((u/sqrt(Integer(2)))))
+>>> G2 = abs(sqrt(Integer(2))*tanh((v/sqrt(Integer(2)))))
+>>> f_x = (abs(v) - abs(u) - G1 + G2)*sin(v)
+>>> f_y = (abs(v) - abs(u) - G1 - G2)*cos(v)
+>>> f_z = sin(u)*(abs(cos(u)) + abs(sin(u)))**(-Integer(1))
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),pi), (v,-pi,pi))
+Graphics3d Object
+
+Heart:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = cos(u)*(Integer(4)*sqrt(Integer(1)-v**Integer(2))*sin(abs(u))**abs(u))
+>>> f_y = sin(u)*(Integer(4)*sqrt(Integer(1)-v**Integer(2))*sin(abs(u))**abs(u))
+>>> f_z = v
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi,pi), (v,-Integer(1),Integer(1)), frame=False, color='red')
+Graphics3d Object
+
+A Trefoil knot (Wikipedia article Trefoil_knot):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (Integer(4)*(Integer(1)+RealNumber('0.25')*sin(Integer(3)*v))+cos(u))*cos(Integer(2)*v)
+>>> f_y = (Integer(4)*(Integer(1)+RealNumber('0.25')*sin(Integer(3)*v))+cos(u))*sin(Integer(2)*v)
+>>> f_z = sin(u)+Integer(2)*cos(Integer(3)*v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi,pi), (v,-pi,pi), frame=False, color='blue')
+Graphics3d Object
+
+Green bowtie:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = sin(u) / (sqrt(Integer(2)) + sin(v))
+>>> f_y = sin(u) / (sqrt(Integer(2)) + cos(v))
+>>> f_z = cos(u) / (Integer(1) + sqrt(Integer(2)))
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi,pi), (v,-pi,pi), frame=False, color='green')
+Graphics3d Object
+
+Boy’s surface (Wikipedia article Boy%27s_surface and https://mathcurve.com/surfaces/boy/boy.shtml):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> K = cos(u) / (sqrt(Integer(2)) - cos(Integer(2)*u)*sin(Integer(3)*v))
+>>> f_x = K * (cos(u)*cos(Integer(2)*v)+sqrt(Integer(2))*sin(u)*cos(v))
+>>> f_y = K * (cos(u)*sin(Integer(2)*v)-sqrt(Integer(2))*sin(u)*sin(v))
+>>> f_z = Integer(3) * K * cos(u)
+>>> parametric_plot3d([f_x, f_y, f_z],      # long time
+...                   (u,-Integer(2)*pi,Integer(2)*pi),
+...                   (v,Integer(0),pi),
+...                   plot_points=[Integer(90),Integer(90)],
+...                   frame=False,
+...                   color='orange')
+Graphics3d Object
+
+Maeder’s Owl also known as Bour’s minimal surface (Wikipedia article Bour%27s_minimal_surface):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = v*cos(u) - RealNumber('0.5')*v**Integer(2)*cos(Integer(2)*u)
+>>> f_y = -v*sin(u) - RealNumber('0.5')*v**Integer(2)*sin(Integer(2)*u)
+>>> f_z = Integer(4) * v**RealNumber('1.5') * cos(Integer(3)*u/Integer(2)) / Integer(3)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-Integer(2)*pi,Integer(2)*pi), (v,Integer(0),Integer(1)),
+...                    plot_points=[Integer(90),Integer(90)], frame=False, color='purple')
+Graphics3d Object
+
+Bracelet:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (Integer(2) + RealNumber('0.2')*sin(Integer(2)*pi*u))*sin(pi*v)
+>>> f_y = RealNumber('0.2') * cos(Integer(2)*pi*u) * Integer(3) * cos(Integer(2)*pi*v)
+>>> f_z = (Integer(2) + RealNumber('0.2')*sin(Integer(2)*pi*u))*cos(pi*v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),pi/Integer(2)), (v,Integer(0),Integer(3)*pi/Integer(4)), frame=False, color='gray')
+Graphics3d Object
+
+Green goblet:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = cos(u) * cos(Integer(2)*v)
+>>> f_y = sin(u) * cos(Integer(2)*v)
+>>> f_z = sin(v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),pi), frame=False, color='green')
+Graphics3d Object
+
+Funny folded surface - with square projection:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = cos(u) * sin(Integer(2)*v)
+>>> f_y = sin(u) * cos(Integer(2)*v)
+>>> f_z = sin(v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='green')
+Graphics3d Object
+
+Surface of revolution of figure 8:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = cos(u) * sin(Integer(2)*v)
+>>> f_y = sin(u) * sin(Integer(2)*v)
+>>> f_z = sin(v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='green')
+Graphics3d Object
+
+Yellow Whitney’s umbrella (Wikipedia article Whitney_umbrella):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = u*v
+>>> f_y = u
+>>> f_z = v**Integer(2)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-Integer(1),Integer(1)), (v,-Integer(1),Integer(1)), frame=False, color='yellow')
+Graphics3d Object
+
+Cross cap (Wikipedia article Cross-cap):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (Integer(1)+cos(v)) * cos(u)
+>>> f_y = (Integer(1)+cos(v)) * sin(u)
+>>> f_z = -tanh((Integer(2)/Integer(3))*(u-pi)) * sin(v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='red')
+Graphics3d Object
+
+Twisted torus:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (Integer(3)+sin(v)+cos(u)) * cos(Integer(2)*v)
+>>> f_y = (Integer(3)+sin(v)+cos(u)) * sin(Integer(2)*v)
+>>> f_z = sin(u) + Integer(2)*cos(v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='red')
+Graphics3d Object
+
+Four intersecting discs:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = v*cos(u) - RealNumber('0.5')*v**Integer(2)*cos(Integer(2)*u)
+>>> f_y = -v*sin(u) - RealNumber('0.5')*v**Integer(2)*sin(Integer(2)*u)
+>>> f_z = Integer(4) * v**RealNumber('1.5') * cos(Integer(3)*u/Integer(2)) / Integer(3)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(4)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='red', opacity=RealNumber('0.7'))
+Graphics3d Object
+
+Steiner surface/Roman’s surface (see Wikipedia article Roman_surface and Wikipedia article Steiner_surface):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (sin(Integer(2)*u) * cos(v) * cos(v))
+>>> f_y = (sin(u) * sin(Integer(2)*v))
+>>> f_z = (cos(u) * sin(Integer(2)*v))
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi/Integer(2),pi/Integer(2)), (v,-pi/Integer(2),pi/Integer(2)), frame=False, color='red')
+Graphics3d Object
+
+Klein bottle? (see Wikipedia article Klein_bottle):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (Integer(3)*(Integer(1)+sin(v)) + Integer(2)*(Integer(1)-cos(v)/Integer(2))*cos(u)) * cos(v)
+>>> f_y = (Integer(4)+Integer(2)*(Integer(1)-cos(v)/Integer(2))*cos(u)) * sin(v)
+>>> f_z = -Integer(2) * (Integer(1)-cos(v)/Integer(2)) * sin(u)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='green')
+Graphics3d Object
+
+A Figure 8 embedding of the Klein bottle (see Wikipedia article Klein_bottle):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = (Integer(2)+cos(v/Integer(2))*sin(u)-sin(v/Integer(2))*sin(Integer(2)*u)) * cos(v)
+>>> f_y = (Integer(2)+cos(v/Integer(2))*sin(u)-sin(v/Integer(2))*sin(Integer(2)*u)) * sin(v)
+>>> f_z = sin(v/Integer(2))*sin(u) + cos(v/Integer(2))*sin(Integer(2)*u)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,Integer(0),Integer(2)*pi), frame=False, color='red')
+Graphics3d Object
+
+Enneper’s surface (see Wikipedia article Enneper_surface):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = u - u**Integer(3)/Integer(3) + u*v**Integer(2)
+>>> f_y = v - v**Integer(3)/Integer(3) + v*u**Integer(2)
+>>> f_z = u**Integer(2) - v**Integer(2)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-Integer(2),Integer(2)), (v,-Integer(2),Integer(2)), frame=False, color='red')
+Graphics3d Object
+
+Henneberg’s surface (see http://xahlee.org/surface/gallery_m.html):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = Integer(2)*sinh(u)*cos(v) - (Integer(2)/Integer(3))*sinh(Integer(3)*u)*cos(Integer(3)*v)
+>>> f_y = Integer(2)*sinh(u)*sin(v) + (Integer(2)/Integer(3))*sinh(Integer(3)*u)*sin(Integer(3)*v)
+>>> f_z = Integer(2) * cosh(Integer(2)*u) * cos(Integer(2)*v)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-Integer(1),Integer(1)), (v,-pi/Integer(2),pi/Integer(2)), frame=False, color='red')
+Graphics3d Object
+
+Dini’s spiral:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = cos(u) * sin(v)
+>>> f_y = sin(u) * sin(v)
+>>> f_z = (cos(v)+log(tan(v/Integer(2)))) + RealNumber('0.2')*u
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),RealNumber('12.4')), (v,RealNumber('0.1'),Integer(2)), frame=False, color='red')
+Graphics3d Object
+
+Catalan’s surface (see http://xahlee.org/surface/catalan/catalan.html):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = u - sin(u)*cosh(v)
+>>> f_y = Integer(1) - cos(u)*cosh(v)
+>>> f_z = Integer(4) * sin(Integer(1)/Integer(2)*u) * sinh(v/Integer(2))
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi,Integer(3)*pi), (v,-Integer(2),Integer(2)), frame=False, color='red')
+Graphics3d Object
+
+A Conchoid:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> k = RealNumber('1.2'); k_2 = RealNumber('1.2'); a = RealNumber('1.5')
+>>> f = (k**u*(Integer(1)+cos(v))*cos(u), k**u*(Integer(1)+cos(v))*sin(u), k**u*sin(v)-a*k_2**u)
+>>> parametric_plot3d(f, (u,Integer(0),Integer(6)*pi), (v,Integer(0),Integer(2)*pi), plot_points=[Integer(40),Integer(40)], texture=(Integer(0),RealNumber('0.5'),Integer(0)))
+Graphics3d Object
+
+A Möbius strip:
+
+Python
+>>> from sage.all import *
+>>> u,v = var("u,v")
+>>> parametric_plot3d([cos(u)*(Integer(1)+v*cos(u/Integer(2))), sin(u)*(Integer(1)+v*cos(u/Integer(2))), RealNumber('0.2')*v*sin(u/Integer(2))],
+...                   (u,Integer(0), Integer(4)*pi+RealNumber('0.5')), (v,Integer(0), RealNumber('0.3')), plot_points=[Integer(50),Integer(50)])
+Graphics3d Object
+
+A Twisted Ribbon:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d([Integer(3)*sin(u)*cos(v), Integer(3)*sin(u)*sin(v), cos(v)],
+...                   (u,Integer(0),Integer(2)*pi), (v,Integer(0),pi), plot_points=[Integer(50),Integer(50)])
+Graphics3d Object
+
+An Ellipsoid:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d([Integer(3)*sin(u)*cos(v), Integer(2)*sin(u)*sin(v), cos(u)],
+...                   (u,Integer(0), Integer(2)*pi), (v, Integer(0), Integer(2)*pi), plot_points=[Integer(50),Integer(50)], aspect_ratio=[Integer(1),Integer(1),Integer(1)])
+Graphics3d Object
+
+A Cone:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d([u*cos(v), u*sin(v), u], (u,-Integer(1),Integer(1)), (v,Integer(0),Integer(2)*pi+RealNumber('0.5')), plot_points=[Integer(50),Integer(50)])
+Graphics3d Object
+
+A Paraboloid:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d([u*cos(v), u*sin(v), u**Integer(2)], (u,Integer(0),Integer(1)), (v,Integer(0),Integer(2)*pi+RealNumber('0.4')), plot_points=[Integer(50),Integer(50)])
+Graphics3d Object
+
+A Hyperboloid:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> plot3d(u**Integer(2)-v**Integer(2), (u,-Integer(1),Integer(1)), (v,-Integer(1),Integer(1)), plot_points=[Integer(50),Integer(50)])
+Graphics3d Object
+
+A weird looking surface - like a Möbius band but also an O:
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> parametric_plot3d([sin(u)*cos(u)*log(u**Integer(2))*sin(v), (u**Integer(2))**(Integer(1)/Integer(6))*(cos(u)**Integer(2))**(Integer(1)/Integer(4))*cos(v), sin(v)],
+...                   (u,RealNumber('0.001'),Integer(1)), (v,-pi,pi+RealNumber('0.2')), plot_points=[Integer(50),Integer(50)])
+Graphics3d Object
+
+A heart, but not a cardioid (for my wife):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> p1 = parametric_plot3d([sin(u)*cos(u)*log(u**Integer(2))*v*(Integer(1)-v)/Integer(2), ((u**Integer(6))**(Integer(1)/Integer(20))*(cos(u)**Integer(2))**(Integer(1)/Integer(4))-Integer(1)/Integer(2))*v*(Integer(1)-v), v**(RealNumber('0.5'))],
+...                        (u,RealNumber('0.001'),Integer(1)), (v,Integer(0),Integer(1)), plot_points=[Integer(70),Integer(70)], color='red')
+>>> p2 = parametric_plot3d([-sin(u)*cos(u)*log(u**Integer(2))*v*(Integer(1)-v)/Integer(2), ((u**Integer(6))**(Integer(1)/Integer(20))*(cos(u)**Integer(2))**(Integer(1)/Integer(4))-Integer(1)/Integer(2))*v*(Integer(1)-v), v**(RealNumber('0.5'))],
+...                        (u, RealNumber('0.001'),Integer(1)), (v,Integer(0),Integer(1)), plot_points=[Integer(70),Integer(70)], color='red')
+>>> show(p1+p2)
+
+A Hyperhelicoidal:
+
+Python
+>>> from sage.all import *
+>>> u = var("u")
+>>> v = var("v")
+>>> f_x = (sinh(v)*cos(Integer(3)*u)) / (Integer(1)+cosh(u)*cosh(v))
+>>> f_y = (sinh(v)*sin(Integer(3)*u)) / (Integer(1)+cosh(u)*cosh(v))
+>>> f_z = (cosh(v)*sinh(u)) / (Integer(1)+cosh(u)*cosh(v))
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi,pi), (v,-pi,pi), plot_points=[Integer(50),Integer(50)], frame=False, color='red')
+Graphics3d Object
+
+A Helicoid (lines through a helix, Wikipedia article Helix):
+
+Python
+>>> from sage.all import *
+>>> u, v = var('u,v')
+>>> f_x = sinh(v) * sin(u)
+>>> f_y = -sinh(v) * cos(u)
+>>> f_z = Integer(3) * u
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi,pi), (v,-pi,pi), plot_points=[Integer(50),Integer(50)], frame=False, color='red')
+Graphics3d Object
+
+Kuen’s surface (http://virtualmathmuseum.org/Surface/kuen/kuen.html):
+
+Python
+>>> from sage.all import *
+>>> f_x = (Integer(2)*(cos(u) + u*sin(u))*sin(v))/(Integer(1)+ u**Integer(2)*sin(v)**Integer(2))
+>>> f_y = (Integer(2)*(sin(u) - u*cos(u))*sin(v))/(Integer(1)+ u**Integer(2)*sin(v)**Integer(2))
+>>> f_z = log(tan(Integer(1)/Integer(2) *v)) + (Integer(2)*cos(v))/(Integer(1)+ u**Integer(2)*sin(v)**Integer(2))
+>>> parametric_plot3d([f_x, f_y, f_z], (u,Integer(0),Integer(2)*pi), (v,RealNumber('0.01'),pi-RealNumber('0.01')), plot_points=[Integer(50),Integer(50)], frame=False, color='green')
+Graphics3d Object
+
+A 5-pointed star:
+
+Python
+>>> from sage.all import *
+>>> G1 = (abs(cos(u/Integer(4)))**RealNumber('0.5')+abs(sin(u/Integer(4)))**RealNumber('0.5'))**(-Integer(1)/RealNumber('0.3'))
+>>> G2 = (abs(cos(Integer(5)*v/Integer(4)))**RealNumber('1.7')+abs(sin(Integer(5)*v/Integer(4)))**RealNumber('1.7'))**(-Integer(1)/RealNumber('0.1'))
+>>> f_x = cos(u) * cos(v) * G1 * G2
+>>> f_y = cos(u) * sin(v) * G1 * G2
+>>> f_z = sin(u) * G1
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-pi/Integer(2),pi/Integer(2)), (v,Integer(0),Integer(2)*pi), plot_points=[Integer(50),Integer(50)], frame=False, color='green')
+Graphics3d Object
+
+A cool self-intersecting surface (Eppener surface?):
+
+Python
+>>> from sage.all import *
+>>> f_x = u - u**Integer(3)/Integer(3) + u*v**Integer(2)
+>>> f_y = v - v**Integer(3)/Integer(3) + v*u**Integer(2)
+>>> f_z = u**Integer(2) - v**Integer(2)
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-Integer(25),Integer(25)), (v,-Integer(25),Integer(25)), plot_points=[Integer(50),Integer(50)], frame=False, color='green')
+Graphics3d Object
+
+The breather surface (Wikipedia article Breather_surface):
+
+Python
+>>> from sage.all import *
+>>> K = sqrt(RealNumber('0.84'))
+>>> G = (RealNumber('0.4')*((K*cosh(RealNumber('0.4')*u))**Integer(2) + (RealNumber('0.4')*sin(K*v))**Integer(2)))
+>>> f_x = (Integer(2)*K*cosh(RealNumber('0.4')*u)*(-(K*cos(v)*cos(K*v)) - sin(v)*sin(K*v)))/G
+>>> f_y = (Integer(2)*K*cosh(RealNumber('0.4')*u)*(-(K*sin(v)*cos(K*v)) + cos(v)*sin(K*v)))/G
+>>> f_z = -u + (Integer(2)*RealNumber('0.84')*cosh(RealNumber('0.4')*u)*sinh(RealNumber('0.4')*u))/G
+>>> parametric_plot3d([f_x, f_y, f_z], (u,-RealNumber('13.2'),RealNumber('13.2')), (v,-RealNumber('37.4'),RealNumber('37.4')), plot_points=[Integer(90),Integer(90)], frame=False, color='green')
+Graphics3d Object

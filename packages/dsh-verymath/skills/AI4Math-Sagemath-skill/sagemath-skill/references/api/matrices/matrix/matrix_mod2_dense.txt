@@ -1,0 +1,712 @@
+Dense matrices over GF(2) using the M4RI library
+
+AUTHOR: Martin Albrecht <malb@informatik.uni-bremen.de>
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = matrix(GF(Integer(2)),Integer(3),range(Integer(9)),sparse=False); a
+[0 1 0]
+[1 0 1]
+[0 1 0]
+>>> a.rank()
+2
+>>> type(a)
+<class 'sage.matrix.matrix_mod2_dense.Matrix_mod2_dense'>
+>>> a[Integer(0),Integer(0)] = Integer(1)
+>>> a.rank()
+3
+>>> parent(a)
+Full MatrixSpace of 3 by 3 dense matrices over Finite Field of size 2
+
+>>> a**Integer(2)
+[0 1 1]
+[1 0 0]
+[1 0 1]
+>>> a+a
+[0 0 0]
+[0 0 0]
+[0 0 0]
+
+>>> b = a.new_matrix(Integer(2),Integer(3),range(Integer(6))); b
+[0 1 0]
+[1 0 1]
+
+>>> a*b
+Traceback (most recent call last):
+...
+TypeError: unsupported operand parent(s) for *: 'Full MatrixSpace of 3 by 3 dense matrices over Finite Field of size 2' and 'Full MatrixSpace of 2 by 3 dense matrices over Finite Field of size 2'
+>>> b*a
+[1 0 1]
+[1 0 0]
+
+>>> TestSuite(a).run()
+>>> TestSuite(b).run()
+
+>>> a.echelonize(); a
+[1 0 0]
+[0 1 0]
+[0 0 1]
+>>> b.echelonize(); b
+[1 0 1]
+[0 1 0]
+
+Todo
+
+-
+make LinBox frontend and use it
+
+-
+charpoly ?
+
+-
+minpoly ?
+
+-
+make Matrix_modn_frontend and use it (?)
+
+class sage.matrix.matrix_mod2_dense.Matrix_mod2_dense
+Bases: Matrix_dense
+
+Dense matrix over GF(2).
+
+augment(right, subdivide=False)
+Augments self with right.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> MS = MatrixSpace(GF(Integer(2)),Integer(3),Integer(3))
+>>> A = MS([Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(0), Integer(1), Integer(1), Integer(1)]); A
+[0 1 0]
+[1 1 0]
+[1 1 1]
+>>> B = A.augment(MS(Integer(1))); B
+[0 1 0 1 0 0]
+[1 1 0 0 1 0]
+[1 1 1 0 0 1]
+>>> B.echelonize(); B
+[1 0 0 1 1 0]
+[0 1 0 1 0 0]
+[0 0 1 0 1 1]
+>>> C = B.matrix_from_columns([Integer(3),Integer(4),Integer(5)]); C
+[1 1 0]
+[1 0 0]
+[0 1 1]
+>>> C == ~A
+True
+>>> C*A == MS(Integer(1))
+True
+
+A vector may be augmented to a matrix.
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(2)), Integer(3), Integer(4), range(Integer(12)))
+>>> v = vector(GF(Integer(2)), Integer(3), range(Integer(3)))
+>>> A.augment(v)
+[0 1 0 1 0]
+[0 1 0 1 1]
+[0 1 0 1 0]
+
+The subdivide option will add a natural subdivision between self and right. For more details about how subdivisions are managed when augmenting, see sage.matrix.matrix1.Matrix.augment().
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(2)), Integer(3), Integer(5), range(Integer(15)))
+>>> B = matrix(GF(Integer(2)), Integer(3), Integer(3), range(Integer(9)))
+>>> A.augment(B, subdivide=True)
+[0 1 0 1 0|0 1 0]
+[1 0 1 0 1|1 0 1]
+[0 1 0 1 0|0 1 0]
+
+columns(copy=True)
+Return list of the columns of self.
+
+INPUT:
+
+-
+copy – (default: True) if True, return a copy so you can modify it safely
+
+EXAMPLES:
+
+An example with a small 3x3 matrix:
+
+Python
+>>> from sage.all import *
+>>> M2 = Matrix(GF(Integer(2)), [[Integer(1), Integer(0), Integer(0)], [Integer(0), Integer(1), Integer(0)], [Integer(0), Integer(1), Integer(1)]])
+>>> M2.columns()
+[(1, 0, 0), (0, 1, 1), (0, 0, 1)]
+
+density(approx=False)
+Return the density of this matrix.
+
+By density we understand the ratio of the number of nonzero positions and the self.nrows() * self.ncols(), i.e. the number of possible nonzero positions.
+
+INPUT:
+
+-
+approx – return floating point approximation (default: False)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(2)), Integer(1000), Integer(1000))
+>>> d = A.density()
+>>> float(d) == A.density(approx=True)
+True
+>>> len(A.nonzero_positions())/Integer(1000)**Integer(2) == d
+True
+
+>>> total = RealNumber('1.0')
+>>> density_sum = A.density()
+>>> while abs(density_sum/total - RealNumber('0.5')) > RealNumber('0.001'):
+...     A = random_matrix(GF(Integer(2)), Integer(1000), Integer(1000))
+...     total += Integer(1)
+...     density_sum += A.density()
+
+determinant()
+Return the determinant of this matrix over GF(2).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> matrix(GF(Integer(2)),Integer(2),[Integer(1),Integer(1),Integer(0),Integer(1)]).determinant()
+1
+>>> matrix(GF(Integer(2)),Integer(2),[Integer(1),Integer(1),Integer(1),Integer(1)]).determinant()
+0
+
+doubly_lexical_ordering(inplace=False)
+Return a doubly lexical ordering of the matrix.
+
+A doubly lexical ordering of a matrix is an ordering of the rows and of the columns of the matrix so that both the rows and the columns, as vectors, are lexically increasing. See [Lub1987]. A lexical ordering of vectors is the standard dictionary ordering, except that vectors will be read from highest to lowest coordinate. Thus row vectors will be compared from right to left, and column vectors from bottom to top.
+
+INPUT:
+
+-
+inplace – boolean (default: False); using inplace=True will permute the rows and columns of the current matrix according to a doubly lexical ordering; this will modify the matrix
+
+OUTPUT:
+
+A pair (row_ordering,col_ordering) of PermutationGroupElement that represents a doubly lexical ordering of the rows or columns.
+
+See also
+
+permutation_normal_form(); a similar matrix normal form
+
+ALGORITHM:
+
+The algorithm is adapted from section 3 of [HAM1985]. The time complexity of this algorithm is \(O(n \cdot m^2)\) for a \(n \times m\) matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Matrix(GF(Integer(2)), [[Integer(0), Integer(1)],
+...                    [Integer(1), Integer(0)]])
+>>> r, c = A.doubly_lexical_ordering()
+>>> r
+(1,2)
+>>> c
+()
+>>> A.permute_rows_and_columns(r, c); A
+[1 0]
+[0 1]
+
+Python
+>>> from sage.all import *
+>>> A = Matrix(GF(Integer(2)), [[Integer(0), Integer(1)],
+...                    [Integer(1), Integer(0)]])
+>>> r, c = A.doubly_lexical_ordering(inplace=True); A
+[1 0]
+[0 1]
+
+echelonize(algorithm='heuristic', cutoff=0, reduced=True, **kwds)
+Puts self in (reduced) row echelon form.
+
+INPUT:
+
+-
+self – a mutable matrix
+
+-
+algorithm – string; one of
+
+-
+'heuristic' – uses M4RI and PLUQ (default)
+
+-
+'m4ri' – uses M4RI
+
+-
+'pluq' – uses PLUQ factorization
+
+-
+'classical' – uses classical Gaussian elimination
+
+-
+k – the parameter ‘k’ of the M4RI algorithm. It MUST be between 1 and 16 (inclusive). If it is not specified it will be calculated as 3/4 * log_2( min(nrows, ncols) ) as suggested in the M4RI paper.
+
+-
+reduced – return reduced row echelon form (default: True)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(2)), Integer(10), Integer(10))
+>>> B = A.__copy__(); B.echelonize() # fastest
+>>> C = A.__copy__(); C.echelonize(k=Integer(2)) # force k
+>>> E = A.__copy__(); E.echelonize(algorithm='classical') # force Gaussian elimination
+>>> B == C == E
+True
+
+ALGORITHM:
+
+Uses M4RI library
+
+REFERENCES:
+
+-
+[Bar2006]
+
+is_Gamma_free(certificate=False)
+Return True if the matrix is \(\Gamma\)-free.
+
+A matrix is \(\Gamma\)-free if it does not contain a 2x2 submatrix of the form:
+
+\[\begin{split}\begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}\end{split}\]
+INPUT:
+
+-
+certificate – boolean (default: False); whether to return a certificate for no-answers (see OUTPUT section)
+
+OUTPUT:
+
+When certificate is set to False (default) this method only returns True or False answers. When certificate is set to True, the method either returns (True,None) or (False,(r1,c1,r2,c2)) where r1, r2-th rows and c1, c2-th columns of the matrix constitute the \(\Gamma\)-submatrix.
+
+ALGORITHM:
+
+For each 1 entry, the algorithm finds the next 1 in the same row and the next 1 in the same column, and check the 2x2 submatrix that contains these entries forms \(\Gamma\) submatrix. The time complexity of this algorithm is \(O(n \cdot m)\) for a \(n \times m\) matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Matrix(GF(Integer(2)), [[Integer(1), Integer(1)],
+...                    [Integer(0), Integer(0)]])
+>>> A.is_Gamma_free()
+True
+>>> B = Matrix(GF(Integer(2)), [[Integer(1), Integer(1)],
+...                    [Integer(1), Integer(0)]])
+>>> B.is_Gamma_free(certificate=True)
+(False, (0, 0, 1, 1))
+
+randomize(density=1, nonzero=False)
+Randomize density proportion of the entries of this matrix, leaving the rest unchanged.
+
+INPUT:
+
+-
+density – float; proportion (roughly) to be considered for changes
+
+-
+nonzero – boolean (default: False); whether the new entries are forced to be nonzero
+
+OUTPUT: None, the matrix is modified in-space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(2)), Integer(5), Integer(5), Integer(0))
+>>> A.randomize(RealNumber('0.5'))
+>>> A.density() < RealNumber('0.5')
+True
+>>> expected = RealNumber('0.5')
+>>> A = matrix(GF(Integer(2)), Integer(5), Integer(5), Integer(0))
+>>> A.randomize()
+>>> density_sum = float(A.density())
+>>> total = Integer(1)
+>>> while abs(density_sum/total - expected) > RealNumber('0.001'):
+...     A = matrix(GF(Integer(2)), Integer(5), Integer(5), Integer(0))
+...     A.randomize()
+...     density_sum += float(A.density())
+...     total += Integer(1)
+
+rank(algorithm='ple')
+Return the rank of this matrix.
+
+On average ‘ple’ should be faster than ‘m4ri’ and hence it is the default choice. However, for small - i.e. quite few thousand rows & columns - and sparse matrices ‘m4ri’ might be a better choice.
+
+INPUT:
+
+-
+algorithm – either “ple” or “m4ri”
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> while random_matrix(GF(Integer(2)), Integer(1000), Integer(1000)).rank() != Integer(999):
+...     pass
+
+>>> A = matrix(GF(Integer(2)),Integer(10), Integer(0))
+>>> A.rank()
+0
+
+row(i, from_list=False)
+Return the i-th row of this matrix as a vector.
+
+This row is a dense vector if and only if the matrix is a dense matrix.
+
+INPUT:
+
+-
+i – integer
+
+-
+from_list – boolean (default: False); if True, returns the i-th element of self.rows() (see rows()), which may be faster, but requires building a list of all rows the first time it is called after an entry of the matrix is changed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> l = [GF(Integer(2)).random_element() for _ in range(Integer(100))]
+>>> A = matrix(GF(Integer(2)), Integer(10), Integer(10) , l)
+>>> list(A.row(Integer(0))) == l[:Integer(10)]
+True
+>>> list(A.row(-Integer(1))) == l[-Integer(10):]
+True
+
+>>> list(A.row(Integer(2), from_list=True)) == l[Integer(20):Integer(30)]
+True
+
+>>> A = Matrix(GF(Integer(2)),Integer(1),Integer(0))
+>>> A.row(Integer(0))
+()
+
+str(rep_mapping=None, zero=None, plus_one=None, minus_one=None, unicode=False, shape=None, character_art=False, left_border=None, right_border=None, top_border=None, bottom_border=None)
+Return a nice string representation of the matrix.
+
+INPUT:
+
+-
+rep_mapping – dictionary or callable used to override the usual representation of elements. For a dictionary, keys should be elements of the base ring and values the desired string representation.
+
+-
+zero – string (default: None); if not None use the value of zero as the representation of the zero element.
+
+-
+plus_one – string (default: None); if not None use the value of plus_one as the representation of the one element.
+
+-
+minus_one – ignored. Only for compatibility with generic matrices.
+
+-
+unicode – boolean (default: False); whether to use Unicode symbols instead of ASCII symbols for brackets and subdivision lines
+
+-
+shape – one of 'square' or 'round' (default: None). Switches between round and square brackets. The default depends on the setting of the unicode keyword argument. For Unicode symbols, the default is round brackets in accordance with the TeX rendering, while the ASCII rendering defaults to square brackets.
+
+-
+character_art – boolean (default: False); if True, the result will be of type AsciiArt or UnicodeArt which support line breaking of wide matrices that exceed the window width
+
+-
+left_border, right_border – sequence (default: None); if not None, call str() on the elements and use the results as labels for the rows of the matrix. The labels appear outside of the parentheses.
+
+-
+top_border, bottom_border – sequence (default: None); if not None, call str() on the elements and use the results as labels for the columns of the matrix. The labels appear outside of the parentheses.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = matrix(GF(Integer(2)), Integer(3), Integer(3), [Integer(0), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(0)])
+>>> B  # indirect doctest
+[0 1 0]
+[0 1 1]
+[0 0 0]
+>>> block_matrix([[B, Integer(1)], [Integer(0), B]])
+[0 1 0|1 0 0]
+[0 1 1|0 1 0]
+[0 0 0|0 0 1]
+[-----+-----]
+[0 0 0|0 1 0]
+[0 0 0|0 1 1]
+[0 0 0|0 0 0]
+>>> B.str(zero='.')
+'[. 1 .]\n[. 1 1]\n[. . .]'
+
+>>> M = matrix.identity(GF(Integer(2)), Integer(3))
+>>> M.subdivide(None, Integer(2))
+>>> print(M.str(unicode=True, shape='square'))
+⎡1 0│0⎤
+⎢0 1│0⎥
+⎣0 0│1⎦
+>>> print(unicode_art(M))  # indirect doctest
+⎛1 0│0⎞
+⎜0 1│0⎟
+⎝0 0│1⎠
+
+submatrix(row=0, col=0, nrows=-1, ncols=-1)
+Return submatrix from the index row, col (inclusive) with dimension nrows x ncols.
+
+INPUT:
+
+-
+row – index of start row
+
+-
+col – index of start column
+
+-
+nrows – number of rows of submatrix
+
+-
+ncols – number of columns of submatrix
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(2)),Integer(200),Integer(200))
+>>> A[Integer(0):Integer(2),Integer(0):Integer(2)] == A.submatrix(Integer(0),Integer(0),Integer(2),Integer(2))
+True
+>>> A[Integer(0):Integer(100),Integer(0):Integer(100)] == A.submatrix(Integer(0),Integer(0),Integer(100),Integer(100))
+True
+>>> A == A.submatrix(Integer(0),Integer(0),Integer(200),Integer(200))
+True
+
+>>> A[Integer(1):Integer(3),Integer(1):Integer(3)] == A.submatrix(Integer(1),Integer(1),Integer(2),Integer(2))
+True
+>>> A[Integer(1):Integer(100),Integer(1):Integer(100)] == A.submatrix(Integer(1),Integer(1),Integer(99),Integer(99))
+True
+>>> A[Integer(1):Integer(200),Integer(1):Integer(200)] == A.submatrix(Integer(1),Integer(1),Integer(199),Integer(199))
+True
+
+transpose()
+Return transpose of self and leaves self untouched.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Matrix(GF(Integer(2)),Integer(3),Integer(5),[Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0), Integer(1), Integer(0)])
+>>> A
+[1 0 1 0 0]
+[0 1 1 0 0]
+[1 1 0 1 0]
+>>> B = A.transpose(); B
+[1 0 1]
+[0 1 1]
+[1 1 0]
+[0 0 1]
+[0 0 0]
+>>> B.transpose() == A
+True
+
+.T is a convenient shortcut for the transpose:
+
+Python
+>>> from sage.all import *
+>>> A.T
+[1 0 1]
+[0 1 1]
+[1 1 0]
+[0 0 1]
+[0 0 0]
+
+sage.matrix.matrix_mod2_dense.from_png(filename)
+Return a dense matrix over GF(2) from a 1-bit PNG image read from filename. No attempt is made to verify that the filename string actually points to a PNG image.
+
+INPUT:
+
+-
+filename – string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.matrix_mod2_dense import from_png, to_png
+>>> A = random_matrix(GF(Integer(2)),Integer(10),Integer(10))
+>>> fn = tmp_filename()
+>>> to_png(A, fn)
+>>> B = from_png(fn)
+>>> A == B
+True
+
+sage.matrix.matrix_mod2_dense.parity(a)
+Return the parity of the number of bits in a.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.matrix_mod2_dense import parity
+>>> parity(Integer(1))
+1
+>>> parity(Integer(3))
+0
+>>> parity(Integer(0x10000101011))
+1
+
+sage.matrix.matrix_mod2_dense.ple(A, algorithm='standard', param=0)
+Return PLE factorization of A.
+
+INPUT:
+
+-
+A – matrix
+
+-
+algorithm – string; one of
+
+-
+'standard' asymptotically fast (default)
+
+-
+'russian' M4RI inspired
+
+-
+'naive' naive cubic
+
+-
+param – either k for ‘mmpf’ is chosen or matrix multiplication cutoff for ‘standard’ (default: 0)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.matrix_mod2_dense import ple
+
+>>> A = matrix(GF(Integer(2)), Integer(4), Integer(4), [Integer(0), Integer(1), Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(0)])
+>>> A
+[0 1 0 1]
+[0 1 1 1]
+[0 0 0 1]
+[0 1 1 0]
+
+>>> LU, P, Q = ple(A)
+>>> LU
+[1 0 0 1]
+[1 1 0 0]
+[0 0 1 0]
+[1 1 1 0]
+
+>>> P
+[0, 1, 2, 3]
+
+>>> Q
+[1, 2, 3, 3]
+
+>>> A = random_matrix(GF(Integer(2)),Integer(1000),Integer(1000))
+>>> ple(A) == ple(A,'russian') == ple(A,'naive')
+True
+
+sage.matrix.matrix_mod2_dense.pluq(A, algorithm='standard', param=0)
+Return PLUQ factorization of A.
+
+INPUT:
+
+-
+A – matrix
+
+-
+algorithm – string; one of
+
+-
+'standard' asymptotically fast (default)
+
+-
+'mmpf' M4RI inspired
+
+-
+'naive' naive cubic
+
+-
+param – either k for ‘mmpf’ is chosen or matrix multiplication cutoff for 'standard' (default: 0)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.matrix_mod2_dense import pluq
+>>> A = matrix(GF(Integer(2)), Integer(4), Integer(4), [Integer(0), Integer(1), Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(0)])
+>>> A
+[0 1 0 1]
+[0 1 1 1]
+[0 0 0 1]
+[0 1 1 0]
+>>> LU, P, Q = pluq(A)
+>>> LU
+[1 0 1 0]
+[1 1 0 0]
+[0 0 1 0]
+[1 1 1 0]
+
+>>> P
+[0, 1, 2, 3]
+
+>>> Q
+[1, 2, 3, 3]
+
+sage.matrix.matrix_mod2_dense.to_png(A, filename)
+Save the matrix A to filename as a 1-bit PNG image.
+
+INPUT:
+
+-
+A – a matrix over GF(2)
+
+-
+filename – string for a file in a writable position
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.matrix_mod2_dense import from_png, to_png
+>>> A = random_matrix(GF(Integer(2)),Integer(10),Integer(10))
+>>> fn = tmp_filename()
+>>> to_png(A, fn)
+>>> B = from_png(fn)
+>>> A == B
+True
+
+sage.matrix.matrix_mod2_dense.unpickle_matrix_mod2_dense_v2(r, c, data, size, immutable=False)
+Deserialize a matrix encoded in the string s.
+
+INPUT:
+
+-
+r – number of rows of matrix
+
+-
+c – number of columns of matrix
+
+-
+s – string
+
+-
+size – length of the string s
+
+-
+immutable – boolean (default: False); whether the matrix is immutable or not
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(2)),Integer(100),Integer(101))
+>>> _, (r,c,s,s2,i) = A.__reduce__()
+>>> from sage.matrix.matrix_mod2_dense import unpickle_matrix_mod2_dense_v2
+>>> unpickle_matrix_mod2_dense_v2(r,c,s,s2,i) == A
+True
+>>> loads(dumps(A)) == A
+True

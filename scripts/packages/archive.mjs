@@ -26,12 +26,31 @@ export function archiveFiles(bytes) {
 
 export function inspectArchive(bytes, selected, expectedVersion) {
   const files = archiveFiles(bytes)
+  const verifiedUpstream = new Set()
   assert.ok(files.has('package.json'), 'Missing packed manifest')
   const manifest = JSON.parse(files.get('package.json'))
   assert.equal(manifest.name, selected.name)
   assert.equal(manifest.version, expectedVersion)
   assert.equal(manifest.repository.url, 'git+https://github.com/ECNU/EduWork.git')
   assert.equal(manifest.repository.directory, selected.directory)
+  if (selected.id === 'dsh-verymath') {
+    for (const file of ['UPSTREAM.json', 'SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'LICENSE', 'LICENSE-MIT', 'cordis.patch.yml']) {
+      assert.ok(files.has(file), `Missing VeryMath inventory or license ${file}`)
+    }
+    const upstream = JSON.parse(files.get('UPSTREAM.json'))
+    const overrides = new Map(upstream.patches.map(patch => [patch.path, patch.sha256]))
+    for (const source of upstream.sources) {
+      assert.match(source.commit, /^[0-9a-f]{40}$/)
+      for (const entry of source.files) {
+        const path = `${source.repository.split('/')[1]}/${entry.path}`
+        const name = `skills/${path}`, content = files.get(name)
+        assert.ok(content, `Missing official VeryMath resource ${name}`)
+        assert.equal(createHash('sha256').update(content).digest('hex'), overrides.get(path) ?? entry.sha256, `Official resource changed: ${name}`)
+        if (!overrides.has(path)) assert.equal(content.length, entry.size, name)
+        verifiedUpstream.add(name)
+      }
+    }
+  }
   if (manifest.license === 'MulanPSL-2.0 AND MIT') {
     // The migration is prospective: retain the historical grant and scope in
     // every standalone archive, not only in the repository's documentation.
@@ -132,11 +151,15 @@ export function inspectArchive(bytes, selected, expectedVersion) {
     }
   }
   for (const [file, content] of files) {
-    assert.ok(!/(^|\/)(node_modules|\.git|\.local|dist|test|tests)(\/|$)|\.(tgz|log|map)$/.test(file), `Unexpected packed file ${file}`)
+    // Official skills include their own tests/templates. Only exact inventoried
+    // bytes qualify, never arbitrary files under a broad vendor prefix.
+    if (!verifiedUpstream.has(file)) {
+      assert.ok(!/(^|\/)(node_modules|\.git|\.local|dist|test|tests|__pycache__)(\/|$)|\.(tgz|log|map|pyc)$/.test(file), `Unexpected packed file ${file}`)
+    }
     if (!/\.(js|mjs|ts|json|md|yml|yaml|py|ps1|txt)$/.test(file)) continue
     const text = content.toString('utf8')
     assert.ok(!/(?:ghp_|github_pat_|npm_)[A-Za-z0-9_]{30,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----/.test(text), `Credential-shaped content in ${file}`)
-    assert.ok(!/[A-Z]:[\\/]+(?:Users[\\/]+|ECNUDev)|\/Users\/[^/\s]+\//i.test(text), `Machine path in ${file}`)
+    if (!verifiedUpstream.has(file)) assert.ok(!/[A-Z]:[\\/]+(?:Users[\\/]+|ECNUDev)|\/Users\/[^/\s]+\//i.test(text), `Machine path in ${file}`)
   }
   return { manifest, files: [...files.keys()] }
 }

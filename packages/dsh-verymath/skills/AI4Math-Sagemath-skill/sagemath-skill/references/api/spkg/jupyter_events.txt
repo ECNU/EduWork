@@ -1,0 +1,63 @@
+jupyter_events: Jupyter Event System library
+
+Description
+
+Jupyter Event System library
+
+License
+
+BSD 3-Clause License
+
+Upstream Contact
+
+https://pypi.org/project/jupyter-events/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+jsonschema: Python implementation of JSON Schema
+
+-
+packaging: Core utilities for Python packages
+
+-
+python_json_logger: Python library adding a json log formatter
+
+-
+pyyaml: YAML parser and emitter for Python
+
+-
+referencing: JSON Referencing + Python
+
+-
+rfc3339_validator: A pure python RFC3339 validator
+
+-
+rfc3986_validator: Pure python rfc3986 validator
+
+-
+traitlets: Traitlets Python configuration system
+
+Version Information
+
+package-version.txt:
+
+0.12.0
+
+version_requirements.txt:
+
+jupyter-events
+
+Equivalent System Packages
+
+(none known)

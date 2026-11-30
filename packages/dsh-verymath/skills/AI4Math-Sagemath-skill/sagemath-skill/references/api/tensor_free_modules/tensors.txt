@@ -1,0 +1,8 @@
+Tensors
+
+- Base classes for reflexive modules
+- Tensor products of free modules
+- Free submodules of tensor modules defined by monoterm symmetries
+- Tensors on free modules
+- Index notation for tensors
+- Standard bases of free submodules of tensor modules defined by some monoterm symmetries

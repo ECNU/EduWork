@@ -102,6 +102,7 @@ const SKILLS_BODY = {
 
 function mockFetch(overrides: Record<string, unknown> = {}): ReturnType<typeof vi.fn> {
   const table: Record<string, unknown> = {
+    '/api/verymath/workspaces': { workspaces: [] },
     '/api/verymath/env': ENV_BODY,
     '/api/verymath/glossaries': { glossaries: [{ path: 'glossary/glossary.json', terms: 3, updatedAt: '2026-01-01' }] },
     '/api/verymath/glossary': GLOSSARY_BODY,
@@ -133,6 +134,56 @@ afterEach(() => {
 })
 
 describe('panel renders', () => {
+  it('preserves every example when only the source changes, and sends explicit empty fields', async () => {
+    const examples = [{ en: 'first', cn: '一' }, { en: 'second', cn: '二' }]
+    mockFetch({ '/api/verymath/glossary': { ...GLOSSARY_BODY, terms: [{ ...GLOSSARY_BODY.terms[0], examples, source: 'original' }] } })
+    render(React.createElement(loadPanel()))
+    fireEvent.click(screen.getByRole('button', { name: '术语库' }))
+    await screen.findByPlaceholderText(/查术语/)
+    fireEvent.click((await screen.findAllByRole('button', { name: '编辑' }))[0])
+    expect((screen.getByLabelText('例句 2 英文') as HTMLInputElement).value).toBe('second')
+    fireEvent.change(screen.getByLabelText('来源（可选）'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('子领域（逗号分隔）'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => {
+      const call = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST')
+      expect(call).toBeDefined()
+      expect(JSON.parse(String(call![1]!.body)).terms[0]).toMatchObject({ examples, source: '', field: [] })
+    })
+  })
+
+  it('saves a skill toggle and reflects the reloaded registry selection', async () => {
+    let loaded = true
+    const base = mockFetch()
+    globalThis.fetch = vi.fn(async (input, init) => {
+      if (String(input).split('?')[0] !== '/api/verymath/skills') return base(input, init)
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body))
+        expect(body).toEqual({ name: 'math-glossary', loaded: false })
+        loaded = body.loaded
+      }
+      return new Response(JSON.stringify({ writable: true, skills: [{ name: 'math-glossary', description: 'Glossary', loaded }] }))
+    }) as typeof fetch
+    render(React.createElement(loadPanel()))
+    fireEvent.click(screen.getByRole('button', { name: '技能' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'math-glossary' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'math-glossary' }) as HTMLInputElement).checked).toBe(false))
+  })
+
+  it('scopes panel reads and writes to the selected workspace', async () => {
+    const calls = mockFetch({ '/api/verymath/workspaces': { workspaces: [{ id: 'alpha', path: '/workspace/alpha' }, { id: 'beta', path: '/workspace/beta' }] } })
+    render(React.createElement(loadPanel()))
+    await screen.findByRole('option', { name: '/workspace/beta' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'VeryMath 工作区' }), { target: { value: 'beta' } })
+    fireEvent.click(screen.getByRole('button', { name: '术语库' }))
+    fireEvent.click((await screen.findAllByRole('button', { name: '编辑' }))[0])
+    fireEvent.click(screen.getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(calls.mock.calls.some(([url, init]) => String(url) === '/api/verymath/glossary/upsert?workspace=beta' && init)).toBe(true))
+    fireEvent.change(screen.getByRole('combobox', { name: 'VeryMath 工作区' }), { target: { value: 'alpha' } })
+    await waitFor(() => expect(calls.mock.calls.some(([url]) => String(url) === '/api/verymath/glossaries?workspace=alpha')).toBe(true))
+    expect(screen.queryByRole('button', { name: '保存' })).toBeNull()
+  })
+
   it('shows the environment tab with real probe rows first', async () => {
     const Panel = loadPanel()
     render(React.createElement(Panel))
@@ -303,7 +354,7 @@ describe('panel renders', () => {
 
     await waitFor(() => expect(screen.getByText('math-glossary')).toBeTruthy())
     expect(screen.getByText('构建与查询双语术语库')).toBeTruthy()
-    expect(screen.getByText('12 个文件')).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'math-glossary' })).toBeTruthy()
   })
 
   it('surfaces a route failure instead of a blank screen', async () => {

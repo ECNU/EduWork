@@ -1,0 +1,1442 @@
+Relative number fields
+
+This example constructs a quadratic extension of a quartic number field:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(4) - Integer(420)*x**Integer(2) + Integer(40000), names=('y',)); (y,) = K._first_ngens(1)
+>>> z = y**Integer(5)/Integer(11); z
+420/11*y^3 - 40000/11*y
+>>> R = PolynomialRing(K, names=('y',)); (y,) = R._first_ngens(1)
+>>> f = y**Integer(2) + y + Integer(1)
+>>> L = K.extension(f, names=('a',)); (a,) = L._first_ngens(1); L
+Number Field in a with defining polynomial y^2 + y + 1 over its base field
+>>> KL = NumberField([x**Integer(4) - Integer(420)*x**Integer(2) + Integer(40000), x**Integer(2) + x + Integer(1)], names=('b',)); (b,) = KL._first_ngens(1); KL
+Number Field in b0 with defining polynomial x^4 - 420*x^2 + 40000 over its base field
+
+We do some arithmetic in a tower of relative number fields:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(3) - Integer(2), names=('cuberoot2',)); (cuberoot2,) = K._first_ngens(1)
+>>> L = K.extension(x**Integer(3) - Integer(3), names=('cuberoot3',)); (cuberoot3,) = L._first_ngens(1)
+>>> S = L.extension(x**Integer(2) - Integer(2), names=('sqrt2',)); (sqrt2,) = S._first_ngens(1)
+>>> S
+Number Field in sqrt2 with defining polynomial x^2 - 2 over its base field
+>>> sqrt2 * cuberoot3
+cuberoot3*sqrt2
+>>> (sqrt2 + cuberoot3)**Integer(5)
+(20*cuberoot3^2 + 15*cuberoot3 + 4)*sqrt2 + 3*cuberoot3^2 + 20*cuberoot3 + 60
+>>> cuberoot2 + cuberoot3
+cuberoot3 + cuberoot2
+>>> cuberoot2 + cuberoot3 + sqrt2
+sqrt2 + cuberoot3 + cuberoot2
+>>> (cuberoot2 + cuberoot3 + sqrt2)**Integer(2)
+(2*cuberoot3 + 2*cuberoot2)*sqrt2 + cuberoot3^2 + 2*cuberoot2*cuberoot3 + cuberoot2^2 + 2
+>>> cuberoot2 + sqrt2
+sqrt2 + cuberoot2
+>>> a = S(cuberoot2); a
+cuberoot2
+>>> a.parent()
+Number Field in sqrt2 with defining polynomial x^2 - 2 over its base field
+
+Warning
+
+Doing arithmetic in towers of relative fields that depends on canonical coercions is currently VERY SLOW. It is much better to explicitly coerce all elements into a common field, then do arithmetic with them there (which is quite fast).
+
+AUTHORS:
+
+-
+William Stein (2004, 2005): initial version
+
+-
+Steven Sivek (2006-05-12): added support for relative extensions
+
+-
+William Stein (2007-09-04): major rewrite and documentation
+
+-
+Robert Bradshaw (2008-10): specified embeddings into ambient fields
+
+-
+Nick Alexander (2009-01): modernized coercion implementation
+
+-
+Robert Harron (2012-08): added is_CM_extension
+
+-
+Julian Rüth (2014-04): absolute number fields are unique parents
+
+sage.rings.number_field.number_field_rel.NumberField_extension_v1(base_field, poly, name, latex_name, canonical_embedding=None)
+alias of NumberField_relative_v1().
+
+class sage.rings.number_field.number_field_rel.NumberField_relative(base, polynomial, name, latex_name=None, names=None, check=True, embedding=None, structure=None)
+Bases: NumberField_generic
+
+INPUT:
+
+-
+base – the base field
+
+-
+polynomial – a polynomial which must be defined in the ring \(K[x]\), where \(K\) is the base field
+
+-
+name – string; the variable name
+
+-
+latex_name – string or None (default: None); variable name for latex printing
+
+-
+check – boolean (default: True); whether to check irreducibility of polynomial
+
+-
+embedding – currently not supported, must be None
+
+-
+structure – an instance of structure.NumberFieldStructure or None (default: None), provides additional information about this number field, e.g., the absolute number field from which it was created
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(3) - Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> t = polygen(K)
+>>> L = K.extension(t**Integer(2) + t + a, names=('b',)); (b,) = L._first_ngens(1); L
+Number Field in b with defining polynomial x^2 + x + a over its base field
+
+absolute_base_field()
+Return the base field of this relative extension, but viewed as an absolute field over \(\QQ\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(2), x**Integer(3) + Integer(3), x**Integer(3) + Integer(2)], names=('a', 'b', 'c',)); (a, b, c,) = K._first_ngens(3)
+>>> K
+Number Field in a with defining polynomial x^2 + 2 over its base field
+>>> K.base_field()
+Number Field in b with defining polynomial x^3 + 3 over its base field
+>>> K.absolute_base_field()[Integer(0)]
+Number Field in a0 with defining polynomial x^9 + 3*x^6 + 165*x^3 + 1
+>>> K.base_field().absolute_field('z')
+Number Field in z with defining polynomial x^9 + 3*x^6 + 165*x^3 + 1
+
+absolute_degree()
+The degree of this relative number field over the rational field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) - Integer(17), x**Integer(3) - Integer(2)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.absolute_degree()
+6
+
+absolute_different()
+Return the absolute different of this relative number field \(L\), as an ideal of \(L\). To get the relative different of \(L/K\), use relative_different().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> t = K['t'].gen()
+>>> L = K.extension(t**Integer(4) - i, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.absolute_different()
+Fractional ideal (8)
+
+absolute_discriminant(v=None)
+Return the absolute discriminant of this relative number field or if v is specified, the determinant of the trace pairing on the elements of the list v.
+
+INPUT:
+
+-
+v – (optional) list of element of this relative number field
+
+OUTPUT: integer if v is omitted, and Rational otherwise
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> t = K['t'].gen()
+>>> L = K.extension(t**Integer(4) - i, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.absolute_discriminant()
+16777216
+>>> L.absolute_discriminant([(b + i)**j for j in range(Integer(8))])
+61911970349056
+
+absolute_field(names)
+Return self as an absolute number field.
+
+INPUT:
+
+-
+names – string; name of generator of the absolute field
+
+OUTPUT: an absolute number field \(K\) that is isomorphic to this field
+
+Also, K.structure() returns from_K and to_K, where from_K is an isomorphism from \(K\) to self and to_K is an isomorphism from self to \(K\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> L = K.absolute_field(names=('xyz',)); (xyz,) = L._first_ngens(1); L
+Number Field in xyz with defining polynomial x^8 + 8*x^6 + 30*x^4 - 40*x^2 + 49
+>>> L = K.absolute_field(names=('c',)); (c,) = L._first_ngens(1); L
+Number Field in c with defining polynomial x^8 + 8*x^6 + 30*x^4 - 40*x^2 + 49
+
+>>> from_L, to_L = L.structure()
+>>> from_L
+Isomorphism map:
+  From: Number Field in c with defining polynomial
+        x^8 + 8*x^6 + 30*x^4 - 40*x^2 + 49
+  To:   Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> from_L(c)
+a - b
+>>> to_L
+Isomorphism map:
+  From: Number Field in a with defining polynomial x^4 + 3 over its base field
+  To:   Number Field in c with defining polynomial
+        x^8 + 8*x^6 + 30*x^4 - 40*x^2 + 49
+>>> to_L(a)
+-5/182*c^7 - 87/364*c^5 - 185/182*c^3 + 323/364*c
+>>> to_L(b)
+-5/182*c^7 - 87/364*c^5 - 185/182*c^3 - 41/364*c
+>>> to_L(a)**Integer(4)
+-3
+>>> to_L(b)**Integer(2)
+-2
+
+absolute_generator()
+Return the chosen generator over \(\QQ\) for this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> y = polygen(QQ,'y')
+>>> k = NumberField([y**Integer(2) + Integer(2), y**Integer(4) + Integer(3)], names=('a',)); (a,) = k._first_ngens(1)
+>>> g = k.absolute_generator(); g
+a0 - a1
+>>> g.minpoly()
+x^2 + 2*a1*x + a1^2 + 2
+>>> g.absolute_minpoly()
+x^8 + 8*x^6 + 30*x^4 - 40*x^2 + 49
+
+absolute_polynomial()
+Return the polynomial over \(\QQ\) that defines this field as an extension of the rational numbers.
+
+Note
+
+The absolute polynomial of a relative number field is chosen to be equal to the defining polynomial of the underlying PARI absolute number field (it cannot be specified by the user). In particular, it is always a monic polynomial with integral coefficients. On the other hand, the defining polynomial of an absolute number field and the relative polynomial of a relative number field are in general different from their PARI counterparts.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField([x**Integer(2) + Integer(1), x**Integer(3) + x + Integer(1)], names=('a', 'b',)); (a, b,) = k._first_ngens(2); k
+Number Field in a with defining polynomial x^2 + 1 over its base field
+>>> k.absolute_polynomial()
+x^6 + 5*x^4 - 2*x^3 + 4*x^2 + 4*x + 1
+
+An example comparing the various defining polynomials to their PARI counterparts:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField([x**Integer(2) + Integer(1)/Integer(3), x**Integer(2) + Integer(1)/Integer(4)], names=('a', 'c',)); (a, c,) = k._first_ngens(2)
+>>> k.absolute_polynomial()
+x^4 - x^2 + 1
+>>> k.pari_polynomial()
+x^4 - x^2 + 1
+>>> k.base_field().absolute_polynomial()
+x^2 + 1/4
+>>> k.pari_absolute_base_polynomial()
+y^2 + 4
+>>> k.relative_polynomial()
+x^2 + 1/3
+>>> k.pari_relative_polynomial()
+x^2 + Mod(-1/2*y, y^2 + 4)*x - 1
+
+absolute_polynomial_ntl()
+Return defining polynomial of this number field as a pair, an ntl polynomial and a denominator.
+
+This is used mainly to implement some internal arithmetic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> NumberField(x**Integer(2) + (Integer(2)/Integer(3))*x - Integer(9)/Integer(17),'a').absolute_polynomial_ntl()
+([-27 34 51], 51)
+
+absolute_vector_space(base=None, *args, **kwds)
+Return vector space over \(\QQ\) of self and isomorphisms from the vector space to self and in the other direction.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(3) + Integer(3), x**Integer(3) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^3 + 3 over its base field
+>>> V,from_V,to_V = K.absolute_vector_space(); V
+Vector space of dimension 9 over Rational Field
+>>> from_V
+Isomorphism map:
+  From: Vector space of dimension 9 over Rational Field
+  To:   Number Field in a with defining polynomial x^3 + 3 over its base field
+>>> to_V
+Isomorphism map:
+  From: Number Field in a with defining polynomial x^3 + 3 over its base field
+  To:   Vector space of dimension 9 over Rational Field
+>>> c = (a+Integer(1))**Integer(5); c
+7*a^2 - 10*a - 29
+>>> to_V(c)
+(-29, -712/9, 19712/45, 0, -14/9, 364/45, 0, -4/9, 119/45)
+>>> from_V(to_V(c))
+7*a^2 - 10*a - 29
+>>> from_V(Integer(3)*to_V(b))
+3*b
+
+automorphisms()
+Compute all Galois automorphisms of self over the base field. This is different from computing the embeddings of self into self; there, automorphisms that do not fix the base field are considered.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(10000), x**Integer(2) + x + Integer(50)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^2 + 10000 over its base field
+>>> K.automorphisms()
+[Relative number field endomorphism of Number Field in a with defining polynomial x^2 + 10000 over its base field
+   Defn: a |--> a
+         b |--> b,
+ Relative number field endomorphism of Number Field in a with defining polynomial x^2 + 10000 over its base field
+   Defn: a |--> -a
+         b |--> b]
+>>> rho, tau = K.automorphisms()
+>>> tau(a)
+-a
+>>> tau(b) == b
+True
+
+>>> L = NumberField([x**Integer(2) + x + Integer(50), x**Integer(2) + Integer(10000), ], names=('b', 'a',)); (b, a,) = L._first_ngens(2); L
+Number Field in b with defining polynomial x^2 + x + 50 over its base field
+>>> L.automorphisms()
+[Relative number field endomorphism of Number Field in b with defining polynomial x^2 + x + 50 over its base field
+   Defn: b |--> b
+         a |--> a,
+ Relative number field endomorphism of Number Field in b with defining polynomial x^2 + x + 50 over its base field
+   Defn: b |--> -b - 1
+         a |--> a]
+>>> rho, tau = L.automorphisms()
+>>> tau(a) == a
+True
+>>> tau(b)
+-b - 1
+
+>>> PQ = QQ['X']; (X,) = PQ._first_ngens(1)
+>>> F = NumberField([X**Integer(2) - Integer(2), X**Integer(2) - Integer(3)], names=('a', 'b',)); (a, b,) = F._first_ngens(2)
+>>> PF = F['Y']; (Y,) = PF._first_ngens(1)
+>>> K = F.extension(Y**Integer(2) - (Integer(1) + a)*(a + b)*a*b, names=('c',)); (c,) = K._first_ngens(1)
+>>> K.automorphisms()
+[Relative number field endomorphism of Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+   Defn: c |--> c
+         a |--> a
+         b |--> b,
+ Relative number field endomorphism of Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+   Defn: c |--> -c
+         a |--> a
+         b |--> b]
+
+base_field()
+Return the base field of this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField([x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = k._first_ngens(1)
+>>> R = k['z']; (z,) = R._first_ngens(1)
+>>> L = NumberField(z**Integer(3) + a, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.base_field()
+Number Field in a with defining polynomial x^3 + x + 1
+>>> L.base_field() is k
+True
+
+This is very useful because the print representation of a relative field doesn’t describe the base field.:
+
+Python
+>>> from sage.all import *
+>>> L
+Number Field in b with defining polynomial z^3 + a over its base field
+
+base_ring()
+This is exactly the same as base_field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField([x**Integer(2) + Integer(1), x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = k._first_ngens(1)
+>>> k.base_ring()
+Number Field in a1 with defining polynomial x^3 + x + 1
+>>> k.base_field()
+Number Field in a1 with defining polynomial x^3 + x + 1
+
+change_names(names)
+Return relative number field isomorphic to self but with the given generator names.
+
+INPUT:
+
+-
+names – number of names should be at most the number of generators of self, i.e., the number of steps in the tower of relative fields.
+
+Also, K.structure() returns from_K and to_K, where from_K is an isomorphism from \(K\) to self and to_K is an isomorphism from self to \(K\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> L = K.change_names(names=('c', 'd',)); (c, d,) = L._first_ngens(2)
+>>> L
+Number Field in c with defining polynomial x^4 + 3 over its base field
+>>> L.base_field()
+Number Field in d with defining polynomial x^2 + 2
+
+An example with a 3-level tower:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField([x**Integer(2) + Integer(17), x**Integer(2) + x + Integer(1), x**Integer(3) - Integer(2)], names=('a', 'b', 'c',)); (a, b, c,) = K._first_ngens(3); K
+Number Field in a with defining polynomial x^2 + 17 over its base field
+>>> L = K.change_names(names=('m', 'n', 'r',)); (m, n, r,) = L._first_ngens(3)
+>>> L
+Number Field in m with defining polynomial x^2 + 17 over its base field
+>>> L.base_field()
+Number Field in n with defining polynomial x^2 + x + 1 over its base field
+>>> L.base_field().base_field()
+Number Field in r with defining polynomial x^3 - 2
+
+And a more complicated example:
+
+Python
+>>> from sage.all import *
+>>> PQ = QQ['X']; (X,) = PQ._first_ngens(1)
+>>> F = NumberField([X**Integer(2) - Integer(2), X**Integer(2) - Integer(3)], names=('a', 'b',)); (a, b,) = F._first_ngens(2)
+>>> PF = F['Y']; (Y,) = PF._first_ngens(1)
+>>> K = F.extension(Y**Integer(2) - (Integer(1) + a)*(a + b)*a*b, names=('c',)); (c,) = K._first_ngens(1)
+>>> L = K.change_names(names=('m', 'n', 'r',)); (m, n, r,) = L._first_ngens(3); L
+Number Field in m with defining polynomial
+ x^2 + (-2*r - 3)*n - 2*r - 6 over its base field
+>>> L.structure()
+(Isomorphism given by variable name change map:
+  From: Number Field in m with defining polynomial
+        x^2 + (-2*r - 3)*n - 2*r - 6 over its base field
+  To:   Number Field in c with defining polynomial
+        Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field,
+ Isomorphism given by variable name change map:
+  From: Number Field in c with defining polynomial
+        Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+  To:   Number Field in m with defining polynomial
+        x^2 + (-2*r - 3)*n - 2*r - 6 over its base field)
+
+composite_fields(other, names=None, both_maps=False, preserve_embedding=True)
+List of all possible composite number fields formed from self and other, together with (optionally) embeddings into the compositum; see the documentation for both_maps below.
+
+Since relative fields do not have ambient embeddings, preserve_embedding has no effect. In every case all possible composite number fields are returned.
+
+INPUT:
+
+-
+other – a number field
+
+-
+names – generator name for composite fields
+
+-
+both_maps – boolean (default: False); if True, return quadruples (\(F\), self_into_F,``other_into_F, \(k\)) such that self_into_F maps self into \(F\), other_into_F maps other into \(F\). For relative number fields, \(k\) is always None.
+
+-
+preserve_embedding – boolean (default: True); has no effect, but is kept for compatibility with the absolute version of this, method. In every case the list of all possible compositums is returned.
+
+OUTPUT: list of the composite fields, possibly with maps
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(5), x**Integer(2) - Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2)
+>>> L = NumberField([x**Integer(2) + Integer(5), x**Integer(2) - Integer(3)], names=('c', 'd',)); (c, d,) = L._first_ngens(2)
+>>> K.composite_fields(L, 'e')
+[Number Field in e with defining polynomial
+  x^8 - 24*x^6 + 464*x^4 + 3840*x^2 + 25600]
+>>> K.composite_fields(L, 'e', both_maps=True)
+[[Number Field in e with defining polynomial
+   x^8 - 24*x^6 + 464*x^4 + 3840*x^2 + 25600,
+  Relative number field morphism:
+    From: Number Field in a with defining polynomial x^2 + 5 over its base field
+    To:   Number Field in e with defining polynomial
+          x^8 - 24*x^6 + 464*x^4 + 3840*x^2 + 25600
+    Defn: a |--> -9/66560*e^7 + 11/4160*e^5 - 241/4160*e^3 - 101/104*e
+          b |--> -21/166400*e^7 + 73/20800*e^5 - 779/10400*e^3 + 7/260*e,
+  Relative number field morphism:
+    From: Number Field in c with defining polynomial x^2 + 5 over its base field
+    To:   Number Field in e with defining polynomial
+          x^8 - 24*x^6 + 464*x^4 + 3840*x^2 + 25600
+    Defn: c |--> -9/66560*e^7 + 11/4160*e^5 - 241/4160*e^3 - 101/104*e
+          d |--> -3/25600*e^7 + 7/1600*e^5 - 147/1600*e^3 + 1/40*e,
+  None]]
+
+defining_polynomial()
+Return the defining polynomial of this relative number field.
+
+This is exactly the same as relative_polynomial().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = CyclotomicField(Integer(5), names=('z',)); (z,) = C._first_ngens(1)
+>>> PC = C['X']; (X,) = PC._first_ngens(1)
+>>> K = C.extension(X**Integer(2) + X + z, names=('a',)); (a,) = K._first_ngens(1); K
+Number Field in a with defining polynomial X^2 + X + z over its base field
+>>> K.defining_polynomial()
+X^2 + X + z
+
+degree()
+The degree, unqualified, of a relative number field is deliberately not implemented, so that a user cannot mistake the absolute degree for the relative degree, or vice versa.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) - Integer(17), x**Integer(3) - Integer(2)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.degree()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field
+you must use relative_degree or absolute_degree as appropriate
+
+different()
+The different, unqualified, of a relative number field is deliberately not implemented, so that a user cannot mistake the absolute different for the relative different, or vice versa.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) + x + Integer(1), x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.different()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field you must use
+relative_different or absolute_different as appropriate
+
+disc()
+The discriminant, unqualified, of a relative number field is deliberately not implemented, so that a user cannot mistake the absolute discriminant for the relative discriminant, or vice versa.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) + x + Integer(1), x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.disc()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field you must use
+relative_discriminant or absolute_discriminant as appropriate
+
+discriminant()
+The discriminant, unqualified, of a relative number field is deliberately not implemented, so that a user cannot mistake the absolute discriminant for the relative discriminant, or vice versa.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) + x + Integer(1), x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.discriminant()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field you must use
+relative_discriminant or absolute_discriminant as appropriate
+
+embeddings(K)
+Compute all field embeddings of the relative number field self into the field \(K\) (which need not even be a number field, e.g., it could be the complex numbers). This will return an identical result when given \(K\) as input again.
+
+If possible, the most natural embedding of self into \(K\) is put first in the list.
+
+INPUT:
+
+-
+K – a field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(3) - Integer(2), x**Integer(2) + Integer(1)], names=('a', 'b',)); (a, b,) = K._first_ngens(2)
+>>> f = K.embeddings(ComplexField(Integer(58))); f
+[Relative number field morphism:
+   From: Number Field in a with defining polynomial x^3 - 2 over its base field
+   To:   Complex Field with 58 bits of precision
+   Defn: a |--> -0.62996052494743676 - 1.0911236359717214*I
+         b |--> -1.9428902930940239e-16 + 1.0000000000000000*I,
+ ...
+ Relative number field morphism:
+   From: Number Field in a with defining polynomial x^3 - 2 over its base field
+   To:   Complex Field with 58 bits of precision
+   Defn: a |--> 1.2599210498948731
+         b |--> -0.99999999999999999*I]
+>>> f[Integer(0)](a)**Integer(3)
+2.0000000000000002 - 8.6389229103644993e-16*I
+>>> f[Integer(0)](b)**Integer(2)
+-1.0000000000000001 - 3.8857805861880480e-16*I
+>>> f[Integer(0)](a+b)
+-0.62996052494743693 - 0.091123635971721295*I
+
+free_module(base=None, basis=None, map=True)
+Return a vector space over a specified subfield that is isomorphic to this number field, together with the isomorphisms in each direction.
+
+INPUT:
+
+-
+base – a subfield
+
+-
+basis – (optional) a list of elements giving a basis over the subfield
+
+-
+map – (default: True) whether to return isomorphisms to and from the vector space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(2), x**Integer(3) + Integer(2), x**Integer(3) + Integer(3)], names=('a', 'b', 'c',)); (a, b, c,) = K._first_ngens(3); K
+Number Field in a with defining polynomial x^2 + 2 over its base field
+>>> V, from_V, to_V = K.free_module()
+>>> to_V(K.gen(0))
+(0, 1)
+>>> W, from_W, to_W = K.free_module(base=QQ)
+>>> w = to_W(K.gen(0)); len(w)
+18
+>>> w[Integer(0)]
+-127917622658689792301282/48787705559800061938765
+
+galois_closure(names=None)
+Return the absolute number field \(K\) that is the Galois closure of this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> K.galois_closure('c')                                                 # needs sage.groups
+Number Field in c with defining polynomial x^16 + 16*x^14 + 28*x^12
+ + 784*x^10 + 19846*x^8 - 595280*x^6 + 2744476*x^4 + 3212848*x^2 + 29953729
+
+gen(n=0)
+Return the \(n\)-th generator of this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> K.gens()
+(a, b)
+>>> K.gen(Integer(0))
+a
+
+gens()
+Return the generators of this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> K.gens()
+(a, b)
+
+is_CM_extension()
+Return True is this is a CM extension.
+
+This means a totally imaginary quadratic extension of a totally real field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> F = NumberField(x**Integer(2) - Integer(5), names=('a',)); (a,) = F._first_ngens(1)
+>>> K = F.extension(x**Integer(2) + Integer(7), names=('z',)); (z,) = K._first_ngens(1)
+>>> K.is_CM_extension()
+True
+>>> K = CyclotomicField(Integer(7))
+>>> K_rel = K.relativize(K.gen() + K.gen()**(-Integer(1)), 'z')
+>>> K_rel.is_CM_extension()
+True
+>>> F = CyclotomicField(Integer(3))
+>>> K = F.extension(x**Integer(3) - Integer(2), names=('z',)); (z,) = K._first_ngens(1)
+>>> K.is_CM_extension()
+False
+
+A CM field \(K\) such that \(K/F\) is not a CM extension
+
+Python
+>>> from sage.all import *
+>>> F = NumberField(x**Integer(2) + Integer(1), names=('a',)); (a,) = F._first_ngens(1)
+>>> K = F.extension(x**Integer(2) - Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> K.is_CM_extension()
+False
+>>> K.is_CM()
+True
+
+is_absolute()
+Return False, since this is not an absolute field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> K.is_absolute()
+False
+>>> K.is_relative()
+True
+
+is_free(proof=None)
+Determine whether or not \(L/K\) is free.
+
+This means that \(\mathcal{O}_L\) is a free \(\mathcal{O}_K\)-module.
+
+INPUT:
+
+-
+proof – (default: True)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(QQ)
+>>> K = NumberField(x**Integer(2) + Integer(6), names=('a',)); (a,) = K._first_ngens(1)
+>>> x = polygen(K)
+>>> L = K.extension(x**Integer(2) + Integer(3), names=('b',)); (b,) = L._first_ngens(1)# extend by x^2+3
+>>> L.is_free()
+False
+
+is_galois()
+For a relative number field, is_galois() is deliberately not implemented, since it is not clear whether this would mean “Galois over \(\QQ\)” or “Galois over the given base field”.
+
+Use either is_galois_absolute() or is_galois_relative(), respectively.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField([x**Integer(3) - Integer(2), x**Integer(2) + x + Integer(1)], names=('a',)); (a,) = k._first_ngens(1)
+>>> k.is_galois()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field L you must use
+either L.is_galois_relative() or L.is_galois_absolute() as appropriate
+
+is_galois_absolute()
+Return True if for this relative extension \(L/K\), \(L\) is a Galois extension of \(\QQ\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(3) - Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> y = polygen(K); L = K.extension(y**Integer(2) - a, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.is_galois_absolute()                                                # needs sage.groups
+False
+
+is_galois_relative()
+Return True if for this relative extension \(L/K\), \(L\) is a Galois extension of \(K\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(3) - Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> y = polygen(K)
+>>> L = K.extension(y**Integer(2) - a, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.is_galois_relative()
+True
+>>> M = K.extension(y**Integer(3) - a, names=('c',)); (c,) = M._first_ngens(1)
+>>> M.is_galois_relative()
+False
+
+The next example previously gave a wrong result; see Issue #9390:
+
+Python
+>>> from sage.all import *
+>>> F = NumberField([x**Integer(2) - Integer(2), x**Integer(2) - Integer(3)], names=('a', 'b',)); (a, b,) = F._first_ngens(2)
+>>> F.is_galois_relative()
+True
+
+is_isomorphic_relative(other, base_isom=None)
+For this relative extension \(L/K\) and another relative extension \(M/K\), return True if there is a \(K\)-linear isomorphism from \(L\) to \(M\). More generally, other can be a relative extension \(M/K^\prime\) with base_isom an isomorphism from \(K\) to \(K^\prime\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(6) + x**Integer(3) + Integer(1), names=('z9',)); (z9,) = K._first_ngens(1)
+>>> R = PolynomialRing(K, names=('z',)); (z,) = R._first_ngens(1)
+>>> m1 = Integer(3)*z9**Integer(4) - Integer(4)*z9**Integer(3) - Integer(4)*z9**Integer(2) + Integer(3)*z9 - Integer(8)
+>>> L1 = K.extension(z**Integer(2) - m1, 'b1')
+
+>>> G = K.galois_group(); gamma = G.gen()
+>>> m2 = (gamma**Integer(2))(m1)
+>>> L2 = K.extension(z**Integer(2) - m2, 'b2')
+>>> L1.is_isomorphic_relative(L2)
+False
+>>> L1.is_isomorphic(L2)
+True
+
+>>> L3 = K.extension(z**Integer(4) - m1, 'b3')
+>>> L1.is_isomorphic_relative(L3)
+False
+
+If we have two extensions over different, but isomorphic, bases, we can compare them by letting base_isom be an isomorphism from self’s base field to other’s base field:
+
+Python
+>>> from sage.all import *
+>>> Kcyc = CyclotomicField(Integer(9), names=('zeta9',)); (zeta9,) = Kcyc._first_ngens(1)
+>>> Rcyc = PolynomialRing(Kcyc, names=('zcyc',)); (zcyc,) = Rcyc._first_ngens(1)
+>>> phi1 = K.hom([zeta9])
+>>> m1cyc = phi1(m1)
+>>> L1cyc = Kcyc.extension(zcyc**Integer(2) - m1cyc, 'b1cyc')
+>>> L1.is_isomorphic_relative(L1cyc, base_isom=phi1)
+True
+
+>>> L2.is_isomorphic_relative(L1cyc, base_isom=phi1)
+False
+>>> phi2 = K.hom([phi1((gamma**(-Integer(2)))(z9))])
+>>> L1.is_isomorphic_relative(L1cyc, base_isom=phi2)
+False
+>>> L2.is_isomorphic_relative(L1cyc, base_isom=phi2)
+True
+
+Omitting base_isom raises a ValueError when the base fields are not identical:
+
+Python
+>>> from sage.all import *
+>>> L1.is_isomorphic_relative(L1cyc)
+Traceback (most recent call last):
+...
+ValueError: other does not have the same base field as self,
+so an isomorphism from self's base_field to other's base_field
+must be provided using the base_isom parameter.
+
+The parameter base_isom can also be used to check if the relative extensions are Galois conjugate:
+
+Python
+>>> from sage.all import *
+>>> for g in G:                                                           # needs sage.groups
+...   if L1.is_isomorphic_relative(L2, g.as_hom()):
+...       print(g.as_hom())
+Ring endomorphism of Number Field in z9 with defining polynomial x^6 + x^3 + 1
+  Defn: z9 |--> z9^4
+
+lift_to_base(element)
+Lift an element of this extension into the base field if possible, or raise a ValueError if it is not possible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ)
+>>> K = NumberField(x**Integer(3) - Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - a, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.lift_to_base(b**Integer(4))
+a^2
+>>> L.lift_to_base(b**Integer(6))
+2
+>>> L.lift_to_base(Integer(355)/Integer(113))
+355/113
+>>> L.lift_to_base(b)
+Traceback (most recent call last):
+...
+ValueError: The element b is not in the base field
+
+logarithmic_embedding(prec=53)
+Return the morphism of self under the logarithmic embedding in the category Set.
+
+The logarithmic embedding is defined as a map from the relative number field self to \(\RR^n\).
+
+It is defined under Definition 4.9.6 in [Coh1993].
+
+INPUT:
+
+-
+prec – desired floating point precision
+
+OUTPUT: the morphism of self under the logarithmic embedding in the category Set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = CyclotomicField(Integer(3), names=('k',)); (k,) = K._first_ngens(1)
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> L = K.extension(x**Integer(5) + Integer(5), names=('l',)); (l,) = L._first_ngens(1)
+>>> f = L.logarithmic_embedding()
+>>> f(Integer(0))
+(-1, -1, -1, -1, -1)
+>>> f(Integer(5))
+(3.21887582486820, 3.21887582486820, 3.21887582486820,
+3.21887582486820, 3.21887582486820)
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(2) + Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> t = K['t'].gen()
+>>> L = K.extension(t**Integer(4) - i, names=('a',)); (a,) = L._first_ngens(1)
+>>> f = L.logarithmic_embedding()
+>>> f(Integer(0))
+(-1, -1, -1, -1, -1, -1, -1, -1)
+>>> f(Integer(3))
+(2.19722457733622, 2.19722457733622, 2.19722457733622, 2.19722457733622,
+2.19722457733622, 2.19722457733622, 2.19722457733622, 2.19722457733622)
+
+ngens()
+Return the number of generators of this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> K.gens()
+(a, b)
+>>> K.ngens()
+2
+
+number_of_roots_of_unity()
+Return the number of roots of unity in this relative field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + x + Integer(1), x**Integer(4) + Integer(1)], names=('a', 'b',)); (a, b,) = K._first_ngens(2)
+>>> K.number_of_roots_of_unity()
+24
+
+order(*gens, **kwds)
+Return the order with given ring generators in the maximal order of this number field.
+
+INPUT:
+
+-
+gens – list of elements of self; if no generators are given, just returns the cardinality of this number field (\(\infty\)) for consistency.
+
+-
+check_is_integral – boolean (default: True); whether to check that each generator is integral
+
+-
+check_rank – boolean (default: True); whether to check that the ring generated by gens is of full rank
+
+-
+allow_subfield – boolean (default: False); if True and the generators do not generate an order, i.e., they generate a subring of smaller rank, instead of raising an error, return an order in a smaller number field.
+
+The check_is_integral and check_rank inputs must be given as explicit keyword arguments.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P3 = QQ[Integer(2)**(Integer(1)/Integer(2)), Integer(2)**(Integer(1)/Integer(3)), Integer(3)**(Integer(1)/Integer(2))]; (a, b, c,) = P3._first_ngens(3)
+>>> R = P3.order([a,b,c]); R                                              # not tested (83s, 2GB memory)
+Relative Order generated by
+ [((-36372*sqrt3 + 371270)*a^2 + (-89082*sqrt3 + 384161)*a - 422504*sqrt3 - 46595)*sqrt2 + (303148*sqrt3 - 89080)*a^2 + (313664*sqrt3 - 218211)*a - 38053*sqrt3 - 1034933,
+  ((-65954*sqrt3 + 323491)*a^2 + (-110591*sqrt3 + 350011)*a - 351557*sqrt3 + 77507)*sqrt2 + (264138*sqrt3 - 161552)*a^2 + (285784*sqrt3 - 270906)*a + 63287*sqrt3 - 861151,
+  ((-89292*sqrt3 + 406648)*a^2 + (-137274*sqrt3 + 457033)*a - 449503*sqrt3 + 102712)*sqrt2 + (332036*sqrt3 - 218718)*a^2 + (373172*sqrt3 - 336261)*a + 83862*sqrt3 - 1101079,
+  ((-164204*sqrt3 + 553344)*a^2 + (-225111*sqrt3 + 646064)*a - 594724*sqrt3 + 280879)*sqrt2 + (451819*sqrt3 - 402227)*a^2 + (527524*sqrt3 - 551431)*a + 229346*sqrt3 - 1456815,
+  ((-73815*sqrt3 + 257278)*a^2 + (-102896*sqrt3 + 298046)*a - 277080*sqrt3 + 123726)*sqrt2 + (210072*sqrt3 - 180812)*a^2 + (243357*sqrt3 - 252052)*a + 101026*sqrt3 - 678718]
+ in Number Field in sqrt2 with defining polynomial x^2 - 2 over its base field
+
+>>> P2 = QQ[Integer(2)**(Integer(1)/Integer(2)), Integer(2)**(Integer(1)/Integer(3))]; (u, v,) = P2._first_ngens(2)# needs sage.symbolic
+>>> R = P2.order([u,v]); R                                                # needs sage.symbolic
+Relative Order generated by [(6*a^2 - a - 1)*sqrt2 + 4*a^2 - 6*a - 9, sqrt2 - a]
+ in Number Field in sqrt2 with defining polynomial x^2 - 2 over its base field
+
+The base ring of an order in a relative extension is still \(\ZZ\):
+
+Python
+>>> from sage.all import *
+>>> R.base_ring()                                                         # needs sage.symbolic
+Integer Ring
+
+One must give enough generators to generate a ring of finite index in the maximal order:
+
+Python
+>>> from sage.all import *
+>>> P3.order([a, b])                                                      # needs sage.symbolic
+Traceback (most recent call last):
+...
+ValueError: the rank of the span of gens is wrong
+
+pari_absolute_base_polynomial()
+Return the PARI polynomial defining the absolute base field, in y.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ)
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(2), x**Integer(2) + Integer(3)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^2 + 2 over its base field
+>>> K.pari_absolute_base_polynomial()
+y^2 + 3
+>>> type(K.pari_absolute_base_polynomial())
+<class 'cypari2.gen.Gen'>
+>>> z = ZZ['z'].gen(0)
+>>> K = NumberField([z**Integer(2) + Integer(2), z**Integer(2) + Integer(3), z**Integer(2) + Integer(5)], names=('a', 'b', 'c',)); (a, b, c,) = K._first_ngens(3); K
+Number Field in a with defining polynomial z^2 + 2 over its base field
+>>> K.pari_absolute_base_polynomial()
+y^4 + 16*y^2 + 4
+>>> K.base_field()
+Number Field in b with defining polynomial z^2 + 3 over its base field
+>>> len(QQ['y'](K.pari_absolute_base_polynomial()).roots(K.base_field()))
+4
+>>> type(K.pari_absolute_base_polynomial())
+<class 'cypari2.gen.Gen'>
+
+pari_relative_polynomial()
+Return the PARI relative polynomial associated to this number field.
+
+This is always a polynomial in \(x\) and \(y\), suitable for PARI’s pari:rnfinit function. Notice that if this is a relative extension of a relative extension, the base field is the absolute base field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField(x**Integer(2) + Integer(1), names=('i',)); (i,) = k._first_ngens(1)
+>>> m = k.extension(k['w']([i,Integer(0),Integer(1)]), names=('z',)); (z,) = m._first_ngens(1)
+>>> m
+Number Field in z with defining polynomial w^2 + i over its base field
+>>> m.pari_relative_polynomial()
+Mod(1, y^2 + 1)*x^2 + Mod(y, y^2 + 1)
+
+>>> l = m.extension(m['t'].gen(0)**Integer(2) + z, names=('t',)); (t,) = l._first_ngens(1)
+>>> l.pari_relative_polynomial()
+Mod(1, y^4 + 1)*x^2 + Mod(y, y^4 + 1)
+
+pari_rnf()
+Return the PARI relative number field object associated to this relative extension.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a',)); (a,) = k._first_ngens(1)
+>>> k.pari_rnf()
+[x^4 + 3, [364, -10*x^7 - 87*x^5 - 370*x^3 - 41*x], [108, 3], ...]
+
+places(all_complex=False, prec=None)
+Return the collection of all infinite places of self.
+
+By default, this returns the set of real places as homomorphisms into RIF first, followed by a choice of one of each pair of complex conjugate homomorphisms into CIF.
+
+On the other hand, if prec is not None, we simply return places into RealField(prec) and ComplexField(prec) (or RDF, CDF if prec=53).
+
+There is an optional flag all_complex, which defaults to False. If all_complex is True, then the real embeddings are returned as embeddings into CIF instead of RIF.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> L = NumberFieldTower([x**Integer(2) - Integer(5), x**Integer(3) + x + Integer(3)], names=('b', 'c',)); (b, c,) = L._first_ngens(2)
+>>> L.places()                                                            # needs sage.libs.linbox
+[Relative number field morphism:
+   From: Number Field in b with defining polynomial x^2 - 5 over its base field
+   To:   Real Field with 106 bits of precision
+   Defn: b |--> -2.236067977499789696409173668431
+         c |--> -1.213411662762229634132131377317,
+ Relative number field morphism:
+   From: Number Field in b with defining polynomial x^2 - 5 over its base field
+   To:   Real Field with 106 bits of precision
+   Defn: b |--> 2.236067977499789696411548005367
+         c |--> -1.213411662762229634130492421800,
+ Relative number field morphism:
+   From: Number Field in b with defining polynomial x^2 - 5 over its base field
+   To:   Complex Field with 53 bits of precision
+   Defn: b |--> -2.23606797749979 - 2.22044604925031e-16*I
+         c |--> 0.606705831381115 - 1.45061224918844*I,
+ Relative number field morphism:
+   From: Number Field in b with defining polynomial x^2 - 5 over its base field
+   To:   Complex Field with 53 bits of precision
+   Defn: b |--> 2.23606797749979 - 4.44089209850063e-16*I
+         c |--> 0.606705831381115 - 1.45061224918844*I]
+
+polynomial()
+For a relative number field, polynomial() is deliberately not implemented. Either relative_polynomial() or absolute_polynomial() must be used.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) + x + Integer(1), x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.polynomial()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field L you must use either
+L.relative_polynomial() or L.absolute_polynomial() as appropriate
+
+relative_degree()
+Return the relative degree of this relative number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) - Integer(17), x**Integer(3) - Integer(2)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.relative_degree()
+2
+
+relative_different()
+Return the relative different of this extension \(L/K\) as an ideal of \(L\). If you want the absolute different of \(L/\QQ\), use absolute_different().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> PK = K['t']; (t,) = PK._first_ngens(1)
+>>> L = K.extension(t**Integer(4)  - i, names=('a',)); (a,) = L._first_ngens(1)
+>>> L.relative_different()
+Fractional ideal (4)
+
+relative_discriminant()
+Return the relative discriminant of this extension \(L/K\) as an ideal of \(K\). If you want the (rational) discriminant of \(L/\QQ\), use e.g. L.absolute_discriminant().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> t = K['t'].gen()
+>>> L = K.extension(t**Integer(4) - i, names=('b',)); (b,) = L._first_ngens(1)
+>>> L.relative_discriminant()
+Fractional ideal (256)
+>>> PQ = QQ['X']; (X,) = PQ._first_ngens(1)
+>>> F = NumberField([X**Integer(2) - Integer(2), X**Integer(2) - Integer(3)], names=('a', 'b',)); (a, b,) = F._first_ngens(2)
+>>> PF = F['Y']; (Y,) = PF._first_ngens(1)
+>>> K = F.extension(Y**Integer(2) - (Integer(1) + a)*(a + b)*a*b, names=('c',)); (c,) = K._first_ngens(1)
+>>> K.relative_discriminant() == F.ideal(Integer(4)*b)
+True
+
+relative_polynomial()
+Return the defining polynomial of this relative number field over its base field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) + x + Integer(1), x**Integer(3) + x + Integer(1)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.relative_polynomial()
+x^2 + x + 1
+
+Use absolute_polynomial() for a polynomial that defines the absolute extension.:
+
+Python
+>>> from sage.all import *
+>>> K.absolute_polynomial()
+x^6 + 3*x^5 + 8*x^4 + 9*x^3 + 7*x^2 + 6*x + 3
+
+relative_vector_space(base=None, *args, **kwds)
+Return vector space over the base field of self and isomorphisms from the vector space to self and in the other direction.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(2), x**Integer(3) + Integer(2), x**Integer(3) + Integer(3)], names=('a', 'b', 'c',)); (a, b, c,) = K._first_ngens(3); K
+Number Field in a with defining polynomial x^2 + 2 over its base field
+>>> V, from_V, to_V = K.relative_vector_space()
+>>> from_V(V.gen(0))
+1
+>>> to_V(K.gen(0))
+(0, 1)
+>>> from_V(to_V(K.gen(0)))
+a
+>>> to_V(from_V(V.gen(0)))
+(1, 0)
+>>> to_V(from_V(V.gen(1)))
+(0, 1)
+
+The underlying vector space and maps is cached:
+
+Python
+>>> from sage.all import *
+>>> W, from_V, to_V = K.relative_vector_space()
+>>> V is W
+True
+
+relativize(alpha, names)
+Given an element in self or an embedding of a subfield into self, return a relative number field \(K\) isomorphic to self that is relative over the absolute field \(\QQ(\alpha)\) or the domain of \(\alpha\), along with isomorphisms from \(K\) to self and from self to \(K\).
+
+INPUT:
+
+-
+alpha – an element of self, or an embedding of a subfield into self
+
+-
+names – name of generator for output field \(K\)
+
+OUTPUT: \(K\) – a relative number field
+
+Also, K.structure() returns from_K and to_K, where from_K is an isomorphism from \(K\) to self and to_K is an isomorphism from self to \(K\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(4) + Integer(3), x**Integer(2) + Integer(2)], names=('a', 'b',)); (a, b,) = K._first_ngens(2); K
+Number Field in a with defining polynomial x^4 + 3 over its base field
+>>> L = K.relativize(a**Integer(2), names=('z', 'w',)); (z, w,) = L._first_ngens(2)
+>>> z**Integer(2)
+z^2
+>>> w**Integer(2)
+-3
+>>> L
+Number Field in z with defining polynomial
+ x^4 + (-2*w + 4)*x^2 + 4*w + 1 over its base field
+>>> L.base_field()
+Number Field in w with defining polynomial x^2 + 3
+
+Now suppose we have \(K\) below \(L\) below \(M\):
+
+Python
+>>> from sage.all import *
+>>> M = NumberField(x**Integer(8) + Integer(2), 'a'); M
+Number Field in a with defining polynomial x^8 + 2
+>>> L, L_into_M, _ = M.subfields(Integer(4))[Integer(0)]; L
+Number Field in a0 with defining polynomial x^4 + 2
+>>> K, K_into_L, _ = L.subfields(Integer(2))[Integer(0)]; K
+Number Field in a0_0 with defining polynomial x^2 + 2
+>>> K_into_M = L_into_M * K_into_L
+
+>>> L_over_K = L.relativize(K_into_L, 'c'); L_over_K
+Number Field in c with defining polynomial x^2 + a0_0 over its base field
+>>> L_over_K_to_L, L_to_L_over_K = L_over_K.structure()
+>>> M_over_L_over_K = M.relativize(L_into_M * L_over_K_to_L, 'd')
+>>> M_over_L_over_K
+Number Field in d with defining polynomial x^2 + c over its base field
+>>> M_over_L_over_K.base_field() is L_over_K
+True
+
+Test relativizing a degree 6 field over its degree 2 and degree 3 subfields, using both an explicit element:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(6) + Integer(2), names=('a',)); (a,) = K._first_ngens(1); K
+Number Field in a with defining polynomial x^6 + 2
+>>> K2, K2_into_K, _ = K.subfields(Integer(2))[Integer(0)]; K2
+Number Field in a0 with defining polynomial x^2 + 2
+>>> K3, K3_into_K, _ = K.subfields(Integer(3))[Integer(0)]; K3
+Number Field in a0 with defining polynomial x^3 - 2
+
+Here we explicitly relativize over an element of K2 (not the generator):
+
+Python
+>>> from sage.all import *
+>>> L = K.relativize(K3_into_K, 'b'); L
+Number Field in b with defining polynomial x^2 + a0 over its base field
+>>> L_to_K, K_to_L = L.structure()
+>>> L_over_K2 = L.relativize(K_to_L(K2_into_K(K2.gen() + Integer(1))), 'c'); L_over_K2
+Number Field in c0 with defining polynomial x^3 - c1 + 1 over its base field
+>>> L_over_K2.base_field()
+Number Field in c1 with defining polynomial x^2 - 2*x + 3
+
+Here we use a morphism to preserve the base field information:
+
+Python
+>>> from sage.all import *
+>>> K2_into_L = K_to_L * K2_into_K
+>>> L_over_K2 = L.relativize(K2_into_L, 'c'); L_over_K2
+Number Field in c with defining polynomial x^3 - a0 over its base field
+>>> L_over_K2.base_field() is K2
+True
+
+roots_of_unity()
+Return all the roots of unity in this relative field, primitive or not.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + x + Integer(1), x**Integer(4) + Integer(1)], names=('a', 'b',)); (a, b,) = K._first_ngens(2)
+>>> rts = K.roots_of_unity()
+>>> len(rts)
+24
+>>> all(u in rts for u in [b*a, -b**Integer(2)*a - b**Integer(2), b**Integer(3), -a, b*a + b])
+True
+
+subfields(degree=0, name=None)
+Return all subfields of this relative number field self of the given degree, or of all possible degrees if degree is 0. The subfields are returned as absolute fields together with an embedding into self. For the case of the field itself, the reverse isomorphism is also provided.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PQ = QQ['X']; (X,) = PQ._first_ngens(1)
+>>> F = NumberField([X**Integer(2) - Integer(2), X**Integer(2) - Integer(3)], names=('a', 'b',)); (a, b,) = F._first_ngens(2)
+>>> PF = F['Y']; (Y,) = PF._first_ngens(1)
+>>> K = F.extension(Y**Integer(2) - (Integer(1) + a)*(a + b)*a*b, names=('c',)); (c,) = K._first_ngens(1)
+>>> K.subfields(Integer(2))
+[(Number Field in c0 with defining polynomial x^2 - 24*x + 96,
+  Ring morphism:
+    From: Number Field in c0 with defining polynomial x^2 - 24*x + 96
+    To:   Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+    Defn: c0 |--> -4*b + 12,
+  None),
+ (Number Field in c1 with defining polynomial x^2 - 24*x + 120,
+  Ring morphism:
+    From: Number Field in c1 with defining polynomial x^2 - 24*x + 120
+    To:   Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+    Defn: c1 |--> 2*b*a + 12,
+  None),
+ (Number Field in c2 with defining polynomial x^2 - 24*x + 72,
+  Ring morphism:
+    From: Number Field in c2 with defining polynomial x^2 - 24*x + 72
+    To:   Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+    Defn: c2 |--> -6*a + 12,
+  None)]
+>>> K.subfields(Integer(8), 'w')
+[(Number Field in w0 with defining polynomial x^8 - 12*x^6 + 36*x^4 - 36*x^2 + 9,
+  Ring morphism:
+    From: Number Field in w0 with defining polynomial x^8 - 12*x^6 + 36*x^4 - 36*x^2 + 9
+    To:   Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+    Defn: w0 |--> (-1/2*b*a + 1/2*b + 1/2)*c,
+  Relative number field morphism:
+    From: Number Field in c with defining polynomial Y^2 + (-2*b - 3)*a - 2*b - 6 over its base field
+    To:   Number Field in w0 with defining polynomial x^8 - 12*x^6 + 36*x^4 - 36*x^2 + 9
+    Defn: c |--> -1/3*w0^7 + 4*w0^5 - 12*w0^3 + 11*w0
+          a |--> 1/3*w0^6 - 10/3*w0^4 + 5*w0^2
+          b |--> -2/3*w0^6 + 7*w0^4 - 14*w0^2 + 6)]
+>>> K.subfields(Integer(3))
+[]
+
+uniformizer(P, others='positive')
+Return an element of self with valuation 1 at the prime ideal \(P\).
+
+INPUT:
+
+-
+self – a number field
+
+-
+P – a prime ideal of self
+
+-
+others – either 'positive' (default), in which case the element will have nonnegative valuation at all other primes of self, or 'negative', in which case the element will have nonpositive valuation at all other primes of self
+
+Note
+
+When \(P\) is principal (e.g., always when self has class number one), the result may or may not be a generator of \(P\)!
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(2) + Integer(23), x**Integer(2) - Integer(3)], names=('a', 'b',)); (a, b,) = K._first_ngens(2)
+>>> P = K.prime_factors(Integer(5))[Integer(0)]; P
+Fractional ideal (5, -1/2*a + b + 5/2)
+>>> u = K.uniformizer(P)
+>>> u.valuation(P)
+1
+>>> (P, Integer(1)) in K.factor(u)
+True
+
+vector_space(*args, **kwds)
+For a relative number field, vector_space() is deliberately not implemented, so that a user cannot confuse relative_vector_space() with absolute_vector_space().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberFieldTower([x**Integer(2) - Integer(17), x**Integer(3) - Integer(2)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K.vector_space()
+Traceback (most recent call last):
+...
+NotImplementedError: For a relative number field L you must use either
+L.relative_vector_space() or L.absolute_vector_space() as appropriate
+
+sage.rings.number_field.number_field_rel.NumberField_relative_v1(base_field, poly, name, latex_name, canonical_embedding=None)
+Used for unpickling old pickles.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.number_field.number_field_rel import NumberField_relative_v1
+>>> R = CyclotomicField(Integer(3))['x']; (x,) = R._first_ngens(1)
+>>> NumberField_relative_v1(CyclotomicField(Integer(3)), x**Integer(2) + Integer(7), 'a', 'a')
+Number Field in a with defining polynomial x^2 + 7 over its base field

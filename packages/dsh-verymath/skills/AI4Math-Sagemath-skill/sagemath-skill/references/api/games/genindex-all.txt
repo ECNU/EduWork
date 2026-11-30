@@ -1,0 +1,78 @@
+Index
+
+B | D | F | L | M | N | P | Q | S | T | V
+
+B
+
+- backtrack() (sage.games.sudoku.Sudoku method)
+- backtrack_all() (in module sage.games.sudoku_backtrack)
+- blackjack_move() (sage.games.hexad.Minimog method)
+
+D
+
+- dlx() (sage.games.sudoku.Sudoku method)
+
+F
+
+- find_hexad() (sage.games.hexad.Minimog method)
+- find_hexad0() (sage.games.hexad.Minimog method)
+- find_hexad1() (sage.games.hexad.Minimog method)
+- find_hexad2() (sage.games.hexad.Minimog method)
+- find_hexad3() (sage.games.hexad.Minimog method)
+
+L
+
+- list() (sage.games.quantumino.QuantuminoState method)
+
+M
+
+- Minimog (class in sage.games.hexad)
+-  module
+- sage.games.hexad
+- sage.games.quantumino
+- sage.games.sudoku
+- sage.games.sudoku_backtrack
+
+N
+
+- number_of_solutions() (sage.games.quantumino.QuantuminoSolver method)
+
+P
+
+- picture_set() (in module sage.games.hexad)
+- print_kitten() (sage.games.hexad.Minimog method)
+
+Q
+
+- QuantuminoSolver (class in sage.games.quantumino)
+- QuantuminoState (class in sage.games.quantumino)
+
+S
+
+-  sage.games.hexad
+- module
+-  sage.games.quantumino
+- module
+-  sage.games.sudoku
+- module
+-  sage.games.sudoku_backtrack
+- module
+- show3d() (sage.games.quantumino.QuantuminoState method)
+- show_pentaminos() (in module sage.games.quantumino)
+- solve() (sage.games.quantumino.QuantuminoSolver method)
+- (sage.games.sudoku.Sudoku method)
+- Sudoku (class in sage.games.sudoku)
+- sudoku() (in module sage.games.sudoku)
+
+T
+
+- tiling_solver() (sage.games.quantumino.QuantuminoSolver method)
+- to_ascii() (sage.games.sudoku.Sudoku method)
+- to_latex() (sage.games.sudoku.Sudoku method)
+- to_list() (sage.games.sudoku.Sudoku method)
+- to_matrix() (sage.games.sudoku.Sudoku method)
+- to_string() (sage.games.sudoku.Sudoku method)
+
+V
+
+- view_list() (in module sage.games.hexad)

@@ -1,0 +1,8 @@
+Python Module Index
+
+g
+
+g
+sage.geometry
+sage.geometry.riemannian_manifolds.parametrized_surface3d
+sage.geometry.riemannian_manifolds.surface3d_generators

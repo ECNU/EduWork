@@ -1,0 +1,88 @@
+meson_python: Meson Python build backend (PEP 517)
+
+Description
+
+Meson Python build backend (PEP 517)
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/meson-python/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+flit_core: Distribution-building parts of Flit. See flit package for more information
+
+-
+meson: A high performance build system
+
+-
+ninja_build: A build system with a focus on speed
+
+-
+packaging: Core utilities for Python packages
+
+-
+patchelf: A small utility to modify the dynamic linker and RPATH of ELF executables
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+pyproject_metadata: PEP 621 metadata parsing
+
+-
+python_build: A simple, correct PEP517 package builder
+
+-
+wheel: A built-package format for Python
+
+Version Information
+
+package-version.txt:
+
+0.19.0
+
+version_requirements.txt:
+
+meson-python
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-meson-python
+
+Arch Linux
+$ sudo pacman -S meson-python
+
+conda-forge
+$ conda install meson-python
+
+Debian/Ubuntu
+$ sudo apt-get install meson-python
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-meson-python
+
+FreeBSD
+$ sudo pkg install devel/meson-python
+
+Gentoo Linux
+$ sudo emerge dev-python/meson-python
+
+openSUSE
+$ sudo zypper install python-meson-python
+
+Void Linux
+$ sudo xbps-install python3-meson-python
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

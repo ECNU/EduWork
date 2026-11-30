@@ -1,0 +1,511 @@
+\(p\)-adic ZZ_pX CA Element
+
+This file implements elements of Eisenstein and unramified extensions of Zp with capped absolute precision.
+
+For the parent class see padic_extension_leaves.pyx.
+
+The underlying implementation is through NTL’s ZZ_pX class. Each element contains the following data:
+
+-
+absprec – long; an integer giving the precision to which this element is defined. This is the power of the uniformizer modulo which the element is well defined.
+
+-
+value – ZZ_pX_c; an ntl ZZ_pX storing the value. The variable \(x\) is the uniformizer in the case of Eisenstein extensions This ZZ_pX is created with global ntl modulus determined by absprec. Let \(a\) be absprec and \(e\) be the ramification index over \(\QQ_p\) or \(\ZZ_p\). Then the modulus is given by \(p^{ceil(a/e)}\). Note that all kinds of problems arise if you try to mix moduli. ZZ_pX_conv_modulus gives a semi-safe way to convert between different moduli without having to pass through ZZX.
+
+-
+prime_pow – (some subclass of PowComputer_ZZ_pX) a class, identical among all elements with the same parent, holding common data.
+
+-
+prime_pow.deg – the degree of the extension
+
+-
+prime_pow.e – the ramification index
+
+-
+prime_pow.f – the inertia degree
+
+-
+prime_pow.prec_cap – the unramified precision cap. For Eisenstein extensions this is the smallest power of p that is zero.
+
+-
+prime_pow.ram_prec_cap – the ramified precision cap. For Eisenstein extensions this will be the smallest power of \(x\) that is indistinguishable from zero.
+
+-
+prime_pow.pow_ZZ_tmp, prime_pow.pow_mpz_t_tmp``, prime_pow.pow_Integer – functions for accessing powers of \(p\). The first two return pointers. See sage/rings/padics/pow_computer_ext for examples and important warnings.
+
+-
+prime_pow.get_context, prime_pow.get_context_capdiv, prime_pow.get_top_context – obtain an ntl_ZZ_pContext_class corresponding to \(p^n\). The capdiv version divides by prime_pow.e as appropriate. top_context corresponds to \(p^{\texttt{prec\_cap}}\).
+
+-
+prime_pow.restore_context, prime_pow.restore_context_capdiv, prime_pow.restore_top_context – restores the given context.
+
+-
+prime_pow.get_modulus, get_modulus_capdiv, get_top_modulus – returns a ZZ_pX_Modulus_c* pointing to a polynomial modulus defined modulo \(p^n\) (appropriately divided by prime_pow.e in the capdiv case).
+
+EXAMPLES:
+
+An Eisenstein extension:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1); W
+5-adic Eisenstein Extension Ring in w defined by x^5 + 75*x^3 - 15*x^2 + 125*x - 5
+>>> z = (Integer(1)+w)**Integer(5); z
+1 + w^5 + w^6 + 2*w^7 + 4*w^8 + 3*w^10 + w^12 + 4*w^13 + 4*w^14 + 4*w^15
+  + 4*w^16 + 4*w^17 + 4*w^20 + w^21 + 4*w^24 + O(w^25)
+>>> y = z >> Integer(1); y
+w^4 + w^5 + 2*w^6 + 4*w^7 + 3*w^9 + w^11 + 4*w^12 + 4*w^13 + 4*w^14 + 4*w^15
+  + 4*w^16 + 4*w^19 + w^20 + 4*w^23 + O(w^24)
+>>> y.valuation()
+4
+>>> y.precision_relative()
+20
+>>> y.precision_absolute()
+24
+>>> z - (y << Integer(1))
+1 + O(w^25)
+>>> (Integer(1)/w)**Integer(12)+w
+w^-12 + w + O(w^12)
+>>> (Integer(1)/w).parent()
+5-adic Eisenstein Extension Field in w defined by x^5 + 75*x^3 - 15*x^2 + 125*x - 5
+
+An unramified extension:
+
+Python
+>>> from sage.all import *
+>>> g = x**Integer(3) + Integer(3)*x + Integer(3)
+>>> A = R.ext(g, names=('a',)); (a,) = A._first_ngens(1)
+>>> z = (Integer(1)+a)**Integer(5); z
+(2*a^2 + 4*a) + (3*a^2 + 3*a + 1)*5 + (4*a^2 + 3*a + 4)*5^2
++ (4*a^2 + 4*a + 4)*5^3 + (4*a^2 + 4*a + 4)*5^4 + O(5^5)
+>>> z - Integer(1) - Integer(5)*a - Integer(10)*a**Integer(2) - Integer(10)*a**Integer(3) - Integer(5)*a**Integer(4) - a**Integer(5)
+O(5^5)
+>>> y = z >> Integer(1); y
+(3*a^2 + 3*a + 1) + (4*a^2 + 3*a + 4)*5 + (4*a^2 + 4*a + 4)*5^2
++ (4*a^2 + 4*a + 4)*5^3 + O(5^4)
+>>> Integer(1)/a
+(3*a^2 + 4) + (a^2 + 4)*5 + (3*a^2 + 4)*5^2 + (a^2 + 4)*5^3 + (3*a^2 + 4)*5^4 + O(5^5)
+>>> FFA = A.residue_field()
+>>> a0 = FFA.gen(); A(a0**Integer(3))
+(2*a + 2) + O(5)
+
+Different printing modes:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5), print_mode='digits'); S = ZZ['x']; (x,) = S._first_ngens(1); f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x -Integer(5); W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> z = (Integer(1)+w)**Integer(5); repr(z)
+'...4110403113210310442221311242000111011201102002023303214332011214403232013144001400444441030421100001'
+>>> R = ZpCA(Integer(5), print_mode='bars'); S = ZZ['x']; (x,) = S._first_ngens(1); g = x**Integer(3) + Integer(3)*x + Integer(3); A = R.ext(g, names=('a',)); (a,) = A._first_ngens(1)
+>>> z = (Integer(1)+a)**Integer(5); repr(z)
+'...[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 4, 4]|[4, 3, 4]|[1, 3, 3]|[0, 4, 2]'
+>>> R = ZpCA(Integer(5), print_mode='terse'); S = ZZ['x']; (x,) = S._first_ngens(1); f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x -Integer(5); W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> z = (Integer(1)+w)**Integer(5); z
+6 + 95367431640505*w + 25*w^2 + 95367431640560*w^3 + 5*w^4 + O(w^100)
+>>> R = ZpCA(Integer(5), print_mode='val-unit'); S = ZZ['x']; (x,) = S._first_ngens(1); f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x -Integer(5); W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> y = (Integer(1)+w)**Integer(5) - Integer(1); y
+w^5 * (2090041 + 19073486126901*w + 1258902*w^2 + 674*w^3 + 16785*w^4) + O(w^100)
+
+You can get at the underlying ntl representation:
+
+Python
+>>> from sage.all import *
+>>> z._ntl_rep()
+[6 95367431640505 25 95367431640560 5]
+>>> y._ntl_rep()
+[5 95367431640505 25 95367431640560 5]
+>>> y._ntl_rep_abs()
+([5 95367431640505 25 95367431640560 5], 0)
+
+Note
+
+If you get an error internal error:can't grow this _ntl_gbigint, it indicates that moduli are being mixed inappropriately somewhere.
+
+For example, when calling a function with a ZZ_pX_c as an argument, it copies. If the modulus is not set to the modulus of the ZZ_pX_c, you can get errors.
+
+AUTHORS:
+
+-
+David Roe (2008-01-01): initial version
+
+-
+Robert Harron (2011-09): fixes/enhancements
+
+-
+Julian Rueth (2012-10-15): fixed an initialization bug
+
+sage.rings.padics.padic_ZZ_pX_CA_element.make_ZZpXCAElement(parent, value, absprec, version)
+For pickling. Makes a pAdicZZpXCAElement with given parent, value, absprec.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.padics.padic_ZZ_pX_CA_element import make_ZZpXCAElement
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> make_ZZpXCAElement(W, ntl.ZZ_pX([Integer(3),Integer(2),Integer(4)],Integer(5)**Integer(3)),Integer(13),Integer(0))
+3 + 2*w + 4*w^2 + O(w^13)
+
+class sage.rings.padics.padic_ZZ_pX_CA_element.pAdicZZpXCAElement
+Bases: pAdicZZpXElement
+
+Create an element of a capped absolute precision, unramified or Eisenstein extension of Zp or Qp.
+
+INPUT:
+
+-
+parent – either an EisensteinRingCappedAbsolute or UnramifiedRingCappedAbsolute
+
+-
+x – integer, rational, \(p\)-adic element, polynomial, list, integer_mod, pari int/frac/poly_t/pol_mod, an ntl_ZZ_pX, an ntl_ZZ, an ntl_ZZ_p, an ntl_ZZX, or something convertible into parent.residue_field()
+
+-
+absprec – an upper bound on the absolute precision of the element created
+
+-
+relprec – an upper bound on the relative precision of the element created
+
+-
+empty – whether to return after initializing to zero
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> z = (Integer(1)+w)**Integer(5); z  # indirect doctest
+1 + w^5 + w^6 + 2*w^7 + 4*w^8 + 3*w^10 + w^12 + 4*w^13 + 4*w^14 + 4*w^15
+  + 4*w^16 + 4*w^17 + 4*w^20 + w^21 + 4*w^24 + O(w^25)
+>>> W(R(Integer(3),Integer(3)))
+3 + O(w^15)
+>>> W(pari('3 + O(5^3)'))
+3 + O(w^15)
+>>> W(w, Integer(14))
+w + O(w^14)
+
+expansion(n=None, lift_mode='simple')
+Return a list giving a series representation of self.
+
+-
+If lift_mode=='simple' or 'smallest', the returned list will consist of integers (in the Eisenstein case) or a list of lists of integers (in the unramified case). self can be reconstructed as a sum of elements of the list times powers of the uniformiser (in the Eisenstein case), or as a sum of powers of \(p\) times polynomials in the generator (in the unramified case).
+
+-
+If lift_mode=='simple', all integers will be in the interval \([0,p-1]\)
+
+-
+If lift_mod=='smallest' they will be in the interval \([(1-p)/2, p/2]\).
+
+-
+If lift_mode=='teichmuller', returns a list of pAdicZZpXCAElements, all of which are Teichmuller representatives and such that self is the sum of that list times powers of the uniformizer.
+
+INPUT:
+
+-
+n – integer (default: None); if given, returns the corresponding entry in the expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> y = W(Integer(775), Integer(19)); y
+w^10 + 4*w^12 + 2*w^14 + w^15 + 2*w^16 + 4*w^17 + w^18 + O(w^19)
+>>> (y>>Integer(9)).expansion()
+[0, 1, 0, 4, 0, 2, 1, 2, 4, 1]
+>>> (y>>Integer(9)).expansion(lift_mode='smallest')
+[0, 1, 0, -1, 0, 2, 1, 2, 0, 1]
+>>> w**Integer(10) - w**Integer(12) + Integer(2)*w**Integer(14) + w**Integer(15) + Integer(2)*w**Integer(16) + w**Integer(18) + O(w**Integer(19))
+w^10 + 4*w^12 + 2*w^14 + w^15 + 2*w^16 + 4*w^17 + w^18 + O(w^19)
+>>> g = x**Integer(3) + Integer(3)*x + Integer(3)
+
+>>> A = R.ext(g, names=('a',)); (a,) = A._first_ngens(1)
+>>> y = Integer(75) + Integer(45)*a + Integer(1200)*a**Integer(2); y
+4*a*5 + (3*a^2 + a + 3)*5^2 + 4*a^2*5^3 + a^2*5^4 + O(5^5)
+>>> E = y.expansion(); E
+5-adic expansion of 4*a*5 + (3*a^2 + a + 3)*5^2 + 4*a^2*5^3 + a^2*5^4 + O(5^5)
+>>> list(E)
+[[], [0, 4], [3, 1, 3], [0, 0, 4], [0, 0, 1]]
+>>> list(y.expansion(lift_mode='smallest'))
+[[], [0, -1], [-2, 2, -2], [1], [0, 0, 2]]
+>>> Integer(5)*((-Integer(2)*Integer(5) + Integer(25)) + (-Integer(1) + Integer(2)*Integer(5))*a + (-Integer(2)*Integer(5) + Integer(2)*Integer(125))*a**Integer(2))
+4*a*5 + (3*a^2 + a + 3)*5^2 + 4*a^2*5^3 + a^2*5^4 + O(5^5)
+>>> W(Integer(0)).expansion()
+[]
+>>> list(A(Integer(0),Integer(4)).expansion())
+[]
+
+Check that Issue #25879 has been resolved:
+
+Python
+>>> from sage.all import *
+>>> K = ZpCA(Integer(3),Integer(5))
+>>> R = K['a']; (a,) = R._first_ngens(1)
+>>> L = K.extension(a**Integer(2) - Integer(3), names=('a',)); (a,) = L._first_ngens(1)
+>>> a.residue()
+0
+
+is_equal_to(right, absprec=None)
+Return whether self is equal to right modulo self.uniformizer()^absprec.
+
+If absprec is None, returns if self is equal to right modulo the lower of their two precisions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> a = W(Integer(47)); b = W(Integer(47) + Integer(25))
+>>> a.is_equal_to(b)
+False
+>>> a.is_equal_to(b, Integer(7))
+True
+
+is_zero(absprec=None)
+Return whether the valuation of self is at least absprec.
+
+If absprec is None, returns if self is indistinguishable from zero.
+
+If self is an inexact zero of valuation less than absprec, raises a PrecisionError.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> O(w**Integer(189)).is_zero()
+True
+>>> W(Integer(0)).is_zero()
+True
+>>> a = W(Integer(675))
+>>> a.is_zero()
+False
+>>> a.is_zero(Integer(7))
+True
+>>> a.is_zero(Integer(21))
+False
+
+lift_to_precision(absprec=None)
+Return a pAdicZZpXCAElement congruent to self but with absolute precision at least absprec.
+
+INPUT:
+
+-
+absprec – (default: None) the absolute precision of the result. If None, lifts to the maximum precision allowed.
+
+Note
+
+If setting absprec that high would violate the precision cap, raises a precision error.
+
+Note that the new digits will not necessarily be zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> a = W(Integer(345), Integer(17)); a
+4*w^5 + 3*w^7 + w^9 + 3*w^10 + 2*w^11 + 4*w^12 + w^13 + 2*w^14 + 2*w^15 + O(w^17)
+>>> b = a.lift_to_precision(Integer(19)); b  # indirect doctest
+4*w^5 + 3*w^7 + w^9 + 3*w^10 + 2*w^11 + 4*w^12 + w^13 + 2*w^14 + 2*w^15 + w^17 + 2*w^18 + O(w^19)
+>>> c = a.lift_to_precision(Integer(24)); c
+4*w^5 + 3*w^7 + w^9 + 3*w^10 + 2*w^11 + 4*w^12 + w^13 + 2*w^14 + 2*w^15 + w^17 + 2*w^18 + 4*w^19 + 4*w^20 + 2*w^21 + 4*w^23 + O(w^24)
+>>> a._ntl_rep()
+[345]
+>>> b._ntl_rep()
+[345]
+>>> c._ntl_rep()
+[345]
+>>> a.lift_to_precision().precision_absolute() == W.precision_cap()
+True
+
+matrix_mod_pn()
+Return the matrix of right multiplication by the element on the power basis \(1, x, x^2, \ldots, x^{d-1}\) for this extension field. Thus the rows of this matrix give the images of each of the \(x^i\). The entries of the matrices are IntegerMod elements, defined modulo p^(self.absprec()/e).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> a = (Integer(3)+w)**Integer(7)
+>>> a.matrix_mod_pn()                                                     # needs sage.geometry.polyhedron
+[2757  333 1068  725 2510]
+[  50 1507  483  318  725]
+[ 500   50 3007 2358  318]
+[1590 1375 1695 1032 2358]
+[2415  590 2370 2970 1032]
+
+polynomial(var='x')
+Return a polynomial over the base ring that yields this element when evaluated at the generator of the parent.
+
+INPUT:
+
+-
+var – string, the variable name for the polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> W = ZpCA(Integer(5)).extension(x**Integer(2) - Integer(5), names=('w',)); (w,) = W._first_ngens(1)
+>>> (w + W(Integer(5), Integer(7))).polynomial()
+(1 + O(5^3))*x + 5 + O(5^4)
+
+precision_absolute()
+Return the absolute precision of self, ie the power of the uniformizer modulo which this element is defined.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> a = W(Integer(75), Integer(19)); a
+3*w^10 + 2*w^12 + w^14 + w^16 + w^17 + 3*w^18 + O(w^19)
+>>> a.valuation()
+10
+>>> a.precision_absolute()
+19
+>>> a.precision_relative()
+9
+>>> a.unit_part()
+3 + 2*w^2 + w^4 + w^6 + w^7 + 3*w^8 + O(w^9)
+
+precision_relative()
+Return the relative precision of self, ie the power of the uniformizer modulo which the unit part of self is defined.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> a = W(Integer(75), Integer(19)); a
+3*w^10 + 2*w^12 + w^14 + w^16 + w^17 + 3*w^18 + O(w^19)
+>>> a.valuation()
+10
+>>> a.precision_absolute()
+19
+>>> a.precision_relative()
+9
+>>> a.unit_part()
+3 + 2*w^2 + w^4 + w^6 + w^7 + 3*w^8 + O(w^9)
+
+teichmuller_expansion(n=None)
+Return a list [\(a_0\), \(a_1\),…, \(a_n\)] such that:
+
+-
+\(a_i^q = a_i\)
+
+-
+self.unit_part() = \(\sum_{i = 0}^n a_i \pi^i\), where \(\pi\) is a uniformizer of self.parent()
+
+-
+if \(a_i \ne 0\), the absolute precision of \(a_i\) is self.precision_relative()-i
+
+INPUT:
+
+-
+n – integer (default: None); if given, returns the corresponding entry in the expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zq(Integer(5)**Integer(4),Integer(4), names=('a',)); (a,) = R._first_ngens(1)
+>>> E = a.teichmuller_expansion(); E
+5-adic expansion of a + O(5^4) (teichmuller)
+>>> list(E)
+[a + (2*a^3 + 2*a^2 + 3*a + 4)*5 + (4*a^3 + 3*a^2 + 3*a + 2)*5^2 + (4*a^2 + 2*a + 2)*5^3 + O(5^4),
+ (3*a^3 + 3*a^2 + 2*a + 1) + (a^3 + 4*a^2 + 1)*5 + (a^2 + 4*a + 4)*5^2 + O(5^3),
+ (4*a^3 + 2*a^2 + a + 1) + (2*a^3 + 2*a^2 + 2*a + 4)*5 + O(5^2),
+ (a^3 + a^2 + a + 4) + O(5)]
+>>> sum([c * Integer(5)**i for i, c in enumerate(E)])
+a + O(5^4)
+>>> all(c**Integer(625) == c for c in E)
+True
+
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(3) - Integer(98)*x + Integer(7)
+>>> W = ZpCA(Integer(7),Integer(3)).ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> b = (Integer(1)+w)**Integer(5); L = b.teichmuller_expansion(); L
+[1 + O(w^9), 5 + 5*w^3 + w^6 + 4*w^7 + O(w^8), 3 + 3*w^3 + O(w^7),
+ 3 + 3*w^3 + O(w^6), O(w^5), 4 + 5*w^3 + O(w^4), 3 + O(w^3), 6 + O(w^2), 6 + O(w)]
+>>> sum([w**i*L[i] for i in range(Integer(9))]) == b
+True
+>>> all(L[i]**(Integer(7)**Integer(3)) == L[i] for i in range(Integer(9)))
+True
+
+>>> L = W(Integer(3)).teichmuller_expansion(); L
+[3 + 3*w^3 + w^7 + O(w^9), O(w^8), O(w^7), 4 + 5*w^3 + O(w^6), O(w^5),
+ O(w^4), 3 + O(w^3), 6 + O(w^2)]
+>>> sum([w**i*L[i] for i in range(len(L))])
+3 + O(w^9)
+
+to_fraction_field()
+Return self cast into the fraction field of self.parent().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> z = (Integer(1) + w)**Integer(5); z
+1 + w^5 + w^6 + 2*w^7 + 4*w^8 + 3*w^10 + w^12 + 4*w^13 + 4*w^14 + 4*w^15 + 4*w^16 + 4*w^17 + 4*w^20 + w^21 + 4*w^24 + O(w^25)
+>>> y = z.to_fraction_field(); y  # indirect doctest
+1 + w^5 + w^6 + 2*w^7 + 4*w^8 + 3*w^10 + w^12 + 4*w^13 + 4*w^14 + 4*w^15 + 4*w^16 + 4*w^17 + 4*w^20 + w^21 + 4*w^24 + O(w^25)
+>>> y.parent()
+5-adic Eisenstein Extension Field in w defined by x^5 + 75*x^3 - 15*x^2 + 125*x - 5
+
+unit_part()
+Return the unit part of self, ie self/uniformizer^(self.valuation()).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZpCA(Integer(5),Integer(5))
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> f = x**Integer(5) + Integer(75)*x**Integer(3) - Integer(15)*x**Integer(2) + Integer(125)*x - Integer(5)
+>>> W = R.ext(f, names=('w',)); (w,) = W._first_ngens(1)
+>>> a = W(Integer(75), Integer(19)); a
+3*w^10 + 2*w^12 + w^14 + w^16 + w^17 + 3*w^18 + O(w^19)
+>>> a.valuation()
+10
+>>> a.precision_absolute()
+19
+>>> a.precision_relative()
+9
+>>> a.unit_part()
+3 + 2*w^2 + w^4 + w^6 + w^7 + 3*w^8 + O(w^9)

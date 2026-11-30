@@ -1,0 +1,27 @@
+Feature for testing the presence of ffmpeg
+
+class sage.features.ffmpeg.FFmpeg(*args, **kwds)
+Bases: Executable
+
+A Feature describing the presence of ffmpeg.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.ffmpeg import FFmpeg
+>>> FFmpeg().is_present()  # optional - ffmpeg
+FeatureTestResult('ffmpeg', True)
+
+is_functional()
+Return whether command ffmpeg in the path is functional.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.ffmpeg import FFmpeg
+>>> FFmpeg().is_functional()   # optional - ffmpeg
+FeatureTestResult('ffmpeg', True)
+
+sage.features.ffmpeg.all_features()
