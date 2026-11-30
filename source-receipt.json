@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-30T13:27:07.499Z",
-  "fileSetSHA256": "87f310c1d5fc550bd7c4fb3162ccb84ebc296603a058eb16cca52df1f0989636",
+  "createdAt": "2026-11-30T16:53:27.974Z",
+  "fileSetSHA256": "00ca7c690273d1fd8ef091818de49d56eee7c6f3b04a5f6db941f72aaa8627f3",
   "files": [
     {
       "path": ".gitattributes",
@@ -1217,7 +1217,7 @@
     },
     {
       "path": "dsh-electron/src/native-vault.mjs",
-      "sha256": "1ae0c1a8d81ba033d7c9a9d63bc9ceb577197708e20be327cbe37c7ba5dafd2f"
+      "sha256": "ade2e1223b802b55a4235228470f2d9781fc9cf90b152fd5b002ff608cc033f9"
     },
     {
       "path": "dsh-electron/src/native-web-host.mjs",
@@ -1245,7 +1245,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "5f734c438b8a31ec7d721921107e0fb1ea62b59f87f2242b561d5a6ba3ab88b8"
+      "sha256": "36e6dfe274c0e52c5b9808f2528dfc4c9915595909493745b7aa2fe9ae2c93f7"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
