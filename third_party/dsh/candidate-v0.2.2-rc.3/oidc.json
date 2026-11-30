@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-oidc",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "480eefef8571e78b17cb1925a943a6ad0001b323",
+  "commit": "572f524c4af8c47eeb82f4826dcc789632e1a523",
   "publicationStatus": "published",
-  "tarballSHA256": "5eb389cc60c9357990cddd9520af82fd71a7e88820cdcdcb511629e5bfe3ba4b",
+  "tarballSHA256": "41e416fb3a8b06264d1d7036cb4fc84efa0bdc46287a3c06624f80ff0411897c",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-oidc/-/dsh-oidc-0.3.4.tgz",
-    "integrity": "sha512-U/n7beENvJV22LziBC6uhN3Z5r/0Qj4yk6+GemhrMIx/f7Tk82UBADcgme8OHOBDoue3iJZggoCP4vFbNlNNzg==",
-    "shasum": "bfd0f5dd6a6636fc956218de6ece64c6f79cbee1"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-oidc/-/dsh-oidc-0.3.5.tgz",
+    "integrity": "sha512-jUc9SF5JiK2SqG7IHLbf/t75qFN9uYIzPH1CnqfnnWrm1RDyIHbHhHAaCGtDUevi7P2qolyGWLDKkG9/rp+4sg==",
+    "shasum": "8c8ae905a452747d67bedf56c214350027878c8c"
   }
 }
