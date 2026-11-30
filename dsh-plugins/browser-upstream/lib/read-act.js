@@ -8,6 +8,7 @@
 // model turn instead of one per action, and no snapshot file to read.
 import { resolve } from 'node:path'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import { READ, REF, STILL, fingerprint, render } from './page.js'
 
 const mcp = name => `mcp__playwright-mcp__${name}`
@@ -52,6 +53,8 @@ export function callFor(action, element = {}) {
 export const elementOf = (agent, ref) => seenBy.get(agent)?.refs[ref]
 /** The address of the page an Agent last read. */
 export const pageOf = agent => seenBy.get(agent)?.url
+/** The page an Agent last read, when it is a website's. */
+export const websitePageOf = agent => /^https?:/u.test(pageOf(agent) ?? '') ? new URL(pageOf(agent)) : undefined
 
 const needs = { click: ['ref'], type: ['ref', 'text'], select: ['ref', 'option'], press: ['key'] }
 function check(actions, seen) {
@@ -81,13 +84,20 @@ const tabCount = text => /### (?:Open tabs|Result)\n((?:- \d+: .*(?:\n|$))+)/u.e
 const firstLine = message => message.split('\n').find(line => line.trim() && !line.startsWith('###')) ?? message
 const untrusted = text => `<untrusted_web_content>\n${text}\n</untrusted_web_content>`
 
+// Each MCP call goes through DSH's tool pipeline under this run, as a program
+// tool call's do (tool-executor-ptc): its permission sees the run as its parent,
+// and what its hooks add for the model comes with the run's result.
 function runner(ctx, exec) {
+  const pipeline = new ToolExecutionPipeline(ctx)
   let calls = 0
   return async (name, input) => {
-    const result = await ctx.tools.execute({
+    const prepared = await pipeline.prepare({
       callId: `${exec.callId}:${++calls}`, rootCallId: exec.rootCallId, name: mcp(name), arguments: input,
-      agent: exec.agent, parent: exec.token, signal: exec.signal,
+      agent: exec.agent, ...exec.toolSet !== undefined && { toolSet: exec.toolSet }, parent: exec.token, signal: exec.signal,
     })
+    const result = await pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared)
+    for (const context of result.additionalContexts ?? []) exec.deferContext(context)
+    if (result.concludesTurn) exec.concludeTurn()
     if (result.isError) throw new Error(result.error.message)
     return result.value.content.map(block => block.text ?? '').join('\n')
   }
@@ -157,7 +167,7 @@ async function act(run, agent, actions) {
 // The report and the page as it is now, and whether it changed from the page
 // the actions were decided on. What ran is reported even when the page cannot
 // be read afterwards; its numbers then stand for nothing.
-async function finish(run, agent, report, seen) {
+export async function finish(run, agent, report, seen) {
   const after = await look(run).catch(error => error)
   if (after instanceof Error) {
     seenBy.delete(agent)
@@ -167,14 +177,15 @@ async function finish(run, agent, report, seen) {
   return `${report.join('\n')}\n\n${view(agent, after)}`
 }
 
-const page = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }
+/** A tool's run, whose MCP calls go under its own permission while it lasts. */
+export async function within(ctx, exec, work) {
+  covered.add(exec.token)
+  try { return await work(runner(ctx, exec)) } finally { covered.delete(exec.token) }
+}
+
+export const page = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }
 
 export function registerPageTools(ctx) {
-  // Each run's MCP calls go under its own permission while it lasts.
-  const within = async (exec, work) => {
-    covered.add(exec.token)
-    try { return await work(runner(ctx, exec)) } finally { covered.delete(exec.token) }
-  }
   // A browser tool the Agent calls itself, other than one that only looks, may
   // take it to another page or tab. Until it reads again, it has no page whose
   // numbers it can act on, nor one whose address counts as where it is.
@@ -194,7 +205,7 @@ export function registerPageTools(ctx) {
     output: page,
     timeoutMs: 60_000,
     presentCall: args => ({ card: 'generic', title: args.url ? `浏览器 · 打开 ${args.url}` : '浏览器 · 读取页面', kind: 'read' }),
-    execute: (args, exec) => within(exec, async run => {
+    execute: (args, exec) => within(ctx, exec, async run => {
       try {
         if (args.url !== undefined) await (args.newTab ? run('browser_tabs', { action: 'new', url: args.url }) : run('browser_navigate', { url: args.url }))
         return view(exec.agent, await look(run), args.find)
@@ -230,7 +241,7 @@ export function registerPageTools(ctx) {
     output: page,
     timeoutMs: 120_000,
     presentCall: args => ({ card: 'generic', title: `浏览器 · 操作页面（${args.actions?.length ?? 0} 步）`, kind: 'execute' }),
-    execute: (args, exec) => within(exec, run => act(run, exec.agent, args.actions)),
+    execute: (args, exec) => within(ctx, exec, run => act(run, exec.agent, args.actions)),
   }))
 }
 
