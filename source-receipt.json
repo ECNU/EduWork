@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.14",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-30T06:33:11.491Z",
-  "fileSetSHA256": "abee1b9a946dac858526126b9412d5d1faa09b22a23d791b39887d1ee75ea490",
+  "createdAt": "2026-11-30T07:01:50.676Z",
+  "fileSetSHA256": "9aa62daf5a152dcb78784edf35b4b30875138e2ae236d28c0498fe854fc63002",
   "files": [
     {
       "path": ".gitattributes",
@@ -3833,11 +3833,11 @@
     },
     {
       "path": "packages/dsh-auto-approval/package-lock.json",
-      "sha256": "4a90a81dd02b0f2ed161c7725dc56e44cf76ef337df8c703be20859e5dcb94c2"
+      "sha256": "5d359dff953940c6aec407b1ccaccd0dbf18f667d7d8ae15e0cb2774ed13c1da"
     },
     {
       "path": "packages/dsh-auto-approval/package.json",
-      "sha256": "10a6013f556e713fe1ca5e98340041f59ed76323399a694179c0d2fba296ec09"
+      "sha256": "209236c9552b42fee1569286bdce9414983005d4ad61241f3047ac75610c5384"
     },
     {
       "path": "packages/dsh-auto-approval/README_EN.md",
