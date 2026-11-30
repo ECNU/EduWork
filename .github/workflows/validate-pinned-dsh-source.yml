@@ -211,7 +211,7 @@ jobs:
           $env:EDUWORK_TEST_SOURCE = "$env:RUNNER_TEMP/source-stage"
           $env:EDUWORK_TEST_DEPENDENCIES = "$env:RUNNER_TEMP/source-deps"
           $env:EDUWORK_TEST_HOST = "$env:RUNNER_TEMP/native-host"
-          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs
+          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/dsh-electron/tests/desktop-smoke-config.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled edition configuration checks failed' }
           node --test core/scripts/test/runtime-omissions.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled product package omission checks failed' }

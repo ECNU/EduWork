@@ -4,6 +4,8 @@ import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { pathToFileURL } from 'node:url'
+import { selectSidebarBrowser, assertSidebarBrowserSettings } from './desktop-smoke-config.mjs'
 
 const { values } = parseArgs({ options: { product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' }, 'launch-only': { type: 'boolean', default: false }, shell: { type: 'string', default: 'electron' } } })
 if (!values.product || !values.cdp || !values.evidence) throw new Error('Use --product <product> --cdp <loopback address> --evidence <ignored directory>')
@@ -12,10 +14,12 @@ assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname))
 const product = resolve(values.product), evidence = resolve(values.evidence)
 const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
 const composition = JSON.parse(await readFile(join(product, 'composition.json'), 'utf8'))
-const sidebarBrowser = composition.flatMap(row => row.insert ?? []).find(entry => entry.name === '@eduwork/dsh-browser-upstream')
+const runtimeRequire = createRequire(join(product, 'd/package.json'))
+const { composeEntries } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href)
+const sidebarBrowser = selectSidebarBrowser(composition, composeEntries)
 assert.ok(['electron', 'wails'].includes(values.shell))
 await mkdir(evidence, { recursive: true })
-const { chromium } = createRequire(join(product, 'd/package.json'))('playwright-core')
+const { chromium } = runtimeRequire('playwright-core')
 const browser = await chromium.connectOverCDP(values.cdp)
 const page = browser.contexts().flatMap(context => context.pages()).find(page => values.shell === 'electron' ? page.url().startsWith('dsh-app://app/') : page.url().startsWith('http://wails.localhost/'))
 assert.ok(page, 'Desktop application page is present')
@@ -89,10 +93,8 @@ try {
     const result = await rpc('settings/describe')
     assert.ok(result.namespaces.some(row => row.ns === 'chatecnu-brand'))
     // Settings list a plugin only once it runs; the browser's has its own row rather than a generated form.
-    const entry = sidebarBrowser && result.namespaces.find(row => row.ns === sidebarBrowser.id)
-    if (sidebarBrowser) assert.ok(['desktop', 'sidebar'].includes(entry?.value.sidebarWidth) && entry.autoGenerate === false, 'Sidebar browser plugin is active')
-    if (sidebarBrowser) assert.equal(entry.base.sidebarWidth, 'sidebar', 'Sidebar pages follow the Sidebar unless the user chose otherwise')
-    return { namespaces: result.namespaces.map(row => row.ns) }
+    const sidebar = sidebarBrowser ? assertSidebarBrowserSettings(sidebarBrowser, result.namespaces) : null
+    return { namespaces: result.namespaces.map(row => row.ns), sidebarBrowser: sidebar }
   })
   if (!values['launch-only']) {
   await check('isolated-native-credentials', async () => {
