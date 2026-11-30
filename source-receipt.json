@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.14",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-30T06:20:51.654Z",
-  "fileSetSHA256": "ec78b1ed8f430b75477b8cc285de6c290bfbb893da08b59660bddf21551afe22",
+  "createdAt": "2026-11-30T06:33:11.491Z",
+  "fileSetSHA256": "abee1b9a946dac858526126b9412d5d1faa09b22a23d791b39887d1ee75ea490",
   "files": [
     {
       "path": ".gitattributes",
@@ -4017,11 +4017,11 @@
     },
     {
       "path": "packages/dsh-desktop-pet/package-lock.json",
-      "sha256": "1b35898aaa400c49230345cff43b499fce196d17bd89b6e55bb3e0c5dde41d6a"
+      "sha256": "0e088a9dd22d0ce413fd92d9c9b95ada419c8348898ec64d1e1ff5b00f87a3ba"
     },
     {
       "path": "packages/dsh-desktop-pet/package.json",
-      "sha256": "564c7dff80cabb32ce2070521a098525bd517bb3e08693b79e5a49e855228d41"
+      "sha256": "b418d2f58a6cc249138ffc7503ae56efbe14661f65d32a0badbde14ec4106f85"
     },
     {
       "path": "packages/dsh-desktop-pet/README_EN.md",
@@ -7005,11 +7005,11 @@
     },
     {
       "path": "packages/dsh-oidc/package-lock.json",
-      "sha256": "73218a2cced65c33b82c08267fdfd78d267385a82d50661be39978cd8a67231e"
+      "sha256": "0bdb570d64621dd49e54589cbfb7d493b7acd5e53253fa0ac455a11889bebb98"
     },
     {
       "path": "packages/dsh-oidc/package.json",
-      "sha256": "7e5d2a349378222187049b4a6ccdc2647e993a3550dfd209bc7e0e9121d51037"
+      "sha256": "c25805ab277c6de92face1153dd2c4ed1ddf7c0036640378f49d6cd5184a8c44"
     },
     {
       "path": "packages/dsh-oidc/protocol/openapi.yaml",
@@ -7381,11 +7381,11 @@
     },
     {
       "path": "packages/dsh-remote-access/package-lock.json",
-      "sha256": "60803a0f9cc8c304696c18c22ca4536eea51af6ba4f8d7b326abd58d73b8f373"
+      "sha256": "065d8ea68365d4ab9ff7666fc8cf54c69bd0e9c5c5860202e1973911bd0a6b97"
     },
     {
       "path": "packages/dsh-remote-access/package.json",
-      "sha256": "63e27128125df1c3d72b7894378a4798be894007d5a52d8d2b6a86fc59674c9e"
+      "sha256": "2734e1a1425fe28d794b87a1afc7f74186d96771e6181016e8f2349d291a5d63"
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
@@ -7697,11 +7697,11 @@
     },
     {
       "path": "packages/dsh-side-chat/package-lock.json",
-      "sha256": "39567d1574a4f40e41c391fbaa166318fa24a513233a92e237a02bc21556988e"
+      "sha256": "696a5670c7b837a7efc2b9064d8bb168d9af57fa4f5378e286015fb5260301d9"
     },
     {
       "path": "packages/dsh-side-chat/package.json",
-      "sha256": "a36a71c1b971bebec119670040bb463cb3d7f4296917d9dadd3ef0148bd90dc0"
+      "sha256": "4816957705d9f0ff6935c286cbfbd0f02d95f909f4e05d71cb89bd3252d05a08"
     },
     {
       "path": "packages/dsh-side-chat/README_EN.md",
