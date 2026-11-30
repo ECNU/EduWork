@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "eduwork-public-source-snapshot",
   "edition": "generic",
-  "version": "0.4.14",
+  "version": "0.4.15",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-11-30T07:16:35.168Z",
   "fileSetSHA256": "91fac59dd0f6c66c93817e480a458f9a278a8d0193961a8837927c4c633b8f88",
