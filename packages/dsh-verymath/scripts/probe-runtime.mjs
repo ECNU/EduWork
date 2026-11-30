@@ -2,7 +2,7 @@
 // verymath service, tools, and skill registry, then executes every
 // model-facing tool with synthetic data. No remote model is called.
 import assert from 'node:assert/strict'
-import { mkdtemp, writeFile, readFile, symlink } from 'node:fs/promises'
+import { mkdtemp, writeFile, readFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -170,6 +170,26 @@ try {
     completeness_check: { self_containment: 'high' },
   }))
   const parent = { id: 'probe-session', ctx: new Context(), status: 'running', session: { header: { cwd: output } } }
+  const relBuild = await execute('verymath_glossary_build', {
+    script: 'glossary_build.py',
+    args: ['source.csv', '--output', 'rel-glossary.json', '--no-excel', '--source-label', 'rel-probe'],
+  }, { agent: parent })
+  assert.equal(relBuild.isError, false, JSON.stringify(relBuild))
+  assert.equal(JSON.parse(await readFile(join(output, 'rel-glossary.json'), 'utf8')).length, 3, 'relative glossary_build resolves against session cwd')
+  report.checks.push('verymath_glossary_build executes relative arguments in the session workspace')
+
+  const missingLean = await execute('verymath_lean_detect_sorry', { path: 'does-not-exist.lean' }, { agent: parent })
+  assert.equal(missingLean.isError, true, 'missing .lean file must not report clean: true')
+  report.checks.push('verymath_lean_detect_sorry rejects missing files instead of reporting clean')
+
+  const sageHit = await execute('verymath_sage_search', { query: 'EllipticCurve', limit: 2 })
+  assert.equal(sageHit.isError, false, JSON.stringify(sageHit))
+  assert.ok(sageHit.value.results.length > 0 && sageHit.value.results.some(row => Array.isArray(row.symbols) || Array.isArray(row.methods)))
+  const sageShow = await execute('verymath_sage_search', { query: 'EllipticCurve', show: sageHit.value.results[0].path })
+  assert.equal(sageShow.isError, false, JSON.stringify(sageShow))
+  assert.ok(typeof sageShow.value.results[0]?.excerpt === 'string' && sageShow.value.results[0].excerpt.length > 0)
+  report.checks.push('verymath_sage_search returns bundled corpus hits with symbols/methods metadata and show excerpts')
+
   const validate = await execute('verymath_paper_validate', { path: 'demo_structure.json' }, { agent: parent })
   assert.equal(validate.isError, false, JSON.stringify(validate))
   assert.equal(validate.value.valid, true)
@@ -254,6 +274,16 @@ try {
   assert.equal(await readFile(glossaryPath, 'utf8'), beforeMixed, 'a partially valid batch must not write')
   report.checks.push('verymath_glossary_upsert writes nothing when a later request in the batch fails')
 
+  const trySymlink = async (target, link) => {
+    try {
+      await symlink(target, link)
+      return true
+    } catch (error) {
+      if (process.platform === 'win32' && (error?.code === 'EPERM' || error?.code === 'EACCES')) return false
+      throw error
+    }
+  }
+
   // Cache invalidation across path aliases: a symlink names the same document, so
   // a write through the real path must not leave the earlier alias-cached text in
   // place. Dropping only the keys the writing call knows about does exactly that.
@@ -262,19 +292,20 @@ try {
   await writeFile(realPath, JSON.stringify([{
     term_id: 'group', en: 'group', cn: '群', created_at: '2026-01-01', updated_at: '2026-01-01',
   }]))
-  await symlink(realPath, aliasPath)
-  const beforeAlias = await execute('verymath_glossary_query', { query: '群', glossaryPath: aliasPath })
-  assert.equal(beforeAlias.isError, false, JSON.stringify(beforeAlias))
-  assert.equal(beforeAlias.value.terms[0]?.cn, '群')
-  const viaReal = await execute('verymath_glossary_upsert', {
-    glossaryPath: realPath,
-    terms: [{ term_id: 'group', en: 'group', cn: '群（修正）' }],
-  })
-  assert.equal(viaReal.isError, false, JSON.stringify(viaReal))
-  const afterAlias = await execute('verymath_glossary_query', { query: '群', glossaryPath: aliasPath })
-  assert.equal(afterAlias.isError, false, JSON.stringify(afterAlias))
-  assert.equal(afterAlias.value.terms[0]?.cn, '群（修正）', 'a write through the real path is visible through a symlink alias')
-  report.checks.push('verymath_glossary_upsert invalidates cache entries reached by another path')
+  if (await trySymlink(realPath, aliasPath)) {
+    const beforeAlias = await execute('verymath_glossary_query', { query: '群', glossaryPath: aliasPath })
+    assert.equal(beforeAlias.isError, false, JSON.stringify(beforeAlias))
+    assert.equal(beforeAlias.value.terms[0]?.cn, '群')
+    const viaReal = await execute('verymath_glossary_upsert', {
+      glossaryPath: realPath,
+      terms: [{ term_id: 'group', en: 'group', cn: '群（修正）' }],
+    })
+    assert.equal(viaReal.isError, false, JSON.stringify(viaReal))
+    const afterAlias = await execute('verymath_glossary_query', { query: '群', glossaryPath: aliasPath })
+    assert.equal(afterAlias.isError, false, JSON.stringify(afterAlias))
+    assert.equal(afterAlias.value.terms[0]?.cn, '群（修正）', 'a write through the real path is visible through a symlink alias')
+    report.checks.push('verymath_glossary_upsert invalidates cache entries reached by another path')
+  }
 
   // Concurrent upserts on one document through two spellings of the same file must
   // both survive: the lock is keyed on canonical identity, not on the string the
@@ -282,10 +313,10 @@ try {
   const concurrentPath = join(output, 'concurrent.json')
   const concurrentAlias = join(output, 'concurrent-link.json')
   await writeFile(concurrentPath, '[]')
-  await symlink(concurrentPath, concurrentAlias)
+  const aliasSpelling = (await trySymlink(concurrentPath, concurrentAlias)) ? concurrentAlias : join(output, '.', 'concurrent.json')
   const [viaPlain, viaAlias] = await Promise.all([
     execute('verymath_glossary_upsert', { glossaryPath: concurrentPath, terms: [{ en: 'first term', cn: '第一项' }] }),
-    execute('verymath_glossary_upsert', { glossaryPath: concurrentAlias, terms: [{ en: 'second term', cn: '第二项' }] }),
+    execute('verymath_glossary_upsert', { glossaryPath: aliasSpelling, terms: [{ en: 'second term', cn: '第二项' }] }),
   ])
   assert.equal(viaPlain.isError, false, JSON.stringify(viaPlain))
   assert.equal(viaAlias.isError, false, JSON.stringify(viaAlias))
@@ -308,4 +339,6 @@ try {
   report.error = String(error && error.stack ? error.stack : error)
   console.error(JSON.stringify(report, null, 1))
   process.exitCode = 1
+} finally {
+  await rm(output, { recursive: true, force: true })
 }

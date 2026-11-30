@@ -158,6 +158,11 @@ export class VeryMathRuntime extends Service {
     this.ctx.effect(() => dispose, 'verymath bundled skills')
   }
 
+  private glossaryKey(path: string): string {
+    const normalized = normalize(path)
+    return process.platform === 'win32' ? normalized.toLowerCase() : normalized
+  }
+
   /**
    * Load and validate a glossary JSON document from disk. Valid documents are
    * cached by absolute path; invalid ones raise `VERYMATH_GLOSSARY_*`.
@@ -165,12 +170,13 @@ export class VeryMathRuntime extends Service {
    * @param signal - cancels the read.
    */
   async loadGlossary(path: string, signal?: AbortSignal): Promise<GlossaryLibrary> {
-    const key = normalize(path)
+    const normalizedPath = normalize(path)
+    const key = this.glossaryKey(path)
     const cached = this.glossaryCache.get(key)
-    if (cached !== undefined) return { path: key, terms: cached }
+    if (cached !== undefined) return { path: normalizedPath, terms: cached }
     let raw: string
     try {
-      raw = await readFile(key, { encoding: 'utf8', ...(signal !== undefined ? { signal } : {}) })
+      raw = await readFile(normalizedPath, { encoding: 'utf8', ...(signal !== undefined ? { signal } : {}) })
     } catch (error) {
       // Only a genuinely absent file means "there is no glossary yet". Treating
       // every read failure that way let an EACCES/EIO/abort turn into "start from
@@ -181,14 +187,14 @@ export class VeryMathRuntime extends Service {
       // with only the terms in that request.
       if (isErrnoCode(error, 'ENOENT') || isErrnoCode(error, 'ENOTDIR')) {
         throw new VeryMathError(
-          `cannot read glossary at ${key}: ${error instanceof Error ? error.message : String(error)}`,
+          `cannot read glossary at ${normalizedPath}: ${error instanceof Error ? error.message : String(error)}`,
           'VERYMATH_GLOSSARY_UNAVAILABLE',
           { cause: error },
         )
       }
       if (error instanceof Error && error.name === 'AbortError') throw error
       throw new VeryMathError(
-        `cannot read glossary at ${key}: ${error instanceof Error ? error.message : String(error)}`,
+        `cannot read glossary at ${normalizedPath}: ${error instanceof Error ? error.message : String(error)}`,
         'VERYMATH_IO',
         { cause: error },
       )
@@ -197,17 +203,17 @@ export class VeryMathRuntime extends Service {
     try {
       parsed = JSON.parse(raw)
     } catch (error) {
-      throw new VeryMathError(`glossary at ${key} is not valid JSON`, 'VERYMATH_GLOSSARY_INVALID', { cause: error })
+      throw new VeryMathError(`glossary at ${normalizedPath} is not valid JSON`, 'VERYMATH_GLOSSARY_INVALID', { cause: error })
     }
     const terms = parseGlossary(parsed)
     validateGlossaryInvariants(terms)
     this.glossaryCache.set(key, terms)
-    return { path: key, terms }
+    return { path: normalizedPath, terms }
   }
 
   /** Forget any cached glossary for `path` so a later load re-reads from disk. */
   invalidateGlossary(path: string): void {
-    this.glossaryCache.delete(normalize(path))
+    this.glossaryCache.delete(this.glossaryKey(path))
   }
 
   /**
@@ -232,7 +238,7 @@ export class VeryMathRuntime extends Service {
    * @param task - the whole read-modify-write, run after any in-flight task.
    */
   async withGlossaryWrite<T>(path: string, task: () => Promise<T>): Promise<T> {
-    const key = normalize(path)
+    const key = this.glossaryKey(path)
     const previous = this.glossaryWrites.get(key) ?? Promise.resolve()
     // `then(task, task)` so one failed writer does not wedge the queue.
     const run = previous.then(task, task)
@@ -279,8 +285,10 @@ export class VeryMathRuntime extends Service {
    * @returns the resolved executable, or undefined when none was found.
    */
   async resolvePython(): Promise<string | undefined> {
-    this.pythonProbe ??= this.probePython()
-    return this.pythonProbe
+    const pending = (this.pythonProbe ??= this.probePython())
+    const found = await pending
+    if (found === undefined && this.pythonProbe === pending) this.pythonProbe = undefined
+    return found
   }
 
   private async probePython(): Promise<string | undefined> {
@@ -298,9 +306,14 @@ export class VeryMathRuntime extends Service {
    * Run one upstream `math-glossary` script with the resolved interpreter.
    * @param script - script filename inside the upstream `scripts/` directory.
    * @param args - argument list passed to the script.
-   * @param timeoutMs - hard kill timeout (default 120s).
+   * @param options - timeout in ms (default 120s) or `{ timeoutMs, cwd }`.
    */
-  async runGlossaryScript(script: string, args: readonly string[], timeoutMs = 120_000): Promise<PythonRunResult> {
+  async runGlossaryScript(
+    script: string,
+    args: readonly string[],
+    options: number | { readonly timeoutMs?: number; readonly cwd?: string } = 120_000,
+  ): Promise<PythonRunResult> {
+    const opts = typeof options === 'number' ? { timeoutMs: options } : options
     const python = await this.resolvePython()
     if (python === undefined) {
       throw new VeryMathError(
@@ -308,11 +321,17 @@ export class VeryMathRuntime extends Service {
         'VERYMATH_PYTHON_UNAVAILABLE',
       )
     }
-    if (!/^[\w.-]+\.py$/.test(script)) {
-      throw new VeryMathError(`invalid glossary script name ${JSON.stringify(script)}`, 'VERYMATH_IO')
+    const isWebServer = script.toLowerCase() === 'glossary_web.py'
+    if (!/^[\w.-]+\.py$/.test(script) || isWebServer) {
+      throw new VeryMathError(
+        isWebServer
+          ? 'glossary_web.py is an interactive server and cannot be invoked as a batch build script'
+          : `invalid glossary script name ${JSON.stringify(script)}`,
+        'VERYMATH_IO',
+      )
     }
     const scriptPath = officialResource('AI4Math-MathTool', 'skills/math-glossary/scripts', script)
-    return this.runPython(python, [scriptPath, ...args], timeoutMs)
+    return this.runPython(python, [scriptPath, ...args], opts.timeoutMs ?? 120_000, opts.cwd)
   }
 
   /**
@@ -321,15 +340,24 @@ export class VeryMathRuntime extends Service {
    * are bundled inside the plugin package; call sites must keep the script
    * path inside the package and the argument list fully constructed.
    */
-  runPythonCommand(executable: string, args: readonly string[], timeoutMs?: number): Promise<PythonRunResult> {
-    return this.runPython(executable, args, timeoutMs ?? 60_000)
+  runPythonCommand(
+    executable: string,
+    args: readonly string[],
+    options?: number | { readonly timeoutMs?: number; readonly cwd?: string },
+  ): Promise<PythonRunResult> {
+    const opts = typeof options === 'number' ? { timeoutMs: options } : (options ?? {})
+    return this.runPython(executable, args, opts.timeoutMs ?? 60_000, opts.cwd)
   }
 
-  private runPython(executable: string, args: readonly string[], timeoutMs: number): Promise<PythonRunResult> {
+  private runPython(executable: string, args: readonly string[], timeoutMs: number, cwd?: string): Promise<PythonRunResult> {
     return new Promise((resolvePromise, rejectPromise) => {
       let child: ReturnType<typeof spawn>
       try {
-        child = spawn(executable, [...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+        child = spawn(executable, [...args], {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+          ...(cwd !== undefined ? { cwd } : {}),
+        })
       } catch (error) {
         rejectPromise(error)
         return

@@ -143,12 +143,17 @@ describe('panel renders', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: '编辑' }))[0])
     expect((screen.getByLabelText('例句 2 英文') as HTMLInputElement).value).toBe('second')
     fireEvent.change(screen.getByLabelText('来源（可选）'), { target: { value: '' } })
-    fireEvent.change(screen.getByLabelText('子领域（逗号分隔）'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('子领域（逗号分隔）'), { target: { value: '代数拓扑，微分几何' } })
+    fireEvent.click(screen.getByRole('button', { name: '添加例句' }))
     fireEvent.click(screen.getByRole('button', { name: '保存' }))
     await waitFor(() => {
       const call = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST')
       expect(call).toBeDefined()
-      expect(JSON.parse(String(call![1]!.body)).terms[0]).toMatchObject({ examples, source: '', field: [] })
+      expect(JSON.parse(String(call![1]!.body)).terms[0]).toMatchObject({
+        examples,
+        source: '',
+        field: ['代数拓扑', '微分几何'],
+      })
     })
   })
 
@@ -345,6 +350,43 @@ describe('panel renders', () => {
     fireEvent.click(screen.getAllByText('Theorem 1')[0])
     await waitFor(() => expect(screen.getByText('主定理陈述')).toBeTruthy())
     expect(screen.getByText(/被引用 0 · 依赖 1/)).toBeTruthy()
+    expect(screen.getByText('依赖 Lemma 1')).toBeTruthy()
+
+    fireEvent.click(screen.getAllByText('Lemma 1')[0])
+    await waitFor(() => expect(screen.getByText('被 Theorem 1 依赖')).toBeTruthy())
+  })
+
+  it('filters paper batch candidates to the active paper title and labels external nodes accurately', async () => {
+    mockFetch({
+      '/api/verymath/structures': {
+        structures: [
+          { path: 'p1_a_structure.json', title: 'Demo Paper', entities: 2 },
+          { path: 'p1_b_structure.json', title: 'Demo Paper', entities: 3 },
+          { path: 'other_structure.json', title: 'Unrelated Paper', entities: 4 },
+        ],
+      },
+      '/api/verymath/paper': {
+        ...PAPER_BODY,
+        focus: { label: 'Theorem 1', found: true, closure: ['Lemma 1', 'Theorem 1'], levels: [['Theorem 1'], ['Lemma 1']] },
+        graph: {
+          ...PAPER_BODY.graph,
+          nodes: [
+            ...PAPER_BODY.graph.nodes,
+            { id: 'EXT:[1] Ref', label: '[1] Ref', type: 'EXTERNAL', x: 20, y: 150, width: 176, height: 38, shared: false, inDegree: 1, outDegree: 0, supportsMainTheorem: false, statement: '外部文献：[1] Ref' },
+          ],
+          edges: [
+            ...PAPER_BODY.graph.edges,
+            { from: 'Lemma 1', to: 'EXT:[1] Ref', uncertain: false, external: true },
+          ],
+        },
+      },
+    })
+    render(React.createElement(loadPanel()))
+    fireEvent.click(screen.getByRole('button', { name: '论文图' }))
+    await waitFor(() => expect(screen.getByText(/自顶向下依赖层：/)).toBeTruthy())
+    expect(screen.getByText('EXTERNAL · 外部文献')).toBeTruthy()
+    expect(screen.queryByText(/other_structure\.json/)).toBeNull()
+    expect(screen.getByText(/p1_b_structure\.json/)).toBeTruthy()
   })
 
   it('lists bundled skills', async () => {

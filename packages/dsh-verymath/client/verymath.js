@@ -157,7 +157,13 @@ window.__ModuleLoader__.load({
     function EnvTab() {
       const { status, data, error, reload } = useEndpoint('/api/verymath/env')
       const [copied, setCopied] = useState('')
-      const flash = useCallback((id) => { setCopied(id); setTimeout(() => setCopied(''), 1400) }, [])
+      const flashTimer = react.useRef(undefined)
+      useEffect(() => () => { if (flashTimer.current !== undefined) clearTimeout(flashTimer.current) }, [])
+      const flash = useCallback((id) => {
+        if (flashTimer.current !== undefined) clearTimeout(flashTimer.current)
+        setCopied(id)
+        flashTimer.current = setTimeout(() => { flashTimer.current = undefined; setCopied('') }, 1400)
+      }, [])
 
       if (status === 'loading' && data === undefined) return h(Loading, { label: '正在探测本机工具链（实际执行 --version / import）…' })
       if (status === 'failed') return h(Failure, { message: error, onRetry: reload })
@@ -199,9 +205,9 @@ window.__ModuleLoader__.load({
               ? h('div', { style: { display: 'flex', gap: 8, alignItems: 'baseline', marginTop: 4 } },
                   h('code', { style: { ...S.code, color: '#b45309', flex: 1 } }, row.hint),
                   h('button', {
-                    onClick: async () => { await copyText(row.hint); flash(row.id) },
+                    onClick: async () => { const ok = await copyText(row.hint); flash(ok ? row.id : `fail:${row.id}`) },
                     style: { ...S.btn, padding: '2px 8px' },
-                  }, copied === row.id ? '已复制' : '复制'),
+                  }, copied === row.id ? '已复制' : copied === `fail:${row.id}` ? '复制失败' : '复制'),
                 )
               : null,
           ),
@@ -250,9 +256,11 @@ window.__ModuleLoader__.load({
           const payload = { en: draft.en.trim(), cn: draft.cn.trim() }
           if (draft.term_id) payload.term_id = draft.term_id
           payload.pos = draft.pos.trim()
-          payload.field = draft.field.split(',').map((part) => part.trim()).filter(Boolean)
+          payload.field = draft.field.split(/[,，]/).map((part) => part.trim()).filter(Boolean)
           payload.source = draft.source.trim()
-          payload.examples = draft.examples.map(item => ({ en: item.en.trim(), cn: item.cn.trim() }))
+          payload.examples = draft.examples
+            .map(item => ({ en: item.en.trim(), cn: item.cn.trim() }))
+            .filter(item => item.en.length > 0 || item.cn.length > 0)
           await props.onSave(payload)
           props.onDone()
         } catch (cause) {
@@ -335,7 +343,6 @@ window.__ModuleLoader__.load({
 
     function GlossaryTab() {
       const workspace = react.useContext(WorkspaceContext)
-      const post = (path, payload) => postJson(workspacePath(path, workspace), payload)
       const list = useEndpoint('/api/verymath/glossaries')
       const [selected, setSelected] = useState('')
       const [query, setQuery] = useState('')
@@ -348,8 +355,9 @@ window.__ModuleLoader__.load({
 
       const glossaries = (list.data && list.data.glossaries) || []
       useEffect(() => {
-        if (selected === '' && glossaries.length > 0) setSelected(glossaries[0].path)
-      }, [glossaries.length, selected])
+        if (glossaries.length === 0) { if (selected !== '') setSelected(''); return }
+        if (selected === '' || !glossaries.some((item) => item.path === selected)) setSelected(glossaries[0].path)
+      }, [glossaries, selected])
 
       const endpoint = selected === ''
         ? undefined
@@ -359,16 +367,16 @@ window.__ModuleLoader__.load({
       const refresh = useCallback(() => { list.reload(); result.reload() }, [list.reload, result.reload])
 
       const upsert = useCallback(async (payload) => {
-        const saved = await post('/api/verymath/glossary/upsert', { path: selected, terms: [payload] })
+        const saved = await postJson(workspacePath('/api/verymath/glossary/upsert', workspace), { path: selected, terms: [payload] })
         setNotice((saved.warnings || []).join(' '))
         refresh()
-      }, [selected, refresh])
+      }, [selected, workspace, refresh])
 
       const remove = useCallback(async (termId) => {
-        const saved = await post('/api/verymath/glossary/delete', { path: selected, term_id: termId })
+        const saved = await postJson(workspacePath('/api/verymath/glossary/delete', workspace), { path: selected, term_id: termId })
         setNotice((saved.warnings || []).join(' '))
         refresh()
-      }, [selected, refresh])
+      }, [selected, workspace, refresh])
 
       if (list.status === 'loading' && list.data === undefined) return h(Loading, { label: '正在扫描工作区里的 glossary.json…' })
       if (list.status === 'failed') return h(Failure, { message: list.error, onRetry: list.reload })
@@ -387,7 +395,7 @@ window.__ModuleLoader__.load({
 
       return h('div', null,
         h('div', { style: S.toolbar },
-          h('select', { value: selected, onChange: (event) => setSelected(event.target.value), style: S.select },
+          h('select', { value: selected, onChange: (event) => { setSelected(event.target.value); setEditingId(''); setAdding(false); setNotice('') }, style: S.select },
             ...glossaries.map((item) => h('option', { key: item.path, value: item.path }, `${item.path}（${item.terms} 条）`))),
           h('button', { onClick: () => { setEditingId(''); setAdding(true) }, style: S.btnPrimary }, '新增术语'),
           h('button', { onClick: refresh, style: S.btn }, '刷新'),
@@ -477,6 +485,10 @@ window.__ModuleLoader__.load({
         return map
       }, [nodes])
 
+      useEffect(() => {
+        if (picked !== '' && !byId.has(picked)) setPicked('')
+      }, [byId, picked])
+
       const pickedNode = picked === '' ? undefined : byId.get(picked)
       const related = pickedNode === undefined ? [] : (graph.edges || [])
         .filter((edge) => edge.from === picked || edge.to === picked)
@@ -493,10 +505,11 @@ window.__ModuleLoader__.load({
             ...(graph.edges || []).filter((edge) => byId.has(edge.from) && byId.has(edge.to)).map((edge, index) => {
               const from = byId.get(edge.from)
               const to = byId.get(edge.to)
+              const upward = from.y > to.y
               const x1 = from.x + from.width / 2
-              const y1 = from.y + from.height
+              const y1 = upward ? from.y : from.y + from.height
               const x2 = to.x + to.width / 2
-              const y2 = to.y
+              const y2 = upward ? to.y + to.height : to.y
               const mid = (y1 + y2) / 2
               const hot = picked !== '' && (edge.from === picked || edge.to === picked)
               return h('path', {
@@ -505,7 +518,7 @@ window.__ModuleLoader__.load({
                 fill: 'none',
                 stroke: hot ? '#2563eb' : edge.uncertain ? '#d97706' : '#b6c2d1',
                 strokeWidth: hot ? 1.8 : 1.2,
-                strokeDasharray: edge.uncertain ? '4 3' : undefined,
+                strokeDasharray: edge.uncertain || edge.external ? '4 3' : undefined,
               })
             }),
             ...nodes.map((node) => {
@@ -522,7 +535,9 @@ window.__ModuleLoader__.load({
                   stroke: color, strokeWidth: node.shared || active ? 2 : 1.1,
                 }),
                 h('text', { x: node.x + 10, y: node.y + 13, fontSize: 8.5, fill: color, fontFamily: 'ui-sans-serif' },
-                  `${node.type}${node.shared ? ' · 枢纽' : ''}${node.supportsMainTheorem ? '' : ' · 孤立于主定理'}`),
+                  node.type === 'EXTERNAL'
+                    ? 'EXTERNAL · 外部文献'
+                    : `${node.type}${node.shared ? ' · 枢纽' : ''}${node.supportsMainTheorem ? '' : ' · 孤立于主定理'}`),
                 h('text', { x: node.x + 10, y: node.y + 26, fontSize: 10.5, fill: 'var(--dsh-text-primary, #111)', fontFamily: 'ui-sans-serif' },
                   node.label.length > 24 ? `${node.label.slice(0, 23)}…` : node.label),
                 h('text', { x: node.x + 10, y: node.y + 35, fontSize: 8.5, fill: 'var(--dsh-text-tertiary, #999)', fontFamily: 'ui-sans-serif' },
@@ -538,14 +553,21 @@ window.__ModuleLoader__.load({
               h('div', { style: { fontWeight: 600 } }, `${pickedNode.label}  ·  ${pickedNode.type}`),
               h('div', { style: { ...S.hint, marginTop: 3 } }, pickedNode.statement),
               h('div', { style: { ...S.hint, marginTop: 6 } },
-                `被引用 ${pickedNode.inDegree} · 依赖 ${pickedNode.outDegree}` +
-                `${pickedNode.shared ? ' · 枢纽节点' : ''}` +
-                `${pickedNode.supportsMainTheorem ? ' · 支撑主定理' : ' · 不支撑任何主定理'}`),
+                pickedNode.type === 'EXTERNAL'
+                  ? `被引用 ${pickedNode.inDegree} · 外部文献引用`
+                  : `被引用 ${pickedNode.inDegree} · 依赖 ${pickedNode.outDegree}` +
+                    `${pickedNode.shared ? ' · 枢纽节点' : ''}` +
+                    `${pickedNode.supportsMainTheorem ? ' · 支撑主定理' : ' · 不支撑任何主定理'}`),
               related.length > 0
                 ? h('div', { style: { marginTop: 8 } },
                     h('div', { style: { fontWeight: 600, marginBottom: 3 } }, '关系'),
-                    ...related.map((item, index) => h('div', { key: index, style: S.hint },
-                      `${item.outward ? '依赖' : '被'} ${item.other}${item.edge.uncertain ? '（不确定）' : ''}`)))
+                    ...related.map((item, index) => {
+                      const otherNode = byId.get(item.other)
+                      const otherLabel = (otherNode && otherNode.label) || item.other
+                      const suffix = item.edge.uncertain ? '（不确定）' : item.edge.external ? '（外部文献）' : ''
+                      return h('div', { key: index, style: S.hint },
+                        item.outward ? `依赖 ${otherLabel}${suffix}` : `被 ${otherLabel} 依赖${suffix}`)
+                    }))
                 : null,
             ),
       )
@@ -559,13 +581,30 @@ window.__ModuleLoader__.load({
 
       const structures = (list.data && list.data.structures) || []
       useEffect(() => {
-        if (selected === '' && structures.length > 0) setSelected(structures[0].path)
-      }, [structures.length, selected])
+        if (structures.length === 0) {
+          if (selected !== '') setSelected('')
+          if (batches.length > 0) setBatches([])
+          return
+        }
+        const current = structures.find((item) => item.path === selected)
+        if (selected === '' || !current) {
+          setSelected(structures[0].path)
+          setBatches([])
+          return
+        }
+        const activeTitle = current.title.trim()
+        const validPaths = new Set(structures.filter((item) => item.title.trim() === activeTitle).map((item) => item.path))
+        setBatches((prev) => {
+          const next = prev.filter((path) => path !== selected && validPaths.has(path))
+          return next.length === prev.length ? prev : next
+        })
+      }, [structures, selected])
 
       const endpoint = selected === ''
         ? undefined
         : `/api/verymath/paper?${[selected, ...batches].map(path => 'path=' + encodeURIComponent(path)).join('&')}&focus=${encodeURIComponent(focus)}`
       const result = useEndpoint(endpoint)
+      const refresh = useCallback(() => { list.reload(); result.reload() }, [list.reload, result.reload])
 
       if (list.status === 'loading' && list.data === undefined) return h(Loading, { label: '正在扫描工作区里的 *_structure.json…' })
       if (list.status === 'failed') return h(Failure, { message: list.error, onRetry: list.reload })
@@ -576,6 +615,8 @@ window.__ModuleLoader__.load({
             '让 Agent 说一句「读 papers/xxx/fulltext.txt 的第 1 节，把定义提取成结构 JSON」，产物出现后这里会列出来。'))
       }
 
+      const activePaper = structures.find((item) => item.path === selected)
+      const peerBatches = structures.filter((item) => item.path !== selected && (!activePaper || item.title.trim() === activePaper.title.trim()))
       const data = result.data
       return h('div', null,
         h('div', { style: S.toolbar },
@@ -585,14 +626,20 @@ window.__ModuleLoader__.load({
             value: focus, onChange: (event) => setFocus(event.target.value),
             placeholder: '聚焦某条定理看依赖闭包（可留空）', style: { ...S.input, width: 250 },
           }),
+          h('button', { onClick: refresh, style: S.btn }, '刷新'),
         ),
-        h('details', { style: { marginBottom: 10 } }, h('summary', null, '合并同一论文的其他批次'),
-          ...structures.filter(item => item.path !== selected).map(item => h('label', { key: item.path, style: { display: 'block', marginTop: 6 } },
-            h('input', { type: 'checkbox', checked: batches.includes(item.path), onChange: event => { const checked = event.target.checked; setBatches(previous => checked ? [...previous, item.path] : previous.filter(path => path !== item.path)) } }),
-            ` ${item.title} — ${item.path}`))),
-        result.status === 'loading' ? h(Loading, null) : null,
+        peerBatches.length > 0
+          ? h('details', { style: { marginBottom: 10 } }, h('summary', null, '合并同一论文的其他批次'),
+              ...peerBatches.map(item => h('label', { key: item.path, style: { display: 'block', marginTop: 6 } },
+                h('input', { type: 'checkbox', checked: batches.includes(item.path), onChange: event => { const checked = event.target.checked; setBatches(previous => checked ? [...previous, item.path] : previous.filter(path => path !== item.path)) } }),
+                ` ${item.title} — ${item.path}`)))
+          : null,
+        result.status === 'loading' && data === undefined ? h(Loading, null) : null,
+        result.status === 'loading' && data !== undefined
+          ? h('div', { style: { ...S.hint, marginBottom: 6 } }, '刷新中…')
+          : null,
         result.status === 'failed' ? h(Failure, { message: result.error, onRetry: result.reload }) : null,
-        result.status === 'ready' && data
+        data !== undefined
           ? h('div', null,
               h('div', { style: S.stat },
                 h(Stat, { value: data.entities ?? 0, label: '实体' }),
@@ -611,7 +658,7 @@ window.__ModuleLoader__.load({
                     h('div', { style: { fontWeight: 600, marginBottom: 3 } },
                       data.focus.found ? `聚焦 ${data.focus.label}` : `聚焦 ${data.focus.label}（未找到）`),
                     data.focus.found
-                      ? h('div', { style: S.hint }, '自底向上阅读层：' + data.focus.levels.map((level) => `[${level.join('、')}]`).join(' → '))
+                      ? h('div', { style: S.hint }, '自顶向下依赖层：' + data.focus.levels.map((level) => `[${level.join('、')}]`).join(' → '))
                       : h('div', { style: S.hint }, '这个标签不在合并后的实体里。'))
                 : null,
               data.graph && data.graph.nodes

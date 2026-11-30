@@ -16,7 +16,39 @@ const generatedSegments = new Set(generatedDirectoryNames)
 const institutionPlugin = /(?:^|\/)(?:institution-ecnu|oidc-ecnu-web|studio-media-ecnu|tool-ecnu-(?:media|campus-search|vision)|provider-vision-fallback|chatecnu-active-heartbeat|skill-pack-ecnu)(?:\/|$)/
 const institutionPackages = /(?:@[^\s"']+\/)?dsh-(?:bundle-institution-ecnu|bundle-oidc-ecnu-web|studio-media-ecnu|tool-ecnu-(?:media|campus-search|vision)|provider-vision-fallback|chatecnu-active-heartbeat|skill-pack-ecnu)(?:["'\s/@]|$)/
 
-function inspectText(file, text, edition, errors, reviewKind = '') {
+function parseUpstreamInventory(raw, prefix) {
+  const entries = new Map(), directories = new Set()
+  const manifest = JSON.parse(raw.replace(/^\uFEFF/, ''))
+  if (!Array.isArray(manifest?.sources)) return { entries, directories }
+  const overrides = new Map((manifest.patches ?? []).map(patch => [patch.path, patch.sha256]))
+  for (const source of manifest.sources) {
+    if (!/^[0-9a-f]{40}$/.test(String(source?.commit ?? ''))) continue
+    const repo = String(source.repository ?? '').split('/')[1]
+    if (!repo || !Array.isArray(source.files)) continue
+    for (const entry of source.files) {
+      if (typeof entry?.path !== 'string' || !/^[0-9a-f]{64}$/.test(String(entry.sha256 ?? ''))) continue
+      const key = `${repo}/${entry.path}`
+      const fullPath = `${prefix}${key}`
+      entries.set(fullPath, { sha256: overrides.get(key) ?? entry.sha256, size: overrides.has(key) ? undefined : entry.size })
+      const parts = fullPath.split('/')
+      for (let i = 1; i < parts.length; i += 1) directories.add(parts.slice(0, i).join('/'))
+    }
+  }
+  return { entries, directories }
+}
+
+function loadVerifiedUpstream(root) {
+  const manifestPath = resolve(root, 'packages/dsh-verymath/UPSTREAM.json')
+  if (!existsSync(manifestPath)) return { entries: new Map(), directories: new Set() }
+  try { return parseUpstreamInventory(readFileSync(manifestPath, 'utf8'), 'packages/dsh-verymath/skills/') }
+  catch { return { entries: new Map(), directories: new Set() } }
+}
+
+function matchesUpstreamEntry(bytes, expected) {
+  return expected !== undefined && (expected.size === undefined || bytes.length === expected.size) && sha256(bytes) === expected.sha256
+}
+
+function inspectText(file, text, edition, errors, reviewKind = '', verifiedUpstream = false) {
   // Public client identifiers are deployment data even though they are not
   // OAuth secrets. Examples may teach the field, never ship a live identifier.
   if (/\.jsonc?$/i.test(file)) {
@@ -36,6 +68,7 @@ function inspectText(file, text, edition, errors, reviewKind = '') {
   ]
   for (const [pattern, label] of secretRules) {
     if (label === 'private network endpoint' && reviewKind === 'synthetic-network-classification-test' && /(?:^|\/)(?:test|tests)\//.test(file)) continue
+    if (label === 'developer-specific absolute path' && verifiedUpstream) continue
     // This known public upstream CI prefix is not a developer checkout. It is
     // also used by the normalizer's match pattern. Other absolute paths fail.
     const inspected = label === 'developer-specific absolute path'
@@ -43,7 +76,7 @@ function inspectText(file, text, edition, errors, reviewKind = '') {
     if (pattern.test(inspected)) errors.push(`${file}: ${label} requires removal or a synthetic example`)
   }
   if (edition === 'generic' && !/(?:^|\/)(?:LICENSE|NOTICE|UPSTREAM\.md|THIRD_PARTY_NOTICES\.md)$/.test(file)) {
-    if (/https?:\/\/(?:chat\.ecnu\.edu\.cn|[^/\s]*ecnunic-data[^/\s]*|chat-demo\.aicernet\.cn)(?:[/:]|$)/i.test(text)) errors.push(`${file}: institution service/distribution endpoint in public core`)
+    if (!verifiedUpstream && /https?:\/\/(?:chat\.ecnu\.edu\.cn|[^/\s]*ecnunic-data[^/\s]*|chat-demo\.aicernet\.cn)(?:[/:]|$)/i.test(text)) errors.push(`${file}: institution service/distribution endpoint in public core`)
     if (reviewKind !== 'inactive-legacy-institution-references' && file !== 'scripts/audit-eduwork-distribution.mjs' && institutionPackages.test(text)) errors.push(`${file}: institution package dependency or registration in public core`)
   }
 }
@@ -51,6 +84,7 @@ function inspectText(file, text, edition, errors, reviewKind = '') {
 function inspectArchive(root, file, artifact, edition, errors) {
   const archive = resolve(root, file)
   const tar = args => execFileSync('tar', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, windowsHide: true })
+  const tarBytes = args => execFileSync('tar', args, { maxBuffer: 32 * 1024 * 1024, windowsHide: true })
   try {
     const entries = tar(['-tzf', archive]).split(/\r?\n/).filter(Boolean)
     if (entries.length > 10000 || entries.some(path => !path.startsWith('package/') || path.includes('\\') || path.split('/').includes('..'))) throw new Error('npm package archive has an invalid or excessive path list')
@@ -58,9 +92,13 @@ function inspectArchive(root, file, artifact, edition, errors) {
     if (!entries.includes('package/package.json')) throw new Error('npm package manifest is missing')
     const manifest = JSON.parse(tar(['-xOzf', archive, 'package/package.json']))
     if (manifest.name !== artifact.name || manifest.version !== artifact.version) throw new Error('npm package identity differs from its lock')
+    const archiveUpstream = manifest.name === '@eduwork/dsh-verymath' && entries.includes('package/UPSTREAM.json')
+      ? parseUpstreamInventory(tar(['-xOzf', archive, 'package/UPSTREAM.json']), 'package/skills/').entries
+      : new Map()
     for (const path of entries) {
       if (path.endsWith('/') || !textExtensions.has(extname(path).toLowerCase())) continue
-      inspectText(`${file}!${path}`, tar(['-xOzf', archive, path]), edition, errors)
+      const bytes = tarBytes(['-xOzf', archive, path])
+      inspectText(`${file}!${path}`, bytes.toString('utf8'), edition, errors, '', matchesUpstreamEntry(bytes, archiveUpstream.get(path)))
     }
   } catch (error) { errors.push(`${file}: archive inspection failed (${error.message})`) }
 }
@@ -68,7 +106,7 @@ function inspectArchive(root, file, artifact, edition, errors) {
 // Iterative so a deep generated tree cannot exhaust the call stack, and it
 // prunes the generated directories the violation rule also rejects. Without
 // the prune the walk visited every file under dist/ only to report each one.
-function collect(root, errors = [], skipped = new Set()) {
+function collect(root, errors = [], skipped = new Set(), upstreamDirectories = new Set()) {
   const result = []
   const pending = [root]
   while (pending.length) {
@@ -87,9 +125,11 @@ function collect(root, errors = [], skipped = new Set()) {
       const item = lstatSync(file)
       if (item.isSymbolicLink()) { errors.push(`${path}: filesystem link is not a portable source input`); continue }
       if (item.isDirectory()) {
-        // The private side-chat experiment builds locally before npm pack;
-        // its ignored bundle is not part of the portable source snapshot.
-        if (generatedSegments.has(name) || path === 'packages/dsh-side-chat/lib') { skipped.add(path); continue }
+        // The private side-chat and VeryMath packages build locally into lib/
+        // before npm pack; those ignored outputs are not part of the source snapshot.
+        // Official upstream skill snapshots may contain an inventoried `logs/`
+        // fixture directory; traverse only exact inventoried ancestors.
+        if ((generatedSegments.has(name) && !upstreamDirectories.has(path)) || path === 'packages/dsh-side-chat/lib' || path === 'packages/dsh-verymath/lib') { skipped.add(path); continue }
         pending.push(file)
       } else if (item.isFile()) result.push(path)
       else errors.push(`${path}: unsupported filesystem input`)
@@ -102,7 +142,8 @@ function collect(root, errors = [], skipped = new Set()) {
 export function sourceFileSet(root) {
   root = resolve(root)
   const errors = []
-  const files = collect(root, errors)
+  const upstream = loadVerifiedUpstream(root)
+  const files = collect(root, errors, new Set(), upstream.directories)
   if (errors.length) throw new Error(`Source inputs are not portable: ${errors.join('; ')}`)
   return files.filter(file => file !== 'source-receipt.json')
     .map(path => ({ path, sha256: sha256(readFileSync(resolve(root, path))) }))
@@ -115,7 +156,8 @@ export function auditDistribution({ root, edition = 'generic', verifyReceipt = f
   const errors = [], warnings = []
   const skipped = new Set()
   if (!['generic', 'ecnu'].includes(edition)) throw new Error(`Unknown distribution: ${edition}`)
-  const files = collect(root, errors, skipped)
+  const upstream = loadVerifiedUpstream(root)
+  const files = collect(root, errors, skipped, upstream.directories)
   const json = path => {
     try { return JSON.parse(readFileSync(resolve(root, path), 'utf8').replace(/^\uFEFF/, '')) }
     catch (error) { errors.push(`${path}: invalid JSON (${error.message})`); return null }
@@ -128,7 +170,10 @@ export function auditDistribution({ root, edition = 'generic', verifyReceipt = f
   }
   const artifacts = new Map((receipt?.artifacts ?? []).filter(item => item.path).map(item => [item.path, item]))
   for (const file of files) {
-    if (generatedDirectory.test(file) || /(^|\/)\.env(?:\.|$)/.test(file) && !file.endsWith('.env.example') || /(?:\.exe|\.log|\.p12|\.pfx|\.pem|\.zip)$/i.test(file)) errors.push(`${file}: private or generated content is outside the source snapshot`)
+    const upstreamExpected = upstream.entries.get(file)
+    const rawBytes = upstreamExpected !== undefined ? readFileSync(resolve(root, file)) : undefined
+    const verifiedUpstream = rawBytes !== undefined && matchesUpstreamEntry(rawBytes, upstreamExpected)
+    if ((!verifiedUpstream && (generatedDirectory.test(file) || /\.log$/i.test(file))) || /(^|\/)\.env(?:\.|$)/.test(file) && !file.endsWith('.env.example') || /(?:\.exe|\.p12|\.pfx|\.pem|\.zip)$/i.test(file)) errors.push(`${file}: private or generated content is outside the source snapshot`)
     if (/\.tgz$/i.test(file)) {
       const artifact = artifacts.get(file)
       if (!artifact || sha256(readFileSync(resolve(root, file))) !== artifact.sha256) errors.push(`${file}: archive is not an exact frozen package in the receipt`)
@@ -136,8 +181,8 @@ export function auditDistribution({ root, edition = 'generic', verifyReceipt = f
     }
     if (edition === 'generic' && institutionPlugin.test(file)) errors.push(`${file}: institution plugin must not be a public-core input`)
     if (!textExtensions.has(extname(file).toLowerCase())) continue
-    const text = readFileSync(resolve(root, file), 'utf8')
-    inspectText(file, text, edition, errors, reviewedCompatibility.get(file)?.kind)
+    const text = rawBytes !== undefined ? rawBytes.toString('utf8') : readFileSync(resolve(root, file), 'utf8')
+    inspectText(file, text, edition, errors, reviewedCompatibility.get(file)?.kind, verifiedUpstream)
     if (/^config\/distributions\/.*\.json$/.test(file) && edition === 'generic') {
       const config = json(file)
       const brandName = config?.brand?.product?.name ?? config?.brand?.name

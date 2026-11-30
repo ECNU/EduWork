@@ -36,7 +36,10 @@ export function listBundledSkills(): Promise<readonly BundledSkill[]> {
         locator: { path, directory }, resourceBase: { kind: 'directory', path: directory }, path,
       } satisfies BundledSkill
     }))
-  })()
+  })().catch(error => {
+    catalog = undefined
+    throw error
+  })
   return catalog
 }
 export class VeryMathSkillProvider implements SkillProvider {

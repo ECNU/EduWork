@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { resolve, join } from 'node:path'
+import { join } from 'node:path'
 
 // Optional root lets npm-pack acceptance check the extracted published payload too.
 export async function verifyUpstream(root = fileURLToPath(new URL('..', import.meta.url))) {
@@ -22,4 +23,6 @@ export async function verifyUpstream(root = fileURLToPath(new URL('..', import.m
   }
   return { files: count, repositories: manifest.sources.length, patches: overrides.size }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log(await verifyUpstream(process.argv[2]))
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  console.log(await verifyUpstream(process.argv[2]))
+}

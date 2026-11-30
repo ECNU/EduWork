@@ -42,6 +42,9 @@ export async function loadGoals(workspace: string): Promise<{ goals: Array<Recor
 export async function listWorkstreams(workspace: string, workstreamId?: string): Promise<string[]> {
   const { workstreamsDir } = workspaceRoots(workspace)
   if (workstreamId !== undefined) {
+    if (workstreamId.trim().length === 0 || /[\\/]/.test(workstreamId) || workstreamId === '.' || workstreamId === '..') {
+      throw new VeryMathError(`invalid workstreamId ${JSON.stringify(workstreamId)}`, 'VERYMATH_IO')
+    }
     return [join(workstreamsDir, workstreamId)]
   }
   try {

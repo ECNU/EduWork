@@ -1,11 +1,14 @@
 import { afterEach, expect, it } from 'vitest'
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { chmod, mkdir, mkdtemp, writeFile, readFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { registerHttp } from '../src/http.ts'
-import { renderMermaid } from '../src/core/graph.ts'
+import { Context } from '@deepseek-ai/cordis'
+import { registerHttp, withinWorkspace } from '../src/http.ts'
+import { computeTopology, renderMermaid } from '../src/core/graph.ts'
+import { recordGlossaryChanges } from '../src/core/glossary-journal.ts'
+import { VeryMathRuntime, listWorkstreams, parsePaperStructure, resolveExecutable, resolvePythonExecutable, upsertTerms, VeryMathError } from '../src/core/index.ts'
 import { resolveWorkspace } from '../src/index.ts'
-import type { Context } from '@deepseek-ai/cordis'
 
 const directories: string[] = []
 afterEach(async () => { for (const path of directories.splice(0)) await rm(path, { recursive: true, force: true }) })
@@ -63,9 +66,131 @@ it('does not collapse punctuation-distinct Mermaid labels into one node', () => 
   expect(ids).toHaveLength(3); expect(new Set(ids).size).toBe(3)
 })
 
-it('requires an explicit workspace for multi-workspace reads and refuses unknown ids', () => {
+it('requires an explicit workspace for multi-workspace reads and refuses unknown ids', async () => {
   const ctx = { get: () => ({ entities: new Map([['one', { path: '/work/one' }], ['two', { path: '/work/two' }]]) }) } as unknown as Context
   expect(() => resolveWorkspace(ctx, new Request('http://localhost/api'))).toThrow(/选择/)
   expect(resolveWorkspace(ctx, new Request('http://localhost/api?workspace=two'))).toBe('/work/two')
   expect(() => resolveWorkspace(ctx, new Request('http://localhost/api?workspace=../../../other'))).toThrow(/选择/)
+
+  const routes = new Map<string, (request: Request) => Promise<Response>>()
+  registerHttp({ workspace: req => resolveWorkspace(ctx, req) }, { fetch: { register: row => routes.set(row.path, row.fetch) } })
+  for (const url of ['/api/verymath/glossaries', '/api/verymath/glossary?path=a.json&q=x', '/api/verymath/structures', '/api/verymath/paper?path=a.json']) {
+    const res = await routes.get(new URL('http://localhost' + url).pathname)!(new Request('http://localhost' + url))
+    expect(res.status, url).toBe(400)
+    const body = await res.json()
+    expect(body.error).toMatch(/选择/)
+    expect(body.error).not.toMatch(/not a valid structure artifact/)
+  }
+})
+
+it('hardens withinWorkspace against blank/root candidates and dangling symlinks', async () => {
+  const { dir } = await fixture()
+  expect(await withinWorkspace(dir, '')).toBeUndefined()
+  expect(await withinWorkspace(dir, '   ')).toBeUndefined()
+  expect(await withinWorkspace(dir, '.')).toBeUndefined()
+  const outside = await mkdtemp(join(tmpdir(), 'verymath-outside-')); directories.push(outside)
+  try {
+    await symlink(join(outside, 'nonexistent.json'), join(dir, 'dangling.json'))
+    expect(await withinWorkspace(dir, 'dangling.json')).toBeUndefined()
+  } catch (error) {
+    if (!(process.platform === 'win32' && ['EPERM', 'EACCES'].includes(String((error as { code?: string }).code)))) throw error
+  }
+})
+
+it('returns all glossary examples via HTTP and keeps journal GFM table clean without idx spam or self-deadlock', async () => {
+  const { dir, call } = await fixture()
+  const examples = [{ en: 'e1', cn: '一' }, { en: 'e2', cn: '二' }, { en: 'e3', cn: '三' }]
+  await writeFile(join(dir, 'glossary.json'), JSON.stringify([
+    { idx: 1, term_id: 'ring', en: 'ring', cn: '环', examples, created_at: '2026-01-01', updated_at: '2026-01-01' },
+  ]))
+  const queried = await call('/api/verymath/glossary?path=glossary.json&q=ring')
+  expect(queried.status).toBe(200)
+  expect(queried.body.terms[0].examples).toHaveLength(3)
+
+  // Inserting 'abelian' shifts 'ring' from idx 1 -> 2, which must NOT log 'ring' as modified.
+  const added = await call('/api/verymath/glossary/upsert', { path: 'glossary.json', terms: [{ en: 'abelian', cn: '阿贝尔' }] })
+  expect(added.status).toBe(200)
+  const journal = await readFile(join(dir, '修改记录.md'), 'utf8')
+  expect(journal).toContain('----------|\n| 1 |')
+  const dataRows = journal.trim().split('\n').filter(line => line.startsWith('| ') && !line.startsWith('| 序号') && !line.startsWith('|---'))
+  expect(dataRows).toHaveLength(1)
+  expect(dataRows[0]).toContain('abelian')
+
+  // Guard against self-deadlock if a caller ever names the glossary `修改记录.md`.
+  let lockCount = 0
+  const warnings = await recordGlossaryChanges(
+    join(dir, '修改记录.md'),
+    [],
+    [{ idx: 1, term_id: 'x', en: 'x', cn: 'x', created_at: '2026-01-01', updated_at: '2026-01-01' }],
+    {
+      withLock: async (_path, task) => { lockCount += 1; return await task() },
+      read: async () => '',
+      write: async () => undefined,
+    },
+  )
+  expect(lockCount).toBe(0)
+  expect(warnings).toHaveLength(1)
+})
+
+it('deduplicates repeated entity dependencies in Kahn layers and renders valid single-pass Mermaid', () => {
+  const doc = {
+    paper: { title: 'Dedup', authors: ['A'] },
+    main_theorems: [{ label: 'Thm 1', statement: 'Main' }],
+    entities: [
+      { type: 'DEFINITION' as const, label: 'Def 1', statement: 'Base', external_refs: ['[9] GPY (2009)'] },
+      { type: 'LEMMA' as const, label: 'Lem 1', statement: 'Mid [0,1]', dependencies: ['Def 1', 'Def 1'] },
+      { type: 'THEOREM' as const, label: 'Thm 1', statement: 'Main', dependencies: ['Def 1', 'Lem 1'], uncertain_dependencies: ['Def 1 [UNCERTAIN: dup]'] },
+    ],
+  }
+  const topology = computeTopology(doc)
+  expect(topology.bottomUpLevels).toEqual([['Def 1'], ['Lem 1'], ['Thm 1']])
+  const mermaid = renderMermaid(doc)
+  expect(mermaid.match(/-\.->\|📎 EXTERNAL\|/g)).toHaveLength(1)
+  expect(mermaid).not.toMatch(/\]\s+\[\*\]/)
+  expect(mermaid).toContain('[*]"')
+})
+
+it('validates paper entity shapes, workstreamId traversal, term_id types, directory executables, and Python probe retry', async () => {
+  expect(() => parsePaperStructure({ paper: { title: 'Bad' }, entities: 'nope' })).toThrow(VeryMathError)
+  expect(() => parsePaperStructure({ paper: { title: 'Bad' }, entities: [{ type: 'LEMMA', label: '', statement: 'x' }] })).toThrow(VeryMathError)
+  expect(() => upsertTerms([], [{ en: 'group', cn: '群', term_id: 123 as unknown as string }])).toThrow(VeryMathError)
+  await expect(listWorkstreams('/tmp/ws', '../escape')).rejects.toThrow(VeryMathError)
+
+  const { dir } = await fixture()
+  const sub = join(dir, 'latexmk')
+  await mkdir(sub)
+  if (process.platform !== 'win32') await chmod(sub, 0o755)
+  expect(resolveExecutable('latexmk', [dir])).toBeUndefined()
+
+  const prevPath = process.env.PATH
+  const homeKey = process.platform === 'win32' ? 'USERPROFILE' : 'HOME'
+  const prevHome = process.env[homeKey]
+  const runtime = new VeryMathRuntime(new Context(), { pythonExecutable: join(dir, 'missing-python') })
+  process.env.PATH = dir
+  process.env[homeKey] = dir
+  try {
+    expect(await runtime.resolvePython()).toBeUndefined()
+  } finally {
+    if (prevPath === undefined) delete process.env.PATH
+    else process.env.PATH = prevPath
+    if (prevHome === undefined) delete process.env[homeKey]
+    else process.env[homeKey] = prevHome
+  }
+  const expectedPython = resolvePythonExecutable()
+  if (expectedPython !== undefined) {
+    expect(await runtime.resolvePython()).toBeTruthy()
+  }
+
+  const normalRuntime = new VeryMathRuntime(new Context())
+  await expect(normalRuntime.runGlossaryScript('Glossary_Web.py', [])).rejects.toThrow(/interactive server/)
+})
+
+it('runs the Python Lean deleted-declaration patch regression suite cleanly without bytecode', () => {
+  const python = resolvePythonExecutable()
+  if (python === undefined) return
+  const res = spawnSync(python, ['-B', join(__dirname, 'lean_patch_test.py')], {
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+  })
+  expect(res.status, res.stderr || res.stdout).toBe(0)
 })

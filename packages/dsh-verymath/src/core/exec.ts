@@ -13,7 +13,7 @@
  *
  * @module @eduwork/dsh-verymath/core
  */
-import { accessSync, constants, readdirSync } from 'node:fs'
+import { accessSync, constants, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
 
@@ -26,6 +26,12 @@ function texBinFallbackDirs(): string[] {
   return process.platform === 'darwin' ? ['/Library/TeX/texbin'] : []
 }
 
+function condaBinDirsForRoot(root: string): string[] {
+  return process.platform === 'win32'
+    ? [root, join(root, 'Scripts'), join(root, 'Library', 'bin'), join(root, 'bin')]
+    : [join(root, 'bin')]
+}
+
 /**
  * Directories conda-style installs put `python3`/`sage` in but rarely add to the
  * PATH a desktop app inherits. Derived from the home directory, so nothing here
@@ -34,7 +40,7 @@ function texBinFallbackDirs(): string[] {
 function condaBinFallbackDirs(): string[] {
   const home = homedir()
   return ['miniforge3', 'mambaforge', 'miniconda3', 'anaconda3', 'micromamba']
-    .map(name => join(home, name, 'bin'))
+    .flatMap(name => condaBinDirsForRoot(join(home, name)))
 }
 
 /** Conda distribution roots this package knows about, including its own documented layout. */
@@ -72,14 +78,15 @@ export function sageSearchDirs(): string[] {
     } catch {
       continue
     }
-    for (const name of names) dirs.push(join(envsDir, name, 'bin'))
+    for (const name of names) dirs.push(...condaBinDirsForRoot(join(envsDir, name)))
   }
   return [...new Set(dirs)]
 }
 
-/** Whether `candidate` exists and the current user may execute it. */
+/** Whether `candidate` is a regular file and the current user may execute it. */
 function isExecutableFile(candidate: string): boolean {
   try {
+    if (!statSync(candidate).isFile()) return false
     accessSync(candidate, constants.X_OK)
     return true
   } catch {

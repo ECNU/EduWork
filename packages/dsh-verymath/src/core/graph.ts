@@ -162,8 +162,8 @@ export function mergeBatches(input: StructureInput): { entities: PaperEntity[], 
         dangling.add(`${entity.label} -> ${dependency}`)
         continue
       }
-      rebuiltCitedBy += 1
       const cited = citedBy.get(dependency) ?? new Set<string>()
+      if (!cited.has(entity.label)) rebuiltCitedBy += 1
       cited.add(entity.label)
       citedBy.set(dependency, cited)
       const types = citingTypes.get(dependency) ?? new Set<string>()
@@ -231,10 +231,10 @@ export function computeTopology(
   const theorems: readonly MainTheorem[] = collectMainTheorems(input)
   const theoremLabels = mainTheoremLabels ?? theorems.map(theorem => theorem.label)
   const byLabel = new Map(entities.map(entity => [entity.label, entity]))
-  const dependenciesOf = (entity: PaperEntity): string[] => [
+  const dependenciesOf = (entity: PaperEntity): string[] => [...new Set([
     ...(entity.dependencies ?? []).map(stripUncertain),
     ...(entity.uncertain_dependencies ?? []).map(stripUncertain),
-  ].filter(label => byLabel.has(label))
+  ])].filter(label => byLabel.has(label))
   const dependentsOf = (entity: PaperEntity): string[] => (entity.cited_by ?? []).filter(label => byLabel.has(label))
 
   const edges = new Map(entities.map((entity): [string, string[]] => [entity.label, dependenciesOf(entity)]))
@@ -393,7 +393,8 @@ export function renderMermaid(
       entity.shared_node === true ? ' [*]' : '',
       entity.auto_labeled === true ? ' [AUTO]' : '',
     ].join('')
-    lines.push(`    ${mermaidId(entity.label)}[${symbol} ${mermaidDisplayText(entity.label, entity.statement)}]${markers}`)
+    const display = mermaidDisplayText(entity.label, entity.statement).replace(/^"|"$/g, '').replace(/"/g, "'")
+    lines.push(`    ${mermaidId(entity.label)}["${symbol} ${display}${markers}"]`)
   }
 
   const renderEdges = (labels: ReadonlySet<string>): void => {
@@ -412,7 +413,7 @@ export function renderMermaid(
         const id = `ext${mermaidId(ref)}`
         if (!declared.has(id)) {
           declared.add(id)
-          lines.push(`    ${id}(📎 ${ref.replace(/[{}"]/g, '')})`)
+          lines.push(`    ${id}(📎 ${ref.replace(/[{}"\[\]()|]/g, '')})`)
         }
         edgeLines.push(`    ${mermaidId(entity.label)} -.->|📎 EXTERNAL| ${id}`)
       }
@@ -465,20 +466,8 @@ export function renderMermaid(
       lines.push('    end')
     }
     for (const other of entities.filter(entity => !grouped.has(entity.label))) declare(other)
-    // Render every node's edges (both endpoints exist by construction).
+    // Render every node's edges and external references once.
     renderEdges(new Set(entities.map(entity => entity.label)))
-    // External references hang off entities that may have no forward edges;
-    // declare their ext nodes regardless so they always render.
-    for (const entity of entities) {
-      for (const ref of entity.external_refs ?? []) {
-        const id = `ext${mermaidId(ref)}`
-        if (!declared.has(id)) {
-          declared.add(id)
-          lines.push(`    ${id}(📎 ${ref.replace(/[{}"\[\]]/g, '')})`)
-        }
-        edgeLines.push(`    ${mermaidId(entity.label)} -.->|📎 EXTERNAL| ${id}`)
-      }
-    }
   }
   return [...lines, ...edgeLines].join('\n')
 }
@@ -494,7 +483,7 @@ export function requireStructure(value: unknown): PaperStructure {
 /** Transitive dependency closure of one entity plus its reading path. */
 export interface FocusResult {
   readonly label: string
-  /** All labels transitively required by the focus entity (including itself), topologically ordered bottom-up. */
+  /** All labels transitively required by the focus entity (including itself), sorted lexicographically. */
   readonly closure: readonly string[]
   /** BFS layers from the focus entity down to its foundations (level 0 = the focus label). */
   readonly levels: readonly (readonly string[])[]
@@ -530,10 +519,10 @@ export function focusClosure(input: StructureInput, label: string): FocusResult 
   if (!mergedNamespace.has(label)) {
     return { label, closure: [], levels: [], found: false }
   }
-  const dependenciesOf = (entity: PaperEntity): string[] => [
+  const dependenciesOf = (entity: PaperEntity): string[] => [...new Set([
     ...(entity.dependencies ?? []).map(stripUncertain),
     ...(entity.uncertain_dependencies ?? []).map(stripUncertain),
-  ].filter(dependency => mergedNamespace.has(dependency))
+  ])].filter(dependency => mergedNamespace.has(dependency))
   const levels: string[][] = [[label]]
   const seen = new Set<string>([label])
   let frontier = [label]

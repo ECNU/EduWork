@@ -13,9 +13,15 @@ const upstreamManifest = await readFile(join(root, 'packages/dsh-verymath/UPSTRE
   if (error.code === 'ENOENT') return null
   throw error
 })
-if (upstreamManifest) for (const source of JSON.parse(upstreamManifest).sources) {
-  for (const file of source.files) if (file.path.endsWith('.md')) {
-    upstreamDocs.set(`packages/dsh-verymath/skills/${source.repository.split('/')[1]}/${file.path}`, file.sha256)
+if (upstreamManifest) {
+  const parsed = JSON.parse(upstreamManifest)
+  const overrides = new Map((parsed.patches ?? []).map(patch => [patch.path, patch.sha256]))
+  for (const source of parsed.sources ?? []) {
+    const repo = source.repository.split('/')[1]
+    for (const file of source.files ?? []) if (file.path.endsWith('.md')) {
+      const key = `${repo}/${file.path}`
+      upstreamDocs.set(`packages/dsh-verymath/skills/${key}`, overrides.get(key) ?? file.sha256)
+    }
   }
 }
 let readmePairs = 0

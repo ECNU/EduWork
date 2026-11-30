@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process'
 import { isAbsolute, resolve } from 'node:path'
 import { recordGlossaryChanges } from '../core/glossary-journal.ts'
 import { VeryMathError, isVeryMathError } from '../core/index.ts'
-import { officialResource, checkGate, computeTopology, dependencySummary, executableSearchDirs, findExcerpt, focusClosure, loadManifest, mergeBatches, mergeStructures, parsePaperBatch, parsePaperStructure, readCorpusDocWindow, renderMermaid, resolveCorpusRoot, resolveExecutable, resolveSageExecutable, sageSearchDirs, searchSageRefs, termsFor, upsertTerms, type GateResult, type TermUpsert } from '../core/index.ts'
+import { officialResource, checkGate, computeTopology, dependencySummary, executableSearchDirs, findExcerpt, focusClosure, loadManifest, mergeBatches, mergeStructures, parsePaperBatch, parsePaperStructure, readCorpusDoc, renderMermaid, resolveCorpusRoot, resolveExecutable, resolveSageExecutable, sageSearchDirs, searchSageRefs, termsFor, upsertTerms, type GateResult, type TermUpsert } from '../core/index.ts'
 
 
 // Re-exported for the tool-level tests and for callers that imported these from
@@ -348,9 +348,17 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       },
       render: renderGlossaryBuild,
     },
-    async execute(args) {
+    async execute(args, exec) {
       const scriptArgs = args.args ?? []
-      const result = await ctx.verymath.runGlossaryScript(args.script, scriptArgs)
+      const rawCwd = exec.agent?.session.header.cwd
+      const processCwd = rawCwd !== undefined && ctx.fs !== undefined
+        ? ctx.fs.processPath(await ctx.fs.resolve(rawCwd, { signal: exec.signal }))
+        : rawCwd
+      const result = await ctx.verymath.runGlossaryScript(
+        args.script,
+        scriptArgs,
+        processCwd !== undefined ? { cwd: processCwd } : undefined,
+      )
       const output = [result.stderr.trim(), result.stdout.trim()].filter(part => part.length > 0).join('\n')
       // Upstream contract: exit 3 = partial success (JSON written, Excel pending because
       // openpyxl is missing — report honestly, never claim full completion); exit 2 = the
@@ -486,9 +494,12 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         const sandboxPolicy = ctx.get('sandboxPolicy')?.resolve(exec.agent !== undefined ? { session: exec.agent.session } : {})
         await fs.writeText(target, JSON.stringify(result.document, null, 2) + '\n', undefined, exec.signal, sandboxPolicy)
         const warnings = await recordGlossaryChanges(canonicalPath, current?.terms ?? [], result.document, {
-          withLock: (path, task) => ctx.verymath.withGlossaryWrite(path, task),
-          read: async path => fs.readText(await fs.resolve(path, { signal: exec.signal }), exec.signal),
-          write: async (path, text) => { await fs.writeText(await fs.resolve(path, { signal: exec.signal }), text, undefined, exec.signal, sandboxPolicy) },
+          withLock: async (journalPath, task) => {
+            const resolvedJournal = await fs.resolve(journalPath, { signal: exec.signal })
+            return await ctx.verymath.withGlossaryWrite(fs.processPath(resolvedJournal), task)
+          },
+          read: async journalPath => fs.readText(await fs.resolve(journalPath, { signal: exec.signal }), exec.signal),
+          write: async (journalPath, text) => { await fs.writeText(await fs.resolve(journalPath, { signal: exec.signal }), text, undefined, exec.signal, sandboxPolicy) },
         })
         // Queries cache by the path string they were given, and one document can be
         // reached through several strings (relative, absolute, symlink alias).
@@ -658,12 +669,22 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         throw new VeryMathError('verymath_osqp_solve requires the fs service', 'VERYMATH_IO')
       }
       const problemPath = toWorkspacePath(args.problem, exec.agent?.session.header.cwd)
+      const problemTarget = await fs.resolve(problemPath, { signal: exec.signal })
+      const problemProcessPath = fs.processPath(problemTarget)
       const scriptPath = officialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/solve_qp.py')
-      const scriptArgs = [scriptPath, fs.processPath(await fs.resolve(problemPath, { signal: exec.signal }))]
+      const scriptArgs = [scriptPath, problemProcessPath]
       let outputPath: string | undefined
+      let outputTarget: Awaited<ReturnType<typeof fs.resolve>> | undefined
       if (args.output !== undefined) {
         outputPath = toWorkspacePath(args.output, exec.agent?.session.header.cwd)
-        scriptArgs.push('--output', fs.processPath(await fs.resolve(outputPath, { signal: exec.signal })))
+        outputTarget = await fs.resolve(outputPath, { signal: exec.signal })
+        const outputProcessPath = fs.processPath(outputTarget)
+        const samePath = process.platform === 'win32'
+          ? problemProcessPath.toLowerCase() === outputProcessPath.toLowerCase()
+          : problemProcessPath === outputProcessPath
+        if (samePath) {
+          throw new VeryMathError('--output must not resolve to the input problem file', 'VERYMATH_IO')
+        }
       }
       const result = await ctx.verymath.runPythonCommand(python, scriptArgs, 120_000)
       let parsed: Record<string, unknown>
@@ -675,6 +696,11 @@ export const apply = (ctx: Context, config: Config = {}): void => {
           'VERYMATH_IO',
           { cause: error },
         )
+      }
+      if (outputTarget !== undefined) {
+        const sandboxPolicy = ctx.get('sandboxPolicy')?.resolve(exec.agent !== undefined ? { session: exec.agent.session } : {})
+        const rendered = result.stdout.endsWith('\n') ? result.stdout : `${result.stdout}\n`
+        await fs.writeText(outputTarget, rendered, undefined, exec.signal, sandboxPolicy)
       }
       const status = parsed.status as { classification?: string, reported?: string, accepted?: boolean } | undefined
       const solution = parsed.solution as { x?: number[], y?: number[] } | undefined
@@ -753,6 +779,12 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         throw new VeryMathError(`lean detect-sorry produced invalid JSON: ${error instanceof Error ? error.message : String(error)}`, 'VERYMATH_IO', { cause: error })
       }
       const findings = parsed.findings ?? []
+      if (parsed.status === 'file_not_found' || (parsed.ok === false && findings.length === 0)) {
+        throw new VeryMathError(
+          `lean detect-sorry could not scan ${args.path}: ${parsed.status ?? 'scan failed'}`,
+          'VERYMATH_IO',
+        )
+      }
       return {
         path: args.path,
         clean: findings.length === 0,
@@ -767,7 +799,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
 
   ctx.tools.register(defineTool({
     name: 'verymath_sage_check',
-    description: 'Check SageMath availability (the `sage` binary, resolved from `VERYMATH_SAGE` when set, then PATH, then the supported conda roots including named environments such as the `~/.verymath/miniforge/envs/<name>/bin` layout this package documents) AND the local SageMath documentation corpus (default ~/.verymath/sagemath-corpus, set VERYMATH_SAGE_CORPUS to override). SageMath itself must be installed by the user (conda-forge sage=10.9 recommended; Windows requires WSL). The corpus is SageMath official documentation (CC BY-SA 3.0), distributed separately from this MIT package.',
+    description: 'Check SageMath availability (the `sage` binary, resolved from `VERYMATH_SAGE` when set, then PATH, then the supported conda roots including named environments such as the `~/.verymath/miniforge/envs/<name>/bin` layout this package documents) AND the local SageMath documentation corpus (bundled by default under skills/AI4Math-Sagemath-skill, set VERYMATH_SAGE_CORPUS to override). SageMath itself must be installed by the user (conda-forge sage=10.9 recommended; Windows requires WSL). See LICENSING.md for the separate source and reference-document licenses.',
     parameters: {},
     output: {
       schema: {
@@ -885,14 +917,22 @@ export const apply = (ctx: Context, config: Config = {}): void => {
             throw new VeryMathError(`document not in manifest: ${args.show}`, 'VERYMATH_SAGE_CORPUS_MISSING')
           }
           const terms = termsFor(args.query)
-          const lines = await readCorpusDocWindow(root, target, 1).catch(() => [] as string[])
-          const excerpt = findExcerpt(lines, args.query, terms)
+          const doc = await readCorpusDoc(root, target).catch(() => ({ text: '', lines: [] as string[] }))
+          const excerpt = findExcerpt(doc.lines, args.query, terms, 12)
+            || doc.lines
+              .slice(0, 80)
+              .map((line, index) => `${index + 1}: ${line.replace(/\s+$/u, '')}`)
+              .filter(line => !line.endsWith(': '))
+              .slice(0, 25)
+              .join('\n')
           return {
             query: args.query,
             results: [{
               title: target.title,
               ...(target.domain !== undefined ? { domain: target.domain } : {}),
               ...(target.path !== undefined ? { path: target.path } : {}),
+              ...(target.symbols.length > 0 ? { symbols: [...target.symbols] } : {}),
+              ...(target.methods.length > 0 ? { methods: [...target.methods] } : {}),
               score: 0,
               excerpt,
             }],
@@ -905,6 +945,8 @@ export const apply = (ctx: Context, config: Config = {}): void => {
             title: hit.row.title,
             ...(hit.row.domain !== undefined ? { domain: hit.row.domain } : {}),
             ...(hit.row.path !== undefined ? { path: hit.row.path } : {}),
+            ...(hit.row.symbols.length > 0 ? { symbols: [...hit.row.symbols] } : {}),
+            ...(hit.row.methods.length > 0 ? { methods: [...hit.row.methods] } : {}),
             score: hit.score,
             excerpt: hit.excerpt,
           })),
@@ -945,8 +987,12 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         return [{ type: 'text', text: [head, ...result.issues.map(issue => `- ${issue}`)].join('\n') }]
       },
     },
-    async execute(args) {
-      const result = await checkGate(args.workspace, args.gate as 'goal_approval' | 'workstream_completion' | 'final_render', {
+    async execute(args, exec) {
+      const workspacePath = toWorkspacePath(args.workspace, exec.agent?.session.header.cwd)
+      const resolvedWorkspace = ctx.fs !== undefined
+        ? ctx.fs.processPath(await ctx.fs.resolve(workspacePath, { signal: exec.signal }))
+        : workspacePath
+      const result = await checkGate(resolvedWorkspace, args.gate as 'goal_approval' | 'workstream_completion' | 'final_render', {
         ...(args.goalId !== undefined ? { goalId: args.goalId } : {}),
         ...(args.workstreamId !== undefined ? { workstreamId: args.workstreamId } : {}),
       })
@@ -1171,7 +1217,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
             parts.push(`focus ${JSON.stringify(result.focus.label)}: not found in the merged entities (found=false)`)
           } else {
             parts.push(
-              `focus ${JSON.stringify(result.focus.label)}: found=true; reading path (bottom-up layers):`,
+              `focus ${JSON.stringify(result.focus.label)}: found=true; reading path (top-down layers from focus):`,
               ...result.focus.levels.map((level, index) => `  L${index}: ${level.join(', ')}`),
             )
           }
@@ -1305,6 +1351,8 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         }
         parts.push('Until then, deliver .tex sources only — do not compile, per the math-beamer gate discipline.')
         hint = parts.join(' ')
+      } else if (missingStyles.length > 0) {
+        hint = `LaTeX package(s) ${missingStyles.map(tool => tool.name).join(', ')} not found via kpsewhich (tlmgr install ${missingStyles.map(tool => tool.name).join(' ')}); English decks can compile, Chinese/bilingual ctex templates require ctex.`
       }
       return { available, tools, ...(hint !== undefined ? { hint } : {}) }
     },

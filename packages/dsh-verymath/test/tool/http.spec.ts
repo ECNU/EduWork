@@ -91,7 +91,7 @@ describe('withinWorkspace', () => {
     const workspace = await makeWorkspace()
     const outside = await makeWorkspace()
     await writeFile(join(outside, 'secret.json'), '[]')
-    await symlink(outside, join(workspace, 'escape'))
+    await symlink(outside, join(workspace, 'escape'), process.platform === 'win32' ? 'junction' : 'dir')
     expect(await withinWorkspace(workspace, 'escape/secret.json')).toBeUndefined()
   })
 

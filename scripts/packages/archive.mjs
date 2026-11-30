@@ -2,23 +2,49 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
 
+function paxAttributes(payload) {
+  const attrs = new Map()
+  for (let pos = 0; pos < payload.length;) {
+    const space = payload.indexOf(32, pos)
+    if (space <= pos) break
+    const len = Number.parseInt(payload.subarray(pos, space).toString('utf8'), 10)
+    if (!Number.isSafeInteger(len) || len <= space - pos + 1 || pos + len > payload.length) break
+    const record = payload.subarray(space + 1, pos + len - 1).toString('utf8')
+    const eq = record.indexOf('=')
+    if (eq > 0) attrs.set(record.slice(0, eq), record.slice(eq + 1))
+    pos += len
+  }
+  return attrs
+}
+
 export function archiveFiles(bytes) {
   const tar = gunzipSync(bytes, { maxOutputLength: 256 * 1024 * 1024 }), files = new Map()
   const string = buffer => buffer.toString('utf8').replace(/\0.*$/s, '')
+  let longPath = ''
   for (let offset = 0; offset + 512 <= tar.length;) {
     const header = tar.subarray(offset, offset + 512)
     if (header.every(byte => byte === 0)) break
     const prefix = string(header.subarray(345, 500))
-    const name = (prefix ? prefix + '/' : '') + string(header.subarray(0, 100))
     const size = parseInt(string(header.subarray(124, 136)).trim() || '0', 8)
     assert.ok(Number.isSafeInteger(size) && size >= 0 && offset + 512 + size <= tar.length, 'Invalid tar entry')
     const type = header[156]
-    // npm produces ordinary files plus optional PAX metadata; never follow archive links.
-    if (type === 0 || type === 48) {
+    const payload = tar.subarray(offset + 512, offset + 512 + size)
+    // npm produces ordinary files plus optional PAX / GNU LongLink metadata; never follow archive links.
+    if (type === 120) {
+      const pax = paxAttributes(payload)
+      if (pax.has('path')) longPath = pax.get('path')
+    } else if (type === 76) {
+      longPath = string(payload)
+    } else if (type === 0 || type === 48) {
+      const name = longPath || ((prefix ? prefix + '/' : '') + string(header.subarray(0, 100)))
+      longPath = ''
       assert.ok(name.startsWith('package/') && !name.split('/').includes('..'), `Unsafe archive path: ${name}`)
       assert.ok(!files.has(name.slice(8)), `Duplicate archive file: ${name}`)
-      files.set(name.slice(8), tar.subarray(offset + 512, offset + 512 + size))
-    } else assert.ok([53, 120, 103].includes(type), `Unsupported tar entry type: ${type}`)
+      files.set(name.slice(8), payload)
+    } else {
+      if (type !== 103) longPath = ''
+      assert.ok([53, 103].includes(type), `Unsupported tar entry type: ${type}`)
+    }
     offset += 512 + Math.ceil(size / 512) * 512
   }
   return files
@@ -34,9 +60,13 @@ export function inspectArchive(bytes, selected, expectedVersion) {
   assert.equal(manifest.repository.url, 'git+https://github.com/ECNU/EduWork.git')
   assert.equal(manifest.repository.directory, selected.directory)
   if (selected.id === 'dsh-verymath') {
-    for (const file of ['UPSTREAM.json', 'SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'LICENSE', 'LICENSE-MIT', 'cordis.patch.yml']) {
-      assert.ok(files.has(file), `Missing VeryMath inventory or license ${file}`)
+    assert.ok(!manifest.private, 'VeryMath plugin archive must be publishable')
+    assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml', 'Missing VeryMath plugin bundle registration')
+    for (const file of ['UPSTREAM.json', 'SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'LICENSE', 'LICENSE-MIT', 'README.md', 'README_EN.md', 'cordis.patch.yml', 'lib/index.js', 'lib/client.js']) {
+      assert.ok(files.has(file), `Missing VeryMath inventory, runtime or license ${file}`)
     }
+    assert.match(files.get('LICENSE').toString('utf8'), /木兰宽松许可证/)
+    assert.match(files.get('LICENSE-MIT').toString('utf8'), /MIT License/)
     const upstream = JSON.parse(files.get('UPSTREAM.json'))
     const overrides = new Map(upstream.patches.map(patch => [patch.path, patch.sha256]))
     for (const source of upstream.sources) {

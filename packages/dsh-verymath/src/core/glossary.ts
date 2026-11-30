@@ -348,6 +348,9 @@ export function upsertTerms(terms: readonly GlossaryTerm[], upserts: readonly Te
 
     let termId: string | undefined
     if (request.term_id !== undefined) {
+      if (typeof request.term_id !== 'string') {
+        throw new VeryMathError('term_id must be a string', 'VERYMATH_GLOSSARY_INVALID')
+      }
       // A blank id is a malformed request, not "no id": silently adding would
       // hide the caller's mistake and produce the very overwrite this exists to
       // prevent.

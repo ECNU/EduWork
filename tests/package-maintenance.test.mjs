@@ -63,11 +63,25 @@ test('independent package identities retain registry dependency contracts and pr
     assert.ok(lock.npm.integrity.startsWith('sha512-'))
   }
 })
+function paxRecord(key, value) {
+  const body = ` ${key}=${value}\n`
+  let len = Buffer.byteLength(body) + String(Buffer.byteLength(body)).length
+  while (len !== Buffer.byteLength(body) + String(len).length) len = Buffer.byteLength(body) + String(len).length
+  return Buffer.from(`${len}${body}`, 'utf8')
+}
+
 function tarball(files) {
   const records = []
   for (const [file, content] of Object.entries(files)) {
+    if (Buffer.byteLength(file) > 99) {
+      const paxBytes = paxRecord('path', file), paxHeader = Buffer.alloc(512)
+      paxHeader.write('PaxHeader/entry')
+      paxHeader.write(paxBytes.length.toString(8).padStart(11, '0') + '\0', 124)
+      paxHeader[156] = 120
+      records.push(paxHeader, paxBytes, Buffer.alloc((512 - paxBytes.length % 512) % 512))
+    }
     const bytes = Buffer.from(content), header = Buffer.alloc(512)
-    header.write(file)
+    header.write(file.slice(0, 99))
     header.write(bytes.length.toString(8).padStart(11, '0') + '\0', 124)
     header[156] = 48
     records.push(header, bytes, Buffer.alloc((512 - bytes.length % 512) % 512))
@@ -77,15 +91,26 @@ function tarball(files) {
 
 test('VeryMath preserves complete upstream resources and rejects altered or unlisted test payloads', () => {
   const selected = selectPackage('dsh-verymath')
-  const manifest = { name: selected.name, version: '0.1.0-dev', repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory } }
-  const content = 'official synthetic fixture', path = 'tests/example.txt'
+  const manifest = {
+    name: selected.name,
+    version: '0.1.0-dev',
+    repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory },
+    dsh: { bundle: { patch: './cordis.patch.yml' } },
+  }
+  const content = 'official synthetic fixture', path = `tests/${'deep-segment-'.repeat(8)}example.txt`
   const upstream = { patches: [], sources: [{ repository: 'VeryMath/Example', commit: 'a'.repeat(40), files: [{ path, size: Buffer.byteLength(content), sha256: createHash('sha256').update(content).digest('hex') }] }] }
-  const files = { 'package/package.json': JSON.stringify(manifest), 'package/UPSTREAM.json': JSON.stringify(upstream), 'package/skills/Example/tests/example.txt': content }
-  for (const name of ['SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'LICENSE', 'LICENSE-MIT', 'cordis.patch.yml']) files['package/' + name] = ''
+  const files = {
+    'package/package.json': JSON.stringify(manifest),
+    'package/UPSTREAM.json': JSON.stringify(upstream),
+    [`package/skills/Example/${path}`]: content,
+    'package/LICENSE': '木兰宽松许可证，第2版',
+    'package/LICENSE-MIT': 'MIT License',
+  }
+  for (const name of ['SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'README.md', 'README_EN.md', 'cordis.patch.yml', 'lib/index.js', 'lib/client.js']) files['package/' + name] = ''
   assert.doesNotThrow(() => inspectArchive(tarball(files), selected, manifest.version))
-  assert.throws(() => inspectArchive(tarball({ ...files, 'package/skills/Example/tests/example.txt': 'changed' }), selected, manifest.version), /Official resource changed/)
+  assert.throws(() => inspectArchive(tarball({ ...files, [`package/skills/Example/${path}`]: 'changed' }), selected, manifest.version), /Official resource changed/)
   assert.throws(() => inspectArchive(tarball({ ...files, 'package/skills/Example/tests/extra.txt': 'not inventoried' }), selected, manifest.version), /Unexpected packed file/)
-  const missing = { ...files }; delete missing['package/skills/Example/tests/example.txt']
+  const missing = { ...files }; delete missing[`package/skills/Example/${path}`]
   assert.throws(() => inspectArchive(tarball(missing), selected, manifest.version), /Missing official/)
 })
 

@@ -167,11 +167,17 @@ export function parsePaperStructure(value: unknown, options: { readonly deferDep
   if (!isRecord(paper) || typeof paper.title !== 'string' || paper.title.length === 0) {
     throw new VeryMathError('paper structure requires paper.title', 'VERYMATH_PAPER_INVALID')
   }
-  // SAFETY: every required field was validated above (paper.title) and every
-  // consumed field below is re-narrowed at its use site (ENTITY_KINDS check,
-  // dependency label set), so the loosely-typed record satisfies PaperStructure
-  // for all fields this module reads; optional fields may be absent per the
-  // upstream v4.2 compact form and are handled with `?? []` everywhere.
+  if (value.entities !== undefined && !Array.isArray(value.entities)) {
+    throw new VeryMathError('paper structure entities must be an array', 'VERYMATH_PAPER_INVALID')
+  }
+  for (const [index, rawEntity] of (value.entities ?? []).entries()) {
+    if (!isRecord(rawEntity) || typeof rawEntity.label !== 'string' || rawEntity.label.trim().length === 0) {
+      throw new VeryMathError(`entity at index ${index} requires a non-empty string label`, 'VERYMATH_PAPER_INVALID')
+    }
+    if (typeof rawEntity.statement !== 'string') {
+      throw new VeryMathError(`entity ${rawEntity.label}: statement must be a string`, 'VERYMATH_PAPER_INVALID')
+    }
+  }
   const structure = value as unknown as PaperStructure
   const entities = structure.entities ?? []
   for (const entity of entities) {
