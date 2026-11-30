@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.14",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-27T04:27:36.488Z",
-  "fileSetSHA256": "7784156582ea019642af9e03b3d917c0623ddd4356640927f1d89b7dd7f0ff2f",
+  "createdAt": "2026-11-30T04:56:37.681Z",
+  "fileSetSHA256": "de941c709f50a42993dc508a65cb3f7181fcb95c4eabc7a14f3dabb300a84010",
   "files": [
     {
       "path": ".gitattributes",
@@ -305,11 +305,11 @@
     },
     {
       "path": "docs/DESKTOP_PET_EN.md",
-      "sha256": "b714db301039191dab8a5ce7cbcf4b49f014f11115b98cae8ed59251810bb88b"
+      "sha256": "0f9421936277eb34044a820a7da7c9ec2d78ef3a3e640351f70aaebac71b4170"
     },
     {
       "path": "docs/DESKTOP_PET.md",
-      "sha256": "9dc3163b08dcf13843fa3736aa483dd06c99773b12347660c481dedfc3d6b9d9"
+      "sha256": "0d62698599fe4c467b1ff9159518a40dbc6a7e3305108b072ae7f338fe715ac3"
     },
     {
       "path": "docs/dev/desktop-source-and-install.md",
@@ -3921,7 +3921,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/CHANGELOG.md",
-      "sha256": "b473a2d8ed7d18a2d9d0e1d6697b57b183861d69deb56292ead9c34960a694d6"
+      "sha256": "5497f9027538e8a114bdda599c0892c1541dfe83e25ff48e583b42c70d5074e7"
     },
     {
       "path": "packages/dsh-desktop-pet/cordis.patch.yml",
@@ -3929,11 +3929,15 @@
     },
     {
       "path": "packages/dsh-desktop-pet/lib/client.js",
-      "sha256": "8a8df44dcaa327c8548e74fee7a8c8fa07ed8d21a3074e59431a8346481102b4"
+      "sha256": "480fd01f7005f5c7bdb4c4d567f67e068adab62c68440802ab00c81123f019ba"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/index.js",
-      "sha256": "19032c697d2c30a6d69ee5978b59a8c06d603381c65e93ce90ad9741d7e58e8e"
+      "sha256": "651e99776bdcd5a4a7a42cb97b312202eb8b640ab964981c6dd89b5f332bda07"
+    },
+    {
+      "path": "packages/dsh-desktop-pet/lib/page/pet-painter.js",
+      "sha256": "f55c35e3a943011ace6c66948d775112f36e2df364645659ac29126c5705cc62"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/page/pet.css",
@@ -3945,15 +3949,15 @@
     },
     {
       "path": "packages/dsh-desktop-pet/lib/page/pet.js",
-      "sha256": "8b7211f41d23a4cbd51f1d4ce632b58e756faefabc79da4e445f907184696354"
+      "sha256": "b5ac60b2ce48cb83b72ae8912cf358961e36015a540b236abd8c18c43c91e0c2"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/pet-state.js",
-      "sha256": "330605db0faf3ce936a1c876c86c0d9e6475f0658dc3712cfeed5e33c42285bf"
+      "sha256": "79a5fd49e710d7221291714a811954fee72963f8325b156464c42cfb8ebd04b3"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/skin-files.js",
-      "sha256": "b5b73ddddd423b4db8ecd2af6d22cfe65052ee1a2b39d5c1ed7ed698ed4259b0"
+      "sha256": "3803be0984446bc4730b37e5459da5dff941dfedfdf9d4528429fee28db0d3d6"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/skin.js",
@@ -3961,7 +3965,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/lib/typert-schemas.js",
-      "sha256": "c44b982e3ded21bc83e15416a0c7c854e23619d1ee77e7be0f07a12c099e1c99"
+      "sha256": "741708323dc99012a0230320207a40f8f26ba5fccdd7bb2cd2b381c6906d2c39"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/typert.host.js",
@@ -4009,7 +4013,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/scripts/build.mjs",
-      "sha256": "fd942b76daf3118218718d5a2788d264c989c01855d516a2a36f64a8bfc77f60"
+      "sha256": "065be72505233f7cb2114559ef390e5ba2afb3ce91be0b7eec25c8ba1b555e3d"
     },
     {
       "path": "packages/dsh-desktop-pet/skins/dafeiyu/celebrate.png",
@@ -4521,11 +4525,19 @@
     },
     {
       "path": "packages/dsh-desktop-pet/src/client.js",
-      "sha256": "bd225b5b1912b843382a2b117644a7d9c486ac2e76dd528e863bf77c28a2e927"
+      "sha256": "6fdda138b96d6883121b31b69b528bb5747737536095e53b60b48349e8ca6cc8"
+    },
+    {
+      "path": "packages/dsh-desktop-pet/src/pet-selector.css",
+      "sha256": "8dfc12de4e61aaa11d3d5c162dbd21be2dbbeab65813f8ec92f4a9c7a4ef4e7d"
+    },
+    {
+      "path": "packages/dsh-desktop-pet/src/pet-selector.js",
+      "sha256": "2b5832c2fb500656e897c3954409497562afb5a10ef3b8786a5d7b646d7c219a"
     },
     {
       "path": "packages/dsh-desktop-pet/test/host.test.mjs",
-      "sha256": "c2286e051db15c6767729dc19e23ec204a19f7aa57ccdcd44d70332aa34c3901"
+      "sha256": "7cc27b3822352f46b54641b2469af45ca539111ef840e49bca9ed2f5b1ace4ac"
     },
     {
       "path": "packages/dsh-desktop-pet/test/page-clock.test.mjs",
