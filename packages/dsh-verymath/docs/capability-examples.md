@@ -498,11 +498,10 @@ broken-proof.lean 是我准备提交的 Lean 补丁。按验收纪律检查它�
 
 ### 需要什么输入
 
-- SageMath 文档语料（默认 `~/.verymath/sagemath-corpus`，可用 `VERYMATH_SAGE_CORPUS` 覆盖）：
-  取自 SageMath 官方 Sphinx 参考手册（SageMath 10.9.beta9，CC BY-SA 3.0），共 3196 篇纯文本 +
-  一份 `reference_manifest.jsonl`；只收录文档文本，不含 SageMath 源码
-- 可选：`sage` 可执行文件（设置 `SAGE_PYTHON` 指向该文件，例如
-  `~/.verymath/miniforge/envs/sage/bin/sage`）；只查文档不需要它
+- SageMath 文档语料（默认直接使用随包收录的 `skills/AI4Math-Sagemath-skill/sagemath-skill/references`，可用 `VERYMATH_SAGE_CORPUS` 覆盖）：
+  取自 SageMath 官方 Sphinx 参考手册（SageMath 10.9.beta9，CC BY-SA 3.0，见 `LICENSING.md`），共 3196 篇纯文本 +
+  一份 `reference_manifest.jsonl`；只收录文档文本，不含 SageMath 发行版程序本体
+- 可选：`sage` 可执行文件（自动按 `PATH` 与常见 conda 命名环境目录如 `~/.verymath/miniforge/envs/<name>/bin` 发现，也可设置 `VERYMATH_SAGE` 显式指向该文件）；只查文档不需要它
 
 ### 最后得到什么
 
@@ -513,11 +512,11 @@ broken-proof.lean 是我准备提交的 Lean 补丁。按验收纪律检查它�
 
 ### 运行条件和验证情况
 
-- 语料 3196 篇；`sage` 二进制需用户自装（miniforge `sage=10.9`），并设置 `SAGE_PYTHON` 才能被探测到
-- 实测：macOS（Apple Silicon），语料可用；未设 `SAGE_PYTHON` 时工具如实报告"binary not found"，设置后可检出
+- 语料 3196 篇随包内置；`sage` 二进制需用户自装（miniforge `sage=10.9`），未在标准 conda 目录时可设置 `VERYMATH_SAGE` 覆盖
+- 实测：macOS（Apple Silicon），内置语料开箱可用；未安装 `sage` 或未配置 `VERYMATH_SAGE` 时工具如实报告"not found"，装入 conda 命名环境或配置后可检出
 - Windows：Sage 需 WSL，未实测
 
-实测（用上面的提示词原样跑）：语料可用（3196 篇，79 个顶层领域），检索命中椭圆曲线 `rank` 相关文档并给出 `ell_rational_field` / `ell_number_field` 路径；未设 `SAGE_PYTHON` 时工具如实报二进制缺失，设置后检出。本插件**只做文档查询**，不提供 Sage 代码执行能力；执行需用户自己的 Sage 环境。
+实测（用上面的提示词原样跑）：语料可用（3196 篇，79 个顶层领域），检索命中椭圆曲线 `rank` 相关文档并给出 `ell_rational_field` / `ell_number_field` 路径及符号/方法元数据；无 `sage` 二进制时工具如实报缺失，配置后检出。这两个辅助工具只做环境探测与文档查询，实际执行 Sage 代码需用户本机 Sage 环境配合 `sagemath-skill`。
 
 ---
 
@@ -575,7 +574,7 @@ broken-proof.lean 是我准备提交的 Lean 补丁。按验收纪律检查它�
 | Beamer 幻灯片 | `math-beamer` | `verymath_beamer_check` | TeX Live | ✅ 已实测 |
 | Lean 形式化 | `lean-formalization`、`lean-setup` | `verymath_lean_detect_sorry` | 扫描无需；编译需 Lean | ✅ 已实测（扫描） |
 | 研究工作流 | `discover-math-problems`、`proof-blueprint-review`、`open-problem-research-pipeline` | `verymath_research_gate` | — | ✅ 已实测 |
-| Sage 文档查询 | —（干净房间 TS 实现） | `verymath_sage_check/search` | 语料；执行需 sage | ✅ 已实测 |
+| Sage 文档查询 | `sagemath-skill` | `verymath_sage_check/search` | 内置语料；执行需 sage | ✅ 已实测 |
 | MATLAB 执行 | `matlab-runner` | 经 MathWorks 官方 MCP server | MATLAB + license | ✅ 已实测 |
 
-全部 14 项能力在 macOS（Apple Silicon）上实跑过；Windows 未测试。
+上表列出与 14 个辅助工具直接对应的核心场景（全部在 macOS Apple Silicon 上实跑过；Windows 桌面端到端未测试）。随包完整收录的 30 个顶层官方技能清单见 `SKILLS.json` 与包根 `README.md`。
