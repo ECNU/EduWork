@@ -57,6 +57,58 @@ test('configuration RPC uses the same closed target schema on Host and Client', 
   assert.equal(host.result.schema.safeParse({ opened: false }).success, false)
 })
 
+test('trusted Host authorization snapshot returns verified identity and granted scopes without credentials or RPC exposure', async () => {
+  const state = harness(async () => { throw Error('No network expected') })
+  const scopes = ['openid', 'profile', 'example.application']
+  await state.backend.saveSession(profile, { issuer: profile.oidc.issuer, clientId: profile.oidc.clientId, accessToken: 'synthetic-secret', refreshToken: 'synthetic-refresh', expiresAt: Math.floor(Date.now() / 1000) + 3600, identity: { sub: 'student-1' }, scopes })
+  const snapshot = await state.backend.accountAuthorization(profile.id)
+  assert.deepEqual(Object.keys(snapshot).sort(), ['accountID', 'profileID', 'scopes', 'subject'])
+  assert.equal(snapshot.accountID, (await state.backend.accountIdentity(profile.id)).accountID)
+  assert.equal(snapshot.subject, 'student-1')
+  assert.deepEqual(snapshot.scopes, scopes)
+  snapshot.scopes.push('ungranted')
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, scopes)
+  const { TYPERT } = await import('../src/host/typert.host.js')
+  const { TYPERT_REMOTE } = await import('../src/host/typert.remote-client.js')
+  assert.equal(TYPERT.invocations.some(row => row.method === 'accountAuthorization'), false)
+  assert.equal(TYPERT_REMOTE.descriptors.some(row => row.method === 'accountAuthorization'), false)
+  await state.backend.logout(profile.id)
+  assert.equal(await state.backend.accountAuthorization(profile.id), null)
+})
+
+test('Host UserInfo distinguishes a pairwise subject from the verified application username', async () => {
+  const endpoint = profile.oidc.issuer + '/userinfo'
+  const state = harness(async (url, init) => {
+    assert.equal(url, endpoint)
+    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer synthetic-secret')
+    return Response.json({ sub: 'pairwise-subject', preferred_username: 'school-user', userid: 'school-user' })
+  })
+  state.backend.discovery.set(profile.id, { userInfoEndpoint: endpoint })
+  await state.backend.saveSession(profile, { issuer: profile.oidc.issuer, clientId: profile.oidc.clientId, accessToken: 'synthetic-secret', expiresAt: Math.floor(Date.now() / 1000) + 3600, identity: { sub: 'pairwise-subject' } })
+  const info = await state.backend.accountUserInfo(profile.id)
+  assert.equal(info.subject, 'pairwise-subject'); assert.equal(info.preferredUsername, 'school-user')
+  assert.equal(info.accountID, (await state.backend.accountIdentity(profile.id)).accountID)
+  assert.deepEqual(Object.keys(info).sort(), ['accountID', 'preferredUsername', 'profileID', 'subject'])
+  const { TYPERT } = await import('../src/host/typert.host.js')
+  assert.equal(TYPERT.invocations.some(row => row.method === 'accountUserInfo'), false)
+  await state.backend.logout(profile.id)
+  assert.equal(await state.backend.accountUserInfo(profile.id), null)
+})
+
+test('Host UserInfo rejects a different subject and drops a response after logout', async () => {
+  let deliver, delay = false
+  const state = harness(async () => delay ? new Promise(resolve => { deliver = resolve }) : Response.json({ sub: 'wrong', preferred_username: 'school-user' }))
+  state.backend.discovery.set(profile.id, { userInfoEndpoint: profile.oidc.issuer + '/userinfo' })
+  await state.backend.saveSession(profile, { issuer: profile.oidc.issuer, clientId: profile.oidc.clientId, accessToken: 'synthetic-secret', expiresAt: Math.floor(Date.now() / 1000) + 3600, identity: { sub: 'pairwise-subject' } })
+  await assert.rejects(state.backend.accountUserInfo(profile.id), error => error.code === 'oidc_userinfo_invalid')
+  delay = true
+  const pending = state.backend.accountUserInfo(profile.id)
+  while (!deliver) await new Promise(resolve => setImmediate(resolve))
+  await state.backend.logout(profile.id)
+  deliver(Response.json({ sub: 'pairwise-subject', preferred_username: 'school-user' }))
+  assert.equal(await pending, null)
+})
+
 test('identity-only OIDC completes login and logout without touching personal model credentials', async () => {
   const identityProfile = profile
   const provider = providerFetch()

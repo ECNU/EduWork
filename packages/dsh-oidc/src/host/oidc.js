@@ -565,6 +565,35 @@ export class WebOidcBackend {
     return { profileID, accountID }
   }
 
+  /** Verified subject/scopes for trusted Host integrations, never a renderer RPC. */
+  async accountAuthorization(profileID) {
+    const profile = this.profile(profileID), epoch = this.accountEpoch(profile)
+    const session = await this.activeSession(profile)
+    if (epoch !== this.accountEpoch(profile) || !session?.identity?.sub) return null
+    const issuer = session.issuer ?? profile.oidc?.issuer ?? profile.auth?.expectedIssuer ?? profile.auth?.discoveryUrl
+    const accountID = createHash('sha256').update(JSON.stringify([profileID, issuer, session.identity.sub])).digest('base64url')
+    return { profileID, accountID, subject: session.identity.sub, scopes: [...(session.scopes ?? [])] }
+  }
+
+  /** Fresh, verified standard UserInfo attributes for trusted Host adapters.
+   * A pairwise OIDC subject is not an application username. Fetch lazily when
+   * needed so saved logins can supply the claim without reauthorization.
+   */
+  async accountUserInfo(profileID) {
+    const profile = this.profile(profileID), epoch = this.accountEpoch(profile)
+    const identity = await this.accountAuthorization(profileID)
+    if (!identity) return null
+    const discovery = await this.discover(profile)
+    const response = await this.authorizedFetch(profileID, discovery.userInfoEndpoint, { method: 'GET' }, { serviceURL: discovery.userInfoEndpoint })
+    if (!response.ok) { await response.body?.cancel(); throw publicError('oidc_userinfo_unavailable', 'UserInfo is temporarily unavailable') }
+    const info = await responseJSON(response, 'oidc_userinfo_invalid')
+    const current = await this.accountIdentity(profileID)
+    if (epoch !== this.accountEpoch(profile) || current?.accountID !== identity.accountID) return null
+    if (info.sub !== identity.subject) throw publicError('oidc_userinfo_invalid', 'UserInfo subject does not match the signed-in account')
+    if (info.preferred_username !== undefined && (typeof info.preferred_username !== 'string' || !info.preferred_username || info.preferred_username.length > 256 || /[\u0000-\u001f\u007f]/u.test(info.preferred_username))) throw publicError('oidc_userinfo_invalid', 'UserInfo username is invalid')
+    return { ...current, subject: identity.subject, ...(info.preferred_username === undefined ? {} : { preferredUsername: info.preferred_username }) }
+  }
+
   async modelResourceFetch(profileID) {
     this.profile(profileID)
     throw publicError('oidc_resource_not_configured', 'Identity-only sign-in has no model resources; configure gateway authorization')
