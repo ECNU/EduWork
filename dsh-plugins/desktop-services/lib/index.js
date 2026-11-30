@@ -62,6 +62,18 @@ export default class DesktopServices extends Service {
     if (!response.ok) throw Error('Desktop notifications unavailable')
     return response.json()
   }
+  // Host-only embedded application transport. Never expose registration,
+  // tickets, native credentials or script evaluation through a generic RPC.
+  async embedded(body) {
+    const { nativeBridge } = await this.ctx.desktopBoundary.ready
+    const response = await fetch(nativeBridge.baseURL + '/v1/extensions/embedded', {
+      method: 'POST', headers: { authorization: 'Bearer ' + nativeBridge.token, 'content-type': 'application/json' },
+      body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(15000),
+    })
+    if (response.status === 501 || response.status === 404) return { supported: false }
+    if (!response.ok) throw Error('Embedded desktop service unavailable')
+    return response.json()
+  }
   // The desktop pet window belongs to the shell; its plugin reaches it only
   // through this authenticated seam and never sees the bridge credential.
   async pet(body) {

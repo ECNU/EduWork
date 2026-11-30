@@ -14,7 +14,7 @@
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
   "engines": { "node": ">=24.22.1" },
   "dependencies": {
-    "@eduwork/dsh-decision": "^0.1.1"
+    "@eduwork/dsh-decision": "0.1.1"
   },
   "peerDependencies": {
     "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0 || 3.19.0",
