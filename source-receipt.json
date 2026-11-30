@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.14",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-30T07:01:50.676Z",
-  "fileSetSHA256": "9aa62daf5a152dcb78784edf35b4b30875138e2ae236d28c0498fe854fc63002",
+  "createdAt": "2026-11-30T07:16:35.168Z",
+  "fileSetSHA256": "91fac59dd0f6c66c93817e480a458f9a278a8d0193961a8837927c4c633b8f88",
   "files": [
     {
       "path": ".gitattributes",
@@ -9213,7 +9213,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/desktop-pet.json",
-      "sha256": "870427c2295a9d15f2aa0bc0c9dd942f51f027552719d35598946014c99e2eed"
+      "sha256": "4f80eaa28224544602d6127ca70a743f457a653e725861e4ee69bb155c2fbfda"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/desktop-probe/package-lock.json",
@@ -9257,23 +9257,23 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/oidc.json",
-      "sha256": "05090adf67e686b6b8b270b952e124dbc49ef11918a55f6da15a0b5a2ffb8c63"
+      "sha256": "5417e079d62a5b074e00222ce8b6fa1809c54532bd810de4c628ab729af9d647"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/remote-access.json",
-      "sha256": "8fce093876a96d1d6d6e162227613baeb3b9c657d45220ca59481133e0b8b6fb"
+      "sha256": "708497c347da8096994bb00fc0dc845f8d9eb315f30b32ccfaa296590d2dec21"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/side-chat.json",
-      "sha256": "371664a8a5d65d878b382c6fd18a565973ff3782f869acbf0c11cb928f082ef3"
+      "sha256": "04ea7f36040963f66c3b9b7bb8f193d6a9996ee556e6a6309d79e1a3d6774685"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package-lock.json",
-      "sha256": "80309c43eaf0952f3d31693cc02bf917619a0051aec6bc1657d42a97ecd259d9"
+      "sha256": "61e5bccd094bb12502aed806b8608a09cd2f356bba63791196c34b94a59fa5f1"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package.json",
-      "sha256": "8e3eb740f030c6d5aee159c678c6e9b88994288cd08c5f20a9e5ca1f24abe8ac"
+      "sha256": "361d480ef6f7c918cc088243be5f86827e3d09de6f732b3807b498625b02bf5d"
     },
     {
       "path": "third_party/dsh/development-v0.1.5-rc.1/DSH-CONTRACT-SNAPSHOT.json",
