@@ -48,6 +48,7 @@ These plugins ship with the public desktop edition. Under **Plugins → EduWork 
 | [External agents](packages/dsh-external-agents/README_EN.md) | Connect local Codex, Cursor or other ACP agents and delegate tasks from a conversation. Disabled by default; enable it and configure connections from the Plugins page. |
 | [Remote access](packages/dsh-remote-access/README_EN.md) | Pair a phone or another computer to continue a desktop conversation and handle approvals in its browser. Configure and test a relay first; institutional editions can provide a relay and account sign-in. |
 | [Message editing](packages/dsh-message-edit/README_EN.md) | Edit a sent message and continue from that turn, keeping the original conversation in the archive. Initially enabled; disable it in Plugins. |
+| [Automatic approval](packages/dsh-auto-approval/README_EN.md) | Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset. |
 <!-- END GENERATED PLUGINS -->
 
 Plugins are also maintained as independent npm packages for compatible DSH applications. Configure external models, mailboxes and media services as needed; the public edition does not include model credits or private credentials.

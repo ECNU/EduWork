@@ -3,6 +3,8 @@
 // Omitted/dynamic paths stay commented; never persist installation-specific paths.
 const group = (id, entries) => Object.fromEntries(Object.entries(entries).map(([key, value]) => [`plugins.${id}.${key}`, value]))
 export const bundledConfigurationPlugins = {
+  'auto-approval': '@eduwork/dsh-auto-approval',
+  permission: '@deepseek-ai/dsh-base',
   decision: '@eduwork/dsh-decision',
   'dsh-mail-assistant': '@eduwork/dsh-mail',
   'local-memory': '@eduwork/dsh-memory',

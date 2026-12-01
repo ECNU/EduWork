@@ -117,5 +117,14 @@
     "docs": "packages/dsh-message-edit",
     "zh": {"name":"消息编辑","summary":"编辑已发送的消息并从这一轮继续，原会话保留在归档中。默认启用，可在插件页关闭。"},
     "en": {"name":"Message editing","summary":"Edit a sent message and continue from that turn, keeping the original conversation in the archive. Initially enabled; disable it in Plugins."}
+  },
+  {
+    "package": "@eduwork/dsh-auto-approval",
+    "category": "desktop",
+    "icon": "key",
+    "eyebrow": "REVIEW & CONFIRM",
+    "docs": "packages/dsh-auto-approval",
+    "zh": {"name":"自动审批","summary":"在指定权限模式下审查命令与文件工具的越界申请，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。"},
+    "en": {"name":"Automatic approval","summary":"Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset."}
   }
 ]

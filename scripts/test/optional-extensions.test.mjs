@@ -13,6 +13,12 @@ test('published message editing is initially active and remains an optional nati
   assert.deepEqual(productOptionalBundlePolicy([{ name: edit }], { [edit]: false }), { optionalBundles: [edit], disabledByDefaultBundles: [edit] })
 })
 
+test('published automatic approval stays off unless the edition explicitly enables its bundle', () => {
+  const approval = '@eduwork/dsh-auto-approval'
+  assert.deepEqual(productOptionalBundlePolicy([{ name: approval }]), { optionalBundles: [approval], disabledByDefaultBundles: [approval] })
+  assert.deepEqual(productOptionalBundlePolicy([{ name: approval }], { [approval]: true }), { optionalBundles: [approval], disabledByDefaultBundles: [] })
+})
+
 test('VeryMath is opt-in only when its published package is in the product lock', () => {
   const name = '@eduwork/dsh-verymath'
   assert.deepEqual(productOptionalBundlePolicy([]), { optionalBundles: [], disabledByDefaultBundles: [] })
