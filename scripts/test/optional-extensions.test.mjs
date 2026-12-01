@@ -13,6 +13,12 @@ test('published message editing is initially active and remains an optional nati
   assert.deepEqual(productOptionalBundlePolicy([{ name: edit }], { [edit]: false }), { optionalBundles: [edit], disabledByDefaultBundles: [edit] })
 })
 
+test('published automatic approval stays off unless the edition explicitly enables its bundle', () => {
+  const approval = '@eduwork/dsh-auto-approval'
+  assert.deepEqual(productOptionalBundlePolicy([{ name: approval }]), { optionalBundles: [approval], disabledByDefaultBundles: [approval] })
+  assert.deepEqual(productOptionalBundlePolicy([{ name: approval }], { [approval]: true }), { optionalBundles: [approval], disabledByDefaultBundles: [] })
+})
+
 test('only a locked, retained optional package gets an opt-in policy', () => {
   assert.deepEqual(productOptionalBundlePolicy([{ name: '@eduwork/dsh-annotation' }]), { optionalBundles: ['@eduwork/dsh-annotation'], disabledByDefaultBundles: [] })
   const locks = [{ name }], policy = productOptionalBundlePolicy(locks)
