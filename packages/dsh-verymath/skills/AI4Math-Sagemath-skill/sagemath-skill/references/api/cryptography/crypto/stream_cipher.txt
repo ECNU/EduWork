@@ -1,0 +1,142 @@
+Stream Ciphers
+
+class sage.crypto.stream_cipher.LFSRCipher(parent, poly, IS)
+Bases: SymmetricKeyCipher
+
+Create a linear feedback shift register (LFSR) cipher.
+
+INPUT:
+
+-
+parent – parent
+
+-
+poly – connection polynomial
+
+-
+IS – initial state
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FF = FiniteField(Integer(2))
+>>> P = PolynomialRing(FF, names=('x',)); (x,) = P._first_ngens(1)
+>>> E = LFSRCryptosystem(FF)
+>>> E
+LFSR cryptosystem over Finite Field of size 2
+>>> IS = [ FF(a) for a in [Integer(0),Integer(1),Integer(1),Integer(1),Integer(0),Integer(1),Integer(1)] ]
+>>> g = x**Integer(7) + x + Integer(1)
+>>> e = E((g,IS))
+>>> B = BinaryStrings()
+>>> m = B.encoding("THECATINTHEHAT")
+>>> e(m)
+0010001101111010111010101010001100000000110100010101011100001011110010010000011111100100100011001101101000001111
+>>> FF = FiniteField(Integer(2))
+>>> P = PolynomialRing(FF, names=('x',)); (x,) = P._first_ngens(1)
+>>> LFSR = LFSRCryptosystem(FF)
+>>> e = LFSR((x**Integer(2)+x+Integer(1),[FF(Integer(0)),FF(Integer(1))]))
+>>> B = e.domain()
+>>> m = B.encoding("The cat in the hat.")
+>>> e(m)
+00111001110111101011111001001101110101011011101000011001100101101011001000000011100101101010111100000101110100111111101100000101110101111010111101000011
+>>> m == e(e(m))
+True
+
+connection_polynomial()
+The connection polynomial defining the LFSR of the cipher.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(2))
+>>> P = PolynomialRing( k , names=('x',)); (x,) = P._first_ngens(1)
+>>> LFSR = LFSRCryptosystem( k )
+>>> e = LFSR((x**Integer(2)+x+Integer(1),[k(Integer(0)), k(Integer(1))]))
+>>> e.connection_polynomial()
+x^2 + x + 1
+
+initial_state()
+The initial state of the LFSR cipher.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(2))
+>>> P = PolynomialRing( k , names=('x',)); (x,) = P._first_ngens(1)
+>>> LFSR = LFSRCryptosystem( k )
+>>> e = LFSR((x**Integer(2)+x+Integer(1),[k(Integer(0)), k(Integer(1))]))
+>>> e.initial_state()
+[0, 1]
+
+class sage.crypto.stream_cipher.ShrinkingGeneratorCipher(parent, e1, e2)
+Bases: SymmetricKeyCipher
+
+Create a shrinking generator cipher.
+
+INPUT:
+
+-
+parent – parent
+
+-
+poly – connection polynomial
+
+-
+IS – initial state
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FF = FiniteField(Integer(2))
+>>> P = PolynomialRing(FF, names=('x',)); (x,) = P._first_ngens(1)
+>>> LFSR = LFSRCryptosystem(FF)
+>>> IS_1 = [ FF(a) for a in [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(0)] ]
+>>> e1 = LFSR((x**Integer(7) + x + Integer(1),IS_1))
+>>> IS_2 = [ FF(a) for a in [Integer(0),Integer(0),Integer(1),Integer(0),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1)] ]
+>>> e2 = LFSR((x**Integer(9) + x**Integer(3) + Integer(1),IS_2))
+>>> E = ShrinkingGeneratorCryptosystem()
+>>> e = E((e1,e2))
+>>> e
+Shrinking generator cipher on Free binary string monoid
+
+decimating_cipher()
+The LFSR cipher generating the decimating key stream.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FF = FiniteField(Integer(2))
+>>> P = PolynomialRing(FF, names=('x',)); (x,) = P._first_ngens(1)
+>>> LFSR = LFSRCryptosystem(FF)
+>>> IS_1 = [ FF(a) for a in [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(0)] ]
+>>> e1 = LFSR((x**Integer(7) + x + Integer(1),IS_1))
+>>> IS_2 = [ FF(a) for a in [Integer(0),Integer(0),Integer(1),Integer(0),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1)] ]
+>>> e2 = LFSR((x**Integer(9) + x**Integer(3) + Integer(1),IS_2))
+>>> E = ShrinkingGeneratorCryptosystem()
+>>> e = E((e1,e2))
+>>> e.decimating_cipher()
+LFSR cipher on Free binary string monoid
+
+keystream_cipher()
+The LFSR cipher generating the output key stream.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FF = FiniteField(Integer(2))
+>>> P = PolynomialRing(FF, names=('x',)); (x,) = P._first_ngens(1)
+>>> LFSR = LFSRCryptosystem(FF)
+>>> IS_1 = [ FF(a) for a in [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(0)] ]
+>>> e1 = LFSR((x**Integer(7) + x + Integer(1),IS_1))
+>>> IS_2 = [ FF(a) for a in [Integer(0),Integer(0),Integer(1),Integer(0),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1)] ]
+>>> e2 = LFSR((x**Integer(9) + x**Integer(3) + Integer(1),IS_2))
+>>> E = ShrinkingGeneratorCryptosystem()
+>>> e = E((e1,e2))
+>>> e.keystream_cipher()
+LFSR cipher on Free binary string monoid

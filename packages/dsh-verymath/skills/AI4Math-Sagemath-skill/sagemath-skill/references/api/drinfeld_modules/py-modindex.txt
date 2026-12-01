@@ -1,0 +1,15 @@
+Python Module Index
+
+c | r
+
+c
+sage.categories
+sage.categories.drinfeld_modules
+r
+sage.rings
+sage.rings.function_field.drinfeld_modules.action
+sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module
+sage.rings.function_field.drinfeld_modules.drinfeld_module
+sage.rings.function_field.drinfeld_modules.finite_drinfeld_module
+sage.rings.function_field.drinfeld_modules.homset
+sage.rings.function_field.drinfeld_modules.morphism

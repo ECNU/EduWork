@@ -1,0 +1,147 @@
+Graph plotting in Javascript with d3.js
+
+This module implements everything that can be used to draw graphs with d3.js in Sage.
+
+On Python’s side, this is mainly done by wrapping a graph’s edges and vertices in a structure that can then be used in the javascript code. This javascript code is then inserted into a .html file to be opened by a browser.
+
+In the browser, the displayed page contains at the bottom right a menu that allows to save the picture under the svg file format.
+
+What Sage feeds javascript with is a “graph” object with the following content:
+
+-
+vertices – each vertex is a dictionary defining :
+
+-
+name – the vertex’s label
+
+-
+group – the vertex’ color (integer)
+
+The ID of a vertex is its index in the vertex list.
+
+-
+edges – each edge is a dictionary defining :
+
+-
+source – the ID (int) of the edge’s source
+
+-
+target – the ID (int) of the edge’s destination
+
+-
+color – the edge’s color (integer)
+
+-
+value – thickness of the edge
+
+-
+strength – the edge’s strength in the automatic layout
+
+-
+color – color (hexadecimal code)
+
+-
+curve – distance from the barycenter of the two endpoints and the center of the edge. It defines the curve of the edge, which can be useful for multigraphs.
+
+-
+pos – list whose \(i\) th element is a dictionary defining the position of the \(i\) th vertex
+
+It also contains the definition of some numerical/boolean variables whose definition can be found in the documentation of show() : directed, charge, link_distance, link_strength, gravity, vertex_size, edge_thickness.
+
+Warning
+
+Since the d3js package is not standard yet, the javascript is fetched from d3js.org website by the browser. If you want to avoid that (e.g. to protect your privacy or by lack of internet connection), you can install the d3js package for offline use by running sage-i d3js from the command line.
+
+Todo
+
+-
+Add tooltip like in http://bl.ocks.org/bentwonk/2514276.
+
+-
+Add a zoom through scrolling (http://bl.ocks.org/mbostock/3681006).
+
+Authors:
+
+-
+Nathann Cohen, Brice Onfroy – July 2013 – Initial version of the Sage code, Javascript code, using examples from d3.js.
+
+-
+Thierry Monteil (June 2014): allow offline use of d3.js provided by d3js spkg.
+
+Functions
+
+sage.graphs.graph_plot_js.gen_html_code(G, vertex_labels=True, edge_labels=False, vertex_partition=[], vertex_colors=None, edge_partition=[], force_spring_layout=False, charge=-120, link_distance=30, link_strength=2, gravity=0.04, vertex_size=7, edge_thickness=4)
+Create a .html file showing the graph using d3.js.
+
+This function returns the name of the .html file. If you want to visualize the actual graph use show().
+
+INPUT:
+
+-
+G – the graph
+
+-
+vertex_labels – boolean (default: False); whether to display vertex labels
+
+-
+edge_labels – boolean (default: False); whether to display edge labels
+
+-
+vertex_partition – list (default: []); a list of lists representing a partition of the vertex set. Vertices are then colored in the graph according to the partition.
+
+-
+vertex_colors – dictionary (default: None); a dictionary representing a partition of the vertex set. Keys are colors (ignored) and values are lists of vertices. Vertices are then colored in the graph according to the partition.
+
+-
+edge_partition – list (default: []); same as vertex_partition, with edges instead
+
+-
+force_spring_layout – boolean (default: False); whether to take previously computed position of nodes into account if there is one, or to compute a spring layout
+
+-
+vertex_size – integer (default: 7); the size of a vertex’ circle
+
+-
+edge_thickness – integer (default: 4); thickness of an edge
+
+-
+charge – integer (default: -120); the vertices’ charge. Defines how they repulse each other. See https://github.com/mbostock/d3/wiki/Force-Layout for more information
+
+-
+link_distance – integer (default: 30); see https://github.com/mbostock/d3/wiki/Force-Layout for more information
+
+-
+link_strength – integer (default: 2); see https://github.com/mbostock/d3/wiki/Force-Layout for more information
+
+-
+gravity – float (default: 0.04); see https://github.com/mbostock/d3/wiki/Force-Layout for more information
+
+Warning
+
+Since the d3js package is not standard yet, the javascript is fetched from d3js.org website by the browser. If you want to avoid that (e.g. to protect your privacy or by lack of internet connection), you can install the d3js package for offline use by running sage-i d3js from the command line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> graphs.RandomTree(Integer(50)).show(method='js')                           # optional - internet
+
+>>> g = graphs.PetersenGraph()
+>>> g.show(method='js', vertex_partition=g.coloring())                # optional - internet
+
+>>> graphs.DodecahedralGraph().show(method='js',                      # optional - internet
+...                                 force_spring_layout=True)
+
+>>> graphs.DodecahedralGraph().show(method='js')                      # optional - internet
+
+>>> g = digraphs.DeBruijn(Integer(2), Integer(2))
+>>> g.allow_multiple_edges(True)
+>>> g.add_edge("10", "10", "a")
+>>> g.add_edge("10", "10", "b")
+>>> g.add_edge("10", "10", "c")
+>>> g.add_edge("10", "10", "d")
+>>> g.add_edge("01", "11", "1")
+>>> g.show(method='js', vertex_labels=True, edge_labels=True,         # optional - internet
+...        link_distance=Integer(200), gravity=RealNumber('.05'), charge=-Integer(500),
+...        edge_partition=[[("11", "12", "2"), ("21", "21", "a")]],
+...        edge_thickness=Integer(4))

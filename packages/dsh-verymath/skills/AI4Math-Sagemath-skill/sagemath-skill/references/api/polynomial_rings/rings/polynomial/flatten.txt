@@ -1,0 +1,186 @@
+Class to flatten polynomial rings over polynomial ring
+
+For example QQ['a','b'],['x','y'] flattens to QQ['a','b','x','y'].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']['y']['s','t']['X']
+>>> from sage.rings.polynomial.flatten import FlatteningMorphism
+>>> phi = FlatteningMorphism(R); phi
+Flattening morphism:
+  From: Univariate Polynomial Ring in X
+        over Multivariate Polynomial Ring in s, t
+        over Univariate Polynomial Ring in y
+        over Univariate Polynomial Ring in x over Rational Field
+  To:   Multivariate Polynomial Ring in x, y, s, t, X over Rational Field
+>>> phi('x*y*s + t*X').parent()
+Multivariate Polynomial Ring in x, y, s, t, X over Rational Field
+
+Authors:
+
+Vincent Delecroix, Ben Hutz (July 2016): initial implementation
+
+class sage.rings.polynomial.flatten.FlatteningMorphism(domain)
+Bases: Morphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['a','b']['x','y','z']['t1','t2']
+>>> from sage.rings.polynomial.flatten import FlatteningMorphism
+>>> f = FlatteningMorphism(R)
+>>> f.codomain()
+Multivariate Polynomial Ring in a, b, x, y, z, t1, t2 over Rational Field
+>>> p = R('(a+b)*x + (a^2-b)*t2*(z+y)')
+>>> p
+((a^2 - b)*y + (a^2 - b)*z)*t2 + (a + b)*x
+>>> f(p)
+a^2*y*t2 + a^2*z*t2 - b*y*t2 - b*z*t2 + a*x + b*x
+>>> f(p).parent()
+Multivariate Polynomial Ring in a, b, x, y, z, t1, t2 over Rational Field
+
+Also works when univariate polynomial ring are involved:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']['y']['s','t']['X']
+>>> from sage.rings.polynomial.flatten import FlatteningMorphism
+>>> f = FlatteningMorphism(R)
+>>> f.codomain()
+Multivariate Polynomial Ring in x, y, s, t, X over Rational Field
+>>> p = R('((x^2 + 1) + (x+2)*y + x*y^3)*(s+t) + x*y*X')
+>>> p
+x*y*X + (x*y^3 + (x + 2)*y + x^2 + 1)*s + (x*y^3 + (x + 2)*y + x^2 + 1)*t
+>>> f(p)
+x*y^3*s + x*y^3*t + x^2*s + x*y*s + x^2*t + x*y*t + x*y*X + 2*y*s + 2*y*t + s + t
+>>> f(p).parent()
+Multivariate Polynomial Ring in x, y, s, t, X over Rational Field
+
+inverse()
+Return the inverse of this flattening morphism.
+
+This is the same as calling section().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> f = QQ['x,y']['u,v'].flattening_morphism()
+>>> f.inverse()
+Unflattening morphism:
+  From: Multivariate Polynomial Ring in x, y, u, v over Rational Field
+  To:   Multivariate Polynomial Ring in u, v
+        over Multivariate Polynomial Ring in x, y over Rational Field
+
+section()
+Inverse of this flattening morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['a','b','c']['x','y','z']
+>>> from sage.rings.polynomial.flatten import FlatteningMorphism
+>>> h = FlatteningMorphism(R)
+>>> h.section()
+Unflattening morphism:
+  From: Multivariate Polynomial Ring in a, b, c, x, y, z over Rational Field
+  To:   Multivariate Polynomial Ring in x, y, z
+        over Multivariate Polynomial Ring in a, b, c over Rational Field
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['a']['b']['c']
+>>> from sage.rings.polynomial.flatten import FlatteningMorphism
+>>> FlatteningMorphism(R).section()
+Unflattening morphism:
+  From: Multivariate Polynomial Ring in a, b, c over Integer Ring
+  To:   Univariate Polynomial Ring in c over Univariate Polynomial Ring in b
+        over Univariate Polynomial Ring in a over Integer Ring
+
+class sage.rings.polynomial.flatten.FractionSpecializationMorphism(domain, D)
+Bases: Morphism
+
+A specialization morphism for fraction fields over (stacked) polynomial rings
+
+class sage.rings.polynomial.flatten.SpecializationMorphism(domain, D)
+Bases: Morphism
+
+Morphisms to specialize parameters in (stacked) polynomial rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('c',)); (c,) = R._first_ngens(1)
+>>> S = PolynomialRing(R, names=('x', 'y', 'z',)); (x, y, z,) = S._first_ngens(3)
+>>> D = dict({c:Integer(1)})
+>>> from sage.rings.polynomial.flatten import SpecializationMorphism
+>>> f = SpecializationMorphism(S, D)
+>>> g = f(x**Integer(2) + c*y**Integer(2) - z**Integer(2)); g
+x^2 + y^2 - z^2
+>>> g.parent()
+Multivariate Polynomial Ring in x, y, z over Rational Field
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('c',)); (c,) = R._first_ngens(1)
+>>> S = PolynomialRing(R, names=('z',)); (z,) = S._first_ngens(1)
+>>> from sage.rings.polynomial.flatten import SpecializationMorphism
+>>> xi = SpecializationMorphism(S, {c:Integer(0)}); xi
+Specialization morphism:
+  From: Univariate Polynomial Ring in z
+        over Univariate Polynomial Ring in c over Rational Field
+  To:   Univariate Polynomial Ring in z over Rational Field
+>>> xi(z**Integer(2)+c)
+z^2
+
+Python
+>>> from sage.all import *
+>>> R1 = PolynomialRing(QQ, names=('u', 'v',)); (u, v,) = R1._first_ngens(2)
+>>> R2 = PolynomialRing(R1, names=('a', 'b', 'c',)); (a, b, c,) = R2._first_ngens(3)
+>>> S = PolynomialRing(R2, names=('x', 'y', 'z',)); (x, y, z,) = S._first_ngens(3)
+>>> D = dict({a:Integer(1), b:Integer(2), x:Integer(0), u:Integer(1)})
+>>> from sage.rings.polynomial.flatten import SpecializationMorphism
+>>> xi = SpecializationMorphism(S, D); xi
+Specialization morphism:
+  From: Multivariate Polynomial Ring in x, y, z
+        over Multivariate Polynomial Ring in a, b, c
+        over Multivariate Polynomial Ring in u, v over Rational Field
+  To:   Multivariate Polynomial Ring in y, z over Univariate Polynomial Ring in c
+        over Univariate Polynomial Ring in v over Rational Field
+>>> xi(a*(x*z+y**Integer(2))*u+b*v*u*(x*z+y**Integer(2))*y**Integer(2)*c+c*y**Integer(2)*z**Integer(2))
+2*v*c*y^4 + c*y^2*z^2 + y^2
+
+class sage.rings.polynomial.flatten.UnflatteningMorphism(domain, codomain)
+Bases: Morphism
+
+Inverses for FlatteningMorphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['c','x','y','z']
+>>> S = QQ['c']['x','y','z']
+>>> from sage.rings.polynomial.flatten import UnflatteningMorphism
+>>> f = UnflatteningMorphism(R, S)
+>>> g = f(R('x^2 + c*y^2 - z^2'));g
+x^2 + c*y^2 - z^2
+>>> g.parent()
+Multivariate Polynomial Ring in x, y, z
+ over Univariate Polynomial Ring in c over Rational Field
+
+Python
+>>> from sage.all import *
+>>> R = QQ['a','b', 'x','y']
+>>> S = QQ['a','b']['x','y']
+>>> from sage.rings.polynomial.flatten import UnflatteningMorphism
+>>> UnflatteningMorphism(R, S)
+Unflattening morphism:
+  From: Multivariate Polynomial Ring in a, b, x, y over Rational Field
+  To:   Multivariate Polynomial Ring in x, y
+        over Multivariate Polynomial Ring in a, b over Rational Field

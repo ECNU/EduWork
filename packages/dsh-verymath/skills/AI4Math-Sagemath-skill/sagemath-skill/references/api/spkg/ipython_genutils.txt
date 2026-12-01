@@ -1,0 +1,48 @@
+ipython_genutils: Vestigial utilities from IPython
+
+Description
+
+Vestigial utilities from IPython
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+0.2.0
+
+version_requirements.txt:
+
+ipython_genutils >=0.2.0
+
+Equivalent System Packages
+
+conda-forge
+$ conda install ipython_genutils
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-ipython_genutils
+
+Gentoo Linux
+$ sudo emerge dev-python/ipython_genutils
+
+MacPorts
+$ sudo port install py-ipython_genutils
+
+Void Linux
+$ sudo xbps-install python3-ipython_genutils
+
+See https://repology.org/project/python:ipython-genutils/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

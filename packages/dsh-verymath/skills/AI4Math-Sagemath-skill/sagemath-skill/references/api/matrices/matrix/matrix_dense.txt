@@ -1,0 +1,66 @@
+Base class for dense matrices
+
+class sage.matrix.matrix_dense.Matrix_dense
+Bases: Matrix
+
+antitranspose()
+Return the antitranspose of self, without changing self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = matrix(Integer(2),Integer(3),range(Integer(6))); A
+[0 1 2]
+[3 4 5]
+>>> A.antitranspose()
+[5 2]
+[4 1]
+[3 0]
+
+Python
+>>> from sage.all import *
+>>> A.subdivide(Integer(1),Integer(2)); A
+[0 1|2]
+[---+-]
+[3 4|5]
+>>> A.antitranspose()
+[5|2]
+[-+-]
+[4|1]
+[3|0]
+
+transpose()
+Return the transpose of self, without changing self.
+
+EXAMPLES: We create a matrix, compute its transpose, and note that the original matrix is not changed.
+
+Python
+>>> from sage.all import *
+>>> M = MatrixSpace(QQ,  Integer(2))
+>>> A = M([Integer(1),Integer(2),Integer(3),Integer(4)])
+>>> B = A.transpose()
+>>> print(B)
+[1 3]
+[2 4]
+>>> print(A)
+[1 2]
+[3 4]
+
+T is a convenient shortcut for the transpose:
+
+Python
+>>> from sage.all import *
+>>> A.T
+[1 3]
+[2 4]
+
+Python
+>>> from sage.all import *
+>>> A.subdivide(None, Integer(1)); A
+[1|2]
+[3|4]
+>>> A.transpose()
+[1 3]
+[---]
+[2 4]

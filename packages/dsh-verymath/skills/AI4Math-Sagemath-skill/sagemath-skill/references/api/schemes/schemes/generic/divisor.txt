@@ -1,0 +1,154 @@
+Divisors on schemes
+
+AUTHORS:
+
+-
+William Stein
+
+-
+David Kohel
+
+-
+David Joyner
+
+-
+Volker Braun (2010-07-16): Documentation, doctests, coercion fixes, bugfixes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x,y,z = ProjectiveSpace(Integer(2), GF(Integer(5)), names='x,y,z').gens()
+>>> C = Curve(y**Integer(2)*z**Integer(7) - x**Integer(9) - x*z**Integer(8))
+>>> pts = C.rational_points(); pts
+[(0 : 0 : 1), (0 : 1 : 0), (2 : 2 : 1), (2 : 3 : 1), (3 : 1 : 1), (3 : 4 : 1)]
+>>> D1 = C.divisor(pts[Integer(0)])*Integer(3)
+>>> D2 = C.divisor(pts[Integer(1)])
+>>> D3 = Integer(10)*C.divisor(pts[Integer(5)])
+>>> D1.parent() is D2.parent()
+True
+>>> D = D1 - D2 + D3; D
+3*(x, y) - (x, z) + 10*(x + 2*z, y + z)
+>>> D[Integer(1)][Integer(0)]
+-1
+>>> D[Integer(1)][Integer(1)]
+Ideal (x, z) of Multivariate Polynomial Ring in x, y, z over Finite Field of size 5
+>>> C.divisor([(Integer(3), pts[Integer(0)]), (-Integer(1), pts[Integer(1)]), (Integer(10), pts[Integer(5)])])
+3*(x, y) - (x, z) + 10*(x + 2*z, y + z)
+
+sage.schemes.generic.divisor.CurvePointToIdeal(C, P)
+Return the vanishing ideal of a point on a curve.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x,y = AffineSpace(Integer(2), QQ, names='xy').gens()
+>>> C = Curve(y**Integer(2) - x**Integer(9) - x)
+>>> from sage.schemes.generic.divisor import CurvePointToIdeal
+>>> CurvePointToIdeal(C, (Integer(0),Integer(0)))
+Ideal (x, y) of Multivariate Polynomial Ring in x, y over Rational Field
+
+class sage.schemes.generic.divisor.Divisor_curve(v, parent=None, check=True, reduce=True)
+Bases: Divisor_generic
+
+For any curve \(C\), use C.divisor(v) to construct a divisor on \(C\). Here \(v\) can be either
+
+-
+a rational point on \(C\)
+
+-
+a list of rational points
+
+-
+a list of 2-tuples \((c,P)\), where \(c\) is an integer and \(P\) is a rational point
+
+TODO: Divisors shouldn’t be restricted to rational points. The problem is that the divisor group is the formal sum of the group of points on the curve, and there’s no implemented notion of point on \(E/K\) that has coordinates in \(L\). This is what should be implemented, by adding an appropriate class to schemes/generic/morphism.py.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve([Integer(0), Integer(0), Integer(1), -Integer(1), Integer(0)])
+>>> P = E(Integer(0),Integer(0))
+>>> Integer(10)*P
+(161/16 : -2065/64 : 1)
+>>> D = E.divisor(P)
+>>> D
+(x, y)
+>>> Integer(10)*D
+10*(x, y)
+>>> E.divisor([P, P])
+2*(x, y)
+>>> E.divisor([(Integer(3),P), (-Integer(4),Integer(5)*P)])
+3*(x, y) - 4*(x - 1/4*z, y + 5/8*z)
+
+coefficient(P)
+Return the coefficient of a given point P in this divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x,y = AffineSpace(Integer(2), GF(Integer(5)), names='xy').gens()
+>>> C = Curve(y**Integer(2) - x**Integer(9) - x)
+>>> pts = C.rational_points(); pts
+[(0, 0), (2, 2), (2, 3), (3, 1), (3, 4)]
+>>> D = C.divisor(pts[Integer(0)])
+>>> D.coefficient(pts[Integer(0)])
+1
+>>> D = C.divisor([(Integer(3), pts[Integer(0)]), (-Integer(1), pts[Integer(1)])]); D
+3*(x, y) - (x - 2, y - 2)
+>>> D.coefficient(pts[Integer(0)])
+3
+>>> D.coefficient(pts[Integer(1)])
+-1
+
+>>> F = GF(Integer(13))
+>>> PP = PolynomialRing(F,Integer(3), names=('X', 'Y', 'Z',)); (X, Y, Z,) = PP._first_ngens(3)
+>>> F = Y**Integer(2)*Z - X**Integer(3) - X*Z**Integer(2)
+>>> C = Curve(F)
+>>> Points = C.rational_points()
+>>> G = C.divisor([(Integer(1), Points[Integer(0)]), (Integer(3), Points[Integer(0)])])
+>>> G.coefficient(Points[Integer(0)])
+4
+>>> G.coefficient(Points[Integer(1)])
+0
+
+support()
+Return the support of this divisor, which is the set of points that occur in this divisor with nonzero coefficients.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(Integer(2), GF(Integer(5)), names='xy')
+>>> x, y = A.gens()
+>>> C = Curve(y**Integer(2) - x**Integer(9) - x)
+>>> pts = C.rational_points(); pts
+[(0, 0), (2, 2), (2, 3), (3, 1), (3, 4)]
+>>> D = C.divisor_group()([(Integer(3), pts[Integer(0)]), (-Integer(1), pts[Integer(1)])]); D
+3*(x, y) - (x - 2, y - 2)
+>>> D.support()
+[(0, 0), (2, 2)]
+
+class sage.schemes.generic.divisor.Divisor_generic(v, parent, check=True, reduce=True)
+Bases: FormalSum
+
+A Divisor.
+
+scheme()
+Return the scheme that this divisor is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(Integer(2), GF(Integer(5)), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve(y**Integer(2) - x**Integer(9) - x)
+>>> pts = C.rational_points(); pts
+[(0, 0), (2, 2), (2, 3), (3, 1), (3, 4)]
+>>> D = C.divisor(pts[Integer(0)])*Integer(3) - C.divisor(pts[Integer(1)]); D
+3*(x, y) - (x - 2, y - 2)
+>>> D.scheme()
+Affine Plane Curve over Finite Field of size 5 defined by -x^9 + y^2 - x

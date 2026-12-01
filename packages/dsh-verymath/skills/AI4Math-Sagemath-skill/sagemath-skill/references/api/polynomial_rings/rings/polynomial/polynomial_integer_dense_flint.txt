@@ -1,0 +1,528 @@
+Dense univariate polynomials over \(\ZZ\), implemented using FLINT
+
+AUTHORS:
+
+-
+David Harvey: rewrote to talk to NTL directly, instead of via ntl.pyx (2007-09); a lot of this was based on Joel Mohler’s recent rewrite of the NTL wrapper
+
+-
+David Harvey: split off from polynomial_element_generic.py (2007-09)
+
+-
+Burcin Erocal: rewrote to use FLINT (2008-06-16)
+
+class sage.rings.polynomial.polynomial_integer_dense_flint.Polynomial_integer_dense_flint
+Bases: Polynomial
+
+A dense polynomial over the integers, implemented via FLINT.
+
+_add_(right)
+Return self plus right.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(2)*x + Integer(1)
+>>> g = -Integer(3)*x**Integer(2) + Integer(6)
+>>> f + g
+-3*x^2 + 2*x + 7
+
+_sub_(right)
+Return self minus right.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(2)*x + Integer(1)
+>>> g = -Integer(3)*x**Integer(2) + Integer(6)
+>>> f - g
+3*x^2 + 2*x - 5
+
+_lmul_(right)
+Return self multiplied by right, where right is a scalar (integer).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> x*Integer(3)
+3*x
+>>> (Integer(2)*x**Integer(2) + Integer(4))*Integer(3)
+6*x^2 + 12
+
+_rmul_(right)
+Return self multiplied by right, where right is a scalar (integer).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> Integer(3)*x
+3*x
+>>> Integer(3)*(Integer(2)*x**Integer(2) + Integer(4))
+6*x^2 + 12
+
+_mul_(right)
+Return self multiplied by right.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> (x - Integer(2))*(x**Integer(2) - Integer(8)*x + Integer(16))
+x^3 - 10*x^2 + 32*x - 32
+
+_mul_trunc_(right, n)
+Truncated multiplication.
+
+See also
+
+_mul_() for standard multiplication
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ)
+>>> p1 = Integer(1) + x + x**Integer(2) + x**Integer(4)
+>>> p2 = -Integer(2) + Integer(3)*x**Integer(2) + Integer(5)*x**Integer(4)
+>>> p1._mul_trunc_(p2, Integer(4))
+3*x^3 + x^2 - 2*x - 2
+>>> (p1*p2).truncate(Integer(4))
+3*x^3 + x^2 - 2*x - 2
+>>> p1._mul_trunc_(p2, Integer(6))
+5*x^5 + 6*x^4 + 3*x^3 + x^2 - 2*x - 2
+
+content()
+Return the greatest common divisor of the coefficients of this polynomial. The sign is the sign of the leading coefficient. The content of the zero polynomial is zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> (Integer(2)*x**Integer(2) - Integer(4)*x**Integer(4) + Integer(14)*x**Integer(7)).content()
+2
+>>> x.content()
+1
+>>> R(Integer(1)).content()
+1
+>>> R(Integer(0)).content()
+0
+
+degree(gen=None)
+Return the degree of this polynomial.
+
+The zero polynomial has degree \(-1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> x.degree()
+1
+>>> (x**Integer(2)).degree()
+2
+>>> R(Integer(1)).degree()
+0
+>>> R(Integer(0)).degree()
+-1
+
+disc(proof=True)
+alias of discriminant().
+
+discriminant(proof=True)
+Return the discriminant of self, which is by definition
+
+\[(-1)^{m(m-1)/2} \mathop{\mathrm{resultant}}(a, a')/\mathop{\mathrm{lc}}(a),\]
+where \(m = \mathop{\mathrm{deg}}(a)\), and \(\mathop{\mathrm{lc}}(a)\) is the leading coefficient of a. If proof is False (the default is True), then this function may use a randomized strategy that errors with probability no more than \(2^{-80}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> f = Integer(3)*x**Integer(3) + Integer(2)*x + Integer(1)
+>>> f.discriminant()
+-339
+>>> f.discriminant(proof=False)
+-339
+
+factor()
+This function overrides the generic polynomial factorization to make a somewhat intelligent decision to use PARI or NTL based on some benchmarking.
+
+Note: This function factors the content of the polynomial, which can take very long if it’s a really big integer. If you do not need the content factored, divide it out of your polynomial before calling this function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(4) - Integer(1)
+>>> f.factor()
+(x - 1) * (x + 1) * (x^2 + 1)
+>>> f = Integer(1) - x
+>>> f.factor()
+(-1) * (x - 1)
+>>> f.factor().unit()
+-1
+>>> f = -Integer(30)*x; f.factor()
+(-1) * 2 * 3 * 5 * x
+
+factor_mod(p)
+Return the factorization of self modulo the prime \(p\).
+
+INPUT:
+
+-
+p – prime
+
+OUTPUT: factorization of self reduced modulo \(p\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> f = -Integer(3)*x*(x-Integer(2))*(x-Integer(9)) + x
+>>> f.factor_mod(Integer(3))
+x
+>>> f = -Integer(3) * x * (x - Integer(2)) * (x - Integer(9))
+>>> f.factor_mod(Integer(3))
+Traceback (most recent call last):
+...
+ArithmeticError: factorization of 0 is not defined
+
+>>> f = Integer(2) * x * (x - Integer(2)) * (x - Integer(9))
+>>> f.factor_mod(Integer(7))
+(2) * x * (x + 5)^2
+
+factor_padic(p, prec=10)
+Return \(p\)-adic factorization of self to given precision.
+
+INPUT:
+
+-
+p – prime
+
+-
+prec – integer; the precision
+
+OUTPUT: factorization of self over the completion at \(p\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = x**Integer(2) + Integer(1)
+>>> f.factor_padic(Integer(5), Integer(4))
+((1 + O(5^4))*x + 2 + 5 + 2*5^2 + 5^3 + O(5^4))
+* ((1 + O(5^4))*x + 3 + 3*5 + 2*5^2 + 3*5^3 + O(5^4))
+
+A more difficult example:
+
+Python
+>>> from sage.all import *
+>>> f = Integer(100) * (Integer(5)*x + Integer(1))**Integer(2) * (x + Integer(5))**Integer(2)
+>>> f.factor_padic(Integer(5), Integer(10))
+(4 + O(5^10)) * (5 + O(5^11))^2 * ((1 + O(5^10))*x + 5 + O(5^10))^2
+* ((5 + O(5^10))*x + 1 + O(5^10))^2
+
+gcd(right)
+Return the GCD of self and right. The leading coefficient need not be 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = (Integer(6)*x + Integer(47)) * (Integer(7)*x**Integer(2) - Integer(2)*x + Integer(38))
+>>> g = (Integer(6)*x + Integer(47)) * (Integer(3)*x**Integer(3) + Integer(2)*x + Integer(1))
+>>> f.gcd(g)
+6*x + 47
+
+inverse_series_trunc(prec)
+Return a polynomial approximation of precision prec of the inverse series of this polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ)
+>>> p = Integer(1) + x + Integer(2)*x**Integer(2)
+>>> q5 = p.inverse_series_trunc(Integer(5))
+>>> q5
+-x^4 + 3*x^3 - x^2 - x + 1
+>>> p*q5
+-2*x^6 + 5*x^5 + 1
+
+>>> (x-Integer(1)).inverse_series_trunc(Integer(5))
+-x^4 - x^3 - x^2 - x - 1
+
+>>> q100 = p.inverse_series_trunc(Integer(100))
+>>> (q100 * p).truncate(Integer(100))
+1
+
+is_one()
+Return True if self is equal to one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> R(Integer(0)).is_one()
+False
+>>> R(Integer(1)).is_one()
+True
+>>> x.is_one()
+False
+
+is_zero()
+Return True if self is equal to zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> R(Integer(0)).is_zero()
+True
+>>> R(Integer(1)).is_zero()
+False
+>>> x.is_zero()
+False
+
+lcm(right)
+Return the LCM of self and right.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = (Integer(6)*x + Integer(47)) * (Integer(7)*x**Integer(2) - Integer(2)*x + Integer(38))
+>>> g = (Integer(6)*x + Integer(47)) * (Integer(3)*x**Integer(3) + Integer(2)*x + Integer(1))
+>>> h = f.lcm(g); h
+126*x^6 + 951*x^5 + 486*x^4 + 6034*x^3 + 585*x^2 + 3706*x + 1786
+>>> h == (Integer(6)*x + Integer(47)) * (Integer(7)*x**Integer(2) - Integer(2)*x + Integer(38)) * (Integer(3)*x**Integer(3) + Integer(2)*x + Integer(1))
+True
+
+list(copy=True)
+Return a new copy of the list of the underlying elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = PolynomialRing(ZZ,'x').gen(0)
+>>> f = x**Integer(3) + Integer(3)*x - Integer(17)
+>>> f.list()
+[-17, 3, 0, 1]
+>>> f = PolynomialRing(ZZ,'x')(Integer(0))
+>>> f.list()
+[]
+
+pseudo_divrem(B)
+Write A=self. This function computes polynomials \(Q\) and \(R\) and an integer \(d\) such that
+
+\[\mathop{\mathrm{lead}}(B)^d A = B Q + R\]
+where R has degree less than that of B.
+
+INPUT:
+
+-
+B – a polynomial over \(\ZZ\)
+
+OUTPUT:
+
+-
+Q, R – polynomials
+
+-
+d – nonnegative integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> A = R(range(Integer(10)))
+>>> B = Integer(3)*R([-Integer(1), Integer(0), Integer(1)])
+>>> Q, R, d = A.pseudo_divrem(B)
+>>> Q, R, d
+(9*x^7 + 8*x^6 + 16*x^5 + 14*x^4 + 21*x^3 + 18*x^2 + 24*x + 20, 75*x + 60, 1)
+>>> B.leading_coefficient()**d * A == B*Q + R
+True
+
+quo_rem(right)
+Attempts to divide self by right, and return a quotient and remainder.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = R(range(Integer(10))); g = R([-Integer(1), Integer(0), Integer(1)])
+>>> q, r = f.quo_rem(g)
+>>> q, r
+(9*x^7 + 8*x^6 + 16*x^5 + 14*x^4 + 21*x^3 + 18*x^2 + 24*x + 20, 25*x + 20)
+>>> q*g + r == f
+True
+
+>>> f = x**Integer(2)
+>>> f.quo_rem(Integer(0))
+Traceback (most recent call last):
+...
+ZeroDivisionError: division by zero polynomial
+
+>>> f = (x**Integer(2) + Integer(3)) * (Integer(2)*x - Integer(1))
+>>> f.quo_rem(Integer(2)*x - Integer(1))
+(x^2 + 3, 0)
+
+>>> f = x**Integer(2)
+>>> f.quo_rem(Integer(2)*x - Integer(1))
+(0, x^2)
+
+real_root_intervals()
+Return isolating intervals for the real roots of this polynomial.
+
+EXAMPLES: We compute the roots of the characteristic polynomial of some Salem numbers:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(1) - x**Integer(2) - x**Integer(3) - x**Integer(4) + x**Integer(6)
+>>> f.real_root_intervals()                                               # needs sage.libs.linbox
+[((1/2, 3/4), 1), ((1, 3/2), 1)]
+
+resultant(other, proof=True)
+Return the resultant of self and other, which must lie in the same polynomial ring.
+
+If proof=False (the default is proof=True), then this function may use a randomized strategy that errors with probability no more than \(2^{-80}\).
+
+INPUT:
+
+-
+other – a polynomial
+
+OUTPUT: an element of the base ring of the polynomial ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = PolynomialRing(ZZ,'x').gen(0)
+>>> f = x**Integer(3) + x + Integer(1);  g = x**Integer(3) - x - Integer(1)
+>>> r = f.resultant(g); r
+-8
+>>> r.parent() is ZZ
+True
+
+reverse(degree=None)
+Return a polynomial with the coefficients of this polynomial reversed.
+
+If an optional degree argument is given the coefficient list will be truncated or zero padded as necessary before computing the reverse.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> p = R([Integer(1),Integer(2),Integer(3),Integer(4)]); p
+4*x^3 + 3*x^2 + 2*x + 1
+>>> p.reverse()
+x^3 + 2*x^2 + 3*x + 4
+>>> p.reverse(degree=Integer(6))
+x^6 + 2*x^5 + 3*x^4 + 4*x^3
+>>> p.reverse(degree=Integer(2))
+x^2 + 2*x + 3
+
+revert_series(n)
+Return a polynomial \(f\) such that \(f(\)self\((x)) =\)self\((f(x)) = x\) (mod \(x^n\)).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['t']; (t,) = R._first_ngens(1)
+>>> f = t - t**Integer(3) + t**Integer(5)
+>>> f.revert_series(Integer(6))
+2*t^5 + t^3 + t
+
+>>> f.revert_series(-Integer(1))
+Traceback (most recent call last):
+...
+ValueError: argument n must be a nonnegative integer, got -1
+
+>>> g = - t**Integer(3) + t**Integer(5)
+>>> g.revert_series(Integer(6))
+Traceback (most recent call last):
+...
+ValueError: self must have constant coefficient 0 and a unit for coefficient t^1
+
+squarefree_decomposition()
+Return the square-free decomposition of self. This is a partial factorization of self into square-free, relatively prime polynomials.
+
+This is a wrapper for the NTL function SquareFreeDecomp.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> p = (x-Integer(1))**Integer(2) * (x-Integer(2))**Integer(2) * (x-Integer(3))**Integer(3) * (x-Integer(4))
+>>> p.squarefree_decomposition()
+(x - 4) * (x^2 - 3*x + 2)^2 * (x - 3)^3
+>>> p = Integer(37) * (x-Integer(1))**Integer(2) * (x-Integer(2))**Integer(2) * (x-Integer(3))**Integer(3) * (x-Integer(4))
+>>> p.squarefree_decomposition()
+(37) * (x - 4) * (x^2 - 3*x + 2)^2 * (x - 3)^3
+
+xgcd(right)
+Return a triple \((g,s,t)\) such that \(g = s\cdot{}\)self + \(t\cdot{}\)right and such that \(g\) is the gcd of self and right up to a divisor of the resultant of self and other.
+
+As integer polynomials do not form a principal ideal domain, it is not always possible given \(a\) and \(b\) to find a pair \(s,t\) such that \(gcd(a,b) = sa + tb\). Take \(a=x+2\) and \(b=x+4\) as an example for which the gcd is \(1\) but the best you can achieve in the Bezout identity is \(2\).
+
+If self and right are coprime as polynomials over the rationals, then g is guaranteed to be the resultant of self and right, as a constant polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(ZZ, names=('x',)); (x,) = P._first_ngens(1)
+
+>>> (x + Integer(2)).xgcd(x + Integer(4))
+(2, -1, 1)
+>>> (x + Integer(2)).resultant(x + Integer(4))
+2
+>>> (x + Integer(2)).gcd(x + Integer(4))
+1
+
+>>> F = (x**Integer(2) + Integer(2))*x**Integer(3); G = (x**Integer(2) + Integer(2)) * (x - Integer(3))
+>>> g, u, v = F.xgcd(G)
+>>> g, u, v
+(27*x^2 + 54, 1, -x^2 - 3*x - 9)
+>>> u*F + v*G
+27*x^2 + 54
+
+>>> zero = P(Integer(0))
+>>> x.xgcd(zero)
+(x, 1, 0)
+>>> zero.xgcd(x)
+(x, 0, 1)
+
+>>> F = (x - Integer(3))**Integer(3); G = (x - Integer(15))**Integer(2)
+>>> g, u, v = F.xgcd(G)
+>>> g, u, v
+(2985984, -432*x + 8208, 432*x^2 + 864*x + 14256)
+>>> u*F + v*G
+2985984

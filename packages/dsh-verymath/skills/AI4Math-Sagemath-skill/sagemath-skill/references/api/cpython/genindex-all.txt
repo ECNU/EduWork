@@ -1,0 +1,65 @@
+Index
+
+A | B | C | D | G | M | N | R | S | T
+
+A
+
+- AttributeErrorMessage (class in sage.cpython.getattr)
+
+B
+
+- bytes_to_str() (in module sage.cpython.string)
+
+C
+
+- cls (sage.cpython.getattr.AttributeErrorMessage attribute)
+
+D
+
+- dir_with_other_class() (in module sage.cpython.getattr)
+
+G
+
+- getattr_debug() (in module sage.cpython.debug)
+- getattr_from_other_class() (in module sage.cpython.getattr)
+
+M
+
+-  module
+- sage.cpython.atexit
+- sage.cpython.cython_metaclass
+- sage.cpython.debug
+- sage.cpython.dict_del_by_value
+- sage.cpython.getattr
+- sage.cpython.string
+
+N
+
+- name (sage.cpython.getattr.AttributeErrorMessage attribute)
+
+R
+
+- raw_getattr() (in module sage.cpython.getattr)
+- restore_atexit (class in sage.cpython.atexit)
+
+S
+
+-  sage.cpython.atexit
+- module
+-  sage.cpython.cython_metaclass
+- module
+-  sage.cpython.debug
+- module
+-  sage.cpython.dict_del_by_value
+- module
+-  sage.cpython.getattr
+- module
+-  sage.cpython.string
+- module
+- shortrepr() (in module sage.cpython.debug)
+- str_to_bytes() (in module sage.cpython.string)
+
+T
+
+- test_del_dictitem_by_exact_value() (in module sage.cpython.dict_del_by_value)
+- type_debug() (in module sage.cpython.debug)

@@ -1,0 +1,37 @@
+Free algebra quotient elements
+
+AUTHORS:
+
+-
+William Stein (2011-11-19): improved doctest coverage to 100%
+
+-
+David Kohel (2005-09): initial version
+
+class sage.algebras.free_algebra_quotient_element.FreeAlgebraQuotientElement(A, x)
+Bases: AlgebraElement
+
+Create the element x of the FreeAlgebraQuotient A.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H, (i,j,k) = sage.algebras.free_algebra_quotient.hamilton_quatalg(ZZ)
+>>> sage.algebras.free_algebra_quotient.FreeAlgebraQuotientElement(H, i)
+i
+>>> a = sage.algebras.free_algebra_quotient.FreeAlgebraQuotientElement(H, Integer(1)); a
+1
+>>> a in H
+True
+
+vector()
+Return underlying vector representation of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H, (i,j,k) = sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)
+>>> ((Integer(2)/Integer(3))*i - j).vector()
+(0, 2/3, -1, 0)

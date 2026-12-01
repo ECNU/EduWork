@@ -1,0 +1,373 @@
+Asymptotic Expansions
+
+The Asymptotic Ring
+
+The asymptotic ring, as well as its main documentation is contained in the module
+
+-
+Asymptotic Ring.
+
+Asymptotic Expansion Generators
+
+Some common asymptotic expansions can be generated in
+
+-
+Common Asymptotic Expansions.
+
+Supplements
+
+Behind the scenes of working with asymptotic expressions a couple of additional classes and tools turn up. For instance the growth of each summand is managed in growth groups, see below.
+
+Growth Groups
+
+The growth of a summand of an asymptotic expression is managed in
+
+-
+(Asymptotic) Growth Groups and
+
+-
+Cartesian Products of Growth Groups.
+
+Term Monoids
+
+A summand of an asymptotic expression is basically a term out of the following monoid:
+
+-
+(Asymptotic) Term Monoids.
+
+Miscellaneous
+
+Various useful functions and tools are collected in
+
+-
+Asymptotic Expansions — Miscellaneous.
+
+Asymptotic Expansions — Table of Contents
+
+- Asymptotic Ring
+- (Informal) Definition
+- Growth Groups and Elements
+- Introductory Examples
+- Two Rings
+- A Univariate Asymptotic Ring
+- A Multivariate Asymptotic Ring
+- Arithmetical Operations
+- The Ring Operations Plus and Times
+- Division
+- Powers, Exponentials and Logarithms
+- Multivariate Arithmetic
+- More Examples
+- The mathematical constant e as a limit
+- Selected Technical Details
+- Coercions and Functorial Constructions
+- Data Structures
+- Various
+- Classes and Methods
+- AsymptoticExpansion
+- B()
+- O()
+- compare_with_values()
+- error_part()
+- exact_part()
+- exp()
+- factorial()
+- has_same_summands()
+- invert()
+- is_exact()
+- is_little_o_of_one()
+- limit()
+- log()
+- map_coefficients()
+- monomial_coefficient()
+- plot_comparison()
+- pow()
+- rpow()
+- show()
+- sqrt()
+- subs()
+- summands
+- symbolic_expression()
+- truncate()
+- variable_names()
+- AsymptoticRing
+- B()
+- Element
+- change_parameter()
+- coefficient_ring
+- coefficients_of_generating_function()
+- construction()
+- create_summand()
+- default_prec
+- gen()
+- gens()
+- growth_group
+- ngens()
+- some_elements()
+- term_monoid()
+- term_monoid_factory
+- variable_names()
+- AsymptoticRingFunctor
+- merge()
+- rank
+- NoConvergenceError
+- Common Asymptotic Expansions
+- Classes and Methods
+- AsymptoticExpansionGenerators
+- Binomial_kn_over_n()
+- HarmonicNumber()
+- ImplicitExpansion()
+- ImplicitExpansionPeriodicPart()
+- InverseFunctionAnalysis()
+- SingularityAnalysis()
+- Stirling()
+- log_Stirling()
+- asymptotic_expansions
+- (Asymptotic) Growth Groups
+- Description of Growth Groups
+- Creating a Growth Group
+- Some Examples
+- Classes and Methods
+- AbstractGrowthGroupFunctor
+- merge()
+- rank
+- DecreasingGrowthElementError
+- ExponentialGrowthElement
+- base
+- ExponentialGrowthGroup
+- DivisionRings
+- Element
+- Groups
+- Magmas
+- Posets
+- Sets
+- construction()
+- factory()
+- gens()
+- non_growth_group()
+- some_elements()
+- ExponentialGrowthGroupFunctor
+- ExponentialNonGrowthElement
+- ExponentialNonGrowthGroup
+- Element
+- construction()
+- ExponentialNonGrowthGroupFunctor
+- GenericGrowthElement
+- factors()
+- is_lt_one()
+- log()
+- log_factor()
+- rpow()
+- variable_names()
+- GenericGrowthGroup
+- AdditiveMagmas
+- CartesianProduct
+- Element
+- Magmas
+- Posets
+- Sets
+- extended_by_non_growth_group()
+- gen()
+- gens()
+- gens_monomial()
+- is_compatible()
+- le()
+- ngens()
+- non_growth_group()
+- some_elements()
+- variable_names()
+- GenericNonGrowthElement
+- GenericNonGrowthGroup
+- GrowthGroup
+- GrowthGroupFactor
+- base
+- cls
+- extend_by_non_growth_group
+- var
+- GrowthGroupFactory
+- create_key_and_extra_args()
+- create_object()
+- MonomialGrowthElement
+- exponent
+- MonomialGrowthGroup
+- AdditiveMagmas
+- Element
+- Magmas
+- Posets
+- Sets
+- construction()
+- factory()
+- gens_logarithmic()
+- gens_monomial()
+- non_growth_group()
+- MonomialGrowthGroupFunctor
+- MonomialNonGrowthElement
+- MonomialNonGrowthGroup
+- Element
+- construction()
+- MonomialNonGrowthGroupFunctor
+- PartialConversionElement
+- is_compatible()
+- split()
+- PartialConversionValueError
+- Variable
+- extract_variable_names()
+- is_monomial()
+- variable_names()
+- Cartesian Products of Growth Groups
+- Classes and Methods
+- CartesianProductFactory
+- create_key_and_extra_args()
+- create_object()
+- GenericProduct
+- CartesianProduct
+- Element
+- exp()
+- factors()
+- is_lt_one()
+- log()
+- log_factor()
+- rpow()
+- variable_names()
+- cartesian_injection()
+- gens_monomial()
+- some_elements()
+- variable_names()
+- MultivariateProduct
+- CartesianProduct
+- UnivariateProduct
+- CartesianProduct
+- (Asymptotic) Term Monoids
+- Absorption of Asymptotic Terms
+- Comparison
+- Various
+- Classes and Methods
+- BTerm
+- can_absorb()
+- construction()
+- BTermMonoid
+- Element
+- some_elements()
+- DefaultTermMonoidFactory
+- ExactTerm
+- can_absorb()
+- is_constant()
+- is_exact()
+- is_little_o_of_one()
+- log_term()
+- rpow()
+- ExactTermMonoid
+- Element
+- GenericTerm
+- absorb()
+- can_absorb()
+- construction()
+- is_constant()
+- is_exact()
+- is_little_o_of_one()
+- log_term()
+- rpow()
+- variable_names()
+- GenericTermMonoid
+- Element
+- change_parameter()
+- coefficient_ring
+- from_construction()
+- growth_group
+- le()
+- some_elements()
+- term_monoid()
+- term_monoid_factory
+- OTerm
+- can_absorb()
+- is_little_o_of_one()
+- log_term()
+- rpow()
+- OTermMonoid
+- Element
+- TermMonoidFactory
+- create_key_and_extra_args()
+- create_object()
+- TermWithCoefficient
+- construction()
+- TermWithCoefficientMonoid
+- Element
+- some_elements()
+- ZeroCoefficientError
+- absorption()
+- can_absorb()
+- Asymptotic Expansions — Miscellaneous
+- Functions, Classes and Methods
+- Locals
+- default_locals()
+- NotImplementedBZero
+- NotImplementedOZero
+- WithLocals
+- locals()
+- bidirectional_merge_overlapping()
+- bidirectional_merge_sorted()
+- combine_exceptions()
+- log_string()
+- parent_to_repr_short()
+- repr_op()
+- repr_short_to_parent()
+- split_str_by_op()
+- strip_symbolic()
+- substitute_raise_exception()
+- transform_category()
+- Asymptotics of Multivariate Generating Series
+- Introductory Examples
+- Various
+- Classes and Methods
+- FractionWithFactoredDenominator
+- algebraic_dependence_certificate()
+- algebraic_dependence_decomposition()
+- asymptotic_decomposition()
+- asymptotics()
+- asymptotics_multiple()
+- asymptotics_smooth()
+- cohomology_decomposition()
+- critical_cone()
+- denominator()
+- denominator_factored()
+- denominator_ring
+- dimension()
+- grads()
+- is_convenient_multiple_point()
+- leinartas_decomposition()
+- log_grads()
+- maclaurin_coefficients()
+- nullstellensatz_certificate()
+- nullstellensatz_decomposition()
+- numerator()
+- numerator_ring
+- quotient()
+- relative_error()
+- singular_ideal()
+- smooth_critical_ideal()
+- univariate_decomposition()
+- FractionWithFactoredDenominatorRing
+- Element
+- base_ring()
+- FractionWithFactoredDenominatorSum
+- denominator_ring
+- sum()
+- whole_and_parts()
+- coerce_point()
+- diff_all()
+- diff_op()
+- diff_op_simple()
+- diff_prod()
+- diff_seq()
+- direction()
+- subs_all()
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

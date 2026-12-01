@@ -1,0 +1,54 @@
+matplotlib_inline: Inline Matplotlib backend for Jupyter
+
+Description
+
+Inline Matplotlib backend for Jupyter
+
+License
+
+BSD 3-Clause
+
+Upstream Contact
+
+https://pypi.org/project/matplotlib-inline/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+traitlets: Traitlets Python configuration system
+
+Version Information
+
+package-version.txt:
+
+0.2.1
+
+version_requirements.txt:
+
+matplotlib-inline
+
+Equivalent System Packages
+
+conda-forge
+$ conda install matplotlib-inline
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-matplotlib-inline
+
+Gentoo Linux
+$ sudo emerge dev-python/matplotlib-inline
+
+Void Linux
+$ sudo xbps-install python3-matplotlib-inline
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

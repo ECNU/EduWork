@@ -1,0 +1,159 @@
+Base class for groups
+
+class sage.groups.group.AbelianGroup
+Bases: Group
+
+Generic abelian group.
+
+is_abelian()
+Return True.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import AbelianGroup
+>>> G = AbelianGroup()
+>>> G.is_abelian()
+True
+
+class sage.groups.group.AlgebraicGroup
+Bases: Group
+
+class sage.groups.group.FiniteGroup
+Bases: Group
+
+Generic finite group.
+
+is_finite()
+Return True.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import FiniteGroup
+>>> G = FiniteGroup()
+>>> G.is_finite()
+True
+
+class sage.groups.group.Group
+Bases: Parent
+
+Base class for all groups.
+
+is_abelian()
+Test whether this group is abelian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import Group
+>>> G = Group()
+>>> G.is_abelian()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+is_commutative()
+Test whether this group is commutative.
+
+This is an alias for is_abelian, largely to make groups work well with the Factorization class.
+
+(Note for developers: Derived classes should override is_abelian, not is_commutative.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SL(Integer(2), Integer(7)).is_commutative()                                             # needs sage.libs.gap sage.modules sage.rings.finite_rings
+False
+
+is_finite()
+Return True if this group is finite.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import Group
+>>> G = Group()
+>>> G.is_finite()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+is_multiplicative()
+Return True if the group operation is given by * (rather than +).
+
+Override for additive groups.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import Group
+>>> G = Group()
+>>> G.is_multiplicative()
+True
+
+is_trivial()
+Return True if this group is the trivial group.
+
+A group is trivial, if it consists only of the identity element.
+
+Warning
+
+It is in principle undecidable whether a group is trivial, for example, if the group is given by a finite presentation. Thus, this method may not terminate.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> groups.presentation.Cyclic(Integer(1)).is_trivial()
+True
+
+>>> G = FreeGroup('a, b', names=('a', 'b',)); (a, b,) = G._first_ngens(2)
+>>> H = G / (a**Integer(2), b**Integer(3), a*b*~a*~b)
+>>> H.is_trivial()
+False
+
+A non-trivial presentation of the trivial group:
+
+Python
+>>> from sage.all import *
+>>> F = FreeGroup(names=('a', 'b',)); (a, b,) = F._first_ngens(2)
+>>> J = F / ((~a)*b*a*(~b)**Integer(2), (~b)*a*b*(~a)**Integer(2))
+>>> J.is_trivial()
+True
+
+order()
+Return the number of elements of this group.
+
+This is either a positive integer or infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import Group
+>>> G = Group()
+>>> G.order()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+quotient(H, **kwds)
+Return the quotient of this group by the normal subgroup \(H\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import Group
+>>> G = Group()
+>>> G.quotient(G)
+Traceback (most recent call last):
+...
+NotImplementedError

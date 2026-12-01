@@ -1,0 +1,1175 @@
+Ordered multiset partitions into sets and the minimaj crystal
+
+This module provides element and parent classes for ordered multiset partitions. It also implements the minimaj crystal of Benkart et al. [BCHOPSY2017]. (See MinimajCrystal.)
+
+REFERENCES:
+
+-
+[BCHOPSY2017]
+
+-
+[HRW2015]
+
+-
+[HRS2016]
+
+-
+[LM2018]
+
+EXAMPLES:
+
+An ordered multiset partition into sets of the multiset \(\{\{1, 3, 3, 5\}\}\):
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionIntoSets([[Integer(5), Integer(3)], [Integer(1), Integer(3)]])
+[{3,5}, {1,3}]
+
+Ordered multiset partitions into sets of the multiset \(\{\{1, 3, 3\}\}\):
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(1),Integer(3)]).list()
+[[{1}, {1}, {3}], [{1}, {1,3}], [{1}, {3}, {1}], [{1,3}, {1}], [{3}, {1}, {1}]]
+
+Ordered multiset partitions into sets of the integer 4:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(4)).list()
+[[{4}], [{1,3}], [{3}, {1}], [{1,2}, {1}], [{2}, {2}], [{2}, {1}, {1}],
+ [{1}, {3}], [{1}, {1,2}], [{1}, {2}, {1}], [{1}, {1}, {2}], [{1}, {1}, {1}, {1}]]
+
+Ordered multiset partitions into sets on the alphabet \(\{1, 4\}\) of order 3:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(4)], Integer(3)).list()
+[[{1,4}, {1}], [{1,4}, {4}], [{1}, {1,4}], [{4}, {1,4}], [{1}, {1}, {1}],
+ [{1}, {1}, {4}], [{1}, {4}, {1}], [{1}, {4}, {4}], [{4}, {1}, {1}],
+ [{4}, {1}, {4}], [{4}, {4}, {1}], [{4}, {4}, {4}]]
+
+Crystal of ordered multiset partitions into sets on the alphabet \(\{1,2,3\}\) with 4 letters divided into 2 blocks:
+
+Python
+>>> from sage.all import *
+>>> crystals.Minimaj(Integer(3), Integer(4), Integer(2)).list()                                              # needs sage.modules
+[((2, 3, 1), (1,)), ((2, 3), (1, 2)), ((2, 3), (1, 3)), ((2, 1), (1, 2)),
+ ((3, 1), (1, 2)), ((3, 1, 2), (2,)), ((3, 1), (1, 3)), ((3, 1), (2, 3)),
+ ((3, 2), (2, 3)), ((2, 1), (1, 3)), ((2,), (1, 2, 3)), ((3,), (1, 2, 3)),
+ ((1,), (1, 2, 3)), ((1, 2), (2, 3)), ((1, 2, 3), (3,))]
+
+AUTHORS:
+
+-
+Aaron Lauve (2018): initial implementation. First draft of minimaj crystal code provided by Anne Schilling.
+
+class sage.combinat.multiset_partition_into_sets_ordered.MinimajCrystal(n, ell, k)
+Bases: UniqueRepresentation, Parent
+
+Crystal of ordered multiset partitions into sets with \(ell\) letters from alphabet \(\{1, 2, \ldots, n\}\) divided into \(k\) blocks.
+
+Elements are represented in the minimaj ordering of blocks as in Benkart et al. [BCHOPSY2017].
+
+Note
+
+Elements are not stored internally as ordered multiset partitions into sets, but as certain (pairs of) words stemming from the minimaj bijection \(\phi\) of [BCHOPSY2017]. See sage.combinat.multiset_partition_into_sets_ordered.MinimajCrystal.Element for further details.
+
+AUTHORS:
+
+-
+Anne Schilling (2018): initial draft
+
+-
+Aaron Lauve (2018): changed to use Letters crystal for elements
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> list(crystals.Minimaj(Integer(2),Integer(3),Integer(2)))                                             # needs sage.modules
+[((2, 1), (1,)), ((2,), (1, 2)), ((1,), (1, 2)), ((1, 2), (2,))]
+
+>>> b = crystals.Minimaj(Integer(3), Integer(5), Integer(2)).an_element(); b                             # needs sage.modules
+((2, 3, 1), (1, 2))
+>>> b.f(Integer(2))                                                                    # needs sage.modules
+((2, 3, 1), (1, 3))
+>>> b.e(Integer(2))                                                                    # needs sage.modules
+
+class Element
+Bases: ElementWrapper
+
+An element of a Minimaj crystal.
+
+Note
+
+Minimaj elements \(b\) are stored internally as pairs (w,breaks), where:
+
+-
+w – a word of length self.parent().ell over the letters \(1\) up to self.parent().n;
+
+-
+breaks is a list of de-concatenation points to turn w into a list of row words of (skew-)tableaux that represent \(b\) under the minimaj bijection \(\phi\) of [BCHOPSY2017].
+
+The pair (w,breaks) may be recovered via b.value.
+
+e(i)
+Return \(e_i\) on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = crystals.Minimaj(Integer(4),Integer(3),Integer(2))                                       # needs sage.modules
+>>> b = B([[Integer(2),Integer(3)], [Integer(3)]]); b                                            # needs sage.modules
+((2, 3), (3,))
+>>> [b.e(i) for i in range(Integer(1),Integer(4))]                                      # needs sage.modules
+[((1, 3), (3,)), ((2,), (2, 3)), None]
+
+f(i)
+Return \(f_i\) on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = crystals.Minimaj(Integer(4),Integer(3),Integer(2))                                       # needs sage.modules
+>>> b = B([[Integer(2),Integer(3)], [Integer(3)]]); b                                            # needs sage.modules
+((2, 3), (3,))
+>>> [b.f(i) for i in range(Integer(1),Integer(4))]                                      # needs sage.modules
+[None, None, ((2, 3), (4,))]
+
+to_tableaux_words()
+Return the image of the ordered multiset partition into sets self under the minimaj bijection \(\phi\) of [BCHOPSY2017].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = crystals.Minimaj(Integer(4),Integer(5),Integer(3))
+>>> b = B.an_element(); b
+((2, 3, 1), (1,), (1,))
+>>> b.to_tableaux_words()
+[[1], [3], [2, 1, 1]]
+>>> b = B([[Integer(1),Integer(3),Integer(4)], [Integer(3)], [Integer(3)]]); b
+((4, 1, 3), (3,), (3,))
+>>> b.to_tableaux_words()
+[[3, 1], [], [4, 3, 3]]
+
+from_tableau(t)
+Return the bijection \(\phi^{-1}\) of [BCHOPSY2017] applied to t.
+
+INPUT:
+
+-
+t – a sequence of column tableaux and a ribbon tableau
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = crystals.Minimaj(Integer(3),Integer(6),Integer(3))
+>>> b = B.an_element(); b
+((3, 1, 2), (2, 1), (1,))
+>>> t = b.to_tableaux_words(); t
+[[1], [2, 1], [], [3, 2, 1]]
+>>> B.from_tableau(t)
+((3, 1, 2), (2, 1), (1,))
+>>> B.from_tableau(t) == b
+True
+
+val(q='q')
+Return the \(Val\) polynomial corresponding to self.
+
+EXAMPLES:
+
+Verifying Example 4.5 from [BCHOPSY2017]:
+
+Python
+>>> from sage.all import *
+>>> B = crystals.Minimaj(Integer(3), Integer(4), Integer(2))  # for `Val_{4,1}^{(3)}`                # needs sage.modules
+>>> B.val()                                                               # needs sage.modules
+(q^2+q+1)*s[2, 1, 1] + q*s[2, 2]
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionIntoSets(parent, data)
+Bases: ClonableArray
+
+Ordered Multiset Partition into sets.
+
+An ordered multiset partition into sets\(c\) of a multiset \(X\) is a list \([c_1, \ldots, c_r]\) of nonempty subsets of \(X\) (note: not sub-multisets), called the blocks of \(c\), whose multi-union is \(X\).
+
+EXAMPLES:
+
+The simplest way to create an ordered multiset partition into sets is by specifying its blocks as a list or tuple:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionIntoSets([[Integer(3)],[Integer(2),Integer(1)]])
+[{3}, {1,2}]
+>>> OrderedMultisetPartitionIntoSets(((Integer(3),), (Integer(1),Integer(2))))
+[{3}, {1,2}]
+>>> OrderedMultisetPartitionIntoSets([set([i]) for i in range(Integer(2),Integer(5))])
+[{2}, {3}, {4}]
+
+REFERENCES:
+
+-
+[HRW2015]
+
+-
+[HRS2016]
+
+-
+[LM2018]
+
+check()
+Check that we are a valid ordered multiset partition into sets.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = OrderedMultisetPartitionsIntoSets(Integer(4))([[Integer(1)], [Integer(1),Integer(2)]])
+>>> c.check()
+
+>>> OMPs = OrderedMultisetPartitionsIntoSets()
+>>> c = OMPs([[Integer(1)], [Integer(1)], ['a']])
+>>> c.check()
+
+deconcatenate(k=2)
+Return the list of \(k\)-deconcatenations of self.
+
+A \(k\)-tuple \((C_1, \ldots, C_k)\) of ordered multiset partitions into sets represents a \(k\)-deconcatenation of an ordered multiset partition into sets \(C\) if \(C_1 + \cdots + C_k = C\).
+
+Note
+
+This is not to be confused with self.split_blocks(), which splits each block of self before making \(k\)-tuples of ordered multiset partitions into sets.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionIntoSets([[Integer(7),Integer(1)],[Integer(3),Integer(4),Integer(5)]]).deconcatenate()
+[([{1,7}, {3,4,5}], []), ([{1,7}], [{3,4,5}]), ([], [{1,7}, {3,4,5}])]
+>>> OrderedMultisetPartitionIntoSets([['b','c'],['a']]).deconcatenate()
+[([{'b','c'}, {'a'}], []), ([{'b','c'}], [{'a'}]), ([], [{'b','c'}, {'a'}])]
+>>> OrderedMultisetPartitionIntoSets([['a','b','c']]).deconcatenate(Integer(3))
+[([{'a','b','c'}], [], []),
+ ([], [{'a','b','c'}], []),
+ ([], [], [{'a','b','c'}])]
+
+fatten(grouping)
+Return the ordered multiset partition into sets fatter than self, obtained by grouping together consecutive parts according to grouping (whenever this does not violate the strictness condition).
+
+INPUT:
+
+-
+grouping – a composition (or list) whose sum is the length of self
+
+EXAMPLES:
+
+Let us start with the composition:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(4),Integer(1),Integer(5)], [Integer(2)], [Integer(7),Integer(1)]]); C
+[{1,4,5}, {2}, {1,7}]
+
+With grouping equal to \((1, 1, 1)\), \(C\) is left unchanged:
+
+Python
+>>> from sage.all import *
+>>> C.fatten([Integer(1),Integer(1),Integer(1)])
+[{1,4,5}, {2}, {1,7}]
+
+With grouping equal to \((2,1)\) or \((1,2)\), a union of consecutive parts is achieved:
+
+Python
+>>> from sage.all import *
+>>> C.fatten([Integer(2),Integer(1)])
+[{1,2,4,5}, {1,7}]
+>>> C.fatten([Integer(1),Integer(2)])
+[{1,4,5}, {1,2,7}]
+
+However, the grouping\((3)\) will throw an error, as \(1\) cannot appear twice in any block of C:
+
+Python
+>>> from sage.all import *
+>>> C.fatten(Composition([Integer(3)]))
+Traceback (most recent call last):
+...
+ValueError: [{1,4,5,2,1,7}] is not a valid ordered multiset partition into sets
+
+fatter()
+Return the set of ordered multiset partitions into sets which are fatter than self.
+
+An ordered multiset partition into sets \(A\) is fatter than another \(B\) if, reading left-to-right, every block of \(A\) is the union of some consecutive blocks of \(B\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([{Integer(1),Integer(4),Integer(5)}, {Integer(2)}, {Integer(1),Integer(7)}]).fatter()
+>>> len(C)
+3
+>>> sorted(C)
+[[{1,4,5}, {2}, {1,7}], [{1,4,5}, {1,2,7}], [{1,2,4,5}, {1,7}]]
+>>> sorted(OrderedMultisetPartitionIntoSets([['a','b'],['c'],['a']]).fatter())
+[[{'a','b'}, {'c'}, {'a'}], [{'a','b'}, {'a','c'}], [{'a','b','c'}, {'a'}]]
+
+Some extreme cases:
+
+Python
+>>> from sage.all import *
+>>> list(OrderedMultisetPartitionIntoSets([['a','b','c']]).fatter())
+[[{'a','b','c'}]]
+>>> list(OrderedMultisetPartitionIntoSets([]).fatter())
+[[]]
+>>> A = OrderedMultisetPartitionIntoSets([[Integer(1)], [Integer(2)], [Integer(3)], [Integer(4)]])
+>>> B = OrderedMultisetPartitionIntoSets([[Integer(1),Integer(2),Integer(3),Integer(4)]])
+>>> A.fatter().issubset(B.finer())
+True
+
+finer(strong=False)
+Return the set of ordered multiset partitions into sets that are finer than self.
+
+An ordered multiset partition into sets \(A\) is finer than another \(B\) if, reading left-to-right, every block of \(B\) is the union of some consecutive blocks of \(A\).
+
+If optional argument strong is set to True, then return only those \(A\) whose blocks are deconcatenations of blocks of \(B\). (Here, we view blocks of \(B\) as sorted lists instead of sets.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3),Integer(2)]]).finer()
+>>> len(C)
+3
+>>> sorted(C, key=str)
+[[{2,3}], [{2}, {3}], [{3}, {2}]]
+>>> OrderedMultisetPartitionIntoSets([]).finer()
+{[]}
+>>> O = OrderedMultisetPartitionsIntoSets([Integer(1), Integer(1), 'a', 'b'])
+>>> o = O([{Integer(1)}, {'a', 'b'}, {Integer(1)}])
+>>> sorted(o.finer(), key=str)
+[[{1}, {'a','b'}, {1}], [{1}, {'a'}, {'b'}, {1}], [{1}, {'b'}, {'a'}, {1}]]
+>>> o.finer() & o.fatter() == set([o])
+True
+
+is_finer(co)
+Return True if the ordered multiset partition into sets self is finer than the composition co; otherwise, return False.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionIntoSets([[Integer(4)],[Integer(1)],[Integer(2)]]).is_finer([[Integer(1),Integer(4)],[Integer(2)]])
+True
+>>> OrderedMultisetPartitionIntoSets([[Integer(1)],[Integer(4)],[Integer(2)]]).is_finer([[Integer(1),Integer(4)],[Integer(2)]])
+True
+>>> OrderedMultisetPartitionIntoSets([[Integer(1),Integer(4)],[Integer(1)],[Integer(1)]]).is_finer([[Integer(1),Integer(4)],[Integer(2)]])
+False
+
+length()
+Return the number of blocks of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionIntoSets([[Integer(7),Integer(1)],[Integer(3)]]).length()
+2
+
+letters()
+Return the set of distinct elements occurring within the blocks of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]]); C
+[{1,3,4}, {2}, {1,2,3,7}]
+>>> C.letters()
+frozenset({1, 2, 3, 4, 7})
+
+major_index()
+Return the major index of self.
+
+The major index is a statistic on ordered multiset partitions into sets, which we define here via an example.
+
+-
+Sort each block in the list self in descending order to create a word \(w\), keeping track of the original separation into blocks:
+
+in:  [{3,4,5}, {2,3,4}, {1}, {4,5}]
+out: [ 5,4,3 /  4,3,2 /  1 /  5,4 ]
+
+-
+Create a sequence \(v = (v_0, v_1, v_2, \ldots)\) of length self.order()+1, built recursively by:
+
+-
+\(v_0 = 0\)
+
+-
+\(v_j = v_{j-1} + \delta(j)\), where \(\delta(j) = 1\) if \(j\) is the index of an end of a block, and zero otherwise.
+
+in:    [ 5,4,3 /  4,3,2 /  1 /  5,4]
+out: (0, 0,0,1,   1,1,2,   3,   3,4)
+
+-
+Compute \(\sum_j v_j\), restricted to descent positions in \(w\), i.e., sum over those \(j\) with \(w_j > w_{j+1}\):
+
+in:  w:   [5, 4, 3, 4, 3, 2, 1, 5, 4]
+     v: (0 0, 0, 1, 1, 1, 2, 3, 3, 4)
+maj :=     0 +0    +1 +1 +2    +3     = 7
+
+REFERENCES:
+
+-
+[HRW2015]
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([{Integer(1),Integer(5),Integer(7)}, {Integer(2),Integer(4)}, {Integer(5),Integer(6)}, {Integer(4),Integer(6),Integer(8)}, {Integer(1),Integer(3)}, {Integer(1),Integer(2),Integer(3)}])
+>>> C.major_index()
+27
+>>> C = OrderedMultisetPartitionIntoSets([{Integer(3),Integer(4),Integer(5)}, {Integer(2),Integer(3),Integer(4)}, {Integer(1)}, {Integer(4),Integer(5)}])
+>>> C.major_index()
+7
+
+max_letter()
+Return the maximum letter appearing in self.letters() of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]])
+>>> C.max_letter()
+7
+>>> D = OrderedMultisetPartitionIntoSets([['a','b','c'],['a','b'],['a'],['b','c','f'],['c','d']])
+>>> D.max_letter()
+'f'
+>>> C = OrderedMultisetPartitionIntoSets([])
+>>> C.max_letter()
+
+minimaj()
+Return the minimaj statistic on ordered multiset partitions into sets.
+
+We define \(minimaj\) via an example:
+
+-
+Sort the block in self as prescribed by self.minimaj_word(), keeping track of the original separation into blocks:
+
+in:   [{1,5,7}, {2,4}, {5,6}, {4,6,8}, {1,3}, {1,2,3}]
+out:  ( 5,7,1 /  2,4 /  5,6 /  4,6,8 /  3,1 /  1,2,3 )
+
+-
+Record the indices where descents in this word occur:
+
+word:      (5, 7, 1 / 2, 4 / 5, 6 / 4, 6, 8 / 3, 1 / 1, 2, 3)
+indices:    1  2  3   4  5   6  7   8  9 10  11 12  13 14 15
+descents:  {   2,               7,       10, 11             }
+
+-
+Compute the sum of the descents:
+
+minimaj = 2 + 7 + 10 + 11 = 30
+
+REFERENCES:
+
+-
+[HRW2015]
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([{Integer(1),Integer(5),Integer(7)}, {Integer(2),Integer(4)}, {Integer(5),Integer(6)}, {Integer(4),Integer(6),Integer(8)}, {Integer(1),Integer(3)}, {Integer(1),Integer(2),Integer(3)}])
+>>> C, C.minimaj_word()
+([{1,5,7}, {2,4}, {5,6}, {4,6,8}, {1,3}, {1,2,3}],
+ (5, 7, 1, 2, 4, 5, 6, 4, 6, 8, 3, 1, 1, 2, 3))
+>>> C.minimaj()
+30
+>>> C = OrderedMultisetPartitionIntoSets([{Integer(2),Integer(4)}, {Integer(1),Integer(2),Integer(3)}, {Integer(1),Integer(6),Integer(8)}, {Integer(2),Integer(3)}])
+>>> C, C.minimaj_word()
+([{2,4}, {1,2,3}, {1,6,8}, {2,3}], (2, 4, 1, 2, 3, 6, 8, 1, 2, 3))
+>>> C.minimaj()
+9
+>>> OrderedMultisetPartitionIntoSets([]).minimaj()
+0
+>>> C = OrderedMultisetPartitionIntoSets([['b','d'],['a','b','c'],['b']])
+>>> C, C.minimaj_word()
+([{'b','d'}, {'a','b','c'}, {'b'}], ('d', 'b', 'c', 'a', 'b', 'b'))
+>>> C.minimaj()
+4
+
+minimaj_blocks()
+Return the minimaj ordering on blocks of self.
+
+We define the ordering via the example below.
+
+Sort the blocks \([B_1,...,B_k]\) of self from right to left via:
+
+-
+Sort the last block \(B_k\) in increasing order, call it the word \(W_k\)
+
+-
+If blocks \(B_{i+1}, \ldots, B_k\) have been converted to words \(W_{i+1}, \ldots, W_k\), use the letters in \(B_i\) to make the unique word \(W_i\) that has a factorization \(W_i = (u, v)\) satisfying:
+
+-
+letters of \(u\) and \(v\) appear in increasing order, with \(v\) possibly empty;
+
+-
+letters in \(vu\) appear in increasing order;
+
+-
+v[-1] is the largest letter \(a \in B_i\) satisfying a<=W_{i+1}[0].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionIntoSets([[Integer(1),Integer(5),Integer(7)], [Integer(2),Integer(4)], [Integer(5),Integer(6)], [Integer(4),Integer(6),Integer(8)], [Integer(1),Integer(3)], [Integer(1),Integer(2),Integer(3)]])
+[{1,5,7}, {2,4}, {5,6}, {4,6,8}, {1,3}, {1,2,3}]
+>>> _.minimaj_blocks()
+((5, 7, 1), (2, 4), (5, 6), (4, 6, 8), (3, 1), (1, 2, 3))
+>>> OrderedMultisetPartitionIntoSets([]).minimaj_blocks()
+()
+
+minimaj_word()
+Return an ordering of self._multiset derived from the minimaj ordering on blocks of self.
+
+See also
+
+OrderedMultisetPartitionIntoSets.minimaj_blocks().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(2),Integer(1)], [Integer(1),Integer(2),Integer(3)], [Integer(1),Integer(2)], [Integer(3)], [Integer(1)]]); C
+[{1,2}, {1,2,3}, {1,2}, {3}, {1}]
+>>> C.minimaj_blocks()
+((1, 2), (2, 3, 1), (1, 2), (3,), (1,))
+>>> C.minimaj_word()
+(1, 2, 2, 3, 1, 1, 2, 3, 1)
+
+multiset(as_dict=False)
+Return the multiset corresponding to self.
+
+INPUT:
+
+-
+as_dict – boolean (default: False); whether to return the multiset as a tuple of a dict of multiplicities
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]]); C
+[{1,3,4}, {2}, {1,2,3,7}]
+>>> C.multiset()
+(1, 1, 2, 2, 3, 3, 4, 7)
+>>> C.multiset(as_dict=True)
+{1: 2, 2: 2, 3: 2, 4: 1, 7: 1}
+>>> OrderedMultisetPartitionIntoSets([]).multiset() == ()
+True
+
+order()
+Return the total number of elements in all blocks of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]]); C
+[{1,3,4}, {2}, {1,2,3,7}]
+>>> C.order()
+8
+>>> C.order() == sum(C.weight().values())
+True
+>>> C.order() == sum(k for k in C.shape_from_cardinality())
+True
+>>> OrderedMultisetPartitionIntoSets([[Integer(7),Integer(1)],[Integer(3)]]).order()
+3
+
+reversal()
+Return the reverse ordered multiset partition into sets of self.
+
+Given an ordered multiset partition into sets \((B_1, B_2, \ldots, B_k)\), its reversal is defined to be the ordered multiset partition into sets \((B_k, \ldots, B_2, B_1)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(1)], [Integer(1), Integer(3)], [Integer(2), Integer(3), Integer(4)]]); C
+[{1}, {1,3}, {2,3,4}]
+>>> C.reversal()
+[{2,3,4}, {1,3}, {1}]
+
+shape_from_cardinality()
+Return a composition that records the cardinality of each block of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]]); C
+[{1,3,4}, {2}, {1,2,3,7}]
+>>> C.shape_from_cardinality()
+[3, 1, 4]
+>>> OrderedMultisetPartitionIntoSets([]).shape_from_cardinality() == Composition([])
+True
+
+shape_from_size()
+Return a composition that records the sum of entries of each block of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]]); C
+[{1,3,4}, {2}, {1,2,3,7}]
+>>> C.shape_from_size()
+[8, 2, 13]
+
+shuffle_product(other, overlap=False)
+Return the shuffles (with multiplicity) of blocks of self with blocks of other.
+
+In case optional argument overlap is True, instead return the allowable overlapping shuffles. An overlapping shuffle \(C\) is allowable if, whenever one of its blocks \(c\) comes from the union \(c = a \cup b\) of a block of self and a block of other, then this union is disjoint.
+
+See also
+
+Composition.shuffle_product()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = OrderedMultisetPartitionIntoSets([[Integer(2),Integer(1),Integer(3)], [Integer(1),Integer(2)]]); A
+[{1,2,3}, {1,2}]
+>>> B = OrderedMultisetPartitionIntoSets([[Integer(3),Integer(4)]]); B
+[{3,4}]
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(4),Integer(5)]]); C
+[{4,5}]
+>>> list(A.shuffle_product(B))
+[[{1,2,3}, {1,2}, {3,4}], [{3,4}, {1,2,3}, {1,2}], [{1,2,3}, {3,4}, {1,2}]]
+>>> list(A.shuffle_product(B, overlap=True))
+[[{1,2,3}, {1,2}, {3,4}], [{1,2,3}, {3,4}, {1,2}],
+ [{3,4}, {1,2,3}, {1,2}], [{1,2,3}, {1,2,3,4}]]
+>>> list(A.shuffle_product(C, overlap=True))
+[[{1,2,3}, {1,2}, {4,5}], [{1,2,3}, {4,5}, {1,2}], [{4,5}, {1,2,3}, {1,2}],
+ [{1,2,3,4,5}, {1,2}], [{1,2,3}, {1,2,4,5}]]
+
+size()
+Return the size of self (that is, the sum of all integers in all blocks) if self is a list of subsets of positive integers.
+
+Else, return None.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionIntoSets([[Integer(3), Integer(4), Integer(1)], [Integer(2)], [Integer(1), Integer(2), Integer(3), Integer(7)]]); C
+[{1,3,4}, {2}, {1,2,3,7}]
+>>> C.size()
+23
+>>> C.size() == sum(k for k in C.shape_from_size())
+True
+>>> OrderedMultisetPartitionIntoSets([[Integer(7),Integer(1)],[Integer(3)]]).size()
+11
+
+split_blocks(k=2)
+Return a dictionary representing the \(k\)-splittings of self.
+
+A \(k\)-tuple \((A^1, \ldots, A^k)\) of ordered multiset partitions into sets represents a \(k\)-splitting of an ordered multiset partition into sets \(A = [b_1, \ldots, b_r]\) if one can express each block \(b_i\) as an (ordered) disjoint union of sets \(b_i = b^1_i \sqcup \cdots \sqcup b^k_i\) (some possibly empty) so that each \(A^j\) is the ordered multiset partition into sets corresponding to the list \([b^j_1, b^j_2, \ldots, b^j_r]\), excising empty sets appearing therein.
+
+This operation represents the coproduct in Hopf algebra of ordered multiset partitions into sets in its natural basis [LM2018].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sorted(OrderedMultisetPartitionIntoSets([[Integer(1),Integer(2)],[Integer(3),Integer(4)]]).split_blocks(), key=str)
+[([], [{1,2}, {3,4}]),
+ ([{1,2}, {3,4}], []),
+ ([{1,2}, {3}], [{4}]),
+ ([{1,2}, {4}], [{3}]),
+ ([{1,2}], [{3,4}]),
+ ([{1}, {3,4}], [{2}]),
+ ([{1}, {3}], [{2}, {4}]),
+ ([{1}, {4}], [{2}, {3}]),
+ ([{1}], [{2}, {3,4}]),
+ ([{2}, {3,4}], [{1}]),
+ ([{2}, {3}], [{1}, {4}]),
+ ([{2}, {4}], [{1}, {3}]),
+ ([{2}], [{1}, {3,4}]),
+ ([{3,4}], [{1,2}]),
+ ([{3}], [{1,2}, {4}]),
+ ([{4}], [{1,2}, {3}])]
+>>> sorted(OrderedMultisetPartitionIntoSets([[Integer(1),Integer(2)]]).split_blocks(Integer(3)), key=str)
+[([], [], [{1,2}]), ([], [{1,2}], []), ([], [{1}], [{2}]),
+ ([], [{2}], [{1}]), ([{1,2}], [], []), ([{1}], [], [{2}]),
+ ([{1}], [{2}], []), ([{2}], [], [{1}]), ([{2}], [{1}], [])]
+>>> OrderedMultisetPartitionIntoSets([[Integer(4)],[Integer(4)]]).split_blocks()
+{([], [{4}, {4}]): 1, ([{4}], [{4}]): 2, ([{4}, {4}], []): 1}
+
+to_tableaux_words()
+Return a sequence of lists corresponding to row words of (skew-)tableaux.
+
+OUTPUT:
+
+The minimaj bijection \(\phi\) of [BCHOPSY2017] applied to self.
+
+Todo
+
+Implement option for mapping to sequence of (skew-)tableaux?
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> co = ((Integer(1),Integer(2),Integer(4)),(Integer(4),Integer(5)),(Integer(3),),(Integer(4),Integer(6),Integer(1)),(Integer(2),Integer(3),Integer(1)),(Integer(1),),(Integer(2),Integer(5)))
+>>> OrderedMultisetPartitionIntoSets(co).to_tableaux_words()
+[[5, 1], [3, 1], [6], [5, 4, 2], [1, 4, 3, 4, 2, 1, 2]]
+
+weight(as_weak_comp=False)
+Return a dictionary, with keys being the letters in self.letters() and values being their (positive) frequency.
+
+Alternatively, if as_weak_comp is True, count the number of instances \(n_i\) for each distinct positive integer \(i\) across all blocks of self. Return as a list \([n_1, n_2, n_3, ..., n_k]\), where \(k\) is the max letter appearing in self.letters().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = OrderedMultisetPartitionIntoSets([[Integer(6),Integer(1)],[Integer(1),Integer(3)],[Integer(1),Integer(3),Integer(6)]])
+>>> c.weight()
+{1: 3, 3: 2, 6: 2}
+>>> c.weight(as_weak_comp=True)
+[3, 0, 2, 0, 0, 2]
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets(is_finite=None, **constraints)
+Bases: UniqueRepresentation, Parent
+
+Ordered Multiset Partitions into Sets.
+
+An ordered multiset partition into sets\(c\) of a multiset \(X\) is a list of nonempty subsets (not multisets), called the blocks of \(c\), whose multi-union is \(X\).
+
+The number of blocks of \(c\) is called its length. The order of \(c\) is the cardinality of the multiset \(X\). If, additionally, \(X\) is a multiset of positive integers, then the size of \(c\) is the sum of all elements of \(X\).
+
+The user may wish to focus on ordered multiset partitions into sets of a given size, or over a given alphabet. Hence, this class allows a variety of arguments as input.
+
+INPUT:
+
+Expects one or two arguments, with different behaviors resulting:
+
+-
+One Argument:
+
+-
+\(X\) – a dictionary or list or tuple (representing a multiset for \(c\)), or an integer (representing the size of \(c\))
+
+-
+Two Arguments:
+
+-
+\(A\) – list (representing allowable letters within blocks of \(c\)), or a positive integer (representing the maximal allowable letter)
+
+-
+\(n\) – a nonnegative integer (the total number of letters within \(c\))
+
+Optional keyword arguments are as follows: (See corresponding methods in see OrderedMultisetPartitionIntoSets for more details.)
+
+-
+weight=X (list or dictionary \(X\)) specifies the multiset for \(c\)
+
+-
+size=n (integer \(n\)) specifies the size of \(c\)
+
+-
+alphabet=A (iterable \(A\)) specifies allowable elements for the blocks of \(c\)
+
+-
+length=k (integer \(k\)) specifies the number of blocks in the partition
+
+-
+min_length=k (integer \(k\)) specifies minimum number of blocks in the partition
+
+-
+max_length=k (integer \(k\)) specifies maximum number of blocks in the partition
+
+-
+order=n (integer \(n\)) specifies the cardinality of the multiset that \(c\) partitions
+
+-
+min_order=n (integer \(n\)) specifies minimum number of elements in the partition
+
+-
+max_order=n (integer \(n\)) specifies maximum number of elements in the partition
+
+EXAMPLES:
+
+Passing one argument to OrderedMultisetPartitionsIntoSets:
+
+There are 5 ordered multiset partitions into sets of the multiset \(\{\{1, 1, 4\}\}\):
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(1),Integer(4)]).cardinality()
+5
+
+Here is the list of them:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(1),Integer(4)]).list()
+[[{1}, {1}, {4}], [{1}, {1,4}], [{1}, {4}, {1}], [{1,4}, {1}], [{4}, {1}, {1}]]
+
+By chance, there are also 5 ordered multiset partitions into sets of the integer 3:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(3)).cardinality()
+5
+
+Here is the list of them:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(3)).list()
+[[{3}], [{1,2}], [{2}, {1}], [{1}, {2}], [{1}, {1}, {1}]]
+
+Passing two arguments to OrderedMultisetPartitionsIntoSets:
+
+There are also 5 ordered multiset partitions into sets of order 2 over the alphabet \(\{1, 4\}\):
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1), Integer(4)], Integer(2))
+Ordered Multiset Partitions into Sets of order 2 over alphabet {1, 4}
+>>> OrderedMultisetPartitionsIntoSets([Integer(1), Integer(4)], Integer(2)).cardinality()
+5
+
+Here is the list of them:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1), Integer(4)], Integer(2)).list()
+[[{1,4}], [{1}, {1}], [{1}, {4}], [{4}, {1}], [{4}, {4}]]
+
+If no arguments are passed to OrderedMultisetPartitionsIntoSets, then the code returns all ordered multiset partitions into sets:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets()
+Ordered Multiset Partitions into Sets
+>>> [] in OrderedMultisetPartitionsIntoSets()
+True
+>>> [[Integer(2),Integer(3)], [Integer(1)]] in OrderedMultisetPartitionsIntoSets()
+True
+>>> [['a','b'], ['a']] in OrderedMultisetPartitionsIntoSets()
+True
+>>> [[-Integer(2),Integer(3)], [Integer(3)]] in OrderedMultisetPartitionsIntoSets()
+True
+>>> [[Integer(2)], [Integer(3),Integer(3)]] in OrderedMultisetPartitionsIntoSets()
+False
+
+The following examples show how to test whether or not an object is an ordered multiset partition into sets:
+
+Python
+>>> from sage.all import *
+>>> [[Integer(3),Integer(2)],[Integer(2)]] in OrderedMultisetPartitionsIntoSets()
+True
+>>> [[Integer(3),Integer(2)],[Integer(2)]] in OrderedMultisetPartitionsIntoSets(Integer(7))
+True
+>>> [[Integer(3),Integer(2)],[Integer(2)]] in OrderedMultisetPartitionsIntoSets([Integer(2),Integer(2),Integer(3)])
+True
+>>> [[Integer(3),Integer(2)],[Integer(2)]] in OrderedMultisetPartitionsIntoSets(Integer(5))
+False
+
+Optional keyword arguments
+
+Passing keyword arguments that are incompatible with required requirements results in an error; otherwise, the collection of ordered multiset partitions into sets is restricted accordingly:
+
+The weight keyword:
+
+This is used to specify which multiset \(X\) is to be considered, if this multiset was not passed as one of the required arguments for OrderedMultisetPartitionsIntoSets. In principle, it is a dictionary, but weak compositions are also allowed. For example, the ordered multiset partitions into sets of integer 4 are listed by weight below:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(0),Integer(0),Integer(0),Integer(1)])
+Ordered Multiset Partitions into Sets of integer 4 with constraint: weight={4: 1}
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(0),Integer(0),Integer(0),Integer(1)]).list()
+[[{4}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(1),Integer(0),Integer(1)]).list()
+[[{1}, {3}], [{1,3}], [{3}, {1}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(0),Integer(2)]).list()
+[[{2}, {2}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(0),Integer(1),Integer(1)]).list()
+[]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(2),Integer(1)]).list()
+[[{1}, {1}, {2}], [{1}, {1,2}], [{1}, {2}, {1}], [{1,2}, {1}], [{2}, {1}, {1}]]
+>>> O1 = OrderedMultisetPartitionsIntoSets(weight=[Integer(2),Integer(0),Integer(1)])
+>>> O2 = OrderedMultisetPartitionsIntoSets(weight={Integer(1):Integer(2), Integer(3):Integer(1)})
+>>> O1 == O2
+True
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), weight=[Integer(4)]).list()
+[[{1}, {1}, {1}, {1}]]
+
+The size keyword:
+
+This is used to constrain the sum of entries across all blocks of the ordered multiset partition into sets. (This size is not pre-determined when alphabet \(A\) and order \(d\) are passed as required arguments.) For example, the ordered multiset partitions into sets of order 3 over the alphabet \([1,2,4]\) that have size equal to 5 are as follows:
+
+Python
+>>> from sage.all import *
+>>> OMPs = OrderedMultisetPartitionsIntoSets
+>>> OMPs([Integer(1),Integer(2),Integer(4)], Integer(3), size=Integer(5)).list()
+[[{1,2}, {2}], [{2}, {1,2}], [{2}, {2}, {1}],
+ [{2}, {1}, {2}], [{1}, {2}, {2}]]
+
+The alphabet option:
+
+This is used to constrain which integers appear across all blocks of the ordered multiset partition into sets. For example, the ordered multiset partitions into sets of integer 4 are listed for different choices of alphabet below. Note that alphabet is allowed to be an integer or an iterable:
+
+Python
+>>> from sage.all import *
+>>> OMPs = OrderedMultisetPartitionsIntoSets
+>>> OMPs(Integer(4), alphabet=Integer(3)).list()
+[[{1,3}], [{3}, {1}],
+ [{1,2}, {1}], [{2}, {2}],
+ [{2}, {1}, {1}], [{1}, {3}],
+ [{1}, {1,2}], [{1}, {2}, {1}],
+ [{1}, {1}, {2}], [{1}, {1}, {1}, {1}]]
+>>> OMPs(Integer(4), alphabet=Integer(3)) == OMPs(Integer(4), alphabet=[Integer(1),Integer(2),Integer(3)])
+True
+>>> OMPs(Integer(4), alphabet=[Integer(3)]).list()
+[]
+>>> OMPs(Integer(4), alphabet=[Integer(1),Integer(3)]).list()
+[[{1,3}], [{3}, {1}], [{1}, {3}], [{1}, {1}, {1}, {1}]]
+>>> OMPs(Integer(4), alphabet=[Integer(2)]).list()
+[[{2}, {2}]]
+>>> OMPs(Integer(4), alphabet=[Integer(1),Integer(2)]).list()
+[[{1,2}, {1}], [{2}, {2}], [{2}, {1}, {1}], [{1}, {1,2}],
+ [{1}, {2}, {1}], [{1}, {1}, {2}], [{1}, {1}, {1}, {1}]]
+>>> OMPs(Integer(4), alphabet=Integer(4)).list() == OMPs(Integer(4)).list()
+True
+
+The length, min_length, and max_length options:
+
+These are used to constrain the number of blocks within the ordered multiset partitions into sets. For example, the ordered multiset partitions into sets of integer 4 of length exactly 2, at least 2, and at most 2 are given by:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), length=Integer(2)).list()
+[[{3}, {1}], [{1,2}, {1}], [{2}, {2}], [{1}, {3}], [{1}, {1,2}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), min_length=Integer(3)).list()
+[[{2}, {1}, {1}], [{1}, {2}, {1}], [{1}, {1}, {2}], [{1}, {1}, {1}, {1}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), max_length=Integer(2)).list()
+[[{4}], [{1,3}], [{3}, {1}], [{1,2}, {1}], [{2}, {2}], [{1}, {3}],
+ [{1}, {1,2}]]
+
+The order, min_order, and max_order options:
+
+These are used to constrain the number of elements across all blocks of the ordered multiset partitions into sets. For example, the ordered multiset partitions into sets of integer 4 are listed by order below:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), order=Integer(1)).list()
+[[{4}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), order=Integer(2)).list()
+[[{1,3}], [{3}, {1}], [{2}, {2}], [{1}, {3}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), order=Integer(3)).list()
+[[{1,2}, {1}], [{2}, {1}, {1}], [{1}, {1,2}], [{1}, {2}, {1}], [{1}, {1}, {2}]]
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), order=Integer(4)).list()
+[[{1}, {1}, {1}, {1}]]
+
+Also, here is a use of max_order, giving the ordered multiset partitions into sets of integer 4 with order 1 or 2:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(4), max_order=Integer(2)).list()
+[[{4}], [{1,3}], [{3}, {1}], [{2}, {2}], [{1}, {3}]]
+
+Element
+alias of OrderedMultisetPartitionIntoSets
+
+subset(size)
+Return a subset of all ordered multiset partitions into sets.
+
+INPUT:
+
+-
+size – integer representing a slice of all ordered multiset partitions into sets
+
+The slice alluded to above is taken with respect to length, or to order, or to size, depending on the constraints of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionsIntoSets(weight={Integer(2):Integer(2), Integer(3):Integer(1), Integer(5):Integer(1)})
+>>> C.subset(Integer(3))
+Ordered Multiset Partitions into Sets of multiset {{2, 2, 3, 5}} with constraint: length=3
+>>> C = OrderedMultisetPartitionsIntoSets(weight={Integer(2):Integer(2), Integer(3):Integer(1), Integer(5):Integer(1)}, min_length=Integer(2))
+>>> C.subset(Integer(3))
+Ordered Multiset Partitions into Sets of multiset {{2, 2, 3, 5}} with constraint: length=3
+>>> C = OrderedMultisetPartitionsIntoSets(alphabet=[Integer(2),Integer(3),Integer(5)])
+>>> C.subset(Integer(3))
+Ordered Multiset Partitions into Sets of order 3 over alphabet {2, 3, 5}
+>>> C = OrderedMultisetPartitionsIntoSets(order=Integer(5))
+>>> C.subset(Integer(3))
+Ordered Multiset Partitions into Sets of integer 3 with constraint: order=5
+>>> C = OrderedMultisetPartitionsIntoSets(alphabet=[Integer(2),Integer(3),Integer(5)], order=Integer(5), length=Integer(3))
+>>> C.subset(Integer(3))
+Ordered Multiset Partitions into Sets of order 3 over alphabet {2, 3, 5} with constraint: length=3
+>>> C = OrderedMultisetPartitionsIntoSets()
+>>> C.subset(Integer(3))
+Ordered Multiset Partitions into Sets of integer 3
+>>> C.subset(Integer(3)) == OrderedMultisetPartitionsIntoSets(Integer(3))
+True
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_X(X)
+Bases: OrderedMultisetPartitionsIntoSets
+
+Class of ordered multiset partitions into sets of a fixed multiset \(X\).
+
+cardinality()
+Return the number of ordered partitions of multiset X.
+
+random_element()
+Return a random element of self.
+
+This method does not return elements of self with uniform probability, but it does cover all elements. The scheme is as follows:
+
+-
+produce a random permutation p of the multiset;
+
+-
+create blocks of an OMP fat by breaking p after non-ascents;
+
+-
+take a random element of fat.finer().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(1),Integer(3)]).random_element()  # random
+[{1}, {1,3}]
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(1),Integer(3)]).random_element()  # random
+[{3}, {1}, {1}]
+
+>>> OMP = OrderedMultisetPartitionsIntoSets([Integer(1),Integer(1),Integer(3),Integer(3)])
+>>> d = {}
+>>> for _ in range(Integer(1000)):
+...     x = OMP.random_element()
+...     d[x] = d.get(x, Integer(0)) + Integer(1)
+>>> d.values()  # random
+[102, 25, 76, 24, 66, 88, 327, 27, 83, 83, 239, 72, 88]
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_X_constraints(X, **constraints)
+Bases: OrderedMultisetPartitionsIntoSets
+
+Class of ordered multiset partitions into sets of a fixed multiset \(X\) satisfying constraints.
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_all_constraints(is_finite=None, **constraints)
+Bases: OrderedMultisetPartitionsIntoSets
+
+All ordered multiset partitions into sets (with or without constraints).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = OrderedMultisetPartitionsIntoSets(); C
+Ordered Multiset Partitions into Sets
+>>> [[Integer(1)],[Integer(1),'a']] in C
+True
+
+>>> OrderedMultisetPartitionsIntoSets(weight=[Integer(2),Integer(0),Integer(1)], length=Integer(2))
+Ordered Multiset Partitions into Sets of multiset {{1, 1, 3}} with constraint: length=2
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_alph_d(A, d)
+Bases: OrderedMultisetPartitionsIntoSets
+
+Class of ordered multiset partitions into sets of specified order \(d\) over a fixed alphabet \(A\).
+
+cardinality()
+Return the number of ordered partitions of order self._order on alphabet self._alphabet.
+
+random_element()
+Return a random element of self.
+
+This method does not return elements of self with uniform probability, but it does cover all elements. The scheme is as follows:
+
+-
+produce a random composition \(C\);
+
+-
+choose random subsets of self._alphabet of size \(c\) for each \(c\) in \(C\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(4)], Integer(3)).random_element()  # random
+[{4}, {1,4}]
+>>> OrderedMultisetPartitionsIntoSets([Integer(1),Integer(3)], Integer(4)).random_element()  # random
+[{1,3}, {1}, {3}]
+
+>>> OMP = OrderedMultisetPartitionsIntoSets([Integer(2),Integer(3),Integer(4)], Integer(2))
+>>> d = {}
+>>> for _ in range(Integer(1200)):
+...     x = OMP.random_element()
+...     d[x] = d.get(x, Integer(0)) + Integer(1)
+>>> d.values()  # random
+[192, 68, 73, 61, 69, 60, 77, 204, 210, 66, 53, 67]
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_alph_d_constraints(A, d, **constraints)
+Bases: OrderedMultisetPartitionsIntoSets
+
+Class of ordered multiset partitions into sets of specified order \(d\) over a fixed alphabet \(A\) satisfying constraints.
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_n(n)
+Bases: OrderedMultisetPartitionsIntoSets
+
+Ordered multiset partitions into sets of a fixed integer \(n\).
+
+cardinality()
+Return the number of elements in self.
+
+random_element()
+Return a random element of self.
+
+This method does not return elements of self with uniform probability, but it does cover all elements. The scheme is as follows:
+
+-
+produce a random composition \(C\);
+
+-
+choose a random partition of \(c\) into distinct parts for each \(c\) in \(C\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> OrderedMultisetPartitionsIntoSets(Integer(5)).random_element()  # random
+[{1,2}, {1}, {1}]
+>>> OrderedMultisetPartitionsIntoSets(Integer(5)).random_element()  # random
+[{2}, {1,2}]
+
+>>> OMP = OrderedMultisetPartitionsIntoSets(Integer(5))
+>>> d = {}
+>>> for _ in range(Integer(1100)):
+...     x = OMP.random_element()
+...     d[x] = d.get(x, Integer(0)) + Integer(1)
+>>> d.values()  # random
+[72, 73, 162, 78, 135, 75, 109, 65, 135, 134, 62]
+
+class sage.combinat.multiset_partition_into_sets_ordered.OrderedMultisetPartitionsIntoSets_n_constraints(n, **constraints)
+Bases: OrderedMultisetPartitionsIntoSets
+
+Class of ordered multiset partitions into sets of a fixed integer \(n\) satisfying constraints.

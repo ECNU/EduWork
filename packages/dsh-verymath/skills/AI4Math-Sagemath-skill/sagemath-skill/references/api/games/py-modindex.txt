@@ -1,0 +1,10 @@
+Python Module Index
+
+g
+
+g
+sage.games
+sage.games.hexad
+sage.games.quantumino
+sage.games.sudoku
+sage.games.sudoku_backtrack

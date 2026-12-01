@@ -1,0 +1,1894 @@
+Asymptotic Ring
+
+This module provides a ring (called AsymptoticRing) for computations with asymptotic expansions.
+
+(Informal) Definition
+
+An asymptotic expansion is a sum such as
+
+\[5z^3 + 4z^2 + O(z)\]
+as \(z \to \infty\) or
+
+\[3x^{42}y^2 + 7x^3y^3 + O(x^2) + O(y)\]
+as \(x\) and \(y\) tend to \(\infty\). It is a truncated series (after a finite number of terms), which approximates a function.
+
+The summands of the asymptotic expansions are partially ordered. In this module these summands are the following:
+
+-
+Exact terms \(c\cdot g\) with a coefficient \(c\) and an element \(g\) of a growth group (see below).
+
+-
+\(O\)-terms \(O(g)\) (see Big O notation; also called Bachmann–Landau notation) for a growth group element \(g\) (again see below).
+
+See the Wikipedia article on asymptotic expansions for more details. Further examples of such elements can be found here.
+
+Growth Groups and Elements
+
+The elements of a growth group are equipped with a partial order and usually contain a variable. Examples—the order is described below these examples—are
+
+-
+elements of the form \(z^q\) for some integer or rational \(q\) (growth groups with description strings z^ZZ or z^QQ),
+
+-
+elements of the form \(\log(z)^q\) for some integer or rational \(q\) (growth groups log(z)^ZZ or log(z)^QQ),
+
+-
+elements of the form \(a^z\) for some rational \(a\) (growth group QQ^z), or
+
+-
+more sophisticated constructions like products \(x^r \cdot \log(x)^s \cdot a^y \cdot y^q\) (this corresponds to an element of the growth group x^QQ*log(x)^ZZ*QQ^y*y^QQ).
+
+The order in all these examples is induced by the magnitude of the elements as \(x\), \(y\), or \(z\) (independently) tend to \(\infty\). For elements only using the variable \(z\) this means that \(g_1 \leq g_2\) if
+
+\[\lim_{z\to\infty} \frac{g_1}{g_2} \leq 1.\]
+Note
+
+Asymptotic rings where the variable tend to some value distinct from \(\infty\) are not yet implemented.
+
+To find out more about
+
+-
+growth groups,
+
+-
+on how they are created and
+
+-
+about the above used descriptions strings
+
+see the top of the module growth group.
+
+Introductory Examples
+
+We start this series of examples by defining two asymptotic rings.
+
+Two Rings
+
+A Univariate Asymptotic Ring
+
+First, we construct the following (very simple) asymptotic ring in the variable \(z\):
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='z^QQ', coefficient_ring=ZZ, names=('z',)); (z,) = A._first_ngens(1); A
+Asymptotic Ring <z^QQ> over Integer Ring
+
+A typical element of this ring is
+
+Python
+>>> from sage.all import *
+>>> A.an_element()
+z^(3/2) + O(z^(1/2))
+
+This element consists of two summands: the exact term with coefficient \(1\) and growth \(z^{3/2}\) and the \(O\)-term \(O(z^{1/2})\). Note that the growth of \(z^{3/2}\) is larger than the growth of \(z^{1/2}\) as \(z\to\infty\), thus this expansion cannot be simplified (which would be done automatically, see below).
+
+Elements can be constructed via the generator \(z\) and the function O(), for example
+
+Python
+>>> from sage.all import *
+>>> Integer(4)*z**Integer(2) + O(z)
+4*z^2 + O(z)
+
+A Multivariate Asymptotic Ring
+
+Next, we construct a more sophisticated asymptotic ring in the variables \(x\) and \(y\) by
+
+Python
+>>> from sage.all import *
+>>> B = AsymptoticRing(growth_group='x^QQ * log(x)^ZZ * (QQ_+)^y * y^QQ', coefficient_ring=QQ, names=('x', 'y',)); (x, y,) = B._first_ngens(2); B
+Asymptotic Ring <x^QQ * log(x)^ZZ * QQ^y * y^QQ> over Rational Field
+
+Again, we can look at a typical (nontrivial) element:
+
+Python
+>>> from sage.all import *
+>>> B.an_element()
+1/8*x^(3/2)*log(x)^3*(1/8)^y*y^(3/2) + O(x^(1/2)*log(x)*(1/2)^y*y^(1/2))
+
+Again, elements can be created using the generators \(x\) and \(y\), as well as the function O():
+
+Python
+>>> from sage.all import *
+>>> log(x)*y/Integer(42) + O(Integer(1)/Integer(2)**y)
+1/42*log(x)*y + O((1/2)^y)
+
+Arithmetical Operations
+
+In this section we explain how to perform various arithmetical operations with the elements of the asymptotic rings constructed above.
+
+The Ring Operations Plus and Times
+
+We start our calculations in the ring
+
+Python
+>>> from sage.all import *
+>>> A
+Asymptotic Ring <z^QQ> over Integer Ring
+
+Of course, we can perform the usual ring operations \(+\) and \(*\):
+
+Python
+>>> from sage.all import *
+>>> z**Integer(2) + Integer(3)*z*(Integer(1)-z)
+-2*z^2 + 3*z
+>>> (Integer(3)*z + Integer(2))**Integer(3)
+27*z^3 + 54*z^2 + 36*z + 8
+
+In addition to that, special powers—our growth group z^QQ allows the exponents to be out of \(\QQ\) —can also be computed:
+
+Python
+>>> from sage.all import *
+>>> (z**(Integer(5)/Integer(2))+z**(Integer(1)/Integer(7))) * z**(-Integer(1)/Integer(5))
+z^(23/10) + z^(-2/35)
+
+The central concepts of computations with asymptotic expansions is that the \(O\)-notation can be used. For example, we have
+
+Python
+>>> from sage.all import *
+>>> z**Integer(3) + z**Integer(2) + z + O(z**Integer(2))
+z^3 + O(z^2)
+
+where the result is simplified automatically. A more sophisticated example is
+
+Python
+>>> from sage.all import *
+>>> (z+Integer(2)*z**Integer(2)+Integer(3)*z**Integer(3)+Integer(4)*z**Integer(4)) * (O(z)+z**Integer(2))
+4*z^6 + O(z^5)
+
+Division
+
+The asymptotic expansions support division. For example, we can expand \(1/(z-1)\) to a geometric series:
+
+Python
+>>> from sage.all import *
+>>> Integer(1) / (z-Integer(1))
+z^(-1) + z^(-2) + z^(-3) + z^(-4) + ... + z^(-20) + O(z^(-21))
+
+A default precision (parameter default_prec of AsymptoticRing) is predefined. Thus, only the first \(20\) summands are calculated. However, if we only want the first \(5\) exact terms, we cut of the rest by using
+
+Python
+>>> from sage.all import *
+>>> (Integer(1) / (z-Integer(1))).truncate(Integer(5))
+z^(-1) + z^(-2) + z^(-3) + z^(-4) + z^(-5) + O(z^(-6))
+
+or
+
+Python
+>>> from sage.all import *
+>>> Integer(1) / (z-Integer(1)) + O(z**(-Integer(6)))
+z^(-1) + z^(-2) + z^(-3) + z^(-4) + z^(-5) + O(z^(-6))
+
+Of course, we can work with more complicated expansions as well:
+
+Python
+>>> from sage.all import *
+>>> (Integer(4)*z+Integer(1)) / (z**Integer(3)+z**Integer(2)+z+O(z**Integer(0)))
+4*z^(-2) - 3*z^(-3) - z^(-4) + O(z^(-5))
+
+Not all elements are invertible, for instance,
+
+Python
+>>> from sage.all import *
+>>> Integer(1) / O(z)
+Traceback (most recent call last):
+...
+ZeroDivisionError: Cannot invert O(z).
+
+is not invertible, since it includes \(0\).
+
+Powers, Exponentials and Logarithms
+
+It works as simple as it can be; just use the usual operators ^, exp and log. For example, we obtain the usual series expansion of the logarithm
+
+Python
+>>> from sage.all import *
+>>> -log(Integer(1)-Integer(1)/z)
+z^(-1) + 1/2*z^(-2) + 1/3*z^(-3) + ... + O(z^(-21))
+
+as \(z \to \infty\).
+
+Similarly, we can apply the exponential function of an asymptotic expansion:
+
+Python
+>>> from sage.all import *
+>>> exp(Integer(1)/z)
+1 + z^(-1) + 1/2*z^(-2) + 1/6*z^(-3) + 1/24*z^(-4) + ... + O(z^(-20))
+
+Arbitrary powers work as well; for example, we have
+
+Python
+>>> from sage.all import *
+>>> (Integer(1) + Integer(1)/z + O(Integer(1)/z**Integer(5)))**(Integer(1) + Integer(1)/z)
+1 + z^(-1) + z^(-2) + 1/2*z^(-3) + 1/3*z^(-4) + O(z^(-5))
+
+Multivariate Arithmetic
+
+Now let us move on to arithmetic in the multivariate ring
+
+Python
+>>> from sage.all import *
+>>> B
+Asymptotic Ring <x^QQ * log(x)^ZZ * QQ^y * y^QQ> over Rational Field
+
+Todo
+
+write this part
+
+More Examples
+
+The mathematical constant e as a limit
+
+The base of the natural logarithm \(e\) satisfies the equation
+
+\[e = \lim_{n\to\infty} \left(1+\frac{1}{n}\right)^n\]
+By using asymptotic expansions, we obtain the more precise result
+
+Python
+>>> from sage.all import *
+>>> E = AsymptoticRing(growth_group='n^ZZ', coefficient_ring=SR, default_prec=Integer(5), names=('n',)); (n,) = E._first_ngens(1); E
+Asymptotic Ring <n^ZZ> over Symbolic Ring
+>>> (Integer(1) + Integer(1)/n)**n
+e - 1/2*e*n^(-1) + 11/24*e*n^(-2) - 7/16*e*n^(-3) + 2447/5760*e*n^(-4) + O(n^(-5))
+
+Selected Technical Details
+
+Coercions and Functorial Constructions
+
+The AsymptoticRing fully supports coercion. For example, the coefficient ring is automatically extended when needed:
+
+Python
+>>> from sage.all import *
+>>> A
+Asymptotic Ring <z^QQ> over Integer Ring
+>>> (z + Integer(1)/Integer(2)).parent()
+Asymptotic Ring <z^QQ> over Rational Field
+
+Here, the coefficient ring was extended to allow \(1/2\) as a coefficient. Another example is
+
+Python
+>>> from sage.all import *
+>>> C = AsymptoticRing(growth_group='c^ZZ', coefficient_ring=ZZ['e'], names=('c',)); (c,) = C._first_ngens(1)
+>>> C.an_element()
+e^3*c^3 + O(c)
+>>> C.an_element() / Integer(7)
+1/7*e^3*c^3 + O(c)
+
+Here the result’s coefficient ring is the newly found
+
+Python
+>>> from sage.all import *
+>>> (C.an_element() / Integer(7)).parent()
+Asymptotic Ring <c^ZZ> over
+Univariate Polynomial Ring in e over Rational Field
+
+Not only the coefficient ring can be extended, but the growth group as well. For example, we can add/multiply elements of the asymptotic rings A and C to get an expansion of new asymptotic ring:
+
+Python
+>>> from sage.all import *
+>>> r = c*z + c/Integer(2) + O(z); r
+c*z + 1/2*c + O(z)
+>>> r.parent()
+Asymptotic Ring <c^ZZ * z^QQ> over
+Univariate Polynomial Ring in e over Rational Field
+
+Data Structures
+
+The summands of an asymptotic expansion are wrapped growth group elements. This wrapping is done by the term monoid module. However, inside an asymptotic expansion these summands (terms) are stored together with their growth-relationship, i.e., each summand knows its direct predecessors and successors. As a data structure a special poset (namely a mutable poset) is used. We can have a look at this:
+
+Python
+>>> from sage.all import *
+>>> b = x**Integer(3)*y + x**Integer(2)*y + x*y**Integer(2) + O(x) + O(y)
+>>> print(b.summands.repr_full(reverse=True))
+poset(x*y^2, x^3*y, x^2*y, O(x), O(y))
++-- oo
+|   +-- no successors
+|   +-- predecessors:   x*y^2, x^3*y
++-- x*y^2
+|   +-- successors:   oo
+|   +-- predecessors:   O(x), O(y)
++-- x^3*y
+|   +-- successors:   oo
+|   +-- predecessors:   x^2*y
++-- x^2*y
+|   +-- successors:   x^3*y
+|   +-- predecessors:   O(x), O(y)
++-- O(x)
+|   +-- successors:   x*y^2, x^2*y
+|   +-- predecessors:   null
++-- O(y)
+|   +-- successors:   x*y^2, x^2*y
+|   +-- predecessors:   null
++-- null
+|   +-- successors:   O(x), O(y)
+|   +-- no predecessors
+
+Various
+
+AUTHORS:
+
+-
+Benjamin Hackl (2015)
+
+-
+Daniel Krenn (2015)
+
+-
+Clemens Heuberger (2016)
+
+ACKNOWLEDGEMENT:
+
+-
+Benjamin Hackl, Clemens Heuberger and Daniel Krenn are supported by the Austrian Science Fund (FWF): P 24644-N26.
+
+-
+Benjamin Hackl is supported by the Google Summer of Code 2015.
+
+Classes and Methods
+
+class sage.rings.asymptotic.asymptotic_ring.AsymptoticExpansion(parent, summands, simplify=True, convert=True)
+Bases: CommutativeAlgebraElement
+
+Class for asymptotic expansions, i.e., the elements of an AsymptoticRing.
+
+INPUT:
+
+-
+parent – the parent of the asymptotic expansion
+
+-
+summands – the summands as a MutablePoset, which represents the underlying structure
+
+-
+simplify – boolean (default: True); it controls automatic simplification (absorption) of the asymptotic expansion
+
+-
+convert – boolean (default: True); if set, then the summands are converted to the asymptotic ring (the parent of this expansion). If not, then the summands are taken as they are. In that case, the caller must ensure that the parent of the terms is set correctly.
+
+EXAMPLES:
+
+There are several ways to create asymptotic expansions; usually this is done by using the corresponding asymptotic rings:
+
+Python
+>>> from sage.all import *
+>>> R_x = AsymptoticRing(growth_group='x^QQ', coefficient_ring=QQ, names=('x',)); (x,) = R_x._first_ngens(1); R_x
+Asymptotic Ring <x^QQ> over Rational Field
+>>> R_y = AsymptoticRing(growth_group='y^ZZ', coefficient_ring=ZZ, names=('y',)); (y,) = R_y._first_ngens(1); R_y
+Asymptotic Ring <y^ZZ> over Integer Ring
+
+At this point, \(x\) and \(y\) are already asymptotic expansions:
+
+Python
+>>> from sage.all import *
+>>> type(x)
+<class 'sage.rings.asymptotic.asymptotic_ring.AsymptoticRing_with_category.element_class'>
+
+The usual ring operations, but allowing rational exponents (growth group x^QQ) can be performed:
+
+Python
+>>> from sage.all import *
+>>> x**Integer(2) + Integer(3)*(x - x**(Integer(2)/Integer(5)))
+x^2 + 3*x - 3*x^(2/5)
+>>> (Integer(3)*x**(Integer(1)/Integer(3)) + Integer(2))**Integer(3)
+27*x + 54*x^(2/3) + 36*x^(1/3) + 8
+
+One of the central ideas behind computing with asymptotic expansions is that the \(O\)-notation (see Wikipedia article Big_O_notation) can be used. For example, we have:
+
+Python
+>>> from sage.all import *
+>>> (x+Integer(2)*x**Integer(2)+Integer(3)*x**Integer(3)+Integer(4)*x**Integer(4)) * (O(x)+x**Integer(2))
+4*x^6 + O(x^5)
+
+In particular, O() can be used to construct the asymptotic expansions. With the help of the summands(), we can also have a look at the inner structure of an asymptotic expansion:
+
+Python
+>>> from sage.all import *
+>>> expr1 = x + Integer(2)*x**Integer(2) + Integer(3)*x**Integer(3) + Integer(4)*x**Integer(4); expr2 = O(x) + x**Integer(2)
+>>> print(expr1.summands.repr_full())
+poset(x, 2*x^2, 3*x^3, 4*x^4)
++-- null
+|   +-- no predecessors
+|   +-- successors:   x
++-- x
+|   +-- predecessors:   null
+|   +-- successors:   2*x^2
++-- 2*x^2
+|   +-- predecessors:   x
+|   +-- successors:   3*x^3
++-- 3*x^3
+|   +-- predecessors:   2*x^2
+|   +-- successors:   4*x^4
++-- 4*x^4
+|   +-- predecessors:   3*x^3
+|   +-- successors:   oo
++-- oo
+|   +-- predecessors:   4*x^4
+|   +-- no successors
+>>> print(expr2.summands.repr_full())
+poset(O(x), x^2)
++-- null
+|   +-- no predecessors
+|   +-- successors:   O(x)
++-- O(x)
+|   +-- predecessors:   null
+|   +-- successors:   x^2
++-- x^2
+|   +-- predecessors:   O(x)
+|   +-- successors:   oo
++-- oo
+|   +-- predecessors:   x^2
+|   +-- no successors
+>>> print((expr1 * expr2).summands.repr_full())
+poset(O(x^5), 4*x^6)
++-- null
+|   +-- no predecessors
+|   +-- successors:   O(x^5)
++-- O(x^5)
+|   +-- predecessors:   null
+|   +-- successors:   4*x^6
++-- 4*x^6
+|   +-- predecessors:   O(x^5)
+|   +-- successors:   oo
++-- oo
+|   +-- predecessors:   4*x^6
+|   +-- no successors
+
+In addition to the monomial growth elements from above, we can also compute with logarithmic terms (simply by constructing the appropriate growth group):
+
+Python
+>>> from sage.all import *
+>>> R_log = AsymptoticRing(growth_group='log(x)^QQ', coefficient_ring=QQ)
+>>> lx = R_log(log(SR.var('x')))
+>>> (O(lx) + lx**Integer(3))**Integer(4)
+log(x)^12 + O(log(x)^10)
+
+See also
+
+(Asymptotic) Growth Groups, (Asymptotic) Term Monoids, mutable_poset.
+
+B(valid_from=0)
+Convert all terms in this asymptotic expansion to \(B\)-terms.
+
+INPUT:
+
+-
+valid_from – dictionary mapping variable names to lower bounds for the corresponding variable. The bound implied by this term is valid when all variables are at least their corresponding lower bound. If a number is passed to valid_from, then the lower bounds for all variables of the asymptotic expansion are set to this number
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ * z^ZZ', coefficient_ring=ZZ, names=('x', 'z',)); (x, z,) = AR._first_ngens(2)
+>>> AR.B(Integer(2)*x**Integer(2), {x: Integer(10)}) # indirect doctest
+B(2*x^2, x >= 10)
+>>> expr = Integer(42)*x**Integer(42) + x**Integer(10) + AR.B(x**Integer(2), Integer(20)); expr # indirect doctest
+42*x^42 + x^10 + B(x^2, x >= 20, z >= 20)
+>>> type(AR.B(x, Integer(10))) # indirect doctest
+<class 'sage.rings.asymptotic.asymptotic_ring.AsymptoticRing_with_category.element_class'>
+>>> Integer(2)*z**Integer(3) + AR.B(Integer(5)*z**Integer(2), {z: Integer(20)}) # indirect doctest
+2*z^3 + B(5*z^2, z >= 20)
+>>> (Integer(2)*x).B({x: Integer(20)})
+B(2*x, x >= 20)
+>>> AR.B(Integer(4)*x**Integer(2)*z**Integer(3), valid_from=Integer(10)) # indirect doctest
+B(4*x^2*z^3, x >= 10, z >= 10)
+>>> AR.B(Integer(42)*x**Integer(2)) # indirect doctest
+B(42*x^2, x >= 0, z >= 0)
+
+O()
+Convert all terms in this asymptotic expansion to \(O\)-terms.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ, names=('x',)); (x,) = AR._first_ngens(1)
+>>> O(x)
+O(x)
+>>> type(O(x))
+<class 'sage.rings.asymptotic.asymptotic_ring.AsymptoticRing_with_category.element_class'>
+>>> expr = Integer(42)*x**Integer(42) + x**Integer(10) + O(x**Integer(2)); expr
+42*x^42 + x^10 + O(x^2)
+>>> expr.O()
+O(x^42)
+>>> (Integer(2)*x).O()
+O(x)
+
+See also
+
+sage.rings.power_series_ring.PowerSeriesRing(), sage.rings.laurent_series_ring.LaurentSeriesRing().
+
+compare_with_values(variable, function, values, rescaled=True, ring=Real Interval Field with 53 bits of precision)
+Compute the (rescaled) difference between this asymptotic expansion and the given values.
+
+INPUT:
+
+-
+variable – an asymptotic expansion or a string
+
+-
+function – a callable or symbolic expression giving the comparison values
+
+-
+values – list or iterable of values where the comparison shall be carried out
+
+-
+rescaled – boolean (default: True); determines whether the difference is divided by the error term of the asymptotic expansion
+
+-
+ring – (default: RIF) the parent into which the difference is converted
+
+OUTPUT:
+
+A list of pairs containing comparison points and (rescaled) difference values.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> assume(SR.an_element() > Integer(0))
+>>> A = AsymptoticRing('QQ^n * n^ZZ', SR, names=('n',)); (n,) = A._first_ngens(1)
+>>> catalan = binomial(Integer(2)*x, x)/(x+Integer(1))
+>>> expansion = Integer(4)**n*(Integer(1)/sqrt(pi)*n**(-Integer(3)/Integer(2))
+...     - Integer(9)/Integer(8)/sqrt(pi)*n**(-Integer(5)/Integer(2))
+...     + Integer(145)/Integer(128)/sqrt(pi)*n**(-Integer(7)/Integer(2)) + O(n**(-Integer(9)/Integer(2))))
+>>> expansion.compare_with_values(n, catalan, srange(Integer(5), Integer(10)))
+[(5, 0.5303924444775?),
+ (6, 0.5455279498787?),
+ (7, 0.556880411050?),
+ (8, 0.565710587724?),
+ (9, 0.572775029098?)]
+>>> expansion.exact_part().compare_with_values(n, catalan, [Integer(5), Integer(10), Integer(20)])
+Traceback (most recent call last):
+...
+NotImplementedError: exactly one error term required
+>>> expansion.exact_part().compare_with_values(n, catalan, [Integer(5), Integer(10), Integer(20)], rescaled=False)
+[(5, 0.3886263699387?), (10, 19.1842458318?), (20, 931314.63637?)]
+>>> expansion.compare_with_values(n, catalan, [Integer(5), Integer(10), Integer(20)], rescaled=False, ring=SR)
+[(5, 168/5*sqrt(5)/sqrt(pi) - 42),
+ (10, 1178112/125*sqrt(10)/sqrt(pi) - 16796),
+ (20, 650486218752/125*sqrt(5)/sqrt(pi) - 6564120420)]
+
+Instead of a symbolic expression, a callable function can be specified as well:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('n^ZZ * log(n)^ZZ', SR, names=('n',)); (n,) = A._first_ngens(1)
+>>> def H(n):
+...     return sum(Integer(1)/k for k in srange(Integer(1), n+Integer(1)))
+>>> H_expansion = (log(n) + euler_gamma + Integer(1)/(Integer(2)*n)
+...                - Integer(1)/(Integer(12)*n**Integer(2)) + O(n**-Integer(4)))
+>>> H_expansion.compare_with_values(n, H, srange(Integer(25), Integer(30))) # rel tol 1e-6
+[(25, -0.008326995?),
+ (26, -0.008327472?),
+ (27, -0.008327898?),
+ (28, -0.00832828?),
+ (29, -0.00832862?)]
+>>> forget()
+
+See also
+
+plot_comparison()
+
+error_part()
+Return the expansion consisting of all error terms of this expansion.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing('x^QQ * log(x)^QQ * y^QQ', QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> (x*log(x) + y**Integer(2) + O(x) + O(y)).error_part()
+O(x) + O(y)
+
+exact_part()
+Return the expansion consisting of all exact terms of this expansion.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing('x^QQ * log(x)^QQ', QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> (x**Integer(2) + O(x)).exact_part()
+x^2
+>>> (x + log(x)/Integer(2) + O(log(x)/x)).exact_part()
+x + 1/2*log(x)
+
+exp(precision=None)
+Return the exponential of (i.e., the power of \(e\) to) this asymptotic expansion.
+
+INPUT:
+
+-
+precision – the precision used for truncating the expansion. If None (default value) is used, the default precision of the parent is used.
+
+OUTPUT: an asymptotic expansion
+
+Note
+
+The exponential function of this expansion can only be computed exactly if the respective growth element can be constructed in the underlying growth group.
+
+ALGORITHM:
+
+If the corresponding growth can be constructed, return the exact exponential function. Otherwise, if this term is \(o(1)\), try to expand the series and truncate according to the given precision.
+
+Todo
+
+As soon as \(L\)-terms are implemented, this implementation has to be adapted as well in order to yield correct results.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('(e^x)^ZZ * x^ZZ * log(x)^ZZ', SR, names=('x',)); (x,) = A._first_ngens(1)
+>>> exp(x)
+e^x
+>>> exp(Integer(2)*x)
+(e^x)^2
+>>> exp(x + log(x))
+e^x*x
+
+Python
+>>> from sage.all import *
+>>> (x**(-Integer(1))).exp(precision=Integer(7))
+1 + x^(-1) + 1/2*x^(-2) + 1/6*x^(-3) + ... + O(x^(-7))
+
+factorial()
+Return the factorial of this asymptotic expansion.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='n^ZZ * log(n)^ZZ', coefficient_ring=ZZ, default_prec=Integer(5), names=('n',)); (n,) = A._first_ngens(1)
+>>> n.factorial()
+sqrt(2)*sqrt(pi)*e^(n*log(n))*(e^n)^(-1)*n^(1/2)
++ 1/12*sqrt(2)*sqrt(pi)*e^(n*log(n))*(e^n)^(-1)*n^(-1/2)
++ 1/288*sqrt(2)*sqrt(pi)*e^(n*log(n))*(e^n)^(-1)*n^(-3/2)
++ O(e^(n*log(n))*(e^n)^(-1)*n^(-5/2))
+>>> _.parent()
+Asymptotic Ring <(e^(n*log(n)))^QQ * (e^n)^QQ * n^QQ * log(n)^QQ>
+over Symbolic Constants Subring
+
+Catalan numbers\(\frac{1}{n+1}\binom{2n}{n}\):
+
+Python
+>>> from sage.all import *
+>>> (Integer(2)*n).factorial() / n.factorial()**Integer(2) / (n+Integer(1))  # long time
+1/sqrt(pi)*(e^n)^(2*log(2))*n^(-3/2)
+- 9/8/sqrt(pi)*(e^n)^(2*log(2))*n^(-5/2)
++ 145/128/sqrt(pi)*(e^n)^(2*log(2))*n^(-7/2)
++ O((e^n)^(2*log(2))*n^(-9/2))
+
+Note that this method substitutes the asymptotic expansion into Stirling’s formula. This substitution has to be possible which is not always guaranteed:
+
+Python
+>>> from sage.all import *
+>>> S = AsymptoticRing(growth_group='s^QQ * log(s)^QQ', coefficient_ring=QQ, default_prec=Integer(4), names=('s',)); (s,) = S._first_ngens(1)
+>>> log(s).factorial()
+Traceback (most recent call last):
+...
+TypeError: Cannot apply the substitution rules {s: log(s)} on
+sqrt(2)*sqrt(pi)*e^(s*log(s))*(e^s)^(-1)*s^(1/2)
++ O(e^(s*log(s))*(e^s)^(-1)*s^(-1/2)) in
+Asymptotic Ring <(e^(s*log(s)))^QQ * (e^s)^QQ * s^QQ * log(s)^QQ>
+over Symbolic Constants Subring.
+...
+
+See also
+
+Stirling()
+
+has_same_summands(other)
+Return whether this asymptotic expansion and other have the same summands.
+
+INPUT:
+
+-
+other – an asymptotic expansion
+
+OUTPUT: boolean
+
+Note
+
+While for example O(x)==O(x) yields False, these expansions do have the same summands and this method returns True.
+
+Moreover, this method uses the coercion model in order to find a common parent for this asymptotic expansion and other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R_ZZ = AsymptoticRing('x^ZZ', ZZ, names=('x_ZZ',)); (x_ZZ,) = R_ZZ._first_ngens(1)
+>>> R_QQ = AsymptoticRing('x^ZZ', QQ, names=('x_QQ',)); (x_QQ,) = R_QQ._first_ngens(1)
+>>> sum(x_ZZ**k for k in range(Integer(5))) == sum(x_QQ**k for k in range(Integer(5)))  # indirect doctest
+True
+>>> O(x_ZZ) == O(x_QQ)
+False
+
+invert(precision=None)
+Return the multiplicative inverse of this element.
+
+INPUT:
+
+-
+precision – the precision used for truncating the expansion. If None (default value) is used, the default precision of the parent is used.
+
+OUTPUT: an asymptotic expansion
+
+Warning
+
+Due to truncation of infinite expansions, the element returned by this method might not fulfill el*~el==1.
+
+Todo
+
+As soon as \(L\)-terms are implemented, this implementation has to be adapted as well in order to yield correct results.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=QQ, default_prec=Integer(4), names=('x',)); (x,) = R._first_ngens(1)
+>>> ~x
+x^(-1)
+>>> ~(x**Integer(42))
+x^(-42)
+>>> ex = ~(Integer(1) + x); ex
+x^(-1) - x^(-2) + x^(-3) - x^(-4) + O(x^(-5))
+>>> ex * (Integer(1)+x)
+1 + O(x^(-4))
+>>> ~(Integer(1) + O(Integer(1)/x))
+1 + O(x^(-1))
+
+is_exact()
+Return whether all terms of this expansion are exact.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('x^QQ * log(x)^QQ', QQ, names=('x',)); (x,) = A._first_ngens(1)
+>>> (x**Integer(2) + O(x)).is_exact()
+False
+>>> (x**Integer(2) - x).is_exact()
+True
+
+is_little_o_of_one()
+Return whether this expansion is of order \(o(1)\).
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('x^ZZ * log(x)^ZZ', QQ, names=('x',)); (x,) = A._first_ngens(1)
+>>> (x**Integer(4) * log(x)**(-Integer(2)) + x**(-Integer(4)) * log(x)**Integer(2)).is_little_o_of_one()
+False
+>>> (x**(-Integer(1)) * log(x)**Integer(1234) + x**(-Integer(2)) + O(x**(-Integer(3)))).is_little_o_of_one()
+True
+>>> (log(x) - log(x-Integer(1))).is_little_o_of_one()
+True
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('x^QQ * y^QQ * log(y)^ZZ', QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> (x**(-Integer(1)/Integer(16)) * y**Integer(32) + x**Integer(32) * y**(-Integer(1)/Integer(16))).is_little_o_of_one()
+False
+>>> (x**(-Integer(1)) * y**(-Integer(3)) + x**(-Integer(3)) * y**(-Integer(1))).is_little_o_of_one()
+True
+>>> (x**(-Integer(1)) * y / log(y)).is_little_o_of_one()
+False
+>>> (log(y-Integer(1))/log(y) - Integer(1)).is_little_o_of_one()
+True
+
+See also
+
+limit()
+
+limit()
+Compute the limit of this asymptotic expansion.
+
+OUTPUT: an element of the coefficient ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing("s^ZZ", SR, default_prec=Integer(3), names=('s',)); (s,) = A._first_ngens(1)
+>>> (Integer(3) + Integer(1)/s + O(Integer(1)/s**Integer(2))).limit()
+3
+>>> ((Integer(1)+Integer(1)/s)**s).limit()
+e
+>>> (Integer(1)/s).limit()
+0
+>>> (s + Integer(3) + Integer(1)/s + O(Integer(1)/s**Integer(2))).limit()
+Traceback (most recent call last):
+...
+ValueError: Cannot determine limit of s + 3 + s^(-1) + O(s^(-2))
+>>> (O(s**Integer(0))).limit()
+Traceback (most recent call last):
+...
+ValueError: Cannot determine limit of O(1)
+
+See also
+
+is_little_o_of_one()
+
+log(base=None, precision=None, locals=None)
+The logarithm of this asymptotic expansion.
+
+INPUT:
+
+-
+base – the base of the logarithm. If None (default value) is used, the natural logarithm is taken.
+
+-
+precision – the precision used for truncating the expansion. If None (default value) is used, the default precision of the parent is used.
+
+-
+locals – dictionary which may contain the following keys and values:
+
+-
+'log' – value: a function. If not used, then the usual log is taken.
+
+OUTPUT: an asymptotic expansion
+
+Note
+
+Computing the logarithm of an asymptotic expansion is possible if and only if there is exactly one maximal summand in the expansion.
+
+ALGORITHM:
+
+If the expansion has more than one summand, the asymptotic expansion for \(\log(1+t)\) as \(t\) tends to \(0\) is used.
+
+Todo
+
+As soon as \(L\)-terms are implemented, this implementation has to be adapted as well in order to yield correct results.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ * log(x)^ZZ', coefficient_ring=QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> log(x)
+log(x)
+>>> log(x**Integer(2))
+2*log(x)
+>>> log(x-Integer(1))
+log(x) - x^(-1) - 1/2*x^(-2) - 1/3*x^(-3) - ... + O(x^(-21))
+
+The coefficient ring is automatically extended if needed:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ * log(x)^ZZ', coefficient_ring=ZZ, default_prec=Integer(3), names=('x',)); (x,) = R._first_ngens(1)
+>>> (Integer(49)*x**Integer(3)-Integer(1)).log()
+3*log(x) + 2*log(7) - 1/49*x^(-3) - 1/4802*x^(-6) ... + O(x^(-12))
+>>> _.parent()
+Asymptotic Ring <x^ZZ * log(x)^ZZ> over Symbolic Ring
+
+If one wants to avoid this extending to the Symbolic Ring, then the following helps:
+
+Python
+>>> from sage.all import *
+>>> L = ZZ['log7']; (log7,) = L._first_ngens(1)
+>>> def mylog(z, base=None):
+...     try:
+...         if ZZ(z).is_power_of(Integer(7)):
+...             return log(ZZ(z), Integer(7)) * log7
+...     except (TypeError, ValueError):
+...         pass
+...     return log(z, base)
+>>> R = AsymptoticRing(growth_group='x^ZZ * log(x)^ZZ', coefficient_ring=L, default_prec=Integer(3), names=('x',)); (x,) = R._first_ngens(1)
+>>> (Integer(49)*x**Integer(3)-Integer(1)).log(locals={'log': mylog})
+3*log(x) + 2*log7 - 1/49*x^(-3) - 1/4802*x^(-6) ... + O(x^(-12))
+
+A log-function can also be specified to always be used with the asymptotic ring:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ * log(x)^ZZ', coefficient_ring=L, default_prec=Integer(3), locals={'log': mylog}, names=('x',)); (x,) = R._first_ngens(1)
+>>> log(Integer(49)*x**Integer(3)-Integer(1))
+3*log(x) + 2*log7 - 1/49*x^(-3) - 1/4802*x^(-6) - 1/352947*x^(-9) + O(x^(-12))
+
+map_coefficients(f, new_coefficient_ring=None)
+Return the asymptotic expansion obtained by applying f to each coefficient of this asymptotic expansion.
+
+INPUT:
+
+-
+f – a callable; a coefficient \(c\) will be mapped to \(f(c)\)
+
+-
+new_coefficient_ring – (default: None) a ring
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='n^ZZ', coefficient_ring=ZZ, names=('n',)); (n,) = A._first_ngens(1)
+>>> a = n**Integer(4) + Integer(2)*n**Integer(3) + Integer(3)*n**Integer(2) + O(n)
+>>> a.map_coefficients(lambda c: c+Integer(1))
+2*n^4 + 3*n^3 + 4*n^2 + O(n)
+>>> a.map_coefficients(lambda c: c-Integer(2))
+-n^4 + n^2 + O(n)
+
+monomial_coefficient(monomial)
+Return the coefficient in the base ring of the given monomial in this expansion.
+
+INPUT:
+
+-
+monomial – a monomial element which can be converted into the asymptotic ring of this element
+
+OUTPUT: an element of the coefficient ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing("m^QQ*n^QQ", QQ, names=('m', 'n',)); (m, n,) = R._first_ngens(2)
+>>> ae = Integer(13) + Integer(42)/n + Integer(2)/n/m + O(n**-Integer(2))
+>>> ae.monomial_coefficient(Integer(1)/n)
+42
+>>> ae.monomial_coefficient(Integer(1)/n**Integer(3))
+0
+>>> R = AsymptoticRing("n^QQ", ZZ, names=('n',)); (n,) = R._first_ngens(1)
+>>> ae.monomial_coefficient(Integer(1)/n)
+42
+>>> ae.monomial_coefficient(Integer(1))
+13
+
+plot_comparison(variable, function, values, rescaled=True, ring=Real Interval Field with 53 bits of precision, relative_tolerance=0.025, **kwargs)
+Plot the (rescaled) difference between this asymptotic expansion and the given values.
+
+INPUT:
+
+-
+variable – an asymptotic expansion or a string
+
+-
+function – a callable or symbolic expression giving the comparison values
+
+-
+values – list or iterable of values where the comparison shall be carried out
+
+-
+rescaled – boolean (default: True); determines whether the difference is divided by the error term of the asymptotic expansion
+
+-
+ring – (default: RIF) the parent into which the difference is converted
+
+-
+relative_tolerance – (default: 0.025) raise error when relative error exceeds this tolerance
+
+Other keyword arguments are passed to list_plot().
+
+OUTPUT: a graphics object
+
+Note
+
+If rescaled (i.e. divided by the error term), the output should be bounded.
+
+This method is mainly meant to have an easily usable plausibility check for asymptotic expansion created in some way.
+
+EXAMPLES:
+
+We want to check the quality of the asymptotic expansion of the harmonic numbers:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('n^ZZ * log(n)^ZZ', SR, names=('n',)); (n,) = A._first_ngens(1)
+>>> def H(n):
+...     return sum(Integer(1)/k for k in srange(Integer(1), n+Integer(1)))
+>>> H_expansion = (log(n) + euler_gamma + Integer(1)/(Integer(2)*n)
+...                - Integer(1)/(Integer(12)*n**Integer(2)) + O(n**-Integer(4)))
+>>> H_expansion.plot_comparison(n, H, srange(Integer(1), Integer(30)))
+Graphics object consisting of 1 graphics primitive
+
+Alternatively, the unscaled (absolute) difference can be plotted as well:
+
+Python
+>>> from sage.all import *
+>>> H_expansion.plot_comparison(n, H, srange(Integer(1), Integer(30)),
+...                             rescaled=False)
+Graphics object consisting of 1 graphics primitive
+
+Additional keywords are passed to list_plot():
+
+Python
+>>> from sage.all import *
+>>> H_expansion.plot_comparison(n, H, srange(Integer(1), Integer(30)),
+...                             plotjoined=True, marker='o',
+...                             color='green')
+Graphics object consisting of 1 graphics primitive
+
+See also
+
+compare_with_values()
+
+pow(exponent, precision=None)
+Calculate the power of this asymptotic expansion to the given exponent.
+
+INPUT:
+
+-
+exponent – an element
+
+-
+precision – the precision used for truncating the expansion. If None (default value) is used, the default precision of the parent is used.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = AsymptoticRing(growth_group='x^QQ', coefficient_ring=QQ, names=('x',)); (x,) = Q._first_ngens(1)
+>>> x**(Integer(1)/Integer(7))
+x^(1/7)
+>>> (x**(Integer(1)/Integer(2)) + O(x**Integer(0)))**Integer(15)
+x^(15/2) + O(x^7)
+
+Python
+>>> from sage.all import *
+>>> Z = AsymptoticRing(growth_group='y^ZZ', coefficient_ring=ZZ, names=('y',)); (y,) = Z._first_ngens(1)
+>>> y**(Integer(1)/Integer(7))
+y^(1/7)
+>>> _.parent()
+Asymptotic Ring <y^QQ> over Rational Field
+>>> (y**Integer(2) + O(y))**(Integer(1)/Integer(2))
+y + O(1)
+>>> (y**Integer(2) + O(y))**(-Integer(2))
+y^(-4) + O(y^(-5))
+>>> (Integer(1) + Integer(1)/y + O(Integer(1)/y**Integer(3)))**pi
+1 + pi*y^(-1) + (1/2*pi*(pi - 1))*y^(-2) + O(y^(-3))
+
+Python
+>>> from sage.all import *
+>>> B = AsymptoticRing(growth_group='z^QQ * log(z)^QQ', coefficient_ring=QQ, names=('z',)); (z,) = B._first_ngens(1)
+>>> (z**Integer(2) + O(z))**(Integer(1)/Integer(2))
+z + O(1)
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('QQ^x * x^SR * log(x)^ZZ', QQ, names=('x',)); (x,) = A._first_ngens(1)
+>>> x * Integer(2)**x
+2^x*x
+>>> Integer(5)**x * Integer(2)**x
+10^x
+>>> Integer(2)**log(x)
+x^(log(2))
+>>> Integer(2)**(x + Integer(1)/x)
+2^x + log(2)*2^x*x^(-1) + 1/2*log(2)^2*2^x*x^(-2) + ... + O(2^x*x^(-20))
+>>> _.parent()
+Asymptotic Ring <QQ^x * x^SR * log(x)^QQ * Signs^x> over Symbolic Ring
+
+Python
+>>> from sage.all import *
+>>> C = AsymptoticRing(growth_group='QQ^c * c^QQ', coefficient_ring=QQ, default_prec=Integer(5), names=('c',)); (c,) = C._first_ngens(1)
+>>> (Integer(3) + Integer(1)/c**Integer(2))**c
+3^c + 1/3*3^c*c^(-1) + 1/18*3^c*c^(-2) - 4/81*3^c*c^(-3)
+- 35/1944*3^c*c^(-4) + O(3^c*c^(-5))
+>>> _.parent()
+Asymptotic Ring <QQ^c * c^QQ * Signs^c> over Rational Field
+>>> (Integer(2) + (Integer(1)/Integer(3))**c)**c
+2^c + 1/2*(2/3)^c*c + 1/8*(2/9)^c*c^2 - 1/8*(2/9)^c*c
++ 1/48*(2/27)^c*c^3 + O((2/27)^c*c^2)
+>>> _.parent()
+Asymptotic Ring <QQ^c * c^QQ * Signs^c> over Rational Field
+
+rpow(base, precision=None, locals=None)
+Return the power of base to this asymptotic expansion.
+
+INPUT:
+
+-
+base – an element or 'e'
+
+-
+precision – the precision used for truncating the expansion. If None (default value) is used, the default precision of the parent is used.
+
+-
+locals – dictionary which may contain the following keys and values:
+
+-
+'log' – value: a function. If not used, then the usual log is taken.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('x^ZZ', QQ, names=('x',)); (x,) = A._first_ngens(1)
+>>> (Integer(1)/x).rpow('e', precision=Integer(5))
+1 + x^(-1) + 1/2*x^(-2) + 1/6*x^(-3) + 1/24*x^(-4) + O(x^(-5))
+
+show()
+Pretty-print this asymptotic expansion.
+
+OUTPUT:
+
+Nothing, the representation is printed directly on the screen.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('QQ^x * x^QQ * log(x)^QQ', SR.subring(no_variables=True), names=('x',)); (x,) = A._first_ngens(1)
+>>> (pi/Integer(2) * Integer(5)**x * x**(Integer(42)/Integer(17)) - sqrt(euler_gamma) * log(x)**(-Integer(7)/Integer(8))).show()
+1/2*pi*5^x*x^(42/17) - sqrt(euler_gamma)*log(x)^(-7/8)
+
+sqrt(precision=None)
+Return the square root of this asymptotic expansion.
+
+INPUT:
+
+-
+precision – the precision used for truncating the expansion. If None (default value) is used, the default precision of the parent is used.
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='s^QQ', coefficient_ring=QQ, names=('s',)); (s,) = A._first_ngens(1)
+>>> s.sqrt()
+s^(1/2)
+>>> a = (Integer(1) + Integer(1)/s).sqrt(precision=Integer(6)); a
+1 + 1/2*s^(-1) - 1/8*s^(-2) + 1/16*s^(-3)
+- 5/128*s^(-4) + 7/256*s^(-5) + O(s^(-6))
+
+See also
+
+pow(), rpow(), exp().
+
+subs(rules=None, domain=None, **kwds)
+Substitute the given rules in this asymptotic expansion.
+
+INPUT:
+
+-
+rules – dictionary
+
+-
+kwds – keyword arguments will be added to the substitution rules
+
+-
+domain – (default: None) a parent. The neutral elements \(0\) and \(1\) (rules for the keys '_zero_' and '_one_', see note box below) are taken out of this domain. If None, then this is determined automatically.
+
+OUTPUT: an object
+
+Note
+
+The neutral element of the asymptotic ring is replaced by the value to the key '_zero_'; the neutral element of the growth group is replaced by the value to the key '_one_'.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='(e^x)^QQ * x^ZZ * log(x)^ZZ', coefficient_ring=QQ, default_prec=Integer(5), names=('x',)); (x,) = A._first_ngens(1)
+
+Python
+>>> from sage.all import *
+>>> (e**x * x**Integer(2) + log(x)).subs(x=SR('s'))
+s^2*e^s + log(s)
+>>> _.parent()
+Symbolic Ring
+
+Python
+>>> from sage.all import *
+>>> (x**Integer(3) + x + log(x)).subs(x=x+Integer(5)).truncate(Integer(5))
+x^3 + 15*x^2 + 76*x + log(x) + 130 + O(x^(-1))
+>>> _.parent()
+Asymptotic Ring <(e^x)^QQ * x^ZZ * log(x)^ZZ> over Rational Field
+
+Python
+>>> from sage.all import *
+>>> (e**x * x**Integer(2) + log(x)).subs(x=Integer(2)*x)
+4*(e^x)^2*x^2 + log(x) + log(2)
+>>> _.parent()
+Asymptotic Ring <(e^x)^QQ * x^QQ * log(x)^QQ> over Symbolic Ring
+
+Python
+>>> from sage.all import *
+>>> (x**Integer(2) + log(x)).subs(x=Integer(4)*x+Integer(2)).truncate(Integer(5))
+16*x^2 + 16*x + log(x) + 2*log(2) + 4 + 1/2*x^(-1) + O(x^(-2))
+>>> _.parent()
+Asymptotic Ring <(e^x)^QQ * x^ZZ * log(x)^ZZ> over Symbolic Ring
+
+Python
+>>> from sage.all import *
+>>> (e**x * x**Integer(2) + log(x)).subs(x=RIF(pi))
+229.534211738584?
+>>> _.parent()
+Real Interval Field with 53 bits of precision
+
+See also
+
+sage.symbolic.expression.Expression.subs()
+
+property summands
+The summands of this asymptotic expansion stored in the underlying data structure (a MutablePoset).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> expr = Integer(7)*x**Integer(12) + x**Integer(5) + O(x**Integer(3))
+>>> expr.summands
+poset(O(x^3), x^5, 7*x^12)
+
+See also
+
+sage.data_structures.mutable_poset.MutablePoset
+
+symbolic_expression(R=None)
+Return this asymptotic expansion as a symbolic expression.
+
+INPUT:
+
+-
+R – (a subring of) the symbolic ring or None. The output will be an element of R. If None, then the symbolic ring is used.
+
+OUTPUT: a symbolic expression
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='x^ZZ * y^QQ * log(y)^QQ * (QQ_+)^z * z^QQ', coefficient_ring=QQ, names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> SR(A.an_element())  # indirect doctest
+1/8*(1/8)^z*x^3*y^(3/2)*z^(3/2)*log(y)^(3/2) +
+Order((1/2)^z*x*sqrt(y)*sqrt(z)*sqrt(log(y)))
+
+>>> A = AsymptoticRing(growth_group='x^ZZ * y^QQ * log(y)^QQ * (QQ_+)^z * z^QQ', coefficient_ring=QQ, names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> SR(A.an_element())  # indirect doctest
+1/8*(1/8)^z*x^3*y^(3/2)*z^(3/2)*log(y)^(3/2) +
+Order((1/2)^z*x*sqrt(y)*sqrt(z)*sqrt(log(y)))
+
+truncate(precision=None)
+Truncate this asymptotic expansion.
+
+INPUT:
+
+-
+precision – positive integer or None. Number of summands that are kept. If None (default value) is given, then default_prec from the parent is used.
+
+OUTPUT: an asymptotic expansion
+
+Note
+
+For example, truncating an asymptotic expansion with precision=20 does not yield an expansion with exactly 20 summands! Rather than that, it keeps the 20 summands with the largest growth, and adds appropriate \(O\)-Terms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing('x^ZZ', QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> ex = sum(x**k for k in range(Integer(5))); ex
+x^4 + x^3 + x^2 + x + 1
+>>> ex.truncate(precision=Integer(2))
+x^4 + x^3 + O(x^2)
+>>> ex.truncate(precision=Integer(0))
+O(x^4)
+>>> ex.truncate()
+x^4 + x^3 + x^2 + x + 1
+
+variable_names()
+Return the names of the variables of this asymptotic expansion.
+
+OUTPUT: a tuple of strings
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing('QQ^m * m^QQ * n^ZZ * log(n)^ZZ', QQ, names=('m', 'n',)); (m, n,) = A._first_ngens(2)
+>>> (Integer(4)*Integer(2)**m*m**Integer(4)*log(n)).variable_names()
+('m', 'n')
+>>> (Integer(4)*Integer(2)**m*m**Integer(4)).variable_names()
+('m',)
+>>> (Integer(4)*log(n)).variable_names()
+('n',)
+>>> (Integer(4)*m**Integer(3)).variable_names()
+('m',)
+>>> (Integer(4)*m**Integer(0)).variable_names()
+()
+>>> (Integer(4)*Integer(2)**m*m**Integer(4) + log(n)).variable_names()
+('m', 'n')
+>>> (Integer(2)**m + m**Integer(4) + log(n)).variable_names()
+('m', 'n')
+>>> (Integer(2)**m + m**Integer(4)).variable_names()
+('m',)
+
+class sage.rings.asymptotic.asymptotic_ring.AsymptoticRing(growth_group, coefficient_ring, category, default_prec, term_monoid_factory, locals)
+Bases: Parent, UniqueRepresentation, WithLocals
+
+A ring consisting of asymptotic expansions.
+
+INPUT:
+
+-
+growth_group – either a partially ordered group (see (Asymptotic) Growth Groups) or a string describing such a growth group (see GrowthGroupFactory).
+
+-
+coefficient_ring – the ring which contains the coefficients of the expansions
+
+-
+default_prec – positive integer; this is the number of summands that are kept before truncating an infinite series
+
+-
+category – the category of the parent can be specified in order to broaden the base structure. It has to be a subcategory of Category of rings. This is also the default category if None is specified.
+
+-
+term_monoid_factory – a TermMonoidFactory. If None, then DefaultTermMonoidFactory is used.
+
+-
+locals – dictionary which may contain the following keys and values:
+
+-
+'log' – value: a function. If not given, then the usual log is taken. (See also AsymptoticExpansion.log().)
+
+EXAMPLES:
+
+We begin with the construction of an asymptotic ring in various ways. First, we simply pass a string specifying the underlying growth group:
+
+Python
+>>> from sage.all import *
+>>> R1_x = AsymptoticRing(growth_group='x^QQ', coefficient_ring=QQ, names=('x',)); (x,) = R1_x._first_ngens(1); R1_x
+Asymptotic Ring <x^QQ> over Rational Field
+>>> x
+x
+
+This is equivalent to the following code, which explicitly specifies the underlying growth group:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.asymptotic.growth_group import GrowthGroup
+>>> G_QQ = GrowthGroup('x^QQ')
+>>> R2_x = AsymptoticRing(growth_group=G_QQ, coefficient_ring=QQ, names=('x',)); (x,) = R2_x._first_ngens(1); R2_x
+Asymptotic Ring <x^QQ> over Rational Field
+
+Of course, the coefficient ring of the asymptotic ring and the base ring of the underlying growth group do not need to coincide:
+
+Python
+>>> from sage.all import *
+>>> R_ZZ_x = AsymptoticRing(growth_group='x^QQ', coefficient_ring=ZZ, names=('x',)); (x,) = R_ZZ_x._first_ngens(1); R_ZZ_x
+Asymptotic Ring <x^QQ> over Integer Ring
+
+Note, we can also create and use logarithmic growth groups:
+
+Python
+>>> from sage.all import *
+>>> R_log = AsymptoticRing(growth_group='log(x)^ZZ', coefficient_ring=QQ); R_log
+Asymptotic Ring <log(x)^ZZ> over Rational Field
+
+Other growth groups are available. See Asymptotic Ring for more examples.
+
+Below there are some technical details.
+
+According to the conventions for parents, uniqueness is ensured:
+
+Python
+>>> from sage.all import *
+>>> R1_x is R2_x
+True
+
+Furthermore, the coercion framework is also involved. Coercion between two asymptotic rings is possible (given that the underlying growth groups and coefficient rings are chosen appropriately):
+
+Python
+>>> from sage.all import *
+>>> R1_x.has_coerce_map_from(R_ZZ_x)
+True
+
+Additionally, for the sake of convenience, the coefficient ring also coerces into the asymptotic ring (representing constant quantities):
+
+Python
+>>> from sage.all import *
+>>> R1_x.has_coerce_map_from(QQ)
+True
+
+It is possible to customize the terms in an asymptotic expansion:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.asymptotic.term_monoid import ExactTermMonoid, OTermMonoid
+>>> from sage.rings.asymptotic.term_monoid import TermMonoidFactory
+>>> class MyExactTermMonoid(ExactTermMonoid):
+...     pass
+>>> class MyOTermMonoid(OTermMonoid):
+...     pass
+>>> MyTermMonoid = TermMonoidFactory('MyTermMonoid',
+...                                  exact_term_monoid_class=MyExactTermMonoid,
+...                                  O_term_monoid_class=MyOTermMonoid)
+>>> G = GrowthGroup('x^ZZ')
+>>> A = AsymptoticRing(growth_group=G, coefficient_ring=QQ, term_monoid_factory=MyTermMonoid, names=('n',)); (n,) = A._first_ngens(1)
+>>> a = A.an_element(); a
+1/8*x^3 + O(x)
+>>> for t in a.summands.elements_topological(reverse=True):
+...     print(t, type(t))
+1/8*x^3 <class '__main__.MyExactTermMonoid_with_category.element_class'>
+O(x) <class '__main__.MyOTermMonoid_with_category.element_class'>
+
+static B(expression, valid_from=0)
+Create a B-term.
+
+INPUT:
+
+-
+valid_from – dictionary mapping variable names to lower bounds for the corresponding variable. The bound implied by this term is valid when all variables are at least their corresponding lower bound. If a number is passed to valid_from, then the lower bounds for all variables of the asymptotic expansion are set to this number
+
+OUTPUT: a B-term
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='x^ZZ * QQ^y', coefficient_ring=QQ, names=('x',)); (x,) = A._first_ngens(1)
+>>> A.B(Integer(2)*x**Integer(3), {x: Integer(5)})
+B(2*x^3, x >= 5)
+
+Element
+alias of AsymptoticExpansion
+
+change_parameter(**kwds)
+Return an asymptotic ring with a change in one or more of the given parameters.
+
+INPUT:
+
+-
+growth_group – (default: None) the new growth group
+
+-
+coefficient_ring – (default: None) the new coefficient ring
+
+-
+category – (default: None) the new category
+
+-
+default_prec – (default: None) the new default precision
+
+OUTPUT: an asymptotic ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> A.change_parameter(coefficient_ring=QQ)
+Asymptotic Ring <x^ZZ> over Rational Field
+
+property coefficient_ring
+The coefficient ring of this asymptotic ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> AR.coefficient_ring
+Integer Ring
+
+coefficients_of_generating_function(function, singularities, precision=None, return_singular_expansions=False, error_term=None)
+Return the asymptotic growth of the coefficients of some generating function by means of Singularity Analysis.
+
+INPUT:
+
+-
+function – a callable function in one variable
+
+-
+singularities – list of dominant singularities of the function
+
+-
+precision – integer (default: None); if None, then the default precision of the asymptotic ring is used
+
+-
+return_singular_expansions – boolean (default: False); if set, the singular expansions are also returned
+
+-
+error_term – (default: None) an asymptotic expansion. If None, then this is interpreted as zero. The contributions of the coefficients are added to error_term during Singularity Analysis.
+
+OUTPUT:
+
+-
+If return_singular_expansions=False: An asymptotic expansion from this ring.
+
+-
+If return_singular_expansions=True: A named tuple with components asymptotic_expansion and singular_expansions. The former contains an asymptotic expansion from this ring, the latter is a dictionary which contains the singular expansions around the singularities.
+
+Todo
+
+Make this method more usable by implementing the processing of symbolic expressions.
+
+EXAMPLES:
+
+Catalan numbers:
+
+Python
+>>> from sage.all import *
+>>> def catalan(z):
+...     return (Integer(1)-(Integer(1)-Integer(4)*z)**(Integer(1)/Integer(2)))/(Integer(2)*z)
+>>> B = AsymptoticRing('QQ^n * n^QQ', QQ, names=('n',)); (n,) = B._first_ngens(1)
+>>> B.coefficients_of_generating_function(catalan, (Integer(1)/Integer(4),), precision=Integer(3))
+1/sqrt(pi)*4^n*n^(-3/2) - 9/8/sqrt(pi)*4^n*n^(-5/2)
++ 145/128/sqrt(pi)*4^n*n^(-7/2) + O(4^n*n^(-4))
+>>> B.coefficients_of_generating_function(catalan, (Integer(1)/Integer(4),), precision=Integer(2),
+...                        return_singular_expansions=True)
+SingularityAnalysisResult(asymptotic_expansion=1/sqrt(pi)*4^n*n^(-3/2)
+- 9/8/sqrt(pi)*4^n*n^(-5/2) + O(4^n*n^(-3)),
+singular_expansions={1/4: 2 - 2*T^(-1/2)
++ 2*T^(-1) - 2*T^(-3/2) + O(T^(-2))})
+
+Unit fractions:
+
+Python
+>>> from sage.all import *
+>>> def logarithmic(z):
+...     return -log(Integer(1)-z)
+>>> B.coefficients_of_generating_function(logarithmic, (Integer(1),), precision=Integer(5))
+n^(-1) + O(n^(-3))
+
+Harmonic numbers:
+
+Python
+>>> from sage.all import *
+>>> def harmonic(z):
+...     return -log(Integer(1)-z)/(Integer(1)-z)
+>>> B = AsymptoticRing('QQ^n * n^QQ * log(n)^QQ', QQ, names=('n',)); (n,) = B._first_ngens(1)
+>>> ex = B.coefficients_of_generating_function(harmonic, (Integer(1),), precision=Integer(13)); ex
+log(n) + euler_gamma + 1/2*n^(-1) - 1/12*n^(-2) + 1/120*n^(-4)
++ O(n^(-6))
+>>> ex.has_same_summands(asymptotic_expansions.HarmonicNumber(
+...    'n', precision=Integer(5)))
+True
+
+Positive and negative singularities:
+
+Python
+>>> from sage.all import *
+>>> def permutations_odd_cycles(z):
+...     return sqrt((Integer(1)+z) / (Integer(1)-z))
+>>> ex = B.coefficients_of_generating_function(
+...     permutations_odd_cycles, (Integer(1), -Integer(1),), precision=Integer(2),
+... ); ex
+sqrt(2)/sqrt(pi)*n^(-1/2) - 1/2*sqrt(1/2)/sqrt(pi)*n^(-3/2)*(-1)^n
++ O(n^(-5/2))
+
+Warning
+
+Once singular expansions around points other than infinity are implemented (Issue #20050), the output in the case return_singular_expansions will change to return singular expansions around the singularities.
+
+In the following example, the result is an exact asymptotic expression for sufficiently large \(n\) (i.e., there might be finitely many exceptional values). This is encoded by an \(O(0)\) error term:
+
+Python
+>>> from sage.all import *
+>>> def f(z):
+...     return z/(Integer(1)-z)
+>>> B.coefficients_of_generating_function(f, (Integer(1),), precision=Integer(3))
+Traceback (most recent call last):
+...
+NotImplementedOZero: got 1 + O(0)
+The error term O(0) means 0 for sufficiently large n.
+
+In this case, we can manually intervene by adding an error term that suits us:
+
+Python
+>>> from sage.all import *
+>>> B.coefficients_of_generating_function(f, (Integer(1),), precision=Integer(3),
+...                                       error_term=O(n**-Integer(100)))
+1 + O(n^(-100))
+
+construction()
+Return the construction of this asymptotic ring.
+
+OUTPUT:
+
+A pair whose first entry is an asymptotic ring construction functor and its second entry the coefficient ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='x^ZZ * QQ^y', coefficient_ring=QQ)
+>>> A.construction()
+(AsymptoticRing<x^ZZ * QQ^y * Signs^y>, Rational Field)
+
+See also
+
+Asymptotic Ring, AsymptoticRing, AsymptoticRingFunctor.
+
+create_summand(type, data=None, **kwds)
+Create a simple asymptotic expansion consisting of a single summand.
+
+INPUT:
+
+-
+type – ‘O’ or ‘exact’
+
+-
+data – the element out of which a summand has to be created
+
+-
+growth – an element of the growth_group()
+
+-
+coefficient – an element of the coefficient_ring()
+
+Note
+
+Either growth and coefficient or data have to be specified.
+
+OUTPUT: an asymptotic expansion
+
+Note
+
+This method calls the factory TermMonoid with the appropriate arguments.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> R.create_summand('O', x**Integer(2))
+O(x^2)
+>>> R.create_summand('exact', growth=x**Integer(456), coefficient=Integer(123))
+123*x^456
+>>> R.create_summand('exact', data=Integer(12)*x**Integer(13))
+12*x^13
+
+property default_prec
+The default precision of this asymptotic ring.
+
+This is the parameter used to determine how many summands are kept before truncating an infinite series (which occur when inverting asymptotic expansions).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> AR.default_prec
+20
+>>> AR = AsymptoticRing('x^ZZ', ZZ, default_prec=Integer(123))
+>>> AR.default_prec
+123
+
+gen(n=0)
+Return the n-th generator of this asymptotic ring.
+
+INPUT:
+
+-
+n – (default: \(0\)) a nonnegative integer
+
+OUTPUT: an asymptotic expansion
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> R.gen()
+x
+
+gens()
+Return a tuple with generators of this asymptotic ring.
+
+OUTPUT: a tuple of asymptotic expansions
+
+Note
+
+Generators do not necessarily exist. This depends on the underlying growth group. For example, monomial growth groups have a generator, and exponential growth groups do not.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ, names=('x',)); (x,) = AR._first_ngens(1)
+>>> AR.gens()
+(x,)
+>>> B = AsymptoticRing(growth_group='y^ZZ * z^ZZ', coefficient_ring=QQ, names=('y', 'z',)); (y, z,) = B._first_ngens(2)
+>>> B.gens()
+(y, z)
+
+property growth_group
+The growth group of this asymptotic ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> AR.growth_group
+Growth Group x^ZZ
+
+See also
+
+(Asymptotic) Growth Groups
+
+ngens()
+Return the number of generators of this asymptotic ring.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ, names=('x',)); (x,) = AR._first_ngens(1)
+>>> AR.ngens()
+1
+
+some_elements()
+Return some elements of this term monoid.
+
+See TestSuite for a typical use case.
+
+OUTPUT: an iterator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from itertools import islice
+>>> A = AsymptoticRing(growth_group='z^QQ', coefficient_ring=ZZ)
+>>> tuple(islice(A.some_elements(), int(Integer(10))))
+(z^(3/2) + O(z^(1/2)),
+ O(z^(1/2)),
+ z^(3/2) + O(z^(-1/2)),
+ -z^(3/2) + O(z^(1/2)),
+ O(z^(-1/2)),
+ O(z^2),
+ z^6 + O(z^(1/2)),
+ -z^(3/2) + O(z^(-1/2)),
+ O(z^2),
+ z^(3/2) + O(z^(-2)))
+
+term_monoid(type)
+Return the term monoid of this asymptotic ring of specified type.
+
+INPUT:
+
+-
+type – 'O' or 'exact', or an instance of an existing term monoid. See TermMonoidFactory for more details.
+
+OUTPUT:
+
+A term monoid object derived from GenericTermMonoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> AR.term_monoid('exact')
+Exact Term Monoid x^ZZ with coefficients in Integer Ring
+>>> AR.term_monoid('O')
+O-Term Monoid x^ZZ with implicit coefficients in Integer Ring
+>>> AR.term_monoid(AR.term_monoid('exact'))
+Exact Term Monoid x^ZZ with coefficients in Integer Ring
+
+property term_monoid_factory
+The term monoid factory of this asymptotic ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AR = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=ZZ)
+>>> AR.term_monoid_factory
+Term Monoid Factory 'sage.rings.asymptotic.term_monoid.DefaultTermMonoidFactory'
+
+See also
+
+(Asymptotic) Term Monoids
+
+variable_names()
+Return the names of the variables.
+
+OUTPUT: a tuple of strings
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AsymptoticRing(growth_group='x^ZZ * QQ^y', coefficient_ring=QQ)
+>>> A.variable_names()
+('x', 'y')
+
+class sage.rings.asymptotic.asymptotic_ring.AsymptoticRingFunctor(growth_group, default_prec=None, category=None, term_monoid_factory=None, locals=None, cls=None)
+Bases: ConstructionFunctor
+
+A construction functor for asymptotic rings.
+
+INPUT:
+
+-
+growth_group – a partially ordered group (see AsymptoticRing or (Asymptotic) Growth Groups for details).
+
+-
+default_prec – None (default) or integer
+
+-
+category – None (default) or a category
+
+-
+cls – AsymptoticRing (default) or a derived class
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AsymptoticRing(growth_group='x^ZZ', coefficient_ring=QQ).construction()  # indirect doctest
+(AsymptoticRing<x^ZZ>, Rational Field)
+
+See also
+
+Asymptotic Ring, AsymptoticRing, sage.rings.asymptotic.growth_group.AbstractGrowthGroupFunctor, sage.rings.asymptotic.growth_group.ExponentialGrowthGroupFunctor, sage.rings.asymptotic.growth_group.MonomialGrowthGroupFunctor, sage.categories.pushout.ConstructionFunctor.
+
+merge(other)
+Merge this functor with other if possible.
+
+INPUT:
+
+-
+other – a functor
+
+OUTPUT: a functor or None
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = AsymptoticRing(growth_group='x^ZZ', coefficient_ring=QQ)
+>>> Y = AsymptoticRing(growth_group='y^ZZ', coefficient_ring=QQ)
+>>> F_X = X.construction()[Integer(0)]
+>>> F_Y = Y.construction()[Integer(0)]
+>>> F_X.merge(F_X)
+AsymptoticRing<x^ZZ>
+>>> F_X.merge(F_Y)
+AsymptoticRing<x^ZZ * y^ZZ>
+
+rank=13
+
+exception sage.rings.asymptotic.asymptotic_ring.NoConvergenceError
+Bases: RuntimeError
+
+A special RuntimeError which is raised when an algorithm does not converge/stop.

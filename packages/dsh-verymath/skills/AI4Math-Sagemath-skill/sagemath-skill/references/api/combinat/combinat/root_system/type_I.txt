@@ -1,0 +1,77 @@
+Root system data for type I
+
+class sage.combinat.root_system.type_I.CartanType(n)
+Bases: CartanType_standard_finite, CartanType_simple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ct = CartanType(['I',Integer(5)])
+>>> ct
+['I', 5]
+>>> ct._repr_(compact = True)
+'I5'
+>>> ct.rank()
+2
+>>> ct.index_set()
+(1, 2)
+
+>>> ct.is_irreducible()
+True
+>>> ct.is_finite()
+True
+>>> ct.is_affine()
+False
+>>> ct.is_crystallographic()
+False
+>>> ct.is_simply_laced()
+False
+
+coxeter_diagram()
+Return the Coxeter matrix for this type.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ct = CartanType(['I', Integer(4)])
+>>> ct.coxeter_diagram()                                                  # needs sage.graphs
+Graph on 2 vertices
+>>> ct.coxeter_diagram().edges(sort=True)                                 # needs sage.graphs
+[(1, 2, 4)]
+>>> ct.coxeter_matrix()                                                   # needs sage.graphs
+[1 4]
+[4 1]
+
+coxeter_number()
+Return the Coxeter number associated with self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(['I',Integer(3)]).coxeter_number()
+3
+>>> CartanType(['I',Integer(12)]).coxeter_number()
+12
+
+index_set()
+Type \(I_2(p)\) is indexed by \(\{1,2\}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(['I', Integer(5)]).index_set()
+(1, 2)
+
+rank()
+Type \(I_2(p)\) is of rank 2.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(['I', Integer(5)]).rank()
+2

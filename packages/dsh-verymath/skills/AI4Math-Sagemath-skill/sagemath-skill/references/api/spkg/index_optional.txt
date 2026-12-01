@@ -1,0 +1,440 @@
+Mathematics
+
+-
+4ti2: Algebraic, geometric and combinatorial problems on linear spaces
+
+-
+admcycles: Computation in the tautological ring of the moduli space of curves
+
+-
+benzene: Generate fusenes and benzenoids with a given number of faces
+
+-
+bliss: Computing automorphism groups and canonical forms of graphs
+
+-
+buckygen: Efficient generation of nonisomorphic fullerenes
+
+-
+cbc: COIN-OR branch and cut solver for mixed-integer programs
+
+-
+clarabel: Clarabel Conic Interior Point Solver for Rust / Python
+
+-
+coxeter3: Library for Coxeter groups, Bruhat ordering, Kazhdan-Lusztig polynomials
+
+-
+csdp: Solver for semidefinite programs
+
+-
+cunningham_tables: List of the prime numbers occuring in the Cunningham table
+
+-
+cvxpy: Domain-specific language for modeling convex optimization problems in Python
+
+-
+cylp: Python interface for CLP, CBC, and CGL
+
+-
+database_cremona_ellcurve: Database of elliptic curves
+
+-
+database_cubic_hecke: Ivan Marin’s representations of the cubic Hecke algebra
+
+-
+database_jones_numfield: Table of number fields
+
+-
+database_knotinfo: Content of the KnotInfo and LinkInfo databases as lists of dictionaries
+
+-
+database_kohel: Database of modular and Hilbert polynomials
+
+-
+database_mutation_class: Database of exceptional mutation classes of quivers
+
+-
+database_odlyzko_zeta: Table of zeros of the Riemann zeta function
+
+-
+database_stein_watkins: Database of elliptic curves (full version)
+
+-
+database_stein_watkins_mini: Database of elliptic curves (small version)
+
+-
+database_symbolic_data: Database from the SymbolicData project
+
+-
+dsdp: Semidefinite programming solver
+
+-
+e_antic: Real embedded number fields
+
+-
+ecos_python: Embedded Cone Solver (Python wrapper)
+
+-
+fricas: A general purpose computer algebra system
+
+-
+frobby: Computations on monomial ideals
+
+-
+gap_jupyter: Jupyter kernel for GAP
+
+-
+gap_packages: A collection of GAP packages
+
+-
+giac: A general purpose computer algebra system
+
+-
+glucose: A SAT solver
+
+-
+gp2c: A compiler for translating GP routines to C
+
+-
+igraph: A library for creating and manipulating graphs
+
+-
+isl: Sets and relations of integer points bounded by affine constraints
+
+-
+jupymake: A Python wrapper for the polymake shell
+
+-
+kenzo: Construct topological spaces and compute homology groups
+
+-
+kissat: SAT solver
+
+-
+latte_int: Count lattice points, compute volumes, and integrate over convex polytopes
+
+-
+libnauty: Find automorphism groups of graphs, generate non-isomorphic graphs (callable library)
+
+-
+libsemigroups: Library for semigroups and monoids
+
+-
+lidia: A library for computational number theory
+
+-
+lrslib: Reverse search algorithm for vertex enumeration and convex hull problems
+
+-
+mathics: General-purpose computer algebra system
+
+-
+matroid_database: Python interface to matroid database
+
+-
+mcqd: An exact algorithm for finding a maximum clique in an undirected graph
+
+-
+meataxe: Library for computing with modular representations
+
+-
+modular_resolution: Modular cohomology rings of finite groups
+
+-
+mpfrcx: Arithmetic of univariate polynomials over arbitrary precision real or complex numbers
+
+-
+msolve: Multivariate polynomial system solver
+
+-
+normaliz: Computations in affine monoids, vector configurations, lattice polytopes, and rational cones
+
+-
+ore_algebra: Ore algebra
+
+-
+osqp_python: The Operator Splitting QP Solver (Python wrapper)
+
+-
+p_group_cohomology: Modular cohomology rings of finite groups
+
+-
+papilo: Parallel presolve for integer and linear optimization
+
+-
+pari_elldata: PARI data package for elliptic curves
+
+-
+pari_galpol: PARI data package for polynomials defining Galois extensions of the rationals
+
+-
+pari_jupyter: Jupyter kernel for PARI/GP
+
+-
+pari_nftables: PARI data package for number fields
+
+-
+pari_seadata: PARI data package needed by ellap for large primes (full version)
+
+-
+phitigra: Graph editor for SageMath/Jupyter
+
+-
+plantri: Generate non-isomorphic sphere-embdedded graphs
+
+-
+polymake: Computations with polyhedra, fans, simplicial complexes, matroids, graphs, tropical hypersurfaces
+
+-
+polytopes_db_4d: Database of 4-dimensional reflexive polytopes
+
+-
+pycosat: SAT solver picosat with Python bindings
+
+-
+pycryptosat: Python module of cryptominisat
+
+-
+pynormaliz: Python bindings for the normaliz library
+
+-
+pyscipopt: Python interface and modeling environment for SCIP
+
+-
+pysingular: A basic Python interface to Singular
+
+-
+python_igraph: Python bindings for igraph
+
+-
+qdldl_python: QDLDL, a free LDL factorization routine (Python wrapper)
+
+-
+qepcad: Quantifier elimination by partial cylindrical algebraic decomposition
+
+-
+r: A free software environment for statistical computing and graphics
+
+-
+rubiks: Programs for Rubik’s cube
+
+-
+saclib: Computations with real algebraic numbers
+
+-
+sage_flatsurf: Flat surfaces in SageMath
+
+-
+sage_numerical_backends_coin: COIN-OR backend for Sage MixedIntegerLinearProgram
+
+-
+sage_numerical_backends_cplex: Cplex backend for Sage MixedIntegerLinearProgram
+
+-
+sage_numerical_backends_gurobi: Gurobi backend for Sage MixedIntegerLinearProgram
+
+-
+sbcl: a lisp compiler and runtime system
+
+-
+scip: Mixed integer programming solver
+
+-
+scip_sdp: Mixed integer semidefinite programming plugin for SCIP
+
+-
+scs: Splitting conic solver
+
+-
+semigroups: An optional GAP package
+
+-
+singular_jupyter: Jupyter kernel for Singular
+
+-
+sirocco: Compute topologically certified root continuation of bivariate polynomials
+
+-
+slabbe: Sébastien Labbé’s Research code
+
+-
+snappy: Topology and geometry of 3-manifolds, with a focus on hyperbolic structures
+
+-
+soplex: Linear optimization solver using the revised simplex method
+
+-
+surface_dynamics: dynamics on surfaces (measured foliations, interval exchange transformation, Teichmüller flow, etc)
+
+-
+symengine: A C++ symbolic manipulation library
+
+-
+symengine_py: Python wrappers for SymEngine
+
+-
+tdlib: Algorithms for computing tree decompositions of graphs
+
+-
+tides: Integration of ODEs
+
+-
+topcom: Compute triangulations of point configurations and oriented matroids
+
+Front-end, graphics, document preparation
+
+-
+dot2tex: Create PGF/TikZ commands from Graphviz output
+
+-
+graphviz: Graph visualization software
+
+-
+jmol: Java viewer for chemical structures in 3D
+
+-
+jupyter_jsmol: JSmol viewer widget for Jupyter
+
+-
+pandoc: A document converter
+
+-
+pdf2svg: PDF to SVG convertor
+
+-
+pygraphviz: Python interface to Graphviz
+
+-
+rst2ipynb: Convert reStructuredText files to Jupyter notebooks
+
+-
+texlive: A comprehensive TeX system
+
+Other dependencies
+
+-
+_bootstrap: Represents system packages required for running the top-level bootstrap script
+
+-
+_develop: Represents system packages recommended for development
+
+-
+_recommended: Represents system packages recommended for additional functionality
+
+-
+_sagemath: Downstream package of Sage in distributions
+
+-
+auditwheel_or_delocate: Repair wheels on Linux or macOS
+
+-
+biopython: Tools for computational molecular biology
+
+-
+ccache: A compiler cache
+
+-
+d3js: JavaScript library for manipulating documents based on data
+
+-
+ffmpeg: ffmpeg video converter
+
+-
+free_fonts: a free family of scalable outline fonts
+
+-
+gdb: The GNU Project debugger
+
+-
+git: Version control system
+
+-
+github_cli: Command-line interface for GitHub
+
+-
+gitpython: GitPython is a python library used to interact with Git repositories
+
+-
+highspy: Python interface to HiGHS optimizer
+
+-
+imagemagick: A collection of tools and libraries for many image file formats
+
+-
+joblib: Lightweight pipelining with Python functions
+
+-
+khoca: Khoca as pip installable package
+
+-
+libgraphviz: Graph visualization software (callable library)
+
+-
+libjpeg: JPEG image support
+
+-
+libogg: Library for the Ogg multimedia container format
+
+-
+libxml2: XML parser and toolkit
+
+-
+llvm: The LLVM Compiler Infrastructure, including the Clang C/C++/Objective-C compiler
+
+-
+nibabel: Access a multitude of neuroimaging data formats
+
+-
+notedown: Create IPython notebooks from markdown
+
+-
+onetbb: oneAPI Threading Building Blocks
+
+-
+pandoc_attributes: A parser and generator for pandoc block attributes
+
+-
+perl_cpan_polymake_prereq: Represents all Perl packages that are prerequisites for polymake
+
+-
+perl_mongodb: A prerequisite for polymake’s PolyDB feature
+
+-
+perl_term_readline_gnu: Perl extension for the GNU Readline/History libraries
+
+-
+pybtex: A BibTeX-compatible bibliography processor in Python
+
+-
+pyppeteer: Headless chrome/chromium automation library
+
+-
+python_flint: Bindings for FLINT and Arb
+
+-
+pyx: Generate PostScript, PDF, and SVG files in Python
+
+-
+regina: Low-dimensional topology: triangulations, knots, links, normal surfaces, angle structures
+
+-
+rpy2_rinterface: Low-level interface from Python to R
+
+-
+rpy2_robjects: High-level interface from Python to R
+
+-
+sqlalchemy: A database abstraction library
+
+-
+texlive_luatex: LuaTeX packages
+
+-
+texttable: Python module for creating simple ASCII tables
+
+-
+valgrind: Memory error detector, call graph generator, runtime profiler
+
+-
+xindy: a general-purpose index processor

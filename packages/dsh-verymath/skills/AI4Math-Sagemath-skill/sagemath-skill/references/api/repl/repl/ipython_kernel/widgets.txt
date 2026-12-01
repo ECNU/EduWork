@@ -1,0 +1,309 @@
+Widgets to be used for the Sage Jupyter notebook
+
+These are all based on widgets from ipywidgets, changing or combining existing widgets.
+
+class sage.repl.ipython_kernel.widgets.EvalText(**kwargs:Any)
+Bases: EvalWidget, Text
+
+A ipywidgets.Text widget which evaluates (using sage_eval()) its contents and applies an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import EvalText
+>>> w = EvalText(value='pi', transform=lambda x: x**Integer(2))
+>>> w
+EvalText(value='pi')
+>>> w.get_interact_value()                                                    # needs sage.symbolic
+pi^2
+
+class sage.repl.ipython_kernel.widgets.EvalTextarea(**kwargs:Any)
+Bases: EvalWidget, Textarea
+
+A ipywidgets.Textarea widget which evaluates (using sage_eval()) its contents and applies an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import EvalTextarea
+>>> w = EvalTextarea(value='pi', transform=lambda x: x**Integer(2))
+>>> w
+EvalTextarea(value='pi')
+>>> w.get_interact_value()                                                    # needs sage.symbolic
+pi^2
+
+class sage.repl.ipython_kernel.widgets.EvalWidget(*args, **kwds)
+Bases: TransformWidget
+
+A mixin class for a widget to evaluate (using sage_eval()) the widget value and possibly transform it like TransformWidget.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from ipywidgets import ToggleButtons
+>>> from sage.repl.ipython_kernel.widgets import EvalWidget
+>>> class EvalToggleButtons(EvalWidget, ToggleButtons): pass
+>>> w = EvalToggleButtons(options=["pi", "e"], transform=lambda x: x+x)
+>>> w
+EvalToggleButtons(options=('pi', 'e'), value='pi')
+>>> w.get_interact_value()                                                    # needs sage.symbolic
+2*pi
+
+get_value()
+Evaluate the bare widget value using sage_eval().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from ipywidgets import Dropdown
+>>> from sage.repl.ipython_kernel.widgets import EvalWidget
+>>> class EvalDropdown(EvalWidget, Dropdown): pass
+>>> w = EvalDropdown(options=["the_answer"], transform=RR)
+>>> w
+EvalDropdown(options=('the_answer',), value='the_answer')
+>>> the_answer = Integer(42)
+>>> w.get_value()
+42
+>>> w.get_interact_value()
+42.0000000000000
+
+class sage.repl.ipython_kernel.widgets.Grid(**kwargs:Any)
+Bases: TransformWidget, HBox, ValueWidget
+
+A square grid of widgets whose value is a list of lists of the values of the individual widgets.
+
+This is usually created using the input_grid() function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from ipywidgets import Text
+>>> from sage.repl.ipython_kernel.widgets import Grid
+>>> w = Grid(Integer(2), Integer(2), lambda i,j: Text(value="%s,%s"%(i,j)))
+>>> w
+Grid(value=[['0,0', '0,1'], ['1,0', '1,1']],
+     children=(Label(value=''),
+               VBox(children=(Text(value='0,0'), Text(value='1,0'))),
+               VBox(children=(Text(value='0,1'), Text(value='1,1')))))
+>>> w.get_interact_value()
+[['0,0', '0,1'], ['1,0', '1,1']]
+
+description
+A trait for unicode strings.
+
+value
+An instance of a Python list.
+
+class sage.repl.ipython_kernel.widgets.HTMLText(**kwargs:Any)
+Bases: HTMLMath
+
+An HTML widget whose description is always empty.
+
+This is used to display arbitrary HTML text in interacts without a label. The text_control() function from SageNB is an alias of HTMLText.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import HTMLText
+>>> w = HTMLText("Hello")
+>>> w.description
+''
+>>> w.description = "text"
+>>> w.description
+''
+
+property description
+Always return empty string.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import HTMLText
+>>> w = HTMLText("Hello")
+>>> w.description
+''
+
+class sage.repl.ipython_kernel.widgets.SageColorPicker(**kwargs:Any)
+Bases: ColorPicker
+
+A color picker widget returning a Sage Color.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import SageColorPicker
+>>> SageColorPicker()
+SageColorPicker(value='black')
+
+get_interact_value()
+Return a Sage Color corresponding to the value of this widget.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import SageColorPicker
+>>> SageColorPicker().get_interact_value()                                # needs sage.plot
+RGB color (0.0, 0.0, 0.0)
+
+class sage.repl.ipython_kernel.widgets.TransformFloatRangeSlider(**kwargs:Any)
+Bases: TransformWidget, FloatRangeSlider
+
+An ipywidgets.FloatRangeSlider widget with an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import TransformFloatRangeSlider
+>>> w = TransformFloatRangeSlider(min=Integer(0), max=Integer(100), value=(Integer(7), Integer(9)),
+...                               transform=lambda x: x[Integer(1)] - x[Integer(0)])
+>>> w
+TransformFloatRangeSlider(value=(7.0, 9.0))
+>>> w.get_interact_value()
+2.0
+
+class sage.repl.ipython_kernel.widgets.TransformFloatSlider(**kwargs:Any)
+Bases: TransformWidget, FloatSlider
+
+A ipywidgets.FloatSlider widget with an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import TransformFloatSlider
+>>> w = TransformFloatSlider(min=Integer(0), max=Integer(100), value=Integer(7), transform=lambda x: sqrt(x))
+>>> w
+TransformFloatSlider(value=7.0)
+>>> w.get_interact_value()                                                    # needs sage.symbolic
+2.6457513110645907
+
+class sage.repl.ipython_kernel.widgets.TransformIntRangeSlider(**kwargs:Any)
+Bases: TransformWidget, IntRangeSlider
+
+An ipywidgets.IntRangeSlider widget with an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import TransformIntRangeSlider
+>>> w = TransformIntRangeSlider(min=Integer(0), max=Integer(100), value=(Integer(7), Integer(9)),
+...                             transform=lambda x: x[Integer(1)] - x[Integer(0)])
+>>> w
+TransformIntRangeSlider(value=(7, 9))
+>>> w.get_interact_value()
+2
+
+class sage.repl.ipython_kernel.widgets.TransformIntSlider(**kwargs:Any)
+Bases: TransformWidget, IntSlider
+
+An ipywidgets.IntSlider widget with an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import TransformIntSlider
+>>> w = TransformIntSlider(min=Integer(0), max=Integer(100), value=Integer(7), transform=lambda x: x**Integer(2))
+>>> w
+TransformIntSlider(value=7)
+>>> w.get_interact_value()
+49
+
+class sage.repl.ipython_kernel.widgets.TransformText(**kwargs:Any)
+Bases: TransformWidget, Text
+
+A ipywidgets.Text widget with an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import TransformText
+>>> w = TransformText(value='hello', transform=lambda x: x + x)
+>>> w
+TransformText(value='hello')
+>>> w.get_interact_value()
+'hellohello'
+
+class sage.repl.ipython_kernel.widgets.TransformTextarea(**kwargs:Any)
+Bases: TransformWidget, Textarea
+
+A ipywidgets.Textarea widget with an optional transformation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.ipython_kernel.widgets import TransformTextarea
+>>> w = TransformTextarea(value='hello', transform=lambda x: x + x)
+>>> w
+TransformTextarea(value='hello')
+>>> w.get_interact_value()
+'hellohello'
+
+class sage.repl.ipython_kernel.widgets.TransformWidget(*args, **kwds)
+Bases: object
+
+A mixin class for a widget to transform the bare widget value for use in interactive functions.
+
+INPUT:
+
+-
+transform – a one-argument function which transforms the value of the widget for use by an interactive function
+
+-
+other arguments are passed to the base class
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from ipywidgets import ToggleButtons
+>>> from sage.repl.ipython_kernel.widgets import TransformWidget
+>>> class TransformToggleButtons(TransformWidget, ToggleButtons): pass
+>>> w = TransformToggleButtons(options=["pi", "e"], transform=lambda x: x + x)
+>>> w
+TransformToggleButtons(options=('pi', 'e'), value='pi')
+>>> w.get_interact_value()
+'pipi'
+
+get_interact_value()
+Return the transformed value of this widget, by calling the transform function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from ipywidgets import Checkbox
+>>> from sage.repl.ipython_kernel.widgets import TransformWidget
+>>> class TransformCheckbox(TransformWidget, Checkbox): pass
+>>> w = TransformCheckbox(value=True, transform=int); w
+TransformCheckbox(value=True)
+>>> w.get_interact_value()
+1
+
+get_value()
+Return self.value.
+
+This is meant to be overridden by sub-classes to change the input of the transform function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from ipywidgets import ColorPicker
+>>> from sage.repl.ipython_kernel.widgets import TransformWidget
+>>> class TransformColorPicker(TransformWidget, ColorPicker): pass
+>>> TransformColorPicker(value='red').get_value()
+'red'

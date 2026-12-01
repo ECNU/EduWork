@@ -1,0 +1,80 @@
+Cycle species
+
+class sage.combinat.species.cycle_species.CycleSpecies(min=None, max=None, weight=None)
+Bases: GenericCombinatorialSpecies, UniqueRepresentation
+
+Return the species of cycles.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = species.CycleSpecies(); C
+Cyclic permutation species
+>>> C.structures([Integer(1),Integer(2),Integer(3),Integer(4)]).list()
+[(1, 2, 3, 4),
+ (1, 2, 4, 3),
+ (1, 3, 2, 4),
+ (1, 3, 4, 2),
+ (1, 4, 2, 3),
+ (1, 4, 3, 2)]
+
+class sage.combinat.species.cycle_species.CycleSpeciesStructure(parent, labels, list)
+Bases: GenericSpeciesStructure
+
+automorphism_group()
+Return the group of permutations whose action on this structure leave it fixed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.CycleSpecies()
+>>> a = P.structures([Integer(1), Integer(2), Integer(3), Integer(4)])[Integer(0)]; a
+(1, 2, 3, 4)
+>>> a.automorphism_group()                                                # needs sage.groups
+Permutation Group with generators [(1,2,3,4)]
+
+Python
+>>> from sage.all import *
+>>> [a.transport(perm) for perm in a.automorphism_group()]                # needs sage.groups
+[(1, 2, 3, 4), (1, 2, 3, 4), (1, 2, 3, 4), (1, 2, 3, 4)]
+
+canonical_label()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.CycleSpecies()
+>>> P.structures(["a","b","c"]).random_element().canonical_label()
+('a', 'b', 'c')
+
+permutation_group_element()
+Return this cycle as a permutation group element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = species.CycleSpecies()
+>>> a = F.structures(["a", "b", "c"])[Integer(0)]; a
+('a', 'b', 'c')
+>>> a.permutation_group_element()                                         # needs sage.groups
+(1,2,3)
+
+transport(perm)
+Return the transport of this structure along the permutation perm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = species.CycleSpecies()
+>>> a = F.structures(["a", "b", "c"])[Integer(0)]; a
+('a', 'b', 'c')
+>>> p = PermutationGroupElement((Integer(1),Integer(2)))                                    # needs sage.groups
+>>> a.transport(p)                                                        # needs sage.groups
+('a', 'c', 'b')
+
+sage.combinat.species.cycle_species.CycleSpecies_class
+alias of CycleSpecies

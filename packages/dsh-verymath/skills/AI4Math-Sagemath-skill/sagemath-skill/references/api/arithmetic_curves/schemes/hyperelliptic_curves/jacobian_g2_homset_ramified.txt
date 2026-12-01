@@ -1,0 +1,11 @@
+Rational point sets of Jacobians of genus-2 curves (ramified case)
+
+AUTHORS:
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_g2_homset_ramified.HyperellipticJacobianHomsetRamified_g2(Y, X, **kwds)
+Bases: HyperellipticJacobianHomsetRamified
+
+Special class to handle optimisations for jacobian homset computations in genus two for hyperlliptic curves with a ramified model

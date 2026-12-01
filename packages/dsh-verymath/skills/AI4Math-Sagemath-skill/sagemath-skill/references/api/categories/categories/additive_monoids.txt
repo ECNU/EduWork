@@ -1,0 +1,73 @@
+Additive monoids
+
+class sage.categories.additive_monoids.AdditiveMonoids(base_category)
+Bases: CategoryWithAxiom_singleton
+
+The category of additive monoids.
+
+An additive monoid is a unital additive semigroup, that is a set endowed with a binary operation \(+\) which is associative and admits a zero (see Wikipedia article Monoid).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.additive_monoids import AdditiveMonoids
+>>> C = AdditiveMonoids(); C
+Category of additive monoids
+>>> C.super_categories()
+[Category of additive unital additive magmas, Category of additive semigroups]
+>>> sorted(C.axioms())
+['AdditiveAssociative', 'AdditiveUnital']
+>>> from sage.categories.additive_semigroups import AdditiveSemigroups
+>>> C is AdditiveSemigroups().AdditiveUnital()
+True
+
+AdditiveCommutative
+alias of CommutativeAdditiveMonoids
+
+AdditiveInverse
+alias of AdditiveGroups
+
+class Homsets(category, *args)
+Bases: HomsetsCategory
+
+extra_super_categories()
+Implement the fact that a homset between two monoids is associative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.additive_monoids import AdditiveMonoids
+>>> AdditiveMonoids().Homsets().extra_super_categories()
+[Category of additive semigroups]
+>>> AdditiveMonoids().Homsets().super_categories()
+[Category of homsets of additive unital additive magmas, Category of additive monoids]
+
+Todo
+
+This could be deduced from AdditiveSemigroups.Homsets.extra_super_categories(). See comment in Objects.SubcategoryMethods.Homsets().
+
+class ParentMethods
+Bases: object
+
+sum(args)
+Return the sum of the elements in args, as an element of self.
+
+INPUT:
+
+-
+args – list (or iterable) of elements of self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = CommutativeAdditiveMonoids().example()
+>>> (a,b,c,d) = S.additive_semigroup_generators()
+>>> S.sum((a,b,a,c,a,b))
+3*a + 2*b + c
+>>> S.sum(())
+0
+>>> S.sum(()).parent() == S
+True

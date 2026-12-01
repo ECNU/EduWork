@@ -1,0 +1,387 @@
+Generating series
+
+This file makes a number of extensions to lazy power series by endowing them with some semantic content for how they’re to be interpreted.
+
+This code is based on the work of Ralf Hemmecke and Martin Rubey’s Aldor-Combinat, which can be found at http://www.risc.uni-linz.ac.at/people/hemmecke/aldor/combinat/index.html. In particular, the relevant section for this file can be found at http://www.risc.uni-linz.ac.at/people/hemmecke/AldorCombinat/combinatse10.html. One notable difference is that we use power-sum symmetric functions as the coefficients of our cycle index series.
+
+class sage.combinat.species.generating_series.CycleIndexSeries(parent, coeff_stream)
+Bases: LazySymmetricFunction
+
+coefficient_cycle_type(t)
+Return the coefficient of a cycle type t in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> from sage.combinat.species.generating_series import CycleIndexSeriesRing
+>>> p = SymmetricFunctions(QQ).power()
+>>> CIS = CycleIndexSeriesRing(QQ)
+>>> f = CIS([Integer(0), p([Integer(1)]), Integer(2)*p([Integer(1),Integer(1)]),Integer(3)*p([Integer(2),Integer(1)])])
+>>> f.coefficient_cycle_type([Integer(1)])
+1
+>>> f.coefficient_cycle_type([Integer(1),Integer(1)])
+2
+>>> f.coefficient_cycle_type([Integer(2),Integer(1)])
+3
+
+count(t)
+Return the number of structures corresponding to a certain cycle type t.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> from sage.combinat.species.generating_series import CycleIndexSeriesRing
+>>> p = SymmetricFunctions(QQ).power()
+>>> CIS = CycleIndexSeriesRing(QQ)
+>>> f = CIS([Integer(0), p([Integer(1)]), Integer(2)*p([Integer(1),Integer(1)]), Integer(3)*p([Integer(2),Integer(1)])])
+>>> f.count([Integer(1)])
+1
+>>> f.count([Integer(1),Integer(1)])
+4
+>>> f.count([Integer(2),Integer(1)])
+6
+
+derivative(n=1)
+Return the species-theoretic \(n\)-th derivative of self.
+
+For a cycle index series \(F (p_{1}, p_{2}, p_{3}, \ldots)\), its derivative is the cycle index series \(F' = D_{p_{1}} F\) (that is, the formal derivative of \(F\) with respect to the variable \(p_{1}\)).
+
+If \(F\) is the cycle index series of a species \(S\) then \(F'\) is the cycle index series of an associated species \(S'\) of \(S\)-structures with a “hole”.
+
+EXAMPLES:
+
+The species \(E\) of sets satisfies the relationship \(E' = E\):
+
+Python
+>>> from sage.all import *
+>>> E = species.SetSpecies().cycle_index_series()                         # needs sage.modules
+>>> E[:Integer(8)] == E.derivative()[:Integer(8)]                                           # needs sage.modules
+True
+
+The species \(C\) of cyclic orderings and the species \(L\) of linear orderings satisfy the relationship \(C' = L\):
+
+Python
+>>> from sage.all import *
+>>> C = species.CycleSpecies().cycle_index_series()                       # needs sage.modules
+>>> L = species.LinearOrderSpecies().cycle_index_series()                 # needs sage.modules
+>>> L[:Integer(8)] == C.derivative()[:Integer(8)]                                           # needs sage.modules
+True
+
+exponential()
+Return the species-theoretic exponential of self.
+
+For a cycle index \(Z_{F}\) of a species \(F\), its exponential is the cycle index series \(Z_{E} \circ Z_{F}\), where \(Z_{E}\) is the ExponentialCycleIndexSeries().
+
+The exponential \(Z_{E} \circ Z_{F}\) is then the cycle index series of the species \(E \circ F\) of “sets of \(F\)-structures”.
+
+EXAMPLES:
+
+Let \(BT\) be the species of binary trees, \(BF\) the species of binary forests, and \(E\) the species of sets. Then we have \(BF = E \circ BT\):
+
+Python
+>>> from sage.all import *
+>>> BT = species.BinaryTreeSpecies().cycle_index_series()                 # needs sage.modules
+>>> BF = species.BinaryForestSpecies().cycle_index_series()               # needs sage.modules
+>>> BT.exponential().isotype_generating_series()[:Integer(8)] == BF.isotype_generating_series()[:Integer(8)]                # needs sage.modules
+True
+
+generating_series()
+Return the generating series of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.PartitionSpecies()
+>>> cis = P.cycle_index_series()                                          # needs sage.modules
+>>> f = cis.generating_series()                                           # needs sage.modules
+>>> f[:Integer(5)]                                                                 # needs sage.modules
+[1, 1, 1, 5/6, 5/8]
+
+isotype_generating_series()
+Return the isotype generating series of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.PermutationSpecies()
+>>> cis = P.cycle_index_series()                                          # needs sage.modules
+>>> f = cis.isotype_generating_series()                                   # needs sage.modules
+>>> f[:Integer(10)]                                                                # needs sage.modules
+[1, 1, 2, 3, 5, 7, 11, 15, 22, 30]
+
+logarithm()
+Return the combinatorial logarithm of self.
+
+For a cycle index \(Z_{F}\) of a species \(F\), its logarithm is the cycle index series \(Z_{\Omega} \circ Z_{F}\), where \(Z_{\Omega}\) is the LogarithmCycleIndexSeries().
+
+The logarithm \(Z_{\Omega} \circ Z_{F}\) is then the cycle index series of the (virtual) species \(\Omega \circ F\) of “connected \(F\)-structures”. In particular, if \(F = E^{+} \circ G\) for \(E^{+}\) the species of nonempty sets and \(G\) some other species, then \(\Omega \circ F = G\).
+
+EXAMPLES:
+
+Let \(G\) be the species of nonempty graphs and \(CG\) be the species of nonempty connected graphs. Then \(G = E^{+} \circ CG\), so \(CG = \Omega \circ G\):
+
+Python
+>>> from sage.all import *
+>>> G = species.SimpleGraphSpecies().cycle_index_series() - Integer(1)             # needs sage.modules
+>>> from sage.combinat.species.generating_series import LogarithmCycleIndexSeries
+>>> CG = LogarithmCycleIndexSeries()(G)                                   # needs sage.modules
+>>> CG.isotype_generating_series()[Integer(0):Integer(8)]                                   # needs sage.modules
+[0, 1, 1, 2, 6, 21, 112, 853]
+
+pointing()
+Return the species-theoretic pointing of self.
+
+For a cycle index \(F\), its pointing is the cycle index series \(F^{\bullet} = p_{1} \cdot F'\).
+
+If \(F\) is the cycle index series of a species \(S\) then \(F^{\bullet}\) is the cycle index series of an associated species \(S^{\bullet}\) of \(S\)-structures with a marked “root”.
+
+EXAMPLES:
+
+The species \(E^{\bullet}\) of “pointed sets” satisfies \(E^{\bullet} = X \cdot E\):
+
+Python
+>>> from sage.all import *
+>>> E = species.SetSpecies().cycle_index_series()                         # needs sage.modules
+>>> X = species.SingletonSpecies().cycle_index_series()                   # needs sage.modules
+>>> E.pointing()[:Integer(8)] == (X*E)[:Integer(8)]                                         # needs sage.modules
+True
+
+class sage.combinat.species.generating_series.CycleIndexSeriesRing(base_ring, sparse=True)
+Bases: LazySymmetricFunctions
+
+Return the ring of cycle index series over R.
+
+This is the ring of formal power series \(\Lambda[x]\), where \(\Lambda\) is the ring of symmetric functions over R in the \(p\)-basis. Its purpose is to house the cycle index series of species (in a somewhat nonstandard notation tailored to Sage): If \(F\) is a species, then the cycle index series of \(F\) is defined to be the formal power series
+
+\[\sum_{n \geq 0} \frac{1}{n!} (\sum_{\sigma \in S_n} \operatorname{fix} F[\sigma] \prod_{z \text{ is a cycle of } \sigma} p_{\text{length of } z}) x^n \in \Lambda_\QQ [x],\]
+where \(\operatorname{fix} F[\sigma]\) denotes the number of fixed points of the permutation \(F[\sigma]\) of \(F[n]\). We notice that this power series is “equigraded” (meaning that its \(x^n\)-coefficient is homogeneous of degree \(n\)). A more standard convention in combinatorics would be to use \(x_i\) instead of \(p_i\), and drop the \(x\) (that is, evaluate the above power series at \(x = 1\)); but this would be more difficult to implement in Sage, as it would be an element of a power series ring in infinitely many variables.
+
+Note that it is just a LazyPowerSeriesRing (whose base ring is \(\Lambda\)) whose elements have some extra methods.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import CycleIndexSeriesRing
+>>> R = CycleIndexSeriesRing(QQ); R                                           # needs sage.modules
+Cycle Index Series Ring over Rational Field
+>>> p = SymmetricFunctions(QQ).p()                                            # needs sage.modules
+>>> R(lambda n: p[n])                                                         # needs sage.modules
+p[] + p[1] + p[2] + p[3] + p[4] + p[5] + p[6] + O^7
+
+Element
+alias of CycleIndexSeries
+
+sage.combinat.species.generating_series.ExponentialCycleIndexSeries()
+Return the cycle index series of the species \(E\) of sets.
+
+This cycle index satisfies
+
+\[Z_{E} = \sum_{n \geq 0} \sum_{\lambda \vdash n} \frac{p_{\lambda}}{z_{\lambda}}.\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import ExponentialCycleIndexSeries
+>>> ExponentialCycleIndexSeries()[:Integer(5)]                                         # needs sage.modules
+[p[], p[1], 1/2*p[1, 1] + 1/2*p[2], 1/6*p[1, 1, 1] + 1/2*p[2, 1]
+ + 1/3*p[3], 1/24*p[1, 1, 1, 1] + 1/4*p[2, 1, 1] + 1/8*p[2, 2]
+ + 1/3*p[3, 1] + 1/4*p[4]]
+
+class sage.combinat.species.generating_series.ExponentialGeneratingSeries(parent, coeff_stream)
+Bases: LazyPowerSeries
+
+A class for ordinary generating series.
+
+Note that it is just a LazyPowerSeries whose elements have some extra methods.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import OrdinaryGeneratingSeriesRing
+>>> R = OrdinaryGeneratingSeriesRing(QQ)
+>>> f = R(lambda n: n)
+>>> f
+z + 2*z^2 + 3*z^3 + 4*z^4 + 5*z^5 + 6*z^6 + O(z^7)
+
+count(n)
+Return the number of structures of size n.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import ExponentialGeneratingSeriesRing
+>>> R = ExponentialGeneratingSeriesRing(QQ)
+>>> f = R(lambda n: Integer(1))
+>>> [f.count(i) for i in range(Integer(7))]
+[1, 1, 2, 6, 24, 120, 720]
+
+counts(n)
+Return the number of structures on a set for size i for each i in range(n).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import ExponentialGeneratingSeriesRing
+>>> R = ExponentialGeneratingSeriesRing(QQ)
+>>> f = R(range(Integer(20)))
+>>> f.counts(Integer(5))
+[0, 1, 4, 18, 96]
+
+functorial_composition(y)
+Return the exponential generating series which is the functorial composition of self with y.
+
+If \(f = \sum_{n=0}^{\infty} f_n \frac{x^n}{n!}\) and \(g = \sum_{n=0}^{\infty} g_n \frac{x^n}{n!}\), then functorial composition \(f \Box g\) is defined as
+
+\[f \Box g = \sum_{n=0}^{\infty} f_{g_n} \frac{x^n}{n!}.\]
+REFERENCES:
+
+-
+Section 2.2 of [BLL1998].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = species.SimpleGraphSpecies()
+doctest:warning...
+DeprecationWarning: combinat.species is superseded by LazyCombinatorialSpecies
+See https://github.com/sagemath/sage/issues/38544 for details.
+>>> g = G.generating_series()
+>>> [g.coefficient(i) for i in range(Integer(10))]
+[1, 1, 1, 4/3, 8/3, 128/15, 2048/45, 131072/315, 2097152/315, 536870912/2835]
+
+>>> E = species.SetSpecies()
+>>> E2 = E.restricted(min=Integer(2), max=Integer(3))
+>>> WP = species.SubsetSpecies()
+>>> P2 = E2*E
+>>> g1 = WP.generating_series()
+>>> g2 = P2.generating_series()
+>>> g1.functorial_composition(g2)[:Integer(10)]
+[1, 1, 1, 4/3, 8/3, 128/15, 2048/45, 131072/315, 2097152/315, 536870912/2835]
+
+class sage.combinat.species.generating_series.ExponentialGeneratingSeriesRing(base_ring)
+Bases: LazyPowerSeriesRing
+
+Return the ring of exponential generating series over R.
+
+Note that it is just a LazyPowerSeriesRing whose elements have some extra methods.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import ExponentialGeneratingSeriesRing
+>>> R = ExponentialGeneratingSeriesRing(QQ); R
+Lazy Taylor Series Ring in z over Rational Field
+>>> [R(lambda n: Integer(1)).coefficient(i) for i in range(Integer(4))]
+[1, 1, 1, 1]
+>>> R(lambda n: Integer(1)).counts(Integer(4))
+[1, 1, 2, 6]
+
+Element
+alias of ExponentialGeneratingSeries
+
+sage.combinat.species.generating_series.LogarithmCycleIndexSeries()
+Return the cycle index series of the virtual species \(\Omega\), the compositional inverse of the species \(E^{+}\) of nonempty sets.
+
+The notion of virtual species is treated thoroughly in [BLL1998]. The specific algorithm used here to compute the cycle index of \(\Omega\) is found in [Labelle2008].
+
+EXAMPLES:
+
+The virtual species \(\Omega\) is ‘properly virtual’, in the sense that its cycle index has negative coefficients:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import LogarithmCycleIndexSeries
+>>> LogarithmCycleIndexSeries()[Integer(0):Integer(4)]                                          # needs sage.modules
+[0, p[1], -1/2*p[1, 1] - 1/2*p[2], 1/3*p[1, 1, 1] - 1/3*p[3]]
+
+Its defining property is that \(\Omega \circ E^{+} = E^{+} \circ \Omega = X\) (that is, that composition with \(E^{+}\) in both directions yields the multiplicative identity \(X\)):
+
+Python
+>>> from sage.all import *
+>>> Eplus = sage.combinat.species.set_species.SetSpecies(min=Integer(1)).cycle_index_series()      # needs sage.modules
+>>> LogarithmCycleIndexSeries()(Eplus)[Integer(0):Integer(4)]                                   # needs sage.modules
+[0, p[1], 0, 0]
+
+class sage.combinat.species.generating_series.OrdinaryGeneratingSeries(parent, coeff_stream)
+Bases: LazyPowerSeries
+
+A class for ordinary generating series.
+
+Note that it is just a LazyPowerSeries whose elements have some extra methods.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import OrdinaryGeneratingSeriesRing
+>>> R = OrdinaryGeneratingSeriesRing(QQ)
+>>> f = R(lambda n: n)
+>>> f
+z + 2*z^2 + 3*z^3 + 4*z^4 + 5*z^5 + 6*z^6 + O(z^7)
+
+count(n)
+Return the number of structures on a set of size n.
+
+INPUT:
+
+-
+n – the size of the set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import OrdinaryGeneratingSeriesRing
+>>> R = OrdinaryGeneratingSeriesRing(QQ)
+>>> f = R(range(Integer(20)))
+>>> f.count(Integer(10))
+10
+
+counts(n)
+Return the number of structures on a set for size i for each i in range(n).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import OrdinaryGeneratingSeriesRing
+>>> R = OrdinaryGeneratingSeriesRing(QQ)
+>>> f = R(range(Integer(20)))
+>>> f.counts(Integer(10))
+[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+class sage.combinat.species.generating_series.OrdinaryGeneratingSeriesRing(base_ring)
+Bases: LazyPowerSeriesRing
+
+Return the ring of ordinary generating series over R.
+
+Note that it is just a LazyPowerSeriesRing whose elements have some extra methods.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.species.generating_series import OrdinaryGeneratingSeriesRing
+>>> R = OrdinaryGeneratingSeriesRing(QQ); R
+Lazy Taylor Series Ring in z over Rational Field
+>>> [R(lambda n: Integer(1)).coefficient(i) for i in range(Integer(4))]
+[1, 1, 1, 1]
+>>> R(lambda n: Integer(1)).counts(Integer(4))
+[1, 1, 1, 1]
+>>> R == loads(dumps(R))
+True
+
+Element
+alias of OrdinaryGeneratingSeries

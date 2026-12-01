@@ -7,6 +7,12 @@ const bundle = (enabled = false) => ({ name, enabled, availability: 'installatio
 const ok = value => ({ ok: true, value })
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r }); return { promise, resolve } }
 
+test('VeryMath is opt-in only when its published package is in the product lock', () => {
+  const name = '@eduwork/dsh-verymath'
+  assert.deepEqual(productOptionalBundlePolicy([]), { optionalBundles: [], disabledByDefaultBundles: [] })
+  assert.deepEqual(productOptionalBundlePolicy([{ name }]), { optionalBundles: [name], disabledByDefaultBundles: [name] })
+})
+
 test('only a locked, retained optional package gets an opt-in policy', () => {
   assert.deepEqual(productOptionalBundlePolicy([{ name: '@eduwork/dsh-annotation' }]), { optionalBundles: ['@eduwork/dsh-annotation'], disabledByDefaultBundles: [] })
   const locks = [{ name }], policy = productOptionalBundlePolicy(locks)

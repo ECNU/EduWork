@@ -1,0 +1,8 @@
+Features for testing the presence of tdlib
+
+class sage.features.tdlib.Tdlib(*args, **kwds)
+Bases: JoinFeature
+
+A Feature describing the presence of the SageMath interface to the tdlib library.
+
+sage.features.tdlib.all_features()

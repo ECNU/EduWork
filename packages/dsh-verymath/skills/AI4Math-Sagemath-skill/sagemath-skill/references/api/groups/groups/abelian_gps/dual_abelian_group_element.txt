@@ -1,0 +1,70 @@
+Elements (characters) of the dual group of a finite Abelian group
+
+To obtain the dual group of a finite Abelian group, use the dual_group() method:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup([Integer(2),Integer(3),Integer(5),Integer(7),Integer(8)], names='abcde')
+>>> F
+Multiplicative Abelian group isomorphic to C2 x C3 x C5 x C7 x C8
+
+>>> Fd = F.dual_group(names='ABCDE'); Fd
+Dual of Abelian Group isomorphic to Z/2Z x Z/3Z x Z/5Z x Z/7Z x Z/8Z
+over Cyclotomic Field of order 840 and degree 192
+
+The elements of the dual group can be evaluated on elements of the original group:
+
+Python
+>>> from sage.all import *
+>>> a,b,c,d,e = F.gens()
+>>> A,B,C,D,E = Fd.gens()
+>>> A*B**Integer(2)*D**Integer(7)
+A*B^2
+>>> A(a)
+-1
+>>> B(b)
+zeta840^140 - 1
+>>> CC(_)     # abs tol 1e-8
+-0.499999999999995 + 0.866025403784447*I
+>>> A(a*b)
+-1
+>>> (A*B*C**Integer(2)*D**Integer(20)*E**Integer(65)).exponents()
+(1, 1, 2, 6, 1)
+>>> B**(-Integer(1))
+B^2
+
+AUTHORS:
+
+-
+David Joyner (2006-07); based on abelian_group_element.py.
+
+-
+David Joyner (2006-10); modifications suggested by William Stein.
+
+-
+Volker Braun (2012-11) port to new Parent base. Use tuples for immutables. Default to cyclotomic base ring.
+
+class sage.groups.abelian_gps.dual_abelian_group_element.DualAbelianGroupElement(parent, exponents)
+Bases: AbelianGroupElementBase
+
+Base class for abelian group elements
+
+word_problem(words)
+This is a rather hackish method and is included for completeness.
+
+The word problem for an instance of DualAbelianGroup as it can for an AbelianGroup. The reason why is that word problem for an instance of AbelianGroup simply calls GAP (which has abelian groups implemented) and invokes “EpimorphismFromFreeGroup” and “PreImagesRepresentative”. GAP does not have duals of abelian groups implemented. So, by using the same name for the generators, the method below converts the problem for the dual group to the corresponding problem on the group itself and uses GAP to solve that.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AbelianGroup(Integer(5),[Integer(3), Integer(5), Integer(5), Integer(7), Integer(8)], names='abcde')
+>>> Gd = G.dual_group(names='abcde')
+>>> a,b,c,d,e = Gd.gens()
+>>> u = a**Integer(3)*b*c*d**Integer(2)*e**Integer(5)
+>>> v = a**Integer(2)*b*c**Integer(2)*d**Integer(3)*e**Integer(3)
+>>> w = a**Integer(7)*b**Integer(3)*c**Integer(5)*d**Integer(4)*e**Integer(4)
+>>> x = a**Integer(3)*b**Integer(2)*c**Integer(2)*d**Integer(3)*e**Integer(5)
+>>> y = a**Integer(2)*b**Integer(4)*c**Integer(2)*d**Integer(4)*e**Integer(5)
+>>> e.word_problem([u,v,w,x,y])                                           # needs sage.libs.gap
+[[b^2*c^2*d^3*e^5, 245]]

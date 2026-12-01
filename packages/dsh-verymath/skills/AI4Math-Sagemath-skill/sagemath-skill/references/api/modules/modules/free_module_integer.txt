@@ -1,0 +1,667 @@
+Discrete subgroups of \(\ZZ^n\)
+
+AUTHORS:
+
+-
+Martin Albrecht (2014-03): initial version
+
+-
+Jan Pöschko (2012-08): some code in this module was taken from Jan Pöschko’s 2012 GSoC project
+
+class sage.modules.free_module_integer.FreeModule_submodule_with_basis_integer(ambient, basis, check=True, echelonize=False, echelonized_basis=None, already_echelonized=False, lll_reduce=True)
+Bases: FreeModule_submodule_with_basis_pid
+
+This class represents submodules of \(\ZZ^n\) with a distinguished basis.
+
+However, most functionality in excess of standard submodules over PID is for these submodules considered as discrete subgroups of \(\ZZ^n\), i.e. as lattices. That is, this class provides functions for computing LLL and BKZ reduced bases for this free module with respect to the standard Euclidean norm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice(sage.crypto.gen_lattice(type='modular', m=Integer(10),
+...                                            seed=Integer(1337), dual=True)); L
+Free module of degree 10 and rank 10 over Integer Ring
+User basis matrix:
+[-1  1  2 -2  0  1  0 -1  2  1]
+[ 1  0  0 -1 -2  1 -2  3 -1  0]
+[ 1  2  0  2 -1  1 -2  2  2  0]
+[ 1  0 -1  0  2  3  0  0 -1 -2]
+[ 1 -3  0  0  2  1 -2 -1  0  0]
+[-3  0 -1  0 -1  2 -2  0  0  2]
+[ 0  0  0  1  0  2 -3 -3 -2 -1]
+[ 0 -1 -4 -1 -1  1  2 -1  0  1]
+[ 1  1 -2  1  1  2  1  1 -2  3]
+[ 2 -1  1  2 -3  2  2  1  0  1]
+>>> L.shortest_vector()
+(-1, 1, 2, -2, 0, 1, 0, -1, 2, 1)
+
+BKZ(*args, **kwds)
+Return a Block Korkine-Zolotareff reduced basis for self.
+
+INPUT:
+
+-
+*args – passed through to sage.matrix.matrix_integer_dense.Matrix_integer_dense.BKZ()
+
+-
+*kwds – passed through to sage.matrix.matrix_integer_dense.Matrix_integer_dense.BKZ()
+
+OUTPUT: integer matrix which is a BKZ-reduced basis for this lattice
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.linbox (o/w timeout)
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> A = sage.crypto.gen_lattice(type='random', n=Integer(1), m=Integer(60), q=Integer(2)**Integer(60), seed=Integer(42))
+>>> L = IntegerLattice(A, lll_reduce=False)
+>>> min(v.norm().n() for v in L.reduced_basis)
+4.17330740711759e15
+>>> L.LLL()
+60 x 60 dense matrix over Integer Ring (use the '.str()' method to see the entries)
+>>> min(v.norm().n() for v in L.reduced_basis)
+5.19615242270663
+>>> L.BKZ(block_size=Integer(10))
+60 x 60 dense matrix over Integer Ring (use the '.str()' method to see the entries)
+>>> min(v.norm().n() for v in L.reduced_basis)
+4.12310562561766
+
+Note
+
+If block_size==L.rank() where L is this lattice, then this function performs Hermite-Korkine-Zolotareff (HKZ) reduction.
+
+HKZ(*args, **kwds)
+Hermite-Korkine-Zolotarev (HKZ) reduce the basis.
+
+A basis \(B\) of a lattice \(L\), with orthogonalized basis \(B^*\) such that \(B = M \cdot B^*\) is HKZ reduced, if and only if, the following properties are satisfied:
+
+-
+The basis \(B\) is size-reduced, i.e., all off-diagonal coefficients of \(M\) satisfy \(|\mu_{i,j}| \leq 1/2\)
+
+-
+The vector \(b_1\) realizes the first minimum \(\lambda_1(L)\).
+
+-
+The projection of the vectors \(b_2, \ldots,b_r\) orthogonally to \(b_1\) form an HKZ reduced basis.
+
+Note
+
+This is realized by calling sage.modules.free_module_integer.FreeModule_submodule_with_basis_integer.BKZ() with block_size==self.rank().
+
+INPUT:
+
+-
+*args – passed through to BKZ()
+
+-
+*kwds – passed through to BKZ()
+
+OUTPUT: integer matrix which is a HKZ-reduced basis for this lattice
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = sage.crypto.gen_lattice(type='random', n=Integer(1), m=Integer(40), q=Integer(2)**Integer(60), seed=Integer(1337), lattice=True)
+>>> L.HKZ()
+40 x 40 dense matrix over Integer Ring (use the '.str()' method to see the entries)
+
+>>> L.reduced_basis[Integer(0)]
+(0, 0, -1, -1, 0, 0, -1, 1, 0, 0, -1, 1, 1, 0, 0, 1, 1, 1, -1, 0, 0, 1, -1, 0, 0, -1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 1, 0, 0, -2)
+
+LLL(*args, **kwds)
+Return an LLL reduced basis for self.
+
+A lattice basis \((b_1, b_2, ..., b_d)\) is \((\delta, \eta)\)-LLL-reduced if the two following conditions hold:
+
+-
+For any \(i > j\), we have \(\lvert \mu_{i, j} \rvert \leq \eta\).
+
+-
+For any \(i < d\), we have \(\delta \lvert b_i^* \rvert^2 \leq \lvert b_{i+1}^* + \mu_{i+1, i} b_i^* \rvert^2\),
+
+where \(\mu_{i,j} = \langle b_i, b_j^* \rangle / \langle b_j^*,b_j^* \rangle\) and \(b_i^*\) is the \(i\)-th vector of the Gram-Schmidt orthogonalisation of \((b_1, b_2, \ldots, b_d)\).
+
+The default reduction parameters are \(\delta = 0.99\) and \(\eta = 0.501\).
+
+The parameters \(\delta\) and \(\eta\) must satisfy: \(0.25 < \delta \leq 1.0\) and \(0.5 \leq \eta < \sqrt{\delta}\). Polynomial time complexity is only guaranteed for \(\delta < 1\). Not every algorithm admits the case \(\delta = 1\).
+
+INPUT:
+
+-
+*args – passed through to sage.matrix.matrix_integer_dense.Matrix_integer_dense.LLL()
+
+-
+**kwds – passed through to sage.matrix.matrix_integer_dense.Matrix_integer_dense.LLL()
+
+OUTPUT: integer matrix which is an LLL-reduced basis for this lattice
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> A = random_matrix(ZZ, Integer(10), Integer(10), x=-Integer(2000), y=Integer(2000))
+>>> while A.rank() < Integer(10):
+...     A = random_matrix(ZZ, Integer(10), Integer(10))
+>>> L = IntegerLattice(A, lll_reduce=False); L
+Free module of degree 10 and rank 10 over Integer Ring
+User basis matrix:
+...
+>>> L.reduced_basis == A
+True
+>>> old = L.reduced_basis[Integer(0)].norm().n()                                   # needs sage.symbolic
+>>> _ = L.LLL()
+>>> new = L.reduced_basis[Integer(0)].norm().n()                                   # needs sage.symbolic
+>>> new <= old                                                            # needs sage.symbolic
+True
+
+approximate_closest_vector(t, delta=None, algorithm='embedding', *args, **kwargs)
+Compute a vector \(w\) in this lattice which is close to the target vector \(t\). The ratio \(\frac{|t-w|}{|t-u|}\), where \(u\) is the closest lattice vector to \(t\), is exponential in the dimension of the lattice.
+
+This will check whether the basis is already \(\delta\)-LLL-reduced and otherwise it will run LLL to make sure that it is. For more information about delta see LLL().
+
+INPUT:
+
+-
+t – the target vector to compute a close vector to
+
+-
+delta – (default: 0.99) the LLL reduction parameter
+
+-
+algorithm – string (default: ‘embedding’):
+
+-
+'embedding' – embeds the lattice in a d+1 dimensional space and seeks short vectors using LLL. This calls LLL twice but is usually still quick.
+
+-
+'nearest_plane' – uses the “NEAREST PLANE” algorithm from [Bab86]
+
+-
+'rounding_off' – uses the “ROUNDING OFF” algorithm from [Bab86]. This yields slightly worse results than the other algorithms but is at least faster than 'nearest_plane'.
+
+-
+*args – passed through to LLL()
+
+-
+**kwds – passed through to LLL()
+
+OUTPUT: the vector \(w\) described above
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])
+>>> L.approximate_closest_vector((-Integer(6), Integer(5)/Integer(3)))
+(-6, 2)
+
+The quality of the approximation depends on delta:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(101), Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(101), Integer(0), Integer(0)],
+...                     [Integer(0), Integer(0), Integer(101), Integer(0)], [-Integer(28), Integer(39), Integer(45), Integer(1)]], lll_reduce=False)
+>>> t = vector([Integer(1337)]*Integer(4))
+>>> L.approximate_closest_vector(t, delta=RealNumber('0.26'))
+(1331, 1324, 1349, 1334)
+>>> L.approximate_closest_vector(t, delta=RealNumber('0.99'))
+(1326, 1349, 1339, 1345)
+>>> L.closest_vector(t)
+(1326, 1349, 1339, 1345)
+
+>>> # Checking that the other algorithms work
+>>> L.approximate_closest_vector(t, algorithm='nearest_plane')
+(1326, 1349, 1339, 1345)
+>>> L.approximate_closest_vector(t, algorithm='rounding_off')
+(1331, 1324, 1349, 1334)
+
+babai(*args, **kwargs)
+Alias for approximate_closest_vector().
+
+closest_vector(t)
+Compute the closest vector in the embedded lattice to a given vector.
+
+INPUT:
+
+-
+t – the target vector to compute the closest vector to
+
+OUTPUT: the vector in the lattice closest to t
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])
+>>> L.closest_vector((-Integer(6), Integer(5)/Integer(3)))
+(-6, 2)
+
+ALGORITHM:
+
+Uses the algorithm from [MV2010].
+
+discriminant()
+Return \(|\det(G)|\), i.e. the absolute value of the determinant of the Gram matrix \(B \cdot B^T\) for any basis \(B\).
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = sage.crypto.gen_lattice(m=Integer(10), seed=Integer(1337), lattice=True)
+>>> L.discriminant()
+214358881
+
+gaussian_heuristic(exact_form=False)
+Computes the Gaussian expected shortest length, also known as the Gaussian heuristic. This estimates the expected norm of the shortest non-zero vector in the lattice. The heuristic is independent of the chosen basis.
+
+INPUT:
+
+-
+exact_form – boolean (default: False); uses exact formulation based on gamma function, instead of using stirling’s approximation
+
+OUTPUT: The Gaussian heuristic described above.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(101), Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(101), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(101), Integer(0)], [-Integer(28), Integer(39), Integer(45), Integer(1)]])
+>>> L.gaussian_heuristic()
+1030301^(1/4)*sqrt(2)*e^(-1/2)/sqrt(pi)
+>>> float(L.gaussian_heuristic()) # rel tol 1e-13
+15.418206247181422
+
+For small \(n\), the exact and approximate forms differ significantly:
+
+Python
+>>> from sage.all import *
+>>> float(L.gaussian_heuristic(exact_form=True)) # rel tol 1e-13
+21.375859827168494
+
+hadamard_ratio(use_reduced_basis=True)
+Computes the normalized Hadamard ratio of the given basis.
+
+The normalized Hadamard ratio of the basis \(B = \left\{ v_1, v_2, \dots, v_n \right\}\) is defined as
+
+\[\mathcal{H}(B) = \left( \dfrac{\det L}{\|v_1\| \|v_2\| \cdots \|v_n\|} \right)^{\frac{1}{n}}\]
+The closer this ratio is to 1, the more orthogonal the basis is.
+
+INPUT:
+
+-
+use_reduced_basis – boolean (default: True); uses reduced basis for computing the ratio
+
+OUTPUT: the ratio described above.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(101), Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(101), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(101), Integer(0)], [-Integer(28), Integer(39), Integer(45), Integer(1)]], lll_reduce=False)
+>>> L.hadamard_ratio()
+4331^(1/8)*(1/4331)^(1/4)
+>>> float(L.hadamard_ratio()) # rel tol 1e-13
+0.351096481348176
+>>> L.LLL()
+[  1  -5   2  18]
+[ -5  25 -10  11]
+[-17 -16 -34  -3]
+[-39  -7  23   5]
+>>> float(L.hadamard_ratio()) # rel tol 1e-13
+0.9933322263147489
+
+is_unimodular()
+Return True if this lattice is unimodular.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])
+>>> L.is_unimodular()
+True
+>>> IntegerLattice([[Integer(2), Integer(0)], [Integer(0), Integer(3)]]).is_unimodular()
+False
+
+property reduced_basis
+This attribute caches the currently best known reduced basis for self, where “best” is defined by the Euclidean norm of the first row vector.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> M = random_matrix(ZZ, Integer(10), Integer(10))
+>>> while M.rank() < Integer(10):
+...     M = random_matrix(ZZ, Integer(10), Integer(10))
+>>> L = IntegerLattice(M, lll_reduce=False)
+>>> L.reduced_basis == M
+True
+
+>>> LLL = L.LLL()
+>>> LLL == L.reduced_basis or bool(LLL[Integer(0)].norm() >= M[Integer(0)].norm())
+True
+
+shortest_vector(update_reduced_basis=True, algorithm='fplll', *args, **kwds)
+Return a shortest vector by solving the Shortest Vector Problem (SVP) exactly.
+
+INPUT:
+
+-
+update_reduced_basis – boolean (default: True); set this flag if the found vector should be used to improve the basis
+
+-
+algorithm – (default: 'fplll') either 'fplll' or 'pari'
+
+-
+*args – passed through to underlying implementation
+
+-
+**kwds – passed through to underlying implementation
+
+OUTPUT: a shortest nonzero vector for this lattice
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> A = sage.crypto.gen_lattice(type='random', n=Integer(1), m=Integer(30), q=Integer(2)**Integer(40), seed=Integer(42))
+>>> L = IntegerLattice(A, lll_reduce=False)
+>>> min(v.norm().n() for v in L.reduced_basis)
+3.64971138300000e9
+
+>>> L.shortest_vector().norm().n()
+3.46410161513775
+
+>>> L = IntegerLattice(A, lll_reduce=False)
+>>> min(v.norm().n() for v in L.reduced_basis)
+3.64971138300000e9
+
+>>> L.shortest_vector(algorithm='pari').norm().n()
+3.46410161513775
+
+>>> L = IntegerLattice(A, lll_reduce=True)
+>>> L.shortest_vector(algorithm='pari').norm().n()
+3.46410161513775
+
+update_reduced_basis(w)
+Inject the vector w and run LLL to update the basis.
+
+INPUT:
+
+-
+w – a vector
+
+OUTPUT: nothing is returned but the internal state is modified
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> A = sage.crypto.gen_lattice(type='random', n=Integer(1), m=Integer(30), q=Integer(2)**Integer(40), seed=Integer(42))
+>>> L = IntegerLattice(A)
+>>> B = L.reduced_basis
+>>> v = L.shortest_vector(update_reduced_basis=False)
+>>> L.update_reduced_basis(v)
+>>> bool(L.reduced_basis[Integer(0)].norm() < B[Integer(0)].norm())
+True
+
+volume()
+Return \(vol(L)\) which is \(\sqrt{\det(B \cdot B^T)}\) for any basis \(B\).
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = sage.crypto.gen_lattice(m=Integer(10), seed=Integer(1337), lattice=True)
+>>> L.volume()
+14641
+
+voronoi_cell(radius=None)
+Compute the Voronoi cell of a lattice, returning a Polyhedron.
+
+INPUT:
+
+-
+radius – (default: automatic determination) radius of ball containing considered vertices
+
+OUTPUT: the Voronoi cell as a Polyhedron instance
+
+The result is cached so that subsequent calls to this function return instantly.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(1), Integer(0)], [Integer(0), Integer(1)]])
+>>> V = L.voronoi_cell()
+>>> V.Vrepresentation()
+(A vertex at (1/2, -1/2),
+ A vertex at (1/2, 1/2),
+ A vertex at (-1/2, 1/2),
+ A vertex at (-1/2, -1/2))
+
+The volume of the Voronoi cell is the square root of the discriminant of the lattice:
+
+Python
+>>> from sage.all import *
+>>> L = IntegerLattice(Matrix(ZZ, Integer(4), Integer(4), [[Integer(0),Integer(0),Integer(1),-Integer(1)], [Integer(1),-Integer(1),Integer(2),Integer(1)],
+...                                      [-Integer(6),Integer(0),Integer(3),Integer(3),], [-Integer(6),-Integer(24),-Integer(6),-Integer(5)]])); L
+Free module of degree 4 and rank 4 over Integer Ring
+User basis matrix:
+[  0   0   1  -1]
+[  1  -1   2   1]
+[ -6   0   3   3]
+[ -6 -24  -6  -5]
+>>> V = L.voronoi_cell()  # long time
+>>> V.volume()            # long time
+678
+>>> sqrt(L.discriminant())
+678
+
+Lattices not having full dimension are handled as well:
+
+Python
+>>> from sage.all import *
+>>> L = IntegerLattice([[Integer(2), Integer(0), Integer(0)], [Integer(0), Integer(2), Integer(0)]])
+>>> V = L.voronoi_cell()
+>>> V.Hrepresentation()
+(An inequality (-1, 0, 0) x + 1 >= 0,
+ An inequality (0, -1, 0) x + 1 >= 0,
+ An inequality (1, 0, 0) x + 1 >= 0,
+ An inequality (0, 1, 0) x + 1 >= 0)
+
+ALGORITHM:
+
+Uses parts of the algorithm from [VB1996].
+
+voronoi_relevant_vectors()
+Compute the embedded vectors inducing the Voronoi cell.
+
+OUTPUT: the list of Voronoi relevant vectors
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice([[Integer(3), Integer(0)], [Integer(4), Integer(0)]])
+>>> L.voronoi_relevant_vectors()
+[(-1, 0), (1, 0)]
+
+sage.modules.free_module_integer.IntegerLattice(basis, lll_reduce=True)
+Construct a new integer lattice from basis.
+
+INPUT:
+
+-
+basis – can be one of the following:
+
+-
+a list of vectors
+
+-
+a matrix over the integers
+
+-
+an element of an absolute order
+
+-
+lll_reduce – boolean (default: True); run LLL reduction on the basis on construction
+
+EXAMPLES:
+
+We construct a lattice from a list of rows:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> IntegerLattice([[Integer(1),Integer(0),Integer(3)], [Integer(0),Integer(2),Integer(1)], [Integer(0),Integer(2),Integer(7)]])
+Free module of degree 3 and rank 3 over Integer Ring
+User basis matrix:
+[-2  0  0]
+[ 0  2  1]
+[ 1 -2  2]
+
+Sage includes a generator for hard lattices from cryptography:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> A = sage.crypto.gen_lattice(type='modular', m=Integer(10), seed=Integer(1337), dual=True)
+>>> IntegerLattice(A)
+Free module of degree 10 and rank 10 over Integer Ring
+User basis matrix:
+[-1  1  2 -2  0  1  0 -1  2  1]
+[ 1  0  0 -1 -2  1 -2  3 -1  0]
+[ 1  2  0  2 -1  1 -2  2  2  0]
+[ 1  0 -1  0  2  3  0  0 -1 -2]
+[ 1 -3  0  0  2  1 -2 -1  0  0]
+[-3  0 -1  0 -1  2 -2  0  0  2]
+[ 0  0  0  1  0  2 -3 -3 -2 -1]
+[ 0 -1 -4 -1 -1  1  2 -1  0  1]
+[ 1  1 -2  1  1  2  1  1 -2  3]
+[ 2 -1  1  2 -3  2  2  1  0  1]
+
+You can also construct the lattice directly:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> sage.crypto.gen_lattice(type='modular', m=Integer(10), seed=Integer(1337), dual=True, lattice=True)
+Free module of degree 10 and rank 10 over Integer Ring
+User basis matrix:
+[-1  1  2 -2  0  1  0 -1  2  1]
+[ 1  0  0 -1 -2  1 -2  3 -1  0]
+[ 1  2  0  2 -1  1 -2  2  2  0]
+[ 1  0 -1  0  2  3  0  0 -1 -2]
+[ 1 -3  0  0  2  1 -2 -1  0  0]
+[-3  0 -1  0 -1  2 -2  0  0  2]
+[ 0  0  0  1  0  2 -3 -3 -2 -1]
+[ 0 -1 -4 -1 -1  1  2 -1  0  1]
+[ 1  1 -2  1  1  2  1  1 -2  3]
+[ 2 -1  1  2 -3  2  2  1  0  1]
+
+We construct an ideal lattice from an element of an absolute order:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.number_field
+>>> K = CyclotomicField(Integer(17), names=('a',)); (a,) = K._first_ngens(1)
+>>> O = K.ring_of_integers()
+>>> f = O(-a**Integer(15) + a**Integer(13) + Integer(4)*a**Integer(12) - Integer(12)*a**Integer(11) - Integer(256)*a**Integer(10) + a**Integer(9) - a**Integer(7)
+...       - Integer(4)*a**Integer(6) + a**Integer(5) + Integer(210)*a**Integer(4) + Integer(2)*a**Integer(3) - Integer(2)*a**Integer(2) + Integer(2)*a - Integer(2))
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> IntegerLattice(f)
+Free module of degree 16 and rank 16 over Integer Ring
+User basis matrix:
+[  -2    2   -2    2  210    1   -4   -1    0    1 -256  -12    4    1    0   -1]
+[  33   48   44   48  256 -209   28   51   45   49   -1   35   44   48   44   48]
+[   1   -1    3   -1    3  211    2   -3    0    1    2 -255  -11    5    2    1]
+[-223   34   50   47  258    0   29   45   46   47    2  -11   33   48   44   48]
+[ -13   31   46   42   46   -2 -225   32   48   45  256   -2   27   43   44   45]
+[ -16   33   42   46  254    1  -19   32   44   45    0  -13 -225   32   48   45]
+[ -15 -223   30   50  255    1  -20   32   42   47   -2  -11  -15   33   44   44]
+[ -11  -11   33   48  256    3  -17 -222   32   53    1   -9  -14   35   44   48]
+[ -12  -13   32   45  257    0  -16  -13   32   48   -1  -10  -14 -222   31   51]
+[  -9  -13 -221   32   52    1  -11  -12   33   46  258    1  -15  -12   33   49]
+[  -5   -2   -1    0 -257  -13    3    0   -1   -2   -1   -3    1   -3    1  209]
+[ -15  -11  -15   33  256   -1  -17  -14 -225   33    4  -12  -13  -14   31   44]
+[  11   11   11   11 -245   -3   17   10   13  220   12    5   12    9   14  -35]
+[ -18  -15  -20   29  250   -3  -23  -16  -19   30   -4  -17  -17  -17 -229   28]
+[ -15  -11  -15 -223  242    5  -18  -12  -16   34   -2  -11  -15  -11  -15   33]
+[ 378  120   92  147  152  462  136   96   99  144  -52  412  133   91 -107  138]
+
+We construct \(\ZZ^n\):
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> IntegerLattice(ZZ**Integer(10))
+Free module of degree 10 and rank 10 over Integer Ring
+User basis matrix:
+[1 0 0 0 0 0 0 0 0 0]
+[0 1 0 0 0 0 0 0 0 0]
+[0 0 1 0 0 0 0 0 0 0]
+[0 0 0 1 0 0 0 0 0 0]
+[0 0 0 0 1 0 0 0 0 0]
+[0 0 0 0 0 1 0 0 0 0]
+[0 0 0 0 0 0 1 0 0 0]
+[0 0 0 0 0 0 0 1 0 0]
+[0 0 0 0 0 0 0 0 1 0]
+[0 0 0 0 0 0 0 0 0 1]
+
+Sage also interfaces with fpylll’s lattice generator:
+
+Python
+>>> from sage.all import *
+>>> # needs fpylll
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> from fpylll import IntegerMatrix
+>>> A = IntegerMatrix.random(Integer(8), "simdioph", bits=Integer(20), bits2=Integer(10))
+>>> A = A.to_matrix(matrix(ZZ, Integer(8), Integer(8)))
+>>> IntegerLattice(A, lll_reduce=False)
+Free module of degree 8 and rank 8 over Integer Ring
+User basis matrix:
+[   1024  829556  161099   11567  521155  769480  639201  689979]
+[      0 1048576       0       0       0       0       0       0]
+[      0       0 1048576       0       0       0       0       0]
+[      0       0       0 1048576       0       0       0       0]
+[      0       0       0       0 1048576       0       0       0]
+[      0       0       0       0       0 1048576       0       0]
+[      0       0       0       0       0       0 1048576       0]
+[      0       0       0       0       0       0       0 1048576]
+
+We construct a large lattice, this lattice will not be constructible if echelon form was also being computed:
+
+Python
+>>> from sage.all import *
+>>> n = Integer(500)
+>>> q = Integer(65537)
+>>> M = matrix.random(ZZ, n, x=Integer(0), y=q+Integer(1)).augment(q*matrix.identity(n))
+>>> from sage.modules.free_module_integer import IntegerLattice
+>>> L = IntegerLattice(M, lll_reduce=False); L
+Free module of degree 1000 and rank 500 over Integer Ring
+User basis matrix:
+500 x 1000 dense matrix over Integer Ring

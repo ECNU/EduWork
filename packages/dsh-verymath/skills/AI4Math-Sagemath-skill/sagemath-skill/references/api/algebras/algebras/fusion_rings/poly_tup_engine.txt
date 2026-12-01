@@ -1,0 +1,180 @@
+Arithmetic Engine for Polynomials as Tuples
+
+sage.algebras.fusion_rings.poly_tup_engine.apply_coeff_map(eq_tup, coeff_map)
+Apply coeff_map to coefficients.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import apply_coeff_map
+>>> sq = lambda x : x**Integer(2)
+>>> R = PolynomialRing(ZZ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup, _tup_to_poly
+>>> _tup_to_poly(apply_coeff_map(poly_to_tup(x + Integer(2)*y + Integer(3)*z), sq), parent=R)
+x + 4*y + 9*z
+
+sage.algebras.fusion_rings.poly_tup_engine.compute_known_powers(max_degs, val_dict, one)
+Pre-compute powers of known values for efficiency when preparing to substitute into a list of polynomials.
+
+INPUT:
+
+-
+max_deg – an ETuple indicating the maximal degree of each variable
+
+-
+val_dict – dictionary of (var_idx,poly_tup) key-value pairs
+
+-
+poly_tup – tuple of (ETuple,coeff) pairs representing a multivariate polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import compute_known_powers
+>>> R = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> polys = [x**Integer(3) + Integer(1), x**Integer(2)*y + z**Integer(3), y**Integer(2) - Integer(3)*y]
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup
+>>> known_val = { Integer(0) : poly_to_tup(R(-Integer(1))), Integer(2) : poly_to_tup(y**Integer(2)) }
+>>> from sage.algebras.fusion_rings.poly_tup_engine import get_variables_degrees
+>>> max_deg = get_variables_degrees([poly_to_tup(p) for p in polys], Integer(3))
+>>> compute_known_powers(max_deg, known_val, R.base_ring().one())
+{0: [(((0, 0, 0), 1),),
+     (((0, 0, 0), -1),),
+     (((0, 0, 0), 1),),
+     (((0, 0, 0), -1),)],
+2: [(((0, 0, 0), 1),),
+    (((0, 2, 0), 1),),
+    (((0, 4, 0), 1),),
+    (((0, 6, 0), 1),)]}
+
+sage.algebras.fusion_rings.poly_tup_engine.constant_coeff(eq_tup, field)
+Return the constant coefficient of the polynomial represented by given tuple.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import constant_coeff
+>>> from sage.rings.polynomial.polydict import ETuple
+>>> poly_tup = ((ETuple([Integer(0), Integer(3), Integer(0)]), Integer(2)), (ETuple([Integer(0), Integer(1), Integer(0)]), -Integer(1)), (ETuple([Integer(0), Integer(0), Integer(0)]), -Integer(2)/Integer(3)))
+>>> constant_coeff(poly_tup, QQ)
+-2/3
+>>> R = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup
+>>> constant_coeff(poly_to_tup(x**Integer(5) + x*y*z - Integer(9)), QQ)
+-9
+
+sage.algebras.fusion_rings.poly_tup_engine.get_variables_degrees(eqns, nvars)
+Find maximum degrees for each variable in equations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import get_variables_degrees
+>>> R = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> polys = [x**Integer(2) + Integer(1), x*y*z**Integer(2) - Integer(4)*x*y, x*z**Integer(3) - Integer(4)/Integer(3)*y + Integer(1)]
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup
+>>> get_variables_degrees([poly_to_tup(p) for p in polys], Integer(3))
+[2, 1, 3]
+
+sage.algebras.fusion_rings.poly_tup_engine.poly_to_tup(poly)
+Convert a polynomial object into the internal representation as tuple of (ETuple exp,NumberFieldElement coeff) pairs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup
+>>> R = PolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> poly_to_tup(x**Integer(2) + Integer(1))
+(((2, 0), 1), ((0, 0), 1))
+>>> poly_to_tup(x**Integer(2)*y**Integer(4) - Integer(4)/Integer(5)*x*y**Integer(2) + Integer(1)/Integer(3) * y)
+(((2, 4), 1), ((1, 2), -4/5), ((0, 1), 1/3))
+
+sage.algebras.fusion_rings.poly_tup_engine.poly_tup_sortkey(eq_tup)
+Return the sortkey of a polynomial represented as a tuple of (ETuple,coeff) pairs with respect to the degree lexicographical term order.
+
+Using this key to sort polynomial tuples results in comparing polynomials term by term (we assume the tuple representation is sorted so that the leading term with respect to the degree reverse lexicographical order comes first). For each term, we first compare degrees, then the monomials themselves. Different polynomials can have the same sortkey.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = CyclotomicField(Integer(20))
+>>> zeta20 = F.gen()
+>>> R = PolynomialRing(F, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_tup_sortkey, poly_to_tup
+>>> p = (zeta20 + Integer(1))*x**Integer(2) + (zeta20**Integer(3) + Integer(6))*x*z + (zeta20**Integer(2) + Integer(7)*zeta20)*z**Integer(2) + (Integer(2)/Integer(3)*zeta20 + Integer(1)/Integer(4))*x + y
+>>> p1 = poly_to_tup(p); p1
+(((2, 0, 0), zeta20 + 1),
+ ((1, 0, 1), zeta20^3 + 6),
+ ((0, 0, 2), zeta20^2 + 7*zeta20),
+ ((1, 0, 0), 2/3*zeta20 + 1/4),
+ ((0, 1, 0), 1))
+>>> poly_tup_sortkey(p1)
+   (2, 0, 2, 2, 0, 1, -2, 1, 2, -2, 2, 1, 0, 1, 1, -1, 1)
+
+sage.algebras.fusion_rings.poly_tup_engine.resize(eq_tup, idx_map, nvars)
+Return a tuple representing a polynomial in a ring with len(sorted_vars) generators.
+
+This method is used for creating polynomial objects with the “right number” of variables for computing Groebner bases of the partitioned equations graph and for adding constraints ensuring certain F-symbols are nonzero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import resize
+>>> from sage.rings.polynomial.polydict import ETuple
+>>> K = CyclotomicField(Integer(56))
+>>> poly_tup = ((ETuple([Integer(0), Integer(3), Integer(0), Integer(2)]), K(Integer(2))), (ETuple([Integer(0), Integer(1), Integer(0), Integer(1)]), K(-Integer(1))), (ETuple([Integer(0), Integer(0), Integer(0), Integer(0)]), K(-Integer(2)/Integer(3))))
+>>> idx_map = {Integer(1): Integer(0), Integer(3): Integer(1)}
+>>> resize(poly_tup, idx_map, Integer(2))
+(((3, 2), 2), ((1, 1), -1), ((0, 0), -2/3))
+
+>>> R = PolynomialRing(K, 'fx', Integer(20))
+>>> R.inject_variables()
+Defining fx0, fx1, fx2, fx3, fx4, fx5, fx6, fx7, fx8, fx9, fx10, fx11, fx12, fx13, fx14, fx15, fx16, fx17, fx18, fx19
+>>> sparse_poly = R(fx0**Integer(2) * fx17 + fx3)
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup, _tup_to_poly
+>>> S = PolynomialRing(K, names=('x', 'y', 'z',)); (x, y, z,) = S._first_ngens(3)
+>>> _tup_to_poly(resize(poly_to_tup(sparse_poly), {Integer(0):Integer(0), Integer(3):Integer(1), Integer(17):Integer(2)}, Integer(3)), parent=S)
+x^2*z + y
+
+sage.algebras.fusion_rings.poly_tup_engine.tup_to_univ_poly(eq_tup, univ_poly_ring)
+Given a tuple of pairs representing a univariate polynomial and a univariate polynomial ring, return a univariate polynomial object.
+
+Each pair in the tuple is assumed to be of the form (ETuple,coeff), where coeff is an element of univ_poly_ring.base_ring().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import tup_to_univ_poly
+>>> from sage.rings.polynomial.polydict import ETuple
+>>> K = CyclotomicField(Integer(56))
+>>> poly_tup = ((ETuple([Integer(0), Integer(3), Integer(0)]), K(Integer(2))), (ETuple([Integer(0), Integer(1), Integer(0)]), K(-Integer(1))), (ETuple([Integer(0), Integer(0), Integer(0)]), K(-Integer(2)/Integer(3))))
+>>> R = K['b']
+>>> tup_to_univ_poly(poly_tup, R)
+2*b^3 - b - 2/3
+
+sage.algebras.fusion_rings.poly_tup_engine.variables(eq_tup)
+Return indices of all variables appearing in eq_tup.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.fusion_rings.poly_tup_engine import variables
+>>> from sage.rings.polynomial.polydict import ETuple
+>>> poly_tup = ((ETuple([Integer(0), Integer(3), Integer(0)]), Integer(2)), (ETuple([Integer(0), Integer(1), Integer(0)]), -Integer(1)), (ETuple([Integer(0), Integer(0), Integer(0)]), -Integer(2)/Integer(3)))
+>>> variables(poly_tup)
+[1]
+>>> from sage.algebras.fusion_rings.poly_tup_engine import poly_to_tup
+>>> R = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> variables(poly_to_tup(x*Integer(2)*y + y**Integer(3) - Integer(4)/Integer(3)*x))
+[0, 1]
+>>> variables(poly_to_tup(R(Integer(1)/Integer(4))))
+[]

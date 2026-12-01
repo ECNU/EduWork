@@ -1,0 +1,56 @@
+gap_jupyter: Jupyter kernel for GAP
+
+Description
+
+Jupyter kernel for GAP
+
+This wrapper-kernel is a Jupyter kernel for the GAP Computer Algebra System based on the same ideas as the bash wrapper kernel.
+
+License
+
+3-Clause BSD License
+
+Upstream Contact
+
+-
+https://github.com/gap-packages/jupyter-gap
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+gap: Groups, Algorithms, Programming - a system for computational discrete algebra
+
+-
+ipython: Interactive computing environment with an enhanced interactive Python shell
+
+Version Information
+
+package-version.txt:
+
+0.9
+
+version_requirements.txt:
+
+gap_jupyter >=0.9
+
+Equivalent System Packages
+
+conda-forge
+$ conda install gap
+
+Fedora/Redhat/CentOS
+$ sudo dnf install gap-pkg-jupyterkernel
+
+See https://repology.org/project/gap-jupyterkernel/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

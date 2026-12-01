@@ -1,0 +1,89 @@
+Index
+
+C | D | E | F | G | M | P | R | S | T | V
+
+C
+
+- codomain() (sage.probability.random_variable.RandomVariable_generic method)
+- correlation() (sage.probability.random_variable.DiscreteRandomVariable method)
+- covariance() (sage.probability.random_variable.DiscreteRandomVariable method)
+- cum_distribution_function() (sage.probability.probability_distribution.RealDistribution method)
+- cum_distribution_function_inv() (sage.probability.probability_distribution.RealDistribution method)
+
+D
+
+- DiscreteProbabilitySpace (class in sage.probability.random_variable)
+- DiscreteRandomVariable (class in sage.probability.random_variable)
+- distribution_function() (sage.probability.probability_distribution.RealDistribution method)
+- domain() (sage.probability.random_variable.ProbabilitySpace_generic method)
+- (sage.probability.random_variable.RandomVariable_generic method)
+
+E
+
+- entropy() (sage.probability.random_variable.DiscreteProbabilitySpace method)
+- expectation() (sage.probability.random_variable.DiscreteRandomVariable method)
+
+F
+
+- field() (sage.probability.random_variable.RandomVariable_generic method)
+- function() (sage.probability.random_variable.DiscreteRandomVariable method)
+
+G
+
+- GeneralDiscreteDistribution (class in sage.probability.probability_distribution)
+- generate_histogram_data() (sage.probability.probability_distribution.ProbabilityDistribution method)
+- generate_histogram_plot() (sage.probability.probability_distribution.ProbabilityDistribution method)
+- get_random_element() (sage.probability.probability_distribution.GeneralDiscreteDistribution method)
+- (sage.probability.probability_distribution.ProbabilityDistribution method)
+- (sage.probability.probability_distribution.RealDistribution method)
+- (sage.probability.probability_distribution.SphericalDistribution method)
+
+M
+
+-  module
+- sage.probability.probability_distribution
+- sage.probability.random_variable
+
+P
+
+- plot() (sage.probability.probability_distribution.RealDistribution method)
+- probability_space() (sage.probability.random_variable.RandomVariable_generic method)
+- ProbabilityDistribution (class in sage.probability.probability_distribution)
+- ProbabilitySpace_generic (class in sage.probability.random_variable)
+
+R
+
+- RandomVariable_generic (class in sage.probability.random_variable)
+- RealDistribution (class in sage.probability.probability_distribution)
+- reset_distribution() (sage.probability.probability_distribution.GeneralDiscreteDistribution method)
+- (sage.probability.probability_distribution.RealDistribution method)
+- (sage.probability.probability_distribution.SphericalDistribution method)
+
+S
+
+-  sage.probability.probability_distribution
+- module
+-  sage.probability.random_variable
+- module
+- set() (sage.probability.random_variable.DiscreteProbabilitySpace method)
+- set_distribution() (sage.probability.probability_distribution.RealDistribution method)
+- set_random_number_generator() (sage.probability.probability_distribution.GeneralDiscreteDistribution method)
+- (sage.probability.probability_distribution.RealDistribution method)
+- (sage.probability.probability_distribution.SphericalDistribution method)
+- set_seed() (sage.probability.probability_distribution.GeneralDiscreteDistribution method)
+- (sage.probability.probability_distribution.RealDistribution method)
+- (sage.probability.probability_distribution.SphericalDistribution method)
+- SphericalDistribution (class in sage.probability.probability_distribution)
+- standard_deviation() (sage.probability.random_variable.DiscreteRandomVariable method)
+
+T
+
+- translation_correlation() (sage.probability.random_variable.DiscreteRandomVariable method)
+- translation_covariance() (sage.probability.random_variable.DiscreteRandomVariable method)
+- translation_expectation() (sage.probability.random_variable.DiscreteRandomVariable method)
+- translation_standard_deviation() (sage.probability.random_variable.DiscreteRandomVariable method)
+- translation_variance() (sage.probability.random_variable.DiscreteRandomVariable method)
+
+V
+
+- variance() (sage.probability.random_variable.DiscreteRandomVariable method)

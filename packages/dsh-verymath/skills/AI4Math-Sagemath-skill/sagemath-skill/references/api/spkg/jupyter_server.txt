@@ -1,0 +1,96 @@
+jupyter_server: The backend (core services, APIs, REST endpoints) to Jupyter web applications
+
+Description
+
+The backend, i.e., core services, APIs, and REST endpoints, to Jupyter web applications.
+
+License
+
+BSD 3-Clause License
+
+Upstream Contact
+
+https://pypi.org/project/jupyter-server/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+anyio: High level compatibility layer for multiple asynchronous event loop implementations
+
+-
+argon2_cffi: The secure Argon2 password hashing algorithm
+
+-
+jinja2: General purpose template engine for Python
+
+-
+jupyter_client: Jupyter protocol implementation and client libraries
+
+-
+jupyter_core: Jupyter core package
+
+-
+jupyter_events: Jupyter Event System library
+
+-
+jupyter_server_terminals: A Jupyter Server Extension Providing Terminals
+
+-
+nbconvert: Converting Jupyter Notebooks
+
+-
+nbformat: The Jupyter Notebook format
+
+-
+overrides: Decorator to automatically detect mismatch when overriding a method
+
+-
+packaging: Core utilities for Python packages
+
+-
+platformdirs: Small Python package for determining appropriate platform-specific dirs, e.g. a “user data dir”
+
+-
+prometheus_client: Python client for the systems monitoring and alerting toolkit Prometheus
+
+-
+pyzmq: Python bindings for the zeromq networking library
+
+-
+send2trash: Send file to trash natively under Mac OS X, Windows and Linux
+
+-
+terminado: Tornado websocket backend for the term.js Javascript terminal emulator library
+
+-
+tornado: Python web framework and asynchronous networking library
+
+-
+traitlets: Traitlets Python configuration system
+
+-
+websocket_client: WebSocket client for Python with low level API options
+
+Version Information
+
+package-version.txt:
+
+2.17.0
+
+version_requirements.txt:
+
+jupyter-server
+
+Equivalent System Packages
+
+(none known)

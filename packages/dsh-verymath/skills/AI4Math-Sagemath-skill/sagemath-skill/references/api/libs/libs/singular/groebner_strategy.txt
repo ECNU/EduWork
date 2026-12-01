@@ -1,0 +1,152 @@
+Singular’s Groebner Strategy Objects
+
+AUTHORS:
+
+-
+Martin Albrecht (2009-07): initial implementation
+
+-
+Michael Brickenstein (2009-07): initial implementation
+
+-
+Hans Schoenemann (2009-07): initial implementation
+
+class sage.libs.singular.groebner_strategy.GroebnerStrategy
+Bases: SageObject
+
+A Wrapper for Singular’s Groebner Strategy Object.
+
+This object provides functions for normal form computations and other functions for Groebner basis computation.
+
+ALGORITHM:
+
+Uses Singular via libSINGULAR
+
+ideal()
+Return the ideal this strategy object is defined for.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import GroebnerStrategy
+>>> P = PolynomialRing(GF(Integer(32003)), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> I = Ideal([x + z, y + z])
+>>> strat = GroebnerStrategy(I)
+>>> strat.ideal()
+Ideal (x + z, y + z) of Multivariate Polynomial Ring in x, y, z over Finite Field of size 32003
+
+normal_form(p)
+Compute the normal form of p with respect to the generators of this object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import GroebnerStrategy
+>>> P = PolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> I = Ideal([x + z, y + z])
+>>> strat = GroebnerStrategy(I)
+>>> strat.normal_form(x*y) # indirect doctest
+z^2
+>>> strat.normal_form(x + Integer(1))
+-z + 1
+
+ring()
+Return the ring this strategy object is defined over.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import GroebnerStrategy
+>>> P = PolynomialRing(GF(Integer(32003)), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> I = Ideal([x + z, y + z])
+>>> strat = GroebnerStrategy(I)
+>>> strat.ring()
+Multivariate Polynomial Ring in x, y, z over Finite Field of size 32003
+
+class sage.libs.singular.groebner_strategy.NCGroebnerStrategy
+Bases: SageObject
+
+A Wrapper for Singular’s Groebner Strategy Object.
+
+This object provides functions for normal form computations and other functions for Groebner basis computation.
+
+ALGORITHM:
+
+Uses Singular via libSINGULAR
+
+ideal()
+Return the ideal this strategy object is defined for.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import NCGroebnerStrategy
+>>> A = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> H = A.g_algebra({y*x:x*y-z, z*x:x*z+Integer(2)*x, z*y:y*z-Integer(2)*y}, names=('x', 'y', 'z',)); (x, y, z,) = H._first_ngens(3)
+>>> I = H.ideal([y**Integer(2), x**Integer(2), z**Integer(2)-H.one()])
+>>> strat = NCGroebnerStrategy(I)
+>>> strat.ideal() == I
+True
+
+normal_form(p)
+Compute the normal form of p with respect to the generators of this object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> H = A.g_algebra({y*x:x*y-z, z*x:x*z+Integer(2)*x, z*y:y*z-Integer(2)*y}, names=('x', 'y', 'z',)); (x, y, z,) = H._first_ngens(3)
+>>> JL = H.ideal([x**Integer(3), y**Integer(3), z**Integer(3) - Integer(4)*z])
+>>> JT = H.ideal([x**Integer(3), y**Integer(3), z**Integer(3) - Integer(4)*z], side='twosided')
+>>> from sage.libs.singular.groebner_strategy import NCGroebnerStrategy
+>>> SL = NCGroebnerStrategy(JL.std())
+>>> ST = NCGroebnerStrategy(JT.std())
+>>> SL.normal_form(x*y**Integer(2))
+x*y^2
+>>> ST.normal_form(x*y**Integer(2))
+y*z
+
+ring()
+Return the ring this strategy object is defined over.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import NCGroebnerStrategy
+>>> A = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> H = A.g_algebra({y*x:x*y-z, z*x:x*z+Integer(2)*x, z*y:y*z-Integer(2)*y}, names=('x', 'y', 'z',)); (x, y, z,) = H._first_ngens(3)
+>>> I = H.ideal([y**Integer(2), x**Integer(2), z**Integer(2)-H.one()])
+>>> strat = NCGroebnerStrategy(I)
+>>> strat.ring() is H
+True
+
+sage.libs.singular.groebner_strategy.unpickle_GroebnerStrategy0(I)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import GroebnerStrategy
+>>> P = PolynomialRing(GF(Integer(32003)), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> I = Ideal([x + z, y + z])
+>>> strat = GroebnerStrategy(I)
+>>> loads(dumps(strat)) == strat # indirect doctest
+True
+
+sage.libs.singular.groebner_strategy.unpickle_NCGroebnerStrategy0(I)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.groebner_strategy import NCGroebnerStrategy
+>>> A = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> H = A.g_algebra({y*x:x*y-z, z*x:x*z+Integer(2)*x, z*y:y*z-Integer(2)*y}, names=('x', 'y', 'z',)); (x, y, z,) = H._first_ngens(3)
+>>> I = H.ideal([y**Integer(2), x**Integer(2), z**Integer(2)-H.one()])
+>>> strat = NCGroebnerStrategy(I)
+>>> loads(dumps(strat)) == strat   # indirect doctest
+True

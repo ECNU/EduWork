@@ -1,0 +1,730 @@
+Classes for Lines, Frames, Rulers, Spheres, Points, Dots, and Text
+
+AUTHORS:
+
+-
+William Stein (2007-12): initial version
+
+-
+William Stein and Robert Bradshaw (2008-01): Many improvements
+
+class sage.plot.plot3d.shapes2.Line(points, thickness=5, corner_cutoff=0.5, arrow_head=False, **kwds)
+Bases: PrimitiveObject
+
+Draw a 3d line joining a sequence of points.
+
+This line has a fixed diameter unaffected by transformations and zooming. It may be smoothed if corner_cutoff<1.
+
+INPUT:
+
+-
+points – list of points to pass through
+
+-
+thickness – (default: 5) diameter of the line
+
+-
+corner_cutoff – (default: 0.5) threshold for smoothing (see corners())
+
+-
+arrow_head – boolean (default: False); if True make this curve into an arrow
+
+The parameter corner_cutoff is a bound for the cosine of the angle made by two successive segments. This angle is close to \(0\) (and the cosine close to 1) if the two successive segments are almost aligned and close to \(\pi\) (and the cosine close to -1) if the path has a strong peak. If the cosine is smaller than the bound (which means a sharper peak) then no smoothing is done.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.shapes2 import Line
+>>> Line([(i*math.sin(i), i*math.cos(i), i/Integer(3)) for i in range(Integer(30))],
+...      arrow_head=True)
+Graphics3d Object
+
+Smooth angles less than 90 degrees:
+
+Python
+>>> from sage.all import *
+>>> Line([(Integer(0),Integer(0),Integer(0)),(Integer(1),Integer(0),Integer(0)),(Integer(2),Integer(1),Integer(0)),(Integer(0),Integer(1),Integer(0))], corner_cutoff=Integer(0))
+Graphics3d Object
+
+Make sure that the corner_cutoff keyword works (Issue #3859):
+
+Python
+>>> from sage.all import *
+>>> N = Integer(11)
+>>> c = RealNumber('0.4')
+>>> sum(Line([(i,Integer(1),Integer(0)), (i,Integer(0),Integer(0)), (i,cos(Integer(2)*pi*i/N), sin(Integer(2)*pi*i/N))],            # needs sage.symbolic
+...          corner_cutoff=c,
+...          color='red' if -cos(Integer(2)*pi*i/N)<=c else 'blue')
+...     for i in range(N+Integer(1)))
+Graphics3d Object
+
+bounding_box()
+Return the lower and upper corners of a 3-D bounding box for self.
+
+This is used for rendering and self should fit entirely within this box. In this case, we return the highest and lowest values of each coordinate among all points.
+
+corners(corner_cutoff=None, max_len=None)
+Figure out where the curve turns too sharply to pretend it is smooth.
+
+INPUT:
+
+-
+corner_cutoff – (default: None) if the cosine of the angle between adjacent line segments is smaller than this bound, then there will be a sharp corner in the path. Otherwise, the path is smoothed. If None, then the default value 0.5 is used.
+
+-
+max_len – (default: None) maximum number of points allowed in a single path. If this is set, this creates corners at smooth points in order to break the path into smaller pieces.
+
+The parameter corner_cutoff is a bound for the cosine of the angle made by two successive segments. This angle is close to \(0\) (and the cosine close to 1) if the two successive segments are almost aligned and close to \(\pi\) (and the cosine close to -1) if the path has a strong peak. If the cosine is smaller than the bound (which means a sharper peak) then there must be a corner.
+
+OUTPUT:
+
+List of points at which to start a new line. This always includes the first point, and never the last.
+
+EXAMPLES:
+
+No corners, always smooth:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.shapes2 import Line
+>>> Line([(Integer(0),Integer(0),Integer(0)),(Integer(1),Integer(0),Integer(0)),(Integer(2),Integer(1),Integer(0)),(Integer(0),Integer(1),Integer(0))], corner_cutoff=-Integer(1)).corners()
+[(0, 0, 0)]
+
+Smooth if the angle is greater than 90 degrees:
+
+Python
+>>> from sage.all import *
+>>> Line([(Integer(0),Integer(0),Integer(0)),(Integer(1),Integer(0),Integer(0)),(Integer(2),Integer(1),Integer(0)),(Integer(0),Integer(1),Integer(0))], corner_cutoff=Integer(0)).corners()
+[(0, 0, 0), (2, 1, 0)]
+
+Every point (corners everywhere):
+
+Python
+>>> from sage.all import *
+>>> Line([(Integer(0),Integer(0),Integer(0)),(Integer(1),Integer(0),Integer(0)),(Integer(2),Integer(1),Integer(0)),(Integer(0),Integer(1),Integer(0))], corner_cutoff=Integer(1)).corners()
+[(0, 0, 0), (1, 0, 0), (2, 1, 0)]
+
+jmol_repr(render_params)
+Return representation of the object suitable for plotting using Jmol.
+
+obj_repr(render_params)
+Return complete representation of the line as an object.
+
+stl_binary_repr(render_params)
+Return an empty list, as this is not useful for STL export.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = line3d([(Integer(1),Integer(2),Integer(3)), (Integer(4),Integer(5),Integer(6))]).translate(-Integer(1), -Integer(2), -Integer(3))
+>>> L.stl_binary_repr(L.default_render_params())
+[]
+
+tachyon_repr(render_params)
+Return representation of the line suitable for plotting using the Tachyon ray tracer.
+
+threejs_repr(render_params)
+Return representation of the line suitable for plotting with three.js.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = line3d([(Integer(1),Integer(2),Integer(3)), (Integer(4),Integer(5),Integer(6))], thickness=Integer(10), color=(Integer(1),Integer(0),Integer(0)), opacity=RealNumber('0.5'))
+>>> L.threejs_repr(L.default_render_params())
+[('line',
+  {'color': '#ff0000',
+   'linewidth': 10.0,
+   'opacity': 0.5,
+   'points': [(1.0, 2.0, 3.0), (4.0, 5.0, 6.0)]})]
+
+class sage.plot.plot3d.shapes2.Point(center, size=1, **kwds)
+Bases: PrimitiveObject
+
+Create a position in 3-space, represented by a sphere of fixed size.
+
+INPUT:
+
+-
+center – point (3-tuple)
+
+-
+size – (default: 1)
+
+EXAMPLES:
+
+We normally access this via the point3d function. Note that extra keywords are correctly used:
+
+Python
+>>> from sage.all import *
+>>> point3d((Integer(4),Integer(3),Integer(2)),size=Integer(2),color='red',opacity=RealNumber('.5'))
+Graphics3d Object
+
+bounding_box()
+Return the lower and upper corners of a 3-D bounding box for self.
+
+This is used for rendering and self should fit entirely within this box. In this case, we simply return the center of the point.
+
+jmol_repr(render_params)
+Return representation of the object suitable for plotting using Jmol.
+
+obj_repr(render_params)
+Return complete representation of the point as a sphere.
+
+stl_binary_repr(render_params)
+Return an empty list, as this is not useful for STL export.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = point3d((Integer(1),Integer(2),Integer(3))).translate(-Integer(1), -Integer(2), -Integer(3))
+>>> P.stl_binary_repr(P.default_render_params())
+[]
+
+tachyon_repr(render_params)
+Return representation of the point suitable for plotting using the Tachyon ray tracer.
+
+threejs_repr(render_params)
+Return representation of the point suitable for plotting with three.js.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = point3d((Integer(1),Integer(2),Integer(3)), color=(Integer(0),Integer(1),Integer(0)), opacity=RealNumber('0.5'), size=Integer(10))
+>>> P.threejs_repr(P.default_render_params())
+[('point',
+  {'color': '#00ff00', 'opacity': 0.5, 'point': (1.0, 2.0, 3.0), 'size': 10.0})]
+
+sage.plot.plot3d.shapes2.bezier3d(path, opacity=1, color='blue', aspect_ratio=[1,1,1], thickness=2, **options)
+Draw a 3-dimensional bezier path.
+
+Input is similar to bezier_path, but each point in the path and each control point is required to have 3 coordinates.
+
+INPUT:
+
+-
+path – list of curves, which each is a list of points. See further
+detail below
+
+-
+thickness – (default: 2)
+
+-
+color – string ('red', 'green' etc) or a tuple (r, g, b) with r, g, b numbers between 0 and 1
+
+-
+opacity – (default: 1) if less than 1 then is transparent
+
+-
+aspect_ratio – (default: [1,1,1])
+
+The path is a list of curves, and each curve is a list of points. Each point is a tuple (x,y,z).
+
+The first curve contains the endpoints as the first and last point in the list. All other curves assume a starting point given by the last entry in the preceding list, and take the last point in the list as their opposite endpoint. A curve can have 0, 1 or 2 control points listed between the endpoints. In the input example for path below, the first and second curves have 2 control points, the third has one, and the fourth has no control points:
+
+path = [[p1, c1, c2, p2], [c3, c4, p3], [c5, p4], [p5], ...]
+
+In the case of no control points, a straight line will be drawn between the two endpoints. If one control point is supplied, then the curve at each of the endpoints will be tangent to the line from that endpoint to the control point. Similarly, in the case of two control points, at each endpoint the curve will be tangent to the line connecting that endpoint with the control point immediately after or immediately preceding it in the list.
+
+So in our example above, the curve between p1 and p2 is tangent to the line through p1 and c1 at p1, and tangent to the line through p2 and c2 at p2. Similarly, the curve between p2 and p3 is tangent to line(p2,c3) at p2 and tangent to line(p3,c4) at p3. Curve(p3,p4) is tangent to line(p3,c5) at p3 and tangent to line(p4,c5) at p4. Curve(p4,p5) is a straight line.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> path = [[(Integer(0),Integer(0),Integer(0)),(RealNumber('.5'),RealNumber('.1'),RealNumber('.2')),(RealNumber('.75'),Integer(3),-Integer(1)),(Integer(1),Integer(1),Integer(0))],
+...         [(RealNumber('.5'),Integer(1),RealNumber('.2')),(Integer(1),RealNumber('.5'),Integer(0))], [(RealNumber('.7'),RealNumber('.2'),RealNumber('.5'))]]
+>>> b = bezier3d(path, color='green'); b                                      # needs sage.symbolic
+Graphics3d Object
+
+To construct a simple curve, create a list containing a single list:
+
+Python
+>>> from sage.all import *
+>>> path = [[(Integer(0),Integer(0),Integer(0)),(Integer(1),Integer(0),Integer(0)),(Integer(0),Integer(1),Integer(0)),(Integer(0),Integer(1),Integer(1))]]
+>>> curve = bezier3d(path, thickness=Integer(5), color='blue'); curve                  # needs sage.symbolic
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.frame3d(lower_left, upper_right, **kwds)
+Draw a frame in 3-D.
+
+Primarily used as a helper function for creating frames for 3-D graphics viewing.
+
+INPUT:
+
+-
+lower_left – the lower left corner of the frame, as a list, tuple, or vector
+
+-
+upper_right – the upper right corner of the frame, as a list, tuple, or vector
+
+EXAMPLES:
+
+A frame:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.shapes2 import frame3d
+>>> frame3d([Integer(1),Integer(3),Integer(2)],vector([Integer(2),Integer(5),Integer(4)]),color='red')
+Graphics3d Object
+
+This is usually used for making an actual plot:
+
+Python
+>>> from sage.all import *
+>>> y = var('y')                                                              # needs sage.symbolic
+>>> plot3d(sin(x**Integer(2)+y**Integer(2)), (x,Integer(0),pi), (y,Integer(0),pi))                                  # needs sage.symbolic
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.frame_labels(lower_left, upper_right, label_lower_left, label_upper_right, eps=1, **kwds)
+Draw correct labels for a given frame in 3-D.
+
+Primarily used as a helper function for creating frames for 3-D graphics viewing - do not use directly unless you know what you are doing!
+
+INPUT:
+
+-
+lower_left – the lower left corner of the frame, as a list, tuple, or vector
+
+-
+upper_right – the upper right corner of the frame, as a list, tuple, or vector
+
+-
+label_lower_left – the label for the lower left corner of the frame, as a list, tuple, or vector. This label must actually have all coordinates less than the coordinates of the other label.
+
+-
+label_upper_right – the label for the upper right corner of the frame, as a list, tuple, or vector. This label must actually have all coordinates greater than the coordinates of the other label.
+
+-
+eps – (default: 1) a parameter for how far away from the frame to put the labels
+
+EXAMPLES:
+
+We can use it directly:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.shapes2 import frame_labels
+>>> frame_labels([Integer(1),Integer(2),Integer(3)],[Integer(4),Integer(5),Integer(6)],[Integer(1),Integer(2),Integer(3)],[Integer(4),Integer(5),Integer(6)])
+Graphics3d Object
+
+This is usually used for making an actual plot:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> y = var('y')
+>>> P = plot3d(sin(x**Integer(2)+y**Integer(2)), (x,Integer(0),pi), (y,Integer(0),pi))
+>>> a,b = P._rescale_for_frame_aspect_ratio_and_zoom(RealNumber('1.0'),[Integer(1),Integer(1),Integer(1)],Integer(1))
+>>> F = frame_labels(a, b, *P._box_for_aspect_ratio("automatic",a,b))
+>>> F.jmol_repr(F.default_render_params())[Integer(0)]
+[['select atomno = 1', 'color atom  [76,76,76]', 'label "0.0"']]
+
+sage.plot.plot3d.shapes2.line3d(points, thickness=1, radius=None, arrow_head=False, **kwds)
+Draw a 3d line joining a sequence of points.
+
+One may specify either a thickness or radius. If a thickness is specified, this line will have a constant diameter regardless of scaling and zooming. If a radius is specified, it will behave as a series of cylinders.
+
+INPUT:
+
+-
+points – list of at least 2 points
+
+-
+thickness – (default: 1)
+
+-
+radius – (default: None)
+
+-
+arrow_head – (default: False)
+
+-
+color – string ('red', 'green' etc) or a tuple (r, g, b) with r, g, b numbers between 0 and 1
+
+-
+opacity – (default: 1) if less than 1 then is transparent
+
+EXAMPLES:
+
+A line in 3-space:
+
+Python
+>>> from sage.all import *
+>>> line3d([(Integer(1),Integer(2),Integer(3)), (Integer(1),Integer(0),-Integer(2)), (Integer(3),Integer(1),Integer(4)), (Integer(2),Integer(1),-Integer(2))])
+Graphics3d Object
+
+The same line but red:
+
+Python
+>>> from sage.all import *
+>>> line3d([(Integer(1),Integer(2),Integer(3)), (Integer(1),Integer(0),-Integer(2)), (Integer(3),Integer(1),Integer(4)), (Integer(2),Integer(1),-Integer(2))], color='red')
+Graphics3d Object
+
+The points of the line provided as a numpy array:
+
+Python
+>>> from sage.all import *
+>>> import numpy
+>>> line3d(numpy.array([(Integer(1),Integer(2),Integer(3)), (Integer(1),Integer(0),-Integer(2)), (Integer(3),Integer(1),Integer(4)), (Integer(2),Integer(1),-Integer(2))]))
+Graphics3d Object
+
+A transparent thick green line and a little blue line:
+
+Python
+>>> from sage.all import *
+>>> line3d([(Integer(0),Integer(0),Integer(0)), (Integer(1),Integer(1),Integer(1)), (Integer(1),Integer(0),Integer(2))], opacity=RealNumber('0.5'), radius=RealNumber('0.1'),
+...        color='green') + line3d([(Integer(0),Integer(1),Integer(0)), (Integer(1),Integer(0),Integer(2))])
+Graphics3d Object
+
+A Dodecahedral complex of 5 tetrahedra (a more elaborate example from Peter Jipsen):
+
+Python
+>>> from sage.all import *
+>>> def tetra(col):
+...     return line3d([(Integer(0),Integer(0),Integer(1)), (Integer(2)*sqrt(RealNumber('2.'))/Integer(3),Integer(0),-RealNumber('1.')/Integer(3)), (-sqrt(RealNumber('2.'))/Integer(3), sqrt(RealNumber('6.'))/Integer(3),-RealNumber('1.')/Integer(3)),           (-sqrt(RealNumber('2.'))/Integer(3),-sqrt(RealNumber('6.'))/Integer(3),-RealNumber('1.')/Integer(3)), (Integer(0),Integer(0),Integer(1)), (-sqrt(RealNumber('2.'))/Integer(3), sqrt(RealNumber('6.'))/Integer(3),-RealNumber('1.')/Integer(3)),           (-sqrt(RealNumber('2.'))/Integer(3),-sqrt(RealNumber('6.'))/Integer(3),-RealNumber('1.')/Integer(3)), (Integer(2)*sqrt(RealNumber('2.'))/Integer(3),Integer(0),-RealNumber('1.')/Integer(3))],           color=col, thickness=Integer(10), aspect_ratio=[Integer(1),Integer(1),Integer(1)])
+
+>>> from math import pi
+>>> v  = (sqrt(RealNumber('5.'))/Integer(2)-Integer(5)/Integer(6), Integer(5)/Integer(6)*sqrt(RealNumber('3.'))-sqrt(RealNumber('15.'))/Integer(2), sqrt(RealNumber('5.'))/Integer(3))
+>>> t  = acos(sqrt(RealNumber('5.'))/Integer(3))/Integer(2)
+>>> t1 = tetra('blue').rotateZ(t)
+>>> t2 = tetra('red').rotateZ(t).rotate(v,Integer(2)*pi/Integer(5))
+>>> t3 = tetra('green').rotateZ(t).rotate(v,Integer(4)*pi/Integer(5))
+>>> t4 = tetra('yellow').rotateZ(t).rotate(v,Integer(6)*pi/Integer(5))
+>>> t5 = tetra('orange').rotateZ(t).rotate(v,Integer(8)*pi/Integer(5))
+>>> show(t1+t2+t3+t4+t5, frame=False)
+
+sage.plot.plot3d.shapes2.point3d(v, size=5, **kwds)
+Plot a point or list of points in 3d space.
+
+INPUT:
+
+-
+v – a point or list of points
+
+-
+size – (default: 5) size of the point (or points)
+
+-
+color – string ('red', 'green' etc) or a tuple (r, g, b) with r, g, b numbers between 0 and 1
+
+-
+opacity – (default: 1) if less than 1 then is transparent
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sum(point3d((i,i**Integer(2),i**Integer(3)), size=Integer(5)) for i in range(Integer(10)))
+Graphics3d Object
+
+We check to make sure this works with vectors and other iterables:
+
+Python
+>>> from sage.all import *
+>>> pl = point3d([vector(ZZ,(Integer(1), Integer(0), Integer(0))), vector(ZZ,(Integer(0), Integer(1), Integer(0))), (-Integer(1), -Integer(1), Integer(0))])
+>>> print(point(vector((Integer(2),Integer(3),Integer(4)))))
+Graphics3d Object
+
+>>> c = polytopes.hypercube(Integer(3))                                                # needs sage.geometry.polyhedron
+>>> v = c.vertices()[Integer(0)];  v                                                   # needs sage.geometry.polyhedron
+A vertex at (1, -1, -1)
+>>> print(point(v))                                                           # needs sage.geometry.polyhedron
+Graphics3d Object
+
+We check to make sure the options work:
+
+Python
+>>> from sage.all import *
+>>> point3d((Integer(4),Integer(3),Integer(2)), size=Integer(20), color='red', opacity=RealNumber('.5'))
+Graphics3d Object
+
+numpy arrays can be provided as input:
+
+Python
+>>> from sage.all import *
+>>> import numpy
+>>> point3d(numpy.array([Integer(1),Integer(2),Integer(3)]))
+Graphics3d Object
+
+Python
+>>> from sage.all import *
+>>> point3d(numpy.array([[Integer(1),Integer(2),Integer(3)], [Integer(4),Integer(5),Integer(6)], [Integer(7),Integer(8),Integer(9)]]))
+Graphics3d Object
+
+We check that iterators of points are accepted (Issue #13890):
+
+Python
+>>> from sage.all import *
+>>> point3d(iter([(Integer(1),Integer(1),Integer(2)),(Integer(2),Integer(3),Integer(4)),(Integer(3),Integer(5),Integer(8))]), size=Integer(20), color='red')
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.polygon3d(points, opacity=1, color=(0,0,1), **options)
+Draw a polygon in 3d.
+
+INPUT:
+
+-
+points – the vertices of the polygon
+
+Type polygon3d.options for a dictionary of the default options for polygons. You can change this to change the defaults for all future polygons. Use polygon3d.reset() to reset to the default options.
+
+EXAMPLES:
+
+A simple triangle:
+
+Python
+>>> from sage.all import *
+>>> polygon3d([[Integer(0),Integer(2),Integer(0)], [RealNumber('1.5'),Integer(1),Integer(3)], [Integer(3),Integer(0),Integer(0)]])
+Graphics3d Object
+
+Some modern art – a random polygon:
+
+Python
+>>> from sage.all import *
+>>> v = [(randrange(-Integer(5),Integer(5)), randrange(-Integer(5),Integer(5)), randrange(-Integer(5), Integer(5)))
+...      for _ in range(Integer(10))]
+>>> polygon3d(v)
+Graphics3d Object
+
+A bent transparent green triangle:
+
+Python
+>>> from sage.all import *
+>>> polygon3d([[Integer(1), Integer(2), Integer(3)], [Integer(0),Integer(1),Integer(0)], [Integer(1),Integer(0),Integer(1)], [Integer(3),Integer(0),Integer(0)]],
+...           color=(Integer(0),Integer(1),Integer(0)), opacity=RealNumber('0.7'))
+Graphics3d Object
+
+This is the same as using alpha=0.7:
+
+Python
+>>> from sage.all import *
+>>> polygon3d([[Integer(1), Integer(2), Integer(3)], [Integer(0),Integer(1),Integer(0)], [Integer(1),Integer(0),Integer(1)], [Integer(3),Integer(0),Integer(0)]],
+...           color=(Integer(0),Integer(1),Integer(0)), alpha=RealNumber('0.7'))
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.polygons3d(faces, points, opacity=1, color=(0,0,1), **options)
+Draw the union of several polygons in 3d.
+
+Useful to plot a polyhedron as just one IndexFaceSet.
+
+INPUT:
+
+-
+faces – list of faces, every face given by the list of indices of its vertices
+
+-
+points – coordinates of the vertices in the union
+
+EXAMPLES:
+
+Two adjacent triangles:
+
+Python
+>>> from sage.all import *
+>>> f = [[Integer(0),Integer(1),Integer(2)],[Integer(1),Integer(2),Integer(3)]]
+>>> v = [(-Integer(1),Integer(0),Integer(0)),(Integer(0),Integer(1),Integer(1)),(Integer(0),-Integer(1),Integer(1)),(Integer(1),Integer(0),Integer(0))]
+>>> polygons3d(f, v, color='red')
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.ruler(start, end, ticks=4, sub_ticks=4, absolute=False, snap=False, **kwds)
+Draw a ruler in 3-D, with major and minor ticks.
+
+INPUT:
+
+-
+start – the beginning of the ruler, as a list, tuple, or vector
+
+-
+end – the end of the ruler, as a list, tuple, or vector
+
+-
+ticks – (default: 4) the number of major ticks shown on the ruler
+
+-
+sub_ticks – (default: 4) the number of shown subdivisions between each major tick
+
+-
+absolute – boolean (default: False); if True, makes a huge ruler in the direction of an axis
+
+-
+snap – boolean (default: False); if True, snaps to an implied grid
+
+EXAMPLES:
+
+A ruler:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.shapes2 import ruler
+>>> R = ruler([Integer(4), Integer(2), Integer(1)],vector([Integer(3), Integer(3), Integer(2)])); R
+Graphics3d Object
+
+A ruler with some options:
+
+Python
+>>> from sage.all import *
+>>> R = ruler([Integer(4), Integer(2), Integer(1)],vector([Integer(3), Integer(3), Integer(2)]),ticks=Integer(6), sub_ticks=Integer(2), color='red'); R
+Graphics3d Object
+
+The keyword snap makes the ticks not necessarily coincide with the ruler:
+
+Python
+>>> from sage.all import *
+>>> ruler([Integer(4), Integer(2), Integer(1)],vector([Integer(3), Integer(3), Integer(2)]),snap=True)
+Graphics3d Object
+
+The keyword absolute makes a huge ruler in one of the axis directions:
+
+Python
+>>> from sage.all import *
+>>> ruler([Integer(1),Integer(2),Integer(3)],vector([Integer(1),Integer(2),Integer(4)]),absolute=True)
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.ruler_frame(lower_left, upper_right, ticks=4, sub_ticks=4, **kwds)
+Draw a frame made of 3-D rulers, with major and minor ticks.
+
+INPUT:
+
+-
+lower_left – the lower left corner of the frame, as a list, tuple, or vector
+
+-
+upper_right – the upper right corner of the frame, as a list, tuple, or vector
+
+-
+ticks – (default: 4) the number of major ticks shown on each ruler
+
+-
+sub_ticks – (default: 4) the number of shown subdivisions between each major tick
+
+EXAMPLES:
+
+A ruler frame:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.plot3d.shapes2 import ruler_frame
+>>> F = ruler_frame([Integer(1),Integer(2),Integer(3)],vector([Integer(2),Integer(3),Integer(4)])); F
+Graphics3d Object
+
+A ruler frame with some options:
+
+Python
+>>> from sage.all import *
+>>> F = ruler_frame([Integer(1),Integer(2),Integer(3)],vector([Integer(2),Integer(3),Integer(4)]),ticks=Integer(6), sub_ticks=Integer(2), color='red'); F
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.sphere(center=(0,0,0), size=1, **kwds)
+Return a plot of a sphere of radius size centered at \((x,y,z)\).
+
+INPUT:
+
+-
+\((x,y,z)\) – center (default: (0,0,0))
+
+-
+size – the radius (default: 1)
+
+EXAMPLES: A simple sphere:
+
+Python
+>>> from sage.all import *
+>>> sphere()
+Graphics3d Object
+
+Two spheres touching:
+
+Python
+>>> from sage.all import *
+>>> sphere(center=(-Integer(1),Integer(0),Integer(0))) + sphere(center=(Integer(1),Integer(0),Integer(0)), aspect_ratio=[Integer(1),Integer(1),Integer(1)])
+Graphics3d Object
+
+Spheres of radii 1 and 2 one stuck into the other:
+
+Python
+>>> from sage.all import *
+>>> sphere(color='orange') + sphere(color=(Integer(0),Integer(0),RealNumber('0.3')),
+...                                 center=(Integer(0),Integer(0),-Integer(2)), size=Integer(2), opacity=RealNumber('0.9'))
+Graphics3d Object
+
+We draw a transparent sphere on a saddle.
+
+Python
+>>> from sage.all import *
+>>> u,v = var('u v')                                                          # needs sage.symbolic
+>>> saddle = plot3d(u**Integer(2) - v**Integer(2), (u,-Integer(2),Integer(2)), (v,-Integer(2),Integer(2)))                            # needs sage.symbolic
+>>> sphere((Integer(0),Integer(0),Integer(1)), color='red', opacity=RealNumber('0.5'), aspect_ratio=[Integer(1),Integer(1),Integer(1)]) + saddle  # needs sage.symbolic
+Graphics3d Object
+
+sage.plot.plot3d.shapes2.text3d(txt, x_y_z, **kwds)
+Display 3d text.
+
+INPUT:
+
+-
+txt – some text
+
+-
+x_y_z – position tuple \((x,y,z)\)
+
+-
+**kwds – standard 3d graphics options
+
+EXAMPLES:
+
+We write the word Sage in red at position (1,2,3):
+
+Python
+>>> from sage.all import *
+>>> text3d("Sage", (Integer(1),Integer(2),Integer(3)), color=(RealNumber('0.5'),Integer(0),Integer(0)))
+Graphics3d Object
+
+We draw a multicolor spiral of numbers:
+
+Python
+>>> from sage.all import *
+>>> sum([text3d('%.1f'%n, (cos(n),sin(n),n), color=(n/Integer(2),Integer(1)-n/Integer(2),Integer(0)))
+...     for n in (ellipsis_range(Integer(0),RealNumber('0.2'),Ellipsis,Integer(8)))])
+Graphics3d Object
+
+Another example:
+
+Python
+>>> from sage.all import *
+>>> text3d("Sage is really neat!!",(Integer(2),Integer(12),Integer(1)))
+Graphics3d Object
+
+And in 3d in two places:
+
+Python
+>>> from sage.all import *
+>>> text3d("Sage is...",(Integer(2),Integer(12),Integer(1)), color=(Integer(1),Integer(0),Integer(0))) + text3d("quite powerful!!",(Integer(4),Integer(10),Integer(0)), color=(Integer(0),Integer(0),Integer(1)))
+Graphics3d Object
+
+Adjust the font size, family, style, and weight (Three.js viewer only):
+
+Python
+>>> from sage.all import *
+>>> t0 = text3d("Pixel size", (Integer(0), Integer(0), Integer(0)), fontsize=Integer(20))
+>>> t1 = text3d("Percentage size", (Integer(0), Integer(0), Integer(1)), fontsize='300%')
+>>> t2 = text3d("Keyword size", (Integer(0), Integer(0), Integer(2)), fontsize='x-small')
+>>> t3 = text3d("Single family", (Integer(0), Integer(0), Integer(3)), fontfamily='serif')
+>>> t4 = text3d("Family fallback", (Integer(0), Integer(0), Integer(4)), fontfamily=['Consolas', 'Lucida Console', 'monospace'])
+>>> t5 = text3d("Another way", (Integer(0), Integer(0), Integer(5)), fontfamily='Consolas, Lucida Console, monospace')
+>>> t6 = text3d("Style", (Integer(0), Integer(0), Integer(6)), fontstyle='italic')
+>>> t7 = text3d("Keyword weight", (Integer(0), Integer(0), Integer(7)), fontweight='bold')
+>>> t8 = text3d("Integer weight (1-1000)", (Integer(0), Integer(0), Integer(8)), fontweight=Integer(800)) # 'extra bold'
+>>> sum([t0, t1, t2, t3, t4, t5, t6, t7, t8]).show(viewer='threejs', frame=False)
+
+Adjust the text’s opacity (Three.js viewer only):
+
+Python
+>>> from sage.all import *
+>>> def echo(o):
+...     return text3d("Echo!", (Integer(0), Integer(0), o), opacity=o)
+>>> show(sum([echo(o) for o in (ellipsis_iter(RealNumber('0.1'), RealNumber('0.2'),Ellipsis, Integer(1)))]), viewer='threejs')

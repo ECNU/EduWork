@@ -1,0 +1,129 @@
+Fast methods via Cython
+
+This module provides extension classes with useful methods of cython speed, that python classes can inherit.
+
+Note
+
+This module provides a cython base class WithEqualityById implementing unique instance behaviour, and a cython base class FastHashable_class, which has a quite fast hash whose value can be freely chosen at initialisation time.
+
+AUTHOR:
+
+-
+Simon King (2013-02): Original version
+
+-
+Simon King (2013-10): Add Singleton
+
+class sage.misc.fast_methods.FastHashable_class
+Bases: object
+
+A class that has a fast hash method, returning a pre-assigned value.
+
+Note
+
+This is for internal use only. The class has a cdef attribute _hash, that needs to be assigned (for example, by calling the init method, or by a direct assignment using cython). This is slower than using provide_hash_by_id(), but has the advantage that the hash can be prescribed, by assigning a cdef attribute _hash.
+
+class sage.misc.fast_methods.Singleton
+Bases: WithEqualityById
+
+A base class for singletons.
+
+A singleton is a class that allows to create not more than a single instance. This instance can also belong to a subclass, but it is not possible to have several subclasses of a singleton all having distinct unique instances.
+
+In order to create a singleton, just add Singleton to the list of base classes:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.fast_methods import Singleton
+>>> class C(Singleton, SageObject):
+...     def __init__(self):
+...         print("creating singleton")
+>>> c = C()
+creating singleton
+>>> c2 = C()
+>>> c is c2
+True
+
+The unique instance of a singleton stays in memory as long as the singleton itself does.
+
+Pickling, copying, hashing, and comparison are provided for by Singleton according to the singleton paradigm. Note that pickling fails if the class is replaced by a sub-sub-class after creation of the instance:
+
+Python
+>>> from sage.all import *
+>>> class D(C):
+...     pass
+>>> import __main__      # This is only needed ...
+>>> __main__.C = C       # ... in doctests
+>>> __main__.D = D       # same here, only in doctests
+>>> orig = type(c)
+>>> c.__class__ = D
+>>> orig == type(c)
+False
+>>> loads(dumps(c))
+Traceback (most recent call last):
+...
+AssertionError: <class '__main__.D'> is not a direct subclass of <class 'sage.misc.fast_methods.Singleton'>
+
+class sage.misc.fast_methods.WithEqualityById
+Bases: object
+
+Provide hash and equality test based on identity.
+
+Note
+
+This class provides the unique representation behaviour of UniqueRepresentation, together with CachedRepresentation.
+
+EXAMPLES:
+
+Any instance of UniqueRepresentation inherits from WithEqualityById.
+
+Python
+>>> from sage.all import *
+>>> class MyParent(Parent):
+...   def __init__(self, x):
+...       self.x = x
+...   def __hash__(self):
+...       return hash(self.x)
+>>> class MyUniqueParent(UniqueRepresentation, MyParent): pass
+>>> issubclass(MyUniqueParent, sage.misc.fast_methods.WithEqualityById)
+True
+
+Inheriting from WithEqualityById provides unique representation behaviour:
+
+Python
+>>> from sage.all import *
+>>> a = MyUniqueParent(Integer(1))
+>>> b = MyUniqueParent(Integer(2))
+>>> c = MyUniqueParent(Integer(1))
+>>> a is c
+True
+>>> d = MyUniqueParent(-Integer(1))
+>>> a == d
+False
+
+The hash inherited from MyParent is replaced by a hash that coincides with object’s hash:
+
+Python
+>>> from sage.all import *
+>>> hash(a) == hash(a.x)
+False
+>>> hash(a) == object.__hash__(a)
+True
+
+Warning
+
+It is possible to inherit from UniqueRepresentation and then overload equality test in a way that destroys the unique representation property. We strongly recommend against it! You should use CachedRepresentation instead.
+
+Python
+>>> from sage.all import *
+>>> class MyNonUniqueParent(MyUniqueParent):
+...   def __eq__(self, other):
+...       return self.x**Integer(2) == other.x**Integer(2)
+>>> a = MyNonUniqueParent(Integer(1))
+>>> d = MyNonUniqueParent(-Integer(1))
+>>> a is MyNonUniqueParent(Integer(1))
+True
+>>> a == d
+True
+>>> a is d
+False

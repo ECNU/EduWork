@@ -1,0 +1,96 @@
+meson: A high performance build system
+
+Description
+
+A high performance build system
+
+License
+
+Apache License, Version 2.0
+
+Upstream Contact
+
+https://pypi.org/project/meson/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+flit_core: Distribution-building parts of Flit. See flit package for more information
+
+-
+hatchling: Modern, extensible Python build backend
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+python_build: A simple, correct PEP517 package builder
+
+-
+setuptools: Build system for Python packages
+
+-
+setuptools_scm: Python build system extension to obtain package version from version control
+
+-
+wheel: A built-package format for Python
+
+Version Information
+
+package-version.txt:
+
+1.10.2
+
+pyproject.toml:
+
+meson-python
+
+version_requirements.txt:
+
+meson-python
+
+Equivalent System Packages
+
+Alpine
+$ apk add meson
+
+Arch Linux
+$ sudo pacman -S meson
+
+conda-forge
+$ conda install meson
+
+Debian/Ubuntu
+$ sudo apt-get install meson
+
+Fedora/Redhat/CentOS
+$ sudo dnf install meson
+
+FreeBSD
+$ sudo pkg install devel/meson
+
+Gentoo Linux
+$ sudo emerge dev-build/meson
+
+Homebrew
+$ brew install meson
+
+Nixpkgs
+$ nix-env --install meson
+
+openSUSE
+$ sudo zypper install meson
+
+Slackware
+$ sudo slackpkg install meson
+
+See https://repology.org/project/meson/versions
+
+If the system package is installed, ./configure will check if it can be used.

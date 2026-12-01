@@ -1,0 +1,52 @@
+khoca: Khoca as pip installable package
+
+Description
+
+Khoca as pip installable package
+
+License
+
+GPLv2+
+
+Upstream Contact
+
+https://pypi.org/project/khoca/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cypari2: Python interface to the number theory library libpari
+
+-
+ipython: Interactive computing environment with an enhanced interactive Python shell
+
+-
+sagelib
+
+Version Information
+
+package-version.txt:
+
+1.4
+
+requirements.txt:
+
+khoca
+
+version_requirements.txt:
+
+khoca
+
+Equivalent System Packages
+
+(none known)

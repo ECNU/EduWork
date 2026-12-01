@@ -1,0 +1,658 @@
+Helpers for creating matrices
+
+class sage.matrix.args.MatrixArgs
+Bases: object
+
+Collect arguments for constructing a matrix.
+
+This class is meant to pass around arguments, for example from the global matrix() constructor to the matrix space or to the element class constructor.
+
+A typical use case is first creating a MatrixArgs instance, possibly adjusting the attributes. This instance can then be passed around and a matrix can be constructed from it using the matrix() method. Also, a flat list can be constructed using list() or a sparse dict using dict(). It is safe to construct multiple objects (of the same or a different kind) from the same MatrixArgs instance.
+
+MatrixArgs also supports iteration using the iter() method. This is a more low-level interface.
+
+When MatrixArgs produces output, it is first finalized. This means that all missing attributes are derived or guessed. After finalization, you should no longer change the attributes or it will end up in an inconsistent state. You can also finalize explicitly by calling the finalized() method.
+
+A MatrixArgs can contain invalid input. This is not checked when constructing the MatrixArgs instance, but it is checked either when finalizing or when constructing an object from it.
+
+Warning
+
+Instances of this class should only be temporary, they are not meant to be stored long-term.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> ma = MatrixArgs(Integer(2), Integer(2), (x for x in range(Integer(4)))); ma
+<MatrixArgs for None; typ=UNKNOWN; entries=<generator ...>>
+>>> ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=SEQ_FLAT; entries=[0, 1, 2, 3]>
+
+Many types of input are possible:
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(Integer(2), Integer(2), entries=None); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=ZERO; entries=None>
+>>> ma.matrix()
+[0 0]
+[0 0]
+>>> ma = MatrixArgs(Integer(2), Integer(2), entries={}); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 sparse matrices
+ over Integer Ring; typ=SEQ_SPARSE; entries=[]>
+>>> ma.matrix()
+[0 0]
+[0 0]
+>>> ma = MatrixArgs(Integer(2), Integer(2), entries=[Integer(1),Integer(2),Integer(3),Integer(4)]); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=SEQ_FLAT; entries=[1, 2, 3, 4]>
+>>> ma.matrix()
+[1 2]
+[3 4]
+>>> ma = MatrixArgs(Integer(2), Integer(2), entries=math.pi); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Real Double Field; typ=SCALAR; entries=3.141592653589793>
+>>> ma.matrix()
+[3.141592653589793               0.0]
+[              0.0 3.141592653589793]
+>>> ma = MatrixArgs(Integer(2), Integer(2), entries=pi); ma.finalized()                         # needs sage.symbolic
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Symbolic Ring; typ=SCALAR; entries=pi>
+>>> ma.matrix()                                                               # needs sage.symbolic
+[pi  0]
+[ 0 pi]
+>>> ma = MatrixArgs(ZZ, Integer(2), Integer(2), entries={(Integer(0),Integer(0)): Integer(7)}); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 sparse matrices
+ over Integer Ring; typ=SEQ_SPARSE; entries=[SparseEntry(0, 0, 7)]>
+>>> ma.matrix()
+[7 0]
+[0 0]
+>>> ma = MatrixArgs(ZZ, Integer(2), Integer(2), entries=((Integer(1),Integer(2)), (Integer(3),Integer(4)))); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=SEQ_SEQ; entries=((1, 2), (3, 4))>
+>>> ma.matrix()
+[1 2]
+[3 4]
+>>> ma = MatrixArgs(ZZ, Integer(2), Integer(2), entries=(Integer(1),Integer(2),Integer(3),Integer(4))); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=SEQ_FLAT; entries=(1, 2, 3, 4)>
+>>> ma.matrix()
+[1 2]
+[3 4]
+
+>>> ma = MatrixArgs(QQ, entries=pari("[1,2;3,4]")); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Rational Field; typ=SEQ_FLAT; entries=[1, 2, 3, 4]>
+>>> ma.matrix()
+[1 2]
+[3 4]
+>>> ma = MatrixArgs(QQ, Integer(2), Integer(2), entries=pari("[1,2,3,4]")); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Rational Field; typ=SEQ_FLAT; entries=[1, 2, 3, 4]>
+>>> ma.matrix()
+[1 2]
+[3 4]
+>>> ma = MatrixArgs(QQ, Integer(2), Integer(2), entries=pari("3/5")); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Rational Field; typ=SCALAR; entries=3/5>
+>>> ma.matrix()
+[3/5   0]
+[  0 3/5]
+
+>>> ma = MatrixArgs(entries=matrix(Integer(2),Integer(2))); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=MATRIX; entries=[0 0]
+                                        [0 0]>
+>>> ma.matrix()
+[0 0]
+[0 0]
+>>> ma = MatrixArgs(Integer(2), Integer(2), entries=lambda i,j: Integer(1)+Integer(2)*i+j); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=SEQ_FLAT; entries=[1, 2, 3, 4]>
+>>> ma.matrix()
+[1 2]
+[3 4]
+>>> ma = MatrixArgs(ZZ, Integer(2), Integer(2), entries=lambda i,j: Integer(1)+Integer(2)*i+j); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=CALLABLE; entries=<function ...>>
+>>> ma.matrix()
+[1 2]
+[3 4]
+
+>>> # needs numpy
+>>> from numpy import array
+>>> ma = MatrixArgs(array([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Integer Ring; typ=SEQ_SEQ; entries=array([[1, 2], [3, 4]])>
+>>> ma.matrix()
+[1 2]
+[3 4]
+>>> ma = MatrixArgs(array([[RealNumber('1.'),RealNumber('2.')],[RealNumber('3.'),RealNumber('4.')]])); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+ over Real Double Field; typ=MATRIX; entries=[1.0 2.0]
+                                             [3.0 4.0]>
+>>> ma.matrix()
+[1.0 2.0]
+[3.0 4.0]
+>>> ma = MatrixArgs(RealField(Integer(20)), array([[RealNumber('1.'),RealNumber('2.')],[RealNumber('3.'),RealNumber('4.')]])); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices over Real Field
+ with 20 bits of precision; typ=MATRIX; entries=[1.0 2.0]
+                                                [3.0 4.0]>
+>>> ma.matrix()
+[1.0000 2.0000]
+[3.0000 4.0000]
+
+>>> ma = MatrixArgs(graphs.CycleGraph(Integer(3))); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 3 by 3 dense matrices
+ over Integer Ring; typ=MATRIX; entries=[0 1 1]
+                                        [1 0 1]
+                                        [1 1 0]>
+>>> ma.matrix()
+[0 1 1]
+[1 0 1]
+[1 1 0]
+
+>>> ma = MatrixArgs([vector([Integer(0),Integer(1)], sparse=True),
+...                  vector([Integer(0),Integer(0)], sparse=True)], sparse=True)
+>>> ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 sparse matrices over
+ Integer Ring; typ=SEQ_SPARSE; entries=[SparseEntry(0, 1, 1)]>
+>>> ma.matrix()
+[0 1]
+[0 0]
+
+Test invalid input:
+
+Python
+>>> from sage.all import *
+>>> MatrixArgs(ZZ, Integer(2), Integer(2), entries='abcd').finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 2 dense matrices
+over Integer Ring; typ=SCALAR; entries='abcd'>
+>>> matrix(ZZ, Integer(2), Integer(2), entries='abcd')
+Traceback (most recent call last):
+...
+TypeError: unable to convert 'abcd' to an integer
+>>> MatrixArgs(ZZ, Integer(2), Integer(2), entries=MatrixArgs()).finalized()
+Traceback (most recent call last):
+...
+TypeError: unable to convert <MatrixArgs for None; typ=UNKNOWN; entries=None> to a matrix
+
+base
+
+column_keys
+
+dict(convert=True)
+Return the entries of the matrix as a dict.
+
+The keys of this dict are the nonzero positions (i,j). The corresponding value is the entry at that position. Zero values are skipped.
+
+If convert is True, the entries are converted to the base ring. Otherwise, the entries are returned as given.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> L = list(range(Integer(6)))
+>>> MatrixArgs(Integer(2), Integer(3), L).dict()
+{(0, 1): 1, (0, 2): 2, (1, 0): 3, (1, 1): 4, (1, 2): 5}
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(GF(Integer(2)), Integer(2), Integer(3), L)
+>>> ma.dict(convert=False)
+{(0, 1): 1, (0, 2): 2, (1, 0): 3, (1, 1): 4, (1, 2): 5}
+>>> ma.dict()
+{(0, 1): 1, (1, 0): 1, (1, 2): 1}
+
+element(immutable=False)
+Return the matrix or morphism.
+
+INPUT:
+
+-
+immutable – boolean; if True, the result will be immutable
+
+OUTPUT: an element of self.space
+
+Note
+
+This may change self.entries, making it unsafe to access the self.entries attribute after calling this method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> M = matrix(Integer(2), Integer(3), range(Integer(6)), sparse=True)
+>>> ma = MatrixArgs(M); ma.finalized()
+<MatrixArgs for
+  Full MatrixSpace of 2 by 3 sparse matrices over Integer Ring;
+ typ=MATRIX; entries=[0 1 2]
+                     [3 4 5]>
+>>> M2 = ma.element(immutable=True); M2.parent()
+Full MatrixSpace of 2 by 3 sparse matrices over Integer Ring
+>>> M2.is_immutable()
+True
+
+>>> ma = MatrixArgs(M, row_keys=['u','v'], column_keys=['a','b','c'])
+>>> ma.finalized()
+<MatrixArgs for
+  Set of Morphisms
+   from Free module generated by {'a', 'b', 'c'} over Integer Ring
+     to Free module generated by {'u', 'v'} over Integer Ring
+     in Category of finite dimensional modules with basis over Integer Ring;
+ typ=MATRIX; entries=[0 1 2]
+                     [3 4 5]>
+>>> phi = ma.element(); phi
+Generic morphism:
+From: Free module generated by {'a', 'b', 'c'} over Integer Ring
+To:   Free module generated by {'u', 'v'} over Integer Ring
+
+entries
+
+finalized()
+Determine all missing values.
+
+Depending on the input, this might be a non-trivial operation. In some cases, this will do most of the work of constructing the matrix. That is actually not a problem since we eventually want to construct the matrix anyway. However, care is taken to avoid double work or needless checking or copying.
+
+OUTPUT: self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> MatrixArgs(pi).finalized()                                            # needs sage.symbolic
+Traceback (most recent call last):
+...
+TypeError: the dimensions of the matrix must be specified
+>>> MatrixArgs(RR, pi).finalized()                                        # needs sage.symbolic
+Traceback (most recent call last):
+...
+TypeError: the dimensions of the matrix must be specified
+>>> MatrixArgs(Integer(2), Integer(3), RealNumber('0.0')).finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 3 dense matrices over Real
+ Field with 53 bits of precision; typ=ZERO; entries=0.000000000000000>
+>>> MatrixArgs(RR, Integer(2), Integer(3), RealNumber('1.0')).finalized()
+Traceback (most recent call last):
+...
+TypeError: nonzero scalar matrix must be square
+
+Check Issue #19134:
+
+Python
+>>> from sage.all import *
+>>> matrix(Integer(2), Integer(3), [])
+Traceback (most recent call last):
+...
+ValueError: sequence too short (expected length 6, got 0)
+>>> matrix(ZZ, Integer(2), Integer(3), [])
+Traceback (most recent call last):
+...
+ValueError: sequence too short (expected length 6, got 0)
+>>> matrix(Integer(2), Integer(3), [Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: sequence too short (expected length 6, got 1)
+
+Check github issue #36065:
+
+ class MyAlgebraicNumber(sage.rings.qqbar.AlgebraicNumber): ….: def __bool__(self): ….: raise ValueError  matrix(1, 1, MyAlgebraicNumber(0)) [0]  matrix(1, 1, MyAlgebraicNumber(3)) [3]  matrix(1, 2, MyAlgebraicNumber(0)) Traceback (most recent call last): … TypeError: scalar matrix must be square if the value cannot be determined to be zero  matrix(1, 2, MyAlgebraicNumber(3)) Traceback (most recent call last): … TypeError: scalar matrix must be square if the value cannot be determined to be zero
+
+iter(convert=True, sparse=False)
+Iteration over the entries in the matrix.
+
+INPUT:
+
+-
+convert – if True, the entries are converted to the base right; if False, the entries are returned as given
+
+-
+sparse – see OUTPUT below
+
+OUTPUT: iterator
+
+-
+If sparse is False: yield all entries of the matrix in the following order:
+
+[1 2 3]
+[4 5 6]
+
+-
+If sparse is True: yield instances of SparseEntry. The indices (i,j) are guaranteed to lie within the matrix. Zero entries in the input are not skipped.
+
+Warning
+
+If an iterator is given as input to MatrixArgs, it may be exhausted breaking any further usage. Otherwise, it is safe to iterate multiple times.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import SparseEntry, MatrixArgs
+>>> ma = MatrixArgs(ZZ, Integer(2), Integer(3), iter(range(Integer(6))))
+>>> list(ma.iter())
+[0, 1, 2, 3, 4, 5]
+>>> ma = MatrixArgs(ZZ, Integer(3), Integer(3), [SparseEntry(Integer(0), Integer(0), Integer(0))])
+>>> list(ma.iter())
+Traceback (most recent call last):
+...
+TypeError: dense iteration is not supported for sparse input
+
+Sparse examples:
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(Integer(3), Integer(3), pi)                                             # needs sage.symbolic
+>>> list(ma.iter(sparse=True))                                            # needs sage.symbolic
+[SparseEntry(0, 0, pi), SparseEntry(1, 1, pi), SparseEntry(2, 2, pi)]
+>>> ma = MatrixArgs(Integer(2), Integer(3))
+>>> list(ma.iter(sparse=True))
+[]
+>>> ma = MatrixArgs(Integer(2), Integer(2), lambda i, j: i > j)
+>>> list(ma.iter(convert=False, sparse=True))
+[SparseEntry(0, 0, False),
+ SparseEntry(0, 1, False),
+ SparseEntry(1, 0, True),
+ SparseEntry(1, 1, False)]
+>>> ma = MatrixArgs(Integer(2), Integer(2), {(Integer(1),Integer(0)):Integer(88), (Integer(0),Integer(1)):Integer(89)})
+>>> sorted(tuple(x) for x in ma.iter(sparse=True))
+[(0, 1, 89), (1, 0, 88)]
+>>> ma = MatrixArgs(QQ, Integer(2), Integer(1), {(Integer(1),Integer(0)):Integer(88), (Integer(0),Integer(1)):Integer(89)})
+>>> ma.finalized()
+Traceback (most recent call last):
+...
+IndexError: invalid column index 1
+>>> ma = MatrixArgs(QQ, Integer(1), Integer(2), {(Integer(1),Integer(0)):Integer(88), (Integer(0),Integer(1)):Integer(89)})
+>>> ma.finalized()
+Traceback (most recent call last):
+...
+IndexError: invalid row index 1
+
+kwds
+
+list(convert=True)
+Return the entries of the matrix as a flat list of scalars.
+
+If possible and convert=False, this returns a direct reference to self.entries without copying.
+
+INPUT:
+
+-
+convert – if True, the entries are converted to the base ring; otherwise, the entries are returned as given
+
+Note
+
+This changes self.entries to the returned list. This means that it is unsafe to access the self.entries attribute after calling this method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> L = list(range(Integer(6)))
+>>> MatrixArgs(Integer(2), Integer(3), L).list()
+[0, 1, 2, 3, 4, 5]
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(RDF, Integer(2), Integer(3), L)
+>>> ma.list(convert=False)
+[0, 1, 2, 3, 4, 5]
+>>> ma.list()
+[0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+
+If we remove our reference to the input L and convert=False, no copy is made:
+
+Python
+>>> from sage.all import *
+>>> idL = id(L)
+>>> ma = MatrixArgs(Integer(2), Integer(3), L)
+>>> del L
+>>> L = ma.list(convert=False)
+>>> id(L) == idL
+True
+
+matrix(convert=True)
+Return the entries of the matrix as a Sage Matrix.
+
+If possible, this returns a direct reference to self.entries without copying.
+
+INPUT:
+
+-
+convert – if True, the matrix is guaranteed to have the correct parent matrix space. If False, the input matrix may be returned even if it lies in the wrong space.
+
+Note
+
+This changes self.entries to the returned matrix. This means that it is unsafe to access the self.entries attribute after calling this method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> M = matrix(Integer(2), Integer(3), range(Integer(6)), sparse=True)
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(M); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 3 sparse matrices
+ over Integer Ring; typ=MATRIX; entries=[0 1 2]
+[3 4 5]>
+>>> ma.matrix()
+[0 1 2]
+[3 4 5]
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(M, sparse=False); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 3 dense matrices
+ over Integer Ring; typ=MATRIX; entries=[0 1 2]
+                                        [3 4 5]>
+>>> ma.matrix()
+[0 1 2]
+[3 4 5]
+
+Python
+>>> from sage.all import *
+>>> ma = MatrixArgs(RDF, M); ma.finalized()
+<MatrixArgs for Full MatrixSpace of 2 by 3 sparse matrices
+ over Real Double Field; typ=MATRIX; entries=[0 1 2]
+                                             [3 4 5]>
+>>> ma.matrix(convert=False)
+[0 1 2]
+[3 4 5]
+>>> ma.matrix()
+[0.0 1.0 2.0]
+[3.0 4.0 5.0]
+
+If we remove our reference to the input M, no copy is made:
+
+Python
+>>> from sage.all import *
+>>> idM = id(M)
+>>> ma = MatrixArgs(M)
+>>> del M
+>>> M = ma.matrix()
+>>> id(M) == idM
+True
+
+Immutable matrices are never copied:
+
+Python
+>>> from sage.all import *
+>>> M.set_immutable()
+>>> matrix(M) is M
+True
+
+ncols
+
+nrows
+
+row_keys
+
+set_column_keys(column_keys)
+Set the column keys with consistency checking.
+
+If the value was previously set, it must remain the same.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> ma = MatrixArgs(Integer(2), Integer(4))
+>>> ma.set_column_keys('xyz')
+Traceback (most recent call last):
+...
+ValueError: inconsistent column keys: should be of cardinality 4 but got xyz
+>>> ma.set_column_keys('abcd')
+0
+>>> ma.finalized()
+<MatrixArgs for
+  Set of Morphisms
+   from Free module generated by {'a', 'b', 'c', 'd'} over Integer Ring
+     to Ambient free module of rank 2 over the principal ideal domain
+        Integer Ring
+     in Category of finite dimensional modules with basis over
+        (Dedekind domains and euclidean domains
+         and noetherian rings and infinite enumerated sets
+         and metric spaces);
+ typ=ZERO; entries=None>
+
+set_row_keys(row_keys)
+Set the row keys with consistency checking.
+
+If the value was previously set, it must remain the same.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> ma = MatrixArgs(Integer(2), Integer(4))
+>>> ma.set_row_keys('xyz')
+Traceback (most recent call last):
+...
+ValueError: inconsistent row keys: should be of cardinality 2 but got xyz
+>>> ma.set_row_keys(['u', 'v'])
+0
+>>> ma.finalized()
+<MatrixArgs for
+  Set of Morphisms
+   from Ambient free module of rank 4 over the principal ideal domain
+        Integer Ring
+     to Free module generated by {'u', 'v'} over Integer Ring
+     in Category of finite dimensional modules with basis over
+        (Dedekind domains and euclidean domains
+         and noetherian rings and infinite enumerated sets
+         and metric spaces);
+ typ=ZERO; entries=None>
+
+set_space(space)
+Set inputs from a given matrix space.
+
+INPUT:
+
+-
+space – a MatrixSpace or a homset of modules with basis
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs
+>>> ma = MatrixArgs()
+>>> S = MatrixSpace(QQ, Integer(3), Integer(2), sparse=True)
+>>> _ = ma.set_space(S)
+>>> ma.finalized()
+<MatrixArgs for Full MatrixSpace of 3 by 2 sparse matrices
+ over Rational Field; typ=ZERO; entries=None>
+>>> M = ma.matrix(); M
+[0 0]
+[0 0]
+[0 0]
+>>> M.parent() is S
+True
+
+From a homset:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialFreeModule(ZZ, ['a', 'b', 'c'])
+>>> R = CombinatorialFreeModule(ZZ, ['u', 'v'])
+>>> S = Hom(C, R); S
+Set of Morphisms
+ from Free module generated by {'a', 'b', 'c'} over Integer Ring
+   to Free module generated by {'u', 'v'} over Integer Ring
+   in Category of finite dimensional modules with basis over Integer Ring
+>>> ma = MatrixArgs()
+>>> _ = ma.set_space(S)
+>>> ma.finalized()
+<MatrixArgs for Set of Morphisms
+ from Free module generated by {'a', 'b', 'c'} over Integer Ring
+   to Free module generated by {'u', 'v'} over Integer Ring
+   in Category of finite dimensional modules with basis over Integer Ring;
+ typ=ZERO; entries=None>
+
+space
+
+sparse
+
+sage.matrix.args.MatrixArgs_init(space, entries)
+Construct a MatrixArgs object from a matrix space and entries. This is the typical use in a matrix constructor.
+
+If the given entries is already an instance of MatrixArgs, then just set the space and return the same object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import MatrixArgs_init
+>>> S = MatrixSpace(GF(Integer(2)), Integer(2), Integer(4))
+>>> ma = MatrixArgs_init(S, {(Integer(1), Integer(3)): Integer(7)})
+>>> M = ma.matrix(); M
+[0 0 0 0]
+[0 0 0 1]
+>>> parent(M) is S
+True
+
+class sage.matrix.args.SparseEntry
+Bases: object
+
+Specialized class for dealing with sparse input in MatrixArgs. An instance of SparseEntry represents one position in a matrix to be constructed. To construct a sparse matrix, one would typically make a list of such.
+
+Previous versions of Sage used a dict as data structure for sparse input, but that is not so suitable because the keys are not guaranteed to be of the correct format. There is also the performance cost of creating tuples of Python integers.
+
+Users of this class are expected to know what they are doing, so the indices are not checked when constructing a matrix.
+
+INPUT:
+
+-
+i, j – row and column index
+
+-
+entry – value to be put at position \((i,j)\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.matrix.args import SparseEntry
+>>> SparseEntry(Integer(123), Integer(456), "abc")
+SparseEntry(123, 456, 'abc')
+>>> SparseEntry(Integer(1)/Integer(3), Integer(2)/Integer(3), x)                                                  # needs sage.symbolic
+Traceback (most recent call last):
+...
+TypeError: unable to convert rational 1/3 to an integer
+
+entry
+
+i
+
+j

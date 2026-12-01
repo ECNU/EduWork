@@ -1,0 +1,1118 @@
+Index
+
+_ | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | X | Z
+
+_
+
+- __call__() (sage.interfaces.tachyon.TachyonRT method)
+- _sage_() (sage.interfaces.fricas.FriCASElement method)
+- (sage.interfaces.macaulay2.Macaulay2Element method)
+
+A
+
+- A() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- after_print_text() (sage.interfaces.macaulay2.Macaulay2Element method)
+- alexander_dual() (sage.interfaces.frobby.Frobby method)
+- ALG_SIMPLIFY (sage.interfaces.regina.AlgorithmExt attribute)
+- ALG_USE_EXTERIOR (sage.interfaces.regina.AlgorithmExt attribute)
+- ALG_WIRTINGER (sage.interfaces.regina.AlgorithmExt attribute)
+- AlgorithmExt (class in sage.interfaces.regina)
+- all_but_finitely_many() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- and_() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- answer() (sage.interfaces.qepcad.Qepcad method)
+- app_inpt (sage.interfaces.magma.MagmaGBLogPrettyPrinter attribute)
+- application() (sage.interfaces.polymake.PolymakeAbstract method)
+- arguments() (sage.interfaces.maxima_abstract.MaximaAbstractElementFunction method)
+- as_type() (sage.interfaces.axiom.PanAxiomElement method)
+- AsciiArtString (class in sage.interfaces.interface)
+- assign_names() (sage.interfaces.magma.MagmaElement method)
+- AssignNames() (sage.interfaces.magma.MagmaElement method)
+- associated_primes() (sage.interfaces.frobby.Frobby method)
+- assume() (sage.interfaces.qepcad.Qepcad method)
+- atomic() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- Attach() (sage.interfaces.magma.Magma method)
+- attach() (sage.interfaces.magma.Magma method)
+- attach_spec() (sage.interfaces.magma.Magma method)
+- AttachSpec() (sage.interfaces.magma.Magma method)
+- attrib() (sage.interfaces.singular.SingularElement method)
+- attribute() (sage.interfaces.interface.InterfaceElement method)
+- available_packages() (sage.interfaces.r.R method)
+- Axiom (class in sage.interfaces.axiom)
+- axiom_console() (in module sage.interfaces.axiom)
+- AxiomElement (class in sage.interfaces.abc)
+- (in module sage.interfaces.axiom)
+- AxiomExpectFunction (in module sage.interfaces.axiom)
+- AxiomFunctionElement (in module sage.interfaces.axiom)
+
+B
+
+- bar_call() (sage.interfaces.magma.Magma method)
+- basis() (sage.interfaces.kenzo.KenzoChainComplex method)
+- BicomplexSpectralSequence() (in module sage.interfaces.kenzo)
+- blackbox() (sage.interfaces.phc.PHC method)
+- bool() (sage.interfaces.fricas.FriCASElement method)
+- (sage.interfaces.interface.InterfaceElement method)
+- build_morphism() (in module sage.interfaces.kenzo)
+
+C
+
+- C() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- call() (sage.interfaces.four_ti_2.FourTi2 method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.r.R method)
+- cartesian_product() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+- cell() (sage.interfaces.qepcad.Qepcad method)
+- change_source_target_complex() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- chdir() (sage.interfaces.magma.Magma method)
+- (sage.interfaces.mathematica.Mathematica method)
+- (sage.interfaces.mathics.Mathics method)
+- (sage.interfaces.matlab.Matlab method)
+- (sage.interfaces.r.R method)
+- check_all() (in module sage.interfaces.sympy)
+- check_expression() (in module sage.interfaces.sympy)
+- circuits() (sage.interfaces.four_ti_2.FourTi2 method)
+- classified_solution_dicts() (sage.interfaces.phc.PHC_Object method)
+- classifying_space() (sage.interfaces.kenzo.KenzoSimplicialGroup method)
+- clean_output() (in module sage.interfaces.mathematica)
+- clear() (sage.interfaces.giac.Giac method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.maxima.Maxima method)
+- (sage.interfaces.maxima_lib.MaximaLib method)
+- (sage.interfaces.octave.Octave method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.singular.Singular method)
+- clear_prompts() (sage.interfaces.expect.Expect method)
+- close() (sage.interfaces.sagespawn.SagePtyProcess method)
+- cls() (sage.interfaces.macaulay2.Macaulay2Element method)
+- cmd_inpt (sage.interfaces.magma.MagmaGBLogPrettyPrinter attribute)
+- comma() (sage.interfaces.axiom.PanAxiomElement method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- command() (sage.interfaces.expect.Expect method)
+- completions() (sage.interfaces.giac.Giac method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- (sage.interfaces.mupad.Mupad method)
+- (sage.interfaces.r.R method)
+- composite() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- connected_subset() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- console() (sage.interfaces.axiom.Axiom method)
+- (sage.interfaces.fricas.FriCAS method)
+- (sage.interfaces.gap.Gap method)
+- (sage.interfaces.gap3.Gap3 method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.gnuplot.Gnuplot method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.mathematica.Mathematica method)
+- (sage.interfaces.mathics.Mathics method)
+- (sage.interfaces.matlab.Matlab method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- (sage.interfaces.mupad.Mupad method)
+- (sage.interfaces.mwrank.Mwrank_class method)
+- (sage.interfaces.octave.Octave method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.scilab.Scilab method)
+- (sage.interfaces.singular.Singular method)
+- convert_r_list() (sage.interfaces.r.R method)
+- count() (in module sage.interfaces.latte)
+- cputime() (sage.interfaces.gap.Gap method)
+- (sage.interfaces.gap3.Gap3 method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- (sage.interfaces.mupad.Mupad method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.singular.Singular method)
+- cri_hilb (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- crt_lne1 (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- crt_lne2 (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- CubexSolver (class in sage.interfaces.rubik)
+- current_ring() (sage.interfaces.singular.Singular method)
+- current_ring_name() (sage.interfaces.singular.Singular method)
+
+D
+
+- de_solve() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- de_solve_laplace() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- de_system_plot() (sage.interfaces.octave.Octave method)
+- definition() (sage.interfaces.maxima_abstract.MaximaAbstractElementFunction method)
+- deg_curr (sage.interfaces.magma.MagmaGBLogPrettyPrinter attribute)
+- deg_lead (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- degree() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- demo() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- derivative() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- describe() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- destructive_change_source_target_complex() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- detach() (sage.interfaces.expect.Expect method)
+- diff() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- differential() (sage.interfaces.kenzo.KenzoChainComplex method)
+- (sage.interfaces.kenzo.KenzoSpectralSequence method)
+- DikSolver (class in sage.interfaces.rubik)
+- dimension() (sage.interfaces.frobby.Frobby method)
+- directory() (sage.interfaces.four_ti_2.FourTi2 method)
+- display2d() (sage.interfaces.maxima.MaximaElement method)
+- (sage.interfaces.maxima_lib.MaximaLibElement method)
+- dot() (sage.interfaces.macaulay2.Macaulay2Element method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- dot_product() (sage.interfaces.r.RElement method)
+- dummy_integrate() (in module sage.interfaces.maxima_lib)
+
+E
+
+- E() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- ecl() (sage.interfaces.maxima_lib.MaximaLibElement method)
+- ECM (class in sage.interfaces.ecm)
+- EilenbergMacLaneSpace() (in module sage.interfaces.kenzo)
+- em_spectral_sequence() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+-  environment variable
+- SAGE_GAP_COMMAND, [1]
+- SAGE_GAP_MEMORY, [1], [2]
+- eval() (sage.interfaces.expect.Expect method)
+- (sage.interfaces.fricas.FriCAS method)
+- (sage.interfaces.gap.Gap_generic method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.magma.MagmaElement method)
+- (sage.interfaces.magma_free.MagmaFree method)
+- (sage.interfaces.mathematica.Mathematica method)
+- (sage.interfaces.mathics.Mathics method)
+- (sage.interfaces.maxima_lib.MaximaLib method)
+- (sage.interfaces.mupad.Mupad method)
+- (sage.interfaces.mwrank.Mwrank_class method)
+- (sage.interfaces.polymake.PolymakeJuPyMake method)
+- (sage.interfaces.psage.PSage method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.regina.Regina method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.scilab.Scilab method)
+- (sage.interfaces.singular.Singular method)
+- evaluate() (sage.interfaces.magma.MagmaElement method)
+- evaluation() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- exactly_k() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- example() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- execute() (sage.interfaces.interface.Interface method)
+- exists() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- Expect (class in sage.interfaces.expect)
+- expect() (sage.interfaces.expect.Expect method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.mupad.Mupad method)
+- expect_peek() (sage.interfaces.sagespawn.SageSpawn method)
+- expect_quitall() (in module sage.interfaces.quit)
+- expect_upto() (sage.interfaces.sagespawn.SageSpawn method)
+- ExpectElement (class in sage.interfaces.abc)
+- (class in sage.interfaces.expect)
+- ExpectFunction (class in sage.interfaces.expect)
+- export_image() (sage.interfaces.jmoldata.JmolData method)
+- extcode_dir() (in module sage.interfaces.magma)
+- external_string() (sage.interfaces.macaulay2.Macaulay2Element method)
+
+F
+
+- F() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- facet_map (sage.interfaces.rubik.DikSolver attribute)
+- factor() (sage.interfaces.ecm.ECM method)
+- final_stats() (sage.interfaces.qepcad.Qepcad method)
+- find_factor() (sage.interfaces.ecm.ECM method)
+- flush() (sage.interfaces.magma.MagmaGBLogPrettyPrinter method)
+- (sage.interfaces.singular.SingularGBLogPrettyPrinter method)
+- forall() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- format_cube() (sage.interfaces.rubik.CubexSolver method)
+- (sage.interfaces.rubik.DikSolver method)
+- (sage.interfaces.rubik.OptimalSolver method)
+- formula() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- FourTi2 (class in sage.interfaces.four_ti_2)
+- FriCAS (class in sage.interfaces.fricas)
+- fricas_console() (in module sage.interfaces.fricas)
+- FriCASElement (class in sage.interfaces.abc)
+- (class in sage.interfaces.fricas)
+- FriCASExpectFunction (class in sage.interfaces.fricas)
+- FriCASFunctionElement (class in sage.interfaces.fricas)
+- Frobby (class in sage.interfaces.frobby)
+- full_typename() (sage.interfaces.polymake.PolymakeElement method)
+- function() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- function_call() (sage.interfaces.gap.Gap_generic method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.r.R method)
+- FunctionElement (class in sage.interfaces.expect)
+
+G
+
+- G() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- Gap (class in sage.interfaces.gap)
+- Gap3 (class in sage.interfaces.gap3)
+- gap3_console() (in module sage.interfaces.gap3)
+- gap3_version() (in module sage.interfaces.gap3)
+- GAP3Element (class in sage.interfaces.gap3)
+- GAP3Record (class in sage.interfaces.gap3)
+- gap_command() (in module sage.interfaces.gap)
+- gap_console() (in module sage.interfaces.gap)
+- Gap_generic (class in sage.interfaces.gap)
+- gap_reset_workspace() (in module sage.interfaces.gap)
+- GapElement (class in sage.interfaces.abc)
+- (class in sage.interfaces.gap)
+- GapElement_generic (class in sage.interfaces.gap)
+- GapFunction (class in sage.interfaces.gap)
+- GapFunctionElement (class in sage.interfaces.gap)
+- gc_disabled (class in sage.interfaces.expect)
+- gen() (sage.interfaces.fricas.FriCASElement method)
+- (sage.interfaces.interface.InterfaceElement method)
+- (sage.interfaces.magma.MagmaElement method)
+- gen_names() (sage.interfaces.magma.MagmaElement method)
+- genfiles_mintides() (in module sage.interfaces.tides)
+- genfiles_mpfr() (in module sage.interfaces.tides)
+- gens() (sage.interfaces.magma.MagmaElement method)
+- get() (sage.interfaces.axiom.PanAxiom method)
+- (sage.interfaces.fricas.FriCAS method)
+- (sage.interfaces.gap.Gap method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.mathematica.Mathematica method)
+- (sage.interfaces.mathics.Mathics method)
+- (sage.interfaces.matlab.Matlab method)
+- (sage.interfaces.maxima.Maxima method)
+- (sage.interfaces.maxima_lib.MaximaLib method)
+- (sage.interfaces.mupad.Mupad method)
+- (sage.interfaces.octave.Octave method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.psage.PSage method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.regina.Regina method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.scilab.Scilab method)
+- (sage.interfaces.singular.Singular method)
+- get_boolean() (sage.interfaces.fricas.FriCAS method)
+- get_classified_solution_dicts() (in module sage.interfaces.phc)
+- get_default() (sage.interfaces.gp.Gp method)
+- get_docstring() (in module sage.interfaces.singular)
+- get_InputForm() (sage.interfaces.fricas.FriCAS method)
+- get_integer() (sage.interfaces.fricas.FriCAS method)
+- get_last_params() (sage.interfaces.ecm.ECM method)
+- get_magma_attribute() (sage.interfaces.magma.MagmaElement method)
+- get_member() (sage.interfaces.polymake.PolymakeElement method)
+- get_member_function() (sage.interfaces.polymake.PolymakeElement method)
+- get_nthreads() (sage.interfaces.magma.Magma method)
+- get_precision() (sage.interfaces.gp.Gp method)
+- get_real_precision() (sage.interfaces.gp.Gp method)
+- get_record_element() (sage.interfaces.gap.Gap_generic method)
+- get_seed() (sage.interfaces.interface.Interface method)
+- get_series_precision() (sage.interfaces.gp.Gp method)
+- get_solution_dicts() (in module sage.interfaces.phc)
+- get_string() (sage.interfaces.fricas.FriCAS method)
+- get_unparsed_InputForm() (sage.interfaces.fricas.FriCAS method)
+- get_using_file() (sage.interfaces.interface.Interface method)
+- (sage.interfaces.interface.InterfaceElement method)
+- (sage.interfaces.lie.LiE method)
+- get_variable_list() (in module sage.interfaces.phc)
+- get_verbose() (sage.interfaces.magma.Magma method)
+- GetNthreads() (sage.interfaces.magma.Magma method)
+- GetVerbose() (sage.interfaces.magma.Magma method)
+- Gfan (class in sage.interfaces.gfan)
+- gfq_gap_to_sage() (in module sage.interfaces.gap)
+- Giac (class in sage.interfaces.giac)
+- giac_console() (in module sage.interfaces.giac)
+- GiacElement (class in sage.interfaces.giac)
+- GiacFunction (class in sage.interfaces.giac)
+- GiacFunctionElement (class in sage.interfaces.giac)
+- global_pattern (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- Gnuplot (class in sage.interfaces.gnuplot)
+- gnuplot() (sage.interfaces.gnuplot.Gnuplot method)
+- gnuplot_console() (in module sage.interfaces.gnuplot)
+- Gp (class in sage.interfaces.gp)
+- gp_console() (in module sage.interfaces.gp)
+- gp_version() (in module sage.interfaces.gp)
+- GpElement (class in sage.interfaces.abc)
+- (class in sage.interfaces.gp)
+- graver() (sage.interfaces.four_ti_2.FourTi2 method)
+- groebner() (sage.interfaces.four_ti_2.FourTi2 method)
+- group() (sage.interfaces.kenzo.KenzoSpectralSequence method)
+
+H
+
+- hasattr() (sage.interfaces.interface.InterfaceElement method)
+- help() (sage.interfaces.gap.Gap method)
+- (sage.interfaces.gap3.Gap3 method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.interface.InterfaceFunctionElement method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.mathematica.Mathematica method)
+- (sage.interfaces.mathics.Mathics method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.regina.Regina method)
+- help_search() (sage.interfaces.kash.Kash method)
+- HelpExpression (class in sage.interfaces.r)
+- hig_corn (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- hilbert() (sage.interfaces.four_ti_2.FourTi2 method)
+- (sage.interfaces.frobby.Frobby method)
+- homology() (sage.interfaces.kenzo.KenzoChainComplex method)
+- homotopy_group() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+
+I
+
+- ideal() (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.magma.MagmaElement method)
+- (sage.interfaces.singular.Singular method)
+- identity_morphism() (sage.interfaces.kenzo.KenzoChainComplex method)
+- iff() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- imag() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- implies() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- index() (sage.interfaces.qepcad.QepcadCell method)
+- infinitely_many() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- install_packages() (sage.interfaces.r.R method)
+- integral() (sage.interfaces.giac.GiacElement method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElementFunction method)
+- integrate() (in module sage.interfaces.latte)
+- (sage.interfaces.giac.GiacElement method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElementFunction method)
+- interact() (sage.interfaces.ecm.ECM method)
+- (sage.interfaces.gnuplot.Gnuplot method)
+- (sage.interfaces.interface.Interface method)
+- Interface (class in sage.interfaces.interface)
+- InterfaceElement (class in sage.interfaces.interface)
+- InterfaceFunction (class in sage.interfaces.interface)
+- InterfaceFunctionElement (class in sage.interfaces.interface)
+- interrupt() (sage.interfaces.expect.Expect method)
+- (sage.interfaces.gap.Gap_generic method)
+- intmod_gap_to_sage() (in module sage.interfaces.gap)
+- invalidate_all() (in module sage.interfaces.quit)
+- irreducible_decomposition() (sage.interfaces.frobby.Frobby method)
+- is_jmol_available() (sage.interfaces.jmoldata.JmolData method)
+- is_jvm_available() (sage.interfaces.jmoldata.JmolData method)
+- is_local() (sage.interfaces.expect.Expect method)
+- is_locked() (sage.interfaces.psage.PSage method)
+- (sage.interfaces.psage.PSageElement method)
+- is_remote() (sage.interfaces.expect.Expect method)
+- is_running() (in module sage.interfaces.quit)
+- (sage.interfaces.expect.Expect method)
+- (sage.interfaces.polymake.PolymakeJuPyMake method)
+- is_string() (sage.interfaces.gap.GapElement_generic method)
+- (sage.interfaces.gp.GpElement method)
+- (sage.interfaces.interface.InterfaceElement method)
+- (sage.interfaces.r.RElement method)
+- (sage.interfaces.singular.SingularElement method)
+
+J
+
+- JmolData (class in sage.interfaces.jmoldata)
+- jmolpath() (sage.interfaces.jmoldata.JmolData method)
+- join() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+
+K
+
+- k2s_matrix() (in module sage.interfaces.kenzo)
+- KAbstractSimplex() (in module sage.interfaces.kenzo)
+- Kash (class in sage.interfaces.kash)
+- kash_console() (in module sage.interfaces.kash)
+- kash_version() (in module sage.interfaces.kash)
+- KashDocumentation (class in sage.interfaces.kash)
+- KashElement (class in sage.interfaces.kash)
+- KChainComplex() (in module sage.interfaces.kenzo)
+- KChainComplexMorphism() (in module sage.interfaces.kenzo)
+- KenzoChainComplex (class in sage.interfaces.kenzo)
+- KenzoChainComplexMorphism (class in sage.interfaces.kenzo)
+- KenzoObject (class in sage.interfaces.kenzo)
+- KenzoSimplicialGroup (class in sage.interfaces.kenzo)
+- KenzoSimplicialSet (class in sage.interfaces.kenzo)
+- KenzoSpectralSequence (class in sage.interfaces.kenzo)
+- KFiniteSimplicialSet() (in module sage.interfaces.kenzo)
+- kill() (sage.interfaces.gp.Gp method)
+- (sage.interfaces.lisp.Lisp method)
+- kill_spawned_jobs() (in module sage.interfaces.quit)
+- known_properties() (sage.interfaces.polymake.PolymakeElement method)
+
+L
+
+- level() (sage.interfaces.qepcad.QepcadCell method)
+- LIB() (sage.interfaces.singular.Singular method)
+- lib() (sage.interfaces.singular.Singular method)
+- library() (sage.interfaces.r.R method)
+- LiE (class in sage.interfaces.lie)
+- lie_console() (in module sage.interfaces.lie)
+- lie_version() (in module sage.interfaces.lie)
+- LiEElement (class in sage.interfaces.lie)
+- LiEFunction (class in sage.interfaces.lie)
+- LiEFunctionElement (class in sage.interfaces.lie)
+- Lisp (class in sage.interfaces.lisp)
+- lisp() (sage.interfaces.maxima.Maxima method)
+- (sage.interfaces.maxima_lib.MaximaLib method)
+- lisp_console() (in module sage.interfaces.lisp)
+- LispElement (class in sage.interfaces.lisp)
+- LispFunction (class in sage.interfaces.lisp)
+- LispFunctionElement (class in sage.interfaces.lisp)
+- list() (sage.interfaces.singular.Singular method)
+- list_attributes() (sage.interfaces.magma.MagmaElement method)
+- load() (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.singular.Singular method)
+- load_package() (sage.interfaces.gap.Gap_generic method)
+- loop_space() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+
+M
+
+- Macaulay2 (class in sage.interfaces.macaulay2)
+- macaulay2_console() (in module sage.interfaces.macaulay2)
+- Macaulay2Element (class in sage.interfaces.abc)
+- (class in sage.interfaces.macaulay2)
+- Macaulay2Function (class in sage.interfaces.macaulay2)
+- Macaulay2FunctionElement (class in sage.interfaces.macaulay2)
+- Magma (class in sage.interfaces.magma)
+- magma_console() (in module sage.interfaces.magma)
+- magma_free_eval() (in module sage.interfaces.magma_free)
+- magma_gb_standard_options() (in module sage.interfaces.magma)
+- MagmaElement (class in sage.interfaces.abc)
+- (class in sage.interfaces.magma)
+- MagmaExpr (class in sage.interfaces.magma_free)
+- MagmaFree (class in sage.interfaces.magma_free)
+- MagmaFunction (class in sage.interfaces.magma)
+- MagmaFunctionElement (class in sage.interfaces.magma)
+- MagmaGBDefaultContext (class in sage.interfaces.magma)
+- MagmaGBLogPrettyPrinter (class in sage.interfaces.magma)
+- make_cells() (sage.interfaces.qepcad.Qepcad method)
+- Maple (class in sage.interfaces.maple)
+- maple_console() (in module sage.interfaces.maple)
+- MapleElement (class in sage.interfaces.maple)
+- MapleFunction (class in sage.interfaces.maple)
+- MapleFunctionElement (class in sage.interfaces.maple)
+- Mathematica (class in sage.interfaces.mathematica)
+- mathematica_console() (in module sage.interfaces.mathematica)
+- MathematicaElement (class in sage.interfaces.mathematica)
+- MathematicaFunction (class in sage.interfaces.mathematica)
+- MathematicaFunctionElement (class in sage.interfaces.mathematica)
+- Mathics (class in sage.interfaces.mathics)
+- mathics_console() (in module sage.interfaces.mathics)
+- MathicsElement (class in sage.interfaces.mathics)
+- Matlab (class in sage.interfaces.matlab)
+- matlab_console() (in module sage.interfaces.matlab)
+- matlab_version() (in module sage.interfaces.matlab)
+- MatlabElement (class in sage.interfaces.matlab)
+- matrix() (sage.interfaces.kenzo.KenzoSpectralSequence method)
+- (sage.interfaces.singular.Singular method)
+- max_at_to_sage() (in module sage.interfaces.maxima_lib)
+- max_harmonic_to_sage() (in module sage.interfaces.maxima_lib)
+- max_pochhammer_to_sage() (in module sage.interfaces.maxima_lib)
+- max_to_sr() (in module sage.interfaces.maxima_lib)
+- max_to_string() (in module sage.interfaces.maxima_lib)
+- Maxima (class in sage.interfaces.maxima)
+- maxima_console() (in module sage.interfaces.maxima_abstract)
+- maxima_version() (in module sage.interfaces.maxima_abstract)
+- MaximaAbstract (class in sage.interfaces.maxima_abstract)
+- MaximaAbstractElement (class in sage.interfaces.maxima_abstract)
+- MaximaAbstractElementFunction (class in sage.interfaces.maxima_abstract)
+- MaximaElement (class in sage.interfaces.maxima)
+- MaximaElementFunction (class in sage.interfaces.maxima)
+- MaximaLib (class in sage.interfaces.maxima_lib)
+- MaximaLibElement (class in sage.interfaces.maxima_lib)
+- MaximaLibElementFunction (class in sage.interfaces.maxima_lib)
+- mdiff_to_sage() (in module sage.interfaces.maxima_lib)
+- methods() (sage.interfaces.magma.MagmaElement method)
+- minimize() (sage.interfaces.four_ti_2.FourTi2 method)
+- mixed_volume() (sage.interfaces.phc.PHC method)
+- mlist_to_sage() (in module sage.interfaces.maxima_lib)
+-  module
+- sage.interfaces.abc
+- sage.interfaces.axiom
+- sage.interfaces.ecm
+- sage.interfaces.expect
+- sage.interfaces.four_ti_2
+- sage.interfaces.fricas
+- sage.interfaces.frobby
+- sage.interfaces.gap
+- sage.interfaces.gap3
+- sage.interfaces.gfan
+- sage.interfaces.giac
+- sage.interfaces.gnuplot
+- sage.interfaces.gp
+- sage.interfaces.interface
+- sage.interfaces.jmoldata
+- sage.interfaces.kash
+- sage.interfaces.kenzo
+- sage.interfaces.latte
+- sage.interfaces.lie
+- sage.interfaces.lisp
+- sage.interfaces.macaulay2
+- sage.interfaces.magma
+- sage.interfaces.magma_free
+- sage.interfaces.maple
+- sage.interfaces.mathematica
+- sage.interfaces.mathics
+- sage.interfaces.matlab
+- sage.interfaces.maxima
+- sage.interfaces.maxima_abstract
+- sage.interfaces.maxima_lib
+- sage.interfaces.mupad
+- sage.interfaces.mwrank
+- sage.interfaces.octave
+- sage.interfaces.phc
+- sage.interfaces.polymake
+- sage.interfaces.povray
+- sage.interfaces.psage
+- sage.interfaces.qepcad
+- sage.interfaces.quit
+- sage.interfaces.r
+- sage.interfaces.read_data
+- sage.interfaces.regina
+- sage.interfaces.rubik
+- sage.interfaces.sage0
+- sage.interfaces.sagespawn
+- sage.interfaces.scilab
+- sage.interfaces.singular
+- sage.interfaces.sympy
+- sage.interfaces.tachyon
+- sage.interfaces.tides
+- MooreSpace() (in module sage.interfaces.kenzo)
+- morphism_dictmat() (in module sage.interfaces.kenzo)
+- mqapply_to_sage() (in module sage.interfaces.maxima_lib)
+- mrat_to_sage() (in module sage.interfaces.maxima_lib)
+- Mupad (class in sage.interfaces.mupad)
+- mupad_console() (in module sage.interfaces.mupad)
+- MupadElement (class in sage.interfaces.mupad)
+- MupadFunction (class in sage.interfaces.mupad)
+- MupadFunctionElement (class in sage.interfaces.mupad)
+- Mwrank() (in module sage.interfaces.mwrank)
+- Mwrank_class (class in sage.interfaces.mwrank)
+- mwrank_console() (in module sage.interfaces.mwrank)
+
+N
+
+- n() (sage.interfaces.mathematica.MathematicaElement method)
+- (sage.interfaces.mathics.MathicsElement method)
+- na() (sage.interfaces.r.R method)
+- name() (sage.interfaces.interface.Interface method)
+- (sage.interfaces.interface.InterfaceElement method)
+- (sage.interfaces.macaulay2.Macaulay2Element method)
+- new() (sage.interfaces.interface.Interface method)
+- (sage.interfaces.sage0.Sage method)
+- new_elem (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- new_from() (sage.interfaces.macaulay2.Macaulay2 method)
+- new_object() (sage.interfaces.polymake.PolymakeAbstract method)
+- new_with_bits_prec() (sage.interfaces.gp.Gp method)
+- nintegral() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- non_mini (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- not_() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- null_morphism() (sage.interfaces.kenzo.KenzoChainComplex method)
+- num_crit (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- number_of_children() (sage.interfaces.qepcad.QepcadCell method)
+- numer() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+
+O
+
+- objgens() (sage.interfaces.magma.Magma method)
+- Octave (class in sage.interfaces.octave)
+- octave_console() (in module sage.interfaces.octave)
+- OctaveElement (class in sage.interfaces.octave)
+- one_curve() (sage.interfaces.ecm.ECM method)
+- op() (sage.interfaces.maple.MapleElement method)
+- operations() (sage.interfaces.gap3.GAP3Record method)
+- opposite() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- OptimalSolver (class in sage.interfaces.rubik)
+- option() (sage.interfaces.singular.Singular method)
+- options (sage.interfaces.macaulay2.Macaulay2 attribute)
+- or_() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- orgn() (sage.interfaces.kenzo.KenzoChainComplex method)
+
+P
+
+- pairing() (in module sage.interfaces.kenzo)
+- PanAxiom (class in sage.interfaces.axiom)
+- PanAxiomElement (class in sage.interfaces.axiom)
+- PanAxiomExpectFunction (class in sage.interfaces.axiom)
+- PanAxiomFunctionElement (class in sage.interfaces.axiom)
+- parse_max_string() (in module sage.interfaces.maxima_lib)
+- parse_moutput_from_json() (in module sage.interfaces.mathematica)
+- partial_fraction_decomposition() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- pat_sync (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- path() (sage.interfaces.expect.Expect method)
+- path_track() (sage.interfaces.phc.PHC method)
+- phase() (sage.interfaces.qepcad.Qepcad method)
+- PHC (class in sage.interfaces.phc)
+- PHC_Object (class in sage.interfaces.phc)
+- pid() (sage.interfaces.expect.Expect method)
+- plot() (sage.interfaces.gnuplot.Gnuplot method)
+- (sage.interfaces.r.R method)
+- plot2d() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- plot2d_parametric() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- plot3d() (sage.interfaces.gnuplot.Gnuplot method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- plot3d_parametric() (sage.interfaces.gnuplot.Gnuplot method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- plot_list() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- plot_multilist() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- plot_paths_2d() (sage.interfaces.phc.PHC method)
+- png() (sage.interfaces.r.R method)
+- pol_curr (sage.interfaces.magma.MagmaGBLogPrettyPrinter attribute)
+- Polymake (in module sage.interfaces.polymake)
+- polymake_console() (in module sage.interfaces.polymake)
+- PolymakeAbstract (class in sage.interfaces.polymake)
+- PolymakeElement (class in sage.interfaces.polymake)
+- PolymakeError
+- PolymakeFunctionElement (class in sage.interfaces.polymake)
+- PolymakeJuPyMake (class in sage.interfaces.polymake)
+- POVRay (class in sage.interfaces.povray)
+- ppi() (sage.interfaces.four_ti_2.FourTi2 method)
+- preparse() (sage.interfaces.sage0.Sage method)
+- PSage (class in sage.interfaces.psage)
+- PSageElement (class in sage.interfaces.psage)
+- pyobject_to_max() (in module sage.interfaces.maxima_lib)
+
+Q
+
+- Qepcad (class in sage.interfaces.qepcad)
+- qepcad() (in module sage.interfaces.qepcad)
+- qepcad_banner() (in module sage.interfaces.qepcad)
+- qepcad_console() (in module sage.interfaces.qepcad)
+- Qepcad_expect (class in sage.interfaces.qepcad)
+- qepcad_formula_factory (class in sage.interfaces.qepcad)
+- qepcad_version() (in module sage.interfaces.qepcad)
+- QepcadCell (class in sage.interfaces.qepcad)
+- QepcadFunction (class in sage.interfaces.qepcad)
+- qformula (class in sage.interfaces.qepcad)
+- qsolve() (sage.interfaces.four_ti_2.FourTi2 method)
+- qualified_typename() (sage.interfaces.polymake.PolymakeElement method)
+- quantifier() (sage.interfaces.qepcad.qepcad_formula_factory method)
+- quit() (sage.interfaces.expect.Expect method)
+- (sage.interfaces.octave.Octave method)
+- quo() (sage.interfaces.magma.MagmaElement method)
+
+R
+
+- R (class in sage.interfaces.r)
+- r_console() (in module sage.interfaces.r)
+- r_version() (in module sage.interfaces.r)
+- rand_seed() (sage.interfaces.interface.Interface method)
+- random() (in module sage.interfaces.phc)
+- rays() (sage.interfaces.four_ti_2.FourTi2 method)
+- read() (sage.interfaces.interface.Interface method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.r.R method)
+- read_data() (in module sage.interfaces.read_data)
+- read_matrix() (sage.interfaces.four_ti_2.FourTi2 method)
+- ready() (sage.interfaces.rubik.OptimalSolver method)
+- real() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- recfields() (sage.interfaces.gap3.GAP3Record method)
+- recommended_B1() (sage.interfaces.ecm.ECM method)
+- red_betr (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- red_num (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- red_para (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- red_post (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- red_zero (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- reduce_load() (in module sage.interfaces.mathematica)
+- (in module sage.interfaces.mathics)
+- reduce_load_Axiom() (in module sage.interfaces.axiom)
+- reduce_load_element() (in module sage.interfaces.sage0)
+- reduce_load_fricas() (in module sage.interfaces.fricas)
+- reduce_load_GAP() (in module sage.interfaces.gap)
+- reduce_load_Giac() (in module sage.interfaces.giac)
+- reduce_load_GP() (in module sage.interfaces.gp)
+- reduce_load_Kash() (in module sage.interfaces.kash)
+- reduce_load_lie() (in module sage.interfaces.lie)
+- reduce_load_Lisp() (in module sage.interfaces.lisp)
+- reduce_load_macaulay2() (in module sage.interfaces.macaulay2)
+- reduce_load_Magma() (in module sage.interfaces.magma)
+- reduce_load_Maple() (in module sage.interfaces.maple)
+- reduce_load_Matlab() (in module sage.interfaces.matlab)
+- reduce_load_Maxima() (in module sage.interfaces.maxima)
+- reduce_load_Maxima_function() (in module sage.interfaces.maxima)
+- reduce_load_MaximaAbstract_function() (in module sage.interfaces.maxima_abstract)
+- reduce_load_MaximaLib() (in module sage.interfaces.maxima_lib)
+- reduce_load_mupad() (in module sage.interfaces.mupad)
+- reduce_load_Octave() (in module sage.interfaces.octave)
+- reduce_load_Polymake() (in module sage.interfaces.polymake)
+- reduce_load_R() (in module sage.interfaces.r)
+- reduce_load_Sage() (in module sage.interfaces.sage0)
+- reduce_load_Singular() (in module sage.interfaces.singular)
+- Regina (class in sage.interfaces.regina)
+- ReginaElement (class in sage.interfaces.regina)
+- ReginaFunction (class in sage.interfaces.regina)
+- ReginaFunctionElement (class in sage.interfaces.regina)
+- register_spawned_process() (in module sage.interfaces.quit)
+- RElement (class in sage.interfaces.r)
+- remove_constants() (in module sage.interfaces.tides)
+- remove_output_labels() (in module sage.interfaces.macaulay2)
+- remove_repeated() (in module sage.interfaces.tides)
+- request_wolfram_alpha() (in module sage.interfaces.mathematica)
+- require() (sage.interfaces.r.R method)
+- restart() (sage.interfaces.macaulay2.Macaulay2 method)
+- RFunction (class in sage.interfaces.r)
+- RFunctionElement (class in sage.interfaces.r)
+- ring() (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.singular.Singular method)
+- rng_chng (sage.interfaces.singular.SingularGBLogPrettyPrinter attribute)
+- rot_map (sage.interfaces.rubik.DikSolver attribute)
+
+S
+
+- s2k_dictmat() (in module sage.interfaces.kenzo)
+- s2k_listofmorphisms() (in module sage.interfaces.kenzo)
+- s2k_matrix() (in module sage.interfaces.kenzo)
+- SAbstractSimplex() (in module sage.interfaces.kenzo)
+- Sage (class in sage.interfaces.sage0)
+- sage() (sage.interfaces.interface.InterfaceElement method)
+-  sage.interfaces.abc
+- module
+-  sage.interfaces.axiom
+- module
+-  sage.interfaces.ecm
+- module
+-  sage.interfaces.expect
+- module
+-  sage.interfaces.four_ti_2
+- module
+-  sage.interfaces.fricas
+- module
+-  sage.interfaces.frobby
+- module
+-  sage.interfaces.gap
+- module
+-  sage.interfaces.gap3
+- module
+-  sage.interfaces.gfan
+- module
+-  sage.interfaces.giac
+- module
+-  sage.interfaces.gnuplot
+- module
+-  sage.interfaces.gp
+- module
+-  sage.interfaces.interface
+- module
+-  sage.interfaces.jmoldata
+- module
+-  sage.interfaces.kash
+- module
+-  sage.interfaces.kenzo
+- module
+-  sage.interfaces.latte
+- module
+-  sage.interfaces.lie
+- module
+-  sage.interfaces.lisp
+- module
+-  sage.interfaces.macaulay2
+- module
+-  sage.interfaces.magma
+- module
+-  sage.interfaces.magma_free
+- module
+-  sage.interfaces.maple
+- module
+-  sage.interfaces.mathematica
+- module
+-  sage.interfaces.mathics
+- module
+-  sage.interfaces.matlab
+- module
+-  sage.interfaces.maxima
+- module
+-  sage.interfaces.maxima_abstract
+- module
+-  sage.interfaces.maxima_lib
+- module
+-  sage.interfaces.mupad
+- module
+-  sage.interfaces.mwrank
+- module
+-  sage.interfaces.octave
+- module
+-  sage.interfaces.phc
+- module
+-  sage.interfaces.polymake
+- module
+-  sage.interfaces.povray
+- module
+-  sage.interfaces.psage
+- module
+-  sage.interfaces.qepcad
+- module
+-  sage.interfaces.quit
+- module
+-  sage.interfaces.r
+- module
+-  sage.interfaces.read_data
+- module
+-  sage.interfaces.regina
+- module
+-  sage.interfaces.rubik
+- module
+-  sage.interfaces.sage0
+- module
+-  sage.interfaces.sagespawn
+- module
+-  sage.interfaces.scilab
+- module
+-  sage.interfaces.singular
+- module
+-  sage.interfaces.sympy
+- module
+-  sage.interfaces.tachyon
+- module
+-  sage.interfaces.tides
+- module
+- sage0_console() (in module sage.interfaces.sage0)
+- sage0_version() (in module sage.interfaces.sage0)
+- sage2matlab_matrix_string() (sage.interfaces.matlab.Matlab method)
+- sage2octave_matrix_string() (sage.interfaces.octave.Octave method)
+- sage2scilab_matrix_string() (sage.interfaces.scilab.Scilab method)
+- sage_flattened_str_list() (sage.interfaces.singular.SingularElement method)
+- SAGE_GAP_COMMAND, [1]
+- SAGE_GAP_MEMORY, [1], [2]
+- sage_global_ring() (sage.interfaces.singular.SingularElement method)
+- sage_matrix() (sage.interfaces.singular.SingularElement method)
+- sage_poly() (sage.interfaces.singular.SingularElement method)
+- sage_polystring() (sage.interfaces.macaulay2.Macaulay2Element method)
+- (sage.interfaces.singular.SingularElement method)
+- sage_rat() (in module sage.interfaces.maxima_lib)
+- sage_spawned_process_file() (in module sage.interfaces.quit)
+- sage_structured_str_list() (sage.interfaces.singular.SingularElement method)
+- SageElement (class in sage.interfaces.sage0)
+- SageFunction (class in sage.interfaces.sage0)
+- SagePtyProcess (class in sage.interfaces.sagespawn)
+- SageSpawn (class in sage.interfaces.sagespawn)
+- sample_point() (sage.interfaces.qepcad.QepcadCell method)
+- sample_point_dict() (sage.interfaces.qepcad.QepcadCell method)
+- save_as_start() (sage.interfaces.phc.PHC_Object method)
+- save_image() (sage.interfaces.mathematica.MathematicaElement method)
+- (sage.interfaces.mathics.MathicsElement method)
+- save_workspace() (sage.interfaces.gap.Gap method)
+- SChainComplex() (in module sage.interfaces.kenzo)
+- Scilab (class in sage.interfaces.scilab)
+- scilab_console() (in module sage.interfaces.scilab)
+- scilab_version() (in module sage.interfaces.scilab)
+- ScilabElement (class in sage.interfaces.scilab)
+- serre_spectral_sequence() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+- server() (sage.interfaces.expect.Expect method)
+- set() (sage.interfaces.axiom.PanAxiom method)
+- (sage.interfaces.fricas.FriCAS method)
+- (sage.interfaces.gap.Gap method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maple.Maple method)
+- (sage.interfaces.mathematica.Mathematica method)
+- (sage.interfaces.mathics.Mathics method)
+- (sage.interfaces.matlab.Matlab method)
+- (sage.interfaces.matlab.MatlabElement method)
+- (sage.interfaces.maxima.Maxima method)
+- (sage.interfaces.maxima_lib.MaximaLib method)
+- (sage.interfaces.mupad.Mupad method)
+- (sage.interfaces.octave.Octave method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.psage.PSage method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.regina.Regina method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.scilab.Scilab method)
+- (sage.interfaces.scilab.ScilabElement method)
+- (sage.interfaces.singular.Singular method)
+- set_default() (sage.interfaces.gp.Gp method)
+- set_magma_attribute() (sage.interfaces.magma.MagmaElement method)
+- set_nthreads() (sage.interfaces.magma.Magma method)
+- set_precision() (sage.interfaces.gp.Gp method)
+- set_real_precision() (sage.interfaces.gp.Gp method)
+- set_ring() (sage.interfaces.singular.Singular method)
+- (sage.interfaces.singular.SingularElement method)
+- set_seed() (sage.interfaces.gap.Gap method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.interface.Interface method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.maxima.Maxima method)
+- (sage.interfaces.octave.Octave method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.scilab.Scilab method)
+- (sage.interfaces.singular.Singular method)
+- set_series_precision() (sage.interfaces.gp.Gp method)
+- set_server_and_command() (sage.interfaces.expect.Expect method)
+- set_truth() (sage.interfaces.qepcad.QepcadCell method)
+- set_truth_value() (sage.interfaces.qepcad.Qepcad method)
+- set_verbose() (sage.interfaces.magma.Magma method)
+- SetNthreads() (sage.interfaces.magma.Magma method)
+- setring() (sage.interfaces.singular.Singular method)
+- SetVerbose() (sage.interfaces.magma.Magma method)
+- SFiniteSimplicialSet() (in module sage.interfaces.kenzo)
+- sharp() (sage.interfaces.macaulay2.Macaulay2Element method)
+- show() (sage.interfaces.mathematica.MathematicaElement method)
+- (sage.interfaces.mathics.MathicsElement method)
+- signs() (sage.interfaces.qepcad.QepcadCell method)
+- SingNot (class in sage.interfaces.rubik)
+- Singular (class in sage.interfaces.singular)
+- singular_console() (in module sage.interfaces.singular)
+- singular_gb_standard_options() (in module sage.interfaces.singular)
+- singular_version() (in module sage.interfaces.singular)
+- SingularElement (class in sage.interfaces.abc)
+- (class in sage.interfaces.singular)
+- SingularError
+- SingularFunction (class in sage.interfaces.singular)
+- SingularFunctionElement (class in sage.interfaces.singular)
+- SingularGBDefaultContext (class in sage.interfaces.singular)
+- SingularGBLogPrettyPrinter (class in sage.interfaces.singular)
+- smash_product() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+- solution_dicts() (sage.interfaces.phc.PHC_Object method)
+- solution_extension() (sage.interfaces.qepcad.Qepcad method)
+- solutions() (sage.interfaces.phc.PHC_Object method)
+- solve() (sage.interfaces.rubik.CubexSolver method)
+- (sage.interfaces.rubik.DikSolver method)
+- (sage.interfaces.rubik.OptimalSolver method)
+- solve_linear() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- solve_linear_system() (sage.interfaces.octave.Octave method)
+- source() (sage.interfaces.maple.Maple method)
+- (sage.interfaces.r.R method)
+- source_complex() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- Sphere() (in module sage.interfaces.kenzo)
+- sr_integral() (sage.interfaces.maxima_lib.MaximaLib method)
+- sr_limit() (sage.interfaces.maxima_lib.MaximaLib method)
+- sr_prod() (sage.interfaces.maxima_lib.MaximaLib method)
+- sr_sum() (sage.interfaces.maxima_lib.MaximaLib method)
+- sr_tlimit() (sage.interfaces.maxima_lib.MaximaLib method)
+- sr_to_max() (in module sage.interfaces.maxima_lib)
+- starstar() (sage.interfaces.macaulay2.Macaulay2Element method)
+- start() (sage.interfaces.rubik.OptimalSolver method)
+- start_from() (sage.interfaces.phc.PHC method)
+- stat_model() (sage.interfaces.r.RElement method)
+- stdout_to_string() (in module sage.interfaces.maxima_lib)
+- StdOutContext (class in sage.interfaces.expect)
+- stop() (sage.interfaces.rubik.OptimalSolver method)
+- str() (sage.interfaces.gap.GapElement method)
+- (sage.interfaces.mathematica.MathematicaElement method)
+- (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- string() (sage.interfaces.singular.Singular method)
+- strip_answer() (sage.interfaces.matlab.Matlab method)
+- sub() (sage.interfaces.magma.MagmaElement method)
+- subexpressions_list() (in module sage.interfaces.tides)
+- subs() (sage.interfaces.macaulay2.Macaulay2Element method)
+- subst() (sage.interfaces.maxima_abstract.MaximaAbstractElement method)
+- substract() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- sum() (sage.interfaces.giac.GiacElement method)
+- (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- suspension() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+- sw_spectral_sequence() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+- symbolic_expression_from_mathematica_string() (in module sage.interfaces.mathematica)
+- sympy_init() (in module sage.interfaces.sympy)
+- sympy_set_to_list() (in module sage.interfaces.sympy)
+
+T
+
+- table() (sage.interfaces.kenzo.KenzoSpectralSequence method)
+- TachyonRT (class in sage.interfaces.tachyon)
+- target_complex() (sage.interfaces.kenzo.KenzoChainComplexMorphism method)
+- temp_project() (sage.interfaces.four_ti_2.FourTi2 method)
+- tensor_product() (sage.interfaces.kenzo.KenzoChainComplex method)
+- terminate_async() (sage.interfaces.sagespawn.SagePtyProcess method)
+- test_max_equal() (in module sage.interfaces.maxima_lib)
+- test_max_notequal() (in module sage.interfaces.maxima_lib)
+- test_max_relation() (in module sage.interfaces.maxima_lib)
+- tilde() (sage.interfaces.r.RElement method)
+- time() (sage.interfaces.ecm.ECM method)
+- to_complex() (in module sage.interfaces.octave)
+- to_latte_polynomial() (in module sage.interfaces.latte)
+- to_poly_solve() (sage.interfaces.maxima_lib.MaximaLibElement method)
+- type() (sage.interfaces.axiom.PanAxiomElement method)
+- (sage.interfaces.lie.LiEElement method)
+- (sage.interfaces.singular.SingularElement method)
+- typename() (sage.interfaces.polymake.PolymakeElement method)
+- typeof() (sage.interfaces.polymake.PolymakeElement method)
+
+U
+
+- unapply() (sage.interfaces.giac.GiacElement method)
+- unbind() (sage.interfaces.gap.Gap_generic method)
+- UndefSageHelper (class in sage.interfaces.sympy)
+- underscore() (sage.interfaces.macaulay2.Macaulay2Element method)
+- unit_quadratic_integer() (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- unparsed_input_form() (sage.interfaces.axiom.PanAxiomElement method)
+- usage() (sage.interfaces.povray.POVRay method)
+- (sage.interfaces.tachyon.TachyonRT method)
+- use() (sage.interfaces.macaulay2.Macaulay2 method)
+- user_dir() (sage.interfaces.expect.Expect method)
+
+V
+
+- validate_mwrank_input() (in module sage.interfaces.mwrank)
+- variable_list() (sage.interfaces.phc.PHC_Object method)
+- version() (sage.interfaces.gap.Gap_generic method)
+- (sage.interfaces.giac.Giac method)
+- (sage.interfaces.gp.Gp method)
+- (sage.interfaces.kash.Kash method)
+- (sage.interfaces.lie.LiE method)
+- (sage.interfaces.lisp.Lisp method)
+- (sage.interfaces.macaulay2.Macaulay2 method)
+- (sage.interfaces.magma.Magma method)
+- (sage.interfaces.matlab.Matlab method)
+- (sage.interfaces.maxima_abstract.MaximaAbstract method)
+- (sage.interfaces.octave.Octave method)
+- (sage.interfaces.polymake.PolymakeAbstract method)
+- (sage.interfaces.r.R method)
+- (sage.interfaces.sage0.Sage method)
+- (sage.interfaces.scilab.Scilab method)
+- (sage.interfaces.singular.Singular method)
+- (sage.interfaces.tachyon.TachyonRT method)
+
+W
+
+- wedge() (sage.interfaces.kenzo.KenzoSimplicialSet method)
+- whos() (sage.interfaces.matlab.Matlab method)
+- (sage.interfaces.scilab.Scilab method)
+- with_package() (sage.interfaces.maple.Maple method)
+- write() (sage.interfaces.magma.MagmaGBLogPrettyPrinter method)
+- (sage.interfaces.singular.SingularGBLogPrettyPrinter method)
+- write_array() (sage.interfaces.four_ti_2.FourTi2 method)
+- write_matrix() (sage.interfaces.four_ti_2.FourTi2 method)
+- write_single_row() (sage.interfaces.four_ti_2.FourTi2 method)
+
+X
+
+- X() (sage.interfaces.qepcad.qepcad_formula_factory method)
+
+Z
+
+- zsolve() (sage.interfaces.four_ti_2.FourTi2 method)

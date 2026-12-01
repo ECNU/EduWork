@@ -1,0 +1,24 @@
+Finite Weyl Groups
+
+class sage.categories.finite_weyl_groups.FiniteWeylGroups(base_category)
+Bases: CategoryWithAxiom
+
+The category of finite Weyl groups.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteWeylGroups()
+>>> C
+Category of finite Weyl groups
+>>> C.super_categories()
+[Category of finite Coxeter groups, Category of Weyl groups]
+>>> C.example()
+The symmetric group on {0, ..., 3}
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object

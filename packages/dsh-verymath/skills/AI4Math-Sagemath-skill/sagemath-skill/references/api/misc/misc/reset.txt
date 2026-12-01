@@ -1,0 +1,83 @@
+Interpreter reset
+
+sage.misc.reset.reset(vars=None, attached=False)
+Delete all user-defined variables, reset all global variables back to their default states, and reset all interfaces to other computer algebra systems.
+
+If vars is specified, just restore the value of vars and leave all other variables alone (i.e., call restore).
+
+Note that the variables in the set sage.misc.reset.EXCLUDE are excluded from being reset.
+
+INPUT:
+
+-
+vars – list or space or comma separated string (default: None); variables to restore
+
+-
+attached – boolean (default: False); if vars is not None, whether to detach all attached files
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Integer(5)
+>>> reset()
+>>> x                                                                         # needs sage.symbolic
+x
+
+>>> fn = tmp_filename(ext='.py')
+>>> sage.misc.reset.EXCLUDE.add('fn')
+>>> with open(fn, 'w') as f:
+...     _ = f.write('a = 111')
+>>> attach(fn)
+>>> af = attached_files(); len(af)
+1
+>>> af == [fn]
+True
+>>> reset()
+>>> af = attached_files(); len(af)
+1
+>>> reset(attached=True)
+>>> af = attached_files(); len(af)
+0
+>>> sage.misc.reset.EXCLUDE.remove('fn')
+
+sage.misc.reset.reset_interfaces()
+
+sage.misc.reset.restore(vars=None)
+Restore predefined global variables to their default values.
+
+INPUT:
+
+-
+vars – string or list (default: None); if not None, restores just the given variables to the default value
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Integer(10); y = Integer(15)/Integer(3); QQ='red'
+>>> QQ
+'red'
+>>> restore('QQ')
+>>> QQ
+Rational Field
+>>> x
+10
+>>> y = var('y')                                                              # needs sage.symbolic
+>>> restore('x y')
+>>> x                                                                         # needs sage.symbolic
+x
+>>> y
+Traceback (most recent call last):
+...
+NameError: name 'y' is not defined
+>>> x = Integer(10); y = Integer(15)/Integer(3); QQ='red'
+>>> ww = Integer(15)
+>>> restore()
+>>> x, QQ, ww                                                                 # needs sage.symbolic
+(x, Rational Field, 15)
+>>> restore('ww')
+>>> ww
+Traceback (most recent call last):
+...
+NameError: name 'ww' is not defined

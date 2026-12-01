@@ -1,0 +1,53 @@
+texlive_luatex: LuaTeX packages
+
+Description
+
+Packages for LuaTeX, a TeX engine using Lua as an embedded scripting and extension language, with native support for Unicode, OpenType/TrueType fonts, and both PDF and DVI output.
+
+The purpose of this dummy package is to associate system package lists with it.
+
+License
+
+GNU General Public License version 2.0 (GPLv2)
+
+Upstream Contact
+
+https://www.luatex.org/
+
+Type
+
+optional
+
+Dependencies
+
+-
+texlive: A comprehensive TeX system
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add texlive-luatex
+
+Arch Linux
+$ sudo pacman -S texlive-luatex
+
+Debian/Ubuntu
+$ sudo apt-get install texlive-luatex
+
+Fedora/Redhat/CentOS
+$ sudo dnf install texlive-luatex
+
+Gentoo Linux
+$ sudo emerge dev-texlive/texlive-luatex
+
+MacPorts
+$ sudo port install texlive-luatex
+
+openSUSE
+$ sudo zypper install texlive-luatex
+
+See https://repology.org/project/texlive-luatex/versions
+
+If the system package is installed, ./configure will check if it can be used.

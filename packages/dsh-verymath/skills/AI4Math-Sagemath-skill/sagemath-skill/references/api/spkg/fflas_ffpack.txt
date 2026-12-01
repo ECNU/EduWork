@@ -1,0 +1,73 @@
+fflas_ffpack: Dense linear algebra over word-size finite fields
+
+Description
+
+FFLAS-FFPACK is a LGPL-2.1+ source code library for dense linear algebra over word-size finite fields.
+
+http://linbox-team.github.io/fflas-ffpack/
+
+License
+
+LGPL V2.1 or later
+
+Upstream Contact
+
+-
+<ffpack-devel@googlegroups.com>
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(BLAS)
+
+-
+$(MP_LIBRARY)
+
+-
+givaro: C++ library for arithmetic and algebraic computations
+
+-
+gsl: The GNU Scientific Library
+
+Version Information
+
+package-version.txt:
+
+2.5.0+sage-2024-05-18b
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S fflas-ffpack
+
+conda-forge
+$ conda install fflas-ffpack
+
+Debian/Ubuntu
+$ sudo apt-get install fflas-ffpack
+
+Fedora/Redhat/CentOS
+$ sudo dnf install fflas-ffpack-devel
+
+FreeBSD
+$ sudo pkg install math/fflas-ffpack
+
+Gentoo Linux
+$ sudo emerge sci-libs/fflas-ffpack
+
+Nixpkgs
+$ nix-env --install fflas-ffpack
+
+openSUSE
+$ sudo zypper install pkgconfig\(fflas-ffpack\)
+
+Void Linux
+$ sudo xbps-install fflas-ffpack
+
+See https://repology.org/project/fflas-ffpack/versions
+
+If the system package is installed, ./configure will check if it can be used.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rethlas Helper / Rethlas 助手"
+  short_description: "Install once and use Rethlas from any OpenCode project"
+  default_prompt: "Use $rethlas-helper to find my remembered Rethlas installation and solve a natural-language mathematics problem with OpenCode."

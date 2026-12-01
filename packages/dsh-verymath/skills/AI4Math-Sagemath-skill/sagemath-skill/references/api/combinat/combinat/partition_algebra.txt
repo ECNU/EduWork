@@ -1,0 +1,626 @@
+Partition/diagram algebras
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_ak
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_bk
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_generic
+Bases: IndexedFreeModuleElement
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_pk
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_prk
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_rk
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_sk
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebraElement_tk
+Bases: PartitionAlgebraElement_generic
+
+class sage.combinat.partition_algebra.PartitionAlgebra_ak(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_ak(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_bk(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_bk(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_generic(R, cclass, n, k, name=None, prefix=None)
+Bases: CombinatorialFreeModule
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> s = PartitionAlgebra_sk(QQ, Integer(3), Integer(1))
+>>> TestSuite(s).run()
+>>> s == loads(dumps(s))
+True
+
+one_basis()
+Return the basis index for the unit of the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> s = PartitionAlgebra_sk(ZZ, Integer(3), Integer(1))
+>>> len(s.one().support())   # indirect doctest
+1
+
+product_on_basis(left, right)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> s = PartitionAlgebra_sk(QQ, Integer(3), Integer(1))
+>>> t12 = s(Set([Set([Integer(1),-Integer(2)]),Set([Integer(2),-Integer(1)]),Set([Integer(3),-Integer(3)])]))
+>>> t12**Integer(2) == s(Integer(1)) #indirect doctest
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_pk(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_pk(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_prk(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_prk(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_rk(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_rk(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_sk(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_sk(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+class sage.combinat.partition_algebra.PartitionAlgebra_tk(R, k, n, name=None)
+Bases: PartitionAlgebra_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.partition_algebra import *
+>>> p = PartitionAlgebra_tk(QQ, Integer(3), Integer(1))
+>>> p == loads(dumps(p))
+True
+
+sage.combinat.partition_algebra.SetPartitionsAk(k)
+Return the combinatorial class of set partitions of type \(A_k\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A3 = SetPartitionsAk(Integer(3)); A3
+Set partitions of {1, ..., 3, -1, ..., -3}
+
+>>> A3.first() #random
+{{1, 2, 3, -1, -3, -2}}
+>>> A3.last() #random
+{{-1}, {-2}, {3}, {1}, {-3}, {2}}
+>>> A3.random_element()  #random
+{{1, 3, -3, -1}, {2, -2}}
+
+>>> A3.cardinality()
+203
+
+>>> A2p5 = SetPartitionsAk(RealNumber('2.5')); A2p5
+Set partitions of {1, ..., 3, -1, ..., -3} with 3 and -3 in the same block
+>>> A2p5.cardinality()
+52
+
+>>> A2p5.first() #random
+{{1, 2, 3, -1, -3, -2}}
+>>> A2p5.last() #random
+{{-1}, {-2}, {2}, {3, -3}, {1}}
+>>> A2p5.random_element() #random
+{{-1}, {-2}, {3, -3}, {1, 2}}
+
+class sage.combinat.partition_algebra.SetPartitionsAk_k(k)
+Bases: SetPartitions_set
+
+Element
+alias of SetPartitionsXkElement
+
+class sage.combinat.partition_algebra.SetPartitionsAkhalf_k(k)
+Bases: SetPartitions_set
+
+Element
+alias of SetPartitionsXkElement
+
+sage.combinat.partition_algebra.SetPartitionsBk(k)
+Return the combinatorial class of set partitions of type \(B_k\).
+
+These are the set partitions where every block has size 2.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B3 = SetPartitionsBk(Integer(3)); B3
+Set partitions of {1, ..., 3, -1, ..., -3} with block size 2
+
+>>> B3.first() #random
+{{2, -2}, {1, -3}, {3, -1}}
+>>> B3.last() #random
+{{1, 2}, {3, -2}, {-3, -1}}
+>>> B3.random_element() #random
+{{2, -1}, {1, -3}, {3, -2}}
+
+>>> B3.cardinality()
+15
+
+>>> B2p5 = SetPartitionsBk(RealNumber('2.5')); B2p5
+Set partitions of {1, ..., 3, -1, ..., -3} with 3 and -3 in the same block and with block size 2
+
+>>> B2p5.first() #random
+{{2, -1}, {3, -3}, {1, -2}}
+>>> B2p5.last() #random
+{{1, 2}, {3, -3}, {-1, -2}}
+>>> B2p5.random_element() #random
+{{2, -2}, {3, -3}, {1, -1}}
+
+>>> B2p5.cardinality()
+3
+
+class sage.combinat.partition_algebra.SetPartitionsBk_k(k)
+Bases: SetPartitionsAk_k
+
+cardinality()
+Return the number of set partitions in \(B_k\) where \(k\) is an integer.
+
+This is given by (2k)!! = (2k-1)*(2k-3)*…*5*3*1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SetPartitionsBk(Integer(3)).cardinality()
+15
+>>> SetPartitionsBk(Integer(2)).cardinality()
+3
+>>> SetPartitionsBk(Integer(1)).cardinality()
+1
+>>> SetPartitionsBk(Integer(4)).cardinality()
+105
+>>> SetPartitionsBk(Integer(5)).cardinality()
+945
+
+class sage.combinat.partition_algebra.SetPartitionsBkhalf_k(k)
+Bases: SetPartitionsAkhalf_k
+
+cardinality()
+
+sage.combinat.partition_algebra.SetPartitionsIk(k)
+Return the combinatorial class of set partitions of type \(I_k\).
+
+These are set partitions with a propagating number of less than \(k\). Note that the identity set partition \(\{\{1, -1\}, \ldots, \{k, -k\}\}\) is not in \(I_k\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> I3 = SetPartitionsIk(Integer(3)); I3
+Set partitions of {1, ..., 3, -1, ..., -3} with propagating number < 3
+>>> I3.cardinality()
+197
+
+>>> I3.first() #random
+{{1, 2, 3, -1, -3, -2}}
+>>> I3.last() #random
+{{-1}, {-2}, {3}, {1}, {-3}, {2}}
+>>> I3.random_element() #random
+{{-1}, {-3, -2}, {2, 3}, {1}}
+
+>>> I2p5 = SetPartitionsIk(RealNumber('2.5')); I2p5
+Set partitions of {1, ..., 3, -1, ..., -3} with 3 and -3 in the same block and propagating number < 3
+>>> I2p5.cardinality()
+50
+
+>>> I2p5.first() #random
+{{1, 2, 3, -1, -3, -2}}
+>>> I2p5.last() #random
+{{-1}, {-2}, {2}, {3, -3}, {1}}
+>>> I2p5.random_element() #random
+{{-1}, {-2}, {1, 3, -3}, {2}}
+
+class sage.combinat.partition_algebra.SetPartitionsIk_k(k)
+Bases: SetPartitionsAk_k
+
+cardinality()
+
+class sage.combinat.partition_algebra.SetPartitionsIkhalf_k(k)
+Bases: SetPartitionsAkhalf_k
+
+cardinality()
+
+sage.combinat.partition_algebra.SetPartitionsPRk(k)
+Return the combinatorial class of set partitions of type \(PR_k\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SetPartitionsPRk(Integer(3))
+Set partitions of {1, ..., 3, -1, ..., -3} with at most 1 positive
+ and negative entry in each block and that are planar
+
+class sage.combinat.partition_algebra.SetPartitionsPRk_k(k)
+Bases: SetPartitionsRk_k
+
+cardinality()
+
+class sage.combinat.partition_algebra.SetPartitionsPRkhalf_k(k)
+Bases: SetPartitionsRkhalf_k
+
+cardinality()
+
+sage.combinat.partition_algebra.SetPartitionsPk(k)
+Return the combinatorial class of set partitions of type \(P_k\).
+
+These are the planar set partitions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P3 = SetPartitionsPk(Integer(3)); P3
+Set partitions of {1, ..., 3, -1, ..., -3} that are planar
+>>> P3.cardinality()
+132
+
+>>> P3.first() #random
+{{1, 2, 3, -1, -3, -2}}
+>>> P3.last() #random
+{{-1}, {-2}, {3}, {1}, {-3}, {2}}
+>>> P3.random_element() #random
+{{1, 2, -1}, {-3}, {3, -2}}
+
+>>> P2p5 = SetPartitionsPk(RealNumber('2.5')); P2p5
+Set partitions of {1, ..., 3, -1, ..., -3} with 3 and -3 in the same block and that are planar
+>>> P2p5.cardinality()
+42
+
+>>> P2p5.first() #random
+{{1, 2, 3, -1, -3, -2}}
+>>> P2p5.last() #random
+{{-1}, {-2}, {2}, {3, -3}, {1}}
+>>> P2p5.random_element() #random
+{{1, 2, 3, -3}, {-1, -2}}
+
+class sage.combinat.partition_algebra.SetPartitionsPk_k(k)
+Bases: SetPartitionsAk_k
+
+cardinality()
+
+class sage.combinat.partition_algebra.SetPartitionsPkhalf_k(k)
+Bases: SetPartitionsAkhalf_k
+
+cardinality()
+
+sage.combinat.partition_algebra.SetPartitionsRk(k)
+Return the combinatorial class of set partitions of type \(R_k\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SetPartitionsRk(Integer(3))
+Set partitions of {1, ..., 3, -1, ..., -3} with at most 1 positive
+ and negative entry in each block
+
+class sage.combinat.partition_algebra.SetPartitionsRk_k(k)
+Bases: SetPartitionsAk_k
+
+cardinality()
+
+class sage.combinat.partition_algebra.SetPartitionsRkhalf_k(k)
+Bases: SetPartitionsAkhalf_k
+
+cardinality()
+
+sage.combinat.partition_algebra.SetPartitionsSk(k)
+Return the combinatorial class of set partitions of type \(S_k\).
+
+There is a bijection between these set partitions and the permutations of \(1, \ldots, k\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S3 = SetPartitionsSk(Integer(3)); S3
+Set partitions of {1, ..., 3, -1, ..., -3} with propagating number 3
+>>> S3.cardinality()
+6
+
+>>> S3.list()  #random
+[{{2, -2}, {3, -3}, {1, -1}},
+ {{1, -1}, {2, -3}, {3, -2}},
+ {{2, -1}, {3, -3}, {1, -2}},
+ {{1, -2}, {2, -3}, {3, -1}},
+ {{1, -3}, {2, -1}, {3, -2}},
+ {{1, -3}, {2, -2}, {3, -1}}]
+>>> S3.first() #random
+{{2, -2}, {3, -3}, {1, -1}}
+>>> S3.last() #random
+{{1, -3}, {2, -2}, {3, -1}}
+>>> S3.random_element() #random
+{{1, -3}, {2, -1}, {3, -2}}
+
+>>> S3p5 = SetPartitionsSk(RealNumber('3.5')); S3p5
+Set partitions of {1, ..., 4, -1, ..., -4} with 4 and -4 in the same block and propagating number 4
+>>> S3p5.cardinality()
+6
+
+>>> S3p5.list() #random
+[{{2, -2}, {3, -3}, {1, -1}, {4, -4}},
+ {{2, -3}, {1, -1}, {4, -4}, {3, -2}},
+ {{2, -1}, {3, -3}, {1, -2}, {4, -4}},
+ {{2, -3}, {1, -2}, {4, -4}, {3, -1}},
+ {{1, -3}, {2, -1}, {4, -4}, {3, -2}},
+ {{1, -3}, {2, -2}, {4, -4}, {3, -1}}]
+>>> S3p5.first() #random
+{{2, -2}, {3, -3}, {1, -1}, {4, -4}}
+>>> S3p5.last() #random
+{{1, -3}, {2, -2}, {4, -4}, {3, -1}}
+>>> S3p5.random_element() #random
+{{1, -3}, {2, -2}, {4, -4}, {3, -1}}
+
+class sage.combinat.partition_algebra.SetPartitionsSk_k(k)
+Bases: SetPartitionsAk_k
+
+cardinality()
+Return k!.
+
+class sage.combinat.partition_algebra.SetPartitionsSkhalf_k(k)
+Bases: SetPartitionsAkhalf_k
+
+cardinality()
+
+sage.combinat.partition_algebra.SetPartitionsTk(k)
+Return the combinatorial class of set partitions of type \(T_k\).
+
+These are planar set partitions where every block is of size 2.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T3 = SetPartitionsTk(Integer(3)); T3
+Set partitions of {1, ..., 3, -1, ..., -3} with block size 2 and that are planar
+>>> T3.cardinality()
+5
+
+>>> T3.first() #random
+{{1, -3}, {2, 3}, {-1, -2}}
+>>> T3.last() #random
+{{1, 2}, {3, -1}, {-3, -2}}
+>>> T3.random_element() #random
+{{1, -3}, {2, 3}, {-1, -2}}
+
+>>> T2p5 = SetPartitionsTk(RealNumber('2.5')); T2p5
+Set partitions of {1, ..., 3, -1, ..., -3} with 3 and -3 in the same block and with block size 2 and that are planar
+>>> T2p5.cardinality()
+2
+
+>>> T2p5.first() #random
+{{2, -2}, {3, -3}, {1, -1}}
+>>> T2p5.last() #random
+{{1, 2}, {3, -3}, {-1, -2}}
+
+class sage.combinat.partition_algebra.SetPartitionsTk_k(k)
+Bases: SetPartitionsBk_k
+
+cardinality()
+
+class sage.combinat.partition_algebra.SetPartitionsTkhalf_k(k)
+Bases: SetPartitionsBkhalf_k
+
+cardinality()
+
+class sage.combinat.partition_algebra.SetPartitionsXkElement(parent, s, check=True)
+Bases: SetPartition
+
+An element for the classes of SetPartitionXk where X is some letter.
+
+check()
+Check to make sure this is a set partition.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A2p5 = SetPartitionsAk(RealNumber('2.5'))
+>>> x = A2p5.first(); x
+{{-3, -2, -1, 1, 2, 3}}
+>>> x.check()
+>>> y = A2p5.next(x); y
+{{-3, 3}, {-2, -1, 1, 2}}
+>>> y.check()
+
+sage.combinat.partition_algebra.identity(k)
+Return the identity set partition \(1, -1, \ldots, k, -k\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> pa.identity(Integer(2))
+{{2, -2}, {1, -1}}
+
+sage.combinat.partition_algebra.is_planar(sp)
+Return True if the diagram corresponding to the set partition is planar; otherwise, it returns False.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> pa.is_planar( pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]]))
+False
+>>> pa.is_planar( pa.to_set_partition([[Integer(1),-Integer(1)],[Integer(2),-Integer(2)]]))
+True
+
+sage.combinat.partition_algebra.pair_to_graph(sp1, sp2)
+Return a graph consisting of the disjoint union of the graphs of set partitions sp1 and sp2 along with edges joining the bottom row (negative numbers) of sp1 to the top row (positive numbers) of sp2.
+
+The vertices of the graph sp1 appear in the result as pairs (k,1), whereas the vertices of the graph sp2 appear as pairs (k,2).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> sp1 = pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]])
+>>> sp2 = pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]])
+>>> g = pa.pair_to_graph( sp1, sp2 ); g
+Graph on 8 vertices
+
+Python
+>>> from sage.all import *
+>>> g.vertices(sort=False) #random
+[(1, 2), (-1, 1), (-2, 2), (-1, 2), (-2, 1), (2, 1), (2, 2), (1, 1)]
+>>> g.edges(sort=False) #random
+[((1, 2), (-1, 1), None),
+ ((1, 2), (-2, 2), None),
+ ((-1, 1), (2, 1), None),
+ ((-1, 2), (2, 2), None),
+ ((-2, 1), (1, 1), None),
+ ((-2, 1), (2, 2), None)]
+
+Another example which used to be wrong until Issue #15958:
+
+Python
+>>> from sage.all import *
+>>> sp3 = pa.to_set_partition([[Integer(1), -Integer(1)], [Integer(2)], [-Integer(2)]])
+>>> sp4 = pa.to_set_partition([[Integer(1)], [-Integer(1)], [Integer(2)], [-Integer(2)]])
+>>> g = pa.pair_to_graph( sp3, sp4 ); g
+Graph on 8 vertices
+
+>>> g.vertices(sort=True)
+[(-2, 1), (-2, 2), (-1, 1), (-1, 2), (1, 1), (1, 2), (2, 1), (2, 2)]
+>>> g.edges(sort=True)
+[((-2, 1), (2, 2), None), ((-1, 1), (1, 1), None),
+ ((-1, 1), (1, 2), None)]
+
+sage.combinat.partition_algebra.propagating_number(sp)
+Return the propagating number of the set partition sp.
+
+The propagating number is the number of blocks with both a positive and negative number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> sp1 = pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]])
+>>> sp2 = pa.to_set_partition([[Integer(1),Integer(2)],[-Integer(2),-Integer(1)]])
+>>> pa.propagating_number(sp1)
+2
+>>> pa.propagating_number(sp2)
+0
+
+sage.combinat.partition_algebra.set_partition_composition(sp1, sp2)
+Return a tuple consisting of the composition of the set partitions sp1 and sp2 and the number of components removed from the middle rows of the graph.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> sp1 = pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]])
+>>> sp2 = pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]])
+>>> pa.set_partition_composition(sp1, sp2) == (pa.identity(Integer(2)), Integer(0))
+True
+
+sage.combinat.partition_algebra.to_graph(sp)
+Return a graph representing the set partition sp.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> g = pa.to_graph( pa.to_set_partition([[Integer(1),-Integer(2)],[Integer(2),-Integer(1)]])); g
+Graph on 4 vertices
+
+>>> g.vertices(sort=False) #random
+[1, 2, -2, -1]
+>>> g.edges(sort=False) #random
+[(1, -2, None), (2, -1, None)]
+
+sage.combinat.partition_algebra.to_set_partition(l, k=None)
+Convert a list of a list of numbers to a set partitions.
+
+Each list of numbers in the outer list specifies the numbers contained in one of the blocks in the set partition.
+
+If k is specified, then the set partition will be a set partition of 1, …, k, -1, …, -k. Otherwise, k will default to the minimum number needed to contain all of the specified numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.partition_algebra as pa
+>>> pa.to_set_partition([[Integer(1),-Integer(1)],[Integer(2),-Integer(2)]]) == pa.identity(Integer(2))
+True

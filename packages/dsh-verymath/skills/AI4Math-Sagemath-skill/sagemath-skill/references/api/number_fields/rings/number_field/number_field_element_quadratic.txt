@@ -1,0 +1,807 @@
+Elements optimized for quadratic number fields
+
+This module defines a Cython class NumberFieldElement_quadratic to speed up computations in quadratic extensions of \(\QQ\).
+
+Todo
+
+The _new() method should be overridden in this class to copy the D and standard_embedding attributes.
+
+AUTHORS:
+
+-
+Robert Bradshaw (2007-09): initial version
+
+-
+David Harvey (2007-10): fixed up a few bugs, polish around the edges
+
+-
+David Loeffler (2009-05): added more documentation and tests
+
+-
+Vincent Delecroix (2012-07): added comparisons for quadratic number fields (Issue #13213), abs, floor and ceil functions (Issue #13256)
+
+class sage.rings.number_field.number_field_element_quadratic.NumberFieldElement_gaussian
+Bases: NumberFieldElement_quadratic_sqrt
+
+An element of \(\QQ[i]\).
+
+Some methods of this class behave slightly differently than the corresponding methods of general elements of quadratic number fields, especially with regard to conversions to parents that can represent complex numbers in rectangular form.
+
+In addition, this class provides some convenience methods similar to methods of symbolic expressions to make the behavior of a+I*b with rational a, b closer to that when a, b are expressions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> type(I)
+<class 'sage.rings.number_field.number_field_element_quadratic.NumberFieldElement_gaussian'>
+
+>>> mi = QuadraticField(-Integer(1), embedding=CC(Integer(0),-Integer(1))).gen()
+>>> type(mi)
+<class 'sage.rings.number_field.number_field_element_quadratic.NumberFieldElement_gaussian'>
+>>> CC(mi)
+-1.00000000000000*I
+
+imag()
+alias of imag_part().
+
+imag_part()
+Imaginary part.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1) + Integer(2)*I).imag()
+2
+>>> (Integer(1) + Integer(2)*I).imag().parent()
+Rational Field
+
+>>> K = QuadraticField(-Integer(1), embedding=CC(Integer(0),-Integer(1)), names=('mi',)); (mi,) = K._first_ngens(1)
+>>> (Integer(1) - mi).imag()
+1
+
+log(*args, **kwds)
+Complex logarithm (standard branch).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> I.log()                                                               # needs sage.symbolic
+1/2*I*pi
+
+real()
+alias of real_part().
+
+real_part()
+Real part.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1) + Integer(2)*I).real()
+1
+>>> (Integer(1) + Integer(2)*I).real().parent()
+Rational Field
+
+class sage.rings.number_field.number_field_element_quadratic.NumberFieldElement_quadratic
+Bases: NumberFieldElement_absolute
+
+A NumberFieldElement_quadratic object gives an efficient representation of an element of a quadratic extension of \(\QQ\).
+
+Elements are represented internally as triples \((a, b, c)\) of integers, where \(\gcd(a, b, c) = 1\) and \(c > 0\), representing the element \((a + b \sqrt{D}) / c\). Note that if the discriminant \(D\) is \(1 \bmod 4\), integral elements do not necessarily have \(c = 1\).
+
+ceil()
+Return the ceil.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(7), name='sqrt7', names=('sqrt7',)); (sqrt7,) = K._first_ngens(1)
+>>> sqrt7.ceil()
+3
+>>> (-sqrt7).ceil()
+-2
+>>> (Integer(1022)/Integer(313)*sqrt7 - Integer(14)/Integer(23)).ceil()
+9
+
+charpoly(var='x', algorithm=None)
+The characteristic polynomial of this element over \(\QQ\).
+
+INPUT:
+
+-
+var – the minimal polynomial is defined over a polynomial ring in a variable with this name; if not specified, this defaults to 'x'
+
+-
+algorithm – for compatibility with general number field elements; ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - x + Integer(13), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.charpoly()
+x^2 - x + 13
+>>> b = Integer(3) - a/Integer(2)
+>>> f = b.charpoly(); f
+x^2 - 11/2*x + 43/4
+>>> f(b)
+0
+
+continued_fraction()
+Return the (finite or ultimately periodic) continued fraction of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), names=('sqrt2',)); (sqrt2,) = K._first_ngens(1)
+>>> cf = sqrt2.continued_fraction(); cf
+[1; (2)*]
+>>> cf.n()
+1.41421356237310
+>>> sqrt2.n()
+1.41421356237309
+>>> cf.value()
+sqrt2
+
+>>> (sqrt2/Integer(3) + Integer(1)/Integer(4)).continued_fraction()
+[0; 1, (2, 1, 1, 2, 3, 2, 1, 1, 2, 5, 1, 1, 14, 1, 1, 5)*]
+
+continued_fraction_list()
+Return the preperiod and the period of the continued fraction expansion of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), names=('sqrt2',)); (sqrt2,) = K._first_ngens(1)
+>>> sqrt2.continued_fraction_list()
+((1,), (2,))
+>>> (Integer(1)/Integer(2) + sqrt2/Integer(3)).continued_fraction_list()
+((0, 1, 33), (1, 32))
+
+For rational entries a pair of tuples is also returned but the second one is empty:
+
+Python
+>>> from sage.all import *
+>>> K(Integer(123)/Integer(567)).continued_fraction_list()
+((0, 4, 1, 1, 1, 1, 3, 2), ())
+
+denominator()
+Return the denominator of self.
+
+This is the LCM of the denominators of the coefficients of self, and thus it may well be \(> 1\) even when the element is an algebraic integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> b = (a + Integer(1))/Integer(2)
+>>> b.denominator()
+2
+>>> b.is_integral()
+True
+
+>>> K = NumberField(x**Integer(2) - x + Integer(7), names=('c',)); (c,) = K._first_ngens(1)
+>>> c.denominator()
+1
+
+floor()
+Return the floor of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), name='sqrt2', names=('sqrt2',)); (sqrt2,) = K._first_ngens(1)
+>>> sqrt2.floor()
+1
+>>> (-sqrt2).floor()
+-2
+>>> (Integer(13)/Integer(197) + Integer(3702)/Integer(123)*sqrt2).floor()
+42
+>>> (Integer(13)/Integer(197) - Integer(3702)/Integer(123)*sqrt2).floor()
+-43
+
+galois_conjugate()
+Return the image of this element under action of the nontrivial element of the Galois group of this field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(23), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.galois_conjugate()
+-a
+
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(5)*x + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.galois_conjugate()
+-a + 5
+>>> b = Integer(5)*a + Integer(1)/Integer(3)
+>>> b.galois_conjugate()
+-5*a + 76/3
+>>> b.norm() ==  b * b.galois_conjugate()
+True
+>>> b.trace() ==  b + b.galois_conjugate()
+True
+
+imag()
+Return the imaginary part of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), names=('sqrt2',)); (sqrt2,) = K._first_ngens(1)
+>>> sqrt2.imag()
+0
+>>> parent(sqrt2.imag())
+Rational Field
+
+>>> K = QuadraticField(-Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> i.imag()
+1
+>>> parent(i.imag())
+Rational Field
+
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + x + Integer(1), embedding=CDF.gen(0), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.imag()
+1/2*sqrt3
+>>> a.real()
+-1/2
+>>> SR(a)                                                                 # needs sage.symbolic
+1/2*I*sqrt(3) - 1/2
+>>> bool(QQbar(I)*QQbar(a.imag()) + QQbar(a.real()) == QQbar(a))
+True
+
+is_integer()
+Check whether this number field element is an integer.
+
+See also
+
+-
+is_rational() to test if this element is a rational number
+
+-
+is_integral() to test if this element is an algebraic integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(3), names=('sqrt3',)); (sqrt3,) = K._first_ngens(1)
+>>> sqrt3.is_integer()
+False
+>>> (sqrt3 - Integer(1)/Integer(2)).is_integer()
+False
+>>> K(Integer(0)).is_integer()
+True
+>>> K(-Integer(12)).is_integer()
+True
+>>> K(Integer(1)/Integer(3)).is_integer()
+False
+
+is_integral()
+Return whether this element is an algebraic integer.
+
+is_one()
+Check whether this number field element is \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(2))
+>>> K(Integer(1)).is_one()
+True
+>>> K(-Integer(1)).is_one()
+False
+>>> K(Integer(2)).is_one()
+False
+>>> K(Integer(0)).is_one()
+False
+>>> K(Integer(1)/Integer(2)).is_one()
+False
+>>> K.gen().is_one()
+False
+
+is_rational()
+Check whether this number field element is a rational number.
+
+See also
+
+-
+is_integer() to test if this element is an integer
+
+-
+is_integral() to test if this element is an algebraic integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(3), names=('sqrt3',)); (sqrt3,) = K._first_ngens(1)
+>>> sqrt3.is_rational()
+False
+>>> (sqrt3 - Integer(1)/Integer(2)).is_rational()
+False
+>>> K(Integer(0)).is_rational()
+True
+>>> K(-Integer(12)).is_rational()
+True
+>>> K(Integer(1)/Integer(3)).is_rational()
+True
+
+minpoly(var='x', algorithm=None)
+The minimal polynomial of this element over \(\QQ\).
+
+INPUT:
+
+-
+var – the minimal polynomial is defined over a polynomial ring in a variable with this name; if not specified, this defaults to 'x'
+
+-
+algorithm – for compatibility with general number field elements; ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(13), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.minpoly()
+x^2 + 13
+>>> a.minpoly('T')
+T^2 + 13
+>>> (a + Integer(1)/Integer(2) - a).minpoly()
+x - 1/2
+
+norm(K=None)
+Return the norm of self.
+
+If the second argument is None, this is the norm down to \(\QQ\). Otherwise, return the norm down to \(K\) (which had better be either \(\QQ\) or this number field).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - x + Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.norm()
+3
+>>> a.matrix()
+[ 0  1]
+[-3  1]
+>>> K = NumberField(x**Integer(2) + Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> (Integer(1) + a).norm()
+6
+
+The norm is multiplicative:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(2) - Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.norm()
+-3
+>>> K(Integer(3)).norm()
+9
+>>> (Integer(3)*a).norm()
+-27
+
+We test that the optional argument is handled sensibly:
+
+Python
+>>> from sage.all import *
+>>> (Integer(3)*a).norm(QQ)
+-27
+>>> (Integer(3)*a).norm(K)
+3*a
+>>> (Integer(3)*a).norm(CyclotomicField(Integer(3)))
+Traceback (most recent call last):
+...
+ValueError: no way to embed L into parent's base ring K
+
+numerator()
+Return self*self.denominator().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + x + Integer(41), names=('a',)); (a,) = K._first_ngens(1)
+>>> b = (Integer(2)*a+Integer(1))/Integer(6)
+>>> b.denominator()
+6
+>>> b.numerator()
+2*a + 1
+
+parts()
+Return a pair of rationals \(a\) and \(b\) such that self\(= a+b\sqrt{D}\).
+
+This is much closer to the internal storage format of the elements than the polynomial representation coefficients (the output of self.list()), unless the generator with which this number field was constructed was equal to \(\sqrt{D}\). See the last example below.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(13), names=('a',)); (a,) = K._first_ngens(1)
+>>> K.discriminant()
+13
+>>> a.parts()
+(0, 1)
+>>> (a/Integer(2) - Integer(4)).parts()
+(-4, 1/2)
+>>> K = NumberField(x**Integer(2) - Integer(7), names=('a',)); (a,) = K._first_ngens(1)
+>>> K.discriminant()
+28
+>>> a.parts()
+(0, 1)
+>>> K = NumberField(x**Integer(2) - x + Integer(7), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.parts()
+(1/2, 3/2)
+>>> a._coefficients()
+[0, 1]
+
+real()
+Return the real part of self, which is either self (if self lives in a totally real field) or a rational number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), names=('sqrt2',)); (sqrt2,) = K._first_ngens(1)
+>>> sqrt2.real()
+sqrt2
+>>> K = QuadraticField(-Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.real()
+0
+>>> (a + Integer(1)/Integer(2)).real()
+1/2
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + x + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.real()
+-1/2
+>>> parent(a.real())
+Rational Field
+>>> K = QuadraticField(-Integer(1), names=('i',)); (i,) = K._first_ngens(1)
+>>> i.real()
+0
+
+round()
+Return the round (nearest integer) of this number field element. In case of ties, this relies on the default rounding for rational numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(7), name='sqrt7', names=('sqrt7',)); (sqrt7,) = K._first_ngens(1)
+>>> sqrt7.round()
+3
+>>> (-sqrt7).round()
+-3
+>>> (Integer(12)/Integer(313)*sqrt7 - Integer(1745917)/Integer(2902921)).round()
+0
+>>> (Integer(12)/Integer(313)*sqrt7 - Integer(1745918)/Integer(2902921)).round()
+-1
+
+sign()
+Return the sign of self (\(0\) if zero, \(+1\) if positive, and \(-1\) if negative).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), name='sqrt2', names=('sqrt2',)); (sqrt2,) = K._first_ngens(1)
+>>> K(Integer(0)).sign()
+0
+>>> sqrt2.sign()
+1
+>>> (sqrt2+Integer(1)).sign()
+1
+>>> (sqrt2-Integer(1)).sign()
+1
+>>> (sqrt2-Integer(2)).sign()
+-1
+>>> (-sqrt2).sign()
+-1
+>>> (-sqrt2+Integer(1)).sign()
+-1
+>>> (-sqrt2+Integer(2)).sign()
+1
+
+>>> K = QuadraticField(Integer(2), embedding=-RealNumber('1.4142'), names=('a',)); (a,) = K._first_ngens(1)
+>>> K(Integer(0)).sign()
+0
+>>> a.sign()
+-1
+>>> (a+Integer(1)).sign()
+-1
+>>> (a+Integer(2)).sign()
+1
+>>> (a-Integer(1)).sign()
+-1
+>>> (-a).sign()
+1
+>>> (-a-Integer(1)).sign()
+1
+>>> (-a-Integer(2)).sign()
+-1
+
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(2)*x + Integer(7), 'b', embedding=CC(-Integer(1),-sqrt(Integer(6))), names=('b',)); (b,) = K._first_ngens(1)
+>>> b.sign()
+Traceback (most recent call last):
+...
+ValueError: a complex number has no sign!
+>>> K(Integer(1)).sign()
+1
+>>> K(Integer(0)).sign()
+0
+>>> K(-Integer(2)/Integer(3)).sign()
+-1
+
+trace()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + x + Integer(41), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.trace()
+-1
+>>> a.matrix()
+[  0   1]
+[-41  -1]
+
+The trace is additive:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(2) + Integer(7), names=('a',)); (a,) = K._first_ngens(1)
+>>> (a + Integer(1)).trace()
+2
+>>> K(Integer(3)).trace()
+6
+>>> (a + Integer(4)).trace()
+8
+>>> (a/Integer(3) + Integer(1)).trace()
+2
+
+class sage.rings.number_field.number_field_element_quadratic.NumberFieldElement_quadratic_sqrt
+Bases: NumberFieldElement_quadratic
+
+A NumberFieldElement_quadratic_sqrt object gives an efficient representation of an element of a quadratic extension of \(\QQ\) for the case when is_sqrt_disc() is True.
+
+denominator()
+Return the denominator of self.
+
+This is the LCM of the denominators of the coefficients of self, and thus it may well be \(> 1\) even when the element is an algebraic integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + x + Integer(41), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.denominator()
+1
+>>> b = (Integer(2)*a+Integer(1))/Integer(6)
+>>> b.denominator()
+6
+>>> K(Integer(1)).denominator()
+1
+>>> K(Integer(1)/Integer(2)).denominator()
+2
+>>> K(Integer(0)).denominator()
+1
+
+>>> K = NumberField(x**Integer(2) - Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> b = (a + Integer(1))/Integer(2)
+>>> b.denominator()
+2
+>>> b.is_integral()
+True
+
+class sage.rings.number_field.number_field_element_quadratic.OrderElement_quadratic
+Bases: NumberFieldElement_quadratic
+
+Element of an order in a quadratic field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> O2 = K.order(Integer(2)*a)
+>>> w = O2.gen(1); w
+2*a
+>>> parent(w)
+Order of conductor 2 generated by 2*a in Number Field in a with defining polynomial x^2 + 1
+
+charpoly(var='x', algorithm=None)
+The characteristic polynomial of this element, which is over \(\ZZ\) because this element is an algebraic integer.
+
+INPUT:
+
+-
+var – the minimal polynomial is defined over a polynomial ring in a variable with this name; if not specified, this defaults to 'x'
+
+-
+algorithm – for compatibility with general number field elements; ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K.ring_of_integers()
+>>> b = R((Integer(5)+a)/Integer(2))
+>>> f = b.charpoly('x'); f
+x^2 - 5*x + 5
+>>> f.parent()
+Univariate Polynomial Ring in x over Integer Ring
+>>> f(b)
+0
+
+denominator()
+Return the denominator of self.
+
+This is the LCM of the denominators of the coefficients of self, and thus it may well be \(> 1\) even when the element is an algebraic integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(27), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K.ring_of_integers()
+>>> aa = R.gen(Integer(1))
+>>> aa.denominator()
+3
+
+inverse_mod(I)
+Return an inverse of self modulo the given ideal.
+
+INPUT:
+
+-
+I – may be an ideal of self.parent(), or an element or list of elements of self.parent() generating a nonzero ideal. A ValueError is raised if \(I\) is non-integral or is zero. A ZeroDivisionError is raised if \(I + (x) \neq (1)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> OE = EquationOrder(x**Integer(2) - x + Integer(2), names=('w',)); (w,) = OE._first_ngens(1)
+>>> w.inverse_mod(Integer(13)) == Integer(6)*w - Integer(6)
+True
+>>> w*(Integer(6)*w - Integer(6)) - Integer(1)
+-13
+>>> w.inverse_mod(Integer(13)).parent() == OE
+True
+>>> w.inverse_mod(Integer(2))
+Traceback (most recent call last):
+...
+ZeroDivisionError: w is not invertible modulo Fractional ideal (2)
+
+minpoly(var='x', algorithm=None)
+The minimal polynomial of this element over \(\ZZ\).
+
+INPUT:
+
+-
+var – the minimal polynomial is defined over a polynomial ring in a variable with this name; if not specified, this defaults to 'x'
+
+-
+algorithm – for compatibility with general number field elements; ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(163), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K.ring_of_integers()
+>>> f = R(a).minpoly('x'); f
+x^2 + 163
+>>> f.parent()
+Univariate Polynomial Ring in x over Integer Ring
+>>> R(Integer(5)).minpoly()
+x - 5
+
+norm()
+The norm of an element of the ring of integers is an Integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> O2 = K.order(Integer(2)*a)
+>>> w = O2.gen(Integer(1)); w
+2*a
+>>> w.norm()
+12
+>>> parent(w.norm())
+Integer Ring
+
+trace()
+The trace of an element of the ring of integers is an Integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K.ring_of_integers()
+>>> b = R((Integer(1)+a)/Integer(2))
+>>> b.trace()
+1
+>>> parent(b.trace())
+Integer Ring
+
+class sage.rings.number_field.number_field_element_quadratic.Q_to_quadratic_field_element
+Bases: Morphism
+
+Morphism that coerces from rationals to elements of a quadratic number field \(K\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> f = K.coerce_map_from(QQ); f
+Natural morphism:
+  From: Rational Field
+  To:   Number Field in a with defining polynomial x^2 + 3 with a = 1.732050807568878?*I
+>>> f(Integer(3)/Integer(1))
+3
+>>> f(Integer(1)/Integer(2)).parent() is K
+True
+
+class sage.rings.number_field.number_field_element_quadratic.Z_to_quadratic_field_element
+Bases: Morphism
+
+Morphism that coerces from integers to elements of a quadratic number field \(K\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> phi = K.coerce_map_from(ZZ); phi
+Natural morphism:
+  From: Integer Ring
+  To:   Number Field in a with defining polynomial x^2 - 3 with a = 1.732050807568878?
+>>> phi(Integer(4))
+4
+>>> phi(Integer(5)).parent() is K
+True
+
+sage.rings.number_field.number_field_element_quadratic.is_sqrt_disc(ad, bd)
+Return True if the pair (ad,bd) is \(\sqrt{D}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> F = NumberField(x**Integer(2) - x + Integer(7), names=('b',)); (b,) = F._first_ngens(1)
+>>> b.denominator()  # indirect doctest
+1

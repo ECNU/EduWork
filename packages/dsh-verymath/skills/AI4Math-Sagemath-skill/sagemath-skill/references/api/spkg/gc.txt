@@ -1,0 +1,78 @@
+gc: The Boehm-Demers-Weiser conservative garbage collector
+
+Description
+
+The Boehm-Demers-Weiser conservative garbage collector.
+
+License
+
+-
+MIT-style (https://github.com/bdwgc/bdwgc/blob/master/LICENSE)
+
+Upstream Contact
+
+-
+Ivan Maidanski
+
+Webpage: - https://github.com/bdwgc/bdwgc/ - https://www.hboehm.info/gc/
+
+Special Update/Build Instructions
+
+None.
+
+Type
+
+standard
+
+Dependencies
+
+-
+libatomic_ops: Access hardware-provided atomic memory update operations
+
+Version Information
+
+package-version.txt:
+
+8.2.12
+
+Equivalent System Packages
+
+Alpine
+$ apk add gc-dev
+
+Arch Linux
+$ sudo pacman -S gc
+
+conda-forge
+$ conda install bdw-gc
+
+Debian/Ubuntu
+$ sudo apt-get install libgc-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install gc gc-devel
+
+FreeBSD
+$ sudo pkg install devel/boehm-gc devel/boehm-gc-threaded
+
+Gentoo Linux
+$ sudo emerge dev-libs/boehm-gc
+
+Homebrew
+$ brew install bdw-gc
+
+MacPorts
+$ sudo port install boehmgc
+
+openSUSE
+$ sudo zypper install pkgconfig\(bdw-gc\)
+
+Slackware
+$ sudo slackpkg install gc
+
+Void Linux
+$ sudo xbps-install gc-devel
+
+See https://repology.org/project/boehm-gc/versions
+
+If the system package is installed, ./configure will check if it can be used.

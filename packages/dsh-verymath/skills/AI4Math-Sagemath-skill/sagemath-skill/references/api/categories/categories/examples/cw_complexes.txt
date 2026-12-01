@@ -1,0 +1,73 @@
+Examples of CW complexes
+
+sage.categories.examples.cw_complexes.Example
+alias of Surface
+
+class sage.categories.examples.cw_complexes.Surface(bdy=(1,2,1,2))
+Bases: UniqueRepresentation, Parent
+
+An example of a CW complex: a (2-dimensional) surface.
+
+This class illustrates a minimal implementation of a CW complex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.cw_complexes import CWComplexes
+>>> X = CWComplexes().example(); X
+An example of a CW complex: the surface given by the boundary map (1, 2, 1, 2)
+
+>>> X.category()
+Category of finite finite dimensional CW complexes
+
+We conclude by running systematic tests on this manifold:
+
+Python
+>>> from sage.all import *
+>>> TestSuite(X).run()
+
+class Element(parent, dim, name)
+Bases: Element
+
+A cell in a CW complex.
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.cw_complexes import CWComplexes
+>>> X = CWComplexes().example()
+>>> f = X.an_element()
+>>> f.dimension()
+2
+
+an_element()
+Return an element of the CW complex, as per Sets.ParentMethods.an_element().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.cw_complexes import CWComplexes
+>>> X = CWComplexes().example()
+>>> X.an_element()
+2-cell f
+
+cells()
+Return the cells of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.cw_complexes import CWComplexes
+>>> X = CWComplexes().example()
+>>> C = X.cells()
+>>> sorted((d, C[d]) for d in C.keys())
+[(0, (0-cell v,)),
+ (1, (0-cell e1, 0-cell e2)),
+ (2, (2-cell f,))]

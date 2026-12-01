@@ -1,0 +1,51 @@
+libjpeg: JPEG image support
+
+Description
+
+This dummy package represents the image library libjpeg.
+
+We do not have an SPKG for it. The purpose of this dummy package is to associate system package lists with it.
+
+If the system package is installed, the package pillow will include support for JPEG images.
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add libjpeg-turbo-dev
+
+Arch Linux
+$ sudo pacman -S libjpeg-turbo
+
+Debian/Ubuntu
+$ sudo apt-get install libjpeg-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libjpeg-turbo-devel
+
+Gentoo Linux
+$ sudo emerge media-libs/libjpeg-turbo
+
+Homebrew
+$ brew install jpeg-turbo
+
+Nixpkgs
+$ nix-env --install libjpeg-turbo
+
+openSUSE
+$ sudo zypper install libjpeg-devel
+
+Slackware
+$ sudo slackpkg install libjpeg-turbo
+
+Void Linux
+$ sudo xbps-install libjpeg-turbo-devel
+
+If the system package is installed, ./configure will check if it can be used.

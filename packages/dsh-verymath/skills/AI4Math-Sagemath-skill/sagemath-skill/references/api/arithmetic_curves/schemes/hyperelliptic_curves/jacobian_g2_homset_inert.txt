@@ -1,0 +1,11 @@
+Rational point sets of Jacobians of genus-2 curves (inert case)
+
+AUTHORS:
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_g2_homset_inert.HyperellipticJacobianHomsetInert_g2(Y, X, **kwds)
+Bases: HyperellipticJacobianHomsetInert
+
+Special class to handle optimisations for jacobian homset computations in genus two for hyperlliptic curves with an inert model

@@ -1,0 +1,1143 @@
+Ambient spaces of modular symbols
+
+This module defines the following classes. There is an abstract base class ModularSymbolsAmbient, derived from space.ModularSymbolsSpace and hecke.AmbientHeckeModule. As this is an abstract base class, only derived classes should be instantiated. There are five derived classes:
+
+-
+ModularSymbolsAmbient_wtk_g0, for modular symbols of general weight \(k\) for \(\Gamma_0(N)\);
+
+-
+ModularSymbolsAmbient_wt2_g0 (derived from ModularSymbolsAmbient_wtk_g0), for modular symbols of weight 2 for \(\Gamma_0(N)\);
+
+-
+ModularSymbolsAmbient_wtk_g1, for modular symbols of general weight \(k\) for \(\Gamma_1(N)\);
+
+-
+ModularSymbolsAmbient_wtk_gamma_h, for modular symbols of general weight \(k\) for \(\Gamma_H\), where \(H\) is a subgroup of \(\ZZ/N\ZZ\);
+
+-
+ModularSymbolsAmbient_wtk_eps, for modular symbols of general weight \(k\) and character \(\epsilon\).
+
+EXAMPLES:
+
+We compute a space of modular symbols modulo 2. The dimension is different from that of the corresponding space in characteristic 0:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(11),Integer(4),base_ring=GF(Integer(2))); M
+Modular Symbols space of dimension 7 for Gamma_0(11) of weight 4
+with sign 0 over Finite Field of size 2
+>>> M.basis()
+([X*Y,(1,0)], [X*Y,(1,8)], [X*Y,(1,9)], [X^2,(0,1)], [X^2,(1,8)], [X^2,(1,9)], [X^2,(1,10)])
+>>> M0 =  ModularSymbols(Integer(11),Integer(4),base_ring=QQ); M0
+Modular Symbols space of dimension 6 for Gamma_0(11) of weight 4
+with sign 0 over Rational Field
+>>> M0.basis()
+([X^2,(0,1)], [X^2,(1,6)], [X^2,(1,7)], [X^2,(1,8)], [X^2,(1,9)], [X^2,(1,10)])
+
+The characteristic polynomial of the Hecke operator \(T_2\) has an extra factor \(x\).
+
+Python
+>>> from sage.all import *
+>>> M.T(Integer(2)).matrix().fcp('x')
+(x + 1)^2 * x^5
+>>> M0.T(Integer(2)).matrix().fcp('x')
+(x - 9)^2 * (x^2 - 2*x - 2)^2
+
+class sage.modular.modsym.ambient.ModularSymbolsAmbient(group, weight, sign, base_ring, character=None, custom_init=None, category=None)
+Bases: ModularSymbolsSpace, AmbientHeckeModule
+
+An ambient space of modular symbols for a congruence subgroup of \(SL_2(\ZZ)\).
+
+This class is an abstract base class, so only derived classes should be instantiated.
+
+INPUT:
+
+-
+weight – integer
+
+-
+group – a congruence subgroup
+
+-
+sign – integer; either -1, 0, or 1
+
+-
+base_ring – a commutative ring
+
+-
+custom_init – a function that is called with self as input before any computations are done using self; this could be used to set a custom modular symbols presentation
+
+boundary_map()
+Return the boundary map to the corresponding space of boundary modular symbols.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(20),Integer(2)).boundary_map()
+Hecke module morphism boundary map defined by the matrix
+[ 1 -1  0  0  0  0]
+[ 0  1 -1  0  0  0]
+[ 0  1  0 -1  0  0]
+[ 0  0  0 -1  1  0]
+[ 0  1  0 -1  0  0]
+[ 0  0  1 -1  0  0]
+[ 0  1  0  0  0 -1]
+Domain: Modular Symbols space of dimension 7 for Gamma_0(20) of weight ...
+Codomain: Space of Boundary Modular Symbols for Congruence Subgroup Gamma0(20) ...
+>>> type(ModularSymbols(Integer(20),Integer(2)).boundary_map())
+<class 'sage.modular.hecke.morphism.HeckeModuleMorphism_matrix'>
+
+boundary_space()
+Return the subspace of boundary modular symbols of this modular symbols ambient space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(20), Integer(2))
+>>> B = M.boundary_space(); B
+Space of Boundary Modular Symbols for Congruence Subgroup Gamma0(20) of weight 2 over Rational Field
+>>> M.cusps()
+[Infinity, 0, -1/4, 1/5, -1/2, 1/10]
+>>> M.dimension()
+7
+>>> B.dimension()
+6
+
+change_ring(R)
+Change the base ring to R.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Gamma1(Integer(13)), Integer(2)).change_ring(GF(Integer(17)))
+Modular Symbols space of dimension 15 for Gamma_1(13) of weight 2 with sign 0 over Finite Field of size 17
+>>> M = ModularSymbols(DirichletGroup(Integer(5)).gen(0), Integer(7)); MM=M.change_ring(CyclotomicField(Integer(8))); MM
+Modular Symbols space of dimension 6 and level 5, weight 7, character [zeta8^2], sign 0, over Cyclotomic Field of order 8 and degree 4
+>>> MM.change_ring(CyclotomicField(Integer(4))) == M
+True
+>>> M.change_ring(QQ)
+Traceback (most recent call last):
+...
+TypeError: Unable to coerce zeta4 to a rational
+
+Similarly with base_extend():
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(DirichletGroup(Integer(5)).gen(0), Integer(7)); MM = M.base_extend(CyclotomicField(Integer(8))); MM
+Modular Symbols space of dimension 6 and level 5, weight 7, character [zeta8^2], sign 0, over Cyclotomic Field of order 8 and degree 4
+>>> MM.base_extend(CyclotomicField(Integer(4)))
+Traceback (most recent call last):
+...
+TypeError: Base extension of self (over 'Cyclotomic Field of order 8 and degree 4') to ring 'Cyclotomic Field of order 4 and degree 2' not defined.
+
+compact_newform_eigenvalues(v, names='alpha')
+Return compact systems of eigenvalues for each Galois conjugacy class of cuspidal newforms in this ambient space.
+
+INPUT:
+
+-
+v – list of positive integers
+
+OUTPUT:
+
+List of pairs (E, x), where E*x is a vector with entries the eigenvalues \(a_n\) for \(n \in v\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(43),Integer(2),Integer(1))
+>>> X = M.compact_newform_eigenvalues(prime_range(Integer(10)))
+>>> X[Integer(0)][Integer(0)] * X[Integer(0)][Integer(1)]
+(-2, -2, -4, 0)
+>>> X[Integer(1)][Integer(0)] * X[Integer(1)][Integer(1)]
+(alpha1, -alpha1, -alpha1 + 2, alpha1 - 2)
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(DirichletGroup(Integer(24),QQ).gen(1),Integer(2),sign=Integer(1))
+>>> M.compact_newform_eigenvalues(prime_range(Integer(10)),'a')
+[(
+[-1/2 -1/2]
+[ 1/2 -1/2]
+[  -1    1]
+[  -2    0], (1, -2*a0 - 1)
+)]
+>>> a = M.compact_newform_eigenvalues((ellipsis_range(Integer(1),Ellipsis,Integer(10))),'a')[Integer(0)]
+>>> a[Integer(0)]*a[Integer(1)]
+(1, a0, a0 + 1, -2*a0 - 2, -2*a0 - 2, -a0 - 2, -2, 2*a0 + 4, -1, 2*a0 + 4)
+>>> M = ModularSymbols(DirichletGroup(Integer(13)).gen(0)**Integer(2),Integer(2),sign=Integer(1))
+>>> M.compact_newform_eigenvalues(prime_range(Integer(10)),'a')
+[(
+[  -zeta6 - 1]
+[ 2*zeta6 - 2]
+[-2*zeta6 + 1]
+[           0], (1)
+)]
+>>> a = M.compact_newform_eigenvalues((ellipsis_range(Integer(1),Ellipsis,Integer(10))),'a')[Integer(0)]
+>>> a[Integer(0)]*a[Integer(1)]
+(1, -zeta6 - 1, 2*zeta6 - 2, zeta6, -2*zeta6 + 1, -2*zeta6 + 4, 0, 2*zeta6 - 1, -zeta6, 3*zeta6 - 3)
+
+compute_presentation()
+Compute and cache the presentation of this space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(11),Integer(2)).compute_presentation() # no output
+
+cuspidal_submodule()
+The cuspidal submodule of this modular symbols ambient space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(12),Integer(2),Integer(0),GF(Integer(5))) ; M
+Modular Symbols space of dimension 5 for Gamma_0(12) of weight 2 with sign 0 over Finite Field of size 5
+>>> M.cuspidal_submodule()
+Modular Symbols subspace of dimension 0 of Modular Symbols space of dimension 5 for Gamma_0(12) of weight 2 with sign 0 over Finite Field of size 5
+>>> ModularSymbols(Integer(1),Integer(24),-Integer(1)).cuspidal_submodule()
+Modular Symbols subspace of dimension 2 of Modular Symbols space of dimension 2 for Gamma_0(1) of weight 24 with sign -1 over Rational Field
+
+The cuspidal submodule of the cuspidal submodule is itself:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(389))
+>>> S = M.cuspidal_submodule()
+>>> S.cuspidal_submodule() is S
+True
+
+cusps()
+Return the set of cusps for this modular symbols space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(20),Integer(2)).cusps()
+[Infinity, 0, -1/4, 1/5, -1/2, 1/10]
+
+dual_star_involution_matrix()
+Return the matrix of the dual star involution, which is induced by complex conjugation on the linear dual of modular symbols.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(20),Integer(2)).dual_star_involution_matrix()
+[1 0 0 0 0 0 0]
+[0 1 0 0 0 0 0]
+[0 0 0 0 1 0 0]
+[0 0 0 1 0 0 0]
+[0 0 1 0 0 0 0]
+[0 0 0 0 0 1 0]
+[0 0 0 0 0 0 1]
+
+eisenstein_submodule()
+Return the Eisenstein submodule of this space of modular symbols.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(20),Integer(2)).eisenstein_submodule()
+Modular Symbols subspace of dimension 5 of Modular Symbols space of dimension 7 for Gamma_0(20) of weight 2 with sign 0 over Rational Field
+
+element(x)
+Create and return an element of self from a modular symbol, if possible.
+
+INPUT:
+
+-
+x – an object of one of the following types: ModularSymbol, ManinSymbol
+
+OUTPUT: ModularSymbol - a modular symbol with parent self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(11),Integer(4),Integer(1))
+>>> M.T(Integer(3))
+Hecke operator T_3 on Modular Symbols space of dimension 4 for Gamma_0(11) of weight 4 with sign 1 over Rational Field
+>>> M.T(Integer(3))(M.gen(0))
+28*[X^2,(0,1)] + 2*[X^2,(1,4)] + 2/3*[X^2,(1,6)] - 8/3*[X^2,(1,9)]
+>>> M.T(Integer(3))(M.gen(0)).element()
+(28, 2, 2/3, -8/3)
+
+factor()
+alias of factorization().
+
+factorization()
+Return a list of pairs \((S,e)\) where \(S\) is spaces of modular symbols and self is isomorphic to the direct sum of the \(S^e\) as a module over the anemic Hecke algebra adjoin the star involution. The cuspidal \(S\) are all simple, but the Eisenstein factors need not be simple.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Gamma0(Integer(22)), Integer(2)).factorization()
+(Modular Symbols subspace of dimension 1 of Modular Symbols space of dimension 3 for Gamma_0(11) of weight 2 with sign 0 over Rational Field)^2 *
+(Modular Symbols subspace of dimension 1 of Modular Symbols space of dimension 3 for Gamma_0(11) of weight 2 with sign 0 over Rational Field)^2 *
+(Modular Symbols subspace of dimension 3 of Modular Symbols space of dimension 7 for Gamma_0(22) of weight 2 with sign 0 over Rational Field)
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(1),Integer(6),Integer(0),GF(Integer(2))).factorization()
+(Modular Symbols subspace of dimension 1 of Modular Symbols space of dimension 2 for Gamma_0(1) of weight 6 with sign 0 over Finite Field of size 2) *
+(Modular Symbols subspace of dimension 1 of Modular Symbols space of dimension 2 for Gamma_0(1) of weight 6 with sign 0 over Finite Field of size 2)
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(18),Integer(2)).factorization()
+(Modular Symbols subspace of dimension 2 of Modular Symbols space of dimension 7 for Gamma_0(18) of weight 2 with sign 0 over Rational Field) *
+(Modular Symbols subspace of dimension 5 of Modular Symbols space of dimension 7 for Gamma_0(18) of weight 2 with sign 0 over Rational Field)
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(DirichletGroup(Integer(38),CyclotomicField(Integer(3))).gen(0)**Integer(2),  Integer(2), +Integer(1)); M
+Modular Symbols space of dimension 7 and level 38, weight 2, character [zeta3], sign 1, over Cyclotomic Field of order 3 and degree 2
+>>> M.factorization()                    # long time (about 8 seconds)
+(Modular Symbols subspace of dimension 1 of Modular Symbols space of dimension 7 and level 38, weight 2, character [zeta3], sign 1, over Cyclotomic Field of order 3 and degree 2) *
+(Modular Symbols subspace of dimension 2 of Modular Symbols space of dimension 7 and level 38, weight 2, character [zeta3], sign 1, over Cyclotomic Field of order 3 and degree 2) *
+(Modular Symbols subspace of dimension 2 of Modular Symbols space of dimension 7 and level 38, weight 2, character [zeta3], sign 1, over Cyclotomic Field of order 3 and degree 2) *
+(Modular Symbols subspace of dimension 2 of Modular Symbols space of dimension 7 and level 38, weight 2, character [zeta3], sign 1, over Cyclotomic Field of order 3 and degree 2)
+
+integral_structure(algorithm='default')
+Return the \(\ZZ\)-structure of this modular symbols space, generated by all integral modular symbols.
+
+INPUT:
+
+-
+algorithm – string (default: 'default', choose heuristically)
+
+-
+'pari' – use pari for the HNF computation
+
+-
+'padic' – use \(p\)-adic algorithm (only good for
+dense case)
+
+ALGORITHM: It suffices to consider lattice generated by the free generating symbols \(X^iY^{k-2-i}.(u,v)\) after quotienting out by the \(S\) (and \(I\)) relations, since the quotient by these relations is the same over any ring.
+
+EXAMPLES: In weight 2 the rational basis is often integral.
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(11),Integer(2))
+>>> M.integral_structure()
+Free module of degree 3 and rank 3 over Integer Ring
+Echelon basis matrix:
+[1 0 0]
+[0 1 0]
+[0 0 1]
+
+This is rarely the case in higher weight:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(6),Integer(4))
+>>> M.integral_structure()
+Free module of degree 6 and rank 6 over Integer Ring
+Echelon basis matrix:
+[  1   0   0   0   0   0]
+[  0   1   0   0   0   0]
+[  0   0 1/2 1/2 1/2 1/2]
+[  0   0   0   1   0   0]
+[  0   0   0   0   1   0]
+[  0   0   0   0   0   1]
+
+Here is an example involving \(\Gamma_1(N)\).
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Gamma1(Integer(5)),Integer(6))
+>>> M.integral_structure()
+Free module of degree 10 and rank 10 over Integer Ring
+Echelon basis matrix:
+[    1     0     0     0     0     0     0     0     0     0]
+[    0     1     0     0     0     0     0     0     0     0]
+[    0     0  1/96  1/32 23/24     0  1/96     0  7/24 67/96]
+[    0     0     0  1/24 23/24     0     0  1/24   1/4 17/24]
+[    0     0     0     0     1     0     0     0     0     0]
+[    0     0     0     0     0   1/6     0  1/48 23/48   1/3]
+[    0     0     0     0     0     0  1/24  1/24 11/24 11/24]
+[    0     0     0     0     0     0     0  1/16  7/16   1/2]
+[    0     0     0     0     0     0     0     0   1/2   1/2]
+[    0     0     0     0     0     0     0     0     0     1]
+
+is_cuspidal()
+Return True if this space is cuspidal, else False.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(20),Integer(2))
+>>> M.is_cuspidal()
+False
+>>> S = M.cuspidal_subspace()
+>>> S.is_cuspidal()
+True
+>>> S = M.eisenstein_subspace()
+>>> S.is_cuspidal()
+False
+
+is_eisenstein()
+Return True if this space is Eisenstein, else False.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(20),Integer(2))
+>>> M.is_eisenstein()
+False
+>>> S = M.eisenstein_submodule()
+>>> S.is_eisenstein()
+True
+>>> S = M.cuspidal_subspace()
+>>> S.is_eisenstein()
+False
+
+manin_basis()
+Return a list of indices into the list of Manin generators (see self.manin_generators()) such that those symbols form a basis for the quotient of the \(\QQ\)-vector space spanned by Manin symbols modulo the relations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(2),Integer(2))
+>>> M.manin_basis()
+[1]
+>>> [M.manin_generators()[i] for i in M.manin_basis()]
+[(1,0)]
+>>> M = ModularSymbols(Integer(6),Integer(2))
+>>> M.manin_basis()
+[1, 10, 11]
+>>> [M.manin_generators()[i] for i in M.manin_basis()]
+[(1,0), (3,1), (3,2)]
+
+manin_generators()
+Return list of all Manin symbols for this space. These are the generators in the presentation of this space by Manin symbols.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(2),Integer(2))
+>>> M.manin_generators()
+[(0,1), (1,0), (1,1)]
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(1),Integer(6))
+>>> M.manin_generators()
+[[Y^4,(0,0)], [X*Y^3,(0,0)], [X^2*Y^2,(0,0)], [X^3*Y,(0,0)], [X^4,(0,0)]]
+
+manin_gens_to_basis()
+Return the matrix expressing the manin symbol generators in terms of the basis.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(11),Integer(2)).manin_gens_to_basis()
+[-1  0  0]
+[ 1  0  0]
+[ 0  0  0]
+[ 0  0  1]
+[ 0 -1  1]
+[ 0 -1  0]
+[ 0  0 -1]
+[ 0  0 -1]
+[ 0  1 -1]
+[ 0  1  0]
+[ 0  0  1]
+[ 0  0  0]
+
+manin_symbol(x, check=True)
+Construct a Manin Symbol from the given data.
+
+INPUT:
+
+-
+x – list; either \([u,v]\) or \([i,u,v]\), where \(0\le i\le k-2\) where \(k\) is the weight, and \(u\),`v` are integers defining a valid element of \(\mathbb{P}^1(N)\), where \(N\) is the level
+
+OUTPUT:
+
+(ManinSymbol) the Manin Symbol associated to \([i;(u,v)]\), with \(i=0\) if not supplied, corresponding to the monomial symbol \([X^i*Y^{k-2-i}, (u,v)]\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(11),Integer(4),Integer(1))
+>>> M.manin_symbol([Integer(2),Integer(5),Integer(6)])
+-2/3*[X^2,(1,6)] + 5/3*[X^2,(1,9)]
+
+manin_symbols()
+Return the list of Manin symbols for this modular symbols ambient space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(11),Integer(2)).manin_symbols()
+Manin Symbol List of weight 2 for Gamma0(11)
+
+manin_symbols_basis()
+A list of Manin symbols that form a basis for the ambient space self.
+
+OUTPUT: list of 2-tuples (if the weight is 2) or 3-tuples, which represent the Manin symbols basis for self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = ModularSymbols(Integer(23))
+>>> m.manin_symbols_basis()
+[(1,0), (1,17), (1,19), (1,20), (1,21)]
+>>> m = ModularSymbols(Integer(6), weight=Integer(4), sign=-Integer(1))
+>>> m.manin_symbols_basis()
+[[X^2,(2,1)]]
+
+modular_symbol(x, check=True)
+Create a modular symbol in this space.
+
+INPUT:
+
+-
+x – list of either 2 or 3 entries:
+
+-
+2 entries: \([\alpha, \beta]\) where \(\alpha\) and \(\beta\) are cusps;
+
+-
+3 entries: \([i, \alpha, \beta]\) where \(0\le i\le k-2\) and \(\alpha\) and \(\beta\) are cusps;
+
+-
+check – boolean (default: True); flag that determines whether the input x needs processing: use check=False for efficiency if the input x is a list of length 3 whose first entry is an Integer, and whose second and third entries are Cusps (see examples).
+
+OUTPUT:
+
+(Modular Symbol) The modular symbol \(Y^{k-2}\{\alpha, \beta\}\). or \(X^i Y^{k-2-i}\{\alpha,\beta\}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> set_modsym_print_mode('modular')
+>>> M = ModularSymbols(Integer(11))
+>>> M.modular_symbol([Integer(2)/Integer(11), oo])
+-{-1/9, 0}
+>>> M.gen(1)
+{-1/8, 0}
+>>> M.modular_symbol([-Integer(1)/Integer(8), Integer(0)])
+{-1/8, 0}
+>>> M.modular_symbol([Integer(0), -Integer(1)/Integer(8), Integer(0)])
+{-1/8, 0}
+>>> M.modular_symbol([Integer(10), -Integer(1)/Integer(8), Integer(0)])
+Traceback (most recent call last):
+...
+ValueError: The first entry of the tuple (=[10, -1/8, 0]) must be an integer between 0 and k-2 (=0).
+
+Python
+>>> from sage.all import *
+>>> N = ModularSymbols(Integer(6),Integer(4))
+>>> set_modsym_print_mode('manin')
+>>> N([Integer(1),Cusp(-Integer(1)/Integer(4)),Cusp(Integer(0))])
+17/2*[X^2,(2,3)] - 9/2*[X^2,(2,5)] + 15/2*[X^2,(3,1)] - 15/2*[X^2,(3,2)]
+>>> N([Integer(1),Cusp(-Integer(1)/Integer(2)),Cusp(Integer(0))])
+1/2*[X^2,(2,3)] + 3/2*[X^2,(2,5)] + 3/2*[X^2,(3,1)] - 3/2*[X^2,(3,2)]
+
+Use check=False for efficiency if the input x is a list of length 3 whose first entry is an Integer, and whose second and third entries are cusps:
+
+Python
+>>> from sage.all import *
+>>> M.modular_symbol([Integer(0), Cusp(Integer(2)/Integer(11)), Cusp(oo)], check=False)
+-(1,9)
+
+Python
+>>> from sage.all import *
+>>> set_modsym_print_mode()   # return to default.
+
+modular_symbol_sum(x, check=True)
+Construct a modular symbol sum.
+
+INPUT:
+
+-
+x – list; \([f, \alpha, \beta]\) where \(f = \sum_{i=0}^{k-2} a_i X^i Y^{k-2-i}\) is a homogeneous polynomial over \(\ZZ\) of degree \(k\) and \(\alpha\) and \(\beta\) are cusps.
+
+-
+check – boolean (default: True); if True check the validity of the input tuple x
+
+OUTPUT:
+
+The sum \(\sum_{i=0}^{k-2} a_i [ i, \alpha, \beta ]\) as an element of this modular symbol space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(11),Integer(4))
+>>> R = QQ['X, Y']; (X, Y,) = R._first_ngens(2)
+>>> M.modular_symbol_sum([X*Y,Cusp(Integer(0)),Cusp(Infinity)])
+-3/14*[X^2,(1,6)] + 1/14*[X^2,(1,7)] - 1/14*[X^2,(1,8)] + 1/2*[X^2,(1,9)] - 2/7*[X^2,(1,10)]
+
+modular_symbols_of_level(G)
+Return a space of modular symbols with the same parameters as this space, except the congruence subgroup is changed to \(G\).
+
+INPUT:
+
+-
+G – either a congruence subgroup or an integer to use as the level of such a group. The given group must either contain or be contained in the group defining self.
+
+modular_symbols_of_sign(sign)
+Return a space of modular symbols with the same defining properties (weight, level, etc.) as this space except with given sign.
+
+INPUT:
+
+-
+sign – integer; a sign (\(+1\), \(-1\) or \(0\))
+
+OUTPUT:
+
+(ModularSymbolsAmbient) A space of modular symbols with the same defining properties (weight, level, etc.) as this space except with given sign.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Gamma0(Integer(11)),Integer(2),sign=Integer(0))
+>>> M
+Modular Symbols space of dimension 3 for Gamma_0(11) of weight 2 with sign 0 over Rational Field
+>>> M.modular_symbols_of_sign(-Integer(1))
+Modular Symbols space of dimension 1 for Gamma_0(11) of weight 2 with sign -1 over Rational Field
+>>> M = ModularSymbols(Gamma1(Integer(11)),Integer(2),sign=Integer(0))
+>>> M.modular_symbols_of_sign(-Integer(1))
+Modular Symbols space of dimension 1 for Gamma_1(11) of weight 2 with sign -1 over Rational Field
+
+modular_symbols_of_weight(k)
+Return a space of modular symbols with the same defining properties (weight, sign, etc.) as this space except with weight \(k\).
+
+INPUT:
+
+-
+k – positive integer
+
+OUTPUT:
+
+(ModularSymbolsAmbient) A space of modular symbols with the same defining properties (level, sign) as this space except with given weight.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Gamma1(Integer(6)),Integer(2),sign=Integer(0))
+>>> M.modular_symbols_of_weight(Integer(3))
+Modular Symbols space of dimension 4 for Gamma_1(6) of weight 3 with sign 0 over Rational Field
+
+new_submodule(p=None)
+Return the new or \(p\)-new submodule of this modular symbols ambient space.
+
+INPUT:
+
+-
+p – (default: None) if not None, return only the \(p\)-new submodule
+
+OUTPUT: the new or \(p\)-new submodule of this modular symbols ambient space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(100)).new_submodule()
+Modular Symbols subspace of dimension 2 of Modular Symbols space of dimension 31 for Gamma_0(100) of weight 2 with sign 0 over Rational Field
+>>> ModularSymbols(Integer(389)).new_submodule()
+Modular Symbols space of dimension 65 for Gamma_0(389) of weight 2 with sign 0 over Rational Field
+
+p1list()
+Return a P1list of the level of this modular symbol space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(11),Integer(2)).p1list()
+The projective line over the integers modulo 11
+
+rank()
+Return the rank of this modular symbols ambient space.
+
+OUTPUT: integer; the rank of this space of modular symbols
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(389))
+>>> M.rank()
+65
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(11),sign=Integer(0)).rank()
+3
+>>> ModularSymbols(Integer(100),sign=Integer(0)).rank()
+31
+>>> ModularSymbols(Integer(22),sign=Integer(1)).rank()
+5
+>>> ModularSymbols(Integer(1),Integer(12)).rank()
+3
+>>> ModularSymbols(Integer(3),Integer(4)).rank()
+2
+>>> ModularSymbols(Integer(8),Integer(6),sign=-Integer(1)).rank()
+3
+
+star_involution()
+Return the star involution on this modular symbols space.
+
+OUTPUT:
+
+(matrix) The matrix of the star involution on this space, which is induced by complex conjugation on modular symbols, with respect to the standard basis.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(20),Integer(2)).star_involution()
+Hecke module morphism Star involution on Modular Symbols space of dimension 7 for Gamma_0(20) of weight 2 with sign 0 over Rational Field defined by the matrix
+[1 0 0 0 0 0 0]
+[0 1 0 0 0 0 0]
+[0 0 0 0 1 0 0]
+[0 0 0 1 0 0 0]
+[0 0 1 0 0 0 0]
+[0 0 0 0 0 1 0]
+[0 0 0 0 0 0 1]
+Domain: Modular Symbols space of dimension 7 for Gamma_0(20) of weight ...
+Codomain: Modular Symbols space of dimension 7 for Gamma_0(20) of weight ...
+
+submodule(M, dual_free_module=None, check=True)
+Return the submodule with given generators or free module \(M\).
+
+INPUT:
+
+-
+M – either a submodule of this ambient free module, or generators for a submodule
+
+-
+dual_free_module – boolean (default: None); this may be useful to speed up certain calculations; it is the corresponding submodule of the ambient dual module;
+
+-
+check – boolean (default: True); if True, check that \(M\) is a submodule, i.e. is invariant under all Hecke operators
+
+OUTPUT: a subspace of this modular symbol space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(11))
+>>> M.submodule([M.gen(0)])
+Traceback (most recent call last):
+...
+ValueError: The submodule must be invariant under all Hecke operators.
+>>> M.eisenstein_submodule().basis()
+((1,0) - 1/5*(1,9),)
+>>> M.basis()
+((1,0), (1,8), (1,9))
+>>> M.submodule([M.gen(0) - Integer(1)/Integer(5)*M.gen(2)])
+Modular Symbols subspace of dimension 1 of Modular Symbols space of dimension 3 for Gamma_0(11) of weight 2 with sign 0 over Rational Field
+
+Note
+
+It would make more sense to only check that \(M\) is invariant under the Hecke operators with index coprime to the level. Unfortunately, I do not know a reasonable algorithm for determining whether a module is invariant under just the anemic Hecke algebra, since I do not know an analogue of the Sturm bound for the anemic Hecke algebra. - William Stein, 2007-07-27
+
+twisted_winding_element(i, eps)
+Return the twisted winding element of given degree and character.
+
+INPUT:
+
+-
+i – integer; \(0\le i\le k-2\) where \(k\) is the weight
+
+-
+eps – character; a Dirichlet character
+
+OUTPUT:
+
+(modular symbol) The so-called ‘twisted winding element’:
+
+\[\sum_{a \in (\ZZ/m\ZZ)^\times} \varepsilon(a) * [ i, 0, a/m ].\]
+Note
+
+This will only work if the base ring of the modular symbol space contains the character values.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5))[Integer(2)]
+>>> K = eps.base_ring()
+>>> M = ModularSymbols(Integer(37),Integer(2),Integer(0),K)
+>>> M.twisted_winding_element(Integer(0),eps)
+2*(1,23) - 2*(1,32) + 2*(1,34)
+
+class sage.modular.modsym.ambient.ModularSymbolsAmbient_wt2_g0(N, sign, F, custom_init=None, category=None)
+Bases: ModularSymbolsAmbient_wtk_g0
+
+Modular symbols for \(\Gamma_0(N)\) of integer weight \(2\) over the field \(F\).
+
+INPUT:
+
+-
+N – integer; the level
+
+-
+sign – integer; either -1, 0, or 1
+
+OUTPUT:
+
+The space of modular symbols of weight \(2\), trivial character, level \(N\) and given sign.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Gamma0(Integer(12)),Integer(2))
+Modular Symbols space of dimension 5 for Gamma_0(12) of weight 2 with sign 0 over Rational Field
+
+boundary_space()
+Return the space of boundary modular symbols for this space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(100),Integer(2))
+>>> M.boundary_space()
+Space of Boundary Modular Symbols for Congruence Subgroup Gamma0(100) of weight 2 over Rational Field
+
+class sage.modular.modsym.ambient.ModularSymbolsAmbient_wtk_eps(eps, weight, sign, base_ring, custom_init=None, category=None)
+Bases: ModularSymbolsAmbient
+
+Space of modular symbols with given weight, character, base ring and sign.
+
+INPUT:
+
+-
+eps – dirichlet.DirichletCharacter, the
+“Nebentypus” character
+
+-
+weight – integer; the weight = 2
+
+-
+sign – integer; either -1, 0, or 1
+
+-
+base_ring – the base ring; it must be possible to change the ring of the character to this base ring (not always canonically)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(4)).gen(Integer(0))
+>>> eps.order()
+2
+>>> ModularSymbols(eps, Integer(2))
+Modular Symbols space of dimension 0 and level 4, weight 2, character [-1], sign 0, over Rational Field
+>>> ModularSymbols(eps, Integer(3))
+Modular Symbols space of dimension 2 and level 4, weight 3, character [-1], sign 0, over Rational Field
+
+We next create a space with character of order bigger than 2.
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5)).gen(Integer(0))
+>>> eps     # has order 4
+Dirichlet character modulo 5 of conductor 5 mapping 2 |--> zeta4
+>>> ModularSymbols(eps, Integer(2)).dimension()
+0
+>>> ModularSymbols(eps, Integer(3)).dimension()
+2
+
+Here is another example:
+
+Python
+>>> from sage.all import *
+>>> G = DirichletGroup(Integer(5), names=('e',)); (e,) = G._first_ngens(1)
+>>> M = ModularSymbols(e,Integer(3))
+>>> loads(M.dumps()) == M
+True
+
+boundary_space()
+Return the space of boundary modular symbols for this space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5)).gen(Integer(0))
+>>> M = ModularSymbols(eps, Integer(2))
+>>> M.boundary_space()
+Boundary Modular Symbols space of level 5, weight 2, character [zeta4] and dimension 0 over Cyclotomic Field of order 4 and degree 2
+
+manin_symbols()
+Return the Manin symbol list of this modular symbol space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5)).gen(Integer(0))
+>>> M = ModularSymbols(eps, Integer(2))
+>>> M.manin_symbols()
+Manin Symbol List of weight 2 for Gamma1(5) with character [zeta4]
+>>> len(M.manin_symbols())
+6
+
+modular_symbols_of_level(N)
+Return a space of modular symbols with the same parameters as this space except with level \(N\).
+
+INPUT:
+
+-
+N – positive integer
+
+OUTPUT:
+
+(Modular Symbol space) A space of modular symbols with the same defining properties (weight, sign, etc.) as this space except with level \(N\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5)).gen(Integer(0))
+>>> M = ModularSymbols(eps, Integer(2)); M
+Modular Symbols space of dimension 0 and level 5, weight 2, character [zeta4], sign 0, over Cyclotomic Field of order 4 and degree 2
+>>> M.modular_symbols_of_level(Integer(15))
+Modular Symbols space of dimension 0 and level 15, weight 2, character [1, zeta4], sign 0, over Cyclotomic Field of order 4 and degree 2
+
+modular_symbols_of_sign(sign)
+Return a space of modular symbols with the same defining properties (weight, level, etc.) as this space except with given sign.
+
+INPUT:
+
+-
+sign – integer; a sign (\(+1\), \(-1\) or \(0\))
+
+OUTPUT:
+
+(ModularSymbolsAmbient) A space of modular symbols with the same defining properties (weight, level, etc.) as this space except with given sign.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5)).gen(Integer(0))
+>>> M = ModularSymbols(eps, Integer(2)); M
+Modular Symbols space of dimension 0 and level 5, weight 2, character [zeta4], sign 0, over Cyclotomic Field of order 4 and degree 2
+>>> M.modular_symbols_of_sign(Integer(0)) == M
+True
+>>> M.modular_symbols_of_sign(+Integer(1))
+Modular Symbols space of dimension 0 and level 5, weight 2, character [zeta4], sign 1, over Cyclotomic Field of order 4 and degree 2
+>>> M.modular_symbols_of_sign(-Integer(1))
+Modular Symbols space of dimension 0 and level 5, weight 2, character [zeta4], sign -1, over Cyclotomic Field of order 4 and degree 2
+
+modular_symbols_of_weight(k)
+Return a space of modular symbols with the same defining properties (weight, sign, etc.) as this space except with weight \(k\).
+
+INPUT:
+
+-
+k – positive integer
+
+OUTPUT:
+
+(ModularSymbolsAmbient) A space of modular symbols with the same defining properties (level, sign) as this space except with given weight.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eps = DirichletGroup(Integer(5)).gen(Integer(0))
+>>> M = ModularSymbols(eps, Integer(2)); M
+Modular Symbols space of dimension 0 and level 5, weight 2, character [zeta4], sign 0, over Cyclotomic Field of order 4 and degree 2
+>>> M.modular_symbols_of_weight(Integer(3))
+Modular Symbols space of dimension 2 and level 5, weight 3, character [zeta4], sign 0, over Cyclotomic Field of order 4 and degree 2
+>>> M.modular_symbols_of_weight(Integer(2)) == M
+True
+
+class sage.modular.modsym.ambient.ModularSymbolsAmbient_wtk_g0(N, k, sign, F, custom_init=None, category=None)
+Bases: ModularSymbolsAmbient
+
+Modular symbols for \(\Gamma_0(N)\) of integer weight \(k > 2\) over the field \(F\).
+
+For weight \(2\), it is faster to use ModularSymbols_wt2_g0.
+
+INPUT:
+
+-
+N – integer; the level
+
+-
+k – integer; weight = 2
+
+-
+sign – integer; either -1, 0, or 1
+
+-
+F – field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Integer(1),Integer(12))
+Modular Symbols space of dimension 3 for Gamma_0(1) of weight 12 with sign 0 over Rational Field
+>>> ModularSymbols(Integer(1),Integer(12), sign=Integer(1)).dimension()
+2
+>>> ModularSymbols(Integer(15),Integer(4), sign=-Integer(1)).dimension()
+4
+>>> ModularSymbols(Integer(6),Integer(6)).dimension()
+10
+>>> ModularSymbols(Integer(36),Integer(4)).dimension()
+36
+
+boundary_space()
+Return the space of boundary modular symbols for this space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(100),Integer(2))
+>>> M.boundary_space()
+Space of Boundary Modular Symbols for Congruence Subgroup Gamma0(100) of weight 2 over Rational Field
+
+manin_symbols()
+Return the Manin symbol list of this modular symbol space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(100),Integer(4))
+>>> M.manin_symbols()
+Manin Symbol List of weight 4 for Gamma0(100)
+>>> len(M.manin_symbols())
+540
+
+class sage.modular.modsym.ambient.ModularSymbolsAmbient_wtk_g1(level, weight, sign, F, custom_init=None, category=None)
+Bases: ModularSymbolsAmbient
+
+INPUT:
+
+-
+level – integer; the level
+
+-
+weight – integer; the weight = 2
+
+-
+sign – integer; either -1, 0, or 1
+
+-
+F – field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Gamma1(Integer(17)),Integer(2))
+Modular Symbols space of dimension 25 for Gamma_1(17) of weight 2 with sign 0 over Rational Field
+>>> [ModularSymbols(Gamma1(Integer(7)),k).dimension() for k in [Integer(2),Integer(3),Integer(4),Integer(5)]]
+[5, 8, 12, 16]
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(Gamma1(Integer(7)),Integer(3))
+Modular Symbols space of dimension 8 for Gamma_1(7) of weight 3 with sign 0 over Rational Field
+
+boundary_space()
+Return the space of boundary modular symbols for this space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(100),Integer(2))
+>>> M.boundary_space()
+Space of Boundary Modular Symbols for Congruence Subgroup Gamma0(100) of weight 2 over Rational Field
+
+manin_symbols()
+Return the Manin symbol list of this modular symbol space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Gamma1(Integer(30)),Integer(4))
+>>> M.manin_symbols()
+Manin Symbol List of weight 4 for Gamma1(30)
+>>> len(M.manin_symbols())
+1728
+
+class sage.modular.modsym.ambient.ModularSymbolsAmbient_wtk_gamma_h(group, weight, sign, F, custom_init=None, category=None)
+Bases: ModularSymbolsAmbient
+
+Initialize a space of modular symbols for \(\Gamma_H(N)\).
+
+INPUT:
+
+-
+group – a congruence subgroup \(\Gamma_H(N)\)
+
+-
+weight – integer; the weight = 2
+
+-
+sign – integer; either -1, 0, or 1
+
+-
+F – field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularSymbols(GammaH(Integer(15),[Integer(4)]),Integer(2))
+Modular Symbols space of dimension 9 for Congruence Subgroup Gamma_H(15) with H generated by [4] of weight 2 with sign 0 over Rational Field
+
+boundary_space()
+Return the space of boundary modular symbols for this space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(GammaH(Integer(15),[Integer(4)]),Integer(2))
+>>> M.boundary_space()
+Boundary Modular Symbols space for Congruence Subgroup Gamma_H(15) with H generated by [4] of weight 2 over Rational Field
+
+manin_symbols()
+Return the Manin symbol list of this modular symbol space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(GammaH(Integer(15),[Integer(4)]),Integer(2))
+>>> M.manin_symbols()
+Manin Symbol List of weight 2 for Congruence Subgroup Gamma_H(15) with H generated by [4]
+>>> len(M.manin_symbols())
+96

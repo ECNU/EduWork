@@ -1,0 +1,56 @@
+traitlets: Traitlets Python configuration system
+
+Description
+
+Traitlets Python configuration system
+
+License
+
+BSD
+
+Upstream Contact
+
+https://pypi.org/project/traitlets/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+5.14.3
+
+version_requirements.txt:
+
+traitlets >=4.3.3
+
+Equivalent System Packages
+
+conda-forge
+$ conda install traitlets
+
+Gentoo Linux
+$ sudo emerge dev-python/traitlets
+
+MacPorts
+$ sudo port install py-traitlets
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-traitlets
+
+Void Linux
+$ sudo xbps-install python3-traitlets
+
+See https://repology.org/project/traitlets/versions, https://repology.org/project/python:traitlets/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

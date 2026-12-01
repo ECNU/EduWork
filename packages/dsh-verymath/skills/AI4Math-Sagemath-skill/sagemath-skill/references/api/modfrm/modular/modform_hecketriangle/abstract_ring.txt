@@ -1,0 +1,1295 @@
+Graded rings of modular forms for Hecke triangle groups
+
+AUTHORS:
+
+-
+Jonas Jermann (2013): initial version
+
+class sage.modular.modform_hecketriangle.abstract_ring.FormsRing_abstract(group, base_ring, red_hom, n)
+Bases: Parent
+
+Abstract (Hecke) forms ring.
+
+This should never be called directly. Instead one should instantiate one of the derived classes of this class.
+
+AT=Analytic Type
+
+AnalyticType
+alias of AnalyticType
+
+Delta()
+Return an analog of the Delta-function.
+
+It lies in the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+It is a cusp form of weight \(12\) and is equal to d*(E4^3-E6^2) or (in terms of the generators) d*x^(2*n-6)*(x^n-y^2).
+
+Note that Delta is also a cusp form for n=infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, CuspFormsRing
+>>> MR = CuspFormsRing(n=Integer(7))
+>>> Delta = MR.Delta()
+>>> Delta in MR
+True
+>>> Delta
+f_rho^15*d - f_rho^8*f_i^2*d
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).Delta() == QuasiMeromorphicModularFormsRing(n=Integer(7))(Delta)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms, ModularForms
+>>> MF = CuspForms(n=Integer(5), k=Integer(12))
+>>> Delta = MF.Delta()
+>>> Delta in MF
+True
+>>> CuspFormsRing(n=Integer(5), red_hom=True).Delta() == Delta
+True
+>>> CuspForms(n=Integer(5), k=Integer(0)).Delta() == Delta
+True
+>>> MF.disp_prec(Integer(3))
+>>> Delta
+q + 47/(200*d)*q^2 + O(q^3)
+
+>>> d = ModularForms(n=Integer(5)).get_d()
+>>> Delta == (d*(ModularForms(n=Integer(5)).E4()**Integer(3)-ModularForms(n=Integer(5)).E6()**Integer(2)))
+True
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = CuspForms(n=Integer(5), k=Integer(12))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> CuspForms(n=Integer(5), k=Integer(12)).Delta().q_expansion(prec=Integer(5)) == (d*MFC(group=Integer(5), prec=Integer(7)).Delta_ZZ()(q/d)).add_bigoh(Integer(5))
+True
+>>> CuspForms(n=infinity, k=Integer(12)).Delta().q_expansion(prec=Integer(5)) == (d*MFC(group=infinity, prec=Integer(7)).Delta_ZZ()(q/d)).add_bigoh(Integer(5))
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).Delta().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).Delta_ZZ().add_bigoh(Integer(5))
+True
+>>> CuspForms(n=infinity, k=Integer(12)).Delta().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).Delta_ZZ().add_bigoh(Integer(5))
+True
+
+>>> CuspForms(n=infinity, k=Integer(12)).Delta()
+q + 24*q^2 + 252*q^3 + 1472*q^4 + O(q^5)
+
+>>> CuspForms(k=Integer(12)).f_inf() == CuspForms(k=Integer(12)).Delta()
+True
+>>> CuspForms(k=Integer(12)).Delta()
+q - 24*q^2 + 252*q^3 - 1472*q^4 + O(q^5)
+
+E2()
+Return the normalized quasi holomorphic Eisenstein series of weight \(2\).
+
+It lies in a (quasi holomorphic) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+It is in particular also a generator of the graded ring of self and the polynomial variable z exactly corresponds to E2.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, QuasiModularFormsRing, CuspFormsRing
+>>> MR = QuasiModularFormsRing(n=Integer(7))
+>>> E2 = MR.E2()
+>>> E2 in MR
+True
+>>> CuspFormsRing(n=Integer(7)).E2() == E2
+True
+>>> E2
+E2
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).E2() == QuasiMeromorphicModularFormsRing(n=Integer(7))(E2)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import QuasiModularForms, CuspForms
+>>> MF = QuasiModularForms(n=Integer(5), k=Integer(2))
+>>> E2 = MF.E2()
+>>> E2 in MF
+True
+>>> QuasiModularFormsRing(n=Integer(5), red_hom=True).E2() == E2
+True
+>>> CuspForms(n=Integer(5), k=Integer(12), ep=Integer(1)).E2() == E2
+True
+>>> MF.disp_prec(Integer(3))
+>>> E2
+1 - 9/(200*d)*q - 369/(320000*d^2)*q^2 + O(q^3)
+
+>>> f_inf = MF.f_inf()
+>>> E2 == f_inf.derivative() / f_inf
+True
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = QuasiModularForms(n=Integer(5), k=Integer(2))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> QuasiModularForms(n=Integer(5), k=Integer(2)).E2().q_expansion(prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).E2_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> QuasiModularForms(n=infinity, k=Integer(2)).E2().q_expansion(prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).E2_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> QuasiModularForms(n=Integer(5), k=Integer(2)).E2().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).E2_ZZ().add_bigoh(Integer(5))
+True
+>>> QuasiModularForms(n=infinity, k=Integer(2)).E2().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).E2_ZZ().add_bigoh(Integer(5))
+True
+
+>>> QuasiModularForms(n=infinity, k=Integer(2)).E2()
+1 - 8*q - 8*q^2 - 32*q^3 - 40*q^4 + O(q^5)
+
+>>> QuasiModularForms(k=Integer(2)).E2()
+1 - 24*q - 72*q^2 - 96*q^3 - 168*q^4 + O(q^5)
+
+E4()
+Return the normalized Eisenstein series of weight \(4\).
+
+It lies in a (holomorphic) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+It is equal to f_rho^(n-2).
+
+NOTE:
+
+If n=infinity the situation is different, there we have: f_rho=1 (since that’s the limit as n goes to infinity) and the polynomial variable x refers to E4 instead of f_rho. In that case E4 has exactly one simple zero at the cusp -1. Also note that E4 is the limit of f_rho^n.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, ModularFormsRing, CuspFormsRing
+>>> MR = ModularFormsRing(n=Integer(7))
+>>> E4 = MR.E4()
+>>> E4 in MR
+True
+>>> CuspFormsRing(n=Integer(7)).E4() == E4
+True
+>>> E4
+f_rho^5
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).E4() == QuasiMeromorphicModularFormsRing(n=Integer(7))(E4)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms, CuspForms
+>>> MF = ModularForms(n=Integer(5), k=Integer(4))
+>>> E4 = MF.E4()
+>>> E4 in MF
+True
+>>> ModularFormsRing(n=Integer(5), red_hom=True).E4() == E4
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).E4() == E4
+True
+>>> MF.disp_prec(Integer(3))
+>>> E4
+1 + 21/(100*d)*q + 483/(32000*d^2)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = ModularForms(n=Integer(5))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> ModularForms(n=Integer(5), k=Integer(4)).E4().q_expansion(prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).E4_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity, k=Integer(4)).E4().q_expansion(prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).E4_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(5), k=Integer(4)).E4().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).E4_ZZ().add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity, k=Integer(4)).E4().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).E4_ZZ().add_bigoh(Integer(5))
+True
+
+>>> ModularForms(n=infinity, k=Integer(4)).E4()
+1 + 16*q + 112*q^2 + 448*q^3 + 1136*q^4 + O(q^5)
+
+>>> ModularForms(k=Integer(4)).f_rho() == ModularForms(k=Integer(4)).E4()
+True
+>>> ModularForms(k=Integer(4)).E4()
+1 + 240*q + 2160*q^2 + 6720*q^3 + 17520*q^4 + O(q^5)
+
+E6()
+Return the normalized Eisenstein series of weight \(6\).
+
+It lies in a (holomorphic) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+It is equal to f_rho^(n-3)*f_i.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, ModularFormsRing, CuspFormsRing
+>>> MR = ModularFormsRing(n=Integer(7))
+>>> E6 = MR.E6()
+>>> E6 in MR
+True
+>>> CuspFormsRing(n=Integer(7)).E6() == E6
+True
+>>> E6
+f_rho^4*f_i
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).E6() == QuasiMeromorphicModularFormsRing(n=Integer(7))(E6)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms, CuspForms
+>>> MF = ModularForms(n=Integer(5), k=Integer(6))
+>>> E6 = MF.E6()
+>>> E6 in MF
+True
+>>> ModularFormsRing(n=Integer(5), red_hom=True).E6() == E6
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).E6() == E6
+True
+>>> MF.disp_prec(Integer(3))
+>>> E6
+1 - 37/(200*d)*q - 14663/(320000*d^2)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = ModularForms(n=Integer(5), k=Integer(6))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> ModularForms(n=Integer(5), k=Integer(6)).E6().q_expansion(prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).E6_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity, k=Integer(6)).E6().q_expansion(prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).E6_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(5), k=Integer(6)).E6().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).E6_ZZ().add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity, k=Integer(6)).E6().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).E6_ZZ().add_bigoh(Integer(5))
+True
+
+>>> ModularForms(n=infinity, k=Integer(6)).E6()
+1 - 8*q - 248*q^2 - 1952*q^3 - 8440*q^4 + O(q^5)
+
+>>> ModularForms(k=Integer(6)).f_i() == ModularForms(k=Integer(6)).E6()
+True
+>>> ModularForms(k=Integer(6)).E6()
+1 - 504*q - 16632*q^2 - 122976*q^3 - 532728*q^4 + O(q^5)
+
+EisensteinSeries(k=None)
+Return the normalized Eisenstein series of weight k.
+
+Only arithmetic groups or trivial weights (with corresponding one dimensional spaces) are supported.
+
+INPUT:
+
+-
+k – a nonnegative even integer, namely the weight. If k is None (default) then the weight of self is chosen if self is homogeneous and the weight is possible, otherwise k is set to \(0\).
+
+OUTPUT:
+
+A modular form element lying in a (holomorphic) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing, CuspFormsRing
+>>> MR = ModularFormsRing()
+>>> MR.EisensteinSeries() == MR.one()
+True
+>>> E8 = MR.EisensteinSeries(k=Integer(8))
+>>> E8 in MR
+True
+>>> E8
+f_rho^2
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms, ModularForms
+>>> MF = ModularForms(n=Integer(4), k=Integer(12))
+>>> E12 = MF.EisensteinSeries()
+>>> E12 in MF
+True
+>>> CuspFormsRing(n=Integer(4), red_hom=True).EisensteinSeries(k=Integer(12)).parent()
+ModularForms(n=4, k=12, ep=1) over Integer Ring
+>>> MF.disp_prec(Integer(4))
+>>> E12
+1 + 1008/691*q + 2129904/691*q^2 + 178565184/691*q^3 + O(q^4)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> ModularForms(n=Integer(3), k=Integer(2)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(3), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(2))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(3), k=Integer(4)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(3), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(4))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(3), k=Integer(6)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(3), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(6))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(3), k=Integer(8)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(3), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(8))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(4), k=Integer(2)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(4), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(2))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(4), k=Integer(4)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(4), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(4))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(4), k=Integer(6)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(4), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(6))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(4), k=Integer(8)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(4), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(8))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(6), k=Integer(2), ep=-Integer(1)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(6), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(2))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(6), k=Integer(4)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(6), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(4))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(6), k=Integer(6), ep=-Integer(1)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(6), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(6))(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(6), k=Integer(8)).EisensteinSeries().q_expansion(prec=Integer(5)) == MFC(group=Integer(6), prec=Integer(7)).EisensteinSeries_ZZ(k=Integer(8))(q/d).add_bigoh(Integer(5))
+True
+
+>>> ModularForms(n=Integer(3), k=Integer(12)).EisensteinSeries()
+1 + 65520/691*q + 134250480/691*q^2 + 11606736960/691*q^3 + 274945048560/691*q^4 + O(q^5)
+>>> ModularForms(n=Integer(4), k=Integer(12)).EisensteinSeries()
+1 + 1008/691*q + 2129904/691*q^2 + 178565184/691*q^3 + O(q^4)
+>>> ModularForms(n=Integer(6), k=Integer(12)).EisensteinSeries()
+1 + 6552/50443*q + 13425048/50443*q^2 + 1165450104/50443*q^3 + 27494504856/50443*q^4 + O(q^5)
+>>> ModularForms(n=Integer(3), k=Integer(20)).EisensteinSeries()
+1 + 13200/174611*q + 6920614800/174611*q^2 + 15341851377600/174611*q^3 + 3628395292275600/174611*q^4 + O(q^5)
+>>> ModularForms(n=Integer(4)).EisensteinSeries(k=Integer(8))
+1 + 480/17*q + 69600/17*q^2 + 1050240/17*q^3 + 8916960/17*q^4 + O(q^5)
+>>> ModularForms(n=Integer(6)).EisensteinSeries(k=Integer(20))
+1 + 264/206215591*q + 138412296/206215591*q^2 + 306852616488/206215591*q^3 + 72567905845512/206215591*q^4 + O(q^5)
+
+Element
+alias of FormsRingElement
+
+FormsRingElement
+alias of FormsRingElement
+
+G_inv()
+If \(2\) divides \(n\): Return the G-invariant of the group of self.
+
+The G-invariant is analogous to the J-invariant but has multiplier \(-1\). I.e. G_inv(-1/t)=-G_inv(t). It is a holomorphic square root of J_inv*(J_inv-1) with real Fourier coefficients.
+
+If \(2\) does not divide \(n\) the function does not exist and an exception is raised.
+
+The G-invariant lies in a (weak) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+NOTE:
+
+If n=infinity then G_inv is holomorphic everywhere except at the cusp -1 where it isn’t even meromorphic. Consequently this function raises an exception for n=infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, WeakModularFormsRing, CuspFormsRing
+>>> MR = WeakModularFormsRing(n=Integer(8))
+>>> G_inv = MR.G_inv()
+>>> G_inv in MR
+True
+>>> CuspFormsRing(n=Integer(8)).G_inv() == G_inv
+True
+>>> G_inv
+f_rho^4*f_i*d/(f_rho^8 - f_i^2)
+>>> QuasiMeromorphicModularFormsRing(n=Integer(8)).G_inv() == QuasiMeromorphicModularFormsRing(n=Integer(8))(G_inv)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms, CuspForms
+>>> MF = WeakModularForms(n=Integer(8), k=Integer(0), ep=-Integer(1))
+>>> G_inv = MF.G_inv()
+>>> G_inv in MF
+True
+>>> WeakModularFormsRing(n=Integer(8), red_hom=True).G_inv() == G_inv
+True
+>>> CuspForms(n=Integer(8), k=Integer(12), ep=Integer(1)).G_inv() == G_inv
+True
+>>> MF.disp_prec(Integer(3))
+>>> G_inv
+d^2*q^-1 - 15*d/128 - 15139/262144*q - 11575/(1572864*d)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = WeakModularForms(n=Integer(8))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> WeakModularForms(n=Integer(8)).G_inv().q_expansion(prec=Integer(5)) == (d*MFC(group=Integer(8), prec=Integer(7)).G_inv_ZZ()(q/d)).add_bigoh(Integer(5))
+True
+>>> WeakModularForms(n=Integer(8)).G_inv().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(8), prec=Integer(7)).G_inv_ZZ().add_bigoh(Integer(5))
+True
+
+>>> WeakModularForms(n=Integer(4), k=Integer(0), ep=-Integer(1)).G_inv()
+1/65536*q^-1 - 3/8192 - 955/16384*q - 49/32*q^2 - 608799/32768*q^3 - 659/4*q^4 + O(q^5)
+
+As explained above, the G-invariant exists only for even `n`::
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms
+>>> MF = WeakModularForms(n=Integer(9))
+>>> MF.G_inv()
+Traceback (most recent call last):
+...
+ArithmeticError: G_inv doesn't exist for odd n(=9).
+
+J_inv()
+Return the J-invariant (Hauptmodul) of the group of self. It is normalized such that J_inv(infinity)=infinity, it has real Fourier coefficients starting with d>0 and J_inv(i)=1
+
+It lies in a (weak) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, WeakModularFormsRing, CuspFormsRing
+>>> MR = WeakModularFormsRing(n=Integer(7))
+>>> J_inv = MR.J_inv()
+>>> J_inv in MR
+True
+>>> CuspFormsRing(n=Integer(7)).J_inv() == J_inv
+True
+>>> J_inv
+f_rho^7/(f_rho^7 - f_i^2)
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).J_inv() == QuasiMeromorphicModularFormsRing(n=Integer(7))(J_inv)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms, CuspForms
+>>> MF = WeakModularForms(n=Integer(5), k=Integer(0))
+>>> J_inv = MF.J_inv()
+>>> J_inv in MF
+True
+>>> WeakModularFormsRing(n=Integer(5), red_hom=True).J_inv() == J_inv
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).J_inv() == J_inv
+True
+>>> MF.disp_prec(Integer(3))
+>>> J_inv
+d*q^-1 + 79/200 + 42877/(640000*d)*q + 12957/(2000000*d^2)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = WeakModularForms(n=Integer(5))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> WeakModularForms(n=Integer(5)).J_inv().q_expansion(prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).J_inv_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> WeakModularForms(n=infinity).J_inv().q_expansion(prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).J_inv_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> WeakModularForms(n=Integer(5)).J_inv().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).J_inv_ZZ().add_bigoh(Integer(5))
+True
+>>> WeakModularForms(n=infinity).J_inv().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).J_inv_ZZ().add_bigoh(Integer(5))
+True
+
+>>> WeakModularForms(n=infinity).J_inv()
+1/64*q^-1 + 3/8 + 69/16*q + 32*q^2 + 5601/32*q^3 + 768*q^4 + O(q^5)
+
+>>> WeakModularForms().J_inv()
+1/1728*q^-1 + 31/72 + 1823/16*q + 335840/27*q^2 + 16005555/32*q^3 + 11716352*q^4 + O(q^5)
+
+analytic_type()
+Return the analytic type of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, QuasiWeakModularFormsRing
+>>> QuasiMeromorphicModularFormsRing().analytic_type()
+quasi meromorphic modular
+>>> QuasiWeakModularFormsRing().analytic_type()
+quasi weakly holomorphic modular
+
+>>> from sage.modular.modform_hecketriangle.space import MeromorphicModularForms, CuspForms
+>>> MeromorphicModularForms(k=Integer(10)).analytic_type()
+meromorphic modular
+>>> CuspForms(n=Integer(7), k=Integer(12), base_ring=AA).analytic_type()
+cuspidal
+
+base_ring()
+Return base ring of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().base_ring()
+Integer Ring
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CuspForms(k=Integer(12), base_ring=AA).base_ring()
+Algebraic Real Field
+
+change_ring(new_base_ring)
+Return the same space as self but over a new base ring new_base_ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().change_ring(CC)
+ModularFormsRing(n=3) over Complex Field with 53 bits of precision
+
+coeff_ring()
+Return coefficient ring of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().coeff_ring()
+Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CuspForms(k=Integer(12), base_ring=AA).coeff_ring()
+Fraction Field of Univariate Polynomial Ring in d over Algebraic Real Field
+
+construction()
+Return a functor that constructs self (used by the coercion machinery).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().construction()
+(ModularFormsRingFunctor(n=3), BaseFacade(Integer Ring))
+
+contains_coeff_ring()
+Return whether self contains its coefficient ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import CuspFormsRing, ModularFormsRing
+>>> CuspFormsRing(n=Integer(4)).contains_coeff_ring()
+False
+>>> ModularFormsRing(n=Integer(5)).contains_coeff_ring()
+True
+
+default_num_prec(prec=None)
+Set the default numerical precision to prec (default: 53). If prec=None (default) the current default numerical precision is returned instead.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> MF = ModularForms(k=Integer(6))
+>>> MF.default_prec(Integer(20))
+>>> MF.default_num_prec(Integer(10))
+>>> MF.default_num_prec()
+10
+>>> E6 = MF.E6()
+>>> E6(i + Integer(10)**(-Integer(1000)))
+0.002... - 6.7...e-1000*I
+>>> MF.default_num_prec(Integer(100))
+>>> E6(i + Integer(10)**(-Integer(1000)))
+3.9946838...e-1999 - 6.6578064...e-1000*I
+
+>>> MF = ModularForms(n=Integer(5), k=Integer(4)/Integer(3))
+>>> f_rho = MF.f_rho()
+>>> f_rho.q_expansion(prec=Integer(2))[Integer(1)]
+7/(100*d)
+>>> MF.default_num_prec(Integer(15))
+>>> f_rho.q_expansion_fixed_d(prec=Integer(2))[Integer(1)]
+9.9...
+>>> MF.default_num_prec(Integer(100))
+>>> f_rho.q_expansion_fixed_d(prec=Integer(2))[Integer(1)]
+9.92593243510795915276017782...
+
+default_prec(prec=None)
+Set the default precision prec for the Fourier expansion. If prec=None (default) then the current default precision is returned instead.
+
+INPUT:
+
+-
+prec – integer
+
+Note
+
+This is also used as the default precision for the Fourier expansion when evaluating forms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> MR = ModularFormsRing()
+>>> MR.default_prec(Integer(3))
+>>> MR.default_prec()
+3
+>>> MR.Delta().q_expansion_fixed_d()
+q - 24*q^2 + O(q^3)
+>>> MF = ModularForms(k=Integer(4))
+>>> MF.default_prec(Integer(2))
+>>> MF.E4()
+1 + 240*q + O(q^2)
+>>> MF.default_prec()
+2
+
+diff_alg()
+Return the algebra of differential operators (over QQ) which is used on rational functions representing elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().diff_alg()
+Noncommutative Multivariate Polynomial Ring in X, Y, Z, dX, dY, dZ over Rational Field, nc-relations: {dX*X: X*dX + 1, dY*Y: Y*dY + 1, dZ*Z: Z*dZ + 1}
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CuspForms(k=Integer(12), base_ring=AA).diff_alg()
+Noncommutative Multivariate Polynomial Ring in X, Y, Z, dX, dY, dZ over Rational Field, nc-relations: {dX*X: X*dX + 1, dY*Y: Y*dY + 1, dZ*Z: Z*dZ + 1}
+
+disp_prec(prec=None)
+Set the maximal display precision to prec. If prec="max" the precision is set to the default precision. If prec=None (default) then the current display precision is returned instead.
+
+NOTE:
+
+This is used for displaying/representing (elements of) self as Fourier expansions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> MF = ModularForms(k=Integer(4))
+>>> MF.default_prec(Integer(5))
+>>> MF.disp_prec(Integer(3))
+>>> MF.disp_prec()
+3
+>>> MF.E4()
+1 + 240*q + 2160*q^2 + O(q^3)
+>>> MF.disp_prec("max")
+>>> MF.E4()
+1 + 240*q + 2160*q^2 + 6720*q^3 + 17520*q^4 + O(q^5)
+
+extend_type(analytic_type=None, ring=False)
+Return a new space which contains (elements of) self with the analytic type of self extended by analytic_type, possibly extended to a graded ring in case ring is True.
+
+INPUT:
+
+-
+analytic_type – an AnalyticType or something which coerces into it (default: None)
+
+-
+ring – whether to extend to a graded ring (default: False)
+
+OUTPUT: the new extended space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+
+>>> MR = ModularFormsRing(n=Integer(5))
+>>> MR.extend_type(["quasi", "weak"])
+QuasiWeakModularFormsRing(n=5) over Integer Ring
+
+>>> CF=CuspForms(k=Integer(12))
+>>> CF.extend_type("holo")
+ModularForms(n=3, k=12, ep=1) over Integer Ring
+>>> CF.extend_type("quasi", ring=True)
+QuasiCuspFormsRing(n=3) over Integer Ring
+
+>>> CF.subspace([CF.Delta()]).extend_type()
+CuspForms(n=3, k=12, ep=1) over Integer Ring
+
+f_i()
+Return a normalized modular form f_i with exactly one simple zero at i (up to the group action).
+
+It lies in a (holomorphic) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+The polynomial variable y exactly corresponds to f_i.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, ModularFormsRing, CuspFormsRing
+>>> MR = ModularFormsRing(n=Integer(7))
+>>> f_i = MR.f_i()
+>>> f_i in MR
+True
+>>> CuspFormsRing(n=Integer(7)).f_i() == f_i
+True
+>>> f_i
+f_i
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).f_i() == QuasiMeromorphicModularFormsRing(n=Integer(7))(f_i)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms, CuspForms
+>>> MF = ModularForms(n=Integer(5), k=Integer(10)/Integer(3))
+>>> f_i = MF.f_i()
+>>> f_i in MF
+True
+>>> ModularFormsRing(n=Integer(5), red_hom=True).f_i() == f_i
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).f_i() == f_i
+True
+>>> MF.disp_prec(Integer(3))
+>>> f_i
+1 - 13/(40*d)*q - 351/(64000*d^2)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = ModularForms(n=Integer(5))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> ModularForms(n=Integer(5)).f_i().q_expansion(prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).f_i_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity).f_i().q_expansion(prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).f_i_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(5)).f_i().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).f_i_ZZ().add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity).f_i().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).f_i_ZZ().add_bigoh(Integer(5))
+True
+
+>>> ModularForms(n=infinity, k=Integer(2)).f_i()
+1 - 24*q + 24*q^2 - 96*q^3 + 24*q^4 + O(q^5)
+
+>>> ModularForms(k=Integer(6)).f_i() == ModularForms(k=Integer(4)).E6()
+True
+>>> ModularForms(k=Integer(6)).f_i()
+1 - 504*q - 16632*q^2 - 122976*q^3 - 532728*q^4 + O(q^5)
+
+f_inf()
+Return a normalized (according to its first nontrivial Fourier coefficient) cusp form f_inf with exactly one simple zero at infinity (up to the group action).
+
+It lies in a (cuspidal) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+NOTE:
+
+If n=infinity then f_inf is no longer a cusp form since it doesn’t vanish at the cusp -1. The first non-trivial cusp form is given by E4*f_inf.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, CuspFormsRing
+>>> MR = CuspFormsRing(n=Integer(7))
+>>> f_inf = MR.f_inf()
+>>> f_inf in MR
+True
+>>> f_inf
+f_rho^7*d - f_i^2*d
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).f_inf() == QuasiMeromorphicModularFormsRing(n=Integer(7))(f_inf)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms, ModularForms
+>>> MF = CuspForms(n=Integer(5), k=Integer(20)/Integer(3))
+>>> f_inf = MF.f_inf()
+>>> f_inf in MF
+True
+>>> CuspFormsRing(n=Integer(5), red_hom=True).f_inf() == f_inf
+True
+>>> CuspForms(n=Integer(5), k=Integer(0)).f_inf() == f_inf
+True
+>>> MF.disp_prec(Integer(3))
+>>> f_inf
+q - 9/(200*d)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = ModularForms(n=Integer(5))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> ModularForms(n=Integer(5)).f_inf().q_expansion(prec=Integer(5)) == (d*MFC(group=Integer(5), prec=Integer(7)).f_inf_ZZ()(q/d)).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity).f_inf().q_expansion(prec=Integer(5)) == (d*MFC(group=infinity, prec=Integer(7)).f_inf_ZZ()(q/d)).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(5)).f_inf().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).f_inf_ZZ().add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity).f_inf().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).f_inf_ZZ().add_bigoh(Integer(5))
+True
+
+>>> ModularForms(n=infinity, k=Integer(4)).f_inf().reduced_parent()
+ModularForms(n=+Infinity, k=4, ep=1) over Integer Ring
+>>> ModularForms(n=infinity, k=Integer(4)).f_inf()
+q - 8*q^2 + 28*q^3 - 64*q^4 + O(q^5)
+
+>>> CuspForms(k=Integer(12)).f_inf() == CuspForms(k=Integer(12)).Delta()
+True
+>>> CuspForms(k=Integer(12)).f_inf()
+q - 24*q^2 + 252*q^3 - 1472*q^4 + O(q^5)
+
+f_rho()
+Return a normalized modular form f_rho with exactly one simple zero at rho (up to the group action).
+
+It lies in a (holomorphic) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+The polynomial variable x exactly corresponds to f_rho.
+
+NOTE:
+
+If n=infinity the situation is different, there we have: f_rho=1 (since that’s the limit as n goes to infinity) and the polynomial variable x no longer refers to f_rho. Instead it refers to E4 which has exactly one simple zero at the cusp -1. Also note that E4 is the limit of f_rho^(n-2).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, ModularFormsRing, CuspFormsRing
+>>> MR = ModularFormsRing(n=Integer(7))
+>>> f_rho = MR.f_rho()
+>>> f_rho in MR
+True
+>>> CuspFormsRing(n=Integer(7)).f_rho() == f_rho
+True
+>>> f_rho
+f_rho
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).f_rho() == QuasiMeromorphicModularFormsRing(n=Integer(7))(f_rho)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms, CuspForms
+>>> MF = ModularForms(n=Integer(5), k=Integer(4)/Integer(3))
+>>> f_rho = MF.f_rho()
+>>> f_rho in MF
+True
+>>> ModularFormsRing(n=Integer(5), red_hom=True).f_rho() == f_rho
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).f_rho() == f_rho
+True
+>>> MF.disp_prec(Integer(3))
+>>> f_rho
+1 + 7/(100*d)*q + 21/(160000*d^2)*q^2 + O(q^3)
+
+>>> from sage.modular.modform_hecketriangle.series_constructor import MFSeriesConstructor as MFC
+>>> MF = ModularForms(n=Integer(5))
+>>> d = MF.get_d()
+>>> q = MF.get_q()
+>>> ModularForms(n=Integer(5)).f_rho().q_expansion(prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).f_rho_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity).f_rho().q_expansion(prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).f_rho_ZZ()(q/d).add_bigoh(Integer(5))
+True
+>>> ModularForms(n=Integer(5)).f_rho().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=Integer(5), prec=Integer(7)).f_rho_ZZ().add_bigoh(Integer(5))
+True
+>>> ModularForms(n=infinity).f_rho().q_expansion(fix_d=Integer(1), prec=Integer(5)) == MFC(group=infinity, prec=Integer(7)).f_rho_ZZ().add_bigoh(Integer(5))
+True
+
+>>> ModularForms(n=infinity, k=Integer(0)).f_rho() == ModularForms(n=infinity, k=Integer(0))(Integer(1))
+True
+
+>>> ModularForms(k=Integer(4)).f_rho() == ModularForms(k=Integer(4)).E4()
+True
+>>> ModularForms(k=Integer(4)).f_rho()
+1 + 240*q + 2160*q^2 + 6720*q^3 + 17520*q^4 + O(q^5)
+
+g_inv()
+If \(2\) divides \(n\): Return the g-invariant of the group of self.
+
+The g-invariant is analogous to the j-invariant but has multiplier -1. I.e. g_inv(-1/t)=-g_inv(t). It is a (normalized) holomorphic square root of J_inv*(J_inv-1), normalized such that its first nontrivial Fourier coefficient is 1.
+
+If \(2\) does not divide n the function does not exist and an exception is raised.
+
+The g-invariant lies in a (weak) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+NOTE:
+
+If n=infinity then g_inv is holomorphic everywhere except at the cusp -1 where it isn’t even meromorphic. Consequently this function raises an exception for n=infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, WeakModularFormsRing, CuspFormsRing
+>>> MR = WeakModularFormsRing(n=Integer(8))
+>>> g_inv = MR.g_inv()
+>>> g_inv in MR
+True
+>>> CuspFormsRing(n=Integer(8)).g_inv() == g_inv
+True
+>>> g_inv
+f_rho^4*f_i/(f_rho^8*d - f_i^2*d)
+>>> QuasiMeromorphicModularFormsRing(n=Integer(8)).g_inv() == QuasiMeromorphicModularFormsRing(n=Integer(8))(g_inv)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms, CuspForms
+>>> MF = WeakModularForms(n=Integer(8), k=Integer(0), ep=-Integer(1))
+>>> g_inv = MF.g_inv()
+>>> g_inv in MF
+True
+>>> WeakModularFormsRing(n=Integer(8), red_hom=True).g_inv() == g_inv
+True
+>>> CuspForms(n=Integer(8), k=Integer(12), ep=Integer(1)).g_inv() == g_inv
+True
+>>> MF.disp_prec(Integer(3))
+>>> g_inv
+q^-1 - 15/(128*d) - 15139/(262144*d^2)*q - 11575/(1572864*d^3)*q^2 + O(q^3)
+
+>>> WeakModularForms(n=Integer(4), k=Integer(0), ep=-Integer(1)).g_inv()
+q^-1 - 24 - 3820*q - 100352*q^2 - 1217598*q^3 - 10797056*q^4 + O(q^5)
+
+As explained above, the g-invariant exists only for even `n`::
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms
+>>> MF = WeakModularForms(n=Integer(9))
+>>> MF.g_inv()
+Traceback (most recent call last):
+...
+ArithmeticError: g_inv doesn't exist for odd n(=9).
+
+get_d(fix_d=False, d_num_prec=None)
+Return the parameter d of self either as a formal parameter or as a numerical approximation with the specified precision (resp. an exact value in the arithmetic cases).
+
+For an (exact) symbolic expression also see HeckeTriangleGroup().dvalue().
+
+INPUT:
+
+-
+fix_d – if False (default) a formal parameter is used for d. If True then the numerical value of d is used (or an exact value if the group is arithmetic). Otherwise, the given value is used for d.
+
+-
+d_num_prec – integer (default: None); the numerical precision of d. By default, the default numerical precision of self.parent() is used.
+
+OUTPUT:
+
+The corresponding formal, numerical or exact parameter d of self, depending on the arguments and whether self.group() is arithmetic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing(n=Integer(8)).get_d()
+d
+>>> ModularFormsRing(n=Integer(8)).get_d().parent()
+Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+>>> ModularFormsRing(n=infinity).get_d(fix_d = True)
+1/64
+>>> ModularFormsRing(n=infinity).get_d(fix_d = True).parent()
+Rational Field
+>>> ModularFormsRing(n=Integer(5)).default_num_prec(Integer(40))
+>>> ModularFormsRing(n=Integer(5)).get_d(fix_d = True)
+0.0070522341...
+>>> ModularFormsRing(n=Integer(5)).get_d(fix_d = True).parent()
+Real Field with 40 bits of precision
+>>> ModularFormsRing(n=Integer(5)).get_d(fix_d = True, d_num_prec=Integer(100)).parent()
+Real Field with 100 bits of precision
+>>> ModularFormsRing(n=Integer(5)).get_d(fix_d=Integer(1)).parent()
+Integer Ring
+
+get_q(prec=None, fix_d=False, d_num_prec=None)
+Return the generator of the power series of the Fourier expansion of self.
+
+INPUT:
+
+-
+prec – an integer or None (default), namely the desired default precision of the space of power series. If nothing is specified the default precision of self is used.
+
+-
+fix_d – if False (default) a formal parameter is used for d. If True then the numerical value of d is used (resp. an exact value if the group is arithmetic). Otherwise the given value is used for d.
+
+-
+d_num_prec – the precision to be used if a numerical value for d is substituted (default: None), otherwise the default numerical precision of self.parent() is used
+
+OUTPUT:
+
+The generator of the PowerSeriesRing of corresponding to the given parameters. The base ring of the power series ring is given by the corresponding parent of self.get_d() with the same arguments.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing(n=Integer(8)).default_prec(Integer(5))
+>>> ModularFormsRing(n=Integer(8)).get_q().parent()
+Power Series Ring in q over Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+>>> ModularFormsRing(n=Integer(8)).get_q().parent().default_prec()
+5
+>>> ModularFormsRing(n=infinity).get_q(prec=Integer(12), fix_d = True).parent()
+Power Series Ring in q over Rational Field
+>>> ModularFormsRing(n=infinity).get_q(prec=Integer(12), fix_d = True).parent().default_prec()
+12
+>>> ModularFormsRing(n=Integer(5)).default_num_prec(Integer(40))
+>>> ModularFormsRing(n=Integer(5)).get_q(fix_d = True).parent()
+Power Series Ring in q over Real Field with 40 bits of precision
+>>> ModularFormsRing(n=Integer(5)).get_q(fix_d = True, d_num_prec=Integer(100)).parent()
+Power Series Ring in q over Real Field with 100 bits of precision
+>>> ModularFormsRing(n=Integer(5)).get_q(fix_d=Integer(1)).parent()
+Power Series Ring in q over Rational Field
+
+graded_ring()
+Return the graded ring containing self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing, CuspFormsRing
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+
+>>> MR = ModularFormsRing(n=Integer(5))
+>>> MR.graded_ring() == MR
+True
+
+>>> CF=CuspForms(k=Integer(12))
+>>> CF.graded_ring() == CuspFormsRing()
+False
+>>> CF.graded_ring() == CuspFormsRing(red_hom=True)
+True
+
+>>> CF.subspace([CF.Delta()]).graded_ring() == CuspFormsRing(red_hom=True)
+True
+
+group()
+Return the (Hecke triangle) group of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> MR = ModularFormsRing(n=Integer(7))
+>>> MR.group()
+Hecke triangle group for n = 7
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CF = CuspForms(n=Integer(7), k=Integer(4)/Integer(5))
+>>> CF.group()
+Hecke triangle group for n = 7
+
+has_reduce_hom()
+Return whether the method reduce should reduce homogeneous elements to the corresponding space of homogeneous elements.
+
+This is mainly used by binary operations on homogeneous spaces which temporarily produce an element of self but want to consider it as a homogeneous element (also see reduce).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().has_reduce_hom()
+False
+>>> ModularFormsRing(red_hom=True).has_reduce_hom()
+True
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> ModularForms(k=Integer(6)).has_reduce_hom()
+True
+>>> ModularForms(k=Integer(6)).graded_ring().has_reduce_hom()
+True
+
+hecke_n()
+Return the parameter n of the (Hecke triangle) group of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> MR = ModularFormsRing(n=Integer(7))
+>>> MR.hecke_n()
+7
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CF = CuspForms(n=Integer(7), k=Integer(4)/Integer(5))
+>>> CF.hecke_n()
+7
+
+homogeneous_part(k, ep)
+Return the homogeneous component of degree (k, e) of self.
+
+INPUT:
+
+-
+k – integer
+
+-
+ep – \(+1\) or \(-1\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, QuasiWeakModularFormsRing
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).homogeneous_part(k=Integer(2), ep=-Integer(1))
+QuasiMeromorphicModularForms(n=7, k=2, ep=-1) over Integer Ring
+
+is_cuspidal()
+Return whether self only contains cuspidal elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiModularFormsRing, QuasiCuspFormsRing
+>>> QuasiModularFormsRing().is_cuspidal()
+False
+>>> QuasiCuspFormsRing().is_cuspidal()
+True
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms, QuasiCuspForms
+>>> ModularForms(k=Integer(12)).is_cuspidal()
+False
+>>> QuasiCuspForms(k=Integer(12)).is_cuspidal()
+True
+
+is_holomorphic()
+Return whether self only contains holomorphic modular elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiWeakModularFormsRing, QuasiModularFormsRing
+>>> QuasiWeakModularFormsRing().is_holomorphic()
+False
+>>> QuasiModularFormsRing().is_holomorphic()
+True
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms, CuspForms
+>>> WeakModularForms(k=Integer(10)).is_holomorphic()
+False
+>>> CuspForms(n=Integer(7), k=Integer(12), base_ring=AA).is_holomorphic()
+True
+
+is_homogeneous()
+Return whether self is homogeneous component.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().is_homogeneous()
+False
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> ModularForms(k=Integer(6)).is_homogeneous()
+True
+
+is_modular()
+Return whether self only contains modular elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiWeakModularFormsRing, CuspFormsRing
+>>> QuasiWeakModularFormsRing().is_modular()
+False
+>>> CuspFormsRing(n=Integer(7)).is_modular()
+True
+
+>>> from sage.modular.modform_hecketriangle.space import QuasiWeakModularForms, CuspForms
+>>> QuasiWeakModularForms(k=Integer(10)).is_modular()
+False
+>>> CuspForms(n=Integer(7), k=Integer(12), base_ring=AA).is_modular()
+True
+
+is_weakly_holomorphic()
+Return whether self only contains weakly holomorphic modular elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, QuasiWeakModularFormsRing, CuspFormsRing
+>>> QuasiMeromorphicModularFormsRing().is_weakly_holomorphic()
+False
+>>> QuasiWeakModularFormsRing().is_weakly_holomorphic()
+True
+
+>>> from sage.modular.modform_hecketriangle.space import MeromorphicModularForms, CuspForms
+>>> MeromorphicModularForms(k=Integer(10)).is_weakly_holomorphic()
+False
+>>> CuspForms(n=Integer(7), k=Integer(12), base_ring=AA).is_weakly_holomorphic()
+True
+
+is_zerospace()
+Return whether self is the (\(0\)-dimensional) zero space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().is_zerospace()
+False
+
+>>> from sage.modular.modform_hecketriangle.space import ModularForms, CuspForms
+>>> ModularForms(k=Integer(12)).is_zerospace()
+False
+>>> CuspForms(k=Integer(12)).reduce_type([]).is_zerospace()
+True
+
+j_inv()
+Return the j-invariant (Hauptmodul) of the group of self. It is normalized such that j_inv(infinity)=infinity, and such that it has real Fourier coefficients starting with 1.
+
+It lies in a (weak) extension of the graded ring of self. In case has_reduce_hom is True it is given as an element of the corresponding space of homogeneous elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiMeromorphicModularFormsRing, WeakModularFormsRing, CuspFormsRing
+>>> MR = WeakModularFormsRing(n=Integer(7))
+>>> j_inv = MR.j_inv()
+>>> j_inv in MR
+True
+>>> CuspFormsRing(n=Integer(7)).j_inv() == j_inv
+True
+>>> j_inv
+f_rho^7/(f_rho^7*d - f_i^2*d)
+>>> QuasiMeromorphicModularFormsRing(n=Integer(7)).j_inv() == QuasiMeromorphicModularFormsRing(n=Integer(7))(j_inv)
+True
+
+>>> from sage.modular.modform_hecketriangle.space import WeakModularForms, CuspForms
+>>> MF = WeakModularForms(n=Integer(5), k=Integer(0))
+>>> j_inv = MF.j_inv()
+>>> j_inv in MF
+True
+>>> WeakModularFormsRing(n=Integer(5), red_hom=True).j_inv() == j_inv
+True
+>>> CuspForms(n=Integer(5), k=Integer(12)).j_inv() == j_inv
+True
+>>> MF.disp_prec(Integer(3))
+>>> j_inv
+q^-1 + 79/(200*d) + 42877/(640000*d^2)*q + 12957/(2000000*d^3)*q^2 + O(q^3)
+
+>>> WeakModularForms(n=infinity).j_inv()
+q^-1 + 24 + 276*q + 2048*q^2 + 11202*q^3 + 49152*q^4 + O(q^5)
+
+>>> WeakModularForms().j_inv()
+q^-1 + 744 + 196884*q + 21493760*q^2 + 864299970*q^3 + 20245856256*q^4 + O(q^5)
+
+pol_ring()
+Return the underlying polynomial ring used by self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().pol_ring()
+Multivariate Polynomial Ring in x, y, z, d over Integer Ring
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CuspForms(k=Integer(12), base_ring=AA).pol_ring()
+Multivariate Polynomial Ring in x, y, z, d over Algebraic Real Field
+
+rat_field()
+Return the underlying rational field used by self to construct/represent elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import ModularFormsRing
+>>> ModularFormsRing().rat_field()
+Fraction Field of Multivariate Polynomial Ring in x, y, z, d over Integer Ring
+
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> CuspForms(k=Integer(12), base_ring=AA).rat_field()
+Fraction Field of Multivariate Polynomial Ring in x, y, z, d over Algebraic Real Field
+
+reduce_type(analytic_type=None, degree=None)
+Return a new space with analytic properties shared by both self and analytic_type, possibly reduced to its space of homogeneous elements of the given degree (if degree is set). Elements of the new space are contained in self.
+
+INPUT:
+
+-
+analytic_type – an AnalyticType or something which coerces into it (default: None)
+
+-
+degree – None (default) or the degree of the homogeneous component to which self should be reduced
+
+OUTPUT: the new reduced space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.graded_ring import QuasiModularFormsRing
+>>> from sage.modular.modform_hecketriangle.space import QuasiModularForms
+
+>>> MR = QuasiModularFormsRing()
+>>> MR.reduce_type(["quasi", "cusp"])
+QuasiCuspFormsRing(n=3) over Integer Ring
+
+>>> MR.reduce_type("cusp", degree=(Integer(12),Integer(1)))
+CuspForms(n=3, k=12, ep=1) over Integer Ring
+
+>>> MF=QuasiModularForms(k=Integer(6))
+>>> MF.reduce_type("holo")
+ModularForms(n=3, k=6, ep=-1) over Integer Ring
+
+>>> MF.reduce_type([])
+ZeroForms(n=3, k=6, ep=-1) over Integer Ring

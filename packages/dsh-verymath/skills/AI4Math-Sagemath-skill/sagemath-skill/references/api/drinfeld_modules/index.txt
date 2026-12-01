@@ -1,0 +1,42 @@
+Drinfeld modules
+
+SageMath include facilities to manipulate Drinfeld modules and their morphisms. The main entry point is the class sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule.
+
+Drinfeld modules
+
+- Drinfeld modules
+- DrinfeldModule
+- Drinfeld modules over rings of characteristic zero
+- DrinfeldModule_charzero
+- DrinfeldModule_rational
+- Finite Drinfeld modules
+- DrinfeldModule_finite
+
+Morphisms and isogenies
+
+- Drinfeld module morphisms
+- DrinfeldModuleMorphism
+- Set of morphisms between two Drinfeld modules
+- DrinfeldModuleHomset
+- DrinfeldModuleMorphismAction
+
+The module action induced by a Drinfeld module
+
+- The module action induced by a Drinfeld module
+- DrinfeldModuleAction
+
+The category of Drinfeld modules
+
+- Drinfeld modules over a base
+- DrinfeldModules
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

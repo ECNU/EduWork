@@ -1,0 +1,419 @@
+Octonion Algebras
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2023-05-06): Initial version
+
+class sage.algebras.octonion_algebra.Octonion
+Bases: Octonion_generic
+
+An octonion.
+
+This is an element of the octonion algebra with parameters \(a = b = c = -1\), which is a classical octonion number.
+
+norm()
+Return the norm of self.
+
+The norm of an octonion \(x\) is \(\lVert x \rVert = \sqrt{x x^*}\), where \(x^*\) is the conjugate() of \(x\).
+
+See also
+
+This is the square root of quadratic_form().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> elt = sum(i * b for i, b in enumerate(O.basis(), start=Integer(2)))
+>>> elt.norm()                                                            # needs sage.symbolic
+2*sqrt(71)
+>>> elt = sum(O.basis())
+>>> elt.norm()                                                            # needs sage.symbolic
+2*sqrt(2)
+
+quadratic_form()
+Return the quadratic form of self.
+
+The octonion algebra has a distinguished quadratic form given by \(N(x) = x x^*\), where \(x^*\) is the conjugate() of \(x\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> elt = sum(O.basis()); elt
+1 + i + j + k + l + li + lj + lk
+>>> elt.quadratic_form()
+8
+>>> elt * elt.conjugate()
+8
+
+class sage.algebras.octonion_algebra.OctonionAlgebra(R, a, b, c, names)
+Bases: UniqueRepresentation, Parent
+
+The octonion algebra.
+
+Let \(R\) be a commutative ring of characteristic not equal to \(2\). The octonion algebra with parameters \(a, b, c\) is a non-associative non-commutative unital 8-dimensional \(R\)-algebra that is a deformation of the usual octonions, which are when \(a = b = c = -1\). The octonions were originally constructed by Graves and independently discovered by Cayley (due to being published first, these are sometimes called the Cayley numbers) and can also be built from the Cayley-Dickson construction with the quaternions.
+
+We use the multiplication table from [Scha1996]. The octonion algebra \(\mathbf{O}_{a,b,c}(R)\) is a composition (Hurwitz) algebra, which means it is also an alternative algebra as it satisfies \(x^2 y = (x x) y = x (x y)\) and \(y x^2 = y (x x) = (y x) x\) for all \(x, y \in \mathbf{O}_{a,b,c}\).
+
+EXAMPLES:
+
+We first create the classical octonions and perform some basic computations:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> O
+Octonion algebra over Rational Field
+>>> i, j, k, l = O.gens()
+>>> i * j * k
+1
+>>> k * j * i
+-1
+>>> (i * k) * l
+-lj
+>>> i * (k * l)
+lj
+>>> elt = sum(O.basis())
+>>> elt**Integer(2)
+-6 + 2*i + 2*j + 2*k + 2*l + 2*li + 2*lj + 2*lk
+>>> prod(O.basis())
+1
+>>> (i + l)**Integer(2)
+-2
+>>> (Integer(1) + l) * (Integer(1) + l).conjugate()
+2
+>>> S = O.some_elements()
+>>> B = O.basis()
+>>> S.extend(x * (i + j/Integer(2) - Integer(5)*k/Integer(3)) for x in O.some_elements())
+>>> all((x * x) * y == (x * (x * y)) for x in S for y in S)
+True
+>>> all(y * (x * x) == (y * x) * x for x in S for y in S)
+True
+>>> all((x + x.conjugate()) / Integer(2) == x.real_part() for x in S)
+True
+>>> all((x - x.conjugate()) / Integer(2) == x.imag_part() for x in S)
+True
+>>> all(sum((b*x)*b for b in B) == -Integer(6) * x.conjugate() for x in S)
+True
+
+We construct the (rescaled) \(E_8\) lattice as the integral octonions, which we verify by constructing \(240\) shortest length elements in the lattice (see also Wikipedia article E8_lattice#Integral_octonions):
+
+Python
+>>> from sage.all import *
+>>> m = (i + j + k + l) / Integer(2)
+>>> basis = [i, j, i*j, i**Integer(2), m, i * m, j * m, (i * j) * m]
+>>> basis
+[i,
+ j,
+ -k,
+ -1,
+ 1/2*i + 1/2*j + 1/2*k + 1/2*l,
+ -1/2 + 1/2*j - 1/2*k - 1/2*li,
+ -1/2 - 1/2*i + 1/2*k - 1/2*lj,
+ 1/2 - 1/2*i + 1/2*j + 1/2*lk]
+>>> matrix([vector(b) for b in basis]).rank()
+8
+>>> [b.norm() for b in basis]
+[1, 1, 1, 1, 1, 1, 1, 1]
+>>> roots = set(basis)
+>>> roots.update(-b for b in basis)
+>>> new_roots = set(roots)  # make a copy
+>>> while new_roots:
+...     prev_roots = new_roots
+...     new_roots = set()
+...     for a in prev_roots:
+...         for b in roots:
+...             c = a + b
+...             if c.quadratic_form() != Integer(1) or c in roots:
+...                 continue
+...             new_roots.update([c, -c])
+...         roots.update(new_roots)
+>>> len(roots)
+240
+
+A classical construction of the Lie algebra of type \(G_2\) is the Lie algebra of all derivations of \(\mathbf{O}\) (as the automorphism group is the Lie group of type \(G_2\)). We verify that the derivations have the correct dimension:
+
+Python
+>>> from sage.all import *
+>>> len(O.derivations_basis())
+14
+
+We can construct the split octonions by taking the parameter \(c = 1\):
+
+Python
+>>> from sage.all import *
+>>> SO = OctonionAlgebra(QQ, c=Integer(1))
+>>> SO
+Octonion algebra over Rational Field with parameters (-1, -1, 1)
+>>> i, j, k, l = SO.gens()
+>>> i**Integer(2) == j**Integer(2) == k**Integer(2) == -Integer(1)
+True
+>>> l**Integer(2)
+1
+>>> (i + l)**Integer(2)
+0
+>>> (Integer(1) + l) * (Integer(1) + l).conjugate()
+0
+
+REFERENCES:
+
+-
+[Scha1996]
+
+-
+Wikipedia article octonion
+
+-
+Wikipedia article Split-octonion
+
+-
+Wikipedia article Hurwitz’s_theorem_(composition_algebras)
+
+Element
+alias of Octonion_generic
+
+basis()
+Return the basis of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(ZZ)
+>>> O.basis()
+Family (1, i, j, k, l, li, lj, lk)
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(ZZ)
+>>> O.gens()
+(i, j, k, l)
+
+one_basis()
+Return the index for the basis element of \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(ZZ)
+>>> O.one_basis()
+0
+
+some_elements()
+Return some elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(ZZ)
+>>> O.some_elements()
+[2, 1, i, j, k, l, li, lj, lk,
+ 2 + 3*i + 4*j + 5*k + 6*l + 7*li + 8*lj + 9*lk,
+ -2*j + 3*k - li - lj,
+ 8 - 7*i + 2*j + 13*k - 18*l + 45*li - 40*lj + 5*lk]
+>>> O = OctonionAlgebra(Zmod(Integer(6)))
+>>> O.some_elements()
+[2, 1, i, j, k, l, li, lj, lk,
+ 2 + 3*i + 4*j + 5*k + li + 2*lj + 3*lk,
+ 4*j + 3*k + 5*li + 5*lj,
+ 2 + 5*i + 2*j + k + 3*li + 2*lj + 5*lk]
+
+class sage.algebras.octonion_algebra.Octonion_generic
+Bases: AlgebraElement
+
+An octonion with generic parameters.
+
+abs()
+Return the absolute value of self.
+
+This is equal to the norm().
+
+Warning
+
+If any of the parameters \(a, b, c \not> 0\), then this does not define a metric.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ, Integer(1), Integer(3), Integer(7))
+>>> elt = sum(i * b for i, b in enumerate(O.basis(), start=Integer(2)))
+>>> elt.abs()                                                             # needs sage.symbolic
+2*sqrt(-61)
+>>> elt = sum(O.basis())
+>>> elt.abs()
+0
+
+conjugate()
+Return the conjugate of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> elt = sum(O.basis()); elt
+1 + i + j + k + l + li + lj + lk
+>>> elt.conjugate()
+1 - i - j - k - l - li - lj - lk
+
+dict(copy=False)
+alias of monomial_coefficients().
+
+imag_part()
+Return the imginary part of self.
+
+OUTPUT: the imaginary part of self as an element in the octonion algebra
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> elt = sum(i * b for i, b in enumerate(O.basis(), start=Integer(2))); elt
+2 + 3*i + 4*j + 5*k + 6*l + 7*li + 8*lj + 9*lk
+>>> elt.imag_part()
+3*i + 4*j + 5*k + 6*l + 7*li + 8*lj + 9*lk
+
+is_unit()
+Return if self is a unit or not.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(ZZ)
+>>> x = O([Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])
+>>> x.quadratic_form()
+2
+>>> x.is_unit()
+False
+>>> O([Integer(1), Integer(0), -Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)]).is_unit()
+False
+>>> x = O([Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0)])
+>>> x.quadratic_form()
+2
+>>> x.is_unit()
+False
+>>> x = O([Integer(0), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0)])
+>>> x.quadratic_form()
+1
+>>> x.is_unit()
+True
+
+>>> O = OctonionAlgebra(ZZ, -Integer(1), Integer(1), Integer(2))
+>>> x = O([Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])
+>>> x.quadratic_form()
+0
+>>> x.is_unit()
+False
+>>> O([Integer(1), Integer(0), -Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)]).is_unit()
+False
+>>> x = O([Integer(1), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0)])
+>>> x.quadratic_form()
+-1
+>>> x.is_unit()
+True
+>>> x = O([Integer(0), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0)])
+>>> x.quadratic_form()
+-2
+>>> x.is_unit()
+False
+
+monomial_coefficients(copy=False)
+Return self as a dict with keys being indices for the basis and the values being the corresponding nonzero coefficients.
+
+INPUT:
+
+-
+copy – ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> x = O([Integer(2)/Integer(7), Integer(0), Integer(0), Integer(0), Integer(2)/Integer(3), Integer(0), -Integer(5), Integer(0)])
+>>> x.monomial_coefficients()
+{0: 2/7, 4: 2/3, 6: -5}
+
+norm()
+Return the norm of self.
+
+The norm of an octonion \(x\) is \(\lVert x \rVert = \sqrt{x x^*}\), where \(x^*\) is the conjugate() of \(x\).
+
+See also
+
+This is the square root of quadratic_form().
+
+Warning
+
+If any of the parameters \(a, b, c \not> 0\), then this is not an actual norm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ, Integer(1), Integer(3), Integer(7))
+>>> elt = sum(i * b for i, b in enumerate(O.basis(), start=Integer(2)))
+>>> elt.norm()                                                            # needs sage.symbolic
+2*sqrt(-61)
+>>> elt = sum(O.basis())
+>>> elt.norm()
+0
+
+quadratic_form()
+Return the quadratic form of self.
+
+The octonion algebra has a distinguished quadratic form given by \(N(x) = x x^*\), where \(x^*\) is the conjugate() of \(x\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ, Integer(1), Integer(3), Integer(7))
+>>> elt = sum(O.basis())
+>>> elt.quadratic_form()
+0
+>>> elt * elt.conjugate()
+0
+
+real_part()
+Return the real part of self.
+
+OUTPUT: the real part of self as an element in the base ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> elt = sum(i * b for i, b in enumerate(O.basis(), start=Integer(2))); elt
+2 + 3*i + 4*j + 5*k + 6*l + 7*li + 8*lj + 9*lk
+>>> r = elt.real_part(); r
+2
+>>> r.parent() is QQ
+True
+
+vector(new_base_ring=None)
+Return self as a vector in \(R^8\), where \(R\) is the base ring of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = OctonionAlgebra(QQ)
+>>> elt = sum(i * b for i, b in enumerate(O.basis(), start=Integer(2)))
+>>> elt.vector()
+(2, 3, 4, 5, 6, 7, 8, 9)

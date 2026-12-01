@@ -1,0 +1,1658 @@
+Rational Numbers
+
+AUTHORS:
+
+-
+William Stein (2005): first version
+
+-
+William Stein (2006-02-22): floor and ceil (pure fast GMP versions).
+
+-
+Gonzalo Tornaria and William Stein (2006-03-02): greatly improved python/GMP conversion; hashing
+
+-
+William Stein and Naqi Jaffery (2006-03-06): height, sqrt examples, and improve behavior of sqrt.
+
+-
+David Harvey (2006-09-15): added nth_root
+
+-
+Pablo De Napoli (2007-04-01): corrected the implementations of multiplicative_order, is_one; optimized __bool__ ; documented: lcm,gcd
+
+-
+John Cremona (2009-05-15): added support for local and global logarithmic heights.
+
+-
+Travis Scrimshaw (2012-10-18): Added doctests for full coverage.
+
+-
+Vincent Delecroix (2013): continued fraction
+
+-
+Vincent Delecroix (2017-05-03): faster integer-rational comparison
+
+-
+Vincent Klein (2017-05-11): add __mpq__() to class Rational
+
+-
+Vincent Klein (2017-05-22): Rational constructor support gmpy2.mpq or gmpy2.mpz parameter. Add __mpz__ to class Rational.
+
+class sage.rings.rational.Q_to_Z
+Bases: Map
+
+A morphism from \(\QQ\) to \(\ZZ\).
+
+section()
+Return a section of this morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.rings.rational.Q_to_Z(QQ, ZZ).section()
+Natural morphism:
+  From: Integer Ring
+  To:   Rational Field
+
+class sage.rings.rational.Rational
+Bases: FieldElement
+
+A rational number.
+
+Rational numbers are implemented using the GMP C library.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = -Integer(2)/Integer(3)
+>>> type(a)
+<class 'sage.rings.rational.Rational'>
+>>> parent(a)
+Rational Field
+>>> Rational('1/0')
+Traceback (most recent call last):
+...
+TypeError: unable to convert '1/0' to a rational
+>>> Rational(RealNumber('1.5'))
+3/2
+>>> Rational('9/6')
+3/2
+>>> Rational((Integer(2)**Integer(99),Integer(2)**Integer(100)))
+1/2
+>>> Rational(("2", "10"), Integer(16))
+1/8
+>>> Rational(QQbar(Integer(125)/Integer(8)).nth_root(Integer(3)))                                        # needs sage.rings.number_field
+5/2
+>>> Rational(AA(Integer(209735)/Integer(343) - Integer(17910)/Integer(49)*golden_ratio).nth_root(Integer(3))               # needs sage.rings.number_field sage.symbolic
+...          + Integer(3)*AA(golden_ratio))
+53/7
+>>> QQ(float(RealNumber('1.5')))
+3/2
+>>> QQ(RDF(RealNumber('1.2')))
+6/5
+
+Conversion from fractions:
+
+Python
+>>> from sage.all import *
+>>> import fractions
+>>> f = fractions.Fraction(1, 2)
+>>> Rational(f)
+1/2
+
+Conversion from PARI:
+
+Python
+>>> from sage.all import *
+>>> Rational(pari('-939082/3992923'))                                         # needs sage.libs.pari
+-939082/3992923
+>>> Rational(pari('Pol([-1/2])'))  #9595                                      # needs sage.libs.pari
+-1/2
+
+Conversions from numpy:
+
+Python
+>>> from sage.all import *
+>>> # needs numpy
+>>> import numpy as np
+>>> QQ(np.int8('-15'))
+-15
+>>> QQ(np.int16('-32'))
+-32
+>>> QQ(np.int32('-19'))
+-19
+>>> QQ(np.uint32('1412'))
+1412
+
+>>> QQ(np.float16('12'))                                                      # needs numpy
+12
+
+Conversions from gmpy2:
+
+Python
+>>> from sage.all import *
+>>> from gmpy2 import *
+>>> QQ(mpq('3/4'))
+3/4
+>>> QQ(mpz(Integer(42)))
+42
+>>> Rational(mpq(Integer(2)/Integer(3)))
+2/3
+>>> Rational(mpz(Integer(5)))
+5
+
+absolute_norm()
+Return the norm from Q to Q of x (which is just x). This was added for compatibility with NumberFields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(6)/Integer(5)).absolute_norm()
+6/5
+
+>>> QQ(Integer(7)/Integer(5)).absolute_norm()
+7/5
+
+additive_order()
+Return the additive order of self.
+
+OUTPUT: integer or infinity
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(0)).additive_order()
+1
+>>> QQ(Integer(1)).additive_order()
++Infinity
+
+as_integer_ratio()
+Return the pair (self.numerator(),self.denominator()).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = -Integer(12)/Integer(29)
+>>> x.as_integer_ratio()
+(-12, 29)
+
+ceil()
+Return the ceiling of this rational number.
+
+OUTPUT: integer
+
+If this rational number is an integer, this returns this number, otherwise it returns the floor of this number +1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = Integer(5)/Integer(3); n.ceil()
+2
+>>> n = -Integer(17)/Integer(19); n.ceil()
+0
+>>> n = -Integer(7)/Integer(2); n.ceil()
+-3
+>>> n = Integer(7)/Integer(2); n.ceil()
+4
+>>> n = Integer(10)/Integer(2); n.ceil()
+5
+
+charpoly(var='x')
+Return the characteristic polynomial of this rational number. This will always be just var-self; this is really here so that code written for number fields won’t crash when applied to rational numbers.
+
+INPUT:
+
+-
+var – string
+
+OUTPUT: polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(3)).charpoly('x')
+ x - 1/3
+
+The default is var='x'. (Issue #20967):
+
+Python
+>>> from sage.all import *
+>>> a = QQ(Integer(2)); a.charpoly('x')
+x - 2
+
+AUTHORS:
+
+-
+Craig Citro
+
+conjugate()
+Return the complex conjugate of this rational number, which is the number itself.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = Integer(23)/Integer(11)
+>>> n.conjugate()
+23/11
+
+content(other)
+Return the content of self and other, i.e., the unique positive rational number \(c\) such that self/c and other/c are coprime integers.
+
+other can be a rational number or a list of rational numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = Integer(2)/Integer(3)
+>>> a.content(Integer(2)/Integer(3))
+2/3
+>>> a.content(Integer(1)/Integer(5))
+1/15
+>>> a.content([Integer(2)/Integer(5), Integer(4)/Integer(9)])
+2/45
+
+continued_fraction()
+Return the continued fraction of that rational.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(641)/Integer(472)).continued_fraction()
+[1; 2, 1, 3, 1, 4, 1, 5]
+
+>>> a = (Integer(355)/Integer(113)).continued_fraction(); a
+[3; 7, 16]
+>>> a.n(digits=Integer(10))                                                        # needs sage.rings.real_mpfr
+3.141592920
+>>> pi.n(digits=Integer(10))                                                       # needs sage.rings.real_mpfr sage.symbolic
+3.141592654
+
+It’s almost pi!
+
+continued_fraction_list(type='std')
+Return the list of partial quotients of this rational number.
+
+INPUT:
+
+-
+type – either 'std' (the default) for the standard continued fractions or 'hj' for the Hirzebruch-Jung ones
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(13)/Integer(9)).continued_fraction_list()
+[1, 2, 4]
+>>> Integer(1) + Integer(1)/(Integer(2) + Integer(1)/Integer(4))
+13/9
+
+>>> (Integer(225)/Integer(157)).continued_fraction_list()
+[1, 2, 3, 4,  5]
+>>> Integer(1) + Integer(1)/(Integer(2) + Integer(1)/(Integer(3) + Integer(1)/(Integer(4) + Integer(1)/Integer(5))))
+225/157
+
+>>> (fibonacci(Integer(20))/fibonacci(Integer(19))).continued_fraction_list()               # needs sage.libs.pari
+[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]
+
+>>> (-Integer(1)/Integer(3)).continued_fraction_list()
+[-1, 1, 2]
+
+Check that the partial quotients of an integer n is simply [n]:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(1)).continued_fraction_list()
+[1]
+>>> QQ(Integer(0)).continued_fraction_list()
+[0]
+>>> QQ(-Integer(1)).continued_fraction_list()
+[-1]
+
+Hirzebruch-Jung continued fractions:
+
+Python
+>>> from sage.all import *
+>>> (Integer(11)/Integer(19)).continued_fraction_list("hj")
+[1, 3, 2, 3, 2]
+>>> Integer(1) - Integer(1)/(Integer(3) - Integer(1)/(Integer(2) - Integer(1)/(Integer(3) - Integer(1)/Integer(2))))
+11/19
+
+>>> (Integer(225)/Integer(137)).continued_fraction_list("hj")
+[2, 3, 5, 10]
+>>> Integer(2) - Integer(1)/(Integer(3) - Integer(1)/(Integer(5) - Integer(1)/Integer(10)))
+225/137
+
+>>> (-Integer(23)/Integer(19)).continued_fraction_list("hj")
+[-1, 5, 4]
+>>> -Integer(1) - Integer(1)/(Integer(5) - Integer(1)/Integer(4))
+-23/19
+
+denom()
+alias of denominator().
+
+denominator()
+Return the denominator of this rational number. denom() is an alias of denominator().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = -Integer(5)/Integer(11)
+>>> x.denominator()
+11
+
+>>> x = Integer(9)/Integer(3)
+>>> x.denominator()
+1
+
+>>> x = Integer(5)/Integer(13)
+>>> x.denom()
+13
+
+factor()
+Return the factorization of this rational number.
+
+OUTPUT: factorization
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-Integer(4)/Integer(17)).factor()
+-1 * 2^2 * 17^-1
+
+Trying to factor 0 gives an arithmetic error:
+
+Python
+>>> from sage.all import *
+>>> (Integer(0)/Integer(1)).factor()
+Traceback (most recent call last):
+...
+ArithmeticError: factorization of 0 is not defined
+
+floor()
+Return the floor of this rational number as an integer.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = Integer(5)/Integer(3); n.floor()
+1
+>>> n = -Integer(17)/Integer(19); n.floor()
+-1
+>>> n = -Integer(7)/Integer(2); n.floor()
+-4
+>>> n = Integer(7)/Integer(2); n.floor()
+3
+>>> n = Integer(10)/Integer(2); n.floor()
+5
+
+gamma(prec=None)
+Return the gamma function evaluated at self. This value is exact for integers and half-integers, and returns a symbolic value otherwise. For a numerical approximation, use keyword prec.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> gamma(Integer(1)/Integer(2))
+sqrt(pi)
+>>> gamma(Integer(7)/Integer(2))
+15/8*sqrt(pi)
+>>> gamma(-Integer(3)/Integer(2))
+4/3*sqrt(pi)
+>>> gamma(Integer(6)/Integer(1))
+120
+>>> gamma(Integer(1)/Integer(3))
+gamma(1/3)
+
+This function accepts an optional precision argument:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(3)).gamma(prec=Integer(100))                                                 # needs sage.rings.real_mpfr
+2.6789385347077476336556929410
+>>> (Integer(1)/Integer(2)).gamma(prec=Integer(100))                                                 # needs sage.rings.real_mpfr
+1.7724538509055160272981674833
+
+global_height(prec=None)
+Return the absolute logarithmic height of this rational number.
+
+INPUT:
+
+-
+prec – integer (default: default RealField precision); desired floating point precision
+
+OUTPUT:
+
+(real) The absolute logarithmic height of this rational number.
+
+ALGORITHM:
+
+The height is the sum of the total archimedean and non-archimedean components, which is equal to \(\max(\log(n),\log(d))\) where \(n,d\) are the numerator and denominator of the rational number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = QQ(Integer(6)/Integer(25))
+>>> a.global_height_arch() + a.global_height_non_arch()
+3.21887582486820
+>>> a.global_height()
+3.21887582486820
+>>> (Integer(1)/a).global_height()
+3.21887582486820
+>>> QQ(Integer(0)).global_height()
+0.000000000000000
+>>> QQ(Integer(1)).global_height()
+0.000000000000000
+
+global_height_arch(prec=None)
+Return the total archimedean component of the height of this rational number.
+
+INPUT:
+
+-
+prec – integer (default: default RealField precision); desired floating point precision
+
+OUTPUT:
+
+(real) The total archimedean component of the height of this rational number.
+
+ALGORITHM:
+
+Since \(\QQ\) has only one infinite place this is just the value of the local height at that place. This separate function is included for compatibility with number fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = QQ(Integer(6)/Integer(25))
+>>> a.global_height_arch()                                                # needs sage.rings.real_mpfr
+0.000000000000000
+>>> (Integer(1)/a).global_height_arch()                                            # needs sage.rings.real_mpfr
+1.42711635564015
+>>> (Integer(1)/a).global_height_arch(Integer(100))                                         # needs sage.rings.real_mpfr
+1.4271163556401457483890413081
+
+global_height_non_arch(prec=None)
+Return the total non-archimedean component of the height of this rational number.
+
+INPUT:
+
+-
+prec – integer (default: default RealField precision); desired floating point precision
+
+OUTPUT:
+
+(real) The total non-archimedean component of the height of this rational number.
+
+ALGORITHM:
+
+This is the sum of the local heights at all primes \(p\), which may be computed without factorization as the log of the denominator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = QQ(Integer(5)/Integer(6))
+>>> a.support()
+[2, 3, 5]
+>>> a.global_height_non_arch()                                            # needs sage.rings.real_mpfr
+1.79175946922805
+>>> [a.local_height(p) for p in a.support()]                              # needs sage.rings.real_mpfr
+[0.693147180559945, 1.09861228866811, 0.000000000000000]
+>>> sum([a.local_height(p) for p in a.support()])                         # needs sage.rings.real_mpfr
+1.79175946922805
+
+height()
+The max absolute value of the numerator and denominator of self, as an Integer.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = Integer(2)/Integer(3)
+>>> a.height()
+3
+>>> a = Integer(34)/Integer(3)
+>>> a.height()
+34
+>>> a = -Integer(97)/Integer(4)
+>>> a.height()
+97
+
+AUTHORS:
+
+-
+Naqi Jaffery (2006-03-05): examples
+
+Note
+
+For the logarithmic height, use global_height().
+
+imag()
+Return the imaginary part of self, which is zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(239)).imag()
+0
+
+is_S_integral(S=[])
+Determine if the rational number is S-integral.
+
+x is S-integral if x.valuation(p)>=0 for all p not in S, i.e., the denominator of x is divisible only by the primes in S.
+
+INPUT:
+
+-
+S – list or tuple of primes
+
+OUTPUT: boolean
+
+Note
+
+Primality of the entries in S is not checked.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(1)/Integer(2)).is_S_integral()
+False
+>>> QQ(Integer(1)/Integer(2)).is_S_integral([Integer(2)])
+True
+>>> [a for a in range(Integer(1),Integer(11)) if QQ(Integer(101)/a).is_S_integral([Integer(2),Integer(5)])]
+[1, 2, 4, 5, 8, 10]
+
+is_S_unit(S=None)
+Determine if the rational number is an S-unit.
+
+x is an S-unit if x.valuation(p)==0 for all p not in S, i.e., the numerator and denominator of x are divisible only by the primes in \(S\).
+
+INPUT:
+
+-
+S – list or tuple of primes
+
+OUTPUT: boolean
+
+Note
+
+Primality of the entries in S is not checked.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(1)/Integer(2)).is_S_unit()
+False
+>>> QQ(Integer(1)/Integer(2)).is_S_unit([Integer(2)])
+True
+>>> [a for a in range(Integer(1),Integer(11)) if QQ(Integer(10)/a).is_S_unit([Integer(2),Integer(5)])]
+[1, 2, 4, 5, 8, 10]
+
+is_integer()
+alias of is_integral().
+
+is_integral()
+Determine if a rational number is integral (i.e., is in \(\ZZ\)).
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(1)/Integer(2)).is_integral()
+False
+>>> QQ(Integer(4)/Integer(4)).is_integral()
+True
+
+is_norm(L, element=False, proof=True)
+Determine whether self is the norm of an element of L.
+
+INPUT:
+
+-
+L – a number field
+
+-
+element – boolean (default: False); whether to also output an element of which self is a norm
+
+-
+proof – if True, then the output is correct unconditionally; if False, then the output assumes GRH
+
+OUTPUT:
+
+If element is False, then the output is a boolean B, which is True if and only if self is the norm of an element of L. If element is False, then the output is a pair (B,x), where B is as above. If B is True, then x an element of L such that self==x.norm(). Otherwise, x is None.
+
+ALGORITHM:
+
+Uses the PARI function pari:bnfisnorm. See _bnfisnorm().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(QQ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(2), 'beta')
+>>> (Integer(1)/Integer(7)).is_norm(K)
+True
+>>> (Integer(1)/Integer(10)).is_norm(K)
+False
+>>> Integer(0).is_norm(K)
+True
+>>> (Integer(1)/Integer(7)).is_norm(K, element=True)
+(True, 1/7*beta + 3/7)
+>>> (Integer(1)/Integer(10)).is_norm(K, element=True)
+(False, None)
+>>> (Integer(1)/Integer(691)).is_norm(QQ, element=True)
+(True, 1/691)
+
+The number field doesn’t have to be defined by an integral polynomial:
+
+Python
+>>> from sage.all import *
+>>> B, e = (Integer(1)/Integer(5)).is_norm(QuadraticField(Integer(5)/Integer(4), 'a'), element=True)          # needs sage.rings.number_field
+>>> B                                                                     # needs sage.rings.number_field
+True
+>>> e.norm()                                                              # needs sage.rings.number_field
+1/5
+
+A non-Galois number field:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(3) - Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> B, e = (Integer(3)/Integer(5)).is_norm(K, element=True); B
+True
+>>> e.norm()
+3/5
+>>> Integer(7).is_norm(K)                                                          # needs sage.groups
+Traceback (most recent call last):
+...
+NotImplementedError: is_norm is not implemented unconditionally
+ for norms from non-Galois number fields
+>>> Integer(7).is_norm(K, proof=False)
+False
+
+AUTHORS:
+
+-
+Craig Citro (2008-04-05)
+
+-
+Marco Streng (2010-12-03)
+
+is_nth_power(n)
+Return True if self is an \(n\)-th power, else False.
+
+INPUT:
+
+-
+n – integer (must fit in C int type)
+
+Note
+
+Use this function when you need to test if a rational number is an \(n\)-th power, but do not need to know the value of its \(n\)-th root. If the value is needed, use nth_root().
+
+AUTHORS:
+
+-
+John Cremona (2009-04-04)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(25)/Integer(4)).is_nth_power(Integer(2))
+True
+>>> QQ(Integer(125)/Integer(8)).is_nth_power(Integer(3))
+True
+>>> QQ(-Integer(125)/Integer(8)).is_nth_power(Integer(3))
+True
+>>> QQ(Integer(25)/Integer(4)).is_nth_power(-Integer(2))
+True
+
+>>> QQ(Integer(9)/Integer(2)).is_nth_power(Integer(2))
+False
+>>> QQ(-Integer(25)).is_nth_power(Integer(2))
+False
+
+is_one()
+Determine if a rational number is one.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(1)/Integer(2)).is_one()
+False
+>>> QQ(Integer(4)/Integer(4)).is_one()
+True
+
+is_padic_square(p, check=True)
+Determines whether this rational number is a square in \(\QQ_p\) (or in \(R\) when p=infinity).
+
+INPUT:
+
+-
+p – a prime number, or infinity
+
+-
+check – boolean (default: True); check if \(p\) is prime
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(2)).is_padic_square(Integer(7))
+True
+>>> QQ(Integer(98)).is_padic_square(Integer(7))
+True
+>>> QQ(Integer(2)).is_padic_square(Integer(5))
+False
+
+is_perfect_power(expected_value=False)
+Return True if self is a perfect power.
+
+INPUT:
+
+-
+expected_value – boolean; whether or not this rational is expected to be a perfect power. This does not affect the correctness of the output, only the runtime.
+
+If expected_value is False (default) it will check the smallest of the numerator and denominator is a perfect power as a first step, which is often faster than checking if the quotient is a perfect power.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(4)/Integer(9)).is_perfect_power()
+True
+>>> (Integer(144)/Integer(1)).is_perfect_power()
+True
+>>> (Integer(4)/Integer(3)).is_perfect_power()
+False
+>>> (Integer(2)/Integer(27)).is_perfect_power()
+False
+>>> (Integer(4)/Integer(27)).is_perfect_power()
+False
+>>> (-Integer(1)/Integer(25)).is_perfect_power()
+False
+>>> (-Integer(1)/Integer(27)).is_perfect_power()
+True
+>>> (Integer(0)/Integer(1)).is_perfect_power()
+True
+
+The second parameter does not change the result, but may change the runtime.
+
+Python
+>>> from sage.all import *
+>>> (-Integer(1)/Integer(27)).is_perfect_power(True)
+True
+>>> (-Integer(1)/Integer(25)).is_perfect_power(True)
+False
+>>> (Integer(2)/Integer(27)).is_perfect_power(True)
+False
+>>> (Integer(144)/Integer(1)).is_perfect_power(True)
+True
+
+This test makes sure we workaround a bug in GMP (see Issue #4612):
+
+Python
+>>> from sage.all import *
+>>> [-a for a in srange(Integer(100)) if not QQ(-a**Integer(3)).is_perfect_power()]
+[]
+>>> [-a for a in srange(Integer(100)) if not QQ(-a**Integer(3)).is_perfect_power(True)]
+[]
+
+is_rational()
+Return True since this is a rational number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(3)/Integer(4)).is_rational()
+True
+
+is_square()
+Return whether or not this rational number is a square.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Integer(9)/Integer(4)
+>>> x.is_square()
+True
+>>> x = (Integer(7)/Integer(53))**Integer(100)
+>>> x.is_square()
+True
+>>> x = Integer(4)/Integer(3)
+>>> x.is_square()
+False
+>>> x = -Integer(1)/Integer(4)
+>>> x.is_square()
+False
+
+list()
+Return a list with the rational element in it, to be compatible with the method for number fields.
+
+OUTPUT: the list [self]
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = Integer(5)/Integer(3)
+>>> m.list()
+[5/3]
+
+local_height(p, prec=None)
+Return the local height of this rational number at the prime \(p\).
+
+INPUT:
+
+-
+p – a prime number
+
+-
+prec – integer (default: default RealField precision); desired floating point precision
+
+OUTPUT:
+
+(real) The local height of this rational number at the prime \(p\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = QQ(Integer(25)/Integer(6))
+>>> a.local_height(Integer(2))                                                     # needs sage.rings.real_mpfr
+0.693147180559945
+>>> a.local_height(Integer(3))                                                     # needs sage.rings.real_mpfr
+1.09861228866811
+>>> a.local_height(Integer(5))                                                     # needs sage.rings.real_mpfr
+0.000000000000000
+
+local_height_arch(prec=None)
+Return the Archimedean local height of this rational number at the infinite place.
+
+INPUT:
+
+-
+prec – integer (default: default RealField precision); desired floating point precision
+
+OUTPUT:
+
+(real) The local height of this rational number \(x\) at the unique infinite place of \(\QQ\), which is \(\max(\log(|x|),0)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = QQ(Integer(6)/Integer(25))
+>>> a.local_height_arch()                                                 # needs sage.rings.real_mpfr
+0.000000000000000
+>>> (Integer(1)/a).local_height_arch()                                             # needs sage.rings.real_mpfr
+1.42711635564015
+>>> (Integer(1)/a).local_height_arch(Integer(100))                                          # needs sage.rings.real_mpfr
+1.4271163556401457483890413081
+
+log(m=None, prec=None)
+Return the log of self.
+
+INPUT:
+
+-
+m – the base (default: natural log base e)
+
+-
+prec – integer (optional); the precision in bits
+
+OUTPUT:
+
+When prec is not given, the log as an element in symbolic ring unless the logarithm is exact. Otherwise the log is a RealField approximation to prec bit precision.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(124)/Integer(345)).log(Integer(5))                                                      # needs sage.symbolic
+log(124/345)/log(5)
+>>> (Integer(124)/Integer(345)).log(Integer(5), Integer(100))                                                 # needs sage.rings.real_mpfr
+-0.63578895682825611710391773754
+>>> log(QQ(Integer(125)))                                                          # needs sage.symbolic
+3*log(5)
+>>> log(QQ(Integer(125)), Integer(5))
+3
+>>> log(QQ(Integer(125)), Integer(3))                                                       # needs sage.symbolic
+3*log(5)/log(3)
+>>> QQ(Integer(8)).log(Integer(1)/Integer(2))
+-3
+>>> (Integer(1)/Integer(8)).log(Integer(1)/Integer(2))
+3
+>>> (Integer(1)/Integer(2)).log(Integer(1)/Integer(8))
+1/3
+>>> (Integer(1)/Integer(2)).log(Integer(8))
+-1/3
+>>> (Integer(16)/Integer(81)).log(Integer(8)/Integer(27))                                                     # needs sage.libs.pari
+4/3
+>>> (Integer(8)/Integer(27)).log(Integer(16)/Integer(81))                                                     # needs sage.libs.pari
+3/4
+>>> log(Integer(27)/Integer(8), Integer(16)/Integer(81))                                                      # needs sage.libs.pari
+-3/4
+>>> log(Integer(16)/Integer(81), Integer(27)/Integer(8))                                                      # needs sage.libs.pari
+-4/3
+>>> (Integer(125)/Integer(8)).log(Integer(5)/Integer(2))                                                      # needs sage.libs.pari
+3
+>>> (Integer(125)/Integer(8)).log(Integer(5)/Integer(2), prec=Integer(53))                                             # needs sage.rings.real_mpfr
+3.00000000000000
+
+minpoly(var='x')
+Return the minimal polynomial of this rational number. This will always be just x-self; this is really here so that code written for number fields won’t crash when applied to rational numbers.
+
+INPUT:
+
+-
+var – string
+
+OUTPUT: polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(3)).minpoly()
+x - 1/3
+>>> (Integer(1)/Integer(3)).minpoly('y')
+y - 1/3
+
+AUTHORS:
+
+-
+Craig Citro
+
+mod_ui(n)
+Return the remainder upon division of self by the unsigned long integer n.
+
+INPUT:
+
+-
+n – an unsigned long integer
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-Integer(4)/Integer(17)).mod_ui(Integer(3))
+1
+>>> (-Integer(4)/Integer(17)).mod_ui(Integer(17))
+Traceback (most recent call last):
+...
+ArithmeticError: The inverse of 0 modulo 17 is not defined.
+
+multiplicative_order()
+Return the multiplicative order of self.
+
+OUTPUT: integer or infinity
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(1)).multiplicative_order()
+1
+>>> QQ('1/-1').multiplicative_order()
+2
+>>> QQ(Integer(0)).multiplicative_order()
++Infinity
+>>> QQ('2/3').multiplicative_order()
++Infinity
+>>> QQ('1/2').multiplicative_order()
++Infinity
+
+norm()
+Return the norm from \(\QQ\) to \(\QQ\) of \(x\) (which is just \(x\)). This was added for compatibility with NumberField.
+
+OUTPUT: Rational – reference to self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(3)).norm()
+ 1/3
+
+AUTHORS:
+
+-
+Craig Citro
+
+nth_root(n)
+Compute the \(n\)-th root of self, or raises a ValueError if self is not a perfect \(n\)-th power.
+
+INPUT:
+
+-
+n – integer (must fit in C int type)
+
+AUTHORS:
+
+-
+David Harvey (2006-09-15)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(25)/Integer(4)).nth_root(Integer(2))
+5/2
+>>> (Integer(125)/Integer(8)).nth_root(Integer(3))
+5/2
+>>> (-Integer(125)/Integer(8)).nth_root(Integer(3))
+-5/2
+>>> (Integer(25)/Integer(4)).nth_root(-Integer(2))
+2/5
+
+Python
+>>> from sage.all import *
+>>> (Integer(9)/Integer(2)).nth_root(Integer(2))
+Traceback (most recent call last):
+...
+ValueError: not a perfect 2nd power
+
+Python
+>>> from sage.all import *
+>>> (-Integer(25)/Integer(4)).nth_root(Integer(2))
+Traceback (most recent call last):
+...
+ValueError: cannot take even root of negative number
+
+numer()
+alias of numerator().
+
+numerator()
+Return the numerator of this rational number. numer() is an alias of numerator().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Integer(5)/Integer(11)
+>>> x.numerator()
+5
+
+>>> x = Integer(9)/Integer(3)
+>>> x.numerator()
+3
+
+>>> x = -Integer(5)/Integer(11)
+>>> x.numer()
+-5
+
+ord(p)
+alias of valuation().
+
+period()
+Return the period of the repeating part of the decimal expansion of this rational number.
+
+ALGORITHM:
+
+When a rational number \(n/d\) with \((n,d)=1\) is expanded, the period begins after \(s\) terms and has length \(t\), where \(s\) and \(t\) are the smallest numbers satisfying \(10^s=10^{s+t} \mod d\). In general if \(d=2^a 5^b m\) where \(m\) is coprime to 10, then \(s=\max(a,b)\) and \(t\) is the order of 10 modulo \(m\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(7)).period()                                                        # needs sage.libs.pari
+6
+>>> RR(Integer(1)/Integer(7))                                                               # needs sage.rings.real_mpfr
+0.142857142857143
+>>> (Integer(1)/Integer(8)).period()                                                        # needs sage.libs.pari
+1
+>>> RR(Integer(1)/Integer(8))                                                               # needs sage.rings.real_mpfr
+0.125000000000000
+>>> RR(Integer(1)/Integer(6))                                                               # needs sage.rings.real_mpfr
+0.166666666666667
+>>> (Integer(1)/Integer(6)).period()                                                        # needs sage.libs.pari
+1
+>>> x = Integer(333)/Integer(106)
+>>> x.period()                                                            # needs sage.libs.pari
+13
+>>> RealField(Integer(200))(x)                                                     # needs sage.rings.real_mpfr
+3.1415094339622641509433962264150943396226415094339622641509
+
+prime_to_S_part(S=[])
+Return self with all powers of all primes in S removed.
+
+INPUT:
+
+-
+S – list or tuple of primes
+
+OUTPUT: rational
+
+Note
+
+Primality of the entries in \(S\) is not checked.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ(Integer(3)/Integer(4)).prime_to_S_part()
+3/4
+>>> QQ(Integer(3)/Integer(4)).prime_to_S_part([Integer(2)])
+3
+>>> QQ(-Integer(3)/Integer(4)).prime_to_S_part([Integer(3)])
+-1/4
+>>> QQ(Integer(700)/Integer(99)).prime_to_S_part([Integer(2),Integer(3),Integer(5)])
+7/11
+>>> QQ(-Integer(700)/Integer(99)).prime_to_S_part([Integer(2),Integer(3),Integer(5)])
+-7/11
+>>> QQ(Integer(0)).prime_to_S_part([Integer(2),Integer(3),Integer(5)])
+0
+>>> QQ(-Integer(700)/Integer(99)).prime_to_S_part([])
+-700/99
+
+real()
+Return the real part of self, which is self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(2)).real()
+1/2
+
+relative_norm()
+Return the norm from Q to Q of x (which is just x). This was added for compatibility with NumberFields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(6)/Integer(5)).relative_norm()
+6/5
+
+>>> QQ(Integer(7)/Integer(5)).relative_norm()
+7/5
+
+round(mode='even')
+Return the nearest integer to self, rounding to even by default.
+
+INPUT:
+
+-
+self – a rational number
+
+-
+mode – a rounding mode for half integers:
+
+-
+'toward' rounds toward zero
+
+-
+'away' (default) rounds away from zero
+
+-
+'up' rounds up
+
+-
+'down' rounds down
+
+-
+'even' rounds toward the even integer
+
+-
+'odd' rounds toward the odd integer
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(9)/Integer(2)).round()
+4
+>>> n = Integer(4)/Integer(3); n.round()
+1
+>>> n = -Integer(17)/Integer(4); n.round()
+-4
+>>> n = -Integer(5)/Integer(2); n.round()
+-2
+>>> n.round("away")
+-3
+>>> n.round("up")
+-2
+>>> n.round("down")
+-3
+>>> n.round("even")
+-2
+>>> n.round("odd")
+-3
+
+sign()
+Return the sign of this rational number, which is -1, 0, or 1 depending on whether this number is negative, zero, or positive respectively.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(2)/Integer(3)).sign()
+1
+>>> (Integer(0)/Integer(3)).sign()
+0
+>>> (-Integer(1)/Integer(6)).sign()
+-1
+
+sqrt(prec=None, extend=True, all=False)
+The square root function.
+
+INPUT:
+
+-
+prec – integer (default: None); if None, returns an exact square root; otherwise returns a numerical square root if necessary, to the given bits of precision.
+
+-
+extend – boolean (default: True); if True, return a square root in an extension ring, if necessary. Otherwise, raise a ValueError if the square is not in the base ring. Ignored if prec is not None.
+
+-
+all – boolean (default: False); if True, return all square roots of self (a list of length 0, 1, or 2)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Integer(25)/Integer(9)
+>>> x.sqrt()
+5/3
+>>> sqrt(x)
+5/3
+>>> x = Integer(64)/Integer(4)
+>>> x.sqrt()
+4
+>>> x = Integer(100)/Integer(1)
+>>> x.sqrt()
+10
+>>> x.sqrt(all=True)
+[10, -10]
+>>> x = Integer(81)/Integer(5)
+>>> x.sqrt()                                                              # needs sage.symbolic
+9*sqrt(1/5)
+>>> x = -Integer(81)/Integer(3)
+>>> x.sqrt()                                                              # needs sage.symbolic
+3*sqrt(-3)
+
+Python
+>>> from sage.all import *
+>>> n = Integer(2)/Integer(3)
+>>> n.sqrt()                                                              # needs sage.symbolic
+sqrt(2/3)
+
+>>> n.sqrt(prec=Integer(10))
+0.82
+>>> n.sqrt(prec=Integer(100))
+0.81649658092772603273242802490
+>>> n.sqrt(prec=Integer(100))**Integer(2)
+0.66666666666666666666666666667
+>>> n.sqrt(prec=Integer(53), all=True)
+[0.816496580927726, -0.816496580927726]
+>>> sqrt(-Integer(2)/Integer(3), prec=Integer(53))
+0.816496580927726*I
+>>> sqrt(-Integer(2)/Integer(3), prec=Integer(53), all=True)
+[0.816496580927726*I, -0.816496580927726*I]
+
+>>> n.sqrt(extend=False)
+Traceback (most recent call last):
+...
+ValueError: square root of 2/3 not a rational number
+>>> n.sqrt(extend=False, all=True)
+[]
+>>> sqrt(-Integer(2)/Integer(3), all=True)                                                  # needs sage.symbolic
+[sqrt(-2/3), -sqrt(-2/3)]
+
+AUTHORS:
+
+-
+Naqi Jaffery (2006-03-05): some examples
+
+squarefree_part()
+Return the square free part of \(x\), i.e., an integer \(z\) such that \(x = z y^2\), for a perfect square \(y^2\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = Integer(1)/Integer(2)
+>>> a.squarefree_part()
+2
+>>> b = a/a.squarefree_part()
+>>> b, b.is_square()
+(1/4, True)
+>>> a = Integer(24)/Integer(5)
+>>> a.squarefree_part()
+30
+
+str(base=10)
+Return a string representation of self in the given base.
+
+INPUT:
+
+-
+base – integer (default: 10); base must be between 2 and 36
+
+OUTPUT: string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-Integer(4)/Integer(17)).str()
+'-4/17'
+>>> (-Integer(4)/Integer(17)).str(Integer(2))
+'-100/10001'
+
+Note that the base must be at most 36.
+
+Python
+>>> from sage.all import *
+>>> (-Integer(4)/Integer(17)).str(Integer(40))
+Traceback (most recent call last):
+...
+ValueError: base (=40) must be between 2 and 36
+>>> (-Integer(4)/Integer(17)).str(Integer(1))
+Traceback (most recent call last):
+...
+ValueError: base (=1) must be between 2 and 36
+
+support()
+Return a sorted list of the primes where this rational number has nonzero valuation.
+
+OUTPUT: the set of primes appearing in the factorization of this rational with nonzero exponent, as a sorted list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-Integer(4)/Integer(17)).support()
+[2, 17]
+
+Trying to find the support of 0 gives an arithmetic error:
+
+Python
+>>> from sage.all import *
+>>> (Integer(0)/Integer(1)).support()
+Traceback (most recent call last):
+...
+ArithmeticError: Support of 0 not defined.
+
+trace()
+Return the trace from \(\QQ\) to \(\QQ\) of \(x\) (which is just \(x\)). This was added for compatibility with NumberFields.
+
+OUTPUT: Rational – reference to self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/Integer(3)).trace()
+ 1/3
+
+AUTHORS:
+
+-
+Craig Citro
+
+trunc()
+Round this rational number to the nearest integer toward zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (Integer(5)/Integer(3)).trunc()
+1
+>>> (-Integer(5)/Integer(3)).trunc()
+-1
+>>> QQ(Integer(42)).trunc()
+42
+>>> QQ(-Integer(42)).trunc()
+-42
+
+val_unit(p)
+Return a pair: the \(p\)-adic valuation of self, and the \(p\)-adic unit of self, as a Rational.
+
+We do not require the \(p\) be prime, but it must be at least 2. For more documentation see Integer.val_unit().
+
+INPUT:
+
+-
+p – a prime
+
+OUTPUT:
+
+-
+integer; the \(p\)-adic valuation of this rational
+
+-
+Rational; \(p\)-adic unit part of self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-Integer(4)/Integer(17)).val_unit(Integer(2))
+(2, -1/17)
+>>> (-Integer(4)/Integer(17)).val_unit(Integer(17))
+(-1, -4)
+>>> (Integer(0)/Integer(1)).val_unit(Integer(17))
+(+Infinity, 1)
+
+AUTHORS:
+
+-
+David Roe (2007-04-12)
+
+valuation(p)
+Return the power of p in the factorization of self.
+
+INPUT:
+
+-
+p – a prime number
+
+OUTPUT:
+
+(integer or infinity) Infinity if self is zero, otherwise the (positive or negative) integer \(e\) such that self = \(m*p^e\) with \(m\) coprime to \(p\).
+
+Note
+
+See also val_unit() which returns the pair \((e,m)\). The function ord() is an alias for valuation().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = -Integer(5)/Integer(9)
+>>> x.valuation(Integer(5))
+1
+>>> x.ord(Integer(5))
+1
+>>> x.valuation(Integer(3))
+-2
+>>> x.valuation(Integer(2))
+0
+
+Some edge cases:
+
+Python
+>>> from sage.all import *
+>>> (Integer(0)/Integer(1)).valuation(Integer(4))
++Infinity
+>>> (Integer(7)/Integer(16)).valuation(Integer(4))
+-2
+
+class sage.rings.rational.Z_to_Q
+Bases: Morphism
+
+A morphism from \(\ZZ\) to \(\QQ\).
+
+is_surjective()
+Return whether this morphism is surjective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.coerce_map_from(ZZ).is_surjective()
+False
+
+section()
+Return a section of this morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> f = QQ.coerce_map_from(ZZ).section(); f
+Generic map:
+  From: Rational Field
+  To:   Integer Ring
+
+This map is a morphism in the category of sets with partial maps (see Issue #15618):
+
+Python
+>>> from sage.all import *
+>>> f.parent()
+Set of Morphisms from Rational Field to Integer Ring
+ in Category of sets with partial maps
+
+class sage.rings.rational.int_to_Q
+Bases: Morphism
+
+A morphism from Python 3 int to \(\QQ\).
+
+sage.rings.rational.integer_rational_power(a, b)
+Compute \(a^b\) as an integer, if it is integral, or return None.
+
+The nonnegative real root is taken for even denominators.
+
+INPUT:
+
+-
+a – an Integer
+
+-
+b – a nonnegative Rational
+
+OUTPUT: \(a^b\) as an Integer or None
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.rational import integer_rational_power
+>>> integer_rational_power(Integer(49), Integer(1)/Integer(2))
+7
+>>> integer_rational_power(Integer(27), Integer(1)/Integer(3))
+3
+>>> integer_rational_power(-Integer(27), Integer(1)/Integer(3)) is None
+True
+>>> integer_rational_power(-Integer(27), Integer(2)/Integer(3)) is None
+True
+>>> integer_rational_power(Integer(512), Integer(7)/Integer(9))
+128
+
+>>> integer_rational_power(Integer(27), Integer(1)/Integer(4)) is None
+True
+>>> integer_rational_power(-Integer(16), Integer(1)/Integer(4)) is None
+True
+
+>>> integer_rational_power(Integer(0), Integer(7)/Integer(9))
+0
+>>> integer_rational_power(Integer(1), Integer(7)/Integer(9))
+1
+>>> integer_rational_power(-Integer(1), Integer(7)/Integer(9)) is None
+True
+>>> integer_rational_power(-Integer(1), Integer(8)/Integer(9)) is None
+True
+>>> integer_rational_power(-Integer(1), Integer(9)/Integer(8)) is None
+True
+
+sage.rings.rational.make_rational(s)
+Make a rational number from s (a string in base 32).
+
+INPUT:
+
+-
+s – string in base 32
+
+OUTPUT: rational
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-Integer(7)/Integer(15)).str(Integer(32))
+'-7/f'
+>>> sage.rings.rational.make_rational('-7/f')
+-7/15
+
+sage.rings.rational.rational_power_parts(a, b, factor_limit=100000)
+Compute rationals or integers \(c\) and \(d\) such that \(a^b = c*d^b\) with \(d\) small. This is used for simplifying radicals.
+
+INPUT:
+
+-
+a – a rational or integer
+
+-
+b – a rational
+
+-
+factor_limit – the limit used in factoring a
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.rational import rational_power_parts
+>>> rational_power_parts(Integer(27), Integer(1)/Integer(2))
+(3, 3)
+>>> rational_power_parts(-Integer(128), Integer(3)/Integer(4))
+(8, -8)
+>>> rational_power_parts(-Integer(4), Integer(1)/Integer(2))
+(2, -1)
+>>> rational_power_parts(-Integer(4), Integer(1)/Integer(3))
+(1, -4)
+>>> rational_power_parts(Integer(9)/Integer(1000), Integer(1)/Integer(2))
+(3/10, 1/10)

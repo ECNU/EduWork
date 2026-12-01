@@ -1,0 +1,190 @@
+Numerical computation of newforms
+
+class sage.modular.modform.numerical.NumericalEigenforms(group, weight=2, eps=1e-20, delta=0.01, tp=[2,3,5])
+Bases: SageObject
+
+numerical_eigenforms(group, weight=2, eps=1e-20, delta=1e-2, tp=[2,3,5]).
+
+INPUT:
+
+-
+group – a congruence subgroup of a Dirichlet character of order 1 or 2
+
+-
+weight – integer >= 2
+
+-
+eps – a small float; abs( ) < eps is what “equal to zero” is interpreted as for floating point numbers
+
+-
+delta – a small-ish float; eigenvalues are considered distinct if their difference has absolute value at least delta
+
+-
+tp – use the Hecke operators T_p for p in tp when searching for a random Hecke operator with distinct Hecke eigenvalues
+
+OUTPUT: a numerical eigenforms object, with the following useful methods:
+
+-
+ap() – return all eigenvalues of \(T_p\)
+
+-
+eigenvalues() – list of eigenvalues corresponding to the given list of primes, e.g.,:
+
+[[eigenvalues of T_2],
+ [eigenvalues of T_3],
+ [eigenvalues of T_5], ...]
+
+-
+systems_of_eigenvalues() – list of the systems of eigenvalues of eigenforms such that the chosen random linear combination of Hecke operators has multiplicity 1 eigenvalues.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = numerical_eigenforms(Integer(23))
+>>> n == loads(dumps(n))
+True
+>>> n.ap(Integer(2))  # abs tol 1e-11
+[3.0, -1.6180339887498947, 0.6180339887498968]
+>>> n.systems_of_eigenvalues(Integer(7))  # abs tol 1e-11
+[[-1.6180339887498947, 2.23606797749979, -3.2360679774997894],
+ [0.618033988749895, -2.236067977499788, 1.23606797749979],
+ [3.0, 4.0, 6.0]]
+>>> n.systems_of_abs(Integer(7))  # abs tol 1e-11
+[[0.618033988749895, 2.236067977499788, 1.23606797749979],
+ [1.6180339887498947, 2.23606797749979, 3.2360679774997894],
+ [3.0, 4.0, 6.0]]
+>>> n.eigenvalues([Integer(2),Integer(3),Integer(5)])  # abs tol 1e-11
+[[3.0, -1.6180339887498947, 0.6180339887498968],
+ [4.0, 2.2360679774997894, -2.236067977499788],
+ [6.0, -3.2360679774997894, 1.2360679774997936]]
+
+ap(p)
+Return a list of the eigenvalues of the Hecke operator \(T_p\) on all the computed eigenforms. The eigenvalues match up between one prime and the next.
+
+INPUT:
+
+-
+p – integer; a prime number
+
+OUTPUT: list of double precision complex numbers
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = numerical_eigenforms(Integer(11),Integer(4))
+>>> n.ap(Integer(2)) # random order
+[9.0, 9.0, 2.73205080757, -0.732050807569]
+>>> n.ap(Integer(3)) # random order
+[28.0, 28.0, -7.92820323028, 5.92820323028]
+>>> m = n.modular_symbols()
+>>> x = polygen(QQ, 'x')
+>>> m.T(Integer(2)).charpoly('x').factor()
+(x - 9)^2 * (x^2 - 2*x - 2)
+>>> m.T(Integer(3)).charpoly('x').factor()
+(x - 28)^2 * (x^2 + 2*x - 47)
+
+eigenvalues(primes)
+Return the eigenvalues of the Hecke operators corresponding to the primes in the input list of primes. The eigenvalues match up between one prime and the next.
+
+INPUT:
+
+-
+primes – list of primes
+
+OUTPUT: list of lists of eigenvalues
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = numerical_eigenforms(Integer(1),Integer(12))
+>>> n.eigenvalues([Integer(3),Integer(5),Integer(13)])  # rel tol 2.4e-10
+[[177148.0, 252.00000000001896], [48828126.0, 4830.000000001376], [1792160394038.0, -577737.9999898539]]
+
+level()
+Return the level of this set of modular eigenforms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = numerical_eigenforms(Integer(61)) ; n.level()
+61
+
+modular_symbols()
+Return the space of modular symbols used for computing this set of modular eigenforms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = numerical_eigenforms(Integer(61)) ; n.modular_symbols()
+Modular Symbols space of dimension 5 for Gamma_0(61) of weight 2 with sign 1 over Rational Field
+
+systems_of_abs(bound)
+Return the absolute values of all systems of eigenvalues for self for primes up to bound.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> numerical_eigenforms(Integer(61)).systems_of_abs(Integer(10))  # rel tol 1e-9
+[[0.311107817465981, 2.903211925911551, 2.5254275608435184, 3.214319743377534],
+ [1.0, 2.0, 3.0, 1.0],
+ [1.481194304092014,
+  0.8060634335253706,
+  3.156325174658664,
+  0.6751308705666462],
+ [2.1700864866260323,
+  1.7092753594369237,
+  1.6308976138151459,
+  0.460811127189112],
+ [3.0, 4.0, 6.0, 8.0]]
+
+systems_of_eigenvalues(bound)
+Return all systems of eigenvalues for self for primes up to bound.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> numerical_eigenforms(Integer(61)).systems_of_eigenvalues(Integer(10))  # rel tol 1e-9
+[[-1.481194304092014,
+  0.8060634335253706,
+  3.156325174658664,
+  0.6751308705666462],
+ [-1.0, -2.0, -3.0, 1.0],
+ [0.311107817465981,
+  2.903211925911551,
+  -2.5254275608435184,
+  -3.214319743377534],
+ [2.1700864866260323,
+  -1.7092753594369237,
+  -1.6308976138151459,
+  -0.460811127189112],
+ [3.0, 4.0, 6.0, 8.0]]
+
+weight()
+Return the weight of this set of modular eigenforms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = numerical_eigenforms(Integer(61)) ; n.weight()
+2
+
+sage.modular.modform.numerical.support(v, eps)
+Given a vector \(v\) and a threshold eps, return all indices where \(|v|\) is larger than eps.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.modular.modform.numerical.support( numerical_eigenforms(Integer(61))._easy_vector(), RealNumber('1.0') )
+[]
+
+>>> sage.modular.modform.numerical.support( numerical_eigenforms(Integer(61))._easy_vector(), RealNumber('0.5') )
+[0, 4]

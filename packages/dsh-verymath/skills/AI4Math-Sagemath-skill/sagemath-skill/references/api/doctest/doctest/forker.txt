@@ -1,0 +1,1096 @@
+Processes for running doctests
+
+This module controls the processes started by Sage that actually run the doctests.
+
+EXAMPLES:
+
+The following examples are used in doctesting this file:
+
+Python
+>>> from sage.all import *
+>>> doctest_var = Integer(42); doctest_var**Integer(2)
+1764
+>>> R = ZZ['a']; (a,) = R._first_ngens(1)
+>>> a + doctest_var
+a + 42
+
+AUTHORS:
+
+-
+David Roe (2012-03-27) – initial version, based on Robert Bradshaw’s code.
+
+-
+Jeroen Demeyer (2013 and 2015) – major improvements to forking and logging
+
+class sage.doctest.forker.DocTestDispatcher(controller:DocTestController)
+Bases: SageObject
+
+Create parallel DocTestWorker processes and dispatches doctesting tasks.
+
+dispatch()
+Run the doctests for the controller’s specified sources, by calling parallel_dispatch() or serial_dispatch() according to the --serial option.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> from sage.doctest.forker import DocTestDispatcher
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.util import Timer
+>>> import os
+>>> freehom = os.path.join(SAGE_SRC, 'sage', 'modules', 'free_module_homspace.py')
+>>> bigo = os.path.join(SAGE_SRC, 'sage', 'rings', 'big_oh.py')
+>>> DC = DocTestController(DocTestDefaults(), [freehom, bigo])
+>>> DC.expand_files_into_sources()
+>>> DD = DocTestDispatcher(DC)
+>>> DR = DocTestReporter(DC)
+>>> DC.reporter = DR
+>>> DC.dispatcher = DD
+>>> DC.timer = Timer().start()
+>>> DD.dispatch()
+.../sage/modules/free_module_homspace.py
+    [... tests, ...s wall]
+.../sage/rings/big_oh.py
+    [... tests, ...s wall]
+
+parallel_dispatch()
+Run the doctests from the controller’s specified sources in parallel.
+
+This creates DocTestWorker subprocesses, while the master process checks for timeouts and collects and displays the results.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> from sage.doctest.forker import DocTestDispatcher
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.util import Timer
+>>> import os
+>>> crem = os.path.join(SAGE_SRC, 'sage', 'databases', 'cremona.py')
+>>> bigo = os.path.join(SAGE_SRC, 'sage', 'rings', 'big_oh.py')
+>>> DC = DocTestController(DocTestDefaults(), [crem, bigo])
+>>> DC.expand_files_into_sources()
+>>> DD = DocTestDispatcher(DC)
+>>> DR = DocTestReporter(DC)
+>>> DC.reporter = DR
+>>> DC.dispatcher = DD
+>>> DC.timer = Timer().start()
+>>> DD.parallel_dispatch()
+.../databases/cremona.py
+    [... tests, ...s wall]
+.../rings/big_oh.py
+    [... tests, ...s wall]
+
+If the exitfirst=True option is given, the results for a failing module will be immediately printed and any other ongoing tests canceled:
+
+Python
+>>> from sage.all import *
+>>> from tempfile import NamedTemporaryFile as NTF
+>>> with (NTF(suffix='.py', mode='w+t') as f1,
+...       NTF(suffix='.py', mode='w+t') as f2):
+...     _ = f1.write("'''\n import time; time.sleep(60)\n'''")
+...     f1.flush()
+...     _ = f2.write("'''\n True\nFalse\n'''")
+...     f2.flush()
+...     DC = DocTestController(DocTestDefaults(exitfirst=True,
+...                                            nthreads=Integer(2)),
+...                            [f1.name, f2.name])
+...     DC.expand_files_into_sources()
+...     DD = DocTestDispatcher(DC)
+...     DR = DocTestReporter(DC)
+...     DC.reporter = DR
+...     DC.dispatcher = DD
+...     DC.timer = Timer().start()
+...     DD.parallel_dispatch()
+...
+**********************************************************************
+File "...", line 2, in ...
+Failed example:
+    True
+Expected:
+    False
+Got:
+    True
+**********************************************************************
+1 item had failures:
+   1 of   1 in ...
+    [1 test, 1 failure, ...s wall]
+Killing test ...
+
+serial_dispatch()
+Run the doctests from the controller’s specified sources in series.
+
+There is no graceful handling for signals, no possibility of interrupting tests and no timeout.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> from sage.doctest.forker import DocTestDispatcher
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.util import Timer
+>>> import os
+>>> homset = os.path.join(SAGE_SRC, 'sage', 'rings', 'homset.py')
+>>> ideal = os.path.join(SAGE_SRC, 'sage', 'rings', 'ideal.py')
+>>> DC = DocTestController(DocTestDefaults(), [homset, ideal])
+>>> DC.expand_files_into_sources()
+>>> DD = DocTestDispatcher(DC)
+>>> DR = DocTestReporter(DC)
+>>> DC.reporter = DR
+>>> DC.dispatcher = DD
+>>> DC.timer = Timer().start()
+>>> DD.serial_dispatch()
+.../rings/homset.py
+    [... tests, ...s wall]
+.../rings/ideal.py
+    [... tests, ...s wall]
+
+class sage.doctest.forker.DocTestTask(source)
+Bases: object
+
+This class encapsulates the tests from a single source.
+
+This class does not insulate from problems in the source (e.g. entering an infinite loop or causing a segfault), that has to be dealt with at a higher level.
+
+INPUT:
+
+-
+source – a sage.doctest.sources.DocTestSource instance
+
+-
+verbose – boolean, controls reporting of progress by doctest.DocTestRunner
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.forker import DocTestTask
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults, DocTestController
+>>> import os
+>>> filename = sage.doctest.sources.__file__
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+>>> DTT = DocTestTask(FDS)
+>>> DC = DocTestController(DD,[filename])
+>>> ntests, results = DTT(options=DD)
+>>> ntests >= Integer(300) or ntests
+True
+>>> sorted(results.keys())
+['cputime', 'err', 'failures', 'optionals', 'tests', 'walltime', 'walltime_skips']
+
+class sage.doctest.forker.DocTestWorker(source, options, funclist=[], baseline=None)
+Bases: Process
+
+The DocTestWorker process runs one DocTestTask for a given source. It returns messages about doctest failures (or all tests if verbose doctesting) through a pipe and returns results through a multiprocessing.Queue instance (both these are created in the start() method).
+
+It runs the task in its own process-group, such that killing the process group kills this process together with its child processes.
+
+The class has additional methods and attributes for bookkeeping by the master process. Except in run(), nothing from this class should be accessed by the child process.
+
+INPUT:
+
+-
+source – a DocTestSource instance
+
+-
+options – an object representing doctest options
+
+-
+funclist – list of callables to be called at the start of the child process
+
+-
+baseline – dictionary, the baseline_stats value
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # long time
+>>> from sage.doctest.forker import DocTestWorker, DocTestTask
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> filename = sage.doctest.util.__file__
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+>>> W = DocTestWorker(FDS, DD)
+>>> W.start()
+>>> DC = DocTestController(DD, filename)
+>>> reporter = DocTestReporter(DC)
+>>> W.join()  # Wait for worker to finish
+>>> result = W.result_queue.get()
+>>> reporter.report(FDS, False, W.exitcode, result, "")
+    [... tests, ...s wall]
+
+kill()
+Kill this worker. Return True if the signal(s) are sent successfully or False if the worker process no longer exists.
+
+This method is only called if there is something wrong with the worker. Under normal circumstances, the worker is supposed to exit by itself after finishing.
+
+The first time this is called, use SIGQUIT. This will trigger the cysignals SIGQUIT handler and try to print an enhanced traceback.
+
+Subsequent times, use SIGKILL. Also close the message pipe if it was still open.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import time
+>>> from sage.doctest.forker import DocTestWorker, DocTestTask
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> filename = os.path.join(SAGE_SRC,'sage','doctest','tests','99seconds.rst')
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+
+We set up the worker to start by blocking SIGQUIT, such that killing will fail initially:
+
+Python
+>>> from sage.all import *
+>>> from cysignals.pselect import PSelecter
+>>> import signal
+>>> def block_hup():
+...     # We never __exit__()
+...     PSelecter([signal.SIGQUIT]).__enter__()
+>>> W = DocTestWorker(FDS, DD, [block_hup])
+>>> W.start()
+>>> W.killed
+False
+>>> W.kill()
+True
+>>> W.killed
+True
+>>> time.sleep(float(RealNumber('0.2')))  # Worker doesn't die
+>>> W.kill()         # Worker dies now
+True
+>>> time.sleep(Integer(1))
+>>> W.is_alive()
+False
+
+read_messages()
+In the master process, read from the pipe and store the data read in the messages attribute.
+
+Note
+
+This function may need to be called multiple times in order to read all of the messages.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # long time
+>>> from sage.doctest.forker import DocTestWorker, DocTestTask
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> filename = sage.doctest.util.__file__
+>>> DD = DocTestDefaults(verbose=True,nthreads=Integer(2))
+>>> FDS = FileDocTestSource(filename, DD)
+>>> W = DocTestWorker(FDS, DD)
+>>> W.start()
+>>> while W.rmessages is not None:
+...     W.read_messages()
+>>> W.join()
+>>> len(W.messages) > Integer(0)
+True
+
+run()
+Run the DocTestTask under its own PGID.
+
+save_result_output()
+Annotate self with self.result (the result read through the result_queue and with self.output, the complete contents of self.outtmpfile. Then close the Queue and self.outtmpfile.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # long time
+>>> from sage.doctest.forker import DocTestWorker, DocTestTask
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> filename = sage.doctest.util.__file__
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+>>> W = DocTestWorker(FDS, DD)
+>>> W.start()
+>>> W.join()
+>>> W.save_result_output()
+>>> sorted(W.result[Integer(1)].keys())
+['cputime', 'err', 'failures', 'optionals', 'tests', 'walltime', 'walltime_skips']
+>>> len(W.output) > Integer(0)
+True
+
+Note
+
+This method is called from the parent process, not from the subprocess.
+
+start()
+Start the worker and close the writing end of the message pipe.
+
+class sage.doctest.forker.SageDocTestRunner(*args, **kwds)
+Bases: DocTestRunner
+
+A customized version of DocTestRunner that tracks dependencies of doctests.
+
+INPUT:
+
+-
+stdout – an open file to restore for debugging
+
+-
+checker – None, or an instance of doctest.OutputChecker
+
+-
+verbose – boolean, determines whether verbose printing is enabled
+
+-
+optionflags – controls the comparison with the expected output. See testmod for more information
+
+-
+baseline – dictionary, the baseline_stats value
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> DTR
+<sage.doctest.forker.SageDocTestRunner object at ...>
+
+compile_and_execute(example, compiler, globs)
+Run the given example, recording dependencies.
+
+Rather than using a basic dictionary, Sage’s doctest runner uses a sage.doctest.util.RecordingDict, which records every time a value is set or retrieved. Executing the given code with this recording dictionary as the namespace allows Sage to track dependencies between doctest lines. For example, in the following two lines
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(2) + Integer(1)
+
+the recording dictionary records that the second line depends on the first since the first INSERTS x into the global namespace and the second line RETRIEVES x from the global namespace.
+
+INPUT:
+
+-
+example – a doctest.Example instance
+
+-
+compiler – a callable that, applied to example, produces a code object
+
+-
+globs – dictionary in which to execute the code
+
+OUTPUT: the output of the compiled code snippet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.util import RecordingDict
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os, hashlib
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD,
+...           optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> DTR.running_doctest_digest = hashlib.md5()
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> globs = RecordingDict(globals())
+>>> 'doctest_var' in globs
+False
+>>> doctests, extras = FDS.create_doctests(globs)
+>>> ex0 = doctests[Integer(0)].examples[Integer(0)]
+>>> flags = Integer(524288)
+>>> def compiler(ex):
+...     return compile(ex.source, '<doctest sage.doctest.forker[0]>',
+...                    'single', flags, Integer(1))
+>>> DTR.compile_and_execute(ex0, compiler, globs)
+1764
+>>> globs['doctest_var']
+42
+>>> globs.set
+{'doctest_var'}
+>>> globs.got
+{'Integer'}
+
+Now we can execute some more doctests to see the dependencies.
+
+Python
+>>> from sage.all import *
+>>> ex1 = doctests[Integer(0)].examples[Integer(1)]
+>>> def compiler(ex):
+...     return compile(ex.source, '<doctest sage.doctest.forker[1]>',
+...                    'single', flags, Integer(1))
+>>> DTR.compile_and_execute(ex1, compiler, globs)
+>>> sorted(list(globs.set))
+['R', 'a']
+>>> globs.got
+{'ZZ'}
+>>> ex1.predecessors
+[]
+
+Python
+>>> from sage.all import *
+>>> ex2 = doctests[Integer(0)].examples[Integer(2)]
+>>> def compiler(ex):
+...     return compile(ex.source, '<doctest sage.doctest.forker[2]>',
+...                    'single', flags, Integer(1))
+>>> DTR.compile_and_execute(ex2, compiler, globs)
+a + 42
+>>> list(globs.set)
+[]
+>>> sorted(list(globs.got))
+['a', 'doctest_var']
+>>> set(ex2.predecessors) == set([ex0,ex1])
+True
+
+report_failure(out, test, example, got, globs)
+Called when a doctest fails.
+
+INPUT:
+
+-
+out – a function for printing
+
+-
+test – a doctest.DocTest instance
+
+-
+example – a doctest.Example instance in test
+
+-
+got – string, the result of running example
+
+-
+globs – dictionary of globals, used if in debugging mode
+
+OUTPUT: prints a report to out
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=True, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> ex = doctests[Integer(0)].examples[Integer(0)]
+>>> DTR.no_failure_yet = True
+>>> DTR.report_failure(sys.stdout.write, doctests[Integer(0)], ex, 'BAD ANSWER\n', {})
+**********************************************************************
+File ".../sage/doctest/forker.py", line ..., in sage.doctest.forker
+Failed example:
+    doctest_var = 42; doctest_var^2
+Expected:
+    1764
+Got:
+    BAD ANSWER
+
+If debugging is turned on this function starts an IPython prompt when a test returns an incorrect answer:
+
+Python
+>>> from sage.all import *
+>>> sage0.quit()
+>>> _ = sage0.eval("import doctest, sys, os, multiprocessing, subprocess")
+>>> _ = sage0.eval("from sage.doctest.parsing import SageOutputChecker")
+>>> _ = sage0.eval("import sage.doctest.forker as sdf")
+>>> _ = sage0.eval("from sage.doctest.control import DocTestDefaults")
+>>> _ = sage0.eval("DD = DocTestDefaults(debug=True)")
+>>> _ = sage0.eval("ex1 = doctest.Example('a = 17', '')")
+>>> _ = sage0.eval("ex2 = doctest.Example('2*a', '1')")
+>>> _ = sage0.eval("DT = doctest.DocTest([ex1,ex2], globals(), 'doubling', None, 0, None)")
+>>> _ = sage0.eval("DTR = sdf.SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)")
+>>> print(sage0.eval("sdf.init_sage(); DTR.run(DT, clear_globs=False)")) # indirect doctest
+**********************************************************************
+Line 1, in doubling
+Failed example:
+    2*a
+Expected:
+    1
+Got:
+    34
+**********************************************************************
+Previously executed commands:
+>>> sage0._expect.expect(' ')   # sage0 just mis-identified the output as prompt, synchronize
+0
+>>> sage0.eval("a")
+'...17'
+>>> sage0.eval("quit")
+'Returning to doctests...TestResults(failed=1, attempted=2)'
+
+report_overtime(out, test, example, got, check_timer)
+Called when the warn_long option flag is set and a doctest runs longer than the specified time.
+
+INPUT:
+
+-
+out – a function for printing
+
+-
+test – a doctest.DocTest instance
+
+-
+example – a doctest.Example instance in test
+
+-
+got – string; the result of running example
+
+-
+check_timer – a sage.doctest.util.Timer (default: None) that measures the time spent checking whether or not the output was correct
+
+OUTPUT: prints a report to out
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> from sage.doctest.util import Timer
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=True, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> ex = doctests[Integer(0)].examples[Integer(0)]
+>>> ex.cputime = RealNumber('1.23')
+>>> ex.walltime = RealNumber('2.50')
+>>> check = Timer()
+>>> check.cputime = RealNumber('2.34')
+>>> check.walltime = RealNumber('3.12')
+>>> DTR.report_overtime(sys.stdout.write, doctests[Integer(0)], ex, 'BAD ANSWER\n', check_timer=check)
+**********************************************************************
+File ".../sage/doctest/forker.py", line ..., in sage.doctest.forker
+Warning: slow doctest:
+    doctest_var = 42; doctest_var^2
+Test ran for 1.23s cpu, 2.50s wall
+Check ran for 2.34s cpu, 3.12s wall
+
+report_start(out, test, example)
+Called when an example starts.
+
+INPUT:
+
+-
+out – a function for printing
+
+-
+test – a doctest.DocTest instance
+
+-
+example – a doctest.Example instance in test
+
+OUTPUT: prints a report to out
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=True, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> ex = doctests[Integer(0)].examples[Integer(0)]
+>>> DTR.report_start(sys.stdout.write, doctests[Integer(0)], ex)
+Trying (line ...):    doctest_var = 42; doctest_var^2
+Expecting:
+    1764
+
+report_success(out, test, example, got, check_timer)
+Called when an example succeeds.
+
+INPUT:
+
+-
+out – a function for printing
+
+-
+test – a doctest.DocTest instance
+
+-
+example – a doctest.Example instance in test
+
+-
+got – string; the result of running example
+
+-
+check_timer – a sage.doctest.util.Timer (default: None) that measures the time spent checking whether or not the output was correct
+
+OUTPUT: prints a report to out; if in debugging mode, starts an IPython prompt at the point of the failure
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> from sage.doctest.util import Timer
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=True, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> ex = doctests[Integer(0)].examples[Integer(0)]
+>>> ex.cputime = RealNumber('1.01')
+>>> ex.walltime = RealNumber('1.12')
+>>> check = Timer()
+>>> check.cputime = RealNumber('2.14')
+>>> check.walltime = RealNumber('2.71')
+>>> DTR.report_success(sys.stdout.write, doctests[Integer(0)], ex, '1764',
+...                    check_timer=check)
+ok [3.83s wall]
+
+report_unexpected_exception(out, test, example, exc_info)
+Called when a doctest raises an exception that’s not matched by the expected output.
+
+If debugging has been turned on, starts an interactive debugger.
+
+INPUT:
+
+-
+out – a function for printing
+
+-
+test – a doctest.DocTest instance
+
+-
+example – a doctest.Example instance in test
+
+-
+exc_info – the result of sys.exc_info()
+
+OUTPUT: prints a report to out
+
+-
+if in debugging mode, starts PDB with the given traceback
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.sage0 import sage0
+>>> sage0.quit()
+>>> _ = sage0.eval("import doctest, sys, os, multiprocessing, subprocess")
+>>> _ = sage0.eval("from sage.doctest.parsing import SageOutputChecker")
+>>> _ = sage0.eval("import sage.doctest.forker as sdf")
+>>> _ = sage0.eval("from sage.doctest.control import DocTestDefaults")
+>>> _ = sage0.eval("DD = DocTestDefaults(debug=True)")
+>>> _ = sage0.eval("ex = doctest.Example('E = EllipticCurve([0,0]); E', 'A singular Elliptic Curve')")
+>>> _ = sage0.eval("DT = doctest.DocTest([ex], globals(), 'singular_curve', None, 0, None)")
+>>> _ = sage0.eval("DTR = sdf.SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)")
+>>> old_prompt = sage0._prompt
+>>> sage0._prompt = r"\(Pdb\) "
+>>> sage0.eval("DTR.run(DT, clear_globs=False)") # indirect doctest
+'... ArithmeticError(self._equation_string() + " defines a singular curve")'
+>>> sage0.eval("l")
+'...if self.discriminant() == 0:...raise ArithmeticError...'
+>>> sage0.eval("u")
+'...-> super().__init__(R, data, category=category)'
+>>> sage0.eval("u")
+'...EllipticCurve_field.__init__(self, K, ainvs)'
+>>> sage0.eval("p ainvs")
+'(0, 0, 0, 0, 0)'
+>>> sage0._prompt = old_prompt
+>>> sage0.eval("quit")
+'TestResults(failed=1, attempted=1)'
+
+run(test, compileflags=0, out=None, clear_globs=True)
+Run the examples in a given doctest.
+
+This function replaces doctest.DocTestRunner.run since it needs to handle spoofing. It also leaves the display hook in place.
+
+INPUT:
+
+-
+test – an instance of doctest.DocTest
+
+-
+compileflags – integer (default: 0) the set of compiler flags used to execute examples (passed in to the compile())
+
+-
+out – a function for writing the output (defaults to sys.stdout.write())
+
+-
+clear_globs – boolean (default: True); whether to clear the namespace after running this doctest
+
+OUTPUT:
+
+-
+f – integer, the number of examples that failed
+
+-
+t – the number of examples tried
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD,
+...                         optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> DTR.run(doctests[Integer(0)], clear_globs=False)
+TestResults(failed=0, attempted=4)
+
+summarize(verbose=None)
+Print results of testing to self.msgfile and return number of failures and tests run.
+
+INPUT:
+
+-
+verbose – whether to print lots of stuff
+
+OUTPUT:
+
+-
+returns (f,t), a doctest.TestResults instance giving the number of failures and the total number of tests run.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> DTR._stats['sage.doctest.forker'] = (Integer(1),Integer(120))
+>>> results = DTR.summarize()
+**********************************************************************
+1 item had failures:
+    1 of 120 in sage.doctest.forker
+>>> results
+TestResults(failed=1, attempted=120)
+
+update_digests(example)
+Update global and doctest digests.
+
+Sage’s doctest runner tracks the state of doctests so that their dependencies are known. For example, in the following two lines
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(2) + Integer(1)
+
+it records that the second line depends on the first since the first INSERTS x into the global namespace and the second line RETRIEVES x from the global namespace.
+
+This function updates the hashes that record these dependencies.
+
+INPUT:
+
+-
+example – a doctest.Example instance
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os, hashlib
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> DTR.running_global_digest.hexdigest()
+'d41d8cd98f00b204e9800998ecf8427e'
+>>> DTR.running_doctest_digest = hashlib.md5()
+>>> ex = doctests[Integer(0)].examples[Integer(0)]; ex.predecessors = None
+>>> DTR.update_digests(ex)
+>>> DTR.running_global_digest.hexdigest()
+'3cb44104292c3a3ab4da3112ce5dc35c'
+
+update_results(D)
+When returning results we pick out the results of interest since many attributes are not pickleable.
+
+INPUT:
+
+-
+D – dictionary to update with cputime and walltime
+
+OUTPUT: the number of failures (or False if there is no failure attribute)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.sources import FileDocTestSource, DictAsObject
+>>> from sage.doctest.control import DocTestDefaults; DD = DocTestDefaults()
+>>> import doctest, sys, os
+>>> DTR = SageDocTestRunner(SageOutputChecker(), verbose=False, sage_options=DD, optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> filename = sage.doctest.forker.__file__
+>>> FDS = FileDocTestSource(filename, DD)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> from sage.doctest.util import Timer
+>>> T = Timer().start()
+>>> DTR.run(doctests[Integer(0)])
+TestResults(failed=0, attempted=4)
+>>> T.stop().annotate(DTR)
+>>> D = DictAsObject({'cputime': [], 'walltime': [], 'err': None})
+>>> DTR.update_results(D)
+0
+>>> sorted(list(D.items()))
+[('cputime', [...]), ('err', None), ('failures', 0), ('tests', 4),
+ ('walltime', [...]), ('walltime_skips', 0)]
+
+class sage.doctest.forker.SageSpoofInOut(outfile=None, infile=None)
+Bases: SageObject
+
+We replace the standard doctest._SpoofOut for three reasons:
+
+-
+we need to divert the output of C programs that don’t print through sys.stdout,
+
+-
+we want the ability to recover partial output from doctest processes that segfault.
+
+-
+we also redirect stdin (usually from /dev/null) during doctests.
+
+This class defines streams self.real_stdin, self.real_stdout and self.real_stderr which refer to the original streams.
+
+INPUT:
+
+-
+outfile – (default: tempfile.TemporaryFile()) a seekable open file object to which stdout and stderr should be redirected
+
+-
+infile – (default: open(os.devnull)) an open file object from which stdin should be redirected
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import subprocess, tempfile
+>>> from sage.doctest.forker import SageSpoofInOut
+>>> O = tempfile.TemporaryFile()
+>>> S = SageSpoofInOut(O)
+>>> try:
+...     S.start_spoofing()
+...     print("hello world")
+... finally:
+...     S.stop_spoofing()
+....:
+>>> S.getvalue()
+'hello world\n'
+>>> _ = O.seek(Integer(0))
+>>> S = SageSpoofInOut(outfile=sys.stdout, infile=O)
+>>> try:
+...     S.start_spoofing()
+...     _ = subprocess.check_call("cat")
+... finally:
+...     S.stop_spoofing()
+....:
+hello world
+>>> O.close()
+
+getvalue()
+Get the value that has been printed to outfile since the last time this function was called.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.forker import SageSpoofInOut
+>>> S = SageSpoofInOut()
+>>> try:
+...     S.start_spoofing()
+...     print("step 1")
+... finally:
+...     S.stop_spoofing()
+....:
+>>> S.getvalue()
+'step 1\n'
+>>> try:
+...     S.start_spoofing()
+...     print("step 2")
+... finally:
+...     S.stop_spoofing()
+....:
+>>> S.getvalue()
+'step 2\n'
+
+start_spoofing()
+Set stdin to read from self.infile and stdout to print to self.outfile.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import os, tempfile
+>>> from sage.doctest.forker import SageSpoofInOut
+>>> O = tempfile.TemporaryFile()
+>>> S = SageSpoofInOut(O)
+>>> try:
+...     S.start_spoofing()
+...     print("this is not printed")
+... finally:
+...     S.stop_spoofing()
+....:
+>>> S.getvalue()
+'this is not printed\n'
+>>> _ = O.seek(Integer(0))
+>>> S = SageSpoofInOut(infile=O)
+>>> try:
+...     S.start_spoofing()
+...     v = sys.stdin.read()
+... finally:
+...     S.stop_spoofing()
+....:
+>>> v
+'this is not printed\n'
+
+We also catch non-Python output:
+
+Python
+>>> from sage.all import *
+>>> try:
+...     S.start_spoofing()
+...     retval = os.system('''echo "Hello there"\nif [ $? -eq 0 ]; then\necho "good"\nfi''')
+... finally:
+...     S.stop_spoofing()
+....:
+>>> S.getvalue()
+'Hello there\ngood\n'
+>>> O.close()
+
+stop_spoofing()
+Reset stdin and stdout to their original values.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.forker import SageSpoofInOut
+>>> S = SageSpoofInOut()
+>>> try:
+...     S.start_spoofing()
+...     print("this is not printed")
+... finally:
+...     S.stop_spoofing()
+....:
+>>> print("this is now printed")
+this is now printed
+
+class sage.doctest.forker.TestResults(failed, attempted)
+Bases: tuple
+
+attempted
+Alias for field number 1
+
+failed
+Alias for field number 0
+
+sage.doctest.forker.dummy_handler(sig, frame)
+Dummy signal handler for SIGCHLD (just to ensure the signal isn’t ignored).
+
+sage.doctest.forker.init_sage(controller=None)
+Import the Sage library.
+
+This function is called once at the beginning of a doctest run (rather than once for each file). It imports the Sage library, sets DOCTEST_MODE to True, and invalidates any interfaces.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.forker import init_sage
+>>> sage.doctest.DOCTEST_MODE = False
+>>> init_sage()
+>>> sage.doctest.DOCTEST_MODE
+True
+
+Check that pexpect interfaces are invalidated, but still work:
+
+Python
+>>> from sage.all import *
+>>> gap.eval("my_test_var := 42;")
+'42'
+>>> gap.eval("my_test_var;")
+'42'
+>>> init_sage()
+>>> gap('Group((1,2,3)(4,5), (3,4))')
+Group( [ (1,2,3)(4,5), (3,4) ] )
+>>> gap.eval("my_test_var;")
+Traceback (most recent call last):
+...
+RuntimeError: Gap produced error output...
+
+Check that SymPy equation pretty printer is limited in doctest mode to default width (80 chars):
+
+Python
+>>> from sage.all import *
+>>> # needs sympy
+>>> from sympy import sympify
+>>> from sympy.printing.pretty.pretty import PrettyPrinter
+>>> s = sympify('+x^'.join(str(i) for i in range(Integer(30))))
+>>> print(PrettyPrinter(settings={'wrap_line': True}).doprint(s))
+ 29    28    27    26    25    24    23    22    21    20    19    18    17...
+x   + x   + x   + x   + x   + x   + x   + x   + x   + x   + x   + x   + x...
+<BLANKLINE>
+... 16    15    14    13    12    11    10    9    8    7    6    5    4    3...
+...x   + x   + x   + x   + x   + x   + x   + x  + x  + x  + x  + x  + x  + x...
+<BLANKLINE>
+...
+
+The displayhook sorts dictionary keys to simplify doctesting of dictionary output:
+
+Python
+>>> from sage.all import *
+>>> {'a':Integer(23), 'b':Integer(34), 'au':Integer(56), 'bbf':Integer(234), 'aaa':Integer(234)}
+{'a': 23, 'aaa': 234, 'au': 56, 'b': 34, 'bbf': 234}
+
+sage.doctest.forker.showwarning_with_traceback(message, category, filename, lineno, file=None, line=None)
+Displays a warning message with a traceback.
+
+INPUT: see warnings.showwarning() with the difference that with file=None
+the message will be written to stdout.
+
+OUTPUT: none
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.forker import showwarning_with_traceback
+>>> showwarning_with_traceback("bad stuff", UserWarning, "myfile.py", Integer(0))
+doctest:warning...
+  File "<doctest sage.doctest.forker.showwarning_with_traceback[1]>", line 1, in <module>
+    showwarning_with_traceback("bad stuff", UserWarning, "myfile.py", Integer(0))
+:
+UserWarning: bad stuff

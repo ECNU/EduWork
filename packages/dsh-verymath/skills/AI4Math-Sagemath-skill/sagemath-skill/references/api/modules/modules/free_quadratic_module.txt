@@ -1,0 +1,647 @@
+Free quadratic modules
+
+Sage supports computation with free quadratic modules over an arbitrary commutative ring. Nontrivial functionality is available over \(\ZZ\) and fields. All free modules over an integral domain are equipped with an embedding in an ambient vector space and an inner product, which you can specify and change.
+
+Create the free module of rank \(n\) over an arbitrary commutative ring \(R\) using the command FreeModule(R,n) with a given inner_product_matrix.
+
+The following example illustrates the creation of both a vector space and a free module over the integers and a submodule of it. Use the functions FreeModule, span and member functions of free modules to create free modules. ‘’Do not use the FreeModule_xxx constructors directly.’’
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Matrix(QQ, [[Integer(2),Integer(1),Integer(0)], [Integer(1),Integer(2),Integer(1)], [Integer(0),Integer(1),Integer(2)]])
+>>> V = VectorSpace(QQ, Integer(3), inner_product_matrix=M)
+>>> type(V)
+<class 'sage.modules.free_quadratic_module.FreeQuadraticModule_ambient_field_with_category'>
+>>> V.inner_product_matrix()
+[2 1 0]
+[1 2 1]
+[0 1 2]
+>>> W = V.subspace([[Integer(1),Integer(2),Integer(7)], [Integer(1),Integer(1),Integer(0)]])
+>>> type(W)
+<class 'sage.modules.free_quadratic_module.FreeQuadraticModule_submodule_field_with_category'>
+>>> W
+Quadratic space of degree 3 and dimension 2 over Rational Field
+Basis matrix:
+[ 1  0 -7]
+[ 0  1  7]
+Inner product matrix:
+[2 1 0]
+[1 2 1]
+[0 1 2]
+>>> W.gram_matrix()
+[ 100 -104]
+[-104  114]
+
+AUTHORS:
+
+-
+David Kohel (2008-06): First created (based on free_module.py)
+
+sage.modules.free_quadratic_module.FreeQuadraticModule(base_ring, rank, inner_product_matrix, sparse=False, inner_product_ring=None)
+Create the free quadratic module over the given commutative ring of the given rank.
+
+INPUT:
+
+-
+base_ring – a commutative ring
+
+-
+rank – nonnegative integer
+
+-
+inner_product_matrix – the inner product matrix
+
+-
+sparse – boolean (default: False)
+
+-
+inner_product_ring – the inner product codomain ring (default: None)
+
+OUTPUT:
+
+A free quadratic module (with given inner product matrix).
+
+Note
+
+In Sage, it is the case that there is only one dense and one sparse free ambient quadratic module of rank \(n\) over \(R\) and given inner product matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M2 = FreeQuadraticModule(ZZ, Integer(2), inner_product_matrix=[Integer(1),Integer(2),Integer(3),Integer(4)])
+>>> M2 is FreeQuadraticModule(ZZ, Integer(2), inner_product_matrix=[Integer(1),Integer(2),Integer(3),Integer(4)])
+True
+>>> M2.inner_product_matrix()
+[1 2]
+[3 4]
+>>> M3 = FreeModule(ZZ, Integer(2), inner_product_matrix=[[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> M3 is M2
+True
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_ambient(base_ring, rank, inner_product_matrix, sparse=False)
+Bases: FreeModule_ambient, FreeQuadraticModule_generic
+
+Ambient free module over a commutative ring.
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_ambient_domain(base_ring, rank, inner_product_matrix, sparse=False)
+Bases: FreeModule_ambient_domain, FreeQuadraticModule_ambient
+
+Ambient free quadratic module over an integral domain.
+
+ambient_vector_space()
+Return the ambient vector space, which is this free module tensored with its fraction field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ZZ**Integer(3);  M.ambient_vector_space()
+Vector space of dimension 3 over Rational Field
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_ambient_field(base_field, dimension, inner_product_matrix, sparse=False)
+Bases: FreeModule_ambient_field, FreeQuadraticModule_generic_field, FreeQuadraticModule_ambient_pid
+
+Create the ambient vector space of given dimension over the given field.
+
+INPUT:
+
+-
+base_field – a field
+
+-
+dimension – nonnegative integer
+
+-
+sparse – boolean (default: False)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> VectorSpace(QQ,Integer(3),inner_product_matrix=[[Integer(2),Integer(1),Integer(0)],[Integer(1),Integer(2),Integer(0)],[Integer(0),Integer(1),Integer(2)]])
+Ambient quadratic space of dimension 3 over Rational Field
+Inner product matrix:
+[2 1 0]
+[1 2 0]
+[0 1 2]
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_ambient_pid(base_ring, rank, inner_product_matrix, sparse=False)
+Bases: FreeModule_ambient_pid, FreeQuadraticModule_generic_pid, FreeQuadraticModule_ambient_domain
+
+Ambient free quadratic module over a principal ideal domain.
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_generic(base_ring, rank, degree, inner_product_matrix, sparse=False)
+Bases: FreeModule_generic
+
+Base class for all free quadratic modules.
+
+Modules are ordered by inclusion in the same ambient space.
+
+ambient_module()
+Return the ambient module associated to this module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> M = FreeModule(R,Integer(2))
+>>> M.ambient_module()
+Ambient free module of rank 2 over the integral domain Multivariate Polynomial Ring in x, y over Rational Field
+
+>>> V = FreeModule(QQ, Integer(4)).span([[Integer(1),Integer(2),Integer(3),Integer(4)], [Integer(1),Integer(0),Integer(0),Integer(0)]]); V
+Vector space of degree 4 and dimension 2 over Rational Field
+Basis matrix:
+[  1   0   0   0]
+[  0   1 3/2   2]
+>>> V.ambient_module()
+Vector space of dimension 4 over Rational Field
+
+determinant()
+Return the determinant of this free module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = FreeModule(ZZ, Integer(3), inner_product_matrix=Integer(1))
+>>> M.determinant()
+1
+>>> N = M.span([[Integer(1),Integer(2),Integer(3)]])
+>>> N.determinant()
+14
+>>> P = M.span([[Integer(1),Integer(2),Integer(3)], [Integer(1),Integer(1),Integer(1)]])
+>>> P.determinant()
+6
+
+discriminant()
+Return the discriminant of this free module.
+
+This is defined to be \((-1)^r\) of the determinant, where \(r = n/2\) (\(n\) even) or \((n-1)/2\) (\(n\) odd) for a module of rank \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = FreeModule(ZZ, Integer(3))
+>>> M.discriminant()
+1
+>>> N = M.span([[Integer(1),Integer(2),Integer(3)]])
+>>> N.discriminant()
+14
+>>> P = M.span([[Integer(1),Integer(2),Integer(3)], [Integer(1),Integer(1),Integer(1)]])
+>>> P.discriminant()
+6
+
+gram_matrix()
+Return the Gram matrix associated to this free module.
+
+This is defined to be B*A*B.transpose(), where A is the inner product matrix (induced from the ambient space), and B the basis matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = VectorSpace(QQ,Integer(4))
+>>> u = V([Integer(1)/Integer(2),Integer(1)/Integer(2),Integer(1)/Integer(2),Integer(1)/Integer(2)])
+>>> v = V([Integer(0),Integer(1),Integer(1),Integer(0)])
+>>> w = V([Integer(0),Integer(0),Integer(1),Integer(1)])
+>>> M = span([u,v,w], ZZ)
+>>> M.inner_product_matrix() == V.inner_product_matrix()
+True
+>>> L = M.submodule_with_basis([u,v,w])
+>>> L.inner_product_matrix() == M.inner_product_matrix()
+True
+>>> L.gram_matrix()
+[1 1 1]
+[1 2 1]
+[1 1 2]
+
+inner_product_matrix()
+Return the inner product matrix associated to this module.
+
+By definition, this is the inner product matrix of the ambient space, hence may be of degree greater than the rank of the module.
+
+Note
+
+The inner product does not have to be symmetric (see examples).
+
+Todo
+
+Differentiate the image ring of the inner product from the base ring of the module and/or ambient space. E.g. On an integral module over ZZ the inner product pairing could naturally take values in ZZ, QQ, RR, or CC.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = FreeModule(ZZ, Integer(3))
+>>> M.inner_product_matrix()
+[1 0 0]
+[0 1 0]
+[0 0 1]
+
+The inner product does not have to be symmetric or definite:
+
+Python
+>>> from sage.all import *
+>>> N = FreeModule(ZZ,Integer(2),inner_product_matrix=[[Integer(1),-Integer(1)],[Integer(2),Integer(5)]])
+>>> N.inner_product_matrix()
+[ 1 -1]
+[ 2  5]
+>>> u, v = N.basis()
+>>> u.inner_product(v)
+-1
+>>> v.inner_product(u)
+2
+
+The inner product matrix is defined with respect to the ambient space:
+
+Python
+>>> from sage.all import *
+>>> V = QQ**Integer(3)
+>>> u = V([Integer(1)/Integer(2),Integer(1),Integer(1)])
+>>> v = V([Integer(1),Integer(1),Integer(1)/Integer(2)])
+>>> M = span([u,v], ZZ)
+>>> M.inner_product_matrix()
+[1 0 0]
+[0 1 0]
+[0 0 1]
+>>> M.inner_product_matrix() == V.inner_product_matrix()
+True
+>>> M.gram_matrix()
+[ 1/2 -3/4]
+[-3/4 13/4]
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_generic_field(base_field, dimension, degree, inner_product_matrix, sparse=False)
+Bases: FreeModule_generic_field, FreeQuadraticModule_generic_pid
+
+Base class for all free modules over fields.
+
+span(gens, check=True, already_echelonized=False)
+Return the \(K\)-span of the given list of gens, where \(K\) is the base field of self.
+
+Note that this span is a subspace of the ambient vector space, but need not be a subspace of self.
+
+INPUT:
+
+-
+gens – list of vectors
+
+-
+check – boolean (default: True); whether or not to coerce entries of gens into base field
+
+-
+already_echelonized – boolean (default: False); set this if you know the gens are already in echelon form
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = VectorSpace(GF(Integer(7)), Integer(3))
+>>> W = V.subspace([[Integer(2),Integer(3),Integer(4)]]); W
+Vector space of degree 3 and dimension 1 over Finite Field of size 7
+Basis matrix:
+[1 5 2]
+>>> W.span([[Integer(1),Integer(1),Integer(1)]])
+Vector space of degree 3 and dimension 1 over Finite Field of size 7
+Basis matrix:
+[1 1 1]
+
+span_of_basis(basis, check=True, already_echelonized=False)
+Return the free \(K\)-module with the given basis, where \(K\) is the base field of self.
+
+Note that this span is a subspace of the ambient vector space, but need not be a subspace of self.
+
+INPUT:
+
+-
+basis – list of vectors
+
+-
+check – boolean (default: True); whether or not to coerce entries of gens into base field
+
+-
+already_echelonized – boolean (default: False); set this if you know the gens are already in echelon form
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = VectorSpace(GF(Integer(7)), Integer(3))
+>>> W = V.subspace([[Integer(2),Integer(3),Integer(4)]]); W
+Vector space of degree 3 and dimension 1 over Finite Field of size 7
+Basis matrix:
+[1 5 2]
+>>> W.span_of_basis([[Integer(2),Integer(2),Integer(2)], [Integer(3),Integer(3),Integer(0)]])
+Vector space of degree 3 and dimension 2 over Finite Field of size 7
+User basis matrix:
+[2 2 2]
+[3 3 0]
+
+The basis vectors must be linearly independent or a ValueError exception is raised:
+
+Python
+>>> from sage.all import *
+>>> W.span_of_basis([[Integer(2),Integer(2),Integer(2)], [Integer(3),Integer(3),Integer(3)]])
+Traceback (most recent call last):
+...
+ValueError: the given basis vectors must be linearly independent
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_generic_pid(base_ring, rank, degree, inner_product_matrix, sparse=False)
+Bases: FreeModule_generic_pid, FreeQuadraticModule_generic
+
+Class of all free modules over a PID.
+
+span(gens, check=True, already_echelonized=False)
+Return the \(R\)-span of the given list of gens, where \(R\) is the base ring of self.
+
+Note that this span need not be a submodule of self, nor even of the ambient space. It must, however, be contained in the ambient vector space, i.e., the ambient space tensored with the fraction field of \(R\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = FreeModule(ZZ,Integer(3))
+>>> W = V.submodule([V.gen(Integer(0))])
+>>> W.span([V.gen(Integer(1))])
+Free module of degree 3 and rank 1 over Integer Ring
+Echelon basis matrix:
+[0 1 0]
+>>> W.submodule([V.gen(Integer(1))])
+Traceback (most recent call last):
+...
+ArithmeticError: argument gens (= [(0, 1, 0)]) does not generate a submodule of self
+
+span_of_basis(basis, check=True, already_echelonized=False)
+Return the free \(R\)-module with the given basis, where \(R\) is the base ring of self.
+
+Note that this \(R\)-module need not be a submodule of self, nor even of the ambient space. It must, however, be contained in the ambient vector space, i.e., the ambient space tensored with the fraction field of \(R\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = FreeModule(ZZ,Integer(3))
+>>> W = M.span_of_basis([M([Integer(1),Integer(2),Integer(3)])])
+
+Next we create two free \(\ZZ\)-modules, neither of which is a submodule of \(W\):
+
+Python
+>>> from sage.all import *
+>>> W.span_of_basis([M([Integer(2),Integer(4),Integer(0)])])
+Free module of degree 3 and rank 1 over Integer Ring
+User basis matrix:
+[2 4 0]
+
+The following module is not even in the ambient space:
+
+Python
+>>> from sage.all import *
+>>> Q = QQ
+>>> W.span_of_basis([ Q('1/5')*M([Integer(1),Integer(2),Integer(0)]), Q('1/7')*M([Integer(1),Integer(1),Integer(0)]) ])
+Free module of degree 3 and rank 2 over Integer Ring
+User basis matrix:
+[1/5 2/5   0]
+[1/7 1/7   0]
+
+Of course the input basis vectors must be linearly independent:
+
+Python
+>>> from sage.all import *
+>>> W.span_of_basis([ [Integer(1),Integer(2),Integer(0)], [Integer(2),Integer(4),Integer(0)] ])
+Traceback (most recent call last):
+...
+ValueError: the given basis vectors must be linearly independent
+
+zero_submodule()
+Return the zero submodule of this module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = FreeModule(ZZ,Integer(2))
+>>> V.zero_submodule()
+Free module of degree 2 and rank 0 over Integer Ring
+Echelon basis matrix:
+[]
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_submodule_field(ambient, gens, inner_product_matrix, check=True, already_echelonized=False)
+Bases: FreeModule_submodule_field, FreeQuadraticModule_submodule_with_basis_field
+
+An embedded vector subspace with echelonized basis.
+
+EXAMPLES:
+
+Since this is an embedded vector subspace with echelonized basis, the methods echelon_coordinates() and coordinates() return the same coordinates:
+
+Python
+>>> from sage.all import *
+>>> V = QQ**Integer(3)
+>>> W = V.span([[Integer(1),Integer(2),Integer(3)], [Integer(4),Integer(5),Integer(6)]])
+>>> W
+Vector space of degree 3 and dimension 2 over Rational Field
+Basis matrix:
+[ 1  0 -1]
+[ 0  1  2]
+
+>>> v = V([Integer(1),Integer(5),Integer(9)])
+>>> W.echelon_coordinates(v)
+[1, 5]
+>>> vector(QQ, W.echelon_coordinates(v)) * W.basis_matrix()
+(1, 5, 9)
+
+>>> v = V([Integer(1),Integer(5),Integer(9)])
+>>> W.coordinates(v)
+[1, 5]
+>>> vector(QQ, W.coordinates(v)) * W.basis_matrix()
+(1, 5, 9)
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_submodule_pid(ambient, gens, inner_product_matrix, check=True, already_echelonized=False)
+Bases: FreeModule_submodule_pid, FreeQuadraticModule_submodule_with_basis_pid
+
+An \(R\)-submodule of \(K^n\) where \(K\) is the fraction field of a principal ideal domain \(R\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ZZ**Integer(3)
+>>> W = M.span_of_basis([[Integer(1),Integer(2),Integer(3)], [Integer(4),Integer(5),Integer(19)]]); W
+Free module of degree 3 and rank 2 over Integer Ring
+User basis matrix:
+[ 1  2  3]
+[ 4  5 19]
+
+We can save and load submodules and elements:
+
+Python
+>>> from sage.all import *
+>>> loads(W.dumps()) == W
+True
+>>> v = W.gen(0) + W.gen(1)
+>>> loads(v.dumps()) == v
+True
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_submodule_with_basis_field(ambient, basis, inner_product_matrix, check=True, echelonize=False, echelonized_basis=None, already_echelonized=False)
+Bases: FreeModule_submodule_with_basis_field, FreeQuadraticModule_generic_field, FreeQuadraticModule_submodule_with_basis_pid
+
+An embedded vector subspace with a distinguished user basis.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = QQ**Integer(3); W = M.submodule_with_basis([[Integer(1),Integer(2),Integer(3)], [Integer(4),Integer(5),Integer(19)]]); W
+Vector space of degree 3 and dimension 2 over Rational Field
+User basis matrix:
+[ 1  2  3]
+[ 4  5 19]
+
+Since this is an embedded vector subspace with a distinguished user basis possibly different than the echelonized basis, the echelon_coordinates() and user coordinates() do not agree:
+
+Python
+>>> from sage.all import *
+>>> V = QQ**Integer(3)
+>>> W = V.submodule_with_basis([[Integer(1),Integer(2),Integer(3)], [Integer(4),Integer(5),Integer(6)]])
+>>> W
+Vector space of degree 3 and dimension 2 over Rational Field
+User basis matrix:
+[1 2 3]
+[4 5 6]
+
+>>> v = V([Integer(1),Integer(5),Integer(9)])
+>>> W.echelon_coordinates(v)
+[1, 5]
+>>> vector(QQ, W.echelon_coordinates(v)) * W.echelonized_basis_matrix()
+(1, 5, 9)
+
+>>> v = V([Integer(1),Integer(5),Integer(9)])
+>>> W.coordinates(v)
+[5, -1]
+>>> vector(QQ, W.coordinates(v)) * W.basis_matrix()
+(1, 5, 9)
+
+We can load and save submodules:
+
+Python
+>>> from sage.all import *
+>>> loads(W.dumps()) == W
+True
+
+>>> K = FractionField(PolynomialRing(QQ,'x'), names=('x',)); (x,) = K._first_ngens(1)
+>>> M = K**Integer(3); W = M.span_of_basis([[Integer(1),Integer(1),x]])
+>>> loads(W.dumps()) == W
+True
+
+class sage.modules.free_quadratic_module.FreeQuadraticModule_submodule_with_basis_pid(ambient, basis, inner_product_matrix, check=True, echelonize=False, echelonized_basis=None, already_echelonized=False)
+Bases: FreeModule_submodule_with_basis_pid, FreeQuadraticModule_generic_pid
+
+An \(R\)-submodule of \(K^n\) with distinguished basis, where \(K\) is the fraction field of a principal ideal domain \(R\).
+
+Modules are ordered by inclusion.
+
+EXAMPLES:
+
+First we compare two equal vector spaces:
+
+Python
+>>> from sage.all import *
+>>> A = FreeQuadraticModule(QQ,Integer(3),Integer(2)*matrix.identity(Integer(3)))
+>>> V = A.span([[Integer(1),Integer(2),Integer(3)], [Integer(5),Integer(6),Integer(7)], [Integer(8),Integer(9),Integer(10)]])
+>>> W = A.span([[Integer(5),Integer(6),Integer(7)], [Integer(8),Integer(9),Integer(10)]])
+>>> V == W
+True
+
+Next we compare a one dimensional space to the two dimensional space defined above:
+
+Python
+>>> from sage.all import *
+>>> M = A.span([[Integer(5),Integer(6),Integer(7)]])
+>>> V == M
+False
+>>> M < V
+True
+>>> V < M
+False
+
+We compare a \(\ZZ\)-module to the one-dimensional space above:
+
+Python
+>>> from sage.all import *
+>>> V = A.span([[Integer(5),Integer(6),Integer(7)]])
+>>> V = V.change_ring(ZZ).scale(Integer(1)/Integer(11))
+>>> V < M
+True
+>>> M < V
+False
+
+change_ring(R)
+Return the free module over \(R\) obtained by coercing each element of self into a vector over the fraction field of \(R\), then taking the resulting \(R\)-module.
+
+This raises a TypeError if coercion is not possible.
+
+INPUT:
+
+-
+R – a principal ideal domain
+
+EXAMPLES:
+
+Changing rings preserves the inner product and the user basis:
+
+Python
+>>> from sage.all import *
+>>> V = QQ**Integer(3)
+>>> W = V.subspace([[Integer(2), '1/2', Integer(1)]]); W
+Vector space of degree 3 and dimension 1 over Rational Field
+Basis matrix:
+[  1 1/4 1/2]
+>>> W.change_ring(GF(Integer(7)))
+Vector space of degree 3 and dimension 1 over Finite Field of size 7
+Basis matrix:
+[1 2 4]
+
+>>> N = FreeModule(ZZ, Integer(2), inner_product_matrix=[[Integer(1),-Integer(1)], [Integer(2),Integer(5)]])
+>>> N.inner_product_matrix()
+[ 1 -1]
+[ 2  5]
+>>> Np = N.change_ring(RDF)
+>>> Np.inner_product_matrix()
+[ 1.0 -1.0]
+[ 2.0  5.0]
+
+sage.modules.free_quadratic_module.InnerProductSpace(K, dimension, inner_product_matrix, sparse=False)
+alias of QuadraticSpace().
+
+sage.modules.free_quadratic_module.QuadraticSpace(K, dimension, inner_product_matrix, sparse=False)
+EXAMPLES:
+
+The base can be complicated, as long as it is a field:
+
+Python
+>>> from sage.all import *
+>>> F = FractionField(PolynomialRing(ZZ,'x'), names=('x',)); (x,) = F._first_ngens(1)
+>>> D = diagonal_matrix([x, x - Integer(1), x + Integer(1)])
+>>> V = QuadraticSpace(F, Integer(3), D)
+>>> V
+Ambient quadratic space of dimension 3 over
+ Fraction Field of Univariate Polynomial Ring in x over Integer Ring
+Inner product matrix:
+[    x     0     0]
+[    0 x - 1     0]
+[    0     0 x + 1]
+>>> V.basis()
+[(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+
+The base must be a field or a TypeError is raised:
+
+Python
+>>> from sage.all import *
+>>> QuadraticSpace(ZZ, Integer(5), identity_matrix(ZZ,Integer(2)))
+Traceback (most recent call last):
+...
+TypeError: argument K (= Integer Ring) must be a field

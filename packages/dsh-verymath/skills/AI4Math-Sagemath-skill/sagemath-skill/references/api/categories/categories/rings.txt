@@ -1,0 +1,1020 @@
+Rings
+
+class sage.categories.rings.Rings(base_category)
+Bases: CategoryWithAxiom_singleton
+
+The category of rings.
+
+Associative rings with unit, not necessarily commutative
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Rings()
+Category of rings
+>>> sorted(Rings().super_categories(), key=str)
+[Category of rngs, Category of semirings]
+
+>>> sorted(Rings().axioms())
+['AdditiveAssociative', 'AdditiveCommutative', 'AdditiveInverse',
+ 'AdditiveUnital', 'Associative', 'Distributive', 'Unital']
+
+>>> Rings() is (CommutativeAdditiveGroups() & Monoids()).Distributive()
+True
+>>> Rings() is Rngs().Unital()
+True
+>>> Rings() is Semirings().AdditiveInverse()
+True
+
+Todo
+
+(see Issue #sage_trac/wiki/CategoriesRoadMap)
+
+-
+Make Rings() into a subcategory or alias of Algebras(ZZ);
+
+-
+A parent P in the category Rings() should automatically be in the category Algebras(P).
+
+Commutative
+alias of CommutativeRings
+
+Division
+alias of DivisionRings
+
+class ElementMethods
+Bases: object
+
+inverse_of_unit()
+Return the inverse of this element if it is a unit.
+
+OUTPUT: an element in the same ring as this element
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> S = R.quo(x**Integer(2) + x + Integer(1))                                            # needs sage.libs.pari
+>>> S(Integer(1)).inverse_of_unit()                                            # needs sage.libs.pari
+1
+
+This method fails when the element is not a unit:
+
+Python
+>>> from sage.all import *
+>>> Integer(2).inverse_of_unit()
+Traceback (most recent call last):
+...
+ArithmeticError: inverse does not exist
+
+The inverse returned is in the same ring as this element:
+
+Python
+>>> from sage.all import *
+>>> a = -Integer(1)
+>>> a.parent()
+Integer Ring
+>>> a.inverse_of_unit().parent()
+Integer Ring
+
+Note that this is often not the case when computing inverses in other ways:
+
+Python
+>>> from sage.all import *
+>>> (~a).parent()
+Rational Field
+>>> (Integer(1)/a).parent()
+Rational Field
+
+is_unit()
+Return whether this element is a unit in the ring.
+
+Note
+
+This is a generic implementation for (non-commutative) rings which only works for the one element, its additive inverse, and the zero element. Most rings should provide a more specialized implementation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> MS = MatrixSpace(ZZ, Integer(2))
+>>> MS.one().is_unit()
+True
+>>> MS.zero().is_unit()
+False
+>>> MS([Integer(1),Integer(2),Integer(3),Integer(4)]).is_unit()
+False
+
+class MorphismMethods
+Bases: object
+
+extend_to_fraction_field()
+Return the extension of this morphism to fraction fields of the domain and the codomain.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = QQ['x']; (x,) = S._first_ngens(1)
+>>> f = S.hom([x + Integer(1)]); f
+Ring endomorphism of Univariate Polynomial Ring in x over Rational Field
+    Defn: x |--> x + 1
+
+>>> g = f.extend_to_fraction_field(); g                               # needs sage.libs.singular
+Ring endomorphism of Fraction Field of Univariate Polynomial Ring in x
+ over Rational Field
+    Defn: x |--> x + 1
+>>> g(x)                                                              # needs sage.libs.singular
+x + 1
+>>> g(Integer(1)/x)                                                            # needs sage.libs.singular
+1/(x + 1)
+
+If this morphism is not injective, it does not extend to the fraction field and an error is raised:
+
+Python
+>>> from sage.all import *
+>>> f = GF(Integer(5)).coerce_map_from(ZZ)
+>>> f.extend_to_fraction_field()
+Traceback (most recent call last):
+...
+ValueError: the morphism is not injective
+
+is_injective()
+Return whether or not this morphism is injective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.singular
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> R.hom([x, y**Integer(2)], R).is_injective()
+True
+>>> R.hom([x, x**Integer(2)], R).is_injective()
+False
+>>> S = R.quotient(x**Integer(3)*y, names=('u', 'v',)); (u, v,) = S._first_ngens(2)
+>>> R.hom([v, u], S).is_injective()
+False
+>>> S.hom([-u, v], S).is_injective()
+True
+>>> S.cover().is_injective()
+False
+
+If the domain is a field, the homomorphism is injective:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> L = FunctionField(QQ, names=('y',)); (y,) = L._first_ngens(1)
+>>> f = K.hom([y]); f
+Function Field morphism:
+  From: Rational function field in x over Rational Field
+  To:   Rational function field in y over Rational Field
+  Defn: x |--> y
+>>> f.is_injective()
+True
+
+Unless the codomain is the zero ring:
+
+Python
+>>> from sage.all import *
+>>> codomain = Integers(Integer(1))
+>>> f = QQ.hom([Zmod(Integer(1))(Integer(0))], check=False)
+>>> f.is_injective()
+False
+
+Homomorphism from rings of characteristic zero to rings of positive characteristic can not be injective:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> f = R.hom([GF(Integer(3))(Integer(1))]); f
+Ring morphism:
+  From: Univariate Polynomial Ring in x over Integer Ring
+  To:   Finite Field of size 3
+  Defn: x |--> 1
+>>> f.is_injective()
+False
+
+A morphism whose domain is an order in a number field is injective if the codomain has characteristic zero:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> f = ZZ.hom(K); f
+Composite map:
+  From: Integer Ring
+  To:   Rational function field in x over Rational Field
+  Defn:   Conversion via FractionFieldElement_1poly_field map:
+          From: Integer Ring
+          To:   Fraction Field of Univariate Polynomial Ring in x
+                over Rational Field
+        then
+          Isomorphism:
+          From: Fraction Field of Univariate Polynomial Ring in x
+                over Rational Field
+          To:   Rational function field in x over Rational Field
+>>> f.is_injective()
+True
+
+A coercion to the fraction field is injective:
+
+Python
+>>> from sage.all import *
+>>> R = ZpFM(Integer(3))                                                       # needs sage.rings.padics
+>>> R.fraction_field().coerce_map_from(R).is_injective()
+True
+
+NoZeroDivisors
+alias of Domains
+
+class ParentMethods
+Bases: object
+
+bracket(x, y)
+Return the Lie bracket \([x, y] = x y - y x\) of \(x\) and \(y\).
+
+INPUT:
+
+-
+x, y – elements of self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> F = AlgebrasWithBasis(QQ).example()
+>>> F
+An example of an algebra with basis:
+ the free algebra on the generators ('a', 'b', 'c') over Rational Field
+>>> a, b, c = F.algebra_generators()
+>>> F.bracket(a, b)
+B[word: ab] - B[word: ba]
+
+This measures the default of commutation between \(x\) and \(y\). \(F\) endowed with the bracket operation is a Lie algebra; in particular, it satisfies Jacobi’s identity:
+
+Python
+>>> from sage.all import *
+>>> (F.bracket(F.bracket(a,b), c) + F.bracket(F.bracket(b,c), a)      # needs sage.combinat sage.modules
+...  + F.bracket(F.bracket(c,a), b))
+0
+
+characteristic()
+Return the characteristic of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.characteristic()
+0
+>>> GF(Integer(19)).characteristic()
+19
+>>> Integers(Integer(8)).characteristic()
+8
+>>> Zp(Integer(5)).characteristic()                                            # needs sage.rings.padics
+0
+
+epsilon()
+Return the precision error of elements in this ring.
+
+Note
+
+This is not used anywhere inside the code base.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RDF.epsilon()
+2.220446049250313e-16
+>>> ComplexField(Integer(53)).epsilon()                                            # needs sage.rings.real_mpfr
+2.22044604925031e-16
+>>> RealField(Integer(10)).epsilon()                                               # needs sage.rings.real_mpfr
+0.0020
+
+For exact rings, zero is returned:
+
+Python
+>>> from sage.all import *
+>>> ZZ.epsilon()
+0
+
+This also works over derived rings:
+
+Python
+>>> from sage.all import *
+>>> RR['x'].epsilon()                                                     # needs sage.rings.real_mpfr
+2.22044604925031e-16
+>>> QQ['x'].epsilon()
+0
+
+For the symbolic ring, there is no reasonable answer:
+
+Python
+>>> from sage.all import *
+>>> SR.epsilon()                                                          # needs sage.symbolic
+Traceback (most recent call last):
+...
+NotImplementedError
+
+free_module(base=None, basis=None, map=True)
+Return a free module \(V\) over the specified subring together with maps to and from \(V\).
+
+The default implementation only supports the case that the base ring is the ring itself.
+
+INPUT:
+
+-
+base – a subring \(R\) so that this ring is isomorphic to a finite-rank free \(R\)-module \(V\)
+
+-
+basis – (optional) a basis for this ring over the base
+
+-
+map – boolean (default: True); whether to return \(R\)-linear maps to and from \(V\)
+
+OUTPUT: a finite-rank free \(R\)-module \(V\)
+
+-
+An \(R\)-module isomorphism from \(V\) to this ring (only included if map is True)
+
+-
+An \(R\)-module isomorphism from this ring to \(V\) (only included if map is True)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> R = QQ[['x']]; (x,) = R._first_ngens(1)
+>>> V, from_V, to_V = R.free_module(R)
+>>> v = to_V(Integer(1) + x); v
+(1 + x)
+>>> from_V(v)
+1 + x
+>>> W, from_W, to_W = R.free_module(R, basis=(Integer(1) - x))
+>>> W is V
+True
+>>> w = to_W(Integer(1) + x); w
+(1 - x^2)
+>>> from_W(w)
+1 + x + O(x^20)
+
+ideal(*args, **kwds)
+Create an ideal of this ring.
+
+INPUT:
+
+-
+an element or a list/tuple/sequence of elements, the generators
+
+-
+coerce – boolean (default: True); whether to first coerce the elements into this ring. This must be a keyword argument. Only set it to False if you are certain that each generator is already in the ring.
+
+-
+ideal_class – callable (default: self._ideal_class_()); this must be a keyword argument. A constructor for ideals, taking the ring as the first argument and then the generators. Usually a subclass of Ideal_generic or Ideal_nc.
+
+-
+Further named arguments (such as side in the case of non-commutative rings) are forwarded to the ideal class.
+
+The keyword side can be one of 'twosided', 'left', 'right'. It determines whether the resulting ideal is twosided, a left ideal or a right ideal.
+
+EXAMPLES:
+
+Matrix rings:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> MS = MatrixSpace(QQ, Integer(2), Integer(2))
+>>> MS.ideal(Integer(2))
+Twosided Ideal
+(
+  [2 0]
+  [0 2]
+)
+ of Full MatrixSpace of 2 by 2 dense matrices over Rational Field
+>>> MS.ideal([MS.gen(0), MS.gen(1)], side='right')
+Right Ideal
+(
+  [1 0]
+  [0 0],
+<BLANKLINE>
+  [0 1]
+  [0 0]
+)
+ of Full MatrixSpace of 2 by 2 dense matrices over Rational Field
+
+Polynomial rings:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> R.ideal(x,y)
+Ideal (x, y) of Multivariate Polynomial Ring in x, y over Rational Field
+>>> R.ideal(x+y**Integer(2))
+Ideal (y^2 + x) of Multivariate Polynomial Ring in x, y over Rational Field
+>>> R.ideal( [x**Integer(3),y**Integer(3)+x**Integer(3)] )
+Ideal (x^3, x^3 + y^3) of Multivariate Polynomial Ring in x, y over Rational Field
+
+Non-commutative rings:
+
+Python
+>>> from sage.all import *
+>>> A = SteenrodAlgebra(Integer(2))                                                # needs sage.combinat sage.modules
+>>> A.ideal(A.gen(1), A.gen(2)**Integer(2))                                                   # needs sage.combinat sage.modules
+Twosided Ideal (Sq(2), Sq(2,2)) of mod 2 Steenrod algebra, milnor basis
+>>> A.ideal(A.gen(1), A.gen(2)**Integer(2), side='left')                                      # needs sage.combinat sage.modules
+Left Ideal (Sq(2), Sq(2,2)) of mod 2 Steenrod algebra, milnor basis
+
+is_commutative()
+Return whether the ring is commutative.
+
+The answer is True only if the category is a sub-category of CommutativeRings.
+
+It is recommended to use instead R in Rings().Commutative().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = QuaternionAlgebra(QQ, -Integer(1), -Integer(1), names=('i', 'j', 'k',)); (i, j, k,) = Q._first_ngens(3)# needs sage.combinat sage.modules
+>>> Q.is_commutative()                                                    # needs sage.combinat sage.modules
+False
+
+is_field(proof=True)
+Return True if this ring is a field.
+
+INPUT:
+
+-
+proof – boolean (default: True); determines what to do in unknown cases
+
+ALGORITHM:
+
+If the parameter proof is set to True, the returned value is correct but the method might throw an error. Otherwise, if it is set to False, the method returns True if it can establish that self is a field and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.is_field()
+True
+>>> GF(Integer(9), 'a').is_field()                                                 # needs sage.rings.finite_rings
+True
+>>> ZZ.is_field()
+False
+>>> QQ['x'].is_field()
+False
+>>> Frac(QQ['x']).is_field()
+True
+
+This illustrates the use of the proof parameter:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['a, b']; (a, b,) = R._first_ngens(2)
+>>> S = R.quo((b**Integer(3)), names=('x', 'y',)); (x, y,) = S._first_ngens(2)# needs sage.libs.singular
+>>> S.is_field(proof=True)                                                # needs sage.libs.singular
+Traceback (most recent call last):
+...
+NotImplementedError
+>>> S.is_field(proof=False)                                               # needs sage.libs.singular
+False
+
+is_integral_domain(proof=True)
+Return True if this ring is an integral domain.
+
+INPUT:
+
+-
+proof – boolean (default: True); determine what to do in unknown cases
+
+ALGORITHM:
+
+If the parameter proof is set to True, the returned value is correct but the method might throw an error. Otherwise, if it is set to False, the method returns True if it can establish that self is an integral domain and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.is_integral_domain()
+True
+>>> ZZ.is_integral_domain()
+True
+>>> ZZ['x,y,z'].is_integral_domain()
+True
+>>> Integers(Integer(8)).is_integral_domain()
+False
+>>> Zp(Integer(7)).is_integral_domain()                                            # needs sage.rings.padics
+True
+>>> Qp(Integer(7)).is_integral_domain()                                            # needs sage.rings.padics
+True
+>>> R = QQ['a, b']; (a, b,) = R._first_ngens(2)
+>>> S = R.quo((b**Integer(3)), names=('x', 'y',)); (x, y,) = S._first_ngens(2)# needs sage.libs.singular
+>>> S.is_integral_domain()                                                # needs sage.libs.singular
+False
+>>> R = ZZ.quotient(ZZ.ideal(Integer(10))); R.is_integral_domain()
+False
+
+This illustrates the use of the proof parameter:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['a, b']; (a, b,) = R._first_ngens(2)
+>>> S = R.quo((b**Integer(3)), names=('x', 'y',)); (x, y,) = S._first_ngens(2)# needs sage.libs.singular
+>>> S.is_integral_domain(proof=True)                                      # needs sage.libs.singular
+Traceback (most recent call last):
+...
+NotImplementedError
+>>> S.is_integral_domain(proof=False)                                     # needs sage.libs.singular
+False
+
+is_integrally_closed()
+Return whether this ring is integrally closed.
+
+This is the default implementation that raises a NotImplementedError.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(189)*x + Integer(394), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K.order(Integer(2)*a)
+>>> R.is_integrally_closed()
+False
+>>> R
+Order of conductor 2 generated by 2*a in Number Field in a with defining polynomial x^2 + 189*x + 394
+>>> S = K.maximal_order(); S
+Maximal Order generated by a in Number Field in a with defining polynomial x^2 + 189*x + 394
+>>> S.is_integrally_closed()
+True
+
+is_noetherian()
+Return True if this ring is Noetherian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.is_noetherian()
+True
+>>> ZZ.is_noetherian()
+True
+
+is_prime_field()
+Return True if this ring is one of the prime fields \(\QQ\) or \(\GF{p}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.is_prime_field()
+True
+>>> GF(Integer(3)).is_prime_field()
+True
+>>> GF(Integer(9), 'a').is_prime_field()                                           # needs sage.rings.finite_rings
+False
+>>> ZZ.is_prime_field()
+False
+>>> QQ['x'].is_prime_field()
+False
+>>> Qp(Integer(19)).is_prime_field()                                               # needs sage.rings.padics
+False
+>>> R = PolynomialRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> S = R.quotient(x + Integer(16))
+>>> S.is_prime_field()
+True
+>>> S = R.quotient(x**Integer(2) - Integer(2))
+>>> S.is_prime_field()
+False
+>>> R = PolynomialRing(GF(Integer(5)), names=('x',)); (x,) = R._first_ngens(1)
+>>> S = R.quotient(x**Integer(2) + x + Integer(1))
+>>> S.is_field()
+True
+>>> S.is_prime_field()
+False
+>>> T = R.quotient(x - Integer(2))
+>>> T.is_prime_field()
+True
+
+We check that bug Issue #40426 is fixed:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(4))
+>>> A = K['x']; (x,) = A._first_ngens(1)
+>>> L = K.extension(x+Integer(1))
+>>> L.is_prime_field()
+False
+
+is_ring()
+Return True, since this in an object of the category of rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Parent(QQ,category=Rings()).is_ring()
+True
+
+is_subring(other)
+Return True if the canonical map from self to other is injective.
+
+This raises a NotImplementedError if not known.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ZZ.is_subring(QQ)
+True
+>>> ZZ.is_subring(GF(Integer(19)))
+False
+
+is_zero()
+Return True if this is the zero ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Integers(Integer(1)).is_zero()
+True
+>>> Integers(Integer(2)).is_zero()
+False
+>>> QQ.is_zero()
+False
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> R.quo(Integer(1)).is_zero()
+True
+>>> R = GF(Integer(101))['x']; (x,) = R._first_ngens(1)
+>>> R.quo(Integer(77)).is_zero()
+True
+>>> R.quo(x**Integer(2) + Integer(1)).is_zero()                                          # needs sage.libs.pari
+False
+
+localization(*args, **kwds)
+Return the localization of self.
+
+This only works for integral domains.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zmod(Integer(6))
+>>> R.localization((Integer(4)))
+Traceback (most recent call last):
+...
+TypeError: self must be an integral domain
+
+nilradical()
+Return the nilradical of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ['x,y'].nilradical()
+Ideal (0) of Multivariate Polynomial Ring in x, y over Rational Field
+
+See also
+
+nilradical()
+
+quo(I, names=None, **kwds)
+Quotient of a ring by a two-sided ideal.
+
+Note
+
+This is a synonym for quotient().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> MS = MatrixSpace(QQ, Integer(2))                                           # needs sage.modules
+>>> I = MS * MS.gens() * MS                                           # needs sage.modules
+
+MS is not an instance of Ring.
+
+However it is an instance of the parent class of the category of rings. The quotient method is inherited from there:
+
+Python
+>>> from sage.all import *
+>>> isinstance(MS, sage.rings.ring.Ring)                              # needs sage.modules
+False
+>>> isinstance(MS, Rings().parent_class)                              # needs sage.modules
+True
+>>> MS.quo(I, names=['a','b','c','d'])                                # needs sage.modules
+Quotient of Full MatrixSpace of 2 by 2 dense matrices
+ over Rational Field by the ideal
+(
+  [1 0]
+  [0 0],
+<BLANKLINE>
+  [0 1]
+  [0 0],
+<BLANKLINE>
+  [0 0]
+  [1 0],
+<BLANKLINE>
+  [0 0]
+  [0 1]
+)
+
+A test with a subclass of Ring:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.singular
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quo((x**Integer(2), y), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> S
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x^2, y)
+>>> S.gens()
+(a, 0)
+>>> a == b
+False
+
+quotient(I, names=None, **kwds)
+Quotient of a ring by a two-sided ideal.
+
+INPUT:
+
+-
+I – a twosided ideal of this ring
+
+-
+names – (optional) names of the generators of the quotient (if there are multiple generators, you can specify a single character string and the generators are named in sequence starting with 0).
+
+-
+further named arguments that may be passed to the quotient ring constructor.
+
+EXAMPLES:
+
+Usually, a ring inherits a method sage.rings.ring.Ring.quotient(). So, we need a bit of effort to make the following example work with the category framework:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> F = FreeAlgebra(QQ, names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3)
+>>> from sage.rings.noncommutative_ideals import Ideal_nc
+>>> from itertools import product
+>>> class PowerIdeal(Ideal_nc):
+...  def __init__(self, R, n):
+...      self._power = n
+...      Ideal_nc.__init__(self, R, [R.prod(m)
+...                                  for m in product(R.gens(), repeat=n)])
+...  def reduce(self, x):
+...      R = self.ring()
+...      return add([c*R(m) for m, c in x
+...                  if len(m) < self._power], R(Integer(0)))
+>>> I = PowerIdeal(F, Integer(3))
+>>> Q = Rings().parent_class.quotient(F, I); Q
+Quotient of Free Algebra on 3 generators (x, y, z) over Rational Field
+ by the ideal (x^3, x^2*y, x^2*z, x*y*x, x*y^2, x*y*z, x*z*x,
+               x*z*y, x*z^2, y*x^2, y*x*y, y*x*z, y^2*x, y^3,
+               y^2*z, y*z*x, y*z*y, y*z^2, z*x^2, z*x*y, z*x*z,
+               z*y*x, z*y^2, z*y*z, z^2*x, z^2*y, z^3)
+>>> Q.gen(0)
+xbar
+>>> Q.gen(1)
+ybar
+>>> Q.gen(2)
+zbar
+>>> Q.gen(0)*Q.gen(1)
+xbar*ybar
+>>> Q.gen(0)*Q.gen(1)*Q.gen(0)
+0
+
+An example with polynomial rings:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> I = R.ideal([Integer(4) + Integer(3)*x + x**Integer(2), Integer(1) + x**Integer(2)])
+>>> S = R.quotient(I, 'a')
+>>> S.gens()
+(a,)
+
+>>> # needs sage.libs.singular
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient((x**Integer(2), y), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> S
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x^2, y)
+>>> S.gens()
+(a, 0)
+>>> a == b
+False
+
+quotient_ring(I, names=None, **kwds)
+Quotient of a ring by a two-sided ideal.
+
+Note
+
+This is a synonym for quotient().
+
+INPUT:
+
+-
+I – an ideal of \(R\)
+
+-
+names – (optional) names of the generators of the quotient. (If there are multiple generators, you can specify a single character string and the generators are named in sequence starting with 0.)
+
+-
+further named arguments that may be passed to the quotient ring constructor.
+
+OUTPUT: R/I – the quotient ring of \(R\) by the ideal \(I\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> MS = MatrixSpace(QQ, Integer(2))                                           # needs sage.modules
+>>> I = MS * MS.gens() * MS                                           # needs sage.modules
+
+MS is not an instance of Ring, but it is an instance of the parent class of the category of rings. The quotient method is inherited from there:
+
+Python
+>>> from sage.all import *
+>>> isinstance(MS, sage.rings.ring.Ring)                              # needs sage.modules
+False
+>>> isinstance(MS, Rings().parent_class)                              # needs sage.modules
+True
+>>> MS.quotient_ring(I, names=['a','b','c','d'])                      # needs sage.modules
+Quotient of Full MatrixSpace of 2 by 2 dense matrices
+ over Rational Field by the ideal
+(
+  [1 0]
+  [0 0],
+<BLANKLINE>
+  [0 1]
+  [0 0],
+<BLANKLINE>
+  [0 0]
+  [1 0],
+<BLANKLINE>
+  [0 0]
+  [0 1]
+)
+
+A test with a subclass of Ring:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> I = R.ideal([Integer(4) + Integer(3)*x + x**Integer(2), Integer(1) + x**Integer(2)])
+>>> S = R.quotient_ring(I, 'a')
+>>> S.gens()
+(a,)
+
+>>> # needs sage.libs.singular
+>>> R = PolynomialRing(QQ,Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient_ring((x**Integer(2), y), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> S
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x^2, y)
+>>> S.gens()
+(a, 0)
+>>> a == b
+False
+
+random_element(*args)
+Return a random integer coerced into this ring.
+
+INPUT:
+
+-
+either no integer, one integer or two integers
+
+The integer is chosen uniformly from the closed interval [-2,2], [-a,a] or [a,b] according to the length of the input.
+
+ALGORITHM:
+
+This uses Python’s randint.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> -Integer(8) <= ZZ.random_element(Integer(8)) <= Integer(8)
+True
+>>> -Integer(8) <= QQ.random_element(Integer(8)) <= Integer(8)
+True
+>>> Integer(4) <= ZZ.random_element(Integer(4),Integer(12)) <= Integer(12)
+True
+
+unit_ideal()
+Return the unit ideal of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zp(Integer(7)).unit_ideal()                                                    # needs sage.rings.padics
+Principal ideal (1 + O(7^20)) of 7-adic Ring with capped relative precision 20
+
+zeta(n=2, all=False)
+Return a primitive n-th root of unity in self if there is one, or raise a ValueError otherwise.
+
+INPUT:
+
+-
+n – positive integer
+
+-
+all – boolean (default: False); whether to return a list of all primitive \(n\)-th roots of unity. If True, raise a ValueError if self is not an integral domain.
+
+OUTPUT: element of self of finite order
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> QQ.zeta()
+-1
+>>> QQ.zeta(Integer(1))
+1
+>>> CyclotomicField(Integer(6)).zeta(Integer(6))                                            # needs sage.rings.number_field
+zeta6
+>>> CyclotomicField(Integer(3)).zeta(Integer(3))                                            # needs sage.rings.number_field
+zeta3
+>>> CyclotomicField(Integer(3)).zeta(Integer(3)).multiplicative_order()                     # needs sage.rings.number_field
+3
+
+>>> # needs sage.rings.finite_rings
+>>> a = GF(Integer(7)).zeta(); a
+3
+>>> a.multiplicative_order()
+6
+>>> a = GF(Integer(49),'z').zeta(); a
+z
+>>> a.multiplicative_order()
+48
+>>> a = GF(Integer(49),'z').zeta(Integer(2)); a
+6
+>>> a.multiplicative_order()
+2
+
+>>> QQ.zeta(Integer(3))
+Traceback (most recent call last):
+...
+ValueError: no n-th root of unity in rational field
+>>> Zp(Integer(7), prec=Integer(8)).zeta()                                                  # needs sage.rings.padics
+3 + 4*7 + 6*7^2 + 3*7^3 + 2*7^5 + 6*7^6 + 2*7^7 + O(7^8)
+
+zeta_order()
+Return the order of the distinguished root of unity in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CyclotomicField(Integer(19)).zeta_order()                                      # needs sage.rings.number_field
+38
+>>> GF(Integer(19)).zeta_order()
+18
+>>> GF(Integer(5)**Integer(3),'a').zeta_order()                                              # needs sage.rings.finite_rings
+124
+>>> Zp(Integer(7), prec=Integer(8)).zeta_order()                                            # needs sage.rings.padics
+6
+
+class SubcategoryMethods
+Bases: object
+
+Division()
+Return the full subcategory of the division objects of self.
+
+A ring satisfies the division axiom if all nonzero elements have multiplicative inverses.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Rings().Division()
+Category of division rings
+>>> Rings().Commutative().Division()
+Category of fields
+
+NoZeroDivisors()
+Return the full subcategory of the objects of self having no nonzero zero divisors.
+
+A zero divisor in a ring \(R\) is an element \(x \in R\) such that there exists a nonzero element \(y \in R\) such that \(x \cdot y = 0\) or \(y \cdot x = 0\) (see Wikipedia article Zero_divisor).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Rings().NoZeroDivisors()
+Category of domains

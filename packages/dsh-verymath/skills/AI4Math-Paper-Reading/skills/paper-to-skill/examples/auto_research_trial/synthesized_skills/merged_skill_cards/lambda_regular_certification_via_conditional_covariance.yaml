@@ -1,0 +1,81 @@
+name: lambda_regular_certification_via_conditional_covariance
+zh_name: 通过条件协方差认证 lambda-regular 条件
+category: proof_pattern
+description: "EN: Certify a covariance regularity assumption by bounding the conditional covariance of Gaussian noise after observing a noisy random variable. ZH: 通过观测加噪随机变量后的高斯噪声条件协方差上界，认证 lambda-regular 正则性。"
+status: needs_review
+source:
+  paper_title: null
+  paper_md: examples/auto_research_trial/papers/uqQPyWFDhY/paper.md
+  source_blocks:
+    - lines 413-447
+    - lines 453-457
+    - lines 461-499
+  start_line: 413
+  end_line: 499
+input:
+  - candidate distribution
+  - Gaussian observation noise
+  - structural distribution class
+  - target regularity parameter
+output:
+  - lambda-regularity certificate
+  - conditional covariance operator-norm bound
+  - examples where the assumption holds
+assumptions:
+  - Conditioning is well-defined.
+  - The distribution is log-concave, subspace Gaussian, or bounded Gaussian-smoothed.
+  - Brascamp-Lieb or variance decomposition applies.
+core_steps:
+  - Write the conditional density of the Gaussian noise after observation.
+  - Bound directional conditional variance.
+  - Use Brascamp-Lieb for log-concave distributions when applicable.
+  - Use orthogonal decomposition for subspace Gaussian distributions.
+  - Use total variance decomposition for bounded Gaussian mixtures.
+  - Convert directional variance bounds into operator-norm covariance bounds.
+trigger_keywords:
+  - lambda-regular
+  - conditional covariance
+  - Brascamp-Lieb
+  - Gaussian mixture
+  - log-concave
+limitations:
+  - Specialized to Gaussian observation noise.
+  - The condition is nonstandard and should be reviewed before library promotion.
+mathematical_dependencies: []
+independent_verification:
+  status: not_run
+  checks: []
+failure_cases: []
+cross_problem_reuse:
+  status: not_run
+  cases: []
+promotion:
+  status: candidate
+  rationale: Existing extraction retained; no separate mathematical verification or reuse was recorded for this card.
+  unmet_requirements:
+    - Check theorem dependencies and the exact reusable statement.
+    - Record independent verification, actual reuse, and a failure boundary.
+quality:
+  reusability: 4
+  clarity: 4
+  generality: 4
+  verifiability: 4
+  agent_callability: 3
+  mathematical_risk: 4
+  total_score: 3.45
+synthesis:
+  cluster_id: C06
+  source_skill_ids:
+    - uqQPyWFDhY:lambda_regular_certification_via_conditional_covariance
+  source_papers:
+    - paper_id: uqQPyWFDhY
+      paper_md: examples/auto_research_trial/papers/uqQPyWFDhY/paper.md
+      start_line: 413
+      end_line: 499
+  merge_status: needs_human_review
+  generalization_notes:
+    - This card is currently best treated as an assumption-certification checklist.
+    - Quality scores are inherited from the single source card and have not been reassessed for synthesis.
+  conflicts_or_risks:
+    - The source paper's lambda-regular condition is specialized and may not transfer broadly.
+  conflict_resolutions: []

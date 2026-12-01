@@ -1,0 +1,188 @@
+Routines for computing special values of \(L\)-functions
+
+-
+gamma__exact() – exact values of the \(\Gamma\) function at integers and half-integers
+
+-
+zeta__exact() – exact values of the Riemann \(\zeta\) function at critical values
+
+-
+quadratic_L_function__exact() – exact values of the Dirichlet \(L\)-functions of quadratic characters at critical values
+
+-
+quadratic_L_function__numerical() – numerical values of the Dirichlet \(L\)-functions of quadratic characters in the domain of convergence
+
+sage.quadratic_forms.special_values.QuadraticBernoulliNumber(k, d)
+Compute \(k\)-th Bernoulli number for the primitive quadratic character associated to \(\chi(x) = \left(\frac{d}{x}\right)\).
+
+EXAMPLES:
+
+Let us create a list of some odd negative fundamental discriminants:
+
+Python
+>>> from sage.all import *
+>>> test_set = [d for d in srange(-Integer(163), -Integer(3), Integer(4))                                # needs sage.libs.pari
+...             if d.is_fundamental_discriminant()]
+
+In general, we have \(B_{1, \chi_d} = -2 h/w\) for odd negative fundamental discriminants:
+
+Python
+>>> from sage.all import *
+>>> all(QuadraticBernoulliNumber(Integer(1), d)                                        # needs sage.libs.pari
+...       == -len(BinaryQF_reduced_representatives(d))
+...     for d in test_set)
+True
+
+REFERENCES:
+
+-
+[Iwa1972], pp 7-16.
+
+sage.quadratic_forms.special_values.gamma__exact(n)
+Return the exact value of the \(\Gamma\) function at an integer or half-integer argument.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> gamma__exact(Integer(4))
+6
+>>> gamma__exact(Integer(3))
+2
+>>> gamma__exact(Integer(2))
+1
+>>> gamma__exact(Integer(1))
+1
+
+>>> # needs sage.symbolic
+>>> gamma__exact(Integer(1)/Integer(2))
+sqrt(pi)
+>>> gamma__exact(Integer(3)/Integer(2))
+1/2*sqrt(pi)
+>>> gamma__exact(Integer(5)/Integer(2))
+3/4*sqrt(pi)
+>>> gamma__exact(Integer(7)/Integer(2))
+15/8*sqrt(pi)
+
+>>> # needs sage.symbolic
+>>> gamma__exact(-Integer(1)/Integer(2))
+-2*sqrt(pi)
+>>> gamma__exact(-Integer(3)/Integer(2))
+4/3*sqrt(pi)
+>>> gamma__exact(-Integer(5)/Integer(2))
+-8/15*sqrt(pi)
+>>> gamma__exact(-Integer(7)/Integer(2))
+16/105*sqrt(pi)
+
+sage.quadratic_forms.special_values.quadratic_L_function__exact(n, d)
+Return the exact value of a quadratic twist of the Riemann Zeta function by \(\chi_d(x) = \left(\frac{d}{x}\right)\).
+
+The input \(n\) must be an integer which is a critical value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> quadratic_L_function__exact(Integer(1), -Integer(4))                                        # needs sage.libs.pari sage.symbolic
+1/4*pi
+>>> quadratic_L_function__exact(-Integer(4), -Integer(4))                                       # needs sage.libs.pari
+5/2
+>>> quadratic_L_function__exact(Integer(2), Integer(1))                                         # needs sage.libs.pari sage.symbolic
+1/6*pi^2
+
+REFERENCES:
+
+-
+[Iwa1972], pp 16-17, Special values of \(L(1-n, \chi)\) and \(L(n, \chi)\)
+
+-
+[IR1990]
+
+-
+[Was1997]
+
+sage.quadratic_forms.special_values.quadratic_L_function__numerical(n, d, num_terms=1000)
+Evaluate the Dirichlet \(L\)-function (for quadratic character) numerically (in a very naive way).
+
+EXAMPLES:
+
+First, let us test several values for a given character:
+
+Python
+>>> from sage.all import *
+>>> RR = RealField(Integer(100))
+>>> for i in range(Integer(5)):                                                        # needs sage.symbolic
+...     print("L({}, (-4/.)): {}".format(Integer(1)+Integer(2)*i,
+...             RR(quadratic_L_function__exact(Integer(1)+Integer(2)*i, -Integer(4)))
+...                - quadratic_L_function__numerical(RR(Integer(1)+Integer(2)*i), -Integer(4), Integer(10000))))
+L(1, (-4/.)): 0.000049999999500000024999996962707
+L(3, (-4/.)): 4.99999970000003...e-13
+L(5, (-4/.)): 4.99999922759382...e-21
+L(7, (-4/.)): ...e-29
+L(9, (-4/.)): ...e-29
+
+This procedure fails for negative special values, as the Dirichlet series does not converge here:
+
+Python
+>>> from sage.all import *
+>>> quadratic_L_function__numerical(-Integer(3), -Integer(4), Integer(10000))
+Traceback (most recent call last):
+...
+ValueError: the Dirichlet series does not converge here
+
+Test for several characters that the result agrees with the exact value, to a given accuracy
+
+Python
+>>> from sage.all import *
+>>> for d in range(-Integer(20),Integer(0)):            # long time (2s on sage.math 2014), needs sage.symbolic
+...     if abs(RR(quadratic_L_function__numerical(Integer(1), d, Integer(10000))
+...                - quadratic_L_function__exact(Integer(1), d))) > RealNumber('0.001'):
+...         print("We have a problem at d = {}: exact = {}, numerical = {}".format(d,
+...                   RR(quadratic_L_function__exact(Integer(1), d)),
+...                   RR(quadratic_L_function__numerical(Integer(1), d))))
+
+sage.quadratic_forms.special_values.zeta__exact(n)
+Return the exact value of the Riemann Zeta function.
+
+The argument \(n\) must be an integer which is a critical value, namely either positive even or negative odd.
+
+See for example [Iwa1972], p13, Special value of \(\zeta(2k)\)
+
+EXAMPLES:
+
+Let us test the accuracy for negative special values:
+
+Python
+>>> from sage.all import *
+>>> RR = RealField(Integer(100))
+>>> for i in range(Integer(1),Integer(10)):                                                     # needs sage.symbolic
+...     print("zeta({}): {}".format(Integer(1) - Integer(2)*i,
+...                                 RR(zeta__exact(Integer(1)-Integer(2)*i)) - zeta(RR(Integer(1)-Integer(2)*i))))
+zeta(-1): 0.00000000000000000000000000000
+zeta(-3): 0.00000000000000000000000000000
+zeta(-5): 0.00000000000000000000000000000
+zeta(-7): 0.00000000000000000000000000000
+zeta(-9): 0.00000000000000000000000000000
+zeta(-11): 0.00000000000000000000000000000
+zeta(-13): 0.00000000000000000000000000000
+zeta(-15): 0.00000000000000000000000000000
+zeta(-17): 0.00000000000000000000000000000
+
+Let us test the accuracy for positive special values:
+
+Python
+>>> from sage.all import *
+>>> all(abs(RR(zeta__exact(Integer(2)*i)) - zeta(RR(Integer(2)*i))) < Integer(10)**(-Integer(28))                 # needs sage.symbolic
+...     for i in range(Integer(1),Integer(10)))
+True
+
+REFERENCES:
+
+-
+[Iwa1972]
+
+-
+[IR1990]
+
+-
+[Was1997]

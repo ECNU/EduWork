@@ -1,0 +1,52 @@
+fricas: A general purpose computer algebra system
+
+Description
+
+FriCAS is a general purpose computer algebra system.
+
+License
+
+Modified BSD license.
+
+Upstream Contact
+
+http://fricas.sourceforge.net/
+
+Type
+
+optional
+
+Dependencies
+
+-
+ecl: An implementation of the Common Lisp language
+
+Version Information
+
+package-version.txt:
+
+1.3.12
+
+Equivalent System Packages
+
+Debian/Ubuntu
+$ sudo apt-get install fricas
+
+FreeBSD
+$ sudo pkg install math/fricas
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/fricas
+
+Homebrew
+$ brew install fricas
+
+MacPorts
+$ sudo port install fricas
+
+openSUSE
+$ sudo zypper install fricas
+
+See https://repology.org/project/fricas/versions
+
+If the system package is installed, ./configure will check if it can be used.

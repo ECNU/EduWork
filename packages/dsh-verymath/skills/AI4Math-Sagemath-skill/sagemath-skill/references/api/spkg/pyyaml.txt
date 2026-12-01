@@ -1,0 +1,42 @@
+pyyaml: YAML parser and emitter for Python
+
+Description
+
+YAML parser and emitter for Python
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/PyYAML/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+Version Information
+
+package-version.txt:
+
+6.0.3
+
+version_requirements.txt:
+
+PyYAML
+
+Equivalent System Packages
+
+(none known)

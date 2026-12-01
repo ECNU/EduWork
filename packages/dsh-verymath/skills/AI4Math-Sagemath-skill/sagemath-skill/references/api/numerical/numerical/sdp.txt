@@ -1,0 +1,880 @@
+Semidefinite Programming
+
+A semidefinite program (SDP) is an optimization problem (Wikipedia article Optimization_(mathematics)>) of the following form
+
+\[\begin{split}\min \sum_{i,j=1}^n C_{ij}X_{ij} & \qquad \text{(Dual problem)}\\ \text{Subject to:} & \sum_{i,j=1}^n A_{ijk}X_{ij} = b_k, \qquad k=1\dots m\\ &X \succeq 0\end{split}\]
+where the \(X_{ij}\), \(1 \leq i,j \leq n\) are \(n^2\) variables satisfying the symmetry conditions \(x_{ij} = x_{ji}\) for all \(i,j\), the \(C_{ij}=C_{ji}\), \(A_{ijk}=A_{kji}\) and \(b_k\) are real coefficients, and \(X\) is positive semidefinite, i.e., all the eigenvalues of \(X\) are nonnegative. The closely related dual problem of this one is the following, where we denote by \(A_k\) the matrix \((A_{kij})\) and by \(C\) the matrix \((C_{ij})\),
+
+\[\begin{split}\max \sum_k b_k x_k & \qquad \text{(Primal problem)}\\ \text{Subject to:} & \sum_k x_k A_k \preceq C.\end{split}\]
+Here \((x_1,...,x_m)\) is a vector of scalar variables. A wide variety of problems in optimization can be formulated in one of these two standard forms. Then, solvers are able to calculate an approximation to a solution. Here we refer to the latter problem as primal, and to the former problem as dual. The optimal value of the dual is always at least the optimal value of the primal, and usually (although not always) they are equal.
+
+For instance, suppose you want to maximize \(x_1 - x_0\) subject to
+
+\[\begin{split}\left( \begin{array}{cc} 1 & 2 \\ 2 & 3 \end{array} \right) x_0 + \left( \begin{array}{cc} 3 & 4 \\ 4 & 5 \end{array} \right) x_1 \preceq \left( \begin{array}{cc} 5 & 6 \\ 6 & 7 \end{array} \right),\quad \left( \begin{array}{cc} 1 & 1 \\ 1 & 1 \end{array} \right) x_0 + \left( \begin{array}{cc} 2 & 2 \\ 2 & 2 \end{array} \right) x_1 \preceq \left( \begin{array}{cc} 3 & 3 \\ 3 & 3 \end{array} \right), \quad x_0\geq 0, x_1\geq 0.\end{split}\]
+An SDP can give you an answer to the problem above. Here is how it’s done:
+
+-
+You have to create an instance of SemidefiniteProgram.
+
+-
+Create a dictionary \(x\) of integer variables via new_variable(), for example doing x=p.new_variable() if p is the name of the SDP instance.
+
+-
+Add those two matrix inequalities as inequality constraints via add_constraint().
+
+-
+Add another matrix inequality to specify nonnegativity of \(x\).
+
+-
+Specify the objective function via set_objective(). In our case it is \(x_1 - x_0\). If it is a pure constraint satisfaction problem, specify it as None.
+
+-
+To check if everything is set up correctly, you can print the problem via show.
+
+-
+Solve it and print the solution.
+
+The following example shows all these steps:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(1)] - x[Integer(0)])
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('2.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> c1 = matrix([[RealNumber('1.0'), Integer(0)],[Integer(0),Integer(0)]],sparse=True)
+>>> c2 = matrix([[RealNumber('0.0'), Integer(0)],[Integer(0),Integer(1)]],sparse=True)
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a3)
+>>> p.add_constraint(b1*x[Integer(0)] + b2*x[Integer(1)] <= b3)
+>>> p.add_constraint(c1*x[Integer(0)] + c2*x[Integer(1)] >= matrix.zero(Integer(2),Integer(2),sparse=True))
+
+>>> # needs cvxopt
+>>> p.solver_parameter("show_progress", True)
+>>> opt = p.solve()
+    pcost       dcost       gap    pres   dres   k/t
+0: ...
+...
+Optimal solution found.
+>>> print('Objective Value: {}'.format(N(opt,Integer(3))))
+Objective Value: 1.0
+>>> [N(x, Integer(3)) for x in sorted(p.get_values(x).values())]
+[3.0e-8, 1.0]
+>>> p.show()
+Maximization:
+  x_0 - x_1
+Constraints:
+  constraint_0: [3.0 4.0][4.0 5.0]x_0 + [1.0 2.0][2.0 3.0]x_1 <=  [5.0 6.0][6.0 7.0]
+  constraint_1: [2.0 2.0][2.0 2.0]x_0 + [1.0 1.0][1.0 1.0]x_1 <=  [3.0 3.0][3.0 3.0]
+  constraint_2: [ 0.0  0.0][ 0.0 -1.0]x_0 + [-1.0  0.0][ 0.0  0.0]x_1 <=  [0 0][0 0]
+Variables:
+   x_0,  x_1
+
+Most solvers, e.g. the default Sage SDP solver CVXOPT, solve simultaneously the pair of primal and dual problems. Thus we can get the optimizer \(X\) of the dual problem as follows, as diagonal blocks, one per each constraint, via dual_variable(). E.g.:
+
+Python
+>>> from sage.all import *
+>>> p.dual_variable(Integer(1))  # rel tol 2e-03                                           # needs cvxopt
+[ 85555.0 -85555.0]
+[-85555.0  85555.0]
+
+We can see that the optimal value of the dual is equal (up to numerical noise) to \(opt\).:
+
+Python
+>>> from sage.all import *
+>>> opt - ((p.dual_variable(Integer(0))*a3).trace()  # tol 8e-08                           # needs cvxopt
+...        + (p.dual_variable(Integer(1))*b3).trace())
+0.0
+
+Dual variable blocks at optimality are orthogonal to “slack variables”, that is, matrices \(C-\sum_k x_k A_k\), cf. (Primal problem) above, available via slack(). E.g.:
+
+Python
+>>> from sage.all import *
+>>> (p.slack(Integer(0))*p.dual_variable(Integer(0))).trace()  # tol 2e-07                          # needs cvxopt
+0.0
+
+More interesting example, the Lovasz theta of the 7-gon:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> c = graphs.CycleGraph(Integer(7))
+>>> c2 = c.distance_graph(Integer(2)).adjacency_matrix()
+>>> c3 = c.distance_graph(Integer(3)).adjacency_matrix()
+>>> p = SemidefiniteProgram(names=('y',)); (y,) = p._first_ngens(1)
+>>> p.add_constraint((Integer(1)/Integer(7))*matrix.identity(Integer(7))>=-y[Integer(0)]*c2-y[Integer(1)]*c3)
+>>> p.set_objective(y[Integer(0)]*(c2**Integer(2)).trace()+y[Integer(1)]*(c3**Integer(2)).trace())
+>>> x = p.solve(); x + Integer(1)                                                          # needs cvxopt
+3.31766...
+
+Unlike in the previous example, the slack variable is very far from 0:
+
+Python
+>>> from sage.all import *
+>>> p.slack(Integer(0)).trace()   # tol 1e-14                                              # needs cvxopt sage.graphs
+1.0
+
+The default CVXOPT backend computes with the Real Double Field, for example:
+
+Python
+>>> from sage.all import *
+>>> # needs cvxopt
+>>> p = SemidefiniteProgram(solver='cvxopt')
+>>> p.base_ring()
+Real Double Field
+>>> x = p.new_variable()
+>>> RealNumber('0.5') + Integer(3)/Integer(2)*x[Integer(1)]
+0.5 + 1.5*x_0
+
+For representing an SDP with exact data, there is another backend:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.matrix_sdp_backend import MatrixSDPBackend
+>>> p = SemidefiniteProgram(solver=MatrixSDPBackend, base_ring=QQ)
+>>> p.base_ring()
+Rational Field
+>>> x = p.new_variable()
+>>> Integer(1)/Integer(2) + Integer(3)/Integer(2) * x[Integer(1)]
+1/2 + 3/2*x_0
+
+Linear Variables and Expressions
+
+To make your code more readable, you can construct SDPVariable objects that can be arbitrarily named and indexed. Internally, this is then translated back to the \(x_i\) variables. For example:
+
+Python
+>>> from sage.all import *
+>>> sdp = SemidefiniteProgram(names=('a', 'b',)); (a, b,) = sdp._first_ngens(2)
+>>> a
+SDPVariable
+>>> Integer(5) + a[Integer(1)] + Integer(2)*b[Integer(3)]
+5 + x_0 + 2*x_1
+
+Indices can be any object, not necessarily integers. Multi-indices are also allowed:
+
+Python
+>>> from sage.all import *
+>>> a[Integer(4), 'string', QQ]
+x_2
+>>> a[Integer(4), 'string', QQ] - Integer(7)*b[Integer(2)]
+x_2 - 7*x_3
+>>> sdp.show()
+Maximization:
+<BLANKLINE>
+Constraints:
+Variables:
+  a[1],  b[3],  a[(4, 'string', Rational Field)],  b[2]
+
+Index of functions and methods
+
+Below are listed the methods of SemidefiniteProgram. This module also implements the SDPSolverException exception, as well as the SDPVariable class.
+
+add_constraint()
+
+Add a constraint to the SemidefiniteProgram
+
+base_ring()
+
+Return the base ring
+
+dual_variable()
+
+Return optimal dual variable block
+
+get_backend()
+
+Return the backend instance used
+
+get_values()
+
+Return values found by the previous call to solve()
+
+linear_constraints_parent()
+
+Return the parent for all linear constraints
+
+linear_function()
+
+Construct a new linear function
+
+linear_functions_parent()
+
+Return the parent for all linear functions
+
+new_variable()
+
+Return an instance of SDPVariable associated to the SemidefiniteProgram
+
+number_of_constraints()
+
+Return the number of constraints assigned so far
+
+number_of_variables()
+
+Return the number of variables used so far
+
+set_objective()
+
+Set the objective of the SemidefiniteProgram
+
+set_problem_name()
+
+Set the name of the SemidefiniteProgram
+
+slack()
+
+Return the slack variable block at the optimum
+
+show()
+
+Display the SemidefiniteProgram in a human-readable way
+
+solve()
+
+Solve the SemidefiniteProgram
+
+solver_parameter()
+
+Return or define a solver parameter
+
+sum()
+
+Efficiently compute the sum of a sequence of LinearFunction elements
+
+AUTHORS:
+
+-
+Ingolfur Edvardsson (2014/08): added extension for exact computation
+
+-
+Dima Pasechnik (2014-) : supervision, minor fixes, duality
+
+exception sage.numerical.sdp.SDPSolverException
+Bases: RuntimeError
+
+Exception raised when the solver fails.
+
+SDPSolverException is the exception raised when the solver fails.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.sdp import SDPSolverException
+>>> SDPSolverException("Error")
+SDPSolverException('Error'...)
+
+class sage.numerical.sdp.SDPVariable
+Bases: Element
+
+SDPVariable is a variable used by the class SemidefiniteProgram.
+
+Warning
+
+You should not instantiate this class directly. Instead, use SemidefiniteProgram.new_variable().
+
+items()
+Return the pairs (keys,value) contained in the dictionary.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> v = p.new_variable()
+>>> p.set_objective(v[Integer(0)] + v[Integer(1)])
+>>> sorted(v.items())
+[(0, x_0), (1, x_1)]
+
+keys()
+Return the keys already defined in the dictionary.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> v = p.new_variable()
+>>> p.set_objective(v[Integer(0)] + v[Integer(1)])
+>>> sorted(v.keys())
+[0, 1]
+
+values()
+Return the symbolic variables associated to the current dictionary.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> v = p.new_variable()
+>>> p.set_objective(v[Integer(0)] + v[Integer(1)])
+>>> sorted(v.values(), key=str)
+[x_0, x_1]
+
+class sage.numerical.sdp.SDPVariableParent
+Bases: Parent
+
+Parent for SDPVariable.
+
+Warning
+
+This class is for internal use. You should not instantiate it yourself. Use SemidefiniteProgram.new_variable() to generate sdp variables.
+
+Element
+alias of SDPVariable
+
+class sage.numerical.sdp.SemidefiniteProgram
+Bases: SageObject
+
+The SemidefiniteProgram class is the link between Sage, semidefinite programming (SDP) and semidefinite programming solvers.
+
+A Semidefinite Programming (SDP) consists of variables, linear constraints on these variables, and an objective function which is to be maximised or minimised under these constraints.
+
+See the Wikipedia article Semidefinite_programming for further information on semidefinite programming, and the SDP module for its use in Sage.
+
+INPUT:
+
+-
+solver – selects a solver:
+
+-
+CVXOPT (solver="CVXOPT"). See the CVXOPT website.
+
+-
+If solver=None (default), the default solver is used (see default_sdp_solver())
+
+-
+maximization
+
+-
+When set to True (default), the SemidefiniteProgram is defined as a maximization.
+
+-
+When set to False, the SemidefiniteProgram is defined as a minimization.
+
+See also
+
+-
+default_sdp_solver() – returns/sets the default SDP solver
+
+EXAMPLES:
+
+Computation of a basic Semidefinite Program:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(maximization=False)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(0)] - x[Integer(1)])
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('2.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a3)
+>>> p.add_constraint(b1*x[Integer(0)] + b2*x[Integer(1)] <= b3)
+>>> N(p.solve(), Integer(2))                                                          # needs cvxopt
+-3.0
+
+add_constraint(linear_function, name=None)
+Add a constraint to the SemidefiniteProgram.
+
+INPUT:
+
+-
+linear_function – two different types of arguments are possible:
+
+-
+A linear function. In this case, arguments min or max have to be specified.
+
+-
+A linear constraint of the form A<=B, A>=B, A<=B<=C, A>=B>=C or A==B. In this case, arguments min and max will be ignored.
+
+-
+name – a name for the constraint
+
+EXAMPLES:
+
+Let’s solve the following semidefinite program:
+
+\[\begin{split}\begin{aligned} \text{maximize} &\qquad x + 5y \qquad \\ \text{subject to} &\qquad \left( \begin{array}{cc} 1 & 2 \\ 2 & 3 \end{array} \right) x + \left( \begin{array}{cc} 1 & 1 \\ 1 & 1 \end{array} \right) y \preceq \left( \begin{array}{cc} 1 & -1 \\ -1 & 1 \end{array} \right) \end{aligned}\end{split}\]
+This SDP can be solved as follows:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(maximization=True)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(1)] + Integer(5)*x[Integer(2)])
+>>> a1 = matrix([[Integer(1),Integer(2)],[Integer(2),Integer(3)]])
+>>> a2 = matrix([[Integer(1),Integer(1)],[Integer(1),Integer(1)]])
+>>> a3 = matrix([[Integer(1),-Integer(1)],[-Integer(1),Integer(1)]])
+>>> p.add_constraint(a1*x[Integer(1)] + a2*x[Integer(2)] <= a3)
+>>> N(p.solve(), digits=Integer(3))                                                # needs cvxopt
+16.2
+
+One can also define double-bounds or equality using the symbol >= or ==:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(maximization=True)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(1)] + Integer(5)*x[Integer(2)])
+>>> a1 = matrix([[Integer(1),Integer(2)],[Integer(2),Integer(3)]])
+>>> a2 = matrix([[Integer(1),Integer(1)],[Integer(1),Integer(1)]])
+>>> a3 = matrix([[Integer(1),-Integer(1)],[-Integer(1),Integer(1)]])
+>>> p.add_constraint(a3 >= a1*x[Integer(1)] + a2*x[Integer(2)])
+>>> N(p.solve(), digits=Integer(3))                                                # needs cvxopt
+16.2
+
+base_ring()
+Return the base ring.
+
+OUTPUT: a ring. The coefficients that the chosen solver supports
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(solver='cvxopt')
+>>> p.base_ring()
+Real Double Field
+
+dual_variable(i, sparse=False)
+The \(i\)-th dual variable.
+
+Available after self.solve() is called, otherwise the result is undefined.
+
+INPUT:
+
+-
+index – integer; the constraint’s id
+
+OUTPUT: the matrix of the \(i\)-th dual variable
+
+EXAMPLES:
+
+Dual objective value is the same as the primal one:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(maximization=False)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(0)] - x[Integer(1)])
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('2.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a3)
+>>> p.add_constraint(b1*x[Integer(0)] + b2*x[Integer(1)] <= b3)
+
+>>> # needs cvxopt
+>>> p.solve()                                                              # tol 1e-08
+-3.0
+>>> x = p.get_values(x).values()
+>>> -(a3*p.dual_variable(Integer(0))).trace() - (b3*p.dual_variable(Integer(1))).trace()     # tol 1e-07
+-3.0
+
+Dual variable is orthogonal to the slack
+
+Python
+>>> from sage.all import *
+>>> # needs cvxopt
+>>> g = sum((p.slack(j)*p.dual_variable(j)).trace() for j in range(Integer(2))); g  # tol 1.2e-08
+0.0
+
+gen(i)
+Return the linear variable \(x_i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sdp = SemidefiniteProgram()
+>>> sdp.gen(Integer(0))
+x_0
+>>> [sdp.gen(i) for i in range(Integer(10))]
+[x_0, x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8, x_9]
+
+get_backend()
+Return the backend instance used.
+
+This might be useful when access to additional functions provided by the backend is needed.
+
+EXAMPLES:
+
+This example prints a matrix coefficient:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(solver='cvxopt')
+>>> x = p.new_variable()
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a1)
+>>> b = p.get_backend()
+>>> b.get_matrix()[Integer(0)][Integer(0)]
+(
+    [-1.0 -2.0]
+-1, [-2.0 -3.0]
+)
+
+get_values(*lists)
+Return values found by the previous call to solve().
+
+INPUT:
+
+-
+Any instance of SDPVariable (or one of its elements), or lists of them.
+
+OUTPUT:
+
+-
+Each instance of SDPVariable is replaced by a dictionary containing the numerical values found for each corresponding variable in the instance.
+
+-
+Each element of an instance of a SDPVariable is replaced by its corresponding numerical value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(solver = "cvxopt", maximization = False)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(3)] - x[Integer(5)])
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('2.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(3)] + a2*x[Integer(5)] <= a3)
+>>> p.add_constraint(b1*x[Integer(3)] + b2*x[Integer(5)] <= b3)
+>>> N(p.solve(), Integer(3))                                                       # needs cvxopt
+-3.0
+
+To return the optimal value of x[3]:
+
+Python
+>>> from sage.all import *
+>>> N(p.get_values(x[Integer(3)]),Integer(3))                                               # needs cvxopt
+-1.0
+
+To get a dictionary identical to x containing optimal values for the corresponding variables
+
+Python
+>>> from sage.all import *
+>>> x_sol = p.get_values(x)                                               # needs cvxopt
+>>> sorted(x_sol)                                                         # needs cvxopt
+[3, 5]
+
+linear_constraints_parent()
+Return the parent for all linear constraints.
+
+See linear_functions for more details.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> p.linear_constraints_parent()
+Linear constraints over Real Double Field
+
+linear_function(x)
+Construct a new linear function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> p.linear_function({Integer(0):Integer(1)})
+x_0
+
+linear_functions_parent()
+Return the parent for all linear functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> p.linear_functions_parent()
+Linear functions over Real Double Field
+
+new_variable(name='')
+Return an instance of SDPVariable associated to the current instance of SemidefiniteProgram.
+
+A new variable x is defined by:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> x = p.new_variable()
+
+It behaves exactly as an usual dictionary would. It can use any key argument you may like, as x[5] or x["b"], and has methods items() and keys().
+
+INPUT:
+
+-
+dim – integer; defines the dimension of the dictionary If x has dimension \(2\), its fields will be of the form x[key1][key2]. Deprecated.
+
+-
+name – string; associates a name to the variable
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> x = p.new_variable()
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a1*x[Integer(3)] <= Integer(0))
+>>> p.show()
+Maximization:
+<BLANKLINE>
+Constraints:
+  constraint_0: [1.0 2.0][2.0 3.0]x_0 + [1.0 2.0][2.0 3.0]x_1 <=  [0 0][0 0]
+Variables:
+   x_0,  x_1
+
+number_of_constraints()
+Return the number of constraints assigned so far.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(solver = "cvxopt")
+>>> x = p.new_variable()
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('2.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a3)
+>>> p.add_constraint(b1*x[Integer(0)] + b2*x[Integer(1)] <= b3)
+>>> p.add_constraint(b1*x[Integer(0)] + a2*x[Integer(1)] <= b3)
+>>> p.number_of_constraints()
+3
+
+number_of_variables()
+Return the number of variables used so far.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> a = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> p.add_constraint(a*p[Integer(0)] - a*p[Integer(2)] <=  Integer(2)*a*p[Integer(4)]  )
+>>> p.number_of_variables()
+3
+
+set_objective(obj)
+Set the objective of the SemidefiniteProgram.
+
+INPUT:
+
+-
+obj – a semidefinite function to be optimized (can also be set to None or 0 when just looking for a feasible solution)
+
+EXAMPLES:
+
+Let’s solve the following semidefinite program:
+
+\[\begin{split}\begin{aligned} \text{maximize} &\qquad x + 5y \qquad \\ \text{subject to} &\qquad \left( \begin{array}{cc} 1 & 2 \\ 2 & 3 \end{array} \right) x + \left( \begin{array}{cc} 1 & 1 \\ 1 & 1 \end{array} \right) y \preceq \left( \begin{array}{cc} 1 & -1 \\ -1 & 1 \end{array} \right) \end{aligned}\end{split}\]
+This SDP can be solved as follows:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(maximization=True)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(1)] + Integer(5)*x[Integer(2)])
+>>> a1 = matrix([[Integer(1),Integer(2)],[Integer(2),Integer(3)]])
+>>> a2 = matrix([[Integer(1),Integer(1)],[Integer(1),Integer(1)]])
+>>> a3 = matrix([[Integer(1),-Integer(1)],[-Integer(1),Integer(1)]])
+>>> p.add_constraint(a1*x[Integer(1)] + a2*x[Integer(2)] <= a3)
+>>> N(p.solve(), digits=Integer(3))                                                # needs cvxopt
+16.2
+>>> p.set_objective(None)
+>>> _ = p.solve()                                                         # needs cvxopt
+
+set_problem_name(name)
+Set the name of the SemidefiniteProgram.
+
+INPUT:
+
+-
+name – string representing the name of the SemidefiniteProgram
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> p.set_problem_name("Test program")
+>>> p
+Semidefinite Program "Test program" ( maximization, 0 variables, 0 constraints )
+
+show()
+Display the SemidefiniteProgram in a human-readable way.
+
+EXAMPLES:
+
+When constraints and variables have names
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> x = p.new_variable(name='hihi')
+>>> a1 = matrix([[Integer(1),Integer(2)],[Integer(2),Integer(3)]])
+>>> a2 = matrix([[Integer(2),Integer(3)],[Integer(3),Integer(4)]])
+>>> a3 = matrix([[Integer(3),Integer(4)],[Integer(4),Integer(5)]])
+>>> p.set_objective(x[Integer(0)] - x[Integer(1)])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)]<= a3)
+>>> p.show()
+Maximization:
+  hihi[0] - hihi[1]
+Constraints:
+  constraint_0: [1.0 2.0][2.0 3.0]hihi[0] + [2.0 3.0][3.0 4.0]hihi[1] <=  [3.0 4.0][4.0 5.0]
+Variables:
+   hihi[0],  hihi[1]
+
+slack(i, sparse=False)
+Slack of the \(i\)-th constraint.
+
+Available after self.solve() is called, otherwise the result is undefined.
+
+INPUT:
+
+-
+index – integer; the constraint’s id
+
+OUTPUT: the matrix of the slack of the \(i\)-th constraint
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram(maximization = False)
+>>> x = p.new_variable()
+>>> p.set_objective(x[Integer(0)] - x[Integer(1)])
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('5.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('2.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a3)
+>>> p.add_constraint(b1*x[Integer(0)] + b2*x[Integer(1)] <= b3)
+
+>>> # needs cvxopt
+>>> p.solve()                         # tol 1e-08
+-3.0
+>>> B1 = p.slack(Integer(1)); B1               # tol 1e-08
+[0.0 0.0]
+[0.0 0.0]
+>>> B1.is_positive_definite()
+True
+>>> x = sorted(p.get_values(x).values())
+>>> x[Integer(0)]*b1 + x[Integer(1)]*b2 - b3 + B1       # tol 1e-09
+[0.0 0.0]
+[0.0 0.0]
+
+solve(objective_only=False)
+Solve the SemidefiniteProgram.
+
+INPUT:
+
+-
+objective_only – boolean:
+
+-
+when set to True, only the objective function is returned
+
+-
+when set to False (default), the optimal numerical values are stored (takes computational time)
+
+OUTPUT: the optimal value taken by the objective function
+
+solver_parameter(name, value=None)
+Return or define a solver parameter.
+
+The solver parameters are by essence solver-specific, which means their meaning heavily depends on the solver used.
+
+(If you do not know which solver you are using, then you are using CVXOPT).
+
+INPUT:
+
+-
+name – string; the parameter
+
+-
+value – the parameter’s value if it is to be defined, or None (default) to obtain its current value
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs cvxopt
+>>> p = SemidefiniteProgram(solver='cvxopt',
+...                             maximization=False, names=('x',)); (x,) = p._first_ngens(1)
+>>> p.solver_parameter("show_progress", True)
+>>> p.solver_parameter("show_progress")
+True
+>>> p.set_objective(x[Integer(0)] - x[Integer(1)])
+>>> a1 = matrix([[Integer(1), RealNumber('2.')], [RealNumber('2.'), RealNumber('3.')]])
+>>> a2 = matrix([[Integer(3), RealNumber('4.')], [RealNumber('4.'), RealNumber('2.')]])
+>>> a3 = matrix([[Integer(5), RealNumber('6.')], [RealNumber('6.'), RealNumber('7.')]])
+>>> b1 = matrix([[Integer(1), RealNumber('1.')], [RealNumber('1.'), RealNumber('1.')]])
+>>> b2 = matrix([[Integer(2), RealNumber('2.')], [RealNumber('2.'), RealNumber('1.')]])
+>>> b3 = matrix([[Integer(3), RealNumber('3.')], [RealNumber('3.'), RealNumber('3.')]])
+>>> p.add_constraint(a1*x[Integer(0)] + a2*x[Integer(1)] <= a3)
+>>> p.add_constraint(b1*x[Integer(0)] + b2*x[Integer(1)] <= b3)
+>>> N(p.solve(), Integer(4))
+     pcost       dcost       gap    pres   dres   k/t
+ 0:  1...
+...
+Optimal solution found.
+-11.
+
+sum(L)
+Efficiently compute the sum of a sequence of LinearFunction elements.
+
+INPUT:
+
+-
+L – list of LinearFunction instances
+
+Note
+
+The use of the regular sum function is not recommended as it is much less efficient than this one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = SemidefiniteProgram()
+>>> v = p.new_variable()
+
+The following command:
+
+Python
+>>> from sage.all import *
+>>> s = p.sum(v[i] for i in range(Integer(90)))
+
+is much more efficient than:
+
+Python
+>>> from sage.all import *
+>>> s = sum(v[i] for i in range(Integer(90)))

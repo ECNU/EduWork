@@ -1,0 +1,76 @@
+flint: Fast Library for Number Theory
+
+Description
+
+FLINT is a C library for doing number theory, maintained by Fredrik Johansson.
+
+Website: http://www.flintlib.org
+
+License
+
+FLINT is licensed GPL v2+.
+
+Upstream Contact
+
+-
+flint-devel Gougle Group (http://groups.google.co.uk/group/flint-devel)
+
+-
+Fredrik Johansson
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+mpfr: Multiple-precision floating-point computations with correct rounding
+
+Version Information
+
+package-version.txt:
+
+3.4.0
+
+Equivalent System Packages
+
+Alpine
+$ apk add flint-dev
+
+conda-forge
+$ conda install libflint
+
+Debian/Ubuntu
+$ sudo apt-get install libflint-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install flint flint-devel
+
+FreeBSD
+$ sudo pkg install math/flint2
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/flint\[ntl\]
+
+Homebrew
+$ brew install flint
+
+MacPorts
+$ sudo port install flint
+
+Nixpkgs
+$ nix-env --install flint
+
+openSUSE
+$ sudo zypper install flint-devel
+
+Void Linux
+$ sudo xbps-install flintlib-devel
+
+See https://repology.org/project/flint/versions
+
+If the system package is installed, ./configure will check if it can be used.

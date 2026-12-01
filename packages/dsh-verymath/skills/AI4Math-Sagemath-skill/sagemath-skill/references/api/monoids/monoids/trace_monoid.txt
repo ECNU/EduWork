@@ -1,0 +1,457 @@
+Module of trace monoids (free partially commutative monoids).
+
+EXAMPLES:
+
+We first create a trace monoid:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3); M
+Trace monoid on 3 generators ([a], [b], [c]) with independence relation {{a, c}}
+
+Different elements can be equal because of the partially commutative multiplication:
+
+Python
+>>> from sage.all import *
+>>> c * a * b == a * c * b
+True
+
+We check that it is a monoid:
+
+Python
+>>> from sage.all import *
+>>> M in Monoids()
+True
+
+REFERENCES:
+
+-
+Wikipedia article Trace_monoid
+
+-
+https://ncatlab.org/nlab/show/trace+monoid
+
+AUTHORS:
+
+-
+Pavlo Tokariev (2019-05-31): initial version
+
+class sage.monoids.trace_monoid.TraceMonoid(M, I, names)
+Bases: UniqueRepresentation, Monoid_class
+
+Return a free partially commuting monoid (trace monoid) on \(n\) generators over independence relation \(I\).
+
+We construct a trace monoid by specifying:
+
+-
+a free monoid and independence relation
+
+-
+or generator names and independence relation, FreeMonoid is constructed automatically then.
+
+INPUT:
+
+-
+M – a free monoid
+
+-
+I – commutation relation between generators (or their names if the names are given)
+
+-
+names – names of generators
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> F = TraceMonoid(names=('a', 'b', 'c'), I={('a','c'), ('c','a')}); F
+Trace monoid on 3 generators ([a], [b], [c]) with independence relation {{a, c}}
+>>> x = F.gens()
+>>> x[Integer(0)]*x[Integer(1)]**Integer(5) * (x[Integer(0)]*x[Integer(2)])
+[a*b^5*a*c]
+
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3)
+>>> latex(M)
+\langle a, b, c \mid ac=ca \rangle
+
+Element
+alias of TraceMonoidElement
+
+cardinality()
+Return the cardinality of self, which is infinite except for the trivial monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3)
+>>> M.cardinality()
++Infinity
+
+dependence()
+Return dependence relation over the monoid.
+
+OUTPUT: set of non-commuting generator pairs
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3)
+>>> sorted(M.dependence())
+[(a, a), (a, b), (b, a), (b, b), (b, c), (c, b), (c, c)]
+
+dependence_graph()
+Return graph of dependence relation.
+
+OUTPUT: dependence graph with generators as vertices
+
+dependence_polynomial(t=None)
+Return dependence polynomial.
+
+The polynomial is defined as follows: \(\sum{i}{(-1)^i c_i t^i}\), where \(c_i\) equals to number of full subgraphs of size \(i\) in the independence graph.
+
+OUTPUT: a rational function in t with coefficients in the integer ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> M.dependence_polynomial()                                             # needs sage.graphs
+1/(2*t^2 - 4*t + 1)
+
+gen(i=0)
+Return the \(i\)-th generator of the monoid.
+
+INPUT:
+
+-
+i – integer (default: 0)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3)
+>>> M.gen(Integer(1))
+[b]
+>>> M.gen(Integer(4))
+Traceback (most recent call last):
+...
+IndexError: argument i (= 4) must be between 0 and 2
+
+independence()
+Return independence relation over the monoid.
+
+OUTPUT: set of commuting generator pairs
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> F = FreeMonoid(names=('a', 'b', 'c',)); (a, b, c,) = F._first_ngens(3)
+>>> I = frozenset(((a,c), (c,a)))
+>>> M = TraceMonoid(F, I=I, names=('ac', 'bc', 'cc',)); (ac, bc, cc,) = M._first_ngens(3)
+>>> M.independence() == frozenset([frozenset([a,c])])
+True
+
+independence_graph()
+Return the digraph of independence relations.
+
+OUTPUT: independence graph with generators as vertices
+
+ngens()
+Return the number of generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3)
+>>> M.ngens()
+3
+
+number_of_words(length)
+Return number of unique words of defined length.
+
+INPUT:
+
+-
+length – integer; defines size of words what number should be computed
+
+OUTPUT: words number as integer
+
+EXAMPLES:
+
+Get number of words of size 3
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> M.number_of_words(Integer(3))                                                  # needs sage.graphs
+48
+
+one()
+Return the neutral element of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> M = TraceMonoid(I=(('a','c'), ('c','a')), names=('a', 'b', 'c',)); (a, b, c,) = M._first_ngens(3)
+>>> M.one()
+1
+
+words(length)
+Return all lexicographic forms of defined length.
+
+INPUT:
+
+-
+length – integer; defines size of words
+
+OUTPUT: set of traces of size length
+
+EXAMPLES:
+
+All words of size 2:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> sorted(M.words(Integer(2)))
+[[a^2], [a*b], [a*c], [a*d], [b*a], [b^2], [b*c],
+ [b*d], [c*a], [c^2], [c*d], [d*b], [d*c], [d^2]]
+
+Get number of words of size 3:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> len(M.words(Integer(3)))
+48
+
+class sage.monoids.trace_monoid.TraceMonoidElement
+Bases: ElementWrapper, MonoidElement
+
+Element of a trace monoid, also known as a trace.
+
+Elements of trace monoid is actually a equivalence classes of related free monoid over some equivalence relation that in the case is presented as independence relation.
+
+Representative
+
+We transform each trace to its lexicographic form for the representative in the ambient free monoid. This is also used for comparisons.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b * a * d * a * c * b
+>>> x**Integer(3)
+[b*a^2*d*b^2*c*a^2*d*b^2*c*a^2*d*b*c]
+>>> x**Integer(0)
+1
+>>> x.lex_normal_form()
+b*a^2*d*b*c
+>>> x.foata_normal_form()
+(b, a*d, a, b*c)
+
+alphabet()
+Return alphabet of self.
+
+OUTPUT: a set of free monoid generators
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b*a*d*a*c*b
+>>> x.alphabet()
+{b, a, d, c}
+
+dependence_graph()
+Return dependence graph of the trace.
+
+It is a directed graph where all dependent (non-commutative) generators are connected by edges which direction depend on the generator position in the trace.
+
+OUTPUT: directed graph of generator indexes
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b * a * d * a * c * b
+>>> x.dependence_graph()                                                  # needs sage.graphs
+Digraph on 6 vertices
+
+foata_normal_form()
+Return the Foata normal form of self.
+
+OUTPUT: tuple of free monoid elements
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b * a * d * a * c * b
+>>> x.foata_normal_form()
+(b, a*d, a, b*c)
+
+hasse_diagram(algorithm='naive')
+Return Hasse diagram of the trace.
+
+Hasse diagram is a dependence graph without transitive edges.
+
+INPUT:
+
+-
+algorithm – string (default: 'naive'); defines algorithm that will be used to compute Hasse diagram; there are two variants: 'naive' and 'min'.
+
+OUTPUT: directed graph of generator indexes
+
+See also
+
+naive_hasse_digram(), min_hasse_diagram().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b * a * d * a * c * b
+>>> x.hasse_diagram()                                                     # needs sage.graphs
+Digraph on 6 vertices
+
+lex_normal_form()
+Return the lexicographic normal form of self.
+
+OUTPUT: a free monoid element
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> (a*b).lex_normal_form()
+a*b
+>>> (b*a).lex_normal_form()
+b*a
+>>> (d*a).lex_normal_form()
+a*d
+
+min_hasse_diagram()
+Return Hasse diagram of the trace.
+
+OUTPUT: directed graph of generator indexes
+
+See also
+
+hasse_digram(), naive_hasse_diagram().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b * a * d * a * c * b
+>>> x.min_hasse_diagram()                                                 # needs sage.graphs
+Digraph on 6 vertices
+
+multiplicative_order()
+Return the multiplicative order of self, which is \(\infty\) for any element not the identity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> a.multiplicative_order()
++Infinity
+>>> M.one().multiplicative_order()
+1
+
+naive_hasse_diagram()
+Return Hasse diagram of self.
+
+ALGORITHM:
+
+In loop check for every two pair of edges if they have common vertex, remove their transitive edge.
+
+OUTPUT: directed graph of generator indexes
+
+See also
+
+hasse_digram(), min_hasse_diagram().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> I = (('a','d'), ('d','a'), ('b','c'), ('c','b'))
+>>> M = TraceMonoid(I=I, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = M._first_ngens(4)
+>>> x = b * a * d * a * c * b
+>>> x.naive_hasse_diagram()                                               # needs sage.graphs
+Digraph on 6 vertices
+
+projection(letters)
+Return a trace that formed from self by erasing letters.
+
+INPUT:
+
+-
+letters – set of generators; defines set of letters that will be used to filter the trace
+
+OUTPUT: a trace
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.monoids.trace_monoid import TraceMonoid
+>>> F = FreeMonoid(names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = F._first_ngens(4)
+>>> I = ((a,d), (d,a), (b,c), (c,b))
+>>> M = TraceMonoid(F, I=I, names=('ac', 'bc', 'cc', 'dc',)); (ac, bc, cc, dc,) = M._first_ngens(4)
+>>> x = M(b*a*d*a*c*b)
+>>> x.projection({a,b})
+[b*a^2*b]
+>>> x.projection({b,d,c})
+[b*d*b*c]

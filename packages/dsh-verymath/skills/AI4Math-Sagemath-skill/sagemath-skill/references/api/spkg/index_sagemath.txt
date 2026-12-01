@@ -1,0 +1,20 @@
+-
+sagemath_categories: Sage categories and basic rings
+
+-
+sagemath_doc_html: SageMath documentation in HTML format
+
+-
+sagemath_doc_pdf: SageMath documentation in PDF format
+
+-
+sagemath_environment: System and software environment
+
+-
+sagemath_giac: Giac integration
+
+-
+sagemath_objects: Sage objects, elements, parents, categories, coercion, metaclasses
+
+-
+sagemath_repl: IPython kernel, Sage preparser, doctester

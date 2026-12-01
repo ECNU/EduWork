@@ -1,0 +1,57 @@
+primecountpy: Cython interface for C++ primecount library
+
+Description
+
+Cython interface for C++ primecount library
+
+License
+
+GPLv3
+
+Upstream Contact
+
+https://pypi.org/project/primecountpy/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cysignals: Interrupt and signal handling for Cython
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+-
+primecount: Algorithms for counting primes
+
+Version Information
+
+package-version.txt:
+
+0.2.1
+
+version_requirements.txt:
+
+primecountpy >= 0.2.1
+
+Equivalent System Packages
+
+conda-forge
+$ conda install primecountpy
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-primecountpy
+
+Gentoo Linux
+$ sudo emerge dev-python/primecountpy
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

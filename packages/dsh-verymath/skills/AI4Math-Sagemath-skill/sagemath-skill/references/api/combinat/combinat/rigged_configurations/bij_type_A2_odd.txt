@@ -1,0 +1,26 @@
+Bijection classes for type \(A_{2n-1}^{(2)}\)
+
+Part of the (internal) classes which runs the bijection between rigged configurations and KR tableaux of type \(A_{2n-1}^{(2)}\).
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2012-12-21): initial version
+
+class sage.combinat.rigged_configurations.bij_type_A2_odd.KRTToRCBijectionTypeA2Odd(tp_krt)
+Bases: KRTToRCBijectionTypeA
+
+Specific implementation of the bijection from KR tableaux to rigged configurations for type \(A_{2n-1}^{(2)}\).
+
+This inherits from type \(A_n^{(1)}\) because we use the same methods in some places.
+
+next_state(val)
+Build the next state for type \(A_{2n-1}^{(2)}\).
+
+class sage.combinat.rigged_configurations.bij_type_A2_odd.RCToKRTBijectionTypeA2Odd(RC_element)
+Bases: RCToKRTBijectionTypeA
+
+Specific implementation of the bijection from rigged configurations to tensor products of KR tableaux for type \(A_{2n-1}^{(2)}\).
+
+next_state(height)
+Build the next state for type \(A_{2n-1}^{(2)}\).

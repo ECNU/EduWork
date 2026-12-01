@@ -1,0 +1,1105 @@
+Function Fields
+
+A function field (of one variable) is a finitely generated field extension of transcendence degree one. In Sage, a function field can be a rational function field or a finite extension of a function field.
+
+EXAMPLES:
+
+We create a rational function field:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)**Integer(2),'a'), names=('x',)); (x,) = K._first_ngens(1); K
+Rational function field in x over Finite Field in a of size 5^2
+>>> K.genus()
+0
+>>> f = (x**Integer(2) + x + Integer(1)) / (x**Integer(3) + Integer(1))
+>>> f
+(x^2 + x + 1)/(x^3 + 1)
+>>> f**Integer(3)
+(x^6 + 3*x^5 + x^4 + 2*x^3 + x^2 + 3*x + 1)/(x^9 + 3*x^6 + 3*x^3 + 1)
+
+Then we create an extension of the rational function field, and do some simple arithmetic in it:
+
+Python
+>>> from sage.all import *
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) - (x**Integer(3) + Integer(2)*x*y + Integer(1)/x), names=('y',)); (y,) = L._first_ngens(1); L
+Function field in y defined by y^3 + 3*x*y + (4*x^4 + 4)/x
+>>> y**Integer(2)
+y^2
+>>> y**Integer(3)
+2*x*y + (x^4 + 1)/x
+>>> a = Integer(1)/y; a
+(x/(x^4 + 1))*y^2 + 3*x^2/(x^4 + 1)
+>>> a * y
+1
+
+We next make an extension of the above function field, illustrating that arithmetic with a tower of three fields is fully supported:
+
+Python
+>>> from sage.all import *
+>>> S = L['t']; (t,) = S._first_ngens(1)
+>>> M = L.extension(t**Integer(2) - x*y, names=('t',)); (t,) = M._first_ngens(1)
+>>> M
+Function field in t defined by t^2 + 4*x*y
+>>> t**Integer(2)
+x*y
+>>> Integer(1)/t
+((1/(x^4 + 1))*y^2 + 3*x/(x^4 + 1))*t
+>>> M.base_field()
+Function field in y defined by y^3 + 3*x*y + (4*x^4 + 4)/x
+>>> M.base_field().base_field()
+Rational function field in x over Finite Field in a of size 5^2
+
+It is also possible to construct function fields over an imperfect base field:
+
+Python
+>>> from sage.all import *
+>>> N = FunctionField(K, names=('u',)); (u,) = N._first_ngens(1)# needs sage.rings.finite_rings
+
+and inseparable extension function fields:
+
+Python
+>>> from sage.all import *
+>>> J = FunctionField(GF(Integer(5)), names=('x',)); (x,) = J._first_ngens(1); J
+Rational function field in x over Finite Field of size 5
+>>> T = J['v']; (v,) = T._first_ngens(1)
+>>> O = J.extension(v**Integer(5) - x, names=('v',)); (v,) = O._first_ngens(1); O                                               # needs sage.rings.function_field
+Function field in v defined by v^5 + 4*x
+
+Function fields over the rational field are supported:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(QQ, names=('x',)); (x,) = F._first_ngens(1)
+>>> R = F['Y']; (Y,) = R._first_ngens(1)
+>>> L = F.extension(Y**Integer(2) - x**Integer(8) - Integer(1), names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.maximal_order()
+>>> I = O.ideal(x, y - Integer(1))
+>>> P = I.place()
+>>> D = P.divisor()
+>>> D.basis_function_space()
+[1]
+>>> (Integer(2)*D).basis_function_space()
+[1]
+>>> (Integer(3)*D).basis_function_space()
+[1]
+>>> (Integer(4)*D).basis_function_space()
+[1, 1/x^4*y + 1/x^4]
+
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(3) - x**Integer(2)*(x**Integer(2) + x + Integer(1))**Integer(2), names=('y',)); (y,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(y)
+>>> I.divisor()
+2*Place (x, y, (1/(x^3 + x^2 + x))*y^2)
+ + 2*Place (x^2 + x + 1, y, (1/(x^3 + x^2 + x))*y^2)
+
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.maximal_order()
+>>> I = O.ideal(y)
+>>> I.divisor()
+- Place (x, x*y)
+ + Place (x^2 + 1, x*y)
+
+Function fields over the algebraic field are supported:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQbar, names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.maximal_order()
+>>> I = O.ideal(y)
+>>> I.divisor()
+Place (x - I, x*y)
+ - Place (x, x*y)
+ + Place (x + I, x*y)
+>>> pl = I.divisor().support()[Integer(0)]
+>>> m = L.completion(pl, prec=Integer(5))
+>>> m(x)
+I + s + O(s^5)
+>>> m(y)                                  # long time (4s)
+-2*s + (-4 - I)*s^2 + (-15 - 4*I)*s^3 + (-75 - 23*I)*s^4 + (-413 - 154*I)*s^5 + O(s^6)
+>>> m(y)**Integer(2) + m(y) + m(x) + Integer(1)/m(x)         # long time (8s)
+O(s^5)
+
+Global function fields
+
+A global function field in Sage is an extension field of a rational function field over a finite constant field by an irreducible separable polynomial over the rational function field.
+
+EXAMPLES:
+
+A fundamental computation for a global or any function field is to get a basis of its maximal order and maximal infinite order, and then do arithmetic with ideals of those maximal orders:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(3)), names=('x',)); (x,) = K._first_ngens(1); _ = K['t']; (t,) = _._first_ngens(1)
+>>> L = K.extension(t**Integer(4) + t - x**Integer(5), names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.maximal_order()
+>>> O.basis()
+(1, y, 1/x*y^2 + 1/x*y, 1/x^3*y^3 + 2/x^3*y^2 + 1/x^3*y)
+>>> I = O.ideal(x,y); I
+Ideal (x, y) of Maximal order of Function field in y defined by y^4 + y + 2*x^5
+>>> J = I**-Integer(1)
+>>> J.basis_matrix()
+[  1   0   0   0]
+[1/x 1/x   0   0]
+[  0   0   1   0]
+[  0   0   0   1]
+>>> L.maximal_order_infinite().basis()
+(1, 1/x^2*y, 1/x^3*y^2, 1/x^4*y^3)
+
+As an example of the most sophisticated computations that Sage can do with a global function field, we compute all the Weierstrass places of the Klein quartic over \(\GF{2}\) and gap numbers for ordinary places:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> L.genus()
+3
+>>> L.weierstrass_places()                                                        # needs sage.modules
+[Place (1/x, 1/x^3*y^2 + 1/x),
+ Place (1/x, 1/x^3*y^2 + 1/x^2*y + 1),
+ Place (x, y),
+ Place (x + 1, (x^3 + 1)*y + x + 1),
+ Place (x^3 + x + 1, y + 1),
+ Place (x^3 + x + 1, y + x^2),
+ Place (x^3 + x + 1, y + x^2 + 1),
+ Place (x^3 + x^2 + 1, y + x),
+ Place (x^3 + x^2 + 1, y + x^2 + 1),
+ Place (x^3 + x^2 + 1, y + x^2 + x + 1)]
+>>> L.gaps()                                                                      # needs sage.modules
+[1, 2, 3]
+
+The gap numbers for Weierstrass places are of course not ordinary:
+
+Python
+>>> from sage.all import *
+>>> p1,p2,p3 = L.weierstrass_places()[:Integer(3)]
+>>> p1.gaps()
+[1, 2, 4]
+>>> p2.gaps()
+[1, 2, 4]
+>>> p3.gaps()
+[1, 2, 4]
+
+AUTHORS:
+
+-
+William Stein (2010): initial version
+
+-
+Robert Bradshaw (2010-05-30): added is_finite()
+
+-
+Julian Rüth (2011-06-08, 2011-09-14, 2014-06-23, 2014-06-24, 2016-11-13): fixed hom(), extension(); use @cached_method; added derivation(); added support for relative vector spaces; fixed conversion to base fields
+
+-
+Maarten Derickx (2011-09-11): added doctests
+
+-
+Syed Ahmad Lavasani (2011-12-16): added genus(), is_RationalFunctionField()
+
+-
+Simon King (2014-10-29): Use the same generator names for a function field extension and the underlying polynomial ring.
+
+-
+Kwankyu Lee (2017-04-30): added global function fields
+
+-
+Brent Baccala (2019-12-20): added function fields over number fields and QQbar
+
+-
+Sebastian A. Spindler (2024-03-06): implemented Hilbert symbols for global function fields
+
+-
+Vincent Macri (2025-11-28): speedup integral basis computation for global function fields over a prime finite field using Singular
+
+class sage.rings.function_field.function_field.FunctionField(base_field, names, category=Category of function fields)
+Bases: Field
+
+Abstract base class for all function fields.
+
+INPUT:
+
+-
+base_field – field; the base of this function field
+
+-
+names – string that gives the name of the generator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> K
+Rational function field in x over Rational Field
+
+basis_of_differentials_of_first_kind()
+alias of basis_of_holomorphic_differentials().
+
+basis_of_holomorphic_differentials()
+Return a basis of the space of holomorphic differentials of this function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('t',)); (t,) = K._first_ngens(1)
+>>> K.basis_of_holomorphic_differentials()                                # needs sage.libs.pari sage.modules
+[]
+
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) - (x**Integer(3) - Integer(1))/(x**Integer(3) - Integer(2)), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.basis_of_holomorphic_differentials()                                # needs sage.rings.function_field
+[((x/(x^3 + 4))*y) d(x),
+ ((1/(x^3 + 4))*y) d(x),
+ ((x/(x^3 + 4))*y^2) d(x),
+ ((1/(x^3 + 4))*y^2) d(x)]
+
+characteristic()
+Return the characteristic of the function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> K.characteristic()
+0
+>>> K = FunctionField(QQbar, names=('x',)); (x,) = K._first_ngens(1)# needs sage.rings.number_field
+>>> K.characteristic()
+0
+>>> K = FunctionField(GF(Integer(7)), names=('x',)); (x,) = K._first_ngens(1)
+>>> K.characteristic()
+7
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.characteristic()                                                    # needs sage.rings.function_field
+7
+
+completion(place, name=None, prec=None, gen_name=None)
+Return the completion of the function field at the place.
+
+INPUT:
+
+-
+place – place
+
+-
+name – string; name of the series variable
+
+-
+prec – positive integer; default precision
+
+-
+gen_name – string; name of the generator of the residue field; used only when the place is non-rational
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p = L.places_finite()[Integer(0)]
+>>> m = L.completion(p); m
+Completion map:
+  From: Function field in y defined by y^2 + y + (x^2 + 1)/x
+  To:   Laurent Series Ring in s over Finite Field of size 2
+>>> m(x, Integer(10))
+s^2 + s^3 + s^4 + s^5 + s^7 + s^8 + s^9 + s^10 + O(s^12)
+>>> m(y, Integer(10))
+s^-1 + 1 + s^3 + s^5 + s^7 + O(s^9)
+
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p = L.places_finite()[Integer(0)]
+>>> m = L.completion(p); m
+Completion map:
+  From: Function field in y defined by y^2 + y + (x^2 + 1)/x
+  To:   Laurent Series Ring in s over Finite Field of size 2
+>>> m(x, Integer(10))
+s^2 + s^3 + s^4 + s^5 + s^7 + s^8 + s^9 + s^10 + O(s^12)
+>>> m(y, Integer(10))
+s^-1 + 1 + s^3 + s^5 + s^7 + O(s^9)
+
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> p = K.places_finite()[Integer(0)]; p                                           # needs sage.libs.pari
+Place (x)
+>>> m = K.completion(p); m                                                # needs sage.rings.function_field
+Completion map:
+  From: Rational function field in x over Finite Field of size 2
+  To:   Laurent Series Ring in s over Finite Field of size 2
+>>> m(Integer(1)/(x+Integer(1)))                                                            # needs sage.rings.function_field
+1 + s + s^2 + s^3 + s^4 + s^5 + s^6 + s^7 + s^8 + s^9 + s^10 + s^11 + s^12
++ s^13 + s^14 + s^15 + s^16 + s^17 + s^18 + s^19 + O(s^20)
+
+>>> p = K.place_infinite(); p
+Place (1/x)
+>>> m = K.completion(p); m                                                # needs sage.rings.function_field
+Completion map:
+  From: Rational function field in x over Finite Field of size 2
+  To:   Laurent Series Ring in s over Finite Field of size 2
+>>> m(x)                                                                  # needs sage.rings.function_field
+s^-1 + O(s^19)
+
+>>> m = K.completion(p, prec=infinity); m                                 # needs sage.rings.function_field
+Completion map:
+  From: Rational function field in x over Finite Field of size 2
+  To:   Lazy Laurent Series Ring in s over Finite Field of size 2
+>>> f = m(x); f                                                           # needs sage.rings.function_field
+s^-1 + ...
+>>> f.coefficient(Integer(100))                                                    # needs sage.rings.function_field
+0
+
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.maximal_order()
+>>> decomp = O.decomposition(K.maximal_order().ideal(x - Integer(1)))
+>>> pls = (decomp[Integer(0)][Integer(0)].place(), decomp[Integer(1)][Integer(0)].place())
+>>> m = L.completion(pls[Integer(0)]); m
+Completion map:
+  From: Function field in y defined by y^2 - x
+  To:   Laurent Series Ring in s over Rational Field
+>>> xe = m(x)
+>>> ye = m(y)
+>>> ye**Integer(2) - xe == Integer(0)
+True
+
+>>> decomp2 = O.decomposition(K.maximal_order().ideal(x**Integer(2) + Integer(1)))
+>>> pls2 = decomp2[Integer(0)][Integer(0)].place()
+>>> m = L.completion(pls2); m
+Completion map:
+  From: Function field in y defined by y^2 - x
+  To:   Laurent Series Ring in s over
+         Number Field in a with defining polynomial x^4 + 2*x^2 + 4*x + 2
+>>> xe = m(x)
+>>> ye = m(y)
+>>> ye**Integer(2) - xe == Integer(0)
+True
+
+divisor_group()
+Return the group of divisors attached to the function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('t',)); (t,) = K._first_ngens(1)
+>>> K.divisor_group()                                                     # needs sage.modules
+Divisor group of Rational function field in t over Rational Field
+
+>>> _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) - (t**Integer(3) - Integer(1))/(t**Integer(3) - Integer(2)), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.divisor_group()                                                     # needs sage.rings.function_field
+Divisor group of Function field in y defined by y^3 + (-t^3 + 1)/(t^3 - 2)
+
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) - (x**Integer(3) - Integer(1))/(x**Integer(3) - Integer(2)), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.divisor_group()                                                     # needs sage.rings.function_field
+Divisor group of Function field in y defined by y^3 + (4*x^3 + 1)/(x^3 + 3)
+
+extension(f, names=None)
+Create an extension \(K(y)\) of this function field \(K\) extended with a root \(y\) of the univariate polynomial \(f\) over \(K\).
+
+INPUT:
+
+-
+f – univariate polynomial over \(K\)
+
+-
+names – string or tuple of length 1 that names the variable \(y\)
+
+OUTPUT: a function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> K.extension(y**Integer(5) - x**Integer(3) - Integer(3)*x + x*y)                                    # needs sage.rings.function_field
+Function field in y defined by y^5 + x*y - x^3 - 3*x
+
+A nonintegral defining polynomial:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('t',)); (t,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> K.extension(y**Integer(3) + (Integer(1)/t)*y + t**Integer(3)/(t+Integer(1)), 'z')                           # needs sage.rings.function_field
+Function field in z defined by z^3 + 1/t*z + t^3/(t + 1)
+
+The defining polynomial need not be monic or integral:
+
+Python
+>>> from sage.all import *
+>>> K.extension(t*y**Integer(3) + (Integer(1)/t)*y + t**Integer(3)/(t+Integer(1)))                              # needs sage.rings.function_field
+Function field in y defined by t*y^3 + 1/t*y + t^3/(t + 1)
+
+extension_constant_field(k)
+Return the constant field extension with constant field \(k\).
+
+INPUT:
+
+-
+k – an extension field of the constant field of this function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = F._first_ngens(1)
+>>> E = F.extension_constant_field(GF(Integer(2)**Integer(4)))
+>>> E
+Function field in y defined by y^2 + y + (x^2 + 1)/x over its base
+>>> E.constant_base_field()
+Finite Field in z4 of size 2^4
+
+get_finite_place(degree)
+Return a finite place of degree degree if one exists. If no finite place of the specified degree exists, return None.
+
+INPUT:
+
+-
+degree – positive integer
+
+get_infinite_place(degree)
+Return an infinite place of degree degree if one exists. If no infinite place of the specified degree exists, return None.
+
+INPUT:
+
+-
+degree – positive integer
+
+get_place(degree)
+Return a place of degree degree if one exists. If no place of the specified degree exists, return None.
+
+INPUT:
+
+-
+degree – positive integer
+
+OUTPUT: a place of degree degree if any exists; otherwise None
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(2), names=('a',)); (a,) = F._first_ngens(1)
+>>> K = FunctionField(F, names=('x',)); (x,) = K._first_ngens(1)
+>>> R = PolynomialRing(K, names=('Y',)); (Y,) = R._first_ngens(1)
+>>> L = K.extension(Y**Integer(4) + Y - x**Integer(5), names=('y',)); (y,) = L._first_ngens(1)
+>>> L.get_place(Integer(1))
+Place (x, y)
+>>> L.get_place(Integer(2))
+Place (x, y^2 + y + 1)
+>>> L.get_place(Integer(3))
+Place (x^3 + x^2 + 1, y + x^2 + x)
+>>> L.get_place(Integer(4))
+Place (x + 1, x^5 + 1)
+>>> L.get_place(Integer(5))
+Place (x^5 + x^3 + x^2 + x + 1, y + x^4 + 1)
+>>> L.get_place(Integer(6))
+Place (x^3 + x^2 + 1, y^2 + y + x^2)
+>>> L.get_place(Integer(7))
+Place (x^7 + x + 1, y + x^6 + x^5 + x^4 + x^3 + x)
+>>> L.get_place(Integer(8))
+
+hilbert_symbol(a, b, P)
+Return the Hilbert symbol \((a,b)_{F_P}\) for the local field \(F_P\).
+
+The local field \(F_P\) is the completion of this function field \(F\) at the place \(P\).
+
+INPUT:
+
+-
+a, b – elements of this function field
+
+-
+P – a place of this function field
+
+The Hilbert symbol \((a,b)_{F_P}\) is \(0\) if \(a\) or \(b\) is zero. Otherwise it takes the value \(1\) if the quaternion algebra defined by \((a,b)\) over \(F_P\) is split, and \(-1\) if said algebra is a division ring.
+
+ALGORITHM:
+
+For the valuation \(\nu = \nu_P\) of \(F\), we compute the valuations \(\nu(a)\) and \(\nu(b)\) as well as elements \(a_0\) and \(b_0\) of the residue field such that for a uniformizer \(\pi\) at \(P\), \(a\pi^{-\nu(a))}\) respectively \(b\pi^{-\nu(b)}\) has the residue class \(a_0\) respectively \(b_0\) modulo \(\pi\). Then the Hilbert symbol is computed by formula 12.4.10 in [Voi2021].
+
+Currently only implemented for global function fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(17)), names=('x',)); (x,) = K._first_ngens(1)
+>>> P = K.places()[Integer(0)]; P
+Place (1/x)
+>>> a = (Integer(5)*x + Integer(6))/(x + Integer(15))
+>>> b = Integer(7)/x
+>>> K.hilbert_symbol(a, b, P)
+-1
+
+>>> Q = K.places()[Integer(7)]; Q
+Place (x + 6)
+>>> c = Integer(15)*x + Integer(12)
+>>> d = Integer(16)/(x + Integer(13))
+>>> K.hilbert_symbol(c, d, Q)
+1
+
+Check that the Hilbert symbol is symmetric and bimultiplicative:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); R = PolynomialRing(K, names=('T',)); (T,) = R._first_ngens(1)
+>>> f = ((x**Integer(2) + Integer(2)*x + Integer(2))*T**Integer(5) + (Integer(4)*x**Integer(2) + Integer(2)*x + Integer(3))*T**Integer(4) + Integer(3)*T**Integer(3) + Integer(4)*T**Integer(2)
+...     + (Integer(2)/(x**Integer(2) + Integer(4)*x + Integer(1)))*T + Integer(3)*x**Integer(2) + Integer(2)*x + Integer(4))
+>>> L = K.extension(f, names=('y',)); (y,) = L._first_ngens(1)
+>>> a = L.random_element()
+>>> b = L.random_element()
+>>> c = L.random_element()
+>>> P = L.places_above(K.places()[Integer(0)])[Integer(1)]
+>>> Q = L.places_above(K.places()[Integer(1)])[Integer(0)]
+
+>>> hP_a_c = L.hilbert_symbol(a, c, P)
+>>> hP_a_c == L.hilbert_symbol(c, a, P)
+True
+>>> L.hilbert_symbol(a, b, P) * hP_a_c == L.hilbert_symbol(a, b*c, P)
+True
+>>> hP_a_c * L.hilbert_symbol(b, c, P) == L.hilbert_symbol(a*b, c, P)
+True
+
+>>> hQ_a_c = L.hilbert_symbol(a, c, Q)
+>>> hQ_a_c == L.hilbert_symbol(c, a, Q)
+True
+>>> L.hilbert_symbol(a, b, Q) * hQ_a_c == L.hilbert_symbol(a, b*c, Q)
+True
+>>> hQ_a_c * L.hilbert_symbol(b, c, Q) == L.hilbert_symbol(a*b, c, Q)
+True
+
+is_finite()
+Return whether the function field is finite, which is false.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = FunctionField(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> R.is_finite()
+False
+>>> R = FunctionField(GF(Integer(7)), names=('t',)); (t,) = R._first_ngens(1)
+>>> R.is_finite()
+False
+
+is_global()
+Return whether the function field is global, that is, whether the constant field is finite.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = FunctionField(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> R.is_global()
+False
+>>> R = FunctionField(QQbar, names=('t',)); (t,) = R._first_ngens(1)# needs sage.rings.number_field
+>>> R.is_global()
+False
+>>> R = FunctionField(GF(Integer(7)), names=('t',)); (t,) = R._first_ngens(1)
+>>> R.is_global()
+True
+
+is_perfect()
+Return whether the field is perfect, i.e., its characteristic \(p\) is zero or every element has a \(p\)-th root.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionField(QQ, 'x').is_perfect()
+True
+>>> FunctionField(GF(Integer(2)), 'x').is_perfect()
+False
+
+jacobian(model='hess', base_div=None, extra_caching=True, **kwds)
+Return the Jacobian of the function field.
+
+INPUT:
+
+-
+model – (default: 'hess') model to use for arithmetic
+
+-
+base_div – an effective divisor or a place
+
+-
+extra_caching – speed up Jacobian arithmetic at the cost
+of increased memory use by caching frequent computations. This parameter is currently only used by the Unique Hess model.
+
+The degree of the base divisor should satisfy certain degree condition corresponding to the model used. The following table lists these conditions. Let \(g\) be the genus of the function field.
+
+-
+hess: ideal-based arithmetic; requires base divisor of degree \(g\)
+
+-
+unique_hess: ideal-based arithmetic; requires base place of degree \(1\)
+
+-
+km_large: Khuri-Makdisi’s large model; requires base divisor of degree at least \(2g + 1\)
+
+-
+km_medium: Khuri-Makdisi’s medium model; requires base divisor of degree at least \(2g + 1\)
+
+-
+km_small: Khuri-Makdisi’s small model requires base divisor of degree at least \(g + 1\)
+
+We assume the function field has a rational place. If a base divisor is not given, one is constructed using an arbitrary rational place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(GF(Integer(5)), Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve(y**Integer(2)*(x**Integer(3) - Integer(1)) - (x**Integer(3) - Integer(2)))
+>>> F = C.function_field()
+>>> F.jacobian()
+Jacobian of Function field in y defined by (x^3 + 4)*y^2 + 4*x^3 + 2 (Hess model)
+
+order(x, check=True)
+Return the order generated by x over the base maximal order.
+
+INPUT:
+
+-
+x – element or list of elements of the function field
+
+-
+check – boolean; if True, check that x really generates an order
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) + x**Integer(3) + Integer(4)*x + Integer(1), names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.order(y); O                                                     # needs sage.modules
+Order in Function field in y defined by y^3 + x^3 + 4*x + 1
+>>> O.basis()                                                             # needs sage.modules
+(1, y, y^2)
+
+>>> Z = K.order(x); Z                                                     # needs sage.rings.function_field
+Order in Rational function field in x over Rational Field
+>>> Z.basis()                                                             # needs sage.rings.function_field
+(1,)
+
+Orders with multiple generators are not yet supported:
+
+Python
+>>> from sage.all import *
+>>> Z = K.order([x, x**Integer(2)]); Z                                              # needs sage.rings.function_field
+Traceback (most recent call last):
+...
+NotImplementedError
+
+order_infinite(x, check=True)
+Return the order generated by x over the maximal infinite order.
+
+INPUT:
+
+-
+x – element or a list of elements of the function field
+
+-
+check – boolean; if True, check that x really generates an order
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) + x**Integer(3) + Integer(4)*x + Integer(1), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.order_infinite(y)           # not implemented                       # needs sage.rings.function_field
+
+>>> Z = K.order(x); Z                                                     # needs sage.modules
+Order in Rational function field in x over Rational Field
+>>> Z.basis()                                                             # needs sage.modules
+(1,)
+
+Orders with multiple generators, not yet supported:
+
+Python
+>>> from sage.all import *
+>>> Z = K.order_infinite([x, x**Integer(2)]); Z
+Traceback (most recent call last):
+...
+NotImplementedError
+
+order_infinite_with_basis(basis, check=True)
+Return the order with given basis over the maximal infinite order of the base field.
+
+INPUT:
+
+-
+basis – list of elements of the function field
+
+-
+check – boolean (default: True); if True, check that the basis is really linearly independent and that the module it spans is closed under multiplication, and contains the identity element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) + x**Integer(3) + Integer(4)*x + Integer(1), names=('y',)); (y,) = L._first_ngens(1)
+>>> O = L.order_infinite_with_basis([Integer(1), Integer(1)/x*y, Integer(1)/x**Integer(2)*y**Integer(2)]); O
+Infinite order in Function field in y defined by y^3 + x^3 + 4*x + 1
+>>> O.basis()
+(1, 1/x*y, 1/x^2*y^2)
+
+Note that 1 does not need to be an element of the basis, as long it is in the module spanned by it:
+
+Python
+>>> from sage.all import *
+>>> O = L.order_infinite_with_basis([Integer(1)+Integer(1)/x*y,Integer(1)/x*y, Integer(1)/x**Integer(2)*y**Integer(2)]); O        # needs sage.rings.function_field
+Infinite order in Function field in y defined by y^3 + x^3 + 4*x + 1
+>>> O.basis()                                                             # needs sage.rings.function_field
+(1/x*y + 1, 1/x*y, 1/x^2*y^2)
+
+The following error is raised when the module spanned by the basis is not closed under multiplication:
+
+Python
+>>> from sage.all import *
+>>> O = L.order_infinite_with_basis([Integer(1),y, Integer(1)/x**Integer(2)*y**Integer(2)]); O                  # needs sage.rings.function_field
+Traceback (most recent call last):
+...
+ValueError: the module generated by basis (1, y, 1/x^2*y^2) must be closed under multiplication
+
+and this happens when the identity is not in the module spanned by the basis:
+
+Python
+>>> from sage.all import *
+>>> O = L.order_infinite_with_basis([Integer(1)/x,Integer(1)/x*y, Integer(1)/x**Integer(2)*y**Integer(2)])               # needs sage.rings.function_field
+Traceback (most recent call last):
+...
+ValueError: the identity element must be in the module spanned by basis (1/x, 1/x*y, 1/x^2*y^2)
+
+order_with_basis(basis, check=True)
+Return the order with given basis over the maximal order of the base field.
+
+INPUT:
+
+-
+basis – list of elements of this function field
+
+-
+check – boolean (default: True); if True, check that the basis is really linearly independent and that the module it spans is closed under multiplication, and contains the identity element.
+
+OUTPUT: an order in the function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) + x**Integer(3) + Integer(4)*x + Integer(1), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> O = L.order_with_basis([Integer(1), y, y**Integer(2)]); O                                # needs sage.rings.function_field
+Order in Function field in y defined by y^3 + x^3 + 4*x + 1
+>>> O.basis()                                                             # needs sage.rings.function_field
+(1, y, y^2)
+
+Note that 1 does not need to be an element of the basis, as long it is in the module spanned by it:
+
+Python
+>>> from sage.all import *
+>>> O = L.order_with_basis([Integer(1)+y, y, y**Integer(2)]); O                              # needs sage.rings.function_field
+Order in Function field in y defined by y^3 + x^3 + 4*x + 1
+>>> O.basis()                                                             # needs sage.rings.function_field
+(y + 1, y, y^2)
+
+The following error is raised when the module spanned by the basis is not closed under multiplication:
+
+Python
+>>> from sage.all import *
+>>> O = L.order_with_basis([Integer(1), x**Integer(2) + x*y, (Integer(2)/Integer(3))*y**Integer(2)]); O                  # needs sage.rings.function_field
+Traceback (most recent call last):
+...
+ValueError: the module generated by basis (1, x*y + x^2, 2/3*y^2) must be closed under multiplication
+
+and this happens when the identity is not in the module spanned by the basis:
+
+Python
+>>> from sage.all import *
+>>> O = L.order_with_basis([x, x**Integer(2) + x*y, (Integer(2)/Integer(3))*y**Integer(2)])                     # needs sage.rings.function_field
+Traceback (most recent call last):
+...
+ValueError: the identity element must be in the module spanned by basis (x, x*y + x^2, 2/3*y^2)
+
+place_set()
+Return the set of all places of the function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(7)), names=('t',)); (t,) = K._first_ngens(1)
+>>> K.place_set()
+Set of places of Rational function field in t over Finite Field of size 7
+
+>>> K = FunctionField(QQ, names=('t',)); (t,) = K._first_ngens(1)
+>>> K.place_set()
+Set of places of Rational function field in t over Rational Field
+
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(2) + Y + x + Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.place_set()                                                         # needs sage.rings.function_field
+Set of places of Function field in y defined by y^2 + y + (x^2 + 1)/x
+
+places_finite(degree=1)
+Return a list of the finite places of the given degree.
+
+INPUT:
+
+-
+degree – (default: 1) a positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(5)), names=('x',)); (x,) = F._first_ngens(1)
+>>> F.places_finite()                                                     # needs sage.libs.pari
+[Place (x), Place (x + 1), Place (x + 2), Place (x + 3), Place (x + 4)]
+
+>>> F = GF(Integer(2), names=('a',)); (a,) = F._first_ngens(1)
+>>> K = FunctionField(F, names=('x',)); (x,) = K._first_ngens(1)
+>>> R = PolynomialRing(K, names=('t',)); (t,) = R._first_ngens(1)
+>>> L = K.extension(t**Integer(4) + t - x**Integer(5), names=('y',)); (y,) = L._first_ngens(1)
+>>> L.places_finite(Integer(1))
+[Place (x, y), Place (x, y + 1)]
+
+rational_function_field()
+Return the rational function field from which this field has been created as an extension.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> K.rational_function_field()
+Rational function field in x over Rational Field
+
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.rational_function_field()                                           # needs sage.rings.function_field
+Rational function field in x over Rational Field
+
+>>> R = L['z']; (z,) = R._first_ngens(1)# needs sage.rings.function_field
+>>> M = L.extension(z**Integer(2) - y, names=('z',)); (z,) = M._first_ngens(1)# needs sage.rings.function_field
+>>> M.rational_function_field()                                           # needs sage.rings.function_field
+Rational function field in x over Rational Field
+
+some_elements()
+Return some elements in this function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> K.some_elements()
+[1,
+ x,
+ 2*x,
+ x/(x^2 + 2*x + 1),
+ 1/x^2,
+ x/(x^2 - 1),
+ x/(x^2 + 1),
+ 1/2*x/(x^2 + 1),
+ 0,
+ 1/x,
+ ...]
+
+Python
+>>> from sage.all import *
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.some_elements()                                                      # needs sage.rings.function_field
+[1,
+ y,
+ 1/x*y,
+ ((x + 1)/(x^2 - 2*x + 1))*y - 2*x/(x^2 - 2*x + 1),
+ 1/x,
+ (1/(x - 1))*y,
+ (1/(x + 1))*y,
+ (1/2/(x + 1))*y,
+ 0,
+ ...]
+
+space_of_differentials()
+Return the space of differentials attached to the function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('t',)); (t,) = K._first_ngens(1)
+>>> K.space_of_differentials()                                            # needs sage.modules
+Space of differentials of Rational function field in t over Rational Field
+
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) - (x**Integer(3) - Integer(1))/(x**Integer(3) - Integer(2)), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.space_of_differentials()                                            # needs sage.rings.function_field
+Space of differentials of Function field in y
+ defined by y^3 + (4*x^3 + 1)/(x^3 + 3)
+
+space_of_differentials_of_first_kind()
+alias of space_of_holomorphic_differentials().
+
+space_of_holomorphic_differentials()
+Return the space of holomorphic differentials of this function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('t',)); (t,) = K._first_ngens(1)
+>>> K.space_of_holomorphic_differentials()                                # needs sage.libs.pari sage.modules
+(Vector space of dimension 0 over Rational Field,
+ Linear map:
+   From: Vector space of dimension 0 over Rational Field
+   To:   Space of differentials of Rational function field in t over Rational Field,
+ Section of linear map:
+   From: Space of differentials of Rational function field in t over Rational Field
+   To:   Vector space of dimension 0 over Rational Field)
+
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) - (x**Integer(3) - Integer(1))/(x**Integer(3) - Integer(2)), names=('y',)); (y,) = L._first_ngens(1)# needs sage.rings.function_field
+>>> L.space_of_holomorphic_differentials()                                # needs sage.rings.function_field
+(Vector space of dimension 4 over Finite Field of size 5,
+ Linear map:
+   From: Vector space of dimension 4 over Finite Field of size 5
+   To:   Space of differentials of Function field in y
+          defined by y^3 + (4*x^3 + 1)/(x^3 + 3),
+ Section of linear map:
+   From: Space of differentials of Function field in y
+          defined by y^3 + (4*x^3 + 1)/(x^3 + 3)
+   To:   Vector space of dimension 4 over Finite Field of size 5)
+
+valuation(prime)
+Return the discrete valuation on this function field defined by prime.
+
+INPUT:
+
+-
+prime – a place of the function field, a valuation on a subring, or a valuation on another function field together with information for isomorphisms to and from that function field
+
+EXAMPLES:
+
+We create valuations that correspond to finite rational places of a function field:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> v = K.valuation(Integer(1)); v                                                 # needs sage.rings.function_field
+(x - 1)-adic valuation
+>>> v(x)                                                                  # needs sage.rings.function_field
+0
+>>> v(x - Integer(1))                                                              # needs sage.rings.function_field
+1
+
+A place can also be specified with an irreducible polynomial:
+
+Python
+>>> from sage.all import *
+>>> v = K.valuation(x - Integer(1)); v                                             # needs sage.rings.function_field
+(x - 1)-adic valuation
+
+Similarly, for a finite non-rational place:
+
+Python
+>>> from sage.all import *
+>>> v = K.valuation(x**Integer(2) + Integer(1)); v                                           # needs sage.rings.function_field
+(x^2 + 1)-adic valuation
+>>> v(x**Integer(2) + Integer(1))                                                            # needs sage.rings.function_field
+1
+>>> v(x)                                                                  # needs sage.rings.function_field
+0
+
+Or for the infinite place:
+
+Python
+>>> from sage.all import *
+>>> v = K.valuation(Integer(1)/x); v                                               # needs sage.rings.function_field
+Valuation at the infinite place
+>>> v(x)                                                                  # needs sage.rings.function_field
+-1
+
+Instead of specifying a generator of a place, we can define a valuation on a rational function field by giving a discrete valuation on the underlying polynomial ring:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> u = valuations.GaussValuation(R, valuations.TrivialValuation(QQ))
+>>> w = u.augmentation(x - Integer(1), Integer(1))
+>>> v = K.valuation(w); v
+(x - 1)-adic valuation
+
+Note that this allows us to specify valuations which do not correspond to a place of the function field:
+
+Python
+>>> from sage.all import *
+>>> w = valuations.GaussValuation(R, QQ.valuation(Integer(2)))                     # needs sage.rings.function_field
+>>> v = K.valuation(w); v                                                 # needs sage.rings.function_field
+2-adic valuation
+
+The same is possible for valuations with \(v(1/x) > 0\) by passing in an extra pair of parameters, an isomorphism between this function field and an isomorphic function field. That way you can, for example, indicate that the valuation is to be understood as a valuation on \(K[1/x]\), i.e., after applying the substitution \(x \mapsto 1/x\) (here, the inverse map is also \(x \mapsto 1/x\)):
+
+Python
+>>> from sage.all import *
+>>> w = valuations.GaussValuation(R, QQ.valuation(Integer(2))).augmentation(x, Integer(1))
+>>> w = K.valuation(w)
+>>> v = K.valuation((w, K.hom([~K.gen()]), K.hom([~K.gen()]))); v
+Valuation on rational function field
+induced by [ Gauss valuation induced by 2-adic valuation, v(x) = 1 ]
+(in Rational function field in x over Rational Field after x |--> 1/x)
+
+Note that classical valuations at finite places or the infinite place are always normalized such that the uniformizing element has valuation 1:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(3)), names=('t',)); (t,) = K._first_ngens(1)
+>>> M = FunctionField(K, names=('x',)); (x,) = M._first_ngens(1)
+>>> v = M.valuation(x**Integer(3) - t)
+>>> v(x**Integer(3) - t)
+1
+
+However, if such a valuation comes out of a base change of the ground field, this is not the case anymore. In the example below, the unique extension of v to L still has valuation 1 on \(x^3 - t\) but it has valuation 1/3 on its uniformizing element \(x - w\):
+
+Python
+>>> from sage.all import *
+>>> R = K['w']; (w,) = R._first_ngens(1)
+>>> L = K.extension(w**Integer(3) - t, names=('w',)); (w,) = L._first_ngens(1)
+>>> N = FunctionField(L, names=('x',)); (x,) = N._first_ngens(1)
+>>> w = v.extension(N)  # missing factorization, :issue:`16572`
+Traceback (most recent call last):
+...
+NotImplementedError
+>>> w(x**Integer(3) - t)                    # not tested
+1
+>>> w(x - w)                      # not tested
+1/3
+
+There are several ways to create valuations on extensions of rational function fields:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1); L                                       # needs sage.rings.function_field
+Function field in y defined by y^2 - x
+
+A place that has a unique extension can just be defined downstairs:
+
+Python
+>>> from sage.all import *
+>>> v = L.valuation(x); v                                                 # needs sage.rings.function_field
+(x)-adic valuation

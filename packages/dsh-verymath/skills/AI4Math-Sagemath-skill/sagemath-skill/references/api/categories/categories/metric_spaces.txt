@@ -1,0 +1,266 @@
+Metric Spaces
+
+class sage.categories.metric_spaces.MetricSpaces(category, *args)
+Bases: MetricSpacesCategory
+
+The category of metric spaces.
+
+A metric on a set \(S\) is a function \(d : S \times S \to \RR\) such that:
+
+-
+\(d(a, b) \geq 0\),
+
+-
+\(d(a, b) = 0\) if and only if \(a = b\).
+
+A metric space is a set \(S\) with a distinguished metric.
+
+Implementation
+
+Objects in this category must implement either a dist on the parent or the elements or metric on the parent; otherwise this will cause an infinite recursion.
+
+Todo
+
+-
+Implement a general geodesics class.
+
+-
+Implement a category for metric additive groups and move the generic distance \(d(a, b) = |a - b|\) there.
+
+-
+Incorporate the length of a geodesic as part of the default distance cycle.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.metric_spaces import MetricSpaces
+>>> C = MetricSpaces()
+>>> C
+Category of metric spaces
+>>> TestSuite(C).run()
+
+class CartesianProducts(category, *args)
+Bases: CartesianProductsCategory
+
+class ParentMethods
+Bases: object
+
+dist(a, b)
+Return the distance between a and b in self.
+
+It is defined as the maximum of the distances within the Cartesian factors.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.metric_spaces import MetricSpaces
+>>> Q2 = QQ.cartesian_product(QQ)
+>>> Q2.category()
+Join of
+Category of Cartesian products of commutative rings and
+Category of Cartesian products of metric spaces
+>>> Q2 in MetricSpaces()
+True
+>>> Q2.dist((Integer(0), Integer(0)), (Integer(2), Integer(3)))
+3
+
+extra_super_categories()
+Implement the fact that a (finite) Cartesian product of metric spaces is a metric space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.metric_spaces import MetricSpaces
+>>> C = MetricSpaces().CartesianProducts()
+>>> C.extra_super_categories()
+[Category of metric spaces]
+>>> C.super_categories()
+[Category of Cartesian products of topological spaces,
+ Category of metric spaces]
+>>> C.axioms()
+frozenset()
+
+class Complete(base_category)
+Bases: CategoryWithAxiom
+
+The category of complete metric spaces.
+
+class CartesianProducts(category, *args)
+Bases: CartesianProductsCategory
+
+extra_super_categories()
+Implement the fact that a (finite) Cartesian product of complete metric spaces is a complete metric space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.metric_spaces import MetricSpaces
+>>> C = MetricSpaces().Complete().CartesianProducts()
+>>> C.extra_super_categories()
+[Category of complete metric spaces]
+>>> C.super_categories()
+[Category of Cartesian products of metric spaces,
+ Category of complete metric spaces]
+>>> C.axioms()
+frozenset({'Complete'})
+
+>>> R2 = RR.cartesian_product(RR)
+>>> R2 in MetricSpaces()
+True
+>>> R2 in MetricSpaces().Complete()
+True
+
+>>> QR = QQ.cartesian_product(RR)
+>>> QR in MetricSpaces()
+True
+>>> QR in MetricSpaces().Complete()
+False
+
+class ElementMethods
+Bases: object
+
+abs()
+Return the absolute value of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CC(I).abs()                                                       # needs sage.rings.real_mpfr sage.symbolic
+1.00000000000000
+
+dist(b)
+Return the distance between self and other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> UHP = HyperbolicPlane().UHP()
+>>> p1 = UHP.get_point(Integer(5) + Integer(7)*I)
+>>> p2 = UHP.get_point(Integer(1) + I)
+>>> p1.dist(p2)
+arccosh(33/7)
+
+class Homsets(category, *args)
+Bases: HomsetsCategory
+
+The category of homsets of metric spaces.
+
+It consists of the metric maps, that is, the Lipschitz functions with Lipschitz constant 1.
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+dist(a, b)
+Return the distance between a and b in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> UHP = HyperbolicPlane().UHP()
+>>> p1 = UHP.get_point(Integer(5) + Integer(7)*I)
+>>> p2 = UHP.get_point(RealNumber('1.0') + I)
+>>> UHP.dist(p1, p2)
+2.23230104635820
+
+>>> PD = HyperbolicPlane().PD()                                       # needs sage.symbolic
+>>> PD.dist(PD.get_point(Integer(0)), PD.get_point(I/Integer(2)))                       # needs sage.symbolic
+arccosh(5/3)
+
+metric_function()
+Return the metric function of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> UHP = HyperbolicPlane().UHP()
+>>> m = UHP.metric_function()
+>>> p1 = UHP.get_point(Integer(5) + Integer(7)*I)
+>>> p2 = UHP.get_point(RealNumber('1.0') + I)
+>>> m(p1, p2)
+2.23230104635820
+
+class SubcategoryMethods
+Bases: object
+
+Complete()
+Return the full subcategory of the complete objects of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sets().Metric().Complete()
+Category of complete metric spaces
+
+class WithRealizations(category, *args)
+Bases: WithRealizationsCategory
+
+class ParentMethods
+Bases: object
+
+dist(a, b)
+Return the distance between a and b by converting them to a realization of self and doing the computation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> H = HyperbolicPlane()
+>>> PD = H.PD()
+>>> p1 = PD.get_point(Integer(0))
+>>> p2 = PD.get_point(I/Integer(2))
+>>> H.dist(p1, p2)
+arccosh(5/3)
+
+class sage.categories.metric_spaces.MetricSpacesCategory(category, *args)
+Bases: RegressiveCovariantConstructionCategory
+
+classmethod default_super_categories(category)
+Return the default super categories of category.Metric().
+
+Mathematical meaning: if \(A\) is a metric space in the category \(C\), then \(A\) is also a topological space.
+
+INPUT:
+
+-
+cls – the class MetricSpaces
+
+-
+category – a category \(Cat\)
+
+OUTPUT:
+
+A (join) category
+
+In practice, this returns category.Metric(), joined together with the result of the method RegressiveCovariantConstructionCategory.default_super_categories() (that is the join of category and cat.Metric() for each cat in the super categories of category).
+
+EXAMPLES:
+
+Consider category=Groups(). Then, a group \(G\) with a metric is simultaneously a topological group by itself, and a metric space:
+
+Python
+>>> from sage.all import *
+>>> Groups().Metric().super_categories()
+[Category of topological groups, Category of metric spaces]
+
+This resulted from the following call:
+
+Python
+>>> from sage.all import *
+>>> sage.categories.metric_spaces.MetricSpacesCategory.default_super_categories(Groups())
+Join of Category of topological groups and Category of metric spaces

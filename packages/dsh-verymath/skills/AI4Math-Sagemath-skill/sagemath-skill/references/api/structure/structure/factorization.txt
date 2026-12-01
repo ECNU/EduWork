@@ -1,0 +1,502 @@
+Factorizations
+
+The Factorization class provides a structure for holding quite general lists of objects with integer multiplicities. These may hold the results of an arithmetic or algebraic factorization, where the objects may be primes or irreducible polynomials and the multiplicities are the (nonzero) exponents in the factorization. For other types of examples, see below.
+
+Factorization class objects contain a list, so can be printed nicely and be manipulated like a list of prime-exponent pairs, or easily turned into a plain list. For example, we factor the integer \(-45\):
+
+Python
+>>> from sage.all import *
+>>> F = factor(-Integer(45))
+
+This returns an object of type Factorization:
+
+Python
+>>> from sage.all import *
+>>> type(F)
+<class 'sage.structure.factorization_integer.IntegerFactorization'>
+
+It prints in a nice factored form:
+
+Python
+>>> from sage.all import *
+>>> F
+-1 * 3^2 * 5
+
+There is an underlying list representation, which ignores the unit part:
+
+Python
+>>> from sage.all import *
+>>> list(F)
+[(3, 2), (5, 1)]
+
+A Factorization is not actually a list:
+
+Python
+>>> from sage.all import *
+>>> isinstance(F, list)
+False
+
+However, we can access the Factorization F itself as if it were a list:
+
+Python
+>>> from sage.all import *
+>>> F[Integer(0)]
+(3, 2)
+>>> F[Integer(1)]
+(5, 1)
+
+To get at the unit part, use the Factorization.unit() function:
+
+Python
+>>> from sage.all import *
+>>> F.unit()
+-1
+
+All factorizations are immutable, up to ordering with sort() and simplifying with simplify(). Thus if you write a function that returns a cached version of a factorization, you do not have to return a copy.
+
+Python
+>>> from sage.all import *
+>>> F = factor(-Integer(12)); F
+-1 * 2^2 * 3
+>>> F[Integer(0)] = (Integer(5),Integer(4))
+Traceback (most recent call last):
+...
+TypeError: 'Factorization' object does not support item assignment
+
+EXAMPLES:
+
+This more complicated example involving polynomials also illustrates that the unit part is not discarded from factorizations:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.pari
+>>> x = QQ['x'].gen(0)
+>>> f = -Integer(5)*(x-Integer(2))*(x-Integer(3))
+>>> f
+-5*x^2 + 25*x - 30
+>>> F = f.factor(); F
+(-5) * (x - 3) * (x - 2)
+>>> F.unit()
+-5
+>>> F.value()
+-5*x^2 + 25*x - 30
+
+The underlying list is the list of pairs \((p_i, e_i)\), where each \(p_i\) is a ‘prime’ and each \(e_i\) is an integer. The unit part is discarded by the list:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.pari
+>>> list(F)
+[(x - 3, 1), (x - 2, 1)]
+>>> len(F)
+2
+>>> F[Integer(1)]
+(x - 2, 1)
+
+In the ring \(\ZZ[x]\), the integer \(-5\) is not a unit, so the factorization has three factors:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.pari
+>>> x = ZZ['x'].gen(0)
+>>> f = -Integer(5)*(x-Integer(2))*(x-Integer(3))
+>>> f
+-5*x^2 + 25*x - 30
+>>> F = f.factor(); F
+(-1) * 5 * (x - 3) * (x - 2)
+>>> F.universe()
+Univariate Polynomial Ring in x over Integer Ring
+>>> F.unit()
+-1
+>>> list(F)
+[(5, 1), (x - 3, 1), (x - 2, 1)]
+>>> F.value()
+-5*x^2 + 25*x - 30
+>>> len(F)
+3
+
+On the other hand, -1 is a unit in \(\ZZ\), so it is included in the unit:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.pari
+>>> x = ZZ['x'].gen(0)
+>>> f = -Integer(1) * (x-Integer(2)) * (x-Integer(3))
+>>> F = f.factor(); F
+(-1) * (x - 3) * (x - 2)
+>>> F.unit()
+-1
+>>> list(F)
+[(x - 3, 1), (x - 2, 1)]
+
+Factorizations can involve fairly abstract mathematical objects:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modular
+>>> F = ModularSymbols(Integer(11),Integer(4)).factorization(); F
+(Modular Symbols subspace of dimension 2 of Modular Symbols space
+  of dimension 6 for Gamma_0(11) of weight 4 with sign 0 over Rational Field) *
+(Modular Symbols subspace of dimension 2 of Modular Symbols space
+  of dimension 6 for Gamma_0(11) of weight 4 with sign 0 over Rational Field) *
+(Modular Symbols subspace of dimension 2 of Modular Symbols space
+  of dimension 6 for Gamma_0(11) of weight 4 with sign 0 over Rational Field)
+>>> type(F)
+<class 'sage.structure.factorization.Factorization'>
+
+>>> # needs sage.rings.number_field
+>>> x = ZZ['x'].gen(0)
+>>> K = NumberField(x**Integer(2) + Integer(3), names=('a',)); (a,) = K._first_ngens(1); K
+Number Field in a with defining polynomial x^2 + 3
+>>> f = K.factor(Integer(15)); f
+(Fractional ideal (-a))^2 * (Fractional ideal (5))
+>>> f.universe()
+Monoid of ideals of Number Field in a with defining polynomial x^2 + 3
+>>> f.unit()
+Fractional ideal (1)
+>>> g = K.factor(Integer(9)); g
+(Fractional ideal (-a))^4
+>>> f.lcm(g)
+(Fractional ideal (-a))^4 * (Fractional ideal (5))
+>>> f.gcd(g)
+(Fractional ideal (-a))^2
+>>> f.is_integral()
+True
+
+AUTHORS:
+
+-
+William Stein (2006-01-22): added unit part as suggested by David Kohel.
+
+-
+William Stein (2008-01-17): wrote much of the documentation and fixed a couple of bugs.
+
+-
+Nick Alexander (2008-01-19): added support for non-commuting factors.
+
+-
+John Cremona (2008-08-22): added division, lcm, gcd, is_integral and universe functions
+
+class sage.structure.factorization.Factorization(x, unit=None, cr=False, sort=True, simplify=True)
+Bases: SageObject
+
+A formal factorization of an object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> N = Integer(2006)
+>>> F = N.factor(); F
+2 * 17 * 59
+>>> F.unit()
+1
+>>> F = factor(-Integer(2006)); F
+-1 * 2 * 17 * 59
+>>> F.unit()
+-1
+>>> loads(F.dumps()) == F
+True
+>>> F = Factorization([(x, Integer(1)/Integer(3))])                                             # needs sage.symbolic
+Traceback (most recent call last):
+...
+TypeError: no conversion of this rational to integer
+
+base_change(U)
+Return the factorization self, with its factors (including the unit part) coerced into the universe \(U\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(Integer(2006))
+>>> F.universe()
+Integer Ring
+>>> P = ZZ['x']; (x,) = P._first_ngens(1)
+>>> F.base_change(P).universe()
+Univariate Polynomial Ring in x over Integer Ring
+
+This method will return a TypeError if the coercion is not possible:
+
+Python
+>>> from sage.all import *
+>>> g = x**Integer(2) - Integer(1)
+>>> F = factor(g); F                                                      # needs sage.libs.pari
+(x - 1) * (x + 1)
+>>> F.universe()                                                          # needs sage.libs.pari
+Univariate Polynomial Ring in x over Integer Ring
+>>> F.base_change(ZZ)                                                     # needs sage.libs.pari
+Traceback (most recent call last):
+...
+TypeError: Impossible to coerce the factors of (x - 1) * (x + 1) into Integer Ring
+
+expand()
+alias of value().
+
+gcd(other)
+Return the gcd of two factorizations.
+
+If the two factorizations have different universes, this method will attempt to find a common universe for the gcd. A TypeError is raised if this is impossible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> factor(-Integer(30)).gcd(factor(-Integer(160)))
+2 * 5
+>>> factor(gcd(-Integer(30),Integer(160)))
+2 * 5
+
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> (factor(-Integer(20)).gcd(factor(Integer(5)*x+Integer(10)))).universe()                          # needs sage.libs.pari
+Univariate Polynomial Ring in x over Integer Ring
+
+is_commutative()
+Return whether the factors commute.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(Integer(2006))
+>>> F.is_commutative()
+True
+
+>>> # needs sage.rings.number_field
+>>> K = QuadraticField(Integer(23), 'a')
+>>> F = K.factor(Integer(13))
+>>> F.is_commutative()
+True
+
+>>> # needs sage.combinat sage.modules
+>>> R = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> F = Factorization([(z, Integer(2))], Integer(3))
+>>> F.is_commutative()
+False
+>>> (F*F**-Integer(1)).is_commutative()
+False
+
+is_complete_factorization()
+Return whether this factorization is a complete rather than a partial factorization, i.e., whether all the bases are irreducible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = Integer(143).factor(limit=Integer(9)); F
+143
+>>> F.is_complete_factorization()
+False
+>>> F = Integer(143).factor(limit=Integer(12)); F
+11 * 13
+>>> F.is_complete_factorization()
+True
+>>> factor(-Integer(2006)).is_complete_factorization()
+True
+
+is_integral()
+Return whether all exponents of this Factorization are nonnegative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(-Integer(10)); F
+-1 * 2 * 5
+>>> F.is_integral()
+True
+
+>>> F = factor(-Integer(10)) / factor(Integer(16)); F
+-1 * 2^-3 * 5
+>>> F.is_integral()
+False
+
+lcm(other)
+Return the lcm of two factorizations.
+
+If the two factorizations have different universes, this method will attempt to find a common universe for the lcm. A TypeError is raised if this is impossible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> factor(-Integer(10)).lcm(factor(-Integer(16)))
+2^4 * 5
+>>> factor(lcm(-Integer(10),Integer(16)))
+2^4 * 5
+
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> (factor(-Integer(20)).lcm(factor(Integer(5)*x + Integer(10)))).universe()                        # needs sage.libs.pari
+Univariate Polynomial Ring in x over Integer Ring
+
+prod()
+alias of value().
+
+radical()
+Return the factorization of the radical of the value of self.
+
+First, check that all exponents in the factorization are positive, raise ValueError otherwise. If all exponents are positive, return self with all exponents set to 1 and with the unit set to 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(-Integer(100)); F
+-1 * 2^2 * 5^2
+>>> F.radical()
+2 * 5
+>>> factor(Integer(1)/Integer(2)).radical()
+Traceback (most recent call last):
+...
+ValueError: all exponents in the factorization must be positive
+
+radical_value()
+Return the product of the prime factors in self.
+
+First, check that all exponents in the factorization are positive, raise ValueError otherwise. If all exponents are positive, return the product of the prime factors in self. This should be functionally equivalent to self.radical().value().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(-Integer(100)); F
+-1 * 2^2 * 5^2
+>>> F.radical_value()
+10
+>>> factor(Integer(1)/Integer(2)).radical_value()
+Traceback (most recent call last):
+...
+ValueError: all exponents in the factorization must be positive
+
+simplify()
+Combine adjacent products as much as possible.
+
+sort(key=None)
+Sort the factors in this factorization.
+
+INPUT:
+
+-
+key – (default: None) comparison key
+
+OUTPUT: changes this factorization to be sorted (inplace)
+
+If key is None, we determine the comparison key as follows:
+
+If the prime in the first factor has a dimension method, then we sort based first on dimension then on the exponent.
+
+If there is no dimension method, we next attempt to sort based on a degree method, in which case, we sort based first on degree, then exponent to break ties when two factors have the same degree, and if those match break ties based on the actual prime itself.
+
+Otherwise, we sort according to the prime itself.
+
+EXAMPLES:
+
+We create a factored polynomial:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(QQ, 'x')
+>>> F = factor(x**Integer(3) + Integer(1)); F                                                # needs sage.libs.pari
+(x + 1) * (x^2 - x + 1)
+
+We sort it by decreasing degree:
+
+Python
+>>> from sage.all import *
+>>> F.sort(key=lambda x: (-x[Integer(0)].degree(), x))                             # needs sage.libs.pari
+>>> F                                                                     # needs sage.libs.pari
+(x^2 - x + 1) * (x + 1)
+
+subs(*args, **kwds)
+Implement the substitution.
+
+This is assuming that each term can be substituted.
+
+There is another mechanism for substitution in symbolic products.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> R = FreeAlgebra(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> F = Factorization([(x,Integer(3)), (y, Integer(2)), (x,Integer(1))])
+>>> F(x=Integer(4))
+4^3 * y^2 * 4
+>>> F.subs({y:Integer(2)})
+x^3 * 2^2 * x
+
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> F = Factorization([(x,Integer(3)), (y, Integer(2)), (x,Integer(1))])
+>>> F(x=Integer(4))
+4 * 4^3 * y^2
+>>> F.subs({y:x})
+x * x^2 * x^3
+>>> F(x=y+x)
+(x + y) * y^2 * (x + y)^3
+
+unit()
+Return the unit part of this factorization.
+
+EXAMPLES:
+
+We create a polynomial over the real double field and factor it:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(RDF, 'x')
+>>> F = factor(-Integer(2)*x**Integer(2) - Integer(1)); F                                             # needs numpy
+(-2.0) * (x^2 + 0.5000000000000001)
+
+Note that the unit part of the factorization is \(-2.0\):
+
+Python
+>>> from sage.all import *
+>>> F.unit()                                                              # needs numpy
+-2.0
+
+>>> F = factor(-Integer(2006)); F
+-1 * 2 * 17 * 59
+>>> F.unit()
+-1
+
+universe()
+Return the parent structure of my factors.
+
+Note
+
+This used to be called base_ring, but the universe of a factorization need not be a ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(Integer(2006))
+>>> F.universe()
+Integer Ring
+
+>>> R = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)# needs sage.combinat sage.modules
+>>> F = Factorization([(z, Integer(2))], Integer(3))                                        # needs sage.combinat sage.modules
+>>> (F*F**-Integer(1)).universe()                                                   # needs sage.combinat sage.modules
+Free Algebra on 3 generators (x, y, z) over Rational Field
+
+>>> F = ModularSymbols(Integer(11),Integer(4)).factorization()                              # needs sage.modular
+>>> F.universe()                                                          # needs sage.modular
+
+value()
+Return the product of the factors in the factorization, multiplied out.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = factor(-Integer(2006)); F
+-1 * 2 * 17 * 59
+>>> F.value()
+-2006
+
+>>> R = FreeAlgebra(ZZ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)# needs sage.combinat sage.modules
+>>> F = Factorization([(x,Integer(3)), (y, Integer(2)), (x,Integer(1))]); F                          # needs sage.combinat sage.modules
+x^3 * y^2 * x
+>>> F.value()                                                             # needs sage.combinat sage.modules
+x^3*y^2*x

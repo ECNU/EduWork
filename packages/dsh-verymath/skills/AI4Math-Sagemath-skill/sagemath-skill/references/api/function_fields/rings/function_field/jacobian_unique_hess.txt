@@ -1,0 +1,88 @@
+Jacobians in the Unique Hess model
+
+This module implements Jacobian arithmetic based on divisor representation by ideals, much like sage.rings.function_field.jacobian_hess. This approach to Jacobian arithmetic implementation is attributed to Hess [Hes2002].
+
+The Unique Hess variant implemented here is a modification due to Macri [Mac2025] of Hess’ maximally reduced divisors, but with a linear search reduction algorithm that performs better in practice when doing a sequence of many Jacobian arithmetic operations.
+
+The Unique Hess model is the only Jacobian model implemented in Sage that uses unique representatives of divisor classes. To the best of the author’s knowledge at time of writing, this module makes SageMath the only computer algebra system that includes a model of Jacobian arithmetic that uses unique representatives of divisor classes.
+
+Jacobian
+
+To create a Jacobian in the Unique Hess model, specify 'unique_hess' model and provide a base place of degree 1.
+
+AUTHORS:
+
+-
+Vincent Macri (2025-10-10): initial version
+
+class sage.rings.function_field.jacobian_unique_hess.Jacobian(function_field:FunctionField, base_div:FunctionFieldDivisor|FunctionFieldPlace, cache_infinite_ideals:bool=True, **kwds)
+Bases: Jacobian_base, UniqueRepresentation
+
+group(k_ext=None)
+Raise an error if k_ext is not self.function_field().constant_base_field(), otherwise call Jacobian_base.group().
+
+class sage.rings.function_field.jacobian_unique_hess.JacobianGroup(parent, function_field:FunctionField, base_div:FunctionFieldDivisor)
+Bases: UniqueRepresentation, JacobianGroup_base
+
+Element
+alias of JacobianPoint
+
+point(divisor)
+Return the point represented by the divisor of degree zero.
+
+zero()
+Return the zero element of this group.
+
+class sage.rings.function_field.jacobian_unique_hess.JacobianGroup_finite_field(parent, function_field:FunctionField, base_div:FunctionFieldDivisor)
+Bases: JacobianGroup, JacobianGroup_finite_field_base
+
+Element
+alias of JacobianPoint_finite_field
+
+class sage.rings.function_field.jacobian_unique_hess.JacobianPoint(parent:JacobianGroup, finite_ideal:FiniteIdeal, infinite_ideal:InfiniteIdeal)
+Bases: JacobianPoint_base
+
+A Jacobian point in the “Unique Hess” model. Points are represented by pairs of ideals as in the “Hess” model, but we use a different reduction algorithm that guarantees that all points have a unique representative. Unlike the other Jacobian models in Sage, elements of this class are hashable.
+
+additive_order()
+Return the order of this point.
+
+divisor()
+Return the unique reduced representative of this divisor class in the Unique Hess model with respect to the base place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P2 = ProjectiveSpace(GF(Integer(29)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P2._first_ngens(3)
+>>> C = Curve(x**Integer(3) + Integer(5)*z**Integer(3) - y**Integer(2)*z, P2)
+>>> b = C([Integer(0),Integer(1),Integer(0)]).place()
+>>> G = C.jacobian(model='unique_hess', base_div=b).group()
+>>> p = C([-Integer(1),Integer(2),Integer(1)]).place()
+>>> D = p - b
+>>> pt = G.point(D)
+>>> pt.divisor() == D
+True
+>>> pt == D
+False
+
+effective_part()
+Return the effective part of this divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P2 = ProjectiveSpace(GF(Integer(29)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P2._first_ngens(3)
+>>> C = Curve(x**Integer(3) + Integer(5)*z**Integer(3) - y**Integer(2)*z, P2)
+>>> b = C([Integer(0),Integer(1),Integer(0)]).place()
+>>> G = C.jacobian(model='unique_hess', base_div=b, extra_caching=False).group()
+>>> p = C([-Integer(1),Integer(2),Integer(1)]).place()
+>>> pt = G.point(p - b)
+>>> pt.effective_part() == p
+True
+
+class sage.rings.function_field.jacobian_unique_hess.JacobianPoint_finite_field(parent:JacobianGroup, finite_ideal:FiniteIdeal, infinite_ideal:InfiniteIdeal)
+Bases: JacobianPoint, JacobianPoint_finite_field_base
+
+Points of Jacobians over finite fields
