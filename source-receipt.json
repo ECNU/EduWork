@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-01T12:57:15.198Z",
-  "fileSetSHA256": "198c065937dea51f6508f600bcbd035845035afd1e37931f4d3a3f69830c4d13",
+  "createdAt": "2026-12-01T16:23:20.915Z",
+  "fileSetSHA256": "e27550c78440f849b57466394d52e1038812328a2d0c8ceb2bd69b9b3c5ca656",
   "files": [
     {
       "path": ".gitattributes",
@@ -61,7 +61,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "538ec2a832dce14d74f01118be958e08f3f0372e12fed83cc5d486330b3f797d"
+      "sha256": "7f0da18a37fb00542fb0f342fb242612045d2345e3b16d3510e896dd74111f7f"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -425,11 +425,11 @@
     },
     {
       "path": "docs/PACKAGES_EN.md",
-      "sha256": "0e659376eea13e32d0935acffbacfabaff0cd5ffb2d2f1c32fb6ac075156f435"
+      "sha256": "75361a57de45755e6af0c217ee1120858f2f8c8bef34b899fa2697ebf0e6ab89"
     },
     {
       "path": "docs/PACKAGES.md",
-      "sha256": "fff07af21864d3eff7c620d0866c364ab9e6e9735c878177777d0b5d2831d404"
+      "sha256": "ccd112e75a74b3beb37e48a83f3217725a84cd87f99894120cf804224c10badd"
     },
     {
       "path": "docs/PLUGIN_NOTIFICATIONS.md",
@@ -24461,7 +24461,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "536184115a51569f83bdb1decfbc3a88dc511c7cdfd4916fa4a8bcf070cf6380"
+      "sha256": "877517753d6351b7427d14985793c4acbf8354f713fc7c97015184f302fc0f77"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -24848,6 +24848,10 @@
       "sha256": "857fbcafd32f0bb049817df8e2823dfe0136f49d748113dc8cc3aa572314dae2"
     },
     {
+      "path": "scripts/patch-permission-icons-runtime.mjs",
+      "sha256": "0d1570e6c9ab4fd6677589fd67f7ef76c6af01876c76f3490573365c7df98bf5"
+    },
+    {
       "path": "scripts/patch-remotion-bundler-runtime.mjs",
       "sha256": "faf9cbb7f20640f49d84f53aae5a775ddb9c7b0132841105c1d6f3e4d49f56dd"
     },
@@ -25106,6 +25110,10 @@
     {
       "path": "scripts/test/optional-product-bundles.test.mjs",
       "sha256": "98f39eac8be071525630aaae39331ab9eca2911e162bb2934a2175b04e23a4b7"
+    },
+    {
+      "path": "scripts/test/permission-icons-runtime.test.mjs",
+      "sha256": "f1f749499b8632d697cdcbdd0fda285b3fea2937c9358da99c506d394435bbff"
     },
     {
       "path": "scripts/test/pinned-browser.test.mjs",
