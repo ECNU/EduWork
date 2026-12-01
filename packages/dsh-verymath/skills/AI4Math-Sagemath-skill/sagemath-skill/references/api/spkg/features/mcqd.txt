@@ -1,0 +1,16 @@
+Features for testing the presence of mcqd
+
+class sage.features.mcqd.Mcqd(*args, **kwds)
+Bases: JoinFeature
+
+A Feature describing the presence of the mcqd module, which is the SageMath interface to the mcqd library
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.mcqd import Mcqd
+>>> Mcqd().is_present()  # optional - mcqd
+FeatureTestResult('mcqd', True)
+
+sage.features.mcqd.all_features()

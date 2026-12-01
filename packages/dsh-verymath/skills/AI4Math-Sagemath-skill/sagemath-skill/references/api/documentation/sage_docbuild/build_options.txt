@@ -1,0 +1,10 @@
+Build options
+
+This module defines options for building Sage documentation.
+
+class sage_docbuild.build_options.BuildOptions(**kwargs)
+Bases: Namespace
+
+output_dir:Path
+
+source_dir:Path

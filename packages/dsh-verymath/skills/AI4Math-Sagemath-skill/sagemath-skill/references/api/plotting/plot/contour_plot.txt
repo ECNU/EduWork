@@ -1,0 +1,766 @@
+Contour plots
+
+class sage.plot.contour_plot.ContourPlot(xy_data_array, xrange, yrange, options)
+Bases: GraphicPrimitive
+
+Primitive class for the contour plot graphics type.
+
+See contour_plot? for help actually doing contour plots.
+
+INPUT:
+
+-
+xy_data_array – list of lists giving evaluated values of the function on the grid
+
+-
+xrange – tuple of 2 floats indicating range for horizontal direction
+
+-
+yrange – tuple of 2 floats indicating range for vertical direction
+
+-
+options – dictionary of valid plot options to pass to constructor
+
+EXAMPLES:
+
+Note this should normally be used indirectly via contour_plot:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.contour_plot import ContourPlot
+>>> C = ContourPlot([[Integer(1),Integer(3)],[Integer(2),Integer(4)]], (Integer(1),Integer(2)), (Integer(2),Integer(3)), options={})
+>>> C
+ContourPlot defined by a 2 x 2 data grid
+>>> C.xrange
+(1, 2)
+
+get_minmax_data()
+Return a dictionary with the bounding box data.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> __tmp__=var("x,y"); f = symbolic_expression(x**Integer(2) + y**Integer(2)).function(x,y)
+>>> d = contour_plot(f, (Integer(3),Integer(6)), (Integer(3),Integer(6)))[Integer(0)].get_minmax_data()
+>>> d['xmin']
+3.0
+>>> d['ymin']
+3.0
+
+sage.plot.contour_plot.contour_plot(f, xrange, yrange, plot_points=100, fill=True, contours=None, linewidths=None, linestyles=None, labels=False, frame=True, axes=False, colorbar=False, legend_label=None, aspect_ratio=1, region=None, label_fontsize=9, label_colors='blue', label_inline=None, label_inline_spacing=3, label_fmt='%1.2f', colorbar_orientation='vertical', colorbar_format=None, colorbar_spacing='uniform', **options)
+contour_plot takes a function of two variables, \(f(x,y)\) and plots contour lines of the function over the specified xrange and yrange as demonstrated below.
+
+contour_plot(f,(xmin,xmax),(ymin,ymax),...)
+
+INPUT:
+
+-
+f – a function of two variables
+
+-
+(xmin,xmax) – 2-tuple, the range of x values OR 3-tuple (x,xmin,xmax)
+
+-
+(ymin,ymax) – 2-tuple, the range of y values OR 3-tuple (y,ymin,ymax)
+
+The following inputs must all be passed in as named parameters:
+
+-
+plot_points – integer (default: 100); number of points to plot in each direction of the grid. For old computers, 25 is fine, but should not be used to verify specific intersection points.
+
+-
+fill – boolean (default: True); whether to color in the area between contour lines
+
+-
+cmap – a colormap (default: 'gray'), the name of a predefined colormap, a list of colors or an instance of a matplotlib Colormap. Type: import matplotlib.cm;matplotlib.cm.datad.keys() for available colormap names.
+
+-
+contours – integer or list of numbers (default: None): If a list of numbers is given, then this specifies the contour levels to use. If an integer is given, then this many contour lines are used, but the exact levels are determined automatically. If None is passed (or the option is not given), then the number of contour lines is determined automatically, and is usually about 5.
+
+-
+linewidths – integer or list of integer (default: None), if a single integer all levels will be of the width given, otherwise the levels will be plotted with the width in the order given. If the list is shorter than the number of contours, then the widths will be repeated cyclically.
+
+-
+linestyles – string or list of strings (default: None), the style of the lines to be plotted, one of: 'solid', 'dashed', 'dashdot', 'dotted', respectively '-', '--', '-.', ':'. If the list is shorter than the number of contours, then the styles will be repeated cyclically.
+
+-
+labels – boolean (default: False); show level labels or not
+
+The following options are to adjust the style and placement of labels, they have no effect if no labels are shown.
+
+-
+label_fontsize – integer (default: 9); the font size of the labels
+
+-
+label_colors – string or sequence of colors (default: None) If a string, gives the name of a single color with which to draw all labels. If a sequence, gives the colors of the labels. A color is a string giving the name of one or a 3-tuple of floats.
+
+-
+label_inline – boolean (default: False if fill is True, otherwise True), controls whether the underlying contour is removed or not.
+
+-
+label_inline_spacing – integer (default: 3); when inline, this is the amount of contour that is removed from each side, in pixels.
+
+-
+label_fmt – a format string (default: "%1.2f"), this is used to get the label text from the level. This can also be a dictionary with the contour levels as keys and corresponding text string labels as values. It can also be any callable which returns a string when called with a numeric contour level.
+
+-
+colorbar – boolean (default: False); show a colorbar or not
+
+The following options are to adjust the style and placement of colorbars. They have no effect if a colorbar is not shown.
+
+-
+colorbar_orientation – string (default: 'vertical'), controls placement of the colorbar, can be either ‘vertical’ or ‘horizontal’
+
+-
+colorbar_format – a format string, this is used to format the colorbar labels
+
+-
+colorbar_spacing – string (default: 'proportional'); if ‘proportional’, make the contour divisions proportional to values. If ‘uniform’, space the colorbar divisions uniformly, without regard for numeric values.
+
+-
+legend_label – the label for this item in the legend
+
+-
+region – (default: None) if region is given, it must be a function
+of two variables. Only segments of the surface where region(x,y) returns a number >0 will be included in the plot.
+
+Warning
+
+Due to an implementation detail in matplotlib, single-contour plots whose data all lie on one side of the sole contour may not be plotted correctly. We attempt to detect this situation and to produce something better than an empty plot when it happens; a UserWarning is emitted in that case.
+
+EXAMPLES:
+
+Here we plot a simple function of two variables. Note that since the input function is an expression, we need to explicitly declare the variables in 3-tuples for the range:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> contour_plot(cos(x**Integer(2) + y**Integer(2)), (x,-Integer(4),Integer(4)), (y,-Integer(4),Integer(4)))
+Graphics object consisting of 1 graphics primitive
+
+Here we change the ranges and add some options:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> contour_plot((x**Integer(2)) * cos(x*y), (x,-Integer(10),Integer(5)), (y,-Integer(5),Integer(5)), fill=False, plot_points=Integer(150))
+Graphics object consisting of 1 graphics primitive
+
+An even more complicated plot:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> contour_plot(sin(x**Integer(2)+y**Integer(2)) * cos(x) * sin(y), (x,-Integer(4),Integer(4)), (y,-Integer(4),Integer(4)), plot_points=Integer(150))
+Graphics object consisting of 1 graphics primitive
+
+Some elliptic curves, but with symbolic endpoints. In the first example, the plot is rotated 90 degrees because we switch the variables \(x\), \(y\):
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (y,-pi,pi), (x,-pi,pi))
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi))
+Graphics object consisting of 1 graphics primitive
+
+We can play with the contour levels:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> __tmp__=var("x,y"); f = symbolic_expression(x**Integer(2) + y**Integer(2)).function(x,y)
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)))
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)), contours=Integer(2), cmap=[(Integer(1),Integer(0),Integer(0)), (Integer(0),Integer(1),Integer(0)), (Integer(0),Integer(0),Integer(1))])
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)),
+...              contours=(RealNumber('0.1'),RealNumber('1.0'),RealNumber('1.2'),RealNumber('1.4')), cmap='hsv')
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)), contours=(RealNumber('1.0'),), fill=False)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(x - y**Integer(2), (x,-Integer(5),Integer(5)), (y,-Integer(3),Integer(3)), contours=[-Integer(4),Integer(0),Integer(1)])
+Graphics object consisting of 1 graphics primitive
+
+We can change the style of the lines:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)), fill=False, linewidths=Integer(10))
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)), fill=False, linestyles='dashdot')
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(x**Integer(2) - y**Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)),
+...                  contours=[Integer(0),Integer(1),Integer(2),Integer(3),Integer(4)], linewidths=[Integer(1),Integer(5)],
+...                  linestyles=['solid','dashed'], fill=False)
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(x**Integer(2) - y**Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)),
+...                  contours=[Integer(0),Integer(1),Integer(2),Integer(3),Integer(4)], linewidths=[Integer(1),Integer(5)],
+...                  linestyles=['solid','dashed'])
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(x**Integer(2) - y**Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)),
+...                  contours=[Integer(0),Integer(1),Integer(2),Integer(3),Integer(4)], linewidths=[Integer(1),Integer(5)],
+...                  linestyles=['-',':'])
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+We can add labels and play with them:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...              fill=False, cmap='hsv', labels=True)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P=contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...                fill=False, cmap='hsv',
+...                labels=True, label_fmt="%1.0f",
+...                label_colors='black')
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...                  fill=False, cmap='hsv', labels=True,
+...                  contours=[-Integer(4),Integer(0),Integer(4)],
+...                  label_fmt={-Integer(4):"low", Integer(0):"medium", Integer(4): "hi"},
+...                  label_colors='black')
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...                fill=False, cmap='hsv', labels=True,
+...                contours=[-Integer(4),Integer(0),Integer(4)], label_fmt=lambda x: "$z=%s$"%x,
+...                label_colors='black', label_inline=True,
+...                label_fontsize=Integer(12))
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...                  fill=False, cmap='hsv', labels=True,
+...                  label_fontsize=Integer(18))
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...                fill=False, cmap='hsv', labels=True,
+...                label_inline_spacing=Integer(1))
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> P = contour_plot(y**Integer(2) + Integer(1) - x**Integer(3) - x, (x,-pi,pi), (y,-pi,pi),
+...                  fill=False, cmap='hsv', labels=True,
+...                  label_inline=False)
+>>> P
+Graphics object consisting of 1 graphics primitive
+
+We can change the color of the labels if so desired:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-Integer(2),Integer(2)), (-Integer(2),Integer(2)), labels=True, label_colors='red')
+Graphics object consisting of 1 graphics primitive
+
+We can add a colorbar as well:
+
+Python
+>>> from sage.all import *
+>>> __tmp__=var("x,y"); f = symbolic_expression(x**Integer(2) + y**Integer(2)).function(x,y)
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), colorbar=True)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), colorbar=True, colorbar_orientation='horizontal')
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), contours=[-Integer(2),-Integer(1),Integer(4)], colorbar=True)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), contours=[-Integer(2),-Integer(1),Integer(4)],
+...              colorbar=True, colorbar_spacing='uniform')
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), contours=[Integer(0),Integer(2),Integer(3),Integer(6)],
+...              colorbar=True, colorbar_format='%.3f')
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), labels=True,
+...              label_colors='red', contours=[Integer(0),Integer(2),Integer(3),Integer(6)],
+...              colorbar=True)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), cmap='winter',
+...              contours=Integer(20), fill=False, colorbar=True)
+Graphics object consisting of 1 graphics primitive
+
+This should plot concentric circles centered at the origin:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> contour_plot(x**Integer(2) + y**Integer(2)-Integer(2),(x,-Integer(1),Integer(1)), (y,-Integer(1),Integer(1)))
+Graphics object consisting of 1 graphics primitive
+
+Extra options will get passed on to show(), as long as they are valid:
+
+Python
+>>> from sage.all import *
+>>> __tmp__=var("x,y"); f = symbolic_expression(cos(x) + sin(y)).function(x,y)
+>>> contour_plot(f, (Integer(0),pi), (Integer(0),pi), axes=True)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (Integer(0),pi), (Integer(0),pi)).show(axes=True) # These are equivalent
+
+One can also plot over a reduced region:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(x**Integer(2) - y**Integer(2), (x,-Integer(2),Integer(2)), (y,-Integer(2),Integer(2)), region=x - y, plot_points=Integer(300))
+Graphics object consisting of 1 graphics primitive
+
+Note that with fill=False and grayscale contours, there is the possibility of confusion between the contours and the axes, so use fill=False together with axes=True with caution:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(f, (-pi,pi), (-pi,pi), fill=False, axes=True)
+Graphics object consisting of 1 graphics primitive
+
+If you are plotting a sole contour and if all of your data lie on one side of it, then (as part of Issue #21042) a heuristic may be used to improve the result; in that case, a warning is emitted:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(lambda x,y: abs(x**Integer(2)-y**Integer(2)), (-Integer(1),Integer(1)), (-Integer(1),Integer(1)),
+...              contours=[Integer(0)], fill=False, cmap=['blue'])
+...
+UserWarning: pathological contour plot of a function whose values
+all lie on one side of the sole contour; we are adding more plot
+points and perturbing your function values.
+Graphics object consisting of 1 graphics primitive
+
+Constant functions (with a single contour) can be plotted as well; this was not possible before Issue #21042:
+
+Python
+>>> from sage.all import *
+>>> contour_plot(lambda x,y: Integer(0), (-Integer(1),Integer(1)), (-Integer(1),Integer(1)),
+...              contours=[Integer(0)], fill=False, cmap=['blue'])
+...Graphics object consisting of 1 graphics primitive
+
+sage.plot.contour_plot.equify(f)
+Return the equation rewritten as a symbolic function to give negative values when True, positive when False.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.contour_plot import equify
+>>> var('x, y')
+(x, y)
+>>> equify(x**Integer(2) < Integer(2))
+x^2 - 2
+>>> equify(x**Integer(2) > Integer(2))
+-x^2 + 2
+>>> equify(x*y > Integer(1))
+-x*y + 1
+>>> equify(y > Integer(0))
+-y
+>>> f = equify(lambda x, y: x > y)
+>>> f(Integer(1), Integer(2))
+1
+>>> f(Integer(2), Integer(1))
+-1
+
+sage.plot.contour_plot.implicit_plot(f, xrange, yrange, plot_points=150, contours=(0,), fill=False, cmap=['blue'], **options)
+implicit_plot takes a function of two variables, \(f(x, y)\) and plots the curve \(f(x,y) = 0\) over the specified xrange and yrange as demonstrated below.
+
+implicit_plot(f,(xmin,xmax),(ymin,ymax),...)
+
+implicit_plot(f,(x,xmin,xmax),(y,ymin,ymax),...)
+
+INPUT:
+
+-
+f – a function of two variables or equation in two variables
+
+-
+(xmin,xmax) – 2-tuple, the range of x values or (x,xmin,xmax)
+
+-
+(ymin,ymax) – 2-tuple, the range of y values or (y,ymin,ymax)
+
+The following inputs must all be passed in as named parameters:
+
+-
+plot_points – integer (default: 150); number of points to plot in each direction of the grid
+
+-
+fill – boolean (default: False); if True, fill the region \(f(x, y) < 0\)
+
+-
+fillcolor – string (default: 'blue'); the color of the region where \(f(x,y) < 0\) if fill=True. Colors are defined in sage.plot.colors; try colors? to see them all.
+
+-
+linewidth – integer (default: None); if a single integer all levels will be of the width given, otherwise the levels will be plotted with the widths in the order given.
+
+-
+linestyle – string (default: None); the style of the line to be plotted, one of: 'solid', 'dashed', 'dashdot' or 'dotted', respectively '-', '--', '-.', or ':'.
+
+-
+color – string (default: 'blue'); the color of the plot. Colors are defined in sage.plot.colors; try colors? to see them all. If fill=True, then this sets only the color of the border of the plot. See fillcolor for setting the color of the fill region.
+
+-
+legend_label – the label for this item in the legend
+
+-
+base – (default: 10) the base of the logarithm if a logarithmic scale is set. This must be greater than 1. The base can be also given as a list or tuple (basex,basey). basex sets the base of the logarithm along the horizontal axis and basey sets the base along the vertical axis.
+
+-
+scale – (default: 'linear') string. The scale of the axes. Possible values are 'linear', 'loglog', 'semilogx', 'semilogy'.
+
+The scale can be also be given as single argument that is a list or tuple (scale,base) or (scale,basex,basey).
+
+The 'loglog' scale sets both the horizontal and vertical axes to logarithmic scale. The 'semilogx' scale sets the horizontal axis to logarithmic scale. The 'semilogy' scale sets the vertical axis to logarithmic scale. The 'linear' scale is the default value when Graphics is initialized.
+
+Warning
+
+Due to an implementation detail in matplotlib, implicit plots whose data are all nonpositive or nonnegative may not be plotted correctly. We attempt to detect this situation and to produce something better than an empty plot when it happens; a UserWarning is emitted in that case.
+
+EXAMPLES:
+
+A simple circle with a radius of 2. Note that since the input function is an expression, we need to explicitly declare the variables in 3-tuples for the range:
+
+Python
+>>> from sage.all import *
+>>> var("x y")
+(x, y)
+>>> implicit_plot(x**Integer(2) + y**Integer(2) - Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)))
+Graphics object consisting of 1 graphics primitive
+
+We can do the same thing, but using a callable function so we do not need to explicitly define the variables in the ranges. We also fill the inside:
+
+Python
+>>> from sage.all import *
+>>> __tmp__=var("x,y"); f = symbolic_expression(x**Integer(2) + y**Integer(2) - Integer(2)).function(x,y)
+>>> implicit_plot(f, (-Integer(3),Integer(3)), (-Integer(3),Integer(3)), fill=True, plot_points=Integer(500)) # long time
+Graphics object consisting of 2 graphics primitives
+
+The same circle but with a different line width:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(f, (-Integer(3),Integer(3)), (-Integer(3),Integer(3)), linewidth=Integer(6))
+Graphics object consisting of 1 graphics primitive
+
+Again the same circle but this time with a dashdot border:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(f, (-Integer(3),Integer(3)), (-Integer(3),Integer(3)), linestyle='dashdot')
+Graphics object consisting of 1 graphics primitive
+
+The same circle with different line and fill colors:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(f, (-Integer(3),Integer(3)), (-Integer(3),Integer(3)), color='red',  # long time
+...               fill=True, fillcolor='green',
+...               plot_points=Integer(500))
+Graphics object consisting of 2 graphics primitives
+
+You can also plot an equation:
+
+Python
+>>> from sage.all import *
+>>> var("x y")
+(x, y)
+>>> implicit_plot(x**Integer(2) + y**Integer(2) == Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)))
+Graphics object consisting of 1 graphics primitive
+
+You can even change the color of the plot:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(x**Integer(2) + y**Integer(2) == Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), color='red')
+Graphics object consisting of 1 graphics primitive
+
+The color of the fill region can be changed:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(x**Integer(2) + y**Integer(2) == Integer(2), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)), fill=True, fillcolor='red')
+Graphics object consisting of 2 graphics primitives
+
+Here is a beautiful (and long) example which also tests that all colors work with this:
+
+Python
+>>> from sage.all import *
+>>> G = Graphics()
+>>> counter = Integer(0)
+>>> for col in colors.keys():  # long time
+...     G += implicit_plot(x**Integer(2) + y**Integer(2) == Integer(1) + counter*RealNumber('.1'), (x,-Integer(4),Integer(4)),(y,-Integer(4),Integer(4)), color=col)
+...     counter += Integer(1)
+>>> G  # long time
+Graphics object consisting of 148 graphics primitives
+
+We can define a level-\(n\) approximation of the boundary of the Mandelbrot set:
+
+Python
+>>> from sage.all import *
+>>> def mandel(n):
+...     c = polygen(CDF, 'c')
+...     z = Integer(0)
+...     for i in range(n):
+...         z = z*z + c
+...     def f(x, y):
+...         val = z(CDF(x, y))
+...         return val.norm() - Integer(4)
+...     return f
+
+The first-level approximation is just a circle:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(mandel(Integer(1)), (-Integer(3),Integer(3)), (-Integer(3),Integer(3)))
+Graphics object consisting of 1 graphics primitive
+
+A third-level approximation starts to get interesting:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(mandel(Integer(3)), (-Integer(2),Integer(1)), (-RealNumber('1.5'),RealNumber('1.5')))
+Graphics object consisting of 1 graphics primitive
+
+The seventh-level approximation is a degree 64 polynomial, and implicit_plot does a pretty good job on this part of the curve. (plot_points=200 looks even better, but it takes over a second.)
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(mandel(Integer(7)), (-RealNumber('0.3'), RealNumber('0.05')), (-RealNumber('1.15'), -RealNumber('0.9')), plot_points=Integer(50))
+Graphics object consisting of 1 graphics primitive
+
+When making a filled implicit plot using a python function rather than a symbolic expression the user should increase the number of plot points to avoid artifacts:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(lambda x, y: x**Integer(2) + y**Integer(2) - Integer(2), (x,-Integer(3),Integer(3)),  # long time
+...               (y,-Integer(3),Integer(3)), fill=True, plot_points=Integer(500))
+Graphics object consisting of 2 graphics primitives
+
+An example of an implicit plot on ‘loglog’ scale:
+
+Python
+>>> from sage.all import *
+>>> implicit_plot(x**Integer(2) + y**Integer(2) == Integer(200), (x,Integer(1),Integer(200)), (y,Integer(1),Integer(200)), scale='loglog')
+Graphics object consisting of 1 graphics primitive
+
+sage.plot.contour_plot.region_plot(f, xrange, yrange, plot_points=100, incol='blue', outcol=None, bordercol=None, borderstyle=None, borderwidth=None, frame=False, axes=True, legend_label=None, aspect_ratio=1, alpha=1, **options)
+region_plot takes a boolean function of two variables, \(f(x, y)\) and plots the region where f is True over the specified xrange and yrange as demonstrated below.
+
+region_plot(f,(xmin,xmax),(ymin,ymax),...)
+
+INPUT:
+
+-
+f – boolean function or a list of boolean functions of two variables
+
+-
+(xmin,xmax) – 2-tuple, the range of x values OR 3-tuple (x,xmin,xmax)
+
+-
+(ymin,ymax) – 2-tuple, the range of y values OR 3-tuple (y,ymin,ymax)
+
+-
+plot_points – integer (default: 100); number of points to plot in each direction of the grid
+
+-
+incol – a color (default: 'blue'), the color inside the region
+
+-
+outcol – a color (default: None), the color of the outside of the region
+
+If any of these options are specified, the border will be shown as indicated, otherwise it is only implicit (with color incol) as the border of the inside of the region.
+
+-
+bordercol – a color (default: None), the color of the border
+('black' if borderwidth or borderstyle is specified but not bordercol)
+
+-
+borderstyle – string (default: 'solid'); one of 'solid', 'dashed', 'dotted', 'dashdot', respectively '-', '--', ':', '-.'
+
+-
+borderwidth – integer (default: None); the width of the border in pixels
+
+-
+alpha – (default: 1) how transparent the fill is; a number between 0 and 1
+
+-
+legend_label – the label for this item in the legend
+
+-
+base – (default: 10) the base of the logarithm if a logarithmic scale is set. This must be greater than 1. The base can be also given as a list or tuple (basex,basey). basex sets the base of the logarithm along the horizontal axis and basey sets the base along the vertical axis.
+
+-
+scale – string (default: 'linear'); the scale of the axes. Possible values are 'linear', 'loglog', 'semilogx', 'semilogy'.
+
+The scale can be also be given as single argument that is a list or tuple (scale,base) or (scale,basex,basey).
+
+The 'loglog' scale sets both the horizontal and vertical axes to logarithmic scale. The 'semilogx' scale sets the horizontal axis to logarithmic scale. The 'semilogy' scale sets the vertical axis to logarithmic scale. The 'linear' scale is the default value when Graphics is initialized.
+
+EXAMPLES:
+
+Here we plot a simple function of two variables:
+
+Python
+>>> from sage.all import *
+>>> x,y = var('x,y')
+>>> region_plot(cos(x**Integer(2) + y**Integer(2)) <= Integer(0), (x,-Integer(3),Integer(3)), (y,-Integer(3),Integer(3)))
+Graphics object consisting of 1 graphics primitive
+
+Here we play with the colors:
+
+Python
+>>> from sage.all import *
+>>> region_plot(x**Integer(2) + y**Integer(3) < Integer(2), (x,-Integer(2),Integer(2)), (y,-Integer(2),Integer(2)), incol='lightblue', bordercol='gray')
+Graphics object consisting of 2 graphics primitives
+
+An even more complicated plot, with dashed borders:
+
+Python
+>>> from sage.all import *
+>>> region_plot(sin(x) * sin(y) >= Integer(1)/Integer(4), (x,-Integer(10),Integer(10)), (y,-Integer(10),Integer(10)),
+...             incol='yellow', bordercol='black',
+...             borderstyle='dashed', plot_points=Integer(250))
+Graphics object consisting of 2 graphics primitives
+
+A disk centered at the origin:
+
+Python
+>>> from sage.all import *
+>>> region_plot(x**Integer(2) + y**Integer(2) < Integer(1), (x,-Integer(1),Integer(1)), (y,-Integer(1),Integer(1)))
+Graphics object consisting of 1 graphics primitive
+
+A plot with more than one condition (all conditions must be true for the statement to be true):
+
+Python
+>>> from sage.all import *
+>>> region_plot([x**Integer(2) + y**Integer(2) < Integer(1), x < y], (x,-Integer(2),Integer(2)), (y,-Integer(2),Integer(2)))
+Graphics object consisting of 1 graphics primitive
+
+Since it does not look very good, let us increase plot_points:
+
+Python
+>>> from sage.all import *
+>>> region_plot([x**Integer(2) + y**Integer(2) < Integer(1), x< y], (x,-Integer(2),Integer(2)), (y,-Integer(2),Integer(2)), plot_points=Integer(400))
+Graphics object consisting of 1 graphics primitive
+
+To get plots where only one condition needs to be true, use a function. Using lambda functions, we definitely need the extra plot_points:
+
+Python
+>>> from sage.all import *
+>>> region_plot(lambda x, y: x**Integer(2) + y**Integer(2) < Integer(1) or x < y, (x,-Integer(2),Integer(2)), (y,-Integer(2),Integer(2)), plot_points=Integer(400))
+Graphics object consisting of 1 graphics primitive
+
+The first quadrant of the unit circle:
+
+Python
+>>> from sage.all import *
+>>> region_plot([y > Integer(0), x > Integer(0), x**Integer(2) + y**Integer(2) < Integer(1)], (x,-RealNumber('1.1'),RealNumber('1.1')), (y,-RealNumber('1.1'),RealNumber('1.1')), plot_points=Integer(400))
+Graphics object consisting of 1 graphics primitive
+
+Here is another plot, with a huge border:
+
+Python
+>>> from sage.all import *
+>>> region_plot(x*(x-Integer(1))*(x+Integer(1)) + y**Integer(2) < Integer(0), (x,-Integer(3),Integer(2)), (y,-Integer(3),Integer(3)),
+...             incol='lightblue', bordercol='gray', borderwidth=Integer(10),
+...             plot_points=Integer(50))
+Graphics object consisting of 2 graphics primitives
+
+If we want to keep only the region where x is positive:
+
+Python
+>>> from sage.all import *
+>>> region_plot([x*(x-Integer(1))*(x+Integer(1)) + y**Integer(2) < Integer(0), x > -Integer(1)], (x,-Integer(3),Integer(2)), (y,-Integer(3),Integer(3)),
+...             incol='lightblue', plot_points=Integer(50))
+Graphics object consisting of 1 graphics primitive
+
+Here we have a cut circle:
+
+Python
+>>> from sage.all import *
+>>> region_plot([x**Integer(2) + y**Integer(2) < Integer(4), x > -Integer(1)], (x,-Integer(2),Integer(2)), (y,-Integer(2),Integer(2)),
+...             incol='lightblue', bordercol='gray', plot_points=Integer(200))
+Graphics object consisting of 2 graphics primitives
+
+The first variable range corresponds to the horizontal axis and the second variable range corresponds to the vertical axis:
+
+Python
+>>> from sage.all import *
+>>> s, t = var('s, t')
+>>> region_plot(s > Integer(0), (t,-Integer(2),Integer(2)), (s,-Integer(2),Integer(2)))
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> region_plot(s>Integer(0),(s,-Integer(2),Integer(2)),(t,-Integer(2),Integer(2)))
+Graphics object consisting of 1 graphics primitive
+
+An example of a region plot in ‘loglog’ scale:
+
+Python
+>>> from sage.all import *
+>>> region_plot(x**Integer(2) + y**Integer(2) < Integer(100), (x,Integer(1),Integer(10)), (y,Integer(1),Integer(10)), scale='loglog')
+Graphics object consisting of 1 graphics primitive

@@ -1,0 +1,65 @@
+ffmpeg: ffmpeg video converter
+
+Description
+
+ffmpeg is a very fast video and audio converter that can also grab from a live audio/video source. It can also convert between arbitrary sample rates and resize video on the fly with a high quality polyphase filter.
+
+License
+
+“FFmpeg is licensed under the GNU Lesser General Public License (LGPL) version 2.1 or later. However, FFmpeg incorporates several optional parts and optimizations that are covered by the GNU General Public License (GPL) version 2 or later. If those parts get used the GPL applies to all of FFmpeg.”
+
+http://ffmpeg.org/legal.html
+
+Upstream Contact
+
+http://ffmpeg.org/
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add ffmpeg
+
+Arch Linux
+$ sudo pacman -S ffmpeg
+
+conda-forge
+$ conda install imageio-ffmpeg
+
+Debian/Ubuntu
+$ sudo apt-get install ffmpeg
+
+Fedora/Redhat/CentOS
+$ sudo dnf install ffmpeg-free ffmpeg-free-devel
+
+FreeBSD
+$ sudo pkg install multimedia/ffmpeg
+
+Homebrew
+$ brew install ffmpeg
+
+MacPorts
+$ sudo port install ffmpeg
+
+Nixpkgs
+$ nix-env --install ffmpeg
+
+openSUSE
+$ sudo zypper install ffmpeg
+
+pyodide
+install the following packages: ffmpeg
+
+Void Linux
+$ sudo xbps-install ffmpeg
+
+See https://repology.org/project/ffmpeg/versions
+
+If the system package is installed, ./configure will check if it can be used.

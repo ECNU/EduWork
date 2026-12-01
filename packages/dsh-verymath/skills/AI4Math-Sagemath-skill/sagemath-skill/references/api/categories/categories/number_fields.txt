@@ -1,0 +1,99 @@
+Number fields
+
+class sage.categories.number_fields.NumberFields
+Bases: Category_singleton
+
+The category of number fields.
+
+EXAMPLES:
+
+We create the category of number fields:
+
+Python
+>>> from sage.all import *
+>>> C = NumberFields()
+>>> C
+Category of number fields
+
+By definition, it is infinite:
+
+Python
+>>> from sage.all import *
+>>> NumberFields().Infinite() is NumberFields()
+True
+
+Notice that the rational numbers \(\QQ\)are considered as an object in this category:
+
+Python
+>>> from sage.all import *
+>>> RationalField() in C
+True
+
+However, we can define a degree 1 extension of \(\QQ\), which is of course also in this category:
+
+Python
+>>> from sage.all import *
+>>> x = PolynomialRing(RationalField(), 'x').gen()
+>>> K = NumberField(x - Integer(1), 'a'); K                                            # needs sage.rings.number_field
+Number Field in a with defining polynomial x - 1
+>>> K in C                                                                    # needs sage.rings.number_field
+True
+
+Number fields all lie in this category, regardless of the name of the variable:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(x**Integer(2) + Integer(1), 'a')                                             # needs sage.rings.number_field
+>>> K in C                                                                    # needs sage.rings.number_field
+True
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+zeta_function(prec=53, max_imaginary_part=0, algorithm='pari')
+Return the Dedekind zeta function of this number field.
+
+Actually, this returns an interface for computing with the Dedekind zeta function \(\zeta_F(s)\) of the number field \(F\).
+
+INPUT:
+
+-
+prec – integer (default: 53); bits of precision
+
+-
+max_imaginary_part – real (default: 0)
+
+-
+algorithm – ignored
+
+OUTPUT: the zeta function of this number field
+
+This returns an interface to Pari’s own general implementation of \(L\)-functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = NumberField(ZZ['x'].gen(0)**Integer(2) + ZZ['x'].gen(0) - Integer(1), names=('a',)); (a,) = K._first_ngens(1)# needs sage.rings.number_field
+>>> Z = K.zeta_function(); Z                                          # needs sage.rings.number_field sage.symbolic
+PARI zeta function associated to Number Field in a
+ with defining polynomial x^2 + x - 1
+>>> Z(-Integer(1))                                                             # needs sage.rings.number_field sage.symbolic
+0.0333333333333333
+
+>>> x = polygen(QQ, 'x')
+>>> L = NumberField([x**Integer(2) - Integer(5), x**Integer(2) + Integer(3), x**Integer(2) + Integer(1)], names=('a', 'b', 'c',)); (a, b, c,) = L._first_ngens(3)# needs sage.rings.number_field
+>>> Z = L.zeta_function()                                             # needs sage.rings.number_field sage.symbolic
+>>> Z(Integer(5))                                                              # needs sage.rings.number_field sage.symbolic
+1.00199015670185
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> NumberFields().super_categories()
+[Category of infinite fields]

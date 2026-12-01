@@ -1,0 +1,45 @@
+filelock: Platform independent file lock
+
+Description
+
+Platform independent file lock
+
+License
+
+Public Domain <http://unlicense.org>
+
+Upstream Contact
+
+https://pypi.org/project/filelock/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+3.25.2
+
+version_requirements.txt:
+
+filelock
+
+Equivalent System Packages
+
+conda-forge
+$ conda install filelock
+
+Void Linux
+$ sudo xbps-install python3-filelock
+
+If the system package is installed, ./configure will check if it can be used.

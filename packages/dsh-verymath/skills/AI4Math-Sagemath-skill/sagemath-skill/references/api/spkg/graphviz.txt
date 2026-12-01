@@ -1,0 +1,60 @@
+graphviz: Graph visualization software
+
+Description
+
+Graphviz is open source graph visualization software. It has several main graph layout programs. They take descriptions of graphs in a simple text language, and make diagrams in several useful formats.
+
+License
+
+Eclipse Public License 1.0
+
+Upstream Contact
+
+https://graphviz.org/about/
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add graphviz
+
+Arch Linux
+$ sudo pacman -S graphviz
+
+conda-forge
+$ conda install graphviz
+
+Debian/Ubuntu
+$ sudo apt-get install graphviz
+
+Fedora/Redhat/CentOS
+$ sudo dnf install graphviz
+
+FreeBSD
+$ sudo pkg install graphics/graphviz
+
+Homebrew
+$ brew install graphviz
+
+MacPorts
+$ sudo port install graphviz
+
+Nixpkgs
+$ nix-env --install graphviz
+
+openSUSE
+$ sudo zypper install graphviz
+
+Void Linux
+$ sudo xbps-install graphviz graphviz-devel
+
+See https://repology.org/project/graphviz/versions
+
+If the system package is installed, ./configure will check if it can be used.

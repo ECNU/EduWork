@@ -1,0 +1,617 @@
+Combinatorial face of a polyhedron
+
+This module provides the combinatorial type of a polyhedral face.
+
+See also
+
+sage.geometry.polyhedron.combinatorial_polyhedron.base, sage.geometry.polyhedron.combinatorial_polyhedron.face_iterator.
+
+EXAMPLES:
+
+Obtain a face from a face iterator:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> face = next(it); face
+A 2-dimensional face of a 3-dimensional combinatorial polyhedron
+
+Obtain a face from a face lattice index:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.simplex(Integer(2))
+>>> C = CombinatorialPolyhedron(P)
+>>> sorted(C.face_lattice()._elements)                                            # needs sage.combinat
+[0, 1, 2, 3, 4, 5, 6, 7]
+>>> face = C.face_by_face_lattice_index(Integer(0)); face
+A -1-dimensional face of a 2-dimensional combinatorial polyhedron
+
+Obtain further information regarding a face:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.octahedron()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(2))
+>>> face = next(it); face
+A 2-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> face.ambient_Vrepresentation()
+(A vertex at (0, 0, 1), A vertex at (0, 1, 0), A vertex at (1, 0, 0))
+>>> face.n_ambient_Vrepresentation()
+3
+>>> face.ambient_H_indices()
+(5,)
+>>> face.dimension()
+2
+>>> face.ambient_dimension()
+3
+
+See also
+
+sage.geometry.polyhedron.combinatorial_polyhedron.base.CombinatorialPolyhedron.
+
+AUTHOR:
+
+-
+Jonathan Kliem (2019-05)
+
+class sage.geometry.polyhedron.combinatorial_polyhedron.combinatorial_face.CombinatorialFace
+Bases: SageObject
+
+A class of the combinatorial type of a polyhedral face.
+
+EXAMPLES:
+
+Obtain a combinatorial face from a face iterator:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(5),Integer(8))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> next(it)
+A 0-dimensional face of a 5-dimensional combinatorial polyhedron
+
+Obtain a combinatorial face from an index of the face lattice:
+
+Python
+>>> from sage.all import *
+>>> F = C.face_lattice()                                                      # needs sage.combinat
+>>> F._elements[Integer(3)]                                                            # needs sage.combinat
+34
+>>> C.face_by_face_lattice_index(Integer(29))
+A 1-dimensional face of a 5-dimensional combinatorial polyhedron
+
+Obtain the dimension of a combinatorial face:
+
+Python
+>>> from sage.all import *
+>>> face = next(it)
+>>> face.dimension()
+0
+
+The dimension of the polyhedron:
+
+Python
+>>> from sage.all import *
+>>> face.ambient_dimension()
+5
+
+The Vrepresentation:
+
+Python
+>>> from sage.all import *
+>>> face.ambient_Vrepresentation()
+(A vertex at (6, 36, 216, 1296, 7776),)
+>>> face.ambient_V_indices()
+(6,)
+>>> face.n_ambient_Vrepresentation()
+1
+
+The Hrepresentation:
+
+Python
+>>> from sage.all import *
+>>> face.ambient_Hrepresentation()
+(An inequality (60, -112, 65, -14, 1) x + 0 >= 0,
+ An inequality (180, -216, 91, -16, 1) x + 0 >= 0,
+ An inequality (360, -342, 119, -18, 1) x + 0 >= 0,
+ An inequality (840, -638, 179, -22, 1) x + 0 >= 0,
+ An inequality (-2754, 1175, -245, 25, -1) x + 2520 >= 0,
+ An inequality (504, -450, 145, -20, 1) x + 0 >= 0,
+ An inequality (-1692, 853, -203, 23, -1) x + 1260 >= 0,
+ An inequality (252, -288, 113, -18, 1) x + 0 >= 0,
+ An inequality (-844, 567, -163, 21, -1) x + 420 >= 0,
+ An inequality (84, -152, 83, -16, 1) x + 0 >= 0,
+ An inequality (-210, 317, -125, 19, -1) x + 0 >= 0)
+>>> face.ambient_H_indices()
+(3, 4, 5, 6, 7, 8, 9, 10, 11, 18, 19)
+>>> face.n_ambient_Hrepresentation()
+11
+
+ambient_H_indices(add_equations=True)
+Return the indices of the Hrepresentation objects of the ambient polyhedron defining the face.
+
+INPUT:
+
+-
+add_equations – boolean (default: True); whether or not to include the equations
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(2))
+>>> face = next(it)
+>>> face.ambient_H_indices(add_equations=False)
+(28, 29)
+>>> face2 = next(it)
+>>> face2.ambient_H_indices(add_equations=False)
+(25, 29)
+
+Add the indices of the equation:
+
+Python
+>>> from sage.all import *
+>>> face.ambient_H_indices(add_equations=True)                            # needs sage.combinat
+(28, 29, 30)
+>>> face2.ambient_H_indices(add_equations=True)                           # needs sage.combinat
+(25, 29, 30)
+
+Another example:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(6))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> _ = next(it); _ = next(it)
+>>> next(it).ambient_H_indices()
+(0, 1, 2, 4, 5, 7)
+>>> next(it).ambient_H_indices()
+(0, 1, 5, 6, 7, 8)
+>>> next(it).ambient_H_indices()
+(0, 1, 2, 3, 6, 8)
+>>> [next(it).dimension() for _ in range(Integer(2))]
+[0, 1]
+>>> face = next(it)
+>>> face.ambient_H_indices()
+(4, 5, 7)
+
+See also
+
+ambient_Hrepresentation().
+
+ambient_Hrepresentation()
+Return the Hrepresentation objects of the ambient polyhedron defining the face.
+
+It consists of the facets/inequalities that contain the face and the equations defining the ambient polyhedron.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(2))
+>>> next(it).ambient_Hrepresentation()
+(An inequality (1, 1, 1, 0, 0) x - 6 >= 0,
+ An inequality (0, 0, 0, -1, 0) x + 5 >= 0,
+ An equation (1, 1, 1, 1, 1) x - 15 == 0)
+>>> next(it).ambient_Hrepresentation()
+(An inequality (0, 0, -1, -1, 0) x + 9 >= 0,
+ An inequality (0, 0, 0, -1, 0) x + 5 >= 0,
+ An equation (1, 1, 1, 1, 1) x - 15 == 0)
+
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(6))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> next(it).ambient_Hrepresentation()
+(An inequality (-20, 29, -10, 1) x + 0 >= 0,
+ An inequality (60, -47, 12, -1) x + 0 >= 0,
+ An inequality (30, -31, 10, -1) x + 0 >= 0,
+ An inequality (10, -17, 8, -1) x + 0 >= 0,
+ An inequality (-154, 71, -14, 1) x + 120 >= 0,
+ An inequality (-78, 49, -12, 1) x + 40 >= 0)
+>>> next(it).ambient_Hrepresentation()
+(An inequality (-50, 35, -10, 1) x + 24 >= 0,
+ An inequality (-12, 19, -8, 1) x + 0 >= 0,
+ An inequality (-20, 29, -10, 1) x + 0 >= 0,
+ An inequality (60, -47, 12, -1) x + 0 >= 0,
+ An inequality (-154, 71, -14, 1) x + 120 >= 0,
+ An inequality (-78, 49, -12, 1) x + 40 >= 0)
+
+See also
+
+ambient_H_indices().
+
+ambient_V_indices()
+Return the indices of the Vrepresentation objects of the ambient polyhedron defining the face.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(dimension=Integer(2))
+>>> face = next(it)
+>>> next(it).ambient_V_indices()
+(32, 91, 92, 93, 94, 95)
+>>> next(it).ambient_V_indices()
+(32, 89, 90, 94)
+
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1),Integer(2)],[Integer(0),Integer(1),Integer(3)],[Integer(0),Integer(2),Integer(3)],[Integer(1),Integer(2),Integer(3)]])
+>>> it = C.face_generator()
+>>> for face in it: (face.dimension(), face.ambient_V_indices())
+(2, (1, 2, 3))
+(2, (0, 2, 3))
+(2, (0, 1, 3))
+(2, (0, 1, 2))
+(1, (2, 3))
+(1, (1, 3))
+(1, (1, 2))
+(0, (3,))
+(0, (2,))
+(0, (1,))
+(1, (0, 3))
+(1, (0, 2))
+(0, (0,))
+(1, (0, 1))
+
+See also
+
+ambient_Vrepresentation().
+
+ambient_Vrepresentation()
+Return the Vrepresentation objects of the ambient polyhedron defining the face.
+
+It consists of the vertices/rays/lines that face contains.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(dimension=Integer(2))
+>>> face = next(it)
+>>> face.ambient_Vrepresentation()
+(A vertex at (1, 3, 2, 5, 4),
+ A vertex at (2, 3, 1, 5, 4),
+ A vertex at (3, 1, 2, 5, 4),
+ A vertex at (3, 2, 1, 5, 4),
+ A vertex at (2, 1, 3, 5, 4),
+ A vertex at (1, 2, 3, 5, 4))
+>>> face = next(it)
+>>> face.ambient_Vrepresentation()
+(A vertex at (2, 1, 4, 5, 3),
+ A vertex at (3, 2, 4, 5, 1),
+ A vertex at (3, 1, 4, 5, 2),
+ A vertex at (1, 3, 4, 5, 2),
+ A vertex at (1, 2, 4, 5, 3),
+ A vertex at (2, 3, 4, 5, 1))
+
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1),Integer(2)],[Integer(0),Integer(1),Integer(3)],[Integer(0),Integer(2),Integer(3)],[Integer(1),Integer(2),Integer(3)]])
+>>> it = C.face_generator()
+>>> for face in it: (face.dimension(), face.ambient_Vrepresentation())
+(2, (1, 2, 3))
+(2, (0, 2, 3))
+(2, (0, 1, 3))
+(2, (0, 1, 2))
+(1, (2, 3))
+(1, (1, 3))
+(1, (1, 2))
+(0, (3,))
+(0, (2,))
+(0, (1,))
+(1, (0, 3))
+(1, (0, 2))
+(0, (0,))
+(1, (0, 1))
+
+See also
+
+ambient_V_indices().
+
+ambient_dimension()
+Return the dimension of the polyhedron.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> face = next(it)
+>>> face.ambient_dimension()
+3
+
+as_combinatorial_polyhedron(quotient=False)
+Return self as combinatorial polyhedron.
+
+If quotient is True, return the quotient of the polyhedron by self. Let G be the face corresponding to self in the dual/polar polytope. The quotient is the dual/polar of G.
+
+Let \([\hat{0}, \hat{1}]\) be the face lattice of the ambient polyhedron and \(F\) be self as element of the face lattice. The face lattice of self as polyhedron corresponds to \([\hat{0}, F]\) and the face lattice of the quotient by self corresponds to \([F, \hat{1}]\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(7),Integer(11))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(4))
+>>> f = next(it); f
+A 4-dimensional face of a 7-dimensional combinatorial polyhedron
+>>> F = f.as_combinatorial_polyhedron(); F
+A 4-dimensional combinatorial polyhedron with 5 facets
+>>> F.f_vector()
+(1, 5, 10, 10, 5, 1)
+>>> F_alt = polytopes.cyclic_polytope(Integer(4),Integer(5)).combinatorial_polyhedron()
+>>> F_alt.vertex_facet_graph().is_isomorphic(F.vertex_facet_graph())      # needs sage.graphs
+True
+
+Obtaining the quotient:
+
+Python
+>>> from sage.all import *
+>>> Q = f.as_combinatorial_polyhedron(quotient=True); Q
+A 2-dimensional combinatorial polyhedron with 6 facets
+>>> Q
+A 2-dimensional combinatorial polyhedron with 6 facets
+>>> Q.f_vector()
+(1, 6, 6, 1)
+
+The Vrepresentation of the face as polyhedron is given by the ambient Vrepresentation of the face in that order:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(2))
+>>> f = next(it)
+>>> F = f.as_combinatorial_polyhedron()
+>>> C.Vrepresentation()
+(A vertex at (1, -1, -1),
+A vertex at (1, 1, -1),
+A vertex at (1, 1, 1),
+A vertex at (1, -1, 1),
+A vertex at (-1, -1, 1),
+A vertex at (-1, -1, -1),
+A vertex at (-1, 1, -1),
+A vertex at (-1, 1, 1))
+>>> f.ambient_Vrepresentation()
+(A vertex at (1, -1, -1),
+A vertex at (1, -1, 1),
+A vertex at (-1, -1, 1),
+A vertex at (-1, -1, -1))
+>>> F.Vrepresentation()
+(0, 1, 2, 3)
+
+To obtain the facets of the face as polyhedron, we compute the meet of each facet with the face. The first representative of each element strictly contained in the face is kept:
+
+Python
+>>> from sage.all import *
+>>> C.facets(names=False)
+((0, 1, 2, 3),
+ (1, 2, 6, 7),
+ (2, 3, 4, 7),
+ (4, 5, 6, 7),
+ (0, 1, 5, 6),
+ (0, 3, 4, 5))
+>>> F.facets(names=False)
+((0, 1), (1, 2), (2, 3), (0, 3))
+
+The Hrepresentation of the quotient by the face is given by the ambient Hrepresentation of the face in that order:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(Integer(1))
+>>> f = next(it)
+>>> Q = f.as_combinatorial_polyhedron(quotient=True)
+>>> C.Hrepresentation()
+(An inequality (-1, 0, 0) x + 1 >= 0,
+An inequality (0, -1, 0) x + 1 >= 0,
+An inequality (0, 0, -1) x + 1 >= 0,
+An inequality (1, 0, 0) x + 1 >= 0,
+An inequality (0, 0, 1) x + 1 >= 0,
+An inequality (0, 1, 0) x + 1 >= 0)
+>>> f.ambient_Hrepresentation()
+(An inequality (0, 0, 1) x + 1 >= 0, An inequality (0, 1, 0) x + 1 >= 0)
+>>> Q.Hrepresentation()
+(0, 1)
+
+To obtain the vertices of the face as polyhedron, we compute the join of each vertex with the face. The first representative of each element strictly containing the face is kept:
+
+Python
+>>> from sage.all import *
+>>> [g.ambient_H_indices() for g in C.face_generator(Integer(0))]
+[(3, 4, 5),
+(0, 4, 5),
+(2, 3, 5),
+(0, 2, 5),
+(1, 3, 4),
+(0, 1, 4),
+(1, 2, 3),
+(0, 1, 2)]
+>>> [g.ambient_H_indices() for g in Q.face_generator(Integer(0))]
+[(1,), (0,)]
+
+The method is not implemented for unbounded polyhedra:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(0),Integer(1)]])*polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(2))
+>>> f = next(it)
+>>> f.as_combinatorial_polyhedron()
+Traceback (most recent call last):
+...
+NotImplementedError: only implemented for bounded polyhedra
+
+REFERENCES:
+
+For more information, see Exercise 2.9 of [Zie2007].
+
+Note
+
+This method is tested in _test_combinatorial_face_as_combinatorial_polyhedron().
+
+dim()
+alias of dimension().
+
+dimension()
+Return the dimension of the face.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.associahedron(['A', Integer(3)])
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> face = next(it)
+>>> face.dimension()
+2
+
+dim is an alias:
+
+Python
+>>> from sage.all import *
+>>> face.dim()                                                            # needs sage.combinat
+2
+
+is_subface(other)
+Return whether self is contained in other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> it = C.face_generator()
+>>> face = next(it)
+>>> face.ambient_V_indices()
+(0, 3, 4, 5)
+>>> face2 = next(it)
+>>> face2.ambient_V_indices()
+(0, 1, 5, 6)
+>>> face.is_subface(face2)
+False
+>>> face2.is_subface(face)
+False
+>>> it.only_subfaces()
+>>> face3 = next(it)
+>>> face3.ambient_V_indices()
+(0, 5)
+>>> face3.is_subface(face2)
+True
+>>> face3.is_subface(face)
+True
+
+Works for faces of the same combinatorial polyhedron; also from different iterators:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='dual')
+>>> v7 = next(it); v7.ambient_V_indices()
+(7,)
+>>> v6 = next(it); v6.ambient_V_indices()
+(6,)
+>>> v5 = next(it); v5.ambient_V_indices()
+(5,)
+>>> face.ambient_V_indices()
+(0, 3, 4, 5)
+>>> face.is_subface(v7)
+False
+>>> v7.is_subface(face)
+False
+>>> v6.is_subface(face)
+False
+>>> v5.is_subface(face)
+True
+>>> face2.ambient_V_indices()
+(0, 1, 5, 6)
+>>> face2.is_subface(v7)
+False
+>>> v7.is_subface(face2)
+False
+>>> v6.is_subface(face2)
+True
+>>> v5.is_subface(face2)
+True
+
+Only implemented for faces of the same combinatorial polyhedron:
+
+Python
+>>> from sage.all import *
+>>> P1 = polytopes.cube()
+>>> C1 = P1.combinatorial_polyhedron()
+>>> it = C1.face_generator()
+>>> other_face = next(it)
+>>> other_face.ambient_V_indices()
+(0, 3, 4, 5)
+>>> face.ambient_V_indices()
+(0, 3, 4, 5)
+>>> C is C1
+False
+>>> face.is_subface(other_face)
+Traceback (most recent call last):
+...
+NotImplementedError: is_subface only implemented for faces of the same polyhedron
+
+n_ambient_Hrepresentation(add_equations=True)
+Return the length of the CombinatorialFace.ambient_H_indices().
+
+Might be faster than then using len.
+
+INPUT:
+
+-
+add_equations – boolean (default: True); whether or not to count the equations
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> all(face.n_ambient_Hrepresentation() == len(face.ambient_Hrepresentation()) for face in it)
+True
+
+Specifying whether to count the equations or not:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(2))
+>>> f = next(it)
+>>> f.n_ambient_Hrepresentation(add_equations=True)
+3
+>>> f.n_ambient_Hrepresentation(add_equations=False)
+2
+
+n_ambient_Vrepresentation()
+Return the length of the CombinatorialFace.ambient_V_indices().
+
+Might be faster than using len.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> all(face.n_ambient_Vrepresentation() == len(face.ambient_Vrepresentation()) for face in it)
+True

@@ -1,0 +1,54 @@
+pyscipopt: Python interface and modeling environment for SCIP
+
+Description
+
+Python interface and modeling environment for SCIP
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/PySCIPOpt/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+-
+numpy: Package for scientific computing with Python
+
+-
+scip: Mixed integer programming solver
+
+Version Information
+
+package-version.txt:
+
+6.1.0
+
+version_requirements.txt:
+
+PySCIPOpt
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pyscipopt
+
+FreeBSD
+$ sudo pkg install math/py-PySCIPOpt
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

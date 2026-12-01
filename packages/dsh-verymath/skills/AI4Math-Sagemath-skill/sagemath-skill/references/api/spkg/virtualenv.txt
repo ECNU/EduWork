@@ -1,0 +1,60 @@
+virtualenv: Virtual Python Environment builder
+
+Description
+
+Virtual Python Environment builder
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/virtualenv/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+distlib: Distribution utilities
+
+-
+filelock: Platform independent file lock
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+platformdirs: Small Python package for determining appropriate platform-specific dirs, e.g. a “user data dir”
+
+-
+python_discovery: Python interpreter discovery
+
+Version Information
+
+package-version.txt:
+
+21.2.0
+
+version_requirements.txt:
+
+virtualenv
+
+Equivalent System Packages
+
+conda-forge
+$ conda install virtualenv
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-virtualenv
+
+Void Linux
+$ sudo xbps-install python3-virtualenv
+
+If the system package is installed, ./configure will check if it can be used.

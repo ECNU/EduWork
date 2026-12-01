@@ -1,0 +1,38 @@
+sage-setup: Build system of the SageMath library
+
+This is the build system of the Sage library, based on setuptools.
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+-
+jinja2: General purpose template engine for Python
+
+-
+pkgconfig: Python interface to pkg-config
+
+Version Information
+
+package-version.txt:
+
+10.9.beta9
+
+version_requirements.txt:
+
+sage-setup ~= 10.9b8
+
+Equivalent System Packages
+
+(none known)

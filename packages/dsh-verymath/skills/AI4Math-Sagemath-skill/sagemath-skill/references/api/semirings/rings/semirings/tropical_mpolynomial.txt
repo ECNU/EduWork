@@ -1,0 +1,493 @@
+Multivariate Tropical Polynomials
+
+AUTHORS:
+
+-
+Verrel Rievaldo Wijaya (2024-06): initial version
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=True)
+>>> R = PolynomialRing(T, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> z.parent()
+Multivariate Tropical Polynomial Semiring in x, y, z over Rational Field
+>>> R(Integer(2))*x + R(-Integer(1))*x + R(Integer(5))*y + R(-Integer(3))
+(-1)*x + 5*y + (-3)
+>>> (x+y+z)**Integer(2)
+0*x^2 + 0*x*y + 0*y^2 + 0*x*z + 0*y*z + 0*z^2
+
+REFERENCES:
+
+-
+[Bru2014]
+
+-
+[Fil2017]
+
+class sage.rings.semirings.tropical_mpolynomial.TropicalMPolynomial(parent, x)
+Bases: MPolynomial_polydict
+
+A multivariate tropical polynomial.
+
+Let \(x_1, x_2, \ldots, x_n\) be indeterminants. A tropical monomial is any product of these variables, possibly including repetitions: \(x_1^{i_1}\cdots x_n^{i_n}\) where \(i_j \in \{0,1,\ldots\}\), for all \(j\in \{1,\ldots,n\}\). A multivariate tropical polynomial is a finite linear combination of tropical monomials, \(p(x_1, \ldots, x_n) = \sum_{i=1}^n c_i x_1^{i_1}\cdots x_n^{i_n}\).
+
+In classical arithmetic, we can rewrite the general form of a tropical monomial: \(x_1^{i_1}\cdots x_n^{i_n} \mapsto i_1 x_1 + \cdots + i_n x_n\). Thus, the tropical polynomial can be viewed as the minimum (maximum) of a finite collection of linear functions.
+
+EXAMPLES:
+
+Construct a multivariate tropical polynomial semiring in two variables:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=False)
+>>> R = PolynomialRing(T, names=('a', 'b',)); (a, b,) = R._first_ngens(2); R
+Multivariate Tropical Polynomial Semiring in a, b over Rational Field
+
+Define some multivariate tropical polynomials:
+
+Python
+>>> from sage.all import *
+>>> p1 = R(Integer(3))*a*b + a + R(-Integer(1))*b; p1
+3*a*b + 0*a + (-1)*b
+>>> p2 = R(Integer(1))*a + R(Integer(1))*b + R(Integer(1))*a*b; p2
+1*a*b + 1*a + 1*b
+
+Some basic arithmetic operations for multivariate tropical polynomials:
+
+Python
+>>> from sage.all import *
+>>> p1 + p2
+3*a*b + 1*a + 1*b
+>>> p1 * p2
+4*a^2*b^2 + 4*a^2*b + 4*a*b^2 + 1*a^2 + 1*a*b + 0*b^2
+>>> T(Integer(2)) * p1
+5*a*b + 2*a + 1*b
+>>> p1(T(Integer(1)),T(Integer(2)))
+6
+
+Let us look at the different result for tropical curve and 3d graph of tropical polynomial in two variables when different algebra is used. First for the min-plus algebra:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=True)
+>>> R = PolynomialRing(T, names=('a', 'b',)); (a, b,) = R._first_ngens(2)
+>>> p1 = R(Integer(3))*a*b + a + R(-Integer(1))*b
+>>> p1.tropical_variety()
+Tropical curve of 3*a*b + 0*a + (-1)*b
+>>> p1.tropical_variety().plot()
+Graphics object consisting of 3 graphics primitives
+
+Tropical polynomial in two variables will induce a function in three dimension that consists of a number of surfaces:
+
+Python
+>>> from sage.all import *
+>>> p1.plot3d()
+Graphics3d Object
+
+If we use a max-plus algebra, we will get a slightly different result:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=False)
+>>> R = PolynomialRing(T, names=('a', 'b',)); (a, b,) = R._first_ngens(2)
+>>> p1 = R(Integer(3))*a*b + a + R(-Integer(1))*b
+>>> p1.tropical_variety()
+Tropical curve of 3*a*b + 0*a + (-1)*b
+>>> p1.tropical_variety().plot()
+Graphics object consisting of 3 graphics primitives
+
+Python
+>>> from sage.all import *
+>>> p1.plot3d()
+Graphics3d Object
+
+Another way to represent tropical curve is through dual subdivision, which is a subdivision of Newton polytope of tropical polynomial:
+
+Python
+>>> from sage.all import *
+>>> p1.newton_polytope()
+A 2-dimensional polyhedron in ZZ^2 defined as the convex hull of 3 vertices
+>>> p1.dual_subdivision()
+Polyhedral complex with 1 maximal cell
+
+dual_subdivision()
+Return the dual subdivision of self.
+
+Dual subdivision refers to a specific decomposition of the Newton polytope of a tropical polynomial. The term “dual” is used in the sense that the combinatorial structure of the tropical variety is reflected in the dual subdivision. Specifically, vertices of the dual subdivision correspond to the intersection of multiple components. Edges of the dual subdivision correspond to the individual components.
+
+OUTPUT: PolyhedralComplex
+
+EXAMPLES:
+
+Dual subdivision of a tropical curve:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=False)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p1 = R(Integer(3)) + R(Integer(2))*x + R(Integer(2))*y + R(Integer(3))*x*y + x**Integer(2) + y**Integer(2)
+>>> pc = p1.dual_subdivision(); pc
+Polyhedral complex with 4 maximal cells
+>>> [p.Vrepresentation() for p in pc.maximal_cells_sorted()]
+[(A vertex at (0, 0), A vertex at (0, 1), A vertex at (1, 1)),
+ (A vertex at (0, 0), A vertex at (1, 0), A vertex at (1, 1)),
+ (A vertex at (0, 1), A vertex at (0, 2), A vertex at (1, 1)),
+ (A vertex at (1, 0), A vertex at (1, 1), A vertex at (2, 0))]
+
+A subdivision of a pentagonal Newton polytope:
+
+Python
+>>> from sage.all import *
+>>> p2 = R(Integer(3)) + x**Integer(2) + R(-Integer(2))*y + R(Integer(1)/Integer(2))*x**Integer(2)*y + R(Integer(2))*x*y**Integer(3) + R(-Integer(1))*x**Integer(3)*y**Integer(4)
+>>> pc = p2.dual_subdivision(); pc
+Polyhedral complex with 5 maximal cells
+>>> [p.Vrepresentation() for p in pc.maximal_cells_sorted()]
+[(A vertex at (0, 0), A vertex at (0, 1), A vertex at (1, 3)),
+ (A vertex at (0, 0), A vertex at (1, 3), A vertex at (2, 1)),
+ (A vertex at (0, 0), A vertex at (2, 0), A vertex at (2, 1)),
+ (A vertex at (1, 3), A vertex at (2, 1), A vertex at (3, 4)),
+ (A vertex at (2, 0), A vertex at (2, 1), A vertex at (3, 4))]
+
+A subdivision with many faces, not all of which are triangles:
+
+Python
+>>> from sage.all import *
+>>> # long time (:issue:`39569`)
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p3 = (R(Integer(8)) + R(Integer(4))*x + R(Integer(2))*y + R(Integer(1))*x**Integer(2) + x*y + R(Integer(1))*y**Integer(2)
+...      + R(Integer(2))*x**Integer(3) + x**Integer(2)*y + x*y**Integer(2) + R(Integer(4))*y**Integer(3) + R(Integer(8))*x**Integer(4)
+...      + R(Integer(4))*x**Integer(3)*y + x**Integer(2)*y**Integer(2) + R(Integer(2))*x*y**Integer(3) + y**Integer(4))
+>>> pc = p3.dual_subdivision(); pc
+Polyhedral complex with 10 maximal cells
+>>> [p.Vrepresentation() for p in pc.maximal_cells_sorted()]
+[(A vertex at (0, 0), A vertex at (0, 1), A vertex at (1, 0)),
+ (A vertex at (0, 1), A vertex at (0, 2), A vertex at (1, 1)),
+ (A vertex at (0, 1), A vertex at (1, 0), A vertex at (2, 0)),
+ (A vertex at (0, 1), A vertex at (1, 1), A vertex at (2, 0)),
+ (A vertex at (0, 2), A vertex at (0, 4), A vertex at (1, 1)),
+ (A vertex at (0, 4),
+  A vertex at (1, 1),
+  A vertex at (2, 1),
+  A vertex at (2, 2)),
+ (A vertex at (1, 1), A vertex at (2, 0), A vertex at (2, 1)),
+ (A vertex at (2, 0), A vertex at (2, 1), A vertex at (3, 0)),
+ (A vertex at (2, 1), A vertex at (2, 2), A vertex at (3, 0)),
+ (A vertex at (2, 2), A vertex at (3, 0), A vertex at (4, 0))]
+
+Dual subdivision of a tropical surface:
+
+Python
+>>> from sage.all import *
+>>> # long time (:issue:`39569`)
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> p1 = x + y + z + x**Integer(2) + R(Integer(1))
+>>> pc = p1.dual_subdivision(); pc
+Polyhedral complex with 7 maximal cells
+>>> [p.Vrepresentation() for p in pc.maximal_cells_sorted()]
+[(A vertex at (0, 0, 0), A vertex at (0, 0, 1), A vertex at (0, 1, 0)),
+ (A vertex at (0, 0, 0), A vertex at (0, 0, 1), A vertex at (1, 0, 0)),
+ (A vertex at (0, 0, 0), A vertex at (0, 1, 0), A vertex at (1, 0, 0)),
+ (A vertex at (0, 0, 1), A vertex at (0, 1, 0), A vertex at (1, 0, 0)),
+ (A vertex at (0, 0, 1), A vertex at (0, 1, 0), A vertex at (2, 0, 0)),
+ (A vertex at (0, 0, 1), A vertex at (1, 0, 0), A vertex at (2, 0, 0)),
+ (A vertex at (0, 1, 0), A vertex at (1, 0, 0), A vertex at (2, 0, 0))]
+
+Dual subdivision of a tropical hypersurface:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('a', 'b', 'c', 'd',)); (a, b, c, d,) = R._first_ngens(4)
+>>> p1 = R(Integer(2))*a*b + R(Integer(3))*a*c + R(-Integer(1))*c**Integer(2) + R(-Integer(1)/Integer(3))*a*d
+>>> pc = p1.dual_subdivision(); pc
+Polyhedral complex with 4 maximal cells
+>>> [p.Vrepresentation() for p in pc.maximal_cells_sorted()]
+[(A vertex at (0, 0, 2, 0),
+ A vertex at (1, 0, 0, 1),
+ A vertex at (1, 0, 1, 0)),
+(A vertex at (0, 0, 2, 0),
+ A vertex at (1, 0, 0, 1),
+ A vertex at (1, 1, 0, 0)),
+(A vertex at (0, 0, 2, 0),
+ A vertex at (1, 0, 1, 0),
+ A vertex at (1, 1, 0, 0)),
+(A vertex at (1, 0, 0, 1),
+ A vertex at (1, 0, 1, 0),
+ A vertex at (1, 1, 0, 0))]
+
+newton_polytope()
+Return the Newton polytope of self.
+
+The Newton polytope is the convex hull of all the points corresponding to the exponents of the monomials of tropical polynomial.
+
+OUTPUT: Polyhedron()
+
+EXAMPLES:
+
+A Newton polytope for a two-variable tropical polynomial:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p1 = x + y
+>>> p1.newton_polytope()
+A 1-dimensional polyhedron in ZZ^2 defined as the convex hull of 2 vertices
+>>> p1.newton_polytope().Vrepresentation()
+(A vertex at (0, 1), A vertex at (1, 0))
+>>> p1.newton_polytope().Hrepresentation()
+(An equation (1, 1) x - 1 == 0,
+ An inequality (0, -1) x + 1 >= 0,
+ An inequality (0, 1) x + 0 >= 0)
+
+A Newton polytope in three dimension:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> p1 = x**Integer(2) + x*y*z + x + y + z + R(Integer(0))
+>>> p1.newton_polytope()
+A 3-dimensional polyhedron in ZZ^3 defined as the convex hull of 5 vertices
+>>> p1.newton_polytope().Vrepresentation()
+(A vertex at (0, 0, 0),
+A vertex at (0, 0, 1),
+A vertex at (0, 1, 0),
+A vertex at (2, 0, 0),
+A vertex at (1, 1, 1))
+>>> p1.newton_polytope().Hrepresentation()
+(An inequality (0, 1, 0) x + 0 >= 0,
+ An inequality (0, 0, 1) x + 0 >= 0,
+ An inequality (1, 0, 0) x + 0 >= 0,
+ An inequality (1, -1, -1) x + 1 >= 0,
+ An inequality (-1, -2, 1) x + 2 >= 0,
+ An inequality (-1, 1, -2) x + 2 >= 0)
+
+plot3d(color='random')
+Return the 3d plot of self.
+
+Only implemented for tropical polynomial in two variables. The \(x\)-\(y\) axes for this 3d plot is the same as the \(x\)-\(y\) axes of the corresponding tropical curve.
+
+OUTPUT: Graphics3d Object
+
+EXAMPLES:
+
+A simple tropical polynomial that consist of only one surface:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=False)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p1 = x**Integer(2)
+>>> p1.plot3d()
+Graphics3d Object
+
+Tropical polynomials often have graphs that represent a combination of multiple surfaces:
+
+Python
+>>> from sage.all import *
+>>> p2 = R(Integer(3)) + R(Integer(2))*x + R(Integer(2))*y + R(Integer(3))*x*y
+>>> p2.plot3d()
+Graphics3d Object
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p3 = R(Integer(2))*x**Integer(2) + x*y + R(Integer(2))*y**Integer(2) + x + R(-Integer(1))*y + R(Integer(3))
+>>> p3.plot3d()
+Graphics3d Object
+
+subs(fixed=None, **kwds)
+Fix some given variables in self and return the changed tropical multivariate polynomials.
+
+See also
+
+sage.rings.polynomial.multi_polynomial_element.MPolynomial_polydict.subs()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=False)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p1 = x**Integer(2) + y + R(Integer(3))
+>>> p1((R(Integer(4)),y))
+0*y + 8
+>>> p1.subs({x: Integer(4)})
+0*y + 8
+
+tropical_variety()
+Return tropical roots of self.
+
+In the multivariate case, the roots can be represented by a tropical variety. In two dimensions, this is known as a tropical curve. For dimensions higher than two, it is referred to as a tropical hypersurface.
+
+OUTPUT: sage.rings.semirings.tropical_variety.TropicalVariety
+
+EXAMPLES:
+
+Tropical curve for tropical polynomials in two variables:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ, use_min=False)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p1 = x + y + R(Integer(0)); p1
+0*x + 0*y + 0
+>>> p1.tropical_variety()
+Tropical curve of 0*x + 0*y + 0
+
+Tropical hypersurface for tropical polynomials in more than two variables:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> p1 = R(Integer(1))*x*y + R(-Integer(1)/Integer(2))*x*z + R(Integer(4))*z**Integer(2); p1
+1*x*y + (-1/2)*x*z + 4*z^2
+>>> p1.tropical_variety()
+Tropical surface of 1*x*y + (-1/2)*x*z + 4*z^2
+
+class sage.rings.semirings.tropical_mpolynomial.TropicalMPolynomialSemiring(base_semiring, n, names, order)
+Bases: UniqueRepresentation, Parent
+
+The semiring of tropical polynomials in multiple variables.
+
+This is the commutative semiring consisting of all finite linear combinations of tropical monomials under (tropical) addition and multiplication with coefficients in a tropical semiring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = T(Integer(1))*x + T(-Integer(1))*y
+>>> g = T(Integer(2))*x + T(-Integer(2))*y
+>>> f + g
+1*x + (-2)*y
+>>> f * g
+3*x^2 + (-1)*x*y + (-3)*y^2
+>>> f + R.zero() == f
+True
+>>> f * R.zero() == R.zero()
+True
+>>> f * R.one() == f
+True
+
+Element
+alias of TropicalMPolynomial
+
+gen(n=0)
+Return the n-th generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('a', 'b', 'c',)); (a, b, c,) = R._first_ngens(3)
+>>> R.gen()
+0*a
+>>> R.gen(Integer(2))
+0*c
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, Integer(5), 'x')
+>>> R.gens()
+(0*x0, 0*x1, 0*x2, 0*x3, 0*x4)
+
+ngens()
+Return the number of generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, Integer(10), 'z')
+>>> R.ngens()
+10
+
+one()
+Return the multiplicative identity of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, 'x,y')
+>>> R.one()
+0
+
+random_element(degree=2, terms=None, choose_degree=False, *args, **kwargs)
+Return a random multivariate tropical polynomial from self.
+
+OUTPUT: TropicalMPolynomial
+
+See also
+
+sage.rings.polynomial.multi_polynomial_ring_base.MPolynomialRing_base.random_element()
+
+EXAMPLES:
+
+A random polynomial of at most degree \(d\) and at most \(t\) terms:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('a', 'b', 'c',)); (a, b, c,) = R._first_ngens(3)
+>>> f = R.random_element(Integer(2), Integer(5))
+>>> f.degree() <= Integer(2)
+True
+>>> f.parent() is R
+True
+>>> len(list(f)) <= Integer(5)
+True
+
+Choose degrees of monomials randomly first rather than monomials uniformly random:
+
+Python
+>>> from sage.all import *
+>>> f = R.random_element(Integer(3), Integer(6), choose_degree=True)
+>>> f.degree() <= Integer(3)
+True
+>>> f.parent() is R
+True
+>>> len(list(f)) <= Integer(6)
+True
+
+term_order()
+Return the defined term order of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> R.term_order()
+Degree reverse lexicographic term order
+
+zero()
+Return the additive identity of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> R = PolynomialRing(T, 'x,y')
+>>> R.zero()
++infinity

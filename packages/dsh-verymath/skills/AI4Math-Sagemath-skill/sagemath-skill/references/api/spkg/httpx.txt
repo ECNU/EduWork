@@ -1,0 +1,52 @@
+httpx: The next generation HTTP client.
+
+Description
+
+The next generation HTTP client.
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/httpx/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+anyio: High level compatibility layer for multiple asynchronous event loop implementations
+
+-
+certifi: Python package for providing Mozilla’s CA Bundle
+
+-
+httpcore: Minimal low-level HTTP client
+
+-
+idna: Internationalized Domain Names in Applications (IDNA)
+
+-
+sniffio: Sniff out which async library your code is running under
+
+Version Information
+
+package-version.txt:
+
+0.28.1
+
+version_requirements.txt:
+
+httpx
+
+Equivalent System Packages
+
+(none known)

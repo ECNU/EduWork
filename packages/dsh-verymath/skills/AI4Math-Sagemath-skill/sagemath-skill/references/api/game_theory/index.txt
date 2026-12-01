@@ -1,0 +1,18 @@
+Game Theory
+
+- Co-operative Games With Finite Players
+- Matching games
+- Normal form games with N players.
+- A catalog of normal form games
+- Parser For gambit And lrs Nash Equilibria
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

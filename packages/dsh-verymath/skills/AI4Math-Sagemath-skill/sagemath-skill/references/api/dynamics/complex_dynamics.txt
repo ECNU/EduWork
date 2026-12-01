@@ -1,0 +1,3 @@
+Plotting of Mandelbrot and Julia Sets
+
+- Mandelbrot and Julia sets

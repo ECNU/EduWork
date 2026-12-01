@@ -1,0 +1,53 @@
+jupyter_jsmol: JSmol viewer widget for Jupyter
+
+Description
+
+JSmol viewer widget for Jupyter
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/jupyter-jsmol/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+ipywidgets: Interactive HTML widgets for Jupyter notebooks and the IPython kernel
+
+Version Information
+
+package-version.txt:
+
+2022.1.0
+
+version_requirements.txt:
+
+jupyter-jsmol
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S jupyter-jsmol
+
+conda-forge
+$ conda install jupyter-jsmol
+
+FreeBSD
+$ sudo pkg install science/py-jupyter_jsmol
+
+See https://repology.org/project/jupyter-jsmol/versions, https://repology.org/project/python:jupyter-jsmol/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

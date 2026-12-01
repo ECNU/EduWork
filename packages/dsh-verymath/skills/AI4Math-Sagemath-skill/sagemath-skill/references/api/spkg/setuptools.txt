@@ -1,0 +1,63 @@
+setuptools: Build system for Python packages
+
+Description
+
+setuptools is the classical build system for Python packages, a collection of enhancements to the Python distutils.
+
+License
+
+MIT License
+
+Upstream Contact
+
+http://pypi.python.org/pypi/setuptools/
+
+https://github.com/pypa/setuptools
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+82.0.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-setuptools
+
+conda-forge
+$ conda install setuptools
+
+Debian/Ubuntu
+$ sudo apt-get install python3-setuptools
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-setuptools
+
+Gentoo Linux
+$ sudo emerge dev-python/setuptools
+
+MacPorts
+$ sudo port install py-setuptools
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-setuptools
+
+Void Linux
+$ sudo xbps-install python3-setuptools
+
+See https://repology.org/project/python:setuptools/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

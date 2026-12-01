@@ -1,0 +1,464 @@
+Divisors of function fields
+
+Sage allows extensive computations with divisors on function fields.
+
+EXAMPLES:
+
+The divisor of an element of the function field is the formal sum of poles and zeros of the element with multiplicities:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); R = K['t']; (t,) = R._first_ngens(1)
+>>> L = K.extension(t**Integer(3) + x**Integer(3)*t + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> f = x/(y+Integer(1))
+>>> f.divisor()
+- Place (1/x, 1/x^3*y^2 + 1/x)
+ + Place (1/x, 1/x^3*y^2 + 1/x^2*y + 1)
+ + 3*Place (x, y)
+ - Place (x^3 + x + 1, y + 1)
+
+The Riemann-Roch space of a divisor can be computed. We can get a basis of the space as a vector space over the constant field:
+
+Python
+>>> from sage.all import *
+>>> p = L.places_finite()[Integer(0)]
+>>> q = L.places_infinite()[Integer(0)]
+>>> (Integer(3)*p + Integer(2)*q).basis_function_space()
+[1/x*y^2 + x^2, 1, 1/x]
+
+We verify the Riemann-Roch theorem:
+
+Python
+>>> from sage.all import *
+>>> D = Integer(3)*p - q
+>>> index_of_speciality = len(D.basis_differential_space())
+>>> D.dimension() == D.degree() - L.genus() + Integer(1) + index_of_speciality
+True
+
+AUTHORS:
+
+-
+Kwankyu Lee (2017-04-30): initial version
+
+class sage.rings.function_field.divisor.DivisorGroup(field)
+Bases: UniqueRepresentation, Parent
+
+Groups of divisors of function fields.
+
+INPUT:
+
+-
+field – function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2) - x**Integer(3) - Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> F.divisor_group()
+Divisor group of Function field in y defined by y^2 + 4*x^3 + 4
+
+Element
+alias of FunctionFieldDivisor
+
+effective_divisors(of_degree=None, max_degree=None, avoid=None)
+Return an iterator of all effective divisors either of of_degree or up to max_degree. Exactly one of these must be specified.
+
+This function is useful for generating divisors for testing purposes.
+
+INPUT:
+
+-
+of_degree – nonnegative integer; return iterator of all effective divisors of this degree
+
+-
+max_degree – nonnegative integer; return iterator of all effective divisors up to this degree
+
+-
+avoid – collection (list/tuple/set/etc.) of places to exclude from the support of the returned divisors
+
+EXAMPLES:
+
+We are able to handle function fields without any degree 1 places, such as this example from [HLT2003]:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(3)), names=('x',)); (x,) = K._first_ngens(1); _ = K['t']; (t,) = _._first_ngens(1)
+>>> F = K.extension(x**Integer(4) + x * t + t**Integer(4) + t**Integer(3) - t + Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> G = F.divisor_group()
+>>> list(G.effective_divisors(of_degree=Integer(1)))
+[]
+>>> list(G.effective_divisors(max_degree=Integer(1)))
+[0]
+>>> len(list(G.effective_divisors(of_degree=Integer(2))))
+8
+>>> len(set(G.effective_divisors(max_degree=Integer(3)))) == len(list(G.effective_divisors(max_degree=Integer(3))))
+True
+
+function_field()
+Return the function field to which the divisor group is attached.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2) - x**Integer(3) - Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> G = F.divisor_group()
+>>> G.function_field()
+Function field in y defined by y^2 + 4*x^3 + 4
+
+class sage.rings.function_field.divisor.FunctionFieldDivisor(parent:DivisorGroup, data:dict[FunctionFieldPlace,Integer|int])
+Bases: ModuleElement
+
+Divisors of function fields.
+
+INPUT:
+
+-
+parent – divisor group
+
+-
+data – dictionary of place and multiplicity pairs
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(3) - x**Integer(2)*(x**Integer(2) + x + Integer(1))**Integer(2), names=('y',)); (y,) = F._first_ngens(1)
+>>> f = x/(y + Integer(1))
+>>> f.divisor()
+Place (1/x, 1/x^4*y^2 + 1/x^2*y + 1)
+ + Place (1/x, 1/x^2*y + 1)
+ + 3*Place (x, (1/(x^3 + x^2 + x))*y^2)
+ - 6*Place (x + 1, y + 1)
+
+basis_differential_space()
+Return a basis of the space of differentials \(\Omega(D)\) for the divisor \(D\).
+
+EXAMPLES:
+
+We check the Riemann-Roch theorem:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> d = Integer(3)*L.places()[Integer(0)]
+>>> l = len(d.basis_function_space())
+>>> i = len(d.basis_differential_space())
+>>> l == d.degree() + Integer(1) - L.genus() + i
+True
+
+basis_function_space()
+Return a basis of the Riemann-Roch space of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2) - x**Integer(3) - Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(x - Integer(2))
+>>> D = I.divisor()
+>>> D.basis_function_space()
+[x/(x + 3), 1/(x + 3)]
+
+degree()
+Return the degree of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1,p2 = L.places()[:Integer(2)]
+>>> D = Integer(2)*p1 - Integer(3)*p2
+>>> D.degree()
+-1
+
+denominator()
+Return the denominator part of the divisor.
+
+The denominator of a divisor is the negative of the negative part of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1,p2 = L.places()[:Integer(2)]
+>>> D = Integer(2)*p1 - Integer(3)*p2
+>>> D.denominator()
+3*Place (1/x, 1/x^3*y^2 + 1/x^2*y + 1)
+
+dict()
+Return the dictionary representing the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> f = x/(y + Integer(1))
+>>> D = f.divisor()
+>>> D.dict()
+{Place (1/x, 1/x^3*y^2 + 1/x): -1,
+ Place (1/x, 1/x^3*y^2 + 1/x^2*y + 1): 1,
+ Place (x, y): 3,
+ Place (x^3 + x + 1, y + 1): -1}
+
+differential_space()
+Return the vector space of the differential space \(\Omega(D)\) of the divisor \(D\).
+
+OUTPUT:
+
+-
+a vector space isomorphic to \(\Omega(D)\)
+
+-
+an isomorphism from the vector space to the differential space
+
+-
+the inverse of the isomorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2) - x**Integer(3) - Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(x - Integer(2))
+>>> P1 = I.divisor().support()[Integer(0)]
+>>> Pinf = F.places_infinite()[Integer(0)]
+>>> D = -Integer(3)*Pinf + P1
+>>> V, from_V, to_V = D.differential_space()
+>>> all(to_V(from_V(e)) == e for e in V)
+True
+
+dimension()
+Return the dimension of the Riemann-Roch space of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2) - x**Integer(3) - Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(x - Integer(2))
+>>> P1 = I.divisor().support()[Integer(0)]
+>>> Pinf = F.places_infinite()[Integer(0)]
+>>> D = Integer(3)*Pinf + Integer(2)*P1
+>>> D.dimension()
+5
+
+function_space()
+Return the vector space of the Riemann-Roch space of the divisor.
+
+OUTPUT:
+
+-
+a vector space, an isomorphism from the vector space to the Riemann-Roch space, and its inverse.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(5)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> F = K.extension(Y**Integer(2)-x**Integer(3)-Integer(1), names=('y',)); (y,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(x - Integer(2))
+>>> D = I.divisor()
+>>> V, from_V, to_V = D.function_space()
+>>> all(to_V(from_V(e)) == e for e in V)
+True
+
+is_effective()
+Return True if this divisor has nonnegative multiplicity at all places.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1, p2 = L.places()[:Integer(2)]
+>>> D = Integer(2)*p1 + Integer(3)*p2
+>>> D.is_effective()
+True
+>>> E = D - Integer(4)*p2
+>>> E.is_effective()
+False
+
+is_prime()
+Return True if this is a prime divisor (i.e. the divisor is a place).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1, p2 = L.places()[:Integer(2)]
+>>> (Integer(3) * p2 - Integer(2) * p1).is_prime()
+False
+>>> p2.divisor().is_prime()
+True
+>>> (Integer(2) * p2).is_prime()
+False
+>>> (Integer(0) * p2).is_prime()
+False
+
+list()
+Return the list of place and multiplicity pairs of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> f = x/(y + Integer(1))
+>>> D = f.divisor()
+>>> D.list()
+[(Place (1/x, 1/x^3*y^2 + 1/x), -1),
+ (Place (1/x, 1/x^3*y^2 + 1/x^2*y + 1), 1),
+ (Place (x, y), 3),
+ (Place (x^3 + x + 1, y + 1), -1)]
+
+multiplicity(place)
+Return the multiplicity of the divisor at the place.
+
+INPUT:
+
+-
+place – place of a function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1,p2 = L.places()[:Integer(2)]
+>>> D = Integer(2)*p1 - Integer(3)*p2
+>>> D.multiplicity(p1)
+2
+>>> D.multiplicity(p2)
+-3
+
+numerator()
+Return the numerator part of the divisor.
+
+The numerator of a divisor is the positive part of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1,p2 = L.places()[:Integer(2)]
+>>> D = Integer(2)*p1 - Integer(3)*p2
+>>> D.numerator()
+2*Place (1/x, 1/x^3*y^2 + 1/x)
+
+place()
+Return the place of this divisor if it is prime. Raises ValueError if this divisor is not prime.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> p1, p2 = L.places()[:Integer(2)]
+>>> p1.divisor().place() == p1
+True
+>>> (Integer(3) * p2).place()
+Traceback (most recent call last):
+...
+ValueError: only prime divisors can be converted to a place
+>>> (Integer(3) * p2 - Integer(2) * p1).place()
+Traceback (most recent call last):
+...
+ValueError: only prime divisors can be converted to a place
+
+support()
+Return the support of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x**Integer(3)*Y + x, names=('y',)); (y,) = L._first_ngens(1)
+>>> f = x/(y + Integer(1))
+>>> D = f.divisor()
+>>> D.support()
+[Place (1/x, 1/x^3*y^2 + 1/x),
+ Place (1/x, 1/x^3*y^2 + 1/x^2*y + 1),
+ Place (x, y),
+ Place (x^3 + x + 1, y + 1)]
+
+valuation(place)
+alias of multiplicity().
+
+sage.rings.function_field.divisor.divisor(field, data)
+Construct a divisor from the data.
+
+INPUT:
+
+-
+field – function field
+
+-
+data – dictionary of place and multiplicity pairs
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); R = K['t']; (t,) = R._first_ngens(1)
+>>> F = K.extension(t**Integer(3) - x**Integer(2)*(x**Integer(2) + x + Integer(1))**Integer(2), names=('y',)); (y,) = F._first_ngens(1)
+>>> from sage.rings.function_field.divisor import divisor
+>>> p, q, r = F.places()
+>>> divisor(F, {p: Integer(1), q: Integer(2), r: Integer(3)})
+Place (1/x, 1/x^2*y + 1)
+ + 2*Place (x, (1/(x^3 + x^2 + x))*y^2)
+ + 3*Place (x + 1, y + 1)
+
+sage.rings.function_field.divisor.prime_divisor(field, place, m=1)
+Construct a prime divisor from the place.
+
+INPUT:
+
+-
+field – function field
+
+-
+place – place of the function field
+
+-
+m – (default: 1) a positive integer; multiplicity at the place
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); R = K['t']; (t,) = R._first_ngens(1)
+>>> F = K.extension(t**Integer(3) - x**Integer(2)*(x**Integer(2) + x + Integer(1))**Integer(2), names=('y',)); (y,) = F._first_ngens(1)
+>>> p = F.places()[Integer(0)]
+>>> from sage.rings.function_field.divisor import prime_divisor
+>>> d = prime_divisor(F, p)
+...
+>>> Integer(3) * d == prime_divisor(F, p, Integer(3))
+True

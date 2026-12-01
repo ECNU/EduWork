@@ -1,0 +1,72 @@
+Graded Algebras
+
+class sage.categories.graded_algebras.GradedAlgebras(base_category)
+Bases: GradedModulesCategory
+
+The category of graded algebras.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> GradedAlgebras(ZZ)
+Category of graded algebras over Integer Ring
+>>> GradedAlgebras(ZZ).super_categories()
+[Category of filtered algebras over Integer Ring,
+ Category of graded modules over Integer Ring]
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+graded_algebra()
+Return the associated graded algebra to self.
+
+Since self is already graded, this just returns self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()                                    # needs sage.combinat sage.modules
+>>> m.graded_algebra() is m                                           # needs sage.combinat sage.modules
+True
+
+class SignedTensorProducts(category, *args)
+Bases: SignedTensorProductsCategory
+
+extra_super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Algebras(QQ).Graded().SignedTensorProducts().extra_super_categories()
+[Category of graded algebras over Rational Field]
+>>> Algebras(QQ).Graded().SignedTensorProducts().super_categories()
+[Category of graded algebras over Rational Field]
+
+Meaning: a signed tensor product of algebras is an algebra
+
+class SubcategoryMethods
+Bases: object
+
+SignedTensorProducts()
+Return the full subcategory of objects of self constructed as signed tensor products.
+
+See also
+
+-
+SignedTensorProductsCategory
+
+-
+CovariantFunctorialConstruction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> AlgebrasWithBasis(QQ).Graded().SignedTensorProducts()
+Category of signed tensor products of graded algebras with basis
+ over Rational Field

@@ -1,0 +1,756 @@
+Root systems
+
+See Root systems for an overview.
+
+class sage.combinat.root_system.root_system.RootSystem(cartan_type, as_dual_of=None)
+Bases: UniqueRepresentation, SageObject
+
+A class for root systems.
+
+EXAMPLES:
+
+We construct the root system for type \(B_3\):
+
+Python
+>>> from sage.all import *
+>>> R = RootSystem(['B',Integer(3)]); R
+Root system of type ['B', 3]
+
+R models the root system abstractly. It comes equipped with various realizations of the root and weight lattices, where all computations take place. Let us play first with the root lattice:
+
+Python
+>>> from sage.all import *
+>>> space = R.root_lattice(); space
+Root lattice of the Root system of type ['B', 3]
+
+This is the free \(\ZZ\)-module \(\bigoplus_i \ZZ.\alpha_i\) spanned by the simple roots:
+
+Python
+>>> from sage.all import *
+>>> space.base_ring()
+Integer Ring
+>>> list(space.basis())
+[alpha[1], alpha[2], alpha[3]]
+
+Let us do some computations with the simple roots:
+
+Python
+>>> from sage.all import *
+>>> alpha = space.simple_roots()
+>>> alpha[Integer(1)] + alpha[Integer(2)]
+alpha[1] + alpha[2]
+
+There is a canonical pairing between the root lattice and the coroot lattice:
+
+Python
+>>> from sage.all import *
+>>> R.coroot_lattice()
+Coroot lattice of the Root system of type ['B', 3]
+
+We construct the simple coroots, and do some computations (see comments about duality below for some caveat):
+
+Python
+>>> from sage.all import *
+>>> alphacheck = space.simple_coroots()
+>>> list(alphacheck)
+[alphacheck[1], alphacheck[2], alphacheck[3]]
+
+We can carry over the same computations in any of the other realizations of the root lattice, like the root space \(\bigoplus_i \QQ.\alpha_i\), the weight lattice \(\bigoplus_i \ZZ.\Lambda_i\), the weight space \(\bigoplus_i \QQ.\Lambda_i\). For example:
+
+Python
+>>> from sage.all import *
+>>> space = R.weight_space(); space
+Weight space over the Rational Field of the Root system of type ['B', 3]
+
+Python
+>>> from sage.all import *
+>>> space.base_ring()
+Rational Field
+>>> list(space.basis())
+[Lambda[1], Lambda[2], Lambda[3]]
+
+Python
+>>> from sage.all import *
+>>> alpha = space.simple_roots()                                              # needs sage.graphs
+>>> alpha[Integer(1)] + alpha[Integer(2)]                                                       # needs sage.graphs
+Lambda[1] + Lambda[2] - 2*Lambda[3]
+
+The fundamental weights are the dual basis of the coroots:
+
+Python
+>>> from sage.all import *
+>>> Lambda = space.fundamental_weights()
+>>> Lambda[Integer(1)]
+Lambda[1]
+
+Python
+>>> from sage.all import *
+>>> alphacheck = space.simple_coroots()                                       # needs sage.graphs
+>>> list(alphacheck)                                                          # needs sage.graphs
+[alphacheck[1], alphacheck[2], alphacheck[3]]
+
+Python
+>>> from sage.all import *
+>>> [Lambda[i].scalar(alphacheck[Integer(1)]) for i in space.index_set()]
+[1, 0, 0]
+>>> [Lambda[i].scalar(alphacheck[Integer(2)]) for i in space.index_set()]
+[0, 1, 0]
+>>> [Lambda[i].scalar(alphacheck[Integer(3)]) for i in space.index_set()]
+[0, 0, 1]
+
+Let us use the simple reflections. In the weight space, they work as in the number game: firing the node \(i\) on an element \(x\) adds \(c\) times the simple root \(\alpha_i\), where \(c\) is the coefficient of \(i\) in \(x\):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> Lambda[Integer(1)].simple_reflection(Integer(1))
+-Lambda[1] + Lambda[2]
+>>> Lambda[Integer(2)].simple_reflection(Integer(1))
+Lambda[2]
+>>> Lambda[Integer(3)].simple_reflection(Integer(1))
+Lambda[3]
+>>> (-Integer(2)*Lambda[Integer(1)] + Lambda[Integer(2)] + Lambda[Integer(3)]).simple_reflection(Integer(1))
+2*Lambda[1] - Lambda[2] + Lambda[3]
+
+It can be convenient to manipulate the simple reflections themselves:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> s = space.simple_reflections()
+>>> s[Integer(1)](Lambda[Integer(1)])
+-Lambda[1] + Lambda[2]
+>>> s[Integer(1)](Lambda[Integer(2)])
+Lambda[2]
+>>> s[Integer(1)](Lambda[Integer(3)])
+Lambda[3]
+
+Ambient spaces
+
+The root system may also come equipped with an ambient space. This is a \(\QQ\)-module, endowed with its canonical Euclidean scalar product, which admits simultaneous embeddings of the (extended) weight and the (extended) coweight lattice, and therefore the root and the coroot lattice. This is implemented on a type by type basis for the finite crystallographic root systems following Bourbaki’s conventions and is extended to the affine cases. Coefficients permitting, this is also available as an ambient lattice.
+
+See also
+
+ambient_space() and ambient_lattice() for details
+
+In finite type \(A\), we recover the natural representation of the symmetric group as group of permutation matrices:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(["A",Integer(2)]).ambient_space().weyl_group().simple_reflections()     # needs sage.libs.gap sage.libs.pari
+Finite family {1: [0 1 0]
+                  [1 0 0]
+                  [0 0 1],
+               2: [1 0 0]
+                  [0 0 1]
+                  [0 1 0]}
+
+In type \(B\), \(C\), and \(D\), we recover the natural representation of the Weyl group as groups of signed permutation matrices:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(["B",Integer(3)]).ambient_space().weyl_group().simple_reflections()     # needs sage.libs.gap sage.libs.pari
+Finite family {1: [0 1 0]
+                  [1 0 0]
+                  [0 0 1],
+               2: [1 0 0]
+                  [0 0 1]
+                  [0 1 0],
+               3: [ 1  0  0]
+                  [ 0  1  0]
+                  [ 0  0 -1]}
+
+In (untwisted) affine types \(A\), …, \(D\), one can recover from the ambient space the affine permutation representation, in window notation. Let us consider the ambient space for affine type \(A\):
+
+Python
+>>> from sage.all import *
+>>> L = RootSystem(["A",Integer(2),Integer(1)]).ambient_space(); L
+Ambient space of the Root system of type ['A', 2, 1]
+
+Define the “identity” by an appropriate vector at level \(-3\):
+
+Python
+>>> from sage.all import *
+>>> e = L.basis(); Lambda = L.fundamental_weights()                           # needs sage.graphs
+>>> id = e[Integer(0)] + Integer(2)*e[Integer(1)] + Integer(3)*e[Integer(2)]  - Integer(3)*Lambda[Integer(0)]                                # needs sage.graphs
+
+The corresponding permutation is obtained by projecting it onto the classical ambient space:
+
+Python
+>>> from sage.all import *
+>>> L.classical()
+Ambient space of the Root system of type ['A', 2]
+>>> L.classical()(id)                                                         # needs sage.graphs
+(1, 2, 3)
+
+Here is the orbit of the identity under the action of the finite group:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs sage.libs.gap sage.libs.pari
+>>> W = L.weyl_group()
+>>> S3 = [ w.action(id) for w in W.classical() ]
+>>> sorted([L.classical()(x) for x in S3])
+[(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
+
+And the action of \(s_0\) on these yields:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs sage.libs.gap sage.libs.pari
+>>> s = W.simple_reflections()
+>>> sorted([L.classical()(s[Integer(0)].action(x)) for x in S3])
+[(-2, 2, 6), (-2, 3, 5), (-1, 1, 6), (-1, 3, 4), (0, 1, 5), (0, 2, 4)]
+
+We can also plot various components of the ambient spaces:
+
+Python
+>>> from sage.all import *
+>>> L = RootSystem(['A',Integer(2)]).ambient_space()
+>>> L.plot()                                                                  # needs sage.plot sage.symbolic
+Graphics object consisting of 13 graphics primitives
+
+For more on plotting, see Tutorial: visualizing root systems.
+
+Dual root systems
+
+The root system is aware of its dual root system:
+
+Python
+>>> from sage.all import *
+>>> R.dual
+Dual of root system of type ['B', 3]
+
+R.dual is really the root system of type \(C_3\):
+
+Python
+>>> from sage.all import *
+>>> R.dual.cartan_type()
+['C', 3]
+
+And the coroot lattice that we have been manipulating before is really implemented as the root lattice of the dual root system:
+
+Python
+>>> from sage.all import *
+>>> R.dual.root_lattice()
+Coroot lattice of the Root system of type ['B', 3]
+
+In particular, the coroots for the root lattice are in fact the roots of the coroot lattice:
+
+Python
+>>> from sage.all import *
+>>> list(R.root_lattice().simple_coroots())
+[alphacheck[1], alphacheck[2], alphacheck[3]]
+>>> list(R.coroot_lattice().simple_roots())
+[alphacheck[1], alphacheck[2], alphacheck[3]]
+>>> list(R.dual.root_lattice().simple_roots())
+[alphacheck[1], alphacheck[2], alphacheck[3]]
+
+The coweight lattice and space are defined similarly. Note that, to limit confusion, all the output have been tweaked appropriately.
+
+See also
+
+-
+sage.combinat.root_system
+
+-
+RootSpace
+
+-
+WeightSpace
+
+-
+AmbientSpace
+
+-
+RootLatticeRealizations
+
+-
+WeightLatticeRealizations
+
+ambient_lattice()
+Return the ambient lattice for this root_system.
+
+This is the ambient space, over \(\ZZ\).
+
+See also
+
+-
+ambient_space()
+
+-
+root_lattice()
+
+-
+weight_lattice()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(4)]).ambient_lattice()
+Ambient lattice of the Root system of type ['A', 4]
+>>> RootSystem(['A',Integer(4),Integer(1)]).ambient_lattice()
+Ambient lattice of the Root system of type ['A', 4, 1]
+
+Except in type A, only an ambient space can be realized:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['B',Integer(4)]).ambient_lattice()
+>>> RootSystem(['C',Integer(4)]).ambient_lattice()
+>>> RootSystem(['D',Integer(4)]).ambient_lattice()
+>>> RootSystem(['E',Integer(6)]).ambient_lattice()
+>>> RootSystem(['F',Integer(4)]).ambient_lattice()
+>>> RootSystem(['G',Integer(2)]).ambient_lattice()
+
+ambient_space(base_ring=Rational Field)
+Return the usual ambient space for this root_system.
+
+INPUT:
+
+-
+base_ring – a base ring (default: \(\QQ\))
+
+This is a base_ring-module, endowed with its canonical Euclidean scalar product, which admits simultaneous embeddings into the weight and the coweight lattice, and therefore the root and the coroot lattice, and preserves scalar products between elements of the coroot lattice and elements of the root or weight lattice (and dually).
+
+There is no mechanical way to define the ambient space just from the Cartan matrix. Instead it is constructed from hard coded type by type data, according to the usual Bourbaki conventions. Such data is provided for all the finite (crystallographic) types. From this data, ambient spaces can be built as well for dual types, reducible types and affine types. When no data is available, or if the base ring is not large enough, None is returned.
+
+Warning
+
+for affine types
+
+See also
+
+-
+The section on ambient spaces in RootSystem
+
+-
+ambient_lattice()
+
+-
+AmbientSpace
+
+-
+AmbientSpace
+
+-
+root_space()
+
+-
+weight:space()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(4)]).ambient_space()
+Ambient space of the Root system of type ['A', 4]
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['B',Integer(4)]).ambient_space()
+Ambient space of the Root system of type ['B', 4]
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['C',Integer(4)]).ambient_space()
+Ambient space of the Root system of type ['C', 4]
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['D',Integer(4)]).ambient_space()
+Ambient space of the Root system of type ['D', 4]
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['E',Integer(6)]).ambient_space()
+Ambient space of the Root system of type ['E', 6]
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['F',Integer(4)]).ambient_space()
+Ambient space of the Root system of type ['F', 4]
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['G',Integer(2)]).ambient_space()
+Ambient space of the Root system of type ['G', 2]
+
+An alternative base ring can be provided as an option:
+
+Python
+>>> from sage.all import *
+>>> e = RootSystem(['B',Integer(3)]).ambient_space(RR)
+>>> TestSuite(e).run()                                                    # needs sage.graphs
+
+It should contain the smallest ring over which the ambient space can be defined (\(\ZZ\) in type \(A\) or \(\QQ\) otherwise). Otherwise None is returned:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['B',Integer(2)]).ambient_space(ZZ)
+
+The base ring should also be totally ordered. In practice, only \(\ZZ\) and \(\QQ\) are really supported at this point, but you are welcome to experiment:
+
+Python
+>>> from sage.all import *
+>>> e = RootSystem(['G',Integer(2)]).ambient_space(RR)
+>>> TestSuite(e).run()                                                    # needs sage.graphs
+Failure in _test_root_lattice_realization:
+Traceback (most recent call last):
+...
+AssertionError: 2.00000000000000 != 2.00000000000000
+------------------------------------------------------------
+The following tests failed: _test_root_lattice_realization
+
+cartan_matrix()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).cartan_matrix()                                   # needs sage.graphs
+[ 2 -1  0]
+[-1  2 -1]
+[ 0 -1  2]
+
+cartan_type()
+Return the Cartan type of the root system.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RootSystem(['A',Integer(3)])
+>>> R.cartan_type()
+['A', 3]
+
+coambient_space(base_ring=Rational Field)
+Return the coambient space for this root system.
+
+This is the ambient space of the dual root system.
+
+See also
+
+-
+ambient_space()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = RootSystem(["B",Integer(2)]).ambient_space(); L
+Ambient space of the Root system of type ['B', 2]
+>>> coL = RootSystem(["B",Integer(2)]).coambient_space(); coL
+Coambient space of the Root system of type ['B', 2]
+
+The roots and coroots are interchanged:
+
+Python
+>>> from sage.all import *
+>>> coL.simple_roots()
+Finite family {1: (1, -1), 2: (0, 2)}
+>>> L.simple_coroots()
+Finite family {1: (1, -1), 2: (0, 2)}
+
+>>> coL.simple_coroots()
+Finite family {1: (1, -1), 2: (0, 1)}
+>>> L.simple_roots()
+Finite family {1: (1, -1), 2: (0, 1)}
+
+coroot_lattice()
+Return the coroot lattice associated to self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).coroot_lattice()
+Coroot lattice of the Root system of type ['A', 3]
+
+coroot_space(base_ring=Rational Field)
+Return the coroot space associated to self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).coroot_space()
+Coroot space over the Rational Field of the Root system of type ['A', 3]
+
+coweight_lattice(extended=False)
+Return the coweight lattice associated to self.
+
+This is the weight lattice of the dual root system.
+
+See also
+
+-
+coweight_space()
+
+-
+weight_space(), weight_lattice()
+
+-
+WeightSpace
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).coweight_lattice()
+Coweight lattice of the Root system of type ['A', 3]
+
+>>> RootSystem(['A',Integer(3),Integer(1)]).coweight_lattice(extended=True)
+Extended coweight lattice of the Root system of type ['A', 3, 1]
+
+coweight_space(base_ring=Rational Field, extended=False)
+Return the coweight space associated to self.
+
+This is the weight space of the dual root system.
+
+See also
+
+-
+coweight_lattice()
+
+-
+weight_space(), weight_lattice()
+
+-
+WeightSpace
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).coweight_space()
+Coweight space over the Rational Field of the Root system of type ['A', 3]
+
+>>> RootSystem(['A',Integer(3),Integer(1)]).coweight_space(extended=True)
+Extended coweight space over the Rational Field
+ of the Root system of type ['A', 3, 1]
+
+coxeter_number()
+Return the Coxeter number of an irreducible finite root system.
+
+See also
+
+coxeter_number().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> rt = RootSystem(['C', Integer(5)])
+>>> rt.coxeter_number()
+10
+
+dual_coxeter_number()
+Return the dual Coxeter number of a irreducible finite root system.
+
+The dual Coxeter number is equal to 1 plus the sum of the coefficients of simple roots in the highest short root of the dual root system.
+
+See also
+
+dual_coxeter_number()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> rt = RootSystem(['C', Integer(5)])
+>>> rt.dual_coxeter_number()
+6
+
+The dual Coxeter number is not the same concept as the Coxeter number of the dual root system:
+
+Python
+>>> from sage.all import *
+>>> rt.dual
+Dual of root system of type ['C', 5]
+>>> rt.dual.coxeter_number()
+10
+
+dynkin_diagram()
+Return the Dynkin diagram of the root system.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RootSystem(['A',Integer(3)])
+>>> R.dynkin_diagram()                                                    # needs sage.graphs
+O---O---O
+1   2   3
+A3
+
+index_set()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).index_set()
+(1, 2, 3)
+
+is_finite()
+Return True if self is a finite root system.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(["A",Integer(3)]).is_finite()
+True
+>>> RootSystem(["A",Integer(3),Integer(1)]).is_finite()
+False
+
+is_irreducible()
+Return True if self is an irreducible root system.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A', Integer(3)]).is_irreducible()
+True
+>>> RootSystem("A2xB2").is_irreducible()
+False
+
+root_lattice()
+Return the root lattice associated to self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).root_lattice()
+Root lattice of the Root system of type ['A', 3]
+
+root_poset(restricted=False, facade=False)
+Return the (restricted) root poset associated to self.
+
+The elements are given by the positive roots (resp. non-simple, positive roots), and \(\alpha \leq \beta\) iff \(\beta - \alpha\) is a nonnegative linear combination of simple roots.
+
+INPUT:
+
+-
+restricted – boolean (default: False); if True, only non-simple roots are considered
+
+-
+facade – boolean (default: False); passes facade option to the poset generator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Phi = RootSystem(['A',Integer(2)]).root_poset(); Phi                           # needs sage.graphs
+Finite poset containing 3 elements
+>>> sorted(Phi.cover_relations(), key=str)                                # needs sage.graphs
+[[alpha[1], alpha[1] + alpha[2]], [alpha[2], alpha[1] + alpha[2]]]
+
+>>> Phi = RootSystem(['A',Integer(3)]).root_poset(restricted=True); Phi            # needs sage.graphs
+Finite poset containing 3 elements
+>>> sorted(Phi.cover_relations(), key=str)                                # needs sage.graphs
+[[alpha[1] + alpha[2], alpha[1] + alpha[2] + alpha[3]],
+ [alpha[2] + alpha[3], alpha[1] + alpha[2] + alpha[3]]]
+
+>>> Phi = RootSystem(['B',Integer(2)]).root_poset(); Phi                           # needs sage.graphs
+Finite poset containing 4 elements
+>>> Phi.cover_relations()                                                 # needs sage.graphs
+[[alpha[2], alpha[1] + alpha[2]], [alpha[1], alpha[1] + alpha[2]],
+ [alpha[1] + alpha[2], alpha[1] + 2*alpha[2]]]
+
+root_space(base_ring=Rational Field)
+Return the root space associated to self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).root_space()
+Root space over the Rational Field of the Root system of type ['A', 3]
+
+weight_lattice(extended=False)
+Return the weight lattice associated to self.
+
+See also
+
+-
+weight_space()
+
+-
+coweight_space(), coweight_lattice()
+
+-
+WeightSpace
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).weight_lattice()
+Weight lattice of the Root system of type ['A', 3]
+
+>>> RootSystem(['A',Integer(3),Integer(1)]).weight_space(extended=True)
+Extended weight space over the Rational Field
+ of the Root system of type ['A', 3, 1]
+
+weight_space(base_ring=Rational Field, extended=False)
+Return the weight space associated to self.
+
+See also
+
+-
+weight_lattice()
+
+-
+coweight_space(), coweight_lattice()
+
+-
+WeightSpace
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['A',Integer(3)]).weight_space()
+Weight space over the Rational Field of the Root system of type ['A', 3]
+
+>>> RootSystem(['A',Integer(3),Integer(1)]).weight_space(extended=True)
+Extended weight space over the Rational Field
+ of the Root system of type ['A', 3, 1]
+
+sage.combinat.root_system.root_system.WeylDim(ct, coeffs)
+The Weyl Dimension Formula.
+
+INPUT:
+
+-
+ct – a Cartan type
+
+-
+coeffs – list of nonnegative integers
+
+The length of the list must equal the rank type[1]. A dominant weight hwv is constructed by summing the fundamental weights with coefficients from this list. The dimension of the irreducible representation of the semisimple complex Lie algebra with highest weight vector hwv is returned.
+
+EXAMPLES:
+
+For \(SO(7)\), the Cartan type is \(B_3\), so:
+
+Python
+>>> from sage.all import *
+>>> WeylDim(['B',Integer(3)],[Integer(1),Integer(0),Integer(0)])  # standard representation of SO(7)
+7
+>>> WeylDim(['B',Integer(3)],[Integer(0),Integer(1),Integer(0)])  # exterior square
+21
+>>> WeylDim(['B',Integer(3)],[Integer(0),Integer(0),Integer(1)])  # spin representation of spin(7)
+8
+>>> WeylDim(['B',Integer(3)],[Integer(1),Integer(0),Integer(1)])  # sum of the first and third fundamental weights
+48
+>>> [WeylDim(['F',Integer(4)],x) for x in ([Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(0),Integer(1)])]
+[52, 1274, 273, 26]
+>>> [WeylDim(['E', Integer(6)], x)
+...  for x in ([Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(1)],
+...            [Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(2)], [Integer(0), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0)], [Integer(0), Integer(0), Integer(1), Integer(0), Integer(0), Integer(0)],
+...            [Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)], [Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(1)], [Integer(2), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])]
+[1, 78, 27, 351, 351, 351, 27, 650, 351]

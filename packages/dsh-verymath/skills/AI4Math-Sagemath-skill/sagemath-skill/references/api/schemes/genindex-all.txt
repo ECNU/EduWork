@@ -1,0 +1,966 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | X | Y | Z
+
+A
+
+- A() (sage.schemes.toric.ideal.ToricIdeal method)
+- (sage.schemes.toric.library.ToricVarietyFactory method)
+- A1() (sage.schemes.toric.library.ToricVarietyFactory method)
+- A2() (sage.schemes.toric.library.ToricVarietyFactory method)
+- A2_Z2() (sage.schemes.toric.library.ToricVarietyFactory method)
+- add_variables() (in module sage.schemes.toric.fano_variety)
+- affine_algebraic_patch() (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- affine_open() (sage.schemes.generic.point.SchemeTopologicalPoint_affine_open method)
+- affine_patch() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- (sage.schemes.product_projective.subscheme.AlgebraicScheme_subscheme_product_projective method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- AffineHypersurface (class in sage.schemes.generic.hypersurface)
+- AffineScheme (class in sage.schemes.generic.scheme)
+- AffineSpace() (in module sage.schemes.affine.affine_space)
+- AffineSpace_field (class in sage.schemes.affine.affine_space)
+- AffineSpace_finite_field (class in sage.schemes.affine.affine_space)
+- AffineSpace_generic (class in sage.schemes.affine.affine_space)
+- AffineToricVariety() (in module sage.schemes.toric.variety)
+- AlgebraicScheme (class in sage.schemes.generic.algebraic_scheme)
+- AlgebraicScheme_quasi (class in sage.schemes.generic.algebraic_scheme)
+- AlgebraicScheme_subscheme (class in sage.schemes.generic.algebraic_scheme)
+- AlgebraicScheme_subscheme_affine (class in sage.schemes.affine.affine_subscheme)
+- AlgebraicScheme_subscheme_affine_field (class in sage.schemes.affine.affine_subscheme)
+- AlgebraicScheme_subscheme_affine_toric (class in sage.schemes.toric.toric_subscheme)
+- AlgebraicScheme_subscheme_product_projective (class in sage.schemes.product_projective.subscheme)
+- AlgebraicScheme_subscheme_projective (class in sage.schemes.projective.projective_subscheme)
+- AlgebraicScheme_subscheme_projective_field (class in sage.schemes.projective.projective_subscheme)
+- AlgebraicScheme_subscheme_toric (class in sage.schemes.toric.toric_subscheme)
+- ambient_space() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- AmbientSpace (class in sage.schemes.generic.ambient_space)
+- anticanonical_hypersurface() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- AnticanonicalHypersurface (class in sage.schemes.toric.fano_variety)
+- as_affine_point() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Projective method)
+- as_dynamical_system() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- (sage.schemes.product_projective.morphism.ProductProjectiveSpaces_morphism_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- as_fan_morphism() (sage.schemes.toric.morphism.SchemeMorphism_polynomial_toric_variety method)
+- as_polynomial_map() (sage.schemes.toric.morphism.SchemeMorphism_fan_fiber_component_toric_variety method)
+- (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- (sage.schemes.toric.morphism.SchemeMorphism_orbit_closure_toric_variety method)
+- as_projective_point() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Affine method)
+- as_subscheme() (sage.schemes.affine.affine_point.SchemeMorphism_point_affine_field method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_field method)
+- Aut_dimension() (sage.schemes.toric.variety.ToricVariety_field method)
+
+B
+
+- base_cone() (sage.schemes.toric.morphism.SchemeMorphism_fan_fiber_component_toric_variety method)
+- base_extend() (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.divisor_group.DivisorGroup_generic method)
+- (sage.schemes.generic.scheme.AffineScheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.projective.projective_homset.SchemeHomset_points_abelian_variety_field method)
+- (sage.schemes.toric.divisor.ToricDivisorGroup method)
+- base_indeterminacy_locus() (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space_field method)
+- base_morphism() (sage.schemes.generic.scheme.Scheme method)
+- base_ring() (sage.schemes.berkovich.berkovich_space.Berkovich_Cp_Projective method)
+- (sage.schemes.generic.morphism.SchemeMorphism method)
+- (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- base_scheme() (sage.schemes.generic.scheme.Scheme method)
+- BCdlOG() (sage.schemes.toric.library.ToricVarietyFactory method)
+- BCdlOG_base() (sage.schemes.toric.library.ToricVarietyFactory method)
+- Berkovich (class in sage.schemes.berkovich.berkovich_space)
+- Berkovich_Cp (class in sage.schemes.berkovich.berkovich_space)
+- Berkovich_Cp_Affine (class in sage.schemes.berkovich.berkovich_space)
+- Berkovich_Cp_Projective (class in sage.schemes.berkovich.berkovich_space)
+- Berkovich_Element (class in sage.schemes.berkovich.berkovich_cp_element)
+- Berkovich_Element_Cp (class in sage.schemes.berkovich.berkovich_cp_element)
+- Berkovich_Element_Cp_Affine (class in sage.schemes.berkovich.berkovich_cp_element)
+- Berkovich_Element_Cp_Projective (class in sage.schemes.berkovich.berkovich_cp_element)
+- big_metric() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- Bundle() (in module sage.schemes.toric.sheaf.klyachko)
+
+C
+
+- c() (sage.schemes.toric.variety.ToricVariety_field method)
+- cardinality() (sage.schemes.generic.homset.SchemeHomset_points method)
+- (sage.schemes.toric.homset.SchemeHomset_points_subscheme_toric_field method)
+- (sage.schemes.toric.homset.SchemeHomset_points_toric_field method)
+- (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- (sage.schemes.toric.points.FiniteFieldSubschemePointEnumerator method)
+- cartesian_product() (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- category() (sage.schemes.generic.morphism.SchemeMorphism method)
+- category_for() (sage.schemes.generic.morphism.SchemeMorphism method)
+- center() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- center_function() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- ch() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- change_ring() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.morphism.SchemeMorphism_point method)
+- (sage.schemes.generic.morphism.SchemeMorphism_polynomial method)
+- (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- charpoly_frobenius() (in module sage.schemes.cyclic_covers.charpoly_frobenius)
+- chebyshev_polynomial() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- Chern_character() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- Chern_class() (sage.schemes.toric.variety.ToricVariety_field method)
+- chi() (sage.schemes.toric.variety.ToricVariety_field method)
+- Chow_cycle() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- Chow_form() (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective_field method)
+- Chow_group() (sage.schemes.toric.variety.ToricVariety_field method)
+- ChowCycle (class in sage.schemes.toric.chow_group)
+- ChowGroup_class (class in sage.schemes.toric.chow_group)
+- ChowGroup_degree_class (class in sage.schemes.toric.chow_group)
+- ChowGroupFactory (class in sage.schemes.toric.chow_group)
+- clear_denominators() (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_field method)
+- codimension() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- codomain() (sage.schemes.generic.morphism.SchemeMorphism method)
+- coefficient() (sage.schemes.generic.divisor.Divisor_curve method)
+- (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- cohomology() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- cohomology_basis() (sage.schemes.toric.variety.ToricVariety_field method)
+- cohomology_class() (sage.schemes.toric.chow_group.ChowCycle method)
+- (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- (sage.schemes.toric.fano_variety.NefCompleteIntersection method)
+- cohomology_complex() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- cohomology_ring() (sage.schemes.toric.variety.ToricVariety_field method)
+- cohomology_support() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- CohomologyClass (class in sage.schemes.toric.variety)
+- CohomologyRing (class in sage.schemes.toric.variety)
+- complement() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- components() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- cone_iter() (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+- cone_points_iter() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- Conifold() (sage.schemes.toric.library.ToricVarietyFactory method)
+- contained_in_interval() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Affine method)
+- (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Projective method)
+- coordinate_iter() (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+- coordinate_point_to_coordinate() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- coordinate_points() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- coordinate_ring() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- (sage.schemes.generic.morphism.SchemeMorphism_polynomial method)
+- (sage.schemes.generic.scheme.AffineScheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- coordinate_vector() (sage.schemes.toric.chow_group.ChowGroup_class method)
+- cotangent_bundle() (sage.schemes.toric.sheaf.constructor.SheafLibrary method)
+- CotangentBundle() (in module sage.schemes.toric.sheaf.constructor)
+- count_points() (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.toric.chow_group.ChowCycle method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- cover_polynomial() (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- CPRFanoToricVariety() (in module sage.schemes.toric.fano_variety)
+- CPRFanoToricVariety_field (class in sage.schemes.toric.fano_variety)
+- create_key_and_extra_args() (sage.schemes.generic.homset.SchemeHomsetFactory method)
+- (sage.schemes.toric.chow_group.ChowGroupFactory method)
+- create_object() (sage.schemes.generic.homset.SchemeHomsetFactory method)
+- (sage.schemes.toric.chow_group.ChowGroupFactory method)
+- Cube_deformation() (sage.schemes.toric.library.ToricVarietyFactory method)
+- Cube_face_fan() (sage.schemes.toric.library.ToricVarietyFactory method)
+- Cube_nonpolyhedral() (sage.schemes.toric.library.ToricVarietyFactory method)
+- Cube_sublattice() (sage.schemes.toric.library.ToricVarietyFactory method)
+- curve() (sage.schemes.affine.affine_space.AffineSpace_field method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_field method)
+- (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- CurvePointToIdeal() (in module sage.schemes.generic.divisor)
+- CyclicCover() (in module sage.schemes.cyclic_covers.constructor)
+- CyclicCover_finite_field (class in sage.schemes.cyclic_covers.cycliccover_finite_field)
+- CyclicCover_generic (class in sage.schemes.cyclic_covers.cycliccover_generic)
+
+D
+
+- defining_cone() (sage.schemes.toric.morphism.SchemeMorphism_fan_fiber_component_toric_variety method)
+- (sage.schemes.toric.morphism.SchemeMorphism_orbit_closure_toric_variety method)
+- defining_ideal() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- defining_polynomial() (sage.schemes.generic.hypersurface.AffineHypersurface method)
+- (sage.schemes.generic.hypersurface.ProjectiveHypersurface method)
+- defining_polynomials() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.morphism.SchemeMorphism_polynomial method)
+- deg() (sage.schemes.toric.variety.CohomologyClass method)
+- degree() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.chow_group.ChowCycle method)
+- (sage.schemes.toric.chow_group.ChowGroup_class method)
+- dehomogenize() (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- Delta() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- Delta_polar() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- Demazure_roots() (sage.schemes.toric.variety.ToricVariety_field method)
+- diameter() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- dimension() (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.scheme.AffineScheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- (sage.schemes.product_projective.subscheme.AlgebraicScheme_subscheme_product_projective method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_affine_toric method)
+- (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- dimension_absolute() (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.scheme.AffineScheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- dimension_absolute_components() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- dimension_components() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- dimension_relative() (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.scheme.AffineScheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- dimension_relative_components() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- dimension_singularities() (sage.schemes.toric.variety.ToricVariety_field method)
+- direct_sum() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- Discriminant() (in module sage.schemes.toric.weierstrass)
+- divisor() (sage.schemes.toric.sheaf.constructor.SheafLibrary method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- divisor_class() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- Divisor_curve (class in sage.schemes.generic.divisor)
+- Divisor_generic (class in sage.schemes.generic.divisor)
+- divisor_group() (sage.schemes.toric.variety.ToricVariety_field method)
+- DivisorGroup() (in module sage.schemes.generic.divisor_group)
+- DivisorGroup_curve (class in sage.schemes.generic.divisor_group)
+- DivisorGroup_generic (class in sage.schemes.generic.divisor_group)
+- domain() (sage.schemes.generic.morphism.SchemeMorphism method)
+- dP6() (sage.schemes.toric.library.ToricVarietyFactory method)
+- dP6xdP6() (sage.schemes.toric.library.ToricVarietyFactory method)
+- dP7() (sage.schemes.toric.library.ToricVarietyFactory method)
+- dP8() (sage.schemes.toric.library.ToricVarietyFactory method)
+- dual() (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+
+E
+
+- E_degree() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- E_intersection() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- E_quotient() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- E_quotient_projection() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- Element (sage.schemes.berkovich.berkovich_space.Berkovich_Cp_Affine attribute)
+- (sage.schemes.berkovich.berkovich_space.Berkovich_Cp_Projective attribute)
+- (sage.schemes.generic.homset.SchemeHomset_generic attribute)
+- (sage.schemes.generic.scheme.AffineScheme attribute)
+- (sage.schemes.toric.chow_group.ChowGroup_class attribute)
+- (sage.schemes.toric.divisor.ToricDivisorGroup attribute)
+- (sage.schemes.toric.divisor.ToricRationalDivisorClassGroup attribute)
+- (sage.schemes.toric.divisor.ToricRationalDivisorClassGroup_basis_lattice attribute)
+- embedding_center() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- embedding_morphism() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- embedding_of_affine_open() (sage.schemes.generic.point.SchemeTopologicalPoint_affine_open method)
+- enum_affine_finite_field() (in module sage.schemes.affine.affine_rational_point)
+- enum_affine_number_field() (in module sage.schemes.affine.affine_rational_point)
+- enum_affine_rational_field() (in module sage.schemes.affine.affine_rational_point)
+- enum_product_projective_finite_field() (in module sage.schemes.product_projective.rational_point)
+- enum_product_projective_number_field() (in module sage.schemes.product_projective.rational_point)
+- enum_product_projective_rational_field() (in module sage.schemes.product_projective.rational_point)
+- enum_projective_finite_field() (in module sage.schemes.projective.projective_rational_point)
+- enum_projective_number_field() (in module sage.schemes.projective.projective_rational_point)
+- enum_projective_rational_field() (in module sage.schemes.projective.projective_rational_point)
+- Euler_number() (sage.schemes.toric.variety.ToricVariety_field method)
+- exp() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- (sage.schemes.toric.variety.CohomologyClass method)
+- extended_codomain() (sage.schemes.generic.homset.SchemeHomset_points method)
+- exterior_power() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+
+F
+
+- factor() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- fan() (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- fan_morphism() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- fiber() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- fiber_component() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety_dominant method)
+- fiber_dimension() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety_dominant method)
+- fiber_generic() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety_dominant method)
+- fiber_graph() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety_dominant method)
+- filtration_intersection() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- FiniteFieldPointEnumerator (class in sage.schemes.toric.points)
+- FiniteFieldSubschemePointEnumerator (class in sage.schemes.toric.points)
+- frobenius_matrix() (sage.schemes.cyclic_covers.cycliccover_finite_field.CyclicCover_finite_field method)
+- frobenius_polynomial() (sage.schemes.cyclic_covers.cycliccover_finite_field.CyclicCover_finite_field method)
+- function_value() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+
+G
+
+- gen() (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.toric.chow_group.ChowGroup_degree_class method)
+- (sage.schemes.toric.divisor.ToricDivisorGroup method)
+- (sage.schemes.toric.variety.CohomologyRing method)
+- gens() (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.toric.chow_group.ChowGroup_class method)
+- (sage.schemes.toric.chow_group.ChowGroup_degree_class method)
+- (sage.schemes.toric.divisor.ToricDivisorGroup method)
+- (sage.schemes.toric.variety.CohomologyRing method)
+- genus() (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- get_degree() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- get_filtration() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- global_height() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- (sage.schemes.affine.affine_point.SchemeMorphism_point_affine method)
+- (sage.schemes.product_projective.morphism.ProductProjectiveSpaces_morphism_ring method)
+- (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective_field method)
+- glue_along_domains() (sage.schemes.generic.morphism.SchemeMorphism method)
+- GluedScheme (class in sage.schemes.generic.glue)
+- gluing_maps() (sage.schemes.generic.glue.GluedScheme method)
+- graph() (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- gt() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Affine method)
+- (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Projective method)
+
+H
+
+- hom() (sage.schemes.generic.scheme.AffineScheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- homogeneous_coordinates() (sage.schemes.toric.points.FiniteFieldSubschemePointEnumerator method)
+- homogenize() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- (sage.schemes.affine.affine_point.SchemeMorphism_point_affine method)
+- Hsia_kernel() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- Hsia_kernel_infinity() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- hyperbolic_metric() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- hyperplane_transformation_matrix() (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+
+I
+
+- ideal() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- (sage.schemes.berkovich.berkovich_space.Berkovich_Cp method)
+- identity() (sage.schemes.affine.affine_homset.SchemeHomset_polynomial_affine_space method)
+- (sage.schemes.projective.projective_homset.SchemeHomset_polynomial_projective_space method)
+- identity_morphism() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.generic.scheme.Scheme method)
+- image() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space_field method)
+- (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_subscheme_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- indeterminacy_locus() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space_field method)
+- (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_subscheme_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- indeterminacy_points() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space_field method)
+- InfinitePointEnumerator (class in sage.schemes.toric.points)
+- inhomogeneous_equations() (sage.schemes.toric.points.FiniteFieldSubschemePointEnumerator method)
+- inject_coefficients() (sage.schemes.toric.variety.ToricVariety_field method)
+- integrate() (sage.schemes.toric.variety.ToricVariety_field method)
+- intersection() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- intersection_multiplicity() (sage.schemes.affine.affine_point.SchemeMorphism_point_affine_field method)
+- (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine method)
+- (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_field method)
+- (sage.schemes.product_projective.subscheme.AlgebraicScheme_subscheme_product_projective method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_field method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- intersection_with_divisor() (sage.schemes.toric.chow_group.ChowCycle method)
+- involution_map() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Affine method)
+- (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Projective method)
+- IQ_points_of_bounded_height() (in module sage.schemes.projective.proj_bdd_height)
+- irreducible_components() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- is_affine() (sage.schemes.toric.variety.ToricVariety_field method)
+- is_ample() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- is_birational() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- is_bundle() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- is_Cartier() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- is_complete() (sage.schemes.toric.variety.ToricVariety_field method)
+- is_dominant() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- is_endomorphism() (sage.schemes.generic.morphism.SchemeMorphism method)
+- is_fibration() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- is_finite() (sage.schemes.toric.homset.SchemeHomset_points_toric_base method)
+- is_homogeneous() (sage.schemes.toric.variety.ToricVariety_field method)
+- is_injective() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- is_integral() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- is_irreducible() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- is_isomorphic() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- is_linearly_independent() (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- is_morphism() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_subscheme_field method)
+- (sage.schemes.product_projective.morphism.ProductProjectiveSpaces_morphism_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- is_nef() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- is_noetherian() (sage.schemes.generic.scheme.AffineScheme method)
+- is_nondegenerate() (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- is_number_field_base() (sage.schemes.berkovich.berkovich_space.Berkovich_Cp method)
+- is_orbifold() (sage.schemes.toric.variety.ToricVariety_field method)
+- is_padic_base() (sage.schemes.berkovich.berkovich_space.Berkovich_Cp method)
+- is_preperiodic() (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- is_projective() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- is_QQ_Cartier() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- is_QQ_Weil() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- is_schon() (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- is_singular() (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- is_smooth() (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine method)
+- (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- (sage.schemes.product_projective.subscheme.AlgebraicScheme_subscheme_product_projective method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_affine_toric method)
+- (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- is_surjective() (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- is_ToricRationalDivisorClass() (in module sage.schemes.toric.divisor_class)
+- is_Weil() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+
+J
+
+- j_invariant() (in module sage.schemes.toric.weierstrass)
+- jacobian() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- Jacobian() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- Jacobian_matrix() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- join() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Affine method)
+- (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Projective method)
+
+K
+
+- K() (sage.schemes.toric.variety.ToricVariety_field method)
+- Kaehler_cone() (sage.schemes.toric.variety.ToricVariety_field method)
+- ker() (sage.schemes.toric.ideal.ToricIdeal method)
+- Klyachko() (sage.schemes.toric.sheaf.constructor.SheafLibrary method)
+- KlyachkoBundle_class (class in sage.schemes.toric.sheaf.klyachko)
+- Kodaira_map() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+
+L
+
+- Lattes_map() (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- lift() (sage.schemes.toric.divisor_class.ToricRationalDivisorClass method)
+- line_bundle() (sage.schemes.toric.sheaf.constructor.SheafLibrary method)
+- line_through() (sage.schemes.affine.affine_space.AffineSpace_field method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_field method)
+- linear_equivalence_ideal() (sage.schemes.toric.variety.ToricVariety_field method)
+- LineBundle() (in module sage.schemes.toric.sheaf.constructor)
+- list() (sage.schemes.generic.homset.SchemeHomset_points method)
+- local_height() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- (sage.schemes.product_projective.morphism.ProductProjectiveSpaces_morphism_ring method)
+- (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective_field method)
+- local_height_arch() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective_field method)
+- log() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- lt() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Affine method)
+- (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp_Projective method)
+
+M
+
+- m() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+-  module
+- sage.schemes.affine.affine_homset
+- sage.schemes.affine.affine_morphism
+- sage.schemes.affine.affine_point
+- sage.schemes.affine.affine_rational_point
+- sage.schemes.affine.affine_space
+- sage.schemes.affine.affine_subscheme
+- sage.schemes.berkovich.berkovich_cp_element
+- sage.schemes.berkovich.berkovich_space
+- sage.schemes.cyclic_covers.charpoly_frobenius
+- sage.schemes.cyclic_covers.constructor
+- sage.schemes.cyclic_covers.cycliccover_finite_field
+- sage.schemes.cyclic_covers.cycliccover_generic
+- sage.schemes.generic.algebraic_scheme
+- sage.schemes.generic.ambient_space
+- sage.schemes.generic.divisor
+- sage.schemes.generic.divisor_group
+- sage.schemes.generic.glue
+- sage.schemes.generic.homset
+- sage.schemes.generic.hypersurface
+- sage.schemes.generic.morphism
+- sage.schemes.generic.point
+- sage.schemes.generic.scheme
+- sage.schemes.generic.spec
+- sage.schemes.overview
+- sage.schemes.product_projective.homset
+- sage.schemes.product_projective.morphism
+- sage.schemes.product_projective.point
+- sage.schemes.product_projective.rational_point
+- sage.schemes.product_projective.space
+- sage.schemes.product_projective.subscheme
+- sage.schemes.projective.proj_bdd_height
+- sage.schemes.projective.projective_homset
+- sage.schemes.projective.projective_morphism
+- sage.schemes.projective.projective_point
+- sage.schemes.projective.projective_rational_point
+- sage.schemes.projective.projective_space
+- sage.schemes.projective.projective_subscheme
+- sage.schemes.toric.chow_group
+- sage.schemes.toric.divisor
+- sage.schemes.toric.divisor_class
+- sage.schemes.toric.fano_variety
+- sage.schemes.toric.homset
+- sage.schemes.toric.ideal
+- sage.schemes.toric.library
+- sage.schemes.toric.morphism
+- sage.schemes.toric.points
+- sage.schemes.toric.sheaf.constructor
+- sage.schemes.toric.sheaf.klyachko
+- sage.schemes.toric.toric_subscheme
+- sage.schemes.toric.variety
+- sage.schemes.toric.weierstrass
+- sage.schemes.toric.weierstrass_covering
+- sage.schemes.toric.weierstrass_higher
+- sage.schemes.weighted_projective.weighted_projective_homset
+- sage.schemes.weighted_projective.weighted_projective_point
+- sage.schemes.weighted_projective.weighted_projective_space
+- module() (sage.schemes.toric.chow_group.ChowGroup_degree_class method)
+- monomial() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- Mori_cone() (sage.schemes.toric.variety.ToricVariety_field method)
+- move_away_from() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- multiplicative_generator() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- multiplicative_group_order() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- multiplicity() (sage.schemes.affine.affine_point.SchemeMorphism_point_affine_field method)
+- (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine method)
+- (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_field method)
+- (sage.schemes.product_projective.subscheme.AlgebraicScheme_subscheme_product_projective method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_field method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- multiplier() (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+
+N
+
+- n_components() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- NaiveFinitePointEnumerator (class in sage.schemes.toric.points)
+- NaiveSubschemePointEnumerator (class in sage.schemes.toric.points)
+- natural_map() (sage.schemes.generic.homset.SchemeHomset_generic method)
+- nef_complete_intersection() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- nef_partition() (sage.schemes.toric.fano_variety.NefCompleteIntersection method)
+- NefCompleteIntersection (class in sage.schemes.toric.fano_variety)
+- neighborhood() (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.toric_subscheme.AlgebraicScheme_subscheme_toric method)
+- Newton_polygon_embedded() (in module sage.schemes.toric.weierstrass)
+- Newton_polytope_vars_coeffs() (in module sage.schemes.toric.weierstrass)
+- ngens() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme method)
+- (sage.schemes.generic.ambient_space.AmbientSpace method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.toric.chow_group.ChowGroup_degree_class method)
+- (sage.schemes.toric.divisor.ToricDivisorGroup method)
+- (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- normalize_coordinates() (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_field method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- (sage.schemes.weighted_projective.weighted_projective_point.SchemeMorphism_point_weighted_projective_ring method)
+- normalize_defining_polynomials() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- normalize_names() (in module sage.schemes.toric.variety)
+- nth_iterate() (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- num_components() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- numerical_points() (sage.schemes.affine.affine_homset.SchemeHomset_points_affine method)
+- (sage.schemes.projective.projective_homset.SchemeHomset_points_projective_field method)
+- nvariables() (sage.schemes.toric.ideal.ToricIdeal method)
+
+O
+
+- orbit() (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+- orbit_closure() (sage.schemes.toric.variety.ToricVariety_field method)
+- order() (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- origin() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+
+P
+
+- P() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P1() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P1xA1() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P1xP1() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P1xP1_Z2() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P2() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P2_112() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P2_123() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P4_11133() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P4_11133_resolved() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P4_11169() (sage.schemes.toric.library.ToricVarietyFactory method)
+- P4_11169_resolved() (sage.schemes.toric.library.ToricVarietyFactory method)
+- part_of_degree() (sage.schemes.toric.variety.CohomologyClass method)
+- path_distance_metric() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- plot() (sage.schemes.toric.variety.ToricVariety_field method)
+- point() (sage.schemes.generic.scheme.Scheme method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- point_homset() (sage.schemes.generic.scheme.Scheme method)
+- point_on_affine() (sage.schemes.generic.point.SchemeTopologicalPoint_affine_open method)
+- point_set() (sage.schemes.generic.scheme.Scheme method)
+- point_transformation_matrix() (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- points() (sage.schemes.affine.affine_homset.SchemeHomset_points_affine method)
+- (sage.schemes.product_projective.homset.SchemeHomset_points_product_projective_spaces_field method)
+- (sage.schemes.projective.projective_homset.SchemeHomset_points_projective_field method)
+- (sage.schemes.projective.projective_homset.SchemeHomset_points_projective_ring method)
+- points_of_bounded_height() (in module sage.schemes.projective.proj_bdd_height)
+- (sage.schemes.affine.affine_space.AffineSpace_field method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_field method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- polyhedron() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- potential_kernel() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- power() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- prec() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- precision() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- preimage() (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- prime() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- (sage.schemes.berkovich.berkovich_space.Berkovich_Cp method)
+- prime_ideal() (sage.schemes.generic.point.SchemeTopologicalPoint_prime_ideal method)
+- ProductProjectiveSpaces() (in module sage.schemes.product_projective.space)
+- ProductProjectiveSpaces_field (class in sage.schemes.product_projective.space)
+- ProductProjectiveSpaces_finite_field (class in sage.schemes.product_projective.space)
+- ProductProjectiveSpaces_morphism_ring (class in sage.schemes.product_projective.morphism)
+- ProductProjectiveSpaces_point_field (class in sage.schemes.product_projective.point)
+- ProductProjectiveSpaces_point_finite_field (class in sage.schemes.product_projective.point)
+- ProductProjectiveSpaces_point_ring (class in sage.schemes.product_projective.point)
+- ProductProjectiveSpaces_ring (class in sage.schemes.product_projective.space)
+- project_to_degree() (sage.schemes.toric.chow_group.ChowCycle method)
+- projective_closure() (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine method)
+- (sage.schemes.cyclic_covers.cycliccover_generic.CyclicCover_generic method)
+- projective_degrees() (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- projective_embedding() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine method)
+- ProjectiveHypersurface (class in sage.schemes.generic.hypersurface)
+- ProjectiveSpace() (in module sage.schemes.projective.projective_space)
+- ProjectiveSpace_field (class in sage.schemes.projective.projective_space)
+- ProjectiveSpace_finite_field (class in sage.schemes.projective.projective_space)
+- ProjectiveSpace_rational_field (class in sage.schemes.projective.projective_space)
+- ProjectiveSpace_ring (class in sage.schemes.projective.projective_space)
+- pullback_divisor() (sage.schemes.toric.morphism.SchemeMorphism_fan_fiber_component_toric_variety method)
+- (sage.schemes.toric.morphism.SchemeMorphism_fan_toric_variety method)
+- (sage.schemes.toric.morphism.SchemeMorphism_orbit_closure_toric_variety method)
+
+Q
+
+- QQ_points_of_bounded_height() (in module sage.schemes.projective.proj_bdd_height)
+
+R
+
+- radius() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- radius_function() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- random_deformation() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- rank() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- rational_class_group() (sage.schemes.toric.variety.ToricVariety_field method)
+- rational_points() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_quasi method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_finite_field method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_finite_field method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_rational_field method)
+- rational_points_dictionary() (sage.schemes.projective.projective_space.ProjectiveSpace_finite_field method)
+- rational_preimages() (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space_field method)
+- rays() (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+- reduce() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- reduce_base_field() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space_field method)
+- relation_gens() (sage.schemes.toric.chow_group.ChowGroup_class method)
+- representatives() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_subscheme_field method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_subscheme_field method)
+- rescaling_log_generators() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- rescalings() (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+- residue_characteristic() (sage.schemes.berkovich.berkovich_space.Berkovich_Cp method)
+- resolve() (sage.schemes.toric.fano_variety.CPRFanoToricVariety_field method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- resolve_to_orbifold() (sage.schemes.toric.variety.ToricVariety_field method)
+- ring_homomorphism() (sage.schemes.generic.morphism.SchemeMorphism_spec method)
+- root_generator() (sage.schemes.toric.points.FiniteFieldPointEnumerator method)
+- roots() (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+
+S
+
+-  sage.schemes.affine.affine_homset
+- module
+-  sage.schemes.affine.affine_morphism
+- module
+-  sage.schemes.affine.affine_point
+- module
+-  sage.schemes.affine.affine_rational_point
+- module
+-  sage.schemes.affine.affine_space
+- module
+-  sage.schemes.affine.affine_subscheme
+- module
+-  sage.schemes.berkovich.berkovich_cp_element
+- module
+-  sage.schemes.berkovich.berkovich_space
+- module
+-  sage.schemes.cyclic_covers.charpoly_frobenius
+- module
+-  sage.schemes.cyclic_covers.constructor
+- module
+-  sage.schemes.cyclic_covers.cycliccover_finite_field
+- module
+-  sage.schemes.cyclic_covers.cycliccover_generic
+- module
+-  sage.schemes.generic.algebraic_scheme
+- module
+-  sage.schemes.generic.ambient_space
+- module
+-  sage.schemes.generic.divisor
+- module
+-  sage.schemes.generic.divisor_group
+- module
+-  sage.schemes.generic.glue
+- module
+-  sage.schemes.generic.homset
+- module
+-  sage.schemes.generic.hypersurface
+- module
+-  sage.schemes.generic.morphism
+- module
+-  sage.schemes.generic.point
+- module
+-  sage.schemes.generic.scheme
+- module
+-  sage.schemes.generic.spec
+- module
+-  sage.schemes.overview
+- module
+-  sage.schemes.product_projective.homset
+- module
+-  sage.schemes.product_projective.morphism
+- module
+-  sage.schemes.product_projective.point
+- module
+-  sage.schemes.product_projective.rational_point
+- module
+-  sage.schemes.product_projective.space
+- module
+-  sage.schemes.product_projective.subscheme
+- module
+-  sage.schemes.projective.proj_bdd_height
+- module
+-  sage.schemes.projective.projective_homset
+- module
+-  sage.schemes.projective.projective_morphism
+- module
+-  sage.schemes.projective.projective_point
+- module
+-  sage.schemes.projective.projective_rational_point
+- module
+-  sage.schemes.projective.projective_space
+- module
+-  sage.schemes.projective.projective_subscheme
+- module
+-  sage.schemes.toric.chow_group
+- module
+-  sage.schemes.toric.divisor
+- module
+-  sage.schemes.toric.divisor_class
+- module
+-  sage.schemes.toric.fano_variety
+- module
+-  sage.schemes.toric.homset
+- module
+-  sage.schemes.toric.ideal
+- module
+-  sage.schemes.toric.library
+- module
+-  sage.schemes.toric.morphism
+- module
+-  sage.schemes.toric.points
+- module
+-  sage.schemes.toric.sheaf.constructor
+- module
+-  sage.schemes.toric.sheaf.klyachko
+- module
+-  sage.schemes.toric.toric_subscheme
+- module
+-  sage.schemes.toric.variety
+- module
+-  sage.schemes.toric.weierstrass
+- module
+-  sage.schemes.toric.weierstrass_covering
+- module
+-  sage.schemes.toric.weierstrass_higher
+- module
+-  sage.schemes.weighted_projective.weighted_projective_homset
+- module
+-  sage.schemes.weighted_projective.weighted_projective_point
+- module
+-  sage.schemes.weighted_projective.weighted_projective_space
+- module
+- scale_by() (sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring method)
+- (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+- (sage.schemes.projective.projective_point.SchemeMorphism_point_projective_ring method)
+- (sage.schemes.weighted_projective.weighted_projective_point.SchemeMorphism_point_weighted_projective_ring method)
+- Scheme (class in sage.schemes.generic.scheme)
+- scheme() (sage.schemes.generic.divisor.Divisor_generic method)
+- (sage.schemes.generic.divisor_group.DivisorGroup_generic method)
+- (sage.schemes.generic.morphism.SchemeMorphism_point method)
+- (sage.schemes.generic.point.SchemePoint method)
+- (sage.schemes.toric.chow_group.ChowGroup_class method)
+- SchemeHomset_generic (class in sage.schemes.generic.homset)
+- SchemeHomset_points (class in sage.schemes.generic.homset)
+- SchemeHomset_points_abelian_variety_field (class in sage.schemes.projective.projective_homset)
+- SchemeHomset_points_affine (class in sage.schemes.affine.affine_homset)
+- SchemeHomset_points_product_projective_spaces_field (class in sage.schemes.product_projective.homset)
+- SchemeHomset_points_product_projective_spaces_ring (class in sage.schemes.product_projective.homset)
+- SchemeHomset_points_projective_field (class in sage.schemes.projective.projective_homset)
+- SchemeHomset_points_projective_ring (class in sage.schemes.projective.projective_homset)
+- SchemeHomset_points_spec (class in sage.schemes.affine.affine_homset)
+- SchemeHomset_points_subscheme_toric_field (class in sage.schemes.toric.homset)
+- SchemeHomset_points_toric_base (class in sage.schemes.toric.homset)
+- SchemeHomset_points_toric_field (class in sage.schemes.toric.homset)
+- SchemeHomset_points_weighted_projective_ring (class in sage.schemes.weighted_projective.weighted_projective_homset)
+- SchemeHomset_polynomial_affine_space (class in sage.schemes.affine.affine_homset)
+- SchemeHomset_polynomial_projective_space (class in sage.schemes.projective.projective_homset)
+- SchemeHomset_toric_variety (class in sage.schemes.toric.homset)
+- SchemeHomsetFactory (class in sage.schemes.generic.homset)
+- SchemeMorphism (class in sage.schemes.generic.morphism)
+- SchemeMorphism_fan_fiber_component_toric_variety (class in sage.schemes.toric.morphism)
+- SchemeMorphism_fan_toric_variety (class in sage.schemes.toric.morphism)
+- SchemeMorphism_fan_toric_variety_dominant (class in sage.schemes.toric.morphism)
+- SchemeMorphism_id (class in sage.schemes.generic.morphism)
+- SchemeMorphism_orbit_closure_toric_variety (class in sage.schemes.toric.morphism)
+- SchemeMorphism_point (class in sage.schemes.generic.morphism)
+- SchemeMorphism_point_abelian_variety_field (class in sage.schemes.projective.projective_point)
+- SchemeMorphism_point_affine (class in sage.schemes.affine.affine_point)
+- SchemeMorphism_point_affine_field (class in sage.schemes.affine.affine_point)
+- SchemeMorphism_point_affine_finite_field (class in sage.schemes.affine.affine_point)
+- SchemeMorphism_point_projective_field (class in sage.schemes.projective.projective_point)
+- SchemeMorphism_point_projective_finite_field (class in sage.schemes.projective.projective_point)
+- SchemeMorphism_point_projective_ring (class in sage.schemes.projective.projective_point)
+- SchemeMorphism_point_toric_field (class in sage.schemes.toric.morphism)
+- SchemeMorphism_point_weighted_projective_ring (class in sage.schemes.weighted_projective.weighted_projective_point)
+- SchemeMorphism_polynomial (class in sage.schemes.generic.morphism)
+- SchemeMorphism_polynomial_affine_space (class in sage.schemes.affine.affine_morphism)
+- SchemeMorphism_polynomial_affine_space_field (class in sage.schemes.affine.affine_morphism)
+- SchemeMorphism_polynomial_affine_space_finite_field (class in sage.schemes.affine.affine_morphism)
+- SchemeMorphism_polynomial_affine_subscheme_field (class in sage.schemes.affine.affine_morphism)
+- SchemeMorphism_polynomial_id (class in sage.schemes.generic.morphism)
+- SchemeMorphism_polynomial_projective_space (class in sage.schemes.projective.projective_morphism)
+- SchemeMorphism_polynomial_projective_space_field (class in sage.schemes.projective.projective_morphism)
+- SchemeMorphism_polynomial_projective_space_finite_field (class in sage.schemes.projective.projective_morphism)
+- SchemeMorphism_polynomial_projective_subscheme_field (class in sage.schemes.projective.projective_morphism)
+- SchemeMorphism_polynomial_toric_variety (class in sage.schemes.toric.morphism)
+- SchemeMorphism_spec (class in sage.schemes.generic.morphism)
+- SchemeMorphism_structure_map (class in sage.schemes.generic.morphism)
+- SchemePoint (class in sage.schemes.generic.point)
+- SchemeTopologicalPoint (class in sage.schemes.generic.point)
+- SchemeTopologicalPoint_affine_open (class in sage.schemes.generic.point)
+- SchemeTopologicalPoint_prime_ideal (class in sage.schemes.generic.point)
+- sections() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- sections_monomials() (sage.schemes.toric.divisor.ToricDivisor_generic method)
+- segre_embedding() (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- (sage.schemes.product_projective.subscheme.AlgebraicScheme_subscheme_product_projective method)
+- SheafLibrary (class in sage.schemes.toric.sheaf.constructor)
+- sheaves (sage.schemes.toric.variety.ToricVariety_field property)
+- sieve() (in module sage.schemes.product_projective.rational_point)
+- (in module sage.schemes.projective.projective_rational_point)
+- small_metric() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- solutions() (sage.schemes.toric.points.FiniteFieldSubschemePointEnumerator method)
+- solutions_serial() (sage.schemes.toric.points.FiniteFieldSubschemePointEnumerator method)
+- Spec() (in module sage.schemes.generic.spec)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- SpecFunctor (class in sage.schemes.generic.spec)
+- specialization() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- (sage.schemes.generic.morphism.SchemeMorphism_point method)
+- (sage.schemes.generic.morphism.SchemeMorphism_polynomial method)
+- spherical_kernel() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+- Stanley_Reisner_ideal() (sage.schemes.toric.variety.ToricVariety_field method)
+- structure_morphism() (sage.schemes.generic.scheme.Scheme method)
+- subscheme() (sage.schemes.affine.affine_space.AffineSpace_generic method)
+- (sage.schemes.product_projective.space.ProductProjectiveSpaces_ring method)
+- (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.toric.variety.ToricVariety_field method)
+- (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- subscheme_from_Chow_form() (sage.schemes.projective.projective_space.ProjectiveSpace_field method)
+- support() (sage.schemes.generic.divisor.Divisor_curve method)
+- symmetric_power() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+
+T
+
+- tangent_bundle() (sage.schemes.toric.sheaf.constructor.SheafLibrary method)
+- tangent_space() (sage.schemes.affine.affine_subscheme.AlgebraicScheme_subscheme_affine_field method)
+- TangentBundle() (in module sage.schemes.toric.sheaf.constructor)
+- Td() (sage.schemes.toric.variety.ToricVariety_field method)
+- tensor_product() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- Todd_class() (sage.schemes.toric.variety.ToricVariety_field method)
+- toric_divisor_group() (sage.schemes.toric.variety.ToricVariety_field method)
+- ToricDivisor() (in module sage.schemes.toric.divisor)
+- ToricDivisor_generic (class in sage.schemes.toric.divisor)
+- ToricDivisorGroup (class in sage.schemes.toric.divisor)
+- ToricIdeal (class in sage.schemes.toric.ideal)
+- ToricRationalDivisorClass (class in sage.schemes.toric.divisor_class)
+- ToricRationalDivisorClassGroup (class in sage.schemes.toric.divisor)
+- ToricRationalDivisorClassGroup_basis_lattice (class in sage.schemes.toric.divisor)
+- ToricVariety() (in module sage.schemes.toric.variety)
+- ToricVariety_field (class in sage.schemes.toric.variety)
+- ToricVarietyFactory (class in sage.schemes.toric.library)
+- torus() (sage.schemes.toric.library.ToricVarietyFactory method)
+- translation() (sage.schemes.affine.affine_space.AffineSpace_field method)
+- trivial_bundle() (sage.schemes.toric.sheaf.constructor.SheafLibrary method)
+- TrivialBundle() (in module sage.schemes.toric.sheaf.constructor)
+- type_of_point() (sage.schemes.berkovich.berkovich_cp_element.Berkovich_Element_Cp method)
+
+U
+
+- union() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- (sage.schemes.generic.scheme.Scheme method)
+- units() (sage.schemes.toric.points.NaiveFinitePointEnumerator method)
+
+V
+
+- value_ring() (sage.schemes.generic.homset.SchemeHomset_points method)
+- variety() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- veronese_embedding() (sage.schemes.projective.projective_space.ProjectiveSpace_ring method)
+- (sage.schemes.projective.projective_subscheme.AlgebraicScheme_subscheme_projective method)
+- volume_class() (sage.schemes.toric.variety.ToricVariety_field method)
+
+W
+
+- wedge() (sage.schemes.toric.sheaf.klyachko.KlyachkoBundle_class method)
+- WeierstrassForm() (in module sage.schemes.toric.weierstrass)
+- WeierstrassForm2() (in module sage.schemes.toric.weierstrass_higher)
+- WeierstrassForm_P1xP1() (in module sage.schemes.toric.weierstrass)
+- WeierstrassForm_P2() (in module sage.schemes.toric.weierstrass)
+- WeierstrassForm_P2_112() (in module sage.schemes.toric.weierstrass)
+- WeierstrassForm_P3() (in module sage.schemes.toric.weierstrass_higher)
+- WeierstrassMap() (in module sage.schemes.toric.weierstrass_covering)
+- WeierstrassMap_P1xP1() (in module sage.schemes.toric.weierstrass_covering)
+- WeierstrassMap_P2() (in module sage.schemes.toric.weierstrass_covering)
+- WeierstrassMap_P2_112() (in module sage.schemes.toric.weierstrass_covering)
+- WeierstrassMap_P3() (in module sage.schemes.toric.weierstrass_higher)
+- WeightedProjectiveSpace() (in module sage.schemes.weighted_projective.weighted_projective_space)
+- WeightedProjectiveSpace_ring (class in sage.schemes.weighted_projective.weighted_projective_space)
+- weights() (sage.schemes.weighted_projective.weighted_projective_space.WeightedProjectiveSpace_ring method)
+- weil_restriction() (sage.schemes.affine.affine_morphism.SchemeMorphism_polynomial_affine_space_field method)
+- (sage.schemes.affine.affine_point.SchemeMorphism_point_affine_field method)
+- (sage.schemes.affine.affine_space.AffineSpace_field method)
+- (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_subscheme method)
+- WP() (sage.schemes.toric.library.ToricVarietyFactory method)
+- wronskian_ideal() (sage.schemes.projective.projective_morphism.SchemeMorphism_polynomial_projective_space method)
+
+X
+
+- X() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_quasi method)
+
+Y
+
+- Y() (sage.schemes.generic.algebraic_scheme.AlgebraicScheme_quasi method)
+
+Z
+
+- zero() (sage.schemes.generic.homset.SchemeHomset_points method)
+- (sage.schemes.projective.projective_homset.SchemeHomset_points_abelian_variety_field method)
+- zeta_function() (sage.schemes.generic.scheme.Scheme method)
+- zeta_series() (sage.schemes.generic.scheme.Scheme method)
+- ZZ_points_of_bounded_height() (in module sage.schemes.projective.proj_bdd_height)

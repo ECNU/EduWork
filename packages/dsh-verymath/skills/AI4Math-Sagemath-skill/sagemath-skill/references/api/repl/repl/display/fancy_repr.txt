@@ -1,0 +1,241 @@
+Representations of objects
+
+class sage.repl.display.fancy_repr.LargeMatrixHelpRepr
+Bases: ObjectReprABC
+
+Representation including help for large Sage matrices.
+
+__call__(obj, p, cycle)
+Format matrix.
+
+INPUT:
+
+-
+obj – anything; object to format
+
+-
+p – PrettyPrinter instance
+
+-
+cycle – boolean; whether there is a cycle
+
+OUTPUT:
+
+boolean; whether the representer is applicable to obj. If True, the string representation is appended to p.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> from sage.repl.display.fancy_repr import LargeMatrixHelpRepr
+>>> M = identity_matrix(Integer(40))
+>>> pp = LargeMatrixHelpRepr()
+>>> pp.format_string(M)
+"40 x 40 dense matrix over Integer Ring (use the '.str()' method...)"
+>>> pp.format_string([M, M])
+'--- object not handled by representer ---'
+
+Leads to:
+
+Python
+>>> from sage.all import *
+>>> M                                                                     # needs sage.modules
+40 x 40 dense matrix over Integer Ring (use the '.str()' method...)
+>>> [M, M]                                                                # needs sage.modules
+[40 x 40 dense matrix over Integer Ring,
+ 40 x 40 dense matrix over Integer Ring]
+
+class sage.repl.display.fancy_repr.ObjectReprABC
+Bases: object
+
+The abstract base class of an object representer.
+
+__call__(obj, p, cycle)
+Format object.
+
+INPUT:
+
+-
+obj – anything; object to format
+
+-
+p – PrettyPrinter instance
+
+-
+cycle – boolean; whether there is a cycle
+
+OUTPUT:
+
+boolean; whether the representer is applicable to obj. If True, the string representation is appended to p.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.display.fancy_repr import ObjectReprABC
+>>> ObjectReprABC().format_string(Integer(123))   # indirect doctest
+'Error: ObjectReprABC.__call__ is abstract'
+
+format_string(obj)
+For doctesting only: Directly return string.
+
+INPUT:
+
+-
+obj – anything; object to format
+
+OUTPUT: string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.display.fancy_repr import ObjectReprABC
+>>> ObjectReprABC().format_string(Integer(123))
+'Error: ObjectReprABC.__call__ is abstract'
+
+class sage.repl.display.fancy_repr.PlainPythonRepr
+Bases: ObjectReprABC
+
+The ordinary Python representation.
+
+__call__(obj, p, cycle)
+Format object.
+
+INPUT:
+
+-
+obj – anything; object to format
+
+-
+p – PrettyPrinter instance
+
+-
+cycle – boolean; whether there is a cycle
+
+OUTPUT:
+
+boolean; whether the representer is applicable to obj. If True, the string representation is appended to p.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.display.fancy_repr import PlainPythonRepr
+>>> pp = PlainPythonRepr()
+>>> pp.format_string(type(Integer(1)))
+"<class 'sage.rings.integer.Integer'>"
+
+Do not swallow a trailing newline at the end of the output of a custom representer. Note that it is undesirable to have a trailing newline, and if we don’t display it you can’t fix it:
+
+Python
+>>> from sage.all import *
+>>> class Newline():
+...     def __repr__(self):
+...         return 'newline\n'
+>>> n = Newline()
+>>> pp.format_string(n)
+'newline\n'
+>>> pp.format_string([n, n, n])
+'[newline\n, newline\n, newline\n]'
+>>> [n, n, n]
+[newline
+ , newline
+ , newline
+ ]
+
+class sage.repl.display.fancy_repr.SomeIPythonRepr
+Bases: ObjectReprABC
+
+Some selected representers from IPython.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.display.fancy_repr import SomeIPythonRepr
+>>> SomeIPythonRepr()
+SomeIPythonRepr pretty printer
+
+__call__(obj, p, cycle)
+Format object.
+
+INPUT:
+
+-
+obj – anything; object to format
+
+-
+p – PrettyPrinter instance
+
+-
+cycle – boolean; whether there is a cycle
+
+OUTPUT:
+
+boolean; whether the representer is applicable to obj. If True, the string representation is appended to p.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.display.fancy_repr import SomeIPythonRepr
+>>> pp = SomeIPythonRepr()
+>>> pp.format_string(set([Integer(1), Integer(2), Integer(3)]))
+'{1, 2, 3}'
+
+class sage.repl.display.fancy_repr.TallListRepr
+Bases: ObjectReprABC
+
+Special representation for lists with tall entries (e.g. matrices).
+
+__call__(obj, p, cycle)
+Format list/tuple.
+
+INPUT:
+
+-
+obj – anything; object to format
+
+-
+p – PrettyPrinter instance
+
+-
+cycle – boolean; whether there is a cycle
+
+OUTPUT:
+
+boolean; whether the representer is applicable to obj. If True, the string representation is appended to p.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.display.fancy_repr import TallListRepr
+>>> format_list = TallListRepr().format_string
+>>> format_list([Integer(1), Integer(2), identity_matrix(Integer(2))])                               # needs sage.modules
+'[\n      [1 0]\n1, 2, [0 1]\n]'
+
+Check that Issue #18743 is fixed:
+
+Python
+>>> from sage.all import *
+>>> class Foo():
+...     def __repr__(self):
+...         return '''BBB    AA   RRR
+... B  B  A  A  R  R
+... BBB   AAAA  RRR
+... B  B  A  A  R  R
+... BBB   A  A  R   R'''
+...     def _repr_option(self, key):
+...         return key == 'ascii_art'
+>>> F = Foo()
+>>> [F, F]
+[
+BBB    AA   RRR    BBB    AA   RRR
+B  B  A  A  R  R   B  B  A  A  R  R
+BBB   AAAA  RRR    BBB   AAAA  RRR
+B  B  A  A  R  R   B  B  A  A  R  R
+BBB   A  A  R   R, BBB   A  A  R   R
+]

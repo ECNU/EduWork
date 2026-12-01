@@ -1,0 +1,770 @@
+Generic cell complexes
+
+AUTHORS:
+
+-
+John H. Palmieri (2009-08)
+
+This module defines a class of abstract finite cell complexes. This is meant as a base class from which other classes (like SimplicialComplex, CubicalComplex, and DeltaComplex) should derive. As such, most of its properties are not implemented. It is meant for use by developers producing new classes, not casual users.
+
+Note
+
+Keywords for chain_complex(), homology(), etc.: any keywords given to the homology() method get passed on to the chain_complex() method and also to the constructor for chain complexes in sage.homology.chain_complex.ChainComplex_class, as well as its associated homology() method. This means that those keywords should have consistent meaning in all of those situations. It also means that it is easy to implement new keywords: for example, if you implement a new keyword for the sage.homology.chain_complex.ChainComplex_class.homology() method, then it will be automatically accessible through the homology() method for cell complexes – just make sure it gets documented.
+
+class sage.topology.cell_complex.GenericCellComplex
+Bases: SageObject
+
+Class of abstract cell complexes.
+
+This is meant to be used by developers to produce new classes, not by casual users. Classes which derive from this are SimplicialComplex, DeltaComplex, and CubicalComplex.
+
+Most of the methods here are not implemented, but probably should be implemented in a derived class. Most of the other methods call a non-implemented one; their docstrings contain examples from derived classes in which the various methods have been defined. For example, homology() calls chain_complex(); the class DeltaComplex implements chain_complex(), and so the homology() method here is illustrated with examples involving \(\Delta\)-complexes.
+
+EXAMPLES:
+
+It’s hard to give informative examples of the base class, since essentially nothing is implemented.
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+
+alexander_whitney(cell, dim_left)
+The decomposition of cell in this complex into left and right factors, suitable for computing cup products. This should provide a cellular approximation for the diagonal map \(K \to K \times K\).
+
+This method is not implemented for generic cell complexes, but must be implemented for any derived class to make cup products work in self.cohomology_ring().
+
+INPUT:
+
+-
+cell – a cell in this complex
+
+-
+dim_left – the dimension of the left-hand factors in the decomposition
+
+OUTPUT: list containing triples (c,left,right). left and right should be cells in this complex, and c an integer. In the cellular approximation of the diagonal map, the chain represented by cell should get sent to the sum of terms \(c (left \otimes right)\) in the tensor product \(C(K) \otimes C(K)\) of the chain complex for this complex with itself.
+
+This gets used in the method product_on_basis() for the class of cohomology rings.
+
+For simplicial and cubical complexes, the decomposition can be done at the level of individual cells: see alexander_whitney() and alexander_whitney(). Then the method for simplicial complexes just calls the method for individual simplices, and similarly for cubical complexes. For \(\Delta\)-complexes and simplicial sets, the method is instead defined at the level of the cell complex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+>>> A.alexander_whitney(None, Integer(2))
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method alexander_whitney at ...>
+
+algebraic_topological_model(base_ring=Rational Field)
+Algebraic topological model for this cell complex with coefficients in base_ring.
+
+The term “algebraic topological model” is defined by Pilarczyk and Réal [PR2015].
+
+This is not implemented for generic cell complexes. For any classes deriving from this one, when this method is implemented, it should essentially just call either algebraic_topological_model() or algebraic_topological_model_delta_complex().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+>>> A.algebraic_topological_model(QQ)
+Traceback (most recent call last):
+...
+NotImplementedError
+
+betti(dim=None, subcomplex=None)
+The Betti numbers of this simplicial complex as a dictionary (or a single Betti number, if only one dimension is given): the \(i\)-th Betti number is the rank of the \(i\)-th homology group.
+
+INPUT:
+
+-
+dim – integer or list of integers or None (default: None); if None, then return every Betti number, as a dictionary with keys the non-negative integers. If dim is an integer or list, return the Betti number for each given dimension. (Actually, if dim is a list, return the Betti numbers, as a dictionary, in the range from min(dim) to max(dim). If dim is a number, return the Betti number in that dimension.)
+
+-
+subcomplex – a subcomplex (default: None) of this cell complex; compute the Betti numbers of the homology relative to this subcomplex
+
+EXAMPLES:
+
+Build the two-sphere as a three-fold join of a two-point space with itself:
+
+Python
+>>> from sage.all import *
+>>> S = SimplicialComplex([[Integer(0)], [Integer(1)]])
+>>> (S*S*S).betti()                                                       # needs sage.modules
+{0: 1, 1: 0, 2: 1}
+>>> (S*S*S).betti([Integer(1),Integer(2)])                                                  # needs sage.modules
+{1: 0, 2: 1}
+>>> (S*S*S).betti(Integer(2))                                                      # needs sage.modules
+1
+
+Or build the two-sphere as a \(\Delta\)-complex:
+
+Python
+>>> from sage.all import *
+>>> S2 = delta_complexes.Sphere(Integer(2))
+>>> S2.betti([Integer(1),Integer(2)])                                                       # needs sage.modules
+{1: 0, 2: 1}
+
+Or as a cubical complex:
+
+Python
+>>> from sage.all import *
+>>> S2c = cubical_complexes.Sphere(Integer(2))
+>>> S2c.betti(Integer(2))                                                          # needs sage.modules
+1
+
+cells(subcomplex=None)
+The cells of this cell complex, in the form of a dictionary: the keys are integers, representing dimension, and the value associated to an integer \(d\) is the set of \(d\)-cells. If the optional argument subcomplex is present, then return only the cells which are not in the subcomplex.
+
+INPUT:
+
+-
+subcomplex – subcomplex (default: None); a subcomplex of this cell complex; return the cells which are not in this subcomplex
+
+This is not implemented in general; it should be implemented in any derived class. When implementing, see the warning in the dimension() method.
+
+This method is used by various other methods, such as n_cells() and f_vector().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+>>> A.cells()
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method cells at ...>
+
+chain_complex(subcomplex=None, augmented=False, verbose=False, check=True, dimensions=None, base_ring='ZZ', cochain=False)
+This is not implemented for general cell complexes.
+
+Some keywords to possibly implement in a derived class:
+
+-
+subcomplex – a subcomplex: compute the relative chain complex
+
+-
+augmented – a bool: whether to return the augmented complex
+
+-
+verbose – a bool: whether to print informational messages as the chain complex is being computed
+
+-
+check – a bool: whether to check that the each composite of two consecutive differentials is zero
+
+-
+dimensions – if None, compute the chain complex in all dimensions. If a list or tuple of integers, compute the chain complex in those dimensions, setting the chain groups in all other dimensions to zero.
+
+Definitely implement the following:
+
+-
+base_ring – commutative ring (default: ZZ)
+
+-
+cochain – a bool: whether to return the cochain complex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+>>> A.chain_complex()
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method chain_complex at ...>
+
+cohomology(dim=None, base_ring=Integer Ring, subcomplex=None, generators=False, algorithm='pari', verbose=False, reduced=True)
+The reduced cohomology of this cell complex.
+
+The arguments are the same as for the homology() method, except that homology() accepts a cohomology key word, while this function does not: cohomology is automatically true here. Indeed, this function just calls homology() with cohomology set to True.
+
+INPUT:
+
+-
+dim
+
+-
+base_ring
+
+-
+subcomplex
+
+-
+algorithm
+
+-
+verbose
+
+-
+reduced
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> circle = SimplicialComplex([[Integer(0),Integer(1)], [Integer(1),Integer(2)], [Integer(0), Integer(2)]])
+>>> circle.cohomology(Integer(0))                                                  # needs sage.modules
+0
+>>> circle.cohomology(Integer(1))                                                  # needs sage.modules
+Z
+
+Projective plane:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> P2 = SimplicialComplex([[Integer(0),Integer(1),Integer(2)], [Integer(0),Integer(2),Integer(3)], [Integer(0),Integer(1),Integer(5)], [Integer(0),Integer(4),Integer(5)], [Integer(0),Integer(3),Integer(4)],
+...                         [Integer(1),Integer(2),Integer(4)], [Integer(1),Integer(3),Integer(4)], [Integer(1),Integer(3),Integer(5)], [Integer(2),Integer(3),Integer(5)], [Integer(2),Integer(4),Integer(5)]])
+>>> P2.cohomology(Integer(2))
+C2
+>>> P2.cohomology(Integer(2), base_ring=GF(Integer(2)))
+Vector space of dimension 1 over Finite Field of size 2
+>>> P2.cohomology(Integer(2), base_ring=GF(Integer(3)))
+Vector space of dimension 0 over Finite Field of size 3
+
+>>> cubical_complexes.KleinBottle().cohomology(Integer(2))                         # needs sage.modules
+C2
+
+Relative cohomology:
+
+Python
+>>> from sage.all import *
+>>> T = SimplicialComplex([[Integer(0),Integer(1)]])
+>>> U = SimplicialComplex([[Integer(0)], [Integer(1)]])
+>>> T.cohomology(Integer(1), subcomplex=U)                                         # needs sage.modules
+Z
+
+A \(\Delta\)-complex example:
+
+Python
+>>> from sage.all import *
+>>> s5 = delta_complexes.Sphere(Integer(5))
+>>> s5.cohomology(base_ring=GF(Integer(7)))[Integer(5)]                                     # needs sage.modules
+Vector space of dimension 1 over Finite Field of size 7
+
+cohomology_ring(base_ring=Rational Field)
+Return the unreduced cohomology with coefficients in base_ring with a chosen basis.
+
+This is implemented for simplicial, cubical, and \(\Delta\)-complexes, not for arbitrary generic cell complexes. The resulting elements are suitable for computing cup products. For simplicial complexes, they should be suitable for computing cohomology operations; so far, only mod 2 cohomology operations have been implemented.
+
+INPUT:
+
+-
+base_ring – coefficient ring (default: QQ); must be a field
+
+The basis elements in dimension dim are named ‘h^{dim,i}’ where \(i\) ranges between 0 and \(r-1\), if \(r\) is the rank of the cohomology group.
+
+Note
+
+For all but the smallest complexes, this is likely to be slower than cohomology() (with field coefficients), possibly by several orders of magnitude. This and its companion homology_with_basis() carry extra information which allows computation of cup products, for example, but because of speed issues, you may only wish to use these if you need that extra information.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> K = simplicial_complexes.KleinBottle()
+>>> H = K.cohomology_ring(QQ); H
+Cohomology ring of Minimal triangulation of the Klein bottle
+ over Rational Field
+>>> sorted(H.basis(), key=str)
+[h^{0,0}, h^{1,0}]
+>>> H = K.cohomology_ring(GF(Integer(2))); H
+Cohomology ring of Minimal triangulation of the Klein bottle
+ over Finite Field of size 2
+>>> sorted(H.basis(), key=str)
+[h^{0,0}, h^{1,0}, h^{1,1}, h^{2,0}]
+
+>>> X = delta_complexes.SurfaceOfGenus(Integer(2))
+>>> H = X.cohomology_ring(QQ); H                                          # needs sage.modules
+Cohomology ring of Delta complex with 3 vertices and 29 simplices
+ over Rational Field
+>>> sorted(H.basis(Integer(1)), key=str)                                           # needs sage.modules
+[h^{1,0}, h^{1,1}, h^{1,2}, h^{1,3}]
+
+>>> H = simplicial_complexes.Torus().cohomology_ring(QQ); H               # needs sage.modules
+Cohomology ring of Minimal triangulation of the torus
+ over Rational Field
+>>> x = H.basis()[Integer(1),Integer(0)]; x                                                 # needs sage.modules
+h^{1,0}
+>>> y = H.basis()[Integer(1),Integer(1)]; y                                                 # needs sage.modules
+h^{1,1}
+
+You can compute cup products of cohomology classes:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> x.cup_product(y)
+-h^{2,0}
+>>> x * y # alternate notation
+-h^{2,0}
+>>> y.cup_product(x)
+h^{2,0}
+>>> x.cup_product(x)
+0
+
+Cohomology operations:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups
+>>> RP2 = simplicial_complexes.RealProjectivePlane()
+>>> K = RP2.suspension()
+>>> K.set_immutable()
+>>> y = K.cohomology_ring(GF(Integer(2))).basis()[Integer(2),Integer(0)]; y                          # needs sage.modules
+h^{2,0}
+>>> y.Sq(Integer(1))                                                               # needs sage.modules
+h^{3,0}
+
+To compute the cohomology ring, the complex must be “immutable”. This is only relevant for simplicial complexes, and most simplicial complexes are immutable, but certain constructions make them mutable. The suspension is one example, and this is the reason for calling K.set_immutable() above. Another example:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_complexes.Sphere(Integer(1))
+>>> T = S1.product(S1)
+>>> T.is_immutable()
+False
+>>> T.cohomology_ring()                                                   # needs sage.modules
+Traceback (most recent call last):
+...
+ValueError: this simplicial complex must be immutable; call set_immutable()
+>>> T.set_immutable()
+>>> T.cohomology_ring()                                                   # needs sage.modules
+Cohomology ring of Simplicial complex with 9 vertices and
+ 18 facets over Rational Field
+
+dimension()
+The dimension of this cell complex: the maximum dimension of its cells.
+
+Warning
+
+If the cells() method calls dimension(), then you’ll get an infinite loop. So either don’t use dimension() or override dimension().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> simplicial_complexes.RandomComplex(d=Integer(5), n=Integer(8)).dimension()
+5
+>>> delta_complexes.Sphere(Integer(3)).dimension()
+3
+>>> T = cubical_complexes.Torus()
+>>> T.product(T).dimension()
+4
+
+disjoint_union(right)
+The disjoint union of this cell complex with another one.
+
+INPUT:
+
+-
+right – the other cell complex (the right-hand factor)
+
+Disjoint unions are not implemented for general cell complexes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex(); B = GenericCellComplex()
+>>> A.disjoint_union(B)
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method disjoint_union at ...>
+
+euler_characteristic()
+The Euler characteristic of this cell complex: the alternating sum over \(n \geq 0\) of the number of \(n\)-cells.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> simplicial_complexes.Simplex(Integer(5)).euler_characteristic()
+1
+>>> delta_complexes.Sphere(Integer(6)).euler_characteristic()
+2
+>>> cubical_complexes.KleinBottle().euler_characteristic()
+0
+
+f_vector()
+The \(f\)-vector of this cell complex: a list whose \(n\)-th item is the number of \((n-1)\)-cells. Note that, like all lists in Sage, this is indexed starting at 0: the 0th element in this list is the number of \((-1)\)-cells (which is 1: the empty cell is the only \((-1)\)-cell).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> simplicial_complexes.KleinBottle().f_vector()
+[1, 8, 24, 16]
+>>> delta_complexes.KleinBottle().f_vector()
+[1, 1, 3, 2]
+>>> cubical_complexes.KleinBottle().f_vector()
+[1, 42, 84, 42]
+
+face_poset()
+The face poset of this cell complex, the poset of nonempty cells, ordered by inclusion.
+
+This uses the cells() method, and also assumes that for each cell f, all of f.faces(), tuple(f), and f.dimension() make sense. (If this is not the case in some derived class, as happens with \(\Delta\)-complexes, then override this method.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = SimplicialComplex([[Integer(0), Integer(1)], [Integer(1),Integer(2)], [Integer(2),Integer(3)]]).face_poset(); P
+Finite poset containing 7 elements
+>>> sorted(P.list())
+[(0,), (0, 1), (1,), (1, 2), (2,), (2, 3), (3,)]
+
+>>> S2 = cubical_complexes.Sphere(Integer(2))
+>>> S2.face_poset()
+Finite poset containing 26 elements
+
+graph()
+The 1-skeleton of this cell complex, as a graph.
+
+This is not implemented for general cell complexes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+>>> A.graph()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+homology(dim=None, base_ring=Integer Ring, subcomplex=None, generators=False, cohomology=False, algorithm='pari', verbose=False, reduced=True, **kwds)
+The (reduced) homology of this cell complex.
+
+INPUT:
+
+-
+dim – integer or list of integers or None (default: None); if None, then return the homology in every dimension. If dim is an integer or list, return the homology in the given dimensions. (Actually, if dim is a list, return the homology in the range from min(dim) to max(dim).)
+
+-
+base_ring – commutative ring (default: ZZ); must be \(\ZZ\) or a field
+
+-
+subcomplex – (default: empty) a subcomplex of this simplicial complex. Compute the homology relative to this subcomplex.
+
+-
+generators – boolean (default: False); if True, return generators for the homology groups along with the groups.
+
+-
+cohomology – boolean (default: False); if True, compute cohomology rather than homology
+
+-
+algorithm – string (default: 'pari'); the algorithm options are ‘auto’, ‘dhsw’, or ‘pari’. See below for a description of what they mean.
+
+-
+verbose – boolean (default: False); if True, print some messages as the homology is computed
+
+-
+reduced – boolean (default: True); if True, return the reduced homology
+
+ALGORITHM:
+
+Compute the chain complex of self and compute its homology groups. To do this: over a field, just compute ranks and nullities, thus obtaining dimensions of the homology groups as vector spaces. Over the integers, compute Smith normal form of the boundary matrices defining the chain complex according to the value of algorithm. If algorithm is 'auto', then for each relatively small matrix, use the standard Sage method, which calls the Pari package. For any large matrix, reduce it using the Dumas, Heckenbach, Saunders, and Welker elimination algorithm [DHSW2003]: see dhsw_snf() for details.
+
+'no_chomp' is a synonym for 'auto', maintained for backward-compatibility.
+
+algorithm may also be 'pari' or 'dhsw', which forces the named algorithm to be used regardless of the size of the matrices.
+
+As of this writing, 'pari' is the fastest standard option.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> P = delta_complexes.RealProjectivePlane()
+>>> P.homology()
+{0: 0, 1: C2, 2: 0}
+>>> P.homology(reduced=False)
+{0: Z, 1: C2, 2: 0}
+>>> P.homology(base_ring=GF(Integer(2)))
+{0: Vector space of dimension 0 over Finite Field of size 2,
+ 1: Vector space of dimension 1 over Finite Field of size 2,
+ 2: Vector space of dimension 1 over Finite Field of size 2}
+>>> S7 = delta_complexes.Sphere(Integer(7))
+>>> S7.homology(Integer(7))
+Z
+>>> cubical_complexes.KleinBottle().homology(Integer(1), base_ring=GF(Integer(2)))
+Vector space of dimension 2 over Finite Field of size 2
+
+Sage can compute generators of homology groups:
+
+Python
+>>> from sage.all import *
+>>> S2 = simplicial_complexes.Sphere(Integer(2))
+>>> S2.homology(dim=Integer(2), generators=True, base_ring=GF(Integer(2)))                  # needs sage.modules
+[(Vector space of dimension 1 over Finite Field of size 2,
+  (0, 1, 2) + (0, 1, 3) + (0, 2, 3) + (1, 2, 3))]
+
+When generators are computed, Sage returns a pair for each dimension: the group and the list of generators. For simplicial complexes, each generator is represented as a linear combination of simplices, as above, and for cubical complexes, each generator is a linear combination of cubes:
+
+Python
+>>> from sage.all import *
+>>> S2_cub = cubical_complexes.Sphere(Integer(2))
+>>> S2_cub.homology(dim=Integer(2), generators=True)                               # needs sage.modules
+[(Z,
+ [0,0] x [0,1] x [0,1] - [0,1] x [0,0] x [0,1] + [0,1] x [0,1] x [0,0]
+ - [0,1] x [0,1] x [1,1] + [0,1] x [1,1] x [0,1] - [1,1] x [0,1] x [0,1])]
+
+Similarly for simplicial sets:
+
+Python
+>>> from sage.all import *
+>>> S = simplicial_sets.Sphere(Integer(2))
+>>> S.homology(generators=True)                                           # needs sage.modules
+{0: [], 1: 0, 2: [(Z, sigma_2)]}
+
+homology_with_basis(base_ring=Rational Field, cohomology=False)
+Return the unreduced homology of this complex with coefficients in base_ring with a chosen basis.
+
+This is implemented for simplicial, cubical, and \(\Delta\)-complexes, not for arbitrary generic cell complexes.
+
+INPUT:
+
+-
+base_ring – coefficient ring (default: QQ); must be a field
+
+-
+cohomology – boolean (default: False); if True, return cohomology instead of homology
+
+Homology basis elements are named ‘h_{dim,i}’ where i ranges between 0 and \(r-1\), if \(r\) is the rank of the homology group. Cohomology basis elements are denoted \(h^{dim,i}\) instead.
+
+See also
+
+If cohomology is True, this returns the cohomology as a ring: it calls cohomology_ring().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> K = simplicial_complexes.KleinBottle()
+>>> H = K.homology_with_basis(QQ); H
+Homology module of Minimal triangulation of the Klein bottle
+ over Rational Field
+>>> sorted(H.basis(), key=str)
+[h_{0,0}, h_{1,0}]
+>>> H = K.homology_with_basis(GF(Integer(2))); H
+Homology module of Minimal triangulation of the Klein bottle
+ over Finite Field of size 2
+>>> sorted(H.basis(), key=str)
+[h_{0,0}, h_{1,0}, h_{1,1}, h_{2,0}]
+
+The homology is constructed as a graded object, so for example, you can ask for the basis in a single degree:
+
+Python
+>>> from sage.all import *
+>>> H.basis(Integer(1))                                                            # needs sage.modules
+Finite family {(1, 0): h_{1,0}, (1, 1): h_{1,1}}
+
+>>> S3 = delta_complexes.Sphere(Integer(3))
+>>> H = S3.homology_with_basis(QQ, cohomology=True)                       # needs sage.modules
+>>> list(H.basis(Integer(3)))                                                      # needs sage.modules
+[h^{3,0}]
+
+is_acyclic(base_ring=Integer Ring)
+Return True if the reduced homology with coefficients in base_ring of this cell complex is zero.
+
+INPUT:
+
+-
+base_ring – (default: ZZ) compute homology with coefficients in this ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RP2 = simplicial_complexes.RealProjectivePlane()
+>>> RP2.is_acyclic()                                                      # needs sage.modules
+False
+>>> RP2.is_acyclic(QQ)                                                    # needs sage.modules
+True
+
+This first computes the Euler characteristic: if it is not 1, the complex cannot be acyclic. So this should return False reasonably quickly on complexes with Euler characteristic not equal to 1:
+
+Python
+>>> from sage.all import *
+>>> K = cubical_complexes.KleinBottle()
+>>> C = cubical_complexes.Cube(Integer(2))
+>>> P = K.product(C); P
+Cubical complex with 168 vertices and 1512 cubes
+>>> P.euler_characteristic()
+0
+>>> P.is_acyclic()
+False
+
+is_connected()
+Return True if this cell complex is connected.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = SimplicialComplex([[Integer(0),Integer(1),Integer(2)],[Integer(3)]]); V
+Simplicial complex with vertex set (0, 1, 2, 3) and facets {(3,), (0, 1, 2)}
+>>> V.is_connected()
+False
+>>> X = SimplicialComplex([[Integer(0),Integer(1),Integer(2)]])
+>>> X.is_connected()
+True
+>>> U = simplicial_complexes.ChessboardComplex(Integer(3),Integer(3))
+>>> U.is_connected()
+True
+>>> W = simplicial_complexes.Sphere(Integer(3))
+>>> W.is_connected()
+True
+>>> S = SimplicialComplex([[Integer(0),Integer(1)],[Integer(2),Integer(3)]])
+>>> S.is_connected()
+False
+
+>>> cubical_complexes.Sphere(Integer(0)).is_connected()
+False
+>>> cubical_complexes.Sphere(Integer(2)).is_connected()
+True
+
+join(right)
+The join of this cell complex with another one.
+
+INPUT:
+
+-
+right – the other cell complex (the right-hand factor)
+
+Joins are not implemented for general cell complexes. They may be implemented in some derived classes (like simplicial complexes).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex(); B = GenericCellComplex()
+>>> A.join(B)
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method join at ...>
+
+n_cells(n, subcomplex=None)
+List of cells of dimension \(n\) of this cell complex. If the optional argument subcomplex is present, then return the \(n\)-dimensional cells which are not in the subcomplex.
+
+INPUT:
+
+-
+n – nonnegative integer; the dimension
+
+-
+subcomplex – (optional) a subcomplex of this cell complex; return the cells which are not in this subcomplex
+
+Note
+
+The resulting list need not be sorted. If you want a sorted list of \(n\)-cells, use _n_cells_sorted().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> delta_complexes.Torus().n_cells(Integer(1))
+[(0, 0), (0, 0), (0, 0)]
+>>> cubical_complexes.Cube(Integer(1)).n_cells(Integer(0))
+[[1,1], [0,0]]
+
+n_chains(n, base_ring=Integer Ring, cochains=False)
+Return the free module of chains in degree n over base_ring.
+
+INPUT:
+
+-
+n – integer
+
+-
+base_ring – ring (default: \(\ZZ\))
+
+-
+cochains – boolean (default: False); if True, return cochains instead
+
+The only difference between chains and cochains is notation. In a simplicial complex, for example, a simplex (0,1,2) is written as “(0,1,2)” in the group of chains but as “chi_(0,1,2)” in the group of cochains.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S2 = simplicial_complexes.Sphere(Integer(2))
+>>> S2.n_chains(Integer(1), QQ)                                                    # needs sage.modules
+Free module generated by {(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)}
+ over Rational Field
+>>> list(S2.n_chains(Integer(1), QQ, cochains=False).basis())                      # needs sage.modules
+[(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+>>> list(S2.n_chains(Integer(1), QQ, cochains=True).basis())                       # needs sage.modules
+[\chi_(0, 1), \chi_(0, 2), \chi_(0, 3), \chi_(1, 2), \chi_(1, 3), \chi_(2, 3)]
+
+n_skeleton(n)
+The \(n\)-skeleton of this cell complex: the cell complex obtained by discarding all of the simplices in dimensions larger than \(n\).
+
+INPUT:
+
+-
+n – nonnegative integer
+
+This is not implemented for general cell complexes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex()
+>>> A.n_skeleton(Integer(3))
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method n_skeleton at ...>
+
+product(right, rename_vertices=True)
+The (Cartesian) product of this cell complex with another one.
+
+Products are not implemented for general cell complexes. They may be implemented in some derived classes (like simplicial complexes).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex(); B = GenericCellComplex()
+>>> A.product(B)
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method product at ...>
+
+wedge(right)
+The wedge (one-point union) of this cell complex with another one.
+
+INPUT:
+
+-
+right – the other cell complex (the right-hand factor)
+
+Wedges are not implemented for general cell complexes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.cell_complex import GenericCellComplex
+>>> A = GenericCellComplex(); B = GenericCellComplex()
+>>> A.wedge(B)
+Traceback (most recent call last):
+...
+NotImplementedError: <abstract method wedge at ...>

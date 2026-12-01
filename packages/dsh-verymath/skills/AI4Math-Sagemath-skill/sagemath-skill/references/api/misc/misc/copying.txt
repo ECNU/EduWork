@@ -1,0 +1,4 @@
+License
+
+class sage.misc.copying.License
+Bases: object

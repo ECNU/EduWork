@@ -1,0 +1,52 @@
+Graded Coalgebras
+
+class sage.categories.graded_coalgebras.GradedCoalgebras(base_category)
+Bases: GradedModulesCategory
+
+The category of graded coalgebras.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = GradedCoalgebras(QQ); C
+Category of graded coalgebras over Rational Field
+>>> C is Coalgebras(QQ).Graded()
+True
+
+class SignedTensorProducts(category, *args)
+Bases: SignedTensorProductsCategory
+
+extra_super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Coalgebras(QQ).Graded().SignedTensorProducts().extra_super_categories()
+[Category of graded coalgebras over Rational Field]
+>>> Coalgebras(QQ).Graded().SignedTensorProducts().super_categories()
+[Category of graded coalgebras over Rational Field]
+
+Meaning: a signed tensor product of coalgebras is a coalgebra
+
+class SubcategoryMethods
+Bases: object
+
+SignedTensorProducts()
+Return the full subcategory of objects of self constructed as signed tensor products.
+
+See also
+
+-
+SignedTensorProductsCategory
+
+-
+CovariantFunctorialConstruction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CoalgebrasWithBasis(QQ).Graded().SignedTensorProducts()
+Category of signed tensor products of graded coalgebras with basis
+ over Rational Field

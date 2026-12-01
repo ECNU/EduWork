@@ -1,0 +1,17 @@
+Catalog of Cellular Automata
+
+The cellular_automata object may be used to access examples of various cellular automata currently implemented in Sage. Using tab-completion on this object is an easy way to discover and quickly create the cellular automata that are available (as listed here).
+
+Let <tab> indicate pressing the Tab key. So begin by typing cellular_automata.<tab> to the see the currently implemented named cellular automata.
+
+-
+cellular_automata.Elementary
+
+-
+cellular_automata.GraftalLace
+
+-
+cellular_automata.PeriodicSoliton
+
+-
+cellular_automata.Soliton

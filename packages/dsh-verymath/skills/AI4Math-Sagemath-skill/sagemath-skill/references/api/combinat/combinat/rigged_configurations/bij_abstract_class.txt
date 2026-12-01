@@ -1,0 +1,89 @@
+Abstract classes for the rigged configuration bijections
+
+This file contains two sets of classes, one for the bijection from KR tableaux to rigged configurations and the other for the reverse bijection. We do this for two reasons, one is because we can store a state in the bijection locally, so we do not have to constantly pass it around between functions. The other is because it makes the code easier to read in the *_element.py files.
+
+These classes are not meant to be used by the user and are only supposed to be used internally to perform the bijections between TensorProductOfKirillovReshetikhinTableaux and RiggedConfigurations.
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2011-04-15): Initial version
+
+class sage.combinat.rigged_configurations.bij_abstract_class.KRTToRCBijectionAbstract(tp_krt)
+Bases: object
+
+Root abstract class for the bijection from KR tableaux to rigged configurations.
+
+This class holds the state of the bijection and generates the next state. This class should never be created directly.
+
+next_state(val)
+Build the next state in the bijection.
+
+INPUT:
+
+-
+val – the value we are adding
+
+run(verbose=False)
+Run the bijection from a tensor product of KR tableaux to a rigged configuration.
+
+INPUT:
+
+-
+tp_krt – a tensor product of KR tableaux
+
+-
+verbose – (default: False) display each step in the bijection
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A', Integer(4), Integer(1)], [[Integer(2), Integer(1)]])
+>>> from sage.combinat.rigged_configurations.bij_type_A import KRTToRCBijectionTypeA
+>>> KRTToRCBijectionTypeA(KRT(pathlist=[[Integer(5),Integer(2)]])).run()
+<BLANKLINE>
+-1[ ]-1
+<BLANKLINE>
+1[ ]1
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+-1[ ]-1
+<BLANKLINE>
+
+class sage.combinat.rigged_configurations.bij_abstract_class.RCToKRTBijectionAbstract(RC_element)
+Bases: object
+
+Root abstract class for the bijection from rigged configurations to tensor product of Kirillov-Reshetikhin tableaux.
+
+This class holds the state of the bijection and generates the next state. This class should never be created directly.
+
+next_state(height)
+Build the next state in the bijection.
+
+run(verbose=False, build_graph=False)
+Run the bijection from rigged configurations to tensor product of KR tableaux.
+
+INPUT:
+
+-
+verbose – boolean (default: False); display each step in the bijection
+
+-
+build_graph – boolean (default: False); build the graph of each step of the bijection
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RC = RiggedConfigurations(['A', Integer(4), Integer(1)], [[Integer(2), Integer(1)]])
+>>> x = RC(partition_list=[[Integer(1)],[Integer(1)],[Integer(1)],[Integer(1)]])
+>>> from sage.combinat.rigged_configurations.bij_type_A import RCToKRTBijectionTypeA
+>>> RCToKRTBijectionTypeA(x).run()
+[[2], [5]]
+>>> bij = RCToKRTBijectionTypeA(x)
+>>> bij.run(build_graph=True)
+[[2], [5]]
+>>> bij._graph
+Digraph on 3 vertices

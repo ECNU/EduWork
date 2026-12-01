@@ -1,0 +1,130 @@
+Graphs from the World Map
+
+The methods defined here appear in sage.graphs.graph_generators.
+
+sage.graphs.generators.world_map.AfricaMap(continental=False, year=2018, immutable=False)
+Return African states as a graph of common border.
+
+“African state” here is defined as an independent state having the capital city in Africa. The graph has an edge between those countries that have common land border.
+
+INPUT:
+
+-
+continental – boolean (default: False); whether to only return states in the continental Africa or all African states
+
+-
+year – integer (default: 2018); reserved for future use
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Africa = graphs.AfricaMap(); Africa
+Africa Map: Graph on 54 vertices
+>>> sorted(Africa.neighbors('Libya'))
+['Algeria', 'Chad', 'Egypt', 'Niger', 'Sudan', 'Tunisia']
+
+>>> cont_Africa = graphs.AfricaMap(continental=True)
+>>> cont_Africa.order()
+48
+>>> 'Madagaskar' in cont_Africa
+False
+>>> cont_Africa.is_connected()
+True
+
+sage.graphs.generators.world_map.EuropeMap(continental=False, year=2018, immutable=False)
+Return European states as a graph of common border.
+
+“European state” here is defined as an independent state having the capital city in Europe. The graph has an edge between those countries that have common land border.
+
+INPUT:
+
+-
+continental – boolean (default: False); whether to only return states in the continental Europe or all European states
+
+-
+year – integer (default: 2018); reserved for future use
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Europe = graphs.EuropeMap(); Europe
+Europe Map: Graph on 44 vertices
+>>> Europe.neighbors('Ireland')
+['United Kingdom']
+
+>>> cont_Europe = graphs.EuropeMap(continental=True)
+>>> cont_Europe.order()
+40
+>>> 'Iceland' in cont_Europe
+False
+>>> cont_Europe.is_connected()
+True
+>>> cont_Europe.is_immutable()
+False
+>>> cont_Europe = graphs.EuropeMap(continental=True, immutable=True)
+>>> cont_Europe.is_immutable()
+True
+
+sage.graphs.generators.world_map.USAMap(continental=False, immutable=False)
+Return states of USA as a graph of common border.
+
+The graph has an edge between those states that have common land border line or point. Hence for example Colorado and Arizona are marked as neighbors, but Michigan and Minnesota are not.
+
+INPUT:
+
+-
+continental – boolean (default: False); whether to exclude Alaska and Hawaii
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+How many states are neighbor’s neighbor for Pennsylvania:
+
+Python
+>>> from sage.all import *
+>>> USA = graphs.USAMap()
+>>> distance = USA.shortest_path_lengths('Pennsylvania')
+>>> len([n2 for n2, d in distance.items() if d == Integer(2)])
+7
+
+Diameter for continental USA:
+
+Python
+>>> from sage.all import *
+>>> USAcont = graphs.USAMap(continental=True)
+>>> USAcont.diameter()
+11
+
+sage.graphs.generators.world_map.WorldMap(immutable=False)
+Return the Graph of all the countries, in which two countries are adjacent in the graph if they have a common boundary.
+
+This graph has been built from the data available in The CIA World Factbook [CIA] (2009-08-21).
+
+The returned graph G has a member G.gps_coordinates equal to a dictionary containing the GPS coordinates of each country’s capital city.
+
+INPUT:
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = graphs.WorldMap()
+>>> g.has_edge("France", "Italy")
+True
+>>> g.gps_coordinates["Bolivia"]
+[[17, 'S'], [65, 'W']]
+>>> g.connected_component_containing_vertex('Ireland', sort=True)
+['Ireland', 'United Kingdom']

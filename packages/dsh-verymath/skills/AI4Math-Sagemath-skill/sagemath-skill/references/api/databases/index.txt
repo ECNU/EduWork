@@ -1,0 +1,38 @@
+Databases
+
+Sage includes mathematical databases as standard or optional packages, and provides convenient interfaces for easy access to the databases.
+
+Standard databases
+
+These databases are available in the standard install of Sage or if Sage can access Internet.
+
+- Frank Lübeck’s tables of Conway polynomials over finite fields
+- The On-Line Encyclopedia of Integer Sequences (OEIS)
+- Local copy of the On-Line Encyclopedia of Integer Sequences
+- FindStat - the search engine for combinatorial statistics and maps
+
+Optional databases
+
+The following databases require you to install optional packages before full access.
+
+- Cunningham tables
+- KnotInfo database
+- Cubic Hecke database
+- Ideals from the Symbolic Data project
+- Cremona’s tables of elliptic curves
+- The Stein-Watkins table of elliptic curves
+- John Jones’s tables of number fields
+- Database of Hilbert polynomials
+- Database of modular polynomials
+- Database of the zeros of the Riemann zeta function
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

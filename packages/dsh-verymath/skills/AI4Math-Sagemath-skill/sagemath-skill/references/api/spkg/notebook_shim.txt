@@ -1,0 +1,42 @@
+notebook_shim: A shim layer for notebook traits and config
+
+Description
+
+A shim layer for notebook traits and config
+
+License
+
+BSD 3-Clause License
+
+Upstream Contact
+
+https://pypi.org/project/notebook-shim/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+jupyter_server: The backend (core services, APIs, REST endpoints) to Jupyter web applications
+
+Version Information
+
+package-version.txt:
+
+0.2.4
+
+version_requirements.txt:
+
+notebook-shim
+
+Equivalent System Packages
+
+(none known)

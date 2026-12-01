@@ -1,0 +1,47 @@
+pyppeteer: Headless chrome/chromium automation library
+
+Description
+
+Headless chrome/chromium automation library (unofficial port of puppeteer)
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/pyppeteer/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+appdirs: Small Python module for determining appropriate platform-specific dirs, e.g. a “user data dir”
+
+-
+certifi: Python package for providing Mozilla’s CA Bundle
+
+-
+urllib3: HTTP library with thread-safe connection pooling, file post, and more
+
+Version Information
+
+requirements.txt:
+
+pyppeteer
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pyppeteer
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

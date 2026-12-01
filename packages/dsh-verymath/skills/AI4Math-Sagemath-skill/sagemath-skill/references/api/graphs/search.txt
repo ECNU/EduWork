@@ -1,0 +1,5 @@
+Search
+
+Searching for multiple words only shows matches that contain all words.
+
+Note also that you can also call "search_src(...)" in Sage to search Sage's source code.

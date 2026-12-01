@@ -1,0 +1,81 @@
+hatchling: Modern, extensible Python build backend
+
+Description
+
+Modern, extensible Python build backend
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/hatchling/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+packaging: Core utilities for Python packages
+
+-
+pathspec: Utility library for gitignore style pattern matching of file paths
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+pluggy: Plugin and hook calling mechanisms for python
+
+-
+trove_classifiers: Canonical source for classifiers on PyPI (pypi.org)
+
+Version Information
+
+package-version.txt:
+
+1.29.0
+
+version_requirements.txt:
+
+hatchling
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-hatchling
+
+Arch Linux
+$ sudo pacman -S python-hatchling
+
+conda-forge
+$ conda install hatchling
+
+Debian/Ubuntu
+$ sudo apt-get install hatchling
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python-hatchling
+
+FreeBSD
+$ sudo pkg install devel/py-hatchling
+
+Gentoo Linux
+$ sudo emerge dev-python/hatchling
+
+OpenBSD
+install the following packages: devel/py-hatchling
+
+openSUSE
+$ sudo zypper install python-hatchling
+
+Void Linux
+$ sudo xbps-install hatchling
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

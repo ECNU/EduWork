@@ -1,0 +1,357 @@
+Class functions of groups.
+
+This module implements a wrapper of GAP’s ClassFunction function.
+
+This now goes through the libGAP library.
+
+Note
+
+The ordering of the columns of the character table of a group corresponds to the ordering of the list. However, in general there is no way to canonically list (or index) the conjugacy classes of a group. Therefore the ordering of the columns of the character table of a group is somewhat random.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = CyclicPermutationGroup(Integer(4))
+>>> G.conjugacy_classes()
+[Conjugacy class of () in Cyclic group of order 4 as a permutation group,
+ Conjugacy class of (1,2,3,4) in Cyclic group of order 4 as a permutation group,
+ Conjugacy class of (1,3)(2,4) in Cyclic group of order 4 as a permutation group,
+ Conjugacy class of (1,4,3,2) in Cyclic group of order 4 as a permutation group]
+>>> values  = [Integer(1), -Integer(1), Integer(1), -Integer(1)]
+>>> chi = ClassFunction(G, values); chi
+Character of Cyclic group of order 4 as a permutation group
+
+AUTHORS:
+
+-
+Franco Saliola (November 2008): initial version
+
+-
+Volker Braun (October 2010): Bugfixes, exterior and symmetric power.
+
+class sage.groups.class_function.ClassFunction(G, values)
+Bases: SageObject
+
+A wrapper of GAP’s ClassFunction function.
+
+Note
+
+It is not checked whether the given values describes a character, since GAP does not do this.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = SO(Integer(3),Integer(3))
+>>> values  = [Integer(1), -Integer(1), -Integer(1), Integer(1), Integer(2)]
+>>> chi = ClassFunction(G, values); chi
+Character of Special Orthogonal Group of degree 3 over Finite Field of size 3
+>>> loads(dumps(chi)) == chi
+True
+
+adams_operation(k)
+Return the k-th Adams operation on self.
+
+Let \(G\) be a finite group. The \(k\)-th Adams operation \(\Psi^k\) is given by
+
+\[\Psi^k(\chi)(g) = \chi(g^k).\]
+The Adams operations turn the representation ring of \(G\) into a \(\lambda\)-ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = GL(Integer(2),Integer(3))
+>>> chars = G.irreducible_characters()
+>>> [chi.adams_operation(Integer(2)).values() for chi in chars]
+[[1, 1, 1, 1, 1, 1, 1, 1],
+ [1, 1, 1, 1, 1, 1, 1, 1],
+ [2, -1, 2, -1, 2, 2, 2, 2],
+ [2, -1, 2, -1, -2, 0, 0, 2],
+ [2, -1, 2, -1, -2, 0, 0, 2],
+ [3, 0, 3, 0, 3, -1, -1, 3],
+ [3, 0, 3, 0, 3, -1, -1, 3],
+ [4, 1, 4, 1, -4, 0, 0, 4]]
+>>> chars[Integer(5)].adams_operation(Integer(3)).decompose()
+((1, Character of General Linear Group of degree 2 over Finite Field of size 3),
+ (1, Character of General Linear Group of degree 2 over Finite Field of size 3),
+ (-1, Character of General Linear Group of degree 2 over Finite Field of size 3),
+ (1, Character of General Linear Group of degree 2 over Finite Field of size 3))
+
+REFERENCES:
+
+-
+Wikipedia article Adams_operation
+
+central_character()
+Return the central character of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SymmetricGroup(Integer(4)).trivial_character()
+>>> t.central_character().values()
+[1, 6, 3, 8, 6]
+
+decompose()
+Return a list of the characters appearing the decomposition of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S5 = SymmetricGroup(Integer(5))
+>>> chi = ClassFunction(S5, [Integer(22), -Integer(8), Integer(2), Integer(1), Integer(1), Integer(2), -Integer(3)])
+>>> chi.decompose()
+((3, Character of Symmetric group of order 5! as a permutation group),
+ (2, Character of Symmetric group of order 5! as a permutation group))
+
+degree()
+Return the degree of the character self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S5 = SymmetricGroup(Integer(5))
+>>> irr = S5.irreducible_characters()
+>>> [x.degree() for x in irr]
+[1, 4, 5, 6, 5, 4, 1]
+
+determinant_character()
+Return the determinant character of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = ClassFunction(SymmetricGroup(Integer(4)), [Integer(1), -Integer(1), Integer(1), Integer(1), -Integer(1)])
+>>> t.determinant_character().values()
+[1, -1, 1, 1, -1]
+
+domain()
+Return the domain of self.
+
+OUTPUT: the underlying group of the class function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ClassFunction(SymmetricGroup(Integer(4)), [Integer(1),-Integer(1),Integer(1),Integer(1),-Integer(1)]).domain()
+Symmetric group of order 4! as a permutation group
+
+exterior_power(n)
+Return the antisymmetrized product of self with itself n times.
+
+INPUT:
+
+-
+n – positive integer
+
+OUTPUT: the n-th antisymmetrized power of self as a ClassFunction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> chi = ClassFunction(SymmetricGroup(Integer(4)), [Integer(3), Integer(1), -Integer(1), Integer(0), -Integer(1)])
+>>> p = chi.exterior_power(Integer(3))   # the highest antisymmetric power for a 3-d character
+>>> p
+Character of Symmetric group of order 4! as a permutation group
+>>> p.values()
+[1, -1, 1, 1, -1]
+>>> p == chi.determinant_character()
+True
+
+gap()
+Return the underlying LibGAP element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = CyclicPermutationGroup(Integer(4))
+>>> values  = [Integer(1), -Integer(1), Integer(1), -Integer(1)]
+>>> chi = ClassFunction(G, values);  chi
+Character of Cyclic group of order 4 as a permutation group
+>>> type(chi)
+<class 'sage.groups.class_function.ClassFunction'>
+>>> libgap(chi)
+ClassFunction( CharacterTable( Group([ (1,2,3,4) ]) ), [ 1, -1, 1, -1 ] )
+>>> type(_)
+<class 'sage.libs.gap.element.GapElement_List'>
+
+induct(G)
+Return the induced character.
+
+INPUT:
+
+-
+G – a supergroup of the underlying group of self
+
+OUTPUT:
+
+A ClassFunction of G defined by induction. Induction is the adjoint functor to restriction, see restrict().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = SymmetricGroup(Integer(5))
+>>> H = G.subgroup([(Integer(1),Integer(2),Integer(3)), (Integer(1),Integer(2)), (Integer(4),Integer(5))])
+>>> xi = H.trivial_character(); xi
+Character of Subgroup generated by [(1,2,3), (1,2), (4,5)] of
+ (Symmetric group of order 5! as a permutation group)
+>>> xi.induct(G)
+Character of Symmetric group of order 5! as a permutation group
+>>> xi.induct(G).values()
+[10, 4, 2, 1, 1, 0, 0]
+
+irreducible_constituents()
+Return a list of the characters that appear in the decomposition of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S5 = SymmetricGroup(Integer(5))
+>>> chi = ClassFunction(S5, [Integer(22), -Integer(8), Integer(2), Integer(1), Integer(1), Integer(2), -Integer(3)])
+>>> irr = chi.irreducible_constituents(); irr
+(Character of Symmetric group of order 5! as a permutation group,
+ Character of Symmetric group of order 5! as a permutation group)
+>>> list(map(list, irr))
+[[4, -2, 0, 1, 1, 0, -1], [5, -1, 1, -1, -1, 1, 0]]
+
+>>> G = GL(Integer(2),Integer(3))
+>>> chi = ClassFunction(G, [-Integer(1), -Integer(1), -Integer(1), -Integer(1), -Integer(1), -Integer(1), -Integer(1), -Integer(1)])
+>>> chi.irreducible_constituents()
+(Character of General Linear Group of degree 2 over Finite Field of size 3,)
+>>> chi = ClassFunction(G, [Integer(1), Integer(1), Integer(1), Integer(1), Integer(1), Integer(1), Integer(1), Integer(1)])
+>>> chi.irreducible_constituents()
+(Character of General Linear Group of degree 2 over Finite Field of size 3,)
+>>> chi = ClassFunction(G, [Integer(2), Integer(2), Integer(2), Integer(2), Integer(2), Integer(2), Integer(2), Integer(2)])
+>>> chi.irreducible_constituents()
+(Character of General Linear Group of degree 2 over Finite Field of size 3,)
+>>> chi = ClassFunction(G, [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(3), -Integer(1), -Integer(1), Integer(1)])
+>>> ic = chi.irreducible_constituents(); ic
+(Character of General Linear Group of degree 2 over Finite Field of size 3,
+ Character of General Linear Group of degree 2 over Finite Field of size 3)
+>>> list(map(list, ic))
+[[2, -1, 2, -1, 2, 0, 0, 0], [3, 0, 3, 0, -1, 1, 1, -1]]
+
+is_irreducible()
+Return True if self cannot be written as the sum of two nonzero characters of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S4 = SymmetricGroup(Integer(4))
+>>> irr = S4.irreducible_characters()
+>>> [x.is_irreducible() for x in irr]
+[True, True, True, True, True]
+
+norm()
+Return the norm of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A5 = AlternatingGroup(Integer(5))
+>>> [x.norm() for x in A5.irreducible_characters()]
+[1, 1, 1, 1, 1]
+
+restrict(H)
+Return the restricted character.
+
+INPUT:
+
+-
+H – a subgroup of the underlying group of self
+
+OUTPUT: a ClassFunction of H defined by restriction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = SymmetricGroup(Integer(5))
+>>> chi = ClassFunction(G, [Integer(3), -Integer(3), -Integer(1), Integer(0), Integer(0), -Integer(1), Integer(3)]); chi
+Character of Symmetric group of order 5! as a permutation group
+>>> H = G.subgroup([(Integer(1),Integer(2),Integer(3)), (Integer(1),Integer(2)), (Integer(4),Integer(5))])
+>>> chi.restrict(H)
+Character of Subgroup generated by [(1,2,3), (1,2), (4,5)] of
+ (Symmetric group of order 5! as a permutation group)
+>>> chi.restrict(H).values()
+[3, -3, -3, -1, 0, 0]
+
+scalar_product(other)
+Return the scalar product of self with other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S4 = SymmetricGroup(Integer(4))
+>>> irr = S4.irreducible_characters()
+>>> [[x.scalar_product(y) for x in irr] for y in irr]
+[[1, 0, 0, 0, 0],
+ [0, 1, 0, 0, 0],
+ [0, 0, 1, 0, 0],
+ [0, 0, 0, 1, 0],
+ [0, 0, 0, 0, 1]]
+
+symmetric_power(n)
+Return the symmetrized product of self with itself n times.
+
+INPUT:
+
+-
+n – positive integer
+
+OUTPUT: the n-th symmetrized power of self as a ClassFunction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> chi = ClassFunction(SymmetricGroup(Integer(4)), [Integer(3), Integer(1), -Integer(1), Integer(0), -Integer(1)])
+>>> p = chi.symmetric_power(Integer(3))
+>>> p
+Character of Symmetric group of order 4! as a permutation group
+>>> p.values()
+[10, 2, -2, 1, 0]
+
+tensor_product(other)
+Return the tensor product of self and other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S3 = SymmetricGroup(Integer(3))
+>>> chi1, chi2, chi3 = S3.irreducible_characters()
+>>> chi1.tensor_product(chi3).values()
+[1, -1, 1]
+
+values()
+Return the list of values of self on the conjugacy classes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = GL(Integer(2),Integer(3))
+>>> [x.values() for x in G.irreducible_characters()]  # random
+[[1, 1, 1, 1, 1, 1, 1, 1],
+ [1, 1, 1, 1, 1, -1, -1, -1],
+ [2, -1, 2, -1, 2, 0, 0, 0],
+ [2, 1, -2, -1, 0, -zeta8^3 - zeta8, zeta8^3 + zeta8, 0],
+ [2, 1, -2, -1, 0, zeta8^3 + zeta8, -zeta8^3 - zeta8, 0],
+ [3, 0, 3, 0, -1, -1, -1, 1],
+ [3, 0, 3, 0, -1, 1, 1, -1],
+ [4, -1, -4, 1, 0, 0, 0, 0]]

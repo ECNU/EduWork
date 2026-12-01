@@ -1,0 +1,584 @@
+Hyperbolic functions
+
+The full set of hyperbolic and inverse hyperbolic functions is available:
+
+-
+hyperbolic sine: sinh()
+
+-
+hyperbolic cosine: cosh()
+
+-
+hyperbolic tangent: tanh()
+
+-
+hyperbolic cotangent: coth()
+
+-
+hyperbolic secant: sech()
+
+-
+hyperbolic cosecant: csch()
+
+-
+inverse hyperbolic sine: asinh()
+
+-
+inverse hyperbolic cosine: acosh()
+
+-
+inverse hyperbolic tangent: atanh()
+
+-
+inverse hyperbolic cotangent: acoth()
+
+-
+inverse hyperbolic secant: asech()
+
+-
+inverse hyperbolic cosecant: acsch()
+
+REFERENCES:
+
+-
+Wikipedia article Hyperbolic function
+
+-
+Wikipedia article Inverse hyperbolic functions
+
+-
+-
+Roy, F. W. J. Olver, Elementary Functions, https://dlmf.nist.gov/4
+
+EXAMPLES:
+
+Inverse hyperbolic functions have logarithmic expressions, so expressions of the form exp(c*f(x)) simplify:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> exp(Integer(2)*atanh(x))
+-(x + 1)/(x - 1)
+>>> exp(Integer(2)*acoth(x))
+(x + 1)/(x - 1)
+>>> exp(Integer(2)*asinh(x))
+(x + sqrt(x^2 + 1))^2
+>>> exp(Integer(2)*acosh(x))
+(x + sqrt(x^2 - 1))^2
+>>> exp(Integer(2)*asech(x))
+(sqrt(-x^2 + 1)/x + 1/x)^2
+>>> exp(Integer(2)*acsch(x))
+(sqrt(1/x^2 + 1) + 1/x)^2
+
+class sage.functions.hyperbolic.Function_arccosh
+Bases: GinacFunction
+
+The inverse of the hyperbolic cosine function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> acosh(Integer(1)/Integer(2))
+arccosh(1/2)
+>>> acosh(Integer(1) + I*RealNumber('1.0'))
+1.06127506190504 + 0.904556894302381*I
+>>> float(acosh(Integer(2)))
+1.3169578969248168
+>>> cosh(float(acosh(Integer(2))))
+2.0
+
+>>> acosh(complex(Integer(1), Integer(2)))  # abs tol 1e-15                                 # needs sage.rings.complex_double
+(1.5285709194809982+1.1437177404024204j)
+
+Warning
+
+If the input is in the complex field or symbolic (which includes rational and integer input), the output will be complex. However, if the input is a real decimal, the output will be real or \(NaN\). See the examples for details.
+
+Python
+>>> from sage.all import *
+>>> acosh(CC(RealNumber('0.5')))                                                        # needs sage.rings.real_mpfr
+1.04719755119660*I
+
+>>> # needs sage.symbolic
+>>> acosh(RealNumber('0.5'))
+NaN
+>>> acosh(Integer(1)/Integer(2))
+arccosh(1/2)
+>>> acosh(Integer(1)/Integer(2)).n()
+NaN
+>>> acosh(Integer(0))
+1/2*I*pi
+>>> acosh(-Integer(1))
+I*pi
+
+To prevent automatic evaluation use the hold argument:
+
+Python
+>>> from sage.all import *
+>>> acosh(-Integer(1), hold=True)                                                  # needs sage.symbolic
+arccosh(-1)
+
+To then evaluate again, use the unhold method:
+
+Python
+>>> from sage.all import *
+>>> acosh(-Integer(1), hold=True).unhold()                                         # needs sage.symbolic
+I*pi
+
+conjugate(arccosh(x))==arccosh(conjugate(x)) unless on the branch cut which runs along the real axis from +1 to -inf.:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> conjugate(acosh(x))
+conjugate(arccosh(x))
+>>> var('y', domain='positive')
+y
+>>> conjugate(acosh(y))
+conjugate(arccosh(y))
+>>> conjugate(acosh(y+I))
+conjugate(arccosh(y + I))
+>>> conjugate(acosh(Integer(1)/Integer(16)))
+conjugate(arccosh(1/16))
+>>> conjugate(acosh(Integer(2)))
+arccosh(2)
+>>> conjugate(acosh(I/Integer(2)))
+arccosh(-1/2*I)
+
+class sage.functions.hyperbolic.Function_arccoth
+Bases: GinacFunction
+
+The inverse of the hyperbolic cotangent function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> acoth(RealNumber('2.0'))
+0.549306144334055
+>>> acoth(Integer(2))
+1/2*log(3)
+>>> acoth(Integer(1) + I*RealNumber('1.0'))
+0.402359478108525 - 0.553574358897045*I
+>>> acoth(Integer(2)).n(Integer(200))
+0.54930614433405484569762261846126285232374527891137472586735
+
+>>> bool(diff(acoth(x), x) == diff(atanh(x), x))                          # needs sage.symbolic
+True
+>>> diff(acoth(x), x)                                                     # needs sage.symbolic
+-1/(x^2 - 1)
+
+>>> float(acoth(Integer(2)))                                                       # needs sage.symbolic
+0.5493061443340549
+>>> float(acoth(Integer(2)).n(Integer(53)))   # Correct result to 53 bits                   # needs sage.rings.real_mpfr sage.symbolic
+0.5493061443340549
+>>> float(acoth(Integer(2)).n(Integer(100)))  # Compute 100 bits and then round to 53       # needs sage.rings.real_mpfr sage.symbolic
+0.5493061443340549
+
+class sage.functions.hyperbolic.Function_arccsch
+Bases: GinacFunction
+
+The inverse of the hyperbolic cosecant function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> acsch(RealNumber('2.0'))
+0.481211825059603
+>>> acsch(Integer(2))
+arccsch(2)
+>>> acsch(Integer(1) + I*RealNumber('1.0'))
+0.530637530952518 - 0.452278447151191*I
+>>> acsch(Integer(1)).n(Integer(200))
+0.88137358701954302523260932497979230902816032826163541075330
+>>> float(acsch(Integer(1)))
+0.881373587019543
+
+>>> diff(acsch(x), x)                                                     # needs sage.symbolic
+-1/(sqrt(x^2 + 1)*x)
+>>> latex(acsch(x))                                                       # needs sage.symbolic
+\operatorname{arcsch}\left(x\right)
+
+class sage.functions.hyperbolic.Function_arcsech
+Bases: GinacFunction
+
+The inverse of the hyperbolic secant function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> asech(RealNumber('0.5'))
+1.31695789692482
+>>> asech(Integer(1)/Integer(2))
+arcsech(1/2)
+>>> asech(Integer(1) + I*RealNumber('1.0'))
+0.530637530952518 - 1.11851787964371*I
+>>> asech(Integer(1)/Integer(2)).n(Integer(200))
+1.3169578969248167086250463473079684440269819714675164797685
+>>> float(asech(Integer(1)/Integer(2)))
+1.3169578969248168
+
+>>> diff(asech(x), x)                                                     # needs sage.symbolic
+-1/(sqrt(-x^2 + 1)*x)
+>>> latex(asech(x))                                                       # needs sage.symbolic
+\operatorname{arsech}\left(x\right)
+>>> asech(x)._sympy_()                                                    # needs sympy sage.symbolic
+asech(x)
+
+class sage.functions.hyperbolic.Function_arcsinh
+Bases: GinacFunction
+
+The inverse of the hyperbolic sine function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> asinh
+arcsinh
+>>> asinh(RealNumber('0.5'))                                                            # needs sage.rings.real_mpfr
+0.481211825059603
+>>> asinh(Integer(1)/Integer(2))                                                            # needs sage.symbolic
+arcsinh(1/2)
+>>> asinh(Integer(1) + I*RealNumber('1.0'))                                                      # needs sage.symbolic
+1.06127506190504 + 0.666239432492515*I
+
+To prevent automatic evaluation use the hold argument:
+
+Python
+>>> from sage.all import *
+>>> asinh(-Integer(2), hold=True)                                                  # needs sage.symbolic
+arcsinh(-2)
+
+To then evaluate again, use the unhold method:
+
+Python
+>>> from sage.all import *
+>>> asinh(-Integer(2), hold=True).unhold()                                         # needs sage.symbolic
+-arcsinh(2)
+
+conjugate(asinh(x))==asinh(conjugate(x)) unless on the branch cuts which run along the imaginary axis outside the interval [-I, +I].:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> conjugate(asinh(x))
+conjugate(arcsinh(x))
+>>> var('y', domain='positive')
+y
+>>> conjugate(asinh(y))
+arcsinh(y)
+>>> conjugate(asinh(y+I))
+conjugate(arcsinh(y + I))
+>>> conjugate(asinh(Integer(1)/Integer(16)))
+arcsinh(1/16)
+>>> conjugate(asinh(I/Integer(2)))
+arcsinh(-1/2*I)
+>>> conjugate(asinh(Integer(2)*I))
+conjugate(arcsinh(2*I))
+
+class sage.functions.hyperbolic.Function_arctanh
+Bases: GinacFunction
+
+The inverse of the hyperbolic tangent function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> atanh(RealNumber('0.5'))                                                            # needs sage.rings.real_mpfr
+0.549306144334055
+>>> atanh(Integer(1)/Integer(2))                                                            # needs sage.symbolic
+1/2*log(3)
+>>> atanh(Integer(1) + I*RealNumber('1.0'))                                                      # needs sage.symbolic
+0.402359478108525 + 1.01722196789785*I
+
+To prevent automatic evaluation use the hold argument:
+
+Python
+>>> from sage.all import *
+>>> atanh(-Integer(1)/Integer(2), hold=True)                                                # needs sage.symbolic
+arctanh(-1/2)
+
+To then evaluate again, use the unhold method:
+
+Python
+>>> from sage.all import *
+>>> atanh(-Integer(1)/Integer(2), hold=True).unhold()                                       # needs sage.symbolic
+-1/2*log(3)
+
+conjugate(arctanh(x))==arctanh(conjugate(x)) unless on the branch cuts which run along the real axis outside the interval [-1, +1].
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> conjugate(atanh(x))
+conjugate(arctanh(x))
+>>> var('y', domain='positive')
+y
+>>> conjugate(atanh(y))
+conjugate(arctanh(y))
+>>> conjugate(atanh(y + I))
+conjugate(arctanh(y + I))
+>>> conjugate(atanh(Integer(1)/Integer(16)))
+1/2*log(17/15)
+>>> conjugate(atanh(I/Integer(2)))
+arctanh(-1/2*I)
+>>> conjugate(atanh(-Integer(2)*I))
+arctanh(2*I)
+
+class sage.functions.hyperbolic.Function_cosh
+Bases: GinacFunction
+
+The hyperbolic cosine function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> cosh(RealNumber('3.1415'))                                                          # needs sage.rings.real_mpfr
+11.5908832931176
+
+>>> # needs sage.symbolic
+>>> cosh(pi)
+cosh(pi)
+>>> float(cosh(pi))
+11.591953275521519
+>>> RR(cosh(Integer(1)/Integer(2)))
+1.12762596520638
+>>> latex(cosh(x))
+\cosh\left(x\right)
+>>> cosh(x)._sympy_()                                                     # needs sympy
+cosh(x)
+
+To prevent automatic evaluation, use the hold parameter:
+
+Python
+>>> from sage.all import *
+>>> cosh(arcsinh(x), hold=True)                                           # needs sage.symbolic
+cosh(arcsinh(x))
+
+To then evaluate again, use the unhold method:
+
+Python
+>>> from sage.all import *
+>>> cosh(arcsinh(x), hold=True).unhold()                                  # needs sage.symbolic
+sqrt(x^2 + 1)
+
+class sage.functions.hyperbolic.Function_coth
+Bases: GinacFunction
+
+The hyperbolic cotangent function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> coth(RealNumber('3.1415'))                                                          # needs sage.rings.real_mpfr
+1.00374256795520
+>>> coth(complex(Integer(1), Integer(2)))  # abs tol 1e-15                                  # needs sage.rings.complex_double
+(0.8213297974938518+0.17138361290918508j)
+
+>>> # needs sage.symbolic
+>>> coth(pi)
+coth(pi)
+>>> coth(Integer(0))
+Infinity
+>>> coth(pi*I)
+Infinity
+>>> coth(pi*I/Integer(2))
+0
+>>> coth(Integer(7)*pi*I/Integer(2))
+0
+>>> coth(Integer(8)*pi*I/Integer(2))
+Infinity
+>>> coth(RealNumber('7.')*pi*I/Integer(2))
+-I*cot(3.50000000000000*pi)
+>>> float(coth(pi))
+1.0037418731973213
+>>> RR(coth(pi))
+1.00374187319732
+
+>>> # needs sage.symbolic
+>>> bool(diff(coth(x), x) == diff(Integer(1)/tanh(x), x))
+True
+>>> diff(coth(x), x)
+-1/sinh(x)^2
+>>> latex(coth(x))
+\coth\left(x\right)
+>>> coth(x)._sympy_()                                                     # needs sympy
+coth(x)
+
+class sage.functions.hyperbolic.Function_csch
+Bases: GinacFunction
+
+The hyperbolic cosecant function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> csch(RealNumber('3.1415'))                                                          # needs sage.rings.real_mpfr
+0.0865975907592133
+
+>>> # needs sage.symbolic
+>>> csch(pi)
+csch(pi)
+>>> float(csch(pi))
+0.0865895375300469...
+>>> RR(csch(pi))
+0.0865895375300470
+>>> csch(Integer(0))
+Infinity
+>>> csch(pi*I)
+Infinity
+>>> csch(pi*I/Integer(2))
+-I
+>>> csch(Integer(7)*pi*I/Integer(2))
+I
+>>> csch(RealNumber('7.')*pi*I/Integer(2))
+-I*csc(3.50000000000000*pi)
+
+>>> # needs sage.symbolic
+>>> bool(diff(csch(x), x) == diff(Integer(1)/sinh(x), x))
+True
+>>> diff(csch(x), x)
+-coth(x)*csch(x)
+>>> latex(csch(x))
+\operatorname{csch}\left(x\right)
+>>> csch(x)._sympy_()                                                     # needs sympy
+csch(x)
+
+class sage.functions.hyperbolic.Function_sech
+Bases: GinacFunction
+
+The hyperbolic secant function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sech(RealNumber('3.1415'))                                                          # needs sage.rings.real_mpfr
+0.0862747018248192
+
+>>> # needs sage.symbolic
+>>> sech(pi)
+sech(pi)
+>>> float(sech(pi))
+0.0862667383340544...
+>>> RR(sech(pi))
+0.0862667383340544
+>>> sech(Integer(0))
+1
+>>> sech(pi*I)
+-1
+>>> sech(pi*I/Integer(2))
+Infinity
+>>> sech(Integer(7)*pi*I/Integer(2))
+Infinity
+>>> sech(Integer(8)*pi*I/Integer(2))
+1
+>>> sech(RealNumber('8.')*pi*I/Integer(2))
+sec(4.00000000000000*pi)
+
+>>> # needs sage.symbolic
+>>> bool(diff(sech(x), x) == diff(Integer(1)/cosh(x), x))
+True
+>>> diff(sech(x), x)
+-sech(x)*tanh(x)
+>>> latex(sech(x))
+\operatorname{sech}\left(x\right)
+>>> sech(x)._sympy_()                                                     # needs sympy
+sech(x)
+
+class sage.functions.hyperbolic.Function_sinh
+Bases: GinacFunction
+
+The hyperbolic sine function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sinh(RealNumber('3.1415'))                                                          # needs sage.rings.real_mpfr
+11.5476653707437
+
+>>> # needs sage.symbolic
+>>> sinh(pi)
+sinh(pi)
+>>> float(sinh(pi))
+11.54873935725774...
+>>> RR(sinh(pi))
+11.5487393572577
+>>> latex(sinh(x))
+\sinh\left(x\right)
+>>> sinh(x)._sympy_()                                                     # needs sympy
+sinh(x)
+
+To prevent automatic evaluation, use the hold parameter:
+
+Python
+>>> from sage.all import *
+>>> sinh(arccosh(x), hold=True)                                           # needs sage.symbolic
+sinh(arccosh(x))
+
+To then evaluate again, use the unhold method:
+
+Python
+>>> from sage.all import *
+>>> sinh(arccosh(x), hold=True).unhold()                                  # needs sage.symbolic
+sqrt(x + 1)*sqrt(x - 1)
+
+class sage.functions.hyperbolic.Function_tanh
+Bases: GinacFunction
+
+The hyperbolic tangent function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> tanh(RealNumber('3.1415'))                                                          # needs sage.rings.real_mpfr
+0.996271386633702
+>>> tan(RealNumber('3.1415')/Integer(4))                                                         # needs sage.rings.real_mpfr
+0.999953674278156
+
+>>> # needs sage.symbolic
+>>> tanh(pi)
+tanh(pi)
+>>> float(tanh(pi))
+0.99627207622075
+>>> tanh(pi/Integer(4))
+tanh(1/4*pi)
+>>> RR(tanh(Integer(1)/Integer(2)))
+0.462117157260010
+
+Python
+>>> from sage.all import *
+>>> CC(tanh(pi + I*e))                                                    # needs sage.rings.real_mpfr sage.symbolic
+0.997524731976164 - 0.00279068768100315*I
+>>> ComplexField(Integer(100))(tanh(pi + I*e))                                     # needs sage.rings.real_mpfr sage.symbolic
+0.99752473197616361034204366446 - 0.0027906876810031453884245163923*I
+>>> CDF(tanh(pi + I*e))  # rel tol 2e-15                                  # needs sage.rings.complex_double sage.symbolic
+0.9975247319761636 - 0.002790687681003147*I
+
+To prevent automatic evaluation, use the hold parameter:
+
+Python
+>>> from sage.all import *
+>>> tanh(arcsinh(x), hold=True)                                           # needs sage.symbolic
+tanh(arcsinh(x))
+
+To then evaluate again, use the unhold method:
+
+Python
+>>> from sage.all import *
+>>> tanh(arcsinh(x), hold=True).unhold()                                  # needs sage.symbolic
+x/sqrt(x^2 + 1)

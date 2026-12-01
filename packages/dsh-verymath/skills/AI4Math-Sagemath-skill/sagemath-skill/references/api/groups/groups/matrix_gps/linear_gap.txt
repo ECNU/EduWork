@@ -1,0 +1,6 @@
+Linear Groups with GAP
+
+class sage.groups.matrix_gps.linear_gap.LinearMatrixGroup_gap(degree, base_ring, special, sage_name, latex_string, gap_command_string, category=None)
+Bases: NamedMatrixGroup_gap, LinearMatrixGroup_generic, FinitelyGeneratedMatrixGroup_gap
+
+The general or special linear group in GAP.

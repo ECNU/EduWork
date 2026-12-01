@@ -1,0 +1,20 @@
+\(L\)-Functions
+
+Sage includes several standard open source packages for computing with \(L\)-functions.
+
+- Rubinstein’s \(L\)-function calculator
+- Watkins symmetric power \(L\)-function calculator
+- Dokchitser’s \(L\)-functions calculator
+- Class for computing sums over zeros of motivic \(L\)-functions
+- \(L\)-functions from PARI
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

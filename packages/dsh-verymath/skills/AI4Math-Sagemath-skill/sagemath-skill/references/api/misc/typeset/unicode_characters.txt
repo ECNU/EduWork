@@ -1,0 +1,67 @@
+Unicode Characters
+
+This module provides Python identifiers for Unicode characters corresponding to various mathematical symbols.
+
+The syntax is unicode_XXX, where XXX is the LaTeX name of the symbol, stripped of any backslash or any curly brace (e.g. unicode_mathbbR for ℝ).
+
+EXAMPLES:
+
+Operators:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.unicode_characters import unicode_otimes
+>>> unicode_otimes
+'⊗'
+>>> hex(ord(_))
+'0x2297'
+>>> from sage.typeset.unicode_characters import unicode_bigotimes
+>>> unicode_bigotimes
+'⨂'
+>>> hex(ord(_))
+'0x2a02'
+>>> from sage.typeset.unicode_characters import unicode_wedge
+>>> unicode_wedge
+'∧'
+>>> hex(ord(_))
+'0x2227'
+>>> from sage.typeset.unicode_characters import unicode_bigwedge
+>>> unicode_bigwedge
+'⋀'
+>>> hex(ord(_))
+'0x22c0'
+>>> from sage.typeset.unicode_characters import unicode_partial
+>>> unicode_partial
+'∂'
+>>> hex(ord(_))
+'0x2202'
+
+Arrows:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.unicode_characters import unicode_to
+>>> unicode_to
+'→'
+>>> hex(ord(_))
+'0x2192'
+>>> from sage.typeset.unicode_characters import unicode_mapsto
+>>> unicode_mapsto
+'↦'
+>>> hex(ord(_))
+'0x21a6'
+
+Letters:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.unicode_characters import unicode_mathbbR
+>>> unicode_mathbbR
+'ℝ'
+>>> hex(ord(_))
+'0x211d'
+>>> from sage.typeset.unicode_characters import unicode_mathbbC
+>>> unicode_mathbbC
+'ℂ'
+>>> hex(ord(_))
+'0x2102'

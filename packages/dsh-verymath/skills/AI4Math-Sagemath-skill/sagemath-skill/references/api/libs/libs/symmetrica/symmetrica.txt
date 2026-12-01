@@ -1,0 +1,495 @@
+Symmetrica library
+
+sage.libs.symmetrica.symmetrica.bdg_symmetrica(part, perm)
+Calculate the irreducible matrix representation D^part(perm), whose entries are of integral numbers.
+
+REFERENCE: H. Boerner:
+Darstellungen von Gruppen, Springer 1955. pp. 104-107.
+
+sage.libs.symmetrica.symmetrica.chartafel_symmetrica(n)
+You enter the degree of the symmetric group, as INTEGER object and the result is a MATRIX object: the charactertable of the symmetric group of the given degree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.chartafel(Integer(3))
+[ 1  1  1]
+[-1  0  2]
+[ 1 -1  1]
+>>> symmetrica.chartafel(Integer(4))
+[ 1  1  1  1  1]
+[-1  0 -1  1  3]
+[ 0 -1  2  0  2]
+[ 1  0 -1 -1  3]
+[-1  1  1 -1  1]
+
+sage.libs.symmetrica.symmetrica.charvalue_symmetrica(irred, cls, table=None)
+You enter a PARTITION object part, labelling the irreducible character, you enter a PARTITION object class, labeling the class or class may be a PERMUTATION object, then result becomes the value of that character on that class or permutation. Note that the table may be NULL, in which case the value is computed, or it may be taken from a precalculated charactertable.
+
+FIXME: add table parameter
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> n = Integer(3)
+>>> m = matrix([[symmetrica.charvalue(irred, cls) for cls in Partitions(n)] for irred in Partitions(n)]); m
+[ 1  1  1]
+[-1  0  2]
+[ 1 -1  1]
+>>> m == symmetrica.chartafel(n)
+True
+>>> n = Integer(4)
+>>> m = matrix([[symmetrica.charvalue(irred, cls) for cls in Partitions(n)] for irred in Partitions(n)])
+>>> m == symmetrica.chartafel(n)
+True
+
+sage.libs.symmetrica.symmetrica.compute_elmsym_with_alphabet_symmetrica(n, length, alphabet='x')
+Compute the expansion of a elementary symmetric function labeled by a INTEGER number as a POLYNOM erg. The object number may also be a PARTITION or a ELM_SYM object. The INTEGER length specifies the length of the alphabet. Both routines are the same.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = symmetrica.compute_elmsym_with_alphabet(Integer(2),Integer(2)); a
+x0*x1
+>>> a.parent()
+Multivariate Polynomial Ring in x0, x1 over Integer Ring
+>>> a = symmetrica.compute_elmsym_with_alphabet([Integer(2)],Integer(2)); a
+x0*x1
+>>> symmetrica.compute_elmsym_with_alphabet(Integer(3),Integer(2))
+0
+>>> symmetrica.compute_elmsym_with_alphabet([Integer(3),Integer(2),Integer(1)],Integer(2))
+0
+
+sage.libs.symmetrica.symmetrica.compute_homsym_with_alphabet_symmetrica(n, length, alphabet='x')
+Compute the expansion of a homogeneous(=complete) symmetric function labeled by a INTEGER number as a POLYNOM erg. The object number may also be a PARTITION or a HOM_SYM object. The INTEGER laenge specifies the length of the alphabet. Both routines are the same.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.compute_homsym_with_alphabet(Integer(3),Integer(1),'x')
+x^3
+>>> symmetrica.compute_homsym_with_alphabet([Integer(2),Integer(1)],Integer(1),'x')
+x^3
+>>> symmetrica.compute_homsym_with_alphabet([Integer(2),Integer(1)],Integer(2),'x')
+x0^3 + 2*x0^2*x1 + 2*x0*x1^2 + x1^3
+>>> symmetrica.compute_homsym_with_alphabet([Integer(2),Integer(1)],Integer(2),'a,b')
+a^3 + 2*a^2*b + 2*a*b^2 + b^3
+>>> symmetrica.compute_homsym_with_alphabet([Integer(2),Integer(1)],Integer(2),'x').parent()
+Multivariate Polynomial Ring in x0, x1 over Integer Ring
+
+sage.libs.symmetrica.symmetrica.compute_monomial_with_alphabet_symmetrica(n, length, alphabet='x')
+Compute the expansion of a monomial symmetric function labeled by a PARTITION number as a POLYNOM erg. The INTEGER laenge specifies the length of the alphabet.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.compute_monomial_with_alphabet([Integer(2),Integer(1)],Integer(2),'x')
+x0^2*x1 + x0*x1^2
+>>> symmetrica.compute_monomial_with_alphabet([Integer(1),Integer(1),Integer(1)],Integer(2),'x')
+0
+>>> symmetrica.compute_monomial_with_alphabet(Integer(2),Integer(2),'x')
+x0^2 + x1^2
+>>> symmetrica.compute_monomial_with_alphabet(Integer(2),Integer(2),'a,b')
+a^2 + b^2
+>>> symmetrica.compute_monomial_with_alphabet(Integer(2),Integer(2),'x').parent()
+Multivariate Polynomial Ring in x0, x1 over Integer Ring
+
+sage.libs.symmetrica.symmetrica.compute_powsym_with_alphabet_symmetrica(n, length, alphabet='x')
+Compute the expansion of a power symmetric function labeled by a INTEGER label or by a PARTITION label or a POW_SYM label as a POLYNOM erg. The INTEGER laenge specifies the length of the alphabet.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.compute_powsym_with_alphabet(Integer(2),Integer(2),'x')
+x0^2 + x1^2
+>>> symmetrica.compute_powsym_with_alphabet(Integer(2),Integer(2),'x').parent()
+Multivariate Polynomial Ring in x0, x1 over Integer Ring
+>>> symmetrica.compute_powsym_with_alphabet([Integer(2)],Integer(2),'x')
+x0^2 + x1^2
+>>> symmetrica.compute_powsym_with_alphabet([Integer(2)],Integer(2),'a,b')
+a^2 + b^2
+>>> symmetrica.compute_powsym_with_alphabet([Integer(2),Integer(1)],Integer(2),'a,b')
+a^3 + a^2*b + a*b^2 + b^3
+
+sage.libs.symmetrica.symmetrica.compute_schur_with_alphabet_det_symmetrica(part, length, alphabet='x')
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.compute_schur_with_alphabet_det(Integer(2),Integer(2))
+x0^2 + x0*x1 + x1^2
+>>> symmetrica.compute_schur_with_alphabet_det([Integer(2)],Integer(2))
+x0^2 + x0*x1 + x1^2
+>>> symmetrica.compute_schur_with_alphabet_det(Partition([Integer(2)]),Integer(2))
+x0^2 + x0*x1 + x1^2
+>>> symmetrica.compute_schur_with_alphabet_det(Partition([Integer(2)]),Integer(2),'y')
+y0^2 + y0*y1 + y1^2
+>>> symmetrica.compute_schur_with_alphabet_det(Partition([Integer(2)]),Integer(2),'a,b')
+a^2 + a*b + b^2
+
+sage.libs.symmetrica.symmetrica.compute_schur_with_alphabet_symmetrica(part, length, alphabet='x')
+Compute the expansion of a schurfunction labeled by a partition PART as a POLYNOM erg. The INTEGER length specifies the length of the alphabet.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.compute_schur_with_alphabet(Integer(2),Integer(2))
+x0^2 + x0*x1 + x1^2
+>>> symmetrica.compute_schur_with_alphabet([Integer(2)],Integer(2))
+x0^2 + x0*x1 + x1^2
+>>> symmetrica.compute_schur_with_alphabet(Partition([Integer(2)]),Integer(2))
+x0^2 + x0*x1 + x1^2
+>>> symmetrica.compute_schur_with_alphabet(Partition([Integer(2)]),Integer(2),'y')
+y0^2 + y0*y1 + y1^2
+>>> symmetrica.compute_schur_with_alphabet(Partition([Integer(2)]),Integer(2),'a,b')
+a^2 + a*b + b^2
+>>> symmetrica.compute_schur_with_alphabet([Integer(2),Integer(1)],Integer(1),'x')
+0
+
+sage.libs.symmetrica.symmetrica.dimension_schur_symmetrica(s)
+You enter a SCHUR object a, and the result is the dimension of the corresponding representation of the symmetric group sn.
+
+sage.libs.symmetrica.symmetrica.dimension_symmetrization_symmetrica(n, part)
+Compute the dimension of the degree of a irreducible representation of the GL_n, n is a INTEGER object, labeled by the PARTITION object a.
+
+sage.libs.symmetrica.symmetrica.divdiff_perm_schubert_symmetrica(perm, a)
+Return the result of applying the divided difference operator \(\delta_i\) to \(a\) where \(a\) is either a permutation or a Schubert polynomial over \(\QQ\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.divdiff_perm_schubert([Integer(2),Integer(3),Integer(1)], [Integer(3),Integer(2),Integer(1)])
+X[2, 1]
+>>> symmetrica.divdiff_perm_schubert([Integer(3),Integer(1),Integer(2)], [Integer(3),Integer(2),Integer(1)])
+X[1, 3, 2]
+>>> symmetrica.divdiff_perm_schubert([Integer(3),Integer(2),Integer(4),Integer(1)], [Integer(3),Integer(2),Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: cannot apply \delta_{[3, 2, 4, 1]} to a (= [3, 2, 1])
+
+sage.libs.symmetrica.symmetrica.divdiff_schubert_symmetrica(i, a)
+Return the result of applying the divided difference operator \(\delta_i\) to \(a\) where \(a\) is either a permutation or a Schubert polynomial over \(\QQ\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.divdiff_schubert(Integer(1), [Integer(3),Integer(2),Integer(1)])
+X[2, 3, 1]
+>>> symmetrica.divdiff_schubert(Integer(2), [Integer(3),Integer(2),Integer(1)])
+X[3, 1, 2]
+>>> symmetrica.divdiff_schubert(Integer(3), [Integer(3),Integer(2),Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: cannot apply \delta_{3} to a (= [3, 2, 1])
+
+sage.libs.symmetrica.symmetrica.gupta_nm_symmetrica(n, m)
+This routine computes the number of partitions of n with maximal part m. The result is erg. The input n,m must be INTEGER objects. The result is freed first to an empty object. The result must be a different from m and n.
+
+sage.libs.symmetrica.symmetrica.gupta_tafel_symmetrica(max)
+It computes the table of the above values. The entry n,m is the result of gupta_nm. mat is freed first. max must be an INTEGER object, it is the maximum weight for the partitions. max must be different from result.
+
+sage.libs.symmetrica.symmetrica.hall_littlewood_symmetrica(part)
+Compute the so called Hall Littlewood Polynomials, i.e. a SCHUR object, whose coefficient are polynomials in one variable. The method, which is used for the computation is described in the paper: A.O. Morris The Characters of the group GL(n,q) Math Zeitschr 81, 112-123 (1963)
+
+sage.libs.symmetrica.symmetrica.kostka_number_symmetrica(shape, content)
+Compute the kostkanumber, i.e. the number of tableaux of given shape, which is a PARTITION object, and of given content, which also is a PARTITION object, or a VECTOR object with INTEGER entries. The result is an INTEGER object, which is freed to an empty object at the beginning. The shape could also be a SKEWPARTITION object, then we compute the number of skewtableaux of the given shape.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.kostka_number([Integer(2),Integer(1)],[Integer(1),Integer(1),Integer(1)])
+2
+>>> symmetrica.kostka_number([Integer(1),Integer(1),Integer(1)],[Integer(1),Integer(1),Integer(1)])
+1
+>>> symmetrica.kostka_number([Integer(3)],[Integer(1),Integer(1),Integer(1)])
+1
+
+sage.libs.symmetrica.symmetrica.kostka_tab_symmetrica(shape, content)
+Compute the list of tableaux of given shape and content. shape is a PARTITION object or a SKEWPARTITION object and content is a PARTITION object or a VECTOR object with INTEGER entries, the result becomes a LIST object whose entries are the computed TABLEAUX object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.kostka_tab([Integer(3)],[Integer(1),Integer(1),Integer(1)])
+[[[1, 2, 3]]]
+>>> symmetrica.kostka_tab([Integer(2),Integer(1)],[Integer(1),Integer(1),Integer(1)])
+[[[1, 2], [3]], [[1, 3], [2]]]
+>>> symmetrica.kostka_tab([Integer(1),Integer(1),Integer(1)],[Integer(1),Integer(1),Integer(1)])
+[[[1], [2], [3]]]
+>>> symmetrica.kostka_tab([[Integer(2),Integer(2),Integer(1)],[Integer(1),Integer(1)]],[Integer(1),Integer(1),Integer(1)])
+[[[None, 1], [None, 2], [3]],
+ [[None, 1], [None, 3], [2]],
+ [[None, 2], [None, 3], [1]]]
+>>> symmetrica.kostka_tab([[Integer(2),Integer(2)],[Integer(1)]],[Integer(1),Integer(1),Integer(1)])
+[[[None, 1], [2, 3]], [[None, 2], [1, 3]]]
+
+sage.libs.symmetrica.symmetrica.kostka_tafel_symmetrica(n)
+Return the table of Kostka numbers of weight \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.kostka_tafel(Integer(1))
+[1]
+
+>>> symmetrica.kostka_tafel(Integer(2))
+[1 0]
+[1 1]
+
+>>> symmetrica.kostka_tafel(Integer(3))
+[1 0 0]
+[1 1 0]
+[1 2 1]
+
+>>> symmetrica.kostka_tafel(Integer(4))
+[1 0 0 0 0]
+[1 1 0 0 0]
+[1 1 1 0 0]
+[1 2 1 1 0]
+[1 3 2 3 1]
+
+>>> symmetrica.kostka_tafel(Integer(5))
+[1 0 0 0 0 0 0]
+[1 1 0 0 0 0 0]
+[1 1 1 0 0 0 0]
+[1 2 1 1 0 0 0]
+[1 2 2 1 1 0 0]
+[1 3 3 3 2 1 0]
+[1 4 5 6 5 4 1]
+
+sage.libs.symmetrica.symmetrica.kranztafel_symmetrica(a, b)
+You enter the INTEGER objects, say \(a\) and \(b\), and res becomes a MATRIX object, the charactertable of \(S_b \wr S_a\), co becomes a VECTOR object of classorders and cl becomes a VECTOR object of the classlabels.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (a,b,c) = symmetrica.kranztafel(Integer(2),Integer(2))
+>>> a
+[ 1 -1  1 -1  1]
+[ 1  1  1  1  1]
+[-1  1  1 -1  1]
+[ 0  0  2  0 -2]
+[-1 -1  1  1  1]
+>>> b
+[2, 2, 1, 2, 1]
+>>> for m in c: print(m)
+[0 0]
+[0 1]
+[0 0]
+[1 0]
+[0 2]
+[0 0]
+[1 1]
+[0 0]
+[2 0]
+[0 0]
+
+sage.libs.symmetrica.symmetrica.mult_monomial_monomial_symmetrica(m1, m2)
+
+sage.libs.symmetrica.symmetrica.mult_schubert_schubert_symmetrica(a, b)
+Multiply the Schubert polynomials \(a\) and \(b\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.mult_schubert_schubert([Integer(3),Integer(2),Integer(1)], [Integer(3),Integer(2),Integer(1)])
+X[5, 3, 1, 2, 4]
+
+sage.libs.symmetrica.symmetrica.mult_schubert_variable_symmetrica(a, i)
+Return the product of \(a\) and \(x_i\). Note that indexing with \(i\) starts at 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.mult_schubert_variable([Integer(3),Integer(2),Integer(1)], Integer(2))
+X[3, 2, 4, 1]
+>>> symmetrica.mult_schubert_variable([Integer(3),Integer(2),Integer(1)], Integer(4))
+X[3, 2, 1, 4, 6, 5] - X[3, 2, 1, 5, 4]
+
+sage.libs.symmetrica.symmetrica.mult_schur_schur_symmetrica(s1, s2)
+
+sage.libs.symmetrica.symmetrica.ndg_symmetrica(part, perm)
+
+sage.libs.symmetrica.symmetrica.newtrans_symmetrica(perm)
+Compute the decomposition of a schubertpolynomial labeled by the permutation perm, as a sum of Schurfunction.
+
+FIXME!
+
+sage.libs.symmetrica.symmetrica.odd_to_strict_part_symmetrica(part)
+Implement the bijection between partitions with odd parts and strict partitions. input is a VECTOR type partition, the result is a partition of the same weight with different parts.
+
+sage.libs.symmetrica.symmetrica.odg_symmetrica(part, perm)
+Calculate the irreducible matrix representation D^part(perm), which consists of real numbers.
+
+REFERENCE: G. James/ A. Kerber:
+Representation Theory of the Symmetric Group. Addison/Wesley 1981. pp. 127-129.
+
+sage.libs.symmetrica.symmetrica.outerproduct_schur_symmetrica(parta, partb)
+You enter two PARTITION objects, and the result is a SCHUR object, which is the expansion of the product of the two schurfunctions, labeled by the two PARTITION objects parta and partb. Of course this can also be interpreted as the decomposition of the outer tensor product of two irreducible representations of the symmetric group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.outerproduct_schur([Integer(2)],[Integer(2)])
+s[2, 2] + s[3, 1] + s[4]
+
+sage.libs.symmetrica.symmetrica.part_part_skewschur_symmetrica(outer, inner)
+Return the skew Schur function s_{outer/inner}.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.part_part_skewschur([Integer(3),Integer(2),Integer(1)],[Integer(2),Integer(1)])
+s[1, 1, 1] + 2*s[2, 1] + s[3]
+
+sage.libs.symmetrica.symmetrica.plethysm_symmetrica(outer, inner)
+
+sage.libs.symmetrica.symmetrica.q_core_symmetrica(part, d)
+Compute the q-core of a PARTITION object part. This is the remaining partition (=res) after removing of all hooks of length d (= INTEGER object). The result may be an empty object, if the whole partition disappears.
+
+sage.libs.symmetrica.symmetrica.random_partition_symmetrica(n)
+Return a random partition p of the entered weight w.
+
+w must be an INTEGER object, p becomes a PARTITION object. Type of partition is VECTOR . It uses the algorithm of Nijenhuis and Wilf, p.76
+
+sage.libs.symmetrica.symmetrica.scalarproduct_schubert_symmetrica(a, b)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.scalarproduct_schubert([Integer(3),Integer(2),Integer(1)], [Integer(3),Integer(2),Integer(1)])
+X[1, 3, 5, 2, 4]
+>>> symmetrica.scalarproduct_schubert([Integer(3),Integer(2),Integer(1)], [Integer(2),Integer(1),Integer(3)])
+X[1, 2, 4, 3]
+
+sage.libs.symmetrica.symmetrica.scalarproduct_schur_symmetrica(s1, s2)
+
+sage.libs.symmetrica.symmetrica.schur_schur_plet_symmetrica(outer, inner)
+
+sage.libs.symmetrica.symmetrica.sdg_symmetrica(part, perm)
+Calculate the irreducible matrix representation D^part(perm), which consists of rational numbers.
+
+REFERENCE: G. James/ A. Kerber:
+Representation Theory of the Symmetric Group. Addison/Wesley 1981. pp. 124-126.
+
+sage.libs.symmetrica.symmetrica.specht_dg_symmetrica(part, perm)
+
+sage.libs.symmetrica.symmetrica.start()
+
+sage.libs.symmetrica.symmetrica.strict_to_odd_part_symmetrica(part)
+Implement the bijection between strict partitions and partitions with odd parts. input is a VECTOR type partition, the result is a partition of the same weight with only odd parts.
+
+sage.libs.symmetrica.symmetrica.t_ELMSYM_HOMSYM_symmetrica(elmsym)
+
+sage.libs.symmetrica.symmetrica.t_ELMSYM_MONOMIAL_symmetrica(elmsym)
+
+sage.libs.symmetrica.symmetrica.t_ELMSYM_POWSYM_symmetrica(elmsym)
+
+sage.libs.symmetrica.symmetrica.t_ELMSYM_SCHUR_symmetrica(elmsym)
+
+sage.libs.symmetrica.symmetrica.t_HOMSYM_ELMSYM_symmetrica(homsym)
+
+sage.libs.symmetrica.symmetrica.t_HOMSYM_MONOMIAL_symmetrica(homsym)
+
+sage.libs.symmetrica.symmetrica.t_HOMSYM_POWSYM_symmetrica(homsym)
+
+sage.libs.symmetrica.symmetrica.t_HOMSYM_SCHUR_symmetrica(homsym)
+
+sage.libs.symmetrica.symmetrica.t_MONOMIAL_ELMSYM_symmetrica(monomial)
+
+sage.libs.symmetrica.symmetrica.t_MONOMIAL_HOMSYM_symmetrica(monomial)
+
+sage.libs.symmetrica.symmetrica.t_MONOMIAL_POWSYM_symmetrica(monomial)
+
+sage.libs.symmetrica.symmetrica.t_MONOMIAL_SCHUR_symmetrica(monomial)
+
+sage.libs.symmetrica.symmetrica.t_POLYNOM_ELMSYM_symmetrica(p)
+Convert a symmetric polynomial with base ring \(\QQ\) or \(\ZZ\) into a symmetric function in the elementary basis.
+
+sage.libs.symmetrica.symmetrica.t_POLYNOM_MONOMIAL_symmetrica(p)
+Convert a symmetric polynomial with base ring \(\QQ\) or \(\ZZ\) into a symmetric function in the monomial basis.
+
+sage.libs.symmetrica.symmetrica.t_POLYNOM_POWER_symmetrica(p)
+Convert a symmetric polynomial with base ring \(\QQ\) or \(\ZZ\) into a symmetric function in the power sum basis.
+
+sage.libs.symmetrica.symmetrica.t_POLYNOM_SCHUBERT_symmetrica(a)
+Convert a multivariate polynomial a to a Schubert polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x1, x2, x3']; (x1, x2, x3,) = R._first_ngens(3)
+>>> w0 = x1**Integer(2)*x2
+>>> symmetrica.t_POLYNOM_SCHUBERT(w0)
+X[3, 2, 1]
+
+sage.libs.symmetrica.symmetrica.t_POLYNOM_SCHUR_symmetrica(p)
+Convert a symmetric polynomial with base ring \(\QQ\) or \(\ZZ\) into a symmetric function in the Schur basis.
+
+sage.libs.symmetrica.symmetrica.t_POWSYM_ELMSYM_symmetrica(powsym)
+
+sage.libs.symmetrica.symmetrica.t_POWSYM_HOMSYM_symmetrica(powsym)
+
+sage.libs.symmetrica.symmetrica.t_POWSYM_MONOMIAL_symmetrica(powsym)
+
+sage.libs.symmetrica.symmetrica.t_POWSYM_SCHUR_symmetrica(powsym)
+
+sage.libs.symmetrica.symmetrica.t_SCHUBERT_POLYNOM_symmetrica(a)
+Convert a Schubert polynomial to a ‘regular’ multivariate polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> symmetrica.t_SCHUBERT_POLYNOM([Integer(3),Integer(2),Integer(1)])
+x0^2*x1
+
+sage.libs.symmetrica.symmetrica.t_SCHUR_ELMSYM_symmetrica(schur)
+
+sage.libs.symmetrica.symmetrica.t_SCHUR_HOMSYM_symmetrica(schur)
+
+sage.libs.symmetrica.symmetrica.t_SCHUR_MONOMIAL_symmetrica(schur)
+
+sage.libs.symmetrica.symmetrica.t_SCHUR_POWSYM_symmetrica(schur)
+
+sage.libs.symmetrica.symmetrica.test_integer(x)
+Test functionality for converting between Sage’s integers and symmetrica’s integers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.symmetrica.symmetrica import test_integer
+>>> test_integer(Integer(1))
+1
+>>> test_integer(-Integer(1))
+-1
+>>> test_integer(Integer(2)**Integer(33))
+8589934592
+>>> test_integer(-Integer(2)**Integer(33))
+-8589934592
+>>> test_integer(Integer(2)**Integer(100))
+1267650600228229401496703205376
+>>> test_integer(-Integer(2)**Integer(100))
+-1267650600228229401496703205376
+>>> for i in range(Integer(100)):
+...     if test_integer(Integer(2)**i) != Integer(2)**i:
+...         print("Failure at {}".format(i))

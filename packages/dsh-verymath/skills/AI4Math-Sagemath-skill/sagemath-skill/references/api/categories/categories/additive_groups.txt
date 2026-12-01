@@ -1,0 +1,93 @@
+Additive groups
+
+class sage.categories.additive_groups.AdditiveGroups(base_category)
+Bases: CategoryWithAxiom_singleton
+
+The category of additive groups.
+
+An additive group is a set with an internal binary operation \(+\) which is associative, admits a zero, and where every element can be negated.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.additive_groups import AdditiveGroups
+>>> from sage.categories.additive_monoids import AdditiveMonoids
+>>> AdditiveGroups()
+Category of additive groups
+>>> AdditiveGroups().super_categories()
+[Category of additive inverse additive unital additive magmas,
+ Category of additive monoids]
+>>> AdditiveGroups().all_super_categories()
+[Category of additive groups,
+ Category of additive inverse additive unital additive magmas,
+ Category of additive monoids,
+ Category of additive unital additive magmas,
+ Category of additive semigroups,
+ Category of additive magmas,
+ Category of sets,
+ Category of sets with partial maps,
+ Category of objects]
+
+>>> AdditiveGroups().axioms()
+frozenset({'AdditiveAssociative', 'AdditiveInverse', 'AdditiveUnital'})
+>>> AdditiveGroups() is AdditiveMonoids().AdditiveInverse()
+True
+
+AdditiveCommutative
+alias of CommutativeAdditiveGroups
+
+class Algebras(category, *args)
+Bases: AlgebrasCategory
+
+class ParentMethods
+Bases: object
+
+group()
+Return the underlying group of the group algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> GroupAlgebras(QQ).example(GL(Integer(3), GF(Integer(11)))).group()                  # needs sage.groups sage.modules
+General Linear Group of degree 3 over Finite Field of size 11
+>>> SymmetricGroup(Integer(10)).algebra(QQ).group()                            # needs sage.combinat sage.groups sage.modules
+Symmetric group of order 10! as a permutation group
+
+class Finite(base_category)
+Bases: CategoryWithAxiom_singleton
+
+class Algebras(category, *args)
+Bases: AlgebrasCategory
+
+class ParentMethods
+Bases: object
+
+extra_super_categories()
+Implement Maschke’s theorem.
+
+In characteristic 0 all finite group algebras are semisimple.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FiniteGroups().Algebras(QQ).is_subcategory(Algebras(QQ).Semisimple())
+True
+>>> FiniteGroups().Algebras(FiniteField(Integer(7))).is_subcategory(Algebras(FiniteField(Integer(7))).Semisimple())
+False
+>>> FiniteGroups().Algebras(ZZ).is_subcategory(Algebras(ZZ).Semisimple())
+False
+>>> FiniteGroups().Algebras(Fields()).is_subcategory(Algebras(Fields()).Semisimple())
+False
+
+>>> Cat = CommutativeAdditiveGroups().Finite()
+>>> Cat.Algebras(QQ).is_subcategory(Algebras(QQ).Semisimple())
+True
+>>> Cat.Algebras(GF(Integer(7))).is_subcategory(Algebras(GF(Integer(7))).Semisimple())
+False
+>>> Cat.Algebras(ZZ).is_subcategory(Algebras(ZZ).Semisimple())
+False
+>>> Cat.Algebras(Fields()).is_subcategory(Algebras(Fields()).Semisimple())
+False

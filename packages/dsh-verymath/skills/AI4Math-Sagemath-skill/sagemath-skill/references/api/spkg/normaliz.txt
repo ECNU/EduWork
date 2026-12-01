@@ -1,0 +1,81 @@
+normaliz: Computations in affine monoids, vector configurations, lattice polytopes, and rational cones
+
+Description
+
+Normaliz is a tool for computations in affine monoids, vector configurations, lattice polytopes, and rational cones.
+
+For more details see http://www.mathematik.uni-osnabrueck.de/normaliz/
+
+License
+
+-
+GPL v3
+
+Upstream Contact
+
+-
+normaliz@uos.de
+
+-
+Winfried Bruns <wbruns@uos.de>
+
+-
+Christof Söger <csoeger@uos.de>
+
+-
+see also https://www.normaliz.uni-osnabrueck.de/home/contact/
+
+and https://github.com/Normaliz
+
+Special Update/Build Instructions
+
+-
+The spkg currently disables features that require packages SCIP and CoCoA, for which we don’t have packages (yet).
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+e_antic: Real embedded number fields
+
+-
+flint: Fast Library for Number Theory
+
+-
+libnauty: Find automorphism groups of graphs, generate non-isomorphic graphs (callable library)
+
+Version Information
+
+package-version.txt:
+
+3.11.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S normaliz
+
+conda-forge
+$ conda install normaliz
+
+Debian/Ubuntu
+$ sudo apt-get install libnormaliz-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libnormaliz libnormaliz-devel
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/normaliz
+
+openSUSE
+$ sudo zypper install normaliz-devel
+
+See https://repology.org/project/normaliz/versions, https://repology.org/project/libnormaliz/versions
+
+However, these system packages will not be used for building Sage because spkg-configure.m4 has not been written for this package; see Issue #27330 for more information.

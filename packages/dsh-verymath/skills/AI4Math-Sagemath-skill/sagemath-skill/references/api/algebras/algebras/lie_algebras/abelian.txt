@@ -1,0 +1,79 @@
+Abelian Lie Algebras
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2016-06-07): Initial version
+
+class sage.algebras.lie_algebras.abelian.AbelianLieAlgebra(R, names, index_set, category, **kwds)
+Bases: LieAlgebraWithStructureCoefficients
+
+An abelian Lie algebra.
+
+A Lie algebra \(\mathfrak{g}\) is abelian if \([x, y] = 0\) for all \(x, y \in \mathfrak{g}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LieAlgebra(QQ, abelian=True, names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> L.bracket(x, y)
+0
+
+class Element
+Bases: Element
+
+is_abelian()
+Return True since self is an abelian Lie algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LieAlgebra(QQ, Integer(3), 'x', abelian=True)
+>>> L.is_abelian()
+True
+
+is_nilpotent()
+alias of is_abelian().
+
+is_solvable()
+alias of is_abelian().
+
+class sage.algebras.lie_algebras.abelian.InfiniteDimensionalAbelianLieAlgebra(R, index_set, prefix='L', **kwds)
+Bases: InfinitelyGeneratedLieAlgebra, IndexedGenerators
+
+An infinite dimensional abelian Lie algebra.
+
+A Lie algebra \(\mathfrak{g}\) is abelian if \([x, y] = 0\) for all \(x, y \in \mathfrak{g}\).
+
+class Element
+Bases: LieAlgebraElement
+
+dimension()
+Return the dimension of self, which is \(\infty\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = lie_algebras.abelian(QQ, index_set=ZZ)
+>>> L.dimension()
++Infinity
+
+is_abelian()
+Return True since self is an abelian Lie algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = lie_algebras.abelian(QQ, index_set=ZZ)
+>>> L.is_abelian()
+True
+
+is_nilpotent()
+alias of is_abelian().
+
+is_solvable()
+alias of is_abelian().

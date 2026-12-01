@@ -1,0 +1,71 @@
+fplll: Lattice algorithms, including LLL with floating-point orthogonalization
+
+Description
+
+fplll contains implementations of several lattice algorithms. The implementation relies on floating-point orthogonalization, and LLL is central to the code, hence the name.
+
+Website: https://github.com/fplll/fplll
+
+License
+
+-
+LGPL V2.1+
+
+Upstream Contact
+
+-
+Martin Albrecht <martinralbrecht+fplll@googlemail.com>
+
+-
+Mailing List https://groups.google.com/forum/#!forum/fplll-devel
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+mpfr: Multiple-precision floating-point computations with correct rounding
+
+Version Information
+
+package-version.txt:
+
+5.5.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S fplll
+
+conda-forge
+$ conda install fplll
+
+Debian/Ubuntu
+$ sudo apt-get install libfplll-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libfplll libfplll-devel
+
+FreeBSD
+$ sudo pkg install math/fplll
+
+Gentoo Linux
+$ sudo emerge sci-libs/fplll
+
+Homebrew
+$ brew install fplll
+
+openSUSE
+$ sudo zypper install pkgconfig\(fplll\) fplll-devel fplll
+
+Void Linux
+$ sudo xbps-install fplll-devel
+
+See https://repology.org/project/fplll/versions
+
+If the system package is installed, ./configure will check if it can be used.

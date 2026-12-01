@@ -1,0 +1,13 @@
+Python Module Index
+
+p
+
+p
+sage.parallel
+sage.parallel.decorate
+sage.parallel.map_reduce
+sage.parallel.multiprocessing_sage
+sage.parallel.ncpus
+sage.parallel.parallelism
+sage.parallel.reference
+sage.parallel.use_fork

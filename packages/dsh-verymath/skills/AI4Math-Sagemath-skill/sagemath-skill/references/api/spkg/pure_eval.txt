@@ -1,0 +1,48 @@
+pure_eval: Safely evaluate AST nodes without side effects
+
+Description
+
+Safely evaluate AST nodes without side effects
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/pure-eval/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+0.2.3
+
+version_requirements.txt:
+
+pure-eval
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pure_eval
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pure-eval
+
+Gentoo Linux
+$ sudo emerge dev-python/pure_eval
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

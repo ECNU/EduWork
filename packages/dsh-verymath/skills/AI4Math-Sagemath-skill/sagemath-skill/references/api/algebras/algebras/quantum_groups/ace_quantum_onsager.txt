@@ -1,0 +1,315 @@
+Alternating Central Extension Quantum Onsager Algebra
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2021-03): Initial version
+
+class sage.algebras.quantum_groups.ace_quantum_onsager.ACEQuantumOnsagerAlgebra(R, q)
+Bases: CombinatorialFreeModule
+
+The alternating central extension of the \(q\)-Onsager algebra.
+
+The alternating central extension\(\mathcal{A}_q\) of the \(q\)-Onsager algebra \(O_q\) is a current algebra of \(O_q\) introduced by Baseilhac and Koizumi [BK2005]. A presentation was given by Baseilhac and Shigechi [BS2010], which was then reformulated in terms of currents in [Ter2021] and then used to prove that the generators form a PBW basis.
+
+Note
+
+This is only for the \(q\)-Onsager algebra with parameter \(c = q^{-1} (q - q^{-1})^2\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> AG = A.algebra_generators()
+
+We construct the generators \(\mathcal{G}_3\), \(\mathcal{W}_{-5}\), \(\mathcal{W}_2\), and \(\widetilde{\mathcal{G}}_{4}\) and perform some computations:
+
+Python
+>>> from sage.all import *
+>>> G3 = AG[Integer(0),Integer(3)]
+>>> Wm5 = AG[Integer(1),-Integer(5)]
+>>> W2 = AG[Integer(1),Integer(2)]
+>>> Gt4 = AG[Integer(2),Integer(4)]
+>>> [G3, Wm5, W2, Gt4]
+[G[3], W[-5], W[2], Gt[4]]
+>>> Gt4 * G3
+G[3]*Gt[4] + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[-6]*W[1]
+ + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[-5]*W[2]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[-4]*W[1]
+ + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[-4]*W[3]
+ + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[-3]*W[-2]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[-3]*W[2]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[-2]*W[5]
+ + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[-1]*W[4]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[-1]*W[6]
+ + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[0]*W[5]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[0]*W[7]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[3]*W[4]
+>>> Wm5 * G3
+((q^2-1)/q^2)*G[1]*W[-7] + ((-q^2+1)/q^2)*G[1]*W[7]
+ + ((q^2-1)/q^2)*G[2]*W[-6] + ((-q^2+1)/q^2)*G[2]*W[6] + G[3]*W[-5]
+ + ((-q^2+1)/q^2)*G[6]*W[-2] + ((q^2-1)/q^2)*G[6]*W[2]
+ + ((-q^2+1)/q^2)*G[7]*W[-1] + ((q^2-1)/q^2)*G[7]*W[1]
+ + ((-q^2+1)/q^2)*G[8]*W[0] + ((-q^8+2*q^4-1)/q^5)*W[-8]
+ + ((q^8-2*q^4+1)/q^5)*W[8]
+>>> W2 * G3
+(q^2-1)*G[1]*W[-2] + (-q^2+1)*G[1]*W[4] + (-q^2+1)*G[3]*W[0]
+ + q^2*G[3]*W[2] + (q^2-1)*G[4]*W[1] + ((-q^8+2*q^4-1)/q^3)*W[-3]
+ + ((q^8-2*q^4+1)/q^3)*W[5]
+>>> W2 * Wm5
+(q^4/(q^8+2*q^6-2*q^2-1))*G[1]*Gt[6] + (-q^4/(q^8+2*q^6-2*q^2-1))*G[6]*Gt[1]
+ + W[-5]*W[2] + (q/(q^2+1))*G[7] + (-q/(q^2+1))*Gt[7]
+>>> Gt4 * Wm5
+((q^2-1)/q^2)*W[-8]*Gt[1] + ((q^2-1)/q^2)*W[-7]*Gt[2]
+ + ((q^2-1)/q^2)*W[-6]*Gt[3] + W[-5]*Gt[4] + ((-q^2+1)/q^2)*W[-3]*Gt[6]
+ + ((-q^2+1)/q^2)*W[-2]*Gt[7] + ((-q^2+1)/q^2)*W[-1]*Gt[8]
+ + ((-q^2+1)/q^2)*W[0]*Gt[9] + ((q^2-1)/q^2)*W[1]*Gt[8]
+ + ((q^2-1)/q^2)*W[2]*Gt[7] + ((q^2-1)/q^2)*W[3]*Gt[6]
+ + ((-q^2+1)/q^2)*W[6]*Gt[3] + ((-q^2+1)/q^2)*W[7]*Gt[2]
+ + ((-q^2+1)/q^2)*W[8]*Gt[1] + ((-q^8+2*q^4-1)/q^5)*W[-9]
+ + ((q^8-2*q^4+1)/q^5)*W[9]
+>>> Gt4 * W2
+(q^2-1)*W[-3]*Gt[1] + (-q^2+1)*W[0]*Gt[4] + (q^2-1)*W[1]*Gt[5]
+ + q^2*W[2]*Gt[4] + (-q^2+1)*W[5]*Gt[1] + ((-q^8+2*q^4-1)/q^3)*W[-4]
+ + ((q^8-2*q^4+1)/q^3)*W[6]
+
+REFERENCES:
+
+-
+[BK2005]
+
+-
+[BS2010]
+
+-
+[Ter2021]
+
+algebra_generators()
+Return the algebra generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> A.algebra_generators()
+Lazy family (generator map(i))_{i in Disjoint union of
+ Family (Positive integers, Integer Ring, Positive integers)}
+
+dagger()
+The antiautomorphism \(\dagger\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> G = A.algebra_generators()
+>>> x = A.an_element()**Integer(2)
+>>> A.dagger(A.dagger(x)) == x
+True
+>>> A.dagger(G[Integer(1),-Integer(1)] * G[Integer(1),Integer(1)]) == A.dagger(G[Integer(1),Integer(1)]) * A.dagger(G[Integer(1),-Integer(1)])
+True
+>>> A.dagger(G[Integer(0),Integer(2)] * G[Integer(1),Integer(3)]) == A.dagger(G[Integer(1),Integer(3)]) * A.dagger(G[Integer(0),Integer(2)])
+True
+>>> A.dagger(G[Integer(2),Integer(2)] * G[Integer(1),Integer(3)]) == A.dagger(G[Integer(1),Integer(3)]) * A.dagger(G[Integer(2),Integer(2)])
+True
+
+degree_on_basis(m)
+Return the degree of the basis element indexed by m.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> G = A.algebra_generators()
+>>> A.degree_on_basis(G[Integer(0),Integer(1)].leading_support())
+2
+>>> A.degree_on_basis(G[Integer(0),Integer(2)].leading_support())
+4
+>>> A.degree_on_basis(G[Integer(1),-Integer(1)].leading_support())
+3
+>>> A.degree_on_basis(G[Integer(1),Integer(0)].leading_support())
+1
+>>> A.degree_on_basis(G[Integer(1),Integer(1)].leading_support())
+1
+>>> A.degree_on_basis(G[Integer(2),Integer(1)].leading_support())
+2
+>>> A.degree_on_basis(G[Integer(2),Integer(2)].leading_support())
+4
+>>> [x.degree() for x in A.some_elements()]
+[1, 5, 3, 1, 5, 2, 4, 2, 4]
+
+gens()
+alias of algebra_generators().
+
+one_basis()
+Return the basis element indexing \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> ob = A.one_basis(); ob
+1
+>>> ob.parent()
+Free abelian monoid indexed by Disjoint union of
+ Family (Positive integers, Integer Ring, Positive integers)
+
+product_on_basis(lhs, rhs)
+Return the product of the two basis elements lhs and rhs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> G = A.algebra_generators()
+>>> q = A.q()
+>>> rho = -(q**Integer(2) - q**-Integer(2))**Integer(2)
+
+We verify the PBW ordering:
+
+Python
+>>> from sage.all import *
+>>> G[Integer(0),Integer(1)] * G[Integer(1),Integer(1)]  # indirect doctest
+G[1]*W[1]
+>>> G[Integer(1),Integer(1)] * G[Integer(0),Integer(1)]
+q^2*G[1]*W[1] + ((-q^8+2*q^4-1)/q^3)*W[0] + ((q^8-2*q^4+1)/q^3)*W[2]
+>>> G[Integer(1),-Integer(1)] * G[Integer(1),Integer(1)]
+W[-1]*W[1]
+>>> G[Integer(1),Integer(1)] * G[Integer(1),-Integer(1)]
+W[-1]*W[1] + (q/(q^2+1))*G[2] + (-q/(q^2+1))*Gt[2]
+>>> G[Integer(1),Integer(1)] * G[Integer(2),Integer(1)]
+W[1]*Gt[1]
+>>> G[Integer(2),Integer(1)] * G[Integer(1),Integer(1)]
+q^2*W[1]*Gt[1] + ((-q^8+2*q^4-1)/q^3)*W[0] + ((q^8-2*q^4+1)/q^3)*W[2]
+>>> G[Integer(0),Integer(1)] * G[Integer(2),Integer(1)]
+G[1]*Gt[1]
+>>> G[Integer(2),Integer(1)] * G[Integer(0),Integer(1)]
+G[1]*Gt[1] + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[-1]*W[1]
+ + ((-q^12+3*q^8-3*q^4+1)/q^6)*W[0]^2
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[0]*W[2]
+ + ((q^12-3*q^8+3*q^4-1)/q^6)*W[1]^2
+
+We verify some of the defining relations (see Equations (3-14) in [Ter2021]), which are used to construct the PBW basis:
+
+Python
+>>> from sage.all import *
+>>> G[Integer(0),Integer(1)] * G[Integer(0),Integer(2)] == G[Integer(0),Integer(2)] * G[Integer(0),Integer(1)]
+True
+>>> G[Integer(1),-Integer(1)] * G[Integer(1),-Integer(2)] == G[Integer(1),-Integer(2)] * G[Integer(1),-Integer(1)]
+True
+>>> G[Integer(1),Integer(1)] * G[Integer(1),Integer(2)] == G[Integer(1),Integer(2)] * G[Integer(1),Integer(1)]
+True
+>>> G[Integer(2),Integer(1)] * G[Integer(2),Integer(2)] == G[Integer(2),Integer(2)] * G[Integer(2),Integer(1)]
+True
+>>> G[Integer(1),Integer(0)] * G[Integer(1),Integer(2)] - G[Integer(1),Integer(2)] * G[Integer(1),Integer(0)] == G[Integer(1),-Integer(1)] * G[Integer(1),Integer(1)] - G[Integer(1),Integer(1)] * G[Integer(1),-Integer(1)]
+True
+>>> G[Integer(1),Integer(0)] * G[Integer(1),Integer(2)] - G[Integer(1),Integer(2)] * G[Integer(1),Integer(0)] == (G[Integer(2),Integer(2)] - G[Integer(0),Integer(2)]) / (q + ~q)
+True
+>>> q * G[Integer(1),Integer(0)] * G[Integer(0),Integer(2)] - ~q * G[Integer(0),Integer(2)] * G[Integer(1),Integer(0)] == q * G[Integer(2),Integer(2)] * G[Integer(1),Integer(0)] - ~q * G[Integer(1),Integer(0)] * G[Integer(2),Integer(2)]
+True
+>>> q * G[Integer(1),Integer(0)] * G[Integer(0),Integer(2)] - ~q * G[Integer(0),Integer(2)] * G[Integer(1),Integer(0)] == rho * G[Integer(1),-Integer(2)] - rho * G[Integer(1),Integer(2)]
+True
+>>> q * G[Integer(0),Integer(2)] * G[Integer(1),Integer(1)] - ~q * G[Integer(1),Integer(1)] * G[Integer(0),Integer(2)] == q * G[Integer(1),Integer(1)] * G[Integer(2),Integer(2)] - ~q * G[Integer(2),Integer(2)] * G[Integer(1),Integer(1)]
+True
+>>> q * G[Integer(0),Integer(2)] * G[Integer(1),Integer(1)] - ~q * G[Integer(1),Integer(1)] * G[Integer(0),Integer(2)] == rho * G[Integer(1),Integer(3)] - rho * G[Integer(1),-Integer(1)]
+True
+>>> G[Integer(1),-Integer(2)] * G[Integer(1),Integer(2)] - G[Integer(1),Integer(2)] * G[Integer(1),-Integer(2)] == G[Integer(1),-Integer(1)] * G[Integer(1),Integer(3)] - G[Integer(1),Integer(3)] * G[Integer(1),-Integer(1)]
+True
+>>> G[Integer(1),-Integer(2)] * G[Integer(0),Integer(2)] - G[Integer(0),Integer(2)] * G[Integer(1),-Integer(2)] == G[Integer(1),-Integer(1)] * G[Integer(0),Integer(3)] - G[Integer(0),Integer(3)] * G[Integer(1),-Integer(1)]
+True
+>>> G[Integer(1),Integer(1)] * G[Integer(0),Integer(2)] - G[Integer(0),Integer(2)] * G[Integer(1),Integer(1)] == G[Integer(1),Integer(2)] * G[Integer(0),Integer(1)] - G[Integer(0),Integer(1)] * G[Integer(1),Integer(2)]
+True
+>>> G[Integer(1),-Integer(2)] * G[Integer(2),Integer(2)] - G[Integer(2),Integer(2)] * G[Integer(1),-Integer(2)] == G[Integer(1),-Integer(1)] * G[Integer(2),Integer(3)] - G[Integer(2),Integer(3)] * G[Integer(1),-Integer(1)]
+True
+>>> G[Integer(1),Integer(1)] * G[Integer(2),Integer(2)] - G[Integer(2),Integer(2)] * G[Integer(1),Integer(1)] == G[Integer(1),Integer(2)] * G[Integer(2),Integer(1)] - G[Integer(2),Integer(1)] * G[Integer(1),Integer(2)]
+True
+>>> G[Integer(0),Integer(1)] * G[Integer(2),Integer(2)] - G[Integer(2),Integer(2)] * G[Integer(0),Integer(1)] == G[Integer(0),Integer(2)] * G[Integer(2),Integer(1)] - G[Integer(2),Integer(1)] * G[Integer(0),Integer(2)]
+True
+
+q()
+Return the parameter \(q\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> A.q()
+q
+
+quantum_onsager_pbw_generator(i)
+Return the image of the PBW generator of the \(q\)-Onsager algebra in self.
+
+INPUT:
+
+-
+i – a pair (k,m) such that
+
+-
+k=0 and m is an integer
+
+-
+k=1 and m is a positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> A.quantum_onsager_pbw_generator((Integer(0),Integer(0)))
+W[1]
+>>> A.quantum_onsager_pbw_generator((Integer(0),Integer(1)))
+(q^3/(q^4-1))*W[1]*Gt[1] - q^2*W[0] + (q^2+1)*W[2]
+>>> A.quantum_onsager_pbw_generator((Integer(0),Integer(2)))
+(q^6/(q^8-2*q^4+1))*W[1]*Gt[1]^2 + (-q^5/(q^4-1))*W[0]*Gt[1]
+ + (q^3/(q^2-1))*W[1]*Gt[2] + (q^3/(q^2-1))*W[2]*Gt[1]
+ + (-q^4-q^2)*W[-1] - q^2*W[1] + (q^4+2*q^2+1)*W[3]
+>>> A.quantum_onsager_pbw_generator((Integer(0),-Integer(1)))
+W[0]
+>>> A.quantum_onsager_pbw_generator((Integer(0),-Integer(2)))
+(q/(q^4-1))*W[0]*Gt[1] + ((q^2+1)/q^2)*W[-1] - 1/q^2*W[1]
+>>> A.quantum_onsager_pbw_generator((Integer(0),-Integer(3)))
+(q^2/(q^8-2*q^4+1))*W[0]*Gt[1]^2 + (1/(q^3-q))*W[-1]*Gt[1]
+ + (1/(q^3-q))*W[0]*Gt[2] - (1/(q^5-q))*W[1]*Gt[1]
+ + ((q^4+2*q^2+1)/q^4)*W[-2] - 1/q^2*W[0] + ((-q^2-1)/q^4)*W[2]
+>>> A.quantum_onsager_pbw_generator((Integer(1),Integer(1)))
+((-q^2+1)/q^2)*W[0]*W[1] + (1/(q^3+q))*G[1] - (1/(q^3+q))*Gt[1]
+>>> A.quantum_onsager_pbw_generator((Integer(1),Integer(2)))
+-1/q*W[0]*W[1]*Gt[1] + (1/(q^6+q^4-q^2-1))*G[1]*Gt[1]
+ + ((-q^4+1)/q^4)*W[-1]*W[1] + (q^2-1)*W[0]^2
+ + ((-q^4+1)/q^2)*W[0]*W[2] + ((q^2-1)/q^4)*W[1]^2
+ - (1/(q^6+q^4-q^2-1))*Gt[1]^2 + 1/q^3*G[2] - 1/q^3*Gt[2]
+
+sigma()
+The automorphism \(\sigma\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> G = A.algebra_generators()
+>>> x = A.an_element()**Integer(2)
+>>> A.sigma(A.sigma(x)) == x
+True
+>>> A.sigma(G[Integer(1),-Integer(1)] * G[Integer(1),Integer(1)]) == A.sigma(G[Integer(1),-Integer(1)]) * A.sigma(G[Integer(1),Integer(1)])
+True
+>>> A.sigma(G[Integer(0),Integer(2)] * G[Integer(1),Integer(3)]) == A.sigma(G[Integer(0),Integer(2)]) * A.sigma(G[Integer(1),Integer(3)])
+True
+
+some_elements()
+Return some elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.AlternatingCentralExtensionQuantumOnsager(QQ)
+>>> A.some_elements()
+[W[0], W[3], W[-1], W[1], W[-2], G[1], G[2], Gt[1], Gt[2]]

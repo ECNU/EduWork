@@ -1,0 +1,222 @@
+Dual groups of Finite Multiplicative Abelian Groups
+
+The basic idea is very simple. Let G be an abelian group and \(G^*\) its dual (i.e., the group of homomorphisms from G to \(\CC^\times\)). Let \(g_j\), \(j=1,..,n\), denote generators of \(G\) - say \(g_j\) is of order \(m_j>1\). There are generators \(X_j\), \(j=1,..,n\), of \(G^*\) for which \(X_j(g_j)=\exp(2\pi i/m_j)\) and \(X_i(g_j)=1\) if \(i\not= j\). These are used to construct \(G^*\).
+
+Sage supports multiplicative abelian groups on any prescribed finite number \(n > 0\) of generators. Use AbelianGroup() function to create an abelian group, the dual_group() method to create its dual, and then the gen() and gens() methods to obtain the corresponding generators. You can print the generators as arbitrary strings using the optional names argument to the dual_group() method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(5), [Integer(2),Integer(5),Integer(7),Integer(8),Integer(9)], names='abcde')
+>>> (a, b, c, d, e) = F.gens()
+
+>>> Fd = F.dual_group(names='ABCDE')
+>>> Fd.base_ring()
+Cyclotomic Field of order 2520 and degree 576
+>>> A,B,C,D,E = Fd.gens()
+>>> A(a)
+-1
+>>> A(b), A(c), A(d), A(e)
+(1, 1, 1, 1)
+
+>>> # needs sage.rings.real_mpfr
+>>> Fd = F.dual_group(names='ABCDE', base_ring=CC)
+>>> Fd.category()
+Category of commutative groups
+>>> A,B,C,D,E = Fd.gens()
+>>> A(a)    # abs tol 1e-8
+-1.00000000000000 + 0.00000000000000*I
+>>> A(b); A(c); A(d); A(e)
+1.00000000000000
+1.00000000000000
+1.00000000000000
+1.00000000000000
+
+AUTHORS:
+
+-
+David Joyner (2006-08) (based on abelian_groups)
+
+-
+David Joyner (2006-10) modifications suggested by William Stein
+
+-
+Volker Braun (2012-11) port to new Parent base. Use tuples for immutables. Default to cyclotomic base ring.
+
+class sage.groups.abelian_gps.dual_abelian_group.DualAbelianGroup_class(G, names, base_ring)
+Bases: UniqueRepresentation, AbelianGroup
+
+Dual of abelian group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(5),[Integer(3),Integer(5),Integer(7),Integer(8),Integer(9)], names='abcde')
+>>> F.dual_group()
+Dual of Abelian Group isomorphic to Z/3Z x Z/5Z x Z/7Z x Z/8Z x Z/9Z
+over Cyclotomic Field of order 2520 and degree 576
+
+>>> F = AbelianGroup(Integer(4),[Integer(15),Integer(7),Integer(8),Integer(9)], names='abcd')
+>>> F.dual_group(base_ring=CC)                                                # needs sage.rings.real_mpfr
+Dual of Abelian Group isomorphic to Z/15Z x Z/7Z x Z/8Z x Z/9Z
+over Complex Field with 53 bits of precision
+
+Element
+alias of DualAbelianGroupElement
+
+base_ring()
+Return the scalars over which the group is dualized.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(3),[Integer(5),Integer(64),Integer(729)], names=list("abc"))
+>>> Fd = F.dual_group(base_ring=CC)
+>>> Fd.base_ring()
+Complex Field with 53 bits of precision
+
+gen(i=0)
+The \(i\)-th generator of the abelian group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(3), [Integer(1),Integer(2),Integer(3)], names='a')
+>>> Fd = F.dual_group(names='A')
+>>> Fd.gen(0)
+1
+>>> Fd.gen(1)
+A1
+>>> Fd.gens_orders()
+(1, 2, 3)
+
+gens()
+Return the generators for the group.
+
+OUTPUT: tuple of group elements generating the group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup([Integer(7),Integer(11)]).dual_group()
+>>> F.gens()
+(X0, X1)
+
+gens_orders()
+The orders of the generators of the dual group.
+
+OUTPUT: tuple of integers
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup([Integer(5)]*Integer(1000))
+>>> Fd = F.dual_group()
+>>> invs = Fd.gens_orders(); len(invs)
+1000
+
+group()
+Return the group that self is the dual of.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup(Integer(3),[Integer(5),Integer(64),Integer(729)], names=list("abc"))
+>>> Fd = F.dual_group(base_ring=CC)
+>>> Fd.group() is F
+True
+
+invariants()
+The invariants of the dual group.
+
+You should use gens_orders() instead.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup([Integer(5)]*Integer(1000))
+>>> Fd = F.dual_group()
+>>> invs = Fd.gens_orders(); len(invs)
+1000
+
+is_commutative()
+Return True since this group is commutative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AbelianGroup([Integer(2),Integer(3),Integer(9)])
+>>> Gd = G.dual_group()
+>>> Gd.is_commutative()
+True
+>>> Gd.is_abelian()
+True
+
+list()
+Return a tuple of all elements of this group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AbelianGroup([Integer(2),Integer(3)], names='ab')
+>>> Gd = G.dual_group(names='AB')
+>>> Gd.list()
+(1, B, B^2, A, A*B, A*B^2)
+
+ngens()
+The number of generators of the dual group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = AbelianGroup([Integer(7)]*Integer(100))
+>>> Fd = F.dual_group()
+>>> Fd.ngens()
+100
+
+order()
+Return the order of this group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AbelianGroup([Integer(2),Integer(3),Integer(9)])
+>>> Gd = G.dual_group()
+>>> Gd.order()
+54
+
+random_element()
+Return a random element of this dual group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AbelianGroup([Integer(2),Integer(3),Integer(9)])
+>>> Gd = G.dual_group(base_ring=CC)                                       # needs sage.rings.real_mpfr
+>>> Gd.random_element().parent() is Gd                                    # needs sage.rings.real_mpfr
+True
+
+>>> # needs sage.rings.real_mpfr
+>>> N = Integer(43)**Integer(2) - Integer(1)
+>>> G = AbelianGroup([N], names='a')
+>>> Gd = G.dual_group(names='A', base_ring=CC)
+>>> a, = G.gens()
+>>> A, = Gd.gens()
+>>> x = a**(N/Integer(4)); y = a**(N/Integer(3)); z = a**(N/Integer(14))
+>>> found = [False]*Integer(4)
+>>> while not all(found):
+...     X = A*Gd.random_element()
+...     found[len([b for b in [x,y,z] if abs(X(b)-Integer(1))>Integer(10)**(-Integer(8))])] = True

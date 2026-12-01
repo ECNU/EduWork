@@ -1,0 +1,534 @@
+Base classes for triangulations
+
+We provide (fast) cython implementations here.
+
+AUTHORS:
+
+-
+Volker Braun (2010-09-14): initial version.
+
+class sage.geometry.triangulation.base.ConnectedTriangulationsIterator
+Bases: SageObject
+
+A Python shim for the C++-class ‘triangulations’.
+
+INPUT:
+
+-
+point_configuration – a PointConfiguration
+
+-
+seed – a regular triangulation or None (default). In the latter case, a suitable triangulation is generated automatically. Otherwise, you can explicitly specify the seed triangulation as
+
+-
+A Triangulation object, or
+
+-
+an iterable of iterables specifying the vertices of the simplices, or
+
+-
+an iterable of integers, which are then considered the enumerated simplices (see simplex_to_int().
+
+-
+star – either None (default) or an integer. If an integer is passed, all returned triangulations will be star with respect to the
+
+-
+fine – boolean (default: False); whether to return only fine triangulations, that is, simplicial decompositions that make use of all the points of the configuration.
+
+OUTPUT:
+
+An iterator. The generated values are tuples of integers, which encode simplices of the triangulation. The output is a suitable input to Triangulation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([[Integer(0),Integer(0)],[Integer(0),Integer(1)],[Integer(1),Integer(0)],[Integer(1),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> from sage.geometry.triangulation.base import ConnectedTriangulationsIterator
+>>> ci = ConnectedTriangulationsIterator(p)
+>>> next(ci)
+(9, 10)
+>>> next(ci)
+(2, 3, 4, 5)
+>>> next(ci)
+(7, 8)
+>>> next(ci)
+(1, 3, 5, 7)
+>>> next(ci)
+Traceback (most recent call last):
+...
+StopIteration
+
+You can reconstruct the triangulation from the compressed output via:
+
+Python
+>>> from sage.all import *
+>>> from sage.geometry.triangulation.element import Triangulation
+>>> Triangulation((Integer(2), Integer(3), Integer(4), Integer(5)), p)
+(<0,1,3>, <0,1,4>, <0,2,3>, <0,2,4>)
+
+How to use the restrictions:
+
+Python
+>>> from sage.all import *
+>>> ci = ConnectedTriangulationsIterator(p, fine=True)
+>>> list(ci)
+[(2, 3, 4, 5), (1, 3, 5, 7)]
+>>> ci = ConnectedTriangulationsIterator(p, star=Integer(1))
+>>> list(ci)
+[(7, 8)]
+>>> ci = ConnectedTriangulationsIterator(p, star=Integer(1), fine=True)
+>>> list(ci)
+[]
+
+class sage.geometry.triangulation.base.Point
+Bases: SageObject
+
+A point of a point configuration.
+
+Note that the coordinates of the points of a point configuration are somewhat arbitrary. What counts are the abstract linear relations between the points, for example encoded by the circuits().
+
+Warning
+
+You should not create Point objects manually. The constructor of PointConfiguration_base takes care of this for you.
+
+INPUT:
+
+-
+point_configuration – PointConfiguration_base; the point configuration to which the point belongs
+
+-
+i – integer; the index of the point in the point configuration
+
+-
+projective – the projective coordinates of the point
+
+-
+affine – the affine coordinates of the point
+
+-
+reduced – the reduced (with linearities removed) coordinates of the point
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([(Integer(0),Integer(0))])
+>>> from sage.geometry.triangulation.base import Point
+>>> Point(pc, Integer(123), (Integer(0),Integer(0),Integer(1)), (Integer(0),Integer(0)), ())
+P(0, 0)
+
+affine()
+Return the affine coordinates of the point in the ambient space.
+
+OUTPUT: a tuple containing the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(10), Integer(0), Integer(1)], [Integer(10), Integer(0), Integer(0)], [Integer(10), Integer(2), Integer(3)]])
+>>> p = pc.point(Integer(2)); p
+P(10, 2, 3)
+>>> p.affine()
+(10, 2, 3)
+>>> p.projective()
+(10, 2, 3, 1)
+>>> p.reduced_affine()
+(2, 2)
+>>> p.reduced_projective()
+(2, 2, 1)
+>>> p.reduced_affine_vector()
+(2, 2)
+
+index()
+Return the index of the point in the point configuration.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(0), Integer(1)], [Integer(0), Integer(0)], [Integer(1), Integer(0)]])
+>>> p = pc.point(Integer(2)); p
+P(1, 0)
+>>> p.index()
+2
+
+point_configuration()
+Return the point configuration to which the point belongs.
+
+OUTPUT: a PointConfiguration
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([ (Integer(0),Integer(0)), (Integer(1),Integer(0)), (Integer(0),Integer(1)) ])
+>>> p = pc.point(Integer(0))
+>>> p is pc.point(Integer(0))
+True
+>>> p.point_configuration() is pc
+True
+
+projective()
+Return the projective coordinates of the point in the ambient space.
+
+OUTPUT: a tuple containing the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(10), Integer(0), Integer(1)], [Integer(10), Integer(0), Integer(0)], [Integer(10), Integer(2), Integer(3)]])
+>>> p = pc.point(Integer(2)); p
+P(10, 2, 3)
+>>> p.affine()
+(10, 2, 3)
+>>> p.projective()
+(10, 2, 3, 1)
+>>> p.reduced_affine()
+(2, 2)
+>>> p.reduced_projective()
+(2, 2, 1)
+>>> p.reduced_affine_vector()
+(2, 2)
+
+reduced_affine()
+Return the affine coordinates of the point on the hyperplane spanned by the point configuration.
+
+OUTPUT: a tuple containing the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(10), Integer(0), Integer(1)], [Integer(10), Integer(0), Integer(0)], [Integer(10), Integer(2), Integer(3)]])
+>>> p = pc.point(Integer(2)); p
+P(10, 2, 3)
+>>> p.affine()
+(10, 2, 3)
+>>> p.projective()
+(10, 2, 3, 1)
+>>> p.reduced_affine()
+(2, 2)
+>>> p.reduced_projective()
+(2, 2, 1)
+>>> p.reduced_affine_vector()
+(2, 2)
+
+reduced_affine_vector()
+Return the affine coordinates of the point on the hyperplane spanned by the point configuration.
+
+OUTPUT: a tuple containing the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(10), Integer(0), Integer(1)], [Integer(10), Integer(0), Integer(0)], [Integer(10), Integer(2), Integer(3)]])
+>>> p = pc.point(Integer(2)); p
+P(10, 2, 3)
+>>> p.affine()
+(10, 2, 3)
+>>> p.projective()
+(10, 2, 3, 1)
+>>> p.reduced_affine()
+(2, 2)
+>>> p.reduced_projective()
+(2, 2, 1)
+>>> p.reduced_affine_vector()
+(2, 2)
+
+reduced_projective()
+Return the projective coordinates of the point on the hyperplane spanned by the point configuration.
+
+OUTPUT: a tuple containing the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(10), Integer(0), Integer(1)], [Integer(10), Integer(0), Integer(0)], [Integer(10), Integer(2), Integer(3)]])
+>>> p = pc.point(Integer(2)); p
+P(10, 2, 3)
+>>> p.affine()
+(10, 2, 3)
+>>> p.projective()
+(10, 2, 3, 1)
+>>> p.reduced_affine()
+(2, 2)
+>>> p.reduced_projective()
+(2, 2, 1)
+>>> p.reduced_affine_vector()
+(2, 2)
+
+reduced_projective_vector()
+Return the affine coordinates of the point on the hyperplane spanned by the point configuration.
+
+OUTPUT: a tuple containing the coordinates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pc = PointConfiguration([[Integer(10), Integer(0), Integer(1)], [Integer(10), Integer(0), Integer(0)], [Integer(10), Integer(2), Integer(3)]])
+>>> p = pc.point(Integer(2)); p
+P(10, 2, 3)
+>>> p.affine()
+(10, 2, 3)
+>>> p.projective()
+(10, 2, 3, 1)
+>>> p.reduced_affine()
+(2, 2)
+>>> p.reduced_projective()
+(2, 2, 1)
+>>> p.reduced_affine_vector()
+(2, 2)
+>>> type(p.reduced_affine_vector())
+<class 'sage.modules.vector_rational_dense.Vector_rational_dense'>
+
+class sage.geometry.triangulation.base.PointConfiguration_base
+Bases: Parent
+
+The cython abstract base class for PointConfiguration.
+
+Warning
+
+You should not instantiate this base class, but only its derived class PointConfiguration.
+
+ambient_dim()
+Return the dimension of the ambient space of the point configuration.
+
+See also dimension()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([[Integer(0),Integer(0),Integer(0)]])
+>>> p.ambient_dim()
+3
+>>> p.dim()
+0
+
+base_ring()
+Return the base ring, that is, the ring containing the coordinates of the points.
+
+OUTPUT: a ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([(Integer(0),Integer(0))])
+>>> p.base_ring()
+Integer Ring
+
+>>> p = PointConfiguration([(Integer(1)/Integer(2),Integer(3))])
+>>> p.base_ring()
+Rational Field
+
+>>> p = PointConfiguration([(RealNumber('0.2'), Integer(5))])
+>>> p.base_ring()
+Real Field with 53 bits of precision
+
+dim()
+Return the actual dimension of the point configuration.
+
+See also ambient_dim()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([[Integer(0),Integer(0),Integer(0)]])
+>>> p.ambient_dim()
+3
+>>> p.dim()
+0
+
+int_to_simplex(s)
+Reverse the enumeration of possible simplices in simplex_to_int().
+
+The enumeration is compatible with [PUNTOS].
+
+INPUT:
+
+-
+s – integer that uniquely specifies a simplex
+
+OUTPUT:
+
+An ordered tuple consisting of the indices of the vertices of the simplex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> U=matrix([
+...    [ Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(2), Integer(4),-Integer(1), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(0)],
+...    [ Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0),-Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)],
+...    [ Integer(0), Integer(2), Integer(0), Integer(0), Integer(0), Integer(0),-Integer(1), Integer(0), Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(1)],
+...    [ Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(0),-Integer(2), Integer(1), Integer(0), Integer(0),-Integer(1), Integer(1), Integer(1)],
+...    [ Integer(0), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0),-Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)]
+... ])
+>>> pc = PointConfiguration(U.columns())
+>>> pc.simplex_to_int([Integer(1),Integer(3),Integer(4),Integer(7),Integer(10),Integer(13)])
+1678
+>>> pc.int_to_simplex(Integer(1678))
+(1, 3, 4, 7, 10, 13)
+
+is_affine()
+Return whether the configuration is defined by affine points.
+
+OUTPUT: boolean; if true, the homogeneous coordinates all have \(1\) as their last entry
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([(RealNumber('0.2'), Integer(5)), (Integer(3), RealNumber('0.1'))])
+>>> p.is_affine()
+True
+
+>>> p = PointConfiguration([(RealNumber('0.2'), Integer(5), Integer(1)), (Integer(3), RealNumber('0.1'), Integer(1))], projective=True)
+>>> p.is_affine()
+False
+
+n_points()
+Return the number of points.
+
+Same as len(self).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([[Integer(0),Integer(0)],[Integer(0),Integer(1)],[Integer(1),Integer(0)],[Integer(1),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> p
+A point configuration in affine 2-space over Integer Ring
+consisting of 5 points. The triangulations of this point
+configuration are assumed to be connected, not necessarily
+fine, not necessarily regular.
+>>> len(p)
+5
+>>> p.n_points()
+5
+
+point(i)
+Return the \(i\)-th point of the configuration.
+
+Same as __getitem__()
+
+INPUT:
+
+-
+i – integer
+
+OUTPUT: a point of the point configuration
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pconfig = PointConfiguration([[Integer(0),Integer(0)],[Integer(0),Integer(1)],[Integer(1),Integer(0)],[Integer(1),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> list(pconfig)
+[P(0, 0), P(0, 1), P(1, 0), P(1, 1), P(-1, -1)]
+>>> [ p for p in pconfig.points() ]
+[P(0, 0), P(0, 1), P(1, 0), P(1, 1), P(-1, -1)]
+>>> pconfig.point(Integer(0))
+P(0, 0)
+>>> pconfig[Integer(0)]
+P(0, 0)
+>>> pconfig.point(Integer(1))
+P(0, 1)
+>>> pconfig.point( pconfig.n_points()-Integer(1) )
+P(-1, -1)
+
+points()
+Return a list of the points.
+
+OUTPUT:
+
+A list of the points. See also the __iter__() method, which returns the corresponding generator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pconfig = PointConfiguration([[Integer(0),Integer(0)],[Integer(0),Integer(1)],[Integer(1),Integer(0)],[Integer(1),Integer(1)],[-Integer(1),-Integer(1)]])
+>>> list(pconfig)
+[P(0, 0), P(0, 1), P(1, 0), P(1, 1), P(-1, -1)]
+>>> [ p for p in pconfig.points() ]
+[P(0, 0), P(0, 1), P(1, 0), P(1, 1), P(-1, -1)]
+>>> pconfig.point(Integer(0))
+P(0, 0)
+>>> pconfig.point(Integer(1))
+P(0, 1)
+>>> pconfig.point( pconfig.n_points()-Integer(1) )
+P(-1, -1)
+
+reduced_affine_vector_space()
+Return the vector space that contains the affine points.
+
+OUTPUT: a vector space over the fraction field of base_ring()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([[Integer(0),Integer(0),Integer(0)], [Integer(1),Integer(2),Integer(3)]])
+>>> p.base_ring()
+Integer Ring
+>>> p.reduced_affine_vector_space()
+Vector space of dimension 1 over Rational Field
+>>> p.reduced_projective_vector_space()
+Vector space of dimension 2 over Rational Field
+
+reduced_projective_vector_space()
+Return the vector space that is spanned by the homogeneous coordinates.
+
+OUTPUT: a vector space over the fraction field of base_ring()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = PointConfiguration([[Integer(0),Integer(0),Integer(0)], [Integer(1),Integer(2),Integer(3)]])
+>>> p.base_ring()
+Integer Ring
+>>> p.reduced_affine_vector_space()
+Vector space of dimension 1 over Rational Field
+>>> p.reduced_projective_vector_space()
+Vector space of dimension 2 over Rational Field
+
+simplex_to_int(simplex)
+Return an integer that uniquely identifies the given simplex.
+
+See also the inverse method int_to_simplex().
+
+The enumeration is compatible with [PUNTOS].
+
+INPUT:
+
+-
+simplex – iterable, for example a list. The elements are the vertex indices of the simplex
+
+OUTPUT: integer that uniquely specifies the simplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> U=matrix([
+...    [ Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(2), Integer(4),-Integer(1), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(0)],
+...    [ Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(0),-Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)],
+...    [ Integer(0), Integer(2), Integer(0), Integer(0), Integer(0), Integer(0),-Integer(1), Integer(0), Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(1)],
+...    [ Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(0),-Integer(2), Integer(1), Integer(0), Integer(0),-Integer(1), Integer(1), Integer(1)],
+...    [ Integer(0), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0),-Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)]
+... ])
+>>> pc = PointConfiguration(U.columns())
+>>> pc.simplex_to_int([Integer(1),Integer(3),Integer(4),Integer(7),Integer(10),Integer(13)])
+1678
+>>> pc.int_to_simplex(Integer(1678))
+(1, 3, 4, 7, 10, 13)

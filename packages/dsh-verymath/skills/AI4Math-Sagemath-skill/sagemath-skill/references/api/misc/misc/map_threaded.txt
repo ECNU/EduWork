@@ -1,0 +1,31 @@
+Threaded map function
+
+sage.misc.map_threaded.map_threaded(function, sequence)
+Apply the function to the elements in the sequence by threading recursively through all sub-sequences in the sequence.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> map_threaded(log, [[Integer(1),Integer(2)], [Integer(3),e]])
+[[0, log(2)], [log(3), 1]]
+>>> map_threaded(log, [(Integer(1),Integer(2)), (Integer(3),e)])
+[[0, log(2)], [log(3), 1]]
+>>> map_threaded(N, [[Integer(1),Integer(2)], [Integer(3),e]])
+[[1.00000000000000, 2.00000000000000], [3.00000000000000, 2.71828182845905]]
+>>> map_threaded((x**Integer(2)).function(x), [[Integer(1),Integer(2),Integer(3),Integer(5)], [Integer(2),Integer(10)]])
+[[1, 4, 9, 25], [4, 100]]
+
+map_threaded also works on any object with an apply_map method, e.g., on matrices:
+
+Python
+>>> from sage.all import *
+>>> map_threaded(lambda x: x**Integer(2), matrix([[Integer(1),Integer(2)], [Integer(3),Integer(4)]]))                       # needs sage.modules
+[ 1  4]
+[ 9 16]
+
+AUTHORS:
+
+-
+William Stein (2007-12); based on feedback from Peter Doyle.

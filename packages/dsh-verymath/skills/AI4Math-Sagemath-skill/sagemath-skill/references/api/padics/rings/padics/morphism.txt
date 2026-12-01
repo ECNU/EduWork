@@ -1,0 +1,76 @@
+Frobenius endomorphisms on \(p\)-adic fields
+
+class sage.rings.padics.morphism.FrobeniusEndomorphism_padics
+Bases: RingHomomorphism
+
+A class implementing Frobenius endomorphisms on \(p\)-adic fields.
+
+is_identity()
+Return True if this morphism is the identity morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qq(Integer(5)**Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> Frob = K.frobenius_endomorphism()
+>>> Frob.is_identity()
+False
+>>> (Frob**Integer(3)).is_identity()
+True
+
+is_injective()
+Return True since any power of the Frobenius endomorphism over an unramified \(p\)-adic field is always injective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qq(Integer(5)**Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> Frob = K.frobenius_endomorphism()
+>>> Frob.is_injective()
+True
+
+is_surjective()
+Return True since any power of the Frobenius endomorphism over an unramified \(p\)-adic field is always surjective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qq(Integer(5)**Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> Frob = K.frobenius_endomorphism()
+>>> Frob.is_surjective()
+True
+
+order()
+Return the order of this endomorphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qq(Integer(5)**Integer(12), names=('a',)); (a,) = K._first_ngens(1)
+>>> Frob = K.frobenius_endomorphism()
+>>> Frob.order()
+12
+>>> (Frob**Integer(2)).order()
+6
+>>> (Frob**Integer(9)).order()
+4
+
+power()
+Return the smallest integer \(n\) such that this endomorphism is the \(n\)-th power of the absolute (arithmetic) Frobenius.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qq(Integer(5)**Integer(12), names=('a',)); (a,) = K._first_ngens(1)
+>>> Frob = K.frobenius_endomorphism()
+>>> Frob.power()
+1
+>>> (Frob**Integer(9)).power()
+9
+>>> (Frob**Integer(13)).power()
+1

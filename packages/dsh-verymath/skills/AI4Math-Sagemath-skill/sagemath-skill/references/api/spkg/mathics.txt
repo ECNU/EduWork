@@ -1,0 +1,67 @@
+mathics: General-purpose computer algebra system
+
+Description
+
+General-purpose computer algebra system
+
+License
+
+GPL
+
+Upstream Contact
+
+https://pypi.org/project/Mathics3/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+charset_normalizer: The Real First Universal Charset Detector. Open, modern and actively maintained alternative to Chardet.
+
+-
+dateutil: Extensions to the standard Python module datetime
+
+-
+mpmath: Pure Python library for multiprecision floating-point arithmetic
+
+-
+numpy: Package for scientific computing with Python
+
+-
+pillow: Python Imaging Library
+
+-
+pyyaml: YAML parser and emitter for Python
+
+-
+requests: An HTTP library for Python
+
+-
+sympy: Python library for symbolic mathematics
+
+-
+typing_extensions: Backported and Experimental Type Hints for Python 3.8+
+
+Version Information
+
+requirements.txt:
+
+Mathics3 @ git+https://github.com/Mathics3/mathics-core
+mathics-scanner @ git+https://github.com/Mathics3/mathics-scanner
+-c ${SAGE_VENV}/var/lib/sage/scripts/numpy/spkg-requirements.txt
+
+Equivalent System Packages
+
+conda-forge
+$ conda install mathics3
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

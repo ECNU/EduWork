@@ -1,0 +1,65 @@
+4ti2: Algebraic, geometric and combinatorial problems on linear spaces
+
+Description
+
+A software package for algebraic, geometric and combinatorial problems on linear spaces. Available at https://4ti2.github.io/.
+
+License
+
+4ti2 is released under a GPL v2 license.
+
+Upstream Contact
+
+-
+https://4ti2.github.io/
+
+-
+Raymond Hemmecke, TU Munich, Germany
+
+-
+Matthias Köppe, UC Davis, CA, USA
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+glpk: GNU Linear Programming Kit
+
+Version Information
+
+package-version.txt:
+
+1.6.10
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S 4ti2
+
+conda-forge
+$ conda install 4ti2
+
+Debian/Ubuntu
+$ sudo apt-get install 4ti2
+
+Fedora/Redhat/CentOS
+$ sudo dnf install 4ti2 4ti2-devel
+
+FreeBSD
+$ sudo pkg install math/4ti2
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/4ti2
+
+openSUSE
+$ sudo zypper install 4ti2 4ti2-devel
+
+See https://repology.org/project/4ti2/versions
+
+If the system package is installed, ./configure will check if it can be used.

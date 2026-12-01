@@ -1,0 +1,290 @@
+Quiver Paths
+
+sage.quivers.paths.NewQuiverPath(Q, start, end, biseq_data)
+Return a new quiver path for given defining data.
+
+INPUT:
+
+-
+Q – the path semigroup of a quiver
+
+-
+start – integer; the label of the startpoint
+
+-
+end – integer; the label of the endpoint
+
+-
+biseq_data – tuple formed by
+
+-
+a string, encoding a bitmap representing the path as integer at base \(32\)
+
+-
+the number of bits used to store the path
+
+-
+the number of bits used to store a single item
+
+-
+the number of items in the path
+
+class sage.quivers.paths.QuiverPath
+Bases: MonoidElement
+
+Class for paths in a quiver.
+
+A path is given by two vertices, start and end, and a finite (possibly empty) list of edges \(e_1, e_2, \ldots, e_n\) such that the initial vertex of \(e_1\) is start, the final vertex of \(e_i\) is the initial vertex of \(e_{i+1}\), and the final vertex of \(e_n\) is end. In the case where no edges are specified, we must have start=end and the path is called the trivial path at the given vertex.
+
+Note
+
+Do not use this constructor directly! Instead, pass the input to the path semigroup that shall be the parent of this path.
+
+EXAMPLES:
+
+Specify a path by giving a list of edges:
+
+Python
+>>> from sage.all import *
+>>> Q = DiGraph({Integer(1):{Integer(2):['a','d'], Integer(3):['e']}, Integer(2):{Integer(3):['b']}, Integer(3):{Integer(1):['f'], Integer(4):['c']}})
+>>> F = Q.path_semigroup()
+>>> p = F([(Integer(1), Integer(2), 'a'), (Integer(2), Integer(3), 'b')])
+>>> p
+a*b
+
+Paths are not unique, but different representations of “the same” path yield equal paths:
+
+Python
+>>> from sage.all import *
+>>> q = F([(Integer(1), Integer(1))]) * F([(Integer(1), Integer(2), 'a'), (Integer(2), Integer(3), 'b')]) * F([(Integer(3), Integer(3))])
+>>> p is q
+False
+>>> p == q
+True
+
+The * operator is concatenation of paths. If the two paths do not compose, its result is None:
+
+Python
+>>> from sage.all import *
+>>> print(p*q)
+None
+>>> p*F([(Integer(3), Integer(4), 'c')])
+a*b*c
+>>> F([(Integer(2),Integer(3),'b'), (Integer(3),Integer(1),'f')])*p
+b*f*a*b
+
+The length of a path is the number of edges in that path. Trivial paths are therefore length-\(0\):
+
+Python
+>>> from sage.all import *
+>>> len(p)
+2
+>>> triv = F([(Integer(1), Integer(1))])
+>>> len(triv)
+0
+
+List index and slice notation can be used to access the edges in a path. QuiverPaths can also be iterated over. Trivial paths have no elements:
+
+Python
+>>> from sage.all import *
+>>> for x in p: print(x)
+(1, 2, 'a')
+(2, 3, 'b')
+>>> list(triv)
+[]
+
+There are methods giving the initial and terminal vertex of a path:
+
+Python
+>>> from sage.all import *
+>>> p.initial_vertex()
+1
+>>> p.terminal_vertex()
+3
+
+complement(subpath)
+Return a pair (a,b) of paths s.t. self=a*subpath*b, or (None,None) if subpath is not a subpath of this path.
+
+Note
+
+a is chosen of minimal length.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = DiGraph({Integer(1):{Integer(1):['a','b','c','d']}}).path_semigroup()
+>>> S.inject_variables()
+Defining e_1, a, b, c, d
+>>> (b*c*a*d*b*a*d*d).complement(a*d)
+(b*c, b*a*d*d)
+>>> (b*c*a*d*b).complement(a*c)
+(None, None)
+
+degree()
+Return the length of the path.
+
+length() and degree() are aliases
+
+gcd(P)
+Greatest common divisor of two quiver paths, with co-factors.
+
+For paths, by “greatest common divisor”, we mean the largest terminal segment of the first path that is an initial segment of the second path.
+
+INPUT:
+
+-
+P – a QuiverPath
+
+OUTPUT:
+
+-
+QuiverPath`s``(C1,G,C2)` such that self=C1*G and P=G*C2, or
+
+-
+(None,None,None), if the paths do not overlap (or belong to different quivers).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = DiGraph({Integer(1):{Integer(2):['a']}, Integer(2):{Integer(1):['b'], Integer(3):['c']}, Integer(3):{Integer(1):['d']}}).path_semigroup()
+>>> p1 = Q(['c','d','a','b','a','c','d'])
+>>> p1
+c*d*a*b*a*c*d
+>>> p2 = Q(['a','b','a','c','d','a','c','d','a','b'])
+>>> p2
+a*b*a*c*d*a*c*d*a*b
+>>> S1, G, S2 = p1.gcd(p2)
+>>> S1, G, S2
+(c*d, a*b*a*c*d, a*c*d*a*b)
+>>> S1*G == p1
+True
+>>> G*S2 == p2
+True
+>>> p2.gcd(p1)
+(a*b*a*c*d*a, c*d*a*b, a*c*d)
+
+We test that a full overlap is detected:
+
+Python
+>>> from sage.all import *
+>>> p2.gcd(p2)
+(e_1, a*b*a*c*d*a*c*d*a*b, e_1)
+
+The absence of an overlap is detected:
+
+Python
+>>> from sage.all import *
+>>> p2[Integer(2):-Integer(1)]
+a*c*d*a*c*d*a
+>>> p2[Integer(1):]
+b*a*c*d*a*c*d*a*b
+>>> print(p2[Integer(2):-Integer(1)].gcd(p2[Integer(1):]))
+(None, None, None)
+
+has_prefix(subpath)
+Tells whether this path starts with a given sub-path.
+
+INPUT:
+
+-
+subpath – a path in the same path semigroup as this path
+
+OUTPUT: 0 or 1, which stands for False resp. True
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = DiGraph({Integer(0):{Integer(1):['a'], Integer(2):['b']}, Integer(1):{Integer(0):['c'], Integer(1):['d']}, Integer(2):{Integer(0):['e'],Integer(2):['f']}}).path_semigroup()
+>>> S.inject_variables()
+Defining e_0, e_1, e_2, a, b, c, d, e, f
+>>> (c*b*e*a).has_prefix(b*e)
+0
+>>> (c*b*e*a).has_prefix(c*b)
+1
+>>> (c*b*e*a).has_prefix(e_1)
+1
+>>> (c*b*e*a).has_prefix(e_2)
+0
+
+has_subpath(subpath)
+Tells whether this path contains a given sub-path.
+
+INPUT:
+
+-
+subpath – a path of positive length in the same path semigroup as this path
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = DiGraph({Integer(0):{Integer(1):['a'], Integer(2):['b']}, Integer(1):{Integer(0):['c'], Integer(1):['d']}, Integer(2):{Integer(0):['e'],Integer(2):['f']}}).path_semigroup()
+>>> S.inject_variables()
+Defining e_0, e_1, e_2, a, b, c, d, e, f
+>>> (c*b*e*a).has_subpath(b*e)
+1
+>>> (c*b*e*a).has_subpath(b*f)
+0
+>>> (c*b*e*a).has_subpath(e_1)
+Traceback (most recent call last):
+...
+ValueError: we only consider sub-paths of positive length
+>>> (c*b*e*a).has_subpath(None)
+Traceback (most recent call last):
+...
+ValueError: the given sub-path is empty
+
+initial_vertex()
+Return the initial vertex of the path.
+
+OUTPUT: integer; the label of the initial vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = DiGraph({Integer(1):{Integer(2):['a']}, Integer(2):{Integer(3):['b']}}).path_semigroup()
+>>> y = Q([(Integer(1), Integer(2), 'a'), (Integer(2), Integer(3), 'b')])
+>>> y.initial_vertex()
+1
+
+length()
+Return the length of the path.
+
+length() and degree() are aliases
+
+reversal()
+Return the path along the same edges in reverse order in the opposite quiver.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = DiGraph({Integer(1):{Integer(2):['a']}, Integer(2):{Integer(3):['b']}, Integer(3):{Integer(4):['c'], Integer(1):['d']}}).path_semigroup()
+>>> p = Q([(Integer(1), Integer(2), 'a'), (Integer(2), Integer(3), 'b'), (Integer(3), Integer(1), 'd'), (Integer(1), Integer(2), 'a'), (Integer(2), Integer(3), 'b'), (Integer(3), Integer(4), 'c')])
+>>> p
+a*b*d*a*b*c
+>>> p.reversal()
+c*b*a*d*b*a
+>>> e = Q.idempotents()[Integer(0)]
+>>> e
+e_1
+>>> e.reversal()
+e_1
+
+terminal_vertex()
+Return the terminal vertex of the path.
+
+OUTPUT: integer; the label of the terminal vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = DiGraph({Integer(1):{Integer(2):['a']}, Integer(2):{Integer(3):['b']}}).path_semigroup()
+>>> y = Q([(Integer(1), Integer(2), 'a'), (Integer(2), Integer(3), 'b')])
+>>> y.terminal_vertex()
+3

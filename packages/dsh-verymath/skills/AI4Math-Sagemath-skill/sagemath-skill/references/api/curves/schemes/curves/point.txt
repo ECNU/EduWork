@@ -1,0 +1,398 @@
+Rational points of curves
+
+We can create points on projective curves:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(QQ, Integer(3), names=('x', 'y', 'z', 'w',)); (x, y, z, w,) = P._first_ngens(4)
+>>> C = Curve([x**Integer(3) - Integer(2)*x*z**Integer(2) - y**Integer(3), z**Integer(3) - w**Integer(3) - x*y*z], P)
+>>> Q = C([Integer(1),Integer(1),Integer(0),Integer(0)])
+>>> Q.parent()
+Set of rational points of Projective Curve over Rational Field
+ defined by x^3 - y^3 - 2*x*z^2, -x*y*z + z^3 - w^3
+
+or on affine curves:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(GF(Integer(23)), Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve([y - y**Integer(4) + Integer(17)*x**Integer(2) - Integer(2)*x + Integer(22)], A)
+>>> Q = C([Integer(22),Integer(21)])
+>>> Q.parent()
+Set of rational points of Affine Plane Curve over Finite Field of size 23
+ defined by -y^4 - 6*x^2 - 2*x + y - 1
+
+AUTHORS:
+
+-
+Grayson Jorgenson (2016-6): initial version
+
+class sage.schemes.curves.point.AffineCurvePoint_field(X, v, check=True)
+Bases: SchemeMorphism_point_affine_field
+
+is_singular()
+Return whether this point is a singular point of the affine curve it is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.number_field
+>>> K = QuadraticField(-Integer(1))
+>>> A = AffineSpace(K, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> C = Curve([(x**Integer(4) + Integer(2)*z + Integer(2))*y, z - y + Integer(1)])
+>>> Q1 = C([Integer(0),Integer(0),-Integer(1)])
+>>> Q1.is_singular()
+True
+>>> Q2 = C([-K.gen(),Integer(0),-Integer(1)])
+>>> Q2.is_singular()
+False
+
+class sage.schemes.curves.point.AffinePlaneCurvePoint_field(X, v, check=True)
+Bases: AffineCurvePoint_field
+
+Point of an affine plane curve over a field.
+
+is_ordinary_singularity()
+Return whether this point is an ordinary singularity of the affine plane curve it is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = A.curve([x**Integer(5) - x**Integer(3)*y**Integer(2) + Integer(5)*x**Integer(4) - x**Integer(3)*y - Integer(3)*x**Integer(2)*y**Integer(2) +
+... x*y**Integer(3) + Integer(10)*x**Integer(3) - Integer(3)*x**Integer(2)*y - Integer(3)*x*y**Integer(2) + y**Integer(3) + Integer(10)*x**Integer(2) - Integer(3)*x*y - y**Integer(2) +
+... Integer(5)*x - y + Integer(1)])
+>>> Q = C([-Integer(1),Integer(0)])
+>>> Q.is_ordinary_singularity()
+True
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(GF(Integer(7)), Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = A.curve([y**Integer(2) - x**Integer(7) - Integer(6)*x**Integer(3)])
+>>> Q = C([Integer(0),Integer(0)])
+>>> Q.is_ordinary_singularity()
+False
+
+is_transverse(D)
+Return whether the intersection of the curve D at this point with the curve this point is on is transverse or not.
+
+INPUT:
+
+-
+D – a curve in the same ambient space as the curve this point is on
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve([y - x**Integer(2)], A)
+>>> D = Curve([y], A)
+>>> Q = C([Integer(0),Integer(0)])
+>>> Q.is_transverse(D)
+False
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.number_field
+>>> R = QQ['a']; (a,) = R._first_ngens(1)
+>>> K = NumberField(a**Integer(2) - Integer(2), names=('b',)); (b,) = K._first_ngens(1)
+>>> A = AffineSpace(K, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve([y**Integer(2) + x**Integer(2) - Integer(1)], A)
+>>> D = Curve([y - x], A)
+>>> Q = C([-Integer(1)/Integer(2)*b, -Integer(1)/Integer(2)*b])
+>>> Q.is_transverse(D)
+True
+
+multiplicity()
+Return the multiplicity of this point with respect to the affine curve it is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = A.curve([Integer(2)*x**Integer(7) - Integer(3)*x**Integer(6)*y + x**Integer(5)*y**Integer(2) + Integer(31)*x**Integer(6) - Integer(40)*x**Integer(5)*y +
+... Integer(13)*x**Integer(4)*y**Integer(2) - x**Integer(3)*y**Integer(3) + Integer(207)*x**Integer(5) - Integer(228)*x**Integer(4)*y + Integer(70)*x**Integer(3)*y**Integer(2) - Integer(7)*x**Integer(2)*y**Integer(3)
+... + Integer(775)*x**Integer(4) - Integer(713)*x**Integer(3)*y + Integer(193)*x**Integer(2)*y**Integer(2) - Integer(19)*x*y**Integer(3) + y**Integer(4) + Integer(1764)*x**Integer(3) -
+... Integer(1293)*x**Integer(2)*y + Integer(277)*x*y**Integer(2) - Integer(22)*y**Integer(3) + Integer(2451)*x**Integer(2) - Integer(1297)*x*y + Integer(172)*y**Integer(2) +
+... Integer(1935)*x - Integer(570)*y + Integer(675)])
+>>> Q = C([-Integer(2),Integer(1)])
+>>> Q.multiplicity()
+4
+
+tangents()
+Return the tangents at this point of the affine plane curve this point is on.
+
+OUTPUT: list of polynomials in the coordinate ring of the ambient space of the curve this point is on
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = A.curve([x**Integer(5) - x**Integer(3)*y**Integer(2) + Integer(5)*x**Integer(4) - x**Integer(3)*y - Integer(3)*x**Integer(2)*y**Integer(2) +
+... x*y**Integer(3) + Integer(10)*x**Integer(3) - Integer(3)*x**Integer(2)*y - Integer(3)*x*y**Integer(2) + y**Integer(3) + Integer(10)*x**Integer(2) - Integer(3)*x*y - y**Integer(2) +
+... Integer(5)*x - y + Integer(1)])
+>>> Q = C([-Integer(1),Integer(0)])
+>>> Q.tangents()
+[y, x - y + 1, x + 1, x + y + 1]
+
+class sage.schemes.curves.point.AffinePlaneCurvePoint_finite_field(X, v, check=True)
+Bases: AffinePlaneCurvePoint_field, SchemeMorphism_point_affine_finite_field
+
+Point of an affine plane curve over a finite field.
+
+class sage.schemes.curves.point.IntegralAffineCurvePoint(X, v, check=True)
+Bases: AffineCurvePoint_field
+
+Point of an integral affine curve.
+
+closed_point()
+Return the closed point that corresponds to this rational point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.finite_rings
+>>> A = AffineSpace(GF(Integer(8)), Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve(x**Integer(5) + y**Integer(5) + x*y + Integer(1))
+>>> p = C([Integer(1),Integer(1)])
+>>> p.closed_point()
+Point (x + 1, y + 1)
+
+place()
+Return a place on this point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(GF(Integer(2)), Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve(x**Integer(5) + y**Integer(5) + x*y + Integer(1))
+>>> p = C(-Integer(1),-Integer(1))
+>>> p
+(1, 1)
+>>> p.closed_point()
+Point (x + 1, y + 1)
+>>> _.place()
+Place (x + 1, (1/(x^5 + 1))*y^4 + ((x^5 + x^4 + 1)/(x^5 + 1))*y^3
+              + ((x^5 + x^3 + 1)/(x^5 + 1))*y^2 + (x^2/(x^5 + 1))*y)
+
+places()
+Return all places on this point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(GF(Integer(2)), Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> C = Curve(x**Integer(5) + y**Integer(5) + x*y + Integer(1))
+>>> p = C(-Integer(1),-Integer(1))
+>>> p
+(1, 1)
+>>> p.closed_point()
+Point (x + 1, y + 1)
+>>> _.places()
+[Place (x + 1, (1/(x^5 + 1))*y^4 + ((x^5 + x^4 + 1)/(x^5 + 1))*y^3
+               + ((x^5 + x^3 + 1)/(x^5 + 1))*y^2 + (x^2/(x^5 + 1))*y),
+ Place (x + 1, (1/(x^5 + 1))*y^4 + ((x^5 + x^4 + 1)/(x^5 + 1))*y^3
+               + (x^3/(x^5 + 1))*y^2 + (x^2/(x^5 + 1))*y + x + 1)]
+
+class sage.schemes.curves.point.IntegralAffineCurvePoint_finite_field(X, v, check=True)
+Bases: IntegralAffineCurvePoint
+
+Point of an integral affine curve over a finite field.
+
+class sage.schemes.curves.point.IntegralAffinePlaneCurvePoint(X, v, check=True)
+Bases: IntegralAffineCurvePoint, AffinePlaneCurvePoint_field
+
+Point of an integral affine plane curve.
+
+class sage.schemes.curves.point.IntegralAffinePlaneCurvePoint_finite_field(X, v, check=True)
+Bases: AffinePlaneCurvePoint_finite_field, IntegralAffineCurvePoint_finite_field
+
+Point of an integral affine plane curve over a finite field.
+
+class sage.schemes.curves.point.IntegralProjectiveCurvePoint(X, v, check=True)
+Bases: ProjectiveCurvePoint_field
+
+closed_point()
+Return the closed point corresponding to this rational point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(GF(Integer(17)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([x**Integer(4) - Integer(16)*y**Integer(3)*z], P)
+>>> C.singular_points()
+[(0 : 0 : 1)]
+>>> p = _[Integer(0)]
+>>> p.closed_point()
+Point (x, y)
+
+place()
+Return a place on this point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(GF(Integer(17)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([x**Integer(4) - Integer(16)*y**Integer(3)*z], P)
+>>> C.singular_points()
+[(0 : 0 : 1)]
+>>> p = _[Integer(0)]
+>>> p.place()
+Place (y)
+
+places()
+Return all places on this point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(GF(Integer(17)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([x**Integer(4) - Integer(16)*y**Integer(3)*z], P)
+>>> C.singular_points()
+[(0 : 0 : 1)]
+>>> p = _[Integer(0)]
+>>> p.places()
+[Place (y)]
+
+class sage.schemes.curves.point.IntegralProjectiveCurvePoint_finite_field(X, v, check=True)
+Bases: IntegralProjectiveCurvePoint
+
+Point of an integral projective curve over a finite field.
+
+class sage.schemes.curves.point.IntegralProjectivePlaneCurvePoint(X, v, check=True)
+Bases: IntegralProjectiveCurvePoint, ProjectivePlaneCurvePoint_field
+
+Point of an integral projective plane curve over a field.
+
+class sage.schemes.curves.point.IntegralProjectivePlaneCurvePoint_finite_field(X, v, check=True)
+Bases: ProjectivePlaneCurvePoint_finite_field, IntegralProjectiveCurvePoint_finite_field
+
+Point of an integral projective plane curve over a finite field.
+
+class sage.schemes.curves.point.ProjectiveCurvePoint_field(X, v, check=True)
+Bases: SchemeMorphism_point_projective_field
+
+Point of a projective curve over a field.
+
+is_singular()
+Return whether this point is a singular point of the projective curve it is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(QQ, Integer(3), names=('x', 'y', 'z', 'w',)); (x, y, z, w,) = P._first_ngens(4)
+>>> C = Curve([x**Integer(2) - y**Integer(2), z - w], P)
+>>> Q1 = C([Integer(0),Integer(0),Integer(1),Integer(1)])
+>>> Q1.is_singular()
+True
+>>> Q2 = C([Integer(1),Integer(1),Integer(1),Integer(1)])
+>>> Q2.is_singular()
+False
+
+class sage.schemes.curves.point.ProjectivePlaneCurvePoint_field(X, v, check=True)
+Bases: ProjectiveCurvePoint_field
+
+Point of a projective plane curve over a field.
+
+is_ordinary_singularity()
+Return whether this point is an ordinary singularity of the projective plane curve it is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(QQ, Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([z**Integer(6) - x**Integer(6) - x**Integer(3)*z**Integer(3) - x**Integer(3)*y**Integer(3)])
+>>> Q = C([Integer(0),Integer(1),Integer(0)])
+>>> Q.is_ordinary_singularity()
+False
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.number_field
+>>> R = QQ['a']; (a,) = R._first_ngens(1)
+>>> K = NumberField(a**Integer(2) - Integer(3), names=('b',)); (b,) = K._first_ngens(1)
+>>> P = ProjectiveSpace(K, Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = P.curve([x**Integer(2)*y**Integer(3)*z**Integer(4) - y**Integer(6)*z**Integer(3) - Integer(4)*x**Integer(2)*y**Integer(4)*z**Integer(3) -
+... Integer(4)*x**Integer(4)*y**Integer(2)*z**Integer(3) + Integer(3)*y**Integer(7)*z**Integer(2) + Integer(10)*x**Integer(2)*y**Integer(5)*z**Integer(2) + Integer(9)*x**Integer(4)*y**Integer(3)*z**Integer(2) +
+... Integer(5)*x**Integer(6)*y*z**Integer(2) - Integer(3)*y**Integer(8)*z - Integer(9)*x**Integer(2)*y**Integer(6)*z - Integer(11)*x**Integer(4)*y**Integer(4)*z - Integer(7)*x**Integer(6)*y**Integer(2)*z -
+... Integer(2)*x**Integer(8)*z + y**Integer(9) + Integer(2)*x**Integer(2)*y**Integer(7) + Integer(3)*x**Integer(4)*y**Integer(5) + Integer(4)*x**Integer(6)*y**Integer(3) + Integer(2)*x**Integer(8)*y])
+>>> Q = C([-Integer(1)/Integer(2), Integer(1)/Integer(2), Integer(1)])
+>>> Q.is_ordinary_singularity()
+True
+
+is_transverse(D)
+Return whether the intersection of the curve D at this point with the curve this point is on is transverse or not.
+
+INPUT:
+
+-
+D – a curve in the same ambient space as the curve this point is on
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(QQ, Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([x**Integer(2) - Integer(2)*y**Integer(2) - Integer(2)*z**Integer(2)], P)
+>>> D = Curve([y - z], P)
+>>> Q = C([Integer(2),Integer(1),Integer(1)])
+>>> Q.is_transverse(D)
+True
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(GF(Integer(17)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([x**Integer(4) - Integer(16)*y**Integer(3)*z], P)
+>>> D = Curve([y**Integer(2) - z*x], P)
+>>> Q = C([Integer(0),Integer(0),Integer(1)])
+>>> Q.is_transverse(D)
+False
+
+multiplicity()
+Return the multiplicity of this point with respect to the projective curve it is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(GF(Integer(17)), Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([y**Integer(3)*z - Integer(16)*x**Integer(4)], P)
+>>> Q = C([Integer(0),Integer(0),Integer(1)])
+>>> Q.multiplicity()
+3
+
+tangents()
+Return the tangents at this point of the projective plane curve this point is on.
+
+OUTPUT:
+
+A list of polynomials in the coordinate ring of the ambient space of the curve this point is on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(QQ, Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> C = Curve([y**Integer(2)*z**Integer(3) - x**Integer(5) + Integer(18)*y*x*z**Integer(3)])
+>>> Q = C([Integer(0),Integer(0),Integer(1)])
+>>> Q.tangents()
+[y, 18*x + y]
+
+class sage.schemes.curves.point.ProjectivePlaneCurvePoint_finite_field(X, v, check=True)
+Bases: ProjectivePlaneCurvePoint_field, SchemeMorphism_point_projective_finite_field
+
+Point of a projective plane curve over a finite field.

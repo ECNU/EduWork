@@ -1,0 +1,149 @@
+Sat
+
+Sage supports solving clauses in Conjunctive Normal Form (see Wikipedia article Conjunctive_normal_form), i.e., SAT solving, via an interface inspired by the usual DIMACS format used in SAT solving [SG09]. For example, to express that:
+
+x1 OR x2 OR (NOT x3)
+
+should be true, we write:
+
+(1, 2, -3)
+
+Warning
+
+Variable indices must start at one.
+
+Solvers
+
+By default, Sage solves SAT instances as an Integer Linear Program (see sage.numerical.mip), but any SAT solver supporting the DIMACS input format is easily interfaced using the sage.sat.solvers.dimacs.DIMACS blueprint. Sage ships with pre-written interfaces for RSat[RS] and Glucose[GL]. Furthermore, Sage provides an interface to the CryptoMiniSat[CMS] SAT solver which can be used interchangeably with DIMACS-based solvers. For this last solver, the optional CryptoMiniSat package must be installed, this can be accomplished by typing the following in the shell:
+
+sage -i cryptominisat sagelib
+
+We now show how to solve a simple SAT problem.
+
+(x1 OR x2 OR x3) AND (x1 OR x2 OR (NOT x3))
+
+In Sage’s notation:
+
+Python
+>>> from sage.all import *
+>>> solver = SAT()
+>>> solver.add_clause( ( Integer(1),  Integer(2),  Integer(3)) )
+>>> solver.add_clause( ( Integer(1),  Integer(2), -Integer(3)) )
+>>> solver()       # random
+(None, True, True, False)
+
+Note
+
+add_clause() creates new variables when necessary. When using CryptoMiniSat, it creates all variables up to the given index. Hence, adding a literal involving the variable 1000 creates up to 1000 internal variables.
+
+DIMACS-base solvers can also be used to write DIMACS files:
+
+Python
+>>> from sage.all import *
+>>> from sage.sat.solvers.dimacs import DIMACS
+>>> fn = tmp_filename()
+>>> solver = DIMACS(filename=fn)
+>>> solver.add_clause( ( Integer(1),  Integer(2),  Integer(3)) )
+>>> solver.add_clause( ( Integer(1),  Integer(2), -Integer(3)) )
+>>> _ = solver.write()
+>>> for line in open(fn).readlines():
+...    print(line)
+p cnf 3 2
+1 2 3 0
+1 2 -3 0
+
+Alternatively, there is sage.sat.solvers.dimacs.DIMACS.clauses():
+
+Python
+>>> from sage.all import *
+>>> from sage.sat.solvers.dimacs import DIMACS
+>>> fn = tmp_filename()
+>>> solver = DIMACS()
+>>> solver.add_clause( ( Integer(1),  Integer(2),  Integer(3)) )
+>>> solver.add_clause( ( Integer(1),  Integer(2), -Integer(3)) )
+>>> solver.clauses(fn)
+>>> for line in open(fn).readlines():
+...    print(line)
+p cnf 3 2
+1 2 3 0
+1 2 -3 0
+
+These files can then be passed external SAT solvers.
+
+Details on Specific Solvers
+
+- Abstract SAT Solver
+- SAT-Solvers via DIMACS Files
+- PicoSAT Solver
+- Solve SAT problems Integer Linear Programming
+- CryptoMiniSat Solver
+
+Converters
+
+Sage supports conversion from Boolean polynomials (also known as Algebraic Normal Form) to Conjunctive Normal Form:
+
+Python
+>>> from sage.all import *
+>>> B = BooleanPolynomialRing(names=('a', 'b', 'c',)); (a, b, c,) = B._first_ngens(3)
+>>> from sage.sat.converters.polybori import CNFEncoder
+>>> from sage.sat.solvers.dimacs import DIMACS
+>>> fn = tmp_filename()
+>>> solver = DIMACS(filename=fn)
+>>> e = CNFEncoder(solver, B)
+>>> e.clauses_sparse(a*b + a + Integer(1))
+>>> _ = solver.write()
+>>> print(open(fn).read())
+p cnf 3 2
+-2 0
+1 0
+<BLANKLINE>
+
+Details on Specific Converterts
+
+- An ANF to CNF Converter using a Dense/Sparse Strategy
+
+Highlevel Interfaces
+
+Sage provides various highlevel functions which make working with Boolean polynomials easier. We construct a very small-scale AES system of equations and pass it to a SAT solver:
+
+Python
+>>> from sage.all import *
+>>> sr = mq.SR(Integer(1),Integer(1),Integer(1),Integer(4),gf2=True,polybori=True)
+>>> while True:
+...     try:
+...         F,s = sr.polynomial_system()
+...         break
+...     except ZeroDivisionError:
+...         pass
+>>> from sage.sat.boolean_polynomials import solve as solve_sat # optional - pycryptosat
+>>> s = solve_sat(F)                                            # optional - pycryptosat
+>>> F.subs(s[Integer(0)])                                                # optional - pycryptosat
+Polynomial Sequence with 36 Polynomials in 0 Variables
+
+Details on Specific Highlevel Interfaces
+
+- SAT Functions for Boolean Polynomials
+REFERENCES:
+
+[RS]
+http://reasoning.cs.ucla.edu/rsat/
+
+[GL]
+https://www.labri.fr/perso/lsimon/research/glucose/
+
+[CMS]
+http://www.msoos.org
+
+[SG09]
+https://web.archive.org/web/20090305015900/http://www.satcompetition.org/2009/format-benchmarks2009.html
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

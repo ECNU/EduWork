@@ -1,0 +1,69 @@
+fastjsonschema: Fastest Python implementation of JSON schema
+
+Description
+
+Fastest Python implementation of JSON schema
+
+License
+
+BSD
+
+Upstream Contact
+
+https://pypi.org/project/fastjsonschema/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+2.21.2
+
+version_requirements.txt:
+
+fastjsonschema
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-fastjsonschema
+
+Arch Linux
+$ sudo pacman -S python-fastjsonschema
+
+conda-forge
+$ conda install python-fastjsonschema
+
+Debian/Ubuntu
+$ sudo apt-get install python3-fastjsonschema
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-fastjsonschema
+
+FreeBSD
+$ sudo pkg install devel/py-fastjsonschema
+
+Gentoo Linux
+$ sudo emerge dev-python/fastjsonschema
+
+MacPorts
+$ sudo port install py-fastjsonschema
+
+openSUSE
+$ sudo zypper install python-fastjsonschema
+
+Void Linux
+$ sudo xbps-install python3-fastjsonschema
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

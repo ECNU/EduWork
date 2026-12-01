@@ -1,0 +1,1037 @@
+Face iterator for polyhedra
+
+This iterator in principle works on every graded lattice, where every interval of length two has exactly 4 elements (diamond property).
+
+It also works on unbounded polyhedra, as those satisfy the diamond property, except for intervals including the empty face. A (slightly generalized) description of the algorithm can be found in [KS2019].
+
+Terminology in this module:
+
+-
+Coatoms – the faces from which all others are constructed in the face iterator. This will be facets or Vrep. In non-dual mode, faces are constructed as intersections of the facets. In dual mode, they are constructed theoretically as joins of vertices. The coatoms are represented as incidences with the atoms they contain.
+
+-
+Atoms – facets or Vrep depending on application of algorithm. Atoms are represented as incidences of coatoms they are contained in.
+
+See also
+
+sage.geometry.polyhedron.combinatorial_polyhedron.base.
+
+EXAMPLES:
+
+Construct a face iterator:
+
+Python
+>>> from sage.all import *
+>>> from sage.geometry.polyhedron.combinatorial_polyhedron.face_iterator         import FaceIterator
+>>> P = polytopes.octahedron()
+>>> C = CombinatorialPolyhedron(P)
+
+>>> FaceIterator(C, False)
+Iterator over the proper faces of a 3-dimensional combinatorial polyhedron
+>>> FaceIterator(C, False, output_dimension=Integer(2))
+Iterator over the 2-faces of a 3-dimensional combinatorial polyhedron
+
+Iterator in the non-dual mode starts with facets:
+
+Python
+>>> from sage.all import *
+>>> it = FaceIterator(C, False)
+>>> [next(it) for _ in range(Integer(9))]
+[A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 1-dimensional face of a 3-dimensional combinatorial polyhedron]
+
+Iterator in the dual-mode starts with vertices:
+
+Python
+>>> from sage.all import *
+>>> it = FaceIterator(C, True)
+>>> [next(it) for _ in range(Integer(7))]
+[A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 1-dimensional face of a 3-dimensional combinatorial polyhedron]
+
+Obtain the Vrepresentation:
+
+Python
+>>> from sage.all import *
+>>> it = FaceIterator(C, False)
+>>> face = next(it)
+>>> face.ambient_Vrepresentation()
+(A vertex at (0, -1, 0), A vertex at (0, 0, -1), A vertex at (1, 0, 0))
+>>> face.n_ambient_Vrepresentation()
+3
+
+Obtain the facet-representation:
+
+Python
+>>> from sage.all import *
+>>> it = FaceIterator(C, True)
+>>> face = next(it)
+>>> face.ambient_Hrepresentation()
+(An inequality (-1, -1, 1) x + 1 >= 0,
+ An inequality (-1, -1, -1) x + 1 >= 0,
+  An inequality (-1, 1, -1) x + 1 >= 0,
+   An inequality (-1, 1, 1) x + 1 >= 0)
+>>> face.ambient_H_indices()
+(4, 5, 6, 7)
+>>> face.n_ambient_Hrepresentation()
+4
+
+In non-dual mode one can ignore all faces contained in the current face:
+
+Python
+>>> from sage.all import *
+>>> it = FaceIterator(C, False)
+>>> face = next(it)
+>>> face.ambient_H_indices()
+(7,)
+>>> it.ignore_subfaces()
+>>> [face.ambient_H_indices() for face in it]
+[(6,),
+(5,),
+(4,),
+(3,),
+(2,),
+(1,),
+(0,),
+(5, 6),
+(1, 6),
+(0, 1, 5, 6),
+(4, 5),
+(0, 5),
+(0, 3, 4, 5),
+(3, 4),
+(2, 3),
+(0, 3),
+(0, 1, 2, 3),
+(1, 2),
+(0, 1)]
+
+In dual mode one can ignore all faces that contain the current face:
+
+Python
+>>> from sage.all import *
+>>> it = FaceIterator(C, True)
+>>> face = next(it)
+>>> face.ambient_V_indices()
+(5,)
+>>> it.ignore_supfaces()
+>>> [face.ambient_V_indices() for face in it]
+[(4,),
+(3,),
+(2,),
+(1,),
+(0,),
+(3, 4),
+(2, 4),
+(0, 4),
+(0, 3, 4),
+(0, 2, 4),
+(1, 3),
+(0, 3),
+(0, 1, 3),
+(1, 2),
+(0, 2),
+(0, 1, 2),
+(0, 1)]
+
+There is a special face iterator class for geometric polyhedra. It yields (geometric) polyhedral faces and it also yields trivial faces. Otherwise, it works exactly the same:
+
+Python
+>>> from sage.all import *
+>>> from sage.geometry.polyhedron.combinatorial_polyhedron.face_iterator         import FaceIterator_geom
+>>> P = polytopes.cube()
+>>> it = FaceIterator_geom(P)
+>>> [next(it) for _ in range(Integer(5))]
+[A 3-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 8 vertices,
+ A -1-dimensional face of a Polyhedron in ZZ^3,
+ A 2-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 4 vertices,
+ A 2-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 4 vertices,
+ A 2-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 4 vertices]
+>>> it
+Iterator over the faces of a 3-dimensional polyhedron in ZZ^3
+
+AUTHOR:
+
+-
+Jonathan Kliem (2019-04)
+
+class sage.geometry.polyhedron.combinatorial_polyhedron.face_iterator.FaceIterator
+Bases: FaceIterator_base
+
+A class to iterate over all combinatorial faces of a polyhedron.
+
+Construct all proper faces from the facets. In dual mode, construct all proper faces from the vertices. Dual will be faster for less vertices than facets.
+
+INPUT:
+
+-
+C – a CombinatorialPolyhedron
+
+-
+dual – if True, then dual polyhedron is used for iteration (only possible for bounded Polyhedra)
+
+-
+output_dimension – if not None, then the face iterator will only yield faces of this dimension
+
+See also
+
+FaceIterator, FaceIterator_geom, CombinatorialPolyhedron.
+
+EXAMPLES:
+
+Construct a face iterator:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cuboctahedron()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> next(it)
+A 0-dimensional face of a 3-dimensional combinatorial polyhedron
+
+Construct faces by the dual or not:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='primal')
+>>> next(it).dimension()
+2
+
+>>> it = C.face_generator(algorithm='dual')
+>>> next(it).dimension()
+0
+
+For unbounded polyhedra only non-dual iteration is possible:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(0),Integer(0),Integer(1)], [Integer(0),Integer(1),Integer(0)], [Integer(1),Integer(0),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator()
+>>> [face.ambient_Vrepresentation() for face in it]
+[(A vertex at (0, 0, 0),
+  A ray in the direction (0, 1, 0),
+  A ray in the direction (1, 0, 0)),
+ (A vertex at (0, 0, 0),
+  A ray in the direction (0, 0, 1),
+  A ray in the direction (1, 0, 0)),
+ (A vertex at (0, 0, 0),
+  A ray in the direction (0, 0, 1),
+  A ray in the direction (0, 1, 0)),
+ (A vertex at (0, 0, 0), A ray in the direction (1, 0, 0)),
+ (A vertex at (0, 0, 0), A ray in the direction (0, 1, 0)),
+ (A vertex at (0, 0, 0),),
+ (A vertex at (0, 0, 0), A ray in the direction (0, 0, 1))]
+>>> it = C.face_generator(algorithm='dual')
+Traceback (most recent call last):
+...
+ValueError: dual algorithm only available for bounded polyhedra
+
+Construct a face iterator only yielding dimension \(2\) faces:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(dimension=Integer(2))
+>>> counter = Integer(0)
+>>> for _ in it: counter += Integer(1)
+>>> print ('permutahedron(5) has', counter,
+...        'faces of dimension 2')
+permutahedron(5) has 150 faces of dimension 2
+>>> C.f_vector()
+(1, 120, 240, 150, 30, 1)
+
+In non-dual mode one can ignore all faces contained in the current face:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(algorithm='primal')
+>>> face = next(it)
+>>> face.ambient_H_indices()
+(5,)
+>>> it.ignore_subfaces()
+>>> [face.ambient_H_indices() for face in it]
+[(4,),
+ (3,),
+ (2,),
+ (1,),
+ (0,),
+ (3, 4),
+ (1, 4),
+ (0, 4),
+ (1, 3, 4),
+ (0, 1, 4),
+ (2, 3),
+ (1, 3),
+ (1, 2, 3),
+ (1, 2),
+ (0, 2),
+ (0, 1, 2),
+ (0, 1)]
+
+>>> it = C.face_generator(algorithm='dual')
+>>> next(it)
+A 0-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> it.ignore_subfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when not in dual mode
+
+In dual mode one can ignore all faces that contain the current face:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='dual')
+>>> next(it)
+A 0-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> face = next(it)
+>>> face.ambient_V_indices()
+(6,)
+>>> [face.ambient_V_indices() for face in it]
+[(5,),
+ (4,),
+ (3,),
+ (2,),
+ (1,),
+ (0,),
+ (6, 7),
+ (4, 7),
+ (2, 7),
+ (4, 5, 6, 7),
+ (1, 2, 6, 7),
+ (2, 3, 4, 7),
+ (5, 6),
+ (1, 6),
+ (0, 1, 5, 6),
+ (4, 5),
+ (0, 5),
+ (0, 3, 4, 5),
+ (3, 4),
+ (2, 3),
+ (0, 3),
+ (0, 1, 2, 3),
+ (1, 2),
+ (0, 1)]
+
+>>> it = C.face_generator(algorithm='primal')
+>>> next(it)
+A 2-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> it.ignore_supfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when in dual mode
+
+ALGORITHM:
+
+The algorithm to visit all proper faces exactly once is roughly equivalent to the following. A (slightly generalized) description of the algorithm can be found in [KS2019].
+
+Initialization:
+
+faces = [set(facet) for facet in P.facets()]
+face_iterator(faces, [])
+
+The function face_iterator is defined recursively. It visits all faces of the polyhedron \(P\), except those contained in any of visited_all. It assumes faces to be exactly those facets of \(P\) that are not contained in any of the visited_all. It assumes visited_all to be some list of faces of a polyhedron \(P_2\), which contains \(P\) as one of its faces:
+
+def face_iterator(faces, visited_all):
+    while facets:
+        one_face = faces.pop()
+        maybe_new_faces = [one_face.intersection(face) for face in faces]
+...
+
+At this point we claim that maybe_new_faces contains all facets of one_face, which we have not visited before.
+
+Proof: Let \(F\) be a facet of one_face. We have a chain: \(P \supset{}\)one_face\({}\supset F\). By the diamond property, there exists a second_face with \(P \supset{}\)second_face\({}\supset F\).
+
+Now either second_face is not an element of faces: Hence second_face is contained in one of visited_all. In particular, \(F\) is contained in visited_all.
+
+Or second_face is an element of faces: Then, intersecting one_face with second_face gives F.
+
+This concludes the proof.
+
+Moreover, if an element in maybe_new_faces is inclusion-maximal and not contained in any of the visited_all, it is a facet of one_face. Any facet in maybe_new_faces of one_face is inclusion-maximal.
+
+Hence, in the following loop, an element face1 in maybe_new_faces is a facet of one_face if and only if it is not contained in another facet:
+
+...
+        maybe_new_faces2 = []
+        for i, face1 in enumerate(maybe_new_faces):
+            if (all(not face1 < face2 for face2 in maybe_new_faces[:i])
+                    and all(not face1 <= face2 for face2 in maybe_new_faces[i+1:])):
+                maybe_new_faces2.append(face1)
+...
+
+Now maybe_new_faces2 contains only facets of one_face and some faces contained in any of visited_all. It also contains all the facets not contained in any of visited_all.
+
+We construct new_faces as the list of all facets of one_face not contained in any of visited_all:
+
+...
+        new_faces = []
+        for face1 in maybe_new_faces2:
+            if all(not face1 < face2 for face2 in visited_all):
+                new_faces.append(face1)
+...
+
+By induction we can apply the algorithm, to visit all faces of one_face not contained in visited_all:
+
+...
+        face_iterator(new_faces, visited_all)
+...
+
+Finally we visit one_face and add it to visited_all:
+
+...
+        visit(one_face)
+        visited_all.append(one_face)
+
+Note: At this point, we have visited exactly those faces, contained in any of the visited_all. The function ends here.
+
+ALGORITHM for the special case that all intervals of the lattice not containing zero are boolean (e.g. when the polyhedron is simple):
+
+We do not assume any other properties of our lattice in this case. Note that intervals of length 2 not containing zero, have exactly 2 elements now. But the atom-representation of faces might not be unique.
+
+We do the following modifications:
+
+-
+To check whether an intersection of faces is zero, we check whether the atom-representation is zero. Although not unique, it works to distinct from zero.
+
+-
+The intersection of two (relative) facets has always codimension \(1\) unless empty.
+
+-
+To intersect we now additionally unite the coatom representation. This gives the correct representation of the new face unless the intersection is zero.
+
+-
+To mark a face as visited, we save its coatom representation.
+
+-
+To check whether we have seen a face already, we check containment of the coatom representation.
+
+class sage.geometry.polyhedron.combinatorial_polyhedron.face_iterator.FaceIterator_base
+Bases: SageObject
+
+A base class to iterate over all faces of a polyhedron.
+
+Construct all proper faces from the facets. In dual mode, construct all proper faces from the vertices. Dual will be faster for less vertices than facets.
+
+See FaceIterator.
+
+current()
+Retrieve the last value of next().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.octahedron()
+>>> it = P.combinatorial_polyhedron().face_generator()
+>>> next(it)
+A 0-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> it.current()
+A 0-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> next(it).ambient_V_indices() == it.current().ambient_V_indices()
+True
+
+dual
+
+ignore_subfaces()
+The iterator will not visit any faces of the current face.
+
+Only possible when not in dual mode.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.Gosset_3_21()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(algorithm='primal')
+>>> n_non_simplex_faces = Integer(1)
+>>> for face in it:
+...     if face.n_ambient_Vrepresentation() > face.dimension() + Integer(1):
+...         n_non_simplex_faces += Integer(1)
+...     else:
+...         it.ignore_subfaces()
+....:
+>>> n_non_simplex_faces
+127
+
+Face iterator must not be in dual mode:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='dual')
+>>> _ = next(it)
+>>> it.ignore_subfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when not in dual mode
+
+Ignoring the same face as was requested to visit only consumes the iterator:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='primal')
+>>> _ = next(it)
+>>> it.only_subfaces()
+>>> it.ignore_subfaces()
+>>> list(it)
+[]
+
+Face iterator must be set to a face first:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='primal')
+>>> it.ignore_subfaces()
+Traceback (most recent call last):
+...
+ValueError: iterator not set to a face yet
+
+ignore_supfaces()
+The iterator will not visit any faces containing the current face.
+
+Only possible when in dual mode.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.Gosset_3_21()
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(algorithm='dual')
+>>> n_faces_with_non_simplex_quotient = Integer(1)
+>>> for face in it:
+...     n_facets = face.n_ambient_Hrepresentation(add_equations=False)
+...     if n_facets > C.dimension() - face.dimension() + Integer(1):
+...         n_faces_with_non_simplex_quotient += Integer(1)
+...     else:
+...         it.ignore_supfaces()
+....:
+>>> n_faces_with_non_simplex_quotient
+4845
+
+Face iterator must be in dual mode:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='primal')
+>>> _ = next(it)
+>>> it.ignore_supfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when in dual mode
+
+join_of_Vrep(*indices)
+Construct the join of the Vrepresentatives indicated by the indices.
+
+This is the smallest face containing all Vrepresentatives with the given indices.
+
+The iterator must be reset if not newly initialized.
+
+Note
+
+In the case of unbounded polyhedra, the smallest face containing given Vrepresentatives may not be well defined.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> it = P.face_generator()
+>>> it.join_of_Vrep(Integer(1))
+A 0-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 1 vertex
+>>> it.join_of_Vrep(Integer(1),Integer(2)).ambient_V_indices()
+(1, 2)
+>>> it.join_of_Vrep(Integer(1),Integer(3)).ambient_V_indices()
+(0, 1, 2, 3)
+>>> it.join_of_Vrep(Integer(1),Integer(5)).ambient_V_indices()
+(0, 1, 5, 6)
+
+>>> P = polytopes.cross_polytope(Integer(4))
+>>> it = P.face_generator()
+>>> it.join_of_Vrep().ambient_V_indices()
+()
+>>> it.join_of_Vrep(Integer(1),Integer(3)).ambient_V_indices()
+(1, 3)
+>>> it.join_of_Vrep(Integer(1),Integer(2)).ambient_V_indices()
+(1, 2)
+>>> it.join_of_Vrep(Integer(1),Integer(6)).ambient_V_indices()
+(0, 1, 2, 3, 4, 5, 6, 7)
+>>> it.join_of_Vrep(Integer(8))
+Traceback (most recent call last):
+...
+IndexError: coatoms out of range
+
+If the iterator has already been used, it must be reset before:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.dodecahedron()
+>>> it = P.face_generator()
+>>> _ = next(it), next(it)
+>>> next(it).ambient_V_indices()
+(15, 16, 17, 18, 19)
+>>> it.join_of_Vrep(Integer(1),Integer(10))
+Traceback (most recent call last):
+...
+ValueError: please reset the face iterator
+>>> it.reset()
+>>> it.join_of_Vrep(Integer(1),Integer(10)).ambient_V_indices()
+(1, 10)
+
+In the case of an unbounded polyhedron, we try to make sense of the input:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()*Polyhedron(lines=[[Integer(1)]])
+>>> it = P.face_generator()
+>>> it.join_of_Vrep(Integer(1))
+A 1-dimensional face of a Polyhedron in ZZ^4 defined as the convex hull of 1 vertex and 1 line
+>>> it.join_of_Vrep(Integer(0), Integer(1))
+A 1-dimensional face of a Polyhedron in ZZ^4 defined as the convex hull of 1 vertex and 1 line
+>>> it.join_of_Vrep(Integer(0))
+Traceback (most recent call last):
+...
+ValueError: the join is not well-defined
+
+>>> P = Polyhedron(vertices=[[Integer(1),Integer(0)], [Integer(0),Integer(1)]], rays=[[Integer(1),Integer(1)]])
+>>> it = P.face_generator()
+>>> it.join_of_Vrep(Integer(0))
+A 0-dimensional face of a Polyhedron in QQ^2 defined as the convex hull of 1 vertex
+>>> it.join_of_Vrep(Integer(1))
+A 0-dimensional face of a Polyhedron in QQ^2 defined as the convex hull of 1 vertex
+>>> it.join_of_Vrep(Integer(2))
+Traceback (most recent call last):
+...
+ValueError: the join is not well-defined
+>>> it.join_of_Vrep(Integer(0),Integer(2))
+A 1-dimensional face of a Polyhedron in QQ^2 defined as the convex hull of 1 vertex and 1 ray
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0)], [Integer(0),Integer(1)]])
+>>> it = P.face_generator()
+>>> it.join_of_Vrep(Integer(0))
+A 0-dimensional face of a Polyhedron in ZZ^2 defined as the convex hull of 1 vertex
+>>> it.join_of_Vrep(Integer(1),Integer(2))
+A 2-dimensional face of a Polyhedron in ZZ^2 defined as the convex hull of 1 vertex and 2 rays
+
+meet_of_Hrep(*indices)
+Construct the meet of the facets indicated by the indices.
+
+This is the largest face contained in all facets with the given indices.
+
+The iterator must be reset if not newly initialized.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> it = P.face_generator()
+>>> it.meet_of_Hrep(Integer(1),Integer(2))
+A 1-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 2 vertices
+>>> it.meet_of_Hrep(Integer(1),Integer(2)).ambient_H_indices()
+(1, 2)
+>>> it.meet_of_Hrep(Integer(1),Integer(3)).ambient_H_indices()
+(1, 3)
+>>> it.meet_of_Hrep(Integer(1),Integer(5)).ambient_H_indices()
+(0, 1, 2, 3, 4, 5)
+
+>>> P = polytopes.cross_polytope(Integer(4))
+>>> it = P.face_generator()
+>>> it.meet_of_Hrep().ambient_H_indices()
+()
+>>> it.meet_of_Hrep(Integer(1),Integer(3)).ambient_H_indices()
+(1, 2, 3, 4)
+>>> it.meet_of_Hrep(Integer(1),Integer(2)).ambient_H_indices()
+(1, 2)
+>>> it.meet_of_Hrep(Integer(1),Integer(6)).ambient_H_indices()
+(1, 6)
+>>> it.meet_of_Hrep(Integer(1),Integer(2),Integer(6)).ambient_H_indices()
+(1, 2, 6, 7)
+>>> it.meet_of_Hrep(Integer(1),Integer(2),Integer(5),Integer(6)).ambient_H_indices()
+(0, 1, 2, 3, 4, 5, 6, 7)
+
+>>> s = cones.schur(Integer(4))
+>>> C = CombinatorialPolyhedron(s)
+>>> it = C.face_generator()
+>>> it.meet_of_Hrep(Integer(1),Integer(2)).ambient_H_indices()
+(1, 2)
+>>> it.meet_of_Hrep(Integer(1),Integer(2),Integer(3)).ambient_H_indices()
+Traceback (most recent call last):
+...
+IndexError: coatoms out of range
+
+If the iterator has already been used, it must be reset before:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.dodecahedron()
+>>> it = P.face_generator()
+>>> _ = next(it), next(it)
+>>> next(it).ambient_V_indices()
+(15, 16, 17, 18, 19)
+>>> it.meet_of_Hrep(Integer(9),Integer(11))
+Traceback (most recent call last):
+...
+ValueError: please reset the face iterator
+>>> it.reset()
+>>> it.meet_of_Hrep(Integer(9),Integer(11)).ambient_H_indices()
+(9, 11)
+
+next()
+Must be implemented by a derived class.
+
+only_subfaces()
+The iterator will visit all (remaining) subfaces of the current face and then terminate.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> it = P.face_generator()
+>>> next(it).ambient_H_indices()
+()
+>>> next(it).ambient_H_indices()
+(0, 1, 2, 3, 4, 5)
+>>> next(it).ambient_H_indices()
+(5,)
+>>> next(it).ambient_H_indices()
+(4,)
+>>> it.only_subfaces()
+>>> list(f.ambient_H_indices() for f in it)
+[(4, 5), (3, 4), (1, 4), (0, 4), (3, 4, 5), (0, 4, 5), (1, 3, 4), (0, 1, 4)]
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.Birkhoff_polytope(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> it = C.face_generator()
+>>> next(it).ambient_H_indices(add_equations=False)
+(15,)
+>>> next(it).ambient_H_indices(add_equations=False)
+(14,)
+>>> it.only_subfaces()
+>>> all(Integer(14) in f.ambient_H_indices() for f in it)
+True
+
+Face iterator needs to be set to a face first:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator()
+>>> it.only_subfaces()
+Traceback (most recent call last):
+...
+ValueError: iterator not set to a face yet
+
+Face iterator must not be in dual mode:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator(algorithm='dual')
+>>> _ = next(it)
+>>> it.only_subfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when not in dual mode
+
+Cannot run only_subfaces after ignore_subfaces:
+
+Python
+>>> from sage.all import *
+>>> it = C.face_generator()
+>>> _ = next(it)
+>>> it.ignore_subfaces()
+>>> it.only_subfaces()
+Traceback (most recent call last):
+...
+ValueError: cannot only visit subsets after ignoring a face
+
+only_supfaces()
+The iterator will visit all (remaining) faces containing the current face and then terminate.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cross_polytope(Integer(3))
+>>> it = P.face_generator()
+>>> next(it).ambient_V_indices()
+(0, 1, 2, 3, 4, 5)
+>>> next(it).ambient_V_indices()
+()
+>>> next(it).ambient_V_indices()
+(5,)
+>>> next(it).ambient_V_indices()
+(4,)
+>>> it.only_supfaces()
+>>> list(f.ambient_V_indices() for f in it)
+[(4, 5), (3, 4), (2, 4), (0, 4), (3, 4, 5), (2, 4, 5), (0, 3, 4), (0, 2, 4)]
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.Birkhoff_polytope(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> it = C.face_generator(algorithm='dual')
+>>> next(it).ambient_V_indices()
+(23,)
+>>> next(it).ambient_V_indices()
+(22,)
+>>> it.only_supfaces()
+>>> all(Integer(22) in f.ambient_V_indices() for f in it)
+True
+
+reset()
+Reset the iterator.
+
+The iterator will start with the first face again.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> it = C.face_generator()
+>>> next(it).ambient_V_indices()
+(0, 3, 4, 5)
+>>> it.reset()
+>>> next(it).ambient_V_indices()
+(0, 3, 4, 5)
+
+class sage.geometry.polyhedron.combinatorial_polyhedron.face_iterator.FaceIterator_geom
+Bases: FaceIterator_base
+
+A class to iterate over all geometric faces of a polyhedron.
+
+Construct all faces from the facets. In dual mode, construct all faces from the vertices. Dual will be faster for less vertices than facets.
+
+INPUT:
+
+-
+P – an instance of Polyhedron_base
+
+-
+dual – if True, then dual polyhedron is used for iteration (only possible for bounded Polyhedra)
+
+-
+output_dimension – if not None, then the FaceIterator will only yield faces of this dimension
+
+EXAMPLES:
+
+Construct a geometric face iterator:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cuboctahedron()
+>>> it = P.face_generator()
+>>> next(it)
+A 3-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 12 vertices
+
+Construct faces by the dual or not:
+
+Python
+>>> from sage.all import *
+>>> it = P.face_generator(algorithm='primal')
+>>> _ = next(it), next(it)
+>>> next(it).dim()
+2
+
+>>> it = P.face_generator(algorithm='dual')
+>>> _ = next(it), next(it)
+>>> next(it).dim()
+0
+
+For unbounded polyhedra only non-dual iteration is possible:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(0),Integer(0),Integer(1)], [Integer(0),Integer(1),Integer(0)], [Integer(1),Integer(0),Integer(0)]])
+>>> it = P.face_generator()
+>>> [face.ambient_Vrepresentation() for face in it]
+[(A vertex at (0, 0, 0),
+  A ray in the direction (0, 0, 1),
+  A ray in the direction (0, 1, 0),
+  A ray in the direction (1, 0, 0)),
+ (),
+ (A vertex at (0, 0, 0),
+  A ray in the direction (0, 1, 0),
+  A ray in the direction (1, 0, 0)),
+ (A vertex at (0, 0, 0),
+  A ray in the direction (0, 0, 1),
+  A ray in the direction (1, 0, 0)),
+ (A vertex at (0, 0, 0),
+  A ray in the direction (0, 0, 1),
+  A ray in the direction (0, 1, 0)),
+ (A vertex at (0, 0, 0), A ray in the direction (1, 0, 0)),
+ (A vertex at (0, 0, 0), A ray in the direction (0, 1, 0)),
+ (A vertex at (0, 0, 0),),
+ (A vertex at (0, 0, 0), A ray in the direction (0, 0, 1))]
+>>> it = P.face_generator(algorithm='dual')
+Traceback (most recent call last):
+...
+ValueError: cannot iterate over dual of unbounded Polyedron
+
+Construct a FaceIterator only yielding dimension \(2\) faces:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> it = P.face_generator(face_dimension=Integer(2))
+>>> counter = Integer(0)
+>>> for _ in it: counter += Integer(1)
+>>> print ('permutahedron(5) has', counter,
+...        'faces of dimension 2')
+permutahedron(5) has 150 faces of dimension 2
+>>> P.f_vector()
+(1, 120, 240, 150, 30, 1)
+
+In non-dual mode one can ignore all faces contained in the current face:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> it = P.face_generator(algorithm='primal')
+>>> _ = next(it), next(it)
+>>> face = next(it)
+>>> face.ambient_H_indices()
+(5,)
+>>> it.ignore_subfaces()
+>>> [face.ambient_H_indices() for face in it]
+[(4,),
+ (3,),
+ (2,),
+ (1,),
+ (0,),
+ (3, 4),
+ (1, 4),
+ (0, 4),
+ (1, 3, 4),
+ (0, 1, 4),
+ (2, 3),
+ (1, 3),
+ (1, 2, 3),
+ (1, 2),
+ (0, 2),
+ (0, 1, 2),
+ (0, 1)]
+
+>>> it = P.face_generator(algorithm='dual')
+>>> _ = next(it), next(it)
+>>> next(it)
+A 0-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 1 vertex
+>>> it.ignore_subfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when not in dual mode
+
+In dual mode one can ignore all faces that contain the current face:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> it = P.face_generator(algorithm='dual')
+>>> _ = next(it), next(it)
+>>> next(it)
+A 0-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 1 vertex
+>>> face = next(it)
+>>> face.ambient_V_indices()
+(6,)
+>>> [face.ambient_V_indices() for face in it]
+[(5,),
+ (4,),
+ (3,),
+ (2,),
+ (1,),
+ (0,),
+ (6, 7),
+ (4, 7),
+ (2, 7),
+ (4, 5, 6, 7),
+ (1, 2, 6, 7),
+ (2, 3, 4, 7),
+ (5, 6),
+ (1, 6),
+ (0, 1, 5, 6),
+ (4, 5),
+ (0, 5),
+ (0, 3, 4, 5),
+ (3, 4),
+ (2, 3),
+ (0, 3),
+ (0, 1, 2, 3),
+ (1, 2),
+ (0, 1)]
+
+>>> it = P.face_generator(algorithm='primal')
+>>> _ = next(it), next(it)
+>>> next(it)
+A 2-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 4 vertices
+>>> it.ignore_supfaces()
+Traceback (most recent call last):
+...
+ValueError: only possible when in dual mode
+
+See also
+
+FaceIterator_base.
+
+P
+
+current()
+Retrieve the last value of __next__().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.octahedron()
+>>> it = P.face_generator()
+>>> _ = next(it), next(it)
+>>> next(it)
+A 0-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 1 vertex
+>>> it.current()
+A 0-dimensional face of a Polyhedron in ZZ^3 defined as the convex hull of 1 vertex
+>>> next(it).ambient_V_indices() == it.current().ambient_V_indices()
+True
+
+reset()
+Reset the iterator.
+
+The iterator will start with the first face again.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> it = P.face_generator()
+>>> next(it).ambient_V_indices()
+(0, 1, 2, 3, 4, 5, 6, 7)
+>>> next(it).ambient_V_indices()
+()
+>>> next(it).ambient_V_indices()
+(0, 3, 4, 5)
+>>> it.reset()
+>>> next(it).ambient_V_indices()
+(0, 1, 2, 3, 4, 5, 6, 7)
+>>> next(it).ambient_V_indices()
+()
+>>> next(it).ambient_V_indices()
+(0, 3, 4, 5)

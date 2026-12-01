@@ -1,0 +1,812 @@
+Chain complexes
+
+This module implements bounded chain complexes of free \(R\)-modules, for any commutative ring \(R\) (although the interesting things, like homology, only work if \(R\) is the integers or a field).
+
+Fix a ring \(R\). A chain complex over \(R\) is a collection of \(R\)-modules \(\{C_n\}\) indexed by the integers, with \(R\)-module maps \(d_n : C_n \rightarrow C_{n+1}\) such that \(d_{n+1} \circ d_n = 0\) for all \(n\). The maps \(d_n\) are called differentials.
+
+One can vary this somewhat: the differentials may decrease degree by one instead of increasing it: sometimes a chain complex is defined with \(d_n : C_n \rightarrow C_{n-1}\) for each \(n\). Indeed, the differentials may change dimension by any fixed integer.
+
+Also, the modules may be indexed over an abelian group other than the integers, e.g., \(\ZZ^{m}\) for some integer \(m \geq 1\), in which case the differentials may change the grading by any element of that grading group. The elements of the grading group are generally called degrees, so \(C_n\) is the module in degree \(n\) and so on.
+
+In this implementation, the ring \(R\) must be commutative and the modules \(C_n\) must be free \(R\)-modules. As noted above, homology calculations will only work if the ring \(R\) is either \(\ZZ\) or a field. The modules may be indexed by any free abelian group. The differentials may increase degree by 1 or decrease it, or indeed change it by any fixed amount: this is controlled by the degree_of_differential parameter used in defining the chain complex.
+
+AUTHORS:
+
+-
+John H. Palmieri (2009-04): initial implementation
+
+sage.homology.chain_complex.ChainComplex(data=None, base_ring=None, grading_group=None, degree_of_differential=1, degree=1, check=True)
+Define a chain complex.
+
+INPUT:
+
+-
+data – the data defining the chain complex; see below for more details
+
+The following keyword arguments are supported:
+
+-
+base_ring – a commutative ring (optional); the ring over which the chain complex is defined. If this is not specified, it is determined by the data defining the chain complex.
+
+-
+grading_group – a additive free abelian group (optional, default ZZ); the group over which the chain complex is indexed
+
+-
+degree_of_differential – element of grading_group (default: 1); the degree of the differential
+
+-
+degree – alias for degree_of_differential
+
+-
+check – boolean (default: True); if True, check that each consecutive pair of differentials are composable and have composite equal to zero
+
+OUTPUT: a chain complex
+
+Warning
+
+Right now, homology calculations will only work if the base ring is either \(\ZZ\) or a field, so please take this into account when defining a chain complex.
+
+Use data to define the chain complex. This may be in any of the following forms.
+
+-
+a dictionary with integers (or more generally, elements of grading_group) for keys, and with data[n] a matrix representing (via left multiplication) the differential coming from degree \(n\). (Note that the shape of the matrix then determines the rank of the free modules \(C_n\) and \(C_{n+d}\).)
+
+-
+a list/tuple/iterable of the form \([C_0, d_0, C_1, d_1, C_2, d_2, ...]\), where each \(C_i\) is a free module and each \(d_i\) is a matrix, as above. This only makes sense if grading_group is \(\ZZ\) and degree is 1.
+
+-
+a list/tuple/iterable of the form \([r_0, d_0, r_1, d_1, r_2, d_2, \ldots]\), where \(r_i\) is the rank of the free module \(C_i\) and each \(d_i\) is a matrix, as above. This only makes sense if grading_group is \(\ZZ\) and degree is 1.
+
+-
+a list/tuple/iterable of the form \([d_0, d_1, d_2, \ldots]\) where each \(d_i\) is a matrix, as above. This only makes sense if grading_group is \(\ZZ\) and degree is 1.
+
+Note
+
+In fact, the free modules \(C_i\) in case 2 and the ranks \(r_i\) in case 3 are ignored: only the matrices are kept, and from their shapes, the ranks of the modules are determined. (Indeed, if data is a list or tuple, then any element which is not a matrix is discarded; thus the list may have any number of different things in it, and all of the non-matrices will be ignored.) No error checking is done to make sure, for instance, that the given modules have the appropriate ranks for the given matrices. However, as long as check is True, the code checks to see if the matrices are composable and that each appropriate composite is zero.
+
+If the base ring is not specified, then the matrices are examined to determine a ring over which they are all naturally defined, and this becomes the base ring for the complex. If no such ring can be found, an error is raised. If the base ring is specified, then the matrices are converted automatically to this ring when defining the chain complex. If some matrix cannot be converted, then an error is raised.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ChainComplex()
+Trivial chain complex over Integer Ring
+
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> C
+Chain complex with at most 2 nonzero terms over Integer Ring
+
+>>> m = matrix(ZZ, Integer(2), Integer(2), [Integer(0), Integer(1), Integer(0), Integer(0)])
+>>> D = ChainComplex([m, m], base_ring=GF(Integer(2))); D
+Chain complex with at most 3 nonzero terms over Finite Field of size 2
+>>> D == loads(dumps(D))
+True
+>>> D.differential(Integer(0))==m, m.is_immutable(), D.differential(Integer(0)).is_immutable()
+(True, False, True)
+
+Note that when a chain complex is defined in Sage, new differentials may be created: every nonzero module in the chain complex must have a differential coming from it, even if that differential is zero:
+
+Python
+>>> from sage.all import *
+>>> IZ = ChainComplex({Integer(0): identity_matrix(ZZ, Integer(1))})
+>>> diff = IZ.differential()  # the differentials in the chain complex
+>>> diff[-Integer(1)], diff[Integer(0)], diff[Integer(1)]
+([], [1], [])
+>>> IZ.differential(Integer(1)).parent()
+Full MatrixSpace of 0 by 1 dense matrices over Integer Ring
+>>> mat = ChainComplex({Integer(0): matrix(ZZ, Integer(3), Integer(4))}).differential(Integer(1))
+>>> mat.nrows(), mat.ncols()
+(0, 3)
+
+Defining the base ring implicitly:
+
+Python
+>>> from sage.all import *
+>>> ChainComplex([matrix(QQ, Integer(3), Integer(1)), matrix(ZZ, Integer(4), Integer(3))])
+Chain complex with at most 3 nonzero terms over Rational Field
+>>> ChainComplex([matrix(GF(Integer(125), 'a'), Integer(3), Integer(1)), matrix(ZZ, Integer(4), Integer(3))])              # needs sage.rings.finite_rings
+Chain complex with at most 3 nonzero terms over Finite Field in a of size 5^3
+
+If the matrices are defined over incompatible rings, an error results:
+
+Python
+>>> from sage.all import *
+>>> ChainComplex([matrix(GF(Integer(125), 'a'), Integer(3), Integer(1)), matrix(QQ, Integer(4), Integer(3))])              # needs sage.rings.finite_rings
+Traceback (most recent call last):
+...
+TypeError: no common canonical parent for objects with parents:
+'Finite Field in a of size 5^3' and 'Rational Field'
+
+If the base ring is given explicitly but is not compatible with the matrices, an error results:
+
+Python
+>>> from sage.all import *
+>>> ChainComplex([matrix(GF(Integer(125), 'a'), Integer(3), Integer(1))], base_ring=QQ)                  # needs sage.rings.finite_rings
+Traceback (most recent call last):
+...
+TypeError: unable to convert 0 to a rational
+
+class sage.homology.chain_complex.ChainComplex_class(grading_group, degree_of_differential, base_ring, differentials)
+Bases: Parent
+
+See ChainComplex() for full documentation.
+
+The differentials are required to be in the following canonical form:
+
+-
+All differentials that are not \(0 \times 0\) must be specified (even if they have zero rows or zero columns), and
+
+-
+Differentials that are \(0 \times 0\) must not be specified.
+
+-
+Immutable matrices over the base_ring
+
+This and more is ensured by the assertions in the constructor. The ChainComplex() factory function must ensure that only valid input is passed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex(); C
+Trivial chain complex over Integer Ring
+
+>>> D = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> D
+Chain complex with at most 2 nonzero terms over Integer Ring
+
+Element
+alias of Chain_class
+
+betti(deg=None, base_ring=None)
+The Betti number of the chain complex.
+
+That is, write the homology in this degree as a direct sum of a free module and a torsion module; the Betti number is the rank of the free summand.
+
+INPUT:
+
+-
+deg – an element of the grading group for the chain complex or None (default: None); if None, then return every Betti number, as a dictionary indexed by degree, or if an element of the grading group, then return the Betti number in that degree
+
+-
+base_ring – a commutative ring (default: the base ring for the chain complex); compute homology with these coefficients – must be either the integers or a field
+
+OUTPUT:
+
+The Betti number in degree deg – the rank of the free part of the homology module in this degree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> C.betti(Integer(0))
+2
+>>> [C.betti(n) for n in range(Integer(5))]
+[2, 1, 0, 0, 0]
+>>> C.betti()
+{0: 2, 1: 1}
+
+>>> D = ChainComplex({Integer(0): matrix(GF(Integer(5)), [[Integer(3), Integer(1)],[Integer(1), Integer(2)]])})
+>>> D.betti()
+{0: 1, 1: 1}
+
+cartesian_product(*factors, **kwds)
+Return the direct sum (Cartesian product) of self with D.
+
+Let \(C\) and \(D\) be two chain complexes with differentials \(\partial_C\) and \(\partial_D\), respectively, of the same degree (so they must also have the same grading group). The direct sum \(S = C \oplus D\) is a chain complex given by \(S_i = C_i \oplus D_i\) with differential \(\partial = \partial_C \oplus \partial_D\).
+
+INPUT:
+
+-
+subdivide – boolean (default: False); whether to subdivide the the differential matrices
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> C = ChainComplex([matrix([[-y],[x]]), matrix([[x, y]])])
+>>> D = ChainComplex([matrix([[x-y]]), matrix([[Integer(0)], [Integer(0)]])])
+>>> ascii_art(C.cartesian_product(D))
+            [x y 0]       [   -y     0]
+            [0 0 0]       [    x     0]
+            [0 0 0]       [    0 x - y]
+ 0 <-- C_2 <-------- C_1 <-------------- C_0 <-- 0
+
+>>> D = ChainComplex({Integer(1):matrix([[x-y]]), Integer(4):matrix([[x], [y]])})
+>>> ascii_art(D)
+            [x]
+            [y]                     [x - y]
+ 0 <-- C_5 <---- C_4 <-- 0 <-- C_2 <-------- C_1 <-- 0
+>>> ascii_art(cartesian_product([C, D]))
+                                                              [-y]
+            [x]                     [    x     y     0]       [ x]
+            [y]                     [    0     0 x - y]       [ 0]
+ 0 <-- C_5 <---- C_4 <-- 0 <-- C_2 <-------------------- C_1 <----- C_0 <-- 0
+
+The degrees of the differentials must agree:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(1):matrix([[x]])}, degree_of_differential=-Integer(1))
+>>> D = ChainComplex({Integer(1):matrix([[x]])}, degree_of_differential=Integer(1))
+>>> C.cartesian_product(D)
+Traceback (most recent call last):
+...
+ValueError: the degrees of the differentials must match
+
+degree_of_differential()
+Return the degree of the differentials of the complex.
+
+OUTPUT: an element of the grading group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(2), [Integer(1),Integer(0),Integer(0),Integer(2)])})
+>>> D.degree_of_differential()
+1
+
+differential(dim=None)
+The differentials which make up the chain complex.
+
+INPUT:
+
+-
+dim – element of the grading group (default: None); if this is None, return a dictionary of all of the differentials, or if this is a single element, return the differential starting in that dimension
+
+OUTPUT:
+
+Either a dictionary of all of the differentials or a single differential (i.e., a matrix).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(2), [Integer(1),Integer(0),Integer(0),Integer(2)])})
+>>> D.differential(Integer(0))
+[1 0]
+[0 2]
+>>> D.differential(-Integer(1))
+[]
+>>> C = ChainComplex({Integer(0): identity_matrix(ZZ, Integer(40))})
+>>> diff = C.differential()
+>>> diff[-Integer(1)]
+40 x 0 dense matrix over Integer Ring (use the '.str()' method to see the entries)
+>>> diff[Integer(0)]
+40 x 40 dense matrix over Integer Ring (use the '.str()' method to see the entries)
+>>> diff[Integer(1)]
+[]
+
+dual()
+The dual chain complex to self.
+
+Since all modules in self are free of finite rank, the dual in dimension \(n\) is isomorphic to the original chain complex in dimension \(n\), and the corresponding boundary matrix is the transpose of the matrix in the original complex. This converts a chain complex to a cochain complex and vice versa.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(2): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> C.degree_of_differential()
+1
+>>> C.differential(Integer(2))
+[3 0 0]
+[0 0 0]
+>>> C.dual().degree_of_differential()
+-1
+>>> C.dual().differential(Integer(3))
+[3 0]
+[0 0]
+[0 0]
+
+free_module(degree=None)
+Return the free module at fixed degree, or their sum.
+
+INPUT:
+
+-
+degree – an element of the grading group or None (default)
+
+OUTPUT:
+
+The free module \(C_n\) at the given degree \(n\). If the degree is not specified, the sum \(\bigoplus C_n\) is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)]), Integer(1): matrix(ZZ, [[Integer(0), Integer(1)]])})
+>>> C.free_module()
+Ambient free module of rank 6 over the principal ideal domain Integer Ring
+>>> C.free_module(Integer(0))
+Ambient free module of rank 3 over the principal ideal domain Integer Ring
+>>> C.free_module(Integer(1))
+Ambient free module of rank 2 over the principal ideal domain Integer Ring
+>>> C.free_module(Integer(2))
+Ambient free module of rank 1 over the principal ideal domain Integer Ring
+
+free_module_rank(degree)
+Return the rank of the free module at the given degree.
+
+INPUT:
+
+-
+degree – an element of the grading group
+
+OUTPUT:
+
+Integer. The rank of the free module \(C_n\) at the given degree \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)]), Integer(1): matrix(ZZ, [[Integer(0), Integer(1)]])})
+>>> [C.free_module_rank(i) for i in range(-Integer(2), Integer(5))]
+[0, 0, 3, 2, 1, 0, 0]
+
+grading_group()
+Return the grading group.
+
+OUTPUT:
+
+The discrete abelian group that indexes the individual modules of the complex. Usually \(\ZZ\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AdditiveAbelianGroup([Integer(0), Integer(3)])
+>>> C = ChainComplex(grading_group=G, degree=G(vector([Integer(1),Integer(2)])))
+>>> C.grading_group()
+Additive abelian group isomorphic to Z + Z/3
+>>> C.degree_of_differential()
+(1, 2)
+
+homology(deg=None, base_ring=None, generators=False, verbose=False, algorithm='pari')
+The homology of the chain complex.
+
+INPUT:
+
+-
+deg – an element of the grading group for the chain complex (default: None); the degree in which to compute homology – if this is None, return the homology in every degree in which the chain complex is possibly nonzero.
+
+-
+base_ring – a commutative ring (default: the base ring for the chain complex); must be either the integers \(\ZZ\) or a field
+
+-
+generators – boolean (default: False); if True, return generators for the homology groups along with the groups. See Issue #6100
+
+-
+verbose – boolean (default: False); if True, print some messages as the homology is computed
+
+-
+algorithm – string (default: 'pari'); the options are:
+
+-
+'auto'
+
+-
+'dhsw'
+
+-
+'pari'
+
+See below for descriptions.
+
+OUTPUT:
+
+If the degree is specified, the homology in degree deg. Otherwise, the homology in every dimension as a dictionary indexed by dimension.
+
+ALGORITHM:
+
+Over a field, just compute ranks and nullities, thus obtaining dimensions of the homology groups as vector spaces. Over the integers, compute Smith normal form of the boundary matrices defining the chain complex according to the value of algorithm. If algorithm is 'auto', then for each relatively small matrix, use the standard Sage method, which calls the Pari package. For any large matrix, reduce it using the Dumas, Heckenbach, Saunders, and Welker elimination algorithm [DHSW2003]: see dhsw_snf() for details.
+
+'no_chomp' is a synonym for 'auto', maintained for backward-compatibility.
+
+algorithm may also be 'pari' or 'dhsw', which forces the named algorithm to be used regardless of the size of the matrices.
+
+As of this writing, 'pari' is the fastest standard option.
+
+Warning
+
+This only works if the base ring is the integers or a field. Other values will return an error.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> C.homology()
+{0: Z x Z, 1: Z x C3}
+>>> C.homology(deg=Integer(1), base_ring=GF(Integer(3)))
+Vector space of dimension 2 over Finite Field of size 3
+>>> D = ChainComplex({Integer(0): identity_matrix(ZZ, Integer(4)), Integer(4): identity_matrix(ZZ, Integer(30))})
+>>> D.homology()
+{0: 0, 1: 0, 4: 0, 5: 0}
+
+Generators: generators are given as a list of cycles, each of which is an element in the appropriate free module, and hence is represented as a vector. Each summand of the homology is listed separately, with a corresponding generator:
+
+Python
+>>> from sage.all import *
+>>> C.homology(Integer(1), generators=True)
+[(C3, Chain(1:(1, 0))), (Z, Chain(1:(0, 1)))]
+
+Tests for Issue #6100, the Klein bottle with generators:
+
+Python
+>>> from sage.all import *
+>>> d0 = matrix(ZZ, Integer(0),Integer(1))
+>>> d1 = matrix(ZZ, Integer(1),Integer(3), [[Integer(0),Integer(0),Integer(0)]])
+>>> d2 = matrix(ZZ, Integer(3),Integer(2), [[Integer(1),Integer(1)], [Integer(1),-Integer(1)], [-Integer(1),Integer(1)]])
+>>> C_k = ChainComplex({Integer(0):d0, Integer(1):d1, Integer(2):d2}, degree=-Integer(1))
+>>> C_k.homology(generators=true)
+{0: [(Z, Chain(0:(1)))],
+ 1: [(C2, Chain(1:(0, 1, -1))), (Z, Chain(1:(0, 1, 0)))],
+ 2: []}
+
+Check that zero homology groups are printed consistently for dimensions not given when defining the chain complex (see :issue:40469):
+
+Python
+>>> from sage.all import *
+>>> C_k.homology(Integer(3), generators=True)
+[]
+
+From a torus using a field:
+
+Python
+>>> from sage.all import *
+>>> T = simplicial_complexes.Torus()                                      # needs sage.graphs
+>>> C_t = T.chain_complex()                                               # needs sage.graphs
+>>> C_t.homology(base_ring=QQ, generators=True)                           # needs sage.graphs
+{0: [(Vector space of dimension 1 over Rational Field,
+   Chain(0:(0, 0, 0, 0, 0, 0, 1)))],
+ 1: [(Vector space of dimension 1 over Rational Field,
+   Chain(1:(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -1, 0, 0, 1))),
+  (Vector space of dimension 1 over Rational Field,
+   Chain(1:(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 1, 0, -1, 0)))],
+ 2: [(Vector space of dimension 1 over Rational Field,
+   Chain(2:(1, -1, 1, -1, 1, -1, -1, 1, -1, 1, -1, 1, 1, -1)))]}
+
+nonzero_degrees()
+Return the degrees in which the module is non-trivial.
+
+See also ordered_degrees().
+
+OUTPUT:
+
+The tuple containing all degrees \(n\) (grading group elements) such that the module \(C_n\) of the chain is non-trivial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> one = matrix(ZZ, [[Integer(1)]])
+>>> D = ChainComplex({Integer(0): one, Integer(2): one, Integer(6):one})
+>>> ascii_art(D)
+           [1]                             [1]       [0]       [1]
+0 <-- C_7 <---- C_6 <-- 0  ...  0 <-- C_3 <---- C_2 <---- C_1 <---- C_0 <-- 0
+>>> D.nonzero_degrees()
+(0, 1, 2, 3, 6, 7)
+
+ordered_degrees(start=None, exclude_first=False)
+Sort the degrees in the order determined by the differential.
+
+INPUT:
+
+-
+start – (default: None) a degree (element of the grading group) or None
+
+-
+exclude_first – boolean (optional; default: False); whether to exclude the lowest degree – this is a handy way to just get the degrees of the nonzero modules, as the domain of the first differential is zero.
+
+OUTPUT: if start has been specified, the longest tuple of degrees
+
+-
+containing start (unless start would be the first and exclude_first=True),
+
+-
+in ascending order relative to degree_of_differential(), and
+
+-
+such that none of the corresponding differentials are \(0\times 0\).
+
+If start has not been specified, a tuple of such tuples of degrees. One for each sequence of nonzero differentials. They are returned in sort order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> one = matrix(ZZ, [[Integer(1)]])
+>>> D = ChainComplex({Integer(0): one, Integer(2): one, Integer(6):one})
+>>> ascii_art(D)
+           [1]                             [1]       [0]       [1]
+0 <-- C_7 <---- C_6 <-- 0  ...  0 <-- C_3 <---- C_2 <---- C_1 <---- C_0 <-- 0
+>>> D.ordered_degrees()
+((-1, 0, 1, 2, 3), (5, 6, 7))
+>>> D.ordered_degrees(exclude_first=True)
+((0, 1, 2, 3), (6, 7))
+>>> D.ordered_degrees(Integer(6))
+(5, 6, 7)
+>>> D.ordered_degrees(Integer(5), exclude_first=True)
+(6, 7)
+
+random_element()
+Return a random element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(2), [Integer(1),Integer(0),Integer(0),Integer(2)])})
+>>> D.random_element()    # random output
+Chain with 1 nonzero terms over Integer Ring
+
+rank(degree, ring=None)
+Return the rank of a differential.
+
+INPUT:
+
+-
+degree – an element \(\delta\) of the grading group. Which differential \(d_{\delta}\) we want to know the rank of
+
+-
+ring – (optional) a commutative ring \(S\); if specified, the rank is computed after changing to this ring
+
+OUTPUT:
+
+The rank of the differential \(d_{\delta} \otimes_R S\), where \(R\) is the base ring of the chain complex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0):matrix(ZZ, [[Integer(2)]])})
+>>> C.differential(Integer(0))
+[2]
+>>> C.rank(Integer(0))
+1
+>>> C.rank(Integer(0), ring=GF(Integer(2)))
+0
+
+shift(n=1)
+Shift this chain complex \(n\) times.
+
+INPUT:
+
+-
+n – integer (default: 1)
+
+The shift operation is also sometimes called translation or suspension.
+
+To shift a chain complex by \(n\), shift its entries up by \(n\) (if it is a chain complex) or down by \(n\) (if it is a cochain complex); that is, shifting by 1 always shifts in the opposite direction of the differential. In symbols, if \(C\) is a chain complex and \(C[n]\) is its \(n\)-th shift, then \(C[n]_j = C_{j-n}\). The differential in the shift \(C[n]\) is obtained by multiplying each differential in \(C\) by \((-1)^n\).
+
+Caveat: different sources use different conventions for shifting: what we call \(C[n]\) might be called \(C[-n]\) in some places. See for example. https://ncatlab.org/nlab/show/suspension+of+a+chain+complex (which uses \(C[n]\) as we do but acknowledges \(C[-n]\)) or 1.2.8 in [Wei1994] (which uses \(C[-n]\)).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> S1 = simplicial_complexes.Sphere(Integer(1)).chain_complex()
+>>> S1.shift(Integer(1)).differential(Integer(2)) == -S1.differential(Integer(1))
+True
+>>> S1.shift(Integer(2)).differential(Integer(3)) == S1.differential(Integer(1))
+True
+>>> S1.shift(Integer(3)).homology(Integer(4))
+Z
+
+For cochain complexes, shifting goes in the other direction. Topologically, this makes sense if we grade the cochain complex for a space negatively:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> T = simplicial_complexes.Torus()
+>>> co_T = T.chain_complex()._flip_()
+>>> co_T.homology()
+{-2: Z, -1: Z x Z, 0: Z}
+>>> co_T.degree_of_differential()
+1
+>>> co_T.shift(Integer(2)).homology()
+{-4: Z, -3: Z x Z, -2: Z}
+
+You can achieve the same result by tensoring (on the left, to get the signs right) with a rank one free module in degree -n*deg, if deg is the degree of the differential:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({-Integer(2): matrix(ZZ, Integer(0), Integer(1))})
+>>> C.tensor(co_T).homology()                                             # needs sage.graphs
+{-4: Z, -3: Z x Z, -2: Z}
+
+tensor(*factors, **kwds)
+Return the tensor product of self with D.
+
+Let \(C\) and \(D\) be two chain complexes with differentials \(\partial_C\) and \(\partial_D\), respectively, of the same degree (so they must also have the same grading group). The tensor product \(S = C \otimes D\) is a chain complex given by
+
+\[S_i = \bigoplus_{a+b=i} C_a \otimes D_b\]
+with differential
+
+\[\partial(x \otimes y) = \partial_C x \otimes y + (-1)^{|a| \cdot |\partial_D|} x \otimes \partial_D y\]
+for \(x \in C_a\) and \(y \in D_b\), where \(|a|\) is the degree of \(a\) and \(|\partial_D|\) is the degree of \(\partial_D\).
+
+Warning
+
+If the degree of the differential is even, then this may not result in a valid chain complex.
+
+INPUT:
+
+-
+subdivide – boolean (default: False); whether to subdivide the the differential matrices
+
+Todo
+
+Make subdivision work correctly on multiple factors.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y, z']; (x, y, z,) = R._first_ngens(3)
+>>> C1 = ChainComplex({Integer(1):matrix([[x]])}, degree_of_differential=-Integer(1))
+>>> C2 = ChainComplex({Integer(1):matrix([[y]])}, degree_of_differential=-Integer(1))
+>>> C3 = ChainComplex({Integer(1):matrix([[z]])}, degree_of_differential=-Integer(1))
+>>> ascii_art(C1.tensor(C2))
+                        [ x]
+            [y x]       [-y]
+ 0 <-- C_0 <------ C_1 <----- C_2 <-- 0
+>>> ascii_art(C1.tensor(C2).tensor(C3))
+                          [ y  x  0]       [ x]
+                          [-z  0  x]       [-y]
+            [z y x]       [ 0 -z -y]       [ z]
+ 0 <-- C_0 <-------- C_1 <----------- C_2 <----- C_3 <-- 0
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(2):matrix([[-y],[x]]), Integer(1):matrix([[x, y]])},
+...                  degree_of_differential=-Integer(1)); ascii_art(C)
+                        [-y]
+            [x y]       [ x]
+ 0 <-- C_0 <------ C_1 <----- C_2 <-- 0
+>>> T = C.tensor(C)
+>>> T.differential(Integer(1))
+[x y x y]
+>>> T.differential(Integer(2))
+[-y  x  0  y  0  0]
+[ x  0  x  0  y  0]
+[ 0 -x -y  0  0 -y]
+[ 0  0  0 -x -y  x]
+>>> T.differential(Integer(3))
+[ x  y  0  0]
+[ y  0 -y  0]
+[-x  0  0 -y]
+[ 0  y  x  0]
+[ 0 -x  0  x]
+[ 0  0  x  y]
+>>> T.differential(Integer(4))
+[-y]
+[ x]
+[-y]
+[ x]
+
+The degrees of the differentials must agree:
+
+Python
+>>> from sage.all import *
+>>> C1p = ChainComplex({Integer(1):matrix([[x]])}, degree_of_differential=Integer(1))
+>>> C1.tensor(C1p)
+Traceback (most recent call last):
+...
+ValueError: the degrees of the differentials must match
+
+torsion_list(max_prime, min_prime=2)
+Look for torsion in this chain complex by computing its mod \(p\) homology for a range of primes \(p\).
+
+INPUT:
+
+-
+max_prime – prime number; search for torsion mod \(p\) for all \(p\) strictly less than this number
+
+-
+min_prime – prime (default: 2); search for torsion mod \(p\) for primes at least as big as this
+
+Return a list of pairs \((p, d)\) where \(p\) is a prime at which there is torsion and \(d\) is a list of dimensions in which this torsion occurs.
+
+The base ring for the chain complex must be the integers; if not, an error is raised.
+
+ALGORITHM:
+
+Let \(C\) denote the chain complex. Let \(P\) equal max_prime. Compute the mod \(P\) homology of \(C\), and use this as the base-line computation: the assumption is that this is isomorphic to the integral homology tensored with \(\GF{P}\). Then compute the mod \(p\) homology for a range of primes \(p\), and record whenever the answer differs from the base-line answer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> C.homology()
+{0: Z x Z, 1: Z x C3}
+>>> C.torsion_list(Integer(11))                                                    # needs sage.rings.finite_rings
+[(3, [1])]
+>>> C = ChainComplex([matrix(ZZ, Integer(1), Integer(1), [Integer(2)]), matrix(ZZ, Integer(1), Integer(1)), matrix(Integer(1), Integer(1), [Integer(3)])])
+>>> C.homology(Integer(1))
+C2
+>>> C.homology(Integer(3))
+C3
+>>> C.torsion_list(Integer(5))                                                     # needs sage.rings.finite_rings
+[(2, [1]), (3, [3])]
+
+class sage.homology.chain_complex.Chain_class(parent, vectors, check=True)
+Bases: ModuleElement
+
+A Chain in a Chain Complex.
+
+A chain is collection of module elements for each module \(C_n\) of the chain complex \((C_n, d_n)\). There is no restriction on how the differentials \(d_n\) act on the elements of the chain.
+
+Note
+
+You must use the chain complex to construct chains.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])},
+...                  base_ring=GF(Integer(7)))
+>>> C.category()
+Category of chain complexes over Finite Field of size 7
+
+is_boundary()
+Return whether the chain is a boundary.
+
+OUTPUT:
+
+boolean; whether the elements of the chain are in the image of the differentials.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> c = C({Integer(0): vector([Integer(0), Integer(1), Integer(2)]), Integer(1): vector([Integer(3), Integer(4)])})
+>>> c.is_boundary()
+False
+>>> z3 = C({Integer(1):(Integer(1), Integer(0))})
+>>> z3.is_cycle()
+True
+>>> (Integer(2)*z3).is_boundary()
+False
+>>> (Integer(3)*z3).is_boundary()
+True
+
+is_cycle()
+Return whether the chain is a cycle.
+
+OUTPUT: boolean; whether the elements of the chain are in the kernel of the differentials
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> c = C({Integer(0): vector([Integer(0), Integer(1), Integer(2)]), Integer(1): vector([Integer(3), Integer(4)])})
+>>> c.is_cycle()
+True
+
+vector(degree)
+Return the free module element in degree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): matrix(ZZ, Integer(2), Integer(3), [Integer(3), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])})
+>>> c = C({Integer(0): vector([Integer(1), Integer(2), Integer(3)]), Integer(1): vector([Integer(4), Integer(5)])})
+>>> c.vector(Integer(0))
+(1, 2, 3)
+>>> c.vector(Integer(1))
+(4, 5)
+>>> c.vector(Integer(2))
+()

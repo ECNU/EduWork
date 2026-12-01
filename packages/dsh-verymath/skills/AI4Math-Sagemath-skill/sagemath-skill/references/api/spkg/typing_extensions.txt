@@ -1,0 +1,63 @@
+typing_extensions: Backported and Experimental Type Hints for Python 3.8+
+
+Description
+
+Backported and Experimental Type Hints for Python 3.8+
+
+License
+
+PSF
+
+Upstream Contact
+
+https://pypi.org/project/typing-extensions/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+4.15.0
+
+version_requirements.txt:
+
+typing_extensions >= 4.4.0; python_version<'3.11'
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-typing_extensions
+
+conda-forge
+$ conda install typing_extensions
+
+Debian/Ubuntu
+$ sudo apt-get install python3-typing-extensions
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-typing-extensions
+
+FreeBSD
+$ sudo pkg install devel/py-typing-extensions
+
+Gentoo Linux
+$ sudo emerge dev-python/typing-extensions
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-typing_extensions
+
+Void Linux
+$ sudo xbps-install python3-typing_extensions
+
+However, these system packages will not be used for building Sage because spkg-configure.m4 has not been written for this package; see Issue #27330 for more information.

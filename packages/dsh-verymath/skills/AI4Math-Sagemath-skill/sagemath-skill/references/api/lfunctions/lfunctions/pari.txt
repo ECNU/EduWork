@@ -1,0 +1,606 @@
+\(L\)-functions from PARI
+
+This is a wrapper around the general PARI \(L\)-functions functionality.
+
+REFERENCES:
+
+-
+https://pari.math.u-bordeaux.fr/dochtml/html-stable/_L_minusfunctions.html
+
+AUTHORS:
+
+-
+Frédéric Chapoton (2018) interface
+
+class sage.lfunctions.pari.LFunction(lfun, prec=None, max_im=1)
+Bases: SageObject
+
+Build the \(L\)-function from a PARI \(L\)-function.
+
+Rank 1 elliptic curve
+
+We compute with the \(L\)-series of a rank \(1\) curve.
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('37a')
+>>> L = E.lseries().dokchitser(algorithm='pari'); L
+PARI L-function associated to Elliptic Curve defined by
+y^2 + y = x^3 - x over Rational Field
+>>> L(Integer(1))
+0.000000000000000
+>>> L.derivative(Integer(1))
+0.305999773834052
+>>> L.derivative(Integer(1), Integer(2))
+0.373095594536324
+>>> L.cost()
+50
+>>> L.taylor_series(Integer(1), Integer(4))
+0.000000000000000 + 0.305999773834052*z + 0.186547797268162*z^2
+- 0.136791463097188*z^3 + O(z^4)
+>>> L.check_functional_equation()  # abs tol 4e-19
+1.08420217248550e-19
+
+Rank 2 elliptic curve
+
+We compute the leading coefficient and Taylor expansion of the \(L\)-series of a rank \(2\) elliptic curve:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('389a')
+>>> L = E.lseries().dokchitser(algorithm='pari')
+>>> L.cost()
+163
+>>> L.derivative(Integer(1), E.rank())
+1.51863300057685
+>>> L.taylor_series(Integer(1), Integer(4))
+...e-19 + (...e-19)*z + 0.759316500288427*z^2 - 0.430302337583362*z^3 + O(z^4)
+
+Number field
+
+We compute with the Dedekind zeta function of a number field:
+
+Python
+>>> from sage.all import *
+>>> x = var('x')
+>>> K = NumberField(x**Integer(4) - x**Integer(2) - Integer(1),'a')
+>>> L = K.zeta_function(algorithm='pari')
+>>> L.conductor
+400
+>>> L.cost()
+313
+>>> L(Integer(2))
+1.10398438736918
+>>> L.taylor_series(Integer(2), Integer(3))
+1.10398438736918 - 0.215822638498759*z + 0.279836437522536*z^2 + O(z^3)
+
+Ramanujan \(\Delta\) L-function
+
+The coefficients are given by Ramanujan’s tau function:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_generic, LFunction
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0), Integer(1)], weight=Integer(12), eps=Integer(1))
+>>> tau = pari('k->vector(k,n,(5*sigma(n,3)+7*sigma(n,5))*n/12 - 35*sum(k=1,n-1,(6*k-4*(n-k))*sigma(k,3)*sigma(n-k,5)))')
+>>> lf.init_coeffs(tau)
+>>> L = LFunction(lf)
+
+Now we are ready to evaluate, etc.
+
+Python
+>>> from sage.all import *
+>>> L(Integer(1))
+0.0374412812685155
+>>> L.taylor_series(Integer(1), Integer(3))
+0.0374412812685155 + 0.0709221123619322*z + 0.0380744761270520*z^2 + O(z^3)
+
+Lambda(s)
+Evaluate the completed \(L\)-function at s.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_number_field, LFunction
+>>> L = LFunction(lfun_number_field(QQ))
+>>> L.Lambda(Integer(2))
+0.523598775598299
+>>> L.Lambda(Integer(1) - Integer(2))
+0.523598775598299
+
+check_functional_equation()
+Verify how well numerically the functional equation is satisfied.
+
+If what this function returns does not look like 0 at all, probably the functional equation is wrong, i.e. some of the parameters gammaV, conductor, etc., or the coefficients are wrong.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_generic, LFunction
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0)], weight=Integer(1), eps=Integer(1),
+...          poles=[Integer(1)], residues=[Integer(1)], v=pari('k->vector(k,n,1)'))
+>>> L = LFunction(lf)
+>>> L.check_functional_equation()
+4.33680868994202e-19
+
+If we choose the sign in functional equation for the \(\zeta\) function incorrectly, the functional equation does not check out:
+
+Python
+>>> from sage.all import *
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0)], weight=Integer(1),
+...                   eps=-Integer(1), poles=[Integer(1)], residues=[Integer(1)])
+>>> lf.init_coeffs([Integer(1)]*Integer(2000))
+>>> L = LFunction(lf)
+>>> L.check_functional_equation()
+16.0000000000000
+
+property conductor
+Return the conductor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import *
+>>> L = LFunction(lfun_number_field(QQ)); L.conductor
+1
+>>> E = EllipticCurve('11a')
+>>> L = LFunction(lfun_number_field(E)); L.conductor
+11
+
+cost(domain=None)
+Return number of coefficients \(a_n\) that are needed in order to perform most relevant \(L\)-function computations to the desired precision.
+
+INPUT:
+
+-
+domain – optional triple (center, width, height)
+
+The domain is then a rectangle around the real point center with size 2*width and 2*height.
+
+For computation with real arguments, one should set height to zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('11a')
+>>> L = E.lseries().dokchitser(algorithm='pari')
+>>> L.cost()
+27
+>>> E = EllipticCurve('5077a')
+>>> L = E.lseries().dokchitser(algorithm='pari')
+>>> L.cost()
+591
+
+>>> from sage.lfunctions.pari import lfun_generic, LFunction
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0)], weight=Integer(1), eps=Integer(1),
+...        poles=[Integer(1)], residues=[-Integer(1)], v=pari('k->vector(k,n,1)'))
+>>> L = LFunction(lf)
+>>> L.cost()
+4
+
+derivative(s, D=1)
+Return the derivative of the \(L\)-function at point s and order D.
+
+INPUT:
+
+-
+s – complex number
+
+-
+D – integer (default: 1)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_number_field, LFunction
+>>> L = LFunction(lfun_number_field(QQ))
+>>> L.derivative(Integer(2))
+-0.937548254315844
+
+hardy(t)
+Evaluate the associated Hardy function at t.
+
+This only works for real t.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_number_field, LFunction
+>>> L = LFunction(lfun_number_field(QQ))
+>>> L.hardy(Integer(2))
+-0.962008487244041
+
+num_coeffs(domain=None)
+alias of cost().
+
+taylor_series(s, k=6, var='z')
+Return the first \(k\) terms of the Taylor series expansion of the \(L\)-series about \(s\).
+
+This is returned as a formal power series in var.
+
+INPUT:
+
+-
+s – complex number; point about which to expand
+
+-
+k – integer (default: 6); series is \(O(``var``^k)\)
+
+-
+var – string (default: 'z'); variable of power series
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_number_field, LFunction
+>>> lf = lfun_number_field(QQ)
+>>> L = LFunction(lf)
+>>> L.taylor_series(Integer(2), Integer(3))
+1.64493406684823 - 0.937548254315844*z + 0.994640117149451*z^2 + O(z^3)
+>>> E = EllipticCurve('37a')
+>>> L = E.lseries().dokchitser(algorithm='pari')
+>>> L.taylor_series(Integer(1))
+0.000000000000000 + 0.305999773834052*z + 0.186547797268162*z^2
+- 0.136791463097188*z^3 + 0.0161066468496401*z^4 + 0.0185955175398802*z^5 + O(z^6)
+
+We compute a Taylor series where each coefficient is to high precision:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('389a')
+>>> L = E.lseries().dokchitser(Integer(200),algorithm='pari')
+>>> L.taylor_series(Integer(1), Integer(3))
+2...e-63 + (...e-63)*z + 0.75931650028842677023019260789472201907809751649492435158581*z^2 + O(z^3)
+
+Check that Issue #25402 is fixed:
+
+Python
+>>> from sage.all import *
+>>> L = EllipticCurve("24a1").modular_form().lseries()
+>>> L.taylor_series(-Integer(1), Integer(3))
+0.000000000000000 - 0.702565506265199*z + 0.638929001045535*z^2 + O(z^3)
+
+zeros(maxi)
+Return the zeros with imaginary part bounded by maxi.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_number_field, LFunction
+>>> lf = lfun_number_field(QQ)
+>>> L = LFunction(lf)
+>>> L.zeros(Integer(20))
+[14.1347251417347]
+
+sage.lfunctions.pari.lfun_character(chi)
+Create the \(L\)-function of a primitive Dirichlet character.
+
+If the given character is not primitive, it is replaced by its associated primitive character.
+
+OUTPUT: one pari:lfun object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_character, LFunction
+>>> chi = DirichletGroup(Integer(6)).gen().primitive_character()
+>>> L = LFunction(lfun_character(chi))
+>>> L(Integer(3))
+0.884023811750080
+
+sage.lfunctions.pari.lfun_delta()
+Return the \(L\)-function of Ramanujan’s Delta modular form.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_delta, LFunction
+>>> L = LFunction(lfun_delta())
+>>> L(Integer(1))
+0.0374412812685155
+
+sage.lfunctions.pari.lfun_eisenstein(j, algorithm='mf')
+Return the \(L\)-function of the Eisenstein form \(E_j\).
+
+INPUT:
+
+-
+j – an even integer, at least \(4\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_eisenstein, LFunction
+>>> L = LFunction(lfun_eisenstein(Integer(16)))
+>>> L(Integer(1))
+-0.291657724743874
+>>> L = LFunction(lfun_eisenstein(Integer(20)))
+>>> L(Integer(2))
+-5.02355351645998
+
+sage.lfunctions.pari.lfun_elliptic_curve(E)
+Create the \(L\)-function of an elliptic curve.
+
+OUTPUT: one pari:lfun object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_elliptic_curve, LFunction
+>>> E = EllipticCurve('11a1')
+>>> L = LFunction(lfun_elliptic_curve(E))
+>>> L(Integer(3))
+0.752723147389051
+>>> L(Integer(1))
+0.253841860855911
+
+Over number fields:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> E = EllipticCurve([Integer(1), a])
+>>> L = LFunction(lfun_elliptic_curve(E))
+>>> L(Integer(3))
+1.00412346717019
+
+sage.lfunctions.pari.lfun_eta_quotient(scalings, exponents)
+Return the \(L\)-function of an eta-quotient.
+
+This uses pari:lfunetaquo.
+
+INPUT:
+
+-
+scalings – list of integers; the scaling factors
+
+-
+exponents – list of integers; the exponents
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_eta_quotient, LFunction
+>>> L = LFunction(lfun_eta_quotient([Integer(1)], [Integer(24)]))
+>>> L(Integer(1))
+0.0374412812685155
+
+>>> lfun_eta_quotient([Integer(6)], [Integer(4)])
+[[Vecsmall([7]), [Vecsmall([6]), Vecsmall([4]), 0]], 0, [0, 1], 2, 36, 1]
+
+>>> lfun_eta_quotient([Integer(2), Integer(1), Integer(4)], [Integer(5), -Integer(2), -Integer(2)])
+Traceback (most recent call last):
+...
+PariError: sorry, noncuspidal eta quotient is not yet implemented
+
+class sage.lfunctions.pari.lfun_generic(conductor, gammaV, weight, eps, poles=[], residues='automatic', *args, **kwds)
+Bases: object
+
+Create a PARI \(L\)-function (pari:lfun instance).
+
+The arguments are:
+
+lfun_generic(conductor, gammaV, weight, eps, poles, residues, init)
+
+where
+
+-
+conductor – integer; the conductor
+
+-
+gammaV – list of Gamma-factor parameters, e.g. [0] for Riemann zeta, [0,1] for elliptic curves, (see examples)
+
+-
+weight – positive real number, usually an integer e.g. 1 for Riemann zeta, 2 for \(H^1\) of curves over \(\QQ\)
+
+-
+eps – complex number; sign in functional equation
+
+-
+poles – (default: []) list of points where \(L^*(s)\) has (simple) poles; only poles with \(Re(s)>weight/2\) should be included
+
+-
+residues – vector of residues of \(L^*(s)\) in those poles or set residues='automatic' (default)
+
+-
+init – list of coefficients (optional)
+
+RIEMANN ZETA FUNCTION:
+
+We compute with the Riemann Zeta function:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_generic, LFunction
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0)], weight=Integer(1),
+...                   eps=Integer(1), poles=[Integer(1)], residues=[Integer(1)])
+>>> lf.init_coeffs([Integer(1)]*Integer(2000))
+
+Now we can wrap this PARI \(L\)-function into one Sage \(L\)-function:
+
+Python
+>>> from sage.all import *
+>>> L = LFunction(lf); L
+L-series of conductor 1 and weight 1
+>>> L(Integer(1))
+Traceback (most recent call last):
+...
+ArithmeticError: pole here
+>>> L(Integer(2))
+1.64493406684823
+>>> L.derivative(Integer(2))
+-0.937548254315844
+>>> h = RR('0.0000000000001')
+>>> (zeta(Integer(2)+h) - zeta(RealNumber('2.')))/h
+-0.937028232783632
+>>> L.taylor_series(Integer(2), k=Integer(5))
+1.64493406684823 - 0.937548254315844*z + 0.994640117149451*z^2 - 1.00002430047384*z^3 + 1.00006193307...*z^4 + O(z^5)
+
+init_coeffs(v, w=1)
+Set the coefficients \(a_n\) of the \(L\)-series.
+
+If \(L(s)\) is not equal to its dual, pass the coefficients of the dual as the second argument.
+
+INPUT:
+
+-
+v – list of complex numbers or unary function
+
+-
+w – list of complex numbers or unary function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_generic, LFunction
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0), Integer(1)], weight=Integer(12), eps=Integer(1))
+>>> pari_coeffs = pari('k->vector(k,n,(5*sigma(n,3)+7*sigma(n,5))*n/12 - 35*sum(k=1,n-1,(6*k-4*(n-k))*sigma(k,3)*sigma(n-k,5)))')
+>>> lf.init_coeffs(pari_coeffs)
+
+Evaluate the resulting \(L\)-function at a point, and compare with the answer that one gets “by definition” (of \(L\)-function attached to a modular form):
+
+Python
+>>> from sage.all import *
+>>> L = LFunction(lf)
+>>> L(Integer(14))
+0.998583063162746
+>>> a = delta_qexp(Integer(1000))
+>>> sum(a[n]/float(n)**Integer(14) for n in reversed(range(Integer(1),Integer(1000))))
+0.9985830631627461
+
+Illustrate that one can give a list of complex numbers for v (see Issue #10937):
+
+Python
+>>> from sage.all import *
+>>> l2 = lfun_generic(conductor=Integer(1), gammaV=[Integer(0), Integer(1)], weight=Integer(12), eps=Integer(1))
+>>> l2.init_coeffs(list(delta_qexp(Integer(1000)))[Integer(1):])
+>>> L2 = LFunction(l2)
+>>> L2(Integer(14))
+0.998583063162746
+
+init_empty()
+Create the Pari object with the Dokchitser parameters only.
+
+This is useful to ask Pari for the number of terms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_generic, LFunction
+>>> lf = lfun_generic(conductor=Integer(1), gammaV=[Integer(0)], weight=Integer(1),
+...                   eps=Integer(1), poles=[Integer(1)], residues=[Integer(1)])
+>>> lf.init_empty()
+
+sage.lfunctions.pari.lfun_genus2(C)
+Return the \(L\)-function of a curve of genus 2.
+
+INPUT:
+
+-
+C – hyperelliptic curve of genus 2
+
+Currently, the model needs to be minimal at 2.
+
+This uses pari:lfungenus2.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_genus2, LFunction
+>>> x = polygen(QQ, 'x')
+>>> C = HyperellipticCurve(x**Integer(5) + x + Integer(1))
+>>> L = LFunction(lfun_genus2(C))  # this one is broken
+...
+>>> L(Integer(3))
+0.965946926261520
+
+>>> C = HyperellipticCurve(x**Integer(2) + x, x**Integer(3) + x**Integer(2) + Integer(1))
+>>> L = LFunction(lfun_genus2(C))
+>>> L(Integer(2))
+0.364286342944359
+
+sage.lfunctions.pari.lfun_hgm(motif, t)
+Create the \(L\)-function of an hypergeometric motive.
+
+OUTPUT: one pari:lfun object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_hgm, LFunction
+>>> from sage.modular.hypergeometric_motive import HypergeometricData as Hyp
+>>> H = Hyp(gamma_list=([Integer(3),-Integer(1),-Integer(1),-Integer(1)]))
+>>> L = LFunction(lfun_hgm(H, Integer(1)/Integer(5)))
+>>> L(Integer(3))
+0.901925346034773
+
+sage.lfunctions.pari.lfun_modular_form(f)
+Return the \(L\)-function of the modular form \(f\).
+
+INPUT:
+
+-
+\(f\) – a modular form
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_modular_form, LFunction
+>>> h = Newforms(Integer(37))[Integer(1)]
+>>> L = LFunction(lfun_modular_form(h))
+>>> L(Integer(1))
+0.725681061936153
+
+sage.lfunctions.pari.lfun_number_field(K)
+Create the Dedekind zeta function of a number field.
+
+OUTPUT: one pari:lfun object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_number_field, LFunction
+>>> L = LFunction(lfun_number_field(QQ))
+>>> L(Integer(3))
+1.20205690315959
+
+>>> K = NumberField(x**Integer(2) - Integer(2), 'a')
+>>> L = LFunction(lfun_number_field(K))
+>>> L(Integer(3))
+1.15202784126080
+>>> L(Integer(0))
+...0.000000000000000
+
+sage.lfunctions.pari.lfun_quadratic_form(qf)
+Return the \(L\)-function of a positive definite quadratic form.
+
+This uses pari:lfunqf.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.lfunctions.pari import lfun_quadratic_form, LFunction
+>>> Q = QuadraticForm(ZZ, Integer(2), [Integer(2), Integer(3), Integer(4)])
+>>> L = LFunction(lfun_quadratic_form(Q))
+>>> L(Integer(3))
+0.377597233183583

@@ -1,0 +1,286 @@
+Tensor product of Kirillov-Reshetikhin tableaux elements
+
+A tensor product of KirillovReshetikhinTableauxElement.
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2010-09-26): initial version
+
+class sage.combinat.rigged_configurations.tensor_product_kr_tableaux_element.TensorProductOfKirillovReshetikhinTableauxElement(parent, list=[[]], **options)
+Bases: TensorProductOfRegularCrystalsElement
+
+An element in a tensor product of Kirillov-Reshetikhin tableaux.
+
+For more on tensor product of Kirillov-Reshetikhin tableaux, see TensorProductOfKirillovReshetikhinTableaux.
+
+The most common way to construct an element is to specify the option pathlist which is a list of lists which will be used to generate the individual factors of KirillovReshetikhinTableauxElement.
+
+EXAMPLES:
+
+Type \(A_n^{(1)}\) examples:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A', Integer(3), Integer(1)], [[Integer(1),Integer(1)], [Integer(2),Integer(1)], [Integer(1),Integer(1)], [Integer(2),Integer(1)], [Integer(2),Integer(1)], [Integer(2),Integer(1)]])
+>>> T = KRT(pathlist=[[Integer(2)], [Integer(4),Integer(1)], [Integer(3)], [Integer(4),Integer(2)], [Integer(3),Integer(1)], [Integer(2),Integer(1)]])
+>>> T
+[[2]] (X) [[1], [4]] (X) [[3]] (X) [[2], [4]] (X) [[1], [3]] (X) [[1], [2]]
+>>> T.to_rigged_configuration()
+<BLANKLINE>
+0[ ][ ]0
+1[ ]1
+<BLANKLINE>
+1[ ][ ]0
+1[ ]0
+1[ ]0
+<BLANKLINE>
+0[ ][ ]0
+<BLANKLINE>
+>>> T = KRT(pathlist=[[Integer(1)], [Integer(2),Integer(1)], [Integer(1)], [Integer(4),Integer(1)], [Integer(3),Integer(1)], [Integer(2),Integer(1)]])
+>>> T
+[[1]] (X) [[1], [2]] (X) [[1]] (X) [[1], [4]] (X) [[1], [3]] (X) [[1], [2]]
+>>> T.to_rigged_configuration()
+<BLANKLINE>
+(/)
+<BLANKLINE>
+1[ ]0
+1[ ]0
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+
+Type \(D_n^{(1)}\) examples:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D', Integer(4), Integer(1)], [[Integer(1),Integer(1)], [Integer(1),Integer(1)], [Integer(1),Integer(1)], [Integer(1),Integer(1)]])
+>>> T = KRT(pathlist=[[-Integer(1)], [-Integer(1)], [Integer(1)], [Integer(1)]])
+>>> T
+[[-1]] (X) [[-1]] (X) [[1]] (X) [[1]]
+>>> T.to_rigged_configuration()
+<BLANKLINE>
+0[ ][ ]0
+0[ ][ ]0
+<BLANKLINE>
+0[ ][ ]0
+0[ ][ ]0
+<BLANKLINE>
+0[ ][ ]0
+<BLANKLINE>
+0[ ][ ]0
+<BLANKLINE>
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D', Integer(4), Integer(1)], [[Integer(2),Integer(1)], [Integer(1),Integer(1)], [Integer(1),Integer(1)], [Integer(1),Integer(1)]])
+>>> T = KRT(pathlist=[[Integer(3),Integer(2)], [Integer(1)], [-Integer(1)], [Integer(1)]])
+>>> T
+[[2], [3]] (X) [[1]] (X) [[-1]] (X) [[1]]
+>>> T.to_rigged_configuration()
+<BLANKLINE>
+0[ ]0
+0[ ]0
+0[ ]0
+<BLANKLINE>
+0[ ]0
+0[ ]0
+0[ ]0
+<BLANKLINE>
+1[ ]0
+<BLANKLINE>
+1[ ]0
+<BLANKLINE>
+>>> T.to_rigged_configuration().to_tensor_product_of_kirillov_reshetikhin_tableaux()
+[[2], [3]] (X) [[1]] (X) [[-1]] (X) [[1]]
+
+classical_weight()
+Return the classical weight of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D',Integer(4),Integer(1)], [[Integer(2),Integer(2)]])
+>>> elt = KRT(pathlist=[[Integer(3),Integer(2),-Integer(1),Integer(1)]]); elt
+[[2, 1], [3, -1]]
+>>> elt.classical_weight()
+(0, 1, 1, 0)
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A',Integer(3),Integer(1)], [[Integer(2),Integer(2)],[Integer(1),Integer(3)]])
+>>> elt = KRT(pathlist=[[Integer(2),Integer(1),Integer(3),Integer(2)],[Integer(1),Integer(4),Integer(4)]]); elt
+[[1, 2], [2, 3]] (X) [[1, 4, 4]]
+>>> elt.classical_weight()
+(2, 2, 1, 2)
+
+left_split()
+Return the image of self under the left column splitting map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A',Integer(3),Integer(1)], [[Integer(2),Integer(2)],[Integer(1),Integer(3)]])
+>>> elt = KRT(pathlist=[[Integer(2),Integer(1),Integer(3),Integer(2)],[Integer(1),Integer(4),Integer(4)]]); elt.pp()
+  1  2 (X)   1  4  4
+  2  3
+>>> elt.left_split().pp()
+  1 (X)   2 (X)   1  4  4
+  2       3
+
+lusztig_involution()
+Return the result of the classical Lusztig involution on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A',Integer(3),Integer(1)], [[Integer(2),Integer(2)],[Integer(1),Integer(3)]])
+>>> elt = KRT(pathlist=[[Integer(2),Integer(1),Integer(3),Integer(2)],[Integer(1),Integer(4),Integer(4)]])
+>>> li = elt.lusztig_involution(); li
+[[1, 1, 4]] (X) [[2, 3], [3, 4]]
+>>> li.parent()
+Tensor product of Kirillov-Reshetikhin tableaux of type ['A', 3, 1] and factor(s) ((1, 3), (2, 2))
+
+pp()
+Pretty print self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> TPKRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A',Integer(4),Integer(1)], [[Integer(2),Integer(2)],[Integer(3),Integer(1)],[Integer(3),Integer(3)]])
+>>> TPKRT.module_generators[Integer(0)].pp()
+  1  1 (X)   1 (X)   1  1  1
+  2  2       2       2  2  2
+             3       3  3  3
+
+right_split()
+Return the image of self under the right column splitting map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A',Integer(3),Integer(1)], [[Integer(2),Integer(2)],[Integer(1),Integer(3)]])
+>>> elt = KRT(pathlist=[[Integer(2),Integer(1),Integer(3),Integer(2)],[Integer(1),Integer(4),Integer(4)]]); elt.pp()
+  1  2 (X)   1  4  4
+  2  3
+>>> elt.right_split().pp()
+  1  2 (X)   1  4 (X)   4
+  2  3
+
+Let \(\ast\) denote the Lusztig involution, we check that \(\ast \circ \mathrm{ls} \circ \ast = \mathrm{rs}\):
+
+Python
+>>> from sage.all import *
+>>> all(x.lusztig_involution().left_split().lusztig_involution() == x.right_split() for x in KRT)
+True
+
+to_rigged_configuration(display_steps=False)
+Perform the bijection from self to a rigged configuration which is described in [RigConBijection], [BijectionLRT], and [BijectionDn].
+
+Note
+
+This is only proven to be a bijection in types \(A_n^{(1)}\) and \(D_n^{(1)}\), as well as \(\bigotimes_i B^{r_i,1}\) and \(\bigotimes_i B^{1,s_i}\) for general affine types.
+
+INPUT:
+
+-
+display_steps – boolean (default: False); whether to output each step in the algorithm
+
+OUTPUT: the rigged configuration corresponding to self
+
+EXAMPLES:
+
+Type \(A_n^{(1)}\) example:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['A', Integer(3), Integer(1)], [[Integer(2),Integer(1)], [Integer(2),Integer(1)], [Integer(2),Integer(1)]])
+>>> T = KRT(pathlist=[[Integer(4), Integer(2)], [Integer(3), Integer(1)], [Integer(2), Integer(1)]])
+>>> T
+[[2], [4]] (X) [[1], [3]] (X) [[1], [2]]
+>>> T.to_rigged_configuration()
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+1[ ]1
+1[ ]0
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+
+Type \(D_n^{(1)}\) example:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D', Integer(4), Integer(1)], [[Integer(2),Integer(2)]])
+>>> T = KRT(pathlist=[[Integer(2),Integer(1),Integer(4),Integer(3)]])
+>>> T
+[[1, 3], [2, 4]]
+>>> T.to_rigged_configuration()
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+-1[ ]-1
+-1[ ]-1
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+(/)
+
+Type \(D_n^{(1)}\) spinor example:
+
+Python
+>>> from sage.all import *
+>>> CP = crystals.TensorProductOfKirillovReshetikhinTableaux(['D', Integer(5), Integer(1)], [[Integer(5),Integer(1)],[Integer(2),Integer(1)],[Integer(1),Integer(1)],[Integer(1),Integer(1)],[Integer(1),Integer(1)]])
+>>> elt = CP(pathlist=[[-Integer(2),-Integer(5),Integer(4),Integer(3),Integer(1)],[-Integer(1),Integer(2)],[Integer(1)],[Integer(1)],[Integer(1)]])
+>>> elt
+[[1], [3], [4], [-5], [-2]] (X) [[2], [-1]] (X) [[1]] (X) [[1]] (X) [[1]]
+>>> elt.to_rigged_configuration()
+<BLANKLINE>
+2[ ][ ]1
+<BLANKLINE>
+0[ ][ ]0
+0[ ]0
+<BLANKLINE>
+0[ ][ ]0
+0[ ]0
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+0[ ][ ]0
+<BLANKLINE>
+
+This is invertible by calling to_tensor_product_of_kirillov_reshetikhin_tableaux():
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D', Integer(4), Integer(1)], [[Integer(2),Integer(2)]])
+>>> T = KRT(pathlist=[[Integer(2),Integer(1),Integer(4),Integer(3)]])
+>>> rc = T.to_rigged_configuration()
+>>> ret = rc.to_tensor_product_of_kirillov_reshetikhin_tableaux(); ret
+[[1, 3], [2, 4]]
+>>> ret == T
+True
+
+to_tensor_product_of_kirillov_reshetikhin_crystals()
+Return a tensor product of Kirillov-Reshetikhin crystals corresponding to self.
+
+This works by performing the filling map on each individual factor. For more on the filling map, see KirillovReshetikhinTableaux.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D',Integer(4),Integer(1)], [[Integer(1),Integer(1)],[Integer(2),Integer(2)]])
+>>> elt = KRT(pathlist=[[-Integer(1)],[-Integer(1),Integer(2),-Integer(1),Integer(1)]]); elt
+[[-1]] (X) [[2, 1], [-1, -1]]
+>>> tp_krc = elt.to_tensor_product_of_kirillov_reshetikhin_crystals(); tp_krc
+[[[-1]], [[2], [-1]]]
+
+We can recover the original tensor product of KR tableaux:
+
+Python
+>>> from sage.all import *
+>>> ret = KRT(tp_krc); ret
+[[-1]] (X) [[2, 1], [-1, -1]]
+>>> ret == elt
+True

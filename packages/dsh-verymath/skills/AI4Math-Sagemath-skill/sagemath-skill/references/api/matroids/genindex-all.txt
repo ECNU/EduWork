@@ -1,0 +1,700 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | X | Z
+
+A
+
+- A9() (in module sage.matroids.database_matroids)
+- addlp() (in module sage.matroids.matroids_plot_helpers)
+- addnontripts() (in module sage.matroids.matroids_plot_helpers)
+- AF12() (in module sage.matroids.database_matroids)
+- AG() (in module sage.matroids.database_matroids)
+- AG23() (in module sage.matroids.database_matroids)
+- AG23minus() (in module sage.matroids.database_matroids)
+- AG23minusDY() (in module sage.matroids.database_matroids)
+- AG32() (in module sage.matroids.database_matroids)
+- AG32prime() (in module sage.matroids.database_matroids)
+- AK12() (in module sage.matroids.database_matroids)
+- AllMatroids() (in module sage.matroids.database_collections)
+- augment() (sage.matroids.matroid.Matroid method)
+- augmented_bergman_complex() (sage.matroids.matroid.Matroid method)
+- AugmentedChowRingIdeal_atom_free (class in sage.matroids.chow_ring_ideal)
+- AugmentedChowRingIdeal_fy (class in sage.matroids.chow_ring_ideal)
+- automorphism_group() (sage.matroids.matroid.Matroid method)
+
+B
+
+- base_ring() (sage.matroids.lean_matrix.BinaryMatrix method)
+- (sage.matroids.lean_matrix.GenericMatrix method)
+- (sage.matroids.lean_matrix.LeanMatrix method)
+- (sage.matroids.lean_matrix.PlusMinusOneMatrix method)
+- (sage.matroids.lean_matrix.QuaternaryMatrix method)
+- (sage.matroids.lean_matrix.RationalMatrix method)
+- (sage.matroids.lean_matrix.TernaryMatrix method)
+- (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.LinearMatroid method)
+- (sage.matroids.linear_matroid.QuaternaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- bases() (sage.matroids.basis_matroid.BasisMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- bases_count() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.basis_matroid.BasisMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- bases_iterator() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- basis() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.chow_ring.ChowRing method)
+- (sage.matroids.matroid.Matroid method)
+- BasisExchangeMatroid (class in sage.matroids.basis_exchange_matroid)
+- BasisMatroid (class in sage.matroids.basis_matroid)
+- BB9() (in module sage.matroids.database_matroids)
+- BB9gDY() (in module sage.matroids.database_matroids)
+- bergman_complex() (sage.matroids.matroid.Matroid method)
+- BetsyRoss() (in module sage.matroids.database_matroids)
+- bicycle_dimension() (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.QuaternaryMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- binary_matroid() (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- BinaryMatrix (class in sage.matroids.lean_matrix)
+- BinaryMatroid (class in sage.matroids.linear_matroid)
+- Block_10_5() (in module sage.matroids.database_matroids)
+- Block_9_4() (in module sage.matroids.database_matroids)
+- BrettellMatroids() (in module sage.matroids.database_collections)
+- broken_circuit_complex() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- broken_circuits() (sage.matroids.matroid.Matroid method)
+- brown_invariant() (sage.matroids.linear_matroid.BinaryMatroid method)
+
+C
+
+- central_zonotopal_algebra() (sage.matroids.linear_matroid.LinearMatroid method)
+- character() (sage.matroids.linear_matroid.TernaryMatroid method)
+- characteristic() (sage.matroids.lean_matrix.BinaryMatrix method)
+- (sage.matroids.lean_matrix.GenericMatrix method)
+- (sage.matroids.lean_matrix.LeanMatrix method)
+- (sage.matroids.lean_matrix.PlusMinusOneMatrix method)
+- (sage.matroids.lean_matrix.QuaternaryMatrix method)
+- (sage.matroids.lean_matrix.RationalMatrix method)
+- (sage.matroids.lean_matrix.TernaryMatrix method)
+- (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.LinearMatroid method)
+- (sage.matroids.linear_matroid.QuaternaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- characteristic_polynomial() (sage.matroids.matroid.Matroid method)
+- chordality() (sage.matroids.matroid.Matroid method)
+- chow_ring() (sage.matroids.matroid.Matroid method)
+- ChowRing (class in sage.matroids.chow_ring)
+- ChowRing.Element (class in sage.matroids.chow_ring)
+- ChowRingIdeal (class in sage.matroids.chow_ring_ideal)
+- ChowRingIdeal_nonaug_af (class in sage.matroids.chow_ring_ideal)
+- ChowRingIdeal_nonaug_fy (class in sage.matroids.chow_ring_ideal)
+- ChowRingIdeal_nonaug_sp (class in sage.matroids.chow_ring_ideal)
+- circuit() (sage.matroids.matroid.Matroid method)
+- circuit_closures() (sage.matroids.circuit_closures_matroid.CircuitClosuresMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- CircuitClosuresMatroid (class in sage.matroids.circuit_closures_matroid)
+- circuits() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- circuits_iterator() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- CircuitsMatroid (class in sage.matroids.circuits_matroid)
+- closure() (sage.matroids.matroid.Matroid method)
+- cmp_elements_key() (in module sage.matroids.utilities)
+- cobasis() (sage.matroids.matroid.Matroid method)
+- cocircuit() (sage.matroids.matroid.Matroid method)
+- cocircuits() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- cocircuits_iterator() (sage.matroids.matroid.Matroid method)
+- coclosure() (sage.matroids.matroid.Matroid method)
+- coextension() (sage.matroids.matroid.Matroid method)
+- coextensions() (sage.matroids.matroid.Matroid method)
+- coflats() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- coloops() (sage.matroids.matroid.Matroid method)
+- CompleteGraphic() (in module sage.matroids.database_matroids)
+- components() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- connectivity() (sage.matroids.matroid.Matroid method)
+- contract() (sage.matroids.matroid.Matroid method)
+- corank() (sage.matroids.matroid.Matroid method)
+- cosimplify() (sage.matroids.matroid.Matroid method)
+- createline() (in module sage.matroids.matroids_plot_helpers)
+- cross_ratio() (sage.matroids.linear_matroid.LinearMatroid method)
+- cross_ratios() (sage.matroids.linear_matroid.LinearMatroid method)
+- CutNode (class in sage.matroids.extension)
+
+D
+
+- D10() (in module sage.matroids.database_matroids)
+- D16() (in module sage.matroids.database_matroids)
+- degree() (sage.matroids.chow_ring.ChowRing.Element method)
+- delete() (sage.matroids.matroid.Matroid method)
+- dependent_sets() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- dependent_sets_iterator() (sage.matroids.matroid.Matroid method)
+- digraph() (sage.matroids.gammoid.Gammoid method)
+- digraph_plot() (sage.matroids.gammoid.Gammoid method)
+- direct_sum() (sage.matroids.matroid.Matroid method)
+- dual() (sage.matroids.basis_matroid.BasisMatroid method)
+- (sage.matroids.dual_matroid.DualMatroid method)
+- (sage.matroids.linear_matroid.LinearMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- DualMatroid (class in sage.matroids.dual_matroid)
+
+E
+
+- equals() (sage.matroids.matroid.Matroid method)
+- ExtendedBinaryGolayCode() (in module sage.matroids.database_matroids)
+- ExtendedTernaryGolayCode() (in module sage.matroids.database_matroids)
+- extension() (sage.matroids.matroid.Matroid method)
+- extensions() (sage.matroids.matroid.Matroid method)
+
+F
+
+- F8() (in module sage.matroids.database_matroids)
+- f_vector() (sage.matroids.matroid.Matroid method)
+- FA11() (in module sage.matroids.database_matroids)
+- FA15() (in module sage.matroids.database_matroids)
+- Fano() (in module sage.matroids.database_matroids)
+- FanoDual() (in module sage.matroids.database_matroids)
+- FF10() (in module sage.matroids.database_matroids)
+- FF12() (in module sage.matroids.database_matroids)
+- FK10() (in module sage.matroids.database_matroids)
+- FK12() (in module sage.matroids.database_matroids)
+- flat_cover() (sage.matroids.matroid.Matroid method)
+- flats() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- flats_iterator() (sage.matroids.flats_matroid.FlatsMatroid method)
+- flats_to_generator_dict() (sage.matroids.chow_ring_ideal.ChowRingIdeal method)
+- FlatsMatroid (class in sage.matroids.flats_matroid)
+- FM14() (in module sage.matroids.database_matroids)
+- FN9() (in module sage.matroids.database_matroids)
+- FP10() (in module sage.matroids.database_matroids)
+- FP12() (in module sage.matroids.database_matroids)
+- FQ12() (in module sage.matroids.database_matroids)
+- FR12() (in module sage.matroids.database_matroids)
+- FS12() (in module sage.matroids.database_matroids)
+- FT10() (in module sage.matroids.database_matroids)
+- FU10() (in module sage.matroids.database_matroids)
+- full_corank() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- full_rank() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuit_closures_matroid.CircuitClosuresMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- fundamental_circuit() (sage.matroids.matroid.Matroid method)
+- fundamental_cocircuit() (sage.matroids.matroid.Matroid method)
+- fundamental_cocycle() (sage.matroids.linear_matroid.LinearMatroid method)
+- fundamental_cycle() (sage.matroids.linear_matroid.LinearMatroid method)
+- FV14() (in module sage.matroids.database_matroids)
+- FX9() (in module sage.matroids.database_matroids)
+- FY10() (in module sage.matroids.database_matroids)
+- FZ10() (in module sage.matroids.database_matroids)
+- FZ12() (in module sage.matroids.database_matroids)
+
+G
+
+- Gammoid (class in sage.matroids.gammoid)
+- gammoid_extension() (sage.matroids.gammoid.Gammoid method)
+- gammoid_extensions() (sage.matroids.gammoid.Gammoid method)
+- generic_identity() (in module sage.matroids.lean_matrix)
+- GenericMatrix (class in sage.matroids.lean_matrix)
+- geomrep() (in module sage.matroids.matroids_plot_helpers)
+- get_nonisomorphic_matroids() (in module sage.matroids.utilities)
+- girth() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- GK10() (in module sage.matroids.database_matroids)
+- GP10() (in module sage.matroids.database_matroids)
+- GP12() (in module sage.matroids.database_matroids)
+- graded_character() (sage.matroids.chow_ring.ChowRing method)
+- graph() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- (sage.matroids.transversal_matroid.TransversalMatroid method)
+- graphic_coextension() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- graphic_coextensions() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- graphic_extension() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- graphic_extensions() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- GraphicMatroid (class in sage.matroids.graphic_matroid)
+- groebner_basis() (sage.matroids.chow_ring_ideal.AugmentedChowRingIdeal_atom_free method)
+- (sage.matroids.chow_ring_ideal.AugmentedChowRingIdeal_fy method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal_nonaug_af method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal_nonaug_fy method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal_nonaug_sp method)
+- groundset() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuit_closures_matroid.CircuitClosuresMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.dual_matroid.DualMatroid method)
+- (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.gammoid.Gammoid method)
+- (sage.matroids.graphic_matroid.GraphicMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- (sage.matroids.minor_matroid.MinorMatroid method)
+- (sage.matroids.rank_matroid.RankMatroid method)
+- (sage.matroids.union_matroid.MatroidSum method)
+- (sage.matroids.union_matroid.MatroidUnion method)
+- (sage.matroids.union_matroid.PartitionMatroid method)
+- groundset_list() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- groundset_to_edges() (sage.matroids.graphic_matroid.GraphicMatroid method)
+
+H
+
+- has_field_minor() (sage.matroids.linear_matroid.LinearMatroid method)
+- has_line_minor() (sage.matroids.linear_matroid.LinearMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- has_minor() (sage.matroids.matroid.Matroid method)
+- homogeneous_degree() (sage.matroids.chow_ring.ChowRing.Element method)
+- hyperplanes() (sage.matroids.matroid.Matroid method)
+
+I
+
+- independence_matroid_polytope() (sage.matroids.matroid.Matroid method)
+- independent_sets() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- independent_sets_iterator() (sage.matroids.matroid.Matroid method)
+- internal_zonotopal_algebra() (sage.matroids.linear_matroid.LinearMatroid method)
+- intersection() (sage.matroids.matroid.Matroid method)
+- intersection_unweighted() (sage.matroids.matroid.Matroid method)
+- is_3connected() (sage.matroids.matroid.Matroid method)
+- is_4connected() (sage.matroids.matroid.Matroid method)
+- is_basis() (sage.matroids.matroid.Matroid method)
+- is_binary() (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- is_chordal() (sage.matroids.matroid.Matroid method)
+- is_circuit() (sage.matroids.matroid.Matroid method)
+- is_circuit_chordal() (sage.matroids.matroid.Matroid method)
+- is_closed() (sage.matroids.matroid.Matroid method)
+- is_cobasis() (sage.matroids.matroid.Matroid method)
+- is_cocircuit() (sage.matroids.matroid.Matroid method)
+- is_coclosed() (sage.matroids.matroid.Matroid method)
+- is_codependent() (sage.matroids.matroid.Matroid method)
+- is_coindependent() (sage.matroids.matroid.Matroid method)
+- is_connected() (sage.matroids.matroid.Matroid method)
+- (sage.matroids.set_system.SetSystem method)
+- is_cosimple() (sage.matroids.matroid.Matroid method)
+- is_dependent() (sage.matroids.matroid.Matroid method)
+- is_distinguished() (sage.matroids.basis_matroid.BasisMatroid method)
+- is_field_equivalent() (sage.matroids.linear_matroid.LinearMatroid method)
+- is_field_isomorphic() (sage.matroids.linear_matroid.LinearMatroid method)
+- is_field_isomorphism() (sage.matroids.linear_matroid.LinearMatroid method)
+- is_graphic() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- is_independent() (sage.matroids.matroid.Matroid method)
+- is_isomorphic() (sage.matroids.matroid.Matroid method)
+- is_isomorphism() (sage.matroids.matroid.Matroid method)
+- is_k_closed() (sage.matroids.matroid.Matroid method)
+- is_kconnected() (sage.matroids.matroid.Matroid method)
+- is_max_weight_coindependent_generic() (sage.matroids.matroid.Matroid method)
+- is_max_weight_independent_generic() (sage.matroids.matroid.Matroid method)
+- is_paving() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- is_regular() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- is_simple() (sage.matroids.matroid.Matroid method)
+- is_sparse_paving() (sage.matroids.matroid.Matroid method)
+- is_subset_k_closed() (sage.matroids.matroid.Matroid method)
+- is_ternary() (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- is_valid() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.dual_matroid.DualMatroid method)
+- (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.graphic_matroid.GraphicMatroid method)
+- (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.LinearMatroid method)
+- (sage.matroids.linear_matroid.QuaternaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- (sage.matroids.transversal_matroid.TransversalMatroid method)
+- isomorphism() (sage.matroids.matroid.Matroid method)
+- it() (in module sage.matroids.matroids_plot_helpers)
+
+J
+
+- J() (in module sage.matroids.database_matroids)
+
+K
+
+- K33() (in module sage.matroids.database_matroids)
+- K33dual() (in module sage.matroids.database_matroids)
+- K4() (in module sage.matroids.database_matroids)
+- K5() (in module sage.matroids.database_matroids)
+- K5dual() (in module sage.matroids.database_matroids)
+- k_closure() (sage.matroids.matroid.Matroid method)
+- KB12() (in module sage.matroids.database_matroids)
+- KF10() (in module sage.matroids.database_matroids)
+- KP8() (in module sage.matroids.database_matroids)
+- KQ9() (in module sage.matroids.database_matroids)
+- KR9() (in module sage.matroids.database_matroids)
+- KT10() (in module sage.matroids.database_matroids)
+
+L
+
+- L8() (in module sage.matroids.database_matroids)
+- lattice_of_flats() (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- LeanMatrix (class in sage.matroids.lean_matrix)
+- lefschetz_element() (sage.matroids.chow_ring.ChowRing method)
+- lift_cross_ratios() (in module sage.matroids.utilities)
+- lift_map() (in module sage.matroids.utilities)
+- line_flats() (sage.matroids.linear_matroid.LinearMatroid method)
+- line_hasorder() (in module sage.matroids.matroids_plot_helpers)
+- linear_coextension() (sage.matroids.linear_matroid.LinearMatroid method)
+- linear_coextension_cochains() (sage.matroids.linear_matroid.LinearMatroid method)
+- linear_coextensions() (sage.matroids.linear_matroid.LinearMatroid method)
+- linear_extension() (sage.matroids.linear_matroid.LinearMatroid method)
+- linear_extension_chains() (sage.matroids.linear_matroid.LinearMatroid method)
+- linear_extensions() (sage.matroids.linear_matroid.LinearMatroid method)
+- linear_subclasses() (sage.matroids.matroid.Matroid method)
+- LinearMatroid (class in sage.matroids.linear_matroid)
+- LinearSubclasses (class in sage.matroids.extension)
+- LinearSubclassesIter (class in sage.matroids.extension)
+- lineorders_union() (in module sage.matroids.matroids_plot_helpers)
+- link() (sage.matroids.matroid.Matroid method)
+- loops() (sage.matroids.matroid.Matroid method)
+- LP8() (in module sage.matroids.database_matroids)
+
+M
+
+- M8591() (in module sage.matroids.database_matroids)
+- make_regular_matroid_from_matroid() (in module sage.matroids.utilities)
+- Matroid (class in sage.matroids.matroid)
+- Matroid() (in module sage.matroids.constructor)
+- matroid() (sage.matroids.chow_ring.ChowRing method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal method)
+- matroid_polytope() (sage.matroids.matroid.Matroid method)
+- MatroidExtensions (class in sage.matroids.extension)
+- MatroidSum (class in sage.matroids.union_matroid)
+- MatroidUnion (class in sage.matroids.union_matroid)
+- max_coindependent() (sage.matroids.matroid.Matroid method)
+- max_independent() (sage.matroids.matroid.Matroid method)
+- max_weight_coindependent() (sage.matroids.matroid.Matroid method)
+- max_weight_independent() (sage.matroids.matroid.Matroid method)
+- minor() (sage.matroids.matroid.Matroid method)
+- MinorMatroid (class in sage.matroids.minor_matroid)
+- modular_cut() (sage.matroids.matroid.Matroid method)
+-  module
+- sage.matroids.advanced
+- sage.matroids.basis_exchange_matroid
+- sage.matroids.basis_matroid
+- sage.matroids.chow_ring
+- sage.matroids.chow_ring_ideal
+- sage.matroids.circuit_closures_matroid
+- sage.matroids.circuits_matroid
+- sage.matroids.constructor
+- sage.matroids.database_collections
+- sage.matroids.database_matroids
+- sage.matroids.dual_matroid
+- sage.matroids.extension
+- sage.matroids.flats_matroid
+- sage.matroids.gammoid
+- sage.matroids.graphic_matroid
+- sage.matroids.lean_matrix
+- sage.matroids.linear_matroid
+- sage.matroids.matroid
+- sage.matroids.matroids_catalog
+- sage.matroids.matroids_plot_helpers
+- sage.matroids.minor_matroid
+- sage.matroids.rank_matroid
+- sage.matroids.set_system
+- sage.matroids.transversal_matroid
+- sage.matroids.union_matroid
+- sage.matroids.unpickling
+- sage.matroids.utilities
+- monomial_coefficients() (sage.matroids.chow_ring.ChowRing.Element method)
+
+N
+
+- N1() (in module sage.matroids.database_matroids)
+- N2() (in module sage.matroids.database_matroids)
+- N3() (in module sage.matroids.database_matroids)
+- N3pp() (in module sage.matroids.database_matroids)
+- N4() (in module sage.matroids.database_matroids)
+- ncols() (sage.matroids.lean_matrix.LeanMatrix method)
+- NestOfTwistedCubes() (in module sage.matroids.database_matroids)
+- newlabel() (in module sage.matroids.utilities)
+- no_broken_circuits_facets() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- no_broken_circuits_sets() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- no_broken_circuits_sets_iterator() (sage.matroids.matroid.Matroid method)
+- nonbases() (sage.matroids.basis_matroid.BasisMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- nonbases_iterator() (sage.matroids.matroid.Matroid method)
+- noncospanning_cocircuits() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- NonDesargues() (in module sage.matroids.database_matroids)
+- NonFano() (in module sage.matroids.database_matroids)
+- NonFanoDual() (in module sage.matroids.database_matroids)
+- NonPappus() (in module sage.matroids.database_matroids)
+- nonspanning_circuit_closures() (sage.matroids.matroid.Matroid method)
+- nonspanning_circuits() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- nonspanning_circuits_iterator() (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- NonVamos() (in module sage.matroids.database_matroids)
+- normal_basis() (sage.matroids.chow_ring_ideal.AugmentedChowRingIdeal_atom_free method)
+- (sage.matroids.chow_ring_ideal.AugmentedChowRingIdeal_fy method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal_nonaug_af method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal_nonaug_fy method)
+- (sage.matroids.chow_ring_ideal.ChowRingIdeal_nonaug_sp method)
+- NotP8() (in module sage.matroids.database_matroids)
+- nrows() (sage.matroids.lean_matrix.LeanMatrix method)
+
+O
+
+- O7() (in module sage.matroids.database_matroids)
+- one_sum() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- orlik_solomon_algebra() (sage.matroids.matroid.Matroid method)
+- orlik_terao_algebra() (sage.matroids.linear_matroid.LinearMatroid method)
+- OW14() (in module sage.matroids.database_matroids)
+- OxleyMatroids() (in module sage.matroids.database_collections)
+
+P
+
+- P6() (in module sage.matroids.database_matroids)
+- P7() (in module sage.matroids.database_matroids)
+- P8() (in module sage.matroids.database_matroids)
+- P8p() (in module sage.matroids.database_matroids)
+- P8pp() (in module sage.matroids.database_matroids)
+- P9() (in module sage.matroids.database_matroids)
+- Pappus() (in module sage.matroids.database_matroids)
+- partition() (sage.matroids.matroid.Matroid method)
+- PartitionMatroid (class in sage.matroids.union_matroid)
+- PG() (in module sage.matroids.database_matroids)
+- PG23() (in module sage.matroids.database_matroids)
+- PK10() (in module sage.matroids.database_matroids)
+- plot() (sage.matroids.matroid.Matroid method)
+- PlusMinusOneMatrix (class in sage.matroids.lean_matrix)
+- poincare_pairing() (sage.matroids.chow_ring.ChowRing method)
+- posdict_is_sane() (in module sage.matroids.matroids_plot_helpers)
+- PP10() (in module sage.matroids.database_matroids)
+- PP9() (in module sage.matroids.database_matroids)
+- Psi() (in module sage.matroids.database_matroids)
+
+Q
+
+- Q10() (in module sage.matroids.database_matroids)
+- Q6() (in module sage.matroids.database_matroids)
+- Q8() (in module sage.matroids.database_matroids)
+- QuaternaryMatrix (class in sage.matroids.lean_matrix)
+- QuaternaryMatroid (class in sage.matroids.linear_matroid)
+
+R
+
+- R10() (in module sage.matroids.database_matroids)
+- R12() (in module sage.matroids.database_matroids)
+- R6() (in module sage.matroids.database_matroids)
+- R8() (in module sage.matroids.database_matroids)
+- R9() (in module sage.matroids.database_matroids)
+- R9A() (in module sage.matroids.database_matroids)
+- R9B() (in module sage.matroids.database_matroids)
+- rank() (sage.matroids.matroid.Matroid method)
+- RankMatroid (class in sage.matroids.rank_matroid)
+- RationalMatrix (class in sage.matroids.lean_matrix)
+- reduce_presentation() (sage.matroids.transversal_matroid.TransversalMatroid method)
+- regular_matroid() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- RegularMatroid (class in sage.matroids.linear_matroid)
+- relabel() (sage.matroids.basis_matroid.BasisMatroid method)
+- (sage.matroids.circuit_closures_matroid.CircuitClosuresMatroid method)
+- (sage.matroids.circuits_matroid.CircuitsMatroid method)
+- (sage.matroids.dual_matroid.DualMatroid method)
+- (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.graphic_matroid.GraphicMatroid method)
+- (sage.matroids.linear_matroid.BinaryMatroid method)
+- (sage.matroids.linear_matroid.LinearMatroid method)
+- (sage.matroids.linear_matroid.QuaternaryMatroid method)
+- (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- RelaxedNonFano() (in module sage.matroids.database_matroids)
+- representation() (sage.matroids.linear_matroid.LinearMatroid method)
+- representation_vectors() (sage.matroids.linear_matroid.LinearMatroid method)
+
+S
+
+- S8() (in module sage.matroids.database_matroids)
+-  sage.matroids.advanced
+- module
+-  sage.matroids.basis_exchange_matroid
+- module
+-  sage.matroids.basis_matroid
+- module
+-  sage.matroids.chow_ring
+- module
+-  sage.matroids.chow_ring_ideal
+- module
+-  sage.matroids.circuit_closures_matroid
+- module
+-  sage.matroids.circuits_matroid
+- module
+-  sage.matroids.constructor
+- module
+-  sage.matroids.database_collections
+- module
+-  sage.matroids.database_matroids
+- module
+-  sage.matroids.dual_matroid
+- module
+-  sage.matroids.extension
+- module
+-  sage.matroids.flats_matroid
+- module
+-  sage.matroids.gammoid
+- module
+-  sage.matroids.graphic_matroid
+- module
+-  sage.matroids.lean_matrix
+- module
+-  sage.matroids.linear_matroid
+- module
+-  sage.matroids.matroid
+- module
+-  sage.matroids.matroids_catalog
+- module
+-  sage.matroids.matroids_plot_helpers
+- module
+-  sage.matroids.minor_matroid
+- module
+-  sage.matroids.rank_matroid
+- module
+-  sage.matroids.set_system
+- module
+-  sage.matroids.transversal_matroid
+- module
+-  sage.matroids.union_matroid
+- module
+-  sage.matroids.unpickling
+- module
+-  sage.matroids.utilities
+- module
+- sanitize_contractions_deletions() (in module sage.matroids.utilities)
+- set_labels() (sage.matroids.transversal_matroid.TransversalMatroid method)
+- setprint() (in module sage.matroids.utilities)
+- setprint_s() (in module sage.matroids.utilities)
+- sets() (sage.matroids.transversal_matroid.TransversalMatroid method)
+- SetSystem (class in sage.matroids.set_system)
+- SetSystemIterator (class in sage.matroids.set_system)
+- show() (sage.matroids.matroid.Matroid method)
+- simplify() (sage.matroids.matroid.Matroid method)
+- size() (sage.matroids.matroid.Matroid method)
+- slp() (in module sage.matroids.matroids_plot_helpers)
+- Sp8() (in module sage.matroids.database_matroids)
+- Sp8pp() (in module sage.matroids.database_matroids)
+- spanning_forest() (in module sage.matroids.utilities)
+- spanning_stars() (in module sage.matroids.utilities)
+- Spike() (in module sage.matroids.database_matroids)
+- split_vertex() (in module sage.matroids.utilities)
+- subgraph_from_set() (sage.matroids.graphic_matroid.GraphicMatroid method)
+
+T
+
+- T12() (in module sage.matroids.database_matroids)
+- T8() (in module sage.matroids.database_matroids)
+- ternary_matroid() (sage.matroids.linear_matroid.RegularMatroid method)
+- (sage.matroids.linear_matroid.TernaryMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- TernaryDowling3() (in module sage.matroids.database_matroids)
+- TernaryMatrix (class in sage.matroids.lean_matrix)
+- TernaryMatroid (class in sage.matroids.linear_matroid)
+- Terrahawk() (in module sage.matroids.database_matroids)
+- Theta() (in module sage.matroids.database_matroids)
+- TicTacToe() (in module sage.matroids.database_matroids)
+- TippedFree3spike() (in module sage.matroids.database_matroids)
+- TK10() (in module sage.matroids.database_matroids)
+- to_vector() (sage.matroids.chow_ring.ChowRing.Element method)
+- TQ10() (in module sage.matroids.database_matroids)
+- TQ8() (in module sage.matroids.database_matroids)
+- TQ9() (in module sage.matroids.database_matroids)
+- TQ9p() (in module sage.matroids.database_matroids)
+- tracklims() (in module sage.matroids.matroids_plot_helpers)
+- transversal_extension() (sage.matroids.transversal_matroid.TransversalMatroid method)
+- transversal_extensions() (sage.matroids.transversal_matroid.TransversalMatroid method)
+- TransversalMatroid (class in sage.matroids.transversal_matroid)
+- trigrid() (in module sage.matroids.matroids_plot_helpers)
+- truncation() (sage.matroids.basis_matroid.BasisMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- TU10() (in module sage.matroids.database_matroids)
+- tutte_polynomial() (sage.matroids.matroid.Matroid method)
+- twist() (sage.matroids.graphic_matroid.GraphicMatroid method)
+
+U
+
+- U24() (in module sage.matroids.database_matroids)
+- U25() (in module sage.matroids.database_matroids)
+- U35() (in module sage.matroids.database_matroids)
+- U36() (in module sage.matroids.database_matroids)
+- UA12() (in module sage.matroids.database_matroids)
+- UG10() (in module sage.matroids.database_matroids)
+- UK10() (in module sage.matroids.database_matroids)
+- UK12() (in module sage.matroids.database_matroids)
+- Uniform() (in module sage.matroids.database_matroids)
+- union() (sage.matroids.matroid.Matroid method)
+- unpickle_basis_matroid() (in module sage.matroids.unpickling)
+- unpickle_binary_matrix() (in module sage.matroids.unpickling)
+- unpickle_binary_matroid() (in module sage.matroids.unpickling)
+- unpickle_circuit_closures_matroid() (in module sage.matroids.unpickling)
+- unpickle_circuits_matroid() (in module sage.matroids.unpickling)
+- unpickle_dual_matroid() (in module sage.matroids.unpickling)
+- unpickle_flats_matroid() (in module sage.matroids.unpickling)
+- unpickle_gammoid() (in module sage.matroids.unpickling)
+- unpickle_generic_matrix() (in module sage.matroids.unpickling)
+- unpickle_graphic_matroid() (in module sage.matroids.unpickling)
+- unpickle_linear_matroid() (in module sage.matroids.unpickling)
+- unpickle_minor_matroid() (in module sage.matroids.unpickling)
+- unpickle_plus_minus_one_matrix() (in module sage.matroids.unpickling)
+- unpickle_quaternary_matrix() (in module sage.matroids.unpickling)
+- unpickle_quaternary_matroid() (in module sage.matroids.unpickling)
+- unpickle_rational_matrix() (in module sage.matroids.unpickling)
+- unpickle_regular_matroid() (in module sage.matroids.unpickling)
+- unpickle_ternary_matrix() (in module sage.matroids.unpickling)
+- unpickle_ternary_matroid() (in module sage.matroids.unpickling)
+- unpickle_transversal_matroid() (in module sage.matroids.unpickling)
+- UP14() (in module sage.matroids.database_matroids)
+- UQ10() (in module sage.matroids.database_matroids)
+- UQ12() (in module sage.matroids.database_matroids)
+- UT10() (in module sage.matroids.database_matroids)
+
+V
+
+- Vamos() (in module sage.matroids.database_matroids)
+- VariousMatroids() (in module sage.matroids.database_collections)
+- vertex_map() (sage.matroids.graphic_matroid.GraphicMatroid method)
+- VP14() (in module sage.matroids.database_matroids)
+
+W
+
+- Wheel() (in module sage.matroids.database_matroids)
+- Wheel4() (in module sage.matroids.database_matroids)
+- Whirl() (in module sage.matroids.database_matroids)
+- Whirl3() (in module sage.matroids.database_matroids)
+- Whirl4() (in module sage.matroids.database_matroids)
+- whitney_numbers() (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- whitney_numbers2() (sage.matroids.basis_exchange_matroid.BasisExchangeMatroid method)
+- (sage.matroids.flats_matroid.FlatsMatroid method)
+- (sage.matroids.matroid.Matroid method)
+- WQ8() (in module sage.matroids.database_matroids)
+
+X
+
+- XY13() (in module sage.matroids.database_matroids)
+
+Z
+
+- Z() (in module sage.matroids.database_matroids)
+- zonotopal_algebra() (sage.matroids.linear_matroid.LinearMatroid method)

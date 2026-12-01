@@ -1,0 +1,309 @@
+Combinations
+
+AUTHORS:
+
+-
+Mike Hansen (2007): initial implementation
+
+-
+Vincent Delecroix (2011): cleaning, bug corrections, doctests
+
+-
+Antoine Genitrini (2020) : new implementation of the lexicographic unranking of combinations
+
+class sage.combinat.combination.ChooseNK(mset, k, as_tuples=False)
+Bases: Combinations_setk
+
+sage.combinat.combination.Combinations(mset, k, as_tuples=None)
+Return the combinatorial class of combinations of the multiset mset. If k is specified, then it returns the combinatorial class of combinations of mset of size k.
+
+A combination of a multiset \(M\) is an unordered selection of \(k\) objects of \(M\), where every object can appear at most as many times as it appears in \(M\).
+
+The boolean keyword as_tuples (default: False) determines whether each combination is represented as a tuple or as a list.
+
+The combinatorial classes correctly handle the cases where mset has duplicate elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = Combinations(range(Integer(4))); C
+Combinations of [0, 1, 2, 3]
+>>> C.list()
+[[],
+ [0],
+ [1],
+ [2],
+ [3],
+ [0, 1],
+ [0, 2],
+ [0, 3],
+ [1, 2],
+ [1, 3],
+ [2, 3],
+ [0, 1, 2],
+ [0, 1, 3],
+ [0, 2, 3],
+ [1, 2, 3],
+ [0, 1, 2, 3]]
+>>> C.cardinality()
+ 16
+
+Python
+>>> from sage.all import *
+>>> C2 = Combinations(range(Integer(4)),Integer(2)); C2
+Combinations of [0, 1, 2, 3] of length 2
+>>> C2.list()
+[[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+>>> C2.cardinality()
+6
+
+Python
+>>> from sage.all import *
+>>> C3 = Combinations(range(Integer(4)),Integer(2),as_tuples=True)
+>>> C3
+Combinations of [0, 1, 2, 3] of length 2
+>>> C3.list()
+[(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+>>> C3.cardinality()
+6
+
+Python
+>>> from sage.all import *
+>>> Combinations([Integer(1),Integer(2),Integer(2),Integer(3)]).list()
+[[],
+ [1],
+ [2],
+ [3],
+ [1, 2],
+ [1, 3],
+ [2, 2],
+ [2, 3],
+ [1, 2, 2],
+ [1, 2, 3],
+ [2, 2, 3],
+ [1, 2, 2, 3]]
+
+Python
+>>> from sage.all import *
+>>> Combinations([Integer(1),Integer(2),Integer(3)], Integer(2)).list()
+[[1, 2], [1, 3], [2, 3]]
+
+Python
+>>> from sage.all import *
+>>> mset = [Integer(1),Integer(1),Integer(2),Integer(3),Integer(4),Integer(4),Integer(5)]
+>>> Combinations(mset,Integer(2)).list()
+[[1, 1],
+ [1, 2],
+ [1, 3],
+ [1, 4],
+ [1, 5],
+ [2, 3],
+ [2, 4],
+ [2, 5],
+ [3, 4],
+ [3, 5],
+ [4, 4],
+ [4, 5]]
+
+Python
+>>> from sage.all import *
+>>> mset = ["d","a","v","i","d"]
+>>> Combinations(mset,Integer(3)).list()
+[['d', 'd', 'a'],
+ ['d', 'd', 'v'],
+ ['d', 'd', 'i'],
+ ['d', 'a', 'v'],
+ ['d', 'a', 'i'],
+ ['d', 'v', 'i'],
+ ['a', 'v', 'i']]
+
+Python
+>>> from sage.all import *
+>>> X = Combinations([Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)],Integer(3))
+>>> [x for x in X]
+[[1, 2, 3],
+ [1, 2, 4],
+ [1, 2, 5],
+ [1, 3, 4],
+ [1, 3, 5],
+ [1, 4, 5],
+ [2, 3, 4],
+ [2, 3, 5],
+ [2, 4, 5],
+ [3, 4, 5]]
+
+It is possible to take combinations of Sage objects:
+
+Python
+>>> from sage.all import *
+>>> Combinations([vector([Integer(1),Integer(1)]), vector([Integer(2),Integer(2)]), vector([Integer(3),Integer(3)])], Integer(2)).list()     # needs sage.modules
+[[(1, 1), (2, 2)], [(1, 1), (3, 3)], [(2, 2), (3, 3)]]
+
+class sage.combinat.combination.Combinations_mset(mset, as_tuples=False)
+Bases: Parent
+
+cardinality()
+
+class sage.combinat.combination.Combinations_msetk(mset, k, as_tuples=False)
+Bases: Parent
+
+cardinality()
+Return the size of combinations(mset, k).
+
+IMPLEMENTATION: Wraps GAP’s NrCombinations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> mset = [Integer(1),Integer(1),Integer(2),Integer(3),Integer(4),Integer(4),Integer(5)]
+>>> Combinations(mset,Integer(2)).cardinality()                                    # needs sage.libs.gap
+12
+
+class sage.combinat.combination.Combinations_set(mset, as_tuples=False)
+Bases: Combinations_mset
+
+cardinality()
+Return the size of Combinations(set).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Combinations(range(Integer(16000))).cardinality() == Integer(2)**Integer(16000)
+True
+
+rank(x)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = Combinations([Integer(1),Integer(2),Integer(3)])
+>>> list(range(c.cardinality())) == list(map(c.rank, c))
+True
+
+unrank(r)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = Combinations([Integer(1),Integer(2),Integer(3)])
+>>> c.list() == list(map(c.unrank, range(c.cardinality())))
+True
+
+class sage.combinat.combination.Combinations_setk(mset, k, as_tuples=False)
+Bases: Combinations_msetk
+
+cardinality()
+Return the size of combinations(set, k).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Combinations(range(Integer(16000)), Integer(5)).cardinality()
+8732673194560003200
+
+list()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Combinations([Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)],Integer(3)).list()
+[[1, 2, 3],
+ [1, 2, 4],
+ [1, 2, 5],
+ [1, 3, 4],
+ [1, 3, 5],
+ [1, 4, 5],
+ [2, 3, 4],
+ [2, 3, 5],
+ [2, 4, 5],
+ [3, 4, 5]]
+
+rank(x)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = Combinations([Integer(1),Integer(2),Integer(3)], Integer(2))
+>>> list(range(c.cardinality())) == list(map(c.rank, c.list()))
+True
+
+unrank(r)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = Combinations([Integer(1),Integer(2),Integer(3)], Integer(2))
+>>> c.list() == list(map(c.unrank, range(c.cardinality())))
+True
+
+sage.combinat.combination.from_rank(r, n, k)
+Return the combination of rank r in the subsets of range(n) of size k when listed in lexicographic order.
+
+The algorithm used is based on factoradics and presented in [DGH2020]. It is there compared to the other from the literature.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.combination as combination
+>>> combination.from_rank(Integer(0),Integer(3),Integer(0))
+()
+>>> combination.from_rank(Integer(0),Integer(3),Integer(1))
+(0,)
+>>> combination.from_rank(Integer(1),Integer(3),Integer(1))
+(1,)
+>>> combination.from_rank(Integer(2),Integer(3),Integer(1))
+(2,)
+>>> combination.from_rank(Integer(0),Integer(3),Integer(2))
+(0, 1)
+>>> combination.from_rank(Integer(1),Integer(3),Integer(2))
+(0, 2)
+>>> combination.from_rank(Integer(2),Integer(3),Integer(2))
+(1, 2)
+>>> combination.from_rank(Integer(0),Integer(3),Integer(3))
+(0, 1, 2)
+
+sage.combinat.combination.rank(comb, n, check=True)
+Return the rank of comb in the subsets of range(n) of size k where k is the length of comb.
+
+The algorithm used is based on combinadics and James McCaffrey’s MSDN article. See: Wikipedia article Combinadic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.combination as combination
+>>> combination.rank((), Integer(3))
+0
+>>> combination.rank((Integer(0),), Integer(3))
+0
+>>> combination.rank((Integer(1),), Integer(3))
+1
+>>> combination.rank((Integer(2),), Integer(3))
+2
+>>> combination.rank((Integer(0),Integer(1)), Integer(3))
+0
+>>> combination.rank((Integer(0),Integer(2)), Integer(3))
+1
+>>> combination.rank((Integer(1),Integer(2)), Integer(3))
+2
+>>> combination.rank((Integer(0),Integer(1),Integer(2)), Integer(3))
+0
+
+>>> combination.rank((Integer(0),Integer(1),Integer(2),Integer(3)), Integer(3))
+Traceback (most recent call last):
+...
+ValueError: len(comb) must be <= n
+>>> combination.rank((Integer(0),Integer(0)), Integer(2))
+Traceback (most recent call last):
+...
+ValueError: comb must be a subword of (0,1,...,n)
+
+>>> combination.rank([Integer(1),Integer(2)], Integer(3))
+2
+>>> combination.rank([Integer(0),Integer(1),Integer(2)], Integer(3))
+0

@@ -1,0 +1,57 @@
+pari_nftables: PARI data package for number fields
+
+Description
+
+Repackaging of the historical megrez number field tables (errors fixed, 1/10th the size, easier to use).
+
+License
+
+GNU General Public License (GPL version 2 or any later version).
+
+Upstream Contact
+
+http://pari.math.u-bordeaux.fr/
+
+Dependencies
+
+-
+Installation: None
+
+-
+Runtime: PARI/GP
+
+Type
+
+optional
+
+Dependencies
+
+-
+pari_seadata_small: PARI data package needed by ellap for large primes (small version)
+
+Version Information
+
+package-version.txt:
+
+20080929
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pari-nftables
+
+Fedora/Redhat/CentOS
+$ sudo dnf install pari-nftables
+
+FreeBSD
+$ sudo pkg install math/pari_nftables
+
+openSUSE
+$ sudo zypper install pari-nftables
+
+Void Linux
+$ sudo xbps-install pari-nftables
+
+See https://repology.org/project/pari-nftables/versions
+
+If the system package is installed, ./configure will check if it can be used.

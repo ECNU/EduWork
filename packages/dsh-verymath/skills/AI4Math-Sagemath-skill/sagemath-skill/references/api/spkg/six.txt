@@ -1,0 +1,73 @@
+six: Python 2 and 3 compatibility utilities
+
+Description
+
+Python 2 and 3 compatibility utilities
+
+License
+
+MIT License
+
+Upstream Contact
+
+-
+Author: Benjamin Peterson
+
+-
+Home page: http://pypi.python.org/pypi/six/
+
+Dependencies
+
+Python
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+1.17.0
+
+version_requirements.txt:
+
+six >=1.16.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-six
+
+conda-forge
+$ conda install six
+
+Debian/Ubuntu
+$ sudo apt-get install python3-six
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-six
+
+Gentoo Linux
+$ sudo emerge dev-python/six
+
+MacPorts
+$ sudo port install py-six
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-six
+
+Void Linux
+$ sudo xbps-install python3-six
+
+See https://repology.org/project/python:six/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

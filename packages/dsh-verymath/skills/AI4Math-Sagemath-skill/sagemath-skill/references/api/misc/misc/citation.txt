@@ -1,0 +1,44 @@
+Dependency usage tracking for citations
+
+sage.misc.citation.cython_profile_enabled()
+Return whether Cython profiling is enabled.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.citation import cython_profile_enabled
+>>> cython_profile_enabled()  # random
+False
+>>> type(cython_profile_enabled()) is bool
+True
+
+sage.misc.citation.get_systems(cmd)
+Return a list of the systems used in running the command cmd.
+
+Note that the results can sometimes include systems that did not actually contribute to the computation. Due to caching, it could miss some dependencies as well.
+
+INPUT:
+
+-
+cmd – string to run
+
+Warning
+
+In order to properly support Cython code, this requires that Sage was compiled with the environment variable SAGE_PROFILE=yes. If this was not the case, a warning will be given when calling this function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.citation import get_systems
+>>> get_systems('print("hello")')  # random (may print warning)
+[]
+>>> integrate(x**Integer(2), x)  # Priming coercion model                               # needs sage.symbolic
+1/3*x^3
+>>> get_systems('integrate(x^2, x)')                                          # needs sage.symbolic
+['Maxima', 'ginac']
+>>> R = QQ['x, y, z']; (x, y, z,) = R._first_ngens(3)
+>>> I = R.ideal(x**Integer(2)+y**Integer(2), z**Integer(2)+y)
+>>> get_systems('I.primary_decomposition()')
+['Singular']

@@ -1,0 +1,74 @@
+Divisor groups
+
+AUTHORS:
+
+-
+David Kohel (2006): Initial version
+
+-
+Volker Braun (2010-07-16): Documentation, doctests, coercion fixes, bugfixes.
+
+sage.schemes.generic.divisor_group.DivisorGroup(scheme, base_ring=None)
+Return the group of divisors on the scheme.
+
+INPUT:
+
+-
+scheme – a scheme
+
+-
+base_ring – usually either \(\ZZ\) (default) or \(\QQ\). The coefficient ring of the divisors. Not to be confused with the base ring of the scheme!
+
+OUTPUT: an instance of DivisorGroup_generic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.generic.divisor_group import DivisorGroup
+>>> DivisorGroup(Spec(ZZ))
+Group of ZZ-Divisors on Spectrum of Integer Ring
+>>> DivisorGroup(Spec(ZZ), base_ring=QQ)
+Group of QQ-Divisors on Spectrum of Integer Ring
+
+class sage.schemes.generic.divisor_group.DivisorGroup_curve(scheme, base_ring)
+Bases: DivisorGroup_generic
+
+Special case of the group of divisors on a curve.
+
+class sage.schemes.generic.divisor_group.DivisorGroup_generic(scheme, base_ring)
+Bases: FormalSums
+
+The divisor group on a variety.
+
+base_extend(R)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.generic.divisor_group import DivisorGroup
+>>> DivisorGroup(Spec(ZZ), ZZ).base_extend(QQ)
+Group of QQ-Divisors on Spectrum of Integer Ring
+>>> DivisorGroup(Spec(ZZ), ZZ).base_extend(GF(Integer(7)))
+Group of (Finite Field of size 7)-Divisors on Spectrum of Integer Ring
+
+Divisor groups are unique:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(Integer(2), CC, names=('x', 'y',)); (x, y,) = A._first_ngens(2)# needs sage.rings.real_mpfr
+>>> C = Curve(y**Integer(2) - x**Integer(9) - x)                                              # needs sage.rings.real_mpfr sage.schemes
+>>> DivisorGroup(C, ZZ).base_extend(QQ) is DivisorGroup(C, QQ)            # needs sage.rings.real_mpfr sage.schemes
+True
+
+scheme()
+Return the scheme supporting the divisors.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.generic.divisor_group import DivisorGroup
+>>> Div = DivisorGroup(Spec(ZZ))   # indirect test
+>>> Div.scheme()
+Spectrum of Integer Ring

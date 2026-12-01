@@ -1,0 +1,32 @@
+sagemath_doc_pdf: SageMath documentation in PDF format
+
+Upon installation, this package builds the SageMath documentation in PDF format.
+
+It is an optional package. It can be enabled at configuration time using ./configure--enable-sagemath_doc_pdf. Alternatively, it can be installed by using make doc-pdf.
+
+Type
+
+optional
+
+Dependencies
+
+-
+free_fonts: a free family of scalable outline fonts
+
+-
+sagemath_doc_html: SageMath documentation in HTML format
+
+-
+texlive: A comprehensive TeX system
+
+-
+texlive_luatex: LuaTeX packages
+
+-
+xindy: a general-purpose index processor
+
+Version Information
+
+Equivalent System Packages
+
+(none known)

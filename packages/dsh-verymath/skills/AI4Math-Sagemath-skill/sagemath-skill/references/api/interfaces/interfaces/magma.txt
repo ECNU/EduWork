@@ -1,0 +1,1149 @@
+Interface to Magma
+
+Sage provides an interface to the Magma computational algebra system. This system provides extensive functionality for number theory, group theory, combinatorics and algebra.
+
+Note
+
+You must have Magma installed on your computer for this interface to work. Magma is not free, so it is not included with Sage, but you can obtain it from https://magma.maths.usyd.edu.au/.
+
+The Magma interface offers three pieces of functionality:
+
+-
+magma_console() – a function that dumps you into an interactive command-line Magma session.
+
+-
+magma.new(obj) and alternatively magma(obj) – creation of a Magma object from a Sage object obj. This provides a Pythonic interface to Magma. For example, if f=magma.new(10), then f.Factors() returns the prime factorization of 10 computed using Magma. If obj is a string containing an arbitrary Magma expression, then the expression is evaluated in Magma to create a Magma object. An example is magma.new('10 div 3'), which returns Magma integer 3.
+
+-
+magma.eval(expr) – evaluation of the Magma expression expr, with the result returned as a string.
+
+Type magma.[tab] for a list of all functions available from your Magma. Type magma.Function? for Magma’s help about the Magma Function.
+
+Parameters
+
+Some Magma functions have optional “parameters”, which are arguments that in Magma go after a colon. In Sage, you pass these using named function arguments. For example,
+
+Python
+>>> from sage.all import *
+>>> E = magma('EllipticCurve([0,1,1,-1,0])')                 # optional - magma
+>>> E.Rank(Bound = Integer(5))                                        # optional - magma
+0
+
+Multiple Return Values
+
+Some Magma functions return more than one value. You can control how many you get using the nvals named parameter to a function call:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> n = magma(Integer(100))
+>>> n.IsSquare(nvals = Integer(1))
+true
+>>> n.IsSquare(nvals = Integer(2))
+(true, 10)
+>>> n = magma(-Integer(2006))
+>>> n.Factorization()
+[ <2, 1>, <17, 1>, <59, 1> ]
+>>> n.Factorization(nvals=Integer(2))
+([ <2, 1>, <17, 1>, <59, 1> ], -1)
+
+We verify that an obviously principal ideal is principal:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> _ = magma.eval('R<x> := PolynomialRing(RationalField())')
+>>> O = magma.NumberField('x^2+23').MaximalOrder()
+>>> I = magma('ideal<%s|%s.1>'%(O.name(),O.name()))
+>>> I.IsPrincipal(nvals=Integer(2))
+(true, [1, 0])
+
+Long Input
+
+The Magma interface reads in even very long input (using files) in a robust manner.
+
+Python
+>>> from sage.all import *
+>>> t = '"%s"'%Integer(10)**Integer(10000)   # ten thousand character string.       # optional - magma
+>>> a = magma.eval(t)                                            # optional - magma
+>>> a = magma(t)                                                 # optional - magma
+
+Garbage Collection
+
+There is a subtle point with the Magma interface, which arises from how garbage collection works. Consider the following session:
+
+First, create a matrix m in Sage:
+
+Python
+>>> from sage.all import *
+>>> m=matrix(ZZ,Integer(2),[Integer(1),Integer(2),Integer(3),Integer(4)])                                     # optional - magma
+
+Then I create a corresponding matrix A in Magma:
+
+Python
+>>> from sage.all import *
+>>> A = magma(m)                                                 # optional - magma
+
+It is called _sage_[…] in Magma:
+
+Python
+>>> from sage.all import *
+>>> s = A.name(); s                                              # optional - magma
+'_sage_[...]'
+
+It’s there:
+
+Python
+>>> from sage.all import *
+>>> magma.eval(s)                                                # optional - magma
+'[1 2]\n[3 4]'
+
+Now I delete the reference to that matrix:
+
+Python
+>>> from sage.all import *
+>>> del A                                                        # optional - magma
+
+Now _sage_[…] is “zeroed out” in the Magma session:
+
+Python
+>>> from sage.all import *
+>>> magma.eval(s)                                                # optional - magma
+'0'
+
+If Sage did not do this garbage collection, then every single time you ever create any magma object from a sage object, e.g., by doing magma(m), you would use up a lot of memory in that Magma session. This would lead to a horrible memory leak situation, which would make the Magma interface nearly useless for serious work.
+
+Other Examples
+
+We compute a space of modular forms with character.
+
+Python
+>>> from sage.all import *
+>>> N = Integer(20)
+>>> D = Integer(20)
+>>> eps_top = fundamental_discriminant(D)
+>>> eps = magma.KroneckerCharacter(eps_top, RationalField())        # optional - magma
+>>> M2 = magma.ModularForms(eps)                                    # optional - magma
+>>> print(M2)                                                       # optional - magma
+Space of modular forms on Gamma_1(5) ...
+>>> print(M2.Basis())                                               # optional - magma
+[
+1 + 10*q^2 + 20*q^3 + 20*q^5 + 60*q^7 + ...
+q + q^2 + 2*q^3 + 3*q^4 + 5*q^5 + 2*q^6 + ...
+]
+
+In Sage/Python (and sort of C++) coercion of an element x into a structure S is denoted by S(x). This also works for the Magma interface:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> G = magma.DirichletGroup(Integer(20))
+>>> G.AssignNames(['a', 'b'])
+>>> (G.gen(1)).Modulus()
+20
+>>> e = magma.DirichletGroup(Integer(40))(G.gen(1))
+>>> print(e)
+Kronecker character -4 in modulus 40
+>>> print(e.Modulus())
+40
+
+We coerce some polynomial rings into Magma:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('y',)); (y,) = R._first_ngens(1)
+>>> S = magma(R)                                                    # optional - magma
+>>> print(S)                                                        # optional - magma
+Univariate Polynomial Ring in y over Rational Field
+>>> S.gen(1)                                                             # optional - magma
+y
+
+This example illustrates that Sage doesn’t magically extend how Magma implicit coercion (what there is, at least) works. The errors below are the result of Magma having a rather limited automatic coercion system compared to Sage’s:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> x * Integer(5)
+5*x
+>>> x * RealNumber('1.0')
+x
+>>> x * (Integer(2)/Integer(3))
+2/3*x
+>>> y = magma(x)                                                    # optional - magma
+>>> y * Integer(5)                                                           # optional - magma
+5*x
+>>> y * RealNumber('1.0')                                                         # optional - magma
+$.1
+>>> y * (Integer(2)/Integer(3))                                                       # optional - magma
+Traceback (most recent call last):
+...
+TypeError: Error evaluating Magma code.
+...
+Argument types given: RngUPolElt[RngInt], FldRatElt
+
+AUTHORS:
+
+-
+William Stein (2005): initial version
+
+-
+William Stein (2006-02-28): added extensive tab completion and interactive IPython documentation support.
+
+-
+William Stein (2006-03-09): added nvals argument for magma.functions…
+
+class sage.interfaces.magma.Magma(script_subdirectory=None, logfile=None, server=None, server_tmpdir=None, user_config=False, seed=None, command=None)
+Bases: ExtraTabCompletion, Expect
+
+Interface to the Magma interpreter.
+
+Type magma.[tab] for a list of all the functions available from your Magma install. Type magma.Function? for Magma’s help about a given Function Type magma(...) to create a new Magma object, and magma.eval(...) to run a string using Magma (and get the result back as a string).
+
+Note
+
+If you do not own a local copy of Magma, try using the magma_free command instead, which uses the free demo web interface to Magma.
+
+If you have ssh access to a remote installation of Magma, you can also set the server parameter to use it.
+
+EXAMPLES:
+
+You must use nvals = 0 to call a function that doesn’t return anything, otherwise you’ll get an error. (nvals is the number of return values.)
+
+Python
+>>> from sage.all import *
+>>> magma.SetDefaultRealFieldPrecision(Integer(200), nvals=Integer(0))  # magma >= v2.12; optional - magma
+>>> magma.eval('1.1')   # optional - magma
+'1.1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
+>>> magma.SetDefaultRealFieldPrecision(Integer(30), nvals=Integer(0))  # optional - magma
+
+Attach(filename)
+alias of attach().
+
+AttachSpec(filename)
+alias of attach_spec().
+
+GetNthreads()
+alias of get_nthreads().
+
+GetVerbose(type)
+alias of get_verbose().
+
+SetNthreads(n)
+alias of set_nthreads().
+
+SetVerbose(type, level)
+alias of set_verbose().
+
+attach(filename)
+Attach the given file to the running instance of Magma.
+
+Attaching a file in Magma makes all intrinsics defined in the file available to the shell. Moreover, if the file doesn’t start with the freeze; command, then the file is reloaded whenever it is changed. Note that functions and procedures defined in the file are not available. For only those, use magma.load(filename).
+
+INPUT:
+
+-
+filename – string
+
+EXAMPLES: Attaching a file that exists is fine:
+
+Python
+>>> from sage.all import *
+>>> SAGE_EXTCODE = SAGE_ENV['SAGE_EXTCODE']               # optional - magma
+>>> magma.attach('%s/magma/sage/basic.m'%SAGE_EXTCODE)    # optional - magma
+
+Attaching a file that doesn’t exist raises an exception:
+
+Python
+>>> from sage.all import *
+>>> SAGE_EXTCODE = SAGE_ENV['SAGE_EXTCODE']                 # optional - magma
+>>> magma.attach('%s/magma/sage/basic2.m'%SAGE_EXTCODE)     # optional - magma
+Traceback (most recent call last):
+...
+RuntimeError: Error evaluating Magma code...
+
+attach_spec(filename)
+Attach the given spec file to the running instance of Magma.
+
+This can attach numerous other files to the running Magma (see the Magma documentation for more details).
+
+INPUT:
+
+-
+filename – string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SAGE_EXTCODE = SAGE_ENV['SAGE_EXTCODE']            # optional - magma
+>>> magma.attach_spec('%s/magma/spec'%SAGE_EXTCODE)    # optional - magma
+>>> magma.attach_spec('%s/magma/spec2'%SAGE_EXTCODE)   # optional - magma
+Traceback (most recent call last):
+...
+RuntimeError: Can't open package spec file .../magma/spec2 for reading (No such file or directory)
+
+bar_call(left, name, gens, nvals=1)
+This is a wrapper around the Magma constructor.
+
+nameleft gens
+
+returning nvals.
+
+INPUT:
+
+-
+left – something coerceable to a magma object
+
+-
+name – name of the constructor, e.g., sub, quo, ideal, etc.
+
+-
+gens – if a list/tuple, each item is coerced to magma; otherwise gens itself is converted to magma
+
+-
+nvals – positive integer; number of return values
+
+OUTPUT: a single magma object if nvals == 1; otherwise a tuple of nvals magma objects.
+
+EXAMPLES: The bar_call function is used by the sub, quo, and ideal methods of Magma elements. Here we illustrate directly using bar_call to create quotients:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> V = magma.RModule(ZZ,Integer(3))
+>>> V
+RModule(IntegerRing(), 3)
+>>> magma.bar_call(V, 'quo', [[Integer(1),Integer(2),Integer(3)]], nvals=Integer(1))
+RModule(IntegerRing(), 2)
+>>> magma.bar_call(V, 'quo', [[Integer(1),Integer(2),Integer(3)]], nvals=Integer(2))
+(RModule(IntegerRing(), 2),
+ Mapping from: RModule(IntegerRing(), 3) to RModule(IntegerRing(), 2))
+>>> magma.bar_call(V, 'quo', V, nvals=Integer(2))
+(RModule(IntegerRing(), 0),
+ Mapping from: RModule(IntegerRing(), 3) to RModule(IntegerRing(), 0))
+
+chdir(dir)
+Change the Magma interpreter’s current working directory.
+
+INPUT:
+
+-
+dir – string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.chdir('/')                 # optional - magma
+>>> magma.eval('System("pwd")')      # optional - magma
+'/'
+
+clear(var)
+Clear the variable named var and make it available to be used again.
+
+INPUT:
+
+-
+var – string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma = Magma()      # optional - magma
+>>> magma.clear('foo')   # sets foo to 0 in magma; optional - magma
+>>> magma.eval('foo')    # optional - magma
+'0'
+
+Because we cleared foo, it is set to be used as a variable name in the future:
+
+Python
+>>> from sage.all import *
+>>> a = magma('10')      # optional - magma
+>>> a.name()             # optional - magma
+'foo'
+
+The following tests that the whole variable clearing and freeing system is working correctly.
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> magma = Magma()
+>>> a = magma('100')
+>>> a.name()
+'_sage_[1]'
+>>> del a
+>>> b = magma('257')
+>>> b.name()
+'_sage_[1]'
+>>> del b
+>>> magma('_sage_[1]')
+0
+
+console()
+Run a command line Magma session. This session is completely separate from this Magma interface.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.console()             # not tested
+Magma V2.14-9     Sat Oct 11 2008 06:36:41 on one      [Seed = 1157408761]
+Type ? for help.  Type <Ctrl>-D to quit.
+>
+Total time: 2.820 seconds, Total memory u 3.95MB
+
+cputime(t=None)
+Return the CPU time in seconds that has elapsed since this Magma session started. This is a floating point number, computed by Magma.
+
+If t is given, then instead return the floating point time from when t seconds had elapsed. This is useful for computing elapsed times between two points in a running program.
+
+INPUT:
+
+-
+t – float (default: None); if not None, return cputime since t
+
+OUTPUT:
+
+-
+float – seconds
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> type(magma.cputime())
+<... 'float'>
+>>> magma.cputime()  # random
+1.9399999999999999
+>>> t = magma.cputime()
+>>> magma.cputime(t)  # random
+0.02
+
+eval(x, strip=True, **kwds)
+Evaluate the given block x of code in Magma and return the output as a string.
+
+INPUT:
+
+-
+x – string of code
+
+-
+strip – ignored
+
+OUTPUT: string
+
+EXAMPLES:
+
+We evaluate a string that involves assigning to a variable and printing.
+
+Python
+>>> from sage.all import *
+>>> magma.eval("a := 10;print 2+a;")      # optional - magma
+'12'
+
+We evaluate a large input line (note that no weird output appears and that this works quickly).
+
+Python
+>>> from sage.all import *
+>>> magma.eval("a := %s;"%(Integer(10)**Integer(10000)))    # optional - magma
+''
+
+Verify that Issue #9705 is fixed:
+
+Python
+>>> from sage.all import *
+>>> nl=chr(Integer(10)) # newline character
+>>> magma.eval(  # optional - magma
+... "_<x>:=PolynomialRing(Rationals());"+nl+
+... "repeat"+nl+
+... "  g:=3*b*x^4+18*c*x^3-6*b^2*x^2-6*b*c*x-b^3-9*c^2 where b:=Random([-10..10]) where c:=Random([-10..10]);"+nl+
+... "until g ne 0 and Roots(g) ne [];"+nl+
+... "print "success";")
+'success'
+
+Verify that Issue #11401 is fixed:
+
+Python
+>>> from sage.all import *
+>>> nl=chr(Integer(10)) # newline character
+>>> magma.eval("a:=3;"+nl+"b:=5;") == nl  # optional - magma
+True
+>>> magma.eval("[a,b];")                  # optional - magma
+'[ 3, 5 ]'
+
+function_call(function, args=[], params={}, nvals=1)
+Return result of evaluating a Magma function with given input, parameters, and asking for nvals as output.
+
+INPUT:
+
+-
+function – string, a Magma function name
+
+-
+args – list of objects coercible into this magma interface
+
+-
+params – Magma parameters, passed in after a colon
+
+-
+nvals – number of return values from the function to ask Magma for
+
+OUTPUT: instance of MagmaElement or a tuple of nvals many MagmaElement instances
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.function_call('Factorization', Integer(100))    # optional - magma
+[ <2, 2>, <5, 2> ]
+>>> magma.function_call('NextPrime', Integer(100), {'Proof':False})    # optional - magma
+101
+>>> magma.function_call('PolynomialRing', [QQ,Integer(2)])      # optional - magma
+Polynomial ring of rank 2 over Rational Field
+Order: Lexicographical
+Variables: $.1, $.2
+
+Next, we illustrate multiple return values:
+
+Python
+>>> from sage.all import *
+>>> magma.function_call('IsSquare', Integer(100))         # optional - magma
+true
+>>> magma.function_call('IsSquare', Integer(100), nvals=Integer(2))     # optional - magma
+(true, 10)
+>>> magma.function_call('IsSquare', Integer(100), nvals=Integer(3))     # optional - magma
+Traceback (most recent call last):
+...
+RuntimeError: Error evaluating Magma code...
+Runtime error in :=: Expected to assign 3 value(s) but only computed 2 value(s)
+
+get(var)
+Get the value of the variable var.
+
+INPUT:
+
+-
+var – string; name of a variable defined in the Magma session
+
+OUTPUT: string representation of the value of the variable
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.set('abc', '2 + 3/5')     # optional - magma
+>>> magma.get('abc')                # optional - magma
+'13/5'
+
+get_nthreads()
+Get the number of threads used in Magma.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.set_nthreads(Integer(2))                #optional - magma
+>>> magma.get_nthreads()                 #optional - magma
+2
+
+get_verbose(type)
+Get the verbosity level of a given algorithm class etc. in Magma.
+
+INPUT:
+
+-
+type – string (e.g. ‘Groebner’), see Magma documentation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.set_verbose("Groebner", Integer(2))        # optional - magma
+>>> magma.get_verbose("Groebner")           # optional - magma
+2
+
+help(s)
+Return Magma help on string s.
+
+This returns what typing ?s would return in Magma.
+
+INPUT:
+
+-
+s – string
+
+OUTPUT: string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.help("NextPrime")       # optional - magma
+===============================================================================
+PATH: /magma/ring-field-algebra/integer/prime/next-previous/NextPrime
+KIND: Intrinsic
+===============================================================================
+NextPrime(n) : RngIntElt -> RngIntElt
+NextPrime(n: parameter) : RngIntElt -> RngIntElt
+...
+
+ideal(L)
+Return the Magma ideal defined by L.
+
+INPUT:
+
+-
+L – list of elements of a Sage multivariate polynomial ring
+
+OUTPUT: the magma ideal generated by the elements of L
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> magma.ideal([x**Integer(2), y**Integer(3)*x])         # optional - magma
+Ideal of Polynomial ring of rank 2 over Rational Field
+Order: Graded Reverse Lexicographical
+Variables: x, y
+Homogeneous
+Basis:
+[
+x^2,
+x*y^3
+]
+
+load(filename)
+Load the file with given filename using the ‘load’ command in the Magma shell.
+
+Loading a file in Magma makes all the functions and procedures in the file available. The file should not contain any intrinsics (or you will get errors). It also runs code in the file, which can produce output.
+
+INPUT:
+
+-
+filename – string
+
+OUTPUT: output printed when loading the file
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from tempfile import NamedTemporaryFile as NTF
+>>> with NTF(mode='w+t', suffix='.m') as f:  # optional - magma
+...     _ = f.write('function f(n) return n^2; end function;\nprint "hi";')
+...     print(magma.load(f.name))
+Loading "....m"
+hi
+>>> magma('f(12)')  # optional - magma
+144
+
+objgens(value, gens)
+Create a new object with given value and gens.
+
+INPUT:
+
+-
+value – something coercible to an element of this Magma interface
+
+-
+gens – string; comma separated list of variable names
+
+OUTPUT: new Magma element that is equal to value with given gens
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = magma.objgens('PolynomialRing(Rationals(),2)', 'alpha,beta')    # optional - magma
+>>> R.gens()          # optional - magma
+(alpha, beta)
+
+Because of how Magma works you can use this to change the variable names of the generators of an object:
+
+Python
+>>> from sage.all import *
+>>> S = magma.objgens(R, 'X,Y')          # optional - magma
+>>> R                                    # optional - magma
+Polynomial ring of rank 2 over Rational Field
+Order: Lexicographical
+Variables: X, Y
+>>> S                                    # optional - magma
+Polynomial ring of rank 2 over Rational Field
+Order: Lexicographical
+Variables: X, Y
+
+set(var, value)
+Set the variable var to the given value in the Magma interpreter.
+
+INPUT:
+
+-
+var – string; a variable name
+
+-
+value – string; what to set var equal to
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.set('abc', '2 + 3/5')       # optional - magma
+>>> magma('abc')                      # optional - magma
+13/5
+
+set_nthreads(n)
+Set the number of threads used for parallelized algorithms in Magma.
+
+INPUT:
+
+-
+n – number of threads
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.set_nthreads(Integer(2))                #optional - magma
+>>> magma.get_nthreads()                 #optional - magma
+2
+
+set_seed(seed=None)
+Set the seed for the Magma interpreter.
+
+The seed should be an integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = Magma() # optional - magma
+>>> m.set_seed(Integer(1)) # optional - magma
+1
+>>> [m.Random(Integer(100)) for i in range(Integer(5))] # optional - magma
+[14, 81, 45, 75, 67]
+
+set_verbose(type, level)
+Set the verbosity level for a given algorithm, class, etc. in Magma.
+
+INPUT:
+
+-
+type – string (e.g. ‘Groebner’)
+
+-
+level – integer >= 0
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.set_verbose("Groebner", Integer(2))      # optional - magma
+>>> magma.get_verbose("Groebner")         # optional - magma
+2
+
+version()
+Return the version of Magma that you have in your PATH on your computer.
+
+OUTPUT:
+
+-
+numbers – 3-tuple: major, minor, etc.
+
+-
+string – version as a string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma.version()       # random, optional - magma
+((2, 14, 9), 'V2.14-9')
+
+class sage.interfaces.magma.MagmaElement(parent, value, is_name=False, name=None)
+Bases: ExtraTabCompletion, ExpectElement, MagmaElement
+
+AssignNames(names)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> S = magma.PolynomialRing(magma.Integers(), Integer(2))
+>>> S.AssignNames(['a', 'b'])
+>>> S.gen(1)
+a
+>>> S.gen(1)**Integer(2) + S.gen(2)
+a^2 + b
+
+assign_names(names)
+alias of AssignNames().
+
+eval(*args)
+alias of evaluate().
+
+evaluate(*args)
+Evaluate self at the inputs.
+
+INPUT:
+
+-
+*args – import arguments
+
+OUTPUT: self(*args)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> f = magma('Factorization')
+>>> f.evaluate(Integer(15))
+[ <3, 1>, <5, 1> ]
+>>> f(Integer(15))
+[ <3, 1>, <5, 1> ]
+>>> f = magma('GCD')
+>>> f.evaluate(Integer(15),Integer(20))
+5
+
+>>> m = matrix(QQ, Integer(2), Integer(2), [Integer(2),Integer(3),Integer(5),Integer(7)])      # optional - magma
+>>> f = magma('ElementaryDivisors')      # optional - magma
+>>> f.evaluate(m)                        # optional - magma
+[ 1, 1 ]
+
+gen(n)
+Return the \(n\)-th generator of this Magma element.
+
+Note that generators are 1-based in Magma rather than 0-based!
+
+INPUT:
+
+-
+n – positive integer
+
+OUTPUT: MagmaElement
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(9), names=('a',)); (a,) = k._first_ngens(1)
+>>> magma(k).gen(Integer(1))         # optional -- magma
+a
+>>> R = k['s, t, w']; (s, t, w,) = R._first_ngens(3)
+>>> m = magma(R)            # optional -- magma
+>>> m.gen(Integer(1))                # optional -- magma
+s
+>>> m.gen(Integer(2))                # optional -- magma
+t
+>>> m.gen(Integer(3))                # optional -- magma
+w
+>>> m.gen(Integer(0))                # optional -- magma
+Traceback (most recent call last):
+...
+IndexError: index must be positive since Magma indexes are 1-based
+>>> m.gen(Integer(4))                # optional -- magma
+Traceback (most recent call last):
+...
+IndexError: tuple index out of range
+
+gen_names()
+Return list of Magma variable names of the generators of self.
+
+Note
+
+As illustrated below, these are not the print names of the the generators of the Magma object, but special variable names in the Magma session that reference the generators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, zw']; (x, zw,) = R._first_ngens(2)
+>>> S = magma(R)               # optional - magma
+>>> S.gen_names()              # optional - magma
+('_sage_[...]', '_sage_[...]')
+>>> magma(S.gen_names()[Integer(1)])    # optional - magma
+zw
+
+gens()
+Return generators for self.
+
+If self is named X in Magma, this function evaluates X.1, X.2, etc., in Magma until an error occurs. It then returns a Sage tuple of the resulting X.i. Note - I do not think there is a Magma command that returns the list of valid X.i. There are numerous ad hoc functions for various classes but nothing systematic. This function gets around that problem. Again, this is something that should probably be reported to the Magma group and fixed there.
+
+AUTHORS:
+
+-
+William Stein (2006-07-02)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma("VectorSpace(RationalField(),3)").gens()         # optional - magma
+((1 0 0), (0 1 0), (0 0 1))
+>>> magma("AbelianGroup(EllipticCurve([1..5]))").gens()    # optional - magma
+($.1,)
+
+get_magma_attribute(attrname)
+Return value of a given Magma attribute. This is like selfattrname in Magma.
+
+OUTPUT: MagmaElement
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> V = magma("VectorSpace(RationalField(),10)")
+>>> V.set_magma_attribute('M','"hello"')
+>>> V.get_magma_attribute('M')
+hello
+>>> V.M
+hello
+
+ideal(gens)
+Return the ideal of self with given list of generators.
+
+INPUT:
+
+-
+gens – object or list/tuple of generators
+
+OUTPUT:
+
+-
+magma element – a Magma ideal
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> R = magma('PolynomialRing(RationalField())')
+>>> R.assign_names(['x'])
+>>> x = R.gen(1)
+>>> R.ideal([x**Integer(2) - Integer(1), x**Integer(3) - Integer(1)])
+Ideal of Univariate Polynomial Ring in x over Rational Field generated by x - 1
+
+list_attributes()
+Return the attributes of self, obtained by calling the ListAttributes function in Magma.
+
+OUTPUT: list of strings
+
+EXAMPLES: We observe that vector spaces in Magma have numerous funny and mysterious attributes.
+
+Python
+>>> from sage.all import *
+>>> V = magma("VectorSpace(RationalField(),2)")        # optional - magma
+>>> v = V.list_attributes(); v.sort()               # optional - magma
+>>> print(v)     # optional - magma
+['Coroots', 'Involution', ..., 'p', 'ssbasis', 'weights']
+
+methods(any=False)
+Return signatures of all Magma intrinsics that can take self as the first argument, as strings.
+
+INPUT:
+
+-
+any – boolean (default: False); if True, also include signatures with Any as first argument
+
+OUTPUT: list of strings
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = magma('2/3').methods()          # optional - magma
+>>> v[Integer(0)]                                # optional - magma
+"'*'..."
+
+quo(gens, **args)
+Return the quotient of self by the given object or list of generators.
+
+INPUT:
+
+-
+gens – object or list/tuple of generators
+
+-
+further named arguments that are ignored
+
+OUTPUT:
+
+-
+magma element – the quotient object
+
+-
+magma element – mapping from self to the quotient object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = magma('VectorSpace(RationalField(),3)')       # optional - magma
+>>> V.quo([[Integer(1),Integer(2),Integer(3)], [Integer(1),Integer(1),Integer(2)]])                         # optional - magma
+(Full Vector space of degree 1 over Rational Field, Mapping from: Full Vector space of degree 3 over Rational Field to Full Vector space of degree 1 over Rational Field)
+
+We illustrate quotienting out by an object instead of a list of generators:
+
+Python
+>>> from sage.all import *
+>>> W = V.sub([ [Integer(1),Integer(2),Integer(3)], [Integer(1),Integer(1),Integer(2)] ])                   # optional - magma
+>>> V.quo(W)                                          # optional - magma
+(Full Vector space of degree 1 over Rational Field, Mapping from: Full Vector space of degree 3 over Rational Field to Full Vector space of degree 1 over Rational Field)
+
+We quotient a ZZ module out by a submodule.
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> V = magma.RModule(ZZ,Integer(3)); V
+RModule(IntegerRing(), 3)
+>>> W, phi = V.quo([[Integer(1),Integer(2),Integer(3)]])
+>>> W
+RModule(IntegerRing(), 2)
+>>> phi
+Mapping from: RModule(IntegerRing(), 3) to RModule(IntegerRing(), 2)
+
+set_magma_attribute(attrname, value)
+INPUT:
+
+-
+attrname – string
+
+-
+value – something coercible to a MagmaElement
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - magma
+>>> V = magma("VectorSpace(RationalField(),2)")
+>>> V.set_magma_attribute('M',Integer(10))
+>>> V.get_magma_attribute('M')
+10
+>>> V.M
+10
+
+sub(gens)
+Return the sub-object of self with given gens.
+
+INPUT:
+
+-
+gens – object or list/tuple of generators
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = magma('VectorSpace(RationalField(),3)')       # optional - magma
+>>> W = V.sub([ [Integer(1),Integer(2),Integer(3)], [Integer(1),Integer(1),Integer(2)] ]); W                # optional - magma
+Vector space of degree 3, dimension 2 over Rational Field
+Generators:
+(1 2 3)
+(1 1 2)
+Echelonized basis:
+(1 0 1)
+(0 1 1)
+
+class sage.interfaces.magma.MagmaFunction(parent, name)
+Bases: ExpectFunction
+
+class sage.interfaces.magma.MagmaFunctionElement(obj, name)
+Bases: FunctionElement
+
+class sage.interfaces.magma.MagmaGBDefaultContext(magma=None)
+Bases: object
+
+Context to force preservation of verbosity options for Magma’s Groebner basis computation.
+
+class sage.interfaces.magma.MagmaGBLogPrettyPrinter(verbosity=1, style='magma')
+Bases: object
+
+A device which filters Magma Groebner basis computation logs.
+
+app_inpt=re.compile('^Append\\(~_sage_,0\\);$')
+
+cmd_inpt=re.compile('^>>>$')
+
+deg_curr=re.compile('^Basis length\\:(\\d+),queue length\\:(\\d+),step degree\\:(\\d+),num pairs\\:(\\d+)$')
+
+flush()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.magma import MagmaGBLogPrettyPrinter
+>>> logs = MagmaGBLogPrettyPrinter()
+>>> logs.flush()
+
+pol_curr=re.compile('^Number of pair polynomials\\:(\\d+),at(\\d+)column\\(s\\),.*')
+
+write(s)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = GF(Integer(32003))['x, y, z']; (x, y, z,) = P._first_ngens(3)
+>>> I = sage.rings.ideal.Katsura(P)
+>>> _ = I.groebner_basis('magma',prot=True) # indirect doctest, optional - magma
+...
+********************
+FAUGERE F4 ALGORITHM
+********************
+...
+Total Faugere F4 time: ..., real time: ...
+
+sage.interfaces.magma.extcode_dir(iface=None)
+Return directory that contains all the Magma extcode.
+
+This is put in a writable directory owned by the user, since when attached, Magma has to write sig and lck files.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.interfaces.magma.extcode_dir()
+'...dir_.../data/'
+
+sage.interfaces.magma.magma_console()
+Run a command line Magma session.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> magma_console()             # not tested
+Magma V2.14-9     Sat Oct 11 2008 06:36:41 on one      [Seed = 1157408761]
+Type ? for help.  Type <Ctrl>-D to quit.
+>
+Total time: 2.820 seconds, Total memory u 3.95MB
+
+sage.interfaces.magma.magma_gb_standard_options(func)
+Decorator to force default options for Magma.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(127)), names=('a', 'b', 'c', 'd', 'e',)); (a, b, c, d, e,) = P._first_ngens(5)
+>>> J = sage.rings.ideal.Cyclic(P).homogenize()
+>>> from sage.misc.sageinspect import sage_getsource
+>>> "mself" in sage_getsource(J._groebner_basis_magma)
+True
+
+sage.interfaces.magma.reduce_load_Magma()
+Used in unpickling a Magma interface.
+
+This functions just returns the global default Magma interface.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.interfaces.magma.reduce_load_Magma()
+Magma

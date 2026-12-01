@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mathematical Candidate Evolution"
+  short_description: "Evolve mathematical candidates with exact checks and feedback"
+  default_prompt: "Use $openevolve-experiment-workflow，用中文推进我的数学对象演化任务：先明确 Candidate、允许的修改、评价目标、数学验证和预算；运行多轮修改与评价，记录失败反馈，并区分确定性搜索、Agent 修改和真实 OpenEvolve 模型运行。"

@@ -1,0 +1,73 @@
+Combinatorics
+
+Introduction
+
+-
+Combinatorics quickref
+
+-
+Introduction to combinatorics in Sage
+
+Topics
+
+-
+Algebraic combinatorics
+
+-
+Combinatorial Hopf algebras
+
+-
+Cluster algebras and quivers
+
+-
+Crystals
+
+-
+Root systems
+
+-
+Symmetric functions
+
+-
+Fully commutative elements of Coxeter groups
+
+-
+Counting
+
+-
+Enumerated sets
+
+-
+Partitions, tableaux, and others
+
+-
+Finite state machines, automata, transducers
+
+-
+Posets
+
+-
+Combinatorial species
+
+-
+Combinatorial designs and incidence structures
+
+-
+Combinatorics on words
+
+-
+A bijectionist’s toolkit
+
+Utilities
+
+-
+Output functions
+
+-
+Rankers
+
+-
+Combinatorial maps
+
+-
+Miscellaneous

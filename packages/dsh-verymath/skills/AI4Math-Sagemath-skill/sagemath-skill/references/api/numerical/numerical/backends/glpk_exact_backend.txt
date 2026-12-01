@@ -1,0 +1,156 @@
+GLPK/exact Backend (simplex method in exact rational arithmetic)
+
+AUTHORS:
+
+-
+Matthias Koeppe (2016-03)
+
+class sage.numerical.backends.glpk_exact_backend.GLPKExactBackend
+Bases: GLPKBackend
+
+MIP Backend that runs the GLPK solver in exact rational simplex mode.
+
+The only access to data is via double-precision floats, which means that rationals in the input data may be rounded before the exact solver sees them. Thus, it is unreasonable to expect that arbitrary LPs with rational coefficients are solved exactly. Once the LP has been read into the backend, it reconstructs rationals from doubles and does solve exactly over the rationals, but results are returned as as doubles.
+
+There is no support for integer variables.
+
+add_variable(lower_bound=0.0, upper_bound=None, binary=False, continuous=False, integer=False, obj=0.0, name=None)
+Add a variable.
+
+This amounts to adding a new column to the matrix. By default, the variable is both nonnegative and real.
+
+In this backend, variables are always continuous (real). If integer variables are requested via the parameters binary and integer, an error will be raised.
+
+INPUT:
+
+-
+lower_bound – the lower bound of the variable (default: 0)
+
+-
+upper_bound – the upper bound of the variable (default: None)
+
+-
+binary – True if the variable is binary (default: False)
+
+-
+continuous – True if the variable is continuous (default: True)
+
+-
+integer – True if the variable is integer (default: False)
+
+-
+obj – (optional) coefficient of this variable in the objective function (default: 0.0)
+
+-
+name – an optional name for the newly added variable (default: None)
+
+OUTPUT: the index of the newly created variable
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "GLPK/exact")
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.ncols()
+1
+>>> p.add_variable()
+1
+>>> p.add_variable(lower_bound=-RealNumber('2.0'))
+2
+>>> p.add_variable(continuous=True)
+3
+>>> p.add_variable(name='x',obj=RealNumber('1.0'))
+4
+>>> p.objective_coefficient(Integer(4))
+1.0
+
+add_variables(number, lower_bound=0.0, upper_bound=None, binary=False, continuous=False, integer=False, obj=0.0, names=None)
+Add number variables.
+
+This amounts to adding new columns to the matrix. By default, the variables are both nonnegative and real.
+
+In this backend, variables are always continuous (real). If integer variables are requested via the parameters binary and integer, an error will be raised.
+
+INPUT:
+
+-
+n – the number of new variables (must be > 0)
+
+-
+lower_bound – the lower bound of the variable (default: 0)
+
+-
+upper_bound – the upper bound of the variable (default: None)
+
+-
+binary – True if the variable is binary (default: False)
+
+-
+continuous – True if the variable is binary (default: True)
+
+-
+integer – True if the variable is binary (default: False)
+
+-
+obj – coefficient of all variables in the objective function (default: 0.0)
+
+-
+names – list of names (default: None)
+
+OUTPUT: the index of the variable created last
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "GLPK/exact")
+>>> p.ncols()
+0
+>>> p.add_variables(Integer(5))
+4
+>>> p.ncols()
+5
+>>> p.add_variables(Integer(2), lower_bound=-RealNumber('2.0'), obj=RealNumber('42.0'), names=['a','b'])
+6
+
+set_variable_type(variable, vtype)
+Set the type of a variable.
+
+In this backend, variables are always continuous (real). If integer or binary variables are requested via the parameter vtype, an error will be raised.
+
+INPUT:
+
+-
+variable – integer; the variable’s id
+
+-
+vtype – integer:
+
+-
+1 Integer
+
+-
+0 Binary
+
+-
+-1 Real
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "GLPK/exact")
+>>> p.add_variables(Integer(5))
+4
+>>> p.set_variable_type(Integer(3), -Integer(1))
+>>> p.set_variable_type(Integer(3), -Integer(2))
+Traceback (most recent call last):
+...
+ValueError: ...

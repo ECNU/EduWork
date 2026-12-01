@@ -1,0 +1,54 @@
+qdldl_python: QDLDL, a free LDL factorization routine (Python wrapper)
+
+Description
+
+QDLDL, a free LDL factorization routine.
+
+License
+
+Apache 2.0
+
+Upstream Contact
+
+https://pypi.org/project/qdldl/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cmake: A cross-platform build system generator
+
+-
+numpy: Package for scientific computing with Python
+
+-
+pybind11: Create Python bindings to C++ code
+
+-
+scipy: Scientific tools for Python
+
+Version Information
+
+package-version.txt:
+
+0.1.9.post1
+
+version_requirements.txt:
+
+qdldl
+
+Equivalent System Packages
+
+conda-forge
+$ conda install qdldl-python
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

@@ -1,0 +1,162 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | L | M | N | O | R | S | V | Z
+
+A
+
+- A_field() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+- action() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- an_element() (sage.rings.function_field.drinfeld_modules.homset.DrinfeldModuleHomset method)
+
+B
+
+- base() (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+- base_morphism() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+- base_over_constants_field() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+- basic_j_invariant_parameters() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- basic_j_invariants() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- basis() (sage.rings.function_field.drinfeld_modules.homset.DrinfeldModuleHomset method)
+- basis_over_frobenius() (sage.rings.function_field.drinfeld_modules.homset.DrinfeldModuleHomset method)
+
+C
+
+- change_A_field() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- characteristic() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+- characteristic_polynomial() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- charpoly() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- class_polynomial() (sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module.DrinfeldModule_rational method)
+- coefficient() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- coefficient_in_function_ring() (sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module.DrinfeldModule_rational method)
+- coefficients() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- coefficients_in_function_ring() (sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module.DrinfeldModule_rational method)
+- constant_coefficient() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+
+D
+
+- degree() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- drinfeld_module() (sage.rings.function_field.drinfeld_modules.action.DrinfeldModuleAction method)
+- DrinfeldModule (class in sage.rings.function_field.drinfeld_modules.drinfeld_module)
+- DrinfeldModule_charzero (class in sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module)
+- DrinfeldModule_finite (class in sage.rings.function_field.drinfeld_modules.finite_drinfeld_module)
+- DrinfeldModule_rational (class in sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module)
+- DrinfeldModuleAction (class in sage.rings.function_field.drinfeld_modules.action)
+- DrinfeldModuleHomset (class in sage.rings.function_field.drinfeld_modules.homset)
+- DrinfeldModuleMorphism (class in sage.rings.function_field.drinfeld_modules.morphism)
+- DrinfeldModuleMorphismAction (class in sage.rings.function_field.drinfeld_modules.homset)
+- DrinfeldModules (class in sage.categories.drinfeld_modules)
+- DrinfeldModules.ParentMethods (class in sage.categories.drinfeld_modules)
+- dual_isogeny() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+
+E
+
+- Element (sage.rings.function_field.drinfeld_modules.homset.DrinfeldModuleHomset attribute)
+- Endsets() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- exponential() (sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module.DrinfeldModule_charzero method)
+
+F
+
+- frobenius_charpoly() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- frobenius_endomorphism() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- frobenius_norm() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- frobenius_relative() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- frobenius_trace() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- function_ring() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+
+G
+
+- gen() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- goss_polynomial() (sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module.DrinfeldModule_charzero method)
+
+H
+
+- height() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- hom() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- Homsets() (sage.categories.drinfeld_modules.DrinfeldModules method)
+
+I
+
+- inverse() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- invert() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- is_finite() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- is_identity() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- is_isogenous() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- is_isogeny() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- is_isomorphic() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- is_isomorphism() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- is_ordinary() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- is_supersingular() (sage.rings.function_field.drinfeld_modules.finite_drinfeld_module.DrinfeldModule_finite method)
+- is_zero() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+
+J
+
+- j_invariant() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- jk_invariants() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+
+L
+
+- left_lcm() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- logarithm() (sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module.DrinfeldModule_charzero method)
+
+M
+
+-  module
+- sage.categories.drinfeld_modules
+- sage.rings.function_field.drinfeld_modules.action
+- sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module
+- sage.rings.function_field.drinfeld_modules.drinfeld_module
+- sage.rings.function_field.drinfeld_modules.finite_drinfeld_module
+- sage.rings.function_field.drinfeld_modules.homset
+- sage.rings.function_field.drinfeld_modules.morphism
+- morphism() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+
+N
+
+- norm() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+
+O
+
+- object() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- ore_polring() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+- ore_polynomial() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+- ore_variable() (sage.categories.drinfeld_modules.DrinfeldModules.ParentMethods method)
+
+R
+
+- random_element() (sage.rings.function_field.drinfeld_modules.homset.DrinfeldModuleHomset method)
+- random_object() (sage.categories.drinfeld_modules.DrinfeldModules method)
+- rank() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- right_gcd() (sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism method)
+
+S
+
+-  sage.categories.drinfeld_modules
+- module
+-  sage.rings.function_field.drinfeld_modules.action
+- module
+-  sage.rings.function_field.drinfeld_modules.charzero_drinfeld_module
+- module
+-  sage.rings.function_field.drinfeld_modules.drinfeld_module
+- module
+-  sage.rings.function_field.drinfeld_modules.finite_drinfeld_module
+- module
+-  sage.rings.function_field.drinfeld_modules.homset
+- module
+-  sage.rings.function_field.drinfeld_modules.morphism
+- module
+- scalar_multiplication() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+- super_categories() (sage.categories.drinfeld_modules.DrinfeldModules method)
+
+V
+
+- velu() (sage.rings.function_field.drinfeld_modules.drinfeld_module.DrinfeldModule method)
+
+Z
+
+- zero() (sage.rings.function_field.drinfeld_modules.homset.DrinfeldModuleHomset method)
