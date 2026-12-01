@@ -44,6 +44,7 @@
     "@deepseek-ai/cordis": ">=4.0.5 <4.2.0 || 4.1.0",
     "@deepseek-ai/dsh-fs": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
     "@deepseek-ai/dsh-llm": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
+    "@deepseek-ai/dsh-sandbox": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
     "@deepseek-ai/dsh-skill": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
     "@deepseek-ai/dsh-tools": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
     "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0 || 3.19.0"
@@ -56,6 +57,7 @@
     "@deepseek-ai/dsh-fs": "0.2.2-rc.3",
     "@deepseek-ai/dsh-fs-local": "0.2.2-rc.3",
     "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.3",
     "@deepseek-ai/dsh-scope": "0.2.2-rc.3",
     "@deepseek-ai/dsh-settings": "0.2.2-rc.3",
     "@deepseek-ai/dsh-skill": "0.2.2-rc.3",

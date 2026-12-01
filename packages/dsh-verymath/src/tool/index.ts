@@ -357,7 +357,11 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       const result = await ctx.verymath.runGlossaryScript(
         args.script,
         scriptArgs,
-        processCwd !== undefined ? { cwd: processCwd } : undefined,
+        {
+          ...(processCwd !== undefined ? { cwd: processCwd } : {}),
+          sandboxPolicy: ctx.get('sandboxPolicy')?.resolve(exec.agent !== undefined ? { session: exec.agent.session } : {}),
+          signal: exec.signal,
+        },
       )
       const output = [result.stderr.trim(), result.stdout.trim()].filter(part => part.length > 0).join('\n')
       // Upstream contract: exit 3 = partial success (JSON written, Excel pending because

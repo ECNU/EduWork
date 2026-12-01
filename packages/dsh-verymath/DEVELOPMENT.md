@@ -13,6 +13,8 @@ npm pack
 
 测试覆盖技能选择保存、即时失效、重启恢复、卸载；术语多例句保留与清空、变更记录、跨工作区选择；论文批次合并与外部引用。它们不等同于桌面端到端验收，也不证明 Lean/Sage/MATLAB 等外部环境中的真实数学任务已通过。跨平台桌面和真实模型工作流须另外验收。
 
+术语库脚本执行遵守调用会话的文件权限：只读时拒绝写入；工作区可写时把完整 Python argv 交给宿主进程沙箱；准备或执行失败不会退回无约束运行。脚本生成的 JSON、Excel、备份及其他隐式输出都受同一进程权限约束。没有沙箱策略的旧宿主维持原有行为。权限回归使用真实工具执行器与受控 runner 替身验证接口，不能代替各平台原生沙箱验收。
+
 ## 官方内容更新
 
 1. 从官方仓库锁定完整 commit，取 `UPSTREAM.json` 指定根目录及根许可证。保留完整目录，不挑选删去脚本/测试/参考文件。
@@ -26,5 +28,7 @@ npm pack
 ## English
 
 Use Node.js 24.22.1+ and the locked DSH 0.2.2-rc.3 dependencies. `npm run check` runs types, build, synthetic/DOM tests, real native-profile persistence checks, upstream hashes and a Runtime probe without remote model calls. `python -B test/lean_patch_test.py` tests the deletion guard without Lean. These are not native desktop or mathematical end-to-end acceptance.
+
+Glossary scripts honor the calling session's file policy. Read-only mode refuses mutation; confined execution passes the complete Python argv to the host process sandbox, including implicit JSON/Excel/backup writes. Failures never fall back to unconfined execution. Legacy hosts without a sandbox policy retain their existing behavior. Runner doubles test the integration contract, not platform-native isolation.
 
 Update official sources by immutable commit, preserve complete trees and licenses, regenerate hashes and entry metadata, and keep any modification as an explicit patch. Validate the actual npm archive, including all vendored support files. Publication and product assembly are separate; the product catalog makes the plugin opt-in when a published package is locked into a distribution.

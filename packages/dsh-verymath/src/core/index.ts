@@ -8,6 +8,8 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { SettingsForms } from '@deepseek-ai/dsh-settings'
+import { FsError } from '@deepseek-ai/dsh-fs'
+import { SandboxUnavailableError, classifyRunnerFailure, matchesSignature, type SandboxExecutionPolicy, type ConfinedArgv } from '@deepseek-ai/dsh-sandbox'
 import z from '@deepseek-ai/schemastery'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -311,9 +313,19 @@ export class VeryMathRuntime extends Service {
   async runGlossaryScript(
     script: string,
     args: readonly string[],
-    options: number | { readonly timeoutMs?: number; readonly cwd?: string } = 120_000,
+    options: number | { readonly timeoutMs?: number; readonly cwd?: string; readonly sandboxPolicy?: SandboxExecutionPolicy; readonly signal?: AbortSignal } = 120_000,
   ): Promise<PythonRunResult> {
     const opts = typeof options === 'number' ? { timeoutMs: options } : options
+    opts.signal?.throwIfAborted()
+    // A script can write implicit JSON/Excel/backup paths, not just --output.
+    // Enforce the whole process with the host provider rather than parsing argv.
+    const policy = opts.sandboxPolicy ?? this.ctx.get('sandboxPolicy')?.resolve()
+    if (policy?.mode === 'read-only') {
+      throw new FsError('VeryMath glossary scripts cannot write under read-only mode', 'FS_SANDBOX_DENIED')
+    }
+    if (!policy && this.ctx.get('fs')?.sandboxMode !== undefined) {
+      throw new SandboxUnavailableError('workspace-write', 'VeryMath cannot resolve the host file policy')
+    }
     const python = await this.resolvePython()
     if (python === undefined) {
       throw new VeryMathError(
@@ -331,7 +343,26 @@ export class VeryMathRuntime extends Service {
       )
     }
     const scriptPath = officialResource('AI4Math-MathTool', 'skills/math-glossary/scripts', script)
-    return this.runPython(python, [scriptPath, ...args], opts.timeoutMs ?? 120_000, opts.cwd)
+    let argv = [python, scriptPath, ...args]
+    let confined: ConfinedArgv | undefined
+    if (policy && policy.mode !== 'danger-full-access') {
+      const sandbox = this.ctx.get('sandbox')
+      if (!sandbox) throw new SandboxUnavailableError(policy.mode, 'VeryMath needs the host process sandbox to run glossary scripts')
+      confined = await sandbox.confine(argv, { ...policy, mode: policy.mode }, opts.signal)
+      argv = confined.argv
+      if (!argv[0]) throw new SandboxUnavailableError(policy.mode, 'The host sandbox returned no executable')
+    }
+    // Hosts without a sandbox policy keep their existing unrestricted behavior;
+    // a configured sandbox is never retried without confinement.
+    const result = await this.runPython(argv[0]!, argv.slice(1), opts.timeoutMs ?? 120_000, opts.cwd, opts.signal)
+    if (confined) {
+      const failure = classifyRunnerFailure(result.exitCode, result.stderr, confined.runnerFailureRules)
+      if (failure) throw new SandboxUnavailableError('workspace-write', failure.detail)
+      if (matchesSignature(result.exitCode, `${result.stderr}\n${result.stdout}`, confined.denialSignatures)) {
+        throw new FsError('VeryMath glossary script was denied by the host file sandbox', 'FS_SANDBOX_DENIED')
+      }
+    }
+    return result
   }
 
   /**
@@ -349,13 +380,15 @@ export class VeryMathRuntime extends Service {
     return this.runPython(executable, args, opts.timeoutMs ?? 60_000, opts.cwd)
   }
 
-  private runPython(executable: string, args: readonly string[], timeoutMs: number, cwd?: string): Promise<PythonRunResult> {
+  private runPython(executable: string, args: readonly string[], timeoutMs: number, cwd?: string, signal?: AbortSignal): Promise<PythonRunResult> {
     return new Promise((resolvePromise, rejectPromise) => {
+      signal?.throwIfAborted()
       let child: ReturnType<typeof spawn>
       try {
         child = spawn(executable, [...args], {
           stdio: ['ignore', 'pipe', 'pipe'],
           env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+          ...(signal !== undefined ? { signal } : {}),
           ...(cwd !== undefined ? { cwd } : {}),
         })
       } catch (error) {
