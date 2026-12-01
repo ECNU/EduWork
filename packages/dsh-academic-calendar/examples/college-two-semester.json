@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "revision": 1,
+  "institution": "示例理工学院",
+  "academicYear": "2026-2027",
+  "terms": [
+    {
+      "id": "semester-1",
+      "name": "第一学期",
+      "firstDay": "2026-08-31",
+      "actualFirstDay": "2026-09-02",
+      "lastDay": "2027-01-10",
+      "weekCount": 19,
+      "phases": [
+        {
+          "kind": "teaching",
+          "name": "教学",
+          "firstDay": "2026-09-02",
+          "lastDay": "2026-12-25",
+          "weeks": [1, 17]
+        },
+        {
+          "kind": "examination",
+          "name": "考试",
+          "firstDay": "2026-12-28",
+          "lastDay": "2027-01-08",
+          "weeks": [18, 19]
+        }
+      ]
+    },
+    {
+      "id": "semester-2",
+      "name": "第二学期",
+      "firstDay": "2027-03-01",
+      "lastDay": "2027-07-04",
+      "weekCount": 18,
+      "phases": [
+        {
+          "kind": "teaching",
+          "name": "教学",
+          "firstDay": "2027-03-01",
+          "lastDay": "2027-06-18",
+          "weeks": [1, 16]
+        },
+        {
+          "kind": "examination",
+          "name": "考试",
+          "firstDay": "2027-06-21",
+          "lastDay": "2027-07-02",
+          "weeks": [17, 18]
+        }
+      ]
+    }
+  ],
+  "breaks": [
+    {
+      "id": "winter",
+      "name": "寒假",
+      "firstDay": "2027-01-11",
+      "lastDay": "2027-02-28"
+    },
+    {
+      "id": "summer",
+      "name": "暑假",
+      "firstDay": "2027-07-05",
+      "lastDay": "2027-08-29"
+    }
+  ],
+  "events": [
+    {
+      "uid": "semester-1-orientation",
+      "title": "报到注册与入学教育",
+      "date": "2026-08-31",
+      "lastDay": "2026-09-01",
+      "note": "第 1 周周一至周二完成报到与选课确认，9 月 2 日（周三）正式开课。"
+    },
+    {
+      "uid": "mid-autumn-2026",
+      "title": "中秋节",
+      "date": "2026-09-25",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "national-day-2026",
+      "title": "国庆节",
+      "date": "2026-10-01",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "new-year-2027",
+      "title": "元旦",
+      "date": "2027-01-01",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "semester-2-registration",
+      "title": "第二学期返校注册",
+      "date": "2027-02-28",
+      "note": "3 月 1 日（第 1 周周一）正式上课。"
+    },
+    {
+      "uid": "qingming-2027",
+      "title": "清明节",
+      "date": "2027-04-05",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "labor-day-2027",
+      "title": "劳动节",
+      "date": "2027-05-01",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "dragon-boat-2027",
+      "title": "端午节",
+      "date": "2027-06-09",
+      "note": "放假及调休安排以学校通知为准。"
+    }
+  ]
+}

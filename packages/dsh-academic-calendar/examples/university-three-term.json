@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 2,
+  "revision": 1,
+  "institution": "示例综合大学",
+  "academicYear": "2026-2027",
+  "terms": [
+    {
+      "id": "autumn",
+      "name": "秋季学期",
+      "firstDay": "2026-09-07",
+      "actualFirstDay": "2026-09-06",
+      "lastDay": "2027-01-10",
+      "weekCount": 18,
+      "phases": [
+        {
+          "kind": "teaching",
+          "name": "教学",
+          "firstDay": "2026-09-07",
+          "lastDay": "2026-12-25",
+          "weeks": [1, 16]
+        },
+        {
+          "kind": "examination",
+          "name": "考试",
+          "firstDay": "2026-12-28",
+          "lastDay": "2027-01-08",
+          "weeks": [17, 18]
+        }
+      ]
+    },
+    {
+      "id": "spring",
+      "name": "春季学期",
+      "firstDay": "2027-02-22",
+      "actualFirstDay": "2027-02-21",
+      "lastDay": "2027-06-27",
+      "weekCount": 18,
+      "phases": [
+        {
+          "kind": "teaching",
+          "name": "教学",
+          "firstDay": "2027-02-22",
+          "lastDay": "2027-06-11",
+          "weeks": [1, 16]
+        },
+        {
+          "kind": "examination",
+          "name": "考试",
+          "firstDay": "2027-06-14",
+          "lastDay": "2027-06-25",
+          "weeks": [17, 18]
+        }
+      ]
+    },
+    {
+      "id": "summer",
+      "name": "暑期小学期",
+      "shortTerm": true,
+      "firstDay": "2027-06-28",
+      "lastDay": "2027-07-25",
+      "weekCount": 4,
+      "phases": [
+        {
+          "kind": "teaching",
+          "name": "暑期教学",
+          "firstDay": "2027-06-28",
+          "lastDay": "2027-07-23",
+          "weeks": [1, 4]
+        }
+      ]
+    }
+  ],
+  "breaks": [
+    {
+      "id": "winter",
+      "name": "寒假",
+      "firstDay": "2027-01-11",
+      "lastDay": "2027-02-21"
+    },
+    {
+      "id": "summer-vacation",
+      "name": "暑假",
+      "firstDay": "2027-07-26",
+      "lastDay": "2027-08-29"
+    }
+  ],
+  "events": [
+    {
+      "uid": "autumn-registration",
+      "title": "秋季学期报到注册",
+      "date": "2026-09-05",
+      "lastDay": "2026-09-06",
+      "note": "新生 9 月 5 日报到，老生 9 月 6 日注册；9 月 7 日（第 1 周周一）正式上课。"
+    },
+    {
+      "uid": "mid-autumn-2026",
+      "title": "中秋节",
+      "date": "2026-09-25",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "national-day-2026",
+      "title": "国庆节",
+      "date": "2026-10-01",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "sports-meet-2026",
+      "title": "秋季运动会",
+      "date": "2026-10-29",
+      "lastDay": "2026-10-30",
+      "note": "停课安排以教务处通知为准。"
+    },
+    {
+      "uid": "new-year-2027",
+      "title": "元旦",
+      "date": "2027-01-01",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "spring-registration",
+      "title": "春季学期报到注册",
+      "date": "2027-02-21",
+      "note": "老生返校注册；2 月 22 日（第 1 周周一）正式上课。"
+    },
+    {
+      "uid": "qingming-2027",
+      "title": "清明节",
+      "date": "2027-04-05",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "labor-day-2027",
+      "title": "劳动节",
+      "date": "2027-05-01",
+      "note": "放假及调休安排以学校通知为准。"
+    },
+    {
+      "uid": "dragon-boat-2027",
+      "title": "端午节",
+      "date": "2027-06-09",
+      "note": "放假及调休安排以学校通知为准。"
+    }
+  ]
+}
