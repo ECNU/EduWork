@@ -6,7 +6,7 @@
     "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp": "0.2.2-rc.3",
     "@eduwork/dsh-annotation": "0.1.5",
     "@eduwork/dsh-artifact-services": "0.3.4",
-    "@eduwork/dsh-desktop-pet": "0.1.6",
+    "@eduwork/dsh-desktop-pet": "0.1.7",
     "@eduwork/dsh-knowledge-studio": "0.6.5",
     "@eduwork/dsh-literature": "0.1.7",
     "@eduwork/dsh-mail": "0.2.5",
