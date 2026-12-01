@@ -123,7 +123,7 @@ export async function apply(ctx) {
     const t = surface.locale.bind(NS)
     const service = {
       catalog: () => unwrap(surface.remote.desktopPet.catalog()),
-      previewAction: (skinId, action) => unwrap(surface.remote.desktopPet.previewAction({ skinId, action })),
+      previewAction: (skinId, action) => unwrap(surface.remote.desktopPet.previewAction(skinId, action)),
       reset: () => unwrap(surface.remote.desktopPet.resetPosition()),
     }
     const scope = surface.configForms.get(ENTRY)

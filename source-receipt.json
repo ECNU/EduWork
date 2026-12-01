@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-11-30T13:27:07.499Z",
-  "fileSetSHA256": "87f310c1d5fc550bd7c4fb3162ccb84ebc296603a058eb16cca52df1f0989636",
+  "createdAt": "2026-12-01T02:04:47.880Z",
+  "fileSetSHA256": "e04624bec399163d69b1ee3e1bedac52744c31c2f467bc1ae8fe83f709a9674b",
   "files": [
     {
       "path": ".gitattributes",
@@ -3957,7 +3957,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/CHANGELOG.md",
-      "sha256": "5497f9027538e8a114bdda599c0892c1541dfe83e25ff48e583b42c70d5074e7"
+      "sha256": "bde7e66304b3149deffc661fe753f8286fe8260f614e9caa1b6840c6741f5438"
     },
     {
       "path": "packages/dsh-desktop-pet/cordis.patch.yml",
@@ -3965,7 +3965,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/lib/client.js",
-      "sha256": "480fd01f7005f5c7bdb4c4d567f67e068adab62c68440802ab00c81123f019ba"
+      "sha256": "15a761ebcf7ee10948c067435804b05ff30db7bfa6b102d54e2ea23709a0303b"
     },
     {
       "path": "packages/dsh-desktop-pet/lib/index.js",
@@ -4025,11 +4025,11 @@
     },
     {
       "path": "packages/dsh-desktop-pet/package-lock.json",
-      "sha256": "0e088a9dd22d0ce413fd92d9c9b95ada419c8348898ec64d1e1ff5b00f87a3ba"
+      "sha256": "1bda6a906bd687c7721f4d5589c9977b920cdfc1450c8fc70c0d4586849eaf96"
     },
     {
       "path": "packages/dsh-desktop-pet/package.json",
-      "sha256": "b418d2f58a6cc249138ffc7503ae56efbe14661f65d32a0badbde14ec4106f85"
+      "sha256": "1b70ab824dff6818bd1aa8c2a2d3bacc7c3bfa6deb26df68c41e9df36a4635a5"
     },
     {
       "path": "packages/dsh-desktop-pet/README_EN.md",
@@ -4561,7 +4561,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/src/client.js",
-      "sha256": "6fdda138b96d6883121b31b69b528bb5747737536095e53b60b48349e8ca6cc8"
+      "sha256": "7d05a1a0e82ef1746fef79f80a8928cc28f918265a28fa7d67572fcbee6dcdd9"
     },
     {
       "path": "packages/dsh-desktop-pet/src/pet-selector.css",
@@ -4570,6 +4570,10 @@
     {
       "path": "packages/dsh-desktop-pet/src/pet-selector.js",
       "sha256": "2b5832c2fb500656e897c3954409497562afb5a10ef3b8786a5d7b646d7c219a"
+    },
+    {
+      "path": "packages/dsh-desktop-pet/test/client-preview.test.mjs",
+      "sha256": "340eb08a78a3666573509d676e8b852164bc9c8654661515e604dde9ba1910a7"
     },
     {
       "path": "packages/dsh-desktop-pet/test/host.test.mjs",
