@@ -1,8 +1,10 @@
 import { assertPinnedNodeVersion } from './lib/node-runtime-contract.mjs'
+import { verifyMacosDesktopRuntimeEntitlements } from './lib/macos-runtime-entitlements.mjs'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { realpath, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
@@ -52,6 +54,35 @@ try {
 } finally { await browser.close() }
 
 const python = JSON.parse((await run(environment.DSH_OFFICE_PYTHON, ['-I', '-X', 'utf8', '-c', 'import json,sys,docx,pptx,openpyxl,xlsxwriter,pypdf,reportlab,PIL,lxml.etree; print(json.dumps({"version":sys.version.split()[0],"imports":["docx","pptx","openpyxl","xlsxwriter","pypdf","reportlab","PIL","lxml.etree"]}))'])).stdout)
+const macosRuntimeEntitlements = mac
+  ? await verifyMacosDesktopRuntimeEntitlements({ app: desktop, arch: process.arch })
+  : undefined
+const { convertOfficeFile } = await load('@eduwork/dsh-artifact-services/lib/official-office.js')
+const officeWork = await realpath(await mkdtemp(join(tmpdir(), 'eduwork-office-runtime-')))
+let office
+try {
+  const officeInput = join(officeWork, 'runtime-smoke.docx')
+  const officeOutput = join(officeWork, 'runtime-smoke.pdf')
+  await run(environment.DSH_OFFICE_PYTHON, [
+    '-B', '-I', '-X', 'utf8', '-c',
+    'import docx, sys; doc = docx.Document(); doc.add_paragraph("EduWork Office runtime check"); doc.save(sys.argv[1])',
+    officeInput,
+  ])
+  const conversion = await convertOfficeFile({ inputPath: officeInput, outputPath: officeOutput, environment })
+  assert.equal(conversion.provider, 'dsh-libreoffice-kit')
+  assert.equal(conversion.backend, 'native', 'Bundled Office converter must use the native LibreOffice backend')
+  const pdfBytes = await readFile(officeOutput)
+  assert.ok(pdfBytes.length > 0, 'Office conversion produced an empty PDF')
+  assert.equal(pdfBytes.subarray(0, 5).toString('latin1'), '%PDF-', 'Office conversion did not produce a valid PDF header')
+  office = {
+    provider: conversion.provider,
+    backend: conversion.backend,
+    pdfBytes: pdfBytes.length,
+    ...(macosRuntimeEntitlements ? { macosRuntimeEntitlements } : {}),
+  }
+} finally {
+  await rm(officeWork, { recursive: true, force: true })
+}
 const { createMediaRuntime, getMediaFFmpegPath } = await load('@eduwork/dsh-artifact-services/lib/runtime.js')
 const runtime = await createMediaRuntime({ environment })
 assert.equal(await realpath(runtime.browserExecutable), await realpath(browserExecutable()))
@@ -63,6 +94,6 @@ assert.ok(asr, 'Offline transcription configuration is required')
 assert.ok((await stat(asr.modelPath)).size > 1_000_000, 'Offline transcription model is missing or truncated')
 const help = await run(asr.executablePath, ['--help'])
 assert.match(help.stdout + help.stderr, /usage:/i)
-const result = { passed: true, node: nodeVersion, browser: browserVersion, browserWithoutSystemInstallation: true, python, ffmpeg: ffmpegVersion, transcription: 'engine starts; bundled model present' }
+const result = { passed: true, node: nodeVersion, browser: browserVersion, browserWithoutSystemInstallation: true, python, office, ffmpeg: ffmpegVersion, transcription: 'engine starts; bundled model present' }
 if (process.argv[3]) await writeFile(resolve(process.argv[3]), JSON.stringify(result, null, 2) + '\n')
 console.log(JSON.stringify(result, null, 2))
