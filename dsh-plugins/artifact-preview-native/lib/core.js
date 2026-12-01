@@ -22,6 +22,14 @@ export function previewLimit(mime) {
     : 16 * 1024 * 1024
 }
 
+export function assertInlinePreviewSize(mime, size) {
+  const limit = previewLimit(mime)
+  if (Number.isFinite(size) && size > limit) {
+    const limitMB = Math.round(limit / (1024 * 1024))
+    throw new Error(`file exceeds the ${limitMB} MB inline preview limit; use Open instead`)
+  }
+}
+
 export function isTextPreview(mime) {
   return mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml'
 }

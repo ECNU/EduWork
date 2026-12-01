@@ -1,6 +1,6 @@
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { randomBytes } from 'node:crypto'
-import { isOfficePreview, isStreamPreview, isTextPreview, previewLimit, previewType } from './core.js'
+import { assertInlinePreviewSize, isOfficePreview, isStreamPreview, isTextPreview, previewLimit, previewType } from './core.js'
 import { assertOfficeSourceSize, renderOfficePreview } from './office.js'
 import { revealInFileManager } from './reveal.js'
 import { importGrantedWorkspaceFiles, importWorkspaceFiles } from './workspace-import.js'
@@ -95,31 +95,36 @@ export class ArtifactPreviewService extends TypertRemoteService {
     const { root, target, info } = await this.resolveTarget(sessionId, relativePath, signal)
     const mime = previewType(target.displayPath)
     if (mime === undefined) throw new Error('this file type does not support inline preview yet; use Open instead')
-    const streamUrl = this.issueStream(target, mime, Number(info.size), root)
+    const name = target.displayPath.split(/[\\/]/).pop() ?? relativePath
     // A desktop carrier may redirect across origins, where browsers ignore the
     // link's download attribute. Declare download intent in the response too.
-    const downloadUrl = `${streamUrl}${streamUrl.includes('?') ? '&' : '?'}download=1`
+    const downloadUrlFor = streamUrl => `${streamUrl}${streamUrl.includes('?') ? '&' : '?'}download=1`
     if (isOfficePreview(mime)) {
       assertOfficeSourceSize(Number(info?.size))
       const rendered = await renderOfficePreview(this.ctx.fs.processPath(target), signal)
+      const streamUrl = this.issueStream(target, mime, Number(info.size), root)
       return {
-        path: relativePath, name: target.displayPath.split(/[\\/]/).pop() ?? relativePath,
+        path: relativePath, name,
         mime: 'text/html', bytes: rendered.bytes, encoding: 'utf8', data: rendered.html,
-        officePreview: rendered.description, downloadUrl,
+        officePreview: rendered.description, downloadUrl: downloadUrlFor(streamUrl),
       }
     }
     if (isStreamPreview(mime)) {
+      const streamUrl = this.issueStream(target, mime, Number(info.size), root)
       return {
-        path: relativePath, name: target.displayPath.split(/[\\/]/).pop() ?? relativePath,
-        mime, bytes: Number(info.size), encoding: 'url', data: streamUrl, downloadUrl,
+        path: relativePath, name,
+        mime, bytes: Number(info.size), encoding: 'url', data: streamUrl, downloadUrl: downloadUrlFor(streamUrl),
       }
     }
+    assertInlinePreviewSize(mime, Number(info?.size))
     const bytes = await this.ctx.fs.readBytes(target, signal, previewLimit(mime))
+    const streamUrl = this.issueStream(target, mime, bytes.byteLength, root)
     return {
-      path: relativePath, name: target.displayPath.split(/[\\/]/).pop() ?? relativePath,
+      path: relativePath, name,
       mime, bytes: bytes.byteLength,
       encoding: isTextPreview(mime) ? 'utf8' : 'base64',
-      data: isTextPreview(mime) ? Buffer.from(bytes).toString('utf8') : Buffer.from(bytes).toString('base64'), downloadUrl,
+      data: isTextPreview(mime) ? Buffer.from(bytes).toString('utf8') : Buffer.from(bytes).toString('base64'),
+      downloadUrl: downloadUrlFor(streamUrl),
     }
   }
   async reveal(sessionId, relativePath) {

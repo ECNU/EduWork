@@ -31,7 +31,9 @@ export const dictionaries = {
     "sidebarDescription": "从工作区资料创建成果",
     "previewFile": "打开文件预览",
     "previewFileHint": "在文件标签页查看原文件，可缩放或与 Studio 并排查看。",
-    "openingPreview": "正在打开预览…"
+    "openingPreview": "正在打开预览…",
+    "openWithApp": "使用本机应用打开",
+    "revealInFolder": "在文件夹中显示"
   },
   "en": {
     "loading": "Loading…",
@@ -62,7 +64,9 @@ export const dictionaries = {
     "sidebarDescription": "Create artifacts from workspace sources",
     "previewFile": "Open file preview",
     "previewFileHint": "View the saved file in a file tab. Zoom or view it alongside Studio.",
-    "openingPreview": "Opening preview…"
+    "openingPreview": "Opening preview…",
+    "openWithApp": "Open with app",
+    "revealInFolder": "Show in folder"
   }
 }
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -71,4 +75,8 @@ export function useStudioLocale(): Translate {
   const t = useContext(StudioLocale)
   if (!t) throw new Error('Studio locale is unavailable outside its registered surface')
   return t
+}
+export function useOptionalStudioLocale(): Translate {
+  const t = useContext(StudioLocale)
+  return t ?? (key => dictionaries.zh[key as keyof typeof dictionaries.zh] ?? key)
 }
