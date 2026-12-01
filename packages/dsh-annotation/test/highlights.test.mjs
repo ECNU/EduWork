@@ -1,0 +1,587 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import vm from 'node:vm'
+import {
+  ACTIVE_HIGHLIGHT_NAME,
+  HIGHLIGHT_NAME,
+  anchorQuote,
+  collectSessionAnnotations,
+  collectTextSegments,
+  createHighlightRegistry,
+  layoutOverlay,
+  resolveSessionAnchors,
+  scrollToAnchoredRange,
+  supportsCustomHighlights,
+} from '../src/client/highlights.js'
+import { reference, encode } from '../src/client/reference.js'
+import { envelope } from '../src/protocol.js'
+import { createModelSerializer } from '../src/client/prompt.js'
+import { sentAnnotationMeta, sentAnnotationRule } from '../src/client/sent.js'
+
+// Lightweight read-only DOM tree + TreeWalker + Range harness for Node unit tests.
+function createFakeDocument() {
+  const head = makeElement('head', {}, [])
+  const body = makeElement('body', {}, [])
+  const doc = {
+    nodeType: 9,
+    head,
+    body,
+    documentElement: makeElement('html', {}, [head, body]),
+    createElement(tag) {
+      const el = makeElement(tag, {}, [])
+      el.ownerDocument = doc
+      return el
+    },
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] ?? null
+    },
+    querySelectorAll(selector) {
+      return queryAll(this.documentElement, selector)
+    },
+    createRange() {
+      const range = {
+        startContainer: null,
+        startOffset: 0,
+        endContainer: null,
+        endOffset: 0,
+        setStart(node, offset) { this.startContainer = node; this.startOffset = offset },
+        setEnd(node, offset) { this.endContainer = node; this.endOffset = offset },
+        toString() { return extractRangeText(this) },
+        getClientRects() { return this._rects ?? [] },
+        getBoundingClientRect() { return this._rects?.[0] ?? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } },
+      }
+      return range
+    },
+    createTreeWalker(root, whatToShow, filter) {
+      const nodes = []
+      const walk = node => {
+        for (const child of node.childNodes ?? []) {
+          const isEl = child.nodeType === 1
+          const isText = child.nodeType === 3
+          const matchesMask = (isEl && (whatToShow & 1)) || (isText && (whatToShow & 4))
+          let decision = 3
+          if (matchesMask) decision = filter ? filter.acceptNode(child) : 1
+          if (decision === 2) continue // FILTER_REJECT: skip subtree
+          if (decision === 1) nodes.push(child) // FILTER_ACCEPT
+          if (isEl) walk(child)
+        }
+      }
+      walk(root)
+      let index = -1
+      return {
+        nextNode() {
+          index += 1
+          return index < nodes.length ? nodes[index] : null
+        },
+      }
+    },
+  }
+  const attachDoc = node => {
+    node.ownerDocument = doc
+    for (const child of node.childNodes ?? []) attachDoc(child)
+  }
+  attachDoc(doc.documentElement)
+  return doc
+}
+
+function makeText(data) {
+  return { nodeType: 3, data, nodeValue: data, parentNode: null, parentElement: null, ownerDocument: null, isConnected: true }
+}
+
+function makeElement(tag, attrs = {}, children = [], rect = null) {
+  const attrMap = new Map(Object.entries(attrs))
+  const el = {
+    nodeType: 1,
+    tagName: tag.toUpperCase(),
+    childNodes: [],
+    parentNode: null,
+    parentElement: null,
+    ownerDocument: null,
+    isConnected: true,
+    _rect: rect,
+    _style: {},
+    textContent: '',
+    getAttribute(name) { return attrMap.has(name) ? attrMap.get(name) : null },
+    hasAttribute(name) { return attrMap.has(name) },
+    setAttribute(name, value) { attrMap.set(name, String(value)) },
+    appendChild(child) {
+      child.parentNode = el
+      child.parentElement = el
+      if (el.ownerDocument) {
+        const setDoc = n => { n.ownerDocument = el.ownerDocument; for (const c of n.childNodes ?? []) setDoc(c) }
+        setDoc(child)
+      }
+      el.childNodes.push(child)
+      return child
+    },
+    remove() {
+      if (!el.parentNode) return
+      const idx = el.parentNode.childNodes.indexOf(el)
+      if (idx >= 0) el.parentNode.childNodes.splice(idx, 1)
+      el.parentNode = null
+      el.parentElement = null
+    },
+    matches(selector) {
+      return selector.split(',').some(part => matchSimpleSelector(el, part.trim()))
+    },
+    closest(selector) {
+      let cur = el
+      while (cur) {
+        if (cur.nodeType === 1 && cur.matches(selector)) return cur
+        cur = cur.parentElement
+      }
+      return null
+    },
+    querySelector(selector) { return queryAll(el, selector)[0] ?? null },
+    querySelectorAll(selector) { return queryAll(el, selector) },
+    getBoundingClientRect() { return el._rect ?? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } },
+  }
+  for (const child of children) el.appendChild(typeof child === 'string' ? makeText(child) : child)
+  return el
+}
+
+function matchSimpleSelector(el, selector) {
+  const tagAttr = /^([a-z0-9-]+)?\[([a-z0-9-]+)(?:="([^"]*)")?\]$/i.exec(selector)
+  if (tagAttr) {
+    if (tagAttr[1] && el.tagName !== tagAttr[1].toUpperCase()) return false
+    if (!el.hasAttribute(tagAttr[2])) return false
+    if (tagAttr[3] !== undefined && el.getAttribute(tagAttr[2]) !== tagAttr[3]) return false
+    return true
+  }
+  return el.tagName === selector.toUpperCase()
+}
+
+function queryAll(root, selector) {
+  const out = []
+  const visit = node => {
+    for (const child of node.childNodes ?? []) {
+      if (child.nodeType === 1) {
+        if (child.matches(selector)) out.push(child)
+        visit(child)
+      }
+    }
+  }
+  visit(root)
+  return out
+}
+
+function extractRangeText(range) {
+  if (!range.startContainer || !range.endContainer) return ''
+  if (range.startContainer === range.endContainer) {
+    return range.startContainer.data.slice(range.startOffset, range.endOffset)
+  }
+  let root = range.startContainer
+  while (root.parentNode) root = root.parentNode
+  const texts = []
+  const collect = n => {
+    if (n.nodeType === 3) texts.push(n)
+    else for (const c of n.childNodes ?? []) collect(c)
+  }
+  collect(root)
+  const startIdx = texts.indexOf(range.startContainer)
+  const endIdx = texts.indexOf(range.endContainer)
+  if (startIdx < 0 || endIdx < startIdx) return ''
+  let out = ''
+  for (let i = startIdx; i <= endIdx; i += 1) {
+    const t = texts[i].data
+    if (i === startIdx) out += t.slice(range.startOffset)
+    else if (i === endIdx) out += t.slice(0, range.endOffset)
+    else out += t
+  }
+  return out
+}
+
+function snapshotTree(node) {
+  if (node.nodeType === 3) return { text: node.data }
+  return { tag: node.tagName, children: node.childNodes.map(snapshotTree) }
+}
+
+const t = key => ({ notePrefix: '批注：', noted: '批注', number: '批注', jumpToSource: '定位原文', invalid: 'invalid' })[key] ?? key
+
+test('anchors multi-node spans across bold, italic and inline code without mutating DOM', () => {
+  const doc = createFakeDocument()
+  const row = makeElement('div', { 'data-chat-node-key': 'row-1' }, [
+    makeElement('p', {}, [
+      'Use ',
+      makeElement('strong', {}, ['fast ', makeElement('em', {}, ['vector'])]),
+      ' ',
+      makeElement('code', {}, ['search()']),
+      ' to locate matches.',
+    ]),
+  ])
+  doc.body.appendChild(row)
+  const before = snapshotTree(row)
+
+  const anchored = anchorQuote(row, {
+    quote: 'vector search()',
+    context: { before: 'Use fast ', after: ' to locate matches.' },
+  })
+  assert.ok(anchored)
+  assert.equal(anchored.range.toString(), 'vector search()')
+  assert.equal(anchored.range.startContainer.data, 'vector')
+  assert.equal(anchored.range.startOffset, 0)
+  assert.equal(anchored.range.endContainer.data, 'search()')
+  assert.equal(anchored.range.endOffset, 8)
+  assert.deepEqual(snapshotTree(row), before, 'anchoring must never mutate DOM nodes')
+})
+
+test('deterministically disambiguates duplicate quotes via context.before, context.after and usedSpans', () => {
+  const doc = createFakeDocument()
+  const row = makeElement('div', { 'data-chat-node-key': 'row-dup' }, [
+    makeElement('p', {}, ['Alpha token one. Beta token two. Gamma token three.']),
+  ])
+  doc.body.appendChild(row)
+
+  const second = anchorQuote(row, { quote: 'token', context: { before: 'Beta', after: 'two.' } })
+  const third = anchorQuote(row, { quote: 'token', context: { before: 'Gamma', after: 'three.' } })
+  const first = anchorQuote(row, { quote: 'token', context: { before: 'Alpha', after: 'one.' } })
+  assert.equal(first.start, 6)
+  assert.equal(second.start, 22)
+  assert.equal(third.start, 39)
+
+  // Two distinct annotations without context claim consecutive occurrences deterministically.
+  const used = new Set()
+  const a = anchorQuote(row, { quote: 'token' }, { usedSpans: used })
+  const b = anchorQuote(row, { quote: 'token' }, { usedSpans: used })
+  assert.equal(a.start, 6)
+  assert.equal(b.start, 22)
+
+  // Two annotations with identical context pointing to the 2nd occurrence both anchor to the 2nd.
+  const usedSame = new Set()
+  const c1 = anchorQuote(row, { quote: 'token', context: { before: 'Beta', after: 'two.' } }, { usedSpans: usedSame })
+  const c2 = anchorQuote(row, { quote: 'token', context: { before: 'Beta', after: 'two.' } }, { usedSpans: usedSame })
+  assert.equal(c1.start, 22)
+  assert.equal(c2.start, 22)
+})
+
+test('anchors multi-paragraph and line-break quotes and skips plugin UI / style nodes', () => {
+  const doc = createFakeDocument()
+  const row = makeElement('div', { 'data-chat-node-key': 'row-blocks' }, [
+    makeElement('style', {}, ['p { color: red }']),
+    makeElement('p', {}, ['First paragraph.']),
+    makeElement('p', {}, ['Second ', makeElement('br'), 'line.']),
+    makeElement('span', { 'data-eduwork-annotation-ui': '' }, ['First paragraph.']),
+  ])
+  doc.body.appendChild(row)
+
+  const segs = collectTextSegments(row)
+  assert.ok(!segs.text.includes('color: red'))
+  assert.equal(segs.text.split('First paragraph.').length, 2, 'plugin UI text must be excluded')
+
+  const crossPara = anchorQuote(row, { quote: 'First paragraph.\nSecond line.' })
+  assert.ok(crossPara)
+  assert.equal(crossPara.range.startContainer.data, 'First paragraph.')
+  assert.equal(crossPara.range.startOffset, 0)
+  assert.equal(crossPara.range.endContainer.data, 'line.')
+  assert.equal(crossPara.range.endOffset, 5)
+})
+
+test('handles missing rows, stale quotes, wrong sessions and legacy sent records cleanly', async () => {
+  const doc = createFakeDocument()
+  const row = makeElement('div', { 'data-chat-node-key': 'k-ans' }, [
+    makeElement('p', {}, ['Current answer text with key insight.']),
+  ])
+  doc.body.appendChild(row)
+
+  const refValid = reference('key insight', 'clarify', t, { sessionId: 's1', messageId: 'm1' }, { before: 'with ', after: '.' })
+  const refStale = reference('removed phrase', 'stale', t, { sessionId: 's1', messageId: 'm1' }, { before: '', after: '' })
+  const refMissingRow = reference('other text', '', t, { sessionId: 's1', messageId: 'm-missing' }, { before: '', after: '' })
+  const refOtherSession = reference('key insight', '', t, { sessionId: 's2', messageId: 'm1' }, { before: 'with ', after: '.' })
+
+  const legacySerialize = createModelSerializer(() => 'invalid')
+  const legacyWire = await legacySerialize(encode('Current answer', 'legacy note', { sessionId: 's1', messageId: 'm1' }), new AbortController().signal)
+  const v1Wire = envelope([{ text: 'key insight', comment: 'sent note', source: { sessionId: 's1', messageId: 'm1' }, context: { before: 'with ', after: '.' } }], 'follow-up')
+
+  const chat = {
+    nodes: new Map([
+      ['k-ans', { kind: 'assistant-step', data: { status: 'settled', turn: 1, finalNode: { messageId: 'm1' } } }],
+      ['k-tail', { kind: 'turn-tail', data: { closing: { finalNode: { messageId: 'm1' } } } }],
+      ['k-user-1', { kind: 'user', data: { content: [{ type: 'text', text: v1Wire }] } }],
+      ['k-user-2', { kind: 'user', data: { content: [{ type: 'text', text: legacyWire }] } }],
+    ]),
+    locations: { getTurn: () => ['k-ans', 'k-tail'] },
+  }
+  const occurrences = [
+    { ...refValid, occurrenceId: 1 },
+    { ...refStale, occurrenceId: 2 },
+    { ...refMissingRow, occurrenceId: 3 },
+    { ...refOtherSession, occurrenceId: 4 },
+  ]
+
+  const collected = collectSessionAnnotations(chat, occurrences, 's1')
+  assert.deepEqual(collected.map(item => [item.kind, item.number, item.quote]), [
+    ['pending', 1, 'key insight'],
+    ['pending', 2, 'removed phrase'],
+    ['pending', 3, 'other text'],
+    ['sent', 1, 'key insight'],
+    ['sent', 1, 'Current answer'],
+  ])
+
+  const resolved = resolveSessionAnchors(doc, chat, collected)
+  assert.equal(resolved.length, 3, 'stale and missing rows are dropped gracefully without throwing')
+  assert.deepEqual(resolved.map(r => [r.item.kind, r.range.toString()]), [
+    ['pending', 'key insight'],
+    ['sent', 'key insight'],
+    ['sent', 'Current answer'],
+  ])
+
+  // Verify WeakMap metadata preserves source without breaking sentAnnotationRule.match shape.
+  const legacyMatch = sentAnnotationRule.match(legacyWire, 0)
+  assert.deepEqual(Object.keys(legacyMatch.data).sort(), ['index', 'note', 'quote'])
+  assert.deepEqual(sentAnnotationMeta(legacyMatch.data), { source: { messageId: 'm1' } })
+})
+
+test('CSS custom highlight registry isolates concurrent sessions and cleans up style tag', () => {
+  const doc = createFakeDocument()
+  const store = new Map()
+  class FakeHighlight extends Set {
+    constructor(...ranges) { super(ranges); this.priority = 0 }
+  }
+  const win = { CSS: { highlights: store }, Highlight: FakeHighlight }
+  assert.equal(supportsCustomHighlights(win), true)
+  assert.equal(supportsCustomHighlights({}), false)
+
+  const registry = createHighlightRegistry(win, doc)
+  const r1 = { id: 'r1' }, r2 = { id: 'r2' }, r3 = { id: 'r3' }
+  assert.equal(registry.update('s1', [r1], [r1]), true)
+  assert.equal(registry.update('s2', [r2, r3], []), true)
+  assert.equal(doc.querySelectorAll('style[data-eduwork-annotation-highlights]').length, 1)
+  assert.equal(store.get(HIGHLIGHT_NAME).size, 3)
+  assert.equal(store.get(HIGHLIGHT_NAME).priority, 1)
+  assert.equal(store.get(ACTIVE_HIGHLIGHT_NAME).size, 1)
+  assert.equal(store.get(ACTIVE_HIGHLIGHT_NAME).priority, 2)
+
+  registry.clear('s1')
+  assert.equal(store.get(HIGHLIGHT_NAME).size, 2, 'clearing one session must preserve sibling sessions')
+  assert.equal(store.has(ACTIVE_HIGHLIGHT_NAME), false)
+
+  registry.clear('s2')
+  assert.equal(store.size, 0)
+  assert.equal(doc.querySelectorAll('style[data-eduwork-annotation-highlights]').length, 0)
+})
+
+test('overlay layout clips to scroll container, avoids drag regions/inputs, resolves badge collisions and builds fallback rects', () => {
+  const doc = createFakeDocument()
+  const dragBar = makeElement('div', { 'data-window-drag-region': '' }, [], { left: 0, top: 0, right: 1000, bottom: 40, width: 1000, height: 40 })
+  const scroller = makeElement('div', {}, [], { left: 20, top: 40, right: 800, bottom: 600, width: 780, height: 560 })
+  scroller._style = { overflowY: 'auto', overflowX: 'visible' }
+  const row = makeElement('div', { 'data-chat-node-key': 'row-1' }, [], { left: 40, top: 80, right: 760, bottom: 500, width: 720, height: 420 })
+  const composer = makeElement('textarea', {}, [], { left: 40, top: 540, right: 760, bottom: 620, width: 720, height: 80 })
+  scroller.appendChild(row)
+  doc.body.appendChild(dragBar)
+  doc.body.appendChild(scroller)
+  doc.body.appendChild(composer)
+
+  const win = {
+    innerWidth: 1000,
+    innerHeight: 700,
+    getComputedStyle(el) {
+      if (el === doc.documentElement) return { getPropertyValue: () => '' }
+      return el._style ?? { overflowY: 'visible', overflowX: 'visible' }
+    },
+  }
+
+  const makeAnchor = (id, number, kind, rects) => ({
+    item: { id, number, kind, quote: 'q', note: '' },
+    row,
+    range: { getClientRects: () => rects },
+  })
+
+  const anchors = [
+    // Two overlapping anchors at same position -> badges must separate horizontally.
+    makeAnchor('pending:1', 1, 'pending', [{ left: 100, top: 120, right: 240, bottom: 140, width: 140, height: 20 }]),
+    makeAnchor('pending:2', 2, 'pending', [{ left: 100, top: 120, right: 240, bottom: 140, width: 140, height: 20 }]),
+    // Scrolled above the drag bar -> must be hidden.
+    makeAnchor('pending:3', 3, 'pending', [{ left: 100, top: 10, right: 200, bottom: 30, width: 100, height: 20 }]),
+    // Inside composer exclusion area -> must be excluded.
+    makeAnchor('pending:4', 4, 'pending', [{ left: 100, top: 550, right: 200, bottom: 570, width: 100, height: 20 }]),
+  ]
+
+  const result = layoutOverlay(anchors, new Set(['pending:2']), doc.body, true, win)
+  assert.equal(result.badges.length, 2)
+  assert.equal(result.badges[0].id, 'pending:1')
+  assert.equal(result.badges[1].id, 'pending:2')
+  assert.equal(result.badges[1].active, true)
+  assert.ok(result.badges[1].left >= result.badges[0].left + 16, 'colliding badges must offset cleanly')
+  assert.ok(result.badges.every(b => b.top >= 40), 'badges must stay below drag region')
+  assert.equal(result.fallbackRects.length, 2, 'fallback highlight rects exclude hidden and composer-overlapping spans')
+})
+
+test('scrollToAnchoredRange scrolls container smoothly to exact range and falls back to row.scrollIntoView', () => {
+  const doc = createFakeDocument()
+  const scrollCalls = []
+  const scroller = makeElement('div', {}, [], { left: 0, top: 50, right: 800, bottom: 550, width: 800, height: 500 })
+  scroller._style = { overflowY: 'auto', overflowX: 'visible' }
+  scroller.scrollTop = 100
+  scroller.scrollHeight = 2000
+  scroller.clientHeight = 500
+  scroller.scrollTo = opts => scrollCalls.push(opts)
+
+  const rowScrollCalls = []
+  const row = makeElement('div', { 'data-chat-node-key': 'row-1' })
+  row.scrollIntoView = opts => rowScrollCalls.push(opts)
+  scroller.appendChild(row)
+  doc.body.appendChild(scroller)
+
+  const win = {
+    innerHeight: 700,
+    matchMedia: () => ({ matches: false }),
+    getComputedStyle: el => el._style ?? { overflowY: 'visible' },
+  }
+  const range = { getClientRects: () => [{ left: 60, top: 900, right: 200, bottom: 920, width: 140, height: 20 }] }
+  assert.equal(scrollToAnchoredRange(row, range, win), true)
+  assert.equal(scrollCalls.length, 1)
+  assert.equal(scrollCalls[0].behavior, 'smooth')
+  assert.ok(scrollCalls[0].top > 600)
+
+  // Reduced motion switches to auto behavior.
+  const winReduced = { ...win, matchMedia: () => ({ matches: true }) }
+  assert.equal(scrollToAnchoredRange(row, range, winReduced), true)
+  assert.equal(scrollCalls[1].behavior, 'auto')
+
+  // Missing range (stale quote) falls back to scrolling the row itself.
+  assert.equal(scrollToAnchoredRange(row, null, win), true)
+  assert.deepEqual(rowScrollCalls, [{ behavior: 'smooth', block: 'center' }])
+})
+
+test('bundled client wires jump-back across composer chips, bottom badges and sent annotation cards', async () => {
+  let factory
+  const window = { __ModuleLoader__: { load: entry => { factory = entry.factory } } }
+  const document = { getSelection: () => ({ isCollapsed: true }), body: {} }
+  vm.runInNewContext(await readFile(new URL('../lib/client.js', import.meta.url), 'utf8'), { window, document })
+  const React = {
+    createElement: (type, props, ...children) => ({ type, props, children }),
+    Fragment: Symbol('Fragment'),
+    useEffect() {}, useLayoutEffect() {}, useRef: () => ({ current: null }),
+    useState: initial => [initial, () => {}],
+    useSyncExternalStore: (_s, snap) => snap?.(),
+  }
+  const plugin = factory(name => ({
+    react: { default: React, ...React },
+    'react-dom': { createPortal: node => node },
+    '@deepseek-ai/dsh-client-ui-primitives': { useDismissOnOutsidePointer() {} },
+  })[name])
+
+  const sources = [], slots = []
+  const origin = { sessionId: 's1', messageId: 'm1' }
+  const ctx = { before: 'before ', after: ' after' }
+  const value = reference('highlighted quote', 'note text', t, origin, ctx)
+  const occurrences = [{ ...value, occurrenceId: 7 }]
+  const scope = {
+    uiConversation: { userText: { register: () => () => {} } },
+    effect: fn => fn(),
+    inputTriggers: { registerSource: src => { sources.push(src); return () => {} } },
+    slots: { inject: (_name, fn) => fn(), register: (spec, component) => { slots.push({ spec, component }); return () => {} } },
+    sessions: { scope: id => id === 's1' ? { bail: () => true } : undefined },
+    get: () => ({ input: { for: () => ({ state: { getSnapshot: () => ({ occurrences }) } }) } }),
+  }
+  plugin.apply({ provide() {}, effect: fn => fn(), locale: { register: () => () => {}, bind: () => t }, inject: (_d, fn) => fn(scope) })
+
+  const overlaySlot = slots.find(s => s.spec.name === 'conversation.input.overlay')
+  const overlayInjected = overlaySlot.spec.inject('s1')
+  const jumps = []
+  overlayInjected.navigators.set('s1', { jumpTo: target => { jumps.push(target); return true } })
+
+  // 1. Composer reference chip click -> openReference triggers jump-back.
+  assert.equal(sources[0].openReference({ sessionId: 's1' }, { ref: value.ref }), true)
+  assert.equal(jumps.length, 1)
+  assert.equal(jumps[0].occurrenceId, 7)
+  assert.equal(jumps[0].origin.messageId, 'm1')
+
+  // 2. Bottom turnTail badge click -> triggers jump-back.
+  const tailSlot = slots.find(s => s.spec.name === 'conversation.chat.turnTail')
+  const tailTree = tailSlot.component({
+    ...tailSlot.spec.inject('s1'),
+    turn: { turn: 1 },
+    t,
+    useInput: sel => sel({ occurrences }),
+    useConversation: sel => sel({
+      views: new Map([['chat', {
+        nodes: new Map([['tail', { kind: 'turn-tail', data: { closing: { finalNode: { messageId: 'm1' } } } }]]),
+        locations: { getTurn: () => ['tail'] },
+      }]]),
+    }),
+  })
+  const badgeBtn = tailTree.children[1]
+  badgeBtn.props.onClick()
+  assert.equal(jumps.length, 2)
+  assert.equal(jumps[1].id, 'pending:7')
+
+  // 3. SentAnnotation card click + explicit jump button -> triggers jump-back.
+  const sentSlot = slots.find(s => s.spec.name === 'conversation.user.text.node')
+  const sentData = { index: 1, quote: 'highlighted quote', note: 'note text', source: origin, context: ctx }
+  const sentWrapper = sentSlot.component({
+    ...sentSlot.spec.inject('s1'),
+    node: { data: sentData },
+    interactive: true,
+    t,
+  })
+  const sentCard = sentWrapper.type(sentWrapper.props)
+  sentCard.props.onClick({ target: {} })
+  assert.equal(jumps.length, 3)
+  assert.equal(jumps[2].quote, 'highlighted quote')
+  assert.equal(jumps[2].origin.messageId, 'm1')
+  const jumpBtn = sentCard.children[0].children[1]
+  let stopped = 0
+  jumpBtn.props.onClick({ stopPropagation() { stopped += 1 } })
+  assert.equal(stopped, 1)
+  assert.equal(jumps.length, 4)
+
+  // 4. AnnotationHighlights attaches zero observers/listeners when there are no annotations.
+  const listenerAdds = []
+  let observerCount = 0
+  const idleDoc = {
+    getSelection: () => ({ isCollapsed: true }),
+    body: {},
+    addEventListener: name => listenerAdds.push(name),
+    removeEventListener() {},
+  }
+  const idleWin = {
+    __ModuleLoader__: { load: entry => { factory = entry.factory } },
+    addEventListener: name => listenerAdds.push(name),
+    removeEventListener() {},
+    MutationObserver: class { constructor() { observerCount += 1 } observe() {} disconnect() {} },
+    ResizeObserver: class { constructor() { observerCount += 1 } observe() {} disconnect() {} },
+  }
+  const idleEffects = []
+  const IdleReact = {
+    createElement: (type, props, ...children) => ({ type, props, children }),
+    Fragment: Symbol('Fragment'),
+    useEffect: fn => { idleEffects.push(fn) },
+    useLayoutEffect() {},
+    useRef: () => ({ current: null }),
+    useState: initial => [initial, () => {}],
+    useSyncExternalStore: (_s, snap) => snap?.(),
+  }
+  vm.runInNewContext(await readFile(new URL('../lib/client.js', import.meta.url), 'utf8'), {
+    window: idleWin, document: idleDoc, MutationObserver: idleWin.MutationObserver, ResizeObserver: idleWin.ResizeObserver,
+  })
+  const idlePlugin = factory(name => ({
+    react: { default: IdleReact, ...IdleReact },
+    'react-dom': { createPortal: node => node },
+    '@deepseek-ai/dsh-client-ui-primitives': { useDismissOnOutsidePointer() {} },
+  })[name])
+  let idleOverlay = null
+  const idleScope = {
+    uiConversation: { userText: { register: () => () => {} } },
+    effect: fn => fn(),
+    inputTriggers: { registerSource() {} },
+    slots: { inject: (_n, fn) => fn(), register: (spec, comp) => { if (spec.name === 'conversation.input.overlay') idleOverlay = comp } },
+  }
+  idlePlugin.apply({ provide() {}, effect: fn => fn(), locale: { register: () => () => {}, bind: () => t }, inject: (_d, fn) => fn(idleScope) })
+  const overlayTree = idleOverlay({
+    sessionId: 'idle', previews: { subscribe() {}, get: () => undefined },
+    selectionActions: { subscribe() {}, getSnapshot: () => [] },
+    navigators: new Map(), t,
+    useInput: sel => sel({ occurrences: [] }),
+    useConversation: sel => sel({ views: new Map([['chat', { nodes: new Map(), locations: { getTurn: () => [] } }]]) }),
+  })
+  const highlightsNode = overlayTree.children[3]
+  idleEffects.length = 0
+  const renderedHighlights = highlightsNode.type(highlightsNode.props)
+  assert.equal(renderedHighlights, null)
+  for (const eff of idleEffects) eff()
+  assert.deepEqual(listenerAdds, [], 'idle session with 0 annotations must not attach scroll/resize listeners')
+  assert.equal(observerCount, 0, 'idle session with 0 annotations must not start MutationObserver/ResizeObserver')
+})

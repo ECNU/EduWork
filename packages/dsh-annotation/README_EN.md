@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-`@eduwork/dsh-annotation` is an optional DSH plugin. Select text in a completed response, add a note, see numbered annotations below the source response, and send them with your question. References, draft persistence, and submission use native DSH mechanisms.
+`@eduwork/dsh-annotation` is an optional DSH plugin. Select text in a completed response, add a note, see non-invasive inline highlights and floating number badges on the quoted span alongside numbered badges below the source response, jump directly back to any annotated span with a brief active pulse, and send annotations with your question. References, draft persistence, and submission use native DSH mechanisms.
 
 ## Installation
 
@@ -18,9 +18,9 @@ The host owns selection and basic quotes; annotations use its native draft and s
 
 1. Select text in the final response of a completed turn and choose “Annotate” in the floating toolbar.
 2. Write a note (optional), then click “Add to message” or press Enter; Shift+Enter inserts a newline. During IME composition, Enter confirms the candidate only; press Enter again after composition to add the note.
-3. Numbered annotations appear below the source response. The composer retains its native references and shows “N annotations”. Click a number, reference, or summary entry to view the full quote, edit, or delete a note.
-4. Add more annotations and send them together with your question, or send annotations alone. The current draft's numbers and count clear after submission.
-5. Sent messages show “Annotation 1, 2…” above the bubble. Hover, click, or focus a number to view its quote and note. The bubble displays only the question; annotation-only messages create no empty bubble.
+3. Quoted text inside the source response is highlighted verbatim via the CSS Custom Highlight API (falling back to non-mutating overlay rectangles when `CSS.highlights` is absent), with floating inline number badges anchored to `Range.getClientRects()`. Numbered annotations also appear below the source response, while the composer retains its native references and shows “N annotations”. Clicking an inline badge, bottom badge, composer reference chip, “Jump to source” in a preview, or a sent annotation card smoothly scrolls the source span into view and pulses the active highlight.
+4. Add more annotations and send them together with your question, or send annotations alone. Pending draft counts clear after submission while sent annotations retain inline highlights and source jump-back on loaded replies.
+5. Sent messages show “Annotation 1, 2…” above the bubble. Hover, click, or focus a number to view its quote and note and jump back to the source reply. The bubble displays only the question; annotation-only messages create no empty bubble.
 
 References are saved with the draft and can be mixed with ordinary text and file references. Reloading restores pending annotations and source numbers. Numbers follow the current composer order; deletion and native Undo update both views. Sending uses the client's native flow, so queueing or steering into a running turn follows your settings.
 
@@ -34,7 +34,7 @@ The optional side-chat plugin also accepts selections from intermediate and stre
 
 Since `0.1.1`, the selection toolbar supports optional extensions. Separately install and enable `@eduwork/dsh-side-chat@0.1.0` to add “Ask in side chat”: the quote becomes an unsent annotation in that chat's composer, available for editing, deletion or further selections without changing the source draft. Side chat requires compatible APIs starting in DSH `0.2.1-rc.3`. Both packages can be enabled or disabled independently; annotation retains its existing functionality when installed alone.
 
-- Numbers appear below the source response and scroll naturally with it. Selected words do not receive persistent highlights or floating numbers.
+- Verbatim inline highlights and floating number badges never mutate DSH's React or Markdown DOM. Pending and sent annotations resolve strictly inside their source `[data-chat-node-key]` row with deterministic `context.before` / `context.after` disambiguation for duplicate quotes. No idle timers or observers run when no annotations exist, and overlays stay clear of window drag regions and inputs.
 - Pending numbers appear below the source response. Sent annotations are reconstructed from a structured prefix in the user message and displayed above that message's bubble, without a separate annotation database.
 - New annotations target final responses of completed turns in official Chat, not streaming content, tool output, user input, or sidebar files.
 - Quotes are complete snapshots. New references also retain source message IDs and up to 320 visible characters before and after the selection, without implying access to the full source. Quotes remain viewable and sendable when the source is not loaded. Older references without source metadata stay compatible; existing Markdown quote messages remain unchanged.
