@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { validateDataset, describeDate, annotationsForDataset, eventsForDataset } from './model.js'
 import { timetableSchema, timetableEvents } from './timetable.js'
 import { openSubscription, bindSubscriptions } from './subscriptions.js'
+import { bindBundledSkill } from './skills.js'
 
 const snapshotSchema = z.object({ institution: z.string().min(1), account: z.string().min(1), dataset: timetableSchema }).strict()
 const domain = defineDomain({ name: 'academic_calendar', version: 1, tables: {
@@ -22,7 +23,7 @@ function canonical(value) {
 /** Education semantics, selected calendars and course grouping; no host internals. */
 export default class AcademicCalendar extends Service {
   static inject = ['calendar', 'storageDomain']
-  constructor(ctx) {
+  constructor(ctx, config = {}) {
     super(ctx, 'academicCalendar')
     this.datasets = new Map()
     this.timetables = new Map()
@@ -33,6 +34,7 @@ export default class AcademicCalendar extends Service {
     ctx.effect(() => ctx.calendar.onChanged(() => this.syncSelection()))
     this.ready = this.start()
     bindSubscriptions(ctx)
+    bindBundledSkill(ctx, config)
     ctx.effect(() => async () => {
       this.closed = true
       await this.ready.catch(() => {})

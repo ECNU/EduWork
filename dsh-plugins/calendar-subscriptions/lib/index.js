@@ -17,6 +17,7 @@ import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod'
 import { icsAdapter } from './ics-adapter.js'
 import { boundedResponse } from './response.js'
+import { bindBundledSkill } from './skills.js'
 
 export const DEFAULT_INTERVAL_HOURS = 24
 const MIN_INTERVAL_HOURS = 1
@@ -103,6 +104,7 @@ export default class CalendarSubscriptions extends Service {
       }
     })
     ctx.effect(() => () => this.shutdown())
+    bindBundledSkill(ctx, config)
     this.ready = this.start()
   }
 
@@ -141,7 +143,7 @@ export default class CalendarSubscriptions extends Service {
     this.handles.clear()
   }
 
-  attach(feed) {
+  attach(feed, { schedule = true } = {}) {
     if (this.disposed || !feed.enabled) return
     const adapter = this.adapters.get(feed.format)
     if (!adapter) return
@@ -158,7 +160,7 @@ export default class CalendarSubscriptions extends Service {
       // unhandled rejection before the scheduled request begins.
       this.handles.get(feed.id).ready?.catch(() => {})
     }
-    this.schedule(feed)
+    if (schedule) this.schedule(feed)
   }
 
   sourceOptions(feed) {
@@ -208,7 +210,9 @@ export default class CalendarSubscriptions extends Service {
     const wait = () => {
       const remaining = dueAt - Date.now()
       if (remaining > 0) {
-        this.timers.set(feed.id, setTimeout(wait, Math.min(remaining, MAX_TIMER_MS)))
+        const nextTimer = setTimeout(wait, Math.min(remaining, MAX_TIMER_MS))
+        nextTimer.unref?.()
+        this.timers.set(feed.id, nextTimer)
         return
       }
       this.timers.delete(feed.id)
@@ -222,7 +226,9 @@ export default class CalendarSubscriptions extends Service {
         this.schedule(next, failed ? Math.min(intervalMs, RETRY_DELAY_MS) : undefined)
       })
     }
-    this.timers.set(feed.id, setTimeout(wait, Math.min(Math.max(0, delay), MAX_TIMER_MS)))
+    const nextTimer = setTimeout(wait, Math.min(Math.max(0, delay), MAX_TIMER_MS))
+    nextTimer.unref?.()
+    this.timers.set(feed.id, nextTimer)
   }
 
   /** Register a feed (or update its configuration) and fetch it once now. */
@@ -254,13 +260,17 @@ export default class CalendarSubscriptions extends Service {
       this.handles.delete(id)
     }
     if (feed.authorization) await this.reauthorize(feed)
-    else this.attach(feed)
+    else this.attach(feed, { schedule: false })
     if (!feed.enabled) return { feed, refresh: { skipped: true, reason: '该订阅已停用' } }
     try {
       const report = await this.refresh(id)
-      return { feed: this.feedConfigs.get(id), refresh: report }
+      const latest = this.feedConfigs.get(id)
+      this.schedule(latest)
+      return { feed: latest, refresh: report }
     } catch (error) {
-      return { feed: this.feedConfigs.get(id), refresh: { error: String(error?.message ?? error) } }
+      const latest = this.feedConfigs.get(id)
+      if (latest) this.schedule(latest, Math.min(latest.intervalHours * 60 * 60 * 1000, RETRY_DELAY_MS))
+      return { feed: latest, refresh: { error: String(error?.message ?? error) } }
     }
   }
 
