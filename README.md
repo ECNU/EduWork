@@ -47,6 +47,7 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 | [桌面宠物](packages/dsh-desktop-pet/README.md) | 让桌宠提示任务状态和插件通知，例如新邮件。在设置中开启桌宠、选择形象；邮件提醒在邮件助手中单独开启。 |
 | [外部智能体](packages/dsh-external-agents/README.md) | 连接本机 Codex、Cursor 或其他 ACP 智能体，在对话中委派任务。默认关闭，可在插件页启用并配置连接。 |
 | [远程访问](packages/dsh-remote-access/README.md) | 通过中继配对手机或另一台电脑，在浏览器里继续本机会话、处理审批。公版需先配置并测试中继；机构发行版可预设中继和账号登录。 |
+| [消息编辑](packages/dsh-message-edit/README.md) | 编辑已发送的消息并从这一轮继续，原会话保留在归档中。默认启用，可在插件页关闭。 |
 <!-- END GENERATED PLUGINS -->
 
 插件也以独立 npm 包维护，可按各自兼容范围供其他 DSH 应用复用。外部模型、邮箱和媒体服务需自行配置；公版不附带模型额度或私人凭据。
