@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-01T09:04:32.416Z",
-  "fileSetSHA256": "0119418bb440ba272ed4b8a9402a65567a3f9f429ae0126764479330d10f9b31",
+  "createdAt": "2026-12-01T12:53:04.347Z",
+  "fileSetSHA256": "32db8612b237e350458b0b68b77f9bf2f1544eff2ba185a3a9fe177cd0d955be",
   "files": [
     {
       "path": ".gitattributes",
@@ -33,7 +33,7 @@
     },
     {
       "path": ".github/workflows/packages-release.yml",
-      "sha256": "412ab160a26740a6bafcdf2575edc7f8ebfc9447ad712480599eae17e27d5941"
+      "sha256": "7e51143486cd5be2a4d1d7d471d46efd47262489b1809497a1bae33e597f0d5b"
     },
     {
       "path": ".github/workflows/packages.yml",
@@ -425,11 +425,11 @@
     },
     {
       "path": "docs/PACKAGES_EN.md",
-      "sha256": "616769f7a63735f4fbed230df2361fd601bcd74a8e78d8297b4cccd6383891f9"
+      "sha256": "6619861cdc7b00122afba45d32f3261ce5cb7060219944fd40fda75e9212d7b1"
     },
     {
       "path": "docs/PACKAGES.md",
-      "sha256": "bf45e22e67e3f41e4bb1952c2bd73332a9f4cca7569e8687360cfd84d0b6015d"
+      "sha256": "fbb6fc54cddd33c6786566ec26e2fc1c2d4ceafee541f2ff647e43bc55a4bd14"
     },
     {
       "path": "docs/PLUGIN_NOTIFICATIONS.md",
@@ -7812,6 +7812,10 @@
       "sha256": "61be5444e43bbfac536644a65d8a7af0b5066f0b7a100a76ccf08cf3a8815ab8"
     },
     {
+      "path": "packages/dsh-verymath/CHANGELOG.md",
+      "sha256": "3ebc377d88fd2c136aeb5a2f749d0e5d0fbc61f94ccc49aa1d200094bc699671"
+    },
+    {
       "path": "packages/dsh-verymath/client/verymath.js",
       "sha256": "924b20598c8e4d0887d10dfb3b98a96e27d1ddacd63344aea0692fe3e1e100c9"
     },
@@ -7901,11 +7905,11 @@
     },
     {
       "path": "packages/dsh-verymath/package-lock.json",
-      "sha256": "e534a827260d0d9961548332049e67b4a5731cdac6835ace580e8e0750a08ea9"
+      "sha256": "4789412b418375b7df030fad93d15d4c7f98ab807181e78d3cfbc56fd0855d28"
     },
     {
       "path": "packages/dsh-verymath/package.json",
-      "sha256": "c53cd237f9a7ebb4d5feef13e36d6b7ec7d0a2340058ac53b2e74f04129665ad"
+      "sha256": "a797d48863db0bcfc056a0010078527749098024bf411f971f2f5feeaa44fa42"
     },
     {
       "path": "packages/dsh-verymath/patches/lean-deleted-declaration.patch",
@@ -25341,7 +25345,7 @@
     },
     {
       "path": "tests/package-maintenance.test.mjs",
-      "sha256": "af7162cc1f1f8b435178dfe5c1bba943303d20c688568ca62b4d16c15a88ecf7"
+      "sha256": "0a0790d32f967762418ca14c33ab53454b992ff8fbc5272d246bf8ba3f5dab00"
     },
     {
       "path": "tests/parallel-sets.test.mjs",
