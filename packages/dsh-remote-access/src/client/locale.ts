@@ -38,6 +38,7 @@ const zh = {
   devices: '已配对设备', noDevices: '暂无已配对的设备。',
   pairedAt: '配对于 {time}', lastSeen: '最近连接 {time}', deviceOnline: '在线', remove: '移除',
   settingsViewOnly: '仅可查看，请在电脑上修改',
+  newline: '换行', newlineTitle: '插入换行',
 }
 
 const en: typeof zh = {
@@ -78,6 +79,7 @@ const en: typeof zh = {
   devices: 'Paired devices', noDevices: 'No paired devices.',
   pairedAt: 'Paired {time}', lastSeen: 'Last connected {time}', deviceOnline: 'Online', remove: 'Remove',
   settingsViewOnly: 'View only. Change settings on the computer.',
+  newline: 'New line', newlineTitle: 'Insert a new line',
 }
 
 export type Key = keyof typeof zh
