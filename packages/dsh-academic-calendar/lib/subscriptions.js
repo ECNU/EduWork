@@ -48,6 +48,7 @@ export function openSubscription(education, { kind, identity, label, active = tr
     source: source.source, ready,
     status: () => source.status(),
     setActive(active) {
+      if (closed) return
       ++epoch
       enabled = active
       if (!active) hide()
