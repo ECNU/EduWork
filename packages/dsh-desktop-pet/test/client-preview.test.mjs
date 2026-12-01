@@ -2,14 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { Context, Service } from '@deepseek-ai/cordis'
-import Typert from '@deepseek-ai/dsh-typert-registry'
-import * as Gateway from '@deepseek-ai/dsh-api-gateway/client'
 import { readSkin, readActionPreview } from '../lib/skin-files.js'
 
 test('the built settings client previews actions through the real Gateway without saving a selection', async t => {
+  // Native integration CI supplies its locked Runtime instead of installing
+  // every package's development dependencies. Exercise that same carrier.
+  const runtime = process.env.EDUWORK_TEST_RUNTIME || fileURLToPath(new URL('../', import.meta.url))
+  const require = createRequire(join(runtime, 'package.json'))
+  const { Context, Service } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')))
+  const { default: Typert } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-typert-registry')))
+  const Gateway = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-api-gateway/client')))
   const directory = fileURLToPath(new URL('../skins/dafeiyu/', import.meta.url))
   const skin = await readSkin(directory), calls = [], ctx = new Context()
   t.after(() => ctx.fiber.dispose())
@@ -35,7 +40,6 @@ test('the built settings client previews actions through the real Gateway withou
   // Execute the shipped client entry and take the service actually passed to
   // PetSettings/PetSelector. A direct Host call would miss argument mapping bugs.
   let client, service
-  const require = createRequire(import.meta.url)
   const window = { addEventListener() {}, removeEventListener() {},
     __ModuleLoader__: { load(entry) { client = entry.factory(require) } } }
   runInNewContext(await readFile(new URL('../lib/client.js', import.meta.url), 'utf8'), { window, console })

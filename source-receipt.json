@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-01T02:04:47.880Z",
-  "fileSetSHA256": "e04624bec399163d69b1ee3e1bedac52744c31c2f467bc1ae8fe83f709a9674b",
+  "createdAt": "2026-12-01T02:12:13.468Z",
+  "fileSetSHA256": "c1759a5416ce4947229f80e86bdc32eb04cf3eaa6d3740c05e1c79c119813469",
   "files": [
     {
       "path": ".gitattributes",
@@ -4573,7 +4573,7 @@
     },
     {
       "path": "packages/dsh-desktop-pet/test/client-preview.test.mjs",
-      "sha256": "340eb08a78a3666573509d676e8b852164bc9c8654661515e604dde9ba1910a7"
+      "sha256": "6106492af72dd9486efbd35213164848ce34b40d7b4d5a49510fd20b35734d13"
     },
     {
       "path": "packages/dsh-desktop-pet/test/host.test.mjs",
