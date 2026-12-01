@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-01T12:55:09.794Z",
-  "fileSetSHA256": "b235bb7ebb4798f351f683dc04036a7bfdab440c2a069aaef50e232ac28e9bc6",
+  "createdAt": "2026-12-01T12:57:15.198Z",
+  "fileSetSHA256": "198c065937dea51f6508f600bcbd035845035afd1e37931f4d3a3f69830c4d13",
   "files": [
     {
       "path": ".gitattributes",
@@ -61,7 +61,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "78203f4b77dd614768ad3af7d31e4cc20330d0e1620d462595f3aa9ec90be4c7"
+      "sha256": "538ec2a832dce14d74f01118be958e08f3f0372e12fed83cc5d486330b3f797d"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -321,11 +321,11 @@
     },
     {
       "path": "docs/EMBEDDED_APPLICATIONS_EN.md",
-      "sha256": "5b9b7e2cb4c1cde4a1ec0754bb2e5430232762359b1ef7fb389bdab03416392d"
+      "sha256": "1cd998b59f6c1dbaedf3a8944fbdb24ecd32dfe0fa9d15a81c34bf33240fd249"
     },
     {
       "path": "docs/EMBEDDED_APPLICATIONS.md",
-      "sha256": "3a26ad66088eb9a8b7af830f3462d363b71db0829c307ece64d04095927892de"
+      "sha256": "9c326806a3518131fa7ecf617c8b918f1512dcd90f3e38d41973212cc0d8f730"
     },
     {
       "path": "docs/images/calendar-agent.png",
@@ -1165,7 +1165,7 @@
     },
     {
       "path": "dsh-electron/src/embedded-views.mjs",
-      "sha256": "9a230574f4c3950b20a05ab70e788be48cc124ed1e018a1cc846096c882a40f6"
+      "sha256": "c4ce4c8caac08bc41874e7419298c596ab5edc096495af2c93a3cd328767c51b"
     },
     {
       "path": "dsh-electron/src/external-navigation.mjs",
@@ -1426,6 +1426,10 @@
     {
       "path": "dsh-electron/tests/embedded-policy.test.mjs",
       "sha256": "b4299f32433d6eaaf7815b6933a24011b73fea5681913622058ef8d41fbb25fc"
+    },
+    {
+      "path": "dsh-electron/tests/embedded-upload.electron.mjs",
+      "sha256": "ca0eeb0e46f2e052f46126119b73597d1b40c62f61761591f98a23b0a2776ba9"
     },
     {
       "path": "dsh-electron/tests/embedded.electron.mjs",
