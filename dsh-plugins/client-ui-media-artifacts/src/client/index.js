@@ -3,7 +3,7 @@ import previewRemote from '@chatecnu-work/dsh-artifact-preview-native/remote'
 import { artifactInteractiveCss, installDeliverables, openArtifactPreview } from './deliverables.js'
 import { artifactCardProfile, artifactPathFromBlock } from './deliverable-utils.js'
 import { WorkspaceFileInput } from './input-files.js'
-import { installSidebarPreview } from './sidebar-preview.js'
+import { createSessionOpenFile, installSidebarPreview } from './sidebar-preview.js'
 
 export const inject = ['slots', 'remote', 'uiConversation', 'layout']
 const h = React.createElement
@@ -123,7 +123,7 @@ export async function apply(ctx) {
       return unwrap(surfaceCtx.remote.artifactPreview.read(sessionId, relativePath))
     }
     const revealFile = (sessionId, relativePath) => unwrap(surfaceCtx.remote.artifactPreview.reveal(sessionId, relativePath))
-    const openSidebar = installSidebarPreview(surfaceCtx, { previewFile, revealFile })
+    const openSidebar = installSidebarPreview(surfaceCtx, { previewFile, revealFile, openFile: createSessionOpenFile(surfaceCtx) })
     const openDetails = openSidebar || (() => surfaceCtx.layout.openDetails())
     const importFiles = (sessionId, files) => unwrap(surfaceCtx.remote.artifactPreview.importFiles(sessionId, files))
     const importNativeFiles = (sessionId, grantID) => unwrap(surfaceCtx.remote.artifactPreview.importNativeFiles(sessionId, grantID))

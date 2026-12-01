@@ -70,6 +70,40 @@ export function pathSegments(path) {
   return normalizedPath(path).split('/').filter(Boolean)
 }
 
+export function resolveSessionFilePath(workspaceRoot, filePath) {
+  const root = String(workspaceRoot ?? '').trim()
+  const target = String(filePath ?? '').trim()
+  if (!root) throw new Error('当前会话没有可用的工作区')
+  if (!target || /\0/u.test(target) || /\0/u.test(root)) throw new Error('文件地址不可用')
+  const normalize = value => normalizedPath(value).replace(/\/+$/u, '')
+  const rootNorm = normalize(root)
+  const targetNorm = normalize(target)
+  const isAbs = value => /^[A-Za-z]:\//u.test(value) || value.startsWith('/')
+  const windowsRoot = /^[A-Za-z]:[\\/]/u.test(root) || (root.includes('\\') && !root.includes('/'))
+  const joinParts = (base, parts) => {
+    const sep = windowsRoot ? '\\' : '/'
+    const cleanBase = root.replace(/[\\/]+$/u, '')
+    return parts.length === 0 ? cleanBase : `${cleanBase}${sep}${parts.join(sep)}`
+  }
+  if (isAbs(targetNorm)) {
+    const compareRoot = windowsRoot ? rootNorm.toLowerCase() : rootNorm
+    const compareTarget = windowsRoot ? targetNorm.toLowerCase() : targetNorm
+    if (compareTarget === compareRoot || !compareTarget.startsWith(`${compareRoot}/`)) {
+      throw new Error('目标路径必须位于当前工作区内')
+    }
+    const relSegments = targetNorm.slice(rootNorm.length + 1).split('/').filter(Boolean)
+    if (relSegments.length === 0 || relSegments.includes('..') || relSegments.includes('.')) {
+      throw new Error('目标路径必须位于当前工作区内')
+    }
+    return joinParts(root, relSegments)
+  }
+  const segments = targetNorm.split('/').filter(segment => segment !== '' && segment !== '.')
+  if (segments.length === 0 || segments.includes('..')) {
+    throw new Error('目标路径必须位于当前工作区内')
+  }
+  return joinParts(root, segments)
+}
+
 export function shortestUniqueLabels(paths) {
   const segments = paths.map(pathSegments)
   return paths.map((path, index) => {

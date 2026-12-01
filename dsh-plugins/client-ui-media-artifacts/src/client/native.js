@@ -1,7 +1,7 @@
 // DSH owns file intake, deliverable cards and general document previews.
 // Extend its public Sidebar only for audio/video playback.
 import previewRemote from '@chatecnu-work/dsh-artifact-preview-native/remote'
-import { installSidebarPreview } from './sidebar-preview.js'
+import { createSessionOpenFile, installSidebarPreview } from './sidebar-preview.js'
 import { installDocumentPreviewLayout } from './document-preview-layout.js'
 
 export const inject = ['slots', 'remote', 'sidebarRight', 'sidebarRightTabs']
@@ -17,6 +17,7 @@ export async function apply(ctx) {
     installSidebarPreview(inner, {
       previewFile: (sessionId, path) => unwrap(inner.remote.artifactPreview.read(sessionId, path)),
       revealFile: (sessionId, path) => unwrap(inner.remote.artifactPreview.reveal(sessionId, path)),
+      openFile: createSessionOpenFile(inner),
     })
   })
   return dispose

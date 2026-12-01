@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isOfficePreview, isStreamPreview, isTextPreview, parseByteRange, previewLimit, previewType } from '../lib/core.js'
+import { assertInlinePreviewSize, isOfficePreview, isStreamPreview, isTextPreview, parseByteRange, previewLimit, previewType } from '../lib/core.js'
 
 test('supports safe bounded inline preview formats', () => {
   assert.equal(previewType('report.PDF'), 'application/pdf')
@@ -13,6 +13,10 @@ test('supports safe bounded inline preview formats', () => {
   assert.equal(previewType('movie.mp4'), 'video/mp4')
   assert.equal(isStreamPreview('video/mp4'), true)
   assert.ok(previewLimit('text/plain') < previewLimit('image/png'))
+  assert.doesNotThrow(() => assertInlinePreviewSize('text/markdown', 2 * 1024 * 1024))
+  assert.throws(() => assertInlinePreviewSize('text/markdown', 2 * 1024 * 1024 + 1), /2 MB inline preview limit; use Open instead/)
+  assert.doesNotThrow(() => assertInlinePreviewSize('image/png', 16 * 1024 * 1024))
+  assert.throws(() => assertInlinePreviewSize('image/png', 16 * 1024 * 1024 + 1), /16 MB inline preview limit; use Open instead/)
 })
 
 test('parses one bounded HTTP byte range for media streaming', () => {
