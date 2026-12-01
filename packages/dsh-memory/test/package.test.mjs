@@ -18,14 +18,28 @@ test('published NOTICE includes the complete bundled Zod license', async () => {
   assert.ok(notice.includes(license), 'retain the original copyright and full MIT terms')
 })
 
-test('published Client factory uses matching package and Remote contracts', async () => {
+test('published Client factory uses matching package, shared UI primitives and Remote contracts', async () => {
   const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
   let registration
   vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { registration = value } } } })
   assert.equal(registration.id, '@eduwork/dsh-memory')
-  const client = registration.factory(name => { assert.equal(name, 'react'); return React })
+  const stub = () => null
+  const primitives = { Button: stub, IconSearchOutlineRegular: stub, Input: stub, Modal: stub, Switch: stub, Tag: stub }
+  const required = []
+  const client = registration.factory(name => {
+    required.push(name)
+    if (name === 'react') return React
+    if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
+    throw new Error(`unexpected client external dependency: ${name}`)
+  })
+  assert.deepEqual(required.sort(), ['@deepseek-ai/dsh-client-ui-primitives', 'react'])
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-primitives'))
+  assert.ok(pkg.peerDependencies['@deepseek-ai/dsh-client-ui-primitives'])
   assert.equal(typeof client.apply, 'function')
+  assert.equal(typeof client.MemorySection, 'function')
   assert.deepEqual(MEMORY_REMOTE_DESCRIPTORS.map(x => x.id), remote.descriptors.map(x => x.id))
   for (const descriptor of remote.descriptors) assert.ok(descriptor.id.startsWith('@eduwork/dsh-memory#localMemories/'))
   assert.doesNotMatch(source, /@chatecnu-work|[A-Z]:\\\\Users\\\\|\.research/)
+  assert.doesNotMatch(source, /window\.document\.addEventListener\(['"]keydown['"]/, 'Modal Escape/focus management belongs to @deepseek-ai/dsh-client-ui-primitives')
 })

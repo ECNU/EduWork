@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Button, IconSearchOutlineRegular, Input, Modal, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import memoryRemote from './remote.js'
 
 export const inject = ['slots', 'locale', 'remote', 'configForms']
@@ -7,11 +8,103 @@ const h = React.createElement
 const NS = 'settings.localMemory'
 const SETTINGS_NAMESPACE = 'memories'
 const PAGE_SIZE = 10
-const accent = 'var(--dsw-alias-state-business-primary, #4d6bfe)'
 const border = 'var(--dsw-alias-border-l2, #e4e7ee)'
 const primary = 'var(--dsw-alias-label-primary, #17191c)'
 const secondary = 'var(--dsw-alias-label-secondary, #6f737a)'
 const panel = 'var(--dsw-alias-bg-module-platform, #f7f8fa)'
+
+const MEMORY_UI_STYLES = `
+.dsh-memory-manager-dialog {
+  width: min(920px, 100%);
+  height: min(760px, 100%);
+  min-height: 360px;
+  gap: 0;
+  padding-bottom: 0;
+}
+.dsh-memory-manager-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.dsh-memory-manager-content > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 14px;
+}
+.dsh-memory-manager-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dsh-memory-manager-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+.dsh-memory-manager-dialog > :last-child {
+  flex: none;
+  padding: 12px 24px;
+  border-top: 1px solid var(--dsw-alias-border-l2, #e4e7ee);
+  background: var(--dsw-alias-bg-module-platform, #f7f8fa);
+}
+.dsh-memory-manager-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.dsh-memory-search-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.dsh-memory-danger-btn {
+  --dsh-button-outline-color: var(--dsw-alias-state-error-primary, #d74b4b);
+  color: var(--dsw-alias-state-error-primary, #c63b3b);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.dsh-memory-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l3, #c9cdd5);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1, #fff);
+  color: var(--dsw-alias-label-primary, #17191c);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dsh-memory-textarea:focus-visible {
+  outline: none;
+  border-color: var(--dsw-alias-state-business-primary, #4d6bfe);
+}
+`
+
+let styleUsers = 0
+let styleNode = null
+
+function attachMemoryStyles() {
+  if (typeof document === 'undefined' || !document.head) return () => {}
+  styleUsers += 1
+  if (!styleNode || !styleNode.isConnected) {
+    styleNode = document.createElement('style')
+    styleNode.dataset.dshMemoryUi = 'true'
+    styleNode.textContent = MEMORY_UI_STYLES
+    document.head.append(styleNode)
+  }
+  return () => {
+    styleUsers = Math.max(0, styleUsers - 1)
+    if (styleUsers === 0 && styleNode) {
+      styleNode.remove()
+      styleNode = null
+    }
+  }
+}
 
 const zh = {
   nav: '个性化', title: '记忆', intro: '让应用在不同对话之间记住有用的信息。记忆仅保存在这台设备上。',
@@ -60,21 +153,6 @@ function format(template, values) {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), template)
 }
 
-function Switch({ checked, disabled, label, onChange }) {
-  return h('button', {
-    type: 'button', role: 'switch', 'aria-checked': checked, 'aria-label': label, disabled,
-    onClick: () => onChange(!checked),
-    style: {
-      position: 'relative', flex: 'none', width: 38, height: 22, padding: 0, border: 0, borderRadius: 20,
-      cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? .45 : 1,
-      background: checked ? accent : 'var(--dsw-alias-border-l3, #c9cdd5)', transition: 'background .16s ease',
-    },
-  }, h('span', { style: {
-    position: 'absolute', top: 3, left: checked ? 19 : 3, width: 16, height: 16, borderRadius: '50%',
-    background: checked ? 'var(--dsw-alias-bg-base, #fff)' : secondary, boxShadow: '0 1px 3px rgba(0,0,0,.25)', transition: 'left .16s ease',
-  } }))
-}
-
 function ToggleRow({ title, hint, checked, disabled, onChange, last = false }) {
   return h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 28, padding: '18px 0', borderBottom: last ? 'none' : `1px solid ${border}` } },
     h('div', { style: { minWidth: 0 } },
@@ -83,14 +161,6 @@ function ToggleRow({ title, hint, checked, disabled, onChange, last = false }) {
     ),
     h(Switch, { checked, disabled, label: title, onChange }),
   )
-}
-
-function buttonStyle(danger = false) {
-  return {
-    minHeight: 34, border: `1px solid ${danger ? 'var(--dsw-alias-state-error-primary, #d74b4b)' : border}`,
-    borderRadius: 8, padding: '6px 12px', background: 'transparent', cursor: 'pointer',
-    color: danger ? 'var(--dsw-alias-state-error-primary, #c63b3b)' : primary, fontSize: 12, fontWeight: 600,
-  }
 }
 
 function sourceText(source) {
@@ -104,16 +174,16 @@ function MemoryCard({ record, t, busy, editing, draft, forgetArmed, onEdit, onDr
   const sources = (record.sources ?? []).map(sourceText).filter(Boolean).slice(0, 3)
   return h('article', { style: { padding: 14, border: `1px solid ${border}`, borderRadius: 10, background: panel } },
     h('div', { style: { display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 } },
-      h('span', { style: { padding: '2px 7px', borderRadius: 999, background: 'var(--dsw-alias-bg-layer-2, #e9ebef)', color: secondary, fontSize: 11 } }, record.kind),
-      record.scope === 'project' && h('span', { style: { color: secondary, fontSize: 11 } }, 'project'),
-      record.userEditedAt && h('span', { style: { color: accent, fontSize: 11, fontWeight: 600 } }, t('corrected')),
-      record.userPinnedAt && h('span', { style: { color: accent, fontSize: 11, fontWeight: 600 } }, t('retained')),
+      h(Tag, { tone: 'neutral' }, record.kind),
+      record.scope === 'project' && h(Tag, { tone: 'quiet' }, 'project'),
+      record.userEditedAt && h(Tag, { tone: 'info' }, t('corrected')),
+      record.userPinnedAt && h(Tag, { tone: 'info' }, t('retained')),
     ),
     editing
       ? h('textarea', {
+          className: 'dsh-memory-textarea',
           value: draft, onChange: event => onDraft(event.currentTarget.value), maxLength: 2000,
           'aria-label': t('edit'), rows: 4,
-          style: { width: '100%', boxSizing: 'border-box', resize: 'vertical', padding: 10, border: `1px solid ${border}`, borderRadius: 8, background: 'var(--dsw-alias-bg-base, #fff)', color: primary, font: 'inherit', fontSize: 13, lineHeight: 1.55 },
         })
       : h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: primary, fontSize: 13, lineHeight: 1.6 } }, record.content),
     h('div', { style: { marginTop: 9, color: secondary, fontSize: 11, lineHeight: 1.5 } },
@@ -123,15 +193,15 @@ function MemoryCard({ record, t, busy, editing, draft, forgetArmed, onEdit, onDr
     h('div', { style: { display: 'flex', gap: 7, flexWrap: 'wrap', marginTop: 11 } },
       editing
         ? [
-            h('button', { key: 'save', type: 'button', disabled: busy !== '' || draft.trim() === '', onClick: onSave, style: buttonStyle() }, t('save')),
-            h('button', { key: 'cancel', type: 'button', disabled: busy !== '', onClick: onCancel, style: buttonStyle() }, t('cancel')),
+            h(Button, { key: 'save', variant: 'primary', size: 'sm', disabled: busy !== '' || draft.trim() === '', onClick: onSave }, t('save')),
+            h(Button, { key: 'cancel', variant: 'outline', size: 'sm', disabled: busy !== '', onClick: onCancel }, t('cancel')),
           ]
         : [
-            h('button', { key: 'edit', type: 'button', disabled: busy !== '', onClick: onEdit, style: buttonStyle() }, t('edit')),
-            h('button', { key: 'retain', type: 'button', title: t('retainHint'), disabled: busy !== '', onClick: onRetention, style: buttonStyle() }, record.userPinnedAt ? t('unretain') : t('retain')),
-            record.previousContent && h('button', { key: 'undo-edit', type: 'button', disabled: busy !== '', onClick: onUndoEdit, style: buttonStyle() }, t('undoCorrection')),
-            h('button', { key: 'delete', type: 'button', title: t('removeHint'), disabled: busy !== '', onClick: onDelete, style: buttonStyle(true) }, t('remove')),
-            h('button', { key: 'forget', type: 'button', title: t('forgetHint'), disabled: busy !== '', onClick: onForget, style: buttonStyle(true) }, forgetArmed ? t('confirmForget') : t('forgetOne')),
+            h(Button, { key: 'edit', variant: 'outline', size: 'sm', disabled: busy !== '', onClick: onEdit }, t('edit')),
+            h(Button, { key: 'retain', variant: 'outline', size: 'sm', title: t('retainHint'), disabled: busy !== '', onClick: onRetention }, record.userPinnedAt ? t('unretain') : t('retain')),
+            record.previousContent && h(Button, { key: 'undo-edit', variant: 'outline', size: 'sm', disabled: busy !== '', onClick: onUndoEdit }, t('undoCorrection')),
+            h(Button, { key: 'delete', variant: 'outline', size: 'sm', className: 'dsh-memory-danger-btn', title: t('removeHint'), disabled: busy !== '', onClick: onDelete }, t('remove')),
+            h(Button, { key: 'forget', variant: 'outline', size: 'sm', className: 'dsh-memory-danger-btn', title: t('forgetHint'), disabled: busy !== '', onClick: onForget }, forgetArmed ? t('confirmForget') : t('forgetOne')),
           ],
     ),
   )
@@ -182,6 +252,7 @@ function MemorySection({ t, service }) {
     setForgetArmed('')
   }
 
+  useEffect(() => attachMemoryStyles(), [])
   useEffect(() => { refresh().catch(cause => setError(String(cause?.message ?? cause))) }, [])
   useEffect(() => {
     if (!deleteArmed) return
@@ -200,12 +271,6 @@ function MemorySection({ t, service }) {
     }, 180)
     return () => window.clearTimeout(timer)
   }, [managing, query, page])
-  useEffect(() => {
-    if (!managing) return
-    const onKeyDown = event => { if (event.key === 'Escape') closeManager() }
-    window.document.addEventListener('keydown', onKeyDown)
-    return () => window.document.removeEventListener('keydown', onKeyDown)
-  }, [managing])
 
   if (snapshot.status === 'loading') return h('div', { style: { padding: '12px 0' } }, t('loading'))
   if (snapshot.status !== 'ready') return h('p', { role: 'alert' }, t('unavailable'))
@@ -302,88 +367,90 @@ function MemorySection({ t, service }) {
       h('h3', { style: { margin: '0 0 5px', fontSize: 14 } }, t('data')),
       h('p', { style: { margin: '0 0 12px', color: secondary, fontSize: 12 } }, format(t('count'), { count: stats.total, suppressed: stats.suppressed })),
       h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-        h('button', { type: 'button', disabled: busy !== '', onClick: () => { setPage(0); setManaging(true) }, style: buttonStyle() }, t('manage')),
-        h('button', { type: 'button', disabled: busy !== '', onClick: exportData, style: buttonStyle() }, t('export')),
-        h('button', { type: 'button', disabled: busy !== '', onClick: () => fileInput.current?.click(), style: buttonStyle() }, t('import')),
+        h(Button, { variant: 'outline', size: 'sm', disabled: busy !== '', onClick: () => { setPage(0); setManaging(true) } }, t('manage')),
+        h(Button, { variant: 'outline', size: 'sm', disabled: busy !== '', onClick: exportData }, t('export')),
+        h(Button, { variant: 'outline', size: 'sm', disabled: busy !== '', onClick: () => fileInput.current?.click() }, t('import')),
         h('input', { ref: fileInput, type: 'file', accept: 'application/json,.json', hidden: true, onChange: importData }),
       ),
     ),
     h('section', { style: { marginTop: 24, padding: '16px 18px', border: '1px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #d74b4b) 35%, transparent)', borderRadius: 12 } },
       h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 22 } },
-        h('div', null,
+        h('div', { style: { minWidth: 0, flex: '1 1 auto' } },
           h('div', { style: { fontSize: 13, fontWeight: 650 } }, t('delete')),
           h('div', { style: { marginTop: 3, color: secondary, fontSize: 12, lineHeight: 1.5 } }, t('deleteHint')),
         ),
-        h('button', { type: 'button', disabled: busy !== '' || stats.total + stats.suppressed === 0, onClick: deleteAll, style: buttonStyle(true) }, deleteArmed ? t('deleteAgain') : t('delete')),
+        h(Button, { variant: 'outline', size: 'sm', className: 'dsh-memory-danger-btn', disabled: busy !== '' || stats.total + stats.suppressed === 0, onClick: deleteAll }, deleteArmed ? t('deleteAgain') : t('delete')),
       ),
     ),
-    !managing && error && h('p', { role: 'alert', style: { color: 'var(--dsw-alias-state-error-primary, #c63b3b)', fontSize: 12 } }, error),
-    !managing && message && h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 8, color: 'var(--dsw-alias-state-success-primary, #2b8057)', fontSize: 12 } },
+    !managing && error && h('p', { role: 'alert', style: { margin: '12px 0 0', color: 'var(--dsw-alias-state-error-primary, #c63b3b)', fontSize: 12 } }, error),
+    !managing && message && h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, color: 'var(--dsw-alias-state-success-primary, #2b8057)', fontSize: 12 } },
       h('span', null, message),
-      undoToken && h('button', { type: 'button', disabled: busy !== '', onClick: undoDelete, style: buttonStyle() }, t('undo')),
+      undoToken && h(Button, { variant: 'outline', size: 'sm', disabled: busy !== '', onClick: undoDelete }, t('undo')),
     ),
-    managing && h('div', {
-      role: 'presentation', onMouseDown: event => { if (event.target === event.currentTarget) closeManager() },
-      style: { position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, boxSizing: 'border-box', background: 'rgba(18, 20, 24, .46)' },
-    }, h('section', {
-      role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'dsh-memory-manager-title',
-      style: { width: 'min(920px, calc(100vw - 32px))', height: 'min(760px, calc(100vh - 48px))', minHeight: 360, display: 'flex', flexDirection: 'column', overflow: 'hidden', border: `1px solid ${border}`, borderRadius: 16, background: 'var(--dsw-alias-bg-base, #fff)', boxShadow: '0 24px 70px rgba(0, 0, 0, .24)' },
-    },
-      h('header', { style: { flex: 'none', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, padding: '20px 22px 14px' } },
-        h('div', { style: { minWidth: 0 } },
-          h('h3', { id: 'dsh-memory-manager-title', style: { margin: '0 0 5px', fontSize: 17, lineHeight: 1.35 } }, t('manageTitle')),
-          h('p', { style: { margin: 0, color: secondary, fontSize: 12, lineHeight: 1.55 } }, t('manageHint')),
-        ),
-        h('button', {
-          type: 'button', 'aria-label': t('closeManager'), onClick: closeManager,
-          style: { flex: 'none', width: 32, height: 32, padding: 0, border: `1px solid ${border}`, borderRadius: 8, background: 'transparent', color: primary, cursor: 'pointer', fontSize: 20, lineHeight: 1 },
-        }, '×'),
-      ),
-      h('div', { style: { flex: 'none', padding: '0 22px 14px' } },
-        h('input', {
-          type: 'search', value: query, placeholder: t('searchMemory'), 'aria-label': t('searchMemory'),
-          onChange: event => { setQuery(event.currentTarget.value); setPage(0) },
-          style: { width: '100%', boxSizing: 'border-box', padding: '9px 11px', border: `1px solid ${border}`, borderRadius: 8, background: panel, color: primary, fontSize: 12 },
-        }),
-      ),
-      (error || message) && h('div', { style: { flex: 'none', padding: '0 22px 12px' } },
-        error && h('p', { role: 'alert', style: { margin: 0, color: 'var(--dsw-alias-state-error-primary, #c63b3b)', fontSize: 12 } }, error),
-        message && h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 8, color: 'var(--dsw-alias-state-success-primary, #2b8057)', fontSize: 12 } },
-          h('span', null, message),
-          undoToken && h('button', { type: 'button', disabled: busy !== '', onClick: undoDelete, style: buttonStyle() }, t('undo')),
-        ),
-      ),
-      h('div', { style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '0 22px 16px' } },
-        records.items.length === 0
-          ? h('p', { style: { margin: '18px 0', color: secondary, fontSize: 12 } }, t('empty'))
-          : h('div', { style: { display: 'grid', gap: 10 } }, records.items.map(record => h(MemoryCard, {
-              key: record.id, record, t, busy, editing: editingId === record.id, draft,
-              forgetArmed: forgetArmed === record.id,
-              onEdit: () => editRecord(record), onDraft: setDraft, onSave: () => saveRecord(record),
-              onCancel: () => { setEditingId(''); setDraft('') }, onUndoEdit: () => undoRecordUpdate(record),
-              onRetention: () => setRecordRetention(record),
-              onDelete: () => removeRecord(record, 'delete'), onForget: () => removeRecord(record, 'forget'),
-            }))),
-      ),
-      h('footer', { style: { flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '12px 22px', borderTop: `1px solid ${border}`, background: panel } },
+    h(Modal, {
+      open: managing,
+      onClose: closeManager,
+      title: t('manageTitle'),
+      closeLabel: t('closeManager'),
+      description: t('manageHint'),
+      className: 'dsh-memory-manager-dialog',
+      contentClassName: 'dsh-memory-manager-content',
+      footer: h('div', { className: 'dsh-memory-manager-footer' },
         h('span', { style: { color: secondary, fontSize: 12 } }, format(t('pageStatus'), { page: records.total === 0 ? 0 : page + 1, pages: Math.ceil(records.total / PAGE_SIZE), total: records.total })),
         h('div', { style: { display: 'flex', gap: 8 } },
-          h('button', {
-            type: 'button', disabled: busy !== '' || page === 0, onClick: () => setPage(value => Math.max(0, value - 1)),
-            style: { ...buttonStyle(), opacity: busy !== '' || page === 0 ? .45 : 1, cursor: busy !== '' || page === 0 ? 'not-allowed' : 'pointer' },
+          h(Button, {
+            variant: 'outline', size: 'sm',
+            disabled: busy !== '' || page === 0,
+            onClick: () => setPage(value => Math.max(0, value - 1)),
           }, t('previousPage')),
-          h('button', {
-            type: 'button', disabled: busy !== '' || (page + 1) * PAGE_SIZE >= records.total, onClick: () => setPage(value => value + 1),
-            style: { ...buttonStyle(), opacity: busy !== '' || (page + 1) * PAGE_SIZE >= records.total ? .45 : 1, cursor: busy !== '' || (page + 1) * PAGE_SIZE >= records.total ? 'not-allowed' : 'pointer' },
+          h(Button, {
+            variant: 'outline', size: 'sm',
+            disabled: busy !== '' || (page + 1) * PAGE_SIZE >= records.total,
+            onClick: () => setPage(value => value + 1),
           }, t('nextPage')),
         ),
       ),
-    )),
+    },
+      h('div', { className: 'dsh-memory-manager-body' },
+        h('div', { style: { flex: 'none', paddingBottom: 12 } },
+          h(Input, {
+            type: 'search',
+            className: 'dsh-memory-search-input',
+            icon: h(IconSearchOutlineRegular, { size: 16, 'aria-hidden': true }),
+            value: query,
+            placeholder: t('searchMemory'),
+            'aria-label': t('searchMemory'),
+            'data-modal-autofocus': '',
+            onChange: event => { setQuery(event.currentTarget.value); setPage(0) },
+          }),
+        ),
+        (error || message) && h('div', { style: { flex: 'none', paddingBottom: 12 } },
+          error && h('p', { role: 'alert', style: { margin: 0, color: 'var(--dsw-alias-state-error-primary, #c63b3b)', fontSize: 12 } }, error),
+          message && h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 8, color: 'var(--dsw-alias-state-success-primary, #2b8057)', fontSize: 12 } },
+            h('span', null, message),
+            undoToken && h(Button, { variant: 'outline', size: 'sm', disabled: busy !== '', onClick: undoDelete }, t('undo')),
+          ),
+        ),
+        h('div', { className: 'dsh-memory-manager-list' },
+          records.items.length === 0
+            ? h('p', { style: { margin: '18px 0', color: secondary, fontSize: 12 } }, t('empty'))
+            : h('div', { style: { display: 'grid', gap: 10 } }, records.items.map(record => h(MemoryCard, {
+                key: record.id, record, t, busy, editing: editingId === record.id, draft,
+                forgetArmed: forgetArmed === record.id,
+                onEdit: () => editRecord(record), onDraft: setDraft, onSave: () => saveRecord(record),
+                onCancel: () => { setEditingId(''); setDraft('') }, onUndoEdit: () => undoRecordUpdate(record),
+                onRetention: () => setRecordRetention(record),
+                onDelete: () => removeRecord(record, 'delete'), onForget: () => removeRecord(record, 'forget'),
+              }))),
+        ),
+      ),
+    ),
   )
 }
 
 export async function apply(ctx) {
   const disposeRemote = await ctx.remote.$mount(memoryRemote)
+  ctx.effect(() => attachMemoryStyles(), 'memory-native: ui styles')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'memory-native: personalization dictionaries')
   ctx.inject(['remote.localMemories'], surface => {
     const settings = surface.configForms.get(SETTINGS_NAMESPACE)
