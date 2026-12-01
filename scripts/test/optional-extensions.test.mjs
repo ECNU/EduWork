@@ -7,6 +7,18 @@ const bundle = (enabled = false) => ({ name, enabled, availability: 'installatio
 const ok = value => ({ ok: true, value })
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r }); return { promise, resolve } }
 
+test('published message editing is initially active and remains an optional native bundle', () => {
+  const edit = '@eduwork/dsh-message-edit'
+  assert.deepEqual(productOptionalBundlePolicy([{ name: edit }]), { optionalBundles: [edit], disabledByDefaultBundles: [] })
+  assert.deepEqual(productOptionalBundlePolicy([{ name: edit }], { [edit]: false }), { optionalBundles: [edit], disabledByDefaultBundles: [edit] })
+})
+
+test('published automatic approval stays off unless the edition explicitly enables its bundle', () => {
+  const approval = '@eduwork/dsh-auto-approval'
+  assert.deepEqual(productOptionalBundlePolicy([{ name: approval }]), { optionalBundles: [approval], disabledByDefaultBundles: [approval] })
+  assert.deepEqual(productOptionalBundlePolicy([{ name: approval }], { [approval]: true }), { optionalBundles: [approval], disabledByDefaultBundles: [] })
+})
+
 test('VeryMath is opt-in only when its published package is in the product lock', () => {
   const name = '@eduwork/dsh-verymath'
   assert.deepEqual(productOptionalBundlePolicy([]), { optionalBundles: [], disabledByDefaultBundles: [] })
