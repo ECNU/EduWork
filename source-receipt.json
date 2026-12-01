@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-01T02:48:32.263Z",
-  "fileSetSHA256": "25a050acad3b2e3abe70a1dd8ebfd208a68b12e29171ed9e7758d3490150bb97",
+  "createdAt": "2026-12-01T08:55:32.037Z",
+  "fileSetSHA256": "2721757cfc4501a6de41ac41315fcd37aaa7c1fa3f5e744930648d4b26c54f07",
   "files": [
     {
       "path": ".gitattributes",
@@ -425,11 +425,11 @@
     },
     {
       "path": "docs/PACKAGES_EN.md",
-      "sha256": "6a151c70c347c41dafb7b392413546d51e4bd3b1392f4215769d516d12671827"
+      "sha256": "df48c133c24f0ca15c558664e3e73eb059deec38eead47ee0b16249e6f370b71"
     },
     {
       "path": "docs/PACKAGES.md",
-      "sha256": "0b43311821c2612d5111dc74072228c2654fb0ccb998c63844c779f8069d7f69"
+      "sha256": "1a1d9afbd46db933a0a218b6ad5076dd7db387f23ee43ade2f37e7f605936ae3"
     },
     {
       "path": "docs/PLUGIN_NOTIFICATIONS.md",
@@ -2769,7 +2769,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/catalog.js",
-      "sha256": "16bdd5058807dfcbf94e46907979e7205d1ff8086fbca8681ae88f51ca48de0e"
+      "sha256": "5968c17167874b93fdec4eb61909627a3f7dbfbf50e784c1ea5f5fd4e3910ebf"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/index.js",
@@ -6657,7 +6657,7 @@
     },
     {
       "path": "packages/dsh-message-edit/scripts/browser-test.mjs",
-      "sha256": "49b9344e2012db59c04275f43cde695224ba560e412865b7714e501418f5d807"
+      "sha256": "e3c72d808098cd364b4e8ce8d2c35ab15bc65934ae989dde19399a7982f6b27b"
     },
     {
       "path": "packages/dsh-message-edit/scripts/build.mjs",
@@ -8477,7 +8477,7 @@
     },
     {
       "path": "scripts/test/optional-extensions.test.mjs",
-      "sha256": "fc13daf8249f8bf8cf3e8a61d7b56df32ccc92e62453f2cfab7e726936eb49d3"
+      "sha256": "7c196f5e605231f2afd843d85e12939df50415ea9891d90b7895f45786233df4"
     },
     {
       "path": "scripts/test/optional-product-bundles.test.mjs",
@@ -9260,6 +9260,10 @@
       "sha256": "6ba68f48fb2e55254a2d9d8d8fb97af4f8f2b1fc650d7a2e497d7428fb8846fb"
     },
     {
+      "path": "third_party/dsh/candidate-v0.2.2-rc.3/message-edit.json",
+      "sha256": "ee449bafe0c42e8ce5d45d5c8ce2737ac74ae419dc7441e10d36166af648581f"
+    },
+    {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime/package-lock.json",
       "sha256": "6b0293a9077d353a9f0f4fbbf09c128b76fa8a288c8dc6569788434afcf703f2"
     },
@@ -9281,11 +9285,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package-lock.json",
-      "sha256": "9c2497e096b92ea9488c9aae958f2e53522f301e6ecd2d7920a9a291f5ac1cc8"
+      "sha256": "37246077c6a34459249f268d16dbe7a6c05bc9fe663e112eb4cc94504fdb3f1d"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package.json",
-      "sha256": "cadf17a633ccb56730aaae11d6801e94656e5672efc47689a695821e00a9e11b"
+      "sha256": "dc33999410e494e499cf4f8aafe5f0af91d5190759e2a75cd8c65a345e74a958"
     },
     {
       "path": "third_party/dsh/development-v0.1.5-rc.1/DSH-CONTRACT-SNAPSHOT.json",

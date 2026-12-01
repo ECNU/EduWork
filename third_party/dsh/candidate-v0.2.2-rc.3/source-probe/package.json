@@ -73,7 +73,8 @@
     "zod": "4.6.6",
     "@eduwork/dsh-calendar": "0.1.0",
     "@eduwork/dsh-calendar-subscriptions": "0.1.0",
-    "@eduwork/dsh-academic-calendar": "0.1.0"
+    "@eduwork/dsh-academic-calendar": "0.1.0",
+    "@eduwork/dsh-message-edit": "0.1.0"
   },
   "private": true,
   "optionalDependencies": {

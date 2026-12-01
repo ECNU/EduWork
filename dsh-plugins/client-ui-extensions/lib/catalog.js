@@ -1,6 +1,10 @@
 // Product metadata only: no activation state, executable paths or credentials.
 // Assembly admits an entry only after its published npm lock is available.
 export const extensions = Object.freeze([
+  { name: '@eduwork/dsh-message-edit', defaultEnabled: true,
+    title: { zh: '编辑消息', en: 'Edit messages' },
+    description: { zh: '编辑已发送的消息并重新开始这一轮，原会话保留在归档中。', en: 'Edit a sent message and restart from that turn, keeping the original conversation in the archive.' },
+  },
   { name: '@eduwork/dsh-annotation', defaultEnabled: true,
     title: { zh: '批注', en: 'Annotations' },
     description: { zh: '选中回复中的文字，添加批注并随下一条消息发送。', en: 'Select text in a reply and send annotations with your next message.' },
