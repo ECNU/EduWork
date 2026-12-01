@@ -1,6 +1,10 @@
 // Product metadata only: no activation state, executable paths or credentials.
 // Assembly admits an entry only after its published npm lock is available.
 export const extensions = Object.freeze([
+  { name: '@eduwork/dsh-message-edit', defaultEnabled: true,
+    title: { zh: '编辑消息', en: 'Edit messages' },
+    description: { zh: '编辑已发送的消息并重新开始这一轮，原会话保留在归档中。', en: 'Edit a sent message and restart from that turn, keeping the original conversation in the archive.' },
+  },
   { name: '@eduwork/dsh-verymath', defaultEnabled: false,
     title: { zh: 'VeryMath 数学科研', en: 'VeryMath' },
     description: { zh: '按需加载官方数学工作流程，查看环境、维护术语库和论文依赖图。', en: 'Select official math workflows, check local tools, edit glossaries and explore paper dependencies.' },

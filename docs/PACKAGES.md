@@ -37,7 +37,7 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 
 命令自动审批插件通过决策插件的公开 `./core` 导出请求决策服务，默认关闭，尚未加入桌面装配；启用还需要在权限插件配置中加入对应预设。包检查使用锁定的 DSH `0.2.2-rc.3` Runtime（`EDUWORK_AUTO_APPROVAL_RUNTIME`）跑真实审批流程，测试不请求真实模型。
 
-编辑消息插件用 DSH 原生分叉重发改过的消息，尚未加入桌面装配。构建和包检查使用锁定的 DSH `0.2.2-rc.3` Runtime（`EDUWORK_MESSAGE_EDIT_RUNTIME`），测试不请求真实模型；浏览器验收脚本在本地运行，不进普通 CI。
+编辑消息插件用 DSH 原生分叉重发改过的消息，桌面首次装配默认启用，用户可在插件页关闭。构建和包检查使用锁定的 DSH `0.2.2-rc.3` Runtime（`EDUWORK_MESSAGE_EDIT_RUNTIME`），测试不请求真实模型；浏览器验收脚本在本地运行，不进普通 CI。
 
 `peerDependencies` 表示插件支持的宿主 API 范围；开发依赖、`package-lock.json` 和产品组件锁记录一次构建的确切输入，两者分别维护。对已验证兼容的同一 API 系列，peer 应使用有上下界的版本范围，避免逐个追加 rc 版本。范围需要检查预发布版本的匹配语义，并在支持范围内验证实际插件加载与工具调用；不能仅因版本号相邻就假定兼容，也不使用 `*` 跳过边界。
 
@@ -89,7 +89,9 @@ Studio/共享服务的 Node 测试也会生成真实 Office 文件。先准备 P
 
 ## 客户端装配
 
-当前 DSH 0.2.2 配方从 npm 装配十二个独立包：选段批注、侧聊、远程访问、决策、桌宠、文献、邮件、记忆、OIDC、Studio、共享服务和外部智能体。插件源码仍独立维护，其他兼容 DSH 客户端也可从 npm 单独安装。`third_party/dsh/candidate-v0.2.2-rc.3/` 下各包的组件 JSON 记录版本、来源提交、tarball SHA-256 和 npm integrity，`source-probe/package.json` 与 `package-lock.json` 固定实际安装。这里保留的 `source-probe` 目录名是构建入口名称，不表示从插件源码安装。
+当前 DSH 0.2.2 配方从 npm 装配十三个独立包：选段批注、侧聊、远程访问、决策、桌宠、文献、邮件、记忆、OIDC、Studio、共享服务、外部智能体和消息编辑。插件源码仍独立维护，其他兼容 DSH 客户端也可从 npm 单独安装。`third_party/dsh/candidate-v0.2.2-rc.3/` 下各包的组件 JSON 记录版本、来源提交、tarball SHA-256 和 npm integrity，`source-probe/package.json` 与 `package-lock.json` 固定实际安装。这里保留的 `source-probe` 目录名是构建入口名称，不表示从插件源码安装。
+
+消息编辑以 `@eduwork/dsh-message-edit@0.1.0` 预装，首次装配默认启用，用户可通过原生插件管理器关闭；已保存的关闭偏好在升级和重启后保留。
 
 批注、侧聊、远程访问和决策使用 DSH 原生 bundle，首次预装时注册一次，此后由原生插件管理器保存启停选择。`assembly.json` 的 `optionalBundles` 标明这类可选预装包，Profile 记录已处理的包名；已手动安装的包复用原有激活记录，不重复注册，已停用的包不会因重启再次启用。原有核心 bundle 的规则保持不变。远程访问的设置入口注册后，中继连接仍默认关闭，须由用户配置中继地址、接入方式并主动开启；不会自动连接公共服务器。服务端部署见[远控指南](../packages/dsh-remote-access/docs/DEPLOYMENT.md)。
 
