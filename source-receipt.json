@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-01T09:27:51.562Z",
-  "fileSetSHA256": "cef6c57582d5b7cfe52533b8e1ed375d4f08a550d81ed38119afd7c739bae78c",
+  "createdAt": "2026-12-01T09:42:30.024Z",
+  "fileSetSHA256": "3be81b76cd873813c9e25a40f2a359e4689d9eb461b3196f5a6d1b7d8136a5f5",
   "files": [
     {
       "path": ".gitattributes",
@@ -61,7 +61,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "ca2fdd931bb446e37a4631e398eb8b85fd5478076535b62a8d59d02edc60c44e"
+      "sha256": "538ec2a832dce14d74f01118be958e08f3f0372e12fed83cc5d486330b3f797d"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -321,11 +321,11 @@
     },
     {
       "path": "docs/EMBEDDED_APPLICATIONS_EN.md",
-      "sha256": "aac499d44973b51c57d83bece44f9bfabce704b7d344afe756a13f55e2c615b2"
+      "sha256": "1cd998b59f6c1dbaedf3a8944fbdb24ecd32dfe0fa9d15a81c34bf33240fd249"
     },
     {
       "path": "docs/EMBEDDED_APPLICATIONS.md",
-      "sha256": "6c3ddce5aae3d042497683b8147d46c8c01a303d454a0928a67ccccfd47da536"
+      "sha256": "9c326806a3518131fa7ecf617c8b918f1512dcd90f3e38d41973212cc0d8f730"
     },
     {
       "path": "docs/images/calendar-agent.png",
@@ -1025,7 +1025,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "65121968253329e85c35e64223e27b92cf98508e043fb2e0ca59e39c52f1388b"
+      "sha256": "35aca8c9466d237c1e780cef65dadb3721aa0fb6eceef3cf4d03a2684a407d9d"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1164,12 +1164,8 @@
       "sha256": "2e524f395068117ad94022ea61388ecca6f3f7787a304d4dbb8b3889be44cc8a"
     },
     {
-      "path": "dsh-electron/src/embedded-request-headers.mjs",
-      "sha256": "dc3cb4ad24f2ee3576ba816394ea9c9dd5f21d3473cb946eaef3f4a595b8ee4c"
-    },
-    {
       "path": "dsh-electron/src/embedded-views.mjs",
-      "sha256": "445f15f30e5f71f45db203e731729ce8e94e6a24ef1342f4d9b3bfa848315089"
+      "sha256": "c4ce4c8caac08bc41874e7419298c596ab5edc096495af2c93a3cd328767c51b"
     },
     {
       "path": "dsh-electron/src/external-navigation.mjs",
@@ -1432,12 +1428,8 @@
       "sha256": "b4299f32433d6eaaf7815b6933a24011b73fea5681913622058ef8d41fbb25fc"
     },
     {
-      "path": "dsh-electron/tests/embedded-request-headers.test.mjs",
-      "sha256": "5b09007e2fa6767d3f21e9ebe245c1216ea65dbcc06115ac14a36a3d9cf43547"
-    },
-    {
       "path": "dsh-electron/tests/embedded-upload.electron.mjs",
-      "sha256": "a53487eb06650e8510d0981cf0509ec316d01e2403575b7d6ea4ea33187c4dbc"
+      "sha256": "ca0eeb0e46f2e052f46126119b73597d1b40c62f61761591f98a23b0a2776ba9"
     },
     {
       "path": "dsh-electron/tests/embedded.electron.mjs",

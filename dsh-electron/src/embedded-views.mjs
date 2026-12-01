@@ -2,7 +2,6 @@ import { WebContentsView, session } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { EMBED_MESSAGE, embeddedDescriptor, officialPage, allowedNavigation, allowedDownload, surfaceBounds } from './embedded-policy.mjs'
-import { embeddedRequestHeaders } from './embedded-request-headers.mjs'
 
 // Each view is independent of ordinary/Agent browser tabs and their cookies.
 export function createEmbeddedViews({ getWindow, openExternal, preload = fileURLToPath(new URL('./preload-embedded.cjs', import.meta.url)), now = Date.now, diagnose = () => {} }) {
@@ -78,11 +77,9 @@ export function createEmbeddedViews({ getWindow, openExternal, preload = fileURL
       if (['text/html', 'application/xhtml+xml'].includes(item.getMimeType())) { event.preventDefault(); external(item.getURL()); return }
       row.downloads.add(item); item.once('done', () => row.downloads.delete(item))
     })
-    // Keep application login credentials isolated without erasing the page's
-    // request-scoped HTTPS object-store signatures used for direct uploads.
-    partition.webRequest.onBeforeSendHeaders((details, callback) => {
-      callback({ requestHeaders: embeddedRequestHeaders(descriptor, details) })
-    })
+    // Page requests use Chromium's normal headers, cookies, CORS and redirect
+    // handling. This isolated session receives no native account credentials.
+    // Do not reinterpret the page's authentication schemes or upload signatures.
     void contents.loadURL(descriptor.entryURL).catch(() => enqueue(row, { type: 'host-error', code: 'load_failed' }))
     return { supported: true, handle: id }
   }
