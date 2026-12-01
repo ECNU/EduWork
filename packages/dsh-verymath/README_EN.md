@@ -8,7 +8,7 @@ An optional VeryMath plugin for EduWork. Official Skills supply mathematical wor
 
 In a distribution that includes this package, enable the default-off **Mathematics research** entry under **Plugins → EduWork extensions**. Open VeryMath in the sidebar and select workflows in its **Skills** tab. Selected entries register with DSH's general Skills system. Deselection removes registration, choices persist across restarts, and disabling the plugin unloads its skills and tools.
 
-Source integration does not mean an existing released client includes this package. npm publication and product assembly are separate steps; see [development](DEVELOPMENT.md) for source testing. Hosts without writable settings show a read-only list; `disabledSkills` can be configured explicitly.
+All 30 bundled workflows are selected on first enablement; you can deselect them individually. Distributions decide whether to preinstall the package, and earlier clients may not include it. See [development](DEVELOPMENT.md) for source testing. Hosts without writable settings show a read-only list; `disabledSkills` can be configured explicitly.
 
 ## Included workflows
 
