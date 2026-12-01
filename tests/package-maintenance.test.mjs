@@ -7,6 +7,13 @@ import { packages, selectPackage, changedGroups, needsProductBuild } from '../sc
 import { inspectArchive } from '../scripts/packages/archive.mjs'
 import { verifyPublicationSource } from '../scripts/packages/publication-source.mjs'
 
+test('every maintained npm package is selectable in the release workflow', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/packages-release.yml', import.meta.url), 'utf8')
+  const choices = /package:[\s\S]*?options:\s*\[([^\]]+)\]/.exec(workflow)?.[1]
+  assert.ok(choices, 'The package release selector must exist')
+  assert.deepEqual(choices.split(',').map(id => id.trim()).sort(), packages.map(p => p.id).sort())
+})
+
 test('npm publication requires the reviewed main commit without package tags', () => {
   const commit = 'a'.repeat(40)
   const env = { GITHUB_REPOSITORY: 'ECNU/EduWork', GITHUB_REF: 'refs/heads/main', SOURCE_COMMIT: commit, GITHUB_SHA: commit }
