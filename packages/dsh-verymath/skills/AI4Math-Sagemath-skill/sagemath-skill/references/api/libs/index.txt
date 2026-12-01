@@ -1,0 +1,96 @@
+C/C++ Library Interfaces
+
+An underlying philosophy in the development of Sage is that it should provide unified library-level access to the some of the best GPL’d C/C++ libraries. Sage provides access to many libraries which are included with Sage.
+
+The interfaces are implemented via shared libraries and data is moved between systems purely in memory. In particular, there is no interprocess interpreter parsing (e.g., pexpect), since everything is linked together and run as a single process. This is much more robust and efficient than using pexpect.
+
+Each of these interfaces is used by other parts of Sage. For example, eclib is used by the elliptic curves module to compute ranks of elliptic curves and PARI is used for computation of class groups. It is thus probably not necessary for a casual user of Sage to be aware of the modules described in this chapter.
+
+ECL
+
+- Library interface to Embeddable Common Lisp (ECL)
+
+eclib
+
+- Sage interface to Cremona’s eclib library (also known as mwrank)
+- Cython interface to Cremona’s eclib library (also known as mwrank)
+- Cremona matrices
+- Modular symbols using eclib newforms
+- Cremona modular symbols
+- Cremona modular symbols
+
+FLINT
+
+- FLINT fmpz_poly class wrapper
+- File: /Users/imwy/Dev/sage/src/sage/libs/flint/fmpq_poly_sage.pyx (starting at line 1)
+- FLINT Arithmetic Functions
+- Interface to FLINT’s qsieve_factor(). This used to interact
+- File: /Users/imwy/Dev/sage/src/sage/libs/flint/ulong_extras_sage.pyx (starting at line 1)
+
+GMP-ECM
+
+- The Elliptic Curve Method for Integer Factorization (ECM)
+
+GSL
+
+- GSL arrays
+
+lcalc
+
+- Rubinstein’s lcalc library
+
+libSingular
+
+- libSingular: Functions
+- libSingular: Function Factory
+- libSingular: Conversion Routines and Initialisation
+- Wrapper for Singular’s Polynomial Arithmetic
+- libSingular: Options
+- Wrapper for Singular’s Rings
+- Singular’s Groebner Strategy Objects
+
+GAP
+
+- Context Managers for LibGAP
+- Common global functions defined by GAP.
+- Utility functions for GAP
+- Library Interface to GAP
+- GAP element wrapper
+- LibGAP Workspace Support
+
+LinBox
+
+- Interface between flint matrices and linbox
+
+lrcalc
+
+- An interface to Anders Buch’s Littlewood-Richardson Calculator lrcalc
+
+mpmath
+
+- Utilities for Sage-mpmath interaction
+
+NTL
+
+- Victor Shoup’s NTL C++ Library
+
+PARI
+
+- Interface between Sage and PARI
+- Convert PARI objects to Sage types
+- Ring of pari objects
+
+Symmetrica
+
+- Symmetrica library
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

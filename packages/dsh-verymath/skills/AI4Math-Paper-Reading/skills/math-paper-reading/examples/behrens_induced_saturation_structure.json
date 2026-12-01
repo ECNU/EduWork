@@ -1,0 +1,242 @@
+{
+  "paper": {
+    "title": "Graphs with induced-saturation number zero",
+    "authors": [
+      "Sarah Behrens",
+      "Catherine Erbes",
+      "Michael Santana",
+      "Derrek Yager",
+      "Elyse Yeager"
+    ],
+    "venue": "[UNKNOWN]",
+    "year": "[UNKNOWN]",
+    "arxiv_id": "[UNKNOWN]",
+    "source_file": "paper/behrens.tex",
+    "language": "EN",
+    "analysis_date": "2026-10-22",
+    "skill_version": "4.2",
+    "paper_type": [
+      "纯证明型",
+      "构造型"
+    ],
+    "complexity_estimate": {
+      "entity_count_estimate": 30,
+      "proof_directions": 2,
+      "skill2_effort": "medium"
+    }
+  },
+  "section_map": [
+    {
+      "section": "§1",
+      "title": "Background and Introduction",
+      "section_type": "引言",
+      "core_action": "定义诱导饱和数 indsat 和 trigraph，概述已有结果和本文贡献",
+      "key_labels": [
+        "Definition trigraph",
+        "Definition indsat",
+        "Definition sis",
+        "Theorem thm:sat",
+        "Observation thm:complement"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§2",
+      "title": "The Paw",
+      "section_type": "主要结果",
+      "core_action": "构造 paw-诱导饱和图，证明 indsat(n,paw)=0 (n≥7)，刻画所有 paw-诱导饱和图，确定 sis(n,paw)",
+      "key_labels": [
+        "Construction cons:paw",
+        "Proposition paw-prop",
+        "Corollary indsat_paw",
+        "Theorem paw_unique",
+        "Corollary sis paw"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§3",
+      "title": "Stars",
+      "section_type": "主要结果",
+      "core_action": "构造星图 K_{1,k+1} 的诱导饱和图，证明 indsat(n,K_{1,k+1})=0 并给出 sis 的上下界",
+      "key_labels": [
+        "Construction cons:stars",
+        "Proposition prop:stars2",
+        "Corollary cor:stars",
+        "Theorem bound:stars"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§4",
+      "title": "The Claw",
+      "section_type": "主要结果",
+      "core_action": "确定 K_{1,3} (claw) 的 indsat 小 n 取值和 sis 的精度",
+      "key_labels": [],
+      "skill2_action": "正常提取",
+      "appendix": false
+    }
+  ],
+  "paper_summary": "研究图的诱导饱和数（induced saturation number）。Martin 和 Smith 引入了 trigraph 的概念来定义诱导饱和数 indsat(n,H)。本文证明了许多常见图的诱导饱和数为零——这意味着存在真正的图（而非 trigraph）是 H-诱导饱和的。对于这类图，引入新参数 sis(n,H) 表示最少边数。完全确定了 paw 的 sis，给出了星图 sis 的紧界，并研究了 claw、C₄、奇圈、匹配等图。",
+  "main_theorems": [
+    {
+      "label": "Theorem thm:sat",
+      "short_title": "Summary of prior indsat results",
+      "statement": "Let $H$ be a graph.\n\\begin{itemize}\n\\item For all $n\\geq v(H)$, $\\indsat{n}{H}\\leq\\sat{n}{H}$. By~\\cite{KT}, $\\sat{n}{H} \\in O(n)$, so in particular $\\indsat{n}{H}\\in O(n)$.\n\\item  For all $n\\geq m\\geq3$, $\\indsat{n}{K_m}=\\sat{n}{K_m}$. (Note that $\\sat{n}{K_m}$ was determined by Erd\\H{o}s, Hajnal, and Moon in \\cite{EHM}.)\n\\item For all $n\\geq m\\ge 2$, and for $e \\in E(K_m)$, $\\indsat{n}{K_m-e}=0$. In particular, for all $n\\geq3$, $\\indsat{n}{P_3}=0$.\n\\item For all $n\\geq4$, $\\indsat{n}{P_4}=\\left\\lceil\\frac{n+1}{3}\\right\\rceil$.\n\\end{itemize}",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "223–231"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "引用 Martin-Smith 的结果并综合已知饱和数结论",
+          "detail": "Source attributes this theorem to Martin–Smith [MS], with [KT] for the O(n) bound and [EHM] for complete-graph saturation; original works were not independently opened.",
+          "location": "§1"
+        }
+      ],
+      "role": "supporting"
+    },
+    {
+      "label": "Corollary indsat_paw",
+      "short_title": "Induced saturation number of paw is 0",
+      "statement": "For $n \\ge 7$, $\\indsat{n}{\\paw}=0$.",
+      "location": {
+        "section": "§2",
+        "page": "[UNKNOWN]",
+        "source_lines": "373–375"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "通过 Construction cons:paw 构造显式图",
+          "detail": "构造由完全多部图组成的图，每分量至少三部且至多一部大小为 1，其余每部至少 3 个顶点",
+          "location": "§2"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Theorem paw_unique",
+      "short_title": "Characterization of paw-induced-saturated graphs",
+      "statement": "A graph is \\paw-induced-saturated if and only if it is as described in Construction \\ref{cons:paw}.",
+      "location": {
+        "section": "§2",
+        "page": "[UNKNOWN]",
+        "source_lines": "380–382"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "结构分析 — 利用 paw-诱导饱和图的性质（每边在三角形中、邻域完全多部、所有非孤立顶点有相同的外部邻域集）逐步确定结构",
+          "detail": "Construction at source lines 346–349; proof at 413–424 has possible wording errors listed in source-checks.md; these are not silently corrected in the source.",
+          "location": "§2"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Corollary sis paw",
+      "short_title": "Exact formula for sis(n,paw)",
+      "statement": "For $n \\geq 7$, let $n\\equiv r \\mod 7$, where $0 \\le r \\le 6$. Then\n\n\n\\begin{equation*}\\sis{n}{\\paw} = \\left\\{\n\\begin{array}{cl}\\displaystyle\\frac{15}{7}n & \\mbox{ if } r =0\\\\\n15\\lfloor n/7\\rfloor+4(r-1) & \\mbox{ if } r \\neq 0\\end{array}\n\\right..\\end{equation*}",
+      "location": {
+        "section": "§2",
+        "page": "[UNKNOWN]",
+        "source_lines": "427–439"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "由刻画定理导出最紧凑法是最优的 K_{1,3,3} 分量（7顶点15边）加一个至多一个孤立点",
+          "detail": "Statement at source lines 427–439 agrees with this formula. Proof line 452 has a possible inequality-wording error; see source-checks.md.",
+          "location": "§2"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Corollary cor:stars",
+      "short_title": "Stars have indsat zero",
+      "statement": "For fixed $k \\ge 2$ and $n \\ge 3^k$, $\\indsat{n}{K_{1,k+1}} = 0$.",
+      "location": {
+        "section": "§3",
+        "page": "[UNKNOWN]",
+        "source_lines": "630–632"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "构造 — 使用 k 个 K₃ 的 Cartesian 积作为基本构件，再调整余数部分",
+          "detail": "",
+          "location": "§3"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Theorem bound:stars",
+      "short_title": "Bounds on sis for stars",
+      "statement": "For $n \\geq 2\\cdot 3^k$ and $k \\geq 2$, there exist constants $c_1=c_1(k)$ and $c_2 = c_2(k)$ such that $n\\frac{k}{2} - c_1 \\le \\sis{n}{K_{1,k+1}} \\leq nk+c_2$.",
+      "location": {
+        "section": "§3",
+        "page": "[UNKNOWN]",
+        "source_lines": "637–639"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "上界通过显式构造，下界通过度数和论证（度≤k-1的顶点数≤k）",
+          "detail": "",
+          "location": "§3"
+        }
+      ],
+      "role": "main"
+    }
+  ],
+  "entities": [],
+  "proof_framework": {
+    "center_theorem": "Corollary indsat_paw / Corollary cor:stars",
+    "theorem_relation_map": "",
+    "dependency_tree": "",
+    "proof_strategies": [],
+    "timeline": [],
+    "strategy_summary": "本文主要策略是构造法：对于每个目标图 H，显式构造一个 H-诱导饱和的图 G（即 G 不含 H 为诱导子图，但增删任意一条边都会产生诱导的 H），从而证明 indsat(n,H)=0。对于 paw 和星图，进一步通过对构造的精细分析确定或界定了最小边数参数 sis(n,H)。"
+  },
+  "completeness_check": {
+    "dependency_integrity": [],
+    "self_containment": "[NOT ASSESSED]",
+    "external_deps": [
+      "[EXTERNAL: MS, induced saturation; citation context at source lines 222–229; original work not independently checked]",
+      "[EXTERNAL: KT, linear saturation bound; source line 226; original work not independently checked]",
+      "[EXTERNAL: EHM, complete-graph saturation; source line 227; original work not independently checked]"
+    ],
+    "isolated_results": [],
+    "circular_deps": [],
+    "backquery_results": [],
+    "summary": "Only six existing main-result statements were checked against the local TeX source. entities is empty: no dependency graph, degree counts, or full-paper completeness claim is available. Source contains commented-out alternative results and possible proof-text typos; see source-checks.md. External papers and publication metadata were not independently checked."
+  },
+  "uncertain_log": [
+    {
+      "location": "paper metadata",
+      "reason": "原文标题页未标注发表年份和期刊/会议信息",
+      "severity": "LOW"
+    },
+    {
+      "location": "paper/behrens.tex:415,423,452",
+      "reason": "Possible source wording errors conflict with the stated construction or the accompanying local argument; recorded separately in source-checks.md, not silently rewritten.",
+      "severity": "MEDIUM"
+    },
+    {
+      "location": "entities",
+      "reason": "Empty entity array is an incomplete extraction, not evidence that the paper has no entities or dependencies.",
+      "severity": "MEDIUM"
+    }
+  ],
+  "merge_status": "partial: 6 main-result statements checked; entities not extracted",
+  "user_notes": "2026-10-22 local-source statement check only. Printed page numbers were not verified, so source_lines replace them for navigation. See source-checks.md. Existing 2026-05-15 notes have not been regenerated.",
+  "user_edits": {}
+}

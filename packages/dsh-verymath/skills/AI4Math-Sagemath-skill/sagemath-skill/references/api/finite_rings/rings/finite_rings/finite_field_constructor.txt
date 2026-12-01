@@ -1,0 +1,494 @@
+Finite fields
+
+Sage supports arithmetic in finite prime and extension fields. Several implementation for prime fields are implemented natively in Sage for several sizes of primes \(p\). These implementations are
+
+-
+sage.rings.finite_rings.integer_mod.IntegerMod_int,
+
+-
+sage.rings.finite_rings.integer_mod.IntegerMod_int64, and
+
+-
+sage.rings.finite_rings.integer_mod.IntegerMod_gmp.
+
+Small extension fields of cardinality \(< 2^{16}\) are implemented using tables of Zech logs via the Givaro C++ library (sage.rings.finite_rings.finite_field_givaro.FiniteField_givaro). While this representation is very fast it is limited to finite fields of small cardinality. Larger finite extension fields of order \(q >= 2^{16}\) are internally represented as polynomials over smaller finite prime fields. If the characteristic of such a field is 2 then NTL is used internally to represent the field (sage.rings.finite_rings.finite_field_ntl_gf2e.FiniteField_ntl_gf2e). In all other case the PARI C library is used (sage.rings.finite_rings.finite_field_pari_ffelt.FiniteField_pari_ffelt).
+
+However, this distinction is internal only and the user usually does not have to worry about it because consistency across all implementations is aimed for. In all extension field implementations the user may either specify a minimal polynomial or leave the choice to Sage.
+
+For small finite fields the default choice are Conway polynomials.
+
+The Conway polynomial \(C_n\) is the lexicographically first monic irreducible, primitive polynomial of degree \(n\) over \(GF(p)\) with the property that for a root \(\alpha\) of \(C_n\) we have that \(\beta= \alpha^{(p^n - 1)/(p^m - 1)}\) is a root of \(C_m\) for all \(m\) dividing \(n\). Sage contains a database of Conway polynomials which also can be queried independently of finite field construction.
+
+A pseudo-Conway polynomial satisfies all of the conditions required of a Conway polynomial except the condition that it is lexicographically first. They are therefore not unique. If no variable name is specified for an extension field, Sage will fit the finite field into a compatible lattice of field extensions defined by pseudo-Conway polynomials. This lattice is stored in an AlgebraicClosureFiniteField object; different algebraic closure objects can be created by using a different prefix keyword to the finite field constructor.
+
+Note that the computation of pseudo-Conway polynomials is expensive when the degree is large and highly composite. If a variable name is specified then a random polynomial is used instead, which will be much faster to find.
+
+While Sage supports basic arithmetic in finite fields some more advanced features for computing with finite fields are still not implemented. For instance, Sage does not calculate embeddings of finite fields yet.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(5)); type(k)
+<class 'sage.rings.finite_rings.finite_field_prime_modn.FiniteField_prime_modn_with_category'>
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(5)**Integer(2),'c'); type(k)                                                      # needs sage.libs.linbox
+<class 'sage.rings.finite_rings.finite_field_givaro.FiniteField_givaro_with_category'>
+
+One can also give the cardinality \(q=p^n\) as the tuple \((p,n)\):
+
+Python
+>>> from sage.all import *
+>>> k = GF((Integer(5), Integer(2)),'c'); k
+Finite Field in c of size 5^2
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(2)**Integer(16),'c'); type(k)                                                     # needs sage.libs.ntl
+<class 'sage.rings.finite_rings.finite_field_ntl_gf2e.FiniteField_ntl_gf2e_with_category'>
+
+Python
+>>> from sage.all import *
+>>> k = GF((Integer(3), Integer(16)),'c'); type(k)
+<class 'sage.rings.finite_rings.finite_field_pari_ffelt.FiniteField_pari_ffelt_with_category'>
+
+Finite Fields support iteration, starting with 0.
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(9), 'a')
+>>> for i,x in enumerate(k):  print("{} {}".format(i, x))
+0 0
+1 a
+2 a + 1
+3 2*a + 1
+4 2
+5 2*a
+6 2*a + 2
+7 a + 2
+8 1
+>>> for a in GF(Integer(5)):
+...     print(a)
+0
+1
+2
+3
+4
+
+We output the base rings of several finite fields.
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(3)); type(k)
+<class 'sage.rings.finite_rings.finite_field_prime_modn.FiniteField_prime_modn_with_category'>
+>>> k.base_ring()
+Finite Field of size 3
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(9),'alpha'); type(k)
+<class 'sage.rings.finite_rings.finite_field_givaro.FiniteField_givaro_with_category'>
+>>> k.base_ring()
+Finite Field of size 3
+
+Python
+>>> from sage.all import *
+>>> k = GF((Integer(3), Integer(40)),'b'); type(k)
+<class 'sage.rings.finite_rings.finite_field_pari_ffelt.FiniteField_pari_ffelt_with_category'>
+>>> k.base_ring()
+Finite Field of size 3
+
+Further examples:
+
+Python
+>>> from sage.all import *
+>>> GF(Integer(2)).is_field()
+True
+>>> GF(next_prime(Integer(10)**Integer(20))).is_field()
+True
+>>> GF(Integer(19)**Integer(20),'a').is_field()
+True
+>>> GF(Integer(8),'a').is_field()
+True
+
+AUTHORS:
+
+-
+William Stein: initial version
+
+-
+Robert Bradshaw: prime field implementation
+
+-
+Martin Albrecht: Givaro and ntl.GF2E implementations
+
+class sage.rings.finite_rings.finite_field_constructor.FiniteFieldFactory(*args, **kwds)
+Bases: UniqueFactory
+
+Return the globally unique finite field of given order with generator labeled by the given name and possibly with given modulus.
+
+INPUT:
+
+-
+order – a prime power \(p^n\), or a pair \((p,n)\)
+
+-
+name – string or integer, optional. For a string, name is the name of the generator over the prime field. For convenience, if name is an integer, then GF(p,n) is equivalent to GF((p,n)) (see examples below). Note that there can be a substantial speed penalty (in creating extension fields) when omitting the variable name, since doing so triggers the computation of pseudo-Conway polynomials in order to define a coherent lattice of extensions of the prime field. The speed penalty grows with the size of extension degree and with the number of factors of the extension degree. Note that the second argument can also be the degree, where GF(p,n) is equivalent to GF((p,n)).
+
+-
+modulus – (optional) either a defining polynomial for the field, or a string specifying an algorithm to use to generate such a polynomial. If modulus is a string, it is passed to irreducible_element() as the parameter algorithm; see there for the permissible values of this parameter. In particular, you can specify modulus="primitive" to get a primitive polynomial. You may not specify a modulus if you do not specify a variable name.
+
+-
+implementation – (optional) a string specifying the implementation of the finite field. Possible values are:
+
+-
+'modn' – ring of integers modulo \(p\) (only for prime fields)
+
+-
+'givaro' – Givaro, which uses Zech logs (only for fields of at most 65521 elements)
+
+-
+'ntl' – NTL using GF2X (only in characteristic 2)
+
+-
+'pari' or 'pari_ffelt' – PARI’s FFELT type (only for extension fields)
+
+-
+elem_cache – (default: order < 500) cache all elements to avoid creation time; ignored unless implementation='givaro'
+
+-
+repr – (default: 'poly') ignored unless implementation='givaro'; controls the way elements are printed to the user:
+
+-
+‘log’: repr is log_repr()
+
+-
+‘int’: repr is int_repr()
+
+-
+‘poly’: repr is poly_repr()
+
+-
+check_irreducible – verify that the polynomial modulus is irreducible
+
+-
+proof – boolean (default: True); if True, use provable primality test; otherwise only use pseudoprimality test
+
+ALIAS: You can also use GF instead of FiniteField – they are identical.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = FiniteField(Integer(9), names=('a',)); (a,) = k._first_ngens(1); k
+Finite Field in a of size 3^2
+>>> parent(a)
+Finite Field in a of size 3^2
+>>> charpoly(a, 'y')
+y^2 + 2*y + 2
+
+We illustrate the proof flag. The following example would hang for a very long time if we didn’t use proof=False.
+
+Note
+
+Magma only supports proof=False for making finite fields, so falsely appears to be faster than Sage – see Issue #10975.
+
+Python
+>>> from sage.all import *
+>>> k = FiniteField(Integer(10)**Integer(1000) + Integer(453), proof=False)
+>>> k = FiniteField((Integer(10)**Integer(1000) + Integer(453))**Integer(2), 'a', proof=False)      # long time -- about 5 seconds
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(5))['x']; (x,) = F._first_ngens(1)
+>>> K = GF(Integer(5)**Integer(5), name='a', modulus=x**Integer(5) - x +Integer(1) , names=('a',)); (a,) = K._first_ngens(1)
+>>> f = K.modulus(); f
+x^5 + 4*x + 1
+>>> type(f)
+ <class 'sage.rings.polynomial.polynomial_zmod_flint.Polynomial_zmod_flint'>
+
+By default, the given generator is not guaranteed to be primitive (a generator of the multiplicative group), use modulus="primitive" if you need this:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(45), names=('a',)); (a,) = K._first_ngens(1)
+>>> a.multiplicative_order()
+7105427357601001858711242675781
+>>> a.is_square()
+True
+>>> K = GF(Integer(5)**Integer(45), modulus='primitive', names=('b',)); (b,) = K._first_ngens(1)
+>>> b.multiplicative_order()
+28421709430404007434844970703124
+
+The modulus must be irreducible:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(5), name='a', modulus=x**Integer(5) - x, names=('a',)); (a,) = K._first_ngens(1)
+Traceback (most recent call last):
+...
+ValueError: finite field modulus must be irreducible but it is not
+
+You can’t accidentally fool the constructor into thinking the modulus is irreducible when it is not, since it actually tests irreducibility modulo \(p\). Also, the modulus has to be of the right degree (this is always checked):
+
+Python
+>>> from sage.all import *
+>>> F = QQ['x']; (x,) = F._first_ngens(1)
+>>> factor(x**Integer(5) + Integer(2))
+x^5 + 2
+>>> K = GF(Integer(5)**Integer(5), modulus=x**Integer(5) + Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+Traceback (most recent call last):
+...
+ValueError: finite field modulus must be irreducible but it is not
+>>> K = GF(Integer(5)**Integer(5), modulus=x**Integer(3) + Integer(3)*x + Integer(3), check_irreducible=False, names=('a',)); (a,) = K._first_ngens(1)
+Traceback (most recent call last):
+...
+ValueError: the degree of the modulus does not equal the degree of the field
+
+Any type which can be converted to the polynomial ring \(GF(p)[x]\) is accepted as modulus:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(13)**Integer(3), modulus=[Integer(1),Integer(0),Integer(0),Integer(2)], names=('a',)); (a,) = K._first_ngens(1)
+>>> K = GF(Integer(13)**Integer(10), modulus=pari("ffinit(13,10)"), names=('a',)); (a,) = K._first_ngens(1)
+>>> var('x')
+x
+>>> K = GF(Integer(13)**Integer(2), modulus=x**Integer(2) - Integer(2), names=('a',)); (a,) = K._first_ngens(1)
+>>> K = GF(Integer(13)**Integer(2), modulus=sin(x), names=('a',)); (a,) = K._first_ngens(1)
+Traceback (most recent call last):
+...
+TypeError: self must be a numeric expression
+
+If you wish to live dangerously, you can tell the constructor not to test irreducibility using check_irreducible=False, but this can easily lead to crashes and hangs – so do not do it unless you know that the modulus really is irreducible!
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(2), name='a', modulus=x**Integer(2) + Integer(2), check_irreducible=False, names=('a',)); (a,) = K._first_ngens(1)
+
+Even for prime fields, you can specify a modulus. This will not change how Sage computes in this field, but it will change the result of the modulus() and gen() methods:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(5), modulus='primitive', names=('a',)); (a,) = k._first_ngens(1)
+>>> k.modulus()
+x + 3
+>>> a
+2
+
+The order of a finite field must be a prime power:
+
+Python
+>>> from sage.all import *
+>>> GF(Integer(1))
+Traceback (most recent call last):
+...
+ValueError: the order of a finite field must be at least 2
+>>> GF(Integer(100))
+Traceback (most recent call last):
+...
+ValueError: the order of a finite field must be a prime power
+
+Finite fields with explicit random modulus are not cached:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(5)**Integer(10), modulus='random', names=('a',)); (a,) = k._first_ngens(1)
+>>> n = GF(Integer(5)**Integer(10), modulus='random', names=('a',)); (a,) = n._first_ngens(1)
+>>> while k.modulus() == n.modulus():
+...     n = GF(Integer(5)**Integer(10), modulus='random', names=('a',)); (a,) = n._first_ngens(1)
+>>> n is k
+False
+>>> GF(Integer(5)**Integer(10), 'a') is GF(Integer(5)**Integer(10), 'a')
+True
+
+We check that various ways of creating the same finite field yield the same object, which is cached:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7), 'a')
+>>> L = GF(Integer(7), 'b')
+>>> K is L           # name is ignored for prime fields
+True
+>>> K is GF(Integer(7), modulus=K.modulus())
+True
+>>> K = GF(Integer(4),'a'); K.modulus()
+x^2 + x + 1
+>>> L = GF(Integer(4),'a', K.modulus())
+>>> K is L
+True
+>>> M = GF(Integer(4),'a', K.modulus().change_variable_name('y'))
+>>> K is M
+True
+
+You may print finite field elements as integers. This currently only works if the order of field is \(<2^{16}\), though:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(2)**Integer(8), repr='int', names=('a',)); (a,) = k._first_ngens(1)
+>>> a
+2
+
+The following demonstrate coercions for finite fields using Conway polynomials:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(5)**Integer(2)); a = k.gen()
+>>> l = GF(Integer(5)**Integer(5)); b = l.gen()
+>>> a + b
+3*z10^5 + z10^4 + z10^2 + 3*z10 + 1
+
+Note that embeddings are compatible in lattices of such finite fields:
+
+Python
+>>> from sage.all import *
+>>> m = GF(Integer(5)**Integer(3)); c = m.gen()
+>>> (a+b)+c == a+(b+c)
+True
+>>> (a*b)*c == a*(b*c)
+True
+>>> from sage.categories.pushout import pushout
+>>> n = pushout(k, l)
+>>> o = pushout(l, m)
+>>> q = pushout(n, o)
+>>> q(o(b)) == q(n(b))
+True
+
+Another check that embeddings are defined properly:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(3)**Integer(10))
+>>> l = GF(Integer(3)**Integer(20))
+>>> l(k.gen()**Integer(10)) == l(k.gen())**Integer(10)
+True
+
+Using pseudo-Conway polynomials is slow for highly composite extension degrees:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(3)**Integer(120))  # long time (about 3 seconds)
+>>> GF(Integer(3)**Integer(40)).gen().minimal_polynomial()(k.gen()**((Integer(3)**Integer(120)-Integer(1))/(Integer(3)**Integer(40)-Integer(1))))  # long time (because of previous line)
+0
+
+Before Issue #17569, the boolean keyword argument conway was required when creating finite fields without a variable name. This keyword argument is now removed (Issue #21433). You can still pass in prefix as an argument, which has the effect of changing the variable name of the algebraic closure:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(3)**Integer(10), prefix='w'); L = GF(Integer(3)**Integer(10)); K is L
+False
+>>> K.variable_name(), L.variable_name()
+('w10', 'z10')
+>>> list(K.polynomial()) == list(L.polynomial())
+True
+
+create_key_and_extra_args(order, name=None, modulus=None, names=None, implementation=None, proof=None, check_prime=True, check_irreducible=True, prefix=None, repr=None, elem_cache=None, **kwds)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> GF.create_key_and_extra_args(Integer(9), 'a')                                  # needs sage.libs.linbox
+((9, ('a',), x^2 + 2*x + 2, 'givaro', 3, 2, True, None, 'poly', True, True, True), {})
+
+The order \(q\) can also be given as a pair \((p,n)\):
+
+Python
+>>> from sage.all import *
+>>> GF.create_key_and_extra_args((Integer(3), Integer(2)), 'a')                             # needs sage.libs.linbox
+((9, ('a',), x^2 + 2*x + 2, 'givaro', 3, 2, True, None, 'poly', True, True, True), {})
+
+We do not take invalid keyword arguments and raise a value error to better ensure uniqueness:
+
+Python
+>>> from sage.all import *
+>>> GF.create_key_and_extra_args(Integer(9), 'a', foo='value')
+Traceback (most recent call last):
+...
+TypeError: ...create_key_and_extra_args() got an unexpected keyword argument 'foo'
+
+Moreover, repr and elem_cache are ignored when not using givaro:
+
+Python
+>>> from sage.all import *
+>>> GF.create_key_and_extra_args(Integer(16), 'a', implementation='ntl', repr='poly')        # needs sage.libs.ntl
+((16, ('a',), x^4 + x + 1, 'ntl', 2, 4, True, None, None, None, True, True), {})
+>>> GF.create_key_and_extra_args(Integer(16), 'a', implementation='ntl', elem_cache=False)   # needs sage.libs.ntl
+((16, ('a',), x^4 + x + 1, 'ntl', 2, 4, True, None, None, None, True, True), {})
+>>> GF(Integer(16), implementation='ntl') is GF(Integer(16), implementation='ntl', repr='foo')                  # needs sage.libs.ntl
+True
+
+We handle extra arguments for the givaro finite field and create unique objects for their defaults:
+
+Python
+>>> from sage.all import *
+>>> GF(Integer(25), implementation='givaro') is GF(Integer(25), implementation='givaro', repr='poly')           # needs sage.libs.linbox
+True
+>>> GF(Integer(25), implementation='givaro') is GF(Integer(25), implementation='givaro', elem_cache=True)       # needs sage.libs.linbox
+True
+>>> GF(Integer(625), implementation='givaro') is GF(Integer(625), implementation='givaro', elem_cache=False)    # needs sage.libs.linbox
+True
+
+We explicitly take structure, implementation and prec attributes for compatibility with AlgebraicExtensionFunctor but we ignore them as they are not used, see Issue #21433:
+
+Python
+>>> from sage.all import *
+>>> GF.create_key_and_extra_args(Integer(9), 'a', structure=None)                  # needs sage.libs.linbox
+((9, ('a',), x^2 + 2*x + 2, 'givaro', 3, 2, True, None, 'poly', True, True, True), {})
+
+We do not allow giving both implementation and impl, but we do allow impl for backwards compatibility:
+
+Python
+>>> from sage.all import *
+>>> GF.create_key_and_extra_args(Integer(9), 'a', implementation='givaro')          # needs sage.libs.linbox
+((9, ('a',), x^2 + 2*x + 2, 'givaro', 3, 2, True, None, 'poly', True, True, True), {})
+>>> GF.create_key_and_extra_args(Integer(9), 'a', impl='givaro')                   # needs sage.libs.linbox
+((9, ('a',), x^2 + 2*x + 2, 'givaro', 3, 2, True, None, 'poly', True, True, True), {})
+>>> GF.create_key_and_extra_args(Integer(9), 'a', implementation='givaro', impl='ntl')  # needs sage.libs.linbox
+Traceback (most recent call last):
+...
+TypeError: create_key_and_extra_args() got an unexpected keyword argument 'impl'
+
+create_object(version, key, **kwds)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(19)) # indirect doctest
+>>> TestSuite(K).run()
+
+We try to create finite fields with various implementations:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(2), implementation='modn')
+>>> k = GF(Integer(2), implementation='givaro')                                              # needs sage.libs.linbox
+>>> k = GF(Integer(2), implementation='ntl')                                                 # needs sage.libs.ntl
+>>> k = GF(Integer(2), implementation='pari')
+Traceback (most recent call last):
+...
+ValueError: the degree must be at least 2
+>>> k = GF(Integer(2), implementation='supercalifragilisticexpialidocious')
+Traceback (most recent call last):
+...
+ValueError: no such finite field implementation: 'supercalifragilisticexpialidocious'
+>>> k = GF(Integer(2)**Integer(15), implementation='modn', names=('a',)); (a,) = k._first_ngens(1)
+Traceback (most recent call last):
+...
+ValueError: the 'modn' implementation requires a prime order
+>>> k = GF(Integer(2)**Integer(15), implementation='givaro', names=('a',)); (a,) = k._first_ngens(1)# needs sage.libs.linbox
+>>> k = GF(Integer(2)**Integer(15), implementation='ntl', names=('a',)); (a,) = k._first_ngens(1)# needs sage.libs.ntl
+>>> k = GF(Integer(2)**Integer(15), implementation='pari', names=('a',)); (a,) = k._first_ngens(1)
+>>> k = GF(Integer(3)**Integer(60), implementation='modn', names=('a',)); (a,) = k._first_ngens(1)
+Traceback (most recent call last):
+...
+ValueError: the 'modn' implementation requires a prime order
+>>> k = GF(Integer(3)**Integer(60), implementation='givaro', names=('a',)); (a,) = k._first_ngens(1)# needs sage.libs.linbox
+Traceback (most recent call last):
+...
+ValueError: q must be < 2^16
+>>> k = GF(Integer(3)**Integer(60), implementation='ntl', names=('a',)); (a,) = k._first_ngens(1)# needs sage.libs.ntl
+Traceback (most recent call last):
+...
+ValueError: q must be a 2-power
+>>> k = GF(Integer(3)**Integer(60), implementation='pari', names=('a',)); (a,) = k._first_ngens(1)

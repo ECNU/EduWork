@@ -1,0 +1,62 @@
+osqp_python: The Operator Splitting QP Solver (Python wrapper)
+
+Description
+
+This is the Python wrapper for OSQP: The Operator Splitting QP Solver.
+
+It vendors OSQP.
+
+License
+
+Apache 2.0
+
+Upstream Contact
+
+https://pypi.org/project/osqp/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cmake: A cross-platform build system generator
+
+-
+jinja2: General purpose template engine for Python
+
+-
+joblib: Lightweight pipelining with Python functions
+
+-
+numpy: Package for scientific computing with Python
+
+-
+qdldl_python: QDLDL, a free LDL factorization routine (Python wrapper)
+
+-
+scipy: Scientific tools for Python
+
+Version Information
+
+package-version.txt:
+
+1.1.1
+
+version_requirements.txt:
+
+osqp
+
+Equivalent System Packages
+
+conda-forge
+$ conda install osqp
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

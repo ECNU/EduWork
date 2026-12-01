@@ -1,0 +1,31 @@
+Partially ordered monoids
+
+class sage.categories.partially_ordered_monoids.PartiallyOrderedMonoids
+Bases: Category_singleton
+
+The category of partially ordered monoids, that is partially ordered sets which are also monoids, and such that multiplication preserves the ordering: \(x \leq y\) implies \(x*z < y*z\) and \(z*x < z*y\).
+
+See Wikipedia article Ordered_monoid
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PartiallyOrderedMonoids()
+Category of partially ordered monoids
+>>> PartiallyOrderedMonoids().super_categories()
+[Category of posets, Category of monoids]
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PartiallyOrderedMonoids().super_categories()
+[Category of posets, Category of monoids]

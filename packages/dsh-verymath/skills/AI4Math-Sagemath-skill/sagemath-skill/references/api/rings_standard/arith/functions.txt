@@ -1,0 +1,69 @@
+Fast Arithmetic Functions
+
+sage.arith.functions.LCM_list(v)
+Return the LCM of an iterable v.
+
+Elements of v are converted to Sage objects if they aren’t already.
+
+This function is used, e.g., by lcm().
+
+INPUT:
+
+-
+v – an iterable
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.arith.functions import LCM_list
+>>> w = LCM_list([Integer(3),Integer(9),Integer(30)]); w
+90
+>>> type(w)
+<class 'sage.rings.integer.Integer'>
+
+The inputs are converted to Sage integers:
+
+Python
+>>> from sage.all import *
+>>> w = LCM_list([int(Integer(3)), int(Integer(9)), int(Integer(30))]); w
+90
+>>> type(w)
+<class 'sage.rings.integer.Integer'>
+
+sage.arith.functions.lcm(a, b=None)
+The least common multiple of a and b, or if a is a list and b is omitted the least common multiple of all elements of a.
+
+Note that LCM is an alias for lcm.
+
+INPUT:
+
+-
+a, b – two elements of a ring with lcm or
+
+-
+a – list; tuple or iterable of elements of a ring with lcm
+
+OUTPUT:
+
+First, the given elements are coerced into a common parent. Then, their least common multiple in that parent is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> lcm(Integer(97), Integer(100))
+9700
+>>> LCM(Integer(97), Integer(100))
+9700
+>>> LCM(Integer(0), Integer(2))
+0
+>>> LCM(-Integer(3), -Integer(5))
+15
+>>> LCM([Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)])
+60
+>>> v = LCM(range(Integer(1), Integer(10000)))   # *very* fast!
+>>> len(str(v))
+4349

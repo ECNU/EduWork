@@ -1,0 +1,725 @@
+Tate algebras
+
+Let \(K\) be a finite extension of \(\Bold{Q}_p\) for some prime number \(p\) and let \((v_1, \dots, v_n)\) be a tuple of real numbers.
+
+The associated Tate algebra consists of series of the form
+
+\[\sum_{i_1,\dots,i_n \in \NN} a_{i_1,\dots,i_n} x_1^{i_1} \cdots x_n^{i_n}\]
+for which the quantity
+
+\[\operatorname{val}(a_{i_1,\dots,i_n}) - (v_1 i_1 + \cdots + v_n i_n)\]
+goes to infinity when the multi-index \((i_1,\dots,i_n)\) goes to infinity.
+
+These series converge on the closed disc defined by the inequalities \(\operatorname{val}(x_i) \geq -v_i\) for all \(i \in \{1,\dots,n\}\). The \(v_i\)’s are then the logarithms of the radii of convergence of the series in the above Tate algebra; the will be called the log radii of convergence.
+
+We can create Tate algebras using the constructor sage.rings.tate_algebra.TateAlgebra():
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(2), Integer(5), print_mode='digits')
+>>> A = TateAlgebra(K, names=('x', 'y',)); (x, y,) = A._first_ngens(2); A
+Tate Algebra in x (val >= 0), y (val >= 0)
+ over 2-adic Field with capped relative precision 5
+
+As we observe, the default value for the log radii of convergence is \(0\) (the series then converge on the closed unit disc).
+
+We can specify different log radii using the following syntax:
+
+Python
+>>> from sage.all import *
+>>> B = TateAlgebra(K, log_radii=[Integer(1),Integer(2)], names=('u', 'v',)); (u, v,) = B._first_ngens(2); B
+Tate Algebra in u (val >= -1), v (val >= -2)
+ over 2-adic Field with capped relative precision 5
+
+Note that if we pass in the ring of integers of \(p\)-adic field, the same Tate algebra is returned:
+
+Python
+>>> from sage.all import *
+>>> A1 = TateAlgebra(K.integer_ring(), names=('x', 'y',)); (x, y,) = A1._first_ngens(2); A1
+Tate Algebra in x (val >= 0), y (val >= 0)
+ over 2-adic Field with capped relative precision 5
+>>> A is A1
+True
+
+However the method integer_ring() constructs the integer ring of a Tate algebra, that is the subring consisting of series bounded by \(1\) on the domain of convergence:
+
+Python
+>>> from sage.all import *
+>>> Ao = A.integer_ring(); Ao
+Integer ring of the Tate Algebra in x (val >= 0), y (val >= 0)
+ over 2-adic Field with capped relative precision 5
+
+Now we can build elements:
+
+Python
+>>> from sage.all import *
+>>> f = Integer(5) + Integer(2)*x*y**Integer(3) + Integer(4)*x**Integer(2)*y**Integer(2); f
+...00101 + ...000010*x*y^3 + ...0000100*x^2*y^2
+>>> g = x**Integer(3)*y + Integer(2)*x*y; g
+...00001*x^3*y + ...000010*x*y
+
+and perform all usual arithmetic operations on them:
+
+Python
+>>> from sage.all import *
+>>> f + g
+...00001*x^3*y + ...00101 + ...000010*x*y^3 + ...000010*x*y + ...0000100*x^2*y^2
+>>> f * g
+...00101*x^3*y + ...000010*x^4*y^4 + ...001010*x*y
+ + ...0000100*x^5*y^3 + ...0000100*x^2*y^4 + ...00001000*x^3*y^3
+
+An element in the integer ring is invertible if and only if its reduction modulo \(p\) is a nonzero constant. In our example, \(f\) is invertible (its reduction modulo \(2\) is \(1\)) but \(g\) is not:
+
+Python
+>>> from sage.all import *
+>>> f.inverse_of_unit()
+...01101 + ...01110*x*y^3 + ...10100*x^2*y^6 + ... + O(2^5 * <x, y>)
+>>> g.inverse_of_unit()
+Traceback (most recent call last):
+...
+ValueError: this series in not invertible
+
+The notation \(O(2^5)\) in the result above hides a series which lies in \(2^5\) times the integer ring of \(A\), that is a series which is bounded by \(|2^5|\) (\(2\)-adic norm) on the domain of convergence.
+
+We can also evaluate series in a point of the domain of convergence (in the base field or in an extension):
+
+Python
+>>> from sage.all import *
+>>> L = Qq(Integer(2)**Integer(3), Integer(5), names=('a',)); (a,) = L._first_ngens(1)
+>>> f(a**Integer(2), Integer(2)*a)
+1 + 2^2 + a*2^4 + O(2^5)
+
+>>> u = polygen(ZZ, 'u')
+>>> L = K.change(print_mode='series').extension(u**Integer(3) - Integer(2), names=('pi',)); (pi,) = L._first_ngens(1)
+>>> g(pi, Integer(2)*pi)
+pi^7 + pi^8 + pi^19 + pi^20 + O(pi^21)
+
+Computations with ideals in Tate algebras are also supported:
+
+Python
+>>> from sage.all import *
+>>> f = Integer(7)*x**Integer(3)*y + Integer(2)*x*y - x*y**Integer(2) - Integer(6)*y**Integer(5)
+>>> g = x*y**Integer(4) + Integer(8)*x**Integer(3) - Integer(3)*y**Integer(3) + Integer(1)
+>>> I = A.ideal([f, g])
+>>> I.groebner_basis()
+[...00001*x^2*y^3 + ...00001*y^4 + ...10001*x^2 + ... + O(2^5 * <x, y>),
+ ...00001*x*y^4 + ...11101*y^3 + ...00001 + ... + O(2^5 * <x, y>),
+ ...00001*y^5 + ...11111*x*y^3 + ...01001*x^2*y + ... + O(2^5 * <x, y>),
+ ...00001*x^3 + ...01001*x*y + ...10110*y^4 + ...01110*x + O(2^5 * <x, y>)]
+
+>>> (x**Integer(2) + Integer(3)*y)*f + Integer(1)/Integer(2)*(x**Integer(3)*y + x*y)*g in I
+True
+
+AUTHORS:
+
+-
+Xavier Caruso, Thibaut Verron (2018-09)
+
+class sage.rings.tate_algebra.TateAlgebraFactory
+Bases: UniqueFactory
+
+Construct a Tate algebra over a \(p\)-adic field.
+
+Given a \(p\)-adic field \(K\), variables \(X_1,\dots,X_k\) and convergence log radii \(v_1, \dots, v_n\) in \(\RR\), the corresponding Tate algebra \(K{X_1,\dots,X_k}\) consists of power series with coefficients \(a_{i_1,\dots,i_n}\) in \(K\) such that
+
+\[\operatorname{val}(a_{i_1,\dots,i_n}) - (i_1 v_1 + \cdots + i_n v_n)\]
+tends to infinity as \(i_1,\dots,i_n\) go towards infinity.
+
+INPUT:
+
+-
+base – a \(p\)-adic ring or field; if a ring is given, the Tate algebra over its fraction field will be constructed
+
+-
+prec – integer or None (default: None); the precision cap. It is used if an exact object must be truncated in order to do an arithmetic operation. If left as None, it will be set to the precision cap of the base field.
+
+-
+log_radii – integer or a list or a tuple of integers (default: 0); the value(s) \(v_i\). If an integer is given, this will be the common value for all \(v_i\).
+
+-
+names – names of the indeterminates
+
+-
+order – the monomial ordering (default: degrevlex) used to break ties when comparing terms with the same coefficient valuation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits'); R
+2-adic Ring with capped relative precision 10
+>>> A = TateAlgebra(R, order='lex', names=('x', 'y',)); (x, y,) = A._first_ngens(2); A
+Tate Algebra in x (val >= 0), y (val >= 0)
+ over 2-adic Field with capped relative precision 10
+
+We observe that the result is the Tate algebra over the fraction field of \(R\) and not \(R\) itself:
+
+Python
+>>> from sage.all import *
+>>> A.base_ring()
+2-adic Field with capped relative precision 10
+>>> A.base_ring() is R.fraction_field()
+True
+
+If we want to construct the ring of integers of the Tate algebra, we must use the method integer_ring():
+
+Python
+>>> from sage.all import *
+>>> Ao = A.integer_ring(); Ao
+Integer ring of the Tate Algebra in x (val >= 0), y (val >= 0)
+ over 2-adic Field with capped relative precision 10
+>>> Ao.base_ring()
+2-adic Ring with capped relative precision 10
+>>> Ao.base_ring() is R
+True
+
+The term ordering is used (in particular) to determine how series are displayed. Terms are compared first according to the valuation of their coefficient, and ties are broken using the monomial ordering:
+
+Python
+>>> from sage.all import *
+>>> A.term_order()
+Lexicographic term order
+>>> f = Integer(2) + y**Integer(5) + x**Integer(2); f
+...0000000001*x^2 + ...0000000001*y^5 + ...00000000010
+>>> B = TateAlgebra(R, names=('x', 'y',)); (x, y,) = B._first_ngens(2); B
+Tate Algebra in x (val >= 0), y (val >= 0) over 2-adic Field with capped relative precision 10
+>>> B.term_order()
+Degree reverse lexicographic term order
+>>> B(f)
+...0000000001*y^5 + ...0000000001*x^2 + ...00000000010
+
+Here are examples of Tate algebra with smaller radii of convergence:
+
+Python
+>>> from sage.all import *
+>>> B = TateAlgebra(R, log_radii=-Integer(1), names=('x', 'y',)); (x, y,) = B._first_ngens(2); B
+Tate Algebra in x (val >= 1), y (val >= 1) over 2-adic Field with capped relative precision 10
+>>> C = TateAlgebra(R, log_radii=[-Integer(1),-Integer(2)], names=('x', 'y',)); (x, y,) = C._first_ngens(2); C
+Tate Algebra in x (val >= 1), y (val >= 2) over 2-adic Field with capped relative precision 10
+
+AUTHORS:
+
+-
+Xavier Caruso, Thibaut Verron (2018-09)
+
+create_key(base, prec=None, log_radii=0, names=None, order='degrevlex')
+Create a key from the input parameters.
+
+INPUT:
+
+-
+base – a \(p\)-adic ring or field
+
+-
+prec – integer or None (default: None)
+
+-
+log_radii – integer or a list or a tuple of integers (default: 0)
+
+-
+names – names of the indeterminates
+
+-
+order – a monomial ordering (default: degrevlex)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> TateAlgebra.create_key(Zp(Integer(2)), names=['x','y'])
+(2-adic Field with capped relative precision 20,
+ 20,
+ (0, 0),
+ ('x', 'y'),
+ Degree reverse lexicographic term order)
+
+create_object(version, key)
+Create an object using the given key.
+
+class sage.rings.tate_algebra.TateAlgebra_generic(field, prec, log_radii, names, order, integral=False)
+Bases: Parent
+
+Initialize the Tate algebra.
+
+absolute_e()
+Return the absolute index of ramification of this Tate algebra.
+
+It is equal to the absolute index of ramification of the field of coefficients.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2))
+>>> A = TateAlgebra(R, names=('u', 'v',)); (u, v,) = A._first_ngens(2)
+>>> A.absolute_e()
+1
+
+>>> R = Zq(Integer(2)**Integer(3), names=('a',)); (a,) = R._first_ngens(1)
+>>> A = TateAlgebra(R, names=('u', 'v',)); (u, v,) = A._first_ngens(2)
+>>> A.absolute_e()
+1
+
+>>> x = polygen(ZZ, 'x')
+>>> S = R.extension(x**Integer(2) - Integer(2), names=('a',)); (a,) = S._first_ngens(1)
+>>> A = TateAlgebra(S, names=('u', 'v',)); (u, v,) = A._first_ngens(2)
+>>> A.absolute_e()
+2
+
+characteristic()
+Return the characteristic of this algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.characteristic()
+0
+
+gen(n=0)
+Return the \(n\)-th generator of this Tate algebra.
+
+INPUT:
+
+-
+n – integer (default: \(0\)); the index of the requested generator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.gen()
+...0000000001*x
+>>> A.gen(Integer(0))
+...0000000001*x
+>>> A.gen(Integer(1))
+...0000000001*y
+>>> A.gen(Integer(2))
+Traceback (most recent call last):
+...
+ValueError: generator not defined
+
+gens()
+Return the generators of this Tate algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.gens()
+(...0000000001*x, ...0000000001*y)
+
+integer_ring()
+Return the ring of integers (consisting of series bounded by 1 in the domain of convergence) of this Tate algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> Ao = A.integer_ring()
+>>> Ao
+Integer ring of the Tate Algebra in x (val >= 0), y (val >= 0) over 2-adic Field with capped relative precision 10
+
+>>> x in Ao
+True
+>>> x/Integer(2) in Ao
+False
+
+is_integral_domain(proof=True)
+Return True since any Tate algebra is an integral domain.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = TateAlgebra(Zp(Integer(3)), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.is_integral_domain()
+True
+
+log_radii()
+Return the list of the log-radii of convergence radii defining this Tate algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.log_radii()
+(0, 0)
+
+>>> B = TateAlgebra(R, log_radii=Integer(1), names=('x', 'y',)); (x, y,) = B._first_ngens(2)
+>>> B.log_radii()
+(1, 1)
+
+>>> C = TateAlgebra(R, log_radii=(Integer(1),-Integer(1)), names=('x', 'y',)); (x, y,) = C._first_ngens(2)
+>>> C.log_radii()
+(1, -1)
+
+monoid_of_terms()
+Return the monoid of terms of this Tate algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.monoid_of_terms()
+Monoid of terms in x (val >= 0), y (val >= 0) over 2-adic Field with capped relative precision 10
+
+ngens()
+Return the number of generators of this algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.ngens()
+2
+
+precision_cap()
+Return the precision cap of this Tate algebra.
+
+Note
+
+The precision cap is the truncation precision used for arithmetic operations computed by successive approximations (as inversion).
+
+EXAMPLES:
+
+By default the precision cap is the precision cap of the field of coefficients:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.precision_cap()
+10
+
+But it could be different (either smaller or larger) if we ask to:
+
+Python
+>>> from sage.all import *
+>>> A = TateAlgebra(R, prec=Integer(5), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.precision_cap()
+5
+
+>>> A = TateAlgebra(R, prec=Integer(20), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.precision_cap()
+20
+
+prime()
+Return the prime, that is the characteristic of the residue field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(3))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.prime()
+3
+
+random_element(degree=2, terms=5, integral=False, prec=None)
+Return a random element of this Tate algebra.
+
+INPUT:
+
+-
+degree – integer (default: 2); an upper bound on the total degree of the result
+
+-
+terms – integer (default: 5); the maximal number of terms of the result
+
+-
+integral – boolean (default: False); if True the result will be in the ring of integers
+
+-
+prec – (optional) an integer, the precision of the result
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), prec=Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.random_element()  # random
+(...00101000.01)*y + ...1111011111*x^2 + ...0010010001*x*y
+  + ...110000011 + ...010100100*y^2
+
+>>> A.random_element(degree=Integer(5), terms=Integer(3))  # random
+(...0101100.01)*x^2*y + (...01000011.11)*y^2 + ...00111011*x*y
+
+>>> A.random_element(integral=True)  # random
+...0001111101*x + ...1101110101 + ...00010010110*y
+ + ...101110001100*x*y + ...000001100100*y^2
+
+Note that if we are already working on the ring of integers, specifying integral=False has no effect:
+
+Python
+>>> from sage.all import *
+>>> Ao = A.integer_ring()
+>>> f = Ao.random_element(integral=False); f  # random
+...1100111011*x^2 + ...1110100101*x + ...1100001101*y
+ + ...1110110001 + ...01011010110*y^2
+>>> f in Ao
+True
+
+When the log radii are negative, integral series may have non integral coefficients:
+
+Python
+>>> from sage.all import *
+>>> B = TateAlgebra(R, log_radii=[-Integer(1),-Integer(2)], names=('x', 'y',)); (x, y,) = B._first_ngens(2)
+>>> B.random_element(integral=True)  # random
+(...1111111.001)*x*y + (...111000101.1)*x + (...11010111.01)*y^2
+ + ...0010011011*y + ...0010100011000
+
+some_elements()
+Return a list of elements in this Tate algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.some_elements()
+[0,
+ ...00000000010,
+ ...0000000001*x,
+ ...0000000001*y,
+ ...00000000010*x*y,
+ ...00000000100,
+ ...0000000001*x + ...00000000010,
+ ...0000000001*y + ...00000000010,
+ ...00000000010*x*y + ...00000000010,
+ ...0000000010*x,
+ ...0000000001*x + ...0000000001*y,
+ ...0000000001*x + ...00000000010*x*y,
+ ...0000000010*y,
+ ...0000000001*y + ...00000000010*x*y,
+ ...00000000100*x*y]
+
+term_order()
+Return the monomial order used in this algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.term_order()
+Degree reverse lexicographic term order
+
+>>> A = TateAlgebra(R, order='lex', names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.term_order()
+Lexicographic term order
+
+variable_names()
+Return the names of the variables of this algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> A.variable_names()
+('x', 'y')
+
+class sage.rings.tate_algebra.TateTermMonoid(A)
+Bases: Monoid_class, UniqueRepresentation
+
+A base class for Tate algebra terms.
+
+A term in a Tate algebra \(K\{X_1,\dots,X_n\}\) (resp. in its ring of integers) is a monomial in this ring.
+
+Those terms form a pre-ordered monoid, with term multiplication and the term order of the parent Tate algebra.
+
+Element
+alias of TateAlgebraTerm
+
+algebra_of_series()
+Return the Tate algebra corresponding to this Tate term monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.algebra_of_series()
+Tate Algebra in x (val >= 0), y (val >= 0) over 2-adic Field with capped relative precision 10
+>>> T.algebra_of_series() is A
+True
+
+base_ring()
+Return the base ring of this Tate term monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.base_ring()
+2-adic Field with capped relative precision 10
+
+We observe that the base field is not R but its fraction field:
+
+Python
+>>> from sage.all import *
+>>> T.base_ring() is R
+False
+>>> T.base_ring() is R.fraction_field()
+True
+
+If we really want to create an integral Tate algebra, we have to invoke the method integer_ring():
+
+Python
+>>> from sage.all import *
+>>> Ao = A.integer_ring(); Ao
+Integer ring of the Tate Algebra in x (val >= 0), y (val >= 0) over 2-adic Field with capped relative precision 10
+>>> Ao.base_ring()
+2-adic Ring with capped relative precision 10
+>>> Ao.base_ring() is R
+True
+
+gen(n=0)
+Return the \(n\)-th generator of this monoid of terms.
+
+INPUT:
+
+-
+n – integer (default: \(0\)); the index of the requested generator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.gen()
+...0000000001*x
+>>> T.gen(Integer(0))
+...0000000001*x
+>>> T.gen(Integer(1))
+...0000000001*y
+>>> T.gen(Integer(2))
+Traceback (most recent call last):
+...
+ValueError: generator not defined
+
+gens()
+Return the generators of this monoid of terms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.gens()
+(...0000000001*x, ...0000000001*y)
+
+log_radii()
+Return the log radii of convergence of this Tate term monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.log_radii()
+(0, 0)
+
+>>> B = TateAlgebra(R, log_radii=[Integer(1),Integer(2)], names=('x', 'y',)); (x, y,) = B._first_ngens(2)
+>>> B.monoid_of_terms().log_radii()
+(1, 2)
+
+ngens()
+Return the number of variables in the Tate term monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.ngens()
+2
+
+prime()
+Return the prime, that is the characteristic of the residue field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(3))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.prime()
+3
+
+some_elements()
+Return a list of elements in this monoid of terms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10), print_mode='digits')
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.some_elements()
+[...00000000010, ...0000000001*x, ...0000000001*y, ...00000000010*x*y]
+
+term_order()
+Return the term order on this Tate term monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.term_order()  # default term order is grevlex
+Degree reverse lexicographic term order
+
+>>> A = TateAlgebra(R, order='lex', names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.term_order()
+Lexicographic term order
+
+variable_names()
+Return the names of the variables of this Tate term monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(2), Integer(10))
+>>> A = TateAlgebra(R, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> T = A.monoid_of_terms()
+>>> T.variable_names()
+('x', 'y')

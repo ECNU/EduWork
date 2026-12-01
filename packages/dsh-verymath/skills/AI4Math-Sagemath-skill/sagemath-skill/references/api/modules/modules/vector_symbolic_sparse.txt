@@ -1,0 +1,69 @@
+Sparse vectors over the symbolic ring
+
+Implements vectors over the symbolic ring.
+
+AUTHORS:
+
+-
+Robert Bradshaw (2011-05-25): Added more element-wise simplification methods
+
+-
+Joris Vankerschaver (2011-05-15): Initial version
+
+-
+Dima Pasechnik (2023-06-04): cloning from the dense case
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x, y = var('x, y')
+>>> u = vector([sin(x)**Integer(2) + cos(x)**Integer(2), log(Integer(2)*y) + log(Integer(3)*y)], sparse=True); u
+(cos(x)^2 + sin(x)^2, log(3*y) + log(2*y))
+>>> type(u)
+<class 'sage.modules.free_module.FreeModule_ambient_field_with_category.element_class'>
+>>> u.simplify_full()
+(1, log(3*y) + log(2*y))
+
+class sage.modules.vector_symbolic_sparse.Vector_symbolic_sparse
+Bases: FreeModuleElement_generic_sparse
+
+canonicalize_radical(*args, **kwds)
+alias of apply().
+
+simplify(*args, **kwds)
+alias of apply().
+
+simplify_factorial(*args, **kwds)
+alias of apply().
+
+simplify_full(*args, **kwds)
+alias of apply().
+
+simplify_log(*args, **kwds)
+alias of apply().
+
+simplify_rational(*args, **kwds)
+alias of apply().
+
+simplify_trig(*args, **kwds)
+alias of apply().
+
+trig_expand(*args, **kwds)
+alias of apply().
+
+trig_reduce(*args, **kwds)
+alias of apply().
+
+sage.modules.vector_symbolic_sparse.apply_map(phi)
+Return a function that applies phi to its argument.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.vector_symbolic_sparse import apply_map
+>>> v = vector([Integer(1),Integer(2),Integer(3)], sparse=True)
+>>> f = apply_map(lambda x: x+Integer(1))
+>>> f(v)
+(2, 3, 4)

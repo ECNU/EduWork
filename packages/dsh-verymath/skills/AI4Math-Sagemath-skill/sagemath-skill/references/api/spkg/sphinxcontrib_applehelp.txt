@@ -1,0 +1,58 @@
+sphinxcontrib_applehelp: Sphinx extension which outputs Apple help book
+
+Description
+
+Sphinx extension which outputs Apple help book
+
+License
+
+BSD
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+2.0.0
+
+version_requirements.txt:
+
+sphinxcontrib_applehelp >=1.0.2
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-sphinxcontrib-applehelp
+
+conda-forge
+$ conda install sphinxcontrib-applehelp
+
+FreeBSD
+$ sudo pkg install textproc/py-sphinxcontrib-applehelp
+
+Gentoo Linux
+$ sudo emerge dev-python/sphinxcontrib-applehelp
+
+MacPorts
+$ sudo port install py-sphinxcontrib-applehelp
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-sphinxcontrib-applehelp
+
+Void Linux
+$ sudo xbps-install python3-sphinxcontrib-applehelp
+
+See https://repology.org/project/python:sphinxcontrib-applehelp/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

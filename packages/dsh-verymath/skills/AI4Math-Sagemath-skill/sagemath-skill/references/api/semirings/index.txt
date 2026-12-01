@@ -1,0 +1,19 @@
+Standard Semirings
+
+- Non Negative Integer Semiring
+- Tropical Semirings
+- Univariate Tropical Polynomials
+- Multivariate Tropical Polynomials
+- Matrices over tropical semirings
+- Tropical Varieties
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

@@ -1,0 +1,113 @@
+Elements of Hecke modules
+
+AUTHORS:
+
+-
+William Stein
+
+class sage.modular.hecke.element.HeckeModuleElement(parent, x=None)
+Bases: ModuleElement
+
+Element of a Hecke module.
+
+ambient_module()
+Return the ambient Hecke module that contains this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> BrandtModule(Integer(37))([Integer(0),Integer(1),-Integer(1)]).ambient_module()
+Brandt module of dimension 3 of level 37 of weight 2 over Rational Field
+
+element()
+Return underlying vector space element that defines this Hecke module element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> z = BrandtModule(Integer(37))([Integer(0),Integer(1),-Integer(1)]).element(); z
+(0, 1, -1)
+>>> type(z)
+<class 'sage.modules.vector_rational_dense.Vector_rational_dense'>
+
+is_cuspidal()
+Return True if this element is cuspidal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = ModularForms(Integer(2), Integer(22)); M.gen(0).is_cuspidal()
+True
+>>> (M.gen(0) + M.gen(4)).is_cuspidal()
+False
+>>> EllipticCurve('37a1').newform().is_cuspidal()
+True
+
+It works for modular symbols too:
+
+Python
+>>> from sage.all import *
+>>> M = ModularSymbols(Integer(19),Integer(2))
+>>> M.gen(0).is_cuspidal()
+False
+>>> M.gen(1).is_cuspidal()
+True
+
+is_eisenstein()
+Return True if this element is Eisenstein.
+
+This makes sense for both modular forms and modular symbols.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CuspForms(Integer(2),Integer(8)).gen(0).is_eisenstein()
+False
+>>> M = ModularForms(Integer(2),Integer(8));(M.gen(0)  + M.gen(1)).is_eisenstein()
+False
+>>> M.gen(1).is_eisenstein()
+True
+>>> ModularSymbols(Integer(19),Integer(4)).gen(0).is_eisenstein()
+False
+>>> EllipticCurve('37a1').newform().element().is_eisenstein()
+False
+
+is_new(p=None)
+Return True if this element is \(p\)-new.
+
+If \(p\) is None, return True if the element is new.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CuspForms(Integer(22), Integer(2)).gen(0).is_new(Integer(2))
+False
+>>> CuspForms(Integer(22), Integer(2)).gen(0).is_new(Integer(11))
+True
+>>> CuspForms(Integer(22), Integer(2)).gen(0).is_new()
+False
+
+is_old(p=None)
+Return True if this element is \(p\)-old.
+
+If \(p\) is None, return True if the element is old.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CuspForms(Integer(22), Integer(2)).gen(0).is_old(Integer(11))
+False
+>>> CuspForms(Integer(22), Integer(2)).gen(0).is_old(Integer(2))
+True
+>>> CuspForms(Integer(22), Integer(2)).gen(0).is_old()
+True
+>>> EisensteinForms(Integer(144), Integer(2)).gen(1).is_old()  # long time (3s on sage.math, 2011)
+False
+>>> EisensteinForms(Integer(144), Integer(2)).gen(1).is_old(Integer(2)) # not implemented
+False

@@ -1,0 +1,208 @@
+Generic data structures and algorithms for rings
+
+AUTHORS:
+
+-
+Lorenz Panny (2022): ProductTree, prod_with_derivative()
+
+class sage.rings.generic.ProductTree(leaves)
+Bases: object
+
+A simple binary product tree, i.e., a tree of ring elements in which every node equals the product of its children. (In particular, the root equals the product of all leaves.)
+
+Product trees are a very useful building block for fast computer algebra. For example, a quasilinear-time Discrete Fourier Transform (the famous Fast Fourier Transform) can be implemented as follows using the remainders() method of this class:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import ProductTree
+>>> F = GF(Integer(65537))
+>>> a = F(Integer(1111))
+>>> assert a.multiplicative_order() == Integer(1024)
+>>> R = F['x']; (x,) = R._first_ngens(1)
+>>> ms = [x - a**i for i in range(Integer(1024))]               # roots of unity
+>>> ys = [F.random_element() for _ in range(Integer(1024))]    # input vector
+>>> tree = ProductTree(ms)
+>>> zs = tree.remainders(R(ys))                       # compute FFT!
+>>> zs == [R(ys) % m for m in ms]
+True
+
+Similarly, the interpolation() method can be used to implement the inverse Fast Fourier Transform:
+
+Python
+>>> from sage.all import *
+>>> tree.interpolation(zs).padded_list(len(ys)) == ys                         # needs sage.rings.finite_rings
+True
+
+This class encodes the tree as layers: Layer \(0\) is just a tuple of the leaves. Layer \(i+1\) is obtained from layer \(i\) by replacing each pair of two adjacent elements by their product, starting from the left. (If the length is odd, the unpaired element at the end is simply copied as is.) This iteration stops as soon as it yields a layer containing only a single element (the root).
+
+Note
+
+Use this class if you need the remainders() method. To compute just the product, prod() is likely faster.
+
+INPUT:
+
+-
+leaves – an iterable of elements in a common ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import ProductTree
+>>> R = GF(Integer(101))['x']; (x,) = R._first_ngens(1)
+>>> vs = [x - i for i in range(Integer(1),Integer(10))]
+>>> tree = ProductTree(vs)
+>>> tree.root()
+x^9 + 56*x^8 + 62*x^7 + 44*x^6 + 47*x^5 + 42*x^4 + 15*x^3 + 11*x^2 + 12*x + 13
+>>> tree.remainders(x**Integer(7) + x + Integer(1))
+[3, 30, 70, 27, 58, 72, 98, 98, 23]
+>>> tree.remainders(x**Integer(100))
+[1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+Python
+>>> from sage.all import *
+>>> vs = prime_range(Integer(100))
+>>> tree = ProductTree(vs)
+>>> tree.root().factor()
+2 * 3 * 5 * 7 * 11 * 13 * 17 * 19 * 23 * 29 * 31 * 37 * 41 * 43 * 47 * 53 * 59 * 61 * 67 * 71 * 73 * 79 * 83 * 89 * 97
+>>> tree.remainders(Integer(3599))
+[1, 2, 4, 1, 2, 11, 12, 8, 11, 3, 3, 10, 32, 30, 27, 48, 0, 0, 48, 49, 22, 44, 30, 39, 10]
+
+We can access the individual layers of the tree:
+
+Python
+>>> from sage.all import *
+>>> tree.layers                                                               # needs sage.libs.pari
+[(2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97),
+ (6, 35, 143, 323, 667, 1147, 1763, 2491, 3599, 4757, 5767, 7387, 97),
+ (210, 46189, 765049, 4391633, 17120443, 42600829, 97),
+ (9699690, 3359814435017, 729345064647247, 97),
+ (32589158477190044730, 70746471270782959),
+ (2305567963945518424753102147331756070,)]
+
+interpolation(xs)
+Given a sequence xs of values, one per leaf, return a single element \(x\) which is congruent to the \(i\)th value in xs modulo the \(i\)th leaf, for all \(i\).
+
+This is an explicit version of the Chinese remainder theorem; see also CRT(). Using this product tree is faster for repeated calls since the required CRT bases are cached after the first run.
+
+The base ring must support the xgcd() function for this method to work.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import ProductTree
+>>> vs = prime_range(Integer(100))
+>>> tree = ProductTree(vs)
+>>> tree.interpolation([Integer(1), Integer(1), Integer(2), Integer(1), Integer(9), Integer(1), Integer(7), Integer(15), Integer(8), Integer(20), Integer(15), Integer(6), Integer(27), Integer(11), Integer(2), Integer(6), Integer(0), Integer(25), Integer(49), Integer(5), Integer(51), Integer(4), Integer(19), Integer(74), Integer(13)])
+1085749272377676749812331719267
+
+This method is faster than CRT() for repeated calls with the same moduli:
+
+Python
+>>> from sage.all import *
+>>> vs = prime_range(Integer(1000),Integer(2000))
+>>> rs = lambda: [randrange(Integer(1),Integer(100)) for _ in vs]
+>>> tree = ProductTree(vs)
+>>> %timeit CRT(rs(), vs)             # not tested
+372 µs ± 3.34 µs per loop (mean ± std. dev. of 7 runs, 1,000 loops each)
+>>> %timeit tree.interpolation(rs())  # not tested
+146 µs ± 479 ns per loop (mean ± std. dev. of 7 runs, 10,000 loops each)
+
+leaves()
+Return a tuple containing the leaves of this product tree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import ProductTree
+>>> R = GF(Integer(101))['x']; (x,) = R._first_ngens(1)
+>>> vs = [x - i for i in range(Integer(1),Integer(10))]
+>>> tree = ProductTree(vs)
+>>> tree.leaves()
+(x + 100, x + 99, x + 98, ..., x + 93, x + 92)
+>>> tree.leaves() == tuple(vs)
+True
+
+remainders(x)
+Given a value \(x\), return a list of all remainders of \(x\) modulo the leaves of this product tree.
+
+The base ring must support the % operator for this method to work.
+
+INPUT:
+
+-
+x – an element of the base ring of this product tree
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import ProductTree
+>>> vs = prime_range(Integer(100))
+>>> tree = ProductTree(vs)
+>>> n = Integer(1085749272377676749812331719267)
+>>> tree.remainders(n)
+[1, 1, 2, 1, 9, 1, 7, 15, 8, 20, 15, 6, 27, 11, 2, 6, 0, 25, 49, 5, 51, 4, 19, 74, 13]
+>>> [n % v for v in vs]
+[1, 1, 2, 1, 9, 1, 7, 15, 8, 20, 15, 6, 27, 11, 2, 6, 0, 25, 49, 5, 51, 4, 19, 74, 13]
+
+root()
+Return the value at the root of this product tree (i.e., the product of all leaves).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import ProductTree
+>>> R = GF(Integer(101))['x']; (x,) = R._first_ngens(1)
+>>> vs = [x - i for i in range(Integer(1),Integer(10))]
+>>> tree = ProductTree(vs)
+>>> tree.root()
+x^9 + 56*x^8 + 62*x^7 + 44*x^6 + 47*x^5 + 42*x^4 + 15*x^3 + 11*x^2 + 12*x + 13
+>>> tree.root() == prod(vs)
+True
+
+sage.rings.generic.prod_with_derivative(pairs)
+Given an iterable of pairs \((f, \partial f)\) of ring elements, return the pair \((\prod f, \partial \prod f)\), assuming \(\partial\) is an operator obeying the standard product rule.
+
+This function is entirely algebraic, hence still works when the elements \(f\) and \(\partial f\) are all passed through some ring homomorphism first. One particularly useful instance of this is evaluating the derivative of a product of polynomials at a point without fully expanding the product; see the second example below.
+
+INPUT:
+
+-
+pairs – an iterable of tuples \((f, \partial f)\) of elements of a common ring
+
+ALGORITHM: Repeated application of the product rule.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.generic import prod_with_derivative
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> fs = [x**Integer(2) + Integer(2)*x + Integer(3), Integer(4)*x + Integer(5), Integer(6)*x**Integer(7) + Integer(8)*x + Integer(9)]
+>>> prod(fs)
+24*x^10 + 78*x^9 + 132*x^8 + 90*x^7 + 32*x^4 + 140*x^3 + 293*x^2 + 318*x + 135
+>>> prod(fs).derivative()
+240*x^9 + 702*x^8 + 1056*x^7 + 630*x^6 + 128*x^3 + 420*x^2 + 586*x + 318
+>>> F, dF = prod_with_derivative((f, f.derivative()) for f in fs)
+>>> F
+24*x^10 + 78*x^9 + 132*x^8 + 90*x^7 + 32*x^4 + 140*x^3 + 293*x^2 + 318*x + 135
+>>> dF
+240*x^9 + 702*x^8 + 1056*x^7 + 630*x^6 + 128*x^3 + 420*x^2 + 586*x + 318
+
+The main reason for this function to exist is that it allows us to evaluate the derivative of a product of polynomials at a point \(\alpha\) without ever fully expanding the product as a polynomial:
+
+Python
+>>> from sage.all import *
+>>> alpha = Integer(42)
+>>> F(alpha)
+442943981574522759
+>>> dF(alpha)
+104645261461514994
+>>> us = [f(alpha) for f in fs]
+>>> vs = [f.derivative()(alpha) for f in fs]
+>>> prod_with_derivative(zip(us, vs))
+(442943981574522759, 104645261461514994)

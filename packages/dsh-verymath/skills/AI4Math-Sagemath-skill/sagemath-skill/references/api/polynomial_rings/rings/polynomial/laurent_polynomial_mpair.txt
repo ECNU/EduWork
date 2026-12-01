@@ -1,0 +1,723 @@
+Elements of multivariate Laurent polynomial rings
+
+class sage.rings.polynomial.laurent_polynomial_mpair.LaurentPolynomial_mpair
+Bases: LaurentPolynomial
+
+Multivariate Laurent polynomials.
+
+coefficient(mon)
+Return the coefficient of mon in self, where mon must have the same parent as self.
+
+The coefficient is defined as follows. If \(f\) is this polynomial, then the coefficient \(c_m\) is sum:
+
+\[c_m := \sum_T \frac{T}{m}\]
+where the sum is over terms \(T\) in \(f\) that are exactly divisible by \(m\).
+
+A monomial \(m(x,y)\) ‘exactly divides’ \(f(x,y)\) if \(m(x,y) | f(x,y)\) and neither \(x \cdot m(x,y)\) nor \(y \cdot m(x,y)\) divides \(f(x,y)\).
+
+INPUT:
+
+-
+mon – a monomial
+
+OUTPUT: element of the parent of self
+
+Note
+
+To get the constant coefficient, call constant_coefficient().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+
+The coefficient returned is an element of the parent of self; in this case, P.
+
+Python
+>>> from sage.all import *
+>>> f = Integer(2) * x * y
+>>> c = f.coefficient(x*y); c
+2
+>>> c.parent()
+Multivariate Laurent Polynomial Ring in x, y over Rational Field
+
+>>> P = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> f = (y**Integer(2) - x**Integer(9) - Integer(7)*x*y**Integer(2) + Integer(5)*x*y)*x**-Integer(3); f
+-x^6 - 7*x^-2*y^2 + 5*x^-2*y + x^-3*y^2
+>>> f.coefficient(y)
+5*x^-2
+>>> f.coefficient(y**Integer(2))
+-7*x^-2 + x^-3
+>>> f.coefficient(x*y)
+0
+>>> f.coefficient(x**-Integer(2))
+-7*y^2 + 5*y
+>>> f.coefficient(x**-Integer(2)*y**Integer(2))
+-7
+>>> f.coefficient(Integer(1))
+-x^6 - 7*x^-2*y^2 + 5*x^-2*y + x^-3*y^2
+
+coefficients()
+Return the nonzero coefficients of self in a list.
+
+The returned list is decreasingly ordered by the term ordering of self.parent().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, order='degrevlex', names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.coefficients()
+[4, 3, 2, 1]
+>>> L = LaurentPolynomialRing(QQ,order='lex', names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.coefficients()
+[4, 1, 2, 3]
+
+constant_coefficient()
+Return the constant coefficient of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> f = (y**Integer(2) - x**Integer(9) - Integer(7)*x*y**Integer(2) + Integer(5)*x*y)*x**-Integer(3); f
+-x^6 - 7*x^-2*y^2 + 5*x^-2*y + x^-3*y^2
+>>> f.constant_coefficient()
+0
+>>> f = (x**Integer(3) + Integer(2)*x**-Integer(2)*y+y**Integer(3))*y**-Integer(3); f
+x^3*y^-3 + 1 + 2*x^-2*y^-2
+>>> f.constant_coefficient()
+1
+
+degree(x=None)
+Return the degree of self.
+
+INPUT:
+
+-
+x – (default: None) a generator of the parent ring
+
+OUTPUT:
+
+If x is None, return the total degree of self. If x is a given generator of the parent ring, the output is the maximum degree of x in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.degree()
+6
+>>> f.degree(x)
+7
+>>> f.degree(y)
+1
+>>> f.degree(z)
+0
+
+The zero polynomial is defined to have degree \(-\infty\):
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> R.zero().degree()
+-Infinity
+>>> R.zero().degree(x)
+-Infinity
+>>> R.zero().degree(x) == R.zero().degree(y) == R.zero().degree(z)
+True
+
+derivative(*args)
+The formal derivative of this Laurent polynomial, with respect to variables supplied in args.
+
+Multiple variables and iteration counts may be supplied; see documentation for the global derivative() function for more details.
+
+See also
+
+_derivative()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ,'x, y')
+>>> x, y = R.gens()
+>>> t = x**Integer(4)*y + x*y + y + x**(-Integer(1)) + y**(-Integer(3))
+>>> t.derivative(x, x)
+12*x^2*y + 2*x^-3
+>>> t.derivative(y, Integer(2))
+12*y^-5
+
+dict()
+alias of monomial_coefficients().
+
+diff(*args)
+alias of derivative().
+
+differentiate(*args)
+alias of derivative().
+
+divides(other)
+Check if self divides other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f1 = x**-Integer(2)*y**Integer(3) - Integer(9) - Integer(1)/Integer(14)*x**-Integer(1)*y - Integer(1)/Integer(3)*x**-Integer(1)
+>>> h = Integer(3)*x**-Integer(1) - Integer(3)*x**-Integer(2)*y - Integer(1)/Integer(2)*x**-Integer(3)*y**Integer(2) - x**-Integer(3)*y + x**-Integer(3)
+>>> f2 = f1 * h
+>>> f3 = f2 + x * y
+>>> f1.divides(f2)
+True
+>>> f1.divides(f3)
+False
+>>> f1.divides(Integer(3))
+False
+
+Zero is divisible by everything, and only zero is divisible by zero:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> x.divides(R(Integer(0)))
+True
+>>> R(Integer(0)).divides(x)
+False
+>>> R(Integer(0)).divides(R(Integer(0)))
+True
+
+Monomials divide when the exponents allow:
+
+Python
+>>> from sage.all import *
+>>> (x*y**-Integer(1)).divides(x**Integer(2)*y**-Integer(2))
+True
+>>> (x**Integer(2)).divides(x)
+True
+
+exponents()
+Return a list of the exponents of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('w', 'z',)); (w, z,) = L._first_ngens(2)
+>>> a = w**Integer(2)*z**-Integer(1) + Integer(3); a
+w^2*z^-1 + 3
+>>> e = a.exponents()
+>>> e.sort(); e
+[(0, 0), (2, -1)]
+
+factor()
+Return a Laurent monomial (the unit part of the factorization) and a factored multi-polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.factor()
+(x^3*y^-7*z^-2) * (4*x^4*y^7*z + 3*y^8*z^2 + 2*x*y^7 + x^3*z^2)
+
+has_any_inverse()
+Return True if self contains any monomials with a negative exponent, False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.has_any_inverse()
+True
+>>> g = x**Integer(2) + y**Integer(2)
+>>> g.has_any_inverse()
+False
+
+has_inverse_of(i)
+INPUT:
+
+-
+i – the index of a generator of self.parent()
+
+OUTPUT:
+
+Return True if self contains a monomial including the inverse of self.parent().gen(i), False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.has_inverse_of(Integer(0))
+False
+>>> f.has_inverse_of(Integer(1))
+True
+>>> f.has_inverse_of(Integer(2))
+True
+
+is_constant()
+Return whether this Laurent polynomial is constant.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('a', 'b',)); (a, b,) = L._first_ngens(2)
+>>> L(Integer(0)).is_constant()
+True
+>>> L(Integer(42)).is_constant()
+True
+>>> a.is_constant()
+False
+>>> (Integer(1)/b).is_constant()
+False
+
+is_monomial()
+Return True if self is a monomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = LaurentPolynomialRing(QQ, names=('y', 'z',)); (y, z,) = k._first_ngens(2)
+>>> z.is_monomial()
+True
+>>> k(Integer(1)).is_monomial()
+True
+>>> (z+Integer(1)).is_monomial()
+False
+>>> (z**-Integer(2909)).is_monomial()
+True
+>>> (Integer(38)*z**-Integer(2909)).is_monomial()
+False
+
+is_square(root=False)
+Test whether this Laurent polynomial is a square.
+
+INPUT:
+
+-
+root – boolean (default: False); if set to True then return a pair (True,sqrt) with sqrt a square root of this Laurent polynomial when it exists or (False,None)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> p = Integer(1) + x*y + z**-Integer(3)
+>>> (p**Integer(2)).is_square()
+True
+>>> (p**Integer(2)).is_square(root=True)
+(True, x*y + 1 + z^-3)
+
+>>> x.is_square()
+False
+>>> x.is_square(root=True)
+(False, None)
+
+>>> (x**-Integer(4) * (Integer(1) + z)).is_square(root=False)
+False
+>>> (x**-Integer(4) * (Integer(1) + z)).is_square(root=True)
+(False, None)
+
+is_unit()
+Return True if self is a unit.
+
+The ground ring is assumed to be an integral domain.
+
+This means that the Laurent polynomial is a monomial with unit coefficient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> (x*y/Integer(2)).is_unit()
+True
+>>> (x + y).is_unit()
+False
+>>> (L.zero()).is_unit()
+False
+>>> (L.one()).is_unit()
+True
+
+>>> L = LaurentPolynomialRing(ZZ, names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> (Integer(2)*x*y).is_unit()
+False
+
+is_univariate()
+Return True if this is a univariate or constant Laurent polynomial, and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> f = (x**Integer(3) + y**-Integer(3))*z
+>>> f.is_univariate()
+False
+>>> g = f(Integer(1), y, Integer(4))
+>>> g.is_univariate()
+True
+>>> R(Integer(1)).is_univariate()
+True
+
+iterator_exp_coeff()
+Iterate over self as pairs of (ETuple, coefficient).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> f = (y**Integer(2) - x**Integer(9) - Integer(7)*x*y**Integer(3) + Integer(5)*x*y)*x**-Integer(3)
+>>> list(f.iterator_exp_coeff())
+[((6, 0), -1), ((-2, 3), -7), ((-2, 1), 5), ((-3, 2), 1)]
+
+monomial_coefficient(mon)
+Return the coefficient in the base ring of the monomial mon in self, where mon must have the same parent as self.
+
+This function contrasts with the function coefficient() which returns the coefficient of a monomial viewing this polynomial in a polynomial ring over a base ring having fewer variables.
+
+INPUT:
+
+-
+mon – a monomial
+
+See also
+
+For coefficients in a base ring of fewer variables, see coefficient().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> f = (y**Integer(2) - x**Integer(9) - Integer(7)*x*y**Integer(3) + Integer(5)*x*y)*x**-Integer(3)
+>>> f.monomial_coefficient(x**-Integer(2)*y**Integer(3))
+-7
+>>> f.monomial_coefficient(x**Integer(2))
+0
+
+monomial_coefficients()
+Return self represented as a dict.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> sorted(f.monomial_coefficients().items())
+[((3, 1, 0), 3), ((4, 0, -2), 2), ((6, -7, 0), 1), ((7, 0, -1), 4)]
+
+dict is an alias:
+
+Python
+>>> from sage.all import *
+>>> sorted(f.dict().items())
+[((3, 1, 0), 3), ((4, 0, -2), 2), ((6, -7, 0), 1), ((7, 0, -1), 4)]
+
+monomial_reduction()
+Factor self into a polynomial and a monomial.
+
+OUTPUT:
+
+A tuple (p,v) where p is the underlying polynomial and v is a monomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = y / x + x**Integer(2) / y + Integer(3) * x**Integer(4) * y**-Integer(2)
+>>> f.monomial_reduction()
+(3*x^5 + x^3*y + y^3, x^-1*y^-2)
+>>> f = y * x + x**Integer(2) / y + Integer(3) * x**Integer(4) * y**-Integer(2)
+>>> f.monomial_reduction()
+ (3*x^3 + y^3 + x*y, x*y^-2)
+>>> x.monomial_reduction()
+(1, x)
+>>> (y**-Integer(1)).monomial_reduction()
+(1, y^-1)
+
+monomials()
+Return the list of monomials in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> f = (y**Integer(2) - x**Integer(9) - Integer(7)*x*y**Integer(3) + Integer(5)*x*y)*x**-Integer(3)
+>>> sorted(f.monomials())
+[x^-3*y^2, x^-2*y, x^-2*y^3, x^6]
+
+newton_polytope()
+Return the Newton polytope of this Laurent polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = Integer(1) + x*y + y**Integer(2) + Integer(33) * x**-Integer(3)
+>>> P = f.newton_polytope(); P                                            # needs sage.geometry.polyhedron
+A 2-dimensional polyhedron in ZZ^2 defined as the convex hull of 4 vertices
+
+number_of_terms()
+Return the number of nonzero coefficients of self.
+
+Also called weight, hamming weight or sparsity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = x**Integer(3) - y
+>>> f.number_of_terms()
+2
+>>> R(Integer(0)).number_of_terms()
+0
+>>> f = (x+Integer(1)/y)**Integer(100)
+>>> f.number_of_terms()
+101
+
+The method hamming_weight() is an alias:
+
+Python
+>>> from sage.all import *
+>>> f.hamming_weight()
+101
+
+quo_rem(right)
+Divide this Laurent polynomial by right and return a quotient and a remainder.
+
+INPUT:
+
+-
+right – a Laurent polynomial
+
+OUTPUT: a pair of Laurent polynomials
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('s', 't',)); (s, t,) = R._first_ngens(2)
+>>> (s**Integer(2) - t**Integer(2)).quo_rem(s - t)                                            # needs sage.libs.singular
+(s + t, 0)
+>>> (s**-Integer(2) - t**Integer(2)).quo_rem(s - t)                                           # needs sage.libs.singular
+(s + t, -s^2 + s^-2)
+>>> (s**-Integer(2) - t**Integer(2)).quo_rem(s**-Integer(1) - t)                                        # needs sage.libs.singular
+(t + s^-1, 0)
+
+rescale_vars(d, h=None, new_ring=None)
+Rescale variables in a Laurent polynomial.
+
+INPUT:
+
+-
+d – a dict whose keys are the generator indices and values are the coefficients; so a pair (i,v) means \(x_i \mapsto v x_i\)
+
+-
+h – (optional) a map to be applied to coefficients done after rescaling
+
+-
+new_ring – (optional) a new ring to map the result into
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> p = x**-Integer(2)*y + x*y**-Integer(2)
+>>> p.rescale_vars({Integer(0): Integer(2), Integer(1): Integer(3)})
+2/9*x*y^-2 + 3/4*x^-2*y
+>>> F = GF(Integer(2))
+>>> p.rescale_vars({Integer(0): Integer(3), Integer(1): Integer(7)}, new_ring=L.change_ring(F))
+x*y^-2 + x^-2*y
+
+Test for Issue #30331:
+
+Python
+>>> from sage.all import *
+>>> F = CyclotomicField(Integer(3), names=('z',)); (z,) = F._first_ngens(1)# needs sage.rings.number_field
+>>> p.rescale_vars({Integer(0): Integer(2), Integer(1): z}, new_ring=L.change_ring(F))               # needs sage.rings.number_field
+2*z*x*y^-2 + 1/4*z*x^-2*y
+
+subs(in_dict=None, **kwds)
+Substitute some variables in this Laurent polynomial.
+
+Variable/value pairs for the substitution may be given as a dictionary or via keyword-value pairs. If both are present, the latter take precedence.
+
+INPUT:
+
+-
+in_dict – dictionary (optional)
+
+-
+**kwds – keyword arguments
+
+OUTPUT: a Laurent polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = x + Integer(2)*y + Integer(3)*z
+>>> f.subs(x=Integer(1))
+2*y + 3*z + 1
+>>> f.subs(y=Integer(1))
+x + 3*z + 2
+>>> f.subs(z=Integer(1))
+x + 2*y + 3
+>>> f.subs(x=Integer(1), y=Integer(1), z=Integer(1))
+6
+
+>>> f = x**-Integer(1)
+>>> f.subs(x=Integer(2))
+1/2
+>>> f.subs({x: Integer(2)})
+1/2
+
+>>> f = x + Integer(2)*y + Integer(3)*z
+>>> f.subs({x: Integer(1), y: Integer(1), z: Integer(1)})
+6
+>>> f.substitute(x=Integer(1), y=Integer(1), z=Integer(1))
+6
+
+toric_coordinate_change(M, h=None, new_ring=None)
+Apply a matrix to the exponents in a Laurent polynomial.
+
+For efficiency, we implement this directly, rather than as a substitution.
+
+The optional argument h is a map to be applied to coefficients.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> p = Integer(2)*x**Integer(2) + y - x*y
+>>> p.toric_coordinate_change(Matrix([[Integer(1),-Integer(3)], [Integer(1),Integer(1)]]))
+2*x^2*y^2 - x^-2*y^2 + x^-3*y
+>>> F = GF(Integer(2))
+>>> p.toric_coordinate_change(Matrix([[Integer(1),-Integer(3)], [Integer(1),Integer(1)]]),
+...                           new_ring=L.change_ring(F))
+x^-2*y^2 + x^-3*y
+
+toric_substitute(v, v1, a, h=None, new_ring=None)
+Perform a single-variable substitution up to a toric coordinate change.
+
+The optional argument h is a map to be applied to coefficients.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> p = x + y
+>>> p.toric_substitute((Integer(2),Integer(3)), (-Integer(1),Integer(1)), Integer(2))
+1/2*x^3*y^3 + 2*x^-2*y^-2
+>>> F = GF(Integer(5))
+>>> p.toric_substitute((Integer(2),Integer(3)), (-Integer(1),Integer(1)), Integer(2), new_ring=L.change_ring(F))
+3*x^3*y^3 + 2*x^-2*y^-2
+
+univariate_polynomial(R=None)
+Return a univariate polynomial associated to this multivariate polynomial.
+
+INPUT:
+
+-
+R – (default: None) a univariate Laurent polynomial ring
+
+If this polynomial is not in at most one variable, then a ValueError exception is raised. The new polynomial is over the same base ring as the given LaurentPolynomial and in the variable x if no ring R is provided.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = Integer(3)*x**Integer(2) - Integer(2)*y**-Integer(1) + Integer(7)*x**Integer(2)*y**Integer(2) + Integer(5)
+>>> f.univariate_polynomial()
+Traceback (most recent call last):
+...
+TypeError: polynomial must involve at most one variable
+>>> g = f(Integer(10), y); g
+700*y^2 + 305 - 2*y^-1
+>>> h = g.univariate_polynomial(); h
+-2*y^-1 + 305 + 700*y^2
+>>> h.parent()
+Univariate Laurent Polynomial Ring in y over Integer Ring
+>>> g.univariate_polynomial(LaurentPolynomialRing(QQ,'z'))
+-2*z^-1 + 305 + 700*z^2
+
+Here’s an example with a constant multivariate polynomial:
+
+Python
+>>> from sage.all import *
+>>> g = R(Integer(1))
+>>> h = g.univariate_polynomial(); h
+1
+>>> h.parent()
+Univariate Laurent Polynomial Ring in x over Integer Ring
+
+valuation(x=None)
+Return the valuation of self.
+
+If x is None, the returned valuation is the minimal total degree of the monomials occurring in self. Geometrically, this is the order of vanishing of self at the generic point of the blow-up of the point \((0,0,\ldots,0)\).
+
+If x is not None, then it must be a generator. In that case, the minimum degree of that generator occurring in self is returned. Geometrically, this is the order of vanishing of self at the generic point of the curve \(x = 0\).
+
+INPUT:
+
+-
+x – (optional) a generator; if given, return the valuation with respect to this generator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = Integer(2)*x**Integer(2)*y**-Integer(3) - Integer(13)*x**-Integer(1)*y**-Integer(3) + Integer(2)*x**Integer(2)*y**-Integer(5) - Integer(2)*x**-Integer(3)*y**Integer(2)
+>>> f.valuation()
+-4
+>>> f.valuation(x)
+-3
+>>> f.valuation(y)
+-5
+>>> R.zero().valuation()
++Infinity
+
+variables(sort=True)
+Return a tuple of all variables occurring in self.
+
+INPUT:
+
+-
+sort – specifies whether the indices shall be sorted
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LaurentPolynomialRing(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> f = Integer(4)*x**Integer(7)*z**-Integer(1) + Integer(3)*x**Integer(3)*y + Integer(2)*x**Integer(4)*z**-Integer(2) + x**Integer(6)*y**-Integer(7)
+>>> f.variables()
+(z, y, x)
+>>> f.variables(sort=False) #random
+(y, z, x)

@@ -1,0 +1,114 @@
+Counting primes
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> z = sage.functions.prime_pi.PrimePi()
+>>> loads(dumps(z))
+prime_pi
+>>> loads(dumps(z)) == z
+True
+
+AUTHORS:
+
+-
+R. Andrew Ohana (2009): initial version of efficient prime_pi
+
+-
+William Stein (2009): fix plot method
+
+-
+R. Andrew Ohana (2011): complete rewrite, ~5x speedup
+
+-
+Dima Pasechnik (2021): removed buggy cython code, replaced it with calls to primecount/primecountpy spkg
+
+class sage.functions.prime_pi.PrimePi
+Bases: BuiltinFunction
+
+The prime counting function, which counts the number of primes less than or equal to a given value.
+
+INPUT:
+
+-
+x – a real number
+
+-
+prime_bound – (default: 0) a real number \(< 2^{32}\); prime_pi() will make sure to use all the primes up to prime_bound (although, possibly more) in computing prime_pi, this can potentially speedup the time of computation, at a cost to memory usage.
+
+OUTPUT: integer; the number of primes \(\leq\)x
+
+EXAMPLES:
+
+These examples test common inputs:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> prime_pi(Integer(7))
+4
+>>> prime_pi(Integer(100))
+25
+>>> prime_pi(Integer(1000))
+168
+>>> prime_pi(Integer(100000))
+9592
+>>> prime_pi(Integer(500509))
+41581
+
+The following test is to verify that Issue #4670 has been essentially resolved:
+
+Python
+>>> from sage.all import *
+>>> prime_pi(Integer(10)**Integer(10))                                                       # needs sage.symbolic
+455052511
+
+The prime_pi() function also has a special plotting method, so it plots quickly and perfectly as a step function:
+
+Python
+>>> from sage.all import *
+>>> P = plot(prime_pi, Integer(50), Integer(100))                                           # needs sage.plot sage.symbolic
+
+plot(xmin=0, xmax=100, vertical_lines=True, **kwds)
+Draw a plot of the prime counting function from xmin to xmax. All additional arguments are passed on to the line command.
+
+WARNING: we draw the plot of prime_pi as a stairstep function with explicitly drawn vertical lines where the function jumps. Technically there should not be any vertical lines, but they make the graph look much better, so we include them. Use the option vertical_lines=False to turn these off.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> plot(prime_pi, Integer(1), Integer(100))                                                # needs sage.plot sage.symbolic
+Graphics object consisting of 1 graphics primitive
+>>> prime_pi.plot(Integer(1), Integer(51), thickness=Integer(2), vertical_lines=False)               # needs sage.plot sage.symbolic
+Graphics object consisting of 16 graphics primitives
+
+sage.functions.prime_pi.legendre_phi(x, a)
+Legendre’s formula, also known as the partial sieve function, is a useful combinatorial function for computing the prime counting function (the prime_pi method in Sage). It counts the number of positive integers \(\leq\)x that are not divisible by the first a primes.
+
+INPUT:
+
+-
+x – a real number
+
+-
+a – nonnegative integer
+
+OUTPUT: integer; the number of positive integers \(\leq\)x that are not divisible by the first a primes
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> legendre_phi(Integer(100), Integer(0))
+100
+>>> legendre_phi(Integer(29375), Integer(1))
+14688
+>>> legendre_phi(Integer(91753), Integer(5973))
+2893
+>>> legendre_phi(Integer(4215701455), Integer(6450023226))
+1
+
+sage.functions.prime_pi.partial_sieve_function(x, a)
+alias of legendre_phi().

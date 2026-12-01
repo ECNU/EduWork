@@ -1,0 +1,240 @@
+Complete Discrete Valuation Rings (CDVR) and Fields (CDVF)
+
+class sage.categories.complete_discrete_valuation.CompleteDiscreteValuationFields
+Bases: Category_singleton
+
+The category of complete discrete valuation fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zp(Integer(7)) in CompleteDiscreteValuationFields()                                # needs sage.rings.padics
+False
+>>> QQ in CompleteDiscreteValuationFields()
+False
+>>> LaurentSeriesRing(QQ, 'u') in CompleteDiscreteValuationFields()
+True
+>>> Qp(Integer(7)) in CompleteDiscreteValuationFields()                                # needs sage.rings.padics
+True
+>>> TestSuite(CompleteDiscreteValuationFields()).run()
+
+class ElementMethods
+Bases: object
+
+denominator()
+Return the denominator of this element normalized as a power of the uniformizer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> K = Qp(Integer(7))
+>>> x = K(Integer(1)/Integer(21))
+>>> x.denominator()
+7 + O(7^21)
+>>> x = K(Integer(7))
+>>> x.denominator()
+1 + O(7^20)
+
+Note that the denominator lives in the ring of integers:
+
+Python
+>>> from sage.all import *
+>>> x.denominator().parent()                                          # needs sage.rings.padics
+7-adic Ring with capped relative precision 20
+
+When the denominator is indistinguishable from 0 and the precision on the input is \(O(p^n)\), the return value is \(1\) if \(n\) is nonnegative and \(p^(-n)\) otherwise:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> x = K(Integer(0), Integer(5)); x
+O(7^5)
+>>> x.denominator()
+1 + O(7^20)
+>>> x = K(Integer(0), -Integer(5)); x
+O(7^-5)
+>>> x.denominator()
+7^5 + O(7^25)
+
+numerator()
+Return the numerator of this element, normalized in such a way that \(x = x.numerator() / x.denominator()\) always holds true.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> K = Qp(Integer(7), Integer(5))
+>>> x = K(Integer(1)/Integer(21))
+>>> x.numerator()
+5 + 4*7 + 4*7^2 + 4*7^3 + 4*7^4 + O(7^5)
+>>> x == x.numerator() / x.denominator()
+True
+
+Note that the numerator lives in the ring of integers:
+
+Python
+>>> from sage.all import *
+>>> x.numerator().parent()                                            # needs sage.rings.padics
+7-adic Ring with capped relative precision 5
+
+valuation()
+Return the valuation of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(7))                                                         # needs sage.rings.padics
+>>> x = K(Integer(7)); x                                                       # needs sage.rings.padics
+7 + O(7^21)
+>>> x.valuation()                                                     # needs sage.rings.padics
+1
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CompleteDiscreteValuationFields().super_categories()
+[Category of discrete valuation fields]
+
+class sage.categories.complete_discrete_valuation.CompleteDiscreteValuationRings
+Bases: Category_singleton
+
+The category of complete discrete valuation rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zp(Integer(7)) in CompleteDiscreteValuationRings()                                 # needs sage.rings.padics
+True
+>>> QQ in CompleteDiscreteValuationRings()
+False
+>>> QQ[['u']] in CompleteDiscreteValuationRings()
+True
+>>> Qp(Integer(7)) in CompleteDiscreteValuationRings()                                 # needs sage.rings.padics
+False
+>>> TestSuite(CompleteDiscreteValuationRings()).run()
+
+class ElementMethods
+Bases: object
+
+denominator()
+Return the denominator of this element normalized as a power of the uniformizer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> K = Qp(Integer(7))
+>>> x = K(Integer(1)/Integer(21))
+>>> x.denominator()
+7 + O(7^21)
+>>> x = K(Integer(7))
+>>> x.denominator()
+1 + O(7^20)
+
+Note that the denominator lives in the ring of integers:
+
+Python
+>>> from sage.all import *
+>>> x.denominator().parent()                                          # needs sage.rings.padics
+7-adic Ring with capped relative precision 20
+
+When the denominator is indistinguishable from 0 and the precision on the input is \(O(p^n)\), the return value is \(1\) if \(n\) is nonnegative and \(p^(-n)\) otherwise:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> x = K(Integer(0), Integer(5)); x
+O(7^5)
+>>> x.denominator()
+1 + O(7^20)
+>>> x = K(Integer(0), -Integer(5)); x
+O(7^-5)
+>>> x.denominator()
+7^5 + O(7^25)
+
+lift_to_precision(absprec=None)
+Return another element of the same parent with absolute precision at least absprec, congruent to this element modulo the precision of this element.
+
+INPUT:
+
+-
+absprec – integer or None (default: None); the absolute precision of the result. If None, lifts to the maximum precision allowed.
+
+Note
+
+If setting absprec that high would violate the precision cap, raises a precision error. Note that the new digits will not necessarily be zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> R = ZpCA(Integer(17))
+>>> R(-Integer(1), Integer(2)).lift_to_precision(Integer(10))
+16 + 16*17 + O(17^10)
+>>> R(Integer(1), Integer(15)).lift_to_precision(Integer(10))
+1 + O(17^15)
+>>> R(Integer(1), Integer(15)).lift_to_precision(Integer(30))
+Traceback (most recent call last):
+...
+PrecisionError: precision higher than allowed by the precision cap
+>>> (R(-Integer(1), Integer(2)).lift_to_precision().precision_absolute()
+...   == R.precision_cap())
+True
+
+>>> R = Zp(Integer(5)); c = R(Integer(17), Integer(3)); c.lift_to_precision(Integer(8))                   # needs sage.rings.padics
+2 + 3*5 + O(5^8)
+>>> c.lift_to_precision().precision_relative() == R.precision_cap()   # needs sage.rings.padics
+True
+
+numerator()
+Return the numerator of this element, normalized in such a way that \(x = x.numerator() / x.denominator()\) always holds true.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> K = Qp(Integer(7), Integer(5))
+>>> x = K(Integer(1)/Integer(21))
+>>> x.numerator()
+5 + 4*7 + 4*7^2 + 4*7^3 + 4*7^4 + O(7^5)
+>>> x == x.numerator() / x.denominator()
+True
+
+Note that the numerator lives in the ring of integers:
+
+Python
+>>> from sage.all import *
+>>> x.numerator().parent()                                            # needs sage.rings.padics
+7-adic Ring with capped relative precision 5
+
+valuation()
+Return the valuation of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zp(Integer(7))                                                         # needs sage.rings.padics
+>>> x = R(Integer(7)); x                                                       # needs sage.rings.padics
+7 + O(7^21)
+>>> x.valuation()                                                     # needs sage.rings.padics
+1
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CompleteDiscreteValuationRings().super_categories()
+[Category of discrete valuation rings]

@@ -1,0 +1,68 @@
+pytest: Simple powerful testing with Python
+
+Description
+
+Simple powerful testing with Python
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/pytest/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+colorama: Cross-platform colored terminal text
+
+-
+iniconfig: Brain-dead simple config-ini parsing
+
+-
+packaging: Core utilities for Python packages
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+pluggy: Plugin and hook calling mechanisms for python
+
+-
+pygments: Generic syntax highlighter
+
+Version Information
+
+package-version.txt:
+
+9.0.2
+
+version_requirements.txt:
+
+pytest
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pytest
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pytest
+
+MacPorts
+$ sudo port install py-pytest
+
+Void Linux
+$ sudo xbps-install python3-pytest
+
+See https://repology.org/project/python:pytest/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

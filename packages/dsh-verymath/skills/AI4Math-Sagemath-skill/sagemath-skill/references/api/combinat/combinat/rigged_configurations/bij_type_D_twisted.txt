@@ -1,0 +1,78 @@
+Bijection classes for type \(D_{n+1}^{(2)}\)
+
+Part of the (internal) classes which runs the bijection between rigged configurations and KR tableaux of type \(D_{n+1}^{(2)}\).
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2011-04-15): Initial version
+
+class sage.combinat.rigged_configurations.bij_type_D_twisted.KRTToRCBijectionTypeDTwisted(tp_krt)
+Bases: KRTToRCBijectionTypeD, KRTToRCBijectionTypeA2Even
+
+Specific implementation of the bijection from KR tableaux to rigged configurations for type \(D_{n+1}^{(2)}\).
+
+This inherits from type \(C_n^{(1)}\) and \(D_n^{(1)}\) because we use the same methods in some places.
+
+next_state(val)
+Build the next state for type \(D_{n+1}^{(2)}\).
+
+run(verbose=False)
+Run the bijection from a tensor product of KR tableaux to a rigged configuration for type \(D_{n+1}^{(2)}\).
+
+INPUT:
+
+-
+tp_krt – a tensor product of KR tableaux
+
+-
+verbose – (default: False) display each step in the bijection
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KRT = crystals.TensorProductOfKirillovReshetikhinTableaux(['D', Integer(4), Integer(2)], [[Integer(3),Integer(1)]])
+>>> from sage.combinat.rigged_configurations.bij_type_D_twisted import KRTToRCBijectionTypeDTwisted
+>>> KRTToRCBijectionTypeDTwisted(KRT(pathlist=[[-Integer(1),Integer(3),Integer(2)]])).run()
+<BLANKLINE>
+-1[ ]-1
+<BLANKLINE>
+0[ ]0
+<BLANKLINE>
+1[ ]1
+<BLANKLINE>
+
+class sage.combinat.rigged_configurations.bij_type_D_twisted.RCToKRTBijectionTypeDTwisted(RC_element)
+Bases: RCToKRTBijectionTypeD, RCToKRTBijectionTypeA2Even
+
+Specific implementation of the bijection from rigged configurations to tensor products of KR tableaux for type \(D_{n+1}^{(2)}\).
+
+next_state(height)
+Build the next state for type \(D_{n+1}^{(2)}\).
+
+run(verbose=False, build_graph=False)
+Run the bijection from rigged configurations to tensor product of KR tableaux for type \(D_{n+1}^{(2)}\).
+
+INPUT:
+
+-
+verbose – boolean (default: False); display each step in the bijection
+
+-
+build_graph – boolean (default: False); build the graph of each step of the bijection
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RC = RiggedConfigurations(['D', Integer(4), Integer(2)], [[Integer(3), Integer(1)]])
+>>> x = RC(partition_list=[[],[Integer(1)],[Integer(1)]])
+>>> from sage.combinat.rigged_configurations.bij_type_D_twisted import RCToKRTBijectionTypeDTwisted
+>>> RCToKRTBijectionTypeDTwisted(x).run()
+[[1], [3], [-2]]
+>>> bij = RCToKRTBijectionTypeDTwisted(x)
+>>> bij.run(build_graph=True)
+[[1], [3], [-2]]
+>>> bij._graph
+Digraph on 6 vertices

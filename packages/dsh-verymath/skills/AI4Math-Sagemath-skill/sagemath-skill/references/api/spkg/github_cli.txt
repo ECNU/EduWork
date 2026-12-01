@@ -1,0 +1,63 @@
+github_cli: Command-line interface for GitHub
+
+Description
+
+gh is GitHub on the command line. It brings pull requests, issues, and other GitHub concepts to the terminal next to where you are already working with git and your code.
+
+License
+
+MIT
+
+Upstream Contact
+
+https://github.com/cli/cli
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add github-cli
+
+Arch Linux
+$ sudo pacman -S github-cli
+
+conda-forge
+$ conda install gh
+
+Debian/Ubuntu
+$ sudo apt-get install gh
+
+Fedora/Redhat/CentOS
+$ sudo dnf install gh
+
+FreeBSD
+$ sudo pkg install devel/gh
+
+Gentoo Linux
+$ sudo emerge dev-util/github-cli
+
+Homebrew
+$ brew install gh
+
+MacPorts
+$ sudo port install gh
+
+Nixpkgs
+$ nix-env --install gh
+
+openSUSE
+$ sudo zypper install gh
+
+Void Linux
+$ sudo xbps-install github-cli
+
+See https://repology.org/project/github-cli/versions
+
+However, these system packages will not be used for building Sage because spkg-configure.m4 has not been written for this package; see Issue #27330 for more information.

@@ -13,6 +13,12 @@ test('published message editing is initially active and remains an optional nati
   assert.deepEqual(productOptionalBundlePolicy([{ name: edit }], { [edit]: false }), { optionalBundles: [edit], disabledByDefaultBundles: [edit] })
 })
 
+test('VeryMath is opt-in only when its published package is in the product lock', () => {
+  const name = '@eduwork/dsh-verymath'
+  assert.deepEqual(productOptionalBundlePolicy([]), { optionalBundles: [], disabledByDefaultBundles: [] })
+  assert.deepEqual(productOptionalBundlePolicy([{ name }]), { optionalBundles: [name], disabledByDefaultBundles: [name] })
+})
+
 test('only a locked, retained optional package gets an opt-in policy', () => {
   assert.deepEqual(productOptionalBundlePolicy([{ name: '@eduwork/dsh-annotation' }]), { optionalBundles: ['@eduwork/dsh-annotation'], disabledByDefaultBundles: [] })
   const locks = [{ name }], policy = productOptionalBundlePolicy(locks)

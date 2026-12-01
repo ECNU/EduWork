@@ -1,0 +1,346 @@
+Finite Enumerated Sets
+
+class sage.categories.finite_enumerated_sets.FiniteEnumeratedSets(base_category)
+Bases: CategoryWithAxiom_singleton
+
+The category of finite enumerated sets.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FiniteEnumeratedSets()
+Category of finite enumerated sets
+>>> FiniteEnumeratedSets().super_categories()
+[Category of enumerated sets, Category of finite sets]
+>>> FiniteEnumeratedSets().all_super_categories()
+[Category of finite enumerated sets,
+ Category of enumerated sets,
+ Category of finite sets,
+ Category of sets,
+ Category of sets with partial maps,
+ Category of objects]
+
+Todo
+
+sage.combinat.debruijn_sequence.DeBruijnSequences should not inherit from this class. If that is solved, then FiniteEnumeratedSets shall be turned into a subclass of Category_singleton.
+
+class CartesianProducts(category, *args)
+Bases: CartesianProductsCategory
+
+class ParentMethods
+Bases: object
+
+cardinality()
+Return the cardinality of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3)])
+>>> C = cartesian_product([E, SymmetricGroup(Integer(4))])                 # needs sage.groups
+>>> C.cardinality()                                               # needs sage.groups
+72
+
+>>> E = FiniteEnumeratedSet([])
+>>> C = cartesian_product([E, ZZ, QQ])
+>>> C.cardinality()
+0
+
+>>> C = cartesian_product([ZZ, QQ])
+>>> C.cardinality()
++Infinity
+
+>>> cartesian_product([GF(Integer(5)), Permutations(Integer(10))]).cardinality()
+18144000
+>>> cartesian_product([GF(Integer(71))]*Integer(20)).cardinality() == Integer(71)**Integer(20)
+True
+
+last()
+Return the last element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = cartesian_product([Zmod(Integer(42)), Partitions(Integer(10)),              # needs sage.combinat
+...                        IntegerRange(Integer(5))])
+>>> C.last()                                                      # needs sage.combinat
+(41, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 4)
+
+random_element(*args)
+Return a random element of this Cartesian product.
+
+The extra arguments are passed down to each of the factors of the Cartesian product.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = cartesian_product([Permutations(Integer(10))]*Integer(5))
+>>> C.random_element()           # random
+([2, 9, 4, 7, 1, 8, 6, 10, 5, 3],
+ [8, 6, 5, 7, 1, 4, 9, 3, 10, 2],
+ [5, 10, 3, 8, 2, 9, 1, 4, 7, 6],
+ [9, 6, 10, 3, 2, 1, 5, 8, 7, 4],
+ [8, 5, 2, 9, 10, 3, 7, 1, 4, 6])
+
+>>> C = cartesian_product([ZZ]*Integer(10))
+>>> c1 = C.random_element()
+>>> c1                   # random
+(3, 1, 4, 1, 1, -3, 0, -4, -17, 2)
+>>> c2 = C.random_element(Integer(4),Integer(7))
+>>> c2                   # random
+(6, 5, 6, 4, 5, 6, 6, 4, 5, 5)
+>>> all(Integer(4) <= i <= Integer(7) for i in c2)
+True
+
+rank(x)
+Return the rank of an element of this Cartesian product.
+
+The rank of x is its position in the enumeration. It is an integer between 0 and n-1 where n is the cardinality of this set.
+
+See also
+
+-
+EnumeratedSets.ParentMethods.rank()
+
+-
+unrank()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = cartesian_product([GF(Integer(2)), GF(Integer(11)), GF(Integer(7))])
+>>> C.rank(C((Integer(1),Integer(2),Integer(5))))
+96
+>>> C.rank(C((Integer(0),Integer(0),Integer(0))))
+0
+
+>>> for c in C: print(C.rank(c))
+0
+1
+2
+3
+4
+5
+...
+150
+151
+152
+153
+
+>>> # needs sage.combinat
+>>> F1 = FiniteEnumeratedSet('abcdefgh')
+>>> F2 = IntegerRange(Integer(250))
+>>> F3 = Partitions(Integer(20))
+>>> C = cartesian_product([F1, F2, F3])
+>>> c = C(('a', Integer(86), [Integer(7),Integer(5),Integer(4),Integer(4)]))
+>>> C.rank(c)
+54213
+>>> C.unrank(Integer(54213))
+('a', 86, [7, 5, 4, 4])
+
+unrank(i)
+Return the \(i\)-th element of this Cartesian product.
+
+INPUT:
+
+-
+i – integer between \(0\) and \(n-1\) where \(n\) is the cardinality of this set
+
+See also
+
+-
+EnumeratedSets.ParentMethods.unrank()
+
+-
+rank()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = cartesian_product([GF(Integer(3)), GF(Integer(11)), GF(Integer(7)), GF(Integer(5))])
+>>> c = C.unrank(Integer(123)); c
+(0, 3, 3, 3)
+>>> C.rank(c)
+123
+
+>>> c = C.unrank(Integer(857)); c
+(2, 2, 3, 2)
+>>> C.rank(c)
+857
+
+>>> C.unrank(Integer(2500))
+Traceback (most recent call last):
+...
+IndexError: index i (=2) is greater than the cardinality
+
+extra_super_categories()
+A Cartesian product of finite enumerated sets is a finite enumerated set.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteEnumeratedSets().CartesianProducts()
+>>> C.extra_super_categories()
+[Category of finite enumerated sets]
+
+class IsomorphicObjects(category, *args)
+Bases: IsomorphicObjectsCategory
+
+class ParentMethods
+Bases: object
+
+cardinality()
+Return the cardinality of self which is the same as that of the ambient set self is isomorphic to.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = FiniteEnumeratedSets().IsomorphicObjects().example(); A
+The image by some isomorphism of An example of a finite enumerated set: {1,2,3}
+>>> A.cardinality()
+3
+
+example()
+Return an example of isomorphic object of a finite enumerated set, as per Category.example.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FiniteEnumeratedSets().IsomorphicObjects().example()
+The image by some isomorphism of An example of a finite enumerated set: {1,2,3}
+
+class ParentMethods
+Bases: object
+
+cardinality(*ignored_args, **ignored_kwds)
+Return the cardinality of self.
+
+This brute force implementation of cardinality() iterates through the elements of self to count them.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteEnumeratedSets().example(); C
+An example of a finite enumerated set: {1,2,3}
+>>> C._cardinality_from_iterator()
+3
+
+iterator_range(start=None, stop=None, step=None)
+Iterate over the range of elements of self starting at start, ending at stop, and stepping by step.
+
+See also
+
+unrank(), unrank_range()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3)])
+>>> list(F.iterator_range(Integer(1)))
+[2, 3]
+>>> list(F.iterator_range(stop=Integer(2)))
+[1, 2]
+>>> list(F.iterator_range(stop=Integer(2), step=Integer(2)))
+[1]
+>>> list(F.iterator_range(start=Integer(1), step=Integer(2)))
+[2]
+>>> list(F.iterator_range(start=Integer(1), stop=Integer(2)))
+[2]
+>>> list(F.iterator_range(start=Integer(0), stop=Integer(1)))
+[1]
+>>> list(F.iterator_range(start=Integer(0), stop=Integer(3), step=Integer(2)))
+[1, 3]
+>>> list(F.iterator_range(stop=-Integer(1)))
+[1, 2]
+
+>>> F = FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3),Integer(4)])
+>>> list(F.iterator_range(start=Integer(1), stop=Integer(3)))
+[2, 3]
+>>> list(F.iterator_range(stop=Integer(10)))
+[1, 2, 3, 4]
+
+last()
+The last element of self.
+
+self.last() returns the last element of self.
+
+This is the default (brute force) implementation from the category FiniteEnumeratedSet() which can be used when the method __iter__ is provided. Its complexity is \(O(n)\) where \(n\) is the size of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteEnumeratedSets().example()
+>>> C.last()
+3
+>>> C._last_from_iterator()
+3
+
+random_element()
+A random element in self.
+
+self.random_element() returns a random element in self with uniform probability.
+
+This is the default implementation from the category EnumeratedSet() which uses the method unrank.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteEnumeratedSets().example()
+>>> n = C.random_element()
+>>> n in C
+True
+
+>>> n = C._random_element_from_unrank()
+>>> n in C
+True
+
+tuple()
+Return a tuple`of the elements of``self`.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteEnumeratedSets().example()
+>>> C.tuple()
+(1, 2, 3)
+>>> C.tuple() is C.tuple()
+True
+
+unrank_range(start=None, stop=None, step=None)
+Return the range of elements of self starting at start, ending at stop, and stepping by step.
+
+See also unrank().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3)])
+>>> F.unrank_range(Integer(1))
+[2, 3]
+>>> F.unrank_range(stop=Integer(2))
+[1, 2]
+>>> F.unrank_range(stop=Integer(2), step=Integer(2))
+[1]
+>>> F.unrank_range(start=Integer(1), step=Integer(2))
+[2]
+>>> F.unrank_range(stop=-Integer(1))
+[1, 2]
+
+>>> F = FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3),Integer(4)])
+>>> F.unrank_range(stop=Integer(10))
+[1, 2, 3, 4]

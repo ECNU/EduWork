@@ -1,0 +1,2699 @@
+Arbitrary precision floating point real numbers using GNU MPFR
+
+AUTHORS:
+
+-
+Kyle Schalm (2005-09)
+
+-
+William Stein: bug fixes, examples, maintenance
+
+-
+Didier Deshommes (2006-03-19): examples
+
+-
+David Harvey (2006-09-20): compatibility with Element._parent
+
+-
+William Stein (2006-10): default printing truncates to avoid base-2 rounding confusing (fix suggested by Bill Hart)
+
+-
+Didier Deshommes: special constructor for QD numbers
+
+-
+Paul Zimmermann (2008-01): added new functions from mpfr-2.3.0, replaced some, e.g., sech = 1/cosh, by their original mpfr version.
+
+-
+Carl Witty (2008-02): define floating-point rank and associated functions; add some documentation
+
+-
+Robert Bradshaw (2009-09): decimal literals, optimizations
+
+-
+Jeroen Demeyer (2012-05-27): set the MPFR exponent range to the maximal possible value (Issue #13033)
+
+-
+Travis Scrimshaw (2012-11-02): Added doctests for full coverage
+
+-
+Eviatar Bach (2013-06): Fixing numerical evaluation of log_gamma
+
+-
+Vincent Klein (2017-06): RealNumber constructor support gmpy2.mpfr , gmpy2.mpq or gmpy2.mpz parameter. Add __mpfr__ to class RealNumber.
+
+This is a binding for the MPFR arbitrary-precision floating point library.
+
+We define a class RealField, where each instance of RealField specifies a field of floating-point numbers with a specified precision and rounding mode. Individual floating-point numbers are of RealNumber.
+
+In Sage (as in MPFR), floating-point numbers of precision \(p\) are of the form \(s m 2^{e-p}\), where \(s \in \{-1, 1\}\), \(2^{p-1} \leq m < 2^p\), and \(-2^B + 1 \leq e \leq 2^B - 1\) where \(B = 30\) on 32-bit systems and \(B = 62\) on 64-bit systems; additionally, there are the special values +0, -0, +infinity, -infinity and NaN (which stands for Not-a-Number).
+
+Operations in this module which are direct wrappers of MPFR functions are “correctly rounded”; we briefly describe what this means. Assume that you could perform the operation exactly, on real numbers, to get a result \(r\). If this result can be represented as a floating-point number, then we return that number.
+
+Otherwise, the result \(r\) is between two floating-point numbers. For the directed rounding modes (round to plus infinity, round to minus infinity, round to zero), we return the floating-point number in the indicated direction from \(r\). For round to nearest, we return the floating-point number which is nearest to \(r\).
+
+This leaves one case unspecified: in round to nearest mode, what happens if \(r\) is exactly halfway between the two nearest floating-point numbers? In that case, we round to the number with an even mantissa (the mantissa is the number \(m\) in the representation above).
+
+Consider the ordered set of floating-point numbers of precision \(p\). (Here we identify +0 and -0, and ignore NaN.) We can give a bijection between these floating-point numbers and a segment of the integers, where 0 maps to 0 and adjacent floating-point numbers map to adjacent integers. We call the integer corresponding to a given floating-point number the “floating-point rank” of the number. (This is not standard terminology; I just made it up.)
+
+EXAMPLES:
+
+A difficult conversion:
+
+Python
+>>> from sage.all import *
+>>> r = RR(sys.maxsize)
+>>> r  # needs 32_bit
+2.14748364700000e9
+>>> r  # needs !32_bit
+9.22337203685478e18
+
+class sage.rings.real_mpfr.QQtoRR
+Bases: Map
+
+class sage.rings.real_mpfr.RRtoRR
+Bases: Map
+
+section()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import RRtoRR
+>>> R10 = RealField(Integer(10))
+>>> R100 = RealField(Integer(100))
+>>> f = RRtoRR(R100, R10)
+>>> f.section()
+Generic map:
+  From: Real Field with 10 bits of precision
+  To:   Real Field with 100 bits of precision
+
+sage.rings.real_mpfr.RealField(prec=53, sci_not=0, rnd='MPFR_RNDN')
+RealField(prec, sci_not, rnd):
+
+INPUT:
+
+-
+prec – integer (default: 53); precision prec is the number of bits used to represent the mantissa of a floating-point number. The precision can be any integer between mpfr_prec_min() and mpfr_prec_max(). In the current implementation, mpfr_prec_min() is equal to 2.
+
+-
+sci_not – boolean (default: False); if True, always display using scientific notation. If False, display using scientific notation only for very large or very small numbers.
+
+-
+rnd – string; the rounding mode:
+
+-
+'RNDN' – (default) round to nearest (ties go to the even number): Knuth says this is the best choice to prevent “floating point drift”
+
+-
+'RNDD' – round towards minus infinity
+
+-
+'RNDZ' – round towards zero
+
+-
+'RNDU' – round towards plus infinity
+
+-
+'RNDA' – round away from zero
+
+-
+'RNDF' – faithful rounding (currently experimental; not guaranteed correct for every operation)
+
+-
+for specialized applications, the rounding mode can also be given as an integer value of type mpfr_rnd_t. However, the exact values are unspecified.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(10))
+Real Field with 10 bits of precision
+>>> RealField()
+Real Field with 53 bits of precision
+>>> RealField(Integer(100000))
+Real Field with 100000 bits of precision
+
+Here we show the effect of rounding:
+
+Python
+>>> from sage.all import *
+>>> R17d = RealField(Integer(17),rnd='RNDD')
+>>> a = R17d(Integer(1))/R17d(Integer(3)); a.exact_rational()
+87381/262144
+>>> R17u = RealField(Integer(17),rnd='RNDU')
+>>> a = R17u(Integer(1))/R17u(Integer(3)); a.exact_rational()
+43691/131072
+
+Note
+
+The default precision is 53, since according to the MPFR manual: ‘mpfr should be able to exactly reproduce all computations with double-precision machine floating-point numbers (double type in C), except the default exponent range is much wider and subnormal numbers are not implemented.’
+
+See also
+
+-
+sage.rings.real_mpfr
+
+-
+sage.rings.real_arb.RealBallField (real numbers with rigorous error bounds)
+
+class sage.rings.real_mpfr.RealField_class
+Bases: RealField
+
+An approximation to the field of real numbers using floating point numbers with any specified precision. Answers derived from calculations in this approximation may differ from what they would be if those calculations were performed in the true field of real numbers. This is due to the rounding errors inherent to finite precision calculations.
+
+See also
+
+-
+sage.rings.real_mpfr
+
+-
+sage.rings.real_arb.RealBallField (real numbers with rigorous error bounds)
+
+-
+sage.rings.complex_mpfr
+
+algebraic_closure()
+Return the algebraic closure of self, i.e., the complex field with the same precision.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.algebraic_closure()
+Complex Field with 53 bits of precision
+>>> RR.algebraic_closure() is CC
+True
+>>> RealField(Integer(100),rnd='RNDD').algebraic_closure()
+Complex Field with 100 bits of precision
+>>> RealField(Integer(100)).algebraic_closure()
+Complex Field with 100 bits of precision
+
+catalan_constant()
+Return Catalan’s constant to the precision of this field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100)).catalan_constant()
+0.91596559417721901505460351493
+
+characteristic()
+Return 0, since the field of real numbers has characteristic 0.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(10)).characteristic()
+0
+
+complex_field()
+Return complex field of the same precision.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.complex_field()
+Complex Field with 53 bits of precision
+>>> RR.complex_field() is CC
+True
+>>> RealField(Integer(100),rnd='RNDD').complex_field()
+Complex Field with 100 bits of precision
+>>> RealField(Integer(100)).complex_field()
+Complex Field with 100 bits of precision
+
+construction()
+Return the functorial construction of self, namely, completion of the rational numbers with respect to the prime at \(\infty\).
+
+Also preserves other information that makes this field unique (e.g. precision, rounding, print mode).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(100), rnd='RNDU')
+>>> c, S = R.construction(); S
+Rational Field
+>>> R == c(S)
+True
+
+euler_constant()
+Return Euler’s gamma constant to the precision of this field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100)).euler_constant()
+0.57721566490153286060651209008
+
+factorial(n)
+Return the factorial of the integer n as a real number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.factorial(Integer(0))
+1.00000000000000
+>>> RR.factorial(Integer(1000000))
+8.26393168833124e5565708
+>>> RR.factorial(-Integer(1))
+Traceback (most recent call last):
+...
+ArithmeticError: n must be nonnegative
+
+gen(i=0)
+Return the i-th generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R=RealField(Integer(100))
+>>> R.gen(Integer(0))
+1.0000000000000000000000000000
+>>> R.gen(Integer(1))
+Traceback (most recent call last):
+...
+IndexError: self has only one generator
+
+gens()
+Return a tuple of generators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.gens()
+(1.00000000000000,)
+
+is_exact()
+Return False, since a real field (represented using finite precision) is not exact.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.is_exact()
+False
+>>> RealField(Integer(100)).is_exact()
+False
+
+log2()
+Return \(\log(2)\) (i.e., the natural log of 2) to the precision of this field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R=RealField(Integer(100))
+>>> R.log2()
+0.69314718055994530941723212146
+>>> R(Integer(2)).log()
+0.69314718055994530941723212146
+
+name()
+Return the name of self, which encodes the precision and rounding convention.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.name()
+'RealField53_0'
+>>> RealField(Integer(100),rnd='RNDU').name()
+'RealField100_2'
+
+ngens()
+Return the number of generators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.ngens()
+1
+
+pi()
+Return \(\pi\) to the precision of this field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(100))
+>>> R.pi()
+3.1415926535897932384626433833
+>>> R.pi().sqrt()/Integer(2)
+0.88622692545275801364908374167
+>>> R = RealField(Integer(150))
+>>> R.pi().sqrt()/Integer(2)
+0.88622692545275801364908374167057259139877473
+
+prec()
+alias of precision().
+
+precision()
+Return the precision of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.precision()
+53
+>>> RealField(Integer(20)).precision()
+20
+
+random_element(min=-1, max=1, distribution=None)
+Return a uniformly distributed random number between min and max (default -1 to 1).
+
+Warning
+
+The argument distribution is ignored—the random number is from the uniform distribution.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealField(Integer(100)).random_element(-Integer(5), Integer(10))
+>>> r.parent() is RealField(Integer(100))
+True
+>>> -Integer(5) <= r <= Integer(10)
+True
+
+rounding_mode()
+Return the rounding mode.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.rounding_mode()
+'RNDN'
+>>> RealField(Integer(20),rnd='RNDZ').rounding_mode()
+'RNDZ'
+>>> RealField(Integer(20),rnd='RNDU').rounding_mode()
+'RNDU'
+>>> RealField(Integer(20),rnd='RNDD').rounding_mode()
+'RNDD'
+
+scientific_notation(status=None)
+Set or return the scientific notation printing flag. If this flag is True then real numbers with this space as parent print using scientific notation.
+
+INPUT:
+
+-
+status – boolean optional flag
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.scientific_notation()
+False
+>>> elt = RR(RealNumber('0.2512')); elt
+0.251200000000000
+>>> RR.scientific_notation(True)
+>>> elt
+2.51200000000000e-1
+>>> RR.scientific_notation()
+True
+>>> RR.scientific_notation(False)
+>>> elt
+0.251200000000000
+>>> R = RealField(Integer(20), sci_not=Integer(1))
+>>> R.scientific_notation()
+True
+>>> R(RealNumber('0.2512'))
+2.5120e-1
+
+to_prec(prec)
+Return the real field that is identical to self, except that it has the specified precision.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.to_prec(Integer(212))
+Real Field with 212 bits of precision
+>>> R = RealField(Integer(30), rnd="RNDZ")
+>>> R.to_prec(Integer(300))
+Real Field with 300 bits of precision and rounding RNDZ
+
+zeta(n=2)
+Return an \(n\)-th root of unity in the real field, if one exists, or raise a ValueError otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> R.zeta()
+-1.00000000000000
+>>> R.zeta(Integer(1))
+1.00000000000000
+>>> R.zeta(Integer(5))
+Traceback (most recent call last):
+...
+ValueError: No 5th root of unity in self
+
+class sage.rings.real_mpfr.RealLiteral
+Bases: RealNumber
+
+Real literals are created in preparsing and provide a way to allow casting into higher precision rings.
+
+base
+
+literal
+
+numerical_approx(prec=None, digits=None, algorithm=None)
+Change the precision of self to prec bits or digits decimal digits.
+
+INPUT:
+
+-
+prec – precision in bits
+
+-
+digits – precision in decimal digits (only used if prec is not given)
+
+-
+algorithm – ignored for real numbers
+
+If neither prec nor digits is given, the default precision is 53 bits (roughly 16 digits).
+
+OUTPUT: a RealNumber with the given precision
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('1.3')).numerical_approx()
+1.30000000000000
+>>> n(RealNumber('1.3'), Integer(120))
+1.3000000000000000000000000000000000
+
+Compare with:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(120))(RR(Integer(13)/Integer(10)))
+1.3000000000000000444089209850062616
+>>> n(RR(Integer(13)/Integer(10)), Integer(120))
+Traceback (most recent call last):
+...
+TypeError: cannot approximate to a precision of 120 bits, use at most 53 bits
+
+The result is a non-literal:
+
+Python
+>>> from sage.all import *
+>>> type(RealNumber('1.3'))
+<class 'sage.rings.real_mpfr.RealLiteral'>
+>>> type(n(RealNumber('1.3')))
+<class 'sage.rings.real_mpfr.RealNumber'>
+
+class sage.rings.real_mpfr.RealNumber
+Bases: RingElement
+
+A floating point approximation to a real number using any specified precision. Answers derived from calculations with such approximations may differ from what they would be if those calculations were performed with true real numbers. This is due to the rounding errors inherent to finite precision calculations.
+
+The approximation is printed to slightly fewer digits than its internal precision, in order to avoid confusing roundoff issues that occur because numbers are stored internally in binary.
+
+agm(other)
+Return the arithmetic-geometric mean of self and other.
+
+The arithmetic-geometric mean is the common limit of the sequences \(u_n\) and \(v_n\), where \(u_0\) is self, \(v_0\) is other, \(u_{n+1}\) is the arithmetic mean of \(u_n\) and \(v_n\), and \(v_{n+1}\) is the geometric mean of \(u_n\) and \(v_n\). If any operand is negative, the return value is NaN.
+
+INPUT:
+
+-
+right – another real number
+
+OUTPUT: the AGM of self and other
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RealNumber('1.5')
+>>> b = RealNumber('2.5')
+>>> a.agm(b)
+1.96811775182478
+>>> RealField(Integer(200))(a).agm(b)
+1.9681177518247777389894630877503739489139488203685819712291
+>>> a.agm(Integer(100))
+28.1189391225320
+
+The AGM always lies between the geometric and arithmetic mean:
+
+Python
+>>> from sage.all import *
+>>> sqrt(a*b) < a.agm(b) < (a+b)/Integer(2)
+True
+
+It is, of course, symmetric:
+
+Python
+>>> from sage.all import *
+>>> b.agm(a)
+1.96811775182478
+
+and satisfies the relation \(AGM(ra, rb) = r AGM(a, b)\):
+
+Python
+>>> from sage.all import *
+>>> (Integer(2)*a).agm(Integer(2)*b) / Integer(2)
+1.96811775182478
+>>> (Integer(3)*a).agm(Integer(3)*b) / Integer(3)
+1.96811775182478
+
+It is also related to the elliptic integral
+
+\[\int_0^{\pi/2} \frac{d\theta}{\sqrt{1-m\sin^2\theta}}.\]
+Python
+>>> from sage.all import *
+>>> m = (a-b)**Integer(2)/(a+b)**Integer(2)
+>>> E = numerical_integral(Integer(1)/sqrt(Integer(1)-m*sin(x)**Integer(2)), Integer(0), RR.pi()/Integer(2))[Integer(0)]         # needs sage.symbolic
+>>> RR.pi()/Integer(4) * (a+b)/E                                                   # needs sage.symbolic
+1.96811775182478
+
+algdep(n)
+alias of algebraic_dependency().
+
+algebraic_dependency(n)
+Return a polynomial of degree at most \(n\) which is approximately satisfied by this number.
+
+Note
+
+The resulting polynomial need not be irreducible, and indeed usually won’t be if this number is a good approximation to an algebraic number of degree less than \(n\).
+
+ALGORITHM:
+
+Uses the PARI C-library pari:algdep command.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = sqrt(RealNumber('2.0')); r
+1.41421356237310
+>>> r.algebraic_dependency(Integer(5))
+x^2 - 2
+
+arccos()
+Return the inverse cosine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(3)
+>>> i = q.cos()
+>>> i.arccos() == q
+True
+
+arccosh()
+Return the hyperbolic inverse cosine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(2)
+>>> i = q.cosh() ; i
+2.50917847865806
+>>> q == i.arccosh()
+True
+
+arccoth()
+Return the inverse hyperbolic cotangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(5)
+>>> i = q.coth()
+>>> i.arccoth() == q
+True
+
+arccsch()
+Return the inverse hyperbolic cosecant of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> i = RR.pi()/Integer(5)
+>>> q = i.csch()
+>>> q.arccsch() == i
+True
+
+arcsech()
+Return the inverse hyperbolic secant of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> i = RR.pi()/Integer(3)
+>>> q = i.sech()
+>>> q.arcsech() == i
+True
+
+arcsin()
+Return the inverse sine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(5)
+>>> i = q.sin()
+>>> i.arcsin() == q
+True
+>>> i.arcsin() - q
+0.000000000000000
+
+arcsinh()
+Return the hyperbolic inverse sine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(7)
+>>> i = q.sinh() ; i
+0.464017630492991
+>>> i.arcsinh() - q
+0.000000000000000
+
+arctan()
+Return the inverse tangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(5)
+>>> i = q.tan()
+>>> i.arctan() == q
+True
+
+arctanh()
+Return the hyperbolic inverse tangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(7)
+>>> i = q.tanh() ; i
+0.420911241048535
+>>> i.arctanh() - q
+0.000000000000000
+
+as_integer_ratio()
+Return a coprime pair of integers (a,b) such that self equals a/b exactly.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(0)).as_integer_ratio()
+(0, 1)
+>>> RR(Integer(1)/Integer(3)).as_integer_ratio()
+(6004799503160661, 18014398509481984)
+>>> RR(Integer(37)/Integer(16)).as_integer_ratio()
+(37, 16)
+>>> RR(Integer(3)**Integer(60)).as_integer_ratio()
+(42391158275216203520420085760, 1)
+>>> RR('nan').as_integer_ratio()
+Traceback (most recent call last):
+...
+ValueError: unable to convert NaN to a rational number
+
+This coincides with Python floats:
+
+Python
+>>> from sage.all import *
+>>> pi = RR.pi()
+>>> pi.as_integer_ratio()
+(884279719003555, 281474976710656)
+>>> float(pi).as_integer_ratio() == pi.as_integer_ratio()
+True
+
+ceil()
+Return the ceiling of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('2.99')).ceil()
+3
+>>> (RealNumber('2.00')).ceil()
+2
+>>> (RealNumber('2.01')).ceil()
+3
+
+Python
+>>> from sage.all import *
+>>> ceil(Integer(10)**Integer(16) * RealNumber('1.0'))
+10000000000000000
+>>> ceil(Integer(10)**Integer(17) * RealNumber('1.0'))
+100000000000000000
+>>> ceil(RR(+infinity))
+Traceback (most recent call last):
+...
+ValueError: Calling ceil() on infinity or NaN
+
+ceiling()
+alias of ceil().
+
+conjugate()
+Return the complex conjugate of this real number, which is the number itself.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = RealField(Integer(100))(RealNumber('1.238'))
+>>> x.conjugate()
+1.2380000000000000000000000000
+
+cos()
+Return the cosine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t=RR.pi()/Integer(2)
+>>> t.cos()
+6.12323399573677e-17
+
+cosh()
+Return the hyperbolic cosine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(12)
+>>> q.cosh()
+1.03446564009551
+
+cot()
+Return the cotangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100))(Integer(2)).cot()
+-0.45765755436028576375027741043
+
+coth()
+Return the hyperbolic cotangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100))(Integer(2)).coth()
+1.0373147207275480958778097648
+
+csc()
+Return the cosecant of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100))(Integer(2)).csc()
+1.0997501702946164667566973970
+
+csch()
+Return the hyperbolic cosecant of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100))(Integer(2)).csch()
+0.27572056477178320775835148216
+
+cube_root()
+Return the cubic root (defined over the real numbers) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('125.0'); r.cube_root()
+5.00000000000000
+>>> r = -RealNumber('119.0')
+>>> r.cube_root()**Integer(3) - r       # illustrates precision loss
+-1.42108547152020e-14
+
+eint()
+Return the exponential integral of this number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('1.0')
+>>> r.eint()
+1.89511781635594
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('1.0')
+>>> r.eint()
+-0.219383934395520
+
+epsilon(field=None)
+Return abs(self) divided by \(2^b\) where \(b\) is the precision in bits of self. Equivalently, return abs(self) multiplied by the ulp() of 1.
+
+This is a scale-invariant version of ulp() and it lies in \([u/2, u)\) where \(u\) is self.ulp() (except in the case of zero or underflow).
+
+INPUT:
+
+-
+field – RealField used as parent of the result If not specified, use parent(self)
+
+OUTPUT:
+
+field(self.abs()/2^self.precision())
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(2)**Integer(53)).epsilon()
+1.00000000000000
+>>> RR(Integer(0)).epsilon()
+0.000000000000000
+>>> a = RR.pi()
+>>> a.epsilon()
+3.48786849800863e-16
+>>> a.ulp()/Integer(2), a.ulp()
+(2.22044604925031e-16, 4.44089209850063e-16)
+>>> a / Integer(2)**a.precision()
+3.48786849800863e-16
+>>> (-a).epsilon()
+3.48786849800863e-16
+
+We use a different field:
+
+Python
+>>> from sage.all import *
+>>> a = RealField(Integer(256)).pi()
+>>> a.epsilon()
+2.713132368784788677624750042896586252980746500631892201656843478528498954308e-77
+>>> e = a.epsilon(RealField(Integer(64)))
+>>> e
+2.71313236878478868e-77
+>>> parent(e)
+Real Field with 64 bits of precision
+>>> e = a.epsilon(QQ)
+Traceback (most recent call last):
+...
+TypeError: field argument must be a RealField
+
+Special values:
+
+Python
+>>> from sage.all import *
+>>> RR('nan').epsilon()
+NaN
+>>> parent(RR('nan').epsilon(RealField(Integer(42))))
+Real Field with 42 bits of precision
+>>> RR('+Inf').epsilon()
++infinity
+>>> RR('-Inf').epsilon()
++infinity
+
+erf()
+Return the value of the error function on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).erf()
+0.995322265018953
+>>> R(Integer(6)).erf()
+1.00000000000000
+
+erfc()
+Return the value of the complementary error function on self, i.e., \(1-\mathtt{erf}(\mathtt{self})\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).erfc()
+0.00467773498104727
+>>> R(Integer(6)).erfc()
+2.15197367124989e-17
+
+exact_rational()
+Return the exact rational representation of this floating-point number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(0)).exact_rational()
+0
+>>> RR(Integer(1)/Integer(3)).exact_rational()
+6004799503160661/18014398509481984
+>>> RR(Integer(37)/Integer(16)).exact_rational()
+37/16
+>>> RR(Integer(3)**Integer(60)).exact_rational()
+42391158275216203520420085760
+>>> RR(Integer(3)**Integer(60)).exact_rational() - Integer(3)**Integer(60)
+6125652559
+>>> RealField(Integer(5))(-pi).exact_rational()                                    # needs sage.symbolic
+-25/8
+
+exp()
+Return \(e^\mathtt{self}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('0.0')
+>>> r.exp()
+1.00000000000000
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('32.3')
+>>> a = r.exp(); a
+1.06588847274864e14
+>>> a.log()
+32.3000000000000
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('32.3')
+>>> r.exp()
+9.38184458849869e-15
+
+exp10()
+Return \(10^\mathtt{self}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('0.0')
+>>> r.exp10()
+1.00000000000000
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('32.0')
+>>> r.exp10()
+1.00000000000000e32
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('32.3')
+>>> r.exp10()
+5.01187233627276e-33
+
+exp2()
+Return \(2^\mathtt{self}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('0.0')
+>>> r.exp2()
+1.00000000000000
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('32.0')
+>>> r.exp2()
+4.29496729600000e9
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('32.3')
+>>> r.exp2()
+1.89117248253021e-10
+
+expm1()
+Return \(e^\mathtt{self}-1\), avoiding cancellation near 0.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('1.0')
+>>> r.expm1()
+1.71828182845905
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('1e-16')
+>>> exp(r)-Integer(1)
+0.000000000000000
+>>> r.expm1()
+1.00000000000000e-16
+
+floor()
+Return the floor of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> (RealNumber('2.99')).floor()
+2
+>>> (RealNumber('2.00')).floor()
+2
+>>> floor(RR(-Integer(5)/Integer(2)))
+-3
+>>> floor(RR(+infinity))
+Traceback (most recent call last):
+...
+ValueError: Calling floor() on infinity or NaN
+
+fp_rank()
+Return the floating-point rank of this number. That is, if you list the floating-point numbers of this precision in order, and number them starting with \(0.0 \rightarrow 0\) and extending the list to positive and negative infinity, returns the number corresponding to this floating-point number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(0)).fp_rank()
+0
+>>> RR(Integer(0)).nextabove().fp_rank()
+1
+>>> RR(Integer(0)).nextbelow().nextbelow().fp_rank()
+-2
+>>> rank32 = Integer(4835703278458516698824705)
+>>> rank64 = Integer(20769187434139310514121985316880385)
+>>> RR(Integer(1)).fp_rank() in [rank32, rank64]
+True
+>>> rank32 = -Integer(4835703278458516698824705)
+>>> rank64 = -Integer(20769187434139310514121985316880385)
+>>> RR(-Integer(1)).fp_rank() in [rank32, rank64]
+True
+>>> RR(Integer(1)).fp_rank() - RR(Integer(1)).nextbelow().fp_rank()
+1
+>>> rank32 = -Integer(9671406552413433770278913)
+>>> rank64 = -Integer(41538374868278621023740371006390273)
+>>> RR(-infinity).fp_rank() in [rank32, rank64]
+True
+>>> RR(-infinity).fp_rank() - RR(-infinity).nextabove().fp_rank()
+-1
+
+fp_rank_delta(other)
+Return the floating-point rank delta between self and other. That is, if the return value is positive, this is the number of times you have to call .nextabove() to get from self to other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> [x.fp_rank_delta(x.nextabove()) for x in                              # needs sage.symbolic
+...    (RR(-infinity), -RealNumber('1.0'), RealNumber('0.0'), RealNumber('1.0'), RR(pi), RR(infinity))]
+[1, 1, 1, 1, 1, 0]
+
+In the 2-bit floating-point field, one subsegment of the floating-point numbers is: 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32
+
+Python
+>>> from sage.all import *
+>>> R2 = RealField(Integer(2))
+>>> R2(Integer(1)).fp_rank_delta(R2(Integer(2)))
+2
+>>> R2(Integer(2)).fp_rank_delta(R2(Integer(1)))
+-2
+>>> R2(Integer(1)).fp_rank_delta(R2(Integer(1048576)))
+40
+>>> R2(Integer(24)).fp_rank_delta(R2(Integer(4)))
+-5
+>>> R2(-Integer(4)).fp_rank_delta(R2(-Integer(24)))
+-5
+
+There are lots of floating-point numbers around 0:
+
+Python
+>>> from sage.all import *
+>>> delta32 = Integer(4294967298)
+>>> delta64 = Integer(18446744073709551618)
+>>> R2(-Integer(1)).fp_rank_delta(R2(Integer(1))) in [delta32, delta64]
+True
+
+frac()
+Return a real number such that self=self.trunc()+self.frac(). The return value will also satisfy -1<self.frac()<1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('2.99')).frac()
+0.990000000000000
+>>> (RealNumber('2.50')).frac()
+0.500000000000000
+>>> (-RealNumber('2.79')).frac()
+-0.790000000000000
+>>> (-RealNumber('2.79')).trunc() + (-RealNumber('2.79')).frac()
+-2.79000000000000
+
+gamma()
+Return the value of the Euler gamma function on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> R(Integer(6)).gamma()
+120.000000000000
+>>> R(RealNumber('1.5')).gamma()
+0.886226925452758
+
+hex()
+Return a hexadecimal floating-point representation of self, in the style of C99 hexadecimal floating-point constants.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(-Integer(1)/Integer(3)).hex()
+'-0x5.5555555555554p-4'
+>>> Reals(Integer(100))(RealNumber('123.456e789')).hex()
+'0xf.721008e90630c8da88f44dd2p+2624'
+>>> (-RealNumber('0.')).hex()
+'-0x0p+0'
+
+Python
+>>> from sage.all import *
+>>> [(a.hex(), float(a).hex()) for a in [RealNumber('.5'), RealNumber('1.'), RealNumber('2.'), RealNumber('16.')]]
+[('0x8p-4', '0x1.0000000000000p-1'),
+('0x1p+0', '0x1.0000000000000p+0'),
+('0x2p+0', '0x1.0000000000000p+1'),
+('0x1p+4', '0x1.0000000000000p+4')]
+
+Special values:
+
+Python
+>>> from sage.all import *
+>>> [RR(s).hex() for s in ['+inf', '-inf', 'nan']]
+['inf', '-inf', 'nan']
+
+imag()
+Return the imaginary part of self.
+
+(Since self is a real number, this simply returns exactly 0.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR.pi().imag()
+0
+>>> RealField(Integer(100))(Integer(2)).imag()
+0
+
+integer_part()
+If in decimal this number is written n.defg, returns n.
+
+OUTPUT: a Sage Integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RealNumber('119.41212')
+>>> a.integer_part()
+119
+>>> a = -RealNumber('123.4567')
+>>> a.integer_part()
+-123
+
+A big number with no decimal point:
+
+Python
+>>> from sage.all import *
+>>> a = RR(Integer(10)**Integer(17)); a
+1.00000000000000e17
+>>> a.integer_part()
+100000000000000000
+
+is_NaN()
+Return True if self is Not-a-Number NaN.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RR(Integer(0)) / RR(Integer(0)); a
+NaN
+>>> a.is_NaN()
+True
+
+is_infinity()
+Return True if self is \(\infty\) and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RR('1.494') / RR(Integer(0)); a
++infinity
+>>> a.is_infinity()
+True
+>>> a = -RR('1.494') / RR(Integer(0)); a
+-infinity
+>>> a.is_infinity()
+True
+>>> RR(RealNumber('1.5')).is_infinity()
+False
+>>> RR('nan').is_infinity()
+False
+
+is_integer()
+Return True if this number is a integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(1)).is_integer()
+True
+>>> RR(RealNumber('0.1')).is_integer()
+False
+
+is_negative_infinity()
+Return True if self is \(-\infty\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RR('1.494') / RR(Integer(0)); a
++infinity
+>>> a.is_negative_infinity()
+False
+>>> a = -RR('1.494') / RR(Integer(0)); a
+-infinity
+>>> RR(RealNumber('1.5')).is_negative_infinity()
+False
+>>> a.is_negative_infinity()
+True
+
+is_positive_infinity()
+Return True if self is \(+\infty\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RR('1.494') / RR(Integer(0)); a
++infinity
+>>> a.is_positive_infinity()
+True
+>>> a = -RR('1.494') / RR(Integer(0)); a
+-infinity
+>>> RR(RealNumber('1.5')).is_positive_infinity()
+False
+>>> a.is_positive_infinity()
+False
+
+is_real()
+Return True if self is real (of course, this always returns True for a finite element of a real field).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(1)).is_real()
+True
+>>> RR('-100').is_real()
+True
+>>> RR(NaN).is_real()                                                     # needs sage.symbolic
+False
+
+is_square()
+Return whether or not this number is a square in this field. For the real numbers, this is True if and only if self is nonnegative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('3.5')
+>>> r.is_square()
+True
+>>> r = RealNumber('0.0')
+>>> r.is_square()
+True
+>>> r = -RealNumber('4.0')
+>>> r.is_square()
+False
+
+is_unit()
+Return True if self is a unit (has a multiplicative inverse) and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(1)).is_unit()
+True
+>>> RR('0').is_unit()
+False
+>>> RR('-0').is_unit()
+False
+>>> RR('nan').is_unit()
+False
+>>> RR('inf').is_unit()
+False
+>>> RR('-inf').is_unit()
+False
+
+j0()
+Return the value of the Bessel \(J\) function of order 0 at self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).j0()
+0.223890779141236
+
+j1()
+Return the value of the Bessel \(J\) function of order 1 at self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).j1()
+0.576724807756873
+
+jn(n)
+Return the value of the Bessel \(J\) function of order \(n\) at self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).jn(Integer(3))
+0.128943249474402
+>>> R(Integer(2)).jn(-Integer(17))
+-2.65930780516787e-15
+
+log(base=None)
+Return the logarithm of self to the base.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> R(Integer(2)).log()
+0.693147180559945
+>>> log(RR(Integer(2)))
+0.693147180559945
+>>> log(RR(Integer(2)), "e")
+0.693147180559945
+>>> log(RR(Integer(2)), e)                                                         # needs sage.symbolic
+0.693147180559945
+
+Python
+>>> from sage.all import *
+>>> r = R(-Integer(1)); r.log()
+3.14159265358979*I
+>>> log(RR(-Integer(1)), e)                                                        # needs sage.symbolic
+3.14159265358979*I
+>>> r.log(Integer(2))
+4.53236014182719*I
+
+For the error value NaN (Not A Number), log will return NaN:
+
+Python
+>>> from sage.all import *
+>>> r = R(NaN); r.log()                                                   # needs sage.symbolic
+NaN
+
+log10()
+Return log to the base 10 of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('16.0'); r.log10()
+1.20411998265592
+>>> r.log() / log(RealNumber('10.0'))
+1.20411998265592
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('39.9'); r.log10()
+1.60097289568675
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('0.0')
+>>> r.log10()
+-infinity
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('1.0')
+>>> r.log10()
+1.36437635384184*I
+
+log1p()
+Return log base \(e\) of 1+self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('15.0'); r.log1p()
+2.77258872223978
+>>> (r+Integer(1)).log()
+2.77258872223978
+
+For small values, this is more accurate than computing log(1+self) directly, as it avoids cancellation issues:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('3e-10')
+>>> r.log1p()
+2.99999999955000e-10
+>>> (Integer(1)+r).log()
+3.00000024777111e-10
+>>> r100 = RealField(Integer(100))(r)
+>>> (Integer(1)+r100).log()
+2.9999999995500000000978021372e-10
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('38.9'); r.log1p()
+3.68637632389582
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('1.0')
+>>> r.log1p()
+-infinity
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('2.0')
+>>> r.log1p()
+3.14159265358979*I
+
+log2()
+Return log to the base 2 of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('16.0')
+>>> r.log2()
+4.00000000000000
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('31.9'); r.log2()
+4.99548451887751
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('0.0')
+>>> r.log2()
+-infinity
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('3.0'); r.log2()
+1.58496250072116 + 4.53236014182719*I
+
+log_gamma()
+Return the principal branch of the log gamma of self.
+
+Note that this is not in general equal to log(gamma(self)) for negative input.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(6)).log_gamma()
+4.78749174278205
+>>> R(RealNumber('1e10')).log_gamma()
+2.20258509288811e11
+>>> log_gamma(-RealNumber('2.1'))
+1.53171380819509 - 9.42477796076938*I
+>>> log(gamma(-RealNumber('1.1'))) == log_gamma(-RealNumber('1.1'))
+False
+
+multiplicative_order()
+Return the multiplicative order of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(1)).multiplicative_order()
+1
+>>> RR(-Integer(1)).multiplicative_order()
+2
+>>> RR(Integer(3)).multiplicative_order()
++Infinity
+
+nearby_rational(max_error=None, max_denominator=None)
+Find a rational near to self. Exactly one of max_error or max_denominator must be specified.
+
+If max_error is specified, then this returns the simplest rational in the range [self-max_error..self+max_error]. If max_denominator is specified, then this returns the rational closest to self with denominator at most max_denominator. (In case of ties, we pick the simpler rational.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('0.333')).nearby_rational(max_error=RealNumber('0.001'))
+1/3
+>>> (RealNumber('0.333')).nearby_rational(max_error=Integer(1))
+0
+>>> (-RealNumber('0.333')).nearby_rational(max_error=RealNumber('0.0001'))
+-257/772
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('0.333')).nearby_rational(max_denominator=Integer(100))
+1/3
+>>> RR(Integer(1)/Integer(3) + Integer(1)/Integer(1000000)).nearby_rational(max_denominator=Integer(2999999))
+777780/2333333
+>>> RR(Integer(1)/Integer(3) + Integer(1)/Integer(1000000)).nearby_rational(max_denominator=Integer(3000000))
+1000003/3000000
+>>> (-RealNumber('0.333')).nearby_rational(max_denominator=Integer(1000))
+-333/1000
+>>> RR(Integer(3)/Integer(4)).nearby_rational(max_denominator=Integer(2))
+1
+
+>>> RR(pi).nearby_rational(max_denominator=Integer(120))
+355/113
+>>> RR(pi).nearby_rational(max_denominator=Integer(10000))
+355/113
+>>> RR(pi).nearby_rational(max_denominator=Integer(100000))
+312689/99532
+>>> RR(pi).nearby_rational(max_denominator=Integer(1))
+3
+
+>>> RR(-RealNumber('3.5')).nearby_rational(max_denominator=Integer(1))
+-3
+
+nextabove()
+Return the next floating-point number larger than self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = RR('-infinity').nextabove()
+>>> x  # needs 32_bit
+-2.09857871646739e323228496
+>>> x  # needs !32_bit
+-5.87565378911159e1388255822130839282
+>>> x = RR(Integer(0)).nextabove()
+>>> x  # needs 32_bit
+2.38256490488795e-323228497
+>>> x  # needs !32_bit
+8.50969131174084e-1388255822130839284
+>>> RR('+infinity').nextabove()
++infinity
+>>> RR(-sqrt(Integer(2))).str()                                                    # needs sage.symbolic
+'-1.4142135623730951'
+>>> RR(-sqrt(Integer(2))).nextabove().str()                                        # needs sage.symbolic
+'-1.4142135623730949'
+
+nextbelow()
+Return the next floating-point number smaller than self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR('-infinity').nextbelow()
+-infinity
+>>> x = RR(Integer(0)).nextbelow()
+>>> x  # needs 32_bit
+-2.38256490488795e-323228497
+>>> x  # needs !32_bit
+-8.50969131174084e-1388255822130839284
+>>> x = RR('+infinity').nextbelow()
+>>> x  # needs 32_bit
+2.09857871646739e323228496
+>>> x  # needs !32_bit
+5.87565378911159e1388255822130839282
+>>> RR(-sqrt(Integer(2))).str()                                                    # needs sage.symbolic
+'-1.4142135623730951'
+>>> RR(-sqrt(Integer(2))).nextbelow().str()                                        # needs sage.symbolic
+'-1.4142135623730954'
+
+nexttoward(other)
+Return the floating-point number adjacent to self which is closer to other. If self or other is NaN, returns NaN; if self equals other, returns self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('1.0')).nexttoward(Integer(2)).str()
+'1.0000000000000002'
+>>> (RealNumber('1.0')).nexttoward(RR('-infinity')).str()
+'0.99999999999999989'
+>>> x = RR(infinity).nexttoward(Integer(0))
+>>> x  # needs 32_bit
+2.09857871646739e323228496
+>>> x  # needs !32_bit
+5.87565378911159e1388255822130839282
+>>> RR(pi).str()                                                          # needs sage.symbolic
+'3.1415926535897931'
+>>> RR(pi).nexttoward(Integer(22)/Integer(7)).str()                                         # needs sage.symbolic
+'3.1415926535897936'
+>>> RR(pi).nexttoward(Integer(21)/Integer(7)).str()                                         # needs sage.symbolic
+'3.1415926535897927'
+
+nth_root(n, algorithm=0)
+Return an \(n\)-th root of self.
+
+INPUT:
+
+-
+n – a positive number, rounded down to the nearest integer; note that \(n\) should be less than sys.maxsize
+
+-
+algorithm – set this to 1 to call mpfr directly, set this to 2 to use interval arithmetic and logarithms, or leave it at the default of 0 to choose the algorithm which is estimated to be faster
+
+AUTHORS:
+
+-
+Carl Witty (2007-10)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> R(Integer(8)).nth_root(Integer(3))
+2.00000000000000
+>>> R(Integer(8)).nth_root(RealNumber('3.7'))    # illustrate rounding down
+2.00000000000000
+>>> R(-Integer(8)).nth_root(Integer(3))
+-2.00000000000000
+>>> R(Integer(0)).nth_root(Integer(3))
+0.000000000000000
+>>> R(Integer(32)).nth_root(-Integer(1))
+Traceback (most recent call last):
+...
+ValueError: n must be positive
+>>> R(Integer(32)).nth_root(RealNumber('1.0'))
+32.0000000000000
+>>> R(Integer(4)).nth_root(Integer(4))
+1.41421356237310
+>>> R(Integer(4)).nth_root(Integer(40))
+1.03526492384138
+>>> R(Integer(4)).nth_root(Integer(400))
+1.00347174850950
+>>> R(Integer(4)).nth_root(Integer(4000))
+1.00034663365385
+>>> R(Integer(4)).nth_root(Integer(4000000))
+1.00000034657365
+>>> R(-Integer(27)).nth_root(Integer(3))
+-3.00000000000000
+>>> R(-Integer(4)).nth_root(Integer(3999999))
+-1.00000034657374
+
+Note that for negative numbers, any even root throws an exception:
+
+Python
+>>> from sage.all import *
+>>> R(-Integer(2)).nth_root(Integer(6))
+Traceback (most recent call last):
+...
+ValueError: taking an even root of a negative number
+
+The \(n\)-th root of 0 is defined to be 0, for any \(n\):
+
+Python
+>>> from sage.all import *
+>>> R(Integer(0)).nth_root(Integer(6))
+0.000000000000000
+>>> R(Integer(0)).nth_root(Integer(7))
+0.000000000000000
+
+prec()
+alias of precision().
+
+precision()
+Return the precision of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(RealNumber('1.0')).precision()
+53
+>>> RealField(Integer(101))(-Integer(1)).precision()
+101
+
+real()
+Return the real part of self.
+
+(Since self is a real number, this simply returns self.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(Integer(2)).real()
+2.00000000000000
+>>> RealField(Integer(200))(-RealNumber('4.5')).real()
+-4.5000000000000000000000000000000000000000000000000000000000
+
+round()
+Round self to the nearest representable integer, rounding halfway cases away from zero.
+
+Note
+
+The rounding mode of the parent field does not affect the result.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RR(RealNumber('0.49')).round()
+0
+>>> RR(RealNumber('0.5')).round()
+1
+>>> RR(-RealNumber('0.49')).round()
+0
+>>> RR(-RealNumber('0.5')).round()
+-1
+
+sec()
+Return the secant of this number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100))(Integer(2)).sec()
+-2.4029979617223809897546004014
+
+sech()
+Return the hyperbolic secant of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealField(Integer(100))(Integer(2)).sech()
+0.26580222883407969212086273982
+
+sign()
+Return +1 if self is positive, -1 if self is negative, and 0 if self is zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R=RealField(Integer(100))
+>>> R(-RealNumber('2.4')).sign()
+-1
+>>> R(RealNumber('2.1')).sign()
+1
+>>> R(Integer(0)).sign()
+0
+
+sign_mantissa_exponent()
+Return the sign, mantissa, and exponent of self.
+
+In Sage (as in MPFR), floating-point numbers of precision \(p\) are of the form \(s m 2^{e-p}\), where \(s \in \{-1, 1\}\), \(2^{p-1} \leq m < 2^p\), and \(-2^{30} + 1 \leq e \leq 2^{30} - 1\); plus the special values +0, -0, +infinity, -infinity, and NaN (which stands for Not-a-Number).
+
+This function returns \(s\), \(m\), and \(e-p\). For the special values:
+
+-
++0 returns (1,0,0) (analogous to IEEE-754; note that MPFR actually stores the exponent as “smallest exponent possible”)
+
+-
+-0 returns (-1,0,0) (analogous to IEEE-754; note that MPFR actually stores the exponent as “smallest exponent possible”)
+
+-
+the return values for +infinity, -infinity, and NaN are not specified.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> a = R(exp(RealNumber('1.0'))); a
+2.71828182845905
+>>> sign, mantissa, exponent = R(exp(RealNumber('1.0'))).sign_mantissa_exponent()
+>>> sign, mantissa, exponent
+(1, 6121026514868073, -51)
+>>> sign*mantissa*(Integer(2)**exponent) == a
+True
+
+The mantissa is always a nonnegative number (see Issue #14448):
+
+Python
+>>> from sage.all import *
+>>> RR(-Integer(1)).sign_mantissa_exponent()
+(-1, 4503599627370496, -52)
+
+We can also calculate this also using \(p\)-adic valuations:
+
+Python
+>>> from sage.all import *
+>>> a = R(exp(RealNumber('1.0')))
+>>> b = a.exact_rational()
+>>> valuation, unit = b.val_unit(Integer(2))
+>>> (b/abs(b), unit, valuation)
+(1, 6121026514868073, -51)
+>>> a.sign_mantissa_exponent()
+(1, 6121026514868073, -51)
+
+simplest_rational()
+Return the simplest rational which is equal to self (in the Sage sense). Recall that Sage defines the equality operator by coercing both sides to a single type and then comparing; thus, this finds the simplest rational which (when coerced to this RealField) is equal to self.
+
+Given rationals \(a / b\) and \(c / d\) (both in lowest terms), the former is simpler if \(b < d\) or if \(b = d\) and \(|a| < |c|\).
+
+The effect of rounding modes is slightly counter-intuitive. Consider the case of round-toward-minus-infinity. This rounding is performed when coercing a rational to a floating-point number; so the simplest_rational() of a round-to-minus-infinity number will be either exactly equal to or slightly larger than the number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RRd = RealField(Integer(53), rnd='RNDD')
+>>> RRz = RealField(Integer(53), rnd='RNDZ')
+>>> RRu = RealField(Integer(53), rnd='RNDU')
+>>> RRa = RealField(Integer(53), rnd='RNDA')
+>>> def check(x):
+...     rx = x.simplest_rational()
+...     assert x == rx
+...     return rx
+>>> RRd(Integer(1)/Integer(3)) < RRu(Integer(1)/Integer(3))
+True
+>>> check(RRd(Integer(1)/Integer(3)))
+1/3
+>>> check(RRu(Integer(1)/Integer(3)))
+1/3
+>>> check(RRz(Integer(1)/Integer(3)))
+1/3
+>>> check(RRa(Integer(1)/Integer(3)))
+1/3
+>>> check(RR(Integer(1)/Integer(3)))
+1/3
+>>> check(RRd(-Integer(1)/Integer(3)))
+-1/3
+>>> check(RRu(-Integer(1)/Integer(3)))
+-1/3
+>>> check(RRz(-Integer(1)/Integer(3)))
+-1/3
+>>> check(RRa(-Integer(1)/Integer(3)))
+-1/3
+>>> check(RR(-Integer(1)/Integer(3)))
+-1/3
+>>> check(RealField(Integer(20))(pi))                                              # needs sage.symbolic
+355/113
+>>> check(RR(pi))                                                         # needs sage.symbolic
+245850922/78256779
+>>> check(RR(Integer(2)).sqrt())
+131836323/93222358
+>>> check(RR(Integer(1)/Integer(2)**Integer(210)))
+1/1645504557321205859467264516194506011931735427766374553794641921
+>>> check(RR(Integer(2)**Integer(210)))
+1645504557321205950811116849375918117252433820865891134852825088
+>>> (RR(Integer(17)).sqrt()).simplest_rational()**Integer(2) - Integer(17)
+-1/348729667233025
+>>> (RR(Integer(23)).cube_root()).simplest_rational()**Integer(3) - Integer(23)
+-1404915133/264743395842039084891584
+>>> RRd5 = RealField(Integer(5), rnd='RNDD')
+>>> RRu5 = RealField(Integer(5), rnd='RNDU')
+>>> RR5 = RealField(Integer(5))
+>>> below1 = RR5(Integer(1)).nextbelow()
+>>> check(RRd5(below1))
+31/32
+>>> check(RRu5(below1))
+16/17
+>>> check(below1)
+21/22
+>>> below1.exact_rational()
+31/32
+>>> above1 = RR5(Integer(1)).nextabove()
+>>> check(RRd5(above1))
+10/9
+>>> check(RRu5(above1))
+17/16
+>>> check(above1)
+12/11
+>>> above1.exact_rational()
+17/16
+>>> check(RR(Integer(1234)))
+1234
+>>> check(RR5(Integer(1234)))
+1185
+>>> check(RR5(Integer(1184)))
+1120
+>>> RRd2 = RealField(Integer(2), rnd='RNDD')
+>>> RRu2 = RealField(Integer(2), rnd='RNDU')
+>>> RR2 = RealField(Integer(2))
+>>> check(RR2(Integer(8)))
+7
+>>> check(RRd2(Integer(8)))
+8
+>>> check(RRu2(Integer(8)))
+7
+>>> check(RR2(Integer(13)))
+11
+>>> check(RRd2(Integer(13)))
+12
+>>> check(RRu2(Integer(13)))
+13
+>>> check(RR2(Integer(16)))
+14
+>>> check(RRd2(Integer(16)))
+16
+>>> check(RRu2(Integer(16)))
+13
+>>> check(RR2(Integer(24)))
+21
+>>> check(RRu2(Integer(24)))
+17
+>>> check(RR2(-Integer(24)))
+-21
+>>> check(RRu2(-Integer(24)))
+-24
+
+sin()
+Return the sine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(100))
+>>> R(Integer(2)).sin()
+0.90929742682568169539601986591
+
+sincos()
+Return a pair consisting of the sine and cosine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> t = R.pi()/Integer(6)
+>>> t.sincos()
+(0.500000000000000, 0.866025403784439)
+
+sinh()
+Return the hyperbolic sine of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(12)
+>>> q.sinh()
+0.264800227602271
+
+sqrt(extend=True, all=False)
+The square root function.
+
+INPUT:
+
+-
+extend – boolean (default: True); if True, return a square root in a complex field if necessary if self is negative. Otherwise raise a ValueError.
+
+-
+all – boolean (default: False); if True, return a list of all square roots
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('2.0')
+>>> r.sqrt()
+1.41421356237310*I
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('4.0')
+>>> r.sqrt()
+2.00000000000000
+>>> r.sqrt()**Integer(2) == r
+True
+
+Python
+>>> from sage.all import *
+>>> r = Integer(4344)
+>>> r.sqrt()                                                              # needs sage.symbolic
+2*sqrt(1086)
+
+Python
+>>> from sage.all import *
+>>> r = RealNumber('4344.0')
+>>> r.sqrt()**Integer(2) == r
+True
+>>> r.sqrt()**Integer(2) - r
+0.000000000000000
+
+Python
+>>> from sage.all import *
+>>> r = -RealNumber('2.0')
+>>> r.sqrt()
+1.41421356237310*I
+
+str(base=10, digits=0, no_sci=None, e=None, truncate=False, skip_zeroes=False)
+Return a string representation of self.
+
+INPUT:
+
+-
+base – (default: 10) base for output
+
+-
+digits – (default: 0) number of digits to display; when digits is zero, choose this automatically
+
+-
+no_sci – if 2, never print using scientific notation; if True, use scientific notation only for large or small numbers; if False always print with scientific notation; if None (the default), print how the parent prints.
+
+-
+e – symbol used in scientific notation; defaults to ‘e’ for base=10, and ‘@’ otherwise
+
+-
+truncate – boolean (default: False); if True, round off the last digits in base-10 printing to lessen confusing base-2 roundoff issues. This flag may not be used in other bases or when digits is given.
+
+-
+skip_zeroes – boolean (default: False); if True, skip trailing zeroes in mantissa
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = Integer(61)/RealNumber('3.0'); a
+20.3333333333333
+>>> a.str()
+'20.333333333333332'
+>>> a.str(truncate=True)
+'20.3333333333333'
+>>> a.str(Integer(2))
+'10100.010101010101010101010101010101010101010101010101'
+>>> a.str(no_sci=False)
+'2.0333333333333332e1'
+>>> a.str(Integer(16), no_sci=False)
+'1.4555555555555@1'
+>>> a.str(digits=Integer(5))
+'20.333'
+>>> a.str(Integer(2), digits=Integer(5))
+'10100.'
+
+>>> b = RealNumber('2.0')**Integer(99)
+>>> b.str()
+'6.3382530011411470e29'
+>>> b.str(no_sci=False)
+'6.3382530011411470e29'
+>>> b.str(no_sci=True)
+'6.3382530011411470e29'
+>>> c = RealNumber('2.0')**Integer(100)
+>>> c.str()
+'1.2676506002282294e30'
+>>> c.str(no_sci=False)
+'1.2676506002282294e30'
+>>> c.str(no_sci=True)
+'1.2676506002282294e30'
+>>> c.str(no_sci=Integer(2))
+'1267650600228229400000000000000.'
+>>> RealNumber('0.5')**Integer(53)
+1.11022302462516e-16
+>>> RealNumber('0.5')**Integer(54)
+5.55111512312578e-17
+>>> (RealNumber('0.01')).str()
+'0.010000000000000000'
+>>> (RealNumber('0.01')).str(skip_zeroes=True)
+'0.01'
+>>> (-RealNumber('10.042')).str()
+'-10.042000000000000'
+>>> (-RealNumber('10.042')).str(skip_zeroes=True)
+'-10.042'
+>>> (RealNumber('389.0')).str(skip_zeroes=True)
+'389.'
+
+Test various bases:
+
+Python
+>>> from sage.all import *
+>>> print((RealNumber('65536.0')).str(base=Integer(2)))
+1.0000000000000000000000000000000000000000000000000000e16
+>>> print((RealNumber('65536.0')).str(base=Integer(36)))
+1ekg.00000000
+>>> print((RealNumber('65536.0')).str(base=Integer(62)))
+H32.0000000
+
+String conversion respects rounding:
+
+Python
+>>> from sage.all import *
+>>> x = -RR.pi()
+>>> x.str(digits=Integer(1))
+'-3.'
+>>> y = RealField(Integer(53), rnd="RNDD")(x)
+>>> y.str(digits=Integer(1))
+'-4.'
+>>> y = RealField(Integer(53), rnd="RNDU")(x)
+>>> y.str(digits=Integer(1))
+'-3.'
+>>> y = RealField(Integer(53), rnd="RNDZ")(x)
+>>> y.str(digits=Integer(1))
+'-3.'
+>>> y = RealField(Integer(53), rnd="RNDA")(x)
+>>> y.str(digits=Integer(1))
+'-4.'
+
+Zero has the correct number of digits:
+
+Python
+>>> from sage.all import *
+>>> zero = RR.zero()
+>>> print(zero.str(digits=Integer(3)))
+0.00
+>>> print(zero.str(digits=Integer(3), no_sci=False))
+0.00e0
+>>> print(zero.str(digits=Integer(3), skip_zeroes=True))
+0.
+
+The output always contains a decimal point, except when using scientific notation with exactly one digit:
+
+Python
+>>> from sage.all import *
+>>> print((RealNumber('1e1')).str(digits=Integer(1)))
+10.
+>>> print((RealNumber('1e10')).str(digits=Integer(1)))
+1e10
+>>> print((RealNumber('1e-1')).str(digits=Integer(1)))
+0.1
+>>> print((RealNumber('1e-10')).str(digits=Integer(1)))
+1e-10
+>>> print((-RealNumber('1e1')).str(digits=Integer(1)))
+-10.
+>>> print((-RealNumber('1e10')).str(digits=Integer(1)))
+-1e10
+>>> print((-RealNumber('1e-1')).str(digits=Integer(1)))
+-0.1
+>>> print((-RealNumber('1e-10')).str(digits=Integer(1)))
+-1e-10
+
+tan()
+Return the tangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(3)
+>>> q.tan()
+1.73205080756888
+>>> q = RR.pi()/Integer(6)
+>>> q.tan()
+0.577350269189626
+
+tanh()
+Return the hyperbolic tangent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = RR.pi()/Integer(11)
+>>> q.tanh()
+0.278079429295850
+
+trunc()
+Truncate self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (RealNumber('2.99')).trunc()
+2
+>>> (-RealNumber('0.00')).trunc()
+0
+>>> (RealNumber('0.00')).trunc()
+0
+
+ulp(field=None)
+Return the unit of least precision of self, which is the weight of the least significant bit of self. This is always a strictly positive number. It is also the gap between this number and the closest number with larger absolute value that can be represented.
+
+INPUT:
+
+-
+field – RealField used as parent of the result; if not specified, use parent(self)
+
+Note
+
+The ulp of zero is defined as the smallest representable positive number. For extremely small numbers, underflow occurs and the output is also the smallest representable positive number (the rounding mode is ignored, this computation is done by rounding towards +infinity).
+
+See also
+
+epsilon() for a scale-invariant version of this.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = RealNumber('1.0')
+>>> a.ulp()
+2.22044604925031e-16
+>>> (-RealNumber('1.5')).ulp()
+2.22044604925031e-16
+>>> a + a.ulp() == a
+False
+>>> a + a.ulp()/Integer(2) == a
+True
+
+>>> a = RealField(Integer(500)).pi()
+>>> b = a + a.ulp()
+>>> (a+b)/Integer(2) in [a,b]
+True
+
+The ulp of zero is the smallest nonzero number:
+
+Python
+>>> from sage.all import *
+>>> a = RR(Integer(0)).ulp()
+>>> a  # needs 32_bit
+2.38256490488795e-323228497
+>>> a  # needs !32_bit
+8.50969131174084e-1388255822130839284
+>>> a.fp_rank()
+1
+
+The ulp of very small numbers results in underflow, so the smallest nonzero number is returned instead:
+
+Python
+>>> from sage.all import *
+>>> a.ulp() == a
+True
+
+We use a different field:
+
+Python
+>>> from sage.all import *
+>>> a = RealField(Integer(256)).pi()
+>>> a.ulp()
+3.454467422037777850154540745120159828446400145774512554009481388067436721265e-77
+>>> e = a.ulp(RealField(Integer(64)))
+>>> e
+3.45446742203777785e-77
+>>> parent(e)
+Real Field with 64 bits of precision
+>>> e = a.ulp(QQ)
+Traceback (most recent call last):
+...
+TypeError: field argument must be a RealField
+
+For infinity and NaN, we get back positive infinity and NaN:
+
+Python
+>>> from sage.all import *
+>>> a = RR(infinity)
+>>> a.ulp()
++infinity
+>>> (-a).ulp()
++infinity
+>>> a = RR('nan')
+>>> a.ulp()
+NaN
+>>> parent(RR('nan').ulp(RealField(Integer(42))))
+Real Field with 42 bits of precision
+
+y0()
+Return the value of the Bessel \(Y\) function of order 0 at self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).y0()
+0.510375672649745
+
+y1()
+Return the value of the Bessel \(Y\) function of order 1 at self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).y1()
+-0.107032431540938
+
+yn(n)
+Return the value of the Bessel \(Y\) function of order \(n\) at self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(53))
+>>> R(Integer(2)).yn(Integer(3))
+-1.12778377684043
+>>> R(Integer(2)).yn(-Integer(17))
+7.09038821729481e12
+
+zeta()
+Return the Riemann zeta function evaluated at this real number.
+
+Note
+
+PARI is vastly more efficient at computing the Riemann zeta function. See the example below for how to use it.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField()
+>>> R(Integer(2)).zeta()
+1.64493406684823
+>>> R.pi()**Integer(2)/Integer(6)
+1.64493406684823
+>>> R(-Integer(2)).zeta()
+0.000000000000000
+>>> R(Integer(1)).zeta()
++infinity
+
+Computing zeta using PARI is much more efficient in difficult cases. Here’s how to compute zeta with at least a given precision:
+
+Python
+>>> from sage.all import *
+>>> z = pari(Integer(2)).zeta(precision=Integer(53)); z                                     # needs sage.libs.pari
+1.64493406684823
+>>> pari(Integer(2)).zeta(precision=Integer(128)).sage().prec()                             # needs sage.libs.pari
+128
+>>> prec32 = Integer(96)
+>>> prec64 = Integer(128)
+>>> pari(Integer(2)).zeta(precision=Integer(65)).sage().prec() in [prec32, prec64]          # needs sage.libs.pari
+True
+
+Note that the number of bits of precision in the constructor only effects the internal precision of the pari number, which is rounded up to the nearest multiple of 32 or 64. To increase the number of digits that gets displayed you must use pari.set_real_precision.
+
+Python
+>>> from sage.all import *
+>>> type(z)                                                               # needs sage.libs.pari
+<class 'cypari2.gen.Gen'>
+>>> R(z)                                                                  # needs sage.libs.pari
+1.64493406684823
+
+class sage.rings.real_mpfr.ZZtoRR
+Bases: Map
+
+sage.rings.real_mpfr.create_RealNumber(s, base=10, pad=0, rnd='RNDN', min_prec=53)
+Return the real number defined by the string s as an element of RealField(prec=n), where n potentially has slightly more (controlled by pad) bits than given by s.
+
+INPUT:
+
+-
+s – string that defines a real number (or something whose string representation defines a number)
+
+-
+base – integer between 2 and 62
+
+-
+pad – nonnegative integer
+
+-
+rnd – rounding mode:
+
+-
+'RNDN' – round to nearest
+
+-
+'RNDZ' – round toward zero
+
+-
+'RNDD' – round down
+
+-
+'RNDU' – round up
+
+-
+min_prec – number will have at least this many bits of precision, no matter what
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RealNumber('2.3') # indirect doctest
+2.30000000000000
+>>> RealNumber(Integer(10))
+10.0000000000000
+>>> RealNumber('1.0000000000000000000000000000000000')
+1.000000000000000000000000000000000
+>>> RealField(Integer(200))(RealNumber('1.2'))
+1.2000000000000000000000000000000000000000000000000000000000
+>>> (RealNumber('1.2')).parent() is RR
+True
+
+We can use various bases:
+
+Python
+>>> from sage.all import *
+>>> RealNumber("10101e2",base=Integer(2))
+84.0000000000000
+>>> RealNumber("deadbeef", base=Integer(16))
+3.73592855900000e9
+>>> RealNumber("deadbeefxxx", base=Integer(16))
+Traceback (most recent call last):
+...
+TypeError: unable to convert 'deadbeefxxx' to a real number
+>>> RealNumber("z", base=Integer(36))
+35.0000000000000
+>>> RealNumber("AAA", base=Integer(37))
+14070.0000000000
+>>> RealNumber("aaa", base=Integer(37))
+50652.0000000000
+>>> RealNumber("3.4", base='foo')
+Traceback (most recent call last):
+...
+TypeError: an integer is required
+>>> RealNumber("3.4", base=Integer(63))
+Traceback (most recent call last):
+...
+ValueError: base (=63) must be an integer between 2 and 62
+
+The rounding mode is respected in all cases:
+
+Python
+>>> from sage.all import *
+>>> RealNumber("1.5", rnd="RNDU").parent()
+Real Field with 53 bits of precision and rounding RNDU
+>>> RealNumber("1.50000000000000000000000000000000000000", rnd="RNDU").parent()
+Real Field with 130 bits of precision and rounding RNDU
+
+class sage.rings.real_mpfr.double_toRR
+Bases: Map
+
+class sage.rings.real_mpfr.int_toRR
+Bases: Map
+
+sage.rings.real_mpfr.mpfr_get_exp_max()
+Return the current maximal exponent for MPFR numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_get_exp_max
+>>> max32 = Integer(1073741823)
+>>> max64 = Integer(4611686018427387903)
+>>> mpfr_get_exp_max() in [max32, max64]
+True
+>>> x = RealNumber('0.5') << mpfr_get_exp_max()
+>>> x  # needs 32_bit
+1.04928935823369e323228496
+>>> x  # needs !32_bit
+2.93782689455579e1388255822130839282
+>>> RealNumber('0.5') << (mpfr_get_exp_max()+Integer(1))
++infinity
+
+sage.rings.real_mpfr.mpfr_get_exp_max_max()
+Get the maximal value allowed for mpfr_set_exp_max().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_get_exp_max_max, mpfr_set_exp_max
+>>> max32 = Integer(1073741823)
+>>> max64 = Integer(4611686018427387903)
+>>> mpfr_get_exp_max_max() in [max32, max64]
+True
+
+This is really the maximal value allowed:
+
+Python
+>>> from sage.all import *
+>>> mpfr_set_exp_max(mpfr_get_exp_max_max() + Integer(1))
+Traceback (most recent call last):
+...
+OverflowError: bad value for mpfr_set_exp_max()
+
+sage.rings.real_mpfr.mpfr_get_exp_min()
+Return the current minimal exponent for MPFR numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_get_exp_min
+>>> min32 = -Integer(1073741823)
+>>> min64 = -Integer(4611686018427387903)
+>>> mpfr_get_exp_min() in [min32, min64]
+True
+>>> x = RealNumber('0.5') >> (-mpfr_get_exp_min())
+>>> x  # needs 32_bit
+2.38256490488795e-323228497
+>>> x  # needs !32_bit
+8.50969131174084e-1388255822130839284
+>>> RealNumber('0.5') >> (-mpfr_get_exp_min()+Integer(1))
+0.000000000000000
+
+sage.rings.real_mpfr.mpfr_get_exp_min_min()
+Get the minimal value allowed for mpfr_set_exp_min().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_get_exp_min_min, mpfr_set_exp_min
+>>> min32 = -Integer(1073741823)
+>>> min64 = -Integer(4611686018427387903)
+>>> mpfr_get_exp_min_min() in [min32, min64]
+True
+
+This is really the minimal value allowed:
+
+Python
+>>> from sage.all import *
+>>> mpfr_set_exp_min(mpfr_get_exp_min_min() - Integer(1))
+Traceback (most recent call last):
+...
+OverflowError: bad value for mpfr_set_exp_min()
+
+sage.rings.real_mpfr.mpfr_prec_max()
+Return the mpfr variable MPFR_PREC_MAX.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_prec_max
+>>> prec32 = Integer(2147483391)
+>>> prec64 = Integer(9223372036854775551)
+>>> mpfr_prec_max() in [prec32, prec64]
+True
+
+>>> R = RealField(Integer(2)**Integer(31)-Integer(257)); R
+Real Field with 2147483391 bits of precision
+
+This overflows on 32-bit, leading to an invalid argument:
+
+Python
+>>> from sage.all import *
+>>> try:
+...     R = RealField(Integer(2)**Integer(31)-Integer(256))
+... except ValueError as e:
+...     R = e
+>>> isinstance(R, ValueError)  # needs 32_bit
+True
+>>> isinstance(R, ValueError)  # needs !32_bit
+False
+
+sage.rings.real_mpfr.mpfr_prec_min()
+Return the mpfr variable MPFR_PREC_MIN.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_prec_min
+>>> mpfr_prec_min()
+1
+>>> R = RealField(Integer(2))
+>>> R(Integer(2)) + R(Integer(1))
+3.0
+>>> R(Integer(4)) + R(Integer(1))
+4.0
+
+>>> R = RealField(Integer(0))
+Traceback (most recent call last):
+...
+ValueError: prec (=0) must be >= 1 and <= ...
+
+sage.rings.real_mpfr.mpfr_set_exp_max(e)
+Set the maximal exponent for MPFR numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_get_exp_max, mpfr_set_exp_max
+>>> old = mpfr_get_exp_max()
+>>> mpfr_set_exp_max(Integer(1000))
+>>> RealNumber('0.5') << Integer(1000)
+5.35754303593134e300
+>>> RealNumber('0.5') << Integer(1001)
++infinity
+>>> mpfr_set_exp_max(old)
+>>> RealNumber('0.5') << Integer(1001)
+1.07150860718627e301
+
+sage.rings.real_mpfr.mpfr_set_exp_min(e)
+Set the minimal exponent for MPFR numbers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.real_mpfr import mpfr_get_exp_min, mpfr_set_exp_min
+>>> old = mpfr_get_exp_min()
+>>> mpfr_set_exp_min(-Integer(1000))
+>>> RealNumber('0.5') >> Integer(1000)
+4.66631809251609e-302
+>>> RealNumber('0.5') >> Integer(1001)
+0.000000000000000
+>>> mpfr_set_exp_min(old)
+>>> RealNumber('0.5') >> Integer(1001)
+2.33315904625805e-302

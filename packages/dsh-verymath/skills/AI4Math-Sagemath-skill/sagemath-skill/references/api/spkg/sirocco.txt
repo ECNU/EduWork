@@ -1,0 +1,56 @@
+sirocco: Compute topologically certified root continuation of bivariate polynomials
+
+Description
+
+sirocco is a library to compute topologically certified root continuation of bivariate polynomials.
+
+License
+
+GPLv3+
+
+SPKG Maintainers
+
+-
+Miguel Marco
+
+Upstream Contact
+
+Miguel Marco (mmarco@unizar.es)
+
+Dependencies
+
+-
+gcc
+
+Type
+
+optional
+
+Dependencies
+
+-
+mpfr: Multiple-precision floating-point computations with correct rounding
+
+Version Information
+
+package-version.txt:
+
+2.1.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S sirocco
+
+conda-forge
+$ conda install sirocco
+
+Fedora/Redhat/CentOS
+$ sudo dnf install sirocco sirocco-devel
+
+openSUSE
+$ sudo zypper install sirocco-devel
+
+See https://repology.org/project/sirocco/versions
+
+If the system package is installed, ./configure will check if it can be used.

@@ -1,0 +1,97 @@
+Index
+
+A | B | C | F | H | I | M | N | O | P | R | S | T
+
+A
+
+- add_player() (sage.game_theory.normal_form_game.NormalFormGame method)
+- add_reviewer() (sage.game_theory.matching_game.MatchingGame method)
+- add_strategy() (sage.game_theory.normal_form_game.NormalFormGame method)
+- add_suitor() (sage.game_theory.matching_game.MatchingGame method)
+- AntiCoordinationGame() (in module sage.game_theory.catalog_normal_form_games)
+
+B
+
+- BattleOfTheSexes() (in module sage.game_theory.catalog_normal_form_games)
+- best_responses() (sage.game_theory.normal_form_game.NormalFormGame method)
+- bipartite_graph() (sage.game_theory.matching_game.MatchingGame method)
+
+C
+
+- Chicken() (in module sage.game_theory.catalog_normal_form_games)
+- CooperativeGame (class in sage.game_theory.cooperative_game)
+- CoordinationGame() (in module sage.game_theory.catalog_normal_form_games)
+
+F
+
+- format_gambit() (sage.game_theory.parser.Parser method)
+- format_lrs() (sage.game_theory.parser.Parser method)
+
+H
+
+- HawkDove() (in module sage.game_theory.catalog_normal_form_games)
+
+I
+
+- is_constant_sum() (sage.game_theory.normal_form_game.NormalFormGame method)
+- is_degenerate() (sage.game_theory.normal_form_game.NormalFormGame method)
+- is_efficient() (sage.game_theory.cooperative_game.CooperativeGame method)
+- is_monotone() (sage.game_theory.cooperative_game.CooperativeGame method)
+- is_superadditive() (sage.game_theory.cooperative_game.CooperativeGame method)
+- is_symmetric() (sage.game_theory.cooperative_game.CooperativeGame method)
+
+M
+
+- MatchingGame (class in sage.game_theory.matching_game)
+- MatchingPennies() (in module sage.game_theory.catalog_normal_form_games)
+-  module
+- sage.game_theory.catalog_normal_form_games
+- sage.game_theory.cooperative_game
+- sage.game_theory.matching_game
+- sage.game_theory.normal_form_game
+- sage.game_theory.parser
+
+N
+
+- NormalFormGame (class in sage.game_theory.normal_form_game)
+- nullplayer() (sage.game_theory.cooperative_game.CooperativeGame method)
+
+O
+
+- obtain_nash() (sage.game_theory.normal_form_game.NormalFormGame method)
+
+P
+
+- Parser (class in sage.game_theory.parser)
+- payoff_matrices() (sage.game_theory.normal_form_game.NormalFormGame method)
+- Pigs() (in module sage.game_theory.catalog_normal_form_games)
+- Player (class in sage.game_theory.matching_game)
+- plot() (sage.game_theory.matching_game.MatchingGame method)
+- PrisonersDilemma() (in module sage.game_theory.catalog_normal_form_games)
+
+R
+
+- reviewers() (sage.game_theory.matching_game.MatchingGame method)
+- RPS() (in module sage.game_theory.catalog_normal_form_games)
+- RPSLS() (in module sage.game_theory.catalog_normal_form_games)
+
+S
+
+-  sage.game_theory.catalog_normal_form_games
+- module
+-  sage.game_theory.cooperative_game
+- module
+-  sage.game_theory.matching_game
+- module
+-  sage.game_theory.normal_form_game
+- module
+-  sage.game_theory.parser
+- module
+- shapley_value() (sage.game_theory.cooperative_game.CooperativeGame method)
+- solve() (sage.game_theory.matching_game.MatchingGame method)
+- StagHunt() (in module sage.game_theory.catalog_normal_form_games)
+- suitors() (sage.game_theory.matching_game.MatchingGame method)
+
+T
+
+- TravellersDilemma() (in module sage.game_theory.catalog_normal_form_games)

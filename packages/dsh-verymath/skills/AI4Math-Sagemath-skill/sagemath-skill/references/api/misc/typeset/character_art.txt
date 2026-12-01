@@ -1,0 +1,85 @@
+Base Class for Character-Based Art
+
+This is the common base class for sage.typeset.ascii_art.AsciiArt and sage.typeset.unicode_art.UnicodeArt. They implement simple graphics by placing characters on a rectangular grid, in other words, using monospace fonts. The difference is that one is restricted to 7-bit ascii, the other uses all unicode code points.
+
+class sage.typeset.character_art.CharacterArt(lines=[], breakpoints=[], baseline=None)
+Bases: SageObject
+
+Abstract base class for character art.
+
+INPUT:
+
+-
+lines – the list of lines of the representation of the character art object
+
+-
+breakpoints – the list of points where the representation can be split
+
+-
+baseline – the reference line (from the bottom)
+
+Instead of just integers, breakpoints may also contain tuples consisting of an offset and the breakpoints of a nested substring at that offset. This is used to prioritize the breakpoints, as line breaks inside the substring will be avoided if possible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> i = var('i')                                                          # needs sage.symbolic
+>>> ascii_art(sum(pi**i/factorial(i)*x**i, i, Integer(0), oo))                       # needs sage.symbolic
+ pi*x
+e
+
+classmethod empty()
+Return the empty character art object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.ascii_art import AsciiArt
+>>> AsciiArt.empty()
+
+get_baseline()
+Return the line where the baseline is, for example:
+
+    5      4
+14*x  + 5*x
+
+the baseline has at line \(0\) and
+
+{ o       }
+{  \  : 4 }
+{   o     }
+
+has at line \(1\).
+
+height()
+Return the height of the ASCII art object.
+
+OUTPUT: integer; the number of lines
+
+split(pos)
+Split the representation at the position pos.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.ascii_art import AsciiArt
+>>> p3 = AsciiArt([" * ", "***"])
+>>> p5 = AsciiArt(["  *  ", " * * ", "*****"])
+>>> aa = ascii_art([p3, p5])
+>>> a,b= aa.split(Integer(6))
+>>> a
+[
+[  *
+[ ***,
+>>> b
+   *   ]
+  * *  ]
+ ***** ]
+
+width()
+Return the length (width) of the ASCII art object.
+
+OUTPUT: integer; the number of characters in each line

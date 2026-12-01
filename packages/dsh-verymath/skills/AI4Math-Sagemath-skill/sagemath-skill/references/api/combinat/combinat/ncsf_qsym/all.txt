@@ -1,0 +1,13 @@
+Noncommutative symmetric functions and quasi-symmetric functions
+
+-
+Introduction to quasisymmetric functions
+
+-
+Non-Commutative Symmetric Functions (NCSF)
+
+-
+Quasi-Symmetric Functions (QSym)
+
+-
+Generic code for bases

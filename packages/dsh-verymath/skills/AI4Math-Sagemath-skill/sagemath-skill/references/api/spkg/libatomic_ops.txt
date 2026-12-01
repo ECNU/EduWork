@@ -1,0 +1,72 @@
+libatomic_ops: Access hardware-provided atomic memory update operations
+
+Description
+
+This package provides semi-portable access to hardware-provided atomic memory update operations on a number of architectures.
+
+License
+
+-
+MIT (core library) + GPL 2.0+ (gpl extension library)
+
+Upstream Contact
+
+https://github.com/bdwgc/libatomic_ops/
+
+Special Update/Build Instructions
+
+None.
+
+Type
+
+standard
+
+Dependencies
+
+Version Information
+
+package-version.txt:
+
+7.10.0
+
+Equivalent System Packages
+
+Alpine
+$ apk add libatomic_ops-dev
+
+Arch Linux
+$ sudo pacman -S libatomic_ops
+
+conda-forge
+$ conda install libatomic_ops
+
+Debian/Ubuntu
+$ sudo apt-get install libatomic-ops-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libatomic_ops libatomic_ops-devel
+
+FreeBSD
+$ sudo pkg install devel/libatomic_ops
+
+Gentoo Linux
+$ sudo emerge dev-libs/libatomic_ops
+
+Homebrew
+$ brew install libatomic_ops
+
+MacPorts
+$ sudo port install libatomic_ops
+
+openSUSE
+$ sudo zypper install pkgconfig\(atomic_ops\)
+
+Slackware
+$ sudo slackpkg install libatomic_ops
+
+Void Linux
+$ sudo xbps-install libatomic_ops-devel
+
+See https://repology.org/project/libatomic-ops/versions
+
+If the system package is installed, ./configure will check if it can be used.

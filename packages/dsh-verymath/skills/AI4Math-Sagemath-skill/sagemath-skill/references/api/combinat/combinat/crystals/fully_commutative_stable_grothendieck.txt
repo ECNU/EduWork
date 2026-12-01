@@ -1,0 +1,288 @@
+Fully commutative stable Grothendieck crystal
+
+AUTHORS:
+
+-
+Jianping Pan (2020-08-31): initial version
+
+-
+Wencin Poh (2020-08-31): initial version
+
+-
+Anne Schilling (2020-08-31): initial version
+
+class sage.combinat.crystals.fully_commutative_stable_grothendieck.DecreasingHeckeFactorization(parent, t)
+Bases: Element
+
+Class of decreasing factorizations in the 0-Hecke monoid.
+
+INPUT:
+
+-
+t – decreasing factorization inputted as list of lists
+
+-
+max_value – maximal value of entries
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorization
+>>> t = [[Integer(3), Integer(2)], [], [Integer(2), Integer(1)]]
+>>> h = DecreasingHeckeFactorization(t, Integer(3)); h
+(3, 2)()(2, 1)
+>>> h.excess
+1
+>>> h.factors
+3
+>>> h.max_value
+3
+>>> h.value
+((3, 2), (), (2, 1))
+
+>>> u = [[Integer(3), Integer(2), Integer(1)], [Integer(3)], [Integer(2), Integer(1)]]
+>>> h = DecreasingHeckeFactorization(u); h
+(3, 2, 1)(3)(2, 1)
+>>> h.weight()
+(2, 1, 3)
+>>> h.parent()
+Decreasing Hecke factorizations with 3 factors associated to [2, 1, 3, 2, 1] with excess 1
+
+to_increasing_hecke_biword()
+Return the associated increasing Hecke biword of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorization
+>>> t = [[Integer(2)], [], [Integer(2), Integer(1)],[Integer(4), Integer(3), Integer(1)]]
+>>> h = DecreasingHeckeFactorization(t, Integer(4))
+>>> h.to_increasing_hecke_biword()
+[[1, 1, 1, 2, 2, 4], [1, 3, 4, 1, 2, 2]]
+
+to_word()
+Return the word associated to self in the 0-Hecke monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorization
+>>> t = [[Integer(2)], [], [Integer(2), Integer(1)], [Integer(4), Integer(3), Integer(1)]]
+>>> h = DecreasingHeckeFactorization(t)
+>>> h.to_word()
+[2, 2, 1, 4, 3, 1]
+
+weight()
+Return the weight of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorization
+>>> t = [[Integer(2)], [Integer(2), Integer(1)], [], [Integer(4), Integer(3), Integer(1)]]
+>>> h = DecreasingHeckeFactorization(t, Integer(6))
+>>> h.weight()
+(3, 0, 2, 1)
+
+class sage.combinat.crystals.fully_commutative_stable_grothendieck.DecreasingHeckeFactorizations(w, factors, excess)
+Bases: UniqueRepresentation, Parent
+
+Set of decreasing factorizations in the 0-Hecke monoid.
+
+INPUT:
+
+-
+w – an element in the symmetric group
+
+-
+factors – the number of factors in the factorization
+
+-
+excess – the total number of letters in the factorization minus the length of a reduced word for w
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorizations
+>>> S = SymmetricGroup(Integer(3)+Integer(1))
+>>> w = S.from_reduced_word([Integer(1), Integer(3), Integer(2), Integer(1)])
+>>> F = DecreasingHeckeFactorizations(w, Integer(3), Integer(3)); F
+Decreasing Hecke factorizations with 3 factors associated to [1, 3, 2, 1] with excess 3
+>>> F.list()
+[(3, 1)(3, 1)(3, 2, 1), (3, 1)(3, 2, 1)(2, 1), (3, 2, 1)(2, 1)(2, 1)]
+
+Element
+alias of DecreasingHeckeFactorization
+
+list()
+Return list of all elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorizations
+>>> S = SymmetricGroup(Integer(3)+Integer(1))
+>>> w = S.from_reduced_word([Integer(1), Integer(3), Integer(2), Integer(1)])
+>>> F = DecreasingHeckeFactorizations(w, Integer(3), Integer(3))
+>>> F.list()
+[(3, 1)(3, 1)(3, 2, 1), (3, 1)(3, 2, 1)(2, 1), (3, 2, 1)(2, 1)(2, 1)]
+
+class sage.combinat.crystals.fully_commutative_stable_grothendieck.FullyCommutativeStableGrothendieckCrystal(w, factors, excess)
+Bases: UniqueRepresentation, Parent
+
+The crystal on fully commutative decreasing factorizations in the 0-Hecke monoid, as introduced by [MPPS2020].
+
+INPUT:
+
+-
+w – an element in the symmetric group or a (skew) shape
+
+-
+factors – the number of factors in the factorization
+
+-
+excess – the total number of letters in the factorization minus the length of a reduced word for w
+
+-
+shape – boolean (default: False); indicator for input w, True if w is entered as a (skew) shape and False otherwise
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SymmetricGroup(Integer(3)+Integer(1))
+>>> w = S.from_reduced_word([Integer(1), Integer(3), Integer(2)])
+>>> B = crystals.FullyCommutativeStableGrothendieck(w, Integer(3), Integer(2)); B
+Fully commutative stable Grothendieck crystal of type A_2 associated to [1, 3, 2] with excess 2
+>>> B.list()
+[(1)(3, 1)(3, 2),
+ (3, 1)(1)(3, 2),
+ (3, 1)(3, 1)(2),
+ (3)(3, 1)(3, 2),
+ (3, 1)(3)(3, 2),
+ (3, 1)(3, 2)(2)]
+
+We can also access the crystal by specifying a skew shape:
+
+Python
+>>> from sage.all import *
+>>> crystals.FullyCommutativeStableGrothendieck([[Integer(2), Integer(2)], [Integer(1)]], Integer(4), Integer(1), shape=True)
+Fully commutative stable Grothendieck crystal of type A_3 associated to [2, 1, 3] with excess 1
+
+We can compute the highest weight elements:
+
+Python
+>>> from sage.all import *
+>>> hw = [w for w in B if w.is_highest_weight()]
+>>> hw
+[(1)(3, 1)(3, 2), (3)(3, 1)(3, 2)]
+>>> hw[Integer(0)].weight()
+(2, 2, 1)
+
+The crystal operators themselves move elements between adjacent factors:
+
+Python
+>>> from sage.all import *
+>>> b = hw[Integer(0)]; b
+(1)(3, 1)(3, 2)
+>>> b.f(Integer(2))
+(3, 1)(1)(3, 2)
+
+class Element(parent, t)
+Bases: DecreasingHeckeFactorization
+
+Create an instance self of element t.
+
+This method takes into account the constraints on the word, the number of factors, and excess statistic associated to the parent class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SymmetricGroup(Integer(3)+Integer(1))
+>>> w = S.from_reduced_word([Integer(1), Integer(3), Integer(2)])
+>>> B = crystals.FullyCommutativeStableGrothendieck(w, Integer(3), Integer(2))
+>>> from sage.combinat.crystals.fully_commutative_stable_grothendieck import DecreasingHeckeFactorization
+>>> h = DecreasingHeckeFactorization([[Integer(3), Integer(1)], [Integer(3)], [Integer(3), Integer(2)]], Integer(4))
+>>> u = B(h); u.value
+((3, 1), (3,), (3, 2))
+>>> v = B([[Integer(3), Integer(1)], [Integer(3)], [Integer(3), Integer(2)]]); v.value
+((3, 1), (3,), (3, 2))
+
+bracketing(i)
+Remove all bracketed letters between \(i\)-th and \((i+1)\)-th entry.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SymmetricGroup(Integer(4)+Integer(1))
+>>> w = S.from_reduced_word([Integer(3), Integer(2), Integer(1), Integer(4), Integer(3)])
+>>> B = crystals.FullyCommutativeStableGrothendieck(w, Integer(3), Integer(2))
+>>> h = B([[Integer(3)], [Integer(4), Integer(2), Integer(1)], [Integer(4), Integer(3), Integer(1)]])
+>>> h.bracketing(Integer(1))
+[[], []]
+>>> h.bracketing(Integer(2))
+[[], [2, 1]]
+
+e(i)
+Return the action of \(e_i\) on self using the rules described in [MPPS2020].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SymmetricGroup(Integer(4)+Integer(1))
+>>> w = S.from_reduced_word([Integer(2), Integer(1), Integer(4), Integer(3), Integer(2)])
+>>> B = crystals.FullyCommutativeStableGrothendieck(w, Integer(4), Integer(3))
+>>> h = B([[Integer(4), Integer(2)], [Integer(4), Integer(2), Integer(1)], [Integer(3), Integer(2)], [Integer(2)]]); h
+(4, 2)(4, 2, 1)(3, 2)(2)
+>>> h.e(Integer(1))
+(4, 2)(4, 2, 1)(3)(3, 2)
+>>> h.e(Integer(2))
+(4, 2)(2, 1)(4, 3, 2)(2)
+>>> h.e(Integer(3))
+
+f(i)
+Return the action of \(f_i\) on self using the rules described in [MPPS2020].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SymmetricGroup(Integer(4)+Integer(1))
+>>> w = S.from_reduced_word([Integer(3), Integer(2), Integer(1), Integer(4), Integer(3)])
+>>> B = crystals.FullyCommutativeStableGrothendieck(w, Integer(4), Integer(3))
+>>> h = B([[Integer(3), Integer(2)], [Integer(2), Integer(1)], [Integer(4), Integer(3)], [Integer(3), Integer(1)]]); h
+(3, 2)(2, 1)(4, 3)(3, 1)
+>>> h.f(Integer(1))
+(3, 2)(2, 1)(4, 3, 1)(3)
+>>> h.f(Integer(2))
+>>> h.f(Integer(3))
+(3, 2, 1)(1)(4, 3)(3, 1)
+
+module_generators()
+Return generators for self as a crystal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SymmetricGroup(Integer(3)+Integer(1))
+>>> w = S.from_reduced_word([Integer(1), Integer(3), Integer(2)])
+>>> B = crystals.FullyCommutativeStableGrothendieck(w, Integer(3), Integer(2))
+>>> B.module_generators
+((1)(3, 1)(3, 2), (3)(3, 1)(3, 2))
+>>> C = crystals.FullyCommutativeStableGrothendieck(w, Integer(4), Integer(2))
+>>> C.module_generators
+(()(1)(3, 1)(3, 2),
+ ()(3)(3, 1)(3, 2),
+ (1)(1)(1)(3, 2),
+ (1)(1)(3)(3, 2),
+ (1)(3)(3)(3, 2))

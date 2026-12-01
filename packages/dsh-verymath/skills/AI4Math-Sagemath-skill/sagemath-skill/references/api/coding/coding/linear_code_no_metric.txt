@@ -1,0 +1,707 @@
+Generic structures for linear codes of any metric
+
+Class supporting methods available for linear codes over any metric (Hamming, rank).
+
+class sage.coding.linear_code_no_metric.AbstractLinearCodeNoMetric(base_field, length, default_encoder_name, default_decoder_name, metric='Hamming')
+Bases: AbstractCode, Module
+
+Abstract class for linear codes of any metric.
+
+This class contains all the methods that can be used on any linear code of any metric. Every abstract class of linear codes over some metric (e.g. abstract class for linear codes over the Hamming metric, sage.coding.linear_code.AbstractLinearCode) should inherit from this class.
+
+To create a new class of linear codes over some metrics, you need to:
+
+-
+inherit from AbstractLinearCodeNoMetric
+
+-
+call AbstractCode __init__ method in the subclass constructor. Example: super().__init__(length,"EncoderName","DecoderName","metric").
+
+-
+add the following two lines on the class level:
+
+_registered_encoders = {}
+_registered_decoders = {}
+
+-
+fill the dictionary of its encoders in sage.coding.__init__.py file. Example: I want to link the encoder MyEncoderClass to MyNewCodeClass under the name MyEncoderName. All I need to do is to write this line in the __init__.py file: MyNewCodeClass._registered_encoders["NameOfMyEncoder"]=MyEncoderClass and all instances of MyNewCodeClass will be able to use instances of MyEncoderClass.
+
+-
+fill the dictionary of its decoders in sage.coding.__init__ file. Example: I want to link the encoder MyDecoderClass to MyNewCodeClass under the name MyDecoderName. All I need to do is to write this line in the __init__.py file: MyNewCodeClass._registered_decoders["NameOfMyDecoder"]=MyDecoderClass and all instances of MyNewCodeClass will be able to use instances of MyDecoderClass.
+
+-
+create a generic constructor representative of you abstract class. This generic constructor is a class for unstructured linear codes given by some generator and considered over the given metric. A good example of this is sage.coding.linear_code.LinearCode, which is a generic constructor for sage.coding.linear_code.AbstractLinearCode, an abstract class for linear codes over the Hamming metric.
+
+-
+set a private field in the __init__ method specifying the generic constructor, (e.g. MyAbstractCode._generic_constructor=MyCode)
+
+It is assumed that the subclass codes are linear over base_field. To test this, it is recommended to add a test suite test to the generic constructor. To do this, create a representative of your code \(C\) and run TestSuite(C).run(). A good example of this is in sage.coding.linear_code.LinearCode.
+
+As the class AbstractLinearCodeNoMetric is not designed to be instantiated, it does not have any representation methods. You should implement _repr_ and _latex_ methods in the subclass.
+
+Warning
+
+A lot of methods of the abstract class rely on the knowledge of a generator matrix. It is thus strongly recommended to set an encoder with a generator matrix implemented as a default encoder.
+
+ambient_space()
+Return the ambient vector space of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.ambient_space()
+Vector space of dimension 7 over Finite Field of size 2
+
+base_field()
+Return the base field of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G  = Matrix(GF(Integer(2)), [[Integer(1),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0),Integer(0)], [Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0)],
+...                     [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0)], [Integer(1),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1)]])
+>>> C  = LinearCode(G)
+>>> C.base_field()
+Finite Field of size 2
+
+basis()
+Return a basis of self.
+
+OUTPUT: Sequence – an immutable sequence whose universe is ambient space of self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.basis()
+[(1, 0, 0, 0, 0, 1, 1),
+ (0, 1, 0, 0, 1, 0, 1),
+ (0, 0, 1, 0, 1, 1, 0),
+ (0, 0, 0, 1, 1, 1, 1)]
+>>> C.basis().universe()
+Vector space of dimension 7 over Finite Field of size 2
+
+cardinality()
+Return the size of this code.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.cardinality()
+16
+>>> len(C)
+16
+
+dimension()
+Return the dimension of this code.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = matrix(GF(Integer(2)), [[Integer(1),Integer(0),Integer(0)], [Integer(1),Integer(1),Integer(0)]])
+>>> C = LinearCode(G)
+>>> C.dimension()
+2
+
+dual_code()
+Return the dual code \(C^{\perp}\) of the code \(C\),
+
+\[C^{\perp} = \{ v \in V\ |\ v\cdot c = 0,\ \forall c \in C \}.\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.dual_code()
+[7, 3] linear code over GF(2)
+>>> C = codes.HammingCode(GF(Integer(4), 'a'), Integer(3))
+>>> C.dual_code()
+[21, 3] linear code over GF(4)
+
+generator_matrix(encoder_name=None, **kwargs)
+Return a generator matrix of self.
+
+INPUT:
+
+-
+encoder_name – (default: None) name of the encoder which will be used to compute the generator matrix. The default encoder of self will be used if default value is kept.
+
+-
+kwargs – all additional arguments are forwarded to the construction of the encoder that is used
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = matrix(GF(Integer(3)), Integer(2), [Integer(1),-Integer(1),Integer(1),-Integer(1),Integer(1),Integer(1)])
+>>> code = LinearCode(G)
+>>> code.generator_matrix()
+[1 2 0]
+[0 0 1]
+
+gens()
+Return the generators of this code as a tuple of vectors.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.gens()
+ ((1, 0, 0, 0, 0, 1, 1), (0, 1, 0, 0, 1, 0, 1),
+  (0, 0, 1, 0, 1, 1, 0), (0, 0, 0, 1, 1, 1, 1))
+
+information_set()
+Return an information set of the code.
+
+Return value of this method is cached.
+
+A set of column positions of a generator matrix of a code is called an information set if the corresponding columns form a square matrix of full rank.
+
+OUTPUT: information set of a systematic generator matrix of the code
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = matrix(GF(Integer(3)),Integer(2),[Integer(1),Integer(2),Integer(0),
+...                     Integer(2),Integer(1),Integer(1)])
+>>> code = LinearCode(G)
+>>> code.systematic_generator_matrix()
+[1 2 0]
+[0 0 1]
+>>> code.information_set()
+(0, 2)
+
+is_information_set(positions)
+Return whether the given positions form an information set.
+
+INPUT:
+
+-
+A list of positions, i.e. integers in the range 0 to \(n-1\) where \(n\) is the length of self.
+
+OUTPUT: boolean indicating whether the positions form an information set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = matrix(GF(Integer(3)),Integer(2),[Integer(1),Integer(2),Integer(0),
+...                     Integer(2),Integer(1),Integer(1)])
+>>> code = LinearCode(G)
+>>> code.is_information_set([Integer(0),Integer(1)])
+False
+>>> code.is_information_set([Integer(0),Integer(2)])
+True
+
+is_permutation_automorphism(g)
+Return \(1\) if \(g\) is an element of \(S_n\) (\(n\) = length of self) and if \(g\) is an automorphism of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups
+>>> C = codes.HammingCode(GF(Integer(3)), Integer(3))
+>>> g = SymmetricGroup(Integer(13)).random_element()
+>>> C.is_permutation_automorphism(g)
+0
+>>> MS = MatrixSpace(GF(Integer(2)),Integer(4),Integer(8))
+>>> G  = MS([[Integer(1),Integer(0),Integer(0),Integer(0),Integer(1),Integer(1),Integer(1),Integer(0)], [Integer(0),Integer(1),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0),Integer(0)],
+...          [Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(1)], [Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> C  = LinearCode(G)
+>>> S8 = SymmetricGroup(Integer(8))
+>>> g = S8("(2,3)")
+>>> C.is_permutation_automorphism(g)
+1
+>>> g = S8("(1,2,3,4)")
+>>> C.is_permutation_automorphism(g)
+0
+
+is_self_dual()
+Return True if the code is self-dual (in the usual Hamming inner product) and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.GolayCode(GF(Integer(2)))
+>>> C.is_self_dual()
+True
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.is_self_dual()
+False
+
+is_self_orthogonal()
+Return True if this code is self-orthogonal and False otherwise.
+
+A code is self-orthogonal if it is a subcode of its dual.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.GolayCode(GF(Integer(2)))
+>>> C.is_self_orthogonal()
+True
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.is_self_orthogonal()
+False
+>>> C = codes.QuasiQuadraticResidueCode(Integer(11))  # optional - gap_package_guava
+>>> C.is_self_orthogonal()                   # optional - gap_package_guava
+True
+
+is_subcode(other)
+Return True if self is a subcode of other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C1 = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> G1 = C1.generator_matrix()
+>>> G2 = G1.matrix_from_rows([Integer(0),Integer(1),Integer(2)])
+>>> C2 = LinearCode(G2)
+>>> C2.is_subcode(C1)
+True
+>>> C1.is_subcode(C2)
+False
+>>> C3 = C1.extended_code()
+>>> C1.is_subcode(C3)
+False
+>>> C4 = C1.punctured([Integer(1)])
+>>> C4.is_subcode(C1)
+False
+>>> C5 = C1.shortened([Integer(1)])
+>>> C5.is_subcode(C1)
+False
+>>> C1 = codes.HammingCode(GF(Integer(9),"z"), Integer(3))
+>>> G1 = C1.generator_matrix()
+>>> G2 = G1.matrix_from_rows([Integer(0),Integer(1),Integer(2)])
+>>> C2 = LinearCode(G2)
+>>> C2.is_subcode(C1)
+True
+
+parity_check_matrix()
+Return the parity check matrix of self.
+
+The parity check matrix of a linear code \(C\) corresponds to the generator matrix of the dual code of \(C\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> Cperp = C.dual_code()
+>>> C; Cperp
+[7, 4] Hamming Code over GF(2)
+[7, 3] linear code over GF(2)
+>>> C.generator_matrix()
+ [1 0 0 0 0 1 1]
+ [0 1 0 0 1 0 1]
+ [0 0 1 0 1 1 0]
+ [0 0 0 1 1 1 1]
+>>> C.parity_check_matrix()
+ [1 0 1 0 1 0 1]
+ [0 1 1 0 0 1 1]
+ [0 0 0 1 1 1 1]
+>>> Cperp.parity_check_matrix()
+ [1 0 0 0 0 1 1]
+ [0 1 0 0 1 0 1]
+ [0 0 1 0 1 1 0]
+ [0 0 0 1 1 1 1]
+>>> Cperp.generator_matrix()
+ [1 0 1 0 1 0 1]
+ [0 1 1 0 0 1 1]
+ [0 0 0 1 1 1 1]
+
+permuted_code(p)
+Return the permuted code, which is equivalent to self via the column permutation p.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> G = C.permutation_automorphism_group(); G
+Permutation Group with generators
+ [(4,5)(6,7), (4,6)(5,7), (2,3)(6,7), (2,4)(3,5), (1,2)(5,6)]
+>>> g = G("(2,3)(6,7)")
+>>> Cg = C.permuted_code(g)
+>>> Cg
+[7, 4] linear code over GF(2)
+>>> C.generator_matrix() == Cg.systematic_generator_matrix()
+True
+
+rate()
+Return the ratio of the number of information symbols to the code length.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.rate()
+4/7
+
+redundancy_matrix()
+Return the non-identity columns of a systematic generator matrix for self.
+
+A systematic generator matrix is a generator matrix such that a subset of its columns forms the identity matrix. This method returns the remaining part of the matrix.
+
+For any given code, there can be many systematic generator matrices (depending on which positions should form the identity). This method will use the matrix returned by AbstractLinearCode.systematic_generator_matrix().
+
+OUTPUT:
+
+-
+An \(k \times (n-k)\) matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.generator_matrix()
+ [1 0 0 0 0 1 1]
+ [0 1 0 0 1 0 1]
+ [0 0 1 0 1 1 0]
+ [0 0 0 1 1 1 1]
+>>> C.redundancy_matrix()
+ [0 1 1]
+ [1 0 1]
+ [1 1 0]
+ [1 1 1]
+>>> C = LinearCode(matrix(GF(Integer(3)),Integer(2),[Integer(1),Integer(2),Integer(0),                               Integer(2),Integer(1),Integer(1)]))
+>>> C.systematic_generator_matrix()
+[1 2 0]
+[0 0 1]
+>>> C.redundancy_matrix()
+[2]
+[0]
+
+standard_form(return_permutation=True)
+Return a linear code which is permutation-equivalent to self and admits a generator matrix in standard form.
+
+A generator matrix is in standard form if it is of the form \([I \vert A]\), where \(I\) is the \(k \times k\) identity matrix. Any code admits a generator matrix in systematic form, i.e. where a subset of the columns form the identity matrix, but one might need to permute columns to allow the identity matrix to be leading.
+
+INPUT:
+
+-
+return_permutation – boolean (default: True); if True, the column permutation which brings self into the returned code is also returned
+
+OUTPUT: a LinearCode whose systematic_generator_matrix() is guaranteed to be of the form \([I \vert A]\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.generator_matrix()
+[1 0 0 0 0 1 1]
+[0 1 0 0 1 0 1]
+[0 0 1 0 1 1 0]
+[0 0 0 1 1 1 1]
+>>> Cs,p = C.standard_form()
+>>> p
+[]
+>>> Cs is C
+True
+>>> C = LinearCode(matrix(GF(Integer(2)), [[Integer(1),Integer(0),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0)],                              [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0)],                              [Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(1)]]))
+>>> Cs, p = C.standard_form()
+>>> p
+[1, 2, 7, 3, 4, 5, 6]
+>>> Cs.generator_matrix()
+[1 0 0 0 0 1 1]
+[0 1 0 0 1 0 1]
+[0 0 1 0 0 0 0]
+
+syndrome(r)
+Return the syndrome of r.
+
+The syndrome of r is the result of \(H \times r\) where \(H\) is the parity check matrix of self. If r belongs to self, its syndrome equals to the zero vector.
+
+INPUT:
+
+-
+r – a vector of the same length as self
+
+OUTPUT: a column vector
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> MS = MatrixSpace(GF(Integer(2)),Integer(4),Integer(7))
+>>> G  = MS([[Integer(1),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0),Integer(0)], [Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0)], [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0)], [Integer(1),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1)]])
+>>> C  = LinearCode(G)
+>>> r = vector(GF(Integer(2)), (Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1)))
+>>> r in C
+True
+>>> C.syndrome(r)
+(0, 0, 0)
+
+If r is not a codeword, its syndrome is not equal to zero:
+
+Python
+>>> from sage.all import *
+>>> r = vector(GF(Integer(2)), (Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(1),Integer(1)))
+>>> r in C
+False
+>>> C.syndrome(r)
+(0, 1, 1)
+
+Syndrome computation works fine on bigger fields:
+
+Python
+>>> from sage.all import *
+>>> C = codes.random_linear_code(GF(Integer(59)), Integer(12), Integer(4))
+>>> c = C.random_element()
+>>> C.syndrome(c)
+(0, 0, 0, 0, 0, 0, 0, 0)
+
+systematic_generator_matrix(systematic_positions=None)
+Return a systematic generator matrix of the code.
+
+A generator matrix of a code is called systematic if it contains a set of columns forming an identity matrix.
+
+INPUT:
+
+-
+systematic_positions – (default: None) if supplied, the set of systematic positions in the systematic generator matrix. See the documentation for LinearCodeSystematicEncoder details.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = matrix(GF(Integer(3)), [[ Integer(1), Integer(2), Integer(1), Integer(0)],            Ellipsis.:                    [ Integer(2), Integer(1), Integer(1), Integer(1)]])
+>>> C = LinearCode(G)
+>>> C.generator_matrix()
+[1 2 0 1]
+[0 0 1 2]
+>>> C.systematic_generator_matrix()
+[1 2 0 1]
+[0 0 1 2]
+
+Specific systematic positions can also be requested:
+
+Python
+>>> from sage.all import *
+>>> C.systematic_generator_matrix(systematic_positions=[Integer(3),Integer(2)])
+[1 2 0 1]
+[1 2 1 0]
+
+zero()
+Return the zero vector of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = codes.HammingCode(GF(Integer(2)), Integer(3))
+>>> C.zero()
+(0, 0, 0, 0, 0, 0, 0)
+>>> C.sum(()) # indirect doctest
+(0, 0, 0, 0, 0, 0, 0)
+>>> C.sum((C.gens())) # indirect doctest
+(1, 1, 1, 1, 1, 1, 1)
+
+class sage.coding.linear_code_no_metric.LinearCodeSystematicEncoder(code, systematic_positions=None)
+Bases: Encoder
+
+Encoder based on a generator matrix in systematic form for Linear codes.
+
+To encode an element of its message space, this encoder first builds a generator matrix in systematic form. What is called systematic form here is the reduced row echelon form of a matrix, which is not necessarily \([I \vert H]\), where \(I\) is the identity block and \(H\) the parity block. One can refer to LinearCodeSystematicEncoder.generator_matrix() for a concrete example. Once such a matrix has been computed, it is used to encode any message into a codeword.
+
+This encoder can also serve as the default encoder of a code defined by a parity check matrix: if the LinearCodeSystematicEncoder detects that it is the default encoder, it computes a generator matrix as the reduced row echelon form of the right kernel of the parity check matrix.
+
+INPUT:
+
+-
+code – the associated code of this encoder
+
+-
+systematic_positions – (default: None) the positions in codewords that should correspond to the message symbols. A list of \(k\) distinct integers in the range 0 to \(n-1\) where \(n\) is the length of the code and \(k\) its dimension. The \(0\)-th symbol of a message will then be at position systematic_positions[0], the 1st index at position systematic_positions[1], etc. A ValueError is raised at construction time if the supplied indices do not form an information set.
+
+EXAMPLES:
+
+The following demonstrates the basic usage of LinearCodeSystematicEncoder:
+
+Python
+>>> from sage.all import *
+>>> LCSE = codes.encoders.LinearCodeSystematicEncoder
+>>> G = Matrix(GF(Integer(2)), [[Integer(1),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0)],                   [Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0)],                   [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0)],                   [Integer(1),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1),Integer(1)]])
+>>> C = LinearCode(G)
+>>> E = LCSE(C)
+>>> E.generator_matrix()
+[1 0 0 0 0 1 1 1]
+[0 1 0 0 1 0 1 1]
+[0 0 1 0 1 1 0 0]
+[0 0 0 1 1 1 1 1]
+>>> E2 = LCSE(C, systematic_positions=[Integer(5),Integer(4),Integer(3),Integer(2)])
+>>> E2.generator_matrix()
+[1 0 0 0 0 1 1 1]
+[0 1 0 0 1 0 1 1]
+[1 1 0 1 0 0 1 1]
+[1 1 1 0 0 0 0 0]
+
+An error is raised if one specifies systematic positions which do not form an information set:
+
+Python
+>>> from sage.all import *
+>>> E3 = LCSE(C, systematic_positions=[Integer(0),Integer(1),Integer(6),Integer(7)])
+Traceback (most recent call last):
+...
+ValueError: systematic_positions are not an information set
+
+We exemplify how to use LinearCodeSystematicEncoder as the default encoder. The following class is the dual of the repetition code:
+
+Python
+>>> from sage.all import *
+>>> class DualRepetitionCode(sage.coding.linear_code.AbstractLinearCode):
+...   def __init__(self, field, length):
+...       super().__init__(field, length, "Systematic", "Syndrome")
+....:
+>>>   def parity_check_matrix(self):
+...       return Matrix(self.base_field(), [Integer(1)]*self.length())
+....:
+>>>   def _repr_(self):
+...       return "Dual of the [%d, 1] Repetition Code over GF(%s)" % (self.length(), self.base_field().cardinality())
+....:
+>>> DualRepetitionCode(GF(Integer(3)), Integer(5)).generator_matrix()
+[1 0 0 0 2]
+[0 1 0 0 2]
+[0 0 1 0 2]
+[0 0 0 1 2]
+
+An exception is thrown if LinearCodeSystematicEncoder is the default encoder but no parity check matrix has been specified for the code:
+
+Python
+>>> from sage.all import *
+>>> class BadCodeFamily(sage.coding.linear_code.AbstractLinearCode):
+...   def __init__(self, field, length):
+...       super().__init__(field, length, "Systematic", "Syndrome")
+....:
+>>>   def _repr_(self):
+...       return "I am a badly defined code"
+....:
+>>> BadCodeFamily(GF(Integer(3)), Integer(5)).generator_matrix()
+Traceback (most recent call last):
+...
+ValueError: a parity check matrix must be specified
+if LinearCodeSystematicEncoder is the default encoder
+
+generator_matrix()
+Return a generator matrix in systematic form of the associated code of self.
+
+Systematic form here means that a subsets of the columns of the matrix forms the identity matrix.
+
+Note
+
+The matrix returned by this method will not necessarily be \([I \vert H]\), where \(I\) is the identity block and \(H\) the parity block. If one wants to know which columns create the identity block, one can call systematic_positions()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> LCSE = codes.encoders.LinearCodeSystematicEncoder
+>>> G = Matrix(GF(Integer(2)), [[Integer(1),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0),Integer(0)],                   [Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0)],                   [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0)],                   [Integer(1),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1)]])
+>>> C = LinearCode(G)
+>>> E = LCSE(C)
+>>> E.generator_matrix()
+[1 0 0 0 0 1 1]
+[0 1 0 0 1 0 1]
+[0 0 1 0 1 1 0]
+[0 0 0 1 1 1 1]
+
+We can ask for different systematic positions:
+
+Python
+>>> from sage.all import *
+>>> E2 = LCSE(C, systematic_positions=[Integer(5),Integer(4),Integer(3),Integer(2)])
+>>> E2.generator_matrix()
+[1 0 0 0 0 1 1]
+[0 1 0 0 1 0 1]
+[1 1 0 1 0 0 1]
+[1 1 1 0 0 0 0]
+
+Another example where there is no generator matrix of the form \([I \vert H]\):
+
+Python
+>>> from sage.all import *
+>>> G = Matrix(GF(Integer(2)), [[Integer(1),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1)],                   [Integer(1),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0),Integer(0)],                   [Integer(0),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0)],                   [Integer(0),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1)]])
+>>> C = LinearCode(G)
+>>> E = LCSE(C)
+>>> E.generator_matrix()
+[1 1 0 0 0 1 0]
+[0 0 1 0 0 1 0]
+[0 0 0 0 1 1 0]
+[0 0 0 0 0 0 1]
+
+systematic_permutation()
+Return a permutation which would take the systematic positions into [0,..,k-1].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = LinearCode(matrix(GF(Integer(2)), [[Integer(1),Integer(0),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0)],                              [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0)],                              [Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(1)]]))
+>>> E = codes.encoders.LinearCodeSystematicEncoder(C)
+>>> E.systematic_positions()
+(0, 1, 6)
+>>> E.systematic_permutation()
+[1, 2, 7, 3, 4, 5, 6]
+
+systematic_positions()
+Return a tuple containing the indices of the columns which form an identity matrix when the generator matrix is in systematic form.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> LCSE = codes.encoders.LinearCodeSystematicEncoder
+>>> G = Matrix(GF(Integer(2)), [[Integer(1),Integer(1),Integer(1),Integer(0),Integer(0),Integer(0),Integer(0)],                   [Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0)],                   [Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0)],                   [Integer(1),Integer(1),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1)]])
+>>> C = LinearCode(G)
+>>> E = LCSE(C)
+>>> E.systematic_positions()
+(0, 1, 2, 3)
+
+We take another matrix with a less nice shape:
+
+Python
+>>> from sage.all import *
+>>> G = Matrix(GF(Integer(2)), [[Integer(1),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1)],                   [Integer(1),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0),Integer(0)],                   [Integer(0),Integer(0),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0)],                   [Integer(0),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1)]])
+>>> C = LinearCode(G)
+>>> E = LCSE(C)
+>>> E.systematic_positions()
+(0, 2, 4, 6)
+
+The systematic positions correspond to the positions which carry information in a codeword:
+
+Python
+>>> from sage.all import *
+>>> MS = E.message_space()
+>>> m = MS.random_element()
+>>> c = m * E.generator_matrix()
+>>> pos = E.systematic_positions()
+>>> info = MS([c[i] for i in pos])
+>>> m == info
+True
+
+When constructing a systematic encoder with specific systematic positions, then it is guaranteed that this method returns exactly those positions (even if another choice might also be systematic):
+
+Python
+>>> from sage.all import *
+>>> G = Matrix(GF(Integer(2)), [[Integer(1),Integer(0),Integer(0),Integer(0)],                   [Integer(0),Integer(1),Integer(0),Integer(0)],                   [Integer(0),Integer(0),Integer(1),Integer(1)]])
+>>> C = LinearCode(G)
+>>> E = LCSE(C, systematic_positions=[Integer(0),Integer(1),Integer(3)])
+>>> E.systematic_positions()
+(0, 1, 3)

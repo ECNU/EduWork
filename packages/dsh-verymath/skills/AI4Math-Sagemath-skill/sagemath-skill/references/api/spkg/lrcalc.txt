@@ -1,0 +1,59 @@
+lrcalc: Littlewood-Richardson calculator
+
+Description
+
+Littlewood-Richardson Calculator
+
+http://sites.math.rutgers.edu/~asbuch/lrcalc/
+
+License
+
+GNU General Public License V2+
+
+Upstream Contact
+
+Anders S. Buch (asbuch@math.rutgers.edu)
+
+https://bitbucket.org/asbuch/lrcalc
+
+Type
+
+standard
+
+Dependencies
+
+Version Information
+
+package-version.txt:
+
+2.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S lrcalc
+
+conda-forge
+$ conda install lrcalc
+
+Debian/Ubuntu
+$ sudo apt-get install liblrcalc-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install lrcalc-devel
+
+FreeBSD
+$ sudo pkg install math/lrcalc
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/lrcalc
+
+Nixpkgs
+$ nix-env --install lrcalc
+
+Void Linux
+$ sudo xbps-install lrcalc-devel
+
+See https://repology.org/project/lrcalc/versions
+
+If the system package is installed, ./configure will check if it can be used.

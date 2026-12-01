@@ -1,0 +1,140 @@
+Homsets of finitely presented graded modules
+
+AUTHORS:
+
+-
+Robert R. Bruner, Michael J. Catanzaro (2012): Initial version.
+
+-
+Sverre Lunoee–Nielsen and Koen van Woerden (2019-11-29): Updated the original software to Sage version 8.9.
+
+-
+Sverre Lunoee–Nielsen (2020-07-01): Refactored the code and added new documentation and tests.
+
+class sage.modules.fp_graded.homspace.FPModuleHomspace(X:DomainElementT, Y:CodomainElementT, category:Category|None=None, base:Ring|None=None, check:bool=True)
+Bases: Homset
+
+Element
+alias of FPModuleMorphism
+
+an_element(n=0)
+Create a homomorphism belonging to self.
+
+INPUT:
+
+-
+n – (default: 0) an integer degree
+
+OUTPUT: a module homomorphism of degree n
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.module import FPModule
+>>> A = SteenrodAlgebra(Integer(2))
+>>> HZ = FPModule(A, [Integer(0)], relations=[[Sq(Integer(1))]])
+
+>>> Hom(HZ, HZ).an_element(Integer(3))
+Module endomorphism of Finitely presented left module on 1 generator and 1 relation over mod 2 Steenrod algebra, milnor basis
+  Defn: g[0] |--> Sq(0,1)*g[0]
+
+basis_elements(n)
+Return a basis for the free module of degree n morphisms.
+
+INPUT:
+
+-
+n – integer degree
+
+OUTPUT: a basis for the set of all module homomorphisms of degree n
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.module import FPModule
+>>> A = SteenrodAlgebra(Integer(2))
+>>> Hko = FPModule(A, [Integer(0)], relations=[[Sq(Integer(2))], [Sq(Integer(1))]])
+
+>>> Hom(Hko, Hko).basis_elements(Integer(21))
+[Module endomorphism of Finitely presented left module on 1 generator and 2 relations over mod 2 Steenrod algebra, milnor basis
+   Defn: g[0] |--> (Sq(0,0,3)+Sq(0,2,0,1))*g[0],
+ Module endomorphism of Finitely presented left module on 1 generator and 2 relations over mod 2 Steenrod algebra, milnor basis
+   Defn: g[0] |--> Sq(8,2,1)*g[0]]
+
+identity()
+Return the identity homomorphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.module import FPModule
+>>> A2 = SteenrodAlgebra(Integer(2), profile=(Integer(3),Integer(2),Integer(1)))
+>>> L = FPModule(A2, [Integer(2),Integer(3)], [[Sq(Integer(2)),Sq(Integer(1))], [Integer(0),Sq(Integer(2))]])
+
+>>> one = Hom(L, L).identity(); one
+Module endomorphism of Finitely presented left module on 2 generators and 2 relations over sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [3, 2, 1]
+  Defn: g[2] |--> g[2]
+        g[3] |--> g[3]
+
+>>> e = L.an_element(Integer(5))
+>>> e == one(e)
+True
+
+It is an error to call this function when the homset is not a set of endomorphisms:
+
+Python
+>>> from sage.all import *
+>>> F = FPModule(A2, [Integer(1),Integer(3)])
+>>> Hom(F,L).identity()
+Traceback (most recent call last):
+...
+TypeError: this homspace does not consist of endomorphisms
+
+An example with free graded modules:
+
+Python
+>>> from sage.all import *
+>>> A2 = SteenrodAlgebra(Integer(2), profile=(Integer(3),Integer(2),Integer(1)))
+>>> L = A2.free_graded_module((Integer(2),Integer(3)))
+>>> H = Hom(L, L)
+>>> H.identity()
+Module endomorphism of Free graded left module on 2 generators
+ over sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [3, 2, 1]
+  Defn: g[2] |--> g[2]
+        g[3] |--> g[3]
+
+zero()
+Create the trivial homomorphism in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.module import FPModule
+>>> A2 = SteenrodAlgebra(Integer(2), profile=(Integer(3),Integer(2),Integer(1)))
+>>> F = FPModule(A2, [Integer(1),Integer(3)])
+>>> L = FPModule(A2, [Integer(2),Integer(3)], [[Sq(Integer(2)),Sq(Integer(1))], [Integer(0),Sq(Integer(2))]])
+
+>>> z = Hom(F, L).zero()
+>>> z(F.an_element(Integer(5)))
+0
+>>> z(F.an_element(Integer(23)))
+0
+
+Example with free modules:
+
+Python
+>>> from sage.all import *
+>>> A2 = SteenrodAlgebra(Integer(2), profile=(Integer(3),Integer(2),Integer(1)))
+>>> F = A2.free_graded_module((Integer(1),Integer(3)))
+>>> L = A2.free_graded_module((Integer(2),Integer(3)))
+>>> H = Hom(F, L)
+>>> H.zero()
+Module morphism:
+  From: Free graded left module on 2 generators over sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [3, 2, 1]
+  To:   Free graded left module on 2 generators over sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [3, 2, 1]
+  Defn: g[1] |--> 0
+        g[3] |--> 0

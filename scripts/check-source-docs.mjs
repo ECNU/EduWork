@@ -1,10 +1,29 @@
 import { readdir, readFile, lstat } from 'node:fs/promises'
 import { resolve, join, dirname, relative, basename } from 'node:path'
+import { createHash } from 'node:crypto'
 
 const root = resolve(process.argv[2] || '.')
 const files = [], broken = [], readmeIssues = []
 // Preserve the README shipped with this unmodified third-party dependency.
-const upstreamReadmes = new Set(['dsh-host/vendor/jsonc-parser/README.md'])
+const upstreamReadmes = new Set([
+  'dsh-host/vendor/jsonc-parser/README.md',
+])
+const upstreamDocs = new Map()
+const upstreamManifest = await readFile(join(root, 'packages/dsh-verymath/UPSTREAM.json'), 'utf8').catch(error => {
+  if (error.code === 'ENOENT') return null
+  throw error
+})
+if (upstreamManifest) {
+  const parsed = JSON.parse(upstreamManifest)
+  const overrides = new Map((parsed.patches ?? []).map(patch => [patch.path, patch.sha256]))
+  for (const source of parsed.sources ?? []) {
+    const repo = source.repository.split('/')[1]
+    for (const file of source.files ?? []) if (file.path.endsWith('.md')) {
+      const key = `${repo}/${file.path}`
+      upstreamDocs.set(`packages/dsh-verymath/skills/${key}`, overrides.get(key) ?? file.sha256)
+    }
+  }
+}
 let readmePairs = 0
 async function walk(directory) {
   for(const entry of await readdir(directory,{withFileTypes:true})) {
@@ -17,8 +36,12 @@ async function walk(directory) {
 await walk(root)
 let links=0
 for(const file of files) {
-  const text=(await readFile(file,'utf8')).replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm,'')
+  const bytes = await readFile(file)
+  const text=bytes.toString('utf8').replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm,'')
   const pathInRepo=relative(root,file).replaceAll('\\','/')
+  // Preserve upstream languages and repository-relative links verbatim. A
+  // changed or unlisted file still goes through our normal documentation rules.
+  if (upstreamDocs.get(pathInRepo) === createHash('sha256').update(bytes).digest('hex')) continue
   const name=basename(file)
   if(/^README(?:[._-].*)?\.md$/i.test(name) && !upstreamReadmes.has(pathInRepo)) {
     if(!['README.md','README_EN.md'].includes(name)) {

@@ -1,0 +1,104 @@
+tox: tox is a generic virtualenv management and test command line tool
+
+Description
+
+tox is a generic virtualenv management and test command line tool
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/tox/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cachetools: Extensible memoizing collections and decorators
+
+-
+chardet: Universal encoding detector for Python 3
+
+-
+colorama: Cross-platform colored terminal text
+
+-
+filelock: Platform independent file lock
+
+-
+packaging: Core utilities for Python packages
+
+-
+platformdirs: Small Python package for determining appropriate platform-specific dirs, e.g. a “user data dir”
+
+-
+pluggy: Plugin and hook calling mechanisms for python
+
+-
+pyproject_api: API to interact with the python pyproject.toml based projects
+
+-
+python_discovery: Python interpreter discovery
+
+-
+tomli_w: A TOML writer for Python
+
+-
+virtualenv: Virtual Python Environment builder
+
+Version Information
+
+package-version.txt:
+
+4.51.0
+
+version_requirements.txt:
+
+tox >= 4.2.7
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-tox
+
+conda-forge
+$ conda install tox
+
+Debian/Ubuntu
+$ sudo apt-get install tox
+
+Fedora/Redhat/CentOS
+$ sudo dnf install tox
+
+FreeBSD
+$ sudo pkg install tox
+
+Gentoo Linux
+$ sudo emerge dev-python/tox
+
+Homebrew
+$ brew install tox
+
+MacPorts
+$ sudo port install py-tox
+
+Slackware
+$ sudo slackpkg install tox
+
+Void Linux
+$ sudo xbps-install tox
+
+See https://repology.org/project/python:tox/versions
+
+If the system package is installed, ./configure will check if it can be used.

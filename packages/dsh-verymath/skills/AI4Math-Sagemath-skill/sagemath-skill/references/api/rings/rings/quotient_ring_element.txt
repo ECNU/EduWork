@@ -1,0 +1,216 @@
+Quotient Ring Elements
+
+AUTHORS:
+
+-
+William Stein
+
+class sage.rings.quotient_ring_element.QuotientRingElement(parent, rep, reduce=True)
+Bases: RingElement
+
+An element of a quotient ring \(R/I\).
+
+INPUT:
+
+-
+parent – the ring \(R/I\)
+
+-
+rep – a representative of the element in \(R\); this is used as the internal representation of the element
+
+-
+reduce – boolean (default: True); if True, then the internal representation of the element is rep reduced modulo the ideal \(I\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> S = R.quo((Integer(4) + Integer(3)*x + x**Integer(2), Integer(1) + x**Integer(2)), names=('xbar',)); (xbar,) = S._first_ngens(1); S
+Quotient of Univariate Polynomial Ring in x over Integer Ring
+ by the ideal (x^2 + 3*x + 4, x^2 + 1)
+>>> v = S.gens(); v
+(xbar,)
+
+Python
+>>> from sage.all import *
+>>> loads(v[Integer(0)].dumps()) == v[Integer(0)]
+True
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quo(x**Integer(2) + y**Integer(2)); S
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x^2 + y^2)
+>>> S.gens()                                                                  # needs sage.libs.singular
+(xbar, ybar)
+
+We name each of the generators.
+
+Python
+>>> from sage.all import *
+>>> S = R.quotient(x**Integer(2) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> a
+a
+>>> b
+b
+>>> a**Integer(2) + b**Integer(2) == Integer(0)
+True
+>>> b.lift()
+y
+>>> (a**Integer(3) + b**Integer(2)).lift()
+-x*y^2 + y^2
+
+is_unit()
+Return True if self is a unit in the quotient ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2); S = R.quo(Integer(1) - x*y, names=('a', 'b',)); (a, b,) = S._first_ngens(2); type(a)                     # needs sage.libs.singular
+<class 'sage.rings.quotient_ring.QuotientRing_generic_with_category.element_class'>
+>>> a*b                                                                   # needs sage.libs.singular
+1
+>>> S(Integer(2)).is_unit()                                                        # needs sage.libs.singular
+True
+
+Check that Issue #29469 is fixed:
+
+Python
+>>> from sage.all import *
+>>> a.is_unit()                                                           # needs sage.libs.singular
+True
+>>> (a+b).is_unit()                                                       # needs sage.libs.singular
+False
+
+lc()
+Return the leading coefficient of this quotient ring element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(GF(Integer(7)), Integer(3), order='lex', names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> I = sage.rings.ideal.FieldIdeal(R)
+>>> Q = R.quo(I)
+>>> f = Q(z*y + Integer(2)*x)
+>>> f.lc()
+2
+
+lift()
+If self is an element of \(R/I\), then return self as an element of \(R\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2); S = R.quo(x**Integer(2) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2); type(a)                   # needs sage.libs.singular
+<class 'sage.rings.quotient_ring.QuotientRing_generic_with_category.element_class'>
+>>> a.lift()                                                              # needs sage.libs.singular
+x
+>>> (Integer(3)/Integer(5)*(a + a**Integer(2) + b**Integer(2))).lift()                                          # needs sage.libs.singular
+3/5*x
+
+lm()
+Return the leading monomial of this quotient ring element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(GF(Integer(7)), Integer(3), order='lex', names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> I = sage.rings.ideal.FieldIdeal(R)
+>>> Q = R.quo(I)
+>>> f = Q(z*y + Integer(2)*x)
+>>> f.lm()
+xbar
+
+lt()
+Return the leading term of this quotient ring element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(GF(Integer(7)), Integer(3), order='lex', names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> I = sage.rings.ideal.FieldIdeal(R)
+>>> Q = R.quo(I)
+>>> f = Q(z*y + Integer(2)*x)
+>>> f.lt()
+2*xbar
+
+monomials()
+Return the monomials in self.
+
+OUTPUT: list of monomials
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2); S = R.quo(x**Integer(2) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2); type(a)
+<class 'sage.rings.quotient_ring.QuotientRing_generic_with_category.element_class'>
+>>> a.monomials()
+[a]
+>>> (a + a*b).monomials()
+[a*b, a]
+>>> R.zero().monomials()
+[]
+
+reduce(G)
+Reduce this quotient ring element by a set of quotient ring elements G.
+
+INPUT:
+
+-
+G – list of quotient ring elements
+
+Warning
+
+This method is not guaranteed to return unique minimal results. For quotients of polynomial rings, use reduce() on the ideal generated by G, instead.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(2)), Integer(5), order='lex', names=('a', 'b', 'c', 'd', 'e',)); (a, b, c, d, e,) = P._first_ngens(5)
+>>> I1 = ideal([a*b + c*d + Integer(1), a*c*e + d*e,
+...             a*b*e + c*e, b*c + c*d*e + Integer(1)])
+>>> Q = P.quotient(sage.rings.ideal.FieldIdeal(P))
+>>> I2 = ideal([Q(f) for f in I1.gens()])
+>>> f = Q((a*b + c*d + Integer(1))**Integer(2)  + e)
+>>> f.reduce(I2.gens())
+ebar
+
+Notice that the result above is not minimal:
+
+Python
+>>> from sage.all import *
+>>> I2.reduce(f)                                                          # needs sage.libs.singular
+0
+
+variables()
+Return all variables occurring in self.
+
+OUTPUT:
+
+A tuple of linear monomials, one for each variable occurring in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2); S = R.quo(x**Integer(2) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2); type(a)
+<class 'sage.rings.quotient_ring.QuotientRing_generic_with_category.element_class'>
+>>> a.variables()
+(a,)
+>>> b.variables()
+(b,)
+>>> s = a**Integer(2) + b**Integer(2) + Integer(1); s
+1
+>>> s.variables()
+()
+>>> (a + b).variables()
+(a, b)

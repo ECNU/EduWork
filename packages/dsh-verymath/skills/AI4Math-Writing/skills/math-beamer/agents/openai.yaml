@@ -1,0 +1,3 @@
+display_name: Math Beamer
+short_description: Create and audit source-grounded mathematical Beamer decks with curated templates and build checks.
+default_prompt: "Guide me step by step with $math-beamer through source intake, brief confirmation, visual template selection, outline approval, and compiled sample approval before creating the full mathematical Beamer deck. Build on the selected template source, retain its layout and my explicit style changes, and compare the final deck with the selected previews and approved samples. Preserve theorem and source evidence and report build, template, and mathematical issues."

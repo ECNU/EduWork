@@ -1,0 +1,434 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | Z
+
+A
+
+- add_random() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- admissible_partitions() (in module sage.sandpiles.sandpile)
+- affine_preperiodic_model() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- all_k_config() (sage.sandpiles.sandpile.Sandpile method)
+- all_k_div() (sage.sandpiles.sandpile.Sandpile method)
+- all_minimal_models() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- all_periodic_points() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_finite_field method)
+- all_preperiodic_points() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- all_rational_preimages() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- arakelov_zhang_pairing() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- as_scheme_dynamical_system() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich method)
+- as_scheme_morphism() (sage.dynamics.arithmetic_dynamics.generic_ds.DynamicalSystem method)
+- automorphism_group() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_finite_field method)
+- avalanche_polynomial() (sage.sandpiles.sandpile.Sandpile method)
+- aztec_sandpile() (in module sage.sandpiles.sandpile)
+
+B
+
+- base_ring() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- betti() (sage.sandpiles.sandpile.Sandpile method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- betti_complexes() (sage.sandpiles.sandpile.Sandpile method)
+- burning_config() (sage.sandpiles.sandpile.Sandpile method)
+- burning_script() (sage.sandpiles.sandpile.Sandpile method)
+- burst_size() (sage.sandpiles.sandpile.SandpileConfig method)
+
+C
+
+- canonical_divisor() (sage.sandpiles.sandpile.Sandpile method)
+- canonical_height() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- canonical_height_minus() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- canonical_height_plus() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- cardinality() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_finite_field method)
+- change_ring() (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- (sage.dynamics.arithmetic_dynamics.generic_ds.DynamicalSystem method)
+- (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- codomain() (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- conjugate() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- conjugating_set() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- connected_rational_component() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- critical_height() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- critical_point_portrait() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- critical_points() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- critical_subscheme() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- cyclegraph() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine_finite_field method)
+- (sage.dynamics.arithmetic_dynamics.product_projective_ds.DynamicalSystem_product_projective_finite_field method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_finite_field method)
+- cycles() (sage.dynamics.finite_dynamical_system.FiniteDynamicalSystem method)
+- (sage.dynamics.finite_dynamical_system.InvertibleFiniteDynamicalSystem method)
+
+D
+
+- Dcomplex() (sage.sandpiles.sandpile.SandpileDivisor method)
+- defining_polynomials() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- defining_systems() (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- deg() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- degenerate_fibers() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- degenerate_primes() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- degree() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- degree_sequence() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- dehomogenize() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich_projective method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- dict() (sage.sandpiles.sandpile.Sandpile method)
+- DiscreteDynamicalSystem (class in sage.dynamics.finite_dynamical_system)
+- domain() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- dualize() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- dynamical_degree() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- DynamicalSemigroup (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSemigroup_affine (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSemigroup_affine_field (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSemigroup_affine_finite_field (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSemigroup_projective (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSemigroup_projective_field (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSemigroup_projective_finite_field (class in sage.dynamics.arithmetic_dynamics.dynamical_semigroup)
+- DynamicalSystem (class in sage.dynamics.arithmetic_dynamics.generic_ds)
+- DynamicalSystem_affine (class in sage.dynamics.arithmetic_dynamics.affine_ds)
+- DynamicalSystem_affine_field (class in sage.dynamics.arithmetic_dynamics.affine_ds)
+- DynamicalSystem_affine_finite_field (class in sage.dynamics.arithmetic_dynamics.affine_ds)
+- DynamicalSystem_Berkovich (class in sage.dynamics.arithmetic_dynamics.berkovich_ds)
+- DynamicalSystem_Berkovich_affine (class in sage.dynamics.arithmetic_dynamics.berkovich_ds)
+- DynamicalSystem_Berkovich_projective (class in sage.dynamics.arithmetic_dynamics.berkovich_ds)
+- DynamicalSystem_product_projective (class in sage.dynamics.arithmetic_dynamics.product_projective_ds)
+- DynamicalSystem_product_projective_field (class in sage.dynamics.arithmetic_dynamics.product_projective_ds)
+- DynamicalSystem_product_projective_finite_field (class in sage.dynamics.arithmetic_dynamics.product_projective_ds)
+- DynamicalSystem_projective (class in sage.dynamics.arithmetic_dynamics.projective_ds)
+- DynamicalSystem_projective_field (class in sage.dynamics.arithmetic_dynamics.projective_ds)
+- DynamicalSystem_projective_finite_field (class in sage.dynamics.arithmetic_dynamics.projective_ds)
+- dynatomic_polynomial() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+
+E
+
+- effective_div() (sage.sandpiles.sandpile.SandpileDivisor method)
+- ElementaryCellularAutomata (class in sage.dynamics.cellular_automata.elementary)
+- equivalent_recurrent() (sage.sandpiles.sandpile.SandpileConfig method)
+- equivalent_superstable() (sage.sandpiles.sandpile.SandpileConfig method)
+- evolution() (sage.dynamics.finite_dynamical_system.DiscreteDynamicalSystem method)
+- evolution_power() (sage.dynamics.finite_dynamical_system.DiscreteDynamicalSystem method)
+- (sage.dynamics.finite_dynamical_system.InvertibleDiscreteDynamicalSystem method)
+- evolve() (sage.dynamics.cellular_automata.elementary.ElementaryCellularAutomata method)
+- (sage.dynamics.cellular_automata.glca.GraftalLaceCellularAutomata method)
+- (sage.dynamics.cellular_automata.solitons.PeriodicSolitonCellularAutomata method)
+- (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- external_ray() (in module sage.dynamics.complex_dynamics.mandel_julia)
+
+F
+
+- fiber() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- field_of_definition_critical() (sage.dynamics.arithmetic_dynamics.generic_ds.DynamicalSystem method)
+- field_of_definition_periodic() (sage.dynamics.arithmetic_dynamics.generic_ds.DynamicalSystem method)
+- field_of_definition_preimage() (sage.dynamics.arithmetic_dynamics.generic_ds.DynamicalSystem method)
+- FiniteDynamicalSystem (class in sage.dynamics.finite_dynamical_system)
+- fire_script() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- fire_unstable() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- fire_vertex() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- firing_graph() (in module sage.sandpiles.sandpile)
+
+G
+
+- genus() (sage.sandpiles.sandpile.Sandpile method)
+- glue_graphs() (in module sage.sandpiles.sandpile)
+- Gpoly() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- GraftalLaceCellularAutomata (class in sage.dynamics.cellular_automata.glca)
+- green_function() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- groebner() (sage.sandpiles.sandpile.Sandpile method)
+- ground_set() (sage.dynamics.finite_dynamical_system.DiscreteDynamicalSystem method)
+- group_gens() (sage.sandpiles.sandpile.Sandpile method)
+- group_order() (sage.sandpiles.sandpile.Sandpile method)
+
+H
+
+- h_vector() (sage.sandpiles.sandpile.Sandpile method)
+- height_difference_bound() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- help() (sage.sandpiles.sandpile.Sandpile static method)
+- (sage.sandpiles.sandpile.SandpileConfig static method)
+- (sage.sandpiles.sandpile.SandpileDivisor static method)
+- hilbert_function() (sage.sandpiles.sandpile.Sandpile method)
+- homogenize() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich_affine method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup_affine method)
+- Hpoly() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+
+I
+
+- ideal() (sage.sandpiles.sandpile.Sandpile method)
+- identity() (sage.sandpiles.sandpile.Sandpile method)
+- in_degree() (sage.sandpiles.sandpile.Sandpile method)
+- invariant_factors() (sage.sandpiles.sandpile.Sandpile method)
+- inverse_evolution() (sage.dynamics.finite_dynamical_system.InvertibleDiscreteDynamicalSystem method)
+- inverse_evolution_default() (sage.dynamics.finite_dynamical_system.InvertibleDiscreteDynamicalSystem method)
+- InvertibleDiscreteDynamicalSystem (class in sage.dynamics.finite_dynamical_system)
+- InvertibleFiniteDynamicalSystem (class in sage.dynamics.finite_dynamical_system)
+- is_alive() (sage.sandpiles.sandpile.SandpileDivisor method)
+- is_chebyshev() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- is_conjugate() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- is_degenerate() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- is_dynamical_belyi_map() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- is_homomesic() (sage.dynamics.finite_dynamical_system.DiscreteDynamicalSystem method)
+- is_invariant() (sage.dynamics.finite_dynamical_system.FiniteDynamicalSystem method)
+- is_isomorphic() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- is_Lattes() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- is_linearly_equivalent() (sage.sandpiles.sandpile.SandpileDivisor method)
+- is_newton() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- is_PGL_minimal() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- is_polynomial() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- is_postcritically_finite() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_finite_field method)
+- is_q_reduced() (sage.sandpiles.sandpile.SandpileDivisor method)
+- is_recurrent() (sage.sandpiles.sandpile.SandpileConfig method)
+- is_smooth() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- is_stable() (sage.sandpiles.sandpile.SandpileConfig method)
+- is_superstable() (sage.sandpiles.sandpile.SandpileConfig method)
+- is_symmetric() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- is_symmetric_orbit() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- is_undirected() (sage.sandpiles.sandpile.Sandpile method)
+- is_weierstrass_pt() (sage.sandpiles.sandpile.SandpileDivisor method)
+
+J
+
+- jacobian_representatives() (sage.sandpiles.sandpile.Sandpile method)
+- julia_plot() (in module sage.dynamics.complex_dynamics.mandel_julia)
+
+K
+
+- kneading_sequence() (in module sage.dynamics.complex_dynamics.mandel_julia)
+
+L
+
+- lambda_minus() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- lambda_plus() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- laplacian() (sage.sandpiles.sandpile.Sandpile method)
+- latex_state_evolution() (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- latex_states() (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- Lattes_to_curve() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- lift_to_rational_periodic() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- Lxa() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- Lyb() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+
+M
+
+- mandelbrot_plot() (in module sage.dynamics.complex_dynamics.mandel_julia)
+- markov_chain() (sage.sandpiles.sandpile.Sandpile method)
+- max_stable() (sage.sandpiles.sandpile.Sandpile method)
+- max_stable_div() (sage.sandpiles.sandpile.Sandpile method)
+- max_superstables() (sage.sandpiles.sandpile.Sandpile method)
+- min_cycles() (in module sage.sandpiles.sandpile)
+- min_recurrents() (sage.sandpiles.sandpile.Sandpile method)
+- minimal_model() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+-  module
+- sage.dynamics.arithmetic_dynamics.affine_ds
+- sage.dynamics.arithmetic_dynamics.berkovich_ds
+- sage.dynamics.arithmetic_dynamics.dynamical_semigroup
+- sage.dynamics.arithmetic_dynamics.generic_ds
+- sage.dynamics.arithmetic_dynamics.product_projective_ds
+- sage.dynamics.arithmetic_dynamics.projective_ds
+- sage.dynamics.arithmetic_dynamics.wehlerK3
+- sage.dynamics.cellular_automata.catalog
+- sage.dynamics.cellular_automata.elementary
+- sage.dynamics.cellular_automata.glca
+- sage.dynamics.cellular_automata.solitons
+- sage.dynamics.complex_dynamics.mandel_julia
+- sage.dynamics.finite_dynamical_system
+- sage.sandpiles.sandpile
+- multiplier() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- multiplier_spectra() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+
+N
+
+- nonsink_vertices() (sage.sandpiles.sandpile.Sandpile method)
+- nonspecial_divisors() (sage.sandpiles.sandpile.Sandpile method)
+- normal_form() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- normalize_coordinates() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich_projective method)
+- nth_iterate() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- (sage.dynamics.arithmetic_dynamics.product_projective_ds.DynamicalSystem_product_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- nth_iterate_map() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.product_projective_ds.DynamicalSystem_product_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- nth_iterate_phi() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- nth_iterate_psi() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- nth_preimage_tree() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+
+O
+
+- orbit() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine method)
+- (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- (sage.dynamics.arithmetic_dynamics.product_projective_ds.DynamicalSystem_product_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- (sage.dynamics.finite_dynamical_system.DiscreteDynamicalSystem method)
+- (sage.dynamics.finite_dynamical_system.InvertibleDiscreteDynamicalSystem method)
+- orbit_lengths() (sage.dynamics.finite_dynamical_system.InvertibleFiniteDynamicalSystem method)
+- orbit_phi() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- orbit_psi() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- orbit_structure() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine_finite_field method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_finite_field method)
+- orbits() (sage.dynamics.finite_dynamical_system.InvertibleFiniteDynamicalSystem method)
+- order() (sage.sandpiles.sandpile.SandpileConfig method)
+- out_degree() (sage.sandpiles.sandpile.Sandpile method)
+
+P
+
+- parallel_firing_graph() (in module sage.sandpiles.sandpile)
+- partition_sandpile() (in module sage.sandpiles.sandpile)
+- periodic_points() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- PeriodicSolitonCellularAutomata (class in sage.dynamics.cellular_automata.solitons)
+- phi() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- picard_representatives() (sage.sandpiles.sandpile.Sandpile method)
+- plot() (sage.dynamics.cellular_automata.elementary.ElementaryCellularAutomata method)
+- (sage.dynamics.cellular_automata.glca.GraftalLaceCellularAutomata method)
+- points() (sage.sandpiles.sandpile.Sandpile method)
+- polytope() (sage.sandpiles.sandpile.SandpileDivisor method)
+- polytope_integer_pts() (sage.sandpiles.sandpile.SandpileDivisor method)
+- possible_periods() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_finite_field method)
+- postcritical_set() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- postulation() (sage.sandpiles.sandpile.Sandpile method)
+- potential_good_reduction() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- preperiodic_points() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- primes_of_bad_reduction() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- print_state() (sage.dynamics.cellular_automata.elementary.ElementaryCellularAutomata method)
+- (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- print_state_evolution() (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- print_states() (sage.dynamics.cellular_automata.elementary.ElementaryCellularAutomata method)
+- (sage.dynamics.cellular_automata.glca.GraftalLaceCellularAutomata method)
+- (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- psi() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+
+Q
+
+- q_reduced() (sage.sandpiles.sandpile.SandpileDivisor method)
+- Qxa() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- Qyb() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+
+R
+
+- Ramification_poly() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- ramification_type() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- random_WehlerK3Surface() (in module sage.dynamics.arithmetic_dynamics.wehlerK3)
+- rank() (sage.sandpiles.sandpile.SandpileDivisor method)
+- rational_preperiodic_graph() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- recurrents() (sage.sandpiles.sandpile.Sandpile method)
+- reduce_base_field() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine_field method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective_field method)
+- reduced_form() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- reduced_laplacian() (sage.sandpiles.sandpile.Sandpile method)
+- reorder_vertices() (sage.sandpiles.sandpile.Sandpile method)
+- reset() (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- resolution() (sage.sandpiles.sandpile.Sandpile method)
+- resultant() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich_projective method)
+- (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- ring() (sage.sandpiles.sandpile.Sandpile method)
+
+S
+
+-  sage.dynamics.arithmetic_dynamics.affine_ds
+- module
+-  sage.dynamics.arithmetic_dynamics.berkovich_ds
+- module
+-  sage.dynamics.arithmetic_dynamics.dynamical_semigroup
+- module
+-  sage.dynamics.arithmetic_dynamics.generic_ds
+- module
+-  sage.dynamics.arithmetic_dynamics.product_projective_ds
+- module
+-  sage.dynamics.arithmetic_dynamics.projective_ds
+- module
+-  sage.dynamics.arithmetic_dynamics.wehlerK3
+- module
+-  sage.dynamics.cellular_automata.catalog
+- module
+-  sage.dynamics.cellular_automata.elementary
+- module
+-  sage.dynamics.cellular_automata.glca
+- module
+-  sage.dynamics.cellular_automata.solitons
+- module
+-  sage.dynamics.complex_dynamics.mandel_julia
+- module
+-  sage.dynamics.finite_dynamical_system
+- module
+-  sage.sandpiles.sandpile
+- module
+- sandlib() (in module sage.sandpiles.sandpile)
+- Sandpile (class in sage.sandpiles.sandpile)
+- sandpile() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- SandpileConfig (class in sage.sandpiles.sandpile)
+- SandpileDivisor (class in sage.sandpiles.sandpile)
+- scale_by() (sage.dynamics.arithmetic_dynamics.berkovich_ds.DynamicalSystem_Berkovich_projective method)
+- show() (sage.sandpiles.sandpile.Sandpile method)
+- (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- show3d() (sage.sandpiles.sandpile.Sandpile method)
+- sigma_invariants() (sage.dynamics.arithmetic_dynamics.projective_ds.DynamicalSystem_projective method)
+- sigmaX() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- sigmaY() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- simulate_threshold() (sage.sandpiles.sandpile.SandpileDivisor method)
+- sink() (sage.sandpiles.sandpile.Sandpile method)
+- smith_form() (sage.sandpiles.sandpile.Sandpile method)
+- SolitonCellularAutomata (class in sage.dynamics.cellular_automata.solitons)
+- solve() (sage.sandpiles.sandpile.Sandpile method)
+- specialization() (sage.dynamics.arithmetic_dynamics.dynamical_semigroup.DynamicalSemigroup method)
+- (sage.dynamics.arithmetic_dynamics.generic_ds.DynamicalSystem method)
+- stabilize() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- stable_configs() (sage.sandpiles.sandpile.Sandpile method)
+- state_evolution() (sage.dynamics.cellular_automata.solitons.SolitonCellularAutomata method)
+- stationary_density() (sage.sandpiles.sandpile.Sandpile method)
+- superstables() (sage.sandpiles.sandpile.Sandpile method)
+- support() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- Sxa() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- Syb() (sage.dynamics.arithmetic_dynamics.wehlerK3.WehlerK3Surface_ring method)
+- symmetric_recurrents() (sage.sandpiles.sandpile.Sandpile method)
+
+T
+
+- triangle_sandpile() (in module sage.sandpiles.sandpile)
+- tutte_polynomial() (sage.sandpiles.sandpile.Sandpile method)
+
+U
+
+- unsaturated_ideal() (sage.sandpiles.sandpile.Sandpile method)
+- unstable() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+
+V
+
+- values() (sage.sandpiles.sandpile.SandpileConfig method)
+- (sage.sandpiles.sandpile.SandpileDivisor method)
+- verify_inverse_evolution() (sage.dynamics.finite_dynamical_system.InvertibleDiscreteDynamicalSystem method)
+- version() (sage.sandpiles.sandpile.Sandpile static method)
+
+W
+
+- WehlerK3Surface() (in module sage.dynamics.arithmetic_dynamics.wehlerK3)
+- WehlerK3Surface_field (class in sage.dynamics.arithmetic_dynamics.wehlerK3)
+- WehlerK3Surface_finite_field (class in sage.dynamics.arithmetic_dynamics.wehlerK3)
+- WehlerK3Surface_ring (class in sage.dynamics.arithmetic_dynamics.wehlerK3)
+- weierstrass_div() (sage.sandpiles.sandpile.SandpileDivisor method)
+- weierstrass_gap_seq() (sage.sandpiles.sandpile.SandpileDivisor method)
+- weierstrass_pts() (sage.sandpiles.sandpile.SandpileDivisor method)
+- weierstrass_rank_seq() (sage.sandpiles.sandpile.SandpileDivisor method)
+- weil_restriction() (sage.dynamics.arithmetic_dynamics.affine_ds.DynamicalSystem_affine_field method)
+- wilmes_algorithm() (in module sage.sandpiles.sandpile)
+
+Z
+
+- zero_config() (sage.sandpiles.sandpile.Sandpile method)
+- zero_div() (sage.sandpiles.sandpile.Sandpile method)

@@ -1,0 +1,123 @@
+Space of homomorphisms between two rings
+
+sage.rings.homset.RingHomset(R, S, category=None)
+Construct a space of homomorphisms between the rings R and S.
+
+For more on homsets, see Hom().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Hom(ZZ, QQ) # indirect doctest
+Set of Homomorphisms from Integer Ring to Rational Field
+
+class sage.rings.homset.RingHomset_generic(R, S, category=None)
+Bases: HomsetWithBase
+
+A generic space of homomorphisms between two rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Hom(ZZ, QQ)
+Set of Homomorphisms from Integer Ring to Rational Field
+>>> QQ.Hom(ZZ)
+Set of Homomorphisms from Rational Field to Integer Ring
+
+Element
+alias of RingHomomorphism
+
+has_coerce_map_from(x)
+The default for coercion maps between ring homomorphism spaces is very restrictive (until more implementation work is done).
+
+Currently this checks if the domains and the codomains are equal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H = Hom(ZZ, QQ)
+>>> H2 = Hom(QQ, ZZ)
+>>> H.has_coerce_map_from(H2)
+False
+
+natural_map()
+Return the natural map from the domain to the codomain.
+
+The natural map is the coercion map from the domain ring to the codomain ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H = Hom(ZZ, QQ)
+>>> H.natural_map()
+Natural morphism:
+  From: Integer Ring
+  To:   Rational Field
+
+zero()
+Return the zero element of this homset.
+
+EXAMPLES:
+
+Since a ring homomorphism maps 1 to 1, there can only be a zero morphism when mapping to the trivial ring:
+
+Python
+>>> from sage.all import *
+>>> Hom(ZZ, Zmod(Integer(1))).zero()
+Ring morphism:
+  From: Integer Ring
+  To:   Ring of integers modulo 1
+  Defn: 1 |--> 0
+>>> Hom(ZZ, Zmod(Integer(2))).zero()
+Traceback (most recent call last):
+...
+ValueError: homset has no zero element
+
+class sage.rings.homset.RingHomset_quo_ring(R, S, category=None)
+Bases: RingHomset_generic
+
+Space of ring homomorphisms where the domain is a (formal) quotient ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient(x**Integer(2) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2)# needs sage.libs.singular
+>>> phi = S.hom([b,a]); phi                                                   # needs sage.libs.singular
+Ring endomorphism of Quotient of Multivariate Polynomial Ring in x, y
+ over Rational Field by the ideal (x^2 + y^2)
+  Defn: a |--> b
+        b |--> a
+>>> phi(a)                                                                    # needs sage.libs.singular
+b
+>>> phi(b)                                                                    # needs sage.libs.singular
+a
+
+Element
+alias of RingHomomorphism_from_quotient
+
+sage.rings.homset.is_RingHomset(H)
+Return True if H is a space of homomorphisms between two rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.homset import is_RingHomset as is_RH
+>>> is_RH(Hom(ZZ, QQ))
+doctest:warning...
+DeprecationWarning: the function is_RingHomset is deprecated;
+use 'isinstance(..., RingHomset_generic)' instead
+See https://github.com/sagemath/sage/issues/37922 for details.
+True
+>>> is_RH(ZZ)
+False
+>>> is_RH(Hom(RR, CC))                                                        # needs sage.rings.real_mpfr
+True
+>>> is_RH(Hom(FreeModule(ZZ,Integer(1)), FreeModule(QQ,Integer(1))))                            # needs sage.modules
+False

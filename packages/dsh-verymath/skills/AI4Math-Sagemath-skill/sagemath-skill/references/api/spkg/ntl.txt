@@ -1,0 +1,76 @@
+ntl: A library for doing number theory
+
+Description
+
+NTL is a high-performance, portable C++ library providing data structures and algorithms for manipulating signed, arbitrary length integers, and for vectors, matrices, and polynomials over the integers and over finite fields.
+
+Website: http://www.shoup.net/ntl/
+
+License
+
+-
+GNU LGPLv2.1+
+
+Upstream Contact
+
+-
+Victor Shoup - for contact info see http://www.shoup.net/
+
+Special Update/Build Instructions
+
+-
+None
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+gf2x: Fast arithmetic in GF(2)[x] and searching for irreducible/primitive trinomials
+
+Version Information
+
+package-version.txt:
+
+11.6.0
+
+Equivalent System Packages
+
+conda-forge
+$ conda install ntl
+
+Debian/Ubuntu
+$ sudo apt-get install libntl-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install ntl-devel
+
+FreeBSD
+$ sudo pkg install math/ntl
+
+Gentoo Linux
+$ sudo emerge dev-libs/ntl
+
+Homebrew
+$ brew install ntl
+
+MacPorts
+$ sudo port install ntl
+
+Nixpkgs
+$ nix-env --install ntl
+
+openSUSE
+$ sudo zypper install ntl-devel
+
+Void Linux
+$ sudo xbps-install ntl-devel
+
+See https://repology.org/project/ntl/versions
+
+If the system package is installed, ./configure will check if it can be used.

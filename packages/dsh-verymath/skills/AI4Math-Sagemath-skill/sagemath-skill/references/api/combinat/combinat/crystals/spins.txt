@@ -1,0 +1,297 @@
+Spin crystals
+
+These are the crystals associated with the three spin representations: the spin representations of odd orthogonal groups (or rather their double covers); and the \(+\) and \(-\) spin representations of the even orthogonal groups.
+
+We follow Kashiwara and Nakashima (Journal of Algebra 165, 1994) in representing the elements of the spin crystal by sequences of signs \(\pm\).
+
+sage.combinat.crystals.spins.CrystalOfSpins(ct)
+Return the spin crystal of the given type \(B\).
+
+This is a combinatorial model for the crystal with highest weight \(\Lambda_n\) (the \(n\)-th fundamental weight). It has \(2^n\) elements, here called Spins. See also CrystalOfLetters(), CrystalOfSpinsPlus(), and CrystalOfSpinsMinus().
+
+INPUT:
+
+-
+['B',n] – a Cartan type \(B_n\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> C.list()
+[+++, ++-, +-+, -++, +--, -+-, --+, ---]
+>>> C.cartan_type()
+['B', 3]
+
+Python
+>>> from sage.all import *
+>>> [x.signature() for x in C]
+['+++', '++-', '+-+', '-++', '+--', '-+-', '--+', '---']
+
+sage.combinat.crystals.spins.CrystalOfSpinsMinus(ct)
+Return the minus spin crystal of the given type D.
+
+This is the crystal with highest weight \(\Lambda_{n-1}\) (the \((n-1)\)-st fundamental weight).
+
+INPUT:
+
+-
+['D',n] – a Cartan type \(D_n\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = crystals.SpinsMinus(['D',Integer(4)])
+>>> E.list()
+[+++-, ++-+, +-++, -+++, +---, -+--, --+-, ---+]
+>>> [x.signature() for x in E]
+['+++-', '++-+', '+-++', '-+++', '+---', '-+--', '--+-', '---+']
+
+sage.combinat.crystals.spins.CrystalOfSpinsPlus(ct)
+Return the plus spin crystal of the given type D.
+
+This is the crystal with highest weight \(\Lambda_n\) (the \(n\)-th fundamental weight).
+
+INPUT:
+
+-
+['D',n] – a Cartan type \(D_n\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = crystals.SpinsPlus(['D',Integer(4)])
+>>> D.list()
+[++++, ++--, +-+-, -++-, +--+, -+-+, --++, ----]
+
+Python
+>>> from sage.all import *
+>>> [x.signature() for x in D]
+['++++', '++--', '+-+-', '-++-', '+--+', '-+-+', '--++', '----']
+
+class sage.combinat.crystals.spins.GenericCrystalOfSpins(ct, element_class, case)
+Bases: UniqueRepresentation, Parent
+
+A generic crystal of spins.
+
+lt_elements(x, y)
+Return True if and only if there is a path from x to y in the crystal graph.
+
+Because the crystal graph is classical, it is a directed acyclic graph which can be interpreted as a poset. This function implements the comparison function of this poset.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> x = C([Integer(1),Integer(1),Integer(1)])
+>>> y = C([-Integer(1),-Integer(1),-Integer(1)])
+>>> C.lt_elements(x, y)
+True
+>>> C.lt_elements(y, x)
+False
+>>> C.lt_elements(x, x)
+False
+
+class sage.combinat.crystals.spins.Spin
+Bases: Element
+
+A spin letter in the crystal of spins.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> c = C([Integer(1),Integer(1),Integer(1)])
+>>> c
++++
+>>> c.parent()
+The crystal of spins for type ['B', 3]
+
+>>> D = crystals.Spins(['B',Integer(4)])
+>>> a = C([Integer(1),Integer(1),Integer(1)])
+>>> b = C([-Integer(1),-Integer(1),-Integer(1)])
+>>> c = D([Integer(1),Integer(1),Integer(1),Integer(1)])
+>>> a == a
+True
+>>> a == b
+False
+>>> b == c
+False
+
+pp()
+Pretty print self as a column.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> b = C([Integer(1),Integer(1),-Integer(1)])
+>>> b.pp()
++
++
+-
+
+signature()
+Return the signature of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> C([Integer(1),Integer(1),Integer(1)]).signature()
+'+++'
+>>> C([Integer(1),Integer(1),-Integer(1)]).signature()
+'++-'
+
+value
+Return self as a tuple with \(+1\) and \(-1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> C([Integer(1),Integer(1),Integer(1)]).value
+(1, 1, 1)
+>>> C([Integer(1),Integer(1),-Integer(1)]).value
+(1, 1, -1)
+
+weight()
+Return the weight of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> [v.weight() for v in crystals.Spins(['B',Integer(3)])]
+[(1/2, 1/2, 1/2), (1/2, 1/2, -1/2),
+ (1/2, -1/2, 1/2), (-1/2, 1/2, 1/2),
+ (1/2, -1/2, -1/2), (-1/2, 1/2, -1/2),
+ (-1/2, -1/2, 1/2), (-1/2, -1/2, -1/2)]
+
+class sage.combinat.crystals.spins.Spin_crystal_type_B_element
+Bases: Spin
+
+Type B spin representation crystal element
+
+e(i)
+Return the action of \(e_i\) on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> [[C[m].e(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[None, None, None], [None, None, +++], [None, ++-, None], [+-+, None, None],
+ [None, None, +-+], [+--, None, -++], [None, -+-, None], [None, None, --+]]
+
+epsilon(i)
+Return \(\varepsilon_i\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> [[C[m].epsilon(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[0, 0, 0], [0, 0, 1], [0, 1, 0], [1, 0, 0],
+ [0, 0, 1], [1, 0, 1], [0, 1, 0], [0, 0, 1]]
+
+f(i)
+Return the action of \(f_i\) on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> [[C[m].f(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[None, None, ++-], [None, +-+, None], [-++, None, +--], [None, None, -+-],
+ [-+-, None, None], [None, --+, None], [None, None, ---], [None, None, None]]
+
+phi(i)
+Return \(\varphi_i\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Spins(['B',Integer(3)])
+>>> [[C[m].phi(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[0, 0, 1], [0, 1, 0], [1, 0, 1], [0, 0, 1],
+ [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]]
+
+class sage.combinat.crystals.spins.Spin_crystal_type_D_element
+Bases: Spin
+
+Type D spin representation crystal element
+
+e(i)
+Return the action of \(e_i\) on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = crystals.SpinsPlus(['D',Integer(4)])
+>>> [[D.list()[m].e(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[None, None, None], [None, None, None], [None, ++--, None], [+-+-, None, None],
+ [None, None, +-+-], [+--+, None, -++-], [None, -+-+, None], [None, None, None]]
+
+Python
+>>> from sage.all import *
+>>> E = crystals.SpinsMinus(['D',Integer(4)])
+>>> [[E[m].e(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[None, None, None], [None, None, +++-], [None, ++-+, None], [+-++, None, None],
+ [None, None, None], [+---, None, None], [None, -+--, None], [None, None, --+-]]
+
+epsilon(i)
+Return \(\varepsilon_i\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.SpinsMinus(['D',Integer(4)])
+>>> [[C[m].epsilon(i) for i in C.index_set()] for m in range(Integer(8))]
+[[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [1, 0, 0, 0],
+ [0, 0, 0, 1], [1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0]]
+
+f(i)
+Return the action of \(f_i\) on self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = crystals.SpinsPlus(['D',Integer(4)])
+>>> [[D.list()[m].f(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[None, None, None], [None, +-+-, None], [-++-, None, +--+], [None, None, -+-+],
+ [-+-+, None, None], [None, --++, None], [None, None, None], [None, None, None]]
+
+Python
+>>> from sage.all import *
+>>> E = crystals.SpinsMinus(['D',Integer(4)])
+>>> [[E[m].f(i) for i in range(Integer(1),Integer(4))] for m in range(Integer(8))]
+[[None, None, ++-+], [None, +-++, None], [-+++, None, None], [None, None, None],
+ [-+--, None, None], [None, --+-, None], [None, None, ---+], [None, None, None]]
+
+phi(i)
+Return \(\varphi_i\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.SpinsPlus(['D',Integer(4)])
+>>> [[C[m].phi(i) for i in C.index_set()] for m in range(Integer(8))]
+[[0, 0, 0, 1], [0, 1, 0, 0], [1, 0, 1, 0], [0, 0, 1, 0],
+ [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 0, 0]]

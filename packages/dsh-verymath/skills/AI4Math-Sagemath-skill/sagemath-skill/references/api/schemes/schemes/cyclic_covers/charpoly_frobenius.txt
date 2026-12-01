@@ -1,0 +1,64 @@
+Computation of the Frobenius polynomial using Newton’s identities
+
+sage.schemes.cyclic_covers.charpoly_frobenius.charpoly_frobenius(frob_matrix, charpoly_prec, p, weight, a=1, known_factor=[1])
+Return the characteristic polynomial of the given Frobenius matrix.
+
+INPUT:
+
+-
+frob_matrix – a matrix representing the Frobenius matrix up to some precision
+
+-
+charpoly_prec – a vector ai, such that, frob_matrix.change_ring(ZZ).charpoly()[i] will be correct mod \(p^ai\), this can be easily deduced from the Hodge numbers and knowing the q-adic precision of frob_matrix
+
+-
+p – prime \(p\)
+
+-
+weight – weight of the motive
+
+-
+a – \(p = q^a\)
+
+-
+known_factor – the list of coefficients of the known factor
+
+OUTPUT: list of integers corresponding to the characteristic polynomial of the Frobenius action
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.cyclic_covers.charpoly_frobenius import charpoly_frobenius
+>>> M = Matrix([[O(Integer(17)), Integer(8) + O(Integer(17))], [O(Integer(17)), Integer(15) + O(Integer(17))]])
+>>> charpoly_frobenius(M, [Integer(2), Integer(1), Integer(1)], Integer(17), Integer(1), Integer(1))
+[17, 2, 1]
+
+>>> R = Zq(Integer(17)**Integer(2), names=('a',))
+>>> M = Matrix(R, [[Integer(8)*Integer(17) + Integer(16)*Integer(17)**Integer(2) + O(Integer(17)**Integer(3)), Integer(8) + Integer(11)*Integer(17) + O(Integer(17)**Integer(2))],
+...                [Integer(7)*Integer(17)**Integer(2) + O(Integer(17)**Integer(3)), Integer(15) + Integer(8)*Integer(17) + O(Integer(17)**Integer(2))]])
+>>> charpoly_frobenius(M*M, [Integer(3), Integer(2), Integer(2)], Integer(17), Integer(1), Integer(2))
+[289, 30, 1]
+
+>>> M = Matrix([[Integer(8)*Integer(31) + Integer(8)*Integer(31)**Integer(2) + O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3))],
+...             [O(Integer(31)**Integer(3)), Integer(23)*Integer(31) + Integer(22)*Integer(31)**Integer(2) + O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3))],
+...             [O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3)), Integer(27) + Integer(7)*Integer(31) + O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3))],
+...             [O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3)), O(Integer(31)**Integer(3)), Integer(4) + Integer(23)*Integer(31) + O(Integer(31)**Integer(3))]])
+>>> charpoly_frobenius(M, [Integer(4), Integer(3), Integer(2), Integer(2), Integer(2)], Integer(31), Integer(1), Integer(1))
+[961, 0, 46, 0, 1]
+
+>>> M = Matrix([(Integer(4)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), Integer(17)*Integer(43) + Integer(11)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(17) + Integer(37)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3))),
+...             (Integer(30)*Integer(43) + Integer(23)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), Integer(5)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(3) + Integer(38)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3))),
+...             (O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(9)*Integer(43) + Integer(32)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), Integer(13) + Integer(25)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(17) + Integer(18)*Integer(43) + O(Integer(43)**Integer(3))),
+...             (O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(22)*Integer(43) + Integer(25)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), Integer(11) + Integer(24)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(36) + Integer(5)*Integer(43) + O(Integer(43)**Integer(3))),
+...             (Integer(42)*Integer(43) + Integer(15)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), Integer(22)*Integer(43) + Integer(8)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(29) + Integer(4)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3))),
+...             (O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(6)*Integer(43) + Integer(19)*Integer(43)**Integer(2) + O(Integer(43)**Integer(3)), Integer(8) + Integer(24)*Integer(43) + O(Integer(43)**Integer(3)), O(Integer(43)**Integer(3)), Integer(31) + Integer(42)*Integer(43) + O(Integer(43)**Integer(3)))])
+>>> charpoly_frobenius(M, [Integer(5), Integer(4), Integer(3), Integer(2), Integer(2), Integer(2), Integer(2)], Integer(43), Integer(1), Integer(1))
+    [79507, 27735, 6579, 1258, 153, 15, 1]
+
+>>> M = Matrix([(Integer(1) + O(Integer(4999)), O(Integer(4999)), Integer(0), Integer(0)),
+...             (O(Integer(4999)), Integer(4860) + O(Integer(4999)), Integer(0), Integer(0)),
+...             (Integer(0), Integer(0), O(Integer(4999)), O(Integer(4999))),
+...             (Integer(0), Integer(0), O(Integer(4999)), Integer(1) + O(Integer(4999)))])
+>>> charpoly_frobenius(M, [Integer(2), Integer(1), Integer(1)], Integer(4999), Integer(1), Integer(1), [Integer(1), -Integer(2), Integer(1)])
+[4999, 139, 1]

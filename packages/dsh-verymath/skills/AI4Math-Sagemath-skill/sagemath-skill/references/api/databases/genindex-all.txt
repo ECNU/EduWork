@@ -1,0 +1,455 @@
+Index
+
+_ | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | Z
+
+_
+
+- __call__() (sage.databases.oeis.OEISSequence method)
+
+A
+
+- alexander_polynomial (sage.databases.knotinfo_db.dc attribute)
+- allbsd() (sage.databases.cremona.LargeCremonaDatabase method)
+- allcurves() (sage.databases.cremona.MiniCremonaDatabase method)
+- allgens() (sage.databases.cremona.LargeCremonaDatabase method)
+- alternating (sage.databases.knotinfo_db.dc attribute)
+- arc_notation (sage.databases.knotinfo_db.dc attribute)
+- AtkinClassPolynomialDatabase (class in sage.databases.db_class_polynomials)
+- AtkinModularCorrespondenceDatabase (class in sage.databases.db_modular_polynomials)
+- AtkinModularPolynomialDatabase (class in sage.databases.db_modular_polynomials)
+- author() (sage.databases.oeis.OEISSequence method)
+
+B
+
+- basis (sage.databases.cubic_hecke_db.CubicHeckeDataSection attribute)
+- basis_extensions (sage.databases.cubic_hecke_db.CubicHeckeFileCache.section attribute)
+- braid_images (sage.databases.cubic_hecke_db.CubicHeckeFileCache.section attribute)
+- braid_index (sage.databases.knotinfo_db.dc attribute)
+- braid_length (sage.databases.knotinfo_db.dc attribute)
+- braid_notation (sage.databases.knotinfo_db.dc attribute)
+- braid_notation_old (sage.databases.knotinfo_db.dc attribute)
+- braid_tietze() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- browse() (sage.databases.findstat.FindStat method)
+- (sage.databases.findstat.FindStatCollection method)
+- (sage.databases.findstat.FindStatCompoundMap method)
+- (sage.databases.findstat.FindStatCompoundStatistic method)
+- (sage.databases.findstat.FindStatMap method)
+- (sage.databases.findstat.FindStatStatistic method)
+- (sage.databases.oeis.OEIS method)
+- (sage.databases.oeis.OEISSequence method)
+- build() (in module sage.databases.cremona)
+
+C
+
+- check_compile_sage_code() (sage.databases.oeis.OEISSequence method)
+- class_to_int() (in module sage.databases.cremona)
+- ClassicalModularPolynomialDatabase (class in sage.databases.db_modular_polynomials)
+- ClassPolynomialDatabase (class in sage.databases.db_class_polynomials)
+- code() (sage.databases.findstat.FindStatStatistic method)
+- codomain() (sage.databases.findstat.FindStatCompoundMap method)
+- (sage.databases.findstat.FindStatMap method)
+- coefficients_and_data() (sage.databases.cremona.MiniCremonaDatabase method)
+- column_name() (sage.databases.knotinfo_db.KnotInfoColumns method)
+- column_type() (sage.databases.knotinfo_db.KnotInfoColumns method)
+- columns() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- comments() (sage.databases.oeis.OEISSequence method)
+- compound_map() (sage.databases.findstat.FindStatCompoundStatistic method)
+- conductor_range() (sage.databases.cremona.MiniCremonaDatabase method)
+- conway_polynomial (sage.databases.knotinfo_db.dc attribute)
+- ConwayPolynomials (class in sage.databases.conway)
+- copy_gz_file() (in module sage.databases.sloane)
+- cosmetic_crossing (sage.databases.knotinfo_db.dc attribute)
+- create_demo_data() (in module sage.databases.cubic_hecke_db)
+- create_filecache() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- cremona_letter_code() (in module sage.databases.cremona)
+- cremona_to_lmfdb() (in module sage.databases.cremona)
+- CremonaDatabase() (in module sage.databases.cremona)
+- cross_references() (sage.databases.oeis.OEISSequence method)
+- crossing_number (sage.databases.knotinfo_db.dc attribute)
+- csv() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- CubicHeckeDataBase (class in sage.databases.cubic_hecke_db)
+- CubicHeckeDataSection (class in sage.databases.cubic_hecke_db)
+- CubicHeckeFileCache (class in sage.databases.cubic_hecke_db)
+- CubicHeckeFileCache.section (class in sage.databases.cubic_hecke_db)
+- cunningham_prime_factors() (in module sage.databases.cunningham_tables)
+- curves() (sage.databases.cremona.MiniCremonaDatabase method)
+
+D
+
+- data_from_coefficients() (sage.databases.cremona.MiniCremonaDatabase method)
+- dc (class in sage.databases.knotinfo_db)
+- DedekindEtaClassPolynomialDatabase (class in sage.databases.db_class_polynomials)
+- DedekindEtaModularCorrespondenceDatabase (class in sage.databases.db_modular_polynomials)
+- DedekindEtaModularPolynomialDatabase (class in sage.databases.db_modular_polynomials)
+- degphi() (sage.databases.cremona.LargeCremonaDatabase method)
+- degrees() (sage.databases.conway.ConwayPolynomials method)
+- demo_version() (sage.databases.cubic_hecke_db.CubicHeckeDataBase method)
+- (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- description() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- (sage.databases.findstat.FindStatFunction method)
+- description_url() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- description_webpage() (sage.databases.knotinfo_db.KnotInfoColumns method)
+- determinant (sage.databases.knotinfo_db.dc attribute)
+- diagram_url() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- DictInMapping (class in sage.databases.conway)
+- domain() (sage.databases.findstat.FindStatCompoundMap method)
+- (sage.databases.findstat.FindStatCompoundStatistic method)
+- (sage.databases.findstat.FindStatFunction method)
+- dt_code (sage.databases.knotinfo_db.dc attribute)
+- dt_notation (sage.databases.knotinfo_db.dc attribute)
+
+E
+
+- ecdb_num_curves() (in module sage.databases.stein_watkins)
+- edit() (sage.databases.findstat.FindStatMap method)
+- (sage.databases.findstat.FindStatStatistic method)
+- Element (sage.databases.findstat.FindStatCollections attribute)
+- (sage.databases.findstat.FindStatMaps attribute)
+- (sage.databases.findstat.FindStatStatistics attribute)
+- element_level() (sage.databases.findstat.FindStatCollection method)
+- elements_on_level() (sage.databases.findstat.FindStatCollection method)
+- elliptic_curve() (sage.databases.cremona.MiniCremonaDatabase method)
+- elliptic_curve_from_ainvs() (sage.databases.cremona.MiniCremonaDatabase method)
+- examples() (sage.databases.oeis.OEISSequence method)
+- excel() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- extensions_or_errors() (sage.databases.oeis.OEISSequence method)
+
+F
+
+- FancyTuple (class in sage.databases.oeis)
+- fibered (sage.databases.knotinfo_db.dc attribute)
+- filename (sage.databases.knotinfo_db.KnotInfoDataBase attribute)
+- filename() (sage.databases.cubic_hecke_db.CubicHeckeFileCache.section method)
+- find() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- find_by_description() (sage.databases.oeis.OEIS method)
+- find_by_entry() (sage.databases.oeis.OEIS method)
+- find_by_id() (sage.databases.oeis.OEIS method)
+- find_by_subsequence() (sage.databases.oeis.OEIS method)
+- findmap() (in module sage.databases.findstat)
+- FindStat (class in sage.databases.findstat)
+- findstat() (in module sage.databases.findstat)
+- FindStatCollection (class in sage.databases.findstat)
+- FindStatCollections (class in sage.databases.findstat)
+- FindStatCombinatorialMap (class in sage.databases.findstat)
+- FindStatCombinatorialStatistic (class in sage.databases.findstat)
+- FindStatCompoundMap (class in sage.databases.findstat)
+- FindStatCompoundStatistic (class in sage.databases.findstat)
+- FindStatFunction (class in sage.databases.findstat)
+- FindStatMap (class in sage.databases.findstat)
+- FindStatMapQuery (class in sage.databases.findstat)
+- FindStatMaps (class in sage.databases.findstat)
+- FindStatMatchingMap (class in sage.databases.findstat)
+- FindStatMatchingStatistic (class in sage.databases.findstat)
+- FindStatStatistic (class in sage.databases.findstat)
+- FindStatStatisticQuery (class in sage.databases.findstat)
+- FindStatStatistics (class in sage.databases.findstat)
+- first_terms() (sage.databases.findstat.FindStatCollection method)
+- (sage.databases.findstat.FindStatCombinatorialStatistic method)
+- (sage.databases.findstat.FindStatStatisticQuery method)
+- (sage.databases.oeis.OEISSequence method)
+- first_terms_str() (sage.databases.findstat.FindStatCombinatorialStatistic method)
+- formulas() (sage.databases.oeis.OEISSequence method)
+- from_string() (sage.databases.findstat.FindStatCollection method)
+
+G
+
+- gauss_notation (sage.databases.knotinfo_db.dc attribute)
+- generating_functions() (sage.databases.findstat.FindStatCombinatorialStatistic method)
+- geometric_type (sage.databases.knotinfo_db.dc attribute)
+- get() (sage.databases.jones.JonesDatabase method)
+- get_ideal() (sage.databases.symbolic_data.SymbolicData method)
+
+H
+
+- has_polynomial() (sage.databases.conway.ConwayPolynomials method)
+- HilbertClassPolynomialDatabase (class in sage.databases.db_class_polynomials)
+- homfly_polynomial (sage.databases.knotinfo_db.dc attribute)
+- homflypt_polynomial (sage.databases.knotinfo_db.dc attribute)
+
+I
+
+- id() (sage.databases.findstat.FindStatCollection method)
+- (sage.databases.findstat.FindStatFunction method)
+- (sage.databases.oeis.OEISSequence method)
+- id_str() (sage.databases.findstat.FindStatCollection method)
+- (sage.databases.findstat.FindStatCompoundMap method)
+- (sage.databases.findstat.FindStatCompoundStatistic method)
+- (sage.databases.findstat.FindStatFunction method)
+- in_range() (sage.databases.findstat.FindStatCollection method)
+- info() (sage.databases.findstat.FindStatCompoundMap method)
+- (sage.databases.findstat.FindStatCompoundStatistic method)
+- (sage.databases.findstat.FindStatMap method)
+- (sage.databases.findstat.FindStatMatchingMap method)
+- (sage.databases.findstat.FindStatMatchingStatistic method)
+- (sage.databases.findstat.FindStatStatistic method)
+- install() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- install_from_gz() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- is_dead() (sage.databases.oeis.OEISSequence method)
+- is_element() (sage.databases.findstat.FindStatCollection method)
+- is_empty() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- is_finite() (sage.databases.oeis.OEISSequence method)
+- is_full() (sage.databases.oeis.OEISSequence method)
+- is_installed() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- is_optimal_id() (in module sage.databases.cremona)
+- is_supported() (sage.databases.findstat.FindStatCollection method)
+- isogeny_class() (sage.databases.cremona.MiniCremonaDatabase method)
+- isogeny_classes() (sage.databases.cremona.MiniCremonaDatabase method)
+- iter() (sage.databases.cremona.MiniCremonaDatabase method)
+- iter_levels() (sage.databases.stein_watkins.SteinWatkinsAllData method)
+- iter_optimal() (sage.databases.cremona.MiniCremonaDatabase method)
+
+J
+
+- jones_polynomial (sage.databases.knotinfo_db.dc attribute)
+- JonesDatabase (class in sage.databases.jones)
+
+K
+
+- K4 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- K4U (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- K6 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- K7 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- K91 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- K92 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- kauffman_polynomial (sage.databases.knotinfo_db.dc attribute)
+- keywords() (sage.databases.oeis.OEISSequence method)
+- khovanov_odd_integral_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_odd_mod2_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_odd_rational_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_reduced_integral_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_reduced_mod2_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_reduced_rational_polynomial (sage.databases.knotinfo_db.dc attribute)
+- khovanov_unreduced_integral_polynomial (sage.databases.knotinfo_db.dc attribute)
+- knot_list() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- KnotInfoColumns (class in sage.databases.knotinfo_db)
+- KnotInfoColumnTypes (class in sage.databases.knotinfo_db)
+- KnotInfoDataBase (class in sage.databases.knotinfo_db)
+- KnotInfoFilename (class in sage.databases.knotinfo_db)
+- knots (sage.databases.knotinfo_db.KnotInfoFilename attribute)
+- KnotsAndLinks (sage.databases.knotinfo_db.KnotInfoColumnTypes attribute)
+
+L
+
+- LargeCremonaDatabase (class in sage.databases.cremona)
+- largest_conductor() (sage.databases.cremona.MiniCremonaDatabase method)
+- levels_with_sizes() (sage.databases.findstat.FindStatCollection method)
+- link() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- link_list() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- links (sage.databases.knotinfo_db.KnotInfoFilename attribute)
+- links() (sage.databases.oeis.OEISSequence method)
+- links_gould_polynomial() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- list() (sage.databases.cremona.MiniCremonaDatabase method)
+- list_optimal() (sage.databases.cremona.MiniCremonaDatabase method)
+- lmfdb_to_cremona() (in module sage.databases.cremona)
+- load() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- login() (sage.databases.findstat.FindStat method)
+
+M
+
+- maps() (sage.databases.findstat.FindStatCompoundMap method)
+- markov_tr_cfs (sage.databases.cubic_hecke_db.CubicHeckeDataSection attribute)
+- markov_trace (sage.databases.cubic_hecke_db.CubicHeckeFileCache.section attribute)
+- MarkovTraceModuleBasis (class in sage.databases.cubic_hecke_db)
+- matrix_representations (sage.databases.cubic_hecke_db.CubicHeckeFileCache.section attribute)
+- MiniCremonaDatabase (class in sage.databases.cremona)
+- model (sage.databases.db_class_polynomials.AtkinClassPolynomialDatabase attribute)
+- (sage.databases.db_class_polynomials.DedekindEtaClassPolynomialDatabase attribute)
+- (sage.databases.db_class_polynomials.HilbertClassPolynomialDatabase attribute)
+- (sage.databases.db_modular_polynomials.AtkinModularCorrespondenceDatabase attribute)
+- (sage.databases.db_modular_polynomials.AtkinModularPolynomialDatabase attribute)
+- (sage.databases.db_modular_polynomials.ClassicalModularPolynomialDatabase attribute)
+- (sage.databases.db_modular_polynomials.DedekindEtaModularCorrespondenceDatabase attribute)
+- (sage.databases.db_modular_polynomials.DedekindEtaModularPolynomialDatabase attribute)
+- ModularCorrespondenceDatabase (class in sage.databases.db_modular_polynomials)
+- ModularPolynomialDatabase (class in sage.databases.db_modular_polynomials)
+-  module
+- sage.databases.conway
+- sage.databases.cremona
+- sage.databases.cubic_hecke_db
+- sage.databases.cunningham_tables
+- sage.databases.db_class_polynomials
+- sage.databases.db_modular_polynomials
+- sage.databases.findstat
+- sage.databases.jones
+- sage.databases.knotinfo_db
+- sage.databases.odlyzko
+- sage.databases.oeis
+- sage.databases.sloane
+- sage.databases.stein_watkins
+- sage.databases.symbolic_data
+
+N
+
+- name (sage.databases.knotinfo_db.dc attribute)
+- name() (sage.databases.findstat.FindStatCollection method)
+- (sage.databases.findstat.FindStatFunction method)
+- (sage.databases.oeis.OEISSequence method)
+- name_unoriented (sage.databases.knotinfo_db.dc attribute)
+- natural_object() (sage.databases.oeis.OEISSequence method)
+- next() (sage.databases.stein_watkins.SteinWatkinsAllData method)
+- num_knots() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- number_of_curves() (sage.databases.cremona.MiniCremonaDatabase method)
+- number_of_isogeny_classes() (sage.databases.cremona.MiniCremonaDatabase method)
+
+O
+
+- OEIS (class in sage.databases.oeis)
+- oeis_search() (sage.databases.findstat.FindStatCombinatorialStatistic method)
+- OEISSequence (class in sage.databases.oeis)
+- offset() (sage.databases.findstat.FindStatMatchingStatistic method)
+- offsets() (sage.databases.oeis.OEISSequence method)
+- old_cremona_letter_code() (in module sage.databases.cremona)
+- old_IDs() (sage.databases.oeis.OEISSequence method)
+- online_update() (sage.databases.oeis.OEISSequence method)
+- OnlyKnots (sage.databases.knotinfo_db.KnotInfoColumnTypes attribute)
+- OnlyLinks (sage.databases.knotinfo_db.KnotInfoColumnTypes attribute)
+- options (sage.databases.oeis.OEIS attribute)
+
+P
+
+- parse_cremona_label() (in module sage.databases.cremona)
+- parse_lmfdb_label() (in module sage.databases.cremona)
+- pd_notation (sage.databases.knotinfo_db.dc attribute)
+- pd_notation_vector (sage.databases.knotinfo_db.dc attribute)
+- polynomial() (sage.databases.conway.ConwayPolynomials method)
+- positive (sage.databases.knotinfo_db.dc attribute)
+- primes() (sage.databases.conway.ConwayPolynomials method)
+- programs() (sage.databases.oeis.OEISSequence method)
+- properties_raw() (sage.databases.findstat.FindStatMap method)
+
+Q
+
+- quality() (sage.databases.findstat.FindStatMatchingMap method)
+- (sage.databases.findstat.FindStatMatchingStatistic method)
+
+R
+
+- ramified_at() (sage.databases.jones.JonesDatabase method)
+- random() (sage.databases.cremona.MiniCremonaDatabase method)
+- raw_entry() (sage.databases.oeis.OEISSequence method)
+- read() (sage.databases.cubic_hecke_db.CubicHeckeDataBase method)
+- (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- read_basis() (in module sage.databases.cubic_hecke_db)
+- read_braid_image() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- read_column_dict() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- read_irr() (in module sage.databases.cubic_hecke_db)
+- read_markov() (in module sage.databases.cubic_hecke_db)
+- read_matrix_representation() (sage.databases.cubic_hecke_db.CubicHeckeDataBase method)
+- (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- read_num_knots() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- read_regl() (in module sage.databases.cubic_hecke_db)
+- read_regr() (in module sage.databases.cubic_hecke_db)
+- read_row_dict() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+- references() (sage.databases.findstat.FindStatFunction method)
+- (sage.databases.oeis.OEISSequence method)
+- references_raw() (sage.databases.findstat.FindStatFunction method)
+- regular_homfly_polynomial() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- regular_kauffman_polynomial() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- regular_left (sage.databases.cubic_hecke_db.CubicHeckeDataSection attribute)
+- regular_right (sage.databases.cubic_hecke_db.CubicHeckeDataSection attribute)
+- reset() (sage.databases.findstat.FindStatFunction method)
+- reset_library() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- row_names() (sage.databases.knotinfo_db.KnotInfoDataBase method)
+
+S
+
+-  sage.databases.conway
+- module
+-  sage.databases.cremona
+- module
+-  sage.databases.cubic_hecke_db
+- module
+-  sage.databases.cunningham_tables
+- module
+-  sage.databases.db_class_polynomials
+- module
+-  sage.databases.db_modular_polynomials
+- module
+-  sage.databases.findstat
+- module
+-  sage.databases.jones
+- module
+-  sage.databases.knotinfo_db
+- module
+-  sage.databases.odlyzko
+- module
+-  sage.databases.oeis
+- module
+-  sage.databases.sloane
+- module
+-  sage.databases.stein_watkins
+- module
+-  sage.databases.symbolic_data
+- module
+- sage_code() (sage.databases.findstat.FindStatFunction method)
+- section (sage.databases.cubic_hecke_db.CubicHeckeDataBase attribute)
+- sequence_name() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- set_code() (sage.databases.findstat.FindStatStatistic method)
+- set_description() (sage.databases.findstat.FindStatFunction method)
+- set_first_terms() (sage.databases.findstat.FindStatStatistic method)
+- set_name() (sage.databases.findstat.FindStatMap method)
+- set_properties_raw() (sage.databases.findstat.FindStatMap method)
+- set_references_raw() (sage.databases.findstat.FindStatFunction method)
+- set_sage_code() (sage.databases.findstat.FindStatFunction method)
+- set_user() (sage.databases.findstat.FindStat method)
+- show() (sage.databases.oeis.OEISSequence method)
+- simplify() (in module sage.databases.cubic_hecke_db)
+- SloaneEncyclopediaClass (class in sage.databases.sloane)
+- smallest_conductor() (sage.databases.cremona.MiniCremonaDatabase method)
+- sobj_column() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- sobj_data() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- sobj_row() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- sort_key() (in module sage.databases.cremona)
+- sortkey() (in module sage.databases.jones)
+- split_code() (in module sage.databases.cremona)
+- split_irred (sage.databases.cubic_hecke_db.CubicHeckeDataSection attribute)
+- statistic() (sage.databases.findstat.FindStatCompoundStatistic method)
+- SteinWatkinsAllData (class in sage.databases.stein_watkins)
+- SteinWatkinsIsogenyClass (class in sage.databases.stein_watkins)
+- SteinWatkinsPrimeData (class in sage.databases.stein_watkins)
+- strands() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+- submit() (sage.databases.findstat.FindStatMap method)
+- (sage.databases.findstat.FindStatStatistic method)
+- SymbolicData (class in sage.databases.symbolic_data)
+- symmetry_type (sage.databases.knotinfo_db.dc attribute)
+
+T
+
+- to_string() (sage.databases.findstat.FindStatCollection method)
+- to_tuple() (in module sage.databases.oeis)
+- types (sage.databases.knotinfo_db.KnotInfoColumns property)
+
+U
+
+- U1 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- U2 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- U3 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- U4 (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis attribute)
+- unload() (sage.databases.sloane.SloaneEncyclopediaClass method)
+- unoriented (sage.databases.knotinfo_db.dc attribute)
+- unramified_outside() (sage.databases.jones.JonesDatabase method)
+- update_basis_extensions() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- url() (sage.databases.knotinfo_db.KnotInfoFilename method)
+- (sage.databases.oeis.OEISSequence method)
+- user_email() (sage.databases.findstat.FindStat method)
+- user_name() (sage.databases.findstat.FindStat method)
+
+V
+
+- version() (sage.databases.cubic_hecke_db.CubicHeckeDataBase method)
+- (sage.databases.knotinfo_db.KnotInfoDataBase method)
+
+W
+
+- WeberClassPolynomialDatabase (class in sage.databases.db_class_polynomials)
+- width (sage.databases.knotinfo_db.dc attribute)
+- write() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- write_braid_image() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- write_matrix_representation() (sage.databases.cubic_hecke_db.CubicHeckeFileCache method)
+- writhe() (sage.databases.cubic_hecke_db.MarkovTraceModuleBasis method)
+
+Z
+
+- zeta_zeros() (in module sage.databases.odlyzko)

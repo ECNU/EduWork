@@ -1,0 +1,57 @@
+git: Version control system
+
+Description
+
+Git is a fast, scalable, distributed revision control system with an unusually rich command set that provides both high-operations and full access to internals.
+
+-
+man git
+
+Upstream Contact
+
+-
+Website: https://git-scm.com/
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S git
+
+conda-forge
+$ conda install git
+
+Debian/Ubuntu
+$ sudo apt-get install git
+
+Fedora/Redhat/CentOS
+$ sudo dnf install git
+
+FreeBSD
+$ sudo pkg install devel/git
+
+Homebrew
+$ brew install git
+
+MacPorts
+$ sudo port install git
+
+openSUSE
+$ sudo zypper install git
+
+Slackware
+$ sudo slackpkg install git
+
+Void Linux
+$ sudo xbps-install git
+
+See https://repology.org/project/git/versions
+
+If the system package is installed, ./configure will check if it can be used.

@@ -1,0 +1,85 @@
+sagemath_objects: Sage objects, elements, parents, categories, coercion, metaclasses
+
+About SageMath
+
+“Creating a Viable Open Source Alternative to
+Magma, Maple, Mathematica, and MATLAB”
+
+Copyright (C) 2005-2024 The Sage Development Team
+
+https://www.sagemath.org
+
+SageMath fully supports all major Linux distributions, recent versions of macOS, and Windows (Windows Subsystem for Linux).
+
+See https://doc.sagemath.org/html/en/installation/index.html for general installation instructions.
+
+About this pip-installable distribution package
+
+The pip-installable distribution package \(sagemath-objects\) is a distribution of a small part of the Sage Library.
+
+It provides a small, fundamental subset of the modules of the Sage library (“sagelib”, \(sagemath-standard\)), making Sage objects, the element/parent framework, categories, the coercion system and the related metaclasses available.
+
+Dependencies
+
+When building from source, development packages of \(gmp\), \(mpfr\), and \(mpc\) are needed.
+
+Documentation
+
+-
+Categories
+
+-
+Structure
+
+-
+Coercion
+
+-
+Classes, Metaclasses
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cysignals: Interrupt and signal handling for Cython
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+-
+gmpy2: Python interface to GMP/MPIR, MPFR, and MPC
+
+-
+pkgconfig: Python interface to pkg-config
+
+-
+python_build: A simple, correct PEP517 package builder
+
+-
+sage-setup: Build system of the SageMath library
+
+-
+sagemath_environment: System and software environment
+
+Version Information
+
+package-version.txt:
+
+10.9.beta9
+
+version_requirements.txt:
+
+sagemath-objects ~= 10.9b8
+
+Equivalent System Packages
+
+(none known)

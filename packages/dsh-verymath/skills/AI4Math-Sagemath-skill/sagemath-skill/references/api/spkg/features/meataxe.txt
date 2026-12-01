@@ -1,0 +1,16 @@
+Feature for testing the presence of meataxe
+
+class sage.features.meataxe.Meataxe(*args, **kwds)
+Bases: JoinFeature
+
+A Feature describing the presence of the Sage modules that depend on the meataxe library.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.meataxe import Meataxe
+>>> Meataxe().is_present()  # optional - meataxe
+FeatureTestResult('meataxe', True)
+
+sage.features.meataxe.all_features()

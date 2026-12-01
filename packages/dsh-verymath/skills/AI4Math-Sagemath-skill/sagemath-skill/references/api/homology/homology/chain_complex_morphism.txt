@@ -1,0 +1,188 @@
+Morphisms of chain complexes
+
+AUTHORS:
+
+-
+Benjamin Antieau <d.ben.antieau@gmail.com> (2009.06)
+
+-
+Travis Scrimshaw (2012-08-18): Made all simplicial complexes immutable to work with the homset cache.
+
+This module implements morphisms of chain complexes. The input is a dictionary whose keys are in the grading group of the chain complex and whose values are matrix morphisms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> S = simplicial_complexes.Sphere(Integer(1)); S
+Minimal triangulation of the 1-sphere
+>>> C = S.chain_complex()
+>>> C.differential()
+{0: [], 1: [-1 -1  0]
+ [ 1  0 -1]
+ [ 0  1  1], 2: []}
+>>> f = {Integer(0): zero_matrix(ZZ,Integer(3),Integer(3)), Integer(1): zero_matrix(ZZ,Integer(3),Integer(3))}
+>>> G = Hom(C, C)
+>>> x = G(f); x
+Chain complex endomorphism of
+ Chain complex with at most 2 nonzero terms over Integer Ring
+>>> x._matrix_dictionary
+{0: [0 0 0]
+    [0 0 0]
+    [0 0 0],
+ 1: [0 0 0]
+    [0 0 0]
+    [0 0 0]}
+
+class sage.homology.chain_complex_morphism.ChainComplexMorphism(matrices, C, D, check=True)
+Bases: Morphism
+
+An element of this class is a morphism of chain complexes.
+
+dual()
+The dual chain map to this one.
+
+That is, the map from the dual of the codomain of this one to the dual of its domain, represented in each degree by the transpose of the corresponding matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> X = simplicial_complexes.Simplex(Integer(1))
+>>> Y = simplicial_complexes.Simplex(Integer(0))
+>>> g = Hom(X,Y)({Integer(0):Integer(0), Integer(1):Integer(0)})
+>>> f = g.associated_chain_complex_morphism()
+>>> f.in_degree(Integer(0))
+[1 1]
+>>> f.dual()
+Chain complex morphism:
+  From: Chain complex with at most 1 nonzero terms over Integer Ring
+    To: Chain complex with at most 2 nonzero terms over Integer Ring
+>>> f.dual().in_degree(Integer(0))
+[1]
+[1]
+>>> ascii_art(f.domain())
+            [-1]
+            [ 1]
+ 0 <-- C_0 <----- C_1 <-- 0
+>>> ascii_art(f.dual().codomain())
+            [-1  1]
+ 0 <-- C_1 <-------- C_0 <-- 0
+
+in_degree(n)
+The matrix representing this morphism in degree \(n\).
+
+INPUT:
+
+-
+n – degree
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): identity_matrix(ZZ, Integer(1))})
+>>> D = ChainComplex({Integer(0): zero_matrix(ZZ, Integer(1)), Integer(1): zero_matrix(ZZ, Integer(1))})
+>>> f = Hom(C,D)({Integer(0): identity_matrix(ZZ, Integer(1)), Integer(1): zero_matrix(ZZ, Integer(1))})
+>>> f.in_degree(Integer(0))
+[1]
+
+Note that if the matrix is not specified in the definition of the map, it is assumed to be zero:
+
+Python
+>>> from sage.all import *
+>>> f.in_degree(Integer(2))
+[]
+>>> f.in_degree(Integer(2)).nrows(), f.in_degree(Integer(2)).ncols()
+(1, 0)
+>>> C.free_module(Integer(2))
+Ambient free module of rank 0 over the principal ideal domain Integer Ring
+>>> D.free_module(Integer(2))
+Ambient free module of rank 1 over the principal ideal domain Integer Ring
+
+is_identity()
+Return True if this is the identity map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> S = SimplicialComplex(is_mutable=False)
+>>> H = Hom(S,S)
+>>> i = H.identity()
+>>> x = i.associated_chain_complex_morphism()
+>>> x.is_identity()
+True
+
+is_injective()
+Return True if this map is injective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> S1 = simplicial_complexes.Sphere(Integer(1))
+>>> H = Hom(S1, S1)
+>>> flip = H({Integer(0):Integer(0), Integer(1):Integer(2), Integer(2):Integer(1)})
+>>> flip.associated_chain_complex_morphism().is_injective()
+True
+
+>>> # needs sage.graphs
+>>> pt = simplicial_complexes.Simplex(Integer(0))
+>>> inclusion = Hom(pt, S1)({Integer(0):Integer(2)})
+>>> inclusion.associated_chain_complex_morphism().is_injective()
+True
+>>> inclusion.associated_chain_complex_morphism(cochain=True).is_injective()
+False
+
+is_surjective()
+Return True if this map is surjective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs
+>>> S1 = simplicial_complexes.Sphere(Integer(1))
+>>> H = Hom(S1, S1)
+>>> flip = H({Integer(0):Integer(0), Integer(1):Integer(2), Integer(2):Integer(1)})
+>>> flip.associated_chain_complex_morphism().is_surjective()
+True
+
+>>> # needs sage.graphs
+>>> pt = simplicial_complexes.Simplex(Integer(0))
+>>> inclusion = Hom(pt, S1)({Integer(0):Integer(2)})
+>>> inclusion.associated_chain_complex_morphism().is_surjective()
+False
+>>> inclusion.associated_chain_complex_morphism(cochain=True).is_surjective()
+True
+
+to_matrix(deg=None)
+The matrix representing this chain map.
+
+If the degree deg is specified, return the matrix in that degree; otherwise, return the (block) matrix for the whole chain map.
+
+INPUT:
+
+-
+deg – (default: None) the degree
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = ChainComplex({Integer(0): identity_matrix(ZZ, Integer(1))})
+>>> D = ChainComplex({Integer(0): zero_matrix(ZZ, Integer(1)), Integer(1): zero_matrix(ZZ, Integer(1))})
+>>> f = Hom(C,D)({Integer(0): identity_matrix(ZZ, Integer(1)), Integer(1): zero_matrix(ZZ, Integer(1))})
+>>> f.to_matrix(Integer(0))
+[1]
+>>> f.to_matrix()
+[1|0|]
+[-+-+]
+[0|0|]
+[-+-+]
+[0|0|]

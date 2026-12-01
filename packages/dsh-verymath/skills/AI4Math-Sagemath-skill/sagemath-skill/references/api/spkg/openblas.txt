@@ -1,0 +1,91 @@
+openblas: An optimized implementation of BLAS (Basic Linear Algebra Subprograms)
+
+Description
+
+OpenBLAS is an optimized open library implementing the Basic Linear Algebra Subprograms (BLAS) specification.
+
+It is based on GotoBLAS2 1.13 BSD version.
+
+License
+
+3-clause BSD license
+
+SPKG Repository
+
+https://www.openblas.net
+
+GitHub page: https://github.com/xianyi/OpenBLAS
+
+Releases: https://github.com/xianyi/OpenBLAS/releases
+
+Upstream Contact
+
+-
+OpenBLAS users mailing list:
+
+https://groups.google.com/forum/#!forum/openblas-users
+
+-
+OpenBLAS developers mailing list:
+
+https://groups.google.com/forum/#!forum/openblas-dev
+
+Type
+
+standard
+
+Dependencies
+
+-
+gfortran: Fortran compiler from the GNU Compiler Collection
+
+Version Information
+
+package-version.txt:
+
+0.3.28
+
+Equivalent System Packages
+
+Alpine
+$ apk add openblas-dev
+
+Arch Linux
+$ sudo pacman -S openblas lapack cblas
+
+conda-forge
+$ conda install openblas blas=2.\*=openblas
+
+Debian/Ubuntu
+$ sudo apt-get install libopenblas-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install openblas-devel
+
+FreeBSD
+$ sudo pkg install math/openblas
+
+Gentoo Linux
+$ sudo emerge sci-libs/openblas
+
+Homebrew
+$ brew install openblas
+
+MacPorts
+$ sudo port install OpenBLAS-devel
+
+Nixpkgs
+$ nix-env --install blas lapack
+
+openSUSE
+$ sudo zypper install openblas-devel
+
+pyodide
+install the following packages: openblas
+
+Void Linux
+$ sudo xbps-install openblas-devel
+
+See https://repology.org/project/openblas/versions
+
+If the system package is installed, ./configure will check if it can be used.

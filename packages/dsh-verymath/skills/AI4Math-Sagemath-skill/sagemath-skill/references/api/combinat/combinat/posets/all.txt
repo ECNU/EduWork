@@ -1,0 +1,46 @@
+Posets
+
+Common posets can be accessed through posets.<tab> and are listed in the posets catalog:
+
+-
+Catalog of posets and lattices
+
+Poset-related classes:
+
+-
+Finite posets
+
+-
+Finite lattices and semilattices
+
+-
+Linear extensions of posets
+
+-
+D-complete posets
+
+-
+Forest posets
+
+-
+Mobile posets
+
+-
+Incidence algebras
+
+-
+Cartesian products of posets
+
+-
+Möbius algebras
+
+-
+Generalized Tamari lattices
+
+-
+Tamari Interval-posets
+
+-
+Shard intersection order
+
+If you are looking for Poset-related categories, see Posets, FinitePosets, LatticePosets and FiniteLatticePosets.

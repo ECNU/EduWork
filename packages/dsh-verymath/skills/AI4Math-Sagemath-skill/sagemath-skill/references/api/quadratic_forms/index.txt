@@ -1,0 +1,27 @@
+Quadratic Forms
+
+- Quadratic forms overview
+- Binary quadratic forms with integer coefficients
+- Class groups of binary quadratic forms
+- Constructions of quadratic forms
+- Random quadratic forms
+- Routines for computing special values of \(L\)-functions
+- Optimized counting of congruence solutions
+- Extra functions for quadratic forms
+- Genus
+- Normal forms for \(p\)-adic quadratic and bilinear forms
+- Solving quadratic equations
+- Helper code for ternary quadratic forms
+- Ternary quadratic form with integer coefficients
+- Evaluation
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

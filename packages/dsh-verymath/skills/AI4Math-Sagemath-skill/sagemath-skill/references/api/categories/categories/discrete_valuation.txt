@@ -1,0 +1,170 @@
+Discrete Valuation Rings (DVR) and Fields (DVF)
+
+class sage.categories.discrete_valuation.DiscreteValuationFields
+Bases: Category_singleton
+
+The category of discrete valuation fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Qp(Integer(7)) in DiscreteValuationFields()                                        # needs sage.rings.padics
+True
+>>> TestSuite(DiscreteValuationFields()).run()
+
+class ElementMethods
+Bases: object
+
+valuation()
+Return the valuation of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> x = Qp(Integer(5))(Integer(50))
+>>> x.valuation()
+2
+
+class ParentMethods
+Bases: object
+
+residue_field()
+Return the residue field of the ring of integers of this discrete valuation field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Qp(Integer(5)).residue_field()                                             # needs sage.rings.padics
+Finite Field of size 5
+
+>>> K = LaurentSeriesRing(QQ, names=('u',)); (u,) = K._first_ngens(1)
+>>> K.residue_field()
+Rational Field
+
+uniformizer()
+Return a uniformizer of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Qp(Integer(5)).uniformizer()                                               # needs sage.rings.padics
+5 + O(5^21)
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> DiscreteValuationFields().super_categories()
+[Category of fields]
+
+class sage.categories.discrete_valuation.DiscreteValuationRings
+Bases: Category_singleton
+
+The category of discrete valuation rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> GF(Integer(7))[['x']] in DiscreteValuationRings()
+True
+>>> TestSuite(DiscreteValuationRings()).run()
+
+class ElementMethods
+Bases: object
+
+euclidean_degree()
+Return the Euclidean degree of this element.
+
+gcd(other)
+Return the greatest common divisor of self and other, normalized so that it is a power of the distinguished uniformizer.
+
+is_unit()
+Return True if self is invertible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> x = Zp(Integer(5))(Integer(50))
+>>> x.is_unit()
+False
+
+>>> # needs sage.rings.padics
+>>> x = Zp(Integer(7))(Integer(50))
+>>> x.is_unit()
+True
+
+lcm(other)
+Return the least common multiple of self and other, normalized so that it is a power of the distinguished uniformizer.
+
+quo_rem(other)
+Return the quotient and remainder for Euclidean division of self by other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(5))[['q']]; (q,) = R._first_ngens(1)
+>>> (q**Integer(2) + q).quo_rem(q)
+(1 + q, 0)
+>>> (q + Integer(1)).quo_rem(q**Integer(2))
+(0, 1 + q)
+
+valuation()
+Return the valuation of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> x = Zp(Integer(5))(Integer(50))
+>>> x.valuation()
+2
+
+class ParentMethods
+Bases: object
+
+residue_field()
+Return the residue field of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zp(Integer(5)).residue_field()                                             # needs sage.rings.padics
+Finite Field of size 5
+
+>>> K = QQ[['u']]; (u,) = K._first_ngens(1)
+>>> K.residue_field()
+Rational Field
+
+uniformizer()
+Return a uniformizer of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zp(Integer(5)).uniformizer()                                               # needs sage.rings.padics
+5 + O(5^21)
+
+>>> K = QQ[['u']]; (u,) = K._first_ngens(1)
+>>> K.uniformizer()
+u
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> DiscreteValuationRings().super_categories()
+[Category of euclidean domains]

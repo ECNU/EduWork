@@ -1,0 +1,5 @@
+Educational Versions of Groebner Basis Related Algorithms
+
+- Educational versions of Groebner basis algorithms
+- Educational versions of Groebner basis algorithms: triangular factorization
+- Educational version of the \(d\)-Groebner basis algorithm over PIDs

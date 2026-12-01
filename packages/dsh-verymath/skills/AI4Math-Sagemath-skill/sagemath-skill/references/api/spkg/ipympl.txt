@@ -1,0 +1,74 @@
+ipympl: Matplotlib Jupyter Extension
+
+Description
+
+Matplotlib Jupyter Extension
+
+License
+
+BSD License
+
+Upstream Contact
+
+https://pypi.org/project/ipympl/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+ipython: Interactive computing environment with an enhanced interactive Python shell
+
+-
+ipython_genutils: Vestigial utilities from IPython
+
+-
+ipywidgets: Interactive HTML widgets for Jupyter notebooks and the IPython kernel
+
+-
+matplotlib: Python 2D plotting library
+
+-
+numpy: Package for scientific computing with Python
+
+-
+pillow: Python Imaging Library
+
+-
+traitlets: Traitlets Python configuration system
+
+Version Information
+
+package-version.txt:
+
+0.10.0
+
+version_requirements.txt:
+
+ipympl
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-ipympl
+
+conda-forge
+$ conda install ipympl
+
+FreeBSD
+$ sudo pkg install devel/py-ipympl
+
+MacPorts
+$ sudo port install py-ipympl
+
+See https://repology.org/project/python:ipympl/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

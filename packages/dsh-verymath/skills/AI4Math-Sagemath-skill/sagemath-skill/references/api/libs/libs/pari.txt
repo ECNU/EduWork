@@ -1,0 +1,160 @@
+Interface between Sage and PARI
+
+Guide to real precision in the PARI interface
+
+In the PARI interface, “real precision” refers to the precision of real numbers, so it is the floating-point precision. This is a non-trivial issue, since there are various interfaces for different things.
+
+Internal representation and conversion between Sage and PARI
+
+Real numbers in PARI have a precision associated to them, which is always a multiple of the CPU wordsize. So, it is a multiple of 32 of 64 bits. When converting from Sage to PARI, the precision is rounded up to the nearest multiple of the wordsize:
+
+Python
+>>> from sage.all import *
+>>> x = RealNumber('1.0')
+>>> x.precision()
+53
+>>> pari(x)
+1.00000000000000
+>>> pari(x).bitprecision()
+64
+
+With a higher precision:
+
+Python
+>>> from sage.all import *
+>>> x = RealField(Integer(100)).pi()
+>>> x.precision()
+100
+>>> pari(x).bitprecision()
+128
+
+When converting back to Sage, the precision from PARI is taken:
+
+Python
+>>> from sage.all import *
+>>> x = RealField(Integer(100)).pi()
+>>> y = pari(x).sage()
+>>> y
+3.1415926535897932384626433832793333156
+>>> parent(y)
+Real Field with 128 bits of precision
+
+So pari(x).sage() is definitely not equal to x since it has 28 bogus bits.
+
+Therefore, some care must be taken when juggling reals back and forth between Sage and PARI. The correct way of avoiding this is to convert pari(x).sage() back into a domain with the right precision. This has to be done by the user (or by Sage functions that use PARI library functions). For instance, if we want to use the PARI library to compute sqrt(pi) with a precision of 100 bits:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> R = RealField(Integer(100))
+>>> s = R(pi); s
+3.1415926535897932384626433833
+>>> p = pari(s).sqrt()
+>>> x = p.sage(); x    # wow, more digits than I expected!
+1.7724538509055160272981674833410973484
+>>> x.prec()           # has precision 'improved' from 100 to 128?
+128
+>>> x == RealField(Integer(128))(pi).sqrt()  # sadly, no!
+False
+>>> R(x)               # x should be brought back to precision 100
+1.7724538509055160272981674833
+>>> R(x) == s.sqrt()
+True
+
+Output precision for printing
+
+Even though PARI reals have a precision, not all significant bits are printed by default. The maximum number of digits when printing a PARI real can be set using the methods Pari.set_real_precision_bits() or Pari.set_real_precision().
+
+We create a very precise approximation of pi and see how it is printed in PARI:
+
+Python
+>>> from sage.all import *
+>>> pi = pari(RealField(Integer(1000)).pi())
+
+The default precision is 15 digits:
+
+Python
+>>> from sage.all import *
+>>> pi
+3.14159265358979
+
+With a different precision:
+
+Python
+>>> from sage.all import *
+>>> _ = pari.set_real_precision(Integer(50))
+>>> pi
+3.1415926535897932384626433832795028841971693993751
+
+Back to the default:
+
+Python
+>>> from sage.all import *
+>>> _ = pari.set_real_precision(Integer(15))
+>>> pi
+3.14159265358979
+
+Input precision for function calls
+
+When we talk about precision for PARI functions, we need to distinguish three kinds of calls:
+
+-
+Using the string interface, for example pari("sin(1)").
+
+-
+Using the library interface with exact inputs, for example pari(1).sin().
+
+-
+Using the library interface with inexact inputs, for example pari(1.0).sin().
+
+In the first case, the relevant precision is the one set by the methods Pari.set_real_precision_bits() or Pari.set_real_precision():
+
+Python
+>>> from sage.all import *
+>>> pari.set_real_precision_bits(Integer(150))
+>>> pari("sin(1)")
+0.841470984807896506652502321630298999622563061
+>>> pari.set_real_precision_bits(Integer(53))
+>>> pari("sin(1)")
+0.841470984807897
+
+In the second case, the precision can be given as the argument precision in the function call, with a default of 53 bits. The real precision set by Pari.set_real_precision_bits() or Pari.set_real_precision() is irrelevant.
+
+In these examples, we convert to Sage to ensure that PARI’s real precision is not used when printing the numbers. As explained before, this artificially increases the precision to a multiple of the wordsize.
+
+Python
+>>> from sage.all import *
+>>> s = pari(Integer(1)).sin(precision=Integer(180)).sage(); print(s); print(parent(s))
+0.841470984807896506652502321630298999622563060798371065673
+Real Field with 192 bits of precision
+>>> s = pari(Integer(1)).sin(precision=Integer(40)).sage(); print(s); print(parent(s))
+0.841470984807896507
+Real Field with 64 bits of precision
+>>> s = pari(Integer(1)).sin().sage(); print(s); print(parent(s))
+0.841470984807896507
+Real Field with 64 bits of precision
+
+In the third case, the precision is determined only by the inexact inputs and the precision argument is ignored:
+
+Python
+>>> from sage.all import *
+>>> pari(RealNumber('1.0')).sin(precision=Integer(180)).sage()
+0.841470984807896507
+>>> pari(RealNumber('1.0')).sin(precision=Integer(40)).sage()
+0.841470984807896507
+>>> pari(RealField(Integer(100)).one()).sin().sage()
+0.84147098480789650665250232163029899962
+
+Elliptic curve functions
+
+An elliptic curve given with exact \(a\)-invariants is considered an exact object. Therefore, you should set the precision for each method call individually:
+
+Python
+>>> from sage.all import *
+>>> e = pari([Integer(0),Integer(0),Integer(0),-Integer(82),Integer(0)]).ellinit()
+>>> eta1 = e.elleta(precision=Integer(50))[Integer(0)]
+>>> eta1.sage()
+3.6054636014326520859158205642077267748
+>>> eta1 = e.elleta(precision=Integer(150))[Integer(0)]
+>>> eta1.sage()
+3.6054636014326520859158205642077267748102689965980247454443806414...

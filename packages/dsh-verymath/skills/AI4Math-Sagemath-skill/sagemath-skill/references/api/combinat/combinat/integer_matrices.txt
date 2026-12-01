@@ -1,0 +1,155 @@
+Counting, generating, and manipulating nonnegative integer matrices
+
+Counting, generating, and manipulating nonnegative integer matrices with prescribed row sums and column sums.
+
+AUTHORS:
+
+-
+Franco Saliola
+
+class sage.combinat.integer_matrices.IntegerMatrices(row_sums, column_sums)
+Bases: UniqueRepresentation, Parent
+
+The class of nonnegative integer matrices with prescribed row sums and column sums.
+
+An integer matrix\(m\) with column sums \(c := (c_1,...,c_k)\) and row sums \(l := (l_1,...,l_n)\) where \(c_1+...+c_k\) is equal to \(l_1+...+l_n\), is a \(n \times k\) matrix \(m = (m_{i,j})\) such that \(m_{1,j}+\dots+m_{n,j} = c_j\), for all \(j\) and \(m_{i,1}+\dots+m_{i,k} = l_i\), for all \(i\).
+
+EXAMPLES:
+
+There are \(6\) integer matrices with row sums \([3,2,2]\) and column sums \([2,5]\):
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import IntegerMatrices
+>>> IM = IntegerMatrices([Integer(3),Integer(2),Integer(2)], [Integer(2),Integer(5)]); IM
+Non-negative integer matrices with row sums [3, 2, 2] and column sums [2, 5]
+>>> IM.list()
+[
+[2 1]  [1 2]  [1 2]  [0 3]  [0 3]  [0 3]
+[0 2]  [1 1]  [0 2]  [2 0]  [1 1]  [0 2]
+[0 2], [0 2], [1 1], [0 2], [1 1], [2 0]
+]
+>>> IM.cardinality()
+6
+
+cardinality()
+The number of integer matrices with the prescribed row sums and columns sums.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import IntegerMatrices
+>>> IntegerMatrices([Integer(2),Integer(5)], [Integer(3),Integer(2),Integer(2)]).cardinality()
+6
+>>> IntegerMatrices([Integer(1),Integer(1),Integer(1),Integer(1),Integer(1)], [Integer(1),Integer(1),Integer(1),Integer(1),Integer(1)]).cardinality()
+120
+>>> IntegerMatrices([Integer(2),Integer(2),Integer(2),Integer(2)], [Integer(2),Integer(2),Integer(2),Integer(2)]).cardinality()
+282
+>>> IntegerMatrices([Integer(4)], [Integer(3)]).cardinality()
+0
+>>> len(IntegerMatrices([Integer(0),Integer(0)], [Integer(0)]).list())
+1
+
+This method computes the cardinality using symmetric functions. Below are the same examples, but computed by generating the actual matrices:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import IntegerMatrices
+>>> len(IntegerMatrices([Integer(2),Integer(5)], [Integer(3),Integer(2),Integer(2)]).list())
+6
+>>> len(IntegerMatrices([Integer(1),Integer(1),Integer(1),Integer(1),Integer(1)], [Integer(1),Integer(1),Integer(1),Integer(1),Integer(1)]).list())
+120
+>>> len(IntegerMatrices([Integer(2),Integer(2),Integer(2),Integer(2)], [Integer(2),Integer(2),Integer(2),Integer(2)]).list())
+282
+>>> len(IntegerMatrices([Integer(4)], [Integer(3)]).list())
+0
+>>> len(IntegerMatrices([Integer(0)], [Integer(0)]).list())
+1
+
+column_sums()
+The column sums of the integer matrices in self.
+
+OUTPUT: Composition
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import IntegerMatrices
+>>> IM = IntegerMatrices([Integer(3),Integer(2),Integer(2)], [Integer(2),Integer(5)])
+>>> IM.column_sums()
+[2, 5]
+
+row_sums()
+The row sums of the integer matrices in self.
+
+OUTPUT: Composition
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import IntegerMatrices
+>>> IM = IntegerMatrices([Integer(3),Integer(2),Integer(2)], [Integer(2),Integer(5)])
+>>> IM.row_sums()
+[3, 2, 2]
+
+to_composition(x)
+The composition corresponding to the integer matrix.
+
+This is the composition obtained by reading the entries of the matrix from left to right along each row, and reading the rows from top to bottom, ignore zeros.
+
+INPUT:
+
+-
+x – matrix
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import IntegerMatrices
+>>> IM = IntegerMatrices([Integer(3),Integer(2),Integer(2)], [Integer(2),Integer(5)]); IM
+Non-negative integer matrices with row sums [3, 2, 2] and column sums [2, 5]
+>>> IM.list()
+[
+[2 1]  [1 2]  [1 2]  [0 3]  [0 3]  [0 3]
+[0 2]  [1 1]  [0 2]  [2 0]  [1 1]  [0 2]
+[0 2], [0 2], [1 1], [0 2], [1 1], [2 0]
+]
+>>> for m in IM: print(IM.to_composition(m))
+[2, 1, 2, 2]
+[1, 2, 1, 1, 2]
+[1, 2, 2, 1, 1]
+[3, 2, 2]
+[3, 1, 1, 1, 1]
+[3, 2, 2]
+
+sage.combinat.integer_matrices.integer_matrices_generator(row_sums, column_sums)
+Recursively generate the integer matrices with the prescribed row sums and column sums.
+
+INPUT:
+
+-
+row_sums – list or tuple
+
+-
+column_sums – list or tuple
+
+OUTPUT: an iterator producing a list of lists
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.integer_matrices import integer_matrices_generator
+>>> iter = integer_matrices_generator([Integer(3),Integer(2),Integer(2)], [Integer(2),Integer(5)]); iter
+<generator object ...integer_matrices_generator at ...>
+>>> for m in iter: print(m)
+[[2, 1], [0, 2], [0, 2]]
+[[1, 2], [1, 1], [0, 2]]
+[[1, 2], [0, 2], [1, 1]]
+[[0, 3], [2, 0], [0, 2]]
+[[0, 3], [1, 1], [1, 1]]
+[[0, 3], [0, 2], [2, 0]]

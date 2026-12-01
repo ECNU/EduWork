@@ -1,0 +1,533 @@
+Drinfeld module morphisms
+
+This module provides the class sage.rings.function_fields.drinfeld_module.morphism.DrinfeldModuleMorphism.
+
+AUTHORS: - Antoine Leudière (2022-04)
+
+class sage.rings.function_field.drinfeld_modules.morphism.DrinfeldModuleMorphism(parent, ore_pol)
+Bases: Morphism, UniqueRepresentation
+
+This class represents Drinfeld \(\GF{q}[T]\)-module morphisms.
+
+Let \(\phi\) and \(\psi\) be two Drinfeld \(\GF{q}[T]\)-modules over a field \(K\). A morphism of Drinfeld modules\(\phi \to \psi\) is an Ore polynomial \(f \in K\{\tau\}\) such that \(f \phi_a = \psi_a f\) for every \(a \in \GF{q}[T]\). In our case, this is equivalent to \(f \phi_T = \psi_T f\). An isogeny is a nonzero morphism.
+
+To create a morphism object, the user should never explicitly instantiate DrinfeldModuleMorphism, but rather call the parent homset with the defining Ore polynomial:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(4))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, z**Integer(2) + z, z**Integer(2) + z])
+>>> tau = phi.ore_variable()
+>>> ore_pol = tau + z**Integer(5) + z**Integer(3) + z + Integer(1)
+>>> psi = phi.velu(ore_pol)
+>>> morphism = Hom(phi, psi)(ore_pol)
+>>> morphism
+Drinfeld Module morphism:
+  From: Drinfeld module defined by T |--> (z^2 + z)*τ^2 + (z^2 + z)*τ + z
+  To:   Drinfeld module defined by T |--> (z^5 + z^2 + z + 1)*τ^2 + (z^4 + z + 1)*τ + z
+  Defn: τ + z^5 + z^3 + z + 1
+
+The given Ore polynomial must indeed define a morphism:
+
+Python
+>>> from sage.all import *
+>>> morphism = Hom(phi, psi)(Integer(1))
+Traceback (most recent call last):
+...
+ValueError: Ore polynomial does not define a morphism
+
+One can get basic data on the morphism:
+
+Python
+>>> from sage.all import *
+>>> morphism.domain()
+Drinfeld module defined by T |--> (z^2 + z)*τ^2 + (z^2 + z)*τ + z
+>>> morphism.domain() is phi
+True
+
+>>> morphism.codomain()
+Drinfeld module defined by T |--> (z^5 + z^2 + z + 1)*τ^2 + (z^4 + z + 1)*τ + z
+>>> morphism.codomain() is psi
+True
+
+Python
+>>> from sage.all import *
+>>> morphism.ore_polynomial()
+τ + z^5 + z^3 + z + 1
+>>> morphism.ore_polynomial() is ore_pol
+True
+
+One can check various properties:
+
+Python
+>>> from sage.all import *
+>>> morphism.is_zero()
+False
+>>> morphism.is_isogeny()
+True
+>>> morphism.is_endomorphism()
+False
+>>> morphism.is_isomorphism()
+False
+
+characteristic_polynomial(var='X')
+Return the characteristic polynomial of this endomorphism.
+
+INPUT:
+
+-
+var – string (default: X), the name of the variable of the characteristic polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(5))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, Integer(0), Integer(1), z])
+
+>>> f = phi.frobenius_endomorphism()
+>>> f.characteristic_polynomial()
+X^3 + (T + 1)*X^2 + (2*T + 3)*X + 2*T^3 + T + 1
+
+We verify, on an example, that the characteristic polynomial of a morphism corresponding to \(\phi_a\) is \((X-a)^r\) where \(r\) is the rank:
+
+Python
+>>> from sage.all import *
+>>> g = phi.hom(T**Integer(2) + Integer(1))
+>>> chi = g.characteristic_polynomial()
+>>> chi.factor()
+(X + 4*T^2 + 4)^3
+
+An example with another variable name:
+
+Python
+>>> from sage.all import *
+>>> f.characteristic_polynomial(var='Y')
+Y^3 + (T + 1)*Y^2 + (2*T + 3)*Y + 2*T^3 + T + 1
+
+charpoly(var='X')
+Return the characteristic polynomial of this endomorphism.
+
+INPUT:
+
+-
+var – string (default: 'X'); the name of the variable of the characteristic polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(5))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, Integer(0), Integer(1), z])
+
+>>> f = phi.frobenius_endomorphism()
+>>> chi = f.charpoly()
+>>> chi
+X^3 + (T + 1)*X^2 + (2*T + 3)*X + 2*T^3 + T + 1
+
+We check that the characteristic polynomial annihilates the morphism (Cayley-Hamilton’s theorem):
+
+Python
+>>> from sage.all import *
+>>> chi(f)
+Endomorphism of Drinfeld module defined by T |--> z*τ^3 + τ^2 + z
+  Defn: 0
+
+We verify, on an example, that the characteristic polynomial of the morphism corresponding to \(\phi_a\) is \((X-a)^r\) where \(r\) is the rank:
+
+Python
+>>> from sage.all import *
+>>> g = phi.hom(T**Integer(2) + Integer(1))
+>>> g.charpoly().factor()
+(X + 4*T^2 + 4)^3
+
+An example with another variable name:
+
+Python
+>>> from sage.all import *
+>>> f.charpoly(var='Y')
+Y^3 + (T + 1)*Y^2 + (2*T + 3)*Y + 2*T^3 + T + 1
+
+degree()
+Return the degree of this isogeny, that is, by definition, the \(\tau\)-degree of its defining Ore polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(2))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(6), names=('z6',)); (z6,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z6, Integer(1), Integer(1)])
+>>> f = phi.frobenius_endomorphism()
+>>> f
+Endomorphism of Drinfeld module defined by T |--> τ^2 + τ + z6
+  Defn: τ^6
+>>> f.degree()
+6
+
+dual_isogeny()
+Return a dual isogeny to this morphism.
+
+By definition, a dual isogeny of \(f : \phi \to \psi\) is an isogeny \(g : \psi \to \phi\) such that the composite \(g \circ f\) is the multiplication by a generator of the norm of \(f\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(5))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, Integer(0), Integer(1), z])
+>>> tau = phi.ore_variable()
+>>> f = phi.hom(tau + Integer(1))
+>>> f
+Drinfeld Module morphism:
+  From: Drinfeld module defined by T |--> z*τ^3 + τ^2 + z
+  To:   Drinfeld module defined by T |--> (2*z^2 + 4*z + 4)*τ^3 + (3*z^2 + 2*z + 2)*τ^2 + (2*z^2 + 3*z + 4)*τ + z
+  Defn: τ + 1
+>>> g = f.dual_isogeny()
+>>> g
+Drinfeld Module morphism:
+  From: Drinfeld module defined by T |--> (2*z^2 + 4*z + 4)*τ^3 + (3*z^2 + 2*z + 2)*τ^2 + (2*z^2 + 3*z + 4)*τ + z
+  To:   Drinfeld module defined by T |--> z*τ^3 + τ^2 + z
+  Defn: z*τ^2 + (4*z + 1)*τ + z + 4
+
+We check that \(f \circ g\) (resp. \(g \circ f\)) is the multiplication by the norm of \(f\):
+
+Python
+>>> from sage.all import *
+>>> a = f.norm().gen(); a
+T + 4
+>>> g * f == phi.hom(a)
+True
+
+>>> psi = f.codomain()
+>>> f * g == psi.hom(a)
+True
+
+inverse()
+Return the inverse of this morphism.
+
+Only morphisms defined by constant nonzero Ore polynomials are invertible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(5))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, Integer(1), z, z**Integer(2)])
+>>> f = phi.hom(Integer(2)); f
+Endomorphism of Drinfeld module defined by T |--> z^2*τ^3 + z*τ^2 + τ + z
+  Defn: 2
+>>> f.inverse()
+Endomorphism of Drinfeld module defined by T |--> z^2*τ^3 + z*τ^2 + τ + z
+  Defn: 3
+
+Inversion of general isomorphisms between different Drinfeld modules also works:
+
+Python
+>>> from sage.all import *
+>>> g = phi.hom(z); g
+Drinfeld Module morphism:
+  From: Drinfeld module defined by T |--> z^2*τ^3 + z*τ^2 + τ + z
+  To:   Drinfeld module defined by T |--> z^2*τ^3 + (z^2 + 2*z + 3)*τ^2 + (z^2 + 3*z)*τ + z
+  Defn: z
+>>> g.inverse()
+Drinfeld Module morphism:
+  From: Drinfeld module defined by T |--> z^2*τ^3 + (z^2 + 2*z + 3)*τ^2 + (z^2 + 3*z)*τ + z
+  To:   Drinfeld module defined by T |--> z^2*τ^3 + z*τ^2 + τ + z
+  Defn: 3*z^2 + 4
+
+When the morphism is not invertible, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> F = phi.frobenius_endomorphism()
+>>> F.inverse()
+Traceback (most recent call last):
+...
+ZeroDivisionError: this morphism is not invertible
+
+is_identity()
+Return True whether the morphism is the identity morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(2))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(6), names=('z6',)); (z6,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z6, Integer(1), Integer(1)])
+>>> morphism = End(phi)(Integer(1))
+>>> morphism.is_identity()
+True
+
+Python
+>>> from sage.all import *
+>>> psi = DrinfeldModule(A, [z6, z6**Integer(4) + z6**Integer(2) + Integer(1), Integer(1)])
+>>> tau = phi.ore_variable()
+>>> morphism = Hom(phi, psi)(tau + z6**Integer(5) + z6**Integer(2) + Integer(1))
+>>> morphism.is_identity()
+False
+
+is_isogeny()
+Return True whether the morphism is an isogeny.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(2))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(6), names=('z6',)); (z6,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z6, Integer(1), Integer(1)])
+>>> psi = DrinfeldModule(A, [z6, z6**Integer(4) + z6**Integer(2) + Integer(1), Integer(1)])
+>>> tau = phi.ore_variable()
+>>> morphism = Hom(phi, psi)(tau + z6**Integer(5) + z6**Integer(2) + Integer(1))
+>>> morphism.is_isogeny()
+True
+
+Python
+>>> from sage.all import *
+>>> zero_morphism = End(phi)(Integer(0))
+>>> zero_morphism.is_isogeny()
+False
+
+Python
+>>> from sage.all import *
+>>> identity_morphism = End(phi)(Integer(1))
+>>> identity_morphism.is_isogeny()
+True
+
+Python
+>>> from sage.all import *
+>>> frobenius_endomorphism = phi.frobenius_endomorphism()
+>>> frobenius_endomorphism.is_isogeny()
+True
+
+is_isomorphism()
+Return True whether the morphism is an isomorphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(2))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(6), names=('z6',)); (z6,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z6, Integer(1), Integer(1)])
+>>> psi = DrinfeldModule(A, [z6, z6**Integer(4) + z6**Integer(2) + Integer(1), Integer(1)])
+>>> tau = phi.ore_variable()
+>>> morphism = Hom(phi, psi)(tau + z6**Integer(5) + z6**Integer(2) + Integer(1))
+>>> morphism.is_isomorphism()
+False
+
+Python
+>>> from sage.all import *
+>>> zero_morphism = End(phi)(Integer(0))
+>>> zero_morphism.is_isomorphism()
+False
+
+Python
+>>> from sage.all import *
+>>> identity_morphism = End(phi)(Integer(1))
+>>> identity_morphism.is_isomorphism()
+True
+
+Python
+>>> from sage.all import *
+>>> frobenius_endomorphism = phi.frobenius_endomorphism()
+>>> frobenius_endomorphism.is_isomorphism()
+False
+
+is_zero()
+Return True whether the morphism is the zero morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(2))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(6), names=('z6',)); (z6,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z6, Integer(1), Integer(1)])
+>>> psi = DrinfeldModule(A, [z6, z6**Integer(4) + z6**Integer(2) + Integer(1), Integer(1)])
+>>> tau = phi.ore_variable()
+>>> morphism = Hom(phi, psi)(tau + z6**Integer(5) + z6**Integer(2) + Integer(1))
+>>> morphism.is_zero()
+False
+
+Python
+>>> from sage.all import *
+>>> zero_morphism = End(phi)(Integer(0))
+>>> zero_morphism.is_zero()
+True
+
+left_lcm(other)
+Return the left lcm of this morphism and other.
+
+If \(u\) and \(v\) are separable isogenies with the same domain, their right gcd is the separable isogeny whose kernel is \(\ker u + \ker v\).
+
+INPUT:
+
+-
+other – a morphism of Drinfeld modules with the same domain
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(7))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> F = Fq.extension(Integer(2), names=('z',)); (z,) = F._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, z, z, Integer(1)])
+>>> tau = phi.ore_variable()
+>>> u = phi.hom(tau + Integer(3))
+>>> v = phi.hom(tau + Integer(5))
+>>> u.left_lcm(v)
+Drinfeld Module morphism:
+  From: Drinfeld module defined by T |--> τ^3 + z*τ^2 + z*τ + z
+  To:   Drinfeld module defined by T |--> τ^3 + z*τ^2 + (6*z + 1)*τ + z
+  Defn: τ^2 + τ + 1
+
+We underline that the left lcm of isogenies does not make sense when the isogenies have different domains:
+
+Python
+>>> from sage.all import *
+>>> psi = DrinfeldModule(A, [z, z, Integer(1), Integer(1)])
+>>> w = psi.hom(tau + Integer(1))
+>>> v.left_lcm(w)
+Traceback (most recent call last):
+...
+ValueError: the two morphisms must have the same domain
+
+SEEALSO:
+
+:meth:`right_gcd`
+
+norm(ideal=True)
+Return the norm of this isogeny.
+
+INPUT:
+
+-
+ideal – boolean (default: True); if True, return the norm as an ideal in the function ring of the Drinfeld modules; if False, return the norm as an element in this function ring (only relevant for endomorphisms)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(5))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, Integer(0), Integer(1), z])
+>>> tau = phi.ore_variable()
+>>> f = phi.hom(tau + Integer(1))
+>>> f.norm()
+Principal ideal (T + 4) of Univariate Polynomial Ring in T over Finite Field of size 5
+
+The norm of the Frobenius endomorphism is equal to the characteristic:
+
+Python
+>>> from sage.all import *
+>>> F = phi.frobenius_endomorphism()
+>>> F.norm()
+Principal ideal (T^3 + 3*T + 3) of Univariate Polynomial Ring in T over Finite Field of size 5
+>>> phi.characteristic()
+T^3 + 3*T + 3
+
+For \(a\) in the underlying function ring, the norm of the endomorphism given by \(\phi_a\) is \(a^r\) where \(r\) is the rank:
+
+Python
+>>> from sage.all import *
+>>> g = phi.hom(T)
+>>> g.norm()
+Principal ideal (T^3) of Univariate Polynomial Ring in T over Finite Field of size 5
+
+>>> h = phi.hom(T+Integer(1))
+>>> h.norm()
+Principal ideal (T^3 + 3*T^2 + 3*T + 1) of Univariate Polynomial Ring in T over Finite Field of size 5
+
+For endomorphisms, the norm is not an ideal of \(A\) but it makes sense as an actual element of \(A\). We can get this element by passing in the argument ideal=False:
+
+Python
+>>> from sage.all import *
+>>> phi.hom(Integer(2)*T).norm(ideal=False)
+3*T^3
+
+>>> f.norm(ideal=False)
+Traceback (most recent call last):
+...
+ValueError: norm is defined as an actual element only for endomorphisms
+
+ore_polynomial()
+Return the Ore polynomial that defines the morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(2))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> K = Fq.extension(Integer(6), names=('z6',)); (z6,) = K._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z6, Integer(1), Integer(1)])
+>>> psi = DrinfeldModule(A, [z6, z6**Integer(4) + z6**Integer(2) + Integer(1), Integer(1)])
+>>> tau = phi.ore_variable()
+>>> morphism = Hom(phi, psi)(tau + z6**Integer(5) + z6**Integer(2) + Integer(1))
+>>> ore_pol = morphism.ore_polynomial()
+>>> ore_pol
+τ + z6^5 + z6^2 + 1
+
+Python
+>>> from sage.all import *
+>>> ore_pol * phi(T) == psi(T) * ore_pol
+True
+
+right_gcd(other)
+Return the right gcd of this morphism and other.
+
+If \(u\) and \(v\) are separable isogenies with the same domain, their right gcd is the separable isogeny whose kernel is \(\ker u \cap \ker v\).
+
+INPUT:
+
+-
+other – a morphism of Drinfeld modules with the same domain
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Fq = GF(Integer(7))
+>>> A = Fq['T']; (T,) = A._first_ngens(1)
+>>> F = Fq.extension(Integer(2), names=('z',)); (z,) = F._first_ngens(1)
+>>> phi = DrinfeldModule(A, [z, z, z, Integer(1)])
+>>> tau = phi.ore_variable()
+>>> u = phi.hom(tau + Integer(3))
+>>> v = phi.hom(tau + Integer(5))
+>>> u.right_gcd(v)
+Identity morphism of Drinfeld module defined by T |--> τ^3 + z*τ^2 + z*τ + z
+
+We underline that the right gcd of isogenies does not make sense when the isogenies have different domains:
+
+Python
+>>> from sage.all import *
+>>> psi = DrinfeldModule(A, [z, z, Integer(1), Integer(1)])
+>>> w = psi.hom(tau + Integer(1))
+>>> u.right_gcd(w)
+Traceback (most recent call last):
+...
+ValueError: the two morphisms must have the same domain
+
+SEEALSO:
+
+:meth:`left_lcm`

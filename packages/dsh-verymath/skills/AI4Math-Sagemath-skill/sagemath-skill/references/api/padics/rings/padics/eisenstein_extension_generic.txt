@@ -1,0 +1,132 @@
+Eisenstein Extension Generic
+
+This file implements the shared functionality for Eisenstein extensions.
+
+AUTHORS:
+
+-
+David Roe
+
+class sage.rings.padics.eisenstein_extension_generic.EisensteinExtensionGeneric(poly, prec, print_mode, names, element_class)
+Bases: pAdicExtensionGeneric
+
+Initialize self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Zp(Integer(7),Integer(10))
+>>> S = A['x']; (x,) = S._first_ngens(1)# needs sage.libs.ntl
+>>> B = A.ext(x**Integer(2)+Integer(7), names=('t',)); (t,) = B._first_ngens(1)# indirect doctest                              # needs sage.libs.ntl sage.rings.padics
+
+absolute_e()
+Return the absolute ramification index of this ring or field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qq(Integer(3)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)# needs sage.libs.ntl
+>>> K.absolute_e()                                                        # needs sage.libs.ntl
+1
+
+>>> x = polygen(ZZ, 'x')
+>>> L = Qp(Integer(3)).extension(x**Integer(2) - Integer(3), names=('pi',)); (pi,) = L._first_ngens(1)# needs sage.libs.ntl
+>>> L.absolute_e()                                                        # needs sage.libs.ntl
+2
+
+gen(n=0)
+Return a generator for self as an extension of its ground ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Zp(Integer(7),Integer(10))
+>>> S = A['x']; (x,) = S._first_ngens(1)# needs sage.libs.ntl
+>>> B = A.ext(x**Integer(2) + Integer(7), names=('t',)); (t,) = B._first_ngens(1)# needs sage.libs.ntl
+>>> B.gen()                                                               # needs sage.libs.ntl
+t + O(t^21)
+
+inertia_subring()
+Return the inertia subring.
+
+Since an Eisenstein extension is totally ramified, this is just the ground field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Zp(Integer(7),Integer(10))
+>>> S = A['x']; (x,) = S._first_ngens(1)# needs sage.libs.ntl
+>>> B = A.ext(x**Integer(2) + Integer(7), names=('t',)); (t,) = B._first_ngens(1)# needs sage.libs.ntl
+>>> B.inertia_subring()                                                   # needs sage.libs.ntl
+7-adic Ring with capped relative precision 10
+
+residue_class_field()
+Return the residue class field.
+
+INPUT:
+
+-
+self – a \(p\)-adic ring
+
+OUTPUT: the residue field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Zp(Integer(7),Integer(10))
+>>> S = A['x']; (x,) = S._first_ngens(1)# needs sage.libs.ntl
+>>> B = A.ext(x**Integer(2) + Integer(7), names=('t',)); (t,) = B._first_ngens(1)# needs sage.libs.ntl
+>>> B.residue_class_field()                                               # needs sage.libs.ntl
+Finite Field of size 7
+
+residue_ring(n)
+Return the quotient of the ring of integers by the \(n\)-th power of its maximal ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = ZZ['x']; (x,) = S._first_ngens(1)
+>>> W = Zp(Integer(5)).extension(x**Integer(2) - Integer(5), names=('w',)); (w,) = W._first_ngens(1)# needs sage.libs.ntl
+>>> W.residue_ring(Integer(1))                                                     # needs sage.libs.ntl
+Ring of integers modulo 5
+
+The following requires implementing more general Artinian rings:
+
+Python
+>>> from sage.all import *
+>>> W.residue_ring(Integer(2))                                                     # needs sage.libs.ntl
+Traceback (most recent call last):
+...
+NotImplementedError
+
+uniformizer()
+Return the uniformizer of self, i.e., a generator for the unique maximal ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Zp(Integer(7),Integer(10))
+>>> S = A['x']; (x,) = S._first_ngens(1)# needs sage.libs.ntl
+>>> B = A.ext(x**Integer(2) + Integer(7), names=('t',)); (t,) = B._first_ngens(1)# needs sage.libs.ntl
+>>> B.uniformizer()                                                       # needs sage.libs.ntl
+t + O(t^21)
+
+uniformizer_pow(n)
+Return the \(n\)-th power of the uniformizer of self (as an element of self).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = Zp(Integer(7),Integer(10))
+>>> S = A['x']; (x,) = S._first_ngens(1)# needs sage.libs.ntl
+>>> B = A.ext(x**Integer(2) + Integer(7), names=('t',)); (t,) = B._first_ngens(1)# needs sage.libs.ntl
+>>> B.uniformizer_pow(Integer(5))                                                  # needs sage.libs.ntl
+t^5 + O(t^25)

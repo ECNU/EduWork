@@ -1,0 +1,66 @@
+sortedcontainers: sorted collections library
+
+Description
+
+Sorted collections library, written in pure-Python
+
+License
+
+Apache2
+
+Upstream Contact
+
+https://pypi.org/project/sortedcontainers
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+2.4.0
+
+version_requirements.txt:
+
+sortedcontainers
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-sortedcontainers
+
+Arch Linux
+$ sudo pacman -S python-sortedcontainers
+
+Debian/Ubuntu
+$ sudo apt-get install sortedcontainers
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python-sortedcontainers
+
+FreeBSD
+$ sudo pkg install devel/py-sortedcontainers
+
+Gentoo Linux
+$ sudo emerge dev-python/sortedcontainers
+
+OpenBSD
+install the following packages: devel/py-sortedcontainers
+
+openSUSE
+$ sudo zypper install python-sortedcontainers
+
+Void Linux
+$ sudo xbps-install python3-sortedcontainers
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

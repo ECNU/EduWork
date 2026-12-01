@@ -1,0 +1,14 @@
+GSL arrays
+
+class sage.libs.gsl.array.GSLDoubleArray
+Bases: object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = WaveletTransform(Integer(128),'daubechies',Integer(4))
+>>> for i in range(Integer(1), Integer(11)):
+...     a[i] = Integer(1)
+>>> a[:Integer(6):Integer(2)]
+[0.0, 1.0, 1.0]

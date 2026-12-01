@@ -1,0 +1,1766 @@
+Ore modules
+
+Let \(R\) be a commutative ring, \(\theta : K \to K\) by a ring endomorphism and \(\partial : K \to K\) be a \(\theta\)-derivation, that is an additive map satisfying the following axiom
+
+\[\partial(x y) = \theta(x) \partial(y) + \partial(x) y\]
+A Ore module over \((R, \theta, \partial)\) is a \(R\)-module \(M\) equipped with a additive \(f : M \to M\) such that
+
+\[f(a x) = \theta(a) f(x) + \partial(a) x\]
+Such a map \(f\) is called a pseudomorphism.
+
+Equivalently, a Ore module is a module over the (noncommutative) Ore polynomial ring \(\mathcal S = R[X; \theta, \partial]\).
+
+Defining Ore modules
+
+SageMath provides support for creating and manipulating Ore modules that are finite free over the base ring \(R\).
+
+To start with, the method sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing.quotient_module() creates the quotient \(\mathcal S/ \mathcal S P\), endowed with its structure of \(\mathcal S\)-module, that is its structure of Ore module:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z)
+>>> M
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+Classical methods are available and we can work with elements in \(M\) as we do usually for vectors in finite free modules:
+
+Python
+>>> from sage.all import *
+>>> M.basis()
+[(1, 0), (0, 1)]
+
+>>> v = M((z, z**Integer(2))); v
+(z, z^2)
+>>> z*v
+(z^2, 2*z + 2)
+
+The Ore action (or equivalently the structure of \(\mathcal S\)-module) is also easily accessible:
+
+Python
+>>> from sage.all import *
+>>> X*v
+(3*z^2 + 2*z, 2*z^2 + 4*z + 4)
+
+The method sage.modules.ore_module.OreModule.pseudohom() returns the map \(f\) defining the action of \(X\):
+
+Python
+>>> from sage.all import *
+>>> M.pseudohom()
+Free module pseudomorphism (twisted by z |--> z^5) defined by the matrix
+[  0   1]
+[4*z   0]
+Domain: Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+Codomain: Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+A useful feature is the possibility to give chosen names to the vectors of the canonical basis. This is easily done as follows:
+
+Python
+>>> from sage.all import *
+>>> N = S.quotient_module(X**Integer(3) + z*X + Integer(1), names=('u', 'v', 'w',)); (u, v, w,) = N._first_ngens(3)
+>>> N
+Ore module <u, v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> N.basis()
+[u, v, w]
+
+Alternatively, one can pass in the argument names; this could be useful in particular when we want to name the vectors basis \(e_0, e_1, \ldots\):
+
+Python
+>>> from sage.all import *
+>>> A = S.quotient_module(X**Integer(11) + z, names='e')
+>>> A
+Ore module <e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10> over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> A.basis()
+[e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10]
+
+Do not forget to use the method inject_variables() to get the \(e_i\) in your namespace:
+
+Python
+>>> from sage.all import *
+>>> e0
+Traceback (most recent call last):
+...
+NameError: name 'e0' is not defined
+>>> A.inject_variables()
+Defining e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10
+>>> e0
+e0
+
+Submodules and quotients
+
+SageMath provides facilities for creating submodules and quotient modules of Ore modules. First of all, we define the Ore module \(\mathcal S/\mathcal S P^2\) (for some Ore polynomials \(P\)), which is obviously not simple:
+
+Python
+>>> from sage.all import *
+>>> P = X**Integer(2) + z*X + Integer(1)
+>>> U = S.quotient_module(P**Integer(2), names='u')
+>>> U.inject_variables()
+Defining u0, u1, u2, u3
+
+We now build the submodule \(\mathcal S P / \mathcal S P^2\) using the method sage.modules.ore_module.OreModule.span():
+
+Python
+>>> from sage.all import *
+>>> V = U.span(P*u0)
+>>> V
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> V.basis()
+[u0 + (z^2+2*z+2)*u2 + 4*z*u3,
+ u1 + (2*z^2+4*z+4)*u2 + u3]
+
+We underline that the span is really the \(\mathcal S\)-span and not the \(R\)-span (as otherwise, it will not be a Ore module).
+
+As before, one can use the attributes names to give explicit names to the basis vectors:
+
+Python
+>>> from sage.all import *
+>>> V = U.span(P*u0, names='v')
+>>> V
+Ore module <v0, v1> over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> V.inject_variables()
+Defining v0, v1
+>>> v0
+v0
+>>> U(v0)
+u0 + (z^2+2*z+2)*u2 + 4*z*u3
+
+A coercion map from \(V\) to \(U\) is automatically created. Hence, we can safely combine vectors in \(V\) and vectors in \(U\) in a single expression:
+
+Python
+>>> from sage.all import *
+>>> v0 - u0
+(z^2+2*z+2)*u2 + 4*z*u3
+
+We can create the quotient \(U/V\) using a similar syntax:
+
+Python
+>>> from sage.all import *
+>>> W = U.quo(P*u0)
+>>> W
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> W.basis()
+[u2, u3]
+
+We see that SageMath reuses by default the names of the representatives to denote the vectors in the quotient \(U/V\). This behaviour can be overridden by providing explicit names using the attributes names.
+
+Shortcuts for creating quotients are also available:
+
+Python
+>>> from sage.all import *
+>>> U / (P*u0)
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> U/V
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+Morphisms of Ore modules
+
+For a tutorial on morphisms of Ore modules, we refer to sage.modules.ore_module_morphism.
+
+AUTHOR:
+
+-
+Xavier Caruso (2024-10)
+
+-
+Xavier Caruso (2025-08); add support for Ore modules over PIDs
+
+class sage.modules.ore_module.OreAction
+Bases: Action
+
+Action by left multiplication of Ore polynomial rings over Ore modules.
+
+class sage.modules.ore_module.OreModule(mat, ore, denominator, names, category)
+Bases: UniqueRepresentation, FreeModule_ambient
+
+Generic class for Ore modules.
+
+Element
+alias of OreModuleElement
+
+ambient_modules()
+Return the list of modules in which this module naturally lives.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + a
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M
+Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+
+For an ambient module, the list is reduced to one element (namely the module itself):
+
+Python
+>>> from sage.all import *
+>>> M.ambient_modules()
+[Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+On the contrary, for a submodule of \(M\), the list also contains the ambient space:
+
+Python
+>>> from sage.all import *
+>>> MP = M.span(P*e0)
+>>> MP.ambient_modules()
+[Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+If we now create a submodule of \(M P\), the list gets even longer:
+
+Python
+>>> from sage.all import *
+>>> MP2 = MP.span(P**Integer(2)*e0)
+>>> MP2.ambient_modules()
+[Ore module of rank 2 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+We underline nevertheless that if we define \(M P^2\) has a submodule of \(M\), the intermediate \(M P\) does not show up in the list:
+
+Python
+>>> from sage.all import *
+>>> MP2 = M.span(P**Integer(2)*e0)
+>>> MP2.ambient_modules()
+[Ore module of rank 2 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+basis()
+Return the canonical basis of this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(3) - z)
+>>> M.basis()
+[(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+
+covers()
+Return the list of modules of which this module is a quotient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + a
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M
+Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+
+For an ambient module, the list is reduced to one element (namely the module itself):
+
+Python
+>>> from sage.all import *
+>>> M.covers()
+[Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+We now create a quotient of \(M\) and observe what happens:
+
+Python
+>>> from sage.all import *
+>>> MP2 = M.quo(P**Integer(2)*e0)
+>>> MP2.covers()
+[Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+If we now create a quotient of \(M/MP\), another item is added to the list:
+
+Python
+>>> from sage.all import *
+>>> MP = MP2.quo(P*e0)
+>>> MP.covers()
+[Ore module of rank 2 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+We underline nevertheless that if we directly define \(M/M P\) has a quotient of \(M\), the intermediate \(M/M P^2\) does not show up in the list:
+
+Python
+>>> from sage.all import *
+>>> MP = M.quo(P**Integer(2)*e0)
+>>> MP.covers()
+[Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+fitting_index(other=None)
+Return the generator of the Fitting ideal of the quotient of other by this module.
+
+INPUT:
+
+-
+other (default: None) – an Ore module; if None, the ambient space of this module
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = GF(Integer(3))['t']; (t,) = A._first_ngens(1)
+>>> f = A.hom([t+Integer(1)])
+>>> S = OrePolynomialRing(A, f, names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + t
+>>> M = S.quotient_module(P**Integer(2), names='e')
+>>> M.inject_variables()
+Defining e0, e1, e2, e3
+
+We create a submodule and compute its Fitting index:
+
+Python
+>>> from sage.all import *
+>>> N = M.span(X**Integer(3)*e0)
+>>> N.fitting_index()
+t^6 + t^4 + t^2
+
+Here is another example where the submodule has smaller rank; in this case, the Fitting index is \(0\):
+
+Python
+>>> from sage.all import *
+>>> MP = M.span(P*e0)
+>>> MP
+Ore module of rank 2 over Univariate Polynomial Ring in t over Finite Field of size 3 twisted by t |--> t + 1
+>>> MP.fitting_index()
+0
+
+Another example with two submodules of \(M\):
+
+Python
+>>> from sage.all import *
+>>> NP = M.span(X**Integer(3)*P*e0)
+>>> NP.fitting_index()  # index in M
+0
+>>> NP.fitting_index(MP)
+t^3 + 2*t
+
+We note that it is actually not necessary that other contains self; if it is not the case, a fraction is returned:
+
+Python
+>>> from sage.all import *
+>>> MP.fitting_index(NP)
+1/(t^3 + 2*t)
+
+gen(i)
+Return the \(i\)-th vector of the canonical basis of this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(3) - z)
+>>> M.gen(Integer(0))
+(1, 0, 0)
+>>> M.gen(Integer(1))
+(0, 1, 0)
+>>> M.gen(Integer(2))
+(0, 0, 1)
+>>> M.gen(Integer(3))
+Traceback (most recent call last):
+...
+IndexError: generator is not defined
+
+gens()
+Return the canonical basis of this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(3) - z)
+>>> M.gens()
+[(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+
+hom(im_gens, codomain=None)
+Return the morphism from this Ore module to codomain defined by im_gens.
+
+INPUT:
+
+-
+im_gens – a datum defining the morphism to build; it could either a list, a tuple, a dictionary or a morphism of Ore modules
+
+-
+codomain (default: None) – a Ore module, the codomain of the morphism; if None, it is inferred from im_gens
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Frac(GF(Integer(5))['t'], names=('t',)); (t,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(3) + Integer(2)*t*X**Integer(2) + (t**Integer(2) + Integer(2))*X + t
+>>> Q = t*X**Integer(2) - X + Integer(1)
+
+>>> U = S.quotient_module(P, names='u')
+>>> U.inject_variables()
+Defining u0, u1, u2
+>>> V = S.quotient_module(P*Q, names='v')
+>>> V.inject_variables()
+Defining v0, v1, v2, v3, v4
+
+The first method for creating a morphism from \(U\) to \(V\) is to explicitly write down its matrix in the canonical bases:
+
+Python
+>>> from sage.all import *
+>>> mat = matrix(Integer(3), Integer(5), [Integer(1), Integer(4), t, Integer(0), Integer(0),
+...                     Integer(0), Integer(1), Integer(0), t, Integer(0),
+...                     Integer(0), Integer(0), Integer(1), Integer(1), t])
+>>> f = U.hom(mat, codomain=V)
+>>> f
+Ore module morphism:
+  From: Ore module <u0, u1, u2> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module <v0, v1, v2, v3, v4> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+This method is however not really convenient because it requires to compute beforehand all the entries of the defining matrix. Instead, we can pass the list of images of the generators:
+
+Python
+>>> from sage.all import *
+>>> g = U.hom([Q*v0, X*Q*v0, X**Integer(2)*Q*v0])
+>>> g
+Ore module morphism:
+  From: Ore module <u0, u1, u2> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module <v0, v1, v2, v3, v4> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> g.matrix()
+[1 4 t 0 0]
+[0 1 0 t 0]
+[0 0 1 1 t]
+
+One can even give the values of the morphism on a smaller set as soon as the latter generates the domain as Ore module. The syntax uses dictionaries as follows:
+
+Python
+>>> from sage.all import *
+>>> h = U.hom({u0: Q*v0})
+>>> h
+Ore module morphism:
+  From: Ore module <u0, u1, u2> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module <v0, v1, v2, v3, v4> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> g == h
+True
+
+Finally im_gens can also be itself a Ore morphism, in which case SageMath tries to cast it into a morphism with the requested domains and codomains. As an example below, we restrict \(g\) to a submodule:
+
+Python
+>>> from sage.all import *
+>>> C = U.span((X + t)*u0, names=('c0', 'c1',)); (c0, c1,) = C._first_ngens(2)
+>>> gC = C.hom(g)
+>>> gC
+Ore module morphism:
+  From: Ore module <c0, c1> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module <v0, v1, v2, v3, v4> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+>>> g(c0) == gC(c0)
+True
+>>> g(c1) == gC(c1)
+True
+
+identity_morphism()
+Return the identity morphism of this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + a*X + a**Integer(2), names=('u', 'v',)); (u, v,) = M._first_ngens(2)
+>>> id = M.identity_morphism()
+>>> id
+Ore module endomorphism of Ore module <u, v> over Finite Field in a of size 7^5 twisted by a |--> a^7
+
+>>> id(u)
+u
+>>> id(v)
+v
+
+is_submodule(other)
+Return True if other is included in this module; False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = GF(Integer(3))['t']; (t,) = A._first_ngens(1)
+>>> f = A.hom([t+Integer(1)])
+>>> S = OrePolynomialRing(A, f, names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + t
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+>>> MP = M.span(P*e0)
+>>> MP2 = MP.span(P**Integer(2)*e0)
+
+>>> MP2.is_submodule(MP)
+True
+>>> MP.is_submodule(MP2)
+False
+
+is_zero()
+Return True if this Ore module is reduced to zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z)
+>>> M
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> M.is_zero()
+False
+
+>>> Q = M.quo(M)
+>>> Q.is_zero()
+True
+
+matrix()
+Return the matrix giving the action of the Ore variable on this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(3) + z*X**Integer(2) - z**Integer(2)*X + (z+Integer(2))
+>>> M = S.quotient_module(P)
+>>> M.matrix()
+[      0       1       0]
+[      0       0       1]
+[4*z + 3     z^2     4*z]
+
+We recognize the companion matrix attached to the Ore polynomial \(P\). This is of course not a coincidence given that the pseudomorphism corresponds to the left multiplication
+
+See also
+
+pseudohom()
+
+module()
+Return the underlying free module of this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = QQ['t']; (t,) = A._first_ngens(1)
+>>> S = OrePolynomialRing(A, A.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(3) - t)
+>>> M
+Ore module of rank 3 over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+>>> M.module()
+Ambient free module of rank 3 over the principal ideal domain Univariate Polynomial Ring in t over Rational Field
+
+multiplication_map(P)
+Return the multiplication by \(P\) acting on this Ore module.
+
+INPUT:
+
+-
+P – a scalar in the base ring, or a Ore polynomial
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(3) + a*X**Integer(2) + X - a**Integer(2)
+>>> M = S.quotient_module(P)
+
+We define the scalar multiplication by an element in the base ring:
+
+Python
+>>> from sage.all import *
+>>> f = M.multiplication_map(Integer(3))
+>>> f
+Ore module endomorphism of Ore module of rank 3 over Finite Field in a of size 7^5 twisted by a |--> a^7
+>>> f.matrix()
+[3 0 0]
+[0 3 0]
+[0 0 3]
+
+Be careful that an element in the base ring defines a Ore morphism if and only if it is fixed by the twisting morphisms and killed by the derivation (otherwise the multiplication by this element does not commute with the Ore action). In SageMath, attempting to create the multiplication by an element which does not fulfill these requirements leads to an error:
+
+Python
+>>> from sage.all import *
+>>> M.multiplication_map(a)
+Traceback (most recent call last):
+...
+ValueError: does not define a morphism of Ore modules
+
+As soon as it defines a Ore morphism, one can also build the left multiplication by an Ore polynomial:
+
+Python
+>>> from sage.all import *
+>>> g = M.multiplication_map(X**Integer(5))
+>>> g
+Ore module endomorphism of Ore module of rank 3 over Finite Field in a of size 7^5 twisted by a |--> a^7
+>>> g.matrix()
+[    3*a^4 + 3*a^3 + 6*a^2 + 5*a       4*a^4 + 5*a^3 + 2*a^2 + 6         6*a^4 + 6*a^3 + a^2 + 4]
+[                        a^2 + 3 5*a^4 + 5*a^3 + 6*a^2 + 4*a + 1                 a^3 + 5*a^2 + 4]
+[6*a^4 + 6*a^3 + 3*a^2 + 3*a + 1         4*a^4 + 2*a^3 + 3*a + 5 6*a^4 + 6*a^3 + 2*a^2 + 5*a + 2]
+
+We check that the characteristic polynomial of \(g\) is the reduced norm of the Ore polynomial \(P\) we started with (this is a classical property):
+
+Python
+>>> from sage.all import *
+>>> g.charpoly()
+x^3 + 4*x^2 + 2*x + 5
+>>> P.reduced_norm(var='x')
+x^3 + 4*x^2 + 2*x + 5
+
+ore_ring(names='x', action=True)
+Return the underlying Ore polynomial ring.
+
+INPUT:
+
+-
+names (default: x) – a string, the name of the variable
+
+-
+action (default: True) – a boolean; if True, an action of the Ore polynomial ring on the Ore module is set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) - a, names=('e1', 'e2',)); (e1, e2,) = M._first_ngens(2)
+>>> M.ore_ring()
+Ore Polynomial Ring in x over Finite Field in a of size 5^3 twisted by a |--> a^5
+
+We can use a different variable name:
+
+Python
+>>> from sage.all import *
+>>> M.ore_ring('Y')
+Ore Polynomial Ring in Y over Finite Field in a of size 5^3 twisted by a |--> a^5
+
+Alternatively, one can use the following shortcut:
+
+Python
+>>> from sage.all import *
+>>> T = M.ore_ring(names=('Z',)); (Z,) = T._first_ngens(1)
+>>> T
+Ore Polynomial Ring in Z over Finite Field in a of size 5^3 twisted by a |--> a^5
+
+In all the above cases, an action of the returned Ore polynomial ring on \(M\) is registered:
+
+Python
+>>> from sage.all import *
+>>> Z*e1
+e2
+>>> Z*e2
+a*e1
+
+Specifying action=False prevents this to happen:
+
+Python
+>>> from sage.all import *
+>>> T = M.ore_ring(action=False, names=('U',)); (U,) = T._first_ngens(1)
+>>> U*e1
+Traceback (most recent call last):
+...
+TypeError: unsupported operand parent(s) for *:
+    'Ore Polynomial Ring in U over Finite Field in a of size 5^3 twisted by a |--> a^5' and
+    'Ore module <e1, e2> over Finite Field in a of size 5^3 twisted by a |--> a^5'
+
+over_fraction_field()
+Return the scalar extension of this Ore module to the fraction field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = QQ['t']; (t,) = A._first_ngens(1)
+>>> d = A.derivation()
+>>> S = OrePolynomialRing(A, d, names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + t*X + t)
+>>> M
+Ore module of rank 2 over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+>>> M.over_fraction_field()
+Ore module of rank 2 over Fraction Field of Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+If given, the variable names are preserved in this operation:
+
+Python
+>>> from sage.all import *
+>>> N = S.quotient_module(X**Integer(2) + t*X + t, names=('u', 'v',)); (u, v,) = N._first_ngens(2)
+>>> N
+Ore module <u, v> over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+>>> N.over_fraction_field()
+Ore module <u, v> over Fraction Field of Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+When the base ring is already a field, the same module is returned:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z*X + z)
+>>> M.over_fraction_field() is M
+True
+
+pseudohom()
+Return the pseudomorphism giving the action of the Ore variable on this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(3) + z*X**Integer(2) - z**Integer(2)*X + (z+Integer(2))
+>>> M = S.quotient_module(P)
+>>> M.pseudohom()
+Free module pseudomorphism (twisted by z |--> z^5) defined by the matrix
+[      0       1       0]
+[      0       0       1]
+[4*z + 3     z^2     4*z]
+Domain: Ore module of rank 3 over Finite Field in z of size 5^3 twisted by z |--> z^5
+Codomain: Ore module of rank 3 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+See also
+
+matrix()
+
+quo(sub, remove_torsion=False, names=None, check=True)
+alias of quotient().
+
+quotient(sub, remove_torsion=False, names=None, check=True)
+Return the quotient of this Ore module by the submodule generated (over the underlying Ore ring) by gens.
+
+INPUT:
+
+-
+sub – a list of vectors or submodules of this Ore module
+
+-
+remove_torsion (default: False) – a boolean
+
+-
+names (default: None) – the name of the vectors in a basis of the quotient
+
+-
+check (default: True) – a boolean, ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = GF(Integer(5))['t']; (t,) = A._first_ngens(1)
+>>> S = OrePolynomialRing(A, A.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + t*X + t
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+
+We create the quotient \(M/MP\):
+
+Python
+>>> from sage.all import *
+>>> modP = M.quotient(P*e0)
+>>> modP
+Ore module of rank 2 over Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+As a shortcut, we can write quo instead of quotient or even use the / operator:
+
+Python
+>>> from sage.all import *
+>>> modP = M / (P*e0)
+>>> modP
+Ore module of rank 2 over Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+In the above example, the quotient is still a free module. It might happen however that torsion shows up in the quotient. Currently, torsion Ore modules are not implemented, so attempting to create a quotient with torsion raises an error:
+
+Python
+>>> from sage.all import *
+>>> M.quotient(X**Integer(5)*e0)
+Traceback (most recent call last):
+...
+NotImplementedError: torsion Ore modules are not implemented
+
+It is nevertheless always possible to build the free part of the quotient by passing in the argument remove_torsion=True:
+
+Python
+>>> from sage.all import *
+>>> M.quotient(X**Integer(5)*e0, remove_torsion=True)
+Ore module of rank 0 over Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+By default, the vectors in the quotient have the same names as their representatives in \(M\):
+
+Python
+>>> from sage.all import *
+>>> modP.basis()
+[(t+4)*e0 + (t+3)*e1, (4*t+3)*e0 + t*e2]
+
+One can override this behavior by setting the attributes names:
+
+Python
+>>> from sage.all import *
+>>> modP = M.quo(P*e0, names='u')
+>>> modP.inject_variables()
+Defining u0, u1
+>>> modP.basis()
+[u0, u1]
+
+Note that a coercion map from the initial Ore module to its quotient is automatically set. As a consequence, combining elements of M and modP in the same formula works:
+
+Python
+>>> from sage.all import *
+>>> t*u0 + e1
+(t^2+2*t+2)*u0 + (t+4)*u1
+
+One can combine the construction of quotients and submodules without trouble. For instance, here we build the space \(M P / M P^2\):
+
+Python
+>>> from sage.all import *
+>>> modP2 = M / (P**Integer(2)*e0)
+>>> N = modP2.span(P*e0)
+>>> N
+Ore module of rank 2 over Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> N.basis()
+[t*e0 + t*e1 + e2, (4*t+1)*e0 + e1 + (t+4)*e2 + e3]
+
+See also
+
+quo(), span()
+
+random_element(*args, **kwds)
+Return a random element in this Ore module.
+
+Extra arguments are passed to the random generator of the base ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = QQ['t']; (t,) = A._first_ngens(1)
+>>> S = OrePolynomialRing(A, A.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(3) - t, names='e')
+>>> M.random_element()   # random
+(-1/2*t^2 - 3/4*t + 3/2)*e0 + (-3/2*t^2 - 3*t + 4)*e1 + (-6*t + 2)*e2
+
+>>> M.random_element(degree=Integer(5))   # random
+(4*t^5 - 1/2*t^4 + 3/2*t^3 + 6*t^2 - t - 1/10)*e0 + (19/3*t^5 - t^3 - t^2 + 1)*e1 + (t^5 + 4*t^4 + 4*t^2 + 1/3*t - 33)*e2
+
+rename_basis(names, coerce=False)
+Return the same Ore module with the given naming for the vectors in its distinguished basis.
+
+INPUT:
+
+-
+names – a string or a list of strings, the new names
+
+-
+coerce (default: False) – a boolean; if True, a coercion map from this Ore module to renamed version is set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z)
+>>> M
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+>>> Me = M.rename_basis('e')
+>>> Me
+Ore module <e0, e1> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+Now compare how elements are displayed:
+
+Python
+>>> from sage.all import *
+>>> M.random_element()   # random
+(3*z^2 + 4*z + 2, 3*z^2 + z)
+>>> Me.random_element()  # random
+(2*z+4)*e0 + (z^2+4*z+4)*e1
+
+At this point, there is no coercion map between M and Me. Therefore, adding elements in both parents results in an error:
+
+Python
+>>> from sage.all import *
+>>> M.random_element() + Me.random_element()
+Traceback (most recent call last):
+...
+TypeError: unsupported operand parent(s) for +:
+'Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5' and
+'Ore module <e0, e1> over Finite Field in z of size 5^3 twisted by z |--> z^5'
+
+In order to set this coercion, one should define Me by passing the extra argument coerce=True:
+
+Python
+>>> from sage.all import *
+>>> Me = M.rename_basis('e', coerce=True)
+>>> M.random_element() + Me.random_element()  # random
+2*z^2*e0 + (z^2+z+4)*e1
+
+Warning
+
+Use coerce=True with extreme caution. Indeed, setting inappropriate coercion maps may result in a circular path in the coercion graph which, in turn, could eventually break the coercion system.
+
+Note that the bracket construction also works:
+
+Python
+>>> from sage.all import *
+>>> M = M.rename_basis(names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> M
+Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+In this case, \(v\) and \(w\) are automatically defined:
+
+Python
+>>> from sage.all import *
+>>> v + w
+v + w
+
+span(gens, saturate=False, names=None, check=True)
+Return the submodule or saturated submodule of this Ore module generated (over the underlying Ore ring) by gens.
+
+We recall that a submodule \(N\) of \(M\) is called saturated if the quotient \(M/N\) has no torsion. The saturation of \(N\) in \(M\) is the submodule \(N' \subset M\) consisting of vectors \(x \in M\) such that \(a x \in N\) for some nonzero \(a\) in the base ring.
+
+INPUT:
+
+-
+gens – a list of vectors or submodules of this Ore module
+
+-
+saturate (default: False) – a boolean; if True, return the saturation of the submodule generated by gens
+
+-
+names (default: None) – the name of the vectors in a basis of this submodule
+
+-
+check (default: True) – a boolean, ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = GF(Integer(5))['t']; (t,) = A._first_ngens(1)
+>>> S = OrePolynomialRing(A, A.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + t*X + t
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+
+We create the submodule \(M P\):
+
+Python
+>>> from sage.all import *
+>>> MP = M.span([P*e0])
+>>> MP
+Ore module of rank 4 over Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> MP.basis()
+[t*e0 + t*e1 + e2,
+ (4*t+1)*e0 + e1 + (t+4)*e2 + e3,
+ (t+4)*e0 + e1 + 3*e2 + (t+4)*e3 + e4,
+ (4*t+1)*e0 + 4*e1 + 4*e3 + (t+4)*e4 + e5]
+
+When there is only one generator, encapsulating it in a list is not necessary; one can equally write:
+
+Python
+>>> from sage.all import *
+>>> MP = M.span(P*e0)
+
+In this case, the module \(M P\) is already saturated, so computing its saturation yields the same result:
+
+Python
+>>> from sage.all import *
+>>> MPsat = M.span(P*e0, saturate=True)
+>>> MPsat.basis()
+[t*e0 + t*e1 + e2,
+ (4*t+1)*e0 + e1 + (t+4)*e2 + e3,
+ (t+4)*e0 + e1 + 3*e2 + (t+4)*e3 + e4,
+ (4*t+1)*e0 + 4*e1 + 4*e3 + (t+4)*e4 + e5]
+>>> MPsat == MP
+True
+
+Of course, it is not always the case:
+
+Python
+>>> from sage.all import *
+>>> N = M.span(X**Integer(5)*e0)
+>>> N.basis()
+[(t^3+4*t^2+4*t)*e0 + (t^2+3*t+3)*e1 + (2*t^2+t+4)*e2 + 3*t^2*e3 + (2*t^2+2*t+2)*e4,
+ (3*t^2+3*t+4)*e0 + (t^3+4*t^2+t+3)*e1 + (t^2+2*t+4)*e2 + (2*t^2+2*t+4)*e3 + (3*t^2+4*t+2)*e4,
+ (t+3)*e0 + (t^2+t)*e1 + (t^3+4*t^2+3*t)*e2 + (t^2+t+1)*e3 + (2*t^2+3*t+3)*e4,
+ e0 + (3*t+4)*e1 + (4*t^2+4*t+3)*e2 + (t^3+4*t^2+1)*e3 + (t^2+4)*e4,
+ 4*e1 + (t+3)*e2 + (2*t^2+2*t+3)*e3 + (t^3+4*t^2+2*t+1)*e4,
+ e5]
+>>> Nsat = M.span(X**Integer(5)*e0, saturate=True)
+>>> Nsat.basis()
+[e0, e1, e2, e3, e4, e5]
+
+If one wants, one can give names to the basis of the submodule using the attribute names:
+
+Python
+>>> from sage.all import *
+>>> MP2 = M.span(P**Integer(2)*e0, names='u')
+>>> MP2.inject_variables()
+Defining u0, u1
+>>> MP2.basis()
+[u0, u1]
+
+>>> M(u0)
+(t^2+t)*e0 + (2*t^2+t+2)*e1 + (t^2+2*t+2)*e2 + 2*t*e3 + e4
+
+Note that a coercion map from the submodule to the ambient module is automatically set:
+
+Python
+>>> from sage.all import *
+>>> M.has_coerce_map_from(MP2)
+True
+
+Therefore, combining elements of M and MP2 in the same expression perfectly works:
+
+Python
+>>> from sage.all import *
+>>> t*u0 + e1
+(t^3+t^2)*e0 + (2*t^3+t^2+2*t+1)*e1 + (t^3+2*t^2+2*t)*e2 + 2*t^2*e3 + t*e4
+
+Here is an example with multiple generators:
+
+Python
+>>> from sage.all import *
+>>> MM = M.span([MP2, P*e1])
+>>> MM.basis()
+[e0, e1, e2, e3, e4, e5]
+
+In this case, we obtain the whole space.
+
+Creating submodules of submodules is also allowed:
+
+Python
+>>> from sage.all import *
+>>> N = MP.span(P**Integer(2)*e0)
+>>> N
+Ore module of rank 2 over Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> N.basis()
+[(t^2+t)*e0 + (2*t^2+t+2)*e1 + (t^2+2*t+2)*e2 + 2*t*e3 + e4,
+ (3*t^2+1)*e0 + (2*t^2+3*t+2)*e1 + 4*t*e2 + (t^2+3*t+4)*e3 + (2*t+3)*e4 + e5]
+
+See also
+
+quotient()
+
+submodule(gens, saturate=False, names=None, check=True)
+alias of span().
+
+twisting_derivation()
+Return the twisting derivation corresponding to this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t']; (t,) = R._first_ngens(1)
+>>> T = OrePolynomialRing(R, R.derivation(), names=('Y',)); (Y,) = T._first_ngens(1)
+>>> M = T.quotient_module(Y + t**Integer(2))
+>>> M.twisting_derivation()
+d/dt
+
+When the twisting derivation in zero, nothing is returned:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X + z)
+>>> M.twisting_derivation()
+
+See also
+
+twisting_morphism()
+
+twisting_morphism()
+Return the twisting morphism corresponding to this Ore module.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X + z)
+>>> M.twisting_morphism()
+Frobenius endomorphism z |--> z^5 on Finite Field in z of size 5^3
+
+When the twisting morphism is trivial (that is, the identity), nothing is returned:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t']; (t,) = R._first_ngens(1)
+>>> T = OrePolynomialRing(R, R.derivation(), names=('Y',)); (Y,) = T._first_ngens(1)
+>>> M = T.quotient_module(Y + t**Integer(2))
+>>> M.twisting_morphism()
+
+See also
+
+twisting_derivation()
+
+class sage.modules.ore_module.OreQuotientModule(cover, submodule, names)
+Bases: OreModule
+
+Class for quotients of Ore modules.
+
+cover()
+If this quotient in \(M/N\), return \(M\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Frac(GF(Integer(5))['t'], names=('t',)); (t,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module((X + t)**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> N = M.quo((X + t)*v)
+
+>>> N.cover()
+Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> N.cover() is M
+True
+
+See also
+
+relations()
+
+covers()
+Return the list of modules of which this module is a quotient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + a
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M
+Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+
+For an ambient module, the list is reduced to one element (namely the module itself):
+
+Python
+>>> from sage.all import *
+>>> M.covers()
+[Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+We now create a quotient of \(M\) and observe what happens:
+
+Python
+>>> from sage.all import *
+>>> MP2 = M.quo(P**Integer(2)*e0)
+>>> MP2.covers()
+[Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+If we now create a quotient of \(M/MP\), another item is added to the list:
+
+Python
+>>> from sage.all import *
+>>> MP = MP2.quo(P*e0)
+>>> MP.covers()
+[Ore module of rank 2 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+We underline nevertheless that if we directly define \(M/M P\) has a quotient of \(M\), the intermediate \(M/M P^2\) does not show up in the list:
+
+Python
+>>> from sage.all import *
+>>> MP = M.quo(P**Integer(2)*e0)
+>>> MP.covers()
+[Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+morphism_modulo(f)
+If this quotient in \(M/N\) and \(f : X \to M\) is a morphism, return the induced map \(X \to M/N\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Frac(GF(Integer(5))['t'], names=('t',)); (t,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X + t
+>>> M = S.quotient_module(P**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> Q = M.quo(P*v, names=('wbar',)); (wbar,) = Q._first_ngens(1)
+
+>>> f = M.multiplication_map(X**Integer(5))
+>>> f
+Ore module endomorphism of Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> g = Q.morphism_modulo(f)
+>>> g
+Ore module morphism:
+  From: Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module <wbar> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+morphism_quotient(f)
+If this quotient in \(M/N\) and \(f : M \to X\) is a morphism vanishing on \(N\), return the induced map \(M/N \to X\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Frac(GF(Integer(5))['t'], names=('t',)); (t,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X + t
+>>> M = S.quotient_module(P**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> Q = M.quo(P*v, names=('wbar',)); (wbar,) = Q._first_ngens(1)
+
+>>> f = M.hom({v: P*v})
+>>> f
+Ore module endomorphism of Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> g = Q.morphism_quotient(f)
+>>> g
+Ore module morphism:
+  From: Ore module <wbar> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+When the given morphism does not vanish on \(N\), an error is raised:
+
+Python
+>>> from sage.all import *
+>>> h = M.multiplication_map(X**Integer(5))
+>>> h
+Ore module endomorphism of Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> Q.morphism_quotient(h)
+Traceback (most recent call last):
+...
+ValueError: the morphism does not factor through this quotient
+
+over_fraction_field()
+Return the scalar extension of this Ore module to the fraction field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = QQ['t']; (t,) = A._first_ngens(1)
+>>> d = A.derivation()
+>>> S = OrePolynomialRing(A, d, names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + t*X + t)
+>>> M
+Ore module of rank 2 over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+>>> M.over_fraction_field()
+Ore module of rank 2 over Fraction Field of Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+If given, the variable names are preserved in this operation:
+
+Python
+>>> from sage.all import *
+>>> N = S.quotient_module(X**Integer(2) + t*X + t, names=('u', 'v',)); (u, v,) = N._first_ngens(2)
+>>> N
+Ore module <u, v> over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+>>> N.over_fraction_field()
+Ore module <u, v> over Fraction Field of Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+When the base ring is already a field, the same module is returned:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z*X + z)
+>>> M.over_fraction_field() is M
+True
+
+projection_morphism()
+Return the projection from the cover module to this quotient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Frac(GF(Integer(5))['t'], names=('t',)); (t,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module((X + t)**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> Q = M.quo((X + t)*v)
+>>> Q.projection_morphism()
+Ore module morphism:
+  From: Ore module <v, w> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+  To:   Ore module of rank 1 over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+
+relations(names=None)
+If this quotient in \(M/N\), return \(N\).
+
+INPUT:
+
+-
+names – the names of the vectors of the basis of \(N\), or None
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Frac(GF(Integer(5))['t'], names=('t',)); (t,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.derivation(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module((X + t)**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> Q = M.quo((X + t)*v)
+
+>>> N = Q.relations()
+>>> N
+Ore module of rank 1 over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> (X + t)*v in N
+True
+>>> Q == M/N
+True
+
+It is also possible to define names for the basis elements of \(N\):
+
+Python
+>>> from sage.all import *
+>>> N = Q.relations(names=('u',)); (u,) = N._first_ngens(1)
+>>> N
+Ore module <u> over Fraction Field of Univariate Polynomial Ring in t over Finite Field of size 5 twisted by d/dt
+>>> M(u)
+v + 1/t*w
+
+See also
+
+relations()
+
+rename_basis(names, coerce=False)
+Return the same Ore module with the given naming for the vectors in its distinguished basis.
+
+INPUT:
+
+-
+names – a string or a list of strings, the new names
+
+-
+coerce (default: False) – a boolean; if True, a coercion map from this Ore module to the renamed version is set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z*X + Integer(1))
+>>> M
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+>>> Me = M.rename_basis('e')
+>>> Me
+Ore module <e0, e1> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+Now compare how elements are displayed:
+
+Python
+>>> from sage.all import *
+>>> M.random_element()   # random
+(3*z^2 + 4*z + 2, 3*z^2 + z)
+>>> Me.random_element()  # random
+(2*z + 4)*e0 + (z^2 + 4*z + 4)*e1
+
+At this point, there is no coercion map between M and Me. Therefore, adding elements in both parents results in an error:
+
+Python
+>>> from sage.all import *
+>>> M.random_element() + Me.random_element()
+Traceback (most recent call last):
+...
+TypeError: unsupported operand parent(s) for +:
+'Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5' and
+'Ore module <e0, e1> over Finite Field in z of size 5^3 twisted by z |--> z^5'
+
+In order to set this coercion, one should define Me by passing the extra argument coerce=True:
+
+Python
+>>> from sage.all import *
+>>> Me = M.rename_basis('e', coerce=True)
+>>> M.random_element() + Me.random_element()  # random
+2*z^2*e0 + (z^2 + z + 4)*e1
+
+Warning
+
+Use coerce=True with extreme caution. Indeed, setting inappropriate coercion maps may result in a circular path in the coercion graph which, in turn, could eventually break the coercion system.
+
+Note that the bracket construction also works:
+
+Python
+>>> from sage.all import *
+>>> M = M.rename_basis(names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> M
+Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+In this case, \(v\) and \(w\) are automatically defined:
+
+Python
+>>> from sage.all import *
+>>> v + w
+v + w
+
+class sage.modules.ore_module.OreSubmodule(ambient, submodule, names)
+Bases: OreModule
+
+Class for submodules of Ore modules.
+
+ambient_module()
+Return the ambient Ore module in which this submodule lives.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module((X + z)**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> N = M.span((X + z)*v)
+>>> N.ambient_module()
+Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> N.ambient_module() is M
+True
+
+ambient_modules()
+Return the list of modules in which this module naturally lives.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(7)**Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + a
+>>> M = S.quotient_module(P**Integer(3), names='e')
+>>> M
+Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7
+>>> M.inject_variables()
+Defining e0, e1, e2, e3, e4, e5
+
+For an ambient module, the list is reduced to one element (namely the module itself):
+
+Python
+>>> from sage.all import *
+>>> M.ambient_modules()
+[Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+On the contrary, for a submodule of \(M\), the list also contains the ambient space:
+
+Python
+>>> from sage.all import *
+>>> MP = M.span(P*e0)
+>>> MP.ambient_modules()
+[Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+If we now create a submodule of \(M P\), the list gets even longer:
+
+Python
+>>> from sage.all import *
+>>> MP2 = MP.span(P**Integer(2)*e0)
+>>> MP2.ambient_modules()
+[Ore module of rank 2 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module of rank 4 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+We underline nevertheless that if we define \(M P^2\) has a submodule of \(M\), the intermediate \(M P\) does not show up in the list:
+
+Python
+>>> from sage.all import *
+>>> MP2 = M.span(P**Integer(2)*e0)
+>>> MP2.ambient_modules()
+[Ore module of rank 2 over Finite Field in a of size 7^5 twisted by a |--> a^7,
+ Ore module <e0, e1, e2, e3, e4, e5> over Finite Field in a of size 7^5 twisted by a |--> a^7]
+
+injection_morphism()
+Return the inclusion of this submodule in the ambient space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module((X + z)**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> N = M.span((X + z)*v)
+>>> N.injection_morphism()
+Ore module morphism:
+  From: Ore module of rank 1 over Finite Field in z of size 5^3 twisted by z |--> z^5
+  To:   Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+morphism_corestriction(f)
+If the image of \(f\) is contained in this submodule, return the corresponding corestriction of \(f\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X + z
+>>> M = S.quotient_module(P**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> N = M.span(P*v)
+
+>>> f = M.hom({v: P*v})
+>>> f
+Ore module endomorphism of Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+>>> g = N.morphism_corestriction(f)
+>>> g
+Ore module morphism:
+  From: Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+  To:   Ore module of rank 1 over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> g.matrix()
+[    z]
+[4*z^2]
+
+When the image of the morphism is not contained in this submodule, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> h = M.multiplication_map(X**Integer(3))
+>>> N.morphism_corestriction(h)
+Traceback (most recent call last):
+...
+ValueError: the image of the morphism is not contained in this submodule
+
+morphism_restriction(f)
+Return the restriction of \(f\) to this submodule.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module((X + z)**Integer(2), names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> N = M.span((X + z)*v)
+
+>>> f = M.multiplication_map(X**Integer(3))
+>>> f
+Ore module endomorphism of Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+>>> g = N.morphism_restriction(f)
+>>> g
+Ore module morphism:
+  From: Ore module of rank 1 over Finite Field in z of size 5^3 twisted by z |--> z^5
+  To:   Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+>>> g.matrix()
+[        3 4*z^2 + 2]
+
+over_fraction_field()
+Return the scalar extension of this Ore module to the fraction field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = QQ['t']; (t,) = A._first_ngens(1)
+>>> d = A.derivation()
+>>> S = OrePolynomialRing(A, d, names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + t*X + t)
+>>> M
+Ore module of rank 2 over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+>>> M.over_fraction_field()
+Ore module of rank 2 over Fraction Field of Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+If given, the variable names are preserved in this operation:
+
+Python
+>>> from sage.all import *
+>>> N = S.quotient_module(X**Integer(2) + t*X + t, names=('u', 'v',)); (u, v,) = N._first_ngens(2)
+>>> N
+Ore module <u, v> over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+>>> N.over_fraction_field()
+Ore module <u, v> over Fraction Field of Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+
+When the base ring is already a field, the same module is returned:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z*X + z)
+>>> M.over_fraction_field() is M
+True
+
+rename_basis(names, coerce=False)
+Return the same Ore module with the given naming for the vectors in its distinguished basis.
+
+INPUT:
+
+-
+names – a string or a list of strings, the new names
+
+-
+coerce (default: False) – a boolean; if True, a coercion map from this Ore module to renamed version is set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GF(Integer(5)**Integer(3), names=('z',)); (z,) = K._first_ngens(1)
+>>> S = OrePolynomialRing(K, K.frobenius_endomorphism(), names=('X',)); (X,) = S._first_ngens(1)
+>>> M = S.quotient_module(X**Integer(2) + z**Integer(2))
+>>> M
+Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+>>> Me = M.rename_basis('e')
+>>> Me
+Ore module <e0, e1> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+Now compare how elements are displayed:
+
+Python
+>>> from sage.all import *
+>>> M.random_element()   # random
+(3*z^2 + 4*z + 2, 3*z^2 + z)
+>>> Me.random_element()  # random
+(2*z + 4)*e0 + (z^2 + 4*z + 4)*e1
+
+At this point, there is no coercion map between M and Me. Therefore, adding elements in both parents results in an error:
+
+Python
+>>> from sage.all import *
+>>> M.random_element() + Me.random_element()
+Traceback (most recent call last):
+...
+TypeError: unsupported operand parent(s) for +:
+'Ore module of rank 2 over Finite Field in z of size 5^3 twisted by z |--> z^5' and
+'Ore module <e0, e1> over Finite Field in z of size 5^3 twisted by z |--> z^5'
+
+In order to set this coercion, one should define Me by passing the extra argument coerce=True:
+
+Python
+>>> from sage.all import *
+>>> Me = M.rename_basis('e', coerce=True)
+>>> M.random_element() + Me.random_element()  # random
+2*z^2*e0 + (z^2 + z + 4)*e1
+
+Warning
+
+Use coerce=True with extreme caution. Indeed, setting inappropriate coercion maps may result in a circular path in the coercion graph which, in turn, could eventually break the coercion system.
+
+Note that the bracket construction also works:
+
+Python
+>>> from sage.all import *
+>>> M = M.rename_basis(names=('v', 'w',)); (v, w,) = M._first_ngens(2)
+>>> M
+Ore module <v, w> over Finite Field in z of size 5^3 twisted by z |--> z^5
+
+In this case, \(v\) and \(w\) are automatically defined:
+
+Python
+>>> from sage.all import *
+>>> v + w
+v + w
+
+saturate(names=None, coerce=False)
+Return the saturation of this module in the ambient module.
+
+By definition, the saturation of \(N\) in \(M\) is the submodule of \(M\) consisting of vectors \(x\) such that \(a x \in N\) for a nonzero scalar \(a\) in the base ring.
+
+INPUT:
+
+-
+names – a string or a list of strings, the names of the vectors in a basis of the saturation
+
+-
+coerce (default: False) – a boolean; if True, a coercion map from this Ore module to its saturation is set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = GF(Integer(3))['t']; (t,) = A._first_ngens(1)
+>>> f = A.hom([t+Integer(1)])
+>>> S = OrePolynomialRing(A, f, names=('X',)); (X,) = S._first_ngens(1)
+>>> P = X**Integer(2) + t
+>>> M = S.quotient_module(P**Integer(2), names='e')
+>>> M.inject_variables()
+Defining e0, e1, e2, e3
+
+We create a submodule, which is not saturated:
+
+Python
+>>> from sage.all import *
+>>> N = M.span(X**Integer(3)*P*e0)
+>>> N.basis()
+[(t^3+2*t^2)*e0 + (t^2+2*t)*e2, (t^2+2*t+1)*e1 + (t+1)*e3]
+
+and compute its saturation:
+
+Python
+>>> from sage.all import *
+>>> Nsat = N.saturate()
+>>> Nsat.basis()
+[t*e0 + e2, (t+1)*e1 + e3]
+
+One can check that Nsat is the submodule generated by \(M P\):
+
+Python
+>>> from sage.all import *
+>>> Nsat == M.span(P*e0)
+True
+
+class sage.modules.ore_module.ScalarAction
+Bases: Action
+
+Action by scalar multiplication on Ore modules.
+
+sage.modules.ore_module.normalize_names(names, rank)
+Return a normalized form of names.
+
+INPUT:
+
+-
+names – a string, a list of strings or None
+
+-
+rank – the number of names to normalize
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.ore_module import normalize_names
+
+When names is a string, indices are added:
+
+Python
+>>> from sage.all import *
+>>> normalize_names('e', Integer(3))
+('e0', 'e1', 'e2')
+
+When names is a list or a tuple, it remains untouched except that it is always casted to a tuple (in order to be hashable and serve as a key):
+
+Python
+>>> from sage.all import *
+>>> normalize_names(['u', 'v', 'w'], Integer(3))
+('u', 'v', 'w')
+
+Similarly, when names is None, nothing is returned:
+
+Python
+>>> from sage.all import *
+>>> normalize_names(None, Integer(3))
+
+If the number of names is not equal to rank, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> normalize_names(['u', 'v', 'w'], Integer(2))
+Traceback (most recent call last):
+...
+ValueError: the number of given names does not match the rank of the Ore module

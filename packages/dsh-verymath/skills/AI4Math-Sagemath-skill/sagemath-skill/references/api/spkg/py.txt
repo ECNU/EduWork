@@ -1,0 +1,60 @@
+py: Library with cross-python path, ini-parsing, io, code, log facilities
+
+Description
+
+Library with cross-python path, ini-parsing, io, code, log facilities
+
+License
+
+MIT license
+
+Upstream Contact
+
+https://pypi.org/project/py/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+1.11.0
+
+version_requirements.txt:
+
+py
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-py
+
+conda-forge
+$ conda install py
+
+Debian/Ubuntu
+$ sudo apt-get install python3-py
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-py
+
+Gentoo Linux
+$ sudo emerge dev-python/py
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-py
+
+Void Linux
+$ sudo xbps-install python3-py
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

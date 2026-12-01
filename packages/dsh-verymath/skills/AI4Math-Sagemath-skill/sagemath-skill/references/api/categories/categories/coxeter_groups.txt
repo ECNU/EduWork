@@ -1,0 +1,2326 @@
+Coxeter Groups
+
+class sage.categories.coxeter_groups.CoxeterGroups
+Bases: Category_singleton
+
+The category of Coxeter groups.
+
+A Coxeter group is a group \(W\) with a distinguished (finite) family of involutions \((s_i)_{i\in I}\), called the simple reflections, subject to relations of the form \((s_is_j)^{m_{i,j}} = 1\).
+
+\(I\) is the index set of \(W\) and \(|I|\) is the rank of \(W\).
+
+See Wikipedia article Coxeter_group for details.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = CoxeterGroups(); C
+Category of Coxeter groups
+>>> C.super_categories()
+[Category of generalized Coxeter groups]
+
+>>> W = C.example(); W
+The symmetric group on {0, ..., 3}
+
+>>> W.simple_reflections()
+Finite family {0: (1, 0, 2, 3), 1: (0, 2, 1, 3), 2: (0, 1, 3, 2)}
+
+Here are some further examples:
+
+Python
+>>> from sage.all import *
+>>> FiniteCoxeterGroups().example()
+The 5-th dihedral group of order 10
+>>> FiniteWeylGroups().example()
+The symmetric group on {0, ..., 3}
+>>> WeylGroup(["B", Integer(3)])                                                       # needs sage.combinat sage.groups
+Weyl Group of type ['B', 3] (as a matrix group acting on the ambient space)
+
+>>> S4 = SymmetricGroup(Integer(4)); S4                                                # needs sage.groups
+Symmetric group of order 4! as a permutation group
+>>> S4 in CoxeterGroups().Finite()                                            # needs sage.groups
+True
+
+Those will eventually be also in this category:
+
+Python
+>>> from sage.all import *
+>>> DihedralGroup(Integer(5))                                                          # needs sage.groups
+Dihedral group of order 10 as a permutation group
+
+Todo
+
+add a demo of usual computations on Coxeter groups.
+
+See also
+
+-
+sage.combinat.root_system
+
+-
+WeylGroups
+
+-
+GeneralizedCoxeterGroups
+
+Warning
+
+It is assumed that morphisms in this category preserve the distinguished choice of simple reflections. In particular, subobjects in this category are parabolic subgroups. In this sense, this category might be better named Coxeter Systems. In the long run we might want to have two distinct categories, one for Coxeter groups (with morphisms being just group morphisms) and one for Coxeter systems:
+
+Python
+>>> from sage.all import *
+>>> CoxeterGroups().is_full_subcategory(Groups())
+False
+>>> from sage.categories.generalized_coxeter_groups import GeneralizedCoxeterGroups
+>>> CoxeterGroups().is_full_subcategory(GeneralizedCoxeterGroups())
+True
+
+Algebras
+alias of CoxeterGroupAlgebras
+
+class ElementMethods
+Bases: object
+
+absolute_chain()
+Return a (saturated) chain in absolute order from 1 to self.
+
+See also
+
+absolute_chain_reflections()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['A', Integer(2), Integer(1)])
+>>> (r, s, t) = W.simple_reflections()
+>>> (r * s * r * t).absolute_chain()
+[
+[1 0 0]  [ 0 -1  2]  [ 2  1 -2]
+[0 1 0]  [-1  0  2]  [ 1  2 -2]
+[0 0 1], [ 0  0  1], [ 1  1 -1]
+]
+
+absolute_chain_reflections()
+Return a list of reflection which, when (left) multiplied in order, give self.
+
+This method is based on Theorem 1.1 in [Dy2001], combined with the strong exchange condition. As an example, if \(W\) is a type \(A_2\) Coxeter group with simple reflections \(a\), \(b\), then the absolute chain reflections for the element \(w = ab\) is the list \([a, aba]\) as \(w = (aba) a = ab\).
+
+See also
+
+absolute_length(), absolute_chain()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(["A",Integer(2),Integer(1)])
+>>> W.one().absolute_chain_reflections()
+[]
+>>> (r, s, t) = W.simple_reflections()
+>>> r.absolute_chain_reflections()
+[
+[-1  1  1]
+[ 0  1  0]
+[ 0  0  1]
+]
+>>> (r * s).absolute_chain_reflections()
+[
+[-1  1  1]  [ 0 -1  2]
+[ 0  1  0]  [-1  0  2]
+[ 0  0  1], [ 0  0  1]
+]
+>>> (r * s * r * t).absolute_chain_reflections()
+[
+[ 0 -1  2]  [-1 -2  4]
+[-1  0  2]  [-2 -1  4]
+[ 0  0  1], [-1 -1  3]
+]
+>>> W = CoxeterGroup(['A', Integer(3), Integer(1)])
+>>> (r, s, t, u) = W.simple_reflections()
+>>> (r * s * t * u).absolute_chain_reflections()
+[
+[-1  1  0  1]  [ 0 -1  1  1]  [ 0  0 -1  2]  [-3  2  0  2]
+[ 0  1  0  0]  [-1  0  1  1]  [-1  1 -1  2]  [-2  2  0  1]
+[ 0  0  1  0]  [ 0  0  1  0]  [-1  0  0  2]  [-2  1  1  1]
+[ 0  0  0  1], [ 0  0  0  1], [ 0  0  0  1], [-2  1  0  2]
+]
+>>> (r * s * t * u * s).absolute_chain_reflections()
+[
+[-1  1  0  1]  [ 0  0 -1  2]  [-3  2  0  2]
+[ 0  1  0  0]  [-1  1 -1  2]  [-2  2  0  1]
+[ 0  0  1  0]  [-1  0  0  2]  [-2  1  1  1]
+[ 0  0  0  1], [ 0  0  0  1], [-2  1  0  2]
+]
+
+absolute_covers()
+Return the list of covers of self in absolute order.
+
+See also
+
+absolute_length()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(["A", Integer(3)])
+>>> s = W.simple_reflections()
+>>> w0 = s[Integer(1)]
+>>> w1 = s[Integer(1)]*s[Integer(2)]*s[Integer(3)]
+>>> list(w0.absolute_covers())
+[
+[0 0 1 0]  [0 1 0 0]  [0 1 0 0]  [0 0 0 1]  [0 1 0 0]
+[1 0 0 0]  [1 0 0 0]  [0 0 1 0]  [1 0 0 0]  [0 0 0 1]
+[0 1 0 0]  [0 0 0 1]  [1 0 0 0]  [0 0 1 0]  [0 0 1 0]
+[0 0 0 1], [0 0 1 0], [0 0 0 1], [0 1 0 0], [1 0 0 0]
+]
+
+absolute_le(other)
+Return whether self is smaller than other in the absolute order.
+
+A general reflection is an element of the form \(w s_i w^{-1}\), where \(s_i\) is a simple reflection. The absolute order is defined analogously to the weak order but using general reflections rather than just simple reflections.
+
+This partial order can be used to define noncrossing partitions associated with this Coxeter group.
+
+See also
+
+absolute_length()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(["A", Integer(3)])
+>>> s = W.simple_reflections()
+>>> w0 = s[Integer(1)]
+>>> w1 = s[Integer(1)]*s[Integer(2)]*s[Integer(3)]
+>>> w0.absolute_le(w1)
+True
+>>> w1.absolute_le(w0)
+False
+>>> w1.absolute_le(w1)
+True
+
+absolute_length()
+Return the absolute length of self.
+
+The absolute length is the length of the shortest expression of the element as a product of reflections. In general, we use Theorem 1.1 in [Dy2001].
+
+See also
+
+absolute_le(), absolute_chain()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(["A", Integer(3)])                                           # needs sage.combinat sage.groups
+>>> s = W.simple_reflections()                                        # needs sage.combinat sage.groups
+>>> (s[Integer(1)]*s[Integer(2)]*s[Integer(3)]).absolute_length()                                # needs sage.combinat sage.groups
+3
+
+>>> W = SymmetricGroup(Integer(4))                                             # needs sage.groups
+>>> s = W.simple_reflections()                                        # needs sage.groups
+>>> (s[Integer(3)]*s[Integer(2)]*s[Integer(1)]).absolute_length()                                # needs sage.combinat sage.groups
+3
+
+>>> W = CoxeterGroup(["A",Integer(2),Integer(1)])
+>>> (r, s, t) = W.simple_reflections()
+>>> (r * s * r * t).absolute_length()
+2
+>>> W.one().absolute_length()
+0
+>>> r.absolute_length()
+1
+>>> (r * s).absolute_length()
+2
+>>> (r * s * r).absolute_length()
+1
+>>> W = CoxeterGroup(['A', Integer(3), Integer(1)])
+>>> (r, s, t, u) = W.simple_reflections()
+>>> (r * s * t * u).absolute_length()
+4
+>>> (r * s * t * u * s).absolute_length()
+3
+
+apply_demazure_product(element, side='right', length_increasing=True)
+Return the Demazure or 0-Hecke product of self with another Coxeter group element.
+
+See CoxeterGroups.ParentMethods.simple_projections().
+
+INPUT:
+
+-
+element – either an element of the same Coxeter
+group as self or a tuple or a list (such as a reduced word) of elements from the index set of the Coxeter group.
+
+-
+side – 'left' or 'right' (default: 'right'); the
+side of self on which the element should be applied. If side is ‘left’ then the operation is applied on the left.
+
+-
+length_increasing – boolean (default: True)
+whether to act length increasingly or decreasingly
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['C', Integer(4)], prefix='s')
+>>> v = W.from_reduced_word([Integer(1),Integer(2),Integer(3),Integer(4),Integer(3),Integer(1)])
+>>> v.apply_demazure_product([Integer(1),Integer(3),Integer(4),Integer(3),Integer(3)])
+s4*s1*s2*s3*s4*s3*s1
+>>> v.apply_demazure_product([Integer(1),Integer(3),Integer(4),Integer(3)], side='left')
+s3*s4*s1*s2*s3*s4*s2*s3*s1
+>>> v.apply_demazure_product((Integer(1),Integer(3),Integer(4),Integer(3)), side='left')
+s3*s4*s1*s2*s3*s4*s2*s3*s1
+>>> v.apply_demazure_product(v)
+s2*s3*s4*s1*s2*s3*s4*s2*s3*s2*s1
+
+apply_simple_projection(i, side='right', length_increasing=True)
+Return the result of the application of the simple projection \(\pi_i\) (resp. \(\overline\pi_i\)) on self.
+
+INPUT:
+
+-
+i – an element of the index set of the Coxeter group
+
+-
+side – 'left' or 'right' (default: 'right')
+
+-
+length_increasing – boolean (default: True); specifying the direction of the projection
+
+See CoxeterGroups.ParentMethods.simple_projections() for the definition of the simple projections.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> w = W.an_element()
+>>> w
+(1, 2, 3, 0)
+>>> w.apply_simple_projection(Integer(2))
+(1, 2, 3, 0)
+>>> w.apply_simple_projection(Integer(2), length_increasing=False)
+(1, 2, 0, 3)
+
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['C', Integer(4)], prefix='s')
+>>> v = W.from_reduced_word([Integer(1),Integer(2),Integer(3),Integer(4),Integer(3),Integer(1)])
+>>> v
+s1*s2*s3*s4*s3*s1
+>>> v.apply_simple_projection(Integer(2))
+s1*s2*s3*s4*s3*s1*s2
+>>> v.apply_simple_projection(Integer(2), side='left')
+s1*s2*s3*s4*s3*s1
+>>> v.apply_simple_projection(Integer(1), length_increasing=False)
+s1*s2*s3*s4*s3
+
+binary_factorizations(predicate=The constant function(...)->True)
+Return the set of all the factorizations \(self = u v\) such that \(l(self) = l(u) + l(v)\).
+
+Iterating through this set is Constant Amortized Time (counting arithmetic operations in the Coxeter group as constant time) complexity, and memory linear in the length of self.
+
+One can pass as optional argument a predicate p such that \(p(u)\) implies \(p(u')\) for any \(u\) left factor of self and \(u'\) left factor of \(u\). Then this returns only the factorizations \(self = uv\) such \(p(u)\) holds.
+
+EXAMPLES:
+
+We construct the set of all factorizations of the maximal element of the group:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(3)])
+>>> s = W.simple_reflections()
+>>> w0 = W.from_reduced_word([Integer(1),Integer(2),Integer(3),Integer(1),Integer(2),Integer(1)])
+>>> w0.binary_factorizations().cardinality()
+24
+
+The same number of factorizations, by bounded length:
+
+Python
+>>> from sage.all import *
+>>> [w0.binary_factorizations(                                        # needs sage.combinat sage.groups
+...      lambda u: u.length() <= l
+...  ).cardinality()
+...  for l in [-Integer(1),Integer(0),Integer(1),Integer(2),Integer(3),Integer(4),Integer(5),Integer(6)]]
+[0, 1, 4, 9, 15, 20, 23, 24]
+
+The number of factorizations of the elements just below the maximal element:
+
+Python
+>>> from sage.all import *
+>>> [(s[i]*w0).binary_factorizations().cardinality()                  # needs sage.combinat sage.groups
+...  for i in [Integer(1),Integer(2),Integer(3)]]
+[12, 12, 12]
+>>> w0.binary_factorizations(lambda u: False).cardinality()           # needs sage.combinat sage.groups
+0
+
+bruhat_le(other)
+Return whether self <= other in the Bruhat order.
+
+INPUT:
+
+-
+other – an element of the same Coxeter group
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(["A", Integer(3)])
+>>> u = W.from_reduced_word([Integer(1),Integer(2),Integer(1)])
+>>> v = W.from_reduced_word([Integer(1),Integer(2),Integer(3),Integer(2),Integer(1)])
+>>> u.bruhat_le(u)
+True
+>>> u.bruhat_le(v)
+True
+>>> v.bruhat_le(u)
+False
+>>> v.bruhat_le(v)
+True
+>>> s = W.simple_reflections()
+>>> s[Integer(1)].bruhat_le(W.one())
+False
+
+The implementation uses the equivalent condition that any reduced word for other contains a reduced word for self as subword. See Stembridge, A short derivation of the Möbius function for the Bruhat order. J. Algebraic Combinatoric 25 (2007), no. 2, 141–148, Proposition 1.1.
+
+Complexity: \(O(l * c)\), where \(l\) is the minimum of the lengths of \(u\) and of \(v\), and \(c\) is the cost of the low level methods first_descent(), has_descent(), apply_simple_reflection()), etc. Those are typically \(O(n)\), where \(n\) is the rank of the Coxeter group.
+
+bruhat_lower_covers()
+Return all elements that self covers in (strong) Bruhat order.
+
+If w=self has a descent at \(i\), then the elements that \(w\) covers are exactly \(\{ws_i, u_1s_i, u_2s_i,..., u_js_i\}\), where the \(u_k\) are elements that \(ws_i\) covers that also do not have a descent at \(i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(["A", Integer(3)])                                           # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(2),Integer(3)])                                  # needs sage.combinat sage.groups
+>>> print([v.reduced_word() for v in w.bruhat_lower_covers()])        # needs sage.combinat sage.groups
+[[3, 2], [2, 3]]
+
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(["A", Integer(3)])
+>>> print([v.reduced_word()
+...        for v in W.simple_reflection(Integer(1)).bruhat_lower_covers()])
+[[]]
+>>> print([v.reduced_word()
+...        for v in W.one().bruhat_lower_covers()])
+[]
+>>> W = WeylGroup(["B", Integer(4), Integer(1)])
+>>> w = W.from_reduced_word([Integer(0),Integer(2)])
+>>> print([v.reduced_word() for v in w.bruhat_lower_covers()])
+[[2], [0]]
+>>> W = WeylGroup("A3", prefix='s', implementation='permutation')
+>>> s1, s2, s3 = W.simple_reflections()
+>>> (s1*s2*s3*s1).bruhat_lower_covers()
+[s2*s1*s3, s1*s2*s1, s1*s2*s3]
+
+We now show how to construct the Bruhat poset:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(["A", Integer(3)])
+>>> covers = tuple([u, v]
+...                for v in W for u in v.bruhat_lower_covers())
+>>> P = Poset((W, covers), cover_relations=True)                      # needs sage.graphs
+>>> P.show()                                                          # needs sage.graphs sage.plot
+
+Alternatively, one can just use:
+
+Python
+>>> from sage.all import *
+>>> P = W.bruhat_poset()                                              # needs sage.combinat sage.graphs sage.groups
+
+The algorithm is taken from Stembridge’s ‘coxeter/weyl’ package for Maple.
+
+bruhat_lower_covers_reflections()
+Return all 2-tuples of lower_covers and reflections (v, r) where v is covered by self and r is the reflection such that self = v r.
+
+ALGORITHM:
+
+See bruhat_lower_covers()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)], prefix='s')                               # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(1),Integer(2),Integer(1)])                                # needs sage.combinat sage.groups
+>>> w.bruhat_lower_covers_reflections()                               # needs sage.combinat sage.groups
+[(s1*s2*s1, s1*s2*s3*s2*s1), (s3*s2*s1, s2), (s3*s1*s2, s1)]
+
+bruhat_upper_covers()
+Return all elements that cover self in (strong) Bruhat order.
+
+The algorithm works recursively, using the ‘inverse’ of the method described for lower covers bruhat_lower_covers(). Namely, it runs through all \(i\) in the index set. Let \(w\) equal self. If \(w\) has no right descent \(i\), then \(w s_i\) is a cover; if \(w\) has a decent at \(i\), then \(u_j s_i\) is a cover of \(w\) where \(u_j\) is a cover of \(w s_i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3), Integer(1)], prefix='s')                            # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1)])                                  # needs sage.combinat sage.groups
+>>> w.bruhat_upper_covers()                                           # needs sage.combinat sage.groups
+[s1*s2*s1*s0, s1*s2*s0*s1, s0*s1*s2*s1, s3*s1*s2*s1, s2*s3*s1*s2, s1*s2*s3*s1]
+
+>>> W = WeylGroup(['A', Integer(3)])                                           # needs sage.combinat sage.groups
+>>> w = W.long_element()                                              # needs sage.combinat sage.groups
+>>> w.bruhat_upper_covers()                                           # needs sage.combinat sage.groups
+[]
+
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(3)])
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1)])
+>>> S = [v for v in W if w in v.bruhat_lower_covers()]
+>>> C = w.bruhat_upper_covers()
+>>> set(S) == set(C)
+True
+
+bruhat_upper_covers_reflections()
+Return all 2-tuples of covers and reflections (v, r) where v covers self and r is the reflection such that self = v r.
+
+ALGORITHM:
+
+See bruhat_upper_covers()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(4)], prefix='s')                               # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(1),Integer(2),Integer(1)])                                # needs sage.combinat sage.groups
+>>> w.bruhat_upper_covers_reflections()                               # needs sage.combinat sage.groups
+[(s1*s2*s3*s2*s1, s3), (s2*s3*s1*s2*s1, s2*s3*s2),
+ (s3*s4*s1*s2*s1, s4), (s4*s3*s1*s2*s1, s1*s2*s3*s4*s3*s2*s1)]
+
+canonical_matrix()
+Return the matrix of self in the canonical faithful representation.
+
+This is an \(n\)-dimension real faithful essential representation, where \(n\) is the number of generators of the Coxeter group. Note that this is not always the most natural matrix representation, for instance in type \(A_n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(["A", Integer(3)])                                           # needs sage.combinat sage.groups
+>>> s = W.simple_reflections()                                        # needs sage.combinat sage.groups
+>>> (s[Integer(1)]*s[Integer(2)]*s[Integer(3)]).canonical_matrix()                               # needs sage.combinat sage.groups
+[ 0  0 -1]
+[ 1  0 -1]
+[ 0  1 -1]
+
+coset_representative(index_set, side='right')
+Return the unique shortest element of the Coxeter group \(W\) which is in the same left (resp. right) coset as self, with respect to the parabolic subgroup \(W_I\).
+
+INPUT:
+
+-
+index_set – a subset (or iterable) of the nodes of the Dynkin diagram
+
+-
+side – 'left' or 'right'
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example(Integer(5))
+>>> s = W.simple_reflections()
+>>> w = s[Integer(2)]*s[Integer(1)]*s[Integer(3)]
+>>> w.coset_representative([]).reduced_word()
+[2, 3, 1]
+>>> w.coset_representative([Integer(1)]).reduced_word()
+[2, 3]
+>>> w.coset_representative([Integer(1),Integer(2)]).reduced_word()
+[2, 3]
+>>> w.coset_representative([Integer(1),Integer(3)]               ).reduced_word()
+[2]
+>>> w.coset_representative([Integer(2),Integer(3)]               ).reduced_word()
+[2, 1]
+>>> w.coset_representative([Integer(1),Integer(2),Integer(3)]             ).reduced_word()
+[]
+>>> w.coset_representative([],      side='left').reduced_word()
+[2, 3, 1]
+>>> w.coset_representative([Integer(1)],     side='left').reduced_word()
+[2, 3, 1]
+>>> w.coset_representative([Integer(1),Integer(2)],   side='left').reduced_word()
+[3]
+>>> w.coset_representative([Integer(1),Integer(3)],   side='left').reduced_word()
+[2, 3, 1]
+>>> w.coset_representative([Integer(2),Integer(3)],   side='left').reduced_word()
+[1]
+>>> w.coset_representative([Integer(1),Integer(2),Integer(3)], side='left').reduced_word()
+[]
+
+cover_reflections(side='right')
+Return the set of reflections t such that self t covers self.
+
+If side is ‘left’, t self covers self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(4)], prefix='s')
+>>> w = W.from_reduced_word([Integer(3),Integer(1),Integer(2),Integer(1)])
+>>> w.cover_reflections()
+[s3, s2*s3*s2, s4, s1*s2*s3*s4*s3*s2*s1]
+>>> w.cover_reflections(side='left')
+[s4, s2, s1*s2*s1, s3*s4*s3]
+
+coxeter_sorting_word(c)
+Return the c-sorting word of self.
+
+For a Coxeter element \(c\) and an element \(w\), the \(c\)-sorting word of \(w\) is the lexicographic minimal reduced expression of \(w\) in the infinite word \(c^\infty\).
+
+INPUT:
+
+-
+c – a Coxeter element
+
+OUTPUT: the c-sorting word of self as a list of integers
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> c = W.from_reduced_word([Integer(0),Integer(2),Integer(1)])
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1),Integer(0),Integer(1)])
+>>> w.coxeter_sorting_word(c)
+[2, 1, 2, 0, 1]
+
+deodhar_factor_element(w, index_set)
+Return Deodhar’s Bruhat order factoring element.
+
+INPUT:
+
+-
+w – an element of the same Coxeter group W as self
+
+-
+index_set – a subset of Dynkin nodes defining a parabolic subgroup W' of W
+
+It is assumed that v=self and w are minimum length coset representatives for W/W' such that v\(\le\)w in Bruhat order.
+
+OUTPUT:
+
+Deodhar’s element f(v,w) is the unique element of W' such that, for all v' and w' in W', vv'\(\le\)ww' in W if and only if v'\(\le\)f(v,w)*w' in W' where * is the Demazure product.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(5)], prefix='s')
+>>> v = W.from_reduced_word([Integer(5)])
+>>> w = W.from_reduced_word([Integer(4),Integer(5),Integer(2),Integer(3),Integer(1),Integer(2)])
+>>> v.deodhar_factor_element(w, [Integer(1),Integer(3),Integer(4)])
+s3*s1
+>>> W = WeylGroup(['C', Integer(2)])
+>>> w = W.from_reduced_word([Integer(2),Integer(1)])
+>>> w.deodhar_factor_element(W.from_reduced_word([Integer(2)]),[Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: [2, 1] is not of minimum length in its coset
+for the parabolic subgroup with index set [1]
+
+REFERENCES:
+
+-
+[Deo1987a]
+
+deodhar_lift_down(w, index_set)
+Letting v=self, given a Bruhat relation v W'\(\ge\)w W' among cosets with respect to the subgroup W' given by the Dynkin node subset index_set, returns the Bruhat-maximum lift x of wW' such that v\(\ge\)x.
+
+INPUT:
+
+-
+w – an element of the same Coxeter group W as self
+
+-
+index_set – a subset of Dynkin nodes defining a parabolic subgroup W'
+
+OUTPUT:
+
+The unique Bruhat-maximum element x in W such that x W'=w W' and v\(\ge\)x.
+
+See also
+
+sage.categories.coxeter_groups.CoxeterGroups.ElementMethods.deodhar_lift_up()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(3)], prefix='s')
+>>> v = W.from_reduced_word([Integer(1),Integer(2),Integer(3),Integer(2)])
+>>> w = W.from_reduced_word([Integer(3),Integer(2)])
+>>> v.deodhar_lift_down(w, [Integer(3)])
+s2*s3*s2
+
+deodhar_lift_up(w, index_set)
+Letting v=self, given a Bruhat relation v W'\(\le\)w W' among cosets with respect to the subgroup W' given by the Dynkin node subset index_set, returns the Bruhat-minimum lift x of wW' such that v\(\le\)x.
+
+INPUT:
+
+-
+w – an element of the same Coxeter group W as self
+
+-
+index_set – a subset of Dynkin nodes defining a parabolic subgroup W'
+
+OUTPUT:
+
+The unique Bruhat-minimum element x in W such that x W'=w W' and v\(\le\)x.
+
+See also
+
+sage.categories.coxeter_groups.CoxeterGroups.ElementMethods.deodhar_lift_down()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(3)], prefix='s')
+>>> v = W.from_reduced_word([Integer(1),Integer(2),Integer(3)])
+>>> w = W.from_reduced_word([Integer(1),Integer(3),Integer(2)])
+>>> v.deodhar_lift_up(w, [Integer(3)])
+s1*s2*s3*s2
+
+descents(side='right', index_set=None, positive=False)
+Return the descents of self, as a list of elements of the index_set.
+
+INPUT:
+
+-
+index_set – a subset (as a list or iterable) of the nodes of the Dynkin diagram; (default: all of them)
+
+-
+side – 'left' or 'right' (default: 'right')
+
+-
+positive – boolean (default: False)
+
+The index_set option can be used to restrict to the parabolic subgroup indexed by index_set.
+
+If positive is True, then returns the non-descents instead
+
+Todo
+
+find a better name for positive: complement? non_descent?
+
+Caveat: the return type may change to some other iterable (tuple, …) in the future. Please use keyword arguments also, as the order of the arguments may change as well.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)]*s[Integer(1)]
+>>> w.descents()
+[1]
+>>> w = s[Integer(0)]*s[Integer(2)]
+>>> w.descents()
+[0, 2]
+
+Todo
+
+side, index_set, positive
+
+first_descent(side='right', index_set=None, positive=False)
+Return the first left (resp. right) descent of self, as an element of index_set, or None if there is none.
+
+See descents() for a description of the options.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(2)]*s[Integer(0)]
+>>> w.first_descent()
+0
+>>> w = s[Integer(0)]*s[Integer(2)]
+>>> w.first_descent()
+0
+>>> w = s[Integer(0)]*s[Integer(1)]
+>>> w.first_descent()
+1
+
+has_descent(i, side='right', positive=False)
+Return whether \(i\) is a (left/right) descent of self.
+
+See descents() for a description of the options.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)] * s[Integer(1)] * s[Integer(2)]
+>>> w.has_descent(Integer(2))
+True
+>>> [ w.has_descent(i)                for i in [Integer(0),Integer(1),Integer(2)] ]
+[False, False, True]
+>>> [ w.has_descent(i, side='left')   for i in [Integer(0),Integer(1),Integer(2)] ]
+[True, False, False]
+>>> [ w.has_descent(i, positive=True) for i in [Integer(0),Integer(1),Integer(2)] ]
+[True, True, False]
+
+This default implementation delegates the work to has_left_descent() and has_right_descent().
+
+has_full_support()
+Return whether self has full support.
+
+An element is said to have full support if its support contains all simple reflections.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1)])
+>>> w.has_full_support()
+False
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1),Integer(0),Integer(1)])
+>>> w.has_full_support()
+True
+
+has_left_descent(i)
+Return whether \(i\) is a left descent of self.
+
+This default implementation uses that a left descent of \(w\) is a right descent of \(w^{-1}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example(); W
+The symmetric group on {0, ..., 3}
+>>> w = W.an_element(); w
+(1, 2, 3, 0)
+>>> w.has_left_descent(Integer(0))
+True
+>>> w.has_left_descent(Integer(1))
+False
+>>> w.has_left_descent(Integer(2))
+False
+
+has_right_descent(i)
+Return whether \(i\) is a right descent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example(); W
+The symmetric group on {0, ..., 3}
+>>> w = W.an_element(); w
+(1, 2, 3, 0)
+>>> w.has_right_descent(Integer(0))
+False
+>>> w.has_right_descent(Integer(1))
+False
+>>> w.has_right_descent(Integer(2))
+True
+
+inversions_as_reflections()
+Return the set of reflections r such that self r<self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)], prefix='s')                               # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(1),Integer(2),Integer(1)])                                # needs sage.combinat sage.groups
+>>> w.inversions_as_reflections()                                     # needs sage.combinat sage.groups
+[s1, s1*s2*s1, s2, s1*s2*s3*s2*s1]
+
+is_coxeter_sortable(c, sorting_word=None)
+Return whether self is c-sortable.
+
+Given a Coxeter element \(c\), an element \(w\) is \(c\)-sortable if its \(c\)-sorting word decomposes into a sequence of weakly decreasing subwords of \(c\).
+
+INPUT:
+
+-
+c – a Coxeter element
+
+-
+sorting_word – sorting word (default: None); used to not recompute the \(c\)-sorting word if already computed
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> c = W.from_reduced_word([Integer(0),Integer(2),Integer(1)])
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1),Integer(0),Integer(1)])
+>>> w.coxeter_sorting_word(c)
+[2, 1, 2, 0, 1]
+>>> w.is_coxeter_sortable(c)
+False
+>>> w = W.from_reduced_word([Integer(0),Integer(2),Integer(1),Integer(0),Integer(2)])
+>>> w.coxeter_sorting_word(c)
+[2, 0, 1, 2, 0]
+>>> w.is_coxeter_sortable(c)
+True
+
+>>> W = CoxeterGroup(['A', Integer(3)])                                        # needs sage.combinat sage.groups
+>>> c = W.from_reduced_word([Integer(1),Integer(2),Integer(3)])                                  # needs sage.combinat sage.groups
+
+Number of \(c\)-sortable elements in \(A_3\) (Catalan number):
+
+Python
+>>> from sage.all import *
+>>> len([w for w in W if w.is_coxeter_sortable(c)])                   # needs sage.rings.number_field
+14
+
+is_fully_commutative()
+Check if self is a fully-commutative element.
+
+We use the characterization that an element \(w\) in a Coxeter system \((W,S)\) is fully-commutative if and only if for every pair of generators \(s,t \in S\) for which \(m(s,t)>2\), no reduced word of \(w\) contains the ‘braid’ word \(sts...\) of length \(m(s,t)\) as a contiguous subword. See [Ste1996].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = CoxeterGroup(['A', Integer(3)])
+>>> len([Integer(1) for w in W if w.is_fully_commutative()])
+14
+>>> W = CoxeterGroup(['B', Integer(3)])
+>>> len([Integer(1) for w in W if w.is_fully_commutative()])
+24
+
+is_grassmannian(side='right')
+Return whether self is Grassmannian.
+
+INPUT:
+
+-
+side – 'left' or 'right' (default: 'right')
+
+An element is Grassmannian if it has at most one descent on the right (resp. on the left).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example(); W
+The symmetric group on {0, ..., 3}
+>>> s = W.simple_reflections()
+>>> W.one().is_grassmannian()
+True
+>>> s[Integer(1)].is_grassmannian()
+True
+>>> (s[Integer(1)]*s[Integer(2)]).is_grassmannian()
+True
+>>> (s[Integer(0)]*s[Integer(1)]).is_grassmannian()
+True
+>>> (s[Integer(1)]*s[Integer(2)]*s[Integer(1)]).is_grassmannian()
+False
+
+>>> (s[Integer(0)]*s[Integer(2)]*s[Integer(1)]).is_grassmannian(side='left')
+False
+>>> (s[Integer(0)]*s[Integer(2)]*s[Integer(1)]).is_grassmannian(side='right')
+True
+>>> (s[Integer(0)]*s[Integer(2)]*s[Integer(1)]).is_grassmannian()
+True
+
+kazhdan_lusztig_cell(side='left')
+Compute the left, right, or two-sided Kazhdan-Lusztig cell containing the element self depending on the specified side.
+
+Let \(C'\) denote the Kazhdan-Lusztig \(C^{\prime}\)-basis of the Iwahori-Hecke algebra \(H\) of a Coxeter system \((W,S)\). Two elements \(x,y\) of the Coxeter group \(W\) are said to lie in the same left Kazhdan-Lusztig cell if there exist sequences \(x = w_1, w_2, \ldots, w_k = y\) and \(y = u_1, u_2, \ldots, u_l = x\) such that for all \(1 \leq i < k\) and all \(1 \leq j < l\), there exist some Coxeter generators \(s,t \in S\) for which \(C'_{w_{i+1}}\) appears in \(C'_s C'_{w_i}\) and \(C'_{u_{j+1}}\) appears in \(C'_s C'_{u_j}\) in \(H\). Right and two-sided Kazhdan-Lusztig cells of \(W\) are defined similarly; see [Lus2013].
+
+In this function, we compute products in the \(C^{\prime}\) basis by using IwahoriHeckeAlgebra.Cp. As mentioned in that class, installing the optional package coxeter3 is recommended (though not required) before using this function because the package speeds up product computations that are sometimes computationally infeasible without it.
+
+INPUT:
+
+-
+w – an element of self
+
+-
+side – (default: 'left') the kind of cell to compute; must be either 'left', 'right', or 'two-sided'
+
+EXAMPLES:
+
+We compute the left cell of the generator \(s_1\) in type \(A_3\) in three different implementations of the Coxeter group. Note that the choice of implementation affects the representation of elements in the output cell but not the method used for the cell computation:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup('A3', implementation='permutation')              # needs sage.combinat sage.groups
+>>> s1, s2, s3 = W.simple_reflections()                               # needs sage.combinat sage.groups
+>>> s1.kazhdan_lusztig_cell()                                         # needs sage.combinat sage.groups
+{(1,2,3,12)(4,5,10,11)(6,7,8,9),
+ (1,2,10)(3,6,5)(4,7,8)(9,12,11),
+ (1,7)(2,4)(5,6)(8,10)(11,12)}
+
+The cell computation uses the optional package coxeter3 in the background if available to speed up the computation, even in the different implementations:
+
+Python
+>>> from sage.all import *
+>>> # optional - coxeter3, needs sage.combinat sage.groups sage.modules
+>>> W = WeylGroup('A3', prefix='s')
+>>> s1,s2,s3 = W.simple_reflections()
+>>> s1.kazhdan_lusztig_cell()
+{s3*s2*s1, s2*s1, s1}
+>>> W = CoxeterGroup('A3', implementation='coxeter3')
+>>> s1,s2,s3 = W.simple_reflections()
+>>> s1.kazhdan_lusztig_cell()
+{[1], [2, 1], [3, 2, 1]}
+
+Next, we compute a right cell and a two-sided cell in \(A_3\):
+
+Python
+>>> from sage.all import *
+>>> # optional - coxeter3, needs sage.combinat sage.groups sage.modules
+>>> W = CoxeterGroup('A3', implementation='coxeter3')
+>>> s1,s2,s3 = W.simple_reflections()
+>>> w = s1 * s3
+>>> w.kazhdan_lusztig_cell(side='right')
+{[1, 3], [1, 3, 2]}
+>>> w.kazhdan_lusztig_cell(side='two-sided')
+{[1, 3], [1, 3, 2], [2, 1, 3], [2, 1, 3, 2]}
+
+Some slightly longer computations in \(B_4\):
+
+Python
+>>> from sage.all import *
+>>> # optional - coxeter3, needs sage.combinat sage.groups sage.modules
+>>> W = CoxeterGroup('B4', implementation='coxeter3')
+>>> s1,s2,s3,s4 = W.simple_reflections()
+>>> s1.kazhdan_lusztig_cell(side='right')     # long time (4 seconds)
+{[1],
+ [1, 2],
+ [1, 2, 3],
+ [1, 2, 3, 4],
+ [1, 2, 3, 4, 3],
+ [1, 2, 3, 4, 3, 2],
+ [1, 2, 3, 4, 3, 2, 1]}
+>>> (s4*s2*s3*s4).kazhdan_lusztig_cell(side='two-sided')      # long time (8 seconds)
+{[2, 3, 1],
+ [2, 3, 1, 2],
+ [2, 3, 4, 1],
+ [2, 3, 4, 1, 2],
+ [2, 3, 4, 1, 2, 3],
+ [2, 3, 4, 1, 2, 3, 4],
+ [2, 3, 4, 3, 1],
+ [2, 3, 4, 3, 1, 2],
+ ...
+ [4, 3, 4, 2, 3, 4, 1, 2, 3, 4]}
+
+left_inversions_as_reflections()
+Return the set of reflections r such that r self < self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)], prefix='s')                               # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(1),Integer(2),Integer(1)])                                # needs sage.combinat sage.groups
+>>> w.left_inversions_as_reflections()                                # needs sage.combinat sage.groups
+[s1, s3, s1*s2*s3*s2*s1, s2*s3*s2]
+
+length()
+Return the length of self.
+
+This is the minimal length of a product of simple reflections giving self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s1 = W.simple_reflection(Integer(1))
+>>> s2 = W.simple_reflection(Integer(2))
+>>> s1.length()
+1
+>>> (s1*s2).length()
+2
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)]*s[Integer(1)]*s[Integer(0)]
+>>> w.length()
+3
+>>> W = CoxeterGroups().example()
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> s = sum(x**w.length() for w in W)
+>>> p = prod(sum(x**i for i in range(j)) for j in range(Integer(1), Integer(5)))
+>>> s - p
+0
+
+See also
+
+reduced_word()
+
+Todo
+
+Should use reduced_word_iterator (or reverse_iterator)
+
+lower_cover_reflections(side='right')
+Return the reflections t such that self covers self t.
+
+If side is ‘left’, self covers t self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(3)],prefix='s')
+>>> w = W.from_reduced_word([Integer(3),Integer(1),Integer(2),Integer(1)])
+>>> w.lower_cover_reflections()
+[s1*s2*s3*s2*s1, s2, s1]
+>>> w.lower_cover_reflections(side='left')
+[s2*s3*s2, s3, s1]
+
+lower_covers(side='right', index_set=None)
+Return all elements that self covers in weak order.
+
+INPUT:
+
+-
+side – 'left' or 'right' (default: 'right')
+
+-
+index_set – list of indices or None
+
+OUTPUT: list
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)])                                           # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(2),Integer(1)])                                  # needs sage.combinat sage.groups
+>>> [x.reduced_word() for x in w.lower_covers()]                      # needs sage.combinat sage.groups
+[[3, 2]]
+
+To obtain covers for left weak order, set the option side to ‘left’:
+
+Python
+>>> from sage.all import *
+>>> [x.reduced_word() for x in w.lower_covers(side='left')]           # needs sage.combinat sage.groups
+[[2, 1]]
+>>> w = W.from_reduced_word([Integer(3),Integer(2),Integer(3),Integer(1)])                                # needs sage.combinat sage.groups
+>>> [x.reduced_word() for x in w.lower_covers()]                      # needs sage.combinat sage.groups
+[[2, 3, 2], [3, 2, 1]]
+
+Covers w.r.t. a parabolic subgroup are obtained with the option index_set:
+
+Python
+>>> from sage.all import *
+>>> [x.reduced_word() for x in w.lower_covers(index_set=[Integer(1),Integer(2)])]       # needs sage.combinat sage.groups
+[[2, 3, 2]]
+>>> [x.reduced_word() for x in w.lower_covers(side='left')]           # needs sage.combinat sage.groups
+[[3, 2, 1], [2, 3, 1]]
+
+min_demazure_product_greater(element)
+Find the unique Bruhat-minimum element u such that v\(\le\)w * u where v is self, w is element and * is the Demazure product.
+
+INPUT:
+
+-
+element – is either an element of the same Coxeter group as self or a list (such as a reduced word) of elements from the index set of the Coxeter group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(4)], prefix='s')
+>>> v = W.from_reduced_word([Integer(2),Integer(3),Integer(4),Integer(1),Integer(2)])
+>>> u = W.from_reduced_word([Integer(2),Integer(3),Integer(2),Integer(1)])
+>>> v.min_demazure_product_greater(u)
+s4*s2
+>>> v.min_demazure_product_greater([Integer(2),Integer(3),Integer(2),Integer(1)])
+s4*s2
+>>> v.min_demazure_product_greater((Integer(2),Integer(3),Integer(2),Integer(1)))
+s4*s2
+
+reduced_word()
+Return a reduced word for self.
+
+This is a word \([i_1,i_2,\ldots,i_k]\) of minimal length such that \(s_{i_1} s_{i_2} \cdots s_{i_k} = \operatorname{self}\), where the \(s_i\) are the simple reflections.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)]*s[Integer(1)]*s[Integer(2)]
+>>> w.reduced_word()
+[0, 1, 2]
+>>> w = s[Integer(0)]*s[Integer(2)]
+>>> w.reduced_word()
+[2, 0]
+
+See also
+
+-
+reduced_words(), reduced_word_reverse_iterator(),
+
+-
+length(), reduced_word_graph()
+
+reduced_word_graph()
+Return the reduced word graph of self.
+
+The reduced word graph of an element \(w\) in a Coxeter group is the graph whose vertices are the reduced words for \(w\) (see reduced_word() for a definition of this term), and which has an \(m\)-colored edge between two reduced words \(x\) and \(y\) whenever \(x\) and \(y\) differ by exactly one length-\(m\) braid move (with \(m \geq 2\)).
+
+This graph is always connected (a theorem due to Tits) and has no multiple edges.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.graphs sage.groups
+>>> W = WeylGroup(['A', Integer(3)], prefix='s')
+>>> w0 = W.long_element()
+>>> G = w0.reduced_word_graph()
+>>> G.n_vertices()
+16
+>>> len(w0.reduced_words())
+16
+>>> G.n_edges()
+18
+>>> len([e for e in G.edges(sort=False) if e[Integer(2)] == Integer(2)])
+10
+>>> len([e for e in G.edges(sort=False) if e[Integer(2)] == Integer(3)])
+8
+
+See also
+
+reduced_words(), reduced_word_reverse_iterator(), length(), reduced_word()
+
+reduced_word_reverse_iterator()
+Return a reverse iterator on a reduced word for self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> sigma = s[Integer(0)]*s[Integer(1)]*s[Integer(2)]
+>>> rI=sigma.reduced_word_reverse_iterator()
+>>> [i for i in rI]
+[2, 1, 0]
+>>> s[Integer(0)]*s[Integer(1)]*s[Integer(2)]==sigma
+True
+>>> sigma.length()
+3
+
+See also
+
+reduced_word()
+
+Default implementation: recursively remove the first right descent until the identity is reached (see first_descent() and apply_simple_reflection()).
+
+reduced_words()
+Return all reduced words for self.
+
+See reduced_word() for the definition of a reduced word.
+
+The algorithm uses the Matsumoto property that any two reduced expressions are related by braid relations, see Theorem 3.3.1(ii) in [BB2005].
+
+See also
+
+braid_orbit()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)] * s[Integer(2)]
+>>> sorted(w.reduced_words())                                         # needs sage.graphs sage.modules
+[[0, 2], [2, 0]]
+
+>>> W = WeylGroup(['E', Integer(6)])                                           # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(2),Integer(3),Integer(4),Integer(2)])                                # needs sage.combinat sage.groups
+>>> sorted(w.reduced_words())                                         # needs sage.combinat sage.groups
+[[2, 3, 4, 2], [3, 2, 4, 2], [3, 4, 2, 4]]
+
+>>> # optional - gap3, needs sage.combinat sage.groups
+>>> W = ReflectionGroup(['A',Integer(3)],
+...                     index_set=["AA","BB","5"])
+>>> w = W.long_element()
+>>> w.reduced_words()
+[['BB', '5', 'AA', 'BB', '5', 'AA'],
+ ['5', 'BB', '5', 'AA', 'BB', '5'],
+ ['BB', 'AA', 'BB', '5', 'BB', 'AA'],
+ ['AA', '5', 'BB', 'AA', '5', 'BB'],
+ ['5', 'AA', 'BB', 'AA', '5', 'BB'],
+ ['AA', 'BB', '5', 'AA', 'BB', 'AA'],
+ ['AA', 'BB', 'AA', '5', 'BB', 'AA'],
+ ['AA', 'BB', '5', 'BB', 'AA', 'BB'],
+ ['BB', 'AA', '5', 'BB', 'AA', '5'],
+ ['BB', '5', 'AA', 'BB', 'AA', '5'],
+ ['AA', '5', 'BB', '5', 'AA', 'BB'],
+ ['5', 'BB', 'AA', '5', 'BB', '5'],
+ ['5', 'BB', 'AA', 'BB', '5', 'BB'],
+ ['5', 'AA', 'BB', '5', 'AA', 'BB'],
+ ['BB', '5', 'BB', 'AA', 'BB', '5'],
+ ['BB', 'AA', '5', 'BB', '5', 'AA']]
+
+Todo
+
+The result should be full featured finite enumerated set (e.g., counting can be done much faster than iterating).
+
+See also
+
+reduced_word(), reduced_word_reverse_iterator(), length(), reduced_word_graph()
+
+reduced_words_iter()
+Iterate over all reduced words for self.
+
+See reduced_word() for the definition of a reduced word.
+
+The algorithm uses the Matsumoto property that any two reduced expressions are related by braid relations, see Theorem 3.3.1(ii) in [BB2005].
+
+See also
+
+braid_orbit_iter()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)] * s[Integer(2)]
+>>> sorted(w.reduced_words_iter())                                    # needs sage.combinat sage.graphs
+[[0, 2], [2, 0]]
+
+reflection_length()
+Return the reflection length of self.
+
+The reflection length is the length of the shortest expression of the element as a product of reflections.
+
+See also
+
+absolute_length()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)])                                           # needs sage.combinat sage.groups
+>>> s = W.simple_reflections()                                        # needs sage.combinat sage.groups
+>>> (s[Integer(1)]*s[Integer(2)]*s[Integer(3)]).reflection_length()                              # needs sage.combinat sage.groups
+3
+
+>>> W = SymmetricGroup(Integer(4))                                             # needs sage.groups
+>>> s = W.simple_reflections()                                        # needs sage.groups
+>>> (s[Integer(3)]*s[Integer(2)]*s[Integer(3)]).reflection_length()                              # needs sage.combinat sage.groups
+1
+
+support()
+Return the support of self, that is the simple reflections that appear in the reduced expressions of self.
+
+OUTPUT: the support of self as a set of integers
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> w = W.from_reduced_word([Integer(1),Integer(2),Integer(1)])
+>>> w.support()
+{1, 2}
+
+upper_covers(side='right', index_set=None)
+Return all elements that cover self in weak order.
+
+INPUT:
+
+-
+side – 'left' or 'right' (default: 'right')
+
+-
+index_set – list of indices or None
+
+OUTPUT: list
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)])                                           # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(2),Integer(3)])                                    # needs sage.combinat sage.groups
+>>> [x.reduced_word() for x in w.upper_covers()]                      # needs sage.combinat sage.groups
+[[2, 3, 1], [2, 3, 2]]
+
+To obtain covers for left weak order, set the option side to ‘left’:
+
+Python
+>>> from sage.all import *
+>>> [x.reduced_word() for x in w.upper_covers(side='left')]           # needs sage.combinat sage.groups
+[[1, 2, 3], [2, 3, 2]]
+
+Covers w.r.t. a parabolic subgroup are obtained with the option index_set:
+
+Python
+>>> from sage.all import *
+>>> [x.reduced_word() for x in w.upper_covers(index_set=[Integer(1)])]         # needs sage.combinat sage.groups
+[[2, 3, 1]]
+>>> [x.reduced_word()                                                 # needs sage.combinat sage.groups
+...  for x in w.upper_covers(side='left', index_set=[Integer(1)])]
+[[1, 2, 3]]
+
+weak_covers(side='right', index_set=None, positive=False)
+Return all elements that self covers in weak order.
+
+INPUT:
+
+-
+side – 'left' or 'right' (default: 'right')
+
+-
+positive – boolean (default: False)
+
+-
+index_set – list of indices or None
+
+OUTPUT: list
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['A', Integer(3)])                                           # needs sage.combinat sage.groups
+>>> w = W.from_reduced_word([Integer(3),Integer(2),Integer(1)])                                  # needs sage.combinat sage.groups
+>>> [x.reduced_word() for x in w.weak_covers()]                       # needs sage.combinat sage.groups
+[[3, 2]]
+
+To obtain instead elements that cover self, set positive=True:
+
+Python
+>>> from sage.all import *
+>>> [x.reduced_word() for x in w.weak_covers(positive=True)]          # needs sage.combinat sage.groups
+[[3, 1, 2, 1], [2, 3, 2, 1]]
+
+To obtain covers for left weak order, set the option side to ‘left’:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> [x.reduced_word() for x in w.weak_covers(side='left')]
+[[2, 1]]
+>>> w = W.from_reduced_word([Integer(3),Integer(2),Integer(3),Integer(1)])
+>>> [x.reduced_word() for x in w.weak_covers()]
+[[2, 3, 2], [3, 2, 1]]
+>>> [x.reduced_word() for x in w.weak_covers(side='left')]
+[[3, 2, 1], [2, 3, 1]]
+
+Covers w.r.t. a parabolic subgroup are obtained with the option index_set:
+
+Python
+>>> from sage.all import *
+>>> [x.reduced_word() for x in w.weak_covers(index_set=[Integer(1),Integer(2)])]        # needs sage.combinat sage.groups
+[[2, 3, 2]]
+
+weak_le(other, side='right')
+Perform the comparison between self and other in weak (Bruhat) order.
+
+INPUT:
+
+-
+other – an element of the same Coxeter group
+
+-
+side – string (default: 'right'); 'left' or 'right'
+
+OUTPUT: boolean
+
+This returns whether \(u \leq v\), where \(u\) is self and \(v\) is other, in left (resp. right) weak order, that is if \(v\) can be obtained from \(u\) by length increasing multiplication by simple reflections on the left (resp. right).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(["A", Integer(3)])
+>>> u = W.from_reduced_word([Integer(1),Integer(2)])
+>>> v = W.from_reduced_word([Integer(1),Integer(2),Integer(3),Integer(2)])
+>>> u.weak_le(u)
+True
+>>> u.weak_le(v)
+True
+>>> v.weak_le(u)
+False
+>>> v.weak_le(v)
+True
+
+Comparison for left weak order is achieved with the option side:
+
+Python
+>>> from sage.all import *
+>>> u.weak_le(v, side='left')                                         # needs sage.combinat sage.groups
+False
+
+The implementation uses the equivalent condition that any reduced word for \(u\) is a right (resp. left) prefix of some reduced word for \(v\).
+
+Complexity: \(O(l * c)\), where \(l\) is the minimum of the lengths of \(u\) and of \(v\), and \(c\) is the cost of the low level methods first_descent(), has_descent(), apply_simple_reflection()), etc. Those are typically \(O(n)\), where \(n\) is the rank of the Coxeter group.
+
+We now run consistency tests with permutations:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(["A", Integer(3)])                                           # needs sage.combinat sage.groups
+>>> P4 = Permutations(Integer(4))
+>>> def P4toW(w): return W.from_reduced_word(w.reduced_word())
+>>> for u in P4:              # long time (5s on sage.math, 2011), needs sage.combinat sage.groups
+...     for v in P4:
+...         assert u.permutohedron_lequal(v) == P4toW(u).weak_le(P4toW(v))
+...         assert u.permutohedron_lequal(v, side='left') == P4toW(u).weak_le(P4toW(v), side='left')
+
+Finite
+alias of FiniteCoxeterGroups
+
+class ParentMethods
+Bases: object
+
+braid_group_as_finitely_presented_group()
+Return the associated braid group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['A', Integer(2)])                                        # needs sage.combinat sage.groups
+>>> W.braid_group_as_finitely_presented_group()                       # needs sage.combinat sage.groups
+Finitely presented group < S1, S2 | S1*S2*S1*S2^-1*S1^-1*S2^-1 >
+
+>>> W = WeylGroup(['B', Integer(2)])                                           # needs sage.combinat sage.groups
+>>> W.braid_group_as_finitely_presented_group()                       # needs sage.combinat sage.groups
+Finitely presented group < S1, S2 | (S1*S2)^2*(S1^-1*S2^-1)^2 >
+
+>>> W = ReflectionGroup(['B',Integer(3)], index_set=["AA","BB","5"])  # optional - gap3
+>>> W.braid_group_as_finitely_presented_group()              # optional - gap3
+Finitely presented group < SAA, SBB, S5 |
+ (SAA*SBB)^2*(SAA^-1*SBB^-1)^2, SAA*S5*SAA^-1*S5^-1,
+ SBB*S5*SBB*S5^-1*SBB^-1*S5^-1 >
+
+braid_orbit(word)
+Return the braid orbit of a word word of indices.
+
+The input word does not need to be a reduced expression of an element.
+
+INPUT:
+
+-
+word – a list (or iterable) of indices in self.index_set()
+
+OUTPUT:
+
+a list of all lists that can be obtained from word by replacements of braid relations
+
+See braid_relations() for the definition of braid relations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> s = W.simple_reflections()
+>>> w = s[Integer(0)] * s[Integer(1)] * s[Integer(2)] * s[Integer(1)]
+>>> word = w.reduced_word(); word
+[0, 1, 2, 1]
+
+>>> sorted(W.braid_orbit(word))                                       # needs sage.combinat sage.graphs
+[[0, 1, 2, 1], [0, 2, 1, 2], [2, 0, 1, 2]]
+
+>>> sorted(W.braid_orbit([Integer(2),Integer(1),Integer(1),Integer(2),Integer(1)]))                                # needs sage.combinat sage.graphs
+[[1, 2, 1, 1, 2], [2, 1, 1, 2, 1], [2, 1, 2, 1, 2], [2, 2, 1, 2, 2]]
+
+>>> # optional - gap3
+>>> W = ReflectionGroup(['A',Integer(3)], index_set=["AA","BB","5"])
+>>> w = W.long_element()
+>>> W.braid_orbit(w.reduced_word())
+[['BB', '5', 'AA', 'BB', '5', 'AA'],
+ ['5', 'BB', '5', 'AA', 'BB', '5'],
+ ['BB', 'AA', 'BB', '5', 'BB', 'AA'],
+ ['AA', '5', 'BB', 'AA', '5', 'BB'],
+ ['5', 'AA', 'BB', 'AA', '5', 'BB'],
+ ['AA', 'BB', '5', 'AA', 'BB', 'AA'],
+ ['AA', 'BB', 'AA', '5', 'BB', 'AA'],
+ ['AA', 'BB', '5', 'BB', 'AA', 'BB'],
+ ['BB', 'AA', '5', 'BB', 'AA', '5'],
+ ['BB', '5', 'AA', 'BB', 'AA', '5'],
+ ['AA', '5', 'BB', '5', 'AA', 'BB'],
+ ['5', 'BB', 'AA', '5', 'BB', '5'],
+ ['5', 'BB', 'AA', 'BB', '5', 'BB'],
+ ['5', 'AA', 'BB', '5', 'AA', 'BB'],
+ ['BB', '5', 'BB', 'AA', 'BB', '5'],
+ ['BB', 'AA', '5', 'BB', '5', 'AA']]
+
+Todo
+
+The result should be full featured finite enumerated set (e.g., counting can be done much faster than iterating).
+
+See also
+
+reduced_words()
+
+braid_orbit_iter(word)
+Iterate over the braid orbit of a word word of indices.
+
+The input word does not need to be a reduced expression of an element.
+
+INPUT:
+
+-
+word – list (or iterable) of indices in self.index_set()
+
+OUTPUT:
+
+all lists that can be obtained from word by replacements of braid relations
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> sorted(W.braid_orbit_iter([Integer(0), Integer(1), Integer(2), Integer(1)]))                          # needs sage.combinat sage.graphs
+[[0, 1, 2, 1], [0, 2, 1, 2], [2, 0, 1, 2]]
+
+braid_relations()
+Return the braid relations of self as a list of reduced words of the braid relations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(["A", Integer(2)])                                           # needs sage.combinat sage.groups
+>>> W.braid_relations()                                               # needs sage.combinat sage.groups
+[[[1, 2, 1], [2, 1, 2]]]
+
+>>> W = WeylGroup(["B", Integer(3)])                                           # needs sage.combinat sage.groups
+>>> W.braid_relations()                                               # needs sage.combinat sage.groups
+[[[1, 2, 1], [2, 1, 2]], [[1, 3], [3, 1]], [[2, 3, 2, 3], [3, 2, 3, 2]]]
+
+bruhat_graph(x=None, y=None, edge_labels=False)
+Return the Bruhat graph as a directed graph, with an edge \(u \to v\) if and only if \(u < v\) in the Bruhat order, and \(u = r \cdot v\).
+
+The Bruhat graph \(\Gamma(x,y)\), defined if \(x \leq y\) in the Bruhat order, has as its vertices the Bruhat interval \(\{ t | x \leq t \leq y \}\), and as its edges are the pairs \((u, v)\) such that \(u = r \cdot v\) where \(r\) is a reflection, that is, a conjugate of a simple reflection.
+
+REFERENCES:
+
+Carrell, The Bruhat graph of a Coxeter group, a conjecture of Deodhar, and rational smoothness of Schubert varieties. Algebraic groups and their generalizations: classical methods (University Park, PA, 1991), 53–61, Proc. Sympos. Pure Math., 56, Part 1, Amer. Math. Soc., Providence, RI, 1994.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['H', Integer(3)])                                        # needs sage.combinat sage.graphs sage.groups
+>>> G = W.bruhat_graph(); G                                           # needs sage.combinat sage.graphs sage.groups
+Digraph on 120 vertices
+
+>>> # needs sage.combinat sage.graphs sage.groups
+>>> W = CoxeterGroup(['A', Integer(2), Integer(1)])
+>>> s1, s2, s3 = W.simple_reflections()
+>>> W.bruhat_graph(s1, s1*s3*s2*s3)
+Digraph on 6 vertices
+>>> W.bruhat_graph(s1, s3*s2*s3)
+Digraph on 0 vertices
+
+>>> W = WeylGroup("A3", prefix='s')                                   # needs sage.combinat sage.graphs sage.groups
+>>> s1, s2, s3 = W.simple_reflections()                               # needs sage.combinat sage.graphs sage.groups
+>>> G = W.bruhat_graph(s1*s3, s1*s2*s3*s2*s1); G                      # needs sage.combinat sage.graphs sage.groups
+Digraph on 10 vertices
+
+Check that the graph has the correct number of edges (see Issue #17744):
+
+Python
+>>> from sage.all import *
+>>> len(G.edges(sort=False))                                          # needs sage.combinat sage.graphs sage.groups
+16
+
+bruhat_interval(x, y)
+Return the list of t such that x<=t<=y.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup("A3", prefix='s')                                   # needs sage.combinat sage.groups
+>>> s1, s2, s3 = W.simple_reflections()                               # needs sage.combinat sage.groups
+>>> W.bruhat_interval(s2, s1*s3*s2*s1*s3)                             # needs sage.combinat sage.groups
+[s1*s2*s3*s2*s1, s2*s3*s2*s1, s3*s1*s2*s1, s1*s2*s3*s1,
+ s1*s2*s3*s2, s3*s2*s1, s2*s3*s1, s2*s3*s2, s1*s2*s1,
+ s3*s1*s2, s1*s2*s3, s2*s1, s3*s2, s2*s3, s1*s2, s2]
+
+>>> W = WeylGroup(['A', Integer(2), Integer(1)], prefix='s')                            # needs sage.combinat sage.groups
+>>> s0, s1, s2 = W.simple_reflections()                               # needs sage.combinat sage.groups
+>>> W.bruhat_interval(Integer(1), s0*s1*s2)                                    # needs sage.combinat sage.groups
+[s0*s1*s2, s1*s2, s0*s2, s0*s1, s2, s1, s0, 1]
+
+bruhat_interval_poset(x, y, facade=False)
+Return the poset of the Bruhat interval between x and y in Bruhat order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup("A3", prefix='s')                                   # needs sage.combinat sage.groups
+>>> s1, s2, s3 = W.simple_reflections()                               # needs sage.combinat sage.groups
+>>> W.bruhat_interval_poset(s2, s1*s3*s2*s1*s3)                       # needs sage.combinat sage.groups
+Finite poset containing 16 elements
+
+>>> W = WeylGroup(['A', Integer(2), Integer(1)], prefix='s')                            # needs sage.combinat sage.groups
+>>> s0, s1, s2 = W.simple_reflections()                               # needs sage.combinat sage.groups
+>>> W.bruhat_interval_poset(Integer(1), s0*s1*s2)                              # needs sage.combinat sage.groups
+Finite poset containing 8 elements
+
+canonical_representation()
+Return the canonical faithful representation of self.
+
+See also
+
+To obtain the underlying module with the action, use reflection_representation().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup("A3")                                               # needs sage.combinat sage.groups
+>>> W.canonical_representation()                                      # needs sage.combinat sage.groups
+Finite Coxeter group over Integer Ring with Coxeter matrix:
+[1 3 2]
+[3 1 3]
+[2 3 1]
+
+coxeter_diagram()
+Return the Coxeter diagram of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.graphs sage.groups
+>>> W = CoxeterGroup(['H', Integer(3)], implementation='reflection')
+>>> G = W.coxeter_diagram(); G
+Graph on 3 vertices
+>>> G.edges(sort=True)
+[(1, 2, 3), (2, 3, 5)]
+>>> CoxeterGroup(G) is W
+True
+>>> G = Graph([(Integer(0), Integer(1), Integer(3)), (Integer(1), Integer(2), oo)])
+>>> W = CoxeterGroup(G)
+>>> W.coxeter_diagram() == G
+True
+>>> CoxeterGroup(W.coxeter_diagram()) is W
+True
+
+coxeter_element()
+Return a Coxeter element.
+
+The result is the product of the simple reflections, in some order.
+
+Note
+
+This implementation is shared with well generated complex reflection groups. It would be nicer to put it in some joint super category; however, in the current state of the art, there is none where it is clear that this is the right construction for obtaining a Coxeter element.
+
+In this context, this is an element having a regular eigenvector (a vector not contained in any reflection hyperplane of self).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> CoxeterGroup(['A', Integer(4)]).coxeter_element().reduced_word()
+[1, 2, 3, 4]
+>>> CoxeterGroup(['B', Integer(4)]).coxeter_element().reduced_word()
+[1, 2, 3, 4]
+>>> CoxeterGroup(['D', Integer(4)]).coxeter_element().reduced_word()
+[1, 2, 4, 3]
+>>> CoxeterGroup(['F', Integer(4)]).coxeter_element().reduced_word()
+[1, 2, 3, 4]
+>>> CoxeterGroup(['E', Integer(8)]).coxeter_element().reduced_word()
+[1, 3, 2, 4, 5, 6, 7, 8]
+>>> CoxeterGroup(['H', Integer(3)]).coxeter_element().reduced_word()
+[1, 2, 3]
+
+This method is also used for well generated finite complex reflection groups:
+
+Python
+>>> from sage.all import *
+>>> W = ReflectionGroup((Integer(1),Integer(1),Integer(4)))          # optional - gap3
+>>> W.coxeter_element().reduced_word()    # optional - gap3
+[1, 2, 3]
+
+>>> W = ReflectionGroup((Integer(2),Integer(1),Integer(4)))          # optional - gap3
+>>> W.coxeter_element().reduced_word()    # optional - gap3
+[1, 2, 3, 4]
+
+>>> W = ReflectionGroup((Integer(4),Integer(1),Integer(4)))          # optional - gap3
+>>> W.coxeter_element().reduced_word()    # optional - gap3
+[1, 2, 3, 4]
+
+>>> W = ReflectionGroup((Integer(4),Integer(4),Integer(4)))          # optional - gap3
+>>> W.coxeter_element().reduced_word()    # optional - gap3
+[1, 2, 3, 4]
+
+coxeter_matrix()
+Return the Coxeter matrix associated to self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = WeylGroup(['A', Integer(3)])                                           # needs sage.combinat sage.groups
+>>> G.coxeter_matrix()                                                # needs sage.combinat sage.groups
+[1 3 2]
+[3 1 3]
+[2 3 1]
+
+coxeter_type()
+Return the Coxeter type of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['H', Integer(3)])                                        # needs sage.combinat sage.groups
+>>> W.coxeter_type()                                                  # needs sage.combinat sage.groups
+Coxeter type of ['H', 3]
+
+demazure_product(Q)
+Return the Demazure product of the list Q in self.
+
+INPUT:
+
+-
+Q – list of elements from the index set of self
+
+This returns the Coxeter group element that represents the composition of 0-Hecke or Demazure operators.
+
+See CoxeterGroups.ParentMethods.simple_projections().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = WeylGroup(['A', Integer(2)])
+>>> w = W.demazure_product([Integer(2),Integer(2),Integer(1)])
+>>> w.reduced_word()
+[2, 1]
+>>> w = W.demazure_product([Integer(2),Integer(1),Integer(2),Integer(1),Integer(2)])
+>>> w.reduced_word()
+[1, 2, 1]
+
+>>> W = WeylGroup(['B', Integer(2)])                                           # needs sage.combinat sage.groups
+>>> w = W.demazure_product([Integer(2),Integer(1),Integer(2),Integer(1),Integer(2)])                               # needs sage.combinat sage.groups
+>>> w.reduced_word()                                                  # needs sage.combinat sage.groups
+[2, 1, 2, 1]
+
+elements_of_length(n)
+Return all elements of length \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffinePermutationGroup(['A', Integer(2), Integer(1)])                           # needs sage.combinat
+>>> [len(list(A.elements_of_length(i))) for i in (ellipsis_range(Integer(0),Ellipsis,Integer(5)))]              # needs sage.combinat
+[1, 3, 6, 9, 12, 15]
+
+>>> W = CoxeterGroup(['H', Integer(3)])                                        # needs sage.combinat sage.groups
+>>> [len(list(W.elements_of_length(i))) for i in range(Integer(4))]            # needs sage.combinat sage.groups
+[1, 3, 5, 7]
+
+>>> W = CoxeterGroup(['A', Integer(2)])                                        # needs sage.combinat sage.groups
+>>> [len(list(W.elements_of_length(i))) for i in range(Integer(6))]            # needs sage.combinat sage.groups
+[1, 2, 2, 1, 0, 0]
+
+fully_commutative_elements()
+Return the set of fully commutative elements in this Coxeter group.
+
+See also
+
+FullyCommutativeElements
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CoxeterGroup(['A', Integer(3)]).fully_commutative_elements()               # needs sage.combinat sage.groups
+Fully commutative elements of
+ Finite Coxeter group over Integer Ring with Coxeter matrix:
+[1 3 2]
+[3 1 3]
+[2 3 1]
+
+grassmannian_elements(side='right')
+Return the left or right Grassmannian elements of self as an enumerated set.
+
+INPUT:
+
+-
+side – (default: 'right') 'left' or 'right'
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = CoxeterGroups().example()
+>>> G = S.grassmannian_elements()
+>>> G.cardinality()
+12
+>>> G.list()
+[(0, 1, 2, 3), (1, 0, 2, 3), (0, 2, 1, 3), (0, 1, 3, 2),
+ (2, 0, 1, 3), (1, 2, 0, 3), (0, 3, 1, 2), (0, 2, 3, 1),
+ (3, 0, 1, 2), (1, 3, 0, 2), (1, 2, 3, 0), (2, 3, 0, 1)]
+>>> sorted(tuple(w.descents()) for w in G)
+[(), (0,), (0,), (0,), (1,), (1,), (1,), (1,), (1,), (2,), (2,), (2,)]
+>>> G = S.grassmannian_elements(side = "left")
+>>> G.cardinality()
+12
+>>> sorted(tuple(w.descents(side = "left")) for w in G)
+[(), (0,), (0,), (0,), (1,), (1,), (1,), (1,), (1,), (2,), (2,), (2,)]
+
+index_set()
+Return the index set of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = CoxeterGroup([[Integer(1),Integer(3)],[Integer(3),Integer(1)]])
+>>> W.index_set()
+(1, 2)
+>>> W = CoxeterGroup([[Integer(1),Integer(3)],[Integer(3),Integer(1)]], index_set=['x', 'y'])
+>>> W.index_set()
+('x', 'y')
+>>> W = CoxeterGroup(['H', Integer(3)])
+>>> W.index_set()
+(1, 2, 3)
+
+is_commutative()
+Return whether this Coxeter group is commutative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['B', Integer(3)])
+>>> W.is_commutative()
+False
+
+kazhdan_lusztig_cells(side='left')
+Compute the left, right, or two-sided Kazhdan-Lusztig cells of self if self is finite.
+
+The cells are computed by using kazhdan_lusztig_cell().
+
+As detailed there, installation of the optional package coxeter3 is recommended (though not required) before using this function as it speeds up the computation.
+
+INPUT:
+
+-
+side – (default: 'left') either 'left', 'right', or 'two-sided'
+
+EXAMPLES:
+
+We compute the right cells in the Coxeter group of type \(A_2\) below. Note that each Coxeter group may be created with multiple implementations, namely, ‘reflection’ (default), ‘permutation’, ‘matrix’, or ‘coxeter3’. The choice of implementation affects the representation of elements in the output cells but not the method used for the cell computation:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> W = CoxeterGroup('A2')
+>>> KL_cells = W.kazhdan_lusztig_cells(side='right')
+>>> set([tuple(sorted(C, key=lambda w: w.reduced_word()))
+...      for C in KL_cells])
+{(
+[-1  1]  [ 0 -1]
+[ 0  1], [ 1 -1]
+),
+ (
+[ 0 -1]
+[-1  0]
+),
+ (
+[1 0]
+[0 1]
+),
+ (
+[ 1  0]  [-1  1]
+[ 1 -1], [-1  0]
+)}
+>>> len(KL_cells)
+4
+
+>>> W = CoxeterGroup('A2', implementation='permutation')              # needs sage.combinat sage.groups
+>>> len(W.kazhdan_lusztig_cells(side='right'))                        # needs sage.combinat sage.groups
+4
+
+We compute the left cells in the Coxeter group of type \(A_3\) below. If the optional package coxeter3 is installed, it runs in the background even if the group is not created with the 'coxeter3' implementation:
+
+Python
+>>> from sage.all import *
+>>> # optional - coxeter3, needs sage.combinat sage.groups sage.libs.gap sage.modules sage.rings.number_field
+>>> W = CoxeterGroup('A3', implementation='coxeter3')
+>>> KL_cells = W.kazhdan_lusztig_cells()
+>>> set([tuple(sorted(C)) for C in KL_cells])
+{([],),
+ ([1], [2, 1], [3, 2, 1]),
+ ([1, 2], [2], [3, 2]),
+ ([1, 2, 1], [1, 3, 2, 1], [2, 1, 3, 2, 1]),
+ ([1, 2, 1, 3], [1, 2, 3, 2, 1], [2, 3, 2, 1]),
+ ([1, 2, 1, 3, 2], [1, 2, 3, 2], [2, 3, 2]),
+ ([1, 2, 1, 3, 2, 1],),
+ ([1, 2, 3], [2, 3], [3]),
+ ([1, 3], [2, 1, 3]),
+ ([1, 3, 2], [2, 1, 3, 2])}
+>>> len(KL_cells)
+10
+>>> W = CoxeterGroup('A3', implementation='permutation')
+>>> len(W.kazhdan_lusztig_cells())
+10
+
+Computing the two-sided cells in \(B_3\):
+
+Python
+>>> from sage.all import *
+>>> # optional - coxeter3, needs sage.combinat sage.groups sage.libs.gap sage.modules sage.rings.number_field
+>>> W = CoxeterGroup('B3', implementation='coxeter3')
+>>> b3_cells = W.kazhdan_lusztig_cells('two-sided')
+>>> len(b3_cells)
+6
+>>> set([tuple(sorted(C))
+...     for C in W.kazhdan_lusztig_cells()])
+{([],),
+ ([1], [1, 2, 3, 2, 1], [2, 1], [2, 3, 2, 1], [3, 2, 1]),
+ ([1, 2], [1, 2, 3, 2], [2], [2, 3, 2], [3, 2]),
+ ([1, 2, 3], [2, 3], [3], [3, 2, 3]),
+ ([2, 1, 2], [2, 3, 2, 1, 2], [3, 2, 1, 2]),
+ ([2, 1, 2, 3], [2, 3, 2, 1, 2, 3], [3, 2, 1, 2, 3]),
+ ([2, 1, 2, 3, 2], [2, 3, 2, 1, 2, 3, 2], [3, 2, 1, 2, 3, 2]),
+ ([2, 1, 2, 3, 2, 1],
+  [2, 3, 2, 1, 2, 3, 2, 1],
+  [3, 2, 1, 2, 3, 2, 1],
+  [3, 2, 3, 2, 1, 2]),
+ ([2, 3, 1], [3, 1], [3, 2, 3, 1]),
+ ([2, 3, 1, 2], [3, 1, 2], [3, 2, 3, 1, 2]),
+ ([2, 3, 1, 2, 3], [3, 1, 2, 3], [3, 2, 3, 1, 2, 3]),
+ ([2, 3, 1, 2, 3, 2],
+  [3, 1, 2, 3, 2],
+  [3, 2, 3, 1, 2, 3, 2],
+  [3, 2, 3, 2],
+  [3, 2, 3, 2, 1, 2, 3, 2]),
+ ([2, 3, 1, 2, 3, 2, 1],
+  [3, 1, 2, 3, 2, 1],
+  [3, 2, 3, 1, 2, 3, 2, 1],
+  [3, 2, 3, 2, 1],
+  [3, 2, 3, 2, 1, 2, 3]),
+ ([3, 2, 3, 2, 1, 2, 3, 2, 1],)}
+
+random_element_of_length(n)
+Return a random element of length n in self.
+
+Starts at the identity, then chooses an upper cover at random.
+
+Not very uniform: actually constructs a uniformly random reduced word of length \(n\). Thus we most likely get elements with lots of reduced words!
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.groups
+>>> A = AffinePermutationGroup(['A', Integer(7), Integer(1)])
+>>> p = A.random_element_of_length(Integer(10))
+>>> p in A
+True
+>>> p.length() == Integer(10)
+True
+
+>>> # needs sage.combinat sage.groups
+>>> W = CoxeterGroup(['A', Integer(4)])
+>>> p = W.random_element_of_length(Integer(5))
+>>> p in W
+True
+>>> p.length() == Integer(5)
+True
+
+reflection_representation(base_ring=None, side='left')
+Return the reflection representation of self.
+
+This is also the canonical faithful representation of a Coxeter group.
+
+INPUT:
+
+-
+base_ring – (optional) the base ring; the default is the base ring of canonical_representation()
+
+-
+side – ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['D', Integer(4)])
+>>> W.reflection_representation()
+Reflection representation of Finite Coxeter group over
+ Integer Ring with Coxeter matrix:
+[1 3 2 2]
+[3 1 3 3]
+[2 3 1 2]
+[2 3 2 1]
+
+>>> W = CoxeterGroup(['I', Integer(13)])
+>>> W.reflection_representation()
+Reflection representation of Finite Coxeter group over
+ Universal Cyclotomic Field with Coxeter matrix:
+[ 1 13]
+[13  1]
+
+>>> W = WeylGroup(["B", Integer(3), Integer(1)])
+>>> W.reflection_representation(QQ)
+Reflection representation of Weyl Group of type ['B', 3, 1]
+ (as a matrix group acting on the root space)
+
+sign_representation(base_ring=None)
+Return the sign representation of self over base_ring.
+
+INPUT:
+
+-
+base_ring – (optional) the base ring; the default is \(\ZZ\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(['D', Integer(4)])                                           # needs sage.combinat sage.groups
+>>> W.sign_representation(QQ)                                         # needs sage.combinat sage.groups
+Sign representation of
+ Weyl Group of type ['D', 4] (as a matrix group acting on the ambient space)
+ over Rational Field
+
+>>> # optional - gap3
+>>> W = CoxeterGroup(['B',Integer(3)], implementation="coxeter3")
+>>> W.sign_representation()
+Sign representation of Coxeter group of type ['B', 3]
+ implemented by Coxeter3 over Integer Ring
+
+simple_projection(i, side='right', length_increasing=True)
+Return the simple projection \(\pi_i\) (or \(\overline\pi_i\) if length_increasing is False).
+
+INPUT:
+
+-
+i – an element of the index set of self
+
+See simple_projections() for the options and for the definition of the simple projections.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example()
+>>> W
+The symmetric group on {0, ..., 3}
+>>> s = W.simple_reflections()
+>>> sigma = W.an_element()
+>>> sigma
+(1, 2, 3, 0)
+>>> u0 = W.simple_projection(Integer(0))
+>>> d0 = W.simple_projection(Integer(0), length_increasing=False)
+>>> sigma.length()
+3
+>>> pi=sigma*s[Integer(0)]
+>>> pi.length()
+4
+>>> u0(sigma)
+(2, 1, 3, 0)
+>>> pi
+(2, 1, 3, 0)
+>>> u0(pi)
+(2, 1, 3, 0)
+>>> d0(sigma)
+(1, 2, 3, 0)
+>>> d0(pi)
+(1, 2, 3, 0)
+
+simple_projections(side='right', length_increasing=True)
+Return the family of simple projections, also known as 0-Hecke or Demazure operators.
+
+INPUT:
+
+-
+self – a Coxeter group \(W\)
+
+-
+side – 'left' or 'right' (default: 'right')
+
+-
+length_increasing – boolean (default: True); whether the operator increases or decreases length
+
+This returns the simple projections of \(W\), as a family.
+
+To each simple reflection \(s_i\) of \(W\), corresponds a simple projection\(\pi_i\) from \(W\) to \(W\) defined by:
+
+\(\pi_i(w) = w s_i\) if \(i\) is not a descent of \(w\)\(\pi_i(w) = w\) otherwise.
+
+The simple projections \((\pi_i)_{i\in I}\) move elements down the right permutohedron, toward the maximal element. They satisfy the same braid relations as the simple reflections, but are idempotents \(\pi_i^2=\pi\) not involutions \(s_i^2 = 1\). As such, the simple projections generate the \(0\)-Hecke monoid.
+
+By symmetry, one can also define the projections \((\overline\pi_i)_{i\in I}\) (when the option length_increasing is False):
+
+\(\overline\pi_i(w) = w s_i\) if \(i\) is a descent of \(w\)\(\overline\pi_i(w) = w\) otherwise.
+
+as well as the analogues acting on the left (when the option side is ‘left’).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroups().example(); W
+The symmetric group on {0, ..., 3}
+>>> s = W.simple_reflections()
+>>> sigma = W.an_element(); sigma
+(1, 2, 3, 0)
+>>> pi = W.simple_projections(); pi
+Finite family {0: <function ...<lambda> at ...>,
+               1: <function ...<lambda> at ...>,
+               2: <function ...<lambda> ...>}
+>>> pi[Integer(1)](sigma)
+(1, 3, 2, 0)
+>>> W.simple_projection(Integer(1))(sigma)
+(1, 3, 2, 0)
+
+standard_coxeter_elements()
+Return all standard Coxeter elements in self.
+
+This is the set of all elements in self obtained from any product of the simple reflections in self.
+
+Note
+
+-
+self is assumed to be well-generated.
+
+-
+This works even beyond real reflection groups, but the conjugacy class is not unique and we only obtain one such class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = ReflectionGroup(Integer(4))                 # optional - gap3
+>>> sorted(W.standard_coxeter_elements())  # optional - gap3
+[(1,7,6,12,23,20)(2,8,17,24,9,5)(3,16,10,19,15,21)(4,14,11,22,18,13),
+ (1,10,4,12,21,22)(2,11,19,24,13,3)(5,15,7,17,16,23)(6,18,8,20,14,9)]
+
+weak_order_ideal(predicate, side='right', category=None)
+Return a weak order ideal defined by a predicate.
+
+INPUT:
+
+-
+predicate – a predicate on the elements of self defining an weak order ideal in self
+
+-
+side – 'left' or 'right' (default: 'right')
+
+OUTPUT: an enumerated set
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D6 = FiniteCoxeterGroups().example(Integer(5))
+>>> I = D6.weak_order_ideal(predicate=lambda w: w.length() <= Integer(3))
+>>> I.cardinality()
+7
+>>> list(I)
+[(), (1,), (2,), (1, 2), (2, 1), (1, 2, 1), (2, 1, 2)]
+
+We now consider an infinite Coxeter group:
+
+Python
+>>> from sage.all import *
+>>> W = WeylGroup(["A",Integer(1),Integer(1)])                                          # needs sage.groups sage.rings.number_field
+>>> I = W.weak_order_ideal(predicate=lambda w: w.length() <= Integer(2))       # needs sage.groups sage.rings.number_field
+>>> list(iter(I))                                                     # needs sage.groups sage.rings.number_field
+[
+[1 0]  [-1  2]  [ 1  0]  [ 3 -2]  [-1  2]
+[0 1], [ 0  1], [ 2 -1], [ 2 -1], [-2  3]
+]
+
+Even when the result is finite, some features of FiniteEnumeratedSets are not available:
+
+Python
+>>> from sage.all import *
+>>> I.cardinality()  # todo: not implemented
+5
+>>> list(I)          # todo: not implemented
+
+unless this finiteness is explicitly specified:
+
+Python
+>>> from sage.all import *
+>>> I = W.weak_order_ideal(predicate=lambda w: w.length() <= Integer(2),       # needs sage.groups sage.rings.number_field
+...                        category=FiniteEnumeratedSets())
+>>> I.cardinality()                                                   # needs sage.groups sage.rings.number_field
+5
+>>> list(I)                                                           # needs sage.groups sage.rings.number_field
+[
+[1 0]  [-1  2]  [ 1  0]  [ 3 -2]  [-1  2]
+[0 1], [ 0  1], [ 2 -1], [ 2 -1], [-2  3]
+]
+
+Background
+
+The weak order is returned as a RecursivelyEnumeratedSet_forest. This is achieved by assigning to each element \(u1\) of the ideal a single ancestor \(u=u1 s_i\), where \(i\) is the smallest descent of \(u\).
+
+This allows for iterating through the elements in roughly Constant Amortized Time and constant memory (taking the operations and size of the generated objects as constants).
+
+additional_structure()
+Return None.
+
+Indeed, all the structure Coxeter groups have in addition to groups (simple reflections, …) is already defined in the super category.
+
+See also
+
+Category.additional_structure()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CoxeterGroups().additional_structure()
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CoxeterGroups().super_categories()
+[Category of generalized Coxeter groups]

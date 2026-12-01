@@ -23,7 +23,7 @@ test('shared-service changes select Studio integration; unrelated packages and d
   assert.deepEqual(changedGroups(['packages/dsh-knowledge-studio/packages/artifact-services/lib/speech.js']), ['dsh-knowledge-studio'])
   assert.deepEqual(changedGroups(['packages/dsh-oidc/src/host/model-provider.ts']), ['dsh-oidc'])
   assert.deepEqual(changedGroups(['packages/dsh-mail/README.md', 'README.md']), [])
-  assert.equal(changedGroups(['scripts/packages/release.mjs']).length, 16)
+  assert.equal(changedGroups(['scripts/packages/release.mjs']).length, 17)
   assert.deepEqual(changedGroups(['packages/dsh-decision/src/core.js']), ['dsh-decision'])
   assert.deepEqual(changedGroups(['packages/dsh-annotation/src/client/selection-actions.js']), ['dsh-annotation', 'dsh-side-chat'])
   assert.equal(needsProductBuild(['packages/dsh-oidc/src/host/model-provider.ts', 'docs/PACKAGES.md']), false)
@@ -32,7 +32,7 @@ test('shared-service changes select Studio integration; unrelated packages and d
   assert.throws(() => selectPackage('../../private'), /Unknown package/)
 })
 test('independent package identities retain registry dependency contracts and product npm locks', async () => {
-  assert.equal(new Set(packages.map(p => p.name)).size, 17)
+  assert.equal(new Set(packages.map(p => p.name)).size, 18)
   for (const selected of packages) {
     const pkg = JSON.parse(await readFile(new URL(`../${selected.directory}/package.json`, import.meta.url)))
     assert.equal(pkg.name, selected.name)
@@ -44,7 +44,7 @@ test('independent package identities retain registry dependency contracts and pr
   const assembly = JSON.parse(await readFile(new URL('../config/assembly.eduwork.json', import.meta.url)))
   for (const selected of packages) {
     const declaration = assembly.externalPackages.find(p => p.name === selected.name)
-    if (['dsh-calendar', 'dsh-calendar-subscriptions', 'dsh-academic-calendar', 'dsh-external-agents', 'dsh-decision', 'dsh-auto-approval', 'dsh-desktop-pet', 'dsh-annotation', 'dsh-side-chat', 'dsh-message-edit', 'dsh-remote-access'].includes(selected.id)) {
+    if (['dsh-calendar', 'dsh-calendar-subscriptions', 'dsh-academic-calendar', 'dsh-external-agents', 'dsh-decision', 'dsh-auto-approval', 'dsh-desktop-pet', 'dsh-annotation', 'dsh-side-chat', 'dsh-message-edit', 'dsh-remote-access', 'dsh-verymath'].includes(selected.id)) {
       // DSH 0.2 packages; never add them to the legacy 0.1.x product.
       assert.equal(declaration, undefined)
       continue
@@ -63,17 +63,56 @@ test('independent package identities retain registry dependency contracts and pr
     assert.ok(lock.npm.integrity.startsWith('sha512-'))
   }
 })
+function paxRecord(key, value) {
+  const body = ` ${key}=${value}\n`
+  let len = Buffer.byteLength(body) + String(Buffer.byteLength(body)).length
+  while (len !== Buffer.byteLength(body) + String(len).length) len = Buffer.byteLength(body) + String(len).length
+  return Buffer.from(`${len}${body}`, 'utf8')
+}
+
 function tarball(files) {
   const records = []
   for (const [file, content] of Object.entries(files)) {
+    if (Buffer.byteLength(file) > 99) {
+      const paxBytes = paxRecord('path', file), paxHeader = Buffer.alloc(512)
+      paxHeader.write('PaxHeader/entry')
+      paxHeader.write(paxBytes.length.toString(8).padStart(11, '0') + '\0', 124)
+      paxHeader[156] = 120
+      records.push(paxHeader, paxBytes, Buffer.alloc((512 - paxBytes.length % 512) % 512))
+    }
     const bytes = Buffer.from(content), header = Buffer.alloc(512)
-    header.write(file)
+    header.write(file.slice(0, 99))
     header.write(bytes.length.toString(8).padStart(11, '0') + '\0', 124)
     header[156] = 48
     records.push(header, bytes, Buffer.alloc((512 - bytes.length % 512) % 512))
   }
   return gzipSync(Buffer.concat([...records, Buffer.alloc(1024)]))
 }
+
+test('VeryMath preserves complete upstream resources and rejects altered or unlisted test payloads', () => {
+  const selected = selectPackage('dsh-verymath')
+  const manifest = {
+    name: selected.name,
+    version: '0.1.0-dev',
+    repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory },
+    dsh: { bundle: { patch: './cordis.patch.yml' } },
+  }
+  const content = 'official synthetic fixture', path = `tests/${'deep-segment-'.repeat(8)}example.txt`
+  const upstream = { patches: [], sources: [{ repository: 'VeryMath/Example', commit: 'a'.repeat(40), files: [{ path, size: Buffer.byteLength(content), sha256: createHash('sha256').update(content).digest('hex') }] }] }
+  const files = {
+    'package/package.json': JSON.stringify(manifest),
+    'package/UPSTREAM.json': JSON.stringify(upstream),
+    [`package/skills/Example/${path}`]: content,
+    'package/LICENSE': '木兰宽松许可证，第2版',
+    'package/LICENSE-MIT': 'MIT License',
+  }
+  for (const name of ['SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'README.md', 'README_EN.md', 'cordis.patch.yml', 'lib/index.js', 'lib/client.js']) files['package/' + name] = ''
+  assert.doesNotThrow(() => inspectArchive(tarball(files), selected, manifest.version))
+  assert.throws(() => inspectArchive(tarball({ ...files, [`package/skills/Example/${path}`]: 'changed' }), selected, manifest.version), /Official resource changed/)
+  assert.throws(() => inspectArchive(tarball({ ...files, 'package/skills/Example/tests/extra.txt': 'not inventoried' }), selected, manifest.version), /Unexpected packed file/)
+  const missing = { ...files }; delete missing[`package/skills/Example/${path}`]
+  assert.throws(() => inspectArchive(tarball(missing), selected, manifest.version), /Missing official/)
+})
 
 test('migrated archives retain both the new license and historical MIT grant', async () => {
   const selected = selectPackage('dsh-oidc')

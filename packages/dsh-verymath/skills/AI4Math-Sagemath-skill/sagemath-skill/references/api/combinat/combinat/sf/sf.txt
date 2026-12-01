@@ -1,0 +1,1404 @@
+Symmetric functions, with their multiple realizations
+
+class sage.combinat.sf.sf.SymmetricFunctions(R)
+Bases: UniqueRepresentation, Parent
+
+The abstract algebra of commutative symmetric functions.
+
+Symmetric Functions in Sage
+
+Author: Jason Bandlow, Anne Schilling, Nicolas M. Thiery, Mike Zabrocki
+
+This document is an introduction to working with symmetric function theory in Sage. It is not intended to be an introduction to the theory of symmetric functions ([MAC] and [STA], Chapter 7, are two excellent references.) The reader is also expected to be familiar with Sage.
+
+The algebra of symmetric functions
+
+The algebra of symmetric functions is the unique free commutative graded connected algebra over the given ring, with one generator in each degree. It can also be thought of as the inverse limit (in the category of graded algebras) of the algebra of symmetric polynomials in \(n\) variables as \(n \rightarrow \infty\). Sage allows us to construct the algebra of symmetric functions over any ring. We will use a base ring of rational numbers in these first examples:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> Sym
+Symmetric Functions over Rational Field
+
+Sage knows certain categorical information about this algebra:
+
+Python
+>>> from sage.all import *
+>>> Sym.category()
+Join of Category of Hopf algebras over Rational Field
+    and Category of unique factorization domains
+    and Category of graded algebras over Rational Field
+    and Category of commutative algebras over Rational Field
+    and Category of monoids with realizations
+    and Category of graded coalgebras over Rational Field
+    and Category of coalgebras over Rational Field with realizations
+    and Category of cocommutative coalgebras over Rational Field
+
+Notice that Sym is an abstract algebra. This reflects the fact that there are multiple natural bases. To work with specific elements, we need a realization of this algebra. In practice, this means we need to specify a basis.
+
+An example basis - power sums
+
+Here is an example of how one might use the power sum realization:
+
+Python
+>>> from sage.all import *
+>>> p = Sym.powersum()
+>>> p
+Symmetric Functions over Rational Field in the powersum basis
+
+p now represents the realization of the symmetric function algebra on the power sum basis. The basis itself is accessible through:
+
+Python
+>>> from sage.all import *
+>>> p.basis()
+Lazy family (Term map from Partitions to Symmetric Functions over
+Rational Field in the powersum basis(i))_{i in Partitions}
+>>> p.basis().keys()
+Partitions
+
+This last line means that p.basis() is an association between the set of Partitions and the basis elements of the algebra p. To construct a specific element one can therefore do:
+
+Python
+>>> from sage.all import *
+>>> p.basis()[Partition([Integer(2),Integer(1),Integer(1)])]
+p[2, 1, 1]
+
+As this is rather cumbersome, realizations of the symmetric function algebra allow for the following abuses of notation:
+
+Python
+>>> from sage.all import *
+>>> p[Partition([Integer(2), Integer(1), Integer(1)])]
+p[2, 1, 1]
+>>> p[[Integer(2), Integer(1), Integer(1)]]
+p[2, 1, 1]
+>>> p[Integer(2), Integer(1), Integer(1)]
+p[2, 1, 1]
+
+or even:
+
+Python
+>>> from sage.all import *
+>>> p[(i for i in [Integer(2), Integer(1), Integer(1)])]
+p[2, 1, 1]
+
+In the special case of the empty partition, due to a limitation in Python syntax, one cannot use:
+
+Python
+>>> from sage.all import *
+>>> p[]       # todo: not implemented
+
+Please use instead:
+
+Python
+>>> from sage.all import *
+>>> p[[]]
+p[]
+
+Note
+
+When elements are constructed using the p[something] syntax, an error will be raised if the input cannot be interpreted as a partition. This is not the case when p.basis() is used:
+
+Python
+>>> from sage.all import *
+>>> p['something']
+Traceback (most recent call last):
+...
+ValueError: all parts of 'something' should be nonnegative integers
+>>> p.basis()['something']
+p'something'
+
+Elements of p are linear combinations of such compositions:
+
+Python
+>>> from sage.all import *
+>>> p.an_element()
+2*p[] + 2*p[1] + 3*p[2]
+
+Algebra structure
+
+Algebraic combinations of basis elements can be entered in a natural way:
+
+Python
+>>> from sage.all import *
+>>> p[Integer(2),Integer(1),Integer(1)] + Integer(2) * p[Integer(1)] * (p[Integer(4)] + p[Integer(2),Integer(1)])
+3*p[2, 1, 1] + 2*p[4, 1]
+
+Let us explore the other operations of p. We can ask for the mathematical properties of p:
+
+Python
+>>> from sage.all import *
+>>> p.categories()
+[Category of graded bases of Symmetric Functions over Rational Field,
+ Category of filtered bases of Symmetric Functions over Rational Field,
+ Category of bases of Symmetric Functions over Rational Field,
+ Category of graded Hopf algebras with basis over Rational Field,
+ ...]
+
+To start with, p is a graded algebra, the grading being induced by the size of the partitions. Due to this, the one is the basis element indexed by the empty partition:
+
+Python
+>>> from sage.all import *
+>>> p.one()
+p[]
+
+The p basis is multiplicative; that is, multiplication is induced by linearity from the (nonincreasingly sorted) concatenation of partitions:
+
+Python
+>>> from sage.all import *
+>>> p[Integer(3),Integer(1)] * p[Integer(2),Integer(1)]
+p[3, 2, 1, 1]
+
+>>> (p.one() + Integer(2) * p[Integer(3),Integer(1)]) * p[Integer(4), Integer(2)]
+p[4, 2] + 2*p[4, 3, 2, 1]
+
+The classical bases
+
+In addition to the power sum basis, other classical bases of the symmetric function algebra include the elementary, complete homogeneous, monomial, and Schur bases:
+
+Python
+>>> from sage.all import *
+>>> e = Sym.elementary()
+>>> h = Sym.homogeneous()
+>>> m = Sym.monomial()
+>>> s = Sym.schur()
+
+These and others can be defined all at once with the single command:
+
+Python
+>>> from sage.all import *
+>>> Sym.inject_shorthands()
+Defining e as shorthand for Symmetric Functions over Rational Field in the elementary basis
+Defining f as shorthand for Symmetric Functions over Rational Field in the forgotten basis
+Defining h as shorthand for Symmetric Functions over Rational Field in the homogeneous basis
+Defining m as shorthand for Symmetric Functions over Rational Field in the monomial basis
+Defining p as shorthand for Symmetric Functions over Rational Field in the powersum basis
+Defining s as shorthand for Symmetric Functions over Rational Field in the Schur basis
+
+We can then do conversions from one basis to another:
+
+Python
+>>> from sage.all import *
+>>> s(p[Integer(2),Integer(1)])
+-s[1, 1, 1] + s[3]
+
+>>> m(p[Integer(3)])
+m[3]
+>>> m(p[Integer(3),Integer(2)])
+m[3, 2] + m[5]
+
+For computations which mix bases, Sage will return a result with respect to a single (not necessarily predictable) basis:
+
+Python
+>>> from sage.all import *
+>>> p[Integer(2)] * s[Integer(2)] - m[Integer(4)]
+1/2*p[2, 1, 1] + 1/2*p[2, 2] - p[4]
+
+>>> p( m[Integer(1)] * ( e[Integer(3)]*s[Integer(2)] + Integer(1) ))
+p[1] + 1/12*p[1, 1, 1, 1, 1, 1] - 1/6*p[2, 1, 1, 1, 1] - 1/4*p[2, 2, 1, 1] + 1/6*p[3, 1, 1, 1] + 1/6*p[3, 2, 1]
+
+The one for different bases such as the power sum and Schur function is the same:
+
+Python
+>>> from sage.all import *
+>>> s.one() == p.one()
+True
+
+Basic computations
+
+In this section, we explore some of the many methods that can be applied to an arbitrary symmetric function:
+
+Python
+>>> from sage.all import *
+>>> f = s[Integer(2)]**Integer(2); f
+s[2, 2] + s[3, 1] + s[4]
+
+For more methods than discussed here, create a symmetric function as above, and use f.<tab>.
+
+Representation theory of the symmetric group
+
+The Schur functions \(s_\lambda\) can also be interpreted as irreducible characters of the symmetric group \(S_n\), where \(n\) is the size of the partition \(\lambda\). Since the Schur functions of degree \(n\) form a basis of the symmetric functions of degree \(n\), it follows that an arbitrary symmetric function (homogeneous of degree \(n\)) may be interpreted as a function on the symmetric group. In this interpretation the power sum symmetric function \(p_\lambda\) is the characteristic function of the conjugacy class with shape \(\lambda\), multiplied by the order of the centralizer of an element. Hence the irreducible characters can be computed as follows:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> s = Sym.schur()
+>>> p = Sym.power()
+>>> P = Partitions(Integer(5)).list()
+>>> P = [P[i] for i in range(len(P)-Integer(1),-Integer(1),-Integer(1))]
+>>> M = matrix([[s[P[i]].scalar(p[P[j]]) for j in range(len(P))] for i in range(len(P))])
+>>> M
+[ 1 -1  1  1 -1 -1  1]
+[ 4 -2  0  1  1  0 -1]
+[ 5 -1  1 -1 -1  1  0]
+[ 6  0 -2  0  0  0  1]
+[ 5  1  1 -1  1 -1  0]
+[ 4  2  0  1 -1  0 -1]
+[ 1  1  1  1  1  1  1]
+
+We can indeed check that this agrees with the character table of \(S_5\):
+
+Python
+>>> from sage.all import *
+>>> SymmetricGroup(Integer(5)).character_table() == M
+True
+
+In this interpretation of symmetric functions as characters on the symmetric group, the multiplication and comultiplication are interpreted as induction (from \(S_n\times S_m\) to \(S_{n+m}\)) and restriction, respectively. The Schur functions can also be interpreted as characters of \(GL_n\), see Partitions and Schur functions.
+
+The omega involution
+
+The \(\omega\) involution is the linear extension of the map which sends \(e_\lambda\) to \(h_{\lambda}\):
+
+Python
+>>> from sage.all import *
+>>> h(f)
+h[2, 2]
+>>> e(f.omega())
+e[2, 2]
+
+The Hall scalar product
+
+The Hall scalar product on the algebra of symmetric functions makes the Schur functions into an orthonormal basis:
+
+Python
+>>> from sage.all import *
+>>> f.scalar(f)
+3
+
+Skewing
+
+Skewing is the adjoint operation to multiplication with respect to this scalar product:
+
+Python
+>>> from sage.all import *
+>>> f.skew_by(s[Integer(1)])
+2*s[2, 1] + 2*s[3]
+
+In general, s[la].skew_by(s[mu]) is the symmetric function typically denoted \(s_{\lambda \setminus \mu}\) or \(s_{\lambda / \mu}\).
+
+Expanding into variables
+
+We can expand a symmetric function into a symmetric polynomial in a specified number of variables:
+
+Python
+>>> from sage.all import *
+>>> f.expand(Integer(2))
+x0^4 + 2*x0^3*x1 + 3*x0^2*x1^2 + 2*x0*x1^3 + x1^4
+
+See the documentation for expand for more examples.
+
+The Kronecker product
+
+As in the section on the Representation theory of the symmetric group, a symmetric function may be considered as a class function on the symmetric group where the elements \(p_\mu/z_\mu\) are the indicators of a permutation having cycle structure \(\mu\). The Kronecker product of two symmetric functions corresponds to the pointwise product of these class functions.
+
+Since the Schur functions are the irreducible characters of the symmetric group under this identification, the Kronecker product of two Schur functions corresponds to the internal tensor product of two irreducible symmetric group representations.
+
+Under this identification, the Kronecker product of \(p_\mu/z_\mu\) and \(p_\nu/z_\nu\) is \(p_\mu/z_\mu\) if \(\mu=\nu\), and the result is equal to \(0\) otherwise.
+
+internal_product, kronecker_product, inner_tensor and itensor are different names for the same function.
+
+Python
+>>> from sage.all import *
+>>> f.kronecker_product(f)
+s[1, 1, 1, 1] + 3*s[2, 1, 1] + 4*s[2, 2] + 5*s[3, 1] + 3*s[4]
+
+Plethysm
+
+The plethysm of symmetric functions is the operation corresponding to composition of representations of the general linear group. See [STA] Chapter 7, Appendix 2 for details.
+
+Python
+>>> from sage.all import *
+>>> s[Integer(2)].plethysm(s[Integer(2)])
+s[2, 2] + s[4]
+
+Plethysm can also be written as a composition of functions:
+
+Python
+>>> from sage.all import *
+>>> s[Integer(2)]( s[Integer(2)] )
+s[2, 2] + s[4]
+
+If the coefficient ring contains degree 1 elements, these are handled properly by plethysm:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t']; (t,) = R._first_ngens(1); s = SymmetricFunctions(R).schur()
+>>> s[Integer(2)]( (Integer(1)-t)*s[Integer(1)] )
+(t^2-t)*s[1, 1] + (-t+1)*s[2]
+
+See the documentation for plethysm for more information.
+
+Inner plethysm
+
+The operation of inner plethysm f.inner_plethysm(g) models the composition of the \(S_n\) representation represented by \(g\) with the \(GL_m\) representation whose character is \(f\). See the documentation of inner_plethysm, [ST94] or [STA], exercise 7.74 solutions for more information:
+
+Python
+>>> from sage.all import *
+>>> s = SymmetricFunctions(QQ).schur()
+>>> f = s[Integer(2)]**Integer(2)
+>>> f.inner_plethysm(s[Integer(2)])
+s[2]
+
+Hopf algebra structure
+
+The ring of symmetric functions is further endowed with a coalgebra structure. The coproduct is an algebra morphism, and therefore determined by its values on the generators; the power sum generators are primitive:
+
+Python
+>>> from sage.all import *
+>>> p[Integer(1)].coproduct()
+p[] # p[1] + p[1] # p[]
+>>> p[Integer(2)].coproduct()
+p[] # p[2] + p[2] # p[]
+
+The coproduct, being cocommutative on the generators, is cocommutative everywhere:
+
+Python
+>>> from sage.all import *
+>>> p[Integer(2), Integer(1)].coproduct()
+p[] # p[2, 1] + p[1] # p[2] + p[2] # p[1] + p[2, 1] # p[]
+
+This coproduct, along with the counit which sends every symmetric function to its \(0\)-th homogeneous component, makes the ring of symmetric functions into a graded connected bialgebra. It is known that every graded connected bialgebra has an antipode. For the ring of symmetric functions, the antipode can be characterized explicitly: The antipode is an anti-algebra morphism (thus an algebra morphism, since our algebra is commutative) which sends \(p_{\lambda}\) to \((-1)^{\mathrm{length}(\lambda)} p_{\lambda}\) for every partition \(\lambda\). Thus, in particular, it sends the generators on the p basis to their opposites:
+
+Python
+>>> from sage.all import *
+>>> p[Integer(3)].antipode()
+-p[3]
+>>> p[Integer(3),Integer(2),Integer(1)].antipode()
+-p[3, 2, 1]
+
+The graded connected bialgebra of symmetric functions over a \(\QQ\)-algebra has a rather simply-understood structure: It is (isomorphic to) the symmetric algebra of its space of primitives (which is spanned by the power-sum symmetric functions).
+
+Here are further examples:
+
+Python
+>>> from sage.all import *
+>>> f = s[Integer(2)]**Integer(2)
+>>> f.antipode()
+s[1, 1, 1, 1] + s[2, 1, 1] + s[2, 2]
+>>> f.coproduct()
+s[] # s[2, 2] + s[] # s[3, 1] + s[] # s[4] + 2*s[1] # s[2, 1] + 2*s[1] # s[3] + s[1, 1] # s[1, 1]
++ s[1, 1] # s[2] + s[2] # s[1, 1] + 3*s[2] # s[2] + 2*s[2, 1] # s[1] + s[2, 2] # s[] + 2*s[3] # s[1]
++ s[3, 1] # s[] + s[4] # s[]
+>>> f.coproduct().apply_multilinear_morphism( lambda x,y: x*y.antipode() )
+0
+
+Transformations of symmetric functions
+
+There are many methods in Sage which make it easy to manipulate symmetric functions. For example, if we have some function which acts on partitions (say, conjugation), it is a simple matter to apply it to the support of a symmetric function. Here is an example:
+
+Python
+>>> from sage.all import *
+>>> conj = lambda mu: mu.conjugate()
+>>> f = h[Integer(4)] + Integer(2)*h[Integer(3),Integer(1)]
+>>> f.map_support(conj)
+h[1, 1, 1, 1] + 2*h[2, 1, 1]
+
+We can also easily modify the coefficients:
+
+Python
+>>> from sage.all import *
+>>> def foo(mu, coeff): return mu.conjugate(), -coeff
+>>> f.map_item(foo)
+-h[1, 1, 1, 1] - 2*h[2, 1, 1]
+
+See also map_coefficients.
+
+There are also methods for building functions directly:
+
+Python
+>>> from sage.all import *
+>>> s.sum_of_monomials(mu for mu in Partitions(Integer(3)))
+s[1, 1, 1] + s[2, 1] + s[3]
+>>> s.sum_of_monomials(Partitions(Integer(3)))
+s[1, 1, 1] + s[2, 1] + s[3]
+>>> s.sum_of_terms( (mu, mu[Integer(0)]) for mu in Partitions(Integer(3)))
+s[1, 1, 1] + 2*s[2, 1] + 3*s[3]
+
+These are the preferred way to build elements within a program; the result will usually be faster than using sum(). It also guarantees that empty sums yields the zero of s (see also s.sum).
+
+Note also that it is a good idea to use:
+
+Python
+>>> from sage.all import *
+>>> s.one()
+s[]
+>>> s.zero()
+0
+
+instead of s(1) and s(0) within programs where speed is important, in order to prevent unnecessary coercions.
+
+Different base rings
+
+Depending on the base ring, the different realizations of the symmetric function algebra may not span the same space:
+
+Python
+>>> from sage.all import *
+>>> SZ = SymmetricFunctions(ZZ)
+>>> p = SZ.power(); s = SZ.schur()
+>>> p(s[Integer(1),Integer(1),Integer(1)])
+Traceback (most recent call last):
+...
+TypeError: no conversion of this rational to integer
+
+Because of this, some functions may not behave as expected when working over the integers, even though they make mathematical sense:
+
+Python
+>>> from sage.all import *
+>>> s[Integer(1),Integer(1),Integer(1)].plethysm(s[Integer(1),Integer(1),Integer(1)])
+Traceback (most recent call last):
+...
+TypeError: no conversion of this rational to integer
+
+It is possible to work over different base rings simultaneously:
+
+Python
+>>> from sage.all import *
+>>> s = SymmetricFunctions(QQ).schur()
+>>> p = SymmetricFunctions(QQ).power()
+>>> sz = SymmetricFunctions(ZZ).schur(); sz._prefix = 'sz'
+>>> pz = SymmetricFunctions(ZZ).power(); pz._prefix = 'pz'
+>>> p(sz[Integer(1),Integer(1),Integer(1)])
+1/6*p[1, 1, 1] - 1/2*p[2, 1] + 1/3*p[3]
+>>> sz( Integer(1)/Integer(6)*p[Integer(1), Integer(1), Integer(1)] - Integer(1)/Integer(2)*p[Integer(2), Integer(1)] + Integer(1)/Integer(3)*p[Integer(3)] )
+sz[1, 1, 1]
+
+As shown in this example, if you are working over multiple base rings simultaneously, it is a good idea to change the prefix in some cases, so that you can tell from the output which realization your result is in.
+
+Let us change the notation back for the remainder of this tutorial:
+
+Python
+>>> from sage.all import *
+>>> sz._prefix = 's'
+>>> pz._prefix = 'p'
+
+One can also use the Sage standard renaming idiom to get shorter outputs:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> Sym.rename('Sym')
+>>> Sym
+Sym
+>>> Sym.rename()
+
+And we name it back:
+
+Python
+>>> from sage.all import *
+>>> Sym.rename('Symmetric Functions over Rational Field'); Sym
+Symmetric Functions over Rational Field
+
+Other bases
+
+There are two additional basis of the symmetric functions which are not considered as classical bases:
+
+-
+forgotten basis
+
+-
+Witt basis
+
+The forgotten basis is the dual basis of the elementary symmetric functions basis with respect to the Hall scalar product. The Witt basis can be constructed by
+
+\[\prod_{d=1}^{\infty} (1 - w_d t^d)^{-1} = \sum_{n=0}^{\infty} h_n t^n\]
+where \(t\) is a formal variable.
+
+There are further bases of the ring of symmetric functions, in general over fields with parameters such as \(q\) and \(t\):
+
+-
+Hall-Littlewood bases
+
+-
+Jack bases
+
+-
+Macdonald bases
+
+-
+\(k\)-Schur functions
+
+-
+Hecke character basis
+
+We briefly demonstrate how to access these bases. For more information, see the documentation of the individual bases.
+
+The Jack polynomials can be obtained as:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(FractionField(QQ['t']))
+>>> Jack = Sym.jack()
+>>> P = Jack.P(); J = Jack.J(); Q = Jack.Q()
+>>> J(P[Integer(2),Integer(1)])
+(1/(t+2))*JackJ[2, 1]
+
+The parameter \(t\) can be specialized as follows:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> Jack = Sym.jack(t = Integer(1))
+>>> P = Jack.P(); J = Jack.J(); Q = Jack.Q()
+>>> J(P[Integer(2),Integer(1)])
+1/3*JackJ[2, 1]
+
+Similarly one can access the Hall-Littlewood and Macdonald polynomials, etc:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(FractionField(QQ['q','t']))
+>>> Mcd = Sym.macdonald()
+>>> P = Mcd.P(); J = Mcd.J(); Q = Mcd.Q()
+>>> J(P[Integer(2),Integer(1)])
+(1/(-q*t^4+2*q*t^3-q*t^2+t^2-2*t+1))*McdJ[2, 1]
+
+We can also construct the \(\bar{q}\) basis that can be used to determine character tables for Hecke algebras (with quadratic relation \(T_i^2 = (1-q) T_i + q\)):
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(ZZ['q'].fraction_field())
+>>> qbar = Sym.hecke_character()
+>>> s = Sym.s()
+>>> s(qbar[Integer(2),Integer(1)])
+-s[1, 1, 1] + (q-1)*s[2, 1] + q*s[3]
+
+\(k\)-Schur functions
+
+The \(k\)-Schur functions live in the \(k\)-bounded subspace of the ring of symmetric functions. It is possible to compute in the \(k\)-bounded subspace directly:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> ks = Sym.kschur(Integer(3),Integer(1))
+>>> f = ks[Integer(2),Integer(1)]*ks[Integer(2),Integer(1)]; f
+ks3[2, 2, 1, 1] + ks3[2, 2, 2] + ks3[3, 1, 1, 1]
+
+or to lift to the ring of symmetric functions:
+
+Python
+>>> from sage.all import *
+>>> f.lift()
+s[2, 2, 1, 1] + s[2, 2, 2] + s[3, 1, 1, 1] + 2*s[3, 2, 1] + s[3, 3] + s[4, 1, 1] + s[4, 2]
+
+However, it is not always possible to convert a symmetric function to the \(k\)-bounded subspace:
+
+Python
+>>> from sage.all import *
+>>> s = Sym.schur()
+>>> ks(s[Integer(2),Integer(1),Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: s[2, 1, 1] is not in the image
+
+The \(k\)-Schur functions are more generally defined with a parameter \(t\) and they are a basis of the subspace spanned by the Hall-Littlewood Qp symmetric functions indexed by partitions whose first part is less than or equal to \(k\):
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ['t'].fraction_field())
+>>> SymS3 = Sym.kBoundedSubspace(Integer(3)) # default t='t'
+>>> ks = SymS3.kschur()
+>>> Qp = Sym.hall_littlewood().Qp()
+>>> ks(Qp[Integer(2),Integer(1),Integer(1),Integer(1)])
+ks3[2, 1, 1, 1] + (t^2+t)*ks3[2, 2, 1] + (t^3+t^2)*ks3[3, 1, 1] + t^4*ks3[3, 2]
+
+The subspace spanned by the \(k\)-Schur functions with a parameter \(t\) are not known to form a natural algebra. However it is known that the product of a \(k\)-Schur function and an \(\ell\)-Schur function is in the linear span of the \(k+\ell\)-Schur functions:
+
+Python
+>>> from sage.all import *
+>>> ks(ks[Integer(2),Integer(1)]*ks[Integer(1),Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: s[2, 1, 1, 1] + s[2, 2, 1] + s[3, 1, 1] + s[3, 2] is not in the image
+>>> ks[Integer(2),Integer(1)]*ks[Integer(1),Integer(1)]
+s[2, 1, 1, 1] + s[2, 2, 1] + s[3, 1, 1] + s[3, 2]
+>>> ks6 = Sym.kBoundedSubspace(Integer(6)).kschur()
+>>> ks6(ks[Integer(3),Integer(1),Integer(1)]*ks[Integer(3)])
+ks6[3, 3, 1, 1] + ks6[4, 2, 1, 1] + (t+1)*ks6[4, 3, 1] + t*ks6[4, 4]
++ ks6[5, 1, 1, 1] + ks6[5, 2, 1] + t*ks6[5, 3] + ks6[6, 1, 1]
+
+The \(k\)-split basis is a second basis of the ring spanned by the \(k\)-Schur functions with a parameter \(t\). The \(k\)-split basis has the property that \(Q'_\lambda[X;t]\) expands positively in the \(k\)-split basis and the \(k\)-split basis conjecturally expands positively in the \(k\)-Schur functions. The definition can be found in [LLMSSZ] p. 81.:
+
+Python
+>>> from sage.all import *
+>>> ksp3 = SymS3.ksplit()
+>>> ksp3(Qp[Integer(2),Integer(1),Integer(1),Integer(1)])
+ksp3[2, 1, 1, 1] + t^2*ksp3[2, 2, 1] + (t^3+t^2)*ksp3[3, 1, 1] + t^4*ksp3[3, 2]
+>>> [ks(ksp3(la)) for la in sorted(ksp3(Qp[Integer(2),Integer(1),Integer(1),Integer(1)]).support())]
+[ks3[2, 1, 1, 1] + t*ks3[2, 2, 1], ks3[2, 2, 1], ks3[3, 1, 1], ks3[3, 2]]
+
+dual \(k\)-Schur functions
+
+The dual space to the subspace spanned by the \(k\)-Schur functions is most naturally realized as a quotient of the ring of symmetric functions by an ideal. When \(t=1\) the ideal is generated by the monomial symmetric functions indexed by partitions whose first part is greater than \(k\).:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> SymQ3 = Sym.kBoundedQuotient(Integer(3),t=Integer(1))
+>>> km = SymQ3.kmonomial()
+>>> km[Integer(2),Integer(1)]*km[Integer(2),Integer(1)]
+4*m3[2, 2, 1, 1] + 6*m3[2, 2, 2] + 2*m3[3, 2, 1] + 2*m3[3, 3]
+>>> F = SymQ3.affineSchur()
+>>> F[Integer(2),Integer(1)]*F[Integer(2),Integer(1)]
+2*F3[1, 1, 1, 1, 1, 1] + 4*F3[2, 1, 1, 1, 1] + 4*F3[2, 2, 1, 1] + 4*F3[2, 2, 2]
++ 2*F3[3, 1, 1, 1] + 4*F3[3, 2, 1] + 2*F3[3, 3]
+
+When \(t\) is not equal to \(1\), the subspace spanned by the \(k\)-Schur functions is realized as a quotient of the ring of symmetric functions by the ideal generated by the Hall-Littlewood symmetric functions in the P basis indexed by partitions with first part greater than \(k\).:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(FractionField(QQ['t']))
+>>> SymQ3 = Sym.kBoundedQuotient(Integer(3))
+>>> kHLP = SymQ3.kHallLittlewoodP()
+>>> kHLP[Integer(2),Integer(1)]*kHLP[Integer(2),Integer(1)]
+(t^2+2*t+1)*HLP3[2, 2, 1, 1] + (t^3+2*t^2+2*t+1)*HLP3[2, 2, 2]
++ (-t^4-t^3+t+1)*HLP3[3, 1, 1, 1] + (-t^2+t+2)*HLP3[3, 2, 1] + (t+1)*HLP3[3, 3]
+>>> HLP = Sym.hall_littlewood().P()
+>>> kHLP(HLP[Integer(3),Integer(1)])
+HLP3[3, 1]
+>>> kHLP(HLP[Integer(4)])
+0
+
+In this space, the basis which is dual to the \(k\)-Schur functions conjecturally expands positively in the \(k\)-bounded Hall-Littlewood functions and has positive structure coefficients.:
+
+Python
+>>> from sage.all import *
+>>> dks = SymQ3.dual_k_Schur()
+>>> kHLP(dks[Integer(2),Integer(2)])
+(t^4+t^2)*HLP3[1, 1, 1, 1] + t*HLP3[2, 1, 1] + HLP3[2, 2]
+>>> dks[Integer(2),Integer(1)]*dks[Integer(1),Integer(1)]
+(t^2+t)*dks3[1, 1, 1, 1, 1] + (t+1)*dks3[2, 1, 1, 1] + (t+1)*dks3[2, 2, 1]
++ dks3[3, 1, 1] + dks3[3, 2]
+
+At \(t=1\) the \(k\)-bounded Hall-Littlewood basis is equal to the \(k\)-bounded monomial basis and the dual \(k\)-Schur elements are equal to the affine Schur basis. The \(k\)-bounded monomial basis and affine Schur functions are faster and should be used instead of the \(k\)-bounded Hall-Littlewood P basis and dual \(k\)-Schur functions when \(t=1\).:
+
+Python
+>>> from sage.all import *
+>>> SymQ3 = Sym.kBoundedQuotient(Integer(3),t=Integer(1))
+>>> dks = SymQ3.dual_k_Schur()
+>>> F = SymQ3.affineSchur()
+>>> F[Integer(3),Integer(1)]==dks[Integer(3),Integer(1)]
+True
+
+Implementing new bases
+
+In order to implement a new symmetric function basis, Sage will need to know at a minimum how to change back and forth between at least one other basis (although they do not necessarily have to be the same basis). All of the standard functions associated with the basis will have a default implementation (although a more specific implementation may be more efficient).
+
+To present an idea of how this is done, we will create here the example of how to implement the basis \(s_\mu[X(1-t)]\).
+
+To begin, we import the class sage.combinat.sf.sfa.SymmetricFunctionAlgebra_generic(). Our new basis will inherit all of the default methods from this class:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.sfa import SymmetricFunctionAlgebra_generic as SFA_generic
+
+Now the basis we are creating has a parameter \(t\) which is possible to specialize. In this example we will convert to and from the Schur basis. For this we implement methods _self_to_s and _s_to_self. By registering these two functions as coercions, Sage then knows automatically how it possible to change between any two bases for which there is a path of changes of bases.
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.morphism import SetMorphism
+>>> class SFA_st(SFA_generic):
+...     def __init__(self, Sym, t):
+...         SFA_generic.__init__(self, Sym, basis_name=
+...           "Schur functions with a plethystic substitution of X -> X(1-t)",
+...           prefix='st')
+...         self._s = Sym.s()
+...         self.t = Sym.base_ring()(t)
+...         cat = HopfAlgebras(Sym.base_ring()).WithBasis()
+...         self.register_coercion(
+...           SetMorphism(Hom(self._s, self, cat), self._s_to_self))
+...         self._s.register_coercion(
+...           SetMorphism(Hom(self, self._s, cat), self._self_to_s))
+...     def _s_to_self(self, f):
+...         # f is a Schur function and the output is in the st basis
+...         return self._from_dict(f.theta_qt(Integer(0),self.t)._monomial_coefficients)
+...     def _self_to_s(self, f):
+...         # f is in the st basis and the output is in the Schur basis
+...         return self._s.sum(cmu*self._s(mu).theta_qt(self.t,Integer(0)) for mu,cmu in f)
+...     class Element(SFA_generic.Element):
+...         pass
+
+An instance of this basis is created by calling it with a symmetric function ring Sym and a parameter t which is in the base ring of Sym. The Element class inherits all of the methods from sage.combinat.sf.sfa.SymmetricFunctionAlgebra_generic_Element.
+
+In the reference [MAC] on page 354, this basis is denoted \(S_\lambda(x;t)\) and the change of basis coefficients of the Macdonald J basis are the coefficients \(K_{\lambda\mu}(q,t)\). Here is an example of its use:
+
+Python
+>>> from sage.all import *
+>>> QQqt = QQ['q','t'].fraction_field()
+>>> q, t = QQqt.gens()
+>>> st = SFA_st(SymmetricFunctions(QQqt),t)
+>>> st
+Symmetric Functions over Fraction Field of Multivariate Polynomial
+ Ring in q, t over Rational Field in the Schur functions with a
+ plethystic substitution of X -> X(1-t) basis
+>>> st[Integer(2),Integer(1)] * st[Integer(1)]
+st[2, 1, 1] + st[2, 2] + st[3, 1]
+>>> st([Integer(2)]).coproduct()
+st[] # st[2] + st[1] # st[1] + st[2] # st[]
+>>> J = st.symmetric_function_ring().macdonald().J()
+>>> st(J[Integer(2),Integer(1)])
+q*st[1, 1, 1] + (q*t+1)*st[2, 1] + t*st[3]
+
+Acknowledgements
+
+The design is heavily inspired from the implementation of symmetric functions in MuPAD-Combinat (see [HT04] and [FD06]).
+
+REFERENCES:
+
+[FD06]
+Francois Descouens, Making research on symmetric functions using MuPAD-Combinat. In Andres Iglesias and Nobuki Takayama, editors, 2nd International Congress on Mathematical Software (ICMS’06), volume 4151 of LNCS, pages 407-418, Castro Urdiales, Spain, September 2006. Springer-Verlag. arXiv 0806.1873
+
+[HT04]
+Florent Hivert and Nicolas M. Thiery, MuPAD-Combinat, an open-source package for research in algebraic combinatorics. Sem. Lothar. Combin., 51 :Art. B51z, 70 pp. (electronic), 2004. http://mupad-combinat.sf.net/.
+
+[MAC](1,2)
+Ian Macdonald, Symmetric Functions and Orthogonal Polynomials, Second edition. With contributions by A. Zelevinsky. Oxford Mathematical Monographs. Oxford Science Publications. The Clarendon Press, Oxford University Press, New York, 1995. x+475 pp. ISBN: 0-19-853489-2
+
+[STA](1,2,3)
+Richard Stanley, Enumerative combinatorics. Vol. 2. With a foreword by Gian-Carlo Rota and appendix 1 by Sergey Fomin. Cambridge Studies in Advanced Mathematics, 62. Cambridge University Press, Cambridge, 1999. xii+581 pp. ISBN: 0-521-56069-1; 0-521-78987-7
+
+[ST94]
+Scharf, Thomas, Thibon, Jean-Yves, A Hopf-algebra approach to inner plethysm. Adv. Math. 104 (1994), no. 1, 30-58. doi:10.1006/aima.1994.1019
+
+Further tests
+
+Todo
+
+-
+Introduce fields with degree 1 elements as in MuPAD-Combinat, to get proper plethysm.
+
+-
+Use UniqueRepresentation to get rid of all the manual cache handling for the bases
+
+-
+Devise a mechanism so that pickling bases of symmetric functions pickles the coercions which have a cache.
+
+Schur()
+alias of schur().
+
+Witt()
+alias of witt().
+
+a_realization()
+Return a particular realization of self (the Schur basis).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> Sym.a_realization()
+Symmetric Functions over Rational Field in the Schur basis
+
+abreu_nigro(q='q')
+The Abreu-Nigro basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = ZZ['q'].fraction_field().gen()
+>>> SymmetricFunctions(q.parent()).abreu_nigro()
+Symmetric Functions over Fraction Field of Univariate Polynomial Ring in q over Integer Ring in the Abreu-Nigro basis
+
+complete()
+The complete basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).complete()
+Symmetric Functions over Rational Field in the homogeneous basis
+
+e()
+alias of elementary().
+
+elementary()
+The elementary basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).elementary()
+Symmetric Functions over Rational Field in the elementary basis
+
+f()
+alias of forgotten().
+
+forgotten()
+The forgotten basis of the Symmetric Functions (or the basis dual to the elementary basis with respect to the Hall scalar product).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).forgotten()
+Symmetric Functions over Rational Field in the forgotten basis
+
+from_polynomial(f)
+Convert a symmetric polynomial f to a symmetric function.
+
+INPUT:
+
+-
+f – a symmetric polynomial
+
+This function converts a symmetric polynomial \(f\) in a polynomial ring in finitely many variables to a symmetric function in the monomial basis of the ring of symmetric functions over the same base ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, 'x', Integer(3))
+>>> x = P.gens()
+>>> f = x[Integer(0)] + x[Integer(1)] + x[Integer(2)]
+>>> S = SymmetricFunctions(QQ)
+>>> S.from_polynomial(f)
+m[1]
+
+>>> f = x[Integer(0)] + Integer(2)*x[Integer(1)] + x[Integer(2)]
+>>> S.from_polynomial(f)
+Traceback (most recent call last):
+...
+ValueError: x0 + 2*x1 + x2 is not a symmetric polynomial
+
+h()
+alias of complete().
+
+hall_littlewood(t='t')
+Return the entry point for the various Hall-Littlewood bases.
+
+INPUT:
+
+-
+t – parameter
+
+Hall-Littlewood symmetric functions including bases \(P\), \(Q\), \(Qp\). The Hall-Littlewood \(P\) and \(Q\) functions at \(t=-1\) are the Schur-P and Schur-Q functions when indexed by strict partitions.
+
+The parameter \(t\) must be in the base ring of parent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(FractionField(QQ['t']))
+>>> P = Sym.hall_littlewood().P(); P
+Symmetric Functions over Fraction Field of Univariate Polynomial
+Ring in t over Rational Field in the Hall-Littlewood P basis
+>>> P[Integer(2)]
+HLP[2]
+>>> Q = Sym.hall_littlewood().Q(); Q
+Symmetric Functions over Fraction Field of Univariate Polynomial
+Ring in t over Rational Field in the Hall-Littlewood Q basis
+>>> Q[Integer(2)]
+HLQ[2]
+>>> Qp = Sym.hall_littlewood().Qp(); Qp
+Symmetric Functions over Fraction Field of Univariate Polynomial
+Ring in t over Rational Field in the Hall-Littlewood Qp basis
+>>> Qp[Integer(2)]
+HLQp[2]
+
+hecke_character(q='q')
+The basis of symmetric functions that determines the character tables for Hecke algebras.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(ZZ['q'].fraction_field()).hecke_character()
+Symmetric Functions over
+ Fraction Field of Univariate Polynomial Ring in q over Integer Ring
+ in the Hecke character with q=q basis
+>>> SymmetricFunctions(QQ).hecke_character(Integer(1)/Integer(2))
+Symmetric Functions over Rational Field in the Hecke character with q=1/2 basis
+
+homogeneous()
+alias of complete().
+
+ht()
+alias of induced_trivial_character().
+
+induced_trivial_character()
+The induced trivial character basis of the Symmetric Functions.
+
+The trivial character of
+
+\[S_{n-|\lambda|} \times S_{\lambda_1} \times S_{\lambda_2} \times \cdots \times S_{\lambda_\ell(\lambda)}\]
+induced to the group \(S_{n}\) is a symmetric function in the eigenvalues of a permutation matrix. This basis is that character.
+
+It has the property that if the element indexed by the partition \(\lambda\) is evaluated at the roots of a permutation of cycle structure \(\rho\) then the value is the coefficient \(\left< h_{(n-|\lambda|,\lambda)}, p_\rho \right>\).
+
+In terms of methods that are implemented in Sage, if n is a sufficiently large integer, then ht(lam).character_to_frobenius_image(n) is equal the complete function indexed by [n-sum(lam)]+lam.
+
+This basis is introduced in [OZ2015].
+
+See also
+
+character_to_frobenius_image(), eval_at_permutation_roots()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).induced_trivial_character()
+Symmetric Functions over Rational Field in the induced trivial symmetric group character basis
+>>> ht = SymmetricFunctions(QQ).ht()
+>>> h = SymmetricFunctions(QQ).h()
+>>> h(ht([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(9)))
+h[4, 3, 2]
+>>> h(ht([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(7)))
+h[3, 2, 2]
+>>> h(ht([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(5)))
+h[3, 2]
+>>> h(ht([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(4)))
+0
+>>> p = SymmetricFunctions(QQ).p()
+>>> [h([Integer(4),Integer(1)]).scalar(p(rho)) for rho in Partitions(Integer(5))]
+[0, 1, 0, 2, 1, 3, 5]
+>>> [ht([Integer(1)]).eval_at_permutation_roots(rho) for rho in Partitions(Integer(5))]
+[0, 1, 0, 2, 1, 3, 5]
+
+irreducible_rook_character()
+The irreducible character basis of the rook monoid as symmetric functions.
+
+It might also be called the induced irreducible character basis because it is the character of an irreducible \(S_k\) module induced to \(S_n\) where \(n > k\).
+
+The formula for the rook irreducible character basis indexed by the partition lam is given by the formula
+
+\[\sum_{\gamma} \left\langle s_\lambda, p_\gamma \right\rangle \frac{{\overline {\mathbf p}}_\gamma}{z_\gamma},\]
+where if \(\gamma = (1^{m_1}2^{m_2}\cdots \ell^{m_\ell})\) then
+
+\[{\overline {\mathbf p}}_\gamma = \prod_{i \ge 1} i^{m_i} \prod_{n = 0}^{m_i-1} \left( \Big( \frac{1}{i} \sum_{d|i} \mu(i/d) p_d \Big) - n \right) .\]
+Let \(\phi_n\) be the Frobenius image of the symmetric function as a character, then
+
+\[\phi_n( {\tilde x}_{\lambda} ) = s_{\lambda} s_{n - |\lambda|}\]
+This basis appears implicitly in a paper by Assaf and Speyer [AS2020]. The basis appears explicitly in a paper by Orellana and Zabrocki [OZ2019].
+
+See also
+
+character_to_frobenius_image(), eval_at_permutation_roots()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).irreducible_rook_character()
+Symmetric Functions over Rational Field in the irreducible rook monoid character basis
+>>> xt = SymmetricFunctions(QQ).xt()
+>>> s = SymmetricFunctions(QQ).s()
+>>> s(xt([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(7))) == s[Integer(3),Integer(2)] * s[Integer(2)]
+True
+>>> xt[Integer(1), Integer(1)] * xt[Integer(3)]
+xt[1, 1, 1] + xt[2, 1] + xt[2, 1, 1] + xt[2, 2] + 2*xt[3, 1] + xt[3, 1, 1] + xt[4] + xt[4, 1]
+>>> xt[Integer(3),Integer(2)].coproduct().monomial_coefficients()==s[Integer(3),Integer(2)].coproduct().monomial_coefficients()
+True
+>>> xt(s[Integer(3)])
+xt[1] + xt[1, 1] + xt[2] + xt[3]
+>>> s(xt[Integer(3),Integer(1)])
+-s[1] + s[1, 1] - s[1, 1, 1] + 2*s[2] - 2*s[2, 1] - s[3] + s[3, 1]
+
+irreducible_symmetric_group_character()
+The irreducible \(S_n\) character basis of the Symmetric Functions.
+
+This basis has the property that if the element indexed by the partition \(\lambda\) is evaluated at the roots of a permutation of cycle structure \(\rho\) then the value is the irreducible character \(\chi^{(|\rho|-|\lambda|,\lambda)}(\rho)\).
+
+In terms of methods that are implemented in Sage, if n is a sufficiently large integer, then st(lam).character_to_frobenius_image(n) is equal the Schur function indexed by [n-sum(lam)]+lam.
+
+This basis is introduced in [OZ2015].
+
+See also
+
+character_to_frobenius_image(), eval_at_permutation_roots()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).irreducible_symmetric_group_character()
+Symmetric Functions over Rational Field in the irreducible symmetric group character basis
+>>> st = SymmetricFunctions(QQ).st()
+>>> s = SymmetricFunctions(QQ).s()
+>>> s(st([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(9)))
+s[4, 3, 2]
+>>> s(st([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(7)))
+0
+>>> s(st([Integer(3),Integer(2)]).character_to_frobenius_image(Integer(6)))
+-s[2, 2, 2]
+>>> list(SymmetricGroup(Integer(5)).character_table()[-Integer(2)])
+[4, 2, 0, 1, -1, 0, -1]
+>>> list(reversed([st([Integer(1)]).eval_at_permutation_roots(rho)
+...   for rho in Partitions(Integer(5))]))
+[4, 2, 0, 1, -1, 0, -1]
+
+jack(t='t')
+Return the entry point for the various Jack bases.
+
+INPUT:
+
+-
+t – parameter
+
+Jack symmetric functions including bases \(P\), \(Q\), \(Qp\).
+
+The parameter \(t\) must be in the base ring of parent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(FractionField(QQ['t']))
+>>> JP = Sym.jack().P(); JP
+Symmetric Functions over Fraction Field of Univariate Polynomial Ring in t over Rational Field in the Jack P basis
+>>> JQ = Sym.jack().Q(); JQ
+Symmetric Functions over Fraction Field of Univariate Polynomial Ring in t over Rational Field in the Jack Q basis
+>>> JJ = Sym.jack().J(); JJ
+Symmetric Functions over Fraction Field of Univariate Polynomial Ring in t over Rational Field in the Jack J basis
+>>> JQp = Sym.jack().Qp(); JQp
+Symmetric Functions over Fraction Field of Univariate Polynomial Ring in t over Rational Field in the Jack Qp basis
+
+kBoundedQuotient(k, t='t')
+Return the \(k\)-bounded quotient space of the ring of symmetric functions.
+
+INPUT:
+
+-
+k – positive integer
+
+The quotient of the ring of symmetric functions …
+
+See also
+
+sage.combinat.sf.k_dual.KBoundedQuotient()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> KQ = Sym.kBoundedQuotient(Integer(3)); KQ
+Traceback (most recent call last):
+...
+TypeError: unable to convert 't' to a rational
+>>> KQ = Sym.kBoundedQuotient(Integer(3),t=Integer(1)); KQ
+3-Bounded Quotient of Symmetric Functions over Rational Field with t=1
+>>> Sym = SymmetricFunctions(QQ['t'].fraction_field())
+>>> KQ = Sym.kBoundedQuotient(Integer(3)); KQ
+3-Bounded Quotient of Symmetric Functions over Fraction Field of Univariate Polynomial Ring in t over Rational Field
+
+kBoundedSubspace(k, t='t')
+Return the \(k\)-bounded subspace of the ring of symmetric functions.
+
+INPUT:
+
+-
+k – positive integer
+
+-
+t – a formal parameter; \(t=1\) yields a subring
+
+The subspace of the ring of symmetric functions spanned by \(\{ s_{\lambda}[X/(1-t)] \}_{\lambda_1\le k} = \{ s_{\lambda}^{(k)}[X,t]\}_{\lambda_1 \le k}\) over the base ring \(\QQ[t]\). When \(t=1\), this space is in fact a subalgebra of the ring of symmetric functions generated by the complete homogeneous symmetric functions \(h_i\) for \(1\le i \le k\).
+
+See also
+
+sage.combinat.sf.new_kschur.KBoundedSubspace()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> KB = Sym.kBoundedSubspace(Integer(3),Integer(1)); KB
+3-bounded Symmetric Functions over Rational Field with t=1
+
+>>> Sym = SymmetricFunctions(QQ['t'])
+>>> Sym.kBoundedSubspace(Integer(3))
+3-bounded Symmetric Functions over Univariate Polynomial Ring in t over Rational Field
+
+>>> Sym = SymmetricFunctions(QQ['z'])
+>>> z = Sym.base_ring().gens()[Integer(0)]
+>>> Sym.kBoundedSubspace(Integer(3),t=z)
+3-bounded Symmetric Functions over Univariate Polynomial Ring in z over Rational Field with t=z
+
+khomogeneous(k)
+Return the homogeneous symmetric functions in the \(k\)-bounded subspace.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> kh = Sym.khomogeneous(Integer(4))
+>>> kh[Integer(3)]*kh[Integer(4)]
+h4[4, 3]
+>>> kh[Integer(4)].lift()
+h[4]
+
+kschur(k, t='t')
+Return the \(k\)-Schur functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> ks = Sym.kschur(Integer(3),Integer(1))
+>>> ks[Integer(2)]*ks[Integer(2)]
+ks3[2, 2] + ks3[3, 1]
+>>> ks[Integer(2),Integer(1),Integer(1)].lift()
+s[2, 1, 1] + s[3, 1]
+
+>>> Sym = SymmetricFunctions(QQ['t'])
+>>> ks = Sym.kschur(Integer(3))
+>>> ks[Integer(2),Integer(2),Integer(1)].lift()
+s[2, 2, 1] + t*s[3, 2]
+
+ksplit(k, t='t')
+Return the \(k\)-split basis of the \(k\)-bounded subspace.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> ksp = Sym.ksplit(Integer(3),Integer(1))
+>>> ksp[Integer(2)]*ksp[Integer(2)]
+ksp3[2, 2] + ksp3[3, 1]
+>>> ksp[Integer(2),Integer(1),Integer(1)].lift()
+s[2, 1, 1] + s[2, 2] + s[3, 1]
+
+>>> Sym = SymmetricFunctions(QQ['t'])
+>>> ksp = Sym.ksplit(Integer(3))
+>>> ksp[Integer(2),Integer(1),Integer(1)].lift()
+s[2, 1, 1] + t*s[2, 2] + t*s[3, 1]
+
+llt(k, t='t')
+The LLT symmetric functions.
+
+INPUT:
+
+-
+k – positive integer indicating the level
+
+-
+t – a parameter (default: \(t\))
+
+LLT polynomials in \(hspin\) and \(hcospin\) bases.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> llt3 = SymmetricFunctions(QQ['t'].fraction_field()).llt(Integer(3)); llt3
+level 3 LLT polynomials over Fraction Field of Univariate
+Polynomial Ring in t over Rational Field
+>>> llt3.hspin()
+Symmetric Functions over Fraction Field of Univariate Polynomial
+Ring in t over Rational Field in the level 3 LLT spin basis
+>>> llt3.hcospin()
+Symmetric Functions over Fraction Field of Univariate Polynomial
+Ring in t over Rational Field in the level 3 LLT cospin basis
+>>> llt3.hcospin()
+Symmetric Functions over Fraction Field of Univariate Polynomial
+Ring in t over Rational Field in the level 3 LLT cospin basis
+
+m()
+alias of monomial().
+
+macdonald(q='q', t='t')
+Return the entry point for the various Macdonald bases.
+
+INPUT:
+
+-
+q, t – parameters
+
+Macdonald symmetric functions including bases \(P\), \(Q\), \(J\), \(H\), \(Ht\). This also contains the \(S\) basis which is dual to the Schur basis with respect to the \(q,t\) scalar product.
+
+The parameters \(q\) and \(t\) must be in the base_ring of parent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(FractionField(QQ['q','t']))
+>>> P = Sym.macdonald().P(); P
+Symmetric Functions over Fraction Field of Multivariate Polynomial Ring in q, t over Rational Field in the Macdonald P basis
+>>> P[Integer(2)]
+McdP[2]
+>>> Q = Sym.macdonald().Q(); Q
+Symmetric Functions over Fraction Field of Multivariate Polynomial Ring in q, t over Rational Field in the Macdonald Q basis
+>>> S = Sym.macdonald().S()
+>>> s = Sym.schur()
+>>> matrix([[S(la).scalar_qt(s(mu)) for la in Partitions(Integer(3))] for mu in Partitions(Integer(3))])
+[1 0 0]
+[0 1 0]
+[0 0 1]
+>>> H = Sym.macdonald().H()
+>>> s(H[Integer(2),Integer(2)])
+q^2*s[1, 1, 1, 1] + (q^2*t+q*t+q)*s[2, 1, 1] + (q^2*t^2+1)*s[2, 2] + (q*t^2+q*t+t)*s[3, 1] + t^2*s[4]
+
+>>> Sym = SymmetricFunctions(QQ['z','q'].fraction_field())
+>>> z, q = Sym.base_ring().gens()
+>>> Hzq = Sym.macdonald(q=z,t=q).H()
+>>> H1z = Sym.macdonald(q=Integer(1),t=z).H()
+>>> s = Sym.schur()
+>>> s(H1z([Integer(2),Integer(2)]))
+s[1, 1, 1, 1] + (2*z+1)*s[2, 1, 1] + (z^2+1)*s[2, 2] + (z^2+2*z)*s[3, 1] + z^2*s[4]
+>>> s(Hzq[Integer(2),Integer(2)])
+z^2*s[1, 1, 1, 1] + (z^2*q+z*q+z)*s[2, 1, 1] + (z^2*q^2+1)*s[2, 2] + (z*q^2+z*q+q)*s[3, 1] + q^2*s[4]
+>>> s(H1z(Hzq[Integer(2),Integer(2)]))
+z^2*s[1, 1, 1, 1] + (z^2*q+z*q+z)*s[2, 1, 1] + (z^2*q^2+1)*s[2, 2] + (z*q^2+z*q+q)*s[3, 1] + q^2*s[4]
+
+monomial()
+The monomial basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).monomial()
+Symmetric Functions over Rational Field in the monomial basis
+
+o()
+alias of orthogonal().
+
+orthogonal()
+The orthogonal basis of the symmetric functions.
+
+See also
+
+SymmetricFunctionAlgebra_orthogonal
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).orthogonal()
+Symmetric Functions over Rational Field in the orthogonal basis
+
+p()
+alias of powersum().
+
+power()
+alias of powersum().
+
+powersum()
+The power sum basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).powersum()
+Symmetric Functions over Rational Field in the powersum basis
+
+qbar(q='q')
+alias of hecke_character().
+
+register_isomorphism(morphism, only_conversion=False)
+Register an isomorphism between two bases of self, as a canonical coercion (unless the optional keyword only_conversion is set to True, in which case the isomorphism is registered as conversion only).
+
+EXAMPLES:
+
+We override the canonical coercion from the Schur basis to the powersum basis by a (stupid!) map \(s_\lambda\mapsto 2p_\lambda\).
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ['zorglub']) # make sure we are not going to screw up later tests
+>>> s = Sym.s(); p = Sym.p().dual_basis()
+>>> phi = s.module_morphism(diagonal = lambda t: Integer(2), codomain = p)
+>>> phi(s[Integer(2), Integer(1)])
+2*d_p[2, 1]
+>>> Sym.register_isomorphism(phi)
+>>> p(s[Integer(2),Integer(1)])
+2*d_p[2, 1]
+
+The map is supposed to implement the canonical isomorphism between the two bases. Otherwise, the results will be mathematically wrong, as above. Use with care!
+
+s()
+alias of schur().
+
+schur()
+The Schur basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).schur()
+Symmetric Functions over Rational Field in the Schur basis
+
+sp()
+alias of symplectic().
+
+st()
+alias of irreducible_symmetric_group_character().
+
+symplectic()
+The symplectic basis of the symmetric functions.
+
+See also
+
+SymmetricFunctionAlgebra_symplectic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).symplectic()
+Symmetric Functions over Rational Field in the symplectic basis
+
+w()
+alias of witt().
+
+witt()
+The Witt basis of the symmetric functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).witt()
+Symmetric Functions over Rational Field in the Witt basis
+
+xt()
+alias of irreducible_rook_character().
+
+zonal()
+The zonal basis of the Symmetric Functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SymmetricFunctions(QQ).zonal()
+Symmetric Functions over Rational Field in the zonal basis
+
+class sage.combinat.sf.sf.SymmetricaConversionOnBasis(t, domain, codomain)
+Bases: object
+
+Initialization of self.
+
+INPUT:
+
+-
+t – a function taking a monomial in CombinatorialFreeModule(QQ, Partitions()), and returning a (partition, coefficient) list
+
+-
+domain, codomain – parents
+
+Construct a function mapping a partition to an element of codomain.
+
+This is a temporary quick hack to wrap around the existing symmetrica conversions, without changing their specs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ['x'])
+>>> p = Sym.p(); s = Sym.s()
+>>> def t(x): (p, c), = x; return [(p, Integer(2)*c), (p.conjugate(), c)]
+>>> f = sage.combinat.sf.sf.SymmetricaConversionOnBasis(t, p, s)
+>>> f(Partition([Integer(3),Integer(1)]))
+s[2, 1, 1] + 2*s[3, 1]

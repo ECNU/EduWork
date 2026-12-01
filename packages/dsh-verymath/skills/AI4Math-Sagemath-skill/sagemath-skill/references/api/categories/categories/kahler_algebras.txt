@@ -1,0 +1,147 @@
+Kähler Algebras
+
+AUTHORS:
+
+-
+Shriya M
+
+class sage.categories.kahler_algebras.KahlerAlgebras(base, name=None)
+Bases: Category_over_base_ring
+
+The category of graded algebras satisfying the Kähler package.
+
+A finite-dimensional graded algebra \(\bigoplus_{k=1}^{r}A^k\) satisfies the Kähler package if the following properties hold:
+
+-
+Poincaré duality: There exists a perfect \(\ZZ\)-bilinear pairing given by
+
+\[\begin{split}A^k \times A^{r-k} \longrightarrow \ZZ \\ (a,b) \mapsto \deg(a \cdot b).\end{split}\]
+-
+Hard-Lefschetz Theorem: The graded algebra contains Lefschetz elements\(\omega \in A^{1}_{\RR}\) such that multiplication by \(\omega\) is an injection from \(A^k_{\RR} \longrightarrow A^{k+1}_{\RR}\) for all \(k < \frac{r}{2}\).
+
+-
+Hodge-Riemann-Minikowski Relations: Every Lefchetz element \(\omega\), define quadratic forms on \(A^{k}_{\RR}\) given by
+
+\[a \mapsto (-1)^k \deg(a \cdot \omega^{r-2k} \cdot a)\]
+This quadratic form becomes positive definite upon restriction to the kernel of the following map
+
+\[\begin{split}A^k_\RR \longrightarrow A^{r-k+1}_\RR \\ a \mapsto a \cdot \omega^{r-2k+1}.\end{split}\]
+REFERENCES:
+
+-
+[ANR2023]
+
+class ParentMethods
+Bases: object
+
+hodge_riemann_relations(k)
+Return the quadratic form for the corresponding k (\(< \frac{r}{2}\)) for the Kähler algebra, where \(r\) is the top degree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ch = matroids.Uniform(Integer(4), Integer(6)).chow_ring(QQ, False)
+>>> ch.hodge_riemann_relations(Integer(1))
+Quadratic form in 36 variables over Rational Field with coefficients:
+[ 3 -1 -1 3 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 3 ]
+[ * 3 -1 3 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 3 ]
+[ * * 3 3 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 3 ]
+[ * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * 3 -1 3 -1 3 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 ]
+[ * * * * * 3 3 -1 -1 3 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 3 ]
+[ * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * 3 3 3 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 3 ]
+[ * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * 3 -1 3 -1 -1 3 -1 -1 3 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 ]
+[ * * * * * * * * * * * 3 3 -1 3 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 ]
+[ * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * 3 3 3 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 -1 -1 -1 -1 3 ]
+[ * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * 3 3 3 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 3 ]
+[ * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * 3 -1 3 -1 -1 3 -1 -1 -1 3 -1 -1 -1 3 -1 3 ]
+[ * * * * * * * * * * * * * * * * * * * * * 3 3 -1 3 -1 -1 -1 3 -1 -1 -1 3 -1 -1 3 ]
+[ * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * 3 3 3 -1 3 -1 -1 -1 3 -1 -1 -1 3 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * 3 3 3 3 -1 -1 -1 -1 3 3 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 3 3 3 3 3 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 -1 ]
+[ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * 3 ]
+>>> ch.hodge_riemann_relations(Integer(3))
+Traceback (most recent call last):
+...
+ValueError: k must be less than r/2 < 2
+
+lefschetz_element()
+Return one Lefschetz element of the given Kähler algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> U46 = matroids.Uniform(Integer(4), Integer(6))
+>>> C = U46.chow_ring(QQ, False)
+>>> w = C.lefschetz_element(); w
+-2*A01 - 2*A02 - 2*A03 - 2*A04 - 2*A05 - 2*A12 - 2*A13 - 2*A14
+- 2*A15 - 2*A23 - 2*A24 - 2*A25 - 2*A34 - 2*A35 - 2*A45 - 6*A012
+- 6*A013 - 6*A014 - 6*A015 - 6*A023 - 6*A024 - 6*A025 - 6*A034
+- 6*A035 - 6*A045 - 6*A123 - 6*A124 - 6*A125 - 6*A134 - 6*A135
+- 6*A145 - 6*A234 - 6*A235 - 6*A245 - 6*A345 - 30*A012345
+>>> basis_deg = {}
+>>> for b in C.basis():
+...     deg = b.homogeneous_degree()
+...     if deg not in basis_deg:
+...         basis_deg[deg] = []
+...     basis_deg[deg].append(b)
+>>> m = max(basis_deg); m
+3
+>>> len(basis_deg[Integer(1)]) == len(basis_deg[Integer(2)])
+True
+>>> matrix([(w*b).to_vector() for b in basis_deg[Integer(1)]]).rank()
+36
+>>> len(basis_deg[Integer(2)])
+36
+
+poincare_pairing(a, b)
+Return the Poincaré pairing of two elements of the Kähler algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ch = matroids.catalog.Fano().chow_ring(QQ, True, 'fy')
+>>> Ba, Bb, Bc, Bd, Be, Bf, Bg, Babf, Bace, Badg, Bbcd, Bbeg, Bcfg, Bdef, Babcdefg = ch.gens()[Integer(8):]
+>>> u = ch(-Babf**Integer(2) + Bcfg**Integer(2) - Integer(8)/Integer(7)*Bc*Babcdefg + Integer(1)/Integer(2)*Bd*Babcdefg - Bf*Babcdefg - Bg*Babcdefg); u
+-Babf^2 + Bcfg^2 - 8/7*Bc*Babcdefg + 1/2*Bd*Babcdefg - Bf*Babcdefg - Bg*Babcdefg
+>>> v = ch(Bg - Integer(2)/Integer(37)*Babf + Badg + Bbeg + Bcfg + Babcdefg); v
+Bg - 2/37*Babf + Badg + Bbeg + Bcfg + Babcdefg
+>>> ch.poincare_pairing(v, u)
+3
+
+super_categories()
+Return the super categories of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.kahler_algebras import KahlerAlgebras
+
+>>> C = KahlerAlgebras(QQ); C
+Category of kahler algebras over Rational Field
+>>> sorted(C.super_categories(), key=str)
+[Category of finite dimensional graded algebras with basis over
+Rational Field]

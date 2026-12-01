@@ -1,0 +1,986 @@
+Elements of Infinite Polynomial Rings
+
+AUTHORS:
+
+-
+Simon King <simon.king@nuigalway.ie>
+
+-
+Mike Hansen <mhansen@gmail.com>
+
+An Infinite Polynomial Ring has generators \(x_\ast, y_\ast,...\), so that the variables are of the form \(x_0, x_1, x_2, ..., y_0, y_1, y_2,...,...\) (see infinite_polynomial_ring). Using the generators, we can create elements as follows:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> a = x[Integer(3)]
+>>> b = y[Integer(4)]
+>>> a
+x_3
+>>> b
+y_4
+>>> c = a*b + a**Integer(3) - Integer(2)*b**Integer(4)
+>>> c
+x_3^3 + x_3*y_4 - 2*y_4^4
+
+Any Infinite Polynomial Ring X is equipped with a monomial ordering. We only consider monomial orderings in which:
+
+X.gen(i)[m]>X.gen(j)[n]\(\iff\)i<j, or i==j and m>n
+
+Under this restriction, the monomial ordering can be lexicographic (default), degree lexicographic, or degree reverse lexicographic. Here, the ordering is lexicographic, and elements can be compared as usual:
+
+Python
+>>> from sage.all import *
+>>> X._order
+'lex'
+>>> a > b
+True
+
+Note that, when a method is called that is not directly implemented for ‘InfinitePolynomial’, it is tried to call this method for the underlying classical polynomial. This holds, e.g., when applying the latex function:
+
+Python
+>>> from sage.all import *
+>>> latex(c)
+x_{3}^{3} + x_{3} y_{4} - 2 y_{4}^{4}
+
+There is a permutation action on Infinite Polynomial Rings by permuting the indices of the variables:
+
+Python
+>>> from sage.all import *
+>>> P = Permutation(((Integer(4),Integer(5)),(Integer(2),Integer(3))))
+>>> c**P
+x_2^3 + x_2*y_5 - 2*y_5^4
+
+Note that P(0)==0, and thus variables of index zero are invariant under the permutation action. More generally, if P is any callable object that accepts nonnegative integers as input and returns nonnegative integers, then c^P means to apply P to the variable indices occurring in c.
+
+If you want to substitute variables you can use the standard polynomial methods, such as subs():
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = x[Integer(1)] + x[Integer(1)]*x[Integer(2)]*x[Integer(3)]
+>>> f.subs({x[Integer(1)]: x[Integer(0)]})
+x_3*x_2*x_0 + x_0
+>>> g = x[Integer(0)] + x[Integer(1)] + y[Integer(0)]
+>>> g.subs({x[Integer(0)]: y[Integer(0)]})
+x_1 + 2*y_0
+
+class sage.rings.polynomial.infinite_polynomial_element.InfinitePolynomial(A, p)
+Bases: CommutativePolynomial
+
+Create an element of a Polynomial Ring with a Countably Infinite Number of Variables.
+
+Usually, an InfinitePolynomial is obtained by using the generators of an Infinite Polynomial Ring (see infinite_polynomial_ring) or by conversion.
+
+INPUT:
+
+-
+A – an Infinite Polynomial Ring
+
+-
+p – a classical polynomial that can be interpreted in A
+
+ASSUMPTIONS:
+
+In the dense implementation, it must be ensured that the argument p coerces into A._P by a name preserving conversion map.
+
+In the sparse implementation, in the direct construction of an infinite polynomial, it is not tested whether the argument p makes sense in A.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.infinite_polynomial_element import InfinitePolynomial
+>>> X = InfinitePolynomialRing(ZZ, names=('alpha',)); (alpha,) = X._first_ngens(1)
+>>> P = ZZ['alpha_1, alpha_2']; (alpha_1, alpha_2,) = P._first_ngens(2)
+
+Currently, P and X._P (the underlying polynomial ring of X) both have two variables:
+
+Python
+>>> from sage.all import *
+>>> X._P
+Multivariate Polynomial Ring in alpha_1, alpha_0 over Integer Ring
+
+By default, a coercion from P to X._P would not be name preserving. However, this is taken care for; a name preserving conversion is impossible, and by consequence an error is raised:
+
+Python
+>>> from sage.all import *
+>>> InfinitePolynomial(X, (alpha_1+alpha_2)**Integer(2))
+Traceback (most recent call last):
+...
+TypeError: Could not find a mapping of the passed element to this ring.
+
+When extending the underlying polynomial ring, the construction of an infinite polynomial works:
+
+Python
+>>> from sage.all import *
+>>> alpha[Integer(2)]
+alpha_2
+>>> InfinitePolynomial(X, (alpha_1+alpha_2)**Integer(2))
+alpha_2^2 + 2*alpha_2*alpha_1 + alpha_1^2
+
+In the sparse implementation, it is not checked whether the polynomial really belongs to the parent, and when it does not, the results may be unexpected due to coercions:
+
+Python
+>>> from sage.all import *
+>>> Y = InfinitePolynomialRing(GF(Integer(2)), implementation='sparse', names=('alpha', 'beta',)); (alpha, beta,) = Y._first_ngens(2)
+>>> a = (alpha_1+alpha_2)**Integer(2)
+>>> InfinitePolynomial(Y, a)
+alpha_0^2 + beta_0^2
+
+However, it is checked when doing a conversion:
+
+Python
+>>> from sage.all import *
+>>> Y(a)
+alpha_2^2 + alpha_1^2
+
+constant_coefficient()
+Return the constant coefficient of this multivariate polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = Integer(3)*x[Integer(3)]**Integer(2) - Integer(2)*x[Integer(2)]*y[Integer(2)] + Integer(5)
+>>> f.constant_coefficient()
+5
+>>> f = Integer(3)*x[Integer(3)]**Integer(2)
+>>> f.constant_coefficient()
+0
+
+degree(x=None, std_grading=False)
+Return the degree of self in x, where x must be one of the generators for the parent of self.
+
+INPUT:
+
+-
+x – a generator of the parent of self. If x is not specified (or is None), return the total degree, which is the maximum degree of any monomial. Note that a weighted term ordering alters the grading of the generators of the ring; see the tests below. To avoid this behavior, set the optional argument std_grading=True.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p = x[Integer(3)]*x[Integer(2)]**Integer(2)*y[Integer(5)]**Integer(3) + Integer(1)
+>>> p.degree()
+6
+>>> p.degree(y[Integer(5)])
+3
+>>> p.degree(y[Integer(3)])
+0
+
+degrees()
+Return an index element corresponding to the maximal degree of each variable in this polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Z = InfinitePolynomialRing(QQ, names=('z',)); (z,) = Z._first_ngens(1)
+>>> f = Integer(2)*z[Integer(2)]*z[Integer(3)] + Integer(3)*z[Integer(1)]**Integer(2)*z[Integer(5)]**Integer(4)
+>>> f.degrees()
+{B[1]: 2, B[2]: 1, B[3]: 1, B[5]: 4}
+
+>>> X = InfinitePolynomialRing(QQ, implementation="sparse", names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> g = Integer(2)*x[Integer(0)]*x[Integer(2)] + Integer(3)*x[Integer(1)]**Integer(2)*y[Integer(1)]**Integer(4)
+>>> g.degrees()
+{B[(0, 0)]: 1, B[(0, 1)]: 2, B[(0, 2)]: 1, B[(1, 1)]: 4}
+
+denominator()
+Return a denominator of self.
+
+First, the lcm of the denominators of the entries of self is computed and returned. If this computation fails, the unit of the parent of self is returned.
+
+Note that some subclasses may implement their own denominator function.
+
+Warning
+
+This is not the denominator of the rational function defined by self, which would always be 1 since self is a polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> p = Integer(2)/Integer(3)*x[Integer(1)] + Integer(4)/Integer(9)*x[Integer(2)] - Integer(2)*x[Integer(1)]*x[Integer(3)]
+>>> d = p.denominator(); d
+9
+
+exponents()
+Return the exponents of the monomials appearing in this polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Z = InfinitePolynomialRing(QQ, names=('z',)); (z,) = Z._first_ngens(1)
+>>> f = Integer(2)*z[Integer(2)]*z[Integer(3)] + Integer(3)*z[Integer(1)]**Integer(2)*z[Integer(5)]
+>>> f.exponents()
+[2*B[1] + B[5], B[2] + B[3]]
+
+>>> X = InfinitePolynomialRing(QQ, implementation="sparse", names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> g = Integer(2)*x[Integer(0)]*x[Integer(2)] + Integer(3)*x[Integer(1)]**Integer(2)*y[Integer(1)]
+>>> g.exponents()  # random
+[B[(0, 0)] + B[(0, 2)], 2*B[(0, 1)] + B[(1, 1)]]
+
+factor(proof=None)
+Return the factorization of this polynomial.
+
+INPUT:
+
+-
+proof – ignored
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQbar, names=('x',)); (x,) = R._first_ngens(1)
+>>> factor(x[Integer(3)]**Integer(2) - x[Integer(1)]**Integer(2))
+(x_3 - x_1) * (x_3 + x_1)
+
+footprint()
+Leading exponents sorted by index and generator.
+
+OUTPUT: D; dictionary whose keys are the occurring variable indices
+
+D[s] is a list [i_1,...,i_n], where i_j gives the exponent of self.parent().gen(j)[s] in the leading term of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = x[Integer(30)]*y[Integer(1)]**Integer(3)*x[Integer(1)]**Integer(2) + Integer(2)*x[Integer(10)]*y[Integer(30)]
+>>> sorted(p.footprint().items())
+[(1, [2, 3]), (30, [1, 0])]
+
+is_constant()
+Return True if self is a constant and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQbar, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(3)*x[Integer(3)]**Integer(2) - Integer(2)*x[Integer(1)] + Integer(5)
+>>> f.is_constant()
+False
+>>> g = Integer(10)*f**Integer(0)
+>>> g.is_constant()
+True
+
+is_monomial()
+Return whether self is a monomial.
+
+A monomial is a product of generators with coefficient 1. Use is_term() to allow an arbitrary coefficient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p = Integer(2)*x[Integer(2)]*y[Integer(2)]
+>>> p.is_monomial()
+False
+>>> (p/Integer(2)).is_monomial()
+True
+
+is_nilpotent()
+Return True if self is nilpotent, i.e., some power of self is 0.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQbar, names=('x',)); (x,) = R._first_ngens(1)# needs sage.rings.number_field
+>>> (x[Integer(0)] + x[Integer(1)]).is_nilpotent()                                          # needs sage.rings.number_field
+False
+>>> R(Integer(0)).is_nilpotent()                                                   # needs sage.rings.number_field
+True
+>>> _ = InfinitePolynomialRing(Zmod(Integer(4)), names=('x',)); (x,) = _._first_ngens(1)
+>>> (Integer(2)*x[Integer(0)]).is_nilpotent()
+True
+>>> (Integer(2)+x[Integer(4)]*x[Integer(7)]).is_nilpotent()
+False
+>>> _ = InfinitePolynomialRing(Zmod(Integer(100)), names=('y',)); (y,) = _._first_ngens(1)
+>>> (Integer(5)+Integer(2)*y[Integer(0)] + Integer(10)*(y[Integer(0)]**Integer(2)+y[Integer(1)]**Integer(2))).is_nilpotent()
+False
+>>> (Integer(10)*y[Integer(2)] + Integer(20)*y[Integer(5)] - Integer(30)*y[Integer(2)]*y[Integer(5)] + Integer(70)*(y[Integer(2)]**Integer(2)+y[Integer(5)]**Integer(2))).is_nilpotent()
+True
+
+is_term()
+Return whether self is a term.
+
+A term is a product of generators times a non-zero element of the base ring. Use is_monomial() to check whether the element is a term with coefficient 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> p = Integer(2)*x[Integer(2)]*y[Integer(2)] + Integer(5)
+>>> p.is_term()
+False
+>>> (p-Integer(5)).is_term()
+True
+
+is_unit()
+Answer whether self is a unit.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R1 = InfinitePolynomialRing(ZZ, names=('x', 'y',)); (x, y,) = R1._first_ngens(2)
+>>> R2 = InfinitePolynomialRing(QQ, names=('a', 'b',)); (a, b,) = R2._first_ngens(2)
+>>> (Integer(1) + x[Integer(2)]).is_unit()
+False
+>>> R1(Integer(1)).is_unit()
+True
+>>> R1(Integer(2)).is_unit()
+False
+>>> R2(Integer(2)).is_unit()
+True
+>>> (Integer(1) + a[Integer(2)]).is_unit()
+False
+
+Check that Issue #22454 is fixed:
+
+Python
+>>> from sage.all import *
+>>> _ = InfinitePolynomialRing(Zmod(Integer(4)), names=('x',)); (x,) = _._first_ngens(1)
+>>> (Integer(1) + Integer(2)*x[Integer(0)]).is_unit()
+True
+>>> (x[Integer(0)]*x[Integer(1)]).is_unit()
+False
+>>> _ = InfinitePolynomialRing(Zmod(Integer(900)), names=('x',)); (x,) = _._first_ngens(1)
+>>> (Integer(7)+Integer(150)*x[Integer(0)] + Integer(30)*x[Integer(1)] + Integer(120)*x[Integer(1)]*x[Integer(100)]).is_unit()
+True
+
+lc()
+The coefficient of the leading term of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = Integer(2)*x[Integer(10)]*y[Integer(30)] + Integer(3)*x[Integer(10)]*y[Integer(1)]**Integer(3)*x[Integer(1)]**Integer(2)
+>>> p.lc()
+3
+
+lm()
+The leading monomial of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = Integer(2)*x[Integer(10)]*y[Integer(30)] + x[Integer(10)]*y[Integer(1)]**Integer(3)*x[Integer(1)]**Integer(2)
+>>> p.lm()
+x_10*x_1^2*y_1^3
+
+lt()
+The leading term (= product of coefficient and monomial) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = Integer(2)*x[Integer(10)]*y[Integer(30)] + Integer(3)*x[Integer(10)]*y[Integer(1)]**Integer(3)*x[Integer(1)]**Integer(2)
+>>> p.lt()
+3*x_10*x_1^2*y_1^3
+
+max_index()
+Return the maximal index of a variable occurring in self, or -1 if self is scalar.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = x[Integer(1)]**Integer(2) + y[Integer(2)]**Integer(2) + x[Integer(1)]*x[Integer(2)]*y[Integer(3)] + x[Integer(1)]*y[Integer(4)]
+>>> p.max_index()
+4
+>>> x[Integer(0)].max_index()
+0
+>>> X(Integer(10)).max_index()
+-1
+
+monomial_coefficients(copy=None)
+Return underlying dictionary with keys the exponents and values the coefficients of this polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Z = InfinitePolynomialRing(QQ, names=('z',)); (z,) = Z._first_ngens(1)
+>>> f = Integer(2)*z[Integer(2)]*z[Integer(3)] + Integer(3)*z[Integer(1)]**Integer(2)*z[Integer(5)]
+>>> f.monomial_coefficients()
+{2*B[1] + B[5]: 3, B[2] + B[3]: 2}
+
+>>> X = InfinitePolynomialRing(QQ, implementation="sparse", names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> g = Integer(2)*x[Integer(0)]*x[Integer(2)] + Integer(3)*x[Integer(1)]**Integer(2)*y[Integer(1)]
+>>> g.monomial_coefficients()
+{B[(0, 0)] + B[(0, 2)]: 2, 2*B[(0, 1)] + B[(1, 1)]: 3}
+
+monomials()
+Return the list of monomials in self.
+
+The returned list is decreasingly ordered by the term ordering of self.parent().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> p = x[Integer(1)]**Integer(3) + x[Integer(2)] - Integer(2)*x[Integer(1)]*x[Integer(3)]
+>>> p.monomials()
+[x_3*x_1, x_2, x_1^3]
+
+>>> X = InfinitePolynomialRing(QQ, order='deglex', names=('x',)); (x,) = X._first_ngens(1)
+>>> p = x[Integer(1)]**Integer(3) + x[Integer(2)] - Integer(2)*x[Integer(1)]*x[Integer(3)]
+>>> p.monomials()
+[x_1^3, x_3*x_1, x_2]
+
+numerator()
+Return a numerator of self, computed as self*self.denominator().
+
+Warning
+
+This is not the numerator of the rational function defined by self, which would always be self since it is a polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> p = Integer(2)/Integer(3)*x[Integer(1)] + Integer(4)/Integer(9)*x[Integer(2)] - Integer(2)*x[Integer(1)]*x[Integer(3)]
+>>> num = p.numerator(); num
+-18*x_3*x_1 + 4*x_2 + 6*x_1
+
+polynomial()
+Return the underlying polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(GF(Integer(7)), names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = x[Integer(2)]*y[Integer(1)] + Integer(3)*y[Integer(0)]
+>>> p
+x_2*y_1 + 3*y_0
+>>> p.polynomial()
+x_2*y_1 + 3*y_0
+>>> p.polynomial().parent()
+Multivariate Polynomial Ring in x_2, x_1, x_0, y_2, y_1, y_0
+ over Finite Field of size 7
+>>> p.parent()
+Infinite polynomial ring in x, y over Finite Field of size 7
+
+reduce(I, tailreduce=False, report=None)
+Symmetrical reduction of self with respect to a symmetric ideal (or list of Infinite Polynomials).
+
+INPUT:
+
+-
+I – a SymmetricIdeal or a list of Infinite Polynomials
+
+-
+tailreduce – boolean (default: False); tail reduction is performed if this parameter is True.
+
+-
+report – object (default: None); if not None, some information on the progress of computation is printed, since reduction of huge polynomials may take a long time
+
+OUTPUT: symmetrical reduction of self with respect to I, possibly with tail reduction
+
+THEORY:
+
+Reducing an element \(p\) of an Infinite Polynomial Ring \(X\) by some other element \(q\) means the following:
+
+-
+Let \(M\) and \(N\) be the leading terms of \(p\) and \(q\).
+
+-
+Test whether there is a permutation \(P\) that does not does not diminish the variable indices occurring in \(N\) and preserves their order, so that there is some term \(T\in X\) with \(TN^P = M\). If there is no such permutation, return \(p\)
+
+-
+Replace \(p\) by \(p-T q^P\) and continue with step 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = y[Integer(1)]**Integer(2)*y[Integer(3)] + y[Integer(2)]*x[Integer(3)]**Integer(3)
+>>> p.reduce([y[Integer(2)]*x[Integer(1)]**Integer(2)])
+x_3^3*y_2 + y_3*y_1^2
+
+The preceding is correct: If a permutation turns y[2]*x[1]^2 into a factor of the leading monomial y[2]*x[3]^3 of p, then it interchanges the variable indices 1 and 2; this is not allowed in a symmetric reduction. However, reduction by y[1]*x[2]^2 works, since one can change variable index 1 into 2 and 2 into 3:
+
+Python
+>>> from sage.all import *
+>>> p.reduce([y[Integer(1)]*x[Integer(2)]**Integer(2)])                                               # needs sage.libs.singular
+y_3*y_1^2
+
+The next example shows that tail reduction is not done, unless it is explicitly advised. The input can also be a Symmetric Ideal:
+
+Python
+>>> from sage.all import *
+>>> I = (y[Integer(3)])*X
+>>> p.reduce(I)
+x_3^3*y_2 + y_3*y_1^2
+>>> p.reduce(I, tailreduce=True)                                          # needs sage.libs.singular
+x_3^3*y_2
+
+Last, we demonstrate the report option:
+
+Python
+>>> from sage.all import *
+>>> p = x[Integer(1)]**Integer(2) + y[Integer(2)]**Integer(2) + x[Integer(1)]*x[Integer(2)]*y[Integer(3)] + x[Integer(1)]*y[Integer(4)]
+>>> p.reduce(I, tailreduce=True, report=True)                             # needs sage.libs.singular
+:T[2]:>
+>
+x_1^2 + y_2^2
+
+The output ‘:’ means that there was one reduction of the leading monomial. ‘T[2]’ means that a tail reduction was performed on a polynomial with two terms. At ‘>’, one round of the reduction process is finished (there could only be several non-trivial rounds if \(I\) was generated by more than one polynomial).
+
+ring()
+The ring which self belongs to.
+
+This is the same as self.parent().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(ZZ, implementation='sparse', names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = x[Integer(100)]*y[Integer(1)]**Integer(3)*x[Integer(1)]**Integer(2) + Integer(2)*x[Integer(10)]*y[Integer(30)]
+>>> p.ring()
+Infinite polynomial ring in x, y over Integer Ring
+
+squeezed()
+Reduce the variable indices occurring in self.
+
+OUTPUT:
+
+Apply a permutation to self that does not change the order of the variable indices of self but squeezes them into the range 1,2,…
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, implementation='sparse', names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = x[Integer(1)]*y[Integer(100)] + x[Integer(50)]*y[Integer(1000)]
+>>> p.squeezed()
+x_2*y_4 + x_1*y_3
+
+stretch(k)
+Stretch self by a given factor.
+
+INPUT:
+
+-
+k – integer
+
+OUTPUT: replace \(v_n\) with \(v_{n\cdot k}\) for all generators \(v_\ast\) occurring in self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> a = x[Integer(0)] + x[Integer(1)] + x[Integer(2)]
+>>> a.stretch(Integer(2))
+x_4 + x_2 + x_0
+
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> a = x[Integer(0)] + x[Integer(1)] + y[Integer(0)]*y[Integer(1)]; a
+x_1 + x_0 + y_1*y_0
+>>> a.stretch(Integer(2))
+x_2 + x_0 + y_2*y_0
+
+subs(fixed=None, **kwargs)
+Substitute variables in self.
+
+INPUT:
+
+-
+fixed – (optional) dict with {variable:value} pairs
+
+-
+**kwargs – named parameters
+
+OUTPUT: the resulting substitution
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = x[Integer(1)] + x[Integer(1)]*x[Integer(2)]*x[Integer(3)]
+
+Passing fixed={x[1]:x[0]}. Note that the keys may be given using the generators of the infinite polynomial ring or as a string:
+
+Python
+>>> from sage.all import *
+>>> f.subs({x[Integer(1)]: x[Integer(0)]})
+x_3*x_2*x_0 + x_0
+>>> f.subs({'x_1': x[Integer(0)]})
+x_3*x_2*x_0 + x_0
+
+Passing the variables as names parameters:
+
+Python
+>>> from sage.all import *
+>>> f.subs(x_1=y[Integer(1)])
+x_3*x_2*y_1 + y_1
+>>> f.subs(x_1=y[Integer(1)], x_2=Integer(2))
+2*x_3*y_1 + y_1
+
+The substitution returns the original polynomial if you try to substitute a variable not present:
+
+Python
+>>> from sage.all import *
+>>> g = x[Integer(0)] + x[Integer(1)]
+>>> g.subs({y[Integer(0)]: x[Integer(0)]})
+x_1 + x_0
+
+The substitution can also handle matrices:
+
+Python
+>>> from sage.all import *
+>>> M = matrix([[Integer(1),Integer(0)], [Integer(0),Integer(2)]])
+>>> N = matrix([[Integer(0),Integer(3)], [Integer(4),Integer(0)]])
+>>> g = x[Integer(0)]**Integer(2) + Integer(3)*x[Integer(1)]
+>>> g.subs({'x_0': M})
+[3*x_1 + 1         0]
+[        0 3*x_1 + 4]
+>>> g.subs({x[Integer(0)]: M, x[Integer(1)]: N})
+[ 1  9]
+[12  4]
+
+If you pass both fixed and kwargs, any conflicts will defer to fixed:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> f = x[Integer(0)]
+>>> f.subs({x[Integer(0)]: Integer(1)})
+1
+>>> f.subs(x_0=Integer(5))
+5
+>>> f.subs({x[Integer(0)]: Integer(1)}, x_0=Integer(5))
+1
+
+symmetric_cancellation_order(other)
+Comparison of leading terms by Symmetric Cancellation Order, \(<_{sc}\).
+
+INPUT:
+
+-
+self, other – two Infinite Polynomials
+
+ASSUMPTION:
+
+Both Infinite Polynomials are nonzero.
+
+OUTPUT:
+
+(c,sigma,w), where
+
+-
+c = -1,0,1, or None if the leading monomial of self is smaller, equal, greater, or incomparable with respect to other in the monomial ordering of the Infinite Polynomial Ring
+
+-
+sigma is a permutation witnessing self\(<_{sc}\)other (resp. self\(>_{sc}\)other) or is 1 if self.lm()==other.lm()
+
+-
+w is 1 or is a term so that w*self.lt()^sigma==other.lt() if \(c\le 0\), and w*other.lt()^sigma==self.lt() if \(c=1\)
+
+THEORY:
+
+If the Symmetric Cancellation Order is a well-quasi-ordering then computation of Groebner bases always terminates. This is the case, e.g., if the monomial order is lexicographic. For that reason, lexicographic order is our default order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> (x[Integer(2)]*x[Integer(1)]).symmetric_cancellation_order(x[Integer(2)]**Integer(2))
+(None, 1, 1)
+>>> (x[Integer(2)]*x[Integer(1)]).symmetric_cancellation_order(x[Integer(2)]*x[Integer(3)]*y[Integer(1)])
+(-1, [2, 3, 1], y_1)
+>>> (x[Integer(2)]*x[Integer(1)]*y[Integer(1)]).symmetric_cancellation_order(x[Integer(2)]*x[Integer(3)]*y[Integer(1)])
+(None, 1, 1)
+>>> (x[Integer(2)]*x[Integer(1)]*y[Integer(1)]).symmetric_cancellation_order(x[Integer(2)]*x[Integer(3)]*y[Integer(2)])
+(-1, [2, 3, 1], 1)
+
+tail()
+The tail of self (this is self minus its leading term).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> p = Integer(2)*x[Integer(10)]*y[Integer(30)] + Integer(3)*x[Integer(10)]*y[Integer(1)]**Integer(3)*x[Integer(1)]**Integer(2)
+>>> p.tail()
+2*x_10*y_30
+
+variables()
+Return the variables occurring in self (tuple of elements of some polynomial ring).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> p = x[Integer(1)] + x[Integer(2)] - Integer(2)*x[Integer(1)]*x[Integer(3)]
+>>> p.variables()
+(x_3, x_2, x_1)
+>>> x[Integer(1)].variables()
+(x_1,)
+>>> X(Integer(1)).variables()
+()
+
+class sage.rings.polynomial.infinite_polynomial_element.InfinitePolynomial_dense(A, p)
+Bases: InfinitePolynomial
+
+Element of a dense Polynomial Ring with a Countably Infinite Number of Variables.
+
+INPUT:
+
+-
+A – an Infinite Polynomial Ring in dense implementation
+
+-
+p – a classical polynomial that can be interpreted in A
+
+Of course, one should not directly invoke this class, but rather construct elements of A in the usual way.
+
+coefficient(monomial)
+Return the coefficient of a monomial in self.
+
+INPUT:
+
+-
+a monomial (element of the parent of self) or
+
+-
+a dictionary that describes a monomial (the keys are variables of the parent of self, the values are the corresponding exponents)
+
+EXAMPLES:
+
+We can get the coefficient in front of monomials:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> a = Integer(2)*x[Integer(0)]*x[Integer(1)] + x[Integer(1)] + x[Integer(2)]
+>>> a.coefficient(x[Integer(0)])
+2*x_1
+>>> a.coefficient(x[Integer(1)])
+2*x_0 + 1
+>>> a.coefficient(x[Integer(2)])
+1
+>>> a.coefficient(x[Integer(0)]*x[Integer(1)])
+2
+
+We can also pass in a dictionary:
+
+Python
+>>> from sage.all import *
+>>> a.coefficient({x[Integer(0)]:Integer(1), x[Integer(1)]:Integer(1)})
+2
+
+gcd(x)
+Compute the greatest common divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> p1 = x[Integer(0)] + x[Integer(1)]**Integer(2)
+>>> gcd(p1, p1 + Integer(3))
+1
+>>> gcd(p1, p1) == p1
+True
+
+monomial_coefficient(mon)
+Return the base ring element that is the coefficient of mon in self.
+
+This function contrasts with the function coefficient(), which returns the coefficient of a monomial viewing this polynomial in a polynomial ring over a base ring having fewer variables.
+
+INPUT:
+
+-
+mon – a monomial in the parent of self
+
+OUTPUT: coefficient in base ring
+
+See also
+
+For coefficients in a base ring of fewer variables, look at coefficient().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, names=('x',)); (x,) = X._first_ngens(1)
+>>> f = Integer(2)*x[Integer(0)]*x[Integer(2)] + Integer(3)*x[Integer(1)]**Integer(2)
+>>> c = f.monomial_coefficient(x[Integer(1)]**Integer(2)); c
+3
+>>> c.parent()
+Rational Field
+
+>>> c = f.coefficient(x[Integer(2)]); c
+2*x_0
+>>> c.parent()
+Infinite polynomial ring in x over Rational Field
+
+quo_rem(x)
+Return quotient and remainder.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> p = Integer(1) + Integer(3)*x[Integer(0)]*x[Integer(1)] + Integer(2)*x[Integer(2)]
+>>> q = x[Integer(0)] - Integer(1)
+>>> p.quo_rem(q)
+(3*x_1, 2*x_2 + 3*x_1 + 1)
+
+class sage.rings.polynomial.infinite_polynomial_element.InfinitePolynomial_sparse(A, p)
+Bases: InfinitePolynomial
+
+Element of a sparse Polynomial Ring with a Countably Infinite Number of Variables.
+
+INPUT:
+
+-
+A – an Infinite Polynomial Ring in sparse implementation
+
+-
+p – a classical polynomial that can be interpreted in A
+
+Of course, one should not directly invoke this class, but rather construct elements of A in the usual way.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = QQ['a']; (a,) = A._first_ngens(1)
+>>> B = InfinitePolynomialRing(A, implementation='sparse', names=('b', 'c',)); (b, c,) = B._first_ngens(2)
+>>> p = a*b[Integer(100)] + Integer(1)/Integer(2)*c[Integer(4)]
+>>> p
+a*b_100 + 1/2*c_4
+>>> p.parent()
+Infinite polynomial ring in b, c
+ over Univariate Polynomial Ring in a over Rational Field
+>>> p.polynomial().parent()
+Multivariate Polynomial Ring in b_100, b_0, c_4, c_0
+ over Univariate Polynomial Ring in a over Rational Field
+
+coefficient(x)
+Return the coefficient of a monomial in self.
+
+INPUT:
+
+-
+a monomial (element of the parent of self) or
+
+-
+a dictionary that describes a monomial (the keys are variables of the parent of self, the values are the corresponding exponents)
+
+EXAMPLES:
+
+We can get the coefficient in front of monomials:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, implementation="sparse", names=('x',)); (x,) = X._first_ngens(1)
+>>> a = Integer(2)*x[Integer(0)]*x[Integer(1)] + x[Integer(1)] + x[Integer(2)]
+>>> a.coefficient(x[Integer(0)])
+2*x_1
+>>> a.coefficient(x[Integer(1)])
+2*x_0 + 1
+>>> a.coefficient(x[Integer(2)])
+1
+>>> a.coefficient(x[Integer(0)]*x[Integer(1)])
+2
+
+We can also pass in a dictionary:
+
+Python
+>>> from sage.all import *
+>>> a.coefficient({x[Integer(0)]:Integer(1), x[Integer(1)]:Integer(1)})
+2
+
+gcd(x)
+Compute the greatest common divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, implementation="sparse", names=('x',)); (x,) = R._first_ngens(1)
+>>> p1 = x[Integer(0)] + x[Integer(1)]**Integer(2)
+>>> gcd(p1, p1 + Integer(3))
+1
+>>> gcd(p1, p1) == p1
+True
+
+monomial_coefficient(mon)
+Return the base ring element that is the coefficient of mon in self.
+
+This function contrasts with the function coefficient(), which returns the coefficient of a monomial viewing this polynomial in a polynomial ring over a base ring having fewer variables.
+
+INPUT:
+
+-
+mon – a monomial in the parent of self
+
+OUTPUT: coefficient in base ring
+
+See also
+
+For coefficients in a base ring of fewer variables, look at coefficient().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> X = InfinitePolynomialRing(QQ, implementation="sparse", names=('x',)); (x,) = X._first_ngens(1)
+>>> f = Integer(2)*x[Integer(0)]*x[Integer(2)] + Integer(3)*x[Integer(1)]**Integer(2)
+>>> c = f.monomial_coefficient(x[Integer(1)]**Integer(2)); c
+3
+>>> c.parent()
+Rational Field
+
+>>> c = f.coefficient(x[Integer(2)]); c
+2*x_0
+>>> c.parent()
+Infinite polynomial ring in x over Rational Field
+
+quo_rem(x)
+Return quotient and remainder.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, implementation="sparse", names=('x',)); (x,) = R._first_ngens(1)
+>>> p = Integer(1) + Integer(3)*x[Integer(0)]*x[Integer(1)] + Integer(2)*x[Integer(2)]
+>>> q = x[Integer(0)] - Integer(1)
+>>> p.quo_rem(q)
+(3*x_1, 2*x_2 + 3*x_1 + 1)

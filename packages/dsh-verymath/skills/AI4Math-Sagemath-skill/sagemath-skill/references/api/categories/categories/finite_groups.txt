@@ -1,0 +1,158 @@
+Finite groups
+
+class sage.categories.finite_groups.FiniteGroups(base_category)
+Bases: CategoryWithAxiom_singleton
+
+The category of finite (multiplicative) groups.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = FiniteGroups(); C
+Category of finite groups
+>>> C.super_categories()
+[Category of finite monoids, Category of groups]
+>>> C.example()
+General Linear Group of degree 2 over Finite Field of size 3
+
+class Algebras(category, *args)
+Bases: AlgebrasCategory
+
+class ParentMethods
+Bases: object
+
+extra_super_categories()
+Implement Maschke’s theorem.
+
+In characteristic 0 all finite group algebras are semisimple.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FiniteGroups().Algebras(QQ).is_subcategory(Algebras(QQ).Semisimple())
+True
+>>> FiniteGroups().Algebras(FiniteField(Integer(7))).is_subcategory(Algebras(FiniteField(Integer(7))).Semisimple())
+False
+>>> FiniteGroups().Algebras(ZZ).is_subcategory(Algebras(ZZ).Semisimple())
+False
+>>> FiniteGroups().Algebras(Fields()).is_subcategory(Algebras(Fields()).Semisimple())
+False
+
+>>> Cat = CommutativeAdditiveGroups().Finite()
+>>> Cat.Algebras(QQ).is_subcategory(Algebras(QQ).Semisimple())
+True
+>>> Cat.Algebras(GF(Integer(7))).is_subcategory(Algebras(GF(Integer(7))).Semisimple())
+False
+>>> Cat.Algebras(ZZ).is_subcategory(Algebras(ZZ).Semisimple())
+False
+>>> Cat.Algebras(Fields()).is_subcategory(Algebras(Fields()).Semisimple())
+False
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+cardinality()
+Return the cardinality of self, as per EnumeratedSets.ParentMethods.cardinality().
+
+This default implementation calls order() if available, and otherwise resorts to _cardinality_from_iterator(). This is for backward compatibility only. Finite groups should override this method instead of order().
+
+EXAMPLES:
+
+We need to use a finite group which uses this default implementation of cardinality:
+
+Python
+>>> from sage.all import *
+>>> G = groups.misc.SemimonomialTransformation(GF(Integer(5)), Integer(3)); G           # needs sage.rings.number_field
+Semimonomial transformation group over Finite Field of size 5 of degree 3
+>>> G.cardinality.__module__                                          # needs sage.rings.number_field
+'sage.categories.finite_groups'
+>>> G.cardinality()                                                   # needs sage.rings.number_field
+384
+
+cayley_graph_disabled(connecting_set=None)
+AUTHORS:
+
+-
+Bobby Moretti (2007-08-10)
+
+-
+Robert Miller (2008-05-01): editing
+
+conjugacy_classes()
+Return a list with all the conjugacy classes of the group.
+
+This will eventually be a fall-back method for groups not defined over GAP. Right now, it just raises a NotImplementedError, until we include a non-GAP way of listing the conjugacy classes representatives.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.group import FiniteGroup
+>>> G = FiniteGroup()
+>>> G.conjugacy_classes()
+Traceback (most recent call last):
+...
+NotImplementedError: Listing the conjugacy classes for group <sage.groups.group.FiniteGroup object at ...> is not implemented
+
+conjugacy_classes_representatives()
+Return a list of the conjugacy classes representatives of the group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = SymmetricGroup(Integer(3))
+>>> G.conjugacy_classes_representatives()                             # needs sage.combinat
+[(), (1,2), (1,2,3)]
+
+monoid_generators()
+Return monoid generators for self.
+
+For finite groups, the group generators are also monoid generators. Hence, this default implementation calls group_generators().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AlternatingGroup(Integer(4))
+>>> A.monoid_generators()
+Family ((1,2,3), (2,3,4))
+
+semigroup_generators()
+Return semigroup generators for self.
+
+For finite groups, the group generators are also semigroup generators. Hence, this default implementation calls group_generators().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AlternatingGroup(Integer(4))
+>>> A.semigroup_generators()
+Family ((1,2,3), (2,3,4))
+
+some_elements()
+Return some elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AlternatingGroup(Integer(4))
+>>> A.some_elements()
+Family ((1,2,3), (2,3,4))
+
+example()
+Return an example of finite group, as per Category.example().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = FiniteGroups().example(); G
+General Linear Group of degree 2 over Finite Field of size 3

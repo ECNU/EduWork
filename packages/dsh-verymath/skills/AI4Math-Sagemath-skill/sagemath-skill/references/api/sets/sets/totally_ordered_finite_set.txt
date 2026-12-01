@@ -1,0 +1,140 @@
+Totally Ordered Finite Sets
+
+AUTHORS:
+
+-
+Stepan Starosta (2012): Initial version
+
+class sage.sets.totally_ordered_finite_set.TotallyOrderedFiniteSet(elements, facade=True)
+Bases: FiniteEnumeratedSet
+
+Totally ordered finite set.
+
+This is a finite enumerated set assuming that the elements are ordered based upon their rank (i.e. their position in the set).
+
+INPUT:
+
+-
+elements – list of elements in the set
+
+-
+facade – boolean (default: True); if True, a facade is used. It should be set to False if the elements do not inherit from Element or if you want a funny order. See examples for more details.
+
+See also
+
+FiniteEnumeratedSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = TotallyOrderedFiniteSet([Integer(1),Integer(2),Integer(3)])
+>>> S
+{1, 2, 3}
+>>> S.cardinality()
+3
+
+By default, totally ordered finite set behaves as a facade:
+
+Python
+>>> from sage.all import *
+>>> S(Integer(1)).parent()
+Integer Ring
+
+It makes comparison fails when it is not the standard order:
+
+Python
+>>> from sage.all import *
+>>> T1 = TotallyOrderedFiniteSet([Integer(3),Integer(2),Integer(5),Integer(1)])
+>>> T1(Integer(3)) < T1(Integer(1))
+False
+>>> T2 = TotallyOrderedFiniteSet([Integer(3), x])                                      # needs sage.symbolic
+>>> T2(Integer(3)) < T2(x)                                                             # needs sage.symbolic
+3 < x
+
+To make the above example work, you should set the argument facade to False in the constructor. In that case, the elements of the set have a dedicated class:
+
+Python
+>>> from sage.all import *
+>>> A = TotallyOrderedFiniteSet([Integer(3),Integer(2),Integer(0),'a',Integer(7),(Integer(0),Integer(0)),Integer(1)], facade=False)
+>>> A
+{3, 2, 0, 'a', 7, (0, 0), 1}
+>>> x = A.an_element()
+>>> x
+3
+>>> x.parent()
+{3, 2, 0, 'a', 7, (0, 0), 1}
+>>> A(Integer(3)) < A(Integer(2))
+True
+>>> A('a') < A(Integer(7))
+True
+>>> A(Integer(3)) > A(Integer(2))
+False
+>>> A(Integer(1)) < A(Integer(3))
+False
+>>> A(Integer(3)) == A(Integer(3))
+True
+
+But then, the equality comparison is always False with elements outside of the set:
+
+Python
+>>> from sage.all import *
+>>> A(Integer(1)) == Integer(1)
+False
+>>> Integer(1) == A(Integer(1))
+False
+>>> 'a' == A('a')
+False
+>>> A('a') == 'a'
+False
+
+Since Issue #16280, totally ordered sets support elements that do not inherit from sage.structure.element.Element, whether they are facade or not:
+
+Python
+>>> from sage.all import *
+>>> S = TotallyOrderedFiniteSet(['a','b'])
+>>> S('a')
+'a'
+>>> S = TotallyOrderedFiniteSet(['a','b'], facade = False)
+>>> S('a')
+'a'
+
+Multiple elements are automatically deleted:
+
+Python
+>>> from sage.all import *
+>>> TotallyOrderedFiniteSet([Integer(1),Integer(1),Integer(2),Integer(1),Integer(2),Integer(2),Integer(5),Integer(4)])
+{1, 2, 5, 4}
+
+Element
+alias of TotallyOrderedFiniteSetElement
+
+le(x, y)
+Return True if \(x \le y\) for the order of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TotallyOrderedFiniteSet([Integer(1),Integer(3),Integer(2)], facade=False)
+>>> T1, T3, T2 = T.list()
+>>> T.le(T1,T3)
+True
+>>> T.le(T3,T2)
+True
+
+class sage.sets.totally_ordered_finite_set.TotallyOrderedFiniteSetElement(parent, data)
+Bases: Element
+
+Element of a finite totally ordered set.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = TotallyOrderedFiniteSet([Integer(2),Integer(7)], facade=False)
+>>> x = S(Integer(2))
+>>> print(x)
+2
+>>> x.parent()
+{2, 7}

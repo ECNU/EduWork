@@ -1,0 +1,24 @@
+Modular Abelian Varieties
+
+- Constructors for certain modular abelian varieties
+- Base class for modular abelian varieties
+- Ambient Jacobian abelian variety
+- Finite subgroups of modular abelian varieties
+- Torsion subgroups of modular abelian varieties
+- Cuspidal subgroups of modular abelian varieties
+- Homology of modular abelian varieties
+- Spaces of homomorphisms between modular abelian varieties
+- Hecke operators and morphisms between modular abelian varieties
+- Abelian varieties attached to newforms
+- \(L\)-series of modular abelian varieties
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

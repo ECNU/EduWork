@@ -1,0 +1,4 @@
+\(p\)-adic Flat Polynomials
+
+class sage.rings.polynomial.padics.polynomial_padic_flat.Polynomial_padic_flat(parent, x=None, check=True, is_gen=False, construct=False, absprec=None)
+Bases: Polynomial_generic_dense, Polynomial_padic
