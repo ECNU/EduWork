@@ -20,7 +20,7 @@ Reflect.deleteProperty(Uint8Array.prototype, 'toHex')
 Reflect.deleteProperty(Uint8Array, 'fromHex')
 Reflect.deleteProperty(Uint8Array.prototype, 'toBase64')
 Reflect.deleteProperty(Uint8Array, 'fromBase64')
-await import('../../src/web/fallbacks.ts')
+const { installFallbacks, propagateFallbacksToWorkers } = await import('../../src/web/fallbacks.ts')
 
 test('Promise.withResolvers settles its promise from outside', async () => {
   assert.notEqual(Promise.withResolvers, native.withResolvers)
@@ -205,6 +205,102 @@ test('Uint8Array prototype fallbacks enforce strict Uint8Array receivers, cross-
     assert.equal(desc.enumerable, false)
     assert.equal(desc.configurable, true)
     assert.equal((desc.value as { length: number }).length, expectedLength)
+  }
+})
+
+test('installFallbacks serializes cleanly for isolated Worker realms and propagates to Blob workers', async () => {
+  const sandbox = vm.createContext({
+    Promise: class SandboxPromise<T> extends Promise<T> {},
+    AbortController,
+    AbortSignal: class SandboxAbortSignal {},
+    URL: class SandboxURL extends URL {},
+  })
+  const result = vm.runInContext(`(() => {
+    delete Uint8Array.prototype.toHex
+    delete Uint8Array.fromHex
+    delete Uint8Array.prototype.toBase64
+    delete Uint8Array.fromBase64
+    const installed = (${installFallbacks.toString()})()
+    const bytes = Uint8Array.fromHex('deadbeef')
+    return {
+      installed,
+      hex: bytes.toHex(),
+      b64url: bytes.toBase64({ alphabet: 'base64url', omitPadding: true }),
+      roundtrip: Uint8Array.fromBase64('3q2-7w', { alphabet: 'base64url' }).toHex(),
+      hasWithResolvers: typeof Promise.withResolvers === 'function',
+      hasCanParse: typeof URL.canParse === 'function',
+      secondRunInstalled: (${installFallbacks.toString()})(),
+    }
+  })()`, sandbox) as Record<string, unknown>
+  assert.deepEqual({ ...result }, {
+    installed: true,
+    hex: 'deadbeef',
+    b64url: '3q2-7w',
+    roundtrip: 'deadbeef',
+    hasWithResolvers: true,
+    hasCanParse: true,
+    secondRunInstalled: false,
+  })
+
+  // Verify propagateFallbacksToWorkers wraps tracked Blob workers (module & classic),
+  // passes non-Blob URLs untouched, and revokes derived URLs on revokeObjectURL.
+  const origWorker = Reflect.get(globalThis, 'Worker')
+  const origCreate = URL.createObjectURL
+  const origRevoke = URL.revokeObjectURL
+  const created = new Map<string, Blob>()
+  const revoked: string[] = []
+  const launched: { url: string; options?: WorkerOptions }[] = []
+  let seq = 0
+  class FakeWorker {
+    readonly url: string
+    readonly options?: WorkerOptions
+    constructor(url: string | URL, options?: WorkerOptions) {
+      this.url = String(url)
+      this.options = options
+      launched.push({ url: this.url, options })
+    }
+  }
+  try {
+    Reflect.set(globalThis, 'Worker', FakeWorker)
+    URL.createObjectURL = (blob: Blob | MediaSource): string => {
+      const id = `blob:test/${++seq}`
+      if (blob instanceof Blob) created.set(id, blob)
+      return id
+    }
+    URL.revokeObjectURL = (url: string): void => {
+      revoked.push(url)
+      created.delete(url)
+    }
+
+    propagateFallbacksToWorkers()
+    // Calling twice is a no-op (idempotent).
+    const wrappedCtor = Reflect.get(globalThis, 'Worker')
+    propagateFallbacksToWorkers()
+    assert.equal(Reflect.get(globalThis, 'Worker'), wrappedCtor)
+
+    const modUrl = URL.createObjectURL(new Blob(['console.log("pdf-worker")'], { type: 'text/javascript' }))
+    const modWorker = new Worker(modUrl, { type: 'module', name: 'dsh-pdf' })
+    assert.ok(modWorker instanceof FakeWorker)
+    assert.notEqual(launched[0]!.url, modUrl)
+    const modSource = await created.get(launched[0]!.url)!.text()
+    assert.match(modSource, /^import "blob:test\/\d+";\nconsole\.log\("pdf-worker"\)$/)
+
+    const classicUrl = URL.createObjectURL(new Blob(['self.postMessage(1)'], { type: 'text/javascript' }))
+    new Worker(classicUrl)
+    const classicSource = await created.get(launched[1]!.url)!.text()
+    assert.ok(classicSource.includes('toHex') && classicSource.endsWith('self.postMessage(1)'))
+
+    new Worker('https://example.edu/plain-worker.js')
+    assert.equal(launched[2]!.url, 'https://example.edu/plain-worker.js')
+
+    URL.revokeObjectURL(modUrl)
+    assert.ok(revoked.includes(modUrl))
+    assert.ok(revoked.includes(launched[0]!.url))
+  } finally {
+    if (origWorker === undefined) Reflect.deleteProperty(globalThis, 'Worker')
+    else Reflect.set(globalThis, 'Worker', origWorker)
+    URL.createObjectURL = origCreate
+    URL.revokeObjectURL = origRevoke
   }
 })
 
