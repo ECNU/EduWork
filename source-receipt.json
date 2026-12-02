@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-02T15:35:03.576Z",
-  "fileSetSHA256": "dac6afcb5e04744f1f0c977a7753347ed6a753e7a65b3b62315cd51e1405fdb0",
+  "createdAt": "2026-12-02T15:50:23.293Z",
+  "fileSetSHA256": "775a3cd950a9de2e86012657dadf437310b8a2db38caece2a639fb52005e6b3e",
   "files": [
     {
       "path": ".gitattributes",
@@ -1249,7 +1249,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "5f734c438b8a31ec7d721921107e0fb1ea62b59f87f2242b561d5a6ba3ab88b8"
+      "sha256": "3697ec25184a83b211d5214c1820a4942d2486dfe900b17b160e2fb7d6820b13"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1297,7 +1297,7 @@
     },
     {
       "path": "dsh-electron/src/startup-presentation.mjs",
-      "sha256": "1100dac7bd095960910be877532830b21a52ab4e9c6413376db60873b20bcbec"
+      "sha256": "70e4ef997c1b503a7874114bb1e2d86d58aa8a520ee7104b1edde0da4c375770"
     },
     {
       "path": "dsh-electron/src/task-notifications.mjs",
@@ -1453,7 +1453,7 @@
     },
     {
       "path": "dsh-electron/tests/fixtures/native-desktop-smoke.mjs",
-      "sha256": "1af782d7068c3ff7915664e79a33b9971766f3efc9aace892185a66340a8bae6"
+      "sha256": "a68d9b552a3022484191e38483ee52782d27007c397e2989e223d6beccef1b70"
     },
     {
       "path": "dsh-electron/tests/fixtures/sidebar-browser-app.html",
@@ -1581,7 +1581,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-presentation.test.mjs",
-      "sha256": "6ea9f378345cc1e0a05f457b91eba27d34c54d42f6ca251345d8b0afaa4bbec2"
+      "sha256": "4a843bce9d45f82d07143e8d3bc7895eb2cc73cfefb22e1c3af497185a04c83d"
     },
     {
       "path": "dsh-electron/tests/task-notifications.electron.mjs",
