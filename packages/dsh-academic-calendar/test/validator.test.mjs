@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { annotationsForDataset, describeDate, inspectDataset, validateDataset } from '../lib/model.js'
+import { annotationsForDataset, describeDate, inspectDataset, phaseRange, validateDataset } from '../lib/model.js'
 
 const pkgRoot = fileURLToPath(new URL('../', import.meta.url))
 const cliPath = join(pkgRoot, 'bin/validate-calendar.mjs')
@@ -46,11 +46,17 @@ test('bundled multi-school templates pass strict validation with zero warnings',
   assert.equal(colJuly.status, 'break')
   assert.equal(colJuly.break.id, 'summer')
 
-  // Mid-week opening date is preserved in UI spans and surfaced in term queries.
+  // Mid-week opening date is preserved in phaseRange, describeDate, and UI spans.
+  const colRegDay = describeDate(college, '2026-08-31')
+  assert.equal(colRegDay.status, 'term')
+  assert.equal(colRegDay.week, 1)
+  assert.equal(colRegDay.phase, undefined)
   const colOpen = describeDate(college, '2026-09-02')
   assert.equal(colOpen.status, 'term')
   assert.equal(colOpen.week, 1)
+  assert.equal(colOpen.phase.kind, 'teaching')
   assert.equal(colOpen.term.actualFirstDay, '2026-09-02')
+  assert.equal(phaseRange(college.terms[0], college.terms[0].phases[0]).firstDay, '2026-09-02')
   const originalSpans = annotationsForDataset(college, { from: '2026-08-31', to: '2026-09-06', includeOriginalSpan: true }).spans
   assert.equal(originalSpans[0].firstDay, '2026-09-02')
 
@@ -151,4 +157,34 @@ test('standalone validator CLI validates multiple files and reports structured e
   const parsedBroken = JSON.parse(brokenOutput)
   assert.equal(parsedBroken.ok, false)
   assert.equal(parsedBroken.results[0].errors[0].code, 'first_day_not_monday')
+})
+
+test('phaseRange supports clean intra-week splits and inspectDataset catches effective range overlaps', async () => {
+  const base = await readJson(collegePath)
+
+  // Clean intra-week split: unnumbered orientation Mon-Tue + numbered teaching Wed..week 16.
+  const cleanSplit = structuredClone(base)
+  cleanSplit.terms[0].phases.unshift({
+    kind: 'teaching',
+    name: '入学教育',
+    firstDay: '2026-08-31',
+    lastDay: '2026-09-01',
+  })
+  const cleanReport = inspectDataset(cleanSplit)
+  assert.equal(cleanReport.ok, true)
+  assert.equal(describeDate(cleanSplit, '2026-08-31').phase.name, '入学教育')
+  assert.equal(describeDate(cleanSplit, '2026-09-02').phase.name, '教学')
+
+  // Effective overlap: numbered teaching ends Fri 2026-12-25 (effective week 17 covers Sat-Sun 2026-12-26..27),
+  // followed by an unnumbered phase claiming 2026-12-26..2026-12-27.
+  const effectiveOverlap = structuredClone(base)
+  effectiveOverlap.terms[0].phases.splice(1, 0, {
+    kind: 'teaching',
+    name: '周末实训',
+    firstDay: '2026-12-26',
+    lastDay: '2026-12-27',
+  })
+  const overlapReport = inspectDataset(effectiveOverlap)
+  assert.equal(overlapReport.ok, false)
+  assert.ok(overlapReport.errors.some(item => item.code === 'overlapping_phase_effective_range'))
 })

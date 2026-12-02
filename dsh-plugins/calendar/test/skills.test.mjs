@@ -5,7 +5,7 @@ import { createRequire, registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { createBundledSkillProvider, registerBundledSkill } from '../lib/skills.js'
+import { createBundledSkillProvider, parseSkillFrontmatter, registerBundledSkill } from '../lib/skills.js'
 
 const runtime = process.env.EDUWORK_TEST_RUNTIME
 const require = runtime ? createRequire(join(runtime, 'package.json')) : undefined
@@ -73,5 +73,39 @@ test('calendar bundled skill registration is idempotent on real DSH SkillRegistr
     assert.deepEqual(await ctx.skills.list(), [])
   } finally {
     await ctx.fiber.dispose()
+  }
+})
+
+test('parseSkillFrontmatter handles YAML multiline block scalars and provider memoizes SKILL.md', async () => {
+  const literal = parseSkillFrontmatter([
+    '---',
+    'name: demo-literal',
+    'description: |-',
+    '  First line',
+    '  Second line',
+    'when-to-use: >-',
+    '  Folded line one',
+    '  folded line two',
+    '',
+    '  Paragraph two',
+    '---',
+    '# Body',
+  ].join('\n'))
+  assert.equal(literal.data.name, 'demo-literal')
+  assert.equal(literal.data.description, 'First line\nSecond line')
+  assert.equal(literal.data['when-to-use'], 'Folded line one folded line two\n\nParagraph two')
+  assert.equal(literal.body, '# Body')
+
+  const prev = process.env.DSH_BUNDLED_SKILL_DIR
+  delete process.env.DSH_BUNDLED_SKILL_DIR
+  try {
+    const provider = createBundledSkillProvider()
+    const [first, second] = await Promise.all([provider.list(), provider.list()])
+    assert.equal(first[0].description, second[0].description)
+    const ac = new AbortController()
+    ac.abort(new Error('cancelled'))
+    await assert.rejects(() => provider.list({ signal: ac.signal }), /cancelled/)
+  } finally {
+    if (prev !== undefined) process.env.DSH_BUNDLED_SKILL_DIR = prev
   }
 })

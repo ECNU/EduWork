@@ -187,6 +187,7 @@ export function inspectDataset(dataset) {
       } else {
         const phaseSpans = []
         const phaseWeekSpans = []
+        const effectivePhaseSpans = []
         for (let j = 0; j < term.phases.length; j++) {
           const phase = term.phases[j]
           const phasePath = `${termPath}.phases[${j}]`
@@ -215,11 +216,15 @@ export function inspectDataset(dataset) {
             } else {
               const pFirst = dayIndex(phase.firstDay)
               const pLast = dayIndex(phase.lastDay)
+              let rawOverlap = false
+              let weekOverlap = false
+              let weeksValid = phase.weeks === undefined
               if (rangeOk && (pFirst < dayIndex(term.firstDay) || pLast > dayIndex(term.lastDay))) {
                 fail(phasePath, 'phase_out_of_term', `校历学期 ${termLabel} 阶段 ${phase.kind} 超出学期范围`)
               }
               for (const [owner] of phaseSpans) {
                 if (pFirst <= owner.last && pLast >= owner.first) {
+                  rawOverlap = true
                   fail(phasePath, 'overlapping_phase', `校历学期 ${termLabel} 的阶段 ${phase.kind} 与其他阶段重叠`)
                 }
               }
@@ -232,8 +237,10 @@ export function inspectDataset(dataset) {
                 } else if (phase.weeks[1] < phase.weeks[0]) {
                   fail(`${phasePath}.weeks`, 'inverted_phase_weeks', `校历学期 ${termLabel} 阶段 ${phase.kind} 的周号区间颠倒`)
                 } else if (rangeOk && firstDayIsMonday && weekCountOk) {
+                  weeksValid = true
                   for (const [startW, endW] of phaseWeekSpans) {
                     if (phase.weeks[0] <= endW && phase.weeks[1] >= startW) {
+                      weekOverlap = true
                       fail(
                         `${phasePath}.weeks`,
                         'overlapping_phase_weeks',
@@ -265,6 +272,24 @@ export function inspectDataset(dataset) {
                     fail(`${phasePath}.lastDay`, 'phase_end_exceeds_weeks', `校历学期 ${termLabel} 阶段 ${phase.kind} 的结束日期超出周号范围`)
                   }
                 }
+              }
+              if (rangeOk && firstDayIsMonday && (!phase.weeks || (weekCountOk && weeksValid))) {
+                const effective = phaseRange(term, phase)
+                const effFirst = dayIndex(effective.firstDay)
+                const effLast = dayIndex(effective.lastDay)
+                if (!rawOverlap && !weekOverlap) {
+                  for (const owner of effectivePhaseSpans) {
+                    if (effFirst <= owner.last && effLast >= owner.first) {
+                      fail(
+                        phasePath,
+                        'overlapping_phase_effective_range',
+                        `校历学期 ${termLabel} 的阶段 ${phase.kind} 有效区间（${effective.firstDay} 至 ${effective.lastDay}）与其他阶段重叠`,
+                        '带 weeks 的阶段在按周查询时会覆盖末周周末；若需在同一教学周内拆分前后阶段，请省略前阶段的 weeks 字段或调整日期使其不重叠。',
+                      )
+                    }
+                  }
+                }
+                effectivePhaseSpans.push({ first: effFirst, last: effLast })
               }
             }
           }
@@ -400,12 +425,18 @@ export function describeDate(dataset, date) {
   return answer
 }
 
-// A numbered phase covers complete teaching weeks, capped by its term.
-// Keep source dates intact for attribution; date queries and views share this rule.
+// A numbered phase starts no earlier than its explicit firstDay (so mid-week
+// openings such as Wednesday classes do not mislabel Mon-Tue registration days)
+// and extends through the closing week's weekend capped by term.lastDay.
+// Keep source dates intact for `includeOriginalSpan`; date queries and views share this rule.
 export function phaseRange(term, phase) {
   if (!phase.weeks) return { firstDay: phase.firstDay, lastDay: phase.lastDay }
-  return { firstDay: shiftDay(term.firstDay, (phase.weeks[0] - 1) * 7),
-    lastDay: [shiftDay(term.firstDay, phase.weeks[1] * 7 - 1), term.lastDay].sort()[0] }
+  const weekStart = shiftDay(term.firstDay, (phase.weeks[0] - 1) * 7)
+  const weekEnd = [shiftDay(term.firstDay, phase.weeks[1] * 7 - 1), term.lastDay].sort()[0]
+  return {
+    firstDay: phase.firstDay && phase.firstDay > weekStart ? phase.firstDay : weekStart,
+    lastDay: weekEnd,
+  }
 }
 
 /**
