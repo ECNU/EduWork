@@ -95,8 +95,19 @@ test('oversized inline text and images fail upfront without reading bytes or lea
       'small.md': { size: 12, content: '# small note' },
     },
   })
-  await assert.rejects(service.read('session-1', 'huge.md'), /2 MB inline preview limit; use Open instead/)
-  await assert.rejects(service.read('session-1', 'huge.png'), /16 MB inline preview limit; use Open instead/)
+  await assert.rejects(service.read('session-1', 'huge.md'), err => {
+    assert.match(err.message, /2 MB inline preview limit; use Open instead/)
+    assert.equal(err.code, 'ARTIFACT_PREVIEW_TOO_LARGE')
+    assert.equal(err.isDSHRemoteError, true)
+    assert.deepEqual(err.details, { limitMB: 2 })
+    return true
+  })
+  await assert.rejects(service.read('session-1', 'huge.png'), err => {
+    assert.match(err.message, /16 MB inline preview limit; use Open instead/)
+    assert.equal(err.code, 'ARTIFACT_PREVIEW_TOO_LARGE')
+    assert.deepEqual(err.details, { limitMB: 16 })
+    return true
+  })
   assert.deepEqual(readCalls, [])
   assert.equal(service.streams.size, 0)
 
@@ -130,8 +141,24 @@ test('oversized or failed Office conversions and workspace escapes never leak st
     files: { '../secret.mp4': { size: 1024 } },
     contained: false,
   })
-  await assert.rejects(escaped.service.read('session-1', '../secret.mp4'), /inside the current workspace/)
+  await assert.rejects(escaped.service.read('session-1', '../secret.mp4'), err => {
+    assert.match(err.message, /inside the current workspace/)
+    assert.equal(err.code, 'ARTIFACT_PREVIEW_OUTSIDE_WORKSPACE')
+    assert.equal(err.isDSHRemoteError, true)
+    return true
+  })
   assert.equal(escaped.service.streams.size, 0)
+
+  const unsupported = createService({
+    files: { 'archive.zip': { size: 512 } },
+  })
+  await assert.rejects(unsupported.service.read('session-1', 'archive.zip'), err => {
+    assert.match(err.message, /does not support inline preview/)
+    assert.equal(err.code, 'ARTIFACT_PREVIEW_UNSUPPORTED_TYPE')
+    assert.equal(err.isDSHRemoteError, true)
+    return true
+  })
+  assert.equal(unsupported.service.streams.size, 0)
 })
 
 test('large audio and video files stream via opaque URL without calling readBytes', async () => {
