@@ -17,6 +17,7 @@
 | 日历与课表注入 | `dsh-plugins/calendar` 提供 `calendar.registerSource`（`lib/sources.js`）与 `calendar.registerAnnotations`（`lib/annotations.js`）；`packages/dsh-academic-calendar` 提供 `academicCalendar.registerDataset` / `openSubscription` / `importTimetable`（`lib/index.js`、`lib/subscriptions.js`）；`dsh-plugins/calendar-subscriptions` 提供 `registerFormat` 与 `authorizedServices` 白名单 | `academicCalendar.importTimetable` 面向持久化导入，不返回卸载句柄；生命周期受控的机构插件须使用 `registerDataset` / `openSubscription` / `calendar.registerSource`。此前 `openSubscription().setActive()` 在 `dispose()` 后未拦截竞态调用（本提案已补充 `if (closed) return` 防护）。 |
 | OIDC 身份事件与账户 UI | `packages/dsh-oidc/src/host/index.js` 广播 `oidc/accounts-changed`，并提供 Host-only 方法 `authorizedFetch`、`accountIdentity`、`accountUserInfo`、`identityToken`、`modelAuthorization`（均不注册 `Remote`/Typert，不向渲染层透传凭据）；`service-authorization.js` 强制精确 URL + HTTPS + 只读 GET；客户端声明子槽位 `oidc.account.menu.details` 与 `oidc.account.footer.details` | 两个客户端子槽位均为 `{ kind: 'single', scope: 'root' }`，同时只能由一个插件占槽（高优先级覆盖低优先级而非列表组合）；`profile.js` 仍保留历史字段 `nativeInstitutionID`（已退化为可选字符串）。 |
 | 品牌偏好与可选包隔离 | `dsh-plugins/brand-settings-native` 从发行配置读取 `product`（`name`/`logoUrl`/`styleLabels`），仅在用户设置保留视觉样式与侧栏宽度；`scripts/optional-product-bundles.mjs` 与 `dsh-plugins/client-ui-extensions/lib/catalog.js` 管理公版可选包开关；`scripts/audit-eduwork-distribution.mjs` 拦截公版中的机构域名和机构包依赖 | `brand-settings-native` 为兼容历史用户配置保留命名空间 `chatecnu-brand` 与样式值 `ecnu-liwa`；`optional-product-bundles.mjs` 仅接纳 `catalog.js` 中的公版可选包，机构插件须经 `edition/distribution.json`（继承 `coreBase`）或 DSH 原生插件安装进入，不写入 `catalog.js`。 |
+| 远程接入与机构中继 | `packages/dsh-remote-access/src/plugin.ts` 提供发行层配置项 `organization: { relay, oidcProfileId }` 与开关 `useOrganization`，通过 `oidcAccounts.identityToken(profileID)` 与 `oidc/accounts-changed` 联动；`config/desktop/eduwork.jsonc` 预留 `remoteAccess.oidcProfileId` 指向 `organizations[].id` | 公版默认 `enabled: false` 且 `organization` 为空；机构中继地址由发行配置下发、不可在设置页改写，保证 ID Token 只发往声明的机构中继；单个插件实例仅绑定一个机构配置段。 |
 
 ## 可复用的上游 DSH 机制
 
@@ -45,6 +46,12 @@
 
 - 公版核心（`config/distributions/generic.json`）不内置任何学校地址、账号、`clientId`、校历 JSON 或机构插件依赖；发行品牌文案通过 `brand.product` 注入，不作为开启机构服务的开关。
 - 机构插件以独立包置于机构发行层的 `edition/plugins/`，经 `edition/distribution.json`（`coreBase`）或用户侧 DSH `pluginManager` 装配；公共包不反向依赖机构包，也不在 `dsh-plugins/client-ui-extensions/lib/catalog.js` 中登记机构专属包。
+
+### 4. 远程接入与机构中继边界 (`dsh-remote-access`)
+
+- 发行层声明、设置页只读：机构中继通过发行配置写入 `dsh-remote-access` 的 `organization: { relay, oidcProfileId }`（或桌面端配置 `remoteAccess.oidcProfileId` 对应 `organizations[].id`），设置页不能修改该中继地址，防止登录颁发的 ID Token 漂移到其他地址。
+- OIDC 生命周期绑定：启用 `useOrganization` 时，Host 仅在目标 `oidcProfileId` 已登录期间调用 `oidcAccounts.identityToken(profileID)` 接入机构中继，并监听 `oidc/accounts-changed` 随登出或切换账号自动停止连接；凭据保留在 Host 侧，不暴露给渲染层或远端设备。
+- 公版独立可用与退出路径：公版发行默认关闭远程接入（`enabled: false`）且不预置机构中继；用户也可关闭 `useOrganization` 改用自建中继与访问密钥，发行版亦可通过 `excludedOptionalBundles` 完整移除 `@eduwork/dsh-remote-access` 而不影响公版核心。
 
 ## 接口变更与兼容策略
 
