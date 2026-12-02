@@ -11,6 +11,7 @@ import { createSelectionActions } from './selection-actions.js'
 import {
   anchorQuote,
   collectSessionAnnotations,
+  createLayoutCache,
   findAnchorAtPoint,
   findRowElement,
   findSessionRoot,
@@ -202,28 +203,50 @@ function useFloating(target) {
   const [position, setPosition] = useState({ left: 8, top: 8 })
   useLayoutEffect(() => {
     const panel = ref.current
+    if (!panel) return undefined
+    let alive = true
+    let frame = 0
     const update = () => {
-      const rects = target.range?.getClientRects()
+      if (!alive || !ref.current) return
+      const rects = target.range?.getClientRects?.()
       const anchor = rects?.length ? rects[rects.length - 1] : null
-      const size = panel.getBoundingClientRect()
+      const size = ref.current.getBoundingClientRect()
       const next = place(anchor?.right ?? target.x, anchor?.bottom ?? target.y,
         size.width, size.height, window.innerWidth, window.innerHeight, anchor?.top ?? target.y)
       setPosition(previous => previous.left === next.left && previous.top === next.top ? previous : next)
     }
+    const schedule = () => {
+      if (!alive) return
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(update)
+    }
     update()
-    const observer = new ResizeObserver(update)
-    observer.observe(panel)
-    // A range can move without a scroll or a panel resize (streamed text,
-    // an image loading above it, or a font change). Sample only while this
-    // floating UI is mounted; do not keep a frame loop running per session.
-    const movement = window.setInterval(update, 100)
-    document.addEventListener('scroll', update, true)
-    window.addEventListener('resize', update)
+
+    const rangeNode = target.range?.endContainer ?? target.range?.startContainer ?? null
+    const rangeEl = rangeNode?.nodeType === 1 ? rangeNode : rangeNode?.parentElement ?? null
+    const anchorRow = rangeEl?.closest?.('[data-chat-node-key]') ?? null
+
+    let resizeObserver = null
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(schedule)
+      resizeObserver.observe(panel)
+      if (anchorRow) resizeObserver.observe(anchorRow)
+    }
+    let mutationObserver = null
+    if (typeof MutationObserver === 'function' && anchorRow) {
+      mutationObserver = new MutationObserver(schedule)
+      mutationObserver.observe(anchorRow, { childList: true, subtree: true, characterData: true })
+    }
+    document.fonts?.ready?.then?.(schedule).catch?.(() => {})
+    document.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule)
     return () => {
-      observer.disconnect()
-      window.clearInterval(movement)
-      document.removeEventListener('scroll', update, true)
-      window.removeEventListener('resize', update)
+      alive = false
+      cancelAnimationFrame(frame)
+      resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
+      document.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
     }
   }, [target])
   return [ref, position]
@@ -350,12 +373,45 @@ function Preview({ panel, items, sessionId, previews, t, onClose, onOpen, onSave
       window.removeEventListener('blur', onClose)
     }
   }, [onClose, editing])
+  useEffect(() => {
+    const opener = typeof document !== 'undefined' ? document.activeElement : null
+    const dialog = ref.current
+    if (dialog && typeof dialog.querySelectorAll === 'function') {
+      const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'))
+      const first = focusable[0] ?? dialog
+      if (typeof first?.focus === 'function') first.focus({ preventScroll: true })
+    } else if (typeof dialog?.focus === 'function') {
+      dialog.focus({ preventScroll: true })
+    }
+    return () => {
+      if (opener && opener !== document?.body && opener.isConnected !== false && typeof opener.focus === 'function') {
+        opener.focus({ preventScroll: true })
+      }
+    }
+  }, [])
+  const onDialogKeyDown = event => {
+    if (event.key !== 'Tab' || !ref.current || typeof ref.current.querySelectorAll !== 'function') return
+    const focusable = Array.from(ref.current.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'))
+    if (focusable.length === 0) return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+    if (event.shiftKey) {
+      if (active === first || !ref.current.contains(active)) {
+        event.preventDefault()
+        last.focus({ preventScroll: true })
+      }
+    } else if (active === last || !ref.current.contains(active)) {
+      event.preventDefault()
+      first.focus({ preventScroll: true })
+    }
+  }
   const title = entry ? `${t('number')} ${entry.number}`
     : panel.sentNumber !== undefined ? `${t('number')} ${panel.sentNumber}`
       : t(panel.kind === 'list' ? 'list' : 'preview')
   // Bound the whole preview, not only the quote: long notes must remain
   // readable and the dialog must fit even when the window is short.
-  return h('div', { ref, [UI]: '', 'data-window-drag-exclude': '', role: 'dialog', 'aria-label': t(panel.kind === 'list' ? 'list' : 'preview'), style: { ...card, left: '50%', bottom: 'min(160px, 20vh)', transform: 'translateX(-50%)', width: 'min(560px, calc(100vw - 32px))', maxHeight: 'calc(100vh - min(160px, 20vh) - 16px)', boxSizing: 'border-box', overflowY: 'auto', padding: 14 } },
+  return h('div', { ref, [UI]: '', 'data-window-drag-exclude': '', role: 'dialog', 'aria-modal': 'false', tabIndex: -1, onKeyDown: onDialogKeyDown, 'aria-label': t(panel.kind === 'list' ? 'list' : 'preview'), style: { ...card, left: '50%', bottom: 'min(160px, 20vh)', transform: 'translateX(-50%)', width: 'min(560px, calc(100vw - 32px))', maxHeight: 'calc(100vh - min(160px, 20vh) - 16px)', boxSizing: 'border-box', overflowY: 'auto', padding: 14, outline: 'none' } },
     h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 } },
       h('strong', null, title),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
@@ -416,6 +472,15 @@ function sameContext(a, b) {
 
 let nextHighlightOwner = 0
 
+const STREAM_THROTTLE_MS = 120
+
+const SentMarkerIcon = () => h('svg', {
+  width: 8, height: 8, viewBox: '0 0 12 12', fill: 'none', 'aria-hidden': true,
+}, h('path', {
+  d: 'M3 1.75h6a.75.75 0 0 1 .75.75v7.75L6 8.1 2.25 10.25V2.5A.75.75 0 0 1 3 1.75Z',
+  fill: 'currentColor',
+}))
+
 function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, navigators, t }) {
   const [overlay, setOverlay] = useState({ badges: [], fallbackRects: [] })
   const [hoveredId, setHoveredId] = useState(null)
@@ -427,10 +492,18 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
   const hoveredRef = useRef(hoveredId)
   const pulsedRef = useRef(pulsed)
   const anchorsRef = useRef([])
+  const hitRectsRef = useRef([])
+  const watchedKeysRef = useRef(new Set())
+  const unresolvedCountRef = useRef(0)
+  const paintedByCSSRef = useRef(true)
+  const layoutCacheRef = useRef(createLayoutCache())
   const hoverRowRef = useRef(null)
   const badgeHoverRef = useRef(false)
   const pulseTimerRef = useRef(null)
-  const rafRef = useRef(0)
+  const layoutRafRef = useRef(0)
+  const hitRafRef = useRef(0)
+  const pendingPointerRef = useRef(null)
+  const mutateTimerRef = useRef(null)
   chatRef.current = chat
   occurrencesRef.current = occurrences
   hoveredRef.current = hoveredId
@@ -468,45 +541,114 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
     }
   }
 
-  const items = collectSessionAnnotations(chat, occurrences, sessionId)
-  const hasWork = items.length > 0 || pulsed !== null
-
-  const syncRef = useRef(null)
-  syncRef.current = () => {
-    const registry = getSharedHighlightRegistry()
-    const currentItems = collectSessionAnnotations(chatRef.current, occurrencesRef.current, sessionId)
-    const currentPulse = pulsedRef.current
-    if (currentItems.length === 0 && !currentPulse) {
-      anchorsRef.current = []
-      registry.clear(ownerRef.current)
-      setOverlay(prev => prev.badges.length === 0 && prev.fallbackRects.length === 0 ? prev : { badges: [], fallbackRects: [] })
-      return
-    }
-    const sessionRoot = findSessionRoot(marker.current)
-    const resolved = resolveSessionAnchors(sessionRoot, chatRef.current, currentItems)
-    anchorsRef.current = resolved
-
+  const activeState = () => {
     const activeIds = new Set()
     if (hoveredRef.current) activeIds.add(hoveredRef.current)
+    const currentPulse = pulsedRef.current
     if (currentPulse?.id) activeIds.add(currentPulse.id)
-
-    const normalRanges = resolved.map(entry => entry.range)
-    const activeRanges = resolved.filter(entry => activeIds.has(entry.item.id)).map(entry => entry.range)
+    const activeRanges = anchorsRef.current.filter(entry => activeIds.has(entry.item.id)).map(entry => entry.range)
     const extraResolved = []
-    if (currentPulse?.range && !resolved.some(entry => entry.item.id === currentPulse.id)) {
+    if (currentPulse?.range && !anchorsRef.current.some(entry => entry.item.id === currentPulse.id)) {
       if (currentPulse.row?.isConnected !== false) {
         activeRanges.push(currentPulse.range)
         extraResolved.push({ item: { id: currentPulse.id, kind: 'sent', number: 0, quote: '' }, row: currentPulse.row, range: currentPulse.range })
       }
     }
+    return { activeIds, activeRanges, extraResolved }
+  }
 
-    const paintedByCSS = registry.update(ownerRef.current, normalRanges, activeRanges)
-    const next = layoutOverlay(resolved, activeIds, sessionRoot, !paintedByCSS)
-    if (!paintedByCSS && extraResolved.length > 0) {
-      const extra = layoutOverlay(extraResolved, activeIds, sessionRoot, true)
+  const items = collectSessionAnnotations(chat, occurrences, sessionId)
+  const hasWork = items.length > 0 || pulsed !== null
+
+  // Pure geometry relayout from cached Ranges & cached scroll/clip rects:
+  // zero TreeWalker, zero anchorQuote, zero CSS.highlights.set on scroll!
+  const relayoutRef = useRef(null)
+  relayoutRef.current = (invalidateClip = false) => {
+    if (invalidateClip) layoutCacheRef.current = createLayoutCache()
+    const resolved = anchorsRef.current.filter(entry => entry.row?.isConnected !== false)
+    const { activeIds, extraResolved } = activeState()
+    if (resolved.length === 0 && extraResolved.length === 0) {
+      hitRectsRef.current = []
+      setOverlay(prev => prev.badges.length === 0 && prev.fallbackRects.length === 0 ? prev : { badges: [], fallbackRects: [] })
+      return
+    }
+    const sessionRoot = findSessionRoot(marker.current)
+    const next = layoutOverlay(resolved, activeIds, sessionRoot, !paintedByCSSRef.current, typeof window !== 'undefined' ? window : globalThis, layoutCacheRef.current)
+    hitRectsRef.current = next.hitRects
+    if (!paintedByCSSRef.current && extraResolved.length > 0) {
+      const extra = layoutOverlay(extraResolved, activeIds, sessionRoot, true, typeof window !== 'undefined' ? window : globalThis, layoutCacheRef.current)
       next.fallbackRects.push(...extra.fallbackRects)
     }
-    setOverlay(prev => overlayEqual(prev, next) ? prev : next)
+    const view = { badges: next.badges, fallbackRects: next.fallbackRects }
+    setOverlay(prev => overlayEqual(prev, view) ? prev : view)
+  }
+
+  // Anchor resolution (TreeWalker + normal CSS.highlights): runs ONLY when
+  // chat/occurrences change or a watched annotated message row mutates.
+  const resolveRef = useRef(null)
+  resolveRef.current = () => {
+    const registry = getSharedHighlightRegistry()
+    const currentItems = collectSessionAnnotations(chatRef.current, occurrencesRef.current, sessionId)
+    const currentPulse = pulsedRef.current
+    if (currentItems.length === 0 && !currentPulse) {
+      anchorsRef.current = []
+      hitRectsRef.current = []
+      watchedKeysRef.current = new Set()
+      unresolvedCountRef.current = 0
+      registry.clear(ownerRef.current)
+      setOverlay(prev => prev.badges.length === 0 && prev.fallbackRects.length === 0 ? prev : { badges: [], fallbackRects: [] })
+      return
+    }
+    const rowKeys = messageRowKeys(chatRef.current)
+    const watched = new Set()
+    for (const item of currentItems) {
+      const key = item.origin?.messageId ? rowKeys.get(item.origin.messageId) : undefined
+      if (key) watched.add(key)
+    }
+    watchedKeysRef.current = watched
+
+    const sessionRoot = findSessionRoot(marker.current)
+    const resolved = resolveSessionAnchors(sessionRoot, chatRef.current, currentItems)
+    anchorsRef.current = resolved
+    unresolvedCountRef.current = Math.max(0, currentItems.length - resolved.length)
+
+    const { activeRanges } = activeState()
+    const normalRanges = resolved.map(entry => entry.range)
+    paintedByCSSRef.current = registry.update(ownerRef.current, normalRanges, activeRanges)
+    relayoutRef.current?.(true)
+  }
+
+  // Hover/pulse-only update: updates ONLY ACTIVE_HIGHLIGHT_NAME and active
+  // badge flags — zero TreeWalker, zero getClientRects, zero getComputedStyle!
+  const syncActiveRef = useRef(null)
+  syncActiveRef.current = () => {
+    const registry = getSharedHighlightRegistry()
+    const { activeIds, activeRanges, extraResolved } = activeState()
+    if (anchorsRef.current.length === 0 && extraResolved.length === 0) {
+      registry.updateActive(ownerRef.current, [])
+      return
+    }
+    registry.updateActive(ownerRef.current, activeRanges)
+    if (!paintedByCSSRef.current && extraResolved.length > 0) {
+      relayoutRef.current?.(false)
+      return
+    }
+    setOverlay(prev => {
+      let changed = false
+      const badges = prev.badges.map(badge => {
+        const nextActive = activeIds.has(badge.id)
+        if (badge.active === nextActive) return badge
+        changed = true
+        return { ...badge, active: nextActive }
+      })
+      const fallbackRects = prev.fallbackRects.map(rect => {
+        const nextActive = activeIds.has(rect.id)
+        if (rect.active === nextActive) return rect
+        changed = true
+        return { ...rect, active: nextActive }
+      })
+      return changed ? { badges, fallbackRects } : prev
+    })
   }
 
   const triggerPulse = (id, range, row) => {
@@ -544,8 +686,8 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         if (!target.pulseOnly) scrollToAnchoredRange(row, range)
         if (range) {
           triggerPulse(existing?.item.id ?? target.id ?? `jump:${nodeKey}`, range, row)
-          cancelAnimationFrame(rafRef.current)
-          rafRef.current = requestAnimationFrame(() => syncRef.current?.())
+          cancelAnimationFrame(layoutRafRef.current)
+          layoutRafRef.current = requestAnimationFrame(() => relayoutRef.current?.(false))
         }
         return true
       },
@@ -557,32 +699,52 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
   useEffect(() => () => {
     clearHoverRow()
     if (pulseTimerRef.current !== null) clearTimeout(pulseTimerRef.current)
-    cancelAnimationFrame(rafRef.current)
+    if (mutateTimerRef.current !== null) clearTimeout(mutateTimerRef.current)
+    cancelAnimationFrame(layoutRafRef.current)
+    cancelAnimationFrame(hitRafRef.current)
     getSharedHighlightRegistry().clear(ownerRef.current)
   }, [])
 
+  // Full anchor resolution ONLY when chat/occurrences/marker/hasWork change.
   useEffect(() => {
-    syncRef.current?.()
-  }, [hasWork, chat, occurrences, hoveredId, pulsed, marker])
+    resolveRef.current?.()
+  }, [hasWork, chat, occurrences, marker])
+
+  // Lightweight active highlight & badge active-state toggle on hover/pulse.
+  useEffect(() => {
+    syncActiveRef.current?.()
+  }, [hoveredId, pulsed])
 
   useEffect(() => {
     if (!hasWork) {
       clearHoverRow()
       return undefined
     }
-    const schedule = () => {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = requestAnimationFrame(() => syncRef.current?.())
+    const scheduleLayout = invalidateClip => {
+      if (invalidateClip) layoutCacheRef.current = createLayoutCache()
+      cancelAnimationFrame(layoutRafRef.current)
+      layoutRafRef.current = requestAnimationFrame(() => relayoutRef.current?.(false))
     }
+    const scheduleThrottledResolve = () => {
+      if (mutateTimerRef.current !== null) return
+      mutateTimerRef.current = setTimeout(() => {
+        mutateTimerRef.current = null
+        resolveRef.current?.()
+      }, STREAM_THROTTLE_MS)
+    }
+
     const sessionRoot = findSessionRoot(marker.current)
-    const onScroll = () => schedule()
-    const onResize = () => schedule()
+    const onScroll = () => scheduleLayout(false)
+    const onResize = () => scheduleLayout(true)
     document.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', onResize)
 
     const hoverTarget = sessionRoot && sessionRoot.nodeType === 1 ? sessionRoot : document
-    const onPointerMove = event => {
-      const targetEl = event.target?.nodeType === 1 ? event.target : event.target?.parentElement
+    const runHitTest = () => {
+      hitRafRef.current = 0
+      const pending = pendingPointerRef.current
+      if (!pending) return
+      const targetEl = pending.target?.nodeType === 1 ? pending.target : pending.target?.parentElement
       if (targetEl?.closest?.('[data-eduwork-inline-badge]')) {
         clearHoverRow()
         return
@@ -592,7 +754,7 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         if (!badgeHoverRef.current) setHoveredId(prev => prev === null ? prev : null)
         return
       }
-      const hit = findAnchorAtPoint(anchorsRef.current, event.clientX, event.clientY)
+      const hit = findAnchorAtPoint(hitRectsRef.current, pending.x, pending.y)
       if (hit) {
         setHoverRow(hit.row)
         setHoveredId(prev => prev === hit.item.id ? prev : hit.item.id)
@@ -601,7 +763,13 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         if (!badgeHoverRef.current) setHoveredId(prev => prev === null ? prev : null)
       }
     }
+    const onPointerMove = event => {
+      pendingPointerRef.current = { x: event.clientX, y: event.clientY, target: event.target }
+      if (!hitRafRef.current) hitRafRef.current = requestAnimationFrame(runHitTest)
+    }
     const onPointerLeave = () => {
+      pendingPointerRef.current = null
+      if (hitRafRef.current) { cancelAnimationFrame(hitRafRef.current); hitRafRef.current = 0 }
       clearHoverRow()
       if (!badgeHoverRef.current) setHoveredId(prev => prev === null ? prev : null)
     }
@@ -611,7 +779,8 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       if (targetEl?.closest?.(`a, button, input, textarea, [contenteditable="true"], [${UI}]`)) return
       const selection = document.getSelection?.()
       if (selection && !selection.isCollapsed && String(selection).trim().length > 0) return
-      const hit = findAnchorAtPoint(anchorsRef.current, event.clientX, event.clientY)
+      const hit = findAnchorAtPoint(hitRectsRef.current, event.clientX, event.clientY)
+        ?? findAnchorAtPoint(anchorsRef.current, event.clientX, event.clientY)
       if (!hit) return
       openAnchorPreview(hit.item)
       triggerPulse(hit.item.id, hit.range, hit.row)
@@ -622,7 +791,7 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
 
     let resizeObserver = null
     if (typeof ResizeObserver === 'function' && sessionRoot && sessionRoot.nodeType === 1) {
-      resizeObserver = new ResizeObserver(schedule)
+      resizeObserver = new ResizeObserver(() => scheduleLayout(true))
       resizeObserver.observe(sessionRoot)
     }
     let mutationObserver = null
@@ -634,23 +803,55 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
           const el = node.nodeType === 1 ? node : node.parentElement
           return Boolean(el?.closest?.(`[${UI}], [data-eduwork-annotation-highlights]`))
         }
+        const rowKeyOf = node => {
+          const el = node?.nodeType === 1 ? node : node?.parentElement
+          return el?.closest?.('[data-chat-node-key]')?.getAttribute?.('data-chat-node-key') ?? null
+        }
+        const nodeCarriesWatchedRow = node => {
+          if (!node || node.nodeType !== 1) return false
+          const direct = node.getAttribute?.('data-chat-node-key')
+          if (direct && watchedKeysRef.current.has(direct)) return true
+          if (typeof node.querySelector === 'function') {
+            for (const key of watchedKeysRef.current) {
+              if (node.querySelector(`[data-chat-node-key="${CSS?.escape ? CSS.escape(key) : key}"]`)) return true
+            }
+          }
+          return false
+        }
         mutationObserver = new MutationObserver(records => {
-          const relevant = records.some(record => {
-            if (isOwnUiNode(record.target)) return false
+          let needsResolve = false
+          let needsRelayout = false
+          for (const record of records) {
+            if (isOwnUiNode(record.target)) continue
             if (record.type === 'childList') {
               const changed = [...record.addedNodes, ...record.removedNodes]
-              if (changed.length > 0 && changed.every(isOwnUiNode)) return false
+              if (changed.length > 0 && changed.every(isOwnUiNode)) continue
+              if (unresolvedCountRef.current > 0 && changed.some(nodeCarriesWatchedRow)) {
+                needsResolve = true
+                break
+              }
             }
-            return true
-          })
-          if (relevant) schedule()
+            const key = rowKeyOf(record.target)
+            if (key && watchedKeysRef.current.has(key)) {
+              needsResolve = true
+              break
+            }
+            needsRelayout = true
+          }
+          if (needsResolve) scheduleThrottledResolve()
+          else if (needsRelayout) scheduleLayout(false)
         })
         mutationObserver.observe(targetNode, { childList: true, subtree: true, characterData: true })
       }
     }
     return () => {
       clearHoverRow()
-      cancelAnimationFrame(rafRef.current)
+      pendingPointerRef.current = null
+      if (mutateTimerRef.current !== null) { clearTimeout(mutateTimerRef.current); mutateTimerRef.current = null }
+      cancelAnimationFrame(layoutRafRef.current)
+      cancelAnimationFrame(hitRafRef.current)
+      layoutRafRef.current = 0
+      hitRafRef.current = 0
       document.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onResize)
       hoverTarget.removeEventListener?.('pointermove', onPointerMove)
@@ -680,11 +881,11 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       pointerEvents: 'none',
       borderRadius: 2,
       background: rect.active
-        ? 'color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 24%, transparent)'
-        : 'color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent)',
+        ? 'var(--eduwork-hl-active-bg, color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 26%, transparent))'
+        : 'var(--eduwork-hl-bg, color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent))',
       borderBottom: rect.active
-        ? `2px solid ${accent}`
-        : '1.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 44%, transparent)',
+        ? '2px solid var(--eduwork-hl-active-line, var(--dsw-alias-brand-primary, #9b1c31))'
+        : '1.5px solid var(--eduwork-hl-line, color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 46%, transparent))',
       boxSizing: 'border-box',
     },
   })),
@@ -724,9 +925,10 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         alignItems: 'center',
         justifyContent: 'center',
         boxSizing: 'border-box',
-        minWidth: 16,
-        height: 16,
-        padding: '0 4px',
+        minWidth: 14,
+        width: isPending ? undefined : 14,
+        height: 14,
+        padding: isPending ? '0 3.5px' : 0,
         borderRadius: 999,
         border: `1px solid ${isActive || isPending ? accent : border}`,
         background: isActive ? accent : isPending ? layer : 'var(--dsw-alias-bg-layer-2, #fbf4ef)',
@@ -743,7 +945,7 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         transform: isActive ? 'scale(1.08)' : 'none',
         transition: 'transform 120ms ease, background-color 120ms ease, color 120ms ease, box-shadow 120ms ease',
       },
-    }, String(badge.item.number))
+    }, isPending ? String(badge.item.number) : h(SentMarkerIcon))
   })), document.body)
 }
 
@@ -800,7 +1002,7 @@ function AnnotationOverlay({ sessionId, previews, selectionActions, editors, nav
     return () => { if (editors.get(sessionId) === open) editors.delete(sessionId) }
   }, [editors, previews, sessionId])
   const add = (note) => {
-    const value = reference(draft.quote, note, t, draft.origin, draft.context)
+    const value = reference(draft.quote, note, t, draft.origin, draft.context, items.length + 1)
     // The official composer may reject an insertion while submitting or
     // after a draft revision changes. Keep the editor and note for retry.
     if (value !== undefined && insert(value, inputActions) === true) setDraft(null)
@@ -835,7 +1037,8 @@ function AnnotationOverlay({ sessionId, previews, selectionActions, editors, nav
         })
       },
       onSave: (expected, note) => {
-        const value = reference(expected.annotation.quote, note, t, expected.annotation.origin, expected.annotation.context)
+        const currentNumber = items.find(item => item.occurrenceId === expected.occurrenceId)?.number
+        const value = reference(expected.annotation.quote, note, t, expected.annotation.origin, expected.annotation.context, currentNumber)
         if (!value || !mutate(expected, value, inputActions)) return false
         previews.close(sessionId); return true
       },
