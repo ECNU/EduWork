@@ -1,0 +1,64 @@
+curl: Multiprotocol data transfer library and utility
+
+Description
+
+Multiprotocols data transfer library (and utility).
+
+License
+
+“MIT style license” : see file “COPYING” at the root of the source tarball, explanations at https://curl.haxx.se/docs/copyright.html.
+
+Upstream Contact
+
+According to the file README at the root of the tarball, contact is done by mailing https://curl.haxx.se/mail/
+
+Type
+
+standard
+
+Dependencies
+
+-
+openssl: Implementation of the SSL and TLS protocols
+
+Version Information
+
+package-version.txt:
+
+8.16.0
+
+Equivalent System Packages
+
+Alpine
+$ apk add curl
+
+conda-forge
+$ conda install curl
+
+Debian/Ubuntu
+$ sudo apt-get install curl libcurl4-openssl-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libcurl-devel curl
+
+FreeBSD
+$ sudo pkg install ftp/curl
+
+Homebrew
+$ brew install curl
+
+MacPorts
+No package needed.
+
+openSUSE
+$ sudo zypper install curl pkgconfig\(libcurl\)
+
+Slackware
+$ sudo slackpkg install curl cyrus-sasl openldap-client libssh2
+
+Void Linux
+$ sudo xbps-install curl libcurl-devel
+
+See https://repology.org/project/curl/versions
+
+If the system package is installed, ./configure will check if it can be used.

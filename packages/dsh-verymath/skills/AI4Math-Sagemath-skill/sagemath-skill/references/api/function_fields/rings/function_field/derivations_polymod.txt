@@ -1,0 +1,155 @@
+Derivations of function fields: extension
+
+class sage.rings.function_field.derivations_polymod.FunctionFieldDerivation_inseparable(parent, u=None)
+Bases: FunctionFieldDerivation
+
+Initialize this derivation.
+
+INPUT:
+
+-
+parent – the parent of this derivation
+
+-
+u – a parameter describing the derivation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)
+>>> d = L.derivation()
+
+This also works for iterated non-monic extensions:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - Integer(1)/x, names=('y',)); (y,) = L._first_ngens(1)
+>>> R = L['z']; (z,) = R._first_ngens(1)
+>>> M = L.extension(z**Integer(2)*y - x**Integer(3), names=('z',)); (z,) = M._first_ngens(1)
+>>> M.derivation()
+d/dz
+
+We can also create a multiple of the canonical derivation:
+
+Python
+>>> from sage.all import *
+>>> M.derivation([x])
+x*d/dz
+
+class sage.rings.function_field.derivations_polymod.FunctionFieldDerivation_separable(parent, d)
+Bases: FunctionFieldDerivation
+
+Derivations of separable extensions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)
+>>> L.derivation()
+d/dx
+
+class sage.rings.function_field.derivations_polymod.FunctionFieldHigherDerivation(field)
+Bases: Map
+
+Base class of higher derivations on function fields.
+
+INPUT:
+
+-
+field – function field on which the derivation operates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(2)), names=('x',)); (x,) = F._first_ngens(1)
+>>> F.higher_derivation()
+Higher derivation map:
+  From: Rational function field in x over Finite Field of size 2
+  To:   Rational function field in x over Finite Field of size 2
+
+class sage.rings.function_field.derivations_polymod.FunctionFieldHigherDerivation_char_zero(field)
+Bases: FunctionFieldHigherDerivation
+
+Higher derivations of function fields of characteristic zero.
+
+INPUT:
+
+-
+field – function field on which the derivation operates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x + x**Integer(3)*Y, names=('y',)); (y,) = L._first_ngens(1)
+>>> h = L.higher_derivation()
+>>> h
+Higher derivation map:
+  From: Function field in y defined by y^3 + x^3*y + x
+  To:   Function field in y defined by y^3 + x^3*y + x
+>>> h(y,Integer(1)) == -(Integer(3)*x**Integer(2)*y+Integer(1))/(Integer(3)*y**Integer(2)+x**Integer(3))
+True
+>>> h(y**Integer(2),Integer(1)) == -Integer(2)*y*(Integer(3)*x**Integer(2)*y+Integer(1))/(Integer(3)*y**Integer(2)+x**Integer(3))
+True
+>>> e = L.random_element()
+>>> h(h(e,Integer(1)),Integer(1)) == Integer(2)*h(e,Integer(2))
+True
+>>> h(h(h(e,Integer(1)),Integer(1)),Integer(1)) == Integer(3)*Integer(2)*h(e,Integer(3))
+True
+
+class sage.rings.function_field.derivations_polymod.FunctionFieldHigherDerivation_global(field)
+Bases: FunctionFieldHigherDerivation
+
+Higher derivations of global function fields.
+
+INPUT:
+
+-
+field – function field on which the derivation operates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1); _ = K['Y']; (Y,) = _._first_ngens(1)
+>>> L = K.extension(Y**Integer(3) + x + x**Integer(3)*Y, names=('y',)); (y,) = L._first_ngens(1)
+>>> h = L.higher_derivation()
+>>> h
+Higher derivation map:
+  From: Function field in y defined by y^3 + x^3*y + x
+  To:   Function field in y defined by y^3 + x^3*y + x
+>>> h(y**Integer(2), Integer(2))
+((x^7 + 1)/x^2)*y^2 + x^3*y
+
+class sage.rings.function_field.derivations_polymod.RationalFunctionFieldHigherDerivation_global(field)
+Bases: FunctionFieldHigherDerivation
+
+Higher derivations of rational function fields over finite fields.
+
+INPUT:
+
+-
+field – function field on which the derivation operates
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(GF(Integer(2)), names=('x',)); (x,) = F._first_ngens(1)
+>>> h = F.higher_derivation()
+>>> h
+Higher derivation map:
+  From: Rational function field in x over Finite Field of size 2
+  To:   Rational function field in x over Finite Field of size 2
+>>> h(x**Integer(2), Integer(2))
+1

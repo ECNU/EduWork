@@ -1,0 +1,254 @@
+Rational point sets on a Jacobian of a general hyperelliptic curve
+
+AUTHORS:
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_homset_generic.HyperellipticJacobianHomset(Y, X, **kwds)
+Bases: SchemeHomset_points
+
+Set of rational points of the Jacobian.
+
+cantor_composition(u1, v1, u2, v2)
+Return the Cantor composition of (u1,v1) and (u2,v2).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(13))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(7) + x**Integer(5) + x + Integer(1))
+>>> JF = Jacobian(H).point_homset()
+>>> (u1, v1) = (x**Integer(3) + Integer(4)*x**Integer(2), Integer(10)*x**Integer(2) + Integer(7)*x + Integer(1))
+>>> (u2, v2) = (x**Integer(3) + Integer(8)*x**Integer(2) + Integer(11)*x + Integer(2), x**Integer(2) + Integer(9)*x + Integer(10))
+>>> JF.cantor_composition(u1, v1, u2, v2)
+(x^6 + 12*x^5 + 4*x^4 + 7*x^3 + 8*x^2, 5*x^5 + 2*x^4 + 12*x^2 + 7*x + 1)
+
+cantor_reduction(u0, v0)
+Apply one reduction step of Cantor’s algorithm to (u0,v0).
+
+Note that, in general, several steps are necessary the representation of a reduced divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(13))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(7) + x**Integer(5) + x + Integer(1))
+>>> g = H.genus()
+>>> JF = Jacobian(H).point_homset()
+>>> (u0, v0) = (x**Integer(6) + Integer(12)*x**Integer(5) + Integer(4)*x**Integer(4) + Integer(7)*x**Integer(3) + Integer(8)*x**Integer(2), Integer(5)*x**Integer(5) + Integer(2)*x**Integer(4) + Integer(12)*x**Integer(2) + Integer(7)*x + Integer(1))
+>>> (u1, v1) = JF.cantor_reduction(u0, v0)
+>>> u1.degree() <= g
+False
+>>> (u2, v2) = JF.cantor_reduction(u1, v1)
+>>> u2.degree() <= g
+True
+
+Applying the reduction step to a reduced divisor might have unintended output, as is illustrated below.
+
+ (u3, v3) = JF.cantor_reduction(u2, v2)  u3.degree() >= g True
+
+cardinality(extension_degree=1)
+Return \(|Jac(C) / \mathbb{F}_{q^n}|\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(5))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(6) + x + Integer(1))
+>>> J = H.jacobian()
+>>> J(GF(Integer(5))).cardinality()
+31
+>>> J(GF(Integer(5)**Integer(2))).cardinality()
+961
+
+count_points(n=1)
+Count the number of points of the Jacobian over all finite extensions of the base fields of degree less than or equal to n.
+
+INPUT:
+
+-
+n – a positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(5))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(6) + x + Integer(1))
+>>> J = H.jacobian()
+>>> J.count_points(Integer(10)) == [J.change_ring(GF((Integer(5), k))).order() for k in range(Integer(1), Integer(11))]
+True
+>>> J2 = J(GF((Integer(5), Integer(2))))
+>>> J2.count_points(Integer(5)) == J.count_points(Integer(10))[Integer(1)::Integer(2)]
+True
+
+curve()
+On input the set of \(L\)-rational points of a Jacobian \(Jac(H)\) defined over \(K\), return the curve \(H\).
+
+NOTE: The base field of \(H\) is not extended to \(L\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> K = QQ.extension(x**Integer(2)+x+Integer(1), names=('omega',)); (omega,) = K._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(6)-Integer(1))
+>>> JK = Jacobian(H)(K); JK
+Abelian group of points over Number Field in omega with defining polynomial x^2 + x + 1 on Jacobian of Hyperelliptic Curve over Rational Field defined by y^2 = x^6 - 1
+>>> JK.curve()
+Hyperelliptic Curve over Rational Field defined by y^2 = x^6 - 1
+
+extended_curve()
+On input the set of \(L\)-rational points of a Jacobian \(Jac(H)\) defined over \(K\), return the curve \(H\) with base extended to \(L\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> K = QQ.extension(x**Integer(2)+x+Integer(1), names=('omega',)); (omega,) = K._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(6)-Integer(1))
+>>> JK = Jacobian(H)(K); JK
+Abelian group of points over Number Field in omega with defining polynomial x^2 + x + 1 on Jacobian of Hyperelliptic Curve over Rational Field defined by y^2 = x^6 - 1
+>>> JK.extended_curve()
+Hyperelliptic Curve over Number Field in omega with defining polynomial x^2 + x + 1 defined by y^2 = x^6 - 1
+
+lift_u(u, all=False)
+Return one or all points with given \(u\)-coordinate.
+
+This method is deterministic: it returns the same data each time when called with the same \(u\).
+
+Currently only implemented for Jacobians over a finite field.
+
+INPUT:
+
+-
+u – an element of the base ring of the Jacobian
+
+-
+all – boolean (default: False); if True, return a (possibly empty) list of all points with the given \(u\)-coordinate; if False, return just one point, or raise a ValueError if there are none.
+
+OUTPUT:
+
+A point on this Jacobian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(1993))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(5) + x + Integer(1))
+>>> J = H.jacobian()
+>>> P = J.lift_u(x**Integer(2) + Integer(42)*x + Integer(270)); P
+(x^2 + 42*x + 270, 1837*x + 838)
+
+order()
+Compute the order of the Jacobian.
+
+EXAMPLES:
+
+We compute the order of a superspecial hyperelliptic curve of genus 3:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(7))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(8) - Integer(1))
+>>> J = H.jacobian()
+>>> J(GF(Integer(7))).order() == (Integer(7)+Integer(1))**Integer(3)
+True
+>>> J(GF(Integer(7)**Integer(2))).order() == (Integer(7)+Integer(1))**Integer(6)
+True
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(8) - Integer(1))
+>>> J = H.jacobian()
+>>> J.order()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+point_to_mumford_coordinates(P)
+On input a point P, return the Mumford coordinates of (the affine part of) the divisor [P].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(5) - Integer(2)*x**Integer(4) + Integer(2)*x**Integer(3) - x**Integer(2), Integer(1))
+>>> P = H([Integer(2),Integer(3)]); P
+(2 : 3 : 1)
+>>> JQ = H.jacobian()(QQ)
+>>> JQ.point_to_mumford_coordinates(P)
+(x - 2, 3)
+
+points()
+Return all points on this Jacobian \(J(K)\).
+
+Warning
+
+This code is not efficient at all.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(3))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(7) + Integer(2)*x + Integer(1))
+>>> J3 = H.jacobian()(GF(Integer(3)))
+>>> Pts = J3.points()
+>>> len(Pts)
+94
+>>> Pts[Integer(10)]
+(x^2 + 2, x)
+>>> Pts[-Integer(1)]
+(x^3 + 2*x^2 + 2*x + 1, 1)
+
+random_element(fast=False, *args, **kwargs)
+Returns a random element from the Jacobian. Distribution is NOT uniformly random.
+
+INPUT:
+
+-
+fast – (boolean, default True) If set to True, a fast algorithm is used, but the output is NOT guaranteed to cover the entire Jacobian. See examples below. If set to False, a slower algorithm is used, but covers the entire Jacobian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(5))['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(5) + Integer(2)*x**Integer(4) + Integer(4)*x**Integer(3) + x**Integer(2) + Integer(4)*x + Integer(3)
+>>> H = HyperellipticCurve(f)
+>>> J = H.jacobian()
+
+This example demonstrates that the fast algorithm is not necessarily surjective on the rational points of the Jacobian:
+
+Python
+>>> from sage.all import *
+>>> JH = J.point_homset()
+>>> len(set(JH.random_element(fast=True) for _ in range(Integer(300))))
+8
+>>> len(set(JH.random_element(fast=False) for _ in range(Integer(300))))
+16
+>>> J.order()
+16
+
+rational_points()
+alias of points().
+
+zero(check=True)
+Return the zero element of this jacobian homset.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(5) + Integer(1))
+>>> JQ = H.jacobian()(QQ)
+>>> JQ.zero()
+(1, 0)

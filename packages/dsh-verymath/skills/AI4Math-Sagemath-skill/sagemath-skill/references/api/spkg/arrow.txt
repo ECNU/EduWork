@@ -1,0 +1,48 @@
+arrow: Better dates & times for Python
+
+Description
+
+Better dates & times for Python
+
+License
+
+Apache 2.0
+
+Upstream Contact
+
+https://pypi.org/project/arrow/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+dateutil: Extensions to the standard Python module datetime
+
+-
+types_python_dateutil: Typing stubs for python-dateutil
+
+-
+tzdata: Provider of IANA time zone data
+
+Version Information
+
+package-version.txt:
+
+1.4.0
+
+version_requirements.txt:
+
+arrow
+
+Equivalent System Packages
+
+(none known)

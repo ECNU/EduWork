@@ -1,0 +1,292 @@
+Kostka-Foulkes polynomials
+
+Based on the algorithms in John Stembridge’s SF package for Maple which can be found at http://www.math.lsa.umich.edu/~jrs/maple.html .
+
+sage.combinat.sf.kfpoly.KostkaFoulkesPolynomial(mu, nu, t=None)
+Return the Kostka-Foulkes polynomial \(K_{\mu, \nu}(t)\). Here, \(\mu\) is a partition or a skew partition, whereas \(\nu\) is a partition of the same size.
+
+The Kostka-Foulkes polynomial is defined to be the sum of the monomials \(t^{\operatorname{charge}(T)}\) over all semistandard tableaux \(T\) of shape \(\lambda / \mu`\), where \(\operatorname{charge}(T)\) denotes the charge of the reading word of \(T\) (see sage.combinat.words.finite_word.FiniteWord_class.charge()).
+
+INPUT:
+
+-
+mu – partition or skew partition
+
+-
+nu – partition
+
+-
+t – an optional parameter (default: None)
+
+OUTPUT:
+
+-
+the Kostka-Foulkes polynomial indexed by mu and nu and evaluated at the parameter t. If t is None the resulting polynomial is in the polynomial ring \(\ZZ[t]\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> KostkaFoulkesPolynomial([Integer(2),Integer(2)],[Integer(2),Integer(2)])
+1
+>>> KostkaFoulkesPolynomial([Integer(2),Integer(2)],[Integer(4)])
+0
+>>> KostkaFoulkesPolynomial([Integer(2),Integer(2)],[Integer(1),Integer(1),Integer(1),Integer(1)])
+t^4 + t^2
+>>> KostkaFoulkesPolynomial([Integer(2),Integer(2)],[Integer(2),Integer(1),Integer(1)])
+t
+>>> q = PolynomialRing(QQ,'q').gen()
+>>> KostkaFoulkesPolynomial([Integer(2),Integer(2)],[Integer(2),Integer(1),Integer(1)],q)
+q
+>>> KostkaFoulkesPolynomial([[Integer(3),Integer(2)],[Integer(1)]],[Integer(2),Integer(2)],q)
+q + 1
+
+sage.combinat.sf.kfpoly.compat(n, mu, nu)
+Generate all possible partitions of \(n\) that can precede \(\mu, \nu\) in a rigging sequence.
+
+INPUT:
+
+-
+n – positive integer
+
+-
+mu, nu – partitions
+
+OUTPUT: list of partitions
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import *
+>>> compat(Integer(4), [Integer(1)], [Integer(2),Integer(1)])
+[[1, 1, 1, 1], [2, 1, 1], [2, 2], [3, 1], [4]]
+>>> compat(Integer(3), [Integer(1)], [Integer(2),Integer(1)])
+[[1, 1, 1], [2, 1], [3]]
+>>> compat(Integer(2), [Integer(1)], [])
+[[2]]
+>>> compat(Integer(3), [Integer(1)], [])
+[[2, 1], [3]]
+>>> compat(Integer(3), [Integer(2)], [Integer(1)])
+[[3]]
+>>> compat(Integer(4), [Integer(1),Integer(1)], [])
+[[2, 2], [3, 1], [4]]
+>>> compat(Integer(4), [Integer(2)], [])
+[[4]]
+
+sage.combinat.sf.kfpoly.dom(mup, snu)
+Return True if sum(mu[:i+1])>=snu[i] for all 0<=i<len(snu); otherwise, it returns False.
+
+INPUT:
+
+-
+mup – a partition conjugate to mu
+
+-
+snu – a sequence of positive integers
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import *
+>>> dom([Integer(3),Integer(2),Integer(1)],[Integer(2),Integer(4),Integer(5)])
+True
+>>> dom([Integer(3),Integer(2),Integer(1)],[Integer(2),Integer(4),Integer(7)])
+False
+>>> dom([Integer(3),Integer(2),Integer(1)],[Integer(2),Integer(6),Integer(5)])
+False
+>>> dom([Integer(3),Integer(2),Integer(1)],[Integer(4),Integer(4),Integer(4)])
+False
+
+sage.combinat.sf.kfpoly.kfpoly(mu, nu, t=None)
+Return the Kostka-Foulkes polynomial \(K_{\mu, \nu}(t)\) by generating all rigging sequences for the shape \(\mu\), and then selecting those of content \(\nu\).
+
+INPUT:
+
+-
+mu, nu – partitions
+
+-
+t – an optional parameter (default: None)
+
+OUTPUT:
+
+-
+the Kostka-Foulkes polynomial indexed by partitions mu and nu and evaluated at the parameter t. If t is None the resulting polynomial is in the polynomial ring \(\ZZ['t']\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import kfpoly
+>>> kfpoly([Integer(2),Integer(2)], [Integer(2),Integer(1),Integer(1)])
+t
+>>> kfpoly([Integer(4)], [Integer(2),Integer(1),Integer(1)])
+t^3
+>>> kfpoly([Integer(4)], [Integer(2),Integer(2)])
+t^2
+>>> kfpoly([Integer(1),Integer(1),Integer(1),Integer(1)], [Integer(2),Integer(2)])
+0
+
+sage.combinat.sf.kfpoly.kfpoly_skew(lamu, nu, t=None)
+Return the Kostka-Foulkes polynomial \(K_{\lambda / \mu, \nu}(t)\) by summing \(t^{\operatorname{charge}(T)}\) over all semistandard tableaux \(T\) of shape \(\lambda / \mu`\).
+
+INPUT:
+
+-
+lamu – skew partition \(\lambda / \mu\)
+
+-
+nu – partition \(\nu\)
+
+-
+t – an optional parameter (default: None)
+
+OUTPUT:
+
+-
+the Kostka-Foulkes polynomial indexed by mu and nu and evaluated at the parameter t. If t is None the resulting polynomial is in the polynomial ring \(\ZZ['t']\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import kfpoly_skew
+>>> kfpoly_skew([[Integer(3),Integer(3)], [Integer(1),Integer(1)]], [Integer(2),Integer(1),Integer(1)])
+t
+>>> kfpoly_skew([[Integer(3),Integer(3)], [Integer(1),Integer(1)]], [Integer(2),Integer(1),Integer(1)], Integer(5))
+5
+>>> kfpoly_skew([[Integer(5)], [Integer(1)]], [Integer(2),Integer(2)])
+t^2
+
+sage.combinat.sf.kfpoly.riggings(part)
+Generate all possible rigging sequences for a fixed partition part.
+
+INPUT:
+
+-
+part – a partition
+
+OUTPUT: list of riggings associated to the partition part
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import *
+>>> riggings([Integer(3)])
+[[[1, 1, 1]], [[2, 1]], [[3]]]
+>>> riggings([Integer(2),Integer(1)])
+[[[2, 1], [1]], [[3], [1]]]
+>>> riggings([Integer(1),Integer(1),Integer(1)])
+[[[3], [2], [1]]]
+>>> riggings([Integer(2),Integer(2)])
+[[[2, 2], [1, 1]], [[3, 1], [1, 1]], [[4], [1, 1]], [[4], [2]]]
+>>> riggings([Integer(2),Integer(2),Integer(2)])
+[[[3, 3], [2, 2], [1, 1]],
+ [[4, 2], [2, 2], [1, 1]],
+ [[5, 1], [2, 2], [1, 1]],
+ [[6], [2, 2], [1, 1]],
+ [[5, 1], [3, 1], [1, 1]],
+ [[6], [3, 1], [1, 1]],
+ [[6], [4], [2]]]
+
+sage.combinat.sf.kfpoly.schur_to_hl(mu, t=None)
+Return a dictionary corresponding to \(s_\mu\) in Hall-Littlewood \(P\) basis.
+
+INPUT:
+
+-
+mu – a partition
+
+-
+t – an optional parameter (default: the generator from \(\ZZ['t']\) )
+
+OUTPUT:
+
+-
+a dictionary with the coefficients \(K_{\mu\nu}(t)\) for \(\nu\) smaller in dominance order than \(\mu\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import *
+>>> schur_to_hl([Integer(1),Integer(1),Integer(1)])
+{[1, 1, 1]: 1}
+>>> a = schur_to_hl([Integer(2),Integer(1)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1], t^2 + t)
+([2, 1], 1)
+>>> a = schur_to_hl([Integer(3)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1], t^3)
+([2, 1], t)
+([3], 1)
+>>> a = schur_to_hl([Integer(4)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1, 1], t^6)
+([2, 1, 1], t^3)
+([2, 2], t^2)
+([3, 1], t)
+([4], 1)
+>>> a = schur_to_hl([Integer(3),Integer(1)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1, 1], t^5 + t^4 + t^3)
+([2, 1, 1], t^2 + t)
+([2, 2], t)
+([3, 1], 1)
+>>> a = schur_to_hl([Integer(2),Integer(2)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1, 1], t^4 + t^2)
+([2, 1, 1], t)
+([2, 2], 1)
+>>> a = schur_to_hl([Integer(2),Integer(1),Integer(1)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1, 1], t^3 + t^2 + t)
+([2, 1, 1], 1)
+>>> a = schur_to_hl([Integer(1),Integer(1),Integer(1),Integer(1)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1, 1], 1)
+>>> a = schur_to_hl([Integer(2),Integer(2),Integer(2)])
+>>> for mc in sorted(a.items()): print(mc)
+([1, 1, 1, 1, 1, 1], t^9 + t^7 + t^6 + t^5 + t^3)
+([2, 1, 1, 1, 1], t^4 + t^2)
+([2, 2, 1, 1], t)
+([2, 2, 2], 1)
+
+sage.combinat.sf.kfpoly.weight(rg, t=None)
+Return the weight of a rigging.
+
+INPUT:
+
+-
+rg – a rigging, a list of partitions
+
+-
+t – an optional parameter, (default: the generator from \(\ZZ['t']\))
+
+OUTPUT: a polynomial in the parameter \(t\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.sf.kfpoly import weight
+>>> weight([[Integer(2),Integer(1)], [Integer(1)]])
+1
+>>> weight([[Integer(3)], [Integer(1)]])
+t^2 + t
+>>> weight([[Integer(2),Integer(1)], [Integer(3)]])
+t^4
+>>> weight([[Integer(2), Integer(2)], [Integer(1), Integer(1)]])
+1
+>>> weight([[Integer(3), Integer(1)], [Integer(1), Integer(1)]])
+t
+>>> weight([[Integer(4)], [Integer(1), Integer(1)]], Integer(2))
+16
+>>> weight([[Integer(4)], [Integer(2)]], t=Integer(2))
+4

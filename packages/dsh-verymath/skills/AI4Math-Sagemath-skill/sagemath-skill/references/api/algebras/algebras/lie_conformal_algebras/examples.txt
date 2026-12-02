@@ -1,0 +1,38 @@
+Examples of Lie Conformal Algebras
+
+We implement the following examples of Lie conformal algebras:
+
+-
+Abelian Lie conformal algebra
+
+-
+Affine Lie conformal algebra
+
+-
+Bosonic Ghosts
+
+-
+Fermionic Ghosts
+
+-
+Free Bosons
+
+-
+Free Fermions
+
+-
+N=2 super Lie Conformal algebra
+
+-
+Neveu-Schwarz super Lie conformal algebra
+
+-
+Virasoro Lie conformal algebra
+
+-
+Weyl Lie conformal algebra
+
+AUTHORS:
+
+-
+Reimundo Heluani (2020-06-15): Initial implementation.

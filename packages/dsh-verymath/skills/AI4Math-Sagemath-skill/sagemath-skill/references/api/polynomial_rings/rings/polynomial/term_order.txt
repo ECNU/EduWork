@@ -1,0 +1,1310 @@
+Term orders
+
+Sage supports the following term orders:
+
+Lexicographic (lex)
+\(x^a < x^b\) if and only if there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i < b_i\). This term order is called ‘lp’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='lex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > y**Integer(2)
+True
+>>> x > Integer(1)
+True
+>>> x**Integer(1)*y**Integer(2) > y**Integer(3)*z**Integer(4)
+True
+>>> x**Integer(3)*y**Integer(2)*z**Integer(4) < x**Integer(3)*y**Integer(2)*z**Integer(1)
+False
+
+Degree reverse lexicographic (degrevlex)
+Let \(\deg(x^a) = a_1 + a_2 + \dots + a_n\), then \(x^a < x^b\) if and only if \(\deg(x^a) < \deg(x^b)\) or \(\deg(x^a) = \deg(x^b)\) and there exists \(1 \le i \le n\) such that \(a_n = b_n, \dots, a_{i+1} = b_{i+1}, a_i > b_i\). This term order is called ‘dp’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='degrevlex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > y**Integer(2)*z
+False
+>>> x > Integer(1)
+True
+>>> x**Integer(1)*y**Integer(5)*z**Integer(2) > x**Integer(4)*y**Integer(1)*z**Integer(3)
+True
+>>> x**Integer(2)*y*z**Integer(2) > x*y**Integer(3)*z
+False
+
+Degree lexicographic (deglex)
+Let \(\deg(x^a) = a_1 + a_2 + \dots + a_n\), then \(x^a < x^b\) if and only if \(\deg(x^a) < \deg(x^b)\) or \(\deg(x^a) = \deg(x^b)\) and there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i < b_i\). This term order is called ‘Dp’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='deglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > y**Integer(2)*z
+False
+>>> x > Integer(1)
+True
+>>> x**Integer(1)*y**Integer(2)*z**Integer(3) > x**Integer(3)*y**Integer(2)*z**Integer(0)
+True
+>>> x**Integer(2)*y*z**Integer(2) > x*y**Integer(3)*z
+True
+
+Inverse lexicographic (invlex)
+\(x^a < x^b\) if and only if there exists \(1 \le i \le n\) such that \(a_n = b_n, \dots, a_{i+1} = b_{i+1}, a_i < b_i\). This order is called ‘rp’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='invlex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+False
+>>> y > x**Integer(2)
+True
+>>> x > Integer(1)
+True
+>>> x*y > z
+False
+
+This term order only makes sense in a non-commutative setting because if P is the ring \(k[x_1, \dots, x_n]\) and term order ‘invlex’ then it is equivalent to the ring \(k[x_n, \dots, x_1]\) with term order ‘lex’.
+
+Negative lexicographic (neglex)
+\(x^a < x^b\) if and only if there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i > b_i\). This term order is called ‘ls’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='neglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+False
+>>> x > Integer(1)
+False
+>>> x**Integer(1)*y**Integer(2) > y**Integer(3)*z**Integer(4)
+False
+>>> x**Integer(3)*y**Integer(2)*z**Integer(4) < x**Integer(3)*y**Integer(2)*z**Integer(1)
+True
+>>> x*y > z
+False
+
+Negative degree reverse lexicographic (negdegrevlex)
+Let \(\deg(x^a) = a_1 + a_2 + \dots + a_n\), then \(x^a < x^b\) if and only if \(\deg(x^a) > \deg(x^b)\) or \(\deg(x^a) = \deg(x^b)\) and there exists \(1 \le i \le n\) such that \(a_n = b_n, \dots, a_{i+1} = b_{i+1}, a_i > b_i\). This term order is called ‘ds’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='negdegrevlex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > x**Integer(2)
+True
+>>> x > Integer(1)
+False
+>>> x**Integer(1)*y**Integer(2) > y**Integer(3)*z**Integer(4)
+True
+>>> x**Integer(2)*y*z**Integer(2) > x*y**Integer(3)*z
+False
+
+Negative degree lexicographic (negdeglex)
+Let \(\deg(x^a) = a_1 + a_2 + \dots + a_n\), then \(x^a < x^b\) if and only if \(\deg(x^a) > \deg(x^b)\) or \(\deg(x^a) = \deg(x^b)\) and there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i < b_i\). This term order is called ‘Ds’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order='negdeglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > x**Integer(2)
+True
+>>> x > Integer(1)
+False
+>>> x**Integer(1)*y**Integer(2) > y**Integer(3)*z**Integer(4)
+True
+>>> x**Integer(2)*y*z**Integer(2) > x*y**Integer(3)*z
+True
+
+Weighted degree reverse lexicographic (wdegrevlex), positive integral weights
+Let \(\deg_w(x^a) = a_1w_1 + a_2w_2 + \dots + a_nw_n\) with weights \(w\), then \(x^a < x^b\) if and only if \(\deg_w(x^a) < \deg_w(x^b)\) or \(\deg_w(x^a) = \deg_w(x^b)\) and there exists \(1 \le i \le n\) such that \(a_n = b_n, \dots, a_{i+1} = b_{i+1}, a_i > b_i\). This term order is called ‘wp’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order=TermOrder('wdegrevlex',(Integer(1),Integer(2),Integer(3))), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+False
+>>> x > x**Integer(2)
+False
+>>> x > Integer(1)
+True
+>>> x**Integer(1)*y**Integer(2) > x**Integer(2)*z
+True
+>>> y*z > x**Integer(3)*y
+False
+
+Weighted degree lexicographic (wdeglex), positive integral weights
+Let \(\deg_w(x^a) = a_1w_1 + a_2w_2 + \dots + a_nw_n\) with weights \(w\), then \(x^a < x^b\) if and only if \(\deg_w(x^a) < \deg_w(x^b)\) or \(\deg_w(x^a) = \deg_w(x^b)\) and there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i < b_i\). This term order is called ‘Wp’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order=TermOrder('wdeglex',(Integer(1),Integer(2),Integer(3))), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+False
+>>> x > x**Integer(2)
+False
+>>> x > Integer(1)
+True
+>>> x**Integer(1)*y**Integer(2) > x**Integer(2)*z
+False
+>>> y*z > x**Integer(3)*y
+False
+
+Negative weighted degree reverse lexicographic (negwdegrevlex), positive integral weights
+Let \(\deg_w(x^a) = a_1w_1 + a_2w_2 + \dots + a_nw_n\) with weights \(w\), then \(x^a < x^b\) if and only if \(\deg_w(x^a) > \deg_w(x^b)\) or \(\deg_w(x^a) = \deg_w(x^b)\) and there exists \(1 \le i \le n\) such that \(a_n = b_n, \dots, a_{i+1} = b_{i+1}, a_i > b_i\). This term order is called ‘ws’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order=TermOrder('negwdegrevlex',(Integer(1),Integer(2),Integer(3))), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > x**Integer(2)
+True
+>>> x > Integer(1)
+False
+>>> x**Integer(1)*y**Integer(2) > x**Integer(2)*z
+True
+>>> y*z > x**Integer(3)*y
+False
+
+Degree negative lexicographic (degneglex)
+Let \(\deg(x^a) = a_1 + a_2 + \dots + a_n\), then \(x^a < x^b\) if and only if \(\deg(x^a) < \deg(x^b)\) or \(\deg(x^a) = \deg(x^b)\) and there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i > b_i\). This term order is called ‘dp_asc’ in PolyBoRi. Singular has the extra weight vector ordering (a(1:n),ls) for this purpose.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('degneglex')
+>>> P = PolynomialRing(QQ, order=t, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x*y > y*z # indirect doctest
+False
+>>> x*y > x
+True
+
+Negative weighted degree lexicographic (negwdeglex), positive integral weights
+Let \(\deg_w(x^a) = a_1w_1 + a_2w_2 + \dots + a_nw_n\) with weights \(w\), then \(x^a < x^b\) if and only if \(\deg_w(x^a) > \deg_w(x^b)\) or \(\deg_w(x^a) = \deg_w(x^b)\) and there exists \(1 \le i \le n\) such that \(a_1 = b_1, \dots, a_{i-1} = b_{i-1}, a_i < b_i\). This term order is called ‘Ws’ in Singular.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(3), order=TermOrder('negwdeglex',(Integer(1),Integer(2),Integer(3))), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> x > y
+True
+>>> x > x**Integer(2)
+True
+>>> x > Integer(1)
+False
+>>> x**Integer(1)*y**Integer(2) > x**Integer(2)*z
+False
+>>> y*z > x**Integer(3)*y
+False
+
+Of these, only ‘degrevlex’, ‘deglex’, ‘degneglex’, ‘wdegrevlex’, ‘wdeglex’, ‘invlex’ and ‘lex’ are global orders.
+
+Sage also supports matrix term order. Given a square matrix \(A\),
+
+\(x^a <_A x^b\) if and only if \(Aa < Ab\)
+
+where \(<\) is the lexicographic term order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = matrix(Integer(2), [Integer(2),Integer(3),Integer(0),Integer(1)]); m
+[2 3]
+[0 1]
+>>> T = TermOrder(m); T
+Matrix term order with matrix
+[2 3]
+[0 1]
+>>> P = PolynomialRing(QQ, Integer(2), order=T, names=('a', 'b',)); (a, b,) = P._first_ngens(2)
+>>> P
+Multivariate Polynomial Ring in a, b over Rational Field
+>>> a > b
+False
+>>> a**Integer(3) < b**Integer(2)
+True
+>>> S = TermOrder('M(2,3,0,1)')
+>>> T == S
+True
+
+Additionally all these monomial orders may be combined to product or block orders, defined as:
+
+Let \(x = (x_1, x_2, \dots, x_n)\) and \(y = (y_1, y_2, \dots, y_m)\) be two ordered sets of variables, \(<_1\) a monomial order on \(k[x]\) and \(<_2\) a monomial order on \(k[y]\).
+
+The product order (or block order) \(<\)\(:=\)\((<_1,<_2)\) on \(k[x,y]\) is defined as: \(x^a y^b < x^A y^B\) if and only if \(x^a <_1 x^A\) or (\(x^a =x^A\) and \(y^b <_2 y^B\)).
+
+These block orders are constructed in Sage by giving a comma separated list of monomial orders with the length of each block attached to them.
+
+EXAMPLES:
+
+As an example, consider constructing a block order where the first four variables are compared using the degree reverse lexicographical order while the last two variables in the second block are compared using negative lexicographical order.
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(6), order='degrevlex(4),neglex(2)', names=('a', 'b', 'c', 'd', 'e', 'f',)); (a, b, c, d, e, f,) = P._first_ngens(6)
+>>> a > c**Integer(4)
+False
+>>> a > e**Integer(4)
+True
+>>> e > f**Integer(2)
+False
+
+The same result can be achieved by:
+
+Python
+>>> from sage.all import *
+>>> T1 = TermOrder('degrevlex',Integer(4))
+>>> T2 = TermOrder('neglex',Integer(2))
+>>> T = T1 + T2
+>>> P = PolynomialRing(QQ, Integer(6), order=T, names=('a', 'b', 'c', 'd', 'e', 'f',)); (a, b, c, d, e, f,) = P._first_ngens(6)
+>>> a > c**Integer(4)
+False
+>>> a > e**Integer(4)
+True
+
+If any other unsupported term order is given the provided string can be forced to be passed through as is to Singular, Macaulay2, and Magma. This ensures that it is for example possible to calculate a Groebner basis with respect to some term order Singular supports but Sage doesn’t:
+
+Python
+>>> from sage.all import *
+>>> T = TermOrder("royalorder")
+Traceback (most recent call last):
+...
+ValueError: unknown term order 'royalorder'
+>>> T = TermOrder("royalorder", force=True)
+>>> T
+royalorder term order
+>>> T.singular_str()
+'royalorder'
+
+AUTHORS:
+
+-
+David Joyner and William Stein: initial version of multi_polynomial_ring
+
+-
+Kiran S. Kedlaya: added macaulay2 interface
+
+-
+Martin Albrecht: implemented native term orders, refactoring
+
+-
+Kwankyu Lee: implemented matrix and weighted degree term orders
+
+-
+Simon King (2011-06-06): added termorder_from_singular
+
+class sage.rings.polynomial.term_order.TermOrder(name='lex', n=0, force=False)
+Bases: SageObject
+
+A term order.
+
+See sage.rings.polynomial.term_order for details on supported term orders.
+
+blocks()
+Return the term order blocks of self.
+
+NOTE:
+
+This method has been added in Issue #11316. There used to be an attribute of the same name and the same content. So, it is a backward incompatible syntax change.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('deglex',Integer(2)) + TermOrder('lex',Integer(2))
+>>> t.blocks()
+(Degree lexicographic term order, Lexicographic term order)
+
+property greater_tuple
+The default greater_tuple method for this term order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = TermOrder()
+>>> O.greater_tuple.__func__ is O.greater_tuple_lex.__func__
+True
+>>> O = TermOrder('deglex')
+>>> O.greater_tuple.__func__ is O.greater_tuple_deglex.__func__
+True
+
+greater_tuple_block(f, g)
+Return the greater exponent tuple with respect to the block order as specified when constructing this element.
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(6),                            # needs sage.rings.number_field
+...                                  order='degrevlex(3),degrevlex(3)', names=('a', 'b', 'c', 'd', 'e', 'f',)); (a, b, c, d, e, f,) = P._first_ngens(6)
+>>> f = a + c**Integer(4); f.lm()  # indirect doctest                               # needs sage.rings.number_field
+c^4
+>>> g = a + e**Integer(4); g.lm()                                                   # needs sage.rings.number_field
+a
+
+greater_tuple_deglex(f, g)
+Return the greater exponent tuple with respect to the total degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='deglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y; f.lm()  # indirect doctest                                 # needs sage.rings.number_field
+x
+>>> f = x + y**Integer(2)*z; f.lm()                                                 # needs sage.rings.number_field
+y^2*z
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_degneglex(f, g)
+Return the greater exponent tuple with respect to the degree negative lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='degneglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y; f.lm()  # indirect doctest                                 # needs sage.rings.number_field
+y
+>>> f = x + y**Integer(2)*z; f.lm()                                                 # needs sage.rings.number_field
+y^2*z
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_degrevlex(f, g)
+Return the greater exponent tuple with respect to the total degree reversed lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='degrevlex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y; f.lm()  # indirect doctest                                 # needs sage.rings.number_field
+x
+>>> f = x + y**Integer(2)*z; f.lm()                                                 # needs sage.rings.number_field
+y^2*z
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_invlex(f, g)
+Return the greater exponent tuple with respect to the inversed lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='invlex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y; f.lm()  # indirect doctest                                 # needs sage.rings.number_field
+y
+>>> f = y + x**Integer(2); f.lm()                                                   # needs sage.rings.number_field
+y
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_lex(f, g)
+Return the greater exponent tuple with respect to the lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='lex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y**Integer(2); f.lm()  # indirect doctest                               # needs sage.rings.number_field
+x
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_matrix(f, g)
+Return the greater exponent tuple with respect to the matrix term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='m(1,3,1,0)', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> y > x**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> y > x**Integer(3)                                                               # needs sage.rings.number_field
+False
+
+greater_tuple_negdeglex(f, g)
+Return the greater exponent tuple with respect to the negative degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='negdeglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> f = x + y; f.lm() # indirect doctest
+x
+>>> f = x + x**Integer(2); f.lm()
+x
+>>> f = x**Integer(2)*y*z**Integer(2) + x*y**Integer(3)*z; f.lm()
+x^2*y*z^2
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_negdegrevlex(f, g)
+Return the greater exponent tuple with respect to the negative degree reverse lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='negdegrevlex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> f = x + y; f.lm() # indirect doctest
+x
+>>> f = x + x**Integer(2); f.lm()
+x
+>>> f = x**Integer(2)*y*z**Integer(2) + x*y**Integer(3)*z; f.lm()
+x*y^3*z
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_neglex(f, g)
+Return the greater exponent tuple with respect to the negative lexicographical term order.
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(6),                            # needs sage.rings.number_field
+...                                  order='degrevlex(3),degrevlex(3)', names=('a', 'b', 'c', 'd', 'e', 'f',)); (a, b, c, d, e, f,) = P._first_ngens(6)
+>>> f = a + c**Integer(4); f.lm()  # indirect doctest                               # needs sage.rings.number_field
+c^4
+>>> g = a + e**Integer(4); g.lm()                                                   # needs sage.rings.number_field
+a
+
+greater_tuple_negwdeglex(f, g)
+Return the greater exponent tuple with respect to the negative weighted degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('negwdeglex',(Integer(1),Integer(2),Integer(3)))
+>>> P = PolynomialRing(QQbar, Integer(3), order=t, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> f = x + y; f.lm() # indirect doctest
+x
+>>> f = x + x**Integer(2); f.lm()
+x
+>>> f = x**Integer(3) + z; f.lm()
+x^3
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_negwdegrevlex(f, g)
+Return the greater exponent tuple with respect to the negative weighted degree reverse lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('negwdegrevlex',(Integer(1),Integer(2),Integer(3)))
+>>> P = PolynomialRing(QQbar, Integer(3), order=t, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> f = x + y; f.lm() # indirect doctest
+x
+>>> f = x + x**Integer(2); f.lm()
+x
+>>> f = x**Integer(3) + z; f.lm()
+x^3
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_wdeglex(f, g)
+Return the greater exponent tuple with respect to the weighted degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdeglex',(Integer(1),Integer(2),Integer(3)))
+>>> P = PolynomialRing(QQbar, Integer(3), order=t, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y; f.lm()  # indirect doctest                                 # needs sage.rings.number_field
+y
+>>> f = x*y + z; f.lm()                                                   # needs sage.rings.number_field
+x*y
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+greater_tuple_wdegrevlex(f, g)
+Return the greater exponent tuple with respect to the weighted degree reverse lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+-
+g – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdegrevlex',(Integer(1),Integer(2),Integer(3)))
+>>> P = PolynomialRing(QQbar, Integer(3), order=t, names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> f = x + y; f.lm()  # indirect doctest                                 # needs sage.rings.number_field
+y
+>>> f = x + y**Integer(2)*z; f.lm()                                                 # needs sage.rings.number_field
+y^2*z
+
+This method is called by the lm/lc/lt methods of MPolynomial_polydict.
+
+is_block_order()
+Return True if self is a block term order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('deglex',Integer(2)) + TermOrder('lex',Integer(2))
+>>> t.is_block_order()
+True
+
+is_global()
+Return True if this term order is definitely global. Return false otherwise, which includes unknown term orders.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TermOrder('lex')
+>>> T.is_global()
+True
+>>> T = TermOrder('degrevlex', Integer(3)) + TermOrder('degrevlex', Integer(3))
+>>> T.is_global()
+True
+>>> T = TermOrder('degrevlex', Integer(3)) + TermOrder('negdegrevlex', Integer(3))
+>>> T.is_global()
+False
+>>> T = TermOrder('degneglex', Integer(3))
+>>> T.is_global()
+True
+>>> T = TermOrder('invlex', Integer(3))
+>>> T.is_global()
+True
+
+is_local()
+Return True if this term order is definitely local. Return false otherwise, which includes unknown term orders.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TermOrder('lex')
+>>> T.is_local()
+False
+>>> T = TermOrder('negdeglex', Integer(3)) + TermOrder('negdegrevlex', Integer(3))
+>>> T.is_local()
+True
+>>> T = TermOrder('degrevlex', Integer(3)) + TermOrder('negdegrevlex', Integer(3))
+>>> T.is_local()
+False
+
+is_weighted_degree_order()
+Return True if self is a weighted degree term order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdeglex',(Integer(2),Integer(3)))
+>>> t.is_weighted_degree_order()
+True
+
+macaulay2_str()
+Return a Macaulay2 representation of self.
+
+Used to convert polynomial rings to their Macaulay2 representation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(127)), Integer(8), names='x', order='degrevlex(3),lex(5)')
+>>> T = P.term_order()
+>>> T.macaulay2_str()
+'{GRevLex => 3,Lex => 5}'
+>>> P._macaulay2_().options()['MonomialOrder']    # optional - macaulay2
+{MonomialSize => 16  }
+{GRevLex => {1, 1, 1}}
+{Lex => 5            }
+{Position => Up      }
+
+magma_str()
+Return a MAGMA representation of self.
+
+Used to convert polynomial rings to their MAGMA representation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(127)), Integer(10), names='x', order='degrevlex')
+>>> magma(P)                                      # optional - magma
+Polynomial ring of rank 10 over GF(127)
+Order: Graded Reverse Lexicographical
+Variables: x0, x1, x2, x3, x4, x5, x6, x7, x8, x9
+
+Python
+>>> from sage.all import *
+>>> T = P.term_order()
+>>> T.magma_str()
+'"grevlex"'
+
+matrix()
+Return the matrix defining matrix term order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder("M(1,2,0,1)")                                           # needs sage.modules
+>>> t.matrix()                                                            # needs sage.modules
+[1 2]
+[0 1]
+
+name()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> TermOrder('lex').name()
+'lex'
+
+singular_moreblocks()
+Return a the number of additional blocks SINGULAR needs to allocate for handling non-native orderings like degneglex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(127)), Integer(10), names='x',
+...                    order='lex(3),deglex(5),lex(2)')
+>>> T = P.term_order()
+>>> T.singular_moreblocks()
+0
+>>> P = PolynomialRing(GF(Integer(127)), Integer(10), names='x',
+...                    order='lex(3),degneglex(5),lex(2)')
+>>> T = P.term_order()
+>>> T.singular_moreblocks()
+1
+>>> P = PolynomialRing(GF(Integer(127)), Integer(10), names='x',
+...                    order='degneglex(5),degneglex(5)')
+>>> T = P.term_order()
+>>> T.singular_moreblocks()
+2
+
+singular_str()
+Return a SINGULAR representation of self.
+
+Used to convert polynomial rings to their SINGULAR representation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(127)), Integer(10), names='x',
+...                    order='lex(3),deglex(5),lex(2)')
+>>> T = P.term_order()
+>>> T.singular_str()
+'(lp(3),Dp(5),lp(2))'
+>>> P._singular_()                                                        # needs sage.libs.singular
+polynomial ring, over a field, global ordering
+// coefficients: ZZ/127...
+// number of vars : 10
+//        block   1 : ordering lp
+//                  : names    x0 x1 x2
+//        block   2 : ordering Dp
+//                  : names    x3 x4 x5 x6 x7
+//        block   3 : ordering lp
+//                  : names    x8 x9
+//        block   4 : ordering C
+
+The degneglex ordering is somehow special, it looks like a block ordering in SINGULAR:
+
+Python
+>>> from sage.all import *
+>>> T = TermOrder("degneglex", Integer(2))
+>>> P = PolynomialRing(QQ,Integer(2), names='x', order=T)
+>>> T = P.term_order()
+>>> T.singular_str()
+'(a(1:2),ls(2))'
+
+>>> T = TermOrder("degneglex", Integer(2)) + TermOrder("degneglex", Integer(2))
+>>> P = PolynomialRing(QQ,Integer(4), names='x', order=T)
+>>> T = P.term_order()
+>>> T.singular_str()
+'(a(1:2),ls(2),a(1:2),ls(2))'
+>>> P._singular_()                                                        # needs sage.libs.singular
+polynomial ring, over a field, global ordering
+// coefficients: QQ...
+// number of vars : 4
+//        block   1 : ordering a
+//                  : names    x0 x1
+//                  : weights   1  1
+//        block   2 : ordering ls
+//                  : names    x0 x1
+//        block   3 : ordering a
+//                  : names    x2 x3
+//                  : weights   1  1
+//        block   4 : ordering ls
+//                  : names    x2 x3
+//        block   5 : ordering C
+
+The position of the ordering C block can be controlled by setting _singular_ringorder_column attribute to an integer:
+
+Python
+>>> from sage.all import *
+>>> T = TermOrder("degneglex", Integer(2)) + TermOrder("degneglex", Integer(2))
+>>> T._singular_ringorder_column = Integer(0)
+>>> P = PolynomialRing(QQ, Integer(4), names='x', order=T)
+>>> P._singular_()                                                        # needs sage.libs.singular
+polynomial ring, over a field, global ordering
+// coefficients: QQ...
+// number of vars : 4
+//        block   1 : ordering C
+//        block   2 : ordering a
+//                  : names    x0 x1
+//                  : weights   1  1
+//        block   3 : ordering ls
+//                  : names    x0 x1
+//        block   4 : ordering a
+//                  : names    x2 x3
+//                  : weights   1  1
+//        block   5 : ordering ls
+//                  : names    x2 x3
+
+>>> T._singular_ringorder_column = Integer(1)
+>>> P = PolynomialRing(QQ, Integer(4), names='y', order=T)
+>>> P._singular_()                                                        # needs sage.libs.singular
+polynomial ring, over a field, global ordering
+// coefficients: QQ...
+// number of vars : 4
+//        block   1 : ordering c
+//        block   2 : ordering a
+//                  : names    y0 y1
+//                  : weights   1  1
+//        block   3 : ordering ls
+//                  : names    y0 y1
+//        block   4 : ordering a
+//                  : names    y2 y3
+//                  : weights   1  1
+//        block   5 : ordering ls
+//                  : names    y2 y3
+
+>>> T._singular_ringorder_column = Integer(2)
+>>> P = PolynomialRing(QQ, Integer(4), names='z', order=T)
+>>> P._singular_()                                                        # needs sage.libs.singular
+polynomial ring, over a field, global ordering
+// coefficients: QQ...
+// number of vars : 4
+//        block   1 : ordering a
+//                  : names    z0 z1
+//                  : weights   1  1
+//        block   2 : ordering C
+//        block   3 : ordering ls
+//                  : names    z0 z1
+//        block   4 : ordering a
+//                  : names    z2 z3
+//                  : weights   1  1
+//        block   5 : ordering ls
+//                  : names    z2 z3
+
+property sortkey:tuple
+The default sortkey method for this term order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> O = TermOrder()
+>>> O.sortkey.__func__ is O.sortkey_lex.__func__
+True
+>>> O = TermOrder('deglex')
+>>> O.sortkey.__func__ is O.sortkey_deglex.__func__
+True
+
+sortkey_block(f)
+Return the sortkey of an exponent tuple with respect to the block order as specified when constructing this element.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(6),                            # needs sage.rings.number_field
+...                                  order='degrevlex(3),degrevlex(3)', names=('a', 'b', 'c', 'd', 'e', 'f',)); (a, b, c, d, e, f,) = P._first_ngens(6)
+>>> a > c**Integer(4)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> a > e**Integer(4)                                                               # needs sage.rings.number_field
+True
+
+sortkey_deglex(f)
+Return the sortkey of an exponent tuple with respect to the degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='deglex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+True
+
+sortkey_degneglex(f)
+Return the sortkey of an exponent tuple with respect to the degree negative lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(3), order='degneglex', names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> x*y > y*z  # indirect doctest                                         # needs sage.rings.number_field
+False
+>>> x*y > x                                                               # needs sage.rings.number_field
+True
+
+sortkey_degrevlex(f)
+Return the sortkey of an exponent tuple with respect to the degree reversed lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='degrevlex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+True
+
+sortkey_invlex(f)
+Return the sortkey of an exponent tuple with respect to the inversed lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='invlex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+True
+
+sortkey_lex(f)
+Return the sortkey of an exponent tuple with respect to the lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='lex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+True
+
+sortkey_matrix(f)
+Return the sortkey of an exponent tuple with respect to the matrix term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='m(1,3,1,0)', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> y > x**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> y > x**Integer(3)                                                               # needs sage.rings.number_field
+False
+
+sortkey_negdeglex(f)
+Return the sortkey of an exponent tuple with respect to the negative degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='negdeglex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+False
+
+sortkey_negdegrevlex(f)
+Return the sortkey of an exponent tuple with respect to the negative degree reverse lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='negdegrevlex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+False
+
+sortkey_neglex(f)
+Return the sortkey of an exponent tuple with respect to the negative lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQbar, Integer(2), order='neglex', names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> x > Integer(1)                                                                 # needs sage.rings.number_field
+False
+
+sortkey_negwdeglex(f)
+Return the sortkey of an exponent tuple with respect to the negative weighted degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('negwdeglex',(Integer(3),Integer(2)))
+>>> P = PolynomialRing(QQbar, Integer(2), order=t, names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> x**Integer(2) > y**Integer(3)                                                             # needs sage.rings.number_field
+True
+
+sortkey_negwdegrevlex(f)
+Return the sortkey of an exponent tuple with respect to the negative weighted degree reverse lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('negwdegrevlex',(Integer(3),Integer(2)))
+>>> P = PolynomialRing(QQbar, Integer(2), order=t, names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+True
+>>> x**Integer(2) > y**Integer(3)                                                             # needs sage.rings.number_field
+True
+
+sortkey_wdeglex(f)
+Return the sortkey of an exponent tuple with respect to the weighted degree lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdeglex',(Integer(3),Integer(2)))
+>>> P = PolynomialRing(QQbar, Integer(2), order=t, names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> x > y                                                                 # needs sage.rings.number_field
+True
+
+sortkey_wdegrevlex(f)
+Return the sortkey of an exponent tuple with respect to the weighted degree reverse lexicographical term order.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdegrevlex',(Integer(3),Integer(2)))
+>>> P = PolynomialRing(QQbar, Integer(2), order=t, names=('x', 'y',)); (x, y,) = P._first_ngens(2)# needs sage.rings.number_field
+>>> x > y**Integer(2)  # indirect doctest                                           # needs sage.rings.number_field
+False
+>>> x**Integer(2) > y**Integer(3)                                                             # needs sage.rings.number_field
+True
+
+tuple_weight(f)
+Return the weight of tuple f.
+
+INPUT:
+
+-
+f – exponent tuple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdeglex',(Integer(1),Integer(2),Integer(3)))
+>>> P = PolynomialRing(QQbar, order=t, names=('a', 'b', 'c',)); (a, b, c,) = P._first_ngens(3)# needs sage.rings.number_field
+>>> P.term_order().tuple_weight([Integer(3),Integer(2),Integer(1)])                                  # needs sage.rings.number_field
+10
+
+weights()
+Return the weights for weighted term orders.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = TermOrder('wdeglex',(Integer(2),Integer(3)))
+>>> t.weights()
+(2, 3)
+
+sage.rings.polynomial.term_order.termorder_from_singular(S)
+Return the Sage term order of the basering in the given Singular interface.
+
+INPUT:
+
+An instance of the Singular interface.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.term_order import termorder_from_singular
+>>> singular.eval('ring r1 = (9,x),(a,b,c,d,e,f),(M((1,2,3,0)),wp(2,3),lp)')
+''
+>>> termorder_from_singular(singular)
+Block term order with blocks:
+(Matrix term order with matrix
+   [1 2]
+   [3 0],
+ Weighted degree reverse lexicographic term order with weights (2, 3),
+ Lexicographic term order of length 2)
+
+A term order in Singular also involves information on orders for modules. This information is reflected in _singular_ringorder_column attribute of the term order.
+
+Python
+>>> from sage.all import *
+>>> singular.ring(Integer(0), '(x,y,z,w)', '(C,dp(2),lp(2))')
+polynomial ring, over a field, global ordering
+// coefficients: QQ...
+// number of vars : 4
+//        block   1 : ordering C
+//        block   2 : ordering dp
+//                  : names    x y
+//        block   3 : ordering lp
+//                  : names    z w
+>>> T = termorder_from_singular(singular)
+>>> T
+Block term order with blocks:
+(Degree reverse lexicographic term order of length 2,
+ Lexicographic term order of length 2)
+>>> T._singular_ringorder_column
+0
+
+>>> singular.ring(Integer(0), '(x,y,z,w)', '(c,dp(2),lp(2))')
+polynomial ring, over a field, global ordering
+// coefficients: QQ...
+// number of vars : 4
+//        block   1 : ordering c
+//        block   2 : ordering dp
+//                  : names    x y
+//        block   3 : ordering lp
+//                  : names    z w
+>>> T = termorder_from_singular(singular)
+>>> T
+Block term order with blocks:
+(Degree reverse lexicographic term order of length 2,
+ Lexicographic term order of length 2)
+>>> T._singular_ringorder_column
+1

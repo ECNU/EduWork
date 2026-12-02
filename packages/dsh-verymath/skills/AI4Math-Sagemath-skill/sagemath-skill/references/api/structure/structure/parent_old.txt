@@ -1,0 +1,13 @@
+Base class for old-style parent objects
+
+CLASS HIERARCHY:
+
+SageObject
+Parent
+ParentWithBase
+ParentWithGens
+
+class sage.structure.parent_old.Parent
+Bases: Parent
+
+Parents are the Sage / mathematical analogues of container objects in computer science.

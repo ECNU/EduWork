@@ -1,0 +1,621 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | R | S | T | U | V | W | Z
+
+A
+
+- add() (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_base method)
+- add_divisor() (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_large method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_medium method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_small method)
+- addflip() (sage.rings.function_field.jacobian_base.JacobianPoint_base method)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianPoint method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_large method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_medium method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_small method)
+- additive_order() (sage.rings.function_field.jacobian_base.JacobianPoint_finite_field_base method)
+- (sage.rings.function_field.jacobian_unique_hess.JacobianPoint method)
+
+B
+
+- base_curve() (sage.rings.function_field.jacobian_base.Jacobian_base method)
+- base_divisor() (sage.rings.function_field.jacobian_base.Jacobian_base method)
+- (sage.rings.function_field.jacobian_base.JacobianGroup_base method)
+- base_field() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- base_ring() (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- basis() (sage.rings.function_field.differential.DifferentialsSpace method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrder_basis method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrderInfinite_basis method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrder_rational method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrderInfinite_rational method)
+- basis_differential_space() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- basis_function_space() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- basis_matrix() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- basis_of_differentials_of_first_kind() (sage.rings.function_field.function_field.FunctionField method)
+- basis_of_holomorphic_differentials() (sage.rings.function_field.function_field.FunctionField method)
+
+C
+
+- cartier() (sage.rings.function_field.differential.FunctionFieldDifferential_global method)
+- change_variable_name() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- characteristic() (sage.rings.function_field.function_field.FunctionField method)
+- characteristic_polynomial() (sage.rings.function_field.element.FunctionFieldElement method)
+- charpoly() (sage.rings.function_field.element.FunctionFieldElement method)
+- codifferent() (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- codomain() (sage.rings.function_field.maps.MapVectorSpaceToFunctionField method)
+- completion() (sage.rings.function_field.function_field.FunctionField method)
+- conorm_divisor() (sage.rings.function_field.extensions.ConstantFieldExtension method)
+- conorm_place() (sage.rings.function_field.extensions.ConstantFieldExtension method)
+- constant_base_field() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- constant_field() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- ConstantFieldExtension (class in sage.rings.function_field.extensions)
+- construction() (sage.rings.function_field.jacobian_base.JacobianGroup_base method)
+- coordinate_vector() (sage.rings.function_field.order_basis.FunctionFieldOrder_basis method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- create_key() (sage.rings.function_field.constructor.FunctionFieldExtensionFactory method)
+- (sage.rings.function_field.constructor.FunctionFieldFactory method)
+- create_object() (sage.rings.function_field.constructor.FunctionFieldExtensionFactory method)
+- (sage.rings.function_field.constructor.FunctionFieldFactory method)
+- curve() (sage.rings.function_field.jacobian_base.Jacobian_base method)
+
+D
+
+- decomposition() (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_global method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- default_precision() (sage.rings.function_field.maps.FunctionFieldCompletion method)
+- defining_divisor() (sage.rings.function_field.jacobian_hess.JacobianPoint method)
+- defining_matrix() (sage.rings.function_field.jacobian_khuri_makdisi.JacobianPoint method)
+- defining_morphism() (sage.rings.function_field.extensions.ConstantFieldExtension method)
+- degree() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- (sage.rings.function_field.place_rational.FunctionFieldPlace_rational method)
+- denominator() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- derivative() (sage.rings.function_field.element.FunctionFieldElement method)
+- dict() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- different() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- differential() (sage.rings.function_field.element.FunctionFieldElement method)
+- differential_space() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- DifferentialsSpace (class in sage.rings.function_field.differential)
+- DifferentialsSpace_global (class in sage.rings.function_field.differential)
+- DifferentialsSpaceInclusion (class in sage.rings.function_field.differential)
+- dimension() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- divisor() (in module sage.rings.function_field.divisor)
+- (sage.rings.function_field.differential.FunctionFieldDifferential method)
+- (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- (sage.rings.function_field.jacobian_base.JacobianPoint_base method)
+- (sage.rings.function_field.jacobian_hess.JacobianPoint method)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianPoint method)
+- (sage.rings.function_field.jacobian_unique_hess.JacobianPoint method)
+- (sage.rings.function_field.place.FunctionFieldPlace method)
+- divisor_group() (sage.rings.function_field.function_field.FunctionField method)
+- divisor_of_poles() (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- divisor_of_zeros() (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- DivisorGroup (class in sage.rings.function_field.divisor)
+- domain() (sage.rings.function_field.maps.MapVectorSpaceToFunctionField method)
+
+E
+
+- effective_divisors() (sage.rings.function_field.divisor.DivisorGroup method)
+- effective_part() (sage.rings.function_field.jacobian_unique_hess.JacobianPoint method)
+- Element (sage.rings.function_field.differential.DifferentialsSpace attribute)
+- (sage.rings.function_field.differential.DifferentialsSpace_global attribute)
+- (sage.rings.function_field.divisor.DivisorGroup attribute)
+- (sage.rings.function_field.function_field_polymod.FunctionField_polymod attribute)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField attribute)
+- (sage.rings.function_field.jacobian_hess.JacobianGroup attribute)
+- (sage.rings.function_field.jacobian_hess.JacobianGroup_finite_field attribute)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianGroup attribute)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianGroup_finite_field attribute)
+- (sage.rings.function_field.jacobian_unique_hess.JacobianGroup attribute)
+- (sage.rings.function_field.jacobian_unique_hess.JacobianGroup_finite_field attribute)
+- (sage.rings.function_field.place.PlaceSet attribute)
+- element() (sage.rings.function_field.element_polymod.FunctionFieldElement_polymod method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- equal() (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_large method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_medium method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_small method)
+- equation_order() (sage.rings.function_field.function_field_polymod.FunctionField_integral method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- equation_order_infinite() (sage.rings.function_field.function_field_polymod.FunctionField_integral method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- evaluate() (sage.rings.function_field.element.FunctionFieldElement method)
+- exact_constant_field() (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- extension() (sage.rings.function_field.function_field.FunctionField method)
+- extension_constant_field() (sage.rings.function_field.function_field.FunctionField method)
+
+F
+
+- facade_for() (sage.rings.function_field.jacobian_base.Jacobian_base method)
+- factor() (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- field() (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- fraction_field() (sage.rings.function_field.order.FunctionFieldOrder_base method)
+- FractionFieldToFunctionField (class in sage.rings.function_field.maps)
+- free_module() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrder_basis method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrderInfinite_basis method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- frobenius() (sage.rings.function_field.jacobian_base.JacobianPoint_finite_field_base method)
+- function_field() (sage.rings.function_field.differential.DifferentialsSpace method)
+- (sage.rings.function_field.divisor.DivisorGroup method)
+- (sage.rings.function_field.jacobian_base.JacobianGroup_base method)
+- (sage.rings.function_field.order.FunctionFieldOrder_base method)
+- (sage.rings.function_field.place.FunctionFieldPlace method)
+- (sage.rings.function_field.place.PlaceSet method)
+- function_space() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- FunctionField (class in sage.rings.function_field.function_field)
+- FunctionField_char_zero (class in sage.rings.function_field.function_field_polymod)
+- FunctionField_char_zero_integral (class in sage.rings.function_field.function_field_polymod)
+- FunctionField_global (class in sage.rings.function_field.function_field_polymod)
+- FunctionField_global_integral (class in sage.rings.function_field.function_field_polymod)
+- FunctionField_integral (class in sage.rings.function_field.function_field_polymod)
+- FunctionField_polymod (class in sage.rings.function_field.function_field_polymod)
+- FunctionField_simple (class in sage.rings.function_field.function_field_polymod)
+- FunctionFieldCompletion (class in sage.rings.function_field.maps)
+- FunctionFieldConversionToConstantBaseField (class in sage.rings.function_field.maps)
+- FunctionFieldDerivation (class in sage.rings.function_field.derivations)
+- FunctionFieldDerivation_inseparable (class in sage.rings.function_field.derivations_polymod)
+- FunctionFieldDerivation_rational (class in sage.rings.function_field.derivations_rational)
+- FunctionFieldDerivation_separable (class in sage.rings.function_field.derivations_polymod)
+- FunctionFieldDifferential (class in sage.rings.function_field.differential)
+- FunctionFieldDifferential_global (class in sage.rings.function_field.differential)
+- FunctionFieldDivisor (class in sage.rings.function_field.divisor)
+- FunctionFieldElement (class in sage.rings.function_field.element)
+- FunctionFieldElement_polymod (class in sage.rings.function_field.element_polymod)
+- FunctionFieldElement_rational (class in sage.rings.function_field.element_rational)
+- FunctionFieldExtension (class in sage.rings.function_field.extensions)
+- FunctionFieldExtensionFactory (class in sage.rings.function_field.constructor)
+- FunctionFieldFactory (class in sage.rings.function_field.constructor)
+- FunctionFieldHigherDerivation (class in sage.rings.function_field.derivations_polymod)
+- FunctionFieldHigherDerivation_char_zero (class in sage.rings.function_field.derivations_polymod)
+- FunctionFieldHigherDerivation_global (class in sage.rings.function_field.derivations_polymod)
+- FunctionFieldIdeal (class in sage.rings.function_field.ideal)
+- FunctionFieldIdeal_global (class in sage.rings.function_field.ideal_polymod)
+- FunctionFieldIdeal_module (class in sage.rings.function_field.ideal)
+- FunctionFieldIdeal_polymod (class in sage.rings.function_field.ideal_polymod)
+- FunctionFieldIdeal_rational (class in sage.rings.function_field.ideal_rational)
+- FunctionFieldIdealInfinite (class in sage.rings.function_field.ideal)
+- FunctionFieldIdealInfinite_module (class in sage.rings.function_field.ideal)
+- FunctionFieldIdealInfinite_polymod (class in sage.rings.function_field.ideal_polymod)
+- FunctionFieldIdealInfinite_rational (class in sage.rings.function_field.ideal_rational)
+- FunctionFieldLinearMap (class in sage.rings.function_field.maps)
+- FunctionFieldLinearMapSection (class in sage.rings.function_field.maps)
+- FunctionFieldMaximalOrder (class in sage.rings.function_field.order)
+- FunctionFieldMaximalOrder_global (class in sage.rings.function_field.order_polymod)
+- FunctionFieldMaximalOrder_polymod (class in sage.rings.function_field.order_polymod)
+- FunctionFieldMaximalOrder_rational (class in sage.rings.function_field.order_rational)
+- FunctionFieldMaximalOrderInfinite (class in sage.rings.function_field.order)
+- FunctionFieldMaximalOrderInfinite_polymod (class in sage.rings.function_field.order_polymod)
+- FunctionFieldMaximalOrderInfinite_rational (class in sage.rings.function_field.order_rational)
+- FunctionFieldMorphism (class in sage.rings.function_field.maps)
+- FunctionFieldMorphism_polymod (class in sage.rings.function_field.maps)
+- FunctionFieldMorphism_rational (class in sage.rings.function_field.maps)
+- FunctionFieldOrder (class in sage.rings.function_field.order)
+- FunctionFieldOrder_base (class in sage.rings.function_field.order)
+- FunctionFieldOrder_basis (class in sage.rings.function_field.order_basis)
+- FunctionFieldOrderInfinite (class in sage.rings.function_field.order)
+- FunctionFieldOrderInfinite_basis (class in sage.rings.function_field.order_basis)
+- FunctionFieldPlace (class in sage.rings.function_field.place)
+- FunctionFieldPlace_polymod (class in sage.rings.function_field.place_polymod)
+- FunctionFieldPlace_rational (class in sage.rings.function_field.place_rational)
+- FunctionFieldRingMorphism (class in sage.rings.function_field.maps)
+- FunctionFieldToFractionField (class in sage.rings.function_field.maps)
+- FunctionFieldValuationRing (class in sage.rings.function_field.valuation_ring)
+- FunctionFieldVectorSpaceIsomorphism (class in sage.rings.function_field.maps)
+
+G
+
+- gaps() (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+- (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- gen() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal_module method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdealInfinite_rational method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrder_rational method)
+- gens() (sage.rings.function_field.ideal.FunctionFieldIdeal_module method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_global method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdealInfinite_rational method)
+- gens_over_base() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdealInfinite_rational method)
+- gens_reduced() (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- gens_two() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_global method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- genus() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- get_finite_place() (sage.rings.function_field.function_field.FunctionField method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField_global method)
+- get_infinite_place() (sage.rings.function_field.function_field.FunctionField method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField_global method)
+- get_place() (sage.rings.function_field.function_field.FunctionField method)
+- get_points() (sage.rings.function_field.jacobian_base.JacobianGroup_finite_field_base method)
+- group() (sage.rings.function_field.jacobian_base.Jacobian_base method)
+- (sage.rings.function_field.jacobian_unique_hess.Jacobian method)
+
+H
+
+- higher_derivation() (sage.rings.function_field.function_field_polymod.FunctionField_char_zero method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField_char_zero method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField_global method)
+- higher_derivative() (sage.rings.function_field.element.FunctionFieldElement method)
+- hilbert_symbol() (sage.rings.function_field.function_field.FunctionField method)
+- hnf() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- hom() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+
+I
+
+- ideal() (sage.rings.function_field.order_basis.FunctionFieldOrder_basis method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrderInfinite_basis method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrder_rational method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrderInfinite_rational method)
+- ideal_below() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- ideal_monoid() (sage.rings.function_field.order.FunctionFieldOrder_base method)
+- ideal_with_gens_over_base() (sage.rings.function_field.order_basis.FunctionFieldOrder_basis method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrderInfinite_basis method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrder_rational method)
+- IdealMonoid (class in sage.rings.function_field.ideal)
+- intersect() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- intersection() (sage.rings.function_field.ideal.FunctionFieldIdeal_module method)
+- inverse_mod() (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- is_effective() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- is_field() (sage.rings.function_field.order.FunctionFieldOrder_base method)
+- is_finite() (sage.rings.function_field.function_field.FunctionField method)
+- is_FunctionFieldElement() (in module sage.rings.function_field.element)
+- is_global() (sage.rings.function_field.function_field.FunctionField method)
+- is_infinite_place() (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- (sage.rings.function_field.place_rational.FunctionFieldPlace_rational method)
+- is_injective() (sage.rings.function_field.derivations.FunctionFieldDerivation method)
+- (sage.rings.function_field.differential.DifferentialsSpaceInclusion method)
+- (sage.rings.function_field.maps.FunctionFieldVectorSpaceIsomorphism method)
+- is_integral() (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- is_noetherian() (sage.rings.function_field.order.FunctionFieldOrder_base method)
+- is_nth_power() (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.element_polymod.FunctionFieldElement_polymod method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- is_perfect() (sage.rings.function_field.function_field.FunctionField method)
+- is_prime() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdealInfinite_rational method)
+- is_separable() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- is_square() (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- is_subring() (sage.rings.function_field.order.FunctionFieldOrder_base method)
+- is_surjective() (sage.rings.function_field.differential.DifferentialsSpaceInclusion method)
+- (sage.rings.function_field.maps.FunctionFieldVectorSpaceIsomorphism method)
+
+J
+
+- Jacobian (class in sage.rings.function_field.jacobian_hess)
+- (class in sage.rings.function_field.jacobian_khuri_makdisi)
+- (class in sage.rings.function_field.jacobian_unique_hess)
+- jacobian() (sage.rings.function_field.function_field.FunctionField method)
+- Jacobian_base (class in sage.rings.function_field.jacobian_base)
+- JacobianGroup (class in sage.rings.function_field.jacobian_hess)
+- (class in sage.rings.function_field.jacobian_khuri_makdisi)
+- (class in sage.rings.function_field.jacobian_unique_hess)
+- JacobianGroup_base (class in sage.rings.function_field.jacobian_base)
+- JacobianGroup_finite_field (class in sage.rings.function_field.jacobian_hess)
+- (class in sage.rings.function_field.jacobian_khuri_makdisi)
+- (class in sage.rings.function_field.jacobian_unique_hess)
+- JacobianGroup_finite_field_base (class in sage.rings.function_field.jacobian_base)
+- JacobianGroupEmbedding (class in sage.rings.function_field.jacobian_hess)
+- (class in sage.rings.function_field.jacobian_khuri_makdisi)
+- JacobianGroupFunctor (class in sage.rings.function_field.jacobian_base)
+- JacobianPoint (class in sage.rings.function_field.jacobian_hess)
+- (class in sage.rings.function_field.jacobian_khuri_makdisi)
+- (class in sage.rings.function_field.jacobian_unique_hess)
+- JacobianPoint_base (class in sage.rings.function_field.jacobian_base)
+- JacobianPoint_finite_field (class in sage.rings.function_field.jacobian_hess)
+- (class in sage.rings.function_field.jacobian_khuri_makdisi)
+- (class in sage.rings.function_field.jacobian_unique_hess)
+- JacobianPoint_finite_field_base (class in sage.rings.function_field.jacobian_base)
+
+K
+
+- KhuriMakdisi_base (class in sage.rings.function_field.khuri_makdisi)
+- KhuriMakdisi_large (class in sage.rings.function_field.khuri_makdisi)
+- KhuriMakdisi_medium (class in sage.rings.function_field.khuri_makdisi)
+- KhuriMakdisi_small (class in sage.rings.function_field.khuri_makdisi)
+
+L
+
+- L_polynomial() (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+- list() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.element_polymod.FunctionFieldElement_polymod method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- local_uniformizer() (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- (sage.rings.function_field.place_rational.FunctionFieldPlace_rational method)
+
+M
+
+- make_FunctionFieldElement() (in module sage.rings.function_field.element)
+- MapFunctionFieldToVectorSpace (class in sage.rings.function_field.maps)
+- MapVectorSpaceToFunctionField (class in sage.rings.function_field.maps)
+- matrix() (sage.rings.function_field.element.FunctionFieldElement method)
+- maximal_order() (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+- (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- maximal_order_infinite() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- merge() (sage.rings.function_field.jacobian_base.JacobianGroupFunctor method)
+- minimal_polynomial() (sage.rings.function_field.element.FunctionFieldElement method)
+- minpoly() (sage.rings.function_field.element.FunctionFieldElement method)
+-  module
+- sage.rings.function_field.constructor
+- sage.rings.function_field.derivations
+- sage.rings.function_field.derivations_polymod
+- sage.rings.function_field.derivations_rational
+- sage.rings.function_field.differential
+- sage.rings.function_field.divisor
+- sage.rings.function_field.element
+- sage.rings.function_field.element_polymod
+- sage.rings.function_field.element_rational
+- sage.rings.function_field.extensions
+- sage.rings.function_field.function_field
+- sage.rings.function_field.function_field_polymod
+- sage.rings.function_field.function_field_rational
+- sage.rings.function_field.hermite_form_polynomial
+- sage.rings.function_field.ideal
+- sage.rings.function_field.ideal_polymod
+- sage.rings.function_field.ideal_rational
+- sage.rings.function_field.jacobian_base
+- sage.rings.function_field.jacobian_hess
+- sage.rings.function_field.jacobian_khuri_makdisi
+- sage.rings.function_field.jacobian_unique_hess
+- sage.rings.function_field.khuri_makdisi
+- sage.rings.function_field.maps
+- sage.rings.function_field.order
+- sage.rings.function_field.order_basis
+- sage.rings.function_field.order_polymod
+- sage.rings.function_field.order_rational
+- sage.rings.function_field.place
+- sage.rings.function_field.place_polymod
+- sage.rings.function_field.place_rational
+- sage.rings.function_field.valuation_ring
+- module() (sage.rings.function_field.ideal.FunctionFieldIdeal_module method)
+- (sage.rings.function_field.ideal.FunctionFieldIdealInfinite_module method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- monic_integral_model() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- monomial_coefficients() (sage.rings.function_field.differential.FunctionFieldDifferential method)
+- multiple() (sage.rings.function_field.jacobian_hess.JacobianPoint method)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianPoint method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_base method)
+- multiplicity() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+
+N
+
+- negate() (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_base method)
+- (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_small method)
+- ngens() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal_module method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrderInfinite_polymod method)
+- (sage.rings.function_field.order_rational.FunctionFieldMaximalOrder_rational method)
+- norm() (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- nth_root() (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.element_polymod.FunctionFieldElement_polymod method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- number_of_rational_places() (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+- numerator() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+
+O
+
+- order() (sage.rings.function_field.function_field.FunctionField method)
+- (sage.rings.function_field.jacobian_base.JacobianGroup_finite_field_base method)
+- order_infinite() (sage.rings.function_field.function_field.FunctionField method)
+- order_infinite_with_basis() (sage.rings.function_field.function_field.FunctionField method)
+- order_with_basis() (sage.rings.function_field.function_field.FunctionField method)
+
+P
+
+- p_radical() (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_global method)
+- parent() (sage.rings.function_field.jacobian_base.JacobianGroup_base method)
+- place() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- (sage.rings.function_field.valuation_ring.FunctionFieldValuationRing method)
+- place_below() (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- place_infinite() (sage.rings.function_field.function_field_rational.RationalFunctionField_global method)
+- place_set() (sage.rings.function_field.function_field.FunctionField method)
+- places() (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField_global method)
+- places_above() (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- places_finite() (sage.rings.function_field.function_field.FunctionField method)
+- places_infinite() (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- PlaceSet (class in sage.rings.function_field.place)
+- point() (sage.rings.function_field.jacobian_hess.JacobianGroup method)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianGroup method)
+- (sage.rings.function_field.jacobian_unique_hess.JacobianGroup method)
+- poles() (sage.rings.function_field.element.FunctionFieldElement method)
+- polynomial() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrder_basis method)
+- (sage.rings.function_field.order_basis.FunctionFieldOrderInfinite_basis method)
+- (sage.rings.function_field.order_polymod.FunctionFieldMaximalOrder_polymod method)
+- polynomial_ring() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- prime_below() (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- prime_divisor() (in module sage.rings.function_field.divisor)
+- prime_ideal() (sage.rings.function_field.order_rational.FunctionFieldMaximalOrderInfinite_rational method)
+- (sage.rings.function_field.place.FunctionFieldPlace method)
+- primitive_element() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- primitive_integal_element_infinite() (sage.rings.function_field.function_field_polymod.FunctionField_integral method)
+
+R
+
+- random_element() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- rank (sage.rings.function_field.jacobian_base.JacobianGroupFunctor attribute)
+- rational_function_field() (sage.rings.function_field.function_field.FunctionField method)
+- RationalFunctionField (class in sage.rings.function_field.function_field_rational)
+- RationalFunctionField_char_zero (class in sage.rings.function_field.function_field_rational)
+- RationalFunctionField_global (class in sage.rings.function_field.function_field_rational)
+- RationalFunctionFieldHigherDerivation_global (class in sage.rings.function_field.derivations_polymod)
+- relative_degree() (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- residue() (sage.rings.function_field.differential.FunctionFieldDifferential method)
+- residue_field() (sage.rings.function_field.function_field_polymod.FunctionField_simple method)
+- (sage.rings.function_field.function_field_rational.RationalFunctionField method)
+- (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- (sage.rings.function_field.place_rational.FunctionFieldPlace_rational method)
+- (sage.rings.function_field.valuation_ring.FunctionFieldValuationRing method)
+- reversed_hermite_form() (in module sage.rings.function_field.hermite_form_polynomial)
+- ring() (sage.rings.function_field.ideal.FunctionFieldIdeal method)
+- (sage.rings.function_field.ideal.IdealMonoid method)
+
+S
+
+-  sage.rings.function_field.constructor
+- module
+-  sage.rings.function_field.derivations
+- module
+-  sage.rings.function_field.derivations_polymod
+- module
+-  sage.rings.function_field.derivations_rational
+- module
+-  sage.rings.function_field.differential
+- module
+-  sage.rings.function_field.divisor
+- module
+-  sage.rings.function_field.element
+- module
+-  sage.rings.function_field.element_polymod
+- module
+-  sage.rings.function_field.element_rational
+- module
+-  sage.rings.function_field.extensions
+- module
+-  sage.rings.function_field.function_field
+- module
+-  sage.rings.function_field.function_field_polymod
+- module
+-  sage.rings.function_field.function_field_rational
+- module
+-  sage.rings.function_field.hermite_form_polynomial
+- module
+-  sage.rings.function_field.ideal
+- module
+-  sage.rings.function_field.ideal_polymod
+- module
+-  sage.rings.function_field.ideal_rational
+- module
+-  sage.rings.function_field.jacobian_base
+- module
+-  sage.rings.function_field.jacobian_hess
+- module
+-  sage.rings.function_field.jacobian_khuri_makdisi
+- module
+-  sage.rings.function_field.jacobian_unique_hess
+- module
+-  sage.rings.function_field.khuri_makdisi
+- module
+-  sage.rings.function_field.maps
+- module
+-  sage.rings.function_field.order
+- module
+-  sage.rings.function_field.order_basis
+- module
+-  sage.rings.function_field.order_polymod
+- module
+-  sage.rings.function_field.order_rational
+- module
+-  sage.rings.function_field.place
+- module
+-  sage.rings.function_field.place_polymod
+- module
+-  sage.rings.function_field.place_rational
+- module
+-  sage.rings.function_field.valuation_ring
+- module
+- section() (sage.rings.function_field.maps.FractionFieldToFunctionField method)
+- (sage.rings.function_field.maps.FunctionFieldToFractionField method)
+- separable_model() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- set_base_place() (sage.rings.function_field.jacobian_base.Jacobian_base method)
+- simple_model() (sage.rings.function_field.function_field_polymod.FunctionField_polymod method)
+- some_elements() (sage.rings.function_field.function_field.FunctionField method)
+- (sage.rings.function_field.jacobian_base.JacobianGroup_finite_field_base method)
+- space_of_differentials() (sage.rings.function_field.function_field.FunctionField method)
+- space_of_differentials_of_first_kind() (sage.rings.function_field.function_field.FunctionField method)
+- space_of_holomorphic_differentials() (sage.rings.function_field.function_field.FunctionField method)
+- sqrt() (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- subs() (sage.rings.function_field.element.FunctionFieldElement method)
+- subtract() (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_base method)
+- support() (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+
+T
+
+- top() (sage.rings.function_field.extensions.ConstantFieldExtension method)
+- trace() (sage.rings.function_field.element.FunctionFieldElement method)
+
+U
+
+- unit_ideal() (sage.rings.function_field.order.FunctionFieldMaximalOrder method)
+
+V
+
+- valuation() (sage.rings.function_field.differential.FunctionFieldDifferential method)
+- (sage.rings.function_field.divisor.FunctionFieldDivisor method)
+- (sage.rings.function_field.element.FunctionFieldElement method)
+- (sage.rings.function_field.element_rational.FunctionFieldElement_rational method)
+- (sage.rings.function_field.function_field.FunctionField method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdeal_polymod method)
+- (sage.rings.function_field.ideal_polymod.FunctionFieldIdealInfinite_polymod method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational method)
+- (sage.rings.function_field.ideal_rational.FunctionFieldIdealInfinite_rational method)
+- valuation_ring() (sage.rings.function_field.place_polymod.FunctionFieldPlace_polymod method)
+- (sage.rings.function_field.place_rational.FunctionFieldPlace_rational method)
+
+W
+
+- weierstrass_places() (sage.rings.function_field.function_field_polymod.FunctionField_global method)
+
+Z
+
+- zero() (sage.rings.function_field.jacobian_hess.JacobianGroup method)
+- (sage.rings.function_field.jacobian_khuri_makdisi.JacobianGroup method)
+- (sage.rings.function_field.jacobian_unique_hess.JacobianGroup method)
+- zero_divisor() (sage.rings.function_field.khuri_makdisi.KhuriMakdisi_base method)
+- zeros() (sage.rings.function_field.element.FunctionFieldElement method)

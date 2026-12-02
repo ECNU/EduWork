@@ -55,6 +55,10 @@ const electronAdapters = ['runtime-access.mjs', 'workspace-access.mjs', 'update-
 const migrationAdapters = ['portable-installer-feed.mjs', 'portable-migration-upgrade.mjs', 'portable-migrated-redirect.mjs', 'first-run-migration-intent.mjs', 'first-run-migration.mjs', 'first-run-progress.mjs', 'portable-import-shortcuts.mjs']
 electronAdapters.push(...migrationAdapters)
 for (const name of electronAdapters) await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
+for (const name of ['embedded-views.mjs', 'embedded-policy.mjs']) {
+  electronAdapters.push(name)
+  await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
+}
 await copyFile(join(repository, 'dsh-electron/src/installed-updates.mjs'), join(output, 'src/installed-updates.mjs'))
 await copyFile(join(repository, 'dsh-host/product-profile.mjs'), join(output, 'src/product-profile.mjs'))
 // Copied adapters sit flat in src/, so repo-relative host imports must be rewritten before esbuild.
@@ -103,8 +107,10 @@ await writeFile(join(output, 'package.json'), JSON.stringify({ ...manifest, name
 }
 // The pet preload requires only electron; the sandbox loads it as written.
 await copyFile(join(repository, 'dsh-electron/src/preload-pet.cjs'), join(output, 'lib/preload-pet.cjs'))
+await copyFile(join(repository, 'dsh-electron/src/preload-embedded.cjs'), join(output, 'lib/preload-embedded.cjs'))
 await copyFile(join(repository, 'dsh-electron/src/taskbar-badges.png'), join(output, 'lib/taskbar-badges.png'))
 const adapters = {}
+adapters['dsh-electron/src/preload-embedded.cjs'] = digest(await readFile(join(repository, 'dsh-electron/src/preload-embedded.cjs')))
 adapters['dsh-electron/src/taskbar-badges.png'] = digest(await readFile(join(repository, 'dsh-electron/src/taskbar-badges.png')))
 for (const name of ['dock-theme-preload.cjs', 'boot-motion-preload.cjs', 'preload-pet.cjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
 for (const name of ['boot-brand-preload.cjs', 'boot-hint-preload.cjs', 'sidebar-browser-preload.cjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))

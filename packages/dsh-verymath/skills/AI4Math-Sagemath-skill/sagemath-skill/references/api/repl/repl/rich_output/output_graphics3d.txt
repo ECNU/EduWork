@@ -1,0 +1,233 @@
+Three-Dimensional Graphics Output Types
+
+This module defines the rich output types for 3-d scenes.
+
+class sage.repl.rich_output.output_graphics3d.OutputSceneCanvas3d(canvas3d)
+Bases: OutputBase
+
+Canvas3d Scene.
+
+INPUT:
+
+-
+canvas3d – string/bytes; the canvas3d data
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneCanvas3d
+>>> OutputSceneCanvas3d.example()
+OutputSceneCanvas3d container
+
+classmethod example()
+Construct a sample Canvas3D output container.
+
+This static method is meant for doctests, so they can easily construct an example.
+
+OUTPUT: an instance of OutputSceneCanvas3d
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneCanvas3d
+>>> rich_output = OutputSceneCanvas3d.example();  rich_output
+OutputSceneCanvas3d container
+
+>>> rich_output.canvas3d
+buffer containing 829 bytes
+>>> rich_output.canvas3d.get_str()
+'[{"vertices":[{"x":1,"y":1,"z":1},...{"x":1,"y":-1,"z":-1}],"faces":[[0,1,2,3]],"color":"008000"}]'
+
+class sage.repl.rich_output.output_graphics3d.OutputSceneJmol(scene_zip, preview_png)
+Bases: OutputBase
+
+JMol Scene.
+
+By our (Sage) convention, the actual scene is called SCENE inside the zip archive.
+
+INPUT:
+
+-
+scene_zip – string/bytes; the jmol scene (a zip archive)
+
+-
+preview_png – string/bytes; preview as png file
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneJmol
+>>> OutputSceneJmol.example()
+OutputSceneJmol container
+
+classmethod example()
+Construct a sample Jmol output container.
+
+This static method is meant for doctests, so they can easily construct an example.
+
+OUTPUT: an instance of OutputSceneJmol
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneJmol
+>>> rich_output = OutputSceneJmol.example();  rich_output
+OutputSceneJmol container
+
+>>> rich_output.scene_zip
+buffer containing 654 bytes
+>>> rich_output.scene_zip.get().startswith(b'PK')
+True
+
+>>> rich_output.preview_png
+buffer containing 608 bytes
+>>> rich_output.preview_png.get().startswith(b'\x89PNG')
+True
+
+launch_script_filename()
+Return a launch script suitable to display the scene.
+
+This method saves the scene to disk and creates a launch script. The latter contains an absolute path to the scene file. The launch script is often necessary to make jmol render the 3d scene.
+
+OUTPUT: string; the file name of a suitable launch script
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneJmol
+>>> rich_output = OutputSceneJmol.example();  rich_output
+OutputSceneJmol container
+>>> filename = rich_output.launch_script_filename();  filename
+'/.../scene.spt'
+>>> with open(filename) as fobj:
+...     print(fobj.read())
+set defaultdirectory "/.../scene.spt.zip"
+script SCRIPT
+
+class sage.repl.rich_output.output_graphics3d.OutputSceneThreejs(html)
+Bases: OutputBase
+
+Three.js Scene.
+
+INPUT:
+
+-
+html – string/bytes; the Three.js HTML data
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneThreejs
+>>> OutputSceneThreejs('<html></html>')
+OutputSceneThreejs container
+
+class sage.repl.rich_output.output_graphics3d.OutputSceneWavefront(obj, mtl)
+Bases: OutputBase
+
+Wavefront \(*.obj\) Scene.
+
+The Wavefront format consists of two files, an .obj file defining the geometry data (mesh points, normal vectors, …) together with a .mtl file defining texture data.
+
+INPUT:
+
+-
+obj – bytes; the Wavefront obj file format describing the mesh shape
+
+-
+mtl – bytes; the Wavefront mtl file format describing textures
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneWavefront
+>>> OutputSceneWavefront.example()
+OutputSceneWavefront container
+
+classmethod example()
+Construct a sample Canvas3D output container.
+
+This static method is meant for doctests, so they can easily construct an example.
+
+OUTPUT: an instance of OutputSceneCanvas3d
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneWavefront
+>>> rich_output = OutputSceneWavefront.example();  rich_output
+OutputSceneWavefront container
+
+>>> rich_output.obj
+buffer containing 227 bytes
+>>> rich_output.obj.get_str()
+'mtllib scene.mtl\ng obj_1\n...\nf 1 5 6 2\nf 1 4 7 5\nf 6 5 7 8\nf 7 4 3 8\nf 3 2 6 8\n'
+
+>>> rich_output.mtl
+buffer containing 80 bytes
+>>> rich_output.mtl.get_str()
+'newmtl texture177\nKa 0.2 0.2 0.5\nKd 0.4 0.4 1.0\nKs 0.0 0.0 0.0\nillum 1\nNs 1\nd 1\n'
+
+mtllib()
+Return the mtllib filename.
+
+The mtllib line in the Wavefront file format (*.obj) is the name of the separate texture file.
+
+OUTPUT:
+
+String. The filename under which mtl is supposed to be saved.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneWavefront
+>>> rich_output = OutputSceneWavefront.example()
+>>> rich_output.mtllib()
+'scene.mtl'
+
+obj_filename()
+Return the file name of the .obj file.
+
+This method saves the object and texture to separate files in a temporary directory and returns the object file name. This is often used to launch a 3d viewer.
+
+OUTPUT:
+
+String. The file name (absolute path) of the saved obj file.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.repl.rich_output.output_catalog import OutputSceneWavefront
+>>> rich_output = OutputSceneWavefront.example();  rich_output
+OutputSceneWavefront container
+>>> obj = rich_output.obj_filename();  obj
+'/.../scene.obj'
+>>> with open(obj) as fobj:
+...     print(fobj.read())
+mtllib scene.mtl
+g obj_1
+...
+f 3 2 6 8
+
+>>> path = os.path.dirname(obj)
+>>> mtl = os.path.join(path, 'scene.mtl');  mtl
+'/.../scene.mtl'
+>>> os.path.exists(mtl)
+True
+>>> os.path.dirname(obj) == os.path.dirname(mtl)
+True
+>>> with open(mtl) as fobj:
+...     print(fobj.read())
+newmtl texture177
+Ka 0.2 0.2 0.5
+...
+d 1

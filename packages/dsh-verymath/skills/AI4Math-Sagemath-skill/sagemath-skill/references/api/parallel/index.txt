@@ -1,0 +1,24 @@
+Parallel Computing
+
+- Decorate interface for parallel computation
+- Reference Parallel Primitives
+- Parallel iterator built using the fork() system call
+- Parallel computations using RecursivelyEnumeratedSet and Map-Reduce
+- Parallel Iterator built using Python’s multiprocessing module
+- Parallelization control
+- CPU Detection
+See also
+
+-
+sage.interfaces.psage
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

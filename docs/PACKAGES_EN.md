@@ -21,6 +21,7 @@ EduWork maintains its public plugins in one source repository. Each npm package 
 | `@eduwork/dsh-memory` | [Local memory and retrieval](../packages/dsh-memory/README_EN.md) | `packages/dsh-memory` |
 | `@eduwork/dsh-mail` | [Mail assistant](../packages/dsh-mail/README_EN.md) | `packages/dsh-mail` |
 | `@eduwork/dsh-knowledge-studio` | [Studio](../packages/dsh-knowledge-studio/README_EN.md) | `packages/dsh-knowledge-studio` |
+| `@eduwork/dsh-verymath` | [Math research: papers, glossary, writing, computation](../packages/dsh-verymath/README_EN.md) | `packages/dsh-verymath` |
 | `@eduwork/dsh-artifact-services` | [Office, speech, images and media](../packages/dsh-knowledge-studio/packages/artifact-services/README_EN.md) | Studio's existing workspace |
 | `@eduwork/dsh-remote-access` | [Remote access and self-hosted relay](../packages/dsh-remote-access/README_EN.md) | `packages/dsh-remote-access` |
 
@@ -32,9 +33,11 @@ Side chat independently opens from message actions. With annotation `>=0.1.1 <0.
 
 The decision plugin uses native DSH bundles, tools and skills and is preinstalled from its published npm archive. The decision service remains disabled until configured and enabled. It supports explicit API-key, optional OIDC and unauthenticated service configuration. Checks use the locked rc.3 Runtime (`EDUWORK_DECISION_RUNTIME`) without live model requests.
 
-The command auto-approval plugin calls the decision service through the decision plugin's public `./core` export. It is disabled by default and not yet part of desktop assembly; enabling it also requires the matching preset in the permission plugin configuration. Checks run the real approval flow on the locked DSH `0.2.2-rc.3` Runtime (`EDUWORK_AUTO_APPROVAL_RUNTIME`) without live model requests.
+The command auto-approval plugin calls the decision service through the decision plugin's public `./core` export. It is preinstalled as an optional plugin and disabled by default; enabling it also requires the matching preset in the permission plugin configuration. Checks run the real approval flow on the locked DSH `0.2.2-rc.3` Runtime (`EDUWORK_AUTO_APPROVAL_RUNTIME`) without live model requests.
 
-The message-editing plugin resends an edited message through a native DSH fork and is not yet part of desktop assembly. Its build and checks use the locked DSH `0.2.2-rc.3` Runtime (`EDUWORK_MESSAGE_EDIT_RUNTIME`) without live model requests; its browser acceptance script runs locally, outside regular CI.
+Desktop assembly reuses DSH's auto-review artwork for the `auto-approval` preset in both the menu and current-mode trigger. This input-hash-checked presentation adapter does not change preset IDs, sandboxing, approval rules, defaults or published npm archives.
+
+The message-editing plugin resends an edited message through a native DSH fork. It is initially enabled in desktop assembly and can be disabled in Plugins. Its build and checks use the locked DSH `0.2.2-rc.3` Runtime (`EDUWORK_MESSAGE_EDIT_RUNTIME`) without live model requests; its browser acceptance script runs locally, outside regular CI.
 
 Use each manifest and lock for Node/DSH requirements; common CI uses Node 24.22.1. From the repository root:
 
@@ -89,7 +92,13 @@ Desktop-specific extensions are still built during assembly; their adaptation on
 `@eduwork/dsh-desktop-pet` is installed from its published npm version. `third_party/dsh/candidate-v0.2.2-rc.3/desktop-pet.json` records its version, source commit, integrity and tarball SHA-256; the adjacent `source-probe/package-lock.json` pins installation. The product keeps the shell's floating-window support but never overwrites this package from workspace source or rebuilds its settings client. Publish and verify the plugin before updating the product lock.
 
 
-The current DSH 0.2.2 recipe installs twelve independent packages from npm: annotations, side chat, remote access, decision, desktop pet, literature, mail, memory, OIDC, Studio, shared services and external agents. Plugins remain independently maintained and can also be installed in compatible DSH clients. Per-package JSON locks under `third_party/dsh/candidate-v0.2.2-rc.3/` record versions, source commits, tarball SHA-256 and npm integrity; `source-probe/package.json` and `package-lock.json` pin installation. The retained `source-probe` directory name does not imply installing plugin source.
+The current DSH 0.2.2 recipe installs annotations, side chat, remote access, decision, desktop pet, literature, mail, memory, OIDC, Studio, shared services, external agents, calendar packages, message editing, automatic approval and VeryMath from npm. Plugins remain independently maintained and can also be installed in compatible DSH clients. Per-package JSON locks under `third_party/dsh/candidate-v0.2.2-rc.3/` record versions, source commits, tarball SHA-256 and npm integrity; `source-probe/package.json` and `package-lock.json` pin installation. The retained `source-probe` directory name does not imply installing plugin source.
+
+Message editing is preinstalled as `@eduwork/dsh-message-edit@0.1.0` and initially enabled. Users can disable it through the native plugin manager; saved opt-outs survive upgrades and restarts.
+
+Automatic approval is preinstalled as `@eduwork/dsh-auto-approval@0.1.0` and disabled by default. Enabling the bundle still requires a decision service and selection of its permission preset; assembly does not change existing conversations' permission choices. Desktop configuration accepts `auto-approval` options when its bundle is installed and `permission` presets from the base bundle. Editions may provide configuration while saved user settings retain precedence.
+
+VeryMath is preinstalled as `@eduwork/dsh-verymath@0.1.0` and disabled by default. First enablement registers its 30 bundled official workflows; users can deselect individual entries in the VeryMath panel and save their selection. Disabling the plugin unloads its skills and tools. Complete upstream directories and resources remain inside the npm package, without copying skills into an always-on directory or automatically installing mathematical toolchains. Desktop configuration accepts installed `verymath` options and preserves the published package's selection behavior.
 
 Annotations, side chat, remote access and decision use native DSH bundles, registered once when first provided by the product. The native plugin manager then owns activation. `optionalBundles` in `assembly.json` identifies these optional bundled packages, and the profile records which names have been provisioned. Prior manual installs retain their activation without duplicate registration; disabled bundles remain disabled after restart. Existing core bundle rules stay unchanged. The remote relay connection remains off until the user configures an endpoint and access method and enables it; the product does not connect to a public relay automatically. See the [relay deployment guide](../packages/dsh-remote-access/docs/DEPLOYMENT_EN.md).
 

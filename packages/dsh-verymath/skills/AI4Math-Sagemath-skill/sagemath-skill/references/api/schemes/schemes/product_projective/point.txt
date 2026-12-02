@@ -1,0 +1,259 @@
+Points for products of projective spaces
+
+This class builds on the projective space class and its point and morphism classes.
+
+EXAMPLES:
+
+We construct products projective spaces of various dimensions over the same ring.:
+
+Python
+>>> from sage.all import *
+>>> P1xP1 = ProductProjectiveSpaces(QQ, [Integer(1), Integer(1)], names=('x', 'y', 'u', 'v',)); (x, y, u, v,) = P1xP1._first_ngens(4)
+>>> P1xP1([Integer(2), Integer(1), Integer(3), Integer(1)])
+(2 : 1 , 3 : 1)
+
+class sage.schemes.product_projective.point.ProductProjectiveSpaces_point_field(parent, polys, check=True)
+Bases: ProductProjectiveSpaces_point_ring
+
+intersection_multiplicity(X)
+Return the intersection multiplicity of the codomain of this point and subscheme X at this point.
+
+This uses the subscheme implementation of intersection_multiplicity. This point must be a point on a subscheme of a product of projective spaces.
+
+INPUT:
+
+-
+X – a subscheme in the same ambient space as the codomain of this point
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces(QQ, [Integer(2), Integer(1)], names=('x', 'y', 'z', 'u', 'v',)); (x, y, z, u, v,) = PP._first_ngens(5)
+>>> X = PP.subscheme([y**Integer(2)*z**Integer(3)*u - x**Integer(5)*v])
+>>> Y = PP.subscheme([u**Integer(3) - v**Integer(3), x - y])
+>>> Q = X([Integer(0),Integer(0),Integer(1),Integer(1),Integer(1)])
+>>> Q.intersection_multiplicity(Y)                                        # needs sage.libs.singular
+2
+
+multiplicity()
+Return the multiplicity of this point on its codomain.
+
+This uses the subscheme implementation of multiplicity. This point must be a point on a subscheme of a product of projective spaces.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces(QQ, [Integer(3), Integer(2)], names=('x', 'y', 'z', 'w', 'u', 'v', 't',)); (x, y, z, w, u, v, t,) = PP._first_ngens(7)
+>>> X = PP.subscheme([x**Integer(8)*t - y**Integer(8)*t + z**Integer(5)*w**Integer(3)*v])
+>>> Q1 = X([Integer(1),Integer(1),Integer(0),Integer(0),-Integer(1),-Integer(1),Integer(1)])
+>>> Q1.multiplicity()                                                     # needs sage.libs.singular
+1
+>>> Q2 = X([Integer(0),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1),Integer(1)])
+>>> Q2.multiplicity()                                                     # needs sage.libs.singular
+5
+>>> Q3 = X([Integer(0),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0)])
+>>> Q3.multiplicity()                                                     # needs sage.libs.singular
+6
+
+class sage.schemes.product_projective.point.ProductProjectiveSpaces_point_finite_field(parent, polys, check=True)
+Bases: ProductProjectiveSpaces_point_field
+
+class sage.schemes.product_projective.point.ProductProjectiveSpaces_point_ring(parent, polys, check=True)
+Bases: SchemeMorphism_point
+
+The class of points on products of projective spaces.
+
+The components are projective space points.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = ProductProjectiveSpaces([Integer(2), Integer(1)], QQ, names=('x', 'y', 'z', 'w', 'u',)); (x, y, z, w, u,) = T._first_ngens(5)
+>>> T.point([Integer(1), Integer(2), Integer(3), Integer(4), Integer(5)])
+(1/3 : 2/3 : 1 , 4/5 : 1)
+
+change_ring(R, **kwds)
+Return a new ProductProjectiveSpaces_point which is this point coerced to R.
+
+If the keyword check is True, then the initialization checks are performed. The user may specify the embedding into R with a keyword.
+
+INPUT:
+
+-
+R – ring
+
+kwds:
+
+-
+check – boolean
+
+-
+embedding – field embedding from the base ring of this point to R
+
+OUTPUT: ProductProjectiveSpaces_point
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = ProductProjectiveSpaces([Integer(1), Integer(1), Integer(1)], ZZ, names=('x', 'y', 'z', 'u', 'v', 'w',)); (x, y, z, u, v, w,) = T._first_ngens(6)
+>>> P = T.point([Integer(5), Integer(3), Integer(15), Integer(4), Integer(2), Integer(6)])
+>>> P.change_ring(GF(Integer(3)))
+(1 : 0 , 0 : 1 , 1 : 0)
+
+dehomogenize(L)
+Dehomogenize \(k\)-th point at \(L[k]\)-th coordinate.
+
+This function computes the appropriate affine patch using L and then returns the dehomogenized point on of this affine space.
+
+INPUT:
+
+-
+L – list of nonnegative integers
+
+OUTPUT: SchemeMorphism_point_affine
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces([Integer(2), Integer(2), Integer(2)], QQ, 'x')
+>>> A = PP([Integer(2), Integer(4), Integer(6), Integer(23), Integer(46), Integer(23), Integer(9), Integer(3), Integer(1)])
+>>> A.dehomogenize([Integer(0), Integer(1), Integer(2)])
+(2, 3, 1/2, 1/2, 9, 3)
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.real_mpfr sage.symbolic
+>>> PP = ProductProjectiveSpaces([Integer(1), Integer(2)], CC, names=('a', 'b', 'x', 'y', 'z',)); (a, b, x, y, z,) = PP._first_ngens(5)
+>>> X = PP.subscheme([a**Integer(2) + b**Integer(2)])
+>>> P = X([Integer(2), Integer(2)*i, -Integer(3), Integer(6)*i, Integer(3) - Integer(6)*i])
+>>> P.dehomogenize([Integer(1),Integer(0)])
+(-1.00000000000000*I, -2.00000000000000*I, -1.00000000000000 + 2.00000000000000*I)
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces([Integer(1), Integer(1)], ZZ)
+>>> A = PP([Integer(0),Integer(1),Integer(2),Integer(4)])
+>>> A.dehomogenize([Integer(0),Integer(0)])
+Traceback (most recent call last):
+...
+ValueError: can...t dehomogenize at 0 coordinate
+
+global_height(prec=None)
+Return the absolute logarithmic height of the point.
+
+This function computes the maximum of global height of each component point in the product. Global height of component point is computed using function for projective point.
+
+INPUT:
+
+-
+prec – desired floating point precision (default: default RealField precision)
+
+OUTPUT: a real number
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces(QQ, [Integer(2), Integer(2)], 'x')
+>>> Q = PP([Integer(1), Integer(7), Integer(5), Integer(18), Integer(2), Integer(3)])
+>>> Q.global_height()                                                     # needs sage.symbolic
+2.89037175789616
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces(ZZ, [Integer(1), Integer(1)], 'x')
+>>> A = PP([-Integer(30), Integer(2), Integer(1), Integer(6)])
+>>> A.global_height()                                                     # needs sage.symbolic
+2.70805020110221
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.number_field
+>>> R = PolynomialRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> k = NumberField(x**Integer(2) + Integer(5), names=('w',)); (w,) = k._first_ngens(1)
+>>> PP = ProductProjectiveSpaces(k, [Integer(1), Integer(2)], 'y')
+>>> Q = PP([Integer(3), Integer(5)*w + Integer(1), Integer(1), Integer(7)*w, Integer(10)])
+>>> Q.global_height()
+2.75062910527236
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces(QQbar, [Integer(1), Integer(1)], 'x')                      # needs sage.rings.number_field
+>>> Q = PP([Integer(1), QQbar(sqrt(Integer(2))), QQbar(Integer(5)**(Integer(1)/Integer(3))), QQbar(Integer(3)**(Integer(1)/Integer(3)))])           # needs sage.rings.number_field sage.symbolic
+>>> Q.global_height()                                                     # needs sage.rings.number_field sage.symbolic
+0.536479304144700
+
+local_height(v, prec=None)
+Return the maximum of the local height of the coordinates of this point.
+
+This function computes the maximum of local height of each component point in the product. Local height of component point is computed using function for projective point.
+
+INPUT:
+
+-
+v – a prime or prime ideal of the base ring
+
+-
+prec – desired floating point precision (default: default RealField precision)
+
+OUTPUT: a real number
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PP = ProductProjectiveSpaces(QQ, [Integer(1), Integer(1)], 'x')
+>>> A = PP([Integer(11), Integer(5), Integer(10), Integer(2)])
+>>> A.local_height(Integer(5))                                                     # needs sage.rings.real_mpfr
+1.60943791243410
+
+Python
+>>> from sage.all import *
+>>> P = ProductProjectiveSpaces(QQ, [Integer(1), Integer(2)], 'x')
+>>> Q = P([Integer(1), Integer(4), Integer(1)/Integer(2), Integer(2), Integer(32)])
+>>> Q.local_height(Integer(2))                                                     # needs sage.rings.real_mpfr
+4.15888308335967
+
+normalize_coordinates()
+Remove common factors (componentwise) from the coordinates of this point (including \(-1\)).
+
+OUTPUT: none
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = ProductProjectiveSpaces([Integer(2), Integer(2)], ZZ, names=('x', 'y', 'z', 'u', 'v', 'w',)); (x, y, z, u, v, w,) = T._first_ngens(6)
+>>> P = T.point([Integer(5), Integer(10), Integer(15), Integer(4), Integer(2), Integer(6)]);
+>>> P.normalize_coordinates()
+>>> P
+(1 : 2 : 3 , 2 : 1 : 3)
+
+scale_by(t)
+Scale the coordinates of the point by t, done componentwise.
+
+A TypeError occurs if the point is not in the base ring of the codomain after scaling.
+
+INPUT:
+
+-
+t – a ring element
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = ProductProjectiveSpaces([Integer(1), Integer(1), Integer(1)], ZZ, names=('x', 'y', 'z', 'u', 'v', 'w',)); (x, y, z, u, v, w,) = T._first_ngens(6)
+>>> P = T.point([Integer(5), Integer(10), Integer(15), Integer(4), Integer(2), Integer(6)]);
+>>> P.scale_by([Integer(2), Integer(1), Integer(1)])
+>>> P
+(10 : 20 , 15 : 4 , 2 : 6)

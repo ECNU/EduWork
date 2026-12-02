@@ -93,6 +93,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Portable source product links failed' }
           node --test core/dsh-electron/tests/directory-picker.test.mjs core/dsh-host/test/product-profile.test.mjs core/dsh-electron/tests/desktop-exit.test.mjs core/dsh-host/test/quit-inspection.test.mjs core/dsh-electron/tests/window-visibility.test.mjs core/dsh-electron/tests/desktop-web-paths.test.mjs core/dsh-electron/tests/startup-presentation.test.mjs core/dsh-electron/tests/startup-close-policy.test.mjs core/dsh-electron/tests/content-coordinator.test.mjs core/dsh-electron/tests/lifecycle.test.mjs
           if ($LASTEXITCODE) { throw 'Desktop quit and update handoff checks failed' }
+          node --test core/dsh-electron/tests/embedded-policy.test.mjs core/dsh-electron/tests/native-vault.test.mjs
+          if ($LASTEXITCODE) { throw 'Embedded host policy and native bridge checks failed' }
           npm ci --ignore-scripts --no-audit --no-fund --prefix core/scripts/electron-builder
           if ($LASTEXITCODE) { throw 'Locked installer tooling installation failed' }
           npm ci --ignore-scripts --no-audit --no-fund --prefix "$env:DSH_CANDIDATE/desktop-probe"
@@ -118,7 +120,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Agent and plugin notification integration checks failed' }
           node --test core/tests/node-runtime-contract.test.mjs
           if ($LASTEXITCODE) { throw 'Node security pin and official web-fetch checks failed' }
-          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/scripts/test/optional-extensions.test.mjs
+          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/scripts/test/optional-extensions.test.mjs core/scripts/test/verymath-assembly.test.mjs
           if ($LASTEXITCODE) { throw 'Distribution config patch checks failed' }
           node --test core/dsh-electron/tests/workspace-access.test.mjs core/dsh-plugins/desktop-services/test/workspace-access.test.mjs
           if ($LASTEXITCODE) { throw 'Windows workspace permission repair checks failed' }
@@ -139,6 +141,8 @@ jobs:
           node --test core/scripts/test/settings-navigation-runtime.test.mjs
           node --test core/scripts/test/chat-user-content-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Settings navigation adapter checks failed' }
+          node --test core/scripts/test/permission-icons-runtime.test.mjs
+          if ($LASTEXITCODE) { throw 'Permission icon adapter checks failed' }
           node --test core/dsh-host/test/native-020.test.mjs core/dsh-host/test/native-host-output.test.mjs core/dsh-electron/tests/update-channel-migration.test.mjs core/dsh-electron/tests/alpha-update-migration.test.mjs core/dsh-electron/tests/software-update-control.test.mjs
           if ($LASTEXITCODE) { throw 'Distribution policy, desktop and channel migration checks failed' }
           node --test core/scripts/test/media-template.test.mjs
@@ -215,7 +219,7 @@ jobs:
           $env:EDUWORK_TEST_SOURCE = "$env:RUNNER_TEMP/source-stage"
           $env:EDUWORK_TEST_DEPENDENCIES = "$env:RUNNER_TEMP/source-deps"
           $env:EDUWORK_TEST_HOST = "$env:RUNNER_TEMP/native-host"
-          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs
+          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/dsh-electron/tests/desktop-smoke-config.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled edition configuration checks failed' }
           node --test core/scripts/test/runtime-omissions.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled product package omission checks failed' }

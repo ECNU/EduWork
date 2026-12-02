@@ -1,0 +1,125 @@
+sphinx: Python documentation generator
+
+Description
+
+Sphinx is a tool that makes it easy to create intelligent and beautiful documentation for Python projects (or other documents consisting of multiple reStructuredText sources), written by Georg Brandl. It was originally created to translate the new Python documentation, but has now been cleaned up in the hope that it will be useful to many other projects.
+
+License
+
+Modified BSD; see e.g. its egg-info file for other options
+
+Upstream Contact
+
+https://pypi.org/project/Sphinx/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+alabaster: Default theme for the Sphinx documentation system
+
+-
+babel: Internationalization utilities
+
+-
+colorama: Cross-platform colored terminal text
+
+-
+docutils: Processing plaintext documentation into useful formats, such as HTML or LaTeX
+
+-
+imagesize: Getting image size from png/jpeg/jpeg2000/gif file
+
+-
+jinja2: General purpose template engine for Python
+
+-
+packaging: Core utilities for Python packages
+
+-
+pygments: Generic syntax highlighter
+
+-
+requests: An HTTP library for Python
+
+-
+roman-numerals: Manipulate well-formed Roman numerals
+
+-
+snowballstemmer: Stemmer algorithms for natural language processing in Python
+
+-
+sphinxcontrib_applehelp: Sphinx extension which outputs Apple help book
+
+-
+sphinxcontrib_devhelp: Sphinx extension which outputs Devhelp documents
+
+-
+sphinxcontrib_htmlhelp: Sphinx extension which outputs HTML help book
+
+-
+sphinxcontrib_jsmath: Sphinx extension which renders display math in HTML via JavaScript
+
+-
+sphinxcontrib_qthelp: Sphinx extension which outputs QtHelp documents
+
+-
+sphinxcontrib_serializinghtml: Sphinx extension which outputs serialized HTML files
+
+-
+sphinxcontrib_websupport: Sphinx API for Web apps
+
+Version Information
+
+package-version.txt:
+
+9.1.0
+
+version_requirements.txt:
+
+sphinx >=8.2.0, <9
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-sphinx
+
+conda-forge
+$ conda install sphinx\>=6.2
+
+Debian/Ubuntu
+$ sudo apt-get install sphinx
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-sphinx
+
+FreeBSD
+$ sudo pkg install textproc/py-sphinx
+
+Gentoo Linux
+$ sudo emerge dev-python/sphinx
+
+Homebrew
+$ brew install sphinx-doc
+
+MacPorts
+$ sudo port install py-sphinx
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-Sphinx
+
+Void Linux
+$ sudo xbps-install python3-Sphinx
+
+See https://repology.org/project/python:sphinx/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

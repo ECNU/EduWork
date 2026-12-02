@@ -1,0 +1,66 @@
+ipywidgets: Interactive HTML widgets for Jupyter notebooks and the IPython kernel
+
+Description
+
+Interactive HTML widgets for Jupyter notebooks and the IPython kernel.
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+comm: Jupyter Python Comm implementation, for usage in ipykernel, xeus-python etc.
+
+-
+ipykernel: IPython Kernel for Jupyter
+
+-
+ipython: Interactive computing environment with an enhanced interactive Python shell
+
+-
+jupyterlab_widgets: Jupyter interactive widgets for JupyterLab
+
+-
+traitlets: Traitlets Python configuration system
+
+-
+widgetsnbextension: Jupyter interactive widgets for Jupyter Notebook
+
+Version Information
+
+package-version.txt:
+
+8.1.8
+
+version_requirements.txt:
+
+ipywidgets >=7.5.1
+
+Equivalent System Packages
+
+conda-forge
+$ conda install ipywidgets\>=7.5.1
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-ipywidgets
+
+Gentoo Linux
+$ sudo emerge dev-python/ipywidgets
+
+MacPorts
+$ sudo port install py-ipywidgets
+
+Void Linux
+$ sudo xbps-install python3-jupyter_ipywidgets
+
+See https://repology.org/project/python:ipywidgets/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

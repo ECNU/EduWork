@@ -1,0 +1,13 @@
+Symmetric functions in non-commuting variables
+
+-
+Introduction to Symmetric Functions in Non-Commuting Variables
+
+-
+Bases for NCSym
+
+-
+Dual symmetric functions in non-commuting variables
+
+-
+Symmetric functions in non-commuting variables

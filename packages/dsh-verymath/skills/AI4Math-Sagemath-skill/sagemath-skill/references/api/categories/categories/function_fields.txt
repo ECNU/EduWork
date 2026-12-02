@@ -1,0 +1,32 @@
+Function fields
+
+class sage.categories.function_fields.FunctionFields
+Bases: Category
+
+The category of function fields.
+
+EXAMPLES:
+
+We create the category of function fields:
+
+Python
+>>> from sage.all import *
+>>> C = FunctionFields()
+>>> C
+Category of function fields
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+super_categories()
+Return the Category of which this is a direct sub-Category For a list off all super categories see all_super_categories
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> FunctionFields().super_categories()
+[Category of fields]

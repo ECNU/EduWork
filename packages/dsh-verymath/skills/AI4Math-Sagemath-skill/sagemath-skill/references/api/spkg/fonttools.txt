@@ -1,0 +1,51 @@
+fonttools: Tools to manipulate font files
+
+Description
+
+Tools to manipulate font files
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/fonttools/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cython: C-Extensions for Python, an optimizing static compiler
+
+Version Information
+
+package-version.txt:
+
+4.62.1
+
+version_requirements.txt:
+
+fonttools
+
+Equivalent System Packages
+
+conda-forge
+$ conda install fonttools
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-fonttools
+
+Gentoo Linux
+$ sudo emerge dev-python/fonttools
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

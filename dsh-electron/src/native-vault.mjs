@@ -79,7 +79,7 @@ export function externalBrowserURL(value) {
   return url.href
 }
 
-export async function startNativeBridge({ vault, openExternal, openConfiguration, workbench, attention, pet, pickDirectory, workspaceAccess }) {
+export async function startNativeBridge({ vault, openExternal, openConfiguration, workbench, attention, pet, pickDirectory, workspaceAccess, embedded }) {
   const token = randomBytes(32).toString('base64url')
   const authorization = Buffer.from('Bearer ' + token)
   const sockets = new Set()
@@ -135,6 +135,10 @@ export async function startNativeBridge({ vault, openExternal, openConfiguration
         if (!attention) { response.writeHead(501).end(); return }
         const result = JSON.stringify(await attention(body))
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(result); return
+      }
+      if (request.url === '/v1/extensions/embedded') {
+        if (!embedded) { response.writeHead(501).end(); return }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await embedded(body))); return
       }
       if (request.url === '/v1/extensions/pet') {
         if (!pet) { response.writeHead(501).end(); return }

@@ -46,6 +46,15 @@
     "en": {"name":"Decision tools","summary":"Classify, estimate condition probabilities and score against rubrics through a SystemOne service, with a companion skill. Configure the endpoint, model and authentication before enabling it."}
   },
   {
+    "package": "@eduwork/dsh-verymath",
+    "category": "knowledge",
+    "icon": "book",
+    "eyebrow": "MATHEMATICS WORKFLOWS",
+    "docs": "packages/dsh-verymath",
+    "zh": {"name":"VeryMath 数学科研","summary":"按需选择官方数学工作流程，检查环境、维护术语库和查看论文依赖图。默认关闭，在插件页启用后可逐项选择技能。"},
+    "en": {"name":"VeryMath research","summary":"Select official mathematics workflows, check environments, manage a glossary and explore paper dependency graphs. Disabled by default; enable it in Plugins and choose individual skills."}
+  },
+  {
     "package": "@eduwork/dsh-literature",
     "category": "knowledge",
     "icon": "book",
@@ -108,5 +117,23 @@
     "docs": "packages/dsh-remote-access",
     "zh": {"name":"远程访问","summary":"通过中继配对手机或另一台电脑，在浏览器里继续本机会话、处理审批。公版需先配置并测试中继；机构发行版可预设中继和账号登录。"},
     "en": {"name":"Remote access","summary":"Pair a phone or another computer to continue a desktop conversation and handle approvals in its browser. Configure and test a relay first; institutional editions can provide a relay and account sign-in."}
+  },
+  {
+    "package": "@eduwork/dsh-message-edit",
+    "category": "desktop",
+    "icon": "annotation",
+    "eyebrow": "EDIT & CONTINUE",
+    "docs": "packages/dsh-message-edit",
+    "zh": {"name":"消息编辑","summary":"编辑已发送的消息并从这一轮继续，原会话保留在归档中。默认启用，可在插件页关闭。"},
+    "en": {"name":"Message editing","summary":"Edit a sent message and continue from that turn, keeping the original conversation in the archive. Initially enabled; disable it in Plugins."}
+  },
+  {
+    "package": "@eduwork/dsh-auto-approval",
+    "category": "desktop",
+    "icon": "key",
+    "eyebrow": "REVIEW & CONFIRM",
+    "docs": "packages/dsh-auto-approval",
+    "zh": {"name":"自动审批","summary":"在指定权限模式下审查命令与文件工具的越界申请，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。"},
+    "en": {"name":"Automatic approval","summary":"Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset."}
   }
 ]

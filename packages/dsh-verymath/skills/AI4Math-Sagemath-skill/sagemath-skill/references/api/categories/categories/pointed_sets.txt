@@ -1,0 +1,21 @@
+Pointed sets
+
+class sage.categories.pointed_sets.PointedSets
+Bases: Category_singleton
+
+The category of pointed sets.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PointedSets()
+Category of pointed sets
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PointedSets().super_categories()
+[Category of sets]

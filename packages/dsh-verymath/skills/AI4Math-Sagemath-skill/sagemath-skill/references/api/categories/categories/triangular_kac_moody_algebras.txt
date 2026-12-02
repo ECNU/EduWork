@@ -1,0 +1,186 @@
+Kac-Moody Algebras With Triangular Decomposition Basis
+
+AUTHORS:
+
+-
+Travis Scrimshaw (07-15-2017): Initial implementation
+
+class sage.categories.triangular_kac_moody_algebras.TriangularKacMoodyAlgebras(base, name=None)
+Bases: Category_over_base_ring
+
+Category of Kac-Moody algebras with a distinguished basis that respects the triangular decomposition.
+
+We require that the grading group is the root lattice of the appropriate Cartan type.
+
+class ElementMethods
+Bases: object
+
+part()
+Return whether the element v is in the lower, zero, or upper part of self.
+
+OUTPUT:
+
+\(-1\) if v is in the lower part, \(0\) if in the zero part, or \(1\) if in the upper part
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> L = LieAlgebra(QQ, cartan_type='F4')
+>>> L.inject_variables()
+Defining e1, e2, e3, e4, f1, f2, f3, f4, h1, h2, h3, h4
+>>> e1.part()
+1
+>>> f4.part()
+-1
+>>> (h2 + h3).part()
+0
+>>> (f1.bracket(f2) + Integer(4)*f4).part()
+-1
+>>> (e1 + f1).part()
+Traceback (most recent call last):
+...
+ValueError: element is not in one part
+
+class FiniteDimensional(base_category)
+Bases: CategoryWithAxiom_over_base_ring
+
+Category of finite dimensional Kac-Moody algebras (which correspond to semisimple Lie algebras) with a distinguished basis that respects the triangular decomposition.
+
+class ElementMethods
+Bases: object
+
+transpose()
+Return the transpose of self.
+
+The transpose \(\tau\) is the map that sends the root basis elements \(e_{\alpha} \leftrightarrow e_{-\alpha}\) and fixes the Cartan subalgebra \(h_{\alpha}\). It is an anti-involution in the sense \([\tau(a), \tau(b)] = \tau([b, a])\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> g = LieAlgebra(QQ, cartan_type=['G', Integer(2)])
+>>> for b in g.basis():
+...     for bp in g.basis():
+...         a = g[b.transpose(), bp.transpose()]
+...         ap = g[bp, b].transpose()
+...         assert a == ap
+
+class ParentMethods
+Bases: object
+
+transpose()
+The transpose map of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> g = LieAlgebra(QQ, cartan_type=['B', Integer(2)])
+>>> g.transpose
+Generic endomorphism of Lie algebra of ['B', 2] in the Chevalley basis
+
+class ParentMethods
+Bases: object
+
+e(i=None)
+Return the generators \(e\) of self.
+
+INPUT:
+
+-
+i – (optional) if specified, return just the generator \(e_i\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = lie_algebras.so(QQ, Integer(5))                                        # needs sage.combinat sage.modules
+>>> L.e()                                                             # needs sage.combinat sage.modules
+Finite family {1: E[alpha[1]], 2: E[alpha[2]]}
+>>> L.e(Integer(1))                                                            # needs sage.combinat sage.modules
+E[alpha[1]]
+
+f(i=None)
+Return the generators \(f\) of self.
+
+INPUT:
+
+-
+i – (optional) if specified, return just the generator \(f_i\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = lie_algebras.so(QQ, Integer(5))                                        # needs sage.combinat sage.modules
+>>> L.f()                                                             # needs sage.combinat sage.modules
+Finite family {1: E[-alpha[1]], 2: E[-alpha[2]]}
+>>> L.f(Integer(1))                                                            # needs sage.combinat sage.modules
+E[-alpha[1]]
+
+simple_module(la, basis_key=None, **kwds)
+Return the simple module with highest weight la over self.
+
+INPUT:
+
+-
+la – the weight
+
+-
+basis_key – (optional) a key function for the indexing set of the basis elements of self
+
+OUTPUT:
+
+If la is Verma antidominant, then this returns the VermaModule of highest weight la (which is simple and more efficient). Otherwise this returns a SimpleModule.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> g = lie_algebras.sl(QQ, Integer(3))
+>>> P = g.cartan_type().root_system().weight_lattice()
+>>> La = P.fundamental_weights()
+>>> L = g.simple_module(La[Integer(1)] + La[Integer(2)])
+>>> L
+Simple module with highest weight Lambda[1] + Lambda[2]
+ of Lie algebra of ['A', 2] in the Chevalley basis
+>>> L = g.simple_module(-La[Integer(1)] - La[Integer(2)])
+>>> L
+Verma module with highest weight -Lambda[1] - Lambda[2]
+ of Lie algebra of ['A', 2] in the Chevalley basis
+
+verma_module(la, basis_key=None, **kwds)
+Return the Verma module with highest weight la over self.
+
+INPUT:
+
+-
+basis_key – (optional) a key function for the indexing set of the basis elements of self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules
+>>> L = lie_algebras.sl(QQ, Integer(3))
+>>> P = L.cartan_type().root_system().weight_lattice()
+>>> La = P.fundamental_weights()
+>>> M = L.verma_module(La[Integer(1)] + La[Integer(2)])
+>>> M
+Verma module with highest weight Lambda[1] + Lambda[2]
+ of Lie algebra of ['A', 2] in the Chevalley basis
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.triangular_kac_moody_algebras import TriangularKacMoodyAlgebras
+>>> TriangularKacMoodyAlgebras(QQ).super_categories()
+[Join of Category of graded Lie algebras with basis over Rational Field
+     and Category of kac moody algebras over Rational Field]

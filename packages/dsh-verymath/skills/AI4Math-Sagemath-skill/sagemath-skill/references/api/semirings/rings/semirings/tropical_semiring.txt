@@ -1,0 +1,176 @@
+Tropical Semirings
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2013-04-28) - Initial version
+
+class sage.rings.semirings.tropical_semiring.TropicalSemiring(base, use_min=True)
+Bases: Parent, UniqueRepresentation
+
+The tropical semiring.
+
+Given an ordered additive semigroup \(R\), we define the tropical semiring \(T = R \cup \{+\infty\}\) by defining tropical addition and multiplication as follows:
+
+\[a \oplus b = \min(a, b), \quad \quad a \odot b = a + b.\]
+In particular, note that there are no (tropical) additive inverses (except for \(\infty\)), and every element in \(R\) has a (tropical) multiplicative inverse.
+
+There is an alternative definition where we define \(T = R \cup \{-\infty\}\) and alter tropical addition to be defined by
+
+\[a \oplus b = \max(a, b).\]
+To use the \(\max\) definition, set the argument use_min=False.
+
+Warning
+
+zero() and one() refer to the tropical additive and multiplicative identities respectively. These are not the same as calling T(0) and T(1) respectively as these are not the tropical additive and multiplicative identities respectively.
+
+Specifically do not use sum(...) as this converts \(0\) to \(0\) as a tropical element, which is not the same as zero(). Instead use the sum method of the tropical semiring:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+
+>>> sum([T(Integer(1)), T(Integer(2))]) # This is wrong
+0
+>>> T.sum([T(Integer(1)), T(Integer(2))]) # This is correct
+1
+
+Be careful about using code that has not been checked for tropical safety.
+
+INPUT:
+
+-
+base – the base ordered additive semigroup \(R\)
+
+-
+use_min – boolean (default: True); if True, then the semiring uses \(a \oplus b = \min(a, b)\). Otherwise uses \(a \oplus b = \max(a, b)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> elt = T(Integer(2)); elt
+2
+
+Recall that tropical addition is the minimum of two elements:
+
+Python
+>>> from sage.all import *
+>>> T(Integer(3)) + T(Integer(5))
+3
+
+Tropical multiplication is the addition of two elements:
+
+Python
+>>> from sage.all import *
+>>> T(Integer(2)) * T(Integer(3))
+5
+>>> T(Integer(0)) * T(-Integer(2))
+-2
+
+We can also do tropical division and arbitrary tropical exponentiation:
+
+Python
+>>> from sage.all import *
+>>> T(Integer(2)) / T(Integer(1))
+1
+>>> T(Integer(2))**(-Integer(3)/Integer(7))
+-6/7
+
+Note that “zero” and “one” are the additive and multiplicative identities of the tropical semiring. In general, they are not the elements \(0\) and \(1\) of \(R\), respectively, even if such elements exist (e.g., for \(R = \ZZ\)), but instead the (tropical) additive and multiplicative identities \(+\infty\) and \(0\) respectively:
+
+Python
+>>> from sage.all import *
+>>> T.zero() + T(Integer(3)) == T(Integer(3))
+True
+>>> T.one() * T(Integer(3)) == T(Integer(3))
+True
+>>> T.zero() == T(Integer(0))
+False
+>>> T.one() == T(Integer(1))
+False
+
+Element
+alias of TropicalSemiringElement
+
+additive_identity()
+alias of zero().
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> T.gens()
+(1, +infinity)
+
+infinity()
+alias of zero().
+
+multiplicative_identity()
+alias of one().
+
+one()
+Return the (tropical) multiplicative identity element \(0\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> T.one()
+0
+
+zero()
+Return the (tropical) additive identity element \(+\infty\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> T.zero()
++infinity
+
+class sage.rings.semirings.tropical_semiring.TropicalSemiringElement
+Bases: Element
+
+An element in the tropical semiring over an ordered additive semigroup \(R\). Either in \(R\) or \(\infty\). The operators \(+, \cdot\) are defined as the tropical operators \(\oplus, \odot\) respectively.
+
+lift()
+Return the value of self lifted to the base.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> elt = T(Integer(2))
+>>> elt.lift()
+2
+>>> elt.lift().parent() is QQ
+True
+>>> T.additive_identity().lift().parent()
+The Infinity Ring
+
+multiplicative_order()
+Return the multiplicative order of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = TropicalSemiring(QQ)
+>>> T.multiplicative_identity().multiplicative_order()
+1
+>>> T.additive_identity().multiplicative_order()
++Infinity
+
+class sage.rings.semirings.tropical_semiring.TropicalToTropical
+Bases: Map
+
+Map from the tropical semiring to itself (possibly with different bases). Used in coercion.

@@ -1,0 +1,70 @@
+Rigged configurations
+
+Todo
+
+Proofread / point to the main classes rather than the modules?
+
+-
+Crystal of rigged configurations
+
+-
+Rigged configurations of \mathcal{B}(\infty)
+
+-
+Rigged configurations
+
+-
+Rigged configuration elements
+
+-
+Tensor product of Kirillov-Reshetikhin tableaux
+
+-
+Tensor product of Kirillov-Reshetikhin tableaux elements
+
+-
+Kirillov-Reshetikhin tableaux
+
+-
+Kleber trees
+
+-
+Rigged partitions
+
+Bijections
+
+-
+Bijection between rigged configurations and KR tableaux
+
+-
+Abstract classes for the rigged configuration bijections
+
+-
+Bijection classes for type A_n^{(1)}
+
+-
+Bijection classes for type B_n^{(1)}
+
+-
+Bijection classes for type C_n^{(1)}
+
+-
+Bijection classes for type D_n^{(1)}
+
+-
+Bijection classes for type A_{2n-1}^{(2)}
+
+-
+Bijection classes for type A_{2n}^{(2)}
+
+-
+Bijection classes for type A_{2n}^{(2)\dagger}
+
+-
+Bijection classes for type D_{n+1}^{(2)}
+
+-
+Bijection classes for type D_4^{(3)}
+
+-
+Bijection between rigged configurations for B(\infty) and marginally large tableaux

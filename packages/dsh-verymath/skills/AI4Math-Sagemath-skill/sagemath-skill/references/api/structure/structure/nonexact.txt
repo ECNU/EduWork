@@ -1,0 +1,55 @@
+Precision management for non-exact objects
+
+Manage the default precision for non-exact objects such as power series rings or Laurent series rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PowerSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> R.default_prec()
+20
+>>> cos(x)
+1 - 1/2*x^2 + 1/24*x^4 - 1/720*x^6 + 1/40320*x^8 - 1/3628800*x^10 +
+ 1/479001600*x^12 - 1/87178291200*x^14 + 1/20922789888000*x^16 -
+ 1/6402373705728000*x^18 + O(x^20)
+
+Python
+>>> from sage.all import *
+>>> R = PowerSeriesRing(QQ, default_prec=Integer(10), names=('x',)); (x,) = R._first_ngens(1)
+>>> R.default_prec()
+10
+>>> cos(x)
+1 - 1/2*x^2 + 1/24*x^4 - 1/720*x^6 + 1/40320*x^8 + O(x^10)
+
+Note
+
+Subclasses of Nonexact which require to change the default precision should implement a method set_default_prec.
+
+class sage.structure.nonexact.Nonexact(prec=20)
+Bases: object
+
+A non-exact object with default precision.
+
+INPUT:
+
+-
+prec – nonnegative integer representing the default precision of self (default: 20)
+
+default_prec()
+Return the default precision for self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> R = QQ[[x]]
+>>> R.default_prec()
+20
+
+Python
+>>> from sage.all import *
+>>> R = PowerSeriesRing(QQ, default_prec=Integer(10), names=('x',)); (x,) = R._first_ngens(1)
+>>> R.default_prec()
+10

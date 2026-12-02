@@ -1,0 +1,52 @@
+Index
+
+B | C | D | F | G | K | M | S | T
+
+B
+
+- betti() (sage.homology.graded_resolution.GradedFiniteFreeResolution method)
+
+C
+
+- chain_complex() (sage.homology.free_resolution.FiniteFreeResolution method)
+
+D
+
+- differential() (sage.homology.free_resolution.FiniteFreeResolution method)
+- (sage.homology.free_resolution.FreeResolution method)
+
+F
+
+- FiniteFreeResolution (class in sage.homology.free_resolution)
+- FiniteFreeResolution_free_module (class in sage.homology.free_resolution)
+- FiniteFreeResolution_singular (class in sage.homology.free_resolution)
+- FreeResolution (class in sage.homology.free_resolution)
+
+G
+
+- GradedFiniteFreeResolution (class in sage.homology.graded_resolution)
+- GradedFiniteFreeResolution_free_module (class in sage.homology.graded_resolution)
+- GradedFiniteFreeResolution_singular (class in sage.homology.graded_resolution)
+
+K
+
+- K_polynomial() (sage.homology.graded_resolution.GradedFiniteFreeResolution method)
+
+M
+
+- matrix() (sage.homology.free_resolution.FiniteFreeResolution method)
+-  module
+- sage.homology.free_resolution
+- sage.homology.graded_resolution
+
+S
+
+-  sage.homology.free_resolution
+- module
+-  sage.homology.graded_resolution
+- module
+- shifts() (sage.homology.graded_resolution.GradedFiniteFreeResolution method)
+
+T
+
+- target() (sage.homology.free_resolution.FreeResolution method)

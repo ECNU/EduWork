@@ -1,0 +1,55 @@
+Examples of manifolds
+
+sage.categories.examples.manifolds.Example
+alias of Plane
+
+class sage.categories.examples.manifolds.Plane(n=3, base_ring=None)
+Bases: UniqueRepresentation, Parent
+
+An example of a manifold: the \(n\)-dimensional plane.
+
+This class illustrates a minimal implementation of a manifold.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.manifolds import Manifolds
+>>> M = Manifolds(QQ).example(); M
+An example of a Rational Field manifold: the 3-dimensional plane
+
+>>> M.category()
+Category of manifolds over Rational Field
+
+We conclude by running systematic tests on this manifold:
+
+Python
+>>> from sage.all import *
+>>> TestSuite(M).run()
+
+Element
+alias of ElementWrapper
+
+an_element()
+Return an element of the manifold, as per Sets.ParentMethods.an_element().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.manifolds import Manifolds
+>>> M = Manifolds(QQ).example()
+>>> M.an_element()
+(0, 0, 0)
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.manifolds import Manifolds
+>>> M = Manifolds(QQ).example()
+>>> M.dimension()
+3

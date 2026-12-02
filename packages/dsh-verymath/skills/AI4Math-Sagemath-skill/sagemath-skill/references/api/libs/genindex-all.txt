@@ -1,0 +1,505 @@
+Index
+
+A | B | C | D | E | F | G | H | I | K | L | M | N | O | P | Q | R | S | T | U | V | W | Z
+
+A
+
+- add_scalar() (sage.libs.eclib.mat.Matrix method)
+- ainvs() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- all_singular_poly_wrapper() (in module sage.libs.singular.function)
+- all_vectors() (in module sage.libs.singular.function)
+- atomp() (sage.libs.ecl.EclObject method)
+
+B
+
+- BaseCallHandler (class in sage.libs.singular.function)
+- bdg_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- bell_number() (in module sage.libs.flint.arith_sage)
+- bernoulli_number() (in module sage.libs.flint.arith_sage)
+
+C
+
+- caar() (sage.libs.ecl.EclObject method)
+- cadr() (sage.libs.ecl.EclObject method)
+- call() (in module sage.libs.mpmath.utils)
+- car() (sage.libs.ecl.EclObject method)
+- cdar() (sage.libs.ecl.EclObject method)
+- cddr() (sage.libs.ecl.EclObject method)
+- cdr() (sage.libs.ecl.EclObject method)
+- certain() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- characteristic() (sage.libs.singular.function.RingWrap method)
+- (sage.rings.pari_ring.PariRing method)
+- characterp() (sage.libs.ecl.EclObject method)
+- charpoly() (sage.libs.eclib.mat.Matrix method)
+- chartafel_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- charvalue_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- collect() (sage.libs.gap.libgap.Gap method)
+- compute_elmsym_with_alphabet_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- compute_homsym_with_alphabet_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- compute_monomial_with_alphabet_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- compute_powsym_with_alphabet_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- compute_rank() (sage.libs.lcalc.lcalc_Lfunction.Lfunction method)
+- compute_schur_with_alphabet_det_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- compute_schur_with_alphabet_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- conductor() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- cons() (sage.libs.ecl.EclObject method)
+- consp() (sage.libs.ecl.EclObject method)
+- Converter (class in sage.libs.singular.function)
+- coprod() (in module sage.libs.lrcalc.lrcalc)
+- count_GAP_objects() (sage.libs.gap.libgap.Gap method)
+- CPS_height_bound() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- CremonaModularSymbols() (in module sage.libs.eclib.constructor)
+- currRing_wrapper() (in module sage.libs.singular.ring)
+
+D
+
+- dedekind_sum() (in module sage.libs.flint.arith_sage)
+- deepcopy() (sage.libs.gap.element.GapElement method)
+- degree() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- derivative() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- dimension() (sage.libs.eclib.homspace.ModularSymbols method)
+- dimension_schur_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- dimension_symmetrization_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- div_rem() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- divdiff_perm_schubert_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- divdiff_schubert_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+
+E
+
+- ecl_eval() (in module sage.libs.ecl)
+- EclListIterator (class in sage.libs.ecl)
+- EclObject (class in sage.libs.ecl)
+- ecmfactor() (in module sage.libs.libecm)
+- ECModularSymbol (class in sage.libs.eclib.newforms)
+- Element (sage.libs.gap.libgap.Gap attribute)
+- (sage.rings.pari_ring.PariRing attribute)
+- euler_number() (in module sage.libs.flint.arith_sage)
+- eval() (sage.libs.ecl.EclObject method)
+- (sage.libs.gap.libgap.Gap method)
+
+F
+
+- find_zeros() (sage.libs.lcalc.lcalc_Lfunction.Lfunction method)
+- find_zeros_via_N() (sage.libs.lcalc.lcalc_Lfunction.Lfunction method)
+- fixnump() (sage.libs.ecl.EclObject method)
+- Fmpz_poly (class in sage.libs.flint.fmpz_poly_sage)
+- function_factory() (sage.libs.gap.libgap.Gap method)
+
+G
+
+- Gap (class in sage.libs.gap.libgap)
+- gap_sig_off() (in module sage.libs.gap.util)
+- gap_sig_on() (in module sage.libs.gap.util)
+- GapElement (class in sage.libs.gap.element)
+- GapElement_Boolean (class in sage.libs.gap.element)
+- GapElement_Cyclotomic (class in sage.libs.gap.element)
+- GapElement_FiniteField (class in sage.libs.gap.element)
+- GapElement_Float (class in sage.libs.gap.element)
+- GapElement_Function (class in sage.libs.gap.element)
+- GapElement_Integer (class in sage.libs.gap.element)
+- GapElement_IntegerMod (class in sage.libs.gap.element)
+- GapElement_List (class in sage.libs.gap.element)
+- GapElement_MethodProxy (class in sage.libs.gap.element)
+- GapElement_Permutation (class in sage.libs.gap.element)
+- GapElement_Rational (class in sage.libs.gap.element)
+- GapElement_Record (class in sage.libs.gap.element)
+- GapElement_RecordIterator (class in sage.libs.gap.element)
+- GapElement_Ring (class in sage.libs.gap.element)
+- GapElement_String (class in sage.libs.gap.element)
+- GAPError
+- gen_to_sage() (in module sage.libs.pari.convert_sage)
+- gens() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- get_global() (sage.libs.gap.libgap.Gap method)
+- get_owned_objects() (in module sage.libs.gap.util)
+- get_precision() (in module sage.libs.eclib.mwrank)
+- get_printlevel() (in module sage.libs.singular.function)
+- get_resource() (in module sage.libs.singular.singular)
+- global_context() (sage.libs.gap.libgap.Gap method)
+- GlobalVariableContext (class in sage.libs.gap.context_managers)
+- GroebnerStrategy (class in sage.libs.singular.groebner_strategy)
+- GSLDoubleArray (class in sage.libs.gsl.array)
+- gupta_nm_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- gupta_tafel_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+
+H
+
+- hall_littlewood_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- hardy_z_function() (sage.libs.lcalc.lcalc_Lfunction.Lfunction method)
+- harmonic_number() (in module sage.libs.flint.arith_sage)
+- hecke_matrix() (sage.libs.eclib.homspace.ModularSymbols method)
+
+I
+
+- ideal() (sage.libs.singular.groebner_strategy.GroebnerStrategy method)
+- (sage.libs.singular.groebner_strategy.NCGroebnerStrategy method)
+- init_ecl() (in module sage.libs.ecl)
+- initprimes() (in module sage.libs.eclib.mwrank)
+- is_bool() (sage.libs.gap.element.GapElement method)
+- is_C_int() (sage.libs.gap.element.GapElement_Integer method)
+- is_commutative() (sage.libs.singular.function.RingWrap method)
+- is_cuspidal() (sage.libs.eclib.homspace.ModularSymbols method)
+- is_field() (sage.rings.pari_ring.PariRing method)
+- is_function() (sage.libs.gap.element.GapElement method)
+- is_list() (sage.libs.gap.element.GapElement method)
+- is_permutation() (sage.libs.gap.element.GapElement method)
+- is_record() (sage.libs.gap.element.GapElement method)
+- is_sage_wrapper_for_singular_ring() (in module sage.libs.singular.function)
+- is_singular_poly_wrapper() (in module sage.libs.singular.function)
+- is_string() (sage.libs.gap.element.GapElement method)
+- isogeny_class() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+
+K
+
+- KernelCallHandler (class in sage.libs.singular.function)
+- kostka_number_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- kostka_tab_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- kostka_tafel_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- kranztafel_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+
+L
+
+- left_shift() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- level() (sage.libs.eclib.homspace.ModularSymbols method)
+- Lfunction (class in sage.libs.lcalc.lcalc_Lfunction)
+- Lfunction_C (class in sage.libs.lcalc.lcalc_Lfunction)
+- Lfunction_D (class in sage.libs.lcalc.lcalc_Lfunction)
+- Lfunction_from_character() (in module sage.libs.lcalc.lcalc_Lfunction)
+- Lfunction_from_elliptic_curve() (in module sage.libs.lcalc.lcalc_Lfunction)
+- Lfunction_I (class in sage.libs.lcalc.lcalc_Lfunction)
+- Lfunction_Zeta (class in sage.libs.lcalc.lcalc_Lfunction)
+- lib() (in module sage.libs.singular.function)
+- LibraryCallHandler (class in sage.libs.singular.function)
+- LibSingularOptions (class in sage.libs.singular.option)
+- LibSingularOptions_abstract (class in sage.libs.singular.option)
+- LibSingularOptionsContext (class in sage.libs.singular.option)
+- LibSingularVerboseOptions (class in sage.libs.singular.option)
+- lift() (sage.libs.gap.element.GapElement_FiniteField method)
+- (sage.libs.gap.element.GapElement_IntegerMod method)
+- list() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- list_of_functions() (in module sage.libs.singular.function)
+- listp() (sage.libs.ecl.EclObject method)
+- load() (sage.libs.singular.option.LibSingularOptions_abstract method)
+- load_package() (sage.libs.gap.libgap.Gap method)
+- lrcoef() (in module sage.libs.lrcalc.lrcalc)
+- lrcoef_unsafe() (in module sage.libs.lrcalc.lrcalc)
+- lrskew() (in module sage.libs.lrcalc.lrcalc)
+
+M
+
+- make_GapElement_Integer_from_sage_integer() (in module sage.libs.gap.element)
+- Matrix (class in sage.libs.eclib.mat)
+- matrix() (sage.libs.gap.element.GapElement_List method)
+- MatrixFactory (class in sage.libs.eclib.mat)
+- ModularSymbols (class in sage.libs.eclib.homspace)
+-  module
+- sage.libs.ecl
+- sage.libs.eclib.constructor
+- sage.libs.eclib.homspace
+- sage.libs.eclib.interface
+- sage.libs.eclib.mat
+- sage.libs.eclib.mwrank
+- sage.libs.eclib.newforms
+- sage.libs.flint.arith_sage
+- sage.libs.flint.fmpq_poly_sage
+- sage.libs.flint.fmpz_poly_sage
+- sage.libs.flint.qsieve_sage
+- sage.libs.flint.ulong_extras_sage
+- sage.libs.gap.context_managers
+- sage.libs.gap.element
+- sage.libs.gap.gap_functions
+- sage.libs.gap.libgap
+- sage.libs.gap.saved_workspace
+- sage.libs.gap.util
+- sage.libs.gsl.array
+- sage.libs.lcalc.lcalc_Lfunction
+- sage.libs.libecm
+- sage.libs.linbox.linbox_flint_interface
+- sage.libs.lrcalc.lrcalc
+- sage.libs.mpmath.utils
+- sage.libs.ntl.all
+- sage.libs.pari
+- sage.libs.pari.convert_sage
+- sage.libs.singular.function
+- sage.libs.singular.function_factory
+- sage.libs.singular.groebner_strategy
+- sage.libs.singular.option
+- sage.libs.singular.polynomial
+- sage.libs.singular.ring
+- sage.libs.singular.singular
+- sage.libs.symmetrica.symmetrica
+- sage.rings.pari_ring
+- mpmath_to_sage() (in module sage.libs.mpmath.utils)
+- mult() (in module sage.libs.lrcalc.lrcalc)
+- mult_monomial_monomial_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- mult_schubert() (in module sage.libs.lrcalc.lrcalc)
+- mult_schubert_schubert_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- mult_schubert_variable_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- mult_schur_schur_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- mwrank_EllipticCurve (class in sage.libs.eclib.interface)
+- mwrank_MordellWeil (class in sage.libs.eclib.interface)
+
+N
+
+- n_factor_to_list() (in module sage.libs.flint.ulong_extras_sage)
+- NCGroebnerStrategy (class in sage.libs.singular.groebner_strategy)
+- ncols() (sage.libs.eclib.mat.Matrix method)
+- ndg_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- new_gen_from_integer() (in module sage.libs.pari.convert_sage)
+- new_gen_from_rational() (in module sage.libs.pari.convert_sage)
+- newtrans_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- ngens() (sage.libs.singular.function.RingWrap method)
+- normal_form() (sage.libs.singular.groebner_strategy.GroebnerStrategy method)
+- (sage.libs.singular.groebner_strategy.NCGroebnerStrategy method)
+- npars() (sage.libs.singular.function.RingWrap method)
+- nrows() (sage.libs.eclib.mat.Matrix method)
+- nullp() (sage.libs.ecl.EclObject method)
+- number_of_cusps() (sage.libs.eclib.homspace.ModularSymbols method)
+- number_of_partitions() (in module sage.libs.flint.arith_sage)
+
+O
+
+- ObjWrapper (class in sage.libs.gap.util)
+- odd_to_strict_part_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- odg_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- one() (sage.libs.gap.libgap.Gap method)
+- opt (sage.libs.singular.option.LibSingularOptionsContext attribute)
+- ordering_string() (sage.libs.singular.function.RingWrap method)
+- outerproduct_schur_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+
+P
+
+- par_names() (sage.libs.singular.function.RingWrap method)
+- Pari (class in sage.rings.pari_ring)
+- pari_divisors_small() (in module sage.libs.pari.convert_sage)
+- pari_is_prime() (in module sage.libs.pari.convert_sage)
+- pari_is_prime_power() (in module sage.libs.pari.convert_sage)
+- pari_maxprime() (in module sage.libs.pari.convert_sage)
+- pari_prime_range() (in module sage.libs.pari.convert_sage)
+- PariRing (class in sage.rings.pari_ring)
+- parse_point_list() (in module sage.libs.eclib.mwrank)
+- part_part_skewschur_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- plethysm_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- points() (sage.libs.eclib.interface.mwrank_MordellWeil method)
+- poison_currRing() (in module sage.libs.singular.ring)
+- pow_truncate() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- print_currRing() (in module sage.libs.singular.ring)
+- print_objects() (in module sage.libs.ecl)
+- process() (sage.libs.eclib.interface.mwrank_MordellWeil method)
+- pseudo_div() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- pseudo_div_rem() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- python() (sage.libs.ecl.EclObject method)
+
+Q
+
+- q_core_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- qsieve() (in module sage.libs.flint.qsieve_sage)
+
+R
+
+- random_element() (sage.rings.pari_ring.PariRing method)
+- random_partition_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- rank() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- (sage.libs.eclib.interface.mwrank_MordellWeil method)
+- rank_bound() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- record_name_to_index() (sage.libs.gap.element.GapElement_Record method)
+- regulator() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- (sage.libs.eclib.interface.mwrank_MordellWeil method)
+- reset_default() (sage.libs.singular.option.LibSingularOptions method)
+- (sage.libs.singular.option.LibSingularVerboseOptions method)
+- Resolution (class in sage.libs.singular.function)
+- right_shift() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- ring() (sage.libs.singular.function.Converter method)
+- (sage.libs.singular.groebner_strategy.GroebnerStrategy method)
+- (sage.libs.singular.groebner_strategy.NCGroebnerStrategy method)
+- ring_cyclotomic() (sage.libs.gap.element.GapElement_Ring method)
+- ring_finite_field() (sage.libs.gap.element.GapElement_Ring method)
+- ring_integer() (sage.libs.gap.element.GapElement_Ring method)
+- ring_integer_mod() (sage.libs.gap.element.GapElement_Ring method)
+- ring_polynomial() (sage.libs.gap.element.GapElement_Ring method)
+- ring_rational() (sage.libs.gap.element.GapElement_Ring method)
+- ring_wrapper_Py (class in sage.libs.singular.ring)
+- RingWrap (class in sage.libs.singular.function)
+- rplaca() (sage.libs.ecl.EclObject method)
+- rplacd() (sage.libs.ecl.EclObject method)
+
+S
+
+- sage() (sage.libs.gap.element.GapElement method)
+- (sage.libs.gap.element.GapElement_Boolean method)
+- (sage.libs.gap.element.GapElement_Cyclotomic method)
+- (sage.libs.gap.element.GapElement_FiniteField method)
+- (sage.libs.gap.element.GapElement_Float method)
+- (sage.libs.gap.element.GapElement_Integer method)
+- (sage.libs.gap.element.GapElement_IntegerMod method)
+- (sage.libs.gap.element.GapElement_List method)
+- (sage.libs.gap.element.GapElement_Permutation method)
+- (sage.libs.gap.element.GapElement_Rational method)
+- (sage.libs.gap.element.GapElement_Record method)
+- (sage.libs.gap.element.GapElement_Ring method)
+- (sage.libs.gap.element.GapElement_String method)
+-  sage.libs.ecl
+- module
+-  sage.libs.eclib.constructor
+- module
+-  sage.libs.eclib.homspace
+- module
+-  sage.libs.eclib.interface
+- module
+-  sage.libs.eclib.mat
+- module
+-  sage.libs.eclib.mwrank
+- module
+-  sage.libs.eclib.newforms
+- module
+-  sage.libs.flint.arith_sage
+- module
+-  sage.libs.flint.fmpq_poly_sage
+- module
+-  sage.libs.flint.fmpz_poly_sage
+- module
+-  sage.libs.flint.qsieve_sage
+- module
+-  sage.libs.flint.ulong_extras_sage
+- module
+-  sage.libs.gap.context_managers
+- module
+-  sage.libs.gap.element
+- module
+-  sage.libs.gap.gap_functions
+- module
+-  sage.libs.gap.libgap
+- module
+-  sage.libs.gap.saved_workspace
+- module
+-  sage.libs.gap.util
+- module
+-  sage.libs.gsl.array
+- module
+-  sage.libs.lcalc.lcalc_Lfunction
+- module
+-  sage.libs.libecm
+- module
+-  sage.libs.linbox.linbox_flint_interface
+- module
+-  sage.libs.lrcalc.lrcalc
+- module
+-  sage.libs.mpmath.utils
+- module
+-  sage.libs.ntl.all
+- module
+-  sage.libs.pari
+- module
+-  sage.libs.pari.convert_sage
+- module
+-  sage.libs.singular.function
+- module
+-  sage.libs.singular.function_factory
+- module
+-  sage.libs.singular.groebner_strategy
+- module
+-  sage.libs.singular.option
+- module
+-  sage.libs.singular.polynomial
+- module
+-  sage.libs.singular.ring
+- module
+-  sage.libs.singular.singular
+- module
+-  sage.libs.symmetrica.symmetrica
+- module
+-  sage.rings.pari_ring
+- module
+- sage_matrix_over_ZZ() (sage.libs.eclib.mat.Matrix method)
+- sage_to_mpmath() (in module sage.libs.mpmath.utils)
+- saturate() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- (sage.libs.eclib.interface.mwrank_MordellWeil method)
+- save() (sage.libs.singular.option.LibSingularOptions_abstract method)
+- scalarproduct_schubert_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- scalarproduct_schur_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- schur_schur_plet_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- sdg_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- search() (sage.libs.eclib.interface.mwrank_MordellWeil method)
+- selmer_rank() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- set_global() (sage.libs.gap.libgap.Gap method)
+- set_integer_from_gen() (in module sage.libs.pari.convert_sage)
+- set_precision() (in module sage.libs.eclib.mwrank)
+- set_printlevel() (in module sage.libs.singular.function)
+- set_rational_from_gen() (in module sage.libs.pari.convert_sage)
+- set_seed() (sage.libs.gap.libgap.Gap method)
+- set_verbose() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- show() (sage.libs.gap.libgap.Gap method)
+- shutdown_ecl() (in module sage.libs.ecl)
+- si2sa_resolution() (in module sage.libs.singular.singular)
+- si2sa_resolution_graded() (in module sage.libs.singular.singular)
+- sign() (sage.libs.eclib.homspace.ModularSymbols method)
+- silverman_bound() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+- singular_function() (in module sage.libs.singular.function)
+- SingularFunction (class in sage.libs.singular.function)
+- SingularFunctionFactory (class in sage.libs.singular.function_factory)
+- SingularKernelFunction (class in sage.libs.singular.function)
+- SingularLibraryFunction (class in sage.libs.singular.function)
+- skew() (in module sage.libs.lrcalc.lrcalc)
+- sparse_hecke_matrix() (sage.libs.eclib.homspace.ModularSymbols method)
+- specht_dg_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- start() (in module sage.libs.symmetrica.symmetrica)
+- stirling_number_1() (in module sage.libs.flint.arith_sage)
+- stirling_number_2() (in module sage.libs.flint.arith_sage)
+- str() (sage.libs.eclib.mat.Matrix method)
+- strict_to_odd_part_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- symbolp() (sage.libs.ecl.EclObject method)
+
+T
+
+- t_ELMSYM_HOMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_ELMSYM_MONOMIAL_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_ELMSYM_POWSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_ELMSYM_SCHUR_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_HOMSYM_ELMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_HOMSYM_MONOMIAL_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_HOMSYM_POWSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_HOMSYM_SCHUR_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_MONOMIAL_ELMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_MONOMIAL_HOMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_MONOMIAL_POWSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_MONOMIAL_SCHUR_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POLYNOM_ELMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POLYNOM_MONOMIAL_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POLYNOM_POWER_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POLYNOM_SCHUBERT_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POLYNOM_SCHUR_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POWSYM_ELMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POWSYM_HOMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POWSYM_MONOMIAL_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_POWSYM_SCHUR_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_SCHUBERT_POLYNOM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_SCHUR_ELMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_SCHUR_HOMSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_SCHUR_MONOMIAL_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- t_SCHUR_POWSYM_symmetrica() (in module sage.libs.symmetrica.symmetrica)
+- test_ecl_options() (in module sage.libs.ecl)
+- test_integer() (in module sage.libs.symmetrica.symmetrica)
+- test_sigint_before_ecl_sig_on() (in module sage.libs.ecl)
+- timestamp() (in module sage.libs.gap.saved_workspace)
+- truncate() (sage.libs.flint.fmpz_poly_sage.Fmpz_poly method)
+- two_descent() (sage.libs.eclib.interface.mwrank_EllipticCurve method)
+
+U
+
+- unpickle_GroebnerStrategy0() (in module sage.libs.singular.groebner_strategy)
+- unpickle_NCGroebnerStrategy0() (in module sage.libs.singular.groebner_strategy)
+- unset_global() (sage.libs.gap.libgap.Gap method)
+
+V
+
+- value() (sage.libs.lcalc.lcalc_Lfunction.Lfunction method)
+- var_names() (sage.libs.singular.function.RingWrap method)
+- vector() (sage.libs.gap.element.GapElement_List method)
+
+W
+
+- workspace() (in module sage.libs.gap.saved_workspace)
+
+Z
+
+- zero() (sage.libs.gap.libgap.Gap method)
+- zeta() (sage.rings.pari_ring.PariRing method)

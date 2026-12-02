@@ -1,0 +1,116 @@
+Rational point sets on a Jacobian of a hyperelliptic curve (split case)
+
+Uses the balanced divisors technique described in [Mireles2008], [GHM2008], and [Gal2018].
+
+AUTHORS:
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_homset_split.HyperellipticJacobianHomsetSplit(Y, X, **kwds)
+Bases: HyperellipticJacobianHomset
+
+Create the Jacobian Hom-set of a hyperelliptic curve with two rational points at infinity.
+
+Element
+alias of MumfordDivisorClassFieldSplit
+
+cantor_compose_at_infinity(u0, v0, n0, plus=True)
+Compute the composition of \((u_0,v_0,n_0)\) with a divisor supported at \(\infty_+\) (default) or \(\infty_-\) , and apply a reduction step.
+
+Follows algorithm 3.6 of [Mireles2008].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(7))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(8) + Integer(3)*x + Integer(2))
+>>> JF = Jacobian(H).point_homset()
+>>> D1 = [x**Integer(2) + Integer(4)*x + Integer(3), Integer(2)*x + Integer(2), Integer(1)]
+
+Composing at \(\infty_+\) decreases the value of \(n_0\) , while composing at \(\infty_-\) increases that value:
+
+Python
+>>> from sage.all import *
+>>> JF.cantor_compose_at_infinity(x**Integer(2) + Integer(4)*x + Integer(3), Integer(2)*x + Integer(2), Integer(1))
+(x^2 + 3*x + 6, 5*x + 5, -1)
+>>> JF.cantor_compose_at_infinity(x**Integer(2) + Integer(4)*x + Integer(3), Integer(2)*x + Integer(2), Integer(1), plus=False)
+(x^3 + 6*x^2 + x + 4, 5*x + 5, 2)
+
+cantor_composition(u1, v1, n1, u2, v2, n2)
+Return the Cantor composition of the divisors represented by (u1,v1,n1) and (u2,v2,n2). Here n1 and n2 denote the multiplicity of the point \(\infty_+\).
+
+Follows algorithm 3.4 of [Mireles2008].
+
+TODO: when h = 0 we can speed this up.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(7))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(8) + Integer(3)*x + Integer(2))
+>>> JF = Jacobian(H).point_homset()
+>>> D1 = [x**Integer(2) + Integer(4)*x + Integer(3), Integer(2)*x + Integer(2), Integer(1)]
+>>> assert JF(D1)
+>>> D2 = [x**Integer(3) + Integer(6)*x**Integer(2) + Integer(6)*x, Integer(6)*x**Integer(2) + Integer(6)*x + Integer(3), Integer(0)]
+>>> assert JF(D2)
+>>> D3 = JF.cantor_composition(*D1, *D2); D3
+(x^5 + 3*x^4 + 5*x^3 + 4*x, 3*x^3 + 3*x^2 + 3*x + 3, -1)
+
+cantor_reduction(u0, v0, n0)
+Compute the Cantor reduction of (u0,v0,n0), where (u0,v0) represent an affine semi-reduced divisor and n0 is the multiplicity of the point \(\infty_+\).
+
+Follows algorithm 3.5 of [Mireles2008].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(7))['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(8) + Integer(3)*x + Integer(2))
+>>> JF = Jacobian(H).point_homset()
+>>> D1 = [x**Integer(2) + Integer(4)*x + Integer(3), Integer(2)*x + Integer(2), Integer(1)]
+>>> D2 = [x**Integer(3) + Integer(6)*x**Integer(2) + Integer(6)*x, Integer(6)*x**Integer(2) + Integer(6)*x + Integer(3), Integer(0)]
+>>> D3 = JF.cantor_composition(*D1, *D2); D3
+(x^5 + 3*x^4 + 5*x^3 + 4*x, 3*x^3 + 3*x^2 + 3*x + 3, -1)
+>>> JF.cantor_reduction(*D3)
+(x^3 + 4*x^2 + 2*x + 5, 2*x^2 + 3*x + 5, 0)
+
+point_to_mumford_coordinates(P)
+On input a point P, return the Mumford coordinates of (the affine part of) the divisor \([P]\) and an integer \(n\), where
+
+-
+\(n = 1\) if P is the point \(\infty_+\)
+
+-
+\(n = 0\) otherwise .
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(6) - Integer(8)*x**Integer(4) + Integer(6)*x**Integer(3) + Integer(8)*x**Integer(2) - Integer(4)*x + Integer(1))
+>>> P = H([-Integer(1), Integer(46), Integer(3)]); P
+(-1/3 : 46/27 : 1)
+>>> O = H([Integer(1),Integer(1),Integer(0)])
+>>> JQ = H.jacobian()(QQ)
+>>> JQ.point_to_mumford_coordinates(P)
+(x + 1/3, 46/27, 0)
+>>> JQ.point_to_mumford_coordinates(O)
+(1, 0, 1)
+
+zero(check=True)
+Return the zero element of the Jacobian
+
+EXAMPLES
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(8) + Integer(1))
+>>> J = Jacobian(H)
+>>> J.zero()
+(1, 0 : 2)

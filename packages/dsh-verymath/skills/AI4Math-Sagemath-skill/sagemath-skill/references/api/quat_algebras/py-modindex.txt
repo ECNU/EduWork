@@ -1,0 +1,9 @@
+Python Module Index
+
+a
+
+a
+sage.algebras
+sage.algebras.quatalg.quaternion_algebra
+sage.algebras.quatalg.quaternion_algebra_cython
+sage.algebras.quatalg.quaternion_algebra_element

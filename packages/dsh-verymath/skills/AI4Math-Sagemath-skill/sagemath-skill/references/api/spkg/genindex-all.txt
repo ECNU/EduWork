@@ -1,0 +1,343 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | R | S | T | U | X
+
+A
+
+- absolute_filename() (sage.features.Executable method)
+- (sage.features.FileFeature method)
+- (sage.features.latex.TeXFile method)
+- (sage.features.StaticFile method)
+- all_features() (in module sage.features.all)
+- (in module sage.features.bliss)
+- (in module sage.features.csdp)
+- (in module sage.features.databases)
+- (in module sage.features.dvipng)
+- (in module sage.features.ffmpeg)
+- (in module sage.features.four_ti_2)
+- (in module sage.features.gap)
+- (in module sage.features.graph_generators)
+- (in module sage.features.graphviz)
+- (in module sage.features.imagemagick)
+- (in module sage.features.interfaces)
+- (in module sage.features.internet)
+- (in module sage.features.kenzo)
+- (in module sage.features.latex)
+- (in module sage.features.latte)
+- (in module sage.features.lrs)
+- (in module sage.features.mcqd)
+- (in module sage.features.meataxe)
+- (in module sage.features.mip_backends)
+- (in module sage.features.normaliz)
+- (in module sage.features.pandoc)
+- (in module sage.features.pdf2svg)
+- (in module sage.features.polymake)
+- (in module sage.features.rubiks)
+- (in module sage.features.sagemath)
+- (in module sage.features.tdlib)
+- (in module sage.features.topcom)
+
+B
+
+- Benzene (class in sage.features.graph_generators)
+- Bliss (class in sage.features.bliss)
+- BlissLibrary (class in sage.features.bliss)
+- Buckygen (class in sage.features.graph_generators)
+
+C
+
+- CC, [1]
+- COIN (class in sage.features.mip_backends)
+- CPLEX (class in sage.features.mip_backends)
+- CSDP (class in sage.features.csdp)
+- cu2 (class in sage.features.rubiks)
+- cubex (class in sage.features.rubiks)
+- CVXOPT (class in sage.features.mip_backends)
+- CXX, [1]
+- CythonFeature (class in sage.features)
+
+D
+
+- DatabaseCremona (class in sage.features.databases)
+- DatabaseCubicHecke (class in sage.features.databases)
+- DatabaseEllcurves (class in sage.features.databases)
+- DatabaseGraphs (class in sage.features.databases)
+- DatabaseJones (class in sage.features.databases)
+- DatabaseKnotInfo (class in sage.features.databases)
+- DatabaseMatroids (class in sage.features.databases)
+- DatabaseReflexivePolytopes (class in sage.features.databases)
+- dikcube (class in sage.features.rubiks)
+- dot (class in sage.features.graphviz)
+- dvipng (class in sage.features.dvipng)
+- dvips (class in sage.features.latex)
+
+E
+
+-  environment variable
+- CC, [1]
+- CXX, [1]
+- FC, [1]
+- Executable (class in sage.features)
+
+F
+
+- FC, [1]
+- Feature (class in sage.features)
+- FeatureNotPresentError
+- FeatureTestResult (class in sage.features)
+- FFmpeg (class in sage.features.ffmpeg)
+- FileFeature (class in sage.features)
+- FourTi2 (class in sage.features.four_ti_2)
+- FourTi2Executable (class in sage.features.four_ti_2)
+
+G
+
+- GapPackage (class in sage.features.gap)
+- Graphviz (class in sage.features.graphviz)
+- Gurobi (class in sage.features.mip_backends)
+
+H
+
+- hide() (sage.features.Feature method)
+- (sage.features.join_feature.JoinFeature method)
+
+I
+
+- ImageMagick (class in sage.features.imagemagick)
+- InterfaceFeature (class in sage.features.interfaces)
+- Internet (class in sage.features.internet)
+- is_functional() (sage.features.csdp.CSDP method)
+- (sage.features.Executable method)
+- (sage.features.ffmpeg.FFmpeg method)
+- (sage.features.graph_generators.Benzene method)
+- (sage.features.graph_generators.Buckygen method)
+- (sage.features.graph_generators.Plantri method)
+- (sage.features.imagemagick.Magick method)
+- (sage.features.latex.LaTeX method)
+- (sage.features.lrs.Lrs method)
+- (sage.features.lrs.LrsNash method)
+- is_hidden() (sage.features.Feature method)
+- is_optional() (sage.features.Feature method)
+- is_present() (sage.features.Feature method)
+- is_standard() (sage.features.Feature method)
+
+J
+
+- joined_features() (sage.features.Feature method)
+- JoinFeature (class in sage.features.join_feature)
+- JuPyMake (class in sage.features.polymake)
+
+K
+
+- Kenzo (class in sage.features.kenzo)
+
+L
+
+- LaTeX (class in sage.features.latex)
+- latex (class in sage.features.latex)
+- LaTeXPackage (class in sage.features.latex)
+- Latte (class in sage.features.latte)
+- Latte_count (class in sage.features.latte)
+- Latte_integrate (class in sage.features.latte)
+- Lrs (class in sage.features.lrs)
+- Lrslib (class in sage.features.lrs)
+- LrsNash (class in sage.features.lrs)
+- lualatex (class in sage.features.latex)
+
+M
+
+- Macaulay2 (class in sage.features.interfaces)
+- Magick (class in sage.features.imagemagick)
+- Magma (class in sage.features.interfaces)
+- Maple (class in sage.features.interfaces)
+- Mathematica (class in sage.features.interfaces)
+- Mathics (class in sage.features.interfaces)
+- Matlab (class in sage.features.interfaces)
+- Mcqd (class in sage.features.mcqd)
+- mcube (class in sage.features.rubiks)
+- Meataxe (class in sage.features.meataxe)
+- MIPBackend (class in sage.features.mip_backends)
+-  module
+- sage.features
+- sage.features.all
+- sage.features.bliss
+- sage.features.csdp
+- sage.features.databases
+- sage.features.dvipng
+- sage.features.ffmpeg
+- sage.features.four_ti_2
+- sage.features.gap
+- sage.features.graph_generators
+- sage.features.graphviz
+- sage.features.imagemagick
+- sage.features.interfaces
+- sage.features.internet
+- sage.features.join_feature
+- sage.features.kenzo
+- sage.features.latex
+- sage.features.latte
+- sage.features.lrs
+- sage.features.mcqd
+- sage.features.meataxe
+- sage.features.mip_backends
+- sage.features.normaliz
+- sage.features.pandoc
+- sage.features.pdf2svg
+- sage.features.pkg_systems
+- sage.features.polymake
+- sage.features.rubiks
+- sage.features.sagemath
+- sage.features.tdlib
+- sage.features.topcom
+- module_feature() (in module sage.features.all)
+
+N
+
+- name_feature() (in module sage.features.all)
+- neato (class in sage.features.graphviz)
+
+O
+
+- Octave (class in sage.features.interfaces)
+- optimal (class in sage.features.rubiks)
+
+P
+
+- package_systems() (in module sage.features)
+- PackageSystem (class in sage.features.pkg_systems)
+- Pandoc (class in sage.features.pandoc)
+- pdf2svg (class in sage.features.pdf2svg)
+- pdflatex (class in sage.features.latex)
+- PipPackageSystem (class in sage.features.pkg_systems)
+- Plantri (class in sage.features.graph_generators)
+- PyNormaliz (class in sage.features.normaliz)
+- PythonModule (class in sage.features)
+
+R
+
+- Regina (class in sage.features.interfaces)
+- require() (sage.features.Feature method)
+- resolution (sage.features.FeatureNotPresentError property)
+- (sage.features.FeatureTestResult property)
+- resolution() (sage.features.Feature method)
+- Rubiks (class in sage.features.rubiks)
+
+S
+
+-  sage.features
+- module
+-  sage.features.all
+- module
+-  sage.features.bliss
+- module
+-  sage.features.csdp
+- module
+-  sage.features.databases
+- module
+-  sage.features.dvipng
+- module
+-  sage.features.ffmpeg
+- module
+-  sage.features.four_ti_2
+- module
+-  sage.features.gap
+- module
+-  sage.features.graph_generators
+- module
+-  sage.features.graphviz
+- module
+-  sage.features.imagemagick
+- module
+-  sage.features.interfaces
+- module
+-  sage.features.internet
+- module
+-  sage.features.join_feature
+- module
+-  sage.features.kenzo
+- module
+-  sage.features.latex
+- module
+-  sage.features.latte
+- module
+-  sage.features.lrs
+- module
+-  sage.features.mcqd
+- module
+-  sage.features.meataxe
+- module
+-  sage.features.mip_backends
+- module
+-  sage.features.normaliz
+- module
+-  sage.features.pandoc
+- module
+-  sage.features.pdf2svg
+- module
+-  sage.features.pkg_systems
+- module
+-  sage.features.polymake
+- module
+-  sage.features.rubiks
+- module
+-  sage.features.sagemath
+- module
+-  sage.features.tdlib
+- module
+-  sage.features.topcom
+- module
+- sage__combinat (class in sage.features.sagemath)
+- sage__geometry__polyhedron (class in sage.features.sagemath)
+- sage__graphs (class in sage.features.sagemath)
+- sage__groups (class in sage.features.sagemath)
+- sage__libs__braiding (class in sage.features.sagemath)
+- sage__libs__ecl (class in sage.features.sagemath)
+- sage__libs__flint (class in sage.features.sagemath)
+- sage__libs__gap (class in sage.features.sagemath)
+- sage__libs__giac (class in sage.features.sagemath)
+- sage__libs__homfly (class in sage.features.sagemath)
+- sage__libs__linbox (class in sage.features.sagemath)
+- sage__libs__m4ri (class in sage.features.sagemath)
+- sage__libs__ntl (class in sage.features.sagemath)
+- sage__libs__pari (class in sage.features.sagemath)
+- sage__libs__singular (class in sage.features.sagemath)
+- sage__modular (class in sage.features.sagemath)
+- sage__modules (class in sage.features.sagemath)
+- sage__numerical__mip (class in sage.features.sagemath)
+- sage__plot (class in sage.features.sagemath)
+- sage__rings__complex_double (class in sage.features.sagemath)
+- sage__rings__finite_rings (class in sage.features.sagemath)
+- sage__rings__function_field (class in sage.features.sagemath)
+- sage__rings__number_field (class in sage.features.sagemath)
+- sage__rings__padics (class in sage.features.sagemath)
+- sage__rings__polynomial__pbori (class in sage.features.sagemath)
+- sage__rings__real_double (class in sage.features.sagemath)
+- sage__rings__real_mpfr (class in sage.features.sagemath)
+- sage__sat (class in sage.features.sagemath)
+- sage__schemes (class in sage.features.sagemath)
+- sage__symbolic (class in sage.features.sagemath)
+- sagemath_doc_html (class in sage.features.sagemath)
+- SagePackageSystem (class in sage.features.pkg_systems)
+- Scilab (class in sage.features.interfaces)
+- size222 (class in sage.features.rubiks)
+- spkg_installation_hint() (sage.features.pkg_systems.PackageSystem method)
+- StaticFile (class in sage.features)
+
+T
+
+- Tdlib (class in sage.features.tdlib)
+- TeXFile (class in sage.features.latex)
+- TOPCOM (class in sage.features.topcom)
+- TOPCOMExecutable (class in sage.features.topcom)
+- TrivialClasscallMetaClass (class in sage.features)
+- TrivialUniqueRepresentation (class in sage.features)
+- twopi (class in sage.features.graphviz)
+
+U
+
+- unhide() (sage.features.Feature method)
+- (sage.features.join_feature.JoinFeature method)
+
+X
+
+- xelatex (class in sage.features.latex)

@@ -1,0 +1,41 @@
+python_discovery: Python interpreter discovery
+
+Description
+
+python-discovery provides Python interpreter discovery for tools such as tox and virtualenv. It locates Python installations on the system across different platforms and provides a consistent API for querying interpreter properties.
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/python-discovery/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+filelock: Platform independent file lock
+
+-
+platformdirs: Small Python package for determining appropriate platform-specific dirs, e.g. a “user data dir”
+
+Version Information
+
+package-version.txt:
+
+1.2.1
+
+Equivalent System Packages
+
+(none known)

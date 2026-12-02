@@ -1,0 +1,77 @@
+m4rie: Arithmetic with dense matrices over GF(2^e)
+
+Description
+
+M4RIE: Library for matrix multiplication, reduction and inversion over GF(2^k) for 2 <= k <= 10.
+
+License
+
+-
+GNU General Public License Version 2 or later (see src/COPYING)
+
+Upstream Contact
+
+-
+Authors: Martin Albrecht
+
+-
+Email: <m4ri-devel@googlegroups.com>
+
+-
+Website: http://m4ri.sagemath.org
+
+Dependencies
+
+-
+M4RI
+
+-
+Givaro
+
+Type
+
+standard
+
+Dependencies
+
+-
+m4ri: fast arithmetic with dense matrices over GF(2)
+
+Version Information
+
+package-version.txt:
+
+20250128
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S m4rie
+
+conda-forge
+$ conda install m4rie
+
+Debian/Ubuntu
+$ sudo apt-get install libm4rie-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install m4rie-devel
+
+FreeBSD
+$ sudo pkg install math/m4rie
+
+Gentoo Linux
+$ sudo emerge sci-libs/m4rie
+
+Nixpkgs
+$ nix-env --install m4rie
+
+openSUSE
+$ sudo zypper install pkgconfig\(m4rie\)
+
+Void Linux
+$ sudo xbps-install m4rie-devel
+
+See https://repology.org/project/libm4rie/versions
+
+If the system package is installed, ./configure will check if it can be used.

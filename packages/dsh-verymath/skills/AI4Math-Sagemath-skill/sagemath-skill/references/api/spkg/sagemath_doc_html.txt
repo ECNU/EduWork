@@ -1,0 +1,92 @@
+sagemath_doc_html: SageMath documentation in HTML format
+
+Upon installation, this package builds the SageMath documentation in HTML format.
+
+It is a standard package. It is built on every invocation of make or make all, but not on make build. The documentation build can also be run separately using make doc-html.
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(SAGERUNTIME)
+
+-
+conway_polynomials: Python interface to Frank Lübeck’s Conway polynomial database
+
+-
+elliptic_curves: Databases of elliptic curves
+
+-
+fpylll: Python interface for FPLLL
+
+-
+furo: A clean customizable Sphinx documentation theme
+
+-
+graphs: A database of combinatorial graphs
+
+-
+ipykernel: IPython Kernel for Jupyter
+
+-
+ipywidgets: Interactive HTML widgets for Jupyter notebooks and the IPython kernel
+
+-
+jupyter_client: Jupyter protocol implementation and client libraries
+
+-
+mathjax: A JavaScript library for displaying mathematical formulas
+
+-
+matplotlib: Python 2D plotting library
+
+-
+maxima: System for manipulating symbolic and numerical expressions
+
+-
+mpmath: Pure Python library for multiprecision floating-point arithmetic
+
+-
+networkx: Python package for complex networks
+
+-
+pillow: Python Imaging Library
+
+-
+pplpy_doc: Python interface to the Parma Polyhedra Library (documentation)
+
+-
+sage_docbuild: Build system of the Sage documentation
+
+-
+sagelib
+
+-
+scipy: Scientific tools for Python
+
+-
+sphinx: Python documentation generator
+
+-
+sphinx_copybutton: Add a copy button to each of your code cells
+
+-
+sphinx_inline_tabs: Add inline tabbed content to your Sphinx documentation
+
+-
+sympy: Python library for symbolic mathematics
+
+-
+tachyon: A ray tracing system
+
+-
+typing_extensions: Backported and Experimental Type Hints for Python 3.8+
+
+Version Information
+
+Equivalent System Packages
+
+(none known)

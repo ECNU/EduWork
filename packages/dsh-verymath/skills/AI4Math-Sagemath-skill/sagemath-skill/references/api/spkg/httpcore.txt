@@ -1,0 +1,43 @@
+httpcore: Minimal low-level HTTP client
+
+Description
+
+Minimal low-level HTTP client
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/httpcore/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+certifi: Python package for providing Mozilla’s CA Bundle
+
+-
+h11: A pure-Python, bring-your-own-I/O implementation of HTTP/1.1
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+1.0.9
+
+version_requirements.txt:
+
+httpcore
+
+Equivalent System Packages
+
+(none known)

@@ -1,0 +1,61 @@
+patchelf: A small utility to modify the dynamic linker and RPATH of ELF executables
+
+Description
+
+A small utility to modify the dynamic linker and RPATH of ELF executables.
+
+License
+
+GPL-3.0-or-later
+
+Upstream Contact
+
+https://github.com/NixOS/patchelf
+
+Type
+
+standard
+
+Dependencies
+
+Version Information
+
+package-version.txt:
+
+0.13.1
+
+Equivalent System Packages
+
+conda-forge
+$ conda install patchelf
+
+Debian/Ubuntu
+$ sudo apt-get install patchelf
+
+Fedora/Redhat/CentOS
+$ sudo dnf install patchelf
+
+FreeBSD
+$ sudo pkg install sysutils/patchelf
+
+Gentoo Linux
+$ sudo emerge dev-util/patchelf
+
+Homebrew
+$ brew install patchelf
+
+MacPorts
+$ sudo port install patchelf
+
+Nixpkgs
+$ nix-env --install patchelf
+
+openSUSE
+$ sudo zypper install patchelf
+
+Void Linux
+$ sudo xbps-install patchelf
+
+See https://repology.org/project/patchelf/versions
+
+If the system package is installed, ./configure will check if it can be used.

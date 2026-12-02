@@ -1,0 +1,915 @@
+Laurent Series
+
+Laurent series in Sage are represented internally as a power of the variable times the power series part. If a Laurent series \(f\) is represented as \(f = t^n \cdot u\) where \(t\) is the variable and \(u\) has nonzero constant term, \(u\) can be accessed through valuation_zero_part() and \(n\) can be accessed through valuation().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(GF(Integer(7)), 't', names=('t',)); (t,) = R._first_ngens(1); R
+Laurent Series Ring in t over Finite Field of size 7
+>>> f = Integer(1)/(Integer(1)-t+O(t**Integer(10))); f
+1 + t + t^2 + t^3 + t^4 + t^5 + t^6 + t^7 + t^8 + t^9 + O(t^10)
+
+Laurent series are immutable:
+
+Python
+>>> from sage.all import *
+>>> f[Integer(2)]
+1
+>>> f[Integer(2)] = Integer(5)
+Traceback (most recent call last):
+...
+IndexError: Laurent series are immutable
+
+We compute with a Laurent series over the complex mpfr numbers.
+
+Python
+>>> from sage.all import *
+>>> K = Frac(CC[['q']], names=('q',)); (q,) = K._first_ngens(1); K                                                    # needs sage.rings.real_mpfr
+Laurent Series Ring in q over Complex Field with 53 bits of precision
+>>> q                                                                             # needs sage.rings.real_mpfr
+1.00000000000000*q
+
+Saving and loading.
+
+Python
+>>> from sage.all import *
+>>> loads(q.dumps()) == q                                                         # needs sage.rings.real_mpfr
+True
+>>> loads(K.dumps()) == K                                                         # needs sage.rings.real_mpfr
+True
+
+AUTHORS:
+
+-
+William Stein: original version
+
+-
+David Joyner (2006-01-22): added examples
+
+-
+Robert Bradshaw (2007-04): optimizations, shifting
+
+-
+Robert Bradshaw: Cython version
+
+class sage.rings.laurent_series_ring_element.LaurentSeries
+Bases: AlgebraElement
+
+A Laurent Series.
+
+We consider a Laurent series of the form \(f = t^n \cdot u\) where \(u\) is a power series with nonzero constant term.
+
+INPUT:
+
+-
+parent – a Laurent series ring
+
+-
+f – a power series (or something can be coerced to one); note that f does not have to be a unit
+
+-
+n – (default: 0) integer
+
+O(prec)
+Return the Laurent series of precision at most prec obtained by adding \(O(q^\text{prec})\), where \(q\) is the variable.
+
+The precision of self and the integer prec can be arbitrary. The resulting Laurent series will have precision equal to the minimum of the precision of self and prec. The term \(O(q^\text{prec})\) is the zero series with precision prec.
+
+See also add_bigoh().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = t**-Integer(5) + t**-Integer(4) + t**Integer(3) + O(t**Integer(10)); f
+t^-5 + t^-4 + t^3 + O(t^10)
+>>> f.O(-Integer(4))
+t^-5 + O(t^-4)
+>>> f.O(Integer(15))
+t^-5 + t^-4 + t^3 + O(t^10)
+
+V(n)
+alias of verschiebung().
+
+add_bigoh(prec)
+Return the truncated series at chosen precision prec.
+
+See also O().
+
+INPUT:
+
+-
+prec – the precision of the series as an integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = t**Integer(2) + t**Integer(3) + O(t**Integer(10)); f
+t^2 + t^3 + O(t^10)
+>>> f.add_bigoh(Integer(5))
+t^2 + t^3 + O(t^5)
+
+change_ring(R)
+Change the base ring of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(ZZ, names=('q',)); (q,) = R._first_ngens(1)
+>>> p = R([Integer(1),Integer(2),Integer(3)]); p
+1 + 2*q + 3*q^2
+>>> p.change_ring(GF(Integer(2)))
+1 + q^2
+
+coefficients()
+Return the nonzero coefficients of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = -Integer(5)/t**(Integer(2)) + t + t**Integer(2) - Integer(10)/Integer(3)*t**Integer(3)
+>>> f.coefficients()
+[-5, 1, 1, -10/3]
+
+common_prec(other)
+Return the minimum precision of self and other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+
+Python
+>>> from sage.all import *
+>>> f = t**(-Integer(1)) + t + t**Integer(2) + O(t**Integer(3))
+>>> g = t + t**Integer(3) + t**Integer(4) + O(t**Integer(4))
+>>> f.common_prec(g)
+3
+>>> g.common_prec(f)
+3
+
+Python
+>>> from sage.all import *
+>>> f = t + t**Integer(2) + O(t**Integer(3))
+>>> g = t**(-Integer(3)) + t**Integer(2)
+>>> f.common_prec(g)
+3
+>>> g.common_prec(f)
+3
+
+Python
+>>> from sage.all import *
+>>> f = t + t**Integer(2)
+>>> g = t**Integer(2)
+>>> f.common_prec(g)
++Infinity
+
+Python
+>>> from sage.all import *
+>>> f = t**(-Integer(3)) + O(t**(-Integer(2)))
+>>> g = t**(-Integer(5)) + O(t**(-Integer(1)))
+>>> f.common_prec(g)
+-2
+
+Python
+>>> from sage.all import *
+>>> f = O(t**Integer(2))
+>>> g = O(t**Integer(5))
+>>> f.common_prec(g)
+2
+
+common_valuation(other)
+Return the minimum valuation of self and other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+
+Python
+>>> from sage.all import *
+>>> f = t**(-Integer(1)) + t + t**Integer(2) + O(t**Integer(3))
+>>> g = t + t**Integer(3) + t**Integer(4) + O(t**Integer(4))
+>>> f.common_valuation(g)
+-1
+>>> g.common_valuation(f)
+-1
+
+Python
+>>> from sage.all import *
+>>> f = t + t**Integer(2) + O(t**Integer(3))
+>>> g = t**(-Integer(3)) + t**Integer(2)
+>>> f.common_valuation(g)
+-3
+>>> g.common_valuation(f)
+-3
+
+Python
+>>> from sage.all import *
+>>> f = t + t**Integer(2)
+>>> g = t**Integer(2)
+>>> f.common_valuation(g)
+1
+
+Python
+>>> from sage.all import *
+>>> f = t**(-Integer(3)) + O(t**(-Integer(2)))
+>>> g = t**(-Integer(5)) + O(t**(-Integer(1)))
+>>> f.common_valuation(g)
+-5
+
+Python
+>>> from sage.all import *
+>>> f = O(t**Integer(2))
+>>> g = O(t**Integer(5))
+>>> f.common_valuation(g)
++Infinity
+
+degree()
+Return the degree of a polynomial equivalent to this power series modulo big oh of the precision.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Frac(QQ[['x']]).gen(0)
+>>> g = x**Integer(2) - x**Integer(4) + O(x**Integer(8))
+>>> g.degree()
+4
+>>> g = -Integer(10)/x**Integer(5) + x**Integer(2) - x**Integer(4) + O(x**Integer(8))
+>>> g.degree()
+4
+>>> (x**-Integer(2) + O(x**Integer(0))).degree()
+-2
+
+derivative(*args)
+The formal derivative of this Laurent series, with respect to variables supplied in args.
+
+Multiple variables and iteration counts may be supplied; see documentation for the global derivative() function for more details.
+
+See also
+
+_derivative()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> g = Integer(1)/x**Integer(10) - x + x**Integer(2) - x**Integer(4) + O(x**Integer(8))
+>>> g.derivative()
+-10*x^-11 - 1 + 2*x - 4*x^3 + O(x^7)
+>>> g.derivative(x)
+-10*x^-11 - 1 + 2*x - 4*x^3 + O(x^7)
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('t',)); (t,) = R._first_ngens(1)
+>>> S = LaurentSeriesRing(R, names=('x',)); (x,) = S._first_ngens(1)
+>>> f = Integer(2)*t/x + (Integer(3)*t**Integer(2) + Integer(6)*t)*x + O(x**Integer(2))
+>>> f.derivative()
+-2*t*x^-2 + (3*t^2 + 6*t) + O(x)
+>>> f.derivative(x)
+-2*t*x^-2 + (3*t^2 + 6*t) + O(x)
+>>> f.derivative(t)
+2*x^-1 + (6*t + 6)*x + O(x^2)
+
+exponents()
+Return the exponents appearing in self with nonzero coefficients.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = -Integer(5)/t**(Integer(2)) + t + t**Integer(2) - Integer(10)/Integer(3)*t**Integer(3)
+>>> f.exponents()
+[-2, 1, 2, 3]
+
+integral()
+The formal integral of this Laurent series with 0 constant term.
+
+EXAMPLES: The integral may or may not be defined if the base ring is not a field.
+
+Python
+>>> from sage.all import *
+>>> t = LaurentSeriesRing(ZZ, 't').gen(0)
+>>> f = Integer(2)*t**-Integer(3) + Integer(3)*t**Integer(2) + O(t**Integer(4))
+>>> f.integral()
+-t^-2 + t^3 + O(t^5)
+
+Python
+>>> from sage.all import *
+>>> f = t**Integer(3)
+>>> f.integral()
+Traceback (most recent call last):
+...
+ArithmeticError: Coefficients of integral cannot be coerced into the base ring
+
+The integral of 1/t is \(\log(t)\), which is not given by a Laurent series:
+
+Python
+>>> from sage.all import *
+>>> t = Frac(QQ[['t']]).gen(0)
+>>> f = -Integer(1)/t**Integer(3) - Integer(31)/t + O(t**Integer(3))
+>>> f.integral()
+Traceback (most recent call last):
+...
+ArithmeticError: The integral of is not a Laurent series, since t^-1 has nonzero coefficient.
+
+Another example with just one negative coefficient:
+
+Python
+>>> from sage.all import *
+>>> A = QQ[['t']]; (t,) = A._first_ngens(1)
+>>> f = -Integer(2)*t**(-Integer(4)) + O(t**Integer(8))
+>>> f.integral()
+2/3*t^-3 + O(t^9)
+>>> f.integral().derivative() == f
+True
+
+inverse()
+Return the inverse of self, i.e., self^(-1).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(ZZ, names=('t',)); (t,) = R._first_ngens(1)
+>>> t.inverse()
+t^-1
+>>> (Integer(1)-t).inverse()
+1 + t + t^2 + t^3 + t^4 + t^5 + t^6 + t^7 + t^8 + ...
+
+is_monomial()
+Return True if this element is a monomial. That is, if self is \(x^n\) for some integer \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = LaurentSeriesRing(QQ, 'z', names=('z',)); (z,) = k._first_ngens(1)
+>>> (Integer(30)*z).is_monomial()
+False
+>>> k(Integer(1)).is_monomial()
+True
+>>> (z+Integer(1)).is_monomial()
+False
+>>> (z**-Integer(2909)).is_monomial()
+True
+>>> (Integer(3)*z**-Integer(2909)).is_monomial()
+False
+
+is_square(root=False)
+Return whether this Laurent series is a square.
+
+INPUT:
+
+-
+root – boolean (default: False); if True, return a pair (True,sqrt) if this element is a square, and (False,None) otherwise
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> (x**Integer(2)).is_square()
+True
+>>> (x**Integer(3)).is_square()
+False
+>>> (Integer(4)/x**Integer(2) + Integer(4)/x + Integer(1)).is_square(root=True)
+(True, 2*x^-1 + 1)
+>>> R = LaurentSeriesRing(ZZ, names=('t',)); (t,) = R._first_ngens(1)
+>>> (t**-Integer(4)).is_square()
+True
+>>> (Integer(2)*t**-Integer(4)).is_square()
+False
+
+is_unit()
+Return True if this is Laurent series is a unit in this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> (Integer(2) + t).is_unit()
+True
+>>> f = Integer(2) + t**Integer(2) + O(t**Integer(10)); f.is_unit()
+True
+>>> Integer(1)/f
+1/2 - 1/4*t^2 + 1/8*t^4 - 1/16*t^6 + 1/32*t^8 + O(t^10)
+>>> R(Integer(0)).is_unit()
+False
+>>> R = LaurentSeriesRing(ZZ, names=('s',)); (s,) = R._first_ngens(1)
+>>> f = Integer(2) + s**Integer(2) + O(s**Integer(10))
+>>> f.is_unit()
+False
+>>> Integer(1)/f
+Traceback (most recent call last):
+...
+ValueError: constant term 2 is not a unit
+
+ALGORITHM: A Laurent series is a unit if and only if its “unit part” is a unit.
+
+is_zero()
+Return True is self is zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Frac(QQ[['x']]).gen(0)
+>>> f = Integer(1)/x + x + x**Integer(2) + Integer(3)*x**Integer(4) + O(x**Integer(7))
+>>> f.is_zero()
+0
+>>> z = Integer(0)*f
+>>> z.is_zero()
+1
+
+laurent_polynomial()
+Return the corresponding Laurent polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = t**-Integer(3) + t + Integer(7)*t**Integer(2) + O(t**Integer(5))
+>>> g = f.laurent_polynomial(); g
+t^-3 + t + 7*t^2
+>>> g.parent()
+Univariate Laurent Polynomial Ring in t over Rational Field
+
+lift_to_precision(absprec=None)
+Return a congruent Laurent series with absolute precision at least absprec.
+
+INPUT:
+
+-
+absprec – integer or None (default: None); the absolute precision of the result. If None, lifts to an exact element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = LaurentSeriesRing(GF(Integer(5)), names=('t',)); (t,) = A._first_ngens(1)
+>>> x = t**(-Integer(1)) + t**Integer(2) + O(t**Integer(5))
+>>> x.lift_to_precision(Integer(10))
+t^-1 + t^2 + O(t^10)
+>>> x.lift_to_precision()
+t^-1 + t^2
+
+list()
+Return self as a list.
+
+See also
+
+sage.rings.power_series_ring_element.PowerSeries.list()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = -Integer(5)/t**(Integer(2)) + t + t**Integer(2) - Integer(10)/Integer(3)*t**Integer(3)
+>>> f.list()
+[-5, 0, 0, 1, 1, -10/3]
+
+map_coefficients(f, new_base_ring=None)
+Return the series obtained by applying f to the nonzero coefficients of self.
+
+If f is a sage.categories.map.Map, then the resulting series will be defined over the codomain of f. Otherwise, the resulting series will be over the same ring as self. Set new_base_ring to override this behaviour.
+
+INPUT:
+
+-
+f – a callable that will be applied to the coefficients of``self``
+
+-
+new_base_ring – commutative ring (optional) if given, the resulting series will be defined over this ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(SR, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = (Integer(1)+I)*x**Integer(2) + Integer(3)*x - I + x**(-Integer(2))
+>>> f.map_coefficients(lambda z: z.conjugate())
+x^-2 + I + 3*x + (-I + 1)*x^2
+>>> R = LaurentSeriesRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = x**Integer(2) - Integer(2)*x + Integer(1) + Integer(2) * x**(-Integer(1))
+>>> f.map_coefficients(lambda t: t - Integer(1))
+x^-1 - 3*x
+
+Examples with a new base ring:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> k = GF(Integer(5))
+>>> residue = lambda x: k(x)
+>>> f = Integer(4)*x**Integer(2) + x + Integer(8) + Integer(5)*x**(-Integer(1)) - Integer(1)*x**(-Integer(2))
+>>> g = f.map_coefficients(residue); g
+4*x^-2 + 3 + x + 4*x^2
+>>> g.parent()
+Laurent Series Ring in x over Integer Ring
+>>> g = f.map_coefficients(residue, new_base_ring=k); g
+4*x^-2 + 3 + x + 4*x^2
+>>> g.parent()
+Laurent Series Ring in x over Finite Field of size 5
+>>> residue = k.coerce_map_from(ZZ)
+>>> g = f.map_coefficients(residue); g
+4*x^-2 + 3 + x + 4*x^2
+>>> g.parent()
+Laurent Series Ring in x over Finite Field of size 5
+
+nth_root(n, prec=None)
+Return the n-th root of this Laurent power series.
+
+INPUT:
+
+-
+n – integer
+
+-
+prec – integer (optional); precision of the result. Though, if this series has finite precision, then the result cannot have larger precision.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> (x**-Integer(2) + Integer(1) + x).nth_root(Integer(2))
+x^-1 + 1/2*x + 1/2*x^2 - ... - 19437/65536*x^18 + O(x^19)
+>>> (x**-Integer(2) + Integer(1) + x).nth_root(Integer(2))**Integer(2)
+x^-2 + 1 + x + O(x^18)
+
+>>> j = j_invariant_qexp()
+>>> q = j.parent().gen()
+>>> j(q**Integer(3)).nth_root(Integer(3))
+q^-1 + 248*q^2 + 4124*q^5 + ... + O(q^29)
+>>> (j(q**Integer(2)) - Integer(1728)).nth_root(Integer(2))
+q^-1 - 492*q - 22590*q^3 - ... + O(q^19)
+
+power_series()
+Convert this Laurent series to a power series.
+
+An error is raised if the Laurent series has a term (or an error term \(O(x^k)\)) whose exponent is negative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(ZZ, names=('t',)); (t,) = R._first_ngens(1)
+>>> f = Integer(1)/(Integer(1)-t+O(t**Integer(10))); f.parent()
+Laurent Series Ring in t over Integer Ring
+>>> g = f.power_series(); g
+1 + t + t^2 + t^3 + t^4 + t^5 + t^6 + t^7 + t^8 + t^9 + O(t^10)
+>>> parent(g)
+Power Series Ring in t over Integer Ring
+>>> f = Integer(3)/t**Integer(2) +  t**Integer(2) + t**Integer(3) + O(t**Integer(10))
+>>> f.power_series()
+Traceback (most recent call last):
+...
+TypeError: self is not a power series
+
+prec()
+This function returns the \(n\) so that the Laurent series is of the form (stuff) + \(O(t^n)\). It doesn’t matter how many negative powers appear in the expansion. In particular, the output could be negative.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Frac(QQ[['x']]).gen(0)
+>>> f = x**Integer(2) + Integer(3)*x**Integer(4) + O(x**Integer(7))
+>>> f.prec()
+7
+>>> g = Integer(1)/x**Integer(10) - x + x**Integer(2) - x**Integer(4) + O(x**Integer(8))
+>>> g.prec()
+8
+
+precision_absolute()
+Return the absolute precision of this series.
+
+By definition, the absolute precision of \(...+O(x^r)\) is \(r\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ[['t']]; (t,) = R._first_ngens(1)
+>>> (t**Integer(2) + O(t**Integer(3))).precision_absolute()
+3
+>>> (Integer(1) - t**Integer(2) + O(t**Integer(100))).precision_absolute()
+100
+
+precision_relative()
+Return the relative precision of this series, that is the difference between its absolute precision and its valuation.
+
+By convention, the relative precision of \(0\) (or \(O(x^r)\) for any \(r\)) is \(0\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ[['t']]; (t,) = R._first_ngens(1)
+>>> (t**Integer(2) + O(t**Integer(3))).precision_relative()
+1
+>>> (Integer(1) - t**Integer(2) + O(t**Integer(100))).precision_relative()
+100
+>>> O(t**Integer(4)).precision_relative()
+0
+
+residue()
+Return the residue of self.
+
+Consider the Laurent series
+
+\[f = \sum_{n \in \ZZ} a_n t^n = \cdots + \frac{a_{-2}}{t^2} + \frac{a_{-1}}{t} + a_0 + a_1 t + a_2 t^2 + \cdots,\]
+then the residue of \(f\) is \(a_{-1}\). Alternatively this is the coefficient of \(1/t\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = LaurentSeriesRing(ZZ,'t').gen()
+>>> f = Integer(1)/t**Integer(2) + Integer(2)/t + Integer(3) + Integer(4)*t
+>>> f.residue()
+2
+>>> f = t + t**Integer(2)
+>>> f.residue()
+0
+>>> f.residue().parent()
+Integer Ring
+
+reverse(precision=None)
+Return the reverse of self, i.e., the series g such that g(self(x))=x. Given an optional argument precision, return the reverse with given precision (note that the reverse can have precision at most self.prec()). If self has infinite precision, and the argument precision is not given, then the precision of the reverse defaults to the default precision of self.parent().
+
+Note that this is only possible if the valuation of self is exactly 1.
+
+The implementation depends on the underlying power series element implementing a reverse method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Frac(QQ[['x']], names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(2)*x + Integer(3)*x**Integer(2) - x**Integer(4) + O(x**Integer(5))
+>>> g = f.reverse()
+>>> g
+1/2*x - 3/8*x^2 + 9/16*x^3 - 131/128*x^4 + O(x^5)
+>>> f(g)
+x + O(x^5)
+>>> g(f)
+x + O(x^5)
+
+>>> A = LaurentSeriesRing(ZZ, names=('t',)); (t,) = A._first_ngens(1)
+>>> a = t - t**Integer(2) - Integer(2)*t**Integer(4) + t**Integer(5) + O(t**Integer(6))
+>>> b = a.reverse(); b
+t + t^2 + 2*t^3 + 7*t^4 + 25*t^5 + O(t^6)
+>>> a(b)
+t + O(t^6)
+>>> b(a)
+t + O(t^6)
+
+>>> B = ZZ['b, c']; (b, c,) = B._first_ngens(2)
+>>> A = LaurentSeriesRing(B, names=('t',)); (t,) = A._first_ngens(1)
+>>> f = t + b*t**Integer(2) + c*t**Integer(3) + O(t**Integer(4))
+>>> g = f.reverse(); g
+t - b*t^2 + (2*b^2 - c)*t^3 + O(t^4)
+>>> f(g)
+t + O(t^4)
+>>> g(f)
+t + O(t^4)
+
+>>> A = PowerSeriesRing(ZZ, names=('t',)); (t,) = A._first_ngens(1)
+>>> B = LaurentSeriesRing(A, names=('s',)); (s,) = B._first_ngens(1)
+>>> f = (Integer(1) - Integer(3)*t + Integer(4)*t**Integer(3) + O(t**Integer(4)))*s + (Integer(2) + t + t**Integer(2) + O(t**Integer(3)))*s**Integer(2) + O(s**Integer(3))
+>>> set_verbose(Integer(1))
+>>> g = f.reverse(); g
+verbose 1 (<module>) passing to pari failed; trying Lagrange inversion
+(1 + 3*t + 9*t^2 + 23*t^3 + O(t^4))*s + (-2 - 19*t - 118*t^2 + O(t^3))*s^2 + O(s^3)
+>>> set_verbose(Integer(0))
+>>> f(g) == g(f) == s
+True
+
+If the leading coefficient is not a unit, we pass to its fraction field if possible:
+
+Python
+>>> from sage.all import *
+>>> A = LaurentSeriesRing(ZZ, names=('t',)); (t,) = A._first_ngens(1)
+>>> a = Integer(2)*t - Integer(4)*t**Integer(2) + t**Integer(4) - t**Integer(5) + O(t**Integer(6))
+>>> a.reverse()
+1/2*t + 1/2*t^2 + t^3 + 79/32*t^4 + 437/64*t^5 + O(t^6)
+
+>>> B = PolynomialRing(ZZ, names=('b',)); (b,) = B._first_ngens(1)
+>>> A = LaurentSeriesRing(B, names=('t',)); (t,) = A._first_ngens(1)
+>>> f = Integer(2)*b*t + b*t**Integer(2) + Integer(3)*b**Integer(2)*t**Integer(3) + O(t**Integer(4))
+>>> g = f.reverse(); g
+1/(2*b)*t - 1/(8*b^2)*t^2 + ((-3*b + 1)/(16*b^3))*t^3 + O(t^4)
+>>> f(g)
+t + O(t^4)
+>>> g(f)
+t + O(t^4)
+
+We can handle some base rings of positive characteristic:
+
+Python
+>>> from sage.all import *
+>>> A8 = LaurentSeriesRing(Zmod(Integer(8)), names=('t',)); (t,) = A8._first_ngens(1)
+>>> a = t - Integer(15)*t**Integer(2) - Integer(2)*t**Integer(4) + t**Integer(5) + O(t**Integer(6))
+>>> b = a.reverse(); b
+t + 7*t^2 + 2*t^3 + 5*t^4 + t^5 + O(t^6)
+>>> a(b)
+t + O(t^6)
+>>> b(a)
+t + O(t^6)
+
+The optional argument precision sets the precision of the output:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(2)*x + Integer(3)*x**Integer(2) - Integer(7)*x**Integer(3) + x**Integer(4) + O(x**Integer(5))
+>>> g = f.reverse(precision=Integer(3)); g
+1/2*x - 3/8*x^2 + O(x^3)
+>>> f(g)
+x + O(x^3)
+>>> g(f)
+x + O(x^3)
+
+If the input series has infinite precision, the precision of the output is automatically set to the default precision of the parent ring:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, default_prec=Integer(20), names=('x',)); (x,) = R._first_ngens(1)
+>>> (x - x**Integer(2)).reverse()  # get some Catalan numbers
+x + x^2 + 2*x^3 + 5*x^4 + 14*x^5 + 42*x^6 + 132*x^7 + 429*x^8 + 1430*x^9
+ + 4862*x^10 + 16796*x^11 + 58786*x^12 + 208012*x^13 + 742900*x^14
+ + 2674440*x^15 + 9694845*x^16 + 35357670*x^17 + 129644790*x^18
+ + 477638700*x^19 + O(x^20)
+>>> (x - x**Integer(2)).reverse(precision=Integer(3))
+x + x^2 + O(x^3)
+
+shift(k)
+Return this Laurent series multiplied by the power \(t^n\). Does not change this series.
+
+Note
+
+Despite the fact that higher order terms are printed to the right in a power series, right shifting decreases the powers of \(t\), while left shifting increases them. This is to be consistent with polynomials, integers, etc.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ['y'], names=('t',)); (t,) = R._first_ngens(1)
+>>> f = (t+t**-Integer(1))**Integer(4); f
+t^-4 + 4*t^-2 + 6 + 4*t^2 + t^4
+>>> f.shift(Integer(10))
+t^6 + 4*t^8 + 6*t^10 + 4*t^12 + t^14
+>>> f >> Integer(10)
+t^-14 + 4*t^-12 + 6*t^-10 + 4*t^-8 + t^-6
+>>> t << Integer(4)
+t^5
+>>> t + O(t**Integer(3)) >> Integer(4)
+t^-3 + O(t^-1)
+
+AUTHORS:
+
+-
+Robert Bradshaw (2007-04-18)
+
+truncate(n)
+Return the Laurent series of degree \(< n\) which is equivalent to self modulo \(x^n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = LaurentSeriesRing(ZZ, names=('x',)); (x,) = A._first_ngens(1)
+>>> f = Integer(1)/(Integer(1)-x)
+>>> f
+1 + x + x^2 + x^3 + x^4 + x^5 + x^6 + x^7 + x^8 + x^9 + x^10 + x^11
+ + x^12 + x^13 + x^14 + x^15 + x^16 + x^17 + x^18 + x^19 + O(x^20)
+>>> f.truncate(Integer(10))
+1 + x + x^2 + x^3 + x^4 + x^5 + x^6 + x^7 + x^8 + x^9
+
+truncate_laurentseries(n)
+Replace any terms of degree \(\geq n\) by big oh.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = LaurentSeriesRing(ZZ, names=('x',)); (x,) = A._first_ngens(1)
+>>> f = Integer(1)/(Integer(1)-x)
+>>> f
+1 + x + x^2 + x^3 + x^4 + x^5 + x^6 + x^7 + x^8 + x^9 + x^10 + x^11
+ + x^12 + x^13 + x^14 + x^15 + x^16 + x^17 + x^18 + x^19 + O(x^20)
+>>> f.truncate_laurentseries(Integer(10))
+1 + x + x^2 + x^3 + x^4 + x^5 + x^6 + x^7 + x^8 + x^9 + O(x^10)
+
+truncate_neg(n)
+Return the Laurent series equivalent to self except without any degree n terms.
+
+This is equivalent to:
+
+``self - self.truncate(n)``
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = LaurentSeriesRing(ZZ, names=('t',)); (t,) = A._first_ngens(1)
+>>> f = Integer(1)/(Integer(1)-t)
+>>> f.truncate_neg(Integer(15))
+t^15 + t^16 + t^17 + t^18 + t^19 + O(t^20)
+
+valuation()
+Return the valuation of self, that is, the minimal \(n\) such that the coefficient of \(x^n\) is nonzero (by convention this is \(\infty\) if self is zero).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = Integer(1)/x + x**Integer(2) + Integer(3)*x**Integer(4) + O(x**Integer(7))
+>>> g = Integer(1) - x + x**Integer(2) - x**Integer(4) + O(x**Integer(8))
+>>> f.valuation()
+-1
+>>> g.valuation()
+0
+
+Note that the valuation of an element indistinguishable from zero is infinite:
+
+Python
+>>> from sage.all import *
+>>> h = f - f; h
+O(x^7)
+>>> h.valuation()
++Infinity
+
+valuation_zero_part()
+Return the part of self that has valuation 0.
+
+We can write every nonzero Laurent series uniquely as \(l(x) = x^v u(x)\), where \(u(x)\) is a power series with a nonzero constant (i.e., \(u(0) \neq 0\)). Thus \(u(x)\) has valuation zero and could be called the “unit part” as it is invertible (assuming the leading coefficient is a unit).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Frac(QQ[['x']]).gen(0)
+>>> f = x + x**Integer(2) + Integer(3)*x**Integer(4) + O(x**Integer(7))
+>>> f/x
+1 + x + 3*x^3 + O(x^6)
+>>> f.valuation_zero_part()
+1 + x + 3*x^3 + O(x^6)
+>>> g = Integer(1)/x**Integer(7) - x + x**Integer(2) - x**Integer(4) + O(x**Integer(8))
+>>> g.valuation_zero_part()
+1 - x^8 + x^9 - x^11 + O(x^15)
+
+variable()
+Return the variable name of the parent of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = Frac(QQ[['x']]).gen(0)
+>>> f = Integer(1)/x + x**Integer(2) + Integer(3)*x**Integer(4) + O(x**Integer(7))
+>>> f.variable()
+'x'
+
+verschiebung(n)
+Return the n-th Verschiebung of self.
+
+If \(f = \sum a_m x^m\) then this function returns \(\sum a_m x^{mn}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentSeriesRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = -Integer(1)/x + Integer(1) + Integer(2)*x**Integer(2) + Integer(5)*x**Integer(5)
+>>> f.verschiebung(Integer(2))
+-x^-2 + 1 + 2*x^4 + 5*x^10
+>>> f.verschiebung(-Integer(1))
+5*x^-5 + 2*x^-2 + 1 - x
+>>> h = f.add_bigoh(Integer(7))
+>>> h.V(Integer(2))
+-x^-2 + 1 + 2*x^4 + 5*x^10 + O(x^14)
+>>> h.V(-Integer(2))
+Traceback (most recent call last):
+...
+ValueError: For finite precision only positive arguments allowed

@@ -1,0 +1,356 @@
+Indexed Monoids
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2013-10-15)
+
+class sage.monoids.indexed_free_monoid.IndexedFreeAbelianMonoid(indices, prefix, category=None, names=None, **kwds)
+Bases: IndexedMonoid
+
+Free abelian monoid with an indexed set of generators.
+
+INPUT:
+
+-
+indices – the indices for the generators
+
+For the optional arguments that control the printing, see IndexedGenerators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> F.gen(Integer(15))**Integer(3) * F.gen(Integer(2)) * F.gen(Integer(15))
+F[2]*F[15]^4
+>>> F.gen(Integer(1))
+F[1]
+
+Now we examine some of the printing options:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=Partitions(), prefix='A', bracket=False, scalar_mult='%')
+>>> F.gen([Integer(3),Integer(1),Integer(1)]) * F.gen([Integer(2),Integer(2)])
+A[2, 2]%A[3, 1, 1]
+
+Todo
+
+Implement a subclass when the index sets is finite that utilizes vectors or the polydict monomials with the index order fixed.
+
+Element
+alias of IndexedFreeAbelianMonoidElement
+
+gen(x)
+The generator indexed by x of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> F.gen(Integer(0))
+F[0]
+>>> F.gen(Integer(2))
+F[2]
+
+one()
+Return the identity element of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> F.one()
+1
+
+class sage.monoids.indexed_free_monoid.IndexedFreeAbelianMonoidElement(F, x)
+Bases: IndexedMonoidElement
+
+An element of an indexed free abelian monoid.
+
+dict()
+Return self as a dictionary.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (a*c**Integer(3)).dict()
+{0: 1, 2: 3}
+
+divides(m)
+Return whether self divides m.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> elt = a*b*c**Integer(3)*d**Integer(2)
+>>> a.divides(elt)
+True
+>>> c.divides(elt)
+True
+>>> (a*b*d**Integer(2)).divides(elt)
+True
+>>> (a**Integer(4)).divides(elt)
+False
+>>> e.divides(elt)
+False
+
+length()
+Return the length of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> elt = a*c**Integer(3)*b**Integer(2)*a
+>>> elt.length()
+7
+>>> len(elt)
+7
+
+class sage.monoids.indexed_free_monoid.IndexedFreeMonoid(indices, prefix, category=None, names=None, **kwds)
+Bases: IndexedMonoid
+
+Free monoid with an indexed set of generators.
+
+INPUT:
+
+-
+indices – the indices for the generators
+
+For the optional arguments that control the printing, see IndexedGenerators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> F.gen(Integer(15))**Integer(3) * F.gen(Integer(2)) * F.gen(Integer(15))
+F[15]^3*F[2]*F[15]
+>>> F.gen(Integer(1))
+F[1]
+
+Now we examine some of the printing options:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ, prefix='X', bracket=['|','>'])
+>>> F.gen(Integer(2)) * F.gen(Integer(12))
+X|2>*X|12>
+
+Element
+alias of IndexedFreeMonoidElement
+
+gen(x)
+The generator indexed by x of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> F.gen(Integer(0))
+F[0]
+>>> F.gen(Integer(2))
+F[2]
+
+one()
+Return the identity element of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> F.one()
+1
+
+class sage.monoids.indexed_free_monoid.IndexedFreeMonoidElement(F, x)
+Bases: IndexedMonoidElement
+
+An element of an indexed free abelian monoid.
+
+length()
+Return the length of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> elt = a*c**Integer(3)*b**Integer(2)*a
+>>> elt.length()
+7
+>>> len(elt)
+7
+
+class sage.monoids.indexed_free_monoid.IndexedMonoid(indices, prefix, category=None, names=None, **kwds)
+Bases: Parent, IndexedGenerators, UniqueRepresentation
+
+Base class for monoids with an indexed set of generators.
+
+INPUT:
+
+-
+indices – the indices for the generators
+
+For the optional arguments that control the printing, see IndexedGenerators.
+
+cardinality()
+Return the cardinality of self, which is \(\infty\) unless this is the trivial monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> F.cardinality()
++Infinity
+>>> F = FreeMonoid(index_set=())
+>>> F.cardinality()
+1
+
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> F.cardinality()
++Infinity
+>>> F = FreeAbelianMonoid(index_set=())
+>>> F.cardinality()
+1
+
+gens()
+alias of monoid_generators().
+
+monoid_generators()
+Return the monoid generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> F.monoid_generators()
+Lazy family (Generator map from Integer Ring to
+ Free abelian monoid indexed by Integer Ring(i))_{i in Integer Ring}
+>>> F = FreeAbelianMonoid(index_set=tuple('abcde'))
+>>> sorted(F.monoid_generators())
+[F['a'], F['b'], F['c'], F['d'], F['e']]
+
+class sage.monoids.indexed_free_monoid.IndexedMonoidElement(F, x)
+Bases: MonoidElement
+
+An element of an indexed monoid.
+
+This is an abstract class which uses the (abstract) method _sorted_items() for all of its functions. So to implement an element of an indexed monoid, one just needs to implement _sorted_items(), which returns a list of pairs (i,p) where i is the index and p is the corresponding power, sorted in some order. For example, in the free monoid there is no such choice, but for the free abelian monoid, one could want lex order or have the highest powers first.
+
+Indexed monoid elements are ordered lexicographically with respect to the result of _sorted_items() (which for abelian free monoids is influenced by the order on the indexing set).
+
+is_one()
+Return if self is the identity element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*a*c**Integer(3)*a).is_one()
+False
+>>> F.one().is_one()
+True
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*c**Integer(3)*a).is_one()
+False
+>>> F.one().is_one()
+True
+
+leading_support()
+Return the support of the leading generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*a*c**Integer(3)*a).leading_support()
+1
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*c**Integer(3)*a).leading_support()
+0
+
+support()
+Return a list of the objects indexing self with nonzero exponents.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*a*c**Integer(3)*b).support()
+[0, 1, 2]
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (a*c**Integer(3)).support()
+[0, 2]
+
+to_word_list()
+Return self as a word represented as a list whose entries are indices of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*a*c**Integer(3)*a).to_word_list()
+[1, 0, 2, 2, 2, 0]
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*c**Integer(3)*a).to_word_list()
+[0, 1, 2, 2, 2]
+
+trailing_support()
+Return the support of the trailing generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FreeMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*a*c**Integer(3)*a).trailing_support()
+0
+
+Python
+>>> from sage.all import *
+>>> F = FreeAbelianMonoid(index_set=ZZ)
+>>> a,b,c,d,e = [F.gen(i) for i in range(Integer(5))]
+>>> (b*c**Integer(3)*a).trailing_support()
+2

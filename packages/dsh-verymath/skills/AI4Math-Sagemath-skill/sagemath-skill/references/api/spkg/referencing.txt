@@ -1,0 +1,48 @@
+referencing: JSON Referencing + Python
+
+Description
+
+JSON Referencing + Python
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/referencing/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+attrs: Decorator for Python classes with attributes
+
+-
+rpds_py: Python bindings to Rust’s persistent data structures
+
+-
+typing_extensions: Backported and Experimental Type Hints for Python 3.8+
+
+Version Information
+
+package-version.txt:
+
+0.37.0
+
+version_requirements.txt:
+
+referencing
+
+Equivalent System Packages
+
+(none known)

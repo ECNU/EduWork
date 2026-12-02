@@ -1,0 +1,332 @@
+Interface to Scilab
+
+Scilab is a scientific software package for numerical computations providing a powerful open computing environment for engineering and scientific applications. Scilab includes hundreds of mathematical functions with the possibility to add interactively programs from various languages (C, C++, Fortran…). It has sophisticated data structures (including lists, polynomials, rational functions, linear systems…), an interpreter and a high level programming language.
+
+The commands in this section only work if you have the “scilab” interpreter installed and available in your PATH. It’s not necessary to install any special Sage packages.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - scilab
+>>> scilab.eval('2+2')
+'ans  =\n \n    4.'
+>>> scilab('2+2')
+4.
+>>> a = scilab(Integer(10))
+>>> a**Integer(10)
+1.000D+10
+
+Tutorial based the MATLAB interface tutorial:
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - scilab
+>>> scilab('4+10')
+14.
+>>> scilab('date')
+15-Feb-2010
+>>> scilab('5*10 + 6')
+56.
+>>> scilab('(6+6)/3')
+4.
+>>> scilab('9')**Integer(2)
+81.
+>>> a = scilab(Integer(10)); b = scilab(Integer(20)); c = scilab(Integer(30))
+>>> avg = (a+b+c)/Integer(3)
+>>> avg
+20.
+>>> parent(avg)
+Scilab
+
+>>> # optional - scilab
+>>> my_scalar = scilab('3.1415')
+>>> my_scalar
+3.1415
+>>> my_vector1 = scilab('[1,5,7]')
+>>> my_vector1
+1.    5.    7.
+>>> my_vector2 = scilab('[1;5;7]')
+>>> my_vector2
+1.
+5.
+7.
+>>> my_vector1 * my_vector2
+75.
+
+>>> # optional - scilab
+>>> row_vector1 = scilab('[1 2 3]')
+>>> row_vector2 = scilab('[3 2 1]')
+>>> matrix_from_row_vec = scilab('[%s; %s]'%(row_vector1.name(), row_vector2.name()))
+>>> matrix_from_row_vec
+1.    2.    3.
+3.    2.    1.
+
+>>> # optional - scilab
+>>> column_vector1 = scilab('[1;3]')
+>>> column_vector2 = scilab('[2;8]')
+>>> matrix_from_col_vec = scilab('[%s %s]'%(column_vector1.name(), column_vector2.name()))
+>>> matrix_from_col_vec
+1.    2.
+3.    8.
+
+>>> my_matrix = scilab('[8, 12, 19; 7, 3, 2; 12, 4, 23; 8, 1, 1]')    # optional - scilab
+>>> my_matrix                                      # optional - scilab
+    8.     12.    19.
+    7.     3.     2.
+    12.    4.     23.
+    8.     1.     1.
+
+>>> combined_matrix = scilab('[%s, %s]'%(my_matrix.name(), my_matrix.name()))                                        # optional - scilab
+>>> combined_matrix                               # optional - scilab
+8.     12.    19.    8.     12.    19.
+7.     3.     2.     7.     3.     2.
+12.    4.     23.    12.    4.     23.
+8.     1.     1.     8.     1.     1.
+
+>>> tm = scilab('0.5:2:10')                       # optional - scilab
+>>> tm                                            # optional - scilab
+0.5    2.5    4.5    6.5    8.5
+
+>>> # optional - scilab
+>>> my_vector1 = scilab('[1,5,7]')
+>>> my_vector1(Integer(1))
+1.
+>>> my_vector1(Integer(2))
+5.
+>>> my_vector1(Integer(3))
+7.
+
+Matrix indexing works as follows:
+
+Python
+>>> from sage.all import *
+>>> my_matrix = scilab('[8, 12, 19; 7, 3, 2; 12, 4, 23; 8, 1, 1]')     # optional - scilab
+>>> my_matrix(Integer(3),Integer(2))                                # optional - scilab
+4.
+
+One can also use square brackets:
+
+Python
+>>> from sage.all import *
+>>> my_matrix[Integer(3),Integer(2)]                                # optional - scilab
+4.
+
+Setting using parenthesis cannot work (because of how the Python language works). Use square brackets or the set function:
+
+Python
+>>> from sage.all import *
+>>> # optional - scilab
+>>> my_matrix = scilab('[8, 12, 19; 7, 3, 2; 12, 4, 23; 8, 1, 1]')
+>>> my_matrix.set(Integer(2),Integer(3), Integer(1999))
+>>> my_matrix
+       8.         12.         19.
+       7.          3.       1999.
+      12.          4.         23.
+       8.          1.          1.
+>>> my_matrix[Integer(2),Integer(3)] = -Integer(126)
+>>> my_matrix
+       8.         12.         19.
+       7.          3.      - 126.
+      12.          4.         23.
+       8.          1.          1.
+
+AUTHORS:
+
+-
+Ronan Paixao (2008-11-26), based on the MATLAB tutorial by William Stein (2006-10-11)
+
+class sage.interfaces.scilab.Scilab(maxread=None, script_subdirectory=None, logfile=None, server=None, server_tmpdir=None, seed=None)
+Bases: Expect
+
+Interface to the Scilab interpreter.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - scilab
+>>> a = scilab('[ 1, 1, 2; 3, 5, 8; 13, 21, 33 ]')
+>>> b = scilab('[ 1; 3; 13]')
+>>> c = a * b
+>>> print(c)
+  30.
+  122.
+  505.
+
+console()
+Starts Scilab console.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.console()          # optional - scilab; not tested
+
+eval(command, *args, **kwds)
+Evaluates commands.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.eval("5")                      # optional - scilab
+'ans  =
+
+5.’
+ scilab.eval(“d=44”) # optional - scilab ‘d =
+
+44.’
+
+get(var)
+Get the value of the variable var.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.eval('b=124;')                 # optional - scilab
+''
+>>> scilab.get('b')                       # optional - scilab
+'
+
+124.’
+
+sage2scilab_matrix_string(A)
+Return a Scilab matrix from a Sage matrix.
+
+INPUT:
+
+-
+A – Sage matrix with entries in the rationals or reals
+
+OUTPUT: string that evaluates to a Scilab matrix
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M33 = MatrixSpace(QQ,Integer(3),Integer(3))             # optional - scilab
+>>> A = M33([Integer(1),Integer(2),Integer(3),Integer(4),Integer(5),Integer(6),Integer(7),Integer(8),Integer(0)])          # optional - scilab
+>>> scilab.sage2scilab_matrix_string(A)   # optional - scilab
+'[1, 2, 3; 4, 5, 6; 7, 8, 0]'
+
+set(var, value)
+Set the variable var to the given value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.set('a', Integer(123))        # optional - scilab
+>>> scilab.get('a')               # optional - scilab
+'
+
+123.’
+
+set_seed(seed=None)
+Set the seed for gp interpreter.
+
+The seed should be an integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - scilab
+>>> from sage.interfaces.scilab import Scilab
+>>> s = Scilab()
+>>> s.set_seed(Integer(1))
+1
+>>> [s.rand() for i in range(Integer(5))]
+[
+<BLANKLINE>
+     0.6040239,
+<BLANKLINE>
+     0.0079647,
+<BLANKLINE>
+     0.6643966,
+<BLANKLINE>
+     0.9832111,
+<BLANKLINE>
+     0.5321420]
+
+version()
+Return the version of the Scilab software used.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.version()                      # optional - scilab
+'scilab-...'
+
+whos(name=None, typ=None)
+Return information about current objects. Arguments: nam: first characters of selected names typ: name of selected Scilab variable type
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.whos("core")                   # optional - scilab
+'Name                     Type           Size           Bytes...'
+>>> scilab.whos(typ='function')           # optional - scilab
+'Name                     Type           Size           Bytes...'
+
+class sage.interfaces.scilab.ScilabElement(parent, value, is_name=False, name=None)
+Bases: ExpectElement
+
+set(i, j, x)
+Set the variable var to the given value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> scilab.set('c', Integer(125))          # optional - scilab
+>>> scilab.get('c')               # optional - scilab
+'
+
+125.’
+
+sage.interfaces.scilab.scilab_console()
+This requires that the optional Scilab program be installed and in your PATH, but no optional Sage packages need to be installed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.scilab import scilab_console  # optional - scilab
+>>> scilab_console()                               # optional - scilab; not tested
+        ___________________________________________
+                       scilab-5.0.3
+
+                 Consortium Scilab (DIGITEO)
+               Copyright (c) 1989-2008 (INRIA)
+               Copyright (c) 1989-2007 (ENPC)
+        ___________________________________________
+
+Startup execution:
+  loading initial environment
+
+-->2+3
+ans  =
+
+   5.
+
+-->quit
+
+Typing quit exits the Scilab console and returns you to Sage. Scilab, like Sage, remembers its history from one session to another.
+
+sage.interfaces.scilab.scilab_version()
+Return the version of Scilab installed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.scilab import scilab_version  # optional - scilab
+>>> scilab_version()    # optional - scilab
+'scilab-...'

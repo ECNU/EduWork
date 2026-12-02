@@ -113,6 +113,10 @@ export class OidcAccountService extends TypertRemoteService {
   authorizedFetch(profileID, endpoint, init, authorization) {
     return this.callBackend('authorizedFetch', profileID, endpoint, init, authorization)
   }
+  accountAuthorization(profileID) {
+    return this.callBackend('accountAuthorization', profileID)
+  }
+  accountUserInfo(profileID) { return this.callBackend('accountUserInfo', profileID) }
   accountIdentity(profileID) { return this.callBackend('accountIdentity', profileID) }
   modelResourceFetch(profileID, relativePath, options) {
     return this.callBackend('modelResourceFetch', profileID, relativePath, options)

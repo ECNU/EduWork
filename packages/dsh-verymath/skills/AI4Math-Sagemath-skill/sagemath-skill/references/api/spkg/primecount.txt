@@ -1,0 +1,64 @@
+primecount: Algorithms for counting primes
+
+Description
+
+primecount is a C++ implementation of several algorithms for counting primes maintained by Kim Walisch.
+
+Website: https://github.com/kimwalisch/primecount/
+
+License
+
+primecount is licensed BSD 2
+
+Upstream Contact
+
+-
+https://github.com/kimwalisch/primecount/
+
+Type
+
+standard
+
+Dependencies
+
+-
+cmake: A cross-platform build system generator
+
+-
+primesieve: CLI program and C/C++ library for generating primes
+
+Version Information
+
+package-version.txt:
+
+8.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S primecount
+
+conda-forge
+$ conda install primecount
+
+Debian/Ubuntu
+$ sudo apt-get install libprimecount-dev primecount
+
+Fedora/Redhat/CentOS
+$ sudo dnf install primecount primecount-devel
+
+Gentoo Linux
+$ sudo emerge sci-mathematics/primecount
+
+Homebrew
+$ brew install primecount
+
+openSUSE
+$ sudo zypper install primecount libprimecount-devel
+
+Void Linux
+$ sudo xbps-install primecount-devel
+
+See https://repology.org/project/primecount/versions
+
+If the system package is installed, ./configure will check if it can be used.

@@ -1,0 +1,671 @@
+{
+  "paper": {
+    "title": "On a conjecture of Marton",
+    "authors": [
+      "W. T. Gowers",
+      "Ben Green",
+      "Freddie Manners",
+      "Terence Tao"
+    ],
+    "venue": "[UNKNOWN]",
+    "year": 2024,
+    "arxiv_id": "2311.05762",
+    "source_file": "paper/pfr2-submit.tex",
+    "language": "EN",
+    "analysis_date": "2026-10-22",
+    "skill_version": "4.2",
+    "paper_type": [
+      "纯证明型"
+    ],
+    "complexity_estimate": {
+      "entity_count_estimate": 25,
+      "proof_directions": 1,
+      "skill2_effort": "medium"
+    },
+    "metadata_note": "Year and arxiv_id were inherited from the previous example and not independently verified against an external publication record in this local-source check."
+  },
+  "section_map": [
+    {
+      "section": "§1",
+      "title": "Introduction",
+      "section_type": "引言",
+      "core_action": "陈述 Marton 猜想及其等价形式，概述主要结果和应用",
+      "key_labels": [
+        "Conjecture 1",
+        "Theorem 1",
+        "Theorem th13",
+        "Corollary additive-stability",
+        "Corollary partial-additivity",
+        "Corollary u3-inverse",
+        "Theorem pfr-entropy"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§2",
+      "title": "Induction on entropy distance",
+      "section_type": "主要结果",
+      "core_action": "引入 tau 泛函和变分框架，证明 entropic PFR 的推导",
+      "key_labels": [
+        "Proposition de-prop",
+        "Lemma lem:100pc"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§3",
+      "title": "Plan of the remaining argument",
+      "section_type": "证明节",
+      "core_action": "概述反证法策略和四种候选构造（和/纤维），以及终局论证",
+      "key_labels": [],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§4",
+      "title": "Fibring lemma",
+      "section_type": "预备知识",
+      "core_action": "建立纤维引理及其推论，是技术核心工具",
+      "key_labels": [
+        "Proposition projections-1",
+        "Corollary cor-fibre"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§5",
+      "title": "First estimate",
+      "section_type": "证明节",
+      "core_action": "建立第一个互信息上界估计 I_1 ≤ 2ηk",
+      "key_labels": [
+        "Lemma cond-dist-fact",
+        "Lemma first-useful"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§6",
+      "title": "Second estimate",
+      "section_type": "证明节",
+      "core_action": "建立第二个互信息估计",
+      "key_labels": [],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§7",
+      "title": "Endgame",
+      "section_type": "证明节",
+      "core_action": "使用 second-useful 与 lem:abstract 完成 de-prop",
+      "key_labels": [
+        "Lemma second-useful",
+        "Lemma lem:abstract"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": false
+    },
+    {
+      "section": "§A",
+      "title": "Entropy and additive combinatorics",
+      "section_type": "预备知识",
+      "core_action": "熵定义与基础事实，并重述证明熵增长及 BSG 引理",
+      "key_labels": [
+        "Lemma entropy-growth (auto, Appendix A)",
+        "Lemma lem-bsg"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": true
+    },
+    {
+      "section": "§B",
+      "title": "From entropic PFR to combinatorial PFR",
+      "section_type": "证明节",
+      "core_action": "由熵 PFR 推导组合 PFR；使用外部 Ruzsa covering lemma",
+      "key_labels": [
+        "Theorem 1 (pfr)"
+      ],
+      "skill2_action": "正常提取",
+      "appendix": true
+    }
+  ],
+  "paper_summary": "证明了 Katalin Marton 提出的多项式 Freiman-Ruzsa 猜想在特征 2 下的情形。该猜想断言：若 A ⊂ F₂ⁿ 是倍常数为 K 的集合，则 A 可被至多 2K^C 个陪集覆盖，其中 H 是大小不超过 |A| 的子群。本文证明了 C=12 成立。证明采用熵方法和变分框架，通过构造适当的随机变量对并最小化含惩罚项的泛函来完成。",
+  "main_theorems": [
+    {
+      "label": "Conjecture 1 (PFR Conjecture)",
+      "short_title": "PFR conjecture in characteristic 2",
+      "statement": "Suppose that $A \\subset \\F_2^n$ is a set with $|A + A| \\leq K|A|$. Then $A$ is covered by at most $2 K^{C}$ cosets\\footnote{The factor of $2$ is needed to deal with the case where $K$ is close to $1$.  If $H_0$ is a subgroup of $\\F_2^n$ and $A \\subseteq H_0$ is a subset of size $(1-\\eps)|H_0|$ for some small $\\eps>0$, then in order to obtain the bound $|H|\\leq|A|$, we need to pick a subgroup $H$ of $H_0$ of index 2 and cover $A$ by the two cosets of that subgroup.} of some subgroup $H \\leq \\F_2^n$ of size at most $|A|$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "177–179"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "熵方法 + 变分最小化 + 纤维引理 + Balog-Szemerédi-Gowers 引理",
+          "detail": "通过最小化含惩罚项的 tau 泛函，构造四种候选随机变量对（和与纤维），若均不成功则进入终局论证利用特征 2 的特殊性质导出矛盾",
+          "location": "§2–§7"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Theorem 1 (pfr)",
+      "short_title": "PFR with C=12",
+      "statement": "\\Cref{pfr-conj} is true with $C = 12$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "187–189"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "由 Theorem pfr-entropy 推导",
+          "detail": "见附录 equiv-app",
+          "location": "Appendix B, source lines 1137–1161"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Theorem pfr-entropy",
+      "short_title": "Entropic PFR",
+      "statement": "Let $G = \\F_2^n$, and suppose that $X^0_1, X^0_2$ are $G$-valued random variables.\n  Then there is some subgroup $H \\leq G$ such that\n  \\[\n    \\dist{X^0_1}{U_H} + \\dist{X^0_2}{U_H} \\le 11\\dist{X^0_1}{X^0_2},\n  \\]\n  where $U_H$ denotes the uniform distribution on $H$.\n  Furthermore, both $\\dist{X^0_1}{U_H}$ and $\\dist{X^0_2}{U_H}$ are at most $6 \\dist{X^0_1}{X^0_2}$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "255–263"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "由 Proposition de-prop 通过紧性/极小化论证推导",
+          "detail": "选择 tau 泛函的极小元，利用 de-prop 的逆否推出距离为 0，再由 Lemma lem:100pc 得到子群",
+          "location": "§2"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Proposition de-prop",
+      "short_title": "Decrement proposition",
+      "statement": "Let $X_1, X_2$ be two $G$-valued random variables with $\\dist{X_1}{X_2} > 0$. Then there are $G$-valued random variables $X'_1, X'_2$ such that\n\\begin{equation}\n\\label{d-opt} \\tau[X'_1;X'_2] < \\tau[X_1;X_2].\n\\end{equation}",
+      "location": {
+        "section": "§2",
+        "page": "[UNKNOWN]",
+        "source_lines": "303–308"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "反证法 + 四种构造 + 终局论证",
+          "detail": "假设对所有 X'₁,X'₂ 有 τ 不减，测试和构造与纤维构造，推导互信息上界，进入终局用特征 2 的 pairwise independent 性质导出矛盾",
+          "location": "§3–§7"
+        }
+      ],
+      "role": "main"
+    },
+    {
+      "label": "Theorem th13",
+      "short_title": "Weak PFR over Z",
+      "statement": "Let $A$ be a finite subset of $\\Z^D$ for some $D$, and suppose that $|A+A| \\leq K|A|$. Then there is some set $A' \\subseteq A$, $|A'| \\geq K^{-C_1/2} |A|$, with $\\dim A' \\leq C_2 \\log K$, for some absolute\\footnote{If one traces through the arguments in~\\cite{gmt} (dropping all terms involving the exponent $1-1/C_{\\mathrm{PFR}}$, and using the constant $C=11$ from \\Cref{pfr-entropy} below), one finds that one can take $C_1 = 20C = 220$ and $C_2 = \\frac{40}{\\log 2}$. The reason we have stated \\Cref{th13} with a $C_1/2$ in the exponent is so that the constants $C_1, C_2$ here are the same as the ones in~\\cite{gmt}.} constants $C_1,C_2>0$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "198–199"
+      },
+      "proof_methods": [
+        {
+          "proof_variant": 1,
+          "method": "由 pfr-entropy 通过 GMT 论文的论证推导",
+          "detail": "该结果解决了 [GMT] 中提出的猜想",
+          "location": "§1"
+        }
+      ],
+      "role": "corollary"
+    }
+  ],
+  "entities": [
+    {
+      "type": "THEOREM",
+      "label": "Theorem 1 (pfr)",
+      "statement": "\\Cref{pfr-conj} is true with $C = 12$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "187–189"
+      },
+      "dependencies": [
+        "Theorem pfr-entropy"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Corollary additive-stability",
+        "Corollary partial-additivity",
+        "Corollary u3-inverse",
+        "Theorem th13"
+      ],
+      "external_refs": [
+        "[EXTERNAL: tao-vu, Lemma 2.14 (Ruzsa covering lemma), used at source line 1155]"
+      ],
+      "shared_node": true,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 4
+    },
+    {
+      "type": "THEOREM",
+      "label": "Theorem pfr-entropy",
+      "statement": "Let $G = \\F_2^n$, and suppose that $X^0_1, X^0_2$ are $G$-valued random variables.\n  Then there is some subgroup $H \\leq G$ such that\n  \\[\n    \\dist{X^0_1}{U_H} + \\dist{X^0_2}{U_H} \\le 11\\dist{X^0_1}{X^0_2},\n  \\]\n  where $U_H$ denotes the uniform distribution on $H$.\n  Furthermore, both $\\dist{X^0_1}{U_H}$ and $\\dist{X^0_2}{U_H}$ are at most $6 \\dist{X^0_1}{X^0_2}$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "255–263"
+      },
+      "dependencies": [
+        "Proposition de-prop",
+        "Lemma lem:100pc"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Theorem 1 (pfr)"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 2,
+      "out_degree": 1
+    },
+    {
+      "type": "PROPOSITION",
+      "label": "Proposition de-prop",
+      "statement": "Let $X_1, X_2$ be two $G$-valued random variables with $\\dist{X_1}{X_2} > 0$. Then there are $G$-valued random variables $X'_1, X'_2$ such that\n\\begin{equation}\n\\label{d-opt} \\tau[X'_1;X'_2] < \\tau[X_1;X_2].\n\\end{equation}",
+      "location": {
+        "section": "§2",
+        "page": "[UNKNOWN]",
+        "source_lines": "303–308"
+      },
+      "dependencies": [
+        "Corollary cor-fibre",
+        "Lemma first-useful",
+        "Lemma second-useful",
+        "Lemma lem:abstract"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Theorem pfr-entropy"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "source_context": "In force from source lines 292–299: G=F_2^n, reference variables X_1^0,X_2^0 fixed, eta=1/9, and tau is defined in (tau-def).",
+      "in_degree": 4,
+      "out_degree": 1
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma lem:100pc",
+      "statement": "Suppose that $X_1,X_2$ are $G$-valued random variables such that\n  $\\dist{X_1}{X_2}=0$. Then there exists a subgroup $H \\leq G$ such that $\\dist{X_1}{U_H} = \\dist{X_2}{U_H} = 0$.",
+      "location": {
+        "section": "§2",
+        "page": "[UNKNOWN]",
+        "source_lines": "313–317"
+      },
+      "dependencies": [],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Theorem pfr-entropy"
+      ],
+      "external_refs": [
+        "[EXTERNAL: tao-entropy Theorem 1.11(i)]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "source_context": "G=F_2^n is fixed at source line 292; proof at lines 318–321 invokes the Ruzsa triangle inequality and tao-entropy, Theorem 1.11(i).",
+      "in_degree": 0,
+      "out_degree": 1
+    },
+    {
+      "type": "PROPOSITION",
+      "label": "Proposition projections-1",
+      "statement": "Let $\\pi \\colon H \\to H'$ be a homomorphism between abelian groups and let $Z_1,Z_2$ be $H$-valued random variables. Then we have\n   \\[\n     \\dist{Z_1}{Z_2} \\geq \\dist{\\pi(Z_1)}{\\pi(Z_2)} + \\dist{Z_1|\\pi(Z_1)}{Z_2 |\\pi(Z_2)}\n   \\]\n   where the notation is as in~\\eqref{cond-dist-def}.\n   Moreover, if $Z_1,Z_2$ are taken to be independent, then the difference between the two sides is\n\\begin{equation}\n\\label{mut-info-cond} \\bigI{ Z_1 - Z_2 : (\\pi(Z_1), \\pi(Z_2)) \\; | \\; \\pi(Z_1 - Z_2)}.\n\\end{equation}",
+      "location": {
+        "section": "§4",
+        "page": "[UNKNOWN]",
+        "source_lines": "561–570"
+      },
+      "dependencies": [],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Corollary cor-fibre"
+      ],
+      "external_refs": [
+        "[EXTERNAL: gmt, Proposition 1.4; source line 559 identifies the antecedent, and the proof is reproduced with an explicit error term]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 0,
+      "out_degree": 1
+    },
+    {
+      "type": "COROLLARY",
+      "label": "Corollary cor-fibre",
+      "statement": "Let $Y_1,Y_2,Y_3$ and $Y_4$ be independent random variables taking values in some abelian group $G$.\n  Then\n\\begin{align*}\n \\nonumber\n  & \\dist{Y_1-Y_3}{Y_2-Y_4} + \\bigdist{Y_1|Y_1-Y_3}{Y_2|Y_2-Y_4} \\\\\n  &\\qquad + \\bigI{ Y_1-Y_2 : Y_2 - Y_4 | Y_1-Y_2-Y_3+Y_4 } = \\dist{Y_1}{Y_2} + \\dist{Y_3}{Y_4}.\n\\end{align*}",
+      "location": {
+        "section": "§4",
+        "page": "[UNKNOWN]",
+        "source_lines": "592–600"
+      },
+      "dependencies": [
+        "Proposition projections-1"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Proposition de-prop"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 1
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma cond-dist-fact",
+      "statement": "Suppose that $(X, Z)$ and $(Y, W)$ are random variables, where $X, Y$ take values in some abelian group. Then\n  \\[    \\dist{X  | Z}{Y | W} \\leq \\dist{X}{Y} + \\tfrac{1}{2} \\I{X : Z} + \\tfrac{1}{2} \\I{Y : W}.\\]",
+      "location": {
+        "section": "§5",
+        "page": "[UNKNOWN]",
+        "source_lines": "672–676"
+      },
+      "dependencies": [],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Lemma first-useful",
+        "Lemma lem:abstract"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 0,
+      "out_degree": 2
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma first-useful",
+      "statement": "Let $X, Y, Z$ be random variables taking values in some abelian group, and with $Y, Z$ independent. Then we have\\footnote{We thank Floris van Doorn for noting a sign discrepancy in a previous version of this statement, which was uncovered as part of the effort to formalize the results of this paper in {\\tt Lean 4}.}\n\\begin{align}\\nonumber \\dist{X}{Y - Z} - \\dist{X}{Y} &  \\leq \\tfrac{1}{2} (\\ent{Y-Z} - \\ent{Y}) \\\\ & = \\tfrac{1}{2} \\dist{Y}{Z} + \\tfrac{1}{4} \\ent{Z} - \\tfrac{1}{4} \\ent{Y} \\label{lem51-a} \\end{align}\nand\n\\begin{align}\\nonumber\n\\dist{X}{Y|Y-Z} - \\dist{X}{Y} & \\leq \\tfrac{1}{2} \\bigl(\\ent{Y-Z} - \\ent{Z}\\bigr) \\\\ & = \\tfrac{1}{2} \\dist{Y}{Z} + \\tfrac{1}{4} \\ent{Y} - \\tfrac{1}{4} \\ent{Z}.\n  \\label{ruzsa-3}\n\\end{align}",
+      "location": {
+        "section": "§5",
+        "page": "[UNKNOWN]",
+        "source_lines": "695–703"
+      },
+      "dependencies": [
+        "Lemma cond-dist-fact",
+        "Lemma entropy-growth (auto, Appendix A)"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Proposition de-prop",
+        "Lemma second-useful"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 2,
+      "out_degree": 2
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma second-useful",
+      "statement": "Let $X, Y, Z, Z'$ be random variables taking values in some abelian group, and with $Y, Z, Z'$ independent. Then we have\n\\begin{align}\\nonumber\n& \\dist{X}{Y - Z | Y - Z - Z'} - \\dist{X}{Y} \\\\ & \\qquad \\leq \\tfrac{1}{2} ( \\ent{Y - Z - Z'} + \\ent{Y - Z} - \\ent{Y} - \\ent{Z'}).\\label{7111}\n\\end{align}",
+      "location": {
+        "section": "§7",
+        "page": "[UNKNOWN]",
+        "source_lines": "809–814"
+      },
+      "dependencies": [
+        "Lemma first-useful"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Proposition de-prop"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 1
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma lem:abstract",
+      "statement": "Let $G=\\F_2^n$ and let $(T_1,T_2,T_3)$ be a $G^3$-valued random variable such that $T_1+T_2+T_3=0$ holds identically. Set\n  \\begin{equation}\\label{delta-t1t2t3-def}\n    \\delta \\coloneqq \\sum_{1 \\leq i < j \\leq 3} \\I{T_i;T_j}.\n  \\end{equation}\n  Then there exist random variables $T'_1, T'_2$ such that\n  \\begin{align*}  \\dist{T'_1}{T'_2} + & \\eta (\\dist{X_1^0}{T'_1} - \\dist{X_1^0}{X_1}) + \\eta(\\dist{X_2^0}{T'_2} - \\dist{X_2^0}{X_2}) \\\\ & \\leq  \\delta + \\frac{\\eta}{3} \\biggl( \\delta + \\sum_{i=1}^2 \\sum_{j = 1}^3 (\\dist{X^0_i}{T_j} - \\dist{X^0_i}{X_i}) \\biggr).\n  \\end{align*}",
+      "location": {
+        "section": "§7",
+        "page": "[UNKNOWN]",
+        "source_lines": "872–881"
+      },
+      "dependencies": [
+        "Lemma lem-bsg",
+        "Lemma cond-dist-fact"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Proposition de-prop"
+      ],
+      "external_refs": [],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 2,
+      "out_degree": 1,
+      "source_context": "Reference variables X_1^0,X_2^0 and eta=1/9 are fixed in source lines 292–299; the full displayed bound uses those quantities."
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma lem-bsg",
+      "statement": "Let $(A,B)$ be a $G^2$-valued random variable, and set $Z \\coloneqq A+B$.\nThen\n\\begin{equation}\\label{2-bsg-takeaway} \\sum_{z} p_Z(z) \\dist{(A | Z = z)}{(B | Z = z)} \\leq 3\\I{A:B} + 2 \\ent{Z} - \\ent{A} - \\ent{B}. \\end{equation}",
+      "location": {
+        "section": "§A",
+        "page": "[UNKNOWN]",
+        "source_lines": "1092–1096"
+      },
+      "dependencies": [],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Lemma lem:abstract"
+      ],
+      "external_refs": [
+        "[EXTERNAL: tao-entropy, Lemma 3.3 is a closely related antecedent; source line 1091 explicitly says the local lemma has better constants and a simpler proof]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 0,
+      "out_degree": 1,
+      "source_context": "The source uses G as fixed in line 292; (A,B) has a joint distribution, not assumed independent (source lines 1093–1097)."
+    },
+    {
+      "type": "COROLLARY",
+      "label": "Corollary additive-stability",
+      "statement": "There is a constant $C_3$ such that if $f: \\F_2^m \\to \\F_2^n$ is a function such that the set $\\{ f(x)+f(y)-f(x+y): x,y \\in \\F_2^m\\}$ has cardinality at most $K$, then $f$ may be written as $g+h$, where $g$ is linear and the range of $h$ is a set of cardinality $O(K^{C_3})$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "207–208"
+      },
+      "dependencies": [
+        "Theorem 1 (pfr)"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [],
+      "external_refs": [
+        "[EXTERNAL: ruzsa-sumsets-survey, Conjecture 2.2.3, and green-pfr-note; equivalence and proof context at source line 210]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 0
+    },
+    {
+      "type": "COROLLARY",
+      "label": "Corollary partial-additivity",
+      "statement": "There is a constant $C_4$ with the following property. Suppose that $f : \\F_2^m \\to \\F_2^n$ is a function such that, if $x, y$ are selected uniformly at random from $\\F_2^m$, $\\P(f(x + y) = f(x) + f(y)) \\geq 1/K$. Then there is a homomorphism $g \\colon \\F_2^m \\to \\F_2^n$ such that $\\P(f(x) = g(x)) \\gg K^{-C_4}$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "212–214"
+      },
+      "dependencies": [
+        "Theorem 1 (pfr)"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [],
+      "external_refs": [
+        "[EXTERNAL: samorodnitsky, Theorem 4.1; source line 216]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 0
+    },
+    {
+      "type": "COROLLARY",
+      "label": "Corollary u3-inverse",
+      "statement": "There is a constant $C_5$ with the following property. Let $f \\colon \\F_2^n \\to \\C$ be a $1$-bounded function such that $\\|f\\|_{U^3(\\F_2^n)} \\geq 1/K$. Then there exists a quadratic polynomial $P \\colon \\F_2^n \\to \\F_2$ such that \\[ |\\frac{1}{2^n} \\sum_{x \\in \\F_2^n} f(x) (-1)^{P(x)}| \\gg K^{-C_5}.\\]",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "220–222"
+      },
+      "dependencies": [
+        "Theorem 1 (pfr)"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [],
+      "external_refs": [
+        "[EXTERNAL: gt-equiv, lovett, samorodnitsky; source line 218]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 0
+    },
+    {
+      "type": "THEOREM",
+      "label": "Theorem th13",
+      "statement": "Let $A$ be a finite subset of $\\Z^D$ for some $D$, and suppose that $|A+A| \\leq K|A|$. Then there is some set $A' \\subseteq A$, $|A'| \\geq K^{-C_1/2} |A|$, with $\\dim A' \\leq C_2 \\log K$, for some absolute\\footnote{If one traces through the arguments in~\\cite{gmt} (dropping all terms involving the exponent $1-1/C_{\\mathrm{PFR}}$, and using the constant $C=11$ from \\Cref{pfr-entropy} below), one finds that one can take $C_1 = 20C = 220$ and $C_2 = \\frac{40}{\\log 2}$. The reason we have stated \\Cref{th13} with a $C_1/2$ in the exponent is so that the constants $C_1, C_2$ here are the same as the ones in~\\cite{gmt}.} constants $C_1,C_2>0$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "198–199"
+      },
+      "dependencies": [
+        "Theorem 1 (pfr)"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Corollary Mudgal (auto, §1)"
+      ],
+      "external_refs": [
+        "[EXTERNAL: gmt, Theorem 1.11; implication from pfr-entropy (or pfr) stated at source line 196]"
+      ],
+      "shared_node": false,
+      "auto_labeled": false,
+      "in_degree": 1,
+      "out_degree": 1
+    },
+    {
+      "type": "LEMMA",
+      "label": "Lemma entropy-growth (auto, Appendix A)",
+      "statement": "Suppose that $X, Y, Z$ are independent random variables taking values in an abelian group. Then\n\\[\n  \\ent{X + Y + Z} - \\ent{X + Y} \\leq \\ent{Y+Z} - \\ent{Y}.\n\\]",
+      "location": {
+        "section": "§A",
+        "page": "[UNKNOWN]",
+        "source_lines": "1072–1077"
+      },
+      "dependencies": [],
+      "uncertain_dependencies": [],
+      "cited_by": [
+        "Lemma first-useful"
+      ],
+      "external_refs": [
+        "[EXTERNAL: madiman, Theorem I, and kv, Proposition 1.3; source lines 1070 and 689–693]"
+      ],
+      "shared_node": false,
+      "auto_labeled": true,
+      "in_degree": 0,
+      "out_degree": 1
+    },
+    {
+      "type": "COROLLARY",
+      "label": "Corollary Mudgal (auto, §1)",
+      "statement": "Let $A \\subset \\R$ be a finite set with at least two elements. Then either then $m$-fold sumset $mA$ or the $m$-fold product set $A^{(m)}$ has cardinality at least $|A|^{f(m)}$, where $f(m) \\rightarrow \\infty$ as $m \\rightarrow \\infty$.",
+      "location": {
+        "section": "§1",
+        "page": "[UNKNOWN]",
+        "source_lines": "233–235"
+      },
+      "dependencies": [
+        "Theorem th13"
+      ],
+      "uncertain_dependencies": [],
+      "cited_by": [],
+      "external_refs": [
+        "[EXTERNAL: mudgal, Theorem 6.2; source line 231 explicitly calls this a special case and an application of th13]"
+      ],
+      "shared_node": false,
+      "auto_labeled": true,
+      "in_degree": 1,
+      "out_degree": 0
+    }
+  ],
+  "proof_framework": {
+    "center_theorem": "Theorem pfr-entropy",
+    "theorem_relation_map": "Confirmed prerequisites -> dependent result: entropy-growth -> first-useful; cond-dist-fact -> first-useful and lem:abstract; first-useful -> second-useful; lem-bsg -> lem:abstract; projections-1 -> cor-fibre; cor-fibre, first-useful, second-useful, lem:abstract -> de-prop; de-prop and lem:100pc -> pfr-entropy -> pfr -> th13 -> Mudgal. External references are separate. This is a partial index.",
+    "dependency_tree": "",
+    "proof_strategies": [],
+    "timeline": [],
+    "strategy_summary": "本文的核心策略是将组合形式的 PFR 猜想转化为熵形式的等价表述，然后通过极小化一个含惩罚项的 tau 泛函来证明熵形式 PFR。关键在于证明 Proposition de-prop：若两个随机变量的 Ruzsa 熵距离为正，则可构造新的变量对使 tau 泛函严格递减。证明采用反证法，测试四种构造（和与纤维），并利用特征 2 的特殊性质在终局中通过 Balog-Szemerédi-Gowers 引理导出矛盾。"
+  },
+  "completeness_check": {
+    "dependency_integrity": [
+      "Confirmed edges only: prerequisite -> dependent result. cited_by is the reverse of dependencies; in_degree counts recorded prerequisites and out_degree counts recorded direct dependents. Uncertain and external references are excluded."
+    ],
+    "self_containment": "[NOT ASSESSED]",
+    "external_deps": [
+      "[EXTERNAL: tao-vu, Lemma 2.14 (Ruzsa covering lemma), used at source line 1155]",
+      "[EXTERNAL: tao-entropy Theorem 1.11(i)]",
+      "[EXTERNAL: gmt, Proposition 1.4; source line 559 identifies the antecedent, and the proof is reproduced with an explicit error term]",
+      "[EXTERNAL: tao-entropy, Lemma 3.3 is a closely related antecedent; source line 1091 explicitly says the local lemma has better constants and a simpler proof]",
+      "[EXTERNAL: ruzsa-sumsets-survey, Conjecture 2.2.3, and green-pfr-note; equivalence and proof context at source line 210]",
+      "[EXTERNAL: samorodnitsky, Theorem 4.1; source line 216]",
+      "[EXTERNAL: gt-equiv, lovett, samorodnitsky; source line 218]",
+      "[EXTERNAL: gmt, Theorem 1.11; implication from pfr-entropy (or pfr) stated at source line 196]",
+      "[EXTERNAL: madiman, Theorem I, and kv, Proposition 1.3; source lines 1070 and 689–693]",
+      "[EXTERNAL: mudgal, Theorem 6.2; source line 231 explicitly calls this a special case and an application of th13]"
+    ],
+    "isolated_results": [],
+    "circular_deps": [],
+    "backquery_results": [],
+    "summary": "Local-source check of 17 selected entities, their stated hypotheses and recorded dependency directions. This is not a complete extraction or an independent proof check. External works were located in the local bibliography and citation context; their theorem texts were not independently checked. Definitions and several entropy facts remain outside this graph; source-level possible typos are recorded in source-checks.md."
+  },
+  "uncertain_log": [
+    {
+      "location": "paper/pfr2-submit.tex:1127 (bsg-25)",
+      "reason": "Possible source typo: entropy subadditivity supports H(A_2,B_1) <= H(A)+H(B), but the source prints a minus sign. See source-checks.md for a local mathematical derivation; source text unchanged.",
+      "severity": "MEDIUM"
+    },
+    {
+      "location": "example coverage",
+      "reason": "Partial extraction. Printed page numbers were not verified from a compiled PDF, so source line ranges are provided and page is UNKNOWN. External theorem statements and inherited publication metadata were not checked.",
+      "severity": "LOW"
+    }
+  ],
+  "merge_status": "partial: 17 selected entities checked against local source; not a full-paper extraction",
+  "user_notes": "2026-10-22 source check: source statements are quoted in TeX with original notation; source context and source_lines record scoped assumptions. See source-checks.md. Existing 2026-05-15 Markdown notes and graphs have not been regenerated.",
+  "user_edits": {}
+}

@@ -1,0 +1,68 @@
+nbformat: The Jupyter Notebook format
+
+Description
+
+The Jupyter Notebook format
+
+License
+
+BSD 3-Clause License
+
+Upstream Contact
+
+https://pypi.org/project/nbformat/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+fastjsonschema: Fastest Python implementation of JSON schema
+
+-
+jsonschema: Python implementation of JSON Schema
+
+-
+jupyter_core: Jupyter core package
+
+-
+traitlets: Traitlets Python configuration system
+
+Version Information
+
+package-version.txt:
+
+5.10.4
+
+version_requirements.txt:
+
+nbformat >=5.0.7
+
+Equivalent System Packages
+
+conda-forge
+$ conda install nbformat
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-nbformat
+
+Gentoo Linux
+$ sudo emerge dev-python/nbformat
+
+openSUSE
+$ sudo zypper install jupyter-nbformat
+
+Void Linux
+$ sudo xbps-install python3-jupyter_nbformat
+
+See https://repology.org/project/nbformat/versions, https://repology.org/project/python:nbformat/versions, https://repology.org/project/jupyter-nbformat/versions, https://repology.org/project/python:jupyter-nbformat/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

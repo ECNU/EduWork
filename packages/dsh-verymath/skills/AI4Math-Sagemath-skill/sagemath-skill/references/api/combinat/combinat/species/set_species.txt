@@ -1,0 +1,67 @@
+Set species
+
+class sage.combinat.species.set_species.SetSpecies(min=None, max=None, weight=None)
+Bases: GenericCombinatorialSpecies, UniqueRepresentation
+
+Return the species of sets.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = species.SetSpecies()
+>>> E.structures([Integer(1),Integer(2),Integer(3)]).list()
+[{1, 2, 3}]
+>>> E.isotype_generating_series()[Integer(0):Integer(4)]
+[1, 1, 1, 1]
+
+>>> S = species.SetSpecies()
+>>> c = S.generating_series()[Integer(0):Integer(3)]
+>>> S._check()
+True
+>>> S == loads(dumps(S))
+True
+
+class sage.combinat.species.set_species.SetSpeciesStructure(parent, labels, list)
+Bases: GenericSpeciesStructure
+
+automorphism_group()
+Return the group of permutations whose action on this set leave it fixed. For the species of sets, there is only one isomorphism class, so every permutation is in its automorphism group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = species.SetSpecies()
+>>> a = F.structures(["a", "b", "c"]).random_element(); a
+{'a', 'b', 'c'}
+>>> a.automorphism_group()                                                # needs sage.groups
+Symmetric group of order 3! as a permutation group
+
+canonical_label()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = species.SetSpecies()
+>>> a = S.structures(["a","b","c"]).random_element(); a
+{'a', 'b', 'c'}
+>>> a.canonical_label()
+{'a', 'b', 'c'}
+
+transport(perm)
+Return the transport of this set along the permutation perm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = species.SetSpecies()
+>>> a = F.structures(["a", "b", "c"]).random_element(); a
+{'a', 'b', 'c'}
+>>> p = PermutationGroupElement((Integer(1),Integer(2)))                                    # needs sage.groups
+>>> a.transport(p)                                                        # needs sage.groups
+{'a', 'b', 'c'}
+
+sage.combinat.species.set_species.SetSpecies_class
+alias of SetSpecies

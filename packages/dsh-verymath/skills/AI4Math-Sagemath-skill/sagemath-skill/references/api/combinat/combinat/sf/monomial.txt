@@ -1,0 +1,287 @@
+Monomial symmetric functions
+
+class sage.combinat.sf.monomial.SymmetricFunctionAlgebra_monomial(Sym)
+Bases: SymmetricFunctionAlgebra_classical
+
+A class for methods related to monomial symmetric functions.
+
+INPUT:
+
+-
+self – a monomial symmetric function basis
+
+-
+Sym – an instance of the ring of the symmetric functions
+
+class Element
+Bases: Element
+
+expand(n, alphabet='x')
+Expand the symmetric function self as a symmetric polynomial in n variables.
+
+INPUT:
+
+-
+n – nonnegative integer
+
+-
+alphabet – (default: 'x') a variable for the expansion
+
+OUTPUT:
+
+A monomial expansion of self in the \(n\) variables labelled by alphabet.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()
+>>> m([Integer(2),Integer(1)]).expand(Integer(3))
+x0^2*x1 + x0*x1^2 + x0^2*x2 + x1^2*x2 + x0*x2^2 + x1*x2^2
+>>> m([Integer(1),Integer(1),Integer(1)]).expand(Integer(2))
+0
+>>> m([Integer(2),Integer(1)]).expand(Integer(3),alphabet='z')
+z0^2*z1 + z0*z1^2 + z0^2*z2 + z1^2*z2 + z0*z2^2 + z1*z2^2
+>>> m([Integer(2),Integer(1)]).expand(Integer(3),alphabet='x,y,z')
+x^2*y + x*y^2 + x^2*z + y^2*z + x*z^2 + y*z^2
+>>> m([Integer(1)]).expand(Integer(0))
+0
+>>> (Integer(3)*m([])).expand(Integer(0))
+3
+
+exponential_specialization(t=None, q=1)
+Return the exponential specialization of a symmetric function (when \(q = 1\)), or the \(q\)-exponential specialization (when \(q \neq 1\)).
+
+The exponential specialization\(ex\) at \(t\) is a \(K\)-algebra homomorphism from the \(K\)-algebra of symmetric functions to another \(K\)-algebra \(R\). It is defined whenever the base ring \(K\) is a \(\QQ\)-algebra and \(t\) is an element of \(R\). The easiest way to define it is by specifying its values on the powersum symmetric functions to be \(p_1 = t\) and \(p_n = 0\) for \(n > 1\). Equivalently, on the homogeneous functions it is given by \(ex(h_n) = t^n / n!\); see Proposition 7.8.4 of [EnumComb2].
+
+By analogy, the \(q\)-exponential specialization is a \(K\)-algebra homomorphism from the \(K\)-algebra of symmetric functions to another \(K\)-algebra \(R\) that depends on two elements \(t\) and \(q\) of \(R\) for which the elements \(1 - q^i\) for all positive integers \(i\) are invertible. It can be defined by specifying its values on the complete homogeneous symmetric functions to be
+
+\[ex_q(h_n) = t^n / [n]_q!,\]
+where \([n]_q!\) is the \(q\)-factorial. Equivalently, for \(q \neq 1\) and a homogeneous symmetric function \(f\) of degree \(n\), we have
+
+\[ex_q(f) = (1-q)^n t^n ps_q(f),\]
+where \(ps_q(f)\) is the stable principal specialization of \(f\) (see principal_specialization()). (See (7.29) in [EnumComb2].)
+
+The limit of \(ex_q\) as \(q \to 1\) is \(ex\).
+
+INPUT:
+
+-
+t – (default: None) the value to use for \(t\); the default is to create a ring of polynomials in t
+
+-
+q – (default: \(1\)) the value to use for \(q\); if q is None, then a ring (or fraction field) of polynomials in q is created
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()
+>>> (m[Integer(3)]+m[Integer(2),Integer(1)]+m[Integer(1),Integer(1),Integer(1)]).exponential_specialization()
+1/6*t^3
+
+>>> x = Integer(5)*m[Integer(1),Integer(1),Integer(1)] + Integer(3)*m[Integer(2),Integer(1)] + Integer(1)
+>>> x.exponential_specialization()
+5/6*t^3 + 1
+
+We also support the \(q\)-exponential_specialization:
+
+Python
+>>> from sage.all import *
+>>> factor(m[Integer(3)].exponential_specialization(q=var("q"), t=var("t")))   # needs sage.symbolic
+(q - 1)^2*t^3/(q^2 + q + 1)
+
+principal_specialization(n=+Infinity, q=None)
+Return the principal specialization of a symmetric function.
+
+The principal specialization of order \(n\) at \(q\) is the ring homomorphism \(ps_{n,q}\) from the ring of symmetric functions to another commutative ring \(R\) given by \(x_i \mapsto q^{i-1}\) for \(i \in \{1,\dots,n\}\) and \(x_i \mapsto 0\) for \(i > n\). Here, \(q\) is a given element of \(R\), and we assume that the variables of our symmetric functions are \(x_1, x_2, x_3, \ldots\). (To be more precise, \(ps_{n,q}\) is a \(K\)-algebra homomorphism, where \(K\) is the base ring.) See Section 7.8 of [EnumComb2].
+
+The stable principal specialization at \(q\) is the ring homomorphism \(ps_q\) from the ring of symmetric functions to another commutative ring \(R\) given by \(x_i \mapsto q^{i-1}\) for all \(i\). This is well-defined only if the resulting infinite sums converge; thus, in particular, setting \(q = 1\) in the stable principal specialization is an invalid operation.
+
+INPUT:
+
+-
+n – (default: infinity) a nonnegative integer or infinity, specifying whether to compute the principal specialization of order n or the stable principal specialization.
+
+-
+q – (default: None) the value to use for \(q\); the default is to create a ring of polynomials in q (or a field of rational functions in q) over the given coefficient ring.
+
+For q=1 and finite n we use the formula from Proposition 7.8.3 of [EnumComb2]:
+
+\[ps_{n,1}(m_\lambda) = \binom{n}{\ell(\lambda)} \binom{\ell(\lambda)}{m_1(\lambda), m_2(\lambda),\dots},\]
+where \(\ell(\lambda)\) denotes the length of \(\lambda\).
+
+In all other cases, we convert to complete homogeneous symmetric functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()
+>>> x = m[Integer(3),Integer(1)]
+>>> x.principal_specialization(Integer(3))
+q^7 + q^6 + q^5 + q^3 + q^2 + q
+
+>>> x = Integer(5)*m[Integer(2)] + Integer(3)*m[Integer(1)] + Integer(1)
+>>> x.principal_specialization(Integer(3), q=var("q"))                         # needs sage.symbolic
+-10*(q^3 - 1)*q/(q - 1) + 5*(q^3 - 1)^2/(q - 1)^2 + 3*(q^3 - 1)/(q - 1) + 1
+
+antipode_by_coercion(element)
+The antipode of element via coercion to and from the power-sum basis or the Schur basis (depending on whether the power sums really form a basis over the given ground ring).
+
+INPUT:
+
+-
+element – element in a basis of the ring of symmetric functions
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(QQ)
+>>> m = Sym.monomial()
+>>> m[Integer(3),Integer(2)].antipode()
+m[3, 2] + 2*m[5]
+>>> m.antipode_by_coercion(m[Integer(3),Integer(2)])
+m[3, 2] + 2*m[5]
+
+>>> Sym = SymmetricFunctions(ZZ)
+>>> m = Sym.monomial()
+>>> m[Integer(3),Integer(2)].antipode()
+m[3, 2] + 2*m[5]
+>>> m.antipode_by_coercion(m[Integer(3),Integer(2)])
+m[3, 2] + 2*m[5]
+
+Todo
+
+Is there a not too difficult way to get the power-sum computations to work over any ring, not just one with coercion from \(\QQ\)?
+
+from_polynomial(f, check=True)
+Return the symmetric function in the monomial basis corresponding to the polynomial f.
+
+INPUT:
+
+-
+self – a monomial symmetric function basis
+
+-
+f – a polynomial in finitely many variables over the same base ring as self; it is assumed that this polynomial is symmetric
+
+-
+check – boolean (default: True); checks whether the polynomial is indeed symmetric
+
+OUTPUT:
+
+-
+This function converts a symmetric polynomial \(f\) in a polynomial ring in finitely many variables to a symmetric function in the monomial basis of the ring of symmetric functions over the same base ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()
+>>> P = PolynomialRing(QQ, 'x', Integer(3))
+>>> x = P.gens()
+>>> f = x[Integer(0)] + x[Integer(1)] + x[Integer(2)]
+>>> m.from_polynomial(f)
+m[1]
+>>> f = x[Integer(0)]**Integer(2)+x[Integer(1)]**Integer(2)+x[Integer(2)]**Integer(2)
+>>> m.from_polynomial(f)
+m[2]
+>>> f = x[Integer(0)]**Integer(2)+x[Integer(1)]
+>>> m.from_polynomial(f)
+Traceback (most recent call last):
+...
+ValueError: x0^2 + x1 is not a symmetric polynomial
+>>> f = (m[Integer(2),Integer(1)]+m[Integer(1),Integer(1)]).expand(Integer(3))
+>>> m.from_polynomial(f)
+m[1, 1] + m[2, 1]
+>>> f = (Integer(2)*m[Integer(2),Integer(1)]+m[Integer(1),Integer(1)]+Integer(3)*m[Integer(3)]).expand(Integer(3))
+>>> m.from_polynomial(f)
+m[1, 1] + 2*m[2, 1] + 3*m[3]
+
+from_polynomial_exp(p)
+Conversion from polynomial in exponential notation.
+
+INPUT:
+
+-
+self – a monomial symmetric function basis
+
+-
+p – a polynomial over the same base ring as self
+
+OUTPUT:
+
+-
+This returns a symmetric function by mapping each monomial of \(p\) with exponents exp into \(m_\lambda\) where \(\lambda\) is the partition with exponential notation exp.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()
+>>> P = PolynomialRing(QQ,'x',Integer(5))
+>>> x = P.gens()
+
+The exponential notation of the partition \((5,5,5,3,1,1)\) is:
+
+Python
+>>> from sage.all import *
+>>> Partition([Integer(5),Integer(5),Integer(5),Integer(3),Integer(1),Integer(1)]).to_exp()
+[2, 0, 1, 0, 3]
+
+Therefore, the monomial:
+
+Python
+>>> from sage.all import *
+>>> f = x[Integer(0)]**Integer(2) * x[Integer(2)] * x[Integer(4)]**Integer(3)
+
+is mapped to:
+
+Python
+>>> from sage.all import *
+>>> m.from_polynomial_exp(f)
+m[5, 5, 5, 3, 1, 1]
+
+Furthermore, this function is linear:
+
+Python
+>>> from sage.all import *
+>>> f = Integer(3) * x[Integer(3)] + Integer(2) * x[Integer(0)]**Integer(2) * x[Integer(2)] * x[Integer(4)]**Integer(3)
+>>> m.from_polynomial_exp(f)
+3*m[4] + 2*m[5, 5, 5, 3, 1, 1]
+
+See also
+
+Partition(), Partition.to_exp()
+
+product(left, right)
+Return the product of left and right.
+
+-
+left, right – symmetric functions written in the monomial basis self
+
+OUTPUT:
+
+-
+the product of left and right, expanded in the monomial basis, as a dictionary whose keys are partitions and whose values are the coefficients of these partitions (more precisely, their respective monomial symmetric functions) in the product.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(QQ).m()
+>>> a = m([Integer(2),Integer(1)])
+>>> a**Integer(2)
+4*m[2, 2, 1, 1] + 6*m[2, 2, 2] + 2*m[3, 2, 1] + 2*m[3, 3] + 2*m[4, 1, 1] + m[4, 2]
+
+Python
+>>> from sage.all import *
+>>> QQx = QQ['x']; (x,) = QQx._first_ngens(1)
+>>> m = SymmetricFunctions(QQx).m()
+>>> a = m([Integer(2),Integer(1)])+x
+>>> Integer(2)*a # indirect doctest
+2*x*m[] + 2*m[2, 1]
+>>> a**Integer(2)
+x^2*m[] + 2*x*m[2, 1] + 4*m[2, 2, 1, 1] + 6*m[2, 2, 2] + 2*m[3, 2, 1] + 2*m[3, 3] + 2*m[4, 1, 1] + m[4, 2]

@@ -1,0 +1,63 @@
+Hyperelliptic curves (smooth model) over the rationals
+
+AUTHORS:
+
+-
+David Kohel (2006): initial version
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.hyperelliptic_rational_field.HyperellipticCurve_rational_field(projective_model, f, h, genus:Integer, names=['x','y'])
+Bases: HyperellipticCurve_generic
+
+Create a hyperelliptic curve over the rationals.
+
+lseries(prec=53)
+Return the L-series of this hyperelliptic curve of genus 2.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(QQ, 'x')
+>>> C = HyperellipticCurve(x**Integer(2)+x, x**Integer(3)+x**Integer(2)+Integer(1))
+>>> C.lseries()
+PARI L-function associated to Hyperelliptic Curve
+over Rational Field defined by y^2 + (x^3 + x^2 + 1)*y = x^2 + x
+
+matrix_of_frobenius(p, prec=20)
+Compute the matrix of Frobenius on Monsky-Washnitzer cohomology using the \(p\)-adic field with precision prec.
+
+This function is essentially a wrapper function of sage.schemes.hyperelliptic_curves.monsky_washnitzer.matrix_of_frobenius_hyperelliptic().
+
+INPUT:
+
+-
+p (prime integer or pAdic ring / field ) – if p is an integer, constructs a pAdicField with p to compute the matrix of Frobenius, otherwise uses the supplied pAdic ring or field.
+
+-
+prec (optional) – if p is an prime integer, the \(p\)-adic precision of the coefficient ring constructed
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = pAdicField(Integer(5), prec=Integer(3))
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(5) - Integer(2)*x + Integer(3))
+>>> H.matrix_of_frobenius(K)
+[            4*5 + O(5^3)       5 + 2*5^2 + O(5^3) 2 + 3*5 + 2*5^2 + O(5^3)     2 + 5 + 5^2 + O(5^3)]
+[      3*5 + 5^2 + O(5^3)             3*5 + O(5^3)             4*5 + O(5^3)         2 + 5^2 + O(5^3)]
+[    4*5 + 4*5^2 + O(5^3)     3*5 + 2*5^2 + O(5^3)       5 + 3*5^2 + O(5^3)     2*5 + 2*5^2 + O(5^3)]
+[            5^2 + O(5^3)       5 + 4*5^2 + O(5^3)     4*5 + 3*5^2 + O(5^3)             2*5 + O(5^3)]
+
+You can also pass directly a prime \(p\) with to construct a pAdic field with precision prec:
+
+Python
+>>> from sage.all import *
+>>> H.matrix_of_frobenius(Integer(3), prec=Integer(2))
+[        O(3^2)     3 + O(3^2)         O(3^2)         O(3^2)]
+[    3 + O(3^2)         O(3^2)         O(3^2) 2 + 3 + O(3^2)]
+[  2*3 + O(3^2)         O(3^2)         O(3^2)    3^-1 + O(3)]
+[        O(3^2)         O(3^2)     3 + O(3^2)         O(3^2)]

@@ -57,6 +57,58 @@ test('configuration RPC uses the same closed target schema on Host and Client', 
   assert.equal(host.result.schema.safeParse({ opened: false }).success, false)
 })
 
+test('trusted Host authorization snapshot returns verified identity and granted scopes without credentials or RPC exposure', async () => {
+  const state = harness(async () => { throw Error('No network expected') })
+  const scopes = ['openid', 'profile', 'example.application']
+  await state.backend.saveSession(profile, { issuer: profile.oidc.issuer, clientId: profile.oidc.clientId, accessToken: 'synthetic-secret', refreshToken: 'synthetic-refresh', expiresAt: Math.floor(Date.now() / 1000) + 3600, identity: { sub: 'student-1' }, scopes })
+  const snapshot = await state.backend.accountAuthorization(profile.id)
+  assert.deepEqual(Object.keys(snapshot).sort(), ['accountID', 'profileID', 'scopes', 'subject'])
+  assert.equal(snapshot.accountID, (await state.backend.accountIdentity(profile.id)).accountID)
+  assert.equal(snapshot.subject, 'student-1')
+  assert.deepEqual(snapshot.scopes, scopes)
+  snapshot.scopes.push('ungranted')
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, scopes)
+  const { TYPERT } = await import('../src/host/typert.host.js')
+  const { TYPERT_REMOTE } = await import('../src/host/typert.remote-client.js')
+  assert.equal(TYPERT.invocations.some(row => row.method === 'accountAuthorization'), false)
+  assert.equal(TYPERT_REMOTE.descriptors.some(row => row.method === 'accountAuthorization'), false)
+  await state.backend.logout(profile.id)
+  assert.equal(await state.backend.accountAuthorization(profile.id), null)
+})
+
+test('Host UserInfo distinguishes a pairwise subject from the verified application username', async () => {
+  const endpoint = profile.oidc.issuer + '/userinfo'
+  const state = harness(async (url, init) => {
+    assert.equal(url, endpoint)
+    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer synthetic-secret')
+    return Response.json({ sub: 'pairwise-subject', preferred_username: 'school-user', userid: 'school-user' })
+  })
+  state.backend.discovery.set(profile.id, { userInfoEndpoint: endpoint })
+  await state.backend.saveSession(profile, { issuer: profile.oidc.issuer, clientId: profile.oidc.clientId, accessToken: 'synthetic-secret', expiresAt: Math.floor(Date.now() / 1000) + 3600, identity: { sub: 'pairwise-subject' } })
+  const info = await state.backend.accountUserInfo(profile.id)
+  assert.equal(info.subject, 'pairwise-subject'); assert.equal(info.preferredUsername, 'school-user')
+  assert.equal(info.accountID, (await state.backend.accountIdentity(profile.id)).accountID)
+  assert.deepEqual(Object.keys(info).sort(), ['accountID', 'preferredUsername', 'profileID', 'subject'])
+  const { TYPERT } = await import('../src/host/typert.host.js')
+  assert.equal(TYPERT.invocations.some(row => row.method === 'accountUserInfo'), false)
+  await state.backend.logout(profile.id)
+  assert.equal(await state.backend.accountUserInfo(profile.id), null)
+})
+
+test('Host UserInfo rejects a different subject and drops a response after logout', async () => {
+  let deliver, delay = false
+  const state = harness(async () => delay ? new Promise(resolve => { deliver = resolve }) : Response.json({ sub: 'wrong', preferred_username: 'school-user' }))
+  state.backend.discovery.set(profile.id, { userInfoEndpoint: profile.oidc.issuer + '/userinfo' })
+  await state.backend.saveSession(profile, { issuer: profile.oidc.issuer, clientId: profile.oidc.clientId, accessToken: 'synthetic-secret', expiresAt: Math.floor(Date.now() / 1000) + 3600, identity: { sub: 'pairwise-subject' } })
+  await assert.rejects(state.backend.accountUserInfo(profile.id), error => error.code === 'oidc_userinfo_invalid')
+  delay = true
+  const pending = state.backend.accountUserInfo(profile.id)
+  while (!deliver) await new Promise(resolve => setImmediate(resolve))
+  await state.backend.logout(profile.id)
+  deliver(Response.json({ sub: 'pairwise-subject', preferred_username: 'school-user' }))
+  assert.equal(await pending, null)
+})
+
 test('identity-only OIDC completes login and logout without touching personal model credentials', async () => {
   const identityProfile = profile
   const provider = providerFetch()
@@ -188,6 +240,7 @@ function providerFetch(options = {}) {
       const atHash = createHash('sha256').update(accessToken).digest().subarray(0, 16).toString('base64url')
       return Response.json({
         access_token: accessToken, refresh_token: 'refresh-token', token_type: 'Bearer', expires_in: 3600,
+        ...(options.tokenResponse ?? {}),
         id_token: jwt(privateKey, {
           iss: profile.oidc.issuer, aud: options.audience ?? profile.oidc.clientId,
           ...(options.azp === undefined ? {} : { azp: options.azp }), sub: subject, nonce: currentNonce, at_hash: atHash,
@@ -318,3 +371,84 @@ for (const suffix of ['', '&iss=', '&iss=https://wrong.example', '&iss=https://i
     assert.ok(!provider.calls.some(call => call.target.startsWith('https://tokens.example.net/oauth/token')))
   })
 }
+
+async function signInForScopes(state, provider) {
+  const authorization = new URL((await state.backend.begin(profile.id)).authorizationURL)
+  provider.setNonce(authorization.searchParams.get('nonce'))
+  const response = callbackResponse()
+  await state.route().handler({ url: `/oauth/callback?code=x&state=${authorization.searchParams.get('state')}` }, response)
+  return response
+}
+
+for (const scope of ['openid profile offline_access', 'openid']) {
+  test('standard login persists the returned grant across backend restart: ' + scope, async () => {
+    const provider = providerFetch({ tokenResponse: { scope } }), state = harness(provider.fetch)
+    assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+    assert.deepEqual(JSON.parse(state.secrets.get(sessionRef(profile))).scopes, scope.split(' '))
+    const restarted = new WebOidcBackend(state.ctx, new Map([[profile.id, profile]]), {}, { fetch: provider.fetch })
+    assert.deepEqual((await restarted.accountAuthorization(profile.id)).scopes, scope.split(' '))
+  })
+}
+
+test('a fresh omitted scope uses only the scopes sent in that authorization flow', async () => {
+  const provider = providerFetch(), state = harness(provider.fetch)
+  const authorization = new URL((await state.backend.begin(profile.id)).authorizationURL)
+  provider.setNonce(authorization.searchParams.get('nonce'))
+  state.backend.profiles.set(profile.id, normalizeEnterpriseProfile({ ...raw, oidc: { ...raw.oidc, scopes: [...raw.oidc.scopes, 'example.extra'] } }))
+  const response = callbackResponse()
+  await state.route().handler({ url: `/oauth/callback?code=x&state=${authorization.searchParams.get('state')}` }, response)
+  assert.match(response.headers.location, /dsh_oidc=connected/)
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, authorization.searchParams.get('scope').split(' '))
+})
+
+test('standard refresh replaces a narrowed grant and retains it when a later response omits scope', async () => {
+  const options = { tokenResponse: { scope: 'openid profile' } }
+  const provider = providerFetch(options), state = harness(provider.fetch)
+  assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+  options.tokenResponse = { scope: 'openid' }
+  state.backend.now = () => Date.now() + 3600_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, ['openid'])
+  assert.deepEqual(JSON.parse(state.secrets.get(sessionRef(profile))).scopes, ['openid'])
+  options.tokenResponse = {}
+  state.backend.now = () => Date.now() + 7200_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, ['openid'])
+  const refreshes = provider.calls.filter(call => call.init.body?.get('grant_type') === 'refresh_token')
+  assert.equal(refreshes.length, 2)
+  assert.ok(refreshes.every(call => !call.init.body.has('scope')), 'renewal must not request configured or additional scopes')
+})
+
+test('legacy sessions remain usable with unknown scopes until the provider explicitly returns a grant', async () => {
+  const options = { tokenResponse: { scope: 'openid' } }
+  const provider = providerFetch(options), state = harness(provider.fetch)
+  assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+  const saved = JSON.parse(state.secrets.get(sessionRef(profile)))
+  delete saved.scopes
+  state.secrets.set(sessionRef(profile), JSON.stringify(saved))
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, [])
+  options.tokenResponse = {}
+  state.backend.now = () => Date.now() + 3600_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, [])
+  assert.equal(Object.hasOwn(JSON.parse(state.secrets.get(sessionRef(profile))), 'scopes'), false)
+  assert.equal((await state.backend.status(profile.id)).state, 'connected')
+  options.tokenResponse = { scope: 'openid' }
+  state.backend.now = () => Date.now() + 7200_000
+  assert.deepEqual((await state.backend.accountAuthorization(profile.id)).scopes, ['openid'])
+})
+
+test('invalid token scope is rejected before login or refresh can persist it', async t => {
+  for (const scope of [null, ['openid'], '', 'openid\tprofile', 'openid "profile"']) {
+    await t.test(JSON.stringify(scope), async () => {
+      const options = { tokenResponse: { scope } }
+      const provider = providerFetch(options), state = harness(provider.fetch)
+      assert.match((await signInForScopes(state, provider)).headers.location, /oidc_token_invalid/)
+      assert.equal(state.secrets.size, 0)
+      options.tokenResponse = { scope: 'openid profile' }
+      assert.match((await signInForScopes(state, provider)).headers.location, /dsh_oidc=connected/)
+      const before = state.secrets.get(sessionRef(profile))
+      options.tokenResponse = { scope }
+      state.backend.now = () => Date.now() + 3600_000
+      await assert.rejects(state.backend.accountAuthorization(profile.id), error => error.code === 'oidc_refresh_failed')
+      assert.equal(state.secrets.get(sessionRef(profile)), before)
+    })
+  }
+})

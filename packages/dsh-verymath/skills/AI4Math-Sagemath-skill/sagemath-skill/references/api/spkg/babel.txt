@@ -1,0 +1,68 @@
+babel: Internationalization utilities
+
+Description
+
+Internationalization utilities
+
+License
+
+BSD-3-Clause
+
+Upstream Contact
+
+https://pypi.org/project/Babel/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+pytz: Timezone definitions for Python
+
+Version Information
+
+package-version.txt:
+
+2.18.0
+
+version_requirements.txt:
+
+babel >=2.11.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-babel
+
+conda-forge
+$ conda install babel
+
+Debian/Ubuntu
+$ sudo apt-get install python3-babel
+
+Fedora/Redhat/CentOS
+$ sudo dnf install babel
+
+Gentoo Linux
+$ sudo emerge dev-python/Babel
+
+MacPorts
+$ sudo port install py-babel
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-Babel
+
+Void Linux
+$ sudo xbps-install python3-Babel
+
+See https://repology.org/project/python:babel/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

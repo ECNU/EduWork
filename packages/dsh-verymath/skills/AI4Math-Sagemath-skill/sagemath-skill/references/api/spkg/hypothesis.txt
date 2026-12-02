@@ -1,0 +1,66 @@
+hypothesis: A library for property-based testing
+
+Description
+
+A library for property-based testing
+
+License
+
+MPL-2.0
+
+Upstream Contact
+
+https://pypi.org/project/hypothesis/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+attrs: Decorator for Python classes with attributes
+
+-
+sortedcontainers: sorted collections library
+
+Version Information
+
+package-version.txt:
+
+6.151.10
+
+version_requirements.txt:
+
+hypothesis>=6.123.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-hypothesis
+
+Debian/Ubuntu
+$ sudo apt-get install python-hypothesis
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python-hypothesis
+
+FreeBSD
+$ sudo pkg install devel/py-hypothesis
+
+Gentoo Linux
+$ sudo emerge dev-python/hypothesis
+
+openSUSE
+$ sudo zypper install python-hypothesis
+
+Void Linux
+$ sudo xbps-install python3-hypothesis
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

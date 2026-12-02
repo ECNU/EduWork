@@ -1,0 +1,3 @@
+Catalog of all available output container types.
+
+If you define another output type then you must add it to the imports here.

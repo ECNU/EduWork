@@ -1,0 +1,257 @@
+Abstract base class for Sage objects
+
+class sage.structure.sage_object.SageObject
+Bases: object
+
+Base class for all (user-visible) objects in Sage
+
+Every object that can end up being returned to the user should inherit from SageObject.
+
+_ascii_art_()
+Return an ASCII art representation.
+
+To implement multi-line ASCII art output in a derived class you must override this method. Unlike _repr_(), which is sometimes used for the hash key, the output of _ascii_art_() may depend on settings and is allowed to change during runtime.
+
+OUTPUT:
+
+An AsciiArt object, see sage.typeset.ascii_art for details.
+
+EXAMPLES:
+
+You can use the ascii_art() function to get the ASCII art representation of any object in Sage:
+
+Python
+>>> from sage.all import *
+>>> result = ascii_art(integral(exp(x+x**Integer(2))/(x+Integer(1)), x))                     # needs sage.symbolic
+...
+>>> result                                                                # needs sage.symbolic
+  /
+ |
+ |   2
+ |  x  + x
+ | e
+ | ------- dx
+ |  x + 1
+ |
+/
+
+Alternatively, you can use the %display ascii_art/simple magic to switch all output to ASCII art and back:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat
+>>> from sage.repl.interpreter import get_test_shell
+>>> shell = get_test_shell()
+>>> shell.run_cell('tab = StandardTableaux(3)[2]; tab')
+[[1, 2], [3]]
+>>> shell.run_cell('%display ascii_art')
+>>> shell.run_cell('tab')
+1  2
+3
+>>> shell.run_cell('Tableaux.options(ascii_art="table", convention="French")')
+>>> shell.run_cell('tab')
++---+
+| 3 |
++---+---+
+| 1 | 2 |
++---+---+
+>>> shell.run_cell('%display plain')
+>>> shell.run_cell('Tableaux.options._reset()')
+>>> shell.quit()
+
+_cache_key()
+Return a hashable key which identifies this objects for caching. The output must be hashable itself, or a tuple of objects which are hashable or define a _cache_key.
+
+This method will only be called if the object itself is not hashable.
+
+Some immutable objects (such as \(p\)-adic numbers) cannot implement a reasonable hash function because their == operator has been modified to return True for objects which might behave differently in some computations:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> K = Qq(Integer(9), names=('a',)); (a,) = K._first_ngens(1)
+>>> b = a + O(Integer(3))
+>>> c = a + Integer(3)
+>>> b
+a + O(3)
+>>> c
+a + 3 + O(3^20)
+>>> b == c
+True
+>>> b == a
+True
+>>> c == a
+False
+
+If such objects defined a non-trivial hash function, this would break caching in many places. However, such objects should still be usable in caches. This can be achieved by defining an appropriate _cache_key:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.padics
+>>> hash(b)
+Traceback (most recent call last):
+...
+TypeError: unhashable type: 'sage.rings.padics.qadic_flint_CR.qAdicCappedRelativeElement'
+>>> @cached_method
+... def f(x): return x==a
+>>> f(b)
+True
+>>> f(c)  # if b and c were hashable, this would return True
+False
+>>> b._cache_key()
+(..., ((0, 1),), 0, 1)
+>>> c._cache_key()
+(..., ((0, 1), (1,)), 0, 20)
+
+An implementation must make sure that for elements a and b, if a!=b, then also a._cache_key()!=b._cache_key(). In practice this means that the _cache_key should always include the parent as its first argument:
+
+Python
+>>> from sage.all import *
+>>> S = Qq(Integer(4), names=('a',)); (a,) = S._first_ngens(1)# needs sage.rings.padics
+>>> d = a + O(Integer(2))                                                          # needs sage.rings.padics
+>>> b._cache_key() == d._cache_key()  # this would be True if the parents were not included               # needs sage.rings.padics
+False
+
+category()
+
+dump(filename, compress=True)
+Same as self.save(filename, compress)
+
+dumps(compress=True)
+Dump self to a string s, which can later be reconstituted as self using loads(s).
+
+There is an optional boolean argument compress which defaults to True.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.persist import comp
+>>> O = SageObject()
+>>> p_comp = O.dumps()
+>>> p_uncomp = O.dumps(compress=False)
+>>> comp.decompress(p_comp) == p_uncomp
+True
+>>> import pickletools
+>>> pickletools.dis(p_uncomp)
+    0: \x80 PROTO      2
+    2: c    GLOBAL     'sage.structure.sage_object SageObject'
+   41: q    BINPUT     ...
+   43: )    EMPTY_TUPLE
+   44: \x81 NEWOBJ
+   45: q    BINPUT     ...
+   47: .    STOP
+highest protocol among opcodes = 2
+
+get_custom_name()
+Return the custom name of this object, or None if it is not renamed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> P.get_custom_name() is None
+True
+>>> P.rename('A polynomial ring')
+>>> P.get_custom_name()
+'A polynomial ring'
+>>> P.reset_name()
+>>> P.get_custom_name() is None
+True
+
+parent()
+Return the type of self to support the coercion framework.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = log(sqrt(Integer(2)) - Integer(1)) + log(sqrt(Integer(2)) + Integer(1)); t                            # needs sage.symbolic
+log(sqrt(2) + 1) + log(sqrt(2) - 1)
+>>> u = t.maxima_methods()                                                # needs sage.symbolic
+>>> u.parent()                                                            # needs sage.symbolic
+<class 'sage.symbolic.maxima_wrapper.MaximaWrapper'>
+
+rename(x=None)
+Change self so it prints as x, where x is a string.
+
+If x is None, the existing custom name is removed.
+
+Note
+
+This is only supported for Python classes that derive from SageObject.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = PolynomialRing(QQ, 'x', sparse=True).gen()
+>>> g = x**Integer(3) + x - Integer(5)
+>>> g
+x^3 + x - 5
+>>> g.rename('a polynomial')
+>>> g
+a polynomial
+>>> g + x
+x^3 + 2*x - 5
+>>> h = g**Integer(100)
+>>> str(h)[:Integer(20)]
+'x^300 + 100*x^298 - '
+>>> h.rename('x^300 + ...')
+>>> h
+x^300 + ...
+>>> g.rename(None)
+>>> g
+x^3 + x - 5
+
+Real numbers are not Python classes, so rename is not supported:
+
+Python
+>>> from sage.all import *
+>>> a = RealNumber('3.14')
+>>> type(a)                                                               # needs sage.rings.real_mpfr
+<... 'sage.rings.real_mpfr.RealLiteral'>
+>>> a.rename('pi')                                                        # needs sage.rings.real_mpfr
+Traceback (most recent call last):
+...
+NotImplementedError: object does not support renaming: 3.14000000000000
+
+Note
+
+The reason C-extension types are not supported by default is if they were then every single one would have to carry around an extra attribute, which would be slower and waste a lot of memory.
+
+To support them for a specific class, add a cdef public _SageObject__custom_name attribute.
+
+reset_name()
+Remove the custom name of an object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> P
+Univariate Polynomial Ring in x over Rational Field
+>>> P.rename('A polynomial ring')
+>>> P
+A polynomial ring
+>>> P.reset_name()
+>>> P
+Univariate Polynomial Ring in x over Rational Field
+
+save(filename=None, compress=True)
+Save self to the given filename.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> x = SR.var("x")
+>>> f = x**Integer(3) + Integer(5)
+>>> from tempfile import NamedTemporaryFile
+>>> with NamedTemporaryFile(suffix='.sobj') as t:
+...     f.save(t.name)
+...     load(t.name)
+x^3 + 5

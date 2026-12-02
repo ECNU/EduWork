@@ -40,6 +40,7 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 | [选段批注](packages/dsh-annotation/README.md) | 选中回复片段添加批注，保留来源编号，多条一起发送；复用 DSH 的输入框与草稿。 |
 | [侧边聊天](packages/dsh-side-chat/README.md) | 从消息或选区开启侧聊，带着历史快照继续提问；与主会话分别进行，关闭后归档。可与批注插件联动。 |
 | [决策工具](packages/dsh-decision/README.md) | 通过 SystemOne 服务按标签分类、判断条件概率或按量表评分，配套决策技能；配置服务地址、模型和认证后启用。 |
+| [VeryMath 数学科研](packages/dsh-verymath/README.md) | 按需选择官方数学工作流程，检查环境、维护术语库和查看论文依赖图。默认关闭，在插件页启用后可逐项选择技能。 |
 | [文献检索](packages/dsh-literature/README.md) | 检索 DBLP、arXiv 文献，获取 BibTeX 与可用全文，把研究资料接入后续任务。 |
 | [本地记忆](packages/dsh-memory/README.md) | 管理本地记忆、检索历史对话，让后续任务接得上已有背景。记忆在本机管理。 |
 | [邮件助手](packages/dsh-mail/README.md) | 通过 IMAP 查信、经授权用 SMTP 发信。可在设置中开启新邮件提醒，查看发件人、主题和正文片段，不改变邮件已读状态。 |
@@ -47,6 +48,8 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 | [桌面宠物](packages/dsh-desktop-pet/README.md) | 让桌宠提示任务状态和插件通知，例如新邮件。在设置中开启桌宠、选择形象；邮件提醒在邮件助手中单独开启。 |
 | [外部智能体](packages/dsh-external-agents/README.md) | 连接本机 Codex、Cursor 或其他 ACP 智能体，在对话中委派任务。默认关闭，可在插件页启用并配置连接。 |
 | [远程访问](packages/dsh-remote-access/README.md) | 通过中继配对手机或另一台电脑，在浏览器里继续本机会话、处理审批。公版需先配置并测试中继；机构发行版可预设中继和账号登录。 |
+| [消息编辑](packages/dsh-message-edit/README.md) | 编辑已发送的消息并从这一轮继续，原会话保留在归档中。默认启用，可在插件页关闭。 |
+| [自动审批](packages/dsh-auto-approval/README.md) | 在指定权限模式下审查命令与文件工具的越界申请，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。 |
 <!-- END GENERATED PLUGINS -->
 
 插件也以独立 npm 包维护，可按各自兼容范围供其他 DSH 应用复用。外部模型、邮箱和媒体服务需自行配置；公版不附带模型额度或私人凭据。

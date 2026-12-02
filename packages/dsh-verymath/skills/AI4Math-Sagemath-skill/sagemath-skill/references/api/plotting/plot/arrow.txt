@@ -1,0 +1,233 @@
+Arrows
+
+class sage.plot.arrow.Arrow(xtail, ytail, xhead, yhead, options)
+Bases: GraphicPrimitive
+
+Primitive class that initializes the (line) arrow graphics type.
+
+EXAMPLES:
+
+We create an arrow graphics object, then take the 0th entry in it to get the actual Arrow graphics primitive:
+
+Python
+>>> from sage.all import *
+>>> P = arrow((Integer(0),Integer(1)), (Integer(2),Integer(3)))[Integer(0)]
+>>> type(P)
+<class 'sage.plot.arrow.Arrow'>
+>>> P
+Arrow from (0.0,1.0) to (2.0,3.0)
+
+get_minmax_data()
+Return a bounding box for this arrow.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> d = arrow((Integer(1),Integer(1)), (Integer(5),Integer(5))).get_minmax_data()
+>>> d['xmin']
+1.0
+>>> d['xmax']
+5.0
+
+plot3d(ztail=0, zhead=0, **kwds)
+Take 2D plot and places it in 3D.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = arrow((Integer(0),Integer(0)),(Integer(1),Integer(1)))[Integer(0)].plot3d()
+>>> A.jmol_repr(A.testing_render_params())[Integer(0)]
+'draw line_1 diameter 2 arrow {0.0 0.0 0.0}  {1.0 1.0 0.0} '
+
+Note that we had to index the arrow to get the Arrow graphics primitive. We can also change the height via the Graphics.plot3d() method, but only as a whole:
+
+Python
+>>> from sage.all import *
+>>> A = arrow((Integer(0),Integer(0)),(Integer(1),Integer(1))).plot3d(Integer(3))
+>>> A.jmol_repr(A.testing_render_params())[Integer(0)][Integer(0)]
+'draw line_1 diameter 2 arrow {0.0 0.0 3.0}  {1.0 1.0 3.0} '
+
+Optional arguments place both the head and tail outside the \(xy\)-plane, but at different heights. This must be done on the graphics primitive obtained by indexing:
+
+Python
+>>> from sage.all import *
+>>> A=arrow((Integer(0),Integer(0)),(Integer(1),Integer(1)))[Integer(0)].plot3d(Integer(3),Integer(4))
+>>> A.jmol_repr(A.testing_render_params())[Integer(0)]
+'draw line_1 diameter 2 arrow {0.0 0.0 3.0}  {1.0 1.0 4.0} '
+
+class sage.plot.arrow.CurveArrow(path, options)
+Bases: GraphicPrimitive
+
+Return an arrow graphics primitive along the provided path (bezier curve).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.plot.arrow import CurveArrow
+>>> b = CurveArrow(path=[[(Integer(0),Integer(0)),(RealNumber('.5'),RealNumber('.5')),(Integer(1),Integer(0))],[(RealNumber('.5'),Integer(1)),(Integer(0),Integer(0))]],
+...                options={})
+>>> b
+CurveArrow from (0, 0) to (0, 0)
+
+get_minmax_data()
+Return a dictionary with the bounding box data.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import numpy  # to ensure numpy 2.0 compatibility
+>>> if int(numpy.version.short_version[Integer(0)]) > Integer(1):
+...     _ = numpy.set_printoptions(legacy="1.25")
+>>> from sage.plot.arrow import CurveArrow
+>>> b = CurveArrow(path=[[(Integer(0),Integer(0)),(RealNumber('.5'),RealNumber('.5')),(Integer(1),Integer(0))],[(RealNumber('.5'),Integer(1)),(Integer(0),Integer(0))]],
+...                options={})
+>>> d = b.get_minmax_data()
+>>> d['xmin']
+0.0
+>>> d['xmax']
+1.0
+
+sage.plot.arrow.arrow(tailpoint=None, headpoint=None, **kwds)
+Return either a 2-dimensional or 3-dimensional arrow depending on value of points.
+
+For information regarding additional arguments, see either arrow2d? or arrow3d?.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> arrow((Integer(0),Integer(0)), (Integer(1),Integer(1)))
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> arrow((Integer(0),Integer(0),Integer(1)), (Integer(1),Integer(1),Integer(1)))
+Graphics3d Object
+
+sage.plot.arrow.arrow2d(tailpoint=None, headpoint=None, path=None, width=2, rgbcolor=(0,0,1), zorder=2, head=1, linestyle='solid', legend_label=None, legend_color=None, **options)
+If tailpoint and headpoint are provided, returns an arrow from (xtail, ytail) to (xhead, yhead). If tailpoint or headpoint is None and path is not None, returns an arrow along the path. (See further info on paths in bezier_path).
+
+INPUT:
+
+-
+tailpoint – the starting point of the arrow
+
+-
+headpoint – where the arrow is pointing to
+
+-
+path – the list of points and control points (see bezier_path for detail) that the arrow will follow from source to destination
+
+-
+head – 0, 1 or 2, whether to draw the head at the start (0), end (1) or both (2) of the path (using 0 will swap headpoint and tailpoint). This is ignored in 3D plotting.
+
+-
+linestyle – (default: 'solid') the style of the line, which is one of 'dashed', 'dotted', 'solid', 'dashdot', or '--', ':', '-', '-.', respectively
+
+-
+width – (default: 2) the width of the arrow shaft, in points
+
+-
+color – (default: (0,0,1)) the color of the arrow (as an RGB tuple or a string)
+
+-
+hue – the color of the arrow (as a number)
+
+-
+arrowsize – the size of the arrowhead
+
+-
+arrowshorten – the length in points to shorten the arrow (ignored if using path parameter)
+
+-
+legend_label – the label for this item in the legend
+
+-
+legend_color – the color for the legend label
+
+-
+zorder – the layer level to draw the arrow– note that this is ignored in 3D plotting
+
+EXAMPLES:
+
+A straight, blue arrow:
+
+Python
+>>> from sage.all import *
+>>> arrow2d((Integer(1),Integer(1)), (Integer(3),Integer(3)))
+Graphics object consisting of 1 graphics primitive
+
+Make a red arrow:
+
+Python
+>>> from sage.all import *
+>>> arrow2d((-Integer(1),-Integer(1)), (Integer(2),Integer(3)), color=(Integer(1),Integer(0),Integer(0)))
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> arrow2d((-Integer(1),-Integer(1)), (Integer(2),Integer(3)), color='red')
+Graphics object consisting of 1 graphics primitive
+
+You can change the width of an arrow:
+
+Python
+>>> from sage.all import *
+>>> arrow2d((Integer(1),Integer(1)), (Integer(3),Integer(3)), width=Integer(5), arrowsize=Integer(15))
+Graphics object consisting of 1 graphics primitive
+
+Use a dashed line instead of a solid one for the arrow:
+
+Python
+>>> from sage.all import *
+>>> arrow2d((Integer(1),Integer(1)), (Integer(3),Integer(3)), linestyle='dashed')
+Graphics object consisting of 1 graphics primitive
+>>> arrow2d((Integer(1),Integer(1)), (Integer(3),Integer(3)), linestyle='--')
+Graphics object consisting of 1 graphics primitive
+
+A pretty circle of arrows:
+
+Python
+>>> from sage.all import *
+>>> sum(arrow2d((Integer(0),Integer(0)), (cos(x),sin(x)), hue=x/(Integer(2)*pi))                         # needs sage.symbolic
+...     for x in (ellipsis_range(Integer(0),Ellipsis,Integer(2)*pi, step=RealNumber('0.1'))))
+Graphics object consisting of 63 graphics primitives
+
+If we want to draw the arrow between objects, for example, the boundaries of two lines, we can use the arrowshorten option to make the arrow shorter by a certain number of points:
+
+Python
+>>> from sage.all import *
+>>> L1 = line([(Integer(0),Integer(0)), (Integer(1),Integer(0))], thickness=Integer(10))
+>>> L2 = line([(Integer(0),Integer(1)), (Integer(1),Integer(1))], thickness=Integer(10))
+>>> A = arrow2d((RealNumber('0.5'),Integer(0)), (RealNumber('0.5'),Integer(1)), arrowshorten=Integer(10), rgbcolor=(Integer(1),Integer(0),Integer(0)))
+>>> L1 + L2 + A
+Graphics object consisting of 3 graphics primitives
+
+If BOTH headpoint and tailpoint are None, then an empty plot is returned:
+
+Python
+>>> from sage.all import *
+>>> arrow2d(headpoint=None, tailpoint=None)
+Graphics object consisting of 0 graphics primitives
+
+We can also draw an arrow with a legend:
+
+Python
+>>> from sage.all import *
+>>> arrow((Integer(0),Integer(0)), (Integer(0),Integer(2)), legend_label='up', legend_color='purple')
+Graphics object consisting of 1 graphics primitive
+
+Extra options will get passed on to Graphics.show(), as long as they are valid:
+
+Python
+>>> from sage.all import *
+>>> arrow2d((-Integer(2),Integer(2)), (Integer(7),Integer(1)), frame=True)
+Graphics object consisting of 1 graphics primitive
+
+Python
+>>> from sage.all import *
+>>> arrow2d((-Integer(2),Integer(2)), (Integer(7),Integer(1))).show(frame=True)

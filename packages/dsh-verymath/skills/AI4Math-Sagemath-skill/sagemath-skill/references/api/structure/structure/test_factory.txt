@@ -1,0 +1,28 @@
+Test of the factory module
+
+class sage.structure.test_factory.A
+Bases: object
+
+class sage.structure.test_factory.UniqueFactoryTester
+Bases: UniqueFactory
+
+create_key(*args, **kwds)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.test_factory import UniqueFactoryTester
+>>> test_factory = UniqueFactoryTester('foo')
+>>> test_factory.create_key(Integer(1), Integer(2), Integer(3))
+(1, 2, 3)
+
+create_object(version, key, **extra_args)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.test_factory import UniqueFactoryTester
+>>> test_factory = UniqueFactoryTester('foo')
+>>> test_factory.create_object('version', key=(Integer(1), Integer(2), Integer(4)))
+Making object (1, 2, 4)
+<sage.structure.test_factory.A object at ...>

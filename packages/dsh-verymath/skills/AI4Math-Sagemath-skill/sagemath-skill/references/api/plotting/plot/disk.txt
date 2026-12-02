@@ -1,0 +1,160 @@
+Disks
+
+class sage.plot.disk.Disk(point, r, angle, options)
+Bases: GraphicPrimitive
+
+Primitive class for the Disk graphics type. See disk? for information about actually plotting a disk (the Sage term for a sector or wedge of a circle).
+
+INPUT:
+
+-
+point – coordinates of center of disk
+
+-
+r – radius of disk
+
+-
+angle – beginning and ending angles of disk (i.e. angle extent of sector/wedge)
+
+-
+options – dictionary of valid plot options to pass to constructor
+
+EXAMPLES:
+
+Note this should normally be used indirectly via disk:
+
+Python
+>>> from sage.all import *
+>>> from math import pi
+>>> from sage.plot.disk import Disk
+>>> D = Disk((Integer(1),Integer(2)), Integer(2), (pi/Integer(2),pi), {'zorder':Integer(3)})
+>>> D
+Disk defined by (1.0,2.0) with r=2.0
+ spanning (1.5707963267..., 3.1415926535...) radians
+>>> D.options()['zorder']
+3
+>>> D.x
+1.0
+
+get_minmax_data()
+Return a dictionary with the bounding box data.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from math import pi
+>>> D = disk((Integer(5),Integer(4)), Integer(1), (pi/Integer(2), pi))
+>>> d = D.get_minmax_data()
+>>> d['xmin']
+4.0
+>>> d['ymin']
+3.0
+>>> d['xmax']
+6.0
+>>> d['ymax']
+5.0
+
+plot3d(z=0, **kwds)
+Plots a 2D disk (actually a 52-gon) in 3D, with default height zero.
+
+INPUT:
+
+-
+z – (optional) 3D height above \(xy\)-plane
+
+AUTHORS:
+
+-
+Karl-Dieter Crisman (05-09)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from math import pi
+>>> disk((Integer(0),Integer(0)), Integer(1), (Integer(0), pi/Integer(2))).plot3d()
+Graphics3d Object
+>>> disk((Integer(0),Integer(0)), Integer(1), (Integer(0), pi/Integer(2))).plot3d(z=Integer(2))
+Graphics3d Object
+>>> disk((Integer(0),Integer(0)), Integer(1), (pi/Integer(2), Integer(0)), fill=False).plot3d(Integer(3))
+Graphics3d Object
+
+These examples show that the appropriate options are passed:
+
+Python
+>>> from sage.all import *
+>>> D = disk((Integer(2),Integer(3)), Integer(1), (pi/Integer(4),pi/Integer(3)), hue=RealNumber('.8'), alpha=RealNumber('.3'), fill=True)
+>>> d = D[Integer(0)]
+>>> d.plot3d(z=Integer(2)).texture.opacity
+0.3
+
+Python
+>>> from sage.all import *
+>>> D = disk((Integer(2),Integer(3)), Integer(1), (pi/Integer(4),pi/Integer(3)), hue=RealNumber('.8'), alpha=RealNumber('.3'), fill=False)
+>>> d = D[Integer(0)]
+>>> dd = d.plot3d(z=Integer(2))
+>>> dd.jmol_repr(dd.testing_render_params())[Integer(0)][-Integer(1)]
+'color $line_4 translucent 0.7 [204,0,255]'
+
+sage.plot.disk.disk(point, radius, angle, alpha=1, fill=True, rgbcolor=(0,0,1), thickness=0, legend_label=None, legend_color=None, aspect_ratio=1.0, **options)
+A disk (that is, a sector or wedge of a circle) with center at a point = \((x,y)\) (or \((x,y,z)\) and parallel to the \(xy\)-plane) with radius = \(r\) spanning (in radians) angle=`(rad1, rad2)`.
+
+Type disk.options to see all options.
+
+EXAMPLES:
+
+Make some dangerous disks:
+
+Python
+>>> from sage.all import *
+>>> from math import pi
+>>> bl = disk((RealNumber('0.0'),RealNumber('0.0')), Integer(1), (pi, Integer(3)*pi/Integer(2)), color='yellow')
+>>> tr = disk((RealNumber('0.0'),RealNumber('0.0')), Integer(1), (Integer(0), pi/Integer(2)), color='yellow')
+>>> tl = disk((RealNumber('0.0'),RealNumber('0.0')), Integer(1), (pi/Integer(2), pi), color='black')
+>>> br = disk((RealNumber('0.0'),RealNumber('0.0')), Integer(1), (Integer(3)*pi/Integer(2), Integer(2)*pi), color='black')
+>>> P  = tl + tr + bl + br
+>>> P.show(xmin=-Integer(2), xmax=Integer(2), ymin=-Integer(2), ymax=Integer(2))
+
+The default aspect ratio is 1.0:
+
+Python
+>>> from sage.all import *
+>>> disk((RealNumber('0.0'),RealNumber('0.0')), Integer(1), (pi, Integer(3)*pi/Integer(2))).aspect_ratio()
+1.0
+
+Another example of a disk:
+
+Python
+>>> from sage.all import *
+>>> bl = disk((RealNumber('0.0'),RealNumber('0.0')), Integer(1), (pi, Integer(3)*pi/Integer(2)), rgbcolor=(Integer(1),Integer(1),Integer(0)))
+>>> bl.show(figsize=[Integer(5),Integer(5)])
+
+Note that since thickness defaults to zero, it is best to change that option when using fill=False:
+
+Python
+>>> from sage.all import *
+>>> disk((Integer(2),Integer(3)), Integer(1), (pi/Integer(4),pi/Integer(3)), hue=RealNumber('.8'), alpha=RealNumber('.3'), fill=False, thickness=Integer(2))
+Graphics object consisting of 1 graphics primitive
+
+The previous two examples also illustrate using hue and rgbcolor as ways of specifying the color of the graphic.
+
+We can also use this command to plot three-dimensional disks parallel to the \(xy\)-plane:
+
+Python
+>>> from sage.all import *
+>>> d = disk((Integer(1),Integer(1),Integer(3)), Integer(1), (pi,Integer(3)*pi/Integer(2)), rgbcolor=(Integer(1),Integer(0),Integer(0)))
+>>> d
+Graphics3d Object
+>>> type(d)
+<... 'sage.plot.plot3d.index_face_set.IndexFaceSet'>
+
+Extra options will get passed on to show(), as long as they are valid:
+
+Python
+>>> from sage.all import *
+>>> disk((Integer(0), Integer(0)), Integer(5), (Integer(0), pi/Integer(2)), rgbcolor=(Integer(1), Integer(0), Integer(1)),
+...      xmin=Integer(0), xmax=Integer(5), ymin=Integer(0), ymax=Integer(5), figsize=(Integer(2),Integer(2)))
+Graphics object consisting of 1 graphics primitive
+>>> disk((Integer(0), Integer(0)), Integer(5), (Integer(0), pi/Integer(2)), rgbcolor=(Integer(1), Integer(0), Integer(1))).show(  # These are equivalent
+...     xmin=Integer(0), xmax=Integer(5), ymin=Integer(0), ymax=Integer(5), figsize=(Integer(2),Integer(2)))

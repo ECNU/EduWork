@@ -1,0 +1,74 @@
+notebook: Jupyter notebook, a web-based notebook environment for interactive computing
+
+Description
+
+The Jupyter HTML notebook is a web-based notebook environment for interactive computing.
+
+License
+
+BSD 3-Clause License
+
+Upstream Contact
+
+https://pypi.org/project/notebook/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+jupyter_server: The backend (core services, APIs, REST endpoints) to Jupyter web applications
+
+-
+jupyterlab: JupyterLab computational environment
+
+-
+jupyterlab_server: Set of server components for JupyterLab and JupyterLab like applications
+
+-
+notebook_shim: A shim layer for notebook traits and config
+
+-
+tornado: Python web framework and asynchronous networking library
+
+Version Information
+
+package-version.txt:
+
+7.5.5
+
+version_requirements.txt:
+
+notebook >=6.1.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S jupyter-notebook
+
+conda-forge
+$ conda install notebook
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-notebook
+
+Gentoo Linux
+$ sudo emerge dev-python/notebook
+
+MacPorts
+$ sudo port install py-notebook
+
+Void Linux
+$ sudo xbps-install python3-jupyter_notebook
+
+See https://repology.org/project/python:notebook/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

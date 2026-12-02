@@ -1,0 +1,331 @@
+Elementary Cellular Automata
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2018-07-07): Initial version
+
+class sage.dynamics.cellular_automata.elementary.ElementaryCellularAutomata(rule, width=None, initial_state=None, boundary=(0,0))
+Bases: SageObject
+
+Elementary cellular automata.
+
+An elementary cellular automaton is a 1-dimensional cellular deterministic automaton with two possible values: \(X := \{0,1\}\). A state is therefore a sequence \(s \in X^n\), and the evolution of a state \(s \to s'\) is given for \(s'_i\) by looking at the values at positions \(s_{i-1}, s_i, s_{i+1}\) and is determined by the rule\(0 \leq r \leq 255\) as follows. Consider the binary representation \(r = b_7 b_6 b_5 b_4 b_3 b_2 b_1 b_0\). Then, we define \(s'_i = b_j\), where \(j = s_{i-1} s_i s_{i+1}\) is the corresponding binary representation. In other words, the value \(s'_i\) is given according to the following table:
+
+\[\begin{split}\begin{array}{cccccccc} 111 & 110 & 101 & 100 & 011 & 010 & 001 & 000 \\ b_7 & b_6 & b_5 & b_4 & b_3 & b_2 & b_1 & b_0 \end{array}\end{split}\]
+We consider the boundary values of \(s_0 = s_{n+1} = 0\).
+
+INPUT:
+
+-
+rule – integer between 0 and 255
+
+-
+width – (optional) the width of the ECA
+
+-
+initial_state – (optional) the initial state given as a list of 0 and 1
+
+-
+boundary – (default: (0,0)) a tuple of the left and right boundary conditions respectively or None for periodic boundary conditions
+
+Either width or initial_state must be given. If width is less than the length of initial_state, then initial_state has 0 prepended so the resulting list has length width. If only width is given, then the initial state is constructed randomly.
+
+The boundary conditions can either be 0, 1, or a function that takes an integer n corresponding to the state and outputs either 0 or 1.
+
+EXAMPLES:
+
+We construct an example with rule \(r = 90\) using \(n = 20\). The initial state consists of a single \(1\) in the rightmost entry:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(90), width=Integer(20), initial_state=[Integer(1)])
+>>> ECA.evolve(Integer(20))
+>>> ascii_art(ECA)
+                   X
+                  X
+                 X X
+                X
+               X X
+              X   X
+             X X X X
+            X
+           X X
+          X   X
+         X X X X
+        X       X
+       X X     X X
+      X   X   X   X
+     X X X X X X X X
+    X
+   X X
+  X   X
+ X X X X
+X       X
+ X     X X
+
+We now construct it with different boundary conditions. The first is with the left boundary being \(1\) (instead of \(0\)):
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(90), width=Integer(20), initial_state=[Integer(1)], boundary=(Integer(1),Integer(0)))
+>>> ECA.evolve(Integer(20))
+>>> ascii_art(ECA)
+                   X
+X                 X
+XX               X X
+ XX             X
+ XXX           X X
+ X XX         X   X
+   XXX       X X X X
+X XX XX     X
+X XX XXX   X X
+X XX X XX X   X
+X XX   XX  X X X
+X XXX XXXXX     X
+X X X X   XX   X X
+X      X XXXX X   X
+XX    X  X  X  X X X
+ XX  X XX XX XX
+ XXXX  XX XX XXX
+ X  XXXXX XX X XX
+  XXX   X XX   XXX
+XXX XX X  XXX XX XX
+  X XX  XXX X XX XXX
+
+Now we consider the right boundary as being \(1\) on every third value:
+
+Python
+>>> from sage.all import *
+>>> def rbdry(n): return Integer(1) if n % Integer(3) == Integer(0) else Integer(0)
+>>> ECA = cellular_automata.Elementary(Integer(90), width=Integer(20), initial_state=[Integer(1)], boundary=(Integer(0),rbdry))
+>>> ECA.evolve(Integer(20))
+>>> ascii_art(ECA)
+                   X
+                  X
+                 X X
+                X  X
+               X XX
+              X  XXX
+             X XXX
+            X  X XX
+           X XX  XXX
+          X  XXXXX
+         X XXX   XX
+        X  X XX XXXX
+       X XX  XX X
+      X  XXXXXX  X
+     X XXX    XXX X
+    X  X XX  XX X
+   X XX  XXXXXX  X
+  X  XXXXX    XXX X
+ X XXX   XX  XX X
+X  X XX XXXXXXX  X
+ XX  XX X     XXX X
+
+Lastly we consider it with periodic boundary condition:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(90), width=Integer(20), initial_state=[Integer(1)], boundary=None)
+>>> ECA.evolve(Integer(20))
+>>> ascii_art(ECA)
+                   X
+X                 X
+ X               X
+X X             X X
+   X           X
+  X X         X X
+ X   X       X   X
+X X X X     X X X X
+       X   X
+      X X X X
+     X       X
+    X X     X X
+   X   X   X   X
+  X X X X X X X X
+ X               X
+X X             X X
+   X           X
+  X X         X X
+ X   X       X   X
+X X X X     X X X X
+       X   X
+
+We show the local evolution rules for rule \(110\):
+
+Python
+>>> from sage.all import *
+>>> for t in cartesian_product([[Integer(0),Integer(1)],[Integer(0),Integer(1)],[Integer(0),Integer(1)]]):
+...     ECA = cellular_automata.Elementary(Integer(110), list(t))
+...     ECA.print_states(Integer(2))
+...     print('#')
+<BLANKLINE>
+<BLANKLINE>
+#
+  X
+ XX
+#
+ X
+XX
+#
+ XX
+XXX
+#
+X
+X
+#
+X X
+XXX
+#
+XX
+XX
+#
+XXX
+X X
+#
+
+We construct an elementary cellular automaton with a random initial state with \(n = 15\) and see the state after \(50\) evolutions:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(26), width=Integer(25))
+>>> ECA.print_state(Integer(50))  # random
+    X X   X   X X X
+
+We construct and plot a larger example with rule \(60\):
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(60), width=Integer(200))
+>>> ECA.evolve(Integer(200))
+>>> ECA.plot()                                                                # needs sage.plot
+Graphics object consisting of 1 graphics primitive
+
+With periodic boundary condition for rule \(90\):
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(90), initial_state=[Integer(1)]+[Integer(0)]*Integer(254)+[Integer(1)], boundary=None)
+>>> ECA.evolve(Integer(256))
+>>> ECA.plot()                                                                # needs sage.plot
+Graphics object consisting of 1 graphics primitive
+
+REFERENCES:
+
+Wikipedia article Elementary_cellular_automaton
+
+evolve(number=None)
+Evolve self.
+
+INPUT:
+
+-
+number – (optional) the number of times to perform the evolution
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(110), [Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(0),Integer(1),Integer(0),Integer(1)])
+>>> ascii_art(ECA)
+X  XX  X X
+>>> ECA.evolve()
+>>> ascii_art(ECA)
+X  XX  X X
+X XXX XXXX
+>>> ECA.evolve(Integer(10))
+>>> ascii_art(ECA)
+X  XX  X X
+X XXX XXXX
+XXX XXX  X
+X XXX X XX
+XXX XXXXXX
+X XXX    X
+XXX X   XX
+X XXX  XXX
+XXX X XX X
+X XXXXXXXX
+XXX      X
+X X     XX
+
+plot(number=None)
+Return a plot of self.
+
+INPUT:
+
+-
+number – the number of states to plot
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(110), width=Integer(256))
+>>> ECA.evolve(Integer(256))
+>>> ECA.plot()                                                            # needs sage.plot
+Graphics object consisting of 1 graphics primitive
+
+print_state(number=None)
+Print the state number.
+
+INPUT:
+
+-
+number – (default: the current state) the state to print
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(110), width=Integer(10),
+...                                    initial_state=[Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(1)])
+>>> ECA.print_state(Integer(15))
+X  X XXXXX
+>>> ECA.print_state(Integer(10))
+X    X  XX
+>>> ECA.print_state(Integer(20))
+X      XXX
+>>> for i in range(Integer(11)):
+...     ECA.print_state(i)
+   X  XX X
+  XX XXXXX
+ XXXXX   X
+XX   X  XX
+XX  XX XXX
+XX XXXXX X
+XXXX   XXX
+X  X  XX X
+X XX XXXXX
+XXXXXX   X
+X    X  XX
+
+print_states(number=None)
+Print the first num states of self.
+
+Note
+
+If the number of states computed for self is less than num, then this evolves the system using the default time evolution.
+
+INPUT:
+
+-
+number – the number of states to print
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ECA = cellular_automata.Elementary(Integer(110), width=Integer(10),
+...                                    initial_state=[Integer(1),Integer(0),Integer(0),Integer(1),Integer(1),Integer(0),Integer(1)])
+>>> ECA.print_states(Integer(10))
+   X  XX X
+  XX XXXXX
+ XXXXX   X
+XX   X  XX
+XX  XX XXX
+XX XXXXX X
+XXXX   XXX
+X  X  XX X
+X XX XXXXX
+XXXXXX   X

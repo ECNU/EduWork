@@ -1,0 +1,201 @@
+1-skeletons of Platonic solids
+
+The methods defined here appear in sage.graphs.graph_generators.
+
+sage.graphs.generators.platonic_solids.DodecahedralGraph(immutable=False)
+Return a Dodecahedral graph (with 20 nodes).
+
+The dodecahedral graph is cubic symmetric, so the spring-layout algorithm will be very effective for display. It is dual to the icosahedral graph.
+
+PLOTTING: The Dodecahedral graph should be viewed in 3 dimensions. We choose to use a planar embedding of the graph. We hope to add rotatable, 3-dimensional viewing in the future. In such a case, an argument will be added to select the desired layout.
+
+INPUT:
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Construct and show a Dodecahedral graph:
+
+Python
+>>> from sage.all import *
+>>> g = graphs.DodecahedralGraph()
+>>> g.show()                          # long time                             # needs sage.plot
+
+Create several dodecahedral graphs in a Sage graphics array They will be drawn differently due to the use of the spring-layout algorithm:
+
+Python
+>>> from sage.all import *
+>>> g = []
+>>> j = []
+>>> for i in range(Integer(9)):
+...     k = graphs.DodecahedralGraph()
+...     g.append(k)
+>>> for i in range(Integer(3)):
+...     n = []
+...     for m in range(Integer(3)):
+...         n.append(g[Integer(3)*i + m].plot(vertex_size=Integer(50), vertex_labels=False))
+...     j.append(n)
+>>> G = graphics_array(j)
+>>> G.show()                          # long time
+
+sage.graphs.generators.platonic_solids.HexahedralGraph(immutable=False)
+Return a hexahedral graph (with 8 nodes).
+
+A regular hexahedron is a 6-sided cube. The hexahedral graph corresponds to the connectivity of the vertices of the hexahedron. This graph is equivalent to a 3-cube.
+
+PLOTTING: The Hexahedral graph should be viewed in 3 dimensions. We choose to use a planar embedding of the graph. We hope to add rotatable, 3-dimensional viewing in the future. In such a case, an argument will be added to select the desired layout.
+
+INPUT:
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Construct and show a Hexahedral graph:
+
+Python
+>>> from sage.all import *
+>>> g = graphs.HexahedralGraph()
+>>> g.show()                          # long time                             # needs sage.plot
+
+Create several hexahedral graphs in a Sage graphics array. They will be drawn differently due to the use of the spring-layout algorithm:
+
+Python
+>>> from sage.all import *
+>>> g = []
+>>> j = []
+>>> for i in range(Integer(9)):
+...     k = graphs.HexahedralGraph()
+...     g.append(k)
+>>> for i in range(Integer(3)):
+...     n = []
+...     for m in range(Integer(3)):
+...         n.append(g[Integer(3)*i + m].plot(vertex_size=Integer(50), vertex_labels=False))
+...     j.append(n)
+>>> G = graphics_array(j)
+>>> G.show()                          # long time
+
+sage.graphs.generators.platonic_solids.IcosahedralGraph(immutable=False)
+Return an Icosahedral graph (with 12 nodes).
+
+The regular icosahedron is a 20-sided triangular polyhedron. The icosahedral graph corresponds to the connectivity of the vertices of the icosahedron. It is dual to the dodecahedral graph. The icosahedron is symmetric, so the spring-layout algorithm will be very effective for display.
+
+PLOTTING: The Icosahedral graph should be viewed in 3 dimensions. We choose to use a planar embedding of the graph. We hope to add rotatable, 3-dimensional viewing in the future. In such a case, an argument will be added to select the desired layout.
+
+INPUT:
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Construct and show an Octahedral graph:
+
+Python
+>>> from sage.all import *
+>>> g = graphs.IcosahedralGraph()
+>>> g.show()                          # long time                             # needs sage.plot
+
+Create several icosahedral graphs in a Sage graphics array. They will be drawn differently due to the use of the spring-layout algorithm:
+
+Python
+>>> from sage.all import *
+>>> g = []
+>>> j = []
+>>> for i in range(Integer(9)):
+...     k = graphs.IcosahedralGraph()
+...     g.append(k)
+>>> for i in range(Integer(3)):
+...     n = []
+...     for m in range(Integer(3)):
+...         n.append(g[Integer(3)*i + m].plot(vertex_size=Integer(50), vertex_labels=False))
+...     j.append(n)
+>>> G = graphics_array(j)
+>>> G.show()                          # long time
+
+sage.graphs.generators.platonic_solids.OctahedralGraph(immutable=False)
+Return an Octahedral graph (with 6 nodes).
+
+The regular octahedron is an 8-sided polyhedron with triangular faces. The octahedral graph corresponds to the connectivity of the vertices of the octahedron. It is the line graph of the tetrahedral graph. The octahedral is symmetric, so the spring-layout algorithm will be very effective for display.
+
+PLOTTING: The Octahedral graph should be viewed in 3 dimensions. We choose to use a planar embedding of the graph. We hope to add rotatable, 3-dimensional viewing in the future. In such a case, an argument will be added to select the desired layout.
+
+INPUT:
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Construct and show an Octahedral graph:
+
+Python
+>>> from sage.all import *
+>>> g = graphs.OctahedralGraph()
+>>> g.show()                          # long time                             # needs sage.plot
+
+Create several octahedral graphs in a Sage graphics array They will be drawn differently due to the use of the spring-layout algorithm:
+
+Python
+>>> from sage.all import *
+>>> g = []
+>>> j = []
+>>> for i in range(Integer(9)):
+...     k = graphs.OctahedralGraph()
+...     g.append(k)
+>>> for i in range(Integer(3)):
+...     n = []
+...     for m in range(Integer(3)):
+...         n.append(g[Integer(3)*i + m].plot(vertex_size=Integer(50), vertex_labels=False))
+...     j.append(n)
+>>> G = graphics_array(j)
+>>> G.show()                          # long time
+
+sage.graphs.generators.platonic_solids.TetrahedralGraph(immutable=False)
+Return a tetrahedral graph (with 4 nodes).
+
+A tetrahedron is a 4-sided triangular pyramid. The tetrahedral graph corresponds to the connectivity of the vertices of the tetrahedron. This graph is equivalent to a wheel graph with 4 nodes and also a complete graph on four nodes. (See examples below).
+
+PLOTTING: The Tetrahedral graph should be viewed in 3 dimensions. We choose to use a planar embedding of the graph. We hope to add rotatable, 3-dimensional viewing in the future. In such a case, an argument will be added to select the desired layout.
+
+INPUT:
+
+-
+immutable – boolean (default: False); whether to return an immutable or a mutable graph
+
+EXAMPLES:
+
+Construct and show a Tetrahedral graph:
+
+Python
+>>> from sage.all import *
+>>> g = graphs.TetrahedralGraph()
+>>> g.show()                          # long time                             # needs sage.plot
+
+The following example requires networkx:
+
+Python
+>>> from sage.all import *
+>>> import networkx as NX                                                     # needs networkx
+
+Compare this Tetrahedral, Wheel(4), Complete(4), and the Tetrahedral plotted with the spring-layout algorithm below in a Sage graphics array:
+
+Python
+>>> from sage.all import *
+>>> # needs networkx sage.plot
+>>> tetra_pos = graphs.TetrahedralGraph()
+>>> tetra_spring = Graph(NX.tetrahedral_graph())
+>>> wheel = graphs.WheelGraph(Integer(4))
+>>> complete = graphs.CompleteGraph(Integer(4))
+>>> g = [tetra_pos, tetra_spring, wheel, complete]
+>>> j = []
+>>> for i in range(Integer(2)):
+...     n = []
+...     for m in range(Integer(2)):
+...         n.append(g[i + m].plot(vertex_size=Integer(50), vertex_labels=False))
+...     j.append(n)
+>>> G = graphics_array(j)
+>>> G.show()                          # long time
