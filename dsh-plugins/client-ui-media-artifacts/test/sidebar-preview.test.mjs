@@ -98,6 +98,40 @@ test('createSessionOpenFile reuses official session.openWorkspacePath while enfo
   assert.equal(calls.length, 2)
 })
 
+test('createSessionOpenFile reads remote.session via ctx.get without triggering Cordis uninjected property throw', async () => {
+  const strictRemote = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'session') throw new Error('cannot get property "remote.session" without inject')
+      return undefined
+    },
+  })
+  // When remote.session is unavailable, strict Cordis proxy must degrade to undefined without throwing.
+  assert.equal(createSessionOpenFile({ remote: strictRemote, get: () => undefined }), undefined)
+
+  // When remote.session is available via ctx.get('remote.session'), never touch ctx.remote.session directly.
+  const calls = []
+  const openFile = createSessionOpenFile({
+    remote: strictRemote,
+    get(name) {
+      if (name === 'remote.session') {
+        return {
+          async openWorkspacePath(request) {
+            calls.push(request)
+            return { ok: true }
+          },
+        }
+      }
+      if (name === 'sessions') {
+        return { list: { getSnapshot: () => ({ byId: { 'session-cordis': { cwd: '/workspace/cordis' } } }) } }
+      }
+      return undefined
+    },
+  })
+  assert.equal(typeof openFile, 'function')
+  await openFile('session-cordis', 'audio/clip.wav')
+  assert.deepEqual(calls, [{ path: '/workspace/cordis/audio/clip.wav' }])
+})
+
 test('sidebar preview exposes open and reveal recovery actions on playback failure without duplicating document ownership', () => {
   assert.equal(artifactTabDefinition.canOpen('session://s1/media%2Fdemo.mp4'), true)
   assert.equal(artifactTabDefinition.canOpen('session://s1/docs%2Freport.docx'), false)
