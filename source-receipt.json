@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-02T01:18:42.502Z",
-  "fileSetSHA256": "9b14f4d712190b72f8c78565de9ab8ef7c3e8272bf5b149b5f7835030ba7bb81",
+  "createdAt": "2026-12-02T02:11:29.979Z",
+  "fileSetSHA256": "e0ae7bf61b1df025eb93b83078b3197ba1980f922e6023b2afa1a7f879c4d1a3",
   "files": [
     {
       "path": ".gitattributes",
@@ -45,7 +45,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "044a8eb7b2f993e879ba165e6713021c8e029e31d524f85b3160357bcd343aa1"
+      "sha256": "75f64d2ce37da65d46ae3a9957557b56f323d536732baca4356f3292c3556480"
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
@@ -65,7 +65,7 @@
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
-      "sha256": "b21cb46c4a55b4cdde3af87441d0ce747db01b2a130eaf228cc130f9682056c1"
+      "sha256": "cf1d2f04efeb82f408046cf26f86da9c279282d3138b013c255730ff1afd2c3b"
     },
     {
       "path": ".github/workflows/website.yml",
@@ -24708,6 +24708,10 @@
       "sha256": "61a91a5e3934e0f6b6de4926969fe0a383f895d0f98a4f315a30e777b1f3eaea"
     },
     {
+      "path": "scripts/lib/zip-entry.mjs",
+      "sha256": "8a6829eb190c1b4426a21fae211ecbd33c2f0f75b873c5b9b69682a0669d4ec8"
+    },
+    {
       "path": "scripts/lib/zip.mjs",
       "sha256": "9f204014afeea3190503935131bf8181a3dff276873b7d04fe0e347eb45654a5"
     },
@@ -24897,7 +24901,7 @@
     },
     {
       "path": "scripts/portable-extractor.mjs",
-      "sha256": "836e0bc3f2e56ecdddf4e822f259b466d70297f57f1561935f33ea6b62d17a17"
+      "sha256": "413251e7fc589752e2447749d267f6beec21067affa29d8fd57394882e37edd9"
     },
     {
       "path": "scripts/portable-product-links.mjs",
@@ -25172,6 +25176,10 @@
       "sha256": "b9de0bd2108646acecf4aa6a3a8481fd15887104827f2b69d4e84420feb6a241"
     },
     {
+      "path": "scripts/test/zip-entry.test.mjs",
+      "sha256": "1d5c4308696988c218040038dd3563e27f1fd860465b3a811e4744b069ecd7c7"
+    },
+    {
       "path": "scripts/update-delta-bases.mjs",
       "sha256": "6ba1be0ad43646cdab8304b117415c8981f9aa498fb0e3cbdcabb4150b180c0b"
     },
@@ -25325,7 +25333,7 @@
     },
     {
       "path": "tests/github-update-package.test.mjs",
-      "sha256": "8798ca6d7bfe6b78947ce954e9a680bd8456f2d5d4e98c880c57a9946a63807f"
+      "sha256": "de1eede8a15ebfbc37f09d3d6268f182b26d741dcb6077318d84ef5b7dd6b791"
     },
     {
       "path": "tests/installed-candidate.test.mjs",
