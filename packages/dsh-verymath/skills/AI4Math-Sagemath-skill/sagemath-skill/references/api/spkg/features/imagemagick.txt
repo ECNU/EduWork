@@ -1,0 +1,44 @@
+Feature for testing the presence of imagemagick
+
+Currently we only check for the presence of convert or magick. When needed, other commands like magick-script, mogrify, identify, composite, montage, compare, etc. could be also checked in this module.
+
+class sage.features.imagemagick.ImageMagick(*args, **kwds)
+Bases: JoinFeature
+
+A Feature describing the presence of ImageMagick
+
+Currently, only the availability of the magick (or convert) program is checked.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.imagemagick import ImageMagick
+>>> ImageMagick().is_present()  # optional - imagemagick
+FeatureTestResult('imagemagick', True)
+
+class sage.features.imagemagick.Magick(*args, **kwds)
+Bases: Executable
+
+A Feature describing the presence of magick or the deprecated convert.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.imagemagick import Magick
+>>> Magick().is_present()  # optional - imagemagick
+FeatureTestResult('magick', True)
+
+is_functional()
+Return whether command magick or convert in the path is functional.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.imagemagick import Magick
+>>> Magick().is_functional()   # optional - imagemagick
+FeatureTestResult('magick', True)
+
+sage.features.imagemagick.all_features()

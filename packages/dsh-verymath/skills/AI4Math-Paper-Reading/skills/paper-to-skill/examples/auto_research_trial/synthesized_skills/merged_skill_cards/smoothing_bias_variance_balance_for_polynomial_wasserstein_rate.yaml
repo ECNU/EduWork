@@ -1,0 +1,80 @@
+name: smoothing_bias_variance_balance_for_polynomial_wasserstein_rate
+zh_name: 平滑偏差与稳定性误差平衡
+category: proof_pattern
+description: "EN: Combine a smoothed-problem stability bound with a smoothing-bias term, then optimize the smoothing scale to obtain a polynomial Wasserstein rate. ZH: 将平滑问题的稳定性误差和平滑偏差相加，再优化平滑尺度得到多项式 Wasserstein 速率。"
+status: accepted_candidate
+source:
+  paper_title: null
+  paper_md: examples/auto_research_trial/papers/uqQPyWFDhY/paper.md
+  source_blocks:
+    - lines 259-279
+    - lines 281-295
+  start_line: 259
+  end_line: 295
+input:
+  - perturbation bound for smoothed dynamics
+  - smoothing scale
+  - W2 bias bound between smoothed and original targets
+  - regularity parameter
+  - function class satisfying the stability conditions
+output:
+  - combined W2 error inequality
+  - optimized smoothing parameter
+  - polynomial convergence rate
+assumptions:
+  - The true smoothed velocity lies in the constrained class.
+  - Smoothing bias has an explicit W2 estimate.
+  - The schedule satisfies the stability theorem.
+core_steps:
+  - Apply the flow stability bound to the smoothed target.
+  - Use triangle inequality to add the smoothing bias.
+  - Express total error as stability-amplified approximation plus bias.
+  - Optimize the smoothing parameter.
+  - State the resulting rate with its regularity dependence.
+trigger_keywords:
+  - smoothing bias
+  - Wasserstein rate
+  - optimize gamma
+  - triangle inequality
+  - polynomial rate
+limitations:
+  - The rate can degrade sharply with the regularity parameter.
+  - The bias estimate is schedule-dependent.
+mathematical_dependencies: []
+independent_verification:
+  status: not_run
+  checks: []
+failure_cases: []
+cross_problem_reuse:
+  status: not_run
+  cases: []
+promotion:
+  status: candidate
+  rationale: Existing extraction retained; no separate mathematical verification or reuse was recorded for this card.
+  unmet_requirements:
+    - Check theorem dependencies and the exact reusable statement.
+    - Record independent verification, actual reuse, and a failure boundary.
+quality:
+  reusability: 5
+  clarity: 5
+  generality: 4
+  verifiability: 4
+  agent_callability: 5
+  mathematical_risk: 3
+  total_score: 4.25
+synthesis:
+  cluster_id: C05
+  source_skill_ids:
+    - uqQPyWFDhY:smoothing_bias_variance_balance_for_polynomial_wasserstein_rate
+  source_papers:
+    - paper_id: uqQPyWFDhY
+      paper_md: examples/auto_research_trial/papers/uqQPyWFDhY/paper.md
+      start_line: 259
+      end_line: 295
+  merge_status: needs_human_review
+  generalization_notes:
+    - The transferable idea is the bias-stability balance, not the exact exponent from one paper.
+    - Quality scores are inherited from the single source card and have not been reassessed for synthesis.
+  conflicts_or_risks:
+    - Must not reuse the exponent unless the same assumptions and schedule hold.
+  conflict_resolutions: []

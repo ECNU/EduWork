@@ -1,0 +1,18 @@
+Partition backtrack functions for lists – a simple example of using partn_ref
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> import sage.groups.perm_gps.partn_ref.refinement_lists
+
+sage.groups.perm_gps.partn_ref.refinement_lists.is_isomorphic(self, other)
+Return the bijection as a permutation if two lists are isomorphic, return False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.perm_gps.partn_ref.refinement_lists import is_isomorphic
+>>> is_isomorphic([Integer(0),Integer(0),Integer(1)],[Integer(1),Integer(0),Integer(0)])
+[1, 2, 0]

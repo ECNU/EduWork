@@ -1,0 +1,11 @@
+libSingular: Function Factory
+
+AUTHORS:
+
+-
+Martin Albrecht (2010-01): initial version
+
+class sage.libs.singular.function_factory.SingularFunctionFactory
+Bases: object
+
+A convenient interface to libsingular functions.

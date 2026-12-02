@@ -1,0 +1,17 @@
+Dense integer vectors using a NumPy backend.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.vector_numpy_integer_dense import Vector_numpy_integer_dense
+>>> v = Vector_numpy_integer_dense(FreeModule(ZZ, Integer(3)), [Integer(0), Integer(0), Integer(0)]); v
+(0, 0, 0)
+>>> v[Integer(1)] = Integer(42)
+>>> v
+(0, 42, 0)
+>>> v.numpy(dtype="int8")
+array([ 0, 42,  0], dtype=int8)
+
+class sage.modules.vector_numpy_integer_dense.Vector_numpy_integer_dense
+Bases: Vector_numpy_dense

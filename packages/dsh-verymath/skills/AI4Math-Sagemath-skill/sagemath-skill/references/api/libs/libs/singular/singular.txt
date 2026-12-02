@@ -1,0 +1,97 @@
+libSingular: Conversion Routines and Initialisation
+
+AUTHOR:
+
+-
+Martin Albrecht <malb@informatik.uni-bremen.de>
+
+-
+Miguel Marco <mmarco@unizar.es> (2021): added transcendental extensions over Q
+
+sage.libs.singular.singular.get_resource(id)
+Return a Singular “resource”.
+
+INPUT:
+
+-
+id – a single-character string; see https://github.com/Singular/Singular/blob/spielwiese/resources/feResource.cc
+
+OUTPUT: string or None
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.singular import get_resource
+>>> get_resource('D')            # SINGULAR_DATA_DIR
+'...'
+>>> get_resource('i')            # SINGULAR_INFO_FILE
+'.../singular...'
+>>> get_resource('7') is None    # not defined
+True
+
+sage.libs.singular.singular.si2sa_resolution(res)
+Pull the data from Singular resolution res to construct a Sage resolution.
+
+INPUT:
+
+-
+res – Singular resolution
+
+The procedure is destructive and res is not usable afterward.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.singular import si2sa_resolution
+>>> from sage.libs.singular.function import singular_function
+>>> module = singular_function("module")
+>>> mres = singular_function('mres')
+
+>>> S = PolynomialRing(QQ, names=('x', 'y', 'z', 'w',)); (x, y, z, w,) = S._first_ngens(4)
+>>> I = S.ideal([y*w - z**Integer(2), -x*w + y*z, x*z - y**Integer(2)])
+>>> mod = module(I)
+>>> r = mres(mod, Integer(0))
+>>> si2sa_resolution(r)
+[
+                                 [ y  x]
+                                 [-z -y]
+[z^2 - y*w y*z - x*w y^2 - x*z], [ w  z]
+]
+
+sage.libs.singular.singular.si2sa_resolution_graded(res, degrees)
+Pull the data from Singular resolution res to construct a Sage resolution.
+
+INPUT:
+
+-
+res – Singular resolution
+
+-
+degrees – list of integers or integer vectors
+
+The procedure is destructive, and res is not usable afterward.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.singular.singular import si2sa_resolution_graded
+>>> from sage.libs.singular.function import singular_function
+>>> module = singular_function("module")
+>>> mres = singular_function('mres')
+
+>>> S = PolynomialRing(QQ, names=('x', 'y', 'z', 'w',)); (x, y, z, w,) = S._first_ngens(4)
+>>> I = S.ideal([y*w - z**Integer(2), -x*w + y*z, x*z - y**Integer(2)])
+>>> mod = module(I)
+>>> r = mres(mod, Integer(0))
+>>> res_mats, res_degs = si2sa_resolution_graded(r, (Integer(1), Integer(1), Integer(1), Integer(1)))
+>>> res_mats
+[
+                                 [ y  x]
+                                 [-z -y]
+[z^2 - y*w y*z - x*w y^2 - x*z], [ w  z]
+]
+>>> res_degs
+[[[2], [2], [2]], [[1, 1, 1], [1, 1, 1]]]

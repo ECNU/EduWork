@@ -1,0 +1,173 @@
+Witt vectors
+
+Implementation of the class WittVector of truncated Witt vectors.
+
+AUTHORS:
+
+-
+Jacob Dennerlein (2022-11-28): initial version
+
+-
+Rubén Muñoz--Bertrand (2025-02-13, 2025-12-23): major refactoring and new features
+
+class sage.rings.padics.witt_vector.WittVector(parent, vec=None)
+Bases: CommutativeRingElement
+
+Base class for truncated Witt vectors.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(25)), p=Integer(5), prec=Integer(3))
+>>> W(Integer(12))
+(2, 1, 3)
+
+>>> W = WittVectorRing(Integers(Integer(6)), p=Integer(3), prec=Integer(4))
+>>> w = W([Integer(1),Integer(2),Integer(3),Integer(4)]) * W([Integer(4),Integer(5),Integer(0),Integer(0)])
+>>> w
+(4, 1, 3, 4)
+
+additive_order()
+Return the additive order of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(Integers(Integer(10)), p=Integer(2), prec=Integer(4))
+>>> w = W([Integer(1), Integer(3), Integer(0), Integer(7)])
+>>> w.additive_order()
+80
+>>> W = WittVectorRing(ZZ, p=Integer(13), prec=Integer(3))
+>>> w = W([Integer(0), Integer(7), -Integer(3)])
+>>> w.additive_order()
++Infinity
+
+coordinates()
+Return the underlying tuple of the truncated Witt vector.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(7)), p=Integer(7), prec=Integer(3))
+>>> v = W([Integer(1),Integer(2),Integer(3)])
+>>> v.coordinates()
+(1, 2, 3)
+
+is_unit()
+Return True if self has a multiplicative inverse.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(11)), prec=Integer(4))
+>>> w = W([Integer(1),Integer(2),Integer(10),Integer(0)])
+>>> w.is_unit()
+True
+>>> w = W([Integer(0),Integer(2),Integer(10),Integer(5)])
+>>> w.is_unit()
+False
+>>> W = WittVectorRing(ZZ, p=Integer(7), prec=Integer(3))
+>>> w = W([Integer(2),-Integer(2),Integer(11)])
+>>> w.is_unit()
+False
+>>> w = W([-Integer(1),Integer(0),Integer(0)])
+>>> w.is_unit()
+True
+
+class sage.rings.padics.witt_vector.WittVector_finotti(parent, vec=None)
+Bases: WittVector
+
+Child class for truncated Witt vectors using Finotti’s algorithm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(7)), prec=Integer(4), algorithm='finotti')
+>>> Integer(49)*W.one()
+(0, 0, 1, 0)
+
+class sage.rings.padics.witt_vector.WittVector_phantom(parent, vec=None, phantom=None)
+Bases: WittVector
+
+Child class for truncated Witt vectors using the phantom algorithm.
+
+Here, a Witt vector with coefficients in \(\GF{q}\) (respectively in a polynomial ring over that field), is lifted to another Witt vector with coefficients in \(\QQ_q\) (respectively in the corresponding polynomial ring with coefficients in that field), whose phantom components are stored. Computations are done with these phantom components, and the corresponding Witt vectors in \(\GF{q}\) (respectively in the polynomial ring) are computed from them only when needed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(7)), prec=Integer(5))
+>>> t = W.one()
+>>> t
+(1, 0, 0, 0, 0)
+>>> t.phantom()
+(1, 1, 1, 1, 1)
+>>> u = Integer(7)*t
+>>> u.phantom(lift=True)
+(7, 7, 7, 7, 7)
+>>> u[Integer(1)]
+1
+
+coordinates()
+Return the underlying tuple of the truncated Witt vector.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(7)), p=Integer(7), prec=Integer(3))
+>>> v = W([Integer(1),Integer(2),Integer(3)])
+>>> v.coordinates()
+(1, 2, 3)
+
+phantom(lift=False)
+Return the phantom components of the lift of self.
+
+INPUT:
+
+-
+lift – a Boolean (default: False). When True, return the phantom components in the lift of the coefficient ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(5),'t'), prec=Integer(3))
+>>> t = W([Integer(1),Integer(1),Integer(3)])
+>>> t.phantom()
+(1, 1, 1)
+>>> t.phantom(lift=True)
+(1, 1 + 5, 1 + 5 + 3*5^2)
+
+class sage.rings.padics.witt_vector.WittVector_pinvertible(parent, vec=None)
+Bases: WittVector
+
+Child class for truncated Witt vectors using the p_invertible algorithm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(QQ, p=Integer(3), prec=Integer(3))
+>>> w = W.random_element()
+>>> w - w
+(0, 0, 0)
+
+class sage.rings.padics.witt_vector.WittVector_standard(parent, vec=None)
+Bases: WittVector
+
+Child class for truncated Witt vectors using the standard algorithm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = WittVectorRing(GF(Integer(5)), prec=Integer(3), algorithm='standard')
+>>> Integer(5) * W.one()
+(0, 1, 0)

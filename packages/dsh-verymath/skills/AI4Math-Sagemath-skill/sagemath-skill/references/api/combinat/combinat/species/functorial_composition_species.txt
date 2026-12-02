@@ -1,0 +1,47 @@
+Functorial composition species
+
+class sage.combinat.species.functorial_composition_species.FunctorialCompositionSpecies(F, G, min=None, max=None, weight=None)
+Bases: GenericCombinatorialSpecies
+
+Return the functorial composition of two species.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = species.SetSpecies()
+doctest:warning...
+DeprecationWarning: combinat.species is superseded by LazyCombinatorialSpecies
+See https://github.com/sagemath/sage/issues/38544 for details.
+>>> E2 = species.SetSpecies(size=Integer(2))
+>>> WP = species.SubsetSpecies()
+>>> P2 = E2*E
+>>> G = WP.functorial_composition(P2)
+>>> G.isotype_generating_series()[Integer(0):Integer(5)]                                    # needs sage.modules
+[1, 1, 2, 4, 11]
+
+>>> G = species.SimpleGraphSpecies()
+>>> c = G.generating_series()[Integer(0):Integer(2)]
+>>> type(G)
+<class 'sage.combinat.species.functorial_composition_species.FunctorialCompositionSpecies'>
+>>> G == loads(dumps(G))
+True
+>>> G._check()  # False due to isomorphism types not being implemented    # needs sage.modules
+False
+
+weight_ring()
+Return the weight ring for this species. This is determined by asking Sage’s coercion model what the result is when you multiply (and add) elements of the weight rings for each of the operands.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = species.SimpleGraphSpecies()
+>>> G.weight_ring()
+Rational Field
+
+sage.combinat.species.functorial_composition_species.FunctorialCompositionSpecies_class
+alias of FunctorialCompositionSpecies
+
+class sage.combinat.species.functorial_composition_species.FunctorialCompositionStructure(parent, labels, list)
+Bases: GenericSpeciesStructure

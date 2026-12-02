@@ -1,0 +1,130 @@
+Root system data for type BC affine
+
+class sage.combinat.root_system.type_BC_affine.CartanType(n)
+Bases: CartanType_standard_affine
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ct = CartanType(['BC',Integer(4),Integer(2)])
+>>> ct
+['BC', 4, 2]
+>>> ct._repr_(compact=True)
+'BC4~'
+>>> ct.dynkin_diagram()                                                   # needs sage.graphs
+O=<=O---O---O=<=O
+0   1   2   3   4
+BC4~
+
+>>> ct.is_irreducible()
+True
+>>> ct.is_finite()
+False
+>>> ct.is_affine()
+True
+>>> ct.is_crystallographic()
+True
+>>> ct.is_simply_laced()
+False
+>>> ct.classical()
+['C', 4]
+
+>>> dual = ct.dual()
+>>> dual.dynkin_diagram()                                                 # needs sage.graphs
+O=>=O---O---O=>=O
+0   1   2   3   4
+BC4~*
+
+>>> dual.special_node()
+0
+>>> dual.classical().dynkin_diagram()                                     # needs sage.graphs
+O---O---O=>=O
+1   2   3   4
+B4
+
+>>> CartanType(['BC',Integer(1),Integer(2)]).dynkin_diagram()                               # needs sage.graphs
+  4
+O=<=O
+0   1
+BC1~
+
+ascii_art(label=None, node=None)
+Return a ascii art representation of the extended Dynkin diagram.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> print(CartanType(['BC',Integer(2),Integer(2)]).ascii_art())
+O=<=O=<=O
+0   1   2
+>>> print(CartanType(['BC',Integer(3),Integer(2)]).ascii_art())
+O=<=O---O=<=O
+0   1   2   3
+>>> print(CartanType(['BC',Integer(5),Integer(2)]).ascii_art(label = lambda x: x+Integer(2)))
+O=<=O---O---O---O=<=O
+2   3   4   5   6   7
+
+>>> print(CartanType(['BC',Integer(1),Integer(2)]).ascii_art(label = lambda x: x+Integer(2)))
+  4
+O=<=O
+2   3
+
+basic_untwisted()
+Return the basic untwisted Cartan type associated with this affine Cartan type.
+
+Given an affine type \(X_n^{(r)}\), the basic untwisted type is \(X_n\). In other words, it is the classical Cartan type that is twisted to obtain self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(['A', Integer(2), Integer(2)]).basic_untwisted()
+['A', 2]
+>>> CartanType(['A', Integer(4), Integer(2)]).basic_untwisted()
+['A', 4]
+>>> CartanType(['BC', Integer(4), Integer(2)]).basic_untwisted()
+['A', 8]
+
+classical()
+Return the classical Cartan type associated with self.
+
+ CartanType([“BC”, 3, 2]).classical() [‘C’, 3]
+
+dynkin_diagram()
+Return the extended Dynkin diagram for affine type BC.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = CartanType(['BC',Integer(3),Integer(2)]).dynkin_diagram(); c                        # needs sage.graphs
+O=<=O---O=<=O
+0   1   2   3
+BC3~
+>>> c.edges(sort=True)                                                    # needs sage.graphs
+[(0, 1, 1), (1, 0, 2), (1, 2, 1), (2, 1, 1), (2, 3, 1), (3, 2, 2)]
+
+>>> c = CartanType(["A", Integer(6), Integer(2)]).dynkin_diagram()  # should be the same as above; did fail at some point!  # needs sage.graphs
+>>> c                                                                     # needs sage.graphs
+O=<=O---O=<=O
+0   1   2   3
+BC3~
+>>> c.edges(sort=True)                                                    # needs sage.graphs
+[(0, 1, 1), (1, 0, 2), (1, 2, 1), (2, 1, 1), (2, 3, 1), (3, 2, 2)]
+
+>>> c = CartanType(['BC',Integer(2),Integer(2)]).dynkin_diagram(); c                        # needs sage.graphs
+O=<=O=<=O
+0   1   2
+BC2~
+>>> c.edges(sort=True)                                                    # needs sage.graphs
+[(0, 1, 1), (1, 0, 2), (1, 2, 1), (2, 1, 2)]
+
+>>> c = CartanType(['BC',Integer(1),Integer(2)]).dynkin_diagram(); c                        # needs sage.graphs
+  4
+O=<=O
+0   1
+BC1~
+>>> c.edges(sort=True)                                                    # needs sage.graphs
+[(0, 1, 1), (1, 0, 4)]

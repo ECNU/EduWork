@@ -1,0 +1,72 @@
+Combinatorial designs and incidence structures
+
+All designs can be accessed by designs.<tab> and are listed in the design catalog:
+
+-
+Catalog of designs
+
+Design-related classes
+
+-
+Incidence structures (i.e. hypergraphs, i.e. set systems)
+
+-
+Covering designs: coverings of t-element subsets of a v-set by k-sets
+
+Constructions
+
+-
+Block designs
+
+-
+Balanced incomplete block designs (BIBD)
+
+-
+Resolvable balanced incomplete block design (RBIBD)
+
+-
+Group-divisible designs (GDD)
+
+-
+Mutually orthogonal Latin squares (MOLS)
+
+-
+Orthogonal arrays (OA)
+
+-
+Orthogonal arrays (build recursive constructions)
+
+-
+Orthogonal arrays (find recursive constructions)
+
+-
+Difference families
+
+-
+Difference matrices
+
+-
+Steiner quadruple systems
+
+-
+Two-graphs
+
+-
+Database of small combinatorial designs
+
+-
+Database of generalised quadrangles with spread
+
+Technical things
+
+-
+External representations of block designs
+
+-
+Cython functions for combinatorial designs
+
+-
+Hypergraph isomorphic copy search
+
+-
+Evenly distributed sets in finite fields

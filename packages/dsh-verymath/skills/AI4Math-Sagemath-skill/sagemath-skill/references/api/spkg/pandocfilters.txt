@@ -1,0 +1,69 @@
+pandocfilters: A Python module for writing pandoc filters
+
+Description
+
+A python module for writing pandoc filters.
+
+License
+
+BSD 3-Clause License
+
+Upstream Contact
+
+Author: John MacFarlane Home page: https://github.com/jgm/pandocfilters
+
+Special Update/Build Instructions
+
+Download the last release from https://pypi.python.org/pypi/pandocfilters
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+1.5.1
+
+version_requirements.txt:
+
+pandocfilters >=1.4.2
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-pandocfilters
+
+conda-forge
+$ conda install pandocfilters
+
+Debian/Ubuntu
+$ sudo apt-get install python3-pandocfilters
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pandocfilters
+
+Gentoo Linux
+$ sudo emerge dev-python/pandocfilters
+
+MacPorts
+$ sudo port install py-pandocfilters
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-pandocfilters
+
+Void Linux
+$ sudo xbps-install python3-pandocfilters
+
+See https://repology.org/project/python:pandocfilters/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

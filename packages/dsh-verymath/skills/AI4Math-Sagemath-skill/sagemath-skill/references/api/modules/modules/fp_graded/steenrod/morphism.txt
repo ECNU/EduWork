@@ -1,0 +1,233 @@
+Homomorphisms of finitely presented modules over the Steenrod algebra
+
+This class implements construction and basic manipulation of homomorphisms between finitely presented graded modules over the mod \(p\) Steenrod algebra.
+
+AUTHORS:
+
+-
+Robert R. Bruner, Michael J. Catanzaro (2012): Initial version.
+
+-
+Sverre Lunoee–Nielsen and Koen van Woerden (2019-11-29): Updated the original software to Sage version 8.9.
+
+-
+Sverre Lunoee–Nielsen (2020-07-01): Refactored the code and added new documentation and tests.
+
+class sage.modules.fp_graded.steenrod.morphism.SteenrodFPModuleMorphism(parent, values, check=True)
+Bases: FPModuleMorphism
+
+cokernel_projection(verbose=False)
+Compute the map to the cokernel of self.
+
+INPUT:
+
+-
+verbose – boolean (default: False); whether log messages are printed
+
+OUTPUT:
+
+The natural projection from the codomain of this homomorphism to its cokernel.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.steenrod.module import SteenrodFPModule
+>>> A1 = SteenrodAlgebra(Integer(2), profile=(Integer(2),Integer(1)))
+>>> M = SteenrodFPModule(A1, [Integer(0)], [[Sq(Integer(2))]])
+>>> F = SteenrodFPModule(A1, [Integer(0)])
+
+>>> r = Hom(F, M)([A1.Sq(Integer(1))*M.generator(Integer(0))])
+>>> co = r.cokernel_projection(); co
+Module morphism:
+  From: Finitely presented left module on 1 generator and 1 relation over sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [2, 1]
+  To:   Finitely presented left module on 1 generator and 2 relations over sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [2, 1]
+  Defn: g[0] |--> g[0]
+
+>>> co.domain().is_trivial()
+False
+
+image(top_dim=None, verbose=False)
+Return the image of self.
+
+INPUT:
+
+-
+top_dim – integer (optional); used by this function to stop the computation at the given degree
+
+-
+verbose – boolean (default: False); whether log messages are printed
+
+OUTPUT:
+
+An injective homomorphism into the codomain of self which is onto the image of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.steenrod.module import SteenrodFPModule
+>>> A = SteenrodAlgebra(Integer(2))
+>>> M = SteenrodFPModule(A, [Integer(0),Integer(1)], [[Sq(Integer(2)),Sq(Integer(1))], [Integer(0),Sq(Integer(2))]])
+>>> S = SteenrodFPModule(A, [Integer(0)], [[Sq(Integer(2))]])
+>>> f = Hom(S, M)([M([Integer(0),Integer(1)])])
+>>> f.is_injective()
+True
+>>> i = f.image(); i
+Module morphism:
+  From: Finitely presented left module on 1 generator and 1 relation over mod 2 Steenrod algebra, milnor basis
+  To:   Finitely presented left module on 2 generators and 2 relations over mod 2 Steenrod algebra, milnor basis
+  Defn: g[1] |--> g[1]
+>>> i.codomain() is M
+True
+
+Lift the map f over the inclusion i:
+
+Python
+>>> from sage.all import *
+>>> f_ = f.lift(i)
+>>> f_.is_injective()
+True
+>>> f_.is_surjective()
+True
+
+>>> g = Hom(S, M)([M([Sq(Integer(3)),Sq(Integer(2))])])
+>>> j = g.image(); j
+Module morphism:
+  From: Free graded left module on 0 generators over mod 2 Steenrod algebra, milnor basis
+  To:   Finitely presented left module on 2 generators and 2 relations over mod 2 Steenrod algebra, milnor basis
+
+So g had to be trivial:
+
+Python
+>>> from sage.all import *
+>>> g.is_zero()
+True
+
+is_injective(top_dim=None, verbose=False)
+Return True if self is injective.
+
+INPUT:
+
+-
+top_dim – (optional) stop the computation at this degree; if not specified, this is determined using profile()
+
+-
+verbose – boolean (default: False); whether log messages are printed
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.steenrod.module import SteenrodFPModule
+>>> A = SteenrodAlgebra(Integer(2))
+>>> M = SteenrodFPModule(A, [Integer(0),Integer(1)], [[Sq(Integer(2)),Sq(Integer(1))], [Integer(0),Sq(Integer(2))]])
+>>> S = SteenrodFPModule(A, [Integer(0)], [[Sq(Integer(2))]])
+>>> f = Hom(S, M)([M([Integer(0),Integer(1)])])
+>>> f.is_injective()
+True
+>>> g = Hom(S, M).zero()
+>>> g.is_injective()
+False
+>>> z = Hom(SteenrodFPModule(A, []), M).zero()
+>>> z.is_injective()
+True
+>>> z.is_zero()
+True
+
+kernel_inclusion(top_dim=None, verbose=False)
+Return the kernel of self as a morphism.
+
+INPUT:
+
+-
+top_dim – (optional) stop the computation at this degree; if not specified, this is determined using profile()
+
+-
+verbose – boolean (default: False); whether log messages are printed
+
+OUTPUT: an injective homomorphism into the domain self which is onto the kernel of this homomorphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.steenrod.module import SteenrodFPModule
+>>> A = SteenrodAlgebra(Integer(2))
+>>> M = SteenrodFPModule(A, [Integer(0),Integer(1)], [[Sq(Integer(2)),Sq(Integer(1))], [Integer(0),Sq(Integer(2))]])
+>>> S = SteenrodFPModule(A, [Integer(0)], [[Sq(Integer(2))]])
+>>> f = Hom(S, M)([M([Integer(0),Integer(1)])])
+>>> f.is_injective()
+True
+>>> k = f.kernel_inclusion()
+>>> k == Integer(0)
+True
+
+Since k is both trivial and injective, its domain should be the zero module:
+
+Python
+>>> from sage.all import *
+>>> k.domain().is_trivial()
+True
+
+>>> g = Hom(S, M)([M([Sq(Integer(3)),Sq(Integer(2))])])
+>>> h = g.kernel_inclusion()
+>>> h.is_identity()
+True
+>>> ker = h.domain();
+>>> ker is S
+True
+
+So \(g\) had to be trivial:
+
+Python
+>>> from sage.all import *
+>>> g.is_zero()
+True
+
+profile()
+Return a finite profile over which self can be defined.
+
+This is in some ways the key method for these morphisms. As discussed in the “Theoretical background” section of sage.modules.fp_graded.steenrod.module, any homomorphism of finitely presented modules over the Steenrod algebra can be defined over a finite-dimensional sub-Hopf algebra, and this method identifies such a sub-Hopf algebra and returns its profile function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modules.fp_graded.steenrod.module import SteenrodFPModule
+>>> A = SteenrodAlgebra(Integer(2))
+>>> M = SteenrodFPModule(A, [Integer(0),Integer(1)], [[Sq(Integer(2)),Sq(Integer(1))], [Integer(0),Sq(Integer(2))]])
+>>> one = Hom(M,M).identity()
+>>> one.profile()
+(2, 1)
+>>> zero = Hom(M,M).zero()
+>>> zero.profile()
+(2, 1)
+>>> A_fin = SteenrodAlgebra(Integer(2), profile=(Integer(2),Integer(1)))
+>>> M_fin = M.change_ring(A_fin)
+
+Change the ring of the module M:
+
+Python
+>>> from sage.all import *
+>>> M_fin.change_ring(A) is M
+True
+
+We can change rings to the finite sub-Hopf algebra defined by the profile we just computed:
+
+Python
+>>> from sage.all import *
+>>> one_fin = one.change_ring(A_fin)
+>>> one_fin.domain()
+Finitely presented left module on 2 generators and 2 relations over
+ sub-Hopf algebra of mod 2 Steenrod algebra, milnor basis, profile function [2, 1]
+
+If we change back to the full Steenrod algebra, we are back where we started:
+
+Python
+>>> from sage.all import *
+>>> one_fin.change_ring(A) == one
+True
+
+class sage.modules.fp_graded.steenrod.morphism.SteenrodFreeModuleMorphism(parent, values)
+Bases: FreeGradedModuleMorphism, SteenrodFPModuleMorphism

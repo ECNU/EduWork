@@ -40,6 +40,7 @@ These plugins ship with the public desktop edition. Under **Plugins → EduWork 
 | [Response annotations](packages/dsh-annotation/README_EN.md) | Comment on selected passages, keep numbered references and send multiple annotations together using DSH’s composer and drafts. |
 | [Side chat](packages/dsh-side-chat/README_EN.md) | Ask follow-up questions from a message or selection with a snapshot of the source history. Side chats run separately, archive on close and optionally integrate with annotations. |
 | [Decision tools](packages/dsh-decision/README_EN.md) | Classify, estimate condition probabilities and score against rubrics through a SystemOne service, with a companion skill. Configure the endpoint, model and authentication before enabling it. |
+| [VeryMath research](packages/dsh-verymath/README_EN.md) | Select official mathematics workflows, check environments, manage a glossary and explore paper dependency graphs. Disabled by default; enable it in Plugins and choose individual skills. |
 | [Literature search](packages/dsh-literature/README_EN.md) | Search DBLP and arXiv, retrieve BibTeX and available full text, and bring research sources into your next task. |
 | [Local memory](packages/dsh-memory/README_EN.md) | Manage local memory and search past conversations so new tasks can pick up existing context. Memories are managed on your machine. |
 | [Mail assistant](packages/dsh-mail/README_EN.md) | Search mail over IMAP and send via SMTP with authorization. Turn on new-mail reminders to see the sender, subject and a short excerpt without marking messages as read. |
@@ -47,6 +48,8 @@ These plugins ship with the public desktop edition. Under **Plugins → EduWork 
 | [Desktop pet](packages/dsh-desktop-pet/README_EN.md) | Choose a companion in Settings to see task updates and plugin notifications on your desktop. To show new mail, also enable reminders in the mail assistant. |
 | [External agents](packages/dsh-external-agents/README_EN.md) | Connect local Codex, Cursor or other ACP agents and delegate tasks from a conversation. Disabled by default; enable it and configure connections from the Plugins page. |
 | [Remote access](packages/dsh-remote-access/README_EN.md) | Pair a phone or another computer to continue a desktop conversation and handle approvals in its browser. Configure and test a relay first; institutional editions can provide a relay and account sign-in. |
+| [Message editing](packages/dsh-message-edit/README_EN.md) | Edit a sent message and continue from that turn, keeping the original conversation in the archive. Initially enabled; disable it in Plugins. |
+| [Automatic approval](packages/dsh-auto-approval/README_EN.md) | Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset. |
 <!-- END GENERATED PLUGINS -->
 
 Plugins are also maintained as independent npm packages for compatible DSH applications. Configure external models, mailboxes and media services as needed; the public edition does not include model credits or private credentials.

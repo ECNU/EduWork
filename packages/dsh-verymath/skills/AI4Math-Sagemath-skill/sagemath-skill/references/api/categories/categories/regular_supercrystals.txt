@@ -1,0 +1,106 @@
+Regular Supercrystals
+
+class sage.categories.regular_supercrystals.RegularSuperCrystals
+Bases: Category_singleton
+
+The category of crystals for super Lie algebras.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.regular_supercrystals import RegularSuperCrystals
+>>> C = RegularSuperCrystals()
+>>> C
+Category of regular super crystals
+>>> C.super_categories()
+[Category of finite super crystals]
+
+Parents in this category should implement the following methods:
+
+-
+either an attribute _cartan_type or a method cartan_type
+
+-
+module_generators – a list (or container) of distinct elements that generate the crystal using \(f_i\) and \(e_i\)
+
+Furthermore, their elements x should implement the following methods:
+
+-
+x.e(i) (returning \(e_i(x)\))
+
+-
+x.f(i) (returning \(f_i(x)\))
+
+-
+x.weight() (returning \(\operatorname{wt}(x)\))
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.abstract_method import abstract_methods_of_class
+>>> from sage.categories.regular_supercrystals import RegularSuperCrystals
+>>> abstract_methods_of_class(RegularSuperCrystals().element_class)
+{'optional': [], 'required': ['e', 'f', 'weight']}
+
+class ElementMethods
+Bases: object
+
+epsilon(i)
+Return \(\varepsilon_i\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Tableaux(['A',[Integer(1),Integer(2)]], shape=[Integer(2),Integer(1)])
+>>> c = C.an_element(); c
+[[-2, -2], [-1]]
+>>> c.epsilon(Integer(2))
+0
+>>> c.epsilon(Integer(0))
+0
+>>> c.epsilon(-Integer(1))
+0
+
+phi(i)
+Return \(\varphi_i\) of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = crystals.Tableaux(['A',[Integer(1),Integer(2)]], shape=[Integer(2),Integer(1)])
+>>> c = C.an_element(); c
+[[-2, -2], [-1]]
+>>> c.phi(Integer(1))
+0
+>>> c.phi(Integer(2))
+0
+>>> c.phi(Integer(0))
+1
+
+class TensorProducts(category, *args)
+Bases: TensorProductsCategory
+
+The category of regular crystals constructed by tensor product of regular crystals.
+
+extra_super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.regular_supercrystals import RegularSuperCrystals
+>>> RegularSuperCrystals().TensorProducts().extra_super_categories()
+[Category of regular super crystals]
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.regular_supercrystals import RegularSuperCrystals
+>>> C = RegularSuperCrystals()
+>>> C.super_categories()
+[Category of finite super crystals]

@@ -1,0 +1,63 @@
+libbraiding: Computing with braids
+
+Description
+
+libbraiding is a library to compute several properties of braids, including centralizer and conjugacy check.
+
+License
+
+GPLv3+
+
+SPKG Maintainers
+
+-
+Miguel Marco
+
+Upstream Contact
+
+Miguel Marco (mmarco@unizar.es)
+
+Type
+
+standard
+
+Dependencies
+
+Version Information
+
+package-version.txt:
+
+1.3.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S libbraiding
+
+conda-forge
+$ conda install libbraiding
+
+Debian/Ubuntu
+$ sudo apt-get install libbraiding-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libbraiding-devel
+
+FreeBSD
+$ sudo pkg install math/libbraiding
+
+Gentoo Linux
+$ sudo emerge sci-libs/libbraiding
+
+Nixpkgs
+$ nix-env --install libbraiding
+
+openSUSE
+$ sudo zypper install libbraiding-devel
+
+Void Linux
+$ sudo xbps-install libbraiding-devel
+
+See https://repology.org/project/libbraiding/versions
+
+If the system package is installed, ./configure will check if it can be used.

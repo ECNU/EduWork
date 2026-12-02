@@ -1,0 +1,6 @@
+Hom spaces between Hecke modules
+
+class sage.modular.hecke.homspace.HeckeModuleHomspace(X, Y, category=None)
+Bases: HomsetWithBase
+
+A space of homomorphisms between two objects in the category of Hecke modules over a given base ring.

@@ -1,0 +1,39 @@
+h11: A pure-Python, bring-your-own-I/O implementation of HTTP/1.1
+
+Description
+
+A pure-Python, bring-your-own-I/O implementation of HTTP/1.1
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/h11/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+0.16.0
+
+version_requirements.txt:
+
+h11
+
+Equivalent System Packages
+
+(none known)

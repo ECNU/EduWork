@@ -1,0 +1,49 @@
+flit_core: Distribution-building parts of Flit. See flit package for more information
+
+Description
+
+Distribution-building parts of Flit. See flit package for more information
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/flit-core/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+3.12.0
+
+version_requirements.txt:
+
+flit-core >= 3.12.0
+
+Equivalent System Packages
+
+conda-forge
+$ conda install flit-core
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-flit-core
+
+Gentoo Linux
+$ sudo emerge dev-python/flit_core
+
+Void Linux
+$ sudo xbps-install python3-flit_core
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

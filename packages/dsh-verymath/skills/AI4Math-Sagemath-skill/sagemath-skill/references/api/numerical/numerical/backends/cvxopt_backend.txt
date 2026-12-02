@@ -1,0 +1,717 @@
+CVXOPT Backend
+
+AUTHORS:
+
+-
+Ingolfur Edvardsson (2014-05): initial implementation
+
+class sage.numerical.backends.cvxopt_backend.CVXOPTBackend
+Bases: GenericBackend
+
+MIP Backend that uses the CVXOPT solver.
+
+There is no support for integer variables.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = MixedIntegerLinearProgram(solver='CVXOPT')
+
+add_col(indices, coeffs)
+Add a column.
+
+INPUT:
+
+-
+indices – list of integers; this list contains the indices of the constraints in which the variable’s coefficient is nonzero
+
+-
+coeffs – list of real values; associates a coefficient to the variable in each of the constraints in which it appears. Namely, the i-th entry of coeffs corresponds to the coefficient of the variable in the constraint represented by the i-th entry in indices.
+
+Note
+
+indices and coeffs are expected to be of the same length.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.ncols()
+0
+>>> p.nrows()
+0
+>>> p.add_linear_constraints(Integer(5), Integer(0), None)
+>>> p.add_col(range(Integer(5)), range(Integer(5)))
+>>> p.nrows()
+5
+
+add_linear_constraint(coefficients, lower_bound, upper_bound, name=None)
+Add a linear constraint.
+
+INPUT:
+
+-
+coefficients an iterable with (c,v) pairs where c is a variable index (integer) and v is a value (real value).
+
+-
+lower_bound – a lower bound, either a real value or None
+
+-
+upper_bound – an upper bound, either a real value or None
+
+-
+name – an optional name for this row (default: None)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraint(zip(range(Integer(5)), range(Integer(5))), RealNumber('2.0'), RealNumber('2.0'))
+>>> p.row(Integer(0))
+([1, 2, 3, 4], [1, 2, 3, 4])
+>>> p.row_bounds(Integer(0))
+(2.00000000000000, 2.00000000000000)
+>>> p.add_linear_constraint(zip(range(Integer(5)), range(Integer(5))), RealNumber('1.0'), RealNumber('1.0'), name='foo')
+>>> p.row_name(-Integer(1))
+'foo'
+
+add_variable(lower_bound=0.0, upper_bound=None, binary=False, continuous=True, integer=False, obj=None, name=None)
+Add a variable.
+
+This amounts to adding a new column to the matrix. By default, the variable is both positive and real. Variable types are always continuous, and thus the parameters binary, integer, and continuous have no effect.
+
+INPUT:
+
+-
+lower_bound – the lower bound of the variable (default: 0)
+
+-
+upper_bound – the upper bound of the variable (default: None)
+
+-
+binary – True if the variable is binary (default: False)
+
+-
+continuous – True if the variable is continuous (default: True)
+
+-
+integer – True if the variable is integer (default: False)
+
+-
+obj – (optional) coefficient of this variable in the objective function (default: 0.0)
+
+-
+name – an optional name for the newly added variable (default: None)
+
+OUTPUT: the index of the newly created variable
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.ncols()
+1
+>>> p.add_variable()
+1
+>>> p.add_variable(lower_bound=-RealNumber('2.0'))
+2
+>>> p.add_variable(continuous=True)
+3
+>>> p.add_variable(name='x',obj=RealNumber('1.0'))
+4
+>>> p.col_name(Integer(3))
+'x_3'
+>>> p.col_name(Integer(4))
+'x'
+>>> p.objective_coefficient(Integer(4))
+1.00000000000000
+
+col_bounds(index)
+Return the bounds of a specific variable.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+OUTPUT:
+
+A pair (lower_bound,upper_bound). Each of them can be set to None if the variable is not bounded in the corresponding direction, and is a real value otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variable()
+0
+>>> p.col_bounds(Integer(0))
+(0.0, None)
+>>> p.variable_upper_bound(Integer(0), Integer(5))
+>>> p.col_bounds(Integer(0))
+(0.0, 5)
+
+col_name(index)
+Return the index-th col name.
+
+INPUT:
+
+-
+index – integer; the col’s id
+
+-
+name – (char*) its name; when set to NULL (default), the method returns the current name
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variable(name="I am a variable")
+0
+>>> p.col_name(Integer(0))
+'I am a variable'
+
+get_objective_value()
+Return the value of the objective function.
+
+Note
+
+Behaviour is undefined unless solve has been called before.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='cvxopt')
+>>> p.add_variables(Integer(2))
+1
+>>> p.add_linear_constraint([(Integer(0),Integer(1)), (Integer(1),Integer(2))], None, Integer(3))
+>>> p.set_objective([Integer(2), Integer(5)])
+>>> p.solve()
+0
+>>> N(p.get_objective_value(),Integer(4))
+7.5
+>>> N(p.get_variable_value(Integer(0)),Integer(4))
+3.6e-7
+>>> N(p.get_variable_value(Integer(1)),Integer(4))
+1.5
+
+get_variable_value(variable)
+Return the value of a variable given by the solver.
+
+Note
+
+Behaviour is undefined unless solve has been called before.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variables(Integer(2))
+1
+>>> p.add_linear_constraint([(Integer(0),Integer(1)), (Integer(1), Integer(2))], None, Integer(3))
+>>> p.set_objective([Integer(2), Integer(5)])
+>>> p.solve()
+0
+>>> N(p.get_objective_value(),Integer(4))
+7.5
+>>> N(p.get_variable_value(Integer(0)),Integer(4))
+3.6e-7
+>>> N(p.get_variable_value(Integer(1)),Integer(4))
+1.5
+
+is_maximization()
+Test whether the problem is a maximization
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.is_maximization()
+True
+>>> p.set_sense(-Integer(1))
+>>> p.is_maximization()
+False
+
+is_variable_binary(index)
+Test whether the given variable is of binary type. CVXOPT does not allow integer variables, so this is a bit moot.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.set_variable_type(Integer(0),Integer(0))
+Traceback (most recent call last):
+...
+ValueError: ...
+>>> p.is_variable_binary(Integer(0))
+False
+
+is_variable_continuous(index)
+Test whether the given variable is of continuous/real type. CVXOPT does not allow integer variables, so this is a bit moot.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.is_variable_continuous(Integer(0))
+True
+>>> p.set_variable_type(Integer(0),Integer(1))
+Traceback (most recent call last):
+...
+ValueError: ...
+>>> p.is_variable_continuous(Integer(0))
+True
+
+is_variable_integer(index)
+Test whether the given variable is of integer type. CVXOPT does not allow integer variables, so this is a bit moot.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.set_variable_type(Integer(0),-Integer(1))
+>>> p.set_variable_type(Integer(0),Integer(1))
+Traceback (most recent call last):
+...
+ValueError: ...
+>>> p.is_variable_integer(Integer(0))
+False
+
+ncols()
+Return the number of columns/variables.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.ncols()
+0
+>>> p.add_variables(Integer(2))
+1
+>>> p.ncols()
+2
+
+nrows()
+Return the number of rows/constraints.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.nrows()
+0
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraints(Integer(2), RealNumber('2.0'), None)
+>>> p.nrows()
+2
+
+objective_coefficient(variable, coeff=None)
+Set or get the coefficient of a variable in the objective function
+
+INPUT:
+
+-
+variable – integer; the variable’s id
+
+-
+coeff – double; its coefficient
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variable()
+0
+>>> p.objective_coefficient(Integer(0))
+0.0
+>>> p.objective_coefficient(Integer(0),Integer(2))
+>>> p.objective_coefficient(Integer(0))
+2.0
+
+problem_name(name=None)
+Return or define the problem’s name.
+
+INPUT:
+
+-
+name – string; the problem’s name. When set to None (default), the method returns the problem’s name.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.problem_name()
+''
+>>> p.problem_name("There once was a french fry")
+>>> print(p.problem_name())
+There once was a french fry
+
+row(i)
+Return a row.
+
+INPUT:
+
+-
+index – integer; the constraint’s id
+
+OUTPUT:
+
+A pair (indices,coeffs) where indices lists the entries whose coefficient is nonzero, and to which coeffs associates their coefficient on the model of the add_linear_constraint method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraint(list(zip(range(Integer(5)), range(Integer(5)))), Integer(2), Integer(2))
+>>> p.row(Integer(0))
+([1, 2, 3, 4], [1, 2, 3, 4])
+>>> p.row_bounds(Integer(0))
+(2, 2)
+
+row_bounds(index)
+Return the bounds of a specific constraint.
+
+INPUT:
+
+-
+index – integer; the constraint’s id
+
+OUTPUT:
+
+A pair (lower_bound,upper_bound). Each of them can be set to None if the constraint is not bounded in the corresponding direction, and is a real value otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraint(list(zip(range(Integer(5)), range(Integer(5)))), Integer(2), Integer(2))
+>>> p.row(Integer(0))
+([1, 2, 3, 4], [1, 2, 3, 4])
+>>> p.row_bounds(Integer(0))
+(2, 2)
+
+row_name(index)
+Return the index-th row name.
+
+INPUT:
+
+-
+index – integer; the row’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_linear_constraints(Integer(1), Integer(2), None, names=["Empty constraint 1"])
+>>> p.row_name(Integer(0))
+'Empty constraint 1'
+
+set_objective(coeff, d=0.0)
+Set the objective function.
+
+INPUT:
+
+-
+coeff – list of real values, whose i-th element is the coefficient of the i-th variable in the objective function
+
+-
+d – double; the constant term in the linear function (set to \(0\) by default)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variables(Integer(5))
+4
+>>> p.set_objective([Integer(1), Integer(1), Integer(2), Integer(1), Integer(3)])
+>>> [p.objective_coefficient(x) for x in range(Integer(5))]
+[1, 1, 2, 1, 3]
+
+set_sense(sense)
+Set the direction (maximization/minimization).
+
+INPUT:
+
+-
+sense – integer:
+
+-
+\(+1\) => Maximization
+
+-
+\(-1\) => Minimization
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.is_maximization()
+True
+>>> p.set_sense(-Integer(1))
+>>> p.is_maximization()
+False
+
+set_variable_type(variable, vtype)
+Set the type of a variable.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='cvxopt')
+>>> p.add_variables(Integer(5))
+4
+>>> p.set_variable_type(Integer(3), -Integer(1))
+>>> p.set_variable_type(Integer(3), -Integer(2))
+Traceback (most recent call last):
+...
+ValueError: ...
+
+set_verbosity(level)
+Do not apply for the cvxopt solver.
+
+solve()
+Solve the problem.
+
+Note
+
+This method raises MIPSolverException exceptions when the solution cannot be computed for any reason (none exists, or the LP solver was not able to find it, etc…)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = MixedIntegerLinearProgram(solver='cvxopt', maximization=False)
+>>> x = p.new_variable(nonnegative=True)
+>>> p.set_objective(-Integer(4)*x[Integer(0)] - Integer(5)*x[Integer(1)])
+>>> p.add_constraint(Integer(2)*x[Integer(0)] + x[Integer(1)] <= Integer(3))
+>>> p.add_constraint(Integer(2)*x[Integer(1)] + x[Integer(0)] <= Integer(3))
+>>> N(p.solve(), digits=Integer(2))
+-9.0
+
+>>> p = MixedIntegerLinearProgram(solver='cvxopt', maximization=False)
+>>> x = p.new_variable(nonnegative=True)
+>>> p.set_objective(x[Integer(0)] + Integer(2)*x[Integer(1)])
+>>> p.add_constraint(-Integer(5)*x[Integer(0)] + x[Integer(1)] <= Integer(7))
+>>> p.add_constraint(-Integer(5)*x[Integer(0)] + x[Integer(1)] >= Integer(7))
+>>> p.add_constraint(x[Integer(0)] + x[Integer(1)] >= Integer(26))
+>>> p.add_constraint(x[Integer(0)] >= Integer(3))
+>>> p.add_constraint(x[Integer(1)] >= Integer(4))
+>>> N(p.solve(), digits=Integer(4))
+48.83
+
+>>> p = MixedIntegerLinearProgram(solver='cvxopt')
+>>> x = p.new_variable(nonnegative=True)
+>>> p.set_objective(x[Integer(0)] + x[Integer(1)] + Integer(3)*x[Integer(2)])
+>>> p.solver_parameter("show_progress",True)
+>>> p.add_constraint(x[Integer(0)] + Integer(2)*x[Integer(1)] <= Integer(4))
+>>> p.add_constraint(Integer(5)*x[Integer(2)] - x[Integer(1)] <= Integer(8))
+>>> N(p.solve(), digits=Integer(2))
+         pcost       dcost       gap    pres   dres   k/t
+     ...
+    8.8
+
+When the optimal solution is not unique, CVXOPT as an interior point solver gives a different type of solution compared to the solvers that use the simplex method.
+
+In the following example, the top face of the cube is optimal, and CVXOPT gives the center point of the top face, whereas the other tested solvers return a vertex:
+
+Python
+>>> from sage.all import *
+>>> c = MixedIntegerLinearProgram(solver='cvxopt')
+>>> p = MixedIntegerLinearProgram(solver='ppl')
+>>> g = MixedIntegerLinearProgram()
+>>> xc = c.new_variable(nonnegative=True)
+>>> xp = p.new_variable(nonnegative=True)
+>>> xg = g.new_variable(nonnegative=True)
+>>> c.set_objective(xc[Integer(2)])
+>>> p.set_objective(xp[Integer(2)])
+>>> g.set_objective(xg[Integer(2)])
+>>> c.add_constraint(xc[Integer(0)] <= Integer(100))
+>>> c.add_constraint(xc[Integer(1)] <= Integer(100))
+>>> c.add_constraint(xc[Integer(2)] <= Integer(100))
+>>> p.add_constraint(xp[Integer(0)] <= Integer(100))
+>>> p.add_constraint(xp[Integer(1)] <= Integer(100))
+>>> p.add_constraint(xp[Integer(2)] <= Integer(100))
+>>> g.add_constraint(xg[Integer(0)] <= Integer(100))
+>>> g.add_constraint(xg[Integer(1)] <= Integer(100))
+>>> g.add_constraint(xg[Integer(2)] <= Integer(100))
+>>> N(c.solve(), digits=Integer(4))
+100.0
+>>> N(c.get_values(xc[Integer(0)]), digits=Integer(3))
+50.0
+>>> N(c.get_values(xc[Integer(1)]), digits=Integer(3))
+50.0
+>>> N(c.get_values(xc[Integer(2)]), digits=Integer(4))
+100.0
+>>> N(p.solve(), digits=Integer(4))
+100.0
+>>> N(p.get_values(xp[Integer(0)]), Integer(2))
+0.00
+>>> N(p.get_values(xp[Integer(1)]), Integer(2))
+0.00
+>>> N(p.get_values(xp[Integer(2)]), digits=Integer(4))
+100.0
+>>> N(g.solve(), digits=Integer(4))
+100.0
+>>> N(g.get_values(xg[Integer(0)]), Integer(2))       # abstol 1e-15
+0.00
+>>> N(g.get_values(xg[Integer(1)]), Integer(2))       # abstol 1e-15
+0.00
+>>> N(g.get_values(xg[Integer(2)]), digits=Integer(4))
+100.0
+
+solver_parameter(name, value=None)
+Return or define a solver parameter.
+
+INPUT:
+
+-
+name – string; the parameter
+
+-
+value – the parameter’s value if it is to be defined, or None (default) to obtain its current value
+
+Note
+
+The list of available parameters is available at solver_parameter().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.solver_parameter("show_progress")
+False
+>>> p.solver_parameter("show_progress", True)
+>>> p.solver_parameter("show_progress")
+True
+
+variable_lower_bound(index, value=False)
+Return or define the lower bound on a variable.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+-
+value – real value, or None to mean that the variable has not lower bound. When set to False (default), the method returns the current value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variable()
+0
+>>> p.col_bounds(Integer(0))
+(0.0, None)
+>>> p.variable_lower_bound(Integer(0), Integer(5))
+>>> p.col_bounds(Integer(0))
+(5, None)
+
+variable_upper_bound(index, value=False)
+Return or define the upper bound on a variable.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+-
+value – real value, or None to mean that the variable has not upper bound. When set to False (default), the method returns the current value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='CVXOPT')
+>>> p.add_variable()
+0
+>>> p.col_bounds(Integer(0))
+(0.0, None)
+>>> p.variable_upper_bound(Integer(0), Integer(5))
+>>> p.col_bounds(Integer(0))
+(0.0, 5)

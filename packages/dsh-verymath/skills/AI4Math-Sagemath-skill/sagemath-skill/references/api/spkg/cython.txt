@@ -1,0 +1,86 @@
+cython: C-Extensions for Python, an optimizing static compiler
+
+Description
+
+Cython is a language that makes writing C extensions for the Python language as easy as Python itself. Cython is based on the well-known Pyrex, but supports more cutting edge functionality and optimizations.
+
+The Cython language is very close to the Python language, but Cython additio- nally supports calling C functions and declaring C types on variables and class attributes. This allows the compiler to generate very efficient C code from Cython code.
+
+This makes Cython the ideal language for wrapping for external C libraries, and for fast C modules that speed up the execution of Python code.
+
+License
+
+Apache License, Version 2.0
+
+Upstream Contact
+
+-
+http://www.cython.org/
+
+-
+cython-devel@python.org
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+pythran: Ahead of Time compiler for numeric kernels
+
+Version Information
+
+package-version.txt:
+
+3.2.4
+
+pyproject.toml:
+
+cython >=3.1.0
+
+version_requirements.txt:
+
+cython >=3.1.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S cython
+
+conda-forge
+$ conda install cython\>=3.0\,\!=3.0.3\,\<4.0
+
+Debian/Ubuntu
+$ sudo apt-get install cython3
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-cython
+
+FreeBSD
+$ sudo pkg install lang/cython
+
+Gentoo Linux
+$ sudo emerge dev-python/cython
+
+Homebrew
+$ brew install cython
+
+MacPorts
+$ sudo port install py-cython
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-Cython
+
+Void Linux
+$ sudo xbps-install python3-Cython
+
+See https://repology.org/project/python:cython/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

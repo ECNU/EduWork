@@ -1,0 +1,64 @@
+ninja_build: A build system with a focus on speed
+
+Description
+
+Ninja is a small build system with a focus on speed.
+
+License
+
+Apache License 2.0
+
+Upstream Contact
+
+https://ninja-build.org/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+Version Information
+
+package-version.txt:
+
+1.13.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S ninja
+
+conda-forge
+$ conda install ninja
+
+Debian/Ubuntu
+$ sudo apt-get install ninja-build
+
+Fedora/Redhat/CentOS
+$ sudo dnf install ninja-build
+
+FreeBSD
+$ sudo pkg install devel/ninja
+
+Gentoo Linux
+$ sudo emerge dev-build/ninja
+
+Homebrew
+$ brew install ninja
+
+MacPorts
+$ sudo port install ninja
+
+openSUSE
+$ sudo zypper install ninja
+
+Void Linux
+$ sudo xbps-install ninja
+
+See https://repology.org/project/ninja/versions
+
+If the system package is installed, ./configure will check if it can be used.

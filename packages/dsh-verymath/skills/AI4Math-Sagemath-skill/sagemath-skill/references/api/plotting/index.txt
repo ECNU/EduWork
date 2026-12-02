@@ -1,0 +1,58 @@
+2D Graphics
+
+General
+
+- 2D plotting
+- Text in plots
+- Colors
+- Animated plots
+
+Function and Data Plots
+
+- Complex plots
+- Contour plots
+- Density plots
+- Plotting fields
+- Streamline plots
+- Scatter plots
+- Step function plots
+- Histograms
+- Bar charts
+
+Plots of Other Mathematical Objects
+
+- Graph plotting
+- Matrix plots
+
+Basic Shapes
+
+- Arcs of circles and ellipses
+- Arrows
+- Bezier paths
+- Circles
+- Disks
+- Ellipses
+- Line plots
+- Points
+- Polygons
+- Arcs in hyperbolic geometry
+- Polygons and triangles in hyperbolic geometry
+- Regular polygons in the upper half model for hyperbolic plane
+
+Infrastructure and Low-Level Functions
+
+- Graphics objects
+- Graphics arrays and insets
+- Plotting primitives
+- Plotting utilities
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

@@ -1,0 +1,45 @@
+pytest_mock: Thin-wrapper around the mock package for easier use with pytest
+
+Description
+
+Thin-wrapper around the mock package for easier use with pytest
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/pytest-mock/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+pytest: Simple powerful testing with Python
+
+Version Information
+
+package-version.txt:
+
+3.15.1
+
+version_requirements.txt:
+
+pytest-mock
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pytest-mock
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

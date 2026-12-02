@@ -1,0 +1,359 @@
+Class groups of number fields
+
+An element of a class group is stored as a pair consisting of both an explicit ideal in that ideal class, and a list of exponents giving that ideal class in terms of the generators of the parent class group. These can be accessed with the ideal() and exponents() methods respectively.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(23), names=('a',)); (a,) = K._first_ngens(1)
+>>> I = K.class_group().gen(); I
+Fractional ideal class (2, 1/2*a - 1/2)
+>>> I.ideal()
+Fractional ideal (2, 1/2*a - 1/2)
+>>> I.exponents()
+(1,)
+
+>>> I.ideal() * I.ideal()
+Fractional ideal (4, 1/2*a + 3/2)
+>>> (I.ideal() * I.ideal()).reduce_equiv()
+Fractional ideal (2, 1/2*a + 1/2)
+>>> J = I * I; J    # class group multiplication is automatically reduced
+Fractional ideal class (2, 1/2*a + 1/2)
+>>> J.ideal()
+Fractional ideal (2, 1/2*a + 1/2)
+>>> J.exponents()
+(2,)
+
+>>> I * I.ideal()   # ideal classes coerce to their representative ideal
+Fractional ideal (4, 1/2*a + 3/2)
+
+>>> K.fractional_ideal([Integer(2), Integer(1)/Integer(2)*a + Integer(1)/Integer(2)])
+Fractional ideal (2, 1/2*a + 1/2)
+>>> K.fractional_ideal([Integer(2), Integer(1)/Integer(2)*a + Integer(1)/Integer(2)]).is_principal()
+False
+>>> K.fractional_ideal([Integer(2), Integer(1)/Integer(2)*a + Integer(1)/Integer(2)])**Integer(3)
+Fractional ideal (1/2*a - 3/2)
+
+class sage.rings.number_field.class_group.ClassGroup(gens_orders, names, number_field, gens, proof=True)
+Bases: AbelianGroupWithValues_class
+
+The class group of a number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(23), names=('a',)); (a,) = K._first_ngens(1)
+>>> G = K.class_group(); G
+Class group of order 3 with structure C3 of
+ Number Field in a with defining polynomial x^2 + 23
+>>> G.category()
+Category of finite enumerated commutative groups
+
+Note the distinction between abstract generators, their ideal, and exponents:
+
+Python
+>>> from sage.all import *
+>>> C = NumberField(x**Integer(2) + Integer(120071), 'a').class_group(); C
+Class group of order 500 with structure C250 x C2
+of Number Field in a with defining polynomial x^2 + 120071
+>>> c = C.gen(Integer(0))
+>>> c  # random
+Fractional ideal class (5, 1/2*a + 3/2)
+>>> c.ideal()  # random
+Fractional ideal (5, 1/2*a + 3/2)
+>>> c.ideal() is c.value()   # alias
+True
+>>> c.exponents()
+(1, 0)
+
+Element
+alias of FractionalIdealClass
+
+gens_ideals()
+Return generating ideals for the (\(S\)-)class group.
+
+This is an alias for gens_values().
+
+OUTPUT: a tuple of ideals, one for each abstract Abelian group generator
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(4) + Integer(23), names=('a',)); (a,) = K._first_ngens(1)
+>>> K.class_group().gens_ideals()   # random gens (platform dependent)
+(Fractional ideal (2, 1/4*a^3 - 1/4*a^2 + 1/4*a - 1/4),)
+
+>>> C = NumberField(x**Integer(2) + x + Integer(23899), 'a').class_group(); C
+Class group of order 68 with structure C34 x C2 of Number Field
+in a with defining polynomial x^2 + x + 23899
+>>> C.gens()
+(Fractional ideal class (83, a + 21), Fractional ideal class (15, a + 8))
+>>> C.gens_ideals()
+(Fractional ideal (83, a + 21), Fractional ideal (15, a + 8))
+
+number_field()
+Return the number field that this (\(S\)-)class group is attached to.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> C = NumberField(x**Integer(2) + Integer(23), 'w').class_group(); C
+Class group of order 3 with structure C3 of
+ Number Field in w with defining polynomial x^2 + 23
+>>> C.number_field()
+Number Field in w with defining polynomial x^2 + 23
+
+>>> K = QuadraticField(-Integer(14), names=('a',)); (a,) = K._first_ngens(1)
+>>> CS = K.S_class_group(K.primes_above(Integer(2)))
+>>> CS.number_field()
+Number Field in a with defining polynomial x^2 + 14 with a = 3.741657386773942?*I
+
+class sage.rings.number_field.class_group.FractionalIdealClass(parent, element, ideal=None)
+Bases: AbelianGroupWithValuesElement
+
+A fractional ideal class in a number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> G = NumberField(x**Integer(2) + Integer(23),'a').class_group(); G
+Class group of order 3 with structure C3 of
+ Number Field in a with defining polynomial x^2 + 23
+>>> I = G.gen(0); I
+Fractional ideal class (2, 1/2*a - 1/2)
+>>> I.ideal()
+Fractional ideal (2, 1/2*a - 1/2)
+
+>>> K = QuadraticField(-Integer(23), names=('w',)); (w,) = K._first_ngens(1)
+>>> OK = K.ring_of_integers()
+>>> C = OK.class_group()
+>>> P2a, P2b = [P for P, e in (Integer(2)*K).factor()]
+>>> c = C(P2a); c
+Fractional ideal class (2, 1/2*w - 1/2)
+>>> c.gens()
+(2, 1/2*w - 1/2)
+
+gens()
+Return generators for a representative ideal in this (\(S\)-)ideal class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(23), names=('w',)); (w,) = K._first_ngens(1)
+>>> OK = K.ring_of_integers()
+>>> C = OK.class_group()
+>>> P2a, P2b = [P for P, e in (Integer(2)*K).factor()]
+>>> c = C(P2a); c
+Fractional ideal class (2, 1/2*w - 1/2)
+>>> c.gens()
+(2, 1/2*w - 1/2)
+
+ideal()
+Return a representative ideal in this ideal class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(23), names=('w',)); (w,) = K._first_ngens(1)
+>>> OK = K.ring_of_integers()
+>>> C = OK.class_group()
+>>> P2a, P2b = [P for P, e in (Integer(2)*K).factor()]
+>>> c = C(P2a); c
+Fractional ideal class (2, 1/2*w - 1/2)
+>>> c.ideal()
+Fractional ideal (2, 1/2*w - 1/2)
+
+inverse()
+Return the multiplicative inverse of this ideal class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(3) - Integer(3)*x + Integer(8), names=('a',)); (a,) = K._first_ngens(1); G = K.class_group()
+>>> G(Integer(2), a).inverse()
+Fractional ideal class (2, a^2 + 2*a - 1)
+>>> ~G(Integer(2), a)
+Fractional ideal class (2, a^2 + 2*a - 1)
+
+is_principal()
+Return True iff this ideal class is the trivial (principal) class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(23), names=('w',)); (w,) = K._first_ngens(1)
+>>> OK = K.ring_of_integers()
+>>> C = OK.class_group()
+>>> P2a, P2b = [P for P, e in (Integer(2)*K).factor()]
+>>> c = C(P2a)
+>>> c.is_principal()
+False
+>>> (c**Integer(2)).is_principal()
+False
+>>> (c**Integer(3)).is_principal()
+True
+
+reduce()
+Return representative for this ideal class that has been reduced using PARI’s pari:idealred.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField(x**Integer(2) + Integer(20072), names=('a',)); (a,) = k._first_ngens(1); G = k.class_group(); G
+Class group of order 76 with structure C38 x C2 of
+ Number Field in a with defining polynomial x^2 + 20072
+>>> I = (G.gen(0))**Integer(11); I
+Fractional ideal class (33, 1/2*a + 8)
+>>> J = G(I.ideal()**Integer(5)); J
+Fractional ideal class (39135393, 1/2*a + 13654253)
+>>> J.reduce()
+Fractional ideal class (73, 1/2*a + 47)
+>>> J == I**Integer(5)
+True
+
+representative_prime(norm_bound=1000)
+Return a prime ideal in this ideal class.
+
+INPUT:
+
+-
+norm_bound – (positive integer) upper bound on the norm of primes tested
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) + Integer(31), names=('a',)); (a,) = K._first_ngens(1)
+>>> K.class_number()
+3
+>>> Cl = K.class_group()
+>>> [c.representative_prime() for c in Cl]
+[Fractional ideal (3),
+ Fractional ideal (2, 1/2*a + 1/2),
+ Fractional ideal (2, 1/2*a - 1/2)]
+
+>>> K = NumberField(x**Integer(2) + Integer(223), names=('a',)); (a,) = K._first_ngens(1)
+>>> K.class_number()
+7
+>>> Cl = K.class_group()
+>>> [c.representative_prime() for c in Cl]
+[Fractional ideal (3),
+ Fractional ideal (2, 1/2*a + 1/2),
+ Fractional ideal (17, 1/2*a + 7/2),
+ Fractional ideal (7, 1/2*a - 1/2),
+ Fractional ideal (7, 1/2*a + 1/2),
+ Fractional ideal (17, 1/2*a + 27/2),
+ Fractional ideal (2, 1/2*a - 1/2)]
+
+class sage.rings.number_field.class_group.SClassGroup(gens_orders, names, number_field, gens, S, proof=True)
+Bases: ClassGroup
+
+The \(S\)-class group of a number field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(14), names=('a',)); (a,) = K._first_ngens(1)
+>>> S = K.primes_above(Integer(2))
+>>> K.S_class_group(S).gens()   # random gens (platform dependent)
+(Fractional S-ideal class (3, a + 2),)
+
+>>> K = QuadraticField(-Integer(974), names=('a',)); (a,) = K._first_ngens(1)
+>>> CS = K.S_class_group(K.primes_above(Integer(2))); CS
+S-class group of order 18 with structure C6 x C3 of
+ Number Field in a with defining polynomial x^2 + 974 with a = 31.20897306865447?*I
+>>> CS.gen(Integer(0)) # random
+Fractional S-ideal class (3, a + 2)
+>>> CS.gen(Integer(1)) # random
+Fractional S-ideal class (31, a + 24)
+
+Element
+alias of SFractionalIdealClass
+
+S()
+Return the set (or rather tuple) of primes used to define this class group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(14), names=('a',)); (a,) = K._first_ngens(1)
+>>> I = K.ideal(Integer(2), a)
+>>> S = (I,)
+>>> CS = K.S_class_group(S);CS
+S-class group of order 2 with structure C2 of
+ Number Field in a with defining polynomial x^2 + 14 with a = 3.741657386773942?*I
+>>> T = tuple()
+>>> CT = K.S_class_group(T);CT
+S-class group of order 4 with structure C4 of
+ Number Field in a with defining polynomial x^2 + 14 with a = 3.741657386773942?*I
+>>> CS.S()
+(Fractional ideal (2, a),)
+>>> CT.S()
+()
+
+class sage.rings.number_field.class_group.SFractionalIdealClass(parent, element, ideal=None)
+Bases: FractionalIdealClass
+
+An \(S\)-fractional ideal class in a number field for a tuple \(S\) of primes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(14), names=('a',)); (a,) = K._first_ngens(1)
+>>> I = K.ideal(Integer(2), a)
+>>> S = (I,)
+>>> CS = K.S_class_group(S)
+>>> J = K.ideal(Integer(7), a)
+>>> G = K.ideal(Integer(3), a + Integer(1))
+>>> CS(I)
+Trivial S-ideal class
+>>> CS(J)
+Trivial S-ideal class
+>>> CS(G)
+Fractional S-ideal class (3, a + 1)
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(14), names=('a',)); (a,) = K._first_ngens(1)
+>>> I = K.ideal(Integer(2), a)
+>>> S = (I,)
+>>> CS = K.S_class_group(S)
+>>> J = K.ideal(Integer(7), a)
+>>> G = K.ideal(Integer(3), a + Integer(1))
+>>> CS(I).ideal()
+Fractional ideal (2, a)
+>>> CS(J).ideal()
+Fractional ideal (7, a)
+>>> CS(G).ideal()
+Fractional ideal (3, a + 1)
+
+Python
+>>> from sage.all import *
+>>> K = QuadraticField(-Integer(14), names=('a',)); (a,) = K._first_ngens(1)
+>>> I = K.ideal(Integer(2), a)
+>>> S = (I,)
+>>> CS = K.S_class_group(S)
+>>> G = K.ideal(Integer(3), a + Integer(1))
+>>> CS(G).inverse()
+Fractional S-ideal class (3, a + 2)

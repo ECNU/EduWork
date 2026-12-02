@@ -1,0 +1,1280 @@
+Catalog of posets and lattices
+
+Some common posets can be accessed through the posets.<tab> object:
+
+Python
+>>> from sage.all import *
+>>> posets.PentagonPoset()
+Finite lattice containing 5 elements
+
+Moreover, the set of all posets of order \(n\) is represented by Posets(n):
+
+Python
+>>> from sage.all import *
+>>> Posets(Integer(5))
+Posets containing 5 elements
+
+The infinite set of all posets can be used to find minimal examples:
+
+Python
+>>> from sage.all import *
+>>> for P in Posets():
+...     if not P.is_series_parallel():
+...         break
+>>> P
+Finite poset containing 4 elements
+
+Catalog of common posets:
+
+AntichainPoset()
+
+Return an antichain on \(n\) elements.
+
+BooleanLattice()
+
+Return the Boolean lattice on \(2^n\) elements.
+
+BubblePoset()
+
+Return the Bubble lattice for \((m,n)\).
+
+ChainPoset()
+
+Return a chain on \(n\) elements.
+
+Crown()
+
+Return the crown poset on \(2n\) elements.
+
+DexterSemilattice()
+
+Return the Dexter semilattice.
+
+DiamondPoset()
+
+Return the lattice of rank two on \(n\) elements.
+
+DivisorLattice()
+
+Return the divisor lattice of an integer.
+
+DoubleTailedDiamond()
+
+Return the double tailed diamond poset on \(2n + 2\) elements.
+
+HochschildLattice()
+
+Return the Hochschild lattice for \(n\).
+
+IntegerCompositions()
+
+Return the poset of integer compositions of \(n\).
+
+IntegerPartitions()
+
+Return the poset of integer partitions of n.
+
+IntegerPartitionsDominanceOrder()
+
+Return the lattice of integer partitions of the integer \(n\) ordered by dominance.
+
+MobilePoset()
+
+Return the mobile poset formed by the \(ribbon\) with \(hangers\) below and an \(anchor\) above.
+
+NoncrossingPartitions()
+
+Return the poset of noncrossing partitions of a finite Coxeter group W.
+
+PentagonPoset()
+
+Return the Pentagon poset.
+
+PermutationPattern()
+
+Return the Permutation pattern poset.
+
+PermutationPatternInterval()
+
+Return an interval in the Permutation pattern poset.
+
+PermutationPatternOccurrenceInterval()
+
+Return the occurrence poset for a pair of comparable elements in the Permutation pattern poset.
+
+PowerPoset()
+
+Return a power poset.
+
+ProductOfChains()
+
+Return a product of chain posets.
+
+RandomLattice()
+
+Return a random lattice on \(n\) elements.
+
+RandomPoset()
+
+Return a random poset on \(n\) elements.
+
+RibbonPoset()
+
+Return a ribbon on \(n\) elements with descents at \(descents\).
+
+RestrictedIntegerPartitions()
+
+Return the poset of integer partitions of \(n\), ordered by restricted refinement.
+
+Sashes()
+
+Return the lattice of sashes of \(n\).
+
+SetPartitions()
+
+Return the poset of set partitions of the set \(\{1,\dots,n\}\).
+
+ShardPoset()
+
+Return the shard intersection order.
+
+ShufflePoset()
+
+Return the Shuffle lattice for \((m,n)\).
+
+SSTPoset()
+
+Return the poset on semistandard tableaux of shape \(s\) and largest entry \(f\) that is ordered by componentwise comparison.
+
+StandardExample()
+
+Return the standard example of a poset with dimension \(n\).
+
+SymmetricGroupAbsoluteOrderPoset()
+
+The poset of permutations with respect to absolute order.
+
+SymmetricGroupBruhatIntervalPoset()
+
+The poset of permutations with respect to Bruhat order.
+
+SymmetricGroupBruhatOrderPoset()
+
+The poset of permutations with respect to Bruhat order.
+
+SymmetricGroupWeakOrderPoset()
+
+The poset of permutations of \(\{ 1, 2, \ldots, n \}\) with respect to the weak order.
+
+TamariLattice()
+
+Return the Tamari lattice.
+
+TetrahedralPoset()
+
+Return the Tetrahedral poset with \(n-1\) layers based on the input colors.
+
+UpDownPoset()
+
+Return the up-down poset on \(n\) elements.
+
+YoungDiagramPoset()
+
+Return the poset of cells in the Young diagram of a partition.
+
+YoungsLattice()
+
+Return Young’s Lattice up to rank \(n\).
+
+YoungsLatticePrincipalOrderIdeal()
+
+Return the principal order ideal of the partition \(lam\) in Young’s Lattice.
+
+YoungFibonacci()
+
+Return the Young-Fibonacci lattice up to rank \(n\).
+
+Other available posets:
+
+face_lattice()
+
+Return the face lattice of a polyhedron.
+
+face_lattice()
+
+Return the face lattice of a combinatorial polyhedron.
+
+Constructions
+
+class sage.combinat.posets.poset_examples.Posets
+Bases: object
+
+A collection of posets and lattices.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.BooleanLattice(Integer(3))
+Finite lattice containing 8 elements
+>>> posets.ChainPoset(Integer(3))
+Finite lattice containing 3 elements
+>>> posets.RandomPoset(Integer(17),RealNumber('.15'))
+Finite poset containing 17 elements
+
+The category of all posets:
+
+Python
+>>> from sage.all import *
+>>> Posets()
+Category of posets
+
+The enumerated set of all posets on \(3\) elements, up to an isomorphism:
+
+Python
+>>> from sage.all import *
+>>> Posets(Integer(3))
+Posets containing 3 elements
+
+See also
+
+Posets, FinitePosets, Poset()
+
+static AntichainPoset(n, facade=None)
+Return an antichain (a poset with no comparable elements) containing \(n\) elements.
+
+INPUT:
+
+-
+n – integer; number of elements
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = posets.AntichainPoset(Integer(6)); A
+Finite poset containing 6 elements
+
+static BooleanLattice(n, facade=None, use_subsets=False)
+Return the Boolean lattice containing \(2^n\) elements.
+
+-
+n – integer; number of elements will be \(2^n\)
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+-
+use_subsets – boolean (default: False); if True, then label the elements by subsets of \(\{1, 2, \ldots, n\}\); otherwise label the elements by \(0, 1, 2, \ldots, 2^n-1\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.BooleanLattice(Integer(5))
+Finite lattice containing 32 elements
+
+>>> sorted(posets.BooleanLattice(Integer(2)))
+[0, 1, 2, 3]
+>>> sorted(posets.BooleanLattice(Integer(2), use_subsets=True), key=list)
+[{}, {1}, {1, 2}, {2}]
+
+static BubblePoset(m, n)
+Return the Bubble lattice \(B_{m,n}\).
+
+Bubble lattices were introduced by McConville and Mühle in [MacCM2022].
+
+The Bubble lattice \(B_{m,n}\) and the Shuffle lattice \(S_{m,n}\) share the same underlying set, namely all shuffles of two subwords of the two words \(X = (x_1,x_2,\ldots,x_{m})\) and \(Y = (y_1,y_2,\ldots,y_n)\).
+
+The Bubble poset is an extension of the Shuffle poset, by adding the exchange of adjacent letters from \(X\) and \(Y\), from \(xy\) to \(yx\).
+
+See also
+
+ShufflePoset(), noncrossing_bipartite_complex()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.BubblePoset(Integer(2),Integer(1)); P
+Finite lattice containing 12 elements
+>>> P.zeta_polynomial()
+1/40*q^5 + 7/24*q^4 + 23/24*q^3 - 7/24*q^2 + 1/60*q
+
+static ChainPoset(n, facade=None)
+Return a chain (a totally ordered poset) containing \(n\) elements.
+
+-
+n – integer; number of elements
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = posets.ChainPoset(Integer(6)); C
+Finite lattice containing 6 elements
+>>> C.linear_extension()
+[0, 1, 2, 3, 4, 5]
+
+static CoxeterGroupAbsoluteOrderPoset(W, use_reduced_words=True)
+Return the poset of elements of a Coxeter group with respect to absolute order.
+
+INPUT:
+
+-
+W – a Coxeter group
+
+-
+use_reduced_words – boolean (default: True); if True, then the elements are labeled by their lexicographically minimal reduced word
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['B', Integer(3)])                                            # needs sage.groups
+>>> posets.CoxeterGroupAbsoluteOrderPoset(W)                              # needs sage.groups
+Finite poset containing 48 elements
+
+>>> W = WeylGroup(['B', Integer(2)], prefix='s')                                   # needs sage.groups
+>>> posets.CoxeterGroupAbsoluteOrderPoset(W, False)                       # needs sage.groups
+Finite poset containing 8 elements
+
+static Crown(n, facade=None)
+Return the crown poset of \(2n\) elements.
+
+In this poset every element \(i\) for \(0 \leq i \leq n-1\) is covered by elements \(i+n\) and \(i+n+1\), except that \(n-1\) is covered by \(n\) and \(n+1\).
+
+INPUT:
+
+-
+n – number of elements, an integer at least 2
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.Crown(Integer(3))
+Finite poset containing 6 elements
+
+static DexterSemilattice(n)
+Return the \(n\)-th Dexter meet-semilattice.
+
+INPUT:
+
+-
+n – nonnegative integer (the index)
+
+OUTPUT: a finite meet-semilattice
+
+The elements of the semilattice are Dyck paths in the \((n+1 \times n)\)-rectangle.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.DexterSemilattice(Integer(3))
+Finite meet-semilattice containing 5 elements
+
+>>> P = posets.DexterSemilattice(Integer(4)); P
+Finite meet-semilattice containing 14 elements
+>>> len(P.maximal_chains())
+15
+>>> len(P.maximal_elements())
+4
+>>> P.chain_polynomial()
+q^5 + 19*q^4 + 47*q^3 + 42*q^2 + 14*q + 1
+
+REFERENCES:
+
+-
+[Cha18]
+
+static DiamondPoset(n, facade=None)
+Return the lattice of rank two containing n elements.
+
+INPUT:
+
+-
+n – number of elements, an integer at least 3
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.DiamondPoset(Integer(7))
+Finite lattice containing 7 elements
+
+static DivisorLattice(n, facade=None)
+Return the divisor lattice of an integer.
+
+Elements of the lattice are divisors of \(n\), and we have \(x \leq y\) in the lattice if \(x\) divides \(y\).
+
+INPUT:
+
+-
+n – integer
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.DivisorLattice(Integer(12))
+>>> sorted(P.cover_relations())
+[[1, 2], [1, 3], [2, 4], [2, 6], [3, 6], [4, 12], [6, 12]]
+
+>>> P = posets.DivisorLattice(Integer(10), facade=False)
+>>> P(Integer(2)) < P(Integer(5))
+False
+
+static DoubleTailedDiamond(n)
+Return a double-tailed diamond of \(2n + 2\) elements.
+
+INPUT:
+
+-
+n – positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.DoubleTailedDiamond(Integer(2)); P
+Finite d-complete poset containing 6 elements
+>>> P.cover_relations()
+[[1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 6]]
+
+static HessenbergPoset(H)
+Return the poset associated to a Hessenberg function H.
+
+A Hessenberg function (of length \(n\)) is a function \(H: \{1,\ldots,n\} \to \{1,\ldots,n\}\) such that \(\max(i, H(i-1)) \leq H(i) \leq n\) for all \(i\) (where \(H(0) = 0\) by convention). The corresponding poset is given by \(i < j\) (in the poset) if and only if \(H(i) < j\) (as integers). These posets correspond to the natural unit interval order posets.
+
+INPUT:
+
+-
+H – list of the Hessenberg function values (without \(H(0)\))
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.HessenbergPoset([Integer(2), Integer(3), Integer(5), Integer(5), Integer(5)]); P
+Finite poset containing 5 elements
+>>> P.cover_relations()
+[[2, 4], [2, 5], [1, 3], [1, 4], [1, 5]]
+
+static HochschildLattice(n)
+alias of hochschild_lattice().
+
+static IntegerCompositions(n)
+Return the poset of integer compositions of the integer n.
+
+A composition of a positive integer \(n\) is a list of positive integers that sum to \(n\). The order is reverse refinement: \(p = [p_1,p_2,...,p_l] \leq q = [q_1,q_2,...,q_m]\) if \(q\) consists of an integer composition of \(p_1\), followed by an integer composition of \(p_2\), and so on.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.IntegerCompositions(Integer(7)); P
+Finite poset containing 64 elements
+>>> len(P.cover_relations())
+192
+
+static IntegerPartitions(n)
+Return the poset of integer partitions of the integer n.
+
+A partition of a positive integer \(n\) is a non-increasing list of positive integers that sum to \(n\). If \(p\) and \(q\) are integer partitions of \(n\), then \(p\) covers \(q\) if and only if \(q\) is obtained from \(p\) by joining two parts of \(p\) (and sorting, if necessary).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.IntegerPartitions(Integer(7)); P
+Finite poset containing 15 elements
+>>> len(P.cover_relations())
+28
+
+static IntegerPartitionsDominanceOrder(n)
+Return the lattice of integer partitions of the integer \(n\) ordered by dominance.
+
+That is, if \(p=(p_1,\ldots,p_i)\) and \(q=(q_1,\ldots,q_j)\) are integer partitions of \(n\), then \(p \geq q\) if and only if \(p_1+\cdots+p_k \geq q_1+\cdots+q_k\) for all \(k\).
+
+INPUT:
+
+-
+n – positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.IntegerPartitionsDominanceOrder(Integer(6)); P
+Finite lattice containing 11 elements
+>>> P.cover_relations()
+[[[1, 1, 1, 1, 1, 1], [2, 1, 1, 1, 1]],
+ [[2, 1, 1, 1, 1], [2, 2, 1, 1]],
+ [[2, 2, 1, 1], [2, 2, 2]],
+ [[2, 2, 1, 1], [3, 1, 1, 1]],
+ [[2, 2, 2], [3, 2, 1]],
+ [[3, 1, 1, 1], [3, 2, 1]],
+ [[3, 2, 1], [3, 3]],
+ [[3, 2, 1], [4, 1, 1]],
+ [[3, 3], [4, 2]],
+ [[4, 1, 1], [4, 2]],
+ [[4, 2], [5, 1]],
+ [[5, 1], [6]]]
+
+static MobilePoset(ribbon, hangers, anchor=None)
+Return a mobile poset with the ribbon ribbon and with hanging d-complete posets specified in hangers and a d-complete poset attached above, specified in anchor.
+
+INPUT:
+
+-
+ribbon – a finite poset that is a ribbon
+
+-
+hangers – dictionary mapping an element on the ribbon to a list of d-complete posets that it covers
+
+-
+anchor – (optional) a tuple (ribbon_elmt, anchor_elmt, anchor_poset), where anchor_elmt covers ribbon_elmt, and anchor_elmt is an acyclic element of anchor_poset
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Posets.RibbonPoset(Integer(5), [Integer(1),Integer(2)])
+>>> H = Poset([[Integer(5), Integer(6), Integer(7)], [(Integer(5), Integer(6)), (Integer(6),Integer(7))]])
+>>> M = Posets.MobilePoset(R, {Integer(3): [H]})
+>>> len(M.cover_relations())
+7
+
+>>> P = posets.MobilePoset(posets.RibbonPoset(Integer(7), [Integer(1),Integer(3)]),
+...         {Integer(1): [posets.YoungDiagramPoset([Integer(3), Integer(2)], dual=True)],
+...          Integer(3): [posets.DoubleTailedDiamond(Integer(6))]},
+...         anchor=(Integer(4), Integer(2), posets.ChainPoset(Integer(6))))
+>>> len(P.cover_relations())
+33
+
+static NoncrossingPartitions(W)
+Return the lattice of noncrossing partitions.
+
+INPUT:
+
+-
+W – a finite Coxeter group or a Weyl group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> W = CoxeterGroup(['A', Integer(3)])                                            # needs sage.groups
+>>> posets.NoncrossingPartitions(W)                                       # needs sage.groups
+Finite lattice containing 14 elements
+
+>>> W = WeylGroup(['B', Integer(2)], prefix='s')                                   # needs sage.groups
+>>> posets.NoncrossingPartitions(W)                                       # needs sage.groups
+Finite lattice containing 6 elements
+
+static PentagonPoset(facade=None)
+Return the Pentagon poset.
+
+INPUT:
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.PentagonPoset(); P
+Finite lattice containing 5 elements
+>>> P.cover_relations()
+[[0, 1], [0, 2], [1, 4], [2, 3], [3, 4]]
+
+static PermutationPattern(n)
+Return the poset of permutations under pattern containment up to rank \(n\).
+
+INPUT:
+
+-
+n – positive integer
+
+A permutation \(u = u_1 \cdots u_n\) contains the pattern \(v = v_1 \cdots v_m\) if there is a (not necessarily consecutive) subsequence of \(u\) of length \(m\) whose entries have the same relative order as \(v\).
+
+See Wikipedia article Permutation_pattern.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P4 = posets.PermutationPattern(Integer(4)); P4
+Finite poset containing 33 elements
+>>> sorted(P4.lower_covers(Permutation([Integer(2),Integer(4),Integer(1),Integer(3)])))
+[[1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2]]
+
+See also
+
+has_pattern()
+
+static PermutationPatternInterval(bottom, top)
+Return the poset consisting of an interval in the poset of permutations under pattern containment between bottom and top.
+
+INPUT:
+
+-
+bottom, top – permutations where top contains bottom as a pattern
+
+A permutation \(u = u_1 \cdots u_n\) contains the pattern \(v = v_1 \cdots v_m\) if there is a (not necessarily consecutive) subsequence of \(u\) of length \(m\) whose entries have the same relative order as \(v\).
+
+See Wikipedia article Permutation_pattern.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = Permutation([Integer(2),Integer(3),Integer(1)])
+>>> b = Permutation([Integer(4),Integer(6),Integer(2),Integer(3),Integer(5),Integer(1)])
+>>> R = posets.PermutationPatternInterval(t, b); R
+Finite poset containing 14 elements
+>>> R.moebius_function(R.bottom(),R.top())
+-4
+
+See also
+
+has_pattern(), PermutationPattern()
+
+static PermutationPatternOccurrenceInterval(bottom, top, pos)
+Return the poset consisting of an interval in the poset of permutations under pattern containment between bottom and top, where a specified instance of bottom in top must be maintained.
+
+INPUT:
+
+-
+bottom, top – permutations where top contains
+bottom as a pattern
+
+-
+pos – list of indices indicating a distinguished copy of
+bottom inside top (indexed starting at 0)
+
+For further information (and picture illustrating included example), see [ST2010] .
+
+See Wikipedia article Permutation_pattern.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = Permutation([Integer(3),Integer(2),Integer(1)])
+>>> b = Permutation([Integer(6),Integer(3),Integer(4),Integer(5),Integer(2),Integer(1)])
+>>> A = posets.PermutationPatternOccurrenceInterval(t, b, (Integer(0),Integer(2),Integer(4))); A
+Finite poset containing 8 elements
+
+See also
+
+has_pattern(), PermutationPattern(), PermutationPatternInterval()
+
+static PowerPoset(n)
+Return the power poset on \(n\) element posets.
+
+Elements of the power poset are all posets on the set \(\{0, 1, \ldots, n-1\}\) ordered by extension. That is, the antichain of \(n\) elements is the bottom and \(P_a \le P_b\) in the power poset if \(P_b\) is an extension of \(P_a\).
+
+These were studied in [Bru1994].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P3 = posets.PowerPoset(Integer(3)); P3
+Finite meet-semilattice containing 19 elements
+>>> all(P.is_chain() for P in P3.maximal_elements())
+True
+
+static ProductOfChains(chain_lengths, facade=None)
+Return a product of chains.
+
+-
+chain_lengths – list of nonnegative integers; number of elements in each chain
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.ProductOfChains([Integer(2), Integer(2)]); P
+Finite lattice containing 4 elements
+>>> P.linear_extension()
+[(0, 0), (0, 1), (1, 0), (1, 1)]
+>>> P.upper_covers((Integer(0),Integer(0)))
+[(0, 1), (1, 0)]
+>>> P.lower_covers((Integer(1),Integer(1)))
+[(0, 1), (1, 0)]
+
+static RandomLattice(n, p, properties=None)
+Return a random lattice on n elements.
+
+INPUT:
+
+-
+n – number of elements, a nonnegative integer
+
+-
+p – a probability, a positive real number less than one
+
+-
+properties – list of properties for the lattice. Currently implemented:
+
+-
+None, no restrictions for lattices to create
+
+-
+'planar', the lattice has an upward planar drawing
+
+-
+'dismantlable' (implicated by 'planar')
+
+-
+'distributive' (implicated by 'stone')
+
+-
+'stone'
+
+OUTPUT:
+
+A lattice on \(n\) elements. When properties is None, the probability \(p\) roughly measures number of covering relations of the lattice. To create interesting examples, make the probability a little below one, for example \(0.9\).
+
+Currently parameter p has no effect only when properties is not None.
+
+Note
+
+Results are reproducible in same Sage version only. Underlying algorithm may change in future versions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> set_random_seed(Integer(0))  # Results are reproducible
+>>> L = posets.RandomLattice(Integer(8), RealNumber('0.995')); L
+Finite lattice containing 8 elements
+>>> L.cover_relations()
+[[3, 5],
+ [3, 7],
+ [3, 0],
+ [5, 6],
+ [5, 4],
+ [5, 1],
+ [6, 2],
+ [7, 4],
+ [4, 2],
+ [1, 2],
+ [0, 2]]
+>>> L = posets.RandomLattice(Integer(10), Integer(0), properties=['dismantlable'])
+>>> L.is_dismantlable()
+True
+
+See also
+
+RandomPoset()
+
+static RandomPoset(n, p)
+Generate a random poset on n elements according to a probability p.
+
+INPUT:
+
+-
+n – number of elements, a nonnegative integer
+
+-
+p – a probability, a real number between 0 and 1 (inclusive)
+
+OUTPUT:
+
+A poset on \(n\) elements. The probability \(p\) roughly measures width/height of the output: \(p=0\) always generates an antichain, \(p=1\) will return a chain. To create interesting examples, keep the probability small, perhaps on the order of \(1/n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> set_random_seed(Integer(0))  # Results are reproducible
+>>> P = posets.RandomPoset(Integer(5), RealNumber('0.3'))
+>>> P.cover_relations()
+[[3, 2], [2, 5], [1, 5]]
+
+See also
+
+RandomLattice()
+
+static RestrictedIntegerPartitions(n)
+Return the poset of integer partitions of the integer \(n\) ordered by restricted refinement.
+
+That is, if \(p\) and \(q\) are integer partitions of \(n\), then \(p\) covers \(q\) if and only if \(q\) is obtained from \(p\) by joining two distinct parts of \(p\) (and sorting, if necessary).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.RestrictedIntegerPartitions(Integer(7)); P
+Finite poset containing 15 elements
+>>> len(P.cover_relations())
+17
+
+static RibbonPoset(n, descents)
+Return a ribbon poset on n vertices with descents at descents.
+
+INPUT:
+
+-
+n – the number of vertices
+
+-
+descents – an iterable; the indices on the ribbon where \(y > x\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Posets.RibbonPoset(Integer(5), [Integer(1),Integer(2)])
+>>> sorted(R.cover_relations())
+[[0, 1], [2, 1], [3, 2], [3, 4]]
+
+static SSTPoset(s, f=None)
+The lattice poset on semistandard tableaux of shape s and largest entry f that is ordered by componentwise comparison of the entries.
+
+INPUT:
+
+-
+s – shape of the tableaux
+
+-
+f – integer (default: None); the maximum fill number. By default (None), the method uses the number of cells in the shape.
+
+Note
+
+This is a basic implementation and most certainly not the most efficient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.SSTPoset([Integer(2),Integer(1)])
+Finite lattice containing 8 elements
+
+>>> posets.SSTPoset([Integer(2),Integer(1)],Integer(4))
+Finite lattice containing 20 elements
+
+>>> posets.SSTPoset([Integer(2),Integer(1)],Integer(2)).cover_relations()
+[[[[1, 1], [2]], [[1, 2], [2]]]]
+
+>>> posets.SSTPoset([Integer(3),Integer(2)]).bottom()       # long time (6s on sage.math, 2012)
+[[1, 1, 1], [2, 2]]
+
+>>> posets.SSTPoset([Integer(3),Integer(2)],Integer(4)).maximal_elements()
+[[[3, 3, 4], [4, 4]]]
+
+static Sashes(n)
+alias of lattice_of_sashes().
+
+static SetPartitions(n)
+Return the lattice of set partitions of the set \(\{1,\ldots,n\}\) ordered by refinement.
+
+INPUT:
+
+-
+n – positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.SetPartitions(Integer(4))
+Finite lattice containing 15 elements
+
+static ShardPoset(n)
+alias of shard_poset().
+
+static ShufflePoset(m, n)
+Return the Shuffle lattice \(S_{m,n}\).
+
+Shuffle lattices were defined by Greene in [Gre1988].
+
+The Bubble lattice \(B_{m,n}\) and the Shuffle lattice \(S_{m,n}\) share the same underlying set, namely all shuffles of two subwords of the two words \(X = (x_1,x_2,\ldots,x_{m})\) and \(Y = (y_1,y_2,\ldots,y_n)\).
+
+The partial order in the Shuffle poset is defined by either inserting a letter from \(Y\) or deleting a letter from \(X\).
+
+See also
+
+BubblePoset()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.ShufflePoset(Integer(2),Integer(1)); P
+Finite lattice containing 12 elements
+>>> P.zeta_polynomial()
+2*q^3 - q^2
+
+static StandardExample(n, facade=None)
+Return the partially ordered set on \(2n\) elements with dimension \(n\).
+
+Let \(P\) be the poset on \(\{0, 1, 2, \ldots, 2n-1\}\) whose defining relations are that \(i < j\) for every \(0 \leq i < n \leq j < 2n\) except when \(i + n = j\). The poset \(P\) is the so-called standard example of a poset with dimension \(n\).
+
+INPUT:
+
+-
+n – integer \(\ge 2\); dimension of the constructed poset
+
+-
+facade – boolean; whether to make the returned poset a facade poset (see sage.categories.facade_sets); the default behaviour is the same as the default behaviour of the Poset() constructor
+
+OUTPUT: the standard example of a poset of dimension \(n\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = posets.StandardExample(Integer(3)); A
+Finite poset containing 6 elements
+>>> A.dimension()                                                         # needs networkx
+3
+
+REFERENCES:
+
+-
+[Gar2015]
+
+-
+[Ros1999]
+
+static SymmetricGroupAbsoluteOrderPoset(n, labels='permutations')
+Return the poset of permutations with respect to absolute order.
+
+INPUT:
+
+-
+n – a positive integer
+
+-
+label – (default: 'permutations') a label for the elements of the poset returned by the function; the options are
+
+-
+'permutations' – labels the elements by their one-line notation
+
+-
+'reduced_words' – labels the elements by the lexicographically minimal reduced word
+
+-
+'cycles' – labels the elements by their expression as a product of cycles
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.SymmetricGroupAbsoluteOrderPoset(Integer(4))                            # needs sage.groups
+Finite poset containing 24 elements
+>>> posets.SymmetricGroupAbsoluteOrderPoset(Integer(3), labels='cycles')           # needs sage.groups
+Finite poset containing 6 elements
+>>> posets.SymmetricGroupAbsoluteOrderPoset(Integer(3), labels='reduced_words')    # needs sage.groups
+Finite poset containing 6 elements
+
+static SymmetricGroupBruhatIntervalPoset(start, end)
+The poset of permutations with respect to Bruhat order.
+
+INPUT:
+
+-
+start – list permutation
+
+-
+end – list permutation (same n, of course)
+
+Note
+
+Must have start <= end.
+
+EXAMPLES:
+
+Any interval is rank symmetric if and only if it avoids these permutations:
+
+Python
+>>> from sage.all import *
+>>> P1 = posets.SymmetricGroupBruhatIntervalPoset([Integer(1),Integer(2),Integer(3),Integer(4)], [Integer(3),Integer(4),Integer(1),Integer(2)])
+>>> P2 = posets.SymmetricGroupBruhatIntervalPoset([Integer(1),Integer(2),Integer(3),Integer(4)], [Integer(4),Integer(2),Integer(3),Integer(1)])
+>>> ranks1 = [P1.rank(v) for v in P1]
+>>> ranks2 = [P2.rank(v) for v in P2]
+>>> [ranks1.count(i) for i in sorted(set(ranks1))]
+[1, 3, 5, 4, 1]
+>>> [ranks2.count(i) for i in sorted(set(ranks2))]
+[1, 3, 5, 6, 4, 1]
+
+static SymmetricGroupBruhatOrderPoset(n)
+The poset of permutations with respect to Bruhat order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.SymmetricGroupBruhatOrderPoset(Integer(4))
+Finite poset containing 24 elements
+
+static SymmetricGroupWeakOrderPoset(n, labels='permutations', side='right')
+The poset of permutations of \(\{ 1, 2, \ldots, n \}\) with respect to the weak order (also known as the permutohedron order, cf. permutohedron_lequal()).
+
+The optional variable labels (default: 'permutations') determines the labelling of the elements if \(n < 10\). The optional variable side (default: 'right') determines whether the right or the left permutohedron order is to be used.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.SymmetricGroupWeakOrderPoset(Integer(4))
+Finite lattice containing 24 elements
+
+static TamariLattice(n, m=1)
+Return the \(n\)-th Tamari lattice.
+
+Using the slope parameter \(m\), one can also get the \(m\)-Tamari lattices.
+
+INPUT:
+
+-
+n – nonnegative integer (the index)
+
+-
+m – nonnegative integer (the slope, default: 1)
+
+OUTPUT: a finite lattice
+
+In the usual case, the elements of the lattice are Dyck paths in the \((n+1 \times n)\)-rectangle. For a general slope \(m\), the elements are Dyck paths in the \((m n+1 \times n)\)-rectangle.
+
+See Tamari lattice for mathematical background.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.TamariLattice(Integer(3))
+Finite lattice containing 5 elements
+
+>>> posets.TamariLattice(Integer(3), Integer(2))
+Finite lattice containing 12 elements
+
+REFERENCES:
+
+-
+[BMFPR2011]
+
+static TetrahedralPoset(n, *colors, **labels)
+Return the tetrahedral poset based on the input colors.
+
+This method will return the tetrahedral poset with \(n-1\) layers and covering relations based on the input colors of ‘green’, ‘red’, ‘orange’, ‘silver’, ‘yellow’ and ‘blue’ as defined in [Striker2011]. For particular color choices, the order ideals of the resulting tetrahedral poset will be isomorphic to known combinatorial objects.
+
+For example, for the colors ‘blue’, ‘yellow’, ‘orange’, and ‘green’, the order ideals will be in bijection with alternating sign matrices. For the colors ‘yellow’, ‘orange’, and ‘green’, the order ideals will be in bijection with semistandard Young tableaux of staircase shape. For the colors ‘red’, ‘orange’, ‘green’, and optionally ‘yellow’, the order ideals will be in bijection with totally symmetric self-complementary plane partitions in a \(2n \times 2n \times 2n\) box.
+
+INPUT:
+
+-
+n – defines the number (n-1) of layers in the poset
+
+-
+colors – the colors that define the covering relations of the poset; colors used are ‘green’, ‘red’, ‘yellow’, ‘orange’, ‘silver’, and ‘blue’
+
+-
+labels – keyword variable used to determine whether the poset is labeled with integers or tuples. To label with integers, the method should be called with labels='integers'. Otherwise, the labeling will default to tuples.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> posets.TetrahedralPoset(Integer(4),'green','red','yellow','silver','blue','orange')
+Finite poset containing 10 elements
+
+>>> posets.TetrahedralPoset(Integer(4),'green','red','yellow','silver','blue','orange',
+...                         labels='integers')
+Finite poset containing 10 elements
+
+>>> A = AlternatingSignMatrices(Integer(3))
+>>> p = A.lattice()
+>>> ji = p.join_irreducibles_poset()
+>>> tet = posets.TetrahedralPoset(Integer(3), 'green','yellow','blue','orange')
+>>> ji.is_isomorphic(tet)
+True
+
+static UpDownPoset(n, m=1)
+Return the up-down poset on \(n\) elements where every \((m+1)\) step is down and the rest are up.
+
+The case where \(m=1\) is sometimes referred to as the zig-zag poset or the fence.
+
+INPUT:
+
+-
+n – nonnegative integer; number of elements in the poset
+
+-
+m – nonnegative integer (default: 1); how frequently down steps occur
+
+OUTPUT:
+
+The partially ordered set on \(\{ 0, 1, \ldots, n-1 \}\) where \(i\) covers \(i+1\) if \(m\) divides \(i+1\), and \(i+1\) covers \(i\) otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.UpDownPoset(Integer(7), Integer(2)); P
+Finite poset containing 7 elements
+>>> sorted(P.cover_relations())
+[[0, 1], [1, 2], [3, 2], [3, 4], [4, 5], [6, 5]]
+
+Fibonacci numbers as the number of antichains of a poset:
+
+Python
+>>> from sage.all import *
+>>> [len(posets.UpDownPoset(n).antichains().list()) for n in range(Integer(6))]
+[1, 2, 3, 5, 8, 13]
+
+static YoungDiagramPoset(lam, dual=False)
+Return the poset of cells in the Young diagram of a partition.
+
+INPUT:
+
+-
+lam – a partition
+
+-
+dual – boolean (default: False); determines the orientation of the poset. If True, then it is a join semilattice, otherwise it is a meet semilattice.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.YoungDiagramPoset(Partition([Integer(2), Integer(2)])); P
+Finite meet-semilattice containing 4 elements
+
+>>> sorted(P.cover_relations())
+[[(0, 0), (0, 1)], [(0, 0), (1, 0)], [(0, 1), (1, 1)], [(1, 0), (1, 1)]]
+
+>>> posets.YoungDiagramPoset([Integer(3), Integer(2)], dual=True)
+Finite join-semilattice containing 5 elements
+
+static YoungFibonacci(n)
+Return the Young-Fibonacci lattice up to rank \(n\).
+
+Elements of the (infinite) lattice are words with letters ‘1’ and ‘2’. The covers of a word are the words with another ‘1’ added somewhere not after the first occurrence of an existing ‘1’ and, additionally, the words where the first ‘1’ is replaced by a ‘2’. The lattice is truncated to have rank \(n\).
+
+See Wikipedia article Young-Fibonacci lattice.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Y5 = posets.YoungFibonacci(Integer(5)); Y5
+Finite meet-semilattice containing 20 elements
+>>> sorted(Y5.upper_covers(Word('211')))
+[word: 1211, word: 2111, word: 221]
+
+static YoungsLattice(n)
+Return Young’s Lattice up to rank \(n\).
+
+In other words, the poset of partitions of size less than or equal to \(n\) ordered by inclusion.
+
+INPUT:
+
+-
+n – positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.YoungsLattice(Integer(3)); P
+Finite meet-semilattice containing 7 elements
+>>> P.cover_relations()
+[[[], [1]],
+ [[1], [1, 1]],
+ [[1], [2]],
+ [[1, 1], [1, 1, 1]],
+ [[1, 1], [2, 1]],
+ [[2], [2, 1]],
+ [[2], [3]]]
+
+static YoungsLatticePrincipalOrderIdeal(lam)
+Return the principal order ideal of the partition \(lam\) in Young’s Lattice.
+
+INPUT:
+
+-
+lam – a partition
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.YoungsLatticePrincipalOrderIdeal(Partition([Integer(2),Integer(2)]))
+>>> P
+Finite lattice containing 6 elements
+>>> P.cover_relations()
+[[[], [1]],
+ [[1], [1, 1]],
+ [[1], [2]],
+ [[1, 1], [2, 1]],
+ [[2], [2, 1]],
+ [[2, 1], [2, 2]]]
+
+sage=<module'sage'from'/Users/imwy/Dev/sage/src/sage/__init__.py'>
+
+sage.combinat.posets.poset_examples.check_int(n, minimum=0)
+Check that n is an integer at least equal to minimum.
+
+This is a boilerplate function ensuring input safety.
+
+INPUT:
+
+-
+n – anything
+
+-
+minimum – an optional integer (default: 0)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.posets.poset_examples import check_int
+>>> check_int(Integer(6), Integer(3))
+6
+>>> check_int(Integer(6))
+6
+
+>>> check_int(-Integer(1))
+Traceback (most recent call last):
+...
+ValueError: number of elements must be a nonnegative integer, not -1
+
+>>> check_int(Integer(1), Integer(3))
+Traceback (most recent call last):
+...
+ValueError: number of elements must be an integer at least 3, not 1
+
+>>> check_int('junk')
+Traceback (most recent call last):
+...
+ValueError: number of elements must be a nonnegative integer, not junk
+
+sage.combinat.posets.poset_examples.posets
+alias of Posets

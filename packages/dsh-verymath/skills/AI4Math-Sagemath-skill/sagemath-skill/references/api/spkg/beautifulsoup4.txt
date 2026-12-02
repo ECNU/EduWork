@@ -1,0 +1,74 @@
+beautifulsoup4: Screen-scraping library
+
+Description
+
+Screen-scraping library
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/beautifulsoup4/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+soupsieve: Modern CSS selector implementation for Beautiful Soup
+
+-
+typing_extensions: Backported and Experimental Type Hints for Python 3.8+
+
+Version Information
+
+package-version.txt:
+
+4.14.3
+
+version_requirements.txt:
+
+beautifulsoup4
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-beautifulsoup4
+
+Arch Linux
+$ sudo pacman -S python-beautifulsoup4
+
+conda-forge
+$ conda install beautifulsoup4
+
+Debian/Ubuntu
+$ sudo apt-get install python3-bs4
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-beautifulsoup4
+
+Gentoo Linux
+$ sudo emerge dev-python/beautifulsoup4
+
+MacPorts
+$ sudo port install py-beautifulsoup4
+
+openSUSE
+$ sudo zypper install python-beautifulsoup4
+
+Void Linux
+$ sudo xbps-install python3-BeautifulSoup4
+
+See https://repology.org/project/python:beautifulsoup4/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

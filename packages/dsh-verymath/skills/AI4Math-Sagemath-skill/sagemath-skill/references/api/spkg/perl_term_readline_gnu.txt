@@ -1,0 +1,66 @@
+perl_term_readline_gnu: Perl extension for the GNU Readline/History libraries
+
+Description
+
+Perl extension for the GNU Readline/History Library
+
+Available on CPAN
+
+License
+
+The Perl 5 License (Artistic 1 & GPL 1)
+
+Upstream Contact
+
+Hiroo HAYASHI
+
+Type
+
+optional
+
+Dependencies
+
+-
+readline: Command line editing library
+
+Version Information
+
+package-version.txt:
+
+1.35
+
+Equivalent System Packages
+
+Alpine
+$ apk add perl-term-readline-gnu
+
+Arch Linux
+$ sudo pacman -S perl-term-readline-gnu
+
+cpan
+$ cpan -i Term::ReadLine::Gnu
+
+Debian/Ubuntu
+$ sudo apt-get install libterm-readline-gnu-perl
+
+Fedora/Redhat/CentOS
+$ sudo dnf install perl-Term-ReadLine-Gnu
+
+FreeBSD
+$ sudo pkg install devel/p5-Term-ReadLine-Gnu
+
+Gentoo Linux
+$ sudo emerge dev-perl/Term-ReadLine-Gnu
+
+MacPorts
+$ sudo port install p5-term-readline-gnu
+
+openSUSE
+$ sudo zypper install perl\(Term::ReadLine::Gnu\)
+
+Void Linux
+$ sudo xbps-install perl-Term-ReadLine-Gnu
+
+See https://repology.org/project/perl:term-readline-gnu/versions, https://repology.org/project/perl:termreadline-gnu/versions
+
+If the system package is installed, ./configure will check if it can be used.

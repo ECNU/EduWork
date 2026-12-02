@@ -1,0 +1,63 @@
+sphinx_copybutton: Add a copy button to each of your code cells
+
+Description
+
+Add a copy button to each of your code cells
+
+License
+
+MIT License
+
+Upstream Contact
+
+https://pypi.org/project/sphinx-copybutton/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+sphinx: Python documentation generator
+
+Version Information
+
+package-version.txt:
+
+0.5.2
+
+version_requirements.txt:
+
+sphinx-copybutton
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-sphinx-copybutton
+
+Arch Linux
+$ sudo pacman -S python-sphinx-copybutton
+
+conda-forge
+$ conda install sphinx-copybutton
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-sphinx-copybutton
+
+FreeBSD
+$ sudo pkg install textproc/py-sphinx-copybutton
+
+Gentoo Linux
+$ sudo emerge dev-python/sphinx-copybutton
+
+Void Linux
+$ sudo xbps-install python3-sphinx-copybutton
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

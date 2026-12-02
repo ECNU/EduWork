@@ -1,0 +1,525 @@
+Signed and Unsigned Infinities
+
+The unsigned infinity “ring” is the set of two elements
+
+-
+infinity
+
+-
+A number less than infinity
+
+The rules for arithmetic are that the unsigned infinity ring does not canonically coerce to any other ring, and all other rings canonically coerce to the unsigned infinity ring, sending all elements to the single element “a number less than infinity” of the unsigned infinity ring. Arithmetic and comparisons then take place in the unsigned infinity ring, where all arithmetic operations that are well-defined are defined.
+
+The infinity “ring” is the set of five elements
+
+-
+plus infinity
+
+-
+a positive finite element
+
+-
+zero
+
+-
+a negative finite element
+
+-
+negative infinity
+
+The infinity ring coerces to the unsigned infinity ring, sending the infinite elements to infinity and the non-infinite elements to “a number less than infinity.” Any ordered ring coerces to the infinity ring in the obvious way.
+
+Note
+
+The shorthand oo is predefined in Sage to be the same as +Infinity in the infinity ring. It is considered equal to, but not the same as Infinity in the UnsignedInfinityRing.
+
+EXAMPLES:
+
+We fetch the unsigned infinity ring and create some elements:
+
+Python
+>>> from sage.all import *
+>>> P = UnsignedInfinityRing; P
+The Unsigned Infinity Ring
+>>> P(Integer(5))
+A number less than infinity
+>>> P.ngens()
+1
+>>> unsigned_oo = P.gen(0); unsigned_oo
+Infinity
+
+We compare finite numbers with infinity:
+
+Python
+>>> from sage.all import *
+>>> Integer(5) < unsigned_oo
+True
+>>> Integer(5) > unsigned_oo
+False
+>>> unsigned_oo < Integer(5)
+False
+>>> unsigned_oo > Integer(5)
+True
+
+Demonstrating the shorthand oo versus Infinity:
+
+Python
+>>> from sage.all import *
+>>> oo
++Infinity
+>>> oo is InfinityRing.gen(0)
+True
+>>> oo is UnsignedInfinityRing.gen(0)
+False
+>>> oo == UnsignedInfinityRing.gen(0)
+True
+
+We do arithmetic:
+
+Python
+>>> from sage.all import *
+>>> unsigned_oo + Integer(5)
+Infinity
+
+We make 1/unsigned_oo return the integer 0 so that arithmetic of the following type works:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/unsigned_oo) + Integer(2)
+2
+>>> Integer(32)/Integer(5) - (RealNumber('2.439')/unsigned_oo)
+32/5
+
+Note that many operations are not defined, since the result is not well-defined:
+
+Python
+>>> from sage.all import *
+>>> unsigned_oo/Integer(0)
+Traceback (most recent call last):
+...
+ValueError: quotient of number < oo by number < oo not defined
+
+What happened above is that 0 is canonically coerced to “A number less than infinity” in the unsigned infinity ring. Next, Sage tries to divide by multiplying with its inverse. Finally, this inverse is not well-defined.
+
+Python
+>>> from sage.all import *
+>>> Integer(0)/unsigned_oo
+0
+>>> unsigned_oo * Integer(0)
+Traceback (most recent call last):
+...
+ValueError: unsigned oo times smaller number not defined
+>>> unsigned_oo/unsigned_oo
+Traceback (most recent call last):
+...
+ValueError: unsigned oo times smaller number not defined
+
+In the infinity ring, we can negate infinity, multiply positive numbers by infinity, etc.
+
+Python
+>>> from sage.all import *
+>>> P = InfinityRing; P
+The Infinity Ring
+>>> P(Integer(5))
+A positive finite number
+
+The symbol oo is predefined as a shorthand for +Infinity:
+
+Python
+>>> from sage.all import *
+>>> oo
++Infinity
+
+We compare finite and infinite elements:
+
+Python
+>>> from sage.all import *
+>>> Integer(5) < oo
+True
+>>> P(-Integer(5)) < P(Integer(5))
+True
+>>> P(Integer(2)) < P(Integer(3))
+False
+>>> -oo < oo
+True
+
+We can do more arithmetic than in the unsigned infinity ring:
+
+Python
+>>> from sage.all import *
+>>> Integer(2) * oo
++Infinity
+>>> -Integer(2) * oo
+-Infinity
+>>> Integer(1) - oo
+-Infinity
+>>> Integer(1) / oo
+0
+>>> -Integer(1) / oo
+0
+
+We make 1/oo and 1/-oo return the integer 0 instead of the infinity ring Zero so that arithmetic of the following type works:
+
+Python
+>>> from sage.all import *
+>>> (Integer(1)/oo) + Integer(2)
+2
+>>> Integer(32)/Integer(5) - (RealNumber('2.439')/-oo)
+32/5
+
+If we try to subtract infinities or multiply infinity by zero we still get an error:
+
+Python
+>>> from sage.all import *
+>>> oo - oo
+Traceback (most recent call last):
+...
+SignError: cannot add infinity to minus infinity
+>>> Integer(0) * oo
+Traceback (most recent call last):
+...
+SignError: cannot multiply infinity by zero
+>>> P(Integer(2)) + P(-Integer(3))
+Traceback (most recent call last):
+...
+SignError: cannot add positive finite value to negative finite value
+
+Signed infinity can also be represented by RR / RDF elements. But unsigned infinity cannot:
+
+Python
+>>> from sage.all import *
+>>> oo in RR, oo in RDF
+(True, True)
+>>> unsigned_infinity in RR, unsigned_infinity in RDF
+(False, False)
+
+class sage.rings.infinity.AnInfinity
+Bases: object
+
+lcm(x)
+Return the least common multiple of oo and x, which is by definition oo unless x is 0.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> oo.lcm(Integer(0))
+0
+>>> oo.lcm(oo)
++Infinity
+>>> oo.lcm(-oo)
++Infinity
+>>> oo.lcm(Integer(10))
++Infinity
+>>> (-oo).lcm(Integer(10))
++Infinity
+
+class sage.rings.infinity.FiniteNumber(parent, x)
+Bases: RingElement
+
+Initialize self.
+
+sign()
+Return the sign of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sign(InfinityRing(Integer(2)))
+1
+>>> sign(InfinityRing(Integer(0)))
+0
+>>> sign(InfinityRing(-Integer(2)))
+-1
+
+sqrt()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing(Integer(7)).sqrt()
+A positive finite number
+>>> InfinityRing(Integer(0)).sqrt()
+Zero
+>>> InfinityRing(-RealNumber('.001')).sqrt()
+Traceback (most recent call last):
+...
+SignError: cannot take square root of a negative number
+
+class sage.rings.infinity.InfinityRing_class
+Bases: Singleton, CommutativeRing
+
+Initialize self.
+
+fraction_field()
+This isn’t really a ring, let alone an integral domain.
+
+gen(n=0)
+The two generators are plus and minus infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing.gen(Integer(0))
++Infinity
+>>> InfinityRing.gen(Integer(1))
+-Infinity
+>>> InfinityRing.gen(Integer(2))
+Traceback (most recent call last):
+...
+IndexError: n must be 0 or 1
+
+gens()
+The two generators are plus and minus infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing.gens()
+(+Infinity, -Infinity)
+
+is_commutative()
+The Infinity Ring is commutative
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing.is_commutative()
+True
+
+is_zero()
+The Infinity Ring is not zero
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing.is_zero()
+False
+
+ngens()
+The two generators are plus and minus infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing.ngens()
+2
+>>> len(InfinityRing.gens())
+2
+
+class sage.rings.infinity.LessThanInfinity(*args)
+Bases: _uniq, RingElement
+
+Initialize self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.rings.infinity.LessThanInfinity() is UnsignedInfinityRing(Integer(5))
+True
+
+sign()
+Raise an error because the sign of self is not well defined.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sign(UnsignedInfinityRing(Integer(2)))
+Traceback (most recent call last):
+...
+NotImplementedError: sign of number < oo is not well defined
+>>> sign(UnsignedInfinityRing(Integer(0)))
+Traceback (most recent call last):
+...
+NotImplementedError: sign of number < oo is not well defined
+>>> sign(UnsignedInfinityRing(-Integer(2)))
+Traceback (most recent call last):
+...
+NotImplementedError: sign of number < oo is not well defined
+
+class sage.rings.infinity.MinusInfinity(*args)
+Bases: _uniq, AnInfinity, InfinityElement
+
+Initialize self.
+
+sqrt()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> (-oo).sqrt()
+Traceback (most recent call last):
+...
+SignError: cannot take square root of negative infinity
+
+class sage.rings.infinity.PlusInfinity(*args)
+Bases: _uniq, AnInfinity, InfinityElement
+
+Initialize self.
+
+sqrt()
+The square root of self.
+
+The square root of infinity is infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> oo.sqrt()
++Infinity
+
+exception sage.rings.infinity.SignError
+Bases: ArithmeticError
+
+Sign error exception.
+
+class sage.rings.infinity.UnsignedInfinity(*args)
+Bases: _uniq, AnInfinity, InfinityElement
+
+Initialize self.
+
+class sage.rings.infinity.UnsignedInfinityRing_class
+Bases: Singleton, Parent
+
+Initialize self.
+
+gen(n=0)
+The “generator” of self is the infinity object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> UnsignedInfinityRing.gen()
+Infinity
+>>> UnsignedInfinityRing.gen(Integer(1))
+Traceback (most recent call last):
+...
+IndexError: UnsignedInfinityRing only has one generator
+
+gens()
+The “generator” of self is the infinity object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> UnsignedInfinityRing.gens()
+(Infinity,)
+
+less_than_infinity()
+This is the element that represents a finite value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> UnsignedInfinityRing.less_than_infinity()
+A number less than infinity
+>>> UnsignedInfinityRing(Integer(5)) is UnsignedInfinityRing.less_than_infinity()
+True
+
+ngens()
+The unsigned infinity ring has one “generator.”
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> UnsignedInfinityRing.ngens()
+1
+>>> len(UnsignedInfinityRing.gens())
+1
+
+sage.rings.infinity.check_comparison(ring)
+Check comparison with infinity.
+
+INPUT:
+
+-
+ring – a sub-ring of the real numbers
+
+OUTPUT:
+
+Various attempts are made to generate elements of ring. An assertion is triggered if one of these elements does not compare correctly with plus/minus infinity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.infinity import check_comparison
+>>> rings = [ZZ, QQ, RDF]
+>>> rings += [RR, RealField(Integer(200))]                                             # needs sage.rings.real_mpfr
+>>> rings += [RLF, RIF]
+>>> for R in rings:
+...     print('testing {}'.format(R))
+...     check_comparison(R)
+testing Integer Ring
+testing Rational Field
+testing Real Double Field...
+>>> check_comparison(AA)                                                       # needs sage.rings.number_field
+
+Comparison with number fields does not work:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(3), names=('sqrt3',)); (sqrt3,) = K._first_ngens(1)# needs sage.rings.number_field
+>>> (-oo < Integer(1) + sqrt3) and (Integer(1) + sqrt3 < oo)    # known bug                     # needs sage.rings.number_field
+False
+
+The symbolic ring handles its own infinities, but answers False (meaning: cannot decide) already for some very elementary comparisons:
+
+Python
+>>> from sage.all import *
+>>> check_comparison(SR)               # known bug                             # needs sage.symbolic
+Traceback (most recent call last):
+...
+AssertionError: testing -1000.0 in Symbolic Ring: id = ...
+
+sage.rings.infinity.check_signed_infinity(pos_inf)
+Test consistency of infinity representations.
+
+There are different possible representations of infinity in Sage. These are all consistent with the infinity ring, that is, compare with infinity in the expected way. See also Issue #14045
+
+INPUT:
+
+-
+pos_inf – a representation of positive infinity
+
+OUTPUT:
+
+An assertion error is raised if the representation is not consistent with the infinity ring.
+
+Check that Issue #14045 is fixed:
+
+Python
+>>> from sage.all import *
+>>> InfinityRing(float('+inf'))
++Infinity
+>>> InfinityRing(float('-inf'))
+-Infinity
+>>> oo > float('+inf')
+False
+>>> oo == float('+inf')
+True
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.infinity import check_signed_infinity
+>>> check_signed_infinity(oo)
+>>> check_signed_infinity(float('+inf'))
+>>> check_signed_infinity(RLF(oo))
+>>> check_signed_infinity(RIF(oo))
+>>> check_signed_infinity(SR(oo))                                              # needs sage.symbolic

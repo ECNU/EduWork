@@ -89,14 +89,70 @@ test('calendar fixtures and private side-chat bundles do not change the frozen s
     await mkdir(renderRoot, { recursive: true })
     const sideChatBundle = join(root, 'packages', 'dsh-side-chat', 'lib')
     await mkdir(sideChatBundle, { recursive: true })
+    const verymathBundle = join(root, 'packages', 'dsh-verymath', 'lib')
+    await mkdir(verymathBundle, { recursive: true })
     for (const runtime of ['runtime-one', 'runtime-two']) {
       await writeFile(join(renderRoot, 'calendar-panel.cjs'), `module.exports = '${runtime}'\n`)
       await writeFile(join(sideChatBundle, 'client.js'), `globalThis.fixture = '${runtime}'\n`)
+      await writeFile(join(verymathBundle, 'index.js'), `export const fixture = '${runtime}'\n`)
       assert.deepEqual(sourceFileSet(root), files)
       const report = auditDistribution({ root, verifyReceipt: true })
       assert.deepEqual(report.errors, [])
       assert.ok(report.skipped.includes('dsh-plugins/calendar/test/.render'))
       assert.ok(report.skipped.includes('packages/dsh-side-chat/lib'))
+      assert.ok(report.skipped.includes('packages/dsh-verymath/lib'))
     }
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('source audit accepts hash-verified VeryMath upstream snapshots and rejects altered or secret-bearing files', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-audit-verymath-'))
+  try {
+    const skillDir = join(root, 'packages/dsh-verymath/skills/Example/logs')
+    await mkdir(skillDir, { recursive: true })
+    const logPath = join(skillDir, 'run.log')
+    const docPath = join(root, 'packages/dsh-verymath/skills/Example/SKILL.md')
+    const logContent = `upstream fixture ${['/Users', '/upstream-author/example'].join('')}\n`
+    const docContent = `Endpoint example: ${['https://chat.', 'ecnu.edu.cn/v1'].join('')}\n`
+    await writeFile(logPath, logContent)
+    await writeFile(docPath, docContent)
+    const entryFor = (path, content) => ({
+      path,
+      size: Buffer.byteLength(content),
+      sha256: createHash('sha256').update(content).digest('hex'),
+    })
+    await writeFile(join(root, 'packages/dsh-verymath/UPSTREAM.json'), JSON.stringify({
+      schemaVersion: 1,
+      patches: [],
+      sources: [{
+        repository: 'VeryMath/Example',
+        commit: 'a'.repeat(40),
+        files: [entryFor('logs/run.log', logContent), entryFor('SKILL.md', docContent)],
+      }],
+    }))
+    const clean = auditDistribution({ root })
+    assert.deepEqual(clean.errors, [])
+    assert.ok(!clean.skipped.includes('packages/dsh-verymath/skills/Example/logs'))
+    assert.ok(sourceFileSet(root).some(item => item.path === 'packages/dsh-verymath/skills/Example/logs/run.log'))
+
+    // Altering an inventoried file invalidates its hash exemption and triggers the audit rules.
+    await writeFile(docPath, docContent + 'tampered\n')
+    const tampered = auditDistribution({ root })
+    assert.ok(tampered.errors.some(error => error.includes('institution service/distribution endpoint')), JSON.stringify(tampered.errors))
+
+    // Live credentials remain forbidden even inside a hash-matched upstream entry.
+    const secretContent = `token = "${['sk-', '1234567890abcdefghijklmnop'].join('')}"\n`
+    await writeFile(docPath, secretContent)
+    await writeFile(join(root, 'packages/dsh-verymath/UPSTREAM.json'), JSON.stringify({
+      schemaVersion: 1,
+      patches: [],
+      sources: [{
+        repository: 'VeryMath/Example',
+        commit: 'a'.repeat(40),
+        files: [entryFor('logs/run.log', logContent), entryFor('SKILL.md', secretContent)],
+      }],
+    }))
+    const secretReport = auditDistribution({ root })
+    assert.ok(secretReport.errors.some(error => error.includes('API credential')), JSON.stringify(secretReport.errors))
   } finally { await rm(root, { recursive: true, force: true }) }
 })

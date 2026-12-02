@@ -1,0 +1,69 @@
+argon2_cffi_bindings: Low-level CFFI bindings for Argon2
+
+Description
+
+Low-level CFFI bindings for Argon2
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/argon2-cffi-bindings/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cffi: Foreign Function Interface for Python calling C code
+
+-
+setuptools: Build system for Python packages
+
+-
+setuptools_scm: Python build system extension to obtain package version from version control
+
+Version Information
+
+package-version.txt:
+
+25.1.0
+
+version_requirements.txt:
+
+argon2-cffi-bindings
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-argon2-cffi-bindings
+
+Arch Linux
+$ sudo pacman -S python-argon2-cffi-bindings
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python-argon2-cffi-bindings
+
+FreeBSD
+$ sudo pkg install security/py-argon2-cffi-bindings
+
+Gentoo Linux
+$ sudo emerge dev-python/argon2-cffi-bindings
+
+MacPorts
+$ sudo port install py-argon2-cffi-bindings
+
+openSUSE
+$ sudo zypper install python-argon2-cffi-bindings
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

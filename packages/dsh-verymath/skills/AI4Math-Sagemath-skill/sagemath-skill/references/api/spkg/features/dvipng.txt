@@ -1,0 +1,16 @@
+Feature for testing the presence of dvipng
+
+sage.features.dvipng.all_features()
+
+class sage.features.dvipng.dvipng(*args, **kwds)
+Bases: Executable
+
+A Feature describing the presence of dvipng.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.dvipng import dvipng
+>>> dvipng().is_present()             # optional - dvipng
+FeatureTestResult('dvipng', True)

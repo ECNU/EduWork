@@ -1,0 +1,54 @@
+beniget: Extract semantic information about static Python code
+
+Description
+
+Extract semantic information about static Python code
+
+License
+
+BSD 3-Clause
+
+Upstream Contact
+
+https://pypi.org/project/beniget/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+gast: Python AST that abstracts the underlying Python version
+
+Version Information
+
+package-version.txt:
+
+0.5.0
+
+version_requirements.txt:
+
+beniget
+
+Equivalent System Packages
+
+conda-forge
+$ conda install beniget
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-beniget
+
+Gentoo Linux
+$ sudo emerge dev-python/beniget
+
+Void Linux
+$ sudo xbps-install python3-beniget
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

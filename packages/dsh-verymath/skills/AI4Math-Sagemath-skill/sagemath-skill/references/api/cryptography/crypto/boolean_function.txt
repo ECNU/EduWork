@@ -1,0 +1,630 @@
+Boolean functions
+
+Those functions are used for example in LFSR based ciphers like the filter generator or the combination generator.
+
+This module allows to study properties linked to spectral analysis, and also algebraic immunity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.finite_rings
+>>> R = GF(Integer(2)**Integer(8),'a')['x']; (x,) = R._first_ngens(1)
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction(x**Integer(254)); B  # the Boolean function Tr(x^254)
+Boolean function with 8 variables
+>>> B.nonlinearity()
+112
+>>> B.algebraic_immunity()                                                        # needs sage.rings.polynomial.pbori
+4
+
+AUTHOR:
+
+-
+Rusydi H. Makarim (2016-10-13): add functions related to linear structures
+
+-
+Rusydi H. Makarim (2016-07-09): add is_plateaued()
+
+-
+Yann Laigle-Chapuy (2010-02-26): add basic arithmetic
+
+-
+Yann Laigle-Chapuy (2009-08-28): first implementation
+
+class sage.crypto.boolean_function.BooleanFunction
+Bases: SageObject
+
+This module implements Boolean functions represented as a truth table.
+
+We can construct a Boolean Function from either:
+
+-
+an integer – the result is the zero function with x variables;
+
+-
+a list – it is expected to be the truth table of the result. Therefore it must be of length a power of 2, and its elements are interpreted as Booleans;
+
+-
+a string – representing the truth table in hexadecimal;
+
+-
+a Boolean polynomial – the result is the corresponding Boolean function;
+
+-
+a polynomial \(P\) over an extension of \(\GF{2}\) – the result is the Boolean function with truth table (Tr(P(x))for x in GF(2^k))
+
+EXAMPLES:
+
+from the number of variables:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> BooleanFunction(Integer(5))
+Boolean function with 5 variables
+
+from a truth table:
+
+Python
+>>> from sage.all import *
+>>> BooleanFunction([Integer(1),Integer(0),Integer(0),Integer(1)])
+Boolean function with 2 variables
+
+note that elements can be of different types:
+
+Python
+>>> from sage.all import *
+>>> B = BooleanFunction([False, sqrt(Integer(2))]); B                                  # needs sage.symbolic
+Boolean function with 1 variable
+>>> [b for b in B]                                                            # needs sage.symbolic
+[False, True]
+
+from a string:
+
+Python
+>>> from sage.all import *
+>>> BooleanFunction("111e")
+Boolean function with 4 variables
+
+from a sage.rings.polynomial.pbori.BooleanPolynomial:
+
+Python
+>>> from sage.all import *
+>>> R = BooleanPolynomialRing(Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)# needs sage.rings.polynomial.pbori
+>>> P = x*y                                                                   # needs sage.rings.polynomial.pbori
+>>> BooleanFunction(P)                                                        # needs sage.rings.polynomial.pbori
+Boolean function with 3 variables
+
+from a polynomial over a binary field:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(2)**Integer(8),'a')['x']; (x,) = R._first_ngens(1)# needs sage.rings.finite_rings
+>>> B = BooleanFunction(x**Integer(7)); B                                               # needs sage.rings.finite_rings
+Boolean function with 8 variables
+
+two failure cases:
+
+Python
+>>> from sage.all import *
+>>> BooleanFunction(sqrt(Integer(2)))                                                  # needs sage.symbolic
+Traceback (most recent call last):
+...
+TypeError: unable to init the Boolean function
+
+>>> BooleanFunction([Integer(1), Integer(0), Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: the length of the truth table must be a power of 2
+
+absolute_autocorrelation()
+Return the absolute autocorrelation of the function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("7969817CC5893BA6AC326E47619F5AD0")
+>>> sorted(B.absolute_autocorrelation().items())
+[(0, 33), (8, 58), (16, 28), (24, 6), (32, 2), (128, 1)]
+
+absolute_indicator()
+Return the absolute indicator of the function.
+
+The absolute indicator is defined as the maximal absolute value of the autocorrelation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("7969817CC5893BA6AC326E47619F5AD0")
+>>> B.absolute_indicator()
+32
+
+absolute_walsh_spectrum()
+Return the absolute Walsh spectrum fo the function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("7969817CC5893BA6AC326E47619F5AD0")
+>>> sorted(B.absolute_walsh_spectrum().items())
+[(0, 64), (16, 64)]
+
+>>> B = BooleanFunction("0113077C165E76A8")
+>>> B.absolute_walsh_spectrum()
+{8: 64}
+
+algebraic_degree()
+Return the algebraic degree of this Boolean function.
+
+The algebraic degree of a Boolean function is defined as the degree of its algebraic normal form. Note that the degree of the constant zero function is defined to be equal to \(-1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.polynomial.pbori
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanPolynomialRing(names=('x0', 'x1', 'x2', 'x3',)); (x0, x1, x2, x3,) = B._first_ngens(4)
+>>> f = BooleanFunction(x1*x2 + x1*x2*x3 + x1)
+>>> f.algebraic_degree()
+3
+>>> g = BooleanFunction([Integer(0), Integer(0)])
+>>> g.algebraic_degree()
+-1
+
+algebraic_immunity(annihilator=False)
+Return the algebraic immunity of the Boolean function.
+
+This is the smallest integer \(i\) such that there exists a nontrivial annihilator for self or ~self.
+
+INPUT:
+
+-
+annihilator – boolean (default: False); if True, returns also an annihilator of minimal degree
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.polynomial.pbori
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> R = BooleanPolynomialRing(Integer(6), names=('x0', 'x1', 'x2', 'x3', 'x4', 'x5',)); (x0, x1, x2, x3, x4, x5,) = R._first_ngens(6)
+>>> B = BooleanFunction(x0*x1 + x1*x2 + x2*x3 + x3*x4 + x4*x5)
+>>> B.algebraic_immunity(annihilator=True)
+(2, x0*x1 + x1*x2 + x2*x3 + x3*x4 + x4*x5 + 1)
+>>> B[Integer(0)] += Integer(1)
+>>> B.algebraic_immunity()
+2
+
+>>> # needs sage.rings.finite_rings sage.rings.polynomial.pbori
+>>> R = GF(Integer(2)**Integer(8),'a')['x']; (x,) = R._first_ngens(1)
+>>> B = BooleanFunction(x**Integer(31))
+>>> B.algebraic_immunity()
+4
+
+algebraic_normal_form()
+Return the sage.rings.polynomial.pbori.BooleanPolynomial corresponding to the algebraic normal form.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction([Integer(0),Integer(1),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(1)])
+>>> P = B.algebraic_normal_form(); P                                      # needs sage.rings.polynomial.pbori
+x0*x1*x2 + x0 + x1*x2 + x1 + x2
+>>> [P(*ZZ(i).digits(base=Integer(2), padto=Integer(3))) for i in range(Integer(8))]                 # needs sage.rings.polynomial.pbori
+[0, 1, 1, 0, 1, 0, 1, 1]
+
+annihilator(d, dim=False)
+Return (if it exists) an annihilator of the boolean function of degree at most \(d\), that is a Boolean polynomial \(g\) such that
+
+\[f(x)g(x) = 0 \forall x.\]
+INPUT:
+
+-
+d – integer
+
+-
+dim – boolean (default: False); if True, return also the dimension of the annihilator vector space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> f = BooleanFunction("7969817CC5893BA6AC326E47619F5AD0")
+>>> f.annihilator(Integer(1)) is None                                              # needs sage.rings.polynomial.pbori
+True
+>>> g = BooleanFunction(f.annihilator(Integer(3)))                                 # needs sage.rings.polynomial.pbori
+>>> set(fi*g(i) for i,fi in enumerate(f))                                 # needs sage.rings.polynomial.pbori
+{0}
+
+autocorrelation()
+Return the autocorrelation of the function, defined by
+
+\[\Delta_f(j) = \sum_{i\in\{0,1\}^n} (-1)^{f(i)\oplus f(i\oplus j)}.\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("03")
+>>> B.autocorrelation()
+(8, 8, 0, 0, 0, 0, 0, 0)
+
+correlation_immunity()
+Return the maximum value \(m\) such that the function is correlation immune of order \(m\).
+
+A Boolean function is said to be correlation immune of order \(m\) if the output of the function is statistically independent of the combination of any \(m\) of its inputs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("7969817CC5893BA6AC326E47619F5AD0")
+>>> B.correlation_immunity()
+2
+
+derivative(u)
+Return the derivative in direction of u.
+
+INPUT:
+
+-
+u – either an integer or a tuple/list of \(\GF{2}\) elements of length equal to the number of variables
+
+The derivative of \(f\) in direction of \(u\) is defined as \(x \mapsto f(x) + f(x + u)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.polynomial.pbori
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> f = BooleanFunction([Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1),Integer(0),Integer(1)])
+>>> f.derivative(Integer(1)).algebraic_normal_form()
+1
+>>> u = [Integer(1),Integer(0),Integer(0)]
+>>> f.derivative(u).algebraic_normal_form()
+1
+>>> v = vector(GF(Integer(2)), u)                                                  # needs sage.modules
+>>> f.derivative(v).algebraic_normal_form()                               # needs sage.modules
+1
+>>> f.derivative(Integer(8)).algebraic_normal_form()
+Traceback (most recent call last):
+...
+IndexError: index out of bound
+
+has_linear_structure()
+Return True if this function has a linear structure.
+
+An \(n\)-variable Boolean function \(f\) has a linear structure if there exists a nonzero \(a \in \GF{2}^n\) such that \(f(x \oplus a) \oplus f(x)\) is a constant function.
+
+See also
+
+is_linear_structure(), linear_structures().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> f = BooleanFunction([Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0)])
+>>> f.has_linear_structure()
+True
+>>> f.autocorrelation()
+(16, -16, 0, 0, 0, 0, 0, 0, -16, 16, 0, 0, 0, 0, 0, 0)
+>>> g = BooleanFunction([Integer(0), Integer(1), Integer(1), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(1), Integer(0), Integer(1), Integer(1)])
+>>> g.has_linear_structure()
+False
+>>> g.autocorrelation()
+(16, 4, 4, 4, 4, -4, -4, -4, -4, 4, -4, -4, -4, 4, -4, -4)
+
+is_balanced()
+Return True if the function takes the value True half of the time.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction(Integer(1))
+>>> B.is_balanced()
+False
+>>> B[Integer(0)] = True
+>>> B.is_balanced()
+True
+
+is_bent()
+Return True if the function is bent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("0113077C165E76A8")
+>>> B.is_bent()
+True
+
+is_linear_structure(val)
+Return True if val is a linear structure of this Boolean function.
+
+INPUT:
+
+-
+val – either an integer or a tuple/list of \(\GF{2}\) elements of length equal to the number of variables
+
+See also
+
+has_linear_structure(), linear_structures().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> f = BooleanFunction([Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0)])
+>>> f.is_linear_structure(Integer(1))
+True
+>>> l = [Integer(1), Integer(0), Integer(0), Integer(1)]
+>>> f.is_linear_structure(l)
+True
+>>> v = vector(GF(Integer(2)), l)
+>>> f.is_linear_structure(v)
+True
+>>> f.is_linear_structure(Integer(7))
+False
+>>> f.is_linear_structure(Integer(20))  # parameter is out of range
+Traceback (most recent call last):
+...
+IndexError: index out of range
+>>> v = vector(GF(Integer(3)), [Integer(1), Integer(0), Integer(1), Integer(1)])
+>>> f.is_linear_structure(v)
+Traceback (most recent call last):
+...
+TypeError: base ring of input vector must be GF(2)
+>>> v = vector(GF(Integer(2)), [Integer(1), Integer(0), Integer(1), Integer(1), Integer(1)])
+>>> f.is_linear_structure(v)
+Traceback (most recent call last):
+...
+TypeError: input vector must be an element of a vector space with dimension 4
+>>> f.is_linear_structure('X')  # failure case
+Traceback (most recent call last):
+...
+TypeError: cannot compute is_linear_structure() using parameter X
+
+is_plateaued()
+Return True if this function is plateaued, i.e. its Walsh transform takes at most three values \(0\) and \(\pm \lambda\), where \(\lambda\) is some positive integer.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.polynomial.pbori
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> R = BooleanPolynomialRing(names=('x0', 'x1', 'x2', 'x3',)); (x0, x1, x2, x3,) = R._first_ngens(4)
+>>> f = BooleanFunction(x0*x1 + x2 + x3)
+>>> f.walsh_hadamard_transform()
+(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, -8)
+>>> f.is_plateaued()
+True
+
+is_symmetric()
+Return True if the function is symmetric, i.e. invariant under permutation of its input bits.
+
+Another way to see it is that the output depends only on the Hamming weight of the input.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction(Integer(5))
+>>> B[Integer(3)] = Integer(1)
+>>> B.is_symmetric()
+False
+>>> V_B = [Integer(0), Integer(1), Integer(1), Integer(0), Integer(1), Integer(0)]
+>>> for i in srange(Integer(32)): B[i] = V_B[i.popcount()]
+>>> B.is_symmetric()
+True
+
+linear_structures()
+Return all linear structures of this Boolean function as a vector subspace of \(\GF{2}^n\).
+
+See also
+
+is_linear_structure(), has_linear_structure().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> f = BooleanFunction([Integer(0), Integer(1), Integer(0), Integer(1), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0), Integer(1), Integer(0), Integer(0), Integer(1), Integer(1), Integer(0)])
+>>> LS = f.linear_structures()
+>>> LS.dimension()
+2
+>>> LS.basis_matrix()
+[1 0 0 0]
+[0 0 0 1]
+>>> LS.list()
+[(0, 0, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1), (1, 0, 0, 1)]
+
+nonlinearity()
+Return the nonlinearity of the function.
+
+This is the distance to the linear functions, or the number of output ones need to change to obtain a linear function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction(Integer(5))
+>>> B[Integer(1)] = B[Integer(3)] = Integer(1)
+>>> B.nonlinearity()
+2
+>>> B = BooleanFunction("0113077C165E76A8")
+>>> B.nonlinearity()
+28
+
+nvariables()
+The number of variables of this function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> BooleanFunction(Integer(4)).nvariables()
+4
+
+resiliency_order()
+Return the maximum value \(m\) such that the function is resilient of order \(m\).
+
+A Boolean function is said to be resilient of order \(m\) if it is balanced and correlation immune of order \(m\).
+
+If the function is not balanced, we return \(-1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("077CE5A2F8831A5DF8831A5D077CE5A26996699669699696669999665AA5A55A")
+>>> B.resiliency_order()
+3
+
+sum_of_square_indicator()
+Return the sum of square indicator of the function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction("7969817CC5893BA6AC326E47619F5AD0")
+>>> B.sum_of_square_indicator()
+32768
+
+truth_table(format='bin')
+The truth table of the Boolean function.
+
+INPUT:
+
+-
+format – string representing the desired format; can be either
+
+-
+'bin' – (default) we return a tuple of Boolean values
+
+-
+'int' – we return a tuple of 0 or 1 values
+
+-
+'hex' – we return a string representing the truth table in hexadecimal
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.polynomial.pbori
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> R = BooleanPolynomialRing(Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = R._first_ngens(3)
+>>> B = BooleanFunction(x*y*z + z + y + Integer(1))
+>>> B.truth_table()
+(True, True, False, False, False, False, True, False)
+>>> B.truth_table(format='int')
+(1, 1, 0, 0, 0, 0, 1, 0)
+>>> B.truth_table(format='hex')
+'43'
+
+>>> BooleanFunction('00ab').truth_table(format='hex')                     # needs sage.rings.polynomial.pbori
+'00ab'
+
+>>> # needs sage.rings.polynomial.pbori
+>>> H = '0abbacadabbacad0'
+>>> len(H)
+16
+>>> T = BooleanFunction(H).truth_table(format='hex')
+>>> T == H
+True
+>>> H = H * Integer(4)
+>>> T = BooleanFunction(H).truth_table(format='hex')
+>>> T == H
+True
+>>> H = H * Integer(4)
+>>> T = BooleanFunction(H).truth_table(format='hex')
+>>> T == H
+True
+>>> len(T)
+256
+>>> B.truth_table(format='oct')
+Traceback (most recent call last):
+...
+ValueError: unknown output format
+
+walsh_hadamard_transform()
+Compute the Walsh Hadamard transform \(W\) of the function \(f\).
+
+\[W(j) = \sum_{i\in\{0,1\}^n} (-1)^{f(i)\oplus i \cdot j}\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> R = GF(Integer(2)**Integer(3),'a')['x']; (x,) = R._first_ngens(1)# needs sage.rings.finite_rings
+>>> B = BooleanFunction(x**Integer(3))                                              # needs sage.rings.finite_rings
+>>> B.walsh_hadamard_transform()                                          # needs sage.rings.finite_rings
+(0, -4, 0, 4, 0, 4, 0, 4)
+
+class sage.crypto.boolean_function.BooleanFunctionIterator
+Bases: object
+
+Iterator through the values of a Boolean function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction(Integer(3))
+>>> type(B.__iter__())
+<class 'sage.crypto.boolean_function.BooleanFunctionIterator'>
+
+sage.crypto.boolean_function.random_boolean_function(n)
+Return a random Boolean function with \(n\) variables.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import random_boolean_function
+>>> B = random_boolean_function(Integer(9))
+>>> B.nvariables()
+9
+>>> while not (Integer(210) < B.nonlinearity() < Integer(220)):
+...     B = random_boolean_function(Integer(9))
+
+sage.crypto.boolean_function.unpickle_BooleanFunction(bool_list)
+Specific function to unpickle Boolean functions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.crypto.boolean_function import BooleanFunction
+>>> B = BooleanFunction([Integer(0),Integer(1),Integer(1),Integer(0)])
+>>> loads(dumps(B)) == B  # indirect doctest
+True

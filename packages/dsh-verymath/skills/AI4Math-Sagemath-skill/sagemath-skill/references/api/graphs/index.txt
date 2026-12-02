@@ -1,0 +1,111 @@
+Graph Theory
+
+Graph objects and methods
+
+- Generic graphs (common to directed/undirected)
+- Undirected graphs
+- Directed graphs
+- Bipartite graphs
+- Matching covered graphs
+- View classes
+
+Constructors and databases
+
+- Common graphs
+- Common digraphs
+- Common graphs and digraphs generators (Cython)
+- Graph database
+- Database of strongly regular graphs
+- Basic graphs
+- Chessboard graphs
+- Families of graphs derived from classical geometries over finite fields
+- Graphs with a given degree sequence
+- Database of distance regular graphs
+- Various families of graphs
+- Intersection graphs
+- 1-skeletons of Platonic solids
+- Random graphs
+- Various small graphs
+- Generation of trees
+- Graphs from the World Map
+- ISGCI: Information System on Graph Classes and their Inclusions
+
+Low-level implementation
+
+- Overview of (di)graph data structures
+- Fast compiled graphs
+- Fast sparse graphs
+- Fast dense graphs
+- Static dense graphs
+- Static sparse graphs
+- Static sparse graph backend
+- Backends for Sage (di)graphs
+- Interface to run Boost algorithms
+
+Hypergraphs
+
+- Hypergraph generators
+- Incidence structures (i.e. hypergraphs, i.e. set systems)
+
+Libraries of algorithms
+
+- Graph coloring
+- Interface with Cliquer (clique-related problems)
+- Centrality
+- Asteroidal triples
+- Independent sets
+- Chromatic polynomial
+- Cographs
+- Comparability and permutation graphs
+- Isoperimetric inequalities
+- Line graphs
+- Spanning trees
+- PQ-Trees
+- Matching
+- Matching polynomial
+- Morphisms
+- Genus
+- Lovász theta-function of graphs
+- Schnyder’s algorithm for straight-line planar embeddings
+- Wrapper for Boyer’s (C) planarity algorithm
+- Graph traversals
+- Graph plotting
+- Graph plotting in Javascript with d3.js
+- Tree decompositions
+- Vertex separation
+- Rank Decompositions of graphs
+- Bandwidth of undirected graphs
+- Cutwidth
+- Compact structure for fast operations on less than 32 vertices
+- Products of graphs
+- Slice decomposition
+- Modular Decomposition
+- Decomposition by clique minimal separators
+- Convexity properties of graphs
+- Weakly chordal graphs
+- Distances/shortest paths between all pairs of vertices
+- LaTeX options for graphs
+- Graph editor widget
+- Lists of graphs
+- Functions for reading/building graphs/digraphs
+- Hyperbolicity
+- Tutte polynomial
+- Partial cubes
+- Path enumeration
+- GenericGraph Cython functions
+- Orientations
+- Connectivity related functions
+- Edge connectivity
+- Domination
+- Cycle enumeration
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

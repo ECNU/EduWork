@@ -1,0 +1,55 @@
+pyproject_api: API to interact with the python pyproject.toml based projects
+
+Description
+
+API to interact with the python pyproject.toml based projects
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/pyproject-api/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+packaging: Core utilities for Python packages
+
+Version Information
+
+package-version.txt:
+
+1.10.0
+
+version_requirements.txt:
+
+pyproject-api
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-pyproject-api
+
+Debian/Ubuntu
+$ sudo apt-get install python3-pyproject-api
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pyproject-api
+
+Gentoo Linux
+$ sudo emerge dev-python/pyproject-api
+
+Void Linux
+$ sudo xbps-install python3-pyproject-api
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

@@ -1,0 +1,6 @@
+Wrapper for Singular’s Polynomial Arithmetic
+
+AUTHOR:
+
+-
+Martin Albrecht (2009-07): refactoring

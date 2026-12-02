@@ -1,0 +1,13 @@
+CPU Detection
+
+sage.parallel.ncpus.ncpus()
+Return the number of available CPUs in the system.
+
+ALGORITHM: os.sched_getaffinity() or os.cpu_count()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.parallel.ncpus.ncpus()  # random output -- depends on machine
+2

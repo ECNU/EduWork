@@ -1,0 +1,58 @@
+trove_classifiers: Canonical source for classifiers on PyPI (pypi.org)
+
+Description
+
+Canonical source for classifiers on PyPI (pypi.org)
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/trove-classifiers/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+calver: Setuptools extension for CalVer package versions
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+2026.1.14.14
+
+version_requirements.txt:
+
+trove-classifiers >= 2025.2
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-trove-classifiers
+
+Arch Linux
+$ sudo pacman -S python-trove-classifiers
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-trove-classifiers
+
+FreeBSD
+$ sudo pkg install devel/py-trove-classifiers
+
+Gentoo Linux
+$ sudo emerge dev-python/trove-classifiers
+
+MacPorts
+$ sudo port install py-trove-classifiers
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

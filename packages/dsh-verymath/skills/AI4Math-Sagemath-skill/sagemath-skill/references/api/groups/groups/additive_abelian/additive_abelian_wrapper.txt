@@ -1,0 +1,306 @@
+Wrapper class for abelian groups
+
+This class is intended as a template for anything in Sage that needs the functionality of abelian groups. One can create an AdditiveAbelianGroupWrapper object from any given set of elements in some given parent, as long as an _add_ method has been defined.
+
+EXAMPLES:
+
+We create a toy example based on the Mordell-Weil group of an elliptic curve over \(\QQ\):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.schemes
+>>> E = EllipticCurve('30a2')
+>>> pts = [E(Integer(4),-Integer(7),Integer(1)), E(Integer(7)/Integer(4), -Integer(11)/Integer(8), Integer(1)), E(Integer(3), -Integer(2), Integer(1))]
+>>> M = AdditiveAbelianGroupWrapper(pts[Integer(0)].parent(), pts, [Integer(3), Integer(2), Integer(2)]); M
+Additive abelian group isomorphic to Z/3 + Z/2 + Z/2 embedded in Abelian
+group of points on Elliptic Curve defined by y^2 + x*y + y = x^3 - 19*x + 26
+over Rational Field
+>>> M.gens()
+((4 : -7 : 1), (7/4 : -11/8 : 1), (3 : -2 : 1))
+>>> Integer(3)*M.gen(0)
+(0 : 1 : 0)
+>>> Integer(3000000000000001) * M.gen(0)
+(4 : -7 : 1)
+>>> M == loads(dumps(M))  # known bug (https://github.com/sagemath/sage/issues/11599#comment:7)
+True
+
+Todo
+
+Think about subgroups and quotients, which probably won’t work in the current implementation – some fiddly adjustments will be needed in order to be able to pass extra arguments to the subquotient’s init method.
+
+AUTHORS:
+
+-
+David Loeffler (2010)
+
+-
+Lorenz Panny (2017): AdditiveAbelianGroupWrapper.discrete_log()
+
+-
+Lorenz Panny (2023): AdditiveAbelianGroupWrapper.from_generators()
+
+class sage.groups.additive_abelian.additive_abelian_wrapper.AdditiveAbelianGroupWrapper(universe, gens, invariants)
+Bases: AdditiveAbelianGroup_fixed_gens
+
+This class is used to wrap a subgroup of an existing additive abelian group as a new additive abelian group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G2 = AdditiveAbelianGroupWrapper(Zmod(Integer(42)), [Integer(2)], [Integer(21)]); G2
+Additive abelian group isomorphic to Z/21 embedded in Ring of integers modulo 42
+>>> G6 = AdditiveAbelianGroupWrapper(Zmod(Integer(42)), [Integer(6)], [Integer(7)]); G6
+Additive abelian group isomorphic to Z/7 embedded in Ring of integers modulo 42
+>>> G = AdditiveAbelianGroupWrapper(Zmod(Integer(42)), [Integer(21),Integer(14),Integer(6)], [Integer(2),Integer(3),Integer(7)]); G
+Additive abelian group isomorphic to Z/2 + Z/3 + Z/7 embedded in
+ Ring of integers modulo 42
+>>> G.invariants()
+(42,)
+
+Python
+>>> from sage.all import *
+>>> AdditiveAbelianGroupWrapper(QQbar, [sqrt(Integer(2)), sqrt(Integer(3))], [Integer(0), Integer(0)])            # needs sage.rings.number_field sage.symbolic
+Additive abelian group isomorphic to Z + Z embedded in Algebraic Field
+
+Python
+>>> from sage.all import *
+>>> EllipticCurve(GF(Integer(419)**Integer(2)), [Integer(1),Integer(0)]).abelian_group()  # indirect doctest      # needs sage.rings.finite_rings sage.schemes
+Additive abelian group isomorphic to Z/420 + Z/420 embedded in
+ Abelian group of points on Elliptic Curve
+  defined by y^2 = x^3 + x over Finite Field in z2 of size 419^2
+
+Element
+alias of AdditiveAbelianGroupWrapperElement
+
+discrete_exp(v)
+Given a list (or other iterable) of length equal to the number of generators of this group, compute the element of the ambient group with those exponents in terms of the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AdditiveAbelianGroupWrapper(QQbar,                                # needs sage.rings.number_field
+...                                 [sqrt(QQbar(Integer(2))), -Integer(1)], [Integer(0), Integer(0)])
+>>> v = G.discrete_exp([Integer(3), Integer(5)]); v                                         # needs sage.rings.number_field
+-0.7573593128807148?
+>>> v.parent() is QQbar                                                   # needs sage.rings.number_field
+True
+
+This method is an inverse of discrete_log():
+
+Python
+>>> from sage.all import *
+>>> orders = [Integer(2), Integer(2)*Integer(3), Integer(2)*Integer(3)*Integer(5), Integer(2)*Integer(3)*Integer(5)*Integer(7), Integer(2)*Integer(3)*Integer(5)*Integer(7)*Integer(11)]
+>>> G = AdditiveAbelianGroup(orders)
+>>> A = AdditiveAbelianGroupWrapper(G.gen(0).parent(), G.gens(), orders)
+>>> el = A.random_element()
+>>> A.discrete_exp(A.discrete_log(el)) == el
+True
+
+discrete_log(x, gens=None)
+Given an element of the ambient group, attempt to express it in terms of the generators of this group or the given generators of a subgroup.
+
+ALGORITHM:
+
+This reduces to p-groups, then calls _discrete_log_pgroup() which implements a basic version of the recursive algorithm from [Suth2008].
+
+AUTHORS:
+
+-
+Lorenz Panny (2017)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AdditiveAbelianGroup([Integer(2), Integer(2)*Integer(3), Integer(2)*Integer(3)*Integer(5), Integer(2)*Integer(3)*Integer(5)*Integer(7), Integer(2)*Integer(3)*Integer(5)*Integer(7)*Integer(11)])
+>>> A = AdditiveAbelianGroupWrapper(G.gen(0).parent(), G.gens(),
+...                                 [g.order() for g in G.gens()])
+>>> A.discrete_log(A.discrete_exp([Integer(1),Integer(5),Integer(23),Integer(127),Integer(539)]))
+(1, 5, 23, 127, 539)
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> F = GF(Integer(1009)**Integer(2), modulus=x**Integer(2)+Integer(11), names=('t',)); (t,) = F._first_ngens(1); E = EllipticCurve(j=F(Integer(940)))     # needs sage.rings.finite_rings sage.schemes
+>>> P, Q = E(Integer(900)*t + Integer(228), Integer(974)*t + Integer(185)), E(Integer(1007)*t + Integer(214), Integer(865)*t + Integer(802))      # needs sage.rings.finite_rings sage.schemes
+>>> E.abelian_group().discrete_log(Integer(123) * P + Integer(777) * Q, [P, Q])             # needs sage.rings.finite_rings sage.schemes
+(123, 777)
+
+Python
+>>> from sage.all import *
+>>> V = Zmod(Integer(8))**Integer(2)
+>>> G = AdditiveAbelianGroupWrapper(V, [[Integer(2),Integer(2)],[Integer(4),Integer(0)]], [Integer(4), Integer(2)])
+>>> G.discrete_log(V([Integer(6), Integer(2)]))
+(1, 1)
+>>> G.discrete_log(V([Integer(6), Integer(4)]))
+Traceback (most recent call last):
+...
+ValueError: not in group
+
+Python
+>>> from sage.all import *
+>>> G = AdditiveAbelianGroupWrapper(QQbar, [sqrt(Integer(2))], [Integer(0)])                # needs sage.rings.number_field sage.symbolic
+>>> G.discrete_log(QQbar(Integer(2)*sqrt(Integer(2))))                                      # needs sage.rings.number_field sage.symbolic
+Traceback (most recent call last):
+...
+NotImplementedError: No black-box discrete log for infinite abelian groups
+
+static from_generators(gens, universe=None)
+This method constructs the subgroup generated by a sequence of finite-order elements in an additive abelian group.
+
+The elements need not be independent, hence this can be used to perform tasks such as finding relations between some given elements of an abelian group, computing the structure of the generated subgroup, enumerating all elements of the subgroup, and solving discrete-logarithm problems.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AdditiveAbelianGroup([Integer(15), Integer(30), Integer(45)])
+>>> gs = [G((Integer(1),Integer(2),Integer(3))), G((Integer(4),Integer(5),Integer(6))), G((Integer(7),Integer(7),Integer(7))), G((Integer(3),Integer(2),Integer(1)))]
+>>> H = AdditiveAbelianGroupWrapper.from_generators(gs); H
+Additive abelian group isomorphic to Z/90 + Z/15 embedded in
+ Additive abelian group isomorphic to Z/15 + Z/30 + Z/45
+>>> H.gens()
+((12, 13, 14), (1, 26, 21))
+
+generator_orders()
+The orders of the generators with which this group was initialised. (Note that these are not necessarily a minimal set of generators.) Generators of infinite order are returned as 0. Compare self.invariants(), which returns the orders of a minimal set of generators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> V = Zmod(Integer(6))**Integer(2)
+>>> G = AdditiveAbelianGroupWrapper(V, [Integer(2)*V.gen(0), Integer(3)*V.gen(1)], [Integer(3), Integer(2)])
+>>> G.generator_orders()
+(3, 2)
+>>> G.invariants()
+(6,)
+
+torsion_subgroup(n=None)
+Return the \(n\)-torsion subgroup of this additive abelian group when \(n\) is given, and the torsion subgroup otherwise.
+
+The [\(n\)-]torsion subgroup consists of all elements whose order is finite [and divides \(n\)].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ords = [Integer(2), Integer(2)*Integer(3), Integer(2)*Integer(3)*Integer(5), Integer(0), Integer(2)*Integer(3)*Integer(5)*Integer(7), Integer(2)*Integer(3)*Integer(5)*Integer(7)*Integer(11)]
+>>> G = AdditiveAbelianGroup(ords)
+>>> A = AdditiveAbelianGroupWrapper(G.gen(0).parent(), G.gens(), ords)
+>>> T = A.torsion_subgroup(Integer(5))
+>>> T
+Additive abelian group isomorphic to Z/5 + Z/5 + Z/5 embedded in
+ Additive abelian group isomorphic to Z/2 + Z/6 + Z/30 + Z + Z/210 + Z/2310
+>>> T.gens()
+((0, 0, 6, 0, 0, 0), (0, 0, 0, 0, 42, 0), (0, 0, 0, 0, 0, 462))
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.finite_rings sage.schemes
+>>> E = EllipticCurve(GF(Integer(487)**Integer(2)), [Integer(311),Integer(205)])
+>>> T = E.abelian_group().torsion_subgroup(Integer(42)); T
+Additive abelian group isomorphic to Z/42 + Z/6 embedded in
+ Abelian group of points on Elliptic Curve
+  defined by y^2 = x^3 + 311*x + 205 over Finite Field in z2 of size 487^2
+>>> [P.order() for P in T.gens()]
+[42, 6]
+
+Python
+>>> from sage.all import *
+>>> # needs sage.schemes
+>>> E = EllipticCurve('574i1')
+>>> pts = [E(Integer(103),Integer(172)), E(Integer(61),Integer(18))]
+>>> assert pts[Integer(0)].order() == Integer(7) and pts[Integer(1)].order() == infinity
+>>> M = AdditiveAbelianGroupWrapper(pts[Integer(0)].parent(), pts, [Integer(7),Integer(0)]); M
+Additive abelian group isomorphic to Z/7 + Z embedded in
+ Abelian group of points on Elliptic Curve defined by
+  y^2 + x*y + y = x^3 - x^2 - 19353*x + 958713 over Rational Field
+>>> M.torsion_subgroup()
+Additive abelian group isomorphic to Z/7 embedded in
+ Abelian group of points on Elliptic Curve defined by
+  y^2 + x*y + y = x^3 - x^2 - 19353*x + 958713 over Rational Field
+>>> M.torsion_subgroup(Integer(7))
+Additive abelian group isomorphic to Z/7 embedded in
+ Abelian group of points on Elliptic Curve defined by
+  y^2 + x*y + y = x^3 - x^2 - 19353*x + 958713 over Rational Field
+>>> M.torsion_subgroup(Integer(5))
+Trivial group embedded in Abelian group of points on Elliptic Curve
+ defined by y^2 + x*y + y = x^3 - x^2 - 19353*x + 958713 over Rational Field
+
+AUTHORS:
+
+-
+Lorenz Panny (2022)
+
+universe()
+The ambient group in which this abelian group lives.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = AdditiveAbelianGroupWrapper(QQbar,                                # needs sage.rings.number_field
+...                                 [sqrt(QQbar(Integer(2))), sqrt(QQbar(Integer(3)))],
+...                                 [Integer(0), Integer(0)])
+>>> G.universe()                                                          # needs sage.rings.number_field
+Algebraic Field
+
+class sage.groups.additive_abelian.additive_abelian_wrapper.AdditiveAbelianGroupWrapperElement(parent, vector, element=None, check=False)
+Bases: AdditiveAbelianGroupElement
+
+An element of an AdditiveAbelianGroupWrapper.
+
+element()
+Return the underlying object that this element wraps.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = EllipticCurve('65a').torsion_subgroup().gen(Integer(0))                    # needs sage.schemes
+>>> T; type(T)                                                            # needs sage.schemes
+(0 : 0 : 1)
+<class 'sage.schemes.elliptic_curves.ell_torsion.EllipticCurveTorsionSubgroup_with_category.element_class'>
+>>> T.element(); type(T.element())                                        # needs sage.schemes
+(0 : 0 : 1)
+<class 'sage.schemes.elliptic_curves.ell_point.EllipticCurvePoint_number_field'>
+
+class sage.groups.additive_abelian.additive_abelian_wrapper.UnwrappingMorphism(domain)
+Bases: Morphism
+
+The embedding into the ambient group. Used by the coercion framework.
+
+sage.groups.additive_abelian.additive_abelian_wrapper.basis_from_generators(gens, ords=None)
+Given a generating set of some finite abelian group (additively written), compute and return a basis of the group.
+
+Note
+
+A basis of a finite abelian group is a generating set \(\{g_1, \ldots, g_n\}\) such that each element of the group can be written as a unique linear combination \(\alpha_1 g_1 + \cdots + \alpha_n g_n\) with each \(\alpha_i \in \{0, \ldots, \mathrm{ord}(g_i)-1\}\).
+
+ALGORITHM: [Suth2007], Algorithm 9.1 & Remark 9.1
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups sage.rings.finite_rings
+>>> from sage.groups.additive_abelian.additive_abelian_wrapper import basis_from_generators
+>>> E = EllipticCurve(GF(Integer(31337)**Integer(6),'a'), j=Integer(37))
+>>> E.order()
+946988065073788930380545280
+>>> (R,S), (ordR,ordS) = basis_from_generators(E.gens())
+>>> ordR, ordS
+(313157428926517503432720, 3024)
+>>> R.order() == ordR
+True
+>>> S.order() == ordS
+True
+>>> ordR * ordS == E.order()
+True
+>>> R.weil_pairing(S, ordR).multiplicative_order() == ordS
+True
+>>> E.abelian_group().invariants()
+(3024, 313157428926517503432720)

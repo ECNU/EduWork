@@ -1,0 +1,501 @@
+Index
+
+_ | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | R | S | T | U | V | X | Y | Z
+
+_
+
+- __add__() (sage.plot.plot3d.base.Graphics3d method)
+- _rich_repr_() (sage.plot.plot3d.base.Graphics3d method)
+
+A
+
+- add_condition() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- add_triangle() (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles method)
+- amf_ascii_string() (sage.plot.plot3d.base.Graphics3d method)
+- antialiasing (sage.plot.plot3d.base.RenderParams attribute)
+- arrow3d() (in module sage.plot.plot3d.shapes)
+- aspect_ratio() (sage.plot.plot3d.base.Graphics3d method)
+- avg_scale() (sage.plot.plot3d.transform.Transformation method)
+- axes() (in module sage.plot.plot3d.plot3d)
+- Axis_aligned_box (class in sage.plot.plot3d.tachyon)
+- axis_aligned_box() (sage.plot.plot3d.tachyon.Tachyon method)
+
+B
+
+- bezier3d() (in module sage.plot.plot3d.shapes2)
+- bounding_box() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Box method)
+- (sage.plot.plot3d.shapes.Cylinder method)
+- (sage.plot.plot3d.shapes.Sphere method)
+- (sage.plot.plot3d.shapes.Text method)
+- (sage.plot.plot3d.shapes2.Line method)
+- (sage.plot.plot3d.shapes2.Point method)
+- BoundingSphere (class in sage.plot.plot3d.base)
+- Box (class in sage.plot.plot3d.shapes)
+
+C
+
+- color_function (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- ColorCube() (in module sage.plot.plot3d.shapes)
+- colormap (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- Cone (class in sage.plot.plot3d.shapes)
+- contour (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- contours (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- corners() (sage.plot.plot3d.shapes2.Line method)
+- crossunit() (in module sage.plot.plot3d.tri_plot)
+- cube() (in module sage.plot.plot3d.platonic)
+- cut_edge_by_bisection() (in module sage.plot.plot3d.index_face_set)
+- Cylinder (class in sage.plot.plot3d.shapes)
+- (class in sage.plot.plot3d.tachyon)
+- cylinder() (sage.plot.plot3d.tachyon.Tachyon method)
+- Cylindrical (class in sage.plot.plot3d.plot3d)
+- cylindrical_plot3d() (in module sage.plot.plot3d.plot3d)
+
+D
+
+- default_render_params() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- dodecahedron() (in module sage.plot.plot3d.platonic)
+- dots (sage.plot.plot3d.base.RenderParams attribute)
+- dual() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+
+E
+
+- edge_list() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- EdgeIter (class in sage.plot.plot3d.index_face_set)
+- edges() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- eval() (sage.plot.plot3d.parametric_surface.MoebiusStrip method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- export_jmol() (sage.plot.plot3d.base.Graphics3d method)
+- extrema() (sage.plot.plot3d.tri_plot.TrianglePlot method)
+
+F
+
+- f (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- face_list() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- FaceIter (class in sage.plot.plot3d.index_face_set)
+- faces() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- FCylinder (class in sage.plot.plot3d.tachyon)
+- fcylinder() (sage.plot.plot3d.tachyon.Tachyon method)
+- finish() (sage.plot.plot3d.implicit_surface.MarchingCubes method)
+- flatten() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- flatten_list() (in module sage.plot.plot3d.base)
+- force_reload (sage.plot.plot3d.base.RenderParams attribute)
+- fractal_landscape() (sage.plot.plot3d.tachyon.Tachyon method)
+- FractalLandscape (class in sage.plot.plot3d.tachyon)
+- frame3d() (in module sage.plot.plot3d.shapes2)
+- frame_aspect_ratio() (sage.plot.plot3d.base.Graphics3d method)
+- frame_labels() (in module sage.plot.plot3d.shapes2)
+
+G
+
+- get_colors() (sage.plot.plot3d.tachyon.TachyonTriangleFactory method)
+- (sage.plot.plot3d.tri_plot.TriangleFactory method)
+- get_endpoints() (sage.plot.plot3d.shapes.Cylinder method)
+- get_grid() (sage.plot.plot3d.parametric_surface.MoebiusStrip method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Cone method)
+- (sage.plot.plot3d.shapes.Cylinder method)
+- (sage.plot.plot3d.shapes.Sphere method)
+- (sage.plot.plot3d.shapes.Torus method)
+- get_matrix() (sage.plot.plot3d.transform.Transformation method)
+- get_normals() (sage.plot.plot3d.tri_plot.SmoothTriangle method)
+- get_radius() (sage.plot.plot3d.shapes.Cylinder method)
+- get_texture() (sage.plot.plot3d.base.PrimitiveObject method)
+- get_transformation() (sage.plot.plot3d.base.TransformGroup method)
+- get_vertices() (sage.plot.plot3d.tri_plot.Triangle method)
+- gradient (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- Graphics3d (class in sage.plot.plot3d.base)
+- Graphics3dGroup (class in sage.plot.plot3d.base)
+
+H
+
+- has_local_colors() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- hex_rgb() (sage.plot.plot3d.texture.Texture method)
+
+I
+
+- icosahedron() (in module sage.plot.plot3d.platonic)
+- implicit_plot3d() (in module sage.plot.plot3d.implicit_plot3d)
+- ImplicitSurface (class in sage.plot.plot3d.implicit_surface)
+- index_face_set() (in module sage.plot.plot3d.platonic)
+- index_faces() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- index_faces_with_colors() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- IndexFaceSet (class in sage.plot.plot3d.index_face_set)
+- interface() (sage.plot.plot3d.tri_plot.TrianglePlot method)
+- is_enclosed() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- is_skew() (sage.plot.plot3d.transform.Transformation method)
+- is_uniform() (sage.plot.plot3d.transform.Transformation method)
+- is_uniform_on() (sage.plot.plot3d.transform.Transformation method)
+
+J
+
+- jmol_repr() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Cylinder method)
+- (sage.plot.plot3d.shapes.Sphere method)
+- (sage.plot.plot3d.shapes.Text method)
+- (sage.plot.plot3d.shapes2.Line method)
+- (sage.plot.plot3d.shapes2.Point method)
+- jmol_str() (sage.plot.plot3d.texture.Texture method)
+- json_repr() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+
+K
+
+- KeyframeAnimationGroup (class in sage.plot.plot3d.base)
+
+L
+
+- Light (class in sage.plot.plot3d.tachyon)
+- light() (sage.plot.plot3d.tachyon.Tachyon method)
+- Line (class in sage.plot.plot3d.shapes2)
+- line3d() (in module sage.plot.plot3d.shapes2)
+- LineSegment() (in module sage.plot.plot3d.shapes)
+- list_plot3d() (in module sage.plot.plot3d.list_plot3d)
+- list_plot3d_array_of_arrays() (in module sage.plot.plot3d.list_plot3d)
+- list_plot3d_matrix() (in module sage.plot.plot3d.list_plot3d)
+- list_plot3d_tuples() (in module sage.plot.plot3d.list_plot3d)
+
+M
+
+- MarchingCubes (class in sage.plot.plot3d.implicit_surface)
+- MarchingCubesTriangles (class in sage.plot.plot3d.implicit_surface)
+- max3() (in module sage.plot.plot3d.base)
+- max_scale() (sage.plot.plot3d.transform.Transformation method)
+- mesh (sage.plot.plot3d.base.RenderParams attribute)
+- midpoint() (in module sage.plot.plot3d.index_face_set)
+- min3() (in module sage.plot.plot3d.base)
+-  module
+- sage.plot.plot3d.base
+- sage.plot.plot3d.implicit_plot3d
+- sage.plot.plot3d.implicit_surface
+- sage.plot.plot3d.index_face_set
+- sage.plot.plot3d.introduction
+- sage.plot.plot3d.list_plot3d
+- sage.plot.plot3d.parametric_plot3d
+- sage.plot.plot3d.parametric_surface
+- sage.plot.plot3d.platonic
+- sage.plot.plot3d.plot3d
+- sage.plot.plot3d.plot_field3d
+- sage.plot.plot3d.revolution_plot3d
+- sage.plot.plot3d.shapes
+- sage.plot.plot3d.shapes2
+- sage.plot.plot3d.tachyon
+- sage.plot.plot3d.texture
+- sage.plot.plot3d.transform
+- sage.plot.plot3d.tri_plot
+- MoebiusStrip (class in sage.plot.plot3d.parametric_surface)
+- mtl_str() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.texture.Texture method)
+
+N
+
+- nx (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- ny (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- nz (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+
+O
+
+- obj() (sage.plot.plot3d.base.Graphics3d method)
+- obj_repr() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Text method)
+- (sage.plot.plot3d.shapes2.Line method)
+- (sage.plot.plot3d.shapes2.Point method)
+- octahedron() (in module sage.plot.plot3d.platonic)
+- optimal_aspect_ratios() (in module sage.plot.plot3d.base)
+- optimal_extra_kwds() (in module sage.plot.plot3d.base)
+
+P
+
+- parametric_plot() (sage.plot.plot3d.tachyon.Tachyon method)
+- parametric_plot3d() (in module sage.plot.plot3d.parametric_plot3d)
+- ParametricPlot (class in sage.plot.plot3d.tachyon)
+- ParametricSurface (class in sage.plot.plot3d.parametric_surface)
+- parse_color() (in module sage.plot.plot3d.texture)
+- partition() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- Plane (class in sage.plot.plot3d.tachyon)
+- plane() (sage.plot.plot3d.tachyon.Tachyon method)
+- plot() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- plot3d() (in module sage.plot.plot3d.plot3d)
+- plot3d_adaptive() (in module sage.plot.plot3d.plot3d)
+- plot_block() (sage.plot.plot3d.tri_plot.TrianglePlot method)
+- plot_points (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- plot_vector_field3d() (in module sage.plot.plot3d.plot_field3d)
+- PlotBlock (class in sage.plot.plot3d.tri_plot)
+- ply_ascii_string() (sage.plot.plot3d.base.Graphics3d method)
+- Point (class in sage.plot.plot3d.shapes2)
+- point3d() (in module sage.plot.plot3d.shapes2)
+- point_list_bounding_box() (in module sage.plot.plot3d.base)
+- polygon3d() (in module sage.plot.plot3d.shapes2)
+- polygons3d() (in module sage.plot.plot3d.shapes2)
+- pop_transform() (sage.plot.plot3d.base.RenderParams method)
+- prep() (in module sage.plot.plot3d.platonic)
+- PrimitiveObject (class in sage.plot.plot3d.base)
+- process_cubes() (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles method)
+- process_slice() (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles method)
+- push_transform() (sage.plot.plot3d.base.RenderParams method)
+
+R
+
+- randomize_counter (sage.plot.plot3d.base.RenderParams attribute)
+- recolor() (sage.plot.plot3d.tachyon.Texture method)
+- region (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- render_implicit() (in module sage.plot.plot3d.implicit_surface)
+- RenderParams (class in sage.plot.plot3d.base)
+- results (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- revolution_plot3d() (in module sage.plot.plot3d.revolution_plot3d)
+- Ring (class in sage.plot.plot3d.tachyon)
+- ring() (sage.plot.plot3d.tachyon.Tachyon method)
+- rotate() (sage.plot.plot3d.base.Graphics3d method)
+- rotate_arbitrary() (in module sage.plot.plot3d.transform)
+- rotateX() (sage.plot.plot3d.base.Graphics3d method)
+- rotateY() (sage.plot.plot3d.base.Graphics3d method)
+- rotateZ() (sage.plot.plot3d.base.Graphics3d method)
+- ruler() (in module sage.plot.plot3d.shapes2)
+- ruler_frame() (in module sage.plot.plot3d.shapes2)
+
+S
+
+-  sage.plot.plot3d.base
+- module
+-  sage.plot.plot3d.implicit_plot3d
+- module
+-  sage.plot.plot3d.implicit_surface
+- module
+-  sage.plot.plot3d.index_face_set
+- module
+-  sage.plot.plot3d.introduction
+- module
+-  sage.plot.plot3d.list_plot3d
+- module
+-  sage.plot.plot3d.parametric_plot3d
+- module
+-  sage.plot.plot3d.parametric_surface
+- module
+-  sage.plot.plot3d.platonic
+- module
+-  sage.plot.plot3d.plot3d
+- module
+-  sage.plot.plot3d.plot_field3d
+- module
+-  sage.plot.plot3d.revolution_plot3d
+- module
+-  sage.plot.plot3d.shapes
+- module
+-  sage.plot.plot3d.shapes2
+- module
+-  sage.plot.plot3d.tachyon
+- module
+-  sage.plot.plot3d.texture
+- module
+-  sage.plot.plot3d.transform
+- module
+-  sage.plot.plot3d.tri_plot
+- module
+- save() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- save_image() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- scale() (sage.plot.plot3d.base.Graphics3d method)
+- set_color() (sage.plot.plot3d.tri_plot.Triangle method)
+- set_texture() (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- show() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- slices (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles attribute)
+- smooth (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- smooth_triangle() (sage.plot.plot3d.plot3d.TrivialTriangleFactory method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- (sage.plot.plot3d.tachyon.TachyonTriangleFactory method)
+- (sage.plot.plot3d.tri_plot.TriangleFactory method)
+- SmoothTriangle (class in sage.plot.plot3d.tri_plot)
+- Sphere (class in sage.plot.plot3d.shapes)
+- (class in sage.plot.plot3d.tachyon)
+- sphere() (in module sage.plot.plot3d.shapes2)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- Spherical (class in sage.plot.plot3d.plot3d)
+- spherical_plot3d() (in module sage.plot.plot3d.plot3d)
+- SphericalElevation (class in sage.plot.plot3d.plot3d)
+- sticker() (in module sage.plot.plot3d.index_face_set)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- stickers() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- stl_ascii_string() (sage.plot.plot3d.base.Graphics3d method)
+- stl_binary() (sage.plot.plot3d.base.Graphics3d method)
+- stl_binary_repr() (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.shapes2.Line method)
+- (sage.plot.plot3d.shapes2.Point method)
+- str() (sage.plot.plot3d.tachyon.Axis_aligned_box method)
+- (sage.plot.plot3d.tachyon.Cylinder method)
+- (sage.plot.plot3d.tachyon.FCylinder method)
+- (sage.plot.plot3d.tachyon.FractalLandscape method)
+- (sage.plot.plot3d.tachyon.Light method)
+- (sage.plot.plot3d.tachyon.ParametricPlot method)
+- (sage.plot.plot3d.tachyon.Plane method)
+- (sage.plot.plot3d.tachyon.Ring method)
+- (sage.plot.plot3d.tachyon.Sphere method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- (sage.plot.plot3d.tachyon.TachyonSmoothTriangle method)
+- (sage.plot.plot3d.tachyon.TachyonTriangle method)
+- (sage.plot.plot3d.tachyon.Texfunc method)
+- (sage.plot.plot3d.tachyon.Texture method)
+- (sage.plot.plot3d.tri_plot.SmoothTriangle method)
+- (sage.plot.plot3d.tri_plot.Triangle method)
+- (sage.plot.plot3d.tri_plot.TrianglePlot method)
+
+T
+
+- Tachyon (class in sage.plot.plot3d.tachyon)
+- tachyon() (sage.plot.plot3d.base.Graphics3d method)
+- tachyon_keywords (sage.plot.plot3d.base.Graphics3d attribute)
+- tachyon_repr() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Cylinder method)
+- (sage.plot.plot3d.shapes.Sphere method)
+- (sage.plot.plot3d.shapes.Text method)
+- (sage.plot.plot3d.shapes2.Line method)
+- (sage.plot.plot3d.shapes2.Point method)
+- tachyon_str() (sage.plot.plot3d.texture.Texture method)
+- TachyonSmoothTriangle (class in sage.plot.plot3d.tachyon)
+- TachyonTriangle (class in sage.plot.plot3d.tachyon)
+- TachyonTriangleFactory (class in sage.plot.plot3d.tachyon)
+- testing_render_params() (sage.plot.plot3d.base.Graphics3d method)
+- tetrahedron() (in module sage.plot.plot3d.platonic)
+- Texfunc (class in sage.plot.plot3d.tachyon)
+- texfunc() (sage.plot.plot3d.tachyon.Tachyon method)
+- Text (class in sage.plot.plot3d.shapes)
+- text3d() (in module sage.plot.plot3d.shapes2)
+- Texture (class in sage.plot.plot3d.tachyon)
+- (class in sage.plot.plot3d.texture)
+- texture (sage.plot.plot3d.base.Graphics3d attribute)
+- texture() (sage.plot.plot3d.tachyon.Tachyon method)
+- texture_recolor() (sage.plot.plot3d.tachyon.Tachyon method)
+- texture_set() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- threejs_repr() (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.KeyframeAnimationGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Text method)
+- (sage.plot.plot3d.shapes2.Line method)
+- (sage.plot.plot3d.shapes2.Point method)
+- tol() (sage.plot.plot3d.tachyon.ParametricPlot method)
+- Torus (class in sage.plot.plot3d.shapes)
+- tostr() (in module sage.plot.plot3d.tachyon)
+- transform (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+- transform() (sage.plot.plot3d.base.BoundingSphere method)
+- (sage.plot.plot3d.base.Graphics3d method)
+- (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.plot3d.Cylindrical method)
+- (sage.plot.plot3d.plot3d.Spherical method)
+- (sage.plot.plot3d.plot3d.SphericalElevation method)
+- transform_bounding_box() (sage.plot.plot3d.transform.Transformation method)
+- transform_point() (sage.plot.plot3d.transform.Transformation method)
+- transform_vector() (sage.plot.plot3d.transform.Transformation method)
+- Transformation (class in sage.plot.plot3d.transform)
+- TransformGroup (class in sage.plot.plot3d.base)
+- translate() (sage.plot.plot3d.base.Graphics3d method)
+- Triangle (class in sage.plot.plot3d.tri_plot)
+- triangle() (sage.plot.plot3d.plot3d.TrivialTriangleFactory method)
+- (sage.plot.plot3d.tachyon.Tachyon method)
+- (sage.plot.plot3d.tachyon.TachyonTriangleFactory method)
+- (sage.plot.plot3d.tri_plot.TriangleFactory method)
+- TriangleFactory (class in sage.plot.plot3d.tri_plot)
+- TrianglePlot (class in sage.plot.plot3d.tri_plot)
+- triangulate() (sage.plot.plot3d.implicit_surface.ImplicitSurface method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.tri_plot.TrianglePlot method)
+- TrivialTriangleFactory (class in sage.plot.plot3d.plot3d)
+
+U
+
+- unique_name() (sage.plot.plot3d.base.RenderParams method)
+
+V
+
+- validate_frame_size() (in module sage.plot.plot3d.shapes)
+- vars (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- vertex_list() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- VertexInfo (class in sage.plot.plot3d.implicit_surface)
+- VertexIter (class in sage.plot.plot3d.index_face_set)
+- vertices() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- Viewpoint (class in sage.plot.plot3d.base)
+- viewpoint() (sage.plot.plot3d.base.Graphics3d method)
+
+X
+
+- x3d() (sage.plot.plot3d.base.Graphics3d method)
+- x3d_geometry() (sage.plot.plot3d.index_face_set.IndexFaceSet method)
+- (sage.plot.plot3d.parametric_surface.ParametricSurface method)
+- (sage.plot.plot3d.shapes.Box method)
+- (sage.plot.plot3d.shapes.Cone method)
+- (sage.plot.plot3d.shapes.Cylinder method)
+- (sage.plot.plot3d.shapes.Sphere method)
+- (sage.plot.plot3d.shapes.Text method)
+- x3d_str() (sage.plot.plot3d.base.Graphics3dGroup method)
+- (sage.plot.plot3d.base.PrimitiveObject method)
+- (sage.plot.plot3d.base.TransformGroup method)
+- (sage.plot.plot3d.base.Viewpoint method)
+- (sage.plot.plot3d.texture.Texture method)
+- x_vertices (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles attribute)
+- xrange (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+
+Y
+
+- y_vertices (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles attribute)
+- y_vertices_swapped (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles attribute)
+- yrange (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)
+
+Z
+
+- z_vertices (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles attribute)
+- z_vertices_swapped (sage.plot.plot3d.implicit_surface.MarchingCubesTriangles attribute)
+- zrange (sage.plot.plot3d.implicit_surface.ImplicitSurface attribute)
+- (sage.plot.plot3d.implicit_surface.MarchingCubes attribute)

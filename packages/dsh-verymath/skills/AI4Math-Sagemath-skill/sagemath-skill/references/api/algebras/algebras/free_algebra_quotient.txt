@@ -1,0 +1,230 @@
+Finite dimensional free algebra quotients
+
+REMARK:
+
+This implementation only works for finite dimensional quotients, since a list of basis monomials and the multiplication matrices need to be explicitly provided.
+
+The homogeneous part of a quotient of a free algebra over a field by a finitely generated homogeneous twosided ideal is available in a different implementation. See free_algebra_letterplace and quotient_ring.
+
+class sage.algebras.free_algebra_quotient.FreeAlgebraQuotient(A, mons, mats, names)
+Bases: UniqueRepresentation, Parent
+
+Return a quotient algebra defined via the action of a free algebra A on a (finitely generated) free module.
+
+The input for the quotient algebra is a list of monomials (in the underlying monoid for A) which form a free basis for the module of A, and a list of matrices, which give the action of the free generators of A on this monomial basis.
+
+EXAMPLES:
+
+Quaternion algebra defined in terms of three generators:
+
+Python
+>>> from sage.all import *
+>>> n = Integer(3)
+>>> A = FreeAlgebra(QQ,n,'i')
+>>> F = A.monoid()
+>>> i, j, k = F.gens()
+>>> mons = [F(Integer(1)), i, j, k]
+>>> M = MatrixSpace(QQ,Integer(4))
+>>> mats = [M([Integer(0),Integer(1),Integer(0),Integer(0), -Integer(1),Integer(0),Integer(0),Integer(0), Integer(0),Integer(0),Integer(0),-Integer(1), Integer(0),Integer(0),Integer(1),Integer(0)]),
+...         M([Integer(0),Integer(0),Integer(1),Integer(0), Integer(0),Integer(0),Integer(0),Integer(1), -Integer(1),Integer(0),Integer(0),Integer(0), Integer(0),-Integer(1),Integer(0),Integer(0)]),
+...         M([Integer(0),Integer(0),Integer(0),Integer(1), Integer(0),Integer(0),-Integer(1),Integer(0), Integer(0),Integer(1),Integer(0),Integer(0), -Integer(1),Integer(0),Integer(0),Integer(0)]) ]
+>>> H3 = FreeAlgebraQuotient(A,mons,mats, names=('i', 'j', 'k',)); (i, j, k,) = H3._first_ngens(3)
+>>> x = Integer(1) + i + j + k
+>>> x
+1 + i + j + k
+>>> x**Integer(128)
+-170141183460469231731687303715884105728
+ + 170141183460469231731687303715884105728*i
+ + 170141183460469231731687303715884105728*j
+ + 170141183460469231731687303715884105728*k
+
+Same algebra defined in terms of two generators, with some penalty on already slow arithmetic.
+
+Python
+>>> from sage.all import *
+>>> n = Integer(2)
+>>> A = FreeAlgebra(QQ,n,'x')
+>>> F = A.monoid()
+>>> i, j = F.gens()
+>>> mons = [ F(Integer(1)), i, j, i*j ]
+>>> r = len(mons)
+>>> M = MatrixSpace(QQ,r)
+>>> mats = [M([Integer(0),Integer(1),Integer(0),Integer(0), -Integer(1),Integer(0),Integer(0),Integer(0), Integer(0),Integer(0),Integer(0),-Integer(1), Integer(0),Integer(0),Integer(1),Integer(0)]),
+...         M([Integer(0),Integer(0),Integer(1),Integer(0), Integer(0),Integer(0),Integer(0),Integer(1), -Integer(1),Integer(0),Integer(0),Integer(0), Integer(0),-Integer(1),Integer(0),Integer(0)]) ]
+>>> H2 = A.quotient(mons,mats, names=('i', 'j',)); (i, j,) = H2._first_ngens(2)
+>>> k = i*j
+>>> x = Integer(1) + i + j + k
+>>> x
+1 + i + j + i*j
+>>> x**Integer(128)
+-170141183460469231731687303715884105728
+ + 170141183460469231731687303715884105728*i
+ + 170141183460469231731687303715884105728*j
+ + 170141183460469231731687303715884105728*i*j
+
+Element
+alias of FreeAlgebraQuotientElement
+
+dimension()
+Return the rank of the algebra (as a free module).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].dimension()
+4
+
+free_algebra()
+Return the free algebra generating the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].free_algebra()
+Free Algebra on 3 generators (i0, i1, i2) over Rational Field
+
+gen(i)
+Return the i-th generator of the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H, (i,j,k) = sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)
+>>> H.gen(Integer(0))
+i
+>>> H.gen(Integer(2))
+k
+
+An IndexError is raised if an invalid generator is requested:
+
+Python
+>>> from sage.all import *
+>>> H.gen(Integer(3))
+Traceback (most recent call last):
+...
+IndexError: argument i (= 3) must be between 0 and 2
+
+Negative indexing into the generators is not supported:
+
+Python
+>>> from sage.all import *
+>>> H.gen(-Integer(1))
+Traceback (most recent call last):
+...
+IndexError: argument i (= -1) must be between 0 and 2
+
+gens()
+Return the tuple of generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H, (i,j,k) = sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)
+>>> H.gens()
+(i, j, k)
+
+matrix_action()
+Return the matrix action used to define the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].matrix_action()
+(
+[ 0  1  0  0]  [ 0  0  1  0]  [ 0  0  0  1]
+[-1  0  0  0]  [ 0  0  0  1]  [ 0  0 -1  0]
+[ 0  0  0 -1]  [-1  0  0  0]  [ 0  1  0  0]
+[ 0  0  1  0], [ 0 -1  0  0], [-1  0  0  0]
+)
+
+module()
+Return the free module of the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H = sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)]; H
+Free algebra quotient on 3 generators ('i', 'j', 'k') and dimension 4 over Rational Field
+>>> H.module()
+Vector space of dimension 4 over Rational Field
+
+monoid()
+Return the free monoid of generators of the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].monoid()
+Free monoid on 3 generators (i0, i1, i2)
+
+monomial_basis()
+The free monoid of generators of the algebra as elements of a free monoid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].monomial_basis()
+(1, i0, i1, i2)
+
+ngens()
+Return the number of generators of the algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].ngens()
+3
+
+rank()
+Return the rank of the algebra (as a free module).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.algebras.free_algebra_quotient.hamilton_quatalg(QQ)[Integer(0)].rank()
+4
+
+sage.algebras.free_algebra_quotient.hamilton_quatalg(R)
+Hamilton quaternion algebra over the commutative ring R, constructed as a free algebra quotient.
+
+INPUT:
+
+-
+R – a commutative ring
+
+OUTPUT:
+
+-
+Q – quaternion algebra
+
+-
+gens – generators for Q
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H, (i,j,k) = sage.algebras.free_algebra_quotient.hamilton_quatalg(ZZ)
+>>> H
+Free algebra quotient on 3 generators ('i', 'j', 'k') and dimension 4
+ over Integer Ring
+>>> i**Integer(2)
+-1
+>>> i in H
+True
+
+Note that there is another vastly more efficient model for quaternion algebras in Sage; the one here is mainly for testing purposes:
+
+Python
+>>> from sage.all import *
+>>> R = QuaternionAlgebra(QQ,-Integer(1),-Integer(1), names=('i', 'j', 'k',)); (i, j, k,) = R._first_ngens(3)# much fast than the above

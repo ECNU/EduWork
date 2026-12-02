@@ -1,0 +1,116 @@
+Index
+
+A | C | F | G | M | N | P | R | S | T | W
+
+A
+
+- abort() (sage.parallel.map_reduce.ActiveTaskCounterDarwin method)
+- (sage.parallel.map_reduce.ActiveTaskCounterPosix method)
+- (sage.parallel.map_reduce.RESetMapReduce method)
+- AbortError
+- ActiveTaskCounter (in module sage.parallel.map_reduce)
+- ActiveTaskCounterDarwin (class in sage.parallel.map_reduce)
+- ActiveTaskCounterPosix (class in sage.parallel.map_reduce)
+
+C
+
+- children() (sage.parallel.map_reduce.RESetMPExample method)
+
+F
+
+- finish() (sage.parallel.map_reduce.RESetMapReduce method)
+- Fork (class in sage.parallel.decorate)
+- fork() (in module sage.parallel.decorate)
+
+G
+
+- get() (sage.parallel.parallelism.Parallelism method)
+- get_all() (sage.parallel.parallelism.Parallelism method)
+- get_default() (sage.parallel.parallelism.Parallelism method)
+- get_results() (sage.parallel.map_reduce.RESetMapReduce method)
+
+M
+
+- map_function() (sage.parallel.map_reduce.RESetMapReduce method)
+- (sage.parallel.map_reduce.RESetMPExample method)
+- (sage.parallel.map_reduce.RESetParallelIterator method)
+-  module
+- sage.parallel.decorate
+- sage.parallel.map_reduce
+- sage.parallel.multiprocessing_sage
+- sage.parallel.ncpus
+- sage.parallel.parallelism
+- sage.parallel.reference
+- sage.parallel.use_fork
+
+N
+
+- ncpus() (in module sage.parallel.ncpus)
+- normalize_input() (in module sage.parallel.decorate)
+
+P
+
+- p_iter_fork (class in sage.parallel.use_fork)
+- Parallel (class in sage.parallel.decorate)
+- parallel() (in module sage.parallel.decorate)
+- parallel_iter() (in module sage.parallel.multiprocessing_sage)
+- (in module sage.parallel.reference)
+- ParallelFunction (class in sage.parallel.decorate)
+- Parallelism (class in sage.parallel.parallelism)
+- post_process() (sage.parallel.map_reduce.RESetMapReduce method)
+- print_communication_statistics() (sage.parallel.map_reduce.RESetMapReduce method)
+- proc_number() (in module sage.parallel.map_reduce)
+- pyprocessing() (in module sage.parallel.multiprocessing_sage)
+
+R
+
+- random_worker() (sage.parallel.map_reduce.RESetMapReduce method)
+- reduce_function() (sage.parallel.map_reduce.RESetMapReduce method)
+- reduce_init (sage.parallel.map_reduce.RESetParallelIterator attribute)
+- reduce_init() (sage.parallel.map_reduce.RESetMapReduce method)
+- reset() (sage.parallel.parallelism.Parallelism method)
+- RESetMapReduce (class in sage.parallel.map_reduce)
+- RESetMapReduceWorker (class in sage.parallel.map_reduce)
+- RESetMPExample (class in sage.parallel.map_reduce)
+- RESetParallelIterator (class in sage.parallel.map_reduce)
+- roots() (sage.parallel.map_reduce.RESetMapReduce method)
+- (sage.parallel.map_reduce.RESetMPExample method)
+- run() (sage.parallel.map_reduce.RESetMapReduce method)
+- (sage.parallel.map_reduce.RESetMapReduceWorker method)
+- run_myself() (sage.parallel.map_reduce.RESetMapReduceWorker method)
+- run_serial() (sage.parallel.map_reduce.RESetMapReduce method)
+
+S
+
+-  sage.parallel.decorate
+- module
+-  sage.parallel.map_reduce
+- module
+-  sage.parallel.multiprocessing_sage
+- module
+-  sage.parallel.ncpus
+- module
+-  sage.parallel.parallelism
+- module
+-  sage.parallel.reference
+- module
+-  sage.parallel.use_fork
+- module
+- send_partial_result() (sage.parallel.map_reduce.RESetMapReduceWorker method)
+- set() (sage.parallel.parallelism.Parallelism method)
+- set_default() (sage.parallel.parallelism.Parallelism method)
+- setup_workers() (sage.parallel.map_reduce.RESetMapReduce method)
+- start_workers() (sage.parallel.map_reduce.RESetMapReduce method)
+- steal() (sage.parallel.map_reduce.RESetMapReduceWorker method)
+
+T
+
+- task_done() (sage.parallel.map_reduce.ActiveTaskCounterDarwin method)
+- (sage.parallel.map_reduce.ActiveTaskCounterPosix method)
+- task_start() (sage.parallel.map_reduce.ActiveTaskCounterDarwin method)
+- (sage.parallel.map_reduce.ActiveTaskCounterPosix method)
+
+W
+
+- walk_branch_locally() (sage.parallel.map_reduce.RESetMapReduceWorker method)
+- WorkerData (class in sage.parallel.use_fork)

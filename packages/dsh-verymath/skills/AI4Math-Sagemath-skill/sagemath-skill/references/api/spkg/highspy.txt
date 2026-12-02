@@ -1,0 +1,47 @@
+highspy: Python interface to HiGHS optimizer
+
+Description
+
+HiGHSpy provides a thin set of pybind11 wrappers to the HiGHS linear optimization suite. HiGHS is a high-performance solver for linear programming (LP), mixed-integer programming (MIP), and quadratic programming (QP) models.
+
+License
+
+MIT
+
+Upstream Contact
+
+https://github.com/ERGO-Code/HiGHS
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cmake: A cross-platform build system generator
+
+-
+numpy: Package for scientific computing with Python
+
+-
+pybind11: Create Python bindings to C++ code
+
+-
+scikit_build_core: Build backend for CMake based projects
+
+Version Information
+
+package-version.txt:
+
+1.13.1
+
+Equivalent System Packages
+
+(none known)

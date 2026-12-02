@@ -1,0 +1,138 @@
+Integer factorization functions
+
+AUTHORS:
+
+-
+Andre Apitzsch (2011-01-13): initial version
+
+sage.rings.factorint.aurifeuillian(n, m, F=None, check=True)
+Return the Aurifeuillian factors \(F_n^\pm(m^2n)\).
+
+This is based off Theorem 3 of [Bre1993].
+
+INPUT:
+
+-
+n – integer
+
+-
+m – integer
+
+-
+F – integer (default: None)
+
+-
+check – boolean (default: True)
+
+OUTPUT: list of factors
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.factorint import aurifeuillian
+
+>>> aurifeuillian(Integer(2), Integer(2))
+[5, 13]
+>>> aurifeuillian(Integer(2), Integer(2)**Integer(5))
+[1985, 2113]
+>>> aurifeuillian(Integer(5), Integer(3))
+[1471, 2851]
+>>> aurifeuillian(Integer(15), Integer(1))
+[19231, 142111]
+
+>>> aurifeuillian(Integer(12), Integer(3))
+Traceback (most recent call last):
+...
+ValueError: n has to be square-free
+>>> aurifeuillian(Integer(1), Integer(2))
+Traceback (most recent call last):
+...
+ValueError: n has to be greater than 1
+>>> aurifeuillian(Integer(2), Integer(0))
+Traceback (most recent call last):
+...
+ValueError: m has to be positive
+
+Note
+
+There is no need to set \(F\). It’s only for increasing speed of factor_aurifeuillian().
+
+sage.rings.factorint.factor_aurifeuillian(n, check=True)
+Return Aurifeuillian factors of \(n\) if \(n = x^{(2k-1)x} \pm 1\) (where the sign is ‘-’ if x = 1 mod 4, and ‘+’ otherwise) else \(n\)
+
+INPUT:
+
+-
+n – integer
+
+OUTPUT: list of factors of \(n\) found by Aurifeuillian factorization
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.factorint import factor_aurifeuillian as fa
+>>> fa(Integer(2)**Integer(6) + Integer(1))
+[5, 13]
+>>> fa(Integer(2)**Integer(58) + Integer(1))
+[536838145, 536903681]
+>>> fa(Integer(3)**Integer(3) + Integer(1))
+[4, 1, 7]
+>>> fa(Integer(5)**Integer(5) - Integer(1))
+[4, 11, 71]
+>>> prod(_) == Integer(5)**Integer(5) - Integer(1)
+True
+>>> fa(Integer(2)**Integer(4) + Integer(1))
+[17]
+>>> fa((Integer(6)**Integer(2)*Integer(3))**Integer(3) + Integer(1))
+[109, 91, 127]
+
+REFERENCES:
+
+-
+http://mathworld.wolfram.com/AurifeuilleanFactorization.html
+
+-
+[Bre1993] Theorem 3
+
+sage.rings.factorint.factor_cunningham(m, proof=None)
+Return factorization of self obtained using trial division for all primes in the so called Cunningham table.
+
+This is efficient if self has some factors of type \(b^n+1\) or \(b^n-1\), with \(b\) in \(\{2,3,5,6,7,10,11,12\}\).
+
+You need to install an optional package to use this method, this can be done with the following command line: sage-i cunningham_tables.
+
+INPUT:
+
+-
+proof – boolean (default: None); whether or not to prove primality of each factor, this is only for factors not in the Cunningham table
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.factorint import factor_cunningham
+>>> factor_cunningham(Integer(2)**Integer(257)-Integer(1)) # optional - cunningham_tables
+535006138814359 * 1155685395246619182673033 * 374550598501810936581776630096313181393
+>>> factor_cunningham((Integer(3)**Integer(101)+Integer(1))*(Integer(2)**Integer(60)).next_prime(), proof=False) # optional - cunningham_tables
+2^2 * 379963 * 1152921504606847009 * 1017291527198723292208309354658785077827527
+
+sage.rings.factorint.factor_trial_division(m, limit='LONG_MAX')
+Return partial factorization of self obtained using trial division for all primes up to limit, where limit must fit in a C signed long.
+
+INPUT:
+
+-
+limit – integer (default: LONG_MAX); that fits in a C signed long
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.factorint import factor_trial_division
+>>> n = Integer(920384092842390423848290348203948092384082349082)
+>>> factor_trial_division(n, Integer(1000))
+2 * 11 * 41835640583745019265831379463815822381094652231
+>>> factor_trial_division(n, Integer(2000))
+2 * 11 * 1531 * 27325696005058797691594630609938486205809701

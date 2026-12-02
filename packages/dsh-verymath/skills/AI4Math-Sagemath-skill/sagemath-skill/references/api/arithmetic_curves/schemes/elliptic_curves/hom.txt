@@ -1,0 +1,1091 @@
+Elliptic-curve morphisms
+
+This class serves as a common parent for various specializations of morphisms between elliptic curves, with the aim of providing a common interface regardless of implementation details.
+
+Current implementations of elliptic-curve morphisms (child classes):
+
+-
+EllipticCurveIsogeny
+
+-
+WeierstrassIsomorphism
+
+-
+EllipticCurveHom_composite
+
+-
+EllipticCurveHom_sum
+
+-
+EllipticCurveHom_scalar
+
+-
+EllipticCurveHom_frobenius
+
+-
+EllipticCurveHom_velusqrt
+
+-
+EllipticCurveHom_fractional
+
+AUTHORS:
+
+-
+See authors of EllipticCurveIsogeny. Some of the code in this class was lifted from there.
+
+-
+Lorenz Panny (2021): Refactor isogenies and isomorphisms into the common EllipticCurveHom interface.
+
+-
+Lorenz Panny (2022): matrix_on_subgroup()
+
+-
+Lorenz Panny (2023): trace(), characteristic_polynomial()
+
+class sage.schemes.elliptic_curves.hom.EllipticCurveHom(*args, **kwds)
+Bases: Morphism
+
+Base class for elliptic-curve morphisms.
+
+as_morphism()
+Return self as a morphism of projective schemes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> k = GF(Integer(11))
+>>> E = EllipticCurve(k, [Integer(1),Integer(1)])
+>>> Q = E(Integer(6),Integer(5))
+>>> phi = E.isogeny(Q)
+>>> mor = phi.as_morphism()
+>>> mor.domain() == E
+True
+>>> mor.codomain() == phi.codomain()
+True
+>>> mor(Q) == phi(Q)
+True
+
+characteristic_polynomial()
+Return the characteristic polynomial of this elliptic-curve morphism, which must be an endomorphism.
+
+See also
+
+-
+degree()
+
+-
+trace()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(QQ, [Integer(42), Integer(42)])
+>>> m5 = E.scalar_multiplication(Integer(5))
+>>> m5.characteristic_polynomial()
+x^2 - 10*x + 25
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(71)), [Integer(42), Integer(42)])
+>>> pi = E.frobenius_endomorphism()
+>>> pi.characteristic_polynomial()
+x^2 - 8*x + 71
+>>> E.frobenius().charpoly()
+x^2 - 8*x + 71
+
+degree()
+Return the degree of this elliptic-curve morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(QQ, [Integer(0),Integer(0),Integer(0),Integer(1),Integer(0)])
+>>> phi = EllipticCurveIsogeny(E, E((Integer(0),Integer(0))))
+>>> phi.degree()
+2
+>>> phi = EllipticCurveIsogeny(E, [Integer(0),Integer(1),Integer(0),Integer(1)])
+>>> phi.degree()
+4
+
+>>> E = EllipticCurve(GF(Integer(31)), [Integer(1),Integer(0),Integer(0),Integer(1),Integer(2)])
+>>> phi = EllipticCurveIsogeny(E, [Integer(17), Integer(1)])
+>>> phi.degree()
+3
+
+Degrees are multiplicative, so the degree of a composite isogeny is the product of the degrees of the individual factors:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom_composite import EllipticCurveHom_composite
+>>> E = EllipticCurve(GF(Integer(419)), [Integer(1),Integer(0)])
+>>> P, = E.gens()
+>>> phi = EllipticCurveHom_composite(E, P+P)
+>>> phi.degree()
+210
+>>> phi.degree() == prod(f.degree() for f in phi.factors())
+True
+
+Isomorphisms always have degree \(1\) by definition:
+
+Python
+>>> from sage.all import *
+>>> E1 = EllipticCurve([Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)])
+>>> E2 = EllipticCurve_from_j(E1.j_invariant())
+>>> E1.isomorphism_to(E2).degree()
+1
+
+divide_left(psi)
+Return an isogeny \(\chi\) such that \(\psi\circ\chi = \varphi\), where \(\varphi\) is this isogeny, if such a \(\chi\) exists.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('54.b2')
+>>> K = next(T for T in E.torsion_points() if T.order() == Integer(9))
+>>> phi, psi = E.isogeny(K).factors()
+>>> chain = psi * phi; chain
+Composite morphism of degree 9 = 3^2:
+  From: Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 - 14*x + 29 over Rational Field
+  To:   Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 - 2324*x - 43091 over Rational Field
+>>> chain.divide_right(phi)
+Fractional elliptic-curve morphism of degree 3:
+  Numerator:   Composite morphism of degree 27 = 3^3:
+  From: Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 + 106*x - 323 over Rational Field
+  To:   Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 - 2324*x - 43091 over Rational Field
+  Denominator: 3
+>>> chain.divide_right(phi) == psi
+True
+
+divide_right(psi)
+Return an isogeny \(\chi\) such that \(\chi\circ\psi = \varphi\), where \(\varphi\) is this isogeny, if such a \(\chi\) exists.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('54.b2')
+>>> K = next(T for T in E.torsion_points() if T.order() == Integer(9))
+>>> phi, psi = E.isogeny(K).factors()
+>>> chain = psi * phi; chain
+Composite morphism of degree 9 = 3^2:
+  From: Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 - 14*x + 29 over Rational Field
+  To:   Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 - 2324*x - 43091 over Rational Field
+>>> chain.divide_left(psi)
+Fractional elliptic-curve morphism of degree 3:
+  Numerator:   Composite morphism of degree 27 = 3^3:
+  From: Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 - 14*x + 29 over Rational Field
+  To:   Elliptic Curve defined by y^2 + x*y + y = x^3 - x^2 + 106*x - 323 over Rational Field
+  Denominator: 3
+>>> chain.divide_left(psi) == phi
+True
+
+dual()
+Return the dual of this elliptic-curve morphism.
+
+Implemented by child classes. For examples, see:
+
+-
+EllipticCurveIsogeny.dual()
+
+-
+sage.schemes.elliptic_curves.weierstrass_morphism.WeierstrassIsomorphism.dual()
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite.dual()
+
+-
+sage.schemes.elliptic_curves.hom_sum.EllipticCurveHom_sum.dual()
+
+-
+sage.schemes.elliptic_curves.hom_scalar.EllipticCurveHom_scalar.dual()
+
+-
+sage.schemes.elliptic_curves.hom_frobenius.EllipticCurveHom_frobenius.dual()
+
+-
+sage.schemes.elliptic_curves.hom_velusqrt.EllipticCurveHom_velusqrt.dual()
+
+-
+sage.schemes.elliptic_curves.hom_fractional.EllipticCurveHom_fractional.dual()
+
+formal(prec=20)
+Return the formal isogeny associated to this elliptic-curve morphism as a power series in the variable \(t=-x/y\) on the domain curve.
+
+INPUT:
+
+-
+prec – (default: 20) the precision with which the computations in the formal group are carried out
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(13)),[Integer(1),Integer(7)])
+>>> phi = E.isogeny(E(Integer(10),Integer(4)))
+>>> phi.formal()
+t + 12*t^13 + 2*t^17 + 8*t^19 + 2*t^21 + O(t^23)
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve([Integer(0),Integer(1)])
+>>> phi = E.isogeny(E(Integer(2),Integer(3)))
+>>> phi.formal(prec=Integer(10))
+t + 54*t^5 + 255*t^7 + 2430*t^9 + 19278*t^11 + O(t^13)
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('11a2')
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> phi = E.isogeny(x**Integer(2) + Integer(101)*x + Integer(12751)/Integer(5))
+>>> phi.formal(prec=Integer(7))
+t - 2724/5*t^5 + 209046/5*t^7 - 4767/5*t^8 + 29200946/5*t^9 + O(t^10)
+
+inseparable_degree()
+Return the inseparable degree of this isogeny.
+
+Implemented by child classes. For examples, see:
+
+-
+EllipticCurveIsogeny.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.weierstrass_morphism.WeierstrassIsomorphism.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.hom_sum.EllipticCurveHom_sum.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.hom_scalar.EllipticCurveHom_scalar.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.hom_frobenius.EllipticCurveHom_frobenius.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.hom_velusqrt.EllipticCurveHom_velusqrt.inseparable_degree()
+
+-
+sage.schemes.elliptic_curves.hom_fractional.EllipticCurveHom_fractional.inseparable_degree()
+
+inverse_image(Q, all)
+Return an arbitrary element P in the domain such that self(P)==Q, or raise ValueError if no such element exists.
+
+INPUT:
+
+-
+Q – a point
+
+-
+all – if true, returns an iterator over all points in the inverse image
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(5)**Integer(2)), [Integer(1), Integer(2), Integer(3), Integer(3), Integer(1)], names=('P', 'Q',)); (P, Q,) = E._first_ngens(2)
+>>> f = E.isogeny([P*Integer(3)])
+>>> f(f.inverse_image(f(Q))) == f(Q)
+True
+>>> E.scalar_multiplication(-Integer(1)).inverse_image(P) == -P
+True
+>>> f.inverse_image(f.codomain().gen(0))
+Traceback (most recent call last):
+...
+ValueError: ...
+>>> len(list(f.inverse_image(f(Q), all=True)))
+2
+
+Check that the result is consistent with division_points():
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('37a'); E
+Elliptic Curve defined by y^2 + y = x^3 - x over Rational Field
+>>> P = E(Integer(0), -Integer(1))
+>>> (P * Integer(5)).division_points(Integer(5))
+[(0 : -1 : 1)]
+>>> E.scalar_multiplication(Integer(5)).inverse_image(P * Integer(5))
+(0 : -1 : 1)
+
+Points from wrong curves cannot be passed in:
+
+Python
+>>> from sage.all import *
+>>> f.inverse_image(Q)
+Traceback (most recent call last):
+...
+TypeError: input must be a point in the codomain
+
+is_injective()
+Determine whether or not this morphism has trivial kernel.
+
+The kernel is trivial if and only if this morphism is a purely inseparable isogeny.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('11a1')
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(2) + x - Integer(29)/Integer(5)
+>>> phi = EllipticCurveIsogeny(E, f)
+>>> phi.is_injective()
+False
+>>> phi = EllipticCurveIsogeny(E, R(Integer(1)))
+>>> phi.is_injective()
+True
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(7))
+>>> E = EllipticCurve(j=F(Integer(0)))
+>>> phi = EllipticCurveIsogeny(E, [ E((Integer(0),-Integer(1))), E((Integer(0),Integer(1)))])
+>>> phi.is_injective()
+False
+>>> phi = EllipticCurveIsogeny(E, E(Integer(0)))
+>>> phi.is_injective()
+True
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom_composite import EllipticCurveHom_composite
+>>> E = EllipticCurve([Integer(1),Integer(0)])
+>>> phi = EllipticCurveHom_composite(E, E(Integer(0),Integer(0)))
+>>> phi.is_injective()
+False
+>>> E = EllipticCurve_from_j(GF(Integer(3)).algebraic_closure()(Integer(0)))
+>>> nu = EllipticCurveHom_composite.from_factors(E.automorphisms())
+>>> nu
+Composite morphism of degree 1 = 1^12:
+  From: Elliptic Curve defined by y^2 = x^3 + x
+        over Algebraic closure of Finite Field of size 3
+  To:   Elliptic Curve defined by y^2 = x^3 + x
+        over Algebraic closure of Finite Field of size 3
+>>> nu.is_injective()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(23)), [Integer(1),Integer(0)])
+>>> E.scalar_multiplication(Integer(4)).is_injective()
+False
+>>> E.scalar_multiplication(Integer(5)).is_injective()
+False
+>>> E.scalar_multiplication(Integer(1)).is_injective()
+True
+>>> E.scalar_multiplication(-Integer(1)).is_injective()
+True
+>>> E.scalar_multiplication(Integer(23)).is_injective()
+True
+>>> E.scalar_multiplication(-Integer(23)).is_injective()
+True
+>>> E.scalar_multiplication(Integer(0)).is_injective()
+False
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom_frobenius import EllipticCurveHom_frobenius
+>>> E = EllipticCurve(GF(Integer(11)), [Integer(1),Integer(1)])
+>>> pi = EllipticCurveHom_frobenius(E, Integer(5))
+>>> pi.is_injective()
+True
+
+is_normalized()
+Determine whether this morphism is a normalized isogeny.
+
+Note
+
+An isogeny \(\varphi\colon E_1\to E_2\) between two given Weierstrass equations is said to be normalized if the \(\varphi^*(\omega_2) = \omega_1\), where \(\omega_1\) and \(\omega_2\) are the invariant differentials on \(E_1\) and \(E_2\) corresponding to the given equation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.weierstrass_morphism import WeierstrassIsomorphism
+>>> E = EllipticCurve(GF(Integer(7)), [Integer(0),Integer(0),Integer(0),Integer(1),Integer(0)])
+>>> R = GF(Integer(7))['x']; (x,) = R._first_ngens(1)
+>>> phi = EllipticCurveIsogeny(E, x)
+>>> phi.is_normalized()
+True
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(3), Integer(0), Integer(0), Integer(0)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+False
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(5), Integer(0), Integer(0), Integer(0)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+True
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(1), Integer(1), Integer(1), Integer(1)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+True
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(2)**Integer(5), 'alpha'); alpha = F.gen()
+>>> E = EllipticCurve(F, [Integer(1),Integer(0),Integer(1),Integer(1),Integer(1)])
+>>> R = F['x']; (x,) = R._first_ngens(1)
+>>> phi = EllipticCurveIsogeny(E, x+Integer(1))
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (alpha, Integer(0), Integer(0), Integer(0)))
+>>> phi.is_normalized()
+True
+>>> phi = isom * phi
+>>> phi.is_normalized()
+False
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(1)/alpha, Integer(0), Integer(0), Integer(0)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+True
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(1), Integer(1), Integer(1), Integer(1)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('11a1')
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(3) - x**Integer(2) - Integer(10)*x - Integer(79)/Integer(4)
+>>> phi = EllipticCurveIsogeny(E, f)
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(2), Integer(0), Integer(0), Integer(0)))
+>>> phi.is_normalized()
+True
+>>> phi = isom * phi
+>>> phi.is_normalized()
+False
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(1)/Integer(2), Integer(0), Integer(0), Integer(0)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+True
+>>> isom = WeierstrassIsomorphism(phi.codomain(), (Integer(1), Integer(1), Integer(1), Integer(1)))
+>>> phi = isom * phi
+>>> phi.is_normalized()
+True
+
+ALGORITHM: We check if scaling_factor() returns \(1\).
+
+is_separable()
+Determine whether or not this morphism is a separable isogeny.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(17)), [Integer(0),Integer(0),Integer(0),Integer(3),Integer(0)])
+>>> phi = EllipticCurveIsogeny(E,  E((Integer(0),Integer(0))))
+>>> phi.is_separable()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('11a1')
+>>> phi = EllipticCurveIsogeny(E, E.torsion_points())
+>>> phi.is_separable()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(31337)), [Integer(0),Integer(1)])                                   # needs sage.rings.finite_rings
+>>> {f.is_separable() for f in E.automorphisms()}                         # needs sage.rings.finite_rings
+{True}
+
+Python
+>>> from sage.all import *
+>>> # needs sage.rings.finite_rings
+>>> from sage.schemes.elliptic_curves.hom_composite import EllipticCurveHom_composite
+>>> E = EllipticCurve(GF(Integer(7)**Integer(2)), [Integer(3),Integer(2)])
+>>> P = E.lift_x(Integer(1))
+>>> phi = EllipticCurveHom_composite(E, P); phi
+Composite morphism of degree 7:
+  From: Elliptic Curve defined by y^2 = x^3 + 3*x + 2 over Finite Field in z2 of size 7^2
+  To:   Elliptic Curve defined by y^2 = x^3 + 3*x + 2 over Finite Field in z2 of size 7^2
+>>> phi.is_separable()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(11)), [Integer(4),Integer(4)])
+>>> E.scalar_multiplication(Integer(11)).is_separable()
+False
+>>> E.scalar_multiplication(-Integer(11)).is_separable()
+False
+>>> E.scalar_multiplication(Integer(777)).is_separable()
+True
+>>> E.scalar_multiplication(-Integer(1)).is_separable()
+True
+>>> E.scalar_multiplication(Integer(77)).is_separable()
+False
+>>> E.scalar_multiplication(Integer(121)).is_separable()
+False
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom_frobenius import EllipticCurveHom_frobenius
+>>> E = EllipticCurve(GF(Integer(11)), [Integer(1),Integer(1)])
+>>> pi = EllipticCurveHom_frobenius(E)
+>>> pi.degree()
+11
+>>> pi.is_separable()
+False
+>>> pi = EllipticCurveHom_frobenius(E, Integer(0))
+>>> pi.degree()
+1
+>>> pi.is_separable()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(17)), [Integer(0),Integer(0),Integer(0),Integer(3),Integer(0)])
+>>> phi = E.isogeny(E((Integer(1),Integer(2))), algorithm='velusqrt')
+>>> phi.is_separable()
+True
+
+is_surjective()
+Determine whether or not this morphism is surjective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve('11a1')
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(2) + x - Integer(29)/Integer(5)
+>>> phi = EllipticCurveIsogeny(E, f)
+>>> phi.is_surjective()
+True
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(7)), [Integer(0),Integer(0),Integer(0),Integer(1),Integer(0)])
+>>> phi = EllipticCurveIsogeny(E,  E((Integer(0),Integer(0))))
+>>> phi.is_surjective()
+True
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(2)**Integer(5), 'omega')
+>>> E = EllipticCurve(j=F(Integer(0)))
+>>> R = F['x']; (x,) = R._first_ngens(1)
+>>> phi = EllipticCurveIsogeny(E, x)
+>>> phi.is_surjective()
+True
+
+is_zero()
+Check whether this elliptic-curve morphism is the zero map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(j=GF(Integer(7))(Integer(0)))
+>>> phi = EllipticCurveIsogeny(E, [E(Integer(0),Integer(1)), E(Integer(0),-Integer(1))])
+>>> phi.is_zero()
+False
+
+kernel_points()
+Return an iterator over the points in the kernel of this elliptic-curve morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(5)**Integer(2)), [Integer(1), Integer(2), Integer(3), Integer(3), Integer(1)], names=('P', 'Q',)); (P, Q,) = E._first_ngens(2)
+>>> f = E.isogeny([P*Integer(3), Q*Integer(3)])
+>>> set(f.kernel_points())
+{(0 : 1 : 0), (4 : 4 : 1), (2*z2 + 4 : 4*z2 + 4 : 1), (3*z2 + 1 : z2 + 3 : 1)}
+
+In the inseparable case:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(23)), [Integer(1),Integer(1)])
+>>> set(E.scalar_multiplication(Integer(23)).kernel_points())
+{(0 : 1 : 0)}
+
+Check that the result is consistent with division_points():
+
+Python
+>>> from sage.all import *
+>>> set(E.scalar_multiplication(Integer(4)).kernel_points()) == set(E(Integer(0)).division_points(Integer(4)))
+True
+
+kernel_polynomial()
+Return the kernel polynomial of this elliptic-curve morphism.
+
+Implemented by child classes. For examples, see:
+
+-
+EllipticCurveIsogeny.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.weierstrass_morphism.WeierstrassIsomorphism.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.hom_sum.EllipticCurveHom_sum.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.hom_scalar.EllipticCurveHom_scalar.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.hom_frobenius.EllipticCurveHom_frobenius.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.hom_velusqrt.EllipticCurveHom_velusqrt.kernel_polynomial()
+
+-
+sage.schemes.elliptic_curves.hom_fractional.EllipticCurveHom_fractional.kernel_polynomial()
+
+matrix_on_subgroup(domain_gens, codomain_gens=None)
+Return the matrix by which this isogeny acts on the \(n\)-torsion subgroup with respect to the given bases.
+
+INPUT:
+
+-
+domain_gens – basis \((P,Q)\) of some \(n\)-torsion subgroup on the domain of this elliptic-curve morphism
+
+-
+codomain_gens – basis \((R,S)\) of the \(n\)-torsion on the codomain of this morphism, or (default) None if self is an endomorphism
+
+OUTPUT:
+
+A \(2\times 2\) matrix \(M\) over \(\ZZ/n\), such that the image of any point \([a]P + [b]Q\) under this morphism equals \([c]R + [d]S\) where \((c\ d)^T = (a\ b) M\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = GF(Integer(419)**Integer(2), modulus=[Integer(1),Integer(0),Integer(1)], names=('i',)); (i,) = F._first_ngens(1)
+>>> E = EllipticCurve(F, [Integer(1),Integer(0)])
+>>> P = E(Integer(3), Integer(176)*i)
+>>> Q = E(i+Integer(7), Integer(67)*i+Integer(48))
+>>> P.weil_pairing(Q, Integer(420)).multiplicative_order()
+420
+>>> iota = E.automorphisms()[Integer(2)]; iota
+Elliptic-curve endomorphism of Elliptic Curve defined by y^2 = x^3 + x over Finite Field in i of size 419^2
+  Via:  (u,r,s,t) = (i, 0, 0, 0)
+>>> iota**Integer(2) == E.scalar_multiplication(-Integer(1))
+True
+>>> mat = iota.matrix_on_subgroup((P,Q)); mat
+[301 386]
+[ 83 119]
+>>> mat.parent()
+Full MatrixSpace of 2 by 2 dense matrices over Ring of integers modulo 420
+>>> iota(P) == Integer(301)*P + Integer(386)*Q
+True
+>>> iota(Q) == Integer(83)*P + Integer(119)*Q
+True
+>>> a,b = Integer(123), Integer(456)
+>>> c,d = vector((a,b)) * mat; (c,d)
+(111, 102)
+>>> iota(a*P + b*Q) == c*P + d*Q
+True
+
+One important application of this is to compute generators of the kernel subgroup of an isogeny, when the \(n\)-torsion subgroup containing the kernel is accessible:
+
+Python
+>>> from sage.all import *
+>>> K = E(Integer(83)*i-Integer(16), Integer(9)*i-Integer(147))
+>>> K.order()
+7
+>>> phi = E.isogeny(K)
+>>> R,S = phi.codomain().gens()
+>>> mat = phi.matrix_on_subgroup((P,Q), (R,S))
+>>> mat  # random -- depends on R,S
+[124 263]
+[115 141]
+>>> kermat = mat.left_kernel_matrix(); kermat
+[300  60]
+>>> ker = [ZZ(v[Integer(0)])*P + ZZ(v[Integer(1)])*Q for v in kermat]
+>>> {phi(T) for T in ker}
+{(0 : 1 : 0)}
+>>> phi == E.isogeny(ker)
+True
+
+We can also compute the matrix of a Frobenius endomorphism (EllipticCurveHom_frobenius) on a large enough subgroup to verify point-counting results:
+
+Python
+>>> from sage.all import *
+>>> F = GF((Integer(101), Integer(36)), names=('a',)); (a,) = F._first_ngens(1)
+>>> E = EllipticCurve(GF(Integer(101)), [Integer(1),Integer(1)])
+>>> EE = E.change_ring(F)
+>>> P,Q = EE.torsion_basis(Integer(37))
+>>> pi = EE.frobenius_isogeny()
+>>> M = pi.matrix_on_subgroup((P,Q))
+>>> M.parent()
+Full MatrixSpace of 2 by 2 dense matrices over Ring of integers modulo 37
+>>> M.trace()
+34
+>>> E.trace_of_frobenius()
+-3
+
+See also
+
+To compute a basis of the \(n\)-torsion, you may use torsion_basis().
+
+minimal_polynomial()
+Return a minimal polynomial of the kernel subgroup of this isogeny, as defined in [EPSV2023], Definition 15: That is, some polynomial \(f\) such that the points on the domain curve whose \(x\)-coordinates are roots of \(f\) generate the kernel of this isogeny.
+
+See also
+
+EllipticCurve_field.kernel_polynomial_from_divisor()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(419)), [Integer(32), Integer(41)])
+>>> phi = E.isogeny(E.lift_x(Integer(30))); phi
+Isogeny of degree 7
+ from Elliptic Curve defined by y^2 = x^3 + 32*x + 41 over Finite Field of size 419
+ to Elliptic Curve defined by y^2 = x^3 + 316*x + 241 over Finite Field of size 419
+>>> f = phi.minimal_polynomial(); f  # random -- one of x+161, x+201, x+389
+x + 161
+>>> f.divides(phi.kernel_polynomial())
+True
+>>> E.kernel_polynomial_from_divisor(f, Integer(7)) == phi.kernel_polynomial()
+True
+
+It also works for rational isogenies with irrational kernel points:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(127)**Integer(2)), [Integer(1),Integer(0)])
+>>> phi = E.isogenies_prime_degree(Integer(17))[Integer(0)]; phi
+Isogeny of degree 17
+  from Elliptic Curve defined by y^2 = x^3 + x over Finite Field in z2 of size 127^2
+  to Elliptic Curve defined by y^2 = x^3 + (16*z2+26)*x over Finite Field in z2 of size 127^2
+>>> phi.kernel_polynomial()
+x^8 + (68*z2 + 97)*x^6 + (59*z2 + 40)*x^4 + (59*z2 + 38)*x^2 + 4*z2 + 13
+>>> phi.kernel_polynomial().factor()
+(x^4 + (11*z2 + 32)*x^2 + 48*z2 + 70) * (x^4 + (57*z2 + 65)*x^2 + 20*z2 + 25)
+>>> phi.minimal_polynomial().factor()
+x^4 + (57*z2 + 65)*x^2 + 20*z2 + 25
+
+push_subgroup(f)
+Given a minimal polynomial (see minimal_polynomial()) of a subgroup \(G\) of the domain curve of this isogeny, return a minimal polynomial of the image of \(G\) under this isogeny.
+
+ALGORITHM: [EPSV2023], Algorithm 5 (PushSubgroup)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(419)), [Integer(32), Integer(41)])
+>>> K = E.lift_x(Integer(30))
+>>> phi = E.isogeny(K); phi
+Isogeny of degree 7
+  from Elliptic Curve defined by y^2 = x^3 + 32*x + 41 over Finite Field of size 419
+  to Elliptic Curve defined by y^2 = x^3 + 316*x + 241 over Finite Field of size 419
+>>> psi = E.isogeny(E.lift_x(Integer(54)), algorithm='factored'); psi
+Composite morphism of degree 15 = 3*5:
+  From: Elliptic Curve defined by y^2 = x^3 + 32*x + 41 over Finite Field of size 419
+  To:   Elliptic Curve defined by y^2 = x^3 + 36*x + 305 over Finite Field of size 419
+>>> f = phi.minimal_polynomial(); f   # random -- one of x+161, x+201, x+389
+x + 161
+>>> g = psi.push_subgroup(f); g       # random -- one of x+148, x+333, x+249
+x + 148
+>>> h = psi.codomain().kernel_polynomial_from_divisor(g, phi.degree()); h
+x^3 + 311*x^2 + 196*x + 44
+>>> chi = psi.codomain().isogeny(h); chi
+Isogeny of degree 7
+  from Elliptic Curve defined by y^2 = x^3 + 36*x + 305 over Finite Field of size 419
+  to Elliptic Curve defined by y^2 = x^3 + 186*x + 37 over Finite Field of size 419
+>>> (chi * psi)(K)
+(0 : 1 : 0)
+
+It also works for rational isogenies with irrational kernel points:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(127)**Integer(2)), [Integer(1),Integer(0)])
+>>> phi = E.isogenies_prime_degree(Integer(13))[Integer(0)]; phi
+Isogeny of degree 13
+  from Elliptic Curve defined by y^2 = x^3 + x over Finite Field in z2 of size 127^2
+  to Elliptic Curve defined by y^2 = x^3 + x over Finite Field in z2 of size 127^2
+>>> psi = E.isogenies_prime_degree(Integer(17))[Integer(0)]; psi
+Isogeny of degree 17
+  from Elliptic Curve defined by y^2 = x^3 + x over Finite Field in z2 of size 127^2
+  to Elliptic Curve defined by y^2 = x^3 + (16*z2+26)*x over Finite Field in z2 of size 127^2
+>>> f_phi = phi.minimal_polynomial()
+>>> g_phi = psi.push_subgroup(f_phi)
+>>> h_phi = psi.codomain().kernel_polynomial_from_divisor(g_phi, phi.degree())
+>>> phi_pushed = psi.codomain().isogeny(h_phi); phi_pushed
+Isogeny of degree 13 from Elliptic Curve defined by y^2 = x^3 + (16*z2+26)*x over Finite Field in z2 of size 127^2 to Elliptic Curve defined by y^2 = x^3 + (110*z2+61)*x over Finite Field in z2 of size 127^2
+>>> f_psi = psi.minimal_polynomial()
+>>> g_psi = phi.push_subgroup(f_psi)
+>>> h_psi = phi.codomain().kernel_polynomial_from_divisor(g_psi, psi.degree())
+>>> psi_pushed = phi.codomain().isogeny(h_psi); psi_pushed
+Isogeny of degree 17 from Elliptic Curve defined by y^2 = x^3 + x over Finite Field in z2 of size 127^2 to Elliptic Curve defined by y^2 = x^3 + (16*z2+26)*x over Finite Field in z2 of size 127^2
+>>> any(iso * psi_pushed * phi == phi_pushed * psi
+...     for iso in psi_pushed.codomain().isomorphisms(phi_pushed.codomain()))
+True
+
+If the subgroup represented by \(f\) intersects nontrivially with the kernel of this isogeny, the method still works correctly:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(419)), [Integer(1),Integer(0)])
+>>> phi = next(E.isogenies_degree(Integer(7))); phi
+Isogeny of degree 7
+  from Elliptic Curve defined by y^2 = x^3 + x over Finite Field of size 419
+  to Elliptic Curve defined by y^2 = x^3 + 285*x + 87 over Finite Field of size 419
+>>> psi = next(E.isogenies_degree(Integer(21))); psi
+Composite morphism of degree 21 = 7*3:
+  From: Elliptic Curve defined by y^2 = x^3 + x over Finite Field of size 419
+  To:   Elliptic Curve defined by y^2 = x^3 + 134*x + 230 over Finite Field of size 419
+>>> phi.kernel_polynomial().gcd(psi.kernel_polynomial())
+x^3 + 274*x^2 + 350*x + 6
+>>> f = phi.minimal_polynomial()
+>>> psi.push_subgroup(f)
+1
+
+rational_maps()
+Return the pair of explicit rational maps defining this elliptic-curve morphism as fractions of bivariate polynomials in \(x\) and \(y\).
+
+Implemented by child classes. For examples, see:
+
+-
+EllipticCurveIsogeny.rational_maps()
+
+-
+sage.schemes.elliptic_curves.weierstrass_morphism.WeierstrassIsomorphism.rational_maps()
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite.rational_maps()
+
+-
+sage.schemes.elliptic_curves.hom_sum.EllipticCurveHom_sum.rational_maps()
+
+-
+sage.schemes.elliptic_curves.hom_scalar.EllipticCurveHom_scalar.rational_maps()
+
+-
+sage.schemes.elliptic_curves.hom_frobenius.EllipticCurveHom_frobenius.rational_maps()
+
+-
+sage.schemes.elliptic_curves.hom_velusqrt.EllipticCurveHom_velusqrt.rational_maps()
+
+-
+sage.schemes.elliptic_curves.hom_fractional.EllipticCurveHom_fractional.rational_maps()
+
+scaling_factor()
+Return the Weierstrass scaling factor associated to this elliptic-curve morphism.
+
+The scaling factor is the constant \(u\) (in the base field) such that \(\varphi^* \omega_2 = u \omega_1\), where \(\varphi: E_1\to E_2\) is this morphism and \(\omega_i\) are the standard Weierstrass differentials on \(E_i\) defined by \(\mathrm dx/(2y+a_1x+a_3)\).
+
+Implemented by child classes. For examples, see:
+
+-
+EllipticCurveIsogeny.scaling_factor()
+
+-
+sage.schemes.elliptic_curves.weierstrass_morphism.WeierstrassIsomorphism.scaling_factor()
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite.scaling_factor()
+
+-
+sage.schemes.elliptic_curves.hom_sum.EllipticCurveHom_sum.scaling_factor()
+
+-
+sage.schemes.elliptic_curves.hom_scalar.EllipticCurveHom_scalar.scaling_factor()
+
+-
+sage.schemes.elliptic_curves.hom_velusqrt.EllipticCurveHom_velusqrt.scaling_factor()
+
+-
+sage.schemes.elliptic_curves.hom_fractional.EllipticCurveHom_fractional.scaling_factor()
+
+separable_degree()
+Return the separable degree of this isogeny.
+
+The separable degree is the result of dividing the degree() by the inseparable_degree().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(11)), [Integer(5),Integer(5)])
+>>> E.is_supersingular()
+False
+>>> E.scalar_multiplication(-Integer(77)).separable_degree()
+539
+>>> E = EllipticCurve(GF(Integer(11)), [Integer(5),Integer(0)])
+>>> E.is_supersingular()
+True
+>>> E.scalar_multiplication(-Integer(77)).separable_degree()
+49
+
+trace()
+Return the trace of this elliptic-curve morphism, which must be an endomorphism.
+
+ALGORITHM: compute_trace_generic()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(QQ, [Integer(42), Integer(42)])
+>>> m5 = E.scalar_multiplication(Integer(5))
+>>> m5.trace()
+10
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(71)**Integer(2)), [Integer(45), Integer(45)])
+>>> P = E.lift_x(Integer(27))
+>>> P.order()
+71
+>>> tau = E.isogeny(P, codomain=E)
+>>> tau.trace()
+-1
+
+x_rational_map()
+Return the \(x\)-coordinate rational map of this elliptic-curve morphism as a univariate rational expression in \(x\).
+
+Implemented by child classes. For examples, see:
+
+-
+EllipticCurveIsogeny.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.weierstrass_morphism.WeierstrassIsomorphism.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.hom_sum.EllipticCurveHom_sum.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.hom_scalar.EllipticCurveHom_scalar.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.hom_frobenius.EllipticCurveHom_frobenius.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.hom_velusqrt.EllipticCurveHom_velusqrt.x_rational_map()
+
+-
+sage.schemes.elliptic_curves.hom_fractional.EllipticCurveHom_fractional.x_rational_map()
+
+sage.schemes.elliptic_curves.hom.compare_via_evaluation(left, right)
+Test if two elliptic-curve morphisms are equal by evaluating them at enough points.
+
+INPUT:
+
+-
+left, right – EllipticCurveHom objects
+
+ALGORITHM:
+
+We use the fact that two isogenies of equal degree \(d\) must be the same if and only if they behave identically on more than \(4d\) points. (It suffices to check this on a few points that generate a large enough subgroup.)
+
+If the domain curve does not have sufficiently many rational points, the base field is extended first: Taking an extension of degree \(O(\log(d))\) suffices.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> E = EllipticCurve(GF(Integer(83)), [Integer(1),Integer(0)])
+>>> phi = E.isogeny(Integer(12)*E.gen(0), model='montgomery'); phi
+Isogeny of degree 7 from Elliptic Curve defined by y^2 = x^3 + x over Finite Field of size 83 to Elliptic Curve defined by y^2 = x^3 + 70*x^2 + x over Finite Field of size 83
+>>> psi = phi.dual(); psi
+Isogeny of degree 7 from Elliptic Curve defined by y^2 = x^3 + 70*x^2 + x over Finite Field of size 83 to Elliptic Curve defined by y^2 = x^3 + x over Finite Field of size 83
+>>> from sage.schemes.elliptic_curves.hom_composite import EllipticCurveHom_composite
+>>> mu = EllipticCurveHom_composite.from_factors([phi, psi])
+>>> from sage.schemes.elliptic_curves.hom import compare_via_evaluation
+>>> compare_via_evaluation(mu, E.scalar_multiplication(Integer(7)))
+True
+
+See also
+
+-
+sage.schemes.elliptic_curves.hom_composite.EllipticCurveHom_composite._richcmp_()
+
+sage.schemes.elliptic_curves.hom.compute_trace_generic(phi)
+Compute the trace of the given elliptic-curve endomorphism.
+
+ALGORITHM: Simple variant of Schoof’s algorithm. For enough small primes \(\ell\), we find an order-\(\ell\) point \(P\) on \(E\) and use a discrete-logarithm calculation to find the unique scalar \(t_\ell \in \{0,...,\ell-1\}\) such that \(\varphi^2(P)+[\deg(\varphi)]P = [t_\ell]\varphi(P)\). Then \(t_\ell\) equals the trace of \(\varphi\) modulo \(\ell\), which can therefore be recovered using the Chinese remainder theorem.
+
+EXAMPLES:
+
+It works over finite fields:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom import compute_trace_generic
+>>> E = EllipticCurve(GF(Integer(31337)), [Integer(1),Integer(1)])
+>>> compute_trace_generic(E.frobenius_endomorphism())
+314
+
+It works over \(\QQ\):
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom import compute_trace_generic
+>>> E = EllipticCurve(QQ, [Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)])
+>>> dbl = E.scalar_multiplication(Integer(2))
+>>> compute_trace_generic(dbl)
+4
+
+It works over number fields (for a CM curve):
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom import compute_trace_generic
+>>> x = polygen(QQ)
+>>> K = NumberField(Integer(5)*x**Integer(2) - Integer(2)*x + Integer(1), names=('t',)); (t,) = K._first_ngens(1)
+>>> E = EllipticCurve(K, [Integer(1),Integer(0)])
+>>> phi = E.isogeny([t,Integer(0),Integer(1)], codomain=E)  # phi = 2 + i
+>>> compute_trace_generic(phi)
+4
+
+sage.schemes.elliptic_curves.hom.find_post_isomorphism(phi, psi)
+Given two isogenies \(\phi: E\to E'\) and \(\psi: E\to E''\) which are equal up to post-isomorphism defined over the same field, find that isomorphism.
+
+In other words, this function computes an isomorphism \(\alpha: E'\to E''\) such that \(\alpha\circ\phi = \psi\).
+
+ALGORITHM:
+
+Start with a list of all isomorphisms \(E'\to E''\). Then repeatedly evaluate \(\phi\) and \(\psi\) at random points \(P\) to filter the list for isomorphisms \(\alpha\) with \(\alpha(\phi(P)) = \psi(P)\). Once only one candidate is left, return it. Periodically extend the base field to avoid getting stuck (say, if all candidate isomorphisms act the same on all rational points).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.hom import find_post_isomorphism
+>>> E = EllipticCurve(GF(Integer(7)**Integer(2)), [Integer(1),Integer(0)])
+>>> f = E.scalar_multiplication(Integer(1))
+>>> g = choice(E.automorphisms())
+>>> find_post_isomorphism(f, g) == g
+True
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.elliptic_curves.weierstrass_morphism import WeierstrassIsomorphism
+>>> from sage.schemes.elliptic_curves.hom_composite import EllipticCurveHom_composite
+>>> x = polygen(ZZ, 'x')
+>>> F = GF(Integer(883)**Integer(2), modulus=x**Integer(2)+Integer(1), names=('i',)); (i,) = F._first_ngens(1)
+>>> E = EllipticCurve(F, [Integer(1),Integer(0)])
+>>> P = E.lift_x(Integer(117))
+>>> Q = E.lift_x(Integer(774))
+>>> w = WeierstrassIsomorphism(E, [i,Integer(0),Integer(0),Integer(0)])
+>>> phi = EllipticCurveHom_composite(E, [P,w(Q)]) * w
+>>> psi = EllipticCurveHom_composite(E, [Q,w(P)])
+>>> phi.kernel_polynomial() == psi.kernel_polynomial()
+True
+>>> find_post_isomorphism(phi, psi)
+Elliptic-curve morphism:
+  From: Elliptic Curve defined by y^2 = x^3 + 320*x + 482 over Finite Field in i of size 883^2
+  To:   Elliptic Curve defined by y^2 = x^3 + 320*x + 401 over Finite Field in i of size 883^2
+  Via:  (u,r,s,t) = (882*i, 0, 0, 0)

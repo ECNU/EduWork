@@ -1,0 +1,74 @@
+Sum species
+
+class sage.combinat.species.sum_species.SumSpecies(F, G, min=None, max=None, weight=None)
+Bases: GenericCombinatorialSpecies, UniqueRepresentation
+
+Return the sum of two species.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = species.PermutationSpecies()
+doctest:warning...
+DeprecationWarning: combinat.species is superseded by LazyCombinatorialSpecies
+See https://github.com/sagemath/sage/issues/38544 for details.
+>>> A = S+S
+>>> A.generating_series()[:Integer(5)]
+[2, 2, 2, 2, 2]
+
+>>> P = species.PermutationSpecies()
+>>> F = P + P
+>>> F._check()                                                            # needs sage.libs.flint
+True
+>>> F == loads(dumps(F))
+True
+
+left_summand()
+Return the left summand of this species.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.PermutationSpecies()
+>>> F = P + P*P
+>>> F.left_summand()
+Permutation species
+
+right_summand()
+Return the right summand of this species.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.PermutationSpecies()
+>>> F = P + P*P
+>>> F.right_summand()
+Product of (Permutation species) and (Permutation species)
+
+weight_ring()
+Return the weight ring for this species. This is determined by asking Sage’s coercion model what the result is when you add elements of the weight rings for each of the operands.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = species.SetSpecies()
+>>> C = S+S
+>>> C.weight_ring()
+Rational Field
+
+Python
+>>> from sage.all import *
+>>> S = species.SetSpecies(weight=QQ['t'].gen())
+>>> C = S + S
+>>> C.weight_ring()
+Univariate Polynomial Ring in t over Rational Field
+
+class sage.combinat.species.sum_species.SumSpeciesStructure(parent, s, **options)
+Bases: SpeciesStructureWrapper
+
+sage.combinat.species.sum_species.SumSpecies_class
+alias of SumSpecies

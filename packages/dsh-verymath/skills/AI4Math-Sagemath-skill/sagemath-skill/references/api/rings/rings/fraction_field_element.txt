@@ -1,0 +1,291 @@
+Fraction Field Elements
+
+AUTHORS:
+
+-
+William Stein (input from David Joyner, David Kohel, and Joe Wetherell)
+
+-
+Sebastian Pancratz (2010-01-06): Rewrite of addition, multiplication and derivative to use Henrici’s algorithms [Hor1972]
+
+class sage.rings.fraction_field_element.FractionFieldElement
+Bases: FieldElement
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FractionField(PolynomialRing(QQ, 'x'))
+>>> K
+Fraction Field of Univariate Polynomial Ring in x over Rational Field
+>>> loads(K.dumps()) == K
+True
+>>> x = K.gen()
+>>> f = (x**Integer(3) + x)/(Integer(17) - x**Integer(19)); f
+(-x^3 - x)/(x^19 - 17)
+>>> loads(f.dumps()) == f
+True
+
+denominator()
+Return the denominator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x, y']; (x, y,) = R._first_ngens(2)
+>>> f = x/y + Integer(1); f
+(x + y)/y
+>>> f.denominator()
+y
+
+is_one()
+Return True if this element is equal to one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = ZZ['x,y'].fraction_field()
+>>> x,y = F.gens()
+>>> (x/x).is_one()
+True
+>>> (x/y).is_one()
+False
+
+is_square(root=False)
+Return whether or not self is a perfect square.
+
+If the optional argument root is True, then also returns a square root (or None, if the fraction field element is not square).
+
+INPUT:
+
+-
+root – whether or not to also return a square root (default: False)
+
+OUTPUT:
+
+-
+boolean; whether or not a square
+
+-
+object (optional); an actual square root if found, and None otherwise
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t']; (t,) = R._first_ngens(1)
+>>> (Integer(1)/t).is_square()
+False
+>>> (Integer(1)/t**Integer(6)).is_square()
+True
+>>> ((Integer(1)+t)**Integer(4)/t**Integer(6)).is_square()
+True
+>>> (Integer(4)*(Integer(1)+t)**Integer(4)/t**Integer(6)).is_square()
+True
+>>> (Integer(2)*(Integer(1)+t)**Integer(4)/t**Integer(6)).is_square()
+False
+>>> ((Integer(1)+t)/t**Integer(6)).is_square()
+False
+
+>>> (Integer(4)*(Integer(1)+t)**Integer(4)/t**Integer(6)).is_square(root=True)
+(True, (2*t^2 + 4*t + 2)/t^3)
+>>> (Integer(2)*(Integer(1)+t)**Integer(4)/t**Integer(6)).is_square(root=True)
+(False, None)
+
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> a = Integer(2)*(x+Integer(1))**Integer(2) / (Integer(2)*(x-Integer(1))**Integer(2)); a
+(x^2 + 2*x + 1)/(x^2 - 2*x + 1)
+>>> a.is_square()
+True
+>>> (Integer(0)/x).is_square()
+True
+
+is_zero()
+Return True if this element is equal to zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = ZZ['x,y'].fraction_field()
+>>> x,y = F.gens()
+>>> t = F(Integer(0))/x
+>>> t.is_zero()
+True
+>>> u = Integer(1)/x - Integer(1)/x
+>>> u.is_zero()
+True
+>>> u.parent() is F
+True
+
+nth_root(n)
+Return a n-th root of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t'].fraction_field()
+>>> t = R.gen()
+>>> p = (t+Integer(1))**Integer(3) / (t**Integer(2)+t-Integer(1))**Integer(3)
+>>> p.nth_root(Integer(3))
+(t + 1)/(t^2 + t - 1)
+
+>>> p = (t+Integer(1)) / (t-Integer(1))
+>>> p.nth_root(Integer(2))
+Traceback (most recent call last):
+...
+ValueError: not a 2nd power
+
+numerator()
+Return the numerator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x, y']; (x, y,) = R._first_ngens(2)
+>>> f = x/y + Integer(1); f
+(x + y)/y
+>>> f.numerator()
+x + y
+
+reduce()
+Reduce this fraction.
+
+Divides out the gcd of the numerator and denominator. If the denominator becomes a unit, it becomes 1. Additionally, depending on the base ring, the leading coefficients of the numerator and the denominator may be normalized to 1.
+
+Automatically called for exact rings, but because it may be numerically unstable for inexact rings it must be called manually in that case.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = RealField(Integer(10))['x']; (x,) = R._first_ngens(1)# needs sage.rings.real_mpfr
+>>> f = (x**Integer(2)+Integer(2)*x+Integer(1))/(x+Integer(1)); f                                              # needs sage.rings.real_mpfr
+(x^2 + 2.0*x + 1.0)/(x + 1.0)
+>>> f.reduce(); f                                                         # needs sage.rings.real_mpfr
+x + 1.0
+
+specialization(D=None, phi=None)
+Return the specialization of a fraction element of a polynomial ring.
+
+subs(in_dict=None, *args, **kwds)
+Substitute variables in the numerator and denominator of self.
+
+If a dictionary is passed, the keys are mapped to generators of the parent ring. Otherwise, the arguments are transmitted unchanged to the method subs of the numerator and the denominator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x, y = PolynomialRing(ZZ, Integer(2), 'xy').gens()
+>>> f = x**Integer(2) + y + x**Integer(2)*y**Integer(2) + Integer(5)
+>>> (Integer(1)/f).subs(x=Integer(5))
+1/(25*y^2 + y + 30)
+
+valuation(v=None)
+Return the valuation of self, assuming that the numerator and denominator have valuation functions defined on them.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = PolynomialRing(RationalField(),'x').gen()
+>>> f = (x**Integer(3) + x)/(x**Integer(2) - Integer(2)*x**Integer(3))
+>>> f
+(-1/2*x^2 - 1/2)/(x^2 - 1/2*x)
+>>> f.valuation()
+-1
+>>> f.valuation(x**Integer(2) + Integer(1))
+1
+
+class sage.rings.fraction_field_element.FractionFieldElement_1poly_field
+Bases: FractionFieldElement
+
+A fraction field element where the parent is the fraction field of a univariate polynomial ring over a field.
+
+Many of the functions here are included for coherence with number fields.
+
+is_integral()
+Return whether this element is actually a polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t']; (t,) = R._first_ngens(1)
+>>> elt = (t**Integer(2) + t - Integer(2)) / (t + Integer(2)); elt # == (t + 2)*(t - 1)/(t + 2)
+t - 1
+>>> elt.is_integral()
+True
+>>> elt = (t**Integer(2) - t) / (t+Integer(2)); elt # == t*(t - 1)/(t + 2)
+(t^2 - t)/(t + 2)
+>>> elt.is_integral()
+False
+
+reduce()
+Pick a normalized representation of self.
+
+In particular, for any a == b, after normalization they will have the same numerator and denominator.
+
+EXAMPLES:
+
+For univariate rational functions over a field, we have:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> (Integer(2) + Integer(2)*x) / (Integer(4)*x) # indirect doctest
+(1/2*x + 1/2)/x
+
+Compare with:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> (Integer(2) + Integer(2)*x) / (Integer(4)*x)
+(x + 1)/(2*x)
+
+support()
+Return a sorted list of primes dividing either the numerator or denominator of this element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['t']; (t,) = R._first_ngens(1)
+>>> h = (t**Integer(14) + Integer(2)*t**Integer(12) - Integer(4)*t**Integer(11) - Integer(8)*t**Integer(9) + Integer(6)*t**Integer(8) + Integer(12)*t**Integer(6) - Integer(4)*t**Integer(5)
+...      - Integer(8)*t**Integer(3) + t**Integer(2) + Integer(2))/(t**Integer(6) + Integer(6)*t**Integer(5) + Integer(9)*t**Integer(4) - Integer(2)*t**Integer(2) - Integer(12)*t - Integer(18))
+>>> h.support()                                                           # needs sage.libs.pari
+[t - 1, t + 3, t^2 + 2, t^2 + t + 1, t^4 - 2]
+
+sage.rings.fraction_field_element.make_element(parent, numerator, denominator)
+Used for unpickling FractionFieldElement objects (and subclasses).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.fraction_field_element import make_element
+>>> R = ZZ['x,y']
+>>> x,y = R.gens()
+>>> F = R.fraction_field()
+>>> make_element(F, Integer(1) + x, Integer(1) + y)
+(x + 1)/(y + 1)
+
+sage.rings.fraction_field_element.make_element_old(parent, cdict)
+Used for unpickling old FractionFieldElement pickles.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.fraction_field_element import make_element_old
+>>> R = ZZ['x, y']; (x, y,) = R._first_ngens(2)
+>>> F = R.fraction_field()
+>>> make_element_old(F, {'_FractionFieldElement__numerator': x + y,
+...                      '_FractionFieldElement__denominator': x - y})
+(x + y)/(x - y)

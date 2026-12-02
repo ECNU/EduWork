@@ -1,0 +1,198 @@
+Congruence arithmetic subgroups of \(\SL_2(\ZZ)\)
+
+Sage can compute extensively with the standard congruence subgroups \(\Gamma_0(N)\), \(\Gamma_1(N)\), and \(\Gamma_H(N)\).
+
+AUTHORS:
+
+-
+William Stein
+
+-
+David Loeffler (2009, 10) – modifications to work with more general arithmetic subgroups
+
+class sage.modular.arithgroup.congroup_generic.CongruenceSubgroup(*args, **kwds)
+Bases: CongruenceSubgroupFromGroup
+
+One of the “standard” congruence subgroups \(\Gamma_0(N)\), \(\Gamma_1(N)\), \(\Gamma(N)\), or \(\Gamma_H(N)\) (for some \(H\)).
+
+This class is not intended to be instantiated directly. Derived subclasses must override _contains_sl2, _repr_, and image_mod_n.
+
+image_mod_n()
+Raise an error: all derived subclasses should override this function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.modular.arithgroup.congroup_generic.CongruenceSubgroup(Integer(5)).image_mod_n()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+modular_abelian_variety()
+Return the modular abelian variety corresponding to the congruence subgroup self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Gamma0(Integer(11)).modular_abelian_variety()
+Abelian variety J0(11) of dimension 1
+>>> Gamma1(Integer(11)).modular_abelian_variety()
+Abelian variety J1(11) of dimension 1
+>>> GammaH(Integer(11),[Integer(3)]).modular_abelian_variety()
+Abelian variety JH(11,[3]) of dimension 1
+
+modular_symbols(sign=0, weight=2, base_ring=Rational Field)
+Return the space of modular symbols of the specified weight and sign on the congruence subgroup self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = Gamma0(Integer(23))
+>>> G.modular_symbols()
+Modular Symbols space of dimension 5 for Gamma_0(23) of weight 2 with sign 0 over Rational Field
+>>> G.modular_symbols(weight=Integer(4))
+Modular Symbols space of dimension 12 for Gamma_0(23) of weight 4 with sign 0 over Rational Field
+>>> G.modular_symbols(base_ring=GF(Integer(7)))
+Modular Symbols space of dimension 5 for Gamma_0(23) of weight 2 with sign 0 over Finite Field of size 7
+>>> G.modular_symbols(sign=Integer(1))
+Modular Symbols space of dimension 3 for Gamma_0(23) of weight 2 with sign 1 over Rational Field
+
+class sage.modular.arithgroup.congroup_generic.CongruenceSubgroupBase(level)
+Bases: ArithmeticSubgroup
+
+Create a congruence subgroup with given level.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Gamma0(Integer(500))
+Congruence Subgroup Gamma0(500)
+
+is_congruence()
+Return True, since this is a congruence subgroup.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Gamma0(Integer(7)).is_congruence()
+True
+
+level()
+Return the level of this congruence subgroup.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SL2Z.level()
+1
+>>> Gamma0(Integer(20)).level()
+20
+>>> Gamma1(Integer(11)).level()
+11
+>>> GammaH(Integer(14), [Integer(5)]).level()
+14
+
+class sage.modular.arithgroup.congroup_generic.CongruenceSubgroupFromGroup(G)
+Bases: CongruenceSubgroupBase
+
+A congruence subgroup, defined by the data of an integer \(N\) and a subgroup \(G\) of the finite group \(SL(2, \ZZ / N\ZZ)\); the congruence subgroup consists of all the matrices in \(SL(2, \ZZ)\) whose reduction modulo \(N\) lies in \(G\).
+
+This class should not be instantiated directly, but created using the factory function CongruenceSubgroup_constructor(), which accepts much more flexible input, and checks the input to make sure it is valid.
+
+image_mod_n()
+Return the subgroup of \(SL(2, \ZZ / N\ZZ)\) of which this is the preimage, where \(N\) is the level of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = MatrixGroup([matrix(Zmod(Integer(2)), Integer(2), [Integer(1),Integer(1),Integer(1),Integer(0)])])
+>>> H = sage.modular.arithgroup.congroup_generic.CongruenceSubgroupFromGroup(G); H.image_mod_n()
+Matrix group over Ring of integers modulo 2 with 1 generators (
+[1 1]
+[1 0]
+)
+>>> H.image_mod_n() == G
+True
+
+index()
+Return the index of self in the full modular group. This is equal to the index in \(SL(2, \ZZ / N\ZZ)\) of the image of this group modulo \(\Gamma(N)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> sage.modular.arithgroup.congroup_generic.CongruenceSubgroupFromGroup(MatrixGroup([matrix(Zmod(Integer(2)), Integer(2), [Integer(1),Integer(1),Integer(1),Integer(0)])])).index()
+2
+
+to_even_subgroup()
+Return the smallest even subgroup of \(SL(2, \ZZ)\) containing self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = Gamma(Integer(3))
+>>> G.to_even_subgroup()
+Congruence subgroup of SL(2,Z) of level 3, preimage of:
+ Matrix group over Ring of integers modulo 3 with 1 generators (
+[2 0]
+[0 2]
+)
+
+sage.modular.arithgroup.congroup_generic.CongruenceSubgroup_constructor(*args)
+Attempt to create a congruence subgroup from the given data.
+
+The allowed inputs are as follows:
+
+-
+A MatrixGroup object. This must be a group of matrices over \(\ZZ / N\ZZ\) for some \(N\), with determinant 1, in which case the function will return the group of matrices in \(SL(2, \ZZ)\) whose reduction mod \(N\) is in the given group.
+
+-
+A list of matrices over \(\ZZ / N\ZZ\) for some \(N\). The function will then compute the subgroup of \(SL(2, \ZZ)\) generated by these matrices, and proceed as above.
+
+-
+An integer \(N\) and a list of matrices (over any ring coercible to \(\ZZ / N\ZZ\), e.g. over \(\ZZ\)). The matrices will then be coerced to \(\ZZ / N\ZZ\).
+
+The function checks that the input G is valid. It then tests to see if \(G\) is the preimage mod \(N\) of some group of matrices modulo a proper divisor \(M\) of \(N\), in which case it replaces \(G\) with this group before continuing.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.arithgroup.congroup_generic import CongruenceSubgroup_constructor as CS
+>>> CS(Integer(2), [[Integer(1),Integer(1),Integer(0),Integer(1)]])
+Congruence subgroup of SL(2,Z) of level 2, preimage of:
+ Matrix group over Ring of integers modulo 2 with 1 generators (
+[1 1]
+[0 1]
+)
+>>> CS([matrix(Zmod(Integer(2)), Integer(2), [Integer(1),Integer(1),Integer(0),Integer(1)])])
+Congruence subgroup of SL(2,Z) of level 2, preimage of:
+ Matrix group over Ring of integers modulo 2 with 1 generators (
+[1 1]
+[0 1]
+)
+>>> CS(MatrixGroup([matrix(Zmod(Integer(2)), Integer(2), [Integer(1),Integer(1),Integer(0),Integer(1)])]))
+Congruence subgroup of SL(2,Z) of level 2, preimage of:
+ Matrix group over Ring of integers modulo 2 with 1 generators (
+[1 1]
+[0 1]
+)
+>>> CS(SL(Integer(2), Integer(2)))
+Modular Group SL(2,Z)
+
+Some invalid inputs:
+
+Python
+>>> from sage.all import *
+>>> CS(SU(Integer(2), Integer(7)))
+Traceback (most recent call last):
+...
+TypeError: Ring of definition must be Z / NZ for some N

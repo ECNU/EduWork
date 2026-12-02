@@ -1,0 +1,1939 @@
+Lazy Series Rings
+
+We provide lazy implementations for various \(\NN\)-graded rings.
+
+LazyLaurentSeriesRing
+
+The ring of lazy Laurent series.
+
+LazyPowerSeriesRing
+
+The ring of (possibly multivariate) lazy Taylor series.
+
+LazyCompletionGradedAlgebra
+
+The completion of a graded algebra consisting of formal series.
+
+LazySymmetricFunctions
+
+The ring of (possibly multivariate) lazy symmetric functions.
+
+LazyDirichletSeriesRing
+
+The ring of lazy Dirichlet series.
+
+LazyPseudoDifferentialOperatorRing
+
+The ring of lazy (formal) pseudo-differential operators.
+
+See also
+
+sage.rings.padics.generic_nodes.pAdicRelaxedGeneric, sage.rings.padics.factory.ZpER()
+
+Warning
+
+When the halting precision is infinite, the default for bool(f) is True for any lazy series f that is not known to be zero. This could end up resulting in infinite loops:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(ZZ, names=('x',)); (x,) = L._first_ngens(1)
+>>> f = L(lambda n: Integer(0), valuation=Integer(0))
+>>> Integer(1) / f  # not tested - infinite loop
+
+See also
+
+The examples of LazyLaurentSeriesRing contain a discussion about the different methods of comparisons the lazy series can use.
+
+AUTHORS:
+
+-
+Kwankyu Lee (2019-02-24): initial version
+
+-
+Tejasvi Chebrolu, Martin Rubey, Travis Scrimshaw (2021-08): refactored and expanded functionality
+
+-
+Travis Scrimshaw (2025-02): added pseudo-differential operators
+
+class sage.rings.lazy_series_ring.LazyCompletionGradedAlgebra(basis, sparse=True, category=None)
+Bases: LazySeriesRing
+
+The completion of a graded algebra consisting of formal series.
+
+For a graded algebra \(A\), we can form a completion of \(A\) consisting of all formal series of \(A\) such that each homogeneous component is a finite linear combination of basis elements of \(A\).
+
+INPUT:
+
+-
+basis – a graded algebra
+
+-
+names – name(s) of the alphabets
+
+-
+sparse – boolean (default: True); whether we use a sparse or a dense representation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> NCSF = NonCommutativeSymmetricFunctions(QQ)
+>>> S = NCSF.Complete()
+>>> L = S.formal_series_ring(); L
+Lazy completion of Non-Commutative Symmetric Functions
+ over the Rational Field in the Complete basis
+>>> f = Integer(1) / (Integer(1) - L(S[Integer(1)])); f
+S[] + S[1] + (S[1,1]) + (S[1,1,1]) + (S[1,1,1,1]) + (S[1,1,1,1,1])
+ + (S[1,1,1,1,1,1]) + O^7
+>>> g = Integer(1) / (Integer(1) - L(S[Integer(2)])); g
+S[] + S[2] + (S[2,2]) + (S[2,2,2]) + O^7
+>>> f * g
+S[] + S[1] + (S[1,1]+S[2]) + (S[1,1,1]+S[1,2])
+ + (S[1,1,1,1]+S[1,1,2]+S[2,2]) + (S[1,1,1,1,1]+S[1,1,1,2]+S[1,2,2])
+ + (S[1,1,1,1,1,1]+S[1,1,1,1,2]+S[1,1,2,2]+S[2,2,2]) + O^7
+>>> g * f
+S[] + S[1] + (S[1,1]+S[2]) + (S[1,1,1]+S[2,1])
+ + (S[1,1,1,1]+S[2,1,1]+S[2,2]) + (S[1,1,1,1,1]+S[2,1,1,1]+S[2,2,1])
+ + (S[1,1,1,1,1,1]+S[2,1,1,1,1]+S[2,2,1,1]+S[2,2,2]) + O^7
+>>> f * g - g * f
+(S[1,2]-S[2,1]) + (S[1,1,2]-S[2,1,1])
+ + (S[1,1,1,2]+S[1,2,2]-S[2,1,1,1]-S[2,2,1])
+ + (S[1,1,1,1,2]+S[1,1,2,2]-S[2,1,1,1,1]-S[2,2,1,1]) + O^7
+
+Element
+alias of LazyCompletionGradedAlgebraElement
+
+some_elements()
+Return a list of elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> m = SymmetricFunctions(GF(Integer(5))).m()                                     # needs sage.modules
+>>> L = LazySymmetricFunctions(m)                                         # needs sage.modules
+>>> L.some_elements()[:Integer(5)]                                                 # needs sage.modules
+[0, m[], 2*m[] + 2*m[1] + 3*m[2], 2*m[1] + 3*m[2],
+ 3*m[] + 2*m[1] + (m[1,1]+m[2])
+       + (2*m[1,1,1]+m[3])
+       + (2*m[1,1,1,1]+4*m[2,1,1]+2*m[2,2])
+       + (3*m[2,1,1,1]+3*m[3,1,1]+4*m[3,2]+m[5])
+       + (2*m[2,2,1,1]+m[2,2,2]+2*m[3,2,1]+2*m[3,3]+m[4,1,1]+3*m[4,2]+4*m[5,1]+4*m[6])
+       + O^7]
+
+>>> NCSF = NonCommutativeSymmetricFunctions(QQ)
+>>> S = NCSF.Complete()
+>>> L = S.formal_series_ring()
+>>> L.some_elements()[:Integer(4)]
+[0, S[], 2*S[] + 2*S[1] + (3*S[1,1]), 2*S[1] + (3*S[1,1])]
+
+class sage.rings.lazy_series_ring.LazyDirichletSeriesRing(base_ring, names, sparse=True, category=None)
+Bases: LazySeriesRing
+
+The ring of lazy Dirichlet series.
+
+INPUT:
+
+-
+base_ring – base ring of this Dirichlet series ring
+
+-
+names – name of the generator of this Dirichlet series ring
+
+-
+sparse – boolean (default: True); whether this series is sparse or not
+
+Unlike formal univariate Laurent/power series (over a field), the ring of formal Dirichlet series is not a Wikipedia article discrete_valuation_ring. On the other hand, it is a Wikipedia article local_ring. The unique maximal ideal consists of all non-invertible series, i.e., series with vanishing constant term.
+
+Todo
+
+According to the answers in https://mathoverflow.net/questions/5522/dirichlet-series-with-integer-coefficients-as-a-ufd, (which, in particular, references arXiv math/0105219) the ring of formal Dirichlet series is actually a Wikipedia article Unique_factorization_domain over \(\ZZ\).
+
+Note
+
+An interesting valuation is described in Emil Daniel Schwab; Gheorghe Silberberg A note on some discrete valuation rings of arithmetical functions, Archivum Mathematicum, Vol. 36 (2000), No. 2, 103-109, http://dml.cz/dmlcz/107723. Let \(J_k\) be the ideal of Dirichlet series whose coefficient \(f[n]\) of \(n^s\) vanishes if \(n\) has less than \(k\) prime factors, counting multiplicities. For any Dirichlet series \(f\), let \(D(f)\) be the largest integer \(k\) such that \(f\) is in \(J_k\). Then \(D\) is surjective, \(D(f g) = D(f) + D(g)\) for nonzero \(f\) and \(g\), and \(D(f + g) \geq \min(D(f), D(g))\) provided that \(f + g\) is nonzero.
+
+For example, \(J_1\) are series with no constant term, and \(J_2\) are series such that \(f[1]\) and \(f[p]\) for prime \(p\) vanish.
+
+Since this is a chain of increasing ideals, the ring of formal Dirichlet series is not a Wikipedia article Noetherian_ring.
+
+Evidently, this valuation cannot be computed for a given series.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> LazyDirichletSeriesRing(ZZ, 't')
+Lazy Dirichlet Series Ring in t over Integer Ring
+
+The ideal generated by \(2^-s\) and \(3^-s\) is not principal:
+
+Python
+>>> from sage.all import *
+>>> L = LazyDirichletSeriesRing(QQ, 's')
+>>> L in PrincipalIdealDomains
+False
+
+Element
+alias of LazyDirichletSeries
+
+one()
+Return the constant series \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyDirichletSeriesRing(ZZ, 'z')
+>>> L.one()                                                               # needs sage.symbolic
+1
+>>> ~L.one()                                                              # needs sage.symbolic
+1 + O(1/(8^z))
+
+polylog(z)
+alias of polylogarithm().
+
+polylogarithm(z)
+Return the polylogarithm at \(z\) considered as a Dirichlet series in self.
+
+The polylogarithm at \(z\) is the Dirichlet series
+
+\[\mathrm{Li}_s(z) = \sum_{k=1}^{\infty} \frac{z^k}{k^s}.\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['z']; (z,) = R._first_ngens(1)
+>>> L = LazyDirichletSeriesRing(R, 's')
+>>> L.polylogarithm(z)
+z + z^2/2^s + z^3/3^s + z^4/4^s + z^5/5^s + z^6/6^s + z^7/7^s + O(1/(8^s))
+
+At \(z = 1\), this is the Riemann zeta function:
+
+Python
+>>> from sage.all import *
+>>> L.polylogarithm(Integer(1))
+1 + 1/(2^s) + 1/(3^s) + 1/(4^s) + 1/(5^s) + 1/(6^s) + 1/(7^s) + O(1/(8^s))
+
+At \(z = -1\), this is the negative of the Dirichlet eta function:
+
+Python
+>>> from sage.all import *
+>>> -L.polylogarithm(-Integer(1))
+1 - 1/(2^s) + 1/(3^s) - 1/(4^s) + 1/(5^s) - 1/(6^s) + 1/(7^s) + O(1/(8^s))
+
+REFERENCES:
+
+-
+Wikipedia article Polylogarithm
+
+some_elements()
+Return a list of elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyDirichletSeriesRing(ZZ, 'z')
+>>> l = L.some_elements()
+>>> l                                                                     # needs sage.symbolic
+[0, 1,
+ 1/(4^z) + 1/(5^z) + 1/(6^z) + O(1/(7^z)),
+ 1/(2^z) - 1/(3^z) + 2/4^z - 2/5^z + 3/6^z - 3/7^z + 4/8^z - 4/9^z,
+ 1/(2^z) - 1/(3^z) + 2/4^z - 2/5^z + 3/6^z - 3/7^z + 4/8^z - 4/9^z + 1/(10^z) + 1/(11^z) + 1/(12^z) + O(1/(13^z)),
+ 1 + 4/2^z + 9/3^z + 16/4^z + 25/5^z + 36/6^z + 49/7^z + O(1/(8^z))]
+
+>>> L = LazyDirichletSeriesRing(QQ, 'z')
+>>> l = L.some_elements()
+>>> l                                                                     # needs sage.symbolic
+[0, 1,
+ 1/2/4^z + 1/2/5^z + 1/2/6^z + O(1/(7^z)),
+ 1/2 - 1/2/2^z + 2/3^z - 2/4^z + 1/(6^z) - 1/(7^z) + 42/8^z + 2/3/9^z,
+ 1/2 - 1/2/2^z + 2/3^z - 2/4^z + 1/(6^z) - 1/(7^z) + 42/8^z + 2/3/9^z + 1/2/10^z + 1/2/11^z + 1/2/12^z + O(1/(13^z)),
+ 1 + 4/2^z + 9/3^z + 16/4^z + 25/5^z + 36/6^z + 49/7^z + O(1/(8^z))]
+
+class sage.rings.lazy_series_ring.LazyLaurentSeriesRing(base_ring, names, sparse=True, category=None)
+Bases: LazySeriesRing
+
+The ring of lazy Laurent series.
+
+The ring of Laurent series over a ring with the usual arithmetic where the coefficients are computed lazily.
+
+INPUT:
+
+-
+base_ring – base ring
+
+-
+names – name of the generator
+
+-
+sparse – boolean (default: True); whether the implementation of the series is sparse or not
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> Integer(1) / (Integer(1) - z)
+1 + z + z^2 + O(z^3)
+>>> Integer(1) / (Integer(1) - z) == Integer(1) / (Integer(1) - z)
+True
+>>> L in Fields
+True
+
+Lazy Laurent series ring over a finite field:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(GF(Integer(3)), names=('z',)); (z,) = L._first_ngens(1); L
+Lazy Laurent Series Ring in z over Finite Field of size 3
+>>> e = Integer(1) / (Integer(1) + z)
+>>> e.coefficient(Integer(100))
+1
+>>> e.coefficient(Integer(100)).parent()
+Finite Field of size 3
+
+Series can be defined by specifying a coefficient function and a valuation:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> L = LazyLaurentSeriesRing(R, names=('z',)); (z,) = L._first_ngens(1)
+>>> def coeff(n):
+...     if n < Integer(0):
+...         return -Integer(2) + n
+...     if n == Integer(0):
+...         return Integer(6)
+...     return x + y**n
+>>> f = L(coeff, valuation=-Integer(5))
+>>> f
+-7*z^-5 - 6*z^-4 - 5*z^-3 - 4*z^-2 - 3*z^-1 + 6 + (x + y)*z + O(z^2)
+>>> Integer(1) / (Integer(1) - f)
+1/7*z^5 - 6/49*z^6 + 1/343*z^7 + 8/2401*z^8 + 64/16807*z^9
+ + 17319/117649*z^10 + (1/49*x + 1/49*y - 180781/823543)*z^11 + O(z^12)
+>>> L(coeff, valuation=-Integer(3), degree=Integer(3), constant=x)
+-5*z^-3 - 4*z^-2 - 3*z^-1 + 6 + (x + y)*z + (y^2 + x)*z^2
+ + x*z^3 + x*z^4 + x*z^5 + O(z^6)
+
+We can also specify a polynomial or the initial coefficients. Additionally, we may specify that all coefficients are equal to a given constant, beginning at a given degree:
+
+Python
+>>> from sage.all import *
+>>> L([Integer(1), x, y, Integer(0), x+y])
+1 + x*z + y*z^2 + (x + y)*z^4
+>>> L([Integer(1), x, y, Integer(0), x+y], constant=Integer(2))
+1 + x*z + y*z^2 + (x + y)*z^4 + 2*z^5 + 2*z^6 + 2*z^7 + O(z^8)
+>>> L([Integer(1), x, y, Integer(0), x+y], degree=Integer(7), constant=Integer(2))
+1 + x*z + y*z^2 + (x + y)*z^4 + 2*z^7 + 2*z^8 + 2*z^9 + O(z^10)
+>>> L([Integer(1), x, y, Integer(0), x+y], valuation=-Integer(2))
+z^-2 + x*z^-1 + y + (x + y)*z^2
+>>> L([Integer(1), x, y, Integer(0), x+y], valuation=-Integer(2), constant=Integer(3))
+z^-2 + x*z^-1 + y + (x + y)*z^2 + 3*z^3 + 3*z^4 + 3*z^5 + O(z^6)
+>>> L([Integer(1), x, y, Integer(0), x+y], valuation=-Integer(2), degree=Integer(4), constant=Integer(3))
+z^-2 + x*z^-1 + y + (x + y)*z^2 + 3*z^4 + 3*z^5 + 3*z^6 + O(z^7)
+
+Some additional examples over the integer ring:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L in Fields
+False
+>>> Integer(1) / (Integer(1) - Integer(2)*z)**Integer(3)
+1 + 6*z + 24*z^2 + 80*z^3 + 240*z^4 + 672*z^5 + 1792*z^6 + O(z^7)
+
+>>> R = LaurentPolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> L(x**-Integer(2) + Integer(3) + x)
+z^-2 + 3 + z
+>>> L(x**-Integer(2) + Integer(3) + x, valuation=-Integer(5), constant=Integer(2))
+z^-5 + 3*z^-3 + z^-2 + 2*z^-1 + 2 + 2*z + O(z^2)
+>>> L(x**-Integer(2) + Integer(3) + x, valuation=-Integer(5), degree=Integer(0), constant=Integer(2))
+z^-5 + 3*z^-3 + z^-2 + 2 + 2*z + 2*z^2 + O(z^3)
+
+We can truncate a series, shift its coefficients, or replace all coefficients beginning with a given degree by a constant:
+
+Python
+>>> from sage.all import *
+>>> f = Integer(1) / (z + z**Integer(2))
+>>> f
+z^-1 - 1 + z - z^2 + z^3 - z^4 + z^5 + O(z^6)
+>>> L(f, valuation=Integer(2))
+z^2 - z^3 + z^4 - z^5 + z^6 - z^7 + z^8 + O(z^9)
+>>> L(f, degree=Integer(3))
+z^-1 - 1 + z - z^2
+>>> L(f, degree=Integer(3), constant=Integer(2))
+z^-1 - 1 + z - z^2 + 2*z^3 + 2*z^4 + 2*z^5 + O(z^6)
+>>> L(f, valuation=Integer(1), degree=Integer(4))
+z - z^2 + z^3
+>>> L(f, valuation=Integer(1), degree=Integer(4), constant=Integer(5))
+z - z^2 + z^3 + 5*z^4 + 5*z^5 + 5*z^6 + O(z^7)
+
+Power series can be defined recursively (see sage.rings.lazy_series.LazyModuleElement.define() for more examples):
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('z',)); (z,) = L._first_ngens(1)
+>>> s = L.undefined(valuation=Integer(0))
+>>> s.define(Integer(1) + z*s**Integer(2))
+>>> s
+1 + z + 2*z^2 + 5*z^3 + 14*z^4 + 42*z^5 + 132*z^6 + O(z^7)
+
+By default, any two series f and g that are not known to be equal are considered to be different:
+
+Python
+>>> from sage.all import *
+>>> f = L(lambda n: Integer(0), valuation=Integer(0))
+>>> f == Integer(0)
+False
+
+>>> f = L(constant=Integer(1), valuation=Integer(0)).derivative(); f
+1 + 2*z + 3*z^2 + 4*z^3 + 5*z^4 + 6*z^5 + 7*z^6 + O(z^7)
+>>> g = L(lambda n: (n+Integer(1)), valuation=Integer(0)); g
+1 + 2*z + 3*z^2 + 4*z^3 + 5*z^4 + 6*z^5 + 7*z^6 + O(z^7)
+>>> f == g
+False
+
+Warning
+
+We have imposed that (f==g)==not(f!=g), and so f!=g returning True might not mean that the two series are actually different:
+
+Python
+>>> from sage.all import *
+>>> f = L(lambda n: Integer(0), valuation=Integer(0))
+>>> g = L.zero()
+>>> f != g
+True
+
+This can be verified by is_nonzero(), which only returns True if the series is known to be nonzero:
+
+Python
+>>> from sage.all import *
+>>> (f - g).is_nonzero()
+False
+
+The implementation of the ring can be either be a sparse or a dense one. The default is a sparse implementation:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.is_sparse()
+True
+>>> L = LazyLaurentSeriesRing(ZZ, sparse=False, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.is_sparse()
+False
+
+We additionally provide two other methods of performing comparisons. The first is raising a ValueError and the second uses a check up to a (user set) finite precision. These behaviors are set using the options secure and halting_precision. In particular, this applies to series that are not specified by a finite number of initial coefficients and a constant for the remaining coefficients. Equality checking will depend on the coefficients which have already been computed. If this information is not enough to check that two series are different, then if L.options.secure is set to True, then we raise a ValueError:
+
+Python
+>>> from sage.all import *
+>>> L.options.secure = True
+>>> f = Integer(1) / (z + z**Integer(2)); f
+z^-1 - 1 + z - z^2 + z^3 - z^4 + z^5 + O(z^6)
+>>> f2 = f * Integer(2)  # currently no coefficients computed
+>>> f3 = f * Integer(3)  # currently no coefficients computed
+>>> f2 == f3
+Traceback (most recent call last):
+...
+ValueError: undecidable
+>>> f2  # computes some of the coefficients of f2
+2*z^-1 - 2 + 2*z - 2*z^2 + 2*z^3 - 2*z^4 + 2*z^5 + O(z^6)
+>>> f3  # computes some of the coefficients of f3
+3*z^-1 - 3 + 3*z - 3*z^2 + 3*z^3 - 3*z^4 + 3*z^5 + O(z^6)
+>>> f2 == f3
+False
+>>> f2a = f + f
+>>> f2 == f2a
+Traceback (most recent call last):
+...
+ValueError: undecidable
+>>> zf = L(lambda n: Integer(0), valuation=Integer(0))
+>>> zf == Integer(0)
+Traceback (most recent call last):
+...
+ValueError: undecidable
+
+For boolean checks, an error is raised when it is not known to be nonzero:
+
+Python
+>>> from sage.all import *
+>>> bool(zf)
+Traceback (most recent call last):
+...
+ValueError: undecidable
+
+If the halting precision is set to a finite number \(p\) (for unlimited precision, it is set to None), then it will check up to \(p\) values from the current position:
+
+Python
+>>> from sage.all import *
+>>> L.options.halting_precision = Integer(20)
+>>> f2 = f * Integer(2)  # currently no coefficients computed
+>>> f3 = f * Integer(3)  # currently no coefficients computed
+>>> f2 == f3
+False
+>>> f2a = f + f
+>>> f2 == f2a
+True
+>>> zf = L(lambda n: Integer(0), valuation=Integer(0))
+>>> zf == Integer(0)
+True
+
+Element
+alias of LazyLaurentSeries
+
+dilog()
+Return the dilogarithm as an element in self.
+
+See also
+
+polylog()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.dilog()
+z + 1/4*z^2 + 1/9*z^3 + 1/16*z^4 + 1/25*z^5 + 1/36*z^6 + 1/49*z^7 + O(z^8)
+>>> L.polylog(Integer(2))
+z + 1/4*z^2 + 1/9*z^3 + 1/16*z^4 + 1/25*z^5 + 1/36*z^6 + 1/49*z^7 + O(z^8)
+
+>>> L = LazyLaurentSeriesRing(SR, names=('x',)); (x,) = L._first_ngens(1)
+>>> L.dilog()
+x + 1/4*x^2 + 1/9*x^3 + 1/16*x^4 + 1/25*x^5 + 1/36*x^6 + 1/49*x^7 + O(x^8)
+
+REFERENCES:
+
+-
+Wikipedia article Dilogarithm
+
+euler()
+Return the Euler function as an element of self.
+
+The Euler function is defined as
+
+\[\phi(z) = (z; z)_{\infty} = \sum_{n=0}^{\infty} (-1)^n q^{(3n^2-n)/2}.\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('q',)); (q,) = L._first_ngens(1)
+>>> phi = q.euler()
+>>> phi
+1 - q - q^2 + q^5 + O(q^7)
+
+We verify that \(1 / phi\) gives the generating function for all partitions:
+
+Python
+>>> from sage.all import *
+>>> P = Integer(1) / phi; P
+1 + q + 2*q^2 + 3*q^3 + 5*q^4 + 7*q^5 + 11*q^6 + O(q^7)
+>>> P[:Integer(20)] == [Partitions(n).cardinality() for n in range(Integer(20))]            # needs sage.libs.flint
+True
+
+REFERENCES:
+
+-
+Wikipedia article Euler_function
+
+gen(n=0)
+Return the n-th generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> L.gen()
+z
+>>> L.gen(Integer(3))
+Traceback (most recent call last):
+...
+IndexError: there is only one generator
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.gens()
+(z,)
+>>> Integer(1)/(Integer(1) - z)
+1 + z + z^2 + O(z^3)
+
+jacobi_theta(w, a=0, b=0)
+Return the Jacobi function \(\vartheta_{ab}(w; q)\) as an element of self.
+
+The Jacobi theta functions with nome \(q = \exp(\pi i \tau)\) for \(z \in \CC\) and \(\tau \in \RR + \RR_{>0} i\), are defined as
+
+\[\begin{split}\begin{aligned} \vartheta_{00}(z; \tau) & = \sum_{n=0}^{\infty} (w^{2n} + w^{-2n}) q^{n^2}, \| \vartheta_{01}(z; \tau) & = \sum_{n=0}^{\infty} (-1)^n (w^{2n} + w^{-2n}) q^{n^2}, \\ \vartheta_{10}(z; \tau) & = \sum_{n=0}^{\infty} (w^{2n+1} + w^{-2n+1}) q^{n^2+n}, \\ \vartheta_{11}(z; \tau) & = \sum_{n=0}^{\infty} (-1)^n (w^{2n+1} + w^{-2n+1}) q^{n^2+n}, \end{aligned}\end{split}\]
+where \(w = \exp(\pi i z)\). We consider them as formal power series in \(q\) with the coefficients in the Laurent polynomial ring \(R[w, w^{-1}]\) (for a commutative ring \(R\)). Here, we deviate from the standard definition of \(\theta_{10}\) and \(\theta_{11}\) by removing the overall factor of \(q^{1/4}\) and \(i q^{1/4}\), respectively.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(QQ, names=('w',)); (w,) = R._first_ngens(1)
+>>> L = LazyPowerSeriesRing(R, names=('q',)); (q,) = L._first_ngens(1)
+>>> L.options.display_length = Integer(17)  # to display more coefficients
+>>> theta = q.jacobi_theta(w)
+>>> theta
+1 + ((w^-2+w^2)*q) + ((w^-4+w^4)*q^4) + ((w^-6+w^6)*q^9)
+ + ((w^-8+w^8)*q^16) + O(q^17)
+
+>>> th3 = q.jacobi_theta(Integer(1), Integer(0), Integer(0)); th3
+1 + 2*q + 2*q^4 + 2*q^9 + 2*q^16 + O(q^17)
+>>> th2 = q.jacobi_theta(Integer(1), Integer(1), Integer(0)); th2
+2 + 2*q^2 + 2*q^6 + 2*q^12 + O(q^17)
+>>> th4 = q.jacobi_theta(Integer(1), Integer(0), Integer(1)); th4
+1 + (-2*q) + 2*q^4 + (-2*q^9) + 2*q^16 + O(q^17)
+>>> th1 = -q.jacobi_theta(Integer(1), Integer(1), Integer(1)); th1
+-2 + 2*q^2 + (-2*q^6) + 2*q^12 + O(q^17)
+
+We verify the Jacobi triple product formula:
+
+Python
+>>> from sage.all import *
+>>> JTP = L.prod(lambda n: ((Integer(1) - q**(Integer(2)*n)) * (Integer(1) + w**Integer(2)*q**(Integer(2)*n-Integer(1)))
+...                         * (Integer(1) + w**-Integer(2)*q**(Integer(2)*n-Integer(1)))), Integer(1), oo)
+>>> JTP
+1 + ((w^-2+w^2)*q) + ((w^-4+w^4)*q^4) + ((w^-6+w^6)*q^9)
+ + ((w^-8+w^8)*q^16) + O(q^17)
+>>> JTP[:Integer(30)] == theta[:Integer(30)]
+True
+
+We verify the Jacobi identity:
+
+Python
+>>> from sage.all import *
+>>> LHS = q.jacobi_theta(Integer(1), Integer(0), Integer(1))**Integer(4) + q*q.jacobi_theta(Integer(1), Integer(1), Integer(0))**Integer(4)
+>>> LHS
+1 + 8*q + 24*q^2 + 32*q^3 + 24*q^4 + 48*q^5 + 96*q^6 + 64*q^7
+ + 24*q^8 + 104*q^9 + 144*q^10 + 96*q^11 + 96*q^12 + 112*q^13
+ + 192*q^14 + 192*q^15 + 24*q^16 + O(q^17)
+>>> RHS = q.jacobi_theta(Integer(1), Integer(0), Integer(0))**Integer(4)
+>>> RHS
+1 + 8*q + 24*q^2 + 32*q^3 + 24*q^4 + 48*q^5 + 96*q^6 + 64*q^7
+ + 24*q^8 + 104*q^9 + 144*q^10 + 96*q^11 + 96*q^12 + 112*q^13
+ + 192*q^14 + 192*q^15 + 24*q^16 + O(q^17)
+>>> LHS[:Integer(20)] == RHS[:Integer(20)]
+True
+
+We verify some relationships to the (rescaled) Dedekind eta function:
+
+Python
+>>> from sage.all import *
+>>> eta = q.euler()
+>>> RHS = Integer(2) * eta(q**Integer(4))**Integer(2) / eta(q**Integer(2)); RHS
+2 + 2*q^2 + 2*q^6 + 2*q^12 + O(q^17)
+>>> th2[:Integer(30)] == RHS[:Integer(30)]
+True
+
+>>> RHS = eta(q**Integer(2))**Integer(5) / (eta**Integer(2) * eta(q**Integer(4))**Integer(2)); RHS
+1 + 2*q + 2*q^4 + 2*q^9 + 2*q^16 + O(q^17)
+>>> th3[:Integer(30)] == RHS[:Integer(30)]
+True
+
+>>> RHS = eta**Integer(2) / eta(q**Integer(2)); RHS
+1 + (-2*q) + 2*q^4 + (-2*q^9) + 2*q^16 + O(q^17)
+>>> th4[:Integer(30)] == RHS[:Integer(30)]
+True
+
+>>> LHS = th2 * th3 * th4; LHS
+2 + (-6*q^2) + 10*q^6 + (-14*q^12) + O(q^17)
+>>> RHS = Integer(2) * eta(q**Integer(2))**Integer(3); RHS
+2 + (-6*q^2) + 10*q^6 + (-14*q^12) + O(q^17)
+>>> LHS[:Integer(30)] == RHS[:Integer(30)]
+True
+
+We verify some derivative formulas (recall our conventions):
+
+Python
+>>> from sage.all import *
+>>> LHS = th4 * th3.derivative() - th3 * th4.derivative(); LHS
+4 + (-24*q^4) + 36*q^8 + 40*q^12 + (-120*q^16) + O(q^17)
+>>> RHS = th3 * th4 * (th3**Integer(4) - th4**Integer(4)) / (Integer(4)*q); RHS
+4 + (-24*q^4) + 36*q^8 + 40*q^12 + O(q^16)
+>>> LHS[:Integer(30)] == RHS[:Integer(30)]
+True
+
+>>> LHS = (th2 / th3) / (Integer(4)*q) + (th2 / th3).derivative(); LHS
+1/2/q - 5 + 45/2*q + (-65*q^2) + 153*q^3 + (-336*q^4) + 1375/2*q^5
+ + (-1305*q^6) + 2376*q^7 + (-4181*q^8) + 7093*q^9 + (-11745*q^10)
+ + 38073/2*q^11 + (-30157*q^12) + 46968*q^13 + (-72041*q^14)
+ + 108810*q^15 + O(q^16)
+>>> RHS = th2 * th4**Integer(4) / (Integer(4) * q * th3); RHS
+1/2/q - 5 + 45/2*q + (-65*q^2) + 153*q^3 + (-336*q^4) + 1375/2*q^5
+ + (-1305*q^6) + 2376*q^7 + (-4181*q^8) + 7093*q^9 + (-11745*q^10)
+ + 38073/2*q^11 + (-30157*q^12) + 46968*q^13 + (-72041*q^14)
+ + 108810*q^15 + O(q^16)
+>>> LHS[:Integer(30)] == RHS[:Integer(30)]
+True
+
+>>> LHS = (th2 / th4) / (Integer(4)*q) + (th2 / th4).derivative(); LHS
+1/2/q + 5 + 45/2*q + 65*q^2 + 153*q^3 + 336*q^4 + 1375/2*q^5
+ + 1305*q^6 + 2376*q^7 + 4181*q^8 + 7093*q^9 + 11745*q^10
+ + 38073/2*q^11 + 30157*q^12 + 46968*q^13 + 72041*q^14
+ + 108810*q^15 + O(q^16)
+>>> RHS = th2 * th3**Integer(4) / (Integer(4) * q * th4); RHS
+1/2/q + 5 + 45/2*q + 65*q^2 + 153*q^3 + 336*q^4 + 1375/2*q^5
+ + 1305*q^6 + 2376*q^7 + 4181*q^8 + 7093*q^9 + 11745*q^10
+ + 38073/2*q^11 + 30157*q^12 + 46968*q^13 + 72041*q^14
+ + 108810*q^15 + O(q^16)
+>>> LHS[:Integer(30)] == RHS[:Integer(30)]
+True
+
+>>> LHS = (th3 / th4).derivative(); LHS
+4 + 16*q + 48*q^2 + 128*q^3 + 280*q^4 + 576*q^5 + 1120*q^6 + 2048*q^7
+ + 3636*q^8 + 6240*q^9 + 10384*q^10 + 16896*q^11 + 26936*q^12
+ + 42112*q^13 + 64800*q^14 + 98304*q^15 + 147016*q^16 + O(q^17)
+>>> RHS = (th3**Integer(5) - th3 * th4**Integer(4)) / (Integer(4) * q * th4); RHS
+4 + 16*q + 48*q^2 + 128*q^3 + 280*q^4 + 576*q^5 + 1120*q^6 + 2048*q^7
+ + 3636*q^8 + 6240*q^9 + 10384*q^10 + 16896*q^11 + 26936*q^12
+ + 42112*q^13 + 64800*q^14 + 98304*q^15 + O(q^16)
+>>> LHS[:Integer(30)] == RHS[:Integer(30)]
+True
+
+We have the partition generating function:
+
+Python
+>>> from sage.all import *
+>>> P = th3**(-Integer(1)/Integer(6)) * th4**(-Integer(2)/Integer(3)) * ((th3**Integer(4) - th4**Integer(4))/(Integer(16)*q))**(-Integer(1)/Integer(24)); P
+1 + q + 2*q^2 + 3*q^3 + 5*q^4 + 7*q^5 + 11*q^6 + 15*q^7 + 22*q^8
+ + 30*q^9 + 42*q^10 + 56*q^11 + 77*q^12 + 101*q^13 + 135*q^14
+ + 176*q^15 + 231*q^16 + O(q^17)
+>>> Integer(1) / q.euler()
+1 + q + 2*q^2 + 3*q^3 + 5*q^4 + 7*q^5 + 11*q^6 + 15*q^7 + 22*q^8
+ + 30*q^9 + 42*q^10 + 56*q^11 + 77*q^12 + 101*q^13 + 135*q^14
+ + 176*q^15 + 231*q^16 + O(q^17)
+>>> oeis(P[:Integer(30)])  # optional - internet
+0: A000041: a(n) is the number of partitions of n (the partition numbers).
+...
+
+We have the strict partition generating function:
+
+Python
+>>> from sage.all import *
+>>> SP = th3**(Integer(1)/Integer(6)) * th4**(-Integer(1)/Integer(3)) * ((th3**Integer(4) - th4**Integer(4))/(Integer(16)*q))**(Integer(1)/Integer(24)); SP
+1 + q + q^2 + 2*q^3 + 2*q^4 + 3*q^5 + 4*q^6 + 5*q^7 + 6*q^8 + 8*q^9
+ + 10*q^10 + 12*q^11 + 15*q^12 + 18*q^13 + 22*q^14 + 27*q^15
+ + 32*q^16 + O(q^17)
+>>> oeis(SP[:Integer(30)])  # optional - internet
+0: A000009: Expansion of Product_{m >= 1} (1 + x^m);
+ number of partitions of n into distinct parts;
+ number of partitions of n into odd parts.
+1: A081360: Expansion of q^(-1/24) (m (1-m) / 16)^(1/24) in
+ powers of q, where m = k^2 is the parameter and q is the nome
+ for Jacobian elliptic functions.
+
+We have the overpartition generating function:
+
+Python
+>>> from sage.all import *
+>>> ~th4
+1 + 2*q + 4*q^2 + 8*q^3 + 14*q^4 + 24*q^5 + 40*q^6 + 64*q^7 + 100*q^8
+ + 154*q^9 + 232*q^10 + 344*q^11 + 504*q^12 + 728*q^13 + 1040*q^14
+ + 1472*q^15 + 2062*q^16 + O(q^17)
+>>> oeis((~th4)[:Integer(20)])  # optional - internet
+0: A015128: Number of overpartitions of n: ... overlined.
+1: A004402: Expansion of 1 / Sum_{n=-oo..oo} x^(n^2).
+
+We give an example over the SymbolicRing with the input \(w = e^{\pi i z}\) and verify the periodicity:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(SR, names=('q',)); (q,) = L._first_ngens(1)
+>>> z = SR.var('z')
+>>> theta = L.jacobi_theta(exp(pi*I*z))
+>>> theta
+1 + (e^(2*I*pi*z) + e^(-2*I*pi*z))*q
+ + (e^(4*I*pi*z) + e^(-4*I*pi*z))*q^4
+ + (e^(6*I*pi*z) + e^(-6*I*pi*z))*q^9
+ + (e^(8*I*pi*z) + e^(-8*I*pi*z))*q^16 + O(q^17)
+
+>>> theta.map_coefficients(lambda c: c(z=z+Integer(1)))
+1 + (e^(2*I*pi*z) + e^(-2*I*pi*z))*q
+ + (e^(4*I*pi*z) + e^(-4*I*pi*z))*q^4
+ + (e^(6*I*pi*z) + e^(-6*I*pi*z))*q^9
+ + (e^(8*I*pi*z) + e^(-8*I*pi*z))*q^16 + O(q^17)
+
+>>> L.options._reset()  # reset options
+
+REFERENCES:
+
+-
+Wikipedia article Theta_function
+
+ngens()
+Return the number of generators of self.
+
+This is always 1.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.ngens()
+1
+
+polylog(s)
+Return the polylogarithm at s as an element in self.
+
+The polylogarithm at \(s\) is the power series in \(z\)
+
+\[\mathrm{Li}_s(z) = \sum_{k=1}^{\infty} \frac{z^k}{k^s}.\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.polylog(Integer(1))
+z + 1/2*z^2 + 1/3*z^3 + 1/4*z^4 + 1/5*z^5 + 1/6*z^6 + 1/7*z^7 + O(z^8)
+>>> -log(Integer(1) - z)
+z + 1/2*z^2 + 1/3*z^3 + 1/4*z^4 + 1/5*z^5 + 1/6*z^6 + 1/7*z^7 + O(z^8)
+>>> L.polylog(Integer(2))
+z + 1/4*z^2 + 1/9*z^3 + 1/16*z^4 + 1/25*z^5 + 1/36*z^6 + 1/49*z^7 + O(z^8)
+>>> (-log(Integer(1)-z) / z).integral()
+z + 1/4*z^2 + 1/9*z^3 + 1/16*z^4 + 1/25*z^5 + 1/36*z^6 + O(z^7)
+>>> L.polylog(Integer(0))
+z + z^2 + z^3 + O(z^4)
+>>> L.polylog(-Integer(1))
+z + 2*z^2 + 3*z^3 + 4*z^4 + 5*z^5 + 6*z^6 + 7*z^7 + O(z^8)
+>>> z / (Integer(1)-z)**Integer(2)
+z + 2*z^2 + 3*z^3 + 4*z^4 + 5*z^5 + 6*z^6 + 7*z^7 + O(z^8)
+>>> L.polylog(-Integer(2))
+z + 4*z^2 + 9*z^3 + 16*z^4 + 25*z^5 + 36*z^6 + 49*z^7 + O(z^8)
+>>> z * (Integer(1) + z) / (Integer(1) - z)**Integer(3)
+z + 4*z^2 + 9*z^3 + 16*z^4 + 25*z^5 + 36*z^6 + 49*z^7 + O(z^8)
+
+We can compute the Eulerian numbers:
+
+Python
+>>> from sage.all import *
+>>> [L.polylog(-n) * (Integer(1)-z)**(n+Integer(1)) for n in range(Integer(1), Integer(6))]
+[z + O(z^8),
+ z + z^2 + O(z^8),
+ z + 4*z^2 + z^3 + O(z^8),
+ z + 11*z^2 + 11*z^3 + z^4 + O(z^8),
+ z + 26*z^2 + 66*z^3 + 26*z^4 + z^5 + O(z^8)]
+
+REFERENCES:
+
+-
+Wikipedia article Polylogarithm
+
+q_pochhammer(q=None)
+Return the infinite q-Pochhammer symbol \((a; q)_{\infty}\), where \(a\) is the variable of self.
+
+This is also one version of the quantum dilogarithm or the \(q\)-Exponential function.
+
+INPUT:
+
+-
+q – (default: \(q \in \QQ(q)\)) the parameter \(q\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> q = ZZ['q'].fraction_field().gen()
+>>> L = LazyLaurentSeriesRing(q.parent(), names=('z',)); (z,) = L._first_ngens(1)
+>>> qpoch = L.q_pochhammer(q)
+>>> qpoch
+1
+ + (-1/(-q + 1))*z
+ + (q/(q^3 - q^2 - q + 1))*z^2
+ + (-q^3/(-q^6 + q^5 + q^4 - q^2 - q + 1))*z^3
+ + (q^6/(q^10 - q^9 - q^8 + 2*q^5 - q^2 - q + 1))*z^4
+ + (-q^10/(-q^15 + q^14 + q^13 - q^10 - q^9 - q^8 + q^7 + q^6 + q^5 - q^2 - q + 1))*z^5
+ + (q^15/(q^21 - q^20 - q^19 + q^16 + 2*q^14 - q^12 - q^11 - q^10 - q^9 + 2*q^7 + q^5 - q^2 - q + 1))*z^6
+ + O(z^7)
+
+We show that \((z; q)_n = \frac{(z; q)_{\infty}}{(q^n z; q)_{\infty}}\):
+
+Python
+>>> from sage.all import *
+>>> qpoch / qpoch(q*z)
+1 - z + O(z^7)
+>>> qpoch / qpoch(q**Integer(2)*z)
+1 + (-q - 1)*z + q*z^2 + O(z^7)
+>>> qpoch / qpoch(q**Integer(3)*z)
+1 + (-q^2 - q - 1)*z + (q^3 + q^2 + q)*z^2 - q^3*z^3 + O(z^7)
+>>> qpoch / qpoch(q**Integer(4)*z)
+1 + (-q^3 - q^2 - q - 1)*z + (q^5 + q^4 + 2*q^3 + q^2 + q)*z^2
+ + (-q^6 - q^5 - q^4 - q^3)*z^3 + q^6*z^4 + O(z^7)
+
+We can also construct part of Euler’s function:
+
+Python
+>>> from sage.all import *
+>>> M = LazyLaurentSeriesRing(QQ, names=('a',)); (a,) = M._first_ngens(1)
+>>> phi = sum(qpoch[i](q=a)*a**i for i in range(Integer(10)))
+>>> phi[:Integer(20)] == M.euler()[:Integer(20)]
+True
+
+REFERENCES:
+
+-
+Wikipedia article Q-Pochhammer_symbol
+
+-
+Wikipedia article Quantum_dilogarithm
+
+-
+Wikipedia article Q-exponential
+
+residue_field()
+Return the residue field of the ring of integers of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, 'z')
+>>> L.residue_field()
+Rational Field
+
+series(coefficient, valuation, degree=None, constant=None)
+Return a lazy Laurent series.
+
+INPUT:
+
+-
+coefficient – Python function that computes coefficients or a list
+
+-
+valuation – integer; approximate valuation of the series
+
+-
+degree – (optional) integer
+
+-
+constant – (optional) an element of the base ring
+
+Let the coefficient of index \(i\) mean the coefficient of the term of the series with exponent \(i\).
+
+Python function coefficient returns the value of the coefficient of index \(i\) from input \(s\) and \(i\) where \(s\) is the series itself.
+
+Let valuation be \(n\). All coefficients of index below \(n\) are zero. If constant is not specified, then the coefficient function is responsible to compute the values of all coefficients of index \(\ge n\). If degree or constant is a pair \((c,m)\), then the coefficient function is responsible to compute the values of all coefficients of index \(\ge n\) and \(< m\) and all the coefficients of index \(\ge m\) is the constant \(c\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> L.series(lambda s, i: i, Integer(5), (Integer(1),Integer(10)))
+5*z^5 + 6*z^6 + 7*z^7 + 8*z^8 + 9*z^9 + z^10 + z^11 + z^12 + O(z^13)
+
+>>> def g(s, i):
+...     if i < Integer(0):
+...         return Integer(1)
+...     else:
+...         return s.coefficient(i - Integer(1)) + i
+>>> e = L.series(g, -Integer(5)); e
+z^-5 + z^-4 + z^-3 + z^-2 + z^-1 + 1 + 2*z + O(z^2)
+>>> f = e**-Integer(1); f
+z^5 - z^6 - z^11 + O(z^12)
+>>> f.coefficient(Integer(10))
+0
+>>> f.coefficient(Integer(20))
+9
+>>> f.coefficient(Integer(30))
+-219
+
+Alternatively, the coefficient can be a list of elements of the base ring. Then these elements are read as coefficients of the terms of degrees starting from the valuation. In this case, constant may be just an element of the base ring instead of a tuple or can be simply omitted if it is zero.
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> f = L.series([Integer(1),Integer(2),Integer(3),Integer(4)], -Integer(5)); f
+z^-5 + 2*z^-4 + 3*z^-3 + 4*z^-2
+>>> g = L.series([Integer(1),Integer(3),Integer(5),Integer(7),Integer(9)], Integer(5), constant=-Integer(1)); g
+z^5 + 3*z^6 + 5*z^7 + 7*z^8 + 9*z^9 - z^10 - z^11 - z^12 + O(z^13)
+
+some_elements()
+Return a list of elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> L.some_elements()[:Integer(7)]
+[0, 1, z,
+ -3*z^-4 + z^-3 - 12*z^-2 - 2*z^-1 - 10 - 8*z + z^2 + z^3,
+ z^-2 + z^3 + z^4 + z^5 + O(z^6),
+ -2*z^-3 - 2*z^-2 + 4*z^-1 + 11 - z - 34*z^2 - 31*z^3 + O(z^4),
+ 4*z^-2 + z^-1 + z + 4*z^2 + 9*z^3 + 16*z^4 + O(z^5)]
+
+>>> L = LazyLaurentSeriesRing(GF(Integer(2)), 'z')
+>>> L.some_elements()[:Integer(7)]
+[0, 1, z,
+ z^-4 + z^-3 + z^2 + z^3,
+ z^-2,
+ 1 + z + z^3 + z^4 + z^6 + O(z^7),
+ z^-1 + z + z^3 + O(z^5)]
+
+>>> L = LazyLaurentSeriesRing(GF(Integer(3)), 'z')
+>>> L.some_elements()[:Integer(7)]
+[0, 1, z,
+ z^-3 + z^-1 + 2 + z + z^2 + z^3,
+ z^-2,
+ z^-3 + z^-2 + z^-1 + 2 + 2*z + 2*z^2 + O(z^3),
+ z^-2 + z^-1 + z + z^2 + z^4 + O(z^5)]
+
+taylor(f)
+Return the Taylor expansion around \(0\) of the function f.
+
+INPUT:
+
+-
+f – a function such that one of the following works:
+
+-
+the substitution \(f(z)\), where \(z\) is a generator of self
+
+-
+\(f\) is a function of a single variable with no poles at \(0\) and has a derivative method
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> x = SR.var('x')
+>>> __tmp__=var("x"); f = symbolic_expression((Integer(1) + x) / (Integer(1) - x**Integer(2))).function(x)
+>>> L.taylor(f)
+1 + z + z^2 + z^3 + z^4 + z^5 + z^6 + O(z^7)
+
+For inputs as symbolic functions/expressions, the function must not have any poles at \(0\):
+
+Python
+>>> from sage.all import *
+>>> __tmp__=var("x"); f = symbolic_expression((Integer(1) + x**Integer(2)) / sin(x**Integer(2))).function(x)
+>>> L.taylor(f)
+<repr(...) failed: ValueError: power::eval(): division by zero>
+>>> def g(a): return (Integer(1) + a**Integer(2)) / sin(a**Integer(2))
+>>> L.taylor(g)
+z^-2 + 1 + 1/6*z^2 + 1/6*z^4 + O(z^5)
+
+uniformizer()
+Return a uniformizer of self..
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, 'z')
+>>> L.uniformizer()
+z
+
+class sage.rings.lazy_series_ring.LazyPowerSeriesRing(base_ring, names, sparse=True, category=None)
+Bases: LazySeriesRing
+
+The ring of (possibly multivariate) lazy Taylor series.
+
+INPUT:
+
+-
+base_ring – base ring of this Taylor series ring
+
+-
+names – name(s) of the generator of this Taylor series ring
+
+-
+sparse – boolean (default: True); whether this series is sparse or not
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> LazyPowerSeriesRing(ZZ, 't')
+Lazy Taylor Series Ring in t over Integer Ring
+
+>>> L = LazyPowerSeriesRing(QQ, names=('x', 'y',)); (x, y,) = L._first_ngens(2); L
+Multivariate Lazy Taylor Series Ring in x, y over Rational Field
+
+Element
+alias of LazyPowerSeries
+
+construction()
+Return a pair (F,R), where F is a CompletionFunctor and \(R\) is a ring, such that F(R) returns self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(ZZ, 't')
+>>> L.construction()
+(Completion[t, prec=+Infinity],
+ Sparse Univariate Polynomial Ring in t over Integer Ring)
+
+fraction_field()
+Return the fraction field of self.
+
+If this is with a single variable over a field, then the fraction field is the field of (lazy) formal Laurent series.
+
+Todo
+
+Implement other fraction fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('x',)); (x,) = L._first_ngens(1)
+>>> L.fraction_field()
+Lazy Laurent Series Ring in x over Rational Field
+
+gen(n=0)
+Return the n-th generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(ZZ, 'z')
+>>> L.gen()
+z
+>>> L.gen(Integer(3))
+Traceback (most recent call last):
+...
+IndexError: there is only one generator
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(ZZ, 'x,y')
+>>> L.gens()
+(x, y)
+
+ngens()
+Return the number of generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(ZZ, names=('z',)); (z,) = L._first_ngens(1)
+>>> L.ngens()
+1
+
+residue_field()
+Return the residue field of the ring of integers of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, 'x')
+>>> L.residue_field()
+Rational Field
+
+some_elements()
+Return a list of elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(ZZ, 'z')
+>>> L.some_elements()[:Integer(6)]
+[0, 1, z + z^2 + z^3 + O(z^4),
+ -12 - 8*z + z^2 + z^3,
+ 1 + z - 2*z^2 - 7*z^3 - z^4 + 20*z^5 + 23*z^6 + O(z^7),
+ z + 4*z^2 + 9*z^3 + 16*z^4 + 25*z^5 + 36*z^6 + O(z^7)]
+
+>>> L = LazyPowerSeriesRing(GF(Integer(3))["q"], 'z')
+>>> L.some_elements()[:Integer(6)]
+[0, 1, z + q*z^2 + q*z^3 + q*z^4 + O(z^5),
+ z + z^2 + z^3,
+ 1 + z + z^2 + 2*z^3 + 2*z^4 + 2*z^5 + O(z^6),
+ z + z^2 + z^4 + z^5 + O(z^7)]
+
+>>> L = LazyPowerSeriesRing(GF(Integer(3)), 'q, t')
+>>> L.some_elements()[:Integer(6)]
+[0, 1, q,
+ q + q^2 + q^3,
+ 1 + q + q^2 - q^3 - q^4 - q^5 - q^6 + O(q,t)^7,
+ 1 + (q+t) + (q^2-q*t+t^2) + (q^3+t^3) + (q^4+q^3*t+q*t^3+t^4)
+ + (q^5-q^4*t+q^3*t^2+q^2*t^3-q*t^4+t^5) + (q^6-q^3*t^3+t^6) + O(q,t)^7]
+
+taylor(f)
+Return the Taylor expansion around \(0\) of the function f.
+
+INPUT:
+
+-
+f – a function such that one of the following works:
+
+-
+the substitution \(f(z_1, \ldots, z_n)\), where \((z_1, \ldots, z_n)\) are the generators of self
+
+-
+\(f\) is a function with no poles at \(0\) and has a derivative method
+
+Warning
+
+For inputs as symbolic functions/expressions, this does not check that the function does not have poles at \(0\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> x = SR.var('x')
+>>> __tmp__=var("x"); f = symbolic_expression((Integer(1) + x) / (Integer(1) - x**Integer(3))).function(x)
+>>> L.taylor(f)
+1 + z + z^3 + z^4 + z^6 + O(z^7)
+>>> (Integer(1) + z) / (Integer(1) - z**Integer(3))
+1 + z + z^3 + z^4 + z^6 + O(z^7)
+>>> __tmp__=var("x"); f = symbolic_expression(cos(x + pi/Integer(2))).function(x)
+>>> L.taylor(f)
+-z + 1/6*z^3 - 1/120*z^5 + O(z^7)
+
+For inputs as symbolic functions/expressions, the function must not have any poles at \(0\):
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, sparse=True, names=('z',)); (z,) = L._first_ngens(1)
+>>> f = Integer(1) / sin(x)
+>>> L.taylor(f)
+<repr(...) failed: ValueError: power::eval(): division by zero>
+
+Different multivariate inputs:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('a', 'b',)); (a, b,) = L._first_ngens(2)
+>>> def f(x, y): return (Integer(1) + x) / (Integer(1) + y)
+>>> L.taylor(f)
+1 + (a-b) - (a*b-b^2) + (a*b^2-b^3) - (a*b^3-b^4) + (a*b^4-b^5) - (a*b^5-b^6) + O(a,b)^7
+>>> __tmp__=var("w,z"); g = symbolic_expression((Integer(1) + w) / (Integer(1) + z)).function(w,z)
+>>> L.taylor(g)
+1 + (a-b) - (a*b-b^2) + (a*b^2-b^3) - (a*b^3-b^4) + (a*b^4-b^5) - (a*b^5-b^6) + O(a,b)^7
+>>> y = SR.var('y')
+>>> h = (Integer(1) + x) / (Integer(1) + y)
+>>> L.taylor(h)
+1 + (a-b) - (a*b-b^2) + (a*b^2-b^3) - (a*b^3-b^4) + (a*b^4-b^5) - (a*b^5-b^6) + O(a,b)^7
+
+uniformizer()
+Return a uniformizer of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, 'x')
+>>> L.uniformizer()
+x
+
+class sage.rings.lazy_series_ring.LazyPseudoDifferentialOperatorRing(variable, sparse, base_ring)
+Bases: LazySeriesRing
+
+Ring of lazy (formal) pseudo-differential operators.
+
+INPUT:
+
+-
+variable – the variable the differential operators act on
+
+-
+sparse – boolean (default: True); whether the implementation of the series is sparse or not
+
+-
+base_ring – (default: parent of variable) the base ring
+
+Warning
+
+For technical reaasons, we implement the ring of pseudo-differential operators as a Laurent polynomial ring in \(\partial^{-1}\). So for an element P, the coefficient P[k] is the coefficient of \(\partial^{-k}\).
+
+Multiplication is given by the (noncommutative) product
+
+\[(a \partial^i) (b \partial^j) = \sum_{k=0}^{\infty} \binom{i}{k} D^k(b) \partial^{i+j-k},\]
+where \(D\) is any derivation of the coefficient ring. The binomial coefficient is defined by
+
+\[\binom{i}{k} = \frac{i (i-1) \cdots (i-k+1)}{k!},\]
+which is (generically) nonzero for all values \(i\) and all \(k \geq 0\). This is also a division ring (i.e., skew field).
+
+Todo
+
+Extend this implementation to allow for derivations that are not the usual derivative with respect to a fixed variable.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a, b = PolynomialRing(QQ, 'a,b').gens()
+>>> P = PseudoDifferentialOperatorRing(a)
+>>> D = P.gen()
+>>> D * a**Integer(5)
+a^5*Da + 5*a^4
+>>> D * b
+b*Da
+>>> phi = P(lambda n: (n-Integer(2)) * a**(n+Integer(2)) * b**(n+Integer(2)), valuation=-Integer(2)); phi
+-4*Da^2 - 3*a*b*Da - 2*a^2*b^2 - a^3*b^3*Da^-1 + a^5*b^5*Da^-3
+ + 2*a^6*b^6*Da^-4 + O(Da^-5)
+>>> psi = ~phi; psi
+-1/4*Da^-2 + 3/16*a*b*Da^-3 + (-1/64*a^2*b^2 - 3/8*b)*Da^-4
+ + (-5/256*a^3*b^3 + 13/64*a*b^2)*Da^-5
+ + (-25/1024*a^4*b^4 + 45/256*a^2*b^3 - 3/8*b^2)*Da^-6
+ + (-125/4096*a^5*b^5 + 75/512*a^3*b^4 - 117/256*a*b^3)*Da^-7
+ + (-625/16384*a^6*b^6 + 125/1024*a^4*b^5 - 327/1024*a^2*b^4 + 9/16*b^3)*Da^-8
+ + O(Da^-9)
+>>> phi * psi
+1 + O(Da^-7)
+>>> psi * phi
+1 + O(Da^-7)
+
+Next, we compute the Lax formulation of the KdV hierarchy. First, we construct the operator \(L\):
+
+Python
+>>> from sage.all import *
+>>> x = SR.var('x')
+>>> P = PseudoDifferentialOperatorRing(x)
+>>> D = P.gen()
+>>> u = function('u', nargs=Integer(1))(x)
+>>> L = D**Integer(2) + u
+
+Now we compute the operator \(P_m\) using the general formalism of \(P_m = (L^{m/n})_+\), where \(L\) is a differential operator of order \(n\) and \(D_+\) denotes the nonnegative part (i.e., taking the coefficients of \(\partial^j\) for \(j \geq 0\)). Here, we specifically take \(P_3\) and recover the KdV equation (after setting the final result to \(u_t\)):
+
+Python
+>>> from sage.all import *
+>>> P3 = (L**(Integer(3)/Integer(2))).truncate(Integer(1))
+>>> P3
+Dx^3 + 3/2*u(x)*Dx + 3/4*diff(u(x), x)
+>>> Integer(4) * (P3 * L - L * P3)  # long time
+(6*u(x)*diff(u(x), x) + diff(u(x), x, x, x))
+
+We perform the same computation for the Boussinesq equation:
+
+Python
+>>> from sage.all import *
+>>> v = function('v', nargs=Integer(1))(x)
+>>> L = D**Integer(3) + u*D + v
+>>> P2 = (L**(Integer(2)/Integer(3))).truncate(Integer(1))
+>>> P2
+Dx^2 + 2/3*u(x)
+>>> P2 * L - L * P2  # long time
+(-diff(u(x), x, x) + 2*diff(v(x), x))*Dx
+ + (-2/3*u(x)*diff(u(x), x) - 2/3*diff(u(x), x, x, x) + diff(v(x), x, x))
+
+Element
+alias of LazyPseudoDifferentialOperator
+
+gen(n=0)
+Return the n-th generator of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = ZZ['t'].gen()
+>>> L = PseudoDifferentialOperatorRing(t)
+>>> L.gen(Integer(0))
+Dt
+>>> L.gen(Integer(3))
+Traceback (most recent call last):
+...
+IndexError: there is only one generator
+
+gens()
+Return the generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = QQ['t'].gen()
+>>> L = PseudoDifferentialOperatorRing(t)
+>>> L.gens()
+(Dt,)
+
+ngens()
+Return the number of generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = QQ['t'].gen()
+>>> L = PseudoDifferentialOperatorRing(t)
+>>> L.ngens()
+1
+
+variable()
+Return the variable that self is taking differential operators with respect to.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, 'a,x,t')
+>>> L = PseudoDifferentialOperatorRing(R.gen(Integer(0)))
+>>> L.variable()
+a
+>>> L.variable().parent() is R
+True
+
+class sage.rings.lazy_series_ring.LazySeriesRing
+Bases: UniqueRepresentation, Parent
+
+Abstract base class for lazy series.
+
+characteristic()
+Return the characteristic of this lazy power series ring, which is the same as the characteristic of its base ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, names=('t',)); (t,) = L._first_ngens(1)
+>>> L.characteristic()
+0
+
+>>> R = LazyLaurentSeriesRing(GF(Integer(11)), names=('w',)); (w,) = R._first_ngens(1); R
+Lazy Laurent Series Ring in w over Finite Field of size 11
+>>> R.characteristic()
+11
+
+>>> R = LazyPowerSeriesRing(GF(Integer(7)), names=('x', 'y',)); (x, y,) = R._first_ngens(2); R
+Multivariate Lazy Taylor Series Ring in x, y over Finite Field of size 7
+>>> R.characteristic()
+7
+
+>>> L = LazyDirichletSeriesRing(ZZ, "s")
+>>> L.characteristic()
+0
+
+define_implicitly(series, equations, max_lookahead=1)
+Define series by solving functional equations.
+
+INPUT:
+
+-
+series – list of undefined series or pairs each consisting of a series and its initial values
+
+-
+equations – list of equations defining the series
+
+-
+max_lookahead – (default: 1); a positive integer specifying how many elements beyond the currently known (i.e., approximate) order of each equation to extract linear equations from
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> f = L.undefined(Integer(0))
+>>> F = diff(f, Integer(2))
+>>> L.define_implicitly([(f, [Integer(1), Integer(0)])], [F + f])
+>>> f
+1 - 1/2*z^2 + 1/24*z^4 - 1/720*z^6 + O(z^7)
+>>> cos(z)
+1 - 1/2*z^2 + 1/24*z^4 - 1/720*z^6 + O(z^7)
+>>> F
+-1 + 1/2*z^2 - 1/24*z^4 + 1/720*z^6 + O(z^7)
+
+>>> L = LazyPowerSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> f = L.undefined(Integer(0))
+>>> L.define_implicitly([f], [Integer(2)*z*f(z**Integer(3)) + z*f**Integer(3) - Integer(3)*f + Integer(3)])
+>>> f
+1 + z + z^2 + 2*z^3 + 5*z^4 + 11*z^5 + 28*z^6 + O(z^7)
+
+From Exercise 6.63b in [EnumComb2]:
+
+Python
+>>> from sage.all import *
+>>> g = L.undefined()
+>>> z1 = z*diff(g, z)
+>>> z2 = z1 + z**Integer(2) * diff(g, z, Integer(2))
+>>> z3 = z1 + Integer(3) * z**Integer(2) * diff(g, z, Integer(2)) + z**Integer(3) * diff(g, z, Integer(3))
+>>> e1 = g**Integer(2) * z3 - Integer(15)*g*z1*z2 + Integer(30)*z1**Integer(3)
+>>> e2 = g * z2 - Integer(3) * z1**Integer(2)
+>>> e3 = g * z2 - Integer(3) * z1**Integer(2)
+>>> e = e1**Integer(2) + Integer(32) * e2**Integer(3) - g**Integer(10) * e3**Integer(2)
+>>> L.define_implicitly([(g, [Integer(1), Integer(2)])], [e])
+
+>>> sol = L(lambda n: Integer(1) if not n else (Integer(2) if is_square(n) else Integer(0))); sol
+1 + 2*z + 2*z^4 + O(z^7)
+>>> all(g[i] == sol[i] for i in range(Integer(50)))
+True
+
+Some more examples over different rings:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(SR, names=('z',)); (z,) = L._first_ngens(1)
+>>> G = L.undefined(Integer(0))
+>>> L.define_implicitly([(G, [ln(Integer(2))])], [diff(G) - exp(-G(-z))])
+>>> G
+log(2) + z + 1/2*z^2 + (-1/12*z^4) + 1/45*z^6 + O(z^7)
+
+>>> L = LazyPowerSeriesRing(RR, names=('z',)); (z,) = L._first_ngens(1)
+>>> G = L.undefined(Integer(0))
+>>> L.define_implicitly([(G, [log(Integer(2))])], [diff(G) - exp(-G(-z))])
+>>> G
+0.693147180559945 + 1.00000000000000*z + 0.500000000000000*z^2
+ - 0.0833333333333333*z^4 + 0.0222222222222222*z^6 + O(1.00000000000000*z^7)
+
+We solve the recurrence relation in (3.12) of Prellberg and Brak doi:10.1007/BF02183685:
+
+Python
+>>> from sage.all import *
+>>> q, y = QQ['q,y'].fraction_field().gens()
+>>> L = LazyPowerSeriesRing(q.parent(), names=('x',)); (x,) = L._first_ngens(1)
+>>> R = L.undefined()
+>>> L.define_implicitly([(R, [Integer(0)])], [(Integer(1)-q*x)*R - (y*q*x+y)*R(q*x) - q*x*R*R(q*x) - x*y*q])
+>>> R[Integer(0)]
+0
+>>> R[Integer(1)]
+(-q*y)/(q*y - 1)
+>>> R[Integer(2)]
+(q^3*y^2 + q^2*y)/(q^3*y^2 - q^2*y - q*y + 1)
+>>> R[Integer(3)].factor()
+(-1) * y * q^3 * (q*y - 1)^-2 * (q^2*y - 1)^-1 * (q^3*y - 1)^-1
+ * (q^4*y^3 + q^3*y^2 + q^2*y^2 - q^2*y - q*y - 1)
+
+>>> Rp = L.undefined(Integer(1))
+>>> L.define_implicitly([Rp], [(y*q*x+y)*Rp(q*x) + q*x*Rp*Rp(q*x) + x*y*q - (Integer(1)-q*x)*Rp])
+>>> all(R[n] == Rp[n] for n in range(Integer(7)))
+True
+
+Another example:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ["x,y,f1,f2"].fraction_field(), names=('z',)); (z,) = L._first_ngens(1)
+>>> L.base_ring().inject_variables()
+Defining x, y, f1, f2
+>>> F = L.undefined()
+>>> L.define_implicitly([(F, [Integer(0), f1, f2])], [F(Integer(2)*z) - (Integer(1)+exp(x*z)+exp(y*z))*F - exp((x+y)*z)*F(-z)])
+>>> F
+f1*z + f2*z^2 + ((-1/6*x*y*f1+1/3*x*f2+1/3*y*f2)*z^3)
+ + ((-1/24*x^2*y*f1-1/24*x*y^2*f1+1/12*x^2*f2+1/12*x*y*f2+1/12*y^2*f2)*z^4)
+ + ... + O(z^8)
+>>> sol = Integer(1)/(x-y)*((Integer(2)*f2-y*f1)*(exp(x*z)-Integer(1))/x - (Integer(2)*f2-x*f1)*(exp(y*z)-Integer(1))/y)
+>>> F - sol
+O(z^7)
+
+We need to specify the initial values for the degree 1 and 2 components to get a unique solution in the previous example:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ['x','y','f1'].fraction_field(), names=('z',)); (z,) = L._first_ngens(1)
+>>> L.base_ring().inject_variables()
+Defining x, y, f1
+>>> F = L.undefined()
+>>> L.define_implicitly([F], [F(Integer(2)*z) - (Integer(1)+exp(x*z)+exp(y*z))*F - exp((x+y)*z)*F(-z)])
+>>> F
+<repr(...) failed: ValueError: could not determine any coefficients:
+    coefficient [3]: 6*series[3] + (-2*x - 2*y)*series[2] + (x*y)*series[1] == 0>
+
+Let us now try to only specify the degree 0 and degree 1 components. We will see that this is still not enough to remove the ambiguity, so an error is raised. However, we will see that the dependence on series[1] disappears. The equation which has no unique solution is now 6*series[3]+(-2*x-2*y)*series[2]+(x*y*f1)==0.:
+
+Python
+>>> from sage.all import *
+>>> F = L.undefined()
+>>> L.define_implicitly([(F, [Integer(0), f1])], [F(Integer(2)*z) - (Integer(1)+exp(x*z)+exp(y*z))*F - exp((x+y)*z)*F(-z)])
+>>> F
+<repr(...) failed: ValueError: could not determine any coefficients:
+    coefficient [3]: ... == 0>
+
+(Note that the order of summands of the equation in the error message is not deterministic.)
+
+Laurent series examples:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> f = L.undefined(-Integer(1))
+>>> L.define_implicitly([(f, [Integer(5)])], [Integer(2)+z*f(z**Integer(2)) - f])
+>>> f
+5*z^-1 + 2 + 2*z + 2*z^3 + O(z^6)
+>>> Integer(2) + z*f(z**Integer(2)) - f
+O(z^6)
+
+>>> g = L.undefined(-Integer(2))
+>>> L.define_implicitly([(g, [Integer(5)])], [Integer(2)+z*g(z**Integer(2)) - g])
+>>> g
+<repr(...) failed: ValueError: no solution as the coefficient in degree -3 of the equation is 5 != 0>
+
+A bivariate example:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> B = L.undefined()
+>>> eq = y*B**Integer(2) + Integer(1) - B(x, x-y)
+>>> L.define_implicitly([B], [eq])
+>>> B
+1 + (x-y) + (2*x*y-2*y^2) + (4*x^2*y-7*x*y^2+3*y^3)
+ + (2*x^3*y+6*x^2*y^2-18*x*y^3+10*y^4)
+ + (30*x^3*y^2-78*x^2*y^3+66*x*y^4-18*y^5)
+ + (28*x^4*y^2-12*x^3*y^3-128*x^2*y^4+180*x*y^5-68*y^6) + O(x,y)^7
+
+Knödel walks:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('z', 'x',)); (z, x,) = L._first_ngens(2)
+>>> F = L.undefined()
+>>> eq = F(z, x)*(x**Integer(2)*z-x+z) - (z - x*z**Integer(2) - x**Integer(2)*z**Integer(2))*F(z, Integer(0)) + x
+>>> L.define_implicitly([F], [eq])
+>>> F
+1 + (2*z^2+z*x) + (z^3+z^2*x) + (5*z^4+3*z^3*x+z^2*x^2)
+ + (5*z^5+4*z^4*x+z^3*x^2) + (15*z^6+10*z^5*x+4*z^4*x^2+z^3*x^3)
+ + O(z,x)^7
+
+Bicolored rooted trees with black and white roots:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> A = L.undefined()
+>>> B = L.undefined()
+>>> L.define_implicitly([A, B], [A - x*exp(B), B - y*exp(A)])
+>>> A
+x + x*y + (x^2*y+1/2*x*y^2) + (1/2*x^3*y+2*x^2*y^2+1/6*x*y^3)
++ (1/6*x^4*y+3*x^3*y^2+2*x^2*y^3+1/24*x*y^4)
++ (1/24*x^5*y+8/3*x^4*y^2+27/4*x^3*y^3+4/3*x^2*y^4+1/120*x*y^5)
++ O(x,y)^7
+
+>>> h = SymmetricFunctions(QQ).h()
+>>> S = LazySymmetricFunctions(h)
+>>> E = S(lambda n: h[n])
+>>> T = LazySymmetricFunctions(tensor([h, h]))
+>>> X = tensor([h[Integer(1)],h[[]]])
+>>> Y = tensor([h[[]],h[Integer(1)]])
+>>> A = T.undefined()
+>>> B = T.undefined()
+>>> T.define_implicitly([A, B], [A - X*E(B), B - Y*E(A)])
+>>> A[:Integer(3)]
+[h[1] # h[], h[1] # h[1]]
+
+Permutations with two kinds of labels such that each cycle contains at least one element of each kind (defined implicitly to have a test):
+
+Python
+>>> from sage.all import *
+>>> p = SymmetricFunctions(QQ).p()
+>>> S = LazySymmetricFunctions(p)
+>>> P = S(lambda n: sum(p[la] for la in Partitions(n)))
+>>> T = LazySymmetricFunctions(tensor([p, p]))
+>>> X = tensor([p[Integer(1)],p[[]]])
+>>> Y = tensor([p[[]],p[Integer(1)]])
+>>> A = T.undefined()
+>>> T.define_implicitly([A], [P(X)*P(Y)*A - P(X+Y)])
+>>> A[:Integer(4)]
+[p[] # p[], 0, p[1] # p[1], p[1] # p[1, 1] + p[1, 1] # p[1]]
+
+The Frobenius character of labelled Dyck words:
+
+Python
+>>> from sage.all import *
+>>> h = SymmetricFunctions(QQ).h()
+>>> L = LazyPowerSeriesRing(h.fraction_field(), names=('t', 'u',)); (t, u,) = L._first_ngens(2)
+>>> D = L.undefined()
+>>> s1 = L.sum(lambda n: h[n]*t**(n+Integer(1))*u**(n-Integer(1)), Integer(1))
+>>> L.define_implicitly([D], [u*D - u - u*s1*D - t*(D - D(t, Integer(0)))])
+>>> D
+h[] + h[1]*t^2 + ((h[1,1]+h[2])*t^4+h[2]*t^3*u)
+ + ((h[1,1,1]+3*h[2,1]+h[3])*t^6+(2*h[2,1]+h[3])*t^5*u+h[3]*t^4*u^2)
+ + O(t,u)^7
+
+is_exact()
+Return if self is exact or not.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> L.is_exact()
+True
+>>> L = LazyLaurentSeriesRing(RR, 'z')
+>>> L.is_exact()
+False
+
+is_sparse()
+Return whether self is sparse or not.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z', sparse=False)
+>>> L.is_sparse()
+False
+
+>>> L = LazyLaurentSeriesRing(ZZ, 'z', sparse=True)
+>>> L.is_sparse()
+True
+
+one()
+Return the constant series \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> L.one()
+1
+
+>>> L = LazyPowerSeriesRing(ZZ, 'z')
+>>> L.one()
+1
+
+>>> m = SymmetricFunctions(ZZ).m()                                        # needs sage.modules
+>>> L = LazySymmetricFunctions(m)                                         # needs sage.modules
+>>> L.one()                                                               # needs sage.modules
+m[]
+
+options=Current options for lazy series rings-constant_length:3-display_length:7-halting_precision:None-secure:False
+
+prod(f, a=None, b=+Infinity, add_one=False)
+The product of elements of self.
+
+INPUT:
+
+-
+f – list (or iterable) of elements of self
+
+-
+a, b – optional arguments
+
+-
+add_one – (default: False) if True, then converts a lazy series \(p_i\) from args into \(1 + p_i\) for the product
+
+If a and b are both integers, then this returns the product \(\prod_{i=a}^b f(i)\), where \(f(i) = p_i\) if add_one=False or \(f(i) = 1 + p_i\) otherwise. If b is not specified, then we consider \(b = \infty\). Note this corresponds to the Python range(a,b+1).
+
+If \(a\) is any other iterable, then this returns the product \(\prod_{i \in a} f(i)\), where \(f(i) = p_i\) if add_one=False or \(f(i) = 1 + p_i\).
+
+Note
+
+For infinite products, it is faster to use add_one=True since the implementation is based on \(p_i\) in \(\prod_i (1 + p_i)\).
+
+Warning
+
+When f is an infinite generator, then the first argument a must be True. Otherwise this will loop forever.
+
+Warning
+
+For an infinite product of the form \(\prod_i (1 + p_i)\), if \(p_i = 0\), then this will loop forever.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('t',)); (t,) = L._first_ngens(1)
+>>> euler = L.prod(lambda n: Integer(1) - t**n, PositiveIntegers())
+>>> euler
+1 - t - t^2 + t^5 + O(t^7)
+>>> Integer(1) / euler
+1 + t + 2*t^2 + 3*t^3 + 5*t^4 + 7*t^5 + 11*t^6 + O(t^7)
+>>> euler - L.euler()
+O(t^7)
+>>> L.prod(lambda n: -t**n, Integer(1), add_one=True)
+1 - t - t^2 + t^5 + O(t^7)
+
+>>> L.prod((Integer(1) - t**n for n in PositiveIntegers()), True)
+1 - t - t^2 + t^5 + O(t^7)
+>>> L.prod((-t**n for n in PositiveIntegers()), True, add_one=True)
+1 - t - t^2 + t^5 + O(t^7)
+
+>>> L.prod((Integer(1) + t**(n-Integer(3)) for n in PositiveIntegers()), True)
+2*t^-3 + 4*t^-2 + 4*t^-1 + 4 + 6*t + 10*t^2 + 16*t^3 + O(t^4)
+
+>>> L.prod(lambda n: Integer(2) + t**n, -Integer(3), Integer(5))
+96*t^-6 + 240*t^-5 + 336*t^-4 + 840*t^-3 + 984*t^-2 + 1248*t^-1
+ + 1980 + 1668*t + 1824*t^2 + 1872*t^3 + 1782*t^4 + 1710*t^5
+ + 1314*t^6 + 1122*t^7 + 858*t^8 + 711*t^9 + 438*t^10 + 282*t^11
+ + 210*t^12 + 84*t^13 + 60*t^14 + 24*t^15
+>>> L.prod(lambda n: t**n / (Integer(1) + abs(n)), -Integer(2), Integer(2), add_one=True)
+1/3*t^-3 + 5/6*t^-2 + 13/9*t^-1 + 25/9 + 13/9*t + 5/6*t^2 + 1/3*t^3
+>>> L.prod(lambda n: t**-Integer(2) + t**n / n, -Integer(4), -Integer(2))
+1/24*t^-9 - 1/8*t^-8 - 1/6*t^-7 + 1/2*t^-6
+
+>>> D = LazyDirichletSeriesRing(QQ, "s")
+>>> D.prod(lambda p: (Integer(1)+D(Integer(1), valuation=p)).inverse(), Primes())
+1 - 1/(2^s) - 1/(3^s) + 1/(4^s) - 1/(5^s) + 1/(6^s) - 1/(7^s) + O(1/(8^s))
+
+>>> D.prod(lambda p: D(Integer(1), valuation=p), Primes(), add_one=True)
+1 + 1/(2^s) + 1/(3^s) + 1/(5^s) + 1/(6^s) + 1/(7^s) + O(1/(8^s))
+
+sum(f, a=None, b=+Infinity)
+The sum of elements of self.
+
+INPUT:
+
+-
+f – list (or iterable or function) of elements of self
+
+-
+a, b – optional arguments
+
+If a and b are both integers, then this returns the sum \(\sum_{i=a}^b f(i)\). If b is not specified, then we consider \(b = \infty\). Note this corresponds to the Python range(a,b+1).
+
+If \(a\) is any other iterable, then this returns the sum \(\sum{i \in a} f(i)\).
+
+Warning
+
+When f is an infinite generator, then the first argument a must be True. Otherwise this will loop forever.
+
+Warning
+
+For an infinite sum of the form \(\sum_i s_i\), if \(s_i = 0\), then this will loop forever.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('t',)); (t,) = L._first_ngens(1)
+>>> L.sum(lambda n: t**n / (n+Integer(1)), PositiveIntegers())
+1/2*t + 1/3*t^2 + 1/4*t^3 + 1/5*t^4 + 1/6*t^5 + 1/7*t^6 + 1/8*t^7 + O(t^8)
+
+>>> L = LazyPowerSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> T = L.undefined(Integer(1))
+>>> D = L.undefined(Integer(0))
+>>> H = L.sum(lambda k: T(z**k)/k, Integer(2))
+>>> T.define(z*exp(T)*D)
+>>> D.define(exp(H))
+>>> T
+z + z^2 + 2*z^3 + 4*z^4 + 9*z^5 + 20*z^6 + 48*z^7 + O(z^8)
+>>> D
+1 + 1/2*z^2 + 1/3*z^3 + 7/8*z^4 + 11/30*z^5 + 281/144*z^6 + O(z^7)
+
+We verify the Rogers-Ramanujan identities up to degree 100:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('q',)); (q,) = L._first_ngens(1)
+>>> Gpi = L.prod(lambda k: -q**(Integer(1)+Integer(5)*k), Integer(0), oo, add_one=True)
+>>> Gpi *= L.prod(lambda k: -q**(Integer(4)+Integer(5)*k), Integer(0), oo, add_one=True)
+>>> Gp = Integer(1) / Gpi
+>>> G = L.sum(lambda n: q**(n**Integer(2)) / prod(Integer(1) - q**(k+Integer(1)) for k in range(n)), Integer(0), oo)
+>>> G - Gp
+O(q^7)
+>>> all(G[k] == Gp[k] for k in range(Integer(100)))
+True
+
+>>> Hpi = L.prod(lambda k: -q**(Integer(2)+Integer(5)*k), Integer(0), oo, add_one=True)
+>>> Hpi *= L.prod(lambda k: -q**(Integer(3)+Integer(5)*k), Integer(0), oo, add_one=True)
+>>> Hp = Integer(1) / Hpi
+>>> H = L.sum(lambda n: q**(n**Integer(2)+n) / prod(Integer(1) - q**(k+Integer(1)) for k in range(n)), Integer(0), oo)
+>>> H - Hp
+O(q^7)
+>>> all(H[k] == Hp[k] for k in range(Integer(100)))
+True
+
+Python
+>>> from sage.all import *
+>>> D = LazyDirichletSeriesRing(QQ, "s")
+>>> D.sum(lambda p: D(Integer(1), valuation=p), Primes())
+1/(2^s) + 1/(3^s) + 1/(5^s) + 1/(7^s) + O(1/(9^s))
+
+undefined(valuation=None, name=None)
+Return an uninitialized series.
+
+INPUT:
+
+-
+valuation – integer; a lower bound for the valuation of the series
+
+-
+name – string; a name that refers to the undefined stream in error messages
+
+Power series can be defined recursively (see sage.rings.lazy_series.LazyModuleElement.define() for more examples).
+
+See also
+
+sage.rings.padics.generic_nodes.pAdicRelaxedGeneric.unknown()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyPowerSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> s = L.undefined(Integer(1))
+>>> s.define(z + (s**Integer(2)+s(z**Integer(2)))/Integer(2))
+>>> s
+z + z^2 + z^3 + 2*z^4 + 3*z^5 + 6*z^6 + 11*z^7 + O(z^8)
+
+Alternatively:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)
+>>> f = L(None, valuation=-Integer(1))
+>>> f.define(z**-Integer(1) + z**Integer(2)*f**Integer(2))
+>>> f
+z^-1 + 1 + 2*z + 5*z^2 + 14*z^3 + 42*z^4 + 132*z^5 + O(z^6)
+
+unknown(valuation=None, name=None)
+alias of undefined().
+
+zero()
+Return the zero series.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = LazyLaurentSeriesRing(ZZ, 'z')
+>>> L.zero()
+0
+
+>>> s = SymmetricFunctions(ZZ).s()                                        # needs sage.modules
+>>> L = LazySymmetricFunctions(s)                                         # needs sage.modules
+>>> L.zero()                                                              # needs sage.modules
+0
+
+>>> L = LazyDirichletSeriesRing(ZZ, 'z')
+>>> L.zero()
+0
+
+>>> L = LazyPowerSeriesRing(ZZ, 'z')
+>>> L.zero()
+0
+
+class sage.rings.lazy_series_ring.LazySymmetricFunctions(basis, sparse=True, category=None)
+Bases: LazyCompletionGradedAlgebra
+
+The ring of lazy symmetric functions.
+
+INPUT:
+
+-
+basis – the ring of symmetric functions
+
+-
+names – name(s) of the alphabets
+
+-
+sparse – boolean (default: True); whether we use a sparse or a dense representation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = SymmetricFunctions(ZZ).s()                                            # needs sage.modules
+>>> LazySymmetricFunctions(s)                                                 # needs sage.modules
+Lazy completion of Symmetric Functions over Integer Ring in the Schur basis
+
+>>> m = SymmetricFunctions(ZZ).m()                                            # needs sage.modules
+>>> LazySymmetricFunctions(tensor([s, m]))                                    # needs sage.modules
+Lazy completion of
+ Symmetric Functions over Integer Ring in the Schur basis
+  # Symmetric Functions over Integer Ring in the monomial basis
+
+Element
+alias of LazySymmetricFunction

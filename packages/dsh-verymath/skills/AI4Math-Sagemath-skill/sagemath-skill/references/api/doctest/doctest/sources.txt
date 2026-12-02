@@ -1,0 +1,696 @@
+Classes for sources of doctests
+
+This module defines various classes for sources from which doctests originate, such as files, functions or database entries.
+
+AUTHORS:
+
+-
+David Roe (2012-03-27) – initial version, based on Robert Bradshaw’s code.
+
+class sage.doctest.sources.DictAsObject(attrs)
+Bases: dict
+
+A simple subclass of dict that inserts the items from the initializing dictionary into attributes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.sources import DictAsObject
+>>> D = DictAsObject({'a':Integer(2)})
+>>> D.a
+2
+
+class sage.doctest.sources.DocTestSource(options)
+Bases: object
+
+This class provides a common base class for different sources of doctests.
+
+INPUT:
+
+-
+options – a sage.doctest.control.DocTestDefaults instance or equivalent
+
+file_optional_tags()
+Return the set of tags that should apply to all doctests in this source.
+
+This default implementation just returns the empty set.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import StringDocTestSource, PythonSource
+>>> from sage.structure.dynamic_class import dynamic_class
+>>> s = "'''\n     2 + 2\n    4\n'''"
+>>> PythonStringSource = dynamic_class('PythonStringSource', (StringDocTestSource, PythonSource))
+>>> PSS = PythonStringSource('<runtime>', s, DocTestDefaults(), 'runtime')
+>>> PSS.file_optional_tags
+set()
+
+class sage.doctest.sources.FileDocTestSource(path, options)
+Bases: DocTestSource
+
+This class creates doctests from a file.
+
+INPUT:
+
+-
+path – string; the filename
+
+-
+options – a sage.doctest.control.DocTestDefaults instance or equivalent
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = sage.doctest.sources.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS.basename
+'sage.doctest.sources'
+
+basename()
+The basename of this file source, e.g. sage.doctest.sources.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = os.path.join(SAGE_SRC,'sage','rings','integer.pyx')
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS.basename
+'sage.rings.integer'
+
+create_doctests(namespace)
+Return a list of doctests for this file.
+
+INPUT:
+
+-
+namespace – dictionary or sage.doctest.util.RecordingDict
+
+OUTPUT:
+
+-
+doctests – list of doctests defined in this file
+
+-
+extras – dictionary
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = sage.doctest.sources.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> len(doctests)
+43
+>>> extras['tab']
+False
+
+We give a self referential example:
+
+Python
+>>> from sage.all import *
+>>> doctests[Integer(20)].name
+'sage.doctest.sources.FileDocTestSource.create_doctests'
+>>> doctests[Integer(20)].examples[Integer(8)].source
+'doctests[Integer(20)].examples[Integer(8)].source\n'
+
+file_optional_tags()
+Return the set of tags that should apply to all doctests in this source.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = sage.repl.user_globals.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS.file_optional_tags
+{'sage.modules': None}
+
+in_lib()
+Whether this file is to be treated as a module in a Python package.
+
+Such files aren’t loaded before running tests.
+
+This uses is_package_or_sage_namespace_package_dir() but can be overridden via DocTestDefaults.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> import os
+>>> filename = os.path.join(SAGE_SRC, 'sage', 'rings', 'integer.pyx')
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS.in_lib
+True
+>>> filename = os.path.join(SAGE_SRC, 'sage', 'doctest', 'tests', 'abort.rst')
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS.in_lib
+False
+
+You can override the default:
+
+Python
+>>> from sage.all import *
+>>> FDS = FileDocTestSource("hello_world.py", DocTestDefaults())
+>>> FDS.in_lib
+False
+>>> FDS = FileDocTestSource("hello_world.py", DocTestDefaults(force_lib=True))
+>>> FDS.in_lib
+True
+
+printpath()
+Whether the path is printed absolutely or relatively depends on an option.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> import os
+>>> filename = os.path.realpath(sage.doctest.sources.__file__)
+>>> root = os.path.join(os.path.dirname(filename), '..')
+>>> cwd = os.getcwd()
+>>> os.chdir(root)
+>>> FDS = FileDocTestSource(filename, DocTestDefaults(randorder=Integer(0),
+...                                                   abspath=False))
+>>> FDS.printpath
+'doctest/sources.py'
+>>> FDS = FileDocTestSource(filename, DocTestDefaults(randorder=Integer(0),
+...                                                   abspath=True))
+>>> FDS.printpath
+'.../sage/doctest/sources.py'
+>>> os.chdir(cwd)
+
+class sage.doctest.sources.PythonSource
+Bases: SourceLanguage
+
+This class defines the functions needed for the extraction of doctests from python sources.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = sage.doctest.sources.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> type(FDS)
+<class 'sage.doctest.sources.PythonFileSource'>
+
+ending_docstring(line)
+Determines whether the input line ends a docstring.
+
+INPUT:
+
+-
+line – string, one line of an input file
+
+OUTPUT: an object that, when evaluated in a boolean context, gives True or False depending on whether the input line marks the end of a docstring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.util import NestedName
+>>> filename = sage.doctest.sources.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS._init()
+>>> FDS.quotetype = "'''"
+>>> FDS.ending_docstring("'''")
+<...Match object...>
+>>> FDS.ending_docstring('\"\"\"')
+
+start_finish_can_overlap=False
+
+starting_docstring(line)
+Determines whether the input line starts a docstring.
+
+If the input line does start a docstring (a triple quote), then this function updates self.qualified_name.
+
+INPUT:
+
+-
+line – string; one line of an input file
+
+OUTPUT: either None or a Match object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.util import NestedName
+>>> filename = sage.doctest.sources.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS._init()
+>>> FDS.starting_docstring("r'''")
+<...Match object...>
+>>> FDS.ending_docstring("'''")
+<...Match object...>
+>>> FDS.qualified_name = NestedName(FDS.basename)
+>>> FDS.starting_docstring("class MyClass():")
+>>> FDS.starting_docstring("    def hello_world(self):")
+>>> FDS.starting_docstring("        '''")
+<...Match object...>
+>>> FDS.qualified_name
+sage.doctest.sources.MyClass.hello_world
+>>> FDS.ending_docstring("    '''")
+<...Match object...>
+>>> FDS.starting_docstring("class NewClass():")
+>>> FDS.starting_docstring("    '''")
+<...Match object...>
+>>> FDS.ending_docstring("    '''")
+<...Match object...>
+>>> FDS.qualified_name
+sage.doctest.sources.NewClass
+>>> FDS.starting_docstring("print(")
+>>> FDS.starting_docstring("    '''Not a docstring")
+>>> FDS.starting_docstring("    ''')")
+>>> FDS.starting_docstring("def foo():")
+>>> FDS.starting_docstring("    '''This is a docstring'''")
+<...Match object...>
+
+class sage.doctest.sources.RestSource
+Bases: SourceLanguage
+
+This class defines the functions needed for the extraction of doctests from ReST sources.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = "sage_doc.rst"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> type(FDS)
+<class 'sage.doctest.sources.RestFileSource'>
+
+ending_docstring(line)
+When the indentation level drops below the initial level the block ends.
+
+INPUT:
+
+-
+line – string; one line of an input file
+
+OUTPUT: boolean; whether the verbatim block is ending
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = "sage_doc.rst"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS._init()
+>>> FDS.starting_docstring("Hello world::")
+True
+>>> FDS.ending_docstring("     2 + 2")
+False
+>>> FDS.ending_docstring("    4")
+False
+>>> FDS.ending_docstring("We are now done")
+True
+
+parse_docstring(docstring, namespace, start)
+Return a list of doctest defined in this docstring.
+
+Code blocks in a REST file can contain python functions with their own docstrings in addition to in-line doctests. We want to include the tests from these inner docstrings, but Python’s doctesting module has a problem if we just pass on the whole block, since it expects to get just a docstring, not the Python code as well.
+
+Our solution is to create a new doctest source from this code block and append the doctests created from that source. We then replace the occurrences of “” and “>>>” occurring inside a triple quote with “safe:” so that the doctest module doesn’t treat them as tests.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.parsing import SageDocTestParser
+>>> from sage.doctest.util import NestedName
+>>> filename = "sage_doc.rst"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS.parser = SageDocTestParser(set(['sage']))
+>>> FDS.qualified_name = NestedName('sage_doc')
+>>> s = "Some text::\n\n    def example_python_function(a, \
+...      b):\n        '''\n        Brief description \
+...      of function.\n\n        EXAMPLES::\n\n            \
+...       test1()\n             test2()\n        \
+...      '''\n        return a + b\n\n     test3()\n\nMore \
+...      ReST documentation."
+>>> tests = FDS.parse_docstring(s, {}, Integer(100))
+>>> len(tests)
+2
+>>> for ex in tests[Integer(0)].examples:
+...     print(ex.sage_source)
+test3()
+>>> for ex in tests[Integer(1)].examples:
+...     print(ex.sage_source)
+test1()
+test2()
+sig_on_count() # check sig_on/off pairings (virtual doctest)
+
+start_finish_can_overlap=True
+
+starting_docstring(line)
+A line ending with a double colon starts a verbatim block in a ReST file, as does a line containing ..CODE-BLOCK::language.
+
+This function also determines whether the docstring block should be joined with the previous one, or should be skipped.
+
+INPUT:
+
+-
+line – string; one line of an input file
+
+OUTPUT: either None or a Match object
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = "sage_doc.rst"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS._init()
+>>> FDS.starting_docstring("Hello world::")
+True
+>>> FDS.ending_docstring("     2 + 2")
+False
+>>> FDS.ending_docstring("    4")
+False
+>>> FDS.ending_docstring("We are now done")
+True
+>>> FDS.starting_docstring(".. link")
+>>> FDS.starting_docstring("::")
+True
+>>> FDS.linking
+True
+
+class sage.doctest.sources.SourceLanguage
+Bases: object
+
+An abstract class for functions that depend on the programming language of a doctest source.
+
+Currently supported languages include Python, ReST and LaTeX.
+
+parse_docstring(docstring, namespace, start)
+Return a list of doctest defined in this docstring.
+
+This function is called by DocTestSource._process_doc(). The default implementation, defined here, is to use the sage.doctest.parsing.SageDocTestParser attached to this source to get doctests from the docstring.
+
+INPUT:
+
+-
+docstring – string containing documentation and tests
+
+-
+namespace – dictionary or sage.doctest.util.RecordingDict
+
+-
+start – integer; one less than the starting line number
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # long time
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.parsing import SageDocTestParser
+>>> from sage.doctest.util import NestedName
+>>> filename = sage.doctest.util.__file__
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> doctests, _ = FDS.create_doctests({})
+>>> for dt in doctests:
+...     FDS.qualified_name = dt.name
+...     dt.examples = dt.examples[:-Integer(1)] # strip off the sig_on() test
+...     assert(FDS.parse_docstring(dt.docstring,{},dt.lineno-Integer(1))[Integer(0)] == dt)
+
+class sage.doctest.sources.StringDocTestSource(basename, source, options, printpath, lineno_shift=0)
+Bases: DocTestSource
+
+This class creates doctests from a string.
+
+INPUT:
+
+-
+basename – string such as ‘sage.doctests.sources’, going into the names of created doctests and examples
+
+-
+source – string, giving the source code to be parsed for doctests
+
+-
+options – a sage.doctest.control.DocTestDefaults or equivalent
+
+-
+printpath – string, to be used in place of a filename when doctest failures are displayed
+
+-
+lineno_shift – integer (default: 0) by which to shift the line numbers of all doctests defined in this string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import StringDocTestSource, PythonSource
+>>> from sage.structure.dynamic_class import dynamic_class
+>>> s = "'''\n     2 + 2\n    4\n'''"
+>>> PythonStringSource = dynamic_class('PythonStringSource',(StringDocTestSource, PythonSource))
+>>> PSS = PythonStringSource('<runtime>', s, DocTestDefaults(), 'runtime')
+>>> dt, extras = PSS.create_doctests({})
+>>> len(dt)
+1
+>>> extras['tab']
+[]
+>>> extras['line_number']
+False
+
+>>> s = "'''\n\t 2 + 2\n\t4\n'''"
+>>> PSS = PythonStringSource('<runtime>', s, DocTestDefaults(), 'runtime')
+>>> dt, extras = PSS.create_doctests({})
+>>> extras['tab']
+['2', '3']
+
+>>> s = "'''\n     import warnings; warnings.warn('foo')\n    doctest:1: UserWarning: foo \n'''"
+>>> PSS = PythonStringSource('<runtime>', s, DocTestDefaults(), 'runtime')
+>>> dt, extras = PSS.create_doctests({})
+>>> extras['line_number']
+True
+
+create_doctests(namespace)
+Create doctests from this string.
+
+INPUT:
+
+-
+namespace – dictionary or sage.doctest.util.RecordingDict
+
+OUTPUT:
+
+-
+doctests – list of doctests defined by this string
+
+-
+extras – dictionary with extras['tab'] either False or a list of linenumbers on which tabs appear
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import StringDocTestSource, PythonSource
+>>> from sage.structure.dynamic_class import dynamic_class
+>>> s = "'''\n     2 + 2\n    4\n'''"
+>>> PythonStringSource = dynamic_class('PythonStringSource',(StringDocTestSource, PythonSource))
+>>> PSS = PythonStringSource('<runtime>', s, DocTestDefaults(), 'runtime')
+>>> dt, extras = PSS.create_doctests({})
+>>> for t in dt:
+...     print("{} {}".format(t.name, t.examples[Integer(0)].sage_source))
+<runtime> 2 + 2
+>>> extras
+{...'tab': []...}
+
+class sage.doctest.sources.TexSource
+Bases: SourceLanguage
+
+This class defines the functions needed for the extraction of doctests from a LaTeX source.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = "sage_paper.tex"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> type(FDS)
+<class 'sage.doctest.sources.TexFileSource'>
+
+ending_docstring(line, check_skip=True)
+Determines whether the input line ends a docstring.
+
+Docstring blocks in tex files are defined by verbatim or lstlisting environments, and can be linked together by adding %link immediately after the end{verbatim} or end{lstlisting}.
+
+Within a verbatim (or lstlisting) block, you can tell Sage not to process the rest of the block by including a %skip line.
+
+INPUT:
+
+-
+line – string, one line of an input file
+
+-
+check_skip – boolean (default: True); used internally in starting_docstring
+
+OUTPUT: boolean; whether the input line marks the end of a docstring (verbatim block)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = "sage_paper.tex"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS._init()
+>>> FDS.ending_docstring(r"\end{verbatim}")
+True
+>>> FDS.ending_docstring(r"\end{lstlisting}")
+True
+>>> FDS.linking
+False
+
+Use %link to link with the next verbatim block:
+
+Python
+>>> from sage.all import *
+>>> FDS.ending_docstring(r"\end{verbatim}%link")
+True
+>>> FDS.linking
+True
+
+%skip also ends a docstring block:
+
+Python
+>>> from sage.all import *
+>>> FDS.ending_docstring("%skip")
+True
+
+start_finish_can_overlap=False
+
+starting_docstring(line)
+Determines whether the input line starts a docstring.
+
+Docstring blocks in tex files are defined by verbatim or lstlisting environments, and can be linked together by adding %link immediately after the end{verbatim} or end{lstlisting}.
+
+Within a verbatim (or lstlisting) block, you can tell Sage not to process the rest of the block by including a %skip line.
+
+INPUT:
+
+-
+line – string, one line of an input file
+
+OUTPUT: boolean; whether the input line marks the start of a docstring (verbatim block)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.control import DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> filename = "sage_paper.tex"
+>>> FDS = FileDocTestSource(filename, DocTestDefaults())
+>>> FDS._init()
+
+We start docstrings with begin{verbatim} or begin{lstlisting}:
+
+Python
+>>> from sage.all import *
+>>> FDS.starting_docstring(r"\begin{verbatim}")
+True
+>>> FDS.starting_docstring(r"\begin{lstlisting}")
+True
+>>> FDS.skipping
+False
+>>> FDS.ending_docstring(" 2+2")
+False
+>>> FDS.ending_docstring("4")
+False
+
+To start ignoring the rest of the verbatim block, use %skip:
+
+Python
+>>> from sage.all import *
+>>> FDS.ending_docstring("%skip")
+True
+>>> FDS.skipping
+True
+>>> FDS.starting_docstring(" raise RuntimeError")
+False
+
+You can even pretend to start another verbatim block while skipping:
+
+Python
+>>> from sage.all import *
+>>> FDS.starting_docstring(r"\begin{verbatim}")
+False
+>>> FDS.skipping
+True
+
+To stop skipping end the verbatim block:
+
+Python
+>>> from sage.all import *
+>>> FDS.starting_docstring(r"\end{verbatim} %link")
+False
+>>> FDS.skipping
+False
+
+Linking works even when the block was ended while skipping:
+
+Python
+>>> from sage.all import *
+>>> FDS.linking
+True
+>>> FDS.starting_docstring(r"\begin{verbatim}")
+True
+
+sage.doctest.sources.get_basename(path)
+This function returns the basename of the given path, e.g. sage.doctest.sources or doc.ru.tutorial.tour_advanced.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.sources import get_basename
+>>> import os
+>>> get_basename(sage.doctest.sources.__file__)
+'sage.doctest.sources'
+
+Python
+>>> from sage.all import *
+>>> # optional - !meson_editable
+>>> get_basename(os.path.join(sage.structure.__path__[Integer(0)], 'element.pxd'))
+'sage.structure.element.pxd'

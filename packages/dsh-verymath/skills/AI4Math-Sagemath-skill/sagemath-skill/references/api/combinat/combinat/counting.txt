@@ -1,0 +1,22 @@
+Counting
+
+-
+Combinatorial functions
+
+-
+q-analogues, q-Bernoulli numbers and polynomials
+
+-
+Binary recurrence sequences
+
+-
+Bell and Uppuluri-Carpenter numbers
+
+-
+C-finite sequences
+
+-
+The On-Line Encyclopedia of Integer Sequences (OEIS)
+
+-
+Functions that compute some of the sequences in Sloane’s tables

@@ -1,0 +1,72 @@
+zeromq: A modern networking library
+
+Description
+
+A modern networking library. Also known as 0mq or zmq. The same API is provided by http://www.crossroads.io, though we currently use the http://www.zeromq.org implementation.
+
+License
+
+LGPLv3+
+
+Upstream Contact
+
+http://www.zeromq.org
+
+Dependencies
+
+A working compiler.
+
+Special Update/Build Instructions
+
+N/A
+
+Type
+
+standard
+
+Dependencies
+
+Version Information
+
+package-version.txt:
+
+4.3.5
+
+Equivalent System Packages
+
+Alpine
+$ apk add zeromq-dev
+
+Arch Linux
+$ sudo pacman -S zeromq
+
+conda-forge
+$ conda install zeromq
+
+Debian/Ubuntu
+$ sudo apt-get install libzmq3-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install zeromq zeromq-devel
+
+FreeBSD
+$ sudo pkg install net/libzmq4
+
+Gentoo Linux
+$ sudo emerge net-libs/zeromq
+
+Homebrew
+$ brew install zeromq
+
+MacPorts
+No package needed.
+
+openSUSE
+$ sudo zypper install zeromq zeromq-tools pkgconfig\(libzmq\)
+
+Void Linux
+$ sudo xbps-install zeromq-devel
+
+See https://repology.org/project/zeromq/versions
+
+If the system package is installed, ./configure will check if it can be used.

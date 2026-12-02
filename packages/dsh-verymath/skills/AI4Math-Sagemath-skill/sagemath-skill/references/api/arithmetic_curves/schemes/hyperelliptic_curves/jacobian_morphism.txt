@@ -1,0 +1,101 @@
+Arithmetic on the Jacobian
+
+This module implements the group operation in the Picard group of a hyperelliptic curve, represented as divisors in Mumford representation, using Cantor’s algorithm.
+
+AUTHORS:
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_morphism.MumfordDivisorClassField(parent, u, v, check=True)
+Bases: AdditiveGroupElement, SchemeMorphism
+
+An element of a Jacobian defined over a field, i.e. in \(J(K) = \mathrm{Pic}^0_K(C)\).
+
+degree()
+Returns the degree of the affine part of the divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(Integer(6)*x**Integer(5) + Integer(9)*x**Integer(4) - x**Integer(3) - Integer(3)*x**Integer(2), Integer(1))
+>>> J = H.jacobian()
+>>> J.zero().degree()
+0
+>>> J(x, Integer(0)).degree()
+1
+>>> J(x**Integer(2) + Integer(1)/Integer(2)*x, -x - Integer(1)).degree()
+2
+
+order()
+Returns the order of self. This is only implemented over finite fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FiniteField(Integer(7))
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(6) + Integer(3)*x + Integer(2))
+>>> JK = Jacobian(H)(K)
+>>> D = JK(x**Integer(2) + Integer(5)*x + Integer(6), Integer(6)*x + Integer(3))
+>>> D.order()
+38
+
+scheme()
+Return the scheme this morphism maps to; or, where this divisor lives.
+
+Warning
+
+Although a pointset is defined over a specific field, the scheme returned may be over a different (usually smaller) field. The example below demonstrates this: the pointset is determined over a number field of absolute degree 2 but the scheme returned is defined over the rationals.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = QQ['x'].gen()
+>>> f = x**Integer(5) + x
+>>> H = HyperellipticCurve(f)
+>>> F = NumberField(x**Integer(2) - Integer(2), 'a', names=('a',)); (a,) = F._first_ngens(1)# needs sage.rings.number_field
+>>> J = H.jacobian()(F); J                                                # needs sage.rings.number_field
+Abelian group of points over Number Field in a with defining polynomial x^2 - 2 on Jacobian of Hyperelliptic Curve over Rational Field defined by y^2 = x^5 + x
+
+Python
+>>> from sage.all import *
+>>> P = J(H.lift_x(F(Integer(1))))                                                 # needs sage.rings.number_field
+>>> P.scheme()                                                            # needs sage.rings.number_field
+Jacobian of Hyperelliptic Curve over Rational Field defined by y^2 = x^5 + x
+
+uv()
+Return the \(u\) and \(v\) component of this Mumford divisor.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(GF(Integer(1993)))
+>>> H = HyperellipticCurve(x**Integer(7) + Integer(3) * x + Integer(1))
+>>> J = H.jacobian(); J
+Jacobian of Hyperelliptic Curve over Finite Field of size 1993 defined by y^2 = x^7 + 3*x + 1
+>>> u, v = x**Integer(3) + Integer(1570)*x**Integer(2) + Integer(1930)*x + Integer(81), Integer(368)*x**Integer(2) + Integer(1478)*x + Integer(256)
+>>> P = J(u, v); P
+(x^3 + 1570*x^2 + 1930*x + 81, 368*x^2 + 1478*x + 256)
+>>> P.uv() == (u, v)
+True
+
+class sage.schemes.hyperelliptic_curves.jacobian_morphism.MumfordDivisorClassFieldInert(parent, u, v, check=True)
+Bases: MumfordDivisorClassField
+
+Create an element of the Jacobian of a ramified hyperelliptic curve.
+
+class sage.schemes.hyperelliptic_curves.jacobian_morphism.MumfordDivisorClassFieldRamified(parent, u, v, check=True)
+Bases: MumfordDivisorClassField
+
+Create an element of the Jacobian of a ramified hyperelliptic curve.
+
+class sage.schemes.hyperelliptic_curves.jacobian_morphism.MumfordDivisorClassFieldSplit(parent, u, v, n=0, check=True)
+Bases: MumfordDivisorClassField
+
+Create an element of the Jacobian of a split hyperelliptic curve.

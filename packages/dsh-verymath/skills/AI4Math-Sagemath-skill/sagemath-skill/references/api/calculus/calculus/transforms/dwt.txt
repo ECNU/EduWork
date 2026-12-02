@@ -1,0 +1,102 @@
+Discrete Wavelet Transform
+
+Wraps GSL's gsl_wavelet_transform_forward(), and gsl_wavelet_transform_inverse() and creates plot methods.
+
+AUTHOR:
+
+-
+Josh Kantor (2006-10-07) - initial version
+
+-
+David Joyner (2006-10-09) - minor changes to docstrings and examples.
+
+sage.calculus.transforms.dwt.DWT(n, wavelet_type, wavelet_k)
+alias of WaveletTransform().
+
+class sage.calculus.transforms.dwt.DiscreteWaveletTransform
+Bases: GSLDoubleArray
+
+Discrete wavelet transform class.
+
+backward_transform()
+
+forward_transform()
+
+plot(xmin=None, xmax=None, **args)
+
+sage.calculus.transforms.dwt.WaveletTransform(n, wavelet_type, wavelet_k)
+This function initializes an GSLDoubleArray of length n which can perform a discrete wavelet transform.
+
+INPUT:
+
+-
+n – a power of 2
+
+-
+T – the data in the GSLDoubleArray must be real
+
+-
+wavelet_type – the name of the type of wavelet, valid choices are:
+
+-
+'daubechies'
+
+-
+'daubechies_centered'
+
+-
+'haar'
+
+-
+'haar_centered'
+
+-
+'bspline'
+
+-
+'bspline_centered'
+
+For daubechies wavelets, wavelet_k specifies a daubechie wavelet with \(k/2\) vanishing moments. \(k = 4,6,...,20\) for \(k\) even are the only ones implemented.
+
+For Haar wavelets, wavelet_k must be 2.
+
+For bspline wavelets, wavelet_k of \(103,105,202,204,206,208,301, 305,307,309\) will give biorthogonal B-spline wavelets of order \((i,j)\) where wavelet_k is \(100*i+j\). The wavelet transform uses \(J = \log_2(n)\) levels.
+
+OUTPUT:
+
+An array of the form \((s_{-1,0}, d_{0,0}, d_{1,0}, d_{1,1}, d_{2,0}, \ldots, d_{J-1,2^{J-1}-1})\) for \(d_{j,k}\) the detail coefficients of level \(j\). The centered forms align the coefficients of the sub-bands on edges.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = WaveletTransform(Integer(128),'daubechies',Integer(4))
+>>> for i in range(Integer(1), Integer(11)):
+...     a[i] = Integer(1)
+...     a[Integer(128)-i] = Integer(1)
+>>> a.plot().show(ymin=Integer(0))                                                     # needs sage.plot
+>>> a.forward_transform()
+>>> a.plot().show()                                                           # needs sage.plot
+>>> a = WaveletTransform(Integer(128),'haar',Integer(2))
+>>> for i in range(Integer(1), Integer(11)): a[i] = Integer(1); a[Integer(128)-i] = Integer(1)
+>>> a.forward_transform()
+>>> a.plot().show(ymin=Integer(0))                                                     # needs sage.plot
+>>> a = WaveletTransform(Integer(128),'bspline_centered',Integer(103))
+>>> for i in range(Integer(1), Integer(11)): a[i] = Integer(1); a[Integer(100)+i] = Integer(1)
+>>> a.forward_transform()
+>>> a.plot().show(ymin=Integer(0))                                                     # needs sage.plot
+
+This example gives a simple example of wavelet compression:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> a = DWT(Integer(2048),'daubechies',Integer(6))
+>>> for i in range(Integer(2048)): a[i]=float(sin((i*Integer(5)/Integer(2048))**Integer(2)))
+>>> a.plot().show()                   # long time (7s on sage.math, 2011), needs sage.plot
+>>> a.forward_transform()
+>>> for i in range(Integer(1800)): a[Integer(2048)-i-Integer(1)] = Integer(0)
+>>> a.backward_transform()
+>>> a.plot().show()                   # long time (7s on sage.math, 2011), needs sage.plot
+
+sage.calculus.transforms.dwt.is2pow(n)

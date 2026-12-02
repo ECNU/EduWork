@@ -1,0 +1,166 @@
+Dense univariate polynomials over \(\RR\), implemented using MPFR
+
+class sage.rings.polynomial.polynomial_real_mpfr_dense.PolynomialRealDense
+Bases: Polynomial
+
+change_ring(R)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RR['x'], [-Integer(2), Integer(0), RealNumber('1.5')])
+>>> f.change_ring(QQ)
+3/2*x^2 - 2
+>>> f.change_ring(RealField(Integer(10)))
+1.5*x^2 - 2.0
+>>> f.change_ring(RealField(Integer(100)))
+1.5000000000000000000000000000*x^2 - 2.0000000000000000000000000000
+
+degree()
+Return the degree of the polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RR['x'], [Integer(1), Integer(2), Integer(3)]); f
+3.00000000000000*x^2 + 2.00000000000000*x + 1.00000000000000
+>>> f.degree()
+2
+
+integral()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RR['x'], [Integer(3), pi, Integer(1)])                          # needs sage.symbolic
+>>> f.integral()                                                          # needs sage.symbolic
+0.333333333333333*x^3 + 1.57079632679490*x^2 + 3.00000000000000*x
+
+list(copy=True)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RR['x'], [Integer(1), Integer(0), -Integer(2)]); f
+-2.00000000000000*x^2 + 1.00000000000000
+>>> f.list()
+[1.00000000000000, 0.000000000000000, -2.00000000000000]
+
+quo_rem(other)
+Return the quotient with remainder of self by other.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RR['x'], [-Integer(2), Integer(0), Integer(1)])
+>>> g = PolynomialRealDense(RR['x'], [Integer(5), Integer(1)])
+>>> q, r = f.quo_rem(g)
+>>> q
+x - 5.00000000000000
+>>> r
+23.0000000000000
+>>> q*g + r == f
+True
+>>> fg = f*g
+>>> fg.quo_rem(f)
+(x + 5.00000000000000, 0)
+>>> fg.quo_rem(g)
+(x^2 - 2.00000000000000, 0)
+
+>>> f = PolynomialRealDense(RR['x'], range(Integer(5)))
+>>> g = PolynomialRealDense(RR['x'], [pi,Integer(3000),Integer(4)])
+>>> q, r = f.quo_rem(g)
+>>> g*q + r == f
+True
+
+reverse(degree=None)
+Return reverse of the input polynomial thought as a polynomial of degree degree.
+
+If \(f\) is a degree-\(d\) polynomial, its reverse is \(x^d f(1/x)\).
+
+INPUT:
+
+-
+degree – None or an integer; if specified, truncate or zero pad the list of coefficients to this degree before reversing it
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> f = RR['x']([-Integer(3), pi, Integer(0), Integer(1)])
+>>> f.reverse()
+-3.00000000000000*x^3 + 3.14159265358979*x^2 + 1.00000000000000
+>>> f.reverse(Integer(2))
+-3.00000000000000*x^2 + 3.14159265358979*x
+>>> f.reverse(Integer(5))
+-3.00000000000000*x^5 + 3.14159265358979*x^4 + x^2
+
+shift(n)
+Return this polynomial multiplied by the power \(x^n\). If \(n\) is negative, terms below \(x^n\) will be discarded. Does not change this polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RR['x'], [Integer(1), Integer(2), Integer(3)]); f
+3.00000000000000*x^2 + 2.00000000000000*x + 1.00000000000000
+>>> f.shift(Integer(10))
+3.00000000000000*x^12 + 2.00000000000000*x^11 + x^10
+>>> f.shift(-Integer(1))
+3.00000000000000*x + 2.00000000000000
+>>> f.shift(-Integer(10))
+0
+
+truncate(n)
+Return the polynomial of degree \(< n\) which is equivalent to self modulo \(x^n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RealField(Integer(10))['x'], [Integer(1), Integer(2), Integer(4), Integer(8)])
+>>> f.truncate(Integer(3))
+4.0*x^2 + 2.0*x + 1.0
+>>> f.truncate(Integer(100))
+8.0*x^3 + 4.0*x^2 + 2.0*x + 1.0
+>>> f.truncate(Integer(1))
+1.0
+>>> f.truncate(Integer(0))
+0
+
+truncate_abs(bound)
+Truncate all high order coefficients below bound.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import PolynomialRealDense
+>>> f = PolynomialRealDense(RealField(Integer(10))['x'], [Integer(10)**-k for k in range(Integer(10))])
+>>> f
+1.0e-9*x^9 + 1.0e-8*x^8 + 1.0e-7*x^7 + 1.0e-6*x^6 + 0.000010*x^5
+ + 0.00010*x^4 + 0.0010*x^3 + 0.010*x^2 + 0.10*x + 1.0
+>>> f.truncate_abs(RealNumber('0.5e-6'))
+1.0e-6*x^6 + 0.000010*x^5 + 0.00010*x^4 + 0.0010*x^3 + 0.010*x^2 + 0.10*x + 1.0
+>>> f.truncate_abs(RealNumber('10.0'))
+0
+>>> f.truncate_abs(RealNumber('1e-100')) == f
+True
+
+sage.rings.polynomial.polynomial_real_mpfr_dense.make_PolynomialRealDense(parent, data)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.polynomial.polynomial_real_mpfr_dense import make_PolynomialRealDense
+>>> make_PolynomialRealDense(RR['x'], [Integer(1),Integer(2),Integer(3)])
+3.00000000000000*x^2 + 2.00000000000000*x + 1.00000000000000

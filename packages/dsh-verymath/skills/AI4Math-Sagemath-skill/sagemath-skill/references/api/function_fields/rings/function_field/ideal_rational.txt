@@ -1,0 +1,224 @@
+Ideals of function fields: rational
+
+class sage.rings.function_field.ideal_rational.FunctionFieldIdealInfinite_rational(ring, gen)
+Bases: FunctionFieldIdealInfinite
+
+Fractional ideal of the maximal order of rational function field.
+
+INPUT:
+
+-
+ring – infinite maximal order
+
+-
+gen – generator
+
+Note that the infinite maximal order is a principal ideal domain.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> Oinf = K.maximal_order_infinite()
+>>> Oinf.ideal(x)
+Ideal (x) of Maximal infinite order of Rational function field in x over Finite Field of size 2
+
+gen()
+Return the generator of this principal ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> Oinf = K.maximal_order_infinite()
+>>> I = Oinf.ideal((x+Integer(1))/(x**Integer(3)+x), (x**Integer(2)+Integer(1))/x**Integer(4))
+>>> I.gen()
+1/x^2
+
+gens()
+Return the generator of this principal ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> Oinf = K.maximal_order_infinite()
+>>> I = Oinf.ideal((x+Integer(1))/(x**Integer(3)+x), (x**Integer(2)+Integer(1))/x**Integer(4))
+>>> I.gens()
+(1/x^2,)
+
+gens_over_base()
+Return the generator of this ideal as a rank one module over the infinite maximal order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> Oinf = K.maximal_order_infinite()
+>>> I = Oinf.ideal((x+Integer(1))/(x**Integer(3)+x), (x**Integer(2)+Integer(1))/x**Integer(4))
+>>> I.gens_over_base()
+(1/x^2,)
+
+is_prime()
+Return True if this ideal is a prime ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(2)), names=('x',)); (x,) = K._first_ngens(1)
+>>> Oinf = K.maximal_order_infinite()
+>>> I = Oinf.ideal(x/(x**Integer(2) + Integer(1)))
+>>> I.is_prime()
+True
+
+valuation(ideal)
+Return the valuation of ideal at this prime ideal.
+
+INPUT:
+
+-
+ideal – fractional ideal
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(QQ, names=('x',)); (x,) = F._first_ngens(1)
+>>> O = F.maximal_order_infinite()
+>>> p = O.ideal(Integer(1)/x)
+>>> p.valuation(O.ideal(x/(x+Integer(1))))
+0
+>>> p.valuation(O.ideal(Integer(0)))
++Infinity
+
+class sage.rings.function_field.ideal_rational.FunctionFieldIdeal_rational(ring, gen)
+Bases: FunctionFieldIdeal
+
+Fractional ideals of the maximal order of a rational function field.
+
+INPUT:
+
+-
+ring – the maximal order of the rational function field
+
+-
+gen – generator of the ideal, an element of the function field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(Integer(1)/(x**Integer(2)+x)); I
+Ideal (1/(x^2 + x)) of Maximal order of Rational function field in x over Rational Field
+
+denominator()
+Return the denominator of this fractional ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(QQ, names=('x',)); (x,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(x/(x**Integer(2)+Integer(1)))
+>>> I.denominator()
+x^2 + 1
+
+gen()
+Return the unique generator of this ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(x**Integer(2) + x)
+>>> I.gen()
+x^2 + x
+
+gens()
+Return the tuple of the unique generator of this ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(x**Integer(2) + x)
+>>> I.gens()
+(x^2 + x,)
+
+gens_over_base()
+Return the generator of this ideal as a rank one module over the maximal order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(x**Integer(2) + x)
+>>> I.gens_over_base()
+(x^2 + x,)
+
+is_prime()
+Return True if this is a prime ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(x**Integer(3) + x**Integer(2))
+>>> [f.is_prime() for f,m in I.factor()]                                  # needs sage.libs.pari
+[True, True]
+
+module()
+Return the module, that is the ideal viewed as a module over the ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> O = K.maximal_order()
+>>> I = O.ideal(x**Integer(3) + x**Integer(2))
+>>> I.module()                                                                                            # needs sage.modules
+Free module of degree 1 and rank 1 over Maximal order of Rational
+function field in x over Rational Field
+Echelon basis matrix:
+[x^3 + x^2]
+>>> J = Integer(0)*I
+>>> J.module()                                                                                            # needs sage.modules
+Free module of degree 1 and rank 0 over Maximal order of Rational
+function field in x over Rational Field
+Echelon basis matrix:
+[]
+
+valuation(ideal)
+Return the valuation of the ideal at this prime ideal.
+
+INPUT:
+
+-
+ideal – fractional ideal
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = FunctionField(QQ, names=('x',)); (x,) = F._first_ngens(1)
+>>> O = F.maximal_order()
+>>> I = O.ideal(x**Integer(2)*(x**Integer(2)+x+Integer(1))**Integer(3))
+>>> [f.valuation(I) for f,_ in I.factor()]                                # needs sage.libs.pari
+[2, 3]

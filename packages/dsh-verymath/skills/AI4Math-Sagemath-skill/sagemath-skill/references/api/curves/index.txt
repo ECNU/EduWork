@@ -1,0 +1,48 @@
+Plane and Space Curves
+
+Sage enables computations with curves in affine and projective ambient spaces, curves over \(\CC\) as Riemann surfaces, and Jacobians of projective curves.
+
+Curves
+
+- Curve constructor
+- Base class of curves
+- Affine curves
+- Affine and Projective Plane Curve Arrangements
+- Projective curves
+- Weighted projective curves
+- Rational points of curves
+- Closed points of integral curves
+- Zariski-Van Kampen method implementation
+
+Plane conics
+
+- Plane conic constructor
+- Projective plane conics over a field
+- Projective plane conics over a number field
+- Projective plane conics over \(\QQ\)
+- Projective plane conics over finite fields
+- Projective plane conics over a rational function field
+
+Plane quartics
+
+- Quartic curve constructor
+- Plane quartic curves over a general ring
+
+Riemann surfaces
+
+- Riemann matrices and endomorphism rings of algebraic Riemann surfaces
+
+Jacobians
+
+- Jacobians of curves
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

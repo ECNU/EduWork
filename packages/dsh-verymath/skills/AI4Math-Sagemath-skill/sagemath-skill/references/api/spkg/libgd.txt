@@ -1,0 +1,82 @@
+libgd: Dynamic graphics generation tool
+
+Description
+
+GD is an open source code library for the dynamic creation of images by programmers. GD is written in C, and “wrappers” are available for Perl, PHP and other languages. GD creates PNG, JPEG, GIF, WebP, XPM, BMP images, among other formats. GD is commonly used to generate charts, graphics, thumbnails, and most anything else, on the fly. While not restricted to use on the web, the most common applications of GD involve website development.
+
+License
+
+-
+Custom (BSD-ish)
+
+Upstream Contact
+
+-
+https://libgd.github.io
+
+-
+Pierre Joye (http://blog.thepimp.net)
+
+-
+https://github.com/libgd/libgd
+
+Type
+
+standard
+
+Dependencies
+
+-
+libpng: Bitmap image support
+
+Version Information
+
+package-version.txt:
+
+2.3.3
+
+Equivalent System Packages
+
+Alpine
+$ apk add gd-dev
+
+Arch Linux
+$ sudo pacman -S gd
+
+conda-forge
+$ conda install libgd expat
+
+Debian/Ubuntu
+$ sudo apt-get install libgd-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install gd gd-devel
+
+FreeBSD
+$ sudo pkg install graphics/gd
+
+Gentoo Linux
+$ sudo emerge media-libs/gd
+
+Homebrew
+$ brew install gd
+
+MacPorts
+No package needed.
+
+Nixpkgs
+$ nix-env --install gd
+
+openSUSE
+$ sudo zypper install gd pkgconfig\(gdlib\)
+
+Slackware
+$ sudo slackpkg install gd fontconfig libXpm libX11 libxcb libXau \
+      libXdmcp
+
+Void Linux
+$ sudo xbps-install gd-devel
+
+See https://repology.org/project/gd/versions
+
+If the system package is installed, ./configure will check if it can be used.

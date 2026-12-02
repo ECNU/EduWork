@@ -1,0 +1,58 @@
+latte_int: Count lattice points, compute volumes, and integrate over convex polytopes
+
+Description
+
+LattE (Lattice point Enumeration) Integrale solves the problems of counting lattice points in and integration over convex polytopes.
+
+License
+
+GPLv2
+
+Upstream Contact
+
+Matthias Köppe, UC Davis, CA, USA
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+4ti2: Algebraic, geometric and combinatorial problems on linear spaces
+
+-
+cddlib: Double description method for polyhedral representation conversion
+
+-
+lidia: A library for computational number theory
+
+-
+ntl: A library for doing number theory
+
+Version Information
+
+package-version.txt:
+
+1.7.6
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S latte-integrale
+
+conda-forge
+$ conda install latte-integrale
+
+Fedora/Redhat/CentOS
+$ sudo dnf install latte-integrale
+
+openSUSE
+$ sudo zypper install latte
+
+See https://repology.org/project/latte-integrale/versions
+
+However, these system packages will not be used for building Sage because spkg-configure.m4 has not been written for this package; see Issue #27330 for more information.

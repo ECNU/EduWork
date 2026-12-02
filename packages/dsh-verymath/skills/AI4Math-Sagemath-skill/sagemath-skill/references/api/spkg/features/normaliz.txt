@@ -1,0 +1,16 @@
+Feature for testing the presence of pynormaliz
+
+class sage.features.normaliz.PyNormaliz(*args, **kwds)
+Bases: JoinFeature
+
+A Feature describing the presence of the Python package PyNormaliz.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.normaliz import PyNormaliz
+>>> PyNormaliz().is_present()                    # optional - pynormaliz
+FeatureTestResult('pynormaliz', True)
+
+sage.features.normaliz.all_features()

@@ -1,0 +1,190 @@
+Algebraic topological model for a cell complex
+
+This file contains two functions, algebraic_topological_model() and algebraic_topological_model_delta_complex(). The second works more generally: for all simplicial, cubical, and \(\Delta\)-complexes. The first only works for simplicial and cubical complexes, but it is faster in those cases.
+
+AUTHORS:
+
+-
+John H. Palmieri (2015-09)
+
+sage.homology.algebraic_topological_model.algebraic_topological_model(K, base_ring=None)
+Algebraic topological model for cell complex K with coefficients in the field base_ring.
+
+INPUT:
+
+-
+K – either a simplicial complex or a cubical complex
+
+-
+base_ring – coefficient ring; must be a field
+
+OUTPUT: a pair (phi,M) consisting of
+
+-
+chain contraction phi
+
+-
+chain complex \(M\)
+
+This construction appears in a paper by Pilarczyk and Réal [PR2015]. Given a cell complex \(K\) and a field \(F\), there is a chain complex \(C\) associated to \(K\) with coefficients in \(F\). The algebraic topological model for \(K\) is a chain complex \(M\) with trivial differential, along with chain maps \(\pi: C \to M\) and \(\iota: M \to C\) such that
+
+-
+\(\pi \iota = 1_M\), and
+
+-
+there is a chain homotopy \(\phi\) between \(1_C\) and \(\iota \pi\).
+
+In particular, \(\pi\) and \(\iota\) induce isomorphisms on homology, and since \(M\) has trivial differential, it is its own homology, and thus also the homology of \(C\). Thus \(\iota\) lifts homology classes to their cycle representatives.
+
+The chain homotopy \(\phi\) satisfies some additional properties, making it a chain contraction:
+
+-
+\(\phi \phi = 0\),
+
+-
+\(\pi \phi = 0\),
+
+-
+\(\phi \iota = 0\).
+
+Given an algebraic topological model for \(K\), it is then easy to compute cup products and cohomology operations on the cohomology of \(K\), as described in [GDR2003] and [PR2015].
+
+Implementation details: the cell complex \(K\) must have an n_cells() method from which we can extract a list of cells in each dimension. Combining the lists in increasing order of dimension then defines a filtration of the complex: a list of cells in which the boundary of each cell consists of cells earlier in the list. This is required by Pilarczyk and Réal’s algorithm. There must also be a chain_complex() method, to construct the chain complex \(C\) associated to this chain complex.
+
+In particular, this works for simplicial complexes and cubical complexes. It doesn’t work for \(\Delta\)-complexes, though: the list of their \(n\)-cells has the wrong format.
+
+Note that from the chain contraction phi, one can recover the chain maps \(\pi\) and \(\iota\) via phi.pi() and phi.iota(). Then one can recover \(C\) and \(M\) from, for example, phi.pi().domain() and phi.pi().codomain(), respectively.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.homology.algebraic_topological_model import algebraic_topological_model
+>>> RP2 = simplicial_complexes.RealProjectivePlane()
+>>> phi, M = algebraic_topological_model(RP2, GF(Integer(2)))
+>>> M.homology()
+{0: Vector space of dimension 1 over Finite Field of size 2,
+ 1: Vector space of dimension 1 over Finite Field of size 2,
+ 2: Vector space of dimension 1 over Finite Field of size 2}
+>>> T = cubical_complexes.Torus()
+>>> phi, M = algebraic_topological_model(T, QQ)
+>>> M.homology()
+{0: Vector space of dimension 1 over Rational Field,
+ 1: Vector space of dimension 2 over Rational Field,
+ 2: Vector space of dimension 1 over Rational Field}
+
+If you want to work with cohomology rather than homology, just dualize the outputs of this function:
+
+Python
+>>> from sage.all import *
+>>> M.dual().homology()
+{0: Vector space of dimension 1 over Rational Field,
+ 1: Vector space of dimension 2 over Rational Field,
+ 2: Vector space of dimension 1 over Rational Field}
+>>> M.dual().degree_of_differential()
+1
+>>> phi.dual()
+Chain homotopy between:
+  Chain complex endomorphism of
+    Chain complex with at most 3 nonzero terms over Rational Field
+  and Chain complex morphism:
+    From: Chain complex with at most 3 nonzero terms over Rational Field
+    To:   Chain complex with at most 3 nonzero terms over Rational Field
+
+In degree 0, the inclusion of the homology \(M\) into the chain complex \(C\) sends the homology generator to a single vertex:
+
+Python
+>>> from sage.all import *
+>>> K = simplicial_complexes.Simplex(Integer(2))
+>>> phi, M = algebraic_topological_model(K, QQ)
+>>> phi.iota().in_degree(Integer(0))
+[0]
+[0]
+[1]
+
+In cohomology, though, one needs the dual of every degree 0 cell to detect the degree 0 cohomology generator:
+
+Python
+>>> from sage.all import *
+>>> phi.dual().iota().in_degree(Integer(0))
+[1]
+[1]
+[1]
+
+sage.homology.algebraic_topological_model.algebraic_topological_model_delta_complex(K, base_ring=None)
+Algebraic topological model for cell complex K with coefficients in the field base_ring.
+
+This has the same basic functionality as algebraic_topological_model(), but it also works for \(\Delta\)-complexes. For simplicial and cubical complexes it is somewhat slower, though.
+
+INPUT:
+
+-
+K – a simplicial complex, a cubical complex, or a \(\Delta\)-complex
+
+-
+base_ring – coefficient ring; must be a field
+
+OUTPUT: a pair (phi,M) consisting of
+
+-
+chain contraction phi
+
+-
+chain complex \(M\)
+
+See algebraic_topological_model() for the main documentation. The difference in implementation between the two: this uses matrix and vector algebra. The other function does more of the computations “by hand” and uses cells (given as simplices or cubes) to index various dictionaries. Since the cells in \(\Delta\)-complexes are not as nice, the other function does not work for them, while this function relies almost entirely on the structure of the associated chain complex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.homology.algebraic_topological_model import algebraic_topological_model_delta_complex as AT_model
+>>> RP2 = simplicial_complexes.RealProjectivePlane()
+>>> phi, M = AT_model(RP2, GF(Integer(2)))
+>>> M.homology()
+{0: Vector space of dimension 1 over Finite Field of size 2,
+ 1: Vector space of dimension 1 over Finite Field of size 2,
+ 2: Vector space of dimension 1 over Finite Field of size 2}
+>>> T = delta_complexes.Torus()
+>>> phi, M = AT_model(T, QQ)
+>>> M.homology()
+{0: Vector space of dimension 1 over Rational Field,
+ 1: Vector space of dimension 2 over Rational Field,
+ 2: Vector space of dimension 1 over Rational Field}
+
+If you want to work with cohomology rather than homology, just dualize the outputs of this function:
+
+Python
+>>> from sage.all import *
+>>> M.dual().homology()
+{0: Vector space of dimension 1 over Rational Field,
+ 1: Vector space of dimension 2 over Rational Field,
+ 2: Vector space of dimension 1 over Rational Field}
+>>> M.dual().degree_of_differential()
+1
+>>> phi.dual()
+Chain homotopy between:
+  Chain complex endomorphism of Chain complex with at most 3 nonzero terms over Rational Field
+  and Chain complex morphism:
+    From: Chain complex with at most 3 nonzero terms over Rational Field
+    To:   Chain complex with at most 3 nonzero terms over Rational Field
+
+In degree 0, the inclusion of the homology \(M\) into the chain complex \(C\) sends the homology generator to a single vertex:
+
+Python
+>>> from sage.all import *
+>>> K = delta_complexes.Simplex(Integer(2))
+>>> phi, M = AT_model(K, QQ)
+>>> phi.iota().in_degree(Integer(0))
+[0]
+[0]
+[1]
+
+In cohomology, though, one needs the dual of every degree 0 cell to detect the degree 0 cohomology generator:
+
+Python
+>>> from sage.all import *
+>>> phi.dual().iota().in_degree(Integer(0))
+[1]
+[1]
+[1]

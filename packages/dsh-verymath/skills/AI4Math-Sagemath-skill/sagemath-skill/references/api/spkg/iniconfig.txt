@@ -1,0 +1,52 @@
+iniconfig: Brain-dead simple config-ini parsing
+
+Description
+
+Brain-dead simple config-ini parsing
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/iniconfig/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+2.3.0
+
+version_requirements.txt:
+
+iniconfig
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-iniconfig
+
+Debian/Ubuntu
+$ sudo apt-get install python3-iniconfig
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-iniconfig
+
+Gentoo Linux
+$ sudo emerge dev-python/iniconfig
+
+Void Linux
+$ sudo xbps-install python3-iniconfig
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

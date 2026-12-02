@@ -1,0 +1,66 @@
+brial: Boolean Ring Algebra implementation using binary decision diagrams
+
+Description
+
+BRiAl (“Boolean Ring Algebra”) is the successor to PolyBoRi.
+
+The core of PolyBoRi is a C++ library, which provides high-level data types for Boolean polynomials and monomials, exponent vectors, as well as for the underlying polynomial rings and subsets of the powerset of the Boolean variables. As a unique approach, binary decision diagrams are used as internal storage type for polynomial structures. On top of this C++-library we provide a Python interface. This allows parsing of complex polynomial systems, as well as sophisticated and extendable strategies for Gröbner base computation. PolyBoRi features a powerful reference implementation for Gröbner basis computation.
+
+License
+
+GPL version 2 or later
+
+Upstream Contact
+
+https://github.com/BRiAl/BRiAl
+
+Type
+
+standard
+
+Dependencies
+
+-
+libpng: Bitmap image support
+
+-
+m4ri: fast arithmetic with dense matrices over GF(2)
+
+Version Information
+
+package-version.txt:
+
+1.2.15
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S brial
+
+conda-forge
+$ conda install brial
+
+Debian/Ubuntu
+$ sudo apt-get install libbrial-dev libbrial-groebner-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install brial brial-devel
+
+FreeBSD
+$ sudo pkg install math/brial
+
+Gentoo Linux
+$ sudo emerge sci-libs/brial
+
+Nixpkgs
+$ nix-env --install brial
+
+openSUSE
+$ sudo zypper install brial-devel
+
+Void Linux
+$ sudo xbps-install brial-devel
+
+See https://repology.org/project/brial/versions
+
+If the system package is installed, ./configure will check if it can be used.
