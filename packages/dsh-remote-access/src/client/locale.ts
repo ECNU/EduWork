@@ -39,6 +39,8 @@ const zh = {
   pairedAt: '配对于 {time}', lastSeen: '最近连接 {time}', deviceOnline: '在线', remove: '移除',
   settingsViewOnly: '仅可查看，请在电脑上修改',
   newline: '换行', newlineTitle: '插入换行',
+  enterSend: 'Enter 发送', enterSendTitle: '当前 Enter 发送，点击切换为 Enter 换行（Ctrl/Cmd+Enter 发送）',
+  enterNewline: 'Enter 换行', enterNewlineTitle: '当前 Enter 换行（Ctrl/Cmd+Enter 发送），点击切换为 Enter 发送',
 }
 
 const en: typeof zh = {
@@ -80,6 +82,8 @@ const en: typeof zh = {
   pairedAt: 'Paired {time}', lastSeen: 'Last connected {time}', deviceOnline: 'Online', remove: 'Remove',
   settingsViewOnly: 'View only. Change settings on the computer.',
   newline: 'New line', newlineTitle: 'Insert a new line',
+  enterSend: 'Enter sends', enterSendTitle: 'Enter sends messages; click to switch to Enter inserts a new line (Ctrl/Cmd+Enter sends)',
+  enterNewline: 'Enter newline', enterNewlineTitle: 'Enter inserts a new line (Ctrl/Cmd+Enter sends); click to switch to Enter sends',
 }
 
 export type Key = keyof typeof zh

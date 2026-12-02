@@ -3,13 +3,18 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import vm from 'node:vm'
 import {
+  REMOTE_ENTER_MODE_KEY,
   createComposerRegistry,
+  createEnterModeStore,
   insertComposerLineBreak,
   insertNewline,
   installRemoteComposerGuard,
   isComposerFrozen,
+  readRemoteEnterMode,
+  writeRemoteEnterMode,
   type ComposerInputActions,
   type ComposerInsertionSpan,
+  type RemoteEnterMode,
 } from '../../src/client/composer-guard.ts'
 import { dictionaries } from '../../src/client/locale.ts'
 
@@ -47,9 +52,10 @@ interface StubEditor {
   closest(selector: string): StubEditor | null
   hasAttribute(name: string): boolean
   contains(node: unknown): boolean
+  dispatchEvent?(event: Event): boolean
 }
 
-function createStubComposer(inComposer = true) {
+function createStubComposer(inComposer = true, dispatchEvent?: (event: Event) => boolean) {
   const editor: StubEditor = {
     closest(selector: string) {
       if (selector.includes('[contenteditable="true"]')) return editor
@@ -58,6 +64,7 @@ function createStubComposer(inComposer = true) {
     },
     hasAttribute: (name: string) => inComposer && (name === 'data-phase' || name === 'data-composer-input'),
     contains: (node: unknown) => node === editor,
+    ...(dispatchEvent !== undefined ? { dispatchEvent } : {}),
   }
   const container = {
     contains: (node: unknown) => node === editor,
@@ -182,14 +189,15 @@ test('insertNewline inserts at caret, replaces selections, and rejects invalid o
   }
 })
 
-test('remote composer guard blocks IME composition Enter without preventing default and permits post-composition Enter', () => {
+test('remote composer guard blocks IME composition Enter (including Process/Unidentified and 50ms post-composition grace) and clears stuck Shift', () => {
+  let clock = 1000
   const docBus = createEventBus()
   const winBus = createEventBus()
   const registry = createComposerRegistry()
   const { editor, container } = createStubComposer(true)
   const model = createDraftModel('你好', 2)
   registry.register({ getContainer: () => container, actions: model.actions, isFrozen: model.isFrozen })
-  const dispose = installRemoteComposerGuard(docBus.target, winBus.target, registry)
+  const dispose = installRemoteComposerGuard(docBus.target, winBus.target, registry, () => clock)
 
   const imeIsComposing = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13, isComposing: true })
   assert.equal(imeIsComposing.propagationStopped, true)
@@ -199,35 +207,68 @@ test('remote composer guard blocks IME composition Enter without preventing defa
   assert.equal(ime229.propagationStopped, true)
   assert.equal(ime229.defaultPrevented, false)
 
-  const imeProcess = docBus.emit('keydown', { target: editor, key: 'Process', code: 'Enter', keyCode: 229, isComposing: true })
-  assert.equal(imeProcess.propagationStopped, true)
-  assert.equal(imeProcess.defaultPrevented, false)
+  // Guard 1 catches Process / Unidentified Enter even when keyCode === 13 and isComposing === false.
+  const imeProcess13 = docBus.emit('keydown', { target: editor, key: 'Process', code: 'Enter', keyCode: 13, isComposing: false })
+  assert.equal(imeProcess13.propagationStopped, true)
+  assert.equal(imeProcess13.defaultPrevented, false)
 
+  const imeUnidentified13 = docBus.emit('keydown', { target: editor, key: 'Unidentified', code: 'Enter', keyCode: 13, isComposing: false })
+  assert.equal(imeUnidentified13.propagationStopped, true)
+  assert.equal(imeUnidentified13.defaultPrevented, false)
+
+  // Single-tap Shift toggles CJK IME without delivering keyup; compositionstart/end must clear shiftHeld!
+  docBus.emit('keydown', { target: editor, key: 'Shift', code: 'ShiftLeft', keyCode: 16 })
   docBus.emit('compositionstart', { target: editor })
   const duringComposition = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13 })
   assert.equal(duringComposition.propagationStopped, true)
   assert.equal(duringComposition.defaultPrevented, false)
 
   docBus.emit('compositionend', { target: editor })
+  // Trailing Enter inside 50ms WebKit/HarmonyOS grace window after compositionend is blocked from submitting.
+  clock += 20
+  const graceEnter = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13 })
+  assert.equal(graceEnter.propagationStopped, true)
+  assert.equal(graceEnter.defaultPrevented, true)
+  assert.equal(model.draft, '你好')
+
+  // After grace window expires, plain Enter submits cleanly (and Shift is NOT stuck!).
+  clock += 40
   const plainEnter = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13 })
   assert.equal(plainEnter.propagationStopped, false)
   assert.equal(plainEnter.defaultPrevented, false)
   assert.equal(model.draft, '你好')
+
+  // Stale Shift keydown with no keyup expires via TTL (~2.5s) and never gets permanently stuck.
+  clock += 100
+  docBus.emit('keydown', { target: editor, key: 'Shift', code: 'ShiftLeft', keyCode: 16 })
+  clock += 2600
+  const afterTtlEnter = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13 })
+  assert.equal(afterTtlEnter.defaultPrevented, false)
+  assert.equal(afterTtlEnter.propagationStopped, false)
+
+  // Non-Shift character keydown (getModifierState('Shift') === false) immediately clears Shift.
+  clock += 100
+  docBus.emit('keydown', { target: editor, key: 'Shift', code: 'ShiftLeft', keyCode: 16 })
+  docBus.emit('keydown', { target: editor, key: 'a', code: 'KeyA', keyCode: 65, shiftKey: false })
+  const afterLetterEnter = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13 })
+  assert.equal(afterLetterEnter.defaultPrevented, false)
+  assert.equal(afterLetterEnter.propagationStopped, false)
 
   dispose()
   assert.equal(docBus.listenerCount(), 0)
   assert.equal(winBus.listenerCount(), 0)
 })
 
-test('remote composer guard converts secondary Shift+Enter and beforeinput line breaks into single newlines without submitting', () => {
+test('remote composer guard converts secondary Shift+Enter, DOM shifted insertParagraph, and Enter-newline mode cleanly', () => {
   let clock = 1000
+  let enterMode: RemoteEnterMode = 'send'
   const docBus = createEventBus()
   const winBus = createEventBus()
   const registry = createComposerRegistry()
   const { editor, container } = createStubComposer(true)
   const model = createDraftModel('abcdef', 3)
   registry.register({ getContainer: () => container, actions: model.actions, isFrozen: model.isFrozen })
-  const dispose = installRemoteComposerGuard(docBus.target, winBus.target, registry, () => clock)
+  const dispose = installRemoteComposerGuard(docBus.target, winBus.target, registry, () => clock, undefined, () => enterMode)
 
   // Case 1: HarmonyOS/tablet external keyboard drops shiftKey while getModifierState('Shift') is true.
   const modStateEnter = docBus.emit('keydown', {
@@ -279,7 +320,24 @@ test('remote composer guard converts secondary Shift+Enter and beforeinput line 
   assert.equal(trailingEnter.defaultPrevented, true)
   assert.equal(trailingEnter.propagationStopped, true)
 
-  // Case 5: blur/visibilitychange resets held Shift so it never sticks across tab switches.
+  // Case 5: Persistent Enter-newline mode turns plain Enter into a newline while keeping Ctrl/Cmd+Enter submitting!
+  clock += 200
+  enterMode = 'newline'
+  const enterAsNewline = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13 })
+  assert.equal(enterAsNewline.defaultPrevented, true)
+  assert.equal(enterAsNewline.propagationStopped, true)
+  assert.equal(model.draft, 'abc\n\n\n\n\ndef')
+
+  clock += 200
+  const ctrlEnterInNewlineMode = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13, ctrlKey: true })
+  assert.equal(ctrlEnterInNewlineMode.defaultPrevented, false)
+  assert.equal(ctrlEnterInNewlineMode.propagationStopped, false)
+  const metaEnterInNewlineMode = docBus.emit('keydown', { target: editor, key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true })
+  assert.equal(metaEnterInNewlineMode.defaultPrevented, false)
+  assert.equal(metaEnterInNewlineMode.propagationStopped, false)
+  enterMode = 'send'
+
+  // Case 6: blur/visibilitychange resets held Shift so it never sticks across tab switches.
   clock += 200
   docBus.emit('keydown', { target: editor, key: 'Shift', code: 'ShiftLeft', keyCode: 16 })
   winBus.emit('blur')
@@ -287,7 +345,7 @@ test('remote composer guard converts secondary Shift+Enter and beforeinput line 
   assert.equal(afterBlurEnter.defaultPrevented, false)
   assert.equal(afterBlurEnter.propagationStopped, false)
 
-  // Case 6: Non-composer targets are untouched, and Ctrl/Meta/Alt+Enter are untouched.
+  // Case 7: Non-composer targets are untouched, and Ctrl/Meta/Alt+Enter are untouched.
   const other = createStubComposer(false)
   docBus.emit('keydown', { target: other.editor, key: 'Shift', code: 'ShiftLeft', keyCode: 16 })
   const nonComposerEnter = docBus.emit('keydown', { target: other.editor, key: 'Enter', code: 'Enter', keyCode: 13 })
@@ -298,6 +356,76 @@ test('remote composer guard converts secondary Shift+Enter and beforeinput line 
   assert.equal(ctrlEnter.propagationStopped, false)
 
   dispose()
+
+  // Case 8: Shifted `insertParagraph` in a real DOM editor (with dispatchEvent) is intercepted and converted to `insertLineBreak`.
+  const origInputEvent = Reflect.get(globalThis, 'InputEvent')
+  class FakeInputEvent {
+    readonly type: string
+    readonly inputType: string
+    defaultPrevented = false
+    constructor(type: string, init?: { inputType?: string }) {
+      this.type = type
+      this.inputType = init?.inputType ?? ''
+    }
+    preventDefault() { this.defaultPrevented = true }
+  }
+  try {
+    Reflect.set(globalThis, 'InputEvent', FakeInputEvent)
+    const dispatched: string[] = []
+    const domBus = createEventBus()
+    const domWin = createEventBus()
+    const domReg = createComposerRegistry()
+    const domComp = createStubComposer(true, (ev: Event) => {
+      dispatched.push((ev as unknown as FakeInputEvent).inputType)
+      ev.preventDefault()
+      return false
+    })
+    const domModel = createDraftModel('xy', 1)
+    domReg.register({ getContainer: () => domComp.container, actions: domModel.actions, isFrozen: domModel.isFrozen })
+    const domDispose = installRemoteComposerGuard(domBus.target, domWin.target, domReg, () => clock)
+    clock += 200
+    domBus.emit('keydown', { target: domComp.editor, key: 'Shift', code: 'ShiftLeft', keyCode: 16 })
+    const paraResult = domBus.emit('beforeinput', { target: domComp.editor, inputType: 'insertParagraph' })
+    assert.equal(paraResult.defaultPrevented, true)
+    assert.equal(paraResult.propagationStopped, true)
+    assert.deepEqual(dispatched, ['insertLineBreak'])
+    domDispose()
+  } finally {
+    if (origInputEvent === undefined) Reflect.deleteProperty(globalThis, 'InputEvent')
+    else Reflect.set(globalThis, 'InputEvent', origInputEvent)
+  }
+})
+
+test('remote enter mode store persists safely to storage and notifies subscribers', () => {
+  const mem = new Map<string, string>()
+  const storage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => { mem.set(k, v) },
+  }
+  assert.equal(readRemoteEnterMode(storage), 'send')
+  writeRemoteEnterMode('newline', storage)
+  assert.equal(mem.get(REMOTE_ENTER_MODE_KEY), 'newline')
+  assert.equal(readRemoteEnterMode(storage), 'newline')
+
+  const store = createEnterModeStore(storage)
+  assert.equal(store.get(), 'newline')
+  const seen: RemoteEnterMode[] = []
+  const unsub = store.subscribe(m => seen.push(m))
+  assert.equal(store.toggle(), 'send')
+  assert.equal(store.toggle(), 'newline')
+  unsub()
+  assert.equal(store.toggle(), 'send')
+  assert.deepEqual(seen, ['send', 'newline'])
+
+  // Broken storage (private mode / SecurityError) falls back cleanly without throwing.
+  const brokenStorage = {
+    getItem() { throw new Error('blocked') },
+    setItem() { throw new Error('blocked') },
+  }
+  assert.equal(readRemoteEnterMode(brokenStorage), 'send')
+  const fallbackStore = createEnterModeStore(brokenStorage)
+  assert.equal(fallbackStore.toggle(), 'newline')
+  assert.equal(fallbackStore.get(), 'newline')
 })
 
 test('remote composer guard isolates multiple composers and respects frozen phase', () => {
@@ -324,12 +452,13 @@ test('remote composer guard isolates multiple composers and respects frozen phas
   dispose()
 })
 
-test('built client bundle registers newline slot only in remote mode and leaves desktop untouched', async () => {
+test('built client bundle registers newline & Enter-mode controls only in remote mode and leaves desktop untouched', async () => {
   const bundle = await readFile(new URL('../../lib/client.js', import.meta.url), 'utf8')
   const loadClient = (isRemote: boolean) => {
     let factory: ((req: (id: string) => unknown) => { apply(ctx: unknown): Promise<unknown> }) | undefined
     const docBus = createEventBus()
     const winBus = createEventBus()
+    const storageMap = new Map<string, string>()
     const styles: { textContent: string; removed: boolean; remove(): void }[] = []
     const documentStub = {
       documentElement: { hasAttribute: (name: string) => isRemote && name === 'data-eduwork-remote' },
@@ -352,13 +481,22 @@ test('built client bundle registers newline slot only in remote mode and leaves 
         load: (entry: { factory: typeof factory }) => { factory = entry.factory },
       },
     }
-    vm.runInNewContext(bundle, { window: windowStub, document: documentStub })
+    const localStorageStub = {
+      getItem: (k: string) => storageMap.get(k) ?? null,
+      setItem: (k: string, v: string) => { storageMap.set(k, v) },
+    }
+    vm.runInNewContext(bundle, {
+      window: windowStub,
+      document: documentStub,
+      localStorage: localStorageStub,
+      queueMicrotask,
+    })
     assert.ok(factory !== undefined)
     const jsx = (type: unknown, props: Record<string, unknown>) => ({ type, props })
     const React = {
       useEffect: () => {},
       useRef: <T,>(initial: T) => ({ current: initial }),
-      useState: <T,>(initial: T) => [initial, () => {}],
+      useState: <T,>(initial: T | (() => T)) => [typeof initial === 'function' ? (initial as () => T)() : initial, () => {}],
       useCallback: <T,>(fn: T) => fn,
       useMemo: <T,>(fn: () => T) => fn(),
       useId: () => 'id',
@@ -369,7 +507,7 @@ test('built client bundle registers newline slot only in remote mode and leaves 
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: Symbol('Fragment') }
       throw new Error(`unexpected require: ${id}`)
     })
-    return { plugin, docBus, winBus, styles }
+    return { plugin, docBus, winBus, styles, storageMap }
   }
 
   // Desktop mode (no data-eduwork-remote): mounts host settings, never touches composer slot or keyboard guard.
@@ -393,7 +531,8 @@ test('built client bundle registers newline slot only in remote mode and leaves 
 
   // Remote mode (data-eduwork-remote): registers settings.action + conversation.input.left + keyboard guard.
   const remote = loadClient(true)
-  const registered: { spec: Record<string, unknown>; component: (props: Record<string, unknown>) => { props: Record<string, unknown> } | null }[] = []
+  type VNode = { type: unknown; props: Record<string, unknown> }
+  const registered: { spec: Record<string, unknown>; component: (props: Record<string, unknown>) => VNode | null }[] = []
   const disposers: (() => void)[] = []
   await remote.plugin.apply({
     effect: (fn: () => () => void) => { disposers.push(fn()) },
@@ -405,7 +544,7 @@ test('built client bundle registers newline slot only in remote mode and leaves 
     inject: () => {},
     slots: {
       inject: (_name: string, fn: () => () => void) => { disposers.push(fn()) },
-      register: (spec: Record<string, unknown>, component: (props: Record<string, unknown>) => { props: Record<string, unknown> } | null) => {
+      register: (spec: Record<string, unknown>, component: (props: Record<string, unknown>) => VNode | null) => {
         registered.push({ spec, component })
         return () => {}
       },
@@ -414,6 +553,9 @@ test('built client bundle registers newline slot only in remote mode and leaves 
   assert.deepEqual(registered.map(r => r.spec.name), ['settings.action', 'conversation.input.left'])
   assert.equal(registered[1]!.spec.id, 'remote-access.newline')
   assert.ok(remote.styles[0]!.textContent.includes('.eduwork-remote-newline'))
+  assert.ok(remote.styles[0]!.textContent.includes('pointer: coarse'))
+  assert.ok(remote.styles[0]!.textContent.includes('min-height: 36px'))
+  assert.ok(remote.styles[0]!.textContent.includes('.eduwork-remote-newline-label'))
   assert.ok(remote.docBus.listenerCount() > 0)
 
   const newlineSlot = registered[1]!
@@ -421,20 +563,36 @@ test('built client bundle registers newline slot only in remote mode and leaves 
   const model = createDraftModel('第一行第二行', 3)
   const tree = newlineSlot.component({ ...injected, inputActions: model.actions, useInput: (sel: (s: { phase: string }) => string) => sel({ phase: 'plain' }) })
   assert.ok(tree !== null)
-  assert.equal(tree.props['aria-label'], dictionaries.zh.newlineTitle)
-  assert.equal(tree.props.disabled, false)
+  const [newlineBtn, modeBtn] = tree.props.children as [VNode, VNode]
+  assert.equal(newlineBtn.props['aria-label'], dictionaries.zh.newlineTitle)
+  assert.equal(newlineBtn.props.disabled, false)
   let mouseDownPrevented = false
-  ;(tree.props.onMouseDown as (ev: { preventDefault(): void }) => void)({ preventDefault() { mouseDownPrevented = true } })
+  let pointerDownPrevented = false
+  ;(newlineBtn.props.onMouseDown as (ev: { preventDefault(): void }) => void)({ preventDefault() { mouseDownPrevented = true } })
+  ;(newlineBtn.props.onPointerDown as (ev: { preventDefault(): void }) => void)({ preventDefault() { pointerDownPrevented = true } })
   assert.equal(mouseDownPrevented, true)
-  ;(tree.props.onClick as () => void)()
+  assert.equal(pointerDownPrevented, true)
+  ;(newlineBtn.props.onClick as () => void)()
   assert.equal(model.draft, '第一行\n第二行')
   assert.equal(model.caret, 4)
 
-  // Missing inputActions hides button cleanly.
+  // Enter-mode toggle button starts in 'send', toggles to 'newline', persists to localStorage.
+  assert.equal(modeBtn.props['data-eduwork-remote-enter-mode'], 'send')
+  assert.equal(modeBtn.props['aria-pressed'], false)
+  ;(modeBtn.props.onClick as () => void)()
+  assert.equal(remote.storageMap.get(REMOTE_ENTER_MODE_KEY), 'newline')
+  const updatedTree = newlineSlot.component({ ...injected, inputActions: model.actions, useInput: (sel: (s: { phase: string }) => string) => sel({ phase: 'plain' }) })
+  const [, updatedModeBtn] = updatedTree!.props.children as [VNode, VNode]
+  assert.equal(updatedModeBtn.props['data-eduwork-remote-enter-mode'], 'newline')
+  assert.equal(updatedModeBtn.props['aria-pressed'], true)
+
+  // Missing inputActions hides controls cleanly.
   assert.equal(newlineSlot.component({ ...injected, inputActions: undefined }), null)
-  // Frozen phase disables button.
+  // Frozen phase disables both controls.
   const frozenTree = newlineSlot.component({ ...injected, inputActions: model.actions, useInput: (sel: (s: { phase: string }) => string) => sel({ phase: 'sending' }) })
-  assert.equal(frozenTree!.props.disabled, true)
+  const [frozenNewline, frozenMode] = frozenTree!.props.children as [VNode, VNode]
+  assert.equal(frozenNewline.props.disabled, true)
+  assert.equal(frozenMode.props.disabled, true)
   // English locale labels match en dictionary.
   const enTree = newlineSlot.component({
     ...injected,
@@ -442,7 +600,9 @@ test('built client bundle registers newline slot only in remote mode and leaves 
     inputActions: model.actions,
     useInput: (sel: (s: { phase: string }) => string) => sel({ phase: 'plain' }),
   })
-  assert.equal(enTree!.props['aria-label'], 'Insert a new line')
+  const [enNewline, enMode] = enTree!.props.children as [VNode, VNode]
+  assert.equal(enNewline.props['aria-label'], 'Insert a new line')
+  assert.equal(enMode.props.children, 'Enter newline')
 
   for (const dispose of disposers) dispose()
   assert.equal(remote.styles[0]!.removed, true)

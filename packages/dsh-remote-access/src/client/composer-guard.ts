@@ -1,6 +1,6 @@
 /**
- * Pure composer insertion and remote keyboard/beforeinput guards for
- * `data-eduwork-remote` sessions. Kept free of JSX so Node can test it
+ * Pure composer insertion, Enter-mode persistence, and remote keyboard/beforeinput
+ * guards for `data-eduwork-remote` sessions. Kept free of JSX so Node can test it
  * directly without a transpiler while `device.tsx` mounts the React slot UI.
  */
 
@@ -30,12 +30,37 @@ export interface ComposerRegistry {
   forEditor(editor: HTMLElement): ComposerRegistryEntry | undefined
 }
 
+export type RemoteEnterMode = 'send' | 'newline'
+
+export interface EnterModeStorage {
+  getItem?(key: string): string | null
+  setItem?(key: string, value: string): void
+}
+
+export interface EnterModeStore {
+  get(): RemoteEnterMode
+  set(mode: RemoteEnterMode): void
+  toggle(): RemoteEnterMode
+  subscribe(listener: (mode: RemoteEnterMode) => void): () => void
+}
+
+export const REMOTE_ENTER_MODE_KEY = 'eduwork.remote.enterMode'
+
 const FROZEN_PHASES = new Set(['adjudicating', 'submitting', 'sending'])
 const LINE_BREAK_DEDUPE_MS = 50
+const COMPOSITION_END_GRACE_MS = 50
+const SHIFT_HELD_TTL_MS = 2500
 export const COMPOSER_SELECTOR = '[data-composer-input], [data-input-scroll] [contenteditable="true"], [contenteditable="true"][data-phase]'
 
 export const composerCss = `
-.eduwork-remote-newline {
+.eduwork-remote-composer-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.eduwork-remote-newline,
+.eduwork-remote-enter-mode {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -53,30 +78,115 @@ export const composerCss = `
   white-space: nowrap;
   cursor: pointer;
   flex: none;
+  touch-action: manipulation;
+}
+.eduwork-remote-enter-mode[aria-pressed="true"] {
+  border-color: var(--dsw-alias-state-business-primary, #9f2636);
+  background: var(--dsw-alias-interactive-bg-active, rgba(159, 38, 54, .08));
+  color: var(--dsw-alias-state-business-primary, #9f2636);
 }
 @media (hover: hover) {
-  .eduwork-remote-newline:hover:not(:disabled) {
+  .eduwork-remote-newline:hover:not(:disabled),
+  .eduwork-remote-enter-mode:hover:not(:disabled) {
     background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, .05));
     color: var(--dsw-alias-label-primary, #191919);
   }
+  .eduwork-remote-enter-mode[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-active, rgba(159, 38, 54, .12));
+    color: var(--dsw-alias-state-business-primary, #9f2636);
+  }
 }
-.eduwork-remote-newline:focus-visible {
+.eduwork-remote-newline:focus-visible,
+.eduwork-remote-enter-mode:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary, #9f2636);
   outline-offset: 1px;
 }
-.eduwork-remote-newline:disabled {
+.eduwork-remote-newline:disabled,
+.eduwork-remote-enter-mode:disabled {
   opacity: .5;
   cursor: default;
 }
+@media (pointer: coarse) {
+  .eduwork-remote-newline,
+  .eduwork-remote-enter-mode {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+  }
+}
 @media (max-width: 420px) {
+  .eduwork-remote-composer-controls {
+    gap: 4px;
+  }
   .eduwork-remote-newline {
     min-width: 28px;
     padding: 0 6px;
+  }
+  .eduwork-remote-newline-label {
+    display: none;
+  }
+  .eduwork-remote-enter-mode {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 420px) and (pointer: coarse) {
+  .eduwork-remote-newline {
+    min-width: 36px;
+    padding: 0 8px;
   }
 }`
 
 export function isComposerFrozen(phase: string | undefined): boolean {
   return phase !== undefined && FROZEN_PHASES.has(phase)
+}
+
+function defaultStorage(): EnterModeStorage | undefined {
+  try {
+    return typeof localStorage === 'undefined' ? undefined : localStorage
+  } catch {
+    return undefined
+  }
+}
+
+export function readRemoteEnterMode(storage: EnterModeStorage | undefined = defaultStorage()): RemoteEnterMode {
+  try {
+    return storage?.getItem?.(REMOTE_ENTER_MODE_KEY) === 'newline' ? 'newline' : 'send'
+  } catch {
+    return 'send'
+  }
+}
+
+export function writeRemoteEnterMode(mode: RemoteEnterMode, storage: EnterModeStorage | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem?.(REMOTE_ENTER_MODE_KEY, mode)
+  } catch {
+    // Private browsing or blocked storage: keep in-memory setting for the session.
+  }
+}
+
+export function createEnterModeStore(storage: EnterModeStorage | undefined = defaultStorage()): EnterModeStore {
+  let mode: RemoteEnterMode = readRemoteEnterMode(storage)
+  const listeners = new Set<(next: RemoteEnterMode) => void>()
+  const set = (next: RemoteEnterMode): void => {
+    if (next === mode) return
+    mode = next
+    writeRemoteEnterMode(mode, storage)
+    for (const listener of listeners) listener(mode)
+  }
+  return {
+    get: () => mode,
+    set,
+    toggle: () => {
+      const next: RemoteEnterMode = mode === 'newline' ? 'send' : 'newline'
+      set(next)
+      return next
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
 }
 
 /**
@@ -228,14 +338,31 @@ export function installRemoteComposerGuard(
   registry: ComposerRegistry,
   now: () => number = () => Date.now(),
   syntheticEvents: WeakSet<Event> = new WeakSet<Event>(),
+  getEnterMode: () => RemoteEnterMode = () => 'send',
 ): () => void {
   let shiftHeld = false
+  let shiftHeldAt = -Infinity
   let composing = false
+  let lastCompositionEndAt = -Infinity
   let lastHandledShiftEnterAt = -Infinity
   let lastLineBreakBeforeInputAt = -Infinity
 
-  const resetState = (): void => {
+  const clearShiftHeld = (): void => {
     shiftHeld = false
+    shiftHeldAt = -Infinity
+  }
+
+  const isShiftHeldFresh = (): boolean => {
+    if (!shiftHeld) return false
+    if (now() - shiftHeldAt > SHIFT_HELD_TTL_MS) {
+      clearShiftHeld()
+      return false
+    }
+    return true
+  }
+
+  const resetState = (): void => {
+    clearShiftHeld()
     composing = false
   }
 
@@ -244,16 +371,40 @@ export function installRemoteComposerGuard(
   }
 
   const onCompositionStart: EventListener = event => {
-    if (findComposerEditor(event.target, registry) !== null) composing = true
+    if (findComposerEditor(event.target, registry) !== null) {
+      composing = true
+      // Single-tap Shift often toggles CJK IME without delivering keyup; never leave it stuck.
+      clearShiftHeld()
+    }
   }
 
   const onCompositionEnd: EventListener = () => {
     composing = false
+    clearShiftHeld()
+    lastCompositionEndAt = now()
   }
 
   const onKeyUp: EventListener = event => {
     const keyEvent = event as KeyboardEvent
-    if (isShiftKey(keyEvent)) shiftHeld = false
+    if (isShiftKey(keyEvent)) clearShiftHeld()
+  }
+
+  const insertLineBreakForKey = (editor: HTMLElement, code: string): void => {
+    lastHandledShiftEnterAt = now()
+    const entry = registry.forEditor(editor)
+    if (entry !== undefined) {
+      if (!entry.isFrozen()) insertComposerLineBreak(editor, entry.actions, syntheticEvents)
+    } else if (!insertComposerLineBreak(editor, undefined, syntheticEvents) && typeof KeyboardEvent === 'function') {
+      const synthetic = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: code || 'Enter',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+      syntheticEvents.add(synthetic)
+      editor.dispatchEvent(synthetic)
+    }
   }
 
   const onKeyDown: EventListener = event => {
@@ -262,10 +413,18 @@ export function installRemoteComposerGuard(
 
     if (isShiftKey(keyEvent)) {
       shiftHeld = true
+      shiftHeldAt = now()
       return
     }
-    if (!isEnterKey(keyEvent) && !isImePendingKey(keyEvent)) {
-      shiftHeld = hasShiftModifier(keyEvent)
+    if (!isEnterKey(keyEvent)) {
+      if (isImePendingKey(keyEvent)) {
+        if (composing) clearShiftHeld()
+      } else if (hasShiftModifier(keyEvent)) {
+        shiftHeld = true
+        shiftHeldAt = now()
+      } else {
+        clearShiftHeld()
+      }
     }
 
     const editor = findComposerEditor(keyEvent.target, registry)
@@ -273,40 +432,38 @@ export function installRemoteComposerGuard(
 
     // Guard 1: Never allow IME composition confirmation Enter to submit.
     // Do not preventDefault so the browser/IME can still commit the candidate.
-    if (keyEvent.isComposing || keyEvent.keyCode === 229 || composing) {
+    if (isImePendingKey(keyEvent) || composing) {
       keyEvent.stopPropagation()
       return
     }
 
-    // Guard 2: Tablet external keyboards (e.g. HarmonyOS 5) may drop `shiftKey`
-    // on Shift+Enter while Shift is still active via `getModifierState('Shift')`
-    // or a held Shift keydown. Intercept before DSH submits and insert a real
-    // Lexical line break (falling back to `insertNewline` / synthetic Shift+Enter).
-    const secondaryShift = !keyEvent.shiftKey && !hasOtherModifier(keyEvent) && (hasShiftModifier(keyEvent) || shiftHeld)
-    if (secondaryShift) {
+    // Guard 1b: WebKit / HarmonyOS WebView can dispatch `compositionend` right before
+    // the same candidate-commit `keydown(Enter)`. Ignore plain Enter inside the grace window.
+    if (!keyEvent.shiftKey && !hasOtherModifier(keyEvent) && now() - lastCompositionEndAt <= COMPOSITION_END_GRACE_MS) {
       keyEvent.preventDefault()
       keyEvent.stopPropagation()
-      lastHandledShiftEnterAt = now()
-      const entry = registry.forEditor(editor)
-      if (entry !== undefined) {
-        if (!entry.isFrozen()) insertComposerLineBreak(editor, entry.actions, syntheticEvents)
-      } else if (!insertComposerLineBreak(editor, undefined, syntheticEvents) && typeof KeyboardEvent === 'function') {
-        const synthetic = new KeyboardEvent('keydown', {
-          key: 'Enter',
-          code: keyEvent.code || 'Enter',
-          shiftKey: true,
-          bubbles: true,
-          cancelable: true,
-        })
-        syntheticEvents.add(synthetic)
-        editor.dispatchEvent(synthetic)
-      }
+      return
+    }
+
+    // Guard 2: Convert Enter to a real Lexical line break when either:
+    // (a) the user switched to persistent "Enter newline" mode (Ctrl/Cmd+Enter still sends), or
+    // (b) a tablet external keyboard dropped `shiftKey` while Shift is active via
+    //     `getModifierState('Shift')` or a fresh held `Shift` keydown.
+    const modifierShift = hasShiftModifier(keyEvent)
+    const heldShift = isShiftHeldFresh()
+    const plainUnmodified = !keyEvent.shiftKey && !hasOtherModifier(keyEvent)
+    const enterNewlineMode = plainUnmodified && getEnterMode() === 'newline'
+    const secondaryShift = plainUnmodified && (modifierShift || heldShift)
+    if (enterNewlineMode || secondaryShift) {
+      keyEvent.preventDefault()
+      keyEvent.stopPropagation()
+      insertLineBreakForKey(editor, keyEvent.code)
       return
     }
 
     // Guard 3: If `beforeinput` (`insertLineBreak` / shifted `insertParagraph`)
     // just ran for this stroke, block a trailing unshifted Enter from submitting.
-    if (!keyEvent.shiftKey && !hasOtherModifier(keyEvent) && now() - lastLineBreakBeforeInputAt <= LINE_BREAK_DEDUPE_MS) {
+    if (plainUnmodified && now() - lastLineBreakBeforeInputAt <= LINE_BREAK_DEDUPE_MS) {
       keyEvent.preventDefault()
       keyEvent.stopPropagation()
     }
@@ -318,10 +475,16 @@ export function installRemoteComposerGuard(
     const editor = findComposerEditor(inputEvent.target, registry)
     if (editor === null) return
 
+    if (inputEvent.inputType === 'insertCompositionText') {
+      clearShiftHeld()
+      return
+    }
+
+    const shiftActive = isShiftHeldFresh()
     const isExplicitLineBreak = inputEvent.inputType === 'insertLineBreak'
     if (inputEvent.isComposing && !isExplicitLineBreak) return
-    const isShiftedParagraph = inputEvent.inputType === 'insertParagraph' && shiftHeld
-    const isShiftedNewlineText = inputEvent.inputType === 'insertText' && inputEvent.data === '\n' && shiftHeld
+    const isShiftedParagraph = inputEvent.inputType === 'insertParagraph' && shiftActive
+    const isShiftedNewlineText = inputEvent.inputType === 'insertText' && inputEvent.data === '\n' && shiftActive
     if (!isExplicitLineBreak && !isShiftedParagraph && !isShiftedNewlineText) return
 
     if (now() - lastHandledShiftEnterAt <= LINE_BREAK_DEDUPE_MS) {
@@ -339,19 +502,18 @@ export function installRemoteComposerGuard(
 
     lastLineBreakBeforeInputAt = now()
 
-    if (isShiftedNewlineText) {
-      // Lexical's mobile reconciliation can turn trailing '\n' text insertion
-      // into KEY_ENTER_COMMAND(null) -> submit. Convert into a real line break.
+    if (isShiftedParagraph || isShiftedNewlineText) {
+      // Shifted `insertParagraph` or `insertText('\n')` can trigger paragraph splits
+      // or Lexical mobile Enter-to-submit reconciliation; normalize to a real line break.
       inputEvent.preventDefault()
       inputEvent.stopPropagation()
       insertComposerLineBreak(editor, entry?.actions, syntheticEvents)
       return
     }
 
-    // For genuine `insertLineBreak` / shifted `insertParagraph`: let Lexical's
-    // own `beforeinput` handler insert a real `LineBreakNode` when running in a
-    // browser DOM; if `editor` has no DOM dispatcher (Node stub tests), route
-    // directly through `entry.actions`.
+    // For genuine `insertLineBreak`: let Lexical's own `beforeinput` handler insert
+    // a real `LineBreakNode` in a browser DOM; in Node stub tests without a DOM
+    // dispatcher, route directly through `entry.actions`.
     if (typeof editor.dispatchEvent !== 'function' && entry !== undefined) {
       if (insertNewline(entry.actions)) {
         inputEvent.preventDefault()

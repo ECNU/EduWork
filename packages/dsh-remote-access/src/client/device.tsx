@@ -2,14 +2,16 @@
  * DSH's own interface on a remote device. DSH fits itself to a phone (from
  * 0.2.2 its sidebar opens as a drawer below 768px and settings fill the
  * screen), so this keeps settings view-only on remote devices, prevents iOS
- * input zoom, and adds a visible newline control plus remote IME/Shift+Enter
- * guards for tablet external keyboards. Everything else is DSH's, unchanged.
+ * input zoom, and adds visible newline / Enter-mode controls plus remote
+ * IME/Shift+Enter guards for tablet external keyboards. Everything else is
+ * DSH's, unchanged.
  */
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import {
   COMPOSER_SELECTOR,
   composerCss,
   createComposerRegistry,
+  createEnterModeStore,
   findComposerContainer,
   insertComposerLineBreak,
   installRemoteComposerGuard,
@@ -17,6 +19,8 @@ import {
   type ComposerInputActions,
   type ComposerInputState,
   type ComposerRegistry,
+  type EnterModeStore,
+  type RemoteEnterMode,
 } from './composer-guard.ts'
 import { NS, type Key } from './locale.ts'
 
@@ -39,6 +43,7 @@ interface NewlineButtonProps {
   inputActions?: ComposerInputActions
   useInput?: <T>(selector: (state: ComposerInputState) => T) => T
   registry?: ComposerRegistry
+  enterModeStore?: EnterModeStore
   syntheticEvents?: WeakSet<Event>
   focusComposer?: (sessionId?: string, anchor?: HTMLElement | null) => void
 }
@@ -67,13 +72,34 @@ function ViewOnly({ t }: ViewOnlyProps) {
   return <span className="eduwork-remote-view-only">{t('settingsViewOnly')}</span>
 }
 
-function RemoteNewlineButton({ sessionId, t, inputActions, useInput, registry, syntheticEvents, focusComposer }: NewlineButtonProps) {
+function keepComposerFocus(event: SyntheticEvent<HTMLButtonElement>): void {
+  // Keep focus and caret inside the composer draft (prevents tablet keyboard dismissal).
+  event.preventDefault()
+}
+
+function RemoteNewlineControls({
+  sessionId,
+  t,
+  inputActions,
+  useInput,
+  registry,
+  enterModeStore,
+  syntheticEvents,
+  focusComposer,
+}: NewlineButtonProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const phase = useInput ? useInput(state => state?.phase) : 'plain'
   const phaseRef = useRef(phase)
   phaseRef.current = phase
+  const [enterMode, setEnterMode] = useState<RemoteEnterMode>(enterModeStore?.get() ?? 'send')
   const available = typeof inputActions?.captureInsertion === 'function' && typeof inputActions?.insertText === 'function'
   const disabled = !available || isComposerFrozen(phase)
+
+  useEffect(() => {
+    if (enterModeStore === undefined) return
+    setEnterMode(enterModeStore.get())
+    return enterModeStore.subscribe(setEnterMode)
+  }, [enterModeStore])
 
   useEffect(() => {
     if (!available || registry === undefined || inputActions === undefined) return
@@ -86,45 +112,76 @@ function RemoteNewlineButton({ sessionId, t, inputActions, useInput, registry, s
 
   if (!available) return null
 
-  const onMouseDown = (event: MouseEvent<HTMLButtonElement>): void => {
-    // Keep focus and caret inside the composer draft (prevents tablet keyboard dismissal).
-    event.preventDefault()
-  }
-
-  const onClick = (): void => {
+  const onNewlineClick = (): void => {
     if (disabled) return
     const container = findComposerContainer(buttonRef.current)
     const editor = container?.querySelector<HTMLElement>(COMPOSER_SELECTOR) ?? null
     const alreadyFocused = editor !== null && (document.activeElement === editor || editor.contains(document.activeElement))
-    // Restore Lexical's saved selection before dispatching `beforeinput` (`insertLineBreak`)
-    // so touch taps that briefly moved focus still insert at the exact draft caret.
-    if (!alreadyFocused) focusComposer?.(sessionId, buttonRef.current)
-    insertComposerLineBreak(editor, inputActions, syntheticEvents)
+    if (alreadyFocused || editor === null) {
+      insertComposerLineBreak(editor, inputActions, syntheticEvents)
+      return
+    }
+    // Restore Lexical's saved selection first, then dispatch `beforeinput` (`insertLineBreak`)
+    // on the next microtask so touch taps that moved focus still insert at the exact draft caret.
+    focusComposer?.(sessionId, buttonRef.current)
+    queueMicrotask(() => {
+      if (!isComposerFrozen(phaseRef.current)) {
+        insertComposerLineBreak(editor, inputActions, syntheticEvents)
+      }
+    })
   }
 
+  const onToggleEnterMode = (): void => {
+    if (disabled || enterModeStore === undefined) return
+    const next = enterModeStore.toggle()
+    setEnterMode(next)
+  }
+
+  const enterNewline = enterMode === 'newline'
+  const modeLabel = t(enterNewline ? 'enterNewline' : 'enterSend')
+  const modeTitle = t(enterNewline ? 'enterNewlineTitle' : 'enterSendTitle')
+
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className="eduwork-remote-newline"
-      data-eduwork-remote-newline=""
-      aria-label={t('newlineTitle')}
-      title={t('newlineTitle')}
-      disabled={disabled}
-      onMouseDown={onMouseDown}
-      onClick={onClick}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M19 7v4a3 3 0 0 1-3 3H5" />
-        <path d="m9 10-4 4 4 4" />
-      </svg>
-      <span>{t('newline')}</span>
-    </button>
+    <span className="eduwork-remote-composer-controls">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="eduwork-remote-newline"
+        data-eduwork-remote-newline=""
+        aria-label={t('newlineTitle')}
+        title={t('newlineTitle')}
+        disabled={disabled}
+        onPointerDown={keepComposerFocus}
+        onMouseDown={keepComposerFocus}
+        onClick={onNewlineClick}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M19 7v4a3 3 0 0 1-3 3H5" />
+          <path d="m9 10-4 4 4 4" />
+        </svg>
+        <span className="eduwork-remote-newline-label">{t('newline')}</span>
+      </button>
+      <button
+        type="button"
+        className="eduwork-remote-enter-mode"
+        data-eduwork-remote-enter-mode={enterMode}
+        aria-pressed={enterNewline}
+        aria-label={modeTitle}
+        title={modeTitle}
+        disabled={disabled}
+        onPointerDown={keepComposerFocus}
+        onMouseDown={keepComposerFocus}
+        onClick={onToggleEnterMode}
+      >
+        {modeLabel}
+      </button>
+    </span>
   )
 }
 
 export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
   const registry = createComposerRegistry()
+  const enterModeStore = createEnterModeStore()
   const syntheticEvents = new WeakSet<Event>()
   const focusComposer = (sessionId?: string, anchor?: HTMLElement | null): void => {
     if (sessionId !== undefined) {
@@ -147,7 +204,7 @@ export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
     return () => style.remove()
   }, 'remote-access: remote device styles')
   ctx.effect(
-    () => installRemoteComposerGuard(document, window, registry, undefined, syntheticEvents),
+    () => installRemoteComposerGuard(document, window, registry, undefined, syntheticEvents, () => enterModeStore.get()),
     'remote-access: remote composer keyboard guard',
   )
   ctx.slots.inject('settings.action', () => ctx.slots.register({
@@ -155,6 +212,6 @@ export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
   }, ViewOnly))
   ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
     name: 'conversation.input.left', id: 'remote-access.newline', order: 20, locale: NS,
-    inject: (sessionId?: string) => ({ sessionId, t, registry, syntheticEvents, focusComposer }),
-  }, RemoteNewlineButton))
+    inject: (sessionId?: string) => ({ sessionId, t, registry, enterModeStore, syntheticEvents, focusComposer }),
+  }, RemoteNewlineControls))
 }
