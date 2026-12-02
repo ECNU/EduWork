@@ -1,0 +1,80 @@
+Semisimple Algebras
+
+class sage.categories.semisimple_algebras.SemisimpleAlgebras(base, name=None)
+Bases: Category_over_base_ring
+
+The category of semisimple algebras over a given base ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.semisimple_algebras import SemisimpleAlgebras
+>>> C = SemisimpleAlgebras(QQ); C
+Category of semisimple algebras over Rational Field
+
+This category is best constructed as:
+
+Python
+>>> from sage.all import *
+>>> D = Algebras(QQ).Semisimple(); D
+Category of semisimple algebras over Rational Field
+>>> D is C
+True
+
+>>> C.super_categories()
+[Category of algebras over Rational Field]
+
+Typically, finite group algebras are semisimple:
+
+Python
+>>> from sage.all import *
+>>> DihedralGroup(Integer(5)).algebra(QQ) in SemisimpleAlgebras                        # needs sage.groups
+True
+
+Unless the characteristic of the field divides the order of the group:
+
+Python
+>>> from sage.all import *
+>>> DihedralGroup(Integer(5)).algebra(IntegerModRing(Integer(5))) in SemisimpleAlgebras         # needs sage.groups
+False
+
+>>> DihedralGroup(Integer(5)).algebra(IntegerModRing(Integer(7))) in SemisimpleAlgebras         # needs sage.groups
+True
+
+See also
+
+Wikipedia article Semisimple_algebra
+
+class FiniteDimensional(base_category)
+Bases: CategoryWithAxiom_over_base_ring
+
+WithBasis
+alias of FiniteDimensionalSemisimpleAlgebrasWithBasis
+
+class ParentMethods
+Bases: object
+
+radical_basis(**keywords)
+Return a basis of the Jacobson radical of this algebra.
+
+-
+keywords – for compatibility; ignored
+
+OUTPUT: the empty list since this algebra is semisimple
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = SymmetricGroup(Integer(4)).algebra(QQ)                                 # needs sage.combinat sage.groups
+>>> A.radical_basis()                                                 # needs sage.combinat sage.groups
+()
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Algebras(QQ).Semisimple().super_categories()
+[Category of algebras over Rational Field]

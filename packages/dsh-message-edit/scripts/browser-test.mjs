@@ -99,7 +99,7 @@ const lastReply = () => page.getByText(/^模型看到：/).last().innerText()
 const current = () => page.locator('[role="treeitem"][aria-selected="true"]').getAttribute('data-row-key')
 // The workspace registry's own record of archived conversations, and the logs on disk.
 const archivedIds = async () => JSON.parse(await readFile(join(home, 'storages/workspace.json'), 'utf8')).global.archivedSessionIds
-const sessionCount = async () => (await readdir(join(home, 'sessions'), { recursive: true })).filter(path => /session-[^/]+$/.test(path)).length
+const sessionCount = async () => (await readdir(join(home, 'sessions'), { recursive: true, withFileTypes: true })).filter(entry => entry.isDirectory() && /^session-[^/\\]+$/.test(entry.name)).length
 const row = text => page.locator('[data-chat-node-key]').filter({ has: page.locator('[data-eduwork-message-edit]') }).filter({ hasText: text }).first()
 const caretTo = (field, at) => field.evaluate((node, at) => { const offset = at === 'end' ? node.value.length : typeof at === 'number' ? at : node.value.indexOf(at); node.setSelectionRange(offset, offset) }, at)
 const select = (field, needle) => field.evaluate((node, needle) => { const at = node.value.indexOf(needle); node.setSelectionRange(at, at + needle.length) }, needle)

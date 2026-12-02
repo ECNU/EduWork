@@ -1,0 +1,60 @@
+pari_galpol: PARI data package for polynomials defining Galois extensions of the rationals
+
+Description
+
+PARI package of the GALPOL database of polynomials defining Galois extensions of the rationals, accessed by galoisgetpol, galoisgetgroup, galoisgetname.
+
+License
+
+GNU General Public License (GPL version 2 or any later version).
+
+Upstream Contact
+
+http://pari.math.u-bordeaux.fr/
+
+Dependencies
+
+-
+Installation: None
+
+-
+Runtime: PARI/GP
+
+Type
+
+optional
+
+Dependencies
+
+-
+pari_seadata_small: PARI data package needed by ellap for large primes (small version)
+
+Version Information
+
+package-version.txt:
+
+20180625
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S pari-galpol
+
+conda-forge
+$ conda install pari-galpol
+
+Fedora/Redhat/CentOS
+$ sudo dnf install pari-galpol
+
+FreeBSD
+$ sudo pkg install math/pari_galpol
+
+openSUSE
+$ sudo zypper install pari-galpol
+
+Void Linux
+$ sudo xbps-install pari-galpol-small
+
+See https://repology.org/project/pari-galpol/versions
+
+If the system package is installed, ./configure will check if it can be used.

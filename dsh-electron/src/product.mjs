@@ -2,6 +2,7 @@ import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, dialog
 import { TaskNotifications, nativeNotificationAdapter } from './task-notifications.mjs'
 import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
+import { createEmbeddedViews } from './embedded-views.mjs'
 import { applyDesktopBrand } from './desktop-brand.mjs'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, existsSync } from 'node:fs'
 import { readFile, writeFile, access, mkdir, stat } from 'node:fs/promises'
@@ -76,7 +77,7 @@ const taskbar = createTaskbarIndicator({
   platform: process.platform, nativeImage, getDock: () => app.dock,
   warn: error => desktopHostLog(`[taskbar] ${error.message}\n`),
 })
-let desktopPet, petMenu = () => []
+let desktopPet, embeddedViews, petMenu = () => []
 let refreshTray = () => {}
 const lifecycle = new DesktopLifecycle()
 const relaunchDesktop = configureDesktopRelaunch(app, process.platform === 'win32' && process.env.EDUWORK_LAUNCHER_RESTART === '1')
@@ -442,7 +443,10 @@ async function prepareDesktop() {
     observer: productUpdateObserver,
     runWorkbench,
   })
+  embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })
+  lifecycle.trackBridge(embeddedViews)
   const bridge = await startNativeBridge({ vault, pickDirectory: pickDesktopDirectory, openExternal: url => shell.openExternal(url),
+    embedded: body => embeddedViews.handle(body),
     attention: body => taskNotifications.handle(body), pet: body => desktopPet.handle(body),
     workspaceAccess: process.platform === 'win32' ? (path, signal) => repairWorkspaceAccess(path, { productName: settings.productName, root: paths.root,
       protectedRoots: [paths.home, paths.userData], out: join(paths.logs, 'workspace-access'), log: desktopHostLog, signal,

@@ -1,0 +1,446 @@
+Hall Algebras
+
+AUTHORS:
+
+-
+Travis Scrimshaw (2013-10-17): Initial version
+
+class sage.algebras.hall_algebra.HallAlgebra(base_ring, q, prefix='H')
+Bases: CombinatorialFreeModule
+
+The (classical) Hall algebra.
+
+The (classical) Hall algebra over a commutative ring \(R\) with a parameter \(q \in R\) is defined to be the free \(R\)-module with basis \((I_\lambda)\), where \(\lambda\) runs over all integer partitions. The algebra structure is given by a product defined by
+
+\[I_\mu \cdot I_\lambda = \sum_\nu P^{\nu}_{\mu, \lambda}(q) I_\nu,\]
+where \(P^{\nu}_{\mu, \lambda}\) is a Hall polynomial (see hall_polynomial()). The unity of this algebra is \(I_{\emptyset}\).
+
+The (classical) Hall algebra is also known as the Hall-Steinitz algebra.
+
+We can define an \(R\)-algebra isomorphism \(\Phi\) from the \(R\)-algebra of symmetric functions (see SymmetricFunctions) to the (classical) Hall algebra by sending the \(r\)-th elementary symmetric function \(e_r\) to \(q^{r(r-1)/2} I_{(1^r)}\) for every positive integer \(r\). This isomorphism used to transport the Hopf algebra structure from the \(R\)-algebra of symmetric functions to the Hall algebra, thus making the latter a connected graded Hopf algebra. If \(\lambda\) is a partition, then the preimage of the basis element \(I_{\lambda}\) under this isomorphism is \(q^{n(\lambda)} P_{\lambda}(x; q^{-1})\), where \(P_{\lambda}\) denotes the \(\lambda\)-th Hall-Littlewood \(P\)-function, and where \(n(\lambda) = \sum_i (i - 1) \lambda_i\).
+
+See section 2.3 in [Sch2006], and sections II.2 and III.3 in [Mac1995] (where our \(I_{\lambda}\) is called \(u_{\lambda}\)).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H[Integer(2),Integer(1)]*H[Integer(1),Integer(1)]
+H[3, 2] + (q+1)*H[3, 1, 1] + (q^2+q)*H[2, 2, 1] + (q^4+q^3+q^2)*H[2, 1, 1, 1]
+>>> H[Integer(2)]*H[Integer(2),Integer(1)]
+H[4, 1] + q*H[3, 2] + (q^2-1)*H[3, 1, 1] + (q^3+q^2)*H[2, 2, 1]
+>>> H[Integer(3)]*H[Integer(1),Integer(1)]
+H[4, 1] + q^2*H[3, 1, 1]
+>>> H[Integer(3)]*H[Integer(2),Integer(1)]
+H[5, 1] + q*H[4, 2] + (q^2-1)*H[4, 1, 1] + q^3*H[3, 2, 1]
+
+We can rewrite the Hall algebra in terms of monomials of the elements \(I_{(1^r)}\):
+
+Python
+>>> from sage.all import *
+>>> I = H.monomial_basis()
+>>> H(I[Integer(2),Integer(1),Integer(1)])
+H[3, 1] + (q+1)*H[2, 2] + (2*q^2+2*q+1)*H[2, 1, 1]
+ + (q^5+2*q^4+3*q^3+3*q^2+2*q+1)*H[1, 1, 1, 1]
+>>> I(H[Integer(2),Integer(1),Integer(1)])
+I[3, 1] + (-q^3-q^2-q-1)*I[4]
+
+The isomorphism between the Hall algebra and the symmetric functions described above is implemented as a coercion:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> H = HallAlgebra(R, q)
+>>> e = SymmetricFunctions(R).e()
+>>> e(H[Integer(1),Integer(1),Integer(1)])
+1/q^3*e[3]
+
+We can also do computations with any special value of q, such as \(0\) or \(1\) or (most commonly) a prime power. Here is an example using a prime:
+
+Python
+>>> from sage.all import *
+>>> H = HallAlgebra(ZZ, Integer(2))
+>>> H[Integer(2),Integer(1)]*H[Integer(1),Integer(1)]
+H[3, 2] + 3*H[3, 1, 1] + 6*H[2, 2, 1] + 28*H[2, 1, 1, 1]
+>>> H[Integer(3),Integer(1)]*H[Integer(2)]
+H[5, 1] + H[4, 2] + 6*H[3, 3] + 3*H[4, 1, 1] + 8*H[3, 2, 1]
+>>> H[Integer(2),Integer(1),Integer(1)]*H[Integer(3),Integer(1)]
+H[5, 2, 1] + 2*H[4, 3, 1] + 6*H[4, 2, 2] + 7*H[5, 1, 1, 1]
+ + 19*H[4, 2, 1, 1] + 24*H[3, 3, 1, 1] + 48*H[3, 2, 2, 1]
+ + 105*H[4, 1, 1, 1, 1] + 224*H[3, 2, 1, 1, 1]
+>>> I = H.monomial_basis()
+>>> H(I[Integer(2),Integer(1),Integer(1)])
+H[3, 1] + 3*H[2, 2] + 13*H[2, 1, 1] + 105*H[1, 1, 1, 1]
+>>> I(H[Integer(2),Integer(1),Integer(1)])
+I[3, 1] - 15*I[4]
+
+If \(q\) is set to \(1\), the coercion to the symmetric functions sends \(I_{\lambda}\) to \(m_{\lambda}\):
+
+Python
+>>> from sage.all import *
+>>> H = HallAlgebra(QQ, Integer(1))
+>>> H[Integer(2),Integer(1)] * H[Integer(2),Integer(1)]
+H[4, 2] + 2*H[3, 3] + 2*H[4, 1, 1] + 2*H[3, 2, 1] + 6*H[2, 2, 2] + 4*H[2, 2, 1, 1]
+>>> m = SymmetricFunctions(QQ).m()
+>>> m[Integer(2),Integer(1)] * m[Integer(2),Integer(1)]
+4*m[2, 2, 1, 1] + 6*m[2, 2, 2] + 2*m[3, 2, 1] + 2*m[3, 3] + 2*m[4, 1, 1] + m[4, 2]
+>>> m(H[Integer(3),Integer(1)])
+m[3, 1]
+
+We can set \(q\) to \(0\) (but should keep in mind that we don’t get the Schur functions this way):
+
+Python
+>>> from sage.all import *
+>>> H = HallAlgebra(QQ, Integer(0))
+>>> H[Integer(2),Integer(1)] * H[Integer(2),Integer(1)]
+H[4, 2] + H[3, 3] + H[4, 1, 1] - H[3, 2, 1] - H[3, 1, 1, 1]
+
+class Element
+Bases: IndexedFreeModuleElement
+
+scalar(y)
+Return the scalar product of self and y.
+
+The scalar product is given by
+
+\[(I_{\lambda}, I_{\mu}) = \delta_{\lambda,\mu} \frac{1}{a_{\lambda}},\]
+where \(a_{\lambda}\) is given by
+
+\[a_{\lambda} = q^{|\lambda| + 2 n(\lambda)} \prod_k \prod_{i=1}^{l_k} (1 - q^{-i})\]
+where \(n(\lambda) = \sum_i (i - 1) \lambda_i\) and \(\lambda = (1^{l_1}, 2^{l_2}, \ldots, m^{l_m})\).
+
+Note that \(a_{\lambda}\) can be interpreted as the number of automorphisms of a certain object in a category corresponding to \(\lambda\). See Lemma 2.8 in [Sch2006] for details.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H[Integer(1)].scalar(H[Integer(1)])
+1/(q - 1)
+>>> H[Integer(2)].scalar(H[Integer(2)])
+1/(q^2 - q)
+>>> H[Integer(2),Integer(1)].scalar(H[Integer(2),Integer(1)])
+1/(q^5 - 2*q^4 + q^3)
+>>> H[Integer(1),Integer(1),Integer(1),Integer(1)].scalar(H[Integer(1),Integer(1),Integer(1),Integer(1)])
+1/(q^16 - q^15 - q^14 + 2*q^11 - q^8 - q^7 + q^6)
+>>> H.an_element().scalar(H.an_element())
+(4*q^2 + 9)/(q^2 - q)
+
+antipode_on_basis(la)
+Return the antipode of the basis element indexed by la.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> H = HallAlgebra(R, q)
+>>> H.antipode_on_basis(Partition([Integer(1),Integer(1)]))
+1/q*H[2] + 1/q*H[1, 1]
+>>> H.antipode_on_basis(Partition([Integer(2)]))
+-1/q*H[2] + ((q^2-1)/q)*H[1, 1]
+
+>>> R = LaurentPolynomialRing(ZZ, names=('q',)); (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H.antipode_on_basis(Partition([Integer(1),Integer(1)]))
+(q^-1)*H[2] + (q^-1)*H[1, 1]
+>>> H.antipode_on_basis(Partition([Integer(2)]))
+-(q^-1)*H[2] - (q^-1-q)*H[1, 1]
+
+coproduct_on_basis(la)
+Return the coproduct of the basis element indexed by la.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> H = HallAlgebra(R, q)
+>>> H.coproduct_on_basis(Partition([Integer(1),Integer(1)]))
+H[] # H[1, 1] + 1/q*H[1] # H[1] + H[1, 1] # H[]
+>>> H.coproduct_on_basis(Partition([Integer(2)]))
+H[] # H[2] + ((q-1)/q)*H[1] # H[1] + H[2] # H[]
+>>> H.coproduct_on_basis(Partition([Integer(2),Integer(1)]))
+H[] # H[2, 1] + ((q^2-1)/q^2)*H[1] # H[1, 1] + 1/q*H[1] # H[2]
+ + ((q^2-1)/q^2)*H[1, 1] # H[1] + 1/q*H[2] # H[1] + H[2, 1] # H[]
+
+>>> R = LaurentPolynomialRing(ZZ, names=('q',)); (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H.coproduct_on_basis(Partition([Integer(2)]))
+H[] # H[2] - (q^-1-1)*H[1] # H[1] + H[2] # H[]
+>>> H.coproduct_on_basis(Partition([Integer(2),Integer(1)]))
+H[] # H[2, 1] - (q^-2-1)*H[1] # H[1, 1] + (q^-1)*H[1] # H[2]
+ - (q^-2-1)*H[1, 1] # H[1] + (q^-1)*H[2] # H[1] + H[2, 1] # H[]
+
+counit(x)
+Return the counit of the element x.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> H = HallAlgebra(R, q)
+>>> H.counit(H.an_element())
+2
+
+monomial_basis()
+Return the basis of the Hall algebra given by monomials in the \(I_{(1^r)}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H.monomial_basis()
+Hall algebra with q=q over Univariate Polynomial Ring in q over
+ Integer Ring in the monomial basis
+
+one_basis()
+Return the index of the basis element \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H.one_basis()
+[]
+
+product_on_basis(mu, la)
+Return the product of the two basis elements indexed by mu and la.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> H.product_on_basis(Partition([Integer(1),Integer(1)]), Partition([Integer(1)]))
+H[2, 1] + (q^2+q+1)*H[1, 1, 1]
+>>> H.product_on_basis(Partition([Integer(2),Integer(1)]), Partition([Integer(1),Integer(1)]))
+H[3, 2] + (q+1)*H[3, 1, 1] + (q^2+q)*H[2, 2, 1] + (q^4+q^3+q^2)*H[2, 1, 1, 1]
+>>> H.product_on_basis(Partition([Integer(3),Integer(2)]), Partition([Integer(2),Integer(1)]))
+H[5, 3] + (q+1)*H[4, 4] + q*H[5, 2, 1] + (2*q^2-1)*H[4, 3, 1]
+ + (q^3+q^2)*H[4, 2, 2] + (q^4+q^3)*H[3, 3, 2]
+ + (q^4-q^2)*H[4, 2, 1, 1] + (q^5+q^4-q^3-q^2)*H[3, 3, 1, 1]
+ + (q^6+q^5)*H[3, 2, 2, 1]
+>>> H.product_on_basis(Partition([Integer(3),Integer(1),Integer(1)]), Partition([Integer(2),Integer(1)]))
+H[5, 2, 1] + q*H[4, 3, 1] + (q^2-1)*H[4, 2, 2]
+ + (q^3+q^2)*H[3, 3, 2] + (q^2+q+1)*H[5, 1, 1, 1]
+ + (2*q^3+q^2-q-1)*H[4, 2, 1, 1] + (q^4+2*q^3+q^2)*H[3, 3, 1, 1]
+ + (q^5+q^4)*H[3, 2, 2, 1] + (q^6+q^5+q^4-q^2-q-1)*H[4, 1, 1, 1, 1]
+ + (q^7+q^6+q^5)*H[3, 2, 1, 1, 1]
+
+class sage.algebras.hall_algebra.HallAlgebraMonomials(base_ring, q, prefix='I')
+Bases: CombinatorialFreeModule
+
+The classical Hall algebra given in terms of monomials in the \(I_{(1^r)}\).
+
+We first associate a monomial \(I_{(1^{r_1})} I_{(1^{r_2})} \cdots I_{(1^{r_k})}\) with the composition \((r_1, r_2, \ldots, r_k)\). However since \(I_{(1^r)}\) commutes with \(I_{(1^s)}\), the basis is indexed by partitions.
+
+EXAMPLES:
+
+We use the fraction field of \(\ZZ[q]\) for our initial example:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> H = HallAlgebra(R, q)
+>>> I = H.monomial_basis()
+
+We check that the basis conversions are mutually inverse:
+
+Python
+>>> from sage.all import *
+>>> all(H(I(H[p])) == H[p] for i in range(Integer(7)) for p in Partitions(i))
+True
+>>> all(I(H(I[p])) == I[p] for i in range(Integer(7)) for p in Partitions(i))
+True
+
+Since Laurent polynomials are sufficient, we run the same check with the Laurent polynomial ring \(\ZZ[q, q^{-1}]\):
+
+Python
+>>> from sage.all import *
+>>> R = LaurentPolynomialRing(ZZ, names=('q',)); (q,) = R._first_ngens(1)
+>>> H = HallAlgebra(R, q)
+>>> I = H.monomial_basis()
+>>> all(H(I(H[p])) == H[p] for i in range(Integer(6)) for p in Partitions(i)) # long time
+True
+>>> all(I(H(I[p])) == I[p] for i in range(Integer(6)) for p in Partitions(i)) # long time
+True
+
+We can also convert to the symmetric functions. The natural basis corresponds to the Hall-Littlewood basis (up to a renormalization and an inversion of the \(q\) parameter), and this basis corresponds to the elementary basis (up to a renormalization):
+
+Python
+>>> from sage.all import *
+>>> Sym = SymmetricFunctions(R)
+>>> e = Sym.e()
+>>> e(I[Integer(2),Integer(1)])
+(q^-1)*e[2, 1]
+>>> e(I[Integer(4),Integer(2),Integer(2),Integer(1)])
+(q^-8)*e[4, 2, 2, 1]
+>>> HLP = Sym.hall_littlewood(q).P()
+>>> H(I[Integer(2),Integer(1)])
+H[2, 1] + (1+q+q^2)*H[1, 1, 1]
+>>> HLP(e[Integer(2),Integer(1)])
+(1+q+q^2)*HLP[1, 1, 1] + HLP[2, 1]
+>>> all( e(H[lam]) == q**-sum([i * x for i, x in enumerate(lam)])
+...          * e(HLP[lam]).map_coefficients(lambda p: p(q**(-Integer(1))))
+...      for lam in Partitions(Integer(4)) )
+True
+
+We can also do computations using a prime power:
+
+Python
+>>> from sage.all import *
+>>> H = HallAlgebra(ZZ, Integer(3))
+>>> I = H.monomial_basis()
+>>> i_elt = I[Integer(2),Integer(1)]*I[Integer(1),Integer(1)]; i_elt
+I[2, 1, 1, 1]
+>>> H(i_elt)
+H[4, 1] + 7*H[3, 2] + 37*H[3, 1, 1] + 136*H[2, 2, 1]
+ + 1495*H[2, 1, 1, 1] + 62920*H[1, 1, 1, 1, 1]
+
+class Element
+Bases: IndexedFreeModuleElement
+
+scalar(y)
+Return the scalar product of self and y.
+
+The scalar product is computed by converting into the natural basis.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I[Integer(1)].scalar(I[Integer(1)])
+1/(q - 1)
+>>> I[Integer(2)].scalar(I[Integer(2)])
+1/(q^4 - q^3 - q^2 + q)
+>>> I[Integer(2),Integer(1)].scalar(I[Integer(2),Integer(1)])
+(2*q + 1)/(q^6 - 2*q^5 + 2*q^3 - q^2)
+>>> I[Integer(1),Integer(1),Integer(1),Integer(1)].scalar(I[Integer(1),Integer(1),Integer(1),Integer(1)])
+24/(q^4 - 4*q^3 + 6*q^2 - 4*q + 1)
+>>> I.an_element().scalar(I.an_element())
+(4*q^4 - 4*q^2 + 9)/(q^4 - q^3 - q^2 + q)
+
+antipode_on_basis(a)
+Return the antipode of the basis element indexed by a.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.antipode_on_basis(Partition([Integer(1)]))
+-I[1]
+>>> I.antipode_on_basis(Partition([Integer(2)]))
+1/q*I[1, 1] - I[2]
+>>> I.antipode_on_basis(Partition([Integer(2),Integer(1)]))
+-1/q*I[1, 1, 1] + I[2, 1]
+
+>>> R = LaurentPolynomialRing(ZZ, names=('q',)); (q,) = R._first_ngens(1)
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.antipode_on_basis(Partition([Integer(2),Integer(1)]))
+-(q^-1)*I[1, 1, 1] + I[2, 1]
+
+coproduct_on_basis(a)
+Return the coproduct of the basis element indexed by a.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.coproduct_on_basis(Partition([Integer(1)]))
+I[] # I[1] + I[1] # I[]
+>>> I.coproduct_on_basis(Partition([Integer(2)]))
+I[] # I[2] + 1/q*I[1] # I[1] + I[2] # I[]
+>>> I.coproduct_on_basis(Partition([Integer(2),Integer(1)]))
+I[] # I[2, 1] + 1/q*I[1] # I[1, 1] + I[1] # I[2]
+ + 1/q*I[1, 1] # I[1] + I[2] # I[1] + I[2, 1] # I[]
+
+>>> R = LaurentPolynomialRing(ZZ, names=('q',)); (q,) = R._first_ngens(1)
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.coproduct_on_basis(Partition([Integer(2),Integer(1)]))
+I[] # I[2, 1] + (q^-1)*I[1] # I[1, 1] + I[1] # I[2]
+ + (q^-1)*I[1, 1] # I[1] + I[2] # I[1] + I[2, 1] # I[]
+
+counit(x)
+Return the counit of the element x.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, 'q').fraction_field()
+>>> q = R.gen()
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.counit(I.an_element())
+2
+
+one_basis()
+Return the index of the basis element \(1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.one_basis()
+[]
+
+product_on_basis(a, b)
+Return the product of the two basis elements indexed by a and b.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['q']; (q,) = R._first_ngens(1)
+>>> I = HallAlgebra(R, q).monomial_basis()
+>>> I.product_on_basis(Partition([Integer(4),Integer(2),Integer(1)]), Partition([Integer(3),Integer(2),Integer(1)]))
+I[4, 3, 2, 2, 1, 1]
+
+sage.algebras.hall_algebra.transpose_cmp(x, y)
+Compare partitions x and y in transpose dominance order.
+
+We say partitions \(\mu\) and \(\lambda\) satisfy \(\mu \prec \lambda\) in transpose dominance order if for all \(i \geq 1\) we have:
+
+\[l_1 + 2 l_2 + \cdots + (i-1) l_{i-1} + i(l_i + l_{i+1} + \cdots) \leq m_1 + 2 m_2 + \cdots + (i-1) m_{i-1} + i(m_i + m_{i+1} + \cdots),\]
+where \(l_k\) denotes the number of appearances of \(k\) in \(\lambda\), and \(m_k\) denotes the number of appearances of \(k\) in \(\mu\).
+
+Equivalently, \(\mu \prec \lambda\) if the conjugate of the partition \(\mu\) dominates the conjugate of the partition \(\lambda\).
+
+Since this is a partial ordering, we fallback to lex ordering \(\mu <_L \lambda\) if we cannot compare in the transpose order.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.algebras.hall_algebra import transpose_cmp
+>>> transpose_cmp(Partition([Integer(4),Integer(3),Integer(1)]), Partition([Integer(3),Integer(2),Integer(2),Integer(1)]))
+-1
+>>> transpose_cmp(Partition([Integer(2),Integer(2),Integer(1)]), Partition([Integer(3),Integer(2)]))
+1
+>>> transpose_cmp(Partition([Integer(4),Integer(1),Integer(1)]), Partition([Integer(4),Integer(1),Integer(1)]))
+0

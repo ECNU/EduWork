@@ -1,0 +1,111 @@
+Magmas and Additive Magmas
+
+class sage.categories.magmas_and_additive_magmas.MagmasAndAdditiveMagmas
+Bases: Category_singleton
+
+The category of sets \((S, +, *)\) with an additive operation ‘+’ and a multiplicative operation \(*\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.magmas_and_additive_magmas import MagmasAndAdditiveMagmas
+>>> C = MagmasAndAdditiveMagmas(); C
+Category of magmas and additive magmas
+
+This is the base category for the categories of rings and their variants:
+
+Python
+>>> from sage.all import *
+>>> C.Distributive()
+Category of distributive magmas and additive magmas
+>>> C.Distributive().Associative().AdditiveAssociative().AdditiveCommutative().AdditiveUnital().AdditiveInverse()
+Category of rngs
+>>> C.Distributive().Associative().AdditiveAssociative().AdditiveCommutative().AdditiveUnital().Unital()
+Category of semirings
+>>> C.Distributive().Associative().AdditiveAssociative().AdditiveCommutative().AdditiveUnital().AdditiveInverse().Unital()
+Category of rings
+
+This category is really meant to represent the intersection of the categories of Magmas and AdditiveMagmas; however Sage’s infrastructure does not allow yet to model this:
+
+Python
+>>> from sage.all import *
+>>> Magmas() & AdditiveMagmas()
+Join of Category of magmas and Category of additive magmas
+
+>>> Magmas() & AdditiveMagmas()        # todo: not implemented
+Category of magmas and additive magmas
+
+class CartesianProducts(category, *args)
+Bases: CartesianProductsCategory
+
+extra_super_categories()
+Implement the fact that this structure is stable under Cartesian products.
+
+Distributive
+alias of DistributiveMagmasAndAdditiveMagmas
+
+class SubcategoryMethods
+Bases: object
+
+Distributive()
+Return the full subcategory of the objects of self where \(*\) is distributive on \(+\).
+
+A magma and additive magma\(M\) is distributive if, for all \(x,y,z \in M\),
+
+\[x * (y+z) = x*y + x*z \text{ and } (x+y) * z = x*z + y*z\]
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.magmas_and_additive_magmas import MagmasAndAdditiveMagmas
+>>> C = MagmasAndAdditiveMagmas().Distributive(); C
+Category of distributive magmas and additive magmas
+
+Note
+
+Given that Sage does not know that MagmasAndAdditiveMagmas is the intersection of Magmas and AdditiveMagmas, this method is not available for:
+
+Python
+>>> from sage.all import *
+>>> Magmas() & AdditiveMagmas()
+Join of Category of magmas and Category of additive magmas
+
+Still, the natural syntax works:
+
+Python
+>>> from sage.all import *
+>>> (Magmas() & AdditiveMagmas()).Distributive()
+Category of distributive magmas and additive magmas
+
+thanks to a workaround implemented in Magmas.SubcategoryMethods.Distributive():
+
+Python
+>>> from sage.all import *
+>>> (Magmas() & AdditiveMagmas()).Distributive.__module__
+'sage.categories.magmas'
+
+additional_structure()
+Return None.
+
+Indeed, this category is meant to represent the join of AdditiveMagmas and Magmas. As such, it defines no additional structure.
+
+See also
+
+Category.additional_structure()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.magmas_and_additive_magmas import MagmasAndAdditiveMagmas
+>>> MagmasAndAdditiveMagmas().additional_structure()
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.magmas_and_additive_magmas import MagmasAndAdditiveMagmas
+>>> MagmasAndAdditiveMagmas().super_categories()
+[Category of magmas, Category of additive magmas]

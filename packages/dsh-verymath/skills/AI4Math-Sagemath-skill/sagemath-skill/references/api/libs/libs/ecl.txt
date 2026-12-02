@@ -1,0 +1,507 @@
+Library interface to Embeddable Common Lisp (ECL)
+
+class sage.libs.ecl.EclListIterator
+Bases: object
+
+Iterator object for an ECL list
+
+This class is used to implement the iterator protocol for EclObject. Do not instantiate this class directly but use the iterator method on an EclObject instead. It is an error if the EclObject is not a list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> I=EclListIterator(EclObject("(1 2 3)"))
+>>> type(I)
+<class 'sage.libs.ecl.EclListIterator'>
+>>> [i for i in I]
+[<ECL: 1>, <ECL: 2>, <ECL: 3>]
+>>> [i for i in EclObject("(1 2 3)")]
+[<ECL: 1>, <ECL: 2>, <ECL: 3>]
+>>> EclListIterator(EclObject("1"))
+Traceback (most recent call last):
+...
+TypeError: ECL object is not iterable
+
+class sage.libs.ecl.EclObject
+Bases: object
+
+Python wrapper of ECL objects
+
+The EclObject forms a wrapper around ECL objects. The wrapper ensures that the data structure pointed to is protected from garbage collection in ECL by installing a pointer to it from a global data structure within the scope of the ECL garbage collector. This pointer is destroyed upon destruction of the EclObject.
+
+EclObject() takes a Python object and tries to find a representation of it in Lisp.
+
+EXAMPLES:
+
+Python lists get mapped to LISP lists. None and Boolean values to appropriate values in LISP:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject([None,true,false])
+<ECL: (NIL T NIL)>
+
+Numerical values are translated to the appropriate type in LISP:
+
+Python
+>>> from sage.all import *
+>>> EclObject(Integer(1))
+<ECL: 1>
+>>> EclObject(Integer(10)**Integer(40))
+<ECL: 10000000000000000000000000000000000000000>
+
+Floats in Python are IEEE double, which LISP has as well. However, the printing of floating point types in LISP depends on settings:
+
+Python
+>>> from sage.all import *
+>>> a = EclObject(float(RealNumber('1.234e40')))
+>>> ecl_eval("(setf *read-default-float-format* 'single-float)")
+<ECL: SINGLE-FLOAT>
+>>> a
+<ECL: 1.234d40>
+>>> ecl_eval("(setf *read-default-float-format* 'double-float)")
+<ECL: DOUBLE-FLOAT>
+>>> a
+<ECL: 1.234e40>
+
+Tuples are translated to dotted lists:
+
+Python
+>>> from sage.all import *
+>>> EclObject( (false, true))
+<ECL: (NIL . T)>
+>>> EclObject( (Integer(1), Integer(2), Integer(3)) )
+<ECL: (1 2 . 3)>
+
+Strings are fed to the reader, so a string normally results in a symbol:
+
+Python
+>>> from sage.all import *
+>>> EclObject("Symbol")
+<ECL: SYMBOL>
+
+But with proper quotation one can construct a lisp string object too:
+
+Python
+>>> from sage.all import *
+>>> EclObject('"Symbol"')
+<ECL: "Symbol">
+
+Or any other object that the Lisp reader can construct:
+
+Python
+>>> from sage.all import *
+>>> EclObject('#("I" am "just" a "simple" vector)')
+<ECL: #("I" AM "just" A "simple" VECTOR)>
+
+By means of Lisp reader macros, you can include arbitrary objects:
+
+Python
+>>> from sage.all import *
+>>> EclObject([ Integer(1), Integer(2), '''#.(make-hash-table :test #'equal)''', Integer(4)])
+<ECL: (1 2 #<hash-table ...> 4)>
+
+Using an optional argument, you can control how strings are handled:
+
+Python
+>>> from sage.all import *
+>>> EclObject("String", False)
+<ECL: "String">
+>>> EclObject('#(I may look like a vector but I am a string)', False)
+<ECL: "#(I may look like a vector but I am a string)">
+
+This also affects strings within nested lists and tuples
+
+Python
+>>> from sage.all import *
+>>> EclObject([Integer(1), Integer(2), "String", Integer(4)], False)
+<ECL: (1 2 "String" 4)>
+
+EclObjects translate to themselves, so one can mix:
+
+Python
+>>> from sage.all import *
+>>> EclObject([Integer(1),Integer(2), EclObject([Integer(3)])])
+<ECL: (1 2 (3))>
+
+Calling an EclObject translates into the appropriate LISP apply, where the argument is transformed into an EclObject itself, so one can flexibly apply LISP functions:
+
+Python
+>>> from sage.all import *
+>>> car = EclObject("car")
+>>> cdr = EclObject("cdr")
+>>> car(cdr([Integer(1),Integer(2),Integer(3)]))
+<ECL: 2>
+
+and even construct and evaluate arbitrary S-expressions:
+
+Python
+>>> from sage.all import *
+>>> eval=EclObject("eval")
+>>> quote=EclObject("quote")
+>>> eval([car, [cdr, [quote,[Integer(1),Integer(2),Integer(3)]]]])
+<ECL: 2>
+
+atomp()
+Return True if self is atomic, False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject([]).atomp()
+True
+>>> EclObject([[]]).atomp()
+False
+
+caar()
+Return the caar of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> L.car()
+<ECL: (1 2)>
+>>> L.cdr()
+<ECL: ((3 4))>
+>>> L.caar()
+<ECL: 1>
+>>> L.cadr()
+<ECL: (3 4)>
+>>> L.cdar()
+<ECL: (2)>
+>>> L.cddr()
+<ECL: NIL>
+
+cadr()
+Return the cadr of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> L.car()
+<ECL: (1 2)>
+>>> L.cdr()
+<ECL: ((3 4))>
+>>> L.caar()
+<ECL: 1>
+>>> L.cadr()
+<ECL: (3 4)>
+>>> L.cdar()
+<ECL: (2)>
+>>> L.cddr()
+<ECL: NIL>
+
+car()
+Return the car of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> L.car()
+<ECL: (1 2)>
+>>> L.cdr()
+<ECL: ((3 4))>
+>>> L.caar()
+<ECL: 1>
+>>> L.cadr()
+<ECL: (3 4)>
+>>> L.cdar()
+<ECL: (2)>
+>>> L.cddr()
+<ECL: NIL>
+
+cdar()
+Return the cdar of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> L.car()
+<ECL: (1 2)>
+>>> L.cdr()
+<ECL: ((3 4))>
+>>> L.caar()
+<ECL: 1>
+>>> L.cadr()
+<ECL: (3 4)>
+>>> L.cdar()
+<ECL: (2)>
+>>> L.cddr()
+<ECL: NIL>
+
+cddr()
+Return the cddr of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> L.car()
+<ECL: (1 2)>
+>>> L.cdr()
+<ECL: ((3 4))>
+>>> L.caar()
+<ECL: 1>
+>>> L.cadr()
+<ECL: (3 4)>
+>>> L.cdar()
+<ECL: (2)>
+>>> L.cddr()
+<ECL: NIL>
+
+cdr()
+Return the cdr of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject([[Integer(1),Integer(2)],[Integer(3),Integer(4)]])
+>>> L.car()
+<ECL: (1 2)>
+>>> L.cdr()
+<ECL: ((3 4))>
+>>> L.caar()
+<ECL: 1>
+>>> L.cadr()
+<ECL: (3 4)>
+>>> L.cdar()
+<ECL: (2)>
+>>> L.cddr()
+<ECL: NIL>
+
+characterp()
+Return True if self is a character, False otherwise.
+
+Strings are not characters
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject('"a"').characterp()
+False
+
+cons(d)
+Apply cons to self and argument and return the result.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> a=EclObject(Integer(1))
+>>> b=EclObject(Integer(2))
+>>> a.cons(b)
+<ECL: (1 . 2)>
+
+consp()
+Return True if self is a cons, False otherwise. NIL is not a cons.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject([]).consp()
+False
+>>> EclObject([[]]).consp()
+True
+
+eval()
+Evaluate object as an S-Expression.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> S=EclObject("(+ 1 2)")
+>>> S
+<ECL: (+ 1 2)>
+>>> S.eval()
+<ECL: 3>
+
+fixnump()
+Return True if self is a fixnum, False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject(Integer(2)**Integer(3)).fixnump()
+True
+>>> EclObject(Integer(2)**Integer(200)).fixnump()
+False
+
+listp()
+Return True if self is a list, False otherwise. NIL is a list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject([]).listp()
+True
+>>> EclObject([[]]).listp()
+True
+
+nullp()
+Return True if self is NIL, False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject([]).nullp()
+True
+>>> EclObject([[]]).nullp()
+False
+
+python()
+Convert an EclObject to a python object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L = EclObject([Integer(1),Integer(2),("three",'"four"')])
+>>> L.python()
+[1, 2, ('THREE', '"four"')]
+
+rplaca(d)
+Destructively replace car(self) with d.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject((Integer(1),Integer(2)))
+>>> L
+<ECL: (1 . 2)>
+>>> a=EclObject(Integer(3))
+>>> L.rplaca(a)
+>>> L
+<ECL: (3 . 2)>
+
+rplacd(d)
+Destructively replace cdr(self) with d.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> L=EclObject((Integer(1),Integer(2)))
+>>> L
+<ECL: (1 . 2)>
+>>> a=EclObject(Integer(3))
+>>> L.rplacd(a)
+>>> L
+<ECL: (1 . 3)>
+
+symbolp()
+Return True if self is a symbol, False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> EclObject([]).symbolp()
+True
+>>> EclObject([[]]).symbolp()
+False
+
+sage.libs.ecl.ecl_eval(s)
+Read and evaluate string in Lisp and return the result.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> ecl_eval("(defun fibo (n)(cond((= n 0) 0)((= n 1) 1)(T (+ (fibo (- n 1)) (fibo (- n 2))))))")
+<ECL: FIBO>
+>>> ecl_eval("(mapcar 'fibo '(1 2 3 4 5 6 7))")
+<ECL: (1 1 2 3 5 8 13)>
+
+sage.libs.ecl.init_ecl()
+Internal function to initialize ecl. Do not call.
+
+This function initializes the ECL library for use within Python. This routine should only be called once and importing the ecl library interface already does that, so do not call this yourself.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+
+At this point, init_ecl() has run. Explicitly executing it gives an error:
+
+Python
+>>> from sage.all import *
+>>> init_ecl()
+Traceback (most recent call last):
+...
+RuntimeError: ECL is already initialized
+
+sage.libs.ecl.print_objects()
+Print GC-protection list.
+
+Diagnostic function. ECL objects that are bound to Python objects need to be protected from being garbage collected. We do this by including them in a doubly linked list bound to the global ECL symbol SAGE-LIST-OF-OBJECTS. Only non-immediate values get included, so small integers do not get linked in. This routine prints the values currently stored.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> a=EclObject("hello")
+>>> b=EclObject(Integer(10))
+>>> c=EclObject("world")
+>>> print_objects() #random because previous test runs can have left objects
+NIL
+WORLD
+HELLO
+
+sage.libs.ecl.shutdown_ecl()
+Shut down ecl. Do not call.
+
+Given the way that ECL is used from python, it is very difficult to ensure that no ECL objects exist at a particular time. Hence, destroying ECL is a risky proposition.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.libs.ecl import *
+>>> shutdown_ecl()
+
+sage.libs.ecl.test_ecl_options()
+Print an overview of the ECL options.
+
+sage.libs.ecl.test_sigint_before_ecl_sig_on()

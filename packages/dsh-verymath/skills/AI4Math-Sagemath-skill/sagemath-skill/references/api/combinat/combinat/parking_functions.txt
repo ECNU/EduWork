@@ -1,0 +1,1051 @@
+Parking functions
+
+INFORMALLY (reference [Beck]):
+
+Imagine a one-way cul-de-sac with \(n\) parking spots. We will give the first parking spot the number 1, the next one number 2, etc., down to the last one, number \(n\). Initially they are all free, but there are \(n\) cars approaching the street, and they would all like to park there. To make life interesting, every car has a parking preference, and we record the preferences in a sequence; For example, if \(n = 3\), the sequence \((2, 1, 1)\) means that the first car would like to park at spot number 2, the second car prefers parking spot number 1, and the last car would also like to part at number 1. The street is very narrow, so there is no way to back up. Now each car enters the street and approaches its preferred parking spot; if it is free, it parks there, and if not, it moves down the street to the first available spot. We call a sequence a parking function (of length \(n\)) if all cars end up finding a parking spot. For example, the sequence \((2, 1, 1)\) is a parking sequence (of length 3), whereas the sequence \((2, 3, 2)\) is not.
+
+FORMALLY:
+
+A parking function of size \(n\) is a sequence \((a_1, \ldots, a_n)\) of positive integers such that if \(b_1 \leq b_2 \leq \cdots \leq b_n\) is the increasing rearrangement of \(a_1, \ldots, a_n\), then \(b_i \leq i\).
+
+A parking function of size \(n\) is a pair \((L, D)\) of two sequences \(L\) and \(D\) where \(L\) is a permutation and \(D\) is an area sequence of a Dyck path of size n such that \(D[i] \geq 0\), \(D[i+1] \leq D[i]+1\) and if \(D[i+1] = D[i]+1\) then \(L[i+1] > L[i]\).
+
+The number of parking functions of size \(n\) is equal to the number of rooted forests on \(n\) vertices and is equal to \((n+1)^{n-1}\). AUTHORS:
+
+-
+used non-decreasing_parking_functions code by Florent Hivert (2009 - 04)
+
+-
+Dorota Mazur (2012 - 09)
+
+sage.combinat.parking_functions.PF
+alias of ParkingFunction
+
+class sage.combinat.parking_functions.ParkingFunction(parent, lst)
+Bases: ClonableArray
+
+A Parking Function.
+
+A parking function of size \(n\) is a sequence \((a_1, \ldots,a_n)\) of positive integers such that if \(b_1 \leq b_2 \leq \cdots \leq b_n\) is the increasing rearrangement of \(a_1, \ldots, a_n\), then \(b_i \leq i\).
+
+A parking function of size \(n\) is a pair \((L, D)\) of two sequences \(L\) and \(D\) where \(L\) is a permutation and \(D\) is an area sequence of a Dyck Path of size \(n\) such that \(D[i] \geq 0\), \(D[i+1] \leq D[i]+1\) and if \(D[i+1] = D[i]+1\) then \(L[i+1] > L[i]\).
+
+The number of parking functions of size \(n\) is equal to the number of rooted forests on \(n\) vertices and is equal to \((n+1)^{n-1}\).
+
+INPUT:
+
+-
+pf – (default: None) a list whose increasing rearrangement satisfies \(b_i \leq i\)
+
+-
+labelling – (default: None) a labelling of the Dyck path
+
+-
+area_sequence – (default: None) an area sequence of a Dyck path
+
+-
+labelled_dyck_word – (default: None) a Dyck word with 1s replaced by labelling
+
+OUTPUT: a parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([])
+[]
+>>> ParkingFunction([Integer(1)])
+[1]
+>>> ParkingFunction([Integer(2)])
+Traceback (most recent call last):
+...
+ValueError: [2] is not a parking function
+>>> ParkingFunction([Integer(1),Integer(2)])
+[1, 2]
+>>> ParkingFunction([Integer(1),Integer(1),Integer(2)])
+[1, 1, 2]
+>>> ParkingFunction([Integer(1),Integer(4),Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: [1, 4, 1] is not a parking function
+>>> ParkingFunction(labelling=[Integer(3),Integer(1),Integer(2)], area_sequence=[Integer(0),Integer(0),Integer(1)])
+[2, 2, 1]
+>>> ParkingFunction([Integer(2),Integer(2),Integer(1)]).to_labelled_dyck_word()
+[3, 0, 1, 2, 0, 0]
+>>> ParkingFunction(labelled_dyck_word=[Integer(3),Integer(0),Integer(1),Integer(2),Integer(0),Integer(0)])
+[2, 2, 1]
+>>> ParkingFunction(labelling=[Integer(3),Integer(1),Integer(2)], area_sequence=[Integer(0),Integer(1),Integer(1)])
+Traceback (most recent call last):
+...
+ValueError: [3, 1, 2] is not a valid labeling of area sequence [0, 1, 1]
+
+area()
+Return the area of the labelled Dyck path corresponding to the parking function.
+
+OUTPUT:
+
+-
+the sum of squares under and over the main diagonal the Dyck Path, corresponding to the parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.area()
+6
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).area()
+1
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).area()
+3
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).area()
+2
+
+cars_permutation()
+Return the sequence of cars that take parking spots 1 through \(n\) and corresponding to the parking function.
+
+For example, cars_permutation(PF)=[2,4,5,6,3,1,7] means that car 2 takes spots 1, car 4 takes spot 2, …, car 1 takes spot 6 and car 7 takes spot 7.
+
+OUTPUT:
+
+-
+the permutation of cars corresponding to the parking function and which is the same size as parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.cars_permutation()
+[2, 4, 5, 6, 3, 1, 7]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).cars_permutation()
+[2, 3, 1, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).cars_permutation()
+[2, 3, 4, 1]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).cars_permutation()
+[2, 1, 4, 3]
+
+characteristic_quasisymmetric_function(q=None, R=Fraction Field of Multivariate Polynomial Ring in q, t over Rational Field)
+Return the characteristic quasisymmetric function of self.
+
+The characteristic function of the Parking Function is the sum over all permutation labellings of the Dyck path \(q^{dinv(PF)} F_{ides(PF)}\) where \(ides(PF)\) (ides_composition()) is the descent composition of diagonal reading word of the parking function.
+
+INPUT:
+
+-
+q – (default: q=R('q')) a parameter for the generating function power
+
+-
+R – (default: R=QQ['q','t'].fraction_field()) the base ring to do the calculations over
+
+OUTPUT: an element of the quasisymmetric functions over the ring R
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> R = QQ['q','t'].fraction_field()
+>>> q, t = R.gens()
+>>> cqf = sum(t**PF.area() * PF.characteristic_quasisymmetric_function()
+...           for PF in ParkingFunctions(Integer(3))); cqf
+(q^3+q^2*t+q*t^2+t^3+q*t)*F[1, 1, 1] + (q^2+q*t+t^2+q+t)*F[1, 2]
+ + (q^2+q*t+t^2+q+t)*F[2, 1] + F[3]
+>>> s = SymmetricFunctions(R).s()
+>>> s(cqf.to_symmetric_function())
+(q^3+q^2*t+q*t^2+t^3+q*t)*s[1, 1, 1] + (q^2+q*t+t^2+q+t)*s[2, 1] + s[3]
+>>> s(cqf.to_symmetric_function()).nabla(power=-Integer(1))
+s[1, 1, 1]
+
+Python
+>>> from sage.all import *
+>>> p = ParkingFunction([Integer(3), Integer(1), Integer(2)])
+>>> p.characteristic_quasisymmetric_function()                            # needs sage.modules
+q*F[2, 1]
+>>> pf = ParkingFunction([Integer(1),Integer(2),Integer(7),Integer(2),Integer(1),Integer(2),Integer(3),Integer(2),Integer(1)])
+>>> pf.characteristic_quasisymmetric_function()                           # needs sage.modules
+q^2*F[1, 1, 1, 2, 1, 3]
+
+check()
+Check that self is a valid parking function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(1), Integer(1), Integer(2), Integer(2), Integer(5), Integer(6)])
+>>> PF.check()
+
+diagonal_composition()
+alias of touch_composition().
+
+diagonal_reading_word()
+Return a diagonal word of the labelled Dyck path corresponding to parking function (see [Hag08] p. 75).
+
+OUTPUT:
+
+-
+returns a word, read diagonally from NE to SW of the pretty print of the labelled Dyck path that corresponds to self and the same size as self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.diagonal_reading_word()
+[5, 1, 7, 4, 6, 3, 2]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(1), Integer(1), Integer(1)]).diagonal_reading_word()
+[3, 2, 1]
+>>> ParkingFunction([Integer(1), Integer(2), Integer(3)]).diagonal_reading_word()
+[3, 2, 1]
+>>> ParkingFunction([Integer(1), Integer(1), Integer(3), Integer(4)]).diagonal_reading_word()
+[2, 4, 3, 1]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(1), Integer(1), Integer(1)]).diagonal_word()
+[3, 2, 1]
+>>> ParkingFunction([Integer(1), Integer(2), Integer(3)]).diagonal_word()
+[3, 2, 1]
+>>> ParkingFunction([Integer(1), Integer(4), Integer(3), Integer(1)]).diagonal_word()
+[4, 2, 3, 1]
+
+diagonal_word()
+alias of diagonal_reading_word().
+
+dinv()
+Return the number of inversions of a labelled Dyck path corresponding to the parking function (see [Hag08] p. 74).
+
+Same as the cardinality of dinversion_pairs().
+
+OUTPUT: the number of dinversion pairs
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.dinv()
+6
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).dinv()
+3
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).dinv()
+1
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).dinv()
+2
+
+dinversion_pairs()
+Return the descent inversion pairs of a labelled Dyck path corresponding to the parking function.
+
+OUTPUT: the primary and secondary diversion pairs
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.dinversion_pairs()
+[(0, 4), (1, 5), (2, 5), (1, 4), (2, 4), (3, 6)]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).dinversion_pairs()
+[(0, 3), (2, 3), (1, 2)]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).dinversion_pairs()
+[(1, 3)]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).dinversion_pairs()
+[(0, 3), (1, 3)]
+
+grade()
+Return the length of the parking function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(1), Integer(1), Integer(2), Integer(2), Integer(5), Integer(6)])
+>>> PF.grade()
+6
+
+ides()
+Return the descents() sequence of the inverse of the diagonal_reading_word() of self.
+
+Warning
+
+Here we use the standard convention that descent labels start at \(1\). This behaviour has been changed in Issue #20555.
+
+For example, ides(PF)=[2,3,4,6] means that descents are at the 2nd, 3rd, 4th and 6th positions in the inverse of the diagonal_reading_word() of the parking function (see [GXZ] p. 2).
+
+OUTPUT:
+
+-
+the descents sequence of the inverse of the diagonal_reading_word() of the parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.ides()
+[2, 3, 4, 6]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).ides()
+[2]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).ides()
+[2, 3]
+>>> ParkingFunction([Integer(4),Integer(3),Integer(1),Integer(1)]).ides()
+[3]
+
+ides_composition()
+Return the descents_composition() of the inverse of the diagonal_reading_word() of corresponding parking function.
+
+For example, ides_composition(PF)=[4,2,1] means that the descents of the inverse of the permutation diagonal_reading_word() of the parking function with word PF are at the 4th and 6th positions.
+
+OUTPUT:
+
+-
+the descents composition of the inverse of the diagonal_reading_word() of the parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.ides_composition()
+[2, 1, 1, 2, 1]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).ides_composition()
+[2, 2]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).ides_composition()
+[2, 1, 1]
+>>> ParkingFunction([Integer(4),Integer(3),Integer(1),Integer(1)]).ides_composition()
+[3, 1]
+
+jump()
+Return the sum of the differences between the parked and preferred parking spots.
+
+See [Shin] p. 18.
+
+OUTPUT:
+
+-
+the sum of the differences between the parked and preferred parking spots
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.jump()
+6
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).jump()
+1
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).jump()
+3
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).jump()
+2
+
+jump_list()
+Return the displacements of cars that corresponds to the parking function.
+
+For example, jump_list(PF)=[0,0,0,0,1,3,2] means that car 1 through 4 parked in their preferred spots, car 5 had to park one spot farther (jumped or was displaced by one spot), car 6 had to jump 3 spots, and car 7 had to jump two spots.
+
+OUTPUT:
+
+-
+the displacements sequence of parked cars which corresponds to the parking function and which is the same size as parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.jump_list()
+[0, 0, 0, 0, 1, 3, 2]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).jump_list()
+[0, 0, 1, 0]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).jump_list()
+[0, 0, 1, 2]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).jump_list()
+[0, 0, 0, 2]
+
+luck()
+Return the number of cars that parked in their preferred parking spots (see [Shin] p. 33).
+
+OUTPUT: the number of cars that parked in their preferred parking spots
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.luck()
+4
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).luck()
+3
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).luck()
+2
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).luck()
+3
+
+lucky_cars()
+Return the cars that can park in their preferred spots. For example, lucky_cars(PF)=[1,2,7] means that cars 1, 2 and 7 parked in their preferred spots and all the other cars did not.
+
+OUTPUT: the cars that can park in their preferred spots
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.lucky_cars()
+[1, 2, 3, 4]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).lucky_cars()
+[1, 2, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).lucky_cars()
+[1, 2]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).lucky_cars()
+[1, 2, 3]
+
+parking_permutation()
+Return the sequence of parking spots that are taken by cars 1 through \(n\) and corresponding to the parking function.
+
+For example, parking_permutation(PF)=[6,1,5,2,3,4,7] means that spot 6 is taken by car 1, spot 1 by car 2, spot 5 by car 3, spot 2 is taken by car 4, spot 3 is taken by car 5, spot 4 is taken by car 6 and spot 7 is taken by car 7.
+
+OUTPUT:
+
+-
+the permutation of parking spots that corresponds to the parking function and which is the same size as parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.parking_permutation()
+[6, 1, 5, 2, 3, 4, 7]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).parking_permutation()
+[3, 1, 2, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).parking_permutation()
+[4, 1, 2, 3]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).parking_permutation()
+[2, 1, 4, 3]
+
+pretty_print(underpath=True)
+Displays a parking function as a lattice path consisting of a Dyck path and a labelling with the labels displayed along the edges of the Dyck path.
+
+INPUT:
+
+-
+underpath – if the length of the parking function is less than or equal to 9 then display the labels under the path if underpath is True otherwise display them to the right of the path (default: True)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.pretty_print()
+           ___
+         _|1x
+        |7x  .
+   _____|3 . .
+  |5x x  . . .
+ _|4x  . . . .
+|6x  . . . . .
+|2 . . . . . .
+
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.pretty_print(underpath = false)
+           ___
+         _| x  1
+        | x  . 7
+   _____|  . . 3
+  | x x  . . . 5
+ _| x  . . . . 4
+| x  . . . . . 6
+|  . . . . . . 2
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3), Integer(1), Integer(1), Integer(4)]).pretty_print()
+       _
+     _|4
+ ___|1 .
+|3x  . .
+|2 . . .
+
+>>> ParkingFunction([Integer(1),Integer(1),Integer(1)]).pretty_print()
+ _____
+|3x x
+|2x  .
+|1 . .
+
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).pretty_print()
+       _
+ _____|1
+|4x x  .
+|3x  . .
+|2 . . .
+
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).pretty_print()
+       _
+   ___|3
+ _|1x  .
+|4x  . .
+|2 . . .
+
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).pretty_print(underpath = false)
+       _
+   ___|  3
+ _| x  . 1
+| x  . . 4
+|  . . . 2
+
+>>> pf = ParkingFunction([Integer(1),Integer(2),Integer(3),Integer(7),Integer(3),Integer(2),Integer(1),Integer(2),Integer(3),Integer(2),Integer(1)])
+>>> pf.pretty_print()
+             _________
+     _______| x x x x   4
+    | x x x x x x x  .  9
+    | x x x x x x  . .  5
+   _| x x x x x  . . .  3
+  | x x x x x  . . . . 10
+  | x x x x  . . . . .  8
+  | x x x  . . . . . .  6
+ _| x x  . . . . . . .  2
+| x x  . . . . . . . . 11
+| x  . . . . . . . . .  7
+|  . . . . . . . . . .  1
+
+primary_dinversion_pairs()
+Return the primary descent inversion pairs of a labelled Dyck path corresponding to the parking function.
+
+OUTPUT:
+
+The pairs \((i, j)\) such that \(i < j\), and \(i\)-th area = \(j\)-th area, and \(i\)-th label < \(j\)-th label
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.primary_dinversion_pairs()
+[(0, 4), (1, 5), (2, 5)]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).primary_dinversion_pairs()
+[(0, 3), (2, 3)]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).primary_dinversion_pairs()
+[]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).primary_dinversion_pairs()
+[(0, 3)]
+
+secondary_dinversion_pairs()
+Return the secondary descent inversion pairs of a labelled Dyck path corresponding to the parking function.
+
+OUTPUT:
+
+The pairs \((i, j)\) such that \(i < j\), and \(i\)-th area = \(j\)-th area +1, and \(i\)-th label > \(j\)-th label
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.secondary_dinversion_pairs()
+[(1, 4), (2, 4), (3, 6)]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).secondary_dinversion_pairs()
+[(1, 2)]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).secondary_dinversion_pairs()
+[(1, 3)]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).secondary_dinversion_pairs()
+[(1, 3)]
+
+to_NonDecreasingParkingFunction()
+Return the non-decreasing parking function which underlies the parking function.
+
+OUTPUT: a sorted parking function
+
+See also
+
+NonDecreasingParkingFunction()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_NonDecreasingParkingFunction()
+[1, 1, 2, 2, 5, 5, 6]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).to_NonDecreasingParkingFunction()
+[1, 1, 3, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).to_NonDecreasingParkingFunction()
+[1, 1, 1, 4]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).to_NonDecreasingParkingFunction()
+[1, 1, 2, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(2),Integer(1)]).to_NonDecreasingParkingFunction()
+[1, 1, 2, 4]
+
+to_area_sequence()
+Return the area sequence of the support Dyck path of the parking function.
+
+OUTPUT: the area sequence of the Dyck path
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_area_sequence()
+[0, 1, 1, 2, 0, 1, 1]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).to_area_sequence()
+[0, 1, 0, 0]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).to_area_sequence()
+[0, 1, 2, 0]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).to_area_sequence()
+[0, 1, 1, 0]
+
+to_dyck_word()
+Return the support Dyck word of the parking function.
+
+OUTPUT: the Dyck word of the corresponding parking function
+
+See also
+
+DyckWord()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_dyck_word()
+[1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).to_dyck_word()
+[1, 1, 0, 0, 1, 0, 1, 0]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).to_dyck_word()
+[1, 1, 1, 0, 0, 0, 1, 0]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).to_dyck_word()
+[1, 1, 0, 1, 0, 0, 1, 0]
+
+to_labelled_dyck_word()
+Return the labelled Dyck word corresponding to the parking function.
+
+This is a representation of the parking function as a list where the entries of 1 in the Dyck word are replaced with the corresponding label.
+
+OUTPUT:
+
+-
+the labelled Dyck word of the corresponding parking function which is twice the size of parking function word
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_labelled_dyck_word()
+[2, 6, 0, 4, 5, 0, 0, 0, 3, 7, 0, 1, 0, 0]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).to_labelled_dyck_word()
+[2, 3, 0, 0, 1, 0, 4, 0]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).to_labelled_dyck_word()
+[2, 3, 4, 0, 0, 0, 1, 0]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).to_labelled_dyck_word()
+[2, 4, 0, 1, 0, 0, 3, 0]
+
+to_labelling_area_sequence_pair()
+Return a pair consisting of a labelling and an area sequence of a Dyck path which corresponds to the given parking function.
+
+OUTPUT:
+
+-
+returns a pair (L,D) where L is a labelling and D is the area sequence of the underlying Dyck path
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_labelling_area_sequence_pair()
+([2, 6, 4, 5, 3, 7, 1], [0, 1, 1, 2, 0, 1, 1])
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(1), Integer(1), Integer(1)]).to_labelling_area_sequence_pair()
+([1, 2, 3], [0, 1, 2])
+>>> ParkingFunction([Integer(1), Integer(2), Integer(3)]).to_labelling_area_sequence_pair()
+([1, 2, 3], [0, 0, 0])
+>>> ParkingFunction([Integer(1), Integer(1), Integer(2)]).to_labelling_area_sequence_pair()
+([1, 2, 3], [0, 1, 1])
+>>> ParkingFunction([Integer(1), Integer(1), Integer(3), Integer(1)]).to_labelling_area_sequence_pair()
+([1, 2, 4, 3], [0, 1, 2, 1])
+
+to_labelling_dyck_word_pair()
+Return the pair (L,D) where L is a labelling and D is the Dyck word of the parking function.
+
+OUTPUT:
+
+-
+the pair (L,D), where L is the labelling and D is the Dyck word of the parking function
+
+See also
+
+DyckWord()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_labelling_dyck_word_pair()
+([2, 6, 4, 5, 3, 7, 1], [1, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0])
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).to_labelling_dyck_word_pair()
+([2, 3, 1, 4], [1, 1, 0, 0, 1, 0, 1, 0])
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).to_labelling_dyck_word_pair()
+([2, 3, 4, 1], [1, 1, 1, 0, 0, 0, 1, 0])
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).to_labelling_dyck_word_pair()
+([2, 4, 1, 3], [1, 1, 0, 1, 0, 0, 1, 0])
+
+to_labelling_permutation()
+Return the labelling of the support Dyck path of the parking function.
+
+OUTPUT: the labelling of the Dyck path
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.to_labelling_permutation()
+[2, 6, 4, 5, 3, 7, 1]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).to_labelling_permutation()
+[2, 3, 1, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).to_labelling_permutation()
+[2, 3, 4, 1]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).to_labelling_permutation()
+[2, 4, 1, 3]
+
+touch_composition()
+Return the composition of the labelled Dyck path corresponding to the parking function.
+
+For example, touch_composition(PF)=[4,3] means that the first touch is four diagonal units from the starting point, and the second is three units further (see [GXZ] p. 2).
+
+OUTPUT:
+
+-
+the length between the corresponding touch points which of the labelled Dyck path that corresponds to the parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.touch_composition()
+[4, 3]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).touch_composition()
+[2, 1, 1]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).touch_composition()
+[3, 1]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).touch_composition()
+[3, 1]
+
+touch_points()
+Return the sequence of touch points which corresponds to the labelled Dyck path after initial step.
+
+For example, touch_points(PF)=[4,7] means that after the initial step, the path touches the main diagonal at points \((4, 4)\) and \((7, 7)\).
+
+OUTPUT:
+
+-
+the sequence of touch points after the initial step of the labelled Dyck path that corresponds to the parking function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunction([Integer(6), Integer(1), Integer(5), Integer(2), Integer(2), Integer(1), Integer(5)])
+>>> PF.touch_points()
+[4, 7]
+
+Python
+>>> from sage.all import *
+>>> ParkingFunction([Integer(3),Integer(1),Integer(1),Integer(4)]).touch_points()
+[2, 3, 4]
+>>> ParkingFunction([Integer(4),Integer(1),Integer(1),Integer(1)]).touch_points()
+[3, 4]
+>>> ParkingFunction([Integer(2),Integer(1),Integer(4),Integer(1)]).touch_points()
+[3, 4]
+
+class sage.combinat.parking_functions.ParkingFunctions
+Bases: UniqueRepresentation, Parent
+
+Return the combinatorial class of Parking Functions.
+
+A parking function of size \(n\) is a sequence \((a_1, \ldots,a_n)\) of positive integers such that if \(b_1 \leq b_2 \leq \cdots \leq b_n\) is the increasing rearrangement of \(a_1, \ldots, a_n\), then \(b_i \leq i\).
+
+A parking function of size \(n\) is a pair \((L, D)\) of two sequences \(L\) and \(D\) where \(L\) is a permutation and \(D\) is an area sequence of a Dyck Path of size n such that \(D[i] \geq 0\), \(D[i+1] \leq D[i]+1\) and if \(D[i+1] = D[i]+1\) then \(L[i+1] > L[i]\).
+
+The number of parking functions of size \(n\) is equal to the number of rooted forests on \(n\) vertices and is equal to \((n+1)^{n-1}\).
+
+EXAMPLES:
+
+Here are all parking functions of size 3:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.parking_functions import ParkingFunctions
+>>> ParkingFunctions(Integer(3)).list()
+[[1, 1, 1], [1, 1, 2], [1, 2, 1], [2, 1, 1], [1, 1, 3], [1, 3, 1],
+ [3, 1, 1], [1, 2, 2], [2, 1, 2], [2, 2, 1], [1, 2, 3], [1, 3, 2],
+ [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+
+If no size is specified, then ParkingFunctions returns the combinatorial class of all parking functions.
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunctions(); PF
+Parking functions
+>>> [] in PF
+True
+>>> [Integer(1)] in PF
+True
+>>> [Integer(2)] in PF
+False
+>>> [Integer(1),Integer(3),Integer(1)] in PF
+True
+>>> [Integer(1),Integer(4),Integer(1)] in PF
+False
+
+If the size \(n\) is specified, then ParkingFunctions returns the combinatorial class of all parking functions of size \(n\).
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunctions(Integer(0))
+>>> PF.list()
+[[]]
+>>> PF = ParkingFunctions(Integer(1))
+>>> PF.list()
+[[1]]
+>>> PF = ParkingFunctions(Integer(3))
+>>> PF.list()
+[[1, 1, 1], [1, 1, 2], [1, 2, 1], [2, 1, 1], [1, 1, 3],
+ [1, 3, 1], [3, 1, 1], [1, 2, 2], [2, 1, 2], [2, 2, 1],
+ [1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+
+Python
+>>> from sage.all import *
+>>> PF3 = ParkingFunctions(Integer(3)); PF3
+Parking functions of size 3
+>>> [] in PF3
+False
+>>> [Integer(1)] in PF3
+False
+>>> [Integer(1),Integer(3),Integer(1)] in PF3
+True
+>>> [Integer(1),Integer(4),Integer(1)] in PF3
+False
+
+class sage.combinat.parking_functions.ParkingFunctions_all
+Bases: ParkingFunctions
+
+Element
+alias of ParkingFunction
+
+graded_component(n)
+Return the graded component.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunctions()
+>>> PF.graded_component(Integer(4)) == ParkingFunctions(Integer(4))
+True
+>>> it = iter(ParkingFunctions()) # indirect doctest
+>>> [next(it) for i in range(Integer(8))]
+[[], [1], [1, 1], [1, 2], [2, 1], [1, 1, 1], [1, 1, 2], [1, 2, 1]]
+
+class sage.combinat.parking_functions.ParkingFunctions_n(n)
+Bases: ParkingFunctions
+
+The combinatorial class of parking functions of size \(n\).
+
+A parking function of size \(n\) is a sequence \((a_1, \ldots,a_n)\) of positive integers such that if \(b_1 \leq b_2 \leq \cdots \leq b_n\) is the increasing rearrangement of \(a_1, \ldots, a_n\), then \(b_i \leq i\).
+
+A parking function of size \(n\) is a pair \((L, D)\) of two sequences \(L\) and \(D\) where \(L\) is a permutation and \(D\) is an area sequence of a Dyck Path of size \(n\) such that \(D[i] \geq 0\), \(D[i+1] \leq D[i]+1\) and if \(D[i+1] = D[i]+1\) then \(L[i+1] > L[i]\).
+
+The number of parking functions of size \(n\) is equal to the number of rooted forests on \(n\) vertices and is equal to \((n+1)^{n-1}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> PF = ParkingFunctions(Integer(3))
+>>> PF.list()
+[[1, 1, 1], [1, 1, 2], [1, 2, 1], [2, 1, 1], [1, 1, 3],
+[1, 3, 1], [3, 1, 1], [1, 2, 2], [2, 1, 2], [2, 2, 1],
+[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+
+>>> [ParkingFunctions(i).cardinality() for i in range(Integer(6))]
+[1, 1, 3, 16, 125, 1296]
+
+Warning
+
+The precise order in which the parking function are generated or listed is not fixed, and may change in the future.
+
+Element
+alias of ParkingFunction
+
+cardinality()
+Return the number of parking functions of size n.
+
+The cardinality is equal to \((n+1)^{n-1}\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> [ParkingFunctions(i).cardinality() for i in range(Integer(6))]
+[1, 1, 3, 16, 125, 1296]
+
+random_element()
+Return a random parking function of size \(n\).
+
+The algorithm uses a circular parking space with \(n+1\) spots. Then all \(n\) cars can park and there remains one empty spot. Spots are then renumbered so that the empty spot is \(0\).
+
+The probability distribution is uniform on the set of \((n+1)^{n-1}\) parking functions of size \(n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> pf = ParkingFunctions(Integer(8))
+>>> a = pf.random_element(); a  # random
+[5, 7, 2, 4, 2, 5, 1, 3]
+>>> a in pf
+True
+
+sage.combinat.parking_functions.from_labelled_dyck_word(LDW)
+Return the parking function corresponding to the labelled Dyck word.
+
+INPUT:
+
+-
+LDW – labelled Dyck word
+
+OUTPUT:
+
+-
+the parking function corresponding to the labelled Dyck word that is half the size of LDW
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.parking_functions import from_labelled_dyck_word
+>>> LDW = [Integer(2), Integer(6), Integer(0), Integer(4), Integer(5), Integer(0), Integer(0), Integer(0), Integer(3), Integer(7), Integer(0), Integer(1), Integer(0), Integer(0)]
+>>> from_labelled_dyck_word(LDW)
+[6, 1, 5, 2, 2, 1, 5]
+
+Python
+>>> from sage.all import *
+>>> from_labelled_dyck_word([Integer(2), Integer(3), Integer(0), Integer(0), Integer(1), Integer(0), Integer(4), Integer(0)])
+[3, 1, 1, 4]
+>>> from_labelled_dyck_word([Integer(2), Integer(3), Integer(4), Integer(0), Integer(0), Integer(0), Integer(1), Integer(0)])
+[4, 1, 1, 1]
+>>> from_labelled_dyck_word([Integer(2), Integer(4), Integer(0), Integer(1), Integer(0), Integer(0), Integer(3), Integer(0)])
+[2, 1, 4, 1]
+
+sage.combinat.parking_functions.from_labelling_and_area_sequence(L, D)
+Return the parking function corresponding to the labelling area sequence pair.
+
+INPUT:
+
+-
+L – a labelling permutation
+
+-
+D – an area sequence for a Dyck word
+
+OUTPUT:
+
+-
+the parking function corresponding the labelling permutation L and D an area sequence of the corresponding Dyck path
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.parking_functions import from_labelling_and_area_sequence
+>>> from_labelling_and_area_sequence([Integer(2), Integer(6), Integer(4), Integer(5), Integer(3), Integer(7), Integer(1)], [Integer(0), Integer(1), Integer(1), Integer(2), Integer(0), Integer(1), Integer(1)])
+[6, 1, 5, 2, 2, 1, 5]
+
+Python
+>>> from sage.all import *
+>>> from_labelling_and_area_sequence([Integer(1), Integer(2), Integer(3)], [Integer(0), Integer(1), Integer(2)])
+[1, 1, 1]
+>>> from_labelling_and_area_sequence([Integer(1), Integer(2), Integer(3)], [Integer(0), Integer(0), Integer(0)])
+[1, 2, 3]
+>>> from_labelling_and_area_sequence([Integer(1), Integer(2), Integer(3)], [Integer(0), Integer(1), Integer(1)])
+[1, 1, 2]
+>>> from_labelling_and_area_sequence([Integer(1), Integer(2), Integer(4), Integer(3)], [Integer(0), Integer(1), Integer(2), Integer(1)])
+[1, 1, 3, 1]
+
+sage.combinat.parking_functions.is_a(x, n=None)
+Check whether a list is a parking function.
+
+If a size \(n\) is specified, checks if a list is a parking function of size \(n\).

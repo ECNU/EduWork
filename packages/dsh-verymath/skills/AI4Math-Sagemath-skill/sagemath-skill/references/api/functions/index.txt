@@ -1,0 +1,35 @@
+Functions
+
+Built-in Functions
+
+- Logarithmic functions
+- Trigonometric functions
+- Hyperbolic functions
+- Number-theoretic functions
+- Error functions
+- Piecewise functions
+- Spike functions
+- Orthogonal polynomials
+- Other functions
+- Miscellaneous special functions
+- Hypergeometric functions
+- Jacobi elliptic functions
+- Airy functions
+- Bessel functions
+- Exponential integrals
+- Wigner, Clebsch-Gordan, Racah, and Gaunt coefficients
+- Generalized functions
+- Counting primes
+- Symbolic minimum and maximum
+Please find extensive developer documentation for creating new functions in Symbolic Calculus, in particular in the section Classes for symbolic functions.
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

@@ -1,0 +1,36 @@
+Domains
+
+class sage.categories.domains.Domains(base_category)
+Bases: CategoryWithAxiom_singleton
+
+The category of domains.
+
+A domain (or non-commutative integral domain), is a ring, not necessarily commutative, with no nonzero zero divisors.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = Domains(); C
+Category of domains
+>>> C.super_categories()
+[Category of rings]
+>>> C is Rings().NoZeroDivisors()
+True
+
+Commutative
+alias of IntegralDomains
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Domains().super_categories()
+[Category of rings]

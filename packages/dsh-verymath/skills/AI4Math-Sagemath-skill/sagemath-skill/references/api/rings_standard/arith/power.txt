@@ -1,0 +1,57 @@
+Generic implementation of powering
+
+This implements powering of arbitrary objects using a square-and-multiply algorithm.
+
+sage.arith.power.generic_power(a, n)
+Return \(a^n\).
+
+If \(n\) is negative, return \((1/a)^{-n}\).
+
+INPUT:
+
+-
+a – any object supporting multiplication (and division if n < 0)
+
+-
+n – any integer (in the duck typing sense)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.arith.power import generic_power
+>>> generic_power(int(Integer(12)), int(Integer(0)))
+1
+>>> generic_power(int(Integer(0)), int(Integer(100)))
+0
+>>> generic_power(Integer(Integer(10)), Integer(Integer(0)))
+1
+>>> generic_power(Integer(Integer(0)), Integer(Integer(23)))
+0
+>>> sum([generic_power(Integer(2),i) for i in range(Integer(17))]) #test all 4-bit combinations
+131071
+>>> F = Zmod(Integer(5))
+>>> a = generic_power(F(Integer(2)), Integer(5)); a
+2
+>>> a.parent() is F
+True
+>>> a = generic_power(F(Integer(1)), Integer(2))
+>>> a.parent() is F
+True
+
+>>> generic_power(int(Integer(5)), Integer(0))
+1
+>>> generic_power(Integer(2), Integer(5)/Integer(4))
+Traceback (most recent call last):
+...
+NotImplementedError: non-integral exponents not supported
+
+Python
+>>> from sage.all import *
+>>> class SymbolicMul(str):
+...     def __mul__(self, other):
+...         s = "({}*{})".format(self, other)
+...         return type(self)(s)
+>>> x = SymbolicMul("x")
+>>> print(generic_power(x, Integer(7)))
+(((x*x)*(x*x))*((x*x)*x))

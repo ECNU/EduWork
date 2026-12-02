@@ -22,6 +22,8 @@ test('CI archive format supports stable and development updates in both editions
   copyFileSync(join(repo,'assets/eduwork/icon.ico'),join(dir,'resources/brand/icon.ico'))
   const deepRelative='resources/'+('dependency/'.repeat(18))+'file.txt'
   mkdirSync(join(dir,deepRelative,'..'),{recursive:true});writeFileSync(join(dir,deepRelative),'Synthetic long-path fixture')
+  const unicodeRelative='resources/skills/数学/证明路径_🧮.md'
+  mkdirSync(join(dir,unicodeRelative,'..'),{recursive:true});writeFileSync(join(dir,unicodeRelative),'Synthetic Unicode resource')
   writeFileSync(join(dir,'config/eduwork.jsonc'),'{}')
   for(const file of ['EduWork-Electron.exe','EduWork.exe','ChatECNU-Work.exe'])writeFileSync(join(dir,file),'Synthetic packaging fixture; not executable.')
   const updater=join(dir,'resources/update/EduWork-Updater.exe');copyFileSync(helper,updater)
@@ -40,6 +42,7 @@ test('CI archive format supports stable and development updates in both editions
   assert.equal(extractorReceipt.checks.outerZIP,'passed');assert.equal(extractorReceipt.checks.extraction,'passed')
   assert.ok(join(extracted,name,deepRelative).length>260)
   assert.equal(readFileSync(join(extracted,name,deepRelative),'utf8'),'Synthetic long-path fixture')
+  assert.equal(readFileSync(join(extracted,name,unicodeRelative),'utf8'),'Synthetic Unicode resource')
   validateExtractorReceipt(extractorReceipt,{edition:name,version,coreCommit:extractorReceipt.extractor.sourceCommit,asset:{name:zip.split(/[\\/]/).at(-1),bytes:readFileSync(zip).length,sha256:hash},portableExtractor:{asset:extractorReceipt.asset}})
   run(process.execPath,[join(repo,'scripts/verify-windows-release.mjs'),join(extracted,name),'--for-update'])
   run('pwsh',['-NoProfile','-File',manifestScript,'-Executable',join(extracted,name,'resources/update/EduWork-Updater.exe'),'-VerifyOnly'])

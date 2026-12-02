@@ -1,0 +1,1901 @@
+Braid groups
+
+Braid groups are implemented as a particular case of finitely presented groups, but with a lot of specific methods for braids.
+
+A braid group can be created by giving the number of strands, and the name of the generators:
+
+Python
+>>> from sage.all import *
+>>> BraidGroup(Integer(3))
+Braid group on 3 strands
+>>> BraidGroup(Integer(3),'a')
+Braid group on 3 strands
+>>> BraidGroup(Integer(3),'a').gens()
+(a0, a1)
+>>> BraidGroup(Integer(3),'a,b').gens()
+(a, b)
+
+The elements can be created by operating with the generators, or by passing a list with the indices of the letters to the group:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4), names=('s0', 's1', 's2',)); (s0, s1, s2,) = B._first_ngens(3)
+>>> s0*s1*s0
+s0*s1*s0
+>>> B([Integer(1),Integer(2),Integer(1)])
+s0*s1*s0
+
+The mapping class action of the braid group over the free group is also implemented, see MappingClassGroupAction for an explanation. This action is left multiplication of a free group element by a braid:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(names=('b0', 'b1', 'b2',)); (b0, b1, b2,) = B._first_ngens(3)
+>>> F = FreeGroup(names=('f0', 'f1', 'f2', 'f3',)); (f0, f1, f2, f3,) = F._first_ngens(4)
+>>> B.strands() == F.rank()   # necessary for the action to be defined
+True
+>>> f1 * b1
+f1*f2*f1^-1
+>>> f0 * b1
+f0
+>>> f1 * b1
+f1*f2*f1^-1
+>>> f1**-Integer(1) * b1
+f1*f2^-1*f1^-1
+
+AUTHORS:
+
+-
+Miguel Angel Marco Buzunariz
+
+-
+Volker Braun
+
+-
+Søren Fuglede Jørgensen
+
+-
+Robert Lipshitz
+
+-
+Thierry Monteil: add a __hash__ method consistent with the word problem to ensure correct Cayley graph computations.
+
+-
+Sebastian Oehms (July and Nov 2018): add other versions for burau_matrix (unitary + simple, see Issue #25760 and Issue #26657)
+
+-
+Moritz Firsching (Sept 2021): Colored Jones polynomial
+
+-
+Sebastian Oehms (May 2022): add links_gould_polynomial()
+
+class sage.groups.braid.Braid(parent, x, check=True)
+Bases: FiniteTypeArtinGroupElement
+
+An element of a braid group.
+
+It is a particular case of element of a finitely presented group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4), names=('s0', 's1', 's2',)); (s0, s1, s2,) = B._first_ngens(3)
+>>> B
+Braid group on 4 strands
+>>> s0*s1/s2/s1
+s0*s1*s2^-1*s1^-1
+>>> B((Integer(1), Integer(2), -Integer(3), -Integer(2)))
+s0*s1*s2^-1*s1^-1
+
+LKB_matrix(variables='x,y')
+Return the Lawrence-Krammer-Bigelow representation matrix.
+
+The matrix is expressed in the basis \(\{e_{i, j} \mid 1\leq i < j \leq n\}\), where the indices are ordered lexicographically. It is a matrix whose entries are in the ring of Laurent polynomials on the given variables. By default, the variables are 'x' and 'y'.
+
+INPUT:
+
+-
+variables – string (default: 'x,y'); a string containing the names of the variables, separated by a comma
+
+OUTPUT: the matrix corresponding to the Lawrence-Krammer-Bigelow representation of the braid
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), Integer(1)])
+>>> b.LKB_matrix()
+[             0 -x^4*y + x^3*y         -x^4*y]
+[             0         -x^3*y              0]
+[        -x^2*y  x^3*y - x^2*y              0]
+>>> c = B([Integer(2), Integer(1), Integer(2)])
+>>> c.LKB_matrix()
+[             0 -x^4*y + x^3*y         -x^4*y]
+[             0         -x^3*y              0]
+[        -x^2*y  x^3*y - x^2*y              0]
+
+REFERENCES:
+
+-
+[Big2003]
+
+TL_matrix(drain_size, variab=None, sparse=True)
+Return the matrix representation of the Temperley–Lieb–Jones representation of the braid in a certain basis.
+
+The basis is given by non-intersecting pairings of \((n+d)\) points, where \(n\) is the number of strands, \(d\) is given by drain_size, and the pairings satisfy certain rules. See TL_basis_with_drain() for details.
+
+We use the convention that the eigenvalues of the standard generators are \(1\) and \(-A^4\), where \(A\) is a variable of a Laurent polynomial ring.
+
+When \(d = n - 2\) and the variables are picked appropriately, the resulting representation is equivalent to the reduced Burau representation.
+
+INPUT:
+
+-
+drain_size – integer between 0 and the number of strands (both inclusive)
+
+-
+variab – variable (default: None); the variable in the entries of the matrices; if None, then use a default variable in \(\ZZ[A,A^{-1}]\)
+
+-
+sparse – boolean (default: True); whether or not the result should be given as a sparse matrix
+
+OUTPUT: the matrix of the TL representation of the braid
+
+The parameter sparse can be set to False if it is expected that the resulting matrix will not be sparse. We currently make no attempt at guessing this.
+
+EXAMPLES:
+
+Let us calculate a few examples for \(B_4\) with \(d = 0\):
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), -Integer(3)])
+>>> b.TL_matrix(Integer(0))
+[1 - A^4   -A^-2]
+[   -A^6       0]
+>>> R = LaurentPolynomialRing(GF(Integer(2)), names=('x',)); (x,) = R._first_ngens(1)
+>>> b.TL_matrix(Integer(0), variab=x)
+[1 + x^4    x^-2]
+[    x^6       0]
+>>> b = B([])
+>>> b.TL_matrix(Integer(0))
+[1 0]
+[0 1]
+
+Test of one of the relations in \(B_8\):
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(8))
+>>> d = Integer(0)
+>>> B([Integer(4),Integer(5),Integer(4)]).TL_matrix(d) == B([Integer(5),Integer(4),Integer(5)]).TL_matrix(d)
+True
+
+An element of the kernel of the Burau representation, following [Big1999]:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(6))
+>>> psi1 = B([Integer(4), -Integer(5), -Integer(2), Integer(1)])
+>>> psi2 = B([-Integer(4), Integer(5), Integer(5), Integer(2), -Integer(1), -Integer(1)])
+>>> w1 = psi1**(-Integer(1)) * B([Integer(3)]) * psi1
+>>> w2 = psi2**(-Integer(1)) * B([Integer(3)]) * psi2
+>>> (w1 * w2 * w1**(-Integer(1)) * w2**(-Integer(1))).TL_matrix(Integer(4))
+[1 0 0 0 0]
+[0 1 0 0 0]
+[0 0 1 0 0]
+[0 0 0 1 0]
+[0 0 0 0 1]
+
+REFERENCES:
+
+-
+[Big1999]
+
+-
+[Jon2005]
+
+alexander_polynomial(var='t', normalized=True)
+Return the Alexander polynomial of the closure of the braid.
+
+INPUT:
+
+-
+var – string (default: 't'); the name of the variable in the entries of the matrix
+
+-
+normalized – boolean (default: True); whether to return the normalized Alexander polynomial
+
+OUTPUT: the Alexander polynomial of the braid closure of the braid
+
+This is computed using the reduced Burau representation. The unnormalized Alexander polynomial is a Laurent polynomial, which is only well-defined up to multiplication by plus or minus times a power of \(t\).
+
+We normalize the polynomial by dividing by the largest power of \(t\) and then if the resulting constant coefficient is negative, we multiply by \(-1\).
+
+EXAMPLES:
+
+We first construct the trefoil:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1),Integer(2),Integer(1),Integer(2)])
+>>> b.alexander_polynomial(normalized=False)
+1 - t + t^2
+>>> b.alexander_polynomial()
+t^-2 - t^-1 + 1
+
+Next we construct the figure 8 knot:
+
+Python
+>>> from sage.all import *
+>>> b = B([-Integer(1),Integer(2),-Integer(1),Integer(2)])
+>>> b.alexander_polynomial(normalized=False)
+-t^-2 + 3*t^-1 - 1
+>>> b.alexander_polynomial()
+t^-2 - 3*t^-1 + 1
+
+Our last example is the Kinoshita-Terasaka knot:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1),Integer(1),Integer(1),Integer(3),Integer(3),Integer(2),-Integer(3),-Integer(1),-Integer(1),Integer(2),-Integer(1),-Integer(3),-Integer(2)])
+>>> b.alexander_polynomial(normalized=False)
+-t^-1
+>>> b.alexander_polynomial()
+1
+
+REFERENCES:
+
+-
+Wikipedia article Alexander_polynomial
+
+annular_khovanov_complex(qagrad=None, ring=None)
+Return the annular Khovanov complex of the closure of a braid, as defined in [BG2013].
+
+INPUT:
+
+-
+qagrad – tuple of quantum and annular grading for which to compute the chain complex; if not specified all gradings are computed
+
+-
+ring – (default: ZZ) the coefficient ring
+
+OUTPUT:
+
+The annular Khovanov complex of the braid, given as a dictionary whose keys are tuples of quantum and annular grading. If qagrad is specified only return the chain complex of that grading.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1),-Integer(2),Integer(1),-Integer(2)])
+>>> C = b.annular_khovanov_complex()
+>>> C
+{(-5, -1): Chain complex with at most 1 nonzero terms over Integer Ring,
+ (-3, -3): Chain complex with at most 1 nonzero terms over Integer Ring,
+ (-3, -1): Chain complex with at most 2 nonzero terms over Integer Ring,
+ (-3, 1): Chain complex with at most 1 nonzero terms over Integer Ring,
+ (-1, -1): Chain complex with at most 5 nonzero terms over Integer Ring,
+ (-1, 1): Chain complex with at most 2 nonzero terms over Integer Ring,
+ (1, -1): Chain complex with at most 2 nonzero terms over Integer Ring,
+ (1, 1): Chain complex with at most 5 nonzero terms over Integer Ring,
+ (3, -1): Chain complex with at most 1 nonzero terms over Integer Ring,
+ (3, 1): Chain complex with at most 2 nonzero terms over Integer Ring,
+ (3, 3): Chain complex with at most 1 nonzero terms over Integer Ring,
+ (5, 1): Chain complex with at most 1 nonzero terms over Integer Ring}
+>>> C[Integer(1),-Integer(1)].homology()
+{1: Z x Z, 2: 0}
+
+annular_khovanov_homology(qagrad=None, ring=Integer Ring)
+Return the annular Khovanov homology of a closure of a braid.
+
+INPUT:
+
+-
+qagrad – (optional) tuple of quantum and annular grading for which to compute the homology
+
+-
+ring – (default: ZZ) the coefficient ring
+
+OUTPUT:
+
+If qagrad is None, return a dictionary of homologies in all gradings indexed by grading. If qagrad is specified, return the homology of that grading.
+
+Note
+
+This is a simple wrapper around annular_khovanov_complex() to compute homology from it.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1),Integer(3),-Integer(2)])
+>>> b.annular_khovanov_homology()
+{(-3, -4): {0: Z},
+ (-3, -2): {-1: Z},
+ (-1, -2): {-1: 0, 0: Z x Z x Z, 1: 0},
+ (-1, 0): {-1: Z x Z},
+ (1, -2): {1: Z x Z},
+ (1, 0): {-1: 0, 0: Z x Z x Z x Z, 1: 0, 2: 0},
+ (1, 2): {-1: Z},
+ (3, 0): {1: Z x Z x Z, 2: 0},
+ (3, 2): {-1: 0, 0: Z x Z x Z, 1: 0},
+ (5, 0): {2: Z},
+ (5, 2): {1: Z x Z},
+ (5, 4): {0: Z}}
+
+>>> B = BraidGroup(Integer(2))
+>>> b = B([Integer(1),Integer(1),Integer(1)])
+>>> b.annular_khovanov_homology((Integer(7),Integer(0)))
+{2: 0, 3: C2}
+
+burau_matrix(var='t', reduced=False)
+Return the Burau matrix of the braid.
+
+INPUT:
+
+-
+var – string (default: 't'); the name of the variable in the entries of the matrix
+
+-
+reduced – boolean (default: False); whether to return the reduced or unreduced Burau representation, can be one of the following:
+
+-
+True or 'increasing' – returns the reduced form using the basis given by \(e_1 - e_i\) for \(2 \leq i \leq n\)
+
+-
+'unitary' – the unitary form according to Squier [Squ1984]
+
+-
+'simple' – returns the reduced form using the basis given by simple roots \(e_i - e_{i+1}\), which yields the matrices given on the Wikipedia page
+
+OUTPUT:
+
+The Burau matrix of the braid. It is a matrix whose entries are Laurent polynomials in the variable var. If reduced is True, return the matrix for the reduced Burau representation instead in the format specified. If reduced is 'unitary', a triple M,Madj,H is returned, where M is the Burau matrix in the unitary form, Madj the adjoined to M and H the hermitian form.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> B.inject_variables()
+Defining s0, s1, s2
+>>> b = s0 * s1 / s2 / s1
+>>> b.burau_matrix()
+[       1 - t            0      t - t^2          t^2]
+[           1            0            0            0]
+[           0            0            1            0]
+[           0         t^-2 -t^-2 + t^-1    -t^-1 + 1]
+>>> s2.burau_matrix('x')
+[    1     0     0     0]
+[    0     1     0     0]
+[    0     0 1 - x     x]
+[    0     0     1     0]
+>>> s0.burau_matrix(reduced=True)
+[-t  0  0]
+[-t  1  0]
+[-t  0  1]
+
+Using the different reduced forms:
+
+Python
+>>> from sage.all import *
+>>> b.burau_matrix(reduced='simple')
+[    1 - t -t^-1 + 1        -1]
+[        1 -t^-1 + 1        -1]
+[        1     -t^-1         0]
+
+>>> M, Madj, H = b.burau_matrix(reduced='unitary')
+>>> M
+[-t^-2 + 1         t       t^2]
+[ t^-1 - t   1 - t^2      -t^3]
+[    -t^-2     -t^-1         0]
+>>> Madj
+[  1 - t^2 -t^-1 + t      -t^2]
+[     t^-1 -t^-2 + 1        -t]
+[     t^-2     -t^-3         0]
+>>> H
+[t^-1 + t       -1        0]
+[      -1 t^-1 + t       -1]
+[       0       -1 t^-1 + t]
+>>> M * H * Madj == H
+True
+
+The adjoined matrix (Madj in the above example) matches the output of sage.groups.artin.ArtinGroupElement.burau_matrix():
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.artin import ArtinGroupElement
+>>> Madj == ArtinGroupElement.burau_matrix(b)
+True
+
+>>> a = s0**Integer(2) * s1 * s0 * s2 *s1 * ~s0 * s1**Integer(3) * s0 * s2 * s1**-Integer(2) * s0
+>>> a.burau_matrix(reduced='unitary')[Integer(1)] == ArtinGroupElement.burau_matrix(a)
+True
+
+We verify Bigelow’s example that in \(B_5\) the Burau representation is not faithful:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(5), names=('s1', 's2', 's3', 's4',)); (s1, s2, s3, s4,) = B._first_ngens(4)
+>>> psi1 = ~s3 * s2 * s1**Integer(2) * s2 * s4**Integer(3) * s3 * s2
+>>> psi2 = ~s4 * s3 * s2 * s1**-Integer(2) * s2 * s1**Integer(2) * s2**Integer(2) * s1 * s4**Integer(5)
+>>> alpha = ~psi1 * s4 * psi1
+>>> beta = ~psi2 * s4 * s3 * s2 * s1**Integer(2) * s2 * s3 * s4 * psi2
+>>> elm = alpha * beta * ~alpha * ~beta
+>>> elm.burau_matrix()
+[1 0 0 0 0]
+[0 1 0 0 0]
+[0 0 1 0 0]
+[0 0 0 1 0]
+[0 0 0 0 1]
+>>> elm.burau_matrix(reduced=True)
+[1 0 0 0]
+[0 1 0 0]
+[0 0 1 0]
+[0 0 0 1]
+>>> elm.is_one()
+False
+
+REFERENCES:
+
+-
+Wikipedia article Burau_representation
+
+-
+[Squ1984]
+
+centralizer()
+Return a list of generators of the centralizer of the braid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(2), Integer(1), Integer(3), Integer(2)])
+>>> b.centralizer()
+[s1*s0*s2*s1, s0*s2]
+
+colored_jones_polynomial(N, variab=None, try_inverse=True)
+Return the colored Jones polynomial of the trace closure of the braid.
+
+INPUT:
+
+-
+N – integer; the number of colors
+
+-
+variab – (default: \(q\)) the variable in the resulting Laurent polynomial
+
+-
+try_inverse – boolean (default: True); if True, attempt a faster calculation by using the inverse of the braid
+
+ALGORITHM:
+
+The algorithm used is described in [HL2018]. We follow their notation, but work in a suitable free algebra over a Laurent polynomial ring in one variable to simplify bookkeeping.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> trefoil = BraidGroup(Integer(2))([Integer(1),Integer(1),Integer(1)])
+>>> trefoil.colored_jones_polynomial(Integer(2))
+q + q^3 - q^4
+>>> trefoil.colored_jones_polynomial(Integer(4))
+q^3 + q^7 - q^10 + q^11 - q^13 - q^14 + q^15 - q^17
+ + q^19 + q^20 - q^21
+>>> trefoil.inverse().colored_jones_polynomial(Integer(4))
+-q^-21 + q^-20 + q^-19 - q^-17 + q^-15 - q^-14 - q^-13
+ + q^-11 - q^-10 + q^-7 + q^-3
+
+>>> figure_eight = BraidGroup(Integer(3))([-Integer(1), Integer(2), -Integer(1), Integer(2)])
+>>> figure_eight.colored_jones_polynomial(Integer(2))
+q^-2 - q^-1 + 1 - q + q^2
+>>> figure_eight.colored_jones_polynomial(Integer(3), 'Q')
+Q^-6 - Q^-5 - Q^-4 + 2*Q^-3 - Q^-2 - Q^-1 + 3 - Q - Q^2
+ + 2*Q^3 - Q^4 - Q^5 + Q^6
+
+components_in_closure()
+Return the number of components of the trace closure of the braid.
+
+OUTPUT: a positive integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(5))
+>>> b = B([Integer(1), -Integer(3)])  # Three disjoint unknots
+>>> b.components_in_closure()
+3
+>>> b = B([Integer(1), Integer(2), Integer(3), Integer(4)])  # The unknot
+>>> b.components_in_closure()
+1
+>>> B = BraidGroup(Integer(4))
+>>> K11n42 = B([Integer(1), -Integer(2), Integer(3), -Integer(2), Integer(3), -Integer(2), -Integer(2), -Integer(1), Integer(2), -Integer(3), -Integer(3), Integer(2), Integer(2)])
+>>> K11n42.components_in_closure()
+1
+
+conjugating_braid(other)
+Return a conjugating braid, if it exists.
+
+INPUT:
+
+-
+other – a braid in the same braid group as self
+
+OUTPUT:
+
+A conjugating braid. More precisely, if the output is \(d\), \(o\) equals other, and \(s\) equals self then \(o = d^{-1} \cdot s \cdot d\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> B.one().conjugating_braid(B.one())
+1
+>>> B.one().conjugating_braid(B.gen(Integer(0))) is None
+True
+>>> B.gen(Integer(0)).conjugating_braid(B.gen(Integer(1)))
+s1*s0
+>>> B.gen(Integer(0)).conjugating_braid(B.gen(Integer(1)).inverse()) is None
+True
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1)])
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> c = b * a / b
+>>> d1 = a.conjugating_braid(c)
+>>> d1
+s1*s0
+>>> d1 * c / d1 == a
+True
+>>> d1 * a / d1 == c
+False
+>>> l = sage.groups.braid.conjugatingbraid(a,c)                           # needs sage.groups
+>>> d1 == B._element_from_libbraiding(l)                                  # needs sage.groups
+True
+>>> b = B([Integer(2), Integer(2), Integer(2), Integer(2), Integer(1)])
+>>> c = b * a / b
+>>> d1 = a.conjugating_braid(c)
+>>> len(d1.Tietze())
+7
+>>> d1 * c / d1 == a
+True
+>>> d1 * a / d1 == c
+False
+>>> d1
+s1^2*s0^2*s1^2*s0
+>>> l = sage.groups.braid.conjugatingbraid(a,c)                           # needs sage.groups
+>>> d2 = B._element_from_libbraiding(l)                                   # needs sage.groups
+>>> len(d2.Tietze())                                                      # needs sage.groups
+13
+>>> c.conjugating_braid(b) is None
+True
+
+cyclic_slidings()
+Return the braid’s cyclic slidings.
+
+OUTPUT: The braid’s cyclic slidings. Each cyclic sliding is a list of braids.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2), Integer(3), -Integer(1), Integer(2), Integer(1)])
+>>> b.cyclic_slidings()
+[[s0*s2*s1*s0*s1*s2, s0*s1*s2*s1*s0^2, s1*s0*s2^2*s1*s0],
+ [s0*s1*s2*s1^2*s0, s0*s1*s2*s1*s0*s2, s1*s0*s2*s0*s1*s2]]
+
+deformed_burau_matrix(variab='q')
+Return the deformed Burau matrix of the braid.
+
+INPUT:
+
+-
+variab – variable (default: q); the variable in the resulting laurent polynomial, which is the base ring for the free algebra constructed
+
+OUTPUT: a matrix with elements in the free algebra self._algebra
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), -Integer(3), -Integer(2), Integer(3), Integer(1)])
+>>> db = b.deformed_burau_matrix(); db
+[                                ap_0*ap_5 ... bp_0*ap_1*cm_3*bp_4]
+...
+[                           bm_2*bm_3*cp_5 ...      bm_2*am_3*bp_4]
+
+We check how this relates to the nondeformed Burau matrix:
+
+Python
+>>> from sage.all import *
+>>> def subs_gen(gen, q):
+...     gen_str = str(gen)
+...     v = q if 'p' in gen_str else Integer(1)/q
+...     if 'b' in gen_str:
+...         return v
+...     elif 'a' in gen_str:
+...         return Integer(1) - v
+...     else:
+...         return Integer(1)
+>>> db_base = db.parent().base_ring()
+>>> q = db_base.base_ring().gen()
+>>> db_simp = db.subs({gen: subs_gen(gen, q)
+...                    for gen in db_base.gens()})
+>>> db_simp
+[ (1-2*q+q^2)      (q-q^2)  (q-q^2+q^3)    (q^2-q^3)]
+[       (1-q)            q            0            0]
+[           0            0        (1-q)            q]
+[      (q^-2)            0 -(q^-2-q^-1)    -(q^-1-1)]
+>>> burau = b.burau_matrix(); burau
+[1 - 2*t + t^2       t - t^2 t - t^2 + t^3     t^2 - t^3]
+[        1 - t             t             0             0]
+[            0             0         1 - t             t]
+[         t^-2             0  -t^-2 + t^-1     -t^-1 + 1]
+>>> t = burau.parent().base_ring().gen()
+>>> burau.subs({t:q}).change_ring(db_base) == db_simp
+True
+
+gcd(other)
+Return the greatest common divisor of the two braids.
+
+INPUT:
+
+-
+other – the other braid with respect with the gcd is computed
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), -Integer(1), -Integer(2), -Integer(2), Integer(1)])
+>>> c = B([Integer(1), Integer(2), Integer(1)])
+>>> b.gcd(c)
+s0^-1*s1^-1*s0^-2*s1^2*s0
+>>> c.gcd(b)
+s0^-1*s1^-1*s0^-2*s1^2*s0
+
+is_conjugated(other)
+Check if the two braids are conjugated.
+
+INPUT:
+
+-
+other – the other braid to check for conjugacy
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1)])
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> c = b * a / b
+>>> c.is_conjugated(a)
+True
+>>> c.is_conjugated(b)
+False
+
+is_periodic()
+Check whether the braid is periodic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> a.is_periodic()
+False
+>>> b.is_periodic()
+True
+
+is_pseudoanosov()
+Check if the braid is pseudo-Anosov.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> a.is_pseudoanosov()
+True
+>>> b.is_pseudoanosov()
+False
+
+is_reducible()
+Check whether the braid is reducible.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), -Integer(1)])
+>>> b.is_reducible()
+True
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> a.is_reducible()
+False
+
+jones_polynomial(variab=None, skein_normalization=False)
+Return the Jones polynomial of the trace closure of the braid.
+
+The normalization is so that the unknot has Jones polynomial \(1\). If skein_normalization is True, the variable of the result is replaced by a itself to the power of \(4\), so that the result agrees with the conventions of [Lic1997] (which in particular differs slightly from the conventions used otherwise in this class), had one used the conventional Kauffman bracket variable notation directly.
+
+If variab is None return a polynomial in the variable \(A\) or \(t\), depending on the value skein_normalization. In particular, if skein_normalization is False, return the result in terms of the variable \(t\), also used in [Lic1997].
+
+INPUT:
+
+-
+variab – variable (default: None); the variable in the resulting polynomial; if unspecified, use either a default variable in \(\ZZ[A,A^{-1}]\) or the variable \(t\) in the symbolic ring
+
+-
+skein_normalization – boolean (default: False); determines the variable of the resulting polynomial
+
+OUTPUT:
+
+If skein_normalization if False, this returns an element in the symbolic ring as the Jones polynomial of the closure might have fractional powers when the closure of the braid is not a knot. Otherwise the result is a Laurent polynomial in variab.
+
+EXAMPLES:
+
+The unknot:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(9))
+>>> b = B([Integer(1), Integer(2), Integer(3), Integer(4), Integer(5), Integer(6), Integer(7), Integer(8)])
+>>> b.jones_polynomial()                                                  # needs sage.symbolic
+1
+
+Two unlinked unknots:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(2))
+>>> b = B([])
+>>> b.jones_polynomial()                                                  # needs sage.symbolic
+-sqrt(t) - 1/sqrt(t)
+
+The Hopf link:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(2))
+>>> b = B([-Integer(1),-Integer(1)])
+>>> b.jones_polynomial()                                                  # needs sage.symbolic
+-1/sqrt(t) - 1/t^(5/2)
+
+Different representations of the trefoil and one of its mirror:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> B = BraidGroup(Integer(2))
+>>> b = B([-Integer(1), -Integer(1), -Integer(1)])
+>>> b.jones_polynomial(skein_normalization=True)
+-A^-16 + A^-12 + A^-4
+>>> b.jones_polynomial()
+1/t + 1/t^3 - 1/t^4
+>>> B = BraidGroup(Integer(3))
+>>> b = B([-Integer(1), -Integer(2), -Integer(1), -Integer(2)])
+>>> b.jones_polynomial(skein_normalization=True)
+-A^-16 + A^-12 + A^-4
+>>> R = LaurentPolynomialRing(GF(Integer(2)), names=('x',)); (x,) = R._first_ngens(1)
+>>> b.jones_polynomial(skein_normalization=True, variab=x)
+x^-16 + x^-12 + x^-4
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2)])
+>>> b.jones_polynomial(skein_normalization=True)
+A^4 + A^12 - A^16
+
+K11n42 (the mirror of the “Kinoshita-Terasaka” knot) and K11n34 (the mirror of the “Conway” knot):
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b11n42 = B([Integer(1), -Integer(2), Integer(3), -Integer(2), Integer(3), -Integer(2), -Integer(2), -Integer(1), Integer(2), -Integer(3), -Integer(3), Integer(2), Integer(2)])
+>>> b11n34 = B([Integer(1), Integer(1), Integer(2), -Integer(3), Integer(2), -Integer(3), Integer(1), -Integer(2), -Integer(2), -Integer(3), -Integer(3)])
+>>> bool(b11n42.jones_polynomial() == b11n34.jones_polynomial())          # needs sage.symbolic
+True
+
+lcm(other)
+Return the least common multiple of the two braids.
+
+INPUT:
+
+-
+other – the other braid with respect with the lcm is computed
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), -Integer(1), -Integer(2), -Integer(2), Integer(1)])
+>>> c = B([Integer(1), Integer(2), Integer(1)])
+>>> b.lcm(c)
+(s0*s1)^2*s0
+
+left_normal_form(algorithm='libbraiding')
+Return the left normal form of the braid.
+
+INPUT:
+
+-
+algorithm – string (default: 'artin'); must be one of the following:
+
+-
+'artin' – the general method for Artin groups is used
+
+-
+'libbraiding' – the algorithm from the libbraiding package
+
+OUTPUT:
+
+A tuple of simple generators in the left normal form. The first element is a power of \(\Delta\), and the rest are elements of the natural section lift from the corresponding symmetric group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(6))
+>>> B.one().left_normal_form()
+(1,)
+>>> b = B([-Integer(2), Integer(2), -Integer(4), -Integer(4), Integer(4), -Integer(5), -Integer(1), Integer(4), -Integer(1), Integer(1)])
+>>> L1 = b.left_normal_form(); L1
+(s0^-1*s1^-1*s0^-1*s2^-1*s1^-1*s0^-1*s3^-1*s2^-1*s1^-1*s0^-1*s4^-1*s3^-1*s2^-1*s1^-1*s0^-1,
+ s0*s2*s1*s0*s3*s2*s1*s0*s4*s3*s2*s1,
+ s3)
+>>> L1 == b.left_normal_form()
+True
+>>> B([Integer(1)]).left_normal_form(algorithm='artin')
+(1, s0)
+>>> B([-Integer(3)]).left_normal_form(algorithm='artin')
+(s0^-1*s1^-1*s0^-1*s2^-1*s1^-1*s0^-1*s3^-1*s2^-1*s1^-1*s0^-1*s4^-1*s3^-1*s2^-1*s1^-1*s0^-1,
+ s0*s1*s2*s3*s4*s0*s1*s2*s3*s1*s2*s0*s1*s0)
+>>> B = BraidGroup(Integer(3))
+>>> B([Integer(1),Integer(2),-Integer(1)]).left_normal_form()
+(s0^-1*s1^-1*s0^-1, s1*s0, s0*s1)
+>>> B([Integer(1),Integer(2),Integer(1)]).left_normal_form()
+(s0*s1*s0,)
+
+links_gould_matrix(symbolics=False)
+Return the representation matrix of self according to the R-matrix representation being attached to the quantum superalgebra \(\mathfrak{sl}_q(2|1)\).
+
+See [MW2012], section 3 and references given there.
+
+INPUT:
+
+-
+symbolics – boolean (default: False); if set to True the coefficients will be contained in the symbolic ring. Per default they are elements of a quotient ring of a three variate Laurent polynomial ring.
+
+OUTPUT: the representation matrix of self over the ring according to the choice of the keyword symbolics (see the corresponding explanation)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Hopf = BraidGroup(Integer(2))([-Integer(1), -Integer(1)])
+>>> HopfLG = Hopf.links_gould_matrix()
+>>> HopfLG.dimensions()
+(16, 16)
+>>> HopfLG.base_ring()
+Univariate Quotient Polynomial Ring in Yrbar
+  over Multivariate Laurent Polynomial Ring in s0r, s1r
+  over Integer Ring with modulus Yr^2 + s0r^2*s1r^2 - s0r^2 - s1r^2 + 1
+>>> HopfLGs = Hopf.links_gould_matrix(symbolics=True)                     # needs sage.symbolic
+>>> HopfLGs.base_ring()                                                   # needs sage.symbolic
+Symbolic Ring
+
+links_gould_polynomial(varnames=None, use_symbolics=False)
+Return the Links-Gould polynomial of the closure of self.
+
+See [MW2012], section 3 and references given there.
+
+INPUT:
+
+-
+varnames – string (default: 't0,t1')
+
+OUTPUT: a Laurent polynomial in the given variable names
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Hopf = BraidGroup(Integer(2))([-Integer(1), -Integer(1)])
+>>> Hopf.links_gould_polynomial()
+-1 + t1^-1 + t0^-1 - t0^-1*t1^-1
+>>> _ == Hopf.links_gould_polynomial(use_symbolics=True)
+True
+>>> Hopf.links_gould_polynomial(varnames='a, b')
+-1 + b^-1 + a^-1 - a^-1*b^-1
+>>> _ == Hopf.links_gould_polynomial(varnames='a, b', use_symbolics=True)
+True
+
+REFERENCES:
+
+-
+[MW2012]
+
+markov_trace(variab=None, normalized=True)
+Return the Markov trace of the braid.
+
+The normalization is so that in the underlying braid group representation, the eigenvalues of the standard generators of the braid group are \(1\) and \(-A^4\).
+
+INPUT:
+
+-
+variab – variable (default: None); the variable in the resulting polynomial; if None, then use the variable \(A\) in \(\ZZ[A,A^{-1}]\)
+
+-
+normalized – boolean (default: True); if specified to be False, return instead a rescaled Laurent polynomial version of the Markov trace
+
+OUTPUT:
+
+If normalized is False, return instead the Markov trace of the braid, normalized by a factor of \((A^2+A^{-2})^n\). The result is then a Laurent polynomial in variab. Otherwise it is a quotient of Laurent polynomials in variab.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), -Integer(3)])
+>>> mt = b.markov_trace(); mt
+A^4/(A^12 + 3*A^8 + 3*A^4 + 1)
+>>> mt.factor()
+A^4 * (A^4 + 1)^-3
+
+We now give the non-normalized Markov trace:
+
+Python
+>>> from sage.all import *
+>>> mt = b.markov_trace(normalized=False); mt
+A^-4 + 1
+>>> mt.parent()
+Univariate Laurent Polynomial Ring in A over Integer Ring
+
+mirror_image()
+Return the image of self under the mirror involution (see BraidGroup_class.mirror_involution()). The link closure of it is mirrored to the closure of self (see the example below of a positive amphicheiral knot).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B5 = BraidGroup(Integer(5))
+>>> b  = B5((-Integer(1), Integer(2), -Integer(3), -Integer(1), -Integer(3), Integer(4), Integer(2), -Integer(3), Integer(2), Integer(4), Integer(2), -Integer(3))) # closure K12a_427
+>>> bm = b.mirror_image(); bm
+s0*s1^-1*s2*s0*s2*s3^-1*s1^-1*s2*s1^-1*s3^-1*s1^-1*s2
+>>> bm.is_conjugated(b)
+True
+>>> bm.is_conjugated(~b)
+False
+
+permutation(W=None)
+Return the permutation induced by the braid in its strands.
+
+INPUT:
+
+-
+W – (optional) the permutation group to project self to; the default is self.parent().coxeter_group()
+
+OUTPUT: the image of self under the natural projection map to W
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(names=('s0', 's1', 's2',)); (s0, s1, s2,) = B._first_ngens(3)
+>>> S = SymmetricGroup(Integer(4))
+>>> b = s0*s1/s2/s1
+>>> c0 = b.permutation(W=S); c0
+(1,4,2)
+>>> c1 = b.permutation(W=Permutations(Integer(4))); c1
+[4, 1, 3, 2]
+>>> c1 == b.permutation()
+True
+
+The canonical section from the symmetric group to the braid group (sending a permutation to its associated permutation braid) can be recovered:
+
+Python
+>>> from sage.all import *
+>>> B(c0)
+s0*s1*s2*s1
+>>> B(c0) == B(c1)
+True
+
+plot(color='rainbow', orientation='bottom-top', gap=0.05, aspect_ratio=1, axes=False, **kwds)
+Plot the braid.
+
+The following options are available:
+
+-
+color – (default: 'rainbow') the color of the strands. Possible values are:
+
+-
+'rainbow', uses rainbow() according to the number of strands.
+
+-
+a valid color name for bezier_path() and line(). Used for all strands.
+
+-
+a list or a tuple of colors for each individual strand.
+
+-
+orientation – (default: 'bottom-top') determines how the braid is printed. The possible values are:
+
+-
+'bottom-top', the braid is printed from bottom to top
+
+-
+'top-bottom', the braid is printed from top to bottom
+
+-
+'left-right', the braid is printed from left to right
+
+-
+gap – floating point number (default: 0.05); determines the size of the gap left when a strand goes under another
+
+-
+aspect_ratio – floating point number (default: 1); the aspect ratio
+
+-
+**kwds – other keyword options that are passed to bezier_path() and line()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1)])
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> c = b * a / b
+>>> d = a.conjugating_braid(c)
+>>> d * c / d == a
+True
+>>> d
+s1*s0
+>>> d * a / d == c
+False
+>>> B = BraidGroup(Integer(4), 's')
+>>> b = B([Integer(1), Integer(2), Integer(3), Integer(1), Integer(2), Integer(1)])
+>>> b.plot()                                                              # needs sage.plot
+Graphics object consisting of 30 graphics primitives
+>>> b.plot(color=["red", "blue", "red", "blue"])                          # needs sage.plot
+Graphics object consisting of 30 graphics primitives
+
+>>> B = BraidGroup(Integer(3), names=('s', 't',)); (s, t,) = B._first_ngens(2)
+>>> b = t**-Integer(1)*s**Integer(2)
+>>> b.plot(orientation='left-right', color='red')                         # needs sage.plot
+Graphics object consisting of 12 graphics primitives
+
+plot3d(color='rainbow')
+Plot the braid in 3d.
+
+The following option is available:
+
+-
+color – (default: 'rainbow') the color of the strands. Possible values are:
+
+-
+'rainbow', uses rainbow() according to the number of strands.
+
+-
+a valid color name for bezier3d(). Used for all strands.
+
+-
+a list or a tuple of colors for each individual strand.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4), 's')
+>>> b = B([Integer(1), Integer(2), Integer(3), Integer(1), Integer(2), Integer(1)])
+>>> b.plot3d()                                                            # needs sage.plot sage.symbolic
+Graphics3d Object
+>>> b.plot3d(color='red')                                                 # needs sage.plot sage.symbolic
+Graphics3d Object
+>>> b.plot3d(color=["red", "blue", "red", "blue"])                        # needs sage.plot sage.symbolic
+Graphics3d Object
+
+pure_conjugating_braid(other)
+Return a pure conjugating braid, i.e. a conjugating braid whose associated permutation is the identity, if it exists.
+
+INPUT:
+
+-
+other – a braid in the same braid group as self
+
+OUTPUT:
+
+A pure conjugating braid. More precisely, if the output is \(d\), \(o\) equals other, and \(s\) equals self then \(o = d^{-1} \cdot s \cdot d\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> B.one().pure_conjugating_braid(B.one())
+1
+>>> B.one().pure_conjugating_braid(B.gen(Integer(0))) is None
+True
+>>> B.gen(Integer(0)).pure_conjugating_braid(B.gen(Integer(1))) is None
+True
+>>> B.gen(Integer(0)).conjugating_braid(B.gen(Integer(2)).inverse()) is None
+True
+>>> a = B([Integer(1), Integer(2), Integer(3)])
+>>> b = B([Integer(3), Integer(2),])
+>>> c = b ** Integer(12) * a / b ** Integer(12)
+>>> d1 = a.conjugating_braid(c)
+>>> len(d1.Tietze())
+30
+>>> S = SymmetricGroup(Integer(4))
+>>> d1.permutation(W=S)
+(1,3)(2,4)
+>>> d1 * c / d1 == a
+True
+>>> d1 * a / d1 == c
+False
+>>> d2 = a.pure_conjugating_braid(c)
+>>> len(d2.Tietze())
+24
+>>> d2.permutation(W=S)
+()
+>>> d2 * c / d2 == a
+True
+>>> d2
+(s0*s1*s2^2*s1*s0)^4
+>>> a.conjugating_braid(b) is None
+True
+>>> a.pure_conjugating_braid(b) is None
+True
+>>> a1 = B([Integer(1)])
+>>> a2 = B([Integer(2)])
+>>> a1.conjugating_braid(a2)
+s1*s0
+>>> a1.permutation(W=S)
+(1,2)
+>>> a2.permutation(W=S)
+(2,3)
+>>> a1.pure_conjugating_braid(a2) is None
+True
+>>> (a1**Integer(2)).conjugating_braid(a2**Integer(2))
+s1*s0
+>>> (a1**Integer(2)).pure_conjugating_braid(a2**Integer(2)) is None
+True
+
+reverse()
+Return the reverse of self obtained by reversing the order of the generators in its word. This defines an anti-involution on the braid group. The link closure of it has the reversed orientation (see the example below of a non reversible knot).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> b  = BraidGroup(Integer(3))((Integer(1), Integer(1), -Integer(2), Integer(1), -Integer(2), Integer(1), -Integer(2), -Integer(2)))  # closure K8_17
+>>> br = b.reverse(); br
+s1^-1*(s1^-1*s0)^3*s0
+>>> br.is_conjugated(b)
+False
+
+right_normal_form()
+Return the right normal form of the braid.
+
+A tuple of simple generators in the right normal form. The last element is a power of \(\Delta\), and the rest are elements of the natural section lift from the corresponding symmetric group.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), Integer(1), -Integer(2), Integer(3), Integer(1)])
+>>> b.right_normal_form()
+(s1*s0, s0*s2, 1)
+
+rigidity()
+Return the rigidity of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> a.rigidity()
+6
+>>> b.rigidity()
+0
+
+sliding_circuits()
+Return the sliding circuits of the braid.
+
+OUTPUT: list of sliding circuits. Each sliding circuit is itself a list of braids.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> a.sliding_circuits()
+[[(s0^-1*s1^-1*s0^-1)^2*s1^3*s0^2*s1^3],
+ [s0^-1*s1^-1*s0^-2*s1^-1*s0^2*s1^2*s0^3],
+ [s0^-1*s1^-1*s0^-2*s1^-1*s0^3*s1^2*s0^2],
+ [(s0^-1*s1^-1*s0^-1)^2*s1^4*s0^2*s1^2],
+ [(s0^-1*s1^-1*s0^-1)^2*s1^2*s0^2*s1^4],
+ [s0^-1*s1^-1*s0^-2*s1^-1*s0*s1^2*s0^4],
+ [(s0^-1*s1^-1*s0^-1)^2*s1^5*s0^2*s1],
+ [s0^-1*s1^-1*s0^-2*s1^-1*s0^4*s1^2*s0],
+ [(s0^-1*s1^-1*s0^-1)^2*s1*s0^2*s1^5],
+ [s0^-1*s1^-1*s0^-2*s1*s0^5],
+ [(s0^-1*s1^-1*s0^-1)^2*s1*s0^6*s1],
+ [s0^-1*s1^-1*s0^-2*s1^5*s0]]
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> b.sliding_circuits()
+[[s0*s1*s0^2, (s0*s1)^2]]
+
+sliding_circuits_element()
+Return an element of the braid’s sliding circuits, and the conjugating braid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(1), Integer(3)])
+>>> b.sliding_circuits_element()
+(s0*s1*s0*s2*s1, s0^2*s1*s2)
+
+strands()
+Return the number of strands in the braid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), -Integer(1), Integer(3), -Integer(2)])
+>>> b.strands()
+4
+
+super_summit_set()
+Return a list with the super summit set of the braid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), -Integer(1), -Integer(2), -Integer(2), Integer(1)])
+>>> b.super_summit_set()
+[s0^-1*s1^-1*s0^-2*s1^2*s0^2,
+ (s0^-1*s1^-1*s0^-1)^2*s1^2*s0^3*s1,
+ (s0^-1*s1^-1*s0^-1)^2*s1*s0^3*s1^2,
+ s0^-1*s1^-1*s0^-2*s1^-1*s0*s1^3*s0]
+
+super_summit_set_element()
+Return an element of the braid’s super summit set and the conjugating braid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2), Integer(3), -Integer(1), Integer(2), Integer(1), Integer(3)])
+>>> b.super_summit_set_element()
+(s0*s2*s0*s1*s2*s1*s0, s0^-1*s1^-1*s0^-1*s2^-1*s1^-1*s0^-1*s1*s0*s2*s1*s0)
+
+thurston_type()
+Return the thurston_type of self.
+
+OUTPUT: one of 'reducible', 'periodic' or 'pseudo-anosov'
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), -Integer(1)])
+>>> b.thurston_type()
+'reducible'
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> a.thurston_type()
+'pseudo-anosov'
+>>> c = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> c.thurston_type()
+'periodic'
+
+trajectory()
+Return the braid’s trajectory.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(1), Integer(3)])
+>>> b.trajectory()
+[s0^-1*s1^-1*s0^-1*s2^-1*s1^-1*s2*s0*s1*s2*s1*s0^2*s1*s2^2,
+ s0*s1*s2^3,
+ s0*s1*s2*s1^2,
+ s0*s1*s0*s2*s1]
+
+tropical_coordinates()
+Return the tropical coordinates of self in the braid group \(B_n\).
+
+OUTPUT: list of \(2n\) tropical integers
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1)])
+>>> tc = b.tropical_coordinates(); tc
+[1, 0, 0, 2, 0, 1]
+>>> tc[Integer(0)].parent()
+Tropical semiring over Integer Ring
+
+>>> b = B([-Integer(2), -Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2), Integer(1), Integer(1)])
+>>> b.tropical_coordinates()
+[1, -19, -12, 9, 0, 13]
+
+REFERENCES:
+
+-
+[DW2007]
+
+-
+[Deh2011]
+
+ultra_summit_set()
+Return a list with the orbits of the ultra summit set of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> a = B([Integer(2), Integer(2), -Integer(1), -Integer(1), Integer(2), Integer(2)])
+>>> b = B([Integer(2), Integer(1), Integer(2), Integer(1)])
+>>> b.ultra_summit_set()
+[[s0*s1*s0^2, (s0*s1)^2]]
+>>> a.ultra_summit_set()
+[[(s0^-1*s1^-1*s0^-1)^2*s1^3*s0^2*s1^3,
+  (s0^-1*s1^-1*s0^-1)^2*s1^2*s0^2*s1^4,
+  (s0^-1*s1^-1*s0^-1)^2*s1*s0^2*s1^5,
+  s0^-1*s1^-1*s0^-2*s1^5*s0,
+  (s0^-1*s1^-1*s0^-1)^2*s1^5*s0^2*s1,
+  (s0^-1*s1^-1*s0^-1)^2*s1^4*s0^2*s1^2],
+ [s0^-1*s1^-1*s0^-2*s1^-1*s0^2*s1^2*s0^3,
+  s0^-1*s1^-1*s0^-2*s1^-1*s0*s1^2*s0^4,
+  s0^-1*s1^-1*s0^-2*s1*s0^5,
+  (s0^-1*s1^-1*s0^-1)^2*s1*s0^6*s1,
+  s0^-1*s1^-1*s0^-2*s1^-1*s0^4*s1^2*s0,
+  s0^-1*s1^-1*s0^-2*s1^-1*s0^3*s1^2*s0^2]]
+
+ultra_summit_set_element()
+Return an element of the braid’s ultra summit set and the conjugating braid.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(1), Integer(3)])
+>>> b.ultra_summit_set_element()
+(s0*s1*s0*s2*s1, s0^-1*s1^-1*s0^-1*s2^-1*s1^-1*s0^-1*s1*s2*s1^2*s0)
+
+sage.groups.braid.BraidGroup(n=None, names='s')
+Construct a Braid Group.
+
+INPUT:
+
+-
+n – integer or None (default). The number of strands. If not specified the names are counted and the group is assumed to have one more strand than generators.
+
+-
+names – string or list/tuple/iterable of strings (default: 'x'); the generator names or name prefix
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(names=('a', 'b',)); (a, b,) = B._first_ngens(2);  B
+Braid group on 3 strands
+>>> H = BraidGroup('a, b')
+>>> B is H
+True
+>>> BraidGroup(Integer(3))
+Braid group on 3 strands
+
+The entry can be either a string with the names of the generators, or the number of generators and the prefix of the names to be given. The default prefix is 's'
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3)); B.generators()
+(s0, s1)
+>>> BraidGroup(Integer(3), 'g').generators()
+(g0, g1)
+
+Since the word problem for the braid groups is solvable, their Cayley graph can be locally obtained as follows (see Issue #16059):
+
+Python
+>>> from sage.all import *
+>>> def ball(group, radius):
+...     ret = set()
+...     ret.add(group.one())
+...     for length in range(Integer(1), radius):
+...         for w in Words(alphabet=group.gens(), length=length):
+...              ret.add(prod(w))
+...     return ret
+>>> B = BraidGroup(Integer(4))
+>>> GB = B.cayley_graph(elements=ball(B, Integer(4)), generators=B.gens()); GB         # needs sage.combinat sage.graphs
+Digraph on 31 vertices
+
+Since the braid group has nontrivial relations, this graph contains less vertices than the one associated to the free group (which is a tree):
+
+Python
+>>> from sage.all import *
+>>> F = FreeGroup(Integer(3))
+>>> GF = F.cayley_graph(elements=ball(F, Integer(4)), generators=F.gens()); GF         # needs sage.combinat sage.graphs
+Digraph on 40 vertices
+
+class sage.groups.braid.BraidGroup_class(names)
+Bases: FiniteTypeArtinGroup
+
+The braid group on \(n\) strands.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B1 = BraidGroup(Integer(5))
+>>> B1
+Braid group on 5 strands
+>>> B2 = BraidGroup(Integer(3))
+>>> B1 == B2
+False
+>>> B2 is BraidGroup(Integer(3))
+True
+
+Element
+alias of Braid
+
+TL_basis_with_drain(drain_size)
+Return a basis of a summand of the Temperley–Lieb–Jones representation of self.
+
+The basis elements are given by non-intersecting pairings of \(n+d\) points in a square with \(n\) points marked ‘on the top’ and \(d\) points ‘on the bottom’ so that every bottom point is paired with a top point. Here, \(n\) is the number of strands of the braid group, and \(d\) is specified by drain_size.
+
+A basis element is specified as a list of integers obtained by considering the pairings as obtained as the ‘highest term’ of trivalent trees marked by Jones–Wenzl projectors (see e.g. [Wan2010]). In practice, this is a list of nonnegative integers whose first element is drain_size, whose last element is \(0\), and satisfying that consecutive integers have difference \(1\). Moreover, the length of each basis element is \(n + 1\).
+
+Given these rules, the list of lists is constructed recursively in the natural way.
+
+INPUT:
+
+-
+drain_size – integer between 0 and the number of strands (both inclusive)
+
+OUTPUT: list of basis elements, each of which is a list of integers
+
+EXAMPLES:
+
+We calculate the basis for the appropriate vector space for \(B_5\) when \(d = 3\):
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(5))
+>>> B.TL_basis_with_drain(Integer(3))
+[[3, 4, 3, 2, 1, 0],
+ [3, 2, 3, 2, 1, 0],
+ [3, 2, 1, 2, 1, 0],
+ [3, 2, 1, 0, 1, 0]]
+
+The number of basis elements hopefully corresponds to the general formula for the dimension of the representation spaces:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(10))
+>>> d = Integer(2)
+>>> B.dimension_of_TL_space(d) == len(B.TL_basis_with_drain(d))
+True
+
+TL_representation(drain_size, variab=None)
+Return representation matrices of the Temperley–Lieb–Jones representation of standard braid group generators and inverses of self.
+
+The basis is given by non-intersecting pairings of \((n+d)\) points, where \(n\) is the number of strands, and \(d\) is given by drain_size, and the pairings satisfy certain rules. See TL_basis_with_drain() for details. This basis has the useful property that all resulting entries can be regarded as Laurent polynomials.
+
+We use the convention that the eigenvalues of the standard generators are \(1\) and \(-A^4\), where \(A\) is the generator of the Laurent polynomial ring.
+
+When \(d = n - 2\) and the variables are picked appropriately, the resulting representation is equivalent to the reduced Burau representation. When \(d = n\), the resulting representation is trivial and 1-dimensional.
+
+INPUT:
+
+-
+drain_size – integer between 0 and the number of strands (both inclusive)
+
+-
+variab – variable (default: None); the variable in the entries of the matrices; if None, then use a default variable in \(\ZZ[A,A^{-1}]\)
+
+OUTPUT: list of matrices corresponding to the representations of each of the standard generators and their inverses
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> B.TL_representation(Integer(0))
+[(
+  [   1    0]  [    1     0]
+  [ A^2 -A^4], [ A^-2 -A^-4]
+),
+ (
+  [-A^4  A^2]  [-A^-4  A^-2]
+  [   0    1], [    0     1]
+),
+ (
+  [   1    0]  [    1     0]
+  [ A^2 -A^4], [ A^-2 -A^-4]
+)]
+>>> R = LaurentPolynomialRing(GF(Integer(2)), names=('A',)); (A,) = R._first_ngens(1)
+>>> B.TL_representation(Integer(0), variab=A)
+[(
+  [  1   0]  [   1    0]
+  [A^2 A^4], [A^-2 A^-4]
+),
+ (
+  [A^4 A^2]  [A^-4 A^-2]
+  [  0   1], [   0    1]
+),
+ (
+  [  1   0]  [   1    0]
+  [A^2 A^4], [A^-2 A^-4]
+)]
+>>> B = BraidGroup(Integer(8))
+>>> B.TL_representation(Integer(8))
+[([1], [1]),
+ ([1], [1]),
+ ([1], [1]),
+ ([1], [1]),
+ ([1], [1]),
+ ([1], [1]),
+ ([1], [1])]
+
+as_permutation_group()
+Return an isomorphic permutation group.
+
+OUTPUT: this raises a ValueError error since braid groups are infinite
+
+cardinality()
+Return the number of group elements.
+
+OUTPUT: Infinity
+
+dimension_of_TL_space(drain_size)
+Return the dimension of a particular Temperley–Lieb representation summand of self.
+
+Following the notation of TL_basis_with_drain(), the summand is the one corresponding to the number of drains being fixed to be drain_size.
+
+INPUT:
+
+-
+drain_size – integer between 0 and the number of strands (both inclusive)
+
+EXAMPLES:
+
+Calculation of the dimension of the representation of \(B_8\) corresponding to having \(2\) drains:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(8))
+>>> B.dimension_of_TL_space(Integer(2))
+28
+
+The direct sum of endomorphism spaces of these vector spaces make up the entire Temperley–Lieb algebra:
+
+Python
+>>> from sage.all import *
+>>> import sage.combinat.diagram_algebras as da                           # needs sage.combinat
+>>> B = BraidGroup(Integer(6))
+>>> dimensions = [B.dimension_of_TL_space(d)**Integer(2) for d in [Integer(0), Integer(2), Integer(4), Integer(6)]]
+>>> total_dim = sum(dimensions)
+>>> total_dim == len(list(da.temperley_lieb_diagrams(Integer(6))))         # long time, needs sage.combinat
+True
+
+epimorphisms(H)
+Return the epimorphisms from self to H, up to automorphism of \(H\) passing through the two generator presentation of self.
+
+INPUT:
+
+-
+H – another group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(5))
+>>> B.epimorphisms(SymmetricGroup(Integer(5)))
+[Generic morphism:
+From: Braid group on 5 strands
+To:   Symmetric group of order 5! as a permutation group
+Defn: s0 |--> (1,5)
+      s1 |--> (4,5)
+      s2 |--> (3,4)
+      s3 |--> (2,3)]
+
+ALGORITHM:
+
+Uses libgap’s GQuotients function.
+
+mapping_class_action(F)
+Return the action of self in the free group F as mapping class group.
+
+This action corresponds to the action of the braid over the punctured disk, whose fundamental group is the free group on as many generators as strands.
+
+In Sage, this action is the result of multiplying a free group element with a braid. So you generally do not have to construct this action yourself.
+
+OUTPUT: a MappingClassGroupAction
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> B.inject_variables()
+Defining s0, s1
+>>> F = FreeGroup(Integer(3), names=('a', 'b', 'c',)); (a, b, c,) = F._first_ngens(3)
+>>> A = B.mapping_class_action(F)
+>>> A(a,s0)
+a*b*a^-1
+>>> a * s0    # simpler notation
+a*b*a^-1
+
+mirror_involution()
+Return the mirror involution of self.
+
+This automorphism maps a braid to another one by replacing each generator in its word by the inverse. In general this is different from the inverse of the braid since the order of the generators in the word is not reversed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> mirr = B.mirror_involution()
+>>> b = B((Integer(1),-Integer(2),-Integer(1),Integer(3),Integer(2),Integer(1)))
+>>> bm = mirr(b); bm
+s0^-1*s1*s0*s2^-1*s1^-1*s0^-1
+>>> bm == ~b
+False
+>>> bm.is_conjugated(b)
+False
+>>> bm.is_conjugated(~b)
+True
+
+order()
+alias of cardinality().
+
+presentation_two_generators(isomorphisms=False)
+Construct a finitely presented group isomorphic to self with only two generators.
+
+INPUT:
+
+-
+isomorphism – boolean (default: False); if True, then an isomorphism from self and the isomorphic group and its inverse is also returned
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> B.presentation_two_generators()
+Finitely presented group < x0, x1 | x1^3*x0^-2 >
+>>> B = BraidGroup(Integer(4))
+>>> G, hom1, hom2 = B.presentation_two_generators(isomorphisms=True)
+>>> G
+Finitely presented group < x0, x1 | x1^4*x0^-3, x0*x1*x0*x1^-2*x0^-1*x1^3*x0^-1*x1^-2 >
+>>> hom1(B.gen(Integer(0)))
+x0*x1^-1
+>>> hom1(B.gen(Integer(1)))
+x1*x0*x1^-2
+>>> hom1(B.gen(Integer(2)))
+x1^2*x0*x1^-3
+>>> all(hom2(hom1(a)) == a for a in B.gens())
+True
+>>> all(hom2(a) == B.one() for a in G.relations())
+True
+
+some_elements()
+Return a list of some elements of the braid group.
+
+This is used both for illustration and testing purposes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> B.some_elements()
+[s0, s0*s1, (s0*s1)^3]
+
+strands()
+Return the number of strands.
+
+OUTPUT: integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> B.strands()
+4
+
+class sage.groups.braid.MappingClassGroupAction(G, M)
+Bases: Action
+
+The right action of the braid group the free group as the mapping class group of the punctured disk.
+
+That is, this action is the action of the braid over the punctured disk, whose fundamental group is the free group on as many generators as strands.
+
+This action is defined as follows:
+
+\[\begin{split}x_j \cdot \sigma_i=\begin{cases} x_{j}\cdot x_{j+1}\cdot {x_j}^{-1} & \text{if $i=j$} \\ x_{j-1} & \text{if $i=j-1$} \\ x_{j} & \text{otherwise} \end{cases},\end{split}\]
+where \(\sigma_i\) are the generators of the braid group on \(n\) strands, and \(x_j\) the generators of the free group of rank \(n\).
+
+You should left multiplication of the free group element by the braid to compute the action. Alternatively, use the mapping_class_action() method of the braid group to construct this action.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4), names=('s0', 's1', 's2',)); (s0, s1, s2,) = B._first_ngens(3)
+>>> F = FreeGroup(Integer(4), names=('x0', 'x1', 'x2', 'x3',)); (x0, x1, x2, x3,) = F._first_ngens(4)
+>>> x0 * s1
+x0
+>>> x1 * s1
+x1*x2*x1^-1
+>>> x1**-Integer(1) * s1
+x1*x2^-1*x1^-1
+
+>>> A = B.mapping_class_action(F)
+>>> A
+Right action by Braid group on 4 strands on Free Group
+on generators {x0, x1, x2, x3}
+>>> A(x0, s1)
+x0
+>>> A(x1, s1)
+x1*x2*x1^-1
+>>> A(x1**-Integer(1), s1)
+x1*x2^-1*x1^-1
+
+class sage.groups.braid.RightQuantumWord(words)
+Bases: object
+
+A right quantum word as in Definition 4.1 of [HL2018].
+
+INPUT:
+
+-
+words – an element in a suitable free algebra over a Laurent polynomial ring in one variable; this input does not need to be in reduced form, but the monomials for the input can come in any order
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.braid import RightQuantumWord
+>>> fig_8 = BraidGroup(Integer(3))([-Integer(1), Integer(2), -Integer(1), Integer(2)])
+>>> (
+...  bp_1, cp_1, ap_1,
+...  bp_3, cp_3, ap_3,
+...  bm_0, cm_0, am_0,
+...  bm_2, cm_2, am_2
+... ) = fig_8.deformed_burau_matrix().parent().base_ring().gens()
+>>> q = bp_1.base_ring().gen()
+>>> RightQuantumWord(ap_1*cp_1 + q**Integer(3)*bm_2*bp_1*am_0*cm_0)
+The right quantum word represented by
+ q*cp_1*ap_1 + q^2*bp_1*cm_0*am_0*bm_2
+ reduced from ap_1*cp_1 + q^3*bm_2*bp_1*am_0*cm_0
+
+eps(N)
+Evaluate the map \(\mathcal{E}_N\) for a braid.
+
+INPUT:
+
+-
+N – integer; the number of colors
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.braid import RightQuantumWord
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1),-Integer(2),Integer(1),Integer(2)])
+>>> db = b.deformed_burau_matrix()
+>>> q = db.parent().base_ring().base_ring().gen()
+>>> (bp_0, cp_0, ap_0,
+...  bp_2, cp_2, ap_2,
+...  bp_3, cp_3, ap_3,
+...  bm_1, cm_1, am_1) = db.parent().base_ring().gens()
+>>> rqw = RightQuantumWord(
+...    q**Integer(3)*bp_2*bp_0*ap_0 + q*ap_3*bm_1*am_1*bp_0)
+>>> rqw.eps(Integer(3))
+-q^-1 + 2*q - q^5
+>>> rqw.eps(Integer(2))
+-1 + 2*q - q^2 + q^3 - q^4
+
+Todo
+
+Parallelize this function, calculating all summands in the sum in parallel.
+
+reduced_word()
+Return the (reduced) right quantum word.
+
+OUTPUT: an element in the free algebra
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.braid import RightQuantumWord
+>>> fig_8 = BraidGroup(Integer(3))([-Integer(1), Integer(2), -Integer(1), Integer(2)])
+>>> (
+...  bp_1, cp_1, ap_1,
+...  bp_3, cp_3, ap_3,
+...  bm_0, cm_0, am_0,
+...  bm_2, cm_2, am_2
+... ) = fig_8.deformed_burau_matrix().parent().base_ring().gens()
+>>> q = bp_1.base_ring().gen()
+>>> qw = RightQuantumWord(ap_1*cp_1 +
+...                            q**Integer(3)*bm_2*bp_1*am_0*cm_0)
+>>> qw.reduced_word()
+q*cp_1*ap_1 + q^2*bp_1*cm_0*am_0*bm_2
+
+Todo
+
+Parallelize this function, calculating all summands in the sum in parallel.
+
+tuples()
+Get a representation of the right quantum word as a dict, with keys monomials in the free algebra represented as tuples and values in elements the Laurent polynomial ring in one variable.
+
+This is in the reduced form as outlined in Definition 4.1 of [HL2018].
+
+OUTPUT: a dict of tuples of ints corresponding to the exponents in the generators with values in the algebra’s base ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.groups.braid import RightQuantumWord
+>>> fig_8 = BraidGroup(Integer(3))([-Integer(1), Integer(2), -Integer(1), Integer(2)])
+>>> (
+...  bp_1, cp_1, ap_1,
+...  bp_3, cp_3, ap_3,
+...  bm_0, cm_0, am_0,
+...  bm_2, cm_2, am_2
+... ) = fig_8.deformed_burau_matrix().parent().base_ring().gens()
+>>> q = bp_1.base_ring().gen()
+>>> qw = RightQuantumWord(ap_1*cp_1 +
+...                       q**Integer(3)*bm_2*bp_1*am_0*cm_0)
+>>> for key, value in qw.tuples.items():
+...     print(key, value)
+....:
+(0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0) q
+(1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0) q^2

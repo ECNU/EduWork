@@ -1,0 +1,83 @@
+pillow: Python Imaging Library
+
+Description
+
+Pillow is the “friendly” PIL fork by Alex Clark and Contributors.
+
+The Python Imaging Library (PIL) adds powerful image processing and graphics capabilities to Python. The library supports many file formats.
+
+License
+
+Standard PIL License
+
+Upstream Contact
+
+-
+Author: Alex Clark <aclark@aclark.net>
+
+-
+https://python-pillow.org/
+
+-
+Homepage: http://python-imaging.github.io/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+freetype: A free, high-quality, and portable font engine
+
+-
+trove_classifiers: Canonical source for classifiers on PyPI (pypi.org)
+
+Version Information
+
+package-version.txt:
+
+12.1.1
+
+version_requirements.txt:
+
+pillow >=7.2.0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-pillow
+
+conda-forge
+$ conda install pillow
+
+Debian/Ubuntu
+$ sudo apt-get install python3-pillow
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pillow
+
+Gentoo Linux
+$ sudo emerge dev-python/pillow
+
+Homebrew
+$ brew install pillow
+
+MacPorts
+$ sudo port install py-Pillow
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-Pillow
+
+Void Linux
+$ sudo xbps-install python3-Pillow
+
+See https://repology.org/project/python:pillow/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

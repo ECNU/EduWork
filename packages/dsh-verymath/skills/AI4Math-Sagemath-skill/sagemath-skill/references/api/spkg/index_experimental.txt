@@ -1,0 +1,27 @@
+Mathematics
+
+-
+awali: Computation of/with finite state machines
+
+-
+barvinok: Projections of integer point sets of parametric polytopes
+
+-
+cocoalib: Computations in commutative algebra
+
+-
+deformation: Count points on hypersurfaces using the deformation method
+
+-
+gap3: A minimal distribution of GAP 3 containing packages that have no equivalent in GAP 4
+
+-
+lie: Library for the representation theory of complex semisimple Lie groups and algebras
+
+-
+polylib: Operations on unions of polyhedra
+
+-
+r_jupyter: Jupyter kernel for R
+
+Other dependencies

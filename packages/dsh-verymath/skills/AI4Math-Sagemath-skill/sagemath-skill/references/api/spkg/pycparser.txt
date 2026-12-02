@@ -1,0 +1,61 @@
+pycparser: Parser of the C language in Python
+
+Description
+
+development website: https://github.com/eliben/pycparser
+
+PyPI page: https://pypi.org/project/pycparser/
+
+License
+
+BSD
+
+Upstream Contact
+
+https://github.com/eliben/pycparser
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+3.0
+
+version_requirements.txt:
+
+pycparser >=2.20
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pycparser
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pycparser
+
+Gentoo Linux
+$ sudo emerge dev-python/pycparser
+
+MacPorts
+$ sudo port install py-pycparser
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-pycparser
+
+Void Linux
+$ sudo xbps-install python3-pycparser
+
+See https://repology.org/project/pycparser/versions, https://repology.org/project/python:pycparser/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

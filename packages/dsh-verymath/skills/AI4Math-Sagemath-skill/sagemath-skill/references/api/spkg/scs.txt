@@ -1,0 +1,51 @@
+scs: Splitting conic solver
+
+Description
+
+scs: splitting conic solver
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/scs/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cmake: A cross-platform build system generator
+
+-
+numpy: Package for scientific computing with Python
+
+-
+scipy: Scientific tools for Python
+
+Version Information
+
+package-version.txt:
+
+3.2.11
+
+version_requirements.txt:
+
+scs
+
+Equivalent System Packages
+
+conda-forge
+$ conda install scs
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

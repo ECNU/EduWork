@@ -1,0 +1,42 @@
+phitigra: Graph editor for SageMath/Jupyter
+
+Description
+
+Graph editor for SageMath/Jupyter
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/phitigra/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+ipywidgets: Interactive HTML widgets for Jupyter notebooks and the IPython kernel
+
+-
+numpy: Package for scientific computing with Python
+
+-
+pillow: Python Imaging Library
+
+Version Information
+
+requirements.txt:
+
+phitigra>=0.2.6
+
+Equivalent System Packages
+
+(none known)

@@ -1,0 +1,1991 @@
+Combinatorial polyhedron
+
+This module gathers algorithms for polyhedra that only depend on the vertex-facet incidences and that are called combinatorial polyhedron. The main class is CombinatorialPolyhedron. Most importantly, this class allows to iterate quickly through the faces (possibly of given dimension) via the FaceIterator object. The CombinatorialPolyhedron uses this iterator to quickly generate the f-vector, the edges, the ridges and the face lattice.
+
+Terminology used in this module:
+
+-
+Vrep – [vertices,rays,lines] of the polyhedron
+
+-
+Hrep – inequalities and equations of the polyhedron
+
+-
+Facets – facets of the polyhedron
+
+-
+Vrepresentation – represents a face by the list of Vrep it contains
+
+-
+Hrepresentation – represents a face by a list of Hrep it is contained in
+
+-
+bit representation – represents incidences as bitset, where each bit represents one incidence. There might be trailing zeros, to fit alignment requirements. In most instances, faces are represented by the bit representation, where each bit corresponds to a Vrep or facet. Thus a bit representation can either be a Vrep or facet representation depending on context.
+
+EXAMPLES:
+
+Construction:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.hypercube(Integer(4))
+>>> C = CombinatorialPolyhedron(P); C
+A 4-dimensional combinatorial polyhedron with 8 facets
+
+Obtaining edges and ridges:
+
+Python
+>>> from sage.all import *
+>>> C.edges()[:Integer(2)]
+((A vertex at (1, -1, -1, -1), A vertex at (-1, -1, -1, -1)),
+ (A vertex at (-1, -1, -1, 1), A vertex at (-1, -1, -1, -1)))
+>>> C.edges(names=False)[:Integer(2)]
+((6, 15), (14, 15))
+
+>>> C.ridges()[:Integer(2)]
+((An inequality (0, 0, 1, 0) x + 1 >= 0,
+  An inequality (0, 1, 0, 0) x + 1 >= 0),
+ (An inequality (0, 0, 0, 1) x + 1 >= 0,
+  An inequality (0, 1, 0, 0) x + 1 >= 0))
+>>> C.ridges(names=False)[:Integer(2)]
+((6, 7), (5, 7))
+
+Vertex-graph and facet-graph:
+
+Python
+>>> from sage.all import *
+>>> C.vertex_graph()                                                              # needs sage.graphs
+Graph on 16 vertices
+>>> C.facet_graph()                                                               # needs sage.graphs
+Graph on 8 vertices
+
+Face lattice:
+
+Python
+>>> from sage.all import *
+>>> C.face_lattice()                                                              # needs sage.combinat
+Finite lattice containing 82 elements
+
+Face iterator:
+
+Python
+>>> from sage.all import *
+>>> C.face_generator()
+Iterator over the proper faces of a 4-dimensional combinatorial polyhedron
+
+>>> C.face_generator(Integer(2))
+Iterator over the 2-faces of a 4-dimensional combinatorial polyhedron
+
+AUTHOR:
+
+-
+Jonathan Kliem (2019-04)
+
+class sage.geometry.polyhedron.combinatorial_polyhedron.base.CombinatorialPolyhedron
+Bases: SageObject
+
+The class of the Combinatorial Type of a Polyhedron, a Polytope.
+
+INPUT:
+
+-
+data – an instance of
+-
+Polyhedron_base
+
+-
+or a LatticePolytopeClass
+
+-
+or a ConvexRationalPolyhedralCone
+
+-
+or an incidence_matrix as in incidence_matrix() In this case you should also specify the Vrep and facets arguments
+
+-
+or list of facets, each facet given as a list of [vertices,rays,lines] if the polyhedron is unbounded, then rays and lines and the extra argument nr_lines are required if the polyhedron contains no lines, the rays can be thought of as the vertices of the facets deleted from a bounded polyhedron see Polyhedron_base on how to use rays and lines
+
+-
+or an integer, representing the dimension of a polyhedron equal to its affine hull
+
+-
+or a tuple consisting of facets and vertices as two ListOfFaces.
+
+-
+Vrep – (optional) when data is an incidence matrix, it should be the list of [vertices,rays,lines], if the rows in the incidence_matrix should correspond to names
+
+-
+facets – (optional) when data is an incidence matrix or a list of facets, it should be a list of facets that would be used instead of indices (of the columns of the incidence matrix).
+
+-
+unbounded – value will be overwritten if data is a polyhedron; if unbounded and data is incidence matrix or a list of facets, need to specify far_face
+
+-
+far_face – (semi-optional); if the polyhedron is unbounded this needs to be set to the list of indices of the rays and line unless data is an instance of Polyhedron_base.
+
+EXAMPLES:
+
+We illustrate all possible input: a polyhedron:
+
+ P = polytopes.cube()  CombinatorialPolyhedron(P) A 3-dimensional combinatorial polyhedron with 6 facets
+
+a lattice polytope:
+
+Python
+>>> from sage.all import *
+>>> points = [(Integer(1),Integer(0),Integer(0)), (Integer(0),Integer(1),Integer(0)), (Integer(0),Integer(0),Integer(1)),
+... (-Integer(1),Integer(0),Integer(0)), (Integer(0),-Integer(1),Integer(0)), (Integer(0),Integer(0),-Integer(1))]
+>>> L = LatticePolytope(points)
+>>> CombinatorialPolyhedron(L)
+A 3-dimensional combinatorial polyhedron with 8 facets
+
+a cone:
+
+Python
+>>> from sage.all import *
+>>> M = Cone([(Integer(1),Integer(0)), (Integer(0),Integer(1))])
+>>> CombinatorialPolyhedron(M)
+A 2-dimensional combinatorial polyhedron with 2 facets
+
+an incidence matrix:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(0),Integer(1)]])
+>>> data = P.incidence_matrix()
+>>> far_face = [i for i in range(Integer(2)) if not P.Vrepresentation()[i].is_vertex()]
+>>> CombinatorialPolyhedron(data, unbounded=True, far_face=far_face)
+A 1-dimensional combinatorial polyhedron with 1 facet
+>>> C = CombinatorialPolyhedron(data, Vrep=['myvertex'],
+... facets=['myfacet'], unbounded=True, far_face=far_face)
+>>> C.Vrepresentation()
+('myvertex',)
+>>> C.Hrepresentation()
+('myfacet',)
+
+a list of facets:
+
+Python
+>>> from sage.all import *
+>>> CombinatorialPolyhedron(((Integer(1),Integer(2),Integer(3)),(Integer(1),Integer(2),Integer(4)),(Integer(1),Integer(3),Integer(4)),(Integer(2),Integer(3),Integer(4))))
+A 3-dimensional combinatorial polyhedron with 4 facets
+>>> facetnames = ['facet0', 'facet1', 'facet2', 'myfacet3']
+>>> facetinc = ((Integer(1),Integer(2),Integer(3)),(Integer(1),Integer(2),Integer(4)),(Integer(1),Integer(3),Integer(4)),(Integer(2),Integer(3),Integer(4)))
+>>> C = CombinatorialPolyhedron(facetinc, facets=facetnames)
+>>> C.Vrepresentation()
+(1, 2, 3, 4)
+>>> C.Hrepresentation()
+('facet0', 'facet1', 'facet2', 'myfacet3')
+
+an integer:
+
+Python
+>>> from sage.all import *
+>>> CombinatorialPolyhedron(-Integer(1)).f_vector()
+(1)
+>>> CombinatorialPolyhedron(Integer(0)).f_vector()
+(1, 1)
+>>> CombinatorialPolyhedron(Integer(5)).f_vector()
+(1, 0, 0, 0, 0, 0, 1)
+
+tuple of ListOfFaces:
+
+Python
+>>> from sage.all import *
+>>> from sage.geometry.polyhedron.combinatorial_polyhedron.conversions     import facets_tuple_to_bit_rep_of_facets,            facets_tuple_to_bit_rep_of_Vrep
+>>> bi_pyr = ((Integer(0),Integer(1),Integer(4)), (Integer(1),Integer(2),Integer(4)), (Integer(2),Integer(3),Integer(4)), (Integer(3),Integer(0),Integer(4)),
+...           (Integer(0),Integer(1),Integer(5)), (Integer(1),Integer(2),Integer(5)), (Integer(2),Integer(3),Integer(5)), (Integer(3),Integer(0),Integer(5)))
+>>> facets = facets_tuple_to_bit_rep_of_facets(bi_pyr, Integer(6))
+>>> Vrep = facets_tuple_to_bit_rep_of_Vrep(bi_pyr, Integer(6))
+>>> C = CombinatorialPolyhedron((facets, Vrep)); C
+A 3-dimensional combinatorial polyhedron with 8 facets
+>>> C.f_vector()
+(1, 6, 12, 8, 1)
+
+Specifying that a polyhedron is unbounded is important. The following with a polyhedron works fine:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(ieqs=[[Integer(1),-Integer(1),Integer(0)],[Integer(1),Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)  # this works fine
+>>> C
+A 2-dimensional combinatorial polyhedron with 2 facets
+
+The following is incorrect, as unbounded is implicitly set to False:
+
+Python
+>>> from sage.all import *
+>>> data = P.incidence_matrix()
+>>> vert = P.Vrepresentation()
+>>> C = CombinatorialPolyhedron(data, Vrep=vert)
+>>> C
+A 2-dimensional combinatorial polyhedron with 2 facets
+>>> C.f_vector()
+Traceback (most recent call last):
+...
+ValueError: not all vertices are intersections of facets
+>>> C.vertices()
+(A line in the direction (0, 1), A vertex at (1, 0), A vertex at (-1, 0))
+
+The correct usage is:
+
+Python
+>>> from sage.all import *
+>>> far_face = [i for i in range(Integer(3)) if not P.Vrepresentation()[i].is_vertex()]
+>>> C = CombinatorialPolyhedron(data, Vrep=vert, unbounded=True, far_face=far_face)
+>>> C
+A 2-dimensional combinatorial polyhedron with 2 facets
+>>> C.f_vector()
+(1, 0, 2, 1)
+>>> C.vertices()
+()
+
+Hrepresentation()
+Return a list of names of facets and possibly some equations.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(3))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.Hrepresentation()
+(An inequality (1, 1, 0) x - 3 >= 0,
+ An inequality (-1, -1, 0) x + 5 >= 0,
+ An inequality (0, 1, 0) x - 1 >= 0,
+ An inequality (-1, 0, 0) x + 3 >= 0,
+ An inequality (1, 0, 0) x - 1 >= 0,
+ An inequality (0, -1, 0) x + 3 >= 0,
+ An equation (1, 1, 1) x - 6 == 0)
+
+>>> points = [(Integer(1),Integer(0),Integer(0)), (Integer(0),Integer(1),Integer(0)), (Integer(0),Integer(0),Integer(1)),
+... (-Integer(1),Integer(0),Integer(0)), (Integer(0),-Integer(1),Integer(0)), (Integer(0),Integer(0),-Integer(1))]
+>>> L = LatticePolytope(points)
+>>> C = CombinatorialPolyhedron(L)
+>>> C.Hrepresentation()
+(N(1, -1, -1),
+ N(1, 1, -1),
+ N(1, 1, 1),
+ N(1, -1, 1),
+ N(-1, -1, 1),
+ N(-1, -1, -1),
+ N(-1, 1, -1),
+ N(-1, 1, 1))
+
+>>> M = Cone([(Integer(1),Integer(0)), (Integer(0),Integer(1))])
+>>> CombinatorialPolyhedron(M).Hrepresentation()
+(M(0, 1), M(1, 0))
+
+Vrepresentation()
+Return a list of names of [vertices,rays,lines].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)], [Integer(0),Integer(1),Integer(0)],                      [Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(0),-Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.Vrepresentation()
+(A line in the direction (0, 0, 1),
+ A ray in the direction (1, 0, 0),
+ A vertex at (0, 0, 0),
+ A ray in the direction (0, 1, 0))
+
+>>> points = [(Integer(1),Integer(0),Integer(0)), (Integer(0),Integer(1),Integer(0)), (Integer(0),Integer(0),Integer(1)),
+... (-Integer(1),Integer(0),Integer(0)), (Integer(0),-Integer(1),Integer(0)), (Integer(0),Integer(0),-Integer(1))]
+>>> L = LatticePolytope(points)
+>>> C = CombinatorialPolyhedron(L)
+>>> C.Vrepresentation()
+(M(1, 0, 0), M(0, 1, 0), M(0, 0, 1), M(-1, 0, 0), M(0, -1, 0), M(0, 0, -1))
+
+>>> M = Cone([(Integer(1),Integer(0)), (Integer(0),Integer(1))])
+>>> CombinatorialPolyhedron(M).Vrepresentation()
+(N(1, 0), N(0, 1), N(0, 0))
+
+a_maximal_chain(Vindex=None, Hindex=None)
+Return a maximal chain of the face lattice in increasing order without empty face and whole polyhedron/maximal face.
+
+INPUT:
+
+-
+Vindex – integer (default: None); prescribe the index of the vertex in the chain
+
+-
+Hindex – integer (default: None); prescribe the index of the facet in the chain
+
+Each face is given as CombinatorialFace.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cross_polytope(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> chain = C.a_maximal_chain(); chain
+[A 0-dimensional face of a 4-dimensional combinatorial polyhedron,
+ A 1-dimensional face of a 4-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 4-dimensional combinatorial polyhedron,
+ A 3-dimensional face of a 4-dimensional combinatorial polyhedron]
+>>> [face.ambient_V_indices() for face in chain]
+[(7,), (6, 7), (5, 6, 7), (4, 5, 6, 7)]
+
+>>> P = polytopes.hypercube(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> chain = C.a_maximal_chain(); chain
+[A 0-dimensional face of a 4-dimensional combinatorial polyhedron,
+ A 1-dimensional face of a 4-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 4-dimensional combinatorial polyhedron,
+ A 3-dimensional face of a 4-dimensional combinatorial polyhedron]
+>>> [face.ambient_V_indices() for face in chain]
+[(15,), (6, 15), (5, 6, 14, 15), (0, 5, 6, 7, 8, 9, 14, 15)]
+
+>>> P = polytopes.permutahedron(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> chain = C.a_maximal_chain(); chain
+[A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 1-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron]
+>>> [face.ambient_V_indices() for face in chain]
+[(16,), (15, 16), (8, 9, 14, 15, 16, 17)]
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0)]], lines=[[Integer(0),Integer(1)]])
+>>> C = P.combinatorial_polyhedron()
+>>> chain = C.a_maximal_chain()
+>>> [face.ambient_V_indices() for face in chain]
+[(0, 1)]
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(0),Integer(1)]], lines=[[Integer(0),Integer(1),Integer(0)]])
+>>> C = P.combinatorial_polyhedron()
+>>> chain = C.a_maximal_chain()
+>>> [face.ambient_V_indices() for face in chain]
+[(0, 1), (0, 1, 3)]
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)]], lines=[[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]])
+>>> C = P.combinatorial_polyhedron()
+>>> chain = C.a_maximal_chain()
+>>> [face.ambient_V_indices() for face in chain]
+[(0, 1, 2)]
+
+Specify an index for the vertex of the chain:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> [face.ambient_V_indices() for face in C.a_maximal_chain()]
+[(5,), (0, 5), (0, 3, 4, 5)]
+>>> [face.ambient_V_indices() for face in C.a_maximal_chain(Vindex=Integer(2))]
+[(2,), (2, 7), (2, 3, 4, 7)]
+
+Specify an index for the facet of the chain:
+
+Python
+>>> from sage.all import *
+>>> [face.ambient_H_indices() for face in C.a_maximal_chain()]
+[(3, 4, 5), (4, 5), (5,)]
+>>> [face.ambient_H_indices() for face in C.a_maximal_chain(Hindex=Integer(3))]
+[(3, 4, 5), (3, 4), (3,)]
+>>> [face.ambient_H_indices() for face in C.a_maximal_chain(Hindex=Integer(2))]
+[(2, 3, 5), (2, 3), (2,)]
+
+If the specified vertex is not contained in the specified facet an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C.a_maximal_chain(Vindex=Integer(0), Hindex=Integer(3))
+Traceback (most recent call last):
+...
+ValueError: the given Vindex is not compatible with the given Hindex
+
+An error is raised, if the specified index does not correspond to a facet:
+
+Python
+>>> from sage.all import *
+>>> C.a_maximal_chain(Hindex=Integer(40))
+Traceback (most recent call last):
+...
+ValueError: the given Hindex does not correspond to a facet
+
+An error is raised, if the specified index does not correspond to a vertex:
+
+Python
+>>> from sage.all import *
+>>> C.a_maximal_chain(Vindex=Integer(40))
+Traceback (most recent call last):
+...
+ValueError: the given Vindex does not correspond to a vertex
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(0),Integer(1)]], lines=[[Integer(0),Integer(1),Integer(0)]])
+>>> C = P.combinatorial_polyhedron()
+>>> C.a_maximal_chain(Vindex=Integer(0))
+Traceback (most recent call last):
+...
+ValueError: the given Vindex does not correspond to a vertex
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(0),Integer(1)]])
+>>> C = P.combinatorial_polyhedron()
+>>> C.a_maximal_chain(Vindex=Integer(0))
+[A 0-dimensional face of a 2-dimensional combinatorial polyhedron,
+A 1-dimensional face of a 2-dimensional combinatorial polyhedron]
+>>> C.a_maximal_chain(Vindex=Integer(1))
+Traceback (most recent call last):
+...
+ValueError: the given Vindex does not correspond to a vertex
+
+choose_algorithm_to_compute_edges_or_ridges(edges_or_ridges)
+Use some heuristics to pick primal or dual algorithm for computation of edges resp. ridges.
+
+We estimate how long it takes to compute a face using the primal and the dual algorithm. This may differ significantly, so that e.g. visiting all faces with the primal algorithm is faster than using the dual algorithm to just visit vertices and edges.
+
+We guess the number of edges and ridges and do a wild estimate on the total number of faces.
+
+INPUT:
+
+-
+edges_or_ridges – string; one of: * 'edges' * 'ridges'
+
+OUTPUT: either 'primal' or 'dual'
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.permutahedron(Integer(5)).combinatorial_polyhedron()
+>>> C.choose_algorithm_to_compute_edges_or_ridges("edges")
+'primal'
+>>> C.choose_algorithm_to_compute_edges_or_ridges("ridges")
+'primal'
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.cross_polytope(Integer(5)).combinatorial_polyhedron()
+>>> C.choose_algorithm_to_compute_edges_or_ridges("edges")
+'dual'
+>>> C.choose_algorithm_to_compute_edges_or_ridges("ridges")
+'dual'
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.Birkhoff_polytope(Integer(5)).combinatorial_polyhedron()
+>>> C.choose_algorithm_to_compute_edges_or_ridges("edges")
+'dual'
+>>> C.choose_algorithm_to_compute_edges_or_ridges("ridges")
+'primal'
+>>> C.choose_algorithm_to_compute_edges_or_ridges("something_else")
+Traceback (most recent call last):
+...
+ValueError: unknown computation goal something_else
+
+dim()
+alias of dimension().
+
+dimension()
+Return the dimension of the polyhedron.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([(Integer(1),Integer(2),Integer(3)), (Integer(1),Integer(2),Integer(4)),
+...                              (Integer(1),Integer(3),Integer(4)), (Integer(2),Integer(3),Integer(4))])
+>>> C.dimension()
+3
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(0),-Integer(1)]])
+>>> CombinatorialPolyhedron(P).dimension()
+3
+
+dim is an alias:
+
+Python
+>>> from sage.all import *
+>>> CombinatorialPolyhedron(P).dim()
+3
+
+dual()
+Return the dual/polar of self.
+
+Only defined for bounded polyhedra.
+
+See also
+
+polar().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> D = C.dual()
+>>> D.f_vector()
+(1, 6, 12, 8, 1)
+>>> D1 = P.polar().combinatorial_polyhedron()
+>>> D1.face_lattice().is_isomorphic(D.face_lattice())                     # needs sage.combinat
+True
+
+Polar is an alias to be consistent with Polyhedron_base:
+
+Python
+>>> from sage.all import *
+>>> C.polar().f_vector()
+(1, 6, 12, 8, 1)
+
+For unbounded polyhedra, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.dual()
+Traceback (most recent call last):
+...
+ValueError: self must be bounded
+
+edges(names=True, algorithm=None)
+Return the edges of the polyhedron, i.e. the rank 1 faces.
+
+INPUT:
+
+-
+names – boolean (default: True); if False, then the Vrepresentatives in the edges are given by their indices in the Vrepresentation
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices: * 'primal' – start with the facets * 'dual' – start with the vertices * None – choose automatically
+
+Note
+
+To compute edges and f_vector, first compute the edges. This might be faster.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(3),Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.edges()
+((A vertex at (3, 9, 27), A vertex at (4, 16, 64)),
+ (A vertex at (2, 4, 8), A vertex at (4, 16, 64)),
+ (A vertex at (1, 1, 1), A vertex at (4, 16, 64)),
+ (A vertex at (0, 0, 0), A vertex at (4, 16, 64)),
+ (A vertex at (2, 4, 8), A vertex at (3, 9, 27)),
+ (A vertex at (0, 0, 0), A vertex at (3, 9, 27)),
+ (A vertex at (1, 1, 1), A vertex at (2, 4, 8)),
+ (A vertex at (0, 0, 0), A vertex at (2, 4, 8)),
+ (A vertex at (0, 0, 0), A vertex at (1, 1, 1)))
+
+>>> C.edges(names=False)
+((3, 4), (2, 4), (1, 4), (0, 4), (2, 3), (0, 3), (1, 2), (0, 2), (0, 1))
+
+>>> P = Polyhedron(rays=[[-Integer(1),Integer(0)],[Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.edges()
+((A line in the direction (1, 0), A vertex at (0, 0)),)
+
+>>> P = Polyhedron(vertices=[[Integer(0),Integer(0)],[Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.edges()
+((A vertex at (0, 0), A vertex at (1, 0)),)
+
+>>> from itertools import combinations
+>>> N = combinations(['a','b','c','d','e'], Integer(4))
+>>> C = CombinatorialPolyhedron(N)
+>>> C.edges()
+(('d', 'e'),
+ ('c', 'e'),
+ ('b', 'e'),
+ ('a', 'e'),
+ ('c', 'd'),
+ ('b', 'd'),
+ ('a', 'd'),
+ ('b', 'c'),
+ ('a', 'c'),
+ ('a', 'b'))
+
+f_vector(num_threads=None, parallelization_depth=None, algorithm=None)
+Compute the f_vector of the polyhedron.
+
+The f_vector contains the number of faces of dimension \(k\) for each \(k\) in range(-1,self.dimension()+1).
+
+INPUT:
+
+-
+num_threads – integer (optional); specify the number of threads
+
+-
+parallelization_depth – integer (optional); specify how deep in the lattice the parallelization is done
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices:
+
+-
+'primal' – start with the facets
+
+-
+'dual' – start with the vertices
+
+-
+None – choose automatically
+
+Note
+
+To obtain edges and/or ridges as well, first do so. This might already compute the f_vector.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.f_vector()
+(1, 120, 240, 150, 30, 1)
+
+>>> P = polytopes.cyclic_polytope(Integer(6),Integer(10))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.f_vector()
+(1, 10, 45, 120, 185, 150, 50, 1)
+
+Using two threads:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.f_vector(num_threads=Integer(2))
+(1, 120, 240, 150, 30, 1)
+
+face_by_face_lattice_index(index)
+Return the element of CombinatorialPolyhedron.face_lattice() with corresponding index.
+
+The element will be returned as CombinatorialFace.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> F = C.face_lattice()
+>>> F
+Finite lattice containing 28 elements
+>>> G = F.relabel(C.face_by_face_lattice_index)
+>>> G.level_sets()[Integer(0)]
+[A -1-dimensional face of a 3-dimensional combinatorial polyhedron]
+>>> G.level_sets()[Integer(3)]
+[A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 2-dimensional face of a 3-dimensional combinatorial polyhedron]
+
+>>> P = Polyhedron(rays=[[Integer(0),Integer(1)], [Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> F = C.face_lattice()                                                  # needs sage.combinat
+>>> G = F.relabel(C.face_by_face_lattice_index)                           # needs sage.combinat
+>>> G._elements                                                           # needs sage.combinat
+(A -1-dimensional face of a 2-dimensional combinatorial polyhedron,
+  A 0-dimensional face of a 2-dimensional combinatorial polyhedron,
+  A 1-dimensional face of a 2-dimensional combinatorial polyhedron,
+  A 1-dimensional face of a 2-dimensional combinatorial polyhedron,
+  A 2-dimensional face of a 2-dimensional combinatorial polyhedron)
+
+>>> def f(i): return C.face_by_face_lattice_index(i).ambient_V_indices()
+>>> G = F.relabel(f)                                                      # needs sage.combinat
+>>> G._elements                                                           # needs sage.combinat
+((), (0,), (0, 1), (0, 2), (0, 1, 2))
+
+face_generator(dimension=None, algorithm=None)
+Iterator over all proper faces of specified dimension.
+
+INPUT:
+
+-
+dimension – if specified, then iterate over only this dimension
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices:
+
+-
+'primal' – start with the facets
+
+-
+'dual' – start with the vertices
+
+-
+None – choose automatically
+
+OUTPUT: FaceIterator
+
+Note
+
+FaceIterator can ignore subfaces or supfaces of the current face.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(dimension=Integer(2))
+>>> face = next(it); face
+A 2-dimensional face of a 4-dimensional combinatorial polyhedron
+>>> face.ambient_Vrepresentation()
+(A vertex at (1, 3, 2, 5, 4),
+ A vertex at (2, 3, 1, 5, 4),
+ A vertex at (3, 1, 2, 5, 4),
+ A vertex at (3, 2, 1, 5, 4),
+ A vertex at (2, 1, 3, 5, 4),
+ A vertex at (1, 2, 3, 5, 4))
+>>> face = next(it); face
+A 2-dimensional face of a 4-dimensional combinatorial polyhedron
+>>> face.ambient_Vrepresentation()
+(A vertex at (2, 1, 4, 5, 3),
+ A vertex at (3, 2, 4, 5, 1),
+ A vertex at (3, 1, 4, 5, 2),
+ A vertex at (1, 3, 4, 5, 2),
+ A vertex at (1, 2, 4, 5, 3),
+ A vertex at (2, 3, 4, 5, 1))
+>>> face.ambient_Hrepresentation()
+(An inequality (0, 0, -1, -1, 0) x + 9 >= 0,
+ An inequality (0, 0, 0, -1, 0) x + 5 >= 0,
+ An equation (1, 1, 1, 1, 1) x - 15 == 0)
+>>> face.ambient_H_indices()
+(25, 29, 30)
+>>> face = next(it); face
+A 2-dimensional face of a 4-dimensional combinatorial polyhedron
+>>> face.ambient_H_indices()
+(24, 29, 30)
+>>> face.ambient_V_indices()
+(32, 89, 90, 94)
+
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1),Integer(2)],[Integer(0),Integer(1),Integer(3)],[Integer(0),Integer(2),Integer(3)],[Integer(1),Integer(2),Integer(3)]])
+>>> it = C.face_generator()
+>>> for face in it: face.ambient_Vrepresentation()
+(1, 2, 3)
+(0, 2, 3)
+(0, 1, 3)
+(0, 1, 2)
+(2, 3)
+(1, 3)
+(1, 2)
+(3,)
+(2,)
+(1,)
+(0, 3)
+(0, 2)
+(0,)
+(0, 1)
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0)],[Integer(0),Integer(1)]], vertices=[[Integer(1),Integer(0)],[Integer(0),Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> it = C.face_generator(Integer(1))
+>>> for face in it: face.ambient_Vrepresentation()
+(A vertex at (0, 1), A vertex at (1, 0))
+(A ray in the direction (1, 0), A vertex at (1, 0))
+(A ray in the direction (0, 1), A vertex at (0, 1))
+
+See also
+
+FaceIterator, CombinatorialFace.
+
+face_iter(dimension=None, algorithm=None)
+alias of face_generator().
+
+face_lattice()
+Generate the face-lattice.
+
+OUTPUT: FiniteLatticePoset
+
+Note
+
+Use CombinatorialPolyhedron.face_by_face_lattice_index() to get the face for each index.
+
+Warning
+
+The labeling of the face lattice might depend on architecture and implementation. Relabeling the face lattice with CombinatorialPolyhedron.face_by_face_lattice_index() or the properties obtained from this face will be platform independent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0)],[Integer(0),Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.face_lattice()                                                      # needs sage.combinat
+Finite lattice containing 5 elements
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)], [-Integer(1),Integer(0),Integer(0)], [Integer(0),-Integer(1),Integer(0)], [Integer(0),Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> P1 = Polyhedron(rays=[[Integer(1),Integer(0)], [-Integer(1),Integer(0)]])
+>>> C1 = CombinatorialPolyhedron(P1)
+>>> C.face_lattice().is_isomorphic(C1.face_lattice())                     # needs sage.combinat
+True
+
+>>> P = polytopes.permutahedron(Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.face_lattice()                                                      # needs sage.combinat
+Finite lattice containing 542 elements
+
+facet_adjacency_matrix(algorithm=None)
+Return the binary matrix of facet adjacencies.
+
+INPUT:
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices: * 'primal' – start with the facets * 'dual' – start with the vertices * None – choose automatically
+
+See also
+
+vertex_adjacency_matrix().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> C.facet_adjacency_matrix()
+[0 1 1 0 1 1]
+[1 0 1 1 1 0]
+[1 1 0 1 0 1]
+[0 1 1 0 1 1]
+[1 1 0 1 0 1]
+[1 0 1 1 1 0]
+
+facet_graph(names=True, algorithm=None)
+Return the facet graph.
+
+The facet graph of a polyhedron consists of ridges as edges and facets as vertices.
+
+INPUT:
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices:
+
+-
+'primal' – start with the facets
+
+-
+'dual' – start with the vertices
+
+-
+None – choose automatically
+
+If names is False, the vertices of the graph will be the indices of the facets in the Hrepresentation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(6))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.facet_graph()                                                       # needs sage.graphs
+Graph on 9 vertices
+
+facets(names=True)
+Return the facets as lists of [vertices,rays,lines].
+
+If names is False, then the Vrepresentatives in the facets are given by their indices in the Vrepresentation.
+
+The facets are the maximal nontrivial faces.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> C.facets()
+((A vertex at (1, -1, -1),
+  A vertex at (1, 1, -1),
+  A vertex at (1, 1, 1),
+  A vertex at (1, -1, 1)),
+ (A vertex at (1, 1, -1),
+  A vertex at (1, 1, 1),
+  A vertex at (-1, 1, -1),
+  A vertex at (-1, 1, 1)),
+ (A vertex at (1, 1, 1),
+  A vertex at (1, -1, 1),
+  A vertex at (-1, -1, 1),
+  A vertex at (-1, 1, 1)),
+ (A vertex at (-1, -1, 1),
+  A vertex at (-1, -1, -1),
+  A vertex at (-1, 1, -1),
+  A vertex at (-1, 1, 1)),
+ (A vertex at (1, -1, -1),
+  A vertex at (1, 1, -1),
+  A vertex at (-1, -1, -1),
+  A vertex at (-1, 1, -1)),
+ (A vertex at (1, -1, -1),
+  A vertex at (1, -1, 1),
+  A vertex at (-1, -1, 1),
+  A vertex at (-1, -1, -1)))
+>>> C.facets(names=False)
+((0, 1, 2, 3),
+ (1, 2, 6, 7),
+ (2, 3, 4, 7),
+ (4, 5, 6, 7),
+ (0, 1, 5, 6),
+ (0, 3, 4, 5))
+
+The empty face is trivial and hence the 0-dimensional polyhedron does not have facets:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron(Integer(0))
+>>> C.facets()
+()
+
+flag_f_vector(*args)
+Return the flag f-vector.
+
+For each \(-1 < i_0 < \dots < i_n < d\) the flag f-vector counts the number of flags \(F_0 \subset \dots \subset F_n\) with \(F_j\) of dimension \(i_j\) for each \(0 \leq j \leq n\), where \(d\) is the dimension of the polyhedron.
+
+INPUT:
+
+-
+args – integer (optional); specify an entry of the flag-f-vector (must be an increasing sequence of integers)
+
+OUTPUT:
+
+-
+a dictionary, if no arguments were given
+
+-
+an integer, if arguments were given
+
+EXAMPLES:
+
+Obtain the entire flag-f-vector:
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.hypercube(Integer(4)).combinatorial_polyhedron()
+>>> C.flag_f_vector()                                                     # needs sage.combinat
+    {(-1,): 1,
+     (0,): 16,
+     (0, 1): 64,
+     (0, 1, 2): 192,
+     (0, 1, 2, 3): 384,
+     (0, 1, 3): 192,
+     (0, 2): 96,
+     (0, 2, 3): 192,
+     (0, 3): 64,
+     (1,): 32,
+     (1, 2): 96,
+     (1, 2, 3): 192,
+     (1, 3): 96,
+     (2,): 24,
+     (2, 3): 48,
+     (3,): 8,
+     (4,): 1}
+
+Specify an entry:
+
+Python
+>>> from sage.all import *
+>>> C.flag_f_vector(Integer(0),Integer(3))                                                  # needs sage.combinat
+64
+>>> C.flag_f_vector(Integer(2))                                                    # needs sage.combinat
+24
+
+Leading -1 and trailing entry of dimension are allowed:
+
+Python
+>>> from sage.all import *
+>>> C.flag_f_vector(-Integer(1),Integer(0),Integer(3))                                               # needs sage.combinat
+64
+>>> C.flag_f_vector(-Integer(1),Integer(0),Integer(3),Integer(4))                                             # needs sage.combinat
+64
+
+One can get the number of trivial faces:
+
+Python
+>>> from sage.all import *
+>>> C.flag_f_vector(-Integer(1))                                                   # needs sage.combinat
+1
+>>> C.flag_f_vector(Integer(4))                                                    # needs sage.combinat
+1
+
+Polyhedra with lines, have 0 entries accordingly:
+
+Python
+>>> from sage.all import *
+>>> C = (Polyhedron(lines=[[Integer(1)]]) * polytopes.hypercube(Integer(2))).combinatorial_polyhedron()
+>>> C.flag_f_vector()                                                     # needs sage.combinat
+{(-1,): 1, (0, 1): 0, (0, 2): 0, (0,): 0, (1, 2): 8, (1,): 4, (2,): 4, 3: 1}
+
+If the arguments are not strictly increasing or out of range, a key error is raised:
+
+Python
+>>> from sage.all import *
+>>> C.flag_f_vector(-Integer(1),Integer(0),Integer(3),Integer(5))                                             # needs sage.combinat
+Traceback (most recent call last):
+...
+KeyError: (0, 3, 5)
+>>> C.flag_f_vector(-Integer(1),Integer(3),Integer(0))                                               # needs sage.combinat
+Traceback (most recent call last):
+...
+KeyError: (3, 0)
+
+graph(names=True, algorithm=None)
+alias of vertex_graph().
+
+hasse_diagram()
+Return the Hasse diagram of self.
+
+This is the Hasse diagram of the poset of the faces of self: A directed graph consisting of a vertex for each face and an edge for each minimal inclusion of faces.
+
+Note
+
+The vertices of the Hasse diagram are given by indices. Use CombinatorialPolyhedron.face_by_face_lattice_index() to relabel.
+
+Warning
+
+The indices of the Hasse diagram might depend on architecture and implementation. Relabeling the face lattice with CombinatorialPolyhedron.face_by_face_lattice_index() or the properties obtained from this face will be platform independent
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.regular_polygon(Integer(4)).pyramid()
+>>> C = CombinatorialPolyhedron(P)
+>>> D = C.hasse_diagram(); D
+Digraph on 20 vertices
+>>> D.average_degree()
+21/5
+>>> D.relabel(C.face_by_face_lattice_index)
+>>> dim_0_vert = D.vertices(sort=True)[Integer(1):Integer(6)]; dim_0_vert
+[A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron,
+ A 0-dimensional face of a 3-dimensional combinatorial polyhedron]
+>>> sorted(D.out_degree(vertices=dim_0_vert))
+[3, 3, 3, 3, 4]
+
+incidence_matrix()
+Return the incidence matrix.
+
+Note
+
+The columns correspond to inequalities/equations in the order Hrepresentation(), the rows correspond to vertices/rays/lines in the order Vrepresentation().
+
+See also
+
+incidence_matrix().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> C.incidence_matrix()
+[1 0 0 0 1 1]
+[1 1 0 0 1 0]
+[1 1 1 0 0 0]
+[1 0 1 0 0 1]
+[0 0 1 1 0 1]
+[0 0 0 1 1 1]
+[0 1 0 1 1 0]
+[0 1 1 1 0 0]
+
+In this case the incidence matrix is only computed once:
+
+Python
+>>> from sage.all import *
+>>> P.incidence_matrix() is C.incidence_matrix()
+True
+>>> C.incidence_matrix.clear_cache()
+>>> C.incidence_matrix() is P.incidence_matrix()
+False
+>>> C.incidence_matrix() == P.incidence_matrix()
+True
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(5), backend='field')
+>>> C = P.combinatorial_polyhedron()
+>>> C.incidence_matrix.clear_cache()
+>>> C.incidence_matrix() == P.incidence_matrix()
+True
+
+The incidence matrix is consistent with incidence_matrix():
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron([[Integer(0),Integer(0)]])
+>>> P.incidence_matrix()
+[1 1]
+>>> C = P.combinatorial_polyhedron()
+>>> C.incidence_matrix.clear_cache()
+>>> P.combinatorial_polyhedron().incidence_matrix()
+[1 1]
+
+is_bipyramid(certificate=False)
+Test whether the polytope is a bipyramid over some other polytope.
+
+INPUT:
+
+-
+certificate – boolean (default: False); specifies whether to return a vertex of the polytope which is the apex of a pyramid, if found
+
+INPUT:
+
+-
+certificate – boolean (default: False); specifies whether to return two vertices of the polytope which are the apices of a bipyramid, if found
+
+OUTPUT:
+
+If certificate is True, returns a tuple containing:
+
+-
+Boolean.
+
+-
+None or a tuple containing:
+-
+The first apex.
+
+-
+The second apex.
+
+If certificate is False returns a boolean.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.hypercube(Integer(4)).combinatorial_polyhedron()
+>>> C.is_bipyramid()
+False
+>>> C.is_bipyramid(certificate=True)
+(False, None)
+>>> C = polytopes.cross_polytope(Integer(4)).combinatorial_polyhedron()
+>>> C.is_bipyramid()
+True
+>>> C.is_bipyramid(certificate=True)
+(True, [A vertex at (1, 0, 0, 0), A vertex at (-1, 0, 0, 0)])
+
+For unbounded polyhedra, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.is_pyramid()
+Traceback (most recent call last):
+...
+ValueError: polyhedron has to be compact
+
+ALGORITHM:
+
+Assume all faces of a polyhedron to be given as lists of vertices.
+
+A polytope is a bipyramid with apexes \(v\), \(w\) if and only if for each proper face \(v \in F\) there exists a face \(G\) with \(G \setminus \{w\} = F \setminus \{v\}\) and vice versa (for each proper face \(w \in F\) there exists …).
+
+To check this property it suffices to check for all facets of the polyhedron.
+
+is_compact()
+Return whether the polyhedron is compact.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.is_compact()
+False
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)], [Integer(1),Integer(2)]])
+>>> C.is_compact()
+True
+>>> P = polytopes.simplex()
+>>> P.combinatorial_polyhedron().is_compact()
+True
+>>> P = Polyhedron(rays=P.vertices())
+>>> P.combinatorial_polyhedron().is_compact()
+False
+
+is_lawrence_polytope()
+Return True if self is a Lawrence polytope.
+
+A polytope is called a Lawrence polytope if it has a centrally symmetric (normalized) Gale diagram.
+
+Equivalently, there exists a partition \(P_1,\dots,P_k\) of the vertices \(V\) such that each part \(P_i\) has size \(2\) or \(1\) and for each part there exists a facet with vertices exactly \(V \setminus P_i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.simplex(Integer(5)).combinatorial_polyhedron()
+>>> C.is_lawrence_polytope()
+True
+>>> P = polytopes.hypercube(Integer(4)).lawrence_polytope()
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_lawrence_polytope()
+True
+>>> P = polytopes.hypercube(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_lawrence_polytope()
+False
+
+For unbounded polyhedra, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.is_lawrence_polytope()
+Traceback (most recent call last):
+...
+NotImplementedError: this function is implemented for polytopes only
+
+AUTHORS:
+
+-
+Laith Rastanawi
+
+-
+Jonathan Kliem
+
+REFERENCES:
+
+For more information, see [BaSt1990].
+
+is_neighborly(k=None)
+Return whether the polyhedron is neighborly.
+
+If the input \(k\) is provided, then return whether the polyhedron is \(k\)-neighborly.
+
+A polyhedron is neighborly if every set of \(n\) vertices forms a face for \(n\) up to floor of half the dimension of the polyhedron. It is \(k\)-neighborly if this is true for \(n\) up to \(k\).
+
+INPUT:
+
+-
+k – the dimension up to which to check if every set of k vertices forms a face. If no k is provided, check up to floor of half the dimension of the polyhedron.
+
+OUTPUT:
+
+-
+True if the every set of up to k vertices forms a face,
+
+-
+False otherwise
+
+See also
+
+neighborliness()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(8),Integer(12))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_neighborly()
+True
+>>> P = polytopes.simplex(Integer(6))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_neighborly()
+True
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(10))
+>>> P = P.join(P)
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_neighborly()
+False
+>>> C.is_neighborly(k=Integer(2))
+True
+
+is_prism(certificate=False)
+Test whether the polytope is a prism of some polytope.
+
+INPUT:
+
+-
+certificate – boolean (default: False); specifies whether to return two facets of the polytope which are the bases of a prism, if found
+
+OUTPUT:
+
+If certificate is True, returns a tuple containing:
+
+-
+Boolean.
+
+-
+None or a tuple containing:
+-
+List of the vertices of the first base facet.
+
+-
+List of the vertices of the second base facet.
+
+If certificate is False returns a boolean.
+
+is_pyramid(certificate=False)
+Test whether the polytope is a pyramid over one of its facets.
+
+INPUT:
+
+-
+certificate – boolean (default: False); specifies whether to return a vertex of the polytope which is the apex of a pyramid, if found
+
+OUTPUT:
+
+If certificate is True, returns a tuple containing:
+
+-
+Boolean.
+
+-
+The apex of the pyramid or None.
+
+If certificate is False returns a boolean.
+
+AUTHORS:
+
+-
+Laith Rastanawi
+
+-
+Jonathan Kliem
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = polytopes.cross_polytope(Integer(4)).combinatorial_polyhedron()
+>>> C.is_pyramid()
+False
+>>> C.is_pyramid(certificate=True)
+(False, None)
+>>> C = polytopes.cross_polytope(Integer(4)).pyramid().combinatorial_polyhedron()
+>>> C.is_pyramid()
+True
+>>> C.is_pyramid(certificate=True)
+(True, A vertex at (1, 0, 0, 0, 0))
+>>> C = polytopes.simplex(Integer(5)).combinatorial_polyhedron()
+>>> C.is_pyramid(certificate=True)
+(True, A vertex at (1, 0, 0, 0, 0, 0))
+
+For unbounded polyhedra, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.is_pyramid()
+Traceback (most recent call last):
+...
+ValueError: polyhedron has to be compact
+
+is_simple()
+Test whether the polytope is simple.
+
+If the polyhedron is unbounded, return False.
+
+A polytope is simple, if each vertex is contained in exactly \(d\) facets, where \(d\) is the dimension of the polytope.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(10))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_simple()
+False
+>>> P = polytopes.hypercube(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_simple()
+True
+
+Return False for unbounded polyhedra:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.is_simple()
+False
+
+is_simplex()
+Return whether the polyhedron is a simplex.
+
+A simplex is a bounded polyhedron with \(d+1\) vertices, where \(d\) is the dimension.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CombinatorialPolyhedron(Integer(2)).is_simplex()
+False
+>>> CombinatorialPolyhedron([[Integer(0),Integer(1)],[Integer(0),Integer(2)],[Integer(1),Integer(2)]]).is_simplex()
+True
+
+is_simplicial()
+Test whether the polytope is simplicial.
+
+This method is not implemented for unbounded polyhedra.
+
+A polytope is simplicial, if each facet contains exactly \(d\) vertices, where \(d\) is the dimension of the polytope.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(10))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_simplicial()
+True
+>>> P = polytopes.hypercube(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> C.is_simplicial()
+False
+
+For unbounded polyhedra, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.is_simplicial()
+Traceback (most recent call last):
+...
+NotImplementedError: this function is implemented for polytopes only
+
+join_of_Vrep(*indices)
+Return the smallest face containing all Vrepresentatives indicated by the indices.
+
+See also
+
+join_of_Vrep().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(4))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.join_of_Vrep(Integer(0),Integer(1))
+A 1-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> C.join_of_Vrep(Integer(0),Integer(11)).ambient_V_indices()
+(0, 1, 10, 11, 12, 13)
+>>> C.join_of_Vrep(Integer(8)).ambient_V_indices()
+(8,)
+>>> C.join_of_Vrep().ambient_V_indices()
+()
+
+meet_of_Hrep(*indices)
+Return the largest face contained in all facets indicated by the indices.
+
+See also
+
+meet_of_Hrep().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.dodecahedron()
+>>> C = CombinatorialPolyhedron(P)
+>>> C.meet_of_Hrep(Integer(0))
+A 2-dimensional face of a 3-dimensional combinatorial polyhedron
+>>> C.meet_of_Hrep(Integer(0)).ambient_H_indices()
+(0,)
+>>> C.meet_of_Hrep(Integer(0),Integer(1)).ambient_H_indices()
+(0, 1)
+>>> C.meet_of_Hrep(Integer(0),Integer(2)).ambient_H_indices()
+(0, 2)
+>>> C.meet_of_Hrep(Integer(0),Integer(2),Integer(3)).ambient_H_indices()
+(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
+>>> C.meet_of_Hrep().ambient_H_indices()
+()
+
+n_facets()
+Return the number of facets.
+
+Is equivalent to len(self.facets()).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_facets()
+6
+
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(20))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_facets()
+170
+
+>>> P = Polyhedron(lines=[[Integer(0),Integer(1)]], vertices=[[Integer(1),Integer(0)], [-Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_facets()
+2
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0)], [-Integer(1),Integer(0)], [Integer(0),Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_facets()
+1
+
+>>> C = CombinatorialPolyhedron(-Integer(1))
+>>> C.f_vector()
+(1)
+>>> C.n_facets()
+0
+
+Facets are defined to be the maximal nontrivial faces. The 0-dimensional polyhedron does not have nontrivial faces:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron(Integer(0))
+>>> C.f_vector()
+(1, 1)
+>>> C.n_facets()
+0
+
+n_vertices()
+Return the number of vertices.
+
+Is equivalent to len(self.vertices()).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_vertices()
+8
+
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(20))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_vertices()
+20
+
+>>> P = Polyhedron(lines=[[Integer(0),Integer(1)]], vertices=[[Integer(1),Integer(0)], [-Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_vertices()
+0
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)], [Integer(0),Integer(1),Integer(0)]], lines=[[Integer(0),Integer(0),Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.n_vertices()
+0
+
+>>> C = CombinatorialPolyhedron(Integer(4))
+>>> C.f_vector()
+(1, 0, 0, 0, 0, 1)
+>>> C.n_vertices()
+0
+
+>>> C = CombinatorialPolyhedron(Integer(0))
+>>> C.f_vector()
+(1, 1)
+>>> C.n_vertices()
+1
+
+neighborliness()
+Return the largest k, such that the polyhedron is k-neighborly.
+
+A polyhedron is \(k\)-neighborly if every set of \(n\) vertices forms a face for \(n\) up to \(k\).
+
+In case of the \(d\)-dimensional simplex, it returns \(d + 1\).
+
+See also
+
+is_neighborly()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(8),Integer(12))
+>>> C = P.combinatorial_polyhedron()
+>>> C.neighborliness()
+4
+>>> P = polytopes.simplex(Integer(6))
+>>> C = P.combinatorial_polyhedron()
+>>> C.neighborliness()
+7
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(10))
+>>> P = P.join(P)
+>>> C = P.combinatorial_polyhedron()
+>>> C.neighborliness()
+2
+
+polar()
+alias of dual().
+
+pyramid(new_vertex=None, new_facet=None)
+Return the pyramid of self.
+
+INPUT:
+
+-
+new_vertex – (optional); specify a new vertex name to set up the pyramid with vertex names
+
+-
+new_facet – (optional); specify a new facet name to set up the pyramid with facet names
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron(((Integer(1),Integer(2),Integer(3)),(Integer(1),Integer(2),Integer(4)),(Integer(1),Integer(3),Integer(4)),(Integer(2),Integer(3),Integer(4))))
+>>> C1 = C.pyramid()
+>>> C1.facets()
+((0, 1, 2, 4), (0, 1, 3, 4), (0, 2, 3, 4), (1, 2, 3, 4), (0, 1, 2, 3))
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = CombinatorialPolyhedron(P)
+>>> C1 = C.pyramid()
+>>> P1 = P.pyramid()
+>>> C2 = P1.combinatorial_polyhedron()
+>>> C2.vertex_facet_graph().is_isomorphic(C1.vertex_facet_graph())        # needs sage.combinat
+True
+
+One can specify a name for the new vertex:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(10))
+>>> C = P.combinatorial_polyhedron()
+>>> C1 = C.pyramid(new_vertex='apex')
+>>> C1.is_pyramid(certificate=True)
+(True, 'apex')
+>>> C1.facets()[Integer(0)]
+(A vertex at (0, 0, 0, 0),
+ A vertex at (1, 1, 1, 1),
+ A vertex at (2, 4, 8, 16),
+ A vertex at (3, 9, 27, 81),
+ 'apex')
+
+One can specify a name for the new facets:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.regular_polygon(Integer(4))
+>>> C = P.combinatorial_polyhedron()
+>>> C1 = C.pyramid(new_facet='base')
+>>> C1.Hrepresentation()
+(An inequality (-1/2, 1/2) x + 1/2 >= 0,
+ An inequality (-1/2, -1/2) x + 1/2 >= 0,
+ An inequality (1/2, 0.50000000000000000?) x + 1/2 >= 0,
+ An inequality (1/2, -1/2) x + 1/2 >= 0,
+ 'base')
+
+For unbounded polyhedra, an error is raised:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron([[Integer(0),Integer(1)], [Integer(0),Integer(2)]], far_face=[Integer(1),Integer(2)], unbounded=True)
+>>> C.pyramid()
+Traceback (most recent call last):
+...
+ValueError: self must be bounded
+
+ridges(add_equations=False, names=True, algorithm=None)
+Return the ridges.
+
+The ridges of a polyhedron are the faces contained in exactly two facets.
+
+To obtain all faces of codimension 1 use CombinatorialPolyhedron.face_generator() instead.
+
+The ridges will be given by the facets, they are contained in.
+
+INPUT:
+
+-
+add_equations – if True, then equations of the polyhedron will be added (only applicable when names is True)
+
+-
+names – boolean (default: True); if False, then the facets are given by their indices
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices: * 'primal' – start with the facets * 'dual' – start with the vertices * None – choose automatically
+
+Note
+
+To compute ridges and f_vector, compute the ridges first. This might be faster.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.permutahedron(Integer(2))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.ridges()
+((An inequality (1, 0) x - 1 >= 0, An inequality (-1, 0) x + 2 >= 0),)
+>>> C.ridges(add_equations=True)
+(((An inequality (1, 0) x - 1 >= 0, An equation (1, 1) x - 3 == 0),
+  (An inequality (-1, 0) x + 2 >= 0, An equation (1, 1) x - 3 == 0)),)
+
+>>> P = polytopes.cyclic_polytope(Integer(4),Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.ridges()
+((An inequality (24, -26, 9, -1) x + 0 >= 0,
+  An inequality (-50, 35, -10, 1) x + 24 >= 0),
+ (An inequality (-12, 19, -8, 1) x + 0 >= 0,
+  An inequality (-50, 35, -10, 1) x + 24 >= 0),
+ (An inequality (8, -14, 7, -1) x + 0 >= 0,
+  An inequality (-50, 35, -10, 1) x + 24 >= 0),
+ (An inequality (-6, 11, -6, 1) x + 0 >= 0,
+  An inequality (-50, 35, -10, 1) x + 24 >= 0),
+ (An inequality (-12, 19, -8, 1) x + 0 >= 0,
+  An inequality (24, -26, 9, -1) x + 0 >= 0),
+ (An inequality (8, -14, 7, -1) x + 0 >= 0,
+  An inequality (24, -26, 9, -1) x + 0 >= 0),
+ (An inequality (-6, 11, -6, 1) x + 0 >= 0,
+  An inequality (24, -26, 9, -1) x + 0 >= 0),
+ (An inequality (8, -14, 7, -1) x + 0 >= 0,
+  An inequality (-12, 19, -8, 1) x + 0 >= 0),
+ (An inequality (-6, 11, -6, 1) x + 0 >= 0,
+  An inequality (-12, 19, -8, 1) x + 0 >= 0),
+ (An inequality (-6, 11, -6, 1) x + 0 >= 0,
+  An inequality (8, -14, 7, -1) x + 0 >= 0))
+>>> C.ridges(names=False)
+((3, 4),
+ (2, 4),
+ (1, 4),
+ (0, 4),
+ (2, 3),
+ (1, 3),
+ (0, 3),
+ (1, 2),
+ (0, 2),
+ (0, 1))
+
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C
+A 1-dimensional combinatorial polyhedron with 1 facet
+>>> C.ridges()
+()
+>>> it = C.face_generator(Integer(0))
+>>> for face in it: face.ambient_Hrepresentation()
+(An inequality (1, 0) x + 0 >= 0, An equation (0, 1) x + 0 == 0)
+
+simpliciality()
+Return the largest \(k\) such that the polytope is \(k\)-simplicial.
+
+Return the dimension in case of a simplex.
+
+A polytope is \(k\)-simplicial, if every \(k\)-face is a simplex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> cyclic = polytopes.cyclic_polytope(Integer(10),Integer(4))
+>>> CombinatorialPolyhedron(cyclic).simpliciality()
+3
+
+>>> hypersimplex = polytopes.hypersimplex(Integer(5),Integer(2))
+>>> CombinatorialPolyhedron(hypersimplex).simpliciality()
+2
+
+>>> cross = polytopes.cross_polytope(Integer(4))
+>>> P = cross.join(cross)
+>>> CombinatorialPolyhedron(P).simpliciality()
+3
+
+>>> P = polytopes.simplex(Integer(3))
+>>> CombinatorialPolyhedron(P).simpliciality()
+3
+
+>>> P = polytopes.simplex(Integer(1))
+>>> CombinatorialPolyhedron(P).simpliciality()
+1
+
+simplicity()
+Return the largest \(k\) such that the polytope is \(k\)-simple.
+
+Return the dimension in case of a simplex.
+
+A polytope \(P\) is \(k\)-simple, if every \((d-1-k)\)-face is contained in exactly \(k+1\) facets of \(P\) for \(1 \leq k \leq d-1\).
+
+Equivalently it is \(k\)-simple if the polar/dual polytope is \(k\)-simplicial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> hyper4 = polytopes.hypersimplex(Integer(4),Integer(2))
+>>> CombinatorialPolyhedron(hyper4).simplicity()
+1
+
+>>> hyper5 = polytopes.hypersimplex(Integer(5),Integer(2))
+>>> CombinatorialPolyhedron(hyper5).simplicity()
+2
+
+>>> hyper6 = polytopes.hypersimplex(Integer(6),Integer(2))
+>>> CombinatorialPolyhedron(hyper6).simplicity()
+3
+
+>>> P = polytopes.simplex(Integer(3))
+>>> CombinatorialPolyhedron(P).simplicity()
+3
+
+>>> P = polytopes.simplex(Integer(1))
+>>> CombinatorialPolyhedron(P).simplicity()
+1
+
+vertex_adjacency_matrix(algorithm=None)
+Return the binary matrix of vertex adjacencies.
+
+INPUT:
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices: * 'primal' – start with the facets * 'dual' – start with the vertices * None – choose automatically
+
+See also
+
+vertex_adjacency_matrix().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> C = P.combinatorial_polyhedron()
+>>> C.vertex_adjacency_matrix()
+[0 1 0 1 0 1 0 0]
+[1 0 1 0 0 0 1 0]
+[0 1 0 1 0 0 0 1]
+[1 0 1 0 1 0 0 0]
+[0 0 0 1 0 1 0 1]
+[1 0 0 0 1 0 1 0]
+[0 1 0 0 0 1 0 1]
+[0 0 1 0 1 0 1 0]
+
+vertex_facet_graph(names=True)
+Return the vertex-facet graph.
+
+This method constructs a directed bipartite graph. The nodes of the graph correspond to elements of the Vrepresentation and facets. There is a directed edge from Vrepresentation to facets for each incidence.
+
+If names is set to False, then the vertices (of the graph) are given by integers.
+
+INPUT:
+
+-
+names – boolean (default: True); if True label the vertices of the graph by the corresponding names of the Vrepresentation resp. Hrepresentation; if False label the vertices of the graph by integers
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.hypercube(Integer(2)).pyramid()
+>>> C = CombinatorialPolyhedron(P)
+>>> G = C.vertex_facet_graph(); G                                         # needs sage.graphs
+Digraph on 10 vertices
+>>> C.Vrepresentation()
+(A vertex at (0, -1, -1),
+ A vertex at (0, -1, 1),
+ A vertex at (0, 1, -1),
+ A vertex at (0, 1, 1),
+ A vertex at (1, 0, 0))
+>>> sorted(G.neighbors_out(C.Vrepresentation()[Integer(4)]))                       # needs sage.graphs
+[An inequality (-1, -1, 0) x + 1 >= 0,
+ An inequality (-1, 0, -1) x + 1 >= 0,
+ An inequality (-1, 0, 1) x + 1 >= 0,
+ An inequality (-1, 1, 0) x + 1 >= 0]
+
+If names is True (the default) but the combinatorial polyhedron has been initialized without specifying names to Vrepresentation and Hrepresentation, then indices of the Vrepresentation and the facets will be used along with a string ‘H’ or ‘V’:
+
+Python
+>>> from sage.all import *
+>>> C = CombinatorialPolyhedron(P.incidence_matrix())
+>>> C.vertex_facet_graph().vertices(sort=True)                            # needs sage.graphs
+[('H', 0),
+ ('H', 1),
+ ('H', 2),
+ ('H', 3),
+ ('H', 4),
+ ('V', 0),
+ ('V', 1),
+ ('V', 2),
+ ('V', 3),
+ ('V', 4)]
+
+If names is False then the vertices of the graph are given by integers:
+
+Python
+>>> from sage.all import *
+>>> C.vertex_facet_graph(names=False).vertices(sort=True)                 # needs sage.graphs
+[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+vertex_graph(names=True, algorithm=None)
+Return a graph in which the vertices correspond to vertices of the polyhedron, and edges to bounded rank 1 faces.
+
+INPUT:
+
+-
+names – boolean (default: True); if False, then the nodes of the graph are labeld by the indices of the Vrepresentation
+
+-
+algorithm – string (optional); specify whether the face generator starts with facets or vertices: * 'primal' – start with the facets * 'dual' – start with the vertices * None – choose automatically
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cyclic_polytope(Integer(3),Integer(5))
+>>> C = CombinatorialPolyhedron(P)
+>>> G = C.vertex_graph(); G                                               # needs sage.graphs
+Graph on 5 vertices
+>>> sorted(G.degree())                                                    # needs sage.graphs
+[3, 3, 4, 4, 4]
+
+>>> P = Polyhedron(rays=[[Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.graph()                                                             # needs sage.graphs
+Graph on 1 vertex
+
+vertices(names=True)
+Return the elements in the Vrepresentation that are vertices.
+
+In case of an unbounded polyhedron, there might be lines and rays in the Vrepresentation.
+
+If names is set to False, then the vertices are given by their indices in the Vrepresentation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(rays=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.vertices()
+(A vertex at (0, 0, 0),)
+>>> C.Vrepresentation()
+(A vertex at (0, 0, 0),
+ A ray in the direction (0, 0, 1),
+ A ray in the direction (0, 1, 0),
+ A ray in the direction (1, 0, 0))
+>>> P = polytopes.cross_polytope(Integer(3))
+>>> C = CombinatorialPolyhedron(P)
+>>> C.vertices()
+(A vertex at (-1, 0, 0),
+ A vertex at (0, -1, 0),
+ A vertex at (0, 0, -1),
+ A vertex at (0, 0, 1),
+ A vertex at (0, 1, 0),
+ A vertex at (1, 0, 0))
+>>> C.vertices(names=False)
+(0, 1, 2, 3, 4, 5)
+
+>>> points = [(Integer(1),Integer(0),Integer(0)), (Integer(0),Integer(1),Integer(0)), (Integer(0),Integer(0),Integer(1)),
+...           (-Integer(1),Integer(0),Integer(0)), (Integer(0),-Integer(1),Integer(0)), (Integer(0),Integer(0),-Integer(1))]
+>>> L = LatticePolytope(points)
+>>> C = CombinatorialPolyhedron(L)
+>>> C.vertices()
+(M(1, 0, 0), M(0, 1, 0), M(0, 0, 1), M(-1, 0, 0), M(0, -1, 0), M(0, 0, -1))
+>>> C.vertices(names=False)
+(0, 1, 2, 3, 4, 5)
+
+>>> P = Polyhedron(vertices=[[Integer(0),Integer(0)]])
+>>> C = CombinatorialPolyhedron(P)
+>>> C.vertices()
+(A vertex at (0, 0),)

@@ -1,0 +1,63 @@
+packaging: Core utilities for Python packages
+
+Description
+
+Core utilities for Python packages
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/packaging/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+26.0
+
+version_requirements.txt:
+
+packaging >=24.2
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-packaging
+
+conda-forge
+$ conda install packaging
+
+Debian/Ubuntu
+$ sudo apt-get install python3-packaging
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-packaging
+
+Gentoo Linux
+$ sudo emerge dev-python/packaging
+
+MacPorts
+$ sudo port install py-packaging
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-packaging
+
+Void Linux
+$ sudo xbps-install python3-packaging
+
+See https://repology.org/project/packaging/versions, https://repology.org/project/python:packaging/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

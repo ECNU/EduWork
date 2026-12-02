@@ -6,6 +6,10 @@ on:
       - '.github/workflows/validate-pinned-dsh-source.yml'
       - 'scripts/publish-desktop-candidate.mjs'
       - 'scripts/pack-windows-installer.mjs'
+      - 'scripts/portable-extractor.mjs'
+      - 'scripts/lib/zip-entry.mjs'
+      - 'scripts/lib/zip.mjs'
+      - 'scripts/test/zip-entry.test.mjs'
       - 'scripts/electron-builder/package.json'
       - 'scripts/electron-builder/package-lock.json'
       - 'scripts/test/windows-installer.test.mjs'
@@ -94,6 +98,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
+      - name: Verify indexed ZIP reads and report native tar compatibility
+        run: node --test scripts/test/zip-entry.test.mjs
       - name: Verify source checkpoints, installation and build contracts
         shell: bash
         run: >-

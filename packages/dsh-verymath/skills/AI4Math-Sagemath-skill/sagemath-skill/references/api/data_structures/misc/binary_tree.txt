@@ -1,0 +1,194 @@
+Binary trees
+
+This implements a binary tree in Cython.
+
+AUTHORS:
+
+-
+Tom Boothby (2007-02-15). Initial version free for any use (public domain).
+
+class sage.misc.binary_tree.BinaryTree
+Bases: object
+
+A simple binary tree with integer keys.
+
+contains(key)
+Return whether a node with the given key exists in the tree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.contains(Integer(1))
+False
+>>> t.insert(Integer(1), Integer(1))
+>>> t.contains(Integer(1))
+True
+
+delete(key)
+Remove a the node corresponding to key, and return the value associated with it.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.insert(Integer(3),Integer(3))
+>>> t.insert(Integer(1),Integer(1))
+>>> t.insert(Integer(2),Integer(2))
+>>> t.insert(Integer(0),Integer(0))
+>>> t.insert(Integer(5),Integer(5))
+>>> t.insert(Integer(6),Integer(6))
+>>> t.insert(Integer(4),Integer(4))
+>>> t.delete(Integer(0))
+0
+>>> t.delete(Integer(3))
+3
+>>> t.delete(Integer(5))
+5
+>>> t.delete(Integer(2))
+2
+>>> t.delete(Integer(6))
+6
+>>> t.delete(Integer(1))
+1
+>>> t.delete(Integer(0))
+>>> t.get_max()
+4
+>>> t.get_min()
+4
+
+get(key)
+Return the value associated with the key given.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.insert(Integer(0), Matrix([[Integer(0),Integer(0)], [Integer(1),Integer(1)]]))                                   # needs sage.modules
+>>> t.insert(Integer(0), Integer(1))
+>>> t.get(Integer(0))                                                              # needs sage.modules
+[0 0]
+[1 1]
+
+get_max()
+Return the value of the node with the maximal key value.
+
+get_min()
+Return the value of the node with the minimal key value.
+
+insert(key, value=None)
+Insert a key-value pair into the BinaryTree.
+
+Duplicate keys are ignored.
+
+The first parameter, key, should be an int, or coercible (one-to-one) into an int.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.insert(Integer(1))
+>>> t.insert(Integer(0))
+>>> t.insert(Integer(2))
+>>> t.insert(Integer(0),Integer(1))
+>>> t.get(Integer(0))
+0
+
+is_empty()
+Return whether the tree has no nodes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.is_empty()
+True
+>>> t.insert(Integer(0),Integer(0))
+>>> t.is_empty()
+False
+
+keys(order='inorder')
+Return the keys sorted according to “order” parameter.
+
+The order can be one of “inorder”, “preorder”, or “postorder”
+
+pop_max()
+Return the value of the node with the maximal key value, and remove that node from the tree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.insert(Integer(4),'e')
+>>> t.insert(Integer(2),'c')
+>>> t.insert(Integer(0),'a')
+>>> t.insert(Integer(1),'b')
+>>> t.insert(Integer(3),'d')
+>>> t.insert(Integer(5),'f')
+>>> while not t.is_empty():
+...     print(t.pop_max())
+f
+e
+d
+c
+b
+a
+
+pop_min()
+Return the value of the node with the minimal key value, and remove that node from the tree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.binary_tree import BinaryTree
+>>> t = BinaryTree()
+>>> t.insert(Integer(4),'e')
+>>> t.insert(Integer(2),'c')
+>>> t.insert(Integer(0),'a')
+>>> t.insert(Integer(1),'b')
+>>> t.insert(Integer(3),'d')
+>>> t.insert(Integer(5),'f')
+>>> while not t.is_empty():
+...     print(t.pop_min())
+a
+b
+c
+d
+e
+f
+
+values(order='inorder')
+Return the keys sorted according to “order” parameter.
+
+The order can be one of “inorder”, “preorder”, or “postorder”
+
+class sage.misc.binary_tree.Test
+Bases: object
+
+binary_tree(values=100, cycles=100000)
+Perform a sequence of random operations, given random inputs to stress test the binary tree structure.
+
+This was useful during development to find memory leaks / segfaults. Cycles should be at least 100 times as large as values, or the delete, contains, and get methods won’t hit very often.
+
+INPUT:
+
+-
+values – number of possible values to use
+
+-
+cycles – number of operations to perform
+
+random()

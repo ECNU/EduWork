@@ -37,21 +37,25 @@ for (const literature of ['@shlv/dsh-literature', '@eduwork/dsh-literature']) te
   await assert.rejects(prepareProductProfile({ product, home, shell: 'electron', userConfig }), /不属于此发行版/)
 })
 
-test('installed decision bundle accepts configuration, preserves its switch, and rejects absent bundles', async t => {
+for (const [id, bundle, config] of [
+  ['verymath', '@eduwork/dsh-verymath', { pythonExecutable: 'python3', disabledSkills: ['paper-to-skill'], queryMaxHits: 10 }],
+  ['decision', '@eduwork/dsh-decision', { enabled: false, baseURL: 'https://models.example.test/v1', model: 'decision-test', authMode: 'oidc', oidcProfileId: 'example' }],
+  ['auto-approval', '@eduwork/dsh-auto-approval', { enabled: false, baseURL: 'https://models.example.test/v1', model: 'decision-test', authMode: 'oidc', oidcProfileId: 'example' }],
+  ['permission', '@deepseek-ai/dsh-base', { defaultPreset: 'read-only', presets: { review: { sandbox: 'workspace-write', approval: 'ask' } } }],
+]) test(`installed ${id} bundle accepts configuration, preserves user choices, and rejects absent bundles`, async t => {
   const { root, product, home } = await fixture(t)
   const identity = JSON.parse(await readFile(join(product, 'assembly.json')))
-  identity.bundles.push('@eduwork/dsh-decision')
+  identity.bundles.push(bundle)
   await writeFile(join(product, 'assembly.json'), JSON.stringify(identity))
   const userConfig = join(root, 'eduwork.jsonc')
-  const decision = { enabled: false, baseURL: 'https://models.example.test/v1', model: 'decision-test', authMode: 'oidc', oidcProfileId: 'example' }
-  await writeFile(userConfig, JSON.stringify({ schemaVersion: 1, plugins: { decision } }))
+  await writeFile(userConfig, JSON.stringify({ schemaVersion: 1, plugins: { [id]: config } }))
   const prepared = await prepareProductProfile({ product, home, shell: 'electron', userConfig })
   const rows = JSON.parse(await readFile(join(prepared.profile, 'cordis.patch.yml')))
-  assert.deepEqual(rows.filter(row => row.id === 'decision'), [{ id: 'decision', config: decision }])
-  assert.equal(JSON.parse(await readFile(userConfig)).plugins.decision.enabled, false)
-  identity.bundles = identity.bundles.filter(name => name !== '@eduwork/dsh-decision')
+  assert.deepEqual(rows.filter(row => row.id === id), [{ id, config }])
+  assert.deepEqual(JSON.parse(await readFile(userConfig)).plugins[id], config)
+  identity.bundles = identity.bundles.filter(name => name !== bundle)
   await writeFile(join(product, 'assembly.json'), JSON.stringify(identity))
-  await assert.rejects(prepareProductProfile({ product, home, shell: 'electron', userConfig }), /plugins\.decision 不属于此发行版/)
+  await assert.rejects(prepareProductProfile({ product, home, shell: 'electron', userConfig }), /不属于此发行版/)
 })
 
 test('rc.1 reads independent request and subagent defaults below saved UI choices', async t => {

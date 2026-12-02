@@ -1,0 +1,26 @@
+Features for testing the presence of latte_int
+
+class sage.features.latte.Latte(*args, **kwds)
+Bases: JoinFeature
+
+A Feature describing the presence of executables from LattE integrale.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.latte import Latte
+>>> Latte().is_present()  # optional - latte_int
+FeatureTestResult('latte_int', True)
+
+class sage.features.latte.Latte_count(*args, **kwds)
+Bases: Executable
+
+Feature for the executable count from LattE integrale.
+
+class sage.features.latte.Latte_integrate(*args, **kwds)
+Bases: Executable
+
+Feature for the executable integrate from LattE integrale.
+
+sage.features.latte.all_features()

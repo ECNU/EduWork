@@ -1,0 +1,238 @@
+Index
+
+A | B | C | D | E | F | G | H | I | K | L | M | N | O | P | R | S | T | W | Z
+
+A
+
+- ambient() (sage.modular.hecke.module.HeckeModule_free_module method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- ambient_hecke_module() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- ambient_module() (sage.modular.hecke.element.HeckeModuleElement method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- AmbientHeckeModule (class in sage.modular.hecke.ambient_module)
+- anemic_hecke_algebra() (sage.modular.hecke.module.HeckeModule_generic method)
+- anemic_subalgebra() (sage.modular.hecke.algebra.HeckeAlgebra_full method)
+- AnemicHeckeAlgebra (in module sage.modular.hecke.algebra)
+- apply_sparse() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- atkin_lehner_operator() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+B
+
+- basis() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- basis_matrix() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+C
+
+- character() (sage.modular.hecke.module.HeckeModule_generic method)
+- charpoly() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- codomain() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- complement() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- coordinate_vector() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+D
+
+- decomposition() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- decomposition_matrix() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- decomposition_matrix_inverse() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- degeneracy_map() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- DegeneracyMap (class in sage.modular.hecke.degenmap)
+- degree() (sage.modular.hecke.module.HeckeModule_free_module method)
+- det() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- diamond_bracket_matrix() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- diamond_bracket_operator() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- DiamondBracketOperator (class in sage.modular.hecke.hecke_operator)
+- dimension() (sage.modular.hecke.module.HeckeModule_generic method)
+- discriminant() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- domain() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- dual_eigenvector() (sage.modular.hecke.module.HeckeModule_free_module method)
+- dual_free_module() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- dual_hecke_matrix() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+E
+
+- eigenvalue() (sage.modular.hecke.module.HeckeModule_free_module method)
+- Element (sage.modular.hecke.module.HeckeModule_generic attribute)
+- element() (sage.modular.hecke.element.HeckeModuleElement method)
+
+F
+
+- factor_number() (sage.modular.hecke.module.HeckeModule_free_module method)
+- fcp() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- free_module() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+
+G
+
+- gen() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- gens() (sage.modular.hecke.algebra.HeckeAlgebra_anemic method)
+- (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+
+H
+
+- hecke_algebra() (sage.modular.hecke.module.HeckeModule_generic method)
+- hecke_bound() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- hecke_images() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- hecke_matrix() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- hecke_module_morphism() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- hecke_module_of_level() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- hecke_operator() (sage.modular.hecke.algebra.HeckeAlgebra_anemic method)
+- (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- hecke_polynomial() (sage.modular.hecke.module.HeckeModule_free_module method)
+- HeckeAlgebra (in module sage.modular.hecke.algebra)
+- HeckeAlgebra_anemic (class in sage.modular.hecke.algebra)
+- HeckeAlgebra_base (class in sage.modular.hecke.algebra)
+- HeckeAlgebra_full (class in sage.modular.hecke.algebra)
+- HeckeAlgebraElement (class in sage.modular.hecke.hecke_operator)
+- HeckeAlgebraElement_matrix (class in sage.modular.hecke.hecke_operator)
+- HeckeModule_free_module (class in sage.modular.hecke.module)
+- HeckeModule_generic (class in sage.modular.hecke.module)
+- HeckeModuleElement (class in sage.modular.hecke.element)
+- HeckeModuleHomspace (class in sage.modular.hecke.homspace)
+- HeckeModuleMorphism (class in sage.modular.hecke.morphism)
+- HeckeModuleMorphism_matrix (class in sage.modular.hecke.morphism)
+- HeckeOperator (class in sage.modular.hecke.hecke_operator)
+- HeckeSubmodule (class in sage.modular.hecke.submodule)
+
+I
+
+- image() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+- index() (sage.modular.hecke.hecke_operator.HeckeOperator method)
+- intersection() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- is_ambient() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- is_anemic() (sage.modular.hecke.algebra.HeckeAlgebra_anemic method)
+- (sage.modular.hecke.algebra.HeckeAlgebra_full method)
+- is_cuspidal() (sage.modular.hecke.element.HeckeModuleElement method)
+- is_eisenstein() (sage.modular.hecke.element.HeckeModuleElement method)
+- is_full_hecke_module() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.module.HeckeModule_generic method)
+- is_hecke_invariant() (sage.modular.hecke.module.HeckeModule_generic method)
+- is_new() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.element.HeckeModuleElement method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- is_noetherian() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- is_old() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.element.HeckeModuleElement method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- is_simple() (sage.modular.hecke.module.HeckeModule_free_module method)
+- is_splittable() (sage.modular.hecke.module.HeckeModule_free_module method)
+- is_splittable_anemic() (sage.modular.hecke.module.HeckeModule_free_module method)
+- is_submodule() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- is_zero() (sage.modular.hecke.module.HeckeModule_generic method)
+
+K
+
+- kernel() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+
+L
+
+- level() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_generic method)
+- linear_combination_of_basis() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+
+M
+
+- matrix() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement_matrix method)
+- (sage.modular.hecke.hecke_operator.HeckeOperator method)
+- matrix_form() (sage.modular.hecke.hecke_operator.HeckeOperator method)
+- matrix_space() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+-  module
+- sage.modular.hecke.algebra
+- sage.modular.hecke.ambient_module
+- sage.modular.hecke.degenmap
+- sage.modular.hecke.element
+- sage.modular.hecke.hecke_operator
+- sage.modular.hecke.homspace
+- sage.modular.hecke.module
+- sage.modular.hecke.morphism
+- sage.modular.hecke.submodule
+- module() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+
+N
+
+- name() (sage.modular.hecke.morphism.HeckeModuleMorphism_matrix method)
+- new_submodule() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- ngens() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.module.HeckeModule_free_module method)
+- nonembedded_free_module() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+
+O
+
+- old_submodule() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- one() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+
+P
+
+- projection() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+R
+
+- rank() (sage.modular.hecke.algebra.HeckeAlgebra_base method)
+- (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.module.HeckeModule_generic method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+
+S
+
+-  sage.modular.hecke.algebra
+- module
+-  sage.modular.hecke.ambient_module
+- module
+-  sage.modular.hecke.degenmap
+- module
+-  sage.modular.hecke.element
+- module
+-  sage.modular.hecke.hecke_operator
+- module
+-  sage.modular.hecke.homspace
+- module
+-  sage.modular.hecke.module
+- module
+-  sage.modular.hecke.morphism
+- module
+-  sage.modular.hecke.submodule
+- module
+- submodule() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.module.HeckeModule_generic method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- submodule_from_nonembedded_module() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- (sage.modular.hecke.submodule.HeckeSubmodule method)
+- submodule_generated_by_images() (sage.modular.hecke.ambient_module.AmbientHeckeModule method)
+- system_of_eigenvalues() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+T
+
+- t() (sage.modular.hecke.degenmap.DegeneracyMap method)
+- T() (sage.modular.hecke.module.HeckeModule_free_module method)
+- trace() (sage.modular.hecke.hecke_operator.HeckeAlgebraElement method)
+
+W
+
+- weight() (sage.modular.hecke.module.HeckeModule_free_module method)
+
+Z
+
+- zero_submodule() (sage.modular.hecke.module.HeckeModule_free_module method)

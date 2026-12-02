@@ -1,0 +1,48 @@
+pathspec: Utility library for gitignore style pattern matching of file paths
+
+Description
+
+Utility library for gitignore style pattern matching of file paths
+
+License
+
+MPL 2.0
+
+Upstream Contact
+
+https://pypi.org/project/pathspec/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+1.0.4
+
+version_requirements.txt:
+
+pathspec
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pathspec
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pathspec
+
+Gentoo Linux
+$ sudo emerge dev-python/pathspec
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

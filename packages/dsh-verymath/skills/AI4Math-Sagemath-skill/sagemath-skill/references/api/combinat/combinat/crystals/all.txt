@@ -1,0 +1,22 @@
+Crystals
+
+Introductory material
+
+-
+An introduction to crystals
+
+-
+The Lie Methods and Related Combinatorics thematic tutorial
+
+Catalogs of crystals
+
+-
+Catalog of crystals
+
+See also
+
+-
+The categories for crystals: Crystals, HighestWeightCrystals, FiniteCrystals, ClassicalCrystals, RegularCrystals, RegularSuperCrystals – The categories for crystals
+
+-
+Root systems

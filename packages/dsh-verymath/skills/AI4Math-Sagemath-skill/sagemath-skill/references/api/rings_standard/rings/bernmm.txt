@@ -1,0 +1,84 @@
+Cython wrapper for bernmm library
+
+AUTHOR:
+
+-
+David Harvey (2008-06): initial version
+
+sage.rings.bernmm.bernmm_bern_modp(p, k)
+Compute \(B_k \mod p\), where \(B_k\) is the \(k\)-th Bernoulli number.
+
+If \(B_k\) is not \(p\)-integral, return \(-1\).
+
+INPUT:
+
+-
+p – a prime
+
+-
+k – nonnegative integer
+
+COMPLEXITY:
+
+Pretty much linear in \(p\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.bernmm import bernmm_bern_modp
+
+>>> bernoulli(Integer(0)) % Integer(5), bernmm_bern_modp(Integer(5), Integer(0))
+(1, 1)
+>>> bernoulli(Integer(1)) % Integer(5), bernmm_bern_modp(Integer(5), Integer(1))
+(2, 2)
+>>> bernoulli(Integer(2)) % Integer(5), bernmm_bern_modp(Integer(5), Integer(2))
+(1, 1)
+>>> bernoulli(Integer(3)) % Integer(5), bernmm_bern_modp(Integer(5), Integer(3))
+(0, 0)
+>>> bernoulli(Integer(4)), bernmm_bern_modp(Integer(5), Integer(4))
+(-1/30, -1)
+>>> bernoulli(Integer(18)) % Integer(5), bernmm_bern_modp(Integer(5), Integer(18))
+(4, 4)
+>>> bernoulli(Integer(19)) % Integer(5), bernmm_bern_modp(Integer(5), Integer(19))
+(0, 0)
+
+>>> p = Integer(10000019); k = Integer(1000)
+>>> bernoulli(k) % p
+1972762
+>>> bernmm_bern_modp(p, k)
+1972762
+
+sage.rings.bernmm.bernmm_bern_rat(k, num_threads=1)
+Compute \(k\)-th Bernoulli number using a multimodular algorithm. (Wrapper for bernmm library.)
+
+INPUT:
+
+-
+k – nonnegative integer
+
+-
+num_threads – integer \(\geq 1\), number of threads to use
+
+COMPLEXITY:
+
+Pretty much quadratic in \(k\). See the paper “A multimodular algorithm for computing Bernoulli numbers”, David Harvey, 2008, for more details.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.bernmm import bernmm_bern_rat
+
+>>> bernmm_bern_rat(Integer(0))
+1
+>>> bernmm_bern_rat(Integer(1))
+-1/2
+>>> bernmm_bern_rat(Integer(2))
+1/6
+>>> bernmm_bern_rat(Integer(3))
+0
+>>> bernmm_bern_rat(Integer(100))
+-94598037819122125295227433069493721872702841533066936133385696204311395415197247711/33330
+>>> bernmm_bern_rat(Integer(100), Integer(3))
+-94598037819122125295227433069493721872702841533066936133385696204311395415197247711/33330

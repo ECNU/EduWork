@@ -1,0 +1,1063 @@
+Augmented valuations on polynomial rings
+
+Implements augmentations of (inductive) valuations.
+
+AUTHORS:
+
+-
+Julian Rüth (2013-04-15): initial version
+
+EXAMPLES:
+
+Starting from a Gauss valuation, we can create augmented valuations on polynomial rings:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x, Integer(1)); w
+[ Gauss valuation induced by 2-adic valuation, v(x) = 1 ]
+>>> w(x)
+1
+
+This also works for polynomial rings over base rings which are not fields. However, much of the functionality is only available over fields:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, ZZ.valuation(Integer(2)))
+>>> w = v.augmentation(x, Integer(1)); w
+[ Gauss valuation induced by 2-adic valuation, v(x) = 1 ]
+>>> w(x)
+1
+
+REFERENCES:
+
+Augmentations are described originally in [Mac1936I] and [Mac1936II]. An overview can also be found in Chapter 4 of [Rüt2014].
+
+class sage.rings.valuation.augmented_valuation.AugmentedValuationFactory
+Bases: UniqueFactory
+
+Factory for augmented valuations.
+
+EXAMPLES:
+
+This factory is not meant to be called directly. Instead, augmentation() of a valuation should be called:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x, Integer(1))  # indirect doctest
+
+Note that trivial parts of the augmented valuation might be dropped, so you should not rely on _base_valuation to be the valuation you started with:
+
+Python
+>>> from sage.all import *
+>>> ww = w.augmentation(x, Integer(2))
+>>> ww._base_valuation is v
+True
+
+create_key(base_valuation, phi, mu, check=True)
+Create a key which uniquely identifies the valuation over base_valuation which sends phi to mu.
+
+Note
+
+The uniqueness that this factory provides is not why we chose to use a factory. However, it makes pickling and equality checks much easier. At the same time, going through a factory makes it easier to enforce that all instances correctly inherit methods from the parent Hom space.
+
+create_object(version, key)
+Create the augmented valuation represented by key.
+
+class sage.rings.valuation.augmented_valuation.AugmentedValuation_base(parent, v, phi, mu)
+Bases: InductiveValuation
+
+An augmented valuation is a discrete valuation on a polynomial ring. It extends another discrete valuation \(v\) by setting the valuation of a polynomial \(f\) to the minimum of \(v(f_i)i\mu\) when writing \(f=\sum_i f_i\phi^i\).
+
+INPUT:
+
+-
+v – a InductiveValuation on a polynomial ring
+
+-
+phi – a key polynomial over v
+
+-
+mu – a rational number such that mu>v(phi) or infinity
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = CyclotomicField(Integer(5), names=('u',)); (u,) = K._first_ngens(1)
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, K.valuation(Integer(2)))
+>>> w = v.augmentation(x, Integer(1)/Integer(2)); w  # indirect doctest
+[ Gauss valuation induced by 2-adic valuation, v(x) = 1/2 ]
+>>> ww = w.augmentation(x**Integer(4) + Integer(2)*x**Integer(2) + Integer(4)*u, Integer(3)); ww
+[ Gauss valuation induced by 2-adic valuation, v(x) = 1/2, v(x^4 + 2*x^2 + 4*u) = 3 ]
+
+E()
+Return the ramification index of this valuation over its underlying Gauss valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1))
+>>> w.E()
+1
+>>> w = v.augmentation(x, Integer(1)/Integer(2))
+>>> w.E()
+2
+
+F()
+Return the degree of the residue field extension of this valuation over the underlying Gauss valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1))
+>>> w.F()
+2
+>>> w = v.augmentation(x, Integer(1)/Integer(2))
+>>> w.F()
+1
+
+augmentation_chain()
+Return a list with the chain of augmentations down to the underlying Gauss valuation.
+
+Note
+
+This method runs in time linear in the length of the chain (though the printed representation might seem to indicate that it takes quadratic time to construct the chain.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x, Integer(1))
+>>> w.augmentation_chain()
+[[ Gauss valuation induced by 2-adic valuation, v(x) = 1 ],
+ Gauss valuation induced by 2-adic valuation]
+
+For performance reasons, (and to simplify the underlying implementation,) trivial augmentations might get dropped. You should not rely on augmentation_chain() to contain all the steps that you specified to create the current valuation:
+
+Python
+>>> from sage.all import *
+>>> ww = w.augmentation(x, Integer(2))
+>>> ww.augmentation_chain()
+[[ Gauss valuation induced by 2-adic valuation, v(x) = 2 ],
+ Gauss valuation induced by 2-adic valuation]
+
+change_domain(ring)
+Return this valuation over ring.
+
+EXAMPLES:
+
+We can change the domain of an augmented valuation even if there is no coercion between rings:
+
+Python
+>>> from sage.all import *
+>>> R = GaussianIntegers()['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, GaussianIntegers().valuation(Integer(2)))
+>>> v = v.augmentation(x, Integer(1))
+>>> v.change_domain(QQ['x'])
+[ Gauss valuation induced by 2-adic valuation, v(x) = 1 ]
+
+element_with_valuation(s)
+Create an element of minimal degree and of valuation s.
+
+INPUT:
+
+-
+s – a rational number in the value group of this valuation
+
+OUTPUT: an element in the domain of this valuation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.element_with_valuation(Integer(0))
+1 + O(2^5)
+>>> w.element_with_valuation(Integer(1)/Integer(2))
+(1 + O(2^5))*x^2 + (1 + O(2^5))*x + u + O(2^5)
+>>> w.element_with_valuation(Integer(1))
+2 + O(2^6)
+>>> c = w.element_with_valuation(-Integer(1)/Integer(2)); c
+(2^-1 + O(2^4))*x^2 + (2^-1 + O(2^4))*x + u*2^-1 + O(2^4)
+>>> w(c)
+-1/2
+>>> w.element_with_valuation(Integer(1)/Integer(3))
+Traceback (most recent call last):
+...
+ValueError: s must be in the value group of the valuation
+but 1/3 is not in Additive Abelian Group generated by 1/2.
+
+equivalence_unit(s, reciprocal=False)
+Return an equivalence unit of minimal degree and valuation s.
+
+INPUT:
+
+-
+s – a rational number
+
+-
+reciprocal – boolean (default: False); whether or not to return the equivalence unit as the equivalence_reciprocal() of the equivalence unit of valuation -s.
+
+OUTPUT:
+
+A polynomial in the domain of this valuation which is_equivalence_unit() for this valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1))
+>>> w.equivalence_unit(Integer(0))
+1 + O(2^5)
+>>> w.equivalence_unit(-Integer(4))
+2^-4 + O(2)
+
+Since an equivalence unit is of effective degree zero, \(\phi\) must not divide it. Therefore, its valuation is in the value group of the base valuation:
+
+Python
+>>> from sage.all import *
+>>> w = v.augmentation(x, Integer(1)/Integer(2))                                            # needs sage.libs.ntl
+>>> w.equivalence_unit(Integer(3)/Integer(2))                                               # needs sage.libs.ntl
+Traceback (most recent call last):
+...
+ValueError: 3/2 is not in the value semigroup of 2-adic valuation
+>>> w.equivalence_unit(Integer(1))                                                 # needs sage.libs.ntl
+2 + O(2^6)
+
+An equivalence unit might not be integral, even if s>=0:
+
+Python
+>>> from sage.all import *
+>>> w = v.augmentation(x, Integer(3)/Integer(4))                                            # needs sage.libs.ntl
+>>> ww = w.augmentation(x**Integer(4) + Integer(8), Integer(5))                                       # needs sage.libs.ntl
+>>> ww.equivalence_unit(Integer(1)/Integer(2))                                              # needs sage.libs.ntl
+(2^-1 + O(2^4))*x^2
+
+extensions(ring)
+Return the extensions of this valuation to ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+>>> w.extensions(GaussianIntegers().fraction_field()['x'])                # needs sage.rings.number_field
+[[ Gauss valuation induced by 2-adic valuation, v(x^2 + x + 1) = 1 ]]
+
+is_gauss_valuation()
+Return whether this valuation is a Gauss valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+
+>>> w.is_gauss_valuation()
+False
+
+is_negative_pseudo_valuation()
+Return whether this valuation attains \(-\infty\).
+
+EXAMPLES:
+
+No element in the domain of an augmented valuation can have valuation \(-\infty\), so this method always returns False:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, valuations.TrivialValuation(QQ))
+>>> w = v.augmentation(x, infinity)
+>>> w.is_negative_pseudo_valuation()
+False
+
+is_trivial()
+Return whether this valuation is trivial, i.e., zero outside of zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+>>> w.is_trivial()
+False
+
+monic_integral_model(G)
+Return a monic integral irreducible polynomial which defines the same extension of the base ring of the domain as the irreducible polynomial G together with maps between the old and the new polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+>>> w.monic_integral_model(Integer(5)*x**Integer(2) + Integer(1)/Integer(2)*x + Integer(1)/Integer(4))
+(Ring endomorphism of Univariate Polynomial Ring in x over Rational Field
+   Defn: x |--> 1/2*x,
+ Ring endomorphism of Univariate Polynomial Ring in x over Rational Field
+   Defn: x |--> 2*x,
+ x^2 + 1/5*x + 1/5)
+
+psi()
+Return the minimal polynomial of the residue field extension of this valuation.
+
+OUTPUT: a polynomial in the residue ring of the base valuation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.psi()
+x^2 + x + u0
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2), Integer(5)/Integer(3))
+>>> ww.psi()
+x + 1
+
+restriction(ring)
+Return the restriction of this valuation to ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = GaussianIntegers().fraction_field()
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, K.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+>>> w.restriction(QQ['x'])                                                # needs sage.libs.singular
+[ Gauss valuation induced by 2-adic valuation, v(x^2 + x + 1) = 1 ]
+
+scale(scalar)
+Return this valuation scaled by scalar.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+>>> Integer(3)*w # indirect doctest
+[ Gauss valuation induced by 3 * 2-adic valuation, v(x^2 + x + 1) = 3 ]
+
+uniformizer()
+Return a uniformizing element for this valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+
+>>> w.uniformizer()
+2
+
+class sage.rings.valuation.augmented_valuation.FinalAugmentedValuation(parent, v, phi, mu)
+Bases: AugmentedValuation_base, FinalInductiveValuation
+
+An augmented valuation which can not be augmented anymore, either because it augments a trivial valuation or because it is infinite.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, valuations.TrivialValuation(QQ))
+>>> w = v.augmentation(x, Integer(1))
+
+lift(F)
+Return a polynomial which reduces to F.
+
+INPUT:
+
+-
+F – an element of the residue_ring()
+
+ALGORITHM:
+
+We simply undo the steps performed in reduce().
+
+OUTPUT: a polynomial in the domain of the valuation with reduction F
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, valuations.TrivialValuation(QQ))
+
+>>> w = v.augmentation(x, Integer(1))
+>>> w.lift(Integer(1)/Integer(2))
+1/2
+
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), infinity)
+>>> w.lift(w.residue_ring().gen())                                        # needs sage.rings.number_field
+x
+
+A case with non-trivial base valuation:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(10), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, infinity)
+>>> w.lift(w.residue_ring().gen())                                        # needs sage.rings.number_field
+(1 + O(2^10))*x
+
+reduce(f, check=True, degree_bound=None, coefficients=None, valuations=None)
+Reduce f module this valuation.
+
+INPUT:
+
+-
+f – an element in the domain of this valuation
+
+-
+check – whether or not to check whether f has nonnegative valuation (default: True)
+
+-
+degree_bound – an a-priori known bound on the degree of the result which can speed up the computation (default: not set)
+
+-
+coefficients – the coefficients of f as produced by coefficients() or None (default: None); this can be used to speed up the computation when the expansion of f is already known from a previous computation.
+
+-
+valuations – the valuations of coefficients or None (default: None); ignored
+
+OUTPUT:
+
+an element of the residue_ring() of this valuation, the reduction modulo the ideal of elements of positive valuation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, valuations.TrivialValuation(QQ))
+
+>>> w = v.augmentation(x, Integer(1))
+>>> w.reduce(x**Integer(2) + x + Integer(1))
+1
+
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), infinity)
+>>> w.reduce(x)                                                           # needs sage.rings.number_field
+u1
+
+residue_ring()
+Return the residue ring of this valuation, i.e., the elements of nonnegative valuation modulo the elements of positive valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, valuations.TrivialValuation(QQ))
+
+>>> w = v.augmentation(x, Integer(1))
+>>> w.residue_ring()
+Rational Field
+
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), infinity)
+>>> w.residue_ring()                                                      # needs sage.rings.number_field
+Number Field in u1 with defining polynomial x^2 + x + 1
+
+An example with a non-trivial base valuation:
+
+Python
+>>> from sage.all import *
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), infinity)
+>>> w.residue_ring()                                                      # needs sage.rings.finite_rings
+Finite Field in u1 of size 2^2
+
+Since trivial extensions of finite fields are not implemented, the resulting ring might be identical to the residue ring of the underlying valuation:
+
+Python
+>>> from sage.all import *
+>>> w = v.augmentation(x, infinity)
+>>> w.residue_ring()
+Finite Field of size 2
+
+class sage.rings.valuation.augmented_valuation.FinalFiniteAugmentedValuation(parent, v, phi, mu)
+Bases: FiniteAugmentedValuation, FinalAugmentedValuation
+
+An augmented valuation which is discrete, i.e., which assigns a finite valuation to its last key polynomial, but which can not be further augmented.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, valuations.TrivialValuation(QQ))
+>>> w = v.augmentation(x, Integer(1))
+
+class sage.rings.valuation.augmented_valuation.FiniteAugmentedValuation(parent, v, phi, mu)
+Bases: AugmentedValuation_base, FiniteInductiveValuation
+
+A finite augmented valuation, i.e., an augmented valuation which is discrete, or equivalently an augmented valuation which assigns to its last key polynomial a finite valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+
+lower_bound(f)
+Return a lower bound of this valuation at f.
+
+Use this method to get an approximation of the valuation of f when speed is more important than accuracy.
+
+ALGORITHM:
+
+The main cost of evaluation is the computation of the coefficients() of the phi()-adic expansion of f (which often leads to coefficient bloat.) So unless phi() is trivial, we fall back to valuation which this valuation augments since it is guaranteed to be smaller everywhere.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.lower_bound(x**Integer(2) + x + u)
+0
+
+simplify(f, error=None, force=False, effective_degree=None, size_heuristic_bound=32, phiadic=False)
+Return a simplified version of f.
+
+Produce an element which differs from f by an element of valuation strictly greater than the valuation of f (or strictly greater than error if set.)
+
+INPUT:
+
+-
+f – an element in the domain of this valuation
+
+-
+error – a rational, infinity, or None (default: None), the error allowed to introduce through the simplification
+
+-
+force – whether or not to simplify f even if there is heuristically no change in the coefficient size of f expected (default: False)
+
+-
+effective_degree – when set, assume that coefficients beyond effective_degree in the phi()-adic development can be safely dropped (default: None)
+
+-
+size_heuristic_bound – when force is not set, the expected factor by which the coefficients need to shrink to perform an actual simplification (default: 32)
+
+-
+phiadic – whether to simplify the coefficients in the \(\phi\)-adic expansion recursively. This often times leads to huge coefficients in the \(x\)-adic expansion (default: False, i.e., use an \(x\)-adic expansion.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.simplify(x**Integer(10)/Integer(2) + Integer(1), force=True)
+(u + 1)*2^-1 + O(2^4)
+
+Check that Issue #25607 has been resolved, i.e., the coefficients in the following example are small:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> K = NumberField(x**Integer(3) + Integer(6), names=('a',)); (a,) = K._first_ngens(1)
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, K.valuation(Integer(2)))
+>>> v = v.augmentation(x, Integer(3)/Integer(2))
+>>> v = v.augmentation(x**Integer(2) + Integer(8), Integer(13)/Integer(4))
+>>> v = v.augmentation(x**Integer(4) + Integer(16)*x**Integer(2) + Integer(32)*x + Integer(64), Integer(20)/Integer(3))
+>>> F = FunctionField(K, names=('x',)); (x,) = F._first_ngens(1)
+>>> S = F['y']; (y,) = S._first_ngens(1)
+>>> v = F.valuation(v)
+>>> G = y**Integer(2) - Integer(2)*x**Integer(5) + Integer(8)*x**Integer(3) + Integer(80)*x**Integer(2) + Integer(128)*x + Integer(192)
+>>> v.mac_lane_approximants(G)
+[[ Gauss valuation induced by
+   Valuation on rational function field induced by
+     [ Gauss valuation induced by 2-adic valuation, v(x) = 3/2,
+       v(x^2 + 8) = 13/4, v(x^4 + 16*x^2 + 32*x + 64) = 20/3 ],
+   v(y + 4*x + 8) = 31/8 ]]
+
+upper_bound(f)
+Return an upper bound of this valuation at f.
+
+Use this method to get an approximation of the valuation of f when speed is more important than accuracy.
+
+ALGORITHM:
+
+Any entry of valuations() serves as an upper bound. However, computation of the phi()-adic expansion of f is quite costly. Therefore, we produce an upper bound on the last entry of valuations(), namely the valuation of the leading coefficient of f plus the valuation of the appropriate power of phi().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.upper_bound(x**Integer(2) + x + u)
+1/2
+
+valuations(f, coefficients=None, call_error=False)
+Return the valuations of the \(f_i\phi^i\) in the expansion \(f=\sum_i f_i\phi^i\).
+
+INPUT:
+
+-
+f – a polynomial in the domain of this valuation
+
+-
+coefficients – the coefficients of f as produced by coefficients() or None (default: None); this can be used to speed up the computation when the expansion of f is already known from a previous computation.
+
+-
+call_error – whether or not to speed up the computation by assuming that the result is only used to compute the valuation of f (default: False)
+
+OUTPUT:
+
+An iterator over rational numbers (or infinity) \([v(f_0), v(f_1\phi), \dots]\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> list(w.valuations( x**Integer(2) + Integer(1) ))
+[0, 1/2]
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2), Integer(5)/Integer(3))
+>>> list(ww.valuations( ((x**Integer(2) + x + u)**Integer(2) + Integer(2))**Integer(3) ))
+[+Infinity, +Infinity, +Infinity, 5]
+
+value_group()
+Return the value group of this valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.value_group()
+Additive Abelian Group generated by 1/2
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2), Integer(5)/Integer(3))
+>>> ww.value_group()
+Additive Abelian Group generated by 1/6
+
+value_semigroup()
+Return the value semigroup of this valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.value_semigroup()
+Additive Abelian Semigroup generated by 1/2
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2), Integer(5)/Integer(3))
+>>> ww.value_semigroup()
+Additive Abelian Semigroup generated by 1/2, 5/3
+
+class sage.rings.valuation.augmented_valuation.InfiniteAugmentedValuation(parent, v, phi, mu)
+Bases: FinalAugmentedValuation, InfiniteInductiveValuation
+
+An augmented valuation which is infinite, i.e., which assigns valuation infinity to its last key polynomial (and which can therefore not be augmented further.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x, infinity)
+
+lower_bound(f)
+Return a lower bound of this valuation at f.
+
+Use this method to get an approximation of the valuation of f when speed is more important than accuracy.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, infinity)
+>>> w.lower_bound(x**Integer(2) + x + u)
++Infinity
+
+simplify(f, error=None, force=False, effective_degree=None)
+Return a simplified version of f.
+
+Produce an element which differs from f by an element of valuation strictly greater than the valuation of f (or strictly greater than error if set.)
+
+INPUT:
+
+-
+f – an element in the domain of this valuation
+
+-
+error – a rational, infinity, or None (default: None), the error allowed to introduce through the simplification
+
+-
+force – whether or not to simplify f even if there is heuristically no change in the coefficient size of f expected (default: False)
+
+-
+effective_degree – ignored; for compatibility with other simplify methods
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, infinity)
+>>> w.simplify(x**Integer(10)/Integer(2) + Integer(1), force=True)
+(u + 1)*2^-1 + O(2^4)
+
+upper_bound(f)
+Return an upper bound of this valuation at f.
+
+Use this method to get an approximation of the valuation of f when speed is more important than accuracy.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, infinity)
+>>> w.upper_bound(x**Integer(2) + x + u)
++Infinity
+
+valuations(f, coefficients=None, call_error=False)
+Return the valuations of the \(f_i\phi^i\) in the expansion \(f=\sum_i f_i\phi^i\).
+
+INPUT:
+
+-
+f – a polynomial in the domain of this valuation
+
+-
+coefficients – the coefficients of f as produced by coefficients() or None (default: None); this can be used to speed up the computation when the expansion of f is already known from a previous computation.
+
+-
+call_error – whether or not to speed up the computation by assuming that the result is only used to compute the valuation of f (default: False)
+
+OUTPUT:
+
+An iterator over rational numbers (or infinity) \([v(f_0), v(f_1\phi), \dots]\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x, infinity)
+>>> list(w.valuations(x**Integer(2) + Integer(1)))
+[0, +Infinity, +Infinity]
+
+value_group()
+Return the value group of this valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x, infinity)
+>>> w.value_group()
+Additive Abelian Group generated by 1
+
+value_semigroup()
+Return the value semigroup of this valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Zq(Integer(4), Integer(5), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x, infinity)
+>>> w.value_semigroup()
+Additive Abelian Semigroup generated by 1
+
+class sage.rings.valuation.augmented_valuation.NonFinalAugmentedValuation(parent, v, phi, mu)
+Bases: AugmentedValuation_base, NonFinalInductiveValuation
+
+An augmented valuation which can be augmented further.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+
+lift(F, report_coefficients=False)
+Return a polynomial which reduces to F.
+
+INPUT:
+
+-
+F – an element of the residue_ring()
+
+-
+report_coefficients – whether to return the coefficients of the phi()-adic expansion or the actual polynomial (default: False, i.e., return the polynomial)
+
+OUTPUT:
+
+A polynomial in the domain of the valuation with reduction F, monic if F is monic.
+
+ALGORITHM:
+
+Since this is the inverse of reduce(), we only have to go backwards through the algorithm described there.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(10), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> y = w.residue_ring().gen()
+>>> u1 = w.residue_ring().base().gen()
+>>> w.lift(Integer(1))
+1 + O(2^10)
+>>> w.lift(Integer(0))
+0
+>>> w.lift(u1)
+(1 + O(2^10))*x
+>>> w.reduce(w.lift(y)) == y
+True
+>>> w.reduce(w.lift(y + u1 + Integer(1))) == y + u1 + Integer(1)
+True
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2), Integer(5)/Integer(3))
+>>> y = ww.residue_ring().gen()
+>>> u2 = ww.residue_ring().base().gen()
+>>> ww.reduce(ww.lift(y)) == y
+True
+>>> ww.reduce(ww.lift(Integer(1))) == Integer(1)
+True
+>>> ww.reduce(ww.lift(y + Integer(1))) == y +  Integer(1)
+True
+
+A more complicated example:
+
+Python
+>>> from sage.all import *
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1))
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2)*x*(x**Integer(2) + x + u) + Integer(4)*x, Integer(3))
+>>> u = ww.residue_ring().base().gen()
+>>> F = ww.residue_ring()(u); F
+u2
+>>> f = ww.lift(F); f
+(2^-1 + O(2^9))*x^2 + (2^-1 + O(2^9))*x + u*2^-1 + O(2^9)
+>>> F == ww.reduce(f)
+True
+
+lift_to_key(F, check=True)
+Lift the irreducible polynomial F to a key polynomial.
+
+INPUT:
+
+-
+F – an irreducible non-constant polynomial in the residue_ring() of this valuation
+
+-
+check – whether or not to check correctness of F (default: True)
+
+OUTPUT:
+
+A polynomial \(f\) in the domain of this valuation which is a key polynomial for this valuation and which, for a suitable equivalence unit \(R\), satisfies that the reduction of \(Rf\) is F
+
+ALGORITHM:
+
+We follow the algorithm described in Theorem 13.1 [Mac1936I] which, after a lift() of F, essentially shifts the valuations of all terms in the \(\phi\)-adic expansion up and then kills the leading coefficient.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(10), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> y = w.residue_ring().gen()
+>>> f = w.lift_to_key(y + Integer(1)); f
+(1 + O(2^10))*x^4 + (2 + O(2^11))*x^3 + (1 + u*2 + O(2^10))*x^2 + (u*2 + O(2^11))*x + (u + 1) + u*2 + O(2^10)
+>>> w.is_key(f)
+True
+
+A more complicated example:
+
+Python
+>>> from sage.all import *
+>>> v = GaussValuation(S)
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1))
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2)*x*(x**Integer(2) + x + u) + Integer(4)*x, Integer(3))
+>>> u = ww.residue_ring().base().gen()
+>>> y = ww.residue_ring().gen()
+>>> f = ww.lift_to_key(y**Integer(3)+y+u)
+>>> f.degree()
+12
+>>> ww.is_key(f)
+True
+
+reduce(f, check=True, degree_bound=None, coefficients=None, valuations=None)
+Reduce f module this valuation.
+
+INPUT:
+
+-
+f – an element in the domain of this valuation
+
+-
+check – whether or not to check whether f has nonnegative valuation (default: True)
+
+-
+degree_bound – an a-priori known bound on the degree of the result which can speed up the computation (default: not set)
+
+-
+coefficients – the coefficients of f as produced by coefficients() or None (default: None); this can be used to speed up the computation when the expansion of f is already known from a previous computation.
+
+-
+valuations – the valuations of coefficients or None (default: None)
+
+OUTPUT:
+
+an element of the residue_ring() of this valuation, the reduction modulo the ideal of elements of positive valuation
+
+ALGORITHM:
+
+We follow the algorithm given in the proof of Theorem 12.1 of [Mac1936I]: If f has positive valuation, the reduction is simply zero. Otherwise, let \(f=\sum f_i\phi^i\) be the expansion of \(f\), as computed by coefficients(). Since the valuation is zero, the exponents \(i\) must all be multiples of \(\tau\), the index the value group of the base valuation in the value group of this valuation. Hence, there is an equivalence_unit()\(Q\) with the same valuation as \(\phi^\tau\). Let \(Q'\) be its equivalence_reciprocal(). Now, rewrite each term \(f_i\phi^{i\tau}=(f_iQ^i)(\phi^\tau Q^{-1})^i\); it turns out that the second factor in this expression is a lift of the generator of the residue_field(). The reduction of the first factor can be computed recursively.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = Qq(Integer(4), Integer(10), names=('u',)); (u,) = R._first_ngens(1)
+>>> S = R['x']; (x,) = S._first_ngens(1)
+>>> v = GaussValuation(S)
+>>> v.reduce(x)
+x
+>>> v.reduce(S(u))
+u0
+>>> w = v.augmentation(x**Integer(2) + x + u, Integer(1)/Integer(2))
+>>> w.reduce(S.one())
+1
+>>> w.reduce(S(Integer(2)))
+0
+>>> w.reduce(S(u))
+u0
+>>> w.reduce(x)  # this gives the generator of the residue field extension of w over v
+u1
+>>> f = (x**Integer(2) + x + u)**Integer(2) / Integer(2)
+>>> w.reduce(f)
+x
+>>> w.reduce(f + x + Integer(1))
+x + u1 + 1
+>>> ww = w.augmentation((x**Integer(2) + x + u)**Integer(2) + Integer(2), Integer(5)/Integer(3))
+>>> g = ((x**Integer(2) + x + u)**Integer(2) + Integer(2))**Integer(3) / Integer(2)**Integer(5)
+>>> ww.reduce(g)
+x
+>>> ww.reduce(f)
+1
+>>> ww.is_equivalent(f, Integer(1))
+True
+>>> ww.reduce(f * g)
+x
+>>> ww.reduce(f + g)
+x + 1
+
+residue_ring()
+Return the residue ring of this valuation, i.e., the elements of nonnegative valuation modulo the elements of positive valuation.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x**Integer(2) + x + Integer(1), Integer(1))
+>>> w.residue_ring()                                                      # needs sage.rings.finite_rings
+Univariate Polynomial Ring in x over Finite Field in u1 of size 2^2
+
+Since trivial valuations of finite fields are not implemented, the resulting ring might be identical to the residue ring of the underlying valuation:
+
+Python
+>>> from sage.all import *
+>>> w = v.augmentation(x, Integer(1))
+>>> w.residue_ring()
+Univariate Polynomial Ring in x over Finite Field of size 2 (using ...)
+
+class sage.rings.valuation.augmented_valuation.NonFinalFiniteAugmentedValuation(parent, v, phi, mu)
+Bases: FiniteAugmentedValuation, NonFinalAugmentedValuation
+
+An augmented valuation which is discrete, i.e., which assigns a finite valuation to its last key polynomial, and which can be augmented further.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> v = GaussValuation(R, QQ.valuation(Integer(2)))
+>>> w = v.augmentation(x, Integer(1))

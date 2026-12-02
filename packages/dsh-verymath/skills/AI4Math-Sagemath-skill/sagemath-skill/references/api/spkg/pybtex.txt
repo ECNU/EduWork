@@ -1,0 +1,43 @@
+pybtex: A BibTeX-compatible bibliography processor in Python
+
+Description
+
+A BibTeX-compatible bibliography processor in Python
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/pybtex/
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+requirements.txt:
+
+pybtex
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pybtex
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pybtex
+
+MacPorts
+$ sudo port install py-pybtex
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-pybtex
+
+See https://repology.org/project/python:pybtex/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

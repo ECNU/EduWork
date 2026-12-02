@@ -1,0 +1,451 @@
+Modular forms for Hecke triangle groups
+
+AUTHORS:
+
+-
+Jonas Jermann (2013): initial version
+
+class sage.modular.modform_hecketriangle.space.CuspForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) cusp forms for the given group, base ring, weight and multiplier
+
+coordinate_vector(v)
+Return the coordinate vector of v with respect to the basis self.gens().
+
+INPUT:
+
+-
+v – an element of self
+
+OUTPUT:
+
+An element of self.module(), namely the corresponding coordinate vector of v with respect to the basis self.gens().
+
+The module is the free module over the coefficient ring of self with the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> MF = CuspForms(n=Integer(12), k=Integer(72)/Integer(5), ep=-Integer(1))
+>>> MF.default_prec(Integer(4))
+>>> MF.dimension()
+2
+>>> el = MF(MF.f_i()*MF.Delta())
+>>> el
+q - 1/(288*d)*q^2 - 96605/(1327104*d^2)*q^3 + O(q^4)
+>>> vec = el.coordinate_vector()
+>>> vec
+(1, -1/(288*d))
+>>> vec.parent()
+Vector space of dimension 2 over Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+>>> vec.parent() == MF.module()
+True
+>>> el == vec[Integer(0)]*MF.gen(Integer(0)) + vec[Integer(1)]*MF.gen(Integer(1))
+True
+>>> el == MF.element_from_coordinates(vec)
+True
+
+>>> MF = CuspForms(n=infinity, k=Integer(16))
+>>> el2 = MF(MF.Delta()*MF.E4())
+>>> vec2 = el2.coordinate_vector()
+>>> vec2
+(1, 5/(8*d), 187/(1024*d^2))
+>>> el2 == MF.element_from_coordinates(vec2)
+True
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> MF = CuspForms(n=Integer(12), k=Integer(72)/Integer(5), ep=Integer(1))
+>>> MF.dimension()
+3
+>>> len(MF.gens()) == MF.dimension()
+True
+
+>>> CuspForms(n=infinity, k=Integer(8)).dimension()
+1
+
+gens()
+Return a basis of self as a tuple of basis elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import CuspForms
+>>> MF=CuspForms(n=Integer(12), k=Integer(72)/Integer(5), ep=Integer(1))
+>>> MF
+CuspForms(n=12, k=72/5, ep=1) over Integer Ring
+>>> MF.dimension()
+3
+>>> MF.gens()
+(q + 296888795/(10319560704*d^3)*q^4 + O(q^5),
+ q^2 + 6629/(221184*d^2)*q^4 + O(q^5),
+ q^3 - 25/(96*d)*q^4 + O(q^5))
+
+>>> MF = CuspForms(n=infinity, k=Integer(8), ep=Integer(1))
+>>> MF.gen(Integer(0)) == MF.E4()*MF.f_inf()
+True
+
+class sage.modular.modform_hecketriangle.space.MeromorphicModularForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) meromorphic modular forms for the given group, base ring, weight and multiplier
+
+class sage.modular.modform_hecketriangle.space.ModularForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) modular forms for the given group, base ring, weight and multiplier
+
+coordinate_vector(v)
+Return the coordinate vector of v with respect to the basis self.gens().
+
+INPUT:
+
+-
+v – an element of self
+
+OUTPUT:
+
+An element of self.module(), namely the corresponding coordinate vector of v with respect to the basis self.gens().
+
+The module is the free module over the coefficient ring of self with the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> MF = ModularForms(n=Integer(6), k=Integer(20), ep=Integer(1))
+>>> MF.dimension()
+4
+>>> el = MF.E4()**Integer(2)*MF.Delta()
+>>> el
+q + 78*q^2 + 2781*q^3 + 59812*q^4 + O(q^5)
+>>> vec = el.coordinate_vector()
+>>> vec
+(0, 1, 13/(18*d), 103/(432*d^2))
+>>> vec.parent()
+Vector space of dimension 4 over Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+>>> vec.parent() == MF.module()
+True
+>>> el == vec[Integer(0)]*MF.gen(Integer(0)) + vec[Integer(1)]*MF.gen(Integer(1)) + vec[Integer(2)]*MF.gen(Integer(2)) + vec[Integer(3)]*MF.gen(Integer(3))
+True
+>>> el == MF.element_from_coordinates(vec)
+True
+
+>>> MF = ModularForms(n=infinity, k=Integer(8), ep=Integer(1))
+>>> (MF.E4()**Integer(2)).coordinate_vector()
+(1, 1/(2*d), 15/(128*d^2))
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> MF = ModularForms(n=Integer(6), k=Integer(20), ep=Integer(1))
+>>> MF.dimension()
+4
+>>> len(MF.gens()) == MF.dimension()
+True
+
+>>> ModularForms(n=infinity, k=Integer(8)).dimension()
+3
+
+gens()
+Return a basis of self as a tuple of basis elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ModularForms
+>>> MF = ModularForms(n=Integer(6), k=Integer(20), ep=Integer(1))
+>>> MF.dimension()
+4
+>>> MF.gens()
+(1 + 360360*q^4 + O(q^5),
+ q + 21742*q^4 + O(q^5),
+ q^2 + 702*q^4 + O(q^5),
+ q^3 - 6*q^4 + O(q^5))
+
+>>> ModularForms(n=infinity, k=Integer(4)).gens()
+(1 + 240*q^2 + 2160*q^4 + O(q^5),
+ q - 8*q^2 + 28*q^3 - 64*q^4 + O(q^5))
+
+class sage.modular.modform_hecketriangle.space.QuasiCuspForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) quasi cusp forms for the given group, base ring, weight and multiplier
+
+coordinate_vector(v)
+Return the coordinate vector of v with respect to the basis self.gens().
+
+INPUT:
+
+-
+v – an element of self
+
+OUTPUT:
+
+An element of self.module(), namely the corresponding coordinate vector of v with respect to the basis self.gens().
+
+The module is the free module over the coefficient ring of self with the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import QuasiCuspForms
+>>> MF = QuasiCuspForms(n=Integer(6), k=Integer(20), ep=Integer(1))
+>>> MF.dimension()
+12
+>>> el = MF(MF.E4()**Integer(2)*MF.Delta() + MF.E4()*MF.E2()**Integer(2)*MF.Delta())
+>>> el
+2*q + 120*q^2 + 3402*q^3 + 61520*q^4 + O(q^5)
+>>> vec = el.coordinate_vector()    # long time
+>>> vec    # long time
+(1, 13/(18*d), 103/(432*d^2), 0, 0, 1, 1/(2*d), 0, 0, 0, 0, 0)
+>>> vec.parent()    # long time
+Vector space of dimension 12 over Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+>>> vec.parent() == MF.module()    # long time
+True
+>>> el == MF(sum([vec[l]*MF.gen(l) for l in range(Integer(0),Integer(12))]))    # long time
+True
+>>> el == MF.element_from_coordinates(vec)    # long time
+True
+>>> MF.gen(Integer(1)).coordinate_vector() == vector([Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])    # long time
+True
+
+>>> MF = QuasiCuspForms(n=infinity, k=Integer(10), ep=-Integer(1))
+>>> el2 = MF(MF.E4()*MF.f_inf()*(MF.f_i() - MF.E2()))
+>>> el2.coordinate_vector()
+(1, -1)
+>>> el2 == MF.element_from_coordinates(el2.coordinate_vector())
+True
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import QuasiCuspForms
+>>> MF = QuasiCuspForms(n=Integer(8), k=Integer(46)/Integer(3), ep=-Integer(1))
+>>> MF.default_prec(Integer(3))
+>>> MF.dimension()
+7
+>>> len(MF.gens()) == MF.dimension()
+True
+
+>>> QuasiCuspForms(n=infinity, k=Integer(10), ep=-Integer(1)).dimension()
+2
+
+gens()
+Return a basis of self as a tuple of basis elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import QuasiCuspForms
+>>> MF = QuasiCuspForms(n=Integer(8), k=Integer(46)/Integer(3), ep=-Integer(1))
+>>> MF.default_prec(Integer(4))
+>>> MF.dimension()
+7
+>>> MF.gens()
+(q - 17535/(262144*d^2)*q^3 + O(q^4),
+ q^2 - 47/(128*d)*q^3 + O(q^4),
+ q - 9/(128*d)*q^2 + 15633/(262144*d^2)*q^3 + O(q^4),
+ q^2 - 7/(128*d)*q^3 + O(q^4),
+ q - 23/(64*d)*q^2 - 3103/(262144*d^2)*q^3 + O(q^4),
+ q - 3/(64*d)*q^2 - 4863/(262144*d^2)*q^3 + O(q^4),
+ q - 27/(64*d)*q^2 + 17217/(262144*d^2)*q^3 + O(q^4))
+
+>>> MF = QuasiCuspForms(n=infinity, k=Integer(10), ep=-Integer(1))
+>>> MF.gens()
+(q - 16*q^2 - 156*q^3 - 256*q^4 + O(q^5), q - 60*q^3 - 256*q^4 + O(q^5))
+
+class sage.modular.modform_hecketriangle.space.QuasiMeromorphicModularForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) quasi meromorphic modular forms for the given group, base ring, weight and multiplier
+
+class sage.modular.modform_hecketriangle.space.QuasiModularForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) quasi modular forms for the given group, base ring, weight and multiplier
+
+coordinate_vector(v)
+Return the coordinate vector of v with respect to the basis self.gens().
+
+INPUT:
+
+-
+v – an element of self
+
+OUTPUT:
+
+An element of self.module(), namely the corresponding coordinate vector of v with respect to the basis self.gens().
+
+The module is the free module over the coefficient ring of self with the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import QuasiModularForms
+>>> MF = QuasiModularForms(n=Integer(6), k=Integer(20), ep=Integer(1))
+>>> MF.dimension()
+22
+>>> el = MF(MF.E4()**Integer(2)*MF.E6()**Integer(2) + MF.E4()*MF.E2()**Integer(2)*MF.Delta() + MF.E2()**Integer(3)*MF.E4()**Integer(2)*MF.E6())
+>>> el
+2 + 25*q - 2478*q^2 - 82731*q^3 - 448484*q^4 + O(q^5)
+>>> vec = el.coordinate_vector()    # long time
+>>> vec    # long time
+(1, 1/(9*d), -11/(81*d^2), -4499/(104976*d^3), 0, 0, 0, 0, 1, 1/(2*d), 1, 5/(18*d), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+>>> vec.parent()    # long time
+Vector space of dimension 22 over Fraction Field of Univariate Polynomial Ring in d over Integer Ring
+>>> vec.parent() == MF.module()    # long time
+True
+>>> el == MF(sum([vec[l]*MF.gen(l) for l in range(Integer(0),Integer(22))]))    # long time
+True
+>>> el == MF.element_from_coordinates(vec)    # long time
+True
+>>> MF.gen(Integer(1)).coordinate_vector() == vector([Integer(0), Integer(1), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0), Integer(0)])    # long time
+True
+
+>>> MF = QuasiModularForms(n=infinity, k=Integer(4), ep=Integer(1))
+>>> el2 = MF.E4() + MF.E2()**Integer(2)
+>>> el2
+2 + 160*q^2 + 512*q^3 + 1632*q^4 + O(q^5)
+>>> el2.coordinate_vector()
+(1, 1/(4*d), 0, 1)
+>>> el2 == MF.element_from_coordinates(el2.coordinate_vector())
+True
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import QuasiModularForms
+>>> MF = QuasiModularForms(n=Integer(5), k=Integer(6), ep=-Integer(1))
+>>> MF.dimension()
+3
+>>> len(MF.gens()) == MF.dimension()
+True
+
+gens()
+Return a basis of self as a tuple of basis elements.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import QuasiModularForms
+>>> MF = QuasiModularForms(n=Integer(5), k=Integer(6), ep=-Integer(1))
+>>> MF.default_prec(Integer(2))
+>>> MF.gens()
+(1 - 37/(200*d)*q + O(q^2),
+ 1 + 33/(200*d)*q + O(q^2),
+ 1 - 27/(200*d)*q + O(q^2))
+
+>>> MF = QuasiModularForms(n=infinity, k=Integer(2), ep=-Integer(1))
+>>> MF.default_prec(Integer(2))
+>>> MF.gens()
+(1 - 24*q + O(q^2), 1 - 8*q + O(q^2))
+
+class sage.modular.modform_hecketriangle.space.QuasiWeakModularForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) quasi weakly holomorphic modular forms for the given group, base ring, weight and multiplier
+
+class sage.modular.modform_hecketriangle.space.WeakModularForms(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Module of (Hecke) weakly holomorphic modular forms for the given group, base ring, weight and multiplier
+
+class sage.modular.modform_hecketriangle.space.ZeroForm(group, base_ring, k, ep, n)
+Bases: FormsSpace_abstract, Module, UniqueRepresentation
+
+Zero Module for the zero form for the given group, base ring weight and multiplier
+
+coordinate_vector(v)
+Return the coordinate vector of v with respect to the basis self.gens().
+
+Since this is the zero module which only contains the zero form the trivial vector in the trivial module of dimension 0 is returned.
+
+INPUT:
+
+-
+v – an element of self, i.e. in this case the zero vector
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ZeroForm
+>>> MF = ZeroForm(Integer(6), QQ, Integer(3), -Integer(1))
+>>> el = MF(Integer(0))
+>>> el
+O(q^5)
+>>> vec = el.coordinate_vector()
+>>> vec
+()
+>>> vec.parent()
+Vector space of dimension 0 over Fraction Field of Univariate Polynomial Ring in d over Rational Field
+>>> vec.parent() == MF.module()
+True
+
+dimension()
+Return the dimension of self. Since this is the zero module 0 is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ZeroForm
+>>> ZeroForm(Integer(6), CC, Integer(3), -Integer(1)).dimension()
+0
+
+gens()
+Return a basis of self as a tuple of basis elements.
+
+Since this is the zero module an empty tuple is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import ZeroForm
+>>> ZeroForm(Integer(6), CC, Integer(3), -Integer(1)).gens()
+()
+
+sage.modular.modform_hecketriangle.space.canonical_parameters(group, base_ring, k, ep, n=None)
+Return a canonical version of the parameters.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.modular.modform_hecketriangle.space import canonical_parameters
+>>> canonical_parameters(Integer(5), ZZ, Integer(20)/Integer(3), int(Integer(1)))
+(Hecke triangle group for n = 5, Integer Ring, 20/3, 1, 5)
+
+>>> canonical_parameters(infinity, ZZ, Integer(2), int(-Integer(1)))
+(Hecke triangle group for n = +Infinity, Integer Ring, 2, -1, +Infinity)

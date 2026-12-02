@@ -1,0 +1,73 @@
+sphinxcontrib_websupport: Sphinx API for Web apps
+
+Description
+
+sphinxcontrib-websupport provides a Python API to easily integrate Sphinx documentation into your Web application.
+
+License
+
+BSD
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+jinja2: General purpose template engine for Python
+
+-
+sphinx: Python documentation generator
+
+-
+sphinxcontrib_serializinghtml: Sphinx extension which outputs serialized HTML files
+
+Version Information
+
+package-version.txt:
+
+2.0.0
+
+version_requirements.txt:
+
+sphinxcontrib_websupport >=1.2.1
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-sphinxcontrib-websupport
+
+Arch Linux
+$ sudo pacman -S python-sphinxcontrib-websupport
+
+conda-forge
+$ conda install sphinxcontrib-websupport
+
+Debian/Ubuntu
+$ sudo apt-get install python3-sphinxcontrib.websupport
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-sphinxcontrib-websupport
+
+FreeBSD
+$ sudo pkg install textproc/py-sphinxcontrib-websupport
+
+Gentoo Linux
+$ sudo emerge dev-python/sphinxcontrib-websupport
+
+MacPorts
+$ sudo port install py-sphinxcontrib-websupport
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-sphinxcontrib-websupport
+
+See https://repology.org/project/python:sphinxcontrib-websupport/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

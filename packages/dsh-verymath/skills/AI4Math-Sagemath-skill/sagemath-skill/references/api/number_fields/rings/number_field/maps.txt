@@ -1,0 +1,312 @@
+Structure maps for number fields
+
+This module provides isomorphisms between relative and absolute presentations, to and from vector spaces, name changing maps, etc.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> L = CyclotomicField(Integer(3)).extension(x**Integer(3) - Integer(2), names=('cuberoot2', 'zeta3',)); (cuberoot2, zeta3,) = L._first_ngens(2)
+>>> K = L.absolute_field('a')
+>>> from_K, to_K = K.structure()
+>>> from_K
+Isomorphism map:
+  From: Number Field in a with defining polynomial
+        x^6 - 3*x^5 + 6*x^4 - 11*x^3 + 12*x^2 + 3*x + 1
+  To:   Number Field in cuberoot2 with defining polynomial
+        x^3 - 2 over its base field
+>>> to_K
+Isomorphism map:
+  From: Number Field in cuberoot2 with defining polynomial
+        x^3 - 2 over its base field
+  To:   Number Field in a with defining polynomial
+        x^6 - 3*x^5 + 6*x^4 - 11*x^3 + 12*x^2 + 3*x + 1
+
+class sage.rings.number_field.maps.MapAbsoluteToRelativeNumberField(A, R)
+Bases: NumberFieldIsomorphism
+
+See MapRelativeToAbsoluteNumberField for examples.
+
+class sage.rings.number_field.maps.MapNumberFieldToVectorSpace(K, V)
+Bases: Map
+
+A class for the isomorphism from an absolute number field to its underlying \(\QQ\)-vector space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> L = NumberField(x**Integer(3) - x + Integer(1), names=('a',)); (a,) = L._first_ngens(1)
+>>> V, fr, to = L.vector_space()
+>>> type(to)
+<class 'sage.rings.number_field.maps.MapNumberFieldToVectorSpace'>
+
+class sage.rings.number_field.maps.MapRelativeNumberFieldToRelativeVectorSpace(K, V)
+Bases: NumberFieldIsomorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField([x**Integer(3) - x + Integer(1), x**Integer(2) + Integer(23)], names=('a', 'b',)); (a, b,) = K._first_ngens(2)
+>>> V, fr, to = K.relative_vector_space()
+>>> type(to)
+<class 'sage.rings.number_field.maps.MapRelativeNumberFieldToRelativeVectorSpace'>
+
+class sage.rings.number_field.maps.MapRelativeNumberFieldToVectorSpace(L, V, to_K, to_V)
+Bases: NumberFieldIsomorphism
+
+The isomorphism from a relative number field to its underlying \(\QQ\)-vector space. Compare MapRelativeNumberFieldToRelativeVectorSpace.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(8) + Integer(100)*x**Integer(6) + x**Integer(2) + Integer(5), names=('a',)); (a,) = K._first_ngens(1)
+>>> L = K.relativize(K.subfields(Integer(4))[Integer(0)][Integer(1)], 'b'); L
+Number Field in b with defining polynomial x^2 + a0 over its base field
+>>> L_to_K, K_to_L = L.structure()
+
+>>> V, fr, to = L.absolute_vector_space()
+>>> V
+Vector space of dimension 8 over Rational Field
+>>> fr
+Isomorphism map:
+  From: Vector space of dimension 8 over Rational Field
+  To:   Number Field in b with defining polynomial x^2 + a0 over its base field
+>>> to
+Isomorphism map:
+  From: Number Field in b with defining polynomial x^2 + a0 over its base field
+  To:   Vector space of dimension 8 over Rational Field
+>>> type(fr), type(to)
+(<class 'sage.rings.number_field.maps.MapVectorSpaceToRelativeNumberField'>,
+ <class 'sage.rings.number_field.maps.MapRelativeNumberFieldToVectorSpace'>)
+
+>>> v = V([Integer(1), Integer(1), Integer(1), Integer(1), Integer(0), Integer(1), Integer(1), Integer(1)])
+>>> fr(v), to(fr(v)) == v
+((-a0^3 + a0^2 - a0 + 1)*b - a0^3 - a0 + 1, True)
+>>> to(L.gen()), fr(to(L.gen())) == L.gen()
+((0, 1, 0, 0, 0, 0, 0, 0), True)
+
+class sage.rings.number_field.maps.MapRelativeToAbsoluteNumberField(R, A)
+Bases: NumberFieldIsomorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(6) + Integer(4)*x**Integer(2) + Integer(200), names=('a',)); (a,) = K._first_ngens(1)
+>>> L = K.relativize(K.subfields(Integer(3))[Integer(0)][Integer(1)], 'b'); L
+Number Field in b with defining polynomial x^2 + a0 over its base field
+>>> fr, to = L.structure()
+>>> fr
+Relative number field morphism:
+  From: Number Field in b with defining polynomial x^2 + a0 over its base field
+  To:   Number Field in a with defining polynomial x^6 + 4*x^2 + 200
+  Defn: b |--> a
+        a0 |--> -a^2
+>>> to
+Ring morphism:
+  From: Number Field in a with defining polynomial x^6 + 4*x^2 + 200
+  To:   Number Field in b with defining polynomial x^2 + a0 over its base field
+  Defn: a |--> b
+>>> type(fr), type(to)
+(<class 'sage.rings.number_field.homset.RelativeNumberFieldHomset_with_category.element_class'>,
+ <class 'sage.rings.number_field.homset.NumberFieldHomset_with_category.element_class'>)
+
+>>> M = L.absolute_field(names=('c',)); (c,) = M._first_ngens(1); M
+Number Field in c with defining polynomial x^6 + 4*x^2 + 200
+>>> fr, to = M.structure()
+>>> fr
+Isomorphism map:
+  From: Number Field in c with defining polynomial x^6 + 4*x^2 + 200
+  To:   Number Field in b with defining polynomial x^2 + a0 over its base field
+>>> to
+Isomorphism map:
+  From: Number Field in b with defining polynomial x^2 + a0 over its base field
+  To:   Number Field in c with defining polynomial x^6 + 4*x^2 + 200
+>>> type(fr), type(to)
+(<class 'sage.rings.number_field.maps.MapAbsoluteToRelativeNumberField'>,
+ <class 'sage.rings.number_field.maps.MapRelativeToAbsoluteNumberField'>)
+>>> fr(M.gen()), to(fr(M.gen())) == M.gen()
+(b, True)
+>>> to(L.gen()), fr(to(L.gen())) == L.gen()
+(c, True)
+>>> (to * fr)(M.gen()) == M.gen(), (fr * to)(L.gen()) == L.gen()
+(True, True)
+
+class sage.rings.number_field.maps.MapRelativeVectorSpaceToRelativeNumberField(V, K)
+Bases: NumberFieldIsomorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> L = NumberField(x**Integer(4) + Integer(3)*x**Integer(2) + Integer(1), names=('b',)); (b,) = L._first_ngens(1)
+>>> K = L.relativize(L.subfields(Integer(2))[Integer(0)][Integer(1)], 'a'); K
+Number Field in a with defining polynomial x^2 - b0*x + 1 over its base field
+>>> V, fr, to = K.relative_vector_space()
+>>> V
+Vector space of dimension 2 over Number Field in b0 with defining polynomial x^2 + 1
+>>> fr
+Isomorphism map:
+  From: Vector space of dimension 2
+        over Number Field in b0 with defining polynomial x^2 + 1
+  To:   Number Field in a
+        with defining polynomial x^2 - b0*x + 1 over its base field
+>>> type(fr)
+<class 'sage.rings.number_field.maps.MapRelativeVectorSpaceToRelativeNumberField'>
+
+>>> a0 = K.gen(); b0 = K.base_field().gen()
+>>> fr(to(a0 + Integer(2)*b0)), fr(V([Integer(0), Integer(1)])), fr(V([b0, Integer(2)*b0]))
+(a + 2*b0, a, 2*b0*a + b0)
+>>> (fr * to)(K.gen()) == K.gen()
+True
+>>> (to * fr)(V([Integer(1), Integer(2)])) == V([Integer(1), Integer(2)])
+True
+
+class sage.rings.number_field.maps.MapVectorSpaceToNumberField(V, K)
+Bases: NumberFieldIsomorphism
+
+The map to an absolute number field from its underlying \(\QQ\)-vector space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(4) + Integer(3)*x + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> V, fr, to = K.vector_space()
+>>> V
+Vector space of dimension 4 over Rational Field
+>>> fr
+Isomorphism map:
+  From: Vector space of dimension 4 over Rational Field
+  To:   Number Field in a with defining polynomial x^4 + 3*x + 1
+>>> to
+Isomorphism map:
+  From: Number Field in a with defining polynomial x^4 + 3*x + 1
+  To:   Vector space of dimension 4 over Rational Field
+>>> type(fr), type(to)
+(<class 'sage.rings.number_field.maps.MapVectorSpaceToNumberField'>,
+ <class 'sage.rings.number_field.maps.MapNumberFieldToVectorSpace'>)
+
+>>> fr.is_injective(), fr.is_surjective()
+(True, True)
+
+>>> fr.domain(), to.codomain()
+(Vector space of dimension 4 over Rational Field,
+ Vector space of dimension 4 over Rational Field)
+>>> to.domain(), fr.codomain()
+(Number Field in a with defining polynomial x^4 + 3*x + 1,
+ Number Field in a with defining polynomial x^4 + 3*x + 1)
+>>> fr * to
+Composite map:
+  From: Number Field in a with defining polynomial x^4 + 3*x + 1
+  To:   Number Field in a with defining polynomial x^4 + 3*x + 1
+  Defn:   Isomorphism map:
+          From: Number Field in a with defining polynomial x^4 + 3*x + 1
+          To:   Vector space of dimension 4 over Rational Field
+        then
+          Isomorphism map:
+          From: Vector space of dimension 4 over Rational Field
+          To:   Number Field in a with defining polynomial x^4 + 3*x + 1
+>>> to * fr
+Composite map:
+  From: Vector space of dimension 4 over Rational Field
+  To:   Vector space of dimension 4 over Rational Field
+  Defn:   Isomorphism map:
+          From: Vector space of dimension 4 over Rational Field
+          To:   Number Field in a with defining polynomial x^4 + 3*x + 1
+        then
+          Isomorphism map:
+          From: Number Field in a with defining polynomial x^4 + 3*x + 1
+          To:   Vector space of dimension 4 over Rational Field
+
+>>> to(a), to(a + Integer(1))
+((0, 1, 0, 0), (1, 1, 0, 0))
+>>> fr(to(a)), fr(V([Integer(0), Integer(1), Integer(2), Integer(3)]))
+(a, 3*a^3 + 2*a^2 + a)
+
+class sage.rings.number_field.maps.MapVectorSpaceToRelativeNumberField(V, L, from_V, from_K)
+Bases: NumberFieldIsomorphism
+
+The isomorphism to a relative number field from its underlying \(\QQ\)-vector space. Compare MapRelativeVectorSpaceToRelativeNumberField.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> L = NumberField([x**Integer(2) + Integer(3), x**Integer(2) + Integer(5)], names=('a', 'b',)); (a, b,) = L._first_ngens(2)
+>>> V, fr, to = L.absolute_vector_space()
+>>> type(fr)
+<class 'sage.rings.number_field.maps.MapVectorSpaceToRelativeNumberField'>
+
+class sage.rings.number_field.maps.NameChangeMap(K, L)
+Bases: NumberFieldIsomorphism
+
+A map between two isomorphic number fields with the same defining polynomial but different variable names.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(2) - Integer(3), names=('a',)); (a,) = K._first_ngens(1)
+>>> L = K.change_names(names=('b',)); (b,) = L._first_ngens(1)
+>>> from_L, to_L = L.structure()
+>>> from_L
+Isomorphism given by variable name change map:
+  From: Number Field in b with defining polynomial x^2 - 3
+  To:   Number Field in a with defining polynomial x^2 - 3
+>>> to_L
+Isomorphism given by variable name change map:
+  From: Number Field in a with defining polynomial x^2 - 3
+  To:   Number Field in b with defining polynomial x^2 - 3
+>>> type(from_L), type(to_L)
+(<class 'sage.rings.number_field.maps.NameChangeMap'>,
+ <class 'sage.rings.number_field.maps.NameChangeMap'>)
+
+class sage.rings.number_field.maps.NumberFieldIsomorphism
+Bases: Map
+
+A base class for various isomorphisms between number fields and vector spaces.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(4) + Integer(3)*x + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> V, fr, to = K.vector_space()
+>>> isinstance(fr, sage.rings.number_field.maps.NumberFieldIsomorphism)
+True
+
+is_injective()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(4) + Integer(3)*x + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> V, fr, to = K.vector_space()
+>>> fr.is_injective()
+True
+
+is_surjective()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> x = polygen(ZZ, 'x')
+>>> K = NumberField(x**Integer(4) + Integer(3)*x + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> V, fr, to = K.vector_space()
+>>> fr.is_surjective()
+True

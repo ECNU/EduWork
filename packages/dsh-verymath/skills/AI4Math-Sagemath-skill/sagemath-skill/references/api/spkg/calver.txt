@@ -1,0 +1,61 @@
+calver: Setuptools extension for CalVer package versions
+
+Description
+
+Setuptools extension for CalVer package versions
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/calver/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+2025.10.20
+
+version_requirements.txt:
+
+calver
+
+Equivalent System Packages
+
+Alpine
+$ apk add py3-calver
+
+Arch Linux
+$ sudo pacman -S python-calver
+
+conda-forge
+$ conda install calver
+
+FreeBSD
+$ sudo pkg install devel/py-calver
+
+Gentoo Linux
+$ sudo emerge calver
+
+MacPorts
+$ sudo port install py-calver
+
+openSUSE
+$ sudo zypper install python-calver
+
+Void Linux
+$ sudo xbps-install python3-calver
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

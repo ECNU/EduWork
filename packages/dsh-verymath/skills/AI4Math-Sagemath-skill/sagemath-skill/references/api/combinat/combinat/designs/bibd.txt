@@ -1,0 +1,726 @@
+Balanced incomplete block designs (BIBD)
+
+This module gathers everything related to Balanced Incomplete Block Designs. One can build a BIBD (or check that it can be built) with balanced_incomplete_block_design():
+
+Python
+>>> from sage.all import *
+>>> BIBD = designs.balanced_incomplete_block_design(Integer(7),Integer(3),Integer(1))                        # needs sage.schemes
+
+In particular, Sage can build a \((v,k,1)\)-BIBD when one exists for all \(k\leq 5\). The following functions are available:
+
+balanced_incomplete_block_design()
+
+Return a BIBD of parameters \(v,k,\lambda\).
+
+BIBD_from_TD()
+
+Return a BIBD through TD-based constructions.
+
+BIBD_from_difference_family()
+
+Return the BIBD associated to the difference family D on the group G.
+
+BIBD_from_PBD()
+
+Return a \((v,k,1)\)-BIBD from a \((r,K)\)-PBD where \(r=(v-1)/(k-1)\).
+
+PBD_from_TD()
+
+Return a \((kt,\{k,t\})\)-PBD if \(u=0\) and a \((kt+u,\{k,k+1,t,u\})\)-PBD otherwise.
+
+steiner_triple_system()
+
+Return a Steiner Triple System.
+
+v_5_1_BIBD()
+
+Return a \((v,5,1)\)-BIBD.
+
+v_4_1_BIBD()
+
+Return a \((v,4,1)\)-BIBD.
+
+PBD_4_5_8_9_12()
+
+Return a \((v,\{4,5,8,9,12\})\)-PBD on \(v\) elements.
+
+BIBD_5q_5_for_q_prime_power()
+
+Return a \((5q,5,1)\)-BIBD with \(q\equiv 1\pmod 4\) a prime power.
+
+Construction of BIBD when\(k=4\)
+
+Decompositions of \(K_v\) into \(K_4\) (i.e. \((v,4,1)\)-BIBD) are built following Douglas Stinson’s construction as presented in [Stinson2004] page 167. It is based upon the construction of \((v\{4,5,8,9,12\})\)-PBD (see the doc of PBD_4_5_8_9_12()), knowing that a \((v\{4,5,8,9,12\})\)-PBD on \(v\) points can always be transformed into a \(((k-1)v+1,4,1)\)-BIBD, which covers all possible cases of \((v,4,1)\)-BIBD.
+
+Construction of BIBD when\(k=5\)
+
+Decompositions of \(K_v\) into \(K_4\) (i.e. \((v,4,1)\)-BIBD) are built following Clayton Smith’s construction [ClaytonSmith].
+
+[ClaytonSmith](1,2,3,4)
+On the existence of \((v,5,1)\)-BIBD. http://www.argilo.net/files/bibd.pdf Clayton Smith
+
+Functions
+
+sage.combinat.designs.bibd.BIBD
+alias of BalancedIncompleteBlockDesign
+
+sage.combinat.designs.bibd.BIBD_5q_5_for_q_prime_power(q)
+Return a \((5q,5,1)\)-BIBD with \(q\equiv 1\pmod 4\) a prime power.
+
+See Theorem 24 [ClaytonSmith].
+
+INPUT:
+
+-
+q – integer; a prime power such that \(q\equiv 1\pmod 4\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import BIBD_5q_5_for_q_prime_power
+>>> for q in [Integer(25), Integer(45), Integer(65), Integer(85), Integer(125), Integer(145), Integer(185), Integer(205), Integer(305), Integer(405), Integer(605)]: # long time
+...     _ = BIBD_5q_5_for_q_prime_power(q/Integer(5))
+
+sage.combinat.designs.bibd.BIBD_from_PBD(PBD, v, k, check=True, base_cases=None)
+Return a \((v,k,1)\)-BIBD from a \((r,K)\)-PBD where \(r=(v-1)/(k-1)\).
+
+This is Theorem 7.20 from [Stinson2004].
+
+INPUT:
+
+-
+v, k – integers
+
+-
+PBD – a PBD on \(r=(v-1)/(k-1)\) points, such that for any block of PBD of size \(s\) there must exist a \(((k-1)s+1,k,1)\)-BIBD
+
+-
+check – boolean (default: True); whether to check that output is correct before returning it. As this is expected to be useless, you may want to disable it whenever you want speed.
+
+-
+base_cases – caching system, for internal use
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import PBD_4_5_8_9_12
+>>> from sage.combinat.designs.bibd import BIBD_from_PBD
+>>> from sage.combinat.designs.bibd import is_pairwise_balanced_design
+>>> PBD = PBD_4_5_8_9_12(Integer(17))                                                  # needs sage.schemes
+>>> bibd = is_pairwise_balanced_design(BIBD_from_PBD(PBD,Integer(52),Integer(4)),Integer(52),[Integer(4)])        # needs sage.schemes
+
+sage.combinat.designs.bibd.BIBD_from_TD(v, k, existence=False)
+Return a BIBD through TD-based constructions.
+
+INPUT:
+
+-
+v, k – integers; computes a \((v,k,1)\)-BIBD
+
+-
+existence – boolean; instead of building the design, return:
+
+-
+True – meaning that Sage knows how to build the design
+
+-
+Unknown – meaning that Sage does not know how to build the design, but that the design may exist (see sage.misc.unknown)
+
+-
+False – meaning that the design does not exist
+
+This method implements three constructions:
+
+-
+If there exists a \(TD(k,v)\) and a \((v,k,1)\)-BIBD then there exists a \((kv,k,1)\)-BIBD.
+
+The BIBD is obtained from all blocks of the \(TD\), and from the blocks of the \((v,k,1)\)-BIBDs defined over the \(k\) groups of the \(TD\).
+
+-
+If there exists a \(TD(k,v)\) and a \((v+1,k,1)\)-BIBD then there exists a \((kv+1,k,1)\)-BIBD.
+
+The BIBD is obtained from all blocks of the \(TD\), and from the blocks of the \((v+1,k,1)\)-BIBDs defined over the sets \(V_1\cup \infty,\dots,V_k\cup \infty\) where the \(V_1,\dots,V_k\) are the groups of the TD.
+
+-
+If there exists a \(TD(k,v)\) and a \((v+k,k,1)\)-BIBD then there exists a \((kv+k,k,1)\)-BIBD.
+
+The BIBD is obtained from all blocks of the \(TD\), and from the blocks of the \((v+k,k,1)\)-BIBDs defined over the sets \(V_1\cup \{\infty_1,\dots,\infty_k\},\dots,V_k\cup \{\infty_1,\dots,\infty_k\}\) where the \(V_1,\dots,V_k\) are the groups of the TD. By making sure that all copies of the \((v+k,k,1)\)-BIBD contain the block \(\{\infty_1,\dots,\infty_k\}\), the result is also a BIBD.
+
+These constructions can be found in http://www.argilo.net/files/bibd.pdf.
+
+EXAMPLES:
+
+First construction:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import BIBD_from_TD
+>>> BIBD_from_TD(Integer(25),Integer(5),existence=True)                                         # needs sage.schemes
+True
+>>> _ = BlockDesign(Integer(25),BIBD_from_TD(Integer(25),Integer(5)))                                    # needs sage.schemes
+
+Second construction:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import BIBD_from_TD
+>>> BIBD_from_TD(Integer(21),Integer(5),existence=True)                                         # needs sage.schemes
+True
+>>> _ = BlockDesign(Integer(21),BIBD_from_TD(Integer(21),Integer(5)))                                    # needs sage.schemes
+
+Third construction:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import BIBD_from_TD
+>>> BIBD_from_TD(Integer(85),Integer(5),existence=True)                                         # needs sage.schemes
+True
+>>> _ = BlockDesign(Integer(85),BIBD_from_TD(Integer(85),Integer(5)))                                    # needs sage.schemes
+
+No idea:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import BIBD_from_TD
+>>> BIBD_from_TD(Integer(20),Integer(5),existence=True)
+Unknown
+>>> BIBD_from_TD(Integer(20),Integer(5))
+Traceback (most recent call last):
+...
+NotImplementedError: I do not know how to build a (20,5,1)-BIBD!
+
+sage.combinat.designs.bibd.BIBD_from_arc_in_desarguesian_projective_plane(n, k, existence=False)
+Return a \((n,k,1)\)-BIBD from a maximal arc in a projective plane.
+
+This function implements a construction from Denniston [Denniston69], who describes a maximal arc in a Desarguesian Projective Plane of order \(2^k\). From two powers of two \(n,q\) with \(n<q\), it produces a \(((n-1)(q+1)+1,n,1)\)-BIBD.
+
+INPUT:
+
+-
+n, k – integers; must be powers of two (among other restrictions)
+
+-
+existence – boolean; whether to return the BIBD obtained through this construction (default), or to merely indicate with a boolean return value whether this method can build the requested BIBD.
+
+EXAMPLES:
+
+A \((232,8,1)\)-BIBD:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import BIBD_from_arc_in_desarguesian_projective_plane
+>>> from sage.combinat.designs.bibd import BalancedIncompleteBlockDesign
+>>> D = BIBD_from_arc_in_desarguesian_projective_plane(Integer(232),Integer(8))                 # needs sage.libs.gap sage.modules sage.rings.finite_rings
+>>> BalancedIncompleteBlockDesign(Integer(232),D)                                      # needs sage.libs.gap sage.modules sage.rings.finite_rings
+(232,8,1)-Balanced Incomplete Block Design
+
+A \((120,8,1)\)-BIBD:
+
+Python
+>>> from sage.all import *
+>>> D = BIBD_from_arc_in_desarguesian_projective_plane(Integer(120),Integer(8))                 # needs sage.libs.gap sage.modules sage.rings.finite_rings
+>>> BalancedIncompleteBlockDesign(Integer(120),D)                                      # needs sage.libs.gap sage.modules sage.rings.finite_rings
+(120,8,1)-Balanced Incomplete Block Design
+
+Other parameters:
+
+Python
+>>> from sage.all import *
+>>> all(BIBD_from_arc_in_desarguesian_projective_plane(n,k,existence=True)
+...     for n,k in
+...       [(Integer(120), Integer(8)), (Integer(232), Integer(8)), (Integer(456), Integer(8)), (Integer(904), Integer(8)), (Integer(496), Integer(16)),
+...        (Integer(976), Integer(16)), (Integer(1936), Integer(16)), (Integer(2016), Integer(32)), (Integer(4000), Integer(32)), (Integer(8128), Integer(64))])
+True
+
+Of course, not all can be built this way:
+
+Python
+>>> from sage.all import *
+>>> BIBD_from_arc_in_desarguesian_projective_plane(Integer(7),Integer(3),existence=True)
+False
+>>> BIBD_from_arc_in_desarguesian_projective_plane(Integer(7),Integer(3))
+Traceback (most recent call last):
+...
+ValueError: This function cannot produce a (7,3,1)-BIBD
+
+REFERENCE:
+
+[Denniston69]
+R. H. F. Denniston, Some maximal arcs in finite projective planes. Journal of Combinatorial Theory 6, no. 3 (1969): 317-319. doi:10.1016/S0021-9800(69)80095-5
+
+sage.combinat.designs.bibd.BIBD_from_difference_family(G, D, lambd=None, check=True)
+Return the BIBD associated to the difference family D on the group G.
+
+Let \(G\) be a group. A \((G,k,\lambda)\)-difference family is a family \(B = \{B_1,B_2,\ldots,B_b\}\) of \(k\)-subsets of \(G\) such that for each element of \(G \backslash \{0\}\) there exists exactly \(\lambda\) pairs of elements \((x,y)\), \(x\) and \(y\) belonging to the same block, such that \(x - y = g\) (or x y^{-1} = g` in multiplicative notation).
+
+If \(\{B_1, B_2, \ldots, B_b\}\) is a \((G,k,\lambda)\)-difference family then its set of translates \(\{B_i \cdot g; i \in \{1,\ldots,b\}, g \in G\}\) is a \((v,k,\lambda)\)-BIBD where \(v\) is the cardinality of \(G\).
+
+INPUT:
+
+-
+G – a finite additive Abelian group
+
+-
+D – a difference family on G (short blocks are allowed)
+
+-
+lambd – the \(\lambda\) parameter (optional, only used if check is True)
+
+-
+check – boolean (default: True); whether or not we check the output
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = Zmod(Integer(21))
+>>> D = [[Integer(0),Integer(1),Integer(4),Integer(14),Integer(16)]]
+>>> sorted(G(x-y) for x in D[Integer(0)] for y in D[Integer(0)] if x != y)
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+>>> from sage.combinat.designs.bibd import BIBD_from_difference_family
+>>> BIBD_from_difference_family(G, D)
+[[0, 1, 4, 14, 16],
+ [1, 2, 5, 15, 17],
+ [2, 3, 6, 16, 18],
+ [3, 4, 7, 17, 19],
+ [4, 5, 8, 18, 20],
+ [5, 6, 9, 19, 0],
+ [6, 7, 10, 20, 1],
+ [7, 8, 11, 0, 2],
+ [8, 9, 12, 1, 3],
+ [9, 10, 13, 2, 4],
+ [10, 11, 14, 3, 5],
+ [11, 12, 15, 4, 6],
+ [12, 13, 16, 5, 7],
+ [13, 14, 17, 6, 8],
+ [14, 15, 18, 7, 9],
+ [15, 16, 19, 8, 10],
+ [16, 17, 20, 9, 11],
+ [17, 18, 0, 10, 12],
+ [18, 19, 1, 11, 13],
+ [19, 20, 2, 12, 14],
+ [20, 0, 3, 13, 15]]
+
+class sage.combinat.designs.bibd.BalancedIncompleteBlockDesign(points, blocks, k=None, lambd=1, check=True, copy=True, **kwds)
+Bases: PairwiseBalancedDesign
+
+Balanced Incomplete Block Design (BIBD).
+
+INPUT:
+
+-
+points – the underlying set. If points is an integer \(v\), then the set is considered to be \(\{0, ..., v-1\}\)
+
+-
+blocks – collection of blocks
+
+-
+k – integer; size of the blocks. Set to None (automatic guess) by default
+
+-
+lambd – integer; value of \(\lambda\), set to \(1\) by default
+
+-
+check – boolean; whether to check that the design is a \(PBD\) with the right parameters
+
+-
+copy – (use with caution) if set to False then blocks must be a list of lists of integers. The list will not be copied but will be modified in place (each block is sorted, and the whole list is sorted). Your blocks object will become the instance’s internal data.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> b=designs.balanced_incomplete_block_design(Integer(9),Integer(3)); b
+(9,3,1)-Balanced Incomplete Block Design
+
+arc(s, solver=2, verbose=None, integrality_tolerance=0)
+Return the s-arc with maximum cardinality.
+
+A \(s\)-arc is a subset of points in a BIBD that intersects each block on at most \(s\) points. It is one possible generalization of independent set for graphs.
+
+A simple counting shows that the cardinality of a \(s\)-arc is at most \((s-1) * r + 1\) where \(r\) is the number of blocks incident to any point. A \(s\)-arc in a BIBD with cardinality \((s-1) * r + 1\) is called maximal and is characterized by the following property: it is not empty and each block either contains \(0\) or \(s\) points of this arc. Equivalently, the trace of the BIBD on these points is again a BIBD (with block size \(s\)).
+
+For more informations, see Wikipedia article Arc_(projective_geometry).
+
+INPUT:
+
+-
+s – (default: \(2\)) the maximum number of points from the arc in each block
+
+-
+solver – (default: None) specify a Mixed Integer Linear Programming (MILP) solver to be used. If set to None, the default one is used. For more information on MILP solvers and which default solver is used, see the method solve of the class MixedIntegerLinearProgram.
+
+-
+verbose – integer (default: 0); sets the level of verbosity. Set to 0 by default, which means quiet.
+
+-
+integrality_tolerance – parameter for use with MILP solvers over an inexact base ring; see MixedIntegerLinearProgram.get_values().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.schemes
+>>> B = designs.balanced_incomplete_block_design(Integer(21), Integer(5))
+>>> a2 = B.arc(); a2  # random
+[5, 9, 10, 12, 15, 20]
+>>> len(a2)
+6
+>>> a4 = B.arc(Integer(4)); a4  # random
+[0, 1, 2, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20]
+>>> len(a4)
+16
+
+The \(2\)-arc and \(4\)-arc above are maximal. One can check that they intersect the blocks in either 0 or \(s\) points. Or equivalently that the traces are again BIBD:
+
+Python
+>>> from sage.all import *
+>>> r = (Integer(21)-Integer(1))//(Integer(5)-Integer(1))
+>>> Integer(1) + r*Integer(1)
+6
+>>> Integer(1) + r*Integer(3)
+16
+
+>>> B.trace(a2).is_t_design(Integer(2), return_parameters=True)                    # needs sage.schemes
+(True, (2, 6, 2, 1))
+>>> B.trace(a4).is_t_design(Integer(2), return_parameters=True)                    # needs sage.schemes
+(True, (2, 16, 4, 1))
+
+Some other examples which are not maximal:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.numerical.mip
+>>> B = designs.balanced_incomplete_block_design(Integer(25), Integer(4))
+>>> a2 = B.arc(Integer(2))
+>>> r = (Integer(25)-Integer(1))//(Integer(4)-Integer(1))
+>>> len(a2), Integer(1) + r
+(8, 9)
+>>> sa2 = set(a2)
+>>> set(len(sa2.intersection(b)) for b in B.blocks())
+{0, 1, 2}
+>>> B.trace(a2).is_t_design(Integer(2))
+False
+
+>>> # needs sage.numerical.mip
+>>> a3 = B.arc(Integer(3))
+>>> len(a3), Integer(1) + Integer(2)*r
+(15, 17)
+>>> sa3 = set(a3)
+>>> set(len(sa3.intersection(b)) for b in B.blocks()) == set([Integer(0),Integer(3)])
+False
+>>> B.trace(a3).is_t_design(Integer(3))
+False
+
+sage.combinat.designs.bibd.BruckRyserChowla_check(v, k, lambd)
+Check whether the parameters passed satisfy the Bruck-Ryser-Chowla theorem.
+
+For more information on the theorem, see the corresponding Wikipedia entry.
+
+INPUT:
+
+-
+v, k, lambd – integers; parameters to check
+
+OUTPUT: True – the parameters satisfy the theorem
+
+-
+False – the theorem fails for the given parameters
+
+-
+Unknown – the preconditions of the theorem are not met
+
+EXAMPLES:
+
+ from sage.combinat.designs.bibd import BruckRyserChowla_check  BruckRyserChowla_check(22,7,2) False
+
+Nonexistence of projective planes of order 6 and 14
+
+ from sage.combinat.designs.bibd import BruckRyserChowla_check  BruckRyserChowla_check(43,7,1) # needs sage.schemes False  BruckRyserChowla_check(211,15,1) # needs sage.schemes False
+
+Existence of symmetric BIBDs with parameters \((79,13,2)\) and \((56,11,2)\)
+
+ from sage.combinat.designs.bibd import BruckRyserChowla_check  BruckRyserChowla_check(79,13,2) # needs sage.schemes True  BruckRyserChowla_check(56,11,2) True
+
+sage.combinat.designs.bibd.PBD_4_5_8_9_12(v, check=True)
+Return a \((v,\{4,5,8,9,12\})\)-PBD on \(v\) elements.
+
+A \((v,\{4,5,8,9,12\})\)-PBD exists if and only if \(v\equiv 0,1 \pmod 4\). The construction implemented here appears page 168 in [Stinson2004].
+
+INPUT:
+
+-
+v – integer congruent to \(0\) or \(1\) modulo \(4\)
+
+-
+check – boolean (default: True); whether to check that output is correct before returning it. As this is expected to be useless, you may want to disable it whenever you want speed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> designs.balanced_incomplete_block_design(Integer(40),Integer(4)).blocks()  # indirect doctest           # needs sage.schemes
+[[0, 1, 2, 12], [0, 3, 6, 9], [0, 4, 8, 10],
+ [0, 5, 7, 11], [0, 13, 26, 39], [0, 14, 25, 28],
+ [0, 15, 27, 38], [0, 16, 22, 32], [0, 17, 23, 34],
+...
+
+Check that Issue #16476 is fixed:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import PBD_4_5_8_9_12
+>>> for v in (Integer(0),Integer(1),Integer(4),Integer(5),Integer(8),Integer(9),Integer(12),Integer(13),Integer(16),Integer(17),Integer(20),Integer(21),Integer(24),Integer(25)):                           # needs sage.schemes
+...     _ = PBD_4_5_8_9_12(v)
+
+sage.combinat.designs.bibd.PBD_from_TD(k, t, u)
+Return a \((kt,\{k,t\})\)-PBD if \(u=0\) and a \((kt+u,\{k,k+1,t,u\})\)-PBD otherwise.
+
+This is theorem 23 from [ClaytonSmith]. The PBD is obtained from the blocks a truncated \(TD(k+1,t)\), to which are added the blocks corresponding to the groups of the TD. When \(u=0\), a \(TD(k,t)\) is used instead.
+
+INPUT:
+
+-
+k, t, u – integers such that \(0\leq u \leq t\)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import PBD_from_TD
+>>> from sage.combinat.designs.bibd import is_pairwise_balanced_design
+>>> PBD = PBD_from_TD(Integer(2),Integer(2),Integer(1)); PBD
+[[0, 2, 4], [0, 3], [1, 2], [1, 3, 4], [0, 1], [2, 3]]
+>>> is_pairwise_balanced_design(PBD,Integer(2)*Integer(2)+Integer(1),[Integer(2),Integer(3)])
+True
+
+class sage.combinat.designs.bibd.PairwiseBalancedDesign(points, blocks, K=None, lambd=1, check=True, copy=True, **kwds)
+Bases: GroupDivisibleDesign
+
+Pairwise Balanced Design (PBD).
+
+A Pairwise Balanced Design, or \((v,K,\lambda)\)-PBD, is a collection \(\mathcal B\) of blocks defined on a set \(X\) of size \(v\), such that any block pair of points \(p_1,p_2\in X\) occurs in exactly \(\lambda\) blocks of \(\mathcal B\). Besides, for every block \(B\in \mathcal B\) we must have \(|B|\in K\).
+
+INPUT:
+
+-
+points – the underlying set; if points is an integer \(v\), then the set is considered to be \(\{0, ..., v-1\}\)
+
+-
+blocks – collection of blocks
+
+-
+K – list of integers of which the sizes of the blocks must be elements; set to None (automatic guess) by default
+
+-
+lambd – integer; value of \(\lambda\), set to \(1\) by default
+
+-
+check – boolean; whether to check that the design is a \(PBD\) with the right parameters
+
+-
+copy – (use with caution) if set to False then blocks must be a list of lists of integers. The list will not be copied but will be modified in place (each block is sorted, and the whole list is sorted). Your blocks object will become the instance’s internal data.
+
+sage.combinat.designs.bibd.balanced_incomplete_block_design(v, k, lambd=1, existence=False, use_LJCR=False)
+Return a BIBD of parameters \(v,k, \lambda\).
+
+A Balanced Incomplete Block Design of parameters \(v,k,\lambda\) is a collection \(\mathcal C\) of \(k\)-subsets of \(V=\{0,\dots,v-1\}\) such that for any two distinct elements \(x,y\in V\) there are \(\lambda\) elements \(S\in \mathcal C\) such that \(x,y\in S\).
+
+For more information on BIBD, see the corresponding Wikipedia entry.
+
+INPUT:
+
+-
+v, k, lambd – integers
+
+-
+existence – boolean; instead of building the design, return:
+
+-
+True – meaning that Sage knows how to build the design
+
+-
+Unknown – meaning that Sage does not know how to build the design, but that the design may exist (see sage.misc.unknown)
+
+-
+False – meaning that the design does not exist
+
+-
+use_LJCR – boolean; whether to query the La Jolla Covering Repository for the design when Sage does not know how to build it (see best_known_covering_design_www()). This requires internet.
+
+See also
+
+-
+steiner_triple_system()
+
+-
+v_4_1_BIBD()
+
+-
+v_5_1_BIBD()
+
+Todo
+
+Implement other constructions from the Handbook of Combinatorial Designs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> designs.balanced_incomplete_block_design(Integer(7), Integer(3), Integer(1)).blocks()                # needs sage.schemes
+[[0, 1, 3], [0, 2, 4], [0, 5, 6], [1, 2, 6], [1, 4, 5], [2, 3, 5], [3, 4, 6]]
+>>> B = designs.balanced_incomplete_block_design(Integer(66), Integer(6), Integer(1),         # optional - internet
+...                                              use_LJCR=True)
+>>> B                                                              # optional - internet
+(66,6,1)-Balanced Incomplete Block Design
+>>> B.blocks()                                                     # optional - internet
+[[0, 1, 2, 3, 4, 65], [0, 5, 22, 32, 38, 58], [0, 6, 21, 30, 43, 48], ...
+>>> designs.balanced_incomplete_block_design(Integer(216), Integer(6), Integer(1))
+Traceback (most recent call last):
+...
+NotImplementedError: I don't know how to build a (216,6,1)-BIBD!
+
+sage.combinat.designs.bibd.biplane(n, existence=False)
+Return a biplane of order \(n\).
+
+A biplane of order \(n\) is a symmetric \((1+\frac {(n+1)(n+2)} {2}, n+2, 2)\)-BIBD. A symmetric (or square) \((v,k,\lambda)\)-BIBD is a \((v,k,\lambda)\)-BIBD with \(v\) blocks.
+
+INPUT:
+
+-
+n – integer; order of the biplane
+
+-
+existence – boolean; instead of building the design, return:
+
+-
+True – meaning that Sage knows how to build the design
+
+-
+Unknown – meaning that Sage does not know how to build the design, but that the design may exist (see sage.misc.unknown)
+
+-
+False – meaning that the design does not exist
+
+See also
+
+-
+balanced_incomplete_block_design()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> designs.biplane(Integer(4))                                                        # needs sage.rings.finite_rings
+(16,6,2)-Balanced Incomplete Block Design
+>>> designs.biplane(Integer(7), existence=True)                                        # needs sage.schemes
+True
+>>> designs.biplane(Integer(11))                                                       # needs sage.schemes
+(79,13,2)-Balanced Incomplete Block Design
+
+sage.combinat.designs.bibd.steiner_triple_system(n)
+Return a Steiner Triple System.
+
+A Steiner Triple System (STS) of a set \(\{0,...,n-1\}\) is a family \(S\) of 3-sets such that for any \(i \not = j\) there exists exactly one set of \(S\) in which they are both contained.
+
+It can alternatively be thought of as a factorization of the complete graph \(K_n\) with triangles.
+
+A Steiner Triple System of a \(n\)-set exists if and only if \(n \equiv 1 \pmod 6\) or \(n \equiv 3 \pmod 6\), in which case one can be found through Bose’s and Skolem’s constructions, respectively [AndHonk97].
+
+INPUT:
+
+-
+n – return a Steiner Triple System of \(\{0,...,n-1\}\)
+
+EXAMPLES:
+
+A Steiner Triple System on \(9\) elements
+
+Python
+>>> from sage.all import *
+>>> sts = designs.steiner_triple_system(Integer(9))
+>>> sts
+(9,3,1)-Balanced Incomplete Block Design
+>>> list(sts)
+[[0, 1, 5], [0, 2, 4], [0, 3, 6], [0, 7, 8], [1, 2, 3],
+ [1, 4, 7], [1, 6, 8], [2, 5, 8], [2, 6, 7], [3, 4, 8],
+ [3, 5, 7], [4, 5, 6]]
+
+As any pair of vertices is covered once, its parameters are
+
+Python
+>>> from sage.all import *
+>>> sts.is_t_design(return_parameters=True)
+(True, (2, 9, 3, 1))
+
+An exception is raised for invalid values of n
+
+Python
+>>> from sage.all import *
+>>> designs.steiner_triple_system(Integer(10))
+Traceback (most recent call last):
+...
+EmptySetError: Steiner triple systems only exist for n = 1 mod 6 or n = 3 mod 6
+
+REFERENCE:
+
+[AndHonk97]
+A short course in Combinatorial Designs, Ian Anderson, Iiro Honkala, Internet Editions, Spring 1997, http://www.utu.fi/~honkala/designs.ps
+
+sage.combinat.designs.bibd.v_4_1_BIBD(v, check=True)
+Return a \((v,4,1)\)-BIBD.
+
+A \((v,4,1)\)-BIBD is an edge-decomposition of the complete graph \(K_v\) into copies of \(K_4\). For more information, see balanced_incomplete_block_design(). It exists if and only if \(v\equiv 1,4 \pmod {12}\).
+
+See page 167 of [Stinson2004] for the construction details.
+
+See also
+
+-
+balanced_incomplete_block_design()
+
+INPUT:
+
+-
+v – integer; number of points
+
+-
+check – boolean (default: True); whether to check that output is correct before returning it. As this is expected to be useless, you may want to disable it whenever you want speed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import v_4_1_BIBD  # long time
+>>> for n in range(Integer(13),Integer(100)):                            # long time
+...    if n%Integer(12) in [Integer(1),Integer(4)]:
+...       _ = v_4_1_BIBD(n, check = True)
+
+sage.combinat.designs.bibd.v_5_1_BIBD(v, check=True)
+Return a \((v,5,1)\)-BIBD.
+
+This method follows the construction from [ClaytonSmith].
+
+INPUT:
+
+-
+v – integer
+
+See also
+
+-
+balanced_incomplete_block_design()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.designs.bibd import v_5_1_BIBD
+>>> i = Integer(0)
+>>> while i<Integer(200):                                                              # needs sage.libs.pari sage.schemes
+...    i += Integer(20)
+...    _ = v_5_1_BIBD(i+Integer(1))
+...    _ = v_5_1_BIBD(i+Integer(5))

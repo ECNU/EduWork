@@ -1,0 +1,800 @@
+Dense matrices over \(\ZZ/n\ZZ\) for \(n < 94906266\) using LinBox’s Modular<double>
+
+AUTHORS:
+
+-
+Burcin Erocal
+
+-
+Martin Albrecht
+
+class sage.matrix.matrix_modn_dense_double.Matrix_modn_dense_double
+Bases: Matrix_modn_dense_template
+
+Dense matrices over \(\ZZ/n\ZZ\) for \(n < 94906266\) using LinBox’s Modular<double>.
+
+These are matrices with integer entries mod n represented as floating-point numbers in a 64-bit word for use with LinBox routines. This allows for n up to \(94906266\). By default, the analogous Matrix_modn_dense_float class is used for smaller moduli, specifically for n up to \(2^{8}\).
+
+Routines here are for the most basic access, see the matrix_modn_dense_template.pxi file for higher-level routines.
+
+class sage.matrix.matrix_modn_dense_double.Matrix_modn_dense_template
+Bases: Matrix_dense
+
+Create a new matrix.
+
+INPUT:
+
+-
+parent – a matrix space
+
+-
+entries – see matrix()
+
+-
+copy – ignored (for backwards compatibility)
+
+-
+coerce – perform modular reduction first?
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(3)),Integer(1000),Integer(1000))
+>>> type(A)
+<class 'sage.matrix.matrix_modn_dense_float.Matrix_modn_dense_float'>
+>>> A = random_matrix(Integers(Integer(10)),Integer(1000),Integer(1000))
+>>> type(A)
+<class 'sage.matrix.matrix_modn_dense_float.Matrix_modn_dense_float'>
+>>> A = random_matrix(Integers(Integer(2)**Integer(16)),Integer(1000),Integer(1000))
+>>> type(A)
+<class 'sage.matrix.matrix_modn_dense_double.Matrix_modn_dense_double'>
+
+charpoly(var='x', algorithm='linbox')
+Return the characteristic polynomial of self.
+
+INPUT:
+
+-
+var – a variable name
+
+-
+algorithm – ‘generic’, ‘linbox’ or ‘all’ (default: linbox)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(19)), Integer(10), Integer(10))
+>>> B = copy(A)
+>>> char_p = A.characteristic_polynomial()
+>>> char_p(A) == Integer(0)
+True
+>>> B == A              # A is not modified
+True
+
+>>> min_p = A.minimal_polynomial(proof=True)
+>>> min_p.divides(char_p)
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(2916337)), Integer(7), Integer(7))                                  # needs sage.rings.finite_rings
+>>> B = copy(A)
+>>> char_p = A.characteristic_polynomial()
+>>> char_p(A) == Integer(0)
+True
+>>> B == A               # A is not modified
+True
+
+>>> min_p = A.minimal_polynomial(proof=True)
+>>> min_p.divides(char_p)
+True
+
+>>> A = Mat(Integers(Integer(6)),Integer(3),Integer(3))(range(Integer(9)))
+>>> A.charpoly()
+x^3
+
+ALGORITHM: Uses LinBox if self.base_ring() is a field, otherwise use Hessenberg form algorithm.
+
+determinant()
+Return the determinant of this matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = set()
+>>> while s != set(GF(Integer(7))):
+...     A = random_matrix(GF(Integer(7)), Integer(10), Integer(10))
+...     s.add(A.determinant())
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(7)), Integer(100), Integer(100))
+>>> A.determinant() == A.transpose().determinant()
+True
+
+>>> B = random_matrix(GF(Integer(7)), Integer(100), Integer(100))
+>>> (A*B).determinant() == A.determinant() * B.determinant()
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(16007)), Integer(10), Integer(10))
+>>> A.determinant().parent() is GF(Integer(16007))
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(16007)), Integer(100), Integer(100))
+>>> A.determinant().parent() is GF(Integer(16007))
+True
+>>> A.determinant() == A.transpose().determinant()
+True
+>>> B = random_matrix(GF(Integer(16007)), Integer(100), Integer(100))
+>>> (A*B).determinant() == A.determinant() * B.determinant()
+True
+
+Parallel computation:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(65521)),Integer(200))
+>>> B = copy(A)
+>>> Parallelism().set('linbox', nproc=Integer(2))
+>>> d = A.determinant()
+>>> Parallelism().set('linbox', nproc=Integer(1)) # switch off parallelization
+>>> e = B.determinant()
+>>> d==e
+True
+
+echelonize(algorithm='linbox_noefd', **kwds)
+Put self in reduced row echelon form.
+
+INPUT:
+
+-
+self – a mutable matrix
+
+-
+algorithm
+
+-
+linbox – uses the LinBox library (wrapping fflas-ffpack)
+
+-
+linbox_noefd – uses the FFPACK directly, less memory and faster (default)
+
+-
+gauss – uses a custom slower \(O(n^3)\) Gauss elimination implemented in Sage
+
+-
+all – compute using all algorithms and verify that the results are the same
+
+-
+**kwds – these are all ignored
+
+OUTPUT: if self is known to be echelonized (the information is cached), nothing is done; else, self is put in reduced row echelon form and
+
+-
+the fact that self is now in echelon form is cached so future calls to echelonize return immediately
+
+-
+the rank of self is computed and cached
+
+-
+the pivot columns (a.k.a. column rank profile) of self are computed and cached
+
+-
+only if using algorithm linbox_noefd: the pivot rows of self before echelonization (a.k.a. its row rank profile) are computed and cached
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(7)), Integer(10), Integer(20))
+>>> E = A.echelon_form()
+>>> A.row_space() == E.row_space()
+True
+>>> all(r[r.nonzero_positions()[Integer(0)]] == Integer(1) for r in E.rows() if r)
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(13)), Integer(10), Integer(10))
+>>> while A.rank() != Integer(10):
+...     A = random_matrix(GF(Integer(13)), Integer(10), Integer(10))
+>>> MS = parent(A)
+>>> B = A.augment(MS(Integer(1)))
+>>> B.echelonize()
+>>> A.rank()
+10
+>>> C = B.submatrix(Integer(0),Integer(10),Integer(10),Integer(10))
+>>> ~A == C
+True
+
+>>> B = A.augment(MS(Integer(1)))
+>>> B.echelonize(algorithm='linbox')
+>>> A.rank()
+10
+>>> C = B.submatrix(Integer(0),Integer(10),Integer(10),Integer(10))
+>>> ~A == C
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(Integers(Integer(10)), Integer(10), Integer(20))
+>>> A.echelon_form()
+Traceback (most recent call last):
+...
+NotImplementedError: Echelon form not implemented over 'Ring of integers modulo 10'.
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(16007)), Integer(10), Integer(20))
+>>> E = A.echelon_form()
+>>> A.row_space() == E.row_space()
+True
+>>> all(r[r.nonzero_positions()[Integer(0)]] == Integer(1) for r in E.rows() if r)
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(Integers(Integer(10000)), Integer(10), Integer(20))
+>>> A.echelon_form()
+Traceback (most recent call last):
+...
+NotImplementedError: Echelon form not implemented over 'Ring of integers modulo 10000'.
+
+Parallel computation:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(65521)),Integer(100),Integer(200))
+>>> Parallelism().set('linbox', nproc=Integer(2))
+>>> E = A.echelon_form()
+>>> Parallelism().set('linbox', nproc=Integer(1)) # switch off parallelization
+>>> F = A.echelon_form()
+>>> E==F
+True
+
+hessenbergize()
+Transform self in place to its Hessenberg form.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(17)), Integer(10), Integer(10), density=RealNumber('0.1'))
+>>> B = copy(A)
+>>> A.hessenbergize()
+>>> all(A[i,j] == Integer(0) for j in range(Integer(10)) for i in range(j+Integer(2), Integer(10)))
+True
+>>> A.charpoly() == B.charpoly()
+True
+
+lift()
+Return the lift of this matrix to the integers.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(7)),Integer(2),Integer(3),(ellipsis_range(Integer(1),Ellipsis,Integer(6))))
+>>> A.lift()
+[1 2 3]
+[4 5 6]
+>>> A.lift().parent()
+Full MatrixSpace of 2 by 3 dense matrices over Integer Ring
+
+>>> A = matrix(GF(Integer(16007)),Integer(2),Integer(3),(ellipsis_range(Integer(1),Ellipsis,Integer(6))))
+>>> A.lift()
+[1 2 3]
+[4 5 6]
+>>> A.lift().parent()
+Full MatrixSpace of 2 by 3 dense matrices over Integer Ring
+
+Subdivisions are preserved when lifting:
+
+Python
+>>> from sage.all import *
+>>> A.subdivide([], [Integer(1),Integer(1)]); A
+[1||2 3]
+[4||5 6]
+>>> A.lift()
+[1||2 3]
+[4||5 6]
+
+matrix_from_columns(columns)
+Return the matrix constructed from self using columns with indices in the columns list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = MatrixSpace(Integers(Integer(8)),Integer(3),Integer(3))
+>>> A = M(range(Integer(9))); A
+[0 1 2]
+[3 4 5]
+[6 7 0]
+>>> A.matrix_from_columns([Integer(2),Integer(1)])
+[2 1]
+[5 4]
+[0 7]
+
+matrix_from_rows(rows)
+Return the matrix constructed from self using rows with indices in the rows list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = MatrixSpace(Integers(Integer(8)),Integer(3),Integer(3))
+>>> A = M(range(Integer(9))); A
+[0 1 2]
+[3 4 5]
+[6 7 0]
+>>> A.matrix_from_rows([Integer(2),Integer(1)])
+[6 7 0]
+[3 4 5]
+
+matrix_from_rows_and_columns(rows, columns)
+Return the matrix constructed from self from the given rows and columns.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = MatrixSpace(Integers(Integer(8)),Integer(3),Integer(3))
+>>> A = M(range(Integer(9))); A
+[0 1 2]
+[3 4 5]
+[6 7 0]
+>>> A.matrix_from_rows_and_columns([Integer(1)], [Integer(0),Integer(2)])
+[3 5]
+>>> A.matrix_from_rows_and_columns([Integer(1),Integer(2)], [Integer(1),Integer(2)])
+[4 5]
+[7 0]
+
+Note that row and column indices can be reordered or repeated:
+
+Python
+>>> from sage.all import *
+>>> A.matrix_from_rows_and_columns([Integer(2),Integer(1)], [Integer(2),Integer(1)])
+[0 7]
+[5 4]
+
+For example here we take from row 1 columns 2 then 0 twice, and do this 3 times:
+
+Python
+>>> from sage.all import *
+>>> A.matrix_from_rows_and_columns([Integer(1),Integer(1),Integer(1)],[Integer(2),Integer(0),Integer(0)])
+[5 3 3]
+[5 3 3]
+[5 3 3]
+
+AUTHORS:
+
+-
+Jaap Spies (2006-02-18)
+
+-
+Didier Deshommes: some Pyrex speedups implemented
+
+minpoly(var='x', algorithm='linbox', proof=None)
+Return the minimal polynomial of self.
+
+INPUT:
+
+-
+var – a variable name
+
+-
+algorithm – generic or linbox (default: linbox)
+
+-
+proof – (default: True) whether to provably return the true minimal polynomial; if False, we only guarantee to return a divisor of the minimal polynomial. There are also certainly cases where the computed results is frequently not exactly equal to the minimal polynomial (but is instead merely a divisor of it).
+
+Warning
+
+If proof=True, minpoly is insanely slow compared to proof=False. This matters since proof=True is the default, unless you first type proof.linear_algebra(False).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(17)), Integer(10), Integer(10))
+>>> B = copy(A)
+>>> min_p = A.minimal_polynomial(proof=True)
+>>> min_p(A) == Integer(0)
+True
+>>> B == A
+True
+
+>>> char_p = A.characteristic_polynomial()
+>>> min_p.divides(char_p)
+True
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(1214471)), Integer(10), Integer(10))                                # needs sage.rings.finite_rings
+>>> B = copy(A)
+>>> min_p = A.minimal_polynomial(proof=True)
+>>> min_p(A) == Integer(0)
+True
+>>> B == A
+True
+
+>>> char_p = A.characteristic_polynomial()
+>>> min_p.divides(char_p)
+True
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(3))['x']; (x,) = R._first_ngens(1)
+>>> A = matrix(GF(Integer(3)),Integer(2),[Integer(0),Integer(0),Integer(1),Integer(2)])
+>>> A.minpoly()
+x^2 + x
+
+>>> A.minpoly(proof=False) in [x, x+Integer(1), x**Integer(2)+x]
+True
+
+pivot_rows()
+Return the row pivot positions for this matrix, which form the topmost subset of the rows that span the row space and are linearly independent. This coincides with the position of the first nonzero entry in each column of the reduced column echelon form of self, and is also known as the row rank profile of self. The returned tuple is ordered increasingly.
+
+If this has already been computed and cached, this returns the cached value. Otherwise, this computes an echelon form (using algorithm linbox_noefd), and deduces the pivot row positions to be cached and returned. In the latter case, this also caches other attributes at the same time: the reduced row echelon form of self and the rank of self, as well as its pivot indices (also known as column rank profile).
+
+OUTPUT: a tuple of \(r\) integers where \(r\) is the rank of self
+
+See also
+
+The method Matrix_modn_dense_template.pivots() computes the column pivot positions, also known as column rank profile.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(3)), [[Integer(1),Integer(0),Integer(1),Integer(0)],[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> A
+[1 0 1 0]
+[1 0 0 0]
+[1 0 0 0]
+[0 1 0 0]
+>>> A.pivot_rows() == (Integer(0), Integer(1), Integer(3))
+True
+
+>>> A = matrix(GF(Integer(65537)), Integer(3), Integer(5),
+...            [  Integer(223), Integer(13996), Integer(39034), Integer(14660), Integer(12016),
+...               Integer(669), Integer(41988), Integer(51565), Integer(43980), Integer(36048),
+...             Integer(21130), Integer(21387), Integer(40500),  Integer(3899),  Integer(9308)])
+>>> A[Integer(1),:] == Integer(3) * A[Integer(0),:]
+True
+>>> A.pivot_rows() == (Integer(0), Integer(2))
+True
+>>> A = matrix(GF(Integer(7)), Integer(5), Integer(3), [Integer(2), Integer(4), Integer(5),
+...                          Integer(2), Integer(4), Integer(2),
+...                          Integer(4), Integer(1), Integer(5),
+...                          Integer(1), Integer(4), Integer(6),
+...                          Integer(4), Integer(6), Integer(6)])
+>>> A[Integer(0),:] == Integer(2) * A[Integer(1),:] + Integer(3) * A[Integer(2),:]
+True
+>>> A.pivot_rows() == (Integer(0), Integer(1), Integer(3))
+True
+
+pivots()
+Return the column pivot positions for this matrix, which form the leftmost subset of the columns that span the column space and are linearly independent. This coincides with the position of the first nonzero entry in each row of the reduced row echelon form of self, and is also known as the column rank profile of self. The returned tuple is ordered increasingly.
+
+If this has already been computed and cached, this returns the cached value. Otherwise, this computes an echelon form (using algorithm linbox_noefd), and deduces the pivot positions to be cached and returned. In the latter case, this also caches other attributes at the same time: the reduced row echelon form of self and the rank of self, as well as its row pivot positions (also known as row rank profile).
+
+OUTPUT: a tuple of \(r\) integers where \(r\) is the rank of self
+
+See also
+
+The method Matrix_modn_dense_template.pivot_rows() computes the row pivot positions, also known as row rank profile.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(7)), Integer(2), Integer(2), range(Integer(4)))
+>>> A.pivots()
+(0, 1)
+
+>>> A = matrix(GF(Integer(3)), [[Integer(1),Integer(1),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(0),Integer(1)],[Integer(1),Integer(0),Integer(0),Integer(0)]])
+>>> A
+[1 1 1 0]
+[0 0 0 1]
+[1 0 0 0]
+>>> A.pivots() == (Integer(0), Integer(1), Integer(3))
+True
+
+>>> A = matrix(GF(Integer(65537)), Integer(5), Integer(3),
+...            [  Integer(223),   Integer(669), Integer(21130),
+...             Integer(13996), Integer(41988), Integer(21387),
+...             Integer(39034), Integer(51565), Integer(40500),
+...             Integer(14660), Integer(43980),  Integer(3899),
+...             Integer(12016), Integer(36048),  Integer(9308)])
+>>> A[:,Integer(1)] == Integer(3) * A[:,Integer(0)]
+True
+>>> A.pivots() == (Integer(0), Integer(2))
+True
+>>> A = matrix(GF(Integer(7)), Integer(3), Integer(5), [Integer(2), Integer(2), Integer(4), Integer(1), Integer(4),
+...                          Integer(4), Integer(4), Integer(1), Integer(4), Integer(6),
+...                          Integer(5), Integer(2), Integer(5), Integer(6), Integer(6)])
+>>> A[:,Integer(0)] == Integer(2) * A[:,Integer(1)] + Integer(3) * A[:,Integer(2)]
+True
+>>> A.pivots() == (Integer(0), Integer(1), Integer(3))
+True
+
+randomize(density=1, nonzero=False)
+Randomize density proportion of the entries of this matrix, leaving the rest unchanged.
+
+INPUT:
+
+-
+density – integer; proportion (roughly) to be considered for changes
+
+-
+nonzero – boolean (default: False); whether the new entries are forced to be nonzero
+
+OUTPUT: none, the matrix is modified in-space
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = matrix(GF(Integer(5)), Integer(5), Integer(5), Integer(0))
+>>> total_count = Integer(0)
+>>> from collections import defaultdict
+>>> dic = defaultdict(Integer)
+>>> def add_samples(density):
+...     global dic, total_count
+...     for _ in range(Integer(100)):
+...         A = Matrix(GF(Integer(5)), Integer(5), Integer(5), Integer(0))
+...         A.randomize(density)
+...         for a in A.list():
+...             dic[a] += Integer(1)
+...             total_count += RealNumber('1.0')
+
+>>> add_samples(RealNumber('1.0'))
+>>> while not all(abs(dic[a]/total_count - Integer(1)/Integer(5)) < RealNumber('0.01') for a in dic):
+...     add_samples(RealNumber('1.0'))
+
+>>> def add_sample(density):
+...     global density_sum, total_count
+...     total_count += RealNumber('1.0')
+...     density_sum += random_matrix(GF(Integer(5)), Integer(1000), Integer(1000), density=density).density()
+
+>>> density_sum = RealNumber('0.0')
+>>> total_count = RealNumber('0.0')
+>>> add_sample(RealNumber('0.5'))
+>>> expected_density = RealNumber('1.0') - (Integer(999)/Integer(1000))**Integer(500)
+>>> expected_density
+0.3936...
+>>> while abs(density_sum/total_count - expected_density) > RealNumber('0.001'):
+...     add_sample(RealNumber('0.5'))
+
+The matrix is updated instead of overwritten:
+
+Python
+>>> from sage.all import *
+>>> def add_sample(density):
+...     global density_sum, total_count
+...     total_count += RealNumber('1.0')
+...     A = random_matrix(GF(Integer(5)), Integer(1000), Integer(1000), density=density)
+...     A.randomize(density=density, nonzero=True)
+...     density_sum += A.density()
+
+>>> density_sum = RealNumber('0.0')
+>>> total_count = RealNumber('0.0')
+>>> add_sample(RealNumber('0.5'))
+>>> expected_density = RealNumber('1.0') - (Integer(999)/Integer(1000))**Integer(1000)
+>>> expected_density
+0.6323...
+>>> while abs(density_sum/total_count - expected_density) > RealNumber('0.001'):
+...     add_sample(RealNumber('0.5'))
+
+>>> density_sum = RealNumber('0.0')
+>>> total_count = RealNumber('0.0')
+>>> add_sample(RealNumber('0.1'))
+>>> expected_density = RealNumber('1.0') - (Integer(999)/Integer(1000))**Integer(200)
+>>> expected_density
+0.1813...
+>>> while abs(density_sum/total_count - expected_density) > RealNumber('0.001'):
+...     add_sample(RealNumber('0.1'))
+
+rank()
+Return the rank of this matrix.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(GF(Integer(3)), Integer(100), Integer(100))
+>>> B = copy(A)
+>>> _ = A.rank()
+>>> B == A
+True
+
+>>> A = random_matrix(GF(Integer(3)), Integer(100), Integer(100), density=RealNumber('0.01'))
+>>> A.transpose().rank() == A.rank()
+True
+
+>>> A = matrix(GF(Integer(3)), Integer(100), Integer(100))
+>>> A.rank()
+0
+
+Rank is not implemented over the integers modulo a composite yet.:
+
+Python
+>>> from sage.all import *
+>>> M = matrix(Integers(Integer(4)), Integer(2), [Integer(2),Integer(2),Integer(2),Integer(2)])
+>>> M.rank()
+Traceback (most recent call last):
+...
+NotImplementedError: Echelon form not implemented over 'Ring of integers modulo 4'.
+
+Python
+>>> from sage.all import *
+>>> while True:
+...     A = random_matrix(GF(Integer(16007)), Integer(100), Integer(100))
+...     if A.rank() == Integer(100):
+...         break
+>>> B = copy(A)
+>>> A.rank()
+100
+>>> B == A
+True
+>>> MS = A.parent()
+>>> MS(Integer(1)) == ~A*A
+True
+
+right_kernel_matrix(algorithm='linbox', basis='echelon')
+Return a matrix whose rows form a basis for the right kernel of self.
+
+If the base ring is the ring of integers modulo a composite, the keyword arguments are ignored and the computation is delegated to Matrix_dense.right_kernel_matrix().
+
+INPUT:
+
+-
+algorithm – (default: 'linbox') a parameter that is passed on to self.echelon_form, if computation of an echelon form is required; see that routine for allowable values
+
+-
+basis – (default: 'echelon') a keyword that describes the format of the basis returned, allowable values are:
+
+-
+'echelon': the basis matrix is in echelon form
+
+-
+'pivot': the basis matrix is such that the submatrix obtained
+by taking the columns that in self contain no pivots, is the identity matrix
+
+-
+'computed': no work is done to transform the basis; in
+the current implementation the result is the negative of that returned by 'pivot'
+
+OUTPUT:
+
+A matrix X whose rows are a basis for the right kernel of self. This means that self*X.transpose() is a zero matrix.
+
+The result is not cached, but the routine benefits when self is known to be in echelon form already.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = matrix(GF(Integer(5)),Integer(6),Integer(6),range(Integer(36)))
+>>> M.right_kernel_matrix(basis='computed')
+[4 2 4 0 0 0]
+[3 3 0 4 0 0]
+[2 4 0 0 4 0]
+[1 0 0 0 0 4]
+>>> M.right_kernel_matrix(basis='pivot')
+[1 3 1 0 0 0]
+[2 2 0 1 0 0]
+[3 1 0 0 1 0]
+[4 0 0 0 0 1]
+>>> M.right_kernel_matrix()
+[1 0 0 0 0 4]
+[0 1 0 0 1 3]
+[0 0 1 0 2 2]
+[0 0 0 1 3 1]
+>>> M * M.right_kernel_matrix().transpose()
+[0 0 0 0]
+[0 0 0 0]
+[0 0 0 0]
+[0 0 0 0]
+[0 0 0 0]
+[0 0 0 0]
+
+submatrix(row=0, col=0, nrows=-1, ncols=-1)
+Return the matrix constructed from self using the specified range of rows and columns.
+
+INPUT:
+
+-
+row, col – index of the starting row and column; indices start at zero
+
+-
+nrows, ncols – (optional) number of rows and columns to take; if not provided, take all rows below and all columns to the right of the starting entry
+
+See also
+
+The functions matrix_from_rows(), matrix_from_columns(), and matrix_from_rows_and_columns() allow one to select arbitrary subsets of rows and/or columns.
+
+EXAMPLES:
+
+Take the \(3 \times 3\) submatrix starting from entry \((1,1)\) in a \(4 \times 4\) matrix:
+
+Python
+>>> from sage.all import *
+>>> m = matrix(GF(Integer(17)),Integer(4), (ellipsis_range(Integer(1),Ellipsis,Integer(16))))
+>>> m.submatrix(Integer(1), Integer(1))
+[ 6  7  8]
+[10 11 12]
+[14 15 16]
+
+Same thing, except take only two rows:
+
+Python
+>>> from sage.all import *
+>>> m.submatrix(Integer(1), Integer(1), Integer(2))
+[ 6  7  8]
+[10 11 12]
+
+And now take only one column:
+
+Python
+>>> from sage.all import *
+>>> m.submatrix(Integer(1), Integer(1), Integer(2), Integer(1))
+[ 6]
+[10]
+
+You can take zero rows or columns if you want:
+
+Python
+>>> from sage.all import *
+>>> m.submatrix(Integer(0), Integer(0), Integer(0))
+[]
+>>> parent(m.submatrix(Integer(0), Integer(0), Integer(0)))
+Full MatrixSpace of 0 by 4 dense matrices over Finite Field of size 17
+
+transpose()
+Return the transpose of self, without changing self.
+
+EXAMPLES:
+
+We create a matrix, compute its transpose, and note that the original matrix is not changed.
+
+Python
+>>> from sage.all import *
+>>> M = MatrixSpace(GF(Integer(41)),  Integer(2))
+>>> A = M([Integer(1),Integer(2),Integer(3),Integer(4)])
+>>> B = A.transpose()
+>>> B
+[1 3]
+[2 4]
+>>> A
+[1 2]
+[3 4]
+
+.T is a convenient shortcut for the transpose:
+
+Python
+>>> from sage.all import *
+>>> A.T
+[1 3]
+[2 4]
+
+Python
+>>> from sage.all import *
+>>> A.subdivide(None, Integer(1)); A
+[1|2]
+[3|4]
+>>> A.transpose()
+[1 3]
+[---]
+[2 4]

@@ -1,0 +1,402 @@
+Coordinate calculus methods
+
+The class CalculusMethod governs the calculus methods (symbolic and numerical) used for coordinate computations on manifolds.
+
+AUTHORS:
+
+-
+Marco Mancini (2017): initial version
+
+-
+Eric Gourgoulhon (2019): add set_simplify_function() and various accessors
+
+class sage.manifolds.calculus_method.CalculusMethod(current=None, base_field_type='real')
+Bases: SageObject
+
+Control of calculus backends used on coordinate charts of manifolds.
+
+This class stores the possible calculus methods and permits to switch between them, as well as to change the simplifying functions associated with them. For the moment, only two calculus backends are implemented:
+
+-
+Sage’s symbolic engine (Pynac + Maxima), implemented via the Symbolic Ring SR
+
+-
+SymPy engine, denoted sympy hereafter
+
+INPUT:
+
+-
+current – (default: None) string defining the calculus method that will be considered as the active one, until it is changed by set(); must be one of
+
+-
+'SR': Sage’s default symbolic engine (Symbolic Ring)
+
+-
+'sympy': SymPy
+
+-
+None: the default calculus method ('SR')
+
+-
+base_field_type – (default: 'real') base field type of the manifold (cf. base_field_type())
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod()
+
+In the display, the currently active method is pointed out with a star:
+
+Python
+>>> from sage.all import *
+>>> cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+
+It can be changed with set():
+
+Python
+>>> from sage.all import *
+>>> cm.set('sympy')
+>>> cm
+Available calculus methods (* = current):
+ - SR (default)
+ - sympy (*)
+
+while reset() brings back to the default:
+
+Python
+>>> from sage.all import *
+>>> cm.reset()
+>>> cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+
+See simplify_function() for the default simplification algorithms associated with each calculus method and set_simplify_function() for introducing a new simplification algorithm.
+
+current()
+Return the active calculus method as a string.
+
+OUTPUT:
+
+String defining the calculus method; one of
+
+-
+'SR' – Sage’s default symbolic engine (Symbolic Ring)
+
+-
+'sympy' – SymPy
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod(); cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+>>> cm.current()
+'SR'
+>>> cm.set('sympy')
+>>> cm.current()
+'sympy'
+
+is_trivial_zero(expression, method=None)
+Check if an expression is trivially equal to zero without any simplification.
+
+INPUT:
+
+-
+expression – expression
+
+-
+method – (default: None) string defining the calculus method to use; if None the current calculus method of self is used
+
+OUTPUT: True is expression is trivially zero, False elsewhere
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod(base_field_type='real')
+>>> f = sin(x) - sin(x)
+>>> cm.is_trivial_zero(f)
+True
+>>> cm.is_trivial_zero(f._sympy_(), method='sympy')
+True
+
+Python
+>>> from sage.all import *
+>>> f = sin(x)**Integer(2) + cos(x)**Integer(2) - Integer(1)
+>>> cm.is_trivial_zero(f)
+False
+>>> cm.is_trivial_zero(f._sympy_(), method='sympy')
+False
+
+reset()
+Set the current calculus method to the default one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod(base_field_type='complex')
+>>> cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+>>> cm.set('sympy')
+>>> cm
+Available calculus methods (* = current):
+ - SR (default)
+ - sympy (*)
+>>> cm.reset()
+>>> cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+
+set(method)
+Set the currently active calculus method.
+
+-
+method – string defining the calculus method
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod(base_field_type='complex')
+>>> cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+>>> cm.set('sympy')
+>>> cm
+Available calculus methods (* = current):
+ - SR (default)
+ - sympy (*)
+>>> cm.set('lala')
+Traceback (most recent call last):
+...
+NotImplementedError: method lala not implemented
+
+set_simplify_function(simplifying_func, method=None)
+Set the simplifying function associated to a given calculus method.
+
+INPUT:
+
+-
+simplifying_func – either the string 'default' for restoring the default simplifying function or a function f of a single argument expr such that f(expr) returns an object of the same type as expr (hopefully the simplified version of expr), this type being
+
+-
+Expression if method = 'SR'
+
+-
+a SymPy type if method = 'sympy'
+
+-
+method – (default: None) string defining the calculus method for which simplifying_func is provided; must be one of
+
+-
+'SR': Sage’s default symbolic engine (Symbolic Ring)
+
+-
+'sympy': SymPy
+
+-
+None: the currently active calculus method of self is assumed
+
+EXAMPLES:
+
+On a real manifold, the default simplifying function is simplify_chain_real() when the calculus method is SR:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod(base_field_type='real'); cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+>>> cm.simplify_function() is sage.manifolds.utilities.simplify_chain_real
+True
+
+Let us change it to simplify():
+
+Python
+>>> from sage.all import *
+>>> cm.set_simplify_function(simplify)
+>>> cm.simplify_function() is simplify
+True
+
+Since SR is the current calculus method, the above is equivalent to:
+
+Python
+>>> from sage.all import *
+>>> cm.set_simplify_function(simplify, method='SR')
+>>> cm.simplify_function(method='SR') is simplify
+True
+
+We revert to the default simplifying function by:
+
+Python
+>>> from sage.all import *
+>>> cm.set_simplify_function('default')
+
+Then we are back to:
+
+Python
+>>> from sage.all import *
+>>> cm.simplify_function() is sage.manifolds.utilities.simplify_chain_real
+True
+
+simplify(expression, method=None)
+Apply the simplifying function associated with a given calculus method to a symbolic expression.
+
+INPUT:
+
+-
+expression – symbolic expression to simplify
+
+-
+method – (default: None) string defining the calculus method to use; must be one of
+
+-
+'SR': Sage’s default symbolic engine (Symbolic Ring)
+
+-
+'sympy': SymPy
+
+-
+None: the current calculus method of self is used
+
+OUTPUT: the simplified version of expression
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(2), 'M', structure='topological')
+>>> X = M.chart(names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> f = x**Integer(2) + sin(x)**Integer(2) + cos(x)**Integer(2)
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod(base_field_type='real')
+>>> cm.simplify(f)
+x^2 + 1
+
+Using a weaker simplifying function, like simplify(), does not succeed in this case:
+
+Python
+>>> from sage.all import *
+>>> cm.set_simplify_function(simplify)
+>>> cm.simplify(f)
+x^2 + cos(x)^2 + sin(x)^2
+
+Back to the default simplifying function (simplify_chain_real() in the present case):
+
+Python
+>>> from sage.all import *
+>>> cm.set_simplify_function('default')
+>>> cm.simplify(f)
+x^2 + 1
+
+A SR expression, such as f, cannot be simplified when the current calculus method is sympy:
+
+Python
+>>> from sage.all import *
+>>> cm.set('sympy')
+>>> cm.simplify(f)
+Traceback (most recent call last):
+...
+AttributeError: 'sage.symbolic.expression.Expression' object has no attribute 'combsimp'...
+
+In the present case, one should either transform f to a SymPy object:
+
+Python
+>>> from sage.all import *
+>>> cm.simplify(f._sympy_())
+x**2 + 1
+
+or force the calculus method to be 'SR':
+
+Python
+>>> from sage.all import *
+>>> cm.simplify(f, method='SR')
+x^2 + 1
+
+simplify_function(method=None)
+Return the simplifying function associated to a given calculus method.
+
+The simplifying function is that used in all computations involved with the calculus method.
+
+INPUT:
+
+-
+method – (default: None) string defining the calculus method for which simplifying_func is provided; must be one of
+
+-
+'SR': Sage’s default symbolic engine (Symbolic Ring)
+
+-
+'sympy': SymPy
+
+-
+None: the currently active calculus method of self is assumed
+
+OUTPUT: the simplifying function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.manifolds.calculus_method import CalculusMethod
+>>> cm = CalculusMethod()
+>>> cm
+Available calculus methods (* = current):
+ - SR (default) (*)
+ - sympy
+>>> cm.simplify_function()  # random (memory address)
+<function simplify_chain_real at 0x7f958d5b6758>
+
+The output stands for the function simplify_chain_real():
+
+Python
+>>> from sage.all import *
+>>> cm.simplify_function() is sage.manifolds.utilities.simplify_chain_real
+True
+
+Since SR is the default calculus method, we have:
+
+Python
+>>> from sage.all import *
+>>> cm.simplify_function() is cm.simplify_function(method='SR')
+True
+
+The simplifying function associated with sympy is simplify_chain_real_sympy():
+
+Python
+>>> from sage.all import *
+>>> cm.simplify_function(method='sympy')  # random (memory address)
+<function simplify_chain_real_sympy at 0x7f0b35a578c0>
+>>> cm.simplify_function(method='sympy') is sage.manifolds.utilities.simplify_chain_real_sympy
+True
+
+On complex manifolds, the simplifying functions are simplify_chain_generic() and simplify_chain_generic_sympy() for respectively SR and sympy:
+
+Python
+>>> from sage.all import *
+>>> cmc = CalculusMethod(base_field_type='complex')
+>>> cmc.simplify_function(method='SR') is sage.manifolds.utilities.simplify_chain_generic
+True
+>>> cmc.simplify_function(method='sympy') is sage.manifolds.utilities.simplify_chain_generic_sympy
+True
+
+Note that the simplifying functions can be customized via set_simplify_function().

@@ -1,0 +1,888 @@
+GLPK Backend for access to GLPK graph functions
+
+AUTHORS:
+
+-
+Christian Kuper (2012-11): Initial implementation
+
+Methods index
+
+Graph creation and modification operations:
+
+add_vertex()
+
+Add an isolated vertex to the graph.
+
+add_vertices()
+
+Add vertices from an iterable container of vertices.
+
+set_vertex_demand()
+
+Set the vertex parameters.
+
+set_vertices_demand()
+
+Set the parameters of selected vertices.
+
+get_vertex()
+
+Return a specific vertex as a dictionary Object.
+
+get_vertices()
+
+Return a dictionary of the dictionaries associated to each vertex.
+
+vertices()
+
+Return a list of all vertices.
+
+delete_vertex()
+
+Remove a vertex from the graph.
+
+delete_vertices()
+
+Remove vertices from the graph.
+
+add_edge()
+
+Add an edge between vertices u and v.
+
+add_edges()
+
+Add edges to the graph.
+
+get_edge()
+
+Return an edge connecting two vertices.
+
+edges()
+
+Return a list of all edges in the graph.
+
+delete_edge()
+
+Delete an edge from the graph.
+
+delete_edges()
+
+Delete edges from the graph.
+
+Graph writing operations:
+
+write_graph()
+
+Write the graph to a plain text file.
+
+write_ccdata()
+
+Write the graph to a text file in DIMACS format.
+
+write_mincost()
+
+Write the mincost flow problem data to a text file in DIMACS format.
+
+write_maxflow()
+
+Write the maximum flow problem data to a text file in DIMACS format.
+
+Network optimization operations:
+
+mincost_okalg()
+
+Find solution to the mincost problem with the out-of-kilter algorithm.
+
+maxflow_ffalg()
+
+Find solution to the maxflow problem with Ford-Fulkerson algorithm.
+
+cpp()
+
+Solve the critical path problem of a project network.
+
+Classes and methods
+
+class sage.numerical.backends.glpk_graph_backend.GLPKGraphBackend
+Bases: object
+
+GLPK Backend for access to GLPK graph functions.
+
+The constructor can either be called without arguments (which results in an empty graph) or with arguments to read graph data from a file.
+
+INPUT:
+
+-
+data – a filename or a Graph object
+
+-
+format – when data is a filename, specifies the format of the data read from a file. The format parameter is a string and can take values as described in the table below.
+
+Format parameters:
+
+plain
+
+Read data from a plain text file containing the following information:
+
+nv na
+i[1] j[1]
+i[2] j[2]
+…
+i[na] j[na]
+where:
+
+-
+nv is the number of vertices (nodes);
+
+-
+na is the number of arcs;
+
+-
+i[k], k = 1, … , na, is the index of tail vertex of arc k;
+
+-
+j[k], k = 1, … , na, is the index of head vertex of arc k.
+
+dimacs
+
+Read data from a plain ASCII text file in DIMACS format. A description of the DIMACS format can be found at http://dimacs.rutgers.edu/Challenges/.
+
+mincost
+
+Reads the mincost flow problem data from a text file in DIMACS format
+
+maxflow
+
+Reads the maximum flow problem data from a text file in DIMACS format
+
+Note
+
+When data is a Graph, the following restrictions are applied.
+
+-
+vertices – the value of the demand of each vertex (see set_vertex_demand()) is obtained from the numerical value associated with the key “rhs” if it is a dictionary.
+
+-
+edges – The edge values used in the algorithms are read from the edges labels (and left undefined if the edge labels are equal to None). To be defined, the labels must be dictionary objects with keys “low”, “cap” and “cost”. See get_edge() for details.
+
+EXAMPLES:
+
+The following example creates an empty graph:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+
+The following example creates an empty graph, adds some data, saves the data to a file and loads it:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> gbe.add_vertices([None, None])
+['0', '1']
+>>> a = gbe.add_edge('0', '1')
+>>> import tempfile
+>>> with tempfile.NamedTemporaryFile() as f:
+...     _ = gbe.write_graph(f.name)
+...     gbe1 = GLPKGraphBackend(f.name, "plain")
+Writing graph to ...
+4 lines were written
+Reading graph from ...
+Graph has 2 vertices and 1 edge
+3 lines were read
+
+The following example imports a Sage Graph and then uses it to solve a maxflow problem:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> g = graphs.PappusGraph()
+>>> for ed in g.edges(sort=False):
+...     g.set_edge_label(ed[Integer(0)], ed[Integer(1)], {"cap":Integer(1)})
+>>> gbe = GLPKGraphBackend(g)
+>>> gbe.maxflow_ffalg('1', '2')
+3.0
+
+add_edge(u, v, params=None)
+Add an edge between vertices u and v.
+
+Allows adding an edge and optionally providing parameters used by the algorithms. If a vertex does not exist it is created.
+
+INPUT:
+
+-
+u – the name (as string) of the tail vertex
+
+-
+v – the name (as string) of the head vertex
+
+-
+params – an optional dictionary containing the edge parameters used for the algorithms. The following keys are used:
+
+-
+low – the minimum flow through the edge
+
+-
+cap – the maximum capacity of the edge
+
+-
+cost – the cost of transporting one unit through the edge
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> gbe.add_edge("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(5)})
+>>> gbe.vertices()
+['A', 'B']
+>>> for ed in gbe.edges():
+...     print((ed[Integer(0)], ed[Integer(1)], ed[Integer(2)]['cap'], ed[Integer(2)]['cost'], ed[Integer(2)]['low']))
+('A', 'B', 10.0, 5.0, 0.0)
+>>> gbe.add_edge("B", "C", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":'5'})
+Traceback (most recent call last):
+...
+TypeError: Invalid edge parameter.
+
+add_edges(edges)
+Add edges to the graph.
+
+INPUT:
+
+-
+edges – an iterable container of pairs of the form (u,v), where u is name (as string) of the tail vertex and v is the name (as string) of the head vertex or an iterable container of triples of the form (u,v,params) where params is a dictionary as described in add_edge.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> edges = [("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(5)})]
+>>> edges.append(("B", "C"))
+>>> gbe.add_edges(edges)
+>>> for ed in gbe.edges():
+...     print((ed[Integer(0)], ed[Integer(1)], ed[Integer(2)]['cap'], ed[Integer(2)]['cost'], ed[Integer(2)]['low']))
+('A', 'B', 10.0, 5.0, 0.0)
+('B', 'C', 0.0, 0.0, 0.0)
+>>> edges = [("C", "D", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(5)})]
+>>> edges.append(("C", "E", Integer(5)))
+>>> gbe.add_edges(edges)
+Traceback (most recent call last):
+...
+TypeError: Argument 'params' has incorrect type ...
+>>> for ed in gbe.edges():
+...     print((ed[Integer(0)], ed[Integer(1)], ed[Integer(2)]['cap'], ed[Integer(2)]['cost'], ed[Integer(2)]['low']))
+('A', 'B', 10.0, 5.0, 0.0)
+('B', 'C', 0.0, 0.0, 0.0)
+('C', 'D', 10.0, 5.0, 0.0)
+
+add_vertex(name=None)
+Add an isolated vertex to the graph.
+
+If the vertex already exists, nothing is done.
+
+INPUT:
+
+-
+name – string of max 255 chars length. If no name is specified, then the vertex will be represented by the string representation of the ID of the vertex or - if this already exists - a string representation of the least integer not already representing a vertex.
+
+OUTPUT:
+
+If no name is passed as an argument, the new vertex name is returned. None otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> gbe.add_vertex()
+'0'
+>>> gbe.add_vertex("2")
+>>> gbe.add_vertex()
+'1'
+
+add_vertices(vertices)
+Add vertices from an iterable container of vertices.
+
+Vertices that already exist in the graph will not be added again.
+
+INPUT:
+
+-
+vertices – iterator of vertex labels (string); a label can be None
+
+OUTPUT:
+
+Generated names of new vertices if there is at least one None value present in vertices. None otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> vertices = [None for i in range(Integer(3))]
+>>> gbe.add_vertices(vertices)
+['0', '1', '2']
+>>> gbe.add_vertices(['A', 'B', None])
+['5']
+>>> gbe.add_vertices(['A', 'B', 'C'])
+>>> gbe.vertices()
+['0', '1', '2', 'A', 'B', '5', 'C']
+
+cpp()
+Solve the critical path problem of a project network.
+
+OUTPUT: the length of the critical path of the network
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> gbe.add_vertices([None for i in range(Integer(3))])
+['0', '1', '2']
+>>> gbe.set_vertex_demand('0', Integer(3))
+>>> gbe.set_vertex_demand('1', Integer(1))
+>>> gbe.set_vertex_demand('2', Integer(4))
+>>> a = gbe.add_edge('0', '2')
+>>> a = gbe.add_edge('1', '2')
+>>> gbe.cpp()
+7.0
+>>> v = gbe.get_vertex('1')
+>>> Integer(1), v["rhs"], v["es"], v["ls"] # abs tol 1e-6
+(1, 1.0, 0.0, 2.0)
+
+delete_edge(u, v, params=None)
+Delete an edge from the graph.
+
+If an edge does not exist it is ignored.
+
+INPUT:
+
+-
+u – the name (as string) of the tail vertex of the edge
+
+-
+v – the name (as string) of the tail vertex of the edge
+
+-
+params – an optional dictionary containing the edge parameters (see add_edge()). If this parameter is not provided, all edges connecting u and v are deleted. Otherwise only edges with matching parameters are deleted.
+
+See also
+
+delete_edges()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> edges = [("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(5)})]
+>>> edges.append(("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('15.0'), "cost":Integer(10)}))
+>>> edges.append(("B", "C", {"low":RealNumber('0.0'), "cap":RealNumber('20.0'), "cost":Integer(1)}))
+>>> edges.append(("B", "C", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(20)}))
+>>> gbe.add_edges(edges)
+>>> gbe.delete_edge("A", "B")
+>>> gbe.delete_edge("B", "C", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(20)})
+>>> gbe.edges()[Integer(0)][Integer(0)], gbe.edges()[Integer(0)][Integer(1)], gbe.edges()[Integer(0)][Integer(2)]['cost']
+('B', 'C', 1.0)
+
+delete_edges(edges)
+Delete edges from the graph.
+
+Non existing edges are ignored.
+
+INPUT:
+
+-
+edges – an iterable container of edges
+
+See also
+
+delete_edge()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> edges = [("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(5)})]
+>>> edges.append(("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('15.0'), "cost":Integer(10)}))
+>>> edges.append(("B", "C", {"low":RealNumber('0.0'), "cap":RealNumber('20.0'), "cost":Integer(1)}))
+>>> edges.append(("B", "C", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(20)}))
+>>> gbe.add_edges(edges)
+>>> gbe.delete_edges(edges[Integer(1):])
+>>> len(gbe.edges())
+1
+>>> gbe.edges()[Integer(0)][Integer(0)], gbe.edges()[Integer(0)][Integer(1)], gbe.edges()[Integer(0)][Integer(2)]['cap']
+('A', 'B', 10.0)
+
+delete_vertex(vert)
+Removes a vertex from the graph.
+
+Trying to delete a non existing vertex will raise an exception.
+
+INPUT:
+
+-
+vert – the name (as string) of the vertex to delete
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> verts = ["A", "D"]
+>>> gbe.add_vertices(verts)
+>>> gbe.delete_vertex("A")
+>>> gbe.vertices()
+['D']
+>>> gbe.delete_vertex("A")
+Traceback (most recent call last):
+...
+RuntimeError: Vertex A does not exist.
+
+delete_vertices(verts)
+Removes vertices from the graph.
+
+Trying to delete a non existing vertex will raise an exception.
+
+INPUT:
+
+-
+verts – iterable container containing names (as string) of the vertices to delete
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> verts = ["A", "B", "C", "D"]
+>>> gbe.add_vertices(verts)
+>>> v_d = ["A", "B"]
+>>> gbe.delete_vertices(v_d)
+>>> gbe.vertices()
+['C', 'D']
+>>> gbe.delete_vertices(["C", "A"])
+Traceback (most recent call last):
+...
+RuntimeError: Vertex A does not exist.
+>>> gbe.vertices()
+['C', 'D']
+
+edges()
+Return a list of all edges in the graph.
+
+OUTPUT: a list of triples representing the edges of the graph
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> edges = [("A", "B", {"low":RealNumber('0.0'), "cap":RealNumber('10.0'), "cost":Integer(5)})]
+>>> edges.append(("B", "C"))
+>>> gbe.add_edges(edges)
+>>> for ed in gbe.edges():
+...     print((ed[Integer(0)], ed[Integer(1)], ed[Integer(2)]['cost']))
+('A', 'B', 5.0)
+('B', 'C', 0.0)
+
+get_edge(u, v)
+Return an edge connecting two vertices.
+
+Note
+
+If multiple edges connect the two vertices only the first edge found is returned.
+
+INPUT:
+
+-
+u – name (as string) of the tail vertex
+
+-
+v – name (as string) of the head vertex
+
+OUTPUT:
+
+A triple describing if edge was found or None if not. The third value of the triple is a dictionary containing the following edge parameters:
+
+-
+low – the minimum flow through the edge
+
+-
+cap – the maximum capacity of the edge
+
+-
+cost – the cost of transporting one unit through the edge
+
+-
+x – the actual flow through the edge after solving
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> edges = [("A", "B"), ("A", "C"), ("B", "C")]
+>>> gbe.add_edges(edges)
+>>> ed = gbe.get_edge("A", "B")
+>>> ed[Integer(0)], ed[Integer(1)], ed[Integer(2)]['x']
+('A', 'B', 0.0)
+>>> gbe.get_edge("A", "F") is None
+True
+
+get_vertex(vertex)
+Return a specific vertex as a dictionary Object.
+
+INPUT:
+
+-
+vertex – the vertex label as string
+
+OUTPUT:
+
+The vertex as a dictionary object or None if the vertex does not exist. The dictionary contains the values used or created by the different algorithms. The values associated with the keys following keys contain:
+
+-
+“rhs” – The supply / demand value the vertex (mincost alg)
+
+-
+“pi” – The node potential (mincost alg)
+
+-
+“cut” – The cut flag of the vertex (maxflow alg)
+
+-
+“es” – The earliest start of task (cpp alg)
+
+-
+“ls” – The latest start of task (cpp alg)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> verts = ["A", "B", "C", "D"]
+>>> gbe.add_vertices(verts)
+>>> sorted(gbe.get_vertex("A").items())
+[('cut', 0), ('es', 0.0), ('ls', 0.0), ('pi', 0.0), ('rhs', 0.0)]
+>>> gbe.get_vertex("F") is None
+True
+
+get_vertices(verts)
+Return a dictionary of the dictionaries associated to each vertex.
+
+INPUT:
+
+-
+verts – iterable container of vertices
+
+OUTPUT:
+
+A list of pairs (vertex,properties) where properties is a dictionary containing the numerical values associated with a vertex. For more information, see the documentation of GLPKGraphBackend.get_vertex().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> verts = ['A', 'B']
+>>> gbe.add_vertices(verts)
+>>> sorted(gbe.get_vertices(verts)['B'].items())
+[('cut', 0), ('es', 0.0), ('ls', 0.0), ('pi', 0.0), ('rhs', 0.0)]
+>>> gbe.get_vertices(["C", "D"])
+{}
+
+maxflow_ffalg(u=None, v=None)
+Finds solution to the maxflow problem with Ford-Fulkerson algorithm.
+
+INPUT:
+
+-
+u – name (as string) of the tail vertex; default is None
+
+-
+v – name (as string) of the head vertex; default is None
+
+If u or v are None, the currently stored values for the head or tail vertex are used. This behavior is useful when reading maxflow data from a file. When calling this function with values for u and v, the head and tail vertex are stored for later use.
+
+OUTPUT: the solution to the maxflow problem, i.e. the maximum flow
+
+Note
+
+-
+If the source or sink vertex does not exist, an IndexError is raised.
+
+-
+If the source and sink are identical, a ValueError is raised.
+
+-
+This method raises MIPSolverException exceptions when the solution cannot be computed for any reason (none exists, or the LP solver was not able to find it, etc…)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> v = gbe.add_vertices([None for i in range(Integer(5))])
+>>> edges = ((Integer(0), Integer(1), Integer(2)), (Integer(0), Integer(2), Integer(3)), (Integer(1), Integer(2), Integer(3)), (Integer(1), Integer(3), Integer(4)),
+...         (Integer(3), Integer(4), Integer(1)), (Integer(2), Integer(4), Integer(2)))
+>>> for a in edges:
+...     edge = gbe.add_edge(str(a[Integer(0)]), str(a[Integer(1)]), {"cap":a[Integer(2)]})
+>>> gbe.maxflow_ffalg('0', '4')
+3.0
+>>> gbe.maxflow_ffalg()
+3.0
+>>> gbe.maxflow_ffalg('0', '8')
+Traceback (most recent call last):
+...
+IndexError: Source or sink vertex does not exist
+
+mincost_okalg()
+Finds solution to the mincost problem with the out-of-kilter algorithm.
+
+The out-of-kilter algorithm requires all problem data to be integer valued.
+
+OUTPUT:
+
+The solution to the mincost problem, i.e. the total cost, if operation was successful.
+
+Note
+
+This method raises MIPSolverException exceptions when the solution cannot be computed for any reason (none exists, or the LP solver was not able to find it, etc…)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> vertices = (Integer(35), Integer(50), Integer(40), -Integer(45), -Integer(20), -Integer(30), -Integer(30))
+>>> vs = gbe.add_vertices([None for i in range(len(vertices))])
+>>> v_dict = {}
+>>> for i, v in enumerate(vs):
+...     v_dict[v] = vertices[i]
+>>> gbe.set_vertices_demand(list(v_dict.items()))
+>>> cost = ((Integer(8), Integer(6), Integer(10), Integer(9)), (Integer(9), Integer(12), Integer(13), Integer(7)), (Integer(14), Integer(9), Integer(16), Integer(5)))
+
+>>> for i in range(len(cost)):
+...     for j in range(len(cost[Integer(0)])):
+...         gbe.add_edge(str(i), str(j + len(cost)), {"cost":cost[i][j], "cap":Integer(100)})
+>>> gbe.mincost_okalg()
+1020.0
+>>> for ed in gbe.edges():
+...     print("{} -> {} {}".format(ed[Integer(0)], ed[Integer(1)], ed[Integer(2)]["x"]))
+0 -> 6 0.0
+0 -> 5 25.0
+0 -> 4 10.0
+0 -> 3 0.0
+1 -> 6 0.0
+1 -> 5 5.0
+1 -> 4 0.0
+1 -> 3 45.0
+2 -> 6 30.0
+2 -> 5 0.0
+2 -> 4 10.0
+2 -> 3 0.0
+
+set_vertex_demand(vertex, demand)
+Set the demand of the vertex in a mincost flow algorithm.
+
+INPUT:
+
+-
+vertex – name of the vertex
+
+-
+demand – the numerical value representing demand of the vertex in a mincost flow algorithm (it could be for instance \(-1\) to represent a sink, or \(1\) to represent a source and \(0\) for a neutral vertex). This can either be an int or float value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> vertices = [None for i in range(Integer(3))]
+>>> gbe.add_vertices(vertices)
+['0', '1', '2']
+>>> gbe.set_vertex_demand('0', Integer(2))
+>>> gbe.get_vertex('0')['rhs']
+2.0
+>>> gbe.set_vertex_demand('3', Integer(2))
+Traceback (most recent call last):
+...
+KeyError: 'Vertex 3 does not exist.'
+
+set_vertices_demand(pairs)
+Set the parameters of selected vertices.
+
+INPUT:
+
+-
+pairs – list of pairs (vertex,demand) associating a demand to each vertex. For more information, see the documentation of set_vertex_demand().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> vertices = [None for i in range(Integer(3))]
+>>> gbe.add_vertices(vertices)
+['0', '1', '2']
+>>> gbe.set_vertices_demand([('0', Integer(2)), ('1', Integer(3)), ('3', Integer(4))])
+>>> sorted(gbe.get_vertex('1').items())
+[('cut', 0), ('es', 0.0), ('ls', 0.0), ('pi', 0.0), ('rhs', 3.0)]
+
+vertices()
+Return the list of all vertices.
+
+Note
+
+Changing elements of the list will not change anything in the the graph.
+
+Note
+
+If a vertex in the graph does not have a name / label it will appear as None in the resulting list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> verts = ["A", "B", "C"]
+>>> gbe.add_vertices(verts)
+>>> a = gbe.vertices(); a
+['A', 'B', 'C']
+>>> a.pop(Integer(0))
+'A'
+>>> gbe.vertices()
+['A', 'B', 'C']
+
+write_ccdata(fname)
+Writes the graph to a text file in DIMACS format.
+
+Writes the data to plain ASCII text file in DIMACS format. A description of the DIMACS format can be found at http://dimacs.rutgers.edu/Challenges/.
+
+INPUT:
+
+-
+fname – full name of the file
+
+OUTPUT: zero if the operations was successful otherwise nonzero
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> a = gbe.add_edge("0", "1")
+>>> import tempfile
+>>> with tempfile.NamedTemporaryFile() as f:
+...     gbe.write_ccdata(f.name)
+Writing graph to ...
+6 lines were written
+0
+
+write_graph(fname)
+Writes the graph to a plain text file
+
+INPUT:
+
+-
+fname – full name of the file
+
+OUTPUT: zero if the operations was successful otherwise nonzero
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> a = gbe.add_edge("0", "1")
+>>> import tempfile
+>>> with tempfile.NamedTemporaryFile() as f:
+...     gbe.write_graph(f.name)
+Writing graph to ...
+4 lines were written
+0
+
+write_maxflow(fname)
+Writes the maximum flow problem data to a text file in DIMACS format.
+
+INPUT:
+
+-
+fname – full name of file
+
+OUTPUT:
+
+Zero if successful, otherwise nonzero
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> import tempfile
+>>> with tempfile.NamedTemporaryFile() as f:
+...     gbe.write_maxflow(f.name)
+Traceback (most recent call last):
+...
+OSError: Cannot write empty graph
+>>> gbe.add_vertices([None for i in range(Integer(2))])
+['0', '1']
+>>> a = gbe.add_edge('0', '1')
+>>> gbe.maxflow_ffalg('0', '1')
+0.0
+>>> with tempfile.NamedTemporaryFile() as f:
+...     gbe.write_maxflow(f.name)
+Writing maximum flow problem data to ...
+6 lines were written
+0
+
+write_mincost(fname)
+Writes the mincost flow problem data to a text file in DIMACS format
+
+INPUT:
+
+-
+fname – full name of file
+
+OUTPUT: zero if successful, otherwise nonzero
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.glpk_graph_backend import GLPKGraphBackend
+>>> gbe = GLPKGraphBackend()
+>>> a = gbe.add_edge("0", "1")
+>>> import tempfile
+>>> with tempfile.NamedTemporaryFile() as f:
+...     gbe.write_mincost(f.name)
+Writing min-cost flow problem data to ...
+4 lines were written
+0

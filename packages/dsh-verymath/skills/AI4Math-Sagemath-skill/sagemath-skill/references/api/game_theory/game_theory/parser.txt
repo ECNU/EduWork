@@ -1,0 +1,14 @@
+Parser For gambit And lrs Nash Equilibria
+
+class sage.game_theory.parser.Parser(raw_string)
+Bases: object
+
+A class for parsing the outputs of different algorithms called in other software packages.
+
+Two parsers are included, one for the 'lrs' algorithm and another for the 'LCP' algorithm.
+
+format_gambit(gambit_game)
+Parses the output of gambit so as to return vectors corresponding to equilibria obtained using the LCP algorithm.
+
+format_lrs()
+Parses the output of lrs so as to return vectors corresponding to equilibria.

@@ -1,0 +1,102 @@
+ipykernel: IPython Kernel for Jupyter
+
+Description
+
+This package provides the IPython kernel for Jupyter.
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+appnope: Disable App Nap on macOS >= 10.9
+
+-
+comm: Jupyter Python Comm implementation, for usage in ipykernel, xeus-python etc.
+
+-
+debugpy: Implementation of the Debug Adapter Protocol for Python
+
+-
+hatchling: Modern, extensible Python build backend
+
+-
+ipython: Interactive computing environment with an enhanced interactive Python shell
+
+-
+jupyter_client: Jupyter protocol implementation and client libraries
+
+-
+jupyter_core: Jupyter core package
+
+-
+matplotlib_inline: Inline Matplotlib backend for Jupyter
+
+-
+nest_asyncio: Patch asyncio to allow nested event loops
+
+-
+packaging: Core utilities for Python packages
+
+-
+psutil: Cross-platform lib for process and system monitoring in Python.
+
+-
+pyzmq: Python bindings for the zeromq networking library
+
+-
+tornado: Python web framework and asynchronous networking library
+
+-
+traitlets: Traitlets Python configuration system
+
+Version Information
+
+package-version.txt:
+
+7.2.0
+
+version_requirements.txt:
+
+ipykernel >=5.2.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-ipykernel
+
+conda-forge
+$ conda install ipykernel
+
+Debian/Ubuntu
+$ sudo apt-get install python3-ipykernel
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-ipykernel
+
+FreeBSD
+$ sudo pkg install devel/py-ipykernel
+
+Gentoo Linux
+$ sudo emerge dev-python/ipykernel
+
+MacPorts
+$ sudo port install py-ipykernel
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-ipykernel
+
+Void Linux
+$ sudo xbps-install python3-ipython_ipykernel
+
+See https://repology.org/project/python:ipykernel/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

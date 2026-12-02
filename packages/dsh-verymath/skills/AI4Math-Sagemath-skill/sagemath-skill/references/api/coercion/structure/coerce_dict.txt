@@ -1,0 +1,323 @@
+Containers for storing coercion data
+
+This module provides TripleDict and MonoDict. These are structures similar to WeakKeyDictionary in Python’s weakref module, and are optimized for lookup speed. The keys for TripleDict consist of triples (k1,k2,k3) and are looked up by identity rather than equality. The keys are stored by weakrefs if possible. If any one of the components k1, k2, k3 gets garbage collected, then the entry is removed from the TripleDict.
+
+Key components that do not allow for weakrefs are stored via a normal refcounted reference. That means that any entry stored using a triple (k1,k2,k3) so that none of the k1,k2,k3 allows a weak reference behaves as an entry in a normal dictionary: Its existence in TripleDict prevents it from being garbage collected.
+
+That container currently is used to store coercion and conversion maps between two parents (Issue #715) and to store homsets of pairs of objects of a category (Issue #11521). In both cases, it is essential that the parent structures remain garbage collectable, it is essential that the data access is faster than with a usual WeakKeyDictionary, and we enforce the “unique parent condition” in Sage (parent structures should be identical if they are equal).
+
+MonoDict behaves similarly, but it takes a single item as a key. It is used for caching the parents which allow a coercion map into a fixed other parent (Issue #12313).
+
+By Issue #14159, MonoDict and TripleDict can be optionally used with weak references on the values.
+
+Note that this kind of dictionary is also used for caching actions and coerce maps. In previous versions of Sage, the cache was by strong references and resulted in a memory leak in the following example. However, this leak was fixed by Issue #715, using weak references:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat sage.modules sage.rings.finite_rings
+>>> K = GF(Integer(2)**Integer(55), names=('t',)); (t,) = K._first_ngens(1)
+>>> for i in range(Integer(20)):
+...     a = K.random_element()
+...     E = EllipticCurve(j=a)
+...     P = E.random_point()
+...     Q = Integer(2)*P
+>>> L = [Partitions(n) for n in range(Integer(200))]  # purge strong cache in CachedRepresentation
+>>> import gc
+>>> n = gc.collect()
+>>> from sage.schemes.elliptic_curves.ell_finite_field import EllipticCurve_finite_field
+>>> LE = [x for x in gc.get_objects() if isinstance(x, EllipticCurve_finite_field)]
+>>> len(LE)
+1
+
+class sage.structure.coerce_dict.MonoDict
+Bases: object
+
+This is a hashtable specifically designed for (read) speed in the coercion model.
+
+It differs from a python WeakKeyDictionary in the following important ways:
+
+-
+Comparison is done using the ‘is’ rather than ‘==’ operator.
+
+-
+Only weak references to the keys are stored if at all possible. Keys that do not allow for weak references are stored with a normal refcounted reference.
+
+-
+The callback of the weak references is safe against recursion, see below.
+
+There are special cdef set/get methods for faster access. It is bare-bones in the sense that not all dictionary methods are implemented.
+
+IMPLEMENTATION:
+
+It is implemented as a hash table with open addressing, similar to python’s dict.
+
+INPUT:
+
+-
+data – (optional) iterable defining initial data, as dict or iterable of (key, value) pairs
+
+-
+weak_values – boolean (default: False); if it is True, weak references to the values in this dictionary will be used, when possible
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import MonoDict
+>>> L = MonoDict()
+>>> a = 'a'; b = 'ab'; c = '-15'
+>>> L[a] = Integer(1)
+>>> L[b] = Integer(2)
+>>> L[c] = Integer(3)
+
+The key is expected to be a unique object. Hence, the item stored for c cannot be obtained by providing another equal string:
+
+Python
+>>> from sage.all import *
+>>> L[a]
+1
+>>> L[b]
+2
+>>> L[c]
+3
+>>> L['-15']
+Traceback (most recent call last):
+...
+KeyError: '-15'
+
+Not all features of Python dictionaries are available, but iteration over the dictionary items is possible:
+
+Python
+>>> from sage.all import *
+>>> sorted(L.items())
+[('-15', 3), ('a', 1), ('ab', 2)]
+>>> del L[c]
+>>> sorted(L.items())
+[('a', 1), ('ab', 2)]
+>>> len(L)
+2
+>>> for i in range(Integer(1000)):
+...     L[i] = i
+>>> len(L)
+1002
+>>> L['a']
+1
+>>> L['c']
+Traceback (most recent call last):
+...
+KeyError: 'c'
+
+Note that MW also accepts values that do not allow for weak references:
+
+copy()
+Return a copy of this MonoDict as Python dict.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import MonoDict
+>>> L = MonoDict()
+>>> L[Integer(1)] = Integer(42)
+>>> L.copy()
+{1: 42}
+
+items()
+Iterate over the (key,value) pairs of this MonoDict.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import MonoDict
+>>> L = MonoDict()
+>>> L[Integer(1)] = None
+>>> L[Integer(2)] = True
+>>> L.items()
+<...generator object at ...>
+>>> sorted(L.items())
+[(1, None), (2, True)]
+
+class sage.structure.coerce_dict.MonoDictEraser
+Bases: object
+
+Erase items from a MonoDict when a weak reference becomes invalid.
+
+This is of internal use only. Instances of this class will be passed as a callback function when creating a weak reference.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import MonoDict
+>>> class A: pass
+>>> a = A()
+>>> M = MonoDict()
+>>> M[a] = Integer(1)
+>>> len(M)
+1
+>>> del a
+>>> import gc
+>>> n = gc.collect()
+>>> len(M)    # indirect doctest
+0
+
+AUTHOR:
+
+-
+Simon King (2012-01)
+
+-
+Nils Bruin (2013-11)
+
+class sage.structure.coerce_dict.ObjectWrapper
+Bases: object
+
+A simple fast wrapper around a Python object. This is like a 1-element tuple except that it does not keep a reference to the wrapped object.
+
+class sage.structure.coerce_dict.TripleDict
+Bases: object
+
+This is a hashtable specifically designed for (read) speed in the coercion model.
+
+It differs from a python dict in the following important ways:
+
+-
+All keys must be sequence of exactly three elements. All sequence types (tuple, list, etc.) map to the same item.
+
+-
+Any of the three key components that support weak-refs are stored via a weakref. If any of these components gets garbage collected then the entire entry is removed. In that sense, this structure behaves like a nested WeakKeyDictionary.
+
+-
+Comparison is done using the ‘is’ rather than ‘==’ operator.
+
+There are special cdef set/get methods for faster access. It is bare-bones in the sense that not all dictionary methods are implemented.
+
+INPUT:
+
+-
+data – (optional) iterable defining initial data, as dict or iterable of (key, value) pairs
+
+-
+weak_values – boolean (default: False); if it is True, weak references to the values in this dictionary will be used, when possible
+
+IMPLEMENTATION:
+
+It is implemented as a hash table with open addressing, similar to python’s dict.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import TripleDict
+>>> L = TripleDict()
+>>> a = 'a'; b = 'b'; c = 'c'
+>>> L[a,b,c] = Integer(1)
+>>> L[a,b,c]
+1
+>>> L[c,b,a] = -Integer(1)
+>>> sorted(L.items())
+[(('a', 'b', 'c'), 1), (('c', 'b', 'a'), -1)]
+>>> del L[a,b,c]
+>>> list(L.items())
+[(('c', 'b', 'a'), -1)]
+>>> len(L)
+1
+>>> for i in range(Integer(1000)):
+...     L[i,i,i] = i
+>>> len(L)
+1001
+>>> L = TripleDict(L)
+>>> L[c,b,a]
+-1
+>>> L[a,b,c]
+Traceback (most recent call last):
+...
+KeyError: ('a', 'b', 'c')
+>>> L[a]
+Traceback (most recent call last):
+...
+KeyError: 'a'
+>>> L[a] = Integer(1)
+Traceback (most recent call last):
+...
+KeyError: 'a'
+
+AUTHORS:
+
+-
+Robert Bradshaw, 2007-08
+
+-
+Simon King, 2012-01
+
+-
+Nils Bruin, 2012-08
+
+-
+Simon King, 2013-02
+
+-
+Nils Bruin, 2013-11
+
+copy()
+Return a copy of this TripleDict as Python dict.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import TripleDict
+>>> L = TripleDict()
+>>> L[Integer(1),Integer(2),Integer(3)] = Integer(42)
+>>> L.copy()
+{(1, 2, 3): 42}
+
+items()
+Iterate over the (key,value) pairs of this TripleDict.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import TripleDict
+>>> L = TripleDict()
+>>> L[Integer(1),Integer(2),Integer(3)] = None
+>>> L.items()
+<...generator object at ...>
+>>> list(L.items())
+[((1, 2, 3), None)]
+
+class sage.structure.coerce_dict.TripleDictEraser
+Bases: object
+
+Erases items from a TripleDict when a weak reference becomes invalid.
+
+This is of internal use only. Instances of this class will be passed as a callback function when creating a weak reference.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.coerce_dict import TripleDict
+>>> class A: pass
+>>> a = A()
+>>> T = TripleDict()
+>>> T[a,ZZ,None] = Integer(1)
+>>> T[ZZ,a,Integer(1)] = Integer(2)
+>>> T[a,a,ZZ] = Integer(3)
+>>> len(T)
+3
+>>> del a
+>>> import gc
+>>> n = gc.collect()
+>>> len(T) # indirect doctest
+0
+
+AUTHOR:
+
+-
+Simon King (2012-01)
+
+-
+Nils Bruin (2013-11)

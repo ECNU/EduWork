@@ -1,0 +1,51 @@
+gast: Python AST that abstracts the underlying Python version
+
+Description
+
+Python AST that abstracts the underlying Python version
+
+License
+
+BSD 3-Clause
+
+Upstream Contact
+
+https://pypi.org/project/gast/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+0.7.0
+
+version_requirements.txt:
+
+gast
+
+Equivalent System Packages
+
+conda-forge
+$ conda install gast
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-gast
+
+Gentoo Linux
+$ sudo emerge dev-python/gast
+
+Void Linux
+$ sudo xbps-install python3-gast
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

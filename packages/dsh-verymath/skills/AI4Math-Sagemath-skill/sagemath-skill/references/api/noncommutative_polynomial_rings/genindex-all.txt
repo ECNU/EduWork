@@ -1,0 +1,277 @@
+Index
+
+A | B | C | D | E | F | G | H | I | L | M | N | O | P | Q | R | S | T | U | V
+
+A
+
+- algebra_generators() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- an_element() (sage.rings.polynomial.ore_function_element.OreFunctionBaseringInjection method)
+- (sage.rings.polynomial.ore_polynomial_element.OrePolynomialBaseringInjection method)
+
+B
+
+- base_ring() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- bound() (sage.rings.polynomial.skew_polynomial_finite_order.SkewPolynomial_finite_order_dense method)
+
+C
+
+- center() (sage.rings.polynomial.ore_function_field.OreFunctionField_with_large_center method)
+- (sage.rings.polynomial.skew_polynomial_ring.SkewPolynomialRing_finite_order method)
+- change_var() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- change_variable_name() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- characteristic() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- coefficient() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- coefficients() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- conjugate() (sage.rings.polynomial.skew_polynomial_element.SkewPolynomial_generic_dense method)
+- constant_coefficient() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- ConstantOreFunctionSection (class in sage.rings.polynomial.ore_function_element)
+- ConstantOrePolynomialSection (class in sage.rings.polynomial.ore_polynomial_element)
+- count_factorizations() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- count_irreducible_divisors() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- create_key_and_extra_args() (sage.rings.polynomial.plural.G_AlgFactory method)
+- create_object() (sage.rings.polynomial.plural.G_AlgFactory method)
+
+D
+
+- degree() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- degrees() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- dict() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+
+E
+
+- Element (sage.rings.polynomial.ore_function_field.OreFunctionField attribute)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing attribute)
+- exponents() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- ExteriorAlgebra() (in module sage.rings.polynomial.plural)
+- ExteriorAlgebra_plural (class in sage.rings.polynomial.plural)
+
+F
+
+- factor() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- factorizations() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- fraction_field() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- free_algebra() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+
+G
+
+- G_AlgFactory (class in sage.rings.polynomial.plural)
+- gen() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- gens() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- gens_dict() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+
+H
+
+- hamming_weight() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- hilbert_shift() (sage.rings.polynomial.ore_function_element.OreFunction method)
+- (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+
+I
+
+- ideal() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- is_central() (sage.rings.polynomial.skew_polynomial_finite_order.SkewPolynomial_finite_order_dense method)
+- is_constant() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- is_exact() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- is_field() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- is_finite() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- is_homogeneous() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- is_irreducible() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- is_left_divisible_by() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_monic() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_monomial() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- is_nilpotent() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_one() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_right_divisible_by() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_sparse() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- is_term() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_unit() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- is_zero() (sage.rings.polynomial.ore_function_element.OreFunction method)
+- (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+
+L
+
+- lagrange_polynomial() (sage.rings.polynomial.skew_polynomial_ring.SkewPolynomialRing method)
+- lc() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- leading_coefficient() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_denominator() (sage.rings.polynomial.ore_function_element.OreFunction method)
+- left_divides() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_gcd() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_irreducible_divisor() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- left_irreducible_divisors() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- left_lcm() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_mod() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_monic() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_numerator() (sage.rings.polynomial.ore_function_element.OreFunction method)
+- left_power_mod() (sage.rings.polynomial.skew_polynomial_element.SkewPolynomial_generic_dense method)
+- left_quo_rem() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_xgcd() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- left_xlcm() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- list() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- lm() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- lt() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+
+M
+
+- minimal_vanishing_polynomial() (sage.rings.polynomial.skew_polynomial_ring.SkewPolynomialRing method)
+-  module
+- sage.rings.polynomial.ore_function_element
+- sage.rings.polynomial.ore_function_field
+- sage.rings.polynomial.ore_polynomial_element
+- sage.rings.polynomial.ore_polynomial_ring
+- sage.rings.polynomial.plural
+- sage.rings.polynomial.skew_polynomial_element
+- sage.rings.polynomial.skew_polynomial_finite_field
+- sage.rings.polynomial.skew_polynomial_finite_order
+- sage.rings.polynomial.skew_polynomial_ring
+- monomial_all_divisors() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- monomial_coefficient() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- monomial_coefficients() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- monomial_divides() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- monomial_lcm() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- monomial_pairwise_prime() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- monomial_quotient() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- monomial_reduce() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- monomials() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- multi_point_evaluation() (sage.rings.polynomial.skew_polynomial_element.SkewPolynomial_generic_dense method)
+
+N
+
+- NCPolynomial_plural (class in sage.rings.polynomial.plural)
+- NCPolynomialRing_plural (class in sage.rings.polynomial.plural)
+- new_CRing() (in module sage.rings.polynomial.plural)
+- new_NRing() (in module sage.rings.polynomial.plural)
+- new_Ring() (in module sage.rings.polynomial.plural)
+- ngens() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- number_of_terms() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+
+O
+
+- operator_eval() (sage.rings.polynomial.skew_polynomial_element.SkewPolynomial_generic_dense method)
+- optimal_bound() (sage.rings.polynomial.skew_polynomial_finite_order.SkewPolynomial_finite_order_dense method)
+- OreFunction (class in sage.rings.polynomial.ore_function_element)
+- OreFunction_with_large_center (class in sage.rings.polynomial.ore_function_element)
+- OreFunctionBaseringInjection (class in sage.rings.polynomial.ore_function_element)
+- OreFunctionCenterInjection (class in sage.rings.polynomial.ore_function_field)
+- OreFunctionField (class in sage.rings.polynomial.ore_function_field)
+- OreFunctionField_with_large_center (class in sage.rings.polynomial.ore_function_field)
+- OrePolynomial (class in sage.rings.polynomial.ore_polynomial_element)
+- OrePolynomial_generic_dense (class in sage.rings.polynomial.ore_polynomial_element)
+- OrePolynomialBaseringInjection (class in sage.rings.polynomial.ore_polynomial_element)
+- OrePolynomialRing (class in sage.rings.polynomial.ore_polynomial_ring)
+
+P
+
+- padded_list() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- parameter() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- prec() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+
+Q
+
+- quotient_module() (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+
+R
+
+- random_element() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- random_irreducible() (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- reduce() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- reduced_charpoly() (sage.rings.polynomial.skew_polynomial_finite_order.SkewPolynomial_finite_order_dense method)
+- reduced_norm() (sage.rings.polynomial.ore_function_element.OreFunction_with_large_center method)
+- (sage.rings.polynomial.skew_polynomial_finite_order.SkewPolynomial_finite_order_dense method)
+- reduced_trace() (sage.rings.polynomial.ore_function_element.OreFunction_with_large_center method)
+- (sage.rings.polynomial.skew_polynomial_finite_order.SkewPolynomial_finite_order_dense method)
+- relations() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- right_denominator() (sage.rings.polynomial.ore_function_element.OreFunction method)
+- right_divides() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_gcd() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_irreducible_divisor() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- right_irreducible_divisors() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+- right_lcm() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_mod() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_monic() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_numerator() (sage.rings.polynomial.ore_function_element.OreFunction method)
+- right_power_mod() (sage.rings.polynomial.skew_polynomial_element.SkewPolynomial_generic_dense method)
+- right_quo_rem() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_xgcd() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- right_xlcm() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+
+S
+
+-  sage.rings.polynomial.ore_function_element
+- module
+-  sage.rings.polynomial.ore_function_field
+- module
+-  sage.rings.polynomial.ore_polynomial_element
+- module
+-  sage.rings.polynomial.ore_polynomial_ring
+- module
+-  sage.rings.polynomial.plural
+- module
+-  sage.rings.polynomial.skew_polynomial_element
+- module
+-  sage.rings.polynomial.skew_polynomial_finite_field
+- module
+-  sage.rings.polynomial.skew_polynomial_finite_order
+- module
+-  sage.rings.polynomial.skew_polynomial_ring
+- module
+- SCA() (in module sage.rings.polynomial.plural)
+- section() (sage.rings.polynomial.ore_function_element.OreFunctionBaseringInjection method)
+- (sage.rings.polynomial.ore_function_field.OreFunctionCenterInjection method)
+- (sage.rings.polynomial.ore_polynomial_element.OrePolynomialBaseringInjection method)
+- (sage.rings.polynomial.skew_polynomial_ring.SkewPolynomialCenterInjection method)
+- SectionOreFunctionCenterInjection (class in sage.rings.polynomial.ore_function_field)
+- SectionSkewPolynomialCenterInjection (class in sage.rings.polynomial.skew_polynomial_ring)
+- shift() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+- SkewPolynomial_finite_field_dense (class in sage.rings.polynomial.skew_polynomial_finite_field)
+- SkewPolynomial_finite_order_dense (class in sage.rings.polynomial.skew_polynomial_finite_order)
+- SkewPolynomial_generic_dense (class in sage.rings.polynomial.skew_polynomial_element)
+- SkewPolynomialCenterInjection (class in sage.rings.polynomial.skew_polynomial_ring)
+- SkewPolynomialRing (class in sage.rings.polynomial.skew_polynomial_ring)
+- SkewPolynomialRing_finite_field (class in sage.rings.polynomial.skew_polynomial_ring)
+- SkewPolynomialRing_finite_order (class in sage.rings.polynomial.skew_polynomial_ring)
+- square() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)
+
+T
+
+- term_order() (sage.rings.polynomial.plural.NCPolynomialRing_plural method)
+- total_degree() (sage.rings.polynomial.plural.NCPolynomial_plural method)
+- truncate() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- twisting_derivation() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- twisting_morphism() (sage.rings.polynomial.ore_function_field.OreFunctionField method)
+- (sage.rings.polynomial.ore_polynomial_ring.OrePolynomialRing method)
+- type() (sage.rings.polynomial.skew_polynomial_finite_field.SkewPolynomial_finite_field_dense method)
+
+U
+
+- unpickle_NCPolynomial_plural() (in module sage.rings.polynomial.plural)
+
+V
+
+- valuation() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial_generic_dense method)
+- variable_name() (sage.rings.polynomial.ore_polynomial_element.OrePolynomial method)

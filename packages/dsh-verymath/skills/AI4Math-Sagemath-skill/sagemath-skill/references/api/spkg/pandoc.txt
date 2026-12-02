@@ -1,0 +1,54 @@
+pandoc: A document converter
+
+Description
+
+This dummy package represents the document converter pandoc.
+
+We do not have an SPKG for it. The purpose of this dummy package is to associate system package lists with it.
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+Equivalent System Packages
+
+Alpine
+$ apk add pandoc
+
+Arch Linux
+$ sudo pacman -S pandoc
+
+conda-forge
+$ conda install pandoc
+
+Debian/Ubuntu
+$ sudo apt-get install pandoc
+
+Fedora/Redhat/CentOS
+$ sudo dnf install pandoc
+
+FreeBSD
+$ sudo pkg install textproc/hs-pandoc
+
+Gentoo Linux
+$ sudo emerge app-text/pandoc
+
+Homebrew
+$ brew install pandoc
+
+MacPorts
+$ sudo port install pandoc
+
+openSUSE
+$ sudo zypper install pandoc
+
+Void Linux
+$ sudo xbps-install pandoc
+
+See https://repology.org/project/pandoc/versions
+
+If the system package is installed, ./configure will check if it can be used.

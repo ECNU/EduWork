@@ -1,0 +1,195 @@
+Root system data for type C
+
+class sage.combinat.root_system.type_C.AmbientSpace(root_system, base_ring, index_set=None)
+Bases: AmbientSpace
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> e = RootSystem(['C',Integer(2)]).ambient_space(); e
+Ambient space of the Root system of type ['C', 2]
+
+One cannot construct the ambient lattice because the fundamental coweights have rational coefficients:
+
+Python
+>>> from sage.all import *
+>>> e.smallest_base_ring()
+Rational Field
+
+>>> RootSystem(['B',Integer(2)]).ambient_space().fundamental_weights()
+Finite family {1: (1, 0), 2: (1/2, 1/2)}
+
+dimension()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> e = RootSystem(['C',Integer(3)]).ambient_space()
+>>> e.dimension()
+3
+
+fundamental_weight(i)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['C',Integer(3)]).ambient_space().fundamental_weights()
+Finite family {1: (1, 0, 0), 2: (1, 1, 0), 3: (1, 1, 1)}
+
+negative_roots()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['C',Integer(3)]).ambient_space().negative_roots()
+[(-1, 1, 0),
+ (-1, 0, 1),
+ (0, -1, 1),
+ (-1, -1, 0),
+ (-1, 0, -1),
+ (0, -1, -1),
+ (-2, 0, 0),
+ (0, -2, 0),
+ (0, 0, -2)]
+
+positive_roots()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['C',Integer(3)]).ambient_space().positive_roots()
+[(1, 1, 0),
+ (1, 0, 1),
+ (0, 1, 1),
+ (1, -1, 0),
+ (1, 0, -1),
+ (0, 1, -1),
+ (2, 0, 0),
+ (0, 2, 0),
+ (0, 0, 2)]
+
+root(i, j, p1, p2)
+Note that indexing starts at 0.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> e = RootSystem(['C',Integer(3)]).ambient_space()
+>>> e.root(Integer(0), Integer(1), Integer(1), Integer(1))
+(-1, -1, 0)
+
+simple_root(i)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RootSystem(['C',Integer(3)]).ambient_space().simple_roots()
+Finite family {1: (1, -1, 0), 2: (0, 1, -1), 3: (0, 0, 2)}
+
+class sage.combinat.root_system.type_C.CartanType(n)
+Bases: CartanType_standard_finite, CartanType_simple, CartanType_crystallographic
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ct = CartanType(['C',Integer(4)])
+>>> ct
+['C', 4]
+>>> ct._repr_(compact = True)
+'C4'
+
+>>> ct.is_irreducible()
+True
+>>> ct.is_finite()
+True
+>>> ct.is_crystallographic()
+True
+>>> ct.is_simply_laced()
+False
+>>> ct.affine()
+['C', 4, 1]
+>>> ct.dual()
+['B', 4]
+
+>>> ct = CartanType(['C',Integer(1)])
+>>> ct.is_simply_laced()
+True
+>>> ct.affine()
+['C', 1, 1]
+
+AmbientSpace
+alias of AmbientSpace
+
+ascii_art(label=None, node=None)
+Return a ascii art representation of the extended Dynkin diagram.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> print(CartanType(['C',Integer(1)]).ascii_art())
+O
+1
+>>> print(CartanType(['C',Integer(2)]).ascii_art())
+O=<=O
+1   2
+>>> print(CartanType(['C',Integer(3)]).ascii_art())
+O---O=<=O
+1   2   3
+>>> print(CartanType(['C',Integer(5)]).ascii_art(label = lambda x: x+Integer(2)))
+O---O---O---O=<=O
+3   4   5   6   7
+
+coxeter_number()
+Return the Coxeter number associated with self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(['C',Integer(4)]).coxeter_number()
+8
+
+dual()
+Types B and C are in duality:
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(["C", Integer(3)]).dual()
+['B', 3]
+
+dual_coxeter_number()
+Return the dual Coxeter number associated with self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CartanType(['C',Integer(4)]).dual_coxeter_number()
+5
+
+dynkin_diagram()
+Return a Dynkin diagram for type C.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> c = CartanType(['C',Integer(3)]).dynkin_diagram(); c                           # needs sage.graphs
+O---O=<=O
+1   2   3
+C3
+>>> c.edges(sort=True)                                                    # needs sage.graphs
+[(1, 2, 1), (2, 1, 1), (2, 3, 1), (3, 2, 2)]
+
+>>> b = CartanType(['C',Integer(1)]).dynkin_diagram(); b                          # needs sage.graphs
+ O
+ 1
+ C1
+>>> b.edges(sort=True)                                                   # needs sage.graphs
+ []

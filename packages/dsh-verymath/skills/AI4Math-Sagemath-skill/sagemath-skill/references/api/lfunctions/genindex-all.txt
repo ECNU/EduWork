@@ -1,0 +1,132 @@
+Index
+
+A | C | D | E | G | H | I | L | M | N | R | S | T | V | W | Z
+
+A
+
+- analytic_rank() (sage.lfunctions.lcalc.LCalc method)
+- (sage.lfunctions.sympow.Sympow method)
+- analytic_rank_upper_bound() (sage.lfunctions.zero_sums.LFunctionZeroSum_EllipticCurve method)
+
+C
+
+- C0() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- check_functional_equation() (sage.lfunctions.dokchitser.Dokchitser method)
+- (sage.lfunctions.pari.LFunction method)
+- cn() (sage.lfunctions.zero_sums.LFunctionZeroSum_EllipticCurve method)
+- cnlist() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- completed_logarithmic_derivative() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- conductor (sage.lfunctions.pari.LFunction property)
+- cost() (sage.lfunctions.dokchitser.Dokchitser method)
+- (sage.lfunctions.pari.LFunction method)
+
+D
+
+- derivative() (sage.lfunctions.dokchitser.Dokchitser method)
+- (sage.lfunctions.pari.LFunction method)
+- digamma() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- Dokchitser (class in sage.lfunctions.dokchitser)
+
+E
+
+- elliptic_curve() (sage.lfunctions.zero_sums.LFunctionZeroSum_EllipticCurve method)
+
+G
+
+- gp() (sage.lfunctions.dokchitser.Dokchitser method)
+
+H
+
+- hardy() (sage.lfunctions.pari.LFunction method)
+- help() (sage.lfunctions.lcalc.LCalc method)
+- (sage.lfunctions.sympow.Sympow method)
+
+I
+
+- init_coeffs() (sage.lfunctions.dokchitser.Dokchitser method)
+- (sage.lfunctions.pari.lfun_generic method)
+- init_empty() (sage.lfunctions.pari.lfun_generic method)
+
+L
+
+- L() (sage.lfunctions.sympow.Sympow method)
+- Lambda() (sage.lfunctions.pari.LFunction method)
+- LCalc (class in sage.lfunctions.lcalc)
+- Lderivs() (sage.lfunctions.sympow.Sympow method)
+- level() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- lfun_character() (in module sage.lfunctions.pari)
+- lfun_delta() (in module sage.lfunctions.pari)
+- lfun_eisenstein() (in module sage.lfunctions.pari)
+- lfun_elliptic_curve() (in module sage.lfunctions.pari)
+- lfun_eta_quotient() (in module sage.lfunctions.pari)
+- lfun_generic (class in sage.lfunctions.pari)
+- lfun_genus2() (in module sage.lfunctions.pari)
+- lfun_hgm() (in module sage.lfunctions.pari)
+- lfun_modular_form() (in module sage.lfunctions.pari)
+- lfun_number_field() (in module sage.lfunctions.pari)
+- lfun_quadratic_form() (in module sage.lfunctions.pari)
+- LFunction (class in sage.lfunctions.pari)
+- LFunctionZeroSum() (in module sage.lfunctions.zero_sums)
+- LFunctionZeroSum_abstract (class in sage.lfunctions.zero_sums)
+- LFunctionZeroSum_EllipticCurve (class in sage.lfunctions.zero_sums)
+- logarithmic_derivative() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- lseries() (sage.lfunctions.zero_sums.LFunctionZeroSum_EllipticCurve method)
+
+M
+
+- modular_degree() (sage.lfunctions.sympow.Sympow method)
+-  module
+- sage.lfunctions.dokchitser
+- sage.lfunctions.lcalc
+- sage.lfunctions.pari
+- sage.lfunctions.sympow
+- sage.lfunctions.zero_sums
+
+N
+
+- ncpus() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+- new_data() (sage.lfunctions.sympow.Sympow method)
+- num_coeffs() (sage.lfunctions.dokchitser.Dokchitser method)
+- (sage.lfunctions.pari.LFunction method)
+
+R
+
+- reduce_load_dokchitser() (in module sage.lfunctions.dokchitser)
+
+S
+
+-  sage.lfunctions.dokchitser
+- module
+-  sage.lfunctions.lcalc
+- module
+-  sage.lfunctions.pari
+- module
+-  sage.lfunctions.sympow
+- module
+-  sage.lfunctions.zero_sums
+- module
+- set_coeff_growth() (sage.lfunctions.dokchitser.Dokchitser method)
+- Sympow (class in sage.lfunctions.sympow)
+
+T
+
+- taylor_series() (sage.lfunctions.dokchitser.Dokchitser method)
+- (sage.lfunctions.pari.LFunction method)
+- twist_values() (sage.lfunctions.lcalc.LCalc method)
+- twist_zeros() (sage.lfunctions.lcalc.LCalc method)
+
+V
+
+- value() (sage.lfunctions.lcalc.LCalc method)
+- values_along_line() (sage.lfunctions.lcalc.LCalc method)
+
+W
+
+- weight() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)
+
+Z
+
+- zeros() (sage.lfunctions.lcalc.LCalc method)
+- (sage.lfunctions.pari.LFunction method)
+- zeros_in_interval() (sage.lfunctions.lcalc.LCalc method)
+- zerosum() (sage.lfunctions.zero_sums.LFunctionZeroSum_abstract method)

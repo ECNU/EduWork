@@ -1,0 +1,434 @@
+Reporting doctest results
+
+This module determines how doctest results are reported to the user.
+
+It also computes the exit status in the error_status attribute of DocTestReporter. This is a bitwise OR of the following bits:
+
+-
+1: Doctest failure
+
+-
+2: Bad command line syntax or invalid options
+
+-
+4: Test timed out
+
+-
+8: Test exited with nonzero status
+
+-
+16: Test crashed with a signal (e.g. segmentation fault)
+
+-
+32: TAB character found
+
+-
+64: Internal error in the doctesting framework
+
+-
+128: Testing interrupted, not all tests run
+
+-
+256: Doctest contains explicit source line number
+
+AUTHORS:
+
+-
+David Roe (2012-03-27) – initial version, based on Robert Bradshaw’s code.
+
+class sage.doctest.reporting.DocTestReporter(controller)
+Bases: SageObject
+
+This class reports to the users on the results of doctests.
+
+finalize()
+Print out the postscript that summarizes the doctests that were run.
+
+EXAMPLES:
+
+First we have to set up a bunch of stuff:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource, DictAsObject
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.util import Timer
+>>> import doctest
+>>> filename = sage.doctest.reporting.__file__
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+>>> DC = DocTestController(DD, [filename])
+>>> DTR = DocTestReporter(DC)
+
+Now we pretend to run some doctests:
+
+Python
+>>> from sage.all import *
+>>> DTR.report(FDS, True, Integer(0), None, "Output so far...", pid=Integer(1234))
+    Timed out
+**********************************************************************
+Tests run before process (pid=1234) timed out:
+Output so far...
+**********************************************************************
+>>> DTR.report(FDS, False, Integer(3), None, "Output before bad exit")
+    Bad exit: 3
+**********************************************************************
+Tests run before process failed:
+Output before bad exit
+**********************************************************************
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> runner = SageDocTestRunner(
+...     SageOutputChecker(), verbose=False, sage_options=DD,
+...     optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> t = Timer().start().stop()
+>>> t.annotate(runner)
+>>> DC.timer = t
+>>> D = DictAsObject({'err':None})
+>>> runner.update_results(D)
+0
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D),
+...            "Good tests")
+    [... tests, ...s wall]
+>>> runner.failures = Integer(1)
+>>> runner.update_results(D)
+1
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D),
+...            "Doctest output including the failure...")
+    [... tests, 1 failure, ...s wall]
+
+Now we can show the output of finalize:
+
+Python
+>>> from sage.all import *
+>>> DC.sources = [None] * Integer(4) # to fool the finalize method
+>>> DTR.finalize()
+----------------------------------------------------------------------
+.../sage/doctest/reporting.py  # Timed out
+.../sage/doctest/reporting.py  # Bad exit: 3
+.../sage/doctest/reporting.py  # 1 doctest failed
+----------------------------------------------------------------------
+Total time for all tests: 0.0 seconds
+    cpu time: 0.0 seconds
+    cumulative wall time: 0.0 seconds
+
+If we interrupted doctests, then the number of files tested will not match the number of sources on the controller:
+
+Python
+>>> from sage.all import *
+>>> DC.sources = [None] * Integer(6)
+>>> DTR.finalize()
+<BLANKLINE>
+----------------------------------------------------------------------
+.../sage/doctest/reporting.py  # Timed out
+.../sage/doctest/reporting.py  # Bad exit: 3
+.../sage/doctest/reporting.py  # 1 doctest failed
+Doctests interrupted: 4/6 files tested
+----------------------------------------------------------------------
+Total time for all tests: 0.0 seconds
+    cpu time: 0.0 seconds
+    cumulative wall time: 0.0 seconds
+
+report(source, timeout, return_code, results, output, pid, process_tree_before_kill=None)
+Report on the result of running doctests on a given source.
+
+This doesn’t print the report_head(), which is assumed to be printed already.
+
+INPUT:
+
+-
+source – a source from sage.doctest.sources
+
+-
+timeout – boolean; whether doctests timed out
+
+-
+return_code – integer; the return code of the process running doctests on that file
+
+-
+results – (irrelevant if timeout or return_code) a tuple
+
+-
+ntests – the number of doctests
+
+-
+timings – a sage.doctest.sources.DictAsObject instance storing timing data
+
+-
+output – string; printed if there was some kind of failure
+
+-
+pid – integer (default: None); the pid of the worker process
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource, DictAsObject
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> from sage.doctest.parsing import SageOutputChecker
+>>> from sage.doctest.util import Timer
+>>> import doctest
+>>> filename = sage.doctest.reporting.__file__
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+>>> DC = DocTestController(DD, [filename])
+>>> DTR = DocTestReporter(DC)
+
+You can report a timeout:
+
+Python
+>>> from sage.all import *
+>>> DTR.report(FDS, True, Integer(0), None, "Output so far...", pid=Integer(1234))
+    Timed out
+**********************************************************************
+Tests run before process (pid=1234) timed out:
+Output so far...
+**********************************************************************
+>>> DTR.stats
+{'sage.doctest.reporting': {'failed': True,
+                            'ntests': 0,
+                            'walltime': 1000000.0}}
+
+Or a process that returned a bad exit code:
+
+Python
+>>> from sage.all import *
+>>> DTR.report(FDS, False, Integer(3), None, "Output before trouble")
+    Bad exit: 3
+**********************************************************************
+Tests run before process failed:
+Output before trouble
+**********************************************************************
+>>> DTR.stats
+{'sage.doctest.reporting': {'failed': True,
+                            'ntests': 0,
+                            'walltime': 1000000.0}}
+
+Or a process that segfaulted:
+
+Python
+>>> from sage.all import *
+>>> from signal import SIGSEGV
+>>> DTR.report(FDS, False, -SIGSEGV, None, "Output before trouble")
+    Killed due to segmentation fault
+**********************************************************************
+Tests run before process failed:
+Output before trouble
+**********************************************************************
+>>> DTR.stats
+{'sage.doctest.reporting': {'failed': True,
+                            'ntests': 0,
+                            'walltime': 1000000.0}}
+
+Report a timeout with results and a SIGKILL:
+
+Python
+>>> from sage.all import *
+>>> from signal import SIGKILL
+>>> DTR.report(FDS, True, -SIGKILL, (Integer(1),None), "Output before trouble")
+    Timed out after testing finished (and interrupt failed)
+**********************************************************************
+Tests run before process timed out:
+Output before trouble
+**********************************************************************
+>>> DTR.stats
+{'sage.doctest.reporting': {'failed': True,
+                            'ntests': 1,
+                            'walltime': 1000000.0}}
+
+This is an internal error since results is None:
+
+Python
+>>> from sage.all import *
+>>> DTR.report(FDS, False, Integer(0), None, "All output")
+    Error in doctesting framework (bad result returned)
+**********************************************************************
+Tests run before error:
+All output
+**********************************************************************
+>>> DTR.stats
+{'sage.doctest.reporting': {'failed': True,
+                            'ntests': 1,
+                            'walltime': 1000000.0}}
+
+Or tell the user that everything succeeded:
+
+Python
+>>> from sage.all import *
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> runner = SageDocTestRunner(
+...     SageOutputChecker(), verbose=False, sage_options=DD,
+...     optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> Timer().start().stop().annotate(runner)
+>>> D = DictAsObject({'err':None})
+>>> runner.update_results(D)
+0
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D),
+...            "Good tests")
+    [... tests, ...s wall]
+>>> DTR.stats
+{'sage.doctest.reporting': {'ntests': ..., 'walltime': ...}}
+
+Or inform the user that some doctests failed:
+
+Python
+>>> from sage.all import *
+>>> runner.failures = Integer(1)
+>>> runner.update_results(D)
+1
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D),
+...            "Doctest output including the failure...")
+    [... tests, 1 failure, ...s wall]
+
+If the user has requested that we report on skipped doctests, we do so:
+
+Python
+>>> from sage.all import *
+>>> DC.options = DocTestDefaults(show_skipped=True)
+>>> from collections import defaultdict
+>>> optionals = defaultdict(int)
+>>> optionals['magma'] = Integer(5); optionals['long time'] = Integer(4); optionals[''] = Integer(1); optionals['not tested'] = Integer(2)
+>>> D = DictAsObject(dict(err=None, optionals=optionals))
+>>> runner.failures = Integer(0)
+>>> runner.update_results(D)
+0
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D), "Good tests")
+    1 unlabeled test not run
+    4 long tests not run
+    5 magma tests not run
+    2 not tested tests not run
+    0 tests not run because we ran out of time
+    [... tests, ...s wall]
+
+Test an internal error in the reporter:
+
+Python
+>>> from sage.all import *
+>>> DTR.report(None, None, None, None, None)
+Traceback (most recent call last):
+...
+AttributeError: 'NoneType' object has no attribute 'basename'...
+
+The only-errors mode does not output anything on success:
+
+Python
+>>> from sage.all import *
+>>> DD = DocTestDefaults(only_errors=True)
+>>> FDS = FileDocTestSource(filename, DD)
+>>> DC = DocTestController(DD, [filename])
+>>> DTR = DocTestReporter(DC)
+>>> doctests, extras = FDS.create_doctests(globals())
+>>> runner = SageDocTestRunner(
+...     SageOutputChecker(), verbose=False, sage_options=DD,
+...     optionflags=doctest.NORMALIZE_WHITESPACE|doctest.ELLIPSIS)
+>>> Timer().start().stop().annotate(runner)
+>>> D = DictAsObject({'err':None})
+>>> runner.update_results(D)
+0
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D),
+...            "Good tests")
+
+However, failures are still output in the errors-only mode:
+
+Python
+>>> from sage.all import *
+>>> runner.failures = Integer(1)
+>>> runner.update_results(D)
+1
+>>> DTR.report(FDS, False, Integer(0), (sum([len(t.examples) for t in doctests]), D),
+...            "Failed test")
+    [... tests, 1 failure, ...s wall]
+
+report_head(source, fail_msg=None)
+Return the sage-t[options]file.py line as string.
+
+INPUT:
+
+-
+source – a source from sage.doctest.sources
+
+-
+fail_msg – None or a string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> from sage.doctest.sources import FileDocTestSource
+>>> from sage.doctest.forker import SageDocTestRunner
+>>> filename = sage.doctest.reporting.__file__
+>>> DD = DocTestDefaults()
+>>> FDS = FileDocTestSource(filename, DD)
+>>> DC = DocTestController(DD, [filename])
+>>> DTR = DocTestReporter(DC)
+>>> print(DTR.report_head(FDS))
+.../sage/doctest/reporting.py
+
+The same with various options:
+
+Python
+>>> from sage.all import *
+>>> DD.long = True
+>>> print(DTR.report_head(FDS))
+... --long .../sage/doctest/reporting.py
+>>> print(DTR.report_head(FDS, "Failed by self-sabotage"))
+... --long .../sage/doctest/reporting.py  # Failed by self-sabotage
+
+were_doctests_with_optional_tag_run(tag)
+Return whether doctests marked with this tag were run.
+
+INPUT:
+
+-
+tag – string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.doctest.reporting import DocTestReporter
+>>> from sage.doctest.control import DocTestController, DocTestDefaults
+>>> filename = sage.doctest.reporting.__file__
+>>> DC = DocTestController(DocTestDefaults(), [filename])
+>>> DTR = DocTestReporter(DC)
+
+Python
+>>> from sage.all import *
+>>> DTR.were_doctests_with_optional_tag_run('sage')
+True
+>>> DTR.were_doctests_with_optional_tag_run('nice_unavailable_package')
+False
+
+When latex is available, doctests marked with optional tag latex are run by default since Issue #32174:
+
+Python
+>>> from sage.all import *
+>>> # needs SAGE_SRC
+>>> filename = os.path.join(SAGE_SRC, 'sage', 'misc', 'latex.py')
+>>> DC = DocTestController(DocTestDefaults(), [filename])
+>>> DTR = DocTestReporter(DC)
+>>> DTR.were_doctests_with_optional_tag_run('latex')   # optional - latex
+True
+
+sage.doctest.reporting.signal_name(sig)
+Return a string describing a signal number.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from signal import SIGSEGV
+>>> from sage.doctest.reporting import signal_name
+>>> signal_name(SIGSEGV)
+'segmentation fault'
+>>> signal_name(Integer(9))
+'kill signal'
+>>> signal_name(Integer(12345))
+'signal 12345'

@@ -1,0 +1,226 @@
+Dense matrices over multivariate polynomials over fields
+
+This implementation inherits from Matrix_generic_dense, i.e. it is not optimized for speed only some methods were added.
+
+AUTHOR:
+
+-
+Martin Albrecht <malb@informatik.uni-bremen.de>
+
+class sage.matrix.matrix_mpolynomial_dense.Matrix_mpolynomial_dense
+Bases: Matrix_generic_dense
+
+Dense matrix over a multivariate polynomial ring over a field.
+
+determinant(algorithm=None)
+Return the determinant of this matrix.
+
+INPUT:
+
+-
+algorithm – ignored
+
+EXAMPLES:
+
+We compute the determinant of the arbitrary \(3x3\) matrix:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(9), 'x')
+>>> A = matrix(R, Integer(3), R.gens())
+>>> A
+[x0 x1 x2]
+[x3 x4 x5]
+[x6 x7 x8]
+>>> A.determinant()
+-x2*x4*x6 + x1*x5*x6 + x2*x3*x7 - x0*x5*x7 - x1*x3*x8 + x0*x4*x8
+
+We check if two implementations agree on the result:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> C = matrix(R, [[-Integer(6)/Integer(5)*x*y - y**Integer(2), -Integer(6)*y**Integer(2) - Integer(1)/Integer(4)*y],
+...                [  -Integer(1)/Integer(3)*x*y - Integer(3), x*y - x]])
+>>> C.determinant()
+-6/5*x^2*y^2 - 3*x*y^3 + 6/5*x^2*y + 11/12*x*y^2 - 18*y^2 - 3/4*y
+
+>>> C.change_ring(R.change_ring(QQbar)).det()
+(-6/5)*x^2*y^2 + (-3)*x*y^3 + 6/5*x^2*y + 11/12*x*y^2 + (-18)*y^2 + (-3/4)*y
+
+Finally, we check whether the Singular interface is working:
+
+Python
+>>> from sage.all import *
+>>> R = RR['x, y']; (x, y,) = R._first_ngens(2)
+>>> C = matrix(R, [[RealNumber('0.368965517352886')*y**Integer(2) + RealNumber('0.425700773972636')*x, -RealNumber('0.800362171389760')*y**Integer(2) - RealNumber('0.807635502485287')],
+...                [RealNumber('0.706173539423122')*y**Integer(2) - RealNumber('0.915986060298440'), RealNumber('0.897165181570476')*y + RealNumber('0.107903328188376')]])
+>>> C.determinant()
+0.565194587390682*y^4 + 0.33102301536914...*y^3 + 0.381923912175852*x*y - 0.122977163520282*y^2 + 0.0459345303240150*x - 0.739782862078649
+
+ALGORITHM: Calls Singular, libSingular or native implementation.
+
+echelon_form(algorithm='row_reduction', **kwds)
+Return an echelon form of self using chosen algorithm.
+
+By default only a usual row reduction with no divisions or column swaps is returned.
+
+If Gauss-Bareiss algorithm is chosen, column swaps are recorded and can be retrieved via swapped_columns().
+
+INPUT:
+
+-
+algorithm – string, which algorithm to use (default: ‘row_reduction’). Valid options are:
+
+-
+'row_reduction' (default) – reduce as far as possible, only divide by constant entries
+
+-
+'frac' – reduced echelon form over fraction field
+
+-
+'bareiss' – fraction free Gauss-Bareiss algorithm with column swaps
+
+OUTPUT:
+
+The row echelon form of A depending on the chosen algorithm, as an immutable matrix. Note that self is not changed by this command. Use A.echelonize() to change \(A\) in place.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(GF(Integer(127)), Integer(2), names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> A = matrix(P, Integer(2), Integer(2), [Integer(1), x, Integer(1), y])
+>>> A
+[1 x]
+[1 y]
+>>> A.echelon_form()
+[     1      x]
+[     0 -x + y]
+
+The reduced row echelon form over the fraction field is as follows:
+
+Python
+>>> from sage.all import *
+>>> A.echelon_form('frac') # over fraction field
+[1 0]
+[0 1]
+
+Alternatively, the Gauss-Bareiss algorithm may be chosen:
+
+Python
+>>> from sage.all import *
+>>> E = A.echelon_form('bareiss'); E
+[    1     y]
+[    0 x - y]
+
+After the application of the Gauss-Bareiss algorithm the swapped columns may inspected:
+
+Python
+>>> from sage.all import *
+>>> E.swapped_columns(), E.pivots()
+((0, 1), (0, 1))
+>>> A.swapped_columns(), A.pivots()
+(None, (0, 1))
+
+Another approach is to row reduce as far as possible:
+
+Python
+>>> from sage.all import *
+>>> A.echelon_form('row_reduction')
+[     1      x]
+[     0 -x + y]
+
+echelonize(algorithm='row_reduction', **kwds)
+Transform self into a matrix in echelon form over the same base ring as self.
+
+If Gauss-Bareiss algorithm is chosen, column swaps are recorded and can be retrieved via swapped_columns().
+
+INPUT:
+
+-
+algorithm – string, which algorithm to use. Valid options are:
+
+-
+'row_reduction' – reduce as far as possible, only divide by constant entries
+
+-
+'bareiss' – fraction free Gauss-Bareiss algorithm with column swaps
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> A = matrix(P, Integer(2), Integer(2), [Integer(1)/Integer(2), x, Integer(1), Integer(3)/Integer(4)*y+Integer(1)])
+>>> A
+[      1/2         x]
+[        1 3/4*y + 1]
+
+>>> B = copy(A)
+>>> B.echelonize('bareiss'); B
+[              1       3/4*y + 1]
+[              0 x - 3/8*y - 1/2]
+
+>>> B = copy(A)
+>>> B.echelonize('row_reduction'); B
+[               1              2*x]
+[               0 -2*x + 3/4*y + 1]
+
+>>> P = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = P._first_ngens(2)
+>>> A = matrix(P,Integer(2),Integer(3),[Integer(2),x,Integer(0),Integer(3),y,Integer(1)]); A
+[2 x 0]
+[3 y 1]
+
+>>> E = A.echelon_form('bareiss'); E
+[1 3 y]
+[0 2 x]
+>>> E.swapped_columns()
+(2, 0, 1)
+>>> A.pivots()
+(0, 1, 2)
+
+pivots()
+Return the pivot column positions of this matrix as a list of integers.
+
+This returns a list, of the position of the first nonzero entry in each row of the echelon form.
+
+OUTPUT: list of Python ints
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> matrix([PolynomialRing(GF(Integer(2)), Integer(2), 'x').gen()]).pivots()
+(0,)
+>>> K = QQ['x,y']
+>>> x, y = K.gens()
+>>> m = matrix(K, [(-x, Integer(1), y, x - y), (-x*y, y, y**Integer(2) - Integer(1), x*y - y**Integer(2) + x), (-x*y + x, y - Integer(1), y**Integer(2) - y - Integer(2), x*y - y**Integer(2) + x + y)])
+>>> m.pivots()
+(0, 2)
+>>> m.rank()
+2
+
+swapped_columns()
+Return which columns were swapped during the Gauss-Bareiss reduction.
+
+OUTPUT:
+
+Return a tuple representing the column swaps during the last application of the Gauss-Bareiss algorithm (see echelon_form() for details).
+
+The tuple as length equal to the rank of self and the value at the \(i\)-th position indicates the source column which was put as the \(i\)-th column.
+
+If no Gauss-Bareiss reduction was performed yet, None is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> C = random_matrix(R, Integer(2), Integer(2), terms=Integer(2))
+>>> while C.rank() != Integer(2):
+...     C = random_matrix(R, Integer(2), Integer(2), terms=Integer(2))
+>>> C.swapped_columns()
+>>> E = C.echelon_form('bareiss')
+>>> sorted(E.swapped_columns())
+[0, 1]

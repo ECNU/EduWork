@@ -1,0 +1,537 @@
+Assumptions
+
+The GenericDeclaration class provides assumptions about a symbol or function in verbal form. Such assumptions can be made using the assume() function in this module, which also can take any relation of symbolic expressions as argument. Use forget() to clear all assumptions. Creating a variable with a specific domain is equivalent with making an assumption about it.
+
+There is only rudimentary support for consistency and satisfiability checking in Sage. Assumptions are used both in Maxima and Pynac to support or refine some computations. In the following we show how to make and query assumptions. Please see the respective modules for more practical examples.
+
+In addition to the global assumptions() database, assuming() creates reusable, stackable context managers allowing for temporary updates of the database for evaluation of a (block of) statements.
+
+EXAMPLES:
+
+The default domain of a symbolic variable is the complex plane:
+
+Python
+>>> from sage.all import *
+>>> var('x')
+x
+>>> x.is_real()
+False
+>>> assume(x,'real')
+>>> x.is_real()
+True
+>>> forget()
+>>> x.is_real()
+False
+
+Here is the list of acceptable features:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.maxima_lib import maxima
+>>> ", ".join(map(str, maxima("features")._sage_()))
+'integer, noninteger, even, odd, rational, irrational, real, imaginary,
+complex, analytic, increasing, decreasing, oddfun, evenfun, posfun,
+constant, commutative, lassociative, rassociative, symmetric,
+antisymmetric, integervalued, one_to_one'
+
+Set positive domain using a relation:
+
+Python
+>>> from sage.all import *
+>>> assume(x>Integer(0))
+>>> x.is_positive()
+True
+>>> x.is_real()
+True
+>>> assumptions()
+[x > 0]
+
+Assumptions also affect operations that do not use Maxima:
+
+Python
+>>> from sage.all import *
+>>> forget()
+>>> assume(x, 'even')
+>>> assume(x, 'real')
+>>> (-Integer(1))**x
+1
+>>> (-gamma(pi))**x
+gamma(pi)^x
+>>> binomial(Integer(2)*x, x).is_integer()
+True
+
+Assumptions are added and in some cases checked for consistency:
+
+Python
+>>> from sage.all import *
+>>> assume(x>Integer(0))
+>>> assume(x<Integer(0))
+Traceback (most recent call last):
+...
+ValueError: Assumption is inconsistent
+>>> forget()
+
+class sage.symbolic.assumptions.GenericDeclaration(var, assumption)
+Bases: UniqueRepresentation
+
+This class represents generic assumptions, such as a variable being an integer or a function being increasing. It passes such information to Maxima’s declare (wrapped in a context so it is able to forget) and to Pynac.
+
+INPUT:
+
+-
+var – the variable about which assumptions are being made
+
+-
+assumption – string containing a Maxima feature, either user defined or in the list given by maxima('features')
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.assumptions import GenericDeclaration
+>>> decl = GenericDeclaration(x, 'integer')
+>>> decl.assume()
+>>> sin(x*pi)
+0
+>>> decl.forget()
+>>> sin(x*pi)
+sin(pi*x)
+>>> sin(x*pi).simplify()
+sin(pi*x)
+
+Here is the list of acceptable features:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.maxima_lib import maxima
+>>> ", ".join(map(str, maxima("features")._sage_()))
+'integer, noninteger, even, odd, rational, irrational, real, imaginary,
+complex, analytic, increasing, decreasing, oddfun, evenfun, posfun,
+constant, commutative, lassociative, rassociative, symmetric,
+antisymmetric, integervalued, one_to_one'
+
+Test unique representation behavior:
+
+Python
+>>> from sage.all import *
+>>> GenericDeclaration(x, 'integer') is GenericDeclaration(SR.var("x"), 'integer')
+True
+
+assume()
+Make this assumption.
+
+contradicts(soln)
+Return True if this assumption is violated by the given variable assignment(s).
+
+INPUT:
+
+-
+soln – either a dictionary with variables as keys or a symbolic relation with a variable on the left hand side
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.assumptions import GenericDeclaration
+>>> GenericDeclaration(x, 'integer').contradicts(x==Integer(4))
+False
+>>> GenericDeclaration(x, 'integer').contradicts(x==RealNumber('4.0'))
+False
+>>> GenericDeclaration(x, 'integer').contradicts(x==RealNumber('4.5'))
+True
+>>> GenericDeclaration(x, 'integer').contradicts(x==sqrt(Integer(17)))
+True
+>>> GenericDeclaration(x, 'noninteger').contradicts(x==sqrt(Integer(17)))
+False
+>>> GenericDeclaration(x, 'noninteger').contradicts(x==Integer(17))
+True
+>>> GenericDeclaration(x, 'even').contradicts(x==Integer(3))
+True
+>>> GenericDeclaration(x, 'complex').contradicts(x==Integer(3))
+False
+>>> GenericDeclaration(x, 'imaginary').contradicts(x==Integer(3))
+True
+>>> GenericDeclaration(x, 'imaginary').contradicts(x==I)
+False
+
+>>> var('y,z')
+(y, z)
+>>> GenericDeclaration(x, 'imaginary').contradicts(x==y+z)
+False
+
+>>> GenericDeclaration(x, 'rational').contradicts(y==pi)
+False
+>>> GenericDeclaration(x, 'rational').contradicts(x==pi)
+True
+>>> GenericDeclaration(x, 'irrational').contradicts(x!=pi)
+False
+>>> GenericDeclaration(x, 'rational').contradicts({x: pi, y: pi})
+True
+>>> GenericDeclaration(x, 'rational').contradicts({z: pi, y: pi})
+False
+
+forget()
+Forget this assumption.
+
+has(arg)
+Check if this assumption contains the argument arg.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.assumptions import GenericDeclaration as GDecl
+>>> var('y')
+y
+>>> d = GDecl(x, 'integer')
+>>> d.has(x)
+True
+>>> d.has(y)
+False
+
+sage.symbolic.assumptions.assume(*args)
+Make the given assumptions.
+
+INPUT:
+
+-
+*args – a variable-length sequence of assumptions, each consisting of:
+
+-
+any number of symbolic inequalities, like 0<x,x<1
+
+-
+a subsequence of variable names, followed by some property that should be assumed for those variables; for example, x,y,z,'integer' would assume that each of x, y, and z are integer variables, and x,'odd' would assume that x is odd (as opposed to even).
+
+The two types can be combined, but a symbolic inequality cannot appear in the middle of a list of variables.
+
+OUTPUT: if everything goes as planned, there is no output
+
+If you assume something that is not one of the two forms above, then an AttributeError is raised as we try to call its assume method.
+
+If you make inconsistent assumptions (for example, that x is both even and odd), then a ValueError is raised.
+
+Warning
+
+Do not use Python’s chained comparison notation in assumptions. Python literally translates the expression 0<x<1 to (0<x)and(x<1), but the value of bool(0<x) is False when x is a symbolic variable. Therefore, by the definition of Python’s logical “and” operator, the entire expression is equal to 0<x.
+
+EXAMPLES:
+
+Assumptions are typically used to ensure certain relations are evaluated as true that are not true in general.
+
+Here, we verify that for \(x>0\), \(\sqrt{x^2}=x\):
+
+Python
+>>> from sage.all import *
+>>> assume(x > Integer(0))
+>>> bool(sqrt(x**Integer(2)) == x)
+True
+
+This will be assumed in the current Sage session until forgotten:
+
+Python
+>>> from sage.all import *
+>>> bool(sqrt(x**Integer(2)) == x)
+True
+>>> forget()
+>>> bool(sqrt(x**Integer(2)) == x)
+False
+
+Another major use case is in taking certain integrals and limits where the answers may depend on some sign condition:
+
+Python
+>>> from sage.all import *
+>>> var('x, n')
+(x, n)
+>>> assume(n+Integer(1)>Integer(0))
+>>> integral(x**n,x)
+x^(n + 1)/(n + 1)
+>>> forget()
+
+Python
+>>> from sage.all import *
+>>> var('q, a, k')
+(q, a, k)
+>>> assume(q > Integer(1))
+>>> sum(a*q**k, k, Integer(0), oo)
+Traceback (most recent call last):
+...
+ValueError: Sum is divergent.
+>>> forget()
+>>> assume(abs(q) < Integer(1))
+>>> sum(a*q**k, k, Integer(0), oo)
+-a/(q - 1)
+>>> forget()
+
+An integer constraint:
+
+Python
+>>> from sage.all import *
+>>> n,P,r,r2 = SR.var('n, P, r, r2')
+>>> assume(n, 'integer')
+>>> c = P*e**(r*n)
+>>> d = P*(Integer(1)+r2)**n
+>>> solve(c==d,r2)
+[r2 == e^r - 1]
+>>> forget()
+
+Simplifying certain well-known identities works as well:
+
+Python
+>>> from sage.all import *
+>>> n = SR.var('n')
+>>> assume(n, 'integer')
+>>> sin(n*pi)
+0
+>>> forget()
+>>> sin(n*pi).simplify()
+sin(pi*n)
+
+Instead of using chained comparison notation, each relationship should be passed as a separate assumption:
+
+Python
+>>> from sage.all import *
+>>> x = SR.var('x')
+>>> assume(Integer(0) < x, x < Integer(1)) # instead of assume(0 < x < 1)
+>>> assumptions()
+[0 < x, x < 1]
+>>> forget()
+
+If you make inconsistent or meaningless assumptions, Sage will let you know:
+
+Python
+>>> from sage.all import *
+>>> assume(x<Integer(0))
+>>> assume(x>Integer(0))
+Traceback (most recent call last):
+...
+ValueError: Assumption is inconsistent
+>>> assume(x<Integer(1))
+Traceback (most recent call last):
+...
+ValueError: Assumption is redundant
+>>> assumptions()
+[x < 0]
+>>> forget()
+>>> assume(x,'even')
+>>> assume(x,'odd')
+Traceback (most recent call last):
+...
+ValueError: Assumption is inconsistent
+>>> forget()
+
+You can also use assumptions to evaluate simple truth values:
+
+Python
+>>> from sage.all import *
+>>> x, y, z = var('x, y, z')
+>>> assume(x>=y,y>=z,z>=x)
+>>> bool(x==z)
+True
+>>> bool(z<x)
+False
+>>> bool(z>y)
+False
+>>> bool(y==z)
+True
+>>> forget()
+>>> assume(x>=Integer(1),x<=Integer(1))
+>>> bool(x==Integer(1))
+True
+>>> bool(x>Integer(1))
+False
+>>> forget()
+
+class sage.symbolic.assumptions.assuming(*args, **kwds)
+Bases: object
+
+Temporarily modify assumptions.
+
+Create a context manager in which temporary assumptions are added (or substituted) to the current assumptions set.
+
+The set of possible assumptions and declarations is the same as for assume().
+
+This can be useful in interactive mode to discover the assumptions necessary to a given integration, or the exact solution to a system of equations.
+
+It can also be used to explore the branches of a cases() expression.
+
+As with assume(), it is an error to add an assumption either redundant or inconsistent with the current assumption set (unless replace=True is used). See examples.
+
+INPUT:
+
+-
+*args – assumptions (same format as for assume())
+
+-
+replace – boolean (default: False); specifies whether the new assumptions are added to (default) or replace (if replace=True) the current assumption set
+
+OUTPUT:
+
+A context manager useable in a with statement (see examples).
+
+EXAMPLES:
+
+Basic functionality : inside a with assuming:() block, Sage uses the updated assumptions database. After exit, the original database is restored.
+
+Python
+>>> from sage.all import *
+>>> var("x")
+x
+>>> forget(assumptions())
+>>> solve(x**Integer(2) == Integer(4),x)
+[x == -2, x == 2]
+>>> with assuming(x > Integer(0)):
+...     solve(x**Integer(2) == Integer(4),x)
+[x == 2]
+>>> assumptions()
+[]
+
+The local assumptions can be stacked. We can use this functionality to discover incrementally the assumptions necessary to a given calculation (and by the way, to check that Sage’s default integrator (Maxima’s, that is), sometimes nitpicks for naught).
+
+Python
+>>> from sage.all import *
+>>> var("y,k,theta")
+(y, k, theta)
+>>> __tmp__=var("y,k,theta"); dgamma = symbolic_expression(y**(k-Integer(1))*e**(-y/theta)/(theta**k*gamma(k))).function(y,k,theta)
+>>> integrate(dgamma(y,k,theta),y,Integer(0),oo)
+Traceback (most recent call last):
+...
+ValueError: Computation failed since Maxima requested additional constraints; using the 'assume' command before evaluation *may* help (example of legal syntax is 'assume(theta>0)', see `assume?` for more details)
+Is theta positive or negative?
+>>> a1=assuming(theta>Integer(0))
+>>> with a1:integrate(dgamma(y,k,theta),y,Integer(0),oo)
+Traceback (most recent call last):
+...
+ValueError: Computation failed since Maxima requested additional constraints; using the 'assume' command before evaluation *may* help (example of legal syntax is 'assume(k>0)', see `assume?` for more details)
+Is k positive, negative or zero?
+>>> a2=assuming(k>Integer(0))
+>>> with a1,a2:integrate(dgamma(y,k,theta),y,Integer(0),oo)
+Traceback (most recent call last):
+...
+ValueError: Computation failed since Maxima requested additional constraints; using the 'assume' command before evaluation *may* help (example of legal syntax is 'assume(k>0)', see `assume?` for more details)
+Is k an integer?
+>>> a3=assuming(k,"noninteger")
+>>> with a1,a2,a3:integrate(dgamma(y,k,theta),y,Integer(0),oo)
+1
+>>> a4=assuming(k,"integer")
+>>> with a1,a2,a4:integrate(dgamma(y,k,theta),y,Integer(0),oo)
+1
+
+As mentioned above, it is an error to try to introduce redundant or inconsistent assumptions.
+
+Python
+>>> from sage.all import *
+>>> assume(x > Integer(0))
+>>> with assuming(x > -Integer(1)): "I won't see this"
+Traceback (most recent call last):
+...
+ValueError: Assumption is redundant
+
+>>> with assuming(x < -Integer(1)): "I won't see this"
+Traceback (most recent call last):
+...
+ValueError: Assumption is inconsistent
+
+sage.symbolic.assumptions.assumptions(*args)
+List all current symbolic assumptions.
+
+INPUT:
+
+-
+args – list of variables which can be empty
+
+OUTPUT: list of assumptions on variables; if args is empty it returns all
+assumptions
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> var('x, y, z, w')
+(x, y, z, w)
+>>> forget()
+>>> assume(x**Integer(2)+y**Integer(2) > Integer(0))
+>>> assumptions()
+[x^2 + y^2 > 0]
+>>> forget(x**Integer(2)+y**Integer(2) > Integer(0))
+>>> assumptions()
+[]
+>>> assume(x > y)
+>>> assume(z > w)
+>>> sorted(assumptions(), key=lambda x: str(x))
+[x > y, z > w]
+>>> forget()
+>>> assumptions()
+[]
+
+It is also possible to query for assumptions on a variable independently:
+
+Python
+>>> from sage.all import *
+>>> x, y, z = var('x y z')
+>>> assume(x, 'integer')
+>>> assume(y > Integer(0))
+>>> assume(y**Integer(2) + z**Integer(2) == Integer(1))
+>>> assume(x < Integer(0))
+>>> assumptions()
+[x is integer, y > 0, y^2 + z^2 == 1, x < 0]
+>>> assumptions(x)
+[x is integer, x < 0]
+>>> assumptions(x, y)
+[x is integer, x < 0, y > 0, y^2 + z^2 == 1]
+>>> assumptions(z)
+[y^2 + z^2 == 1]
+
+sage.symbolic.assumptions.forget(*args)
+Forget the given assumption, or call with no arguments to forget all assumptions.
+
+Here an assumption is some sort of symbolic constraint.
+
+INPUT:
+
+-
+*args – assumptions (default: forget all assumptions)
+
+EXAMPLES:
+
+We define and forget multiple assumptions:
+
+Python
+>>> from sage.all import *
+>>> forget()
+>>> var('x,y,z')
+(x, y, z)
+>>> assume(x>Integer(0), y>Integer(0), z == Integer(1), y>Integer(0))
+>>> sorted(assumptions(), key=lambda x:str(x))
+[x > 0, y > 0, z == 1]
+>>> forget(x>Integer(0), z==Integer(1))
+>>> assumptions()
+[y > 0]
+>>> assume(y, 'even', z, 'complex')
+>>> assumptions()
+[y > 0, y is even, z is complex]
+>>> cos(y*pi).simplify()
+1
+>>> forget(y,'even')
+>>> cos(y*pi).simplify()
+cos(pi*y)
+>>> assumptions()
+[y > 0, z is complex]
+>>> forget()
+>>> assumptions()
+[]
+
+sage.symbolic.assumptions.preprocess_assumptions(args)
+Turn a list of the form (var1,var2,...,'property') into a sequence of declarations (var1 is property),(var2 is property),...
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.assumptions import preprocess_assumptions
+>>> preprocess_assumptions([x, 'integer', x > Integer(4)])
+[x is integer, x > 4]
+>>> var('x, y')
+(x, y)
+>>> preprocess_assumptions([x, y, 'integer', x > Integer(4), y, 'even'])
+[x is integer, y is integer, x > 4, y is even]

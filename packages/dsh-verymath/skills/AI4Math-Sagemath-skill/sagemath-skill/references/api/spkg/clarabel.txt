@@ -1,0 +1,48 @@
+clarabel: Clarabel Conic Interior Point Solver for Rust / Python
+
+Description
+
+Clarabel Conic Interior Point Solver for Rust / Python
+
+License
+
+Apache-2.0
+
+Upstream Contact
+
+https://pypi.org/project/clarabel/
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+cffi: Foreign Function Interface for Python calling C code
+
+-
+numpy: Package for scientific computing with Python
+
+-
+scipy: Scientific tools for Python
+
+Version Information
+
+package-version.txt:
+
+0.11.1
+
+requirements.txt:
+
+clarabel
+
+Equivalent System Packages
+
+(none known)

@@ -1,0 +1,1543 @@
+Library interface to Kenzo
+
+Kenzo is a set of lisp functions to compute homology and homotopy groups of topological spaces.
+
+AUTHORS:
+
+-
+Miguel Marco, Ana Romero (2019-01): Initial version
+
+For this interface, Kenzo is loaded into ECL which is itself loaded as a C library in Sage. Kenzo objects in this interface are nothing but wrappers around ECL objects.
+
+sage.interfaces.kenzo.BicomplexSpectralSequence(l)
+Construct the spectral sequence associated to the bicomplex given by a list of morphisms.
+
+INPUT:
+
+-
+l – list of morphisms of chain complexes
+
+OUTPUT: a KenzoSpectralSequence
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import BicomplexSpectralSequence
+>>> C1 = ChainComplex({Integer(1): matrix(ZZ, Integer(0), Integer(2), [])}, degree_of_differential=-Integer(1))
+>>> C2 = ChainComplex({Integer(1): matrix(ZZ, Integer(1), Integer(2), [Integer(1), Integer(0)])},degree_of_differential=-Integer(1))
+>>> C3 = ChainComplex({Integer(0): matrix(ZZ, Integer(0),Integer(2) , [])},degree_of_differential=-Integer(1))
+>>> M1 = Hom(C2,C1)({Integer(1): matrix(ZZ, Integer(2), Integer(2), [Integer(2), Integer(0), Integer(0), Integer(2)])})
+>>> M2 = Hom(C3,C2)({Integer(0): matrix(ZZ, Integer(1), Integer(2), [Integer(2), Integer(0)])})
+>>> l = [M1, M2]
+>>> E = BicomplexSpectralSequence(l)
+>>> E.group(Integer(2),Integer(0),Integer(1))
+Additive abelian group isomorphic to Z/2 + Z
+>>> E.table(Integer(3),Integer(0),Integer(2),Integer(0),Integer(2))
+0           0   0
+Z/2 + Z/4   0   0
+0           0   Z
+>>> E.matrix(Integer(2),Integer(2),Integer(0))
+[ 0  0]
+[-4  0]
+
+sage.interfaces.kenzo.EilenbergMacLaneSpace(G, n)
+Return the Eilenberg-MacLane space K(G,n) as a Kenzo simplicial group.
+
+The Eilenberg-MacLane space K(G,n) is the space whose has n’th homotopy group isomorphic to G, and the rest of the homotopy groups are trivial.
+
+INPUT:
+
+-
+G – group; currently only ZZ and the additive group of two elements are supported
+
+-
+n – the dimension in which the homotopy is not trivial
+
+OUTPUT: a KenzoSimplicialGroup
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import EilenbergMacLaneSpace
+>>> e3 = EilenbergMacLaneSpace(ZZ, Integer(3))
+>>> [e3.homology(i) for i in range(Integer(8))]
+[Z, 0, 0, Z, 0, C2, 0, C3]
+>>> f3 = EilenbergMacLaneSpace(AdditiveAbelianGroup([Integer(2)]), Integer(3))
+>>> [f3.homology(i) for i in range(Integer(8))]
+[Z, 0, 0, C2, 0, C2, C2, C2]
+
+sage.interfaces.kenzo.KAbstractSimplex(simplex)
+Convert an AbstractSimplex in Sage to an abstract simplex of Kenzo.
+
+INPUT:
+
+-
+simplex – an AbstractSimplex
+
+OUTPUT: an abstract simplex of Kenzo
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.topology.simplicial_set import AbstractSimplex
+>>> from sage.interfaces.kenzo import (
+...   KAbstractSimplex, SAbstractSimplex)
+>>> SAbSm = AbstractSimplex(Integer(1), (Integer(2),Integer(0),Integer(3),Integer(2),Integer(1)), name = 'SAbSm')
+>>> KAbSm = KAbstractSimplex(SAbSm)
+>>> SAbSm2 = SAbstractSimplex(KAbSm, Integer(1))
+>>> SAbSm.degeneracies() == SAbSm2.degeneracies()
+True
+>>> SAbSm.dimension() == SAbSm2.dimension()
+True
+
+sage.interfaces.kenzo.KChainComplex(chain_complex)
+Construct a KenzoChainComplex from a ChainComplex of degree \(-1\) in Sage.
+
+INPUT:
+
+-
+chain_complex – a ChainComplex of degree \(-1\)
+
+OUTPUT: a KenzoChainComplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> kenzo_chcm.homology(Integer(5))
+Z x Z
+
+sage.interfaces.kenzo.KChainComplexMorphism(morphism)
+Construct a KenzoChainComplexMorphism from a ChainComplexMorphism in Sage.
+
+INPUT:
+
+-
+morphism – a morphism of chain complexes
+
+OUTPUT: a KenzoChainComplexMorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplexMorphism
+>>> C = ChainComplex({Integer(0): identity_matrix(ZZ, Integer(1))})
+>>> D = ChainComplex({Integer(0): zero_matrix(ZZ, Integer(1)), Integer(1): zero_matrix(ZZ, Integer(1))})
+>>> f = Hom(C,D)({Integer(0): identity_matrix(ZZ, Integer(1)), Integer(1): zero_matrix(ZZ, Integer(1))})
+>>> g = KChainComplexMorphism(f); g
+[K... Morphism (degree 0): K... -> K...]
+>>> g.source_complex()
+[K... Chain-Complex]
+>>> g.target_complex()
+[K... Chain-Complex]
+
+sage.interfaces.kenzo.KFiniteSimplicialSet(sset)
+Convert a finite SimplicialSet in Sage to a finite simplicial set of Kenzo.
+
+INPUT:
+
+-
+sset – a finite SimplicialSet
+
+OUTPUT: a finite simplicial set of Kenzo
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.topology.simplicial_set import AbstractSimplex, SimplicialSet
+>>> from sage.interfaces.kenzo import KFiniteSimplicialSet
+>>> s0 = AbstractSimplex(Integer(0), name='s0')
+>>> s1 = AbstractSimplex(Integer(0), name='s1')
+>>> s2 = AbstractSimplex(Integer(0), name='s2')
+>>> s01 = AbstractSimplex(Integer(1), name='s01')
+>>> s02 = AbstractSimplex(Integer(1), name='s02')
+>>> s12 = AbstractSimplex(Integer(1), name='s12')
+>>> s012 = AbstractSimplex(Integer(2), name='s012')
+>>> Triangle = SimplicialSet({s01: (s1, s0),s02: (s2, s0), s12: (s2, s1)}, base_point = s0)
+>>> KTriangle = KFiniteSimplicialSet(Triangle)
+>>> KTriangle.homology(Integer(1))
+Z
+>>> KTriangle.basis(Integer(1))
+['CELL_1_0', 'CELL_1_1', 'CELL_1_2']
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> S3 = simplicial_sets.Sphere(Integer(3))
+>>> KS1vS3 = KFiniteSimplicialSet(S1.wedge(S3))
+>>> KS1vS3.homology(Integer(3))
+Z
+
+class sage.interfaces.kenzo.KenzoChainComplex(kenzo_object)
+Bases: KenzoObject
+
+Wrapper to Kenzo chain complexes. Kenzo simplicial sets are a particular case of Kenzo chain complexes.
+
+basis(dim)
+Return the list of generators of the chain complex associated to the kenzo object self in dimension dim.
+
+INPUT:
+
+-
+dim – integer
+
+OUTPUT: list of the form [‘G”dim”G0’, ‘G”dim”G1’, ‘G”dim”G2’, …]
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> for i in range(Integer(6)):
+...     print("Basis in dimension %i: %s" % (i, kenzo_chcm.basis(i)))
+Basis in dimension 0: ['G0G0', 'G0G1', 'G0G2']
+Basis in dimension 1: ['G1G0', 'G1G1']
+Basis in dimension 2: None
+Basis in dimension 3: ['G3G0', 'G3G1']
+Basis in dimension 4: ['G4G0', 'G4G1']
+Basis in dimension 5: ['G5G0', 'G5G1', 'G5G2']
+
+differential(dim=None, comb=None)
+Return the differential of a combination.
+
+INPUT:
+
+-
+dim – integer or None (default)
+
+-
+comb – list representing a formal sum of generators in the module of dimension dim or None (default). For example, to represent G7G12 + 3*G7G0 - 5*G7G3 we use the list [3, ‘G7G0’, -5, ‘G7G3’, 1, ‘G7G12’]. Note that the generators must be in ascending order respect to the number after the second G in their representation; the parameter comb = [1, ‘G7G12’, 3, ‘G7G0’, -5, ‘G7G3’] will produce an error in Kenzo.
+
+OUTPUT:
+
+-
+If dim and comb are not None, it returns a Kenzo combination representing the differential of the formal combination represented by comb in the chain complex self in dimension dim. On the other hand, if dim or comb (or both) take None value, the differential KenzoMorphismChainComplex of self is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> kenzo_chcm.basis(Integer(4))
+['G4G0', 'G4G1']
+>>> kenzo_chcm.differential(Integer(4), [Integer(1), 'G4G0'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 3}
+<1 * G3G0>
+<3 * G3G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> kenzo_chcm.basis(Integer(5))
+['G5G0', 'G5G1', 'G5G2']
+>>> kenzo_chcm.differential(Integer(5), [Integer(1), 'G5G0', Integer(2), 'G5G2'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<6 * G4G0>
+<-3 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+
+homology(n)
+Return the \(n\)-th homology group of the chain complex associated to this kenzo object.
+
+INPUT:
+
+-
+n – the dimension in which compute the homology
+
+OUTPUT: a homology group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s2
+[K1 Simplicial-Set]
+>>> s2.homology(Integer(2))
+Z
+
+identity_morphism()
+Return the identity morphism (degree 0) between self and itself.
+
+OUTPUT: a KenzoChainComplexMorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> tp = s2.tensor_product(s2)
+>>> idnt = tp.identity_morphism()
+>>> type(idnt)
+<class 'sage.interfaces.kenzo.KenzoChainComplexMorphism'>
+
+null_morphism(target=None, degree=None)
+Return the null morphism between the chain complexes self and target of degree degree.
+
+INPUT:
+
+-
+target – a KenzoChainComplex or None (default)
+
+-
+degree – integer or None (default)
+
+OUTPUT:
+
+-
+A KenzoChainComplexMorphism representing the null morphism between self and target of degree degree. If target takes None value, self is assumed as the target chain complex; if degree takes None value, 0 is assumed as the degree of the null morphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> tp22 = s2.tensor_product(s2)
+>>> tp22
+[K... Chain-Complex]
+>>> tp23 = s2.tensor_product(s3)
+>>> tp23
+[K... Chain-Complex]
+>>> null1 = tp22.null_morphism()
+>>> null1
+[K... Morphism (degree 0): K... -> K...]
+>>> null2 = tp22.null_morphism(target = tp23, degree = -Integer(3))
+>>> null2
+[K... Morphism (degree -3): K... -> K...]
+
+orgn()
+Return the :orgn slot of Kenzo, which stores as a list the origin of the object.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> l2 = s2.loop_space()
+>>> l2.orgn()
+'(LOOP-SPACE [K... Simplicial-Set])'
+>>> A = l2.cartesian_product(s2)
+>>> A.orgn()
+'(CRTS-PRDC [K... Simplicial-Group] [K... Simplicial-Set])'
+
+tensor_product(other)
+Return the tensor product of self and other.
+
+INPUT:
+
+-
+other – The Kenzo object with which to compute the tensor product
+
+OUTPUT: a KenzoChainComplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> p = s2.tensor_product(s3)
+>>> type(p)
+<class 'sage.interfaces.kenzo.KenzoChainComplex'>
+>>> [p.homology(i) for i in range(Integer(8))]
+[Z, 0, Z, Z, 0, Z, 0, 0]
+
+class sage.interfaces.kenzo.KenzoChainComplexMorphism(kenzo_object)
+Bases: KenzoObject
+
+Wrapper to Kenzo morphisms between chain complexes.
+
+change_source_target_complex(source=None, target=None)
+Build, from the morphism self, a new morphism with source and target as source and target Kenzo chain complexes.
+
+INPUT:
+
+-
+source – a KenzoChainComplex instance or None (default)
+
+-
+target – a KenzoChainComplex instance or None (default)
+
+OUTPUT:
+
+-
+A KenzoChainComplexMorphism inheriting from self the degree (:degr slot in Kenzo), the algorithm (:intr slot in Kenzo) and the strategy (:strt slot in Kenzo). The source and target slots of this new morphism are given by the parameters source and target respectively; if any parameter is omitted, the corresponding slot is inherited from self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere, KenzoChainComplex
+>>> from sage.libs.ecl import ecl_eval
+>>> ZCC = KenzoChainComplex(ecl_eval("(z-chcm)"))
+>>> ZCC
+[K... Chain-Complex]
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> tp = s2.tensor_product(s3)
+>>> tp
+[K... Filtered-Chain-Complex]
+>>> null = ZCC.null_morphism(tp)
+>>> null
+[K... Morphism (degree 0): K... -> K...]
+>>> null.source_complex()
+[K... Chain-Complex]
+>>> null2 = null.change_source_target_complex(source = tp)
+>>> null2
+[K... Morphism (degree 0): K... -> K...]
+>>> null2.source_complex()
+[K... Filtered-Chain-Complex]
+
+composite(object=None)
+Return the composite of self and the morphism(s) given by the parameter object.
+
+INPUT:
+
+-
+object – a KenzoChainComplexMorphism instance, a KenzoChainComplex instance, a tuple of KenzoChainComplexMorphism and KenzoChainComplex instances, or None (default).
+
+OUTPUT:
+
+-
+A KenzoChainComplexMorphism: if object is a KenzoChainComplexMorphism, the composite of self and object is returned; if object is a KenzoChainComplex, the composite of self and the differential morphism of object is returned; if object is a tuple, the composite of self and the morphisms or the differential morphisms of the given chain complexes in object is returned (if object is None, self morphism is returned).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> tp22 = s2.tensor_product(s2)
+>>> tp23 = s2.tensor_product(s3)
+>>> idnt = tp22.identity_morphism()
+>>> idnt
+[K... Morphism (degree 0): K... -> K...]
+>>> null = tp23.null_morphism(target = tp22, degree = Integer(4))
+>>> null
+[K... Morphism (degree 4): K... -> K...]
+>>> idnt.composite((tp22, null))
+[K... Morphism (degree 3): K... -> K...]
+
+degree()
+Return the degree of the morphism.
+
+OUTPUT: integer; the degree of the morphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree=-Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> differential_morphism = kenzo_chcm.differential()
+>>> differential_morphism
+[K... Morphism (degree -1): K... -> K...]
+>>> differential_morphism.degree()
+-1
+>>> differential_morphism.composite(differential_morphism).degree()
+-2
+>>> kenzo_chcm.null_morphism().degree()
+0
+
+destructive_change_source_target_complex(source=None, target=None)
+Modify destructively the morphism self taking source and target as source and target Kenzo chain complexes of self.
+
+INPUT:
+
+-
+source – a KenzoChainComplex instance or None (default)
+
+-
+target – a KenzoChainComplex instance or None (default)
+
+OUTPUT:
+
+-
+A KenzoChainComplexMorphism. The source and target slots of self are replaced respectively by the parameters source and target; if any parameter is omitted, the corresponding slot is inherited from self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere, KenzoChainComplex
+>>> from sage.libs.ecl import ecl_eval
+>>> ZCC = KenzoChainComplex(ecl_eval("(z-chcm)"))
+>>> ZCC
+[K... Chain-Complex]
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> tp = s2.tensor_product(s3)
+>>> tp
+[K... Filtered-Chain-Complex]
+>>> null = ZCC.null_morphism(tp)
+>>> null
+[K... Morphism (degree 0): K... -> K...]
+>>> null.target_complex()
+[K... Filtered-Chain-Complex]
+>>> null.destructive_change_source_target_complex(target = ZCC)
+[K... Cohomology-Class on K... of degree 0]
+>>> null.target_complex()
+[K... Chain-Complex]
+
+evaluation(dim, comb)
+Apply the morphism on a combination comb of dimension dim.
+
+INPUT:
+
+-
+dim – integer
+
+-
+comb – list representing a formal sum of generators in the module of dimension dim. For example, to represent G7G12 + 3*G7G0 - 5*G7G3 we use the list [3, ‘G7G0’, -5, ‘G7G3’, 1, ‘G7G12’]. Note that the generators must be in ascending order respect to the number after the second G in their representation; the parameter comb = [1, ‘G7G12’, 3, ‘G7G0’, -5, ‘G7G3’] will produce an error in Kenzo.
+
+OUTPUT:
+
+-
+A Kenzo combination representing the result of applying the morphism on the formal combination represented by comb in the chain complex self in dimension dim.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> differential_morphism = kenzo_chcm.differential()
+>>> differential_morphism
+[K... Morphism (degree -1): K... -> K...]
+>>> dif_squared = differential_morphism.composite(differential_morphism)
+>>> dif_squared
+[K... Morphism (degree -2): K... -> K...]
+>>> kenzo_chcm.basis(Integer(5))
+['G5G0', 'G5G1', 'G5G2']
+>>> kenzo_chcm.differential(Integer(5), [Integer(1), 'G5G0', Integer(2), 'G5G2'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<6 * G4G0>
+<-3 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> differential_morphism.evaluation(Integer(5), [Integer(1), 'G5G0', Integer(2), 'G5G2'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<6 * G4G0>
+<-3 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> dif_squared.evaluation(Integer(5), [Integer(1), 'G5G0', Integer(2), 'G5G2'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 3}
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> idnt = kenzo_chcm.identity_morphism()
+>>> idx2 = idnt.sum(idnt)
+>>> idnt.evaluation(Integer(5), [Integer(1), 'G5G0', Integer(2), 'G5G2'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 5}
+<1 * G5G0>
+<2 * G5G2>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> idx2.evaluation(Integer(5), [Integer(1), 'G5G0', Integer(2), 'G5G2'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 5}
+<2 * G5G0>
+<4 * G5G2>
+------------------------------------------------------------------------------
+<BLANKLINE>
+
+opposite()
+Return the opposite morphism of self, i.e., -1 x self.
+
+OUTPUT: a KenzoChainComplexMorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> idnt = kenzo_chcm.identity_morphism()
+>>> idnt
+[K... Morphism (degree 0): K... -> K...]
+>>> opps_id = idnt.opposite()
+>>> opps_id
+[K... Morphism (degree 0): K... -> K...]
+>>> kenzo_chcm.basis(Integer(4))
+['G4G0', 'G4G1']
+>>> idnt.evaluation(Integer(4), [Integer(2), 'G4G0', -Integer(5), 'G4G1'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<2 * G4G0>
+<-5 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> opps_id.evaluation(Integer(4), [Integer(2), 'G4G0', -Integer(5), 'G4G1'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<-2 * G4G0>
+<5 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+
+source_complex()
+Return the source chain complex of the morphism.
+
+OUTPUT: a KenzoChainComplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> differential_morphism = kenzo_chcm.differential()
+>>> differential_morphism
+[K... Morphism (degree -1): K... -> K...]
+>>> differential_morphism.source_complex()
+[K... Chain-Complex]
+
+substract(object=None)
+Return a morphism, difference of the morphism self and the morphism(s) given by the parameter object.
+
+INPUT:
+
+-
+object – a KenzoChainComplexMorphism instance, a tuple of KenzoChainComplexMorphism instances or None (default)
+
+OUTPUT:
+
+A KenzoChainComplexMorphism, difference of the morphism self and the morphism(s) given by object (if object is None, self morphism is returned). For example, if object = (mrph1, mrph2, mrph3) the result is self - mrph1 - mrph2 - mrph3.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> idnt = kenzo_chcm.identity_morphism()
+>>> idnt
+[K... Morphism (degree 0): K... -> K...]
+>>> opps_id = idnt.opposite()
+>>> opps_id
+[K... Morphism (degree 0): K... -> K...]
+>>> null = kenzo_chcm.null_morphism()
+>>> null
+[K... Morphism (degree 0): K... -> K...]
+>>> idx2 = idnt.substract(opps_id)
+>>> opps_idx2 = idx2.substract(
+...   (opps_id, idnt, idnt, null, idx2.substract(opps_id)))
+>>> kenzo_chcm.basis(Integer(4))
+['G4G0', 'G4G1']
+>>> idx2.evaluation(Integer(4), [Integer(2), 'G4G0', -Integer(5), 'G4G1'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<4 * G4G0>
+<-10 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> opps_idx2.evaluation(Integer(4), [Integer(2), 'G4G0', -Integer(5), 'G4G1'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<-4 * G4G0>
+<10 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+
+sum(object=None)
+Return a morphism, sum of the morphism self and the morphism(s) given by the parameter object.
+
+INPUT:
+
+-
+object – a KenzoChainComplexMorphism instance, a tuple of KenzoChainComplexMorphism instances or None (default)
+
+OUTPUT:
+
+A KenzoChainComplexMorphism, sum of the morphism self and the morphism(s given by object (if object is None, self morphism is returned).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> idnt = kenzo_chcm.identity_morphism()
+>>> idnt
+[K... Morphism (degree 0): K... -> K...]
+>>> opps_id = idnt.opposite()
+>>> opps_id
+[K... Morphism (degree 0): K... -> K...]
+>>> null = kenzo_chcm.null_morphism()
+>>> null
+[K... Morphism (degree 0): K... -> K...]
+>>> idx2 = idnt.sum(idnt)
+>>> idx5 = idx2.sum(
+...   (opps_id, idnt, idnt, null, idx2.sum(idnt), opps_id))
+>>> kenzo_chcm.basis(Integer(4))
+['G4G0', 'G4G1']
+>>> idx2.evaluation(Integer(4), [Integer(2), 'G4G0', -Integer(5), 'G4G1'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<4 * G4G0>
+<-10 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+>>> idx5.evaluation(Integer(4), [Integer(2), 'G4G0', -Integer(5), 'G4G1'])
+<BLANKLINE>
+----------------------------------------------------------------------{CMBN 4}
+<10 * G4G0>
+<-25 * G4G1>
+------------------------------------------------------------------------------
+<BLANKLINE>
+
+target_complex()
+Return the target chain complex of the morphism.
+
+OUTPUT: a KenzoChainComplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import KChainComplex
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))
+>>> kenzo_chcm = KChainComplex(sage_chcm)
+>>> kenzo_chcm
+[K... Chain-Complex]
+>>> differential_morphism = kenzo_chcm.differential()
+>>> differential_morphism
+[K... Morphism (degree -1): K... -> K...]
+>>> differential_morphism.target_complex()
+[K... Chain-Complex]
+
+class sage.interfaces.kenzo.KenzoObject(kenzo_object)
+Bases: SageObject
+
+Wrapper to Kenzo objects.
+
+INPUT:
+
+-
+kenzo_object – a wrapper around a Kenzo object (which is an ecl object)
+
+class sage.interfaces.kenzo.KenzoSimplicialGroup(kenzo_object)
+Bases: KenzoSimplicialSet
+
+Wrapper around Kenzo simplicial groups.
+
+classifying_space()
+Return the classifying space.
+
+OUTPUT: a KenzoSimplicialGroup
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import MooreSpace
+>>> m2 = MooreSpace(Integer(2),Integer(4))
+>>> l2 = m2.loop_space()
+>>> c = l2.classifying_space()
+>>> type(c)
+<class 'sage.interfaces.kenzo.KenzoSimplicialGroup'>
+>>> [c.homology(i) for i in range(Integer(8))]
+[Z, 0, 0, 0, C2, 0, 0, 0]
+
+class sage.interfaces.kenzo.KenzoSimplicialSet(kenzo_object)
+Bases: KenzoChainComplex
+
+Wrapper to Kenzo simplicial sets.
+
+In Kenzo, the homology of a simplicial set in computed from its associated chain complex. Hence, this class inherits from \(KenzoChainComplex\).
+
+cartesian_product(other)
+Return the cartesian product of self and other.
+
+INPUT:
+
+-
+other – the Kenzo simplicial set with which the product is made
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> p = s2.cartesian_product(s3)
+>>> type(p)
+<class 'sage.interfaces.kenzo.KenzoSimplicialSet'>
+>>> [p.homology(i) for i in range(Integer(6))]
+[Z, 0, Z, Z, 0, Z]
+
+em_spectral_sequence()
+Return the Eilenberg-Moore spectral sequence of self.
+
+OUTPUT: a KenzoSpectralSequence
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S2 = Sphere(Integer(2))
+>>> EMS = S2.em_spectral_sequence()
+>>> EMS.table(Integer(0), -Integer(2), Integer(2), -Integer(2), Integer(2))
+  0   Z   0   0   0
+  0   0   0   0   0
+  0   0   Z   0   0
+  0   0   0   0   0
+  0   0   0   0   0
+
+Warning
+
+This method assumes that the underlying space is simply connected. You might get wrong answers if it is not.
+
+homotopy_group(n)
+Return the \(n\)-th homotopy group of self.
+
+INPUT:
+
+-
+n – the dimension of the homotopy group to be computed
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> p = s2.cartesian_product(s2)
+>>> p.homotopy_group(Integer(3))
+Multiplicative Abelian group isomorphic to Z x Z
+
+Warning
+
+This method assumes that the underlying space is simply connected. You might get wrong answers if it is not.
+
+join(other)
+Return the join of self and other.
+
+INPUT:
+
+-
+other – the Kenzo simplicial set with which the join is made
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> j = s2.join(s3)
+>>> type(j)
+<class 'sage.interfaces.kenzo.KenzoSimplicialSet'>
+>>> [j.homology(i) for i in range(Integer(6))]
+[Z, 0, 0, 0, 0, 0]
+
+loop_space(n=1)
+Return the \(n\)-th iterated loop space.
+
+INPUT:
+
+-
+n – (default: 1) the number of times to iterate the loop space construction
+
+OUTPUT: a KenzoSimplicialGroup
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> l2 = s2.loop_space()
+>>> type(l2)
+<class 'sage.interfaces.kenzo.KenzoSimplicialGroup'>
+>>> l2 = s2.loop_space()
+>>> [l2.homology(i) for i in range(Integer(8))]
+[Z, Z, Z, Z, Z, Z, Z, Z]
+
+serre_spectral_sequence()
+Return the spectral sequence of self.
+
+The object self must be created as a cartesian product (twisted or not).
+
+OUTPUT: a KenzoSpectralSequence
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S2 = Sphere(Integer(2))
+>>> S3 = Sphere(Integer(3))
+>>> P = S2.cartesian_product(S3)
+>>> E = P.serre_spectral_sequence()
+>>> E.table(Integer(0), Integer(0), Integer(2), Integer(0), Integer(3))
+  Z   0   Z
+  0   0   0
+  0   0   0
+  Z   0   Z
+
+Warning
+
+This method assumes that the underlying space is simply connected. You might get wrong answers if it is not.
+
+smash_product(other)
+Return the smash product of self and other.
+
+INPUT:
+
+-
+other – the Kenzo simplicial set with which the smash product is made
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> s = s2.smash_product(s3)
+>>> type(s)
+<class 'sage.interfaces.kenzo.KenzoSimplicialSet'>
+>>> [s.homology(i) for i in range(Integer(6))]
+[Z, 0, 0, 0, 0, Z]
+
+suspension()
+Return the suspension of the simplicial set.
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import EilenbergMacLaneSpace
+>>> e3 = EilenbergMacLaneSpace(ZZ, Integer(3))
+>>> s = e3.suspension()
+>>> type(s)
+<class 'sage.interfaces.kenzo.KenzoSimplicialSet'>
+>>> [s.homology(i) for i in range(Integer(6))]
+[Z, 0, 0, 0, Z, 0]
+
+sw_spectral_sequence()
+Return the Serre sequence of the first step of the Whitehead tower.
+
+OUTPUT: a KenzoSpectralSequence
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S3 = Sphere(Integer(3))
+>>> E = S3.sw_spectral_sequence()
+>>> T = E.table(Integer(0), Integer(0), Integer(4), Integer(0), Integer(4))
+>>> T
+  Z   0   0   Z   0
+  0   0   0   0   0
+  Z   0   0   Z   0
+  0   0   0   0   0
+  Z   0   0   Z   0
+
+wedge(other)
+Return the wedge of self and other.
+
+INPUT:
+
+-
+other – the Kenzo simplicial set with which the wedge is made
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s3 = Sphere(Integer(3))
+>>> w = s2.wedge(s3)
+>>> type(w)
+<class 'sage.interfaces.kenzo.KenzoSimplicialSet'>
+>>> [w.homology(i) for i in range(Integer(6))]
+[Z, 0, Z, Z, 0, 0]
+
+class sage.interfaces.kenzo.KenzoSpectralSequence(kenzo_object)
+Bases: KenzoObject
+
+Wrapper around Kenzo spectral sequences
+
+differential(p, i, j)
+Return the (p,i,j) differential morphism of the spectral sequence.
+
+INPUT:
+
+-
+p – the page
+
+-
+i – the column of the differential domain
+
+-
+j – the row of the differential domain
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S3 = Sphere(Integer(3))
+>>> L = S3.loop_space()
+>>> EMS = L.em_spectral_sequence()
+>>> EMS.table(Integer(1),-Integer(5),-Integer(2),Integer(5),Integer(8))
+  0   Z   Z + Z + Z   Z + Z + Z
+  0   0   0           0
+  0   0   Z           Z + Z
+  0   0   0           0
+>>> EMS.matrix(Integer(1), -Integer(3), Integer(8))
+[ 2 -2  2]
+>>> EMS.differential(Integer(1), -Integer(3), Integer(8))
+Morphism from module over Integer Ring with invariants (0, 0, 0) to module with invariants (0,) that sends the generators to [(2), (-2), (2)]
+
+group(p, i, j)
+Return the i,j-th group of the p page.
+
+INPUT:
+
+-
+p – the page to take the group from
+
+-
+i – the column where the group is taken from
+
+-
+j – the row where the group is taken from
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S2 = Sphere(Integer(2))
+>>> EMS = S2.em_spectral_sequence()
+>>> EMS.group(Integer(0), -Integer(1), Integer(2))
+Additive abelian group isomorphic to Z
+>>> EMS.group(Integer(0), -Integer(1), Integer(3))
+Trivial group
+
+matrix(p, i, j)
+Return the matrix that determines the differential from the i,j-th group of the p-th page.
+
+INPUT:
+
+-
+p – the page
+
+-
+i – the column of the differential domain
+
+-
+j – the row of the differential domain
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S3 = Sphere(Integer(3))
+>>> L = S3.loop_space()
+>>> EMS = L.em_spectral_sequence()
+>>> EMS.table(Integer(1), -Integer(5), -Integer(2), Integer(5), Integer(8))
+  0   Z   Z + Z + Z   Z + Z + Z
+  0   0   0           0
+  0   0   Z           Z + Z
+  0   0   0           0
+>>> EMS.matrix(Integer(1), -Integer(2) ,Integer(8))
+[ 3 -2  0]
+[ 3  0 -3]
+[ 0  2 -3]
+
+table(p, i1, i2, j1, j2)
+Return a table printing the groups in the p page.
+
+INPUT:
+
+-
+p – the page to print
+
+– i1 – the first column to print
+
+– i2 – the last column to print
+
+– j1 – the first row to print
+
+– j2 – the last row to print
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> S2 = Sphere(Integer(2))
+>>> EMS = S2.em_spectral_sequence()
+>>> EMS.table(Integer(0), -Integer(2), Integer(2), -Integer(2), Integer(2))
+  0   Z   0   0   0
+  0   0   0   0   0
+  0   0   Z   0   0
+  0   0   0   0   0
+  0   0   0   0   0
+
+sage.interfaces.kenzo.MooreSpace(m, n)
+Return the Moore space \(M(m, n)\) as a Kenzo simplicial set.
+
+The Moore space \(M(m, n)\) is the space whose \(n\)-th homology group is isomorphic to the cyclic group of order \(m\), and the rest of the homology groups are trivial.
+
+INPUT:
+
+-
+m – positive integer; the order of the nontrivial homology group
+
+-
+n – the dimension in which the homology is not trivial
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import MooreSpace
+>>> m24 = MooreSpace(Integer(2),Integer(4))
+>>> m24
+[K10 Simplicial-Set]
+>>> [m24.homology(i) for i in range(Integer(8))]
+[Z, 0, 0, 0, C2, 0, 0, 0]
+
+sage.interfaces.kenzo.SAbstractSimplex(simplex, dim)
+Convert an abstract simplex of Kenzo to an AbstractSimplex.
+
+INPUT:
+
+-
+simplex – an abstract simplex of Kenzo
+
+-
+dim – the dimension of simplex
+
+OUTPUT: an AbstractSimplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.libs.ecl import EclObject, ecl_eval
+>>> from sage.interfaces.kenzo import (
+...   KenzoObject, SAbstractSimplex)
+>>> KAbSm = KenzoObject(ecl_eval("(ABSM 15 'K)"))
+>>> SAbSm1 = SAbstractSimplex(KAbSm, Integer(2))
+>>> SAbSm2 = SAbstractSimplex(KAbSm, Integer(7))
+>>> SAbSm1.degeneracies()
+[3, 2, 1, 0]
+>>> SAbSm1.dimension()
+6
+>>> SAbSm2.dimension()
+11
+
+sage.interfaces.kenzo.SChainComplex(kchaincomplex, start=0, end=15)
+Convert the KenzoChainComplex kchcm (between dimensions start and end) to a ChainComplex.
+
+INPUT:
+
+-
+kchaincomplex – a KenzoChainComplex
+
+-
+start – integer (default: 0)
+
+-
+end – integer greater than or equal to start (default: 15)
+
+OUTPUT: a ChainComplex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import KChainComplex, SChainComplex   # optional - kenzo
+>>> m1 = matrix(ZZ, Integer(3), Integer(2), [-Integer(1), Integer(1), Integer(3), -Integer(4), Integer(5), Integer(6)])
+>>> m4 = matrix(ZZ, Integer(2), Integer(2), [Integer(1), Integer(2), Integer(3), Integer(6)])
+>>> m5 = matrix(ZZ, Integer(2), Integer(3), [Integer(2), Integer(2), Integer(2), -Integer(1), -Integer(1), -Integer(1)])
+>>> sage_chcm = ChainComplex({Integer(1): m1, Integer(4): m4, Integer(5): m5}, degree = -Integer(1))     # optional - kenzo
+>>> SChainComplex(KChainComplex(sage_chcm)) == sage_chcm             # optional - kenzo
+True
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import SChainComplex, Sphere
+>>> S4 = Sphere(Integer(4))
+>>> C = SChainComplex(S4)
+>>> C
+Chain complex with at most 3 nonzero terms over Integer Ring
+>>> C._ascii_art_()
+0 <-- C_4 <-- 0  ...  0 <-- C_0 <-- 0
+>>> [C.homology(i) for i in range(Integer(6))]
+[Z, 0, 0, 0, Z, 0]
+
+sage.interfaces.kenzo.SFiniteSimplicialSet(ksimpset, limit)
+Convert the limit-skeleton of a finite simplicial set in Kenzo to a finite SimplicialSet in Sage.
+
+INPUT:
+
+-
+ksimpset – a finite simplicial set in Kenzo
+
+-
+limit – a natural number
+
+OUTPUT: a finite SimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.topology.simplicial_set import SimplicialSet
+>>> from sage.interfaces.kenzo import (
+...   AbstractSimplex, KFiniteSimplicialSet,
+...   SFiniteSimplicialSet, Sphere)
+>>> s0 = AbstractSimplex(Integer(0), name='s0')
+>>> s1 = AbstractSimplex(Integer(0), name='s1')
+>>> s2 = AbstractSimplex(Integer(0), name='s2')
+>>> s01 = AbstractSimplex(Integer(1), name='s01')
+>>> s02 = AbstractSimplex(Integer(1), name='s02')
+>>> s12 = AbstractSimplex(Integer(1), name='s12')
+>>> s012 = AbstractSimplex(Integer(2), name='s012')
+>>> Triangle = SimplicialSet({s01: (s1, s0),
+...                           s02: (s2, s0),
+...                           s12: (s2, s1)},
+...                          base_point = s0)
+>>> KTriangle = KFiniteSimplicialSet(Triangle)
+>>> STriangle = SFiniteSimplicialSet(KTriangle, Integer(1))
+>>> STriangle.homology()
+{0: 0, 1: Z}
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> S3 = simplicial_sets.Sphere(Integer(3))
+>>> KS1vS3 = KFiniteSimplicialSet(S1.wedge(S3))
+>>> SS1vS3 = SFiniteSimplicialSet(KS1vS3, Integer(3))
+>>> SS1vS3.homology()
+{0: 0, 1: Z, 2: 0, 3: Z}
+
+sage.interfaces.kenzo.Sphere(n)
+Return the \(n\) dimensional sphere as a Kenzo simplicial set.
+
+INPUT:
+
+-
+n – the dimension of the sphere
+
+OUTPUT: a KenzoSimplicialSet
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import Sphere
+>>> s2 = Sphere(Integer(2))
+>>> s2
+[K1 Simplicial-Set]
+>>> [s2.homology(i) for i in range(Integer(8))]
+[Z, 0, Z, 0, 0, 0, 0, 0]
+
+sage.interfaces.kenzo.build_morphism(source_complex, target_complex, degree, algorithm, strategy, orgn)
+Build a morphism of chain complexes by means of the corresponding build-mrph Kenzo function.
+
+INPUT:
+
+-
+source_complex – the source object as a KenzoChainComplex instance
+
+-
+target_complex – the target object as a KenzoChainComplex instance
+
+-
+degree – integer representing the degree of the morphism
+
+-
+algorithm – a Lisp function defining the mapping (:intr slot in Kenzo)
+
+-
+strategy – the strategy (:strt slot in Kenzo), which must be one of the two strings gnrt or cmbn, depending if the algorithm (a Lisp function) uses as arguments a degree and a generator or a combination, respectively.
+
+-
+orgn – list containing a description about the origin of the morphism
+
+OUTPUT: a KenzoChainComplexMorphism
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - kenzo
+>>> from sage.interfaces.kenzo import (KenzoChainComplex,
+...                                    build_morphism)
+>>> from sage.libs.ecl import ecl_eval
+>>> ZCC = KenzoChainComplex(ecl_eval("(z-chcm)"))
+>>> A = build_morphism(
+...   ZCC, ZCC, -Integer(1),
+...   ecl_eval("#'(lambda (comb) (cmbn (1- (degr comb))))"),
+...   "cmbn", ["zero morphism on ZCC"])
+>>> A.target_complex()
+[K... Chain-Complex]
+>>> A.degree()
+-1
+>>> type(A)
+<class 'sage.interfaces.kenzo.KenzoChainComplexMorphism'>
+
+sage.interfaces.kenzo.k2s_matrix(kmatrix)
+Convert an array of ECL to a matrix of Sage.
+
+INPUT:
+
+-
+kmatrix – an array in ECL
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import k2s_matrix         # optional - kenzo
+>>> from sage.libs.ecl import EclObject
+>>> M = EclObject("#2A((1 2 3) (3 2 1) (1 1 1))")
+>>> k2s_matrix(M)                                        # optional - kenzo
+[1 2 3]
+[3 2 1]
+[1 1 1]
+
+sage.interfaces.kenzo.morphism_dictmat(morphism)
+Compute a list of matrices in ECL associated to a morphism in Sage.
+
+INPUT:
+
+-
+morphism – a morphism of chain complexes
+
+OUTPUT: a EclObject
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import morphism_dictmat    # optional - kenzo
+>>> X = simplicial_complexes.Simplex(Integer(1))
+>>> Y = simplicial_complexes.Simplex(Integer(0))
+>>> g = Hom(X,Y)({Integer(0):Integer(0), Integer(1):Integer(0)})
+>>> f = g.associated_chain_complex_morphism()
+>>> morphism_dictmat(f)                                   # optional - kenzo
+<ECL: ((2 . #2A()) (1 . #2A()) (0 . #2A((1 1))))>
+
+sage.interfaces.kenzo.pairing(slist)
+Convert a list of Sage (which has an even length) to an assoc list in ECL.
+
+INPUT:
+
+-
+slist – list in Sage
+
+OUTPUT: a EclObject
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import pairing   # optional - kenzo
+>>> l = [Integer(1),Integer(2),Integer(3)]
+>>> pairing(l)                                  # optional - kenzo
+<ECL: ((2 . 3))>
+
+sage.interfaces.kenzo.s2k_dictmat(sdictmat)
+Convert a dictionary in Sage, whose values are matrices, to an assoc list in ECL.
+
+INPUT:
+
+-
+sdictmat – dictionary in Sage
+
+OUTPUT: a EclObject
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import s2k_dictmat   # optional - kenzo
+>>> A = Matrix([[Integer(1),Integer(2),Integer(3)],[Integer(3),Integer(2),Integer(1)],[Integer(1),Integer(1),Integer(1)]])
+>>> B = Matrix([[Integer(1),Integer(2)],[Integer(2),Integer(1)],[Integer(1),Integer(1)]])
+>>> d = {Integer(1) : A, Integer(2) : B}
+>>> s2k_dictmat(d)                                  # optional - kenzo
+<ECL: ((2 . #2A((1 2) (2 1) (1 1))) (1 . #2A((1 2 3) (3 2 1) (1 1 1))))>
+
+sage.interfaces.kenzo.s2k_listofmorphisms(l)
+Compute a list of morphisms of chain complexes in Kenzo from a list of morphisms in Sage.
+
+INPUT:
+
+-
+l – list of morphisms of chain complexes
+
+OUTPUT: a EclObject
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import s2k_listofmorphisms  # optional - kenzo
+>>> C1 = ChainComplex({Integer(1): matrix(ZZ, Integer(0), Integer(2), [])}, degree_of_differential=-Integer(1))
+>>> C2 = ChainComplex({Integer(1): matrix(ZZ, Integer(1), Integer(2), [Integer(1), Integer(0)])},degree_of_differential=-Integer(1))
+>>> C3 = ChainComplex({Integer(0): matrix(ZZ, Integer(0),Integer(2) , [])},degree_of_differential=-Integer(1))
+>>> M1 = Hom(C2,C1)({Integer(1): matrix(ZZ, Integer(2), Integer(2), [Integer(2), Integer(0), Integer(0), Integer(2)])})
+>>> M2 = Hom(C3,C2)({Integer(0): matrix(ZZ, Integer(1), Integer(2), [Integer(2), Integer(0)])})
+>>> l = [M1, M2]
+>>> s2k_listofmorphisms(l)                                 # optional - kenzo
+<ECL: ([K... Morphism (degree 0): K... -> K...] [K... Morphism (degree 0): K... -> K...])>
+
+sage.interfaces.kenzo.s2k_matrix(smatrix)
+Convert a matrix of Sage to an array of ECL.
+
+INPUT:
+
+-
+smatrix – a matrix in Sage
+
+OUTPUT: a EclObject
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.interfaces.kenzo import s2k_matrix      # optional - kenzo
+>>> A = Matrix([[Integer(1),Integer(2),Integer(3)],[Integer(3),Integer(2),Integer(1)],[Integer(1),Integer(1),Integer(1)]])
+>>> s2k_matrix(A)                                     # optional - kenzo
+<ECL: #2A((1 2 3) (3 2 1) (1 1 1))>

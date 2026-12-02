@@ -1,0 +1,82 @@
+Function pickling
+
+REFERENCE: The python cookbook.
+
+sage.misc.fpickle.call_pickled_function(fpargs)
+
+sage.misc.fpickle.code_ctor(*args)
+EXAMPLES:
+
+This indirectly tests this function.
+
+Python
+>>> from sage.all import *
+>>> def foo(a, b, c=Integer(10)): return a+b+c
+>>> sage.misc.fpickle.reduce_code(foo.__code__)
+(<cyfunction code_ctor at ...>, ...)
+>>> unpickle_function(pickle_function(foo))
+<function foo at ...>
+
+sage.misc.fpickle.pickleMethod(method)
+support function for copyreg to pickle method refs
+
+sage.misc.fpickle.pickleModule(module)
+support function for copyreg to pickle module refs
+
+sage.misc.fpickle.pickle_function(func)
+Pickle the Python function func. This is not a normal pickle; you must use the unpickle_function method to unpickle the pickled function.
+
+NOTE: This does not work on all functions, but does work on ‘surprisingly’ many functions. In particular, it does not work on functions that includes nested functions.
+
+INPUT:
+
+-
+func – a Python function
+
+OUTPUT: string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> def f(N): return N+Integer(1)
+...
+>>> g = pickle_function(f)
+>>> h = unpickle_function(g)
+>>> h(Integer(10))
+11
+
+sage.misc.fpickle.reduce_code(co)
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> def foo(N): return N+Integer(1)
+>>> sage.misc.fpickle.reduce_code(foo.__code__)
+(<cyfunction code_ctor at ...>, ...)
+
+Test that the constructed code matches the original code:
+
+Python
+>>> from sage.all import *
+>>> ctor, args = sage.misc.fpickle.reduce_code(foo.__code__)
+>>> ctor(*args) == foo.__code__
+True
+
+sage.misc.fpickle.unpickleMethod(im_name, __self__, im_class)
+support function for copyreg to unpickle method refs
+
+sage.misc.fpickle.unpickleModule(name)
+support function for copyreg to unpickle module refs
+
+sage.misc.fpickle.unpickle_function(pickled)
+Unpickle a pickled function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> def f(N, M): return N*M
+...
+>>> unpickle_function(pickle_function(f))(Integer(3),Integer(5))
+15

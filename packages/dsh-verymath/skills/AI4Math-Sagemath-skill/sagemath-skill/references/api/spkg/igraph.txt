@@ -1,0 +1,76 @@
+igraph: A library for creating and manipulating graphs
+
+Description
+
+igraph is a library for creating and manipulating graphs. It is intended to be as powerful (ie. fast) as possible to enable the analysis of large graphs.
+
+License
+
+GPL version 2
+
+Upstream Contact
+
+http://igraph.org/c/
+
+Dependencies
+
+igraph can optionally use libxml2 for providing a GraphML importer.
+
+Special Update/Build Instructions
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(BLAS)
+
+-
+$(MP_LIBRARY)
+
+-
+cmake: A cross-platform build system generator
+
+-
+glpk: GNU Linear Programming Kit
+
+Version Information
+
+package-version.txt:
+
+0.10.15
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S igraph
+
+conda-forge
+$ conda install igraph
+
+Debian/Ubuntu
+$ sudo apt-get install libigraph-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install igraph igraph-devel
+
+FreeBSD
+$ sudo pkg install math/igraph
+
+Gentoo Linux
+$ sudo emerge dev-libs/igraph
+
+Homebrew
+$ brew install igraph
+
+MacPorts
+$ sudo port install igraph
+
+Void Linux
+$ sudo xbps-install igraph-devel
+
+See https://repology.org/project/igraph/versions
+
+If the system package is installed, ./configure will check if it can be used.

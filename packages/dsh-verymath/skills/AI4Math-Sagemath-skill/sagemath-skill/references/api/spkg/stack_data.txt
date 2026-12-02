@@ -1,0 +1,57 @@
+stack_data: Extract data from python stack frames and tracebacks for informative displays
+
+Description
+
+Extract data from python stack frames and tracebacks for informative displays
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/stack-data/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+asttokens: Annotate AST trees with source code positions
+
+-
+executing: Get the currently executing AST node of a frame, and other information
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+pure_eval: Safely evaluate AST nodes without side effects
+
+Version Information
+
+package-version.txt:
+
+0.6.3
+
+version_requirements.txt:
+
+stack-data
+
+Equivalent System Packages
+
+conda-forge
+$ conda install stack_data
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-stack-data
+
+Gentoo Linux
+$ sudo emerge dev-python/stack-data
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

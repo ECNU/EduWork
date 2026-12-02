@@ -1,0 +1,230 @@
+Highest weight crystals
+
+class sage.combinat.crystals.highest_weight_crystals.FiniteDimensionalHighestWeightCrystal_TypeE(dominant_weight)
+Bases: TensorProductOfCrystals
+
+Commonalities for all finite dimensional type \(E\) highest weight crystals.
+
+Subclasses should setup an attribute column_crystal in their __init__ method before calling the __init__ method of this class.
+
+Element
+alias of TensorProductOfRegularCrystalsElement
+
+module_generator()
+Yield the module generator (or highest weight element) of the classical crystal of given dominant weight in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C=CartanType(['E',Integer(6)])
+>>> La=C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(2)])
+>>> T.module_generator()
+[[(2, -1), (1,)]]
+>>> T = crystals.HighestWeight(Integer(0)*La[Integer(2)])
+>>> T.module_generator()
+[]
+
+>>> C=CartanType(['E',Integer(7)])
+>>> La=C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(1)])
+>>> T.module_generator()
+[[(-7, 1), (7,)]]
+
+class sage.combinat.crystals.highest_weight_crystals.FiniteDimensionalHighestWeightCrystal_TypeE6(dominant_weight)
+Bases: FiniteDimensionalHighestWeightCrystal_TypeE
+
+Class of finite dimensional highest weight crystals of type \(E_6\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C=CartanType(['E',Integer(6)])
+>>> La=C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(2)]); T
+Finite dimensional highest weight crystal of type ['E', 6] and highest weight Lambda[2]
+>>> B1 = T.column_crystal[Integer(1)]; B1
+The crystal of letters for type ['E', 6]
+>>> B6 = T.column_crystal[Integer(6)]; B6
+The crystal of letters for type ['E', 6] (dual)
+>>> t = T(B6([-Integer(1)]),B1([-Integer(1),Integer(3)])); t
+[(-1,), (-1, 3)]
+>>> [t.epsilon(i) for i in T.index_set()]
+[2, 0, 0, 0, 0, 0]
+>>> [t.phi(i) for i in T.index_set()]
+[0, 0, 1, 0, 0, 0]
+>>> TestSuite(t).run()
+
+class sage.combinat.crystals.highest_weight_crystals.FiniteDimensionalHighestWeightCrystal_TypeE7(dominant_weight)
+Bases: FiniteDimensionalHighestWeightCrystal_TypeE
+
+Class of finite dimensional highest weight crystals of type \(E_7\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C=CartanType(['E',Integer(7)])
+>>> La=C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(1)])
+>>> T.cardinality()
+133
+>>> B7 = T.column_crystal[Integer(7)]; B7
+The crystal of letters for type ['E', 7]
+>>> t = T(B7([-Integer(5), Integer(6)]), B7([-Integer(2), Integer(3)])); t
+[(-5, 6), (-2, 3)]
+>>> [t.epsilon(i) for i in T.index_set()]
+[0, 1, 0, 0, 1, 0, 0]
+>>> [t.phi(i) for i in T.index_set()]
+[0, 0, 1, 0, 0, 1, 0]
+>>> TestSuite(t).run()
+
+sage.combinat.crystals.highest_weight_crystals.HighestWeightCrystal(dominant_weight, model=None)
+Return the highest weight crystal of highest weight dominant_weight of the given model.
+
+INPUT:
+
+-
+dominant_weight – a dominant weight
+
+-
+model – (optional) if not specified, then we have the following default models:
+
+-
+types \(A_n, B_n, C_n, D_n, G_2\) - tableaux
+
+-
+types \(E_{6,7}\) - type E finite dimensional crystal
+
+-
+all other types - LS paths
+
+otherwise can be one of the following:
+
+-
+'Tableaux' - KN tableaux
+
+-
+'TypeE' - type E finite dimensional crystal
+
+-
+'NakajimaMonomials' - Nakajima monomials
+
+-
+'LSPaths' - LS paths
+
+-
+'AlcovePaths' - alcove paths
+
+-
+'GeneralizedYoungWalls' - generalized Young walls
+
+-
+'RiggedConfigurations' - rigged configurations
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> La = RootSystem(['A',Integer(2)]).weight_lattice().fundamental_weights()
+>>> wt = La[Integer(1)] + La[Integer(2)]
+>>> crystals.HighestWeight(wt)
+The crystal of tableaux of type ['A', 2] and shape(s) [[2, 1]]
+
+>>> La = RootSystem(['C',Integer(2)]).weight_lattice().fundamental_weights()
+>>> wt = Integer(5)*La[Integer(1)] + La[Integer(2)]
+>>> crystals.HighestWeight(wt)
+The crystal of tableaux of type ['C', 2] and shape(s) [[6, 1]]
+
+>>> La = RootSystem(['B',Integer(2)]).weight_lattice().fundamental_weights()
+>>> wt = La[Integer(1)] + La[Integer(2)]
+>>> crystals.HighestWeight(wt)
+The crystal of tableaux of type ['B', 2] and shape(s) [[3/2, 1/2]]
+
+Some type \(E\) examples:
+
+Python
+>>> from sage.all import *
+>>> C = CartanType(['E',Integer(6)])
+>>> La = C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(1)])
+>>> T.cardinality()
+27
+>>> T = crystals.HighestWeight(La[Integer(6)])
+>>> T.cardinality()
+27
+>>> T = crystals.HighestWeight(La[Integer(2)])
+>>> T.cardinality()
+78
+>>> T = crystals.HighestWeight(La[Integer(4)])
+>>> T.cardinality()
+2925
+>>> T = crystals.HighestWeight(La[Integer(3)])
+>>> T.cardinality()
+351
+>>> T = crystals.HighestWeight(La[Integer(5)])
+>>> T.cardinality()
+351
+
+>>> C = CartanType(['E',Integer(7)])
+>>> La = C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(1)])
+>>> T.cardinality()
+133
+>>> T = crystals.HighestWeight(La[Integer(2)])
+>>> T.cardinality()
+912
+>>> T = crystals.HighestWeight(La[Integer(3)])
+>>> T.cardinality()
+8645
+>>> T = crystals.HighestWeight(La[Integer(4)])
+>>> T.cardinality()
+365750
+>>> T = crystals.HighestWeight(La[Integer(5)])
+>>> T.cardinality()
+27664
+>>> T = crystals.HighestWeight(La[Integer(6)])
+>>> T.cardinality()
+1539
+>>> T = crystals.HighestWeight(La[Integer(7)])
+>>> T.cardinality()
+56
+
+An example with an affine type:
+
+Python
+>>> from sage.all import *
+>>> C = CartanType(['C',Integer(2),Integer(1)])
+>>> La = C.root_system().weight_lattice().fundamental_weights()
+>>> T = crystals.HighestWeight(La[Integer(1)])
+>>> sorted(T.subcrystal(max_depth=Integer(3)), key=str)
+[(-Lambda[0] + 3*Lambda[1] - Lambda[2] - delta,),
+ (-Lambda[0] + Lambda[1] + Lambda[2] - delta,),
+ (-Lambda[1] + 2*Lambda[2] - delta,),
+ (2*Lambda[0] - Lambda[1],),
+ (Lambda[0] + Lambda[1] - Lambda[2],),
+ (Lambda[0] - Lambda[1] + Lambda[2],),
+ (Lambda[1],)]
+
+Using the various models:
+
+Python
+>>> from sage.all import *
+>>> La = RootSystem(['F',Integer(4)]).weight_lattice().fundamental_weights()
+>>> wt = La[Integer(1)] + La[Integer(4)]
+>>> crystals.HighestWeight(wt)
+The crystal of LS paths of type ['F', 4] and weight Lambda[1] + Lambda[4]
+>>> crystals.HighestWeight(wt, model='NakajimaMonomials')
+Highest weight crystal of modified Nakajima monomials of
+ Cartan type ['F', 4] and highest weight Lambda[1] + Lambda[4]
+>>> crystals.HighestWeight(wt, model='AlcovePaths')
+Highest weight crystal of alcove paths of type ['F', 4] and weight Lambda[1] + Lambda[4]
+>>> crystals.HighestWeight(wt, model='RiggedConfigurations')
+Crystal of rigged configurations of type ['F', 4] and weight Lambda[1] + Lambda[4]
+>>> La = RootSystem(['A',Integer(3),Integer(1)]).weight_lattice().fundamental_weights()
+>>> wt = La[Integer(0)] + La[Integer(2)]
+>>> crystals.HighestWeight(wt, model='GeneralizedYoungWalls')
+Highest weight crystal of generalized Young walls of
+ Cartan type ['A', 3, 1] and highest weight Lambda[0] + Lambda[2]

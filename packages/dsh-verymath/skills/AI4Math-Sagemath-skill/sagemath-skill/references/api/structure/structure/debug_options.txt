@@ -1,0 +1,18 @@
+Debug options for the sage.structure modules
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.structure.debug_options import debug
+>>> debug.unique_parent_warnings
+False
+>>> debug.refine_category_hash_check
+True
+
+class sage.structure.debug_options.DebugOptions_class
+Bases: object
+
+refine_category_hash_check
+
+unique_parent_warnings

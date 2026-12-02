@@ -1,0 +1,569 @@
+Univariate Polynomials over domains and fields
+
+AUTHORS:
+
+-
+William Stein: first version
+
+-
+Martin Albrecht: Added singular coercion.
+
+-
+David Harvey: split off polynomial_integer_dense_ntl.pyx (2007-09)
+
+-
+Robert Bradshaw: split off polynomial_modn_dense_ntl.pyx (2007-09)
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_cdv(parent, is_gen=False, construct=False)
+Bases: Polynomial_generic_domain
+
+A generic class for polynomials over complete discrete valuation domains and fields.
+
+AUTHOR:
+
+-
+Xavier Caruso (2013-03)
+
+factor_of_slope(slope=None)
+INPUT:
+
+-
+slope – a rational number (default: the first slope in the Newton polygon of self)
+
+OUTPUT:
+
+The factor of self corresponding to the slope slope (i.e. the unique monic divisor of self whose slope is slope and degree is the length of slope in the Newton polygon).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(5))
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> K = Qp(Integer(5))
+>>> R = K['t']; (t,) = R._first_ngens(1)
+>>> f = Integer(5) + Integer(3)*t + t**Integer(4) + Integer(25)*t**Integer(10)
+>>> f.newton_slopes()
+[1, 0, 0, 0, -1/3, -1/3, -1/3, -1/3, -1/3, -1/3]
+>>> g = f.factor_of_slope(Integer(0))
+>>> g.newton_slopes()
+[0, 0, 0]
+>>> (f % g).is_zero()
+True
+>>> h = f.factor_of_slope()
+>>> h.newton_slopes()
+[1]
+>>> (f % h).is_zero()
+True
+
+If slope is not a slope of self, the corresponding factor is \(1\):
+
+Python
+>>> from sage.all import *
+>>> f.factor_of_slope(-Integer(1))                                                 # needs sage.geometry.polyhedron sage.rings.padics
+1 + O(5^20)
+
+AUTHOR:
+
+-
+Xavier Caruso (2013-03-20)
+
+hensel_lift(a)
+Lift \(a\) to a root of this polynomial (using Newton iteration).
+
+If \(a\) is not close enough to a root (so that Newton iteration does not converge), an error is raised.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(5), Integer(10))
+>>> P = PolynomialRing(K, names=('x',)); (x,) = P._first_ngens(1)
+>>> f = x**Integer(2) + Integer(1)
+>>> root = f.hensel_lift(Integer(2)); root
+2 + 5 + 2*5^2 + 5^3 + 3*5^4 + 4*5^5 + 2*5^6 + 3*5^7 + 3*5^9 + O(5^10)
+>>> f(root)
+O(5^10)
+
+>>> g = (x**Integer(2) + Integer(1)) * (x - Integer(7))                                               # needs sage.rings.padics
+>>> g.hensel_lift(Integer(2))  # here, 2 is a multiple root modulo p               # needs sage.rings.padics
+Traceback (most recent call last):
+...
+ValueError: a is not close enough to a root of this polynomial
+
+AUTHOR:
+
+-
+Xavier Caruso (2013-03-23)
+
+newton_polygon()
+Return a list of vertices of the Newton polygon of this polynomial.
+
+Note
+
+If some coefficients have not enough precision an error is raised.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(5))
+>>> R = K['t']; (t,) = R._first_ngens(1)
+>>> f = Integer(5) + Integer(3)*t + t**Integer(4) + Integer(25)*t**Integer(10)
+>>> f.newton_polygon()
+Finite Newton polygon with 4 vertices: (0, 1), (1, 0), (4, 0), (10, 2)
+>>> g = f + K(Integer(0),Integer(0))*t**Integer(4); g
+(5^2 + O(5^22))*t^10 + O(5^0)*t^4 + (3 + O(5^20))*t + 5 + O(5^21)
+>>> g.newton_polygon()
+Traceback (most recent call last):
+...
+PrecisionError: The coefficient of t^4 has not enough precision
+
+AUTHOR:
+
+-
+Xavier Caruso (2013-03-20)
+
+newton_slopes(repetition=True)
+Return a list of the Newton slopes of this polynomial.
+
+These are the valuations of the roots of this polynomial.
+
+If repetition is True, each slope is repeated a number of times equal to its multiplicity. Otherwise it appears only one time.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(5))
+>>> R = K['t']; (t,) = R._first_ngens(1)
+>>> f = Integer(5) + Integer(3)*t + t**Integer(4) + Integer(25)*t**Integer(10)
+>>> f.newton_polygon()
+Finite Newton polygon with 4 vertices: (0, 1), (1, 0), (4, 0), (10, 2)
+>>> f.newton_slopes()
+[1, 0, 0, 0, -1/3, -1/3, -1/3, -1/3, -1/3, -1/3]
+>>> f.newton_slopes(repetition=False)
+[1, 0, -1/3]
+
+AUTHOR:
+
+-
+Xavier Caruso (2013-03-20)
+
+slope_factorization()
+Return a factorization of self into a product of factors corresponding to each slope in the Newton polygon.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Qp(Integer(5))
+>>> R = K['x']; (x,) = R._first_ngens(1)
+>>> K = Qp(Integer(5))
+>>> R = K['t']; (t,) = R._first_ngens(1)
+>>> f = Integer(5) + Integer(3)*t + t**Integer(4) + Integer(25)*t**Integer(10)
+>>> f.newton_slopes()
+[1, 0, 0, 0, -1/3, -1/3, -1/3, -1/3, -1/3, -1/3]
+>>> F = f.slope_factorization()
+>>> F.prod() == f
+True
+>>> for (f,_) in F:
+...     print(f.newton_slopes())
+[-1/3, -1/3, -1/3, -1/3, -1/3, -1/3]
+[0, 0, 0]
+[1]
+
+AUTHOR:
+
+-
+Xavier Caruso (2013-03-20)
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_cdvf(parent, is_gen=False, construct=False)
+Bases: Polynomial_generic_cdv, Polynomial_generic_field
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_cdvr(parent, is_gen=False, construct=False)
+Bases: Polynomial_generic_cdv
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_dense_cdv
+Bases: Polynomial_generic_dense_inexact, Polynomial_generic_cdv
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_dense_cdvf
+Bases: Polynomial_generic_dense_cdv, Polynomial_generic_cdvf
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_dense_cdvr
+Bases: Polynomial_generic_dense_cdv, Polynomial_generic_cdvr
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_dense_field(parent, x=None, check=True, is_gen=False, construct=False)
+Bases: Polynomial_generic_dense, Polynomial_generic_field
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_domain(parent, is_gen=False, construct=False)
+Bases: Polynomial, IntegralDomainElement
+
+is_unit()
+Return True if this polynomial is a unit.
+
+EXERCISE (Atiyah-McDonald, Ch 1): Let \(A[x]\) be a polynomial ring in one variable. Then \(f=\sum a_i x^i \in A[x]\) is a unit if and only if \(a_0\) is a unit and \(a_1,\ldots, a_n\) are nilpotent.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('z',)); (z,) = R._first_ngens(1)
+>>> (Integer(2) + z**Integer(3)).is_unit()
+False
+>>> f = -Integer(1) + Integer(3)*z**Integer(3); f
+3*z^3 - 1
+>>> f.is_unit()
+False
+>>> R(-Integer(3)).is_unit()
+False
+>>> R(-Integer(1)).is_unit()
+True
+>>> R(Integer(0)).is_unit()
+False
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_field(parent, is_gen=False, construct=False)
+Bases: Polynomial_singular_repr, Polynomial_generic_domain, EuclideanDomainElement
+
+quo_rem(other)
+Return a tuple (quotient,remainder) where self=quotient*other+remainder.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('y',)); (y,) = R._first_ngens(1)
+>>> K = NumberField(y**Integer(2) - Integer(2), names=('t',)); (t,) = K._first_ngens(1)
+>>> P = PolynomialRing(K, names=('x',)); (x,) = P._first_ngens(1)
+>>> x.quo_rem(K(Integer(1)))
+(x, 0)
+>>> x.xgcd(K(Integer(1)))
+(1, 0, 1)
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_sparse(parent, x=None, check=True, is_gen=False, construct=False)
+Bases: Polynomial
+
+A generic sparse polynomial.
+
+The Polynomial_generic_sparse class defines functionality for sparse polynomials over any base ring. A sparse polynomial is represented using a dictionary which maps each exponent to the corresponding coefficient. The coefficients must never be zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(PolynomialRing(QQ, 'y'), sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = x**Integer(3) - x + Integer(17)
+>>> type(f)
+<class 'sage.rings.polynomial.polynomial_ring.PolynomialRing_integral_domain_with_category.element_class'>
+>>> loads(f.dumps()) == f
+True
+
+A more extensive example:
+
+Python
+>>> from sage.all import *
+>>> A = PolynomialRing(Integers(Integer(5)), sparse=True, names=('T',)); (T,) = A._first_ngens(1)
+>>> f = T**Integer(2) + Integer(1); B = A.quo(f)
+>>> C = PolynomialRing(B, names=('s',)); (s,) = C._first_ngens(1)
+>>> C
+Univariate Polynomial Ring in s over Univariate Quotient Polynomial Ring in Tbar
+ over Ring of integers modulo 5 with modulus T^2 + 1
+>>> s + T
+s + Tbar
+>>> (s + T)**Integer(2)
+s^2 + 2*Tbar*s + 4
+
+coefficients(sparse=True)
+Return the coefficients of the monomials appearing in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(Integers(Integer(8)), sparse=True, names=('w',)); (w,) = R._first_ngens(1)
+>>> f = Integer(5) + w**Integer(1997) - w**Integer(10000); f
+7*w^10000 + w^1997 + 5
+>>> f.coefficients()
+[5, 1, 7]
+
+degree(gen=None)
+Return the degree of this sparse polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('z',)); (z,) = R._first_ngens(1)
+>>> f = Integer(13)*z**Integer(50000) + Integer(15)*z**Integer(2) + Integer(17)*z
+>>> f.degree()
+50000
+
+dict(copy=None)
+alias of monomial_coefficients().
+
+exponents()
+Return the exponents of the monomials appearing in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(Integers(Integer(8)), sparse=True, names=('w',)); (w,) = R._first_ngens(1)
+>>> f = Integer(5) + w**Integer(1997) - w**Integer(10000); f
+7*w^10000 + w^1997 + 5
+>>> f.exponents()
+[0, 1997, 10000]
+
+gcd(other, algorithm=None)
+Return the gcd of this polynomial and other.
+
+INPUT:
+
+-
+other – a polynomial defined over the same ring as this polynomial
+
+ALGORITHM:
+
+Two algorithms are provided:
+
+-
+'generic' – uses the generic implementation, which depends on the base ring being a UFD or a field
+
+-
+'dense' – the polynomials are converted to the dense representation, their gcd is computed and is converted back to the sparse representation
+
+Default is 'dense' for polynomials over \(\ZZ\) and 'generic' in the other cases.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> p = x**Integer(6) + Integer(7)*x**Integer(5) + Integer(8)*x**Integer(4) + Integer(6)*x**Integer(3) + Integer(2)*x**Integer(2) + x + Integer(2)
+>>> q = Integer(2)*x**Integer(4) - x**Integer(3) - Integer(2)*x**Integer(2) - Integer(4)*x - Integer(1)
+>>> gcd(p, q)
+x^2 + x + 1
+>>> gcd(p, q, algorithm='dense')
+x^2 + x + 1
+>>> gcd(p, q, algorithm='generic')
+x^2 + x + 1
+>>> gcd(p, q, algorithm='foobar')
+Traceback (most recent call last):
+...
+ValueError: Unknown algorithm 'foobar'
+
+integral(var=None)
+Return the integral of this polynomial.
+
+By default, the integration variable is the variable of the polynomial.
+
+Otherwise, the integration variable is the optional parameter var
+
+Note
+
+The integral is always chosen so that the constant term is 0.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> (Integer(1) + Integer(3)*x**Integer(10) - Integer(2)*x**Integer(100)).integral()
+-2/101*x^101 + 3/11*x^11 + x
+
+list(copy=True)
+Return a new copy of the list of the underlying elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(Integers(Integer(100)), sparse=True, names=('z',)); (z,) = R._first_ngens(1)
+>>> f = Integer(13)*z**Integer(5) + Integer(15)*z**Integer(2) + Integer(17)*z
+>>> f.list()
+[0, 17, 15, 0, 0, 13]
+
+monomial_coefficients(copy=None)
+Return a new copy of the dict of the underlying elements of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(Integers(Integer(8)), sparse=True, names=('w',)); (w,) = R._first_ngens(1)
+>>> f = Integer(5) + w**Integer(1997) - w**Integer(10000); f
+7*w^10000 + w^1997 + 5
+>>> d = f.monomial_coefficients(); d
+{0: 5, 1997: 1, 10000: 7}
+>>> d[Integer(0)] = Integer(10)
+>>> f.monomial_coefficients()
+{0: 5, 1997: 1, 10000: 7}
+
+dict is an alias:
+
+Python
+>>> from sage.all import *
+>>> f.dict()
+{0: 5, 1997: 1, 10000: 7}
+
+number_of_terms()
+Return the number of nonzero terms.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> p = x**Integer(100) - Integer(3)*x**Integer(10) + Integer(12)
+>>> p.number_of_terms()
+3
+
+quo_rem(other)
+Return the quotient and remainder of the Euclidean division of self and other.
+
+Raises ZeroDivisionError if other is zero.
+
+Raises ArithmeticError if other has a nonunit leading coefficient and this causes the Euclidean division to fail.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = P._first_ngens(1)
+>>> R = PolynomialRing(P, sparse=True, names=('y',)); (y,) = R._first_ngens(1)
+>>> f = R.random_element(Integer(10))
+>>> while x.divides(f.leading_coefficient()):
+...     f = R.random_element(Integer(10))
+>>> g = y**Integer(5) + R.random_element(Integer(4))
+>>> q, r = f.quo_rem(g)
+>>> f == q*g + r and r.degree() < g.degree()
+True
+>>> g = x*y**Integer(5)
+>>> f.quo_rem(g)
+Traceback (most recent call last):
+...
+ArithmeticError: Division non exact
+(consider coercing to polynomials over the fraction field)
+>>> g = Integer(0)
+>>> f.quo_rem(g)
+Traceback (most recent call last):
+...
+ZeroDivisionError: Division by zero polynomial
+
+If the leading coefficient of other is not a unit, Euclidean division may still work:
+
+Python
+>>> from sage.all import *
+>>> f = -x*y**Integer(10) + Integer(2)*x*y**Integer(7) + y**Integer(3) - Integer(2)*x**Integer(2)*y**Integer(2) - y
+>>> g = x*y**Integer(5)
+>>> f.quo_rem(g)
+(-y^5 + 2*y^2, y^3 - 2*x^2*y^2 - y)
+
+Polynomials over noncommutative rings are also allowed:
+
+Python
+>>> from sage.all import *
+>>> HH = QuaternionAlgebra(QQ, -Integer(1), -Integer(1))
+>>> P = PolynomialRing(HH, sparse=True, names=('x',)); (x,) = P._first_ngens(1)
+>>> f = P.random_element(Integer(5))
+>>> g = P.random_element((Integer(0), Integer(5)))
+>>> q, r = f.quo_rem(g)
+>>> f == q*g + r
+True
+
+AUTHORS:
+
+-
+Bruno Grenet (2014-07-09)
+
+reverse(degree=None)
+Return this polynomial but with the coefficients reversed.
+
+If an optional degree argument is given, the coefficient list will be truncated or zero padded as necessary and the reverse polynomial will have the specified degree.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> p = x**Integer(4) + Integer(2)*x**Integer(2)**Integer(100)
+>>> p.reverse()
+x^1267650600228229401496703205372 + 2
+>>> p.reverse(Integer(10))
+x^6
+
+shift(n)
+Return this polynomial multiplied by the power \(x^n\).
+
+If \(n\) is negative, terms below \(x^n\) will be discarded. Does not change this polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> p = x**Integer(100000) + Integer(2)*x + Integer(4)
+>>> type(p)
+<class 'sage.rings.polynomial.polynomial_ring.PolynomialRing_integral_domain_with_category.element_class'>
+>>> p.shift(Integer(0))
+ x^100000 + 2*x + 4
+>>> p.shift(-Integer(1))
+ x^99999 + 2
+>>> p.shift(-Integer(100002))
+ 0
+>>> p.shift(Integer(2))
+ x^100002 + 2*x^3 + 4*x^2
+
+AUTHOR: - David Harvey (2006-08-06)
+
+truncate(n)
+Return the polynomial of degree \(< n\) equal to self modulo \(x^n\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> (x**Integer(11) + x**Integer(10) + Integer(1)).truncate(Integer(11))
+x^10 + 1
+>>> (x**Integer(2)**Integer(500) + x**Integer(2)**Integer(100) + Integer(1)).truncate(Integer(2)**Integer(101))
+x^1267650600228229401496703205376 + 1
+
+valuation(p=None)
+Return the valuation of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(GF(Integer(9), 'a'), sparse=True, names=('w',)); (w,) = R._first_ngens(1)
+>>> f = w**Integer(1997) - w**Integer(10000)
+>>> f.valuation()
+1997
+>>> R(Integer(19)).valuation()
+0
+>>> R(Integer(0)).valuation()
++Infinity
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_sparse_cdv(parent, x=None, check=True, is_gen=False, construct=False)
+Bases: Polynomial_generic_sparse, Polynomial_generic_cdv
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_sparse_cdvf(parent, x=None, check=True, is_gen=False, construct=False)
+Bases: Polynomial_generic_sparse_cdv, Polynomial_generic_cdvf
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_sparse_cdvr(parent, x=None, check=True, is_gen=False, construct=False)
+Bases: Polynomial_generic_sparse_cdv, Polynomial_generic_cdvr
+
+class sage.rings.polynomial.polynomial_element_generic.Polynomial_generic_sparse_field(parent, x=None, check=True, is_gen=False, construct=False)
+Bases: Polynomial_generic_sparse, Polynomial_generic_field
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(Frac(RR['t']), sparse=True, names=('x',)); (x,) = R._first_ngens(1)
+>>> f = x**Integer(3) - x + Integer(17)
+>>> type(f)
+<class 'sage.rings.polynomial.polynomial_ring.PolynomialRing_field_with_category.element_class'>
+>>> loads(f.dumps()) == f
+True

@@ -1,0 +1,791 @@
+PPL Backend
+
+AUTHORS:
+
+-
+Risan (2012-02): initial implementation
+
+-
+Jeroen Demeyer (2014-08-04) allow rational coefficients for constraints and objective function (Issue #16755)
+
+class sage.numerical.backends.ppl_backend.PPLBackend
+Bases: GenericBackend
+
+MIP Backend that uses the exact MIP solver from the Parma Polyhedra Library.
+
+add_col(indices, coeffs)
+Add a column.
+
+INPUT:
+
+-
+indices – list of integers; this list contains the indices of the constraints in which the variable’s coefficient is nonzero
+
+-
+coeffs – list of real values; associates a coefficient to the variable in each of the constraints in which it appears. Namely, the i-th entry of coeffs corresponds to the coefficient of the variable in the constraint represented by the i-th entry in indices.
+
+Note
+
+indices and coeffs are expected to be of the same length.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.nrows()
+0
+>>> p.add_linear_constraints(Integer(5), Integer(0), None)
+>>> p.add_col(list(range(Integer(5))), list(range(Integer(5))))
+>>> p.nrows()
+5
+
+add_linear_constraint(coefficients, lower_bound, upper_bound, name=None)
+Add a linear constraint.
+
+INPUT:
+
+-
+coefficients – an iterable with (c,v) pairs where c is a variable index (integer) and v is a value (real value).
+
+-
+lower_bound – a lower bound, either a real value or None
+
+-
+upper_bound – an upper bound, either a real value or None
+
+-
+name – an optional name for this row (default: None)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = MixedIntegerLinearProgram(solver='PPL')
+>>> x = p.new_variable(nonnegative=True)
+>>> p.add_constraint(x[Integer(0)]/Integer(2) + x[Integer(1)]/Integer(3) <= Integer(2)/Integer(5))
+>>> p.set_objective(x[Integer(1)])
+>>> p.solve()
+6/5
+>>> p.add_constraint(x[Integer(0)] - x[Integer(1)] >= Integer(1)/Integer(10))
+>>> p.solve()
+21/50
+>>> p.set_max(x[Integer(0)], Integer(1)/Integer(2))
+>>> p.set_min(x[Integer(1)], Integer(3)/Integer(8))
+>>> p.solve()
+2/5
+
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraint(zip(range(Integer(5)), range(Integer(5))), RealNumber('2.0'), RealNumber('2.0'))
+>>> p.row(Integer(0))
+([1, 2, 3, 4], [1, 2, 3, 4])
+>>> p.row_bounds(Integer(0))
+(2.00000000000000, 2.00000000000000)
+>>> p.add_linear_constraint( zip(range(Integer(5)), range(Integer(5))), RealNumber('1.0'), RealNumber('1.0'), name='foo')
+>>> p.row_name(-Integer(1))
+'foo'
+
+add_linear_constraints(number, lower_bound, upper_bound, names=None)
+Add constraints.
+
+INPUT:
+
+-
+number – integer; the number of constraints to add
+
+-
+lower_bound – a lower bound, either a real value or None
+
+-
+upper_bound – an upper bound, either a real value or None
+
+-
+names – an optional list of names (default: None)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraints(Integer(5), None, Integer(2))
+>>> p.row(Integer(4))
+([], [])
+>>> p.row_bounds(Integer(4))
+(None, 2)
+
+add_variable(lower_bound=0, upper_bound=None, binary=False, continuous=False, integer=False, obj=0, name=None)
+Add a variable.
+
+This amounts to adding a new column to the matrix. By default, the variable is both positive and real.
+
+It has not been implemented for selecting the variable type yet.
+
+INPUT:
+
+-
+lower_bound – the lower bound of the variable (default: 0)
+
+-
+upper_bound – the upper bound of the variable (default: None)
+
+-
+binary – True if the variable is binary (default: False)
+
+-
+continuous – True if the variable is continuous (default: True)
+
+-
+integer – True if the variable is integral (default: False)
+
+-
+obj – (optional) coefficient of this variable in the objective function (default: 0)
+
+-
+name – an optional name for the newly added variable (default: None)
+
+OUTPUT: the index of the newly created variable
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.ncols()
+1
+>>> p.add_variable(lower_bound=-Integer(2))
+1
+>>> p.add_variable(name='x',obj=Integer(2)/Integer(3))
+2
+>>> p.col_name(Integer(2))
+'x'
+>>> p.objective_coefficient(Integer(2))
+2/3
+>>> p.add_variable(integer=True)
+3
+
+add_variables(n, lower_bound=0, upper_bound=None, binary=False, continuous=True, integer=False, obj=0, names=None)
+Add n variables.
+
+This amounts to adding new columns to the matrix. By default, the variables are both positive and real.
+
+It has not been implemented for selecting the variable type yet.
+
+INPUT:
+
+-
+n – the number of new variables (must be > 0)
+
+-
+lower_bound – the lower bound of the variable (default: 0)
+
+-
+upper_bound – the upper bound of the variable (default: None)
+
+-
+binary – True if the variable is binary (default: False)
+
+-
+continuous – True if the variable is continuous (default: True)
+
+-
+integer – True if the variable is integral (default: False)
+
+-
+obj – coefficient of all variables in the objective function (default: 0)
+
+-
+names – list of names (default: None)
+
+OUTPUT: the index of the variable created last
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.add_variables(Integer(5))
+4
+>>> p.ncols()
+5
+>>> p.add_variables(Integer(2), lower_bound=-RealNumber('2.0'), obj=RealNumber('42.0'), names=['a','b'])
+6
+
+base_ring()
+
+col_bounds(index)
+Return the bounds of a specific variable.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+OUTPUT:
+
+A pair (lower_bound,upper_bound). Each of them can be set to None if the variable is not bounded in the corresponding direction, and is a real value otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variable()
+0
+>>> p.col_bounds(Integer(0))
+(0, None)
+>>> p.variable_upper_bound(Integer(0), Integer(5))
+>>> p.col_bounds(Integer(0))
+(0, 5)
+
+col_name(index)
+Return the index-th col name.
+
+INPUT:
+
+-
+index – integer; the col’s id
+
+-
+name – (char*) its name; when set to NULL (default), the method returns the current name
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variable(name="I am a variable")
+0
+>>> p.col_name(Integer(0))
+'I am a variable'
+
+get_objective_value()
+Return the exact value of the objective function.
+
+Note
+
+Behaviour is undefined unless solve has been called before.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = MixedIntegerLinearProgram(solver='PPL')
+>>> x = p.new_variable(nonnegative=True)
+>>> p.add_constraint(Integer(5)/Integer(13)*x[Integer(0)] + x[Integer(1)]/Integer(2) == Integer(8)/Integer(7))
+>>> p.set_objective(Integer(5)/Integer(13)*x[Integer(0)] + x[Integer(1)]/Integer(2))
+>>> p.solve()
+8/7
+
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(2))
+1
+>>> p.add_linear_constraint([(Integer(0),Integer(1)), (Integer(1),Integer(2))], None, Integer(3))
+>>> p.set_objective([Integer(2), Integer(5)])
+>>> p.solve()
+0
+>>> p.get_objective_value()
+15/2
+>>> p.get_variable_value(Integer(0))
+0
+>>> p.get_variable_value(Integer(1))
+3/2
+
+get_variable_value(variable)
+Return the value of a variable given by the solver.
+
+Note
+
+Behaviour is undefined unless solve has been called before.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(2))
+1
+>>> p.add_linear_constraint([(Integer(0),Integer(1)), (Integer(1), Integer(2))], None, Integer(3))
+>>> p.set_objective([Integer(2), Integer(5)])
+>>> p.solve()
+0
+>>> p.get_objective_value()
+15/2
+>>> p.get_variable_value(Integer(0))
+0
+>>> p.get_variable_value(Integer(1))
+3/2
+
+init_mip()
+Converting the matrix form of the MIP Problem to PPL MIP_Problem.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver='PPL')
+>>> p.base_ring()
+Rational Field
+>>> type(p.zero())
+<class 'sage.rings.rational.Rational'>
+>>> p.init_mip()
+
+is_maximization()
+Test whether the problem is a maximization
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.is_maximization()
+True
+>>> p.set_sense(-Integer(1))
+>>> p.is_maximization()
+False
+
+is_variable_binary(index)
+Test whether the given variable is of binary type.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.is_variable_binary(Integer(0))
+False
+
+is_variable_continuous(index)
+Test whether the given variable is of continuous/real type.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.is_variable_continuous(Integer(0))
+True
+
+is_variable_integer(index)
+Test whether the given variable is of integer type.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.add_variable()
+0
+>>> p.is_variable_integer(Integer(0))
+False
+
+ncols()
+Return the number of columns/variables.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.ncols()
+0
+>>> p.add_variables(Integer(2))
+1
+>>> p.ncols()
+2
+
+nrows()
+Return the number of rows/constraints.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.nrows()
+0
+>>> p.add_linear_constraints(Integer(2), RealNumber('2.0'), None)
+>>> p.nrows()
+2
+
+objective_coefficient(variable, coeff=None)
+Set or get the coefficient of a variable in the objective function
+
+INPUT:
+
+-
+variable – integer; the variable’s id
+
+-
+coeff – integer; its coefficient
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variable()
+0
+>>> p.objective_coefficient(Integer(0))
+0
+>>> p.objective_coefficient(Integer(0),Integer(2))
+>>> p.objective_coefficient(Integer(0))
+2
+
+problem_name(name=None)
+Return or define the problem’s name.
+
+INPUT:
+
+-
+name – string; the problem’s name. When set to None (default), the method returns the problem’s name.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.problem_name("There once was a french fry")
+>>> print(p.problem_name())
+There once was a french fry
+
+row(i)
+Return a row.
+
+INPUT:
+
+-
+index – integer; the constraint’s id
+
+OUTPUT:
+
+A pair (indices,coeffs) where indices lists the entries whose coefficient is nonzero, and to which coeffs associates their coefficient on the model of the add_linear_constraint method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraint(zip(range(Integer(5)), range(Integer(5))), Integer(2), Integer(2))
+>>> p.row(Integer(0))
+([1, 2, 3, 4], [1, 2, 3, 4])
+>>> p.row_bounds(Integer(0))
+(2, 2)
+
+row_bounds(index)
+Return the bounds of a specific constraint.
+
+INPUT:
+
+-
+index – integer; the constraint’s id
+
+OUTPUT:
+
+A pair (lower_bound,upper_bound). Each of them can be set to None if the constraint is not bounded in the corresponding direction, and is a real value otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(5))
+4
+>>> p.add_linear_constraint(zip(range(Integer(5)), range(Integer(5))), Integer(2), Integer(2))
+>>> p.row(Integer(0))
+([1, 2, 3, 4], [1, 2, 3, 4])
+>>> p.row_bounds(Integer(0))
+(2, 2)
+
+row_name(index)
+Return the index-th row name.
+
+INPUT:
+
+-
+index – integer; the row’s id
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_linear_constraints(Integer(1), Integer(2), None, names=["Empty constraint 1"])
+>>> p.row_name(Integer(0))
+'Empty constraint 1'
+
+set_objective(coeff, d=0)
+Set the objective function.
+
+INPUT:
+
+-
+coeff – list of real values, whose i-th element is the coefficient of the i-th variable in the objective function
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = MixedIntegerLinearProgram(solver='PPL')
+>>> x = p.new_variable(nonnegative=True)
+>>> p.add_constraint(x[Integer(0)]*Integer(5) + x[Integer(1)]/Integer(11) <= Integer(6))
+>>> p.set_objective(x[Integer(0)])
+>>> p.solve()
+6/5
+>>> p.set_objective(x[Integer(0)]/Integer(2) + Integer(1))
+>>> p.show()
+Maximization:
+  1/2 x_0 + 1
+<BLANKLINE>
+Constraints:
+  constraint_0: 5 x_0 + 1/11 x_1 <= 6
+Variables:
+  x_0 is a continuous variable (min=0, max=+oo)
+  x_1 is a continuous variable (min=0, max=+oo)
+>>> p.solve()
+8/5
+
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(5))
+4
+>>> p.set_objective([Integer(1), Integer(1), Integer(2), Integer(1), Integer(3)])
+>>> [p.objective_coefficient(x) for x in range(Integer(5))]
+[1, 1, 2, 1, 3]
+
+set_sense(sense)
+Set the direction (maximization/minimization).
+
+INPUT:
+
+-
+sense – integer:
+
+-
++1 => Maximization
+
+-
+-1 => Minimization
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.is_maximization()
+True
+>>> p.set_sense(-Integer(1))
+>>> p.is_maximization()
+False
+
+set_variable_type(variable, vtype)
+Set the type of a variable.
+
+INPUT:
+
+-
+variable – integer; the variable’s id
+
+-
+vtype – integer:
+
+-
+1 Integer
+
+-
+0 Binary
+
+-
+-1
+Continuous
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variables(Integer(5))
+4
+>>> p.set_variable_type(Integer(0),Integer(1))
+>>> p.is_variable_integer(Integer(0))
+True
+>>> p.set_variable_type(Integer(3),Integer(0))
+>>> p.is_variable_integer(Integer(3)) or p.is_variable_binary(Integer(3))
+True
+>>> p.col_bounds(Integer(3)) # tol 1e-6
+(0, 1)
+>>> p.set_variable_type(Integer(3), -Integer(1))
+>>> p.is_variable_continuous(Integer(3))
+True
+
+set_verbosity(level)
+Set the log (verbosity) level. Not Implemented.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.set_verbosity(Integer(0))
+
+solve()
+Solve the problem.
+
+Note
+
+This method raises MIPSolverException exceptions when the solution cannot be computed for any reason (none exists, or the solver was not able to find it, etc…)
+
+EXAMPLES:
+
+A linear optimization problem:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_linear_constraints(Integer(5), Integer(0), None)
+>>> p.add_col(list(range(Integer(5))), list(range(Integer(5))))
+>>> p.solve()
+0
+
+An unbounded problem:
+
+Python
+>>> from sage.all import *
+>>> p.objective_coefficient(Integer(0),Integer(1))
+>>> p.solve()
+Traceback (most recent call last):
+...
+MIPSolverException: ...
+
+An integer optimization problem:
+
+Python
+>>> from sage.all import *
+>>> p = MixedIntegerLinearProgram(solver='PPL')
+>>> x = p.new_variable(integer=True, nonnegative=True)
+>>> p.add_constraint(Integer(2)*x[Integer(0)] + Integer(3)*x[Integer(1)], max = Integer(6))
+>>> p.add_constraint(Integer(3)*x[Integer(0)] + Integer(2)*x[Integer(1)], max = Integer(6))
+>>> p.set_objective(x[Integer(0)] + x[Integer(1)] + Integer(7))
+>>> p.solve()
+9
+
+variable_lower_bound(index, value=False)
+Return or define the lower bound on a variable.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+-
+value – real value, or None to mean that the variable has not lower bound. When set to False (default), the method returns the current value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variable()
+0
+>>> p.col_bounds(Integer(0))
+(0, None)
+>>> p.variable_lower_bound(Integer(0), Integer(5))
+>>> p.col_bounds(Integer(0))
+(5, None)
+>>> p.variable_lower_bound(Integer(0), None)
+>>> p.col_bounds(Integer(0))
+(None, None)
+
+variable_upper_bound(index, value=False)
+Return or define the upper bound on a variable.
+
+INPUT:
+
+-
+index – integer; the variable’s id
+
+-
+value – real value, or None to mean that the variable has not upper bound. When set to False (default), the method returns the current value.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.numerical.backends.generic_backend import get_solver
+>>> p = get_solver(solver = "PPL")
+>>> p.add_variable()
+0
+>>> p.col_bounds(Integer(0))
+(0, None)
+>>> p.variable_upper_bound(Integer(0), Integer(5))
+>>> p.col_bounds(Integer(0))
+(0, 5)
+>>> p.variable_upper_bound(Integer(0), None)
+>>> p.col_bounds(Integer(0))
+(0, None)
+
+zero()

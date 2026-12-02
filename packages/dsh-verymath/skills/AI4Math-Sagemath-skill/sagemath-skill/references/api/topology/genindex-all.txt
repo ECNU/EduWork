@@ -1,0 +1,492 @@
+Index
+
+A | B | C | D | E | F | G | H | I | J | K | L | M | N | P | Q | R | S | T | U | V | W | Z
+
+A
+
+- AbstractSimplex() (in module sage.topology.simplicial_set)
+- AbstractSimplex_class (class in sage.topology.simplicial_set)
+- add_face() (sage.topology.simplicial_complex.SimplicialComplex method)
+- alexander_dual() (sage.topology.simplicial_complex.SimplicialComplex method)
+- alexander_whitney() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.Cube method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.Simplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- algebraic_topological_model() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_finite method)
+- all_degeneracies() (in module sage.topology.simplicial_set)
+- all_n_simplices() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- ambient() (sage.topology.simplicial_set_constructions.QuotientOfSimplicialSet method)
+- ambient_space() (sage.topology.simplicial_set_constructions.SubSimplicialSet method)
+- an_element() (sage.topology.simplicial_complex_homset.SimplicialComplexHomset method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetHomset method)
+- apply_degeneracies() (sage.topology.simplicial_set.AbstractSimplex_class method)
+- associated_chain_complex_morphism() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- automorphism_group() (sage.topology.simplicial_complex.SimplicialComplex method)
+
+B
+
+- BarnetteSphere() (in module sage.topology.simplicial_complex_examples)
+- barycentric_subdivision() (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- base_as_subset() (sage.topology.simplicial_set_constructions.ConeOfSimplicialSet_finite method)
+- betti() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- betti_number() (sage.topology.filtered_simplicial_complex.FilteredSimplicialComplex method)
+- bigraded_betti_number() (sage.topology.simplicial_complex.SimplicialComplex method)
+- bigraded_betti_numbers() (sage.topology.simplicial_complex.SimplicialComplex method)
+- BrucknerGrunbaumSphere() (in module sage.topology.simplicial_complex_examples)
+
+C
+
+- cartesian_product() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- cells() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- chain_complex() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set.SimplicialSet_finite method)
+- ChessboardComplex() (in module sage.topology.simplicial_complex_examples)
+- ClassifyingSpace() (in module sage.topology.simplicial_set_examples)
+- coequalizer() (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- cohomology() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- cohomology_ring() (sage.topology.cell_complex.GenericCellComplex method)
+- ComplexProjectivePlane() (in module sage.topology.simplicial_complex_examples)
+- ComplexProjectiveSpace() (in module sage.topology.simplicial_set_examples)
+- components() (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- cone() (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- cone_vertices() (sage.topology.simplicial_complex.SimplicialComplex method)
+- ConeOfSimplicialSet (class in sage.topology.simplicial_set_constructions)
+- ConeOfSimplicialSet_finite (class in sage.topology.simplicial_set_constructions)
+- connected_component() (sage.topology.simplicial_complex.SimplicialComplex method)
+- connected_sum() (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- constant_map() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetHomset method)
+- coproduct() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- Cube (class in sage.topology.cubical_complex)
+- Cube() (sage.topology.cubical_complex.CubicalComplexExamples method)
+- cubical_complex() (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- CubicalComplex (class in sage.topology.cubical_complex)
+- CubicalComplexExamples (class in sage.topology.cubical_complex)
+
+D
+
+- decone() (sage.topology.simplicial_complex.SimplicialComplex method)
+- defining_map() (sage.topology.simplicial_set_constructions.PullbackOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.PushoutOfSimplicialSets method)
+- degeneracies() (sage.topology.simplicial_set.AbstractSimplex_class method)
+- delta_complex() (sage.topology.simplicial_complex.SimplicialComplex method)
+- DeltaComplex (class in sage.topology.delta_complex)
+- DeltaComplexExamples (class in sage.topology.delta_complex)
+- diagonal_morphism() (sage.topology.simplicial_complex_homset.SimplicialComplexHomset method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetHomset method)
+- dimension() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.Cube method)
+- (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- (sage.topology.simplicial_complex.Simplex method)
+- (sage.topology.simplicial_set.AbstractSimplex_class method)
+- disjoint_union() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- DisjointUnionOfSimplicialSets (class in sage.topology.simplicial_set_constructions)
+- DisjointUnionOfSimplicialSets_finite (class in sage.topology.simplicial_set_constructions)
+- DunceHat() (in module sage.topology.simplicial_complex_examples)
+
+E
+
+- elementary_subdivision() (sage.topology.delta_complex.DeltaComplex method)
+- Empty() (in module sage.topology.simplicial_set_examples)
+- equalizer() (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- euler_characteristic() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_finite method)
+
+F
+
+- F_triangle() (sage.topology.simplicial_complex.SimplicialComplex method)
+- f_triangle() (sage.topology.simplicial_complex.SimplicialComplex method)
+- f_vector() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_finite method)
+- face() (sage.topology.cubical_complex.Cube method)
+- (sage.topology.simplicial_complex.Simplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- face_data() (sage.topology.simplicial_set.SimplicialSet_finite method)
+- face_degeneracies() (in module sage.topology.simplicial_set)
+- face_iterator() (sage.topology.simplicial_complex.SimplicialComplex method)
+- face_poset() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- faces() (sage.topology.cubical_complex.Cube method)
+- (sage.topology.simplicial_complex.Simplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- faces_as_pairs() (sage.topology.cubical_complex.Cube method)
+- facets() (sage.topology.simplicial_complex.SimplicialComplex method)
+- facets_for_K3() (in module sage.topology.simplicial_complex)
+- (in module sage.topology.simplicial_complex_examples)
+- facets_for_RP4() (in module sage.topology.simplicial_complex)
+- (in module sage.topology.simplicial_complex_examples)
+- factor() (sage.topology.simplicial_set_constructions.Factors method)
+- (sage.topology.simplicial_set_constructions.ProductOfSimplicialSets method)
+- Factors (class in sage.topology.simplicial_set_constructions)
+- factors() (sage.topology.simplicial_set_constructions.Factors method)
+- FareyMap() (in module sage.topology.simplicial_complex_examples)
+- fat_wedge_as_subset() (sage.topology.simplicial_set_constructions.ProductOfSimplicialSets_finite method)
+- fiber_product() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- FilteredSimplicialComplex (class in sage.topology.filtered_simplicial_complex)
+- filtration() (sage.topology.filtered_simplicial_complex.FilteredSimplicialComplex method)
+- fixed_complex() (sage.topology.simplicial_complex.SimplicialComplex method)
+- flip_graph() (sage.topology.simplicial_complex.SimplicialComplex method)
+- fundamental_group() (sage.topology.simplicial_complex.SimplicialComplex method)
+
+G
+
+- g_vector() (sage.topology.simplicial_complex.SimplicialComplex method)
+- generated_subcomplex() (sage.topology.simplicial_complex.SimplicialComplex method)
+- GenericCellComplex (class in sage.topology.cell_complex)
+- GenusSix() (in module sage.topology.simplicial_complex_examples)
+- graph() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+
+H
+
+- h_triangle() (sage.topology.simplicial_complex.SimplicialComplex method)
+- h_vector() (sage.topology.simplicial_complex.SimplicialComplex method)
+- has_trivial_lowest_deg_massey_product() (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- homology() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- homology_with_basis() (sage.topology.cell_complex.GenericCellComplex method)
+- HopfMap() (in module sage.topology.simplicial_set_examples)
+- Horn() (in module sage.topology.simplicial_set_examples)
+
+I
+
+- identity() (sage.topology.simplicial_complex_homset.SimplicialComplexHomset method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetHomset method)
+- image() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- inclusion_map() (sage.topology.simplicial_set_constructions.DisjointUnionOfSimplicialSets_finite method)
+- (sage.topology.simplicial_set_constructions.SubSimplicialSet method)
+- (sage.topology.simplicial_set_constructions.WedgeOfSimplicialSets_finite method)
+- induced_homology_morphism() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- insert() (sage.topology.filtered_simplicial_complex.FilteredSimplicialComplex method)
+- intersection() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_acyclic() (sage.topology.cell_complex.GenericCellComplex method)
+- is_balanced() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_bijective() (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- is_cohen_macaulay() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_connected() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- is_constant() (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- is_contiguous_to() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- is_degenerate() (sage.topology.simplicial_set.AbstractSimplex_class method)
+- is_empty() (sage.topology.simplicial_complex.Simplex method)
+- is_face() (sage.topology.cubical_complex.Cube method)
+- (sage.topology.simplicial_complex.Simplex method)
+- is_flag_complex() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_golod() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_identity() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- is_immutable() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_injective() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- is_isomorphic() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_minimally_non_golod() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_mutable() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_nondegenerate() (sage.topology.simplicial_set.AbstractSimplex_class method)
+- is_partitionable() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_pointed() (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- is_pseudomanifold() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_pure() (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_reduced() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- is_shellable() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_shelling_order() (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_subcomplex() (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- is_surjective() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+
+J
+
+- join() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.Simplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+
+K
+
+- K3Surface() (in module sage.topology.simplicial_complex_examples)
+- KleinBottle() (in module sage.topology.simplicial_complex_examples)
+- (in module sage.topology.simplicial_set_examples)
+- (sage.topology.cubical_complex.CubicalComplexExamples method)
+- (sage.topology.delta_complex.DeltaComplexExamples method)
+
+L
+
+- lattice_paths() (in module sage.topology.simplicial_complex)
+- link() (sage.topology.simplicial_complex.SimplicialComplex method)
+
+M
+
+- map_from_base() (sage.topology.simplicial_set_constructions.ConeOfSimplicialSet_finite method)
+- (sage.topology.simplicial_set_constructions.ReducedConeOfSimplicialSet_finite method)
+- mapping_cone() (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- mapping_torus() (sage.topology.simplicial_complex_morphism.SimplicialComplexMorphism method)
+- matching() (in module sage.topology.simplicial_complex_examples)
+- MatchingComplex() (in module sage.topology.simplicial_complex_examples)
+- maximal_cells() (sage.topology.cubical_complex.CubicalComplex method)
+- maximal_faces() (sage.topology.simplicial_complex.SimplicialComplex method)
+- minimal_nonfaces() (sage.topology.simplicial_complex.SimplicialComplex method)
+-  module
+- sage.topology.cell_complex
+- sage.topology.cubical_complex
+- sage.topology.delta_complex
+- sage.topology.filtered_simplicial_complex
+- sage.topology.moment_angle_complex
+- sage.topology.simplicial_complex
+- sage.topology.simplicial_complex_examples
+- sage.topology.simplicial_complex_homset
+- sage.topology.simplicial_complex_morphism
+- sage.topology.simplicial_set
+- sage.topology.simplicial_set_catalog
+- sage.topology.simplicial_set_constructions
+- sage.topology.simplicial_set_examples
+- sage.topology.simplicial_set_morphism
+- moment_angle_complex() (sage.topology.simplicial_complex.SimplicialComplex method)
+- MomentAngleComplex (class in sage.topology.moment_angle_complex)
+- MooreSpace() (in module sage.topology.simplicial_complex_examples)
+
+N
+
+- n_cells() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- n_chains() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- n_cubes() (sage.topology.cubical_complex.CubicalComplex method)
+- n_faces() (sage.topology.simplicial_complex.SimplicialComplex method)
+- n_skeleton() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_finite method)
+- (sage.topology.simplicial_set_constructions.ConeOfSimplicialSet method)
+- (sage.topology.simplicial_set_constructions.DisjointUnionOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.ProductOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.PullbackOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.PushoutOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.QuotientOfSimplicialSet method)
+- (sage.topology.simplicial_set_constructions.ReducedConeOfSimplicialSet method)
+- (sage.topology.simplicial_set_constructions.SuspensionOfSimplicialSet method)
+- (sage.topology.simplicial_set_examples.Nerve method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- Nerve (class in sage.topology.simplicial_set_examples)
+- nondegenerate() (sage.topology.simplicial_set.AbstractSimplex_class method)
+- nondegenerate_intervals() (sage.topology.cubical_complex.Cube method)
+- nondegenerate_simplices() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- NonDegenerateSimplex (class in sage.topology.simplicial_set)
+- NotIConnectedGraphs() (in module sage.topology.simplicial_complex_examples)
+
+P
+
+- persistence_intervals() (sage.topology.filtered_simplicial_complex.FilteredSimplicialComplex method)
+- PoincareHomologyThreeSphere() (in module sage.topology.simplicial_complex_examples)
+- Point() (in module sage.topology.simplicial_set_examples)
+- PresentationComplex() (in module sage.topology.simplicial_set_examples)
+- product() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.Cube method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- (sage.topology.simplicial_complex.Simplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- ProductOfSimplicialSets (class in sage.topology.simplicial_set_constructions)
+- ProductOfSimplicialSets_finite (class in sage.topology.simplicial_set_constructions)
+- projection_map() (sage.topology.simplicial_set_constructions.ProductOfSimplicialSets_finite method)
+- (sage.topology.simplicial_set_constructions.PullbackOfSimplicialSets_finite method)
+- (sage.topology.simplicial_set_constructions.WedgeOfSimplicialSets_finite method)
+- ProjectivePlane() (in module sage.topology.simplicial_complex_examples)
+- prune() (sage.topology.filtered_simplicial_complex.FilteredSimplicialComplex method)
+- pullback() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- PullbackOfSimplicialSets (class in sage.topology.simplicial_set_constructions)
+- PullbackOfSimplicialSets_finite (class in sage.topology.simplicial_set_constructions)
+- pushout() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- PushoutOfSimplicialSets (class in sage.topology.simplicial_set_constructions)
+- PushoutOfSimplicialSets_finite (class in sage.topology.simplicial_set_constructions)
+
+Q
+
+- QuaternionicProjectivePlane() (in module sage.topology.simplicial_complex_examples)
+- quotient() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- quotient_map() (sage.topology.simplicial_set_constructions.QuotientOfSimplicialSet_finite method)
+- QuotientOfSimplicialSet (class in sage.topology.simplicial_set_constructions)
+- QuotientOfSimplicialSet_finite (class in sage.topology.simplicial_set_constructions)
+
+R
+
+- RandomComplex() (in module sage.topology.simplicial_complex_examples)
+- RandomTwoSphere() (in module sage.topology.simplicial_complex_examples)
+- RealProjectivePlane() (in module sage.topology.simplicial_complex_examples)
+- (sage.topology.cubical_complex.CubicalComplexExamples method)
+- (sage.topology.delta_complex.DeltaComplexExamples method)
+- RealProjectiveSpace() (in module sage.topology.simplicial_complex_examples)
+- (in module sage.topology.simplicial_set_examples)
+- reduce() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- ReducedConeOfSimplicialSet (class in sage.topology.simplicial_set_constructions)
+- ReducedConeOfSimplicialSet_finite (class in sage.topology.simplicial_set_constructions)
+- remove_face() (sage.topology.simplicial_complex.SimplicialComplex method)
+- remove_faces() (sage.topology.simplicial_complex.SimplicialComplex method)
+- rename_latex() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- rename_vertex() (in module sage.topology.simplicial_complex)
+- restriction_sets() (sage.topology.simplicial_complex.SimplicialComplex method)
+- RudinBall() (in module sage.topology.simplicial_complex_examples)
+
+S
+
+-  sage.topology.cell_complex
+- module
+-  sage.topology.cubical_complex
+- module
+-  sage.topology.delta_complex
+- module
+-  sage.topology.filtered_simplicial_complex
+- module
+-  sage.topology.moment_angle_complex
+- module
+-  sage.topology.simplicial_complex
+- module
+-  sage.topology.simplicial_complex_examples
+- module
+-  sage.topology.simplicial_complex_homset
+- module
+-  sage.topology.simplicial_complex_morphism
+- module
+-  sage.topology.simplicial_set
+- module
+-  sage.topology.simplicial_set_catalog
+- module
+-  sage.topology.simplicial_set_constructions
+- module
+-  sage.topology.simplicial_set_examples
+- module
+-  sage.topology.simplicial_set_morphism
+- module
+- set() (sage.topology.simplicial_complex.Simplex method)
+- set_immutable() (sage.topology.simplicial_complex.SimplicialComplex method)
+- ShiftedComplex() (in module sage.topology.simplicial_complex_examples)
+- shrink_simplicial_complex() (in module sage.topology.simplicial_set)
+- Simplex (class in sage.topology.simplicial_complex)
+- Simplex() (in module sage.topology.simplicial_complex_examples)
+- (in module sage.topology.simplicial_set_examples)
+- (sage.topology.delta_complex.DeltaComplexExamples method)
+- simplicial_complex() (sage.topology.moment_angle_complex.MomentAngleComplex method)
+- simplicial_data_from_kenzo_output() (in module sage.topology.simplicial_set_examples)
+- SimplicialComplex (class in sage.topology.simplicial_complex)
+- SimplicialComplexHomset (class in sage.topology.simplicial_complex_homset)
+- SimplicialComplexMorphism (class in sage.topology.simplicial_complex_morphism)
+- SimplicialSet (in module sage.topology.simplicial_set)
+- SimplicialSet_arbitrary (class in sage.topology.simplicial_set)
+- SimplicialSet_finite (class in sage.topology.simplicial_set)
+- SimplicialSetHomset (class in sage.topology.simplicial_set_morphism)
+- SimplicialSetMorphism (class in sage.topology.simplicial_set_morphism)
+- SmashProductOfSimplicialSets_finite (class in sage.topology.simplicial_set_constructions)
+- Sphere() (in module sage.topology.simplicial_complex_examples)
+- (in module sage.topology.simplicial_set_examples)
+- (sage.topology.cubical_complex.CubicalComplexExamples method)
+- (sage.topology.delta_complex.DeltaComplexExamples method)
+- standardize_degeneracies() (in module sage.topology.simplicial_set)
+- standardize_face_maps() (in module sage.topology.simplicial_set)
+- stanley_reisner_ring() (sage.topology.simplicial_complex.SimplicialComplex method)
+- star() (sage.topology.simplicial_complex.SimplicialComplex method)
+- stellar_subdivision() (sage.topology.simplicial_complex.SimplicialComplex method)
+- structure_map() (sage.topology.simplicial_set_constructions.PullbackOfSimplicialSets_finite method)
+- (sage.topology.simplicial_set_constructions.PushoutOfSimplicialSets_finite method)
+- subcomplex() (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_set_constructions.QuotientOfSimplicialSet method)
+- subsimplicial_set() (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- SubSimplicialSet (class in sage.topology.simplicial_set_constructions)
+- SumComplex() (in module sage.topology.simplicial_complex_examples)
+- summand() (sage.topology.simplicial_set_constructions.DisjointUnionOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.WedgeOfSimplicialSets method)
+- summands() (sage.topology.simplicial_set_constructions.DisjointUnionOfSimplicialSets method)
+- (sage.topology.simplicial_set_constructions.WedgeOfSimplicialSets method)
+- SurfaceOfGenus() (in module sage.topology.simplicial_complex_examples)
+- (sage.topology.cubical_complex.CubicalComplexExamples method)
+- (sage.topology.delta_complex.DeltaComplexExamples method)
+- suspension() (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- (sage.topology.simplicial_set_morphism.SimplicialSetMorphism method)
+- SuspensionOfSimplicialSet (class in sage.topology.simplicial_set_constructions)
+- SuspensionOfSimplicialSet_finite (class in sage.topology.simplicial_set_constructions)
+
+T
+
+- Torus() (in module sage.topology.simplicial_complex_examples)
+- (in module sage.topology.simplicial_set_examples)
+- (sage.topology.cubical_complex.CubicalComplexExamples method)
+- (sage.topology.delta_complex.DeltaComplexExamples method)
+- tuple() (sage.topology.cubical_complex.Cube method)
+- (sage.topology.simplicial_complex.Simplex method)
+
+U
+
+- UniqueSimplicialComplex (class in sage.topology.simplicial_complex_examples)
+- universal_property() (sage.topology.simplicial_set_constructions.PullbackOfSimplicialSets_finite method)
+- (sage.topology.simplicial_set_constructions.PushoutOfSimplicialSets_finite method)
+
+V
+
+- vertices() (sage.topology.simplicial_complex.SimplicialComplex method)
+
+W
+
+- wedge() (sage.topology.cell_complex.GenericCellComplex method)
+- (sage.topology.cubical_complex.CubicalComplex method)
+- (sage.topology.delta_complex.DeltaComplex method)
+- (sage.topology.simplicial_complex.SimplicialComplex method)
+- (sage.topology.simplicial_set.SimplicialSet_arbitrary method)
+- wedge_as_subset() (sage.topology.simplicial_set_constructions.ProductOfSimplicialSets_finite method)
+- WedgeOfSimplicialSets (class in sage.topology.simplicial_set_constructions)
+- WedgeOfSimplicialSets_finite (class in sage.topology.simplicial_set_constructions)
+
+Z
+
+- ZieglerBall() (in module sage.topology.simplicial_complex_examples)

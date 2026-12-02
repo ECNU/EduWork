@@ -1,0 +1,309 @@
+Index
+
+A | B | C | D | E | F | G | I | K | L | M | N | O | P | R | S | T | U | V
+
+A
+
+- add() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- apply_operator() (sage.data_structures.stream.Stream_infinite_product method)
+- (sage.data_structures.stream.Stream_infinite_sum method)
+
+B
+
+- binary_tree() (sage.misc.binary_tree.Test method)
+- BinaryTree (class in sage.misc.binary_tree)
+- Bitset (class in sage.data_structures.bitset)
+- bound() (sage.data_structures.bounded_integer_sequences.BoundedIntegerSequence method)
+- BoundedIntegerSequence (class in sage.data_structures.bounded_integer_sequences)
+
+C
+
+- capacity() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.pairing_heap.PairingHeap_class method)
+- clear() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- CoefficientRing (class in sage.data_structures.stream)
+- complement() (sage.data_structures.bitset.FrozenBitset method)
+- compute_product() (sage.data_structures.stream.Stream_plethysm method)
+- contains() (sage.data_structures.mutable_poset.MutablePoset method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+- (sage.misc.binary_tree.BinaryTree method)
+- copy() (sage.data_structures.mutable_poset.MutablePoset method)
+
+D
+
+- decrease() (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+- define() (sage.data_structures.stream.Stream_uninitialized method)
+- define_implicitly() (sage.data_structures.stream.Stream_uninitialized method)
+- del_variable() (sage.data_structures.stream.VariablePool method)
+- delete() (sage.misc.binary_tree.BinaryTree method)
+- difference() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- difference_update() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- discard() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- DominatingAction (class in sage.data_structures.stream)
+
+E
+
+- element (sage.data_structures.mutable_poset.MutablePosetShell property)
+- element() (sage.data_structures.mutable_poset.MutablePoset method)
+- elements() (sage.data_structures.mutable_poset.MutablePoset method)
+- elements_topological() (sage.data_structures.mutable_poset.MutablePoset method)
+- empty() (sage.data_structures.pairing_heap.PairingHeap_class method)
+- eq() (sage.data_structures.mutable_poset.MutablePosetShell method)
+
+F
+
+- FrozenBitset (class in sage.data_structures.bitset)
+- full() (sage.data_structures.pairing_heap.PairingHeap_class method)
+
+G
+
+- gen() (sage.data_structures.stream.CoefficientRing method)
+- get() (sage.misc.binary_tree.BinaryTree method)
+- get_coefficient() (sage.data_structures.stream.Stream_add method)
+- (sage.data_structures.stream.Stream_cauchy_compose method)
+- (sage.data_structures.stream.Stream_cauchy_mul method)
+- (sage.data_structures.stream.Stream_compose method)
+- (sage.data_structures.stream.Stream_dirichlet_convolve method)
+- (sage.data_structures.stream.Stream_dirichlet_invert method)
+- (sage.data_structures.stream.Stream_integral method)
+- (sage.data_structures.stream.Stream_lmul method)
+- (sage.data_structures.stream.Stream_map_coefficients method)
+- (sage.data_structures.stream.Stream_neg method)
+- (sage.data_structures.stream.Stream_plethysm method)
+- (sage.data_structures.stream.Stream_pseudo_diff_mul method)
+- (sage.data_structures.stream.Stream_rmul method)
+- (sage.data_structures.stream.Stream_sub method)
+- (sage.data_structures.stream.Stream_taylor method)
+- get_key() (sage.data_structures.mutable_poset.MutablePoset method)
+- get_max() (sage.misc.binary_tree.BinaryTree method)
+- get_min() (sage.misc.binary_tree.BinaryTree method)
+
+I
+
+- index() (sage.data_structures.bounded_integer_sequences.BoundedIntegerSequence method)
+- initial() (sage.data_structures.stream.Stream_infinite_product method)
+- (sage.data_structures.stream.Stream_infinite_sum method)
+- input_streams() (sage.data_structures.stream.Stream method)
+- (sage.data_structures.stream.Stream_binary method)
+- (sage.data_structures.stream.Stream_compose method)
+- (sage.data_structures.stream.Stream_function method)
+- (sage.data_structures.stream.Stream_plethysm method)
+- (sage.data_structures.stream.Stream_unary method)
+- (sage.data_structures.stream.Stream_uninitialized method)
+- insert() (sage.misc.binary_tree.BinaryTree method)
+- intersection() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- intersection_update() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- is_disjoint() (sage.data_structures.mutable_poset.MutablePoset method)
+- is_empty() (sage.misc.binary_tree.BinaryTree method)
+- is_nonzero() (sage.data_structures.stream.Stream method)
+- (sage.data_structures.stream.Stream_cauchy_invert method)
+- (sage.data_structures.stream.Stream_cauchy_mul method)
+- (sage.data_structures.stream.Stream_derivative method)
+- (sage.data_structures.stream.Stream_exact method)
+- (sage.data_structures.stream.Stream_inexact method)
+- (sage.data_structures.stream.Stream_infinite_operator method)
+- (sage.data_structures.stream.Stream_integral method)
+- (sage.data_structures.stream.Stream_neg method)
+- (sage.data_structures.stream.Stream_pseudo_diff_mul method)
+- (sage.data_structures.stream.Stream_scalar method)
+- (sage.data_structures.stream.Stream_shift method)
+- (sage.data_structures.stream.Stream_truncated method)
+- is_null() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- is_oo() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- is_special() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- is_subset() (sage.data_structures.mutable_poset.MutablePoset method)
+- is_superset() (sage.data_structures.mutable_poset.MutablePoset method)
+- is_uninitialized() (sage.data_structures.stream.Stream method)
+- (sage.data_structures.stream.Stream_binary method)
+- (sage.data_structures.stream.Stream_shift method)
+- (sage.data_structures.stream.Stream_unary method)
+- (sage.data_structures.stream.Stream_uninitialized method)
+- isdisjoint() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- isempty() (sage.data_structures.bitset.FrozenBitset method)
+- issubset() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- issuperset() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- iter_depth_first() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- iter_topological() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- iterate_coefficients() (sage.data_structures.stream.Stream_cauchy_invert method)
+- (sage.data_structures.stream.Stream_inexact method)
+- (sage.data_structures.stream.Stream_taylor method)
+- (sage.data_structures.stream.Stream_uninitialized method)
+
+K
+
+- key (sage.data_structures.mutable_poset.MutablePosetShell property)
+- keys() (sage.data_structures.mutable_poset.MutablePoset method)
+- (sage.misc.binary_tree.BinaryTree method)
+- keys_topological() (sage.data_structures.mutable_poset.MutablePoset method)
+
+L
+
+- le() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- list() (sage.data_structures.bounded_integer_sequences.BoundedIntegerSequence method)
+- lower_covers() (sage.data_structures.mutable_poset.MutablePosetShell method)
+
+M
+
+- map() (sage.data_structures.mutable_poset.MutablePoset method)
+- mapped() (sage.data_structures.mutable_poset.MutablePoset method)
+- maximal_elements() (sage.data_structures.mutable_poset.MutablePoset method)
+- maximal_overlap() (sage.data_structures.bounded_integer_sequences.BoundedIntegerSequence method)
+- merge() (sage.data_structures.mutable_poset.MutablePoset method)
+- (sage.data_structures.mutable_poset.MutablePosetShell method)
+- minimal_elements() (sage.data_structures.mutable_poset.MutablePoset method)
+-  module
+- sage.data_structures.bitset
+- sage.data_structures.bounded_integer_sequences
+- sage.data_structures.mutable_poset
+- sage.data_structures.pairing_heap
+- sage.data_structures.stream
+- sage.misc.binary_tree
+- MutablePoset (class in sage.data_structures.mutable_poset)
+- MutablePosetShell (class in sage.data_structures.mutable_poset)
+
+N
+
+- new_variable() (sage.data_structures.stream.VariablePool method)
+- NewBISEQ() (in module sage.data_structures.bounded_integer_sequences)
+- null (sage.data_structures.mutable_poset.MutablePoset property)
+
+O
+
+- oo (sage.data_structures.mutable_poset.MutablePoset property)
+- order() (sage.data_structures.stream.Stream method)
+- (sage.data_structures.stream.Stream_exact method)
+- (sage.data_structures.stream.Stream_infinite_operator method)
+- (sage.data_structures.stream.Stream_shift method)
+- (sage.data_structures.stream.Stream_truncated method)
+- (sage.data_structures.stream.Stream_zero method)
+
+P
+
+- PairingHeap_class (class in sage.data_structures.pairing_heap)
+- PairingHeap_of_n_hashables (class in sage.data_structures.pairing_heap)
+- PairingHeap_of_n_integers (class in sage.data_structures.pairing_heap)
+- pop() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- (sage.data_structures.pairing_heap.PairingHeap_class method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+- pop_max() (sage.misc.binary_tree.BinaryTree method)
+- pop_min() (sage.misc.binary_tree.BinaryTree method)
+- poset (sage.data_structures.mutable_poset.MutablePosetShell property)
+- predecessors() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- push() (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+
+R
+
+- random() (sage.misc.binary_tree.Test method)
+- remove() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- repr() (sage.data_structures.mutable_poset.MutablePoset method)
+- repr_full() (sage.data_structures.mutable_poset.MutablePoset method)
+- right_der() (sage.data_structures.stream.Stream_pseudo_diff_mul method)
+
+S
+
+-  sage.data_structures.bitset
+- module
+-  sage.data_structures.bounded_integer_sequences
+- module
+-  sage.data_structures.mutable_poset
+- module
+-  sage.data_structures.pairing_heap
+- module
+-  sage.data_structures.stream
+- module
+-  sage.misc.binary_tree
+- module
+- shell() (sage.data_structures.mutable_poset.MutablePoset method)
+- shells() (sage.data_structures.mutable_poset.MutablePoset method)
+- shells_topological() (sage.data_structures.mutable_poset.MutablePoset method)
+- size() (sage.data_structures.pairing_heap.PairingHeap_class method)
+- startswith() (sage.data_structures.bounded_integer_sequences.BoundedIntegerSequence method)
+- Stream (class in sage.data_structures.stream)
+- Stream_add (class in sage.data_structures.stream)
+- Stream_binary (class in sage.data_structures.stream)
+- Stream_binaryCommutative (class in sage.data_structures.stream)
+- Stream_cauchy_compose (class in sage.data_structures.stream)
+- Stream_cauchy_invert (class in sage.data_structures.stream)
+- Stream_cauchy_mul (class in sage.data_structures.stream)
+- Stream_cauchy_mul_commutative (class in sage.data_structures.stream)
+- Stream_compose (class in sage.data_structures.stream)
+- Stream_derivative (class in sage.data_structures.stream)
+- Stream_dirichlet_convolve (class in sage.data_structures.stream)
+- Stream_dirichlet_invert (class in sage.data_structures.stream)
+- Stream_exact (class in sage.data_structures.stream)
+- Stream_function (class in sage.data_structures.stream)
+- Stream_inexact (class in sage.data_structures.stream)
+- Stream_infinite_operator (class in sage.data_structures.stream)
+- Stream_infinite_product (class in sage.data_structures.stream)
+- Stream_infinite_sum (class in sage.data_structures.stream)
+- Stream_integral (class in sage.data_structures.stream)
+- Stream_iterator (class in sage.data_structures.stream)
+- Stream_lmul (class in sage.data_structures.stream)
+- Stream_map_coefficients (class in sage.data_structures.stream)
+- Stream_neg (class in sage.data_structures.stream)
+- Stream_plethysm (class in sage.data_structures.stream)
+- Stream_pseudo_diff_mul (class in sage.data_structures.stream)
+- Stream_rmul (class in sage.data_structures.stream)
+- Stream_scalar (class in sage.data_structures.stream)
+- Stream_shift (class in sage.data_structures.stream)
+- Stream_sub (class in sage.data_structures.stream)
+- Stream_taylor (class in sage.data_structures.stream)
+- Stream_truncated (class in sage.data_structures.stream)
+- Stream_unary (class in sage.data_structures.stream)
+- Stream_uninitialized (class in sage.data_structures.stream)
+- Stream_zero (class in sage.data_structures.stream)
+- stretched_power_restrict_degree() (sage.data_structures.stream.Stream_plethysm method)
+- successors() (sage.data_structures.mutable_poset.MutablePosetShell method)
+- symmetric_difference() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- symmetric_difference_update() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+
+T
+
+- Test (class in sage.misc.binary_tree)
+- test_bitset() (in module sage.data_structures.bitset)
+- test_bitset_copy_flex() (in module sage.data_structures.bitset)
+- test_bitset_pop() (in module sage.data_structures.bitset)
+- test_bitset_remove() (in module sage.data_structures.bitset)
+- test_bitset_set_first_n() (in module sage.data_structures.bitset)
+- test_bitset_unpickle() (in module sage.data_structures.bitset)
+- top() (sage.data_structures.pairing_heap.PairingHeap_class method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+- top_item() (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+- top_value() (sage.data_structures.pairing_heap.PairingHeap_class method)
+
+U
+
+- union() (sage.data_structures.bitset.FrozenBitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- union_update() (sage.data_structures.mutable_poset.MutablePoset method)
+- update() (sage.data_structures.bitset.Bitset method)
+- (sage.data_structures.mutable_poset.MutablePoset method)
+- upper_covers() (sage.data_structures.mutable_poset.MutablePosetShell method)
+
+V
+
+- value() (sage.data_structures.pairing_heap.PairingHeap_of_n_hashables method)
+- (sage.data_structures.pairing_heap.PairingHeap_of_n_integers method)
+- values() (sage.misc.binary_tree.BinaryTree method)
+- VariablePool (class in sage.data_structures.stream)
+- variables() (sage.data_structures.stream.VariablePool method)

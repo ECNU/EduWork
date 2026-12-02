@@ -1,0 +1,45 @@
+Modular abelian varieties
+
+class sage.categories.modular_abelian_varieties.ModularAbelianVarieties(Y)
+Bases: Category_over_base
+
+The category of modular abelian varieties over a given field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularAbelianVarieties(QQ)
+Category of modular abelian varieties over Rational Field
+
+class Homsets(category, *args)
+Bases: HomsetsCategory
+
+class Endset(base_category)
+Bases: CategoryWithAxiom
+
+extra_super_categories()
+Implement the fact that an endset of modular abelian variety is a ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularAbelianVarieties(QQ).Endsets().extra_super_categories()
+[Category of rings]
+
+base_field()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularAbelianVarieties(QQ).base_field()
+Rational Field
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ModularAbelianVarieties(QQ).super_categories()
+[Category of sets]

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-side-chat",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "480eefef8571e78b17cb1925a943a6ad0001b323",
+  "commit": "572f524c4af8c47eeb82f4826dcc789632e1a523",
   "publicationStatus": "published",
-  "tarballSHA256": "61c632a4f57fde87d3062a623d32890d006f977cf3062937ef7fa3a9205c488a",
+  "tarballSHA256": "fb09384f175a93a89e730947a0a63813086aebc9bddf2a67cbbca58d99873d31",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-side-chat/-/dsh-side-chat-0.1.2.tgz",
-    "integrity": "sha512-vnmDvhXFIVOdVk6pYwqDLtJ9hVLEt4YYEdxcJqS1+jUeoQ/0zqfzneo9g731tCqhhgyN+vFr5TWV7SzzNVAs4g==",
-    "shasum": "cbdc4c8c80e256fb174733a29d410425b906c390"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-side-chat/-/dsh-side-chat-0.1.3.tgz",
+    "integrity": "sha512-GTIM/oGRbhwa4oopHB7Dq7qAPWoLugMOLP9qtyse12FtrhoPW3fv+LYWDVNPEvUwE5ka6qzVFJFE6olvQw/l3Q==",
+    "shasum": "89a05ae88e904ce665b8f190ba0f4ae95553c4df"
   }
 }

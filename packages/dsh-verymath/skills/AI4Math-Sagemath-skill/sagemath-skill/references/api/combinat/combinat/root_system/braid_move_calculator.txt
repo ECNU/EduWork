@@ -1,0 +1,56 @@
+Braid move calculator
+
+AUTHORS:
+
+-
+Dinakar Muthiah (2014-06-03): initial version
+
+class sage.combinat.root_system.braid_move_calculator.BraidMoveCalculator(coxeter_group)
+Bases: object
+
+Helper class to compute braid moves.
+
+chain_of_reduced_words(start_word, end_word)
+Compute the chain of reduced words from stard_word to end_word.
+
+INPUT:
+
+-
+start_word, end_word – two reduced expressions for the long word
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.root_system.braid_move_calculator import BraidMoveCalculator
+>>> W = CoxeterGroup(['A',Integer(5)])
+>>> B = BraidMoveCalculator(W)
+>>> B.chain_of_reduced_words((Integer(1),Integer(2),Integer(1),Integer(3),Integer(2),Integer(1),Integer(4),Integer(3),Integer(2),Integer(1),Integer(5),Integer(4),Integer(3),Integer(2),Integer(1)), # not tested
+...                          (Integer(5),Integer(4),Integer(5),Integer(3),Integer(4),Integer(5),Integer(2),Integer(3),Integer(4),Integer(5),Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)))
+
+put_in_front(k, input_word)
+Return a list of reduced words starting with input_word and ending with a reduced word whose first letter is k.
+
+There still remains an issue with 0 indices.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.root_system.braid_move_calculator import BraidMoveCalculator
+>>> W = CoxeterGroup(['C',Integer(3)])
+>>> B = BraidMoveCalculator(W)
+>>> B.put_in_front(Integer(2), (Integer(3), Integer(2), Integer(3), Integer(1), Integer(2), Integer(3), Integer(1), Integer(2), Integer(1)))
+((3, 2, 3, 1, 2, 3, 1, 2, 1),
+ (3, 2, 3, 1, 2, 1, 3, 2, 1),
+ (3, 2, 3, 2, 1, 2, 3, 2, 1),
+ (2, 3, 2, 3, 1, 2, 3, 2, 1))
+>>> B.put_in_front(Integer(1), (Integer(3), Integer(2), Integer(3), Integer(1), Integer(2), Integer(3), Integer(1), Integer(2), Integer(1)))
+((3, 2, 3, 1, 2, 3, 1, 2, 1),
+ (3, 2, 1, 3, 2, 3, 1, 2, 1),
+ (3, 2, 1, 3, 2, 3, 2, 1, 2),
+ (3, 2, 1, 2, 3, 2, 3, 1, 2),
+ (3, 1, 2, 1, 3, 2, 3, 1, 2),
+ (1, 3, 2, 1, 3, 2, 3, 1, 2))
+>>> B.put_in_front(Integer(1), (Integer(1), Integer(3), Integer(2), Integer(3), Integer(2), Integer(1), Integer(2), Integer(3), Integer(2)))
+((1, 3, 2, 3, 2, 1, 2, 3, 2),)

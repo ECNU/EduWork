@@ -1,0 +1,221 @@
+Cartesian products of posets
+
+AUTHORS:
+
+-
+Daniel Krenn (2015)
+
+class sage.combinat.posets.cartesian_product.CartesianProductPoset(sets, category, order=None, **kwargs)
+Bases: CartesianProduct
+
+A class implementing Cartesian products of posets (and elements thereof). Compared to CartesianProduct you are able to specify an order for comparison of the elements.
+
+INPUT:
+
+-
+sets – tuple of parents
+
+-
+category – a subcategory of Sets().CartesianProducts()&Posets()
+
+-
+order – string or function specifying an order less or equal; it can be one of the following:
+
+-
+'native' – elements are ordered by their native ordering, i.e., the order the wrapped elements (tuples) provide
+
+-
+'lex' – elements are ordered lexicographically
+
+-
+'product' – an element is less or equal to another element, if less or equal is true for all its components (Cartesian projections)
+
+-
+a function which performs the comparison \(\leq\); it takes two input arguments and outputs a boolean
+
+Other keyword arguments (kwargs) are passed to the constructor of CartesianProduct.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Poset((srange(Integer(3)), lambda left, right: left <= right))
+>>> Cl = cartesian_product((P, P), order='lex')
+>>> Cl((Integer(1), Integer(1))) <= Cl((Integer(2), Integer(0)))
+True
+>>> Cp = cartesian_product((P, P), order='product')
+>>> Cp((Integer(1), Integer(1))) <= Cp((Integer(2), Integer(0)))
+False
+>>> def le_sum(left, right):
+...     return (sum(left) < sum(right) or
+...             sum(left) == sum(right) and left[Integer(0)] <= right[Integer(0)])
+>>> Cs = cartesian_product((P, P), order=le_sum)
+>>> Cs((Integer(1), Integer(1))) <= Cs((Integer(2), Integer(0)))
+True
+
+See also
+
+CartesianProduct
+
+class Element
+Bases: Element
+
+le(left, right)
+Test whether left is less than or equal to right.
+
+INPUT:
+
+-
+left – an element
+
+-
+right – an element
+
+OUTPUT: boolean
+
+Note
+
+This method uses the order defined on creation of this Cartesian product. See CartesianProductPoset.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = posets.ChainPoset(Integer(10))
+>>> def le_sum(left, right):
+...     return (sum(left) < sum(right) or
+...             sum(left) == sum(right) and left[Integer(0)] <= right[Integer(0)])
+>>> C = cartesian_product((P, P), order=le_sum)
+>>> C.le(C((Integer(1), Integer(6))), C((Integer(6), Integer(1))))
+True
+>>> C.le(C((Integer(6), Integer(1))), C((Integer(1), Integer(6))))
+False
+>>> C.le(C((Integer(1), Integer(6))), C((Integer(6), Integer(6))))
+True
+>>> C.le(C((Integer(6), Integer(6))), C((Integer(1), Integer(6))))
+False
+
+le_lex(left, right)
+Test whether left is lexicographically smaller or equal to right.
+
+INPUT:
+
+-
+left – an element
+
+-
+right – an element
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Poset((srange(Integer(2)), lambda left, right: left <= right))
+>>> Q = cartesian_product((P, P), order='lex')
+>>> T = [Q((Integer(0), Integer(0))), Q((Integer(1), Integer(1))), Q((Integer(0), Integer(1))), Q((Integer(1), Integer(0)))]
+>>> for a in T:
+...     for b in T:
+...         assert Q.le(a, b) == (a <= b)
+...         print('%s <= %s = %s' % (a, b, a <= b))
+(0, 0) <= (0, 0) = True
+(0, 0) <= (1, 1) = True
+(0, 0) <= (0, 1) = True
+(0, 0) <= (1, 0) = True
+(1, 1) <= (0, 0) = False
+(1, 1) <= (1, 1) = True
+(1, 1) <= (0, 1) = False
+(1, 1) <= (1, 0) = False
+(0, 1) <= (0, 0) = False
+(0, 1) <= (1, 1) = True
+(0, 1) <= (0, 1) = True
+(0, 1) <= (1, 0) = True
+(1, 0) <= (0, 0) = False
+(1, 0) <= (1, 1) = True
+(1, 0) <= (0, 1) = False
+(1, 0) <= (1, 0) = True
+
+le_native(left, right)
+Test whether left is smaller or equal to right in the order provided by the elements themselves.
+
+INPUT:
+
+-
+left – an element
+
+-
+right – an element
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Poset((srange(Integer(2)), lambda left, right: left <= right))
+>>> Q = cartesian_product((P, P), order='native')
+>>> T = [Q((Integer(0), Integer(0))), Q((Integer(1), Integer(1))), Q((Integer(0), Integer(1))), Q((Integer(1), Integer(0)))]
+>>> for a in T:
+...     for b in T:
+...         assert Q.le(a, b) == (a <= b)
+...         print('%s <= %s = %s' % (a, b, a <= b))
+(0, 0) <= (0, 0) = True
+(0, 0) <= (1, 1) = True
+(0, 0) <= (0, 1) = True
+(0, 0) <= (1, 0) = True
+(1, 1) <= (0, 0) = False
+(1, 1) <= (1, 1) = True
+(1, 1) <= (0, 1) = False
+(1, 1) <= (1, 0) = False
+(0, 1) <= (0, 0) = False
+(0, 1) <= (1, 1) = True
+(0, 1) <= (0, 1) = True
+(0, 1) <= (1, 0) = True
+(1, 0) <= (0, 0) = False
+(1, 0) <= (1, 1) = True
+(1, 0) <= (0, 1) = False
+(1, 0) <= (1, 0) = True
+
+le_product(left, right)
+Test whether left is component-wise smaller or equal to right.
+
+INPUT:
+
+-
+left – an element
+
+-
+right – an element
+
+OUTPUT: boolean
+
+The comparison is True if the result of the comparison in each component is True.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Poset((srange(Integer(2)), lambda left, right: left <= right))
+>>> Q = cartesian_product((P, P), order='product')
+>>> T = [Q((Integer(0), Integer(0))), Q((Integer(1), Integer(1))), Q((Integer(0), Integer(1))), Q((Integer(1), Integer(0)))]
+>>> for a in T:
+...     for b in T:
+...         assert Q.le(a, b) == (a <= b)
+...         print('%s <= %s = %s' % (a, b, a <= b))
+(0, 0) <= (0, 0) = True
+(0, 0) <= (1, 1) = True
+(0, 0) <= (0, 1) = True
+(0, 0) <= (1, 0) = True
+(1, 1) <= (0, 0) = False
+(1, 1) <= (1, 1) = True
+(1, 1) <= (0, 1) = False
+(1, 1) <= (1, 0) = False
+(0, 1) <= (0, 0) = False
+(0, 1) <= (1, 1) = True
+(0, 1) <= (0, 1) = True
+(0, 1) <= (1, 0) = False
+(1, 0) <= (0, 0) = False
+(1, 0) <= (1, 1) = True
+(1, 0) <= (0, 1) = False
+(1, 0) <= (1, 0) = True

@@ -1,0 +1,68 @@
+argon2_cffi: The secure Argon2 password hashing algorithm
+
+Description
+
+The secure Argon2 password hashing algorithm.
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/argon2-cffi/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+argon2_cffi_bindings: Low-level CFFI bindings for Argon2
+
+-
+flit_core: Distribution-building parts of Flit. See flit package for more information
+
+-
+hatchling: Modern, extensible Python build backend
+
+-
+hatchling: Modern, extensible Python build backend
+
+-
+hatchling: Modern, extensible Python build backend
+
+Version Information
+
+package-version.txt:
+
+25.1.0
+
+version_requirements.txt:
+
+argon2-cffi
+
+Equivalent System Packages
+
+conda-forge
+$ conda install argon2-cffi
+
+Gentoo Linux
+$ sudo emerge dev-python/argon2-cffi
+
+MacPorts
+$ sudo port install py-argon2-cffi
+
+Void Linux
+$ sudo xbps-install python3-argon2
+
+See https://repology.org/project/argon2-cffi/versions, https://repology.org/project/python:argon2-cffi/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

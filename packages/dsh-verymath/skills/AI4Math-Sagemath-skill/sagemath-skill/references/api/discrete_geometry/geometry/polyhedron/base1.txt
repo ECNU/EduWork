@@ -1,0 +1,474 @@
+Base class for polyhedra: Implementation of the ConvexSet_base API
+
+Define methods that exist for convex sets, but not constructions such as dilation or product.
+
+class sage.geometry.polyhedron.base1.Polyhedron_base1(parent, Vrep, Hrep, Vrep_minimal=None, Hrep_minimal=None, pref_rep=None, mutable=False, **kwds)
+Bases: Polyhedron_base0, ConvexSet_closed
+
+Convex set methods for polyhedra, but not constructions such as dilation or product.
+
+See sage.geometry.polyhedron.base.Polyhedron_base.
+
+Hrepresentation_space()
+Return the linear space containing the H-representation vectors.
+
+OUTPUT: a free module over the base ring of dimension ambient_dim() + 1
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> poly_test = Polyhedron(vertices = [[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> poly_test.Hrepresentation_space()
+Ambient free module of rank 5 over the principal ideal domain Integer Ring
+
+Vrepresentation_space()
+Return the ambient free module.
+
+OUTPUT: a free module over the base ring of dimension ambient_dim()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> poly_test = Polyhedron(vertices = [[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> poly_test.Vrepresentation_space()
+Ambient free module of rank 4 over the principal ideal domain Integer Ring
+>>> poly_test.ambient_space() is poly_test.Vrepresentation_space()
+True
+
+a_maximal_chain()
+Return a maximal chain of the face lattice in increasing order.
+
+Subclasses must provide an implementation of this method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.geometry.polyhedron.base1 import Polyhedron_base1
+>>> P = polytopes.cube()
+>>> Polyhedron_base1.a_maximal_chain
+<abstract method a_maximal_chain at ...>
+
+ambient(base_field=None)
+alias of ambient_vector_space().
+
+ambient_dim()
+Return the dimension of the ambient space.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> poly_test = Polyhedron(vertices = [[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> poly_test.ambient_dim()
+4
+
+ambient_space()
+alias of Vrepresentation_space().
+
+ambient_vector_space(base_field=None)
+Return the ambient vector space.
+
+It is the ambient free module (Vrepresentation_space()) tensored with a field.
+
+INPUT:
+
+-
+base_field – a field (default: the fraction field of the base ring)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> poly_test = Polyhedron(vertices = [[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0),Integer(0)]])
+>>> poly_test.ambient_vector_space()
+Vector space of dimension 4 over Rational Field
+>>> poly_test.ambient_vector_space() is poly_test.ambient()
+True
+
+>>> poly_test.ambient_vector_space(AA)                                    # needs sage.rings.number_field
+Vector space of dimension 4 over Algebraic Real Field
+>>> poly_test.ambient_vector_space(RDF)
+Vector space of dimension 4 over Real Double Field
+>>> poly_test.ambient_vector_space(SR)                                    # needs sage.symbolic
+Vector space of dimension 4 over Symbolic Ring
+
+an_affine_basis()
+Return points in self that form a basis for the affine span of self.
+
+This implementation of the method an_affine_basis() for polytopes guarantees the following:
+
+-
+All points are vertices.
+
+-
+The basis is obtained by considering a maximal chain of faces in the face lattice and picking for each cover relation one vertex that is in the difference. Thus this method is independent of the concrete realization of the polytope.
+
+For unbounded polyhedra, the result may contain arbitrary points of self, not just vertices.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = polytopes.cube()
+>>> P.an_affine_basis()
+[A vertex at (-1, -1, -1),
+ A vertex at (1, -1, -1),
+ A vertex at (1, -1, 1),
+ A vertex at (1, 1, -1)]
+
+>>> P = polytopes.permutahedron(Integer(5))
+>>> P.an_affine_basis()
+[A vertex at (1, 2, 3, 5, 4),
+ A vertex at (2, 1, 3, 5, 4),
+ A vertex at (1, 3, 2, 5, 4),
+ A vertex at (4, 1, 3, 5, 2),
+ A vertex at (4, 2, 5, 3, 1)]
+
+Unbounded polyhedra:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices=[(Integer(0), Integer(0))], rays=[(Integer(1),Integer(0)), (Integer(0),Integer(1))])
+>>> p.an_affine_basis()
+[A vertex at (0, 0), (1, 0), (0, 1)]
+>>> p = Polyhedron(vertices=[(Integer(2), Integer(1))], rays=[(Integer(1),Integer(0)), (Integer(0),Integer(1))])
+>>> p.an_affine_basis()
+[A vertex at (2, 1), (3, 1), (2, 2)]
+>>> p = Polyhedron(vertices=[(Integer(2), Integer(1))], rays=[(Integer(1),Integer(0))], lines=[(Integer(0),Integer(1))])
+>>> p.an_affine_basis()
+[(2, 1), A vertex at (2, 0), (3, 0)]
+
+contains(point)
+Test whether the polyhedron contains the given point.
+
+See also
+
+interior_contains(), relative_interior_contains().
+
+INPUT:
+
+-
+point – coordinates of a point (an iterable)
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(1),Integer(1)],[Integer(1),-Integer(1)],[Integer(0),Integer(0)]])
+>>> P.contains( [Integer(1),Integer(0)] )
+True
+>>> P.contains( P.center() )  # true for any convex set
+True
+
+As a shorthand, one may use the usual in operator:
+
+Python
+>>> from sage.all import *
+>>> P.center() in P
+True
+>>> [-Integer(1),-Integer(1)] in P
+False
+
+The point need not have coordinates in the same field as the polyhedron:
+
+Python
+>>> from sage.all import *
+>>> ray = Polyhedron(vertices=[(Integer(0),Integer(0))], rays=[(Integer(1),Integer(0))], base_ring=QQ)
+>>> ray.contains([sqrt(Integer(2))/Integer(3),Integer(0)])        # irrational coordinates are ok
+True
+>>> a = var('a')
+>>> ray.contains([a,Integer(0)])                # a might be negative!
+False
+>>> assume(a>Integer(0))
+>>> ray.contains([a,Integer(0)])
+True
+>>> ray.contains(['hello', 'kitty'])   # no common ring for coordinates
+False
+
+The empty polyhedron needs extra care, see Issue #10238:
+
+Python
+>>> from sage.all import *
+>>> empty = Polyhedron(); empty
+The empty polyhedron in ZZ^0
+>>> empty.contains([])
+False
+>>> empty.contains([Integer(0)])               # not a point in QQ^0
+False
+>>> full = Polyhedron(vertices=[()]); full
+A 0-dimensional polyhedron in ZZ^0 defined as the convex hull of 1 vertex
+>>> full.contains([])
+True
+>>> full.contains([Integer(0)])
+False
+
+dim()
+Return the dimension of the polyhedron.
+
+OUTPUT: -1 if the polyhedron is empty, otherwise a nonnegative integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> simplex = Polyhedron(vertices = [[Integer(1),Integer(0),Integer(0),Integer(0)],[Integer(0),Integer(0),Integer(0),Integer(1)],[Integer(0),Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(0),Integer(1),Integer(0)]])
+>>> simplex.dim()
+3
+>>> simplex.ambient_dim()
+4
+
+The empty set is a special case (Issue #12193):
+
+Python
+>>> from sage.all import *
+>>> P1=Polyhedron(vertices=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]])
+>>> P2=Polyhedron(vertices=[[Integer(2),Integer(0),Integer(0)],[Integer(0),Integer(2),Integer(0)],[Integer(0),Integer(0),Integer(2)]])
+>>> P12 = P1.intersection(P2)
+>>> P12
+The empty polyhedron in ZZ^3
+>>> P12.dim()
+-1
+
+dimension()
+alias of dim().
+
+interior()
+The interior of self.
+
+OUTPUT:
+
+-
+either an empty polyhedron or an instance of RelativeInterior
+
+EXAMPLES:
+
+If the polyhedron is full-dimensional, the result is the same as that of relative_interior():
+
+Python
+>>> from sage.all import *
+>>> P_full = Polyhedron(vertices=[[Integer(0),Integer(0)],[Integer(1),Integer(1)],[Integer(1),-Integer(1)]])
+>>> P_full.interior()
+Relative interior of
+ a 2-dimensional polyhedron in ZZ^2 defined as the convex hull of 3 vertices
+
+If the polyhedron is of strictly smaller dimension than the ambient space, its interior is empty:
+
+Python
+>>> from sage.all import *
+>>> P_lower = Polyhedron(vertices=[[Integer(0),Integer(1)], [Integer(0),-Integer(1)]])
+>>> P_lower.interior()
+The empty polyhedron in ZZ^2
+
+interior_contains(point)
+Test whether the interior of the polyhedron contains the given point.
+
+See also
+
+contains(), relative_interior_contains().
+
+INPUT:
+
+-
+point – coordinates of a point
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(0),Integer(0)],[Integer(1),Integer(1)],[Integer(1),-Integer(1)]])
+>>> P.contains( [Integer(1),Integer(0)] )
+True
+>>> P.interior_contains( [Integer(1),Integer(0)] )
+False
+
+If the polyhedron is of strictly smaller dimension than the ambient space, its interior is empty:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(0),Integer(1)],[Integer(0),-Integer(1)]])
+>>> P.contains( [Integer(0),Integer(0)] )
+True
+>>> P.interior_contains( [Integer(0),Integer(0)] )
+False
+
+The empty polyhedron needs extra care, see Issue #10238:
+
+Python
+>>> from sage.all import *
+>>> empty = Polyhedron(); empty
+The empty polyhedron in ZZ^0
+>>> empty.interior_contains([])
+False
+
+is_empty()
+Test whether the polyhedron is the empty polyhedron.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]]);  P
+A 2-dimensional polyhedron in ZZ^3 defined as the convex hull of 3 vertices
+>>> P.is_empty(), P.is_universe()
+(False, False)
+
+>>> Q = Polyhedron(vertices=());  Q
+The empty polyhedron in ZZ^0
+>>> Q.is_empty(), Q.is_universe()
+(True, False)
+
+>>> R = Polyhedron(lines=[(Integer(1),Integer(0)),(Integer(0),Integer(1))]);  R
+A 2-dimensional polyhedron in ZZ^2 defined as the convex hull of 1 vertex and 2 lines
+>>> R.is_empty(), R.is_universe()
+(False, True)
+
+is_relatively_open()
+Return whether self is relatively open.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[(Integer(1),Integer(0)), (-Integer(1),Integer(0))]); P
+A 1-dimensional polyhedron in ZZ^2 defined as the convex hull of 2 vertices
+>>> P.is_relatively_open()
+False
+
+>>> P0 = Polyhedron(vertices=[[Integer(1), Integer(2)]]); P0
+A 0-dimensional polyhedron in ZZ^2 defined as the convex hull of 1 vertex
+>>> P0.is_relatively_open()
+True
+
+>>> Empty = Polyhedron(ambient_dim=Integer(2)); Empty
+The empty polyhedron in ZZ^2
+>>> Empty.is_relatively_open()
+True
+
+>>> Line = Polyhedron(vertices=[(Integer(1), Integer(1))], lines=[(Integer(1), Integer(0))]); Line
+A 1-dimensional polyhedron in QQ^2 defined as the convex hull of 1 vertex and 1 line
+>>> Line.is_relatively_open()
+True
+
+is_universe()
+Test whether the polyhedron is the whole ambient space.
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[[Integer(1),Integer(0),Integer(0)],[Integer(0),Integer(1),Integer(0)],[Integer(0),Integer(0),Integer(1)]]);  P
+A 2-dimensional polyhedron in ZZ^3 defined as the convex hull of 3 vertices
+>>> P.is_empty(), P.is_universe()
+(False, False)
+
+>>> Q = Polyhedron(vertices=());  Q
+The empty polyhedron in ZZ^0
+>>> Q.is_empty(), Q.is_universe()
+(True, False)
+
+>>> R = Polyhedron(lines=[(Integer(1),Integer(0)),(Integer(0),Integer(1))]);  R
+A 2-dimensional polyhedron in ZZ^2 defined as the convex hull of 1 vertex and 2 lines
+>>> R.is_empty(), R.is_universe()
+(False, True)
+
+relative_interior()
+Return the relative interior of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[(Integer(1),Integer(0)), (-Integer(1),Integer(0))])
+>>> ri_P = P.relative_interior(); ri_P
+Relative interior of
+ a 1-dimensional polyhedron in ZZ^2 defined as the convex hull of 2 vertices
+>>> (Integer(0), Integer(0)) in ri_P
+True
+>>> (Integer(1), Integer(0)) in ri_P
+False
+
+>>> P0 = Polyhedron(vertices=[[Integer(1), Integer(2)]])
+>>> P0.relative_interior() is P0
+True
+
+>>> Empty = Polyhedron(ambient_dim=Integer(2))
+>>> Empty.relative_interior() is Empty
+True
+
+>>> Line = Polyhedron(vertices=[(Integer(1), Integer(1))], lines=[(Integer(1), Integer(0))])
+>>> Line.relative_interior() is Line
+True
+
+relative_interior_contains(point)
+Test whether the relative interior of the polyhedron contains the given point.
+
+See also
+
+contains(), interior_contains().
+
+INPUT:
+
+-
+point – coordinates of a point
+
+OUTPUT: boolean
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = Polyhedron(vertices=[(Integer(1),Integer(0)), (-Integer(1),Integer(0))])
+>>> P.contains( (Integer(0),Integer(0)) )
+True
+>>> P.interior_contains( (Integer(0),Integer(0)) )
+False
+>>> P.relative_interior_contains( (Integer(0),Integer(0)) )
+True
+>>> P.relative_interior_contains( (Integer(1),Integer(0)) )
+False
+
+The empty polyhedron needs extra care, see Issue #10238:
+
+Python
+>>> from sage.all import *
+>>> empty = Polyhedron(); empty
+The empty polyhedron in ZZ^0
+>>> empty.relative_interior_contains([])
+False
+
+representative_point()
+Return a “generic” point.
+
+See also
+
+sage.geometry.polyhedron.base.Polyhedron_base.center().
+
+OUTPUT:
+
+A point as a coordinate vector. The point is chosen to be interior if possible. If the polyhedron is not full-dimensional, the point is in the relative interior. If the polyhedron is zero-dimensional, its single point is returned.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> p = Polyhedron(vertices=[(Integer(3),Integer(2))], rays=[(Integer(1),-Integer(1))])
+>>> p.representative_point()
+(4, 1)
+>>> p.center()
+(3, 2)
+
+>>> Polyhedron(vertices=[(Integer(3),Integer(2))]).representative_point()
+(3, 2)

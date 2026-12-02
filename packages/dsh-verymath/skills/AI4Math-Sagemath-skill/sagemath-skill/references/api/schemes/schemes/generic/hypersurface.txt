@@ -1,0 +1,78 @@
+Hypersurfaces in affine and projective space
+
+AUTHORS:
+
+-
+William Stein <wstein@gmail.com> (2005-12-08)
+
+-
+David Kohel <kohel@maths.usyd.edu.au> (2005-12-08)
+
+-
+Alex Ghitza <aghitza@alum.mit.edu> (2009-04-17)
+
+class sage.schemes.generic.hypersurface.AffineHypersurface(poly, ambient=None)
+Bases: AlgebraicScheme_subscheme_affine
+
+The affine hypersurface defined by the given polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(ZZ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = A._first_ngens(3)
+>>> AffineHypersurface(x*y - z**Integer(3), A)
+Affine hypersurface defined by -z^3 + x*y
+ in Affine Space of dimension 3 over Integer Ring
+
+Python
+>>> from sage.all import *
+>>> A = QQ['x, y, z']; (x, y, z,) = A._first_ngens(3)
+>>> AffineHypersurface(x*y - z**Integer(3))
+Affine hypersurface defined by -z^3 + x*y
+ in Affine Space of dimension 3 over Rational Field
+
+defining_polynomial()
+Return the polynomial equation that cuts out this affine hypersurface.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x, y, z']; (x, y, z,) = R._first_ngens(3)
+>>> H = AffineHypersurface(x*z + y**Integer(2))
+>>> H.defining_polynomial()
+y^2 + x*z
+
+class sage.schemes.generic.hypersurface.ProjectiveHypersurface(poly, ambient=None)
+Bases: AlgebraicScheme_subscheme_projective
+
+The projective hypersurface defined by the given polynomial.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = ProjectiveSpace(ZZ, Integer(2), names=('x', 'y', 'z',)); (x, y, z,) = P._first_ngens(3)
+>>> ProjectiveHypersurface(x - y, P)
+Projective hypersurface defined by x - y
+ in Projective Space of dimension 2 over Integer Ring
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y, z']; (x, y, z,) = R._first_ngens(3)
+>>> ProjectiveHypersurface(x - y)
+Projective hypersurface defined by x - y
+ in Projective Space of dimension 2 over Rational Field
+
+defining_polynomial()
+Return the polynomial equation that cuts out this projective hypersurface.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ['x, y, z']; (x, y, z,) = R._first_ngens(3)
+>>> H = ProjectiveHypersurface(x*z + y**Integer(2))
+>>> H.defining_polynomial()
+y^2 + x*z

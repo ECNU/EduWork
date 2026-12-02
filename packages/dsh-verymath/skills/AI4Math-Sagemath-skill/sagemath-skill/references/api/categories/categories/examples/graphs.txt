@@ -1,0 +1,83 @@
+Examples of graphs
+
+class sage.categories.examples.graphs.Cycle(n=5)
+Bases: UniqueRepresentation, Parent
+
+An example of a graph: the cycle of length \(n\).
+
+This class illustrates a minimal implementation of a graph.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.graphs import Graphs
+>>> C = Graphs().example(); C
+An example of a graph: the 5-cycle
+
+>>> C.category()
+Category of graphs
+
+We conclude by running systematic tests on this graph:
+
+Python
+>>> from sage.all import *
+>>> TestSuite(C).run()
+
+class Element
+Bases: ElementWrapper
+
+dimension()
+Return the dimension of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.graphs import Graphs
+>>> C = Graphs().example()
+>>> e = C.edges()[Integer(0)]
+>>> e.dimension()
+2
+>>> v = C.vertices()[Integer(0)]
+>>> v.dimension()
+1
+
+an_element()
+Return an element of the graph, as per Sets.ParentMethods.an_element().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.graphs import Graphs
+>>> C = Graphs().example()
+>>> C.an_element()
+0
+
+edges()
+Return the edges of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.graphs import Graphs
+>>> C = Graphs().example()
+>>> C.edges()
+[(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]
+
+vertices()
+Return the vertices of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.graphs import Graphs
+>>> C = Graphs().example()
+>>> C.vertices()
+[0, 1, 2, 3, 4]
+
+sage.categories.examples.graphs.Example
+alias of Cycle
