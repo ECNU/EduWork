@@ -1,5 +1,5 @@
 import { assertPinnedNodeVersion } from './lib/node-runtime-contract.mjs'
-import { verifyMacosDesktopRuntimeEntitlements } from './lib/macos-runtime-entitlements.mjs'
+import { detectMacosAppHardenedRuntime, verifyMacosDesktopRuntimeEntitlements } from './lib/macos-runtime-entitlements.mjs'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -10,7 +10,25 @@ import { pathToFileURL } from 'node:url'
 import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
 
 // Run against an extracted release, without downloads, model calls or user data.
-const desktop = resolve(process.argv[2])
+const positional = []
+let cliRequireHardenedRuntime = false
+let cliArch
+for (let index = 2; index < process.argv.length; index += 1) {
+  const arg = process.argv[index]
+  if (arg === '--require-hardened-runtime') {
+    cliRequireHardenedRuntime = true
+  } else if (arg === '--arch') {
+    cliArch = process.argv[++index]
+    assert.ok(cliArch, '--arch requires a value (arm64 or x64)')
+  } else if (arg.startsWith('--arch=')) {
+    cliArch = arg.slice('--arch='.length)
+  } else {
+    positional.push(arg)
+  }
+}
+assert.ok(positional[0], 'Usage: node scripts/check-desktop-runtimes.mjs <desktop-path> [output-json] [--require-hardened-runtime] [--arch arm64|x64]')
+const desktop = resolve(positional[0])
+const outputPath = positional[1]
 const mac = process.platform === 'darwin'
 const resources = join(desktop, mac ? 'Contents/Resources' : 'resources')
 const product = join(resources, 'product')
@@ -23,12 +41,14 @@ const run = async (executable, args) => promisify(execFile)(executable, args, { 
 const node = join(resources, mac ? 'runtime/node' : 'runtime/node.exe')
 const nodeVersion = (await run(node, ['--version'])).stdout.trim()
 assertPinnedNodeVersion(nodeVersion, 'Extracted desktop Node.js')
-assert.equal((await run(node, ['-p', 'process.arch'])).stdout.trim(), process.arch, 'Bundled Node architecture')
+const nodeArch = (await run(node, ['-p', 'process.arch'])).stdout.trim()
+const targetArch = cliArch ?? nodeArch
+assert.equal(nodeArch, cliArch ?? process.arch, 'Bundled Node architecture')
 if (mac) {
   // Exercise the native database on the acceptance OS as well as the builder.
   // A Mach-O minimum-version declaration alone does not prove compatibility.
   const probe = "const {Database,Connection}=require(process.argv[1]);const db=new Database(':memory:');db.initSync();const c=new Connection(db);if(c.querySync('RETURN 1 AS n').getAllSync()[0].n!==1)throw Error('query mismatch');c.closeSync();db.closeSync()"
-  await run(node, ['-e', probe, join(product, `d/node_modules/@ladybugdb/core-darwin-${process.arch}`)])
+  await run(node, ['-e', probe, join(product, `d/node_modules/@ladybugdb/core-darwin-${targetArch}`)])
 }
 
 // Do not let the CI machine's installed browser or a maintainer override mask
@@ -54,31 +74,52 @@ try {
 } finally { await browser.close() }
 
 const python = JSON.parse((await run(environment.DSH_OFFICE_PYTHON, ['-I', '-X', 'utf8', '-c', 'import json,sys,docx,pptx,openpyxl,xlsxwriter,pypdf,reportlab,PIL,lxml.etree; print(json.dumps({"version":sys.version.split()[0],"imports":["docx","pptx","openpyxl","xlsxwriter","pypdf","reportlab","PIL","lxml.etree"]}))'])).stdout)
+const outerHardenedRuntime = mac
+  ? await detectMacosAppHardenedRuntime({ app: desktop })
+  : undefined
+const requireHardenedRuntime = mac
+  ? Boolean(cliRequireHardenedRuntime || process.env.EDUWORK_REQUIRE_HARDENED_RUNTIME === '1' || outerHardenedRuntime)
+  : undefined
 const macosRuntimeEntitlements = mac
-  ? await verifyMacosDesktopRuntimeEntitlements({ app: desktop, arch: process.arch })
+  ? await verifyMacosDesktopRuntimeEntitlements({ app: desktop, arch: targetArch, requireHardenedRuntime })
   : undefined
 const { convertOfficeFile } = await load('@eduwork/dsh-artifact-services/lib/official-office.js')
 const officeWork = await realpath(await mkdtemp(join(tmpdir(), 'eduwork-office-runtime-')))
 let office
 try {
-  const officeInput = join(officeWork, 'runtime-smoke.docx')
-  const officeOutput = join(officeWork, 'runtime-smoke.pdf')
-  await run(environment.DSH_OFFICE_PYTHON, [
-    '-B', '-I', '-X', 'utf8', '-c',
-    'import docx, sys; doc = docx.Document(); doc.add_paragraph("EduWork Office runtime check"); doc.save(sys.argv[1])',
-    officeInput,
-  ])
-  const conversion = await convertOfficeFile({ inputPath: officeInput, outputPath: officeOutput, environment })
-  assert.equal(conversion.provider, 'dsh-libreoffice-kit')
-  assert.equal(conversion.backend, 'native', 'Bundled Office converter must use the native LibreOffice backend')
-  const pdfBytes = await readFile(officeOutput)
-  assert.ok(pdfBytes.length > 0, 'Office conversion produced an empty PDF')
-  assert.equal(pdfBytes.subarray(0, 5).toString('latin1'), '%PDF-', 'Office conversion did not produce a valid PDF header')
+  const officeSamples = [
+    {
+      format: 'docx',
+      script: 'import docx, sys; doc = docx.Document(); doc.add_paragraph("EduWork Office runtime check"); doc.save(sys.argv[1])',
+    },
+    {
+      format: 'xlsx',
+      script: 'import openpyxl, sys; wb = openpyxl.Workbook(); ws = wb.active; ws["A1"] = "EduWork Office runtime check"; wb.save(sys.argv[1])',
+    },
+    {
+      format: 'pptx',
+      script: 'import pptx, sys; prs = pptx.Presentation(); slide = prs.slides.add_slide(prs.slide_layouts[5]); slide.shapes.add_textbox(pptx.util.Inches(1), pptx.util.Inches(1), pptx.util.Inches(6), pptx.util.Inches(1)).text = "EduWork Office runtime check"; prs.save(sys.argv[1])',
+    },
+  ]
+  const formats = {}
+  for (const sample of officeSamples) {
+    const officeInput = join(officeWork, `runtime-smoke.${sample.format}`)
+    const officeOutput = join(officeWork, `runtime-smoke-${sample.format}.pdf`)
+    await run(environment.DSH_OFFICE_PYTHON, ['-B', '-I', '-X', 'utf8', '-c', sample.script, officeInput])
+    const conversion = await convertOfficeFile({ inputPath: officeInput, outputPath: officeOutput, environment })
+    assert.equal(conversion.provider, 'dsh-libreoffice-kit', `${sample.format} must convert via dsh-libreoffice-kit`)
+    assert.equal(conversion.backend, 'native', `Bundled Office converter must use the native LibreOffice backend for ${sample.format}`)
+    const pdfBytes = await readFile(officeOutput)
+    assert.ok(pdfBytes.length > 0, `Office ${sample.format} conversion produced an empty PDF`)
+    assert.equal(pdfBytes.subarray(0, 5).toString('latin1'), '%PDF-', `Office ${sample.format} conversion did not produce a valid PDF header`)
+    formats[sample.format] = { pdfBytes: pdfBytes.length }
+  }
   office = {
-    provider: conversion.provider,
-    backend: conversion.backend,
-    pdfBytes: pdfBytes.length,
-    ...(macosRuntimeEntitlements ? { macosRuntimeEntitlements } : {}),
+    provider: 'dsh-libreoffice-kit',
+    backend: 'native',
+    pdfBytes: formats.docx.pdfBytes,
+    formats,
+    ...(macosRuntimeEntitlements ? { outerHardenedRuntime, requireHardenedRuntime, macosRuntimeEntitlements } : {}),
   }
 } finally {
   await rm(officeWork, { recursive: true, force: true })
@@ -95,5 +136,5 @@ assert.ok((await stat(asr.modelPath)).size > 1_000_000, 'Offline transcription m
 const help = await run(asr.executablePath, ['--help'])
 assert.match(help.stdout + help.stderr, /usage:/i)
 const result = { passed: true, node: nodeVersion, browser: browserVersion, browserWithoutSystemInstallation: true, python, office, ffmpeg: ffmpegVersion, transcription: 'engine starts; bundled model present' }
-if (process.argv[3]) await writeFile(resolve(process.argv[3]), JSON.stringify(result, null, 2) + '\n')
+if (outputPath) await writeFile(resolve(outputPath), JSON.stringify(result, null, 2) + '\n')
 console.log(JSON.stringify(result, null, 2))

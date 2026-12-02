@@ -1,7 +1,7 @@
 // Based on DSH apps/desktop/scripts/macos-runtime.ts (MIT): select and verify
 // minimal Hardened Runtime JIT entitlements for macOS runtime executables.
 import { execFile } from 'node:child_process'
-import { open, readdir } from 'node:fs/promises'
+import { access, open, readdir } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -186,6 +186,31 @@ export async function verifyMacosBinaryEntitlements({
 }
 
 /**
+ * Detect whether the outer macOS `.app` executable (`Contents/MacOS/Electron`)
+ * is signed with Hardened Runtime (`codesign --options runtime`).
+ */
+export async function detectMacosAppHardenedRuntime({
+  app,
+  codesign = runCodesign,
+}) {
+  const outerExecutable = join(resolve(app), 'Contents/MacOS/Electron')
+  try {
+    await access(outerExecutable)
+  } catch (error) {
+    if (error?.code === 'ENOENT') return false
+    throw error
+  }
+  let display
+  try {
+    display = await codesign(['-d', '--verbose=4', outerExecutable])
+  } catch (error) {
+    throw new Error(`macOS signature inspection failed for Contents/MacOS/Electron: ${error.stderr?.trim() || error.message}`)
+  }
+  const metadata = parseCodesignMetadata(`${display.stdout ?? ''}\n${display.stderr ?? ''}`)
+  return metadata.hardenedRuntime
+}
+
+/**
  * Verify bundled Node and every LibreOffice Kit helper Mach-O executable inside
  * a macOS `.app` bundle. Discovers helpers by directory so binary renames stay
  * covered automatically.
@@ -198,6 +223,9 @@ export async function verifyMacosDesktopRuntimeEntitlements({
 }) {
   assertArchitecture(arch)
   const appRoot = resolve(app)
+  const enforceHardenedRuntime = requireHardenedRuntime === 'auto'
+    ? await detectMacosAppHardenedRuntime({ app: appRoot, codesign })
+    : Boolean(requireHardenedRuntime)
   const targets = ['Contents/Resources/runtime/node']
   const helperDirectoryRelative = `Contents/Resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-darwin-${arch}/bin`
   const helperDirectory = join(appRoot, helperDirectoryRelative)
@@ -225,7 +253,7 @@ export async function verifyMacosDesktopRuntimeEntitlements({
       binaryPath: join(appRoot, relativePath),
       relativePath,
       arch,
-      requireHardenedRuntime,
+      requireHardenedRuntime: enforceHardenedRuntime,
       codesign,
     }))
   }

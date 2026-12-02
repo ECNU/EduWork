@@ -11,6 +11,7 @@ import {
   ALLOW_UNSIGNED_EXECUTABLE_MEMORY_ENTITLEMENT,
   JIT_ENTITLEMENTS_PLIST,
   NODE_X64_ENTITLEMENTS_PLIST,
+  detectMacosAppHardenedRuntime,
   macosRuntimeEntitlements,
   parseCodesignMetadata,
   parseEnabledEntitlements,
@@ -179,10 +180,48 @@ test('verifies desktop bundle runtime helpers by directory and enforces entitlem
   )
 })
 
-test('check-desktop-runtimes enforces Office conversion and macOS JIT entitlements', async () => {
+test('auto-detects outer Contents/MacOS/Electron Hardened Runtime and enforces nested runtimes', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-outer-hardened-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const app = join(root, 'Hardened.app')
+  const outerElectron = join(app, 'Contents/MacOS/Electron')
+  const nodePath = join(app, 'Contents/Resources/runtime/node')
+  const helperBin = join(app, 'Contents/Resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-darwin-arm64/bin/dsoffice')
+  await createMachO(nodePath)
+  await createMachO(helperBin)
+
+  // Missing outer Electron returns false cleanly.
+  assert.equal(await detectMacosAppHardenedRuntime({ app, codesign: async () => { throw new Error('should not inspect missing file') } }), false)
+
+  await createMachO(outerElectron)
+  const hardenedOuterWithAdhocNested = async args => {
+    const target = args.at(-1)
+    if (args.includes('--verbose=4')) {
+      if (target.replaceAll('\\', '/').endsWith('Contents/MacOS/Electron')) {
+        return { stdout: '', stderr: 'Identifier=EduWork\nCodeDirectory v=20500 size=10 flags=0x10000(runtime) hashes=1+2\nTeamIdentifier=EXAMPLE123\n' }
+      }
+      return { stdout: '', stderr: 'Identifier=nested\nCodeDirectory v=20400 size=10 flags=0x2(adhoc) hashes=1+2\n' }
+    }
+    return { stdout: '', stderr: '' }
+  }
+  assert.equal(await detectMacosAppHardenedRuntime({ app, codesign: hardenedOuterWithAdhocNested }), true)
+  await assert.rejects(
+    verifyMacosDesktopRuntimeEntitlements({ app, arch: 'arm64', requireHardenedRuntime: 'auto', codesign: hardenedOuterWithAdhocNested }),
+    /missing Hardened Runtime/,
+  )
+})
+
+test('check-desktop-runtimes enforces Office docx/xlsx/pptx conversion and macOS JIT entitlements', async () => {
   const script = await readFile(join(repoRoot, 'scripts/check-desktop-runtimes.mjs'), 'utf8')
+  assert.match(script, /detectMacosAppHardenedRuntime/)
   assert.match(script, /verifyMacosDesktopRuntimeEntitlements/)
+  assert.match(script, /EDUWORK_REQUIRE_HARDENED_RUNTIME/)
+  assert.match(script, /--require-hardened-runtime/)
+  assert.match(script, /--arch/)
   assert.match(script, /convertOfficeFile/)
+  assert.match(script, /format:\s*'docx'/)
+  assert.match(script, /format:\s*'xlsx'/)
+  assert.match(script, /format:\s*'pptx'/)
   assert.match(script, /%PDF-/)
 })
 

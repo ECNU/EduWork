@@ -70,7 +70,7 @@ macOS 包可采用 ZIP 或 DMG，文件名按 [版本与发行规范](RELEASE.md
 
 - `Contents/Resources/runtime/node`：arm64 使用 [`dsh-electron/entitlements-jit.plist`](../dsh-electron/entitlements-jit.plist)（仅 `com.apple.security.cs.allow-jit`），x64 使用 [`dsh-electron/entitlements-node-x64.plist`](../dsh-electron/entitlements-node-x64.plist)（`com.apple.security.cs.allow-jit` 与 `com.apple.security.cs.allow-unsigned-executable-memory`）。
 - `Contents/Resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-darwin-(arm64|x64)/bin/` 下所有直接 Mach-O 可执行文件（按目录匹配，兼容 `libreoffice-kit` 与 `dsoffice` 等命名）：使用 [`dsh-electron/entitlements-jit.plist`](../dsh-electron/entitlements-jit.plist)（仅 `com.apple.security.cs.allow-jit`）。Apple Silicon 上缺少该 entitlement 时，`dsoffice` 初始化 UNO bridge 调用 `pthread_jit_write_protect_np` 会直接触发 `EXC_BREAKPOINT (SIGTRAP)` 并中止。
-- `scripts/check-desktop-runtimes.mjs` 会执行离线合成 `.docx -> .pdf` 转换并在 macOS 上检查启用了 Hardened Runtime 的上述二进制是否具备对应 entitlement；Developer ID 签名完成后可再次运行该脚本或直接调用 `verifyMacosDesktopRuntimeEntitlements({ app, arch, requireHardenedRuntime: true })` 验收。
+- `scripts/check-desktop-runtimes.mjs` 会执行离线合成 `.docx` / `.xlsx` / `.pptx` -> `.pdf` 转换并在 macOS 上检查内嵌运行时二进制的 JIT entitlement；当外层 `Contents/MacOS/Electron` 已启用 Hardened Runtime，或传入 `--require-hardened-runtime` / `EDUWORK_REQUIRE_HARDENED_RUNTIME=1` 时，会自动强制要求内嵌 `runtime/node` 与 `libreoffice-kit` 助手同样启用 Hardened Runtime 并附带对应 entitlement（跨架构校验支持 `--arch arm64|x64`）。Developer ID 签名完成后可再次运行该脚本或调用 `verifyMacosDesktopRuntimeEntitlements({ app, arch, requireHardenedRuntime: 'auto' })` 验收。
 
 公版与机构版复用同一构建流程。通过验证的平台才加入正式 Release，更新源按系统、架构和发行身份分别提供产物。
 
