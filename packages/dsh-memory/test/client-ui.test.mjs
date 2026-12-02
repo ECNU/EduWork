@@ -143,6 +143,30 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
   assert.equal(collectElements(expanded, el => el.type === 'button').length, 0, 'no hand-rolled <button> controls should remain in MemorySection')
   assert.equal(collectElements(expanded, el => el.props?.role === 'dialog').length, 0, 'no hand-rolled role="dialog" container should remain in MemorySection')
 
+  // Row actions stay visually calm at rest (ghost) and escalate to outline danger only when armed.
+  const rowEdit = buttons.find(el => el.props.children === 'edit')
+  const rowRemove = buttons.find(el => el.props.children === 'remove')
+  const rowForget = buttons.find(el => el.props.children === 'forgetOne')
+  assert.equal(rowEdit?.props.variant, 'ghost')
+  assert.equal(rowEdit?.props.className, 'dsh-memory-row-btn')
+  assert.equal(rowRemove?.props.variant, 'ghost')
+  assert.equal(rowRemove?.props.className, 'dsh-memory-row-danger-btn')
+  assert.equal(rowForget?.props.variant, 'ghost')
+  assert.equal(rowForget?.props.className, 'dsh-memory-row-danger-btn')
+
+  const armedTree = renderWithState(MemorySection, [
+    { total: 2, suppressed: 0 }, '', '', '', false, true, records, '', 0, '', '', 'mem-1', '',
+  ], primitives)
+  const armedForget = collectElements(armedTree, el => el.type === Button && el.props.children === 'confirmForget')
+  assert.equal(armedForget.length, 1)
+  assert.equal(armedForget[0].props.variant, 'outline')
+  assert.equal(armedForget[0].props.className, 'dsh-memory-danger-btn')
+
+  // Adaptive list sizing avoids tall blank whitespace on short search results.
+  const builtClient = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
+  assert.match(builtClient, /min-height:\s*220px/)
+  assert.match(builtClient, /max-height:\s*min\(68vh,\s*560px\)/)
+
   // Editing mode renders primary Save button, outline Cancel button, and themed textarea.
   const editingTree = renderWithState(MemorySection, [
     { total: 2, suppressed: 0 }, '', '', '', false, true, records, '', 0, 'mem-1', 'Updated preference', '', '',
