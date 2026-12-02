@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-02T02:08:14.611Z",
-  "fileSetSHA256": "be8674ef0c7f8ddbb33e0fd216639fafbbbde597dc452533b86648a78f54b9f7",
+  "createdAt": "2026-12-02T02:11:29.979Z",
+  "fileSetSHA256": "e0ae7bf61b1df025eb93b83078b3197ba1980f922e6023b2afa1a7f879c4d1a3",
   "files": [
     {
       "path": ".gitattributes",
@@ -65,7 +65,7 @@
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
-      "sha256": "b21cb46c4a55b4cdde3af87441d0ce747db01b2a130eaf228cc130f9682056c1"
+      "sha256": "cf1d2f04efeb82f408046cf26f86da9c279282d3138b013c255730ff1afd2c3b"
     },
     {
       "path": ".github/workflows/website.yml",
@@ -25333,7 +25333,7 @@
     },
     {
       "path": "tests/github-update-package.test.mjs",
-      "sha256": "8798ca6d7bfe6b78947ce954e9a680bd8456f2d5d4e98c880c57a9946a63807f"
+      "sha256": "de1eede8a15ebfbc37f09d3d6268f182b26d741dcb6077318d84ef5b7dd6b791"
     },
     {
       "path": "tests/installed-candidate.test.mjs",
