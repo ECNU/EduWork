@@ -24,24 +24,55 @@ const SCROLL_OVERFLOW = new Set(['auto', 'scroll', 'overlay'])
 const CLIP_OVERFLOW = new Set(['auto', 'scroll', 'overlay', 'hidden', 'clip'])
 
 const HIGHLIGHT_CSS = [
+  ':root {',
+  '  --eduwork-hl-bg: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent);',
+  '  --eduwork-hl-line: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 46%, transparent);',
+  '  --eduwork-hl-active-bg: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 26%, transparent);',
+  '  --eduwork-hl-active-line: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 84%, transparent);',
+  '}',
+  'body[data-ds-dark-theme] {',
+  '  --eduwork-hl-bg: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #d95d70)) 28%, transparent);',
+  '  --eduwork-hl-line: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #d95d70)) 74%, transparent);',
+  '  --eduwork-hl-active-bg: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #d95d70)) 44%, transparent);',
+  '  --eduwork-hl-active-line: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #d95d70)) 96%, transparent);',
+  '}',
   `::highlight(${HIGHLIGHT_NAME}) {`,
-  '  background-color: rgba(155, 28, 49, 0.12);',
-  '  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent);',
-  '  text-decoration: underline solid rgba(155, 28, 49, 0.44);',
-  '  text-decoration: underline solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 44%, transparent);',
+  '  background-color: rgba(155, 28, 49, 0.14);',
+  '  background-color: var(--eduwork-hl-bg);',
+  '  text-decoration: underline solid rgba(155, 28, 49, 0.46);',
+  '  text-decoration: underline solid var(--eduwork-hl-line);',
   '  text-underline-offset: 2px;',
   '  text-decoration-thickness: 1.5px;',
   '}',
   `::highlight(${ACTIVE_HIGHLIGHT_NAME}) {`,
-  '  background-color: rgba(155, 28, 49, 0.22);',
-  '  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 24%, transparent);',
-  '  text-decoration: underline solid rgba(155, 28, 49, 0.82);',
-  '  text-decoration: underline solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 82%, transparent);',
+  '  background-color: rgba(155, 28, 49, 0.26);',
+  '  background-color: var(--eduwork-hl-active-bg);',
+  '  text-decoration: underline solid rgba(155, 28, 49, 0.84);',
+  '  text-decoration: underline solid var(--eduwork-hl-active-line);',
   '  text-underline-offset: 2px;',
   '  text-decoration-thickness: 2px;',
   '}',
-  `[data-chat-node-key][data-eduwork-highlight-hover="true"] {`,
+  '[data-chat-node-key][data-eduwork-highlight-hover="true"] {',
   '  cursor: pointer;',
+  '}',
+  '[data-composer-chip="eduwork-annotation"] {',
+  '  display: inline-flex;',
+  '  align-items: center;',
+  '  margin: 0 2px;',
+  '  padding: 1px 6px;',
+  '  border-radius: 6px;',
+  '  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 24%, transparent);',
+  '  background: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 8%, transparent);',
+  '  font-variant-numeric: tabular-nums;',
+  '  transition: background-color 120ms ease, border-color 120ms ease;',
+  '}',
+  '[data-composer-chip="eduwork-annotation"]:hover {',
+  '  background: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent);',
+  '  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 42%, transparent);',
+  '}',
+  'body[data-ds-dark-theme] [data-composer-chip="eduwork-annotation"] {',
+  '  background: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #d95d70)) 16%, transparent);',
+  '  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #d95d70)) 36%, transparent);',
   '}',
 ].join('\n')
 
@@ -522,11 +553,46 @@ export function createHighlightRegistry(win = typeof window !== 'undefined' ? wi
     }
   }
 
+  const flushActive = () => {
+    if (!supportsCustomHighlights(win)) return false
+    const allActive = []
+    for (const entry of sessions.values()) {
+      for (const range of entry.active) allActive.push(range)
+    }
+    try {
+      if (allActive.length > 0) {
+        ensureHighlightStyle(doc)
+        const active = new win.Highlight(...allActive)
+        active.priority = 2
+        win.CSS.highlights.set(ACTIVE_HIGHLIGHT_NAME, active)
+      } else {
+        win.CSS.highlights.delete(ACTIVE_HIGHLIGHT_NAME)
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
   return {
     update(ownerId, normal, active) {
       if (normal.length === 0 && active.length === 0) sessions.delete(ownerId)
       else sessions.set(ownerId, { normal, active })
       return flush()
+    },
+    updateActive(ownerId, active) {
+      const existing = sessions.get(ownerId)
+      if (!existing) {
+        if (active.length === 0) return supportsCustomHighlights(win)
+        sessions.set(ownerId, { normal: [], active })
+        return flushActive()
+      }
+      existing.active = active
+      if (existing.normal.length === 0 && existing.active.length === 0) {
+        sessions.delete(ownerId)
+        return flush()
+      }
+      return flushActive()
     },
     clear(ownerId) {
       sessions.delete(ownerId)
@@ -624,8 +690,8 @@ function collectInputExclusions(sessionRoot) {
   return exclusions
 }
 
-const BADGE_WIDTH = 16
-const BADGE_HEIGHT = 16
+const BADGE_WIDTH = 14
+const BADGE_HEIGHT = 14
 
 function rangeCodeContext(range) {
   const toEl = node => (node?.nodeType === 1 ? node : node?.parentElement ?? null)
@@ -638,11 +704,14 @@ function rangeCodeContext(range) {
   return { kind: 'prose', container: null }
 }
 
-export function findAnchorAtPoint(resolvedAnchors, clientX, clientY) {
-  if (!Array.isArray(resolvedAnchors) || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null
-  for (const anchor of resolvedAnchors) {
-    if (anchor.row?.isConnected === false) continue
-    const rects = Array.from(anchor.range?.getClientRects?.() ?? [])
+// Accepts either precomputed `{ anchor, rects }` hit-test records (zero reflow
+// during pointermove) or raw resolved anchors (calling `range.getClientRects`).
+export function findAnchorAtPoint(entries, clientX, clientY) {
+  if (!Array.isArray(entries) || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null
+  for (const entry of entries) {
+    const anchor = entry?.anchor ?? entry
+    if (!anchor || anchor.row?.isConnected === false) continue
+    const rects = Array.isArray(entry?.rects) ? entry.rects : Array.from(anchor.range?.getClientRects?.() ?? [])
     for (const rect of rects) {
       if (rect.width <= 0.5 || rect.height <= 0.5) continue
       if (clientX >= rect.left - 1 && clientX <= rect.right + 1 && clientY >= rect.top - 1 && clientY <= rect.bottom + 1) {
@@ -653,11 +722,20 @@ export function findAnchorAtPoint(resolvedAnchors, clientX, clientY) {
   return null
 }
 
-export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFallbackRects, win = typeof window !== 'undefined' ? window : globalThis) {
+export function createLayoutCache() {
+  return { rowClips: new Map(), exclusions: null }
+}
+
+export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFallbackRects, win = typeof window !== 'undefined' ? window : globalThis, cache = null) {
   const badges = []
   const fallbackRects = []
-  const rowClips = new Map()
-  const exclusions = collectInputExclusions(sessionRoot)
+  const hitRects = []
+  const rowClips = cache?.rowClips ?? new Map()
+  let exclusions = cache?.exclusions ?? null
+  if (!exclusions) {
+    exclusions = collectInputExclusions(sessionRoot)
+    if (cache) cache.exclusions = exclusions
+  }
 
   const clipFor = row => {
     if (rowClips.has(row)) return rowClips.get(row)
@@ -667,17 +745,20 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
   }
 
   for (const anchor of resolvedAnchors) {
+    if (anchor.row?.isConnected === false) continue
     const clip = clipFor(anchor.row)
     if (!clip) continue
     const rawRects = Array.from(anchor.range.getClientRects?.() ?? []).filter(r => r.width > 0.5 && r.height > 0.5)
     if (rawRects.length === 0) continue
     const isActive = activeIds.has(anchor.item.id)
 
-    if (includeFallbackRects) {
-      for (const rect of rawRects) {
-        const clipped = intersectRect(rect, clip)
-        if (!clipped || clipped.width < 1 || clipped.height < 1) continue
-        if (exclusions.some(ex => rectsOverlap(clipped, ex))) continue
+    const clippedRects = []
+    for (const rect of rawRects) {
+      const clipped = intersectRect(rect, clip)
+      if (!clipped || clipped.width < 1 || clipped.height < 1) continue
+      if (exclusions.some(ex => rectsOverlap(clipped, ex))) continue
+      clippedRects.push(clipped)
+      if (includeFallbackRects) {
         fallbackRects.push({
           key: `${anchor.item.id}:${Math.round(clipped.left)}:${Math.round(clipped.top)}:${Math.round(clipped.width)}`,
           id: anchor.item.id,
@@ -689,6 +770,7 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
         })
       }
     }
+    if (clippedRects.length > 0) hitRects.push({ anchor, rects: clippedRects })
 
     const visibleRects = rawRects.filter(r => {
       const midY = r.top + r.height / 2
@@ -699,8 +781,8 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
     const codeCtx = rangeCodeContext(anchor.range)
     let maxRight = clip.right
     let minLeft = clip.left
-    let targetLeft = endRect.right + 1
-    let targetTop = endRect.top - 14
+    let targetLeft = endRect.right + 2
+    let targetTop = endRect.top - 8
 
     if (codeCtx.kind === 'pre') {
       const preRect = codeCtx.container.getBoundingClientRect?.()
@@ -711,10 +793,14 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
       }
       const isFirstLine = preRect ? (endRect.top - preRect.top) < Math.max(28, endRect.height * 1.6) : true
       targetLeft = endRect.right + 2
-      targetTop = isFirstLine ? endRect.top - BADGE_HEIGHT : endRect.top - 13
+      // Line 1 of <pre> sits below generous top padding (no prose line above),
+      // so lifting by BADGE_HEIGHT clears code glyphs cleanly; later lines stay compact.
+      targetTop = isFirstLine ? endRect.top - BADGE_HEIGHT : endRect.top - 8
     } else if (codeCtx.kind === 'code') {
-      targetLeft = endRect.right + 3
-      targetTop = endRect.top - BADGE_HEIGHT
+      // Perch cleanly on the top-right corner of the inline code pill:
+      // clears the line above by >=3px while staying above the following CJK glyph.
+      targetLeft = endRect.right - 2
+      targetTop = endRect.top - 11
     }
 
     const rawLeft = Math.max(minLeft + 2, Math.min(targetLeft, maxRight - BADGE_WIDTH - 2))
@@ -751,7 +837,7 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
     placed.push({ ...badge, left, top })
   }
 
-  return { badges: placed, fallbackRects }
+  return { badges: placed, fallbackRects, hitRects }
 }
 
 export function scrollToAnchoredRange(row, range, win = typeof window !== 'undefined' ? window : globalThis) {

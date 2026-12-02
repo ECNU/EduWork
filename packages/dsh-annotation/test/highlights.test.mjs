@@ -9,6 +9,7 @@ import {
   collectSessionAnnotations,
   collectTextSegments,
   createHighlightRegistry,
+  createLayoutCache,
   findAnchorAtPoint,
   layoutOverlay,
   messageRowKeys,
@@ -676,37 +677,78 @@ test('positions code-block first-line, inline-code and CJK prose badges without 
     { item: { id: 'p:pre-out', number: 4, kind: 'pending', quote: 'scrolledOutToken', note: '' }, row, range: makeRange(preHiddenText, preScrolledOutRect) },
   ]
 
-  const { badges } = layoutOverlay(anchors, new Set(), doc.body, false, win)
+  const { badges, hitRects } = layoutOverlay(anchors, new Set(), doc.body, false, win)
   assert.equal(badges.length, 3, 'horizontally scrolled-out <pre> badge must be hidden')
 
   const proseBadge = badges.find(b => b.id === 'p:prose')
   assert.equal(proseBadge.codeKind, 'prose')
-  assert.ok(proseBadge.left >= proseRect.right + 1, 'prose badge must clear right edge of CJK highlight')
+  assert.ok(proseBadge.left >= proseRect.right + 2, 'prose badge must clear right edge of CJK highlight')
+  assert.equal(proseBadge.top, proseRect.top - 8, 'prose badge vertical offset must stay compact above line without colliding upward')
 
   const inlineBadge = badges.find(b => b.id === 'p:code')
   assert.equal(inlineBadge.codeKind, 'code')
-  assert.ok(inlineBadge.left >= inlineRect.right + 3, 'inline code badge must clear code pill right edge')
+  assert.equal(inlineBadge.left, inlineRect.right - 2, 'inline code badge perches cleanly on top-right pill corner')
+  assert.equal(inlineBadge.top, inlineRect.top - 11, 'inline code badge clears both line above and following glyph')
 
   const preBadge = badges.find(b => b.id === 'p:pre')
   assert.equal(preBadge.codeKind, 'pre')
   assert.ok(preBadge.left >= preFirstRect.right + 2, 'code-block badge must sit right of highlighted token')
-  assert.ok(preBadge.top + 16 <= preFirstRect.top, 'first-line code-block badge bottom must sit above line-1 glyphs')
+  assert.ok(preBadge.top + 14 <= preFirstRect.top, 'first-line code-block badge bottom must sit above line-1 glyphs')
 
-  // Pointer hit-testing for hover emphasis & click-to-preview.
-  assert.equal(findAnchorAtPoint(anchors, 200, 130)?.item.id, 'p:prose')
-  assert.equal(findAnchorAtPoint(anchors, 260, 268)?.item.id, 'p:pre')
-  assert.equal(findAnchorAtPoint(anchors, 10, 10), null)
+  // Pointer hit-testing against cached hitRects causes zero range.getClientRects() calls!
+  let reflowCalls = 0
+  const hitEntries = hitRects.map(entry => ({
+    anchor: { ...entry.anchor, range: { getClientRects() { reflowCalls += 1; return [] } } },
+    rects: entry.rects,
+  }))
+  assert.equal(findAnchorAtPoint(hitEntries, 200, 130)?.item.id, 'p:prose')
+  assert.equal(findAnchorAtPoint(hitEntries, 260, 268)?.item.id, 'p:pre')
+  assert.equal(findAnchorAtPoint(hitEntries, 10, 10), null)
+  assert.equal(reflowCalls, 0, 'cached hitRects hit-testing must never trigger range.getClientRects()')
 
   const detached = { ...anchors[0], row: { isConnected: false } }
   assert.equal(findAnchorAtPoint([detached], 200, 130), null)
 
-  // Highlight stylesheet includes cursor: pointer hover rule and refined underline properties.
+  // Cached layout skips repeated getComputedStyle / querySelectorAll on scroll frames.
+  let computedCalls = 0
+  const countingWin = {
+    ...win,
+    getComputedStyle(el) {
+      computedCalls += 1
+      return win.getComputedStyle(el)
+    },
+  }
+  const cache = createLayoutCache()
+  layoutOverlay(anchors, new Set(), doc.body, false, countingWin, cache)
+  const firstPassCalls = computedCalls
+  assert.ok(firstPassCalls > 0)
+  layoutOverlay(anchors, new Set(), doc.body, false, countingWin, cache)
+  assert.equal(computedCalls, firstPassCalls, 'scroll relayout with layoutCache must not re-run getComputedStyle')
+
+  // Highlight stylesheet includes cursor: pointer hover rule, dark-mode boost, composer chip styling, and fast updateActive.
   const store = new Map()
   class FakeHighlight extends Set { constructor(...ranges) { super(ranges); this.priority = 0 } }
   const reg = createHighlightRegistry({ CSS: { highlights: store }, Highlight: FakeHighlight }, doc)
-  reg.update('hover-css-check', [{ id: 'r' }], [])
+  const rNormal = { id: 'r-normal' }
+  const rActive = { id: 'r-active' }
+  reg.update('hover-css-check', [rNormal], [])
+  const normalObjBefore = store.get(HIGHLIGHT_NAME)
+  reg.updateActive('hover-css-check', [rActive])
+  assert.equal(store.get(HIGHLIGHT_NAME), normalObjBefore, 'updateActive must not rebuild normal Highlight object')
+  assert.equal(store.get(ACTIVE_HIGHLIGHT_NAME).size, 1)
   const cssText = doc.querySelector('style[data-eduwork-annotation-highlights]')?.textContent ?? ''
   assert.match(cssText, /data-eduwork-highlight-hover="true"[\s\S]*cursor:\s*pointer/)
+  assert.match(cssText, /body\[data-ds-dark-theme\][\s\S]*--eduwork-hl-bg/)
+  assert.match(cssText, /\[data-composer-chip="eduwork-annotation"\]/)
   assert.match(cssText, /text-underline-offset:\s*2px/)
   reg.clear('hover-css-check')
+
+  // Numbered composer chip labels correlate with pending badge numbers while preserving unnumbered default.
+  assert.equal(reference('context.before', 'note', t, undefined, undefined, 1).label, '① “context.before” · 批注')
+  assert.equal(reference('computeHighlightBounds', '', t, undefined, undefined, 2).label, '② “computeHighlight…”')
+})
+
+test('built client bundle eliminates setInterval polling in useFloating', async () => {
+  const built = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
+  assert.ok(!built.includes('setInterval('), 'built annotation client must not use setInterval polling')
 })
