@@ -40,12 +40,16 @@ window.exercise = async () => {
   // Built-ins DSH's client calls without checking for them.
   const { promise, resolve } = Promise.withResolvers()
   resolve(AbortSignal.any([new AbortController().signal]).aborted)
+  const target = new Uint8Array(2)
+  const hexSet = target.setFromHex('cafe')
+  const b64Set = target.setFromBase64('q80=')
   result.builtins = [
     await promise,
     URL.canParse('notes.txt', document.baseURI),
     new Uint8Array([0, 0xab, 0xff]).toHex(),
     Uint8Array.fromHex('00abff').toBase64({ alphabet: 'base64url', omitPadding: true }),
     Uint8Array.fromBase64('AKv_', { alphabet: 'base64url' }).toHex(),
+    hexSet.read === 4 && hexSet.written === 2 && b64Set.read === 4 && b64Set.written === 2 && target.toHex() === 'abcd',
   ]
   const rpc = await transport.fetch(new URL('api/session/list', document.baseURI), {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rpcId: 'r1' }) })
@@ -106,7 +110,7 @@ function fakeDsh(): HostAdapter {
 }
 
 /** Takes away, in every frame, the built-ins Safari added after iOS 16 and Chromium added in 133. */
-const IOS16 = 'delete Promise.withResolvers; delete AbortSignal.any; delete URL.canParse; delete Uint8Array.prototype.toHex; delete Uint8Array.fromHex; delete Uint8Array.prototype.toBase64; delete Uint8Array.fromBase64'
+const IOS16 = 'delete Promise.withResolvers; delete AbortSignal.any; delete URL.canParse; delete Uint8Array.prototype.toHex; delete Uint8Array.fromHex; delete Uint8Array.prototype.setFromHex; delete Uint8Array.prototype.toBase64; delete Uint8Array.fromBase64; delete Uint8Array.prototype.setFromBase64'
 
 /** The portal of the relay's domain, outside its path: it embeds the relay page named after `#`. */
 const PORTAL = '/portal/'
@@ -177,7 +181,7 @@ async function check(name: keyof typeof engines, path: string, embedded: boolean
     const frame = page.frames().find(candidate => candidate.url().endsWith('/app/'))!
     const result = await frame.evaluate(() => (window as unknown as { exercise(): Promise<Record<string, unknown>> }).exercise())
     assert.equal(result.marked, true, 'the preamble marks the document of a remote device')
-    assert.deepEqual(result.builtins, [false, true, '00abff', 'AKv_', '00abff'])
+    assert.deepEqual(result.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
     assert.deepEqual(result.rpc, { type: 'server-response', rpcId: 'r1', result: { ok: true, value: ['s1'] } })
     assert.deepEqual(result.items, [{ endpoint: '$events', n: 1 }, { nested: { n: 2 } }])
     assert.equal(result.rpcPlain, true, 'RPC results are objects of the iframe realm')
