@@ -250,6 +250,105 @@ test('optional bundle policy and institution-free example stay decoupled from re
   }
 })
 
+test('example institution plugin binds academicCalendar reactively via ctx.inject on late activation', async () => {
+  const { ctx, calendar } = createStandaloneCalendarCore()
+  const injectCallbacks = []
+  ctx.inject = (deps, callback) => {
+    injectCallbacks.push({ deps, callback })
+    if (deps.includes('calendar')) callback({ calendar, effect: ctx.effect })
+  }
+
+  // Starts with calendar fallback before academicCalendar is mounted.
+  const extension = applyExampleInstitutionPlugin(ctx, { initialAccount: 'student-a' })
+  await extension.pending()
+  const academicInject = injectCallbacks.find(entry => entry.deps.includes('academicCalendar'))
+  assert.ok(academicInject, 'example plugin must subscribe to academicCalendar via ctx.inject')
+  assert.equal(calendar.annotationIds().length, 1)
+  assert.equal(calendar.sourceStatuses().length, 2)
+
+  // Late activation of academicCalendar upgrades dataset & timetable handles reactively.
+  let datasetDisposed = false
+  let subDisposed = false
+  const appliedSubSnapshots = []
+  const innerDisposers = []
+  const fakeAcademicCalendar = {
+    async registerDataset(payload) {
+      assert.equal(payload.id, 'example-university-2026-2027')
+      return {
+        dispose() { datasetDisposed = true },
+      }
+    },
+    openSubscription({ kind, identity }) {
+      assert.equal(kind, 'timetable')
+      assert.equal(identity.account, 'student-a')
+      return {
+        source: `sync:fake:${identity.account}`,
+        setActive() {},
+        beginUpdate() {
+          return {
+            async apply(snapshot) {
+              appliedSubSnapshots.push(snapshot)
+              return { state: 'ready', source: `sync:fake:${identity.account}` }
+            },
+            fail() {},
+          }
+        },
+        dispose() { subDisposed = true },
+      }
+    },
+  }
+  academicInject.callback({
+    academicCalendar: fakeAcademicCalendar,
+    effect(setup) { innerDisposers.push(setup()) },
+  })
+  await extension.pending()
+
+  assert.deepEqual(calendar.annotationIds(), [], 'fallback annotations disposed once academicCalendar mounts')
+  assert.deepEqual(calendar.sourceStatuses(), [], 'fallback calendar sources disposed once academicCalendar mounts')
+  assert.equal(appliedSubSnapshots.length, 1)
+  assert.equal(appliedSubSnapshots[0].data.institution, 'example-university')
+
+  // Unloading academicCalendar disposes only academicCalendar-backed handles cleanly.
+  while (innerDisposers.length) innerDisposers.pop()?.()
+  assert.equal(datasetDisposed, true)
+  assert.equal(subDisposed, true)
+  ctx.disposeEffects()
+})
+
+test('dsh-remote-access organization relay boundary remains distribution-driven and isolated from public core', async () => {
+  const [pluginSource, genericDist, desktopConfig] = await Promise.all([
+    readFile(join(repoRoot, 'packages/dsh-remote-access/src/plugin.ts'), 'utf8'),
+    readFile(join(repoRoot, 'config/distributions/generic.json'), 'utf8').then(JSON.parse),
+    readFile(join(repoRoot, 'config/desktop/eduwork.jsonc'), 'utf8'),
+  ])
+
+  // Distribution-owned organization relay + OIDC profile config defaults to empty & off.
+  assert.match(pluginSource, /enabled:\s*z\.boolean\(\)\.default\(false\)/)
+  assert.match(pluginSource, /useOrganization:\s*z\.boolean\(\)\.default\(true\)/)
+  assert.match(pluginSource, /organization:\s*z\.object\(\{\s*relay:\s*z\.string\(\)\.default\(''\),[\s\S]*?oidcProfileId:\s*z\.string\(\)\.default\(''\)/)
+  assert.match(pluginSource, /identityToken\(profileID:\s*string\)/)
+  assert.match(pluginSource, /'oidc\/accounts-changed'/)
+
+  // Generic distribution carries zero hardcoded institution relay or org profile.
+  assert.equal(genericDist.capabilities?.institution, false)
+  assert.doesNotMatch(JSON.stringify(genericDist), /oidcProfileId|chat\.ecnu\.edu\.cn|institution-ecnu/i)
+
+  // Desktop config template documents remoteAccess.oidcProfileId with synthetic example only.
+  assert.match(desktopConfig, /remoteAccess\.oidcProfileId/)
+  assert.doesNotMatch(desktopConfig, /chat\.ecnu\.edu\.cn|institution-ecnu/i)
+
+  // Optional bundle policy allows excluding @eduwork/dsh-remote-access cleanly.
+  const locks = [{ name: '@eduwork/dsh-annotation' }, { name: '@eduwork/dsh-remote-access' }]
+  const policy = productOptionalBundlePolicy(locks)
+  const selected = selectOptionalProductBundles({
+    locks,
+    ...policy,
+    excluded: ['@eduwork/dsh-remote-access'],
+    dependencyLock: { packages: {} },
+  })
+  assert.equal(selected.optionalBundles.includes('@eduwork/dsh-remote-access'), false)
+})
+
 test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, unload and reload', { skip: !runtime }, async () => {
   const require = createRequire(join(runtime, 'package.json'))
   const runtimeParent = pathToFileURL(join(runtime, 'package.json')).href
@@ -329,6 +428,21 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
       await pluginResult.pending()
       assert.equal(ctx.academicCalendar.courses({ institution: 'example-university', account: 'student-b' }).length, 1)
       await reloaded.dispose()
+
+      // Corrupt cached feed payload in storage must not reject openSubscription().ready or block subsequent valid updates.
+      const probeIdentity = { provider: 'example-university', account: 'corrupt-cache-user', feed: '2026-autumn' }
+      const seedHandle = ctx.academicCalendar.openSubscription({ kind: 'timetable', identity: probeIdentity, label: '损坏缓存回归' })
+      const sourceKey = seedHandle.source
+      seedHandle.dispose()
+      await ctx.academicCalendar.storage.table('feeds').put(sourceKey, { kind: 'timetable', data: { invalid: true } })
+      const recovered = ctx.academicCalendar.openSubscription({ kind: 'timetable', identity: probeIdentity, label: '损坏缓存回归' })
+      await assert.doesNotReject(recovered.ready)
+      const outcome = await recovered.beginUpdate().apply({
+        complete: true,
+        data: { institution: 'example-university', dataset: { schemaVersion: 1, term: '2026-autumn', timeZone: 'Asia/Shanghai', courses: [] } },
+      })
+      assert.equal(outcome.state, 'ready')
+      recovered.dispose()
     } finally {
       await ctx.fiber.dispose()
     }
