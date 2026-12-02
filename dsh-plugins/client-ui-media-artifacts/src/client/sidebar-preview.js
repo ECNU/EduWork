@@ -21,14 +21,36 @@ export const artifactTabDefinition = {
   title: address => basename(parseFileAddress(address)?.path || address),
 }
 
+function readSessionRemote(ctx) {
+  if (typeof ctx?.get === 'function') {
+    const injected = ctx.get('remote.session')
+    if (injected) return injected
+    try {
+      return ctx?.remote?.session
+    } catch {
+      return undefined
+    }
+  }
+  return ctx?.remote?.session
+}
+
+function readSessionsService(ctx) {
+  if (typeof ctx?.get === 'function') return ctx.get('sessions')
+  try {
+    return ctx?.sessions
+  } catch {
+    return undefined
+  }
+}
+
 export function createSessionOpenFile(ctx) {
-  const openWorkspacePath = ctx?.remote?.session?.openWorkspacePath
-  const sessions = ctx?.get?.('sessions')
+  const openWorkspacePath = readSessionRemote(ctx)?.openWorkspacePath
+  const sessions = readSessionsService(ctx)
   if (typeof openWorkspacePath !== 'function' || typeof sessions?.list?.getSnapshot !== 'function') return undefined
   return async (sessionId, filePath) => {
-    const open = ctx?.remote?.session?.openWorkspacePath
+    const open = readSessionRemote(ctx)?.openWorkspacePath
     if (typeof open !== 'function') throw new Error('当前宿主不支持使用本机应用打开文件')
-    const cwd = sessions.list.getSnapshot()?.byId?.[sessionId]?.cwd
+    const cwd = readSessionsService(ctx)?.list?.getSnapshot?.()?.byId?.[sessionId]?.cwd
     const target = resolveSessionFilePath(cwd, filePath)
     const result = await open({ path: target })
     if (result?.ok !== true) throw new Error(result?.error?.message || '无法使用本机应用打开文件')
