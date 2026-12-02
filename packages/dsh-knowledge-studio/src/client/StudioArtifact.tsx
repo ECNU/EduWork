@@ -7,6 +7,7 @@ import {mindmapPNG} from './mindmap-export'
 import {slideOutline} from '../../lib/studio-slides.js'
 import {mountOfficePreview,type OfficePreview} from '@eduwork/dsh-artifact-services/office-preview-client'
 import {canRetryOfficeExport,officeFormatFor} from '../../lib/export-recovery.js'
+import {formatStudioFileError} from './file-preview.js'
 import {useStudioLocale,useOptionalStudioLocale} from './locale.js'
 
 const btn:React.CSSProperties={border:'1px solid var(--dsw-alias-border-l2, #ddd7d0)',background:'transparent',borderRadius:7,padding:'6px 9px',font:'inherit',fontSize:12,color:'inherit',cursor:'pointer'}
@@ -26,11 +27,12 @@ function fileBlob(result:any,format:string) {
   const mime:Record<string,string>={poster:'image/jpeg',mp4:'video/mp4',wav:'audio/wav',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf'}
   return new Blob([bytes],{type:({svg:'image/svg+xml;charset=utf-8',png:'image/png',md:'text/markdown;charset=utf-8',json:'application/json'} as Record<string,string>)[format]||mime[format]||'application/octet-stream'})
 }
-function MediaPreview({id,format,path,exportFile,openFile,revealFile}:{id:string;format:string;path?:string;exportFile:any;openFile?:(path:string)=>Promise<unknown>;revealFile?:(path:string)=>Promise<unknown>}) {
+export function MediaPreview({id,format,path,exportFile,openFile,revealFile}:{id:string;format:string;path?:string;exportFile:any;openFile?:(path:string)=>Promise<unknown>;revealFile?:(path:string)=>Promise<unknown>}) {
   const t=useOptionalStudioLocale()
-  const [url,setURL]=useState(''),[poster,setPoster]=useState(''),[error,setError]=useState(''),[actionError,setActionError]=useState(''),[attempt,setAttempt]=useState(0)
+  const [url,setURL]=useState(''),[poster,setPoster]=useState(''),[error,setError]=useState(''),[actionError,setActionError]=useState(''),[busyAction,setBusyAction]=useState<'open'|'reveal'|null>(null),[attempt,setAttempt]=useState(0)
   const exporter=useRef(exportFile);exporter.current=exportFile
-  useEffect(()=>{setActionError('')},[id,path])
+  const actionRequest=useRef(0)
+  useEffect(()=>{actionRequest.current++;setBusyAction(null);setActionError('');return()=>{actionRequest.current++}},[id,path])
   useEffect(()=>{
     let cancelled=false,objectURL='',posterURL=''
     setURL('');setPoster('');setError('')
@@ -39,20 +41,23 @@ function MediaPreview({id,format,path,exportFile,openFile,revealFile}:{id:string
       const result=await exporter.current(format)
       if(cancelled)return
       objectURL=URL.createObjectURL(fileBlob(result,format));setURL(objectURL)
-    }catch(e:any){if(!cancelled)setError(e.message||String(e))}})()
+    }catch(e:any){if(!cancelled)setError(formatStudioFileError(e,t))}})()
     return ()=>{cancelled=true;if(objectURL)URL.revokeObjectURL(objectURL);if(posterURL)URL.revokeObjectURL(posterURL)}
   },[id,format,attempt])
-  const runNative=async(action:(target:string)=>Promise<unknown>)=>{
+  const runNative=async(kind:'open'|'reveal',action:(target:string)=>Promise<unknown>)=>{
     if(!path)return
-    setActionError('')
-    try{await action(path)}catch(e:any){setActionError(e.message||String(e))}
+    const reqId=++actionRequest.current
+    setBusyAction(kind);setActionError('')
+    try{await action(path)}catch(e:any){if(actionRequest.current===reqId)setActionError(formatStudioFileError(e,t))}
+    finally{if(actionRequest.current===reqId)setBusyAction(null)}
   }
+  const actionBusy=busyAction!==null
   const nativeButtons=path&&(openFile||revealFile)?<>
-    {openFile&&<button type="button" style={btn} onClick={()=>void runNative(openFile)}>{t('openWithApp')}</button>}
-    {revealFile&&<button type="button" style={btn} onClick={()=>void runNative(revealFile)}>{t('revealInFolder')}</button>}
+    {openFile&&<button type="button" style={btn} disabled={actionBusy} onClick={()=>void runNative('open',openFile)}>{busyAction==='open'?t('openingApp'):t('openWithApp')}</button>}
+    {revealFile&&<button type="button" style={btn} disabled={actionBusy} onClick={()=>void runNative('reveal',revealFile)}>{busyAction==='reveal'?t('revealingFolder'):t('revealInFolder')}</button>}
   </>:null
-  return <div data-studio-media-preview style={{marginBottom:20}}>
-    {error?<div role="alert" style={{padding:24,background:'var(--dsw-alias-bg-layer-2, #f7f3ed)',borderRadius:10}}>预览暂时不可用。{error}<div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}}><button type="button" style={btn} onClick={()=>setAttempt(v=>v+1)}>重试预览</button>{nativeButtons}</div>{actionError&&<p role="alert" style={{margin:'8px 0 0',fontSize:12,color:'var(--dsw-alias-state-error-primary, #a02932)'}}>{actionError}</p>}</div>:!url?<div role="status" style={{padding:40,textAlign:'center',background:'var(--dsw-alias-bg-layer-2, #f3eee8)',borderRadius:10}}>正在载入{format==='mp4'?'视频':'音频'}预览…</div>:<>
+  return <div data-studio-media-preview aria-busy={actionBusy} style={{marginBottom:20}}>
+    {error?<div role="alert" style={{padding:24,background:'var(--dsw-alias-bg-layer-2, #f7f3ed)',borderRadius:10}}>预览暂时不可用。{error}<div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}}><button type="button" style={btn} disabled={actionBusy} onClick={()=>setAttempt(v=>v+1)}>重试预览</button>{nativeButtons}</div>{actionError&&<p role="alert" style={{margin:'8px 0 0',fontSize:12,color:'var(--dsw-alias-state-error-primary, #a02932)'}}>{actionError}</p>}</div>:!url?<div role="status" style={{padding:40,textAlign:'center',background:'var(--dsw-alias-bg-layer-2, #f3eee8)',borderRadius:10}}>正在载入{format==='mp4'?'视频':'音频'}预览…</div>:<>
       {format==='mp4'?<video controls preload="auto" src={url} poster={poster||undefined} onError={()=>setError('浏览器无法读取此视频，可下载文件查看。')} style={{width:'100%',maxHeight:'65vh',objectFit:'contain',display:'block',background:'#151515',borderRadius:10}}/>:<div style={{padding:24,background:'var(--dsw-alias-bg-layer-2, #f2eef6)',borderRadius:10}}><audio controls preload="metadata" src={url} onError={()=>setError('浏览器无法读取此音频，可下载文件收听。')} style={{width:'100%',display:'block'}}/></div>}
       {nativeButtons&&<div data-studio-media-actions style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10}}>{nativeButtons}</div>}
       {actionError&&<p role="alert" style={{margin:'8px 0 0',fontSize:12,color:'var(--dsw-alias-state-error-primary, #a02932)'}}>{actionError}</p>}
@@ -61,19 +66,20 @@ function MediaPreview({id,format,path,exportFile,openFile,revealFile}:{id:string
 }
 export function SavedFilePreview({path,format,previewFile,openFile,revealFile}:any) {
   const t=useStudioLocale()
-  const [busy,setBusy]=useState(false),[error,setError]=useState('')
+  const [busyAction,setBusyAction]=useState<'preview'|'open'|'reveal'|null>(null),[error,setError]=useState('')
   const request=useRef(0)
-  useEffect(()=>{request.current++;setBusy(false);setError('');return()=>{request.current++}},[path])
-  const runAction=async(action:()=>unknown)=>{
-    const id=++request.current;setBusy(true);setError('')
-    try{await action()}catch(error:any){if(request.current===id)setError(error.message||String(error))}
-    finally{if(request.current===id)setBusy(false)}
+  useEffect(()=>{request.current++;setBusyAction(null);setError('');return()=>{request.current++}},[path])
+  const runAction=async(kind:'preview'|'open'|'reveal',action:()=>unknown)=>{
+    const id=++request.current;setBusyAction(kind);setError('')
+    try{await action()}catch(error:any){if(request.current===id)setError(formatStudioFileError(error,t))}
+    finally{if(request.current===id)setBusyAction(null)}
   }
+  const busy=busyAction!==null
   return <div data-studio-file-preview aria-busy={busy} style={{padding:20,border:'1px solid var(--dsw-alias-border-l2)',borderRadius:8}}>
     <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
-      <button type="button" style={btn} disabled={busy} onClick={()=>void runAction(()=>previewFile(path))}>{busy?t('openingPreview'):`${t('previewFile')} · ${format.toUpperCase()}`}</button>
-      {openFile&&<button type="button" style={btn} disabled={busy} onClick={()=>void runAction(()=>openFile(path))}>{t('openWithApp')}</button>}
-      {revealFile&&<button type="button" style={btn} disabled={busy} onClick={()=>void runAction(()=>revealFile(path))}>{t('revealInFolder')}</button>}
+      <button type="button" style={btn} disabled={busy} onClick={()=>void runAction('preview',()=>previewFile(path))}>{busyAction==='preview'?t('openingPreview'):`${t('previewFile')} · ${format.toUpperCase()}`}</button>
+      {openFile&&<button type="button" style={btn} disabled={busy} onClick={()=>void runAction('open',()=>openFile(path))}>{busyAction==='open'?t('openingApp'):t('openWithApp')}</button>}
+      {revealFile&&<button type="button" style={btn} disabled={busy} onClick={()=>void runAction('reveal',()=>revealFile(path))}>{busyAction==='reveal'?t('revealingFolder'):t('revealInFolder')}</button>}
     </div>
     <p style={{fontSize:12,color:'var(--dsw-alias-label-secondary)'}}>{t('previewFileHint')}</p>
     {error&&<p role="alert">{error}</p>}
@@ -83,16 +89,17 @@ export function SavedFilePreview({path,format,previewFile,openFile,revealFile}:a
 function OfficeFilePreview({artifact,exportFile,expanded,expand,openFile,revealFile}:any) {
   const t=useOptionalStudioLocale()
   const format=officeFormatFor(artifact.kind),label=format?.toUpperCase(),savedFile=artifact.exports?.find((file:any)=>file.format===format)?.path
-  const [preview,setPreview]=useState<OfficePreview|null>(null),[error,setError]=useState(''),[actionError,setActionError]=useState(''),[attempt,setAttempt]=useState(0)
+  const [preview,setPreview]=useState<OfficePreview|null>(null),[error,setError]=useState(''),[actionError,setActionError]=useState(''),[busyAction,setBusyAction]=useState<'open'|'reveal'|null>(null),[attempt,setAttempt]=useState(0)
   const container=useRef<HTMLDivElement>(null),viewer=useRef<ReturnType<typeof mountOfficePreview>|null>(null)
   const exporter=useRef(exportFile);exporter.current=exportFile
-  useEffect(()=>{setActionError('')},[savedFile])
+  const actionRequest=useRef(0)
+  useEffect(()=>{actionRequest.current++;setBusyAction(null);setActionError('');return()=>{actionRequest.current++}},[savedFile])
   useEffect(()=>{
     let cancelled=false;setPreview(null);setError('')
     void (async()=>{try{
       const result=await exporter.current('preview')
       if(!cancelled)setPreview(result)
-    }catch(error:any){if(!cancelled)setError(error.message||String(error))}})()
+    }catch(error:any){if(!cancelled)setError(formatStudioFileError(error,t))}})()
     return()=>{cancelled=true}
   },[artifact.id,artifact.status,savedFile,attempt])
   useEffect(()=>{
@@ -101,17 +108,20 @@ function OfficeFilePreview({artifact,exportFile,expanded,expand,openFile,revealF
     return()=>{viewer.current?.destroy();viewer.current=null}
   },[preview])
   useEffect(()=>{viewer.current?.update({onExpand:expanded?undefined:expand})},[expanded,expand])
-  const runNative=async(action:(target:string)=>Promise<unknown>)=>{
+  const runNative=async(kind:'open'|'reveal',action:(target:string)=>Promise<unknown>)=>{
     if(!savedFile)return
-    setActionError('')
-    try{await action(savedFile)}catch(e:any){setActionError(e.message||String(e))}
+    const reqId=++actionRequest.current
+    setBusyAction(kind);setActionError('')
+    try{await action(savedFile)}catch(e:any){if(actionRequest.current===reqId)setActionError(formatStudioFileError(e,t))}
+    finally{if(actionRequest.current===reqId)setBusyAction(null)}
   }
+  const actionBusy=busyAction!==null
   const nativeButtons=savedFile&&(openFile||revealFile)?<>
-    {openFile&&<button type="button" style={btn} onClick={()=>void runNative(openFile)}>{t('openWithApp')}</button>}
-    {revealFile&&<button type="button" style={btn} onClick={()=>void runNative(revealFile)}>{t('revealInFolder')}</button>}
+    {openFile&&<button type="button" style={btn} disabled={actionBusy} onClick={()=>void runNative('open',openFile)}>{busyAction==='open'?t('openingApp'):t('openWithApp')}</button>}
+    {revealFile&&<button type="button" style={btn} disabled={actionBusy} onClick={()=>void runNative('reveal',revealFile)}>{busyAction==='reveal'?t('revealingFolder'):t('revealInFolder')}</button>}
   </>:null
-  return <div data-studio-office-preview>
-    {error?<div role="alert">{error}{savedFile&&<p>可使用上方下载按钮读取原文件。</p>}<div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}><button type="button" style={btn} onClick={()=>setAttempt(value=>value+1)}>重试预览</button>{nativeButtons}</div></div>:preview?<div ref={container} style={{height:'65vh',minHeight:300}}/>:<p role="status">正在读取 {label} 文件预览…</p>}
+  return <div data-studio-office-preview aria-busy={actionBusy}>
+    {error?<div role="alert">{error}{savedFile&&<p>可使用上方下载按钮读取原文件。</p>}<div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}><button type="button" style={btn} disabled={actionBusy} onClick={()=>setAttempt(value=>value+1)}>重试预览</button>{nativeButtons}</div></div>:preview?<div ref={container} style={{height:'65vh',minHeight:300}}/>:<p role="status">正在读取 {label} 文件预览…</p>}
     <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,marginTop:8}}>
       <p style={{margin:0,fontSize:11,color:'var(--dsw-alias-label-secondary, #80766b)'}}>预览读取已生成的 {label} 文件；复杂排版请在 Office 或 WPS 中查看。</p>
       {!error&&nativeButtons}

@@ -3,7 +3,7 @@ import previewRemote from '@chatecnu-work/dsh-artifact-preview-native/remote'
 import { artifactInteractiveCss, installDeliverables, openArtifactPreview } from './deliverables.js'
 import { artifactCardProfile, artifactPathFromBlock } from './deliverable-utils.js'
 import { WorkspaceFileInput } from './input-files.js'
-import { createSessionOpenFile, installSidebarPreview } from './sidebar-preview.js'
+import { createSessionOpenFile, formatPreviewError, installSidebarPreview } from './sidebar-preview.js'
 
 export const inject = ['slots', 'remote', 'uiConversation', 'layout']
 const h = React.createElement
@@ -11,7 +11,35 @@ const h = React.createElement
 async function unwrap(operation) {
   const result = await operation
   if (result?.ok === true) return result.value
-  throw new Error(result?.error?.message || result?.error?.code || '文件预览暂时不可用')
+  throw Object.assign(new Error(formatPreviewError(result?.error)), {
+    ...(result?.error?.code ? { code: result.error.code } : {}),
+    ...(result?.error?.details !== undefined ? { details: result.error.details } : {}),
+  })
+}
+
+export function installArtifactInteractiveStyle(ctx, doc = typeof document !== 'undefined' ? document : undefined) {
+  return ctx.effect(() => {
+    const head = doc?.head
+    if (!head) return undefined
+    let style = head.querySelector?.('style[data-chatecnu-artifact-ux]')
+    if (!style) {
+      style = doc.createElement('style')
+      style.dataset.chatecnuArtifactUx = 'true'
+      style.dataset.chatecnuArtifactUxCount = '0'
+      style.textContent = artifactInteractiveCss
+      head.append(style)
+    }
+    const next = Number(style.dataset.chatecnuArtifactUxCount || 0) + 1
+    style.dataset.chatecnuArtifactUxCount = String(next)
+    return () => {
+      const remaining = Number(style.dataset.chatecnuArtifactUxCount || 1) - 1
+      if (remaining <= 0) {
+        style.remove()
+      } else {
+        style.dataset.chatecnuArtifactUxCount = String(remaining)
+      }
+    }
+  }, 'media-artifacts: interactive styles')
 }
 
 function metadata(block) {
@@ -113,10 +141,7 @@ function MediaArtifactCard({ block, toolName, openFile, inspect, previewFile, op
 
 export async function apply(ctx) {
   const disposePreviewRemote = await ctx.remote.$mount(previewRemote)
-  const style = document.createElement('style')
-  style.dataset.chatecnuArtifactUx = 'true'
-  style.textContent = artifactInteractiveCss
-  document.head.append(style)
+  installArtifactInteractiveStyle(ctx)
   const officialSidebar = typeof ctx.layout.openDetails !== 'function'
   ctx.inject(['remote.artifactPreview', ...(officialSidebar ? ['sidebarRight', 'sidebarRightTabs'] : [])], (surfaceCtx) => {
     const previewFile = (sessionId, relativePath) => {
@@ -141,7 +166,6 @@ export async function apply(ctx) {
     if (!openSidebar) installDeliverables(surfaceCtx, { previewFile, revealFile, openDetails })
   })
   return () => {
-    style.remove()
     disposePreviewRemote()
   }
 }
