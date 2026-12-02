@@ -10,6 +10,7 @@ import {
   collectTextSegments,
   createHighlightRegistry,
   layoutOverlay,
+  messageRowKeys,
   resolveSessionAnchors,
   scrollToAnchoredRange,
   supportsCustomHighlights,
@@ -584,4 +585,47 @@ test('bundled client wires jump-back across composer chips, bottom badges and se
   for (const eff of idleEffects) eff()
   assert.deepEqual(listenerAdds, [], 'idle session with 0 annotations must not attach scroll/resize listeners')
   assert.equal(observerCount, 0, 'idle session with 0 annotations must not start MutationObserver/ResizeObserver')
+})
+
+test('supports live DSH ChatSnapshot facade (order + nodes.get + nodes.values without entries())', () => {
+  const doc = createFakeDocument()
+  const row = makeElement('div', { 'data-chat-node-key': '14:assistant-step1:1' }, [
+    makeElement('p', {}, ['Native ', makeElement('strong', {}, ['CSS Custom Highlight']), ' anchoring works.']),
+  ])
+  doc.body.appendChild(row)
+
+  const v1Wire = envelope([{
+    text: 'CSS Custom Highlight',
+    comment: 'keep DOM read-only',
+    source: { sessionId: 's-live', messageId: 'm-live-1' },
+    context: { before: 'Native ', after: ' anchoring works.' },
+  }], 'confirm')
+
+  const backing = new Map([
+    ['14:assistant-step1:1', { key: '14:assistant-step1:1', kind: 'assistant-step', data: { status: 'settled', turn: 1, finalNode: { messageId: 'm-live-1' } } }],
+    ['9:turn-tail1', { key: '9:turn-tail1', kind: 'turn-tail', data: { closing: { finalNode: { messageId: 'm-live-1' } } } }],
+    ['13:input-message-u1', { key: '13:input-message-u1', kind: 'user', data: { content: [{ type: 'text', text: v1Wire }] } }],
+  ])
+  // Mirror @deepseek-ai/dsh-client-ui-chat ChatSnapshot: no `.entries()` method.
+  const liveSnapshot = {
+    order: ['14:assistant-step1:1', '9:turn-tail1', '13:input-message-u1'],
+    nodes: {
+      get: key => backing.get(key),
+      values: () => backing.values(),
+    },
+    locations: { getTurn: () => ['14:assistant-step1:1', '9:turn-tail1'] },
+  }
+
+  const keys = messageRowKeys(liveSnapshot)
+  assert.equal(keys.get('m-live-1'), '14:assistant-step1:1')
+
+  const collected = collectSessionAnnotations(liveSnapshot, [], 's-live')
+  assert.equal(collected.length, 1)
+  assert.equal(collected[0].kind, 'sent')
+  assert.equal(collected[0].quote, 'CSS Custom Highlight')
+
+  const resolved = resolveSessionAnchors(doc, liveSnapshot, collected)
+  assert.equal(resolved.length, 1)
+  assert.equal(resolved[0].nodeKey, '14:assistant-step1:1')
+  assert.equal(resolved[0].range.toString(), 'CSS Custom Highlight')
 })
