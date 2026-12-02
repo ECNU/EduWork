@@ -310,12 +310,44 @@ export function anchorQuote(row, item, options = {}) {
   return { range, start: best.start, end: best.end, score: best.score }
 }
 
+// Iterate DSH Chat snapshots regardless of whether `chat.nodes` is a Map (tests)
+// or the live ChatSnapshot facade (`order` + `nodes.get` + `nodes.values`, no `.entries()`).
+function chatNodeEntries(chat) {
+  if (!chat?.nodes) return []
+  if (typeof chat.nodes.entries === 'function') {
+    return Array.from(chat.nodes.entries())
+  }
+  const seen = new Set()
+  const out = []
+  if (Array.isArray(chat.order) && typeof chat.nodes.get === 'function') {
+    for (const key of chat.order) {
+      const node = chat.nodes.get(key)
+      if (!node) continue
+      const nodeKey = node.key ?? key
+      if (seen.has(nodeKey)) continue
+      seen.add(nodeKey)
+      out.push([nodeKey, node])
+    }
+  }
+  if (typeof chat.nodes.values === 'function') {
+    let fallbackIndex = 0
+    for (const node of chat.nodes.values()) {
+      if (!node) continue
+      const nodeKey = node.key ?? `node:${++fallbackIndex}`
+      if (seen.has(nodeKey)) continue
+      seen.add(nodeKey)
+      out.push([nodeKey, node])
+    }
+  }
+  return out
+}
+
 // Resolve an assistant messageId to its mounted Chat node key via DSH's public
 // Chat snapshot. Never guess across arbitrary rows when chat data is absent.
 export function messageRowKeys(chat) {
   const keys = new Map()
   if (!chat?.nodes) return keys
-  for (const [nodeKey, node] of chat.nodes.entries()) {
+  for (const [nodeKey, node] of chatNodeEntries(chat)) {
     if (node?.kind !== 'assistant-step' || node.data?.status !== 'settled') continue
     const messageId = node.data.finalNode?.messageId
     if (!messageId) continue
@@ -344,7 +376,7 @@ export function collectSessionAnnotations(chat, occurrences, sessionId) {
     })
   }
   if (chat?.nodes) {
-    for (const [userKey, node] of chat.nodes.entries()) {
+    for (const [userKey, node] of chatNodeEntries(chat)) {
       if (node?.kind !== 'user' && node?.kind !== 'steering') continue
       const texts = Array.isArray(node.data?.content)
         ? node.data.content.filter(block => block?.type === 'text' && typeof block.text === 'string').map(block => block.text)
