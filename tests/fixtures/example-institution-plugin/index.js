@@ -3,6 +3,8 @@
 // contains zero real-school endpoints, credentials or core modifications.
 
 export const name = 'example-university-extension'
+// Required service only; optional `academicCalendar` is bound reactively via
+// `ctx.inject(['academicCalendar'], ...)` inside apply() so late activation works.
 export const inject = ['calendar']
 
 export const EXAMPLE_PROVIDER = 'example-university'
@@ -101,24 +103,30 @@ export function apply(ctx, config = {}) {
     return promise
   }
 
-  const academic = ctx.get?.('academicCalendar') ?? ctx.academicCalendar
+  let academic = null
+  let calendarService = typeof ctx.get === 'function' ? ctx.get('calendar') : ctx.calendar
+  let academicGeneration = 0
 
-  async function mountCalendar() {
-    if (disposed) return
-    if (academic && typeof academic.registerDataset === 'function') {
-      datasetHandle = await academic.registerDataset({
-        id: calendarId,
-        label: calendarLabel,
-        dataset,
-        source: { provider: EXAMPLE_PROVIDER, account: 'public', feed: 'academic-calendar' },
-      })
-      if (disposed) {
-        datasetHandle.dispose()
-        datasetHandle = null
-      }
-      return
-    }
-    fallbackSourceHandle = ctx.calendar.registerSource({
+  function disposeFallbackCalendar() {
+    fallbackAnnotationHandle?.dispose()
+    fallbackAnnotationHandle = null
+    fallbackSourceHandle?.dispose()
+    fallbackSourceHandle = null
+  }
+
+  function disposeDatasetHandle() {
+    datasetHandle?.dispose()
+    datasetHandle = null
+  }
+
+  function disposeAllTimetables() {
+    for (const handle of timetableHandles.values()) handle.dispose()
+    timetableHandles.clear()
+  }
+
+  async function mountFallbackCalendar() {
+    if (disposed || academic || fallbackSourceHandle || !calendarService) return
+    fallbackSourceHandle = calendarService.registerSource({
       provider: EXAMPLE_PROVIDER,
       account: 'public',
       feed: 'academic-calendar',
@@ -129,8 +137,12 @@ export function apply(ctx, config = {}) {
       revision: dataset.revision,
       events: dataset.events.map(item => ({ uid: item.uid, title: item.title, start: item.date })),
     })
-    if (typeof ctx.calendar.registerAnnotations === 'function') {
-      fallbackAnnotationHandle = ctx.calendar.registerAnnotations({
+    if (disposed || academic) {
+      disposeFallbackCalendar()
+      return
+    }
+    if (typeof calendarService.registerAnnotations === 'function') {
+      fallbackAnnotationHandle = calendarService.registerAnnotations({
         id: calendarId,
         label: calendarLabel,
         selectionGroup: 'academic-calendar',
@@ -140,6 +152,21 @@ export function apply(ctx, config = {}) {
         }),
       })
     }
+  }
+
+  async function mountAcademicDataset(service, generation) {
+    if (disposed || academic !== service || academicGeneration !== generation) return
+    const handle = await service.registerDataset({
+      id: calendarId,
+      label: calendarLabel,
+      dataset,
+      source: { provider: EXAMPLE_PROVIDER, account: 'public', feed: 'academic-calendar' },
+    })
+    if (disposed || academic !== service || academicGeneration !== generation) {
+      handle.dispose()
+      return
+    }
+    datasetHandle = handle
   }
 
   function deactivateAllTimetables() {
@@ -153,21 +180,24 @@ export function apply(ctx, config = {}) {
       if (owner !== account) existing.setActive(false)
     }
     activeAccount = account
+    const service = academic
     let handle = timetableHandles.get(account)
     if (!handle) {
       const identity = { provider: EXAMPLE_PROVIDER, account, feed: '2026-autumn' }
-      if (academic && typeof academic.openSubscription === 'function') {
-        handle = academic.openSubscription({
+      if (service && typeof service.openSubscription === 'function') {
+        handle = service.openSubscription({
           kind: 'timetable',
           identity,
           label: `示例大学课表（${account}）`,
         })
-      } else {
-        handle = ctx.calendar.registerSource({
+      } else if (calendarService) {
+        handle = calendarService.registerSource({
           ...identity,
           label: `示例大学课表（${account}）`,
           replaceInstances: true,
         })
+      } else {
+        return null
       }
       timetableHandles.set(account, handle)
     } else {
@@ -176,8 +206,8 @@ export function apply(ctx, config = {}) {
     const update = handle.beginUpdate()
     try {
       const timetable = await fetchTimetable(account)
-      if (disposed || activeAccount !== account) return { state: 'superseded', source: handle.source }
-      if (academic && typeof academic.openSubscription === 'function') {
+      if (disposed || activeAccount !== account || academic !== service) return { state: 'superseded', source: handle.source }
+      if (service && typeof service.openSubscription === 'function') {
         return await update.apply({ complete: true, data: { institution: EXAMPLE_PROVIDER, dataset: timetable } })
       }
       return await update.apply({ complete: true, events: timetableToSourceEvents(timetable) })
@@ -187,10 +217,61 @@ export function apply(ctx, config = {}) {
     }
   }
 
-  const ready = track(mountCalendar())
-  if (config.initialAccount) {
-    track(ready.then(() => syncAccountTimetable(config.initialAccount)))
+  let initialMount = null
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['academicCalendar'], inner => {
+      if (disposed) return
+      const service = inner.academicCalendar
+      if (!service || typeof service.registerDataset !== 'function') return
+      const generation = ++academicGeneration
+      const accountToRestore = activeAccount ?? (timetableHandles.size === 0 ? config.initialAccount : null)
+      disposeFallbackCalendar()
+      disposeAllTimetables()
+      academic = service
+      const mountPromise = track(mountAcademicDataset(service, generation))
+      if (!initialMount) initialMount = mountPromise
+      if (accountToRestore) {
+        track(mountPromise.then(() => {
+          if (!disposed && academic === service && academicGeneration === generation) {
+            return syncAccountTimetable(accountToRestore)
+          }
+          return null
+        }))
+      }
+      inner.effect?.(() => () => {
+        if (academic === service && academicGeneration === generation) {
+          ++academicGeneration
+          academic = null
+          disposeDatasetHandle()
+          disposeAllTimetables()
+        }
+      }, 'example-university: release academicCalendar handles')
+    })
+    ctx.inject(['calendar'], calCtx => {
+      if (disposed) return
+      calendarService = calCtx.calendar
+      if (!academic) {
+        const mountPromise = track(mountFallbackCalendar())
+        if (!initialMount) initialMount = mountPromise
+        if (config.initialAccount && !activeAccount) {
+          track(mountPromise.then(() => {
+            if (!disposed && !academic) return syncAccountTimetable(config.initialAccount)
+            return null
+          }))
+        }
+      }
+    })
+  } else {
+    initialMount = track(mountFallbackCalendar())
+    if (config.initialAccount) {
+      track(initialMount.then(() => {
+        if (!disposed && !academic) return syncAccountTimetable(config.initialAccount)
+        return null
+      }))
+    }
   }
+
+  const ready = initialMount ?? Promise.resolve()
 
   const disposeAccountListener = typeof ctx.on === 'function'
     ? ctx.on('oidc/accounts-changed', change => {
@@ -213,15 +294,12 @@ export function apply(ctx, config = {}) {
   const dispose = () => {
     if (disposed) return
     disposed = true
+    ++academicGeneration
+    academic = null
     disposeAccountListener?.()
-    datasetHandle?.dispose()
-    datasetHandle = null
-    fallbackAnnotationHandle?.dispose()
-    fallbackAnnotationHandle = null
-    fallbackSourceHandle?.dispose()
-    fallbackSourceHandle = null
-    for (const handle of timetableHandles.values()) handle.dispose()
-    timetableHandles.clear()
+    disposeDatasetHandle()
+    disposeFallbackCalendar()
+    disposeAllTimetables()
     activeAccount = null
   }
 
@@ -231,7 +309,11 @@ export function apply(ctx, config = {}) {
     ready,
     syncAccountTimetable: account => track(syncAccountTimetable(account)),
     deactivateAllTimetables,
-    pending: () => Promise.allSettled([...pendingOperations]),
+    pending: async () => {
+      while (pendingOperations.size > 0) {
+        await Promise.allSettled([...pendingOperations])
+      }
+    },
     handles: () => ({ datasetHandle, timetableHandles }),
     dispose,
   }
