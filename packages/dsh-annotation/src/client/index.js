@@ -11,6 +11,7 @@ import { createSelectionActions } from './selection-actions.js'
 import {
   anchorQuote,
   collectSessionAnnotations,
+  findAnchorAtPoint,
   findRowElement,
   findSessionRoot,
   getSharedHighlightRegistry,
@@ -54,8 +55,8 @@ const border = 'var(--dsw-alias-border-l2, #e6e6e6)'
 const layer = 'var(--dsw-alias-bg-layer-3, #fff)'
 const primary = 'var(--dsw-alias-label-primary, #191919)'
 const secondary = 'var(--dsw-alias-label-secondary, #666)'
-const accent = 'var(--dsw-alias-state-business-primary, #9f2636)'
-const accentInvert = 'var(--dsw-alias-brand-primary-invert, #fff)'
+const accent = 'var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)))'
+const accentInvert = 'var(--dsw-alias-label-primary-inverted, var(--dsw-alias-brand-primary-invert, #fff))'
 const card = { position: 'fixed', zIndex: 1000, background: layer, color: primary, border: `1px solid ${border}`, borderRadius: 10, boxShadow: '0 6px 24px rgba(0,0,0,.12)', fontSize: 13 }
 const button = filled => ({ border: `1px solid ${filled ? accent : border}`, borderRadius: 7, padding: '5px 10px', background: filled ? accent : 'transparent', color: filled ? accentInvert : primary, cursor: 'pointer', fontSize: 12 })
 
@@ -398,7 +399,7 @@ function overlayEqual(a, b) {
     const x = a.badges[i], y = b.badges[i]
     if (x.id !== y.id || x.active !== y.active || Math.round(x.left) !== Math.round(y.left)
       || Math.round(x.top) !== Math.round(y.top) || x.item.number !== y.item.number
-      || x.item.kind !== y.item.kind) return false
+      || x.item.kind !== y.item.kind || x.codeKind !== y.codeKind) return false
   }
   for (let i = 0; i < a.fallbackRects.length; i += 1) {
     const x = a.fallbackRects[i], y = b.fallbackRects[i]
@@ -426,12 +427,46 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
   const hoveredRef = useRef(hoveredId)
   const pulsedRef = useRef(pulsed)
   const anchorsRef = useRef([])
+  const hoverRowRef = useRef(null)
+  const badgeHoverRef = useRef(false)
   const pulseTimerRef = useRef(null)
   const rafRef = useRef(0)
   chatRef.current = chat
   occurrencesRef.current = occurrences
   hoveredRef.current = hoveredId
   pulsedRef.current = pulsed
+
+  const clearHoverRow = () => {
+    if (hoverRowRef.current) {
+      hoverRowRef.current.removeAttribute?.('data-eduwork-highlight-hover')
+      hoverRowRef.current = null
+    }
+  }
+  const setHoverRow = row => {
+    if (hoverRowRef.current === row) return
+    clearHoverRow()
+    if (row) {
+      row.setAttribute?.('data-eduwork-highlight-hover', 'true')
+      hoverRowRef.current = row
+    }
+  }
+  const openAnchorPreview = item => {
+    if (item.kind === 'pending' && item.entry) {
+      previews.open(sessionId, entryPanel(item.entry))
+    } else {
+      previews.open(sessionId, {
+        kind: 'entry',
+        anchorId: item.id,
+        sentNumber: item.number,
+        annotation: {
+          quote: item.quote,
+          note: item.note,
+          origin: item.origin,
+          context: item.context,
+        },
+      })
+    }
+  }
 
   const items = collectSessionAnnotations(chat, occurrences, sessionId)
   const hasWork = items.length > 0 || pulsed !== null
@@ -520,26 +555,70 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
   }, [navigators, sessionId, marker])
 
   useEffect(() => () => {
+    clearHoverRow()
     if (pulseTimerRef.current !== null) clearTimeout(pulseTimerRef.current)
     cancelAnimationFrame(rafRef.current)
     getSharedHighlightRegistry().clear(ownerRef.current)
   }, [])
 
   useEffect(() => {
+    syncRef.current?.()
+  }, [hasWork, chat, occurrences, hoveredId, pulsed, marker])
+
+  useEffect(() => {
     if (!hasWork) {
-      syncRef.current?.()
+      clearHoverRow()
       return undefined
     }
     const schedule = () => {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = requestAnimationFrame(() => syncRef.current?.())
     }
-    syncRef.current?.()
     const sessionRoot = findSessionRoot(marker.current)
     const onScroll = () => schedule()
     const onResize = () => schedule()
     document.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', onResize)
+
+    const hoverTarget = sessionRoot && sessionRoot.nodeType === 1 ? sessionRoot : document
+    const onPointerMove = event => {
+      const targetEl = event.target?.nodeType === 1 ? event.target : event.target?.parentElement
+      if (targetEl?.closest?.('[data-eduwork-inline-badge]')) {
+        clearHoverRow()
+        return
+      }
+      if (targetEl?.closest?.(`[${UI}]`)) {
+        clearHoverRow()
+        if (!badgeHoverRef.current) setHoveredId(prev => prev === null ? prev : null)
+        return
+      }
+      const hit = findAnchorAtPoint(anchorsRef.current, event.clientX, event.clientY)
+      if (hit) {
+        setHoverRow(hit.row)
+        setHoveredId(prev => prev === hit.item.id ? prev : hit.item.id)
+      } else {
+        clearHoverRow()
+        if (!badgeHoverRef.current) setHoveredId(prev => prev === null ? prev : null)
+      }
+    }
+    const onPointerLeave = () => {
+      clearHoverRow()
+      if (!badgeHoverRef.current) setHoveredId(prev => prev === null ? prev : null)
+    }
+    const onHighlightClick = event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const targetEl = event.target?.nodeType === 1 ? event.target : event.target?.parentElement
+      if (targetEl?.closest?.(`a, button, input, textarea, [contenteditable="true"], [${UI}]`)) return
+      const selection = document.getSelection?.()
+      if (selection && !selection.isCollapsed && String(selection).trim().length > 0) return
+      const hit = findAnchorAtPoint(anchorsRef.current, event.clientX, event.clientY)
+      if (!hit) return
+      openAnchorPreview(hit.item)
+      triggerPulse(hit.item.id, hit.range, hit.row)
+    }
+    hoverTarget.addEventListener?.('pointermove', onPointerMove)
+    hoverTarget.addEventListener?.('pointerleave', onPointerLeave)
+    hoverTarget.addEventListener?.('click', onHighlightClick)
 
     let resizeObserver = null
     if (typeof ResizeObserver === 'function' && sessionRoot && sessionRoot.nodeType === 1) {
@@ -570,13 +649,17 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       }
     }
     return () => {
+      clearHoverRow()
       cancelAnimationFrame(rafRef.current)
       document.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onResize)
+      hoverTarget.removeEventListener?.('pointermove', onPointerMove)
+      hoverTarget.removeEventListener?.('pointerleave', onPointerLeave)
+      hoverTarget.removeEventListener?.('click', onHighlightClick)
       resizeObserver?.disconnect()
       mutationObserver?.disconnect()
     }
-  }, [hasWork, chat, occurrences, hoveredId, pulsed, marker])
+  }, [hasWork, marker])
 
   if (overlay.badges.length === 0 && overlay.fallbackRects.length === 0) return null
 
@@ -597,11 +680,11 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       pointerEvents: 'none',
       borderRadius: 2,
       background: rect.active
-        ? 'color-mix(in srgb, var(--dsw-alias-state-business-primary, #9f2636) 44%, transparent)'
-        : 'color-mix(in srgb, var(--dsw-alias-state-business-primary, #9f2636) 20%, transparent)',
+        ? 'color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 24%, transparent)'
+        : 'color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent)',
       borderBottom: rect.active
         ? `2px solid ${accent}`
-        : `1.5px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #9f2636) 50%, transparent)`,
+        : '1.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 44%, transparent)',
       boxSizing: 'border-box',
     },
   })),
@@ -618,29 +701,16 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       'data-eduwork-inline-badge': badge.id,
       'data-annotation-kind': badge.item.kind,
       'data-annotation-active': isActive ? 'true' : undefined,
+      'data-annotation-code-kind': badge.codeKind,
       'data-window-drag-exclude': '',
       'aria-label': `${t('number')} ${badge.item.number} (${kindLabel})`,
       title: tip,
-      onMouseEnter: () => setHoveredId(badge.id),
-      onMouseLeave: () => setHoveredId(prev => prev === badge.id ? null : prev),
-      onFocus: () => setHoveredId(badge.id),
-      onBlur: () => setHoveredId(prev => prev === badge.id ? null : prev),
+      onMouseEnter: () => { badgeHoverRef.current = true; setHoveredId(badge.id) },
+      onMouseLeave: () => { badgeHoverRef.current = false; setHoveredId(prev => prev === badge.id ? null : prev) },
+      onFocus: () => { badgeHoverRef.current = true; setHoveredId(badge.id) },
+      onBlur: () => { badgeHoverRef.current = false; setHoveredId(prev => prev === badge.id ? null : prev) },
       onClick: () => {
-        if (isPending && badge.item.entry) {
-          previews.open(sessionId, entryPanel(badge.item.entry))
-        } else {
-          previews.open(sessionId, {
-            kind: 'entry',
-            anchorId: badge.id,
-            sentNumber: badge.item.number,
-            annotation: {
-              quote: badge.item.quote,
-              note: badge.item.note,
-              origin: badge.item.origin,
-              context: badge.item.context,
-            },
-          })
-        }
+        openAnchorPreview(badge.item)
         const match = anchorsRef.current.find(entry => entry.item.id === badge.id)
         if (match) triggerPulse(badge.id, match.range, match.row)
       },
@@ -653,8 +723,9 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
+        boxSizing: 'border-box',
         minWidth: 16,
-        height: 15,
+        height: 16,
         padding: '0 4px',
         borderRadius: 999,
         border: `1px solid ${isActive || isPending ? accent : border}`,
@@ -662,11 +733,15 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         color: isActive ? accentInvert : isPending ? accent : secondary,
         fontSize: 10,
         fontWeight: 600,
+        fontVariantNumeric: 'tabular-nums',
+        letterSpacing: '-0.01em',
         lineHeight: 1,
         cursor: 'pointer',
-        boxShadow: '0 1px 3px rgba(0,0,0,.14)',
+        boxShadow: isActive
+          ? '0 0 0 1.5px var(--dsw-alias-bg-base, #fff), 0 2px 6px rgba(0,0,0,.18)'
+          : '0 0 0 1.5px var(--dsw-alias-bg-base, #fff), 0 1px 2px rgba(0,0,0,.10)',
         transform: isActive ? 'scale(1.08)' : 'none',
-        transition: 'transform 120ms ease, background-color 120ms ease, color 120ms ease',
+        transition: 'transform 120ms ease, background-color 120ms ease, color 120ms ease, box-shadow 120ms ease',
       },
     }, String(badge.item.number))
   })), document.body)

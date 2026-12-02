@@ -9,6 +9,7 @@ import {
   collectSessionAnnotations,
   collectTextSegments,
   createHighlightRegistry,
+  findAnchorAtPoint,
   layoutOverlay,
   messageRowKeys,
   resolveSessionAnchors,
@@ -628,4 +629,84 @@ test('supports live DSH ChatSnapshot facade (order + nodes.get + nodes.values wi
   assert.equal(resolved.length, 1)
   assert.equal(resolved[0].nodeKey, '14:assistant-step1:1')
   assert.equal(resolved[0].range.toString(), 'CSS Custom Highlight')
+})
+
+test('positions code-block first-line, inline-code and CJK prose badges without glyph overlap and supports hover hit-testing', () => {
+  const doc = createFakeDocument()
+  const scroller = makeElement('div', {}, [], { left: 0, top: 40, right: 1000, bottom: 700, width: 1000, height: 660 })
+  scroller._style = { overflowY: 'auto', overflowX: 'visible' }
+  const proseText = makeText('实现非侵入式逐字高亮，完全不改动')
+  const inlineCodeText = makeText('context.before')
+  const preFirstLineText = makeText('computeHighlightBounds')
+  const preHiddenText = makeText('scrolledOutToken')
+  const pre = makeElement('pre', {}, [makeElement('code', {}, [preFirstLineText, preHiddenText])], {
+    left: 60, top: 240, right: 640, bottom: 380, width: 580, height: 140,
+  })
+  const row = makeElement('div', { 'data-chat-node-key': 'row-code' }, [
+    makeElement('p', {}, [proseText, makeElement('code', {}, [inlineCodeText])]),
+    pre,
+  ], { left: 40, top: 80, right: 800, bottom: 500, width: 760, height: 420 })
+  scroller.appendChild(row)
+  doc.body.appendChild(scroller)
+
+  const win = {
+    innerWidth: 1000,
+    innerHeight: 720,
+    getComputedStyle(el) {
+      if (el === doc.documentElement) return { getPropertyValue: () => '' }
+      return el._style ?? { overflowY: 'visible', overflowX: 'visible' }
+    },
+  }
+
+  const makeRange = (node, rect) => ({
+    startContainer: node,
+    endContainer: node,
+    getClientRects: () => [rect],
+  })
+
+  const proseRect = { left: 100, top: 120, right: 240, bottom: 140, width: 140, height: 20 }
+  const inlineRect = { left: 300, top: 180, right: 410, bottom: 198, width: 110, height: 18 }
+  const preFirstRect = { left: 180, top: 260, right: 340, bottom: 278, width: 160, height: 18 }
+  const preScrolledOutRect = { left: 700, top: 260, right: 820, bottom: 278, width: 120, height: 18 }
+
+  const anchors = [
+    { item: { id: 'p:prose', number: 1, kind: 'pending', quote: '非侵入式逐字高亮', note: '' }, row, range: makeRange(proseText, proseRect) },
+    { item: { id: 'p:code', number: 2, kind: 'pending', quote: 'context.before', note: '' }, row, range: makeRange(inlineCodeText, inlineRect) },
+    { item: { id: 'p:pre', number: 3, kind: 'pending', quote: 'computeHighlightBounds', note: '' }, row, range: makeRange(preFirstLineText, preFirstRect) },
+    { item: { id: 'p:pre-out', number: 4, kind: 'pending', quote: 'scrolledOutToken', note: '' }, row, range: makeRange(preHiddenText, preScrolledOutRect) },
+  ]
+
+  const { badges } = layoutOverlay(anchors, new Set(), doc.body, false, win)
+  assert.equal(badges.length, 3, 'horizontally scrolled-out <pre> badge must be hidden')
+
+  const proseBadge = badges.find(b => b.id === 'p:prose')
+  assert.equal(proseBadge.codeKind, 'prose')
+  assert.ok(proseBadge.left >= proseRect.right + 1, 'prose badge must clear right edge of CJK highlight')
+
+  const inlineBadge = badges.find(b => b.id === 'p:code')
+  assert.equal(inlineBadge.codeKind, 'code')
+  assert.ok(inlineBadge.left >= inlineRect.right + 3, 'inline code badge must clear code pill right edge')
+
+  const preBadge = badges.find(b => b.id === 'p:pre')
+  assert.equal(preBadge.codeKind, 'pre')
+  assert.ok(preBadge.left >= preFirstRect.right + 2, 'code-block badge must sit right of highlighted token')
+  assert.ok(preBadge.top + 16 <= preFirstRect.top, 'first-line code-block badge bottom must sit above line-1 glyphs')
+
+  // Pointer hit-testing for hover emphasis & click-to-preview.
+  assert.equal(findAnchorAtPoint(anchors, 200, 130)?.item.id, 'p:prose')
+  assert.equal(findAnchorAtPoint(anchors, 260, 268)?.item.id, 'p:pre')
+  assert.equal(findAnchorAtPoint(anchors, 10, 10), null)
+
+  const detached = { ...anchors[0], row: { isConnected: false } }
+  assert.equal(findAnchorAtPoint([detached], 200, 130), null)
+
+  // Highlight stylesheet includes cursor: pointer hover rule and refined underline properties.
+  const store = new Map()
+  class FakeHighlight extends Set { constructor(...ranges) { super(ranges); this.priority = 0 } }
+  const reg = createHighlightRegistry({ CSS: { highlights: store }, Highlight: FakeHighlight }, doc)
+  reg.update('hover-css-check', [{ id: 'r' }], [])
+  const cssText = doc.querySelector('style[data-eduwork-annotation-highlights]')?.textContent ?? ''
+  assert.match(cssText, /data-eduwork-highlight-hover="true"[\s\S]*cursor:\s*pointer/)
+  assert.match(cssText, /text-underline-offset:\s*2px/)
+  reg.clear('hover-css-check')
 })

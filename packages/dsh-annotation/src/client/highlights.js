@@ -25,16 +25,23 @@ const CLIP_OVERFLOW = new Set(['auto', 'scroll', 'overlay', 'hidden', 'clip'])
 
 const HIGHLIGHT_CSS = [
   `::highlight(${HIGHLIGHT_NAME}) {`,
-  '  background-color: rgba(159, 38, 54, 0.18);',
-  '  background-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #9f2636) 22%, transparent);',
-  '  text-decoration: underline solid rgba(159, 38, 54, 0.48);',
-  '  text-decoration: underline solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #9f2636) 52%, transparent);',
+  '  background-color: rgba(155, 28, 49, 0.12);',
+  '  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 14%, transparent);',
+  '  text-decoration: underline solid rgba(155, 28, 49, 0.44);',
+  '  text-decoration: underline solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 44%, transparent);',
+  '  text-underline-offset: 2px;',
+  '  text-decoration-thickness: 1.5px;',
   '}',
   `::highlight(${ACTIVE_HIGHLIGHT_NAME}) {`,
-  '  background-color: rgba(159, 38, 54, 0.42);',
-  '  background-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #9f2636) 46%, transparent);',
-  '  text-decoration: underline solid #9f2636;',
-  '  text-decoration: underline solid var(--dsw-alias-state-business-primary, #9f2636);',
+  '  background-color: rgba(155, 28, 49, 0.22);',
+  '  background-color: color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 24%, transparent);',
+  '  text-decoration: underline solid rgba(155, 28, 49, 0.82);',
+  '  text-decoration: underline solid color-mix(in srgb, var(--dsw-alias-brand-primary, var(--dsw-alias-state-business-primary, #9b1c31)) 82%, transparent);',
+  '  text-underline-offset: 2px;',
+  '  text-decoration-thickness: 2px;',
+  '}',
+  `[data-chat-node-key][data-eduwork-highlight-hover="true"] {`,
+  '  cursor: pointer;',
   '}',
 ].join('\n')
 
@@ -618,7 +625,33 @@ function collectInputExclusions(sessionRoot) {
 }
 
 const BADGE_WIDTH = 16
-const BADGE_HEIGHT = 15
+const BADGE_HEIGHT = 16
+
+function rangeCodeContext(range) {
+  const toEl = node => (node?.nodeType === 1 ? node : node?.parentElement ?? null)
+  const endEl = toEl(range?.endContainer)
+  const startEl = toEl(range?.startContainer)
+  const pre = endEl?.closest?.('pre') ?? startEl?.closest?.('pre') ?? null
+  if (pre) return { kind: 'pre', container: pre }
+  const code = endEl?.closest?.('code') ?? startEl?.closest?.('code') ?? null
+  if (code) return { kind: 'code', container: code }
+  return { kind: 'prose', container: null }
+}
+
+export function findAnchorAtPoint(resolvedAnchors, clientX, clientY) {
+  if (!Array.isArray(resolvedAnchors) || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null
+  for (const anchor of resolvedAnchors) {
+    if (anchor.row?.isConnected === false) continue
+    const rects = Array.from(anchor.range?.getClientRects?.() ?? [])
+    for (const rect of rects) {
+      if (rect.width <= 0.5 || rect.height <= 0.5) continue
+      if (clientX >= rect.left - 1 && clientX <= rect.right + 1 && clientY >= rect.top - 1 && clientY <= rect.bottom + 1) {
+        return anchor
+      }
+    }
+  }
+  return null
+}
 
 export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFallbackRects, win = typeof window !== 'undefined' ? window : globalThis) {
   const badges = []
@@ -663,8 +696,29 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
     })
     if (visibleRects.length === 0) continue
     const endRect = visibleRects[visibleRects.length - 1]
-    const rawLeft = Math.max(clip.left + 2, Math.min(endRect.right - 10, clip.right - BADGE_WIDTH - 2))
-    const rawTop = Math.max(clip.top + 2, Math.min(endRect.top - 10, clip.bottom - BADGE_HEIGHT - 2))
+    const codeCtx = rangeCodeContext(anchor.range)
+    let maxRight = clip.right
+    let minLeft = clip.left
+    let targetLeft = endRect.right + 1
+    let targetTop = endRect.top - 14
+
+    if (codeCtx.kind === 'pre') {
+      const preRect = codeCtx.container.getBoundingClientRect?.()
+      if (preRect && preRect.width > 0 && preRect.height > 0) {
+        if (endRect.right < preRect.left || endRect.left > preRect.right) continue
+        maxRight = Math.min(clip.right, preRect.right)
+        minLeft = Math.max(clip.left, preRect.left)
+      }
+      const isFirstLine = preRect ? (endRect.top - preRect.top) < Math.max(28, endRect.height * 1.6) : true
+      targetLeft = endRect.right + 2
+      targetTop = isFirstLine ? endRect.top - BADGE_HEIGHT : endRect.top - 13
+    } else if (codeCtx.kind === 'code') {
+      targetLeft = endRect.right + 3
+      targetTop = endRect.top - BADGE_HEIGHT
+    }
+
+    const rawLeft = Math.max(minLeft + 2, Math.min(targetLeft, maxRight - BADGE_WIDTH - 2))
+    const rawTop = Math.max(clip.top + 2, Math.min(targetTop, clip.bottom - BADGE_HEIGHT - 2))
     const box = { left: rawLeft, top: rawTop, right: rawLeft + BADGE_WIDTH, bottom: rawTop + BADGE_HEIGHT }
     if (exclusions.some(ex => rectsOverlap(box, ex))) continue
 
@@ -674,8 +728,9 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
       active: isActive,
       left: rawLeft,
       top: rawTop,
-      clipRight: clip.right,
+      clipRight: maxRight,
       clipBottom: clip.bottom,
+      codeKind: codeCtx.kind,
     })
   }
 
@@ -684,13 +739,13 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
   for (const badge of badges) {
     let { left, top } = badge
     for (let guard = 0; guard < 8; guard += 1) {
-      const collision = placed.find(other => Math.abs(other.top - top) < BADGE_HEIGHT && Math.abs(other.left - left) < BADGE_WIDTH + 2)
+      const collision = placed.find(other => Math.abs(other.top - top) < BADGE_HEIGHT && Math.abs(other.left - left) < BADGE_WIDTH + 3)
       if (!collision) break
-      const shifted = collision.left + BADGE_WIDTH + 2
+      const shifted = collision.left + BADGE_WIDTH + 3
       if (shifted + BADGE_WIDTH <= badge.clipRight - 2) {
         left = shifted
       } else {
-        top = Math.min(badge.clipBottom - BADGE_HEIGHT - 2, top + BADGE_HEIGHT + 2)
+        top = Math.min(badge.clipBottom - BADGE_HEIGHT - 2, top + BADGE_HEIGHT + 3)
       }
     }
     placed.push({ ...badge, left, top })
