@@ -46,6 +46,15 @@
     "en": {"name":"Decision tools","summary":"Classify, estimate condition probabilities and score against rubrics through a SystemOne service, with a companion skill. Configure the endpoint, model and authentication before enabling it."}
   },
   {
+    "package": "@eduwork/dsh-verymath",
+    "category": "knowledge",
+    "icon": "book",
+    "eyebrow": "MATHEMATICS WORKFLOWS",
+    "docs": "packages/dsh-verymath",
+    "zh": {"name":"VeryMath 数学科研","summary":"按需选择官方数学工作流程，检查环境、维护术语库和查看论文依赖图。默认关闭，在插件页启用后可逐项选择技能。"},
+    "en": {"name":"VeryMath research","summary":"Select official mathematics workflows, check environments, manage a glossary and explore paper dependency graphs. Disabled by default; enable it in Plugins and choose individual skills."}
+  },
+  {
     "package": "@eduwork/dsh-literature",
     "category": "knowledge",
     "icon": "book",

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-verymath",
+  "version": "0.1.0",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "afa83a502e7c64a1925299e7c852dd50902333c6",
+  "publicationStatus": "published",
+  "tarballSHA256": "ff2eb32fc08a8cead544a01760e076f79cd658d8496f568d6500bd23fbf3d805",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-verymath/-/dsh-verymath-0.1.0.tgz",
+    "integrity": "sha512-quW+TR6kN3i92OPtUApbdtaj1lwY5zqsCJ9Z5Kpo8Ju0feBELooxmX1Ho6JX6bciu5W/32gg8AhnaJPNXcgtxg==",
+    "shasum": "40ff6c7c952271620f7b06545627f7feb16fe1ff"
+  }
+}

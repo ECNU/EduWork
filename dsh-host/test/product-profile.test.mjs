@@ -38,6 +38,7 @@ for (const literature of ['@shlv/dsh-literature', '@eduwork/dsh-literature']) te
 })
 
 for (const [id, bundle, config] of [
+  ['verymath', '@eduwork/dsh-verymath', { pythonExecutable: 'python3', disabledSkills: ['paper-to-skill'], queryMaxHits: 10 }],
   ['decision', '@eduwork/dsh-decision', { enabled: false, baseURL: 'https://models.example.test/v1', model: 'decision-test', authMode: 'oidc', oidcProfileId: 'example' }],
   ['auto-approval', '@eduwork/dsh-auto-approval', { enabled: false, baseURL: 'https://models.example.test/v1', model: 'decision-test', authMode: 'oidc', oidcProfileId: 'example' }],
   ['permission', '@deepseek-ai/dsh-base', { defaultPreset: 'read-only', presets: { review: { sandbox: 'workspace-write', approval: 'ask' } } }],

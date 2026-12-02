@@ -3,6 +3,7 @@
 // Omitted/dynamic paths stay commented; never persist installation-specific paths.
 const group = (id, entries) => Object.fromEntries(Object.entries(entries).map(([key, value]) => [`plugins.${id}.${key}`, value]))
 export const bundledConfigurationPlugins = {
+  verymath: '@eduwork/dsh-verymath',
   'auto-approval': '@eduwork/dsh-auto-approval',
   permission: '@deepseek-ai/dsh-base',
   decision: '@eduwork/dsh-decision',

@@ -40,6 +40,7 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 | [选段批注](packages/dsh-annotation/README.md) | 选中回复片段添加批注，保留来源编号，多条一起发送；复用 DSH 的输入框与草稿。 |
 | [侧边聊天](packages/dsh-side-chat/README.md) | 从消息或选区开启侧聊，带着历史快照继续提问；与主会话分别进行，关闭后归档。可与批注插件联动。 |
 | [决策工具](packages/dsh-decision/README.md) | 通过 SystemOne 服务按标签分类、判断条件概率或按量表评分，配套决策技能；配置服务地址、模型和认证后启用。 |
+| [VeryMath 数学科研](packages/dsh-verymath/README.md) | 按需选择官方数学工作流程，检查环境、维护术语库和查看论文依赖图。默认关闭，在插件页启用后可逐项选择技能。 |
 | [文献检索](packages/dsh-literature/README.md) | 检索 DBLP、arXiv 文献，获取 BibTeX 与可用全文，把研究资料接入后续任务。 |
 | [本地记忆](packages/dsh-memory/README.md) | 管理本地记忆、检索历史对话，让后续任务接得上已有背景。记忆在本机管理。 |
 | [邮件助手](packages/dsh-mail/README.md) | 通过 IMAP 查信、经授权用 SMTP 发信。可在设置中开启新邮件提醒，查看发件人、主题和正文片段，不改变邮件已读状态。 |
