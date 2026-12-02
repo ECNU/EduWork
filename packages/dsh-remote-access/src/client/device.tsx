@@ -11,7 +11,7 @@ import {
   composerCss,
   createComposerRegistry,
   findComposerContainer,
-  insertNewline,
+  insertComposerLineBreak,
   installRemoteComposerGuard,
   isComposerFrozen,
   type ComposerInputActions,
@@ -39,6 +39,7 @@ interface NewlineButtonProps {
   inputActions?: ComposerInputActions
   useInput?: <T>(selector: (state: ComposerInputState) => T) => T
   registry?: ComposerRegistry
+  syntheticEvents?: WeakSet<Event>
   focusComposer?: (sessionId?: string, anchor?: HTMLElement | null) => void
 }
 
@@ -66,7 +67,7 @@ function ViewOnly({ t }: ViewOnlyProps) {
   return <span className="eduwork-remote-view-only">{t('settingsViewOnly')}</span>
 }
 
-function RemoteNewlineButton({ sessionId, t, inputActions, useInput, registry, focusComposer }: NewlineButtonProps) {
+function RemoteNewlineButton({ sessionId, t, inputActions, useInput, registry, syntheticEvents, focusComposer }: NewlineButtonProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const phase = useInput ? useInput(state => state?.phase) : 'plain'
   const phaseRef = useRef(phase)
@@ -92,11 +93,13 @@ function RemoteNewlineButton({ sessionId, t, inputActions, useInput, registry, f
 
   const onClick = (): void => {
     if (disabled) return
-    if (!insertNewline(inputActions)) return
     const container = findComposerContainer(buttonRef.current)
     const editor = container?.querySelector<HTMLElement>(COMPOSER_SELECTOR) ?? null
     const alreadyFocused = editor !== null && (document.activeElement === editor || editor.contains(document.activeElement))
+    // Restore Lexical's saved selection before dispatching `beforeinput` (`insertLineBreak`)
+    // so touch taps that briefly moved focus still insert at the exact draft caret.
     if (!alreadyFocused) focusComposer?.(sessionId, buttonRef.current)
+    insertComposerLineBreak(editor, inputActions, syntheticEvents)
   }
 
   return (
@@ -122,6 +125,7 @@ function RemoteNewlineButton({ sessionId, t, inputActions, useInput, registry, f
 
 export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
   const registry = createComposerRegistry()
+  const syntheticEvents = new WeakSet<Event>()
   const focusComposer = (sessionId?: string, anchor?: HTMLElement | null): void => {
     if (sessionId !== undefined) {
       const sessions = ctx.get?.('sessions') as SessionsService | undefined
@@ -133,7 +137,7 @@ export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
         return
       }
     }
-    const editor = findComposerContainer(anchor ?? null)?.querySelector<HTMLElement>('[data-input-scroll] [contenteditable="true"], [contenteditable="true"][data-phase]')
+    const editor = findComposerContainer(anchor ?? null)?.querySelector<HTMLElement>(COMPOSER_SELECTOR)
     editor?.focus({ preventScroll: true })
   }
 
@@ -143,7 +147,7 @@ export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
     return () => style.remove()
   }, 'remote-access: remote device styles')
   ctx.effect(
-    () => installRemoteComposerGuard(document, window, registry),
+    () => installRemoteComposerGuard(document, window, registry, undefined, syntheticEvents),
     'remote-access: remote composer keyboard guard',
   )
   ctx.slots.inject('settings.action', () => ctx.slots.register({
@@ -151,6 +155,6 @@ export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
   }, ViewOnly))
   ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
     name: 'conversation.input.left', id: 'remote-access.newline', order: 20, locale: NS,
-    inject: (sessionId?: string) => ({ sessionId, t, registry, focusComposer }),
+    inject: (sessionId?: string) => ({ sessionId, t, registry, syntheticEvents, focusComposer }),
   }, RemoteNewlineButton))
 }

@@ -32,7 +32,7 @@ export interface ComposerRegistry {
 
 const FROZEN_PHASES = new Set(['adjudicating', 'submitting', 'sending'])
 const LINE_BREAK_DEDUPE_MS = 50
-export const COMPOSER_SELECTOR = '[data-input-scroll] [contenteditable="true"], [contenteditable="true"][data-phase]'
+export const COMPOSER_SELECTOR = '[data-composer-input], [data-input-scroll] [contenteditable="true"], [contenteditable="true"][data-phase]'
 
 export const composerCss = `
 .eduwork-remote-newline {
@@ -77,6 +77,35 @@ export const composerCss = `
 
 export function isComposerFrozen(phase: string | undefined): boolean {
   return phase !== undefined && FROZEN_PHASES.has(phase)
+}
+
+/**
+ * Insert a line break into the DSH composer.
+ *
+ * DSH's Lexical composer handles `beforeinput` (`insertLineBreak`) by invoking
+ * `INSERT_LINE_BREAK_COMMAND` -> `RangeSelection.insertLineBreak()`, which
+ * inserts a real `LineBreakNode` (`<br>`) that both renders visually on a new
+ * line and serializes as `\n`. Calling `inputActions.insertText('\n', span)`
+ * splices raw `\n` into a `TextNode` without creating a `LineBreakNode`, so we
+ * prefer a guarded `beforeinput` (`insertLineBreak`) on the Lexical editor and
+ * fall back to `insertNewline(inputActions)` when no editor intercepts it.
+ */
+export function insertComposerLineBreak(
+  editor: HTMLElement | null,
+  inputActions: ComposerInputActions | undefined,
+  syntheticEvents?: WeakSet<Event>,
+): boolean {
+  if (editor !== null && typeof InputEvent === 'function' && typeof editor.dispatchEvent === 'function') {
+    const beforeInput = new InputEvent('beforeinput', {
+      inputType: 'insertLineBreak',
+      bubbles: true,
+      cancelable: true,
+    })
+    syntheticEvents?.add(beforeInput)
+    editor.dispatchEvent(beforeInput)
+    if (beforeInput.defaultPrevented) return true
+  }
+  return insertNewline(inputActions)
 }
 
 /** Insert a single newline at the current composer caret/selection via DSH's public span API. */
@@ -145,9 +174,13 @@ function asElement(target: EventTarget | null): Element | null {
 export function findComposerEditor(target: EventTarget | null, registry?: ComposerRegistry): HTMLElement | null {
   const element = asElement(target)
   if (element === null) return null
-  const editable = element.closest<HTMLElement>('[contenteditable="true"]')
+  const editable = element.closest<HTMLElement>('[data-composer-input], [contenteditable="true"]')
   if (editable === null) return null
-  if (editable.closest('[data-input-scroll]') !== null || editable.hasAttribute('data-phase')) return editable
+  if (
+    editable.hasAttribute('data-composer-input')
+    || editable.closest('[data-input-scroll]') !== null
+    || editable.hasAttribute('data-phase')
+  ) return editable
   if (registry?.forEditor(editable) !== undefined) return editable
   return null
 }
@@ -194,12 +227,12 @@ export function installRemoteComposerGuard(
   win: GuardWindowLike,
   registry: ComposerRegistry,
   now: () => number = () => Date.now(),
+  syntheticEvents: WeakSet<Event> = new WeakSet<Event>(),
 ): () => void {
   let shiftHeld = false
   let composing = false
   let lastHandledShiftEnterAt = -Infinity
   let lastLineBreakBeforeInputAt = -Infinity
-  const syntheticEvents = new WeakSet<Event>()
 
   const resetState = (): void => {
     shiftHeld = false
@@ -247,7 +280,8 @@ export function installRemoteComposerGuard(
 
     // Guard 2: Tablet external keyboards (e.g. HarmonyOS 5) may drop `shiftKey`
     // on Shift+Enter while Shift is still active via `getModifierState('Shift')`
-    // or a held Shift keydown. Intercept before DSH submits and insert `\n`.
+    // or a held Shift keydown. Intercept before DSH submits and insert a real
+    // Lexical line break (falling back to `insertNewline` / synthetic Shift+Enter).
     const secondaryShift = !keyEvent.shiftKey && !hasOtherModifier(keyEvent) && (hasShiftModifier(keyEvent) || shiftHeld)
     if (secondaryShift) {
       keyEvent.preventDefault()
@@ -255,8 +289,8 @@ export function installRemoteComposerGuard(
       lastHandledShiftEnterAt = now()
       const entry = registry.forEditor(editor)
       if (entry !== undefined) {
-        if (!entry.isFrozen()) insertNewline(entry.actions)
-      } else if (typeof KeyboardEvent === 'function') {
+        if (!entry.isFrozen()) insertComposerLineBreak(editor, entry.actions, syntheticEvents)
+      } else if (!insertComposerLineBreak(editor, undefined, syntheticEvents) && typeof KeyboardEvent === 'function') {
         const synthetic = new KeyboardEvent('keydown', {
           key: 'Enter',
           code: keyEvent.code || 'Enter',
@@ -280,7 +314,7 @@ export function installRemoteComposerGuard(
 
   const onBeforeInput: EventListener = event => {
     const inputEvent = event as InputEvent
-    if (inputEvent.defaultPrevented) return
+    if (inputEvent.defaultPrevented || syntheticEvents.has(inputEvent)) return
     const editor = findComposerEditor(inputEvent.target, registry)
     if (editor === null) return
 
@@ -297,20 +331,33 @@ export function installRemoteComposerGuard(
     }
 
     const entry = registry.forEditor(editor)
-    if (entry !== undefined) {
-      if (entry.isFrozen()) {
-        inputEvent.preventDefault()
-        inputEvent.stopPropagation()
-        return
-      }
-      if (insertNewline(entry.actions)) {
-        lastLineBreakBeforeInputAt = now()
-        inputEvent.preventDefault()
-        inputEvent.stopPropagation()
-      }
+    if (entry?.isFrozen()) {
+      inputEvent.preventDefault()
+      inputEvent.stopPropagation()
       return
     }
+
     lastLineBreakBeforeInputAt = now()
+
+    if (isShiftedNewlineText) {
+      // Lexical's mobile reconciliation can turn trailing '\n' text insertion
+      // into KEY_ENTER_COMMAND(null) -> submit. Convert into a real line break.
+      inputEvent.preventDefault()
+      inputEvent.stopPropagation()
+      insertComposerLineBreak(editor, entry?.actions, syntheticEvents)
+      return
+    }
+
+    // For genuine `insertLineBreak` / shifted `insertParagraph`: let Lexical's
+    // own `beforeinput` handler insert a real `LineBreakNode` when running in a
+    // browser DOM; if `editor` has no DOM dispatcher (Node stub tests), route
+    // directly through `entry.actions`.
+    if (typeof editor.dispatchEvent !== 'function' && entry !== undefined) {
+      if (insertNewline(entry.actions)) {
+        inputEvent.preventDefault()
+        inputEvent.stopPropagation()
+      }
+    }
   }
 
   doc.addEventListener('keydown', onKeyDown, true)

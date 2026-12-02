@@ -4,6 +4,7 @@ import test from 'node:test'
 import vm from 'node:vm'
 import {
   createComposerRegistry,
+  insertComposerLineBreak,
   insertNewline,
   installRemoteComposerGuard,
   isComposerFrozen,
@@ -51,11 +52,11 @@ interface StubEditor {
 function createStubComposer(inComposer = true) {
   const editor: StubEditor = {
     closest(selector: string) {
-      if (selector === '[contenteditable="true"]') return editor
-      if (selector === '[data-input-scroll]') return inComposer ? editor : null
+      if (selector.includes('[contenteditable="true"]')) return editor
+      if (selector.includes('[data-input-scroll]')) return inComposer ? editor : null
       return null
     },
-    hasAttribute: (name: string) => inComposer && name === 'data-phase',
+    hasAttribute: (name: string) => inComposer && (name === 'data-phase' || name === 'data-composer-input'),
     contains: (node: unknown) => node === editor,
   }
   const container = {
@@ -140,6 +141,45 @@ test('insertNewline inserts at caret, replaces selections, and rejects invalid o
   assert.equal(isComposerFrozen('adjudicating'), true)
   assert.equal(isComposerFrozen('submitting'), true)
   assert.equal(isComposerFrozen('sending'), true)
+
+  // insertComposerLineBreak prefers Lexical's beforeinput('insertLineBreak') when supported,
+  // falling back to insertNewline(inputActions) when no Lexical handler prevents default.
+  const origInputEvent = Reflect.get(globalThis, 'InputEvent')
+  class FakeInputEvent {
+    readonly type: string
+    readonly inputType: string
+    defaultPrevented = false
+    constructor(type: string, init?: { inputType?: string }) {
+      this.type = type
+      this.inputType = init?.inputType ?? ''
+    }
+    preventDefault() { this.defaultPrevented = true }
+  }
+  try {
+    Reflect.set(globalThis, 'InputEvent', FakeInputEvent)
+    const received: FakeInputEvent[] = []
+    const synthetic = new WeakSet<Event>()
+    const lexicalEditor = {
+      dispatchEvent(ev: FakeInputEvent) {
+        received.push(ev)
+        ev.preventDefault()
+        return false
+      },
+    } as unknown as HTMLElement
+    const fallbackModel = createDraftModel('ab', 1)
+    assert.equal(insertComposerLineBreak(lexicalEditor, fallbackModel.actions, synthetic), true)
+    assert.equal(received.length, 1)
+    assert.equal(received[0]!.inputType, 'insertLineBreak')
+    assert.equal(synthetic.has(received[0] as unknown as Event), true)
+    assert.equal(fallbackModel.draft, 'ab', 'Lexical handled beforeinput so span fallback must not double-insert')
+
+    const nonLexicalEditor = { dispatchEvent: () => true } as unknown as HTMLElement
+    assert.equal(insertComposerLineBreak(nonLexicalEditor, fallbackModel.actions, synthetic), true)
+    assert.equal(fallbackModel.draft, 'a\nb', 'fallback inserts newline via inputActions when beforeinput is unhandled')
+  } finally {
+    if (origInputEvent === undefined) Reflect.deleteProperty(globalThis, 'InputEvent')
+    else Reflect.set(globalThis, 'InputEvent', origInputEvent)
+  }
 })
 
 test('remote composer guard blocks IME composition Enter without preventing default and permits post-composition Enter', () => {
