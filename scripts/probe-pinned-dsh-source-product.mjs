@@ -145,6 +145,36 @@ try {
       assert.ok(plugins.some(row => row.patchId === id && row.enabled && row.fiberPhase === 'active'), `Literature plugin not active: ${id}`)
     }
     assert.ok(plugins.some(row => row.patchId === 'eduwork-annotation' && row.enabled && row.fiberPhase === 'active'), 'Published annotation plugin did not activate')
+    // A fresh product profile must offer the shipped package without activating
+    // it. Exercise the native switch and the panel's real HTTP selection API;
+    // the second boot must preserve both opt-out and individual skill choices.
+    const verymath = '@eduwork/dsh-verymath'
+    const shipped = (await rpc('pluginManager/listBundles')).find(row => row.name === verymath)
+    assert.equal(shipped?.availability, 'installation', 'VeryMath must come from the product, not a manual profile install')
+    assert.equal(shipped.enabled, false)
+    const verymathIds = ['verymath', 'tool-verymath', 'verymath-client']
+    assert.ok(!plugins.some(row => verymathIds.includes(row.patchId) && row.enabled))
+    assert.equal((await rpc('pluginManager/setBundleEnabled', { name: verymath, enabled: true })).application, 'applied')
+    const active = await rpc('pluginManager/listPlugins')
+    for (const id of verymathIds) assert.ok(active.some(row => row.patchId === id && row.enabled && row.fiberPhase === 'active'), id)
+    const selection = async change => {
+      const response = await fetch(origin + '/api/verymath/skills', {
+        method: change ? 'POST' : 'GET', headers: { cookie, origin, 'content-type': 'application/json' },
+        ...(change ? { body: JSON.stringify(change) } : {}),
+      })
+      assert.equal(response.status, 200)
+      return response.json()
+    }
+    const before = await selection()
+    assert.equal(before.writable, true)
+    assert.equal(before.skills.length, 30)
+    assert.equal(before.skills.filter(row => row.loaded).length, round === 1 ? 30 : 29)
+    assert.equal(before.skills.find(row => row.name === 'math-glossary').loaded, round === 1)
+    const changed = await selection({ name: 'math-glossary', loaded: false })
+    assert.equal(changed.skills.find(row => row.name === 'math-glossary').loaded, false)
+    assert.equal((await rpc('pluginManager/setBundleEnabled', { name: verymath, enabled: false })).application, 'applied')
+    assert.ok(!(await rpc('pluginManager/listPlugins')).some(row => verymathIds.includes(row.patchId) && row.enabled))
+    report.verymath = ['shipped-installation', 'default-off', 'native-toggle', 'three-active-entries', '30-official-skills', 'panel-selection', 'unload', ...(round === 2 ? ['restart-persistence'] : [])]
     report.boots.push({ round, plugins: plugins.length, authenticated: true, annotation: 'active' })
     await host.stop(); host = undefined
   }
