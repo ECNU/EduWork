@@ -25,7 +25,15 @@ test('published Client factory uses matching package, shared UI primitives and R
   vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { registration = value } } } })
   assert.equal(registration.id, '@eduwork/dsh-memory')
   const stub = () => null
-  const primitives = { Button: stub, IconSearchOutlineRegular: stub, Input: stub, Modal: stub, Switch: stub, Tag: stub }
+  const primitives = {
+    Button: stub,
+    IconCloseOutlineRegular: stub,
+    IconSearchOutlineRegular: stub,
+    Input: stub,
+    Modal: stub,
+    Switch: stub,
+    Tag: stub,
+  }
   const required = []
   const client = registration.factory(name => {
     required.push(name)
