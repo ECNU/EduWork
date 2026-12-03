@@ -1,0 +1,22 @@
+Commutative ring ideals
+
+class sage.categories.commutative_ring_ideals.CommutativeRingIdeals(R)
+Bases: Category_ideal
+
+The category of ideals in a fixed commutative ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = CommutativeRingIdeals(IntegerRing())
+>>> C
+Category of commutative ring ideals in Integer Ring
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CommutativeRingIdeals(ZZ).super_categories()
+[Category of ring ideals in Integer Ring]

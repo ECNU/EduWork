@@ -1,0 +1,82 @@
+Symbolic Integration via External Software
+
+sage.symbolic.integration.external.fricas_integrator(expression, v, a=None, b=None, noPole=True)
+Integration using FriCAS.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - fricas
+>>> from sage.symbolic.integration.external import fricas_integrator
+>>> fricas_integrator(sin(x), x)
+-cos(x)
+>>> fricas_integrator(cos(x), x)
+sin(x)
+>>> fricas_integrator(Integer(1)/(x**Integer(2)-Integer(2)), x, Integer(0), Integer(1))
+-1/8*sqrt(2)*(log(2) - log(-24*sqrt(2) + 34))
+>>> fricas_integrator(Integer(1)/(x**Integer(2)+Integer(6)), x, -oo, oo)
+1/6*sqrt(6)*pi
+
+sage.symbolic.integration.external.libgiac_integrator(expression, v, a=None, b=None)
+Integration using libgiac.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.giac
+>>> import sage.libs.giac
+...
+>>> from sage.symbolic.integration.external import libgiac_integrator
+>>> libgiac_integrator(sin(x), x)
+-cos(x)
+>>> libgiac_integrator(Integer(1)/(x**Integer(2)+Integer(6)), x, -oo, oo)
+1/6*sqrt(6)*pi
+
+sage.symbolic.integration.external.maxima_integrator(expression, v, a=None, b=None)
+Integration using Maxima.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.integration.external import maxima_integrator
+>>> maxima_integrator(sin(x), x)
+-cos(x)
+>>> maxima_integrator(cos(x), x)
+sin(x)
+>>> __tmp__=var("x"); f = symbolic_expression(function('f')(x)).function(x)
+>>> maxima_integrator(f(x), x)
+integrate(f(x), x)
+
+sage.symbolic.integration.external.mma_free_integrator(expression, v, a=None, b=None)
+Integration using Mathematica’s online integrator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.integration.external import mma_free_integrator
+>>> mma_free_integrator(sin(x), x) # optional - internet
+-cos(x)
+
+A definite integral:
+
+Python
+>>> from sage.all import *
+>>> mma_free_integrator(e**(-x), x, a=Integer(0), b=oo) # optional - internet
+1
+
+sage.symbolic.integration.external.sympy_integrator(expression, v, a=None, b=None)
+Integration using SymPy.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.symbolic.integration.external import sympy_integrator
+>>> sympy_integrator(sin(x), x)                                               # needs sympy
+-cos(x)
+>>> sympy_integrator(cos(x), x)                                               # needs sympy
+sin(x)

@@ -1,0 +1,370 @@
+Ordered Hyperplane Arrangements
+
+The HyperplaneArrangements orders the hyperplanes in a arrangement independently of the way the hyperplanes are introduced. The class OrderedHyperplaneArrangements fixes an order specified by the user. This can be needed for certain properties, e.g., fundamental group with information about meridians, braid monodromy with information about the strands; in the future, it may be useful for combinatorial properties. There are no other differences with usual hyperplane arrangements.
+
+An ordered arrangement is an arrangement where the hyperplanes are sorted by the user:
+
+Python
+>>> from sage.all import *
+>>> H0 = HyperplaneArrangements(QQ, names=('t0', 't1', 't2',)); (t0, t1, t2,) = H0._first_ngens(3)
+>>> H0(t0 - t1, t1 - t2, t0 - t2)
+Arrangement <t1 - t2 | t0 - t1 | t0 - t2>
+>>> H = OrderedHyperplaneArrangements(QQ, names=('t0', 't1', 't2',)); (t0, t1, t2,) = H._first_ngens(3)
+>>> H(t0 - t1, t1 - t2, t0 - t2)
+Arrangement <t0 - t1 | t1 - t2 | t0 - t2>
+
+Some methods are adapted, e.g., hyperplanes(), and some new ones are created, regarding hyperplane sections and fundamental groups:
+
+Python
+>>> from sage.all import *
+>>> H = HyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = H._first_ngens(2)
+>>> H1 = OrderedHyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = H1._first_ngens(2)
+>>> A1 = H1(x, y); A = H(A1)
+>>> A.hyperplanes()
+(Hyperplane 0*x + y + 0, Hyperplane x + 0*y + 0)
+>>> A1.hyperplanes()
+(Hyperplane x + 0*y + 0, Hyperplane 0*x + y + 0)
+
+We see the differences in union():
+
+Python
+>>> from sage.all import *
+>>> H = HyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = H._first_ngens(2)
+>>> H1 = OrderedHyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = H1._first_ngens(2)
+>>> A = H([Integer(1),Integer(2),Integer(3)], [Integer(0),Integer(1),Integer(1)], [Integer(0),Integer(1),-Integer(1)], [Integer(1),-Integer(1),Integer(0)], [Integer(1),Integer(1),Integer(0)])
+>>> B = H([Integer(1),Integer(1),Integer(1)], [Integer(1),-Integer(1),Integer(1)], [Integer(1),Integer(0),-Integer(1)])
+>>> C = A.union(B)
+>>> A1 = H1(A); B1 = H1(B); C1 = A1.union(B1)
+>>> [C1.hyperplanes().index(h) for h in C.hyperplanes()]
+[0, 5, 6, 1, 2, 3, 7, 4]
+
+Also in meth:\(~sage.geometry.hyperplane_arrangement.arrangement.HyperplaneArrangementElement.cone\):
+
+Python
+>>> from sage.all import *
+>>> a = hyperplane_arrangements.semiorder(Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = a._first_ngens(3)
+>>> H = OrderedHyperplaneArrangements(QQ, names=('x', 'y', 'z',)); (x, y, z,) = H._first_ngens(3)
+>>> a1 = H(a)
+>>> b = a.cone(); b1 = a1.cone()
+>>> [b1.hyperplanes().index(h) for h in b.hyperplanes()]
+[0, 2, 4, 6, 1, 3, 5]
+
+And in restriction():
+
+Python
+>>> from sage.all import *
+>>> A = hyperplane_arrangements.braid(Integer(4), names=('u', 'x', 'y', 'z',)); (u, x, y, z,) = A._first_ngens(4)
+>>> L = OrderedHyperplaneArrangements(QQ, names=('u', 'x', 'y', 'z',)); (u, x, y, z,) = L._first_ngens(4)
+>>> A1 = L(A)
+>>> H = A[Integer(0)]; H
+Hyperplane 0*u + 0*x + y - z + 0
+>>> A.restriction(H)
+Arrangement <x - z | u - x | u - z>
+>>> A1.restriction(H)
+Arrangement <x - z | u - x | u - z>
+>>> A1.restriction(H, repetitions=True)
+Arrangement of 5 hyperplanes of dimension 3 and rank 2
+
+AUTHORS:
+
+-
+Enrique Artal (2023-12): initial version
+
+This module adds some features to the unordered one for some properties which depend on the order.
+
+class sage.geometry.hyperplane_arrangement.ordered_arrangement.OrderedHyperplaneArrangementElement(parent, hyperplanes, check=True, backend=None)
+Bases: HyperplaneArrangementElement
+
+An ordered hyperplane arrangement.
+
+Warning
+
+You should never create OrderedHyperplaneArrangementElement instances directly, always use the parent.
+
+affine_fundamental_group()
+Return the fundamental group of the complement of an affine hyperplane arrangement in \(\CC^n\) whose equations have coefficients in a subfield of \(\QQbar\).
+
+OUTPUT: a finitely presented fundamental group
+
+Note
+
+This functionality requires the sirocco package to be installed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sirocco
+>>> A = OrderedHyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> L = [y + x, y + x - Integer(1)]
+>>> H = A(L)
+>>> H.affine_fundamental_group()
+Finitely presented group < x0, x1 |  >
+>>> L = [x, y, x + Integer(1), y + Integer(1), x - y]
+>>> A(L).affine_fundamental_group()
+Finitely presented group
+< x0, x1, x2, x3, x4 | x4*x0*x4^-1*x0^-1,
+                       x0*x2*x3*x2^-1*x0^-1*x3^-1,
+                       x1*x2*x4*x2^-1*x1^-1*x4^-1,
+                       x2*x3*x0*x2^-1*x0^-1*x3^-1,
+                       x2*x4*x1*x2^-1*x1^-1*x4^-1,
+                       x4*x1*x4^-1*x3^-1*x2^-1*x1^-1*x2*x3 >
+>>> H = A(x, y, x + y)
+>>> H.affine_fundamental_group()
+Finitely presented group
+< x0, x1, x2 | x0*x1*x2*x1^-1*x0^-1*x2^-1, x1*x2*x0*x1^-1*x0^-1*x2^-1 >
+>>> H.affine_fundamental_group()  # repeat to use the attribute
+Finitely presented group
+< x0, x1, x2 | x0*x1*x2*x1^-1*x0^-1*x2^-1, x1*x2*x0*x1^-1*x0^-1*x2^-1 >
+>>> T = QQ['t']; (t,) = T._first_ngens(1)
+>>> K = NumberField(t**Integer(3) + t + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> L = OrderedHyperplaneArrangements(K, names=('x', 'y',)); (x, y,) = L._first_ngens(2)
+>>> H = L(a*x + y -Integer(1), x + a*y + Integer(1), x - Integer(1), y - Integer(1))
+>>> H.affine_fundamental_group()
+Traceback (most recent call last):
+...
+TypeError: the base field is not in QQbar
+>>> L = OrderedHyperplaneArrangements(QQ, names=('t',)); (t,) = L._first_ngens(1)
+>>> L([t - j for j in range(Integer(4))]).affine_fundamental_group()
+Finitely presented group < x0, x1, x2, x3 |  >
+>>> L = OrderedHyperplaneArrangements(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> L(L.gens() + (x + y + z + Integer(1),)).affine_fundamental_group().sorted_presentation()
+Finitely presented group
+< x0, x1, x2, x3 | x3^-1*x2^-1*x3*x2, x3^-1*x1^-1*x3*x1,
+                   x3^-1*x0^-1*x3*x0, x2^-1*x1^-1*x2*x1,
+                   x2^-1*x0^-1*x2*x0, x1^-1*x0^-1*x1*x0 >
+>>> A = OrderedHyperplaneArrangements(QQ, names=())
+>>> H = A(); H
+Empty hyperplane arrangement of dimension 0
+>>> H.affine_fundamental_group()
+Finitely presented group <  |  >
+
+affine_meridians()
+Return the meridians of each hyperplane (including the one at infinity).
+
+OUTPUT: a dictionary
+
+Note
+
+This functionality requires the sirocco package to be installed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sirocco
+>>> A = OrderedHyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> L = [y + x, y + x - Integer(1)]
+>>> H = A(L)
+>>> g = H.affine_fundamental_group()
+>>> g
+Finitely presented group < x0, x1 |  >
+>>> H.affine_meridians()
+{0: [x0], 1: [x1], 2: [x1^-1*x0^-1]}
+>>> H1 = H.add_hyperplane(y - x)
+>>> H1.affine_meridians()
+{0: [x0], 1: [x1], 2: [x2], 3: [x2^-1*x1^-1*x0^-1]}
+
+hyperplane_section(proj=True)
+Compute a generic hyperplane section of self.
+
+INPUT:
+
+-
+proj – (default: True) if the ambient space is affine or projective
+
+OUTPUT:
+
+An arrangement \(\mathcal{A}\) obtained by intersecting with a generic hyperplane
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = OrderedHyperplaneArrangements(QQ, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> L(x, y - Integer(1), z).hyperplane_section()
+Traceback (most recent call last):
+...
+TypeError: the arrangement is not projective
+
+>>> A0 = hyperplane_arrangements.braid(Integer(4), names=('u', 'x', 'y', 'z',)); (u, x, y, z,) = A0._first_ngens(4); A0
+Arrangement of 6 hyperplanes of dimension 4 and rank 3
+>>> L = OrderedHyperplaneArrangements(QQ, names=('u', 'x', 'y', 'z',)); (u, x, y, z,) = L._first_ngens(4)
+>>> A = L(A0)
+>>> M = A.matroid()
+>>> A1 = A.hyperplane_section()
+>>> A1
+Arrangement of 6 hyperplanes of dimension 3 and rank 3
+>>> M1 = A1.matroid()
+>>> A2 = A1.hyperplane_section(); A2
+Arrangement of 6 hyperplanes of dimension 2 and rank 2
+>>> M2 = A2.matroid()
+>>> T1 = M1.truncation()
+>>> T1.is_isomorphic(M2)
+True
+>>> T1.isomorphism(M2)
+{0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
+
+>>> a0 = hyperplane_arrangements.semiorder(Integer(3)); a0
+Arrangement of 6 hyperplanes of dimension 3 and rank 2
+>>> L = OrderedHyperplaneArrangements(QQ, names=('t0', 't1', 't2',)); (t0, t1, t2,) = L._first_ngens(3)
+>>> a = L(a0)
+>>> ca = a.cone()
+>>> m = ca.matroid()
+>>> a1 = a.hyperplane_section(proj=False)
+>>> a1
+Arrangement of 6 hyperplanes of dimension 2 and rank 2
+>>> ca1 = a1.cone()
+>>> m1 = ca1.matroid()
+>>> m.isomorphism(m1)
+{0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6}
+>>> p0 = hyperplane_arrangements.Shi(Integer(4))
+>>> L = OrderedHyperplaneArrangements(QQ, names=('t0', 't1', 't2', 't3',)); (t0, t1, t2, t3,) = L._first_ngens(4)
+>>> p = L(p0)
+>>> a = p.hyperplane_section(proj=False); a
+Arrangement of 12 hyperplanes of dimension 3 and rank 3
+>>> ca = a.cone()
+>>> m = ca.matroid().truncation()
+>>> a1 = a.hyperplane_section(proj=False); a1
+Arrangement of 12 hyperplanes of dimension 2 and rank 2
+>>> ca1 = a1.cone()
+>>> m1 = ca1.matroid()
+>>> m1.is_isomorphism(m, {j: j for j in range(Integer(13))})
+True
+
+projective_fundamental_group()
+Return the fundamental group of the complement of a projective hyperplane arrangement.
+
+OUTPUT:
+
+The finitely presented group of the complement in the projective space whose equations have coefficients in a subfield of \(\QQbar\).
+
+Note
+
+This functionality requires the sirocco package to be installed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sirocco
+>>> A = OrderedHyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> H = A(x, y, x + y)
+>>> H.projective_fundamental_group()
+Finitely presented group < x0, x1 |  >
+
+>>> # needs sirocco sage.graphs
+>>> A3 = OrderedHyperplaneArrangements(QQ, names=('x', 'y', 'z',)); (x, y, z,) = A3._first_ngens(3)
+>>> H = A3(hyperplane_arrangements.braid(Integer(4)).essentialization())
+>>> G3 = H.projective_fundamental_group(); G3.sorted_presentation()
+Finitely presented group
+< x0, x1, x2, x3, x4 | x4^-1*x3^-1*x2^-1*x3*x4*x0*x2*x0^-1,
+                       x4^-1*x2^-1*x4*x2, x4^-1*x1^-1*x0^-1*x1*x4*x0,
+                       x4^-1*x1^-1*x0^-1*x4*x0*x1,
+                       x3^-1*x2^-1*x1^-1*x0^-1*x3*x0*x1*x2,
+                       x3^-1*x1^-1*x3*x1 >
+>>> G3.abelian_invariants()
+(0, 0, 0, 0, 0)
+>>> A4 = OrderedHyperplaneArrangements(QQ, names=('t1', 't2', 't3', 't4',)); (t1, t2, t3, t4,) = A4._first_ngens(4)
+>>> H = A4(hyperplane_arrangements.braid(Integer(4)))
+>>> G4 = H.projective_fundamental_group(); G4.sorted_presentation()  # long time (:issue:`39569`)
+Finitely presented group
+< x0, x1, x2, x3, x4 | x4^-1*x3^-1*x2^-1*x3*x4*x0*x2*x0^-1,
+                       x4^-1*x2^-1*x4*x2, x4^-1*x1^-1*x0^-1*x1*x4*x0,
+                       x4^-1*x1^-1*x0^-1*x4*x0*x1,
+                       x3^-1*x2^-1*x1^-1*x0^-1*x3*x0*x1*x2, x3^-1*x1^-1*x3*x1 >
+>>> G4.abelian_invariants()  # long time (:issue:`39569`)
+(0, 0, 0, 0, 0)
+
+>>> # needs sirocco
+>>> L = OrderedHyperplaneArrangements(QQ, names=('t0', 't1', 't2', 't3', 't4',)); (t0, t1, t2, t3, t4,) = L._first_ngens(5)
+>>> H = hyperplane_arrangements.coordinate(Integer(5))
+>>> H = L(H)
+>>> g = H.projective_fundamental_group()
+>>> g.is_abelian(), g.abelian_invariants()
+(True, (0, 0, 0, 0))
+>>> L(t0, t1, t2, t3, t4, t0 - Integer(1)).projective_fundamental_group()
+Traceback (most recent call last):
+...
+TypeError: the arrangement is not projective
+>>> T = QQ['t']; (t,) = T._first_ngens(1)
+>>> K = NumberField(t**Integer(3) + t + Integer(1), names=('a',)); (a,) = K._first_ngens(1)
+>>> L = OrderedHyperplaneArrangements(K, names=('x', 'y', 'z',)); (x, y, z,) = L._first_ngens(3)
+>>> H = L(a*x + y - z, x + a*y + z, x - z, y - z)
+>>> H.projective_fundamental_group()
+Traceback (most recent call last):
+...
+TypeError: the base field is not in QQbar
+>>> A = OrderedHyperplaneArrangements(QQ, names=('x',)); (x,) = A._first_ngens(1)
+>>> H = A(); H
+Empty hyperplane arrangement of dimension 1
+>>> H.projective_fundamental_group()
+Finitely presented group <  |  >
+
+projective_meridians()
+Return the meridian of each hyperplane.
+
+OUTPUT: a dictionary
+
+Note
+
+This functionality requires the sirocco package to be installed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sirocco
+>>> A = OrderedHyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> H = A(x, y, x + y)
+>>> H.projective_meridians()
+{0: x0, 1: x1, 2: [x1^-1*x0^-1]}
+
+>>> # needs sirocco sage.graphs
+>>> A3 = OrderedHyperplaneArrangements(QQ, names=('x', 'y', 'z',)); (x, y, z,) = A3._first_ngens(3)
+>>> H = A3(hyperplane_arrangements.braid(Integer(4)).essentialization())
+>>> H.projective_meridians()
+{0: [x2^-1*x0^-1*x4^-1*x3^-1*x1^-1],
+ 1: [x3], 2: [x4], 3: [x1], 4: [x2], 5: [x0]}
+>>> A4 = OrderedHyperplaneArrangements(QQ, names=('t1', 't2', 't3', 't4',)); (t1, t2, t3, t4,) = A4._first_ngens(4)
+>>> H = A4(hyperplane_arrangements.braid(Integer(4)))
+>>> H.projective_meridians()  # long time
+{0: [x2^-1*x0^-1*x4^-1*x3^-1*x1^-1], 1: [x3],
+ 2: [x4], 3: [x0], 4: [x2], 5: [x1]}
+
+>>> # needs sirocco
+>>> L = OrderedHyperplaneArrangements(QQ, names=('t0', 't1', 't2', 't3', 't4',)); (t0, t1, t2, t3, t4,) = L._first_ngens(5)
+>>> H = hyperplane_arrangements.coordinate(Integer(5))
+>>> H = L(H)
+>>> H.projective_meridians()
+{0: [x2], 1: [x3], 2: [x0], 3: [x3^-1*x2^-1*x1^-1*x0^-1], 4: [x1]}
+
+class sage.geometry.hyperplane_arrangement.ordered_arrangement.OrderedHyperplaneArrangements(base_ring, names=())
+Bases: HyperplaneArrangements
+
+Ordered Hyperplane arrangements.
+
+For more information on hyperplane arrangements, see sage.geometry.hyperplane_arrangement.arrangement.
+
+INPUT:
+
+-
+base_ring – ring; the base ring
+
+-
+names – tuple of strings; the variable names
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> H = HyperplaneArrangements(QQ, names=('x', 'y',)); (x, y,) = H._first_ngens(2)
+>>> x
+Hyperplane x + 0*y + 0
+>>> x + y
+Hyperplane x + y + 0
+>>> H(x, y, x-Integer(1), y-Integer(1))
+Arrangement <y - 1 | y | x - 1 | x>
+
+Element
+alias of OrderedHyperplaneArrangementElement

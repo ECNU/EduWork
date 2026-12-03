@@ -1,0 +1,44 @@
+Discrete dynamics
+
+- Cellular Automata
+- Plotting of Mandelbrot and Julia Sets
+- Discrete dynamical systems
+- Sandpiles
+See also
+
+-
+sage.combinat.e_one_star
+
+-
+sage.combinat.constellation
+
+Arithmetic Dynamical Systems
+
+- Generic dynamical systems on schemes
+- Dynamical systems on affine schemes
+- Dynamical systems on projective schemes
+- Dynamical systems for products of projective spaces
+- Wehler K3 Surfaces
+- Dynamical systems on Berkovich space over \(\CC_p\).
+- Dynamical semigroups
+See also
+
+-
+sage.schemes.affine.affine_morphism
+
+-
+sage.schemes.projective.projective_morphism
+
+-
+sage.schemes.product_projective.morphism
+
+Indices and Tables
+
+-
+Index
+
+-
+Module Index
+
+-
+Search Page

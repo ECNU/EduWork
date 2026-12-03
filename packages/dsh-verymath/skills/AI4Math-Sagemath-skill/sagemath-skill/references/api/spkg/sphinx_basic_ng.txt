@@ -1,0 +1,58 @@
+sphinx_basic_ng: Modern skeleton for Sphinx themes
+
+Description
+
+Modern skeleton for Sphinx themes
+
+License
+
+Upstream Contact
+
+https://pypi.org/project/sphinx-basic-ng/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+sphinx: Python documentation generator
+
+Version Information
+
+package-version.txt:
+
+1.0.0b2
+
+version_requirements.txt:
+
+sphinx-basic-ng
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-sphinx-basic-ng
+
+conda-forge
+$ conda install sphinx-basic-ng
+
+Debian/Ubuntu
+$ sudo apt-get install sphinx-basic-ng
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-sphinx-basic-ng
+
+FreeBSD
+$ sudo pkg install textproc/py-sphinx-basic-ng
+
+Gentoo Linux
+$ sudo emerge dev-python/sphinx-basic-ng
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

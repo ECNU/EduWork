@@ -1,0 +1,677 @@
+Differential Form Modules
+
+The set \(\Omega^p(U, \Phi)\) of \(p\)-forms along a differentiable manifold \(U\) with values on a differentiable manifold \(M\) via a differentiable map \(\Phi:\ U \rightarrow M\) (possibly \(U = M\) and \(\Phi = \mathrm{Id}_M\)) is a module over the algebra \(C^k(U)\) of differentiable scalar fields on \(U\). It is a free module if and only if \(M\) is parallelizable. Accordingly, two classes implement \(\Omega^p(U, \Phi)\):
+
+-
+DiffFormModule for differential forms with values on a generic (in practice, not parallelizable) differentiable manifold \(M\)
+
+-
+DiffFormFreeModule for differential forms with values on a parallelizable manifold \(M\) (the subclass VectorFieldDualFreeModule implements the special case of differential 1-forms on a parallelizable manifold \(M\))
+
+AUTHORS:
+
+-
+Eric Gourgoulhon (2015): initial version
+
+-
+Travis Scrimshaw (2016): review tweaks
+
+-
+Matthias Koeppe (2022): VectorFieldDualFreeModule
+
+REFERENCES:
+
+-
+[KN1963]
+
+-
+[Lee2013]
+
+class sage.manifolds.differentiable.diff_form_module.DiffFormFreeModule(vector_field_module, degree)
+Bases: ExtPowerDualFreeModule
+
+Free module of differential forms of a given degree \(p\) (\(p\)-forms) along a differentiable manifold \(U\) with values on a parallelizable manifold \(M\).
+
+Given a differentiable manifold \(U\) and a differentiable map \(\Phi:\; U \rightarrow M\) to a parallelizable manifold \(M\) of dimension \(n\), the set \(\Omega^p(U, \Phi)\) of \(p\)-forms along \(U\) with values on \(M\) is a free module of rank \(\binom{n}{p}\) over \(C^k(U)\), the commutative algebra of differentiable scalar fields on \(U\) (see DiffScalarFieldAlgebra). The standard case of \(p\)-forms on a differentiable manifold \(M\) corresponds to \(U = M\) and \(\Phi = \mathrm{Id}_M\). Other common cases are \(\Phi\) being an immersion and \(\Phi\) being a curve in \(M\) (\(U\) is then an open interval of \(\RR\)).
+
+Note
+
+This class implements \(\Omega^p(U, \Phi)\) in the case where \(M\) is parallelizable; \(\Omega^p(U, \Phi)\) is then a free module. If \(M\) is not parallelizable, the class DiffFormModule must be used instead.
+
+For the special case of 1-forms, use the class VectorFieldDualFreeModule.
+
+INPUT:
+
+-
+vector_field_module – free module \(\mathfrak{X}(U,\Phi)\) of vector fields along \(U\) associated with the map \(\Phi: U \rightarrow V\)
+
+-
+degree – positive integer; the degree \(p\) of the differential forms
+
+EXAMPLES:
+
+Free module of 2-forms on a parallelizable 3-dimensional manifold:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> X = M.chart(names=('x', 'y', 'z',)); (x, y, z,) = X._first_ngens(3)
+>>> XM = M.vector_field_module() ; XM
+Free module X(M) of vector fields on the 3-dimensional differentiable
+ manifold M
+>>> A = M.diff_form_module(Integer(2)) ; A
+Free module Omega^2(M) of 2-forms on the 3-dimensional differentiable
+ manifold M
+>>> latex(A)
+\Omega^{2}\left(M\right)
+
+A is nothing but the second exterior power of the dual of XM, i.e. we have \(\Omega^{2}(M) = \Lambda^2(\mathfrak{X}(M)^*)\) (see ExtPowerDualFreeModule):
+
+Python
+>>> from sage.all import *
+>>> A is XM.dual_exterior_power(Integer(2))
+True
+
+\(\Omega^{2}(M)\) is a module over the algebra \(C^k(M)\) of (differentiable) scalar fields on \(M\):
+
+Python
+>>> from sage.all import *
+>>> A.category()
+Category of finite dimensional modules over Algebra of differentiable
+ scalar fields on the 3-dimensional differentiable manifold M
+>>> CM = M.scalar_field_algebra() ; CM
+Algebra of differentiable scalar fields on the 3-dimensional
+ differentiable manifold M
+>>> A in Modules(CM)
+True
+>>> A.base_ring()
+Algebra of differentiable scalar fields on
+ the 3-dimensional differentiable manifold M
+>>> A.base_module()
+Free module X(M) of vector fields on
+ the 3-dimensional differentiable manifold M
+>>> A.base_module() is XM
+True
+>>> A.rank()
+3
+
+Elements can be constructed from \(A\). In particular, 0 yields the zero element of \(A\):
+
+Python
+>>> from sage.all import *
+>>> A(Integer(0))
+2-form zero on the 3-dimensional differentiable manifold M
+>>> A(Integer(0)) is A.zero()
+True
+
+while nonzero elements are constructed by providing their components in a given vector frame:
+
+Python
+>>> from sage.all import *
+>>> comp = [[Integer(0),Integer(3)*x,-z],[-Integer(3)*x,Integer(0),Integer(4)],[z,-Integer(4),Integer(0)]]
+>>> a = A(comp, frame=X.frame(), name='a') ; a
+2-form a on the 3-dimensional differentiable manifold M
+>>> a.display()
+a = 3*x dx∧dy - z dx∧dz + 4 dy∧dz
+
+An alternative is to construct the 2-form from an empty list of components and to set the nonzero nonredundant components afterwards:
+
+Python
+>>> from sage.all import *
+>>> a = A([], name='a')
+>>> a[Integer(0),Integer(1)] = Integer(3)*x  # component in the manifold's default frame
+>>> a[Integer(0),Integer(2)] = -z
+>>> a[Integer(1),Integer(2)] = Integer(4)
+>>> a.display()
+a = 3*x dx∧dy - z dx∧dz + 4 dy∧dz
+
+The module \(\Omega^1(M)\) is nothing but the dual of \(\mathfrak{X}(M)\) (the free module of vector fields on \(M\)):
+
+Python
+>>> from sage.all import *
+>>> L1 = M.diff_form_module(Integer(1)) ; L1
+Free module Omega^1(M) of 1-forms on the 3-dimensional differentiable
+ manifold M
+>>> L1 is XM.dual()
+True
+
+Since any tensor field of type \((0,1)\) is a 1-form, it is also equal to the set \(T^{(0,1)}(M)\) of such tensors to \(\Omega^1(M)\):
+
+Python
+>>> from sage.all import *
+>>> T01 = M.tensor_field_module((Integer(0),Integer(1))) ; T01
+Free module Omega^1(M) of 1-forms on the 3-dimensional differentiable manifold M
+>>> L1 is T01
+True
+
+For a degree \(p \geq 2\), the coercion holds only in the direction \(\Omega^p(M) \rightarrow T^{(0,p)}(M)\):
+
+Python
+>>> from sage.all import *
+>>> T02 = M.tensor_field_module((Integer(0),Integer(2))); T02
+Free module T^(0,2)(M) of type-(0,2) tensors fields on the
+ 3-dimensional differentiable manifold M
+>>> T02.has_coerce_map_from(A)
+True
+>>> A.has_coerce_map_from(T02)
+False
+
+The coercion map \(\Omega^2(M) \rightarrow T^{(0,2)}(M)\) in action:
+
+Python
+>>> from sage.all import *
+>>> T02 = M.tensor_field_module((Integer(0),Integer(2))) ; T02
+Free module T^(0,2)(M) of type-(0,2) tensors fields on the
+ 3-dimensional differentiable manifold M
+>>> ta = T02(a) ; ta
+Tensor field a of type (0,2) on the 3-dimensional differentiable
+ manifold M
+>>> ta.display()
+a = 3*x dx⊗dy - z dx⊗dz - 3*x dy⊗dx + 4 dy⊗dz + z dz⊗dx - 4 dz⊗dy
+>>> a.display()
+a = 3*x dx∧dy - z dx∧dz + 4 dy∧dz
+>>> ta.symmetries()  # the antisymmetry is preserved
+no symmetry;  antisymmetry: (0, 1)
+
+There is also coercion to subdomains, which is nothing but the restriction of the differential form to some subset of its domain:
+
+Python
+>>> from sage.all import *
+>>> U = M.open_subset('U', coord_def={X: x**Integer(2)+y**Integer(2)<Integer(1)})
+>>> B = U.diff_form_module(Integer(2)) ; B
+Free module Omega^2(U) of 2-forms on the Open subset U of the
+ 3-dimensional differentiable manifold M
+>>> B.has_coerce_map_from(A)
+True
+>>> a_U = B(a) ; a_U
+2-form a on the Open subset U of the 3-dimensional differentiable
+ manifold M
+>>> a_U.display()
+a = 3*x dx∧dy - z dx∧dz + 4 dy∧dz
+
+Element
+alias of DiffFormParal
+
+class sage.manifolds.differentiable.diff_form_module.DiffFormModule(vector_field_module, degree)
+Bases: UniqueRepresentation, Parent
+
+Module of differential forms of a given degree \(p\) (\(p\)-forms) along a differentiable manifold \(U\) with values on a differentiable manifold \(M\).
+
+Given a differentiable manifold \(U\) and a differentiable map \(\Phi: U \rightarrow M\) to a differentiable manifold \(M\), the set \(\Omega^p(U, \Phi)\) of \(p\)-forms along \(U\) with values on \(M\) is a module over \(C^k(U)\), the commutative algebra of differentiable scalar fields on \(U\) (see DiffScalarFieldAlgebra). The standard case of \(p\)-forms on a differentiable manifold \(M\) corresponds to \(U = M\) and \(\Phi = \mathrm{Id}_M\). Other common cases are \(\Phi\) being an immersion and \(\Phi\) being a curve in \(M\) (\(U\) is then an open interval of \(\RR\)).
+
+Note
+
+This class implements \(\Omega^p(U,\Phi)\) in the case where \(M\) is not assumed to be parallelizable; the module \(\Omega^p(U, \Phi)\) is then not necessarily free. If \(M\) is parallelizable, the class DiffFormFreeModule must be used instead.
+
+INPUT:
+
+-
+vector_field_module – module \(\mathfrak{X}(U, \Phi)\) of vector fields along \(U\) with values on \(M\) via the map \(\Phi: U \rightarrow M\)
+
+-
+degree – positive integer; the degree \(p\) of the differential forms
+
+EXAMPLES:
+
+Module of 2-forms on a non-parallelizable 2-dimensional manifold:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(2), 'M')
+>>> U = M.open_subset('U') ; V = M.open_subset('V')
+>>> M.declare_union(U,V)   # M is the union of U and V
+>>> c_xy = U.chart(names=('x', 'y',)); (x, y,) = c_xy._first_ngens(2); c_uv = V.chart(names=('u', 'v',)); (u, v,) = c_uv._first_ngens(2)
+>>> transf = c_xy.transition_map(c_uv, (x+y, x-y),
+...  intersection_name='W', restrictions1= x>Integer(0), restrictions2= u+v>Integer(0))
+>>> inv = transf.inverse()
+>>> W = U.intersection(V)
+>>> eU = c_xy.frame() ; eV = c_uv.frame()
+>>> XM = M.vector_field_module() ; XM
+Module X(M) of vector fields on the 2-dimensional differentiable
+ manifold M
+>>> A = M.diff_form_module(Integer(2)) ; A
+Module Omega^2(M) of 2-forms on the 2-dimensional differentiable
+ manifold M
+>>> latex(A)
+\Omega^{2}\left(M\right)
+
+A is nothing but the second exterior power of the dual of XM, i.e. we have \(\Omega^{2}(M) = \Lambda^2(\mathfrak{X}(M)^*)\):
+
+Python
+>>> from sage.all import *
+>>> A is XM.dual_exterior_power(Integer(2))
+True
+
+Modules of differential forms are unique:
+
+Python
+>>> from sage.all import *
+>>> A is M.diff_form_module(Integer(2))
+True
+
+\(\Omega^2(M)\) is a module over the algebra \(C^k(M)\) of (differentiable) scalar fields on \(M\):
+
+Python
+>>> from sage.all import *
+>>> A.category()
+Category of modules over Algebra of differentiable scalar fields on
+ the 2-dimensional differentiable manifold M
+>>> CM = M.scalar_field_algebra() ; CM
+Algebra of differentiable scalar fields on the 2-dimensional
+ differentiable manifold M
+>>> A in Modules(CM)
+True
+>>> A.base_ring() is CM
+True
+>>> A.base_module()
+Module X(M) of vector fields on the 2-dimensional differentiable
+ manifold M
+>>> A.base_module() is XM
+True
+
+Elements can be constructed from A(). In particular, 0 yields the zero element of A:
+
+Python
+>>> from sage.all import *
+>>> z = A(Integer(0)) ; z
+2-form zero on the 2-dimensional differentiable manifold M
+>>> z.display(eU)
+zero = 0
+>>> z.display(eV)
+zero = 0
+>>> z is A.zero()
+True
+
+while nonzero elements are constructed by providing their components in a given vector frame:
+
+Python
+>>> from sage.all import *
+>>> a = A([[Integer(0),Integer(3)*x],[-Integer(3)*x,Integer(0)]], frame=eU, name='a') ; a
+2-form a on the 2-dimensional differentiable manifold M
+>>> a.add_comp_by_continuation(eV, W, c_uv) # finishes initializ. of a
+>>> a.display(eU)
+a = 3*x dx∧dy
+>>> a.display(eV)
+a = (-3/4*u - 3/4*v) du∧dv
+
+An alternative is to construct the 2-form from an empty list of components and to set the nonzero nonredundant components afterwards:
+
+Python
+>>> from sage.all import *
+>>> a = A([], name='a')
+>>> a[eU,Integer(0),Integer(1)] = Integer(3)*x
+>>> a.add_comp_by_continuation(eV, W, c_uv)
+>>> a.display(eU)
+a = 3*x dx∧dy
+>>> a.display(eV)
+a = (-3/4*u - 3/4*v) du∧dv
+
+The module \(\Omega^1(M)\) is nothing but the dual of \(\mathfrak{X}(M)\) (the module of vector fields on \(M\)):
+
+Python
+>>> from sage.all import *
+>>> L1 = M.diff_form_module(Integer(1)) ; L1
+Module Omega^1(M) of 1-forms on the 2-dimensional differentiable
+ manifold M
+>>> L1 is XM.dual()
+True
+
+Since any tensor field of type \((0,1)\) is a 1-form, there is a coercion map from the set \(T^{(0,1)}(M)\) of such tensors to \(\Omega^1(M)\):
+
+Python
+>>> from sage.all import *
+>>> T01 = M.tensor_field_module((Integer(0),Integer(1))) ; T01
+Module T^(0,1)(M) of type-(0,1) tensors fields on the 2-dimensional
+ differentiable manifold M
+>>> L1.has_coerce_map_from(T01)
+True
+
+There is also a coercion map in the reverse direction:
+
+Python
+>>> from sage.all import *
+>>> T01.has_coerce_map_from(L1)
+True
+
+For a degree \(p \geq 2\), the coercion holds only in the direction \(\Omega^p(M)\rightarrow T^{(0,p)}(M)\):
+
+Python
+>>> from sage.all import *
+>>> T02 = M.tensor_field_module((Integer(0),Integer(2))) ; T02
+Module T^(0,2)(M) of type-(0,2) tensors fields on the 2-dimensional
+ differentiable manifold M
+>>> T02.has_coerce_map_from(A)
+True
+>>> A.has_coerce_map_from(T02)
+False
+
+The coercion map \(T^{(0,1)}(M) \rightarrow \Omega^1(M)\) in action:
+
+Python
+>>> from sage.all import *
+>>> b = T01([y,x], frame=eU, name='b') ; b
+Tensor field b of type (0,1) on the 2-dimensional differentiable
+ manifold M
+>>> b.add_comp_by_continuation(eV, W, c_uv)
+>>> b.display(eU)
+b = y dx + x dy
+>>> b.display(eV)
+b = 1/2*u du - 1/2*v dv
+>>> lb = L1(b) ; lb
+1-form b on the 2-dimensional differentiable manifold M
+>>> lb.display(eU)
+b = y dx + x dy
+>>> lb.display(eV)
+b = 1/2*u du - 1/2*v dv
+
+The coercion map \(\Omega^1(M) \rightarrow T^{(0,1)}(M)\) in action:
+
+Python
+>>> from sage.all import *
+>>> tlb = T01(lb) ; tlb
+Tensor field b of type (0,1) on the 2-dimensional differentiable
+ manifold M
+>>> tlb.display(eU)
+b = y dx + x dy
+>>> tlb.display(eV)
+b = 1/2*u du - 1/2*v dv
+>>> tlb == b
+True
+
+The coercion map \(\Omega^2(M) \rightarrow T^{(0,2)}(M)\) in action:
+
+Python
+>>> from sage.all import *
+>>> ta = T02(a) ; ta
+Tensor field a of type (0,2) on the 2-dimensional differentiable
+ manifold M
+>>> ta.display(eU)
+a = 3*x dx⊗dy - 3*x dy⊗dx
+>>> a.display(eU)
+a = 3*x dx∧dy
+>>> ta.display(eV)
+a = (-3/4*u - 3/4*v) du⊗dv + (3/4*u + 3/4*v) dv⊗du
+>>> a.display(eV)
+a = (-3/4*u - 3/4*v) du∧dv
+
+There is also coercion to subdomains, which is nothing but the restriction of the differential form to some subset of its domain:
+
+Python
+>>> from sage.all import *
+>>> L2U = U.diff_form_module(Integer(2)) ; L2U
+Free module Omega^2(U) of 2-forms on the Open subset U of the
+ 2-dimensional differentiable manifold M
+>>> L2U.has_coerce_map_from(A)
+True
+>>> a_U = L2U(a) ; a_U
+2-form a on the Open subset U of the 2-dimensional differentiable
+ manifold M
+>>> a_U.display(eU)
+a = 3*x dx∧dy
+
+Element
+alias of DiffForm
+
+base_module()
+Return the vector field module on which the differential form module self is constructed.
+
+OUTPUT:
+
+-
+a VectorFieldModule representing the module on which self is defined
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> A2 = M.diff_form_module(Integer(2)) ; A2
+Module Omega^2(M) of 2-forms on the 3-dimensional differentiable
+ manifold M
+>>> A2.base_module()
+Module X(M) of vector fields on the 3-dimensional differentiable
+ manifold M
+>>> A2.base_module() is M.vector_field_module()
+True
+>>> U = M.open_subset('U')
+>>> A2U = U.diff_form_module(Integer(2)) ; A2U
+Module Omega^2(U) of 2-forms on the Open subset U of the
+ 3-dimensional differentiable manifold M
+>>> A2U.base_module()
+Module X(U) of vector fields on the Open subset U of the
+ 3-dimensional differentiable manifold M
+
+degree()
+Return the degree of the differential forms in self.
+
+OUTPUT: integer \(p\) such that self is a set of \(p\)-forms
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> M.diff_form_module(Integer(1)).degree()
+1
+>>> M.diff_form_module(Integer(2)).degree()
+2
+>>> M.diff_form_module(Integer(3)).degree()
+3
+
+tensor(*others)
+alias of tensor_product().
+
+tensor_product(*others)
+Return the tensor product of self and others.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = FiniteRankFreeModule(QQ, Integer(2))
+>>> M.tensor_product(M)
+Free module of type-(2,0) tensors on the 2-dimensional vector space over the Rational Field
+>>> M.tensor_product(M.dual())
+Free module of type-(1,1) tensors on the 2-dimensional vector space over the Rational Field
+>>> M.dual().tensor_product(M, M.dual())
+Free module of type-(1,2) tensors on the 2-dimensional vector space over the Rational Field
+>>> M.tensor_product(M.tensor_module(Integer(1),Integer(2)))
+Free module of type-(2,2) tensors on the 2-dimensional vector space over the Rational Field
+>>> M.tensor_module(Integer(1),Integer(2)).tensor_product(M)
+Free module of type-(2,2) tensors on the 2-dimensional vector space over the Rational Field
+>>> M.tensor_module(Integer(1),Integer(1)).tensor_product(M.tensor_module(Integer(1),Integer(2)))
+Free module of type-(2,3) tensors on the 2-dimensional vector space over the Rational Field
+
+>>> Sym2M = M.tensor_module(Integer(2), Integer(0), sym=range(Integer(2))); Sym2M
+Free module of fully symmetric type-(2,0) tensors on the 2-dimensional vector space over the Rational Field
+>>> Sym01x23M = Sym2M.tensor_product(Sym2M); Sym01x23M
+Free module of type-(4,0) tensors on the 2-dimensional vector space over the Rational Field,
+ with symmetry on the index positions (0, 1), with symmetry on the index positions (2, 3)
+>>> Sym01x23M._index_maps
+((0, 1), (2, 3))
+
+>>> N = M.tensor_module(Integer(3), Integer(3), sym=[Integer(1), Integer(2)], antisym=[Integer(3), Integer(4)]); N
+Free module of type-(3,3) tensors on the 2-dimensional vector space over the Rational Field,
+ with symmetry on the index positions (1, 2),
+ with antisymmetry on the index positions (3, 4)
+>>> NxN = N.tensor_product(N); NxN
+Free module of type-(6,6) tensors on the 2-dimensional vector space over the Rational Field,
+ with symmetry on the index positions (1, 2), with symmetry on the index positions (4, 5),
+ with antisymmetry on the index positions (6, 7), with antisymmetry on the index positions (9, 10)
+>>> NxN._index_maps
+((0, 1, 2, 6, 7, 8), (3, 4, 5, 9, 10, 11))
+
+tensor_type()
+Return the tensor type of self if self is a module of 1-forms.
+
+In this case, the pair \((0, 1)\) is returned, indicating that the module is identified with the dual of the base module.
+
+For differential forms of other degrees, an exception is raised.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> M.diff_form_module(Integer(1)).tensor_type()
+(0, 1)
+>>> M.diff_form_module(Integer(2)).tensor_type()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+zero()
+Return the zero of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> A2 = M.diff_form_module(Integer(2))
+>>> A2.zero()
+2-form zero on the 3-dimensional differentiable manifold M
+
+class sage.manifolds.differentiable.diff_form_module.VectorFieldDualFreeModule(vector_field_module)
+Bases: DiffFormFreeModule
+
+Free module of differential 1-forms along a differentiable manifold \(U\) with values on a parallelizable manifold \(M\).
+
+Given a differentiable manifold \(U\) and a differentiable map \(\Phi:\; U \rightarrow M\) to a parallelizable manifold \(M\) of dimension \(n\), the set \(\Omega^1(U, \Phi)\) of 1-forms along \(U\) with values on \(M\) is a free module of rank \(n\) over \(C^k(U)\), the commutative algebra of differentiable scalar fields on \(U\) (see DiffScalarFieldAlgebra). The standard case of 1-forms on a differentiable manifold \(M\) corresponds to \(U = M\) and \(\Phi = \mathrm{Id}_M\). Other common cases are \(\Phi\) being an immersion and \(\Phi\) being a curve in \(M\) (\(U\) is then an open interval of \(\RR\)).
+
+Note
+
+This class implements \(\Omega^1(U, \Phi)\) in the case where \(M\) is parallelizable; \(\Omega^1(U, \Phi)\) is then a free module. If \(M\) is not parallelizable, the class DiffFormModule must be used instead.
+
+INPUT:
+
+-
+vector_field_module – free module \(\mathfrak{X}(U,\Phi)\) of vector fields along \(U\) associated with the map \(\Phi: U \rightarrow V\)
+
+EXAMPLES:
+
+Free module of 1-forms on a parallelizable 3-dimensional manifold:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> X = M.chart(names=('x', 'y', 'z',)); (x, y, z,) = X._first_ngens(3)
+>>> XM = M.vector_field_module() ; XM
+Free module X(M) of vector fields on the 3-dimensional differentiable
+ manifold M
+>>> A = M.diff_form_module(Integer(1)) ; A
+Free module Omega^1(M) of 1-forms on the 3-dimensional differentiable manifold M
+>>> latex(A)
+\Omega^{1}\left(M\right)
+
+A is nothing but the dual of XM (the free module of vector fields on \(M\)) and thus also equal to the 1st exterior power of the dual, i.e. we have \(\Omega^{1}(M) = \Lambda^1(\mathfrak{X}(M)^*) = \mathfrak{X}(M)^*\) (See ExtPowerDualFreeModule):
+
+Python
+>>> from sage.all import *
+>>> A is XM.dual_exterior_power(Integer(1))
+True
+
+\(\Omega^{1}(M)\) is a module over the algebra \(C^k(M)\) of (differentiable) scalar fields on \(M\):
+
+Python
+>>> from sage.all import *
+>>> A.category()
+Category of finite dimensional modules over Algebra of differentiable
+ scalar fields on the 3-dimensional differentiable manifold M
+>>> CM = M.scalar_field_algebra() ; CM
+Algebra of differentiable scalar fields on the 3-dimensional
+ differentiable manifold M
+>>> A in Modules(CM)
+True
+>>> A.base_ring()
+Algebra of differentiable scalar fields on
+ the 3-dimensional differentiable manifold M
+>>> A.base_module()
+Free module X(M) of vector fields on
+ the 3-dimensional differentiable manifold M
+>>> A.base_module() is XM
+True
+>>> A.rank()
+3
+
+Elements can be constructed from \(A\). In particular, 0 yields the zero element of \(A\):
+
+Python
+>>> from sage.all import *
+>>> A(Integer(0))
+1-form zero on the 3-dimensional differentiable manifold M
+>>> A(Integer(0)) is A.zero()
+True
+
+while nonzero elements are constructed by providing their components in a given vector frame:
+
+Python
+>>> from sage.all import *
+>>> comp = [Integer(3)*x,-z,Integer(4)]
+>>> a = A(comp, frame=X.frame(), name='a') ; a
+1-form a on the 3-dimensional differentiable manifold M
+>>> a.display()
+a = 3*x dx - z dy + 4 dz
+
+An alternative is to construct the 1-form from an empty list of components and to set the nonzero nonredundant components afterwards:
+
+Python
+>>> from sage.all import *
+>>> a = A([], name='a')
+>>> a[Integer(0)] = Integer(3)*x  # component in the manifold's default frame
+>>> a[Integer(1)] = -z
+>>> a[Integer(2)] = Integer(4)
+>>> a.display()
+a = 3*x dx - z dy + 4 dz
+
+Since any tensor field of type \((0,1)\) is a 1-form, there is a coercion map from the set \(T^{(0,1)}(M)\) of such tensors to \(\Omega^1(M)\):
+
+Python
+>>> from sage.all import *
+>>> T01 = M.tensor_field_module((Integer(0),Integer(1))) ; T01
+Free module Omega^1(M) of 1-forms on the 3-dimensional differentiable manifold M
+>>> A.has_coerce_map_from(T01)
+True
+
+There is also a coercion map in the reverse direction:
+
+Python
+>>> from sage.all import *
+>>> T01.has_coerce_map_from(A)
+True
+
+The coercion map \(T^{(0,1)}(M) \rightarrow \Omega^1(M)\) in action:
+
+Python
+>>> from sage.all import *
+>>> b = T01([-x,Integer(2),Integer(3)*y], name='b'); b
+1-form b on the 3-dimensional differentiable manifold M
+>>> b.display()
+b = -x dx + 2 dy + 3*y dz
+>>> lb = A(b) ; lb
+1-form b on the 3-dimensional differentiable manifold M
+>>> lb.display()
+b = -x dx + 2 dy + 3*y dz
+
+The coercion map \(\Omega^1(M) \rightarrow T^{(0,1)}(M)\) in action:
+
+Python
+>>> from sage.all import *
+>>> tlb = T01(lb); tlb
+1-form b on the 3-dimensional differentiable manifold M
+>>> tlb == b
+True
+
+tensor_type()
+Return the tensor type of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(3), 'M')
+>>> X = M.chart(names=('x', 'y', 'z',)); (x, y, z,) = X._first_ngens(3)
+>>> A = M.vector_field_module().dual(); A
+Free module Omega^1(M) of 1-forms on the 3-dimensional differentiable manifold M
+>>> A.tensor_type()
+(0, 1)

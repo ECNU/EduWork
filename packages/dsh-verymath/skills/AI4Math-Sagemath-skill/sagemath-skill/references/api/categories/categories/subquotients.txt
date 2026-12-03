@@ -1,0 +1,9 @@
+Subquotient Functorial Construction
+
+AUTHORS:
+
+-
+Nicolas M. Thiery (2010): initial revision
+
+class sage.categories.subquotients.SubquotientsCategory(category, *args)
+Bases: RegressiveCovariantConstructionCategory

@@ -1,0 +1,52 @@
+pari_galdata: PARI data package needed to compute Galois groups in degrees 8 through 11
+
+Description
+
+PARI package “galdata”: Needed by polgalois to compute Galois group in degrees 8 through 11.
+
+License
+
+GPL version 2+
+
+Upstream Contact
+
+http://pari.math.u-bordeaux.fr/
+
+Type
+
+standard
+
+Dependencies
+
+-
+pari_seadata_small: PARI data package needed by ellap for large primes (small version)
+
+Version Information
+
+package-version.txt:
+
+20080411.p0
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S pari-galdata
+
+conda-forge
+$ conda install pari-galdata
+
+Fedora/Redhat/CentOS
+$ sudo dnf install pari-galdata
+
+FreeBSD
+$ sudo pkg install pari_galdata
+
+openSUSE
+$ sudo zypper install pari-galdata
+
+Void Linux
+$ sudo xbps-install pari-galdata
+
+See https://repology.org/project/pari-galdata/versions
+
+If the system package is installed, ./configure will check if it can be used.

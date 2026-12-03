@@ -1,0 +1,380 @@
+Lazy lists
+
+A lazy list is an iterator that behaves like a list and possesses a cache mechanism. A lazy list is potentially infinite and speed performances of the cache is comparable with Python lists. One major difference with original Python list is that lazy list are immutable. The advantage is that slices share memory.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list
+>>> P = lazy_list(Primes())
+>>> P[Integer(100)]                                                                        # needs sage.libs.pari
+547
+>>> P[Integer(10):Integer(34)]                                                                      # needs sage.libs.pari
+lazy list [31, 37, 41, ...]
+>>> P[Integer(12):Integer(23)].list()                                                               # needs sage.libs.pari
+[41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83]
+
+>>> f = lazy_list((i**Integer(2) - Integer(3)*i for i in range(Integer(10))))
+>>> print(" ".join(str(i) for i in f))
+0 -2 -2 0 4 10 18 28 40 54
+>>> i1 = iter(f)
+>>> i2 = iter(f)
+>>> [next(i1), next(i1)]
+[0, -2]
+>>> [next(i2), next(i2)]
+[0, -2]
+>>> [next(i1), next(i2)]
+[-2, -2]
+
+It is possible to prepend a list to a lazy list:
+
+Python
+>>> from sage.all import *
+>>> from itertools import count
+>>> l = [Integer(3),Integer(7)] + lazy_list(i**Integer(2) for i in count())
+>>> l
+lazy list [3, 7, 0, ...]
+
+But, naturally, not the other way around:
+
+Python
+>>> from sage.all import *
+>>> lazy_list(i-Integer(1) for i in count()) + [Integer(3),Integer(2),Integer(5)]
+Traceback (most recent call last):
+...
+TypeError: can only add list to lazy_list
+
+You can easily create your own class inheriting from lazy_list_generic. You should call the lazy_list_generic constructor (optionally with some precomputed values for the cache) and implement the method _new_slice that returns a new chunk of data at each call. Here is an example of implementation of the Thue–Morse word that is obtained as the fixed point of the substitution \(0 \to 01\) and \(1 \to 10\):
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list_generic
+>>> class MyThueMorseWord(lazy_list_generic):
+...     def __init__(self):
+...         self.i = Integer(1)
+...         lazy_list_generic.__init__(self, cache=[Integer(0),Integer(1)])
+...     def _new_slice(self):
+...         letter = self.get(self.i)
+...         self.i += Integer(1)
+...         return [Integer(0),Integer(1)] if letter == Integer(0) else [Integer(1),Integer(0)]
+>>> w = MyThueMorseWord()
+>>> w
+lazy list [0, 1, 1, ...]
+>>> all(w[i] == ZZ(i).popcount()%Integer(2) for i in range(Integer(100)))
+True
+>>> w[:Integer(500)].list() == w[:Integer(1000):Integer(2)].list()
+True
+
+Alternatively, you can create the lazy list from an update function:
+
+Python
+>>> from sage.all import *
+>>> def thue_morse_update(values):
+...     n = len(values)
+...     if n == Integer(0):
+...         letter = Integer(0)
+...     else:
+...         assert n%Integer(2) == Integer(0)
+...         letter = values[n//Integer(2)]
+...     values.append(letter)
+...     values.append(Integer(1)-letter)
+>>> w2 = lazy_list(update_function=thue_morse_update)
+>>> w2
+lazy list [0, 1, 1, ...]
+>>> w2[:Integer(500)].list() == w[:Integer(500)].list()
+True
+
+You can also create user-defined classes (Python) and extension types (Cython) inheriting from lazy_list_generic. In that case you would better implement directly the method _update_cache_up_to. See the examples in this file with the classes lazy_list_from_iterator and lazy_list_from_function.
+
+Classes and Methods
+
+sage.misc.lazy_list.lazy_list(data=None, initial_values=None, start=None, stop=None, step=None, update_function=None)
+Return a lazy list.
+
+INPUT:
+
+-
+data – data to create a lazy list from. This can be
+
+-
+a (possibly infinite) iterable,
+
+-
+a function (that takes as input an integer n and return the n-th term of the list),
+
+-
+or a standard Python container list or tuple.
+
+-
+initial_values – the beginning of the sequence that will not be computed from the data provided
+
+-
+update_function – you can also construct a lazy list from a function that takes as input a list of precomputed values and updates it with some more values
+
+Note
+
+If you want finer tuning of the constructor you can directly instantiate the classes associated to lazy lists that are lazy_list_generic, lazy_list_from_iterator, lazy_list_from_function.
+
+EXAMPLES:
+
+The basic construction of lazy lists.
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list
+
+-
+Iterators:
+
+Python
+>>> from sage.all import *
+>>> from itertools import count
+>>> lazy_list(count())
+lazy list [0, 1, 2, ...]
+
+-
+Functions:
+
+Python
+>>> from sage.all import *
+>>> lazy_list(lambda n: (n**Integer(2))%Integer(17))
+lazy list [0, 1, 4, ...]
+
+-
+Plain lists:
+
+Python
+>>> from sage.all import *
+>>> lazy_list([Integer(1),Integer(5),Integer(7),Integer(2)])
+lazy list [1, 5, 7, ...]
+
+If a function is only defined for large values, you can provide the beginning of the sequence manually:
+
+Python
+>>> from sage.all import *
+>>> l = lazy_list(divisors, [None])
+>>> l
+lazy list [None, [1], [1, 2], ...]
+
+Lazy lists behave like lists except that they are immutable:
+
+Python
+>>> from sage.all import *
+>>> l[Integer(3)::Integer(5)]
+lazy list [[1, 3], [1, 2, 4, 8], [1, 13], ...]
+
+If your lazy list is finite, you can obtain the underlying list with the method \(.list()\):
+
+Python
+>>> from sage.all import *
+>>> l[Integer(30):Integer(50):Integer(5)].list()
+[[1, 2, 3, 5, 6, 10, 15, 30],
+ [1, 5, 7, 35],
+ [1, 2, 4, 5, 8, 10, 20, 40],
+ [1, 3, 5, 9, 15, 45]]
+
+sage.misc.lazy_list.lazy_list_formatter(L, name='lazy list', separator=',', more='...', opening_delimiter='[', closing_delimiter=']', preview=3)
+Return a string representation of L.
+
+INPUT:
+
+-
+L – an iterable object
+
+-
+name – (default: 'lazy list') a string appearing at first position (i.e., in front of the actual values) in the representation
+
+-
+opening_delimiter – (default: '[') a string heading the shown entries
+
+-
+closing_delimiter – (default: ']') a string trailing the shown entries
+
+-
+separator – (default: ',') a string appearing between two entries
+
+-
+more – (default: '...') a string indicating that not all entries of the list are shown
+
+-
+preview – (default: 3) an integer specifying the number of elements shown in the representation string
+
+OUTPUT: string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list_formatter
+>>> lazy_list_formatter(srange(Integer(3), Integer(1000), Integer(5)), name='list')
+'list [3, 8, 13, ...]'
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.pari
+>>> from sage.misc.lazy_list import lazy_list
+>>> L = lazy_list(Primes()); L
+lazy list [2, 3, 5, ...]
+>>> repr(L) == lazy_list_formatter(L)
+True
+>>> lazy_list_formatter(L, name='primes')
+'primes [2, 3, 5, ...]'
+>>> lazy_list_formatter(L, opening_delimiter='(', closing_delimiter=')')
+'lazy list (2, 3, 5, ...)'
+>>> lazy_list_formatter(L, opening_delimiter='', closing_delimiter='')
+'lazy list 2, 3, 5, ...'
+>>> lazy_list_formatter(L, separator='--')
+'lazy list [2--3--5--...]'
+>>> lazy_list_formatter(L, more='and more')
+'lazy list [2, 3, 5, and more]'
+>>> lazy_list_formatter(L, preview=Integer(10))
+'lazy list [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, ...]'
+>>> lazy_list_formatter(L, name='primes',
+...                     opening_delimiter='', closing_delimiter='',
+...                     separator=' ', more='->', preview=Integer(7))
+'primes 2 3 5 7 11 13 17 ->'
+
+class sage.misc.lazy_list.lazy_list_from_function
+Bases: lazy_list_generic
+
+INPUT:
+
+-
+function – a function that maps n to the element at position n (this function only needs to be defined for length larger than the length of the cache)
+
+-
+cache – an optional list to be used as the cache. Be careful that there is no copy
+
+-
+stop – an optional integer to specify the length of this lazy list (Otherwise it is considered infinite)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list_from_function
+>>> lazy_list_from_function(euler_phi)                                    # needs sage.libs.pari
+lazy list [0, 1, 1, ...]
+>>> lazy_list_from_function(divisors, [None])
+lazy list [None, [1], [1, 2], ...]
+
+class sage.misc.lazy_list.lazy_list_from_iterator
+Bases: lazy_list_generic
+
+Lazy list built from an iterator.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list
+>>> from itertools import count
+>>> m = lazy_list(count()); m
+lazy list [0, 1, 2, ...]
+
+>>> m2 = lazy_list(count())[Integer(8):Integer(20551):Integer(2)]
+>>> m2
+lazy list [8, 10, 12, ...]
+
+>>> x = iter(m)
+>>> [next(x), next(x), next(x)]
+[0, 1, 2]
+>>> y = iter(m)
+>>> [next(y), next(y), next(y)]
+[0, 1, 2]
+>>> [next(x), next(y)]
+[3, 3]
+>>> m2 = lazy_list(iter([Integer(0), Integer(1), Integer(4), Integer(9), Integer(16)]))
+>>> loads(dumps(m2))
+lazy list [0, 1, 4, ...]
+
+class sage.misc.lazy_list.lazy_list_from_update_function
+Bases: lazy_list_generic
+
+INPUT:
+
+-
+function – a function that updates a list of precomputed values The update function should take as input a list and make it longer (using either the methods append or extend). If after a call to the update function the list of values is shorter a RuntimeError will occur. If no value is added then the lazy list is considered finite.
+
+-
+cache – an optional list to be used as the cache. Be careful that there is no copy
+
+-
+stop – an optional integer to specify the length of this lazy list (otherwise it is considered infinite)
+
+class sage.misc.lazy_list.lazy_list_generic
+Bases: object
+
+A lazy list.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list
+>>> l = lazy_list(Primes())
+>>> l                                                                         # needs sage.libs.pari
+lazy list [2, 3, 5, ...]
+>>> l[Integer(200)]                                                                    # needs sage.libs.pari
+1229
+
+get(i)
+Return the element at position i.
+
+If the index is not an integer, then raise a TypeError. If the argument is negative then raise a ValueError. Finally, if the argument is beyond the size of that lazy list it raises a IndexError.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list
+>>> from itertools import chain, repeat
+>>> f = lazy_list(chain(iter([Integer(1),Integer(2),Integer(3)]), repeat('a')))
+>>> f.get(Integer(0))
+1
+>>> f.get(Integer(3))
+'a'
+>>> f.get(Integer(0))
+1
+>>> f.get(Integer(4))
+'a'
+
+>>> g = f[:Integer(10)]
+>>> g.get(Integer(5))
+'a'
+>>> g.get(Integer(10))
+Traceback (most recent call last):
+...
+IndexError: lazy list index out of range
+>>> g.get(Integer(1)/Integer(2))
+Traceback (most recent call last):
+...
+TypeError: unable to convert rational 1/2 to an integer
+
+list()
+Return the list made of the elements of self.
+
+Note
+
+If the iterator is sufficiently large, this will build a list of length PY_SSIZE_T_MAX which should be beyond the capacity of your RAM!
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_list import lazy_list
+>>> P = lazy_list(Primes())
+>>> P[Integer(2):Integer(143):Integer(5)].list()                                                     # needs sage.libs.pari
+[5, 19, 41, 61, 83, 107, 137, 163, 191, 223, 241, 271, 307, 337, 367,
+ 397, 431, 457, 487, 521, 563, 593, 617, 647, 677, 719, 751, 787, 823]
+>>> P = lazy_list(iter([Integer(1),Integer(2),Integer(3)]))
+>>> P.list()
+[1, 2, 3]
+>>> P[:Integer(100000)].list()
+[1, 2, 3]
+>>> P[Integer(1):Integer(7):Integer(2)].list()
+[2]
+
+sage.misc.lazy_list.slice_unpickle(master, start, stop, step)
+Unpickle helper.

@@ -1,0 +1,66 @@
+tornado: Python web framework and asynchronous networking library
+
+Description
+
+Python web framework and asynchronous networking library
+
+License
+
+Apache License
+
+Upstream Contact
+
+Home page: http://www.tornadoweb.org
+
+Dependencies
+
+Python
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+certifi: Python package for providing Mozilla’s CA Bundle
+
+Version Information
+
+package-version.txt:
+
+6.5.5
+
+version_requirements.txt:
+
+tornado >=6.0.4
+
+Equivalent System Packages
+
+conda-forge
+$ conda install tornado
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-tornado
+
+Gentoo Linux
+$ sudo emerge www-servers/tornado
+
+MacPorts
+$ sudo port install py-tornado
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-tornado
+
+Void Linux
+$ sudo xbps-install python3-tornado
+
+See https://repology.org/project/python:tornado/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

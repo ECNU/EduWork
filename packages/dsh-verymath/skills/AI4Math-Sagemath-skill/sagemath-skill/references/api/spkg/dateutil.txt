@@ -1,0 +1,75 @@
+dateutil: Extensions to the standard Python module datetime
+
+Description
+
+The dateutil module provides powerful extensions to the standard datetime module.
+
+License
+
+Simplified BSD License
+
+Upstream Contact
+
+Author: Gustavo Niemeyer <gustavo@niemeyer.net>
+
+Home page: http://labix.org/python-dateutil
+
+https://pypi.org/project/python-dateutil/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+six: Python 2 and 3 compatibility utilities
+
+Version Information
+
+package-version.txt:
+
+2.9.0.post0
+
+version_requirements.txt:
+
+python-dateutil >=2.8.1
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-dateutil
+
+conda-forge
+$ conda install python-dateutil
+
+Debian/Ubuntu
+$ sudo apt-get install python3-dateutil
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-dateutil
+
+FreeBSD
+$ sudo pkg install devel/py-dateutil
+
+Gentoo Linux
+$ sudo emerge dev-python/python-dateutil
+
+MacPorts
+$ sudo port install py-dateutil
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-python-dateutil
+
+Void Linux
+$ sudo xbps-install python3-dateutil
+
+See https://repology.org/project/python:python-dateutil/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

@@ -1,0 +1,61 @@
+sphinxcontrib_htmlhelp: Sphinx extension which outputs HTML help book
+
+Description
+
+Sphinx extension which outputs HTML help book
+
+License
+
+BSD
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+Version Information
+
+package-version.txt:
+
+2.1.0
+
+version_requirements.txt:
+
+sphinxcontrib_htmlhelp >=2.0.6
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-sphinxcontrib-htmlhelp
+
+conda-forge
+$ conda install sphinxcontrib-htmlhelp
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-sphinxcontrib-htmlhelp
+
+FreeBSD
+$ sudo pkg install textproc/py-sphinxcontrib-htmlhelp
+
+Gentoo Linux
+$ sudo emerge dev-python/sphinxcontrib-htmlhelp
+
+MacPorts
+$ sudo port install py-sphinxcontrib-htmlhelp
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-sphinxcontrib-htmlhelp
+
+Void Linux
+$ sudo xbps-install python3-sphinxcontrib-htmlhelp
+
+See https://repology.org/project/python:sphinxcontrib-htmlhelp/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

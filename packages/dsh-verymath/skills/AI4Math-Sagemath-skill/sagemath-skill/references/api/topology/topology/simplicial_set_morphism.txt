@@ -1,0 +1,801 @@
+Morphisms and homsets for simplicial sets
+
+Note
+
+Morphisms with infinite domain are not implemented in general: only constant maps and identity maps are currently implemented.
+
+AUTHORS:
+
+-
+John H. Palmieri (2016-07)
+
+This module implements morphisms and homsets of simplicial sets.
+
+class sage.topology.simplicial_set_morphism.SimplicialSetHomset(X:DomainElementT, Y:CodomainElementT, category:Category|None=None, base:Ring|None=None, check:bool=True)
+Bases: Homset
+
+A set of morphisms between simplicial sets.
+
+Once a homset has been constructed in Sage, typically via Hom(X,Y) or X.Hom(Y), one can use it to construct a morphism \(f\) by specifying a dictionary, the keys of which are the nondegenerate simplices in the domain, and the value corresponding to \(\sigma\) is the simplex \(f(\sigma)\) in the codomain.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.simplicial_set import AbstractSimplex, SimplicialSet
+>>> v = AbstractSimplex(Integer(0), name='v')
+>>> w = AbstractSimplex(Integer(0), name='w')
+>>> e = AbstractSimplex(Integer(1), name='e')
+>>> f = AbstractSimplex(Integer(1), name='f')
+>>> X = SimplicialSet({e: (v, w), f: (w, v)})
+>>> Y = SimplicialSet({e: (v, v)})
+
+Define the homset:
+
+Python
+>>> from sage.all import *
+>>> H = Hom(X, Y)
+
+Now define a morphism by specifying a dictionary:
+
+Python
+>>> from sage.all import *
+>>> H({v: v, w: v, e: e, f: e})
+Simplicial set morphism:
+  From: Simplicial set with 4 non-degenerate simplices
+  To:   Simplicial set with 2 non-degenerate simplices
+  Defn: [v, w, e, f] --> [v, v, e, e]
+
+an_element()
+Return an element of this homset: a constant map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> S2 = simplicial_sets.Sphere(Integer(2))
+>>> Hom(S2, S1).an_element()
+Simplicial set morphism:
+  From: S^2
+  To:   S^1
+  Defn: Constant map at v_0
+
+>>> K = simplicial_sets.Simplex(Integer(3))
+>>> L = simplicial_sets.Simplex(Integer(4))
+>>> d = {K.n_cells(Integer(3))[Integer(0)]: L.n_cells(Integer(0))[Integer(0)].apply_degeneracies(Integer(2), Integer(1), Integer(0))}
+>>> Hom(K,L)(d) == Hom(K,L).an_element()
+True
+
+constant_map(point=None)
+Return the constant map in this homset.
+
+INPUT:
+
+-
+point – (default: None) if specified, it must be a 0-simplex in the codomain, and it will be the target of the constant map
+
+If point is specified, it is the target of the constant map. Otherwise, if the codomain is pointed, the target is its base point. If the codomain is not pointed and point is not specified, raise an error.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S3 = simplicial_sets.Sphere(Integer(3))
+>>> T = simplicial_sets.Torus()
+>>> T.n_cells(Integer(0))[Integer(0)].rename('w')
+>>> Hom(S3,T).constant_map()
+Simplicial set morphism:
+  From: S^3
+  To:   Torus
+  Defn: Constant map at w
+
+>>> S0 = simplicial_sets.Sphere(Integer(0))
+>>> v, w = S0.n_cells(Integer(0))
+>>> Hom(S3, S0).constant_map(v)
+Simplicial set morphism:
+  From: S^3
+  To:   S^0
+  Defn: Constant map at v_0
+>>> Hom(S3, S0).constant_map(w)
+Simplicial set morphism:
+  From: S^3
+  To:   S^0
+  Defn: Constant map at w_0
+
+This constant map is not pointed, since it doesn’t send the base point of \(S^3\) to the base point of \(S^0\):
+
+Python
+>>> from sage.all import *
+>>> Hom(S3, S0).constant_map(w).is_pointed()
+False
+
+diagonal_morphism()
+Return the diagonal morphism in \(\operatorname{Hom}(S, S \times S)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RP2 = simplicial_sets.RealProjectiveSpace(Integer(2))                          # needs sage.groups
+>>> Hom(RP2, RP2.product(RP2)).diagonal_morphism()                        # needs sage.groups
+Simplicial set morphism:
+  From: RP^2
+  To:   RP^2 x RP^2
+  Defn: [1, f, f * f] --> [(1, 1), (f, f), (f * f, f * f)]
+
+identity()
+Return the identity morphism in \(\operatorname{Hom}(S, S)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> Hom(S1, S1).identity()
+Simplicial set endomorphism of S^1
+  Defn: Identity map
+>>> T = simplicial_sets.Torus()
+>>> Hom(S1, T).identity()
+Traceback (most recent call last):
+...
+TypeError: identity map is only defined for endomorphism sets
+
+class sage.topology.simplicial_set_morphism.SimplicialSetMorphism(data=None, domain=None, codomain=None, constant=None, identity=False, check=True)
+Bases: Morphism
+
+Return a morphism of simplicial sets.
+
+INPUT:
+
+-
+data – (optional) dictionary defining the map
+
+-
+domain – simplicial set
+
+-
+codomain – simplicial set
+
+-
+constant – (default: None) if not None, then this should be a vertex in the codomain, in which case return the constant map with this vertex as the target
+
+-
+identity – boolean (default: False); if True, return the identity morphism
+
+-
+check – boolean (default: True); if True, check that this is actually a morphism: it commutes with the face maps
+
+So to define a map, you must specify domain and codomain. If the map is constant, specify the target (a vertex in the codomain) as constant. If the map is the identity map, specify identity=True. Otherwise, pass a dictionary, data. The keys of the dictionary are the nondegenerate simplices of the domain, the corresponding values are simplices in the codomain.
+
+In fact, the keys in data do not need to include all of the nondegenerate simplices, only those which are not faces of other nondegenerate simplices: if \(\sigma\) is a face of \(\tau\), then the image of \(\sigma\) need not be specified.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.simplicial_set_morphism import SimplicialSetMorphism
+>>> K = simplicial_sets.Simplex(Integer(1))
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> v0 = K.n_cells(Integer(0))[Integer(0)]
+>>> v1 = K.n_cells(Integer(0))[Integer(1)]
+>>> e01 = K.n_cells(Integer(1))[Integer(0)]
+>>> w = S1.n_cells(Integer(0))[Integer(0)]
+>>> sigma = S1.n_cells(Integer(1))[Integer(0)]
+
+>>> f = {v0: w, v1: w, e01: sigma}
+>>> SimplicialSetMorphism(f, K, S1)
+Simplicial set morphism:
+  From: 1-simplex
+  To:   S^1
+  Defn: [(0,), (1,), (0, 1)] --> [v_0, v_0, sigma_1]
+
+The same map can be defined as follows:
+
+Python
+>>> from sage.all import *
+>>> H = Hom(K, S1)
+>>> H(f)
+Simplicial set morphism:
+  From: 1-simplex
+  To:   S^1
+  Defn: [(0,), (1,), (0, 1)] --> [v_0, v_0, sigma_1]
+
+Also, this map can be defined by specifying where the 1-simplex goes; the vertices then go where they have to, to satisfy the condition \(d_i \circ f = f \circ d_i\):
+
+Python
+>>> from sage.all import *
+>>> H = Hom(K, S1)
+>>> H({e01: sigma})
+Simplicial set morphism:
+  From: 1-simplex
+  To:   S^1
+  Defn: [(0,), (1,), (0, 1)] --> [v_0, v_0, sigma_1]
+
+A constant map:
+
+Python
+>>> from sage.all import *
+>>> g = {e01: w.apply_degeneracies(Integer(0))}
+>>> SimplicialSetMorphism(g, K, S1)
+Simplicial set morphism:
+  From: 1-simplex
+  To:   S^1
+  Defn: Constant map at v_0
+
+The same constant map:
+
+Python
+>>> from sage.all import *
+>>> SimplicialSetMorphism(domain=K, codomain=S1, constant=w)
+Simplicial set morphism:
+  From: 1-simplex
+  To:   S^1
+  Defn: Constant map at v_0
+
+An identity map:
+
+Python
+>>> from sage.all import *
+>>> SimplicialSetMorphism(domain=K, codomain=K, identity=True)
+Simplicial set endomorphism of 1-simplex
+  Defn: Identity map
+
+Defining a map by specifying it on only some of the simplices in the domain:
+
+Python
+>>> from sage.all import *
+>>> S5 = simplicial_sets.Sphere(Integer(5))
+>>> s = S5.n_cells(Integer(5))[Integer(0)]
+>>> one = S5.Hom(S5)({s: s})
+>>> one
+Simplicial set endomorphism of S^5
+  Defn: Identity map
+
+associated_chain_complex_morphism(base_ring=Integer Ring, augmented=False, cochain=False)
+Return the associated chain complex morphism of self.
+
+INPUT:
+
+-
+base_ring – default ZZ
+
+-
+augmented – boolean (default: False); if True, return the augmented complex
+
+-
+cochain – boolean (default: False); if True, return the cochain complex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> v0 = S1.n_cells(Integer(0))[Integer(0)]
+>>> e = S1.n_cells(Integer(1))[Integer(0)]
+>>> f = {v0: v0, e: v0.apply_degeneracies(Integer(0))} # constant map
+>>> g = Hom(S1, S1)(f)
+>>> g.associated_chain_complex_morphism().to_matrix()                     # needs sage.modules
+[1|0]
+[-+-]
+[0|0]
+
+coequalizer(other)
+Return the coequalizer of this map with other.
+
+INPUT:
+
+-
+other – a morphism with the same domain and codomain as this map
+
+If the two maps are \(f, g: X \to Y\), then the coequalizer \(P\) is constructed as the pushout
+
+X v Y --> Y
+  |       |
+  V       V
+  Y ----> P
+
+where the upper left corner is the coproduct of \(X\) and \(Y\) (the wedge if they are pointed, the disjoint union otherwise), and the two maps \(X \amalg Y \to Y\) are \(f \amalg 1\) and \(g \amalg 1\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = simplicial_sets.Simplex(Integer(2))
+>>> pt = L.n_cells(Integer(0))[Integer(0)]
+>>> e = L.n_cells(Integer(1))[Integer(0)]
+>>> K = L.subsimplicial_set([e])
+>>> f = K.inclusion_map()
+>>> v,w = K.n_cells(Integer(0))
+>>> g = Hom(K,L)({v:pt, w:pt, e:pt.apply_degeneracies(Integer(0))})
+>>> P = f.coequalizer(g); P
+Pushout of maps:
+  Simplicial set morphism:
+    From: Disjoint union: (Simplicial set with 3 non-degenerate simplices u 2-simplex)
+    To:   2-simplex
+    Defn: ...
+  Simplicial set morphism:
+    From: Disjoint union: (Simplicial set with 3 non-degenerate simplices u 2-simplex)
+    To:   2-simplex
+    Defn: ...
+
+coproduct(*others)
+Return the coproduct of this map with others.
+
+-
+others – morphisms of simplicial sets
+
+If the relevant maps are \(f_i: X_i \to Y_i\), this returns the natural map \(\amalg X_i \to \amalg Y_i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> f = Hom(S1,S1).identity()
+>>> f.coproduct(f).is_bijective()
+True
+>>> g = S1.constant_map(S1)
+>>> g.coproduct(g).is_bijective()
+False
+
+equalizer(other)
+Return the equalizer of this map with other.
+
+INPUT:
+
+-
+other – a morphism with the same domain and codomain as this map
+
+If the two maps are \(f, g: X \to Y\), then the equalizer \(P\) is constructed as the pullback
+
+P ----> X
+|       |
+V       V
+X --> X x Y
+
+where the two maps \(X \to X \times Y\) are \((1,f)\) and \((1,g)\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.topology.simplicial_set import AbstractSimplex, SimplicialSet
+>>> v = AbstractSimplex(Integer(0), name='v')
+>>> w = AbstractSimplex(Integer(0), name='w')
+>>> x = AbstractSimplex(Integer(0), name='x')
+>>> evw = AbstractSimplex(Integer(1), name='vw')
+>>> evx = AbstractSimplex(Integer(1), name='vx')
+>>> ewx = AbstractSimplex(Integer(1), name='wx')
+>>> X = SimplicialSet({evw: (w, v), evx: (x, v)})
+>>> Y = SimplicialSet({evw: (w, v), evx: (x, v), ewx: (x, w)})
+
+Here \(X\) is a wedge of two 1-simplices (a horn, that is), and \(Y\) is the boundary of a 2-simplex. The map \(f\) includes the two 1-simplices into \(Y\), while the map \(g\) maps both 1-simplices to the same edge in \(Y\).
+
+Python
+>>> from sage.all import *
+>>> f = Hom(X, Y)({v:v, w:w, x:x, evw:evw, evx:evx})
+>>> g = Hom(X, Y)({v:v, w:x, x:x, evw:evx, evx:evx})
+>>> P = f.equalizer(g)
+>>> P
+Pullback of maps:
+  Simplicial set morphism:
+    From: Simplicial set with 5 non-degenerate simplices
+    To:   Simplicial set with 5 non-degenerate simplices x Simplicial set with 6 non-degenerate simplices
+    Defn: [v, w, x, vw, vx] --> [(v, v), (w, w), (x, x), (vw, vw), (vx, vx)]
+  Simplicial set morphism:
+    From: Simplicial set with 5 non-degenerate simplices
+    To:   Simplicial set with 5 non-degenerate simplices x Simplicial set with 6 non-degenerate simplices
+    Defn: [v, w, x, vw, vx] --> [(v, v), (w, x), (x, x), (vw, vx), (vx, vx)]
+
+image()
+Return the image of this morphism as a subsimplicial set of the codomain.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> T = S1.product(S1)
+>>> K = T.factor(Integer(0), as_subset=True)
+>>> f = S1.Hom(T)({S1.n_cells(Integer(0))[Integer(0)]: K.n_cells(Integer(0))[Integer(0)],
+...                S1.n_cells(Integer(1))[Integer(0)]: K.n_cells(Integer(1))[Integer(0)]}); f
+Simplicial set morphism:
+  From: S^1
+  To:   S^1 x S^1
+  Defn: [v_0, sigma_1] --> [(v_0, v_0), (sigma_1, s_0 v_0)]
+>>> f.image()
+Simplicial set with 2 non-degenerate simplices
+>>> f.image().homology()                                                  # needs sage.modules
+{0: 0, 1: Z}
+
+>>> # needs sage.groups
+>>> G = groups.misc.MultiplicativeAbelian([Integer(2)])
+>>> B = simplicial_sets.ClassifyingSpace(G)
+>>> B.constant_map().image()
+Point
+>>> Hom(B,B).identity().image() == B
+True
+
+induced_homology_morphism(base_ring=None, cohomology=False)
+Return the map in (co)homology induced by this map.
+
+INPUT:
+
+-
+base_ring – must be a field (default: QQ)
+
+-
+cohomology – boolean (default: False); if True, the map induced in cohomology rather than homology
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> from sage.topology.simplicial_set import AbstractSimplex, SimplicialSet
+>>> v = AbstractSimplex(Integer(0), name='v')
+>>> w = AbstractSimplex(Integer(0), name='w')
+>>> e = AbstractSimplex(Integer(1), name='e')
+>>> f = AbstractSimplex(Integer(1), name='f')
+>>> X = SimplicialSet({e: (v, w), f: (w, v)})
+>>> Y = SimplicialSet({e: (v, v)})
+>>> H = Hom(X, Y)
+>>> f = H({v: v, w: v, e: e, f: e})
+>>> g = f.induced_homology_morphism()
+>>> g.to_matrix()
+[1|0]
+[-+-]
+[0|2]
+>>> g3 = f.induced_homology_morphism(base_ring=GF(Integer(3)), cohomology=True)
+>>> g3.to_matrix()
+[1|0]
+[-+-]
+[0|2]
+
+is_bijective()
+Return True if this map is bijective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RP5 = simplicial_sets.RealProjectiveSpace(Integer(5))                          # needs sage.groups
+>>> RP2 = RP5.n_skeleton(Integer(2))                                               # needs sage.groups
+>>> RP2.inclusion_map().is_bijective()                                    # needs sage.groups
+False
+
+>>> RP5_2 = RP5.quotient(RP2)                                             # needs sage.groups
+>>> RP5_2.quotient_map().is_bijective()                                   # needs sage.groups
+False
+
+>>> K = RP5_2.pullback(RP5_2.quotient_map(), RP5_2.base_point_map())      # needs sage.groups
+>>> f = K.universal_property(RP2.inclusion_map(), RP2.constant_map())     # needs sage.groups
+>>> f.is_bijective()                                                      # needs sage.groups
+True
+
+is_constant()
+Return True if this morphism is a constant map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = simplicial_sets.KleinBottle()
+>>> S4 = simplicial_sets.Sphere(Integer(4))
+>>> c = Hom(K, S4).constant_map()
+>>> c.is_constant()
+True
+>>> X = S4.n_skeleton(Integer(3)) # a point
+>>> X.inclusion_map().is_constant()
+True
+>>> eta = simplicial_sets.HopfMap()
+>>> eta.is_constant()
+False
+
+is_identity()
+Return True if this morphism is an identity map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = simplicial_sets.Simplex(Integer(1))
+>>> v0 = K.n_cells(Integer(0))[Integer(0)]
+>>> v1 = K.n_cells(Integer(0))[Integer(1)]
+>>> e01 = K.n_cells(Integer(1))[Integer(0)]
+>>> L = simplicial_sets.Simplex(Integer(2)).n_skeleton(Integer(1))
+>>> w0 = L.n_cells(Integer(0))[Integer(0)]
+>>> w1 = L.n_cells(Integer(0))[Integer(1)]
+>>> w2 = L.n_cells(Integer(0))[Integer(2)]
+>>> f01 = L.n_cells(Integer(1))[Integer(0)]
+>>> f02 = L.n_cells(Integer(1))[Integer(1)]
+>>> f12 = L.n_cells(Integer(1))[Integer(2)]
+
+>>> d = {v0:w0, v1:w1, e01:f01}
+>>> f = K.Hom(L)(d)
+>>> f.is_identity()
+False
+>>> d = {w0:v0, w1:v1, w2:v1, f01:e01, f02:e01, f12: v1.apply_degeneracies(Integer(0),)}
+>>> g = L.Hom(K)(d)
+>>> (g*f).is_identity()
+True
+>>> (f*g).is_identity()
+False
+>>> (f*g).induced_homology_morphism().to_matrix(Integer(1))                        # needs sage.modules
+[0]
+
+>>> RP5 = simplicial_sets.RealProjectiveSpace(Integer(5))                          # needs sage.groups
+>>> RP5.n_skeleton(Integer(2)).inclusion_map().is_identity()                       # needs sage.groups
+False
+>>> RP5.n_skeleton(Integer(5)).inclusion_map().is_identity()                       # needs sage.groups
+True
+
+>>> # needs sage.groups
+>>> G = groups.misc.MultiplicativeAbelian([Integer(2)])
+>>> B = simplicial_sets.ClassifyingSpace(G)
+>>> Hom(B,B).identity().is_identity()
+True
+>>> Hom(B,B).constant_map().is_identity()
+False
+
+is_injective()
+Return True if this map is injective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RP5 = simplicial_sets.RealProjectiveSpace(Integer(5))                          # needs sage.groups
+>>> RP2 = RP5.n_skeleton(Integer(2))                                               # needs sage.groups
+>>> RP2.inclusion_map().is_injective()                                    # needs sage.groups
+True
+
+>>> RP5_2 = RP5.quotient(RP2)                                             # needs sage.groups
+>>> RP5_2.quotient_map().is_injective()                                   # needs sage.groups
+False
+
+>>> K = RP5_2.pullback(RP5_2.quotient_map(), RP5_2.base_point_map())      # needs sage.groups
+>>> f = K.universal_property(RP2.inclusion_map(), RP2.constant_map())     # needs sage.groups
+>>> f.is_injective()                                                      # needs sage.groups
+True
+
+is_pointed()
+Return True if this is a pointed map.
+
+That is, return True if the domain and codomain are pointed and this morphism preserves the base point.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S0 = simplicial_sets.Sphere(Integer(0))
+>>> f = Hom(S0,S0).identity()
+>>> f.is_pointed()
+True
+>>> v = S0.n_cells(Integer(0))[Integer(0)]
+>>> w = S0.n_cells(Integer(0))[Integer(1)]
+>>> g = Hom(S0,S0)({v:v, w:v})
+>>> g.is_pointed()
+True
+>>> t = Hom(S0,S0)({v:w, w:v})
+>>> t.is_pointed()
+False
+
+is_surjective()
+Return True if this map is surjective.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> RP5 = simplicial_sets.RealProjectiveSpace(Integer(5))                          # needs sage.groups
+>>> RP2 = RP5.n_skeleton(Integer(2))                                               # needs sage.groups
+>>> RP2.inclusion_map().is_surjective()                                   # needs sage.groups
+False
+
+>>> RP5_2 = RP5.quotient(RP2)                                             # needs sage.groups
+>>> RP5_2.quotient_map().is_surjective()                                  # needs sage.groups
+True
+
+>>> K = RP5_2.pullback(RP5_2.quotient_map(), RP5_2.base_point_map())      # needs sage.groups
+>>> f = K.universal_property(RP2.inclusion_map(), RP2.constant_map())     # needs sage.groups
+>>> f.is_surjective()                                                     # needs sage.groups
+True
+
+mapping_cone()
+Return the mapping cone defined by this map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> v_0, sigma_1 = S1.nondegenerate_simplices()
+>>> K = simplicial_sets.Simplex(Integer(2)).n_skeleton(Integer(1))
+
+The mapping cone will be a little smaller if we use only pointed simplicial sets. \(S^1\) is already pointed, but not \(K\).
+
+Python
+>>> from sage.all import *
+>>> L = K.set_base_point(K.n_cells(Integer(0))[Integer(0)])
+>>> u,v,w = L.n_cells(Integer(0))
+>>> e,f,g = L.n_cells(Integer(1))
+>>> h = L.Hom(S1)({u:v_0, v:v_0, w:v_0, e:sigma_1,
+...                f:v_0.apply_degeneracies(Integer(0)), g:sigma_1})
+>>> h
+Simplicial set morphism:
+  From: Simplicial set with 6 non-degenerate simplices
+  To:   S^1
+  Defn: [(0,), (1,), (2,), (0, 1), (0, 2), (1, 2)]
+        --> [v_0, v_0, v_0, sigma_1, s_0 v_0, sigma_1]
+>>> h.induced_homology_morphism().to_matrix()                             # needs sage.modules
+[1|0]
+[-+-]
+[0|2]
+>>> X = h.mapping_cone()
+>>> X.homology() == simplicial_sets.RealProjectiveSpace(Integer(2)).homology()     # needs sage.groups sage.modules
+True
+
+n_skeleton(n, domain=None, codomain=None)
+Return the restriction of this morphism to the n-skeleta of the domain and codomain
+
+INPUT:
+
+-
+n – the dimension
+
+-
+domain – (optional) the domain. Specify this to explicitly specify the domain; otherwise, Sage will attempt to compute it. Specifying this can be useful if the domain is built as a pushout or pullback, so trying to compute it may lead to computing the \(n\)-skeleton of a map, causing an infinite recursion. (Users should not have to specify this, but it may be useful for developers.)
+
+-
+codomain – (optional) the codomain
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups
+>>> G = groups.misc.MultiplicativeAbelian([Integer(2)])
+>>> B = simplicial_sets.ClassifyingSpace(G)
+>>> one = Hom(B,B).identity()
+>>> one.n_skeleton(Integer(3))
+Simplicial set endomorphism of Simplicial set with 4 non-degenerate simplices
+  Defn: Identity map
+>>> c = Hom(B,B).constant_map()
+>>> c.n_skeleton(Integer(3))
+Simplicial set endomorphism of Simplicial set with 4 non-degenerate simplices
+  Defn: Constant map at 1
+
+>>> K = simplicial_sets.Simplex(Integer(2))
+>>> L = K.subsimplicial_set(K.n_cells(Integer(0))[:Integer(2)])
+>>> L.nondegenerate_simplices()
+[(0,), (1,)]
+>>> L.inclusion_map()
+Simplicial set morphism:
+  From: Simplicial set with 2 non-degenerate simplices
+  To:   2-simplex
+  Defn: [(0,), (1,)] --> [(0,), (1,)]
+>>> L.inclusion_map().n_skeleton(Integer(1))
+Simplicial set morphism:
+  From: Simplicial set with 2 non-degenerate simplices
+  To:   Simplicial set with 6 non-degenerate simplices
+  Defn: [(0,), (1,)] --> [(0,), (1,)]
+
+product(*others)
+Return the product of this map with others.
+
+-
+others – morphisms of simplicial sets
+
+If the relevant maps are \(f_i: X_i \to Y_i\), this returns the natural map \(\prod X_i \to \prod Y_i\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S1 = simplicial_sets.Sphere(Integer(1))
+>>> f = Hom(S1,S1).identity()
+>>> f.product(f).is_bijective()
+True
+>>> g = S1.constant_map(S1)
+>>> g.product(g).is_bijective()
+False
+
+pullback(*others)
+Return the pullback of this morphism along with others.
+
+INPUT:
+
+-
+others – morphisms of simplicial sets, the codomains of which must all equal that of self
+
+This returns the pullback as a simplicial set. See sage.topology.simplicial_set_constructions.PullbackOfSimplicialSets for more documentation and examples.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = simplicial_sets.Torus()
+>>> K = simplicial_sets.KleinBottle()
+>>> term_T = T.constant_map()
+>>> term_K = K.constant_map()
+>>> P = term_T.pullback(term_K); P  # the product as a pullback
+Pullback of maps:
+  Simplicial set morphism:
+    From: Torus
+    To:   Point
+    Defn: Constant map at *
+  Simplicial set morphism:
+    From: Klein bottle
+    To:   Point
+    Defn: Constant map at *
+
+pushout(*others)
+Return the pushout of this morphism along with others.
+
+INPUT:
+
+-
+others – morphisms of simplicial sets, the domains of which must all equal that of self
+
+This returns the pushout as a simplicial set. See sage.topology.simplicial_set_constructions.PushoutOfSimplicialSets for more documentation and examples.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = simplicial_sets.Torus()
+>>> K = simplicial_sets.KleinBottle()
+>>> init_T = T._map_from_empty_set()
+>>> init_K = K._map_from_empty_set()
+>>> D = init_T.pushout(init_K); D  # the disjoint union as a pushout
+Pushout of maps:
+  Simplicial set morphism:
+    From: Empty simplicial set
+    To:   Torus
+    Defn: [] --> []
+  Simplicial set morphism:
+    From: Empty simplicial set
+    To:   Klein bottle
+    Defn: [] --> []
+
+suspension(n=1)
+Return the \(n\)-th suspension of this morphism of simplicial sets.
+
+INPUT:
+
+-
+n – nonnegative integer (default: 1)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> eta = simplicial_sets.HopfMap()
+>>> mc_susp_eta = eta.suspension().mapping_cone()
+>>> susp_mc_eta = eta.mapping_cone().suspension()
+>>> mc_susp_eta.homology() == susp_mc_eta.homology()                      # needs sage.modules
+True
+
+This uses reduced suspensions if the original morphism is pointed, unreduced otherwise. So for example, if a constant map is not pointed, its suspension is not a constant map:
+
+Python
+>>> from sage.all import *
+>>> L = simplicial_sets.Simplex(Integer(1))
+>>> L.constant_map().is_pointed()
+False
+>>> f = L.constant_map().suspension()
+>>> f.is_constant()
+False
+
+>>> K = simplicial_sets.Sphere(Integer(3))
+>>> K.constant_map().is_pointed()
+True
+>>> g = K.constant_map().suspension()
+>>> g.is_constant()
+True
+
+>>> h = K.identity().suspension()
+>>> h.is_identity()
+True

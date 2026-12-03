@@ -77,12 +77,9 @@ export function createEmbeddedViews({ getWindow, openExternal, preload = fileURL
       if (['text/html', 'application/xhtml+xml'].includes(item.getMimeType())) { event.preventDefault(); external(item.getURL()); return }
       row.downloads.add(item); item.once('done', () => row.downloads.delete(item))
     })
-    // Strip embedded credentials on cross-origin subresource/download requests.
-    partition.webRequest.onBeforeSendHeaders((details, callback) => {
-      const headers = { ...details.requestHeaders }
-      try { if (new URL(details.url).origin !== descriptor.origin) for (const key of Object.keys(headers)) if (['cookie', 'authorization'].includes(key.toLowerCase()) || /csrf/iu.test(key)) delete headers[key] } catch {}
-      callback({ requestHeaders: headers })
-    })
+    // Page requests use Chromium's normal headers, cookies, CORS and redirect
+    // handling. This isolated session receives no native account credentials.
+    // Do not reinterpret the page's authentication schemes or upload signatures.
     void contents.loadURL(descriptor.entryURL).catch(() => enqueue(row, { type: 'host-error', code: 'load_failed' }))
     return { supported: true, handle: id }
   }

@@ -1,0 +1,46 @@
+sqlalchemy: A database abstraction library
+
+Description
+
+Database Abstraction Library
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/SQLAlchemy/
+
+Type
+
+optional
+
+Dependencies
+
+Version Information
+
+requirements.txt:
+
+sqlalchemy
+
+Equivalent System Packages
+
+conda-forge
+$ conda install sqlalchemy
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-sqlalchemy
+
+MacPorts
+$ sudo port install py-sqlalchemy
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-SQLAlchemy
+
+Void Linux
+$ sudo xbps-install python3-SQLAlchemy
+
+See https://repology.org/project/python:sqlalchemy/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

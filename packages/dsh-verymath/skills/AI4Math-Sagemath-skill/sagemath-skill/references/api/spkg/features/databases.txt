@@ -1,0 +1,124 @@
+Features for testing the presence of various databases
+
+class sage.features.databases.DatabaseCremona(*args, **kwds)
+Bases: StaticFile
+
+A Feature which describes the presence of John Cremona’s database of elliptic curves.
+
+INPUT:
+
+-
+name – either 'cremona' (the default) for the full large database or 'cremona_mini' for the small database
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseCremona
+>>> DatabaseCremona('cremona_mini', type='standard').is_present()
+FeatureTestResult('database_cremona_mini_ellcurve', True)
+>>> DatabaseCremona().is_present()                                    # optional - database_cremona_ellcurve
+FeatureTestResult('database_cremona_ellcurve', True)
+
+class sage.features.databases.DatabaseCubicHecke(*args, **kwds)
+Bases: PythonModule
+
+A Feature which describes the presence of the Cubic Hecke algebra database package.
+
+The home of this database is the web-page Cubic Hecke algebra on 4 strands of Ivan Marin.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseCubicHecke
+>>> DatabaseCubicHecke().is_present()  # optional - database_cubic_hecke
+FeatureTestResult('database_cubic_hecke', True)
+
+class sage.features.databases.DatabaseEllcurves(*args, **kwds)
+Bases: StaticFile
+
+A Feature which describes the presence of William Stein’s database of interesting curves.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseEllcurves
+>>> bool(DatabaseEllcurves().is_present())  # optional - database_ellcurves
+True
+
+class sage.features.databases.DatabaseGraphs(*args, **kwds)
+Bases: StaticFile
+
+A Feature which describes the presence of the graphs database.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseGraphs
+>>> bool(DatabaseGraphs().is_present())  # optional - database_graphs
+True
+
+class sage.features.databases.DatabaseJones(*args, **kwds)
+Bases: StaticFile
+
+A Feature which describes the presence of John Jones’s tables of number fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseJones
+>>> bool(DatabaseJones().is_present())  # optional - database_jones_numfield
+True
+
+class sage.features.databases.DatabaseKnotInfo(*args, **kwds)
+Bases: PythonModule
+
+A Feature which describes the presence of the package providing the KnotInfo and LinkInfo databases.
+
+The homes of these databases are the web-pages KnotInfo and LinkInfo.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseKnotInfo
+>>> DatabaseKnotInfo().is_present()  # optional - database_knotinfo
+FeatureTestResult('database_knotinfo', True)
+
+class sage.features.databases.DatabaseMatroids(*args, **kwds)
+Bases: PythonModule
+
+A Feature which describes the presence of Yoshitake Matsumoto’s Database of Matroids.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseMatroids
+>>> DatabaseMatroids().is_present()                                           # optional - matroid_database
+FeatureTestResult('matroid_database', True)
+
+REFERENCES:
+
+[Mat2012]
+
+class sage.features.databases.DatabaseReflexivePolytopes(*args, **kwds)
+Bases: StaticFile
+
+A Feature which describes the presence of the PALP databases of reflexive three-dimensional and four-dimensional lattice polytopes.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.features.databases import DatabaseReflexivePolytopes
+>>> bool(DatabaseReflexivePolytopes().is_present())                   # optional - polytopes_db
+True
+>>> bool(DatabaseReflexivePolytopes('polytopes_db_4d').is_present())  # optional - polytopes_db_4d
+True
+
+sage.features.databases.all_features()

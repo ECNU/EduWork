@@ -1,0 +1,377 @@
+Group of Tangent-Space Automorphism Fields
+
+Given a differentiable manifold \(U\) and a differentiable map \(\Phi: U \rightarrow M\) to a differentiable manifold \(M\) (possibly \(U = M\) and \(\Phi=\mathrm{Id}_M\)), the group of tangent-space automorphism fields associated with \(U\) and \(\Phi\) is the general linear group \(\mathrm{GL}(\mathfrak{X}(U,\Phi))\) of the module \(\mathfrak{X}(U,\Phi)\) of vector fields along \(U\) with values on \(M\supset \Phi(U)\) (see VectorFieldModule). Note that \(\mathfrak{X}(U, \Phi)\) is a module over \(C^k(U)\), the algebra of differentiable scalar fields on \(U\). Elements of \(\mathrm{GL}(\mathfrak{X}(U, \Phi))\) are fields along \(U\) of automorphisms of tangent spaces to \(M\).
+
+Two classes implement \(\mathrm{GL}(\mathfrak{X}(U, \Phi))\) depending whether \(M\) is parallelizable or not: AutomorphismFieldParalGroup and AutomorphismFieldGroup.
+
+AUTHORS:
+
+-
+Eric Gourgoulhon (2015): initial version
+
+-
+Travis Scrimshaw (2016): review tweaks
+
+-
+Michael Jung (2019): improve treatment of the identity element
+
+REFERENCES:
+
+-
+Chap. 15 of [God1968]
+
+class sage.manifolds.differentiable.automorphismfield_group.AutomorphismFieldGroup(vector_field_module)
+Bases: UniqueRepresentation, Parent
+
+General linear group of the module of vector fields along a differentiable manifold \(U\) with values on a differentiable manifold \(M\).
+
+Given a differentiable manifold \(U\) and a differentiable map \(\Phi: U \rightarrow M\) to a differentiable manifold \(M\) (possibly \(U = M\) and \(\Phi = \mathrm{Id}_M\)), the group of tangent-space automorphism fields associated with \(U\) and \(\Phi\) is the general linear group \(\mathrm{GL}(\mathfrak{X}(U,\Phi))\) of the module \(\mathfrak{X}(U,\Phi)\) of vector fields along \(U\) with values on \(M \supset \Phi(U)\) (see VectorFieldModule). Note that \(\mathfrak{X}(U,\Phi)\) is a module over \(C^k(U)\), the algebra of differentiable scalar fields on \(U\). Elements of \(\mathrm{GL}(\mathfrak{X}(U,\Phi))\) are fields along \(U\) of automorphisms of tangent spaces to \(M\).
+
+Note
+
+If \(M\) is parallelizable, then AutomorphismFieldParalGroup must be used instead.
+
+INPUT:
+
+-
+vector_field_module – VectorFieldModule; module \(\mathfrak{X}(U,\Phi)\) of vector fields along \(U\) with values on \(M\)
+
+EXAMPLES:
+
+Group of tangent-space automorphism fields of the 2-sphere:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(2), 'M') # the 2-dimensional sphere S^2
+>>> U = M.open_subset('U') # complement of the North pole
+>>> c_xy = U.chart(names=('x', 'y',)); (x, y,) = c_xy._first_ngens(2)# stereographic coordinates from the North pole
+>>> V = M.open_subset('V') # complement of the South pole
+>>> c_uv = V.chart(names=('u', 'v',)); (u, v,) = c_uv._first_ngens(2)# stereographic coordinates from the South pole
+>>> M.declare_union(U,V)   # S^2 is the union of U and V
+>>> xy_to_uv = c_xy.transition_map(c_uv, (x/(x**Integer(2)+y**Integer(2)), y/(x**Integer(2)+y**Integer(2))),
+...             intersection_name='W',
+...             restrictions1= x**Integer(2)+y**Integer(2)!=Integer(0), restrictions2= u**Integer(2)+v**Integer(2)!=Integer(0))
+>>> uv_to_xy = xy_to_uv.inverse()
+>>> G = M.automorphism_field_group() ; G
+General linear group of the Module X(M) of vector fields on the
+ 2-dimensional differentiable manifold M
+
+G is the general linear group of the vector field module \(\mathfrak{X}(M)\):
+
+Python
+>>> from sage.all import *
+>>> XM = M.vector_field_module() ; XM
+Module X(M) of vector fields on the 2-dimensional differentiable
+ manifold M
+>>> G is XM.general_linear_group()
+True
+
+G is a non-abelian group:
+
+Python
+>>> from sage.all import *
+>>> G.category()
+Category of groups
+>>> G in Groups()
+True
+>>> G in CommutativeAdditiveGroups()
+False
+
+The elements of G are tangent-space automorphisms:
+
+Python
+>>> from sage.all import *
+>>> a = G.an_element(); a
+Field of tangent-space automorphisms on the 2-dimensional
+ differentiable manifold M
+>>> a.parent() is G
+True
+>>> a.restrict(U).display()
+2 ∂/∂x⊗dx + 2 ∂/∂y⊗dy
+>>> a.restrict(V).display()
+2 ∂/∂u⊗du + 2 ∂/∂v⊗dv
+
+The identity element of the group G:
+
+Python
+>>> from sage.all import *
+>>> e = G.one() ; e
+Field of tangent-space identity maps on the 2-dimensional
+ differentiable manifold M
+>>> eU = U.default_frame() ; eU
+Coordinate frame (U, (∂/∂x,∂/∂y))
+>>> eV = V.default_frame() ; eV
+Coordinate frame (V, (∂/∂u,∂/∂v))
+>>> e.display(eU)
+Id = ∂/∂x⊗dx + ∂/∂y⊗dy
+>>> e.display(eV)
+Id = ∂/∂u⊗du + ∂/∂v⊗dv
+
+Element
+alias of AutomorphismField
+
+base_module()
+Return the vector-field module of which self is the general linear group.
+
+OUTPUT: VectorFieldModule
+
+EXAMPLES:
+
+Base module of the group of tangent-space automorphism fields of the 2-sphere:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(2), 'M') # the 2-dimensional sphere S^2
+>>> U = M.open_subset('U') # complement of the North pole
+>>> c_xy = U.chart(names=('x', 'y',)); (x, y,) = c_xy._first_ngens(2)# stereographic coordinates from the North pole
+>>> V = M.open_subset('V') # complement of the South pole
+>>> c_uv = V.chart(names=('u', 'v',)); (u, v,) = c_uv._first_ngens(2)# stereographic coordinates from the South pole
+>>> M.declare_union(U,V)   # S^2 is the union of U and V
+>>> xy_to_uv = c_xy.transition_map(c_uv, (x/(x**Integer(2)+y**Integer(2)), y/(x**Integer(2)+y**Integer(2))),
+...                                intersection_name='W', restrictions1= x**Integer(2)+y**Integer(2)!=Integer(0),
+...                                restrictions2= u**Integer(2)+v**Integer(2)!=Integer(0))
+>>> uv_to_xy = xy_to_uv.inverse()
+>>> G = M.automorphism_field_group()
+>>> G.base_module()
+Module X(M) of vector fields on the 2-dimensional differentiable
+ manifold M
+>>> G.base_module() is M.vector_field_module()
+True
+
+one()
+Return identity element of self.
+
+The group identity element is the field of tangent-space identity maps.
+
+OUTPUT:
+
+-
+AutomorphismField representing the identity element
+
+EXAMPLES:
+
+Identity element of the group of tangent-space automorphism fields of the 2-sphere:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(2), 'M') # the 2-dimensional sphere S^2
+>>> U = M.open_subset('U') # complement of the North pole
+>>> c_xy = U.chart(names=('x', 'y',)); (x, y,) = c_xy._first_ngens(2)# stereographic coordinates from the North pole
+>>> V = M.open_subset('V') # complement of the South pole
+>>> c_uv = V.chart(names=('u', 'v',)); (u, v,) = c_uv._first_ngens(2)# stereographic coordinates from the South pole
+>>> M.declare_union(U,V)   # S^2 is the union of U and V
+>>> xy_to_uv = c_xy.transition_map(c_uv, (x/(x**Integer(2)+y**Integer(2)), y/(x**Integer(2)+y**Integer(2))),
+...                                intersection_name='W', restrictions1= x**Integer(2)+y**Integer(2)!=Integer(0),
+...                                restrictions2= u**Integer(2)+v**Integer(2)!=Integer(0))
+>>> uv_to_xy = xy_to_uv.inverse()
+>>> G = M.automorphism_field_group()
+>>> G.one()
+Field of tangent-space identity maps on the 2-dimensional differentiable manifold M
+>>> G.one().restrict(U)[:]
+[1 0]
+[0 1]
+>>> G.one().restrict(V)[:]
+[1 0]
+[0 1]
+
+class sage.manifolds.differentiable.automorphismfield_group.AutomorphismFieldParalGroup(vector_field_module)
+Bases: FreeModuleLinearGroup
+
+General linear group of the module of vector fields along a differentiable manifold \(U\) with values on a parallelizable manifold \(M\).
+
+Given a differentiable manifold \(U\) and a differentiable map \(\Phi: U \rightarrow M\) to a parallelizable manifold \(M\) (possibly \(U = M\) and \(\Phi = \mathrm{Id}_M\)), the group of tangent-space automorphism fields associated with \(U\) and \(\Phi\) is the general linear group \(\mathrm{GL}(\mathfrak{X}(U, \Phi))\) of the module \(\mathfrak{X}(U, \Phi)\) of vector fields along \(U\) with values on \(M \supset \Phi(U)\) (see VectorFieldFreeModule). Note that \(\mathfrak{X}(U, \Phi)\) is a free module over \(C^k(U)\), the algebra of differentiable scalar fields on \(U\). Elements of \(\mathrm{GL}(\mathfrak{X}(U, \Phi))\) are fields along \(U\) of automorphisms of tangent spaces to \(M\).
+
+Note
+
+If \(M\) is not parallelizable, the class AutomorphismFieldGroup must be used instead.
+
+INPUT:
+
+-
+vector_field_module – VectorFieldFreeModule; free module \(\mathfrak{X}(U,\Phi)\) of vector fields along \(U\) with values on \(M\)
+
+EXAMPLES:
+
+Group of tangent-space automorphism fields of a 2-dimensional parallelizable manifold:
+
+Python
+>>> from sage.all import *
+>>> M = Manifold(Integer(2), 'M')
+>>> X = M.chart(names=('x', 'y',)); (x, y,) = X._first_ngens(2)
+>>> XM = M.vector_field_module() ; XM
+Free module X(M) of vector fields on the 2-dimensional differentiable
+ manifold M
+>>> G = M.automorphism_field_group(); G
+General linear group of the Free module X(M) of vector fields on the
+ 2-dimensional differentiable manifold M
+>>> latex(G)
+\mathrm{GL}\left( \mathfrak{X}\left(M\right) \right)
+
+G is nothing but the general linear group of the module \(\mathfrak{X}(M)\):
+
+Python
+>>> from sage.all import *
+>>> G is XM.general_linear_group()
+True
+
+G is a group:
+
+Python
+>>> from sage.all import *
+>>> G.category()
+Category of groups
+>>> G in Groups()
+True
+
+It is not an abelian group:
+
+Python
+>>> from sage.all import *
+>>> G in CommutativeAdditiveGroups()
+False
+
+The elements of G are tangent-space automorphisms:
+
+Python
+>>> from sage.all import *
+>>> G.Element
+<class 'sage.manifolds.differentiable.automorphismfield.AutomorphismFieldParal'>
+>>> a = G.an_element() ; a
+Field of tangent-space automorphisms on the 2-dimensional
+ differentiable manifold M
+>>> a.parent() is G
+True
+
+As automorphisms of \(\mathfrak{X}(M)\), the elements of G map a vector field to a vector field:
+
+Python
+>>> from sage.all import *
+>>> v = XM.an_element() ; v
+Vector field on the 2-dimensional differentiable manifold M
+>>> v.display()
+2 ∂/∂x + 2 ∂/∂y
+>>> a(v)
+Vector field on the 2-dimensional differentiable manifold M
+>>> a(v).display()
+2 ∂/∂x - 2 ∂/∂y
+
+Indeed the matrix of a with respect to the frame \((\partial_x, \partial_y)\) is:
+
+Python
+>>> from sage.all import *
+>>> a[X.frame(),:]
+[ 1  0]
+[ 0 -1]
+
+The elements of G can also be considered as tensor fields of type \((1,1)\):
+
+Python
+>>> from sage.all import *
+>>> a.tensor_type()
+(1, 1)
+>>> a.tensor_rank()
+2
+>>> a.domain()
+2-dimensional differentiable manifold M
+>>> a.display()
+∂/∂x⊗dx - ∂/∂y⊗dy
+
+The identity element of the group G is:
+
+Python
+>>> from sage.all import *
+>>> id = G.one() ; id
+Field of tangent-space identity maps on the 2-dimensional
+ differentiable manifold M
+>>> id*a == a
+True
+>>> a*id == a
+True
+>>> a*a**(-Integer(1)) == id
+True
+>>> a**(-Integer(1))*a == id
+True
+
+Construction of an element by providing its components with respect to the manifold’s default frame (frame associated to the coordinates \((x,y)\)):
+
+Python
+>>> from sage.all import *
+>>> b = G([[Integer(1)+x**Integer(2),Integer(0)], [Integer(0),Integer(1)+y**Integer(2)]]) ; b
+Field of tangent-space automorphisms on the 2-dimensional
+ differentiable manifold M
+>>> b.display()
+(x^2 + 1) ∂/∂x⊗dx + (y^2 + 1) ∂/∂y⊗dy
+>>> (~b).display()  # the inverse automorphism
+1/(x^2 + 1) ∂/∂x⊗dx + 1/(y^2 + 1) ∂/∂y⊗dy
+
+We check the group law on these elements:
+
+Python
+>>> from sage.all import *
+>>> (a*b)**(-Integer(1)) == b**(-Integer(1)) * a**(-Integer(1))
+True
+
+Invertible tensor fields of type \((1,1)\) can be converted to elements of G:
+
+Python
+>>> from sage.all import *
+>>> t = M.tensor_field(Integer(1), Integer(1), name='t')
+>>> t[:] = [[Integer(1)+exp(y), x*y], [Integer(0), Integer(1)+x**Integer(2)]]
+>>> t1 = G(t) ; t1
+Field of tangent-space automorphisms t on the 2-dimensional
+ differentiable manifold M
+>>> t1 in G
+True
+>>> t1.display()
+t = (e^y + 1) ∂/∂x⊗dx + x*y ∂/∂x⊗dy + (x^2 + 1) ∂/∂y⊗dy
+>>> t1**(-Integer(1))
+Field of tangent-space automorphisms t^(-1) on the 2-dimensional
+ differentiable manifold M
+>>> (t1**(-Integer(1))).display()
+t^(-1) = 1/(e^y + 1) ∂/∂x⊗dx - x*y/(x^2 + (x^2 + 1)*e^y + 1) ∂/∂x⊗dy
+ + 1/(x^2 + 1) ∂/∂y⊗dy
+
+Since any automorphism field can be considered as a tensor field of type-\((1,1)\) on M, there is a coercion map from G to the module \(T^{(1,1)}(M)\) of type-\((1,1)\) tensor fields:
+
+Python
+>>> from sage.all import *
+>>> T11 = M.tensor_field_module((Integer(1),Integer(1))) ; T11
+Free module T^(1,1)(M) of type-(1,1) tensors fields on the
+ 2-dimensional differentiable manifold M
+>>> T11.has_coerce_map_from(G)
+True
+
+An explicit call of this coercion map is:
+
+Python
+>>> from sage.all import *
+>>> tt = T11(t1) ; tt
+Tensor field t of type (1,1) on the 2-dimensional differentiable
+ manifold M
+>>> tt == t
+True
+
+An implicit call of the coercion map is performed to subtract an element of G from an element of \(T^{(1,1)}(M)\):
+
+Python
+>>> from sage.all import *
+>>> s = t - t1 ; s
+Tensor field t-t of type (1,1) on
+ the 2-dimensional differentiable manifold M
+>>> s.parent() is T11
+True
+>>> s.display()
+t-t = 0
+
+as well as for the reverse operation:
+
+Python
+>>> from sage.all import *
+>>> s = t1 - t ; s
+Tensor field t-t of type (1,1) on the 2-dimensional differentiable
+ manifold M
+>>> s.display()
+t-t = 0
+
+Element
+alias of AutomorphismFieldParal

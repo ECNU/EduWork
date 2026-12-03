@@ -26,7 +26,15 @@ test('AppImage packaging invokes the pinned tool and writes a checksum', async t
   await writeFile(join(candidate, 'resources/app/eduwork.desktop.json'), '{}'); await writeFile(join(candidate, 'resources/brand/icon-256.png'), 'png')
   await writeFile(join(candidate, 'release.json'), JSON.stringify({ version: '0.4.13-dev.20261117.1', productName: 'EduWork' }))
   const tool = join(root, 'fake-appimagetool.mjs'), runtime = join(root, 'runtime-x86_64')
-  await writeFile(tool, `#!/usr/bin/env node\nimport { writeFile } from 'node:fs/promises'; await writeFile(process.argv.at(-1), 'appimage')`); await chmod(tool, 0o755)
+  await writeFile(tool, `#!/usr/bin/env node
+import assert from 'node:assert/strict'
+import { readFile, writeFile } from 'node:fs/promises'
+const args = process.argv.slice(2)
+assert.equal(args[0], '--appimage-extract-and-run')
+assert.equal(args[1], '--runtime-file', 'Use appimagetool CLI to select the pinned runtime and prevent a network fallback')
+assert.equal(await readFile(args[2], 'utf8'), 'runtime')
+await writeFile(args.at(-1), 'appimage')
+`); await chmod(tool, 0o755)
   await writeFile(runtime, 'runtime')
   const result = await packageLinuxAppImage({ candidate, output: join(root, 'EduWork.AppImage'), appimagetool: tool, appimageRuntime: runtime })
   assert.equal(result.bytes, 8)

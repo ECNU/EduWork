@@ -1,0 +1,72 @@
+Noetherian rings
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.noetherian_rings import NoetherianRings
+>>> GF(Integer(4), "a") in NoetherianRings()                                       # needs sage.rings.finite_rings
+True
+>>> QQ in NoetherianRings()
+True
+>>> ZZ in NoetherianRings()
+True
+>>> IntegerModRing(Integer(4)) in NoetherianRings()
+True
+>>> IntegerModRing(Integer(5)) in NoetherianRings()
+True
+
+class sage.categories.noetherian_rings.NoetherianRings
+Bases: Category
+
+The category of Noetherian rings.
+
+A Noetherian ring is a commutative ring in which every ideal is finitely generated.
+
+See Wikipedia article Noetherian ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.noetherian_rings import NoetherianRings
+>>> C = NoetherianRings(); C
+Category of noetherian rings
+>>> sorted(C.super_categories(), key=str)
+[Category of commutative rings]
+
+class ElementMethods
+Bases: object
+
+class ParentMethods
+Bases: object
+
+is_noetherian(proof=True)
+Return True, since this in an object of the category of Noetherian rings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> ZZ.is_noetherian()
+True
+>>> QQ.is_noetherian()
+True
+>>> ZZ['x'].is_noetherian()
+True
+>>> R = PolynomialRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> R.is_noetherian()
+True
+
+>>> L = LazyLaurentSeriesRing(QQ, names=('z',)); (z,) = L._first_ngens(1)# needs sage.combinat
+>>> L.is_noetherian()                                            # needs sage.combinat
+True
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.noetherian_rings import NoetherianRings
+>>> NoetherianRings().super_categories()
+[Category of commutative rings]

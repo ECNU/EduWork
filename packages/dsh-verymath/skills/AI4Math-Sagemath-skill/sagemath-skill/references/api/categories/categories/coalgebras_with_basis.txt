@@ -1,0 +1,143 @@
+Coalgebras with basis
+
+class sage.categories.coalgebras_with_basis.CoalgebrasWithBasis(base_category)
+Bases: CategoryWithAxiom_over_base_ring
+
+The category of coalgebras with a distinguished basis.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> CoalgebrasWithBasis(ZZ)
+Category of coalgebras with basis over Integer Ring
+>>> sorted(CoalgebrasWithBasis(ZZ).super_categories(), key=str)
+[Category of coalgebras over Integer Ring,
+ Category of modules with basis over Integer Ring]
+
+class ElementMethods
+Bases: object
+
+coproduct_iterated(n=1)
+Apply n coproducts to self.
+
+Todo
+
+Remove dependency on modules_with_basis methods.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Psi = NonCommutativeSymmetricFunctions(QQ).Psi()                  # needs sage.combinat sage.modules
+>>> Psi[Integer(2),Integer(2)].coproduct_iterated(Integer(0))                                    # needs sage.combinat sage.modules
+Psi[2, 2]
+>>> Psi[Integer(2),Integer(2)].coproduct_iterated(Integer(2))                                    # needs sage.combinat sage.modules
+Psi[] # Psi[] # Psi[2, 2] + 2*Psi[] # Psi[2] # Psi[2]
+ + Psi[] # Psi[2, 2] # Psi[] + 2*Psi[2] # Psi[] # Psi[2]
+ + 2*Psi[2] # Psi[2] # Psi[] + Psi[2, 2] # Psi[] # Psi[]
+
+class Filtered(base_category)
+Bases: FilteredModulesCategory
+
+Category of filtered coalgebras.
+
+Graded
+alias of GradedCoalgebrasWithBasis
+
+class ParentMethods
+Bases: object
+
+coproduct()
+If coproduct_on_basis() is available, construct the coproduct morphism from self to self\(\otimes\)self by extending it by linearity. Otherwise, use coproduct_by_coercion(), if available.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups sage.modules
+>>> A = HopfAlgebrasWithBasis(QQ).example(); A
+An example of Hopf algebra with basis:
+ the group algebra of the Dihedral group of order 6
+  as a permutation group over Rational Field
+>>> a, b = A.algebra_generators()
+>>> a, A.coproduct(a)
+(B[(1,2,3)], B[(1,2,3)] # B[(1,2,3)])
+>>> b, A.coproduct(b)
+(B[(1,3)], B[(1,3)] # B[(1,3)])
+
+coproduct_on_basis(i)
+The coproduct of the algebra on the basis (optional).
+
+INPUT:
+
+-
+i – the indices of an element of the basis of self
+
+Returns the coproduct of the corresponding basis elements If implemented, the coproduct of the algebra is defined from it by linearity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = HopfAlgebrasWithBasis(QQ).example(); A                        # needs sage.groups sage.modules
+An example of Hopf algebra with basis:
+ the group algebra of the Dihedral group of order 6
+  as a permutation group over Rational Field
+>>> a, b = A._group.gens()                                          # needs sage.groups sage.modules
+>>> A.coproduct_on_basis(a)                                           # needs sage.groups sage.modules
+B[(1,2,3)] # B[(1,2,3)]
+
+counit()
+If counit_on_basis() is available, construct the counit morphism from self to self\(\otimes\)self by extending it by linearity
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups sage.modules
+>>> A = HopfAlgebrasWithBasis(QQ).example(); A
+An example of Hopf algebra with basis:
+ the group algebra of the Dihedral group of order 6
+  as a permutation group over Rational Field
+>>> a, b = A.algebra_generators()
+>>> a, A.counit(a)
+(B[(1,2,3)], 1)
+>>> b, A.counit(b)
+(B[(1,3)], 1)
+
+counit_on_basis(i)
+The counit of the algebra on the basis (optional).
+
+INPUT:
+
+-
+i – the indices of an element of the basis of self
+
+Returns the counit of the corresponding basis elements If implemented, the counit of the algebra is defined from it by linearity.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = HopfAlgebrasWithBasis(QQ).example(); A                        # needs sage.groups sage.modules
+An example of Hopf algebra with basis:
+ the group algebra of the Dihedral group of order 6
+  as a permutation group over Rational Field
+>>> a, b = A._group.gens()                                          # needs sage.groups sage.modules
+>>> A.counit_on_basis(a)                                              # needs sage.groups sage.modules
+1
+
+class Super(base_category)
+Bases: SuperModulesCategory
+
+extra_super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = Coalgebras(ZZ).WithBasis().Super()
+>>> sorted(C.super_categories(), key=str)  # indirect doctest
+[Category of graded coalgebras with basis over Integer Ring,
+ Category of super coalgebras over Integer Ring,
+ Category of super modules with basis over Integer Ring]

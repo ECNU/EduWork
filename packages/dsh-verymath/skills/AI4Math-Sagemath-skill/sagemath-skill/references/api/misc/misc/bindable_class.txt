@@ -1,0 +1,141 @@
+Bindable classes
+
+class sage.misc.bindable_class.BindableClass
+Bases: object
+
+Bindable classes.
+
+This class implements a binding behavior for nested classes that derive from it. Namely, if a nested class Outer.Inner derives from BindableClass, and if outer is an instance of Outer, then outer.Inner(...) is equivalent to Outer.Inner(outer,...).
+
+EXAMPLES:
+
+Let us consider the following class Outer with a nested class Inner:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.nested_class import NestedClassMetaclass
+>>> class Outer(metaclass=NestedClassMetaclass):
+...     class Inner:
+...         def __init__(self, *args):
+...             print(args)
+...     def f(self, *args):
+...         print("{} {}".format(self, args))
+...     @staticmethod
+...     def f_static(*args):
+...         print(args)
+
+>>> outer = Outer()
+
+By default, when Inner is a class nested in Outer, accessing outer.Inner returns the Inner class as is:
+
+Python
+>>> from sage.all import *
+>>> outer.Inner is Outer.Inner
+True
+
+In particular, outer is completely ignored in the following call:
+
+Python
+>>> from sage.all import *
+>>> x = outer.Inner(Integer(1),Integer(2),Integer(3))
+(1, 2, 3)
+
+This is similar to what happens with a static method:
+
+Python
+>>> from sage.all import *
+>>> outer.f_static(Integer(1),Integer(2),Integer(3))
+(1, 2, 3)
+
+In some cases, we would want instead Inner to receive outer as parameter, like in a usual method call:
+
+Python
+>>> from sage.all import *
+>>> outer.f(Integer(1),Integer(2),Integer(3))
+<__main__.Outer object at ...> (1, 2, 3)
+
+To this end, outer.f returns a bound method:
+
+Python
+>>> from sage.all import *
+>>> outer.f
+<bound method Outer.f of <__main__.Outer object at ...>>
+
+so that outer.f(1,2,3) is equivalent to:
+
+Python
+>>> from sage.all import *
+>>> Outer.f(outer, Integer(1),Integer(2),Integer(3))
+<__main__.Outer object at ...> (1, 2, 3)
+
+BindableClass gives this binding behavior to all its subclasses:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.bindable_class import BindableClass
+>>> class Outer(metaclass=NestedClassMetaclass):
+...     class Inner(BindableClass):
+...         " some documentation "
+...         def __init__(self, outer, *args):
+...             print("{} {}".format(outer, args))
+
+Calling Outer.Inner returns the (unbound) class as usual:
+
+Python
+>>> from sage.all import *
+>>> Outer.Inner
+<class '__main__.Outer.Inner'>
+
+However, outer.Inner(1,2,3) is equivalent to Outer.Inner(outer,1,2,3):
+
+Python
+>>> from sage.all import *
+>>> outer = Outer()
+>>> x = outer.Inner(Integer(1),Integer(2),Integer(3))
+<__main__.Outer object at ...> (1, 2, 3)
+
+To achieve this, outer.Inner returns (some sort of) bound class:
+
+Python
+>>> from sage.all import *
+>>> outer.Inner
+<bound class '__main__.Outer.Inner' of <__main__.Outer object at ...>>
+
+Note
+
+This is not actually a class, but an instance of functools.partial:
+
+Python
+>>> from sage.all import *
+>>> type(outer.Inner).mro()
+[<class 'sage.misc.bindable_class.BoundClass'>,
+ <... 'functools.partial'>,
+ <... 'object'>]
+
+Still, documentation works as usual:
+
+Python
+>>> from sage.all import *
+>>> outer.Inner.__doc__
+'...some documentation '
+
+class sage.misc.bindable_class.BoundClass(*args)
+Bases: partial
+
+class sage.misc.bindable_class.Inner2
+Bases: BindableClass
+
+Some documentation for Inner2
+
+class sage.misc.bindable_class.Outer
+Bases: object
+
+A class with a bindable nested class, for testing purposes
+
+class Inner
+Bases: BindableClass
+
+Some documentation for Outer.Inner
+
+Inner2
+alias of Inner2

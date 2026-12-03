@@ -1,0 +1,39 @@
+Integer factorization using FLINT
+
+AUTHORS:
+
+-
+Michael Orlitzky (2023)
+
+sage.rings.factorint_flint.factor_using_flint(n, bits=0)
+Factor the nonzero integer n using FLINT.
+
+This function returns a list of (factor, exponent) pairs. The factors will be of type Integer, and the exponents will be of type int.
+
+INPUT:
+
+-
+n – a nonzero sage Integer; the number to factor
+
+-
+bits – if nonzero, passed to fmpz_factor_smooth
+
+OUTPUT:
+
+A list of (Integer,int) pairs representing the factors and their exponents.
+
+EXAMPLES:
+
+The factorization of unity is empty:
+
+Python
+>>> from sage.all import *
+>>> factor_using_flint(ZZ.one())
+[]
+
+While zero has a single factor, of… zero:
+
+Python
+>>> from sage.all import *
+>>> factor_using_flint(ZZ.zero())
+[(0, 1)]

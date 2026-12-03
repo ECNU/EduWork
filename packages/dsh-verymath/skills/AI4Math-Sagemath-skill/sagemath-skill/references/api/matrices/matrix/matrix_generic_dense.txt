@@ -1,0 +1,39 @@
+Dense Matrices over a general ring
+
+class sage.matrix.matrix_generic_dense.Matrix_generic_dense
+Bases: Matrix_dense
+
+The Matrix_generic_dense class derives from Matrix, and defines functionality for dense matrices over any base ring. Matrices are represented by a list of elements in the base ring, and element access operations are implemented in this class.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(Integers(Integer(25))['x'], Integer(2))
+>>> type(A)
+<class 'sage.matrix.matrix_generic_dense.Matrix_generic_dense'>
+>>> TestSuite(A).run(skip='_test_minpoly')
+
+Test comparisons:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(Integers(Integer(25))['x'], Integer(2))
+>>> A == A
+True
+>>> A < A + Integer(1) or A[Integer(0), Integer(0)].coefficients()[Integer(0)] == Integer(24)
+True
+>>> A+Integer(1) < A and A[Integer(0), Integer(0)].coefficients()[Integer(0)] != Integer(24)
+False
+
+Test hashing:
+
+Python
+>>> from sage.all import *
+>>> A = random_matrix(Integers(Integer(25))['x'], Integer(2))
+>>> hash(A)
+Traceback (most recent call last):
+...
+TypeError: mutable matrices are unhashable
+>>> A.set_immutable()
+>>> H = hash(A)

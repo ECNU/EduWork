@@ -66,11 +66,13 @@ Linux x64 AppImage 原型使用相同的锁定源码和 Electron shell，产物�
 node scripts/ci-eduwork-linux-release.mjs \
   --core-root . --edition-root . \
   --distribution-config config/distributions/generic.json \
-  --version 0.4.13-dev.20261117.1 --development \
-  --no-verify-snapshot --output ../eduwork-linux-dev
+  --version 0.4.15-dev.20261203.1 --development \
+  --output ./dist/eduwork-linux-dev
 ```
 
 AppImage 运行目录只读，用户数据写入 `~/.config/eduwork-electron`；Ubuntu 23.10 及更新版本限制用户命名空间时，启动器会自动加入 `--no-sandbox`。
+
+Linux 入口会先检查构建 Node 版本是否符合运行时清单。已有 DSH 源码检出时，可通过 `--upstream-source <目录>` 复用；流水线会核对锁定提交，并在新构建目录克隆源码。`--cache-root <目录>` 可复用经过哈希校验的下载缓存。更换产品源码后须使用新的输出目录，不手工修改构建断点中的源码身份或成功记录。
 
 macOS 开发包安装为 `EduWork Alpha.app`（机构版为 `EduWork-ECNU Alpha.app`），与归档中的应用名称一致，已有安装不会被覆盖。开发时可使用 `--no-verify-snapshot` 构建未提交工作树；该选项仅跳过冻结 receipt 的一致性校验，源码与私有配置审计仍会执行，回执记录快照校验未执行。正式候选要求已校验的源码快照。
 

@@ -1,0 +1,38 @@
+msolve: Multivariate polynomial system solver
+
+Description
+
+Open source C library implementing computer algebra algorithms for solving polynomial systems (with rational coefficients or coefficients in a prime field).
+
+License
+
+GPL v2+
+
+Upstream Contact
+
+https://github.com/algebraic-solving/msolve
+
+Type
+
+optional
+
+Dependencies
+
+-
+$(MP_LIBRARY)
+
+-
+flint: Fast Library for Number Theory
+
+-
+mpfr: Multiple-precision floating-point computations with correct rounding
+
+Version Information
+
+package-version.txt:
+
+0.8.0
+
+Equivalent System Packages
+
+(none known)

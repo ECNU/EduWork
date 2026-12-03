@@ -1,0 +1,656 @@
+The Real Line and Open Intervals
+
+The class OpenInterval implement open intervals as 1-dimensional differentiable manifolds over \(\RR\). The derived class RealLine is devoted to \(\RR\) itself, as the open interval \((-\infty, +\infty)\).
+
+AUTHORS:
+
+-
+Eric Gourgoulhon (2015): initial version
+
+-
+Travis Scrimshaw (2016): review tweaks
+
+REFERENCES:
+
+-
+[Lee2013]
+
+class sage.manifolds.differentiable.examples.real_line.OpenInterval(lower, upper, ambient_interval=None, name=None, latex_name=None, coordinate=None, names=None, start_index=0)
+Bases: DifferentiableManifold
+
+Open interval as a 1-dimensional differentiable manifold over \(\RR\).
+
+INPUT:
+
+-
+lower – lower bound of the interval (possibly -Infinity)
+
+-
+upper – upper bound of the interval (possibly +Infinity)
+
+-
+ambient_interval – (default: None) another open interval, to which the constructed interval is a subset of
+
+-
+name – (default: None) string; name (symbol) given to the interval; if None, the name is constructed from lower and upper
+
+-
+latex_name – (default: None) string; LaTeX symbol to denote the interval; if None, the LaTeX symbol is constructed from lower and upper if name is None, otherwise, it is set to name
+
+-
+coordinate – (default: None) string defining the symbol of the canonical coordinate set on the interval; if none is provided and names is None, the symbol ‘t’ is used
+
+-
+names – (default: None) used only when coordinate is None: it must be a single-element tuple containing the canonical coordinate symbol (this is guaranteed if the shortcut <names> is used, see examples below)
+
+-
+start_index – (default: 0) unique value of the index for vectors and forms on the interval manifold
+
+EXAMPLES:
+
+The interval \((0,\pi)\):
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(0), pi); I
+Real interval (0, pi)
+>>> latex(I)
+\left(0, \pi\right)
+
+I is a 1-dimensional smooth manifold over \(\RR\):
+
+Python
+>>> from sage.all import *
+>>> I.category()
+Category of smooth connected manifolds over Real Field with 53 bits of
+ precision
+>>> I.base_field()
+Real Field with 53 bits of precision
+>>> dim(I)
+1
+
+It is infinitely differentiable (smooth manifold):
+
+Python
+>>> from sage.all import *
+>>> I.diff_degree()
++Infinity
+
+The instance is unique (as long as the constructor arguments are the same):
+
+Python
+>>> from sage.all import *
+>>> I is manifolds.OpenInterval(Integer(0), pi)
+True
+>>> I is manifolds.OpenInterval(Integer(0), pi, name='I')
+False
+
+The display of the interval can be customized:
+
+Python
+>>> from sage.all import *
+>>> I  # default display
+Real interval (0, pi)
+>>> latex(I)  # default LaTeX display
+\left(0, \pi\right)
+>>> I1 = manifolds.OpenInterval(Integer(0), pi, name='I'); I1
+Real interval I
+>>> latex(I1)
+I
+>>> I2 = manifolds.OpenInterval(Integer(0), pi, name='I', latex_name=r'\mathcal{I}'); I2
+Real interval I
+>>> latex(I2)
+\mathcal{I}
+
+I is endowed with a canonical chart:
+
+Python
+>>> from sage.all import *
+>>> I.canonical_chart()
+Chart ((0, pi), (t,))
+>>> I.canonical_chart() is I.default_chart()
+True
+>>> I.atlas()
+[Chart ((0, pi), (t,))]
+
+The canonical coordinate is returned by the method canonical_coordinate():
+
+Python
+>>> from sage.all import *
+>>> I.canonical_coordinate()
+t
+>>> t = I.canonical_coordinate()
+>>> type(t)
+<class 'sage.symbolic.expression.Expression'>
+
+However, it can be obtained in the same step as the interval construction by means of the shortcut I.<names>:
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(0), pi, names=('t',)); (t,) = I._first_ngens(1)
+>>> t
+t
+>>> type(t)
+<class 'sage.symbolic.expression.Expression'>
+
+The trick is performed by the Sage preparser:
+
+Python
+>>> from sage.all import *
+>>> preparse("I.<t> = manifolds.OpenInterval(0, pi)")
+"I = manifolds.OpenInterval(Integer(0), pi, names=('t',)); (t,) = I._first_ngens(1)"
+
+In particular the shortcut can be used to set a canonical coordinate symbol different from 't':
+
+Python
+>>> from sage.all import *
+>>> J = manifolds.OpenInterval(Integer(0), pi, names=('x',)); (x,) = J._first_ngens(1)
+>>> J.canonical_chart()
+Chart ((0, pi), (x,))
+>>> J.canonical_coordinate()
+x
+
+The LaTeX symbol of the canonical coordinate can be adjusted via the same syntax as a chart declaration (see RealChart):
+
+Python
+>>> from sage.all import *
+>>> J = manifolds.OpenInterval(Integer(0), pi, coordinate=r'x:\xi', names=('x',)); (x,) = J._first_ngens(1)
+>>> latex(x)
+{\xi}
+>>> latex(J.canonical_chart())
+\left(\left(0, \pi\right),({\xi})\right)
+
+An element of the open interval I:
+
+Python
+>>> from sage.all import *
+>>> x = I.an_element(); x
+Point on the Real interval (0, pi)
+>>> x.coord() # coordinates in the default chart = canonical chart
+(1/2*pi,)
+
+As for any manifold subset, a specific element of I can be created by providing a tuple containing its coordinate(s) in a given chart:
+
+Python
+>>> from sage.all import *
+>>> x = I((Integer(2),)) # (2,) = tuple of coordinates in the canonical chart
+>>> x
+Point on the Real interval (0, pi)
+
+But for convenience, it can also be created directly from the coordinate:
+
+Python
+>>> from sage.all import *
+>>> x = I(Integer(2)); x
+Point on the Real interval (0, pi)
+>>> x.coord()
+(2,)
+>>> I(Integer(2)) == I((Integer(2),))
+True
+
+By default, the coordinates passed for the element x are those relative to the canonical chart:
+
+Python
+>>> from sage.all import *
+>>> I(Integer(2)) ==  I((Integer(2),), chart=I.canonical_chart())
+True
+
+The lower and upper bounds of the interval I:
+
+Python
+>>> from sage.all import *
+>>> I.lower_bound()
+0
+>>> I.upper_bound()
+pi
+
+One of the endpoint can be infinite:
+
+Python
+>>> from sage.all import *
+>>> J = manifolds.OpenInterval(Integer(1), +oo); J
+Real interval (1, +Infinity)
+>>> J.an_element().coord()
+(2,)
+
+The construction of a subinterval can be performed via the argument ambient_interval of OpenInterval:
+
+Python
+>>> from sage.all import *
+>>> J = manifolds.OpenInterval(Integer(0), Integer(1), ambient_interval=I); J
+Real interval (0, 1)
+
+However, it is recommended to use the method open_interval() instead:
+
+Python
+>>> from sage.all import *
+>>> J = I.open_interval(Integer(0), Integer(1)); J
+Real interval (0, 1)
+>>> J.is_subset(I)
+True
+>>> J.manifold() is I
+True
+
+A subinterval of a subinterval:
+
+Python
+>>> from sage.all import *
+>>> K = J.open_interval(Integer(1)/Integer(2), Integer(1)); K
+Real interval (1/2, 1)
+>>> K.is_subset(J)
+True
+>>> K.is_subset(I)
+True
+>>> K.manifold() is I
+True
+
+We have:
+
+Python
+>>> from sage.all import *
+>>> list(I.subset_family())
+[Real interval (0, 1), Real interval (0, pi), Real interval (1/2, 1)]
+>>> list(J.subset_family())
+[Real interval (0, 1), Real interval (1/2, 1)]
+>>> list(K.subset_family())
+[Real interval (1/2, 1)]
+
+As any open subset of a manifold, open subintervals are created in a category of subobjects of smooth manifolds:
+
+Python
+>>> from sage.all import *
+>>> J.category()
+Join of Category of subobjects of sets and Category of smooth manifolds
+ over Real Field with 53 bits of precision and Category of connected
+ manifolds over Real Field with 53 bits of precision
+>>> K.category()
+Join of Category of subobjects of sets and Category of smooth manifolds
+ over Real Field with 53 bits of precision and Category of connected
+ manifolds over Real Field with 53 bits of precision
+
+On the contrary, I, which has not been created as a subinterval, is in the category of smooth manifolds (see Manifolds):
+
+Python
+>>> from sage.all import *
+>>> I.category()
+Category of smooth connected manifolds over Real Field with 53 bits of
+ precision
+
+and we have:
+
+Python
+>>> from sage.all import *
+>>> J.category() is I.category().Subobjects()
+True
+
+All intervals are parents:
+
+Python
+>>> from sage.all import *
+>>> x = J(Integer(1)/Integer(2)); x
+Point on the Real interval (0, pi)
+>>> x.parent() is J
+True
+>>> y = K(Integer(3)/Integer(4)); y
+Point on the Real interval (0, pi)
+>>> y.parent() is K
+True
+
+We have:
+
+Python
+>>> from sage.all import *
+>>> x in I, x in J, x in K
+(True, True, False)
+>>> y in I, y in J, y in K
+(True, True, True)
+
+The canonical chart of subintervals is inherited from the canonical chart of the parent interval:
+
+Python
+>>> from sage.all import *
+>>> XI = I.canonical_chart(); XI
+Chart ((0, pi), (t,))
+>>> XI.coord_range()
+t: (0, pi)
+>>> XJ = J.canonical_chart(); XJ
+Chart ((0, 1), (t,))
+>>> XJ.coord_range()
+t: (0, 1)
+>>> XK = K.canonical_chart(); XK
+Chart ((1/2, 1), (t,))
+>>> XK.coord_range()
+t: (1/2, 1)
+
+canonical_chart()
+Return the canonical chart defined on self.
+
+OUTPUT: RealDiffChart
+
+EXAMPLES:
+
+Canonical chart on the interval \((0, \pi)\):
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(0), pi)
+>>> I.canonical_chart()
+Chart ((0, pi), (t,))
+>>> I.canonical_chart().coord_range()
+t: (0, pi)
+
+The symbol used for the coordinate of the canonical chart is that defined during the construction of the interval:
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(0), pi, names=('x',)); (x,) = I._first_ngens(1)
+>>> I.canonical_chart()
+Chart ((0, pi), (x,))
+
+canonical_coordinate()
+Return the canonical coordinate defined on the interval.
+
+OUTPUT: the symbolic variable representing the canonical coordinate
+
+EXAMPLES:
+
+Canonical coordinate on the interval \((0, \pi)\):
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(0), pi)
+>>> I.canonical_coordinate()
+t
+>>> type(I.canonical_coordinate())
+<class 'sage.symbolic.expression.Expression'>
+>>> I.canonical_coordinate().is_real()
+True
+
+The canonical coordinate is the first (unique) coordinate of the canonical chart:
+
+Python
+>>> from sage.all import *
+>>> I.canonical_coordinate() is I.canonical_chart()[Integer(0)]
+True
+
+Its default symbol is \(t\); but it can be customized during the creation of the interval:
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(0), pi, coordinate='x')
+>>> I.canonical_coordinate()
+x
+>>> I = manifolds.OpenInterval(Integer(0), pi, names=('x',)); (x,) = I._first_ngens(1)
+>>> I.canonical_coordinate()
+x
+
+inf()
+alias of lower_bound().
+
+lower_bound()
+Return the lower bound (infimum) of the interval.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(1)/Integer(4), Integer(3))
+>>> I.lower_bound()
+1/4
+>>> J = manifolds.OpenInterval(-oo, Integer(2))
+>>> J.lower_bound()
+-Infinity
+
+An alias of lower_bound() is inf():
+
+Python
+>>> from sage.all import *
+>>> I.inf()
+1/4
+>>> J.inf()
+-Infinity
+
+open_interval(lower, upper, name=None, latex_name=None)
+Define an open subinterval of self.
+
+INPUT:
+
+-
+lower – lower bound of the subinterval (possibly -Infinity)
+
+-
+upper – upper bound of the subinterval (possibly +Infinity)
+
+-
+name – (default: None) string; name (symbol) given to the subinterval; if None, the name is constructed from lower and upper
+
+-
+latex_name – (default: None) string; LaTeX symbol to denote the subinterval; if None, the LaTeX symbol is constructed from lower and upper if name is None, otherwise, it is set to name
+
+OUTPUT:
+
+-
+OpenInterval representing the open interval (lower, upper)
+
+EXAMPLES:
+
+The interval \((0, \pi)\) as a subinterval of \((-4, 4)\):
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(-Integer(4), Integer(4))
+>>> J = I.open_interval(Integer(0), pi); J
+Real interval (0, pi)
+>>> J.is_subset(I)
+True
+>>> list(I.subset_family())
+[Real interval (-4, 4), Real interval (0, pi)]
+
+J is considered as an open submanifold of I:
+
+Python
+>>> from sage.all import *
+>>> J.manifold() is I
+True
+
+The subinterval \((-4, 4)\) is I itself:
+
+Python
+>>> from sage.all import *
+>>> I.open_interval(-Integer(4), Integer(4)) is I
+True
+
+sup()
+alias of upper_bound().
+
+upper_bound()
+Return the upper bound (supremum) of the interval.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> I = manifolds.OpenInterval(Integer(1)/Integer(4), Integer(3))
+>>> I.upper_bound()
+3
+>>> J = manifolds.OpenInterval(Integer(1), +oo)
+>>> J.upper_bound()
++Infinity
+
+An alias of upper_bound() is sup():
+
+Python
+>>> from sage.all import *
+>>> I.sup()
+3
+>>> J.sup()
++Infinity
+
+class sage.manifolds.differentiable.examples.real_line.RealLine(name='ℝ', latex_name='\\Bold{R}', coordinate=None, names=None, start_index=0)
+Bases: OpenInterval
+
+Field of real numbers, as a differentiable manifold of dimension 1 (real line) with a canonical coordinate chart.
+
+INPUT:
+
+-
+name – (default: 'R') string; name (symbol) given to the real line
+
+-
+latex_name – (default: r'\Bold{R}') string; LaTeX symbol to denote the real line
+
+-
+coordinate – (default: None) string defining the symbol of the canonical coordinate set on the real line; if none is provided and names is None, the symbol ‘t’ is used
+
+-
+names – (default: None) used only when coordinate is None: it must be a single-element tuple containing the canonical coordinate symbol (this is guaranteed if the shortcut <names> is used, see examples below)
+
+-
+start_index – (default: 0) unique value of the index for vectors and forms on the real line manifold
+
+EXAMPLES:
+
+Constructing the real line without any argument:
+
+Python
+>>> from sage.all import *
+>>> R = manifolds.RealLine() ; R
+Real number line ℝ
+>>> latex(R)
+\Bold{R}
+
+R is a 1-dimensional real smooth manifold:
+
+Python
+>>> from sage.all import *
+>>> R.category()
+Category of smooth connected manifolds over Real Field with 53 bits of
+ precision
+>>> isinstance(R, sage.manifolds.differentiable.manifold.DifferentiableManifold)
+True
+>>> dim(R)
+1
+
+It is endowed with a canonical chart:
+
+Python
+>>> from sage.all import *
+>>> R.canonical_chart()
+Chart (ℝ, (t,))
+>>> R.canonical_chart() is R.default_chart()
+True
+>>> R.atlas()
+[Chart (ℝ, (t,))]
+
+The instance is unique (as long as the constructor arguments are the same):
+
+Python
+>>> from sage.all import *
+>>> R is manifolds.RealLine()
+True
+>>> R is manifolds.RealLine(latex_name='R')
+False
+
+The canonical coordinate is returned by the method canonical_coordinate():
+
+Python
+>>> from sage.all import *
+>>> R.canonical_coordinate()
+t
+>>> t = R.canonical_coordinate()
+>>> type(t)
+<class 'sage.symbolic.expression.Expression'>
+
+
+Python
+>>> from sage.all import *
+>>> R = manifolds.RealLine(names=('t',)); (t,) = R._first_ngens(1)
+>>> t
+t
+>>> type(t)
+<class 'sage.symbolic.expression.Expression'>
+
+The trick is performed by Sage preparser:
+
+Python
+>>> from sage.all import *
+"R = manifolds.RealLine(names=('t',)); (t,) = R._first_ngens(1)"
+
+In particular the shortcut is to be used to set a canonical coordinate symbol different from ‘t’:
+
+Python
+>>> from sage.all import *
+>>> R = manifolds.RealLine(names=('x',)); (x,) = R._first_ngens(1)
+>>> R.canonical_chart()
+Chart (ℝ, (x,))
+>>> R.atlas()
+[Chart (ℝ, (x,))]
+>>> R.canonical_coordinate()
+x
+
+The LaTeX symbol of the canonical coordinate can be adjusted via the same syntax as a chart declaration (see RealChart):
+
+Python
+>>> from sage.all import *
+>>> R = manifolds.RealLine(coordinate=r'x:\xi', names=('x',)); (x,) = R._first_ngens(1)
+>>> latex(x)
+{\xi}
+>>> latex(R.canonical_chart())
+\left(\Bold{R},({\xi})\right)
+
+The LaTeX symbol of the real line itself can also be customized:
+
+Python
+>>> from sage.all import *
+>>> R = manifolds.RealLine(latex_name=r'\mathbb{R}', names=('x',)); (x,) = R._first_ngens(1)
+>>> latex(R)
+\mathbb{R}
+
+Elements of the real line can be constructed directly from a number:
+
+Python
+>>> from sage.all import *
+>>> p = R(Integer(2)) ; p
+Point on the Real number line ℝ
+>>> p.coord()
+(2,)
+>>> p = R(RealNumber('1.742')) ; p
+Point on the Real number line ℝ
+>>> p.coord()
+(1.74200000000000,)
+
+Symbolic variables can also be used:
+
+Python
+>>> from sage.all import *
+>>> p = R(pi, name='pi') ; p
+Point pi on the Real number line ℝ
+>>> p.coord()
+(pi,)
+>>> a = var('a')
+>>> p = R(a) ; p
+Point on the Real number line ℝ
+>>> p.coord()
+(a,)
+
+The real line is considered as the open interval \((-\infty, +\infty)\):
+
+Python
+>>> from sage.all import *
+>>> isinstance(R, sage.manifolds.differentiable.examples.real_line.OpenInterval)
+True
+>>> R.lower_bound()
+-Infinity
+>>> R.upper_bound()
++Infinity
+
+A real interval can be created from R means of the method open_interval():
+
+Python
+>>> from sage.all import *
+>>> I = R.open_interval(Integer(0), Integer(1)); I
+Real interval (0, 1)
+>>> I.manifold()
+Real number line ℝ
+>>> list(R.subset_family())
+[Real interval (0, 1), Real number line ℝ]

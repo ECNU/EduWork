@@ -1,0 +1,2100 @@
+Links
+
+A knot is defined as embedding of the circle \(\mathbb{S}^1\) in the 3-dimensional sphere \(\mathbb{S}^3\), considered up to ambient isotopy. They represent the physical idea of a knotted rope, but with the particularity that the rope is closed. That is, the ends of the rope are joined.
+
+A link is an embedding of one or more copies of \(\mathbb{S}^1\) in \(\mathbb{S}^3\), considered up to ambient isotopy. That is, a link represents the idea of one or more tied ropes. Every knot is a link, but not every link is a knot.
+
+Generically, the projection of a link on \(\RR^2\) is a curve with crossings. The crossings are represented to show which strand goes over the other. This curve is called a planar diagram of the link. If we remove the crossings, the resulting connected components are segments. These segments are called the edges of the diagram.
+
+REFERENCES:
+
+-
+Wikipedia article Knot_(mathematics)
+
+-
+[Col2013]
+
+-
+[KnotAtlas]
+
+See also
+
+There are also tables of link and knot invariants at web-pages KnotInfo and LinkInfo. These can be used inside Sage after installing the optional package database_knotinfo (type sage-i database_knotinfo in a command shell, see knotinfo).
+
+AUTHORS:
+
+-
+Miguel Angel Marco Buzunariz
+
+-
+Amit Jamadagni
+
+-
+Sebastian Oehms (October 2020, add get_knotinfo() and is_isotopic())
+
+-
+Sebastian Oehms (May 2022): add links_gould_polynomial()
+
+-
+Sebastian Oehms (May 2023): change the convention about the pd_code from clockwise to anti-clockwise (see Issue #35665).
+
+class sage.knots.link.Link(data)
+Bases: SageObject
+
+A link.
+
+A link is an embedding of one or more copies of \(\mathbb{S}^1\) in \(\mathbb{S}^3\), considered up to ambient isotopy. That is, a link represents the idea of one or more tied ropes. Every knot is a link, but not every link is a knot.
+
+A link can be created by using one of the conventions mentioned below:
+
+Braid:
+
+-
+The closure of a braid is a link:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([-Integer(1), -Integer(1), -Integer(1), -Integer(2), Integer(1), -Integer(2), Integer(3), -Integer(2), Integer(3)])); L
+Link with 1 component represented by 9 crossings
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), -Integer(2), -Integer(1)])); L
+Link with 2 components represented by 5 crossings
+
+Note
+
+The strands of the braid that have no crossings at all are removed.
+
+-
+Oriented Gauss Code:
+
+Label the crossings from \(1\) to \(n\) (where \(n\) is the number of crossings) and start moving along the link. Trace every component of the link, by starting at a particular point on one component of the link and writing down each of the crossings that you encounter until returning to the starting point. The crossings are written with sign depending on whether we cross them as over or undercrossing. Each component is then represented as a list whose elements are the crossing numbers. A second list of \(+1\) and \(-1\)’s keeps track of the orientation of each crossing:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[-Integer(1), Integer(2), Integer(3), -Integer(4), Integer(5), -Integer(6), Integer(7), Integer(8), -Integer(2), -Integer(5), Integer(6), Integer(1), -Integer(8), -Integer(3), Integer(4), -Integer(7)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L
+Link with 1 component represented by 8 crossings
+
+For links there may be more than one component and the input is as follows:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[-Integer(1), Integer(2)], [-Integer(3), Integer(4)], [Integer(1), Integer(3), -Integer(4), -Integer(2)]], [-Integer(1), -Integer(1), Integer(1), Integer(1)]])
+>>> L
+Link with 3 components represented by 4 crossings
+
+-
+Planar Diagram (PD) Code:
+
+The diagram of the link is formed by segments that are adjacent to the crossings. Label each one of this segments with a positive number, and for each crossing, write down the four incident segments. The order of these segments is anti-clockwise, starting with the incoming undercrossing.
+
+There is no particular distinction between knots and links for this input.
+
+EXAMPLES:
+
+One of the representations of the trefoil knot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(5), Integer(2), Integer(4)], [Integer(5), Integer(3), Integer(6), Integer(2)], [Integer(3), Integer(1), Integer(4), Integer(6)]])
+>>> L
+Link with 1 component represented by 3 crossings
+
+One of the representations of the Hopf link:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(4), Integer(2), Integer(3)], [Integer(4), Integer(1), Integer(3), Integer(2)]])
+>>> L
+Link with 2 components represented by 2 crossings
+
+We can construct links from the braid group:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), -Integer(1), -Integer(1), -Integer(2), Integer(1), -Integer(2), Integer(3), -Integer(2)])); L
+Link with 2 components represented by 8 crossings
+
+Python
+>>> from sage.all import *
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), Integer(3)])); L
+Link with 2 components represented by 4 crossings
+
+We construct the “monster” unknot using a planar code, and then construct the oriented Gauss code and braid representation:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(3),Integer(4),Integer(2),Integer(1)], [Integer(8),Integer(7),Integer(1),Integer(9)], [Integer(5),Integer(3),Integer(7),Integer(6)], [Integer(4),Integer(5),Integer(6),Integer(18)],
+...           [Integer(17),Integer(18),Integer(8),Integer(19)], [Integer(9),Integer(14),Integer(11),Integer(10)], [Integer(10),Integer(11),Integer(13),Integer(12)],
+...           [Integer(12),Integer(13),Integer(15),Integer(19)], [Integer(20),Integer(15),Integer(14),Integer(16)], [Integer(16),Integer(2),Integer(17),Integer(20)]])
+>>> L.oriented_gauss_code()
+[[[1, -4, 3, -1, 10, -9, 6, -7, 8, 5, 4, -3, 2, -6, 7, -8, 9, -10, -5, -2]],
+ [1, -1, 1, 1, 1, -1, -1, -1, -1, -1]]
+>>> L.braid()
+s0*s1^-3*s2^-1*s1*s3*s2^2*s1^-1*s0^-1*s2*s1^-1*s3^-1*s2*s1^-1
+
+We construct the Ochiai unknot by using an oriented Gauss code:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[Integer(1),-Integer(2),-Integer(3),-Integer(8),-Integer(12),Integer(13),-Integer(14),Integer(15),-Integer(7),-Integer(1),Integer(2),-Integer(4),Integer(10),Integer(11),-Integer(13),Integer(12),
+...             -Integer(11),-Integer(16),Integer(4),Integer(3),-Integer(5),Integer(6),-Integer(9),Integer(7),-Integer(15),Integer(14),Integer(16),-Integer(10),Integer(8),Integer(9),-Integer(6),Integer(5)]],
+...           [-Integer(1),-Integer(1),Integer(1),Integer(1),Integer(1),Integer(1),-Integer(1),Integer(1),Integer(1),-Integer(1),Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1)]])
+>>> L.pd_code()
+[[10, 1, 11, 2], [2, 11, 3, 12], [3, 21, 4, 20], [12, 20, 13, 19],
+ [21, 1, 22, 32], [31, 23, 32, 22], [9, 24, 10, 25], [4, 30, 5, 29],
+ [23, 31, 24, 30], [28, 13, 29, 14], [17, 15, 18, 14], [5, 16, 6, 17],
+ [15, 6, 16, 7], [7, 26, 8, 27], [25, 8, 26, 9], [18, 27, 19, 28]]
+
+We construct the knot \(7_1\) and compute some invariants:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(2))
+>>> L = Link(B([Integer(1)]*Integer(7)))
+
+Python
+>>> from sage.all import *
+>>> L.alexander_polynomial()
+t^-3 - t^-2 + t^-1 - 1 + t - t^2 + t^3
+>>> L.jones_polynomial()
+-t^10 + t^9 - t^8 + t^7 - t^6 + t^5 + t^3
+>>> L.determinant()
+7
+>>> L.signature()
+-6
+
+The links here have removed components in which no strand is used:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(8))
+>>> b = B([Integer(1)])
+>>> L = Link(b)
+>>> b.components_in_closure()
+7
+>>> L.number_of_components()
+1
+>>> L.braid().components_in_closure()
+1
+>>> L.braid().parent()
+Braid group on 2 strands
+
+Warning
+
+Equality of knots is done by comparing the corresponding braids, which may give false negatives.
+
+Note
+
+The behavior of removing unused strands from an element of a braid group may change without notice in the future. Do not rely on this feature.
+
+Todo
+
+Implement methods to creating new links from previously created links.
+
+alexander_polynomial(var='t')
+Return the Alexander polynomial of self.
+
+INPUT:
+
+-
+var – (default: 't') the variable in the polynomial
+
+EXAMPLES:
+
+We begin by computing the Alexander polynomial for the figure-eight knot:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(3))
+>>> L = Link(B([Integer(1), -Integer(2), Integer(1), -Integer(2)]))
+>>> L.alexander_polynomial()
+-t^-1 + 3 - t
+
+The “monster” unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(3),Integer(1),Integer(2),Integer(4)],[Integer(8),Integer(9),Integer(1),Integer(7)],[Integer(5),Integer(6),Integer(7),Integer(3)],[Integer(4),Integer(18),Integer(6),Integer(5)],
+...           [Integer(17),Integer(19),Integer(8),Integer(18)],[Integer(9),Integer(10),Integer(11),Integer(14)],[Integer(10),Integer(12),Integer(13),Integer(11)],
+...           [Integer(12),Integer(19),Integer(15),Integer(13)],[Integer(20),Integer(16),Integer(14),Integer(15)],[Integer(16),Integer(20),Integer(17),Integer(2)]])
+>>> L.alexander_polynomial()                                              # needs sage.modules
+1
+
+Some additional examples:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(2))
+>>> L = Link(B([Integer(1)]))
+>>> L.alexander_polynomial()
+1
+>>> L = Link(B.one())
+>>> L.alexander_polynomial()
+1
+>>> B = BraidGroup(Integer(3))
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), Integer(2)]))
+>>> L.alexander_polynomial()
+t^-1 - 1 + t
+
+When the Seifert surface is disconnected, the Alexander polynomial is defined to be \(0\):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([Integer(1),Integer(3)]))
+>>> L.alexander_polynomial()
+0
+
+See also
+
+conway_polynomial()
+
+arcs(presentation='pd')
+Return the arcs of self.
+
+Arcs are the connected components of the planar diagram.
+
+INPUT:
+
+-
+presentation – one of the following:
+
+-
+'pd' – the arcs are returned as lists of parts in the PD code
+
+-
+'gauss_code' – the arcs are returned as pieces of the Gauss code that start with a negative number, and end with the following negative one; of there exist a closed arc, it is returned as a list of positive numbers only
+
+OUTPUT: list of lists representing the arcs based upon presentation
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Knot([[[Integer(1),-Integer(2),Integer(3),-Integer(1),Integer(2),-Integer(3)]],[Integer(1),Integer(1),Integer(1)]])
+>>> K.arcs()
+[[1, 2], [3, 4], [5, 6]]
+>>> K.arcs(presentation='gauss_code')
+[[-3, 1, -2], [-2, 3, -1], [-1, 2, -3]]
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(2), Integer(3), Integer(4)], [Integer(3), Integer(2), Integer(1), Integer(4)]])
+>>> L.arcs()
+[[2, 4], [1], [3]]
+>>> L.arcs(presentation='gauss_code')
+[[-2, -1], [-1, -2], [2, 1]]
+>>> L.gauss_code()
+[[-1, -2], [2, 1]]
+
+braid(remove_loops=False)
+Return a braid representation of self.
+
+INPUT:
+
+-
+remove_loops – boolean (default: False); if set to True loops will be removed first. This can reduce the number of strands needed for an ambient isotopic braid closure. However, this can lead to a loss of the regular isotopy.
+
+OUTPUT: an element in the braid group
+
+Warning
+
+For the unknot with no crossings, this returns the identity of the braid group with 2 strands because this disregards strands with no crossings.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(2), Integer(4), Integer(1), Integer(3)], [Integer(4), Integer(2), Integer(3), Integer(1)]])
+>>> L.braid()
+s^2
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(1), -Integer(2), Integer(3)]], [-Integer(1), -Integer(1), -Integer(1)]])
+>>> L.braid()
+s^-3
+>>> L = Link([[Integer(1),Integer(7),Integer(2),Integer(8)], [Integer(8),Integer(5),Integer(9),Integer(4)], [Integer(3),Integer(10),Integer(4),Integer(9)], [Integer(10),Integer(6),Integer(7),Integer(1)], [Integer(5),Integer(2),Integer(6),Integer(3)]])
+>>> L.braid()
+(s0*s1^-1)^2*s1^-1
+
+using remove_loops=True:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(2), Integer(7), Integer(1), Integer(1)], [Integer(7), Integer(3), Integer(9), Integer(2)], [Integer(4), Integer(11), Integer(3), Integer(9)], [Integer(11), Integer(5), Integer(5), Integer(4)]])
+>>> L.braid()
+s0*s1^-1*s2*s3^-1
+>>> L.braid(remove_loops=True)
+1
+
+coloring_maps(n=None, finitely_presented=False)
+Return the \(n\)-coloring maps of self.
+
+These are group homomorphisms from the fundamental group of self to the \(n\)-th dihedral group.
+
+INPUT:
+
+-
+n – the number of colors to consider (if omitted the value of the determinant of self will be taken). Note that there are no coloring maps if n is coprime to the determinant of self
+
+-
+finitely_presented – boolean (default: False); whether to choose the dihedral groups as finitely presented groups. If not set to True they are represented as permutation groups.
+
+OUTPUT:
+
+a list of group homomorphisms from the fundamental group of self to the \(n\)-th dihedral group (represented according to the key argument finitely_presented).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L5a1_1 = Link([[Integer(8), Integer(2), Integer(9), Integer(1)], [Integer(10), Integer(7), Integer(5), Integer(8)], [Integer(4), Integer(10), Integer(1), Integer(9)],
+...                [Integer(2), Integer(5), Integer(3), Integer(6)], [Integer(6), Integer(3), Integer(7), Integer(4)]])
+>>> L5a1_1.determinant()
+8
+>>> L5a1_1.coloring_maps(Integer(2))
+[Group morphism:
+   From: Finitely presented group < x0, x1, x2, x3, x4 | x4*x1*x0^-1*x1^-1, x0*x4^-1*x3^-1*x4, x2*x0*x1^-1*x0^-1, x1*x3^-1*x2^-1*x3, x3*x2^-1*x4^-1*x2 >
+   To:   Dihedral group of order 4 as a permutation group,
+ Group morphism:
+   From: Finitely presented group < x0, x1, x2, x3, x4 | x4*x1*x0^-1*x1^-1, x0*x4^-1*x3^-1*x4, x2*x0*x1^-1*x0^-1, x1*x3^-1*x2^-1*x3, x3*x2^-1*x4^-1*x2 >
+   To:   Dihedral group of order 4 as a permutation group]
+>>> col_maps = L5a1_1.coloring_maps(Integer(4)); len(col_maps)
+12
+>>> col_maps = L5a1_1.coloring_maps(Integer(5)); len(col_maps)
+0
+>>> col_maps = L5a1_1.coloring_maps(Integer(12)); len(col_maps)
+36
+>>> col_maps = L5a1_1.coloring_maps(); len(col_maps)
+56
+
+applying the map:
+
+Python
+>>> from sage.all import *
+>>> cm1 = col_maps[Integer(0)]
+>>> gs = L5a1_1.fundamental_group().gens()
+>>> d = cm1(gs[Integer(0)]); d
+(1,8)(2,7)(3,6)(4,5)
+>>> d.parent()
+Dihedral group of order 16 as a permutation group
+
+using the finitely presented dihedral group:
+
+Python
+>>> from sage.all import *
+>>> col_maps = L5a1_1.coloring_maps(Integer(2), finitely_presented=True)
+>>> d = col_maps[Integer(0)](gs[Integer(1)]); d
+b*a
+>>> d.parent()
+Finitely presented group < a, b | a^2, b^2, (a*b)^2 >
+
+REFERENCES:
+
+-
+Wikipedia article Fox_n-coloring
+
+-
+Chapter 3 of [Liv1993]
+
+See also
+
+is_colorable() and colorings()
+
+colorings(n=None)
+Return the n-colorings of self.
+
+INPUT:
+
+-
+n – the number of colors to consider (if omitted the value of the determinant of self will be taken). Note that there are no colorings if n is coprime to the determinant of self
+
+OUTPUT:
+
+a list with the colorings. Each coloring is represented as a dictionary that maps a tuple of the edges forming each arc (as in the PD code) to the index of the corresponding color.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(3)]], [Integer(1), Integer(1), Integer(1)]])
+>>> K.colorings(Integer(3))                                                        # needs sage.libs.pari sage.modules
+[{(1, 2): 0, (3, 4): 1, (5, 6): 2},
+ {(1, 2): 0, (3, 4): 2, (5, 6): 1},
+ {(1, 2): 1, (3, 4): 0, (5, 6): 2},
+ {(1, 2): 1, (3, 4): 2, (5, 6): 0},
+ {(1, 2): 2, (3, 4): 0, (5, 6): 1},
+ {(1, 2): 2, (3, 4): 1, (5, 6): 0}]
+>>> K.pd_code()
+[[4, 2, 5, 1], [2, 6, 3, 5], [6, 4, 1, 3]]
+>>> K.arcs('pd')
+[[1, 2], [3, 4], [5, 6]]
+
+Note that n is not the number of different colors to be used. It can be looked upon the size of the color palette:
+
+Python
+>>> from sage.all import *
+>>> K = Knots().from_table(Integer(9), Integer(15))
+>>> cols = K.colorings(Integer(13)); len(cols)
+156
+>>> max(cols[Integer(0)].values())
+12
+>>> max(cols[Integer(13)].values())
+9
+
+REFERENCES:
+
+-
+Wikipedia article Fox_n-coloring
+
+-
+Chapter 3 of [Liv1993]
+
+See also
+
+is_colorable() and coloring_maps()
+
+conway_polynomial()
+Return the Conway polynomial of self.
+
+This is closely related to the Alexander polynomial.
+
+See Wikipedia article Alexander_polynomial for the definition.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(3))
+>>> L = Link(B([Integer(1), -Integer(2), Integer(1), -Integer(2)]))
+>>> L.conway_polynomial()
+-t^2 + 1
+>>> Link([[Integer(1), Integer(5), Integer(2), Integer(4)], [Integer(3), Integer(9), Integer(4), Integer(8)], [Integer(5), Integer(1), Integer(6), Integer(10)],
+...       [Integer(7), Integer(3), Integer(8), Integer(2)], [Integer(9), Integer(7), Integer(10), Integer(6)]])
+Link with 1 component represented by 5 crossings
+>>> _.conway_polynomial()
+2*t^2 + 1
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([Integer(1),Integer(3)]))
+>>> L.conway_polynomial()
+0
+
+See also
+
+alexander_polynomial()
+
+determinant()
+Return the determinant of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), Integer(2), Integer(1), Integer(2)]))
+>>> L.determinant()
+1
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([Integer(2), Integer(4), Integer(2), Integer(3), Integer(1), Integer(2)]))
+>>> L.determinant()
+3
+>>> L = Link(B([Integer(1)]*Integer(16) + [Integer(2),Integer(1),Integer(2),Integer(1),Integer(2),Integer(2),Integer(2),Integer(2),Integer(2),Integer(2),Integer(2),Integer(1),Integer(2),Integer(1),Integer(2),-Integer(1),Integer(2),-Integer(2)]))
+>>> L.determinant()
+65
+>>> B = BraidGroup(Integer(3))
+>>> Link(B([Integer(1), Integer(2), Integer(1), Integer(1), Integer(2)])).determinant()
+4
+
+REFERENCES:
+
+-
+Definition 6.6.3 in [Cro2004]
+
+dowker_notation()
+Return the Dowker notation of self.
+
+Similar to the PD code we number the components, so every crossing is represented by four numbers. We focus on the incoming entities of the under and the overcrossing. It is the pair of incoming undercrossing and the incoming overcrossing. This information at every crossing gives the Dowker notation.
+
+OUTPUT:
+
+A list containing the pair of incoming under cross and the incoming over cross.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(4), Integer(5), Integer(1), -Integer(2), Integer(6), Integer(7), Integer(3), -Integer(4), -Integer(7), -Integer(6),-Integer(5)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.dowker_notation()
+[(1, 6), (7, 2), (3, 10), (11, 4), (14, 5), (13, 8), (12, 9)]
+
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), Integer(2)]))
+>>> L.dowker_notation()
+[(2, 1), (3, 5), (6, 4), (7, 9)]
+>>> L = Link([[Integer(1), Integer(4), Integer(2), Integer(3)], [Integer(4), Integer(1), Integer(3), Integer(2)]])
+>>> L.dowker_notation()
+[(1, 3), (4, 2)]
+
+fundamental_group(presentation='wirtinger', algorithm=None)
+Return the fundamental group of the complement of self.
+
+INPUT:
+
+-
+presentation – string; one of the following:
+
+-
+'wirtinger' – (default) the Wirtinger presentation (see Wikipedia article Link_group)
+
+-
+'braid' – the presentation is given by the braid action on the free group (see chapter 2 of [Bir1975])
+
+-
+algorithm – (default: None) per default native calculation is used; this can be changed to use algorithms of Regina (if the according optional package is installed):
+
+-
+regina.ALG_WIRTINGER – the Wirtinger presentation via Regina
+
+-
+regina.ALG_SIMPLIFY – a simplified presentation from Regina
+
+-
+regina.ALG_USE_EXTERIOR – use Regina’s implementation for the exterior of self
+
+OUTPUT: a finitely presented group
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(4), Integer(3), Integer(2)], [Integer(3), Integer(4), Integer(1), Integer(2)]])
+>>> L.fundamental_group()
+Finitely presented group < x0, x1, x2 | x1*x0^-1*x2^-1*x0, x2*x0*x1^-1*x0^-1 >
+>>> L.fundamental_group('braid')
+Finitely presented group < x0, x1 | 1, 1 >
+
+We can see, for instance, that the two presentations of the group of the figure eight knot correspond to isomorphic groups:
+
+Python
+>>> from sage.all import *
+>>> K8 = Knot([[[Integer(1), -Integer(2), Integer(4), -Integer(3), Integer(2), -Integer(1), Integer(3), -Integer(4)]], [Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> GA = K8.fundamental_group(); GA
+Finitely presented group < x0, x1, x2, x3 |
+ x2*x0*x3^-1*x0^-1, x0*x2*x1^-1*x2^-1,
+ x1*x3^-1*x2^-1*x3, x3*x1^-1*x0^-1*x1 >
+>>> GB = K8.fundamental_group(presentation='braid'); GB
+Finitely presented group
+ < x0, x1, x2 | x1*x2^-1*x1^-1*x0*x1*x2*x1*x2^-1*x1^-1*x0^-1*x1*x2*x1^-1*x0^-1,
+                x1*x2^-1*x1^-1*x0*x1*x2*x1^-1*x2^-1*x1^-1*x0^-1*x1*x2*x1^-1*x0*x1*x2*x1*x2^-1*x1^-1*x0^-1*x1*x2*x1^-2,
+                x1*x2^-1*x1^-1*x0*x1*x2*x1^-1*x2^-1 >
+>>> GA.simplified()
+Finitely presented group
+ < x0, x1 | x1^-1*x0*x1*x0^-1*x1*x0*x1^-1*x0^-1*x1*x0^-1 >
+>>> GB.simplified()
+Finitely presented group
+ < x0, x2 | x2^-1*x0*x2^-1*x0^-1*x2*x0*x2^-1*x0*x2*x0^-1 >
+
+Using algorithms of Regina:
+
+Python
+>>> from sage.all import *
+>>> # optional regina
+>>> K8.fundamental_group(algorithm=regina.ALG_WIRTINGER)
+Finitely presented group < x0, x1, x2, x3 |
+ x0*x3*x0^-1*x2^-1, x2*x1*x2^-1*x0^-1,
+ x3*x1*x3^-1*x2^-1, x1*x3*x1^-1*x0^-1 >
+>>> K8.fundamental_group(algorithm=regina.ALG_SIMPLIFY)
+Finitely presented group < x0, x1 | x0*x1^-1*x0^-1*x1*x0^2*x1*x0^-1*x1^-1 >
+>>> K8.fundamental_group(algorithm=regina.ALG_USE_EXTERIOR)
+Finitely presented group < x0, x1 | x0^2*x1^-1*x0^-1*x1*x0*x1*x0^-1*x1^-1 >
+
+gauss_code()
+Return the Gauss code of self.
+
+The Gauss code is generated by the following procedure:
+
+-
+Number the crossings from \(1\) to \(n\).
+
+-
+Select a point on the knot and start moving along the component.
+
+-
+At each crossing, take the number of the crossing, along with sign, which is \(-\) if it is an undercrossing and \(+\) if it is a overcrossing.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(4), Integer(2), Integer(3)], [Integer(4), Integer(1), Integer(3), Integer(2)]])
+>>> L.gauss_code()
+[[-1, 2], [1, -2]]
+
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([Integer(1), -Integer(2), Integer(1), -Integer(2), -Integer(2)]))
+>>> L.gauss_code()
+[[-1, 3, -4, 5], [1, -2, 4, -5, 2, -3]]
+
+>>> L = Link([[[-Integer(1), Integer(2)], [-Integer(3), Integer(4)], [Integer(1), Integer(3), -Integer(4), -Integer(2)]], [-Integer(1), -Integer(1), Integer(1), Integer(1)]])
+>>> L.gauss_code()
+[[-1, 2], [-3, 4], [1, 3, -4, -2]]
+
+genus()
+Return the genus of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), Integer(3), Integer(1), Integer(3)]))
+>>> L.genus()
+0
+>>> L = Link(B([Integer(1),Integer(3)]))
+>>> L.genus()
+0
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([-Integer(2), Integer(4), Integer(1), Integer(6), Integer(1), Integer(4)]))
+>>> L.genus()
+0
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), Integer(2)]))
+>>> L.genus()
+1
+
+get_knotinfo(mirror_version=True, unique=True)
+Identify this link as an item of the KnotInfo database (if possible).
+
+INPUT:
+
+-
+mirror_version – boolean (default: True); if set to False the result of the method will be just the instance of KnotInfoBase (by default the result is a tuple of the instance and an enum, see explanation of the output below)
+
+-
+unique – boolean (default: True); this only affects the case where a unique identification is not possible. If set to False you can obtain a matching list (see explanation of the output below).
+
+OUTPUT:
+
+If self is a knot, then an element of the free monoid over prime knots constructed from the KnotInfo database is returned. More explicitly this is an element of FreeKnotInfoMonoidElement. Else a tuple (K,m) is returned where K is an instance of KnotInfoBase and m an instance of SymmetryMutant (for chiral links) specifying the symmetry mutant of K to which self is isotopic. The value of m is unknown if it cannot be determined uniquely and the keyword option unique=False is given.
+
+For proper links, if the orientation mutant cannot be uniquely determined, K will be a series of links gathering all links having the same unoriented name, that is an instance of KnotInfoSeries.
+
+If mirror_version is set to False then the result is just K (that is: m is suppressed).
+
+If it is not possible to determine a unique result a NotImplementedError will be raised. To avoid this you can set unique to False. You will get a list of matching candidates instead.
+
+Note
+
+The identification of proper links may fail to be unique due to the following fact: In opposite to the database for knots, there are pairs of oriented mutants of an unoriented link which are isotopic to each other. For example L5a1_0 and L5a1_1 is such a pair.
+
+This is because all combinatorial possible oriented mutants are listed with individual names regardless whether they are pairwise non isotopic or not. In such a case the identification is not unique and therefore a series of the links will be returned which gathers all having the same unoriented name.
+
+To obtain the individual oriented links being isotopic to self use the keyword unique (see the examples for L2a1_1 and L5a1_0 below).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # optional - database_knotinfo
+>>> L = Link([[Integer(4),Integer(1),Integer(5),Integer(2)], [Integer(10),Integer(4),Integer(11),Integer(3)], [Integer(5),Integer(17),Integer(6),Integer(16)], [Integer(7),Integer(13),Integer(8),Integer(12)],
+...           [Integer(18),Integer(10),Integer(19),Integer(9)], [Integer(2),Integer(12),Integer(3),Integer(11)], [Integer(13),Integer(21),Integer(14),Integer(20)], [Integer(15),Integer(7),Integer(16),Integer(6)],
+...           [Integer(22),Integer(17),Integer(1),Integer(18)], [Integer(8),Integer(20),Integer(9),Integer(19)], [Integer(21),Integer(15),Integer(22),Integer(14)]])
+>>> L.get_knotinfo()
+KnotInfo['K11n_121m']
+>>> K = KnotInfo.K10_25
+>>> l = K.link()
+>>> l.get_knotinfo()
+KnotInfo['K10_25']
+>>> k11  = KnotInfo.K11n_82.link()
+>>> k11m = k11.mirror_image()
+>>> k11mr = k11m.reverse()
+>>> k11mr.get_knotinfo()
+KnotInfo['K11n_82m']
+>>> k11r = k11.reverse()
+>>> k11r.get_knotinfo()
+KnotInfo['K11n_82']
+>>> k11rm = k11r.mirror_image()
+>>> k11rm.get_knotinfo()
+KnotInfo['K11n_82m']
+
+Knots with more than 13 and multi-component links having more than 11 crossings cannot be identified. In addition non prime multi-component links or even links whose HOMFLY-PT polynomial is not irreducible cannot be identified:
+
+Python
+>>> from sage.all import *
+>>> b, = BraidGroup(Integer(2)).gens()
+>>> Link(b**Integer(13)).get_knotinfo()    # optional - database_knotinfo
+KnotInfo['K13a_4878']
+>>> Link(b**Integer(14)).get_knotinfo()
+Traceback (most recent call last):
+...
+NotImplementedError: this link having more than 11 crossings cannot be determined
+
+>>> Link([[Integer(1), Integer(4), Integer(2), Integer(5)], [Integer(3), Integer(8), Integer(4), Integer(1)], [Integer(5), Integer(2), Integer(6), Integer(3)],
+...       [Integer(6), Integer(10), Integer(7), Integer(9)], [Integer(10), Integer(8), Integer(9), Integer(7)]])
+Link with 2 components represented by 5 crossings
+>>> _.get_knotinfo()                                                      # needs sage.libs.homfly
+Traceback (most recent call last):
+...
+NotImplementedError: this (possibly non prime) link cannot be determined
+
+Lets identify the monster unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(3),Integer(1),Integer(2),Integer(4)], [Integer(8),Integer(9),Integer(1),Integer(7)], [Integer(5),Integer(6),Integer(7),Integer(3)], [Integer(4),Integer(18),Integer(6),Integer(5)],
+...           [Integer(17),Integer(19),Integer(8),Integer(18)], [Integer(9),Integer(10),Integer(11),Integer(14)], [Integer(10),Integer(12),Integer(13),Integer(11)],
+...           [Integer(12),Integer(19),Integer(15),Integer(13)], [Integer(20),Integer(16),Integer(14),Integer(15)], [Integer(16),Integer(20),Integer(17),Integer(2)]])
+>>> L.get_knotinfo()
+KnotInfo['K0_1']
+
+Usage of option mirror_version:
+
+Python
+>>> from sage.all import *
+>>> L.get_knotinfo(mirror_version=False) == KnotInfo.K0_1
+True
+
+Usage of option unique:
+
+Python
+>>> from sage.all import *
+>>> # optional - database_knotinfo
+>>> l = K.link(K.items.gauss_notation)
+>>> l.get_knotinfo()
+Traceback (most recent call last):
+...
+NotImplementedError: this link cannot be uniquely determined
+use keyword argument `unique` to obtain more details
+>>> l.get_knotinfo(unique=False)
+[KnotInfo['K10_25'], KnotInfo['K10_56']]
+>>> t = (Integer(1), -Integer(2), Integer(1), Integer(1), -Integer(2), Integer(1), -Integer(2), -Integer(2))
+>>> l8 = Link(BraidGroup(Integer(3))(t))
+>>> l8.get_knotinfo()
+Traceback (most recent call last):
+...
+NotImplementedError: this link cannot be uniquely determined
+use keyword argument `unique` to obtain more details
+>>> l8.get_knotinfo(unique=False)
+[(<KnotInfo.L8a19_0_0: 'L8a19{0,0}'>, <SymmetryMutant.itself: 's'>),
+ (<KnotInfo.L8a19_1_1: 'L8a19{1,1}'>, <SymmetryMutant.itself: 's'>)]
+>>> t = (Integer(2), -Integer(3), -Integer(3), -Integer(2), Integer(3), Integer(3), -Integer(2), Integer(3), Integer(1), -Integer(2), -Integer(2), Integer(1))
+>>> l12 = Link(BraidGroup(Integer(5))(t))
+>>> l12.get_knotinfo()
+Traceback (most recent call last):
+...
+NotImplementedError: this link having more than 11 crossings
+cannot be uniquely determined
+use keyword argument `unique` to obtain more details
+>>> l12.get_knotinfo(unique=False)
+[(<KnotInfo.L10n36_0: 'L10n36{0}'>, <SymmetryMutant.unknown: '?'>),
+ (<KnotInfo.L10n36_1: 'L10n36{1}'>, <SymmetryMutant.unknown: '?'>),
+ (<KnotInfo.L10n59_0: 'L10n59{0}'>, <SymmetryMutant.itself: 's'>),
+ (<KnotInfo.L10n59_1: 'L10n59{1}'>, <SymmetryMutant.itself: 's'>)]
+
+Furthermore, if the result is a complete series of oriented links having the same unoriented name (according to the note above) the option can be used to achieve more detailed information:
+
+Python
+>>> from sage.all import *
+>>> L2a1 = Link(b**Integer(2))
+>>> L2a1.get_knotinfo()
+(Series of links L2a1, <SymmetryMutant.mixed: 'x'>)
+>>> L2a1.get_knotinfo(unique=False)
+[(<KnotInfo.L2a1_0: 'L2a1{0}'>, <SymmetryMutant.mirror_image: 'm'>),
+ (<KnotInfo.L2a1_1: 'L2a1{1}'>, <SymmetryMutant.itself: 's'>)]
+
+>>> KnotInfo.L5a1_0.inject()
+Defining L5a1_0
+>>> l5 = Link(L5a1_0.braid())
+>>> l5.get_knotinfo()
+(Series of links L5a1, <SymmetryMutant.itself: 's'>)
+>>> _[Integer(0)].inject()
+Defining L5a1
+>>> list(L5a1)
+[<KnotInfo.L5a1_0: 'L5a1{0}'>, <KnotInfo.L5a1_1: 'L5a1{1}'>]
+>>> l5.get_knotinfo(unique=False)
+[(<KnotInfo.L5a1_0: 'L5a1{0}'>, <SymmetryMutant.itself: 's'>),
+ (<KnotInfo.L5a1_1: 'L5a1{1}'>, <SymmetryMutant.itself: 's'>)]
+
+Clarifying the series around the Perko pair (Wikipedia article Perko_pair):
+
+Python
+>>> from sage.all import *
+>>> for i in range(Integer(160), Integer(166)):           # optional - database_knotinfo
+...     K = Knots().from_table(Integer(10), i)
+...     print('%s_%s' %(Integer(10), i), '--->', K.get_knotinfo())
+10_160 ---> KnotInfo['K10_160']
+10_161 ---> KnotInfo['K10_161m']
+10_162 ---> KnotInfo['K10_162']
+10_163 ---> KnotInfo['K10_163']
+10_164 ---> KnotInfo['K10_164']
+10_165 ---> KnotInfo['K10_165m']
+
+Clarifying ther Perko series against SnapPy:
+
+Python
+>>> from sage.all import *
+>>> import snappy                    # optional - snappy
+...
+
+>>> # optional - database_knotinfo snappy
+>>> from sage.knots.knotinfo import KnotInfoSeries
+>>> KnotInfoSeries(Integer(10), True, True)
+Series of knots K10
+>>> _.inject()
+Defining K10
+>>> for i in range(Integer(160), Integer(166)):
+...     K = K10(i)
+...     k = K.link(K.items.name, snappy=True)
+...     print(k, '--->', k.sage_link().get_knotinfo())
+<Link 10_160: 1 comp; 10 cross> ---> KnotInfo['K10_160']
+<Link 10_161: 1 comp; 10 cross> ---> KnotInfo['K10_161m']
+<Link 10_162: 1 comp; 10 cross> ---> KnotInfo['K10_161']
+<Link 10_163: 1 comp; 10 cross> ---> KnotInfo['K10_162']
+<Link 10_164: 1 comp; 10 cross> ---> KnotInfo['K10_163']
+<Link 10_165: 1 comp; 10 cross> ---> KnotInfo['K10_164']
+>>> snappy.Link('10_166')
+<Link 10_166: 1 comp; 10 cross>
+>>> _.sage_link().get_knotinfo()
+KnotInfo['K10_165m']
+
+Another pair of confusion (see the corresponding Warning):
+
+Python
+>>> from sage.all import *
+>>> # optional - database_knotinfo snappy
+>>> Ks10_86 = snappy.Link('10_86')
+>>> Ks10_83 = snappy.Link('10_83')
+>>> Ks10_86.sage_link().get_knotinfo(unique=False)
+[KnotInfo['K10_83c'], KnotInfo['K10_83m']]
+>>> Ks10_83.sage_link().get_knotinfo(unique=False)
+[KnotInfo['K10_86'], KnotInfo['K10_86r']]
+
+Non prime knots can be detected, as well:
+
+Python
+>>> from sage.all import *
+>>> b = BraidGroup(Integer(4))((Integer(1), Integer(2), Integer(2), Integer(2), -Integer(1), Integer(2), Integer(2), Integer(2), -Integer(3), -Integer(3), -Integer(3)))
+>>> Kb = Knot(b)
+>>> Kb.get_knotinfo()
+KnotInfo['K3_1']^2*KnotInfo['K3_1m']
+
+>>> K = Link([[Integer(4), Integer(2), Integer(5), Integer(1)], [Integer(8), Integer(6), Integer(9), Integer(5)], [Integer(6), Integer(3), Integer(7), Integer(4)], [Integer(2), Integer(7), Integer(3), Integer(8)],
+...  [Integer(10), Integer(15), Integer(11), Integer(16)], [Integer(12), Integer(21), Integer(13), Integer(22)], [Integer(14), Integer(11), Integer(15), Integer(12)], [Integer(16), Integer(9), Integer(17), Integer(10)],
+...  [Integer(18), Integer(25), Integer(19), Integer(26)], [Integer(20), Integer(23), Integer(21), Integer(24)], [Integer(22), Integer(13), Integer(23), Integer(14)], [Integer(24), Integer(19), Integer(25), Integer(20)],
+...  [Integer(26), Integer(17), Integer(1), Integer(18)]])
+>>> K.get_knotinfo()    # optional - database_knotinfo, long time
+KnotInfo['K4_1']*KnotInfo['K9_2m']
+
+homfly_polynomial(var1=None, var2=None, normalization='lm', algorithm=None)
+Return the HOMFLY polynomial of self.
+
+The HOMFLY polynomial \(P(K)\) of a link \(K\) is a Laurent polynomial in two variables defined using skein relations and for the unknot \(U\), we have \(P(U) = 1\).
+
+INPUT:
+
+-
+var1 – (default: 'L') the first variable. If normalization is set to az resp. vz the default is a resp. v
+
+-
+var2 – (default: 'M') the second variable. If normalization is set to az resp. vz the default is z
+
+-
+normalization – (default: lm) the system of coordinates and can be one of the following:
+
+-
+'lm' – corresponding to the Skein relation \(L\cdot P(K _+) + L^{-1}\cdot P(K _-) + M\cdot P(K _0) = 0\)
+
+-
+'az' – corresponding to the Skein relation \(a\cdot P(K _+) - a^{-1}\cdot P(K _-) = z \cdot P(K _0)\)
+
+-
+'vz' – corresponding to the Skein relation \(v^{-1}\cdot P(K _+) - v\cdot P(K _-) = z \cdot P(K _0)\)
+
+where \(P(K _+)\), \(P(K _-)\) and \(P(K _0)\) represent the HOMFLY polynomials of three links that vary only in one crossing; that is the positive, negative, or smoothed links respectively
+
+-
+algorithm – (default: None) per default libhomfly is used for the calculation; this can be changed to use the algorithms
+
+-
+regina.ALG_DEFAULT – the default algorithm from Regina
+
+-
+regina.ALG_BACKTRACK – optimised backtracking algorithm from Regina
+
+-
+regina.ALG_TREWIDTH – treewidth-based algorithm from Regina
+
+-
+regina.ALG_NAIV – naive algorithm from Regina (only for experimental use)
+
+from Regina (this only applies if the optional package Regina is present); for more information see Regina Algorithm
+
+OUTPUT: a Laurent polynomial over the integers
+
+Note
+
+Use the 'az' normalization to agree with the data in [KnotAtlas]
+
+Use the 'vz' normalization to agree with the data KnotInfo.
+
+EXAMPLES:
+
+We give some examples:
+
+Python
+>>> from sage.all import *
+>>> g = BraidGroup(Integer(2)).gen(Integer(0))
+>>> K = Knot(g**Integer(5))
+>>> K.homfly_polynomial()                                                 # needs sage.libs.homfly
+L^-4*M^4 - 4*L^-4*M^2 + 3*L^-4 - L^-6*M^2 + 2*L^-6
+
+The Hopf link:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1),Integer(4),Integer(2),Integer(3)],[Integer(4),Integer(1),Integer(3),Integer(2)]])
+>>> L.homfly_polynomial('x', 'y')                                         # needs sage.libs.homfly
+-x^-1*y + x^-1*y^-1 + x^-3*y^-1
+
+Another version of the Hopf link where the orientation has been changed. Therefore we substitute \(x \mapsto L^{-1}\) and \(y \mapsto M\):
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1),Integer(3),Integer(2),Integer(4)], [Integer(4),Integer(2),Integer(3),Integer(1)]])
+>>> L.homfly_polynomial()                                                 # needs sage.libs.homfly
+L^3*M^-1 - L*M + L*M^-1
+>>> L = Link([[Integer(1),Integer(3),Integer(2),Integer(4)], [Integer(4),Integer(2),Integer(3),Integer(1)]])
+>>> L.homfly_polynomial(normalization='az')                               # needs sage.libs.homfly
+a^3*z^-1 - a*z - a*z^-1
+
+The figure-eight knot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(2),Integer(5),Integer(4),Integer(1)], [Integer(5),Integer(3),Integer(7),Integer(6)], [Integer(6),Integer(9),Integer(1),Integer(4)], [Integer(9),Integer(7),Integer(3),Integer(2)]])
+>>> L.homfly_polynomial()                                                 # needs sage.libs.homfly
+-L^2 + M^2 - 1 - L^-2
+>>> L.homfly_polynomial('a', 'z', 'az')                                   # needs sage.libs.homfly
+a^2 - z^2 - 1 + a^-2
+
+The “monster” unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(3),Integer(1),Integer(2),Integer(4)], [Integer(8),Integer(9),Integer(1),Integer(7)], [Integer(5),Integer(6),Integer(7),Integer(3)], [Integer(4),Integer(18),Integer(6),Integer(5)],
+...           [Integer(17),Integer(19),Integer(8),Integer(18)], [Integer(9),Integer(10),Integer(11),Integer(14)], [Integer(10),Integer(12),Integer(13),Integer(11)],
+...           [Integer(12),Integer(19),Integer(15),Integer(13)], [Integer(20),Integer(16),Integer(14),Integer(15)], [Integer(16),Integer(20),Integer(17),Integer(2)]])
+>>> L.homfly_polynomial()                                                 # needs sage.libs.homfly
+1
+
+Comparison with KnotInfo:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.homfly
+>>> KI =  K.get_knotinfo(mirror_version=False); KI
+ <KnotInfo.K5_1: '5_1'>
+>>> K.homfly_polynomial(normalization='vz') == KI.homfly_polynomial()
+True
+
+The knot \(9_6\):
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.homfly
+>>> B = BraidGroup(Integer(3))
+>>> K = Knot(B([-Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(2),Integer(1),-Integer(2),-Integer(2)]))
+>>> K.homfly_polynomial()
+L^10*M^4 - L^8*M^6 - 3*L^10*M^2 + 4*L^8*M^4 + L^6*M^6 + L^10
+ - 3*L^8*M^2 - 5*L^6*M^4 - L^8 + 7*L^6*M^2 - 3*L^6
+>>> K.homfly_polynomial('a', 'z', normalization='az')
+-a^10*z^4 + a^8*z^6 - 3*a^10*z^2 + 4*a^8*z^4 + a^6*z^6 - a^10
+ + 3*a^8*z^2 + 5*a^6*z^4 - a^8 + 7*a^6*z^2 + 3*a^6
+
+Using the algorithms of Regina:
+
+Python
+>>> from sage.all import *
+>>> # optional regina
+>>> K = Knots().from_table(Integer(8), Integer(21))
+>>> HRlm = K.homfly_polynomial(algorithm=regina.ALG_DEFAULT); HRlm
+L^6*M^2 - L^4*M^4 - L^6 + 3*L^4*M^2 - 3*L^4 + 2*L^2*M^2 - 3*L^2
+>>> K.homfly_polynomial.clear_cache()  # since cache does not distinguish algorithms
+>>> HRlm == K.homfly_polynomial()
+True
+>>> HRaz = K.homfly_polynomial(normalization='az', algorithm=regina.ALG_BACKTRACK); HRaz
+a^6*z^2 - a^4*z^4 + a^6 - 3*a^4*z^2 - 3*a^4 + 2*a^2*z^2 + 3*a^2
+>>> K.homfly_polynomial.clear_cache()
+>>> HRaz == K.homfly_polynomial(normalization='az')
+True
+>>> HRvz = K.homfly_polynomial(normalization='vz', algorithm=regina.ALG_TREEWIDTH); HRvz
+2*v^-2*z^2 - v^-4*z^4 + 3*v^-2 - 3*v^-4*z^2 - 3*v^-4 + v^-6*z^2 + v^-6
+>>> K.homfly_polynomial.clear_cache()
+>>> HRvz == K.homfly_polynomial(normalization='vz')
+True
+
+REFERENCES:
+
+-
+Wikipedia article HOMFLY_polynomial
+
+-
+http://mathworld.wolfram.com/HOMFLYPolynomial.html
+
+is_alternating()
+Return whether the given knot diagram is alternating.
+
+Alternating diagram implies every overcross is followed by an undercross or the vice-versa.
+
+We look at the Gauss code if the sign is alternating, True is returned else the knot is not alternating False is returned.
+
+Warning
+
+This does not check if a knot admits an alternating diagram or not. Thus, this term is used differently than in some of the literature, such as in Hoste-Thistlethwaite table.
+
+Note
+
+Links with more than one component are considered to not be alternating (knots) even when such a diagram exists.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), -Integer(1), -Integer(1), -Integer(1)]))
+>>> L.is_alternating()
+False
+>>> L = Link(B([Integer(1), -Integer(2), -Integer(1), Integer(2)]))
+>>> L.is_alternating()
+False
+>>> L = Link(B([-Integer(1), Integer(3), Integer(1), Integer(3), Integer(2)]))
+>>> L.is_alternating()
+False
+>>> L = Link(B([Integer(1)]*Integer(16) + [Integer(2),Integer(1),Integer(2),Integer(1),Integer(2),Integer(2),Integer(2),Integer(2),Integer(2),Integer(2),Integer(2),Integer(1),Integer(2),Integer(1),Integer(2),-Integer(1),Integer(2),-Integer(2)]))
+>>> L.is_alternating()
+False
+>>> L = Link(B([-Integer(1),Integer(2),-Integer(1),Integer(2)]))
+>>> L.is_alternating()
+True
+
+We give the \(5_2\) knot with an alternating diagram and a non-alternating diagram:
+
+Python
+>>> from sage.all import *
+>>> K5_2 = Link([[Integer(1), Integer(4), Integer(2), Integer(5)], [Integer(3), Integer(8), Integer(4), Integer(9)], [Integer(5), Integer(10), Integer(6), Integer(1)],
+...              [Integer(7), Integer(2), Integer(8), Integer(3)], [Integer(9), Integer(6), Integer(10), Integer(7)]])
+>>> K5_2.is_alternating()
+True
+
+>>> K5_2b = Link(K5_2.braid())
+>>> K5_2b.is_alternating()
+False
+
+is_colorable(n=None)
+Return whether the link is n-colorable.
+
+A link is n-colorable if its arcs can be painted with n colours, labeled from 0 to n-1, in such a way that at any crossing, the average of the indices of the undercrossings equals twice the index of the overcrossing.
+
+INPUT:
+
+-
+n – the number of colors to consider (if omitted the value of the determinant of self will be taken)
+
+EXAMPLES:
+
+We show that the trefoil knot is 3-colorable:
+
+Python
+>>> from sage.all import *
+>>> K = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(3)]], [Integer(1), Integer(1), Integer(1)]])
+>>> K.is_colorable(Integer(3))                                                     # needs sage.libs.pari sage.modules
+True
+
+But the figure eight knot is not:
+
+Python
+>>> from sage.all import *
+>>> K8 = Link([[[Integer(1), -Integer(2), Integer(4), -Integer(3), Integer(2), -Integer(1), Integer(3), -Integer(4)]], [Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> K8.is_colorable(Integer(3))                                                    # needs sage.libs.pari sage.modules
+False
+
+But it is colorable with respect to the value of its determinant:
+
+Python
+>>> from sage.all import *
+>>> K8.determinant()
+5
+>>> K8.is_colorable()
+True
+
+An examples with non prime determinant:
+
+Python
+>>> from sage.all import *
+>>> K = Knots().from_table(Integer(6), Integer(1))
+>>> K.determinant()
+9
+>>> K.is_colorable()
+True
+
+REFERENCES:
+
+-
+Wikipedia article Fox_n-coloring
+
+-
+Chapter 3 of [Liv1993]
+
+See also
+
+colorings() and coloring_maps()
+
+is_isotopic(other)
+Check whether self is isotopic to other.
+
+INPUT:
+
+-
+other – another instance of Link
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> l1 = Link([[Integer(2), Integer(9), Integer(3), Integer(10)], [Integer(4), Integer(13), Integer(5), Integer(14)], [Integer(6), Integer(11), Integer(7), Integer(12)],
+...            [Integer(8), Integer(1), Integer(9), Integer(2)], [Integer(10), Integer(7), Integer(11), Integer(8)], [Integer(12), Integer(5), Integer(13), Integer(6)],
+...            [Integer(14), Integer(3), Integer(1), Integer(4)]])
+>>> l2 = Link([[Integer(1), Integer(8), Integer(2), Integer(9)], [Integer(9), Integer(2), Integer(10), Integer(3)], [Integer(3), Integer(14), Integer(4), Integer(1)],
+...            [Integer(13), Integer(4), Integer(14), Integer(5)], [Integer(5), Integer(12), Integer(6), Integer(13)], [Integer(11), Integer(6), Integer(12), Integer(7)],
+...            [Integer(7), Integer(10), Integer(8), Integer(11)]])
+>>> l1.is_isotopic(l2)
+True
+
+>>> l3 = l2.mirror_image()
+>>> l1.is_isotopic(l3)
+False
+
+>>> # optional - database_knotinfo
+>>> L = KnotInfo.L7a7_0_0
+>>> L.series(oriented=True).inject()
+Defining L7a7
+>>> L == L7a7(Integer(0))
+True
+>>> l = L.link()
+>>> l.is_isotopic(L7a7(Integer(1)).link())
+Traceback (most recent call last):
+...
+NotImplementedError: comparison not possible!
+>>> l.is_isotopic(L7a7(Integer(2)).link())
+True
+>>> l.is_isotopic(L7a7(Integer(3)).link())
+False
+
+Using verbosity:
+
+Python
+>>> from sage.all import *
+>>> set_verbose(Integer(1))
+>>> l1.is_isotopic(l2)
+verbose 1 (... link.py, is_isotopic) identified by KnotInfo (KnotInfo.K7_2, SymmetryMutant.mirror_image)
+True
+>>> l1.is_isotopic(l3)
+verbose 1 (... link.py, is_isotopic) different Homfly-PT polynomials
+False
+>>> set_verbose(Integer(0))
+
+is_knot()
+Return True if self is a knot.
+
+Every knot is a link but the converse is not true.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([Integer(1), Integer(3), Integer(1), -Integer(3)]))
+>>> L.is_knot()
+False
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([Integer(1), Integer(2), Integer(3), Integer(4), Integer(5), Integer(6)]))
+>>> L.is_knot()
+True
+
+jones_polynomial(variab=None, skein_normalization=False, algorithm='jonesrep')
+Return the Jones polynomial of self.
+
+The normalization is so that the unknot has Jones polynomial \(1\). If skein_normalization is True, the variable of the result is replaced by a itself to the power of \(4\), so that the result agrees with the conventions of [Lic1997] (which in particular differs slightly from the conventions used otherwise in this class), had one used the conventional Kauffman bracket variable notation directly.
+
+If variab is None return a polynomial in the variable \(A\) or \(t\), depending on the value skein_normalization. In particular, if skein_normalization is False, return the result in terms of the variable \(t\), also used in [Lic1997].
+
+ALGORITHM:
+
+The calculation goes through one of two possible algorithms, depending on the value of algorithm. Possible values are 'jonesrep' which uses the Jones representation of a braid representation of self to compute the polynomial of the trace closure of the braid, and statesum which recursively computes the Kauffman bracket of self. Depending on how the link is given, there might be significant time gains in using one over the other. When the trace closure of the braid is self, the algorithms give the same result.
+
+INPUT:
+
+-
+variab – variable (default: None); the variable in the resulting polynomial; if unspecified, use either a default variable in \(\ZZ[A,A^{-1}]\) or the variable \(t\) in the symbolic ring
+
+-
+skein_normalization – boolean (default: False); determines the variable of the resulting polynomial
+
+-
+algorithm – string (default: 'jonesrep'); algorithm to use and can be one of the following:
+
+-
+'jonesrep' – use the Jones representation of the braid representation
+
+-
+'statesum' – recursively computes the Kauffman bracket
+
+OUTPUT:
+
+If skein_normalization if False, this returns an element in the symbolic ring as the Jones polynomial of the link might have fractional powers when the link is not a knot. Otherwise the result is a Laurent polynomial in variab.
+
+EXAMPLES:
+
+The unknot:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(9))
+>>> b = B([Integer(1), Integer(2), Integer(3), Integer(4), Integer(5), Integer(6), Integer(7), Integer(8)])
+>>> Link(b).jones_polynomial()
+1
+
+The “monster” unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(3),Integer(1),Integer(2),Integer(4)],[Integer(8),Integer(9),Integer(1),Integer(7)],[Integer(5),Integer(6),Integer(7),Integer(3)],[Integer(4),Integer(18),Integer(6),Integer(5)],
+...           [Integer(17),Integer(19),Integer(8),Integer(18)],[Integer(9),Integer(10),Integer(11),Integer(14)],[Integer(10),Integer(12),Integer(13),Integer(11)],
+...           [Integer(12),Integer(19),Integer(15),Integer(13)],[Integer(20),Integer(16),Integer(14),Integer(15)],[Integer(16),Integer(20),Integer(17),Integer(2)]])
+>>> L.jones_polynomial()                                                  # needs sage.symbolic
+1
+
+The Ochiai unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[Integer(1),-Integer(2),-Integer(3),-Integer(8),-Integer(12),Integer(13),-Integer(14),Integer(15),-Integer(7),-Integer(1),Integer(2),-Integer(4),Integer(10),Integer(11),-Integer(13),Integer(12),
+...             -Integer(11),-Integer(16),Integer(4),Integer(3),-Integer(5),Integer(6),-Integer(9),Integer(7),-Integer(15),Integer(14),Integer(16),-Integer(10),Integer(8),Integer(9),-Integer(6),Integer(5)]],
+...           [-Integer(1),-Integer(1),Integer(1),Integer(1),Integer(1),Integer(1),-Integer(1),Integer(1),Integer(1),-Integer(1),Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1)]])
+>>> L.jones_polynomial()          # long time                             # needs sage.symbolic
+1
+
+Two unlinked unknots:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1), Integer(3)])
+>>> Link(b).jones_polynomial()                                            # needs sage.symbolic
+-sqrt(t) - 1/sqrt(t)
+
+The Hopf link:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(2))
+>>> b = B([-Integer(1),-Integer(1)])
+>>> Link(b).jones_polynomial()                                            # needs sage.symbolic
+-1/sqrt(t) - 1/t^(5/2)
+
+Different representations of the trefoil and one of its mirror:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(2))
+>>> b = B([-Integer(1), -Integer(1), -Integer(1)])
+>>> Link(b).jones_polynomial(skein_normalization=True)
+-A^-16 + A^-12 + A^-4
+>>> Link(b).jones_polynomial()
+1/t + 1/t^3 - 1/t^4
+>>> B = BraidGroup(Integer(3))
+>>> b = B([-Integer(1), -Integer(2), -Integer(1), -Integer(2)])
+>>> Link(b).jones_polynomial(skein_normalization=True)
+-A^-16 + A^-12 + A^-4
+>>> R = LaurentPolynomialRing(GF(Integer(2)), names=('x',)); (x,) = R._first_ngens(1)
+>>> Link(b).jones_polynomial(skein_normalization=True, variab=x)
+x^-16 + x^-12 + x^-4
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1), Integer(2), Integer(1), Integer(2)])
+>>> Link(b).jones_polynomial(skein_normalization=True)
+A^4 + A^12 - A^16
+
+\(K11n42\) (the mirror of the “Kinoshita-Terasaka” knot) and \(K11n34\) (the mirror of the “Conway” knot) in [KnotAtlas]:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> K11n42 = Link(B([Integer(1), -Integer(2), Integer(3), -Integer(2), Integer(3), -Integer(2), -Integer(2), -Integer(1), Integer(2), -Integer(3), -Integer(3), Integer(2), Integer(2)]))
+>>> K11n34 = Link(B([Integer(1), Integer(1), Integer(2), -Integer(3), Integer(2), -Integer(3), Integer(1), -Integer(2), -Integer(2), -Integer(3), -Integer(3)]))
+>>> bool(K11n42.jones_polynomial() == K11n34.jones_polynomial())          # needs sage.symbolic
+True
+
+The two algorithms for computation give the same result when the trace closure of the braid representation is the link itself:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(4), Integer(5), Integer(1), -Integer(2), Integer(6), Integer(7), Integer(3), -Integer(4), -Integer(7), -Integer(6), -Integer(5)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> jonesrep = L.jones_polynomial(algorithm='jonesrep')
+>>> statesum = L.jones_polynomial(algorithm='statesum')
+>>> bool(jonesrep == statesum)
+True
+
+When we have thrown away unknots so that the trace closure of the braid is not necessarily the link itself, this is only true up to a power of the Jones polynomial of the unknot:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(3))
+>>> b = B([Integer(1)])
+>>> L = Link(b)
+>>> b.components_in_closure()
+2
+>>> L.number_of_components()
+1
+>>> b.jones_polynomial()                                                  # needs sage.symbolic
+-sqrt(t) - 1/sqrt(t)
+>>> L.jones_polynomial()                                                  # needs sage.symbolic
+1
+>>> L.jones_polynomial(algorithm='statesum')                              # needs sage.symbolic
+1
+
+khovanov_homology(ring=Integer Ring, height=None, degree=None, implementation='native', **kwds)
+Return the Khovanov homology of the link.
+
+INPUT:
+
+-
+ring – (default: ZZ) the coefficient ring
+
+-
+height – the height of the homology to compute, if not specified, all the heights are computed
+
+-
+degree – the degree of the homology to compute, if not specified, all the degrees are computed
+
+-
+implementation= – string (default ‘native’) can be one of the following:
+
+-
+'native' – uses the original Sage implementation
+
+-
+'Khoca' – uses the implementation of the optional package khoca
+
+-
+kwds – dictionary of options to be passed to Khoca
+
+-
+reduced – boolean (default False); if True, then returns the reduced homology
+
+-
+equivariant – positive integer (default 2); if this is \(n\), then it returns the Khovanov-Rozansky \(sl(n)\)-homology with \(n > 2\) of bipartite knots
+
+-
+frobenius_algebra – tuple of integers (default (0,0)); the elements of the tuple are interpreted as modulus coefficients of the underlying Frobenius algebra
+
+-
+root – integer specifying a root of the modulus of the Frobenius algeba
+
+OUTPUT:
+
+The Khovanov homology of the Link. It is given as a dictionary whose keys are the different heights. For each height, the homology is given as another dictionary whose keys are the degrees.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(3)]],[-Integer(1), -Integer(1), -Integer(1)]])
+>>> K.khovanov_homology()                                                 # needs sage.modules
+{-9: {-3: Z},
+ -7: {-3: 0, -2: C2},
+ -5: {-3: 0, -2: Z, -1: 0, 0: 0},
+ -3: {-3: 0, -2: 0, -1: 0, 0: Z},
+ -1: {0: Z}}
+>>> K.khovanov_homology(implementation='Khoca')                           # optional khoca, needs sage.modules
+{-9: {-3: Z}, -7: {-3: 0, -2: C2}, -5: {-3: 0, -2: Z}, -3: {0: Z}, -1: {0: Z}}
+
+The figure eight knot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(6), Integer(2), Integer(7)], [Integer(5), Integer(2), Integer(6), Integer(3)], [Integer(3), Integer(1), Integer(4), Integer(8)], [Integer(7), Integer(5), Integer(8), Integer(4)]])
+>>> L.khovanov_homology(height=-Integer(1))                                        # needs sage.modules
+{-1: {-2: 0, -1: Z, 0: Z, 1: 0, 2: 0}}
+
+The Hopf link:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(2))
+>>> b = B([Integer(1), Integer(1)])
+>>> K = Link(b)
+>>> K.khovanov_homology(degree=Integer(2))
+{2: {2: 0}, 4: {2: Z}, 6: {2: Z}}
+>>> K.khovanov_homology(degree=Integer(2), implementation='Khoca')                 # optional - khoca
+{4: {2: Z}, 6: {2: Z}}
+
+Caution:
+
+Python
+>>> from sage.all import *
+>>> K.khovanov_homology(base_ring=QQ)
+Traceback (most recent call last):
+...
+ValueError: invalid keyword(s): ['base_ring']
+
+khovanov_polynomial(var1='q', var2='t', torsion='T', ring=Integer Ring, base_ring=None, implementation='native', **kwds)
+Return the Khovanov polynomial of self.
+
+This is the Poincaré polynomial of the Khovanov homology.
+
+INPUT:
+
+-
+var1 – (default: 'q') the first variable. Its exponents correspond to the height of Khovanov homology
+
+-
+var2 – (default: 't') the second variable. Its exponents correspond to the degree of Khovanov homology
+
+-
+torsion – (default: 'T') additional variable to indicate the torsion of the integral homology group corresponding to the monomial; monomials without it correspond to torsion free ring modules; if it appears its exponents stands for the modulus of the torsion
+
+-
+ring – (default: ZZ) the ring of the homology. This will be transferred to khovanov_homology()
+
+-
+implementation= – string (default ‘native’) can be one of the following:
+
+-
+'native' – uses the original Sage implementation
+
+-
+'Khoca' – uses the implementation of the optional package khoca
+
+-
+kwds – dictionary of options to be passes to Khoca for details see khovanov_homology()
+
+Here we follow the conventions used in KnotInfo
+
+OUTPUT:
+
+A two or three (for integral homology) variate Laurent polynomial over ZZ, more precisely an instance of LaurentPolynomial_mpair.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(3)]],[-Integer(1), -Integer(1), -Integer(1)]])
+>>> K.khovanov_polynomial()                                               # needs sage.modules
+q^-1 + q^-3 + q^-5*t^-2 + q^-7*t^-2*T^2 + q^-9*t^-3
+>>> K.khovanov_polynomial(implementation='Khoca') == _                    # optional khoca, needs sage.modules
+True
+>>> K.khovanov_polynomial(ring=GF(Integer(2)))                                     # needs sage.modules
+q^-1 + q^-3 + q^-5*t^-2 + q^-7*t^-2 + q^-7*t^-3 + q^-9*t^-3
+>>> K.khovanov_polynomial(ring=GF(Integer(2)), implementation='Khoca') == _        # optional khoca, needs sage.modules
+True
+
+The figure eight knot:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> L = Link([[Integer(1), Integer(6), Integer(2), Integer(7)], [Integer(5), Integer(2), Integer(6), Integer(3)], [Integer(3), Integer(1), Integer(4), Integer(8)], [Integer(7), Integer(5), Integer(8), Integer(4)]])
+>>> L.khovanov_polynomial(var1='p')                                       # needs sage.modules
+p^5*t^2 + p^3*t^2*T^2 + p*t + p + p^-1 + p^-1*t^-1
+  + p^-3*t^-1*T^2 + p^-5*t^-2
+>>> L.khovanov_polynomial(var1='p', var2='s', ring=GF(Integer(4)))                 # needs sage.modules sage.rings.finite_rings
+p^5*s^2 + p^3*s^2 + p^3*s + p*s + p + p^-1 + p^-1*s^-1
+  + p^-3*s^-1 + p^-3*s^-2 + p^-5*s^-2
+>>> L.khovanov_polynomial(var1='p', var2='s', ring=GF(Integer(4)),                 # optional khoca, sage.rings.finite_rings
+...                       implementation='Khoca') == _                    # optional khoca, sage.rings.finite_rings
+True
+
+The Hopf link:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(2))
+>>> b = B([Integer(1), Integer(1)])
+>>> K = Link(b)
+>>> K.khovanov_polynomial()                                               # needs sage.modules
+q^6*t^2 + q^4*t^2 + q^2 + 1
+>>> K.khovanov_polynomial(implementation='Khoca') == _                    # optional khoca, needs sage.modules
+True
+
+See also
+
+khovanov_homology()
+
+links_gould_polynomial(varnames='t0,t1')
+Return the Links-Gould polynomial of self. See [MW2012], section 3 and references given there. See also the docstring of links_gould_polynomial().
+
+INPUT:
+
+-
+varnames – string (default: 't0,t1')
+
+OUTPUT: a Laurent polynomial in the given variable names
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Hopf = Link([[Integer(1), Integer(3), Integer(2), Integer(4)], [Integer(4), Integer(2), Integer(3), Integer(1)]])
+>>> Hopf.links_gould_polynomial()
+-1 + t1^-1 + t0^-1 - t0^-1*t1^-1
+
+mirror_image()
+Return the mirror image of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = BraidGroup(Integer(2)).gen(Integer(0))
+>>> K = Link(g**Integer(3))
+>>> K2 = K.mirror_image(); K2
+Link with 1 component represented by 3 crossings
+>>> K2.braid()
+s^-3
+
+Python
+>>> from sage.all import *
+>>> K = Knot([[[Integer(1), -Integer(2), Integer(3), -Integer(1), Integer(2), -Integer(3)]], [Integer(1), Integer(1), Integer(1)]])
+>>> K2 = K.mirror_image(); K2
+Knot represented by 3 crossings
+>>> K.pd_code()
+[[4, 2, 5, 1], [2, 6, 3, 5], [6, 4, 1, 3]]
+>>> K2.pd_code()
+[[4, 1, 5, 2], [2, 5, 3, 6], [6, 3, 1, 4]]
+
+number_of_components()
+Return the number of connected components of self.
+
+OUTPUT: number of connected components
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), Integer(3), Integer(1), Integer(3)]))
+>>> L.number_of_components()
+4
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([-Integer(2), Integer(4), Integer(1), Integer(6), Integer(1), Integer(4)]))
+>>> L.number_of_components()
+5
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), Integer(2)]))
+>>> L.number_of_components()
+1
+>>> L = Link(B.one())
+>>> L.number_of_components()
+1
+
+omega_signature(omega)
+Compute the \(\omega\)-signature of self.
+
+INPUT:
+
+-
+\(\omega\) – a complex number of modulus 1; this is assumed to be coercible to QQbar
+
+This is defined as the signature of the Hermitian matrix
+
+\[(1 - \omega) V + (1 - \omega^{-1}) V^{t},\]
+where \(V\) is the Seifert matrix, as explained on page 122 of [Liv1993].
+
+According to [Con2018], this is also known as the Levine-Tristram signature, the equivariant signature or the Tristram-Levine signature.
+
+See also
+
+signature(), seifert_matrix()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules sage.rings.number_field
+>>> B = BraidGroup(Integer(4))
+>>> K = Knot(B([Integer(1),Integer(1),Integer(1),Integer(2),-Integer(1),Integer(2),-Integer(3),Integer(2),-Integer(3)]))
+>>> omega = QQbar.zeta(Integer(3))
+>>> K.omega_signature(omega)
+-2
+
+orientation()
+Return the orientation of the crossings of the link diagram of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(2), Integer(5), Integer(4)], [Integer(3), Integer(7), Integer(6), Integer(5)], [Integer(4), Integer(6), Integer(9), Integer(8)], [Integer(7), Integer(11), Integer(10), Integer(9)],
+...           [Integer(8), Integer(10), Integer(13), Integer(1)], [Integer(11), Integer(3), Integer(2), Integer(13)]])
+>>> L.orientation()
+[-1, 1, -1, 1, -1, 1]
+>>> L = Link([[Integer(1), Integer(6), Integer(2), Integer(7)], [Integer(7), Integer(2), Integer(8), Integer(3)], [Integer(3), Integer(10), Integer(4), Integer(11)], [Integer(11), Integer(4), Integer(12), Integer(5)],
+...           [Integer(14), Integer(6), Integer(1), Integer(5)], [Integer(13), Integer(8), Integer(14), Integer(9)], [Integer(12), Integer(10), Integer(13), Integer(9)]])
+>>> L.orientation()
+[-1, -1, -1, -1, 1, -1, 1]
+>>> L = Link([[Integer(1), Integer(3), Integer(3), Integer(2)], [Integer(2), Integer(5), Integer(5), Integer(4)], [Integer(4), Integer(7), Integer(7), Integer(1)]])
+>>> L.orientation()
+[-1, -1, -1]
+
+oriented_gauss_code()
+Return the oriented Gauss code of self.
+
+The oriented Gauss code has two parts:
+
+-
+the Gauss code
+
+-
+the orientation of each crossing
+
+The following orientation was taken into consideration for construction of knots:
+
+From the outgoing of the overcrossing if we move in the clockwise direction to reach the outgoing of the undercrossing then we label that crossing as \(-1\).
+
+From the outgoing of the overcrossing if we move in the anticlockwise direction to reach the outgoing of the undercrossing then we label that crossing as \(+1\).
+
+One more consideration we take in while constructing the orientation is the order of the orientation is same as the ordering of the crossings in the Gauss code.
+
+Note
+
+Convention: under is denoted by \(-1\), and over by \(+1\) in the crossing info.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(10), Integer(2), Integer(11)], [Integer(6), Integer(3), Integer(7), Integer(2)], [Integer(3), Integer(9), Integer(4), Integer(12)],
+...           [Integer(9), Integer(6), Integer(10), Integer(5)], [Integer(8), Integer(4), Integer(5), Integer(1)], [Integer(11), Integer(7), Integer(12), Integer(8)]])
+>>> L.oriented_gauss_code()
+[[[-1, 2, -3, 5], [4, -2, 6, -5], [-4, 1, -6, 3]], [-1, 1, 1, 1, -1, -1]]
+>>> L = Link([[Integer(1), Integer(3), Integer(2), Integer(4)], [Integer(6), Integer(2), Integer(3), Integer(1)], [Integer(7), Integer(5), Integer(8), Integer(4)], [Integer(5), Integer(7), Integer(6), Integer(8)]])
+>>> L.oriented_gauss_code()
+[[[-1, 2], [-3, 4], [1, 3, -4, -2]], [-1, -1, 1, 1]]
+
+>>> B = BraidGroup(Integer(8))
+>>> b = B([Integer(1), Integer(1), Integer(1), Integer(1), Integer(1)])
+>>> L = Link(b)
+>>> L.oriented_gauss_code()
+[[[1, -2, 3, -4, 5, -1, 2, -3, 4, -5]], [1, 1, 1, 1, 1]]
+
+pd_code()
+Return the planar diagram code of self.
+
+The planar diagram is returned in the following format.
+
+We construct the crossing by starting with the entering component of the undercrossing, move in the anti-clockwise direction (see the note below) and then generate the list. If the crossing is given by \([a, b, c, d]\), then we interpret this information as:
+
+-
+\(a\) is the entering component of the undercrossing;
+
+-
+\(b, d\) are the components of the overcrossing;
+
+-
+\(c\) is the leaving component of the undercrossing.
+
+Note
+
+Until version 10.0 the convention to read the PD code has been to list the components in clockwise direction. As of version 10.1 the convention has changed, since it was opposite to the usage in most other places.
+
+Thus, if you use PD codes from former Sage releases with this version you should check for the correct mirror type.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(4), Integer(2), -Integer(1), Integer(4), -Integer(3)]], [Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> L.pd_code()
+[[6, 2, 7, 1], [2, 6, 3, 5], [8, 3, 1, 4], [4, 7, 5, 8]]
+
+>>> B = BraidGroup(Integer(2))
+>>> b = B([Integer(1), Integer(1), Integer(1), Integer(1), Integer(1)])
+>>> L = Link(b)
+>>> L.pd_code()
+[[2, 4, 3, 1], [4, 6, 5, 3], [6, 8, 7, 5], [8, 10, 9, 7], [10, 2, 1, 9]]
+>>> L = Link([[[Integer(2), -Integer(1)], [Integer(1), -Integer(2)]], [Integer(1), Integer(1)]])
+>>> L.pd_code()
+[[2, 4, 1, 3], [4, 2, 3, 1]]
+>>> L = Link([[Integer(1), Integer(2), Integer(3), Integer(3)], [Integer(2), Integer(4), Integer(5), Integer(5)], [Integer(4), Integer(1), Integer(7), Integer(7)]])
+>>> L.pd_code()
+[[1, 2, 3, 3], [2, 4, 5, 5], [4, 1, 7, 7]]
+
+plot(gap=0.1, component_gap=0.5, solver=None, color='blue', **kwargs)
+Plot self.
+
+INPUT:
+
+-
+gap – (default: 0.1) the size of the blank gap left for the crossings
+
+-
+component_gap – (default: 0.5) the gap between isolated components
+
+-
+solver – the linear solver to use, see MixedIntegerLinearProgram
+
+-
+color – string (default: 'blue'); a color or a coloring (as returned by colorings()
+
+The usual keywords for plots can be used here too.
+
+EXAMPLES:
+
+We construct the simplest version of the unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(2), Integer(1), Integer(1), Integer(2)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+We construct a more interesting example of the unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(2), Integer(1), Integer(4), Integer(5)], [Integer(3), Integer(5), Integer(6), Integer(7)], [Integer(4), Integer(1), Integer(9), Integer(6)], [Integer(9), Integer(2), Integer(3), Integer(7)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+The “monster” unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(3),Integer(1),Integer(2),Integer(4)], [Integer(8),Integer(9),Integer(1),Integer(7)], [Integer(5),Integer(6),Integer(7),Integer(3)], [Integer(4),Integer(18),Integer(6),Integer(5)],
+...           [Integer(17),Integer(19),Integer(8),Integer(18)], [Integer(9),Integer(10),Integer(11),Integer(14)], [Integer(10),Integer(12),Integer(13),Integer(11)],
+...           [Integer(12),Integer(19),Integer(15),Integer(13)], [Integer(20),Integer(16),Integer(14),Integer(15)], [Integer(16),Integer(20),Integer(17),Integer(2)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+The Ochiai unknot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[Integer(1),-Integer(2),-Integer(3),-Integer(8),-Integer(12),Integer(13),-Integer(14),Integer(15),-Integer(7),-Integer(1),Integer(2),-Integer(4),Integer(10),Integer(11),-Integer(13),Integer(12),
+...             -Integer(11),-Integer(16),Integer(4),Integer(3),-Integer(5),Integer(6),-Integer(9),Integer(7),-Integer(15),Integer(14),Integer(16),-Integer(10),Integer(8),Integer(9),-Integer(6),Integer(5)]],
+...           [-Integer(1),-Integer(1),Integer(1),Integer(1),Integer(1),Integer(1),-Integer(1),Integer(1),Integer(1),-Integer(1),Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1),-Integer(1)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+One of the representations of the trefoil knot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(5), Integer(2), Integer(4)], [Integer(5), Integer(3), Integer(6), Integer(2)], [Integer(3), Integer(1), Integer(4), Integer(6)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of 14 graphics primitives
+
+The figure-eight knot:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(2), Integer(1), Integer(4), Integer(5)], [Integer(5), Integer(6), Integer(7), Integer(3)], [Integer(6), Integer(4), Integer(1), Integer(9)], [Integer(9), Integer(2), Integer(3), Integer(7)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+The knot \(K11n121\) in [KnotAtlas]:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(4),Integer(2),Integer(5),Integer(1)], [Integer(10),Integer(3),Integer(11),Integer(4)], [Integer(5),Integer(16),Integer(6),Integer(17)], [Integer(7),Integer(12),Integer(8),Integer(13)],
+...           [Integer(18),Integer(9),Integer(19),Integer(10)], [Integer(2),Integer(11),Integer(3),Integer(12)], [Integer(13),Integer(20),Integer(14),Integer(21)], [Integer(15),Integer(6),Integer(16),Integer(7)],
+...           [Integer(22),Integer(18),Integer(1),Integer(17)], [Integer(8),Integer(19),Integer(9),Integer(20)], [Integer(21),Integer(14),Integer(22),Integer(15)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+One of the representations of the Hopf link:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[Integer(1), Integer(4), Integer(2), Integer(3)], [Integer(4), Integer(1), Integer(3), Integer(2)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+Plotting links with multiple isolated components:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(1), -Integer(2), Integer(3)], [Integer(4), -Integer(5), Integer(6), -Integer(4), Integer(5), -Integer(6)]],
+...            [Integer(1), Integer(1), Integer(1), Integer(1), Integer(1), Integer(1)]])
+>>> L.plot()                                                              # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+If a coloring is passed, the different arcs are plotted with the corresponding colors (see colorings()):
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> b = B([Integer(1),Integer(2),Integer(3),Integer(1),Integer(2),-Integer(1),-Integer(3),Integer(2),Integer(3)])
+>>> L = Link(b)
+>>> L.plot(color=L.colorings()[Integer(0)])                                        # needs sage.plot
+Graphics object consisting of ... graphics primitives
+
+regions()
+Return the regions from the link diagram of self.
+
+Regions are obtained always turning left at each crossing.
+
+Then the regions are represented as a list with the segments that form its boundary, with a sign depending on the orientation of the segment as part of the boundary.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[-Integer(1), +Integer(2), -Integer(3), Integer(4), +Integer(5), +Integer(1), -Integer(2), +Integer(6), +Integer(7), Integer(3), -Integer(4), -Integer(7), -Integer(6),-Integer(5)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.regions()
+[[14, -5, 12, -9], [13, 9], [11, 5, 1, 7, 3], [10, -3, 8, -13],
+ [6, -1], [4, -11], [2, -7], [-2, -6, -14, -8], [-4, -10, -12]]
+>>> L = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(4), Integer(2), -Integer(1), Integer(4), -Integer(3)]],[Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> L.regions()
+[[8, 4], [7, -4, 1], [6, -1, -3], [5, 3, -8], [2, -5, -7], [-2, -6]]
+>>> L = Link([[[-Integer(1), +Integer(2), Integer(3), -Integer(4), Integer(5), -Integer(6), Integer(7), Integer(8), -Integer(2), -Integer(5), +Integer(6), +Integer(1), -Integer(8), -Integer(3), Integer(4), -Integer(7)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.regions()
+[[16, 8, 14, 4], [15, -4], [13, -8, 1], [12, -1, -7], [11, 7, -16, 5],
+ [10, -5, -15, -3], [9, 3, -14], [6, -11], [2, -9, -13], [-2, -12, -6, -10]]
+
+>>> B = BraidGroup(Integer(2))
+>>> L = Link(B([-Integer(1), -Integer(1), -Integer(1)]))
+>>> L.regions()
+[[6, -5], [5, 1, 3], [4, -3], [2, -1], [-2, -6, -4]]
+>>> L = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(4)], [-Integer(1), Integer(5), -Integer(3), Integer(2), -Integer(5), Integer(4)]],
+...           [-Integer(1), Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> L.regions()
+[[10, -4, -7], [9, 7, -3], [8, 3], [6, -9, -2], [5, 2, -8, 4],
+ [1, -5], [-1, -10, -6]]
+>>> L = Link([[Integer(1), Integer(3), Integer(3), Integer(2)], [Integer(2), Integer(4), Integer(4), Integer(5)], [Integer(5), Integer(6), Integer(6), Integer(7)], [Integer(7), Integer(8), Integer(8), Integer(1)]])
+>>> L.regions()
+[[-3], [-4], [-6], [-8], [7, 1, 2, 5], [-1, 8, -7, 6, -5, 4, -2, 3]]
+
+Note
+
+The link diagram is assumed to have only one completely isolated component. This is because otherwise some regions would have disconnected boundary.
+
+remove_loops()
+Return an ambient isotopic link in which all loops are removed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> b = BraidGroup(Integer(4))((Integer(3), Integer(2), -Integer(1), -Integer(1)))
+>>> L = Link(b)
+>>> L.remove_loops()
+Link with 2 components represented by 2 crossings
+>>> K4 = Link([[Integer(1), Integer(7), Integer(2), Integer(6)], [Integer(3), Integer(1), Integer(4), Integer(8)], [Integer(5), Integer(5), Integer(6), Integer(4)], [Integer(7), Integer(3), Integer(8), Integer(2)]])
+>>> K3 = K4.remove_loops()
+>>> K3.pd_code()
+[[1, 7, 2, 4], [3, 1, 4, 8], [7, 3, 8, 2]]
+>>> U = Link([[Integer(1), Integer(2), Integer(2), Integer(1)]])
+>>> U.remove_loops()
+Link with 1 component represented by 0 crossings
+
+reverse()
+Return the reverse of self. This is the link obtained from self by reverting the orientation on all components.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K3 = Knot([[Integer(5), Integer(2), Integer(4), Integer(1)], [Integer(3), Integer(6), Integer(2), Integer(5)], [Integer(1), Integer(4), Integer(6), Integer(3)]])
+>>> K3r = K3.reverse(); K3r.pd_code()
+[[4, 1, 5, 2], [2, 5, 3, 6], [6, 3, 1, 4]]
+>>> K3 == K3r
+True
+
+a non reversable knot:
+
+Python
+>>> from sage.all import *
+>>> K8_17 = Knot([[Integer(6), Integer(1), Integer(7), Integer(2)], [Integer(14), Integer(7), Integer(15), Integer(8)], [Integer(8), Integer(4), Integer(9), Integer(3)],
+...               [Integer(2), Integer(14), Integer(3), Integer(13)], [Integer(12), Integer(6), Integer(13), Integer(5)], [Integer(4), Integer(10), Integer(5), Integer(9)],
+...               [Integer(16), Integer(11), Integer(1), Integer(12)], [Integer(10), Integer(15), Integer(11), Integer(16)]])
+>>> K8_17r = K8_17.reverse()
+>>> b = K8_17.braid(); b
+s0^2*s1^-1*(s1^-1*s0)^2*s1^-1
+>>> br = K8_17r.braid(); br
+s0^-1*s1*s0^-2*s1^2*s0^-1*s1
+>>> b.is_conjugated(br)
+False
+>>> b == br.reverse()
+False
+>>> b.is_conjugated(br.reverse())
+True
+>>> K8_17b = Link(b)
+>>> K8_17br = K8_17b.reverse()
+>>> bbr = K8_17br.braid(); bbr
+(s1^-1*s0)^2*s1^-2*s0^2
+>>> br == bbr
+False
+>>> br.is_conjugated(bbr)
+True
+
+seifert_circles()
+Return the Seifert circles from the link diagram of self.
+
+Seifert circles are the circles obtained by smoothing all crossings respecting the orientation of the segments.
+
+Each Seifert circle is represented as a list of the segments that form it.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(4), Integer(2), -Integer(1), Integer(4), -Integer(3)]], [Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> L.seifert_circles()
+[[1, 7, 5, 3], [2, 6], [4, 8]]
+>>> L = Link([[[-Integer(1), Integer(2), Integer(3), -Integer(4), Integer(5), -Integer(6), Integer(7), Integer(8), -Integer(2), -Integer(5), Integer(6), Integer(1), -Integer(8), -Integer(3), Integer(4), -Integer(7)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.seifert_circles()
+[[1, 13, 9, 3, 15, 5, 11, 7], [2, 10, 6, 12], [4, 16, 8, 14]]
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(4), Integer(5), Integer(1), -Integer(2), Integer(6), Integer(7), Integer(3), -Integer(4), -Integer(7), -Integer(6), -Integer(5)]],
+...           [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.seifert_circles()
+[[1, 7, 3, 11, 5], [2, 8, 14, 6], [4, 12, 10], [9, 13]]
+>>> L = Link([[Integer(1), Integer(7), Integer(2), Integer(6)], [Integer(7), Integer(3), Integer(8), Integer(2)], [Integer(3), Integer(11), Integer(4), Integer(10)], [Integer(11), Integer(5), Integer(12), Integer(4)],
+...           [Integer(14), Integer(5), Integer(1), Integer(6)], [Integer(13), Integer(9), Integer(14), Integer(8)], [Integer(12), Integer(9), Integer(13), Integer(10)]])
+>>> L.seifert_circles()
+[[1, 7, 3, 11, 5], [2, 8, 14, 6], [4, 12, 10], [9, 13]]
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(5)], [Integer(4), -Integer(2), Integer(6), -Integer(5)], [-Integer(4), Integer(1), -Integer(6), Integer(3)]],
+...           [-Integer(1), Integer(1), Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> L.seifert_circles()
+[[1, 11, 8], [2, 7, 12, 4, 5, 10], [3, 9, 6]]
+
+>>> B = BraidGroup(Integer(2))
+>>> L = Link(B([Integer(1), Integer(1), Integer(1)]))
+>>> L.seifert_circles()
+[[1, 3, 5], [2, 4, 6]]
+
+seifert_matrix()
+Return the Seifert matrix associated with self.
+
+ALGORITHM:
+
+This is the algorithm presented in Section 3.3 of [Col2013].
+
+OUTPUT:
+
+The intersection matrix of a (not necessarily minimal) Seifert surface.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), Integer(3), Integer(1), Integer(3)]))
+>>> L.seifert_matrix()
+[ 0  0]
+[ 0 -1]
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([-Integer(1), Integer(3), Integer(1), Integer(5), Integer(1), Integer(7), Integer(1), Integer(6)]))
+>>> L.seifert_matrix()
+[ 0  0  0]
+[ 1 -1  0]
+[ 0  1 -1]
+>>> L = Link(B([-Integer(2), Integer(4), Integer(1), Integer(6), Integer(1), Integer(4)]))
+>>> L.seifert_matrix()
+[-1  0]
+[ 0 -1]
+
+signature()
+Return the signature of self.
+
+This is defined as the signature of the symmetric matrix
+
+\[V + V^{t},\]
+where \(V\) is the Seifert matrix.
+
+See also
+
+omega_signature(), seifert_matrix()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> B = BraidGroup(Integer(4))
+>>> L = Link(B([-Integer(1), Integer(3), Integer(1), Integer(3)]))
+>>> L.signature()
+-1
+>>> B = BraidGroup(Integer(8))
+>>> L = Link(B([-Integer(2), Integer(4), Integer(1), Integer(6), Integer(1), Integer(4)]))
+>>> L.signature()
+-2
+>>> L = Link(B([Integer(1), Integer(2), Integer(1), Integer(2)]))
+>>> L.signature()
+-2
+
+simplify(exhaustive=True, height=1, threads=1)
+Return an isotopic Link with less crossings or None if the calculation was not successful.
+
+Note
+
+This method is taken from the Regina methods simplifyExhaustive (for knots) and intelligentSimplify (for multi-component links or if the option exhaustive=False is set) and therefore needs the optional package regina. More information on the usage of the method can be found here.
+
+INPUT:
+
+-
+exhaustive – boolean (default True) if set to False a faster but less successful algorithm is used; this does not apply to multicomponent links (here exhaustive=False is automatically set)
+
+-
+height – integer (default 1) the maximum number of additional crossings to allow beyond the number of crossings originally present in this diagram, or a negative number if this should not be bounded; this does not apply if \(exhaustive=False`\) argument is not applied if exhaustive=False
+
+-
+threads – integer (default 1) the number of threads to use. If this is 1 or smaller then the routine will run single-threaded; this does not apply if \(exhaustive=False`\)
+
+OUTPUT: an instance of class Link or None
+
+EXAMMPLES:
+
+Python
+>>> from sage.all import *
+>>> B = BraidGroup(Integer(4))
+>>> U = Link(B((-Integer(1), Integer(2), Integer(3), -Integer(2), Integer(1), Integer(3)))); U
+Link with 2 components represented by 6 crossings
+>>> U.simplify()                       # optional regina
+Link with 1 component represented by 0 crossings
+>>> K = Knots().from_table(Integer(10), Integer(24))
+>>> K2 = Knot(K.braid()); K2
+Knot represented by 12 crossings
+>>> K2.simplify()                      # optional regina
+Knot represented by 11 crossings
+
+writhe()
+Return the writhe of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = Link([[[Integer(1), -Integer(2), Integer(3), -Integer(4), Integer(2), -Integer(1), Integer(4), -Integer(3)]],[Integer(1), Integer(1), -Integer(1), -Integer(1)]])
+>>> L.writhe()
+0
+>>> L = Link([[[-Integer(1), Integer(2), -Integer(3), Integer(4), Integer(5), Integer(1), -Integer(2), Integer(6), Integer(7), Integer(3), -Integer(4), -Integer(7), -Integer(6),-Integer(5)]],
+...            [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.writhe()
+-3
+>>> L = Link([[[-Integer(1), Integer(2), Integer(3), -Integer(4), Integer(5), -Integer(6), Integer(7), Integer(8), -Integer(2), -Integer(5), Integer(6), Integer(1), -Integer(8), -Integer(3), Integer(4), -Integer(7)]],
+...            [-Integer(1), -Integer(1), -Integer(1), -Integer(1), Integer(1), Integer(1), -Integer(1), Integer(1)]])
+>>> L.writhe()
+-2

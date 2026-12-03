@@ -1,0 +1,152 @@
+[
+  {
+    "path": "AI4Math-MathTool/skills/math-glossary/SKILL.md",
+    "repository": "AI4Math-MathTool",
+    "commit": "715393e17b54ee15ece2638a156df0aa7a9620cd"
+  },
+  {
+    "path": "AI4Math-MathTool/skills/matlab-runner/SKILL.md",
+    "repository": "AI4Math-MathTool",
+    "commit": "715393e17b54ee15ece2638a156df0aa7a9620cd"
+  },
+  {
+    "path": "AI4Math-Paper-Reading/skills/after-ocr/SKILL.md",
+    "repository": "AI4Math-Paper-Reading",
+    "commit": "77a8022165ec0ec7a40247aa79dcf76078cba0f4"
+  },
+  {
+    "path": "AI4Math-Paper-Reading/skills/graph-theory-paper-reading/SKILL.md",
+    "repository": "AI4Math-Paper-Reading",
+    "commit": "77a8022165ec0ec7a40247aa79dcf76078cba0f4"
+  },
+  {
+    "path": "AI4Math-Paper-Reading/skills/math-paper-reading/SKILL.md",
+    "repository": "AI4Math-Paper-Reading",
+    "commit": "77a8022165ec0ec7a40247aa79dcf76078cba0f4"
+  },
+  {
+    "path": "AI4Math-Paper-Reading/skills/paper-to-skill/SKILL.md",
+    "repository": "AI4Math-Paper-Reading",
+    "commit": "77a8022165ec0ec7a40247aa79dcf76078cba0f4"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/agent-laboratory-workflow/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/archon-helper/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/danus-helper/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/danus-helper-dsh/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/discover-math-problems/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/graph-theory-researcher/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/open-problem-research-pipeline/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/proof-blueprint-review/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Auto-Research/skills/rethlas-helper/SKILL.md",
+    "repository": "AI4Math-Auto-Research",
+    "commit": "1ab4b8698d13a56f908b018c6ea9a0f556288429"
+  },
+  {
+    "path": "AI4Math-Optimization/skills/cdopt-optimization/SKILL.md",
+    "repository": "AI4Math-Optimization",
+    "commit": "f8aa01be1bd3e00bbbd82c58f77eb9f77c1d57c6"
+  },
+  {
+    "path": "AI4Math-Optimization/skills/mixed-integer-programming/SKILL.md",
+    "repository": "AI4Math-Optimization",
+    "commit": "f8aa01be1bd3e00bbbd82c58f77eb9f77c1d57c6"
+  },
+  {
+    "path": "AI4Math-Optimization/skills/optskills/SKILL.md",
+    "repository": "AI4Math-Optimization",
+    "commit": "f8aa01be1bd3e00bbbd82c58f77eb9f77c1d57c6"
+  },
+  {
+    "path": "AI4Math-Optimization/skills/or-solver/SKILL.md",
+    "repository": "AI4Math-Optimization",
+    "commit": "f8aa01be1bd3e00bbbd82c58f77eb9f77c1d57c6"
+  },
+  {
+    "path": "AI4Math-Optimization/skills/osqp-solver/SKILL.md",
+    "repository": "AI4Math-Optimization",
+    "commit": "f8aa01be1bd3e00bbbd82c58f77eb9f77c1d57c6"
+  },
+  {
+    "path": "AI4Math-Optimization/skills/second-order-cone-programming/SKILL.md",
+    "repository": "AI4Math-Optimization",
+    "commit": "f8aa01be1bd3e00bbbd82c58f77eb9f77c1d57c6"
+  },
+  {
+    "path": "AI4Math-Computational-Mathematics/skills/invariant-computation/SKILL.md",
+    "repository": "AI4Math-Computational-Mathematics",
+    "commit": "e4cdeaa827dc0c33ec12af1a599b6f5bc8e7328e"
+  },
+  {
+    "path": "AI4Math-Computational-Mathematics/skills/least-squares/SKILL.md",
+    "repository": "AI4Math-Computational-Mathematics",
+    "commit": "e4cdeaa827dc0c33ec12af1a599b6f5bc8e7328e"
+  },
+  {
+    "path": "AI4Math-Computational-Mathematics/skills/scientific-computing-reproduction/SKILL.md",
+    "repository": "AI4Math-Computational-Mathematics",
+    "commit": "e4cdeaa827dc0c33ec12af1a599b6f5bc8e7328e"
+  },
+  {
+    "path": "AI4Math-Lean-Agents/skills/SKILL.md",
+    "repository": "AI4Math-Lean-Agents",
+    "commit": "91405e7da6c04666090f4682013cee5c5cadd450"
+  },
+  {
+    "path": "AI4Math-Sagemath-skill/sagemath-skill/SKILL.md",
+    "repository": "AI4Math-Sagemath-skill",
+    "commit": "405293656b11aa22e70de5fe5b6e55f91b984901"
+  },
+  {
+    "path": "AI4Math-Evolving/skills/openevolve-experiment-workflow/SKILL.md",
+    "repository": "AI4Math-Evolving",
+    "commit": "d07ce0779b5a2e9cec19f6e24e5b3dda74fbfe3d"
+  },
+  {
+    "path": "AI4Math-Writing/skills/math-beamer/SKILL.md",
+    "repository": "AI4Math-Writing",
+    "commit": "74f71329d0ccb6817e4b97847b4fb68260f8caa4"
+  },
+  {
+    "path": "AI4Math-Writing/skills/paper-writing/SKILL.md",
+    "repository": "AI4Math-Writing",
+    "commit": "74f71329d0ccb6817e4b97847b4fb68260f8caa4"
+  },
+  {
+    "path": "co-mathematician/skills/SKILL.md",
+    "repository": "co-mathematician",
+    "commit": "f14e4e149160fa9f9d5d6c08e431ae54f44466f6"
+  }
+]

@@ -65,7 +65,7 @@ export async function packageLinuxAppImage({ candidate, output, appimagetool = '
     output = fullPath(output || join(dirname(candidate), `${product}-${version}-linux-x86_64.AppImage`))
     if (await pathExists(output)) throw new Error(`AppImage output already exists: ${output}`)
     const tools = await resolveTools(appimagetool, cacheRoot, appimageRuntime)
-    await run(tools.tool, ['--appimage-extract-and-run', appDir, output], { env: { ARCH: 'x86_64', RUNTIME: tools.runtime, TMPDIR: staging } })
+    await run(tools.tool, ['--appimage-extract-and-run', '--runtime-file', tools.runtime, appDir, output], { env: { ARCH: 'x86_64', TMPDIR: staging } })
     const info = await statEntry(output)
     if (!info?.isFile() || info.size < 1) throw new Error('appimagetool did not produce an AppImage')
     await chmod(output, 0o755)

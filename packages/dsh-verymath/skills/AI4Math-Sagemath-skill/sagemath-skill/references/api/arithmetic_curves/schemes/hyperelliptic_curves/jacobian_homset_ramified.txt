@@ -1,0 +1,14 @@
+Rational point sets on a Jacobian of a hyperelliptic curve (ramified case)
+
+AUTHORS:
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_homset_ramified.HyperellipticJacobianHomsetRamified(Y, X, **kwds)
+Bases: HyperellipticJacobianHomset
+
+Create the Jacobian Hom-set of a hyperelliptic curve with precisely one rational points at infinity.
+
+Element
+alias of MumfordDivisorClassFieldRamified

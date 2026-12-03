@@ -1,0 +1,218 @@
+Set of homomorphisms between two affine schemes
+
+For schemes \(X\) and \(Y\), this module implements the set of morphisms \(Hom(X,Y)\). This is done by SchemeHomset_generic.
+
+As a special case, the Hom-sets can also represent the points of a scheme. Recall that the \(K\)-rational points of a scheme \(X\) over \(k\) can be identified with the set of morphisms \(Spec(K) \to X\). In Sage the rational points are implemented by such scheme morphisms. This is done by SchemeHomset_points and its subclasses.
+
+Note
+
+You should not create the Hom-sets manually. Instead, use the Hom() method that is inherited by all schemes.
+
+AUTHORS:
+
+-
+William Stein (2006): initial version.
+
+-
+Ben Hutz (2018): add numerical point support
+
+class sage.schemes.affine.affine_homset.SchemeHomset_points_affine(X, Y, category=None, check=True, base=Integer Ring)
+Bases: SchemeHomset_points
+
+Set of rational points of an affine variety.
+
+INPUT:
+
+See SchemeHomset_generic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.affine.affine_homset import SchemeHomset_points_affine
+>>> SchemeHomset_points_affine(Spec(QQ), AffineSpace(ZZ,Integer(2)))
+Set of rational points of Affine Space of dimension 2 over Rational Field
+
+numerical_points(F=None, **kwds)
+Return some or all numerical approximations of rational points of an affine scheme.
+
+This is for dimension 0 subschemes only and the points are determined through a groebner calculation over the base ring and then numerically approximating the roots of the resulting polynomials. If the base ring is a number field, the embedding into F must be known.
+
+INPUT:
+
+-
+F – numerical ring
+
+kwds:
+
+-
+zero_tolerance – positive real number (default: 10^(-10)). For numerically inexact fields, points are on the subscheme if they satisfy the equations to within tolerance.
+
+OUTPUT: list of points in the ambient space
+
+Warning
+
+For numerically inexact fields the list of points returned may contain repeated or be missing points due to tolerance.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.libs.singular sage.rings.number_field
+>>> K = QuadraticField(Integer(3), names=('v',)); (v,) = K._first_ngens(1)
+>>> A = AffineSpace(K, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> X = A.subscheme([x**Integer(3) - v**Integer(2)*y, y - v*x**Integer(2) + Integer(3)])
+>>> L = X(K).numerical_points(F=RR); L  # abs tol 1e-14
+[(-1.18738247880014, -0.558021142104134),
+ (1.57693558184861, 1.30713548084184),
+ (4.80659931965815, 37.0162574656220)]
+>>> L[Integer(0)].codomain()
+Affine Space of dimension 2 over Real Field with 53 bits of precision
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> X = A.subscheme([y**Integer(2) - x**Integer(2) - Integer(3)*x, x**Integer(2) - Integer(10)*y])
+>>> len(X(QQ).numerical_points(F=ComplexField(Integer(100))))                      # needs sage.libs.singular
+4
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x1', 'x2',)); (x1, x2,) = A._first_ngens(2)
+>>> E = A.subscheme([Integer(30)*x1**Integer(100) + Integer(1000)*x2**Integer(2) + Integer(2000)*x1*x2 + Integer(1), x1 + x2])
+>>> len(E(A.base_ring()).numerical_points(F=CDF, zero_tolerance=RealNumber('1e-9')))    # needs sage.libs.singular
+100
+
+points(**kwds)
+Return some or all rational points of an affine scheme.
+
+For dimension 0 subschemes points are determined through a groebner basis calculation. For schemes or subschemes with dimension greater than 1 points are determined through enumeration up to the specified bound.
+
+Over a finite field, all points are returned. Over an infinite field, all points satisfying the bound are returned. For a zero-dimensional subscheme, all points are returned regardless of whether the field is infinite or not.
+
+For number fields, this uses the Doyle-Krumm algorithm 4 (algorithm 5 for imaginary quadratic) for computing algebraic numbers up to a given height [DK2013].
+
+The algorithm requires floating point arithmetic, so the user is allowed to specify the precision for such calculations. Additionally, due to floating point issues, points slightly larger than the bound may be returned. This can be controlled by lowering the tolerance.
+
+INPUT: keyword arguments:
+
+-
+bound – real number (default: 0). The bound for the height of the coordinates. Only used for subschemes with dimension at least 1.
+
+-
+zero_tolerance – positive real number (default: 10^(-10)). For numerically inexact fields, points are on the subscheme if they satisfy the equations to within tolerance.
+
+-
+tolerance – a rational number in (0,1] used in Doyle-Krumm algorithm-4 for enumeration over number fields
+
+-
+precision – the precision to use for computing the elements of bounded height of number fields
+
+OUTPUT: list of rational points of a affine scheme
+
+Warning
+
+For numerically inexact fields such as ComplexField or RealField the list of points returned is very likely to be incomplete. It may also contain repeated points due to tolerance.
+
+EXAMPLES: The bug reported at #11526 is fixed:
+
+Python
+>>> from sage.all import *
+>>> A2 = AffineSpace(ZZ, Integer(2))
+>>> F = GF(Integer(3))
+>>> A2(F).points()
+[(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)]
+
+Python
+>>> from sage.all import *
+>>> A = ZZ['x, y']; (x, y,) = A._first_ngens(2)
+>>> I = A.ideal(x**Integer(2) - y**Integer(2) - Integer(1))
+>>> V = AffineSpace(ZZ, Integer(2))
+>>> X = V.subscheme(I)
+>>> M = X(ZZ)
+>>> M.points(bound=Integer(1))
+[(-1, 0), (1, 0)]
+
+Python
+>>> from sage.all import *
+>>> u = QQ['u'].gen(0)
+>>> K = NumberField(u**Integer(2) + Integer(3), names=('v',)); (v,) = K._first_ngens(1)# needs sage.rings.number_field
+>>> A = AffineSpace(K, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)# needs sage.rings.number_field
+>>> len(A(K).points(bound=Integer(2)))                                             # needs sage.rings.number_field
+1849
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(QQ, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> E = A.subscheme([x**Integer(2) + y**Integer(2) - Integer(1), y**Integer(2) - x**Integer(3) + x**Integer(2) + x - Integer(1)])
+>>> E(A.base_ring()).points()                                             # needs sage.libs.singular
+[(-1, 0), (0, -1), (0, 1), (1, 0)]
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(CC, Integer(2), names=('x', 'y',)); (x, y,) = A._first_ngens(2)# needs sage.rings.real_mpfr
+>>> E = A.subscheme([y**Integer(3) - x**Integer(3) - x**Integer(2), x*y])
+>>> E(A.base_ring()).points()                                             # needs sage.libs.singular sage.rings.real_mpfr
+verbose 0 (...: affine_homset.py, points)
+Warning: computations in the numerical fields are inexact;points
+may be computed partially or incorrectly.
+[(-1.00000000000000, 0.000000000000000),
+ (0.000000000000000, 0.000000000000000)]
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(CDF, Integer(2), names=('x1', 'x2',)); (x1, x2,) = A._first_ngens(2)# needs sage.rings.complex_double
+>>> E = A.subscheme([x1**Integer(2) + x2**Integer(2) + x1*x2, x1 + x2])                       # needs sage.libs.singular sage.rings.complex_double
+>>> E(A.base_ring()).points()                                             # needs sage.libs.singular sage.rings.complex_double
+verbose 0 (...: affine_homset.py, points)
+Warning: computations in the numerical fields are inexact;points
+may be computed partially or incorrectly.
+[(0.0, 0.0)]
+
+class sage.schemes.affine.affine_homset.SchemeHomset_points_spec(X, Y, category=None, check=True, base=None)
+Bases: SchemeHomset_generic
+
+Set of rational points of an affine variety.
+
+INPUT:
+
+See SchemeHomset_generic.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.schemes.affine.affine_homset import SchemeHomset_points_spec
+>>> SchemeHomset_points_spec(Spec(QQ), Spec(QQ))
+Set of rational points of Spectrum of Rational Field
+
+class sage.schemes.affine.affine_homset.SchemeHomset_polynomial_affine_space(X, Y, category=None, check=True, base=None)
+Bases: SchemeHomset_generic
+
+Set of morphisms between affine spaces defined by polynomials.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(Integer(2), QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> Hom(A, A)
+Set of morphisms
+  From: Affine Space of dimension 2 over Rational Field
+  To:   Affine Space of dimension 2 over Rational Field
+
+identity()
+The identity morphism of this homset.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = AffineSpace(Integer(2), QQ, names=('x', 'y',)); (x, y,) = A._first_ngens(2)
+>>> I = A.identity_morphism()
+>>> I.parent()
+Set of morphisms
+  From: Affine Space of dimension 2 over Rational Field
+  To:   Affine Space of dimension 2 over Rational Field
+>>> _.identity() == I
+True

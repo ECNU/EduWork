@@ -1,0 +1,20 @@
+Lie Conformal Algebras With Basis
+
+AUTHORS:
+
+-
+Reimundo Heluani (2019-08-09): Initial implementation
+
+class sage.algebras.lie_conformal_algebras.lie_conformal_algebra_with_basis.LieConformalAlgebraWithBasis(R, basis_keys=None, element_class=None, category=None, prefix=None, **kwds)
+Bases: CombinatorialFreeModule
+
+Abstract base class for a Lie conformal algebra with a preferred basis.
+
+This class provides no functionality, it simply passes the arguments to CombinatorialFreeModule.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = lie_conformal_algebras.Virasoro(QQbar);R
+The Virasoro Lie conformal algebra over Algebraic Field

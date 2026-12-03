@@ -1,0 +1,105 @@
+Unicode Art
+
+This module implements ascii art using unicode characters. It is a strict superset of ascii_art.
+
+class sage.typeset.unicode_art.UnicodeArt(lines=[], breakpoints=[], baseline=None)
+Bases: CharacterArt
+
+An Ascii art object is an object with some specific representation for printing.
+
+INPUT:
+
+-
+lines – the list of lines of the representation of the ascii art object
+
+-
+breakpoints – the list of points where the representation can be split
+
+-
+baseline – the reference line (from the bottom)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> i = var('i')                                                              # needs sage.symbolic
+>>> unicode_art(sum(pi**i/factorial(i)*x**i, i, Integer(0), oo))                         # needs sage.symbolic
+ π⋅x
+ℯ
+
+sage.typeset.unicode_art.unicode_art(*obj, **kwds)
+Return an unicode art representation.
+
+INPUT:
+
+-
+*obj – any number of positional arguments, of arbitrary type. The objects whose ascii art representation we want.
+
+-
+sep – (optional) 'sep=...' keyword argument (or 'separator'). Anything that can be converted to unicode art (default: empty unicode art). The separator in-between a list of objects. Only used if more than one object given.
+
+-
+baseline – (default: 0) the baseline for the object
+
+-
+sep_baseline – (default: 0) the baseline for the separator
+
+OUTPUT: UnicodeArt instance
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> result = unicode_art(integral(exp(sqrt(x))/(x+pi), x))                    # needs sage.symbolic
+...
+>>> result                                                                    # needs sage.symbolic
+    ⌠
+    ⎮   √x
+    ⎮  ℯ
+    ⎮ ───── dx
+    ⎮ x + π
+    ⌡
+>>> ident = lambda n: identity_matrix(ZZ, n)
+>>> unicode_art(ident(Integer(1)), ident(Integer(2)), ident(Integer(3)), sep=' : ')                      # needs sage.modules
+              ⎛1 0 0⎞
+      ⎛1 0⎞   ⎜0 1 0⎟
+(1) : ⎝0 1⎠ : ⎝0 0 1⎠
+
+If specified, the sep_baseline overrides the baseline of an unicode art separator:
+
+Python
+>>> from sage.all import *
+>>> sep_line = unicode_art('\n'.join(' ⎟ ' for _ in range(Integer(5))), baseline=Integer(5))
+>>> unicode_art(*AlternatingSignMatrices(Integer(3)),                                  # needs sage.combinat sage.modules
+...             separator=sep_line, sep_baseline=Integer(1))
+        ⎟         ⎟         ⎟            ⎟         ⎟         ⎟
+⎛1 0 0⎞ ⎟ ⎛0 1 0⎞ ⎟ ⎛1 0 0⎞ ⎟ ⎛ 0  1  0⎞ ⎟ ⎛0 0 1⎞ ⎟ ⎛0 1 0⎞ ⎟ ⎛0 0 1⎞
+⎜0 1 0⎟ ⎟ ⎜1 0 0⎟ ⎟ ⎜0 0 1⎟ ⎟ ⎜ 1 -1  1⎟ ⎟ ⎜1 0 0⎟ ⎟ ⎜0 0 1⎟ ⎟ ⎜0 1 0⎟
+⎝0 0 1⎠ ⎟ ⎝0 0 1⎠ ⎟ ⎝0 1 0⎠ ⎟ ⎝ 0  1  0⎠ ⎟ ⎝0 1 0⎠ ⎟ ⎝1 0 0⎠ ⎟ ⎝1 0 0⎠
+        ⎟         ⎟         ⎟            ⎟         ⎟         ⎟
+
+sage.typeset.unicode_art.unicode_subscript(x)
+Return the integer x as a superscript.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.unicode_art import unicode_subscript
+>>> unicode_subscript(Integer(15123902))
+'₁₅₁₂₃₉₀₂'
+>>> unicode_subscript(-Integer(712))
+'₋₇₁₂'
+
+sage.typeset.unicode_art.unicode_superscript(x)
+Return the rational number x as a superscript.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.typeset.unicode_art import unicode_superscript
+>>> unicode_superscript(Integer(15123902))
+'¹⁵¹²³⁹⁰²'
+>>> unicode_superscript(-Integer(712)/Integer(5))
+'⁻⁷¹²ᐟ⁵'

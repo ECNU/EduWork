@@ -1,0 +1,613 @@
+Free pre-Lie algebras
+
+AUTHORS:
+
+-
+Florent Hivert, Frédéric Chapoton (2011)
+
+class sage.combinat.free_prelie_algebra.FreePreLieAlgebra(R, names=None)
+Bases: CombinatorialFreeModule
+
+The free pre-Lie algebra.
+
+Pre-Lie algebras are non-associative algebras, where the product \(*\) satisfies
+
+\[(x * y) * z - x * (y * z) = (x * z) * y - x * (z * y).\]
+We use here the convention where the associator
+
+\[(x, y, z) := (x * y) * z - x * (y * z)\]
+is symmetric in its two rightmost arguments. This is sometimes called a right pre-Lie algebra.
+
+They have appeared in numerical analysis and deformation theory.
+
+The free Pre-Lie algebra on a given set \(E\) has an explicit description using rooted trees, just as the free associative algebra can be described using words. The underlying vector space has a basis indexed by finite rooted trees endowed with a map from their vertices to \(E\). In this basis, the product of two (decorated) rooted trees \(S * T\) is the sum over vertices of \(S\) of the rooted tree obtained by adding one edge from the root of \(T\) to the given vertex of \(S\). The root of these trees is taken to be the root of \(S\). The free pre-Lie algebra can also be considered as the free algebra over the PreLie operad.
+
+Warning
+
+The usual binary operator * can be used for the pre-Lie product. Beware that it but must be parenthesized properly, as the pre-Lie product is not associative. By default, a multiple product will be taken with left parentheses.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = algebras.FreePreLie(ZZ, 'xyz')
+>>> x,y,z = F.gens()
+>>> (x * y) * z
+B[x[y[z[]]]] + B[x[y[], z[]]]
+>>> (x * y) * z - x * (y * z) == (x * z) * y - x * (z * y)
+True
+
+The free pre-Lie algebra is non-associative:
+
+Python
+>>> from sage.all import *
+>>> x * (y * z) == (x * y) * z
+False
+
+The default product is with left parentheses:
+
+Python
+>>> from sage.all import *
+>>> x * y * z == (x * y) * z
+True
+>>> x * y * z * x == ((x * y) * z) * x
+True
+
+The NAP product as defined in [Liv2006] is also implemented on the same vector space:
+
+Python
+>>> from sage.all import *
+>>> N = F.nap_product
+>>> N(x*y,z*z)
+B[x[y[], z[z[]]]]
+
+When None is given as input, unlabelled trees are used instead:
+
+Python
+>>> from sage.all import *
+>>> F1 = algebras.FreePreLie(QQ, None)
+>>> w = F1.gen(Integer(0)); w
+B[[]]
+>>> w * w * w * w
+B[[[[[]]]]] + B[[[[], []]]] + 3*B[[[], [[]]]] + B[[[], [], []]]
+
+However, it is equally possible to use labelled trees instead:
+
+Python
+>>> from sage.all import *
+>>> F1 = algebras.FreePreLie(QQ, 'q')
+>>> w = F1.gen(Integer(0)); w
+B[q[]]
+>>> w * w * w * w
+B[q[q[q[q[]]]]] + B[q[q[q[], q[]]]] + 3*B[q[q[], q[q[]]]] + B[q[q[], q[], q[]]]
+
+The set \(E\) can be infinite:
+
+Python
+>>> from sage.all import *
+>>> F = algebras.FreePreLie(QQ, ZZ)
+>>> w = F.gen(Integer(1)); w
+B[1[]]
+>>> x = F.gen(Integer(2)); x
+B[-1[]]
+>>> y = F.gen(Integer(3)); y
+B[2[]]
+>>> w*x
+B[1[-1[]]]
+>>> (w*x)*y
+B[1[-1[2[]]]] + B[1[-1[], 2[]]]
+>>> w*(x*y)
+B[1[-1[2[]]]]
+
+Elements of a free pre-Lie algebra can be lifted to the universal enveloping algebra of the associated Lie algebra. The universal enveloping algebra is the Grossman-Larson Hopf algebra:
+
+Python
+>>> from sage.all import *
+>>> F = algebras.FreePreLie(QQ,'abc')
+>>> a,b,c = F.gens()
+>>> (a*b+b*c).lift()
+B[#[a[b[]]]] + B[#[b[c[]]]]
+
+Note
+
+Variables names can be None, a list of strings, a string or an integer. When None is given, unlabelled rooted trees are used. When a single string is given, each letter is taken as a variable. See sage.combinat.words.alphabet.build_alphabet().
+
+Warning
+
+Beware that the underlying combinatorial free module is based either on RootedTrees or on LabelledRootedTrees, with no restriction on the labellings. This means that all code calling the basis() method would not give meaningful results, since basis() returns many “chaff” elements that do not belong to the algebra.
+
+REFERENCES:
+
+-
+[ChLi]
+
+-
+[Liv2006]
+
+class Element
+Bases: IndexedFreeModuleElement
+
+lift()
+Lift element to the Grossman-Larson algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = algebras.FreePreLie(QQ,'abc')
+>>> elt = F.an_element().lift(); elt
+B[#[a[a[a[a[]]]]]] + B[#[a[a[], a[a[]]]]]
+>>> parent(elt)
+Grossman-Larson Hopf algebra on 3 generators ['a', 'b', 'c']
+over Rational Field
+
+valuation()
+Return the valuation of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> a = algebras.FreePreLie(QQ).gen(Integer(0))
+>>> a.valuation()
+1
+>>> (a*a).valuation()
+2
+
+>>> a, b = algebras.FreePreLie(QQ,'ab').gens()
+>>> (a+b).valuation()
+1
+>>> (a*b).valuation()
+2
+>>> (a*b+a).valuation()
+1
+
+algebra_generators()
+Return the generators of this algebra.
+
+These are the rooted trees with just one vertex.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(ZZ, 'fgh'); A
+Free PreLie algebra on 3 generators ['f', 'g', 'h']
+ over Integer Ring
+>>> list(A.algebra_generators())
+[B[f[]], B[g[]], B[h[]]]
+
+>>> A = algebras.FreePreLie(QQ, ['x1','x2'])
+>>> list(A.algebra_generators())
+[B[x1[]], B[x2[]]]
+
+bracket_on_basis(x, y)
+Return the Lie bracket of two trees.
+
+This is the commutator \([x, y] = x * y - y * x\) of the pre-Lie product.
+
+See also
+
+pre_Lie_product_on_basis()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> RT = A.basis().keys()
+>>> x = RT([RT([])])
+>>> y = RT([x])
+>>> A.bracket_on_basis(x, y)
+-B[[[[], [[]]]]] + B[[[], [[[]]]]] - B[[[[]], [[]]]]
+
+change_ring(R)
+Return the free pre-Lie algebra in the same variables over \(R\).
+
+INPUT:
+
+-
+R – a ring
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(ZZ, 'fgh')
+>>> A.change_ring(QQ)
+Free PreLie algebra on 3 generators ['f', 'g', 'h'] over
+Rational Field
+
+construction()
+Return a pair (F,R), where F is a PreLieFunctor and \(R\) is a ring, such that F(R) returns self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = algebras.FreePreLie(ZZ, 'x,y')
+>>> x,y = P.gens()
+>>> F, R = P.construction()
+>>> F
+PreLie[x,y]
+>>> R
+Integer Ring
+>>> F(ZZ) is P
+True
+>>> F(QQ)
+Free PreLie algebra on 2 generators ['x', 'y'] over Rational Field
+
+corolla(x, y, n, N)
+Return the corolla obtained with x as root and y as leaves.
+
+INPUT:
+
+-
+x, y – two elements
+
+-
+n – integer; width of the corolla
+
+-
+N – integer; truncation order (up to order N included)
+
+OUTPUT:
+
+the sum over all possible ways to graft n copies of y on top of x (with at most N vertices in total)
+
+This operation can be defined by induction starting from the pre-Lie product.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ)
+>>> a = A.gen(Integer(0))
+>>> b = A.corolla(a,a,Integer(1),Integer(4)); b
+B[[[]]]
+>>> A.corolla(b,b,Integer(2),Integer(7))
+B[[[[[]], [[]]]]] + 2*B[[[[]], [[[]]]]] + B[[[], [[]], [[]]]]
+
+>>> A = algebras.FreePreLie(QQ, 'o')
+>>> a = A.gen(Integer(0))
+>>> b = A.corolla(a,a,Integer(1),Integer(4))
+
+>>> A = algebras.FreePreLie(QQ,'ab')
+>>> a, b = A.gens()
+>>> A.corolla(a,b,Integer(1),Integer(4))
+B[a[b[]]]
+>>> A.corolla(b,a,Integer(3),Integer(4))
+B[b[a[], a[], a[]]]
+
+>>> A.corolla(a+b,a+b,Integer(2),Integer(4))
+B[a[a[], a[]]] + 2*B[a[a[], b[]]] + B[a[b[], b[]]] + B[b[a[], a[]]] +
+2*B[b[a[], b[]]] + B[b[b[], b[]]]
+
+degree_on_basis(t)
+Return the degree of a rooted tree in the free Pre-Lie algebra.
+
+This is the number of vertices.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> RT = A.basis().keys()
+>>> A.degree_on_basis(RT([RT([])]))
+2
+
+gen(i)
+Return the i-th generator of the algebra.
+
+INPUT:
+
+-
+i – integer
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = algebras.FreePreLie(ZZ, 'xyz')
+>>> F.gen(Integer(0))
+B[x[]]
+
+>>> F.gen(Integer(4))
+Traceback (most recent call last):
+...
+IndexError: argument i (= 4) must be between 0 and 2
+
+gens()
+Return the generators of self (as an algebra).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(ZZ, 'fgh')
+>>> A.gens()
+(B[f[]], B[g[]], B[h[]])
+
+group_product(x, y, n, N=10)
+Return the truncated group product of x and y.
+
+This is a weighted sum of all corollas with up to n leaves, with x as root and y as leaves.
+
+The result is computed up to order N (included).
+
+When considered with infinitely many terms and infinite precision, this is an analogue of the Baker-Campbell-Hausdorff formula: it defines an associative product on the completed free pre-Lie algebra.
+
+INPUT:
+
+-
+x, y – two elements
+
+-
+n – integer; the maximal width of corollas
+
+-
+N – integer (default: 10); truncation order
+
+EXAMPLES:
+
+In the free pre-Lie algebra with one generator:
+
+Python
+>>> from sage.all import *
+>>> PL = algebras.FreePreLie(QQ)
+>>> a = PL.gen(Integer(0))
+>>> PL.group_product(a, a, Integer(3), Integer(3))
+B[[]] + B[[[]]] + 1/2*B[[[], []]]
+
+In the free pre-Lie algebra with several generators:
+
+Python
+>>> from sage.all import *
+>>> PL = algebras.FreePreLie(QQ,'@O')
+>>> a, b = PL.gens()
+>>> PL.group_product(a, b, Integer(3), Integer(3))
+B[@[]] + B[@[O[]]] + 1/2*B[@[O[], O[]]]
+>>> PL.group_product(a, b, Integer(3), Integer(10))
+B[@[]] + B[@[O[]]] + 1/2*B[@[O[], O[]]] + 1/6*B[@[O[], O[], O[]]]
+
+nap_product()
+Return the NAP product.
+
+See also
+
+nap_product_on_basis()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> RT = A.basis().keys()
+>>> x = A(RT([RT([])]))
+>>> A.nap_product(x, x)
+B[[[], [[]]]]
+
+nap_product_on_basis(x, y)
+Return the NAP product of two trees.
+
+This is the grafting of the root of \(y\) over the root of \(x\). The root of the resulting tree is the root of \(x\).
+
+See also
+
+nap_product()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> RT = A.basis().keys()
+>>> x = RT([RT([])])
+>>> A.nap_product_on_basis(x, x)
+B[[[], [[]]]]
+
+pre_Lie_product()
+Return the pre-Lie product.
+
+See also
+
+pre_Lie_product_on_basis()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> RT = A.basis().keys()
+>>> x = A(RT([RT([])]))
+>>> A.pre_Lie_product(x, x)
+B[[[[[]]]]] + B[[[], [[]]]]
+
+pre_Lie_product_on_basis(x, y)
+alias of product_on_basis().
+
+product_on_basis(x, y)
+Return the pre-Lie product of two trees.
+
+This is the sum over all graftings of the root of \(y\) over a vertex of \(x\). The root of the resulting trees is the root of \(x\).
+
+See also
+
+pre_Lie_product()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> RT = A.basis().keys()
+>>> x = RT([RT([])])
+>>> A.product_on_basis(x, x)
+B[[[[[]]]]] + B[[[], [[]]]]
+
+some_elements()
+Return some elements of the free pre-Lie algebra.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, None)
+>>> A.some_elements()
+[B[[]], B[[[]]], B[[[[[]]]]] + B[[[], [[]]]], B[[[[]]]] + B[[[], []]], B[[[]]]]
+
+With several generators:
+
+Python
+>>> from sage.all import *
+>>> A = algebras.FreePreLie(QQ, 'xy')
+>>> A.some_elements()
+[B[x[]],
+ B[x[x[]]],
+ B[x[x[x[x[]]]]] + B[x[x[], x[x[]]]],
+ B[x[x[x[]]]] + B[x[x[], x[]]],
+ B[x[x[y[]]]] + B[x[x[], y[]]]]
+
+variable_names()
+Return the names of the variables.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = algebras.FreePreLie(QQ, 'xy')
+>>> R.variable_names()
+{'x', 'y'}
+
+>>> R = algebras.FreePreLie(QQ, None)
+>>> R.variable_names()
+{'o'}
+
+class sage.combinat.free_prelie_algebra.PreLieFunctor(vars)
+Bases: ConstructionFunctor
+
+A constructor for pre-Lie algebras.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = algebras.FreePreLie(ZZ, 'x,y')
+>>> x,y = P.gens()
+>>> F = P.construction()[Integer(0)]; F
+PreLie[x,y]
+
+>>> A = GF(Integer(5))['a,b']
+>>> a, b = A.gens()
+>>> F(A)
+Free PreLie algebra on 2 generators ['x', 'y'] over Multivariate Polynomial Ring in a, b over Finite Field of size 5
+
+>>> f = A.hom([a+b,a-b],A)
+>>> F(f)
+Generic endomorphism of Free PreLie algebra on 2 generators ['x', 'y']
+over Multivariate Polynomial Ring in a, b over Finite Field of size 5
+
+>>> F(f)(a * F(A)(x))
+(a+b)*B[x[]]
+
+merge(other)
+Merge self with another construction functor, or return None.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = sage.combinat.free_prelie_algebra.PreLieFunctor(['x','y'])
+>>> G = sage.combinat.free_prelie_algebra.PreLieFunctor(['t'])
+>>> F.merge(G)
+PreLie[x,y,t]
+>>> F.merge(F)
+PreLie[x,y]
+
+Now some actual use cases:
+
+Python
+>>> from sage.all import *
+>>> R = algebras.FreePreLie(ZZ, 'xyz')
+>>> x,y,z = R.gens()
+>>> Integer(1)/Integer(2) * x
+1/2*B[x[]]
+>>> parent(Integer(1)/Integer(2) * x)
+Free PreLie algebra on 3 generators ['x', 'y', 'z'] over Rational Field
+
+>>> S = algebras.FreePreLie(QQ, 'zt')
+>>> z,t = S.gens()
+>>> x + t
+B[t[]] + B[x[]]
+>>> parent(x + t)
+Free PreLie algebra on 4 generators ['z', 't', 'x', 'y'] over Rational Field
+
+rank=9
+
+sage.combinat.free_prelie_algebra.corolla_gen(tx, list_ty, labels=True)
+Yield the terms in the corolla with given bottom tree and top trees.
+
+These are the possible terms in the simultaneous grafting of the top trees on vertices of the bottom tree.
+
+INPUT:
+
+-
+tx – a tree
+
+-
+list_ty – list of trees
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.free_prelie_algebra import corolla_gen
+>>> a = algebras.FreePreLie(QQ).gen(Integer(0))
+>>> ta = a.support()[Integer(0)]
+>>> list(corolla_gen(ta,[ta],False))
+[[[]]]
+
+>>> a, b = algebras.FreePreLie(QQ,'ab').gens()
+>>> ta = a.support()[Integer(0)]
+>>> tb = b.support()[Integer(0)]
+>>> ab = (a*b).support()[Integer(0)]
+>>> list(corolla_gen(ta,[tb]))
+[a[b[]]]
+>>> list(corolla_gen(tb,[ta,ta]))
+[b[a[], a[]]]
+>>> list(corolla_gen(ab,[ab,ta]))
+[a[a[], b[], a[b[]]], a[a[b[]], b[a[]]], a[a[], b[a[b[]]]],
+a[b[a[], a[b[]]]]]
+
+sage.combinat.free_prelie_algebra.tree_from_sortkey(ch, labels=True)
+Transform a list of (valence,label) into a tree and a remainder.
+
+This is like an inverse of the sort_key method.
+
+INPUT:
+
+-
+ch – list of pairs (integer,label)
+
+-
+labels – boolean (default: True); whether to use labelled trees
+
+OUTPUT:
+
+a pair (tree,remainder of the input)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.combinat.free_prelie_algebra import tree_from_sortkey
+>>> a = algebras.FreePreLie(QQ).gen(Integer(0))
+>>> t = (a*a*a*a).support()
+>>> all(tree_from_sortkey(u.sort_key(), False)[Integer(0)] == u for u in t)
+True
+
+>>> a, b = algebras.FreePreLie(QQ,'ab').gens()
+>>> t = (a*b*a*b).support()
+>>> all(tree_from_sortkey(u.sort_key())[Integer(0)] == u for u in t)
+True

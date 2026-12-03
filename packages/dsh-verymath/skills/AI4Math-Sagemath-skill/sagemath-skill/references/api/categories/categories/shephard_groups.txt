@@ -1,0 +1,23 @@
+Shephard Groups
+
+class sage.categories.shephard_groups.ShephardGroups
+Bases: Category_singleton
+
+The category of Shephard groups.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.shephard_groups import ShephardGroups
+>>> C = ShephardGroups(); C
+Category of shephard groups
+
+super_categories()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.categories.shephard_groups import ShephardGroups
+>>> ShephardGroups().super_categories()
+[Category of finite generalized Coxeter groups]

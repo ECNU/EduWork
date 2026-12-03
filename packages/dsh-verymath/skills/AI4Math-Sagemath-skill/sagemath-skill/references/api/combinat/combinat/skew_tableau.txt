@@ -1,0 +1,1297 @@
+Skew tableaux
+
+AUTHORS:
+
+-
+Mike Hansen: Initial version
+
+-
+Travis Scrimshaw, Arthur Lubovsky (2013-02-11): Factored out CombinatorialClass
+
+-
+Trevor K. Karn (2022-08-03): added backward_slide
+
+-
+Joseph McDonough (2025-04-09): added add_entry and anti_restrict
+
+class sage.combinat.skew_tableau.SemistandardSkewTableaux(category=None)
+Bases: SkewTableaux
+
+Semistandard skew tableaux.
+
+This class can be initialized with several optional variables: the size of the skew tableaux (as a nameless integer variable), their shape (as a nameless skew partition variable), their weight (weight(), as a nameless second variable after either the size or the shape) and their maximum entry (as an optional keyword variable called max_entry, unless the weight has been specified). If neither the weight nor the maximum entry is specified, the maximum entry defaults to the size of the tableau.
+
+Note that “maximum entry” does not literally mean the highest entry; instead it is just an upper bound that no entry is allowed to surpass.
+
+EXAMPLES:
+
+The (infinite) class of all semistandard skew tableaux:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux()
+Semistandard skew tableaux
+
+The (still infinite) class of all semistandard skew tableaux with maximum entry \(2\):
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux(max_entry=Integer(2))
+Semistandard skew tableaux with maximum entry 2
+
+The class of all semistandard skew tableaux of given size \(3\) and maximum entry \(3\):
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux(Integer(3))
+Semistandard skew tableaux of size 3 and maximum entry 3
+
+To set a different maximum entry:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux(Integer(3), max_entry = Integer(7))
+Semistandard skew tableaux of size 3 and maximum entry 7
+
+Specifying a shape:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux([[Integer(2),Integer(1)],[]])
+Semistandard skew tableaux of shape [2, 1] / [] and maximum entry 3
+
+Specifying both a shape and a maximum entry:
+
+Python
+>>> from sage.all import *
+>>> S = SemistandardSkewTableaux([[Integer(2),Integer(1)],[Integer(1)]], max_entry = Integer(3)); S
+Semistandard skew tableaux of shape [2, 1] / [1] and maximum entry 3
+>>> S.list()
+[[[None, 1], [1]],
+ [[None, 2], [1]],
+ [[None, 1], [2]],
+ [[None, 3], [1]],
+ [[None, 1], [3]],
+ [[None, 2], [2]],
+ [[None, 3], [2]],
+ [[None, 2], [3]],
+ [[None, 3], [3]]]
+
+>>> for n in range(Integer(5)):
+...     print("{} {}".format(n, len(SemistandardSkewTableaux([[Integer(2),Integer(2),Integer(1)],[Integer(1)]], max_entry = n))))
+0 0
+1 0
+2 1
+3 9
+4 35
+
+Specifying a shape and a weight:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux([[Integer(2),Integer(1)],[]],[Integer(2),Integer(1)])
+Semistandard skew tableaux of shape [2, 1] / [] and weight [2, 1]
+
+(the maximum entry is redundant in this case and thus is ignored).
+
+Specifying a size and a weight:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux(Integer(3), [Integer(2),Integer(1)])
+Semistandard skew tableaux of size 3 and weight [2, 1]
+
+Warning
+
+If the shape is not specified, the iterator of this class yields only skew tableaux whose shape is reduced, in the sense that there are no empty rows before the last nonempty row, and there are no empty columns before the last nonempty column. (Otherwise it would go on indefinitely.)
+
+Warning
+
+This class acts as a factory. The resulting classes are mainly useful for iteration. Do not rely on their containment tests, as they are not correct, e. g.:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None]]) in SemistandardSkewTableaux(Integer(2))
+True
+
+class sage.combinat.skew_tableau.SemistandardSkewTableaux_all(max_entry)
+Bases: SemistandardSkewTableaux
+
+Class of all semistandard skew tableaux, possibly with a given maximum entry.
+
+class sage.combinat.skew_tableau.SemistandardSkewTableaux_shape(p, max_entry)
+Bases: SemistandardSkewTableaux
+
+Class of semistandard skew tableaux of a fixed skew shape \(\lambda / \mu\) with a given max entry.
+
+A semistandard skew tableau with max entry \(i\) is required to have all its entries less or equal to \(i\). It is not required to actually contain an entry \(i\).
+
+INPUT:
+
+-
+p – a skew partition
+
+-
+max_entry – the max entry; defaults to the size of p
+
+Warning
+
+Input is not checked; please use SemistandardSkewTableaux to ensure the options are properly parsed.
+
+cardinality()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux([[Integer(2),Integer(1)],[]]).cardinality()
+8
+>>> SemistandardSkewTableaux([[Integer(2),Integer(1)],[]], max_entry=Integer(2)).cardinality()
+2
+
+class sage.combinat.skew_tableau.SemistandardSkewTableaux_shape_weight(p, mu)
+Bases: SemistandardSkewTableaux
+
+Class of semistandard skew tableaux of a fixed skew shape \(\lambda / \nu\) and weight \(\mu\).
+
+class sage.combinat.skew_tableau.SemistandardSkewTableaux_size(n, max_entry)
+Bases: SemistandardSkewTableaux
+
+Class of all semistandard skew tableaux of a fixed size \(n\), possibly with a given maximum entry.
+
+cardinality()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux(Integer(2)).cardinality()
+8
+
+class sage.combinat.skew_tableau.SemistandardSkewTableaux_size_weight(n, mu)
+Bases: SemistandardSkewTableaux
+
+Class of semistandard tableaux of a fixed size \(n\) and weight \(\mu\).
+
+cardinality()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SemistandardSkewTableaux(Integer(2),[Integer(1),Integer(1)]).cardinality()
+4
+
+class sage.combinat.skew_tableau.SkewTableau(parent, st)
+Bases: ClonableList
+
+A skew tableau.
+
+Note that Sage by default uses the English convention for partitions and tableaux. To change this, see Tableaux.options().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> st = SkewTableau([[None, Integer(1)],[Integer(2),Integer(3)]]); st
+[[None, 1], [2, 3]]
+>>> st.inner_shape()
+[1]
+>>> st.outer_shape()
+[2, 2]
+
+The expr form of a skew tableau consists of the inner partition followed by a list of the entries in each row from bottom to top:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau(expr=[[Integer(1),Integer(1)],[[Integer(5)],[Integer(3),Integer(4)],[Integer(1),Integer(2)]]])
+[[None, 1, 2], [None, 3, 4], [5]]
+
+The chain form of a skew tableau consists of a list of partitions \(\lambda_1,\lambda_2,\ldots,\), such that all cells in \(\lambda_{i+1}\) that are not in \(\lambda_i\) have entry \(i\):
+
+Python
+>>> from sage.all import *
+>>> SkewTableau(chain=[[Integer(2)], [Integer(2), Integer(1)], [Integer(3), Integer(1)], [Integer(4), Integer(3), Integer(2), Integer(1)]])
+[[None, None, 2, 3], [1, 3, 3], [3, 3], [3]]
+
+add_entry(cell, m)
+Return the result of setting the entry in cell cell equal to m in the skew tableau self. If the cell is already part of self, it replaces the current entry. Otherwise, it attempts to add the cell to the skew tableau.
+
+INPUT:
+
+-
+cell – a pair of nonnegative integers
+
+-
+m – a nonnegative integer
+
+OUTPUT:
+
+The skew tableau self with entry in cell cell set to m. This overwrites an existing entry if cell already belongs to self, otherwise it adds the cell to the shape.
+
+Note
+
+Both coordinates of cell are interpreted as starting at \(0\). So, cell==(0,0) corresponds to the northwesternmost cell
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SkewTableau([[None, None,Integer(1)],[Integer(1),Integer(2),Integer(5)]]); S.pp()
+.  .  1
+1  2  5
+>>> T = S.add_entry([Integer(0),Integer(1)],Integer(1)); T.pp()
+.  1  1
+1  2  5
+>>> U = T.add_entry([Integer(2),Integer(0)],Integer(3)); U.pp()
+.  1  1
+1  2  5
+3
+>>> U.add_entry([Integer(1),Integer(3)],Integer(4))
+Traceback (most recent call last):
+...
+IndexError: (1, 3) is not an addable cell of the tableau
+>>> U.add_entry([Integer(0),Integer(3)],Integer(4)).pp()
+.  1  1  4
+1  2  5
+3
+
+anti_restrict(n)
+Return the skew tableau formed by removing all of the cells from self that are filled with a number at most n.
+
+INPUT:
+
+-
+n – a nonnegative integer
+
+OUTPUT:
+
+The skew tableau self with all entries less than or equal to n removed.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SkewTableau([[None,Integer(1),Integer(2),Integer(3)],[Integer(4),Integer(5),Integer(6)]])
+>>> S.anti_restrict(Integer(2))
+[[None, None, None, 3], [4, 5, 6]]
+>>> S.anti_restrict(Integer(1)).anti_restrict(Integer(2)) == S.anti_restrict(Integer(2))
+True
+
+backward_slide(corner=None)
+Apply a backward jeu de taquin slide on the specified outside corner of self.
+
+Backward jeu de taquin slides are defined in Section 3.7 of [Sag2001].
+
+Warning
+
+The inner_corners() and outer_corners() are the sage.combinat.partition.Partition.corners() of the inner and outer partitions of the skew shape. They are different from the inner/outer corners defined in [Sag2001].
+
+The “inner corners” of [Sag2001] may be found by calling outer_corners(). The “outer corners” of [Sag2001] may be found by calling self.outer_shape().outside_corners().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> T = SkewTableaux()([[Integer(2), Integer(2)], [Integer(4), Integer(4)], [Integer(5)]])
+>>> Tableaux.options.display='array'
+>>> Q = T.backward_slide(); Q
+. 2 2
+4 4
+5
+>>> Q.backward_slide((Integer(1), Integer(2)))
+. 2 2
+. 4 4
+5
+>>> Q.reverse_slide((Integer(1), Integer(2))) == Q.backward_slide((Integer(1), Integer(2)))
+True
+
+>>> T = SkewTableaux()([[Integer(1), Integer(3)],[Integer(3)],[Integer(5)]]); T
+1 3
+3
+5
+>>> T.reverse_slide((Integer(1),Integer(1)))
+. 1
+3 3
+5
+
+bender_knuth_involution(k, rows=None, check=True)
+Return the image of self under the \(k\)-th Bender–Knuth involution, assuming self is a skew semistandard tableau.
+
+Let \(T\) be a tableau, then a lower free `k` in `T` means a cell of \(T\) which is filled with the integer \(k\) and whose direct lower neighbor is not filled with the integer \(k + 1\) (in particular, this lower neighbor might not exist at all). Let an upper free `k + 1` in `T` mean a cell of \(T\) which is filled with the integer \(k + 1\) and whose direct upper neighbor is not filled with the integer \(k\) (in particular, this neighbor might not exist at all). It is clear that for any row \(r\) of \(T\), the lower free \(k\)’s and the upper free \(k + 1\)’s in \(r\) together form a contiguous interval or \(r\).
+
+The `k`-th Bender–Knuth switch at row `i` changes the entries of the cells in this interval in such a way that if it used to have \(a\) entries of \(k\) and \(b\) entries of \(k + 1\), it will now have \(b\) entries of \(k\) and \(a\) entries of \(k + 1\). For fixed \(k\), the \(k\)-th Bender–Knuth switches for different \(i\) commute. The composition of the \(k\)-th Bender–Knuth switches for all rows is called the `k`-th Bender–Knuth involution. This is used to show that the Schur functions defined by semistandard (skew) tableaux are symmetric functions.
+
+INPUT:
+
+-
+k – integer
+
+-
+rows – (default: None) when set to None, the method computes the \(k\)-th Bender–Knuth involution as defined above. When an iterable, this computes the composition of the \(k\)-th Bender–Knuth switches at row \(i\) over all \(i\) in rows. When set to an integer \(i\), the method computes the \(k\)-th Bender–Knuth switch at row \(i\). Note the indexing of the rows starts with \(1\).
+
+-
+check – (default: True) check to make sure self is semistandard; set to False to avoid this check
+
+OUTPUT:
+
+The image of self under either the \(k\)-th Bender–Knuth involution, the \(k\)-th Bender–Knuth switch at a certain row, or the composition of such switches, as detailed in the INPUT section.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,None,None,Integer(4),Integer(4),Integer(5),Integer(6),Integer(7)],[None,Integer(2),Integer(4),Integer(6),Integer(7),Integer(7),Integer(7)],
+...                  [None,Integer(4),Integer(5),Integer(8),Integer(8),Integer(9)],[None,Integer(6),Integer(7),Integer(10)],[None,Integer(8),Integer(8),Integer(11)],[None],[Integer(4)]])
+>>> t
+[[None, None, None, 4, 4, 5, 6, 7], [None, 2, 4, 6, 7, 7, 7],
+ [None, 4, 5, 8, 8, 9], [None, 6, 7, 10], [None, 8, 8, 11], [None], [4]]
+>>> t.bender_knuth_involution(Integer(1))
+[[None, None, None, 4, 4, 5, 6, 7], [None, 1, 4, 6, 7, 7, 7],
+ [None, 4, 5, 8, 8, 9], [None, 6, 7, 10], [None, 8, 8, 11], [None], [4]]
+>>> t.bender_knuth_involution(Integer(4))
+[[None, None, None, 4, 5, 5, 6, 7], [None, 2, 4, 6, 7, 7, 7],
+ [None, 5, 5, 8, 8, 9], [None, 6, 7, 10], [None, 8, 8, 11], [None], [5]]
+>>> t.bender_knuth_involution(Integer(5))
+[[None, None, None, 4, 4, 5, 6, 7], [None, 2, 4, 5, 7, 7, 7],
+ [None, 4, 6, 8, 8, 9], [None, 5, 7, 10], [None, 8, 8, 11], [None], [4]]
+>>> t.bender_knuth_involution(Integer(6))
+[[None, None, None, 4, 4, 5, 6, 6], [None, 2, 4, 6, 6, 7, 7],
+ [None, 4, 5, 8, 8, 9], [None, 6, 7, 10], [None, 8, 8, 11], [None], [4]]
+>>> t.bender_knuth_involution(Integer(666)) == t
+True
+>>> t.bender_knuth_involution(Integer(4), Integer(2)) == t
+True
+>>> t.bender_knuth_involution(Integer(4), Integer(3))
+[[None, None, None, 4, 4, 5, 6, 7], [None, 2, 4, 6, 7, 7, 7],
+ [None, 5, 5, 8, 8, 9], [None, 6, 7, 10], [None, 8, 8, 11], [None], [4]]
+
+The Bender–Knuth involution is an involution:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,Integer(3),Integer(4),Integer(4)],[None,Integer(6),Integer(10)],[Integer(7),Integer(7),Integer(11)],[Integer(18)]])
+>>> all(t.bender_knuth_involution(k).bender_knuth_involution(k)
+...     == t for k in range(Integer(1),Integer(4)))
+True
+
+The same for the single switches:
+
+Python
+>>> from sage.all import *
+>>> all(t.bender_knuth_involution(k, j).bender_knuth_involution(k, j)
+...     == t for k in range(Integer(1),Integer(5)) for j in range(Integer(1), Integer(5)))
+True
+
+Locality of the Bender–Knuth involutions:
+
+Python
+>>> from sage.all import *
+>>> all(t.bender_knuth_involution(k).bender_knuth_involution(l)
+...     == t.bender_knuth_involution(l).bender_knuth_involution(k)
+...     for k in range(Integer(1),Integer(5)) for l in range(Integer(1),Integer(5)) if abs(k - l) > Integer(1))
+True
+
+AUTHORS:
+
+-
+Darij Grinberg (2013-05-14)
+
+cells()
+Return the cells in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = SkewTableau([[None,Integer(1),Integer(2)],[Integer(3)],[Integer(6)]])
+>>> s.cells()
+[(0, 1), (0, 2), (1, 0), (2, 0)]
+
+cells_by_content(c)
+Return the coordinates of the cells in self with content c.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = SkewTableau([[None,Integer(1),Integer(2)],[Integer(3),Integer(4),Integer(5)],[Integer(6)]])
+>>> s.cells_by_content(Integer(0))
+[(1, 1)]
+>>> s.cells_by_content(Integer(1))
+[(0, 1), (1, 2)]
+>>> s.cells_by_content(Integer(2))
+[(0, 2)]
+>>> s.cells_by_content(-Integer(1))
+[(1, 0)]
+>>> s.cells_by_content(-Integer(2))
+[(2, 0)]
+
+cells_containing(i)
+Return the list of cells in which the letter i appears in the tableau self. The list is ordered with cells appearing from left to right.
+
+Cells are given as pairs of coordinates \((a, b)\), where both rows and columns are counted from \(0\) (so \(a = 0\) means the cell lies in the leftmost column of the tableau, etc.).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,None,Integer(3)],[None,Integer(3),Integer(5)],[Integer(4),Integer(5)]])
+>>> t.cells_containing(Integer(5))
+[(2, 1), (1, 2)]
+>>> t.cells_containing(Integer(4))
+[(2, 0)]
+>>> t.cells_containing(Integer(2))
+[]
+
+>>> t = SkewTableau([[None,None,None,None],[None,Integer(4),Integer(5)],[None,Integer(5),Integer(6)],[None,Integer(9)],[None]])
+>>> t.cells_containing(Integer(2))
+[]
+>>> t.cells_containing(Integer(4))
+[(1, 1)]
+>>> t.cells_containing(Integer(5))
+[(2, 1), (1, 2)]
+
+>>> SkewTableau([]).cells_containing(Integer(3))
+[]
+
+>>> SkewTableau([[None,None],[None]]).cells_containing(Integer(3))
+[]
+
+check()
+Check that self is a valid skew tableau. This is currently far too liberal, and only checks some trivial things.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,Integer(1),Integer(1)],[Integer(2)]])
+>>> t.check()
+
+>>> t = SkewTableau([[None, None, Integer(1)], [Integer(2), Integer(4)], [], [Integer(3), Integer(4), Integer(5)]])
+Traceback (most recent call last):
+...
+TypeError: a skew tableau cannot have an empty list for a row
+
+>>> s = SkewTableau([[Integer(1), None, None],[Integer(2), None],[Integer(3)]])
+Traceback (most recent call last):
+...
+TypeError: not a valid skew tableau
+
+column_stabilizer()
+Return the PermutationGroup() corresponding to the column stabilizer of self.
+
+This assumes that every integer from \(1\) to the size of self appears exactly once in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups
+>>> cs = SkewTableau([[None,Integer(2),Integer(3)],[Integer(1),Integer(5)],[Integer(4)]]).column_stabilizer()
+>>> cs.order() == factorial(Integer(2)) * factorial(Integer(2))
+True
+>>> PermutationGroupElement([(Integer(1),Integer(3),Integer(2)),(Integer(4),Integer(5))]) in cs
+False
+>>> PermutationGroupElement([(Integer(1),Integer(4))]) in cs
+True
+
+conjugate()
+Return the conjugate of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1)],[Integer(2),Integer(3)]]).conjugate()
+[[None, 2], [1, 3]]
+
+entries_by_content(c)
+Return the entries in self with content c.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = SkewTableau([[None,Integer(1),Integer(2)],[Integer(3),Integer(4),Integer(5)],[Integer(6)]])
+>>> s.entries_by_content(Integer(0))
+[4]
+>>> s.entries_by_content(Integer(1))
+[1, 5]
+>>> s.entries_by_content(Integer(2))
+[2]
+>>> s.entries_by_content(-Integer(1))
+[3]
+>>> s.entries_by_content(-Integer(2))
+[6]
+
+evaluation()
+alias of weight().
+
+filling()
+Return a list of the non-empty entries in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,Integer(1)],[Integer(2),Integer(3)]])
+>>> t.filling()
+[[1], [2, 3]]
+
+inner_shape()
+Return the inner shape of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1),Integer(2)],[None,Integer(3)],[Integer(4)]]).inner_shape()
+[1, 1]
+>>> SkewTableau([[Integer(1),Integer(2)],[Integer(3),Integer(4)],[Integer(7)]]).inner_shape()
+[]
+>>> SkewTableau([[None,None,None,Integer(2),Integer(3)],[None,Integer(1)],[None],[Integer(2)]]).inner_shape()
+[3, 1, 1]
+
+inner_size()
+Return the size of the inner shape of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None, Integer(2), Integer(4)], [None, Integer(3)], [Integer(1)]]).inner_size()
+2
+>>> SkewTableau([[None, Integer(2)], [Integer(1), Integer(3)]]).inner_size()
+1
+
+is_k_tableau(k)
+Check whether self is a valid skew weak \(k\)-tableau.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,Integer(2),Integer(3)],[Integer(2),Integer(3)],[Integer(3)]])
+>>> t.is_k_tableau(Integer(3))
+True
+>>> t = SkewTableau([[None,Integer(1),Integer(3)],[Integer(2),Integer(2)],[Integer(3)]])
+>>> t.is_k_tableau(Integer(3))
+False
+
+is_ribbon()
+Return True if and only if the shape of self is a ribbon.
+
+This means that it has exactly one cell in each of \(q\) consecutive diagonals for some nonnegative integer \(q\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SkewTableau([[None, None, Integer(1), Integer(2)],[None, None, Integer(3)],[Integer(1), Integer(3), Integer(4)]])
+>>> S.pp()
+  .  .  1  2
+  .  .  3
+  1  3  4
+>>> S.is_ribbon()
+True
+
+>>> S = SkewTableau([[None, Integer(1), Integer(1), Integer(2)],[None, Integer(2), Integer(3)],[Integer(1), Integer(3), Integer(4)]])
+>>> S.pp()
+  .  1  1  2
+  .  2  3
+  1  3  4
+>>> S.is_ribbon()
+False
+
+>>> S = SkewTableau([[None, None, Integer(1), Integer(2)],[None, None, Integer(3)],[Integer(1)]])
+>>> S.pp()
+  .  .  1  2
+  .  .  3
+  1
+>>> S.is_ribbon()
+False
+
+>>> S = SkewTableau([[None, None, None, None],[None, None, Integer(3)],[Integer(1), Integer(2), Integer(4)]])
+>>> S.pp()
+  .  .  .  .
+  .  .  3
+  1  2  4
+>>> S.is_ribbon()
+True
+
+>>> S = SkewTableau([[None, None, None, None],[None, None, Integer(3)],[None, Integer(2), Integer(4)]])
+>>> S.pp()
+  .  .  .  .
+  .  .  3
+  .  2  4
+>>> S.is_ribbon()
+True
+
+>>> S = SkewTableau([[None, None],[None]])
+>>> S.pp()
+  .  .
+  .
+>>> S.is_ribbon()
+True
+
+is_semistandard()
+Return True if self is a semistandard skew tableau and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None, Integer(2), Integer(2)], [Integer(1), Integer(3)]]).is_semistandard()
+True
+>>> SkewTableau([[None, Integer(2)], [Integer(2), Integer(4)]]).is_semistandard()
+True
+>>> SkewTableau([[None, Integer(3)], [Integer(2), Integer(4)]]).is_semistandard()
+True
+>>> SkewTableau([[None, Integer(2)], [Integer(1), Integer(2)]]).is_semistandard()
+False
+>>> SkewTableau([[None, Integer(2), Integer(3)]]).is_semistandard()
+True
+>>> SkewTableau([[None, Integer(3), Integer(2)]]).is_semistandard()
+False
+>>> SkewTableau([[None, Integer(2), Integer(3)], [Integer(1), Integer(4)]]).is_semistandard()
+True
+>>> SkewTableau([[None, Integer(2), Integer(3)], [Integer(1), Integer(2)]]).is_semistandard()
+False
+>>> SkewTableau([[None, Integer(2), Integer(3)], [None, None, Integer(4)]]).is_semistandard()
+False
+
+is_standard()
+Return True if self is a standard skew tableau and False otherwise.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None, Integer(2)], [Integer(1), Integer(3)]]).is_standard()
+True
+>>> SkewTableau([[None, Integer(2)], [Integer(2), Integer(4)]]).is_standard()
+False
+>>> SkewTableau([[None, Integer(3)], [Integer(2), Integer(4)]]).is_standard()
+False
+>>> SkewTableau([[None, Integer(2)], [Integer(2), Integer(4)]]).is_standard()
+False
+
+outer_shape()
+Return the outer shape of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1),Integer(2)],[None,Integer(3)],[Integer(4)]]).outer_shape()
+[3, 2, 1]
+
+outer_size()
+Return the size of the outer shape of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None, Integer(2), Integer(4)], [None, Integer(3)], [Integer(1)]]).outer_size()
+6
+>>> SkewTableau([[None, Integer(2)], [Integer(1), Integer(3)]]).outer_size()
+4
+
+pp()
+Return a pretty print string of the tableau.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(2),Integer(3)],[None,Integer(4)],[Integer(5)]]).pp()
+  .  2  3
+  .  4
+  5
+
+rectify(algorithm=None)
+Return a StandardTableau, SemistandardTableau, or just Tableau formed by applying the jeu de taquin process to self.
+
+See page 15 of [Ful1997].
+
+INPUT:
+
+-
+algorithm – (optional) if set to 'jdt', rectifies by jeu de taquin; if set to 'schensted', rectifies by Schensted insertion of the reading word. Otherwise, guesses which will be faster.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = SkewTableau([[None,Integer(1)],[Integer(2),Integer(3)]])
+>>> S.rectify()
+[[1, 3], [2]]
+>>> T = SkewTableau([[None, None, None, Integer(4)],[None,None,Integer(1),Integer(6)],[None,None,Integer(5)],[Integer(2),Integer(3)]])
+>>> T.rectify()
+[[1, 3, 4, 6], [2, 5]]
+>>> T.rectify(algorithm='jdt')
+[[1, 3, 4, 6], [2, 5]]
+>>> T.rectify(algorithm='schensted')
+[[1, 3, 4, 6], [2, 5]]
+>>> T.rectify(algorithm='spaghetti')
+Traceback (most recent call last):
+...
+ValueError: algorithm must be 'jdt', 'schensted', or None
+
+restrict(n)
+Return the restriction of the (semi)standard skew tableau to all the numbers less than or equal to n.
+
+Note
+
+If only the outer shape of the restriction, rather than the whole restriction, is needed, then the faster method restriction_outer_shape() is preferred. Similarly if only the skew shape is needed, use restriction_shape().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1)],[Integer(2)],[Integer(3)]]).restrict(Integer(2))
+[[None, 1], [2]]
+>>> SkewTableau([[None,Integer(1)],[Integer(2)],[Integer(3)]]).restrict(Integer(1))
+[[None, 1]]
+>>> SkewTableau([[None,Integer(1)],[Integer(1)],[Integer(2)]]).restrict(Integer(1))
+[[None, 1], [1]]
+
+restriction_outer_shape(n)
+Return the outer shape of the restriction of the semistandard skew tableau self to \(n\).
+
+If \(T\) is a semistandard skew tableau and \(n\) is a nonnegative integer, then the restriction of \(T\) to \(n\) is defined as the (semistandard) skew tableau obtained by removing all cells filled with entries greater than \(n\) from \(T\).
+
+This method computes merely the outer shape of the restriction. For the restriction itself, use restrict().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,None],[Integer(2),Integer(3)],[Integer(3),Integer(4)]]).restriction_outer_shape(Integer(3))
+[2, 2, 1]
+>>> SkewTableau([[None,Integer(2)],[None],[Integer(4)],[Integer(5)]]).restriction_outer_shape(Integer(2))
+[2, 1]
+>>> T = SkewTableau([[None,None,Integer(3),Integer(5)],[None,Integer(4),Integer(4)],[Integer(17)]])
+>>> T.restriction_outer_shape(Integer(0))
+[2, 1]
+>>> T.restriction_outer_shape(Integer(2))
+[2, 1]
+>>> T.restriction_outer_shape(Integer(3))
+[3, 1]
+>>> T.restriction_outer_shape(Integer(4))
+[3, 3]
+>>> T.restriction_outer_shape(Integer(19))
+[4, 3, 1]
+
+restriction_shape(n)
+Return the skew shape of the restriction of the semistandard skew tableau self to n.
+
+If \(T\) is a semistandard skew tableau and \(n\) is a nonnegative integer, then the restriction of \(T\) to \(n\) is defined as the (semistandard) skew tableau obtained by removing all cells filled with entries greater than \(n\) from \(T\).
+
+This method computes merely the skew shape of the restriction. For the restriction itself, use restrict().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,None],[Integer(2),Integer(3)],[Integer(3),Integer(4)]]).restriction_shape(Integer(3))
+[2, 2, 1] / [2]
+>>> SkewTableau([[None,Integer(2)],[None],[Integer(4)],[Integer(5)]]).restriction_shape(Integer(2))
+[2, 1] / [1, 1]
+>>> T = SkewTableau([[None,None,Integer(3),Integer(5)],[None,Integer(4),Integer(4)],[Integer(17)]])
+>>> T.restriction_shape(Integer(0))
+[2, 1] / [2, 1]
+>>> T.restriction_shape(Integer(2))
+[2, 1] / [2, 1]
+>>> T.restriction_shape(Integer(3))
+[3, 1] / [2, 1]
+>>> T.restriction_shape(Integer(4))
+[3, 3] / [2, 1]
+
+reverse_slide(corner=None)
+alias of backward_slide().
+
+row_stabilizer()
+Return the PermutationGroup() corresponding to the row stabilizer of self.
+
+This assumes that every integer from \(1\) to the size of self appears exactly once in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.groups
+>>> rs = SkewTableau([[None,Integer(1),Integer(2),Integer(3)],[Integer(4),Integer(5)]]).row_stabilizer()
+>>> rs.order() == factorial(Integer(3)) * factorial(Integer(2))
+True
+>>> PermutationGroupElement([(Integer(1),Integer(3),Integer(2)),(Integer(4),Integer(5))]) in rs
+True
+>>> PermutationGroupElement([(Integer(1),Integer(4))]) in rs
+False
+>>> rs = SkewTableau([[None,Integer(1),Integer(2)],[Integer(3)]]).row_stabilizer()
+>>> PermutationGroupElement([(Integer(1),Integer(2)),(Integer(3),)]) in rs
+True
+>>> rs.one().domain()
+[1, 2, 3]
+>>> rs = SkewTableau([[None,None,Integer(1)],[None,Integer(2)],[Integer(3)]]).row_stabilizer()
+>>> rs.order()
+1
+>>> rs = SkewTableau([[None,None,Integer(2),Integer(4),Integer(5)],[Integer(1),Integer(3)]]).row_stabilizer()
+>>> rs.order()
+12
+>>> rs = SkewTableau([]).row_stabilizer()
+>>> rs.order()
+1
+
+shape()
+Return the shape of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1),Integer(2)],[None,Integer(3)],[Integer(4)]]).shape()
+[3, 2, 1] / [1, 1]
+
+shuffle(t2)
+Shuffle the standard tableaux self and t2.
+
+Let t1=self. The shape of t2 must extend the shape of t1, that is, self.outer_shape()==t2.inner_shape(). Then this function computes the pair of tableaux (t2_new,t1_new) obtained by using jeu de taquin slides to move the boxes of t2 behind the boxes of self.
+
+The entries of t2_new are obtained by performing successive inwards jeu de taquin slides on t2 in the order indicated by the entries of t1, from largest to smallest. The entries of t1 then slide outwards one by one and land in the squares vacated successively by t2, forming t1_new.
+
+Note
+
+Equivalently, the entries of t1_new are obtained by performing outer jeu de taquin slides on t1 in the order indicated by the entries of t2, from smallest to largest. In this case the entries of t2 slide backwards and fill the squares successively vacated by t1 and so form t2_new. (This is not how the algorithm is implemented.)
+
+INPUT:
+
+-
+self, t2 – a pair of standard SkewTableaux with self.outer_shape()==t2.inner_shape()
+
+OUTPUT:
+
+-
+t2_new,t1_new – a pair of standard SkewTableaux with t2_new.outer_shape()==t1_new.inner_shape()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t1 = SkewTableau([[None, Integer(1), Integer(2)], [Integer(3), Integer(4)]])
+>>> t2 = SkewTableau([[None, None, None, Integer(3)], [None, None, Integer(4)], [Integer(1), Integer(2), Integer(5)]])
+>>> (t2_new, t1_new) = t1.shuffle(t2)
+>>> t1_new
+[[None, None, None, 2], [None, None, 1], [None, 3, 4]]
+>>> t2_new
+[[None, 2, 3], [1, 4], [5]]
+>>> t1_new.outer_shape() == t2.outer_shape()
+True
+>>> t2_new.inner_shape() == t1.inner_shape()
+True
+
+Shuffling is an involution:
+
+Python
+>>> from sage.all import *
+>>> t1 = SkewTableau([[None, Integer(1), Integer(2)], [Integer(3), Integer(4)]])
+>>> t2 = SkewTableau([[None, None, None, Integer(3)], [None, None, Integer(4)], [Integer(1), Integer(2), Integer(5)]])
+>>> sh = lambda x,y : x.shuffle(y)
+>>> (t1, t2) == sh(*sh(t1, t2))
+True
+
+Both tableaux must be standard:
+
+Python
+>>> from sage.all import *
+>>> t1 = SkewTableau([[None, Integer(1), Integer(2)], [Integer(2), Integer(4)]])
+>>> t2 = SkewTableau([[None, None, None, Integer(3)], [None, None, Integer(4)], [Integer(1), Integer(2), Integer(5)]])
+>>> t1.shuffle(t2)
+Traceback (most recent call last):
+...
+ValueError: the tableaux must be standard
+>>> t1 = SkewTableau([[None, Integer(1), Integer(2)], [Integer(3), Integer(4)]])
+>>> t2 = SkewTableau([[None, None, None, Integer(3)], [None, None, Integer(4)], [Integer(1), Integer(2), Integer(6)]])
+>>> t1.shuffle(t2)
+Traceback (most recent call last):
+...
+ValueError: the tableaux must be standard
+
+The shapes (not just the nonempty cells) must be adjacent:
+
+Python
+>>> from sage.all import *
+>>> t1 = SkewTableau([[None, None, None], [Integer(1)]])
+>>> t2 = SkewTableau([[None], [None], [Integer(1)]])
+>>> t1.shuffle(t2)
+Traceback (most recent call last):
+...
+ValueError: the shapes must be adjacent
+
+size()
+Return the number of cells in self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None, Integer(2), Integer(4)], [None, Integer(3)], [Integer(1)]]).size()
+4
+>>> SkewTableau([[None, Integer(2)], [Integer(1), Integer(3)]]).size()
+3
+
+slide(corner=None, return_vacated=False)
+Apply a jeu de taquin slide to self on the specified inner corner and return the resulting tableau.
+
+If no corner is given, the topmost inner corner is chosen.
+
+The optional parameter return_vacated=True causes the output to be the pair (t,(i,j)) where t is the new tableau and (i,j) are the coordinates of the vacated square.
+
+See [Ful1997] p12-13.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> st = SkewTableau([[None, None, None, None, Integer(2)], [None, None, None, None, Integer(6)], [None, Integer(2), Integer(4), Integer(4)], [Integer(2), Integer(3), Integer(6)], [Integer(5), Integer(5)]])
+>>> st.slide((Integer(2), Integer(0)))
+[[None, None, None, None, 2], [None, None, None, None, 6], [2, 2, 4, 4], [3, 5, 6], [5]]
+>>> st2 = SkewTableau([[None, None, Integer(3)], [None, Integer(2), Integer(4)], [Integer(1), Integer(5)]])
+>>> st2.slide((Integer(1), Integer(0)), True)
+([[None, None, 3], [1, 2, 4], [5]], (2, 1))
+
+standardization(check=True)
+Return the standardization of self, assuming self is a semistandard skew tableau.
+
+The standardization of a semistandard skew tableau \(T\) is the standard skew tableau \(\mathrm{st}(T)\) of the same shape as \(T\) whose reversed reading word is the standardization of the reversed reading word of \(T\).
+
+The standardization of a word \(w\) can be formed by replacing all \(1\)’s in \(w\) by \(1, 2, \ldots, k_1\) from left to right, all \(2\)’s in \(w\) by \(k_1 + 1, k_1 + 2, \ldots, k_2\), and repeating for all letters that appear in \(w\). See also Word.standard_permutation().
+
+INPUT:
+
+-
+check – (default: True) check to make sure self is semistandard; set to False to avoid this check
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,None,Integer(3),Integer(4),Integer(7),Integer(19)],[None,Integer(4),Integer(4),Integer(8)],[None,Integer(5),Integer(16),Integer(17)],[None],[Integer(2)],[Integer(3)]])
+>>> t.standardization()
+[[None, None, 3, 6, 8, 12], [None, 4, 5, 9], [None, 7, 10, 11], [None], [1], [2]]
+
+Standard skew tableaux are fixed under standardization:
+
+Python
+>>> from sage.all import *
+>>> p = Partition([Integer(4),Integer(3),Integer(3),Integer(2)])
+>>> q = Partitions(Integer(3)).random_element()                                    # needs sage.libs.flint
+>>> all(t == t.standardization()                                          # needs sage.libs.flint
+...     for t in StandardSkewTableaux([p, q]))
+True
+
+The reading word of the standardization is the standardization of the reading word:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None,Integer(3),Integer(4),Integer(4)],[None,Integer(6),Integer(10)],[Integer(7),Integer(7),Integer(11)],[Integer(18)]])
+>>> t.to_word().standard_permutation() == t.standardization().to_permutation()
+True
+
+to_chain(max_entry=None)
+Return the chain of partitions corresponding to the (semi)standard skew tableau self.
+
+The optional keyword parameter max_entry can be used to customize the length of the chain. Specifically, if this parameter is set to a nonnegative integer n, then the chain is constructed from the positions of the letters \(1, 2, \ldots, n\) in the tableau.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1)],[Integer(2)],[Integer(3)]]).to_chain()
+[[1], [2], [2, 1], [2, 1, 1]]
+>>> SkewTableau([[None,Integer(1)],[Integer(1)],[Integer(2)]]).to_chain()
+[[1], [2, 1], [2, 1, 1]]
+>>> SkewTableau([[None,Integer(1)],[Integer(1)],[Integer(2)]]).to_chain(max_entry=Integer(2))
+[[1], [2, 1], [2, 1, 1]]
+>>> SkewTableau([[None,Integer(1)],[Integer(1)],[Integer(2)]]).to_chain(max_entry=Integer(3))
+[[1], [2, 1], [2, 1, 1], [2, 1, 1]]
+>>> SkewTableau([[None,Integer(1)],[Integer(1)],[Integer(2)]]).to_chain(max_entry=Integer(1))
+[[1], [2, 1]]
+>>> SkewTableau([[None,None,Integer(2)],[None,Integer(3)],[None,Integer(5)]]).to_chain(max_entry=Integer(6))
+[[2, 1, 1], [2, 1, 1], [3, 1, 1], [3, 2, 1], [3, 2, 1], [3, 2, 2], [3, 2, 2]]
+>>> SkewTableau([]).to_chain()
+[[]]
+>>> SkewTableau([]).to_chain(max_entry=Integer(1))
+[[], []]
+
+to_expr()
+The first list in a result corresponds to the inner partition of the skew shape. The second list is a list of the rows in the skew tableau read from the bottom up.
+
+Provided for compatibility with MuPAD-Combinat. In MuPAD-Combinat, if t is a skew tableau, then to_expr gives the same result as expr(t) would give in MuPAD-Combinat.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1),Integer(1),Integer(3)],[None,Integer(2),Integer(2)],[Integer(1)]]).to_expr()
+[[1, 1], [[1], [2, 2], [1, 1, 3]]]
+>>> SkewTableau([]).to_expr()
+[[], []]
+
+to_list()
+Return a (mutable) list representation of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> stlist = [[None, None, Integer(3)], [None, Integer(1), Integer(3)], [Integer(2), Integer(2)]]
+>>> st = SkewTableau(stlist)
+>>> st.to_list()
+[[None, None, 3], [None, 1, 3], [2, 2]]
+>>> st.to_list() == stlist
+True
+
+to_permutation()
+Return a permutation with the entries of self obtained by reading self row by row, from the bottommost to the topmost row, with each row being read from left to right, in English convention. See to_word_by_row().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(2)],[Integer(3),Integer(4)],[None],[Integer(1)]]).to_permutation()
+[1, 3, 4, 2]
+>>> SkewTableau([[None,Integer(2)],[None,Integer(4)],[Integer(1)],[Integer(3)]]).to_permutation()
+[3, 1, 4, 2]
+>>> SkewTableau([[None]]).to_permutation()
+[]
+
+to_ribbon(check_input=True)
+Return self as a ribbon-shaped tableau (RibbonShapedTableau), provided that the shape of self is a ribbon.
+
+INPUT:
+
+-
+check_input – boolean (default: True); whether or not to check that self indeed has ribbon shape
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[None,Integer(1)],[Integer(2),Integer(3)]]).to_ribbon()
+[[None, 1], [2, 3]]
+
+to_tableau()
+Return a tableau with the same filling. This only works if the inner shape of the skew tableau has size zero.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[Integer(1),Integer(2)],[Integer(3),Integer(4)]]).to_tableau()
+[[1, 2], [3, 4]]
+
+to_word()
+alias of to_word_by_row().
+
+to_word_by_column()
+Return the word obtained from a column reading of the skew tableau.
+
+This is the word obtained by concatenating the columns from the rightmost one (in English notation) to the leftmost one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = SkewTableau([[None,Integer(1)],[Integer(2),Integer(3)]])
+>>> s.pp()
+  .  1
+  2  3
+>>> s.to_word_by_column()
+word: 132
+
+Python
+>>> from sage.all import *
+>>> s = SkewTableau([[None, Integer(2), Integer(4)], [None, Integer(3)], [Integer(1)]])
+>>> s.pp()
+.  2  4
+.  3
+1
+>>> s.to_word_by_column()
+word: 4231
+
+to_word_by_row()
+Return a word obtained from a row reading of self.
+
+This is the word obtained by concatenating the rows from the bottommost one (in English notation) to the topmost one.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> s = SkewTableau([[None,Integer(1)],[Integer(2),Integer(3)]])
+>>> s.pp()
+  .  1
+  2  3
+>>> s.to_word_by_row()
+word: 231
+>>> s = SkewTableau([[None, Integer(2), Integer(4)], [None, Integer(3)], [Integer(1)]])
+>>> s.pp()
+  .  2  4
+  .  3
+  1
+>>> s.to_word_by_row()
+word: 1324
+
+weight()
+Return the weight (aka evaluation) of the tableau self. Trailing zeroes are omitted when returning the weight.
+
+The weight of a skew tableau \(T\) is the sequence \((a_1, a_2, a_3, \ldots )\), where \(a_k\) is the number of entries of \(T\) equal to \(k\). This sequence contains only finitely many nonzero entries.
+
+The weight of a skew tableau \(T\) is the same as the weight of the reading word of \(T\), for any reading order.
+
+evaluation() is a synonym for this method.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableau([[Integer(1),Integer(2)],[Integer(3),Integer(4)]]).weight()
+[1, 1, 1, 1]
+
+>>> SkewTableau([[None,Integer(2)],[None,Integer(4)],[None,Integer(5)],[None]]).weight()
+[0, 1, 0, 1, 1]
+
+>>> SkewTableau([]).weight()
+[]
+
+>>> SkewTableau([[None,None,None],[None]]).weight()
+[]
+
+>>> SkewTableau([[None,Integer(3),Integer(4)],[None,Integer(6),Integer(7)],[Integer(4),Integer(8)],[Integer(5),Integer(13)],[Integer(6)],[Integer(7)]]).weight()
+[0, 0, 1, 2, 1, 2, 2, 1, 0, 0, 0, 0, 1]
+
+class sage.combinat.skew_tableau.SkewTableau_class(parent, st)
+Bases: SkewTableau
+
+This exists solely for unpickling SkewTableau_class objects.
+
+class sage.combinat.skew_tableau.SkewTableaux(category=None)
+Bases: UniqueRepresentation, Parent
+
+Class of all skew tableaux.
+
+Element
+alias of SkewTableau
+
+from_chain(chain)
+Return the tableau corresponding to the chain of partitions.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableaux().from_chain([[Integer(1),Integer(1)],[Integer(2),Integer(1)],[Integer(3),Integer(1)],[Integer(3),Integer(2)],[Integer(3),Integer(3)],[Integer(3),Integer(3),Integer(1)]])
+[[None, 1, 2], [None, 3, 4], [5]]
+
+from_expr(expr)
+Return a SkewTableau from a MuPAD-Combinat expr for a skew tableau.
+
+The first list in expr is the inner shape of the skew tableau. The second list are the entries in the rows of the skew tableau from bottom to top.
+
+Provided primarily for compatibility with MuPAD-Combinat.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> SkewTableaux().from_expr([[Integer(1),Integer(1)],[[Integer(5)],[Integer(3),Integer(4)],[Integer(1),Integer(2)]]])
+[[None, 1, 2], [None, 3, 4], [5]]
+
+from_shape_and_word(shape, word)
+Return the skew tableau corresponding to the skew partition shape and the word word obtained from the row reading.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> t = SkewTableau([[None, Integer(1), Integer(3)], [None, Integer(2)], [Integer(4)]])
+>>> shape = t.shape()
+>>> word  = t.to_word()
+>>> SkewTableaux().from_shape_and_word(shape, word)
+[[None, 1, 3], [None, 2], [4]]
+
+options=Current options for Tableaux-ascii_art:repr-convention:English-display:list-latex:diagram
+
+class sage.combinat.skew_tableau.StandardSkewTableaux(category=None)
+Bases: SkewTableaux
+
+Standard skew tableaux.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> S = StandardSkewTableaux(); S
+Standard skew tableaux
+>>> S.cardinality()
++Infinity
+
+Python
+>>> from sage.all import *
+>>> S = StandardSkewTableaux(Integer(2)); S
+Standard skew tableaux of size 2
+>>> S.cardinality()                                                           # needs sage.modules
+4
+
+Python
+>>> from sage.all import *
+>>> # needs sage.graphs sage.modules
+>>> StandardSkewTableaux([[Integer(3), Integer(2), Integer(1)], [Integer(1), Integer(1)]]).list()
+[[[None, 2, 3], [None, 4], [1]],
+ [[None, 1, 2], [None, 3], [4]],
+ [[None, 1, 2], [None, 4], [3]],
+ [[None, 1, 3], [None, 4], [2]],
+ [[None, 1, 4], [None, 3], [2]],
+ [[None, 1, 4], [None, 2], [3]],
+ [[None, 1, 3], [None, 2], [4]],
+ [[None, 2, 4], [None, 3], [1]]]
+
+class sage.combinat.skew_tableau.StandardSkewTableaux_all
+Bases: StandardSkewTableaux
+
+Class of all standard skew tableaux.
+
+class sage.combinat.skew_tableau.StandardSkewTableaux_shape(skp)
+Bases: StandardSkewTableaux
+
+Standard skew tableaux of a fixed skew shape \(\lambda / \mu\).
+
+cardinality()
+Return the number of standard skew tableaux with shape of the skew partition skp. This uses a formula due to Aitken (see Cor. 7.16.3 of [Sta-EC2]).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> StandardSkewTableaux([[Integer(3), Integer(2), Integer(1)], [Integer(1), Integer(1)]]).cardinality()               # needs sage.modules
+8
+
+class sage.combinat.skew_tableau.StandardSkewTableaux_size(n)
+Bases: StandardSkewTableaux
+
+Standard skew tableaux of a fixed size \(n\).
+
+cardinality()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.modules
+>>> StandardSkewTableaux(Integer(1)).cardinality()
+1
+>>> StandardSkewTableaux(Integer(2)).cardinality()
+4
+>>> StandardSkewTableaux(Integer(3)).cardinality()
+24
+>>> StandardSkewTableaux(Integer(4)).cardinality()
+194

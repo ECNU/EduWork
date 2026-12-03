@@ -1,0 +1,240 @@
+Disjoint union of enumerated sets
+
+AUTHORS:
+
+-
+Florent Hivert (2009-07/09): initial implementation.
+
+-
+Florent Hivert (2010-03): classcall related stuff.
+
+-
+Florent Hivert (2010-12): fixed facade element construction.
+
+class sage.sets.disjoint_union_enumerated_sets.DisjointUnionEnumeratedSets(family, facade=True, keepkey=False, category=None)
+Bases: UniqueRepresentation, Parent
+
+A class for disjoint unions of enumerated sets.
+
+INPUT:
+
+-
+family – list (or iterable or family) of enumerated sets
+
+-
+keepkey – boolean
+
+-
+facade – boolean
+
+This models the enumerated set obtained by concatenating together the specified ordered sets. The latter are supposed to be pairwise disjoint; otherwise, a multiset is created.
+
+The argument family can be a list, a tuple, a dictionary, or a family. If it is not a family it is first converted into a family (see sage.sets.family.Family()).
+
+Experimental options:
+
+By default, there is no way to tell from which set of the union an element is generated. The option keepkey=True keeps track of those by returning pairs (key,el) where key is the index of the set to which el belongs. When this option is specified, the enumerated sets need not be disjoint anymore.
+
+With the option facade=False the elements are wrapped in an object whose parent is the disjoint union itself. The wrapped object can then be recovered using the value attribute.
+
+The two options can be combined.
+
+The names of those options is imperfect, and subject to change in future versions. Feedback welcome.
+
+EXAMPLES:
+
+The input can be a list or a tuple of FiniteEnumeratedSets:
+
+Python
+>>> from sage.all import *
+>>> U1 = DisjointUnionEnumeratedSets((
+...       FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3)]),
+...       FiniteEnumeratedSet([Integer(4),Integer(5),Integer(6)])))
+>>> U1
+Disjoint union of Family ({1, 2, 3}, {4, 5, 6})
+>>> U1.list()
+[1, 2, 3, 4, 5, 6]
+>>> U1.cardinality()
+6
+
+The input can also be a dictionary:
+
+Python
+>>> from sage.all import *
+>>> U2 = DisjointUnionEnumeratedSets({Integer(1): FiniteEnumeratedSet([Integer(1),Integer(2),Integer(3)]),
+...                                   Integer(2): FiniteEnumeratedSet([Integer(4),Integer(5),Integer(6)])})
+>>> U2
+Disjoint union of Finite family {1: {1, 2, 3}, 2: {4, 5, 6}}
+>>> U2.list()
+[1, 2, 3, 4, 5, 6]
+>>> U2.cardinality()
+6
+
+However in that case the enumeration order is not specified.
+
+In general the input can be any family:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat
+>>> U3 = DisjointUnionEnumeratedSets(
+...     Family([Integer(2),Integer(3),Integer(4)], Permutations, lazy=True))
+>>> U3
+Disjoint union of Lazy family
+ (<class 'sage.combinat.permutation.Permutations'>(i))_{i in [2, 3, 4]}
+>>> U3.cardinality()
+32
+>>> it = iter(U3)
+>>> [next(it), next(it), next(it), next(it), next(it), next(it)]
+[[1, 2], [2, 1], [1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1]]
+>>> U3.unrank(Integer(18))
+[2, 4, 1, 3]
+
+This allows for infinite unions:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat
+>>> U4 = DisjointUnionEnumeratedSets(
+...     Family(NonNegativeIntegers(), Permutations))
+>>> U4
+Disjoint union of Lazy family
+ (<class 'sage.combinat.permutation.Permutations'>(i))_{i in Non negative integers}
+>>> U4.cardinality()
++Infinity
+>>> it = iter(U4)
+>>> [next(it), next(it), next(it), next(it), next(it), next(it)]
+[[], [1], [1, 2], [2, 1], [1, 2, 3], [1, 3, 2]]
+>>> U4.unrank(Integer(18))
+[2, 3, 1, 4]
+
+Warning
+
+Beware that some of the operations assume in that case that infinitely many of the enumerated sets are non empty.
+
+Experimental options
+
+We demonstrate the keepkey option:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat
+>>> Ukeep = DisjointUnionEnumeratedSets(
+...            Family(list(range(Integer(4))), Permutations), keepkey=True)
+>>> it = iter(Ukeep)
+>>> [next(it) for i in range(Integer(6))]
+[(0, []), (1, [1]), (2, [1, 2]), (2, [2, 1]), (3, [1, 2, 3]), (3, [1, 3, 2])]
+>>> type(next(it)[Integer(1)])
+<class 'sage.combinat.permutation.StandardPermutations_n_with_category.element_class'>
+
+We now demonstrate the facade option:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.combinat
+>>> UNoFacade = DisjointUnionEnumeratedSets(
+...                Family(list(range(Integer(4))), Permutations), facade=False)
+>>> it = iter(UNoFacade)
+>>> [next(it) for i in range(Integer(6))]
+[[], [1], [1, 2], [2, 1], [1, 2, 3], [1, 3, 2]]
+>>> el = next(it); el
+[2, 1, 3]
+>>> type(el)
+<... 'sage.structure.element_wrapper.ElementWrapper'>
+>>> el.parent() == UNoFacade
+True
+>>> elv = el.value; elv
+[2, 1, 3]
+>>> type(elv)
+<class 'sage.combinat.permutation.StandardPermutations_n_with_category.element_class'>
+
+The elements el of the disjoint union are simple wrapped elements. So to access the methods, you need to do el.value:
+
+Python
+>>> from sage.all import *
+>>> el[Integer(0)]                                                                     # needs sage.combinat
+Traceback (most recent call last):
+...
+TypeError: 'sage.structure.element_wrapper.ElementWrapper' object is not subscriptable
+
+>>> el.value[Integer(0)]                                                               # needs sage.combinat
+2
+
+Possible extensions: the current enumeration order is not suitable for unions of infinite enumerated sets (except possibly for the last one). One could add options to specify alternative enumeration orders (anti-diagonal, round robin, …) to handle this case.
+
+Inheriting from DisjointUnionEnumeratedSets
+
+There are two different use cases for inheriting from DisjointUnionEnumeratedSets: writing a parent which happens to be a disjoint union of some known parents, or writing generic disjoint unions for some particular classes of sage.categories.enumerated_sets.EnumeratedSets.
+
+-
+In the first use case, the input of the __init__ method is most likely different from that of DisjointUnionEnumeratedSets. Then, one simply writes the __init__ method as usual:
+
+Python
+>>> from sage.all import *
+>>> class MyUnion(DisjointUnionEnumeratedSets):
+...   def __init__(self):
+...       DisjointUnionEnumeratedSets.__init__(self,
+...            Family([Integer(1),Integer(2)], Permutations))
+>>> pp = MyUnion()
+>>> pp.list()
+[[1], [1, 2], [2, 1]]
+
+In case the __init__() method takes optional arguments, or does some normalization on them, a specific method __classcall_private__ is required (see the documentation of UniqueRepresentation).
+
+-
+In the second use case, the input of the __init__ method is the same as that of DisjointUnionEnumeratedSets; one therefore wants to inherit the __classcall_private__() method as well, which can be achieved as follows:
+
+Python
+>>> from sage.all import *
+>>> class UnionOfSpecialSets(DisjointUnionEnumeratedSets):
+...     __classcall_private__ = staticmethod(DisjointUnionEnumeratedSets.__classcall_private__)
+>>> psp = UnionOfSpecialSets(Family([Integer(1),Integer(2)], Permutations))
+>>> psp.list()
+[[1], [1, 2], [2, 1]]
+
+Element()
+
+an_element()
+Return an element of this disjoint union, as per Sets.ParentMethods.an_element().
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> U4 = DisjointUnionEnumeratedSets(
+...          Family([Integer(3), Integer(5), Integer(7)], Permutations))
+>>> U4.an_element()
+[1, 2, 3]
+
+cardinality()
+Return the cardinality of this disjoint union.
+
+EXAMPLES:
+
+For finite disjoint unions, the cardinality is computed by summing the cardinalities of the enumerated sets:
+
+Python
+>>> from sage.all import *
+>>> U = DisjointUnionEnumeratedSets(Family([Integer(0),Integer(1),Integer(2),Integer(3)], Permutations))
+>>> U.cardinality()
+10
+
+For infinite disjoint unions, this makes the assumption that the result is infinite:
+
+Python
+>>> from sage.all import *
+>>> U = DisjointUnionEnumeratedSets(
+...         Family(NonNegativeIntegers(), Permutations))
+>>> U.cardinality()
++Infinity
+
+Warning
+
+As pointed out in the main documentation, it is possible to construct examples where this is incorrect:
+
+Python
+>>> from sage.all import *
+>>> U = DisjointUnionEnumeratedSets(
+...         Family(NonNegativeIntegers(), lambda x: []))
+>>> U.cardinality()  # Should be 0!
++Infinity

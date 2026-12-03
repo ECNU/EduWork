@@ -1,0 +1,14 @@
+Derivations of function fields: rational
+
+class sage.rings.function_field.derivations_rational.FunctionFieldDerivation_rational(parent, u=None)
+Bases: FunctionFieldDerivation
+
+Derivations on rational function fields.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1)
+>>> K.derivation()
+d/dx

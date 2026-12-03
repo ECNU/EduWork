@@ -1,0 +1,66 @@
+libhomfly: Compute the homfly polynomial of knots and links
+
+Description
+
+libhomfly is a library to compute the homfly polynomial of knots and links.
+
+License
+
+Public domain
+
+SPKG Maintainers
+
+-
+Miguel Marco
+
+Upstream Contact
+
+Miguel Marco (mmarco@unizar.es)
+
+Type
+
+standard
+
+Dependencies
+
+-
+gc: The Boehm-Demers-Weiser conservative garbage collector
+
+Version Information
+
+package-version.txt:
+
+1.04
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S libhomfly
+
+conda-forge
+$ conda install libhomfly
+
+Debian/Ubuntu
+$ sudo apt-get install libhomfly-dev
+
+Fedora/Redhat/CentOS
+$ sudo dnf install libhomfly-devel
+
+FreeBSD
+$ sudo pkg install math/libhomfly
+
+Gentoo Linux
+$ sudo emerge sci-libs/libhomfly
+
+Nixpkgs
+$ nix-env --install libhomfly
+
+openSUSE
+$ sudo zypper install libhomfly-devel
+
+Void Linux
+$ sudo xbps-install libhomfly-devel
+
+See https://repology.org/project/libhomfly/versions, https://repology.org/project/llibhomfly/versions
+
+If the system package is installed, ./configure will check if it can be used.

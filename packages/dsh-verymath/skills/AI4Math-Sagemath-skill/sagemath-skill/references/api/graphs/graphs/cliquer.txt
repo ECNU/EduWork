@@ -1,0 +1,145 @@
+Interface with Cliquer (clique-related problems)
+
+This module defines functions based on Cliquer, an exact branch-and-bound algorithm developed by Patric R. J. Ostergard and written by Sampo Niskanen.
+
+AUTHORS:
+
+-
+Nathann Cohen (2009-08-14): Initial version
+
+-
+Jeroen Demeyer (2011-05-06): Make cliquer interruptible (Issue #11252)
+
+-
+Nico Van Cleemput (2013-05-27): Handle the empty graph (Issue #14525)
+
+REFERENCE:
+
+[NO2003]
+
+Methods
+
+sage.graphs.cliquer.all_cliques(graph, min_size=0, max_size=0)
+Iterator over the cliques in graph.
+
+A clique is an induced complete subgraph. This method is an iterator over all the cliques with size in between min_size and max_size. By default, this method returns only maximum cliques. Each yielded clique is represented by a list of vertices.
+
+Note
+
+Currently only implemented for undirected graphs. Use to_undirected() to convert a digraph to an undirected graph.
+
+INPUT:
+
+-
+min_size – integer (default: 0); minimum size of reported cliques. When set to 0 (default), this method searches for maximum cliques. In such case, parameter max_size must also be set to 0.
+
+-
+max_size – integer (default: 0); maximum size of reported cliques. When set to 0 (default), the maximum size of the cliques is unbounded. When min_size is set to 0, this parameter must be set to 0.
+
+ALGORITHM:
+
+This function is based on Cliquer [NO2003].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> G = graphs.CompleteGraph(Integer(5))
+>>> list(sage.graphs.cliquer.all_cliques(G))
+[[0, 1, 2, 3, 4]]
+>>> list(sage.graphs.cliquer.all_cliques(G, Integer(2), Integer(3)))
+[[3, 4],
+ [2, 3],
+ [2, 3, 4],
+ [2, 4],
+ [1, 2],
+ [1, 2, 3],
+ [1, 2, 4],
+ [1, 3],
+ [1, 3, 4],
+ [1, 4],
+ [0, 1],
+ [0, 1, 2],
+ [0, 1, 3],
+ [0, 1, 4],
+ [0, 2],
+ [0, 2, 3],
+ [0, 2, 4],
+ [0, 3],
+ [0, 3, 4],
+ [0, 4]]
+>>> G.delete_edge([Integer(1),Integer(3)])
+>>> list(sage.graphs.cliquer.all_cliques(G))
+[[0, 2, 3, 4], [0, 1, 2, 4]]
+
+Todo
+
+Use the re-entrant functionality of Cliquer [NO2003] to avoid storing all cliques.
+
+sage.graphs.cliquer.all_max_clique(graph)
+Return the vertex sets of ALL the maximum complete subgraphs.
+
+Returns the list of all maximum cliques, with each clique represented by a list of vertices. A clique is an induced complete subgraph, and a maximum clique is one of maximal order.
+
+Note
+
+Currently only implemented for undirected graphs. Use to_undirected() to convert a digraph to an undirected graph.
+
+ALGORITHM:
+
+This function is based on Cliquer [NO2003].
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> graphs.ChvatalGraph().cliques_maximum() # indirect doctest
+[[0, 1], [0, 4], [0, 6], [0, 9], [1, 2], [1, 5], [1, 7], [2, 3],
+ [2, 6], [2, 8], [3, 4], [3, 7], [3, 9], [4, 5], [4, 8], [5, 10],
+ [5, 11], [6, 10], [6, 11], [7, 8], [7, 11], [8, 10], [9, 10], [9, 11]]
+>>> G = Graph({Integer(0):[Integer(1),Integer(2),Integer(3)], Integer(1):[Integer(2)], Integer(3):[Integer(0),Integer(1)]})
+>>> G.show(figsize=[Integer(2),Integer(2)])                                                     # needs sage.plot
+>>> G.cliques_maximum()
+[[0, 1, 2], [0, 1, 3]]
+>>> C = graphs.PetersenGraph()
+>>> C.cliques_maximum()
+[[0, 1], [0, 4], [0, 5], [1, 2], [1, 6], [2, 3], [2, 7], [3, 4],
+ [3, 8], [4, 9], [5, 7], [5, 8], [6, 8], [6, 9], [7, 9]]
+>>> C = Graph('DJ{')
+>>> C.cliques_maximum()
+[[1, 2, 3, 4]]
+
+sage.graphs.cliquer.clique_number(graph)
+Return the size of the largest clique of the graph (clique number).
+
+Note
+
+Currently only implemented for undirected graphs. Use to_undirected() to convert a digraph to an undirected graph.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = Graph('DJ{')
+>>> C.clique_number()
+4
+>>> G = Graph({Integer(0):[Integer(1),Integer(2),Integer(3)], Integer(1):[Integer(2)], Integer(3):[Integer(0),Integer(1)]})
+>>> G.show(figsize=[Integer(2),Integer(2)])                                                     # needs sage.plot
+>>> G.clique_number()
+3
+
+sage.graphs.cliquer.max_clique(graph)
+Return the vertex set of a maximum complete subgraph.
+
+Note
+
+Currently only implemented for undirected graphs. Use to_undirected() to convert a digraph to an undirected graph.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> C = graphs.PetersenGraph()
+>>> from sage.graphs.cliquer import max_clique
+>>> max_clique(C)
+[7, 9]

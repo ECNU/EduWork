@@ -1,0 +1,101 @@
+Algebraic combinatorics
+
+Thematic tutorials
+
+-
+Algebraic Combinatorics in Sage
+
+-
+Lie Methods and Related Combinatorics in Sage
+
+-
+Linear Programming (Mixed Integer)
+
+Enumerated sets of combinatorial objects
+
+-
+Partitions, tableaux, and others
+
+-
+GelfandTsetlinPattern, GelfandTsetlinPatterns
+
+-
+KnutsonTaoPuzzleSolver
+
+Groups and Algebras
+
+-
+Catalog of algebras
+
+-
+Groups
+
+-
+SymmetricGroup, CoxeterGroup, WeylGroup
+
+-
+PartitionAlgebra
+
+-
+IwahoriHeckeAlgebra
+
+-
+SymmetricGroupAlgebra
+
+-
+NilCoxeterAlgebra
+
+-
+AffineNilTemperleyLiebTypeA
+
+-
+Descent algebras
+
+-
+Diagram and partition algebras
+
+-
+Blob algebras
+
+Combinatorial Representation Theory
+
+-
+Root systems
+
+-
+Crystals
+
+-
+Rigged configurations
+
+-
+Cluster algebras and quivers
+
+-
+KazhdanLusztigPolynomial
+
+-
+SymmetricGroupRepresentation
+
+-
+Specht modules
+
+-
+Yang-Baxter Graphs
+
+-
+Hall polynomials
+
+-
+Key and Atom Polynomials
+
+Operads and their algebras
+
+-
+Free dendriform algebras
+
+-
+Free pre-Lie algebras
+
+-
+Free Zinbiel Algebras

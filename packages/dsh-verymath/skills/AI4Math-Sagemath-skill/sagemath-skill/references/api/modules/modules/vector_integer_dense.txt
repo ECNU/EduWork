@@ -1,0 +1,62 @@
+Vectors with integer entries
+
+AUTHOR:
+
+-
+William Stein (2007)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = vector(ZZ, [Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)])
+>>> v
+(1, 2, 3, 4, 5)
+>>> Integer(3)*v
+(3, 6, 9, 12, 15)
+>>> v*Integer(7)
+(7, 14, 21, 28, 35)
+>>> -v
+(-1, -2, -3, -4, -5)
+>>> v - v
+(0, 0, 0, 0, 0)
+>>> v + v
+(2, 4, 6, 8, 10)
+>>> v * v   # dot product.
+55
+
+We make a large zero vector:
+
+Python
+>>> from sage.all import *
+>>> k = ZZ**Integer(100000); k
+Ambient free module of rank 100000 over the principal ideal domain Integer Ring
+>>> v = k(Integer(0))
+>>> v[:Integer(10)]
+(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+class sage.modules.vector_integer_dense.Vector_integer_dense
+Bases: FreeModuleElement
+
+list(copy=True)
+The list of entries of the vector.
+
+INPUT:
+
+-
+copy – ignored optional argument
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = vector([Integer(1),Integer(2),Integer(3),Integer(4)])
+>>> a = v.list(copy=False); a
+[1, 2, 3, 4]
+>>> a[Integer(0)] = Integer(0)
+>>> v
+(1, 2, 3, 4)
+
+sage.modules.vector_integer_dense.unpickle_v0(parent, entries, degree)
+
+sage.modules.vector_integer_dense.unpickle_v1(parent, entries, degree, is_mutable)

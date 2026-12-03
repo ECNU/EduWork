@@ -1,0 +1,392 @@
+Sequences of bounded integers
+
+This module provides BoundedIntegerSequence, which implements sequences of bounded integers and is for many (but not all) operations faster than representing the same sequence as a Python tuple.
+
+The underlying data structure is similar to Bitset, which means that certain operations are implemented by using fast shift operations from MPIR. The following boilerplate functions can be cimported in Cython modules:
+
+-
+cdef bint biseq_init(biseq_t R,mp_size_t l,mp_size_t itemsize)except-1
+
+Allocate memory for a bounded integer sequence of length l with items fitting in itemsize bits.
+
+-
+cdef inline void biseq_dealloc(biseq_t S)
+
+Deallocate the memory used by S.
+
+-
+cdef bint biseq_init_copy(biseq_t R,biseq_t S)
+
+Initialize R as a copy of S.
+
+-
+cdef tuple biseq_pickle(biseq_t S)
+
+Return a triple (bitset_data,itembitsize,length) defining S.
+
+-
+cdef bint biseq_unpickle(biseq_t R,tuple bitset_data,mp_bitcnt_t itembitsize,mp_size_t length)except-1
+
+Initialise R from data returned by biseq_pickle.
+
+-
+cdef bint biseq_init_list(biseq_t R,list data,size_t bound)except-1
+
+Convert a list to a bounded integer sequence, which must not be allocated.
+
+-
+cdef inline Py_hash_t biseq_hash(biseq_t S)
+
+Hash value for S.
+
+-
+cdef inline bint biseq_richcmp(biseq_t S1,biseq_t S2,int op)
+
+Comparison of S1 and S2. This takes into account the bound, the length, and the list of items of the two sequences.
+
+-
+cdef bint biseq_init_concat(biseq_t R,biseq_t S1,biseq_t S2)except-1
+
+Concatenate S1 and S2 and write the result to R. Does not test whether the sequences have the same bound!
+
+-
+cdef inline bint biseq_startswith(biseq_t S1,biseq_t S2)
+
+Is S1=S2+something? Does not check whether the sequences have the same bound!
+
+-
+cdef mp_size_t biseq_contains(biseq_t S1,biseq_t S2,mp_size_t start)except-2
+
+Return the position in S1 of S2 as a subsequence of S1[start:], or -1 if S2 is not a subsequence. Does not check whether the sequences have the same bound!
+
+-
+cdef mp_size_t biseq_starswith_tail(biseq_t S1,biseq_t S2,mp_size_t start)except-2:
+
+Return the smallest number i such that the bounded integer sequence S1 starts with the sequence S2[i:], where start<=i<S1.length, or return -1 if no such i exists.
+
+-
+cdef mp_size_t biseq_index(biseq_t S,size_t item,mp_size_t start)except-2
+
+Return the position in S of the item in S[start:], or -1 if S[start:] does not contain the item.
+
+-
+cdef size_t biseq_getitem(biseq_t S,mp_size_t index)
+
+Return S[index], without checking margins.
+
+-
+cdef size_t biseq_getitem_py(biseq_t S,mp_size_t index)
+
+Return S[index] as Python int, without checking margins.
+
+-
+cdef biseq_inititem(biseq_t S,mp_size_t index,size_t item)
+
+Set S[index]=item, without checking margins and assuming that S[index] has previously been zero.
+
+-
+cdef inline void biseq_clearitem(biseq_t S,mp_size_t index)
+
+Set S[index]=0, without checking margins.
+
+-
+cdef bint biseq_init_slice(biseq_t R,biseq_t S,mp_size_t start,mp_size_t stop,mp_size_t step)except-1
+
+Initialise R with S[start:stop:step].
+
+AUTHORS:
+
+-
+Simon King, Jeroen Demeyer (2014-10): initial version (Issue #15820)
+
+class sage.data_structures.bounded_integer_sequences.BoundedIntegerSequence
+Bases: object
+
+A sequence of nonnegative uniformly bounded integers.
+
+INPUT:
+
+-
+bound – nonnegative integer. When zero, a ValueError will be raised. Otherwise, the given bound is replaced by the power of two that is at least the given bound.
+
+-
+data – list of integers
+
+EXAMPLES:
+
+We showcase the similarities and differences between bounded integer sequences and lists respectively tuples.
+
+To distinguish from tuples or lists, we use pointed brackets for the string representation of bounded integer sequences:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> S = BoundedIntegerSequence(Integer(21), [Integer(2), Integer(7), Integer(20)]); S
+<2, 7, 20>
+
+Each bounded integer sequence has a bound that is a power of two, such that all its item are less than this bound:
+
+Python
+>>> from sage.all import *
+>>> S.bound()
+32
+>>> BoundedIntegerSequence(Integer(16), [Integer(2), Integer(7), Integer(20)])
+Traceback (most recent call last):
+...
+OverflowError: list item 20 larger than 15
+
+Bounded integer sequences are iterable, and we see that we can recover the originally given list:
+
+Python
+>>> from sage.all import *
+>>> L = [randint(Integer(0),Integer(31)) for i in range(Integer(5000))]
+>>> S = BoundedIntegerSequence(Integer(32), L)
+>>> list(L) == L
+True
+
+Getting items and slicing works in the same way as for lists:
+
+Python
+>>> from sage.all import *
+>>> n = randint(Integer(0),Integer(4999))
+>>> S[n] == L[n]
+True
+>>> m = randint(Integer(0),Integer(1000))
+>>> n = randint(Integer(3000),Integer(4500))
+>>> s = randint(Integer(1), Integer(7))
+>>> list(S[m:n:s]) == L[m:n:s]
+True
+>>> list(S[n:m:-s]) == L[n:m:-s]
+True
+
+The index() method works different for bounded integer sequences and tuples or lists. If one asks for the index of an item, the behaviour is the same. But we can also ask for the index of a sub-sequence:
+
+Python
+>>> from sage.all import *
+>>> L.index(L[Integer(200)]) == S.index(L[Integer(200)])
+True
+>>> S.index(S[Integer(100):Integer(2000)])    # random
+100
+
+Similarly, containment tests work for both items and sub-sequences:
+
+Python
+>>> from sage.all import *
+>>> S[Integer(200)] in S
+True
+>>> S[Integer(200):Integer(400)] in S
+True
+>>> S[Integer(200)]+S.bound() in S
+False
+
+Bounded integer sequences are immutable, and thus copies are identical. This is the same for tuples, but of course not for lists:
+
+Python
+>>> from sage.all import *
+>>> T = tuple(S)
+>>> copy(T) is T
+True
+>>> copy(S) is S
+True
+>>> copy(L) is L
+False
+
+Concatenation works in the same way for lists, tuples and bounded integer sequences:
+
+Python
+>>> from sage.all import *
+>>> M = [randint(Integer(0),Integer(31)) for i in range(Integer(5000))]
+>>> T = BoundedIntegerSequence(Integer(32), M)
+>>> list(S+T)==L+M
+True
+>>> list(T+S)==M+L
+True
+>>> (T+S == S+T) == (M+L == L+M)
+True
+
+However, comparison works different for lists and bounded integer sequences. Bounded integer sequences are first compared by bound, then by length, and eventually by reverse lexicographical ordering:
+
+Python
+>>> from sage.all import *
+>>> S = BoundedIntegerSequence(Integer(21), [Integer(4),Integer(1),Integer(6),Integer(2),Integer(7),Integer(20),Integer(9)])
+>>> T = BoundedIntegerSequence(Integer(51), [Integer(4),Integer(1),Integer(6),Integer(2),Integer(7),Integer(20)])
+>>> S < T   # compare by bound, not length
+True
+>>> T < S
+False
+>>> S.bound() < T.bound()
+True
+>>> len(S) > len(T)
+True
+
+Python
+>>> from sage.all import *
+>>> T = BoundedIntegerSequence(Integer(21), [Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0)])
+>>> S < T    # compare by length, not lexicographically
+True
+>>> T < S
+False
+>>> list(T) < list(S)
+True
+>>> len(T) > len(S)
+True
+
+Python
+>>> from sage.all import *
+>>> T = BoundedIntegerSequence(Integer(21), [Integer(4),Integer(1),Integer(5),Integer(2),Integer(8),Integer(20),Integer(9)])
+>>> T > S   # compare by reverse lexicographic ordering...
+True
+>>> S > T
+False
+>>> len(S) == len(T)
+True
+>>> list(S) > list(T) # direct lexicographic ordering is different
+True
+
+bound()
+Return the bound of this bounded integer sequence.
+
+All items of this sequence are nonnegative integers less than the returned bound. The bound is a power of two.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> S = BoundedIntegerSequence(Integer(21), [Integer(4),Integer(1),Integer(6),Integer(2),Integer(7),Integer(20),Integer(9)])
+>>> T = BoundedIntegerSequence(Integer(51), [Integer(4),Integer(1),Integer(6),Integer(2),Integer(7),Integer(20),Integer(9)])
+>>> S.bound()
+32
+>>> T.bound()
+64
+
+index(other)
+The index of a given item or sub-sequence of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> S = BoundedIntegerSequence(Integer(21), [Integer(4),Integer(1),Integer(6),Integer(2),Integer(6),Integer(20),Integer(9),Integer(0)])
+>>> S.index(Integer(6))
+2
+>>> S.index(Integer(5))
+Traceback (most recent call last):
+...
+ValueError: 5 is not in sequence
+>>> S.index(BoundedIntegerSequence(Integer(21), [Integer(6), Integer(2), Integer(6)]))
+2
+>>> S.index(BoundedIntegerSequence(Integer(21), [Integer(6), Integer(2), Integer(7)]))
+Traceback (most recent call last):
+...
+ValueError: not a sub-sequence
+
+The bound of (sub-)sequences matters:
+
+Python
+>>> from sage.all import *
+>>> S.index(BoundedIntegerSequence(Integer(51), [Integer(6), Integer(2), Integer(6)]))
+Traceback (most recent call last):
+...
+ValueError: not a sub-sequence
+>>> S.index(Integer(0))
+7
+>>> S.index(S.bound())
+Traceback (most recent call last):
+...
+ValueError: 32 is not in sequence
+
+list()
+Convert this bounded integer sequence to a list.
+
+NOTE:
+
+A conversion to a list is also possible by iterating over the sequence.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> L = [randint(Integer(0),Integer(26)) for i in range(Integer(5000))]
+>>> S = BoundedIntegerSequence(Integer(32), L)
+>>> S.list() == list(S) == L
+True
+
+The discussion at Issue #15820 explains why the following is a good test:
+
+Python
+>>> from sage.all import *
+>>> (BoundedIntegerSequence(Integer(21), [Integer(0),Integer(0)]) + BoundedIntegerSequence(Integer(21), [Integer(0),Integer(0)])).list()
+[0, 0, 0, 0]
+
+maximal_overlap(other)
+Return self’s maximal trailing sub-sequence that other starts with.
+
+Return None if there is no overlap.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> X = BoundedIntegerSequence(Integer(21), [Integer(4),Integer(1),Integer(6),Integer(2),Integer(7),Integer(2),Integer(3)])
+>>> S = BoundedIntegerSequence(Integer(21), [Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0)])
+>>> T = BoundedIntegerSequence(Integer(21), [Integer(2),Integer(7),Integer(2),Integer(3),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(1)])
+>>> (X+S).maximal_overlap(T)
+<2, 7, 2, 3, 0, 0, 0, 0, 0, 0, 0>
+>>> print((X+S).maximal_overlap(BoundedIntegerSequence(Integer(21), [Integer(2),Integer(7),Integer(2),Integer(3),Integer(0),Integer(0),Integer(0),Integer(0),Integer(0),Integer(1)])))
+None
+>>> (X+S).maximal_overlap(BoundedIntegerSequence(Integer(21), [Integer(0),Integer(0)]))
+<0, 0>
+>>> B1 = BoundedIntegerSequence(Integer(4),[Integer(1),Integer(2),Integer(3),Integer(2),Integer(3),Integer(2),Integer(3)])
+>>> B2 = BoundedIntegerSequence(Integer(4),[Integer(2),Integer(3),Integer(2),Integer(3),Integer(2),Integer(3),Integer(1)])
+>>> B1.maximal_overlap(B2)
+<2, 3, 2, 3, 2, 3>
+
+startswith(other)
+Tells whether self starts with a given bounded integer sequence
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> L = [randint(Integer(0),Integer(26)) for i in range(Integer(5000))]
+>>> S = BoundedIntegerSequence(Integer(27), L)
+>>> L0 = L[:Integer(1000)]
+>>> T = BoundedIntegerSequence(Integer(27), L0)
+>>> S.startswith(T)
+True
+>>> L0[-Integer(1)] = (L0[-Integer(1)] + Integer(1)) % Integer(27)
+>>> T = BoundedIntegerSequence(Integer(27), L0)
+>>> S.startswith(T)
+False
+>>> L0[-Integer(1)] = (L0[-Integer(1)] - Integer(1)) % Integer(27)
+>>> L0[Integer(0)] = (L0[Integer(0)] + Integer(1)) % Integer(27)
+>>> T = BoundedIntegerSequence(Integer(27), L0)
+>>> S.startswith(T)
+False
+>>> L0[Integer(0)] = (L0[Integer(0)] - Integer(1)) % Integer(27)
+
+The bounds of the sequences must be compatible, or startswith() returns False:
+
+Python
+>>> from sage.all import *
+>>> T = BoundedIntegerSequence(Integer(51), L0)
+>>> S.startswith(T)
+False
+
+sage.data_structures.bounded_integer_sequences.NewBISEQ(bitset_data, itembitsize, length)
+Helper function for unpickling of BoundedIntegerSequence.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.data_structures.bounded_integer_sequences import BoundedIntegerSequence
+>>> L = [randint(Integer(0),Integer(26)) for i in range(Integer(5000))]
+>>> S = BoundedIntegerSequence(Integer(32), L)
+>>> loads(dumps(S)) == S    # indirect doctest
+True

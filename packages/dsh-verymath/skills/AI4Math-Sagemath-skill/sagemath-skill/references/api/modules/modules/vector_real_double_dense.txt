@@ -1,0 +1,73 @@
+Dense real double vectors using a NumPy backend
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> # needs sage.symbolic
+>>> v = vector(RDF, [Integer(1), pi, sqrt(Integer(2))]); v
+(1.0, 3.141592653589793, 1.414213562373095)
+>>> type(v)
+<class 'sage.modules.vector_real_double_dense.Vector_real_double_dense'>
+>>> parent(v)
+Vector space of dimension 3 over Real Double Field
+>>> v[Integer(0)] = Integer(5)
+>>> v
+(5.0, 3.141592653589793, 1.414213562373095)
+>>> loads(dumps(v)) == v
+True
+
+AUTHORS:
+– Jason Grout, Oct 2008: switch to numpy backend, factored out
+Vector_double_dense class
+
+class sage.modules.vector_real_double_dense.Vector_real_double_dense
+Bases: Vector_double_dense
+
+Vectors over the Real Double Field. These are supposed to be fast vector operations using C doubles. Most operations are implemented using numpy which will call the underlying BLAS, if needed, on the system.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = vector(RDF, [Integer(1),Integer(2),Integer(3),Integer(4)]); v
+(1.0, 2.0, 3.0, 4.0)
+>>> v*v
+30.0
+
+stats_skew()
+Compute the skewness of a data set.
+
+For normally distributed data, the skewness should be about 0. A skewness value > 0 means that there is more weight in the left tail of the distribution. (Paragraph from the scipy.stats docstring.)
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = vector(RDF, range(Integer(9)))
+>>> v.stats_skew()                                                        # needs scipy
+0.0
+
+sage.modules.vector_real_double_dense.unpickle_v0(parent, entries, degree)
+Create a real double vector containing the entries.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = vector(RDF, [Integer(1),Integer(2),Integer(3)])
+>>> w = sage.modules.vector_real_double_dense.unpickle_v0(v.parent(), list(v), v.degree())
+>>> v == w
+True
+
+sage.modules.vector_real_double_dense.unpickle_v1(parent, entries, degree, is_mutable=None)
+Create a real double vector with the given parent, entries, degree, and mutability.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> v = vector(RDF, [Integer(1),Integer(2),Integer(3)])
+>>> w = sage.modules.vector_real_double_dense.unpickle_v1(v.parent(), list(v), v.degree(), v.is_immutable())
+>>> v == w
+True

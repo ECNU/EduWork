@@ -1,0 +1,119 @@
+Elements of function fields: extension
+
+class sage.rings.function_field.element_polymod.FunctionFieldElement_polymod
+Bases: FunctionFieldElement
+
+Elements of a finite extension of a function field.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x*y + Integer(4)*x**Integer(3), names=('y',)); (y,) = L._first_ngens(1)
+>>> x*y + Integer(1)/x**Integer(3)
+x*y + 1/x^3
+
+element()
+Return the underlying polynomial that represents the element.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['T']; (T,) = R._first_ngens(1)
+>>> L = K.extension(T**Integer(2) - x*T + Integer(4)*x**Integer(3), names=('y',)); (y,) = L._first_ngens(1)
+>>> f = y/x**Integer(2) + x/(x**Integer(2)+Integer(1)); f
+1/x^2*y + x/(x^2 + 1)
+>>> f.element()
+1/x^2*y + x/(x^2 + 1)
+
+is_nth_power(n)
+Return whether this element is an n-th power in the function field.
+
+INPUT:
+
+-
+n – integer
+
+ALGORITHM:
+
+If n is a power of the characteristic of the field and the constant base field is perfect, then this uses the algorithm described in Proposition 12 of [GiTr1996].
+
+See also
+
+nth_root()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(4)), names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)
+>>> y.is_nth_power(Integer(2))
+False
+>>> L(x).is_nth_power(Integer(2))
+True
+
+list()
+Return the list of the coefficients representing the element.
+
+If the function field is \(K[y]/(f(y))\), then return the coefficients of the reduced presentation of the element as a polynomial in \(K[y]\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(QQ, names=('x',)); (x,) = K._first_ngens(1); R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x*y + Integer(4)*x**Integer(3), names=('y',)); (y,) = L._first_ngens(1)
+>>> a = ~(Integer(2)*y + Integer(1)/x); a
+(-1/8*x^2/(x^5 + 1/8*x^2 + 1/16))*y + (1/8*x^3 + 1/16*x)/(x^5 + 1/8*x^2 + 1/16)
+>>> a.list()
+[(1/8*x^3 + 1/16*x)/(x^5 + 1/8*x^2 + 1/16), -1/8*x^2/(x^5 + 1/8*x^2 + 1/16)]
+>>> (x*y).list()
+[0, x]
+
+nth_root(n)
+Return an n-th root of this element in the function field.
+
+INPUT:
+
+-
+n – integer
+
+OUTPUT:
+
+Returns an element a in the function field such that this element equals \(a^n\). Raises an error if no such element exists.
+
+ALGORITHM:
+
+If n is a power of the characteristic of the field and the constant base field is perfect, then this uses the algorithm described in Proposition 12 of [GiTr1996].
+
+See also
+
+is_nth_power()
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(3)), names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(2) - x, names=('y',)); (y,) = L._first_ngens(1)
+>>> L(y**Integer(3)).nth_root(Integer(3))
+y
+>>> L(y**Integer(9)).nth_root(-Integer(9))
+1/x*y
+
+This also works for inseparable extensions:
+
+Python
+>>> from sage.all import *
+>>> K = FunctionField(GF(Integer(3)), names=('x',)); (x,) = K._first_ngens(1)
+>>> R = K['y']; (y,) = R._first_ngens(1)
+>>> L = K.extension(y**Integer(3) - x**Integer(2), names=('y',)); (y,) = L._first_ngens(1)
+>>> L(x).nth_root(Integer(3))**Integer(3)
+x
+>>> L(x**Integer(9)).nth_root(-Integer(27))**-Integer(27)
+x^9

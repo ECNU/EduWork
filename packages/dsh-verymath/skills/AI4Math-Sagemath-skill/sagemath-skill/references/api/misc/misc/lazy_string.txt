@@ -1,0 +1,77 @@
+Lazy strings
+
+Based on speaklater: https://github.com/mitsuhiko/speaklater.
+
+A lazy string is an object that behaves almost exactly like a string but where the value is not computed until needed. To define a lazy string you specify a function that produces a string together with the appropriate arguments for that function.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_string import lazy_string
+>>> L = []
+>>> s = lazy_string(lambda x: str(len(x)), L)
+>>> L.append(Integer(5))
+>>> s
+l'1'
+
+Note that the function is recomputed each time:
+
+Python
+>>> from sage.all import *
+>>> L.append(Integer(6))
+>>> s
+l'2'
+
+sage.misc.lazy_string.is_lazy_string(obj)
+Check if the given object is a lazy string.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_string import lazy_string, is_lazy_string
+>>> f = lambda: "laziness"
+>>> s = lazy_string(f)
+>>> is_lazy_string(s)
+True
+
+sage.misc.lazy_string.lazy_string(f, *args, **kwargs)
+Create a lazy string.
+
+INPUT:
+
+-
+f – either a callable or a (format) string
+
+-
+positional arguments that are given to f, either by calling or by applying it as a format string
+
+-
+named arguments that are forwarded to f if it is not a string
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> from sage.misc.lazy_string import lazy_string
+>>> f = lambda x: "laziness in "+str(x)
+>>> s = lazy_string(f, ZZ); s
+l'laziness in Integer Ring'
+
+Here, we demonstrate that the evaluation is postponed until the value is needed, and that the result is not cached:
+
+Python
+>>> from sage.all import *
+>>> class C:
+...     def __repr__(self):
+...         print("determining string representation")
+...         return "a test"
+>>> c = C()
+>>> s = lazy_string("this is %s", c)
+>>> s
+determining string representation
+l'this is a test'
+>>> s == 'this is a test'
+determining string representation
+True

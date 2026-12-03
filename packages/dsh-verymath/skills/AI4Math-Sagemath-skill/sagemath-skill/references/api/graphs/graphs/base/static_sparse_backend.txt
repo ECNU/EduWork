@@ -1,0 +1,438 @@
+Static sparse graph backend
+
+This module implement a immutable sparse graph backend using the data structure from sage.graphs.base.static_sparse_graph. It supports both directed and undirected graphs, as well as vertex/edge labels, loops and multiple edges. As it uses a very compact C structure it should be very small in memory.
+
+As it is a sparse data structure, you can expect it to be very efficient when you need to list the graph’s edge, or those incident to a vertex, but an adjacency test can be much longer than in a dense data structure (i.e. like in sage.graphs.base.static_dense_graph)
+
+For an overview of graph data structures in sage, see overview.
+
+Two classes
+
+This module implements two classes
+
+-
+StaticSparseCGraph extends CGraph and is a Cython class that manages the definition/deallocation of the short_digraph structure. It does not know anything about labels on vertices.
+
+-
+StaticSparseBackend extends CGraphBackend and is a Python class that does know about vertex labels and contains an instance of StaticSparseCGraph as an internal variable. The input/output of its methods are labeled vertices, which it translates to integer id before forwarding them to the StaticSparseCGraph instance.
+
+Classes and methods
+
+class sage.graphs.base.static_sparse_backend.StaticSparseBackend
+Bases: CGraphBackend
+
+A graph backend for static sparse graphs.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> D = sage.graphs.base.sparse_graph.SparseGraphBackend(Integer(9))
+>>> D.add_edge(Integer(0), Integer(1), None, False)
+>>> list(D.iterator_edges(range(Integer(9)), True))
+[(0, 1, None)]
+
+Python
+>>> from sage.all import *
+>>> from sage.graphs.base.static_sparse_backend import StaticSparseBackend
+>>> g = StaticSparseBackend(graphs.PetersenGraph())
+>>> list(g.iterator_edges([Integer(0)], Integer(1)))
+[(0, 1, None), (0, 4, None), (0, 5, None)]
+
+Python
+>>> from sage.all import *
+>>> g = DiGraph(digraphs.DeBruijn(Integer(4), Integer(3)), data_structure='static_sparse')
+>>> gi = DiGraph(g, data_structure='static_sparse')
+>>> gi.edges(sort=True)[Integer(0)]
+('000', '000', '0')
+>>> sorted(gi.edges_incident('111'))
+[('111', '110', '0'),
+('111', '111', '1'),
+('111', '112', '2'),
+('111', '113', '3')]
+
+>>> set(g.edges(sort=False)) == set(gi.edges(sort=False))                 # needs sage.combinat
+True
+
+Python
+>>> from sage.all import *
+>>> g = graphs.PetersenGraph()
+>>> gi = Graph(g, data_structure='static_sparse')
+>>> g == gi
+True
+>>> set(g.edges(sort=False)) == set(gi.edges(sort=False))
+True
+
+Python
+>>> from sage.all import *
+>>> gi = Graph({ Integer(0): {Integer(1): Integer(1)}, Integer(1): {Integer(2): Integer(1)}, Integer(2): {Integer(3): Integer(1)}, Integer(3): {Integer(4): Integer(2)}, Integer(4): {Integer(0): Integer(2)}}, data_structure='static_sparse')
+>>> (Integer(0), Integer(4), Integer(2)) in gi.edges(sort=False)
+True
+>>> gi.has_edge(Integer(0), Integer(4))
+True
+
+Python
+>>> from sage.all import *
+>>> G = Graph({Integer(1):{Integer(2):Integer(28), Integer(6):Integer(10)}, Integer(2):{Integer(3):Integer(16), Integer(7):Integer(14)}, Integer(3):{Integer(4):Integer(12)}, Integer(4):{Integer(5):Integer(22), Integer(7):Integer(18)}, Integer(5):{Integer(6):Integer(25), Integer(7):Integer(24)}})
+>>> GI = Graph({Integer(1):{Integer(2):Integer(28), Integer(6):Integer(10)}, Integer(2):{Integer(3):Integer(16), Integer(7):Integer(14)}, Integer(3):{Integer(4):Integer(12)}, Integer(4):{Integer(5):Integer(22), Integer(7):Integer(18)}, Integer(5):{Integer(6):Integer(25), Integer(7):Integer(24)}}, data_structure='static_sparse')
+>>> G == GI
+True
+
+Python
+>>> from sage.all import *
+>>> G = graphs.OddGraph(Integer(4))
+>>> d = G.diameter()
+>>> H = G.distance_graph(list(range(d + Integer(1))))
+>>> HI = Graph(H, data_structure='static_sparse')
+>>> HI.size() == len(HI.edges(sort=False))
+True
+
+Python
+>>> from sage.all import *
+>>> g = Graph({Integer(1): {Integer(1): [Integer(1), Integer(2), Integer(3)]}}, data_structure='static_sparse')
+>>> g.size()
+3
+>>> g.order()
+1
+>>> g.vertices(sort=False)
+[1]
+>>> g.edges(sort=True)
+[(1, 1, 1), (1, 1, 2), (1, 1, 3)]
+
+Issue #15810 is fixed:
+
+Python
+>>> from sage.all import *
+>>> DiGraph({Integer(1): {Integer(2): ['a', 'b'], Integer(3): ['c']}, Integer(2): {Integer(3): ['d']}}, immutable=True).is_directed_acyclic()
+True
+
+add_edge(u, v, l, directed)
+Add an edge to the graph. No way.
+
+add_edges(edges, directed, remove_loops=False)
+Add edges to the graph. No way.
+
+INPUT:
+
+-
+edges – a list of edges (or not?)
+
+add_vertex(v)
+Add a vertex to the graph. No way
+
+INPUT:
+
+-
+v – a vertex (or not?)
+
+add_vertices(vertices)
+Add vertices to the graph. No way.
+
+INPUT:
+
+-
+vertices – a list of vertices (or not?)
+
+allows_loops(value=None)
+Return whether the graph allows loops.
+
+INPUT:
+
+-
+value – only useful for compatibility with other graph backends, where this method can be used to define this boolean. This method raises an exception if value is not equal to None.
+
+degree(v, directed)
+Return the degree of a vertex.
+
+INPUT:
+
+-
+v – a vertex
+
+-
+directed – boolean; whether to take into account the orientation of this graph in counting the degree of v
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = Graph(graphs.PetersenGraph(), data_structure='static_sparse')
+>>> g.degree(Integer(0))
+3
+
+Issue #17225 about the degree of a vertex with a loop:
+
+Python
+>>> from sage.all import *
+>>> Graph({Integer(0): [Integer(0)]}, immutable=True).degree(Integer(0))
+2
+>>> Graph({Integer(0): [Integer(0)], Integer(1): [Integer(0), Integer(1), Integer(1), Integer(1)]}, immutable=True).degree(Integer(1))
+7
+
+del_edge(u, v, l, directed)
+Delete an edge of the graph. No way.
+
+del_edges(edges, directed)
+Delete edges of the graph. No way.
+
+del_vertex(v)
+Delete a vertex from the graph. No way
+
+INPUT:
+
+-
+v – a vertex (or not?)
+
+del_vertices(vertices)
+Delete vertices from the graph. No way
+
+INPUT:
+
+-
+vertices – a list of vertices (or not?)
+
+get_edge_label(u, v)
+Return the edge label for (u,v).
+
+INPUT:
+
+-
+u, v – two vertices
+
+has_edge(u, v, l)
+Return whether this graph has edge (u,v) with label l.
+
+If l is None, return whether this graph has an edge (u,v) with any label.
+
+INPUT:
+
+-
+u, v – two vertices
+
+-
+l – a label
+
+has_vertex(v)
+Test if the vertex belongs to the graph.
+
+INPUT:
+
+-
+v – a vertex (or not?)
+
+in_degree(v)
+Return the in-degree of a vertex.
+
+INPUT:
+
+-
+v – a vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = DiGraph(graphs.PetersenGraph(), data_structure='static_sparse')
+>>> g.in_degree(Integer(0))
+3
+
+iterator_edges(vertices, labels)
+Iterate over the graph’s edges.
+
+INPUT:
+
+-
+vertices – list; only returns the edges incident to at least one vertex of vertices
+
+-
+labels – boolean; whether to return edge labels too
+
+iterator_in_edges(vertices, labels)
+Iterate over the incoming edges incident to a sequence of vertices.
+
+INPUT:
+
+-
+vertices – list of vertices
+
+-
+labels – whether to return labels too
+
+iterator_in_nbrs(v)
+Iterate over the in-neighbors of a vertex.
+
+INPUT:
+
+-
+v – a vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = DiGraph(graphs.PetersenGraph(), data_structure='static_sparse')
+>>> g.neighbors_in(Integer(0))
+[1, 4, 5]
+
+iterator_nbrs(v)
+Iterate over the neighbors of a vertex.
+
+INPUT:
+
+-
+v – a vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = Graph(graphs.PetersenGraph(), data_structure='static_sparse')
+>>> g.neighbors(Integer(0))
+[1, 4, 5]
+
+iterator_out_edges(vertices, labels)
+Iterate over the outbound edges incident to a sequence of vertices.
+
+INPUT:
+
+-
+vertices – list of vertices
+
+-
+labels – whether to return labels too
+
+iterator_out_nbrs(v)
+Iterate over the out-neighbors of a vertex.
+
+INPUT:
+
+-
+v – a vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = DiGraph(graphs.PetersenGraph(), data_structure='static_sparse')
+>>> g.neighbors_out(Integer(0))
+[1, 4, 5]
+
+iterator_unsorted_edges(vertices, labels)
+alias of iterator_edges().
+
+iterator_verts(vertices)
+Iterate over the vertices.
+
+INPUT:
+
+-
+vertices – list of objects; the method will only return the elements of the graph which are contained in vertices. It’s not very efficient. If vertices is equal to None, all the vertices are returned.
+
+multiple_edges(value=None)
+Return whether the graph allows multiple edges.
+
+INPUT:
+
+-
+value – only useful for compatibility with other graph backends, where this method can be used to define this boolean. This method raises an exception if value is not equal to None.
+
+n_edges(directed)
+Return the number of edges.
+
+INPUT:
+
+-
+directed – boolean; whether to consider the graph as directed or not
+
+n_vertices()
+Return the number of vertices.
+
+num_edges(directed)
+alias of n_edges().
+
+num_verts()
+alias of n_vertices().
+
+out_degree(v)
+Return the out-degree of a vertex.
+
+INPUT:
+
+-
+v – a vertex
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> g = DiGraph(graphs.PetersenGraph(), data_structure='static_sparse')
+>>> g.out_degree(Integer(0))
+3
+
+relabel(perm, directed)
+Relabel the graphs’ vertices. No way.
+
+set_edge_label(u, v, l, directed)
+Set edge label. No way.
+
+class sage.graphs.base.static_sparse_backend.StaticSparseCGraph
+Bases: CGraph
+
+CGraph class based on the sparse graph data structure static sparse graphs.
+
+add_vertex(k)
+Add a vertex to the graph. No way.
+
+del_vertex(k)
+Remove a vertex from the graph. No way.
+
+has_arc(u, v)
+Test if \(uv\) is an edge of the graph
+
+INPUT:
+
+-
+u, v – integers
+
+has_vertex(v)
+Test if a vertex belongs to the graph
+
+INPUT:
+
+-
+n – integer
+
+in_degree(u)
+Return the in-degree of a vertex
+
+INPUT:
+
+-
+u – a vertex
+
+in_neighbors(u)
+Return the in-neighbors of a vertex.
+
+INPUT:
+
+-
+u – a vertex
+
+out_degree(u)
+Return the out-degree of a vertex
+
+INPUT:
+
+-
+u – a vertex
+
+out_neighbors(u)
+List the out-neighbors of a vertex.
+
+INPUT:
+
+-
+u – a vertex
+
+verts()
+Return the list of vertices.

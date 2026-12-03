@@ -1,0 +1,60 @@
+pythran: Ahead of Time compiler for numeric kernels
+
+Description
+
+Ahead of Time compiler for numeric kernels
+
+License
+
+BSD 3-Clause
+
+Upstream Contact
+
+https://pypi.org/project/pythran/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+$(PYTHON_TOOLCHAIN)
+
+-
+beniget: Extract semantic information about static Python code
+
+-
+gast: Python AST that abstracts the underlying Python version
+
+-
+ply: Python Lex & Yacc
+
+Version Information
+
+package-version.txt:
+
+0.18.1
+
+version_requirements.txt:
+
+pythran>=0.18.0
+
+Equivalent System Packages
+
+conda-forge
+$ conda install pythran\>=0.14.0\,\<0.18
+
+Fedora/Redhat/CentOS
+$ sudo dnf install pythran
+
+Gentoo Linux
+$ sudo emerge dev-python/pythran
+
+Void Linux
+$ sudo xbps-install pythran
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

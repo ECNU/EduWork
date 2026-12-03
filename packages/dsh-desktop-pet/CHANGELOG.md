@@ -1,5 +1,10 @@
 # 变更记录 / Changelog
 
+## 0.1.7 — 未发布 / Unreleased
+
+- 修复形象选择器的动作预览调用参数，使预览通过真实 Gateway 加载；浏览预览不修改当前桌宠设置。
+- Fix action preview arguments in the character picker so previews load through the actual Gateway without changing the selected desktop pet.
+
 ## 0.1.6 — 未发布 / Unreleased
 
 - 在桌宠设置中新增自适应形象选择器。宽窗口并排展示形象列表和动作预览，窄窗口可在两者之间切换。点击「使用此形象」才会保存，保存后可继续浏览。

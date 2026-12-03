@@ -1,0 +1,268 @@
+Jacobian of a general hyperelliptic curve
+
+AUTHORS:
+
+-
+David Kohel (2006): initial version
+
+-
+Sabrina Kunzweiler, Gareth Ma, Giacomo Pope (2024): adapt to smooth model
+
+class sage.schemes.hyperelliptic_curves.jacobian_generic.HyperellipticJacobian_generic(C, category=None)
+Bases: Jacobian_generic
+
+This is the base class for Jacobians of hyperelliptic curves.
+
+We represent elements of the Jacobian by tuples of the form \((u, v : n)\), where
+
+-
+\((u,v)\) is the Mumford representative of a divisor \(P_1 + ... + P_r\),
+
+-
+\(n\) is a non-negative integer
+
+This tuple represents the equivalence class
+
+\[[P_1 + ... + P_r + n \cdot \infty_+ + m\cdot \infty_- - D_\infty],\]
+where \(m = g - \deg(u) - n\), and \(\infty_+\), \(\infty_-\) are the points at infinity of the hyperelliptic curve,
+
+\[D_\infty = \lceil g/2 \rceil \infty_+ + \lfloor g/2 \rfloor \infty_-.\]
+Here, \(\infty_- = \infty_+\), if the hyperelliptic curve is ramified.
+
+Such a representation exists and is unique, unless the genus \(g\) is odd and the curve is inert.
+
+If the hyperelliptic curve is ramified or inert, then \(n\) can be deduced from \(\deg(u)\) and \(g\). In these cases, \(n\) is omitted in the description.
+
+cardinality()
+alias of order().
+
+count_points(*args, **kwds)
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.count_points().
+
+dimension()
+Return the dimension of this Jacobian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> H = HyperellipticCurve(x**Integer(2), x**Integer(4)+Integer(1)); H
+Hyperelliptic Curve over Rational Field defined by y^2 + (x^4 + 1)*y = x^2
+>>> J = Jacobian(H)
+>>> J.dimension()
+3
+
+geometric_endomorphism_algebra_is_field(B=200, proof=False)
+Return whether the geometric endomorphism algebra is a field.
+
+This implies that the Jacobian of the curve is geometrically simple. It is based on Algorithm 4.10 from [Lom2019]
+
+INPUT:
+
+-
+B – (default: 200) the bound which appears in the statement of the algorithm from [Lom2019]
+
+-
+proof – boolean (default: False); whether or not to insist on a provably correct answer. This is related to the warning in the docstring of this module: if this function returns False, then strictly speaking this has not been proven to be False until one has exhibited a non-trivial endomorphism, which these methods are not designed to carry out. If one is convinced that this method should return True, but it is returning False, then this can be exhibited by increasing \(B\).
+
+OUTPUT:
+
+Boolean indicating whether or not the geometric endomorphism algebra is a field.
+
+EXAMPLES:
+
+This is LMFDB curve 262144.d.524288.2 which has QM. Although its Jacobian is geometrically simple, the geometric endomorphism algebra is not a field:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = x**Integer(5) + x**Integer(4) + Integer(4)*x**Integer(3) + Integer(8)*x**Integer(2) + Integer(5)*x + Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_algebra_is_field()
+False
+
+This is LMFDB curve 50000.a.200000.1:
+
+Python
+>>> from sage.all import *
+>>> f = Integer(8)*x**Integer(5) + Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_algebra_is_field()
+True
+
+geometric_endomorphism_ring_is_ZZ(B=200, proof=False)
+Return whether the geometric endomorphism ring of self is the integer ring \(\ZZ\).
+
+INPUT:
+
+-
+B – (default: 200) the bound which appears in the statement of the algorithm from [Lom2019]
+
+-
+proof – boolean (default: False); whether or not to insist on a provably correct answer. This is related to the warning in the module docstring of \(jacobian_endomorphisms.py\): if this function returns False, then strictly speaking this has not been proven to be False until one has exhibited a non-trivial endomorphism, which the methods in that module are not designed to carry out. If one is convinced that this method should return True, but it is returning False, then this can be exhibited by increasing \(B\).
+
+OUTPUT:
+
+Boolean indicating whether or not the geometric endomorphism ring is isomorphic to the integer ring.
+
+EXAMPLES:
+
+This is LMFDB curve 603.a.603.2:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = Integer(4)*x**Integer(5) + x**Integer(4) - Integer(4)*x**Integer(3) + Integer(2)*x**Integer(2) + Integer(4)*x + Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+True
+
+This is LMFDB curve 1152.a.147456.1 whose geometric endomorphism ring is isomorphic to the group of 2x2 matrices over \(\QQ\):
+
+Python
+>>> from sage.all import *
+>>> f = x**Integer(6) - Integer(2)*x**Integer(4) + Integer(2)*x**Integer(2) - Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+False
+
+This is LMFDB curve 20736.k.373248.1 whose geometric endomorphism ring is isomorphic to the group of 2x2 matrices over a CM field:
+
+Python
+>>> from sage.all import *
+>>> f = x**Integer(6) + Integer(8)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+False
+
+This is LMFDB curve 708.a.181248.1:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = -Integer(3)*x**Integer(6) - Integer(16)*x**Integer(5) + Integer(36)*x**Integer(4) + Integer(194)*x**Integer(3) - Integer(164)*x**Integer(2) - Integer(392)*x - Integer(143)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+True
+
+This is LMFDB curve 10609.a.10609.1 whose geometric endomorphism ring is an order in a real quadratic field:
+
+Python
+>>> from sage.all import *
+>>> f = x**Integer(6) + Integer(2)*x**Integer(4) + Integer(2)*x**Integer(3) + Integer(5)*x**Integer(2) + Integer(6)*x + Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+False
+
+This is LMFDB curve 160000.c.800000.1 whose geometric endomorphism ring is an order in a CM field:
+
+Python
+>>> from sage.all import *
+>>> f = x**Integer(5) - Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+False
+
+This is LMFDB curve 262144.d.524288.2 whose geometric endomorphism ring is an order in a quaternion algebra:
+
+Python
+>>> from sage.all import *
+>>> f = x**Integer(5) + x**Integer(4) + Integer(4)*x**Integer(3) + Integer(8)*x**Integer(2) + Integer(5)*x + Integer(1)
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+False
+
+This is LMFDB curve 578.a.2312.1 whose geometric endomorphism ring is \(\QQ \times \QQ\):
+
+Python
+>>> from sage.all import *
+>>> f = Integer(4)*x**Integer(5) - Integer(7)*x**Integer(4) + Integer(10)*x**Integer(3) - Integer(7)*x**Integer(2) + Integer(4)*x
+>>> C = HyperellipticCurve(f)
+>>> J = C.jacobian()
+>>> J.geometric_endomorphism_ring_is_ZZ()
+False
+
+is_parent_of(element)
+Return whether self is the parent of element.
+
+lift_u(*args, **kwds)
+Return one or all points with given \(u\)-coordinate.
+
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.lift_u().
+
+list()
+Return all rational elements of the Jacobian.
+
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.points().
+
+order()
+Compute the order of the Jacobian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = GF(Integer(3663031))['x']; (x,) = R._first_ngens(1)
+>>> HyperellipticCurve(x**Integer(5) + Integer(1758294)*x**Integer(4) + Integer(1908793)*x**Integer(3) + Integer(3033920)*x**Integer(2) + Integer(3445698)*x + Integer(3020661)).jacobian().cardinality()
+13403849798842
+
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.order().
+
+point(check, *mumford, **kwargs)
+Return a point on the Jacobian, given:
+
+-
+No arguments or the integer \(0\); return \(0 \in J\);
+
+-
+A point \(P\) on \(J = Jac(C)\), return \(P\);
+
+-
+A point \(P\) on the curve \(H\) such that \(J = Jac(H)\); return \([P - P_0]\), where \(P_0\) is the distinguished point of \(H\). By default, \(P_0 = \infty\);
+
+-
+Two points \(P, Q\) on the curve \(H\) such that \(J = Jac(H)\); return \([P - Q]\);
+
+-
+Polynomials \((u, v)\) such that \(v^2 + hv - f \equiv 0 \pmod u\); return \([(u(x), y - v(x))]\).
+
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.
+
+points(*args, **kwds)
+Return all points on the Jacobian.
+
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.points().
+
+random_element(*args, **kwds)
+Return a random element of the Jacobian.
+
+See also
+
+sage.schemes.hyperelliptic_curves.jacobian_homset_generic.random_element().
+
+rational_points(*args, **kwds)
+alias of points().
+
+some_elements()

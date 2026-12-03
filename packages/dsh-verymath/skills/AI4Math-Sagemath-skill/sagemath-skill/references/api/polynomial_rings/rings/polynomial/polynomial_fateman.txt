@@ -1,0 +1,1 @@
+Polynomial multiplication by Kronecker substitution

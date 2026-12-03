@@ -1,0 +1,13 @@
+Python Module Index
+
+r
+
+r
+sage.rings
+sage.rings.asymptotic.asymptotic_expansion_generators
+sage.rings.asymptotic.asymptotic_ring
+sage.rings.asymptotic.asymptotics_multivariate_generating_functions
+sage.rings.asymptotic.growth_group
+sage.rings.asymptotic.growth_group_cartesian
+sage.rings.asymptotic.misc
+sage.rings.asymptotic.term_monoid

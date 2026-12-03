@@ -1,0 +1,62 @@
+pyparsing: A Python parsing module
+
+Description
+
+A Python Parsing Module
+
+License
+
+MIT License
+
+Upstream Contact
+
+https://pypi.org/project/pyparsing/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+3.3.2
+
+version_requirements.txt:
+
+pyparsing >=3.2.3
+
+Equivalent System Packages
+
+Arch Linux
+$ sudo pacman -S python-pyparsing
+
+conda-forge
+$ conda install pyparsing
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-pyparsing
+
+FreeBSD
+$ sudo pkg install devel/py-pyparsing
+
+Gentoo Linux
+$ sudo emerge dev-python/pyparsing
+
+openSUSE
+$ sudo zypper install python3\$\{PYTHON_MINOR\}-pyparsing
+
+Void Linux
+$ sudo xbps-install python3-parsing
+
+See https://repology.org/project/pyparsing/versions, https://repology.org/project/python:pyparsing/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

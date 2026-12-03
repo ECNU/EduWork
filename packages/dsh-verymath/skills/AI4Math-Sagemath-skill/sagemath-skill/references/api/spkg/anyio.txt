@@ -1,0 +1,48 @@
+anyio: High level compatibility layer for multiple asynchronous event loop implementations
+
+Description
+
+High level compatibility layer for multiple asynchronous event loop implementations
+
+License
+
+MIT
+
+Upstream Contact
+
+https://pypi.org/project/anyio/
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+idna: Internationalized Domain Names in Applications (IDNA)
+
+-
+pip: Tool for installing and managing Python packages
+
+-
+sniffio: Sniff out which async library your code is running under
+
+-
+typing_extensions: Backported and Experimental Type Hints for Python 3.8+
+
+Version Information
+
+package-version.txt:
+
+4.13.0
+
+version_requirements.txt:
+
+anyio
+
+Equivalent System Packages
+
+(none known)

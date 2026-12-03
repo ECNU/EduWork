@@ -1,0 +1,60 @@
+zipp: A pathlib-compatible zipfile object wrapper
+
+Description
+
+A pathlib-compatible Zipfile object wrapper. A backport of the Path object.
+
+License
+
+MIT License
+
+Upstream Contact
+
+Home page: https://github.com/jaraco/zipp
+
+Dependencies
+
+Python, Setuptools
+
+Type
+
+standard
+
+Dependencies
+
+-
+$(PYTHON)
+
+-
+pip: Tool for installing and managing Python packages
+
+Version Information
+
+package-version.txt:
+
+3.23.0
+
+version_requirements.txt:
+
+zipp >=0.5.2
+
+Equivalent System Packages
+
+conda-forge
+$ conda install zipp
+
+Fedora/Redhat/CentOS
+$ sudo dnf install python3-zipp
+
+Gentoo Linux
+$ sudo emerge dev-python/zipp
+
+MacPorts
+$ sudo port install py-zipp
+
+Void Linux
+$ sudo xbps-install python3-zipp
+
+See https://repology.org/project/python:zipp/versions
+
+If the system package is installed and if the (experimental) option --enable-system-site-packages is passed to ./configure, then ./configure will check if the system package can be used.

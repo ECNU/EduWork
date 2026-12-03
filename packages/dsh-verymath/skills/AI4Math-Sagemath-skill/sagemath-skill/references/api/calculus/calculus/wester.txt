@@ -1,0 +1,653 @@
+Further examples from Wester’s paper
+
+These are all the problems at http://yacas.sourceforge.net/essaysmanual.html
+
+They come from the 1994 paper “Review of CAS mathematical capabilities”, by Michael Wester, who put forward 123 problems that a reasonable computer algebra system should be able to solve and tested the then current versions of various commercial CAS on this list. Sage can do most of the problems natively now, i.e., with no explicit calls to Maxima or other systems.
+
+Python
+>>> from sage.all import *
+>>> # (YES) factorial of 50, and factor it
+>>> factorial(Integer(50))
+30414093201713378043612608166064768844377641568960512000000000000
+>>> factor(factorial(Integer(50)))
+2^47 * 3^22 * 5^12 * 7^8 * 11^4 * 13^3 * 17^2 * 19^2 * 23^2 * 29 * 31 * 37 * 41 * 43 * 47
+
+Python
+>>> from sage.all import *
+>>> # (YES) 1/2+...+1/10 = 4861/2520
+>>> sum(Integer(1)/n for n in range(Integer(2),Integer(10)+Integer(1))) == Integer(4861)/Integer(2520)
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Evaluate  e^(Pi*Sqrt(163)) to 50 decimal digits
+>>> a = e**(pi*sqrt(Integer(163))); a
+e^(sqrt(163)*pi)
+>>> RealField(Integer(150))(a)
+2.6253741264076874399999999999925007259719820e17
+
+Python
+>>> from sage.all import *
+>>> # (YES) Evaluate the Bessel function J[2] numerically at z=1+I.
+>>> bessel_J(Integer(2), Integer(1)+I).n()
+0.0415798869439621 + 0.247397641513306*I
+
+Python
+>>> from sage.all import *
+>>> # (YES) Obtain period of decimal fraction 1/7=0.(142857).
+>>> a = Integer(1)/Integer(7)
+>>> a
+1/7
+>>> a.period()
+6
+
+Python
+>>> from sage.all import *
+>>> # (YES) Continued fraction of 3.1415926535
+>>> a = RealNumber('3.1415926535')
+>>> continued_fraction(a)
+[3; 7, 15, 1, 292, 1, 1, 6, 2, 13, 4]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Sqrt(2*Sqrt(3)+4)=1+Sqrt(3).
+>>> # The Maxima backend equality checker does this;
+>>> # note the equality only holds for one choice of sign,
+>>> # but Maxima always chooses the "positive" one
+>>> a = sqrt(Integer(2)*sqrt(Integer(3)) + Integer(4)); b = Integer(1) + sqrt(Integer(3))
+>>> float(a-b)
+0.0
+>>> bool(a == b)
+True
+>>> # We can, of course, do this in a quadratic field
+>>> k = QuadraticField(Integer(3), names=('sqrt3',)); (sqrt3,) = k._first_ngens(1)
+>>> asqr = Integer(2)*sqrt3 + Integer(4)
+>>> b = Integer(1)+sqrt3
+>>> asqr == b**Integer(2)
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Sqrt(14+3*Sqrt(3+2*Sqrt(5-12*Sqrt(3-2*Sqrt(2)))))=3+Sqrt(2).
+>>> a = sqrt(Integer(14)+Integer(3)*sqrt(Integer(3)+Integer(2)*sqrt(Integer(5)-Integer(12)*sqrt(Integer(3)-Integer(2)*sqrt(Integer(2))))))
+>>> b = Integer(3)+sqrt(Integer(2))
+>>> a, b
+(sqrt(3*sqrt(2*sqrt(-12*sqrt(-2*sqrt(2) + 3) + 5) + 3) + 14), sqrt(2) + 3)
+>>> bool(a==b)
+True
+>>> abs(float(a-b)) < RealNumber('1e-10')
+True
+>>> # 2*Infinity-3=Infinity.
+>>> Integer(2)*infinity-Integer(3) == infinity
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Standard deviation of the sample (1, 2, 3, 4, 5).
+>>> v = vector(RDF, Integer(5), [Integer(1),Integer(2),Integer(3),Integer(4),Integer(5)])
+>>> v.standard_deviation()
+1.5811388300841898
+
+Python
+>>> from sage.all import *
+>>> # (NO) Hypothesis testing with t-distribution.
+>>> # (NO) Hypothesis testing with chi^2 distribution
+>>> # (But both are included in Scipy and R)
+
+Python
+>>> from sage.all import *
+>>> # (YES) (x^2-4)/(x^2+4*x+4)=(x-2)/(x+2).
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> (x**Integer(2)-Integer(4))/(x**Integer(2)+Integer(4)*x+Integer(4)) == (x-Integer(2))/(x+Integer(2))
+True
+>>> restore('x')
+
+Python
+>>> from sage.all import *
+>>> # (YES -- Maxima doesn't immediately consider them
+>>> # equal, but simplification shows that they are)
+>>> # (Exp(x)-1)/(Exp(x/2)+1)=Exp(x/2)-1.
+>>> f = (exp(x)-Integer(1))/(exp(x/Integer(2))+Integer(1))
+>>> g = exp(x/Integer(2))-Integer(1)
+>>> f
+(e^x - 1)/(e^(1/2*x) + 1)
+>>> g
+e^(1/2*x) - 1
+>>> f.canonicalize_radical()
+e^(1/2*x) - 1
+>>> g
+e^(1/2*x) - 1
+>>> f(x=RealNumber('10.0')).n(Integer(53)), g(x=RealNumber('10.0')).n(Integer(53))
+(147.413159102577, 147.413159102577)
+>>> bool(f == g)
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Expand (1+x)^20, take derivative and factorize.
+>>> # first do it using algebraic polys
+>>> R = QQ['x']; (x,) = R._first_ngens(1)
+>>> f = (Integer(1)+x)**Integer(20); f
+x^20 + 20*x^19 + 190*x^18 + 1140*x^17 + 4845*x^16 + 15504*x^15 + 38760*x^14 + 77520*x^13 + 125970*x^12 + 167960*x^11 + 184756*x^10 + 167960*x^9 + 125970*x^8 + 77520*x^7 + 38760*x^6 + 15504*x^5 + 4845*x^4 + 1140*x^3 + 190*x^2 + 20*x + 1
+>>> deriv = f.derivative()
+>>> deriv
+20*x^19 + 380*x^18 + 3420*x^17 + 19380*x^16 + 77520*x^15 + 232560*x^14 + 542640*x^13 + 1007760*x^12 + 1511640*x^11 + 1847560*x^10 + 1847560*x^9 + 1511640*x^8 + 1007760*x^7 + 542640*x^6 + 232560*x^5 + 77520*x^4 + 19380*x^3 + 3420*x^2 + 380*x + 20
+>>> deriv.factor()
+(20) * (x + 1)^19
+>>> restore('x')
+>>> # next do it symbolically
+>>> var('y')
+y
+>>> f = (Integer(1)+y)**Integer(20); f
+(y + 1)^20
+>>> g = f.expand(); g
+y^20 + 20*y^19 + 190*y^18 + 1140*y^17 + 4845*y^16 + 15504*y^15 + 38760*y^14 + 77520*y^13 + 125970*y^12 + 167960*y^11 + 184756*y^10 + 167960*y^9 + 125970*y^8 + 77520*y^7 + 38760*y^6 + 15504*y^5 + 4845*y^4 + 1140*y^3 + 190*y^2 + 20*y + 1
+>>> deriv = g.derivative(); deriv
+20*y^19 + 380*y^18 + 3420*y^17 + 19380*y^16 + 77520*y^15 + 232560*y^14 + 542640*y^13 + 1007760*y^12 + 1511640*y^11 + 1847560*y^10 + 1847560*y^9 + 1511640*y^8 + 1007760*y^7 + 542640*y^6 + 232560*y^5 + 77520*y^4 + 19380*y^3 + 3420*y^2 + 380*y + 20
+>>> deriv.factor()
+20*(y + 1)^19
+
+Python
+>>> from sage.all import *
+>>> # (YES) Factorize x^100-1.
+>>> factor(x**Integer(100)-Integer(1))
+(x^40 - x^30 + x^20 - x^10 + 1)*(x^20 + x^15 + x^10 + x^5 + 1)*(x^20 - x^15 + x^10 - x^5 + 1)*(x^8 - x^6 + x^4 - x^2 + 1)*(x^4 + x^3 + x^2 + x + 1)*(x^4 - x^3 + x^2 - x + 1)*(x^2 + 1)*(x + 1)*(x - 1)
+>>> # Also, algebraically
+>>> x = polygen(QQ)
+>>> factor(x**Integer(100) - Integer(1))
+(x - 1) * (x + 1) * (x^2 + 1) * (x^4 - x^3 + x^2 - x + 1) * (x^4 + x^3 + x^2 + x + 1) * (x^8 - x^6 + x^4 - x^2 + 1) * (x^20 - x^15 + x^10 - x^5 + 1) * (x^20 + x^15 + x^10 + x^5 + 1) * (x^40 - x^30 + x^20 - x^10 + 1)
+>>> restore('x')
+
+Python
+>>> from sage.all import *
+>>> # (YES) Factorize  x^4-3*x^2+1 in the field of rational numbers extended by roots of  x^2-x-1.
+>>> x = polygen(ZZ, 'x')
+>>> k = NumberField(x**Integer(2) - x -Integer(1), names=('a',)); (a,) = k._first_ngens(1)
+>>> R = k['y']; (y,) = R._first_ngens(1)
+>>> f = y**Integer(4) - Integer(3)*y**Integer(2) + Integer(1)
+>>> f
+y^4 - 3*y^2 + 1
+>>> factor(f)
+(y - a) * (y - a + 1) * (y + a - 1) * (y + a)
+
+Python
+>>> from sage.all import *
+>>> # (YES) Factorize  x^4-3*x^2+1 mod 5.
+>>> k = GF(Integer(5)) ['x']; (x,) = k._first_ngens(1)
+>>> f = x**Integer(4) - Integer(3)*x**Integer(2) + Integer(1)
+>>> f.factor()
+(x + 2)^2 * (x + 3)^2
+>>> # Alternatively, from symbol x as follows:
+>>> reset('x')
+>>> f = x**Integer(4) - Integer(3)*x**Integer(2) + Integer(1)
+>>> f.polynomial(GF(Integer(5))).factor()
+(x + 2)^2 * (x + 3)^2
+
+Python
+>>> from sage.all import *
+>>> # (YES) Partial fraction decomposition of (x^2+2*x+3)/(x^3+4*x^2+5*x+2)
+>>> f = (x**Integer(2)+Integer(2)*x+Integer(3))/(x**Integer(3)+Integer(4)*x**Integer(2)+Integer(5)*x+Integer(2)); f
+(x^2 + 2*x + 3)/(x^3 + 4*x^2 + 5*x + 2)
+>>> f.partial_fraction()
+3/(x + 2) - 2/(x + 1) + 2/(x + 1)^2
+
+Python
+>>> from sage.all import *
+>>> # (YES) Assuming  x>=y,  y>=z,  z>=x, deduce  x=z.
+>>> forget()
+>>> var('x,y,z')
+(x, y, z)
+>>> assume(x>=y, y>=z,z>=x)
+>>> bool(x==z)
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Assuming x>y, y>0, deduce 2*x^2>2*y^2.
+>>> forget()
+>>> assume(x>y, y>Integer(0))
+>>> sorted(assumptions())
+[x > y, y > 0]
+>>> bool(Integer(2)*x**Integer(2) > Integer(2)*y**Integer(2))
+True
+>>> forget()
+>>> assumptions()
+[]
+
+Python
+>>> from sage.all import *
+>>> # (NO) Solve the inequality Abs(x-1)>2.
+>>> # Maxima doesn't solve inequalities
+>>> # (but some Maxima packages do):
+>>> eqn = abs(x-Integer(1)) > Integer(2)
+>>> eqn.solve(x)
+[[x < -1], [3 < x]]
+
+Python
+>>> from sage.all import *
+>>> # (NO) Solve the inequality (x-1)*...*(x-5)<0.
+>>> eqn = prod(x-i for i in range(Integer(1),Integer(5) +Integer(1))) < Integer(0)
+>>> # but don't know how to solve
+>>> eqn.solve(x)
+[[x < 1], [x > 2, x < 3], [x > 4, x < 5]]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Cos(3*x)/Cos(x)=Cos(x)^2-3*Sin(x)^2 or similar equivalent combination.
+>>> f = cos(Integer(3)*x)/cos(x)
+>>> g = cos(x)**Integer(2) - Integer(3)*sin(x)**Integer(2)
+>>> h = f-g
+>>> h.trig_simplify()
+                                       0
+
+Python
+>>> from sage.all import *
+>>> # (YES) Cos(3*x)/Cos(x)=2*Cos(2*x)-1.
+>>> f = cos(Integer(3)*x)/cos(x)
+>>> g = Integer(2)*cos(Integer(2)*x) - Integer(1)
+>>> h = f-g
+>>> h.trig_simplify()
+                                       0
+
+Python
+>>> from sage.all import *
+>>> # (GOOD ENOUGH) Define rewrite rules to match  Cos(3*x)/Cos(x)=Cos(x)^2-3*Sin(x)^2.
+>>> # Sage has no notion of "rewrite rules", but
+>>> # it can simplify both to the same thing.
+>>> (cos(Integer(3)*x)/cos(x)).simplify_full()
+4*cos(x)^2 - 3
+>>> (cos(x)**Integer(2)-Integer(3)*sin(x)**Integer(2)).simplify_full()
+4*cos(x)^2 - 3
+
+Python
+>>> from sage.all import *
+>>> # (YES) Sqrt(997)-(997^3)^(1/6)=0
+>>> a = sqrt(Integer(997)) - (Integer(997)**Integer(3))**(Integer(1)/Integer(6))
+>>> a.simplify()
+0
+>>> bool(a == Integer(0))
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Sqrt(99983)-99983^3^(1/6)=0
+>>> a = sqrt(Integer(99983)) - (Integer(99983)**Integer(3))**(Integer(1)/Integer(6))
+>>> bool(a==Integer(0))
+True
+>>> float(a)
+1.1368683772...e-13
+>>> Integer(13)*Integer(7691)
+99983
+
+Python
+>>> from sage.all import *
+>>> # (YES) (2^(1/3) + 4^(1/3))^3 - 6*(2^(1/3) + 4^(1/3))-6 = 0
+>>> a = (Integer(2)**(Integer(1)/Integer(3)) + Integer(4)**(Integer(1)/Integer(3)))**Integer(3) - Integer(6)*(Integer(2)**(Integer(1)/Integer(3)) + Integer(4)**(Integer(1)/Integer(3))) - Integer(6); a
+(4^(1/3) + 2^(1/3))^3 - 6*4^(1/3) - 6*2^(1/3) - 6
+>>> bool(a==Integer(0))
+True
+>>> abs(float(a)) < RealNumber('1e-10')
+True
+
+Or we can do it using number fields.
+
+Python
+>>> from sage.all import *
+>>> reset('x')
+>>> k = NumberField(x**Integer(3)-Integer(2), names=('b',)); (b,) = k._first_ngens(1)
+>>> a = (b  + b**Integer(2))**Integer(3) - Integer(6)*(b  + b**Integer(2)) - Integer(6)
+>>> a
+0
+
+Python
+>>> from sage.all import *
+>>> # (NO, except numerically) Ln(Tan(x/2+Pi/4))-ArcSinh(Tan(x))=0
+# Sage uses the Maxima convention when comparing symbolic expressions and
+# returns True only when it can prove equality. Thus, in this case, we get
+# False even though the equality holds.
+>>> f = log(tan(x/Integer(2) + pi/Integer(4))) - arcsinh(tan(x))
+>>> bool(f == Integer(0))
+False
+>>> [abs(float(f(x=i/Integer(10)))) < RealNumber('1e-15') for i in range(Integer(1),Integer(5))]
+[True, True, True, True]
+>>> # Numerically, the expression Ln(Tan(x/2+Pi/4))-ArcSinh(Tan(x))=0 and its derivative at x=0 are zero.
+>>> g = f.derivative()
+>>> abs(float(f(x=Integer(0)))) < RealNumber('1e-10')
+True
+>>> abs(float(g(x=Integer(0)))) < RealNumber('1e-10')
+True
+>>> g
+-sqrt(tan(x)^2 + 1) + 1/2*(tan(1/4*pi + 1/2*x)^2 + 1)/tan(1/4*pi + 1/2*x)
+
+Python
+>>> from sage.all import *
+>>> # (NO) Ln((2*Sqrt(r) + 1)/Sqrt(4*r 4*Sqrt(r) 1))=0.
+>>> var('r')
+r
+>>> f = log( (Integer(2)*sqrt(r) + Integer(1)) / sqrt(Integer(4)*r  + Integer(4)*sqrt(r) +  Integer(1))); f
+log((2*sqrt(r) + 1)/sqrt(4*r + 4*sqrt(r) + 1))
+>>> bool(f == Integer(0))
+False
+>>> [abs(float(f(r=i))) < RealNumber('1e-10') for i in [RealNumber('0.1'),RealNumber('0.3'),RealNumber('0.5')]]
+[True, True, True]
+
+Python
+>>> from sage.all import *
+>>> # (NO)
+>>> # (4*r+4*Sqrt(r)+1)^(Sqrt(r)/(2*Sqrt(r)+1))*(2*Sqrt(r)+1)^(2*Sqrt(r)+1)^(-1)-2*Sqrt(r)-1=0, assuming r>0.
+>>> assume(r>Integer(0))
+>>> f = (Integer(4)*r+Integer(4)*sqrt(r)+Integer(1))**(sqrt(r)/(Integer(2)*sqrt(r)+Integer(1)))*(Integer(2)*sqrt(r)+Integer(1))**(Integer(2)*sqrt(r)+Integer(1))**(-Integer(1))-Integer(2)*sqrt(r)-Integer(1)
+>>> f
+(4*r + 4*sqrt(r) + 1)^(sqrt(r)/(2*sqrt(r) + 1))*(2*sqrt(r) + 1)^(1/(2*sqrt(r) + 1)) - 2*sqrt(r) - 1
+>>> bool(f == Integer(0))
+False
+>>> [abs(float(f(r=i))) < RealNumber('1e-10') for i in [RealNumber('0.1'),RealNumber('0.3'),RealNumber('0.5')]]
+[True, True, True]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Obtain real and imaginary parts of Ln(3+4*I).
+>>> a = log(Integer(3)+Integer(4)*I); a
+log(4*I + 3)
+>>> a.real()
+log(5)
+>>> a.imag()
+arctan(4/3)
+
+Python
+>>> from sage.all import *
+>>> # (YES) Obtain real and imaginary parts of Tan(x+I*y)
+>>> z = var('z')
+>>> a = tan(z); a
+tan(z)
+>>> a.real()
+sin(2*real_part(z))/(cos(2*real_part(z)) + cosh(2*imag_part(z)))
+>>> a.imag()
+sinh(2*imag_part(z))/(cos(2*real_part(z)) + cosh(2*imag_part(z)))
+
+Python
+>>> from sage.all import *
+>>> # (YES) Simplify Ln(Exp(z)) to z for -Pi<Im(z)<=Pi.
+>>> # Unfortunately (?), Maxima does this even without
+>>> # any assumptions.
+>>> # We *would* use assume(-pi < imag(z))
+>>> # and assume(imag(z) <= pi)
+>>> f = log(exp(z)); f
+log(e^z)
+>>> f.simplify()
+z
+>>> forget()
+
+Python
+>>> from sage.all import *
+>>> # (YES) Assuming Re(x)>0, Re(y)>0, deduce x^(1/n)*y^(1/n)-(x*y)^(1/n)=0.
+>>> # Maxima 5.26 has different behaviours depending on the current
+>>> # domain.
+>>> # To stick with the behaviour of previous versions, the domain is set
+>>> # to 'real' in the following.
+>>> # See Issue #10682 for further details.
+>>> n = var('n')
+>>> f = x**(Integer(1)/n)*y**(Integer(1)/n)-(x*y)**(Integer(1)/n)
+>>> assume(real(x) > Integer(0), real(y) > Integer(0))
+>>> f.simplify()
+x^(1/n)*y^(1/n) - (x*y)^(1/n)
+>>> maxima = sage.calculus.calculus.maxima
+>>> maxima.set('domain', 'real') # set domain to real
+>>> f.simplify()
+0
+>>> maxima.set('domain', 'complex') # set domain back to its default value
+>>> forget()
+
+Python
+>>> from sage.all import *
+>>> # (YES) Transform equations, (x==2)/2+(1==1)=>x/2+1==2.
+>>> eq1 = x == Integer(2)
+>>> eq2 = SR(Integer(1)) == SR(Integer(1))
+>>> eq1/Integer(2) + eq2
+1/2*x + 1 == 2
+
+Python
+>>> from sage.all import *
+>>> # (SOMEWHAT) Solve Exp(x)=1 and get all solutions.
+>>> # to_poly_solve in Maxima can do this.
+>>> solve(exp(x) == Integer(1), x)
+[x == 0]
+
+Python
+>>> from sage.all import *
+>>> # (SOMEWHAT) Solve Tan(x)=1 and get all solutions.
+>>> # to_poly_solve in Maxima can do this.
+>>> solve(tan(x) == Integer(1), x)
+[x == 1/4*pi]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Solve a degenerate 3x3 linear system.
+>>> # x+y+z==6,2*x+y+2*z==10,x+3*y+z==10
+>>> # First symbolically:
+>>> solve([x+y+z==Integer(6), Integer(2)*x+y+Integer(2)*z==Integer(10), x+Integer(3)*y+z==Integer(10)], x,y,z)
+[[x == -r1 + 4, y == 2, z == r1]]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Invert a 2x2 symbolic matrix.
+>>> # [[a,b],[1,a*b]]
+>>> # Using multivariate poly ring -- much nicer
+>>> R = QQ['a, b']; (a, b,) = R._first_ngens(2)
+>>> m = matrix(Integer(2),Integer(2),[a,b,  Integer(1), a*b])
+>>> zz = m**(-Integer(1))
+>>> zz
+[     a/(a^2 - 1)   (-1)/(a^2 - 1)]
+[(-1)/(a^2*b - b)    a/(a^2*b - b)]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Compute and factor the determinant of the 4x4 Vandermonde matrix in a, b, c, d.
+>>> var('a,b,c,d')
+(a, b, c, d)
+>>> m = matrix(SR, Integer(4), Integer(4), [[z**i for i in range(Integer(4))] for z in [a,b,c,d]])
+>>> m
+[  1   a a^2 a^3]
+[  1   b b^2 b^3]
+[  1   c c^2 c^3]
+[  1   d d^2 d^3]
+>>> d = m.determinant()
+>>> d.factor()
+(a - b)*(a - c)*(a - d)*(b - c)*(b - d)*(c - d)
+
+Python
+>>> from sage.all import *
+>>> # (YES) Compute and factor the determinant of the 4x4 Vandermonde matrix in a, b, c, d.
+>>> # Do it instead in a multivariate ring
+>>> R = QQ['a, b, c, d']; (a, b, c, d,) = R._first_ngens(4)
+>>> m = matrix(R, Integer(4), Integer(4), [[z**i for i in range(Integer(4))] for z in [a,b,c,d]])
+>>> m
+[  1   a a^2 a^3]
+[  1   b b^2 b^3]
+[  1   c c^2 c^3]
+[  1   d d^2 d^3]
+>>> d = m.determinant()
+>>> d
+a^3*b^2*c - a^2*b^3*c - a^3*b*c^2 + a*b^3*c^2 + a^2*b*c^3 - a*b^2*c^3 - a^3*b^2*d + a^2*b^3*d + a^3*c^2*d - b^3*c^2*d - a^2*c^3*d + b^2*c^3*d + a^3*b*d^2 - a*b^3*d^2 - a^3*c*d^2 + b^3*c*d^2 + a*c^3*d^2 - b*c^3*d^2 - a^2*b*d^3 + a*b^2*d^3 + a^2*c*d^3 - b^2*c*d^3 - a*c^2*d^3 + b*c^2*d^3
+>>> d.factor()
+(-1) * (-a + c) * (-a + b) * (-b + c) * (c - d) * (b - d) * (a - d)
+
+Python
+>>> from sage.all import *
+>>> # (YES) Find the eigenvalues of a 3x3 integer matrix.
+>>> m = matrix(QQ, Integer(3), [Integer(5),-Integer(3),-Integer(7), -Integer(2),Integer(1),Integer(2), Integer(2),-Integer(3),-Integer(4)])
+>>> m.eigenspaces_left()
+[(3,
+  Vector space of degree 3 and dimension 1 over Rational Field
+  User basis matrix:
+  [ 1  0 -1]),
+ (1,
+  Vector space of degree 3 and dimension 1 over Rational Field
+  User basis matrix:
+  [ 1  1 -1]),
+ (-2,
+  Vector space of degree 3 and dimension 1 over Rational Field
+  User basis matrix:
+  [0 1 1])]
+
+Python
+>>> from sage.all import *
+>>> # (YES) Verify some standard limits found by L'Hopital's rule:
+>>> #   Verify(Limit(x,Infinity) (1+1/x)^x, Exp(1));
+>>> #   Verify(Limit(x,0) (1-Cos(x))/x^2, 1/2);
+>>> limit( (Integer(1)+Integer(1)/x)**x, x = oo)
+e
+>>> limit( (Integer(1)-cos(x))/(x**Integer(2)), x = Integer(1)/Integer(2))
+-4*cos(1/2) + 4
+
+Python
+>>> from sage.all import *
+>>> # (OK-ish) D(x)Abs(x)
+>>> #    Verify(D(x) Abs(x), Sign(x));
+>>> diff(abs(x))
+1/2*(x + conjugate(x))/abs(x)
+>>> _.simplify_full()
+x/abs(x)
+>>> _ = var('x', domain='real')
+>>> diff(abs(x))
+x/abs(x)
+>>> forget()
+
+Python
+>>> from sage.all import *
+>>> # (YES) (Integrate(x)Abs(x))=Abs(x)*x/2
+>>> integral(abs(x), x)
+1/2*x*abs(x)
+
+Python
+>>> from sage.all import *
+>>> #  (YES) Compute derivative of Abs(x), piecewise defined.
+>>> #     Verify(D(x)if(x<0) (-x) else x,
+>>> #        Simplify(if(x<0) -1 else 1))
+Piecewise defined function with 2 parts, [[(-10, 0), -1], [(0, 10), 1]]
+>>> #  (NOT really) Integrate Abs(x), piecewise defined.
+>>> #      Verify(Simplify(Integrate(x)
+>>> #        if(x<0) (-x) else x),
+>>> #        Simplify(if(x<0) (-x^2/2) else x^2/2));
+>>> f = piecewise([ ((-Integer(10),Integer(0)), -x), ((Integer(0),Integer(10)), x)])
+>>> f.integral(definite=True)
+100
+
+Python
+>>> from sage.all import *
+>>> # (YES) Taylor series of 1/Sqrt(1-v^2/c^2) at v=0.
+>>> var('v,c')
+(v, c)
+>>> taylor(Integer(1)/sqrt(Integer(1)-v**Integer(2)/c**Integer(2)), v, Integer(0), Integer(7))
+1/2*v^2/c^2 + 3/8*v^4/c^4 + 5/16*v^6/c^6 + 1
+
+Python
+>>> from sage.all import *
+>>> # (OK-ish) (Taylor expansion of Sin(x))/(Taylor expansion of Cos(x)) = (Taylor expansion of Tan(x)).
+>>> #      TestYacas(Taylor(x,0,5)(Taylor(x,0,5)Sin(x))/
+>>> #        (Taylor(x,0,5)Cos(x)), Taylor(x,0,5)Tan(x));
+>>> f = taylor(sin(x), x, Integer(0), Integer(8))
+>>> g = taylor(cos(x), x, Integer(0), Integer(8))
+>>> h = taylor(tan(x), x, Integer(0), Integer(8))
+>>> f = f.power_series(QQ)
+>>> g = g.power_series(QQ)
+>>> h = h.power_series(QQ)
+>>> f - g*h
+O(x^8)
+
+Python
+>>> from sage.all import *
+>>> # (YES) Taylor expansion of Ln(x)^a*Exp(-b*x) at x=1.
+>>> a,b = var('a,b')
+>>> taylor(log(x)**a*exp(-b*x), x, Integer(1), Integer(3))
+-1/48*(a^3*(x - 1)^a + a^2*(6*b + 5)*(x - 1)^a + 8*b^3*(x - 1)^a + 2*(6*b^2 + 5*b + 3)*a*(x - 1)^a)*(x - 1)^3*e^(-b) + 1/24*(3*a^2*(x - 1)^a + a*(12*b + 5)*(x - 1)^a + 12*b^2*(x - 1)^a)*(x - 1)^2*e^(-b) - 1/2*(a*(x - 1)^a + 2*b*(x - 1)^a)*(x - 1)*e^(-b) + (x - 1)^a*e^(-b)
+
+Python
+>>> from sage.all import *
+>>> # (YES) Taylor expansion of Ln(Sin(x)/x) at x=0.
+>>> taylor(log(sin(x)/x), x, Integer(0), Integer(10))
+-1/467775*x^10 - 1/37800*x^8 - 1/2835*x^6 - 1/180*x^4 - 1/6*x^2
+
+Python
+>>> from sage.all import *
+>>> # (NO) Compute n-th term of the Taylor series of Ln(Sin(x)/x) at x=0.
+>>> # need formal functions
+
+Python
+>>> from sage.all import *
+>>> # (NO) Compute n-th term of the Taylor series of Exp(-x)*Sin(x) at x=0.
+>>> # (Sort of, with some work)
+>>> # Solve x=Sin(y)+Cos(y) for y as Taylor series in x at x=1.
+>>> #      TestYacas(InverseTaylor(y,0,4) Sin(y)+Cos(y),
+>>> #        (y-1)+(y-1)^2/2+2*(y-1)^3/3+(y-1)^4);
+>>> #       Note that InverseTaylor does not give the series in terms of x but in terms of y which is semantically
+>>> # wrong. But other CAS do the same.
+>>> f = sin(y) + cos(y)
+>>> g = f.taylor(y, Integer(0), Integer(10))
+>>> h = g.power_series(QQ)
+>>> k = (h - Integer(1)).reverse()
+>>> k
+y + 1/2*y^2 + 2/3*y^3 + y^4 + 17/10*y^5 + 37/12*y^6 + 41/7*y^7 + 23/2*y^8 + 1667/72*y^9 + 3803/80*y^10 + O(y^11)
+
+Python
+>>> from sage.all import *
+>>> # (OK) Compute Legendre polynomials directly from Rodrigues's formula, P[n]=1/(2^n*n!) *(Deriv(x,n)(x^2-1)^n).
+>>> #      P(n,x) := Simplify( 1/(2*n)!! *
+>>> #        Deriv(x,n) (x^2-1)^n );
+>>> #      TestYacas(P(4,x), (35*x^4)/8+(-15*x^2)/4+3/8);
+>>> P = lambda n, x: simplify(diff((x**Integer(2)-Integer(1))**n,x,n) / (Integer(2)**n * factorial(n)))
+>>> P(Integer(4),x).expand()
+35/8*x^4 - 15/4*x^2 + 3/8
+
+Python
+>>> from sage.all import *
+>>> # (YES) Define the polynomial p=Sum(i,1,5,a[i]*x^i).
+>>> # symbolically
+>>> ps = sum(var('a%s'%i)*x**i for i in range(Integer(1),Integer(6))); ps
+a5*x^5 + a4*x^4 + a3*x^3 + a2*x^2 + a1*x
+>>> ps.parent()
+Symbolic Ring
+>>> # algebraically
+>>> R = PolynomialRing(QQ,Integer(5),names='a')
+>>> S = PolynomialRing(R, names=('x',)); (x,) = S._first_ngens(1)
+>>> p = S(list(R.gens()))*x; p
+a4*x^5 + a3*x^4 + a2*x^3 + a1*x^2 + a0*x
+>>> p.parent()
+Univariate Polynomial Ring in x over Multivariate Polynomial Ring in a0, a1, a2, a3, a4 over Rational Field
+
+Python
+>>> from sage.all import *
+>>> # (YES) Convert the above to Horner's form.
+>>> #      Verify(Horner(p, x), ((((a[5]*x+a[4])*x
+>>> #        +a[3])*x+a[2])*x+a[1])*x);
+>>> restore('x')
+>>> SR(p).horner(x)
+((((a4*x + a3)*x + a2)*x + a1)*x + a0)*x
+
+Python
+>>> from sage.all import *
+>>> # (NO) Convert the result of problem 127 to Fortran syntax.
+>>> #      CForm(Horner(p, x));
+
+Python
+>>> from sage.all import *
+>>> # (YES) Verify that True And False=False.
+>>> (True and False) is False
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Prove x Or Not x.
+>>> for x in [True, False]:
+...    print(x or (not x))
+True
+True
+
+Python
+>>> from sage.all import *
+>>> # (YES) Prove x Or y Or x And y=>x Or y.
+>>> for x in [True, False]:
+...   for y in [True, False]:
+...       if x or y or x and y:
+...           if not (x or y):
+...              print("failed!")

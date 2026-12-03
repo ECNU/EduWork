@@ -1,0 +1,762 @@
+Quotient Rings
+
+AUTHORS:
+
+-
+William Stein
+
+-
+Simon King (2011-04): Put it into the category framework, use the new coercion model.
+
+-
+Simon King (2011-04): Quotients of non-commutative rings by twosided ideals.
+
+Todo
+
+The following skipped tests should be removed once Issue #13999 is fixed:
+
+Python
+>>> from sage.all import *
+>>> TestSuite(S).run(skip=['_test_nonzero_equal', '_test_elements', '_test_zero'])
+
+In Issue #11068, non-commutative quotient rings \(R/I\) were implemented. The only requirement is that the two-sided ideal \(I\) provides a reduce method so that I.reduce(x) is the normal form of an element \(x\) with respect to \(I\) (i.e., we have I.reduce(x)==I.reduce(y) if \(x-y \in I\), and x-I.reduce(x)in I). Here is a toy example:
+
+Python
+>>> from sage.all import *
+>>> from sage.rings.noncommutative_ideals import Ideal_nc
+>>> from itertools import product
+>>> class PowerIdeal(Ideal_nc):
+...     def __init__(self, R, n):
+...         self._power = n
+...         self._power = n
+...         Ideal_nc.__init__(self, R, [R.prod(m) for m in product(R.gens(), repeat=n)])
+...     def reduce(self, x):
+...         R = self.ring()
+...         return add([c*R(m) for m,c in x if len(m)<self._power],R(Integer(0)))
+>>> F = FreeAlgebra(QQ, Integer(3), names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3)
+>>> I3 = PowerIdeal(F,Integer(3)); I3
+Twosided Ideal (x^3, x^2*y, x^2*z, x*y*x, x*y^2, x*y*z, x*z*x, x*z*y,
+x*z^2, y*x^2, y*x*y, y*x*z, y^2*x, y^3, y^2*z, y*z*x, y*z*y, y*z^2,
+z*x^2, z*x*y, z*x*z, z*y*x, z*y^2, z*y*z, z^2*x, z^2*y, z^3) of
+Free Algebra on 3 generators (x, y, z) over Rational Field
+
+Free algebras have a custom quotient method that serves at creating finite dimensional quotients defined by multiplication matrices. We are bypassing it, so that we obtain the default quotient:
+
+Python
+>>> from sage.all import *
+>>> Q3 = F.quotient(I3, names=('a', 'b', 'c',)); (a, b, c,) = Q3._first_ngens(3)
+>>> Q3
+Quotient of Free Algebra on 3 generators (x, y, z) over Rational Field by
+the ideal (x^3, x^2*y, x^2*z, x*y*x, x*y^2, x*y*z, x*z*x, x*z*y, x*z^2,
+y*x^2, y*x*y, y*x*z, y^2*x, y^3, y^2*z, y*z*x, y*z*y, y*z^2, z*x^2, z*x*y,
+z*x*z, z*y*x, z*y^2, z*y*z, z^2*x, z^2*y, z^3)
+>>> (a+b+Integer(2))**Integer(4)
+16 + 32*a + 32*b + 24*a^2 + 24*a*b + 24*b*a + 24*b^2
+>>> Q3.is_commutative()
+False
+
+Even though \(Q_3\) is not commutative, there is commutativity for products of degree three:
+
+Python
+>>> from sage.all import *
+>>> a*(b*c)-(b*c)*a==F.zero()
+True
+
+If we quotient out all terms of degree two then of course the resulting quotient ring is commutative:
+
+Python
+>>> from sage.all import *
+>>> I2 = PowerIdeal(F,Integer(2)); I2
+Twosided Ideal (x^2, x*y, x*z, y*x, y^2, y*z, z*x, z*y, z^2) of Free Algebra
+on 3 generators (x, y, z) over Rational Field
+>>> Q2 = F.quotient(I2, names=('a', 'b', 'c',)); (a, b, c,) = Q2._first_ngens(3)
+>>> Q2.is_commutative()
+True
+>>> (a+b+Integer(2))**Integer(4)
+16 + 32*a + 32*b
+
+Since Issue #7797, there is an implementation of free algebras based on Singular’s implementation of the Letterplace Algebra. Our letterplace wrapper allows to provide the above toy example more easily:
+
+Python
+>>> from sage.all import *
+>>> from itertools import product
+>>> F = FreeAlgebra(QQ, implementation='letterplace', names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3)
+>>> Q3 = F.quo(F*[F.prod(m) for m in product(F.gens(), repeat=Integer(3))]*F)
+>>> Q3
+Quotient of Free Associative Unital Algebra on 3 generators (x, y, z)
+ over Rational Field by the ideal (x*x*x, x*x*y, x*x*z, x*y*x, x*y*y, x*y*z,
+  x*z*x, x*z*y, x*z*z, y*x*x, y*x*y, y*x*z, y*y*x, y*y*y, y*y*z, y*z*x, y*z*y,
+  y*z*z, z*x*x, z*x*y, z*x*z, z*y*x, z*y*y, z*y*z, z*z*x, z*z*y, z*z*z)
+>>> Q3.gen(0)*Q3.gen(1) - Q3.gen(1)*Q3.gen(0)
+xbar*ybar - ybar*xbar
+>>> Q3.gen(0)*(Q3.gen(1)*Q3.gen(2)) - (Q3.gen(1)*Q3.gen(2))*Q3.gen(0)
+0
+>>> Q2 = F.quo(F*[F.prod(m) for m in product(F.gens(), repeat=Integer(2))]*F)
+>>> Q2.is_commutative()
+True
+
+sage.rings.quotient_ring.QuotientRing(R, I, names=None, **kwds)
+Create a quotient ring of the ring \(R\) by the twosided ideal \(I\).
+
+Variables are labeled by names (if the quotient ring is a quotient of a polynomial ring). If names isn’t given, ‘bar’ will be appended to the variable names in \(R\).
+
+INPUT:
+
+-
+R – a ring
+
+-
+I – a twosided ideal of \(R\)
+
+-
+names – (optional) a list of strings to be used as names for the variables in the quotient ring \(R/I\)
+
+-
+further named arguments that will be passed to the constructor of the quotient ring instance
+
+OUTPUT: \(R/I\) - the quotient ring \(R\) mod the ideal \(I\)
+
+ASSUMPTION:
+
+I has a method I.reduce(x) returning the normal form of elements \(x\in R\). In other words, it is required that I.reduce(x)==I.reduce(y)\(\iff x-y \in I\), and x-I.reduce(x)in I, for all \(x,y\in R\).
+
+EXAMPLES:
+
+Some simple quotient rings with the integers:
+
+Python
+>>> from sage.all import *
+>>> R = QuotientRing(ZZ, Integer(7)*ZZ); R
+Quotient of Integer Ring by the ideal (7)
+>>> R.gens()
+(1,)
+>>> Integer(1)*R(Integer(3)); Integer(6)*R(Integer(3)); Integer(7)*R(Integer(3))
+3
+4
+0
+
+Python
+>>> from sage.all import *
+>>> S = QuotientRing(ZZ,ZZ.ideal(Integer(8))); S
+Quotient of Integer Ring by the ideal (8)
+>>> Integer(2)*S(Integer(4))
+0
+
+With polynomial rings (note that the variable name of the quotient ring can be specified as shown below):
+
+Python
+>>> from sage.all import *
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> R = QuotientRing(P, P.ideal(x**Integer(2) + Integer(1)), names=('xx',)); (xx,) = R._first_ngens(1)
+>>> R
+Univariate Quotient Polynomial Ring in xx over Rational Field
+ with modulus x^2 + 1
+>>> R.gens(); R.gen()
+(xx,)
+xx
+>>> for n in range(Integer(4)): xx**n
+1
+xx
+-1
+-xx
+
+Python
+>>> from sage.all import *
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> S = QuotientRing(P, P.ideal(x**Integer(2) - Integer(2)))
+>>> S
+Univariate Quotient Polynomial Ring in xbar over Rational Field
+ with modulus x^2 - 2
+>>> xbar = S.gen(); S.gen()
+xbar
+>>> for n in range(Integer(3)): xbar**n
+1
+xbar
+2
+
+Sage coerces objects into ideals when possible:
+
+Python
+>>> from sage.all import *
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> R = QuotientRing(P, x**Integer(2) + Integer(1)); R
+Univariate Quotient Polynomial Ring in xbar over Rational Field
+ with modulus x^2 + 1
+
+By Noether’s homomorphism theorems, the quotient of a quotient ring of \(R\) is just the quotient of \(R\) by the sum of the ideals. In this example, we end up modding out the ideal \((x)\) from the ring \(\QQ[x,y]\):
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = QuotientRing(R, R.ideal(Integer(1) + y**Integer(2)), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> T = QuotientRing(S, S.ideal(a), names=('c', 'd',)); (c, d,) = T._first_ngens(2)
+>>> T
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x, y^2 + 1)
+>>> R.gens(); S.gens(); T.gens()
+(x, y)
+(a, b)
+(0, d)
+>>> for n in range(Integer(4)): d**n
+1
+d
+-1
+-d
+
+class sage.rings.quotient_ring.QuotientRingIdeal_generic(ring, gens, coerce=True, **kwds)
+Bases: Ideal_generic
+
+Specialized class for quotient-ring ideals.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zmod(Integer(9)).ideal([-Integer(6),Integer(9)])
+Ideal (3, 0) of Ring of integers modulo 9
+
+radical()
+Return the radical of this ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zmod(Integer(16)).ideal(Integer(4)).radical()
+Principal ideal (2) of Ring of integers modulo 16
+
+class sage.rings.quotient_ring.QuotientRingIdeal_principal(ring, gens, coerce=True, **kwds)
+Bases: Ideal_principal, QuotientRingIdeal_generic
+
+Specialized class for principal quotient-ring ideals.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Zmod(Integer(9)).ideal(-Integer(33))
+Principal ideal (3) of Ring of integers modulo 9
+
+class sage.rings.quotient_ring.QuotientRing_generic(R, I, names, category=None)
+Bases: QuotientRing_nc, CommutativeRing
+
+Create a quotient ring of a commutative ring \(R\) by the ideal \(I\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ, names=('x',)); (x,) = R._first_ngens(1)
+>>> I = R.ideal([Integer(4) + Integer(3)*x + x**Integer(2), Integer(1) + x**Integer(2)])
+>>> S = R.quotient_ring(I); S
+Quotient of Univariate Polynomial Ring in x over Integer Ring
+ by the ideal (x^2 + 3*x + 4, x^2 + 1)
+
+class sage.rings.quotient_ring.QuotientRing_nc(R, I, names, category=None)
+Bases: Parent
+
+The quotient ring of \(R\) by a twosided ideal \(I\).
+
+This class is for rings that are not in the category Rings().Commutative().
+
+EXAMPLES:
+
+Here is a quotient of a free algebra by a twosided homogeneous ideal:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAlgebra(QQ, implementation='letterplace', names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3)
+>>> I = F * [x*y + y*z, x**Integer(2) + x*y - y*x - y**Integer(2)]*F
+>>> Q = F.quo(I, names=('a', 'b', 'c',)); (a, b, c,) = Q._first_ngens(3); Q
+Quotient of Free Associative Unital Algebra on 3 generators (x, y, z) over Rational Field
+ by the ideal (x*y + y*z, x*x + x*y - y*x - y*y)
+>>> a*b
+-b*c
+>>> a**Integer(3)
+-b*c*a - b*c*b - b*c*c
+
+A quotient of a quotient is just the quotient of the original top ring by the sum of two ideals:
+
+Python
+>>> from sage.all import *
+>>> J = Q * [a**Integer(3) - b**Integer(3)] * Q
+>>> R = Q.quo(J, names=('i', 'j', 'k',)); (i, j, k,) = R._first_ngens(3); R
+Quotient of
+ Free Associative Unital Algebra on 3 generators (x, y, z) over Rational Field
+ by the ideal (-y*y*z - y*z*x - 2*y*z*z, x*y + y*z, x*x + x*y - y*x - y*y)
+>>> i**Integer(3)
+-j*k*i - j*k*j - j*k*k
+>>> j**Integer(3)
+-j*k*i - j*k*j - j*k*k
+
+For rings that do inherit from CommutativeRing, we provide a subclass QuotientRing_generic, for backwards compatibility.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ,'x', names=('x',)); (x,) = R._first_ngens(1)
+>>> I = R.ideal([Integer(4) + Integer(3)*x + x**Integer(2), Integer(1) + x**Integer(2)])
+>>> S = R.quotient_ring(I); S
+Quotient of Univariate Polynomial Ring in x over Integer Ring
+ by the ideal (x^2 + 3*x + 4, x^2 + 1)
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quo(x**Integer(2) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> a**Integer(2) + b**Integer(2) == Integer(0)
+True
+>>> S(Integer(0)) == a**Integer(2) + b**Integer(2)
+True
+
+Again, a quotient of a quotient is just the quotient of the original top ring by the sum of two ideals.
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quo(Integer(1) + y**Integer(2), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> T = S.quo(a, names=('c', 'd',)); (c, d,) = T._first_ngens(2)
+>>> T
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x, y^2 + 1)
+>>> T.gens()
+(0, d)
+
+Element
+alias of QuotientRingElement
+
+ambient()
+alias of cover_ring().
+
+characteristic()
+Return the characteristic of the quotient ring.
+
+Todo
+
+Not yet implemented!
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = QuotientRing(ZZ,Integer(7)*ZZ)
+>>> Q.characteristic()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+construction()
+Return the functorial construction of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(ZZ,'x', names=('x',)); (x,) = R._first_ngens(1)
+>>> I = R.ideal([Integer(4) + Integer(3)*x + x**Integer(2), Integer(1) + x**Integer(2)])
+>>> R.quotient_ring(I).construction()
+(QuotientFunctor, Univariate Polynomial Ring in x over Integer Ring)
+
+>>> F = FreeAlgebra(QQ, implementation='letterplace', names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3)
+>>> I = F * [x*y + y*z, x**Integer(2) + x*y - y*x - y**Integer(2)] * F
+>>> Q = F.quo(I)
+>>> Q.construction()
+(QuotientFunctor,
+ Free Associative Unital Algebra on 3 generators (x, y, z) over Rational Field)
+
+cover()
+The covering ring homomorphism \(R \to R/I\), equipped with a section.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = ZZ.quo(Integer(3) * ZZ)
+>>> pi = R.cover()
+>>> pi
+Ring morphism:
+  From: Integer Ring
+  To:   Ring of integers modulo 3
+  Defn: Natural quotient map
+>>> pi(Integer(5))
+2
+>>> l = pi.lift()
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> Q = R.quo((x**Integer(2), y**Integer(2)))
+>>> pi = Q.cover()
+>>> pi(x**Integer(3) + y)
+ybar
+>>> l = pi.lift(x + y**Integer(3))
+>>> l
+x
+>>> l = pi.lift(); l
+Set-theoretic ring morphism:
+  From: Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+        by the ideal (x^2, y^2)
+  To:   Multivariate Polynomial Ring in x, y over Rational Field
+  Defn: Choice of lifting map
+>>> l(x + y**Integer(3))
+x
+
+cover_ring()
+Return the cover ring of the quotient ring: that is, the original ring \(R\) from which we modded out an ideal, \(I\).
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> Q = QuotientRing(ZZ, Integer(7) * ZZ)
+>>> Q.cover_ring()
+Integer Ring
+
+Python
+>>> from sage.all import *
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> Q = QuotientRing(P, x**Integer(2) + Integer(1))
+>>> Q.cover_ring()
+Univariate Polynomial Ring in x over Rational Field
+
+defining_ideal()
+Return the ideal generating this quotient ring.
+
+EXAMPLES:
+
+In the integers:
+
+Python
+>>> from sage.all import *
+>>> Q = QuotientRing(ZZ,Integer(7)*ZZ)
+>>> Q.defining_ideal()
+Principal ideal (7) of Integer Ring
+
+An example involving a quotient of a quotient. By Noether’s homomorphism theorems, this is actually a quotient by a sum of two ideals:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = QuotientRing(R, R.ideal(Integer(1) + y**Integer(2)), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> T = QuotientRing(S, S.ideal(a), names=('c', 'd',)); (c, d,) = T._first_ngens(2)
+>>> S.defining_ideal()
+Ideal (y^2 + 1) of Multivariate Polynomial Ring in x, y over Rational Field
+>>> T.defining_ideal()
+Ideal (x, y^2 + 1) of Multivariate Polynomial Ring in x, y over Rational Field
+
+gen(i=0)
+Return the \(i\)-th generator for this quotient ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QuotientRing(ZZ, Integer(7)*ZZ)
+>>> R.gen(Integer(0))
+1
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ,Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = QuotientRing(R, R.ideal(Integer(1) + y**Integer(2)), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> T = QuotientRing(S, S.ideal(a), names=('c', 'd',)); (c, d,) = T._first_ngens(2)
+>>> T
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x, y^2 + 1)
+>>> R.gen(Integer(0)); R.gen(Integer(1))
+x
+y
+>>> S.gen(Integer(0)); S.gen(Integer(1))
+a
+b
+>>> T.gen(Integer(0)); T.gen(Integer(1))
+0
+d
+
+gens()
+Return a tuple containing generators of self.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient_ring(x**Integer(2) + y**Integer(2))
+>>> S.gens()
+(xbar, ybar)
+
+ideal(*gens, **kwds)
+Return the ideal of self with the given generators.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient_ring(x**Integer(2) + y**Integer(2))
+>>> S.ideal()
+Ideal (0) of Quotient of Multivariate Polynomial Ring in x, y
+ over Rational Field by the ideal (x^2 + y^2)
+>>> S.ideal(x + y + Integer(1))
+Ideal (xbar + ybar + 1) of Quotient of Multivariate Polynomial Ring in x, y
+ over Rational Field by the ideal (x^2 + y^2)
+
+is_commutative()
+Tell whether this quotient ring is commutative.
+
+Note
+
+This is certainly the case if the cover ring is commutative. Otherwise, if this ring has a finite number of generators, it is tested whether they commute. If the number of generators is infinite, a NotImplementedError is raised.
+
+AUTHOR:
+
+-
+Simon King (2011-03-23): See Issue #7797.
+
+EXAMPLES:
+
+Any quotient of a commutative ring is commutative:
+
+Python
+>>> from sage.all import *
+>>> P = QQ['a, b, c']; (a, b, c,) = P._first_ngens(3)
+>>> P.quo(P.random_element()).is_commutative()
+True
+
+The non-commutative case is more interesting:
+
+Python
+>>> from sage.all import *
+>>> F = FreeAlgebra(QQ, implementation='letterplace', names=('x', 'y', 'z',)); (x, y, z,) = F._first_ngens(3)
+>>> I = F * [x*y + y*z, x**Integer(2) + x*y - y*x - y**Integer(2)] * F
+>>> Q = F.quo(I)
+>>> Q.is_commutative()
+False
+>>> Q.gen(1)*Q.gen(2) == Q.gen(2)*Q.gen(1)
+False
+
+In the next example, the generators apparently commute:
+
+Python
+>>> from sage.all import *
+>>> J = F * [x*y - y*x, x*z - z*x, y*z - z*y, x**Integer(3) - y**Integer(3)] * F
+>>> R = F.quo(J)
+>>> R.is_commutative()
+True
+
+is_field(proof=True)
+Return True if the quotient ring is a field. Checks to see if the defining ideal is maximal.
+
+is_integral_domain(proof=True)
+With proof equal to True (the default), this function may raise a NotImplementedError.
+
+When proof is False, if True is returned, then self is definitely an integral domain. If the function returns False, then either self is not an integral domain or it was unable to determine whether or not self is an integral domain.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> R.quo(x**Integer(2) - y).is_integral_domain()
+True
+>>> R.quo(x**Integer(2) - y**Integer(2)).is_integral_domain()
+False
+>>> R.quo(x**Integer(2) - y**Integer(2)).is_integral_domain(proof=False)
+False
+>>> R = ZZ['a, b, c']; (a, b, c,) = R._first_ngens(3)
+>>> Q = R.quotient_ring([a, b])
+>>> Q.is_integral_domain()
+Traceback (most recent call last):
+...
+NotImplementedError
+>>> Q.is_integral_domain(proof=False)
+False
+
+is_noetherian()
+Return True if this ring is Noetherian.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QuotientRing(ZZ, Integer(102) * ZZ)
+>>> R.is_noetherian()
+True
+
+>>> P = QQ['x']; (x,) = P._first_ngens(1)
+>>> R = QuotientRing(P, x**Integer(2) + Integer(1))
+>>> R.is_noetherian()
+True
+
+If the cover ring of self is not Noetherian, we currently have no way of testing whether self is Noetherian, so we raise an error:
+
+Python
+>>> from sage.all import *
+>>> R = InfinitePolynomialRing(QQ, names=('x',)); (x,) = R._first_ngens(1)
+>>> R.is_noetherian()
+False
+>>> I = R.ideal([x[Integer(1)]**Integer(2), x[Integer(2)]])
+>>> S = R.quotient(I)
+>>> S.is_noetherian()
+Traceback (most recent call last):
+...
+NotImplementedError
+
+lift(x=None)
+Return the lifting map to the cover, or the image of an element under the lifting map.
+
+Note
+
+The category framework imposes that Q.lift(x) returns the image of an element \(x\) under the lifting map. For backwards compatibility, we let Q.lift() return the lifting map.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient(x**Integer(2) + y**Integer(2))
+>>> S.lift()
+Set-theoretic ring morphism:
+  From: Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+        by the ideal (x^2 + y^2)
+  To:   Multivariate Polynomial Ring in x, y over Rational Field
+  Defn: Choice of lifting map
+>>> S.lift(S.gen(0)) == x
+True
+
+lifting_map()
+Return the lifting map to the cover.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient(x**Integer(2) + y**Integer(2))
+>>> pi = S.cover(); pi
+Ring morphism:
+  From: Multivariate Polynomial Ring in x, y over Rational Field
+  To:   Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+        by the ideal (x^2 + y^2)
+  Defn: Natural quotient map
+>>> L = S.lifting_map(); L
+Set-theoretic ring morphism:
+  From: Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+        by the ideal (x^2 + y^2)
+  To:   Multivariate Polynomial Ring in x, y over Rational Field
+  Defn: Choice of lifting map
+>>> L(S.gen(0))
+x
+>>> L(S.gen(1))
+y
+
+Note that some reduction may be applied so that the lift of a reduction need not equal the original element:
+
+Python
+>>> from sage.all import *
+>>> z = pi(x**Integer(3) + Integer(2)*y**Integer(2)); z
+-xbar*ybar^2 + 2*ybar^2
+>>> L(z)
+-x*y^2 + 2*y^2
+>>> L(z) == x**Integer(3) + Integer(2)*y**Integer(2)
+False
+
+Test that there also is a lift for rings that are no instances of Ring (see Issue #11068):
+
+Python
+>>> from sage.all import *
+>>> MS = MatrixSpace(GF(Integer(5)), Integer(2), Integer(2))
+>>> I = MS * [MS.gen(0)*MS.gen(1), MS.gen(2) + MS.gen(3)] * MS
+>>> Q = MS.quo(I)
+>>> Q.lift()
+Set-theoretic ring morphism:
+  From: Quotient of Full MatrixSpace of 2 by 2 dense matrices
+        over Finite Field of size 5 by the ideal
+(
+  [0 1]
+  [0 0],
+<BLANKLINE>
+  [0 0]
+  [1 1]
+)
+<BLANKLINE>
+  To:   Full MatrixSpace of 2 by 2 dense matrices over Finite Field of size 5
+  Defn: Choice of lifting map
+
+ngens()
+Return the number of generators for this quotient ring.
+
+Todo
+
+Note that ngens counts 0 as a generator. Does this make sense? That is, since 0 only generates itself and the fact that this is true for all rings, is there a way to “knock it off” of the generators list if a generator of some original ring is modded out?
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QuotientRing(ZZ, Integer(7)*ZZ)
+>>> R.gens(); R.ngens()
+(1,)
+1
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ,Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = QuotientRing(R, R.ideal(Integer(1) + y**Integer(2)), names=('a', 'b',)); (a, b,) = S._first_ngens(2)
+>>> T = QuotientRing(S, S.ideal(a), names=('c', 'd',)); (c, d,) = T._first_ngens(2)
+>>> T
+Quotient of Multivariate Polynomial Ring in x, y over Rational Field
+ by the ideal (x, y^2 + 1)
+>>> R.gens(); S.gens(); T.gens()
+(x, y)
+(a, b)
+(0, d)
+>>> R.ngens(); S.ngens(); T.ngens()
+2
+2
+2
+
+random_element()
+Return a random element of this quotient ring obtained by sampling a random element of the cover ring and reducing it modulo the defining ideal.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = QQ['x, y']; (x, y,) = R._first_ngens(2)
+>>> S = R.quotient([x**Integer(3), y**Integer(2)])
+>>> S.random_element()  # random
+-8/5*xbar^2 + 3/2*xbar*ybar + 2*xbar - 4/23
+
+retract(x)
+The image of an element of the cover ring under the quotient map.
+
+INPUT:
+
+-
+x – an element of the cover ring
+
+OUTPUT: the image of the given element in self
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> R = PolynomialRing(QQ, Integer(2), names=('x', 'y',)); (x, y,) = R._first_ngens(2)
+>>> S = R.quotient(x**Integer(2) + y**Integer(2))
+>>> S.retract((x+y)**Integer(2))
+2*xbar*ybar
+
+term_order()
+Return the term order of this ring.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = PolynomialRing(QQ, names=('a', 'b', 'c',)); (a, b, c,) = P._first_ngens(3)
+>>> I = Ideal([a**Integer(2) - a, b**Integer(2) - b, c**Integer(2) - c])
+>>> Q = P.quotient(I)
+>>> Q.term_order()
+Degree reverse lexicographic term order

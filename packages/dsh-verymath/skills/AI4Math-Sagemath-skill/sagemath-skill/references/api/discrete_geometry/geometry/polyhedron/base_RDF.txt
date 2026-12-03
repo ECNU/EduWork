@@ -1,0 +1,6 @@
+Base class for polyhedra over RDF
+
+class sage.geometry.polyhedron.base_RDF.Polyhedron_RDF(parent, Vrep, Hrep, Vrep_minimal=None, Hrep_minimal=None, pref_rep=None, mutable=False, **kwds)
+Bases: Polyhedron_base
+
+Base class for polyhedra over RDF.

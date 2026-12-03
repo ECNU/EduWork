@@ -1,0 +1,66 @@
+Linear-order species
+
+class sage.combinat.species.linear_order_species.LinearOrderSpecies(min=None, max=None, weight=None)
+Bases: GenericCombinatorialSpecies, UniqueRepresentation
+
+Return the species of linear orders.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> L = species.LinearOrderSpecies()
+>>> L.generating_series()[Integer(0):Integer(5)]
+[1, 1, 1, 1, 1]
+
+>>> L = species.LinearOrderSpecies()
+>>> L._check()
+True
+>>> L == loads(dumps(L))
+True
+
+class sage.combinat.species.linear_order_species.LinearOrderSpeciesStructure(parent, labels, list)
+Bases: GenericSpeciesStructure
+
+automorphism_group()
+Return the group of permutations whose action on this structure leave it fixed. For the species of linear orders, there is no non-trivial automorphism.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = species.LinearOrderSpecies()
+>>> a = F.structures(["a", "b", "c"])[Integer(0)]; a
+['a', 'b', 'c']
+>>> a.automorphism_group()                                                # needs sage.groups
+Symmetric group of order 1! as a permutation group
+
+canonical_label()
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> P = species.LinearOrderSpecies()
+doctest:warning...
+DeprecationWarning: combinat.species is superseded by LazyCombinatorialSpecies
+See https://github.com/sagemath/sage/issues/38544 for details.
+>>> s = P.structures(["a", "b", "c"]).random_element()
+>>> s.canonical_label()
+['a', 'b', 'c']
+
+transport(perm)
+Return the transport of this structure along the permutation perm.
+
+EXAMPLES:
+
+Python
+>>> from sage.all import *
+>>> F = species.LinearOrderSpecies()
+>>> a = F.structures(["a", "b", "c"])[Integer(0)]; a
+['a', 'b', 'c']
+>>> p = PermutationGroupElement((Integer(1),Integer(2)))                                    # needs sage.groups
+>>> a.transport(p)                                                        # needs sage.groups
+['b', 'a', 'c']
+
+sage.combinat.species.linear_order_species.LinearOrderSpecies_class
+alias of LinearOrderSpecies

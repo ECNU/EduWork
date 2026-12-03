@@ -2,23 +2,49 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
 
+function paxAttributes(payload) {
+  const attrs = new Map()
+  for (let pos = 0; pos < payload.length;) {
+    const space = payload.indexOf(32, pos)
+    if (space <= pos) break
+    const len = Number.parseInt(payload.subarray(pos, space).toString('utf8'), 10)
+    if (!Number.isSafeInteger(len) || len <= space - pos + 1 || pos + len > payload.length) break
+    const record = payload.subarray(space + 1, pos + len - 1).toString('utf8')
+    const eq = record.indexOf('=')
+    if (eq > 0) attrs.set(record.slice(0, eq), record.slice(eq + 1))
+    pos += len
+  }
+  return attrs
+}
+
 export function archiveFiles(bytes) {
   const tar = gunzipSync(bytes, { maxOutputLength: 256 * 1024 * 1024 }), files = new Map()
   const string = buffer => buffer.toString('utf8').replace(/\0.*$/s, '')
+  let longPath = ''
   for (let offset = 0; offset + 512 <= tar.length;) {
     const header = tar.subarray(offset, offset + 512)
     if (header.every(byte => byte === 0)) break
     const prefix = string(header.subarray(345, 500))
-    const name = (prefix ? prefix + '/' : '') + string(header.subarray(0, 100))
     const size = parseInt(string(header.subarray(124, 136)).trim() || '0', 8)
     assert.ok(Number.isSafeInteger(size) && size >= 0 && offset + 512 + size <= tar.length, 'Invalid tar entry')
     const type = header[156]
-    // npm produces ordinary files plus optional PAX metadata; never follow archive links.
-    if (type === 0 || type === 48) {
+    const payload = tar.subarray(offset + 512, offset + 512 + size)
+    // npm produces ordinary files plus optional PAX / GNU LongLink metadata; never follow archive links.
+    if (type === 120) {
+      const pax = paxAttributes(payload)
+      if (pax.has('path')) longPath = pax.get('path')
+    } else if (type === 76) {
+      longPath = string(payload)
+    } else if (type === 0 || type === 48) {
+      const name = longPath || ((prefix ? prefix + '/' : '') + string(header.subarray(0, 100)))
+      longPath = ''
       assert.ok(name.startsWith('package/') && !name.split('/').includes('..'), `Unsafe archive path: ${name}`)
       assert.ok(!files.has(name.slice(8)), `Duplicate archive file: ${name}`)
-      files.set(name.slice(8), tar.subarray(offset + 512, offset + 512 + size))
-    } else assert.ok([53, 120, 103].includes(type), `Unsupported tar entry type: ${type}`)
+      files.set(name.slice(8), payload)
+    } else {
+      if (type !== 103) longPath = ''
+      assert.ok([53, 103].includes(type), `Unsupported tar entry type: ${type}`)
+    }
     offset += 512 + Math.ceil(size / 512) * 512
   }
   return files
@@ -26,12 +52,35 @@ export function archiveFiles(bytes) {
 
 export function inspectArchive(bytes, selected, expectedVersion) {
   const files = archiveFiles(bytes)
+  const verifiedUpstream = new Set()
   assert.ok(files.has('package.json'), 'Missing packed manifest')
   const manifest = JSON.parse(files.get('package.json'))
   assert.equal(manifest.name, selected.name)
   assert.equal(manifest.version, expectedVersion)
   assert.equal(manifest.repository.url, 'git+https://github.com/ECNU/EduWork.git')
   assert.equal(manifest.repository.directory, selected.directory)
+  if (selected.id === 'dsh-verymath') {
+    assert.ok(!manifest.private, 'VeryMath plugin archive must be publishable')
+    assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml', 'Missing VeryMath plugin bundle registration')
+    for (const file of ['UPSTREAM.json', 'SKILLS.json', 'LICENSING.md', 'NOTICE.md', 'LICENSE', 'LICENSE-MIT', 'README.md', 'README_EN.md', 'cordis.patch.yml', 'lib/index.js', 'lib/client.js']) {
+      assert.ok(files.has(file), `Missing VeryMath inventory, runtime or license ${file}`)
+    }
+    assert.match(files.get('LICENSE').toString('utf8'), /木兰宽松许可证/)
+    assert.match(files.get('LICENSE-MIT').toString('utf8'), /MIT License/)
+    const upstream = JSON.parse(files.get('UPSTREAM.json'))
+    const overrides = new Map(upstream.patches.map(patch => [patch.path, patch.sha256]))
+    for (const source of upstream.sources) {
+      assert.match(source.commit, /^[0-9a-f]{40}$/)
+      for (const entry of source.files) {
+        const path = `${source.repository.split('/')[1]}/${entry.path}`
+        const name = `skills/${path}`, content = files.get(name)
+        assert.ok(content, `Missing official VeryMath resource ${name}`)
+        assert.equal(createHash('sha256').update(content).digest('hex'), overrides.get(path) ?? entry.sha256, `Official resource changed: ${name}`)
+        if (!overrides.has(path)) assert.equal(content.length, entry.size, name)
+        verifiedUpstream.add(name)
+      }
+    }
+  }
   if (manifest.license === 'MulanPSL-2.0 AND MIT') {
     // The migration is prospective: retain the historical grant and scope in
     // every standalone archive, not only in the repository's documentation.
@@ -132,11 +181,15 @@ export function inspectArchive(bytes, selected, expectedVersion) {
     }
   }
   for (const [file, content] of files) {
-    assert.ok(!/(^|\/)(node_modules|\.git|\.local|dist|test|tests)(\/|$)|\.(tgz|log|map)$/.test(file), `Unexpected packed file ${file}`)
+    // Official skills include their own tests/templates. Only exact inventoried
+    // bytes qualify, never arbitrary files under a broad vendor prefix.
+    if (!verifiedUpstream.has(file)) {
+      assert.ok(!/(^|\/)(node_modules|\.git|\.local|dist|test|tests|__pycache__)(\/|$)|\.(tgz|log|map|pyc)$/.test(file), `Unexpected packed file ${file}`)
+    }
     if (!/\.(js|mjs|ts|json|md|yml|yaml|py|ps1|txt)$/.test(file)) continue
     const text = content.toString('utf8')
     assert.ok(!/(?:ghp_|github_pat_|npm_)[A-Za-z0-9_]{30,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----/.test(text), `Credential-shaped content in ${file}`)
-    assert.ok(!/[A-Z]:[\\/]+(?:Users[\\/]+|ECNUDev)|\/Users\/[^/\s]+\//i.test(text), `Machine path in ${file}`)
+    if (!verifiedUpstream.has(file)) assert.ok(!/[A-Z]:[\\/]+(?:Users[\\/]+|ECNUDev)|\/Users\/[^/\s]+\//i.test(text), `Machine path in ${file}`)
   }
   return { manifest, files: [...files.keys()] }
 }
