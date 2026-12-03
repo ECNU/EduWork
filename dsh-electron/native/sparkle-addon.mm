@@ -162,7 +162,6 @@ static napi_value setFeed(napi_env env, napi_callback_info info) {
   napi_get_value_string_utf8(env, args[0], feed.data(), feed.size(), &length);
   currentFeed = [NSString stringWithUTF8String:feed.c_str()];
   updateState = @"idle"; latestVersion = @""; lastError = @""; releaseNotesURL = @"";
-  [updater resetUpdateCycle];
   napi_value result;
   napi_get_undefined(env, &result);
   return result;
