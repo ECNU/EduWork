@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-02T17:27:53.609Z",
-  "fileSetSHA256": "ed74b89902756577e6cc6569a5f571a9e7a71cabb53e6c252b59c6579652e70e",
+  "createdAt": "2026-12-03T16:03:05.285Z",
+  "fileSetSHA256": "82943ff6215c2cdb74d8cdd891c866993a93c55eca2b43468a3a367ac361829c",
   "files": [
     {
       "path": ".gitattributes",
@@ -997,7 +997,7 @@
     },
     {
       "path": "dsh-electron/native/sparkle-addon.mm",
-      "sha256": "97c6683f69d28a543af3950dda4212a11c807addadccfd43625b3426e065cccd"
+      "sha256": "b92d598e7c44b2efa0e2bf836d56dc5cb4dbe7d8f56223597031864bc6d27a8a"
     },
     {
       "path": "dsh-electron/README_EN.md",
@@ -1561,7 +1561,7 @@
     },
     {
       "path": "dsh-electron/tests/sparkle-macos-smoke.mjs",
-      "sha256": "1c30da3b92eda186a377a9de36fb0f7e35144934638e064ed9904c897ddc5a97"
+      "sha256": "0f7766217645fe095a034fccc1894aa80d18a958ac1a9ba752af898408a0a43c"
     },
     {
       "path": "dsh-electron/tests/sparkle-quit-retry.electron.mjs",
