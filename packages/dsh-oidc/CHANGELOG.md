@@ -1,5 +1,10 @@
 # 变更日志
 
+## 0.3.6 — Unreleased
+
+- 支持用浏览器登录 TokenHub：机构配置了 `auth.clientId` 且未开启 `experimentalOidcLlm` 时，按原生应用的标准 OAuth 流程登录（RFC 8252、PKCE、RFC 8414 元数据），模型请求使用一小时有效的访问令牌，退出登录时吊销刷新令牌（RFC 7009）。服务端须包含原生客户端浏览器登录（astaxie/TokenHub#451），配置见 [TokenHub 接入指南](docs/gateway-auth/tokenhub-setup.md)。
+- 模型列表把每个模型都标为 `"type": "model"`（Anthropic 格式）时，视为没有声明用途，按机构配置的模型类型处理，TokenHub 的对话模型因此可以在对话中使用。
+
 ## 0.3.4 — Unreleased
 
 - 兼容 DSH 0.2.2-rc.2；将已验证的 0.2.2 预发布 API 系列纳入有界兼容范围，保留原有受支持的宿主。

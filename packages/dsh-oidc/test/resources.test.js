@@ -53,6 +53,12 @@ test('server purposes supersede local metadata; invalid or future types cannot f
   assert.equal(registered(value).example.models[0].id, 'chat')
 })
 
+test('the Anthropic object marker "type": "model" declares no purpose, so local metadata applies', () => {
+  const value = discovered(profile({ models: [{ id: 'chat', type: 'llm' }] }), { data: [{ id: 'chat', object: 'model', type: 'model' }, { id: 'other', type: 'model' }] })
+  assert.deepEqual(value.provider.models.map(model => model.type), ['llm', 'unknown'])
+  assert.deepEqual(registered(value).example.models.map(model => model.id), ['chat'])
+})
+
 test('untyped names and input modalities never imply LLM purpose', () => {
   const value = discovered(profile({ models: [{ id: 'image-chat', input: ['text', 'image'] }] }), {
     data: [{ id: 'text-chat' }, { id: 'image-chat' }, { id: 'llm', object: 'model' }],

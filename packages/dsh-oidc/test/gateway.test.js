@@ -57,7 +57,7 @@ test('gateway profile is opt-in, rejects mixed OIDC/key binding and unsafe endpo
   assert.equal(profile.oidc, undefined)
   assert.equal(profile.keyBinding, undefined)
   assert.deepEqual(enterpriseProviderConfig(new Map([[profile.id, profile]])).providers, {})
-  for (const update of [{ oidc: {} }, { keyBinding: {} }, { auth: { discoveryUrl: 'http://untrusted.example.org/discovery' } }, { auth: { ...raw.auth, clientId: 'fixed-client' } }, { provider: { baseURL: 'https://other.example.org/v1' } }]) assert.throws(() => normalizeEnterpriseProfile({ ...raw, ...update }))
+  for (const update of [{ oidc: {} }, { keyBinding: {} }, { auth: { discoveryUrl: 'http://untrusted.example.org/discovery' } }, { provider: { baseURL: 'https://other.example.org/v1' } }]) assert.throws(() => normalizeEnterpriseProfile({ ...raw, ...update }))
   assert.equal(normalizeEnterpriseProfile({ ...raw, allowInsecureDevelopment: true, auth: { discoveryUrl: 'http://127.0.0.1:14000/discovery' } }).auth.discoveryUrl, 'http://127.0.0.1:14000/discovery')
 })
 

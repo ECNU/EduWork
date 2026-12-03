@@ -5,6 +5,7 @@ import { emptyResources, normalizeResourceModels } from './resources.js'
 import { gatewayJSON, liteLLMToken, protocolError, readGatewayJSON, registerLiteLLM, revokeLiteLLM, tokenRequest } from './litellm-protocol.js'
 import { detectGatewayProtocol } from './gateway-protocol.js'
 import { oidcLlmIdentity, oidcLlmToken } from './oidc-llm-protocol.js'
+import { OAUTH_NATIVE, oauthNativeToken } from './oauth-native-protocol.js'
 import { bufferResourceResponse, validateResourceRead } from './model-resource-transport.js'
 import { accessTokenNeedsRefresh } from './token-lifetime.js'
 import { serviceReadAllowed } from './service-authorization.js'
@@ -114,7 +115,8 @@ function withGatewayAuth(Base) {
       const state = randomBytes(32).toString('base64url'), verifier = randomBytes(48).toString('base64url')
       const flow = { profileID: profile.id, verifier, clientId, redirectURI, createdAt: this.now(), epoch }
       const target = new URL(descriptor.authorizationEndpoint)
-      for (const [key, value] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectURI, state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', resource: descriptor.resource })) target.searchParams.set(key, value)
+      for (const [key, value] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectURI, state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' })) target.searchParams.set(key, value)
+      if (descriptor.resource) target.searchParams.set('resource', descriptor.resource)
       if (descriptor.scopes) target.searchParams.set('scope', descriptor.scopes.join(' '))
       if (descriptor.identityMode === 'oidc') {
         flow.nonce = randomBytes(32).toString('base64url')
@@ -135,11 +137,11 @@ function withGatewayAuth(Base) {
       if (query(requested, 'error')) throw protocolError('oidc_authorization_rejected', 'Gateway authorization was declined')
       const code = query(requested, 'code', true)
       const raw = await tokenRequest(this.fetch, descriptor, { grant_type: 'authorization_code', client_id: flow.clientId, code, redirect_uri: flow.redirectURI, code_verifier: flow.verifier })
-      const draft = descriptor.protocol === 'oidc-llm-draft-0.1'
+      const draft = descriptor.protocol === 'oidc-llm-draft-0.1', native = descriptor.protocol === OAUTH_NATIVE
       let token
-      try { token = draft ? oidcLlmToken(raw, descriptor, this.now) : liteLLMToken(raw, this.now) }
+      try { token = draft ? oidcLlmToken(raw, descriptor, this.now) : native ? oauthNativeToken(raw, this.now) : liteLLMToken(raw, this.now) }
       catch (cause) {
-        if (draft && typeof raw.refresh_token === 'string' && raw.refresh_token.length > 0 && raw.refresh_token.length <= 65536) await this.revokeGateway(profile, descriptor, { clientId: flow.clientId, refreshToken: raw.refresh_token })
+        if ((draft || native) && typeof raw.refresh_token === 'string' && raw.refresh_token.length > 0 && raw.refresh_token.length <= 65536) await this.revokeGateway(profile, descriptor, { clientId: flow.clientId, refreshToken: raw.refresh_token })
         throw cause
       }
       const session = { ...token, issuer: descriptor.issuer, protocol: descriptor.protocol, clientId: flow.clientId, binding: fingerprint(profile, descriptor), contextID: randomUUID(), capabilities: [] }
@@ -148,7 +150,7 @@ function withGatewayAuth(Base) {
         session.oidcNonce = flow.nonce
         try { await this.gatewayIdentity(profile, descriptor, raw, session) }
         catch (cause) { await this.revokeGateway(profile, descriptor, session); throw cause }
-      } else {
+      } else if (!native) {
         // Only project a display name; budgets, keys and team records never enter RPC.
         try {
           const info = await gatewayJSON(this.fetch, descriptor.userInfoEndpoint, { headers: { authorization: `Bearer ${session.accessToken}`, accept: 'application/json' } })
@@ -193,7 +195,7 @@ function withGatewayAuth(Base) {
       try { session = JSON.parse(record.value) } catch { return undefined }
       const descriptor = await this.discover(profile)
       if (epoch !== this.accountEpoch(profile)) return undefined
-      if (session?.protocol !== descriptor.protocol || session.binding !== fingerprint(profile, descriptor) || typeof session.contextID !== 'string' || !session.contextID || typeof session.accessToken !== 'string' || !session.accessToken || typeof session.refreshToken !== 'string' || !session.refreshToken || typeof session.clientId !== 'string' || !session.clientId || !Number.isFinite(session.expiresAt) || typeof session.identity?.sub !== 'string' || !session.identity.sub || !(session.teamID === null || typeof session.teamID === 'string')) return undefined
+      if (session?.protocol !== descriptor.protocol || session.binding !== fingerprint(profile, descriptor) || typeof session.contextID !== 'string' || !session.contextID || typeof session.accessToken !== 'string' || !session.accessToken || typeof session.refreshToken !== 'string' || !session.refreshToken || typeof session.clientId !== 'string' || !session.clientId || !Number.isFinite(session.expiresAt) || descriptor.protocol !== OAUTH_NATIVE && (typeof session.identity?.sub !== 'string' || !session.identity.sub) || !(session.teamID === null || typeof session.teamID === 'string')) return undefined
       if (descriptor.protocol === 'oidc-llm-draft-0.1' && (session.clientId !== descriptor.clientId || session.identityMode !== descriptor.identityMode
         || !Array.isArray(session.scopes) || descriptor.scopes.some(scope => !session.scopes.includes(scope))
         || session.scopes.some(scope => !descriptor.scopes.includes(scope))
@@ -240,8 +242,8 @@ function withGatewayAuth(Base) {
         if (descriptor.protocol === 'oidc-llm-draft-0.1') {
           next = { ...saved, ...oidcLlmToken(raw, descriptor, this.now, saved) }
           await this.gatewayIdentity(profile, descriptor, raw, next, saved)
-        } else next = { ...saved, ...liteLLMToken(raw, this.now) }
-        if (next.identity.sub !== saved.identity.sub || next.teamID !== saved.teamID) throw protocolError('gateway_identity_changed', 'Gateway authorization identity changed during refresh')
+        } else next = { ...saved, ...(descriptor.protocol === OAUTH_NATIVE ? oauthNativeToken(raw, this.now) : liteLLMToken(raw, this.now)) }
+        if (next.identity?.sub !== saved.identity?.sub || next.teamID !== saved.teamID) throw protocolError('gateway_identity_changed', 'Gateway authorization identity changed during refresh')
         next.identity = saved.identity
         await this.writeCredentials(profile, epoch, async () => {
           // Serialize persistence of the entire rotated pair. Never overwrite a new login.
@@ -251,9 +253,9 @@ function withGatewayAuth(Base) {
         return next
       } catch (cause) {
         if (next) await this.revokeGateway(profile, descriptor, next)
-        else if (descriptor.protocol === 'oidc-llm-draft-0.1' && typeof received?.refresh_token === 'string') await this.revokeGateway(profile, descriptor, { ...saved, refreshToken: received.refresh_token })
+        else if (descriptor.protocol !== 'litellm-native-v1' && typeof received?.refresh_token === 'string') await this.revokeGateway(profile, descriptor, { ...saved, refreshToken: received.refresh_token })
         if (cause.oauthError === 'invalid_grant' || cause.oauthError === 'invalid_client' || cause.code === 'gateway_identity_changed'
-          || descriptor.protocol === 'oidc-llm-draft-0.1' && received) {
+          || descriptor.protocol !== 'litellm-native-v1' && received) {
           await this.writeCredentials(profile, epoch, async () => {
             await this.gatewayCurrent(profile, saved, epoch)
             await this.ctx.credentials.unset(sessionRef(profile))
@@ -432,7 +434,7 @@ function withGatewayAuth(Base) {
 
     async revokeGateway(profile, descriptor, session) {
       try {
-        if (descriptor.protocol !== 'oidc-llm-draft-0.1') await revokeLiteLLM(this.fetch, descriptor, session)
+        if (descriptor.protocol === 'litellm-native-v1') await revokeLiteLLM(this.fetch, descriptor, session)
         else {
           const response = await this.fetch(descriptor.revocationEndpoint, {
             method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },

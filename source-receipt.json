@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-02T17:27:53.609Z",
-  "fileSetSHA256": "ed74b89902756577e6cc6569a5f571a9e7a71cabb53e6c252b59c6579652e70e",
+  "createdAt": "2026-12-04T06:01:16.985Z",
+  "fileSetSHA256": "dc6b014c8c03c2190b08de2dcac8ed14324280ac1f292ba92327a37957eda7ba",
   "files": [
     {
       "path": ".gitattributes",
@@ -6749,11 +6749,11 @@
     },
     {
       "path": "packages/dsh-oidc/CHANGELOG.en.md",
-      "sha256": "1c6d72d8c9f5c9177066c9e956da5837271a555404d8a01ba082babc82c36c44"
+      "sha256": "d6debb6b24321ebf02a23ddbd071ae7cf994e37c824f595c850721aa2b35d5ba"
     },
     {
       "path": "packages/dsh-oidc/CHANGELOG.md",
-      "sha256": "aa038c241a0aaee149a411857a7a441efc1d38cb2c70c693aa13c0a0458f735f"
+      "sha256": "d6b7293b7e2cc877eb2f541b7533a5b3aa293a6fa161de13041e180567bdb1ee"
     },
     {
       "path": "packages/dsh-oidc/CODE_OF_CONDUCT.en.md",
@@ -6857,11 +6857,11 @@
     },
     {
       "path": "packages/dsh-oidc/docs/enterprise-profile.en.md",
-      "sha256": "7514c200f23d52c112a99ddd29a64612a9079c016b5ca8bf6674fadf4886cef3"
+      "sha256": "6837a196d50a429a239c27d5bb61ab633dd56ca341ec13bd41512e509d1335a4"
     },
     {
       "path": "packages/dsh-oidc/docs/enterprise-profile.md",
-      "sha256": "781ebc232d8405fcdb2ec28dffc12cf979647c0f71151a6acef585645f7e3236"
+      "sha256": "6d1b3992868e029119a096fa2ee18df9dbfaaf0ce6c7f7bbe1c24c8b61fd41b6"
     },
     {
       "path": "packages/dsh-oidc/docs/gateway-auth/experimental-oidc-llm.en.md",
@@ -6889,11 +6889,19 @@
     },
     {
       "path": "packages/dsh-oidc/docs/gateway-auth/README_EN.md",
-      "sha256": "cf38134d8bb44cf7d245e020bad389270f3bb5ad281c239a0394518731f686fb"
+      "sha256": "a1c56b01bbd0b0d0c9d414a2d052cd49c5a3e3f2a130399a34abe1835c5e26a3"
     },
     {
       "path": "packages/dsh-oidc/docs/gateway-auth/README.md",
-      "sha256": "b0641b3d8c2e9a72d8f0cf1baf895bf33ccb82669549b88e63f4da938a05b622"
+      "sha256": "d4361f5a2d973a99b3f098564f7b02b92a0b4cfd6e2b4966e0902571d69dc158"
+    },
+    {
+      "path": "packages/dsh-oidc/docs/gateway-auth/tokenhub-setup.en.md",
+      "sha256": "bddb10add364714c361a0578c1013ec92ccdb15a0287b743b3f28f01e3bfdbd6"
+    },
+    {
+      "path": "packages/dsh-oidc/docs/gateway-auth/tokenhub-setup.md",
+      "sha256": "530799b6d3c817c59f6ef1e05db9f1dcf4d725ab9be95097e814a3a2909cbf75"
     },
     {
       "path": "packages/dsh-oidc/docs/getting-started.en.md",
@@ -6992,6 +7000,10 @@
       "sha256": "63810de34ed33d6b96068791eac5b69df3aeb94ced5063b1946dd202b1135e09"
     },
     {
+      "path": "packages/dsh-oidc/examples/tokenhub.enterprise-profile.example.json",
+      "sha256": "f15101e746788bf3ed5170b271ca7307f562627f2c423c5c22298cbaca7266fe"
+    },
+    {
       "path": "packages/dsh-oidc/GOVERNANCE.en.md",
       "sha256": "e4057a43d2393b01b7ee9a10a300db393a418cb0818727fa1f317a2ebab430cd"
     },
@@ -7041,15 +7053,15 @@
     },
     {
       "path": "packages/dsh-oidc/README_EN.md",
-      "sha256": "27b9bea65652da4941976b8b8faaf5adf61c48d59ff1acf6a33fd009b8e369db"
+      "sha256": "1b4d3497bd7ba7174016e09271ef628005b4f847d0e9b772f5922685b3a0ce47"
     },
     {
       "path": "packages/dsh-oidc/README.md",
-      "sha256": "df438326034bb2f6ed1f18201ff1516f14a72a2a4dae8a66cfad887a305b72e3"
+      "sha256": "fc9654379a8c6a0d0a94223f31b920fd61eabafd40cb8ffc1d9929aff8cd3a59"
     },
     {
       "path": "packages/dsh-oidc/schema/enterprise-profile.v1alpha1.schema.json",
-      "sha256": "a3611b4f38aa832fc43d0bd31debb55cc9f8808d4cd3bd8a7a6e0f71be5e5ea3"
+      "sha256": "b6f497117b31fdfe20d6688c3fa4d731d40e0d72988c0843f22223deca47cd85"
     },
     {
       "path": "packages/dsh-oidc/scripts/build-host.mjs",
@@ -7077,7 +7089,7 @@
     },
     {
       "path": "packages/dsh-oidc/scripts/check-schemas.mjs",
-      "sha256": "be4258b053c48df7628a742a4a4db13c1a4f9b037b8fe23ae3d739c1b943936c"
+      "sha256": "76d15f29c0d7dfd089dc8dea2c8a6e47123ceab0f0f914713a5457249278cf87"
     },
     {
       "path": "packages/dsh-oidc/scripts/check-secrets.mjs",
@@ -7153,11 +7165,11 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/gateway-backend.js",
-      "sha256": "e4ecf78cf47dedd725cc38f56a2bd69ef1eed227481ee3018121bbf193dafaf6"
+      "sha256": "0ac529d3d3ba180a25450930734556e71945a45798474a1b9b5063f82c5aff5f"
     },
     {
       "path": "packages/dsh-oidc/src/host/gateway-protocol.js",
-      "sha256": "de4a32dc084b3cee7f3d037c8315b07643d8edb1a9f73e133ea37049ee5f65cb"
+      "sha256": "f0ecd1376edc333e2c4af107780c41e4e04acfafabb64dbf0fd52a84791a2f5d"
     },
     {
       "path": "packages/dsh-oidc/src/host/index.js",
@@ -7165,7 +7177,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/litellm-protocol.js",
-      "sha256": "eecf15134e3dac60c73c2885af1f24c5346d5cf03882b79a0ef397fb49b59641"
+      "sha256": "26996995647b93e4d330fee94c440cfacc8ed1fe21d4c2bfad76f7cd91682e88"
     },
     {
       "path": "packages/dsh-oidc/src/host/model-resource-transport.js",
@@ -7174,6 +7186,10 @@
     {
       "path": "packages/dsh-oidc/src/host/model-types.js",
       "sha256": "738291607310ef989ca1ace3feb7a5ef0864213cf6f0f03d6af49269318e782c"
+    },
+    {
+      "path": "packages/dsh-oidc/src/host/oauth-native-protocol.js",
+      "sha256": "2234ab0bfa0d692873f47f140925b0c9f942e06d7fe608ee59bff6f06808b559"
     },
     {
       "path": "packages/dsh-oidc/src/host/oidc-llm-protocol.js",
@@ -7185,7 +7201,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/profile.js",
-      "sha256": "1da6d903dba2bc761ab945fb728b3bb68f76df10967aee119f0e7c619bfc8968"
+      "sha256": "de059cfb31afcafe0603452dba747e120642bc5e9f83130a3d58af2696ac75b2"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/authorization-scope.js",
@@ -7209,7 +7225,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/resources.js",
-      "sha256": "11f3db21ef801ef8a933274daf86d87ada13d04e920ec34cc58abeb3863e6a9b"
+      "sha256": "581c50a29805e129dd783d94a789ef998454bc41a7030c84ab669651c1abd05a"
     },
     {
       "path": "packages/dsh-oidc/src/host/service-authorization.js",
@@ -7265,7 +7281,7 @@
     },
     {
       "path": "packages/dsh-oidc/test/gateway.test.js",
-      "sha256": "d93cf1573b605a3e87fbdf497257e434d459460f920c8b602ed936a23a4cc2bb"
+      "sha256": "e1fe8814cfd8e247a40783344fb19ccf01f7da840f4f1f249e9cfcf224d5b7d0"
     },
     {
       "path": "packages/dsh-oidc/test/helpers/account-menu-browser.js",
@@ -7278,6 +7294,10 @@
     {
       "path": "packages/dsh-oidc/test/legacy-profile-rejection.test.js",
       "sha256": "879110afb92daa198f28c81397b316f5c485612813176f7076f987b943a404ca"
+    },
+    {
+      "path": "packages/dsh-oidc/test/oauth-native.test.js",
+      "sha256": "60e511047a5769a083a6a94d2cbd174f38b0755ce6eaaac661ff84827d19c2bd"
     },
     {
       "path": "packages/dsh-oidc/test/oidc-llm.test.js",
@@ -7305,7 +7325,7 @@
     },
     {
       "path": "packages/dsh-oidc/test/resources.test.js",
-      "sha256": "d167ee50066dfc51b6e24c5887ff52ad8b80da57c003185187cdad4bf4f3fb9a"
+      "sha256": "ec04afebb26d084e9c2391cb77aac7a089a3fefa37bc2ac1f1ea42f46ecbc9aa"
     },
     {
       "path": "packages/dsh-oidc/test/service-authorization.test.js",

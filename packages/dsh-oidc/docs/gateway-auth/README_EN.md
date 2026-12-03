@@ -6,14 +6,15 @@ LiteLLM native OAuth and the opt-in [experimental oidc-llm adapter](experimental
 
 ## Choose a connection
 
-There are two model-access routes: institution model platforms can consult the [oidc-llm draft and experimental adapter](experimental-oidc-llm.en.md); existing LiteLLM deployments can start with the [LiteLLM setup guide](litellm-setup.en.md). This page describes the underlying protocol and Host integration requirements.
+There are three model-access routes: institution model platforms can consult the [oidc-llm draft and experimental adapter](experimental-oidc-llm.en.md); existing LiteLLM deployments can start with the [LiteLLM setup guide](litellm-setup.en.md); TokenHub and other gateways offering standard OAuth sign-in for native apps use the [TokenHub setup guide](tokenhub-setup.en.md). This page describes the underlying protocol and Host integration requirements.
 
 | Server | Configuration | Model credential | Client registration |
 | --- | --- | --- | --- |
 | Experimental oidc-llm 0.1 | `auth` with explicit opt-in and identity mode | Access Token | Static public client implemented |
 | LiteLLM 1.101.0 native contract 1 | `auth.discoveryUrl` | Login Access Token | Dynamically register the actual callback on each login |
+| Standard OAuth for native apps (TokenHub) | `auth.discoveryUrl` (RFC 8414) and `auth.clientId` | Access Token | Public client registered in advance by the administrator |
 
-Identity-only OIDC is retained separately: configure `oidc` without `provider`, using a pre-registered public client. It authenticates identity without providing institution models, so it is not counted as a third model-access route. The `oidc` and `oauth` options within oidc-llm are identity modes of the same draft.
+Identity-only OIDC is retained separately: configure `oidc` without `provider`, using a pre-registered public client. It authenticates identity without providing institution models, so it is not counted as a model-access route. The `oidc` and `oauth` options within oidc-llm are identity modes of the same draft.
 
 Quota standardization and team management are outside this integration. LiteLLM handles its own team choice in the gateway page; the adapter retains its opaque authorization context solely to detect an unexpected identity change during refresh. An ordinary OIDC Access Token does not automatically authorize model inference.
 
@@ -57,6 +58,19 @@ See the [Chinese wire reference](README.md#litellm-native-contract-1-接口) for
 The Host merges concurrent refreshes for one authorization and persists the complete rotated pair before use. A still-valid token can survive a temporary refresh outage; an expired token stops. Terminal grant errors or changed refresh identity require sign-in. Credential-bearing requests do not follow redirects. This authentication layer never automatically replays generation or a partially consumed SSE; safe reads may refresh and retry once after 401.
 
 Model calls bind to the current authorization when prepared. After logout or account/authorization replacement, a prepared call cannot acquire the new account's credential, active requests are cancelled, and late response bytes or stream content are discarded. Refresh within the same authorization keeps generation running. This is local client isolation, not immediate server-side Access Token revocation or a guarantee that upstream inference and billing stop at the same time.
+
+## Standard OAuth for native apps
+
+With `auth.clientId` set and `experimentalOidcLlm` off, the client follows the OAuth 2.0 authorization code flow for native apps (RFC 8252). TokenHub is the reference server; see the [TokenHub setup guide](tokenhub-setup.en.md) for deployment and use.
+
+1. **Discovery:** unauthenticated GET of `auth.discoveryUrl` returns RFC 8414 metadata. The URL must be the well-known location for `issuer` (inserted before an issuer path), and `issuer` must equal `expectedIssuer` when one is set. `authorization_endpoint`, `token_endpoint` and `revocation_endpoint` must share the issuer's origin. The metadata must declare `response_types_supported: ["code"]`, the code and refresh grants, PKCE `S256`, and `none` authentication for the token and revocation endpoints. A `contract_version` or `oidc_llm` member makes the contract ambiguous and fails.
+2. **Authorize:** the browser opens the authorization endpoint with `response_type=code`, the configured `client_id`, the actual `redirect_uri`, a one-use `state` and an S256 PKCE challenge, without `scope`, `resource` or `nonce`. When the metadata declares `authorization_response_iss_parameter_supported: true`, success and error callbacks must carry an `iss` equal to the issuer.
+3. **Exchange/refresh:** POST form data to the token endpoint. Exchange sends `grant_type=authorization_code`, `client_id`, `code`, `redirect_uri` and `code_verifier`; refresh sends `grant_type=refresh_token`, `client_id` and `refresh_token`. Both must return nonempty `access_token` and `refresh_token`, `token_type: "Bearer"` and an integer `expires_in` from 1 second to 365 days. When a refresh response arrives but cannot be used, the client revokes the new refresh token in it and asks for sign-in.
+4. **Identity:** token responses carry no user information and the client looks up none, so the account menu shows the organization name. The refresh token is bound to the grant the user approved, so a refresh cannot switch accounts.
+5. **Models:** the model API base is the issuer followed by `/v1`. `GET /v1/models` and model requests use the access token as Bearer. An entry's `"type": "model"` is the Anthropic object type, not a purpose; the local `provider.models[].type` decides.
+6. **Revoke:** sign-out POSTs `token=<refresh_token>&token_type_hint=refresh_token&client_id=<client_id>` to the revocation endpoint (RFC 7009) and treats 200 as success. TokenHub revokes the whole grant and its sign-in key.
+
+Refresh merging, request isolation, sign-out cleanup and error handling are the same as for LiteLLM, described above.
 
 ## Existing OIDC and the future draft
 

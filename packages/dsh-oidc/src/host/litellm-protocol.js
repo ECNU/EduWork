@@ -106,7 +106,7 @@ export function liteLLMToken(raw, now, previous) {
 export function tokenRequest(fetcher, descriptor, values) {
   return gatewayJSON(fetcher, descriptor.tokenEndpoint, {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-    body: new URLSearchParams({ ...values, resource: descriptor.resource }),
+    body: new URLSearchParams({ ...values, ...(descriptor.resource ? { resource: descriptor.resource } : {}) }),
   })
 }
 
