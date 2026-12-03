@@ -149,6 +149,11 @@
       "defaultEnabled": true
     },
     {
+      "name": "jianpu-photo-to-abc",
+      "source": "dsh-skills/jianpu-photo-to-abc",
+      "defaultEnabled": true
+    },
+    {
       "name": "artifact-documents",
       "sourcePackage": "@eduwork/dsh-artifact-services",
       "sourcePath": "skills/documents",
