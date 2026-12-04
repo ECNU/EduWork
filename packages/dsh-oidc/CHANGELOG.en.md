@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 — Unreleased
+
+- Sign in to TokenHub in the browser: an organization with `auth.clientId` and without `experimentalOidcLlm` uses the standard OAuth flow for native apps (RFC 8252, PKCE, RFC 8414 metadata), model requests use one-hour access tokens, and signing out revokes the refresh token (RFC 7009). The server needs native client browser sign-in (astaxie/TokenHub#451); see the [TokenHub setup guide](docs/gateway-auth/tokenhub-setup.en.md).
+- A model list that marks every model `"type": "model"` (Anthropic format) now counts as declaring no purpose, so the organization's configured model types apply and TokenHub's chat models can be used in conversations.
+
 ## 0.3.4 — Unreleased
 
 - Support DSH 0.2.2-rc.2 and the qualified 0.2.2 prerelease API family while retaining previously supported hosts.

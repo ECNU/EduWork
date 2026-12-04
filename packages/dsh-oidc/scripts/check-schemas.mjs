@@ -17,7 +17,7 @@ for (const [type, expected] of [[undefined, true], ...['llm', 'embedding', 'rera
   else assert.throws(() => normalizeEnterpriseProfile(value), /\.type/)
 }
 
-for (const name of ['enterprise-profile.example.json', 'ecnu.enterprise-profile.example.json', 'identity-only.example.json', 'resources-discovery.example.json', 'litellm.enterprise-profile.example.json', 'oidc-llm.enterprise-profile.example.json']) {
+for (const name of ['enterprise-profile.example.json', 'ecnu.enterprise-profile.example.json', 'identity-only.example.json', 'resources-discovery.example.json', 'litellm.enterprise-profile.example.json', 'oidc-llm.enterprise-profile.example.json', 'tokenhub.enterprise-profile.example.json']) {
   const value = JSON.parse(await readFile(new URL(`examples/${name}`, root), 'utf8'))
   if (!validate(value)) throw new Error(`${name} failed JSON Schema validation: ${JSON.stringify(validate.errors)}`)
   normalizeEnterpriseProfile(value)

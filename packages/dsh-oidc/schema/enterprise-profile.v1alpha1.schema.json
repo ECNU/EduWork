@@ -202,7 +202,6 @@
           },
           "else": {
             "properties": {
-              "clientId": false,
               "identityMode": false,
               "additionalScopes": false,
               "discoveryUrl": {

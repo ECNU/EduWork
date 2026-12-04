@@ -11,7 +11,8 @@ export function normalizeResourceModels(raw, profile) {
     const local = reviewed.get(id)
     // The current server declaration wins. Local metadata fills an absent type,
     // but cannot turn an explicit unknown/future server type into a chat model.
-    const type = row.type === undefined
+    // Anthropic-format lists set "type": "model" on every row: it names the object, not a purpose.
+    const type = row.type === undefined || row.type === 'model'
       ? local?.type ?? 'unknown'
       : MODEL_TYPES.includes(row.type) ? row.type : 'unknown'
     // A plain /models response does not prove reasoning or vision support.

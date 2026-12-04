@@ -6,14 +6,15 @@ LiteLLM native OAuth 和默认关闭的 [oidc-llm 实验适配器](experimental-
 
 ## 选择接入方式
 
-模型接入有两条路线：机构模型平台可参考 [oidc-llm 草案与实验接入](experimental-oidc-llm.md)，已有 LiteLLM 网关可从 [LiteLLM 接入指南](litellm-setup.md)开始。本页描述底层协议和宿主集成要求。
+模型接入有三条路线：机构模型平台可参考 [oidc-llm 草案与实验接入](experimental-oidc-llm.md)，已有 LiteLLM 网关可从 [LiteLLM 接入指南](litellm-setup.md)开始，TokenHub 等提供标准 OAuth 原生应用登录的网关见 [TokenHub 接入指南](tokenhub-setup.md)。本页描述底层协议和宿主集成要求。
 
 | 服务端 | 配置 | 模型凭据 | 客户端注册 |
 | --- | --- | --- | --- |
 | oidc-llm 0.1 实验 | `auth` + 显式实验开关与身份模式 | Access Token | 已实现预注册 public client |
 | LiteLLM 1.101.0 native contract 1 | `auth.discoveryUrl` | 登录返回的 Access Token | 每次登录动态注册实际本机回调 |
+| 标准 OAuth 原生应用（TokenHub） | `auth.discoveryUrl`（RFC 8414）+ `auth.clientId` | Access Token | 管理员预先登记的 public client |
 
-另保留纯身份 OIDC：仅配置 `oidc`，不配置 `provider`，使用预注册 public client。该模式只验证身份、不提供机构模型，故不计入上述两条模型接入路线。oidc-llm 内部的 `oidc` / `oauth` 则是同一草案的身份模式。
+另保留纯身份 OIDC：仅配置 `oidc`，不配置 `provider`，使用预注册 public client。该模式只验证身份、不提供机构模型，故不计入上述模型接入路线。oidc-llm 内部的 `oidc` / `oauth` 则是同一草案的身份模式。
 
 LiteLLM 不需要实现 EduWork 的 Key Binding。普通 OIDC 的 Access Token 也不会因为配置了模型 URL 就获得推理权限；须配置明确的 Token 网关契约。配额和团队管理不纳入本次统一协议；LiteLLM 自己的团队选择留在网关网页，客户端仅保存不透明的授权上下文用于防止刷新串号。
 
@@ -155,6 +156,19 @@ POST revocation endpoint，表单 `token=<refresh_token>&client_id=<registered_c
 **只撤销提交的 Refresh Token，不能宣称立即撤销全部 Access Token 或整个刷新家族。** Access Token 仍按网关有效期处理。客户端退出先清除本地授权及模型目录，再尝试远端撤销；远端失败记录不含凭据的警告，不阻止本地退出。当前客户端没有跨重启的待撤销重试队列。
 
 常见 OAuth 错误为 400 的 `invalid_request`、`invalid_grant`、`invalid_target`、`unsupported_grant_type`；参数结构错误也可能是 FastAPI 的 422。403 表示请求无权限；429/5xx 为独立的资源/服务错误，不能解释成必定需要重新登录。用户 Token 的实际权限由该版网关决定，不宣称已限制为“仅模型推理”。
+
+## 标准 OAuth 原生应用接口
+
+配置 `auth.clientId` 且不启用 `experimentalOidcLlm` 时，客户端按 OAuth 2.0 原生应用授权码流程（RFC 8252）接入。参考服务端为 TokenHub，部署和使用见 [TokenHub 接入指南](tokenhub-setup.md)。
+
+1. **发现**：无凭据 GET `auth.discoveryUrl`，返回 RFC 8414 元数据。该地址必须是 `issuer` 对应的 well-known 地址（issuer 带路径时插在路径前）；填写 `expectedIssuer` 时还须完全一致。`authorization_endpoint`、`token_endpoint`、`revocation_endpoint` 必须与 issuer 同源；须声明 `response_types_supported: ["code"]`、授权码与刷新、PKCE `S256`，以及换码和撤销的 `none` 认证。同时出现 `contract_version` 或 `oidc_llm` 视为协议不明确，直接报错。
+2. **授权**：浏览器打开 authorization endpoint，参数为 `response_type=code`、配置的 `client_id`、本次实际的 `redirect_uri`、一次性 `state` 和 S256 PKCE。不发送 `scope`、`resource` 或 `nonce`。元数据声明 `authorization_response_iss_parameter_supported: true` 时，成功和错误回调都必须带与 issuer 一致的 `iss`。
+3. **换码与刷新**：向 token endpoint POST 表单。换码发送 `grant_type=authorization_code`、`client_id`、`code`、`redirect_uri`、`code_verifier`；刷新发送 `grant_type=refresh_token`、`client_id`、`refresh_token`。两者都须返回非空 `access_token` 和 `refresh_token`、`token_type: "Bearer"` 及 1 秒至 365 天的整数 `expires_in`。刷新收到响应但无法使用时，客户端撤销其中的新 Refresh Token 并要求重新登录。
+4. **身份**：Token 响应不含用户信息，客户端不另查用户资料，账户菜单显示机构名称。Refresh Token 绑定在用户批准的那次授权上，刷新不会换成别的账号。
+5. **模型**：模型 API 基址为 issuer 追加 `/v1`。`GET /v1/models` 与模型请求使用 Bearer Access Token。条目的 `"type": "model"` 是 Anthropic 格式的对象类型，不表示用途，按本地 `provider.models[].type` 判断。
+6. **撤销**：退出时向 revocation endpoint POST `token=<refresh_token>&token_type_hint=refresh_token&client_id=<client_id>`（RFC 7009），200 视为成功。TokenHub 会撤销整个授权及其登录 Key。
+
+刷新合并、请求隔离、退出清理和错误处理与 LiteLLM 接入相同，见上文。
 
 ## 现有 OIDC 与后续迁移
 
