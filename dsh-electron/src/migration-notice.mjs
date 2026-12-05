@@ -5,7 +5,16 @@ import semver from 'semver'
 import { readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
 
 const missing = error => { if (error.code !== 'ENOENT') throw error; return null }
-const unavailable = { available: false, dismissed: false }
+const unavailable = { available: false, dismissed: false, showOnStartup: false }
+const noticeArg = '--eduwork-show-migration-notice='
+const keyForReceipt = ({ sourceRoot, createdAt, intentId }) => createHash('sha256')
+  .update([sourceRoot, createdAt, intentId ?? ''].join('|')).digest('hex')
+
+export function migrationNoticeRelaunchArgs(args, receipt) {
+  const next = args.filter(arg => !arg.startsWith(noticeArg))
+  if (receipt) next.push(noticeArg + keyForReceipt(receipt))
+  return next
+}
 
 async function directoryExists(path) {
   const parent = dirname(path)
@@ -16,9 +25,14 @@ async function directoryExists(path) {
   return true
 }
 
-export function migrationNotice({ dataLayout, distribution, programDir, dataDir, openPath }) {
+export function migrationNotice({ dataLayout, distribution, programDir, dataDir, openPath, startupArgs = [] }) {
   const stateDir = join(dataDir, 'data', 'state')
   const marker = join(stateDir, 'migration-notice-dismissed.json')
+  const readDismissal = async () => {
+    if (!await directoryExists(stateDir)) return
+    const info = await lstat(marker).catch(missing)
+    if (info?.isFile() && info.size <= 1024) return JSON.parse(await readFile(marker, 'utf8'))
+  }
   const read = async () => {
     if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir))) return
     const receipt = readPortableMigrationReceipt(dataDir, { distribution })
@@ -29,18 +43,14 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
       || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
       || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return
-    const { sourceRoot: legacyDir, createdAt, sourceVersion, intentId } = receipt
-    const receiptKey = createHash('sha256').update([legacyDir, createdAt, intentId ?? ''].join('|')).digest('hex')
-    let dismissed = false
-    if (await directoryExists(stateDir)) {
-      const info = await lstat(marker).catch(missing)
-      if (info?.isFile() && info.size <= 1024) {
-        const saved = await readFile(marker, 'utf8').then(JSON.parse).catch(() => null)
-        dismissed = saved?.schemaVersion === 1 && saved.receiptKey === receiptKey
-      }
-    }
+    const { sourceRoot: legacyDir, createdAt, sourceVersion } = receipt
+    const receiptKey = keyForReceipt(receipt)
+    const saved = await readDismissal().catch(() => null)
+    const dismissed = saved?.schemaVersion === 1 && saved.receiptKey === receiptKey
     const legacyExists = await directoryExists(resolve(legacyDir)).catch(() => false)
-    return { receiptKey, status: { available: true, dismissed, createdAt, sourceVersion, programDir, dataDir, legacyDir,
+    // Only the relaunch that follows a successful import carries this receipt's key.
+    const showOnStartup = !dismissed && startupArgs.includes(noticeArg + receiptKey)
+    return { receiptKey, status: { available: true, dismissed, showOnStartup, createdAt, sourceVersion, programDir, dataDir, legacyDir,
       legacyExists, workspacesMoved, workspacesMissing } }
   }
   return async (action, target) => {
@@ -59,12 +69,12 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
           await rename(temporary, marker)
         } finally { await unlink(temporary).catch(missing) }
       }
-      return { ...status, dismissed: true }
+      return { ...status, dismissed: true, showOnStartup: false }
     }
     if (action !== 'open-migration-directory') throw Error('未知的迁移说明操作')
-    const path = { program: programDir, data: dataDir, legacy: status.legacyDir }[target]
+    const path = resolve({ program: programDir, data: dataDir, legacy: status.legacyDir }[target])
     try {
-      if (!await directoryExists(resolve(path))) throw Error(target === 'legacy' ? '旧目录已移除或移动' : '该目录不存在')
+      if (!await directoryExists(path)) throw Error(target === 'legacy' ? '旧目录已移除或移动' : '该目录不存在')
       const error = await openPath(path)
       if (error) throw Error('系统未能打开该目录')
       return status

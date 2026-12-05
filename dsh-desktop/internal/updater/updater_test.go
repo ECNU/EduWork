@@ -383,6 +383,46 @@ func TestStaticPortableMigrationBelongsToTheWinningChannel(t *testing.T) {
 	}
 }
 
+func TestStaticManifestRedirectPreservesZIPAndRestrictsMigration(t *testing.T) {
+	const manifestPath = "/releases/stable/latest-windows-amd64.json"
+	for _, tc := range []struct {
+		name, location, returnLocation string
+		wantMigration                  bool
+	}{
+		{name: "direct", wantMigration: true},
+		{name: "exact address", location: manifestPath, wantMigration: true},
+		{name: "another path", location: "/mirror.json"},
+		{name: "query", location: manifestPath + "?mirror=1"},
+		{name: "detour returns to exact address", location: "/mirror.json", returnLocation: manifestPath},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			digest := strings.Repeat("a", 64)
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tc.location != "" && r.Referer() == "" {
+					http.Redirect(w, r, tc.location, http.StatusFound)
+					return
+				}
+				if tc.returnLocation != "" && r.URL.Path == "/mirror.json" {
+					http.Redirect(w, r, tc.returnLocation, http.StatusFound)
+					return
+				}
+				fmt.Fprintf(w, `{"schemaVersion":1,"distribution":"eduwork","channel":"stable","version":"0.12.0","target":"windows-amd64","artifacts":[{"flavor":"offline","fileName":"electron.zip","bytes":12,"sha256":%q,"url":%q}],"portableMigration":{"fileName":"EduWork-Setup-0.12.0-x64.exe","bytes":1,"sha256":%q}}`,
+					digest, "https://"+r.Host+"/releases/stable/0.12.0/electron.zip", digest)
+			}))
+			defer server.Close()
+			config := Config{ManifestBaseURL: server.URL + "/releases", Channel: "stable", CurrentVersion: "0.11.0",
+				Target: "windows-amd64", Flavor: "offline", Distribution: "eduwork", HTTPClient: server.Client()}
+			status, err := Check(t.Context(), config)
+			if err != nil || status.State != "available" || status.LatestVersion != "0.12.0" || status.Artifact.FileName != "electron.zip" {
+				t.Fatalf("ZIP selection = %+v, %v", status, err)
+			}
+			if (status.PortableMigration != nil) != tc.wantMigration {
+				t.Fatalf("migration = %+v, wanted authorization: %t", status.PortableMigration, tc.wantMigration)
+			}
+		})
+	}
+}
+
 func TestDevelopmentBridgeToPublicElectronVersionRouting(t *testing.T) {
 	stable, development := "0.3.5", "0.3.5-dev.20260912.1"
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

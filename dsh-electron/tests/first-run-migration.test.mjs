@@ -14,7 +14,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   return next(specifier === 'semver' && /\/(first-run-migration|migration-notice)\.mjs$/.test(context.parentURL) ? semver : specifier, context)
 } })
 const { installedMigrationDialogs, installedMigrationIntent, resolveInstalledMigration } = await import('../src/first-run-migration.mjs')
-const { migrationNotice } = await import('../src/migration-notice.mjs')
+const { migrationNotice, migrationNoticeRelaunchArgs } = await import('../src/migration-notice.mjs')
 hook.deregister()
 
 async function fixture(t) {
@@ -98,21 +98,32 @@ test('a nonempty target created during copy follows the same decision; never mer
   assert.deepEqual(await readdir(targetRoot), ['racer'])
 })
 
-test('keeping an installation with an earlier import makes its notice available only on demand', async t => {
-  const { targetRoot, receipt, options } = await fixture(t)
-  await mkdir(targetRoot)
+test('keep clears the intent even when writing the notice dismissal fails; the next startup shows history only in settings', async t => {
+  const { targetRoot, receipt, options, events } = await fixture(t)
+  const startup = { platform: 'win32', dataLayout: 'installed', distribution: 'eduwork', testRoot: join(targetRoot, '..') }
+  const store = migrationIntentStore(startup)
+  await store.write(options.intent)
+  const marker = join(targetRoot, 'data/state/migration-notice-dismissed.json')
+  await mkdir(marker, { recursive: true })
   const createdAt = '2026-11-20T01:00:00Z'
   const historical = JSON.stringify({ ...receipt, intentId: 'older', sourceVersion: '0.4.13', createdAt })
   const receiptPath = join(targetRoot, '.eduwork-migration.json')
   await writeFile(receiptPath, historical)
-  const notice = migrationNotice({ dataLayout: 'installed', dataDir: targetRoot, programDir: join(targetRoot, '..', 'program'), distribution: 'eduwork' })
-  const result = await resolveInstalledMigration({ ...options, conflict: async () => true,
-    keep: () => notice('dismiss-migration-notice'), finish: () => assert.fail('no new import') })
+  const noticeOptions = { dataLayout: startup.dataLayout, dataDir: targetRoot, programDir: join(targetRoot, '..', 'program'), distribution: startup.distribution }
+  await assert.rejects(migrationNotice(noticeOptions)('dismiss-migration-notice'), { code: /^(EPERM|EISDIR|EEXIST)$/ })
+  const result = await resolveInstalledMigration({ ...options, ...installedMigrationIntent(startup),
+    conflict: async () => { events.push('keep'); return true }, finish: () => assert.fail('no new import') })
   assert.deepEqual(result, { action: 'relaunch' })
-  const status = await notice('migration-notice-status')
+  assert.deepEqual(events, ['keep'])
+  await assert.rejects(readFile(store.path), { code: 'ENOENT' })
+  assert.equal(installedMigrationIntent(startup), undefined)
+  assert.equal(firstRunPendingSync({ ...startup, userRoot: targetRoot }), false)
+  const startupArgs = migrationNoticeRelaunchArgs([], result.receipt)
+  const status = await migrationNotice({ ...noticeOptions, startupArgs })('migration-notice-status')
   assert.equal(status.createdAt, createdAt)
   assert.equal(status.available, true)
-  assert.equal(status.dismissed, true)
+  assert.equal(status.dismissed, false)
+  assert.equal(status.showOnStartup, false)
   assert.equal(await readFile(receiptPath, 'utf8'), historical)
 })
 

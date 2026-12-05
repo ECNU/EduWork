@@ -78,7 +78,7 @@ test('activation defers only for an unsettled installed first-run, then binds th
 test('the gate reuses existing data without dialogs, and activation is idempotent and owns the fresh target', () => {
   const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
   const resolve = source.slice(source.indexOf('export async function resolveInstalledFirstRun()'), source.indexOf('export function installEduworkFromDmg()'))
-  assert.match(resolve, /if \(!await firstRunPending\(\{ userRoot: paths\.userRoot, dataLayout: settings\.dataLayout \}\)\) return 'reuse'/)
+  assert.match(resolve, /if \(!await firstRunPending\(\{ userRoot: paths\.userRoot, dataLayout: settings\.dataLayout \}\)\) return \{ action: 'reuse' \}/)
   assert.match(resolve, /createTarget: \(\) => activateEduworkPaths\(\)/)
   const activate = source.slice(source.indexOf('export function activateEduworkPaths()'), source.indexOf('export async function resolveInstalledFirstRun()'))
   assert.match(activate, /if \(pathsActivated\) return/)
@@ -87,11 +87,18 @@ test('the gate reuses existing data without dialogs, and activation is idempoten
 test('a settled first-run relaunches to rebind os_crypt; cancel quits without a target', () => {
   const source = readFileSync(new URL('../src/native-desktop.mjs', import.meta.url), 'utf8')
   const main = source.slice(source.indexOf('async function main()'), source.indexOf('app.on(\'will-quit\''))
-  assert.match(main, /const firstRunAction = await resolveInstalledFirstRun\(\)/)
+  assert.match(main, /const \{ action: firstRunAction, receipt \} = await resolveInstalledFirstRun\(\)/)
   assert.match(main, /if \(firstRunAction === 'cancel'\) \{ app\.quit\(\); return \}/)
-  assert.match(main, /if \(firstRunAction === 'imported' \|\| firstRunAction === 'fresh' \|\| firstRunAction === 'relaunch'\) \{[\s\S]*?app\.relaunch\(\)[\s\S]*?app\.quit\(\)[\s\S]*?return[\s\S]*?\}/)
+  assert.match(main, /if \(firstRunAction === 'imported' \|\| firstRunAction === 'fresh' \|\| firstRunAction === 'relaunch'\) \{[\s\S]*?app\.relaunch\(\{ args: migrationNoticeRelaunchArgs\(process\.argv\.slice\(1\), receipt\) \}\)[\s\S]*?app\.quit\(\)[\s\S]*?return[\s\S]*?\}/)
   // The relaunch must precede activation/Host startup so the next process binds the target.
-  assert.ok(main.indexOf('app.relaunch()') < main.indexOf('activateEduworkPaths()'))
+  assert.ok(main.indexOf('app.relaunch(') < main.indexOf('activateEduworkPaths()'))
+})
+
+test('the native shell copies the migration notice adapter and includes it in its receipt', () => {
+  const build = readFileSync(new URL('../scripts/build-shell.mjs', import.meta.url), 'utf8')
+  assert.match(build, /const migrationAdapters = \[[^\n]*'migration-notice\.mjs'/)
+  assert.match(build, /electronAdapters\.push\(\.\.\.migrationAdapters\)\s+for \(const name of electronAdapters\) await copyFile/)
+  assert.match(build, /\.\.\.migrationAdapters\.map\(name => `dsh-electron\/src\/\$\{name\}`\)\]\) adapters\[file\]/)
 })
 
 function dialogFixture(responses, suggestedSource) {

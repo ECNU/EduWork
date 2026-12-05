@@ -23,7 +23,7 @@ import { importPortableData, inspectPortableSource, windowsSourceProcessLister }
 import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller } from './portable-installer-feed.mjs'
 import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
-import { migrationNotice } from './migration-notice.mjs'
+import { migrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
@@ -98,7 +98,7 @@ let installTasksBeforeConfirmation = false
 const desktopExit = new DesktopExit({
   confirm: () => confirmQuit(),
   close: () => stopDesktopForExit(),
-  relaunch: () => relaunchDesktop(process.argv.slice(1), updateCompleted),
+  relaunch: () => relaunchDesktop(migrationNoticeRelaunchArgs(process.argv.slice(1)), updateCompleted),
   quit: () => app.quit(), failed: error => desktopHostLog(`[desktop:quit] ${error.message}\n`),
 })
 export function setDesktopQuitGuard(guard, onUpdateStopFailure) { confirmQuit = guard; reportUpdateStopFailure = onUpdateStopFailure }
@@ -201,7 +201,7 @@ export function configureEduworkPaths() {
   }
 }
 const installedMigrationNotice = () => migrationNotice({ dataLayout: settings.dataLayout, distribution: settings.distribution,
-  programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path) })
+  programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
   if (pathsActivated) return
@@ -267,15 +267,13 @@ export async function resolveInstalledFirstRun() {
   if (pendingInstalledMigration) {
     firstRunInProgress = true
     try {
-      const { action } = await resolveInstalledMigration({ ...pendingInstalledMigration,
+      return await resolveInstalledMigration({ ...pendingInstalledMigration,
         targetRoot: paths.userRoot, version: settings.productVersion,
         ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport,
-        keep: () => installedMigrationNotice()('dismiss-migration-notice') })
-      return action
+        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
     } finally { firstRunInProgress = false }
   }
-  if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return 'reuse'
+  if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
     distribution: settings.distribution, validate: root => inspectPortableSource({ sourceRoot: root, distribution: settings.distribution }) })
   const { action, receipt } = await resolveFirstRunData({
@@ -287,7 +285,7 @@ export async function resolveInstalledFirstRun() {
     createTarget: () => activateEduworkPaths(),
   })
   if (receipt) await finishPortableImport(receipt)
-  return action
+  return { action, receipt }
 }
 export function installEduworkFromDmg() {
   return installFromDmg({ app, shell, dialog, appPath: paths.root, warn: message => desktopHostLog(`[installer] ${message}\n`) })

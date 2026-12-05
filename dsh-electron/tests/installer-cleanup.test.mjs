@@ -360,10 +360,10 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
       recordPortableSource: async () => assert.notEqual(scenario, 'portable-redirect'),
       resolveInstalledFirstRun: async () => {
         calls.push('first-run')
-        if (scenario === 'first-run-cancel') return 'cancel'
-        if (scenario === 'first-run-fresh') return 'fresh'
-        if (scenario === 'first-run-imported') return 'imported'
-        return 'reuse'
+        if (scenario === 'first-run-cancel') return { action: 'cancel' }
+        if (scenario === 'first-run-fresh') return { action: 'fresh' }
+        if (scenario === 'first-run-imported') return { action: 'imported' }
+        return { action: 'reuse' }
       },
       activateEduworkPaths: () => calls.push('activate-paths'),
       installEduworkFromDmg: async () => {

@@ -147,7 +147,23 @@ func Check(ctx context.Context, config Config) (Status, error) {
 	if client == nil {
 		client = &http.Client{Timeout: 15 * time.Second}
 	}
-	response, err := client.Do(request)
+	// Keep the client's redirect behavior for ZIP updates. Migration authority
+	// belongs to the exact channel manifest and cannot survive a detour.
+	exactManifest := true
+	manifestClient := *client
+	manifestClient.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		exactManifest = exactManifest && next.URL.String() == manifestURL
+		if client.CheckRedirect != nil {
+			err := client.CheckRedirect(next, via)
+			exactManifest = exactManifest && next.URL.String() == manifestURL
+			return err
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	response, err := manifestClient.Do(request)
 	if err != nil {
 		return Status{}, fmt.Errorf("read release manifest: %w", err)
 	}
@@ -189,12 +205,15 @@ func Check(ctx context.Context, config Config) (Status, error) {
 	if comparison > 0 {
 		state = "available"
 	}
-	return Status{
+	status := Status{
 		State: state, CurrentVersion: config.CurrentVersion, LatestVersion: manifest.Version,
 		Channel: config.Channel, CheckedAt: time.Now().UTC().Format(time.RFC3339),
 		PublishedAt: manifest.PublishedAt, Artifact: artifact,
-		PortableMigration: staticPortableMigration(config, base, manifest),
-	}, nil
+	}
+	if exactManifest {
+		status.PortableMigration = staticPortableMigration(config, base, manifest)
+	}
+	return status, nil
 }
 
 func (manifest Manifest) migrationTarget(product, provider string) *PortableMigrationTarget {

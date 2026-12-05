@@ -44,7 +44,7 @@ window.__ModuleLoader__.load({
 			setTimeout(() => URL.revokeObjectURL(url), 6e4);
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/core.js
+		//#region ../../../node_modules/zod/v4/core/core.js
 		var _a$1;
 		function $constructor(name, initializer, params) {
 			function init(inst, def) {
@@ -103,7 +103,7 @@ window.__ModuleLoader__.load({
 			return globalConfig;
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/util.js
+		//#region ../../../node_modules/zod/v4/core/util.js
 		function getEnumValues(entries) {
 			const numericValues = Object.values(entries).filter((v) => typeof v === "number");
 			return Object.entries(entries).filter(([k, _]) => numericValues.indexOf(+k) === -1).map(([_, v]) => v);
@@ -418,7 +418,7 @@ window.__ModuleLoader__.load({
 			return { ...iss };
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/errors.js
+		//#region ../../../node_modules/zod/v4/core/errors.js
 		const initializer$1 = (inst, def) => {
 			inst.name = "$ZodError";
 			Object.defineProperty(inst, "_zod", {
@@ -478,7 +478,7 @@ window.__ModuleLoader__.load({
 			return fieldErrors;
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/parse.js
+		//#region ../../../node_modules/zod/v4/core/parse.js
 		const _parse = (_Err) => (schema, value, _ctx, _params) => {
 			const ctx = _ctx ? {
 				..._ctx,
@@ -592,7 +592,7 @@ window.__ModuleLoader__.load({
 			return _safeParseAsync(_Err)(schema, value, _ctx);
 		};
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/regexes.js
+		//#region ../../../node_modules/zod/v4/core/regexes.js
 		/**
 		* @deprecated CUID v1 is deprecated by its authors due to information leakage
 		* (timestamps embedded in the id). Use {@link cuid2} instead.
@@ -656,7 +656,7 @@ window.__ModuleLoader__.load({
 		const lowercase = /^[^A-Z]*$/;
 		const uppercase = /^[^a-z]*$/;
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/checks.js
+		//#region ../../../node_modules/zod/v4/core/checks.js
 		const $ZodCheck = /*@__PURE__*/ $constructor("$ZodCheck", (inst, def) => {
 			var _a;
 			inst._zod ?? (inst._zod = {});
@@ -1014,7 +1014,7 @@ window.__ModuleLoader__.load({
 			};
 		});
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/doc.js
+		//#region ../../../node_modules/zod/v4/core/doc.js
 		var Doc = class {
 			constructor(args = []) {
 				this.content = [];
@@ -1045,14 +1045,14 @@ window.__ModuleLoader__.load({
 			}
 		};
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/versions.js
+		//#region ../../../node_modules/zod/v4/core/versions.js
 		const version = {
 			major: 4,
 			minor: 4,
 			patch: 3
 		};
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/schemas.js
+		//#region ../../../node_modules/zod/v4/core/schemas.js
 		const $ZodType = /*@__PURE__*/ $constructor("$ZodType", (inst, def) => {
 			var _a;
 			inst ?? (inst = {});
@@ -2229,7 +2229,7 @@ window.__ModuleLoader__.load({
 			}
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/registries.js
+		//#region ../../../node_modules/zod/v4/core/registries.js
 		var _a;
 		var $ZodRegistry = class {
 			constructor() {
@@ -2276,7 +2276,7 @@ window.__ModuleLoader__.load({
 		(_a = globalThis).__zod_globalRegistry ?? (_a.__zod_globalRegistry = registry());
 		const globalRegistry = globalThis.__zod_globalRegistry;
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/api.js
+		//#region ../../../node_modules/zod/v4/core/api.js
 		// @__NO_SIDE_EFFECTS__
 		function _string(Class, params) {
 			return new Class({
@@ -2781,7 +2781,7 @@ window.__ModuleLoader__.load({
 			return ch;
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/to-json-schema.js
+		//#region ../../../node_modules/zod/v4/core/to-json-schema.js
 		function initializeContext(params) {
 			let target = params?.target ?? "draft-2020-12";
 			if (target === "draft-4") target = "draft-04";
@@ -3074,7 +3074,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			return finalize(ctx, schema);
 		};
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/core/json-schema-processors.js
+		//#region ../../../node_modules/zod/v4/core/json-schema-processors.js
 		const formatMap = {
 			guid: "uuid",
 			url: "uri",
@@ -3303,7 +3303,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			seen.ref = def.innerType;
 		};
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/classic/iso.js
+		//#region ../../../node_modules/zod/v4/classic/iso.js
 		const ZodISODateTime = /*@__PURE__*/ $constructor("ZodISODateTime", (inst, def) => {
 			$ZodISODateTime.init(inst, def);
 			ZodStringFormat.init(inst, def);
@@ -3333,7 +3333,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			return /* @__PURE__ */ _isoDuration(ZodISODuration, params);
 		}
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/classic/errors.js
+		//#region ../../../node_modules/zod/v4/classic/errors.js
 		const initializer = (inst, issues) => {
 			$ZodError.init(inst, issues);
 			inst.name = "ZodError";
@@ -3355,7 +3355,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 		};
 		const ZodRealError = /*@__PURE__*/ $constructor("ZodError", initializer, { Parent: Error });
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/classic/parse.js
+		//#region ../../../node_modules/zod/v4/classic/parse.js
 		const parse = /* @__PURE__ */ _parse(ZodRealError);
 		const parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 		const safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -3369,7 +3369,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 		const safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 		const safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 		//#endregion
-		//#region ../../../../v2-runtime/node_modules/zod/v4/classic/schemas.js
+		//#region ../../../node_modules/zod/v4/classic/schemas.js
 		const _installedGroups = /* @__PURE__ */ new WeakMap();
 		function _installLazyMethods(inst, group, methods) {
 			const proto = Object.getPrototypeOf(inst);
@@ -5061,7 +5061,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					mounted = false;
 				};
 			}, [service]);
-			if (!status?.available || !settings && status.dismissed) return null;
+			if (!status?.available || !settings && !status.showOnStartup) return null;
 			const act = async (action, target) => {
 				setError("");
 				setBusy(true);
@@ -5085,7 +5085,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"aria-label": `打开${label}`,
 				onClick: () => act("open-migration-directory", key)
 			}, "打开目录") : h$4("span", null, "该目录已移除或移动"));
-			const details = h$4(react.default.Fragment, null, h$4("p", null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`), location("program", "新程序位置", status.programDir), location("data", "当前数据位置", status.dataDir), location("legacy", "旧版保留目录", status.legacyDir, status.legacyExists), h$4("p", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置。确认新版正常后可自行清理旧目录，系统不会自动删除。"), status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, "已复制到当前数据目录 workspaces/ 的工作区"), h$4("ul", null, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, "请核对以下未找到的工作区"), h$4("ul", null, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), h$4("p", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("p", null, "旧任务栏图标仍会打开新版。也可以右键取消固定，再重新固定当前图标。"), error && h$4("p", { role: "alert" }, error));
+			const details = h$4(react.default.Fragment, null, h$4("p", null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`), location("program", "新程序位置", status.programDir), location("data", "当前数据位置", status.dataDir), location("legacy", "旧版保留目录", status.legacyDir, status.legacyExists), h$4("p", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置。确认新版正常后可自行清理旧目录，系统不会自动删除。"), status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, "已复制到当前数据目录 workspaces/ 的工作区"), h$4("ul", null, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, "请核对以下未找到的工作区"), h$4("ul", null, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), h$4("p", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("p", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。"), error && h$4("p", { role: "alert" }, error));
 			if (settings) return h$4("details", { style: {
 				...card,
 				marginTop: 12

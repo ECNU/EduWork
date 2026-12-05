@@ -14,7 +14,7 @@ export function MigrationNotice({ service, settings = false }) {
     void service('migration-notice-status').then(value => { if (mounted) setStatus(value) }, () => {})
     return () => { mounted = false }
   }, [service])
-  if (!status?.available || (!settings && status.dismissed)) return null
+  if (!status?.available || (!settings && !status.showOnStartup)) return null
   const act = async (action, target?) => {
     setError(''); setBusy(true)
     try {
@@ -38,7 +38,7 @@ export function MigrationNotice({ service, settings = false }) {
     status.workspacesMissing.length > 0 && h(React.Fragment, null, h('p', null, '请核对以下未找到的工作区'),
       h('ul', null, status.workspacesMissing.map(row => h('li', { key: row.id }, row.path)))),
     h('p', null, '外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。'),
-    h('p', null, '旧任务栏图标仍会打开新版。也可以右键取消固定，再重新固定当前图标。'),
+    h('p', null, '如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。'),
     error && h('p', { role: 'alert' }, error))
   if (settings) return h('details', { style: { ...card, marginTop: 12 } }, h('summary', null, '迁移位置说明'), details)
   return createPortal(h('aside', { 'aria-label': '迁移位置说明', style: { ...card, position: 'fixed', zIndex: 10500,

@@ -20,6 +20,7 @@ import { redactDiagnostic } from './diagnostics.mjs'
 import { startupDiagnostic } from './startup-failure.mjs'
 import { PET_SCHEME } from './desktop-pet-core.mjs'
 import { shouldPresentMainWindow } from './startup-presentation.mjs'
+import { migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { configureEduworkPaths, activateEduworkPaths, resolveInstalledFirstRun, resolvePortableRedirect, recordPortableSource, installEduworkFromDmg, prepareEduworkDesktop, nativeBootstrap, desktopReady, desktopWebRoot,
   desktopStartupWindowPresent, trackHost, desktopHostLog, isQuitting, attachDesktopWindow, configureWindowNavigation,
   showDesktopFailure, prepareDesktopRecovery, cancelDesktopStartup, isShutdownFailed, recordStartupStopFailureHealth, showDesktop, checkProductUpdates, setDesktopQuitGuard, restartDesktop, stopDesktopServices, pickDesktopDirectory, desktopBootBrand, desktopStartupHint,
@@ -217,13 +218,13 @@ async function main() {
   }
   // The installed first-run data choice precedes any target write, the browser
   // profile and the Host; cancelling quits without creating the target.
-  const firstRunAction = await resolveInstalledFirstRun()
+  const { action: firstRunAction, receipt } = await resolveInstalledFirstRun()
   if (firstRunAction === 'cancel') { app.quit(); return }
   if (firstRunAction === 'imported' || firstRunAction === 'fresh' || firstRunAction === 'relaunch') {
     // The choice settled while activation was deferred, so Chromium bound os_crypt
     // to the default profile. Relaunch so the next process activates immediately
     // and the browser profile (credential key included) binds to the chosen target.
-    app.relaunch()
+    app.relaunch({ args: migrationNoticeRelaunchArgs(process.argv.slice(1), receipt) })
     app.quit()
     return
   }

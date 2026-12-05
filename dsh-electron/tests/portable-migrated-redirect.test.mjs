@@ -65,7 +65,7 @@ test('a portable instance exits silently for a new intent after acquiring the de
       desktopHostLog: () => events.push('log'),
       portableMigrationHelper: async options => events.push([options.mode, options.intentId]),
       portableRedirectDialogs: () => ({ choose: async () => { events.push('choose'); return 'resume' }, fail: error => { throw error } }),
-      resolveInstalledFirstRun: async () => 'reuse', startOldHost: () => events.push('old-host'), app: { quit: () => events.push('quit') },
+      resolveInstalledFirstRun: async () => ({ action: 'reuse' }), startOldHost: () => events.push('old-host'), app: { quit: () => events.push('quit') },
     })
     return events
   }

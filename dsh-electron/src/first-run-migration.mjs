@@ -15,7 +15,7 @@ export function installedMigrationIntent({ platform = process.platform, dataLayo
 }
 
 export async function resolveInstalledMigration({ targetRoot, version, intent, store, error,
-  conflict, failed, useProgress, finish = async () => {}, keep = async () => {}, inspect = inspectPortableSource, importSource = importPortableData }) {
+  conflict, failed, useProgress, finish = async () => {}, inspect = inspectPortableSource, importSource = importPortableData }) {
   const pending = () => firstRunPending({ userRoot: targetRoot, platform: 'win32', dataLayout: 'installed' })
   const clear = async () => { if (!await store.remove(intent.id)) throw Error('迁移意图已变更，请退出后重试') }
   const settle = async receipt => {
@@ -30,7 +30,6 @@ export async function resolveInstalledMigration({ targetRoot, version, intent, s
       return settle(receipt)
     }
     if (!await conflict()) return { action: 'cancel' }
-    await keep()
     await clear()
     return { action: 'relaunch' }
   }
