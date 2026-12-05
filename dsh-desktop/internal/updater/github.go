@@ -263,7 +263,8 @@ func checkGitHub(ctx context.Context, config Config) (Status, error) {
 	if !githubRepositoryPattern.MatchString(config.GitHubRepository) || config.Target != "windows-amd64" || config.Flavor != "offline" || !config.AllowShellMigration {
 		return Status{}, errors.New("GitHub updates require a configured Windows x64 Electron edition")
 	}
-	if _, err := githubPackageName(config.Distribution); err != nil {
+	product, err := githubPackageName(config.Distribution)
+	if err != nil {
 		return Status{}, err
 	}
 	client := githubHTTPClient(config.HTTPClient, config.GitHubRepository, "")
@@ -332,9 +333,19 @@ func checkGitHub(ctx context.Context, config Config) (Status, error) {
 		}
 	}
 	artifact.Deltas = deltas
+	migration := manifest.migrationTarget(product, "github")
+	if migration != nil {
+		asset := assets[migration.FileName]
+		if asset.State != "uploaded" || asset.Size != migration.Bytes || asset.Digest != "sha256:"+migration.SHA256 ||
+			!matchesGitHubAssetURL(asset.URL, config.GitHubRepository, version, migration.FileName) {
+			migration = nil
+		} else {
+			migration.URL = asset.URL
+		}
+	}
 	state := "up_to_date"
 	if comparison > 0 {
 		state = "available"
 	}
-	return Status{State: state, CurrentVersion: config.CurrentVersion, LatestVersion: version, Channel: channel, CheckedAt: time.Now().UTC().Format(time.RFC3339), PublishedAt: release.PublishedAt, Artifact: artifact}, nil
+	return Status{State: state, CurrentVersion: config.CurrentVersion, LatestVersion: version, Channel: channel, CheckedAt: time.Now().UTC().Format(time.RFC3339), PublishedAt: release.PublishedAt, Artifact: artifact, PortableMigration: migration}, nil
 }

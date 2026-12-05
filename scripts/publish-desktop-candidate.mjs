@@ -98,6 +98,7 @@ export function validateCandidateReceipt(receipt, context) {
   if (context.requirePublisherBootstrap) assert.equal(receipt.checks.publisherFirstLaunch, 'passed')
   assert.equal(receipt.asset.name, assetNames(product, version, platform)[0])
   if (platform === 'windows') {
+    assert.equal(receipt.windowsInstaller, undefined, 'Only public Node Windows candidates support an installer')
     assert.equal(receipt.checks.portableExtractor, 'passed')
     assert.equal(receipt.checks.updateContract, 'passed')
   }

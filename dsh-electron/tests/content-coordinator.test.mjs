@@ -2,6 +2,27 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { updateCoordinator } from '../src/update-coordinator.mjs'
 
+test('the default coordinator preserves the baseline status and never forwards migration actions', async () => {
+  const calls = []
+  const baseline = { shell: 'electron', version: '0.4.14', phase: 'ready', update: { enabled: true, installOnQuit: true } }
+  const contentUpdate = { state: 'available' }
+  const coordinator = updateCoordinator({ software: { action: async action => { calls.push(action); return baseline } },
+    content: { snapshot: () => contentUpdate } })
+  await assert.rejects(coordinator.action('download-portable-migration'), /没有可用/)
+  await assert.rejects(coordinator.action('install-portable-migration'), /没有可用/)
+  await assert.rejects(coordinator.action('cancel-portable-migration'), /未启用/)
+  assert.deepEqual(await coordinator.action('status'), { ...baseline, contentUpdate })
+  assert.deepEqual(calls, ['status'])
+})
+
+test('cancelling through the coordinator returns the refreshed migration snapshot', async () => {
+  const update = { enabled: true, userEnabled: true, policy: 'stable' }
+  let cancellable = true
+  const migration = { state: () => ({ mode: 'same-version', busy: true, cancellable }), cancel() { cancellable = false } }
+  const coordinator = updateCoordinator({ software: { action: async () => ({ update }) }, content: { snapshot: () => ({}) }, migration })
+  assert.deepEqual((await coordinator.action('cancel-portable-migration')).portableMigration, { mode: 'same-version', busy: true, cancellable: false })
+})
+
 test('one check exposes both statuses, and software download also starts compatible content',async()=>{
   const actions=[];let state='current',policy='stable',restarts=0,resolveDownload
   const content={state:{},snapshot:()=>({enabled:true,state,policy}),

@@ -79,7 +79,7 @@ export function externalBrowserURL(value) {
   return url.href
 }
 
-export async function startNativeBridge({ vault, openExternal, openConfiguration, workbench, attention, pet, pickDirectory, workspaceAccess, embedded }) {
+export async function startNativeBridge({ vault, openExternal, openConfiguration, workbench, migrationNotice, attention, pet, pickDirectory, workspaceAccess, embedded }) {
   const token = randomBytes(32).toString('base64url')
   const authorization = Buffer.from('Bearer ' + token)
   const sockets = new Set()
@@ -145,8 +145,15 @@ export async function startNativeBridge({ vault, openExternal, openConfiguration
         const result = JSON.stringify(await pet(body))
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(result); return
       }
+      if (request.url === '/v1/extensions/migration-notice') {
+        const open = body?.action === 'open-migration-directory'
+        if (!body || (open ? Object.keys(body).length !== 2 || !['program','data','legacy'].includes(body.target)
+          : Object.keys(body).length !== 1 || !['migration-notice-status','dismiss-migration-notice'].includes(body.action))) throw Error('Invalid migration notice action')
+        if (!migrationNotice) { response.writeHead(501).end(); return }
+        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await migrationNotice(body.action, body.target))); return
+      }
       if (request.url === '/v1/extensions/workbench') {
-        if (!body || Object.keys(body).length !== 1 || !['status','check-updates','diagnostics','download-update','schedule-update','install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates'].includes(body.action)) throw new Error('Invalid desktop action')
+        if (!body || Object.keys(body).length !== 1 || !['status','check-updates','diagnostics','download-update','schedule-update','install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','download-portable-migration','install-portable-migration','cancel-portable-migration'].includes(body.action)) throw new Error('Invalid desktop action')
         if (!workbench) { response.writeHead(501).end(); return }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await workbench(body.action))); return
       }
