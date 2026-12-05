@@ -50,15 +50,24 @@ export function text(annotation, t) {
   return `\n${quoted}\n${annotation.note === '' ? '' : `${t('notePrefix')}${annotation.note}\n`}`
 }
 
-export function label(annotation, t) {
-  const flat = annotation.quote.replace(/\s+/g, ' ')
-  const head = flat.length > LABEL_CHARS ? `${flat.slice(0, LABEL_CHARS)}…` : flat
-  return annotation.note === '' ? `“${head}”` : `“${head}” · ${t('noted')}`
+const CIRCLED_NUMBERS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳']
+
+export function formatIndex(number) {
+  return Number.isInteger(number) && number >= 1 && number <= CIRCLED_NUMBERS.length
+    ? CIRCLED_NUMBERS[number - 1]
+    : `#${number}`
 }
 
-export function reference(quote, note, t, origin, context) {
+export function label(annotation, t, number) {
+  const flat = annotation.quote.replace(/\s+/g, ' ')
+  const head = flat.length > LABEL_CHARS ? `${flat.slice(0, LABEL_CHARS)}…` : flat
+  const prefix = Number.isInteger(number) && number > 0 ? `${formatIndex(number)} ` : ''
+  return annotation.note === '' ? `${prefix}“${head}”` : `${prefix}“${head}” · ${t('noted')}`
+}
+
+export function reference(quote, note, t, origin, context, number) {
   const ref = encode(quote, note, origin, context)
   if (ref === undefined) return undefined
   const annotation = decode(ref)
-  return { source: SOURCE, ref, label: label(annotation, t), clipboardText: text(annotation, t) }
+  return { source: SOURCE, ref, label: label(annotation, t, number), clipboardText: text(annotation, t) }
 }

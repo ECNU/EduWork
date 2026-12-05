@@ -7,12 +7,14 @@ const h = React.createElement
 const secondary = 'var(--dsw-alias-label-secondary, #8b776d)'
 const border = 'var(--dsw-alias-border-l2, #e4cfc6)'
 const primary = 'var(--dsw-alias-label-primary, #382d28)'
+const accent = 'var(--dsw-alias-state-business-primary, #9f2636)'
 
-function Detail({ item, number, anchor, t, onClose, onEnter, onLeave }) {
+function Detail({ item, number, anchor, t, onClose, onEnter, onLeave, onJump }) {
   const ref = useRef(null)
   const anchorRef = useMemo(() => ({ current: anchor }), [anchor])
   const id = useId()
   const anchorName = '--eduwork-annotation-' + id.replaceAll(':', '')
+  const canJump = Boolean(onJump && item.source?.messageId)
   // Follow the host's CSS-anchor placement contract. No scroll/resize loop or
   // removed useAnchoredPosition import is needed to keep the card attached.
   useLayoutEffect(() => {
@@ -40,6 +42,11 @@ function Detail({ item, number, anchor, t, onClose, onEnter, onLeave }) {
       window.removeEventListener('blur', onClose)
     }
   }, [anchor, onClose])
+  const jump = () => {
+    if (!canJump) return
+    onClose()
+    onJump({ quote: item.text, origin: item.source, context: item.context })
+  }
   return createPortal(h('div', {
     ref, role: 'dialog', 'aria-label': `${t('number')} ${number}`, 'data-eduwork-annotation-ui': '', 'data-window-drag-exclude': '',
     onMouseEnter: onEnter, onMouseLeave: onLeave,
@@ -56,15 +63,23 @@ function Detail({ item, number, anchor, t, onClose, onEnter, onLeave }) {
   h('div', { style: { display: 'flex', gap: 16 } },
     h('span', { style: { color: secondary } }, `${number}.`),
     h('div', { style: { minWidth: 0, flex: 1 } },
-      h('div', { style: { color: secondary, marginBottom: 5 } }, t('selectedText')),
-      h('div', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6 } }, item.text),
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, color: secondary, marginBottom: 5 } },
+        h('span', null, t('selectedText')),
+        canJump ? h('button', {
+          type: 'button', 'data-eduwork-annotation-jump': '', onClick: jump,
+          style: { border: `1px solid ${border}`, borderRadius: 7, padding: '2px 8px', background: 'transparent', color: accent, cursor: 'pointer', fontSize: 12 },
+        }, t('jumpToSource')) : null),
+      h('div', {
+        onClick: canJump ? () => { if (typeof document === 'undefined' || document.getSelection?.()?.isCollapsed !== false) jump() } : undefined,
+        style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6, ...(canJump ? { cursor: 'pointer' } : {}) },
+      }, item.text),
       item.comment ? h('div', { style: { marginTop: 10, paddingTop: 10, borderTop: `1px solid ${border}`, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } },
         h('span', { style: { color: secondary } }, t('notePrefix')), item.comment) : null),
     h('button', { type: 'button', onClick: onClose, 'aria-label': t('close'), style: { alignSelf: 'flex-start', background: 'none', border: 0, color: secondary, cursor: 'pointer', fontSize: 18 } }, '×'))), document.body)
 }
 
 // The owner keeps attachments, bubble, native text rendering and actions.
-export function AnnotatedContent({ content, renderContent, t }) {
+export function AnnotatedContent({ content, renderContent, t, onJump }) {
   const projection = useMemo(() => projectAnnotations(content.text), [content.text])
   const [active, setActive] = useState(null)
   const timer = useRef(null)
@@ -87,11 +102,17 @@ export function AnnotatedContent({ content, renderContent, t }) {
       key: index, type: 'button', 'aria-label': `${t('number')} ${index + 1}`, 'aria-expanded': active?.index === index, 'aria-haspopup': 'dialog',
       onMouseEnter: event => { cancel(); if (!hoverDismissed.current) setActive({ index, anchor: event.currentTarget }) },
       onFocus: event => { hoverDismissed.current = false; cancel(); setActive({ index, anchor: event.currentTarget }) },
-      onClick: event => { hoverDismissed.current = false; cancel(); setActive({ index, anchor: event.currentTarget }) },
+      onClick: event => {
+        hoverDismissed.current = false; cancel()
+        setActive({ index, anchor: event.currentTarget })
+        if (onJump && item.source?.messageId) {
+          onJump({ quote: item.text, origin: item.source, context: item.context, pulseOnly: true })
+        }
+      },
       style: { minWidth: 32, height: 32, borderRadius: 12, padding: '0 10px', border: `1px solid ${border}`,
         background: active?.index === index ? 'var(--dsw-alias-bg-layer-2, #f5ece5)' : 'transparent', color: primary, font: 'inherit', cursor: 'pointer' },
     }, String(index + 1)))),
     renderContent({ ...content, text: projection.body }),
     active && projection.items[active.index] ? h(Detail, { key: active.index, item: projection.items[active.index], number: active.index + 1, anchor: active.anchor,
-      t, onClose: dismiss, onEnter: cancel, onLeave: leave }) : null)
+      t, onClose: dismiss, onEnter: cancel, onLeave: leave, onJump }) : null)
 }
