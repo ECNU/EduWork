@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-05T06:36:25.907Z",
-  "fileSetSHA256": "2d2405d043719c3f3624c26b3d880184d2f800f80f7d65fb2f821f5b4b2ff198",
+  "createdAt": "2026-12-05T09:47:04.730Z",
+  "fileSetSHA256": "e95fefa8c09b56491d86fb78755f69967dc45fad6943e668f248e9b171fc6d81",
   "files": [
     {
       "path": ".gitattributes",
@@ -6484,6 +6484,38 @@
       "sha256": "ee3e089e341616b8506e8579e871f367d3c4cc2c993848aa06433892db1c79ef"
     },
     {
+      "path": "packages/dsh-memory/lib/client.js",
+      "sha256": "de859dda5a7df67844a70dfff249fe3f17aaf93abe776bf3db863568b5acd52d"
+    },
+    {
+      "path": "packages/dsh-memory/lib/core.js",
+      "sha256": "a10c17aab8b6fd7bad7b0388e7f610a88097f02d292b634f7181bfa411371d62"
+    },
+    {
+      "path": "packages/dsh-memory/lib/index.js",
+      "sha256": "1657d997039ee7ef252544e78198e0f396b1bbadc58cc912d897e9ff9f66b57c"
+    },
+    {
+      "path": "packages/dsh-memory/lib/session-context.js",
+      "sha256": "2454c21c37610399be615a6ae2789e37d7260aee635b39e9c76b127cafea4660"
+    },
+    {
+      "path": "packages/dsh-memory/lib/spec.js",
+      "sha256": "cbfcf7673017231ccf95e3470797d38a7b9604bea92c212bbcc1e63871f319f9"
+    },
+    {
+      "path": "packages/dsh-memory/lib/typert-schemas.js",
+      "sha256": "1ba4fb0a2dca6602a1763474e9cbb8350bb543aead5a09a0a36b8915846002f9"
+    },
+    {
+      "path": "packages/dsh-memory/lib/typert.host.js",
+      "sha256": "3be2d917e2a32dab37e4c31c8019533c38a8fc97a3dca06bf319d5646e960fab"
+    },
+    {
+      "path": "packages/dsh-memory/lib/typert.remote-client.js",
+      "sha256": "cccc27062c6aedebc0739458d6203bbdba4abb3544b5c8eff74086add92358be"
+    },
+    {
       "path": "packages/dsh-memory/LICENSE",
       "sha256": "eb7a1d713eb919b146787629e22e4c975cb701f529a65d4d7e0fcd417558bf1c"
     },
@@ -6501,11 +6533,11 @@
     },
     {
       "path": "packages/dsh-memory/package-lock.json",
-      "sha256": "00ade19d084e8e8398260e30630e20905f0da54e1b5319cea44820379c80200b"
+      "sha256": "1cbd1fcc8d8a414e362fc99601e49c84058d0ab348f4bc80dd4efb824ccbfaf1"
     },
     {
       "path": "packages/dsh-memory/package.json",
-      "sha256": "e10a32a4f064dbf75941d0007facab05899e485ce0e69e69b1b0fcf0b290d866"
+      "sha256": "b9dd49d7475a7298edd7e5eea0d7a4dca02e9dc13ef5676d8c59cec300704da8"
     },
     {
       "path": "packages/dsh-memory/README_EN.md",
@@ -6521,7 +6553,7 @@
     },
     {
       "path": "packages/dsh-memory/scripts/build.mjs",
-      "sha256": "ba1149af59d885ea33df6c5064b19586f06a0a1db9e6739d1674bad8933f1473"
+      "sha256": "39461ca8b1fc55835183f01b9f4879334204bd7638fd7c683749b0445f092d4c"
     },
     {
       "path": "packages/dsh-memory/scripts/check-prompt-contract.mjs",
@@ -6561,7 +6593,7 @@
     },
     {
       "path": "packages/dsh-memory/src/client/index.ts",
-      "sha256": "f50d6d3758e9bd8071f2c45d26f9a1d7d431a7300cd907986a5d764bf732f67c"
+      "sha256": "6d64ad42e83ba0a367fe0b7e25914d5f4d1ee266a711f6a88738243abfc710a3"
     },
     {
       "path": "packages/dsh-memory/src/client/remote.js",
@@ -6596,6 +6628,10 @@
       "sha256": "cccc27062c6aedebc0739458d6203bbdba4abb3544b5c8eff74086add92358be"
     },
     {
+      "path": "packages/dsh-memory/test/client-ui.test.mjs",
+      "sha256": "b2d18eca7342b2d5e7b1088e6a825fe57e823f601af23f078d9e5d7c3093e86e"
+    },
+    {
       "path": "packages/dsh-memory/test/core.test.mjs",
       "sha256": "0170dbbc9606ef118a7955ea1a26457380db628448e0ca85ff8f107db68c4f31"
     },
@@ -6617,7 +6653,7 @@
     },
     {
       "path": "packages/dsh-memory/test/package.test.mjs",
-      "sha256": "dca108b0ac187afad52a88783bc4d3d733eff728088cca1ba067fd30d388484f"
+      "sha256": "cde9bd7db8aef9d61d7bc98df76e1641299c02dc96b4cbc7c3393220bd887af1"
     },
     {
       "path": "packages/dsh-memory/test/session-context.test.mjs",
