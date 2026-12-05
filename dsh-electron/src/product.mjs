@@ -30,6 +30,7 @@ import { refreshPortableShortcuts } from './portable-import-shortcuts.mjs'
 import { portableSourceSuggestion } from './portable-source-hint.mjs'
 import { initializeUserConfig } from './initialize-user-config.mjs'
 import { readMigrationLaunch, importLegacyData, writeMigrationHealth } from './legacy-migration.mjs'
+import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
@@ -351,7 +352,7 @@ async function prepareDesktop() {
   check()
   const appearance = startupAppearance()
   if (appearance.dock) app.dock.setIcon(appearance.dock)
-  if (migrationLaunch) showStartupProgress('正在迁移旧版历史数据…')
+  if (migrationLaunch) showStartupProgress(startupLaunchMessage(migrationLaunch))
   if (!isAbsolute(paths.config)) throw new Error('EDUWORK_CONFIG_FILE must be an absolute path')
   // Portable Windows keeps its editable config inside the program directory;
   // macOS and the installed layout need the user copy seeded before first use.
@@ -478,7 +479,7 @@ async function prepareDesktop() {
     }
     refreshTray()
   }
-  await writeMigrationHealth(migrationLaunch,'starting','正在迁移旧版历史数据')
+  await writeMigrationHealth(migrationLaunch,'starting',startupLaunchMessage(migrationLaunch))
   await importLegacyData({root:paths.root,targetHome:paths.home,launch:migrationLaunch,onProgress:progress=>
     writeMigrationHealth(migrationLaunch,'importing',`正在复制历史文件 ${progress.copied}/${progress.total}`)})
   if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend?.() === 'basic_text')) throw new Error('System credential encryption is unavailable')
@@ -743,7 +744,7 @@ export async function showDesktopFailure(error, nativeRecovery) {
     // original process exit.
     if (migrationLaunch?.healthFile) {
       try { await writeMigrationHealth(migrationLaunch, 'failed', '新版未完成启动，旧版数据仍保留') }
-      catch (healthError) { error = new Error(`${error.message}\n迁移状态未能保存：${healthError.message}`, { cause: error }) }
+      catch (healthError) { error = new Error(`${error.message}\n启动状态未能保存：${healthError.message}`, { cause: error }) }
       if (!isQuitting()) desktopExit.handoff()
       return
     }
@@ -757,7 +758,7 @@ export async function showDesktopFailure(error, nativeRecovery) {
     return nativeRecovery(error, restartFailure)
   }
   try { await writeMigrationHealth(migrationLaunch,'failed','新版未完成启动，旧版数据仍保留') }
-  catch (healthError) { error = new Error(`${error.message}\n迁移状态未能保存：${healthError.message}`, { cause: error }) }
+  catch (healthError) { error = new Error(`${error.message}\n启动状态未能保存：${healthError.message}`, { cause: error }) }
   if (isQuitting()) return
   prepareDesktopRecovery()
   const failure = startupFailureDialog({error,productName:settings.productName,version:settings.productVersion,config:paths.config,logs:paths.logs})
