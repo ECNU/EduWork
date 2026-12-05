@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-03T16:03:05.285Z",
-  "fileSetSHA256": "82943ff6215c2cdb74d8cdd891c866993a93c55eca2b43468a3a367ac361829c",
+  "createdAt": "2026-12-05T09:46:55.325Z",
+  "fileSetSHA256": "49fe2f996b44842acf95422695a878fa93efd5a85df16dd07b1789def1fe71d2",
   "files": [
     {
       "path": ".gitattributes",
@@ -24709,11 +24709,11 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "61a91a5e3934e0f6b6de4926969fe0a383f895d0f98a4f315a30e777b1f3eaea"
+      "sha256": "f05599222f34a7e8e2183b78fb28d5c0674caacbe25191fb036b216739c02374"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
-      "sha256": "8a6829eb190c1b4426a21fae211ecbd33c2f0f75b873c5b9b69682a0669d4ec8"
+      "sha256": "0e69d8247d1433f2f93733060614a08a4a4a59477126271999d5d3dc81aa2952"
     },
     {
       "path": "scripts/lib/zip.mjs",
@@ -24729,7 +24729,7 @@
     },
     {
       "path": "scripts/local-desktop-pipeline.mjs",
-      "sha256": "a227f3911d3359084348e260d03954876676981da8f0909690cccc7e0bedf30f"
+      "sha256": "84e48233161a58cd6146d6168f02287830146c256af65c1c7edcfadbad112b5d"
     },
     {
       "path": "scripts/macos-dmg/background.swift",
@@ -24797,7 +24797,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "b816137a118b2e63b4f9a908ace9054adfa271f6b30651210be97e1e48fc6c2f"
+      "sha256": "3a091a44e223e90711122507fdabfe7693f180aae4fa24c287af33ae7ce2fc68"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25173,7 +25173,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "db60e82cc6352d5938b1bc1a485362cc5317925b249e43c9d8a9f71607aa6d71"
+      "sha256": "753b1046b5868dfb6fff18c5a9688893e46f489da78135f0ed03a6697a0217b9"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
@@ -25181,7 +25181,7 @@
     },
     {
       "path": "scripts/test/zip-entry.test.mjs",
-      "sha256": "1d5c4308696988c218040038dd3563e27f1fd860465b3a811e4744b069ecd7c7"
+      "sha256": "79a19c95fde4102e1c0fef7ebdb9d2d2189f390eaa5af0b320737382396510c7"
     },
     {
       "path": "scripts/update-delta-bases.mjs",
