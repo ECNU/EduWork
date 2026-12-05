@@ -8,13 +8,13 @@ import { mkdtemp, mkdir, readdir, readFile, realpath, rm, writeFile } from 'node
 import { migrationProgressPage } from '../src/first-run-progress.mjs'
 import { firstRunPendingSync } from '../src/first-run.mjs'
 import { migrationIntentStore } from '../src/first-run-migration-intent.mjs'
+import { migrationNotice, migrationNoticeRelaunchArgs } from '../src/migration-notice.mjs'
 
 const semver = pathToFileURL(createRequire(new URL('../../scripts/electron-builder/package.json', import.meta.url)).resolve('semver')).href
 const hook = registerHooks({ resolve(specifier, context, next) {
-  return next(specifier === 'semver' && /\/(first-run-migration|migration-notice)\.mjs$/.test(context.parentURL) ? semver : specifier, context)
+  return next(specifier === 'semver' && context.parentURL?.endsWith('/first-run-migration.mjs') ? semver : specifier, context)
 } })
 const { installedMigrationDialogs, installedMigrationIntent, resolveInstalledMigration } = await import('../src/first-run-migration.mjs')
-const { migrationNotice, migrationNoticeRelaunchArgs } = await import('../src/migration-notice.mjs')
 hook.deregister()
 
 async function fixture(t) {

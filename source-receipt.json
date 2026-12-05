@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-05T07:07:12.746Z",
-  "fileSetSHA256": "b05c00e957013ee097f573640fe449188916623ba882628d5565a372ca45618b",
+  "createdAt": "2026-12-05T07:21:38.826Z",
+  "fileSetSHA256": "9c37cc3f2158c805b344d21b786a53abfef4c8025470d6e595101cf3e9d396c2",
   "files": [
     {
       "path": ".gitattributes",
@@ -1237,7 +1237,7 @@
     },
     {
       "path": "dsh-electron/src/migration-notice.mjs",
-      "sha256": "f4c17b0f10d38b72842600e69396f50204181ff92e1ed7294b2dbdf14018ded0"
+      "sha256": "b6890ac55e9158aee99105fff06742dc437d39dfd75585967645e2301d3af241"
     },
     {
       "path": "dsh-electron/src/native-desktop-bridge.mjs",
@@ -1497,7 +1497,7 @@
     },
     {
       "path": "dsh-electron/tests/first-run-migration.test.mjs",
-      "sha256": "823e87d543e535debc12c8ee6cda9b75119127a6861bd6a0e4ae57ce4a08933b"
+      "sha256": "7fa6506ba3d70b1e3d2e0969830cba5774a9cf7694a82c786d8bef3e1e34b44c"
     },
     {
       "path": "dsh-electron/tests/first-run.test.mjs",
@@ -1557,7 +1557,7 @@
     },
     {
       "path": "dsh-electron/tests/migration-notice.test.mjs",
-      "sha256": "e4945cda51ed20c29a3cbe3cc577c1586fe61eba12d5f87f10b9b56fa54e0cc8"
+      "sha256": "e69787c8c5449a7fffd8ddbce079c4e44bedd83749d17aea9afda8e28163359d"
     },
     {
       "path": "dsh-electron/tests/native-vault.test.mjs",

@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import semver from 'semver'
 import { readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
+
+const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
 
 const missing = error => { if (error.code !== 'ENOENT') throw error; return null }
 const unavailable = { available: false, dismissed: false, showOnStartup: false }
@@ -38,7 +39,7 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     const receipt = readPortableMigrationReceipt(dataDir, { distribution })
     if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
       || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
-      || !semver.valid(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
+      || !VERSION.test(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
     const workspacesMoved = receipt.workspacesMoved ?? [], workspacesMissing = receipt.workspacesMissing ?? []
     if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
       || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')

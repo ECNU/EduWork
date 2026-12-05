@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import test from 'node:test'
-import { createRequire, registerHooks } from 'node:module'
-import { pathToFileURL } from 'node:url'
-
-const semver = pathToFileURL(createRequire(new URL('../../scripts/electron-builder/package.json', import.meta.url)).resolve('semver')).href
-const hook = registerHooks({ resolve(specifier, context, next) {
-  return next(specifier === 'semver' && context.parentURL?.endsWith('/migration-notice.mjs') ? semver : specifier, context)
-} })
-const { migrationNotice, migrationNoticeRelaunchArgs } = await import('../src/migration-notice.mjs')
-hook.deregister()
+import { migrationNotice, migrationNoticeRelaunchArgs } from '../src/migration-notice.mjs'
 
 test('installed migration information is scoped to a valid receipt and dismissal key', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'eduwork-migration-notice-'))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-migration-notice-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const programDir = join(root, 'program'), dataDir = join(root, 'data'), legacyDir = join(root, 'legacy')
   await Promise.all([programDir, dataDir, legacyDir].map(path => mkdir(path)))
