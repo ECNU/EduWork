@@ -59,7 +59,8 @@ test('a portable instance exits silently for a new intent after acquiring the de
   const runStartup = async snapshot => {
     const events = []
     await runInNewContext(`${resolver.replace('export ', '')}\n${startup}\n  startOldHost()\n}\nmain()`, {
-      earlyPortableRedirect: snapshot, readPortableRedirect: () => { events.push('recheck'); return readPortableRedirect() }, handlePortableRedirect,
+      earlyPortableRedirect: snapshot, bootstrapLock: snapshot ? true : undefined,
+      readPortableRedirect: () => { events.push('recheck'); return readPortableRedirect() }, handlePortableRedirect,
       installEduworkFromDmg: async () => false, isQuitting: () => false, showDesktop() {},
       claimDesktopSingleInstance: () => { events.push('lock'); return true },
       desktopHostLog: () => events.push('log'),

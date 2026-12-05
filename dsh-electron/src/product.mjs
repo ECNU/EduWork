@@ -4,9 +4,10 @@ import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
 import { createEmbeddedViews } from './embedded-views.mjs'
 import { applyDesktopBrand } from './desktop-brand.mjs'
-import { readFileSync, mkdirSync, writeFileSync, renameSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, rmdirSync, writeFileSync, renameSync, existsSync } from 'node:fs'
 import { readFile, writeFile, access, mkdir, stat, unlink, rmdir } from 'node:fs/promises'
 import { join, isAbsolute, dirname, basename } from 'node:path'
+import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -82,6 +83,7 @@ export const productUpdateObserver = createProductUpdateObserver({
 })
 let publisher
 let taskNotifications, notificationAdapter
+let packagedProductName
 const taskbar = createTaskbarIndicator({
   platform: process.platform, nativeImage, getDock: () => app.dock,
   warn: error => desktopHostLog(`[taskbar] ${error.message}\n`),
@@ -176,6 +178,7 @@ const readPortableRedirect = () => portableRedirectGate({ root: paths.root, sett
 export function configureEduworkPaths() {
   const appRoot = app.getAppPath()
   settings = JSON.parse(readFileSync(join(appRoot, 'eduwork.desktop.json'), 'utf8'))
+  packagedProductName = settings.productName
   if (settings.schemaVersion !== 1 || settings.shell !== 'electron' || !/^[a-z0-9.-]+$/u.test(settings.appId)) throw new Error('Invalid EduWork desktop identity')
   paths = desktopPaths({ appRoot, settings, appData: process.platform === 'darwin' ? app.getPath('appData') : process.env.LOCALAPPDATA,
     testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, configOverride: process.env.EDUWORK_CONFIG_FILE })
@@ -196,9 +199,30 @@ export function configureEduworkPaths() {
   pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
     localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
   earlyPortableRedirect = readPortableRedirect()
-  if (!pendingInstalledMigration && !earlyPortableRedirect) {
-    if (!firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) activateEduworkPaths()
+  if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
+    return activateBootstrapPaths()
   }
+  activateEduworkPaths()
+}
+
+function activateBootstrapPaths() {
+  const temp = app.getPath('temp')
+  // Electron scopes its singleton to userData. Claim a shared startup lock
+  // before using a new Chromium profile for this process.
+  const key = createHash('sha256').update(paths.userData.toLowerCase()).digest('hex').slice(0, 24)
+  const lockPath = join(temp, `eduwork-bootstrap-lock-${key}`)
+  app.setPath('userData', lockPath)
+  const locked = app.requestSingleInstanceLock()
+  const profile = mkdtempSync(join(temp, 'eduwork-bootstrap-'))
+  app.once('quit', () => {
+    try { rmSync(profile, { recursive: true, force: true }) } catch { /* Chromium may still hold files open. */ }
+    if (locked) {
+      try { rmdirSync(lockPath) } catch { /* Electron may still hold the lock. */ }
+    }
+  })
+  app.setPath('userData', profile)
+  app.setAppLogsPath(join(profile, 'logs'))
+  return locked
 }
 const installedMigrationNotice = () => migrationNotice({ dataLayout: settings.dataLayout, distribution: settings.distribution,
   programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
@@ -282,7 +306,8 @@ export async function resolveInstalledFirstRun() {
       showMessageBox: options => dialog.showMessageBox(options),
       showOpenDialog: options => dialog.showOpenDialog(options) }),
     importSource: sourceRoot => importPortableData({ sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution }),
-    createTarget: () => activateEduworkPaths(),
+    // Materialize the fresh root for the successor while Chromium still uses the bootstrap profile.
+    createTarget: () => mkdirSync(paths.userData, { recursive: true }),
   })
   if (receipt) await finishPortableImport(receipt)
   return { action, receipt }
@@ -531,7 +556,10 @@ async function prepareDesktop() {
     },
     onUnreadable: ({ aside }) => desktopHostLog(JSON.stringify({ component: 'credential-vault', event: 'unreadable-backup', kept: basename(aside) }) + '\n') })
   const showNotificationWindow = () => { if (updateCompleted && mainWindow && !mainWindow.isDestroyed()) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus() } }
-  notificationAdapter = nativeNotificationAdapter({ platform: process.platform, Notification, getTray: () => tray, productName: settings.productName,
+  notificationAdapter = nativeNotificationAdapter({ platform: process.platform, dataLayout: settings.dataLayout, Notification, getTray: () => tray, productName: settings.productName,
+    hasStartMenuShortcut: process.platform === 'win32' && settings.dataLayout === 'installed'
+      ? () => existsSync(join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', `${packagedProductName}.lnk`))
+      : undefined,
     activate: key => taskNotifications.activate(key), show: showNotificationWindow, failed: () => { taskNotifications.delivery = 'unavailable' } })
   taskNotifications = new TaskNotifications({ foreground: () => Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused()),
     show: showNotificationWindow,

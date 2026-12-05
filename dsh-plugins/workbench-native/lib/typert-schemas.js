@@ -16,11 +16,14 @@ export const descriptors = [
       plugin: z.object({ key: z.string(), revision: z.number(), source: z.string(), scope: z.string(), action: z.string(), target: z.unknown() }).strict() }).strict()]).nullable(),
   }).strict())],
   ['migrationNotice', [
-    { name: 'action', wire: 'action', source: 'json', codec: codec('MigrationNoticeAction', z.enum(['migration-notice-status','dismiss-migration-notice','open-migration-directory'])) },
-    { name: 'target', wire: 'target', source: 'json', codec: codec('MigrationDirectory', z.enum(['program','data','legacy']).optional()) },
+    { name: 'request', wire: 'request', source: 'json', codec: codec('MigrationNoticeRequest', z.discriminatedUnion('action', [
+      z.object({ action: z.literal('migration-notice-status') }).strict(),
+      z.object({ action: z.literal('dismiss-migration-notice') }).strict(),
+      z.object({ action: z.literal('open-migration-directory'), target: z.enum(['program','data','legacy']) }).strict(),
+    ])) },
   ], codec('MigrationNotice', z.discriminatedUnion('available', [
-    z.object({ available: z.literal(false), dismissed: z.literal(false) }).strict(),
-    z.object({ available: z.literal(true), dismissed: z.boolean(), createdAt: z.string(), sourceVersion: z.string(), programDir: z.string(),
+    z.object({ available: z.literal(false), dismissed: z.literal(false), showOnStartup: z.boolean() }).strict(),
+    z.object({ available: z.literal(true), dismissed: z.boolean(), showOnStartup: z.boolean(), createdAt: z.string(), sourceVersion: z.string(), programDir: z.string(),
       dataDir: z.string(), legacyDir: z.string(), legacyExists: z.boolean(), error: z.string().optional(),
       workspacesMoved: z.array(z.object({ id: z.string(), from: z.string(), to: z.string() }).strict()),
       workspacesMissing: z.array(z.object({ id: z.string(), path: z.string() }).strict()) }).strict(),

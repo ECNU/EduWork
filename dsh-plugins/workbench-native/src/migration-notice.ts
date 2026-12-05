@@ -11,14 +11,14 @@ export function MigrationNotice({ service, settings = false }) {
   const [status, setStatus] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => {
     let mounted = true
-    void service('migration-notice-status').then(value => { if (mounted) setStatus(value) }, () => {})
+    void service({ action: 'migration-notice-status' }).then(value => { if (mounted) setStatus(value) }, () => {})
     return () => { mounted = false }
   }, [service])
   if (!status?.available || (!settings && !status.showOnStartup)) return null
-  const act = async (action, target?) => {
+  const act = async request => {
     setError(''); setBusy(true)
     try {
-      const next = await service(action, target)
+      const next = await service(request)
       setStatus(next)
       if (next.error) setError(next.error)
     } catch (error) { setError(error.message) }
@@ -27,7 +27,7 @@ export function MigrationNotice({ service, settings = false }) {
   const location = (key, label, path, exists = true) => h('div', { key, style: { marginTop: 8 } },
     h('div', null, label), h('div', null, path),
     exists ? h('button', { type: 'button', style: button, disabled: busy, 'aria-label': `打开${label}`,
-      onClick: () => act('open-migration-directory', key) }, '打开目录') : h('span', null, '该目录已移除或移动'))
+      onClick: () => act({ action: 'open-migration-directory', target: key }) }, '打开目录') : h('span', null, '该目录已移除或移动'))
   const details = h(React.Fragment, null,
     h('p', null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`),
     location('program', '新程序位置', status.programDir), location('data', '当前数据位置', status.dataDir),
@@ -46,5 +46,5 @@ export function MigrationNotice({ service, settings = false }) {
     boxSizing: 'border-box', padding: 16, background: surface, border, borderRadius: 10, boxShadow: '0 8px 32px #0002' } },
   h('header', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 } },
     h('strong', null, '迁移位置说明'), h('button', { type: 'button', style: button, disabled: busy,
-      onClick: () => act('dismiss-migration-notice') }, '关闭')), details), document.body)
+      onClick: () => act({ action: 'dismiss-migration-notice' }) }, '关闭')), details), document.body)
 }

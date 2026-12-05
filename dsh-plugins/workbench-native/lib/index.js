@@ -37,9 +37,9 @@ export default class Workbench extends TypertRemoteService {
     if (desktop?.workbench) return desktop.workbench(action)
     return { shell: 'web', phase: 'web', message: '浏览器用于功能验证；更新与桌面诊断请在客户端中使用。' }
   }
-  async migrationNotice(action, target) {
+  async migrationNotice({ action, target }) {
     const desktop = this.ctx.get('desktopServices')
-    return desktop?.migrationNotice ? desktop.migrationNotice(action, target) : { available: false, dismissed: false }
+    return desktop?.migrationNotice ? desktop.migrationNotice(action, target) : { available: false, dismissed: false, showOnStartup: false }
   }
   async notificationView(view) {
     const desktop = this.ctx.get('desktopServices')

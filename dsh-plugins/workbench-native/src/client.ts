@@ -325,7 +325,7 @@ export async function apply(ctx) {
   // Only the optional workbench tools depend on those services.
   ctx.inject(['remote.workbench'], inner=>{
     const desktop=action=>unwrap(inner.remote.workbench.desktop(action)), updates=createUpdateController(desktop)
-    const notice=(action,target?)=>unwrap(inner.remote.workbench.migrationNotice(action,target))
+    const notice=request=>unwrap(inner.remote.workbench.migrationNotice(request))
     const Footer=()=>h(React.Fragment,null,h(UpdateFooter,{controller:updates}),h(MigrationNotice,{service:notice}))
     inner.slots.inject('sidebar.footer.action',()=>inner.slots.register({name:'sidebar.footer.action',id:'eduwork-updates',order:90},Footer))
     inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-workbench',order:16,inject:()=>({service:desktop,controller:updates,notice})},DesktopSettings))
