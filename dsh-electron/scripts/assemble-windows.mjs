@@ -105,7 +105,7 @@ export function installedUpdateYAML(feed, distribution) {
 // Source builds that enable automatic updates are packaged as ordinary updatable builds.
 export const effectiveSourceAlpha = identity => Boolean(identity.sourceAlpha) && identity.automaticUpdates !== true
 
-export function portableMigrationConfiguration({ dataLayout, portableMigration, identity = {} }) {
+export function portableMigrationConfiguration({ dataLayout, identity = {}, portableMigration = identity.distribution === 'eduwork' }) {
   return dataLayout === 'portable' && portableMigration === true && !effectiveSourceAlpha(identity) ? { portableMigration: true } : {}
 }
 
@@ -120,7 +120,7 @@ export async function assembleWindows({
   installedUpdateURL = '',
   updateDefaultPolicy = '',
   dataLayout = 'portable',
-  portableMigration = false,
+  portableMigration,
 } = {}) {
   if (!updateDefaultPolicy) updateDefaultPolicy = desktopVersion(version).channel
   if (!['stable', 'development'].includes(updateDefaultPolicy)) throw new Error('Update policy must be stable or development')
@@ -277,10 +277,11 @@ if (isMainModule(import.meta.url)) {
       'update-default-policy': { type: 'string' },
       'data-layout': { type: 'string' },
       'portable-migration': { type: 'boolean' },
+      'no-portable-migration': { type: 'boolean' },
     },
   })
   if (!values.product || !values['shell-build'] || !values['electron-runtime'] || !values.output || !values.version) {
-    throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> --version <x.y.z> [--node <node.exe>] [--update-manifest-url <url>] [--update-default-policy stable|development] [--data-layout portable|installed] [--portable-migration]')
+    throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> --version <x.y.z> [--node <node.exe>] [--update-manifest-url <url>] [--update-default-policy stable|development] [--data-layout portable|installed] [--portable-migration | --no-portable-migration]')
   }
   await assembleWindows({
     product: values.product,
@@ -293,6 +294,6 @@ if (isMainModule(import.meta.url)) {
     installedUpdateURL: values['installed-update-url'] ?? '',
     updateDefaultPolicy: values['update-default-policy'] ?? '',
     dataLayout: values['data-layout'] ?? 'portable',
-    portableMigration: values['portable-migration'],
+    portableMigration: values['no-portable-migration'] ? false : values['portable-migration'],
   })
 }

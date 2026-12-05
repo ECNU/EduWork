@@ -11,9 +11,10 @@ import { migrationIntentStore } from '../src/first-run-migration-intent.mjs'
 
 const semver = pathToFileURL(createRequire(new URL('../../scripts/electron-builder/package.json', import.meta.url)).resolve('semver')).href
 const hook = registerHooks({ resolve(specifier, context, next) {
-  return next(specifier === 'semver' && context.parentURL?.endsWith('/first-run-migration.mjs') ? semver : specifier, context)
+  return next(specifier === 'semver' && /\/(first-run-migration|migration-notice)\.mjs$/.test(context.parentURL) ? semver : specifier, context)
 } })
 const { installedMigrationDialogs, installedMigrationIntent, resolveInstalledMigration } = await import('../src/first-run-migration.mjs')
+const { migrationNotice } = await import('../src/migration-notice.mjs')
 hook.deregister()
 
 async function fixture(t) {
@@ -95,6 +96,24 @@ test('a nonempty target created during copy follows the same decision; never mer
   assert.equal((await resolveInstalledMigration({ ...options, importSource })).action, 'cancel')
   assert.deepEqual(events, ['progress', 'conflict'])
   assert.deepEqual(await readdir(targetRoot), ['racer'])
+})
+
+test('keeping an installation with an earlier import makes its notice available only on demand', async t => {
+  const { targetRoot, receipt, options } = await fixture(t)
+  await mkdir(targetRoot)
+  const createdAt = '2026-11-20T01:00:00Z'
+  const historical = JSON.stringify({ ...receipt, intentId: 'older', sourceVersion: '0.4.13', createdAt })
+  const receiptPath = join(targetRoot, '.eduwork-migration.json')
+  await writeFile(receiptPath, historical)
+  const notice = migrationNotice({ dataLayout: 'installed', dataDir: targetRoot, programDir: join(targetRoot, '..', 'program'), distribution: 'eduwork' })
+  const result = await resolveInstalledMigration({ ...options, conflict: async () => true,
+    keep: () => notice('dismiss-migration-notice'), finish: () => assert.fail('no new import') })
+  assert.deepEqual(result, { action: 'relaunch' })
+  const status = await notice('migration-notice-status')
+  assert.equal(status.createdAt, createdAt)
+  assert.equal(status.available, true)
+  assert.equal(status.dismissed, true)
+  assert.equal(await readFile(receiptPath, 'utf8'), historical)
 })
 
 test('activation receipt resumes only the same intent and removes its interrupted progress marker', async t => {

@@ -1,0 +1,73 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
+import semver from 'semver'
+import { readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
+
+const missing = error => { if (error.code !== 'ENOENT') throw error; return null }
+const unavailable = { available: false, dismissed: false }
+
+async function directoryExists(path) {
+  const parent = dirname(path)
+  if (parent !== path && !await directoryExists(parent)) return false
+  const info = await lstat(path).catch(missing)
+  if (!info) return false
+  if (!info.isDirectory() || info.isSymbolicLink()) throw Error('目录或其上级位置包含链接或不是目录')
+  return true
+}
+
+export function migrationNotice({ dataLayout, distribution, programDir, dataDir, openPath }) {
+  const stateDir = join(dataDir, 'data', 'state')
+  const marker = join(stateDir, 'migration-notice-dismissed.json')
+  const read = async () => {
+    if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir))) return
+    const receipt = readPortableMigrationReceipt(dataDir, { distribution })
+    if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
+      || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
+      || !semver.valid(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
+    const workspacesMoved = receipt.workspacesMoved ?? [], workspacesMissing = receipt.workspacesMissing ?? []
+    if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
+      || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
+      || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return
+    const { sourceRoot: legacyDir, createdAt, sourceVersion, intentId } = receipt
+    const receiptKey = createHash('sha256').update([legacyDir, createdAt, intentId ?? ''].join('|')).digest('hex')
+    let dismissed = false
+    if (await directoryExists(stateDir)) {
+      const info = await lstat(marker).catch(missing)
+      if (info?.isFile() && info.size <= 1024) {
+        const saved = await readFile(marker, 'utf8').then(JSON.parse).catch(() => null)
+        dismissed = saved?.schemaVersion === 1 && saved.receiptKey === receiptKey
+      }
+    }
+    const legacyExists = await directoryExists(resolve(legacyDir)).catch(() => false)
+    return { receiptKey, status: { available: true, dismissed, createdAt, sourceVersion, programDir, dataDir, legacyDir,
+      legacyExists, workspacesMoved, workspacesMissing } }
+  }
+  return async (action, target) => {
+    if (action === 'open-migration-directory' && !['program', 'data', 'legacy'].includes(target)) throw Error('未知的迁移目录')
+    const current = await read()
+    if (!current) return unavailable
+    const { receiptKey, status } = current
+    if (action === 'migration-notice-status') return status
+    if (action === 'dismiss-migration-notice') {
+      if (!status.dismissed) {
+        await mkdir(stateDir, { recursive: true })
+        if (!await directoryExists(stateDir)) throw Error('无法保存迁移说明的关闭状态')
+        const temporary = `${marker}.${randomUUID()}.tmp`
+        try {
+          await writeFile(temporary, JSON.stringify({ schemaVersion: 1, receiptKey }) + '\n', { flag: 'wx', mode: 0o600 })
+          await rename(temporary, marker)
+        } finally { await unlink(temporary).catch(missing) }
+      }
+      return { ...status, dismissed: true }
+    }
+    if (action !== 'open-migration-directory') throw Error('未知的迁移说明操作')
+    const path = { program: programDir, data: dataDir, legacy: status.legacyDir }[target]
+    try {
+      if (!await directoryExists(resolve(path))) throw Error(target === 'legacy' ? '旧目录已移除或移动' : '该目录不存在')
+      const error = await openPath(path)
+      if (error) throw Error('系统未能打开该目录')
+      return status
+    } catch (error) { return { ...status, error: error.message } }
+  }
+}

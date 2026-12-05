@@ -40,6 +40,9 @@ async function fixture() {
   await put('data/eduwork-electron/dsh/memory.sqlite3', 'memory-db')
   await put('data/eduwork-electron/dsh/attachments/v1/ab/cd/abcd', 'attachment-bytes')
   await put('data/eduwork-electron/dsh/profiles/desktop-017/cordis.patch.yml', 'ui-theme:\n  fontSize: 15\n')
+  for (const path of ['cordis.patch.yml', '.agent-presets/custom.json', 'settings.yaml.eduwork-migration', 'settings.yaml.imported', '.eduwork-settings-migration.json']) {
+    await put(`data/eduwork-electron/dsh/${path}`, `retained ${path}`)
+  }
   await put('data/eduwork-electron/dsh/profiles/desktop-017/cordis.yml', 'generated-runtime: true\n')
   await put('data/eduwork-electron/dsh/profiles/desktop-017/package.json', '{"name":"eduwork-desktop-profile","dependencies":{"user-plugin":"link:D:/old/location/user-plugin"}}')
   await put('data/eduwork-electron/dsh/profiles/desktop-017/pnpm-workspace.yaml', 'packages: []\n')
@@ -118,6 +121,9 @@ test('normal import copies the allowlist, remaps the internal workspace and neve
     const read = rel => readFile(join(target, rel), 'utf8')
     assert.equal(await read('data/eduwork-electron/dsh/memory.sqlite3'), 'memory-db')
     assert.equal(await read('data/eduwork-electron/dsh/profiles/desktop-017/cordis.patch.yml'), 'ui-theme:\n  fontSize: 15\n')
+    for (const path of ['cordis.patch.yml', '.agent-presets/custom.json', 'settings.yaml.eduwork-migration', 'settings.yaml.imported', '.eduwork-settings-migration.json']) {
+      assert.equal(await read(`data/eduwork-electron/dsh/${path}`), `retained ${path}`)
+    }
     assert.equal(await read('data/eduwork-electron/dsh/profiles/desktop-017/package.json'), '{"name":"eduwork-desktop-profile","dependencies":{"user-plugin":"link:D:/old/location/user-plugin"}}')
     assert.equal(await read('data/eduwork-electron/dsh/profiles/desktop-017/pnpm-workspace.yaml'), 'packages: []\n')
     assert.equal(await read('data/eduwork-electron/browser/credentials.encrypted'), 'v10-encrypted-bytes')

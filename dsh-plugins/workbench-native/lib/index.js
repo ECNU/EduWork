@@ -32,10 +32,14 @@ export default class Workbench extends TypertRemoteService {
     return { skills: [...skills, ...personal.skills.map(row => ({ ...row, available: true, requirement: '', removable: true }))] }
   }
   async desktop(action) {
-    if (!['status', 'check-updates', 'diagnostics', 'download-update', 'schedule-update', 'install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','start-portable-migration','dismiss-portable-migration','cancel-portable-migration'].includes(action)) throw new Error('Unsupported desktop action')
+    if (!['status', 'check-updates', 'diagnostics', 'download-update', 'schedule-update', 'install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','download-portable-migration','install-portable-migration','cancel-portable-migration'].includes(action)) throw new Error('Unsupported desktop action')
     const desktop = this.ctx.get('desktopServices')
     if (desktop?.workbench) return desktop.workbench(action)
     return { shell: 'web', phase: 'web', message: '浏览器用于功能验证；更新与桌面诊断请在客户端中使用。' }
+  }
+  async migrationNotice(action, target) {
+    const desktop = this.ctx.get('desktopServices')
+    return desktop?.migrationNotice ? desktop.migrationNotice(action, target) : { available: false, dismissed: false }
   }
   async notificationView(view) {
     const desktop = this.ctx.get('desktopServices')
@@ -52,6 +56,6 @@ export default class Workbench extends TypertRemoteService {
   async cancelImport() { return this.importer().cancel() }
   async importStatus() { return this.importer().status() }
 }
-for (const name of ['catalog', 'desktop', 'notificationView', 'importData', 'importStatus', 'inspectImport', 'cancelImport']) Remote(name)(Workbench.prototype[name], {
+for (const name of ['catalog', 'desktop', 'migrationNotice', 'notificationView', 'importData', 'importStatus', 'inspectImport', 'cancelImport']) Remote(name)(Workbench.prototype[name], {
   kind: 'method', name, static: false, private: false, addInitializer(init) { initializers.push(init) },
 })

@@ -87,13 +87,24 @@ export default class DesktopServices extends Service {
     return response.json()
   }
   async workbench(action) {
-    if (!['status', 'check-updates', 'diagnostics', 'download-update', 'schedule-update', 'install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','start-portable-migration','dismiss-portable-migration','cancel-portable-migration'].includes(action)) throw new Error('Unsupported desktop action')
+    if (!['status', 'check-updates', 'diagnostics', 'download-update', 'schedule-update', 'install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','download-portable-migration','install-portable-migration','cancel-portable-migration'].includes(action)) throw new Error('Unsupported desktop action')
     const { nativeBridge } = await this.ctx.desktopBoundary.ready
     const response = await fetch(nativeBridge.baseURL + '/v1/extensions/workbench', {
       method: 'POST', headers: { authorization: 'Bearer ' + nativeBridge.token, 'content-type': 'application/json' },
       body: JSON.stringify({ action }), signal: AbortSignal.timeout(30000),
     })
     if (!response.ok) throw new Error('桌面服务暂时不可用，请重试。')
+    return response.json()
+  }
+  async migrationNotice(action, target) {
+    const open = action === 'open-migration-directory'
+    if (open ? !['program','data','legacy'].includes(target) : target !== undefined || !['migration-notice-status','dismiss-migration-notice'].includes(action)) throw new Error('Unsupported migration notice action')
+    const { nativeBridge } = await this.ctx.desktopBoundary.ready
+    const response = await fetch(nativeBridge.baseURL + '/v1/extensions/migration-notice', {
+      method: 'POST', headers: { authorization: 'Bearer ' + nativeBridge.token, 'content-type': 'application/json' },
+      body: JSON.stringify({ action, target }), signal: AbortSignal.timeout(30000),
+    })
+    if (!response.ok) throw new Error('无法读取或更新迁移位置说明，请重试。')
     return response.json()
   }
   async openConfiguration(target) {

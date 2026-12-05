@@ -5,7 +5,7 @@ import { createSoftwareUpdateScheduler, mayCheckSoftware } from './software-upda
 
 // Separate from channel preferences, which the Windows helper also writes.
 export async function softwareUpdateControl({ dataRoot, version, policy = 'stable', defaultEnabled = true,
-  supported = true, start, onPolicy = async () => {}, onChecked }) {
+  supported = true, start, onPolicy = async () => {} }) {
   const path = join(dataRoot, 'state/software-update-preferences.json')
   const saved = await readFile(path, 'utf8').then(JSON.parse).catch(error => {
     if (error.code !== 'ENOENT') throw error
@@ -91,7 +91,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
         if (closed || reserved || !enabled || !supported) throw Error('软件更新当前不可用于迁移')
         const current = await requireIdle()
         if (current?.policy !== expectedPolicy) throw Error('软件更新渠道已变更，请重新检查后再迁移')
-        if (!contentIdle()) throw Error('请先完成当前更新再迁移')
+        if (!contentIdle(current)) throw Error('请先完成当前更新再迁移')
         reserved = true
         return () => { reserved = false }
       })
@@ -102,7 +102,6 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
         try {
           const result = await act(action)
           scheduler?.record(action, result)
-          if (action === 'check-updates' || action === 'check-updates-background') onChecked?.(result.update)
           return result
         } catch (error) {
           if (action === 'check-updates' || action === 'check-updates-background') scheduler?.checkFailed()
@@ -117,7 +116,6 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
           const current = await snapshot()
           if (closed || reserved || !stillDue() || !enabled || !supported || !mayCheckSoftware(current.update)) return { started: false, status: current }
           const status = await act(current.update.nativeUI ? 'check-updates-background' : 'check-updates')
-          onChecked?.(status.update)
           return { started: true, status }
         }),
       })

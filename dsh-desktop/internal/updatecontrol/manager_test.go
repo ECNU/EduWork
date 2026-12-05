@@ -191,9 +191,17 @@ func TestChangingChannelClearsOffersButCannotInterruptVerifiedDownloads(t *testi
 		t.Fatal(err)
 	}
 	manager.state = "available"
-	manager.status = updater.Status{LatestVersion: "0.3.6-dev.20260913.1"}
+	target := &updater.PortableMigrationTarget{Version: "0.3.6-dev.20260913.1"}
+	manager.status = updater.Status{LatestVersion: target.Version, PortableMigration: target}
+	for _, state := range []string{"checking", "installed", "available", "up_to_date"} {
+		manager.state = state
+		want := state == "available" || state == "up_to_date"
+		if got := manager.Status().PortableMigration; (got != nil) != want || got != nil && *got != *target {
+			t.Fatalf("migration in %s = %+v", state, got)
+		}
+	}
 	status, err := manager.SetPolicy("stable")
-	if err != nil || status.Policy != "stable" || status.LatestVersion != "" || status.State != "idle" {
+	if err != nil || status.Policy != "stable" || status.LatestVersion != "" || status.PortableMigration != nil || status.State != "idle" {
 		t.Fatalf("stale offer: %#v, %v", status, err)
 	}
 	for _, state := range []string{"checking", "downloading", "ready", "applying"} {

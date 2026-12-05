@@ -19,7 +19,7 @@ export function readPortableMigrationReceipt(targetRoot, { distribution, sourceR
     if (!info.isFile() || info.size > 1 << 20 || !sameMigrationPath(path, realpathSync(path))) return
     const receipt = JSON.parse(readFileSync(path, 'utf8'))
     if (receipt?.schemaVersion === 2 && receipt.state === 'imported' && receipt.distribution === distribution
-      && sameMigrationPath(receipt.sourceRoot, sourceRoot) && (intentId === undefined || receipt.intentId === intentId)) return receipt
+      && sameMigrationPath(receipt.sourceRoot, sourceRoot ?? receipt.sourceRoot) && (intentId === undefined || receipt.intentId === intentId)) return receipt
   } catch (error) {
     if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
   }

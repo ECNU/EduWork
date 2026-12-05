@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { migrationIntentStore } from '../src/first-run-migration-intent.mjs'
 import { portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from '../src/portable-migrated-redirect.mjs'
 import { refreshPortableShortcuts } from '../src/portable-import-shortcuts.mjs'
-import { writePortableSourceHint } from '../src/portable-migration-upgrade.mjs'
+import { writePortableSourceHint } from '../src/portable-source-hint.mjs'
 
 const root = join(tmpdir(), 'old EduWork')
 const intent = { id: 'same', sourceRoot: root, installerVersion: '0.4.15' }
@@ -24,7 +24,7 @@ test('pending migration dialogs match the actions actually available', async () 
     assert.equal(options.title, '上次迁移到安装版尚未完成')
     assert.deepEqual(options.buttons, [...(available ? ['打开安装版继续迁移'] : []), '取消迁移并继续用旧版', '退出'])
     assert.match(options.message, available ? /安装版已就绪/ : /当前未检测到可继续迁移的安装版/)
-    assert.match(options.detail, available ? /仅清除未完成的迁移记录/ : /回到旧客户端后再重新点击「升级并迁移」/)
+    assert.match(options.detail, available ? /仅清除未完成的迁移记录/ : /回到旧版后，可在设置页重新发起迁移/)
     assert.equal(options.defaultId, available ? 0 : 1)
     assert.equal(options.cancelId, actions.length - 1)
   }

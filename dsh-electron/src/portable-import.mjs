@@ -10,7 +10,7 @@ import * as jsonc from '../../dsh-host/vendor/jsonc-parser/parser.js'
 // The source is never modified; the target is activated only after a fully
 // verified copy staged on the target's own volume.
 
-const dshRetained = new Set(['sessions', 'attachments', 'storages', 'skills', 'plugins', 'derived', 'settings.yaml', 'memory.sqlite3', 'memory.sqlite3-wal', 'memory.sqlite3-shm', 'session-query-memory.sqlite3', 'session-query-memory.sqlite3-wal', 'session-query-memory.sqlite3-shm'])
+const dshRetained = new Set(['sessions', 'attachments', 'storages', 'skills', 'plugins', 'derived', 'cordis.patch.yml', '.agent-presets', 'settings.yaml', 'settings.yaml.eduwork-migration', 'settings.yaml.imported', '.eduwork-settings-migration.json', 'memory.sqlite3', 'memory.sqlite3-wal', 'memory.sqlite3-shm', 'session-query-memory.sqlite3', 'session-query-memory.sqlite3-wal', 'session-query-memory.sqlite3-shm'])
 // Regenerable Chromium state; everything else under browser/ is persistent.
 const browserSkipped = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'GrShaderCache', 'DIPS', 'DIPS-wal', 'Shared Dictionary', 'blob_storage', 'optimization_guide_prediction_model_store', 'component_crx_cache', 'extensions_cache', 'Safe Browsing', 'Segmentation Platform', 'Trust Tokens', 'trust_tokens.db', 'trust_tokens.db-journal'])
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')

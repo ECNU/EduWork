@@ -20,8 +20,10 @@ import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
-import { portableInstallerSource, discoverPortableInstaller, downloadPortableInstaller } from './portable-installer-feed.mjs'
-import { createPortableMigration, launchPortableMigrationHelper, writePortableSourceHint } from './portable-migration-upgrade.mjs'
+import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller } from './portable-installer-feed.mjs'
+import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
+import { writePortableSourceHint } from './portable-source-hint.mjs'
+import { migrationNotice } from './migration-notice.mjs'
 import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
@@ -119,11 +121,11 @@ export function cancelDesktopStartup() {
   contentUpdates?.close()
 }
 async function stopDesktopForExit(options) {
-  await directoryPicker.close()
+  if (!options?.keepContentOpen) await directoryPicker.close()
   await stopDesktopServices(options)
 }
-export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false } = {}) {
-  const stoppingContent = contentUpdates?.close()
+export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false, keepContentOpen = false } = {}) {
+  const stoppingContent = keepContentOpen ? undefined : contentUpdates?.close()
   if (beforeInstall) {
     await stoppingContent
     if (requireGraceful) await lifecycle.prepareUpdateStop(activeBeforeConfirmation)
@@ -198,6 +200,8 @@ export function configureEduworkPaths() {
     if (!firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) activateEduworkPaths()
   }
 }
+const installedMigrationNotice = () => migrationNotice({ dataLayout: settings.dataLayout, distribution: settings.distribution,
+  programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path) })
 let pathsActivated = false
 export function activateEduworkPaths() {
   if (pathsActivated) return
@@ -266,7 +270,8 @@ export async function resolveInstalledFirstRun() {
       const { action } = await resolveInstalledMigration({ ...pendingInstalledMigration,
         targetRoot: paths.userRoot, version: settings.productVersion,
         ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
+        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport,
+        keep: () => installedMigrationNotice()('dismiss-migration-notice') })
       return action
     } finally { firstRunInProgress = false }
   }
@@ -411,11 +416,11 @@ async function prepareDesktop() {
     await writeFile(join(paths.updateDataRoot,'state/update-preferences.json'),JSON.stringify({schemaVersion:1,policy,source:'user'}))
   }
   const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({ settings,
-    effective: effectiveUpdateDefaults, bundled: settings.updates, publisher: trustedUpdates?.updates })
+    effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
+      updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
-    onChecked:installerSource ? update => { void migration?.check(update) } : undefined,
     supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
     start:({policy,applyScheduled})=>process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
@@ -428,7 +433,7 @@ async function prepareDesktop() {
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
         }))
       : startPortableUpdates({root:paths.root,updates:updatesWhenEnabled(user.updates),defaults:updateSourceDefaults,
-        version:settings.productVersion,distribution:settings.distribution,
+        version:settings.productVersion,distribution:settings.distribution,productName:settings.productName,
         applyScheduled,onQuit:()=>desktopExit.handoff()})})
   softwareUpdates = software
   if (installerSource) {
@@ -436,8 +441,11 @@ async function prepareDesktop() {
     const intents = migrationIntentStore({ localAppData, distribution })
     const cache = join(intents.directory, `${distribution}.portable-installers`)
     const installedRoot = join(localAppData, 'Programs', 'EduWork', distribution)
+    const requireOpenDesktop = () => {
+      if (desktopExit.pending || desktopExit.closing || desktopExit.complete) throw Error('客户端已在退出')
+    }
     migration = createPortableMigration({ source: installerSource, intents,
-      discover: policy => discoverPortableInstaller({ source: installerSource, policy, version: settings.productVersion }),
+      version: settings.productVersion, justUpdated: Boolean(migrationLaunch), verify: verifyPortableInstaller,
       download: async (installer, { signal, onProgress }) => {
         await portableMigrationHelper({ mode: 'cleanup' }).catch(error => desktopHostLog(`[portable migration] ${error.message}\n`))
         return downloadPortableInstaller({ installer, cache, signal, onProgress })
@@ -450,15 +458,21 @@ async function prepareDesktop() {
         return inspectPortableSource({ sourceRoot: paths.root, distribution })
       },
       inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
-      stop: active => desktopExit.prepareInstaller(async () => {
-        if (desktopExit.pending || desktopExit.closing || desktopExit.complete) throw Error('客户端已在退出')
-        await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active })
-        await stopDesktopForExit()
-      }),
-      launch: (installerPath, installer, intent) => portableMigrationHelper({ mode: 'install', installerPath, installer, intentId: intent.id }),
-      quit: () => app.quit(),
-      fail: (error, stopped) => showDesktopMessageBox({ type: 'error', title: '未启动迁移安装', message: error.message,
-        detail: stopped || lifecycle.closing || lifecycle.hostStop ? '旧数据保留。请退出并重新打开客户端后重试。' : '旧数据保留。请核对后重试。' }),
+      stop: async active => {
+        requireOpenDesktop()
+        await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, keepContentOpen: true })
+        requireOpenDesktop()
+      },
+      launch: (installerPath, installer, intent) => {
+        requireOpenDesktop()
+        return portableMigrationHelper({ mode: 'install', installerPath, installer, intentId: intent.id })
+      },
+      quit: () => desktopExit.handoff(),
+      report: error => {
+        desktopHostLog(`[portable migration] ${error.message}\n`)
+        if (lifecycle.hostStop) void showDesktopMessageBox({ type: 'error', title: '未启动迁移安装', message: error.message,
+          detail: '旧数据仍保留。请退出并重新打开客户端后重试。' }).catch(() => {})
+      },
     })
   }
   portableUpdates = updateCoordinator({software,content:contentUpdates,version:settings.productVersion,onRestart:restartDesktop,
@@ -552,7 +566,7 @@ async function prepareDesktop() {
     workspaceAccess: process.platform === 'win32' ? (path, signal) => repairWorkspaceAccess(path, { productName: settings.productName, root: paths.root,
       protectedRoots: [paths.home, paths.userData], out: join(paths.logs, 'workspace-access'), log: desktopHostLog, signal,
       showMessageBox: options => mainWindow && !mainWindow.isDestroyed() ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options) }) : undefined,
-    workbench,
+    workbench, migrationNotice: installedMigrationNotice(),
     openConfiguration: target => openConfigurationFile(paths.config, target, path => shell.openPath(path),
       process.platform === 'darwin' ? path => new Promise((resolve, reject) => execFile('/usr/bin/open', ['-t', path], error => error ? reject(error) : resolve())) : undefined) })
   lifecycle.trackBridge(bridge)

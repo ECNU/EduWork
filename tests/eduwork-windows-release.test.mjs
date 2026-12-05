@@ -13,6 +13,7 @@ import {promisify} from 'node:util'
 import {installProductHost} from '../dsh-host/install-product-host.mjs'
 import {windowsDeltaName} from '../scripts/windows-update-delta.mjs'
 import {ZipWriter} from '../scripts/lib/zip.mjs'
+import {portableMigrationConfiguration} from '../dsh-electron/scripts/assemble-windows.mjs'
 const context={repository:'ECNU/EduWork',version:'0.3.0',commit:'a'.repeat(40)}
 const receipt={schemaVersion:1,kind:'eduwork-windows-release',validationProfile:'ci-build-launch-and-extract-v2',automaticUpdates:true,passed:true,version:'0.3.0',edition:'EduWork',shell:'electron',platform:'windows-x64',coreCommit:'d'.repeat(40),editionCommit:context.commit,checks:Object.fromEntries(['sourceAndDependencies','desktopLaunch','archiveManifest','nativeRuntimes','portableExtractor','updateContract','installerInstall','installerLaunch'].map(key=>[key,'passed'])),asset:{name:'EduWork-0.3.0-windows-x64-electron.zip',bytes:1024,sha256:'b'.repeat(64)},windowsInstaller:installerFixture('0.3.0').identity}
 function installerFixture(version) {
@@ -27,14 +28,24 @@ function extractorFiles(edition,version) {return {asset:{name:`${edition}-${vers
 receipt.portableExtractor=extractorFiles('EduWork',receipt.version)
 receipt.releaseNotes={approved:true,sha256:'c'.repeat(64)}
 
-test('Windows desktop stage fingerprints only the public migration opt-in', () => {
+test('Windows desktop stage fingerprint is independent of installer publication and migration authorization', () => {
  const { inputs } = windowsStages({ coreRoot: process.cwd(), receiptBase: {} }).find(stage => stage.name === 'desktop').definition
  const parameters = { version: '0.4.15', development: false, forUpdate: true, edition: 'EduWork' }
  const baseline = { ...parameters }
  assert.deepEqual(inputs({ parameters }), baseline)
  assert.deepEqual(inputs({ parameters: { ...parameters, windowsInstaller: false } }), baseline)
- assert.deepEqual(inputs({ parameters: { ...parameters, windowsInstaller: true } }), { ...baseline, portableMigration: true })
+ assert.deepEqual(inputs({ parameters: { ...parameters, windowsInstaller: true } }), baseline)
+ assert.deepEqual(inputs({ parameters: { ...parameters, windowsInstaller: true, openPortableMigration: true } }), baseline)
  assert.deepEqual(inputs({ parameters: { ...parameters, edition: 'EduWork-ECNU', windowsInstaller: true } }), { ...baseline, edition: 'EduWork-ECNU' })
+})
+
+test('only public portable assemblies carry the migration capability by default', () => {
+ const options = {dataLayout:'portable',identity:{distribution:'eduwork'}}
+ assert.deepEqual(portableMigrationConfiguration(options),{portableMigration:true})
+ assert.deepEqual(portableMigrationConfiguration({...options,portableMigration:false}),{})
+ assert.deepEqual(portableMigrationConfiguration({...options,dataLayout:'installed'}),{})
+ assert.deepEqual(portableMigrationConfiguration({...options,identity:{distribution:'eduwork-chatecnu'}}),{})
+ assert.deepEqual(portableMigrationConfiguration({...options,identity:{distribution:'eduwork',sourceAlpha:true}}),{})
 })
 
 test('Windows desktop stage preserves the edition policy of an already qualified Host', async t => {
@@ -148,6 +159,16 @@ test('Windows publish stage leaves the installer out while the switch is off',as
  assert.equal(published.windowsInstaller,undefined)
  assert.equal(published.checks.installerInstall,undefined)
  assert.equal((await readdir(join(root,'publish'))).includes(`EduWork-Setup-${version}-x64.exe`),false)
+ assert.equal(JSON.parse(await readFile(join(root,'publish/update-windows-amd64.json'),'utf8')).portableMigration,undefined)
+ for(const [filename,bytes] of Object.entries(installer.files)) await file(`installer/package/artifacts/${filename}`,bytes)
+ const stage=windowsStages({coreRoot:fileURLToPath(new URL('..',import.meta.url)),receiptBase,recipe:'pinned-source'}).find(stage=>stage.name==='publish')
+ workspace.parameters.windowsInstaller=true
+ workspace.parameters.openPortableMigration=true
+ await stage.run(workspace)
+ const authorized=JSON.parse(await readFile(join(root,'publish/release-receipt.json'),'utf8')).windowsInstaller
+ assert.equal(authorized.portableMigration,true)
+ assert.deepEqual(JSON.parse(await readFile(join(root,'publish/update-windows-amd64.json'),'utf8')).portableMigration,
+  {fileName:authorized.asset.name,bytes:authorized.asset.bytes,sha256:authorized.asset.sha256})
 })
 test('Windows publish stage publishes delta updates in the receipt and the update manifest',async t=>{
  const root=await mkdtemp(join(tmpdir(),'eduwork-publish-delta-'))
@@ -302,6 +323,28 @@ test('publication validates eight files for both editions while the updater keep
   assert.equal(result.files.length,edition==='EduWork'&&withInstaller?11:8)
   assert.equal(githubUpdateManifest(row,ctx.repository).artifacts.length,1)
   assert.equal(githubUpdateManifest(row,ctx.repository).artifacts[0].fileName,row.asset.name)
+ }
+})
+test('publication requires a byte-exact installer authorization for the receipt’s release mode',async t=>{
+ for(const withInstaller of [false,true]) {
+  const {root,ctx,row}=await publicationFixture(t,'EduWork',[],withInstaller)
+  const manifestPath=join(root,'update-windows-amd64.json')
+  const receiptPath=join(root,'release-receipt.json')
+  const manifest=githubUpdateManifest(row,ctx.repository)
+  const installer=row.windowsInstaller?.asset??receipt.windowsInstaller.asset
+  const authorized={fileName:installer.name,bytes:installer.bytes,sha256:installer.sha256}
+  assert.equal(manifest.portableMigration,undefined)
+  await writeFile(manifestPath,JSON.stringify({...manifest,portableMigration:authorized}))
+  await assert.rejects(()=>validatedReleaseFiles(root,ctx),/manifest/i)
+  if(!withInstaller) continue
+  row.windowsInstaller.portableMigration=true
+  await writeFile(receiptPath,JSON.stringify(row))
+  assert.deepEqual(githubUpdateManifest(row,ctx.repository).portableMigration,authorized)
+  assert.equal((await validatedReleaseFiles(root,ctx)).files.length,11)
+  for(const field of [undefined,{...authorized,bytes:authorized.bytes+1},{...authorized,sha256:'0'.repeat(64)},{...authorized,fileName:'wrong.exe'}]) {
+   await writeFile(manifestPath,JSON.stringify({...manifest,portableMigration:field}))
+   await assert.rejects(()=>validatedReleaseFiles(root,ctx),/manifest/i)
+  }
  }
 })
 test('publication verifies every delta update and its sidecar before upload',async t=>{
