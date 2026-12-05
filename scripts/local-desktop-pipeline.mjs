@@ -18,6 +18,7 @@ import { preflight } from './lib/preflight.mjs'
 import { desktopBuildPlan } from './desktop-build-plan.mjs'
 import { ciEduworkWeb } from './ci-eduwork-web.mjs'
 import { desktopApplicationName, installPreparedApplication } from './lib/local-install.mjs'
+import { extractZip } from './lib/zip-entry.mjs'
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
 
@@ -150,7 +151,7 @@ export async function localDesktopPipeline({
     if (await pathExists(staging)) throw new Error(`Remove the leftover install staging directory: ${staging}`)
     await ensureDir(staging)
     if (isWindows) {
-      await run('tar.exe', ['-xf', archive, '-C', staging])
+      await extractZip(archive, staging)
     } else {
       await run('ditto', ['-x', '-k', archive, staging])
     }

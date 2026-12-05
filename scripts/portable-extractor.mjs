@@ -1,14 +1,14 @@
 // Build and accept the Windows self-extracting release wrapper with Node.js.
 import { createReadStream, createWriteStream } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { spawn } from 'node:child_process'
 import { appendFile, copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { desktopVersion } from './desktop-build-plan.mjs'
-import { windowsTarExecutable, fullPath, isMainModule, isWindows, pathExists, run, sha256File, writeJSON } from './lib/build-util.mjs'
+import { fullPath, isMainModule, isWindows, pathExists, run, sha256File, writeJSON } from './lib/build-util.mjs'
+import { readZipEntry } from './lib/zip-entry.mjs'
 import { getResource, readPEResources, writePEResources } from './lib/windows-pe.mjs'
 import { assertInvokerManifest } from '../dsh-electron/scripts/set-updater-manifest.mjs'
 
@@ -19,26 +19,6 @@ async function hashFile(file) {
   const hash = createHash('sha256')
   for await (const chunk of createReadStream(file)) hash.update(chunk)
   return hash.digest('hex')
-}
-
-function tarEntry(archive, entry, { hash = false, limit = 2 << 20 } = {}) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(windowsTarExecutable(), ['-xOf', archive, entry], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
-    const chunks = [], digest = createHash('sha256')
-    let size = 0, stderr = ''
-    child.stdout.on('data', chunk => {
-      size += chunk.length
-      if (hash) digest.update(chunk)
-      else if (size <= limit) chunks.push(chunk)
-      else child.kill()
-    })
-    child.stderr.on('data', chunk => { stderr += chunk.toString() })
-    child.once('error', reject)
-    child.once('close', code => {
-      if (code !== 0 || (!hash && size > limit)) reject(new Error(`ZIP entry ${entry} is unavailable or too large: ${stderr.trim()}`))
-      else resolve(hash ? { sha256: digest.digest('hex'), bytes: size } : Buffer.concat(chunks))
-    })
-  })
 }
 
 async function embedExtractorResources(executable, icon) {
@@ -74,13 +54,13 @@ export async function packPortableExtractor({ archive, expectedSHA256, outputDir
   if (!match) throw new Error('Unsupported Windows Electron ZIP name')
   const [, root, version] = match
   desktopVersion(version)
-  const identityBytes = await tarEntry(archive, `${root}/resources/app/eduwork.desktop.json`)
+  const identityBytes = await readZipEntry(archive, `${root}/resources/app/eduwork.desktop.json`)
   const desktop = JSON.parse(identityBytes.toString('utf8'))
   const distribution = root === 'EduWork' ? 'eduwork' : 'eduwork-chatecnu'
   if (desktop.productVersion !== version || desktop.shell !== 'electron' || desktop.distribution !== distribution) {
     throw new Error('Unsupported release identity')
   }
-  const icon = await tarEntry(archive, `${root}/resources/brand/icon.ico`)
+  const icon = await readZipEntry(archive, `${root}/resources/brand/icon.ico`)
   await mkdir(outputDirectory, { recursive: true })
   await writeFile(join(outputDirectory, 'brand.ico'), icon)
   const archiveBytes = (await stat(archive)).size
@@ -129,7 +109,7 @@ export async function prepareWindowsPortableExtractor({ archive, expectedSHA256,
   const asset = join(fullPath(outputDirectory), receipt.asset.name)
   const listing = (await run('tar.exe', ['-tf', asset], { capture: true })).stdout.trim().split(/\r?\n/)
   if (listing.length !== 1 || listing[0] !== receipt.extractor.name) throw new Error('Outer ZIP must contain only the extractor EXE')
-  const delivered = await tarEntry(asset, receipt.extractor.name, { hash: true })
+  const delivered = await readZipEntry(asset, receipt.extractor.name, { hash: true })
   if (delivered.bytes !== receipt.extractor.bytes || delivered.sha256 !== receipt.extractor.sha256) {
     throw new Error('Outer ZIP extractor differs from its receipt')
   }
