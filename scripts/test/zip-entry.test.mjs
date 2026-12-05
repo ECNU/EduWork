@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { ZipWriter } from '../lib/zip.mjs'
-import { readZipEntry } from '../lib/zip-entry.mjs'
+import { readZipEntry, extractZip } from '../lib/zip-entry.mjs'
 import { windowsTarExecutable } from '../lib/build-util.mjs'
 
 const name = 'EduWork/resources/app/eduwork.desktop.json'
@@ -161,4 +161,56 @@ test('a large archive and streamed extractor hash do not require archive-sized m
   // The archive is 288 MiB; a full-buffer reader would exceed this ceiling.
   assert.ok(result.maxRSS < 192 * 1024, `ZIP reader used ${result.maxRSS} KiB RSS`)
   t.diagnostic(`288 MiB ZIP: reader peak RSS ${result.maxRSS} KiB`)
+})
+
+test('extractZip unpacks UTF-8, empty, nested, long and large members without tar.exe', async t => {
+  const large = Buffer.alloc(1024 * 1024 + 17, 0x5a)
+  const longSegment = 'smoothing_bias_variance_balance_for_polynomial_wasserstein_rate'
+  const longRel = `EduWork/skills/a/${longSegment}/${longSegment}/${longSegment}/note.yaml`
+  const entries = [
+    ['EduWork/skills/论文/证明路径.md', Buffer.from('证明')],
+    ['EduWork/skills/数学/笔记_🧮.md', Buffer.from('计算')],
+    ['EduWork/empty.txt', Buffer.alloc(0)],
+    ['EduWork/large.bin', large, { compress: true }],
+    ['EduWork/stored.bin', Buffer.from('stored-bytes'), { compress: false }],
+    [longRel, Buffer.from('long-path-ok')],
+  ]
+  const archive = await fixture(t, entries)
+  const out = await mkdtemp(join(tmpdir(), 'eduwork-zip-extract-'))
+  t.after(() => rm(out, { recursive: true, force: true }))
+  await extractZip(archive, out)
+  for (const [rel, expected] of entries) {
+    const file = join(out, ...rel.split('/'))
+    const actual = await readFile(process.platform === 'win32' && file.length >= 240 ? `\\\\?\\${file}` : file)
+    assert.deepEqual(actual, expected, rel)
+  }
+})
+
+test('extractZip rejects traversal, symlinks, duplicate paths and corrupt payloads', async t => {
+  for (const badPath of ['../escape.txt', 'EduWork/../../escape.txt', '/abs.txt', 'EduWork\\win.txt']) {
+    const archive = await fixture(t, [[badPath, Buffer.from('bad')]])
+    const out = await mkdtemp(join(tmpdir(), 'eduwork-zip-bad-'))
+    t.after(() => rm(out, { recursive: true, force: true }))
+    await assert.rejects(extractZip(archive, out), /Unsafe|Absolute|Invalid|escapes/)
+  }
+  const dup = await fixture(t, [['EduWork/File.txt', Buffer.from('a')], ['EduWork/file.txt', Buffer.from('b')]])
+  const dupOut = await mkdtemp(join(tmpdir(), 'eduwork-zip-dup-'))
+  t.after(() => rm(dupOut, { recursive: true, force: true }))
+  await assert.rejects(extractZip(dup, dupOut), /Duplicate/)
+
+  const sym = await fixture(t, [['EduWork/link', Buffer.from('target'), { compress: false }]])
+  const symBytes = await readFile(sym)
+  symBytes.writeUInt32LE(0xa1ff0000, symBytes.indexOf(Buffer.from('504b0102', 'hex')) + 38)
+  await writeFile(sym, symBytes)
+  const symOut = await mkdtemp(join(tmpdir(), 'eduwork-zip-sym-'))
+  t.after(() => rm(symOut, { recursive: true, force: true }))
+  await assert.rejects(extractZip(sym, symOut), /regular file/)
+
+  const badCrc = await fixture(t, [[name, body, { compress: false }]])
+  const crcBytes = await readFile(badCrc)
+  crcBytes[30 + Buffer.byteLength(name)] ^= 1
+  await writeFile(badCrc, crcBytes)
+  const crcOut = await mkdtemp(join(tmpdir(), 'eduwork-zip-crc-'))
+  t.after(() => rm(crcOut, { recursive: true, force: true }))
+  await assert.rejects(extractZip(badCrc, crcOut), /Corrupt/)
 })
