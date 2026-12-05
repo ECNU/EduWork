@@ -8,7 +8,7 @@ import {KnowledgeMarkdown as Markdown} from './KnowledgeMarkdown'
 
 import { knowledgeStudioRemote } from './remote.js'
 import { StudioArtifact } from './StudioArtifact.js'
-import { openStudioFilePreview } from './file-preview.js'
+import { openStudioFilePreview, openStudioNativeFile } from './file-preview.js'
 import { WorkspaceHome } from './WorkspaceHome.js'
 import { ReadingFrame, ReadingLayer } from './ReadingFrame.js'
 // @ts-expect-error Host capability descriptors are shared browser-safe data.
@@ -645,6 +645,7 @@ function DetailsPanel({
   service,
   sessionMeta,
   openFile,
+  revealFile,
   previewFile,
   closePanel,
   officialSidebar,
@@ -871,12 +872,22 @@ function DetailsPanel({
           {evidence.fresh === false && <p role="alert">原文件已经变化或不可用，当前显示生成时的资料快照。</p>}
           <div data-studio-evidence-content style={{fontSize:14,margin:'16px 0'}}><Markdown page={{content:evidence.content}}/></div>
           {error && <p role="alert">{error}</p>}
-          <button
-            style={button}
-            onClick={() => void run(() => openFile(workspace.path, evidence.path))}
-          >
-            {t('openSource')}
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              style={button}
+              onClick={() => void run(() => openFile(workspace.path, evidence.path))}
+            >
+              {t('openSource')}
+            </button>
+            {revealFile && (
+              <button
+                style={button}
+                onClick={() => void run(() => revealFile(workspace.path, evidence.path))}
+              >
+                {t('revealInFolder')}
+              </button>
+            )}
+          </div>
         </div>
       </section>
     )
@@ -889,6 +900,8 @@ function DetailsPanel({
         remember={(value:any)=>surface.remember(sessionId,{mindmaps:{...surface.sessionState(sessionId).mindmaps,[artifactId]:value}})}
         showEvidence={showEvidence} askAI={askArtifact}
         previewFile={previewFile ? (path:string)=>previewFile(sessionId,path) : undefined}
+        openFile={openFile ? (path:string)=>openFile(workspace.path,path) : undefined}
+        revealFile={revealFile ? (path:string)=>revealFile(workspace.path,path) : undefined}
         exportFile={async(format:string)=>(await unwrap<any>(service.exportArtifact(artifactId,format))).file}
         manage={async(action:string,value:string)=>{
           if(action==='retry') {
@@ -961,12 +974,6 @@ function LocalizedSidebarStudio(props: any) {
   return <StudioLocale.Provider value={props.t}><SidebarStudio {...props} /></StudioLocale.Provider>
 }
 
-function absoluteWorkspacePath(root: string, relative: string) {
-  if (/^[A-Za-z]:[\\/]/.test(relative) || relative.startsWith('/'))
-    return relative
-  return `${String(root).replace(/[\\/]+$/, '')}/${String(relative).replace(/^[\\/]+/, '')}`
-}
-
 export async function apply(ctx: any) {
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'studio: dictionaries')
   const t = ctx.locale.bind(NS)
@@ -1028,15 +1035,10 @@ export async function apply(ctx: any) {
       const state: any = useSyncExternalStore(surfaceCtx.sessions.list.subscribe, surfaceCtx.sessions.list.getSnapshot, surfaceCtx.sessions.list.getSnapshot)
       return { sessionId, cwd: state.byId[sessionId]?.cwd ?? '' }
     }
-    const openFile = async (workspaceRoot: string, path: string) => {
-      const result = await surfaceCtx.remote.session.openWorkspacePath({
-        path: absoluteWorkspacePath(workspaceRoot, path),
-      })
-      if (!result?.ok)
-        throw new Error(
-          result?.error?.message || 'Failed to open workspace file',
-        )
-    }
+    const openFile = (workspaceRoot: string, path: string) =>
+      openStudioNativeFile(surfaceCtx.remote.session, workspaceRoot, path)
+    const revealFile = (workspaceRoot: string, path: string) =>
+      openStudioNativeFile(surfaceCtx.remote.session, workspaceRoot, path, 'reveal')
     const previewFile = officialSidebar
       ? (sessionId:string,path:string)=>openStudioFilePreview(surfaceCtx.sidebarRight,sessionId,path)
       : undefined
@@ -1051,7 +1053,7 @@ export async function apply(ctx: any) {
           inject:()=>({surface,sessions:surfaceCtx.sessions})},StudioHeaderEntry))]:[]),
       ...(officialSidebar?[
         surfaceCtx.sidebarRightTabs.register({id:'@eduwork/dsh-knowledge-studio',kind:'knowledge-studio',title:()=> 'Studio',guide:[{order:30,title:()=> 'Studio',description:()=>t('sidebarDescription')}]}),
-        surfaceCtx.slots.inject('sidebar.right.pane.tab',()=>surfaceCtx.slots.register({name:'sidebar.right.pane.tab',locale:NS,key:'@eduwork/dsh-knowledge-studio',inject:()=>({surface,service,sessionMeta,openFile,previewFile,tabHandles,officialSidebar})},LocalizedSidebarStudio)),
+        surfaceCtx.slots.inject('sidebar.right.pane.tab',()=>surfaceCtx.slots.register({name:'sidebar.right.pane.tab',locale:NS,key:'@eduwork/dsh-knowledge-studio',inject:()=>({surface,service,sessionMeta,openFile,revealFile,previewFile,tabHandles,officialSidebar})},LocalizedSidebarStudio)),
       ]:[surfaceCtx.slots.inject('details', () => {
         let disposeEntry: undefined | (() => void)
         const activation = {
@@ -1061,7 +1063,7 @@ export async function apply(ctx: any) {
               {
                 name: 'details', locale: NS,
                 priority: -50,
-                inject: () => ({ surface, service, sessionMeta, openFile }),
+                inject: () => ({ surface, service, sessionMeta, openFile, revealFile }),
               },
               LocalizedSessionDetails,
             )
