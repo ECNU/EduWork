@@ -1,8 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { EventEmitter } from 'node:events'
-import { shouldPresentMainWindow } from '../src/startup-presentation.mjs'
+import { shouldPresentMainWindow, startupLaunchMessage } from '../src/startup-presentation.mjs'
+import { readMigrationLaunch, importLegacyData, writeMigrationHealth } from '../src/legacy-migration.mjs'
 import { attachAppActivation, showDesktopWindows } from '../src/window-visibility.mjs'
 
 const allowed = { presented: false, appHidden: false, startupFailure: false, quitting: false, recoveryActive: false, destroyed: false, startupWindowPresent: false }
@@ -12,7 +16,7 @@ test('initial presentation respects prior presentation, recovery and shutdown', 
   for (const key of Object.keys(allowed)) assert.equal(shouldPresentMainWindow({ ...allowed, [key]: true }), false, key)
 })
 
-function startupHarness() {
+function startupHarness({ root, settings = {}, argv = [], healthWrites = [] } = {}) {
   const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
   const progressStart = source.indexOf('function showStartupProgress(')
   const messageStart = source.indexOf('function showDesktopMessageBox(')
@@ -24,7 +28,12 @@ function startupHarness() {
   const retryEnd = source.indexOf('export function cancelDesktopStartup()', retryStart)
   const recoveryStart = source.indexOf('export function prepareDesktopRecovery()')
   const recoveryEnd = source.indexOf('export async function showDesktopFailure(', recoveryStart)
+  const prepareStart = source.indexOf('async function prepareDesktop()')
+  const prepareEnd = source.indexOf('  if (!isAbsolute(paths.config))', prepareStart)
+  const importStart = source.indexOf("  await writeMigrationHealth(migrationLaunch,'starting'", prepareEnd)
+  const importEnd = source.indexOf('  if (!safeStorage.isEncryptionAvailable()', importStart)
   assert.ok(progressStart >= 0 && messageStart > progressStart && readyEnd > readyStart)
+  assert.ok(prepareStart >= 0 && prepareEnd > prepareStart && importStart > prepareEnd && importEnd > importStart)
   class FakeWindow extends EventEmitter {
     static windows = []
     static getAllWindows() { return this.windows.filter(window => !window.destroyed) }
@@ -49,33 +58,92 @@ function startupHarness() {
   }
   const app = Object.assign(new EventEmitter(), { hidden: false, isHidden() { return this.hidden } })
   const build = new Function('BrowserWindow', 'app', 'contentUpdates', 'writeMigrationHealth', 'desktopPet', 'portableUpdates', 'showDesktopWindows',
+    'readMigrationLaunch', 'importLegacyData', 'startupLaunchMessage', 'settings', 'paths', 'process',
     `let mainWindow, tray, mainWindowPresented = false, startupMessage = '', migrationLaunch = null, updateCompleted = false
     let quitting = false, desktopFailureShown = false, startupCancelled = false, flushCalls = 0, backgroundStarts = 0
     const softwareUpdates = { startBackground() { backgroundStarts += 1 } }
     const net = { isOnline: () => true }, powerMonitor = {}
     const isQuitting = () => quitting
     const desktopBootBrand = () => ({ name: 'Fixture', message: startupMessage })
+    const lifecycle = { check() {} }, startupAppearance = () => ({})
     let flushPendingSettings = () => { flushCalls += 1 }
     ${source.slice(activationStart, activationEnd).replace('export ', '')}
     ${source.slice(retryStart, retryEnd)}
     ${source.slice(recoveryStart, recoveryEnd).replace('export ', '')}
     ${source.slice(progressStart, messageStart).replace('export ', '')}
     ${source.slice(readyStart, readyEnd + 2).replace('export ', '')}
+    ${source.slice(prepareStart, prepareEnd)} }
+    async function importStartupData() { ${source.slice(importStart, importEnd)} }
     return {
       setMain(window) { mainWindow = window; window.on('show', () => { mainWindowPresented = true }) },
       quit() { quitting = true },
       cancel() { startupCancelled = true },
       showStartupProgress, showHostStartupProgress, desktopReady, showDesktop, activationWindows,
+      prepareLaunch: prepareDesktop, importStartupData,
       prepareDesktopRecovery, showRecoveryProgress, hideRecoveryProgress,
       flushCalls: () => flushCalls,
       backgroundStarts: () => backgroundStarts,
     }`)
-  const harness = build(FakeWindow, app, { ready: async () => {} }, async () => {},
-    { start() {}, owns: window => window.pet }, { action: () => Promise.resolve() }, showDesktopWindows)
+  const harness = build(FakeWindow, app, { ready: async () => {} }, async (...args) => {
+    healthWrites.push({ state: args[1], message: args[2] })
+    return writeMigrationHealth(...args)
+  }, { start() {}, owns: window => window.pet }, { action: () => Promise.resolve() }, showDesktopWindows,
+    readMigrationLaunch, importLegacyData, startupLaunchMessage, settings,
+    { root, home: root && join(root, 'data/fixture-electron/dsh') }, { platform: process.platform, argv })
   const main = new FakeWindow()
   harness.setMain(main)
   attachAppActivation({ app, windows: harness.activationWindows, platform: 'darwin' })
   return { harness, main, FakeWindow, app, activate: () => app.emit('activate') }
+}
+
+// Execute the production preparation/display and import/health stages with real
+// handshake files. Configuration and Host setup between the stages are outside
+// this regression; no desktop or user profile is launched.
+for (const kind of [null, 'electron-update-v1', 'legacy-wails-v1', 'wails-host-v1']) {
+  test(`startup copy matches the actual launch: ${kind ?? 'ordinary launch'}`, async t => {
+    const root = await mkdtemp(join(tmpdir(), 'eduwork-launch-hint-'))
+    t.after(() => rm(root, { recursive: true, force: true }))
+    const settings = { productVersion: '0.4.15', distribution: 'fixture' }
+    const transaction = join(root, 'data/state/updates/transactions', settings.productVersion)
+    const health = join(transaction, 'health.ok'), handoff = join(transaction, 'migration.json')
+    const target = join(root, 'data/fixture-electron/dsh')
+    await mkdir(transaction, { recursive: true })
+    const migrating = kind === 'legacy-wails-v1' || kind === 'wails-host-v1'
+    let argv = kind ? ['--update-health-file', health] : [], sourceHome
+    if (migrating) {
+      sourceHome = join(root, kind === 'wails-host-v1' ? 'data/fixture-wails/dsh' : 'data/dsh')
+      await mkdir(join(sourceHome, 'sessions'), { recursive: true })
+      await writeFile(join(sourceHome, 'sessions/history.json'), 'synthetic history')
+      await writeFile(handoff, JSON.stringify({ schemaVersion: 1, kind, version: settings.productVersion,
+        distribution: settings.distribution, sourceHome }))
+      argv.push('--eduwork-migration', handoff)
+    } else {
+      await mkdir(target, { recursive: true })
+      await writeFile(join(target, 'keep.txt'), 'existing data')
+    }
+    const healthWrites = [], { harness, main } = startupHarness({ root, settings, argv, healthWrites })
+    await harness.prepareLaunch()
+    if (!kind) assert.equal(main.messages.length, 0)
+    harness.showHostStartupProgress()
+    const message = migrating ? '正在迁移旧版历史数据…'
+      : kind ? '正在完成更新，启动本地服务…' : '正在启动本地服务…'
+    assert.equal(main.messages.at(-1)[1].message, message)
+    await harness.importStartupData()
+    if (kind) assert.equal(healthWrites[0].message, message, 'Updater progress must describe the same operation as BootPage')
+    if (migrating) {
+      assert.equal(await readFile(join(target, 'sessions/history.json'), 'utf8'), 'synthetic history')
+      assert.equal(await readFile(join(sourceHome, 'sessions/history.json'), 'utf8'), 'synthetic history')
+      assert.equal(JSON.parse(await readFile(health, 'utf8')).state, 'importing')
+    } else {
+      assert.equal(await readFile(join(target, 'keep.txt'), 'utf8'), 'existing data')
+      await assert.rejects(readFile(join(target, '.eduwork-migration.json')), { code: 'ENOENT' })
+      if (kind) assert.equal(JSON.parse(await readFile(health, 'utf8')).state, 'starting')
+      else await assert.rejects(readFile(health), { code: 'ENOENT' })
+    }
+    await harness.desktopReady()
+    assert.equal(main.messages.at(-1)[1].message, '')
+    if (kind) assert.equal(await readFile(health, 'utf8'), 'ok\n')
+  })
 }
 
 // This covers the display guard after a delayed announcement, not the full prepareDesktop transaction.
