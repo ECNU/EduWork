@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-05T06:02:27.079Z",
-  "fileSetSHA256": "6969e7e1356a164cd6e2aa94446f9ab0e3e21f1ee3d8a0dc9dc400547b50289a",
+  "createdAt": "2026-12-05T09:46:46.892Z",
+  "fileSetSHA256": "da3ec5e43aee9b4c254551176bcc75e109c5a41d3016bc92f44fd02dde0ffbd3",
   "files": [
     {
       "path": ".gitattributes",
@@ -24709,11 +24709,11 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "61a91a5e3934e0f6b6de4926969fe0a383f895d0f98a4f315a30e777b1f3eaea"
+      "sha256": "f05599222f34a7e8e2183b78fb28d5c0674caacbe25191fb036b216739c02374"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
-      "sha256": "8a6829eb190c1b4426a21fae211ecbd33c2f0f75b873c5b9b69682a0669d4ec8"
+      "sha256": "0e69d8247d1433f2f93733060614a08a4a4a59477126271999d5d3dc81aa2952"
     },
     {
       "path": "scripts/lib/zip.mjs",
@@ -24729,7 +24729,7 @@
     },
     {
       "path": "scripts/local-desktop-pipeline.mjs",
-      "sha256": "a227f3911d3359084348e260d03954876676981da8f0909690cccc7e0bedf30f"
+      "sha256": "84e48233161a58cd6146d6168f02287830146c256af65c1c7edcfadbad112b5d"
     },
     {
       "path": "scripts/macos-dmg/background.swift",
@@ -25181,7 +25181,7 @@
     },
     {
       "path": "scripts/test/zip-entry.test.mjs",
-      "sha256": "1d5c4308696988c218040038dd3563e27f1fd860465b3a811e4744b069ecd7c7"
+      "sha256": "79a19c95fde4102e1c0fef7ebdb9d2d2189f390eaa5af0b320737382396510c7"
     },
     {
       "path": "scripts/update-delta-bases.mjs",
