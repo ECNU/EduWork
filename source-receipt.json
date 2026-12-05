@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-05T09:47:04.730Z",
-  "fileSetSHA256": "e95fefa8c09b56491d86fb78755f69967dc45fad6943e668f248e9b171fc6d81",
+  "createdAt": "2026-12-05T10:05:15.949Z",
+  "fileSetSHA256": "b3b9f41012f8d8d64855d15786c6021fb1d357df594fe286f04475573580dc12",
   "files": [
     {
       "path": ".gitattributes",
@@ -297,11 +297,11 @@
     },
     {
       "path": "docs/DESKTOP_NOTIFICATIONS_EN.md",
-      "sha256": "e50ccec60277787fcf0571f42d1b6bf2dd3ed2143e2f6298a50637ce5a5daa8b"
+      "sha256": "be7267b9aa056108ca7ce920a79194af802f28ccae1c698e2aab07ea47556c8b"
     },
     {
       "path": "docs/DESKTOP_NOTIFICATIONS.md",
-      "sha256": "78af067b2f8e0c77f46e71de6ae39063cd28c71326e0ae702ccdb866ffb5e9a6"
+      "sha256": "cb1b57cb8bf5ed1224d8d684d9ef1e4fc0af044b35ff0a8785dedd92f2e9a1e0"
     },
     {
       "path": "docs/DESKTOP_PET_EN.md",
@@ -1017,7 +1017,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "b2e8f07ce81f92a9a8b7ca57e6383ddf7d4f3d7c6838903ff7c5957d97909e98"
+      "sha256": "4f9d4f4109b373a82d552feebb304b04d756eaec70571c994490a22cccefd19d"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1117,7 +1117,7 @@
     },
     {
       "path": "dsh-electron/src/desktop-brand.mjs",
-      "sha256": "414cd6516b03ba6588e02284362c2799433524162a128b3de507c4e80bddedd1"
+      "sha256": "f50c3049878da86abe1a7c492bf280553510a8c942872fce7fa82512b82bc0eb"
     },
     {
       "path": "dsh-electron/src/desktop-exit.mjs",
@@ -1249,7 +1249,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "3697ec25184a83b211d5214c1820a4942d2486dfe900b17b160e2fb7d6820b13"
+      "sha256": "62fe47df05fb4d625f64b9285d4c34e5f3365e867f6830f977af88363363f835"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1301,7 +1301,7 @@
     },
     {
       "path": "dsh-electron/src/task-notifications.mjs",
-      "sha256": "7c45b381cbdb10c68f8558118fe0e0b57a25bc9ee0eadbd85613fee359a0b5c0"
+      "sha256": "ca8ef7b1d341b7174d73c5206631b07b656f465855ec5004c6d209d98c9ce097"
     },
     {
       "path": "dsh-electron/src/taskbar-badges.png",
@@ -1589,7 +1589,7 @@
     },
     {
       "path": "dsh-electron/tests/task-notifications.test.mjs",
-      "sha256": "bb7306656eadbefadbe89f114bfd1b9635560ea7765b0701001b9a74eb271787"
+      "sha256": "54d2fea584afe9aacd4432727ef2974deab4bbb5af2c75e59f56cf3773d8f996"
     },
     {
       "path": "dsh-electron/tests/taskbar-indicator.test.mjs",
@@ -6482,38 +6482,6 @@
     {
       "path": "packages/dsh-memory/docs/development.md",
       "sha256": "ee3e089e341616b8506e8579e871f367d3c4cc2c993848aa06433892db1c79ef"
-    },
-    {
-      "path": "packages/dsh-memory/lib/client.js",
-      "sha256": "de859dda5a7df67844a70dfff249fe3f17aaf93abe776bf3db863568b5acd52d"
-    },
-    {
-      "path": "packages/dsh-memory/lib/core.js",
-      "sha256": "a10c17aab8b6fd7bad7b0388e7f610a88097f02d292b634f7181bfa411371d62"
-    },
-    {
-      "path": "packages/dsh-memory/lib/index.js",
-      "sha256": "1657d997039ee7ef252544e78198e0f396b1bbadc58cc912d897e9ff9f66b57c"
-    },
-    {
-      "path": "packages/dsh-memory/lib/session-context.js",
-      "sha256": "2454c21c37610399be615a6ae2789e37d7260aee635b39e9c76b127cafea4660"
-    },
-    {
-      "path": "packages/dsh-memory/lib/spec.js",
-      "sha256": "cbfcf7673017231ccf95e3470797d38a7b9604bea92c212bbcc1e63871f319f9"
-    },
-    {
-      "path": "packages/dsh-memory/lib/typert-schemas.js",
-      "sha256": "1ba4fb0a2dca6602a1763474e9cbb8350bb543aead5a09a0a36b8915846002f9"
-    },
-    {
-      "path": "packages/dsh-memory/lib/typert.host.js",
-      "sha256": "3be2d917e2a32dab37e4c31c8019533c38a8fc97a3dca06bf319d5646e960fab"
-    },
-    {
-      "path": "packages/dsh-memory/lib/typert.remote-client.js",
-      "sha256": "cccc27062c6aedebc0739458d6203bbdba4abb3544b5c8eff74086add92358be"
     },
     {
       "path": "packages/dsh-memory/LICENSE",
@@ -24833,7 +24801,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "3a091a44e223e90711122507fdabfe7693f180aae4fa24c287af33ae7ce2fc68"
+      "sha256": "e5b95ae33c6cb625b67c907a90fce7608bc4edfa47bec5bcf220cf83a38d64cd"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25077,7 +25045,7 @@
     },
     {
       "path": "scripts/set-desktop-icon.mjs",
-      "sha256": "b0c975b101e28f24fd10fa522a4960f4cc09a0754adc5235b1b8192ad7eaf8ef"
+      "sha256": "ebebb4e1a7ca8c46a0e2a3b2dafdaf53cd38a894c0e84b1404db68101c4a7f10"
     },
     {
       "path": "scripts/set-desktop-icon.ps1",
@@ -25209,7 +25177,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "753b1046b5868dfb6fff18c5a9688893e46f489da78135f0ed03a6697a0217b9"
+      "sha256": "834cb748ce98c77e4aae30b02707cbafdb7113681637a8a28eceb65472fbbc21"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
@@ -25349,7 +25317,7 @@
     },
     {
       "path": "tests/eduwork-windows-release.test.mjs",
-      "sha256": "d5288270aa1258889408198668a11fcb53788c0944c33d6ff08e34bf67a12fad"
+      "sha256": "db27a8d2860a848d9d654b025c1a2e9c9be42f1ff38f2cc1cb58a29dfdca985f"
     },
     {
       "path": "tests/fixtures/audit-stack-probe.mjs",
