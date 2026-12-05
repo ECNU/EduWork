@@ -54,6 +54,8 @@ Organization sign-in also requires `@eduwork/dsh-oidc@0.3.1` or a later compatib
 
 From then on, opening the relay address on that device connects to the computer, and it reconnects by itself after a drop. iPhone and iPad need iOS / iPadOS 16.4 or later; add the page to the Home Screen first, open it from there and paste the pairing link: a pairing made only in Safari is lost after 7 days without use.
 
+When the code is scanned with an app such as WeChat, QQ, DingTalk or Feishu, the link opens inside that app: the pairing could only be kept there, and the page cannot be added to the Home Screen. The pairing page first asks to open it in a browser from the app's ··· menu at the top right, and can still pair inside the app if asked to. Where an app's page cannot use remote access, the pairing page says so before pairing and offers only to copy the link, so the computer never lists a device that cannot connect.
+
 Choose "Remove" under "Paired devices" on the computer to disconnect a device at once and keep it from connecting again.
 
 ## What remote devices can do

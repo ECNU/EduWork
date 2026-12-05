@@ -1,5 +1,11 @@
 # 变更记录 / Changelog
 
+## 0.1.9 — Unreleased
+
+- 用微信、QQ、钉钉、飞书等 App 扫描配对二维码时，配对页先提示点右上角“···”改用浏览器打开，并提供复制链接；仍可选择在 App 里使用，同时说明配对只保存在这个 App 里、不能添加到主屏幕。此前配对保存在 App 里，之后从浏览器打开时显示尚未配对。配对页在配对前就检查浏览器是否支持远程访问，不支持时只提供复制链接，电脑上不再多出一台用不了的设备。电脑上的添加设备说明也提到了这种情况。需要更新中继和电脑端。
+
+- When the pairing QR code is scanned with an app such as WeChat, QQ, DingTalk or Feishu, the pairing page first asks to open it in a browser from the app's ··· menu at the top right and offers to copy the link; it can still pair inside the app, noting that the pairing is kept only in that app and cannot be added to the Home Screen. Such pairings used to stay in the app, so opening the relay in a browser later showed no paired computer. The pairing page now checks before pairing that the browser supports remote access and, where it does not, offers only to copy the link, so the computer no longer lists a device that cannot connect. The computer's instructions for adding a device mention this as well. Update the relay and computers.
+
 ## 0.1.8 — Unreleased
 
 - 修复远程设备上机构模型一直加载失败（“Gateway authorization changed; start a new model request”），刷新页面也不恢复，电脑上却正常。中继与机构模型服务同域名时，电脑到中继的连接可能接着用一次模型请求留下的网络连接，那次请求的授权就带进了远程设备的所有请求，重新登录后它失效，模型列表随之失败。电脑到中继的连接现在不再沿用这份授权。只需更新电脑端，中继不用更新。

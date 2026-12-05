@@ -11,6 +11,8 @@
 // latter also inside a frame of another page of its domain, as a portal embeds it.
 // One more run takes away the built-ins Safari lacks before iOS 17.4, as on an iPad with iOS 16;
 // a browser older than iOS 16.4 must be told so instead of pairing a device that cannot show the interface.
+// Inside an app such as WeChat the page sends the user to a browser first and pairs there only when asked;
+// a browser without what remote access needs is told so before the computer is ever asked.
 //
 //   node scripts/build.ts && node scripts/check-web.ts [chromium|webkit ...]
 import assert from 'node:assert/strict'
@@ -377,10 +379,122 @@ async function checkTooOld(name: keyof typeof engines): Promise<void> {
   }
 }
 
+/** WeChat's page on the platform each engine stands for. */
+const WECHAT = {
+  chromium: 'Mozilla/5.0 (Linux; Android 14; 23127PN0CC Build/UKQ1.230804.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0.6261.120 Mobile Safari/537.36 XWEB/1220099 MMWEBSDK/20240404 MicroMessenger/8.0.49.2600(0x28003133) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64',
+  webkit: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.49(0x18003137) NetType/WIFI Language/zh_CN',
+}
+const PAIR = /开始配对|Pair/
+const COPIED = /已复制|Copied/
+
+/**
+ * Inside an app such as WeChat the page sends the user to a browser first,
+ * keeping the invite in its address for the app's "open in browser", and
+ * pairs here only when asked to.
+ */
+async function checkInApp(name: keyof typeof engines): Promise<void> {
+  const { url, close } = await serve('/', false)
+  const store = await HostStore.open(join(await mkdtemp(join(tmpdir(), 'check-web-')), 'state.json'))
+  const access = startHost(store, url)
+  await until(() => access.status().link.state === 'online' || undefined, 'the Host online')
+  const browser = await engines[name].launch()
+  try {
+    const context = await browser.newContext({ userAgent: WECHAT[name] })
+    if (name === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const page = await context.newPage()
+    const invite = access.createInvite()
+    await page.goto(invite)
+    await page.locator('.note', { hasText: /在 App 里打开|inside an app/ }).waitFor()
+    assert.equal(page.url(), invite, 'the address keeps the invite for the app\'s "open in browser"')
+    assert.equal(await page.locator('.link').textContent(), invite, 'the link can be selected by hand')
+    assert.equal(await page.locator('.pointer').count(), 1, 'an arrow points at the app\'s menu')
+    assert.equal(await page.getByRole('button', { name: PAIR }).count(), 0, 'no pairing before the user chooses to stay')
+    await page.getByRole('button', { name: /复制配对链接|Copy pairing link/ }).click()
+    await page.getByRole('button', { name: COPIED }).waitFor()
+    if (name === 'chromium') {
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), invite)
+      // Without the Clipboard API, as in some apps, the button copies the selected link instead.
+      const bare = await context.newPage()
+      await bare.addInitScript('delete Navigator.prototype.clipboard')
+      await bare.goto(invite)
+      await bare.evaluate(() => navigator.clipboard === undefined || Promise.reject(new Error('the Clipboard API is still there')))
+      await page.evaluate(() => navigator.clipboard.writeText(''))
+      await bare.getByRole('button', { name: /复制配对链接|Copy pairing link/ }).click()
+      await bare.getByRole('button', { name: COPIED }).waitFor()
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), invite, 'the selected link was copied')
+      await bare.close()
+    }
+
+    // A link pasted on the relay's own page inside the app goes into the address as well.
+    const pasted = await context.newPage()
+    await pasted.goto(url)
+    await pasted.getByRole('textbox').fill(invite)
+    await pasted.getByRole('button', { name: /继续|Continue/ }).click()
+    await pasted.locator('.note', { hasText: /在 App 里打开|inside an app/ }).waitFor()
+    assert.equal(pasted.url(), invite, 'a pasted invite is in the address for the app\'s "open in browser"')
+    await pasted.close()
+
+    await page.getByRole('button', { name: /仍在此处使用|Use it here/ }).click()
+    await page.locator('.note', { hasText: /保存在这个 App 里|kept in this app/ }).waitFor()
+    assert.equal(page.url(), url, 'the invite leaves the address once the user pairs here')
+    await page.getByRole('button', { name: PAIR }).click()
+    const request = await until(() => access.status().pending[0], 'the pairing request')
+    access.decide(request.key, true)
+    await page.waitForURL(`${url}h/${store.identity.hostId}/`)
+    await page.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+  } finally {
+    access.stop()
+    await browser.close()
+    close()
+  }
+}
+
+/**
+ * Where remote access cannot work, the page says so before pairing and offers
+ * only the link, so the computer never lists a device that cannot connect.
+ */
+async function checkUnsupported(name: keyof typeof engines, what: string, userAgent: string | undefined, init: string, message: RegExp, quota?: number): Promise<void> {
+  const { url, close } = await serve('/', false)
+  const store = await HostStore.open(join(await mkdtemp(join(tmpdir(), 'check-web-')), 'state.json'))
+  const access = startHost(store, url)
+  await until(() => access.status().link.state === 'online' || undefined, 'the Host online')
+  const browser = await engines[name].launch()
+  try {
+    const page = await (await browser.newContext(userAgent === undefined ? {} : { userAgent })).newPage()
+    await page.addInitScript(init)
+    if (quota !== undefined) await (await page.context().newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: new URL(url).origin, quotaSize: quota })
+    const invite = access.createInvite()
+    await page.goto(invite)
+    await page.locator('.note', { hasText: message }).waitFor()
+    assert.equal(await page.locator('.link').textContent(), invite, what)
+    assert.equal(await page.locator('main button').count(), 1, `${what}: only the link can be copied`)
+    assert.equal(await page.locator('main input').count(), 0, `${what}: nothing to pair with`)
+    await new Promise(resolve => setTimeout(resolve, 500))
+    assert.deepEqual(access.status().pending, [], `${what}: the computer was never asked`)
+  } finally {
+    access.stop()
+    await browser.close()
+    close()
+  }
+}
+
+const NO_WORKER = 'delete Navigator.prototype.serviceWorker'
+// Some browsers cannot keep a CryptoKey in IndexedDB; pairing would fail only after the computer approved.
+const NO_KEY_STORE = 'const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (value, key) { if (value?.device) throw new DOMException("cannot clone a CryptoKey", "DataCloneError"); return put.call(this, value, key) }'
+const UNSUPPORTED = /此浏览器不支持远程访问|This browser does not support remote access/
+
 for (const name of selected) {
   for (const [path, embedded, ios16] of [['/', false, false], ['/', false, true], ['/eduwork-remote/', false, false], ['/eduwork-remote/', true, false]] as const) {
     console.log(name, path, embedded ? 'embedded' : '', ios16 ? 'iOS 16 built-ins' : '', await check(name, path, embedded, ios16))
   }
   await checkTooOld(name)
   console.log(name, 'before iOS 16.4: told the browser is too old')
+  await checkInApp(name)
+  console.log(name, 'inside WeChat: sent to a browser first, then paired here when asked')
+  await checkUnsupported(name, 'WeChat without Service Workers', WECHAT[name], NO_WORKER, /App 里的网页不支持|inside this app cannot/)
+  await checkUnsupported(name, 'a browser without Service Workers', undefined, NO_WORKER, UNSUPPORTED)
+  await checkUnsupported(name, 'a browser that cannot keep the device key', undefined, NO_KEY_STORE, UNSUPPORTED)
+  // A write can succeed and its transaction still fail to commit, as when storage is full.
+  if (name === 'chromium') await checkUnsupported(name, 'a browser out of storage', undefined, '', UNSUPPORTED, 5000)
+  console.log(name, 'without what remote access needs: told so before pairing')
 }
