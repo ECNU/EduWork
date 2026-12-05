@@ -42,16 +42,22 @@ async function directory(handle, fileSize) {
   let end = fileSize - tailSize + eocd
   if (count === 0xffff || size === U32_MAX || offset === U32_MAX) {
     const legacy = { count, size, offset }
-    const locator = await readAt(handle, end - 20, 20, fileSize)
-    requireZip(locator.readUInt32LE(0) === 0x07064b50 && locator.readUInt32LE(4) === 0 && locator.readUInt32LE(16) === 1, 'Invalid ZIP64 locator')
-    const zip64Offset = safeNumber(locator.readBigUInt64LE(8))
-    const record = await readAt(handle, zip64Offset, 56, fileSize)
-    const recordSize = safeNumber(record.readBigUInt64LE(4))
-    requireZip(record.readUInt32LE(0) === 0x06064b50 && recordSize >= 44 && zip64Offset + 12 + recordSize === end - 20, 'Invalid ZIP64 end record')
-    requireZip(record.readUInt32LE(16) === 0 && record.readUInt32LE(20) === 0 && record.readBigUInt64LE(24) === record.readBigUInt64LE(32), 'Multi-disk ZIP64 is unsupported')
-    count = safeNumber(record.readBigUInt64LE(32)); size = safeNumber(record.readBigUInt64LE(40)); offset = safeNumber(record.readBigUInt64LE(48))
-    requireZip((legacy.count === 0xffff || legacy.count === count) && (legacy.size === U32_MAX || legacy.size === size) && (legacy.offset === U32_MAX || legacy.offset === offset), 'ZIP64 end record contradicts ZIP end record')
-    end = zip64Offset
+    const hasLocator = end >= 20 && (await readAt(handle, end - 20, 4, fileSize)).readUInt32LE(0) === 0x07064b50
+    // ZipWriter emits a ZIP64 end record only when count > 0xffff, so an
+    // archive with exactly 65,535 members has count === 0xffff without a
+    // locator while size and offset remain exact 32-bit values.
+    if (hasLocator || size === U32_MAX || offset === U32_MAX || offset + size !== end) {
+      const locator = await readAt(handle, end - 20, 20, fileSize)
+      requireZip(locator.readUInt32LE(0) === 0x07064b50 && locator.readUInt32LE(4) === 0 && locator.readUInt32LE(16) === 1, 'Invalid ZIP64 locator')
+      const zip64Offset = safeNumber(locator.readBigUInt64LE(8))
+      const record = await readAt(handle, zip64Offset, 56, fileSize)
+      const recordSize = safeNumber(record.readBigUInt64LE(4))
+      requireZip(record.readUInt32LE(0) === 0x06064b50 && recordSize >= 44 && zip64Offset + 12 + recordSize === end - 20, 'Invalid ZIP64 end record')
+      requireZip(record.readUInt32LE(16) === 0 && record.readUInt32LE(20) === 0 && record.readBigUInt64LE(24) === record.readBigUInt64LE(32), 'Multi-disk ZIP64 is unsupported')
+      count = safeNumber(record.readBigUInt64LE(32)); size = safeNumber(record.readBigUInt64LE(40)); offset = safeNumber(record.readBigUInt64LE(48))
+      requireZip((legacy.count === 0xffff || legacy.count === count) && (legacy.size === U32_MAX || legacy.size === size) && (legacy.offset === U32_MAX || legacy.offset === offset), 'ZIP64 end record contradicts ZIP end record')
+      end = zip64Offset
+    }
   }
   requireZip(size <= MAX_DIRECTORY && count <= Math.floor(size / 46) && offset + size === end, 'Invalid or oversized ZIP directory')
   return { data: await readAt(handle, offset, size, fileSize), count, offset }
@@ -199,7 +205,22 @@ export async function readZipEntry(archive, name, { hash = false, limit = 2 << 2
 
 const SMALL_COMPRESSED = 64 * 1024
 const SMALL_UNCOMPRESSED = 256 * 1024
+const STREAM_CHUNK = 64 * 1024
 
+async function* readRange(handle, start, length) {
+  let remaining = length, position = start
+  while (remaining > 0) {
+    const chunk = Buffer.allocUnsafe(Math.min(STREAM_CHUNK, remaining))
+    const { bytesRead } = await handle.read(chunk, 0, chunk.length, position)
+    requireZip(bytesRead > 0, 'Truncated ZIP read')
+    remaining -= bytesRead
+    position += bytesRead
+    yield bytesRead === chunk.length ? chunk : chunk.subarray(0, bytesRead)
+  }
+}
+
+// Callers must pass a fresh, empty staging directory. On error, partially
+// extracted files remain for the caller's staging cleanup.
 export async function extractZip(archive, destination) {
   requireZip(typeof destination === 'string' && destination.length > 0, 'Invalid ZIP extraction destination')
   await mkdir(fsPath(resolve(destination)), { recursive: true })
@@ -243,7 +264,12 @@ export async function extractZip(archive, destination) {
       const outPath = fsPath(target)
       if (entry.compressed <= SMALL_COMPRESSED && entry.size <= SMALL_UNCOMPRESSED) {
         const raw = entry.compressed ? await readAt(handle, start, entry.compressed, fileSize) : Buffer.alloc(0)
-        const data = entry.method === 8 ? inflateRawSync(raw) : raw
+        let data = raw
+        if (entry.method === 8) {
+          const inflated = inflateRawSync(raw, { info: true })
+          requireZip(inflated.engine.bytesWritten === entry.compressed, `Corrupt ZIP entry: ${entryName}`)
+          data = inflated.buffer
+        }
         requireZip(data.length === entry.size && (crc32(data) >>> 0) === entry.crc, `Corrupt ZIP entry: ${entryName}`)
         await writeFile(outPath, data, { flag: 'wx' })
       } else {
@@ -254,7 +280,7 @@ export async function extractZip(archive, destination) {
           crc = crc32(chunk, crc)
           done(null, chunk)
         } })
-        const input = entry.compressed ? handle.createReadStream({ start, end: start + entry.compressed - 1, autoClose: false }) : Readable.from([])
+        const input = entry.compressed ? Readable.from(readRange(handle, start, entry.compressed)) : Readable.from([])
         const inflate = entry.method === 8 ? createInflateRaw() : null
         await pipeline(...[input, inflate, verify, createWriteStream(outPath, { flags: 'wx' })].filter(Boolean))
         requireZip(bytes === entry.size && (crc >>> 0) === entry.crc && (!inflate || inflate.bytesWritten === entry.compressed), `Corrupt ZIP entry: ${entryName}`)

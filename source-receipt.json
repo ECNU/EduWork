@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-05T06:23:44.423Z",
-  "fileSetSHA256": "edb420a608afc33aefdcb32e4a8d00d97b155de1a9ecae19d4f480e2d37e3630",
+  "createdAt": "2026-12-05T06:36:25.907Z",
+  "fileSetSHA256": "2d2405d043719c3f3624c26b3d880184d2f800f80f7d65fb2f821f5b4b2ff198",
   "files": [
     {
       "path": ".gitattributes",
@@ -24713,7 +24713,7 @@
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
-      "sha256": "6876ad67fbfcf1c6bf8b9f9b200ab801f7dd4ee810e90e309a0b4a9675f34892"
+      "sha256": "0e69d8247d1433f2f93733060614a08a4a4a59477126271999d5d3dc81aa2952"
     },
     {
       "path": "scripts/lib/zip.mjs",
@@ -25181,7 +25181,7 @@
     },
     {
       "path": "scripts/test/zip-entry.test.mjs",
-      "sha256": "82cac45a29cd4d0a1112528bb6054b8d2272067dea97c52221efc8dcb285a855"
+      "sha256": "79a19c95fde4102e1c0fef7ebdb9d2d2189f390eaa5af0b320737382396510c7"
     },
     {
       "path": "scripts/update-delta-bases.mjs",
