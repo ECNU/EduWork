@@ -1,4 +1,4 @@
-# Source or npm installation must make all three package identities resolvable.
+# Single-entry bundle patch: installs and mounts calendar, subscriptions, and academic-calendar together.
 - insert:
     - id: calendar
       name: '@eduwork/dsh-calendar'

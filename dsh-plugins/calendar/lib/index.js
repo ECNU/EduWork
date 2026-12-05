@@ -26,7 +26,7 @@ import { AnnotationRegistry } from './annotations.js'
 import { reminderPlan, bindReminderScheduler } from './reminders.js'
 import { ReminderDelivery } from './reminder-delivery.js'
 import { applySourceInput } from './typert-schemas.js'
-
+import { bindBundledSkill } from './skills.js'
 export const name = 'dsh-calendar'
 
 const remoteInitializers = []
@@ -45,8 +45,8 @@ export class CalendarService extends TypertRemoteService {
   /**
    * @param ctx - Plugin context.
    */
-  constructor(ctx) {
-    super(ctx, 'calendar')
+  constructor(ctx, config = {}) {
+    super(ctx, 'calendar'); bindBundledSkill(ctx, config)
     for (const initialize of remoteInitializers) initialize.call(this)
     this.lifetime = new AbortController()
     this.revision = 0

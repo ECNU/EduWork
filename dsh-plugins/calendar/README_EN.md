@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English**
 
-A local calendar and schedule manager. The calendar opens in month view and keeps the focused date when switching to week view. Both use the same events and private notes. With a school calendar selected, the academic-year overview links each phase to its month. The public desktop edition bundles this plugin starting with 0.4.14. Academic calendar data is supplied by the distribution.
+A local calendar and schedule manager. The calendar opens in month view and keeps the focused date when switching to week view. Both use the same events and private notes. With a school calendar selected, the academic-year overview links each phase to its month. The public desktop edition bundles this plugin starting with 0.4.14; standalone DSH users can install `@eduwork/dsh-academic-calendar` in one command to bring in this package, subscriptions, and all bundled Skills. School calendar data comes from a distribution or an `academic-calendar` subscription feed.
 
 ## Features
 
@@ -20,7 +20,7 @@ A local calendar and schedule manager. The calendar opens in month view and keep
 
 Events and personal settings stay on this machine. Due relative and fixed reminders enter the Reminder inbox. Desktop builds use system notifications; browsers provide in-app reminders. No model or conversation is started. Keep the app running; restart catches up at most 24 hours, and receipts remain for 30 days. OS popups respect the notification master switch, foreground policy and system quiet settings.
 
-The bundled calendar-management Skill guides event queries, changes, private settings and source imports. Editions may attach references; their plugins initialize school data before any conversation. `calendar_import_source` imports batches with stable IDs in user-owned sources; managed sources require explicit Host opt-in.
+The bundled `calendar-management` Skill guides event queries, changes, private settings, and source imports. In standalone DSH profiles, this package registers the Skill automatically through `ctx.skills`; when the host already manages `calendar-management` under `DSH_BUNDLED_SKILL_DIR` (as in EduWork desktop assembly) or sets `{ skills: false }`, the package provider yields automatically to avoid duplicate registration. Editions may attach references, and school data comes from institution plugins or public `academic-calendar` subscriptions. `calendar_import_source` imports batches with stable IDs in user-owned sources; managed sources require explicit Host opt-in.
 
 ## Agent tools
 
@@ -42,7 +42,7 @@ ICS files carrying managed institution sources cannot overwrite those sources; t
 
 ## Institution integration
 
-The public plugin registers, enables and updates sources. Institution plugins own authentication, fetching, conversion, polling and login/reconnect retries. Stable identities separate accounts and logical feeds; failures retain cached data, and unregistering hides cached events without deleting notes. The [academic-calendar plugin](../../packages/dsh-academic-calendar/README_EN.md) supplies education semantics, calendar selection and complete timetable imports. Remote school APIs remain unconnected. Attributing a school reschedule requires information identifying the original occurrence; ambiguous changes are reported rather than guessed. Automatic association after a change to the entire recurrence rule is unsupported. See the [source and reminder interface guide](../../docs/proposals/calendar/INTEGRATION_EN.md).
+The public plugin registers, enables, and updates sources. Institution plugins own authentication, fetching, conversion, polling, and login/reconnect retries. Stable identities separate accounts and logical feeds; failures retain cached data, and unregistering hides cached events without deleting notes. The [academic-calendar plugin](../../packages/dsh-academic-calendar/README_EN.md) supplies education semantics, calendar selection, school calendar templates, a standalone validator, and complete timetable imports; public school calendars work over static JSON subscriptions while login-gated personal timetable APIs remain an institution/host concern. Attributing a school reschedule requires information identifying the original occurrence; ambiguous changes are reported rather than guessed. Automatic association after a change to the entire recurrence rule is unsupported. See the [source and reminder interface guide](../../docs/proposals/calendar/INTEGRATION_EN.md).
 
 Annotation providers registered through `registerAnnotations` supply teaching weeks, examination phases, and breaks. Week labels appear in the week subtitle and beside each Monday in the month grid. Highlighted phases appear above the corresponding dates with their ranges. A query can target the selected provider in a `group`. When a view requests original calendar dates with `includeOriginalSpan`, providers can return `originalFirstDay` and `originalLastDay` for clipped endpoints. The academic-year overview reads the selected `academic-calendar` provider. An answer that throws, times out (three seconds per provider), or fails validation is dropped without affecting events or other providers.
 

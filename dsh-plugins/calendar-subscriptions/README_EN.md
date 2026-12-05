@@ -2,7 +2,17 @@
 
 [简体中文](README.md) | **English**
 
-The calendar subscription plugin: it owns the fetching half of remote calendar feeds, pulling ICS subscriptions on a schedule into the local calendar.
+The calendar subscription plugin: it owns the fetching half of remote calendar feeds, pulling ICS and registered structured academic feeds on a schedule into the local calendar.
+
+## Installation and Skill registration
+
+For standalone DSH profiles, install the single-command bundle entry:
+
+```bash
+dsh plugin --profile web add @eduwork/dsh-academic-calendar
+```
+
+This installs `@eduwork/dsh-calendar`, this package, and `@eduwork/dsh-academic-calendar`, then activates them via `cordis.patch.yml`. When the host provides `ctx.skills`, this package registers its bundled `calendar-subscriptions` Skill automatically; when the host already manages that Skill under `DSH_BUNDLED_SKILL_DIR` (as in EduWork desktop assembly) or configures `{ skills: false }`, the package provider yields automatically to prevent duplicates.
 
 ## Boundaries
 
@@ -14,7 +24,7 @@ The calendar subscription plugin: it owns the fetching half of remote calendar f
 
 The service is available as `ctx.calendarSubscriptions`:
 
-- `addFeed({ label, url, format?, intervalHours, profileID? })` — add a feed and fetch it once now (default interval24 hours, range1–720 hours).
+- `addFeed({ label, url, format?, intervalHours, profileID? })` — add a feed and fetch it once now (default interval 24 hours, range 1–720 hours).
 - `feeds()` — list feeds with sync status (last success time and last error included).
 - `refresh(id)` / `refreshAll()` — refresh one feed or every enabled feed now.
 - `updateFeed(id, { label?, intervalHours?, enabled? })` — rename, change the interval, or pause and resume (pausing stops refresh and hides events without deleting them).
@@ -28,7 +38,7 @@ For authorized feeds, the host configures `authorizedServices: [{ profileID, url
 See the adapter lifecycle below. Status and warnings are available through the service and management tools.
 ## Education formats and adapter lifecycle
 
-The optional education package registers `academic-calendar` and `academic-timetable`; see [its formats and examples](../../packages/dsh-academic-calendar/README_EN.md). The source ID is stable for each format, URL and account; existing ICS IDs remain compatible.
+The education package registers `academic-calendar` (public static school calendar JSON, no login required) and `academic-timetable` (personal timetable, which requires a host-approved `authorizedServices` HTTPS URL and OIDC sign-in for automated remote syncing). See [the academic-calendar package](../../packages/dsh-academic-calendar/README_EN.md) for schema rules, multi-school templates, and the standalone validator. The source ID is stable for each format, URL, and account; existing ICS IDs remain compatible.
 
 `registerFormat(id, { read(response), openSource? })` is disposable. Default readers return `{events, skipped, degraded}`. A structured adapter may provide `openSource({ identity, label, active? })`, returning a source handle with source, ready, beginUpdate, setActive, clear, status and dispose. Its reader returns `{data, skipped, degraded}` and its receipt applies `{data, complete}`. The owning plugin validates/persists semantics using public calendar APIs. Removing a format cancels and detaches its feeds; registering it later restores saved configurations.
 

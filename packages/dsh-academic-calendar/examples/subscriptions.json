@@ -1,0 +1,40 @@
+{
+  "description": "Examples of calendar_subscribe / calendarSubscriptions.addFeed inputs. Replace example.edu URLs with your school's published HTTPS endpoints.",
+  "publicFeeds": [
+    {
+      "label": "示例综合大学 2026-2027 校历",
+      "url": "https://calendar.example.edu/university/2026-2027.json",
+      "format": "academic-calendar",
+      "intervalHours": 24,
+      "samplePayload": "./university-three-term.json"
+    },
+    {
+      "label": "示例理工学院 2026-2027 校历",
+      "url": "https://calendar.example.edu/college/2026-2027.json",
+      "format": "academic-calendar",
+      "intervalHours": 24,
+      "samplePayload": "./college-two-semester.json"
+    },
+    {
+      "label": "公共节假日（ICS）",
+      "url": "https://calendar.example.edu/public/holidays.ics",
+      "format": "ics",
+      "intervalHours": 168
+    }
+  ],
+  "authorizedPersonalFeedExample": {
+    "note": "Personal timetables are separate from public school calendars. Remote auto-sync requires an institution-approved HTTPS URL in host authorizedServices plus an active OIDC login; without a school API, use academic_import_timetable locally.",
+    "hostAuthorizedService": {
+      "profileID": "example-school",
+      "url": "https://timetable.example.edu/api/v1/my-timetable"
+    },
+    "subscribeInput": {
+      "label": "我的个人课表",
+      "url": "https://timetable.example.edu/api/v1/my-timetable",
+      "format": "academic-timetable",
+      "profileID": "example-school",
+      "intervalHours": 12
+    },
+    "sampleDataset": "./timetable.json"
+  }
+}
