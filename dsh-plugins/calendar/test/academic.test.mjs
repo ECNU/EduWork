@@ -316,3 +316,22 @@ test('invalid calendar revisions, phase ranges and duplicate activity IDs never 
     assert.deepEqual(calendar.annotationChoices().map(choice => choice.id), ['valid'], 'failed registration leaves no dangling selector option')
   }))
 })
+
+test('disposed education subscriptions ignore late setActive calls without disturbing core calendar', { skip: !runtime }, async () => {
+  await withRoot('academic-subscription-dispose-', async root => withCalendar(root, async (education, calendar) => {
+    await calendar.putEvent({ uid: 'manual-1', title: '个人日程', start: '2026-10-26T08:00' })
+    const sub = education.openSubscription({
+      kind: 'timetable',
+      identity: { provider: 'example-university', account: 'user-1', feed: '2026-autumn' },
+      label: '示例大学课表',
+    })
+    await sub.apply({ complete: true, data: { institution: 'example-university', dataset: timetable([initial]).dataset } })
+    assert.equal(education.courses({ institution: 'example-university' }).length, 1)
+    sub.dispose()
+    assert.doesNotThrow(() => sub.setActive(false))
+    assert.doesNotThrow(() => sub.setActive(true))
+    assert.equal(education.courses({ institution: 'example-university' }).length, 0)
+    assert.equal(calendar.snapshot().events.length, 1)
+    assert.equal(calendar.snapshot().events[0].uid, 'manual-1')
+  }))
+})
