@@ -3,12 +3,58 @@ package updatecontrol
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ecnu/chatecnu-work-dsh-desktop/internal/updater"
 )
+
+func TestCheckSnapshotRetainsZIPAfterStaticManifestRedirect(t *testing.T) {
+	const manifestPath = "/releases/stable/latest-windows-amd64.json"
+	digest := strings.Repeat("a", 64)
+	for _, redirected := range []bool{false, true} {
+		t.Run(fmt.Sprintf("redirected=%t", redirected), func(t *testing.T) {
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if redirected && r.URL.Path == manifestPath {
+					http.Redirect(w, r, "/mirror.json", http.StatusFound)
+					return
+				}
+				fmt.Fprintf(w, `{"schemaVersion":1,"distribution":"eduwork","channel":"stable","version":"0.12.0","target":"windows-amd64","artifacts":[{"flavor":"offline","fileName":"electron.zip","bytes":12,"sha256":%q,"url":%q}],"portableMigration":{"fileName":"EduWork-Setup-0.12.0-x64.exe","bytes":1,"sha256":%q}}`,
+					digest, "https://"+r.Host+"/releases/stable/0.12.0/electron.zip", digest)
+			}))
+			defer server.Close()
+			original := http.DefaultTransport
+			http.DefaultTransport = server.Client().Transport
+			t.Cleanup(func() { http.DefaultTransport = original })
+
+			root := t.TempDir()
+			path := filepath.Join(root, "edition.json")
+			payload := fmt.Sprintf(`{"schemaVersion":1,"distribution":"eduwork","manifestBaseURL":%q,"defaultPolicy":"stable","target":"windows-amd64","flavor":"offline"}`, server.URL+"/releases")
+			if err := os.WriteFile(path, []byte(payload), 0600); err != nil {
+				t.Fatal(err)
+			}
+			manager, err := New(Config{Version: "0.11.0", EditionPath: path, StateDir: root})
+			if err != nil {
+				t.Fatal(err)
+			}
+			snapshot, err := manager.Check(t.Context())
+			if err != nil || snapshot.State != "available" || snapshot.LatestVersion != "0.12.0" || snapshot.Channel != "stable" {
+				t.Fatalf("ZIP snapshot = %+v, %v", snapshot, err)
+			}
+			if artifact := manager.status.Artifact; artifact.FileName != "electron.zip" || artifact.Bytes != 12 || artifact.SHA256 != digest {
+				t.Fatalf("ZIP retained for download = %+v", artifact)
+			}
+			if (snapshot.PortableMigration == nil) != redirected || (manager.Status().PortableMigration == nil) != redirected {
+				t.Fatalf("migration snapshot = %+v, redirected = %t", snapshot.PortableMigration, redirected)
+			}
+		})
+	}
+}
 
 func TestStableStartupDisarmsPreviouslyDownloadedDevelopment(t *testing.T) {
 	for _, policy := range []string{"stable", "development"} {
@@ -191,9 +237,17 @@ func TestChangingChannelClearsOffersButCannotInterruptVerifiedDownloads(t *testi
 		t.Fatal(err)
 	}
 	manager.state = "available"
-	manager.status = updater.Status{LatestVersion: "0.3.6-dev.20260913.1"}
+	target := &updater.PortableMigrationTarget{Version: "0.3.6-dev.20260913.1"}
+	manager.status = updater.Status{LatestVersion: target.Version, PortableMigration: target}
+	for _, state := range []string{"checking", "installed", "available", "up_to_date"} {
+		manager.state = state
+		want := state == "available" || state == "up_to_date"
+		if got := manager.Status().PortableMigration; (got != nil) != want || got != nil && *got != *target {
+			t.Fatalf("migration in %s = %+v", state, got)
+		}
+	}
 	status, err := manager.SetPolicy("stable")
-	if err != nil || status.Policy != "stable" || status.LatestVersion != "" || status.State != "idle" {
+	if err != nil || status.Policy != "stable" || status.LatestVersion != "" || status.PortableMigration != nil || status.State != "idle" {
 		t.Fatalf("stale offer: %#v, %v", status, err)
 	}
 	for _, state := range []string{"checking", "downloading", "ready", "applying"} {
