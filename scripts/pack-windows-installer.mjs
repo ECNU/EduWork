@@ -680,7 +680,7 @@ export function installerInclude(desktop) {
     '  !insertmacro dshFinishDirectories',
     '  ${if} $dshOldDirectory != ""',
     '    ClearErrors',
-    '    System::Call \'kernel32::GetFileAttributesW(w "\\\\?$dshOldDirectory")i.r1 ?e\'',
+    '    System::Call \'kernel32::GetFileAttributesW(w "\\\\?\\$dshOldDirectory")i.r1 ?e\'',
     '    Pop $2',
     '    ${if} $1 != -1',
     '      DetailPrint "Previous installation directory remains: $dshOldDirectory"',

@@ -179,6 +179,8 @@ test('NSIS writes the Toast CLSID after creating the AUMID shortcut and removes 
 test('NSIS keeps customUnInstall read-only and performs destructive cleanup in unregisterFileAssociations', () => {
   const clsid = installedToastActivatorClsid(desktop.appId)
   const include = installerInclude(desktop)
+  assert.equal([...include.matchAll(/^!macro customUnInstall$/gm)].length, 1)
+  assert.equal([...include.matchAll(/^!macro unregisterFileAssociations$/gm)].length, 1)
   const uninstall = include.match(/!macro customUnInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   const unregister = include.match(/!macro unregisterFileAssociations\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(uninstall, /!insertmacro EduWorkIfDeleteRequested\n\s+Call un\.BindEduWorkInstall\n\s+\$\{endif\}/)
@@ -442,7 +444,10 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
   const programRemoval = uninstaller.slice(uninstaller.indexOf('!ifmacrodef customRemoveFiles'))
   assert.match(programRemoval, /SetOutPath \$TEMP[\s\S]+GetFileAttributesW\(w "\$R1"\)i\.R0 \?e[\s\S]+MoveFileExW\(w "\$R1", w "\$R2", i 0\) i\.R0 \?e/)
-  assert.match(programRemoval, /CoCreateGuid\(g \.R0\) i\.R3[\s\S]+StrCpy \$R2 "\$R1\.old-\$R0"/)
+  assert.match(programRemoval, /IntOp \$R3 \$R3 \+ 6[\s\S]+IntOp \$R3 \$R3 \+ 4[\s\S]+\$R3 >= \$\{NSIS_MAX_STRLEN\}[\s\S]+Abort "The extended installation path is too long to uninstall\."/)
+  assert.ok(programRemoval.indexOf('The extended installation path is too long') < programRemoval.indexOf(String.raw`StrCpy $R1 "\\?\UNC\$R1"`))
+  assert.ok(programRemoval.includes(String.raw`StrCpy $R1 "\\?\$INSTDIR"`))
+  assert.match(programRemoval, /CoCreateGuid\(g \.R0\) i\.R3[\s\S]+IntOp \$R3 \$R3 \+ 5\n\s+\$\{if\} \$R3 >= \$\{NSIS_MAX_STRLEN\}[\s\S]+Abort "The uninstall backup path is too long\."[\s\S]+StrCpy \$R2 "\$R1\.old-\$R0"/)
   assert.match(programRemoval, /\$R5 == 5[\s\S]+\$R5 == 32[\s\S]+\$R5 == 33[\s\S]+Sleep \$R3[\s\S]+Goto eduworkDirectoryUninstallMove/)
   assert.match(programRemoval, /Windows error \$R5[\s\S]+SetErrorLevel 2[\s\S]+Abort "Could not remove the installation directory\."/)
   assert.match(programRemoval, /RMDir \/r "\$R2"[\s\S]+GetFileAttributesW\(w "\$R2"\)i\.R0 \?e[\s\S]+Uninstall backup directory remains/)
@@ -495,7 +500,7 @@ test('NSIS finishes directory promotion before the custom registration and Toast
   assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+CopyFiles \/SILENT[\s\S]+DetailPrint[\s\S]+MessageBox .*\/SD IDOK[\s\S]+!include ".*installer-directories\.nsh"\n!endif/)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(install, /Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro dshFinishDirectories/)
-  assert.ok(install.includes('GetFileAttributesW(w "\\\\?$dshOldDirectory")i.r1 ?e'))
+  assert.ok(install.includes(String.raw`GetFileAttributesW(w "\\?\$dshOldDirectory")i.r1 ?e`))
   assert.ok(install.includes('DetailPrint "Previous installation directory remains: $dshOldDirectory"'))
   assert.ok(install.includes('FileOpen $3 "$dshDirectoryLogDirectory\\directory-operations.log" a'))
   assert.ok(install.includes('FileWrite $3 "finish: previous installation directory remains: $dshOldDirectory'))
