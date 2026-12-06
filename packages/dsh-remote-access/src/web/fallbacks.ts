@@ -5,9 +5,11 @@
  * DecompressionStream). Where the browser lacks one, install an equivalent
  * built from older ones. The loader page and the preamble import this before
  * anything else, so it runs ahead of every caller in both realms, DSH's own
- * scripts included. When any fallback had to be installed, Blob-backed and
- * same-origin dedicated Web Workers (such as pdfjs-dist's `dsh-pdf` worker)
- * receive the same fallback prelude before their own code runs.
+ * scripts included. When any fallback had to be installed, Blob-backed
+ * dedicated Web Workers created via `URL.createObjectURL` (such as DSH's
+ * `dsh-pdf`, `dsh-excel` and `dsh-file-upload` workers) receive the same
+ * fallback prelude before their own code runs, while URL-backed workers keep
+ * their original script URL and relative import/fetch semantics untouched.
  */
 
 export interface Uint8ArrayToBase64Options {
@@ -146,11 +148,13 @@ export function installFallbacks(): boolean {
       lastChunkHandling: 'loose' | 'strict' | 'stop-before-partial'
     } => {
       const opts = getOptions(options)
-      const alphabet = opts.alphabet === undefined ? 'base64' : opts.alphabet
+      const rawAlphabet = opts.alphabet
+      const alphabet = rawAlphabet === undefined ? 'base64' : rawAlphabet
       if (alphabet !== 'base64' && alphabet !== 'base64url') {
         throw new TypeError(`Invalid base64 alphabet: ${String(alphabet)}`)
       }
-      const lastChunkHandling = opts.lastChunkHandling === undefined ? 'loose' : opts.lastChunkHandling
+      const rawHandling = opts.lastChunkHandling
+      const lastChunkHandling = rawHandling === undefined ? 'loose' : rawHandling
       if (lastChunkHandling !== 'loose' && lastChunkHandling !== 'strict' && lastChunkHandling !== 'stop-before-partial') {
         throw new TypeError(`Invalid lastChunkHandling: ${String(lastChunkHandling)}`)
       }
@@ -216,17 +220,19 @@ export function installFallbacks(): boolean {
           }
           skipWhitespace()
           if (index < length) throw new SyntaxError('Unexpected data after base64 padding')
+          if (lastChunkHandling === 'strict') {
+            if (chunkLength === 2 && (chunk[1]! & 0x0f) !== 0) {
+              throw new SyntaxError('Non-zero padding bits in strict base64 decoding')
+            }
+            if (chunkLength === 3 && (chunk[2]! & 0x03) !== 0) {
+              throw new SyntaxError('Non-zero padding bits in strict base64 decoding')
+            }
+          }
           const need = chunkLength === 2 ? 1 : 2
           if (maxLength - written < need) return { read, written }
           if (chunkLength === 2) {
-            if (lastChunkHandling === 'strict' && (chunk[1]! & 0x0f) !== 0) {
-              throw new SyntaxError('Non-zero padding bits in strict base64 decoding')
-            }
             target[written++] = (chunk[0]! << 2) | (chunk[1]! >> 4)
           } else {
-            if (lastChunkHandling === 'strict' && (chunk[2]! & 0x03) !== 0) {
-              throw new SyntaxError('Non-zero padding bits in strict base64 decoding')
-            }
             target[written++] = (chunk[0]! << 2) | (chunk[1]! >> 4)
             target[written++] = ((chunk[1]! & 0x0f) << 4) | (chunk[2]! >> 2)
           }
@@ -297,7 +303,8 @@ export function installFallbacks(): boolean {
     function toBase64(this: Uint8Array, options: Uint8ArrayToBase64Options | undefined = undefined): string {
       const bytes = assertUint8Array(this, 'toBase64')
       const opts = getOptions(options)
-      const alphabet = opts.alphabet === undefined ? 'base64' : opts.alphabet
+      const rawAlphabet = opts.alphabet
+      const alphabet = rawAlphabet === undefined ? 'base64' : rawAlphabet
       if (alphabet !== 'base64' && alphabet !== 'base64url') {
         throw new TypeError(`Invalid base64 alphabet: ${String(alphabet)}`)
       }
@@ -384,7 +391,6 @@ export function installFallbacks(): boolean {
 
 const WORKER_WRAPPED = Symbol.for('eduwork.remote.workerFallbacks')
 const MAX_TRACKED_BLOBS = 64
-const MAX_BOOTSTRAP_URLS = 64
 const WORKER_SCRIPT_MIMES = new Set([
   '',
   'text/javascript',
@@ -401,26 +407,13 @@ function isWorkerScriptBlob(obj: unknown): obj is Blob {
   return WORKER_SCRIPT_MIMES.has(mime)
 }
 
-function resolveSameOriginHttpUrl(rawUrl: string): string | undefined {
-  const loc = globalThis.location
-  if (loc === undefined || loc === null || typeof loc.href !== 'string' || typeof loc.origin !== 'string') {
-    return undefined
-  }
-  try {
-    const resolved = new URL(rawUrl, loc.href)
-    if ((resolved.protocol === 'http:' || resolved.protocol === 'https:') && resolved.origin === loc.origin) {
-      return resolved.href
-    }
-  } catch {
-    return undefined
-  }
-  return undefined
-}
-
 /**
- * Propagate the fallback prelude into dedicated Web Workers (Blob-backed workers
- * such as pdfjs-dist's `dsh-pdf` worker, plus same-origin HTTP(S) worker scripts)
- * when the current browser lacked at least one built-in. Modern browsers with
+ * Propagate the fallback prelude into Blob-backed dedicated Web Workers created
+ * via `URL.createObjectURL` (such as DSH's `dsh-pdf`, `dsh-excel` and
+ * `dsh-file-upload` workers) when the current browser lacked at least one
+ * built-in. URL-backed workers (both classic and module) are passed through
+ * untouched so `self.location`, relative `importScripts`, relative `import`,
+ * and relative `fetch` keep their original base URL. Modern browsers with
  * native support never wrap `Worker` or `URL`.
  */
 export function propagateFallbacksToWorkers(): void {
@@ -438,7 +431,6 @@ export function propagateFallbacksToWorkers(): void {
   const nativeRevokeObjectURL = URL.revokeObjectURL.bind(URL)
   const trackedBlobs = new Map<string, Blob>()
   const wrappedUrls = new Map<string, string[]>()
-  const bootstrapUrls: string[] = []
   const preludeSource = `(${installFallbacks.toString()})();\n`
   let preludeUrl: string | undefined
 
@@ -460,16 +452,24 @@ export function propagateFallbacksToWorkers(): void {
   }
 
   URL.revokeObjectURL = (url: string): void => {
-    trackedBlobs.delete(url)
-    const derived = wrappedUrls.get(url)
+    const key = typeof url === 'string' ? url : String(url)
+    trackedBlobs.delete(key)
+    const derived = wrappedUrls.get(key)
     if (derived !== undefined) {
-      wrappedUrls.delete(url)
+      wrappedUrls.delete(key)
       for (const extra of derived) nativeRevokeObjectURL(extra)
     }
     nativeRevokeObjectURL(url)
   }
 
-  const WrappedWorker = function Worker(scriptURL: string | URL, options?: WorkerOptions): Worker {
+  const WrappedWorker = function Worker(
+    this: unknown,
+    scriptURL: string | URL,
+    options: WorkerOptions | undefined = undefined,
+  ): Worker {
+    if (new.target === undefined) {
+      throw new TypeError("Failed to construct 'Worker': Please use the 'new' operator")
+    }
     const rawUrl = typeof scriptURL === 'string' ? scriptURL : scriptURL instanceof URL ? scriptURL.href : String(scriptURL)
     const tracked = trackedBlobs.get(rawUrl)
     if (tracked !== undefined) {
@@ -477,25 +477,18 @@ export function propagateFallbacksToWorkers(): void {
         ? new Blob([`import ${JSON.stringify(getPreludeUrl())};\n`, tracked], { type: 'text/javascript' })
         : new Blob([preludeSource, tracked], { type: 'text/javascript' })
       const wrappedUrl = nativeCreateObjectURL(wrappedBlob)
-      const list = wrappedUrls.get(rawUrl)
-      if (list !== undefined) list.push(wrappedUrl)
-      else wrappedUrls.set(rawUrl, [wrappedUrl])
-      return new NativeWorker(wrappedUrl, options)
-    }
-    const sameOriginUrl = resolveSameOriginHttpUrl(rawUrl)
-    if (sameOriginUrl !== undefined) {
-      const bootstrap = options?.type === 'module'
-        ? new Blob([`import ${JSON.stringify(getPreludeUrl())};\nimport ${JSON.stringify(sameOriginUrl)};\n`], { type: 'text/javascript' })
-        : new Blob([`${preludeSource}importScripts(${JSON.stringify(sameOriginUrl)});\n`], { type: 'text/javascript' })
-      const wrappedUrl = nativeCreateObjectURL(bootstrap)
-      if (bootstrapUrls.length >= MAX_BOOTSTRAP_URLS) {
-        const oldest = bootstrapUrls.shift()
-        if (oldest !== undefined) nativeRevokeObjectURL(oldest)
+      try {
+        const worker = Reflect.construct(NativeWorker, options === undefined ? [wrappedUrl] : [wrappedUrl, options], new.target) as Worker
+        const list = wrappedUrls.get(rawUrl)
+        if (list !== undefined) list.push(wrappedUrl)
+        else wrappedUrls.set(rawUrl, [wrappedUrl])
+        return worker
+      } catch (error) {
+        nativeRevokeObjectURL(wrappedUrl)
+        throw error
       }
-      bootstrapUrls.push(wrappedUrl)
-      return new NativeWorker(wrappedUrl, options)
     }
-    return new NativeWorker(scriptURL, options)
+    return Reflect.construct(NativeWorker, options === undefined ? [scriptURL] : [scriptURL, options], new.target) as Worker
   } as unknown as typeof Worker
 
   WrappedWorker.prototype = NativeWorker.prototype

@@ -233,6 +233,24 @@ test('Uint8Array.prototype.setFromHex and setFromBase64 follow ES2025 capacity, 
   assert.throws(() => b64StrictPartial.setFromBase64('QUJD QR==', { lastChunkHandling: 'strict' }), SyntaxError)
   assert.deepEqual([...b64StrictPartial], [65, 66, 67, 0])
 
+  // Strict non-zero padding bits reject even when remaining buffer capacity is smaller than the final chunk.
+  assert.throws(() => new Uint8Array(1).setFromBase64('Zm9=', { lastChunkHandling: 'strict' }), SyntaxError)
+  const b64StrictCap3 = new Uint8Array(3)
+  assert.throws(() => b64StrictCap3.setFromBase64('QUJDZh==', { lastChunkHandling: 'strict' }), SyntaxError)
+  assert.deepEqual([...b64StrictCap3], [65, 66, 67])
+
+  // Option properties are read once per call (observable via getters).
+  let alphabetReads = 0, handlingReads = 0
+  new Uint8Array([0x66]).toBase64({ get alphabet() { alphabetReads++; return 'base64url' as const } })
+  assert.equal(alphabetReads, 1)
+  alphabetReads = 0
+  Uint8Array.fromBase64('Zg==', {
+    get alphabet() { alphabetReads++; return 'base64' as const },
+    get lastChunkHandling() { handlingReads++; return 'strict' as const },
+  })
+  assert.equal(alphabetReads, 1)
+  assert.equal(handlingReads, 1)
+
   assert.throws(() => new Uint8Array(2).setFromHex(123 as unknown as string), TypeError)
   assert.throws(() => new Uint8Array(2).setFromBase64(123 as unknown as string), TypeError)
 })
@@ -311,7 +329,7 @@ test('Uint8Array prototype fallbacks enforce strict Uint8Array receivers, cross-
   }
 })
 
-test('installFallbacks serializes cleanly for isolated Worker realms and propagates to JS Blob and same-origin HTTP workers without retaining media Blobs', async () => {
+test('installFallbacks serializes cleanly for isolated Worker realms and propagates only to tracked JS Blob workers while keeping URL-backed workers untouched', async () => {
   const sandbox = vm.createContext({
     Promise: class SandboxPromise<T> extends Promise<T> {},
     AbortController,
@@ -358,15 +376,20 @@ test('installFallbacks serializes cleanly for isolated Worker realms and propaga
   const origRevoke = URL.revokeObjectURL
   const created = new Map<string, Blob>()
   const revoked: string[] = []
-  const launched: { url: string; options?: WorkerOptions }[] = []
+  const launched: { scriptURL: string | URL; url: string; options?: WorkerOptions }[] = []
+  let failNextConstruct = false
   let seq = 0
   class FakeWorker {
     readonly url: string
     readonly options?: WorkerOptions
     constructor(url: string | URL, options?: WorkerOptions) {
+      if (failNextConstruct) {
+        failNextConstruct = false
+        throw new Error('worker launch rejected')
+      }
       this.url = String(url)
       this.options = options
-      launched.push({ url: this.url, options })
+      launched.push({ scriptURL: url, url: this.url, options })
     }
   }
   try {
@@ -410,19 +433,31 @@ test('installFallbacks serializes cleanly for isolated Worker realms and propaga
     new Worker(imgBlobUrl)
     assert.equal(launched[3]!.url, imgBlobUrl)
 
-    // Same-origin non-blob HTTP(S) worker URLs (module & classic) are wrapped via bootstrap Blob.
+    // Same-origin HTTP(S) workers (module & classic, string & URL) pass through untouched
+    // so relative importScripts('./dep.js'), import './dep.mjs', fetch('./data') and self.location stay intact.
     new Worker('./assets/pdf.worker.mjs', { type: 'module' })
-    assert.notEqual(launched[4]!.url, './assets/pdf.worker.mjs')
-    const sameOriginMod = await created.get(launched[4]!.url)!.text()
-    assert.match(sameOriginMod, /^import "blob:test\/\d+";\nimport "https:\/\/remote\.example\.edu\/h\/host1\/app\/assets\/pdf\.worker\.mjs";\n$/)
+    assert.equal(launched[4]!.scriptURL, './assets/pdf.worker.mjs')
+    assert.equal(launched[4]!.url, './assets/pdf.worker.mjs')
 
     new Worker('/workers/legacy.js')
-    const sameOriginClassic = await created.get(launched[5]!.url)!.text()
-    assert.ok(sameOriginClassic.includes('toHex') && sameOriginClassic.endsWith('importScripts("https://remote.example.edu/workers/legacy.js");\n'))
+    assert.equal(launched[5]!.scriptURL, '/workers/legacy.js')
+    assert.equal(launched[5]!.url, '/workers/legacy.js')
 
-    // Cross-origin worker URLs pass through untouched.
+    const sameOriginUrlObj = new URL('/workers/relative.js', 'https://remote.example.edu/')
+    new Worker(sameOriginUrlObj)
+    assert.equal(launched[6]!.scriptURL, sameOriginUrlObj)
+
+    // Cross-origin worker URLs also pass through untouched.
     new Worker('https://cdn.other.edu/plain-worker.js')
-    assert.equal(launched[6]!.url, 'https://cdn.other.edu/plain-worker.js')
+    assert.equal(launched[7]!.url, 'https://cdn.other.edu/plain-worker.js')
+
+    // URL instance wrapping a tracked JS Blob URL is still wrapped, and failed construction revokes its derived Blob URL.
+    const urlObjBlob = URL.createObjectURL(new Blob(['self.postMessage("ok")'], { type: 'text/javascript' }))
+    failNextConstruct = true
+    assert.throws(() => new Worker(new URL(urlObjBlob)), /worker launch rejected/)
+    assert.equal(revoked.length, 1, 'failed construction immediately revokes derived Blob URL')
+    new Worker(new URL(urlObjBlob))
+    assert.notEqual(launched[8]!.url, urlObjBlob)
 
     // Bounded FIFO cap evicts oldest unrevoked JS Blob URLs (> 64).
     const firstCapped = URL.createObjectURL(new Blob(['self.first = 1'], { type: 'application/javascript' }))
@@ -430,11 +465,20 @@ test('installFallbacks serializes cleanly for isolated Worker realms and propaga
       URL.createObjectURL(new Blob([`self.n = ${i}`], { type: 'application/javascript' }))
     }
     new Worker(firstCapped)
-    assert.equal(launched[7]!.url, firstCapped, 'oldest JS Blob beyond FIFO cap was evicted')
+    assert.equal(launched[9]!.url, firstCapped, 'oldest JS Blob beyond FIFO cap was evicted')
 
     URL.revokeObjectURL(modUrl)
     assert.ok(revoked.includes(modUrl))
     assert.ok(revoked.includes(launched[0]!.url))
+
+    // URL.revokeObjectURL coerces non-string URL objects, and Worker preserves constructor/subclass semantics.
+    URL.revokeObjectURL(new URL(urlObjBlob) as unknown as string)
+    assert.ok(revoked.includes(launched[8]!.url))
+    assert.equal(Worker.length, 1)
+    assert.throws(() => (Worker as unknown as (u: string) => unknown)('/workers/legacy.js'), TypeError)
+    class SubWorker extends Worker {}
+    const sub = new SubWorker('/workers/sub.js')
+    assert.ok(sub instanceof SubWorker && sub instanceof FakeWorker)
   } finally {
     if (origWorker === undefined) Reflect.deleteProperty(globalThis, 'Worker')
     else Reflect.set(globalThis, 'Worker', origWorker)
