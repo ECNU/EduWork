@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {githubUpdateManifestBytes,updateManifestName,releaseChannel} from './github-update-manifest.mjs'
+import {githubUpdateManifestBytes,updateManifestName,releaseChannel,portableMigrationManifestField} from './github-update-manifest.mjs'
 import {windowsDeltaName} from './windows-update-delta.mjs'
 
 export function releasePublication(edition,version) {
@@ -39,6 +39,7 @@ export function validateReceipt(receipt, {repository, version, commit}) {
     ]) validateFileIdentity(file, name, 'Windows installer asset')
     if (receipt.checks?.installerInstall !== 'passed' || receipt.checks?.installerLaunch !== 'passed') throw Error('Windows installer acceptance did not pass')
   }
+  portableMigrationManifestField(receipt)
   return edition
 }
 function validateFileIdentity(file,name,label='portable extractor asset') {

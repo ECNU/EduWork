@@ -29,6 +29,7 @@ import { prepareWindowsPortableExtractor } from '../portable-extractor.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
 import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
+import { extractZip } from './zip-entry.mjs'
 
 function freeLoopbackPort() {
   return new Promise((resolve, reject) => {
@@ -149,7 +150,7 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
       description: 'Release ZIP, delta updates, receipt and update manifest',
       requires: ['accept', 'installer'],
       outputs: ['publish'],
-      inputs: async (workspace) => ({ deltaBases: await Promise.all(workspace.parameters.deltaBases.map(sha256File)), windowsInstaller: workspace.parameters.windowsInstaller }),
+      inputs: async (workspace) => ({ deltaBases: await Promise.all(workspace.parameters.deltaBases.map(sha256File)), windowsInstaller: workspace.parameters.windowsInstaller, openPortableMigration: workspace.parameters.openPortableMigration }),
       run: async (workspace) => {
         await publishWindows({ workspace, coreRoot, receiptBase })
       },
@@ -183,7 +184,8 @@ async function acceptWindows({ workspace, coreRoot }) {
   const desktop = join(unpacked, edition)
   let portableExtractor
   if (development) {
-    await run('tar.exe', ['-xf', archive, '-C', unpacked])
+    // Windows bsdtar rejects UTF-8 release entries under ANSI runner locales.
+    await extractZip(archive, unpacked)
   } else {
     const extractorBuild = join(gui, 'portable-extractor')
     const extractorPublish = join(gui, 'extractor-publish')
@@ -446,7 +448,7 @@ async function publishWindows({ workspace, coreRoot, receiptBase }) {
     asset: checks.asset,
     deltas,
     ...(!development ? { portableExtractor: checks.portableExtractorAssets } : {}),
-    ...(installerReceipt ? { windowsInstaller: installerReceipt } : {}),
+    ...(installerReceipt ? { windowsInstaller: { ...installerReceipt, portableMigration: workspace.parameters.openPortableMigration === true } } : {}),
     passed: true,
   }
   delete receipt.checks.asset

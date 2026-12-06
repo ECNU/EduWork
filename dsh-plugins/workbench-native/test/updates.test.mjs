@@ -4,8 +4,9 @@ import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 import { setImmediate as nextTurn } from 'node:timers/promises'
 
-const source = stripTypeScriptTypes(readFileSync(new URL('../src/updates.ts', import.meta.url), 'utf8'))
+const loadSource = file => stripTypeScriptTypes(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'))
   .replace(/^import .*\n/gm, '').replace(/^export /gm, '')
+const source = `const SameVersionMigration = (() => { ${loadSource('portable-migration-upgrade.ts')}; return SameVersionMigration })()\n${loadSource('updates.ts')}`
 const loadUpdates = new Function('React', 'useEffect', 'useSyncExternalStore', 'createPortal', 'window', 'document',
   `${source}\nreturn { createUpdateController, UpdatePanel, UpdateFooter }`)
 
@@ -38,12 +39,98 @@ for (const [canToggle, userEnabled, contentEnabled, description] of [
     }
     const panel = UpdatePanel({ controller: { getSnapshot: () => ({ status }) } })
     assert.ok(find(panel, node => node.children?.includes(description)))
+    assert.equal(find(panel, node => node.props?.migration), undefined)
     if (!canToggle) {
       const misleading = /^(启动时在后台检查|软件更新已关闭)/
       assert.equal(find(panel, node => node.children?.some(child => typeof child === 'string' && misleading.test(child))), undefined)
     }
   })
 }
+
+const render = { createElement: (type, props, ...children) => typeof type === 'function'
+  ? type({ ...props, children }) : { type, props, children } }
+const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
+
+test('same-version migration is only actionable from Settings and never adds a footer prompt', () => {
+  const { UpdatePanel, UpdateFooter } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())
+  const actions = []
+  const label = '切换到标准安装（需重启一次）'
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'available' } }
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  assert.equal(updateButton(UpdatePanel({ controller }), label), undefined)
+  const settings = () => UpdatePanel({ controller, settings: true })
+  updateButton(settings(), label).props.onClick()
+  status.portableMigration.state = 'ready'
+  updateButton(settings(), '立即重启更新').props.onClick()
+  assert.deepEqual(actions, ['download-portable-migration', 'install-portable-migration'])
+  assert.equal(find(UpdateFooter({ controller }), node => node.props?.['data-chatecnu-update-prompt']), undefined)
+})
+
+test('upgrade reuses the main software panel and exposes only immediate restart when ready', () => {
+  const { UpdatePanel } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())
+  const actions = []
+  const update = { enabled: true, state: 'available', latestVersion: '0.4.15', canSchedule: false, migrationMode: 'upgrade' }
+  const controller = { getSnapshot: () => ({ status: { update } }), run: action => actions.push(action) }
+  const panel = () => UpdatePanel({ controller })
+  assert.ok(find(panel(), node => node.children?.includes('本次更新将自动完成安装并保留原有数据与设置。')))
+  updateButton(panel(), '下载更新').props.onClick()
+  update.state = 'ready'
+  updateButton(panel(), '立即重启更新').props.onClick()
+  assert.equal(updateButton(panel(), '稍后更新'), undefined)
+  assert.deepEqual(actions, ['download-update', 'install-update'])
+})
+
+test('migration progress polls at 350 ms and cancel remains available during verification', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget()
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, () => {}, (_, snapshot) => snapshot(), undefined, window)
+  let update = { enabled: true, state: 'available', latestVersion: '0.4.15', migrationMode: 'upgrade' }
+  const actions = []
+  const controller = createUpdateController(async action => {
+    actions.push(action)
+    if (action === 'download-update') update = { ...update, state: 'downloading', totalBytes: 2048, downloadedBytes: 512, cancellable: true }
+    if (action === 'cancel-portable-migration') update = { ...update, state: 'available', cancellable: false }
+    return { update }
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  await controller.run('download-update')
+  await nextTurn()
+  const panel = () => UpdatePanel({ controller })
+  assert.equal(find(panel(), node => node.props?.role === 'progressbar').props['aria-valuenow'], 25)
+  update = { ...update, state: 'verifying' }
+  const before = actions.length
+  t.mock.timers.tick(349)
+  await nextTurn()
+  assert.equal(actions.length, before)
+  t.mock.timers.tick(1)
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status.update.state, 'verifying')
+  controller.open()
+  controller.close()
+  assert.equal(controller.getSnapshot().open, false)
+  await updateButton(panel(), '取消下载').props.onClick()
+  assert.equal(actions.filter(action => action === 'cancel-portable-migration').length, 1)
+  assert.equal(updateButton(panel(), '取消下载'), undefined)
+})
+
+test('a stale status response cannot overwrite a newer migration action snapshot', async t => {
+  const { createUpdateController } = loadUpdates(render, undefined, undefined, undefined, new EventTarget())
+  const first = Promise.withResolvers()
+  const current = { update: { state: 'downloading', migrationMode: 'upgrade' } }
+  let initial = true
+  const controller = createUpdateController(action => {
+    if (action === 'status' && initial) { initial = false; return first.promise }
+    return Promise.resolve(current)
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  await controller.run('download-portable-migration')
+  first.resolve({ update: { state: 'idle' } })
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status, current)
+})
 
 for (const outcome of ['ready', 'error']) {
   test(`the installed verification panel stays busy until ${outcome}`, async t => {
@@ -456,3 +543,16 @@ for (const actionFinishes of ['before dispose', 'after dispose']) {
     assert.equal(notifications, published)
   })
 }
+
+test('every desktop action gate accepts the same actions as the native bridge', () => {
+  const actions = file => {
+    const list = readFileSync(new URL(file, import.meta.url), 'utf8').match(/\[('status',[^\]]*)\]/)?.[1]
+    assert.ok(list, file)
+    return [...list.matchAll(/'([a-z-]+)'/g)].map(match => match[1]).sort()
+  }
+  const bridge = actions('../../../dsh-electron/src/native-vault.mjs')
+  for (const action of ['download-portable-migration', 'install-portable-migration', 'cancel-portable-migration']) assert.ok(bridge.includes(action), action)
+  for (const gate of ['../lib/typert-schemas.js', '../lib/index.js', '../../desktop-services/lib/index.js']) {
+    assert.deepEqual(actions(gate), bridge, gate)
+  }
+})

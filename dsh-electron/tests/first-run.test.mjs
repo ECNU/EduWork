@@ -1,9 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from '../src/first-run.mjs'
 
 test('first-run detection applies only to the Windows installed layout', async () => {
@@ -68,17 +71,63 @@ test('a target path occupied by a file fails explicitly in both gate checks', as
   await assert.rejects(firstRunPending(installed), { code: 'ENOTDIR' })
 })
 
-test('activation defers only for an unsettled installed first-run, then binds the browser profile to the target', () => {
+test('deferred startup initializes Electron off the real profiles and claims a shared bootstrap lock', t => {
   const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
-  const configure = source.slice(source.indexOf('export function configureEduworkPaths()'), source.indexOf('let pathsActivated'))
-  assert.match(configure, /if \(!firstRunPendingSync\(\{ userRoot: paths\.userRoot, dataLayout: settings\.dataLayout \}\)\) activateEduworkPaths\(\)/)
+  const native = readFileSync(new URL('../src/native-desktop.mjs', import.meta.url), 'utf8')
+  assert.ok(native.indexOf('configureEduworkPaths()') < native.indexOf('app.whenReady()'))
+  const configure = source.slice(source.indexOf('export function configureEduworkPaths()'), source.indexOf('const installedMigrationNotice'))
+    .replace('export function', 'function')
+  const base = mkdtempSync(join(tmpdir(), 'eduwork-first-run-profile-test-'))
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const userData = join(base, 'installed', 'browser')
+  const defaultProfile = join(base, 'roaming', 'EduWork')
+  let lockPath
+  for (const deferred of ['intent', 'redirect', 'first-run', 'duplicate', 'normal']) {
+    const app = new EventEmitter()
+    let profile = defaultProfile, logs, activated = false
+    app.getAppPath = () => base
+    app.getPath = key => { assert.equal(key, 'temp'); return base }
+    app.setPath = (key, path) => { assert.equal(key, 'userData'); profile = path }
+    app.setAppLogsPath = path => { logs = path }
+    app.requestSingleInstanceLock = () => {
+      assert.match(profile, /eduwork-bootstrap-lock-[a-f0-9]+$/)
+      if (lockPath) assert.equal(profile, lockPath)
+      lockPath = profile
+      mkdirSync(lockPath, { recursive: true })
+      return deferred !== 'duplicate'
+    }
+    const result = runInNewContext(`${configure}\nconfigureEduworkPaths()`, {
+      app, join, createHash, mkdtempSync, rmSync, rmdirSync, process: { platform: 'win32', env: {} },
+      readFileSync: () => '{"schemaVersion":1,"shell":"electron","appId":"eduwork"}',
+      desktopPaths: () => ({ userData }), applyDesktopBrand() {}, attachAppActivation() {}, activationWindows() {},
+      installedMigrationIntent: () => deferred === 'intent', readPortableRedirect: () => deferred === 'redirect',
+      firstRunPendingSync: () => deferred === 'first-run' || deferred === 'duplicate',
+      activateEduworkPaths: () => { activated = true },
+    })
+    if (deferred === 'normal') {
+      assert.equal(result, undefined)
+      assert.equal(activated, true)
+      assert.equal(profile, defaultProfile)
+      continue
+    }
+    assert.equal(result, deferred !== 'duplicate')
+    assert.equal(activated, false)
+    assert.notEqual(profile, lockPath)
+    assert.match(profile, /eduwork-bootstrap-[^\\/]+$/)
+    assert.equal(existsSync(profile), true)
+    assert.equal(logs, join(profile, 'logs'))
+    assert.equal(existsSync(userData), false)
+    assert.equal(existsSync(defaultProfile), false)
+    app.emit('quit')
+    assert.equal(existsSync(profile), false)
+  }
 })
 
 test('the gate reuses existing data without dialogs, and activation is idempotent and owns the fresh target', () => {
   const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
   const resolve = source.slice(source.indexOf('export async function resolveInstalledFirstRun()'), source.indexOf('export function installEduworkFromDmg()'))
-  assert.match(resolve, /if \(!await firstRunPending\(\{ userRoot: paths\.userRoot, dataLayout: settings\.dataLayout \}\)\) return 'reuse'/)
-  assert.match(resolve, /createTarget: \(\) => activateEduworkPaths\(\)/)
+  assert.match(resolve, /if \(!await firstRunPending\(\{ userRoot: paths\.userRoot, dataLayout: settings\.dataLayout \}\)\) return \{ action: 'reuse' \}/)
+  assert.match(resolve, /createTarget: \(\) => mkdirSync\(paths\.userData, \{ recursive: true \}\)/)
   const activate = source.slice(source.indexOf('export function activateEduworkPaths()'), source.indexOf('export async function resolveInstalledFirstRun()'))
   assert.match(activate, /if \(pathsActivated\) return/)
 })
@@ -86,11 +135,19 @@ test('the gate reuses existing data without dialogs, and activation is idempoten
 test('a settled first-run relaunches to rebind os_crypt; cancel quits without a target', () => {
   const source = readFileSync(new URL('../src/native-desktop.mjs', import.meta.url), 'utf8')
   const main = source.slice(source.indexOf('async function main()'), source.indexOf('app.on(\'will-quit\''))
-  assert.match(main, /const firstRunAction = await resolveInstalledFirstRun\(\)/)
+  assert.match(main, /const \{ action: firstRunAction, receipt \} = await resolveInstalledFirstRun\(\)/)
   assert.match(main, /if \(firstRunAction === 'cancel'\) \{ app\.quit\(\); return \}/)
-  assert.match(main, /if \(firstRunAction === 'imported' \|\| firstRunAction === 'fresh'\) \{[\s\S]*?app\.relaunch\(\)[\s\S]*?app\.quit\(\)[\s\S]*?return[\s\S]*?\}/)
+  assert.match(main, /if \(bootstrapLock === false\) \{ app\.quit\(\); return \}/)
+  assert.match(main, /if \(bootstrapLock === true \|\| firstRunAction === 'imported' \|\| firstRunAction === 'fresh' \|\| firstRunAction === 'relaunch'\) \{[\s\S]*?app\.relaunch\(\{ args: migrationNoticeRelaunchArgs\(process\.argv\.slice\(1\), receipt\) \}\)[\s\S]*?app\.quit\(\)[\s\S]*?return[\s\S]*?\}/)
   // The relaunch must precede activation/Host startup so the next process binds the target.
-  assert.ok(main.indexOf('app.relaunch()') < main.indexOf('activateEduworkPaths()'))
+  assert.ok(main.indexOf('app.relaunch(') < main.indexOf('activateEduworkPaths()'))
+})
+
+test('the native shell copies the migration notice adapter and includes it in its receipt', () => {
+  const build = readFileSync(new URL('../scripts/build-shell.mjs', import.meta.url), 'utf8')
+  assert.match(build, /const migrationAdapters = \[[^\n]*'migration-notice\.mjs'/)
+  assert.match(build, /electronAdapters\.push\(\.\.\.migrationAdapters\)\s+for \(const name of electronAdapters\) await copyFile/)
+  assert.match(build, /\.\.\.migrationAdapters\.map\(name => `dsh-electron\/src\/\$\{name\}`\)\]\) adapters\[file\]/)
 })
 
 function dialogFixture(responses, suggestedSource) {

@@ -1,11 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { desktopAppPackage, installedUpdateFeed, installedUpdateYAML } from '../../dsh-electron/scripts/assemble-windows.mjs'
-import { installerInclude, installerProject, packWindowsInstaller, verifyElectronBuilderVersion, verifyInstalledCandidate } from '../pack-windows-installer.mjs'
+import { desktopAppPackage, installedUpdateFeed, installedUpdateYAML, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
+import { installedToastActivatorClsid, installerInclude, installerProject, packWindowsInstaller, verifyElectronBuilderVersion, verifyInstalledCandidate } from '../pack-windows-installer.mjs'
+
+test('portable migration is opt-in and never changes the baseline config when disabled', () => {
+  const baseline = { schemaVersion: 1, shell: 'electron', updateChannel: 'github' }
+  for (const options of [
+    { dataLayout: 'portable' },
+    { dataLayout: 'portable', portableMigration: false },
+    { dataLayout: 'portable', portableMigration: 'true' },
+    { dataLayout: 'installed', portableMigration: true },
+    { dataLayout: 'portable', portableMigration: true, identity: { sourceAlpha: true } },
+  ]) {
+    assert.equal(JSON.stringify({ ...baseline, ...portableMigrationConfiguration(options) }), JSON.stringify(baseline))
+  }
+  assert.deepEqual(portableMigrationConfiguration({ dataLayout: 'portable', portableMigration: true }), { portableMigration: true })
+  // Development candidates are source builds with automatic updates.
+  assert.deepEqual(portableMigrationConfiguration({ dataLayout: 'portable', portableMigration: true,
+    identity: { sourceAlpha: true, automaticUpdates: true } }), { portableMigration: true })
+})
 
 const version = '0.4.13-dev.20261116.1'
 const desktop = {
@@ -113,8 +131,58 @@ test('NSIS include pins the per-user program directory per distribution', () => 
   assert.match(include, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"/)
 })
 
+test('installed Toast CLSIDs are deterministic RFC 4122 UUIDv5 values per app ID', () => {
+  const eduwork = installedToastActivatorClsid('org.eduwork.eduwork.electron')
+  assert.match(eduwork, /^\{[0-9A-F]{8}-[0-9A-F]{4}-5[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}\}$/)
+  assert.equal(eduwork, '{EDDC6656-2084-598B-8742-CD6D8831D998}')
+  assert.equal(installedToastActivatorClsid('org.eduwork.eduwork.electron'), eduwork)
+  assert.notEqual(installedToastActivatorClsid('org.eduwork.eduwork-chatecnu.electron'), eduwork)
+  assert.throws(() => installedToastActivatorClsid(''), /app ID/)
+})
+
+test('NSIS writes the Toast CLSID after creating the AUMID shortcut and removes only its own server', () => {
+  const clsid = installedToastActivatorClsid(desktop.appId)
+  const include = installerInclude(desktop)
+  const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  const uninstall = include.match(/!macro customUnInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.ok(install.indexOf('WriteRegStr SHELL_CONTEXT') < install.indexOf('System::Call'))
+  assert.ok(install.indexOf('IfFileExists "$newStartMenuLink"') < install.indexOf('CoInitializeEx'))
+  assert.match(install, /0000010B-0000-0000-C000-000000000046/)
+  assert.match(install, /886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99/)
+  assert.ok(install.includes(clsid))
+  assert.match(install, /PKEY_AppUserModel_ToastActivatorCLSID/)
+  assert.match(install, /9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3.*i 26/)
+  assert.match(install, /\$newStartMenuLink/)
+  assert.match(install, /IfFileExists "\$newStartMenuLink" 0 installedToastNoShortcut/)
+  assert.match(install, /installedToastNoShortcut:/)
+  assert.match(install, /\$2->5\(w "\$newStartMenuLink", i 2\)/)
+  assert.match(install, /\$2->6\(w "\$newStartMenuLink", i 1\)/)
+  assert.equal((install.match(/System::Alloc /g) ?? []).length, 3)
+  assert.equal((install.match(/Pop \$[456]\n\s+\$\{if\} \$[456] == 0\n\s+Goto installedToastAllocationFailed\n\s+\$\{endif\}/g) ?? []).length, 3)
+  assert.match(install, /installedToastAllocationFailed:[\s\S]*Abort "Unable to allocate the Toast activation identity\."/)
+  assert.doesNotMatch(install, /CreateShortCut|SetDescription|SetIconLocation|SetPath|SetArguments/)
+  assert.match(uninstall, /\$\{ifNot\}\s+\$\{isUpdated\}/)
+  assert.match(uninstall, /\$installMode == "CurrentUser"/)
+  assert.match(uninstall, /HKCU "Software\\Classes\\CLSID\\\{[0-9A-F-]+\}\\LocalServer32"/)
+  assert.match(uninstall, /\$INSTDIR\\EduWork-Electron\.exe/)
+  assert.ok(uninstall.includes(clsid))
+  assert.match(uninstall, /DeleteRegKey HKCU/)
+  assert.match(uninstall, /ClearErrors/)
+})
+
+test('NSIS defines a single customUnInstall macro combining optional data binding and Toast CLSID cleanup', () => {
+  const clsid = installedToastActivatorClsid(desktop.appId)
+  const include = installerInclude(desktop)
+  const macros = [...include.matchAll(/!macro customUnInstall\n([\s\S]*?)\n!macroend/g)]
+  assert.equal(macros.length, 1)
+  const body = macros[0][1]
+  assert.match(body, /!insertmacro EduWorkIfDeleteRequested\n\s+Call un\.BindEduWorkInstall\n\s+\$\{endif\}/)
+  assert.match(body, /\$\{ifNot\} \$\{isUpdated\}\n\s+\$\{andIf\} \$installMode == "CurrentUser"\n\s+ReadRegStr \$R0 HKCU "Software\\Classes\\CLSID\\\{[0-9A-F-]+\}\\LocalServer32" ""\n\s+\$\{if\} \$R0 == "\$INSTDIR\\EduWork-Electron\.exe"\n\s+DeleteRegKey HKCU "Software\\Classes\\CLSID\\\{[0-9A-F-]+\}"\n\s+\$\{endif\}\n\s+ClearErrors\n\s+\$\{endif\}/)
+  assert.ok(body.includes(clsid))
+})
+
 test('NSIS include checks the installer cache path per distribution', () => {
-  assert.ok(installerInclude({ distribution: 'test-edition' }).includes([
+  assert.ok(installerInclude({ ...desktop, distribution: 'test-edition', appId: 'org.eduwork.test-edition.electron' }).includes([
     '!if "${APP_INSTALLER_STORE_FILE}" S!= "eduwork-installer-test-edition-updater\\installer.exe"',
     '  !error "NSIS installer cache path differs from the EduWork updater cache path"',
     '!endif',
@@ -129,6 +197,105 @@ test('NSIS finish page relaunches a forced update but leaves manual installation
   const [, callback] = finishPage.match(/!define MUI_PAGE_CUSTOMFUNCTION_PRE (\w+)/)
   assert.ok(finishPage.includes(`Function ${callback}\n`))
   assert.doesNotMatch(finishPage, /MUI_FINISHPAGE_RUN/)
+})
+
+test('NSIS migration guard proceeds only on an explicit no-process result and leaves ordinary operations on the stock guard', () => {
+  const guard = installerInclude(desktop).match(/!macro customCheckAppRunning\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  const [setup, branches] = guard.split('\n  ${ifNot} ${Errors}\n')
+  assert.match(setup, /\$\{GetOptions\} .* "--eduwork-portable-migration"/)
+  const [migration, ordinary] = branches.split('\n  ${else}\n')
+  // The stock availability precheck fails under an inherited PowerShell 7 module path; the probe must not depend on it.
+  assert.doesNotMatch(guard.split('\n  ${else}\n')[0], /IS_POWERSHELL_AVAILABLE|IsPowerShellAvailable/)
+  assert.match(migration, /StrCpy \$R0 2\n.*\n\s*System::Call 'kernel32::SetEnvironmentVariableW\(w "PSModulePath", p 0\)i'\n[\s\S]*nsExec::Exec/)
+  assert.match(migration, /\$\$result = 1.*Get-CimInstance -ClassName Win32_Process -ErrorAction Stop.*exit 0.*exit \$\$result.*catch \{ exit 2 \}/)
+  assert.match(migration, /-LiteralPath \$\$root -Filter \*\.exe -File -Recurse -Force -ErrorAction Stop/)
+  assert.match(migration, /!\$\$process\.ExecutablePath -and \$\$process\.Name -in \$\$names/)
+  assert.match(migration, /\$\{if\} \$R0 != 1\n\s*MessageBox.*\n\s*Quit\n\s*\$\{endif\}$/)
+  assert.doesNotMatch(migration, /FIND_PROCESS/)
+  assert.doesNotMatch(migration, /KILL_PROCESS|Stop-Process|taskkill|_CHECK_APP_RUNNING/)
+  assert.match(ordinary, /^    !insertmacro IS_POWERSHELL_AVAILABLE\n    !insertmacro _CHECK_APP_RUNNING\n  \$\{endif\}$/)
+})
+
+test('NSIS migration probe rejects unreadable paths for matching installed executable names', { skip: process.platform !== 'win32' }, async t => {
+  const directory = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-nsis-probe-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const root = join(directory, "EduWork's install")
+  const host = join(root, 'resources', 'runtime', 'Node.exe')
+  await mkdir(join(root, 'resources', 'runtime'), { recursive: true })
+  await writeFile(host, '')
+  const probe = installerInclude(desktop).match(/nsExec::Exec .* -Command "(try \{.*\})"`/)?.[1]
+  assert.ok(probe, 'generated PowerShell probe')
+  for (const [label, processPath, name, expected] of [
+    ['target process', host, 'node.exe', 0],
+    ['adjacent directory', join(`${root}-other`, 'Node.exe'), 'node.exe', 1],
+    ['unreadable path and matching name', '', 'NODE.EXE', 2],
+    ['unreadable path and unrelated name', '', 'system.exe', 1],
+  ]) {
+    const fixture = 'function Get-CimInstance { [pscustomobject]@{ ExecutablePath = $env:TEST_PROCESS_PATH; Path = $env:TEST_PROCESS_PATH; Name = $env:TEST_PROCESS_NAME } }'
+    const script = `${fixture}; ${probe.replaceAll('$$', '$')}`
+    const result = spawnSync(join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
+        encoding: 'utf8', timeout: 15000, windowsHide: true,
+        env: { ...process.env, EDUWORK_MIGRATION_INSTALL_DIR: root, TEST_PROCESS_PATH: processPath, TEST_PROCESS_NAME: name },
+      })
+    assert.ifError(result.error)
+    assert.equal(result.status, expected, `${label}: ${result.stderr}`)
+  }
+})
+
+test('NSIS offers a bilingual uninstall choice without preselecting personal data deletion', () => {
+  const include = installerInclude(desktop)
+  assert.match(include, /!macro customUnWelcomePage\s+!insertmacro MUI_UNPAGE_WELCOME\s+UninstPage custom un\.PersonalDataPage un\.PersonalDataPageLeave/)
+  assert.match(include, /\$LANGUAGE == 2052/)
+  assert.match(include, /MUI_HEADER_TEXT "个人数据选项"/)
+  assert.match(include, /MUI_HEADER_TEXT "Personal Data"/)
+  assert.match(include, /GetDlgItem \$0 \$HWNDPARENT 1[\s\S]*WM_SETTEXT.*"STR:卸载\(&U\)"[\s\S]*WM_SETTEXT.*"STR:&Uninstall"/)
+  assert.match(include, /同时删除本机个人数据（会话记录、设置、模型凭据与内置工作区）/)
+  assert.match(include, /Also delete local personal data \(sessions, settings, credentials, and built-in workspaces\)/)
+  assert.match(include, /\$\{NSD_SetState\} .*\$\{BST_UNCHECKED\}/)
+  assert.match(include, /\$\{NSD_GetState\} .*\$DeleteEduWorkUserData/)
+  assert.match(include, /\$\{if\} \$\{Silent\}\s+\$\{orIf\} \$KeepEduWorkUserData == "1"\s+Abort/)
+})
+
+test('NSIS only accepts the edition-specific data deletion switch for a non-upgrade silent uninstall', () => {
+  const include = installerInclude(desktop)
+  const parser = include.match(/Function un\.ParseUninstallFlags\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
+  assert.match(parser, /GetCommandLineW[\s\S]*lstrlenW[\s\S]*\$\{NSIS_MAX_STRLEN\}[\s\S]*CompareStringOrdinal\(.*w " _\?=".*i 0\)[\s\S]*CommandLineToArgvW[\s\S]*lstrlenW[\s\S]*\$\{NSIS_MAX_STRLEN\}[\s\S]*LocalFree/)
+  assert.match(parser, /CompareStringOrdinal\(.*w "_\?=".*i 0\)/)
+  for (const [flag, ignoreCase] of [['/KEEP_APP_DATA', 1], ['--updated', 1], ['/S', 0], ['--eduwork-delete-user-data', 0]]) {
+    assert.ok(parser.includes(`CompareStringOrdinal(p r3, i -1, w "${flag}", i -1, i ${ignoreCase})i.r6`), flag)
+  }
+  assert.match(parser, /\$\{if\} \$6 = 2/)
+  assert.match(parser, /\$\{andIfNot\} \$\{isUpdated\}/)
+  assert.match(parser, /\$\{andIf\} \$\{Silent\}[\s\S]*StrCpy \$DeleteEduWorkUserData "1"/)
+  assert.doesNotMatch(parser, /GetOptions|TestParameter|\bS?==\s+"(?:\/|--|_\?=)/)
+  assert.match(include, /!ifdef BUILD_UNINSTALLER\n[\s\S]*!if "\$\{OPTION\}" S== "--delete-app-data"\s+SetErrors\s+!else\s+!insertmacro GetOptionsCall/)
+})
+
+test('NSIS binds install identity before stock removal and verifies it before data cleanup', () => {
+  const include = installerInclude(desktop)
+  assert.match(include, /!macro customUnInstall\n[\s\S]*Call un\.BindEduWorkInstall/)
+  assert.match(include, /Function un\.BindEduWorkInstall\n[\s\S]*\$installMode[\s\S]*InstallLocation[\s\S]*GetFileAttributesW[\s\S]*StrCpy \$EduWorkVerifiedInstDir \$INSTDIR/)
+  assert.match(include, /!macro unregisterFileAssociations\n\s+!insertmacro EduWorkIfDeleteRequested\s+Call un\.DeletePersonalData/)
+  assert.match(include, /Function un\.DeletePersonalData\n[\s\S]*verify-install[\s\S]*\$EduWorkVerifiedInstDir[\s\S]*GetFileAttributesW[\s\S]*"cleanup"[\s\S]*Call un\.DeleteEduWorkTree/)
+  assert.equal([...include.matchAll(/CompareStringOrdinal\(w "\$(?:INSTDIR|0|EduWorkVerifiedInstDir)", i -1, w "\$(?:INSTDIR|LOCALAPPDATA[^\n"]+)", i -1, i 1\)i\.r2'\n\s+\$\{if\} \$2 <> 2/g)].length, 3)
+  assert.match(include, /DetailPrint .*\$EduWorkDataCleanupStage.*\$EduWorkDataCleanupError[\s\S]*MessageBox .* \/SD IDOK\s+SetErrorLevel 1/)
+})
+
+test('NSIS binds deletion to the current edition and never follows reparse points', () => {
+  const include = installerInclude({ distribution: 'test-edition', appId: 'org.eduwork.test-edition.electron' })
+  assert.ok(include.includes('\\EduWork\\test-edition'))
+  assert.ok(include.includes('\\eduwork-installer-test-edition-updater'))
+  assert.ok(include.includes('\\\\?\\'))
+  assert.doesNotMatch(include, /RMDir\s+\/r/i)
+  assert.match(include, /CreateFileW\([^\n]*0x02200000/)
+  assert.match(include, /GetFileInformationByHandleEx\(p r1, i 9, p r5, i 8\)[\s\S]*System::Call '\*\$5\(i \.r2\)'/)
+  assert.doesNotMatch(include, /GetFileInformationByHandleEx[^\n]*\*l/)
+  assert.match(include, /IntOp \$\w+ \$\w+ & 0x400/)
+  assert.match(include, /RemoveDirectoryW/)
+  assert.match(include, /DeleteFileW/)
+  assert.match(include, /\$\{NSIS_MAX_STRLEN\}/)
+  assert.match(include, /SetErrorLevel 1/)
 })
 
 test('installer project fixes per-user, no-elevation and data-preserving behavior', () => {

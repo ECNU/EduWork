@@ -1,8 +1,22 @@
-import { readFile } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join } from 'node:path'
 
 export function portableSourceHintPath(localAppData, distribution) {
   return join(localAppData, 'EduWork', `${distribution}.portable-source.json`)
+}
+
+export async function writePortableSourceHint({ localAppData, distribution, root, version }) {
+  if (!isAbsolute(localAppData || '') || !isAbsolute(root || '') || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(distribution ?? '') || !version) return
+  const path = portableSourceHintPath(localAppData, distribution)
+  const temporary = `${path}.${randomUUID()}.tmp`
+  await mkdir(dirname(path), { recursive: true })
+  try {
+    const value = { schemaVersion: 1, distribution, root, version, updatedAt: new Date().toISOString() }
+    await writeFile(temporary, JSON.stringify(value) + '\n', { flag: 'wx', mode: 0o600 })
+    await rename(temporary, path)
+    return path
+  } finally { await unlink(temporary).catch(() => {}) }
 }
 
 export async function readPortableSourceHint({ localAppData, distribution }) {
