@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { mkdtemp, mkdir, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
 import { migrationIntentStore } from '../src/first-run-migration-intent.mjs'
 import { portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from '../src/portable-migrated-redirect.mjs'
@@ -98,12 +98,31 @@ test('activation redirects only the canonical source for this distribution', asy
   const receipt = { schemaVersion: 2, distribution: 'eduwork', state: 'imported', sourceRoot: sourceRoot.toUpperCase() }
   await writeFile(path, JSON.stringify(receipt))
   assert.deepEqual(portableRedirectGate(options), { receipt })
-  for (const change of [{ distribution: 'other' }, { sourceRoot: target }, { state: 'staged' }, { schemaVersion: 1 }]) {
+  for (const change of [{ distribution: 'other' }, { sourceRoot: target }]) {
     await writeFile(path, JSON.stringify({ ...receipt, ...change }))
     assert.equal(portableRedirectGate(options), undefined)
   }
-  await writeFile(path, '{')
-  assert.equal(portableRedirectGate(options), undefined)
+  const legacy = { ...receipt, workspacesMissing: [{ id: 'legacy', path: 'x'.repeat(1_400_000) }] }
+  await writeFile(path, JSON.stringify(legacy))
+  assert.deepEqual(portableRedirectGate(options), { receipt: legacy })
+  for (const contents of ['{', 'x'.repeat(16 * 1024 * 1024 + 1), JSON.stringify({ ...receipt, state: 'staged' }),
+    JSON.stringify({ ...receipt, schemaVersion: 1 })]) {
+    await writeFile(path, contents)
+    const gate = portableRedirectGate(options)
+    assert.match(gate.error.message, /迁移回执无法读取/)
+    const fails = []
+    assert.equal(await handlePortableRedirect({ gate, fail: (...args) => fails.push(args) }), 'exit')
+    assert.deepEqual(fails, [[gate.error, true]])
+  }
+  await rm(path)
+  await mkdir(path)
+  assert.match(portableRedirectGate(options).error.message, /迁移回执无法读取/)
+  await rm(path, { recursive: true })
+  await writeFile(path, JSON.stringify(receipt))
+  const realTarget = join(localAppData, 'actual-data')
+  await rename(target, realTarget)
+  await symlink(realTarget, target, 'junction')
+  assert.match(portableRedirectGate(options).error.message, /迁移回执无法读取/)
 })
 
 test('portable startup quarantines damaged intent, keeps both data directories and still honors a receipt', async t => {

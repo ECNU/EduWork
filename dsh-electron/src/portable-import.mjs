@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { copyFile, mkdir, readFile, readdir, lstat, realpath, rename, rm, rmdir, statfs, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { remapSessionLogCwd, sessionDirectoryCwd } from './session-header-remap.mjs'
+import { migrationWorkspacesFile, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
 import * as jsonc from '../../dsh-host/vendor/jsonc-parser/parser.js'
 
 // First import of an old portable Electron installation into the installed
@@ -14,6 +15,8 @@ const dshRetained = new Set(['sessions', 'attachments', 'storages', 'skills', 'p
 // Regenerable Chromium state; everything else under browser/ is persistent.
 const browserSkipped = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'GrShaderCache', 'DIPS', 'DIPS-wal', 'Shared Dictionary', 'blob_storage', 'optimization_guide_prediction_model_store', 'component_crx_cache', 'extensions_cache', 'Safe Browsing', 'Segmentation Platform', 'Trust Tokens', 'trust_tokens.db', 'trust_tokens.db-journal'])
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+const MAX_INLINE_RECEIPT_BYTES = 256 * 1024
+const importStageSuffix = /^[0-9a-f]{16}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 async function fileDigest(path) { const hash = createHash('sha256'); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest('hex') }
 const within = (root, path) => path !== root && path.startsWith(root.endsWith(sep) ? root : root + sep)
 const exists = async path => lstat(path).catch(error => { if (error.code === 'ENOENT') return null; throw error })
@@ -340,20 +343,25 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
   return applied
 }
 
-function importOwnerExited(pid) {
+export function importOwnerExited(pid) {
   if (!Number.isInteger(pid) || pid <= 0 || pid > 0x7fffffff) return false
   try { process.kill(pid, 0); return false }
   catch (error) { return error.code === 'ESRCH' }
 }
 
-async function reclaimImportStages(target, distribution, prefix) {
+async function reclaimImportStages(target, distribution, hash) {
   const parent = dirname(target)
+  const prefixes = [`.eduwork-import-${distribution}-`, '.eduwork-import-']
   for (const entry of await readdir(parent, { withFileTypes: true }).catch(() => [])) {
     const { name } = entry
-    if (!entry.isDirectory() || !name.startsWith(prefix) || !/^[0-9a-f-]{36}$/.test(name.slice(prefix.length))) continue
+    if (!entry.isDirectory() || !prefixes.some(prefix => {
+      const suffix = name.slice(prefix.length)
+      return name.startsWith(prefix) && suffix.startsWith(`${hash}-`) && importStageSuffix.test(suffix)
+    })) continue
     const stage = join(parent, name), progress = join(stage, '.eduwork-import-progress.json')
     try {
-      if (!(await lstat(progress)).isFile()) continue
+      const info = await lstat(progress)
+      if (!info.isFile() || info.size > 4096) continue
       const marker = JSON.parse(await readFile(progress, 'utf8'))
       if (marker?.schemaVersion === 1 && marker.state === 'copying' && marker.stage === name
         && marker.distribution === distribution && marker.target === target
@@ -379,9 +387,8 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     const entries = await readdir(target)
     if (entries.length === 0) await rmdir(target)
     else {
-      const receipt = entries.includes('.eduwork-migration.json')
-        ? await readFile(join(target, '.eduwork-migration.json'), 'utf8').then(JSON.parse).catch(() => null) : null
-      if (!intentId && receipt?.schemaVersion === 2 && receipt.state === 'imported' && receipt.sourceRoot === source.root && receipt.distribution === distribution) {
+      const receipt = !intentId && readPortableMigrationReceipt(target, { distribution, sourceRoot: source.root })
+      if (receipt) {
         const current = await buildCopyPlan(source, target)
         if (digest(JSON.stringify(current)) !== receipt.planDigest) {
           throw Error('旧目录数据在上次导入后发生变化；请保留现有数据并人工核对后再试')
@@ -400,11 +407,11 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
   const totalBytes = plan.files.reduce((sum, file) => sum + file.bytes, 0)
   const parent = dirname(target)
   await mkdir(parent, { recursive: true })
-  const prefix = `.eduwork-import-${digest(JSON.stringify([distribution, target])).slice(0, 16)}-`
-  await reclaimImportStages(target, distribution, prefix)
+  const stageKey = digest(JSON.stringify([distribution, target])).slice(0, 16)
+  await reclaimImportStages(target, distribution, stageKey)
   const volume = await freeSpace(parent)
   if (volume.bavail * volume.bsize < totalBytes * 1.1) throw Error('目标磁盘空间不足，未开始复制；旧目录保持原样')
-  const stageName = `${prefix}${randomUUID()}`, stage = join(parent, stageName)
+  const stageName = `.eduwork-import-${distribution}-${stageKey}-${randomUUID()}`, stage = join(parent, stageName)
   await mkdir(stage)
   const progressFile = join(stage, '.eduwork-import-progress.json')
   const progress = { schemaVersion: 1, state: 'copying', target, distribution, stage: stageName,
@@ -434,10 +441,21 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
       files: plan.files.length, bytes: totalBytes, planDigest: digest(JSON.stringify(plan)), targetDirectoryDigest: await directoryDigest(stage), workspacesMoved: moved,
       workspacesMissing: plan.moves.filter(move => move.missing).map(move => ({ id: move.id, path: move.oldPath })), createdAt: new Date().toISOString(),
       ...(intentId ? { intentId } : {}) }
-    await writeFile(join(stage, '.eduwork-migration.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
+    let receiptText = JSON.stringify(receipt, null, 2) + '\n'
+    if (Buffer.byteLength(receiptText) > MAX_INLINE_RECEIPT_BYTES) {
+      const { workspacesMoved, workspacesMissing } = receipt
+      const detail = { schemaVersion: 1, workspacesMoved, workspacesMissing }
+      await writeFile(join(stage, migrationWorkspacesFile), JSON.stringify(detail) + '\n', { flag: 'wx', mode: 0o600 })
+      Object.assign(receipt, { workspacesMoved: [], workspacesMissing: [], workspacesMovedCount: workspacesMoved.length,
+        workspacesMissingCount: workspacesMissing.length, workspacesFile: migrationWorkspacesFile })
+      receiptText = JSON.stringify(receipt, null, 2) + '\n'
+    }
+    await writeFile(join(stage, '.eduwork-migration.json'), receiptText, { flag: 'wx', mode: 0o600 })
+    const persisted = readPortableMigrationReceipt(stage, { distribution, sourceRoot: source.root, intentId, strict: true })
+    if (JSON.stringify(persisted) !== JSON.stringify(receipt)) throw Error('迁移回执落盘校验失败')
     // Keep the progress marker until activation succeeds so an interrupted
     // stage stays recognizable as an import leftover on retry.
-    if (intentId) await assertStopped()
+    await assertStopped()
     await rename(stage, target)
     await rm(join(target, '.eduwork-import-progress.json'), { force: true }).catch(() => {})
     return receipt

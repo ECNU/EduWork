@@ -172,8 +172,10 @@ jobs:
           if [[ "$DEVELOPMENT_BUILD" == true ]]; then
             args+=(--development)
           else
-            if [[ "$WINDOWS_INSTALLER" == true ]]; then args+=(--windows-installer); fi
-            if [[ "${{ matrix.script }}" == windows && "$OPEN_PORTABLE_MIGRATION" == true ]]; then args+=(--open-portable-migration); fi
+            if [[ "${{ matrix.script }}" == windows ]]; then
+              if [[ "$WINDOWS_INSTALLER" == true ]]; then args+=(--windows-installer); fi
+              if [[ "$OPEN_PORTABLE_MIGRATION" == true ]]; then args+=(--open-portable-migration); fi
+            fi
             args+=(--release-notes-file "$RELEASE_NOTES")
             if [[ "$RELEASE_NOTES_APPROVED" == true ]]; then args+=(--release-notes-approved); fi
             args+=(--delta-bases "$RUNNER_TEMP/delta-bases")

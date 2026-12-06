@@ -7,6 +7,43 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { desktopAppPackage, installedUpdateFeed, installedUpdateYAML, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { installedToastActivatorClsid, installerInclude, installerProject, packWindowsInstaller, verifyElectronBuilderVersion, verifyInstalledCandidate } from '../pack-windows-installer.mjs'
+import { desktopBuildTargets } from '../desktop-build-targets.mjs'
+
+test('candidate release passes both installer switches only to the Windows entry point', async () => {
+  const workflow = await readFile(new URL('../../.github/workflows/desktop-candidates.yml', import.meta.url), 'utf8')
+  const argsScript = workflow.match(/^ {10}args=\(--core-root[\s\S]+?^ {10}node core\/scripts\/ci-eduwork-[^\r\n]+/m)?.[0]
+  assert.ok(argsScript)
+  const gitExecPath = process.platform === 'win32' ? spawnSync('git', ['--exec-path'], { encoding: 'utf8' }) : null
+  if (gitExecPath) assert.equal(gitExecPath.status, 0, gitExecPath.stderr)
+  const bash = gitExecPath ? join(gitExecPath.stdout.trim(), '../../..', 'bin', 'bash.exe') : 'bash'
+  const targets = desktopBuildTargets('both', 'node')
+  assert.deepEqual(targets.map(target => target.platform), ['windows', 'macos', 'macos-x64'])
+  for (const target of targets) {
+    for (const open of ['true', 'false']) {
+      const script = argsScript.replaceAll('${{ matrix.script }}', target.script).replace(/\r/g, '')
+      const result = spawnSync(bash, ['-c', `node() { printf '%s\\n' "$@"; }
+${script}`], { encoding: 'utf8', env: { ...process.env, WINDOWS_INSTALLER: 'true', OPEN_PORTABLE_MIGRATION: open } })
+      assert.equal(result.status, 0, result.error?.message ?? result.stderr)
+      const args = result.stdout.trim().split(/\r?\n/)
+      assert.equal(args[0], `core/scripts/ci-eduwork-${target.script}-release.mjs`)
+      assert.equal(args.includes('--windows-installer'), target.script === 'windows')
+      assert.equal(args.includes('--open-portable-migration'), target.script === 'windows' && open === 'true')
+    }
+  }
+})
+
+test('opt-in NSIS migration cleanup gates data deletion on claims and pins verified stages', () => {
+  const include = installerInclude(desktop)
+  const section = name => include.match(new RegExp(`^Function un\\.${name}\\n([\\s\\S]*?)^FunctionEnd`, 'm'))[1]
+  assert.match(include, /!insertmacro EduWorkIfDeleteRequested\s+Call un\.DeletePersonalData/)
+  assert.match(section('DeletePersonalData'), /Call un\.OpenEduWorkAncestor[\s\S]+Call un\.RevokeEduWorkMigrationIntent\s+\$\{if\} \$9 == 0\s+StrCpy \$0 "\$6\\EduWork\\eduwork"\s+Call un\.DeleteEduWorkTree\s+\$\{endif\}\s+Call un\.CleanEduWorkImportStages/)
+  assert.match(section('RevokeEduWorkMigrationIntent'), /eduwork\.migration-\*[\s\S]+Call un\.EduWorkMigrationUUID[\s\S]+Call un\.EduWorkMigrationNumber[\s\S]+Call un\.EduWorkMigrationUUID[\s\S]+StrCpy \$9 170[\s\S]+StrCmp \$9 0 0 done[\s\S]+eduwork\.portable-migration\.json/)
+  assert.match(section('EduWorkMigrationOwnerExited'), /OpenProcess\(i 0x1000[\s\S]+\$2 == 87[\s\S]+GetExitCodeProcess[\s\S]+\$2 != 259/)
+  assert.match(section('CleanEduWorkImportStages'), /StrCmpS \$1 "\.eduwork-import-eduwork-"[\s\S]+StrCmp \$2 53[\s\S]+StrCmpS \$1 "-"[\s\S]+Call un\.EduWorkMigrationHex[\s\S]+Call un\.EduWorkMigrationUUID[\s\S]+IntOp \$2 \$2 & 0x410\s+StrCmp \$2 16/)
+  assert.match(section('CleanEduWorkImportStages'), /Call un\.ReadEduWorkImportProgress\s+Call un\.CheckEduWorkImportProgress\s+StrCmp \$3 0 remove\s+StrCmp \$3 -1 closeStage[\s\S]+StrCpy \$EduWorkPinnedCleanupHandle \$R3[\s\S]+Call un\.DeleteEduWorkTree/)
+  assert.match(section('ReadEduWorkImportProgress'), /IntOp \$2 \$2 & 0x410[\s\S]+IntCmp \$3 4096[\s\S]+ReadFile\(p r1/)
+  assert.match(section('CheckEduWorkImportProgress'), /"schemaVersion":1,"state":"copying"[\s\S]+"stage":"\$R1","ownerPid":[\s\S]+StrCmpS \$R4 "eduwork" owner\s+StrCmp \$R2 0 0 invalid\s+StrCpy \$3 -1[\s\S]+Call un\.EduWorkMigrationOwnerExited/)
+})
 
 test('portable migration is opt-in and never changes the baseline config when disabled', () => {
   const baseline = { schemaVersion: 1, shell: 'electron', updateChannel: 'github' }

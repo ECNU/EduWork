@@ -33,6 +33,17 @@ test('installed migration information is scoped to a valid receipt and dismissal
   assert.equal((await migrationNotice({ ...options, dataLayout: 'portable' })('migration-notice-status')).available, false)
   assert.deepEqual(await status(), { available: true, dismissed: false, showOnStartup: true, createdAt: receipt.createdAt, sourceVersion: receipt.sourceVersion,
     programDir, dataDir, legacyDir, legacyExists: true, workspacesMoved: receipt.workspacesMoved, workspacesMissing: receipt.workspacesMissing })
+  await saveReceipt({ workspacesFile: '.eduwork-migration-workspaces.json', workspacesMovedCount: 1, workspacesMissingCount: 1,
+    workspacesMoved: [], workspacesMissing: [] })
+  assert.equal((await status()).available, true)
+  assert.deepEqual((await status()).workspacesMissing, [])
+  const workspaceFile = join(dataDir, '.eduwork-migration-workspaces.json')
+  await writeFile(workspaceFile, JSON.stringify({ schemaVersion: 1, workspacesMoved: receipt.workspacesMoved, workspacesMissing: receipt.workspacesMissing }))
+  assert.deepEqual((await status()).workspacesMissing, receipt.workspacesMissing)
+  await writeFile(workspaceFile, 'x'.repeat(16 * 1024 * 1024 + 1))
+  assert.equal((await status()).available, true)
+  assert.deepEqual((await status()).workspacesMissing, [])
+  await saveReceipt()
   assert.equal((await migrationNotice(options)('migration-notice-status')).showOnStartup, false)
   // Manual import has no intent ID and still gets a notice on its own relaunch.
   await saveReceipt({ intentId: undefined })

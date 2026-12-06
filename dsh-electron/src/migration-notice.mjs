@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
+import { migrationWorkspacesFile, readMigrationJSON, readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
 
 const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
 
@@ -15,6 +15,23 @@ export function migrationNoticeRelaunchArgs(args, receipt) {
   const next = args.filter(arg => !arg.startsWith(noticeArg))
   if (receipt) next.push(noticeArg + keyForReceipt(receipt))
   return next
+}
+
+function workspaceDetails(dataDir, receipt) {
+  const empty = { workspacesMoved: [], workspacesMissing: [] }
+  let detail = receipt
+  if (receipt.workspacesFile === migrationWorkspacesFile) {
+    try { detail = readMigrationJSON(join(dataDir, migrationWorkspacesFile)) }
+    catch { return empty }
+    if (detail?.schemaVersion !== 1 || detail.workspacesMoved?.length !== receipt.workspacesMovedCount
+      || detail.workspacesMissing?.length !== receipt.workspacesMissingCount) return empty
+  }
+  const { workspacesMoved = [], workspacesMissing = [] } = detail
+  if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
+    || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
+    || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return detail === receipt ? undefined : empty
+  if (detail !== receipt) return { workspacesMoved: workspacesMoved.slice(0, 100), workspacesMissing: workspacesMissing.slice(0, 100) }
+  return { workspacesMoved, workspacesMissing }
 }
 
 async function directoryExists(path) {
@@ -40,10 +57,8 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
       || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
       || !VERSION.test(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
-    const workspacesMoved = receipt.workspacesMoved ?? [], workspacesMissing = receipt.workspacesMissing ?? []
-    if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
-      || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
-      || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return
+    const details = workspaceDetails(dataDir, receipt)
+    if (!details) return
     const { sourceRoot: legacyDir, createdAt, sourceVersion } = receipt
     const receiptKey = keyForReceipt(receipt)
     const saved = await readDismissal().catch(() => null)
@@ -52,7 +67,7 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     // Only the relaunch that follows a successful import carries this receipt's key.
     const showOnStartup = !dismissed && startupArgs.includes(noticeArg + receiptKey)
     return { receiptKey, status: { available: true, dismissed, showOnStartup, createdAt, sourceVersion, programDir, dataDir, legacyDir,
-      legacyExists, workspacesMoved, workspacesMissing } }
+      legacyExists, ...details } }
   }
   return async (action, target) => {
     if (action === 'open-migration-directory' && !['program', 'data', 'legacy'].includes(target)) throw Error('未知的迁移目录')

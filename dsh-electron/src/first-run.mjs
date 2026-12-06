@@ -25,7 +25,7 @@ export function firstRunDialogs({ productName = 'EduWork', suggestedSource, show
     choose: async () => {
       const { response } = await showMessageBox({ type: 'question', title: `开始使用 ${productName}`,
         message: '如何开始使用？',
-        detail: '可以从旧版便携客户端导入会话、附件、设置和凭据，也可以全新开始。导入不会修改旧目录。',
+        detail: '可以从旧版便携客户端导入会话、附件、设置和凭据，也可以全新开始。导入不会修改旧目录。导入期间请保持旧客户端关闭，完成后从安装版继续使用。',
         buttons: ['选择旧目录导入', '全新开始', '取消'], defaultId: 0, cancelId: 2, noLink: true })
       return ['import', 'fresh', 'cancel'][response]
     },

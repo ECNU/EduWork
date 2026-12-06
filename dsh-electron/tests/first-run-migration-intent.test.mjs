@@ -1,10 +1,26 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtemp, mkdir, readFile, writeFile, symlink, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, realpath, writeFile, symlink, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { migrationIntentStore } from '../src/first-run-migration-intent.mjs'
+import { migrationIntentStore, readPortableMigrationReceipt } from '../src/first-run-migration-intent.mjs'
+
+test('strict receipt reads distinguish missing, valid foreign and damaged receipts', async t => {
+  const target = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-receipt-'))
+  t.after(() => rm(target, { recursive: true, force: true }))
+  const path = join(target, '.eduwork-migration.json')
+  const options = { strict: true, distribution: 'eduwork', sourceRoot: join(target, 'old'), intentId: randomUUID() }
+  assert.equal(readPortableMigrationReceipt(target, options), undefined)
+  const receipt = { schemaVersion: 2, state: 'imported', distribution: options.distribution, sourceRoot: options.sourceRoot, intentId: options.intentId }
+  await writeFile(path, JSON.stringify(receipt))
+  assert.deepEqual(readPortableMigrationReceipt(target, options), receipt)
+  assert.equal(readPortableMigrationReceipt(target, { ...options, intentId: randomUUID() }), undefined)
+  assert.equal(readPortableMigrationReceipt(target, { ...options, distribution: 'other' }), undefined)
+  await writeFile(path, '{')
+  assert.throws(() => readPortableMigrationReceipt(target, options), /迁移回执无法读取/)
+  assert.equal(readPortableMigrationReceipt(target, { ...options, strict: false }), undefined)
+})
 
 test('a distribution has one atomic intent and another id cannot remove it', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-intent-'))

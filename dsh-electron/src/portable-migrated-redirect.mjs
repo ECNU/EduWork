@@ -13,7 +13,9 @@ export function portableRedirectGate({ root, settings, localAppData, testRoot, p
   try {
     const sourceRoot = realpathSync(root)
     const store = migrationIntentStore({ localAppData, distribution, platform })
-    const receipt = read(join(store.directory, distribution), { distribution, sourceRoot })
+    let receipt
+    try { receipt = read(join(store.directory, distribution), { distribution, sourceRoot, strict: true }) }
+    catch (error) { return { error, receiptUnreadable: true } }
     if (receipt) return { receipt }
     const intent = store.read({ isolateInvalid: true })
     if (sameMigrationPath(intent?.sourceRoot, sourceRoot)) return { store, intent }
@@ -34,7 +36,7 @@ export async function handlePortableRedirect({ gate, canResume, launch, choose, 
         return 'relaunch'
       }
     }
-  } catch (error) { await fail(error, Boolean(gate.receipt)) }
+  } catch (error) { await fail(error, Boolean(gate.receipt || gate.receiptUnreadable)) }
   return 'exit'
 }
 
