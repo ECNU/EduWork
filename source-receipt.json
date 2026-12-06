@@ -5,7 +5,7 @@
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-05T11:13:40.784Z",
-  "fileSetSHA256": "f5e2be212dff7f809a8d113c706be7342d57be77ae69c81a3e77c526761aa14d",
+  "fileSetSHA256": "1d36350696c8d65442dcb2d7c2106abe94c1798c49a05f2b0f4e7a02a0d00805",
   "files": [
     {
       "path": ".gitattributes",
@@ -7501,7 +7501,7 @@
     },
     {
       "path": "packages/dsh-remote-access/package.json",
-      "sha256": "2734e1a1425fe28d794b87a1afc7f74186d96771e6181016e8f2349d291a5d63"
+      "sha256": "0c48165916abf5d707e70b77936ea69f06fd11a6566b6e3d1499228a677e05d7"
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
@@ -7520,16 +7520,20 @@
       "sha256": "e4881463215c6a3cb82638017f4e5950d3c0e454bad4913cf132ac902724bc5e"
     },
     {
+      "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
+      "sha256": "c99659d992c676d0a9f72dcd818b24f42398748501a16b95d2479e60f74a56fe"
+    },
+    {
       "path": "packages/dsh-remote-access/src/client/device.tsx",
-      "sha256": "71c43de7bef43fef3d72df1c914621c27eec10ac6d28b8a3766ef9a2e385c8cf"
+      "sha256": "35adca094c4bbd7ee1c98a3fd302d6f7451806afc2d6b5901f0af20469f1941f"
     },
     {
       "path": "packages/dsh-remote-access/src/client/index.tsx",
-      "sha256": "15762d7be9479b712cabc38f8e52da93ce133cc1a69436a8c4b50302db79c5c2"
+      "sha256": "def45a19c62b918bc43b17e7c20cd21c478386d651053c6a65dea77e5d28ab86"
     },
     {
       "path": "packages/dsh-remote-access/src/client/locale.ts",
-      "sha256": "ee1e21a534233b7b656a92c18c648ad1f218c0025e097be7de6b2c966e351713"
+      "sha256": "0dcc0e54c36ab5392347a950de410139e5d9d0d766b6e240bdd6375835231ac5"
     },
     {
       "path": "packages/dsh-remote-access/src/connections/compression.ts",
@@ -7694,6 +7698,10 @@
     {
       "path": "packages/dsh-remote-access/src/web/text.ts",
       "sha256": "72b10561b178e4a5b92c0b90a9040657c9d531bb2c6c7ff848dcd6893c28d13d"
+    },
+    {
+      "path": "packages/dsh-remote-access/test/client/composer.test.ts",
+      "sha256": "821412dfdd80a12f52bda4ee3860c8430bacdf8bf6fe44cb570a1c7b074fd88f"
     },
     {
       "path": "packages/dsh-remote-access/test/connections/compression.test.ts",
