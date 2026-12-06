@@ -2,11 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { desktopAppPackage, installedUpdateFeed, installedUpdateYAML, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { installedToastActivatorClsid, installerInclude, installerProject, packWindowsInstaller, verifyElectronBuilderVersion, verifyInstalledCandidate } from '../pack-windows-installer.mjs'
+import { directoryInstallSection, directoryInstallerExits, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
+import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
 
 test('portable migration is opt-in and never changes the baseline config when disabled', () => {
   const baseline = { schemaVersion: 1, shell: 'electron', updateChannel: 'github' }
@@ -210,7 +213,7 @@ test('NSIS migration guard proceeds only on an explicit no-process result and le
   assert.match(migration, /\$\$result = 1.*Get-CimInstance -ClassName Win32_Process -ErrorAction Stop.*exit 0.*exit \$\$result.*catch \{ exit 2 \}/)
   assert.match(migration, /-LiteralPath \$\$root -Filter \*\.exe -File -Recurse -Force -ErrorAction Stop/)
   assert.match(migration, /!\$\$process\.ExecutablePath -and \$\$process\.Name -in \$\$names/)
-  assert.match(migration, /\$\{if\} \$R0 != 1\n\s*MessageBox.*\n\s*Quit\n\s*\$\{endif\}$/)
+  assert.match(migration, /\$\{if\} \$R0 != 1\n\s*MessageBox.*\/SD IDOK\n\s*!ifndef BUILD_UNINSTALLER\n\s*Call dshCleanupDirectories\n\s*!endif\n\s*Quit\n\s*\$\{endif\}$/)
   assert.doesNotMatch(migration, /FIND_PROCESS/)
   assert.doesNotMatch(migration, /KILL_PROCESS|Stop-Process|taskkill|_CHECK_APP_RUNNING/)
   assert.match(ordinary, /^    !insertmacro IS_POWERSHELL_AVAILABLE\n    !insertmacro _CHECK_APP_RUNNING\n  \$\{endif\}$/)
@@ -333,7 +336,6 @@ test('installer packaging requires a receipt and never reuses an output director
 test('installer packaging reads the version-specific channel artifact', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-installer-channel-'))
   t.after(() => rm(root, { recursive: true, force: true }))
-  t.after(() => delete process.env.INSTALLER_METADATA)
   const candidate = join(root, 'candidate'), resources = join(candidate, 'resources'), app = join(resources, 'app')
   await mkdir(app, { recursive: true })
   await writeFile(join(candidate, 'EduWork-Electron.exe'), 'candidate')
@@ -341,26 +343,35 @@ test('installer packaging reads the version-specific channel artifact', async t 
   const icon = join(root, 'icon.ico'), installedReceipt = join(root, 'installed-receipt.json')
   const electronBuilderCli = join(root, 'mock-electron-builder.mjs')
   await writeFile(icon, 'icon')
-  await writeFile(electronBuilderCli, `
-    import { mkdir, readFile, writeFile } from 'node:fs/promises'
-    import { join } from 'node:path'
-    const args=process.argv.slice(2), staging=args[args.indexOf('--projectDir')+1]
-    const config=JSON.parse(await readFile(args[args.indexOf('--config')+1],'utf8'))
-    const pkg=JSON.parse(await readFile(join(staging,'package.json'),'utf8'))
-    const artifacts=config.directories.output
-    await mkdir(artifacts,{recursive:true})
-    const installer=\`${'${pkg.productName}'}-Setup-\${pkg.version}-x64.exe\`
-    await writeFile(join(artifacts,installer),'installer')
-    const metadata=JSON.parse(process.env.INSTALLER_METADATA)
-    const info=[
+  await writeFile(electronBuilderCli, '')
+  let metadata
+  const runBuilder = async (node, args, { cwd, env }) => {
+    assert.equal(node, process.execPath)
+    assert.deepEqual(args.slice(0, 3), [
+      '--import', new URL('../lib/register-windows-directory-installer.mjs', import.meta.url).href, electronBuilderCli,
+    ])
+    assert.deepEqual(env, {
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false', EDUWORK_ELECTRON_BUILDER_CLI: electronBuilderCli, EDUWORK_INSTALLER_STAGING: cwd,
+    })
+    assert.equal(args[args.indexOf('--projectDir') + 1], cwd)
+    const config = JSON.parse(await readFile(args[args.indexOf('--config') + 1], 'utf8'))
+    const pkg = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8'))
+    const installer = `${pkg.productName}-Setup-${pkg.version}-x64.exe`
+    const staging = join(cwd, '.nsis-directory-installer')
+    await mkdir(staging)
+    await writeFile(join(staging, 'installSection.nsh'), '')
+    await writeFile(join(staging, '7za.exe'), '')
+    const artifacts = config.directories.output
+    await writeFile(join(artifacts, installer), 'installer')
+    const info = [
       'version: '+metadata.version, 'files:',
       '  - url: '+metadata.files[0].url, '    sha512: '+metadata.files[0].sha512,
       '    size: '+metadata.files[0].size, 'path: '+metadata.path,
       'sha512: '+metadata.sha512, "releaseDate: '2026-11-20T00:00:00.000Z'",
-    ].join('\\n')+'\\n'
-    await writeFile(join(artifacts,\`${'${config.publish.channel}'}\`.concat('.yml')),info)
-    await writeFile(join(artifacts,installer+'.blockmap'),'blockmap')
-  `)
+    ].join('\n') + '\n'
+    await writeFile(join(artifacts, `${config.publish.channel}.yml`), info)
+    await writeFile(join(artifacts, `${installer}.blockmap`), 'blockmap')
+  }
 
   for (const [releaseVersion, channel] of [['0.4.13-dev.20261116.1', 'dev'], ['0.4.13', 'latest']]) {
     const updates = { provider: 'github', repository: 'ecnu/EduWork' }
@@ -374,22 +385,143 @@ test('installer packaging reads the version-specific channel artifact', async t 
     const output = join(root, channel)
     const installerName = `EduWork-Setup-${releaseVersion}-x64.exe`
     const installerSHA512 = createHash('sha512').update('installer').digest('base64')
-    process.env.INSTALLER_METADATA = JSON.stringify({ version: releaseVersion, files: [{ url: installerName, sha512: installerSHA512, size: 9 }], path: installerName, sha512: installerSHA512, releaseDate: '2026-11-20T00:00:00.000Z' })
-    const result = await packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon })
+    metadata = { version: releaseVersion, files: [{ url: installerName, sha512: installerSHA512, size: 9 }], path: installerName, sha512: installerSHA512 }
+    const result = await packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon, runBuilder })
     assert.deepEqual(result.updateArtifacts.map(item => item.file), [
       `${channel}.yml`, `EduWork-Setup-${releaseVersion}-x64.exe.blockmap`,
     ])
     for (const artifact of result.updateArtifacts) assert.ok((await readFile(join(output, 'artifacts', artifact.file))).length > 0)
+    assert.ok(!(await readdir(join(output, 'artifacts'))).includes('.nsis-directory-installer'))
   }
   const invalidInstaller = 'EduWork-Setup-0.4.13-x64.exe'
   const invalidSHA512 = createHash('sha512').update('installer').digest('base64')
-  const metadata = { version: '0.4.13', files: [{ url: invalidInstaller, sha512: invalidSHA512, size: 9 }], path: invalidInstaller, sha512: invalidSHA512 }
+  const validMetadata = { version: '0.4.13', files: [{ url: invalidInstaller, sha512: invalidSHA512, size: 9 }], path: invalidInstaller, sha512: invalidSHA512 }
   for (const [kind, invalid, message] of [
-    ['version', { ...metadata, version: '0.4.12' }, /differs from/],
-    ['sha512', { ...metadata, sha512: 'wrong' }, /differs from/],
-    ['size', { ...metadata, files: [{ ...metadata.files[0], size: 10 }] }, /does not identify/],
+    ['version', { ...validMetadata, version: '0.4.12' }, /differs from/],
+    ['sha512', { ...validMetadata, sha512: 'wrong' }, /differs from/],
+    ['size', { ...validMetadata, files: [{ ...validMetadata.files[0], size: 10 }] }, /does not identify/],
   ]) {
-    process.env.INSTALLER_METADATA = JSON.stringify(invalid)
-    await assert.rejects(packWindowsInstaller({ candidate, output: join(root, `invalid-${kind}`), installedReceipt, electronBuilderCli, icon }), message)
+    metadata = invalid
+    await assert.rejects(packWindowsInstaller({ candidate, output: join(root, `invalid-${kind}`), installedReceipt, electronBuilderCli, icon, runBuilder }), message)
+  }
+  await assert.rejects(packWindowsInstaller({ candidate, output: join(root, 'unpatched'), installedReceipt, electronBuilderCli, icon, runBuilder: async () => {} }), /adapter did not run/)
+})
+
+test('directory installation adapts the locked 26.17.0 templates and fails on anchor drift', async () => {
+  const builder = new URL('../electron-builder/node_modules/app-builder-lib/', import.meta.url)
+  const readTemplate = name => readFile(new URL(`templates/nsis/${name}`, builder), 'utf8')
+  assert.equal(JSON.parse(await readFile(new URL('package.json', builder), 'utf8')).version, '26.17.0')
+
+  const install = await readTemplate('installSection.nsh')
+  const section = directoryInstallSection(install)
+  assert.ok(section.indexOf('!insertmacro dshStageApplication') < section.indexOf('!insertmacro CHECK_APP_RUNNING'))
+  assert.ok(section.indexOf('Call dshPromoteDirectories') < section.indexOf('!insertmacro registryAddInstallInfo'))
+  assert.match(section, /\$R4 == \$INSTDIR[\s\S]+Call uninstallOldVersion/)
+  assert.doesNotMatch(section, /!insertmacro installApplicationFiles|File \/oname=uninstallerIcon\.ico/)
+  for (const anchor of ['!include installer.nsh', '!insertmacro installApplicationFiles', '!insertmacro setLinkVars']) {
+    assert.throws(() => directoryInstallSection(install.replace(anchor, '')), /template changed/)
+    assert.throws(() => directoryInstallSection(`${install}\n${anchor}`), /template changed/)
+  }
+
+  for (const [name, count] of [['allowOnlyOneInstallerInstance.nsh', 2], ['installUtil.nsh', 1]]) {
+    const helper = await readTemplate(`include/${name}`)
+    const patched = directoryInstallerExits(helper)
+    assert.equal([...patched.matchAll(/!ifndef BUILD_UNINSTALLER\n +Call dshCleanupDirectories\n +!endif\n +Quit/g)].length, count)
+    assert.throws(() => directoryInstallerExits(helper.replace(/^ +Quit$/m, '')), /template changed/)
+    assert.throws(() => directoryInstallerExits(`${helper}\n    Quit`), /template changed/)
+  }
+  assert.throws(() => directoryInstallerExits('Abort'), /template changed/)
+
+  const uninstall = (await readTemplate('uninstaller.nsh')).replaceAll('\r\n', '\n')
+  const uninstaller = directoryUninstaller(uninstall)
+  assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
+  assert.ok(uninstaller.includes('SetOutPath $TEMP\n    RMDir /r "\\\\?\\$INSTDIR"'))
+  assert.doesNotMatch(uninstaller.slice(uninstaller.indexOf('Section "un.')), /Call un\.atomicRMDir|--delete-app-data/)
+  const anchorBlocks = [
+    '  !ifmacrodef customUnInstall\n    !insertmacro customUnInstall\n  !endif',
+    '  !ifmacrodef unregisterFileAssociations\n    !insertmacro unregisterFileAssociations\n  !endif',
+    '  DeleteRegKey SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}"\n  !ifdef UNINSTALL_REGISTRY_KEY_2\n    DeleteRegKey SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY_2}"\n  !endif\n  DeleteRegKey SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}"',
+  ]
+  for (const anchor of anchorBlocks) {
+    assert.ok(uninstaller.includes(anchor))
+    assert.throws(() => directoryUninstaller(uninstall.replace(anchor, '')), /template changed/)
+    assert.throws(() => directoryUninstaller(`${uninstall}\n${anchor}`), /template changed/)
+  }
+  assert.throws(() => directoryUninstaller(uninstall.replace('    RMDir /r $INSTDIR', '')), /template changed/)
+  assert.throws(() => directoryUninstaller(uninstall.replace('  Var /GLOBAL isDeleteAppData', '')), /template changed/)
+})
+
+test('the Node preloader patches the builder CLI’s own NSIS module', async t => {
+  const staging = await mkdtemp(join(tmpdir(), 'eduwork-nsis-preload-'))
+  t.after(() => rm(staging, { recursive: true, force: true }))
+  const builderCli = fileURLToPath(new URL('../electron-builder/node_modules/electron-builder/cli.js', import.meta.url))
+  const preload = new URL('../lib/register-windows-directory-installer.mjs', import.meta.url).href
+  const result = spawnSync(process.execPath, ['--import', preload, '--eval', `
+    const assert = require('node:assert/strict')
+    const { readFileSync } = require('node:fs')
+    const { createRequire } = require('node:module')
+    const { dirname, join } = require('node:path')
+    const builderRequire = createRequire(process.env.EDUWORK_ELECTRON_BUILDER_CLI)
+    const { NsisTarget } = builderRequire('app-builder-lib/out/targets/nsis/NsisTarget.js')
+    const builder = dirname(builderRequire.resolve('app-builder-lib/package.json'))
+    const template = readFileSync(join(builder, 'templates/nsis/installer.nsi'), 'utf8')
+    const target = {
+      packager: { info: { cancellationToken: { cancelled: false } }, fileAssociations: [] },
+      options: {}, getPreCompressedFileExtensions: () => null,
+    }
+    NsisTarget.prototype.computeFinalScript.call(target, template, false, new Map()).then(script => {
+      const stage = join(process.env.EDUWORK_INSTALLER_STAGING, '.nsis-directory-installer')
+      for (const name of ['installSection.nsh', 'allowOnlyOneInstallerInstance.nsh', 'installUtil.nsh', 'uninstaller.nsh']) {
+        assert.ok(script.includes('!include "' + join(stage, name) + '"'))
+      }
+    })
+  `], { encoding: 'utf8', env: { ...process.env, EDUWORK_ELECTRON_BUILDER_CLI: builderCli, EDUWORK_INSTALLER_STAGING: staging } })
+  assert.equal(result.status, 0, result.stderr || result.error?.message)
+})
+
+test('NSIS finishes directory promotion before the custom registration and Toast updates', () => {
+  const include = installerInclude(desktop)
+  assert.match(include, /!ifndef BUILD_UNINSTALLER\n!define DSH_UPDATER_CACHE_NAME .+\n!ifndef DSH_INSTALLER_LOG_DIR/)
+  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+CopyFiles \/SILENT[\s\S]+DetailPrint[\s\S]+MessageBox .*\/SD IDOK[\s\S]+!include ".*installer-directories\.nsh"\n!endif/)
+  assert.match(include, /!macro customInstall\n[^\n]+\n  Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro dshFinishDirectories\n  \$\{if\} \$0 == 1\n    SetErrors\n  \$\{else\}\n    ClearErrors\n  \$\{endif\}\n  Pop \$0\n  WriteRegStr/)
+  assert.doesNotMatch(include, /RMDir\s+\/r/i)
+})
+
+test('installed payload requires every source file and exactly the four installer-added files', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-installed-payload-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = join(root, 'source'), installDir = join(root, 'installed')
+  const relativeFile = join('resources', '中文路径', 'payload.txt')
+  const payload = join(installDir, relativeFile)
+  for (const directory of [source, installDir]) {
+    await mkdir(join(directory, 'resources', '中文路径'), { recursive: true })
+    await writeFile(join(directory, relativeFile), 'intact')
+  }
+  const extras = ['Uninstall EduWork-Electron.exe', '7zip-installer-LICENSE.txt', '7zip-installer-COPYING.txt', 'uninstallerIcon.ico']
+  for (const file of extras) await writeFile(join(installDir, file), 'installer fixture')
+  const verify = () => verifyInstalledPayload({ source, installDir })
+  assert.deepEqual(await verify(), { files: 1, installerFiles: 4 })
+
+  await unlink(payload)
+  await assert.rejects(verify(), /Installed payload is missing:.*payload\.txt/)
+  await writeFile(payload, 'x')
+  await assert.rejects(verify(), /size differs:.*payload\.txt/)
+  await writeFile(payload, 'tamper')
+  await assert.rejects(verify(), /SHA-256 differs:.*payload\.txt/)
+  await writeFile(payload, 'intact')
+  for (const file of extras) {
+    await unlink(join(installDir, file))
+    await assert.rejects(verify(), /missing an installer file/)
+    await writeFile(join(installDir, file), 'installer fixture')
+  }
+  const extra = join(installDir, 'resources', '7zip-installer-LICENSE.txt')
+  await writeFile(extra, '')
+  await assert.rejects(verify(), /Unexpected installed file:.*7zip-installer-LICENSE\.txt/)
+  await unlink(extra)
+  for (const directory of [source, installDir]) {
+    const link = join(directory, 'linked')
+    await symlink(join(directory, 'resources'), link, process.platform === 'win32' ? 'junction' : 'dir')
+    await assert.rejects(verify(), /not a regular file or directory:.*linked/)
+    await unlink(link)
   }
 })

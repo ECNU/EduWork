@@ -9,10 +9,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { installedUpdateCacheDirName, installedUpdateFeed, installedUpdateYAML, installerPackageName } from '../dsh-electron/scripts/assemble-windows.mjs'
-import { capture, ensureDir, fullPath, isFile, isMainModule, pathExists, readJSON, runNode, writeJSON } from './lib/build-util.mjs'
+import { capture, ensureDir, fullPath, isFile, isMainModule, pathExists, readJSON, run, runNode, writeJSON } from './lib/build-util.mjs'
+import { directoryInstallerStagingName } from './lib/windows-directory-installer.mjs'
 
 const EXECUTABLE = 'EduWork-Electron.exe'
 const BUILDER_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'electron-builder')
+const DIRECTORY_INSTALLER_INCLUDE = fileURLToPath(new URL('./lib/installer-directories.nsh', import.meta.url))
+const DIRECTORY_INSTALLER_PRELOAD = new URL('./lib/register-windows-directory-installer.mjs', import.meta.url).href
 const requireBuilder = createRequire(join(BUILDER_ROOT, 'package.json'))
 const DNS_NAMESPACE = Buffer.from('6ba7b8109dad11d180b400c04fd430c8', 'hex')
 
@@ -642,8 +645,45 @@ export function installerInclude(desktop) {
     '  Abort',
     '!macroend',
     '',
+    '!ifndef BUILD_UNINSTALLER',
+    `!define DSH_UPDATER_CACHE_NAME "${cacheDir}"`,
+    '!ifndef DSH_INSTALLER_LOG_DIR',
+    '!define DSH_INSTALLER_LOG_DIR "$LOCALAPPDATA\\${DSH_UPDATER_CACHE_NAME}\\installer-logs"',
+    '!endif',
+    '!macro customInstallerDirectoryFailed',
+    '  ${if} $dshDirectoryLogDirectory != ""',
+    '  ${andIf} ${FileExists} "$PLUGINSDIR\\directory-operations.log"',
+    '    CreateDirectory "$dshDirectoryLogDirectory"',
+    '    ClearErrors',
+    '    CopyFiles /SILENT "$PLUGINSDIR\\directory-operations.log" "$dshDirectoryLogDirectory"',
+    '    ${ifNot} ${Errors}',
+    '      DetailPrint "$dshDirectoryLogDirectory\\directory-operations.log"',
+    '    ${endif}',
+    '  ${endif}',
+    '  ${if} $dshRestoreError == 0',
+    '    MessageBox MB_OK|MB_ICONEXCLAMATION "无法替换程序目录（$dshDirectoryError）。已有旧版仍可使用。 Could not replace the program directory ($dshDirectoryError). Any previous installation is still available." /SD IDOK',
+    '  ${else}',
+    '    MessageBox MB_OK|MB_ICONEXCLAMATION "无法恢复旧版（$dshRestoreError）。备份位于 $dshOldDirectory。 Could not restore the previous installation ($dshRestoreError). Its backup is at $dshOldDirectory." /SD IDOK',
+    '  ${endif}',
+    '!macroend',
+    `!include "${DIRECTORY_INSTALLER_INCLUDE}"`,
+    '!endif',
+    '',
     '; Inventory tools and the updater read the public uninstall entry.',
     '!macro customInstall',
+    '  ; Registry and shortcut updates have already committed the new version.',
+    '  Push $0',
+    '  StrCpy $0 0',
+    '  ${if} ${Errors}',
+    '    StrCpy $0 1',
+    '  ${endif}',
+    '  !insertmacro dshFinishDirectories',
+    '  ${if} $0 == 1',
+    '    SetErrors',
+    '  ${else}',
+    '    ClearErrors',
+    '  ${endif}',
+    '  Pop $0',
     '  WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" InstallLocation "$INSTDIR"',
     '  IfFileExists "$newStartMenuLink" 0 installedToastNoShortcut',
     '  System::Call \'ole32::CoInitializeEx(p 0, i 2) i.r0\'',
@@ -781,7 +821,10 @@ export function installerInclude(desktop) {
     '      System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", p 0)i\'',
     '    ${endif}',
     '    ${if} $R0 != 1',
-    '      MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 EduWork 已退出。请关闭后重新打开便携版重试，或手动运行安装器。 Could not confirm EduWork has exited. Close it and retry from the portable app, or run the installer manually."',
+    '      MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 EduWork 已退出。请关闭后重新打开便携版重试，或手动运行安装器。 Could not confirm EduWork has exited. Close it and retry from the portable app, or run the installer manually." /SD IDOK',
+    '      !ifndef BUILD_UNINSTALLER',
+    '        Call dshCleanupDirectories',
+    '      !endif',
     '      Quit',
     '    ${endif}',
     '  ${else}',
@@ -854,7 +897,7 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
   }
 }
 
-export async function packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon }) {
+export async function packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon, runBuilder = run }) {
   requireMatch(typeof installedReceipt === 'string' && installedReceipt.length > 0, 'Installed-candidate receipt is required')
   candidate = fullPath(candidate)
   output = fullPath(output)
@@ -889,7 +932,17 @@ export async function packWindowsInstaller({ candidate, output, installedReceipt
 
   const args = ['--win', 'nsis', '--x64', '--prepackaged', candidate, '--projectDir', staging,
     '--config', configPath, '--publish', 'never']
-  await runNode(electronBuilderCli, args, { cwd: staging, env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' } })
+  await runBuilder(process.execPath, ['--import', DIRECTORY_INSTALLER_PRELOAD, electronBuilderCli, ...args], {
+    cwd: staging,
+    env: {
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false',
+      EDUWORK_ELECTRON_BUILDER_CLI: electronBuilderCli,
+      EDUWORK_INSTALLER_STAGING: staging,
+    },
+  })
+  requireMatch(await isFile(join(staging, directoryInstallerStagingName, 'installSection.nsh'))
+    && await isFile(join(staging, directoryInstallerStagingName, '7za.exe')), 'Directory installer adapter did not run')
+  requireMatch(!await pathExists(join(artifacts, directoryInstallerStagingName)), 'Directory installer staging leaked into artifacts')
 
   const expected = `${desktop.productName}-Setup-${release.version}-x64.exe`
   const artifact = join(artifacts, expected)
