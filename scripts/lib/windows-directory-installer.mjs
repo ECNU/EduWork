@@ -56,9 +56,49 @@ export function directoryInstallSection(source) {
 export function directoryInstallerExits(source) {
   let result = source.replaceAll('\r\n', '\n')
   const exits = result.match(/^[ \t]*Quit[ \t]*$/gm) ?? []
-  const anchors = result.startsWith('!macro moveFile FROM TO\n') ? [
-    '    SetErrorLevel 2\n    Quit',
-  ] : [
+  if (result.startsWith('!macro moveFile FROM TO\n')) {
+    if (exits.length !== 1) {
+      throw new Error('Desktop NSIS template changed: unexpected number of Quit instructions')
+    }
+    result = replaceOnce(
+      result,
+      [
+        '  IfErrors 0 +3',
+        '  DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`',
+        '  Return',
+      ].join('\n'),
+      [
+        '  ${if} ${Errors}',
+        '    DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`',
+        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed)" /SD IDOK',
+        '    SetErrorLevel 2',
+        '    !ifndef BUILD_UNINSTALLER',
+        '    Call dshCleanupDirectories',
+        '    !endif',
+        '    Quit',
+        '  ${endif}',
+      ].join('\n'),
+    )
+    return replaceOnce(
+      result,
+      [
+        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0"',
+        '    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`',
+        '    SetErrorLevel 2',
+        '    Quit',
+      ].join('\n'),
+      [
+        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK',
+        '    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`',
+        '    SetErrorLevel 2',
+        '    !ifndef BUILD_UNINSTALLER',
+        '    Call dshCleanupDirectories',
+        '    !endif',
+        '    Quit',
+      ].join('\n'),
+    )
+  }
+  const anchors = [
     '      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDOK doStopProcess\n      Quit',
     '          MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY loop\n          Quit',
   ]
@@ -217,6 +257,12 @@ const directoryProgramRemoval = [
   '        Abort "Could not inspect the installation directory."',
   '      ${endif}',
   '    ${endif}',
+  '    IntOp $R3 $R0 & 0x410',
+  '    ${if} $R3 != 16',
+  '      DetailPrint "Installation path is not a regular directory ($R0): $R1"',
+  '      SetErrorLevel 2',
+  '      Abort "The installation path is not a regular directory."',
+  '    ${endif}',
   '    System::Call \'ole32::CoCreateGuid(g .R0) i.R3\'',
   '    ${if} $R3 != 0',
   '      DetailPrint "Could not create an uninstall backup name ($R3): $R1"',
@@ -264,6 +310,9 @@ const directoryProgramRemoval = [
   '    Pop $R3',
   '    ${if} $R0 != -1',
   '      DetailPrint "Uninstall backup directory remains: $R2"',
+  '    ${elseif} $R3 != 2',
+  '    ${andIf} $R3 != 3',
+  '      DetailPrint "Could not verify removal of uninstall backup directory (Windows error $R3): $R2"',
   '    ${endif}',
   'eduworkDirectoryUninstallDone:',
   '    Pop $R5',

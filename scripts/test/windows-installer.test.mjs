@@ -430,10 +430,15 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
     assert.throws(() => directoryInstallSection(`${install}\n${anchor}`), /template changed/)
   }
 
-  for (const [name, count] of [['allowOnlyOneInstallerInstance.nsh', 2], ['installUtil.nsh', 1]]) {
+  for (const [name, count] of [['allowOnlyOneInstallerInstance.nsh', 2], ['installUtil.nsh', 2]]) {
     const helper = await readTemplate(`include/${name}`)
     const patched = directoryInstallerExits(helper)
     assert.equal([...patched.matchAll(/!ifndef BUILD_UNINSTALLER\n +Call dshCleanupDirectories\n +!endif\n +Quit/g)].length, count)
+    if (name === 'installUtil.nsh') {
+      assert.match(patched, /\$\{if\} \$\{Errors\}[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\)" \/SD IDOK[\s\S]+SetErrorLevel 2[\s\S]+Call dshCleanupDirectories[\s\S]+Quit/)
+      assert.match(patched, /MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\): \$R0" \/SD IDOK/)
+      assert.doesNotMatch(patched, /IfErrors 0 \+3/)
+    }
     assert.throws(() => directoryInstallerExits(helper.replace(/^ +Quit$/m, '')), /template changed/)
     assert.throws(() => directoryInstallerExits(`${helper}\n    Quit`), /template changed/)
   }
@@ -443,14 +448,14 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const uninstaller = directoryUninstaller(uninstall)
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
   const programRemoval = uninstaller.slice(uninstaller.indexOf('!ifmacrodef customRemoveFiles'))
-  assert.match(programRemoval, /SetOutPath \$TEMP[\s\S]+GetFileAttributesW\(w "\$R1"\)i\.R0 \?e[\s\S]+MoveFileExW\(w "\$R1", w "\$R2", i 0\) i\.R0 \?e/)
+  assert.match(programRemoval, /SetOutPath \$TEMP[\s\S]+GetFileAttributesW\(w "\$R1"\)i\.R0 \?e[\s\S]+IntOp \$R3 \$R0 & 0x410\n\s+\$\{if\} \$R3 != 16[\s\S]+Abort "The installation path is not a regular directory\."[\s\S]+MoveFileExW\(w "\$R1", w "\$R2", i 0\) i\.R0 \?e/)
   assert.match(programRemoval, /IntOp \$R3 \$R3 \+ 6[\s\S]+IntOp \$R3 \$R3 \+ 4[\s\S]+\$R3 >= \$\{NSIS_MAX_STRLEN\}[\s\S]+Abort "The extended installation path is too long to uninstall\."/)
   assert.ok(programRemoval.indexOf('The extended installation path is too long') < programRemoval.indexOf(String.raw`StrCpy $R1 "\\?\UNC\$R1"`))
   assert.ok(programRemoval.includes(String.raw`StrCpy $R1 "\\?\$INSTDIR"`))
   assert.match(programRemoval, /CoCreateGuid\(g \.R0\) i\.R3[\s\S]+IntOp \$R3 \$R3 \+ 5\n\s+\$\{if\} \$R3 >= \$\{NSIS_MAX_STRLEN\}[\s\S]+Abort "The uninstall backup path is too long\."[\s\S]+StrCpy \$R2 "\$R1\.old-\$R0"/)
   assert.match(programRemoval, /\$R5 == 5[\s\S]+\$R5 == 32[\s\S]+\$R5 == 33[\s\S]+Sleep \$R3[\s\S]+Goto eduworkDirectoryUninstallMove/)
   assert.match(programRemoval, /Windows error \$R5[\s\S]+SetErrorLevel 2[\s\S]+Abort "Could not remove the installation directory\."/)
-  assert.match(programRemoval, /RMDir \/r "\$R2"[\s\S]+GetFileAttributesW\(w "\$R2"\)i\.R0 \?e[\s\S]+Uninstall backup directory remains/)
+  assert.match(programRemoval, /RMDir \/r "\$R2"[\s\S]+GetFileAttributesW\(w "\$R2"\)i\.R0 \?e[\s\S]+Uninstall backup directory remains[\s\S]+\$\{elseif\} \$R3 != 2\n\s+\$\{andIf\} \$R3 != 3[\s\S]+Could not verify removal of uninstall backup directory \(Windows error \$R3\): \$R2/)
   assert.doesNotMatch(uninstaller.slice(uninstaller.indexOf('Section "un.')), /Call un\.atomicRMDir|--delete-app-data/)
   const anchorBlocks = [
     '  !ifmacrodef customUnInstall\n    !insertmacro customUnInstall\n  !endif',
@@ -501,10 +506,11 @@ test('NSIS finishes directory promotion before the custom registration and Toast
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(install, /Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro dshFinishDirectories/)
   assert.ok(install.includes(String.raw`GetFileAttributesW(w "\\?\$dshOldDirectory")i.r1 ?e`))
-  assert.ok(install.includes('DetailPrint "Previous installation directory remains: $dshOldDirectory"'))
-  assert.ok(install.includes('FileOpen $3 "$dshDirectoryLogDirectory\\directory-operations.log" a'))
-  assert.ok(install.includes('FileWrite $3 "finish: previous installation directory remains: $dshOldDirectory'))
-  assert.match(install, /GetFileAttributesW[\s\S]+\$\{if\} \$1 != -1[\s\S]+\$\{endif\}[\s\S]+\$\{if\} \$0 == 1[\s\S]+SetErrors[\s\S]+Pop \$0[\s\S]+WriteRegStr/)
+  assert.ok(install.includes('finish: previous installation directory remains: $dshOldDirectory'))
+  assert.ok(install.includes('finish: could not verify removal of previous installation directory (Windows error $2): $dshOldDirectory'))
+  assert.ok(install.includes('FileOpen $1 "$dshDirectoryLogDirectory\\stale-old-directory.log" a'))
+  assert.ok(install.includes('FileWriteUTF16LE $1 "$3$\\r$\\n"'))
+  assert.match(install, /GetFileAttributesW[\s\S]+\$\{if\} \$1 != -1[\s\S]+\$\{elseif\} \$2 != 2\n\s+\$\{andIf\} \$2 != 3[\s\S]+\$\{if\} \$3 != ""[\s\S]+\$\{if\} \$0 == 1[\s\S]+SetErrors[\s\S]+Pop \$0[\s\S]+WriteRegStr/)
   assert.doesNotMatch(include, /RMDir\s+\/r/i)
 })
 
