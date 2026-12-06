@@ -264,8 +264,8 @@ claimsDone:
   Call un.CloseEduWorkMigrationEnumeration
 FunctionEnd
 
-; Rename the pinned intent ($R3) to $0 without replacing another file.
-; x86 FILE_RENAME_INFO: flags, RootDirectory, byte length, then UTF-16 name.
+; Rename the pinned intent ($R3) to the basename in $0 without replacing another file.
+; x86 FILE_RENAME_INFORMATION: flags, RootDirectory, byte length, then UTF-16 name.
 ; $2 returns a Win32 error or 0.
 Function un.RenameEduWorkMigrationIntent
   StrLen $1 $0
@@ -275,17 +275,22 @@ Function un.RenameEduWorkMigrationIntent
   Pop $4
   StrCpy $2 8
   StrCmp $4 0 done
+  ; x86 IO_STATUS_BLOCK has two pointer-sized fields.
+  System::Alloc 8
+  Pop $R5
+  StrCmp $R5 0 freeRename
   System::Call '*$4(i 0, p 0, i r1)'
   IntOp $1 $4 + 12
   System::Call 'kernel32::lstrcpyW(p r1, w r0)p'
-  ; FileRenameInfo in the Win32 FILE_INFO_BY_HANDLE_CLASS enum is 3.
-  System::Call 'kernel32::SetFileInformationByHandle(p r13, i 3, p r4, i r5)i.r3 ?e'
-  Pop $2
+  ; FileRenameInformation (10) resolves a simple name in the source directory.
+  ; A Win32 full-path rename tries to reopen the write-protected parent directory.
+  System::Call 'ntdll::NtSetInformationFile(p r13, p r15, p r4, i r5, i 10)i.r3'
+  StrCpy $2 0
   @{if} $3 != 0
-    StrCpy $2 0
-  @{elseif} $2 == 0
-    StrCpy $2 13
+    System::Call 'ntdll::RtlNtStatusToDosError(i r3)i.r2'
   @{endif}
+  System::Free $R5
+freeRename:
   System::Free $4
 done:
 FunctionEnd
@@ -318,7 +323,7 @@ Function un.RevokeEduWorkMigrationIntent
   @{endif}
   System::Call 'kernel32::GetCurrentProcessId()i.r1'
   IntFmt $1 "%u" $1
-  StrCpy $0 "$6\EduWork\@DIST@.portable-migration.revoking-$1.json"
+  StrCpy $0 "@DIST@.portable-migration.revoking-$1.json"
   Call un.RenameEduWorkMigrationIntent
   StrCpy $9 $2
   StrCmp $9 0 0 close
@@ -328,7 +333,7 @@ rescan:
   Call un.ScanEduWorkMigrationClaims
   StrCmp $R3 -1 finish
   StrCmp $9 0 removeRevoking
-  StrCpy $0 "$6\EduWork\@DIST@.portable-migration.json"
+  StrCpy $0 "@DIST@.portable-migration.json"
   Call un.RenameEduWorkMigrationIntent
   StrCmp $2 0 close
   ; A new intent at the original name must survive a rollback.

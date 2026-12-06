@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-06T09:14:13.262Z",
-  "fileSetSHA256": "d5f367756d9536107b5717aff6935818e5f50d91b4adc4b2fe19995eafaa3236",
+  "createdAt": "2026-12-06T09:50:35.375Z",
+  "fileSetSHA256": "213482da1bc0fae7580cff1d41874a2773dc0d81b9bd0121cbe23a9d2cc7544d",
   "files": [
     {
       "path": ".gitattributes",
@@ -24793,7 +24793,7 @@
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
-      "sha256": "2cc607bf1d5781aa3ecf5e48a0b0369306de5b9db217244fd9521624a9f63a35"
+      "sha256": "54d87ae05dcd3c241bf1fdd65d2e4eff13af390e4558dc0d98d93614be51f751"
     },
     {
       "path": "scripts/lib/windows-pe.mjs",
@@ -25265,7 +25265,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "b0af1d248b3b531c3affcfad9432cb9b6bbd7712a827da67c6d9be533f38f26b"
+      "sha256": "feab0b85e18b9c7b0ede0f8b5f3fd0dae83b73c0e957f73baaa339ff9612e8bb"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
