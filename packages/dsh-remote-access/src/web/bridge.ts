@@ -38,3 +38,36 @@ export interface RemoteTunnel {
   /** Values come from the loader's realm; the preamble clones them into its own. */
   openStream(endpoint: string, payload: unknown, signal: AbortSignal, uplink?: AsyncIterable<unknown>): AsyncIterable<unknown>
 }
+
+/** Posted by the Service Worker to the loader pages: a test notice arrived, or a notice about a conversation was tapped. */
+export type WorkerMessage =
+  | { readonly kind: 'push-test'; readonly nonce: string }
+  | { readonly kind: 'open-session'; readonly sessionId: string }
+
+/**
+ * Whether this device gets the computer's notices. install: an iPhone or iPad
+ * gets them only once the page is on the Home Screen; denied: notifications
+ * are blocked in the system or browser settings.
+ */
+export type PushState = 'on' | 'off' | 'install' | 'denied' | 'unsupported'
+
+/** `window.remotePush` on the loader page, for the settings section in its iframe. */
+export interface RemotePush {
+  /** guide: whether there are Home Screen steps for this browser to show. */
+  status(): Promise<{ readonly state: PushState; readonly guide: boolean }>
+  /**
+   * Once the frame has notification permission: give the computer where to push,
+   * and wait for its test notice. offline: the computer is not connected;
+   * unpaired: the computer was removed on this device since the page opened;
+   * unreachable: the browser's push service did not take or deliver it.
+   */
+  enable(): Promise<{ readonly state: PushState; readonly failure?: 'offline' | 'unpaired' | 'unreachable' }>
+  disable(): Promise<{ readonly state: PushState }>
+  /** Show the Home Screen steps over the page. */
+  guide(): void
+  /** The conversation the interface shows: no notices about it while it is on screen. */
+  viewing(sessionId: string | undefined): void
+  /** Called with the conversation of a tapped notice, also one tapped before this was set; returns a function that stops it. */
+  onOpenSession(open: (sessionId: string) => void): () => void
+}
+

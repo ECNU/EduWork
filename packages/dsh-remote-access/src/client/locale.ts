@@ -41,6 +41,17 @@ const zh = {
   newline: '换行', newlineTitle: '插入换行',
   enterSend: 'Enter 发送', enterSendTitle: '当前 Enter 发送，点击切换为 Enter 换行（Ctrl/Cmd+Enter 发送）',
   enterNewline: 'Enter 换行', enterNewlineTitle: '当前 Enter 换行（Ctrl/Cmd+Enter 发送），点击切换为 Enter 发送',
+  deviceNav: '设备提醒', deviceTitle: '这台设备的提醒',
+  deviceIntro: '电脑上有审批、提问、任务完成或失败，以及插件通知时，推送到这台设备，类别跟随电脑上的通知设置；正在查看对应对话时不推送。提醒只写类别和电脑名称，不含对话内容。',
+  deviceSwitch: '推送提醒', deviceAsleep: '电脑休眠、退出或断网时发不出提醒。',
+  deviceTesting: '正在发送测试提醒…',
+  deviceInstall: 'iPhone 和 iPad 上要先把远程访问添加到主屏幕，从主屏幕打开才能收到提醒。',
+  deviceDenied: '这台设备不允许 EduWork 发通知，请在系统设置或浏览器设置里打开。',
+  deviceUnsupported: '这个浏览器不支持推送提醒。',
+  deviceUnreachable: '这台设备收不到提醒：浏览器的推送服务连不上。',
+  deviceOffline: '没有连上电脑，请稍后再试。',
+  deviceUnpaired: '这台电脑已在本机移除，重新配对后才能打开提醒。',
+  addToHomeScreen: '添加到主屏幕',
 }
 
 const en: typeof zh = {
@@ -84,6 +95,17 @@ const en: typeof zh = {
   newline: 'New line', newlineTitle: 'Insert a new line',
   enterSend: 'Enter sends', enterSendTitle: 'Enter sends messages; click to switch to Enter inserts a new line (Ctrl/Cmd+Enter sends)',
   enterNewline: 'Enter newline', enterNewlineTitle: 'Enter inserts a new line (Ctrl/Cmd+Enter sends); click to switch to Enter sends',
+  deviceNav: 'Device notices', deviceTitle: 'Notices on this device',
+  deviceIntro: 'Approvals, questions, finished or failed tasks and plugin notices on the computer are pushed to this device, following the computer\'s notification settings; none while the conversation is on screen. A notice names only its kind and the computer, never the conversation.',
+  deviceSwitch: 'Push notices', deviceAsleep: 'No notice can be sent while the computer sleeps, quits or is offline.',
+  deviceTesting: 'Sending a test notice…',
+  deviceInstall: 'On iPhone and iPad, add remote access to the Home Screen first; notices arrive only when it is opened from there.',
+  deviceDenied: 'Notifications from EduWork are blocked on this device. Allow them in the system or browser settings.',
+  deviceUnsupported: 'This browser cannot get push notices.',
+  deviceUnreachable: 'This device cannot get notices: the browser\'s push service is unreachable.',
+  deviceOffline: 'Not connected to the computer. Try again later.',
+  deviceUnpaired: 'This computer was removed on this device. Pair it again to turn notices on.',
+  addToHomeScreen: 'Add to Home Screen',
 }
 
 export type Key = keyof typeof zh

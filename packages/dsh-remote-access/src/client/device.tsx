@@ -2,9 +2,9 @@
  * DSH's own interface on a remote device. DSH fits itself to a phone (from
  * 0.2.2 its sidebar opens as a drawer below 768px and settings fill the
  * screen), so this keeps settings view-only on remote devices, prevents iOS
- * input zoom, and adds visible newline / Enter-mode controls plus remote
- * IME/Shift+Enter guards for tablet external keyboards. Everything else is
- * DSH's, unchanged.
+ * input zoom, adds visible newline / Enter-mode controls plus remote
+ * IME/Shift+Enter guards for tablet external keyboards, and the device's own
+ * notices (notices.tsx). Everything else is DSH's, unchanged.
  */
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import {
@@ -23,6 +23,8 @@ import {
   type RemoteEnterMode,
 } from './composer-guard.ts'
 import { NS, type Key } from './locale.ts'
+import type { RemotePush } from '../web/bridge.ts'
+import { notices, type NoticesSurface } from './notices.tsx'
 
 /** Set by the preamble in the document of a remote device. */
 export const REMOTE = 'data-eduwork-remote'
@@ -58,11 +60,7 @@ interface ConversationService {
   }
 }
 
-export interface DeviceSurface {
-  slots: {
-    inject(name: string, register: () => () => void): void
-    register<P>(entry: object, component: (props: P) => ReactNode): () => void
-  }
+export interface DeviceSurface extends NoticesSurface {
   effect(execute: () => () => void, label?: string): void
   get?(service: string): unknown
 }
@@ -214,4 +212,7 @@ export function device(ctx: DeviceSurface, t: (key: Key) => string): void {
     name: 'conversation.input.left', id: 'remote-access.newline', order: 20, locale: NS,
     inject: (sessionId?: string) => ({ sessionId, t, registry, enterModeStore, syntheticEvents, focusComposer }),
   }, RemoteNewlineControls))
+  // The loader page carries out notices; one from a relay older than this plugin has none.
+  const push = (window.parent as { remotePush?: RemotePush }).remotePush
+  if (push !== undefined) notices(ctx, t, push)
 }

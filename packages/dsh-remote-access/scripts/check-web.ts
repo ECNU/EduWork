@@ -13,6 +13,11 @@
 // a browser older than iOS 16.4 must be told so instead of pairing a device that cannot show the interface.
 // Inside an app such as WeChat the page sends the user to a browser first and pairs there only when asked;
 // a browser without what remote access needs is told so before the computer is ever asked.
+// On an iPhone the page shows how to add it to the Home Screen before pairing, on Android once after.
+// In Chromium, with the push service stood in for: turn notices on through the computer's test notice,
+// get notices as notifications from the Service Worker, none for the conversation on screen,
+// open a tapped notice's conversation, let two pages turning them on take turns (also when one goes offline meanwhile),
+// keep a computer removed here from the new subscription, also while turning them on, and turn them off.
 //
 //   node scripts/build.ts && node scripts/check-web.ts [chromium|webkit ...]
 import assert from 'node:assert/strict'
@@ -26,7 +31,9 @@ import { HostStore } from '../src/devices/store.ts'
 import type { HostAdapter, Peer } from '../src/host/adapter.ts'
 import { Relay } from '../src/relay/relay.ts'
 import { webClient } from '../src/relay/web.ts'
-import { RemoteAccess } from '../src/remote-access.ts'
+import type { PushMessage } from '../src/push/notifier.ts'
+import type { PushTarget } from '../src/push/web-push.ts'
+import { RemoteAccess, type RemoteAccessOptions } from '../src/remote-access.ts'
 
 const ACCESS_KEY = 'check-web'
 const UPLOAD_BYTES = 3 * 1024 * 1024 + 4321
@@ -229,8 +236,8 @@ async function until<T>(read: () => T | undefined, what: string, ms = 15_000): P
   throw new Error(`timed out waiting for ${what}`)
 }
 
-const startHost = (store: HostStore, relay: string): RemoteAccess => {
-  const access = new RemoteAccess({ adapter: fakeDsh(), store, relay, credential: async () => ({ credential: { accessKey: ACCESS_KEY } }), hostName: 'Lab PC', warn: () => {} })
+const startHost = (store: HostStore, relay: string, options: Partial<RemoteAccessOptions> = {}): RemoteAccess => {
+  const access = new RemoteAccess({ adapter: fakeDsh(), store, relay, credential: async () => ({ credential: { accessKey: ACCESS_KEY } }), hostName: 'Lab PC', warn: () => {}, ...options })
   access.start()
   return access
 }
@@ -478,6 +485,233 @@ async function checkUnsupported(name: keyof typeof engines, what: string, userAg
   }
 }
 
+const IPHONE_SAFARI = (version: string): string => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Mobile/15E148 Safari/604.1`
+const ANDROID_EDGE = 'Mozilla/5.0 (Linux; Android 15; 24129PN74C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0'
+
+/** In Safari on an iPhone, the steps to the Home Screen come before pairing, the arrow at the button of the first. */
+async function checkIosPairing(name: keyof typeof engines): Promise<void> {
+  const { url, close } = await serve('/', false)
+  const store = await HostStore.open(join(await mkdtemp(join(tmpdir(), 'check-web-')), 'state.json'))
+  const access = startHost(store, url)
+  await until(() => access.status().link.state === 'online' || undefined, 'the Host online')
+  const browser = await engines[name].launch()
+  try {
+    for (const [version, steps, arrow] of [['17.5', 4, 'bottom center'], ['26.0', 5, 'bottom end']] as const) {
+      const page = await (await browser.newContext({ userAgent: IPHONE_SAFARI(version) })).newPage()
+      await page.goto(access.createInvite())
+      await page.locator('.steps li').first().waitFor()
+      assert.equal(await page.locator('.steps li').count(), steps, `iOS ${version}: the steps and what to do after`)
+      assert.match((await page.locator('.steps li').last().textContent())!, /粘贴|paste/, `iOS ${version}: then pair from the Home Screen`)
+      assert.equal(await page.locator('.pointer').getAttribute('class'), `pointer ${arrow}`, `iOS ${version}: the arrow`)
+      assert.equal(await page.getByRole('button', { name: /仍在此处配对|Pair here anyway/ }).count(), 1)
+      await page.context().close()
+    }
+  } finally {
+    access.stop()
+    await browser.close()
+    close()
+  }
+}
+
+/**
+ * Stands in for the push service: a subscription with real keys, kept across the pages of the check; `check-web push fails` makes
+ * subscribing fail, `check-web subscribe delay` slow, and subscribing under another key while subscribed fails as the Push API says.
+ */
+const PUSH_SERVICE = String.raw`
+const SUBSCRIPTION = 'check-web subscription'
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const fake = json => json && { endpoint: json.endpoint, toJSON: () => json, unsubscribe: async () => { localStorage.removeItem(SUBSCRIPTION); return true } }
+PushManager.prototype.getSubscription = async () => fake(JSON.parse(localStorage.getItem(SUBSCRIPTION)))
+PushManager.prototype.subscribe = async options => {
+  if (localStorage.getItem('check-web push fails')) throw new DOMException('Registration failed - push service error', 'AbortError')
+  await new Promise(resolve => setTimeout(resolve, Number(localStorage.getItem('check-web subscribe delay'))))
+  if (localStorage.getItem(SUBSCRIPTION) && localStorage.getItem('check-web server key') !== b64(options.applicationServerKey)) throw new DOMException('subscribed under another key', 'InvalidStateError')
+  const key = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+  const json = { endpoint: 'https://push.invalid/' + crypto.randomUUID(), expirationTime: null,
+    keys: { p256dh: b64(await crypto.subtle.exportKey('raw', key.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) } }
+  localStorage.setItem(SUBSCRIPTION, JSON.stringify(json))
+  localStorage.setItem('check-web server key', b64(options.applicationServerKey))
+  return fake(json)
+}`
+
+/**
+ * Notices on Android Edge, from pairing on: the Home Screen steps once, turning
+ * notices on through the computer's test notice (and failing when the push
+ * service is unreachable), notifications from the Service Worker, none for the
+ * conversation on screen, a tapped notice opening its conversation, and off.
+ */
+async function checkNotices(): Promise<void> {
+  const { url, close } = await serve('/', false)
+  const store = await HostStore.open(join(await mkdtemp(join(tmpdir(), 'check-web-')), 'state.json'))
+  const pushes: { target: PushTarget; message: PushMessage }[] = []
+  let deliver: (message: PushMessage) => Promise<unknown> = async () => {}
+  const options: Partial<RemoteAccessOptions> = {
+    sendPush: async (target, message) => {
+      pushes.push({ target, message: message as PushMessage })
+      await deliver(message as PushMessage)
+      return { outcome: 'sent' }
+    },
+  }
+  let access = startHost(store, url, options)
+  await until(() => access.status().link.state === 'online' || undefined, 'the Host online')
+  // The headless shell denies notifications whatever it is granted; Chromium's own headless mode does not.
+  const browser = await chromium.launch({ channel: 'chromium' })
+  try {
+    const context = await browser.newContext({ userAgent: ANDROID_EDGE, locale: 'zh-CN' })
+    await context.grantPermissions(['notifications'], { origin: new URL(url).origin })
+    await context.addInitScript(PUSH_SERVICE)
+    const page = await context.newPage()
+    await page.goto(access.createInvite())
+    await page.getByRole('button', { name: PAIR }).click()
+    access.decide((await until(() => access.status().pending[0], 'the pairing request')).key, true)
+    const hostPage = `${url}h/${store.identity.hostId}/`
+    await page.waitForURL(hostPage)
+    // Android shows the Home Screen steps once after pairing, starting with the shortcut permission.
+    await page.locator('.guide .steps').waitFor()
+    assert.match((await page.locator('.guide .steps li').first().textContent())!, /桌面快捷方式|home screen shortcuts/)
+    assert.equal(await page.locator('.guide .pointer').getAttribute('class'), 'pointer bottom center')
+    await page.getByRole('button', { name: /知道了|Got it/ }).click()
+    await page.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+    await page.reload()
+    await page.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+    assert.equal(await page.locator('.guide').count(), 0, 'only once')
+
+    const cdp = await context.newCDPSession(page)
+    const registration = new Promise<string>(resolve => cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      const found = registrations.find(entry => entry.scopeURL === `${url}h/` && !entry.isDeleted)
+      if (found !== undefined) resolve(found.registrationId)
+    }))
+    await cdp.send('ServiceWorker.enable')
+    const registrationId = await registration
+    const toWorker = (message: PushMessage): Promise<unknown> => cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(url).origin, registrationId, data: JSON.stringify(message) })
+    deliver = toWorker
+    const app = (): Frame => page.frames().find(candidate => candidate.url().endsWith('/app/'))!
+    const remote = <T>(call: string): Promise<T> => Promise.race([
+      app().evaluate(`(async push => ${call})(parent.remotePush)`) as Promise<T>,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out: ${call}`)), 35_000)),
+    ])
+
+    assert.deepEqual(await remote('push.status()'), { state: 'off', guide: true })
+    await page.evaluate(() => localStorage.setItem('check-web push fails', '1'))
+    assert.deepEqual(await remote('Notification.requestPermission().then(() => push.enable())'), { state: 'off', failure: 'unreachable' }, 'an unreachable push service says so')
+    assert.equal(pushes.length, 0)
+    await page.evaluate(() => localStorage.removeItem('check-web push fails'))
+
+    assert.deepEqual(await remote('Notification.requestPermission().then(() => push.enable())'), { state: 'on' })
+    const [test] = pushes.splice(0)
+    assert.equal(test!.message.test?.length, 16, 'the test notice names the page\'s nonce')
+    const kept = store.device(access.status().devices[0]!.key)?.push
+    assert.equal(kept?.subscription.endpoint, test!.target.subscription.endpoint, 'the computer keeps where to push')
+    const serverKey = await page.evaluate(() => localStorage.getItem('check-web server key'))
+    const vapid = test!.target.vapid
+    assert.equal(serverKey, Buffer.concat([Buffer.of(4), Buffer.from(vapid.x!, 'base64url'), Buffer.from(vapid.y!, 'base64url')]).toString('base64url'), 'subscribed with the key the computer signs with')
+
+    // The conversation on screen gets no notice; another does, as a notification that opens it when tapped.
+    await remote('push.viewing("s1")')
+    access.notices([], {})
+    await new Promise(resolve => setTimeout(resolve, 500))
+    access.notices([{ key: 'approval:s1:1', kind: 'approval', sessionId: 's1' }, { key: 'approval:s2:1', kind: 'approval', sessionId: 's2' }], {})
+    await until(() => pushes.length === 1 || undefined, 'the push')
+    assert.deepEqual(pushes.splice(0).map(({ message }) => message.tag), ['approval:s2:1'])
+    const worker = context.serviceWorkers().find(candidate => candidate.url().endsWith('/sw.js'))!
+    const notifications = () => worker.evaluate(() => (self as unknown as { registration: ServiceWorkerRegistration }).registration.getNotifications()
+      .then(list => list.map(({ title, body, tag, data }) => ({ title, body, tag, data: data as unknown }))))
+    let shown = await notifications()
+    for (const deadline = Date.now() + 5000; !shown.some(notice => notice.tag === 'approval:s2:1'); shown = await notifications()) {
+      if (Date.now() > deadline) throw new Error('timed out waiting for the notification')
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.deepEqual(shown.find(notice => notice.tag === 'approval:s2:1'), { title: 'EduWork（Lab PC）', body: '有一项审批等待处理', tag: 'approval:s2:1', data: { hostId: store.identity.hostId, sessionId: 's2' } })
+    const opened = remote<string>('new Promise(resolve => push.onOpenSession(resolve))')
+    await worker.evaluate(async () => {
+      const [notice] = (await (self as unknown as { registration: ServiceWorkerRegistration }).registration.getNotifications({ tag: 'approval:s2:1' }))
+      try { self.dispatchEvent(new (self as unknown as { NotificationEvent: new (type: string, init: object) => Event }).NotificationEvent('notificationclick', { notification: notice })) } catch {}
+    })
+    assert.equal(await opened, 's2', 'a tapped notice opens its conversation')
+
+    // Opened by a tapped notice while the page was closed, the page hands the conversation to the interface once it asks.
+    await page.goto(`${hostPage}?session=s9`)
+    await page.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+    assert.equal(await remote<string>('new Promise(resolve => push.onOpenSession(resolve))'), 's9')
+    assert.equal(page.url(), hostPage, 'the address drops the conversation')
+
+    // Two pages turn notices on at once; they take turns: the first one's test never arrives and it ends its subscription, then the second one's goes through.
+    assert.deepEqual(await remote('push.disable()'), { state: 'off' })
+    pushes.length = 0
+    const second = await context.newPage()
+    await second.goto(hostPage)
+    await second.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+    let tests = 0
+    deliver = async message => message.test !== undefined && tests++ === 0 ? undefined : toWorker(message)
+    const slow = remote<{ state: string; failure?: string }>('push.enable()')
+    await until(() => pushes.length === 1 || undefined, 'the first page\'s test')
+    const later = second.frames().find(candidate => candidate.url().endsWith('/app/'))!.evaluate('parent.remotePush.enable()')
+    assert.deepEqual(await slow, { state: 'off', failure: 'unreachable' })
+    assert.deepEqual(await later, { state: 'on' }, 'the second page turns them on after the first one is done')
+    const subscribed = async (): Promise<string | undefined> => (JSON.parse(await page.evaluate(() => localStorage.getItem('check-web subscription')) ?? 'null') as { endpoint: string } | null)?.endpoint
+    // The device the page paired last.
+    const keeps = (): string | undefined => store.devices.at(-1)?.push?.subscription.endpoint
+    assert.equal(keeps(), await subscribed(), 'the computer has the subscription that stayed')
+
+    // A page whose computer went away while it waited its turn leaves alone the subscription the other page turned on meanwhile.
+    pushes.length = 0
+    deliver = async message => { setTimeout(() => void toWorker(message), 3000) }
+    const turnedOn = second.frames().find(candidate => candidate.url().endsWith('/app/'))!.evaluate('parent.remotePush.enable()')
+    await until(() => pushes.length === 1 || undefined, 'the other page\'s test')
+    const queued = remote<{ state: string; failure?: string }>('push.enable()')
+    access.stop()
+    assert.deepEqual(await turnedOn, { state: 'on' })
+    assert.deepEqual(await queued, { state: 'on', failure: 'offline' })
+    assert.equal(await subscribed(), pushes[0]!.target.subscription.endpoint, 'the other page\'s subscription stays')
+    await second.close()
+    deliver = toWorker
+    access = startHost(store, url, options)
+    await until(() => access.status().devices[0]?.connections === 1 || undefined, 'the page reconnected', 30_000)
+
+    // A computer removed on the home page, whose page stays open, does not get the new subscription when that page reconnects.
+    const before = keeps()
+    const list = await context.newPage()
+    await list.goto(`${url}?list`)
+    await list.getByRole('button', { name: /移除|Remove/ }).click()
+    for (const deadline = Date.now() + 5000; await subscribed() === before;) {
+      if (Date.now() > deadline) throw new Error('timed out waiting for the new subscription')
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    access.stop()
+    access = startHost(store, url, options)
+    await until(() => access.status().devices[0]?.connections === 1 || undefined, 'the old page reconnected', 30_000)
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    assert.equal(keeps(), before, 'the removed computer keeps only the old subscription')
+    assert.deepEqual(await remote('push.enable()'), { state: 'on', failure: 'unpaired' })
+
+    // Paired again, and removed on the home page while turning notices on: the computer gets nothing new.
+    await page.goto(access.createInvite())
+    await page.getByRole('button', { name: PAIR }).click()
+    access.decide((await until(() => access.status().pending[0], 'pairing again')).key, true)
+    await page.waitForURL(hostPage)
+    await page.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+    await until(() => keeps() === undefined ? undefined : true, 'the subscription handed to the computer paired again')
+    const handed = keeps()
+    await page.evaluate(() => localStorage.setItem('check-web subscribe delay', '1500'))
+    const removedMeanwhile = remote<{ state: string; failure?: string }>('push.enable()')
+    await new Promise(resolve => setTimeout(resolve, 500))
+    await list.goto(`${url}?list`)
+    await list.getByRole('button', { name: /移除|Remove/ }).click()
+    assert.deepEqual(await removedMeanwhile, { state: 'off', failure: 'unpaired' })
+    assert.equal(keeps(), handed, 'the computer removed meanwhile got no new subscription')
+    await page.evaluate(() => localStorage.removeItem('check-web subscribe delay'))
+    await list.close()
+
+    assert.deepEqual(await remote('push.disable()'), { state: 'off' })
+    await until(() => access.status().devices.at(-1)?.push === false || undefined, 'notices off on the computer')
+    assert.equal(await page.evaluate(() => localStorage.getItem('check-web subscription')), null, 'the subscription ended')
+  } finally {
+    access.stop()
+    await browser.close()
+    close()
+  }
+}
+
 const NO_WORKER = 'delete Navigator.prototype.serviceWorker'
 // Some browsers cannot keep a CryptoKey in IndexedDB; pairing would fail only after the computer approved.
 const NO_KEY_STORE = 'const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (value, key) { if (value?.device) throw new DOMException("cannot clone a CryptoKey", "DataCloneError"); return put.call(this, value, key) }'
@@ -497,4 +731,10 @@ for (const name of selected) {
   // A write can succeed and its transaction still fail to commit, as when storage is full.
   if (name === 'chromium') await checkUnsupported(name, 'a browser out of storage', undefined, '', UNSUPPORTED, 5000)
   console.log(name, 'without what remote access needs: told so before pairing')
+  await checkIosPairing(name)
+  console.log(name, 'Safari on an iPhone: the Home Screen steps before pairing')
+  if (name === 'chromium') {
+    await checkNotices()
+    console.log(name, 'notices: Home Screen steps once, test notice, notifications, none on screen, tapped, off')
+  }
 }

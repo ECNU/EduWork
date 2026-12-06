@@ -52,11 +52,20 @@ Organization sign-in also requires `@eduwork/dsh-oidc@0.3.1` or a later compatib
 2. On the phone, scan the code or open the link, enter a device name and choose "Pair".
 3. Check that the phone and the computer show the same 6-digit pairing code, then choose "Allow" on the computer.
 
-From then on, opening the relay address on that device connects to the computer, and it reconnects by itself after a drop. iPhone and iPad need iOS / iPadOS 16.4 or later; add the page to the Home Screen first, open it from there and paste the pairing link: a pairing made only in Safari is lost after 7 days without use.
+From then on, opening the relay address on that device connects to the computer, and it reconnects by itself after a drop. iPhone and iPad need iOS / iPadOS 16.4 or later; add the page to the Home Screen first, open it from there and paste the pairing link: a pairing made only in Safari is lost after 7 days without use and cannot get notices. The pairing page lists the steps for the browser and system version in use, with an arrow at the button to tap. Android pairs in the browser and shows the steps once after pairing, starting with letting the browser add home screen icons, which Xiaomi, Huawei and other phones refuse by default; they can be opened again later under "Device notices" in the settings. Adding to the Home Screen is a suggestion; remote access works without it.
 
 When the code is scanned with an app such as WeChat, QQ, DingTalk or Feishu, the link opens inside that app: the pairing could only be kept there, and the page cannot be added to the Home Screen. The pairing page first asks to open it in a browser from the app's ··· menu at the top right, and can still pair inside the app if asked to. Where an app's page cannot use remote access, the pairing page says so before pairing and offers only to copy the link, so the computer never lists a device that cannot connect.
 
 Choose "Remove" under "Paired devices" on the computer to disconnect a device at once and keep it from connecting again.
+
+### Device notices
+
+On the remote device, open "Device notices" in the settings and turn on "Push notices". Approvals, questions, finished or failed tasks and plugin notices such as mail and calendar on the computer are then pushed to this device, following the computer's notification settings, but none while the conversation is on screen. A notice names only its kind and the computer, such as "EduWork (Lab PC): An approval is waiting", in the device's language, never the conversation; tapping it opens the conversation.
+
+- Turning notices on makes the computer send a test notice. If it does not arrive within 30 seconds, the device cannot reach the browser's push service and the switch turns off again. Chrome and Edge on Android deliver through Google's push service, which is mostly unreachable in mainland China.
+- On iPhone and iPad, only remote access opened from the Home Screen gets notices.
+- The computer sends notices straight to the browser's push service, without the relay. No notice can be sent while the computer sleeps, quits or is offline.
+- A device paired with several computers turns notices on once: each computer starts sending them the next time the device connects to it. Turning notices off on the device, or removing a computer there, ends the push subscription; only the computers still paired get the new one.
 
 ## What remote devices can do
 
