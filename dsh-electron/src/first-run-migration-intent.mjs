@@ -87,6 +87,8 @@ export function migrationIntentStore({ localAppData, testRoot, distribution, pla
       if (!idPattern.test(id ?? '')) throw Error('迁移意图无效')
       const prefix = `${distribution}.migration-${id}-`, name = `${prefix}${process.pid}-${randomUUID()}`
       const claim = join(directory, name)
+      // Publish the claim before checking the intent. The Windows uninstaller
+      // removes the intent name atomically before its final claim scan.
       await writeFile(claim, '', { flag: 'wx', mode: 0o600 })
       const release = () => unlink(claim).catch(error => { missing(error) })
       try {

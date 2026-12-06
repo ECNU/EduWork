@@ -77,6 +77,7 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
   const installSuffix = `\\Programs\\EduWork\\${distribution}`
   const rootSuffixLength = Math.max(dataSuffix.length, cacheSuffix.length,
     `${dataSuffix}.portable-migration.json`.length,
+    `${dataSuffix}.portable-migration.revoking-`.length + 10 + '.json'.length,
     `\\EduWork\\.eduwork-import-${distribution}-`.length + 53 + '\\.eduwork-import-progress.json'.length,
     `${dataSuffix}.portable-migration.invalid-`.length + 16 + 1 + 36 + '.json'.length,
     `${dataSuffix}.migration-`.length + 36 + 1 + 10 + 1 + 36)

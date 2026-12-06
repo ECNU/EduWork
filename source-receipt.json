@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-06T06:44:06.280Z",
-  "fileSetSHA256": "19b1f535da9d79354286459cf52450a318c35f35fb88228053a0b9b1dcb9d345",
+  "createdAt": "2026-12-06T09:00:14.033Z",
+  "fileSetSHA256": "63872cdb9554645a1272bc1456b50f9846d7d88f3ae6a835b74b01a1e2e2909e",
   "files": [
     {
       "path": ".gitattributes",
@@ -1193,7 +1193,7 @@
     },
     {
       "path": "dsh-electron/src/first-run-migration-intent.mjs",
-      "sha256": "05bee3087ec7f6b82e05d0c7e9275610427338f0d8262d9d9aa026b8f61783aa"
+      "sha256": "9a9051f83c9dc3a9fa7d88ab19fecde2539f210ff35bfd277daf27f04d95825d"
     },
     {
       "path": "dsh-electron/src/first-run-migration.mjs",
@@ -1497,7 +1497,7 @@
     },
     {
       "path": "dsh-electron/tests/first-run-migration-intent.test.mjs",
-      "sha256": "29380af4a3644c8907fc83a8627d8d314104656e68983324b7d5deb67638377c"
+      "sha256": "5d09674dca34dbd8f961586d89096604f485907bf125eab775fa5600005215d9"
     },
     {
       "path": "dsh-electron/tests/first-run-migration.test.mjs",
@@ -24793,7 +24793,7 @@
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
-      "sha256": "b71b2ce10fcf120517f7f0fd8e76ac3b134020a4f2a30379d6a5e5878f9b501b"
+      "sha256": "c9e318c8c5fab2fd5d077d0c74a2172a8d272c57905f0dbe609eef448bd2cbfe"
     },
     {
       "path": "scripts/lib/windows-pe.mjs",
@@ -24889,7 +24889,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "bb1db665f329f73ef583009efb02c8ac5ce48dbfab3762089782f278bb7834cb"
+      "sha256": "8a6a55a97fdb9c43a5c763a527ab580402e98bd11fe0fe112952966b58d521ae"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25265,7 +25265,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "252cbed8c43cbcc4c8d861f8521ec2bd26410506faa4a9f42ab3c1fb1cf73191"
+      "sha256": "4360b2e2c4321be302ddedf810ffe1d3313faf113ec312c2bb8ac32e8a0075f7"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

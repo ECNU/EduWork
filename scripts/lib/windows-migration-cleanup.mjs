@@ -133,6 +133,11 @@ Function un.DeleteEduWorkMigrationFile
     @{endif}
     Return
   @{endif}
+  Call un.DeletePinnedEduWorkMigrationFile
+  System::Call 'kernel32::CloseHandle(p r1)'
+FunctionEnd
+
+Function un.DeletePinnedEduWorkMigrationFile
   Call un.ReadEduWorkEntryAttributes
   @{if} $3 == 0
     IntOp $2 $2 & 0x410
@@ -152,7 +157,6 @@ Function un.DeleteEduWorkMigrationFile
   @{else}
     !insertmacro EduWorkRecordCleanupError $3
   @{endif}
-  System::Call 'kernel32::CloseHandle(p r1)'
 FunctionEnd
 
 ; $R0 is the find handle, $R7 the WIN32_FIND_DATAW buffer, $R1 the name.
@@ -212,9 +216,9 @@ free:
 done:
 FunctionEnd
 
-; $9 is the claim gate. A valid name is <UUID>-<PID>-<UUID>.
-Function un.RevokeEduWorkMigrationIntent
-  StrCpy $9 0
+; $R4 is 0 when checking the gate ($9), 1 when removing exited owners.
+; A valid claim suffix is <UUID>-<PID>-<UUID>.
+Function un.ScanEduWorkMigrationClaims
   StrCpy $0 "$6\EduWork\@DIST@.migration-*"
   Call un.FirstEduWorkMigrationEntry
 claim:
@@ -237,10 +241,12 @@ claim:
   StrCmp $3 0 0 nextClaim
   StrCpy $4 $R2
   Call un.EduWorkMigrationOwnerExited
-  @{if} $3 == 170
-    StrCpy $9 170
-    !insertmacro EduWorkRecordCleanupError 170
-  @{elseif} $3 == 0
+  @{if} $R4 == 0
+  @{andIf} $3 != 0
+    StrCpy $2 $3
+    Goto claimsDone
+  @{elseif} $R4 == 1
+  @{andIf} $3 == 0
     StrCpy $0 "$6\EduWork\$R1"
     Call un.DeleteEduWorkMigrationFile
   @{endif}
@@ -249,14 +255,110 @@ nextClaim:
   Goto claim
 claimsDone:
   @{if} $2 != 0
-    StrCpy $9 $2
-    !insertmacro EduWorkRecordCleanupError $2
+    @{if} $R4 == 0
+      StrCpy $9 $2
+    @{else}
+      !insertmacro EduWorkRecordCleanupError $2
+    @{endif}
   @{endif}
   Call un.CloseEduWorkMigrationEnumeration
+FunctionEnd
+
+; Rename the pinned intent ($R3) to $0 without replacing another file.
+; x86 FILE_RENAME_INFO: flags, RootDirectory, byte length, then UTF-16 name.
+; $2 returns a Win32 error or 0.
+Function un.RenameEduWorkMigrationIntent
+  StrLen $1 $0
+  IntOp $1 $1 * 2
+  IntOp $5 $1 + 14
+  System::Alloc $5
+  Pop $4
+  StrCpy $2 8
+  StrCmp $4 0 done
+  System::Call '*$4(i 0, p 0, i r1)'
+  IntOp $1 $4 + 12
+  System::Call 'kernel32::lstrcpyW(p r1, w r0)p'
+  System::Call 'kernel32::SetFileInformationByHandle(p r13, i 10, p r4, i r5)i.r3 ?e'
+  Pop $2
+  @{if} $3 != 0
+    StrCpy $2 0
+  @{elseif} $2 == 0
+    StrCpy $2 13
+  @{endif}
+  System::Free $4
+done:
+FunctionEnd
+
+Function un.RevokeEduWorkMigrationIntent
+  ; N0: leave the intent untouched if migration is already in progress.
+  StrCpy $9 0
+  StrCpy $R4 0
+  Call un.ScanEduWorkMigrationClaims
   StrCmp $9 0 0 done
+
+  ; N1: remove the public name while keeping the verified file pinned.
   StrCpy $0 "$6\EduWork\@DIST@.portable-migration.json"
-  Call un.DeleteEduWorkMigrationFile
+  System::Call 'kernel32::CreateFileW(w r0, i 0x10080, i 3, p 0, i 3, i 0x00200000, p 0)p.r1 ?e'
+  Pop $2
+  StrCpy $R3 $1
+  @{if} $R3 == -1
+    StrCmp $2 2 rescan
+    StrCmp $2 3 rescan
+    StrCpy $9 $2
+    Goto done
+  @{endif}
+  Call un.ReadEduWorkEntryAttributes
   StrCpy $9 $3
+  StrCmp $9 0 0 close
+  IntOp $2 $2 & 0x410
+  @{if} $2 != 0
+    StrCpy $9 13
+    Goto close
+  @{endif}
+  System::Call 'kernel32::GetCurrentProcessId()i.r1'
+  IntFmt $1 "%u" $1
+  StrCpy $0 "$6\EduWork\@DIST@.portable-migration.revoking-$1.json"
+  Call un.RenameEduWorkMigrationIntent
+  StrCpy $9 $2
+  StrCmp $9 0 0 close
+
+rescan:
+  ; N2: a claim published before checking the old name must now be visible.
+  Call un.ScanEduWorkMigrationClaims
+  StrCmp $R3 -1 finish
+  StrCmp $9 0 removeRevoking
+  StrCpy $0 "$6\EduWork\@DIST@.portable-migration.json"
+  Call un.RenameEduWorkMigrationIntent
+  StrCmp $2 0 close
+  ; A new intent at the original name must survive a rollback.
+  StrCmp $2 183 removeRevoking
+  StrCmp $2 80 removeRevoking
+  !insertmacro EduWorkRecordCleanupError $2
+  Goto close
+removeRevoking:
+  System::Call 'kernel32::SetFileInformationByHandle(p r13, i 21, *i 0x13, i 4)i.r3 ?e'
+  Pop $2
+  @{if} $3 == 0
+    @{if} $2 == 0
+      StrCpy $2 13
+    @{endif}
+    !insertmacro EduWorkRecordCleanupError $2
+    @{if} $9 == 0
+      StrCpy $9 $2
+    @{endif}
+  @{endif}
+close:
+  System::Call 'kernel32::CloseHandle(p r13)'
+finish:
+  StrCmp $9 0 0 done
+  StrCpy $R4 1
+  Call un.ScanEduWorkMigrationClaims
+  Call un.CleanEduWorkMigrationBackups
+done:
+  !insertmacro EduWorkRecordCleanupError $9
+FunctionEnd
+
+Function un.CleanEduWorkMigrationBackups
   StrCpy $0 "$6\EduWork\@DIST@.portable-migration.invalid-*.json"
   Call un.FirstEduWorkMigrationEntry
 invalidIntent:
@@ -281,7 +383,41 @@ nextInvalid:
 invalidDone:
   !insertmacro EduWorkRecordCleanupError $2
   Call un.CloseEduWorkMigrationEnumeration
-done:
+  StrCpy $0 "$6\EduWork\@DIST@.portable-migration.revoking-*.json"
+  Call un.FirstEduWorkMigrationEntry
+revokingIntent:
+  StrCmp $R1 "" revokingDone
+  StrCpy $0 $R1 @REVOKING_LENGTH@
+  StrCmpS $0 "@DIST@.portable-migration.revoking-" 0 nextRevoking
+  StrCpy $0 $R1 "" @REVOKING_LENGTH@
+  Call un.EduWorkMigrationNumber
+  StrCmp $4 "" nextRevoking
+  StrCmpS $0 ".json" 0 nextRevoking
+  ; Pin the name before checking the PID so a new owner cannot replace it.
+  StrCpy $0 "$6\EduWork\$R1"
+  !insertmacro EduWorkOpenEntry 0x10001
+  @{if} $1 == -1
+    @{if} $2 != 2
+    @{andIf} $2 != 3
+      !insertmacro EduWorkRecordCleanupError $2
+    @{endif}
+    Goto nextRevoking
+  @{endif}
+  Push $1
+  Call un.EduWorkMigrationOwnerExited
+  Pop $1
+  @{if} $3 == 0
+    Call un.DeletePinnedEduWorkMigrationFile
+  @{else}
+    !insertmacro EduWorkRecordCleanupError $3
+  @{endif}
+  System::Call 'kernel32::CloseHandle(p r1)'
+nextRevoking:
+  Call un.NextEduWorkMigrationEntry
+  Goto revokingIntent
+revokingDone:
+  !insertmacro EduWorkRecordCleanupError $2
+  Call un.CloseEduWorkMigrationEnumeration
 FunctionEnd
 
 ; Read the bounded UTF-8 progress marker on a pinned regular-file handle.
@@ -542,6 +678,7 @@ FunctionEnd
     .replaceAll('@CLAIM_SEPARATOR@', `${distribution}.migration-`.length + 36)
     .replaceAll('@CLAIM_PID@', `${distribution}.migration-`.length + 37)
     .replaceAll('@INVALID_LENGTH@', `${distribution}.portable-migration.invalid-`.length)
+    .replaceAll('@REVOKING_LENGTH@', `${distribution}.portable-migration.revoking-`.length)
     .replaceAll('@STAGE_LENGTH@', `.eduwork-import-${distribution}-`.length)
     .replaceAll('@DATA_LENGTH@', `\\${distribution}`.length)
     .replaceAll('@DIST@', distribution)
