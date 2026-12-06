@@ -155,10 +155,68 @@ Function un.DeleteEduWorkMigrationFile
   System::Call 'kernel32::CloseHandle(p r1)'
 FunctionEnd
 
+; $R0 is the find handle, $R7 the WIN32_FIND_DATAW buffer, $R1 the name.
+; An empty name ends enumeration; $2 distinguishes exhaustion from failure.
+Function un.FirstEduWorkMigrationEntry
+  StrCpy $R0 -1
+  StrCpy $R1 ""
+  System::Alloc 592
+  Pop $R7
+  StrCpy $2 8
+  StrCmp $R7 0 done
+  System::Call 'kernel32::FindFirstFileW(w r0, p r17)p.r10 ?e'
+  Pop $2
+  StrCmp $R0 -1 noEntry
+  Call un.ReadEduWorkMigrationEntryName
+  Return
+noEntry:
+  StrCmp $2 2 noMatch
+  StrCmp $2 3 noMatch
+  StrCmp $2 0 0 done
+  StrCpy $2 13
+  Return
+noMatch:
+  StrCpy $2 0
+done:
+FunctionEnd
+
+Function un.NextEduWorkMigrationEntry
+  StrCpy $R1 ""
+  System::Call 'kernel32::FindNextFileW(p r10, p r17)i.r1 ?e'
+  Pop $2
+  StrCmp $1 0 noEntry
+  Call un.ReadEduWorkMigrationEntryName
+  Return
+noEntry:
+  StrCmp $2 18 exhausted
+  StrCmp $2 0 0 done
+  StrCpy $2 13
+  Return
+exhausted:
+  StrCpy $2 0
+done:
+FunctionEnd
+
+Function un.ReadEduWorkMigrationEntryName
+  IntOp $1 $R7 + 44
+  System::Call '*$1(&w260 .r11)'
+  StrCpy $2 0
+FunctionEnd
+
+Function un.CloseEduWorkMigrationEnumeration
+  StrCmp $R0 -1 free
+  System::Call 'kernel32::FindClose(p r10)'
+free:
+  StrCmp $R7 0 done
+  System::Free $R7
+done:
+FunctionEnd
+
 ; $9 is the claim gate. A valid name is <UUID>-<PID>-<UUID>.
 Function un.RevokeEduWorkMigrationIntent
   StrCpy $9 0
-  FindFirst $R0 $R1 "$6\EduWork\@DIST@.migration-*"
+  StrCpy $0 "$6\EduWork\@DIST@.migration-*"
+  Call un.FirstEduWorkMigrationEntry
 claim:
   StrCmp $R1 "" claimsDone
   StrCpy $0 $R1 @CLAIM_LENGTH@
@@ -187,15 +245,20 @@ claim:
     Call un.DeleteEduWorkMigrationFile
   @{endif}
 nextClaim:
-  FindNext $R0 $R1
+  Call un.NextEduWorkMigrationEntry
   Goto claim
 claimsDone:
-  FindClose $R0
+  @{if} $2 != 0
+    StrCpy $9 $2
+    !insertmacro EduWorkRecordCleanupError $2
+  @{endif}
+  Call un.CloseEduWorkMigrationEnumeration
   StrCmp $9 0 0 done
   StrCpy $0 "$6\EduWork\@DIST@.portable-migration.json"
   Call un.DeleteEduWorkMigrationFile
   StrCpy $9 $3
-  FindFirst $R0 $R1 "$6\EduWork\@DIST@.portable-migration.invalid-*.json"
+  StrCpy $0 "$6\EduWork\@DIST@.portable-migration.invalid-*.json"
+  Call un.FirstEduWorkMigrationEntry
 invalidIntent:
   StrCmp $R1 "" invalidDone
   StrCpy $0 $R1 @INVALID_LENGTH@
@@ -213,10 +276,11 @@ invalidIntent:
   StrCpy $0 "$6\EduWork\$R1"
   Call un.DeleteEduWorkMigrationFile
 nextInvalid:
-  FindNext $R0 $R1
+  Call un.NextEduWorkMigrationEntry
   Goto invalidIntent
 invalidDone:
-  FindClose $R0
+  !insertmacro EduWorkRecordCleanupError $2
+  Call un.CloseEduWorkMigrationEnumeration
 done:
 FunctionEnd
 
@@ -261,9 +325,49 @@ invalid:
   StrCpy $0 ""
 FunctionEnd
 
-; Parse the complete compact marker. Never infer ownership from a substring.
+; $8 is the pinned data parent. Return the physical standard data root in $R8.
+Function un.GetEduWorkImportTarget
+  IntOp $0 @{NSIS_MAX_STRLEN} * 2
+  System::Alloc $0
+  Pop $1
+  StrCpy $2 8
+  StrCmp $1 0 done
+  System::Call 'kernel32::GetFinalPathNameByHandleW(p r8, p r1, i @{NSIS_MAX_STRLEN}, i 0)i.r3 ?e'
+  Pop $2
+  StrCmp $3 0 queryFailed
+  StrCpy $2 206
+  IntCmp $3 @{NSIS_MAX_STRLEN} free 0 free
+  System::Call '*$1(&w@{NSIS_MAX_STRLEN} .r0)'
+  StrCpy $2 13
+  StrCpy $3 $0 8
+  StrCmpS $3 '\\?\UNC\' unc
+  StrCpy $3 $0 4
+  StrCmpS $3 '\\?\' 0 free
+  StrCpy $0 $0 "" 4
+  StrCpy $3 $0 2 1
+  StrCmpS $3 ':\' append free
+unc:
+  StrCpy $0 $0 "" 8
+  StrCpy $0 "\\$0"
+append:
+  StrLen $3 $0
+  IntOp $3 $3 + @DATA_LENGTH@
+  StrCpy $2 206
+  IntCmp $3 @{NSIS_MAX_STRLEN} free 0 free
+  StrCpy $R8 "$0\@DIST@"
+  StrCpy $2 0
+  Goto free
+queryFailed:
+  StrCmp $2 0 0 free
+  StrCpy $2 13
+free:
+  System::Free $1
+done:
+FunctionEnd
+
+; Parse the complete compact marker before checking its owner PID.
 ; $R2 is 1 for the new per-distribution name, 0 for a legacy name.
-; $3 returns 0 for a deletable stage, -1 for a foreign legacy stage.
+; $3 returns 0 for a deletable stage, -1 for a different distribution or target.
 Function un.CheckEduWorkImportProgress
   StrCpy $3 13
   StrCpy $1 '{"schemaVersion":1,"state":"copying","target":"'
@@ -271,8 +375,7 @@ Function un.CheckEduWorkImportProgress
   StrCpy $4 $0 $2
   StrCmpS $4 $1 0 done
   StrCpy $0 $0 "" $2
-  StrCpy $1 $0 1
-  StrCmpS $1 '"' done
+  StrCpy $R9 ""
   ; Windows path strings may contain Unicode and escaped backslashes.
 target:
   StrCpy $1 $0 1
@@ -281,12 +384,18 @@ target:
   System::Call 'kernel32::CompareStringOrdinal(w r1, i 1, w " ", i 1, i 0)i.r2'
   IntCmp $2 2 0 done 0
   StrCpy $0 $0 "" 1
-  StrCmpS $1 '\' 0 target
+  StrCmpS $1 '\' 0 appendTarget
   StrCpy $1 $0 1
   StrCmpS $1 '\' 0 done
   StrCpy $0 $0 "" 1
+appendTarget:
+  StrLen $2 $R9
+  IntOp $2 $2 + 1
+  IntCmp $2 @{NSIS_MAX_STRLEN} done 0 done
+  StrCpy $R9 "$R9$1"
   Goto target
 distribution:
+  StrCmp $R9 "" done
   StrCpy $1 '","distribution":"'
   StrLen $2 $1
   StrCpy $4 $0 $2
@@ -344,11 +453,15 @@ checkStage:
   Call un.EduWorkMigrationNumber
   StrCmp $4 "" invalid
   StrCmpS $0 '}$\n' 0 invalid
-  StrCmpS $R4 "@DIST@" owner
+  StrCmpS $R4 "@DIST@" checkTarget
   StrCmp $R2 0 0 invalid
+foreign:
   StrCpy $3 -1
   Return
-owner:
+checkTarget:
+  System::Call 'kernel32::CompareStringOrdinal(w r19, i -1, w r18, i -1, i 1)i.r2'
+  StrCmp $2 0 invalid
+  StrCmp $2 2 0 foreign
   StrCpy $4 $R5
   Call un.EduWorkMigrationOwnerExited
   Return
@@ -358,7 +471,13 @@ done:
 FunctionEnd
 
 Function un.CleanEduWorkImportStages
-  FindFirst $R0 $R1 "$6\EduWork\.eduwork-import-*"
+  Call un.GetEduWorkImportTarget
+  @{if} $2 != 0
+    !insertmacro EduWorkRecordCleanupError $2
+    Return
+  @{endif}
+  StrCpy $0 "$6\EduWork\.eduwork-import-*"
+  Call un.FirstEduWorkMigrationEntry
 entry:
   StrCmp $R1 "" done
   StrCpy $1 $R1 @STAGE_LENGTH@
@@ -412,10 +531,11 @@ closeStage:
 uncertain:
   !insertmacro EduWorkRecordCleanupError 13
 nextEntry:
-  FindNext $R0 $R1
+  Call un.NextEduWorkMigrationEntry
   Goto entry
 done:
-  FindClose $R0
+  !insertmacro EduWorkRecordCleanupError $2
+  Call un.CloseEduWorkMigrationEnumeration
 FunctionEnd
 `.trim().replace(/@\{/g, '${')
     .replaceAll('@CLAIM_LENGTH@', `${distribution}.migration-`.length)
@@ -423,5 +543,6 @@ FunctionEnd
     .replaceAll('@CLAIM_PID@', `${distribution}.migration-`.length + 37)
     .replaceAll('@INVALID_LENGTH@', `${distribution}.portable-migration.invalid-`.length)
     .replaceAll('@STAGE_LENGTH@', `.eduwork-import-${distribution}-`.length)
+    .replaceAll('@DATA_LENGTH@', `\\${distribution}`.length)
     .replaceAll('@DIST@', distribution)
 }

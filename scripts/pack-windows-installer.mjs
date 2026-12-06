@@ -76,9 +76,10 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
   const cacheSuffix = `\\${cacheDir}`
   const installSuffix = `\\Programs\\EduWork\\${distribution}`
   const rootSuffixLength = Math.max(dataSuffix.length, cacheSuffix.length,
-    `\EduWork\.eduwork-import-${distribution}-`.length + 53 + '\.eduwork-import-progress.json'.length,
-    `\EduWork\${distribution}.portable-migration.invalid-`.length + 16 + 1 + 36 + 5,
-    `\EduWork\${distribution}.migration-`.length + 36 + 1 + 10 + 1 + 36)
+    `${dataSuffix}.portable-migration.json`.length,
+    `\\EduWork\\.eduwork-import-${distribution}-`.length + 53 + '\\.eduwork-import-progress.json'.length,
+    `${dataSuffix}.portable-migration.invalid-`.length + 16 + 1 + 36 + '.json'.length,
+    `${dataSuffix}.migration-`.length + 36 + 1 + 10 + 1 + 36)
   return [
     '!ifdef BUILD_UNINSTALLER',
     '!include LogicLib.nsh',

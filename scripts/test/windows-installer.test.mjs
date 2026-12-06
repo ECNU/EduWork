@@ -38,11 +38,59 @@ test('opt-in NSIS migration cleanup gates data deletion on claims and pins verif
   assert.match(include, /!insertmacro EduWorkIfDeleteRequested\s+Call un\.DeletePersonalData/)
   assert.match(section('DeletePersonalData'), /Call un\.OpenEduWorkAncestor[\s\S]+Call un\.RevokeEduWorkMigrationIntent\s+\$\{if\} \$9 == 0\s+StrCpy \$0 "\$6\\EduWork\\eduwork"\s+Call un\.DeleteEduWorkTree\s+\$\{endif\}\s+Call un\.CleanEduWorkImportStages/)
   assert.match(section('RevokeEduWorkMigrationIntent'), /eduwork\.migration-\*[\s\S]+Call un\.EduWorkMigrationUUID[\s\S]+Call un\.EduWorkMigrationNumber[\s\S]+Call un\.EduWorkMigrationUUID[\s\S]+StrCpy \$9 170[\s\S]+StrCmp \$9 0 0 done[\s\S]+eduwork\.portable-migration\.json/)
-  assert.match(section('EduWorkMigrationOwnerExited'), /OpenProcess\(i 0x1000[\s\S]+\$2 == 87[\s\S]+GetExitCodeProcess[\s\S]+\$2 != 259/)
+  assert.match(section('EduWorkMigrationOwnerExited'), /OpenProcess\(i 0x1000[^\n]+\n  Pop \$2\n  StrCpy \$3 170[\s\S]+\$2 == 87\n      StrCpy \$3 0[\s\S]+GetExitCodeProcess[^\n]+\n[^\n]+CloseHandle[^\n]+\n  \$\{if\} \$0 != 0\n  \$\{andIf\} \$2 != 259\n    StrCpy \$3 0/)
   assert.match(section('CleanEduWorkImportStages'), /StrCmpS \$1 "\.eduwork-import-eduwork-"[\s\S]+StrCmp \$2 53[\s\S]+StrCmpS \$1 "-"[\s\S]+Call un\.EduWorkMigrationHex[\s\S]+Call un\.EduWorkMigrationUUID[\s\S]+IntOp \$2 \$2 & 0x410\s+StrCmp \$2 16/)
   assert.match(section('CleanEduWorkImportStages'), /Call un\.ReadEduWorkImportProgress\s+Call un\.CheckEduWorkImportProgress\s+StrCmp \$3 0 remove\s+StrCmp \$3 -1 closeStage[\s\S]+StrCpy \$EduWorkPinnedCleanupHandle \$R3[\s\S]+Call un\.DeleteEduWorkTree/)
   assert.match(section('ReadEduWorkImportProgress'), /IntOp \$2 \$2 & 0x410[\s\S]+IntCmp \$3 4096[\s\S]+ReadFile\(p r1/)
-  assert.match(section('CheckEduWorkImportProgress'), /"schemaVersion":1,"state":"copying"[\s\S]+"stage":"\$R1","ownerPid":[\s\S]+StrCmpS \$R4 "eduwork" owner\s+StrCmp \$R2 0 0 invalid\s+StrCpy \$3 -1[\s\S]+Call un\.EduWorkMigrationOwnerExited/)
+  const target = section('GetEduWorkImportTarget')
+  assert.ok(target.includes(String.raw`StrCmpS $3 '\\?\UNC\' unc`))
+  assert.ok(target.includes(String.raw`StrCmpS $3 '\\?\' 0 free`))
+  assert.match(target, /GetFinalPathNameByHandleW\(p r8, p r1, i \$\{NSIS_MAX_STRLEN\}, i 0\)i\.r3 \?e'\n  Pop \$2\n  StrCmp \$3 0 queryFailed\n  StrCpy \$2 206\n  IntCmp \$3 \$\{NSIS_MAX_STRLEN\} free 0 free/)
+  const progress = section('CheckEduWorkImportProgress')
+  assert.match(progress, /"schemaVersion":1,"state":"copying"[\s\S]+"stage":"\$R1","ownerPid":/)
+  assert.ok(progress.includes(String.raw`StrCmpS $1 '\' 0 appendTarget`))
+  assert.ok(progress.includes(String.raw`StrCmpS $1 '\' 0 done`))
+  assert.match(progress, /IntCmp \$2 \$\{NSIS_MAX_STRLEN\} done 0 done\n  StrCpy \$R9 "\$R9\$1"\n  Goto target\ndistribution:\n  StrCmp \$R9 "" done/)
+  assert.match(progress, /StrCmpS \$R4 "eduwork" checkTarget\s+StrCmp \$R2 0 0 invalid\nforeign:\n  StrCpy \$3 -1\n  Return\ncheckTarget:\n  System::Call 'kernel32::CompareStringOrdinal\(w r19, i -1, w r18, i -1, i 1\)i\.r2'\n  StrCmp \$2 0 invalid\n  StrCmp \$2 2 0 foreign\n  StrCpy \$4 \$R5\n  Call un\.EduWorkMigrationOwnerExited\n  Return\ninvalid:\n  StrCpy \$3 13/)
+})
+
+test('NSIS distinguishes no matches and normal exhaustion from migration enumeration errors', () => {
+  const include = installerInclude(desktop)
+  const section = name => include.match(new RegExp(`^Function un\\.${name}\\n([\\s\\S]*?)^FunctionEnd`, 'm'))[1]
+  assert.match(section('FirstEduWorkMigrationEntry'), /System::Alloc 592\n  Pop \$R7[\s\S]+FindFirstFileW\(w r0, p r17\)p\.r10 \?e'\n  Pop \$2\n  StrCmp \$R0 -1 noEntry\n  Call un\.ReadEduWorkMigrationEntryName\n  Return\nnoEntry:\n  StrCmp \$2 2 noMatch\n  StrCmp \$2 3 noMatch\n  StrCmp \$2 0 0 done\n  StrCpy \$2 13\n  Return\nnoMatch:\n  StrCpy \$2 0/)
+  assert.match(section('NextEduWorkMigrationEntry'), /FindNextFileW\(p r10, p r17\)i\.r1 \?e'\n  Pop \$2\n  StrCmp \$1 0 noEntry\n  Call un\.ReadEduWorkMigrationEntryName\n  Return\nnoEntry:\n  StrCmp \$2 18 exhausted\n  StrCmp \$2 0 0 done\n  StrCpy \$2 13\n  Return\nexhausted:\n  StrCpy \$2 0/)
+  assert.match(section('ReadEduWorkMigrationEntryName'), /IntOp \$1 \$R7 \+ 44\n  System::Call '\*\$1\(&w260 \.r11\)'\n  StrCpy \$2 0/)
+  assert.match(section('CloseEduWorkMigrationEnumeration'), /StrCmp \$R0 -1 free\n  System::Call 'kernel32::FindClose\(p r10\)'\nfree:\n  StrCmp \$R7 0 done\n  System::Free \$R7/)
+  const revoke = section('RevokeEduWorkMigrationIntent')
+  assert.match(revoke, /migration-\*"\n  Call un\.FirstEduWorkMigrationEntry\nclaim:\n  StrCmp \$R1 "" claimsDone/)
+  assert.match(revoke, /Call un\.NextEduWorkMigrationEntry\n  Goto claim\nclaimsDone:\n  \$\{if\} \$2 != 0\n    StrCpy \$9 \$2\n    !insertmacro EduWorkRecordCleanupError \$2\n  \$\{endif\}\n  Call un\.CloseEduWorkMigrationEnumeration\n  StrCmp \$9 0 0 done/)
+  assert.match(revoke, /invalid-\*\.json"\n  Call un\.FirstEduWorkMigrationEntry\ninvalidIntent:\n  StrCmp \$R1 "" invalidDone/)
+  assert.match(revoke, /Call un\.NextEduWorkMigrationEntry\n  Goto invalidIntent\ninvalidDone:\n  !insertmacro EduWorkRecordCleanupError \$2\n  Call un\.CloseEduWorkMigrationEnumeration/)
+  const stages = section('CleanEduWorkImportStages')
+  assert.match(stages, /Call un\.GetEduWorkImportTarget\n  \$\{if\} \$2 != 0\n    !insertmacro EduWorkRecordCleanupError \$2\n    Return\n  \$\{endif\}[\s\S]+Call un\.FirstEduWorkMigrationEntry\nentry:\n  StrCmp \$R1 "" done/)
+  assert.match(stages, /Call un\.NextEduWorkMigrationEntry\n  Goto entry\ndone:\n  !insertmacro EduWorkRecordCleanupError \$2\n  Call un\.CloseEduWorkMigrationEnumeration/)
+})
+
+test('NSIS reserves the complete migration suffix and extended UNC prefix in UTF-16 units', () => {
+  const stringLimit = 8192
+  for (const distribution of ['eduwork', 'eduwork-beta', `eduwork-${'a'.repeat(92)}`]) {
+    const include = installerInclude({ ...desktop, distribution, appId: `org.eduwork.${distribution}.electron` })
+    const budget = Number(include.match(/StrCpy \$0 \$LOCALAPPDATA\n  StrCpy \$1 (\d+)\n  Call un\.ExtendEduWorkPath/)[1])
+    const uuid = '12345678-1234-4234-8234-123456789abc'
+    const dataSuffix = `\\EduWork\\${distribution}`
+    const suffixes = [dataSuffix, `\\eduwork-installer-${distribution}-updater`,
+      `${dataSuffix}.portable-migration.json`,
+      String.raw`\EduWork\.eduwork-import-${distribution}-${'f'.repeat(16)}-${uuid}\.eduwork-import-progress.json`,
+      `${dataSuffix}.portable-migration.invalid-${'9'.repeat(16)}-${uuid}.json`,
+      `${dataSuffix}.migration-${uuid}-2147483647-${uuid}`]
+    assert.equal(budget, Math.max(...suffixes.map(path => path.length)))
+    assert.match(include, /Function un\.ExtendEduWorkPath\n  StrLen \$2 \$0\n  IntOp \$2 \$2 \+ \$1\n  IntOp \$2 \$2 \+ 6\n  \$\{if\} \$2 >= \$\{NSIS_MAX_STRLEN\}/)
+    assert.ok(include.includes(String.raw`StrCpy $0 "\\?\UNC\$0"`))
+    const root = String.raw`\\server\share\😀`.padEnd(stringLimit - budget - 6 - 1, 'a')
+    const extended = `\\\\?\\UNC\\${root.slice(2)}`
+    assert.equal(Math.max(...suffixes.map(path => (extended + path).length)), stringLimit - 1)
+    assert.equal(Math.max(...suffixes.map(path => (extended + 'a' + path).length)), stringLimit)
+  }
 })
 
 test('portable migration is opt-in and never changes the baseline config when disabled', () => {

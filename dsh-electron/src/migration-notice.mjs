@@ -18,20 +18,34 @@ export function migrationNoticeRelaunchArgs(args, receipt) {
 }
 
 function workspaceDetails(dataDir, receipt) {
-  const empty = { workspacesMoved: [], workspacesMissing: [] }
+  const external = receipt.workspacesFile === migrationWorkspacesFile
+  const workspacesDetailFile = external ? resolve(dataDir, migrationWorkspacesFile) : ''
+  const movedCount = receipt.workspacesMovedCount
+  const missingCount = receipt.workspacesMissingCount
+  const validCount = count => Number.isSafeInteger(count) && count >= 0
+  const unreadable = {
+    workspacesDetailFile, workspacesDetailUnavailable: true,
+    workspacesMoved: [], workspacesMovedTotal: validCount(movedCount) ? movedCount : 0,
+    workspacesMissing: [], workspacesMissingTotal: validCount(missingCount) ? missingCount : 0,
+  }
   let detail = receipt
-  if (receipt.workspacesFile === migrationWorkspacesFile) {
-    try { detail = readMigrationJSON(join(dataDir, migrationWorkspacesFile)) }
-    catch { return empty }
-    if (detail?.schemaVersion !== 1 || detail.workspacesMoved?.length !== receipt.workspacesMovedCount
-      || detail.workspacesMissing?.length !== receipt.workspacesMissingCount) return empty
+  if (external) {
+    if (!validCount(movedCount) || !validCount(missingCount)) return unreadable
+    try { detail = readMigrationJSON(workspacesDetailFile) }
+    catch { return unreadable }
+    if (detail?.schemaVersion !== 1 || detail.workspacesMoved?.length !== movedCount
+      || detail.workspacesMissing?.length !== missingCount) return unreadable
   }
   const { workspacesMoved = [], workspacesMissing = [] } = detail
   if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
     || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
-    || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return detail === receipt ? undefined : empty
-  if (detail !== receipt) return { workspacesMoved: workspacesMoved.slice(0, 100), workspacesMissing: workspacesMissing.slice(0, 100) }
-  return { workspacesMoved, workspacesMissing }
+    || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return external ? unreadable : undefined
+  return {
+    workspacesDetailFile, workspacesDetailUnavailable: false,
+    workspacesMoved: external ? workspacesMoved.slice(0, 100) : workspacesMoved,
+    workspacesMissing: external ? workspacesMissing.slice(0, 100) : workspacesMissing,
+    workspacesMovedTotal: workspacesMoved.length, workspacesMissingTotal: workspacesMissing.length,
+  }
 }
 
 async function directoryExists(path) {

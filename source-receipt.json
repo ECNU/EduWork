@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-06T05:29:18.028Z",
-  "fileSetSHA256": "489a94e41e32480018605efc68aa6f001c63651856210d519bdd1e2e5b192770",
+  "createdAt": "2026-12-06T06:44:06.280Z",
+  "fileSetSHA256": "19b1f535da9d79354286459cf52450a318c35f35fb88228053a0b9b1dcb9d345",
   "files": [
     {
       "path": ".gitattributes",
@@ -1241,7 +1241,7 @@
     },
     {
       "path": "dsh-electron/src/migration-notice.mjs",
-      "sha256": "96d8216d51d77cf4a5af05becee6166a246133d8109e3f1efce44602808748e2"
+      "sha256": "2d7b803542bbbc1f5af5c5e7f860a2aa8bf34c31007a72fc82f5165b8a8c88ce"
     },
     {
       "path": "dsh-electron/src/native-desktop-bridge.mjs",
@@ -1561,7 +1561,7 @@
     },
     {
       "path": "dsh-electron/tests/migration-notice.test.mjs",
-      "sha256": "731550b307fa7a636ff06b0f704540fe6d04670d23c752b90ee2cbba8caeb578"
+      "sha256": "a77cb0716c8b893358496d2bc2afd7347191303f544e302b7c72af566a5409e9"
     },
     {
       "path": "dsh-electron/tests/native-vault.test.mjs",
@@ -3537,7 +3537,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "6fa9a2f2c7e46a2596f49c582b78423a00e4ec8022552108cebf0c1e5489b9c6"
+      "sha256": "33cc8b60c198d93c5c184b3a2ad0a63c3eed256a718822802d086fd6fea45817"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
@@ -3577,7 +3577,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/typert-schemas.js",
-      "sha256": "390db57f5c87cb68a2994e39b91726b2ab28f333917c5e58b72cf241ae8379dd"
+      "sha256": "1e0800a13f318badd8a89ce76441f3dda09b151b9748d825455440bfcb6a4753"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/typert.host.js",
@@ -3629,7 +3629,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/migration-notice.ts",
-      "sha256": "a3f48b3e0ac726bece73118f3db7cfdbbac1361ab309261855dffb2f12b398cc"
+      "sha256": "4d9f2390ac5fa2cb6d205cb809f6a6717738d58f4e15cc610870a309d8a5b2df"
     },
     {
       "path": "dsh-plugins/workbench-native/src/notifications.ts",
@@ -3673,7 +3673,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs",
-      "sha256": "e914a4b8656ded8d1a3ce722681ff0152c78e42d0f04dd58d1e94fad8329fda1"
+      "sha256": "c1c36677a76c43301882c3c8cf07b42cba62937b07abdbd27f466ab0ff735f74"
     },
     {
       "path": "dsh-plugins/workbench-native/test/notifications-browser.mjs",
@@ -24793,7 +24793,7 @@
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
-      "sha256": "bde1d56b82c7fb17f88d4e592729ff1966731e91c92075c69564e7d802ed5880"
+      "sha256": "b71b2ce10fcf120517f7f0fd8e76ac3b134020a4f2a30379d6a5e5878f9b501b"
     },
     {
       "path": "scripts/lib/windows-pe.mjs",
@@ -24889,7 +24889,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "f68b6ef284bba14e267c7a7c749d6fa9b1d1f041eced1b6b5ac04afd1b1efde0"
+      "sha256": "bb1db665f329f73ef583009efb02c8ac5ce48dbfab3762089782f278bb7834cb"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25265,7 +25265,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "52ba546a47e75471c47d4d944f0800bec1efbf9c99a0d1bfb731c1566ad89b67"
+      "sha256": "252cbed8c43cbcc4c8d861f8521ec2bd26410506faa4a9f42ab3c1fb1cf73191"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
