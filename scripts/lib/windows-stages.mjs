@@ -150,7 +150,7 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
       description: 'Release ZIP, delta updates, receipt and update manifest',
       requires: ['accept', 'installer'],
       outputs: ['publish'],
-      inputs: async (workspace) => ({ deltaBases: await Promise.all(workspace.parameters.deltaBases.map(sha256File)), windowsInstaller: workspace.parameters.windowsInstaller }),
+      inputs: async (workspace) => ({ deltaBases: await Promise.all(workspace.parameters.deltaBases.map(sha256File)), windowsInstaller: workspace.parameters.windowsInstaller, openPortableMigration: workspace.parameters.openPortableMigration }),
       run: async (workspace) => {
         await publishWindows({ workspace, coreRoot, receiptBase })
       },
@@ -448,7 +448,7 @@ async function publishWindows({ workspace, coreRoot, receiptBase }) {
     asset: checks.asset,
     deltas,
     ...(!development ? { portableExtractor: checks.portableExtractorAssets } : {}),
-    ...(installerReceipt ? { windowsInstaller: installerReceipt } : {}),
+    ...(installerReceipt ? { windowsInstaller: { ...installerReceipt, portableMigration: workspace.parameters.openPortableMigration === true } } : {}),
     passed: true,
   }
   delete receipt.checks.asset

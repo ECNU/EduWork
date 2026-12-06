@@ -122,6 +122,52 @@ func TestGitHubDiscoveryDownloadResumeAndCache(t *testing.T) {
 	}
 }
 
+func TestGitHubPortableMigrationMatchesReleaseAssetAndSurvivesCache(t *testing.T) {
+	const version = "0.4.17"
+	name := "EduWork-Setup-" + version + "-x64.exe"
+	installer := githubAsset{Name: name, Size: 123, Digest: "sha256:" + strings.Repeat("a", 64),
+		State: "uploaded", URL: githubAssetURL("ECNU/EduWork", version, name)}
+	for _, tc := range []struct {
+		name   string
+		change func(*githubAsset, *PortableMigrationTarget)
+	}{
+		{name: "authorized"},
+		{name: "missing asset", change: func(a *githubAsset, _ *PortableMigrationTarget) { a.Name = "other.exe" }},
+		{name: "wrong release", change: func(a *githubAsset, _ *PortableMigrationTarget) {
+			a.URL = strings.Replace(a.URL, "/v0.4.17/", "/v0.4.16/", 1)
+		}},
+		{name: "not uploaded", change: func(a *githubAsset, _ *PortableMigrationTarget) { a.State = "new" }},
+		{name: "wrong size", change: func(a *githubAsset, _ *PortableMigrationTarget) { a.Size++ }},
+		{name: "wrong digest", change: func(a *githubAsset, _ *PortableMigrationTarget) { a.Digest = "sha256:" + strings.Repeat("b", 64) }},
+		{name: "too large", change: func(a *githubAsset, m *PortableMigrationTarget) { a.Size, m.Bytes = 1<<31, 1<<31 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			asset := installer
+			migration := PortableMigrationTarget{FileName: name, Bytes: asset.Size, SHA256: strings.ToUpper(strings.TrimPrefix(asset.Digest, "sha256:"))}
+			if tc.change != nil {
+				tc.change(&asset, &migration)
+			}
+			config, manifest, _, calls := githubVersionFixture(t, []byte("offline zip"), version, asset)
+			config.CacheDir = t.TempDir()
+			manifest.PortableMigration = &migration
+			for range 2 {
+				status, err := CheckBest(t.Context(), config, []string{"stable"})
+				if err != nil || status.State != "available" || status.Artifact.SHA256 != manifest.Artifacts[0].SHA256 {
+					t.Fatalf("lost ZIP update: %+v, %v", status, err)
+				}
+				want := PortableMigrationTarget{Version: version, Channel: "stable", Provider: "github", FileName: name,
+					Bytes: installer.Size, SHA256: strings.ToLower(migration.SHA256), URL: installer.URL}
+				if got := status.PortableMigration; tc.change == nil && (got == nil || *got != want) || tc.change != nil && got != nil {
+					t.Fatalf("migration = %+v", got)
+				}
+			}
+			if *calls != 2 {
+				t.Fatalf("cache missed: %d requests", *calls)
+			}
+		})
+	}
+}
+
 func TestGitHubRejectsWrongEditionReleaseAndArtifact(t *testing.T) {
 	for _, bad := range []string{"draft", "prerelease", "dev-tag", "distribution", "platform", "version", "hash", "host", "repository", "shell", "missing-assets"} {
 		t.Run(bad, func(t *testing.T) {

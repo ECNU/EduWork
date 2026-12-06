@@ -1,0 +1,129 @@
+import semver from 'semver'
+import { portableInstallerTarget } from './portable-installer-feed.mjs'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+
+export function createPortableMigration({ source, version, justUpdated, download, verify, reserve, preflight, inspectTasks,
+  confirm, stop, intents, launch, quit, cleanup, report }) {
+  if (!source) return null
+  let candidate, policy, operation, controller, progress, failure, executable, closed = false
+  const removals = new Set()
+  const discard = () => {
+    if (!executable) return
+    const removal = Promise.resolve(cleanup(executable)).finally(() => removals.delete(removal))
+    removals.add(removal)
+    void removal.catch(() => {})
+    executable = undefined
+  }
+  const resolve = update => {
+    if (closed || !update?.enabled || !update.userEnabled || update.installOnNextStart || update.installOnQuit) return
+    const installer = portableInstallerTarget(source, update)
+    if (!installer) return
+    const mode = update.state === 'available' && semver.gt(installer.version, version) ? 'upgrade'
+      : update.state === 'up_to_date' && semver.eq(installer.version, version) && !justUpdated && !update.relaunchedVersion ? 'same-version' : undefined
+    if (mode) return { installer, mode, key: JSON.stringify([update.policy, installer.url, installer.bytes, installer.sha256]) }
+  }
+  const synchronize = update => {
+    // A check may return the previous snapshot before the Go worker starts.
+    if (!closed && update?.enabled && update.userEnabled && policy === update.policy && (update.busy || update.state === 'checking')) return false
+    const next = resolve(update)
+    if (candidate?.key !== next?.key) {
+      discard()
+      failure = undefined
+    }
+    policy = update?.policy
+    candidate = next
+    return Boolean(candidate)
+  }
+  const run = task => {
+    operation = Promise.resolve().then(task).finally(() => { operation = controller = progress = undefined })
+    return operation
+  }
+  return {
+    get busy() { return Boolean(operation) },
+    state(update) {
+      if (operation ? !candidate : !synchronize(update)) return
+      const { installer, mode } = candidate
+      return { mode, version: installer.version, bytes: installer.bytes, busy: Boolean(operation),
+        state: executable ? 'ready' : 'available', ...failure, ...progress,
+        cancellable: Boolean(controller && !controller.signal.aborted) }
+    },
+    cancel() { controller?.abort() },
+    start(action, update, contentIdle) {
+      if (operation || !synchronize(update)) throw Error('请等待软件更新检查完成后再试')
+      if (!contentIdle()) throw Error('请先完成当前内容更新再迁移')
+      const { installer, key } = candidate
+      const stillAuthorized = current => resolve({ ...current, userEnabled: true })?.key === key && contentIdle()
+      const requireIdle = () => { if (closed || !contentIdle()) throw Error('请先完成当前更新再迁移') }
+      if (action === 'download') {
+        if (executable) return
+        failure = undefined
+        controller = new AbortController()
+        const { signal } = controller
+        progress = { state: 'downloading', downloadedBytes: 0, totalBytes: installer.bytes }
+        return run(async () => {
+          let release
+          try {
+            release = await reserve(policy, stillAuthorized)
+            signal.throwIfAborted()
+            requireIdle()
+            executable = await download(installer, { signal, onProgress: ({ stage: state, ...next }) => { progress = { state, ...next } } })
+            signal.throwIfAborted()
+          } catch (error) {
+            discard()
+            if (!signal.aborted) failure = { state: 'error', failedOperation: 'download', error: error.message }
+          } finally { release?.() }
+        })
+      }
+      if (!executable) throw Error('请先下载并校验安装器')
+      failure = undefined
+      progress = { state: 'applying' }
+      return run(async () => {
+        let release, intent, stopped = false
+        try {
+          release = await reserve(policy, stillAuthorized)
+          requireIdle()
+          try { await verify(executable, installer) } catch (error) { discard(); throw error }
+          const portable = await preflight()
+          const active = await inspectTasks()
+          if (!await confirm()) return
+          requireIdle()
+          await stop(active)
+          stopped = true
+          requireIdle()
+          intent = await intents.write({ sourceRoot: portable.root, sourceVersion: portable.version, installerVersion: installer.version })
+          requireIdle()
+          await launch(executable, installer, intent)
+          executable = undefined // The detached helper owns the file after launch.
+          quit()
+        } catch (error) {
+          if (intent) {
+            try {
+              const releaseIntent = await intents.claim(intent.id)
+              try { await intents.remove(intent.id) } finally { await releaseIntent() }
+            } catch { /* Preserve recoverable intent. */ }
+          }
+          if (stopped) discard()
+          failure = { state: 'error', failedOperation: 'install', error: error.message, retryDownload: !executable }
+          report?.(error)
+        } finally { release?.() }
+      })
+    },
+    async close() {
+      closed = true
+      controller?.abort()
+      await operation
+      discard()
+      await Promise.allSettled([...removals])
+    },
+  }
+}
+
+export async function launchPortableMigrationHelper({ helper, mode, distribution, parentPid = process.pid, installerPath, installer, intentId, run = promisify(execFile) }) {
+  const args = ['portable-migration', '--mode', mode, '--distribution', distribution, '--parent-pid', String(parentPid)]
+  if (intentId) args.push('--intent', intentId)
+  if (mode === 'install') {
+    args.push('--installer', installerPath, '--bytes', String(installer.bytes), '--algorithm', 'sha256', '--digest', installer.sha256)
+  }
+  await run(helper, args, { windowsHide: true, timeout: 15000 })
+}

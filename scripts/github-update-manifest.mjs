@@ -8,6 +8,14 @@ export const updateManifestName='update-windows-amd64.json'
 export function releaseChannel(version) {
  return desktopVersion(version).channel
 }
+export function portableMigrationManifestField(receipt) {
+ const installer=receipt.windowsInstaller
+ if(installer?.portableMigration===undefined || installer.portableMigration===false)return {}
+ if(installer.portableMigration!==true || receipt.kind!=='eduwork-windows-release' || receipt.edition!=='EduWork' || receipt.distribution!=='eduwork')throw Error('Invalid portable migration authorization')
+ const asset=installer.asset
+ if(asset?.name!==`EduWork-Setup-${receipt.version}-x64.exe` || !Number.isSafeInteger(asset.bytes) || asset.bytes<1 || asset.bytes>=2**31 || !/^[a-f0-9]{64}$/.test(asset.sha256))throw Error('Invalid portable migration installer asset')
+ return {portableMigration:{fileName:asset.name,bytes:asset.bytes,sha256:asset.sha256}}
+}
 export function githubUpdateManifest(receipt,repository) {
  const editions={'ecnu/eduwork':['EduWork','eduwork'],'ecnu/eduwork-ecnu':['EduWork-ECNU','eduwork-chatecnu']}
  const identity=editions[repository?.toLowerCase()]
@@ -22,7 +30,7 @@ export function githubUpdateManifest(receipt,repository) {
   if(delta.name!==windowsDeltaName(identity[0],receipt.version,delta.from) || !Number.isSafeInteger(delta.bytes) || delta.bytes<1 || !/^[a-f0-9]{64}$/.test(delta.sha256) || !/^[a-f0-9]{64}$/.test(delta.fromManifestSha256))throw Error('Invalid delta update')
   return {fromVersion:delta.from,fromManifestSha256:delta.fromManifestSha256,fileName:delta.name,bytes:delta.bytes,sha256:delta.sha256,url:release+delta.name,sha256Url:release+delta.name+'.sha256'}
  })
- return {schemaVersion:1,distribution:identity[1],channel,version:receipt.version,target:'windows-amd64',artifacts:[{shell:'electron',flavor:'offline',fileName:asset.name,bytes:asset.bytes,sha256:asset.sha256,url:release+asset.name,sha256Url:release+asset.name+'.sha256',...(deltas.length?{deltas}:{})}]}
+ return {schemaVersion:1,distribution:identity[1],channel,version:receipt.version,target:'windows-amd64',artifacts:[{shell:'electron',flavor:'offline',fileName:asset.name,bytes:asset.bytes,sha256:asset.sha256,url:release+asset.name,sha256Url:release+asset.name+'.sha256',...(deltas.length?{deltas}:{})}],...portableMigrationManifestField(receipt)}
 }
 // Older clients cache metadata as json.RawMessage. Emit bytes that survive
 // Go JSON compaction/HTML escaping so they can still verify and upgrade.
