@@ -879,6 +879,7 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
         oneClick: false,
         perMachine: false,
         allowElevation: false,
+        packElevateHelper: false,
         allowToChangeInstallationDirectory: false,
         createDesktopShortcut: false,
         createStartMenuShortcut: true,

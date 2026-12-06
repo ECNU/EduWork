@@ -313,6 +313,7 @@ test('installer project fixes per-user, no-elevation and data-preserving behavio
   assert.equal(project.config.nsis.oneClick, false)
   assert.equal(project.config.nsis.perMachine, false)
   assert.equal(project.config.nsis.allowElevation, false)
+  assert.equal(project.config.nsis.packElevateHelper, false)
   assert.equal(project.config.nsis.allowToChangeInstallationDirectory, false)
   assert.equal(project.config.nsis.createDesktopShortcut, false)
   assert.equal(project.config.nsis.createStartMenuShortcut, true)
