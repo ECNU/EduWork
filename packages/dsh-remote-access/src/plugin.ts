@@ -22,6 +22,7 @@ import z from '@deepseek-ai/schemastery'
 import { HostStore } from './devices/store.ts'
 import { createHostAdapter, type DshServices } from './host/adapter.ts'
 import { relayBase } from './protocol/relay.ts'
+import type { Notice, NoticePreferences } from './push/notifier.ts'
 import { probe, type Admission, type LinkState } from './relay-link/link.ts'
 import { RemoteAccess, type RemoteAccessStatus } from './remote-access.ts'
 import { ACCESS_KEY_REF } from './typert.ts'
@@ -53,6 +54,8 @@ declare module '@deepseek-ai/cordis' {
     'loader/volatile-update'(): void
     'credentials/reference-updated'(ref: string): void
     'oidc/accounts-changed'(event: { readonly profileID: string }): void
+    /** Each list of notices the desktop shows, from desktop-services. */
+    'desktop-services/notices'(notices: readonly Notice[], preferences: NoticePreferences): void
   }
 }
 
@@ -135,6 +138,8 @@ export default class RemoteDevices extends TypertRemoteService {
   private organization: Organization | undefined
   private access: RemoteAccess | undefined
   private accounts: OidcAccounts | undefined
+  /** The desktop's latest notices, so that remote access starting later pushes only those that come after. */
+  private notices: Parameters<RemoteAccess['notices']> | undefined
 
   constructor(ctx: Context, config: Schemastery.TypeT<typeof Config>) {
     super(ctx, 'remoteDevices')
@@ -149,6 +154,10 @@ export default class RemoteDevices extends TypertRemoteService {
     })
     ctx.on('loader/volatile-update', restart)
     ctx.on('credentials/reference-updated', ref => ref === ACCESS_KEY_REF && restart())
+    ctx.on('desktop-services/notices', (notices, preferences) => {
+      this.notices = [notices, preferences]
+      this.access?.notices(notices, preferences)
+    })
     const { oidcProfileId } = config.organization
     if (oidcProfileId !== '') {
       ctx.on('oidc/accounts-changed', event => event.profileID === oidcProfileId && restart())
@@ -283,6 +292,7 @@ export default class RemoteDevices extends TypertRemoteService {
       })
       this.stopProbes()
       access.start()
+      if (this.notices !== undefined) access.notices(...this.notices)
       this.access = access
     } catch (error) {
       this.logger.warn(error instanceof Error ? error.message : String(error))

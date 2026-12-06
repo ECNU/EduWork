@@ -17,6 +17,8 @@ const FILES: Readonly<Record<string, string>> = {
   'manifest.webmanifest': 'application/manifest+json',
   'icon.svg': 'image/svg+xml',
   'icon.png': 'image/png',
+  'icon-192.png': 'image/png',
+  'icon-512.png': 'image/png',
 }
 
 const KEYWORD = /^'?(self|none)'?$/

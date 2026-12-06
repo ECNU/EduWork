@@ -475,12 +475,14 @@ test('built client bundle registers newline & Enter-mode controls only in remote
       activeElement: null,
       ...docBus.target,
     }
-    const windowStub = {
+    const windowStub: Record<string, unknown> = {
       ...winBus.target,
       __ModuleLoader__: {
         load: (entry: { factory: typeof factory }) => { factory = entry.factory },
       },
     }
+    // A top-level window is its own parent; the device interface asks it for the relay page's notices.
+    windowStub.parent = windowStub
     const localStorageStub = {
       getItem: (k: string) => storageMap.get(k) ?? null,
       setItem: (k: string, v: string) => { storageMap.set(k, v) },
