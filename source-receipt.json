@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-06T09:50:35.375Z",
-  "fileSetSHA256": "213482da1bc0fae7580cff1d41874a2773dc0d81b9bd0121cbe23a9d2cc7544d",
+  "createdAt": "2026-12-06T10:59:31.648Z",
+  "fileSetSHA256": "7970eb415ca55196c998806468e88ed42c59dc96077922fef30ff7a79364d937",
   "files": [
     {
       "path": ".gitattributes",
@@ -45,7 +45,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "75f64d2ce37da65d46ae3a9957557b56f323d536732baca4356f3292c3556480"
+      "sha256": "830652dacb23c9b94181a3fd076edfddcb2706358c7f1c3ed9d474f929206858"
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
@@ -417,7 +417,7 @@
     },
     {
       "path": "docs/MACOS.md",
-      "sha256": "abcbdf1de397613528dd54608b66d841219f70852040298c6e8cc58ce5f9f214"
+      "sha256": "38f9e498dd61e78d33dfd35fd48fd433fd688286b25551b645dec9f3c3f7acb0"
     },
     {
       "path": "docs/MEDIA.md",
@@ -992,6 +992,14 @@
       "sha256": "916eb17466d6890ad70bda72b4435ec9ce9722270ea0d00061527d611702c54d"
     },
     {
+      "path": "dsh-electron/entitlements-jit.plist",
+      "sha256": "85d97186afc33c073b2c524f88c5f8031601c844b3e10d9c71c82f845fcc3a6f"
+    },
+    {
+      "path": "dsh-electron/entitlements-node-x64.plist",
+      "sha256": "a2f94dda68da5a6d994132cfc3ee49f07b83bccc5c1b9d5653e2e5fdb228ff41"
+    },
+    {
       "path": "dsh-electron/entitlements.plist",
       "sha256": "48164d04a22347aeba9188068a12b8e8ee5d396e36d00aa36bc762fe224c0630"
     },
@@ -1554,6 +1562,10 @@
     {
       "path": "dsh-electron/tests/mac-sparkle-updates.test.mjs",
       "sha256": "2d6c09b07729f5f8a288a5e44489ebf1506dbfd46fb675d8b0f8df2317eccab6"
+    },
+    {
+      "path": "dsh-electron/tests/macos-jit-entitlements.test.mjs",
+      "sha256": "bc506d0c46635d7a725e37557c7a364da8a2800fe3cc699ffd84f9765e99c3fe"
     },
     {
       "path": "dsh-electron/tests/media-transport.test.mjs",
@@ -24529,11 +24541,11 @@
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
-      "sha256": "e844d79f99100989cb4a0293afda6a0c99fd159663ee5be225d67fc600b426dd"
+      "sha256": "3c79266f8f5f146d8a882346aae888688d2189c2b585a788704ecee7de12533c"
     },
     {
       "path": "RELEASE-CHECKLIST.md",
-      "sha256": "22172b8d61bd54f55922a48e76f779bd188459b796ee34d502789769f2bfe657"
+      "sha256": "af64c579d0cd3289bbfa719a3d66a9c2265b8b522918160640f77de24aabaf6c"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -24585,7 +24597,7 @@
     },
     {
       "path": "scripts/check-desktop-runtimes.mjs",
-      "sha256": "4f0bdc190221c2734e0e4755272fa03e7728e4a55a14ad9706c8f3517c023d3a"
+      "sha256": "5e4cfbd6e75ae8ebf576c60d59b46c817822501fa7a6a9363769e733f781f32f"
     },
     {
       "path": "scripts/check-publisher-bootstrap.mjs",
@@ -24754,6 +24766,10 @@
     {
       "path": "scripts/lib/macos-architecture.mjs",
       "sha256": "27269a1fcb3981cdc225029f6ca554b00b3c3e8b0601e449216e3cc4687c35a6"
+    },
+    {
+      "path": "scripts/lib/macos-runtime-entitlements.mjs",
+      "sha256": "4dda074f514d46ed1bf7494fa78c849b19adbe46cf6904bb563f763646bd9537"
     },
     {
       "path": "scripts/lib/macos-stages.mjs",
