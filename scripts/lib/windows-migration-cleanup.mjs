@@ -278,7 +278,8 @@ Function un.RenameEduWorkMigrationIntent
   System::Call '*$4(i 0, p 0, i r1)'
   IntOp $1 $4 + 12
   System::Call 'kernel32::lstrcpyW(p r1, w r0)p'
-  System::Call 'kernel32::SetFileInformationByHandle(p r13, i 10, p r4, i r5)i.r3 ?e'
+  ; FileRenameInfo in the Win32 FILE_INFO_BY_HANDLE_CLASS enum is 3.
+  System::Call 'kernel32::SetFileInformationByHandle(p r13, i 3, p r4, i r5)i.r3 ?e'
   Pop $2
   @{if} $3 != 0
     StrCpy $2 0
