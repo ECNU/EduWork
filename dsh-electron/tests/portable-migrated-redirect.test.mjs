@@ -28,11 +28,21 @@ test('pending migration dialogs match the actions actually available', async () 
     assert.equal(options.defaultId, available ? 0 : 1)
     assert.equal(options.cancelId, actions.length - 1)
   }
-  for (const migrated of [true, false]) {
-    await dialog.fail(Error('synthetic failure'), migrated)
-    assert.equal(options.title, '无法打开 EduWork 安装版')
-    assert.match(options.message, migrated ? /旧客户端不再启动以免产生两份数据/ : /原便携数据未被修改/)
-  }
+  await dialog.fail(Error('synthetic migrated'), 'migrated')
+  assert.equal(options.title, '无法打开 EduWork 安装版')
+  assert.match(options.message, /数据已迁移到安装版.*旧客户端不再启动以免产生两份数据.*请重新安装/)
+  assert.equal(options.detail, 'synthetic migrated')
+
+  await dialog.fail(Error('synthetic unreadable'), 'unconfirmed')
+  assert.equal(options.title, '无法确认迁移状态')
+  assert.equal(options.message, '无法确认迁移状态，为避免两份数据，已停止启动旧版。')
+  assert.doesNotMatch(options.message, /数据已迁移到安装版|重新安装/)
+  assert.equal(options.detail, 'synthetic unreadable')
+
+  await dialog.fail(Error('synthetic pending'), 'pending')
+  assert.equal(options.title, '无法打开 EduWork 安装版')
+  assert.match(options.message, /原便携数据未被修改/)
+  assert.equal(options.detail, 'synthetic pending')
 })
 
 test('before activation an opt-out skips all portable migration state', () => {
@@ -110,19 +120,46 @@ test('activation redirects only the canonical source for this distribution', asy
     await writeFile(path, contents)
     const gate = portableRedirectGate(options)
     assert.match(gate.error.message, /迁移回执无法读取/)
-    const fails = []
-    assert.equal(await handlePortableRedirect({ gate, fail: (...args) => fails.push(args) }), 'exit')
-    assert.deepEqual(fails, [[gate.error, true]])
+    const shown = []
+    assert.equal(await handlePortableRedirect({
+      gate,
+      ...portableRedirectDialogs(async dialog => { shown.push(dialog); return { response: 0 } }),
+    }), 'exit')
+    assert.equal(shown.length, 1)
+    assert.equal(shown[0].title, '无法确认迁移状态')
+    assert.equal(shown[0].message, '无法确认迁移状态，为避免两份数据，已停止启动旧版。')
+    assert.doesNotMatch(shown[0].message, /数据已迁移到安装版|重新安装/)
+    assert.match(shown[0].detail, /迁移回执无法读取/)
   }
   await rm(path)
   await mkdir(path)
-  assert.match(portableRedirectGate(options).error.message, /迁移回执无法读取/)
+  {
+    const gate = portableRedirectGate(options)
+    assert.match(gate.error.message, /迁移回执无法读取/)
+    const shown = []
+    assert.equal(await handlePortableRedirect({
+      gate,
+      ...portableRedirectDialogs(async dialog => { shown.push(dialog); return { response: 0 } }),
+    }), 'exit')
+    assert.equal(shown[0].title, '无法确认迁移状态')
+    assert.equal(shown[0].message, '无法确认迁移状态，为避免两份数据，已停止启动旧版。')
+  }
   await rm(path, { recursive: true })
   await writeFile(path, JSON.stringify(receipt))
   const realTarget = join(localAppData, 'actual-data')
   await rename(target, realTarget)
   await symlink(realTarget, target, 'junction')
-  assert.match(portableRedirectGate(options).error.message, /迁移回执无法读取/)
+  {
+    const gate = portableRedirectGate(options)
+    assert.match(gate.error.message, /迁移回执无法读取/)
+    const shown = []
+    assert.equal(await handlePortableRedirect({
+      gate,
+      ...portableRedirectDialogs(async dialog => { shown.push(dialog); return { response: 0 } }),
+    }), 'exit')
+    assert.equal(shown[0].title, '无法确认迁移状态')
+    assert.equal(shown[0].message, '无法确认迁移状态，为避免两份数据，已停止启动旧版。')
+  }
 })
 
 test('portable startup quarantines damaged intent, keeps both data directories and still honors a receipt', async t => {
@@ -165,6 +202,25 @@ test('a receipt outranks a pending intent; a matching pending intent opens insta
   assert.deepEqual(calls, [])
   assert.equal(await handlePortableRedirect({ ...params, gate: { receipt: true }, launch: async () => { throw Error('uninstalled') } }), 'exit')
   assert.deepEqual(calls, [['error', 'uninstalled']])
+
+  // End-to-end dialog copy separates confirmed migration launch failure from
+  // unreadable-state blocking and pending-intent failures.
+  const shown = []
+  const dialogs = portableRedirectDialogs(async dialog => { shown.push(dialog); return { response: 0 } })
+  assert.equal(await handlePortableRedirect({ ...params, ...dialogs, gate: { receipt: true }, launch: async () => { throw Error('uninstalled') } }), 'exit')
+  assert.equal(shown.at(-1).title, '无法打开 EduWork 安装版')
+  assert.match(shown.at(-1).message, /数据已迁移到安装版.*请重新安装/)
+  assert.equal(shown.at(-1).detail, 'uninstalled')
+
+  assert.equal(await handlePortableRedirect({ ...params, ...dialogs, gate: { error: Error('迁移回执无法读取'), receiptUnreadable: true } }), 'exit')
+  assert.equal(shown.at(-1).title, '无法确认迁移状态')
+  assert.equal(shown.at(-1).message, '无法确认迁移状态，为避免两份数据，已停止启动旧版。')
+  assert.equal(shown.at(-1).detail, '迁移回执无法读取')
+
+  assert.equal(await handlePortableRedirect({ ...params, ...dialogs, gate: { intent }, choose: async () => 'resume', launch: async () => { throw Error('helper failed') } }), 'exit')
+  assert.equal(shown.at(-1).title, '无法打开 EduWork 安装版')
+  assert.match(shown.at(-1).message, /原便携数据未被修改/)
+  assert.equal(shown.at(-1).detail, 'helper failed')
 })
 
 test('desktop refresh touches only existing .lnk targets in the source root and preserves unrelated links', async t => {

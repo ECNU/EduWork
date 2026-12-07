@@ -849,3 +849,91 @@ test('an internal workspace sharing a key with an external workspace leaves the 
     assert.deepEqual(await treeSnapshot(source), before)
   } finally { await rm(base, { recursive: true, force: true }) }
 })
+
+test('abrupt exit mid-copy keeps the ownership marker intact so retry reclaims copied sessions while preserving unconfirmed stages', async () => {
+  const { base, source, target, internalPath } = await fixture()
+  try {
+    const sessionsDir = join(source, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`)
+    for (let i = 0; i < 40; i++) {
+      const dir = join(sessionsDir, `synthetic-session-${String(i).padStart(2, '0')}`)
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, 'session.v4.jsonl.zstd'), `synthetic-session-payload-${i}`)
+    }
+    const moduleUrl = new URL('../src/portable-import.mjs', import.meta.url).href
+    const child = spawn(process.execPath, ['--input-type=module', '-e', `
+      import { importPortableData } from ${JSON.stringify(moduleUrl)}
+      let callbacks = 0
+      await importPortableData({
+        sourceRoot: ${JSON.stringify(source)},
+        targetRoot: ${JSON.stringify(target)},
+        distribution: ${JSON.stringify(distribution)},
+        listProcesses: async () => [],
+        freeSpace: async () => ({ bavail: 1024 * 1024, bsize: 4096 }),
+        onProgress: async () => { if (++callbacks === 2) process.exit(99) },
+      })
+    `], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const stderr = []
+    child.stderr.on('data', chunk => stderr.push(chunk))
+    const [code] = await once(child, 'close')
+    assert.equal(code, 99, Buffer.concat(stderr).toString('utf8'))
+    await assert.rejects(lstat(target), { code: 'ENOENT' })
+
+    const stages = (await readdir(base)).filter(name => name.startsWith(`.eduwork-import-${distribution}-`))
+    assert.equal(stages.length, 1)
+    const stageName = stages[0], stageDir = join(base, stageName)
+    const stageEntries = await readdir(stageDir)
+    assert.equal(stageEntries.some(name => name.endsWith('.tmp')), false)
+    const copiedSessions = await readdir(join(stageDir, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`))
+    assert.ok(copiedSessions.length > 0, 'interrupted stage should already contain copied sessions')
+
+    const rawMarker = await readFile(join(stageDir, '.eduwork-import-progress.json'), 'utf8')
+    const marker = JSON.parse(rawMarker)
+    assert.equal(rawMarker, JSON.stringify({
+      schemaVersion: 1, state: 'copying', target, distribution, stage: stageName,
+      ownerPid: child.pid, total: marker.total, bytes: marker.bytes, copied: 0,
+    }) + '\n')
+
+    // Keep "unconfirmed ownership is not deleted" intact for a 0-byte marker.
+    const key = sha256(JSON.stringify([distribution, target])).slice(0, 16)
+    const truncatedStage = join(base, `.eduwork-import-${distribution}-${key}-00000000-0000-4000-8000-000000000099`)
+    await mkdir(truncatedStage)
+    await writeFile(join(truncatedStage, '.eduwork-import-progress.json'), '')
+    await writeFile(join(truncatedStage, 'keep.txt'), 'unconfirmed')
+
+    const receipt = await run({ sourceRoot: source, targetRoot: target })
+    assert.equal(receipt.state, 'imported')
+    await assert.rejects(lstat(stageDir), { code: 'ENOENT' })
+    assert.equal(await readFile(join(truncatedStage, 'keep.txt'), 'utf8'), 'unconfirmed')
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('the ownership marker is published atomically once before any file copy and never rewritten in place', async t => {
+  const { base, source, target, internalPath } = await fixture()
+  try {
+    const sessionsDir = join(source, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`)
+    for (let i = 0; i < 40; i++) {
+      const dir = join(sessionsDir, `order-session-${String(i).padStart(2, '0')}`)
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, 'session.v4.jsonl.zstd'), `order-session-payload-${i}`)
+    }
+    const events = []
+    const origWrite = fs.writeFile, origRename = fs.rename, origCopy = fs.copyFile
+    mockFs(t, 'writeFile', (path, data, options) => {
+      const name = basename(String(path))
+      if (name === '.eduwork-import-progress.json') events.push(['write-direct', name])
+      else if (name.startsWith('.eduwork-import-progress.') && name.endsWith('.tmp')) events.push(['write-tmp', name])
+      return origWrite(path, data, options)
+    })
+    mockFs(t, 'rename', (from, to) => {
+      if (basename(String(to)) === '.eduwork-import-progress.json') events.push(['publish-marker', basename(String(from))])
+      return origRename(from, to)
+    })
+    mockFs(t, 'copyFile', (from, to, mode) => {
+      if (!events.some(([kind]) => kind === 'first-copy')) events.push(['first-copy'])
+      return origCopy(from, to, mode)
+    })
+    const receipt = await run({ sourceRoot: source, targetRoot: target })
+    assert.equal(receipt.state, 'imported')
+    assert.deepEqual(events.map(([kind]) => kind), ['write-tmp', 'publish-marker', 'first-copy'])
+  } finally { await rm(base, { recursive: true, force: true }) }
+})

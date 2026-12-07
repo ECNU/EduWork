@@ -414,11 +414,15 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
   const stageName = `.eduwork-import-${distribution}-${stageKey}-${randomUUID()}`, stage = join(parent, stageName)
   await mkdir(stage)
   const progressFile = join(stage, '.eduwork-import-progress.json')
+  const progressTemp = join(stage, `.eduwork-import-progress.${randomUUID()}.tmp`)
   const progress = { schemaVersion: 1, state: 'copying', target, distribution, stage: stageName,
-    ownerPid: process.pid, total: plan.files.length, bytes: totalBytes }
-  const markProgress = copied => writeFile(progressFile, JSON.stringify({ ...progress, copied }) + '\n')
+    ownerPid: process.pid, total: plan.files.length, bytes: totalBytes, copied: 0 }
   try {
-    await markProgress(0)
+    // Publish the stage ownership record once before copying any user data and
+    // never reopen it for write during the copy loop, so an abrupt exit cannot
+    // truncate it to 0 bytes while sessions are already staged.
+    await writeFile(progressTemp, JSON.stringify(progress) + '\n', { flag: 'wx', mode: 0o600, flush: true })
+    await rename(progressTemp, progressFile)
     for (const directory of plan.directories) await mkdir(join(stage, directory), { recursive: true })
     for (let i = 0; i < plan.files.length; i++) {
       const file = plan.files[i], destination = join(stage, file.target)
@@ -429,7 +433,6 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
       await copyFile(file.sourcePath, destination)
       if (await fileDigest(destination) !== file.sha256) throw Error('复制校验失败：旧数据可能仍在被写入；旧目录保持原样')
       if (i % 32 === 0 || i === plan.files.length - 1) {
-        await markProgress(i + 1)
         await onProgress({ copied: i + 1, total: plan.files.length, bytes: totalBytes })
       }
     }
