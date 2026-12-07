@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-06T10:59:31.648Z",
-  "fileSetSHA256": "7970eb415ca55196c998806468e88ed42c59dc96077922fef30ff7a79364d937",
+  "createdAt": "2026-12-07T15:46:20.744Z",
+  "fileSetSHA256": "9e88fe0d3f82252e5f13dbe13111febc85e8b6ba992610b2972007b99bb28cd2",
   "files": [
     {
       "path": ".gitattributes",
@@ -1273,7 +1273,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "0ad9e295d2db6e21dd8a0598de10a7130ff57539496453109a163cb7e9cfa5a7"
+      "sha256": "2079e481d59f3d5c173314ac7e3ce44886dee390bc013a822cabcb19c518072e"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1281,7 +1281,7 @@
     },
     {
       "path": "dsh-electron/src/portable-migrated-redirect.mjs",
-      "sha256": "e7e0d448202b20aed842b9c32f24dadedd4c300f6695976ca6191b01336f1485"
+      "sha256": "a3ea6a1bffbcf6d7a1d06ada28e244b062c5942a5a88f781be6cbc177e18ef23"
     },
     {
       "path": "dsh-electron/src/portable-migration-upgrade.mjs",
@@ -1589,7 +1589,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-import.test.mjs",
-      "sha256": "74b9202e273ceb38511ffedc40c2d015478f18eb6af6cf35833c52cf72102fc3"
+      "sha256": "259aee0b2f584f2df65eb25e384144c20d9fda3f6d8c4a2b194c9092e1479a65"
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
@@ -1597,7 +1597,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-migrated-redirect.test.mjs",
-      "sha256": "a4b5d15332667ec38d3d9a32324875449bad5abdead1dc219c9a0babdf5ff6bc"
+      "sha256": "e1841e78f4409f6bcff28db7e8d1590b1c057f327e9e205d8d28569c1d8bcaba"
     },
     {
       "path": "dsh-electron/tests/portable-migration-upgrade.test.mjs",
@@ -7505,7 +7505,7 @@
     },
     {
       "path": "packages/dsh-remote-access/package.json",
-      "sha256": "2734e1a1425fe28d794b87a1afc7f74186d96771e6181016e8f2349d291a5d63"
+      "sha256": "0c48165916abf5d707e70b77936ea69f06fd11a6566b6e3d1499228a677e05d7"
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
@@ -7524,16 +7524,20 @@
       "sha256": "e4881463215c6a3cb82638017f4e5950d3c0e454bad4913cf132ac902724bc5e"
     },
     {
+      "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
+      "sha256": "c99659d992c676d0a9f72dcd818b24f42398748501a16b95d2479e60f74a56fe"
+    },
+    {
       "path": "packages/dsh-remote-access/src/client/device.tsx",
-      "sha256": "71c43de7bef43fef3d72df1c914621c27eec10ac6d28b8a3766ef9a2e385c8cf"
+      "sha256": "35adca094c4bbd7ee1c98a3fd302d6f7451806afc2d6b5901f0af20469f1941f"
     },
     {
       "path": "packages/dsh-remote-access/src/client/index.tsx",
-      "sha256": "15762d7be9479b712cabc38f8e52da93ce133cc1a69436a8c4b50302db79c5c2"
+      "sha256": "def45a19c62b918bc43b17e7c20cd21c478386d651053c6a65dea77e5d28ab86"
     },
     {
       "path": "packages/dsh-remote-access/src/client/locale.ts",
-      "sha256": "ee1e21a534233b7b656a92c18c648ad1f218c0025e097be7de6b2c966e351713"
+      "sha256": "0dcc0e54c36ab5392347a950de410139e5d9d0d766b6e240bdd6375835231ac5"
     },
     {
       "path": "packages/dsh-remote-access/src/connections/compression.ts",
@@ -7698,6 +7702,10 @@
     {
       "path": "packages/dsh-remote-access/src/web/text.ts",
       "sha256": "72b10561b178e4a5b92c0b90a9040657c9d531bb2c6c7ff848dcd6893c28d13d"
+    },
+    {
+      "path": "packages/dsh-remote-access/test/client/composer.test.ts",
+      "sha256": "821412dfdd80a12f52bda4ee3860c8430bacdf8bf6fe44cb570a1c7b074fd88f"
     },
     {
       "path": "packages/dsh-remote-access/test/connections/compression.test.ts",

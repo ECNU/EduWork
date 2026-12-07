@@ -56,9 +56,10 @@ interface Surface {
     credentials: Credentials
   }
   configForms: { get(entry: string): ConfigForm }
-  slots: { inject(name: string, register: () => () => void): void; register(entry: object, component: (props: Props) => ReactNode): () => void }
+  slots: { inject(name: string, register: () => () => void): void; register<P>(entry: object, component: (props: P) => ReactNode): () => void }
   effect(execute: () => () => void, label?: string): void
   inject<S = Surface>(deps: string[], callback: (surface: S) => void): void
+  get?(service: string): unknown
 }
 
 interface Props { scope: ConfigForm; service: Service; credentials: Credentials; t: Translate }
