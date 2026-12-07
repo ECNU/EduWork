@@ -473,9 +473,30 @@ export function propagateFallbacksToWorkers(): void {
     const rawUrl = typeof scriptURL === 'string' ? scriptURL : scriptURL instanceof URL ? scriptURL.href : String(scriptURL)
     const tracked = trackedBlobs.get(rawUrl)
     if (tracked !== undefined) {
-      const wrappedBlob = options?.type === 'module'
-        ? new Blob([`import ${JSON.stringify(getPreludeUrl())};\n`, tracked], { type: 'text/javascript' })
-        : new Blob([preludeSource, tracked], { type: 'text/javascript' })
+      if (options?.type === 'module') {
+        const wrappedBlob = new Blob([`import ${JSON.stringify(getPreludeUrl())};\n`, tracked], { type: 'text/javascript' })
+        const wrappedUrl = nativeCreateObjectURL(wrappedBlob)
+        try {
+          const worker = Reflect.construct(NativeWorker, [wrappedUrl, options], new.target) as Worker
+          const list = wrappedUrls.get(rawUrl)
+          if (list !== undefined) list.push(wrappedUrl)
+          else wrappedUrls.set(rawUrl, [wrappedUrl])
+          return worker
+        } catch (error) {
+          nativeRevokeObjectURL(wrappedUrl)
+          throw error
+        }
+      }
+      // Execute the original classic Blob via importScripts so it keeps its own
+      // directive prologue ("use strict" vs sloppy mode). The worker revokes
+      // scriptUrl itself in finally so immediate main-thread URL.revokeObjectURL
+      // on rawUrl cannot race against the worker's async bootstrap load.
+      const scriptUrl = nativeCreateObjectURL(new Blob([tracked], { type: 'text/javascript' }))
+      const quotedScriptUrl = JSON.stringify(scriptUrl)
+      const wrappedBlob = new Blob(
+        [`${preludeSource}(()=>{const r=typeof URL!=='undefined'&&typeof URL.revokeObjectURL==='function'?URL.revokeObjectURL.bind(URL):null;try{importScripts(${quotedScriptUrl})}finally{if(r)r(${quotedScriptUrl})}})();\n`],
+        { type: 'text/javascript' },
+      )
       const wrappedUrl = nativeCreateObjectURL(wrappedBlob)
       try {
         const worker = Reflect.construct(NativeWorker, options === undefined ? [wrappedUrl] : [wrappedUrl, options], new.target) as Worker
@@ -485,6 +506,7 @@ export function propagateFallbacksToWorkers(): void {
         return worker
       } catch (error) {
         nativeRevokeObjectURL(wrappedUrl)
+        nativeRevokeObjectURL(scriptUrl)
         throw error
       }
     }

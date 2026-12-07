@@ -68,6 +68,7 @@ window.exercise = async () => {
     worker.onerror = event => finish(false, new Error(event.message || 'worker error'))
   })
   const blobWorkerBody = \`
+    function bareThisIsUndefined() { return this === undefined }
     const { promise, resolve } = Promise.withResolvers()
     resolve(AbortSignal.any([new AbortController().signal]).aborted)
     const dst = new Uint8Array(2)
@@ -82,9 +83,11 @@ window.exercise = async () => {
         Uint8Array.fromBase64('AKv_', { alphabet: 'base64url' }).toHex(),
         h.read === 4 && h.written === 2 && b.read === 4 && b.written === 2 && dst.toHex() === 'abcd',
       ],
+      strictThisUndefined: bareThisIsUndefined(),
       hexIsPolyfill: !Uint8Array.prototype.toHex.toString().includes('[native code]'),
     }))
   \`
+  const strictBlobWorkerBody = '"use strict";\\n' + blobWorkerBody
   result.workers = {
     classicSameOrigin: await runWorker(() => ({ worker: new Worker('./assets/classic-worker.js') })),
     moduleSameOrigin: await runWorker(() => ({ worker: new Worker('./assets/module-worker.mjs', { type: 'module' }) })),
@@ -92,7 +95,17 @@ window.exercise = async () => {
       const url = URL.createObjectURL(new Blob([blobWorkerBody], { type: 'text/javascript' }))
       return { worker: new Worker(url, { type: 'module', name: 'dsh-pdf' }), cleanup: () => URL.revokeObjectURL(url) }
     }),
-    blobClassicImmediateRevoke: await runWorker(() => {
+    blobClassicStrict: await runWorker(() => {
+      const url = URL.createObjectURL(new Blob([strictBlobWorkerBody]))
+      return { worker: new Worker(url, { name: 'dsh-strict' }), cleanup: () => URL.revokeObjectURL(url) }
+    }),
+    blobClassicStrictImmediateRevoke: await runWorker(() => {
+      const url = URL.createObjectURL(new Blob([strictBlobWorkerBody], { type: 'text/javascript' }))
+      const worker = new Worker(url, { name: 'dsh-strict-revoke' })
+      URL.revokeObjectURL(url)
+      return { worker }
+    }),
+    blobClassicSloppyImmediateRevoke: await runWorker(() => {
       const url = URL.createObjectURL(new Blob([blobWorkerBody], { type: 'text/javascript' }))
       const worker = new Worker(url, { name: 'dsh-excel' })
       URL.revokeObjectURL(url)
@@ -281,8 +294,10 @@ async function check(name: keyof typeof engines, path: string, embedded: boolean
     const workers = result.workers as {
       classicSameOrigin: { dep: string; fetched: string; pathname: string }
       moduleSameOrigin: { dep: string; fetched: string; pathname: string; metaPathname: string }
-      blobModule: { builtins: unknown[]; hexIsPolyfill: boolean }
-      blobClassicImmediateRevoke: { builtins: unknown[]; hexIsPolyfill: boolean }
+      blobModule: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+      blobClassicStrict: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+      blobClassicStrictImmediateRevoke: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+      blobClassicSloppyImmediateRevoke: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
     }
     assert.equal(workers.classicSameOrigin.dep, 'classic-dep-ok')
     assert.equal(workers.classicSameOrigin.fetched, 'worker-data-ok')
@@ -292,10 +307,18 @@ async function check(name: keyof typeof engines, path: string, embedded: boolean
     assert.ok(workers.moduleSameOrigin.pathname.endsWith('/assets/module-worker.mjs'))
     assert.ok(workers.moduleSameOrigin.metaPathname.endsWith('/assets/module-worker.mjs'))
     assert.deepEqual(workers.blobModule.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
-    assert.deepEqual(workers.blobClassicImmediateRevoke.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobModule.strictThisUndefined, true)
+    assert.deepEqual(workers.blobClassicStrict.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobClassicStrict.strictThisUndefined, true, 'strict classic Blob worker keeps "use strict" semantics')
+    assert.deepEqual(workers.blobClassicStrictImmediateRevoke.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobClassicStrictImmediateRevoke.strictThisUndefined, true, 'strict classic Blob worker survives immediate revokeObjectURL')
+    assert.deepEqual(workers.blobClassicSloppyImmediateRevoke.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobClassicSloppyImmediateRevoke.strictThisUndefined, false, 'non-strict classic Blob worker stays non-strict')
     if (ios16 && name === 'chromium') {
       assert.equal(workers.blobModule.hexIsPolyfill, true, 'Blob module worker executed injected fallback prelude')
-      assert.equal(workers.blobClassicImmediateRevoke.hexIsPolyfill, true, 'Blob classic worker executed injected fallback prelude')
+      assert.equal(workers.blobClassicStrict.hexIsPolyfill, true, 'strict Blob classic worker executed injected fallback prelude')
+      assert.equal(workers.blobClassicStrictImmediateRevoke.hexIsPolyfill, true, 'strict Blob classic worker (immediate revoke) executed injected fallback prelude')
+      assert.equal(workers.blobClassicSloppyImmediateRevoke.hexIsPolyfill, true, 'non-strict Blob classic worker (immediate revoke) executed injected fallback prelude')
     }
     assert.deepEqual(result.rpc, { type: 'server-response', rpcId: 'r1', result: { ok: true, value: ['s1'] } })
     assert.deepEqual(result.items, [{ endpoint: '$events', n: 1 }, { nested: { n: 2 } }])

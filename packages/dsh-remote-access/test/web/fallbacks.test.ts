@@ -419,11 +419,22 @@ test('installFallbacks serializes cleanly for isolated Worker realms and propaga
     const modSource = await created.get(launched[0]!.url)!.text()
     assert.match(modSource, /^import "blob:test\/\d+";\nconsole\.log\("pdf-worker"\)$/)
 
-    // Classic untyped Blob worker is wrapped.
-    const classicUrl = URL.createObjectURL(new Blob(['self.postMessage(1)']))
+    // Classic untyped Blob worker runs the fallback prelude and loads the original
+    // Blob separately via importScripts so its directive prologue ("use strict") stays intact.
+    const classicUrl = URL.createObjectURL(new Blob(['"use strict"; self.postMessage(1)']))
     new Worker(classicUrl)
     const classicSource = await created.get(launched[1]!.url)!.text()
-    assert.ok(classicSource.includes('toHex') && classicSource.endsWith('self.postMessage(1)'))
+    const importMatch = /importScripts\("(blob:test\/\d+)"\)/.exec(classicSource)
+    assert.ok(classicSource.includes('toHex') && importMatch !== null)
+    const classicScriptUrl = importMatch[1]!
+    assert.equal(await created.get(classicScriptUrl)!.text(), '"use strict"; self.postMessage(1)')
+    assert.ok(classicSource.includes(`finally{if(r)r(${JSON.stringify(classicScriptUrl)})}`))
+    // Immediate main-thread revocation revokes the caller URL and bootstrap URL without
+    // revoking classicScriptUrl prematurely (the worker revokes classicScriptUrl in finally).
+    URL.revokeObjectURL(classicUrl)
+    assert.ok(revoked.includes(classicUrl))
+    assert.ok(revoked.includes(launched[1]!.url))
+    assert.equal(revoked.includes(classicScriptUrl), false)
 
     // Non-JS media/PDF Blobs are NOT tracked in trackedBlobs (prevents RAM retention).
     const pdfBlobUrl = URL.createObjectURL(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
@@ -451,11 +462,12 @@ test('installFallbacks serializes cleanly for isolated Worker realms and propaga
     new Worker('https://cdn.other.edu/plain-worker.js')
     assert.equal(launched[7]!.url, 'https://cdn.other.edu/plain-worker.js')
 
-    // URL instance wrapping a tracked JS Blob URL is still wrapped, and failed construction revokes its derived Blob URL.
+    // URL instance wrapping a tracked JS Blob URL is still wrapped, and failed construction revokes both derived Blob URLs.
     const urlObjBlob = URL.createObjectURL(new Blob(['self.postMessage("ok")'], { type: 'text/javascript' }))
+    const revokedBeforeFail = revoked.length
     failNextConstruct = true
     assert.throws(() => new Worker(new URL(urlObjBlob)), /worker launch rejected/)
-    assert.equal(revoked.length, 1, 'failed construction immediately revokes derived Blob URL')
+    assert.equal(revoked.length - revokedBeforeFail, 2, 'failed classic construction revokes bootstrap and script Blob URLs')
     new Worker(new URL(urlObjBlob))
     assert.notEqual(launched[8]!.url, urlObjBlob)
 
