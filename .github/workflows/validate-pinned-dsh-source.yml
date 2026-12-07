@@ -116,6 +116,8 @@ jobs:
           $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
           node --test core/dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs
           if ($LASTEXITCODE) { throw 'Migration notice Typert request and result checks failed' }
+          node --test core/dsh-host/test/native-shadow.test.mjs
+          if ($LASTEXITCODE) { throw 'Bundled plugin shadow cleanup checks failed' }
           node --test core/tests/plugin-peer-compatibility.test.mjs
           if ($LASTEXITCODE) { throw 'Plugin Host peer ranges reject the selected Runtime' }
           node --test core/dsh-plugins/desktop-services/test/attention-host.test.mjs core/dsh-plugins/workbench-native/test/notifications-navigation.test.mjs
