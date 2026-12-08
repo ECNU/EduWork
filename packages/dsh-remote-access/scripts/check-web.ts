@@ -40,7 +40,78 @@ window.exercise = async () => {
   // Built-ins DSH's client calls without checking for them.
   const { promise, resolve } = Promise.withResolvers()
   resolve(AbortSignal.any([new AbortController().signal]).aborted)
-  result.builtins = [await promise, URL.canParse('notes.txt', document.baseURI)]
+  const target = new Uint8Array(2)
+  const hexSet = target.setFromHex('cafe')
+  const b64Set = target.setFromBase64('q80=')
+  result.builtins = [
+    await promise,
+    URL.canParse('notes.txt', document.baseURI),
+    new Uint8Array([0, 0xab, 0xff]).toHex(),
+    Uint8Array.fromHex('00abff').toBase64({ alphabet: 'base64url', omitPadding: true }),
+    Uint8Array.fromBase64('AKv_', { alphabet: 'base64url' }).toHex(),
+    hexSet.read === 4 && hexSet.written === 2 && b64Set.read === 4 && b64Set.written === 2 && target.toHex() === 'abcd',
+  ]
+  const runWorker = factory => new Promise((resolve, reject) => {
+    const { worker, cleanup } = factory()
+    let settled = false
+    const finish = (ok, value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      worker.terminate()
+      cleanup?.()
+      if (ok) resolve(value)
+      else reject(value)
+    }
+    const timer = setTimeout(() => finish(false, new Error('worker timed out')), 5000)
+    worker.onmessage = event => finish(true, event.data)
+    worker.onerror = event => finish(false, new Error(event.message || 'worker error'))
+  })
+  const blobWorkerBody = \`
+    function bareThisIsUndefined() { return this === undefined }
+    const { promise, resolve } = Promise.withResolvers()
+    resolve(AbortSignal.any([new AbortController().signal]).aborted)
+    const dst = new Uint8Array(2)
+    const h = dst.setFromHex('cafe')
+    const b = dst.setFromBase64('q80=')
+    promise.then(aborted => self.postMessage({
+      builtins: [
+        aborted,
+        URL.canParse('notes.txt', 'https://example.edu/'),
+        new Uint8Array([0, 0xab, 0xff]).toHex(),
+        Uint8Array.fromHex('00abff').toBase64({ alphabet: 'base64url', omitPadding: true }),
+        Uint8Array.fromBase64('AKv_', { alphabet: 'base64url' }).toHex(),
+        h.read === 4 && h.written === 2 && b.read === 4 && b.written === 2 && dst.toHex() === 'abcd',
+      ],
+      strictThisUndefined: bareThisIsUndefined(),
+      hexIsPolyfill: !Uint8Array.prototype.toHex.toString().includes('[native code]'),
+    }))
+  \`
+  const strictBlobWorkerBody = '"use strict";\\n' + blobWorkerBody
+  result.workers = {
+    classicSameOrigin: await runWorker(() => ({ worker: new Worker('./assets/classic-worker.js') })),
+    moduleSameOrigin: await runWorker(() => ({ worker: new Worker('./assets/module-worker.mjs', { type: 'module' }) })),
+    blobModule: await runWorker(() => {
+      const url = URL.createObjectURL(new Blob([blobWorkerBody], { type: 'text/javascript' }))
+      return { worker: new Worker(url, { type: 'module', name: 'dsh-pdf' }), cleanup: () => URL.revokeObjectURL(url) }
+    }),
+    blobClassicStrict: await runWorker(() => {
+      const url = URL.createObjectURL(new Blob([strictBlobWorkerBody]))
+      return { worker: new Worker(url, { name: 'dsh-strict' }), cleanup: () => URL.revokeObjectURL(url) }
+    }),
+    blobClassicStrictImmediateRevoke: await runWorker(() => {
+      const url = URL.createObjectURL(new Blob([strictBlobWorkerBody], { type: 'text/javascript' }))
+      const worker = new Worker(url, { name: 'dsh-strict-revoke' })
+      URL.revokeObjectURL(url)
+      return { worker }
+    }),
+    blobClassicSloppyImmediateRevoke: await runWorker(() => {
+      const url = URL.createObjectURL(new Blob([blobWorkerBody], { type: 'text/javascript' }))
+      const worker = new Worker(url, { name: 'dsh-excel' })
+      URL.revokeObjectURL(url)
+      return { worker }
+    }),
+  }
   const rpc = await transport.fetch(new URL('api/session/list', document.baseURI), {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rpcId: 'r1' }) })
   result.rpc = await rpc.json()
@@ -82,6 +153,27 @@ function fakeDsh(): HostAdapter {
         scriptEncodings.push(request.headers.get('accept-encoding'))
         return new Response(APP, { headers: { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=31536000, immutable' } })
       }
+      if (pathname === '/assets/classic-worker.js') {
+        return new Response(
+          "importScripts('./classic-dep.js'); fetch('./worker-data.txt').then(r => r.text()).then(fetched => self.postMessage({ dep: self.CLASSIC_DEP, fetched, pathname: new URL(self.location.href).pathname }));",
+          { headers: { 'content-type': 'text/javascript' } },
+        )
+      }
+      if (pathname === '/assets/classic-dep.js') {
+        return new Response("self.CLASSIC_DEP = 'classic-dep-ok';", { headers: { 'content-type': 'text/javascript' } })
+      }
+      if (pathname === '/assets/module-worker.mjs') {
+        return new Response(
+          "import { MODULE_DEP } from './module-dep.mjs'; const fetched = await (await fetch('./worker-data.txt')).text(); self.postMessage({ dep: MODULE_DEP, fetched, pathname: new URL(self.location.href).pathname, metaPathname: new URL(import.meta.url).pathname });",
+          { headers: { 'content-type': 'text/javascript' } },
+        )
+      }
+      if (pathname === '/assets/module-dep.mjs') {
+        return new Response("export const MODULE_DEP = 'module-dep-ok';", { headers: { 'content-type': 'text/javascript' } })
+      }
+      if (pathname === '/assets/worker-data.txt') {
+        return new Response('worker-data-ok', { headers: { 'content-type': 'text/plain' } })
+      }
       return new Response(null, { status: 404 })
     },
     async api(request) {
@@ -99,8 +191,8 @@ function fakeDsh(): HostAdapter {
   }
 }
 
-/** Takes away, in every frame, the built-ins Safari added after iOS 16. */
-const IOS16 = 'delete Promise.withResolvers; delete AbortSignal.any; delete URL.canParse'
+/** Takes away, in every frame, the built-ins Safari added after iOS 16 and Chromium added in 133. */
+const IOS16 = 'delete Promise.withResolvers; delete AbortSignal.any; delete URL.canParse; delete Uint8Array.prototype.toHex; delete Uint8Array.fromHex; delete Uint8Array.prototype.setFromHex; delete Uint8Array.prototype.toBase64; delete Uint8Array.fromBase64; delete Uint8Array.prototype.setFromBase64'
 
 /** The portal of the relay's domain, outside its path: it embeds the relay page named after `#`. */
 const PORTAL = '/portal/'
@@ -146,10 +238,37 @@ async function check(name: keyof typeof engines, path: string, embedded: boolean
   const store = await HostStore.open(join(await mkdtemp(join(tmpdir(), 'check-web-')), 'state.json'))
   let access = startHost(store, url)
   await until(() => access.status().link.state === 'online' || undefined, 'the Host online')
-  const browser = await engines[name].launch()
+  const launchOptions = name === 'chromium' && process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+    : undefined
+  const browser = await engines[name].launch(launchOptions)
   try {
     const page = await browser.newPage({ acceptDownloads: true })
-    if (ios16) await page.addInitScript(IOS16)
+    if (ios16) {
+      await page.addInitScript(IOS16)
+      if (name === 'chromium') {
+        const cdp = await page.context().newCDPSession(page)
+        let msgId = 1
+        cdp.on('Target.attachedToTarget', async ({ sessionId, targetInfo }) => {
+          try {
+            if (targetInfo.type === 'worker') {
+              await cdp.send('Target.sendMessageToTarget', {
+                sessionId,
+                message: JSON.stringify({ id: msgId++, method: 'Runtime.evaluate', params: { expression: IOS16 } }),
+              })
+            }
+          } catch {
+            // Worker or page may have closed concurrently while attaching.
+          } finally {
+            await cdp.send('Target.sendMessageToTarget', {
+              sessionId,
+              message: JSON.stringify({ id: msgId++, method: 'Runtime.runIfWaitingForDebugger', params: {} }),
+            }).catch(() => {})
+          }
+        })
+        await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: false })
+      }
+    }
     let loader: Frame = page.mainFrame()
     if (embedded) {
       await page.goto(`${new URL(url).origin}${PORTAL}#${encodeURIComponent(access.createInvite())}`)
@@ -171,7 +290,36 @@ async function check(name: keyof typeof engines, path: string, embedded: boolean
     const frame = page.frames().find(candidate => candidate.url().endsWith('/app/'))!
     const result = await frame.evaluate(() => (window as unknown as { exercise(): Promise<Record<string, unknown>> }).exercise())
     assert.equal(result.marked, true, 'the preamble marks the document of a remote device')
-    assert.deepEqual(result.builtins, [false, true])
+    assert.deepEqual(result.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    const workers = result.workers as {
+      classicSameOrigin: { dep: string; fetched: string; pathname: string }
+      moduleSameOrigin: { dep: string; fetched: string; pathname: string; metaPathname: string }
+      blobModule: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+      blobClassicStrict: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+      blobClassicStrictImmediateRevoke: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+      blobClassicSloppyImmediateRevoke: { builtins: unknown[]; strictThisUndefined: boolean; hexIsPolyfill: boolean }
+    }
+    assert.equal(workers.classicSameOrigin.dep, 'classic-dep-ok')
+    assert.equal(workers.classicSameOrigin.fetched, 'worker-data-ok')
+    assert.ok(workers.classicSameOrigin.pathname.endsWith('/assets/classic-worker.js'))
+    assert.equal(workers.moduleSameOrigin.dep, 'module-dep-ok')
+    assert.equal(workers.moduleSameOrigin.fetched, 'worker-data-ok')
+    assert.ok(workers.moduleSameOrigin.pathname.endsWith('/assets/module-worker.mjs'))
+    assert.ok(workers.moduleSameOrigin.metaPathname.endsWith('/assets/module-worker.mjs'))
+    assert.deepEqual(workers.blobModule.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobModule.strictThisUndefined, true)
+    assert.deepEqual(workers.blobClassicStrict.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobClassicStrict.strictThisUndefined, true, 'strict classic Blob worker keeps "use strict" semantics')
+    assert.deepEqual(workers.blobClassicStrictImmediateRevoke.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobClassicStrictImmediateRevoke.strictThisUndefined, true, 'strict classic Blob worker survives immediate revokeObjectURL')
+    assert.deepEqual(workers.blobClassicSloppyImmediateRevoke.builtins, [false, true, '00abff', 'AKv_', '00abff', true])
+    assert.equal(workers.blobClassicSloppyImmediateRevoke.strictThisUndefined, false, 'non-strict classic Blob worker stays non-strict')
+    if (ios16 && name === 'chromium') {
+      assert.equal(workers.blobModule.hexIsPolyfill, true, 'Blob module worker executed injected fallback prelude')
+      assert.equal(workers.blobClassicStrict.hexIsPolyfill, true, 'strict Blob classic worker executed injected fallback prelude')
+      assert.equal(workers.blobClassicStrictImmediateRevoke.hexIsPolyfill, true, 'strict Blob classic worker (immediate revoke) executed injected fallback prelude')
+      assert.equal(workers.blobClassicSloppyImmediateRevoke.hexIsPolyfill, true, 'non-strict Blob classic worker (immediate revoke) executed injected fallback prelude')
+    }
     assert.deepEqual(result.rpc, { type: 'server-response', rpcId: 'r1', result: { ok: true, value: ['s1'] } })
     assert.deepEqual(result.items, [{ endpoint: '$events', n: 1 }, { nested: { n: 2 } }])
     assert.equal(result.rpcPlain, true, 'RPC results are objects of the iframe realm')
@@ -213,7 +361,10 @@ async function check(name: keyof typeof engines, path: string, embedded: boolean
 /** Without DecompressionStream, as before iOS 16.4, the page says the browser is too old and offers no pairing. */
 async function checkTooOld(name: keyof typeof engines): Promise<void> {
   const { url, close } = await serve('/', false)
-  const browser = await engines[name].launch()
+  const launchOptions = name === 'chromium' && process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+    : undefined
+  const browser = await engines[name].launch(launchOptions)
   try {
     const page = await browser.newPage()
     await page.addInitScript('delete window.DecompressionStream')
