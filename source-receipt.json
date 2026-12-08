@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-08T01:51:12.089Z",
-  "fileSetSHA256": "5e48a5e832f7c45b67d54142ba1e50a6633c9335ab88e16bced893d06c6134a1",
+  "createdAt": "2026-12-08T01:54:18.791Z",
+  "fileSetSHA256": "44790ff2f6b331bdc11fd65da1c53314471a6f851dcaac478d0e2d4b9489901d",
   "files": [
     {
       "path": ".gitattributes",
@@ -24565,7 +24565,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "49a8d6ec65487d89de218797d1ed629d1feb130a43a239447b41f998035da1d6"
+      "sha256": "838ca4ecc1bee78f0c79a7ff15f17d82c42be897313057c3f83fd5ae8a1cc834"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -25489,7 +25489,7 @@
     },
     {
       "path": "tests/linux-launcher.test.mjs",
-      "sha256": "8229ca3120038dd23bea5b8399ce850b3e84facb504ccef6ef1b000c02c41511"
+      "sha256": "6fbbe35fe45c233a7448fa84399a5612e4c7ef4b003d4bd95269cd54fe453808"
     },
     {
       "path": "tests/local-desktop-install.test.mjs",

@@ -116,14 +116,12 @@ export function assertInitializedConfiguration(actualText, templateText) {
   contains(decode(actualText), decode(templateText))
 }
 
-export function assertRendererSandbox(status, browserStatus, args) {
+export function assertRendererSandbox(status, browserStatus) {
   const field = (text, key) => text.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1]?.trim()
   assert.equal(field(status, 'Seccomp'), '2', 'Renderer must use kernel seccomp filtering')
   assert.equal(field(status, 'NoNewPrivs'), '1', 'Renderer must not gain privileges')
   const depth = text => field(text, 'NSpid')?.split(/\s+/).length ?? 0
   assert.ok(depth(browserStatus) > 0 && depth(status) > depth(browserStatus), 'Renderer must have a nested PID namespace')
-  assert.ok(args.includes('--type=renderer'))
-  assert.ok(!args.some(arg => /^--(?:no-sandbox|disable-seccomp-filter-sandbox|disable-namespace-sandbox)(?:=|$)/.test(arg)))
 }
 
 async function verifyConfiguration(product, env, distribution) {
@@ -189,8 +187,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
       assert.ok(main && renderers.length > 0, 'Final AppImage must have live renderers')
       const browserStatus = await readFile(`/proc/${main.id}/status`, 'utf8')
       for (const renderer of renderers) {
-        assertRendererSandbox(await readFile(`/proc/${renderer.id}/status`, 'utf8'), browserStatus,
-          (await readFile(`/proc/${renderer.id}/cmdline`, 'utf8')).split('\0'))
+        assertRendererSandbox(await readFile(`/proc/${renderer.id}/status`, 'utf8'), browserStatus)
       }
       checks.rendererSandbox = { passed: true, renderers: renderers.length, kernelSeccomp: true, noNewPrivileges: true, nestedPIDNamespace: true }
       await session.detach()

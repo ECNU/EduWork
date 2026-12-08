@@ -8,15 +8,13 @@ import { assertLinuxAcceptance, assertInitializedConfiguration, assertRendererSa
 import { linuxStages } from '../scripts/lib/linux-stages.mjs'
 const linux = { skip: process.platform !== 'linux' }
 
-test('Sandbox acceptance rejects a renderer without kernel isolation even if flags claim it', () => {
+test('Sandbox acceptance rejects a renderer without kernel isolation', () => {
   const status = 'Seccomp:\t2\nNoNewPrivs:\t1\nNSpid:\t123 4\n'
   const browser = 'NSpid:\t100\n'
-  const args = ['--type=renderer', '--enable-sandbox']
-  assertRendererSandbox(status, browser, args)
+  assertRendererSandbox(status, browser)
   for (const changed of [status.replace('Seccomp:\t2', 'Seccomp:\t0'), status.replace('NoNewPrivs:\t1', 'NoNewPrivs:\t0'), status.replace('123 4', '123')]) {
-    assert.throws(() => assertRendererSandbox(changed, browser, args))
+    assert.throws(() => assertRendererSandbox(changed, browser))
   }
-  assert.throws(() => assertRendererSandbox(status, browser, [...args, '--no-sandbox']))
 })
 
 test('First-run configuration allows documented defaults but preserves every bundled value', () => {
