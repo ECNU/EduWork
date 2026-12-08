@@ -8,7 +8,9 @@ const runtime = process.env.EDUWORK_TEST_RUNTIME
 const endpoint = 'workbench/migrationNotice'
 const status = { available: true, dismissed: false, showOnStartup: true, createdAt: '2026-12-05T00:00:00.000Z',
   sourceVersion: '0.4.15', programDir: '/program', dataDir: '/data', legacyDir: '/legacy', legacyExists: true,
-  workspacesMoved: [], workspacesMissing: [] }
+  workspacesMoved: [], workspacesMissing: [{ id: 'sample', path: '/legacy/workspaces/sample' }],
+  workspacesMovedTotal: 0, workspacesMissingTotal: 4200,
+  workspacesDetailFile: '/data/.eduwork-migration-workspaces.json', workspacesDetailUnavailable: false }
 
 test('the real Typert gateway and result codec round-trip migration notice requests', { skip: !runtime }, async t => {
   const manifest = join(runtime, 'package.json')
@@ -81,5 +83,13 @@ test('the real Typert gateway and result codec round-trip migration notice reque
     assert.equal(result.safeParse(withoutStartup).success, false)
     assert.equal(result.safeParse({ ...value, showOnStartup: String(showOnStartup) }).success, false)
     assert.equal(result.safeParse({ ...value, extra: true }).success, false)
+  }
+  const unreadable = { ...status, workspacesMissing: [], workspacesDetailUnavailable: true }
+  desktop.migrationNotice = () => unreadable
+  assert.deepEqual(await send(read), unreadable)
+  for (const field of ['workspacesMovedTotal', 'workspacesMissingTotal', 'workspacesDetailFile', 'workspacesDetailUnavailable']) {
+    const { [field]: value, ...incomplete } = status
+    assert.equal(result.safeParse(incomplete).success, false)
+    assert.equal(result.safeParse({ ...status, [field]: typeof value === 'string' ? 4200 : String(value) }).success, false)
   }
 })

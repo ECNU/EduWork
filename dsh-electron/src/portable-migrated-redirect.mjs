@@ -13,7 +13,9 @@ export function portableRedirectGate({ root, settings, localAppData, testRoot, p
   try {
     const sourceRoot = realpathSync(root)
     const store = migrationIntentStore({ localAppData, distribution, platform })
-    const receipt = read(join(store.directory, distribution), { distribution, sourceRoot })
+    let receipt
+    try { receipt = read(join(store.directory, distribution), { distribution, sourceRoot, strict: true }) }
+    catch (error) { return { error, receiptUnreadable: true } }
     if (receipt) return { receipt }
     const intent = store.read({ isolateInvalid: true })
     if (sameMigrationPath(intent?.sourceRoot, sourceRoot)) return { store, intent }
@@ -34,7 +36,10 @@ export async function handlePortableRedirect({ gate, canResume, launch, choose, 
         return 'relaunch'
       }
     }
-  } catch (error) { await fail(error, Boolean(gate.receipt)) }
+  } catch (error) {
+    const state = gate.receipt ? 'migrated' : gate.error || gate.receiptUnreadable ? 'unconfirmed' : 'pending'
+    await fail(error, state)
+  }
   return 'exit'
 }
 
@@ -50,8 +55,17 @@ export function portableRedirectDialogs(showMessageBox) {
         defaultId: available ? 0 : actions.length - 1, cancelId: actions.length - 1 })
       return actions[response]
     },
-    fail: (error, migrated) => showMessageBox({ type: 'error', title: '无法打开 EduWork 安装版',
-      message: migrated ? '数据已迁移到安装版，旧客户端不再启动以免产生两份数据。请重新安装 EduWork 安装版后再打开。' : '迁移尚未完成，原便携数据未被修改。',
-      detail: error.message }),
+    fail: (error, state) => {
+      if (state === 'unconfirmed') {
+        return showMessageBox({ type: 'error', title: '无法确认迁移状态',
+          message: '无法确认迁移状态，为避免两份数据，已停止启动旧版。',
+          detail: error.message })
+      }
+      return showMessageBox({ type: 'error', title: '无法打开 EduWork 安装版',
+        message: state === 'migrated'
+          ? '数据已迁移到安装版，旧客户端不再启动以免产生两份数据。请重新安装 EduWork 安装版后再打开。'
+          : '迁移尚未完成，原便携数据未被修改。',
+        detail: error.message })
+    },
   }
 }
