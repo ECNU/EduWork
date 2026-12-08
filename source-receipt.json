@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-08T02:20:36.424Z",
-  "fileSetSHA256": "d5443d65b169b3fe9ae4d4250f94745814c1e43642c54f8fb6566c9286c71e81",
+  "createdAt": "2026-12-08T02:47:58.106Z",
+  "fileSetSHA256": "2c3ff7d9241083ce79f551e2de23a3658424fd265dbf1afb6294ec90a7ddb37a",
   "files": [
     {
       "path": ".gitattributes",
@@ -24785,7 +24785,7 @@
     },
     {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "2fe2a5fe3fb7f87fbdd76326d03ff22837b5f0574064ed0a061f8585184c6bd7"
+      "sha256": "a360f588a52f6ce89381e990449107243822ba80964dad115c99ab5580b9dd65"
     },
     {
       "path": "scripts/lib/local-install.mjs",
@@ -25489,7 +25489,7 @@
     },
     {
       "path": "tests/linux-launcher.test.mjs",
-      "sha256": "b3a0e72e14aecfdb06f6d810c89ac3a9520729c2e05427d13740c86425a5625d"
+      "sha256": "cbe20c6c912a47af3385a3172cea9dab8a00b8a0b9448ca0ca63d7359581b8c9"
     },
     {
       "path": "tests/local-desktop-install.test.mjs",

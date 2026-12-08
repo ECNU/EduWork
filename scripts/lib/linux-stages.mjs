@@ -28,7 +28,9 @@ export function linuxStages({ coreRoot, receiptBase }) {
     }),
     stage({
       name: 'accept', description: 'Final AppImage sandbox, Host and first-run acceptance',
-      requires: ['desktop'], outputs: ['acceptance', 'evidence-public/linux-appimage-acceptance.json'],
+      // Profiles can contain Unix sockets; only reports are checkpoint artifacts.
+      requires: ['desktop'], outputs: ['acceptance/result.json', 'evidence-public/linux-appimage-acceptance.json'],
+      clean: ['acceptance'],
       run: async workspace => {
         const packaged = await readJSON(workspace.resolvePath('desktop/package.json'))
         const output = workspace.resolvePath('acceptance')

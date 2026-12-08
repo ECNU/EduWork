@@ -2,11 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { copyFile, mkdir, mkdtemp, chmod, writeFile, readFile, rm, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { createServer } from 'node:net'
 import { spawnSync } from 'node:child_process'
 import { assertLinuxAcceptance, assertInitializedConfiguration, assertRendererSandbox, linuxRuntimeAlias } from '../scripts/accept-linux-appimage.mjs'
 import { linuxStages } from '../scripts/lib/linux-stages.mjs'
+import { digestPath } from '../scripts/lib/stage-runner.mjs'
 const linux = { skip: process.platform !== 'linux' }
+
+test('Acceptance checkpoints hash reports without reading private runtime sockets', linux, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'ew-checkpoint-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const accept = linuxStages({ coreRoot: '/synthetic', receiptBase: {} }).find(stage => stage.name === 'accept')
+  const socket = join(root, 'acceptance/SingletonSocket')
+  await mkdir(dirname(socket), { recursive: true })
+  const server = createServer()
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(socket, resolve) })
+  t.after(() => new Promise(resolve => server.close(resolve)))
+  for (const name of ['acceptance/result.json', 'evidence-public/linux-appimage-acceptance.json']) {
+    await mkdir(dirname(join(root, name)), { recursive: true })
+    await writeFile(join(root, name), JSON.stringify({ synthetic: true }))
+  }
+  for (const output of accept.outputs) assert.equal((await digestPath(join(root, output))).kind, 'file')
+  assert.ok(accept.clean.includes('acceptance'), 'A rerun must clean its previous private profile')
+})
 
 test('Long build directories use short socket paths while keeping runtime files inside the workspace', linux, async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-linux-test-'))
