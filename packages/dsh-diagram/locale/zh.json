@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Draw.io 白板绘图",
-    "description": "本地离线集成 Draw.io 流程图/架构图画布；在工作台直接双击预览与编辑，并为模型提供自动绘图与修改工具。"
+    "title": "画图（draw.io）",
+    "description": "离线 draw.io 画板；Agent 可以读写、检查和导出 .drawio 图，按幻灯片、Word 文档或论文的尺寸检查版面。"
   }
 }

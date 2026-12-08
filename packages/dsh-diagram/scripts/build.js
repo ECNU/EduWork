@@ -15,7 +15,7 @@ const result = await build({
 await mkdir('lib', { recursive: true })
 await writeFile(
   'lib/client.js',
-  'window.__ModuleLoader__.load({id:"@civilization/dsh-drawio",factory:(require)=>{\n' +
+  'window.__ModuleLoader__.load({id:"@eduwork/dsh-diagram",factory:(require)=>{\n' +
     'var module={exports:{}};var exports=module.exports;\n' +
     result.outputFiles[0].text +
     '\nreturn module.exports;}});\n',

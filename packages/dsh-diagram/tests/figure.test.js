@@ -1,0 +1,216 @@
+// The check and export tools as DSH mounts the plugin, with the real renderer (check.test.js covers the browser).
+import test, { after } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { deflateRawSync } from 'node:zlib'
+import { validateJsonSchemaValue } from '@deepseek-ai/dsh-tools'
+import { apply } from '../src/index.js'
+
+const workspace = await realpath(await mkdtemp(join(tmpdir(), 'diagram-workspace-')))
+const mounts = []
+after(async () => {
+  for (const mounted of mounts) await mounted.dispose()
+  await rm(workspace, { recursive: true, force: true })
+})
+
+const box = (id, label, x, y) => `<mxCell id="${id}" value="${label}" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="${x}" y="${y}" width="100" height="40" as="geometry"/></mxCell>`
+const model = (...cells) => `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>`
+const packed = xml => deflateRawSync(Buffer.from(encodeURIComponent(xml))).toString('base64')
+// Two pages, the second compressed as draw.io saves it by default.
+const twoPages = `<mxfile><diagram id="p1" name="流程">${model(box('a', '提出问题', 0, 0), box('b', '设计实验', 0, 100))}</diagram><diagram id="p2" name="重叠">${packed(model(box('a', 'A', 0, 0), box('b', 'B', 50, 20)))}</diagram></mxfile>`
+await mkdir(join(workspace, 'figures'))
+await writeFile(join(workspace, 'figures/study.drawio'), twoPages)
+
+// As DSH's local file system resolves a path: its deepest existing ancestor by real path, the rest appended.
+async function realTarget(path) {
+  const missing = []
+  for (let at = path; ; at = dirname(at)) {
+    try { return join(await realpath(at), ...missing.reverse()) } catch (error) { if (error.code !== 'ENOENT') throw error; missing.push(basename(at)) }
+  }
+}
+const resolveTarget = async (path, { cwd }) => { const absolute = await realTarget(resolve(cwd, path)); return { path: absolute, displayPath: relative(workspace, absolute) } }
+
+async function mount({ imageModel = false, services = {}, resolved = () => {} } = {}) {
+  const tools = new Map(), hooks = new Map(), disposers = [], saved = []
+  const all = {
+    llm: { resolveModelInfo: async () => ({ inputModalities: imageModel ? ['text', 'image'] : ['text'] }) },
+    attachments: {
+      imageLimits: { mediaTypes: ['image/png', 'image/jpeg'] },
+      saveImage: async image => { saved.push(image); return { attachmentId: `image-${saved.length}`, mediaType: image.mediaType, bytes: image.data.length, width: 320, height: 200 } },
+    },
+    ...services,
+  }
+  const ctx = {
+    tools: { register: tool => tools.set(tool.name, tool) },
+    skills: { register() {} },
+    webServer: { register() {} },
+    fs: {
+      resolve: async (path, options) => { const target = await resolveTarget(path, options); await resolved(path); return target },
+      contains: (parent, child) => { const inside = relative(parent.path, child.path); return !inside.startsWith('..') && !isAbsolute(inside) },
+      processPath: target => target.path,
+      stat: async target => { const info = await stat(target.path).catch(() => undefined); return info && { type: info.isFile() ? 'file' : 'directory', version: String(info.mtimeMs) } },
+      readText: target => readFile(target.path, 'utf8'),
+      writeText: async (target, text) => { await writeFile(target.path, text); return { operation: 'update', version: '2' } },
+    },
+    get: name => all[name],
+    on: (name, handler) => hooks.set(name, handler),
+    emit() {},
+    waterfall: async (_name, ...args) => args.at(-1)(),
+    effect: body => disposers.push(body()),
+  }
+  await apply(ctx)
+  const exec = name => ({
+    name, signal: AbortSignal.timeout(60_000),
+    agent: { session: { header: { cwd: workspace }, requestHeader: () => ({ config: { provider: 'synthetic', model: 'diagram-test' } }) }, options: {} },
+  })
+  const call = async (name, args) => {
+    const tool = tools.get(name)
+    const value = await tool.execute(args, exec(name))
+    assert.deepEqual(validateJsonSchemaValue(tool.output.schema, value, 'value'), [], 'the value matches the declared output')
+    return { value, content: tool.output.render(args, value) }
+  }
+  const decide = (name, overrides = {}) => hooks.get('tools/pre-execute')({ ...exec(name), ...overrides }, async () => ({ kind: 'allow' }))
+  const mounted = { tools, call, decide, saved, dispose: () => Promise.all(disposers.map(dispose => typeof dispose === 'function' && dispose())) }
+  mounts.push(mounted)
+  return mounted
+}
+const plain = await mount()
+
+test('check and export join the tools the editor came with, and the Skill explains each', async () => {
+  assert.deepEqual([...plain.tools.keys()].sort(), ['diagram_check', 'diagram_edit', 'diagram_export', 'diagram_inspect', 'diagram_write'])
+  const skill = await readFile(new URL('../skills/diagram/SKILL.md', import.meta.url), 'utf8')
+  for (const tool of plain.tools.keys()) assert.ok(skill.includes(`\`${tool}\``), `the Skill explains ${tool}`)
+  for (const purpose of ['slide', 'document', 'paper-single', 'paper-double', 'free']) assert.ok(skill.includes(`\`${purpose}\``), `the Skill sizes ${purpose}`)
+})
+
+test('a page is checked for what the figure is for, and problems go back to the model to fix', async () => {
+  const first = await plain.call('diagram_check', { path: 'figures/study.drawio', purpose: 'paper-single' })
+  assert.deepEqual(first.value, { path: 'figures/study.drawio', page: '流程', purpose: 'paper-single', width: 102, height: 142, smallestPt: 9, issues: [] })
+  assert.deepEqual(first.content, [{ type: 'text', text: 'figures/study.drawio（流程）图宽 102 px、高 142 px，按论文单栏（宽 85 mm）排版时最小字号 9 pt。\n检查没有发现问题。' }])
+  for (const page of ['重叠', 'p2', 1]) {
+    const { value, content } = await plain.call('diagram_check', { path: 'figures/study.drawio', purpose: 'free', page })
+    assert.equal(value.page, '重叠')
+    assert.equal(value.smallestPt, undefined)
+    assert.match(content[0].text, /^figures\/study\.drawio（重叠）图宽 152 px、高 62 px。\n检查发现 1 处问题，请用 diagram_edit 改好后再检查：\n- 「A」\(a\).* 重叠$/)
+  }
+  await assert.rejects(plain.call('diagram_check', { path: 'figures/study.drawio', purpose: 'free', page: 2 }), /Page index 2 does not exist/)
+  await assert.rejects(plain.call('diagram_check', { path: 'figures/missing.drawio', purpose: 'free' }), /not found/)
+  await assert.rejects(plain.call('diagram_check', { path: 'figures/study.svg', purpose: 'free' }), /must end with \.drawio/)
+})
+
+test('a crowded page lists its first 30 problems and counts the rest', async () => {
+  await writeFile(join(workspace, 'crowded.drawio'), model(...Array.from({ length: 9 }, (_, i) => box(`n${i}`, `N${i}`, i * 5, 0))))
+  const { value, content } = await plain.call('diagram_check', { path: 'crowded.drawio', purpose: 'free' })
+  assert.equal(value.issues.length, 30)
+  assert.equal(value.unlisted, 6)
+  assert.match(content[0].text, /检查发现 36 处问题，请用 diagram_edit 改好后再检查：\n(- [^\n]+\n){30}- 另有 6 处没列出，改完再检查$/)
+})
+
+test('the diagram tools write a file with each page\'s edges routed around its shapes', async () => {
+  const flow = (...cells) => `<mxfile><diagram id="p1" name="一">${model(...cells)}</diagram><diagram id="p2" name="二">${model(box('x', 'X', 0, 0))}</diagram></mxfile>`
+  const edge = (id, source, target) => `<mxCell id="${id}" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="${source}" target="${target}"><mxGeometry relative="1" as="geometry"/></mxCell>`
+  await plain.call('diagram_write', { path: 'routed.drawio', xml: flow(box('a', 'A', 0, 0), box('m', 'M', 0, 100), box('b', 'B', 0, 200), edge('e', 'a', 'b')) })
+  const routedEdge = async () => (await readFile(join(workspace, 'routed.drawio'), 'utf8')).match(/<mxCell id="e"[^>]*>[\s\S]*?<\/mxCell>/)[0]
+  const written = await routedEdge()
+  assert.match(written, /libavoidRouting=1/)
+  assert.match(written, /<mxPoint /)
+  assert.deepEqual((await plain.call('diagram_check', { path: 'routed.drawio', purpose: 'free' })).value.issues, [])
+  assert.match(await readFile(join(workspace, 'routed.drawio'), 'utf8'), /<diagram id="p2" name="二"><mxGraphModel>/, 'the other page stays')
+  // The box in the way moves aside: the edge is routed anew, straight down.
+  await plain.call('diagram_edit', { path: 'routed.drawio', operations: [{ type: 'update', id: 'm', x: 200 }] })
+  assert.doesNotMatch(await routedEdge(), /<mxPoint /)
+})
+
+test('a model that sees images also gets a preview of the page; others only the text', async () => {
+  const seeing = await mount({ imageModel: true })
+  const { value, content } = await seeing.call('diagram_check', { path: 'figures/study.drawio', purpose: 'document' })
+  assert.deepEqual(value.preview, { attachmentId: 'image-1', mediaType: 'image/png', bytes: seeing.saved[0].data.length, width: 320, height: 200 })
+  assert.equal(seeing.saved[0].data.subarray(1, 4).toString(), 'PNG')
+  assert.deepEqual(content[1], { type: 'image', attachment: value.preview })
+  assert.equal(plain.saved.length, 0)
+})
+
+test('exports land next to the figure unless placed elsewhere, in the format asked', async () => {
+  const png = await plain.call('diagram_export', { path: 'figures/study.drawio', format: 'png' })
+  assert.deepEqual(png.value, { path: 'figures/study.png', bytes: (await readFile(join(workspace, 'figures/study.png'))).length })
+  const bytes = await readFile(join(workspace, 'figures/study.png'))
+  assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
+  assert.ok(bytes.readUInt32BE(16) >= 2 * 100, 'twice the size by default')
+  const svg = await plain.call('diagram_export', { path: 'figures/study.drawio', format: 'svg', output: 'out/overlap.svg', page: '重叠' })
+  assert.equal(svg.value.path, 'out/overlap.svg')
+  assert.match(await readFile(join(workspace, 'out/overlap.svg'), 'utf8'), /^<svg[^>]* content="[^"]*重叠/)
+  const pdf = await plain.call('diagram_export', { path: 'figures/study.drawio', format: 'pdf' })
+  assert.equal((await readFile(join(workspace, pdf.value.path))).subarray(0, 5).toString(), '%PDF-')
+  assert.deepEqual((await readdir(join(workspace, 'figures'))).sort(), ['study.drawio', 'study.pdf', 'study.png'], 'no temporary file is left')
+})
+
+test('exports that cannot land in the workspace are refused before anything is written', async () => {
+  await assert.rejects(plain.call('diagram_export', { path: 'figures/study.drawio', format: 'png', output: '../outside.png' }), /不在工作区里/)
+  await assert.rejects(plain.call('diagram_export', { path: 'figures/study.drawio', format: 'png', output: 'figure.jpg' }), /扩展名要是 \.png/)
+  await assert.rejects(plain.call('diagram_export', { path: 'figures/study.drawio', format: 'png', output: 'big.png', scale: 8 }), /scale 要在 0\.5 到 4 之间/)
+  await assert.rejects(plain.call('diagram_export', { path: 'figures/missing.drawio', format: 'png' }), /not found/)
+  await assert.rejects(readFile(join(workspace, 'big.png')), { code: 'ENOENT' })
+})
+
+test('a directory swapped for a link to outside while the page renders does not take the export there', async () => {
+  const outside = await realpath(await mkdtemp(join(tmpdir(), 'diagram-outside-')))
+  after(() => rm(outside, { recursive: true, force: true }))
+  await mkdir(join(workspace, 'swap'))
+  let swapped = false
+  const swapping = await mount({
+    resolved: async path => {
+      if (path !== 'swap/figure.png' || swapped) return
+      swapped = true
+      await rm(join(workspace, 'swap'), { recursive: true })
+      await symlink(outside, join(workspace, 'swap'))
+    },
+  })
+  await assert.rejects(swapping.call('diagram_export', { path: 'figures/study.drawio', format: 'png', output: 'swap/figure.png' }), /swap\/figure\.png 不在工作区里/)
+  assert.ok(swapped)
+  assert.deepEqual(await readdir(outside), [])
+})
+
+test('exports follow the session permission mode; checking needs none', async () => {
+  const policy = async sandbox => mount({ services: { sandboxPolicy: { resolve: () => sandbox } } })
+  assert.deepEqual(await (await policy({ mode: 'danger-full-access' })).decide('diagram_export'), { kind: 'allow' })
+  assert.deepEqual(await (await policy({ mode: 'workspace-write', workspaceRoot: workspace })).decide('diagram_export'), { kind: 'allow' })
+  assert.equal((await (await policy({ mode: 'workspace-write', workspaceRoot: join(workspace, 'elsewhere') })).decide('diagram_export')).kind, 'deny')
+  const readOnly = await policy({ mode: 'read-only' })
+  const asked = await readOnly.decide('diagram_export')
+  assert.equal(asked.kind, 'ask')
+  assert.equal(asked.displayReason.zh, '允许把这张图导出到当前工作区')
+  for (const tool of ['diagram_check', 'diagram_inspect', 'bash']) assert.deepEqual(await readOnly.decide(tool), { kind: 'allow' })
+  assert.equal((await (await mount({ services: { permissionPresets: { current: () => 'read-only' } } })).decide('diagram_export')).kind, 'ask')
+  assert.deepEqual(await plain.decide('diagram_export'), { kind: 'allow' })
+  assert.equal((await plain.decide('diagram_export', { agent: undefined })).kind, 'deny')
+})
+
+test('Cordis activation and disposal own the tools, the hook and the actual DSH Skill', async () => {
+  const { Context, Service } = await import('@deepseek-ai/cordis')
+  const { default: Skills } = await import('@deepseek-ai/dsh-skill')
+  const plugin = await import('../src/index.js')
+  const root = new Context(), tools = new Map(), fibers = []
+  class Tools extends Service {
+    constructor(ctx) { super(ctx, 'tools') }
+    register(tool) { return this.ctx.effect(() => { tools.set(tool.name, tool); return () => tools.delete(tool.name) }) }
+  }
+  class Fs extends Service { constructor(ctx) { super(ctx, 'fs') } }
+  class WebServer extends Service {
+    constructor(ctx) { super(ctx, 'webServer') }
+    register() { return () => {} }
+  }
+  try {
+    for (const service of [Tools, Fs, WebServer, Skills]) fibers.push(await root.plugin(service))
+    const fiber = await root.plugin(plugin); fibers.push(fiber)
+    assert.equal(tools.size, 5)
+    assert.ok(await root.skills.get('diagram', { cwd: workspace }))
+    const hooked = await root.waterfall('tools/pre-execute', { name: 'diagram_export' }, async () => ({ kind: 'allow' }))
+    assert.equal(hooked.kind, 'deny', 'an export without a session workspace is refused')
+    await fiber.dispose(); fibers.pop()
+    assert.equal(tools.size, 0)
+    assert.equal(await root.skills.get('diagram', { cwd: workspace }), undefined)
+    assert.deepEqual(await root.waterfall('tools/pre-execute', { name: 'diagram_export' }, async () => ({ kind: 'allow' })), { kind: 'allow' })
+  } finally { for (const fiber of fibers.reverse()) await fiber.dispose() }
+})

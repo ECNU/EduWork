@@ -1,0 +1,11 @@
+{
+  "version": "31.4.5",
+  "war": {
+    "url": "https://github.com/jgraph/drawio/releases/download/v31.4.5/draw.war",
+    "sha256": "6ee1ce19242bbabf348c52e41e1fe17057d57236e731acf48d7a3710ca50c375"
+  },
+  "license": {
+    "url": "https://raw.githubusercontent.com/jgraph/drawio/v31.4.5/LICENSE",
+    "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1"
+  }
+}

@@ -21,10 +21,11 @@ export const packages = [
   { id: 'dsh-calendar-subscriptions', name: '@eduwork/dsh-calendar-subscriptions', directory: 'dsh-plugins/calendar-subscriptions', group: 'dsh-calendar-subscriptions' },
   { id: 'dsh-academic-calendar', name: '@eduwork/dsh-academic-calendar', directory: 'packages/dsh-academic-calendar', group: 'dsh-academic-calendar' },
   { id: 'dsh-verymath', name: '@eduwork/dsh-verymath', directory: 'packages/dsh-verymath', group: 'dsh-verymath' },
+  { id: 'dsh-diagram', name: '@eduwork/dsh-diagram', directory: 'packages/dsh-diagram', group: 'dsh-diagram' },
 ]
 export const groups = [...new Set(packages.map(p => p.group))]
 // Also checked on Windows: these plugins handle the host's own paths, which differ there.
-export const windowsGroups = ['dsh-auto-approval']
+export const windowsGroups = ['dsh-auto-approval', 'dsh-diagram']
 export function selectPackage(id) {
   const selected = packages.find(p => p.id === id)
   if (!selected) throw new Error(`Unknown package: ${id}. Choose ${packages.map(p => p.id).join(', ')}`)
@@ -47,6 +48,7 @@ export function changedGroups(files) {
       result.add('dsh-academic-calendar')
       result.add('dsh-decision')
       result.add('dsh-auto-approval')
+      result.add('dsh-diagram')
     }
     for (const entry of packages) if (file.startsWith(entry.directory + '/')) result.add(entry.group)
     if (file.startsWith('dsh-plugins/calendar/')) {

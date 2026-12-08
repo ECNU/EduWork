@@ -4,7 +4,7 @@ import { svgMarkupOf } from '../svg.js'
 import { parseDrawioAddress, relativeToWorkspace } from './address.js'
 
 export const inject = ['slots', 'sidebarRightTabs']
-const TAB_ID = '@civilization/dsh-drawio'
+const TAB_ID = '@eduwork/dsh-diagram'
 const TAB_KIND = 'drawio'
 
 interface SessionScope { sessionId: string; cwd?: string }
@@ -26,15 +26,15 @@ export function apply(ctx: Context): void {
     patterns: ['dsh-resource://file/**/*.drawio', '*.drawio'],
     priority: 'extension',
     title: (address: string) => fileName(parseDrawioAddress(address)?.path ?? 'Draw.io'),
-  }), 'dsh-drawio: official tab definition')
+  }), 'dsh-diagram: official tab definition')
   ctx.effect(() => official.slots.inject('sidebar.right.pane.tab', () => official.slots.register({
     name: 'sidebar.right.pane.tab',
     key: TAB_ID,
-  }, OfficialDrawioTabBody)), 'dsh-drawio: official tab body')
+  }, OfficialDrawioTabBody)), 'dsh-diagram: official tab body')
   ctx.effect(() => official.slots.inject('sidebar.right.pane.tab.title', () => official.slots.register({
     name: 'sidebar.right.pane.tab.title',
     key: TAB_ID,
-  }, OfficialDrawioTabTitle)), 'dsh-drawio: official tab title')
+  }, OfficialDrawioTabTitle)), 'dsh-diagram: official tab title')
 }
 
 function OfficialDrawioTabTitle({ useTabInfo }: any): JSX.Element {
@@ -117,7 +117,7 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
   const isInteracting = useRef(false)
   const { dark, accent: accentColor } = useDshTheme()
   const initialDark = useRef(dark)
-  const src = useMemo(() => `/dsh-drawio/runtime/index.html?embed=1&proto=json&spin=1&offline=1&local=1&ui=min&libraries=1&configure=1&noExitBtn=1&saveAndExit=0&dark=${initialDark.current ? '1' : '0'}`, [])
+  const src = useMemo(() => `/dsh-diagram/runtime/index.html?embed=1&proto=json&spin=1&offline=1&local=1&ui=min&libraries=1&configure=1&noExitBtn=1&saveAndExit=0&dark=${initialDark.current ? '1' : '0'}`, [])
 
   const post = useCallback((message: unknown) => {
     frame.current?.contentWindow?.postMessage(JSON.stringify(message), window.location.origin)
@@ -572,7 +572,7 @@ async function fsSaveImage(scope: SessionScope, path: string, data: string): Pro
 }
 
 async function call<T = { ok: true }>(method: string, scope: SessionScope, extra: Record<string, unknown>, keepalive = false, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`/dsh-drawio/api/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId: scope.sessionId, ...(scope.cwd ? { cwd: scope.cwd } : {}), ...extra }), keepalive, signal })
+  const response = await fetch(`/dsh-diagram/api/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId: scope.sessionId, ...(scope.cwd ? { cwd: scope.cwd } : {}), ...extra }), keepalive, signal })
   const envelope = await response.json().catch(() => null) as { ok?: boolean; value?: T; error?: { message?: string } } | null
   if (!response.ok || envelope?.ok !== true || envelope.value === undefined) throw new Error(envelope?.error?.message ?? `HTTP ${response.status}`)
   return envelope.value

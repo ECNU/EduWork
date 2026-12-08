@@ -3,10 +3,11 @@ import { stat, readFile } from 'node:fs/promises'
 import { extname, join, normalize, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { applyFigure } from './figure.js'
 import { isSvgMarkup, svgMarkupOf } from './svg.js'
 import { editDrawio, inspectDrawio, normalizeDrawio } from './xml.js'
 
-export const name = 'dsh-drawio'
+export const name = 'dsh-diagram'
 export const inject = ['tools', 'fs', 'webServer', 'skills']
 
 const runtimeRoot = fileURLToPath(new URL('../vendor/drawio/', import.meta.url))
@@ -20,22 +21,23 @@ const pathParameter = { type: 'string', required: true, description: 'Path to a 
 
 export async function apply(ctx) {
   try {
-    const skillPath = new URL('../skills/drawio-operation/SKILL.md', import.meta.url)
+    const skillPath = new URL('../skills/diagram/SKILL.md', import.meta.url)
     const skillText = await readFile(skillPath, 'utf8')
     const content = skillText.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
     ctx.effect(() => ctx.skills?.register({
-      name: 'drawio-operation',
-      description: 'Inspect, edit, and create Draw.io diagrams with the local canvas and model tools.',
-      whenToUse: 'Use for creating, reading, or modifying architecture diagrams, flowcharts, or Draw.io XML files.',
+      name: 'diagram',
+      description: 'Inspect, edit, create, check and export Draw.io diagrams with the local canvas and model tools.',
+      whenToUse: 'Use for creating, reading, modifying, checking or exporting architecture diagrams, flowcharts, network topologies or Draw.io XML files.',
       source: 'bundled',
       content,
     }))
   } catch {}
 
-  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-drawio/runtime', handler: serveRuntime }))
-  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-drawio/api', handler: (req, res) => serveCanvasApi(ctx, req, res) }))
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/runtime', handler: serveRuntime }))
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/api', handler: (req, res) => serveCanvasApi(ctx, req, res) }))
+  const figure = applyFigure(ctx, readDiagram)
   register(ctx, defineTool({
-    name: 'drawio_inspect',
+    name: 'diagram_inspect',
     description: 'Read a Draw.io file as structured pages, nodes, edges and geometry. Use this before editing an existing diagram. Set include_xml only when raw XML details are required.',
     parameters: { path: pathParameter, include_xml: { type: 'boolean' } },
     output,
@@ -46,8 +48,8 @@ export async function apply(ctx) {
     },
   }))
   register(ctx, defineTool({
-    name: 'drawio_edit',
-    description: 'Apply a batch of semantic edits to an existing .drawio file. Supported operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. Cell ids must be stable and unique. Inspect the file first when modifying an existing diagram.',
+    name: 'diagram_edit',
+    description: 'Apply a batch of semantic edits to an existing .drawio file. Supported operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. Cell ids must be stable and unique. Inspect the file first when modifying an existing diagram. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move.',
     parameters: {
       path: pathParameter,
       page: { oneOf: [{ type: 'string' }, { type: 'number' }] },
@@ -68,22 +70,22 @@ export async function apply(ctx) {
     output,
     async execute(args, exec) {
       const { text, target } = await readDiagram(ctx, args.path, exec)
-      const xml = editDrawio(text, args.operations, args.page)
-      const policy = await resolvePolicy(ctx, 'drawio_edit', args, exec)
+      const xml = await figure.route(editDrawio(text, args.operations, args.page), exec.signal)
+      const policy = await resolvePolicy(ctx, 'diagram_edit', args, exec)
       const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
       return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, ...inspectDrawio(xml, false) }
     },
   }))
   register(ctx, defineTool({
-    name: 'drawio_write',
-    description: 'Validate and write a complete Draw.io mxfile or mxGraphModel XML document. Prefer drawio_edit for targeted changes. The saved document is normalized to uncompressed XML for reliable AI edits and Git diffs.',
+    name: 'diagram_write',
+    description: 'Validate and write a complete Draw.io mxfile or mxGraphModel XML document. Prefer diagram_edit for targeted changes. The saved document is normalized to uncompressed XML for reliable AI edits and Git diffs. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move.',
     parameters: { path: pathParameter, xml: { type: 'string', required: true } },
     output,
     async execute(args, exec) {
       assertDrawioPath(args.path)
-      const policy = await resolvePolicy(ctx, 'drawio_write', args, exec)
+      const policy = await resolvePolicy(ctx, 'diagram_write', args, exec)
       const target = await ctx.fs.resolve(args.path, resolveOptions(exec, args.path, policy?.workspaceRoot))
-      const xml = normalizeDrawio(args.xml)
+      const xml = await figure.route(normalizeDrawio(args.xml), exec.signal)
       const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
       return { path: target.displayPath, operation: outcome.operation, ...inspectDrawio(xml, false) }
     },
@@ -101,7 +103,7 @@ async function serveCanvasApi(ctx, req, res) {
   if (req.method !== 'POST') return respondJson(res, 405, { ok: false, error: { message: 'Method Not Allowed' } })
   try {
     const pathname = new URL(req.url || '/', 'http://dsh.internal').pathname
-    const method = pathname.slice('/dsh-drawio/api/'.length)
+    const method = pathname.slice('/dsh-diagram/api/'.length)
     if (!['stat', 'read', 'write', 'save-image'].includes(method)) return respondJson(res, 404, { ok: false, error: { message: 'Unknown Draw.io operation.' } })
     const payload = await readJsonBody(req)
 
@@ -231,7 +233,7 @@ function assertDrawioPath(value) {
 async function serveRuntime(req, res) {
   try {
     const url = new URL(req.url || '/', 'http://localhost')
-    const prefix = '/dsh-drawio/runtime'
+    const prefix = '/dsh-diagram/runtime'
     const requested = decodeURIComponent(url.pathname.slice(prefix.length)).replace(/^[/\\]+/, '') || 'index.html'
     const candidate = normalize(join(runtimeRoot, requested))
     const rel = relative(runtimeRoot, candidate)

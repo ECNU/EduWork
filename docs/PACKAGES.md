@@ -24,6 +24,7 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 | `@eduwork/dsh-mail` | [邮件助手](../packages/dsh-mail/README.md) | `packages/dsh-mail` |
 | `@eduwork/dsh-knowledge-studio` | [Studio](../packages/dsh-knowledge-studio/README.md) | `packages/dsh-knowledge-studio` |
 | `@eduwork/dsh-verymath` | [数学科研：论文阅读、术语库、写作与计算](../packages/dsh-verymath/README.md) | `packages/dsh-verymath` |
+| `@eduwork/dsh-diagram` | [画图：可编辑的 draw.io 图](../packages/dsh-diagram/README.md) | `packages/dsh-diagram` |
 | `@eduwork/dsh-artifact-services` | [Office、语音、图像与媒体服务](../packages/dsh-knowledge-studio/packages/artifact-services/README.md) | 与 Studio 共用已有 workspace |
 | `@eduwork/dsh-remote-access` | [远程访问与自托管中继](../packages/dsh-remote-access/README.md) | `packages/dsh-remote-access` |
 
@@ -36,6 +37,8 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 决策插件使用 DSH 原生 bundle、工具和技能，从已发布的 npm 原包预装。决策服务默认关闭；支持显式 API Key、可选 OIDC 和免鉴权服务配置，配置完成后启用。包检查使用锁定的 rc.3 Runtime（`EDUWORK_DECISION_RUNTIME`），测试不请求真实模型。
 
 命令自动审批插件通过决策插件的公开 `./core` 导出请求决策服务，以默认关闭的可选插件预装；启用还需要在权限插件配置中加入对应预设。包检查使用锁定的 DSH `0.2.2-rc.3` Runtime（`EDUWORK_AUTO_APPROVAL_RUNTIME`）跑真实审批流程，测试不请求真实模型。
+
+画图插件在 civilization-os/dsh-drawio 0.4.6（Apache-2.0）的基础上修改，改动记在包内 `NOTICE`。它随包分发 draw.io 网页文件：`npm run build` 按 `drawio.lock.json` 下载 draw.war，核对 SHA-256 后取出画板和渲染所需的文件，叠上 `drawio/` 里的入口页和离线配置，放进 `vendor/drawio`（不进 Git）；npm 包里带着这些文件，运行时不下载。包检查使用锁定的 rc.3 Runtime（`EDUWORK_TEST_RUNTIME`），在真实 Chromium 里渲染（CI 的 Linux 和 Windows 上用已安装的 Chrome 或 Edge），测试不请求真实模型。该插件尚未发布到 npm，也没有加入桌面装配。
 
 桌面装配为 `auto-approval` 预设复用 DSH 的自动审查图标，菜单和当前模式入口保持一致。这是带输入哈希校验的显示适配，不改预设 ID、沙箱、审批规则或默认选择，也不修改发布的 npm 原包。
 
