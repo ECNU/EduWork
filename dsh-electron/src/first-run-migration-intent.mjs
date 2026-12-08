@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { lstatSync, readFileSync, realpathSync, renameSync, unlinkSync } from 'node:fs'
+import { closeSync, fstatSync, lstatSync, openSync, readFileSync, readSync, realpathSync, renameSync, unlinkSync } from 'node:fs'
 import { link, mkdir, readdir, unlink, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 
@@ -12,16 +12,42 @@ const missing = error => { if (error.code !== 'ENOENT') throw error; return null
 export const sameMigrationPath = (left, right) => typeof left === 'string' && typeof right === 'string'
   && isAbsolute(left) && isAbsolute(right) && resolve(left).toLowerCase() === resolve(right).toLowerCase()
 
-export function readPortableMigrationReceipt(targetRoot, { distribution, sourceRoot, intentId }) {
+const MAX_MIGRATION_JSON_BYTES = 16 * 1024 * 1024
+export const migrationWorkspacesFile = '.eduwork-migration-workspaces.json'
+
+export function readMigrationJSON(path, limit = MAX_MIGRATION_JSON_BYTES) {
+  const info = lstatSync(path)
+  if (!info.isFile() || info.size > limit || !sameMigrationPath(path, realpathSync(path))) throw Error('迁移文件不是普通文件或超过大小上限')
+  const fd = openSync(path, 'r')
+  try {
+    const opened = fstatSync(fd)
+    if (!opened.isFile() || opened.dev !== info.dev || opened.ino !== info.ino || opened.size !== info.size) throw Error('迁移文件已变更')
+    const bytes = Buffer.alloc(info.size + 1)
+    let length = 0
+    while (length < bytes.length) {
+      const read = readSync(fd, bytes, length, bytes.length - length, null)
+      if (!read) break
+      length += read
+    }
+    if (length !== info.size) throw Error('迁移文件已变更')
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length)))
+  } catch (error) {
+    throw Error('迁移文件无法读取', { cause: error })
+  } finally { closeSync(fd) }
+}
+
+export function readPortableMigrationReceipt(targetRoot, { distribution, sourceRoot, intentId, strict = false }) {
   const path = join(targetRoot, '.eduwork-migration.json')
   try {
-    const info = lstatSync(path)
-    if (!info.isFile() || info.size > 1 << 20 || !sameMigrationPath(path, realpathSync(path))) return
-    const receipt = JSON.parse(readFileSync(path, 'utf8'))
-    if (receipt?.schemaVersion === 2 && receipt.state === 'imported' && receipt.distribution === distribution
-      && sameMigrationPath(receipt.sourceRoot, sourceRoot ?? receipt.sourceRoot) && (intentId === undefined || receipt.intentId === intentId)) return receipt
+    const receipt = readMigrationJSON(path)
+    if (receipt?.schemaVersion !== 2 || receipt.state !== 'imported' || typeof receipt.distribution !== 'string' || !distributionPattern.test(receipt.distribution)
+      || typeof receipt.sourceRoot !== 'string' || !isAbsolute(receipt.sourceRoot) || receipt.sourceRoot.includes('\0')
+      || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) throw Error('迁移回执结构无效')
+    if (receipt.distribution === distribution && sameMigrationPath(receipt.sourceRoot, sourceRoot ?? receipt.sourceRoot)
+      && (intentId === undefined || receipt.intentId === intentId)) return receipt
   } catch (error) {
-    if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
+    if (error.code === 'ENOENT' && error.syscall === 'lstat') return
+    if (strict) throw Error('安装版目录中的迁移回执无法读取，旧客户端不会直接启动以免产生两份数据，请核对数据目录或打开安装版', { cause: error })
   }
 }
 
@@ -61,6 +87,8 @@ export function migrationIntentStore({ localAppData, testRoot, distribution, pla
       if (!idPattern.test(id ?? '')) throw Error('迁移意图无效')
       const prefix = `${distribution}.migration-${id}-`, name = `${prefix}${process.pid}-${randomUUID()}`
       const claim = join(directory, name)
+      // Publish the claim before checking the intent. The Windows uninstaller
+      // removes the intent name atomically before its final claim scan.
       await writeFile(claim, '', { flag: 'wx', mode: 0o600 })
       const release = () => unlink(claim).catch(error => { missing(error) })
       try {

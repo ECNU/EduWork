@@ -11,6 +11,7 @@ import { parseArgs } from 'node:util'
 import { installedUpdateCacheDirName, installedUpdateFeed, installedUpdateYAML, installerPackageName } from '../dsh-electron/scripts/assemble-windows.mjs'
 import { capture, ensureDir, fullPath, isFile, isMainModule, pathExists, readJSON, run, runNode, writeJSON } from './lib/build-util.mjs'
 import { directoryInstallerStagingName } from './lib/windows-directory-installer.mjs'
+import { windowsMigrationCleanup } from './lib/windows-migration-cleanup.mjs'
 
 const EXECUTABLE = 'EduWork-Electron.exe'
 const BUILDER_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'electron-builder')
@@ -77,7 +78,12 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
   const dataSuffix = `\\EduWork\\${distribution}`
   const cacheSuffix = `\\${cacheDir}`
   const installSuffix = `\\Programs\\EduWork\\${distribution}`
-  const rootSuffixLength = Math.max(dataSuffix.length, cacheSuffix.length)
+  const rootSuffixLength = Math.max(dataSuffix.length, cacheSuffix.length,
+    `${dataSuffix}.portable-migration.json`.length,
+    `${dataSuffix}.portable-migration.revoking-`.length + 10 + '.json'.length,
+    `\\EduWork\\.eduwork-import-${distribution}-`.length + 53 + '\\.eduwork-import-progress.json'.length,
+    `${dataSuffix}.portable-migration.invalid-`.length + 16 + 1 + 36 + '.json'.length,
+    `${dataSuffix}.migration-`.length + 36 + 1 + 10 + 1 + 36)
   return [
     '!ifdef BUILD_UNINSTALLER',
     '!include LogicLib.nsh',
@@ -99,6 +105,7 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
     'Var EduWorkVerifiedInstDir',
     'Var EduWorkDataCleanupStage',
     'Var EduWorkDataCleanupError',
+    'Var EduWorkPinnedCleanupHandle',
     '',
     '!macro customUnInit',
     '  Call un.ParseUninstallFlags',
@@ -448,7 +455,12 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
     '  Push $4',
     '  Push $5',
     '  StrCpy $4 $0',
-    '  !insertmacro EduWorkOpenEntry 0x10001',
+    '  ${if} $EduWorkPinnedCleanupHandle != ""',
+    '    StrCpy $1 $EduWorkPinnedCleanupHandle',
+    '    StrCpy $EduWorkPinnedCleanupHandle ""',
+    '  ${else}',
+    '    !insertmacro EduWorkOpenEntry 0x10001',
+    '  ${endif}',
     '  ${if} $1 == -1',
     '    ${if} $2 != 2',
     '    ${andIf} $2 != 3',
@@ -525,6 +537,7 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
     '!macro customHeader',
     '  !insertmacro EduWorkUninstallArgsFunction',
     '  !insertmacro EduWorkBindInstallFunction',
+    windowsMigrationCleanup(distribution),
     'Function un.DeletePersonalData',
     '  StrCpy $EduWorkDataCleanupStage "verify-install"',
     '  ${if} $EduWorkVerifiedInstDir == ""',
@@ -576,8 +589,12 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
     '  Call un.OpenEduWorkAncestor',
     '  ${if} $1 != -1',
     '    StrCpy $8 $1',
-    `    StrCpy $0 "$6${dataSuffix}"`,
-    '    Call un.DeleteEduWorkTree',
+    '    Call un.RevokeEduWorkMigrationIntent',
+    '    ${if} $9 == 0',
+    `      StrCpy $0 "$6${dataSuffix}"`,
+    '      Call un.DeleteEduWorkTree',
+    '    ${endif}',
+    '    Call un.CleanEduWorkImportStages',
     '    System::Call \'kernel32::CloseHandle(p r8)\'',
     '    System::Call \'kernel32::RemoveDirectoryW(w "$6\\EduWork")i.r3 ?e\'',
     '    Pop $2',
@@ -837,11 +854,18 @@ export function installerInclude(desktop) {
     '    System::Call \'kernel32::SetEnvironmentVariableW(w "PSModulePath", p 0)i\'',
     '    System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", w "$INSTDIR")i.r0\'',
     '    ${if} $0 != 0',
-    '      nsExec::Exec /TIMEOUT=10000 `"$PowerShellPath" -NoProfile -NonInteractive -Command "try { $$root = $$env:EDUWORK_MIGRATION_INSTALL_DIR.TrimEnd([char]92); '
-      + '$$names = if (Test-Path -LiteralPath $$root -ErrorAction Stop) { (Get-ChildItem -LiteralPath $$root -Filter *.exe -File -Recurse -Force -ErrorAction Stop).Name }; '
-      + '$$root += [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)) { '
-      + 'if ($$process.ExecutablePath -and $$process.ExecutablePath.StartsWith($$root, [StringComparison]::OrdinalIgnoreCase)) { exit 0 }; '
-      + 'if (!$$process.ExecutablePath -and $$process.Name -in $$names) { $$result = 2 } }; exit $$result } catch { exit 2 }"`',
+    '      nsExec::Exec /TIMEOUT=10000 `"$PowerShellPath" -NoProfile -NonInteractive -Command "try { '
+      + '$$root = [IO.Path]::GetFullPath($$env:EDUWORK_MIGRATION_INSTALL_DIR).TrimEnd([char]92); '
+      + String.raw`$$ext = if ($$root.StartsWith('\\?\')) { $$root } elseif ($$root.StartsWith('\\')) { '\\?\UNC\' + $$root.Substring(2) } else { '\\?\' + $$root }; `
+      + '$$comparison = [StringComparison]::OrdinalIgnoreCase; $$names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase); '
+      + '$$attr = $$null; try { $$attr = [IO.File]::GetAttributes($$ext) } catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {}; '
+      + 'if ($$null -ne $$attr) { if (-not ($$attr -band [IO.FileAttributes]::Directory)) { exit 2 }; '
+      + 'foreach ($$file in [IO.Directory]::EnumerateFiles($$ext, \'*.exe\', [IO.SearchOption]::AllDirectories)) { '
+      + 'if ($$file.EndsWith(\'.exe\', $$comparison)) { [void]$$names.Add([IO.Path]::GetFileName($$file)) } } }; '
+      + String.raw`function PlainPath($$path) { if ($$path.StartsWith('\\?\UNC\', $$comparison)) { return '\\' + $$path.Substring(8) }; if ($$path.StartsWith('\\?\')) { return $$path.Substring(4) }; $$path }; `
+      + '$$root = (PlainPath $$root) + [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)) { '
+      + 'if ($$process.ExecutablePath) { if ((PlainPath $$process.ExecutablePath).StartsWith($$root, $$comparison)) { exit 0 } } '
+      + 'elseif ($$names.Contains($$process.Name)) { $$result = 2 } }; exit $$result } catch { exit 2 }"`',
     '      Pop $R0',
     '      System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", p 0)i\'',
     '    ${endif}',
