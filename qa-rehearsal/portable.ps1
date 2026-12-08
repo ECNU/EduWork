@@ -13,6 +13,7 @@ $tools = Join-Path $env:GITHUB_WORKSPACE 'qa-rehearsal'
 Copy-Item "$tools/extract.py" "$qa/extract.py"
 & python "$qa/extract.py" $old "$qa/windows-upgrade-full" "$evidence/old-source.json"
 if ($LASTEXITCODE) {throw '0.4.15 original release verification failed'}
+Write-Output 'Original 0.4.15 archive extracted and checked'
 Copy-Item "$tools/seed-profile.mjs" "$qa/seed-profile.mjs"
 Copy-Item "$tools/upgrade-session-fixture.mjs" "$qa/upgrade-session-fixture.mjs"
 & node "$qa/seed-profile.mjs"
@@ -30,7 +31,9 @@ $pending=Join-Path $state 'pending-update.json'
 @{schemaVersion=1;version=$version;channel='development';flavor='offline';zipPath=$staged;sha256=$receipt.asset.sha256;installDir=$src;executableName='EduWork-Electron.exe';restartArgs=@();state='ready';installOnNextStart=$false;targetShell='electron';allowShellMigration=$true;createdAt=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json | Set-Content -Encoding utf8NoBOM $pending
 $env:CHATECNU_UPDATE_HELPER_HEADLESS='1'
 $started = Get-Date
-$run = Start-Process -FilePath "$qa/original-0415-updater.exe" -ArgumentList @('apply-update','--pending',('"' + $pending + '"'),'--pid','0') -WindowStyle Hidden -PassThru -Wait -RedirectStandardError "$evidence/updater.stderr.log" -RedirectStandardOutput "$evidence/updater.stdout.log"
+$run = Start-Process -FilePath "$qa/original-0415-updater.exe" -ArgumentList @('apply-update','--pending',('"' + $pending + '"'),'--pid','0') -WindowStyle Hidden -PassThru -RedirectStandardError "$evidence/updater.stderr.log" -RedirectStandardOutput "$evidence/updater.stdout.log"
+# The updater intentionally leaves the newly launched desktop running. Wait for the updater PID only.
+if (!$run.WaitForExit(900000)) {throw 'Original updater process has not exited after its health check window'}
 if ($run.ExitCode -ne 0 -or (Test-Path $pending)) {throw "0.4.15 updater did not commit ($($run.ExitCode))"}
 $app=Join-Path $src 'EduWork-Electron.exe'
 $rows=@(Get-CimInstance Win32_Process -Filter "Name='EduWork-Electron.exe'" | Where-Object { $_.ExecutablePath -eq $app -and $_.CommandLine -match '--update-health-file' -and $_.CommandLine -notmatch '--type=' })
