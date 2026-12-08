@@ -30,7 +30,7 @@ test('shared-service changes select Studio integration; unrelated packages and d
   assert.deepEqual(changedGroups(['packages/dsh-knowledge-studio/packages/artifact-services/lib/speech.js']), ['dsh-knowledge-studio'])
   assert.deepEqual(changedGroups(['packages/dsh-oidc/src/host/model-provider.ts']), ['dsh-oidc'])
   assert.deepEqual(changedGroups(['packages/dsh-mail/README.md', 'README.md']), [])
-  assert.equal(changedGroups(['scripts/packages/release.mjs']).length, 17)
+  assert.equal(changedGroups(['scripts/packages/release.mjs']).length, 18)
   assert.deepEqual(changedGroups(['packages/dsh-decision/src/core.js']), ['dsh-decision'])
   assert.deepEqual(changedGroups(['packages/dsh-annotation/src/client/selection-actions.js']), ['dsh-annotation', 'dsh-side-chat'])
   assert.equal(needsProductBuild(['packages/dsh-oidc/src/host/model-provider.ts', 'docs/PACKAGES.md']), false)
@@ -39,7 +39,7 @@ test('shared-service changes select Studio integration; unrelated packages and d
   assert.throws(() => selectPackage('../../private'), /Unknown package/)
 })
 test('independent package identities retain registry dependency contracts and product npm locks', async () => {
-  assert.equal(new Set(packages.map(p => p.name)).size, 18)
+  assert.equal(new Set(packages.map(p => p.name)).size, 19)
   for (const selected of packages) {
     const pkg = JSON.parse(await readFile(new URL(`../${selected.directory}/package.json`, import.meta.url)))
     assert.equal(pkg.name, selected.name)
@@ -51,7 +51,7 @@ test('independent package identities retain registry dependency contracts and pr
   const assembly = JSON.parse(await readFile(new URL('../config/assembly.eduwork.json', import.meta.url)))
   for (const selected of packages) {
     const declaration = assembly.externalPackages.find(p => p.name === selected.name)
-    if (['dsh-calendar', 'dsh-calendar-subscriptions', 'dsh-academic-calendar', 'dsh-external-agents', 'dsh-decision', 'dsh-auto-approval', 'dsh-desktop-pet', 'dsh-annotation', 'dsh-side-chat', 'dsh-message-edit', 'dsh-remote-access', 'dsh-verymath'].includes(selected.id)) {
+    if (['dsh-calendar', 'dsh-calendar-subscriptions', 'dsh-academic-calendar', 'dsh-external-agents', 'dsh-decision', 'dsh-auto-approval', 'dsh-desktop-pet', 'dsh-annotation', 'dsh-side-chat', 'dsh-message-edit', 'dsh-remote-access', 'dsh-verymath', 'dsh-diagram'].includes(selected.id)) {
       // DSH 0.2 packages; never add them to the legacy 0.1.x product.
       assert.equal(declaration, undefined)
       continue
@@ -193,6 +193,34 @@ test('decision publication requires both the native bundle and packaged skill', 
   }
   const noBundle = { ...files, 'package/package.json': JSON.stringify({ ...manifest, dsh: {} }) }
   assert.throws(() => inspectArchive(tarball(noBundle), selected, '0.1.0'), /Missing decision plugin bundle/)
+})
+
+test('diagram publication requires the native bundle, the renderer and the vendored draw.io', () => {
+  const selected = selectPackage('dsh-diagram')
+  const manifest = {
+    name: selected.name, version: '0.1.0', repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory },
+    exports: { '.': './src/index.js', './locale/*.json': './locale/*.json' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
+  }
+  const lock = { version: '31.4.5', war: { sha256: 'a'.repeat(64) } }
+  const vendor = { 'index.html': '<html>', 'js/app.min.js': 'this.baseUrl+"/users/"+id+"/projects"', 'js/libavoid-js/libavoid.min.js': 'avoid', 'js/libavoid-js/LICENSE': 'LGPL', LICENSE: 'Apache' }
+  const sha256 = text => createHash('sha256').update(text).digest('hex')
+  const files = Object.fromEntries(['src/index.js', 'src/figure.js', 'src/renderer.js', 'src/host/host.html', 'src/host/host.js', 'src/host/check.js', 'src/host/route.js', 'lib/client.js', 'skills/diagram/SKILL.md', 'cordis.patch.yml', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README_EN.md', 'LICENSE', 'locale/en.json'].map(file => ['package/' + file, 'fixture']))
+  for (const [path, text] of Object.entries(vendor)) files[`package/vendor/drawio/${path}`] = text
+  files['package/drawio.lock.json'] = JSON.stringify(lock)
+  files['package/vendor/drawio/.vendored.json'] = JSON.stringify({ recipe: { lock }, files: Object.fromEntries(Object.entries(vendor).map(([path, text]) => [path, sha256(text)])) })
+  files['package/package.json'] = JSON.stringify(manifest)
+  assert.doesNotThrow(() => inspectArchive(tarball(files), selected, '0.1.0'), 'upstream code is checked by its inventory, not as our source')
+  for (const name of ['src/host/route.js', 'vendor/drawio/js/libavoid-js/LICENSE', 'vendor/drawio/LICENSE']) {
+    const incomplete = { ...files }; delete incomplete['package/' + name]
+    assert.throws(() => inspectArchive(tarball(incomplete), selected, '0.1.0'), /Missing diagram plugin file/)
+  }
+  const noLocale = { ...files }; delete noLocale['package/locale/en.json']
+  assert.throws(() => inspectArchive(tarball(noLocale), selected, '0.1.0'), /Missing packed export \.\/locale\/\*\.json/)
+  assert.throws(() => inspectArchive(tarball({ ...files, 'package/vendor/drawio/index.html': '<html>changed' }), selected, '0.1.0'), /Vendored draw.io file changed/)
+  assert.throws(() => inspectArchive(tarball({ ...files, 'package/vendor/drawio/extra.js': 'x' }), selected, '0.1.0'), /Unlisted vendored file/)
+  assert.throws(() => inspectArchive(tarball({ ...files, 'package/drawio.lock.json': JSON.stringify({ ...lock, version: '32.0.0' }) }), selected, '0.1.0'), /differs from drawio.lock.json/)
+  const noBundle = { ...files, 'package/package.json': JSON.stringify({ ...manifest, dsh: {} }) }
+  assert.throws(() => inspectArchive(tarball(noBundle), selected, '0.1.0'), /Missing diagram plugin bundle/)
 })
 
 test('auto-approval publication requires the native bundle and every review module', () => {

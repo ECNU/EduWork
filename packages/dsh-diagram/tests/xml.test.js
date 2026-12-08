@@ -37,6 +37,17 @@ test('updates a node with stylePatch and removes connected edges on delete', () 
   assert.equal(inspectDrawio(removed).pages[0].edges.length, 0)
 })
 
+test('update moves an edge to other shapes, which must exist', () => {
+  const initial = editDrawio(EMPTY_DRAWIO, [
+    { type: 'add_node', id: 'a', label: 'A' }, { type: 'add_node', id: 'b', label: 'B' }, { type: 'add_node', id: 'c', label: 'C' },
+    { type: 'add_edge', id: 'edge', source: 'a', target: 'b' },
+  ])
+  const moved = editDrawio(initial, [{ type: 'update', id: 'edge', target: 'c' }])
+  assert.deepEqual(inspectDrawio(moved).pages[0].edges.map(({ source, target }) => [source, target]), [['a', 'c']])
+  assert.throws(() => editDrawio(initial, [{ type: 'update', id: 'edge', source: 'gone' }]), /Cell gone does not exist/)
+  assert.throws(() => editDrawio(initial, [{ type: 'update', id: 'a', target: 'c' }]), /update\.target applies to an edge/)
+})
+
 test('manages multiple pages: add_page, rename_page, and delete_page', () => {
   const docWithPages = editDrawio(EMPTY_DRAWIO, [
     { type: 'add_page', id: 'page-deploy', name: '部署架构' },

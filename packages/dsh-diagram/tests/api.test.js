@@ -43,6 +43,7 @@ async function createMockContext() {
     },
     effect(fn) { fn() },
     emit() {},
+    on() {},
   }
   await apply(ctx)
   return { handlers, writtenFiles }
@@ -80,11 +81,11 @@ function mockResponse() {
 
 test('save-image endpoint decodes an SVG export and writes it as text', async () => {
   const { handlers, writtenFiles } = await createMockContext()
-  const apiHandler = handlers.get('/dsh-drawio/api')
+  const apiHandler = handlers.get('/dsh-diagram/api')
   assert.ok(apiHandler, 'API handler should be registered')
 
   const markup = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>'
-  const req = mockRequest('POST', '/dsh-drawio/api/save-image', {
+  const req = mockRequest('POST', '/dsh-diagram/api/save-image', {
     cwd: 'D:/workspace',
     path: 'sub/architecture.svg',
     data: `data:image/svg+xml;base64,${Buffer.from(markup).toString('base64')}`,
@@ -102,10 +103,10 @@ test('save-image endpoint decodes an SVG export and writes it as text', async ()
 
 test('save-image accepts percent-encoded SVG markup without a data URL', async () => {
   const { handlers, writtenFiles } = await createMockContext()
-  const apiHandler = handlers.get('/dsh-drawio/api')
+  const apiHandler = handlers.get('/dsh-diagram/api')
 
   const markup = '<svg xmlns="http://www.w3.org/2000/svg"/>'
-  const req = mockRequest('POST', '/dsh-drawio/api/save-image', {
+  const req = mockRequest('POST', '/dsh-diagram/api/save-image', {
     cwd: 'D:/workspace',
     path: 'architecture.svg',
     data: `data:image/svg+xml,${encodeURIComponent(markup)}`,
@@ -119,10 +120,10 @@ test('save-image accepts percent-encoded SVG markup without a data URL', async (
 
 test('save-image refuses raster payloads, other extensions and workspace escapes', async () => {
   const { handlers, writtenFiles } = await createMockContext()
-  const apiHandler = handlers.get('/dsh-drawio/api')
+  const apiHandler = handlers.get('/dsh-diagram/api')
 
   // A PNG export has no faithful landing place: the filesystem service writes text.
-  const reqPng = mockRequest('POST', '/dsh-drawio/api/save-image', {
+  const reqPng = mockRequest('POST', '/dsh-diagram/api/save-image', {
     cwd: 'D:/workspace',
     path: 'sub/architecture.png',
     data: `data:image/png;base64,${Buffer.from('fake-png-binary-data').toString('base64')}`,
@@ -133,7 +134,7 @@ test('save-image refuses raster payloads, other extensions and workspace escapes
   assert.match(resPng.body.error.message, /Only an SVG export can be saved to the workspace/)
 
   // 非 SVG 后缀拒绝
-  const reqBadExt = mockRequest('POST', '/dsh-drawio/api/save-image', {
+  const reqBadExt = mockRequest('POST', '/dsh-diagram/api/save-image', {
     cwd: 'D:/workspace',
     path: 'sub/architecture.exe',
     data: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
@@ -144,7 +145,7 @@ test('save-image refuses raster payloads, other extensions and workspace escapes
   assert.match(resBadExt.body.error.message, /path must end with \.svg/)
 
   // 路径穿越越出 workspace
-  const reqEscape = mockRequest('POST', '/dsh-drawio/api/save-image', {
+  const reqEscape = mockRequest('POST', '/dsh-diagram/api/save-image', {
     cwd: 'D:/workspace',
     path: 'C:/Windows/system32/evil.svg',
     data: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
@@ -159,10 +160,10 @@ test('save-image refuses raster payloads, other extensions and workspace escapes
 
 test('stat and read endpoints return file version and prevent concurrency conflicts', async () => {
   const { handlers } = await createMockContext()
-  const apiHandler = handlers.get('/dsh-drawio/api')
+  const apiHandler = handlers.get('/dsh-diagram/api')
 
   // 1. stat 端点
-  const reqStat = mockRequest('POST', '/dsh-drawio/api/stat', {
+  const reqStat = mockRequest('POST', '/dsh-diagram/api/stat', {
     cwd: 'D:/workspace',
     path: 'sample.drawio',
   })
@@ -173,7 +174,7 @@ test('stat and read endpoints return file version and prevent concurrency confli
   assert.equal(resStat.body.value.size, 100)
 
   // 2. read 端点
-  const reqRead = mockRequest('POST', '/dsh-drawio/api/read', {
+  const reqRead = mockRequest('POST', '/dsh-diagram/api/read', {
     cwd: 'D:/workspace',
     path: 'sample.drawio',
   })
@@ -185,7 +186,7 @@ test('stat and read endpoints return file version and prevent concurrency confli
 
   // 3. write 端点带有匹配的 version
   const validXml = '<mxfile host="DSH" compressed="false"><diagram id="page-1" name="Page-1"><mxGraphModel dx="1200" dy="800" grid="1"><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>'
-  const reqWriteOk = mockRequest('POST', '/dsh-drawio/api/write', {
+  const reqWriteOk = mockRequest('POST', '/dsh-diagram/api/write', {
     cwd: 'D:/workspace',
     path: 'sample.drawio',
     content: validXml,
@@ -197,7 +198,7 @@ test('stat and read endpoints return file version and prevent concurrency confli
   assert.equal(resWriteOk.body.value.version, '2')
 
   // 4. write 端点带有过期的 version -> 返回 409
-  const reqWriteConflict = mockRequest('POST', '/dsh-drawio/api/write', {
+  const reqWriteConflict = mockRequest('POST', '/dsh-diagram/api/write', {
     cwd: 'D:/workspace',
     path: 'sample.drawio',
     content: validXml,

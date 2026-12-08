@@ -1,0 +1,28 @@
+# Diagrams (draw.io)
+
+[中文](README.md)
+
+EduWork's diagram plugin: open and edit `.drawio` files offline in the right sidebar, while the Agent reads, writes, checks and exports the same figure. Modified from [civilization-os/dsh-drawio](https://github.com/civilization-os/dsh-drawio) 0.4.6.
+
+## Features
+
+- **Offline canvas**: any `.drawio` file opened from the file workbench opens in the draw.io canvas, with no connection to diagrams.net. Changes the Agent makes load into the canvas within seconds; a conflicting save does not overwrite the other side's changes.
+- **Agent tools**:
+  - `diagram_inspect`: reads a figure as pages, nodes, edges and coordinates;
+  - `diagram_edit`: adds, changes and removes nodes, edges and pages by id, in batches;
+  - `diagram_write`: writes a complete draw.io XML document;
+  - before these two tools write, orthogonal edges without bends of their own are routed around the other shapes; shapes never move;
+  - `diagram_check`: checks one page as draw.io draws it: overlapping shapes, text that leaves its shape or covers something else, lines through shapes or text, lines lying on each other, shapes leaving their container, and whether the fonts are large enough for the figure's purpose; a model that takes images also gets a preview;
+  - `diagram_export`: exports one page into the workspace as PNG (2× by default), SVG or PDF.
+- **Sizes by purpose**: 16:9 slides, Word body text (160 mm text width), single-column (85 mm) and double-column (180 mm) papers. `diagram_check` scales the figure to the target width and checks its smallest font; the Skill gives each purpose's canvas size and font size.
+- **Exports for Word and PowerPoint**: use PNG. draw.io's SVG keeps its text as HTML, which Word and similar applications cannot show; use PDF for LaTeX. PNG and SVG exports embed the source, so draw.io can open them for further editing.
+
+Checks, exports and routing run the bundled draw.io in a background browser: the Chromium named by the `DSH_MEDIA_BROWSER` environment variable, else an installed Chrome or Edge.
+
+## Installation
+
+The package is not yet published to npm or part of the EduWork desktop assembly. Building and checking from source is described in the [public package guide](../../docs/PACKAGES_EN.md).
+
+## Origin and license
+
+Apache-2.0. Modified from civilization-os/dsh-drawio 0.4.6; the changes are listed in [NOTICE](NOTICE). The bundled draw.io 31.4.5 is extracted by hash from the official draw.war at build time; its edge router, libavoid-js, is LGPL-2.1. Licenses are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

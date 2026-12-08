@@ -110,6 +110,27 @@ export function normalizeDrawio(source) {
   return serializer.serializeToString(document)
 }
 
+export const pageCount = source => pageNodes(parseDrawio(source || EMPTY_DRAWIO)).length
+
+/** One page of a file, as an uncompressed mxfile of its own, and how many edges it has. */
+export function pageDrawio(source, pageSelector) {
+  const document = parseDrawio(source || EMPTY_DRAWIO)
+  const page = selectPage(pageNodes(document), pageSelector), model = modelForPage(page)
+  for (const other of pageNodes(document)) if (other !== page) document.documentElement.removeChild(other)
+  replacePageModel(document, page, model)
+  document.documentElement.setAttribute('compressed', 'false')
+  const edges = cellsIn(model).filter(cell => cell.getAttribute('edge') === '1').length
+  return { name: page.getAttribute('name') || page.getAttribute('id') || '', edges, xml: serializer.serializeToString(document) }
+}
+
+/** The file with one page's model replaced by that of a page on its own (pageDrawio). */
+export function withPage(source, pageSelector, pageXml) {
+  const document = parseDrawio(source || EMPTY_DRAWIO)
+  replacePageModel(document, selectPage(pageNodes(document), pageSelector), modelForPage(pageNodes(parseDrawio(pageXml))[0]))
+  document.documentElement.setAttribute('compressed', 'false')
+  return serializer.serializeToString(document)
+}
+
 export function stripHtml(input) {
   if (!input || typeof input !== 'string') return ''
   return input
@@ -203,6 +224,11 @@ function applyOperation(document, root, operation) {
       cell.setAttribute('style', patchStyle(current, operation.stylePatch))
     }
     if (operation.parent !== undefined) cell.setAttribute('parent', stringValue(operation.parent))
+    for (const end of ['source', 'target']) {
+      if (operation[end] === undefined) continue
+      if (cell.getAttribute('edge') !== '1') throw new Error(`update.${end} applies to an edge; ${operation.id} is not one.`)
+      cell.setAttribute(end, assertCell(root, required(operation[end], `update.${end}`)).getAttribute('id'))
+    }
     const geometryKeys = ['x', 'y', 'width', 'height']
     if (geometryKeys.some(key => operation[key] !== undefined)) {
       let geometry = Array.from(cell.childNodes).find(node => node.nodeType === 1 && node.nodeName === 'mxGeometry')
