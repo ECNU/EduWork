@@ -1,0 +1,72 @@
+name: Rehearse portable upgrade on a disposable Windows runner
+on:
+  push:
+    branches: [chore/portable-qa-receipt-20261208]
+    paths: ['qa-rehearsal/**', '.github/workflows/qa-portable-path-20261208.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  path:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify reviewed application code and await pinned input builds
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $expected='4b02304330afddfb24de9e694a7da45c16973756'
+          git diff --quiet $expected HEAD -- dsh-electron dsh-desktop dsh-host scripts source-receipt.json
+          if ($LASTEXITCODE) {throw 'Unexpected product change'}
+          foreach ($id in @('47976332418','47976332417')) {
+            do {
+              $run = gh run view $id -R ECNU/EduWork --json status,conclusion,headSha | ConvertFrom-Json
+              if ($LASTEXITCODE -ne 0 -or $run.headSha -ne $expected) {throw 'Missing build or unexpected source'}
+              if ($run.status -eq 'completed' -and $run.conclusion -ne 'success') {throw "Input build $id ended $($run.conclusion)"}
+              if ($run.status -ne 'completed') {Start-Sleep 60}
+            } while ($run.status -ne 'completed')
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Prepare locked semver dependency for harness
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/electron-builder
+      - name: Download portable bridge
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-development
+          run-id: 47976332418
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/transition-qa/bridge
+      - name: Download next-version NSIS installer
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installer-candidate
+          run-id: 47976332417
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/transition-qa/installer
+      - name: Use the original 0.4.15 updater and observe the bridge first launch
+        shell: pwsh
+        run: ./qa-rehearsal/portable.ps1
+      - name: Run bridge selection and hand off to its shipped Go helper
+        run: node qa-rehearsal/installed.mjs handoff
+      - name: Observe real installed startup, preserved data and redirect receipt
+        shell: pwsh
+        run: |
+          node qa-rehearsal/installed.mjs verify
+          if ($LASTEXITCODE) {throw 'Migration verification failed'}
+          $expected=Join-Path $env:LOCALAPPDATA 'Programs/EduWork/eduwork/EduWork-Electron.exe'
+          $rows=@(Get-CimInstance Win32_Process -Filter "Name='EduWork-Electron.exe'" | Where-Object {$_.ExecutablePath -eq $expected -and $_.CommandLine -notmatch '--type='})
+          if ($rows.Count -ne 1) {throw 'Installed desktop main process not observed'}
+          "Installed desktop main process $($rows[0].ProcessId)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portable-transition-rehearsal-evidence
+          path: ${{ runner.temp }}/transition-qa/evidence/
+          if-no-files-found: ignore
+          retention-days: 7
