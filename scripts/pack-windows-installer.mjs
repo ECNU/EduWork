@@ -859,9 +859,14 @@ export function installerInclude(desktop) {
       + String.raw`$$ext = if ($$root.StartsWith('\\?\')) { $$root } elseif ($$root.StartsWith('\\')) { '\\?\UNC\' + $$root.Substring(2) } else { '\\?\' + $$root }; `
       + '$$comparison = [StringComparison]::OrdinalIgnoreCase; $$names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase); '
       + '$$attr = $$null; try { $$attr = [IO.File]::GetAttributes($$ext) } catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {}; '
-      + 'if ($$null -ne $$attr) { if (-not ($$attr -band [IO.FileAttributes]::Directory)) { exit 2 }; '
-      + 'foreach ($$file in [IO.Directory]::EnumerateFiles($$ext, \'*.exe\', [IO.SearchOption]::AllDirectories)) { '
-      + 'if ($$file.EndsWith(\'.exe\', $$comparison)) { [void]$$names.Add([IO.Path]::GetFileName($$file)) } } }; '
+      // Directory (0x10) must be set and ReparsePoint (0x400) must be clear.
+      + 'if ($$null -ne $$attr) { if (($$attr -band 0x410) -ne 0x10) { exit 2 }; '
+      + '$$pending = [Collections.Generic.Stack[IO.DirectoryInfo]]::new(); $$pending.Push([IO.DirectoryInfo]::new($$ext)); '
+      + 'while ($$pending.Count) { $$directory = $$pending.Pop(); foreach ($$child in $$directory.EnumerateDirectories()) { '
+      + 'if ($$child.Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 2 }; $$pending.Push($$child) }; '
+      + 'foreach ($$file in $$directory.EnumerateFiles(\'*.exe\')) { '
+      + 'if ($$file.Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 2 }; '
+      + 'if ($$file.Name.EndsWith(\'.exe\', $$comparison)) { [void]$$names.Add($$file.Name) } } } }; '
       + String.raw`function PlainPath($$path) { if ($$path.StartsWith('\\?\UNC\', $$comparison)) { return '\\' + $$path.Substring(8) }; if ($$path.StartsWith('\\?\')) { return $$path.Substring(4) }; $$path }; `
       + '$$root = (PlainPath $$root) + [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)) { '
       + 'if ($$process.ExecutablePath) { if ((PlainPath $$process.ExecutablePath).StartsWith($$root, $$comparison)) { exit 0 } } '
