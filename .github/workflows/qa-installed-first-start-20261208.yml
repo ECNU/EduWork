@@ -1,0 +1,83 @@
+name: Isolate installed first start from NSIS file copying
+on:
+  push:
+    branches: [chore/portable-qa-receipt-20261208]
+    paths: [.github/workflows/qa-installed-first-start-20261208.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  isolated-import:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify application source identity
+        shell: pwsh
+        run: |
+          git diff --exit-code 4b02304330afddfb24de9e694a7da45c16973756 HEAD -- dsh-electron dsh-desktop dsh-host scripts source-receipt.json
+          if ($LASTEXITCODE) {throw 'Unexpected product source changes'}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/electron-builder
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-development
+          run-id: 47976332418
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/transition-qa/bridge
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer-candidate
+          run-id: 47976332417
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/transition-qa/installer
+      - name: Upgrade old portable with its original updater
+        shell: pwsh
+        run: ./qa-rehearsal/portable.ps1
+      - name: Pre-stage actual next-version program with 7-Zip on fresh runner
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted Windows required'}
+          $qa=Join-Path $env:RUNNER_TEMP 'transition-qa'
+          $dest=Join-Path $env:LOCALAPPDATA 'Programs/EduWork/eduwork'
+          if ((Test-Path $dest) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'EduWork/eduwork'))) {throw 'Clean user and program directories required'}
+          $meta=Get-Content "$qa/installer/installer-candidate-receipt.json" -Raw | ConvertFrom-Json
+          $exe=@(Get-ChildItem "$qa/installer" -Filter $meta.artifact.file -File -Recurse)
+          if ($meta.version -ne '0.4.17-dev.20261208.1' -or $meta.coreCommit -ne '4b02304330afddfb24de9e694a7da45c16973756' -or $exe.Count -ne 1 -or (Get-FileHash $exe[0].FullName).Hash -ne $meta.artifact.sha256) {throw 'Installer identity mismatch'}
+          $packed=Join-Path $qa 'nsis-inspection'
+          & 7z x $exe[0].FullName "-o$packed" -y '-ir!*.7z' | Select-Object -Last 8
+          if ($LASTEXITCODE) {throw 'Could not unpack installer container'}
+          $payload=@(Get-ChildItem $packed -File -Recurse | Where-Object {$_.Name -match '^app[-.].*\.7z$'})
+          if ($payload.Count -ne 1) { Get-ChildItem $packed -Recurse -File | Select-Object Name; throw 'Expected one native application payload' }
+          & 7z x $payload[0].FullName "-o$dest" -y | Select-Object -Last 8
+          if ($LASTEXITCODE) {throw 'Could not extract application payload'}
+          $desktop=Get-Content "$dest/resources/app/eduwork.desktop.json" -Raw | ConvertFrom-Json
+          if ($desktop.dataLayout -ne 'installed' -or $desktop.productVersion -ne $meta.version) {throw 'Unexpected installed identity'}
+      - name: Hand off to shipped helper with the installed program already present
+        run: node qa-rehearsal/installed.mjs handoff
+      - name: Verify real installed first start and user-data continuity
+        shell: pwsh
+        run: |
+          node qa-rehearsal/installed.mjs verify
+          if ($LASTEXITCODE) {
+            ./qa-rehearsal/inspect-install.ps1 | Set-Content (Join-Path $env:RUNNER_TEMP 'transition-qa/evidence/native-failure.json')
+            throw 'Installed first start did not pass'
+          }
+          $exe=Join-Path $env:LOCALAPPDATA 'Programs/EduWork/eduwork/EduWork-Electron.exe'
+          $seen=$false
+          for ($i=0;$i -lt 30 -and !$seen;$i++) {
+            $seen=@(Get-CimInstance Win32_Process -Filter "Name='EduWork-Electron.exe'" | Where-Object {$_.ExecutablePath -eq $exe -and $_.CommandLine -notmatch '--type='}).Count -eq 1
+            if (!$seen){Start-Sleep 1}
+          }
+          if (!$seen){throw 'Did not observe real installed desktop'}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-first-start-evidence
+          path: ${{ runner.temp }}/transition-qa/evidence/
+          retention-days: 7
+          if-no-files-found: ignore
