@@ -30,6 +30,7 @@ type Config struct {
 	Provider            string
 	GitHubRepository    string
 	Distribution        string
+	ProductName         string
 	CacheDir            string
 	ManifestBaseURL     string
 	Channel             string
@@ -73,24 +74,54 @@ func (delta DeltaArtifact) artifact(full Artifact) Artifact {
 		FileName: delta.FileName, Bytes: delta.Bytes, SHA256: strings.ToLower(delta.SHA256), URL: delta.URL, SHA256URL: delta.SHA256URL}
 }
 
+type PortableMigrationTarget struct {
+	Version  string `json:"version,omitempty"`
+	Channel  string `json:"channel,omitempty"`
+	Provider string `json:"provider,omitempty"`
+	FileName string `json:"fileName"`
+	Bytes    int64  `json:"bytes"`
+	SHA256   string `json:"sha256"`
+	URL      string `json:"url,omitempty"`
+}
+
 type Manifest struct {
-	Distribution  string     `json:"distribution,omitempty"`
-	SchemaVersion int        `json:"schemaVersion"`
-	Channel       string     `json:"channel"`
-	Version       string     `json:"version"`
-	Target        string     `json:"target"`
-	PublishedAt   string     `json:"publishedAt"`
-	Artifacts     []Artifact `json:"artifacts"`
+	Distribution      string                   `json:"distribution,omitempty"`
+	SchemaVersion     int                      `json:"schemaVersion"`
+	Channel           string                   `json:"channel"`
+	Version           string                   `json:"version"`
+	Target            string                   `json:"target"`
+	PublishedAt       string                   `json:"publishedAt"`
+	Artifacts         []Artifact               `json:"artifacts"`
+	PortableMigration *PortableMigrationTarget `json:"portableMigration,omitempty"`
+}
+
+func (manifest *Manifest) UnmarshalJSON(data []byte) error {
+	type fields Manifest
+	wire := struct {
+		*fields
+		Migration json.RawMessage `json:"portableMigration"`
+	}{fields: (*fields)(manifest)}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	// Optional authorization must never make the ordinary ZIP unusable.
+	manifest.PortableMigration = nil
+	var target *PortableMigrationTarget
+	if json.Unmarshal(wire.Migration, &target) == nil {
+		manifest.PortableMigration = target
+	}
+	return nil
 }
 
 type Status struct {
-	State          string   `json:"state"`
-	CurrentVersion string   `json:"currentVersion"`
-	LatestVersion  string   `json:"latestVersion,omitempty"`
-	Channel        string   `json:"channel"`
-	CheckedAt      string   `json:"checkedAt"`
-	PublishedAt    string   `json:"publishedAt,omitempty"`
-	Artifact       Artifact `json:"artifact"`
+	State             string                   `json:"state"`
+	CurrentVersion    string                   `json:"currentVersion"`
+	LatestVersion     string                   `json:"latestVersion,omitempty"`
+	Channel           string                   `json:"channel"`
+	CheckedAt         string                   `json:"checkedAt"`
+	PublishedAt       string                   `json:"publishedAt,omitempty"`
+	Artifact          Artifact                 `json:"artifact"`
+	PortableMigration *PortableMigrationTarget `json:"portableMigration,omitempty"`
 }
 
 func Check(ctx context.Context, config Config) (Status, error) {
@@ -116,7 +147,23 @@ func Check(ctx context.Context, config Config) (Status, error) {
 	if client == nil {
 		client = &http.Client{Timeout: 15 * time.Second}
 	}
-	response, err := client.Do(request)
+	// Keep the client's redirect behavior for ZIP updates. Migration authority
+	// belongs to the exact channel manifest and cannot survive a detour.
+	exactManifest := true
+	manifestClient := *client
+	manifestClient.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		exactManifest = exactManifest && next.URL.String() == manifestURL
+		if client.CheckRedirect != nil {
+			err := client.CheckRedirect(next, via)
+			exactManifest = exactManifest && next.URL.String() == manifestURL
+			return err
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	response, err := manifestClient.Do(request)
 	if err != nil {
 		return Status{}, fmt.Errorf("read release manifest: %w", err)
 	}
@@ -158,11 +205,56 @@ func Check(ctx context.Context, config Config) (Status, error) {
 	if comparison > 0 {
 		state = "available"
 	}
-	return Status{
+	status := Status{
 		State: state, CurrentVersion: config.CurrentVersion, LatestVersion: manifest.Version,
 		Channel: config.Channel, CheckedAt: time.Now().UTC().Format(time.RFC3339),
 		PublishedAt: manifest.PublishedAt, Artifact: artifact,
-	}, nil
+	}
+	if exactManifest {
+		status.PortableMigration = staticPortableMigration(config, base, manifest)
+	}
+	return status, nil
+}
+
+func (manifest Manifest) migrationTarget(product, provider string) *PortableMigrationTarget {
+	target := manifest.PortableMigration
+	if target == nil || product == "" || strings.ContainsAny(product, `/\:`) ||
+		target.FileName != product+"-Setup-"+manifest.Version+"-x64.exe" ||
+		target.Bytes < 1 || target.Bytes > 1<<31 || (provider == "github" && target.Bytes == 1<<31) ||
+		!sha256Pattern.MatchString(target.SHA256) {
+		return nil
+	}
+	verified := *target
+	verified.Version, verified.Channel, verified.Provider = manifest.Version, manifest.Channel, provider
+	verified.SHA256 = strings.ToLower(target.SHA256)
+	return &verified
+}
+
+func staticPortableMigration(config Config, base *url.URL, manifest Manifest) *PortableMigrationTarget {
+	if (config.Target != "windows-amd64" && config.Target != "windows-x64") ||
+		config.Distribution == "" || config.Distribution != manifest.Distribution || base.ForceQuery {
+		return nil
+	}
+	product := config.ProductName
+	if product == "" {
+		product, _ = githubPackageName(config.Distribution)
+	}
+	target := manifest.migrationTarget(product, "static")
+	if target == nil {
+		return nil
+	}
+	expected := strings.TrimRight(base.String(), "/") + "/" + url.PathEscape(manifest.Channel) + "/" + url.PathEscape(target.FileName)
+	if target.URL != "" {
+		candidate, err := url.Parse(target.URL)
+		expectedPath := strings.TrimRight(base.Path, "/") + "/" + manifest.Channel + "/" + target.FileName
+		if err != nil || candidate.Scheme != "https" || !strings.EqualFold(candidate.Host, base.Host) ||
+			candidate.User != nil || candidate.ForceQuery || candidate.RawQuery != "" || strings.Contains(target.URL, "#") ||
+			candidate.Path != expectedPath || strings.Contains(strings.ToLower(candidate.EscapedPath()), "%2f") {
+			return nil
+		}
+	}
+	target.URL = expected
+	return target
 }
 
 // CheckBest evaluates every eligible channel and returns the newest version

@@ -1,0 +1,273 @@
+// Acceptance runs the final image, never the unpacked build candidate.
+// Private profiles/logs stay in the workspace; only the summary is publishable.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { openSync, closeSync } from 'node:fs'
+import { mkdir, readFile, readdir, writeFile, access } from 'node:fs/promises'
+import { basename, join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { createServer } from 'node:net'
+import { randomBytes } from 'node:crypto'
+import { release } from 'node:os'
+import { parseArgs } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { isMainModule, readJSON, sha256File, writeJSON } from './lib/build-util.mjs'
+import { parse } from '../dsh-host/vendor/jsonc-parser/parser.js'
+
+const script = fileURLToPath(import.meta.url)
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+const running = new Set()
+
+export function assertLinuxAcceptance(report, asset, sourceIdentity) {
+  assert.equal(report.validationProfile, 'linux-appimage-startup-v1')
+  assert.equal(report.passed, true, 'Linux startup acceptance must pass before publication staging')
+  assert.equal(report.asset.name, basename(asset.output))
+  assert.equal(report.asset.sha256, asset.sha256, 'Acceptance must identify the packaged AppImage')
+  assert.deepEqual(report.sourceIdentity, sourceIdentity, 'Acceptance must identify the current source')
+  for (const name of ['startupAndHost', 'firstConfiguration', 'rendererSandbox', 'restrictedUserNamespaces']) {
+    assert.equal(report.checks[name]?.passed, true, `Missing Linux acceptance check: ${name}`)
+  }
+}
+
+function launch(command, args, { env = process.env, log, input = '', cleanupGraceMs = 0 } = {}) {
+  const fd = openSync(log, 'w', 0o600)
+  const child = spawn(command, args, { env, detached: true, stdio: ['pipe', fd, fd] })
+  closeSync(fd)
+  running.add(child)
+  child.cleanupGraceMs = cleanupGraceMs
+  child.stdin.on('error', () => {})
+  child.stdin.end(input)
+  child.finished = new Promise((resolve, reject) => {
+    child.once('error', reject)
+    child.once('exit', (code, signal) => resolve({ code, signal }))
+  })
+  child.finished.catch(() => {})
+  return child
+}
+
+async function stop(child) {
+  if (!child?.pid) return
+  try { process.kill(-child.pid, 'SIGTERM') } catch (error) { if (error.code !== 'ESRCH') throw error }
+  await Promise.race([child.finished.catch(() => {}), sleep(2000)])
+  // xvfb-run can exit before its session helper finishes cleaning detached apps.
+  if (child.cleanupGraceMs) {
+    try { process.kill(-child.pid, 0); await sleep(child.cleanupGraceMs) } catch (error) { if (error.code !== 'ESRCH') throw error }
+  }
+  // A launcher can exit before its helpers. Kill the remaining process group.
+  try { process.kill(-child.pid, 'SIGKILL') } catch (error) { if (error.code !== 'ESRCH') throw error }
+  running.delete(child)
+}
+
+async function finish(child, timeoutMs) {
+  let timer
+  try {
+    return await Promise.race([child.finished, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Linux acceptance process timed out')), timeoutMs)
+    })])
+  } finally { clearTimeout(timer) }
+}
+
+async function checked(command, args, options, timeoutMs = 120000) {
+  const child = launch(command, args, options)
+  try {
+    const exit = await finish(child, timeoutMs)
+    assert.equal(exit.code, 0, `${basename(command)} failed (${exit.code ?? exit.signal}); see private acceptance logs`)
+    return exit
+  } finally { await stop(child) }
+}
+
+async function freePort() {
+  const server = createServer()
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+  const port = server.address().port
+  await new Promise(resolve => server.close(resolve))
+  return port
+}
+
+async function isolatedEnvironment(root) {
+  const env = { ...process.env }
+  // Do not inherit user profiles, Node injectors, or an AppImage escape hatch.
+  for (const key of Object.keys(env)) {
+    if (/^(?:EDUWORK_|DSH_|ELECTRON_|APPIMAGE|APPDIR|NODE_OPTIONS$|NODE_PATH$)/.test(key)) delete env[key]
+  }
+  for (const [key, subdir] of Object.entries({ XDG_CONFIG_HOME: 'config', XDG_DATA_HOME: 'data', XDG_CACHE_HOME: 'cache', XDG_RUNTIME_DIR: 'run', TMPDIR: 'tmp' })) {
+    env[key] = join(root, subdir)
+    await mkdir(env[key], { recursive: true, mode: 0o700 })
+  }
+  return env
+}
+
+export function assertInitializedConfiguration(actualText, templateText) {
+  const decode = text => {
+    const errors = []
+    const value = parse(text, errors, { allowTrailingComma: true })
+    assert.deepEqual(errors, [], 'Initialized configuration must be valid JSONC')
+    assert.equal(value?.schemaVersion, 1)
+    return value
+  }
+  // First boot materializes additional defaults and updates help comments.
+  // Every bundled value (including empty arrays) must survive unchanged.
+  const contains = (actual, expected) => {
+    if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
+      assert.ok(actual && typeof actual === 'object' && !Array.isArray(actual))
+      for (const [key, value] of Object.entries(expected)) contains(actual[key], value)
+    } else assert.deepEqual(actual, expected)
+  }
+  contains(decode(actualText), decode(templateText))
+}
+
+export function assertRendererSandbox(status, browserStatus, args) {
+  const field = (text, key) => text.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))?.[1]?.trim()
+  assert.equal(field(status, 'Seccomp'), '2', 'Renderer must use kernel seccomp filtering')
+  assert.equal(field(status, 'NoNewPrivs'), '1', 'Renderer must not gain privileges')
+  const depth = text => field(text, 'NSpid')?.split(/\s+/).length ?? 0
+  assert.ok(depth(browserStatus) > 0 && depth(status) > depth(browserStatus), 'Renderer must have a nested PID namespace')
+  assert.ok(args.includes('--type=renderer'))
+  assert.ok(!args.some(arg => /^--(?:no-sandbox|disable-seccomp-filter-sandbox|disable-namespace-sandbox)(?:=|$)/.test(arg)))
+}
+
+async function verifyConfiguration(product, env, distribution) {
+  const root = join(env.XDG_CONFIG_HOME, `${distribution}-electron`, 'config')
+  const template = join(product, 'resources/desktop')
+  assertInitializedConfiguration(await readFile(join(root, 'eduwork.jsonc'), 'utf8'), await readFile(join(template, 'eduwork.jsonc'), 'utf8'))
+  const examples = await readdir(join(template, 'examples'), { recursive: true, withFileTypes: true })
+  let count = 0
+  for (const entry of examples) {
+    if (!entry.isFile()) continue
+    const source = join(entry.parentPath, entry.name)
+    const relative = source.slice(join(template, 'examples').length + 1)
+    assert.equal(await sha256File(join(root, 'examples', relative)), await sha256File(source))
+    count++
+  }
+  assert.ok(count > 0, 'Bundled configuration examples must be initialized')
+  return { passed: true, bundledConfigurationValuesPreserved: true, exampleHashesMatch: true, examples: count, isolatedUserDirectory: true }
+}
+
+async function sessionAcceptance({ appimage, product, output, coreRoot }) {
+  const checks = {}
+  const report = { passed: false, checks }
+  try {
+    const identity = await readJSON(join(product, 'assembly.json'))
+    const env = await isolatedEnvironment(join(output, 'normal'))
+    const keyring = launch('gnome-keyring-daemon', ['--foreground', '--unlock', '--components=secrets', `--control-directory=${join(env.XDG_RUNTIME_DIR, 'keyring')}`],
+      { env, log: join(output, 'keyring.log'), input: randomBytes(24).toString('hex') + '\n' })
+    // Wait for the actual Secret Service, not a successful daemon spawn.
+    await checked('gdbus', ['wait', '--session', '--timeout', '15', 'org.freedesktop.secrets'], { env, log: join(output, 'secret-service.log') }, 20000)
+    assert.equal(keyring.exitCode, null, 'Temporary keyring exited')
+    const port = await freePort()
+    const app = launch(appimage, ['--ozone-platform=x11', '--disable-gpu', `--remote-debugging-port=${port}`], { env, log: join(output, 'desktop.log') })
+    const cdp = `http://127.0.0.1:${port}`
+    let ready = false
+    for (const deadline = Date.now() + 60000; Date.now() < deadline;) {
+      if (app.exitCode !== null || app.signalCode) throw new Error('AppImage exited before renderer startup')
+      const pages = await fetch(cdp + '/json/list', { signal: AbortSignal.timeout(1000) }).then(r => r.json()).catch(() => [])
+      if (pages.some(page => page.url.startsWith('dsh-app://app/'))) { ready = true; break }
+      await sleep(250)
+    }
+    assert.ok(ready, 'Final AppImage debugger did not become ready')
+    // CDP is available while the boot screen is still preparing the Host.
+    const { chromium } = createRequire(join(product, 'd/package.json'))('playwright-core')
+    const readyBrowser = await chromium.connectOverCDP(cdp)
+    try {
+      const page = readyBrowser.contexts().flatMap(c => c.pages()).find(p => p.url().startsWith('dsh-app://app/'))
+      await page.getByRole('button', { name: /^(新建会话|New session)$/i }).first().waitFor({ timeout: 90000 })
+    } finally { await readyBrowser.close() }
+    await checked(process.execPath, [join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'), '--product', product, '--cdp', cdp,
+      '--evidence', join(output, 'desktop-smoke'), '--launch-only'], { env, log: join(output, 'desktop-smoke.log') }, 90000)
+    const smoke = await readJSON(join(output, 'desktop-smoke/result.json'))
+    assert.equal(smoke.passed, true)
+    assert.ok(smoke.checks.some(c => c.name === 'settings-over-official-pipe' && c.passed))
+    checks.startupAndHost = { passed: true, launchMode: 'AppImage-FUSE', checks: smoke.checks.map(c => c.name) }
+    checks.firstConfiguration = await verifyConfiguration(product, env, identity.distribution)
+
+    const browser = await chromium.connectOverCDP(cdp)
+    try {
+      const session = await browser.newBrowserCDPSession()
+      const { processInfo } = await session.send('SystemInfo.getProcessInfo')
+      const main = processInfo.find(p => p.type === 'browser')
+      const renderers = processInfo.filter(p => p.type === 'renderer')
+      assert.ok(main && renderers.length > 0, 'Final AppImage must have live renderers')
+      const browserStatus = await readFile(`/proc/${main.id}/status`, 'utf8')
+      for (const renderer of renderers) {
+        assertRendererSandbox(await readFile(`/proc/${renderer.id}/status`, 'utf8'), browserStatus,
+          (await readFile(`/proc/${renderer.id}/cmdline`, 'utf8')).split('\0'))
+      }
+      checks.rendererSandbox = { passed: true, renderers: renderers.length, kernelSeccomp: true, noNewPrivileges: true, nestedPIDNamespace: true }
+      await session.detach()
+    } finally { await browser.close() }
+    await stop(app)
+
+    // Bind a synthetic sysctl only inside the test namespace. --disable-userns
+    // also denies real nested user namespaces: this is not just a mocked flag.
+    const restricted = join(output, 'restricted')
+    const restrictedEnv = await isolatedEnvironment(restricted)
+    const flag = join(restricted, 'apparmor_restrict_unprivileged_userns')
+    await writeFile(flag, '1\n')
+    const namespaceArgs = ['--unshare-user', '--disable-userns', '--assert-userns-disabled', '--die-with-parent',
+      '--ro-bind', '/', '/', '--bind', restricted, restricted, '--proc', '/proc', '--dev', '/dev',
+      '--tmpfs', '/proc/sys/kernel', '--ro-bind', flag, '/proc/sys/kernel/apparmor_restrict_unprivileged_userns', '--']
+    const probe = launch('bwrap', [...namespaceArgs, 'sh', '-c',
+      'test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 || exit 2; if unshare --user true; then exit 3; fi; echo userns-denied'],
+    { env: restrictedEnv, log: join(output, 'restricted-probe.log') })
+    try { assert.equal((await finish(probe, 15000)).code, 0) } finally { await stop(probe) }
+    assert.match(await readFile(join(output, 'restricted-probe.log'), 'utf8'), /userns-denied/)
+    const denied = launch('bwrap', [...namespaceArgs, appimage, '--appimage-extract-and-run', '--ozone-platform=x11', '--disable-gpu'],
+      { env: restrictedEnv, log: join(output, 'restricted-desktop.log') })
+    let deniedExit
+    try { deniedExit = await finish(denied, 45000) } finally { await stop(denied) }
+    assert.notEqual(deniedExit.code, 0, 'Restricted AppImage must not start without its sandbox')
+    assert.notEqual(deniedExit.code, null, 'The launcher must report an ordinary failing exit status')
+    const log = await readFile(join(output, 'restricted-desktop.log'), 'utf8')
+    assert.match(log, /EduWork launch failed; the Electron sandbox was not disabled/)
+    assert.match(log, /AppArmor restrict_unprivileged_userns=1/)
+    assert.match(log, /[Ss]andbox|[Nn]amespace/)
+    await assert.rejects(access(join(restrictedEnv.XDG_CONFIG_HOME, `${identity.distribution}-electron`, 'config/eduwork.jsonc')),
+      { code: 'ENOENT' }, 'Sandbox rejection must precede Host/config initialization')
+    checks.restrictedUserNamespaces = { passed: true, sysctl: 1, kernelDenial: 'bubblewrap-disable-userns', launchMode: 'AppImage-extract-and-run', exitCode: deniedExit.code, compatibilityMessage: true, configurationNotCreated: true }
+    report.passed = true
+  } catch (error) {
+    report.error = error.message
+    throw error
+  } finally {
+    await Promise.all([...running].map(stop))
+    await writeJSON(join(output, 'session-result.json'), report)
+  }
+}
+
+export async function acceptLinuxAppImage({ appimage, product, output, coreRoot, sourceIdentity }) {
+  appimage = resolve(appimage); product = resolve(product); output = resolve(output); coreRoot = resolve(coreRoot)
+  await mkdir(output, { recursive: false })
+  const result = { schemaVersion: 1, validationProfile: 'linux-appimage-startup-v1', passed: false,
+    asset: { name: basename(appimage), sha256: await sha256File(appimage) }, sourceIdentity, checks: {} }
+  try {
+    const os = await readFile('/etc/os-release', 'utf8')
+    result.environment = { distribution: os.match(/^ID=(.*)$/m)?.[1]?.replaceAll('"', ''),
+      version: os.match(/^VERSION_ID=(.*)$/m)?.[1]?.replaceAll('"', ''), kernel: release(),
+      display: 'Xvfb-X11', gpu: 'disabled',
+      apparmorRestrictUnprivilegedUserns: await readFile('/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'utf8').then(v => v.trim()).catch(error => { if (error.code === 'ENOENT') return 'unavailable'; throw error }) }
+    await checked('xvfb-run', ['-a', '-s', '-screen 0 1440x1000x24 -nolisten tcp', 'dbus-run-session', '--', process.execPath, script,
+      '--session', '--appimage', appimage, '--product', product, '--output', output, '--core-root', coreRoot],
+    { log: join(output, 'environment.log'), cleanupGraceMs: 5000 }, 360000)
+    Object.assign(result, await readJSON(join(output, 'session-result.json')))
+    assert.equal(result.passed, true)
+    assert.equal(await sha256File(appimage), result.asset.sha256, 'AppImage changed during acceptance')
+    return result
+  } catch (error) {
+    result.passed = false
+    const partial = await readJSON(join(output, 'session-result.json')).catch(() => null)
+    result.checks = partial?.checks ?? {}
+    result.error = 'Linux AppImage acceptance failed; inspect the private workspace acceptance logs.'
+    throw error
+  } finally { await writeJSON(join(output, 'result.json'), result) }
+}
+
+if (isMainModule(import.meta.url)) {
+  const { values } = parseArgs({ options: { session: { type: 'boolean' }, ...Object.fromEntries(['appimage', 'product', 'output', 'core-root'].map(key => [key, { type: 'string' }])) } })
+  if (!values.appimage || !values.product || !values.output || !values['core-root']) throw new Error('Use --appimage --product --output --core-root')
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
+    Promise.allSettled([...running].map(stop)).finally(() => process.exit(1))
+  })
+  const options = { appimage: values.appimage, product: values.product, output: values.output, coreRoot: values['core-root'] }
+  if (values.session) await sessionAcceptance(options)
+  else await acceptLinuxAppImage(options)
+}

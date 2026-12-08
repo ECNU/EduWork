@@ -86,14 +86,7 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
 
   await rename(join(output, 'electron'), join(output, 'eduwork.bin'))
   await chmod(join(output, 'eduwork.bin'), 0o755)
-  const launcher = `#!/bin/sh
-here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-restrict=0
-if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then restrict=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns); fi
-if [ "$restrict" = 1 ]; then exec "$here/eduwork.bin" --no-sandbox --password-store=gnome-libsecret "$@"; fi
-exec "$here/eduwork.bin" --password-store=gnome-libsecret "$@"
-`
-  await writeText(join(output, 'eduwork'), launcher)
+  await copyFileTo(join(scriptRoot, 'linux-launcher.sh'), join(output, 'eduwork'))
   await chmod(join(output, 'eduwork'), 0o755)
   let defaultConfig = join(product, 'resources/desktop/eduwork.jsonc')
   if (!await isFile(defaultConfig)) defaultConfig = ''
@@ -108,6 +101,8 @@ exec "$here/eduwork.bin" --password-store=gnome-libsecret "$@"
     `${name} — Linux x64 Electron candidate ${version}`, '',
     'Run ./eduwork from this directory. AppImage packages keep application files read-only and store user data under ~/.config/eduwork-electron.',
     'Software updates are disabled for this Linux prototype.',
+    'Electron sandboxing stays enabled. User namespaces and a working Secret Service are required.',
+    'If sandbox startup is denied, ask your administrator for an application-specific AppArmor userns policy. Do not disable the sandbox or global host protections.',
   ].join('\n'))
   return output
 }

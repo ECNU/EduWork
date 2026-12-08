@@ -4,9 +4,10 @@ import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
 import { createEmbeddedViews } from './embedded-views.mjs'
 import { applyDesktopBrand } from './desktop-brand.mjs'
-import { readFileSync, mkdirSync, writeFileSync, renameSync, existsSync } from 'node:fs'
-import { readFile, writeFile, access, mkdir, stat } from 'node:fs/promises'
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, rmdirSync, writeFileSync, renameSync, existsSync } from 'node:fs'
+import { readFile, writeFile, access, mkdir, stat, unlink, rmdir } from 'node:fs/promises'
 import { join, isAbsolute, dirname, basename } from 'node:path'
+import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -19,7 +20,16 @@ import { loadUserConfig } from './user-config.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
-import { importPortableData, inspectPortableSource } from './portable-import.mjs'
+import { importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
+import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller } from './portable-installer-feed.mjs'
+import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
+import { writePortableSourceHint } from './portable-source-hint.mjs'
+import { migrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
+import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
+import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
+import { withMigrationProgress } from './first-run-progress.mjs'
+import { portableMigrationEnabled, portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from './portable-migrated-redirect.mjs'
+import { refreshPortableShortcuts } from './portable-import-shortcuts.mjs'
 import { portableSourceSuggestion } from './portable-source-hint.mjs'
 import { initializeUserConfig } from './initialize-user-config.mjs'
 import { readMigrationLaunch, importLegacyData, writeMigrationHealth } from './legacy-migration.mjs'
@@ -73,6 +83,7 @@ export const productUpdateObserver = createProductUpdateObserver({
 })
 let publisher
 let taskNotifications, notificationAdapter
+let packagedProductName
 const taskbar = createTaskbarIndicator({
   platform: process.platform, nativeImage, getDock: () => app.dock,
   warn: error => desktopHostLog(`[taskbar] ${error.message}\n`),
@@ -89,7 +100,7 @@ let installTasksBeforeConfirmation = false
 const desktopExit = new DesktopExit({
   confirm: () => confirmQuit(),
   close: () => stopDesktopForExit(),
-  relaunch: () => relaunchDesktop(process.argv.slice(1), updateCompleted),
+  relaunch: () => relaunchDesktop(migrationNoticeRelaunchArgs(process.argv.slice(1)), updateCompleted),
   quit: () => app.quit(), failed: error => desktopHostLog(`[desktop:quit] ${error.message}\n`),
 })
 export function setDesktopQuitGuard(guard, onUpdateStopFailure) { confirmQuit = guard; reportUpdateStopFailure = onUpdateStopFailure }
@@ -112,11 +123,11 @@ export function cancelDesktopStartup() {
   contentUpdates?.close()
 }
 async function stopDesktopForExit(options) {
-  await directoryPicker.close()
+  if (!options?.keepContentOpen) await directoryPicker.close()
   await stopDesktopServices(options)
 }
-export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false } = {}) {
-  const stoppingContent = contentUpdates?.close()
+export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false, keepContentOpen = false } = {}) {
+  const stoppingContent = keepContentOpen ? undefined : contentUpdates?.close()
   if (beforeInstall) {
     await stoppingContent
     if (requireGraceful) await lifecycle.prepareUpdateStop(activeBeforeConfirmation)
@@ -161,9 +172,13 @@ const activationWindows = () => [
   ...BrowserWindow.getAllWindows().filter(window => window !== mainWindow && !desktopPet?.owns(window)),
 ]
 export const showDesktop = () => showDesktopWindows(activationWindows())
+let pendingInstalledMigration, earlyPortableRedirect, firstRunInProgress = false
+const readPortableRedirect = () => portableRedirectGate({ root: paths.root, settings,
+  localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })
 export function configureEduworkPaths() {
   const appRoot = app.getAppPath()
   settings = JSON.parse(readFileSync(join(appRoot, 'eduwork.desktop.json'), 'utf8'))
+  packagedProductName = settings.productName
   if (settings.schemaVersion !== 1 || settings.shell !== 'electron' || !/^[a-z0-9.-]+$/u.test(settings.appId)) throw new Error('Invalid EduWork desktop identity')
   paths = desktopPaths({ appRoot, settings, appData: ['darwin', 'linux'].includes(process.platform) ? app.getPath('appData') : process.env.LOCALAPPDATA,
     testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, configOverride: process.env.EDUWORK_CONFIG_FILE })
@@ -175,19 +190,42 @@ export function configureEduworkPaths() {
   attachAppActivation({ app, windows: activationWindows })
   // Own the process tree from the beginning of startup, including when the
   // user quits while configuration is still being prepared.
-  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin' && !firstRunInProgress) app.quit() })
   app.on('before-quit', event => {
     if (desktopExit.complete) return
     event.preventDefault()
     void desktopExit.request()
   })
-  // Only an unsettled installed first-run defers activation, keeping the target
-  // untouched until the user decides. Once the choice is settled the browser
-  // profile must bind to the target before Chromium initializes os_crypt, so the
-  // imported credentials decrypt with the source key; every other layout always
-  // activates immediately.
-  if (!firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) activateEduworkPaths()
+  pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
+    localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
+  earlyPortableRedirect = readPortableRedirect()
+  if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
+    return activateBootstrapPaths()
+  }
+  activateEduworkPaths()
 }
+
+function activateBootstrapPaths() {
+  const temp = app.getPath('temp')
+  // Electron scopes its singleton to userData. Claim a shared startup lock
+  // before using a new Chromium profile for this process.
+  const key = createHash('sha256').update(paths.userData.toLowerCase()).digest('hex').slice(0, 24)
+  const lockPath = join(temp, `eduwork-bootstrap-lock-${key}`)
+  app.setPath('userData', lockPath)
+  const locked = app.requestSingleInstanceLock()
+  const profile = mkdtempSync(join(temp, 'eduwork-bootstrap-'))
+  app.once('quit', () => {
+    try { rmSync(profile, { recursive: true, force: true }) } catch { /* Chromium may still hold files open. */ }
+    if (locked) {
+      try { rmdirSync(lockPath) } catch { /* Electron may still hold the lock. */ }
+    }
+  })
+  app.setPath('userData', profile)
+  app.setAppLogsPath(join(profile, 'logs'))
+  return locked
+}
+const installedMigrationNotice = () => migrationNotice({ dataLayout: settings.dataLayout, distribution: settings.distribution,
+  programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
   if (pathsActivated) return
@@ -200,19 +238,79 @@ export function activateEduworkPaths() {
   process.env.DSH_HOME = paths.home
   process.env.DSH_DESKTOP_DIAGNOSTIC_FILE = join(paths.logs, 'startup-error.log')
 }
+function portableMigrationHelper(options) {
+  return launchPortableMigrationHelper({ distribution: settings.distribution,
+    helper: join(paths.root, 'resources/update/EduWork-Updater.exe'), ...options })
+}
+
+export async function resolvePortableRedirect() {
+  const gate = readPortableRedirect()
+  if (!gate) return earlyPortableRedirect ? 'relaunch' : 'normal'
+  if (!earlyPortableRedirect && gate.intent) {
+    desktopHostLog('[portable migration] Exiting duplicate portable startup during migration\n')
+    return 'exit'
+  }
+  return handlePortableRedirect({ gate,
+    launch: portableMigrationHelper,
+    canResume: intentId => portableMigrationHelper({ mode: 'probe', intentId }).then(() => true, () => false),
+    withdraw: async () => {
+      const { store, intent } = gate
+      const release = await store.claim(intent.id)
+      try {
+        const installed = join(process.env.LOCALAPPDATA, 'Programs', 'EduWork', settings.distribution)
+        if ((await windowsSourceProcessLister(installed)()).length) throw Error('请先正常退出安装版，再撤销待迁移')
+        await portableMigrationHelper({ mode: 'withdraw', intentId: intent.id })
+      } finally { await release() }
+    }, ...portableRedirectDialogs(options => dialog.showMessageBox(options)) })
+}
+
+export async function recordPortableSource() {
+  if (!portableMigrationEnabled({ settings, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })) return
+  try {
+    await writePortableSourceHint({ localAppData: process.env.LOCALAPPDATA, distribution: settings.distribution,
+      root: paths.root, version: settings.productVersion })
+  } catch (error) { desktopHostLog(`[portable migration] ${error.message}\n`) }
+}
+
+async function finishPortableImport(receipt) {
+  if (process.platform !== 'win32' || process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT) return
+  const installed = join(process.env.LOCALAPPDATA, 'Programs', 'EduWork', settings.distribution)
+  if (!sameMigrationPath(paths.root, installed)) return
+  const warnings = []
+  const warn = error => warnings.push(error.message)
+  try {
+    await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
+      executable: join(installed, 'EduWork-Electron.exe'), appId: settings.appId,
+      read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
+  } catch (error) { warn(error) }
+  if (warnings.length) await dialog.showMessageBox({ type: 'warning', title: '数据已导入',
+    message: '部分桌面快捷方式未更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
+}
+
 export async function resolveInstalledFirstRun() {
-  if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return 'reuse'
+  if (pendingInstalledMigration) {
+    firstRunInProgress = true
+    try {
+      return await resolveInstalledMigration({ ...pendingInstalledMigration,
+        targetRoot: paths.userRoot, version: settings.productVersion,
+        ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
+        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
+    } finally { firstRunInProgress = false }
+  }
+  if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
     distribution: settings.distribution, validate: root => inspectPortableSource({ sourceRoot: root, distribution: settings.distribution }) })
-  const { action } = await resolveFirstRunData({
+  const { action, receipt } = await resolveFirstRunData({
     ...firstRunDialogs({ productName: settings.productName,
       suggestedSource,
       showMessageBox: options => dialog.showMessageBox(options),
       showOpenDialog: options => dialog.showOpenDialog(options) }),
     importSource: sourceRoot => importPortableData({ sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution }),
-    createTarget: () => activateEduworkPaths(),
+    // Materialize the fresh root for the successor while Chromium still uses the bootstrap profile.
+    createTarget: () => mkdirSync(paths.userData, { recursive: true }),
   })
-  return action
+  if (receipt) await finishPortableImport(receipt)
+  return { action, receipt }
 }
 export function installEduworkFromDmg() {
   return installFromDmg({ app, shell, dialog, appPath: paths.root, warn: message => desktopHostLog(`[installer] ${message}\n`) })
@@ -340,6 +438,10 @@ async function prepareDesktop() {
     await mkdir(join(paths.updateDataRoot,'state'),{recursive:true})
     await writeFile(join(paths.updateDataRoot,'state/update-preferences.json'),JSON.stringify({schemaVersion:1,policy,source:'user'}))
   }
+  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({ settings,
+    effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
+      updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
+  let migration
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
     supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
@@ -354,10 +456,50 @@ async function prepareDesktop() {
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
         }))
       : startPortableUpdates({root:paths.root,updates:updatesWhenEnabled(user.updates),defaults:updateSourceDefaults,
-        version:settings.productVersion,distribution:settings.distribution,
+        version:settings.productVersion,distribution:settings.distribution,productName:settings.productName,
         applyScheduled,onQuit:()=>desktopExit.handoff()})})
   softwareUpdates = software
+  if (installerSource) {
+    const localAppData = process.env.LOCALAPPDATA, distribution = settings.distribution
+    const intents = migrationIntentStore({ localAppData, distribution })
+    const cache = join(intents.directory, `${distribution}.portable-installers`)
+    const installedRoot = join(localAppData, 'Programs', 'EduWork', distribution)
+    const requireOpenDesktop = () => {
+      if (desktopExit.pending || desktopExit.closing || desktopExit.complete) throw Error('客户端已在退出')
+    }
+    migration = createPortableMigration({ source: installerSource, intents,
+      version: settings.productVersion, justUpdated: Boolean(migrationLaunch), verify: verifyPortableInstaller,
+      download: async (installer, { signal, onProgress }) => {
+        await portableMigrationHelper({ mode: 'cleanup' }).catch(error => desktopHostLog(`[portable migration] ${error.message}\n`))
+        return downloadPortableInstaller({ installer, cache, signal, onProgress })
+      },
+      cleanup: async executable => { await unlink(executable).catch(() => {}); await rmdir(dirname(executable)).catch(() => {}) },
+      reserve: (policy, contentIdle) => software.reserveIdle(policy, contentIdle),
+      preflight: async () => {
+        if (intents.read()) throw Error('已有待处理的迁移，请重新打开旧客户端继续或撤销')
+        if ((await windowsSourceProcessLister(installedRoot)()).length) throw Error('安装版正在运行，请先正常退出安装版')
+        return inspectPortableSource({ sourceRoot: paths.root, distribution })
+      },
+      inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
+      stop: async active => {
+        requireOpenDesktop()
+        await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, keepContentOpen: true })
+        requireOpenDesktop()
+      },
+      launch: (installerPath, installer, intent) => {
+        requireOpenDesktop()
+        return portableMigrationHelper({ mode: 'install', installerPath, installer, intentId: intent.id })
+      },
+      quit: () => desktopExit.handoff(),
+      report: error => {
+        desktopHostLog(`[portable migration] ${error.message}\n`)
+        if (lifecycle.hostStop) void showDesktopMessageBox({ type: 'error', title: '未启动迁移安装', message: error.message,
+          detail: '旧数据仍保留。请退出并重新打开客户端后重试。' }).catch(() => {})
+      },
+    })
+  }
   portableUpdates = updateCoordinator({software,content:contentUpdates,version:settings.productVersion,onRestart:restartDesktop,
+    migration,
     deferInstallResponse:settings.dataLayout==='installed',
     beforeInstall:async()=>{
       if(process.platform==='darwin')return true
@@ -414,7 +556,10 @@ async function prepareDesktop() {
     },
     onUnreadable: ({ aside }) => desktopHostLog(JSON.stringify({ component: 'credential-vault', event: 'unreadable-backup', kept: basename(aside) }) + '\n') })
   const showNotificationWindow = () => { if (updateCompleted && mainWindow && !mainWindow.isDestroyed()) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus() } }
-  notificationAdapter = nativeNotificationAdapter({ platform: process.platform, Notification, getTray: () => tray, productName: settings.productName,
+  notificationAdapter = nativeNotificationAdapter({ platform: process.platform, dataLayout: settings.dataLayout, Notification, getTray: () => tray, productName: settings.productName,
+    hasStartMenuShortcut: process.platform === 'win32' && settings.dataLayout === 'installed'
+      ? () => existsSync(join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', `${packagedProductName}.lnk`))
+      : undefined,
     activate: key => taskNotifications.activate(key), show: showNotificationWindow, failed: () => { taskNotifications.delivery = 'unavailable' } })
   taskNotifications = new TaskNotifications({ foreground: () => Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && mainWindow.isFocused()),
     show: showNotificationWindow,
@@ -447,7 +592,7 @@ async function prepareDesktop() {
     workspaceAccess: process.platform === 'win32' ? (path, signal) => repairWorkspaceAccess(path, { productName: settings.productName, root: paths.root,
       protectedRoots: [paths.home, paths.userData], out: join(paths.logs, 'workspace-access'), log: desktopHostLog, signal,
       showMessageBox: options => mainWindow && !mainWindow.isDestroyed() ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options) }) : undefined,
-    workbench,
+    workbench, migrationNotice: installedMigrationNotice(),
     openConfiguration: target => openConfigurationFile(paths.config, target, path => shell.openPath(path),
       process.platform === 'darwin' ? path => new Promise((resolve, reject) => execFile('/usr/bin/open', ['-t', path], error => error ? reject(error) : resolve())) : undefined,
       process.platform === 'linux' ? path => shell.openPath(path) : undefined) })

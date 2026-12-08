@@ -17,6 +17,7 @@ type Edition struct {
 	Provider            string `json:"provider,omitempty"`
 	GitHubRepository    string `json:"repository,omitempty"`
 	Distribution        string `json:"distribution,omitempty"`
+	ProductName         string `json:"productName,omitempty"`
 	SchemaVersion       int    `json:"schemaVersion"`
 	Enabled             *bool  `json:"enabled,omitempty"`
 	ManifestBaseURL     string `json:"manifestBaseURL"`
@@ -60,7 +61,8 @@ type Snapshot struct {
 	Error              string `json:"error,omitempty"`
 	// FailedOperation is set only when the snapshot is an error with a provable
 	// origin: check, download, or install/apply. Display code never guesses it.
-	FailedOperation string `json:"failedOperation,omitempty"`
+	FailedOperation   string                           `json:"failedOperation,omitempty"`
+	PortableMigration *updater.PortableMigrationTarget `json:"portableMigration,omitempty"`
 }
 
 type preferences struct {
@@ -199,6 +201,7 @@ func (manager *Manager) Check(ctx context.Context) (Snapshot, error) {
 	}
 	policy := manager.policy
 	manager.state = "checking"
+	manager.status.PortableMigration = nil
 	manager.lastErr = ""
 	manager.failedOperation = ""
 	manager.mu.Unlock()
@@ -210,6 +213,7 @@ func (manager *Manager) Check(ctx context.Context) (Snapshot, error) {
 		Provider:            manager.edition.Provider,
 		GitHubRepository:    manager.edition.GitHubRepository,
 		Distribution:        manager.edition.Distribution,
+		ProductName:         manager.edition.ProductName,
 		CacheDir:            manager.config.StateDir,
 		ManifestBaseURL:     manager.edition.ManifestBaseURL,
 		CurrentVersion:      manager.config.Version,
@@ -356,6 +360,10 @@ func (manager *Manager) snapshotLocked() Snapshot {
 	if manager.state == "downloading" && manager.download.State == "verifying" {
 		stage = "verifying"
 	}
+	var migration *updater.PortableMigrationTarget
+	if manager.state == "available" || manager.state == "up_to_date" {
+		migration = manager.status.PortableMigration
+	}
 	return Snapshot{
 		Enabled: manager.edition.enabled(),
 		State:   manager.state, Policy: manager.policy, CurrentVersion: manager.config.Version,
@@ -364,7 +372,7 @@ func (manager *Manager) snapshotLocked() Snapshot {
 		FileName: manager.download.FileName, DownloadedBytes: manager.download.DownloadedBytes,
 		TotalBytes: manager.download.TotalBytes, DownloadStage: stage, CheckedFiles: manager.download.CheckedFiles, TotalFiles: manager.download.TotalFiles,
 		InstallOnNextStart: manager.installOnNextStart, RelaunchedVersion: manager.relaunchedVersion, Error: manager.lastErr,
-		FailedOperation: manager.failedOperation,
+		FailedOperation: manager.failedOperation, PortableMigration: migration,
 	}
 }
 
