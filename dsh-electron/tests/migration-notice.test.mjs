@@ -32,7 +32,40 @@ test('installed migration information is scoped to a valid receipt and dismissal
   await saveReceipt()
   assert.equal((await migrationNotice({ ...options, dataLayout: 'portable' })('migration-notice-status')).available, false)
   assert.deepEqual(await status(), { available: true, dismissed: false, showOnStartup: true, createdAt: receipt.createdAt, sourceVersion: receipt.sourceVersion,
-    programDir, dataDir, legacyDir, legacyExists: true, workspacesMoved: receipt.workspacesMoved, workspacesMissing: receipt.workspacesMissing })
+    programDir, dataDir, legacyDir, legacyExists: true, workspacesMoved: receipt.workspacesMoved, workspacesMissing: receipt.workspacesMissing,
+    workspacesMovedTotal: 1, workspacesMissingTotal: 1, workspacesDetailFile: '', workspacesDetailUnavailable: false })
+  const workspacesMoved = Array.from({ length: 101 }, (_, id) => ({ id: String(id), from: join(legacyDir, String(id)), to: join(dataDir, String(id)) }))
+  const workspacesMissing = Array.from({ length: 4200 }, (_, id) => ({ id: String(id), path: join(legacyDir, `missing-${id}`) }))
+  await saveReceipt({ workspacesFile: '.eduwork-migration-workspaces.json', workspacesMovedCount: workspacesMoved.length, workspacesMissingCount: workspacesMissing.length,
+    workspacesMoved: [], workspacesMissing: [] })
+  const workspaceFile = join(dataDir, '.eduwork-migration-workspaces.json')
+  const checkDetails = async (detailUnavailable, moved = [], missing = []) => {
+    const value = await status()
+    assert.equal(value.available, true)
+    assert.equal(value.workspacesDetailFile, workspaceFile)
+    assert.equal(value.workspacesDetailUnavailable, detailUnavailable)
+    assert.equal(value.workspacesMovedTotal, 101)
+    assert.equal(value.workspacesMissingTotal, 4200)
+    assert.deepEqual(value.workspacesMoved, moved)
+    assert.deepEqual(value.workspacesMissing, missing)
+  }
+  await checkDetails(true)
+  const detail = { schemaVersion: 1, workspacesMoved, workspacesMissing }
+  await writeFile(workspaceFile, JSON.stringify(detail))
+  await checkDetails(false, workspacesMoved.slice(0, 100), workspacesMissing.slice(0, 100))
+  await writeFile(workspaceFile, JSON.stringify({ ...detail, workspacesMissing: workspacesMissing.slice(1) }))
+  await checkDetails(true)
+  await writeFile(workspaceFile, JSON.stringify({ ...detail, workspacesMoved: [...workspacesMoved.slice(0, -1), {}] }))
+  await checkDetails(true)
+  await writeFile(workspaceFile, 'x'.repeat(16 * 1024 * 1024 + 1))
+  await checkDetails(true)
+  for (const target of ['program', 'data', 'legacy']) {
+    const value = await notice('open-migration-directory', target)
+    assert.equal(value.error, undefined)
+    assert.equal(value.workspacesDetailUnavailable, true)
+  }
+  assert.deepEqual(opened.splice(0), [programDir, dataDir, legacyDir])
+  await saveReceipt()
   assert.equal((await migrationNotice(options)('migration-notice-status')).showOnStartup, false)
   // Manual import has no intent ID and still gets a notice on its own relaunch.
   await saveReceipt({ intentId: undefined })
