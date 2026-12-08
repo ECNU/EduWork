@@ -5,7 +5,7 @@
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-07T15:46:20.744Z",
-  "fileSetSHA256": "9e88fe0d3f82252e5f13dbe13111febc85e8b6ba992610b2972007b99bb28cd2",
+  "fileSetSHA256": "ed00b08c004e72b2e2fb9e57bbf808d0d1584dd490408fa05087de7937da9f90",
   "files": [
     {
       "path": ".gitattributes",
@@ -7521,7 +7521,7 @@
     },
     {
       "path": "packages/dsh-remote-access/scripts/check-web.ts",
-      "sha256": "e4881463215c6a3cb82638017f4e5950d3c0e454bad4913cf132ac902724bc5e"
+      "sha256": "79e17b125f6824cfe229179255d54f5299440c357377235e7dbf0aefeede0143"
     },
     {
       "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
@@ -7661,7 +7661,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/fallbacks.ts",
-      "sha256": "1c882b9d1333e6dbd06bce746c55e06b358c6ef7c4bd061e68ad44768c0eef32"
+      "sha256": "57bc7642af35949d2f2f4147e84cf33799d2df7da275787c0632a526ea1cecea"
     },
     {
       "path": "packages/dsh-remote-access/src/web/hosts.ts",
@@ -7793,7 +7793,7 @@
     },
     {
       "path": "packages/dsh-remote-access/test/web/fallbacks.test.ts",
-      "sha256": "21a4d8747948f76cc84e2a02ee3001087f4dd63b1d5d1dd065bc2b010b36a111"
+      "sha256": "59e67dc2a8c4beaa7bd3926cb2fdd059132505bba8ebe4dd87f594429a26c433"
     },
     {
       "path": "packages/dsh-remote-access/THIRD_PARTY_NOTICES.md",
