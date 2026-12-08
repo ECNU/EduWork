@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-11T02:20:32.292Z",
-  "fileSetSHA256": "d8d4967e45177d06268365086630f044935c7e639d29372e402cc1cef3560faa",
+  "createdAt": "2026-12-11T02:20:51.728Z",
+  "fileSetSHA256": "c431ac99944df188efe61142b41d8d811d64ccd71487716d5244a6d06a96db32",
   "files": [
     {
       "path": ".gitattributes",
@@ -3145,7 +3145,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/lib/attention.js",
-      "sha256": "6145e1b38a5bb03f29372204a0b906e3873bfc76c3189a56de85ff32e500ecd3"
+      "sha256": "a4bba1661c7ba6337e7397ab209cda99a359adacce22b03e959a58b8bca5d6d1"
     },
     {
       "path": "dsh-plugins/desktop-services/lib/directory-picker.js",
@@ -3157,7 +3157,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/lib/index.js",
-      "sha256": "6deef8029467f1cda528a25f1bda282208dbeda88e47109549ae32b0144e5ba4"
+      "sha256": "4c2b4b77016f76dba017e2028334813595641e5010fee2fbb402e5d910a2d457"
     },
     {
       "path": "dsh-plugins/desktop-services/lib/workspace-access.js",
@@ -3169,7 +3169,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/test/attention-host.test.mjs",
-      "sha256": "b8137f2e916b2d4e010604b1c65854ec154f9ff639f6bc653b3345039434a56c"
+      "sha256": "7d34e69f1f078de844e42ef9905fd95d158c50e2de10852b3aaadff70b0e7a6f"
     },
     {
       "path": "dsh-plugins/desktop-services/test/workspace-access.test.mjs",
@@ -7493,7 +7493,7 @@
     },
     {
       "path": "packages/dsh-remote-access/CHANGELOG.md",
-      "sha256": "5d405a1b66d5688e3184be48cc3cd22ecb8facab8e01fe98862fb5fe2af39de2"
+      "sha256": "96b873dc6c9e04aaf4c90911389ca0208c01fa70004e8447360d72d64a415d64"
     },
     {
       "path": "packages/dsh-remote-access/cordis.patch.yml",
@@ -7541,7 +7541,7 @@
     },
     {
       "path": "packages/dsh-remote-access/docs/PROTOCOL.md",
-      "sha256": "49af8c18044e85dd51c1ceb5502d48d444c665667a0218c4417e0103cbd1ae67"
+      "sha256": "7d4898a71e96fe30367b1b2549494783a5939cd090efddf9fc02513df09dffc1"
     },
     {
       "path": "packages/dsh-remote-access/LICENSE",
@@ -7565,11 +7565,11 @@
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
-      "sha256": "364bb6c1b9ca4b41cc1dcc7269fea6eafbb35189f2a25ae506cafcffadc5fbdf"
+      "sha256": "c874a9d3ea24fb185d8c601936ffb8fba9a7ca2160c50ace72cfd18511fd47c5"
     },
     {
       "path": "packages/dsh-remote-access/README.md",
-      "sha256": "719f198652e4aab3dd80a5badc7fa6da989f775e76b4c324feafa6606dbef5b1"
+      "sha256": "c3d3b6451f7c551feba1111da64e0651137f76ba9d8d2e95c5b63daff2757409"
     },
     {
       "path": "packages/dsh-remote-access/scripts/build.ts",
@@ -7577,7 +7577,7 @@
     },
     {
       "path": "packages/dsh-remote-access/scripts/check-web.ts",
-      "sha256": "ae2ec9b108afa292525b83998647b4d212ea48e358cf703add01f39a9d5cf129"
+      "sha256": "0696afeb78f83bc1ea89afb4635d8884e43c77802146d9b108c4ea3610fff8cf"
     },
     {
       "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
@@ -7585,15 +7585,23 @@
     },
     {
       "path": "packages/dsh-remote-access/src/client/device.tsx",
-      "sha256": "35adca094c4bbd7ee1c98a3fd302d6f7451806afc2d6b5901f0af20469f1941f"
+      "sha256": "23366099648b7412378d3e7f66b40e21ffc6597e43cd9a13d82912878fc9f55b"
     },
     {
       "path": "packages/dsh-remote-access/src/client/index.tsx",
-      "sha256": "def45a19c62b918bc43b17e7c20cd21c478386d651053c6a65dea77e5d28ab86"
+      "sha256": "13ad3bcb987ac3f58003edc25fc4d69f19f01b3ed595bac1037b3fb2d85442f5"
     },
     {
       "path": "packages/dsh-remote-access/src/client/locale.ts",
-      "sha256": "bb1293200e789f0b24c361fcf70220d5a55c7efe85a35e34513d36ac290e17ac"
+      "sha256": "1409c3d8eb5887b06c9bc027dceb9cbfe1b4823eb8aaf193bd23ef9657ef2798"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/client/notices.tsx",
+      "sha256": "94ff62f812bc7d43d6c934f33397f6fda2be4384e4b5e9af70fed876824e57b4"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/client/styles.ts",
+      "sha256": "0695aa510177ea81fd73d0fc4bd30959b11394ac4490059de27d38b8c5b7f890"
     },
     {
       "path": "packages/dsh-remote-access/src/connections/compression.ts",
@@ -7601,11 +7609,11 @@
     },
     {
       "path": "packages/dsh-remote-access/src/connections/connections.ts",
-      "sha256": "98362f972981476f3c82a1757c4f3b250e2f6206a1fb23a3b5f25c699d6a3cec"
+      "sha256": "c16b217529871c15de30d450490496051dd211dc83af2dffd162b9e78b0462bb"
     },
     {
       "path": "packages/dsh-remote-access/src/connections/handler.ts",
-      "sha256": "4e4af92137d7eb0cb07d6a82ef6798f057fe4a8c4c0de189fe9947552b9284ce"
+      "sha256": "72cdcd5ee046212e0848e157acc7ec4a94ef4c4933a2d2a754ecb2159d54e9be"
     },
     {
       "path": "packages/dsh-remote-access/src/devices/pairing.ts",
@@ -7613,7 +7621,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/devices/store.ts",
-      "sha256": "445f297bc854ef73d9ff0ad0e0bd266c1b767123522e9640fb3d4dcd01770221"
+      "sha256": "c0f10cd793fdf89b073725bdcca3845df81553ed6867fc97d4a716855c66fa4f"
     },
     {
       "path": "packages/dsh-remote-access/src/gate/gate.ts",
@@ -7625,7 +7633,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/plugin.ts",
-      "sha256": "aa0540428e76afd2c18b93d6dbd05a78b2887e3c9e456374bea2a85de22fc779"
+      "sha256": "168f40d0e8761d4058c5fa9c97337fa1a1726aed302e40066ad9112439f661ff"
     },
     {
       "path": "packages/dsh-remote-access/src/protocol/auth.ts",
@@ -7672,6 +7680,18 @@
       "sha256": "d912f58391be903087a6f13b77b126a9eae34d95e775878fa0778cade06f948c"
     },
     {
+      "path": "packages/dsh-remote-access/src/push/notifier.ts",
+      "sha256": "015a0c77df98b52adacd980c025897a70a0f94b8c1b2aa981c8224ff8497b899"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/push/routes.ts",
+      "sha256": "0b4bac4978ba1e2ee3a22c9ebc79d10f43b1c835a806349102627cd96b3bf405"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/push/web-push.ts",
+      "sha256": "e23eb958809f62211f3f60de7916fdda74d143baa09b8bbff065fb4103c0ee98"
+    },
+    {
       "path": "packages/dsh-remote-access/src/relay-link/link.ts",
       "sha256": "965fcd8d9fb0ce1d4e8c41ecdaf1da24761f6e5166bd0c4b1af089dce8a41169"
     },
@@ -7693,11 +7713,11 @@
     },
     {
       "path": "packages/dsh-remote-access/src/relay/web.ts",
-      "sha256": "b71139343b71eac222470f7a6d9e86ef2f572924df8afb4396188db3b2df3b51"
+      "sha256": "de4c51f483a2598fb1ba4924567204de6dc50a3260d712e558763606aa537ddc"
     },
     {
       "path": "packages/dsh-remote-access/src/remote-access.ts",
-      "sha256": "7d14c809f08fb19f5f7fe26dbdd4ae88c8b06d9e0a57d014f7b8bec26187c595"
+      "sha256": "df7fc82d85f5b34d8c2b72de4c11bca072b4a99fe5bfafc3f2bc66e67e3860cc"
     },
     {
       "path": "packages/dsh-remote-access/src/typert.ts",
@@ -7709,11 +7729,15 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/bridge.ts",
-      "sha256": "2d3448162b5b44f7c48e4cc809baff4f1ffe0157334e49683c063b60a0cac2b8"
+      "sha256": "7b72b396edecf6b75e2c343909c3a37bb0e3de7b2104cb5d217cdd2f6bc0a195"
     },
     {
       "path": "packages/dsh-remote-access/src/web/connection.ts",
       "sha256": "fa252564059d9c18a108db1da45b76b253913c2b70a1f6a5edc4fcce93f78774"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/web/dom.ts",
+      "sha256": "6f592f00ac66b49bd03024e84528a48eac0b4ff46546cf32657d1aa19667e7b4"
     },
     {
       "path": "packages/dsh-remote-access/src/web/fallbacks.ts",
@@ -7728,12 +7752,32 @@
       "sha256": "d3cf1dc620bdcf6752d3d925d794a0156da4a18cb43ba985b8c42be6f77a04ca"
     },
     {
+      "path": "packages/dsh-remote-access/src/web/install-guide.ts",
+      "sha256": "66586de8d29ae08a9fab235c9c6a136b841d0680e8408a370d01c11a0f8762bd"
+    },
+    {
       "path": "packages/dsh-remote-access/src/web/loader.ts",
-      "sha256": "bccec787a8328140220902105f27db076ca2f38201fd33d7a75a83355fc841a2"
+      "sha256": "66ff9ed1e49d9c6660793df3581588896019903f1f902cb12a1862b52cfdbc0d"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/web/platform.ts",
+      "sha256": "4c6da5a4b19c4803951e6d81968b61f3416d5d2f1e3872afe3971a4358cf0580"
     },
     {
       "path": "packages/dsh-remote-access/src/web/preamble.ts",
       "sha256": "dcee273c5bb3a8f929c16beb0afaa44f022847d0b34fbb7a284064e5bd0925c6"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/web/push.ts",
+      "sha256": "c805586865250fd9dd19c2e58263272fd6383495976f1a1743d0038b3afbae7d"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/web/static/icon-192.png",
+      "sha256": "7ac43876fee879aab7a27885b5901f987f308201692bb4a79fd9ef4ee2fe8b9f"
+    },
+    {
+      "path": "packages/dsh-remote-access/src/web/static/icon-512.png",
+      "sha256": "650497519dfd74498a8b0293f2329a15856361e40d2210bcf8f0612f9b7172c3"
     },
     {
       "path": "packages/dsh-remote-access/src/web/static/icon.png",
@@ -7749,23 +7793,23 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/static/loader.css",
-      "sha256": "02fdc2255f6bcaa6c1d4ccfc7deb317c30f3770a394157e4e0b3625bd4b4dfd0"
+      "sha256": "de20094195c7e5e35b962c0e08533bffbd17b0668b38d402710e84b5d4b08a52"
     },
     {
       "path": "packages/dsh-remote-access/src/web/static/manifest.webmanifest",
-      "sha256": "944b71d8b60ca6dfdd63b7d78514ad1a812e59d5b0aef8d6e41f438c0f7a6691"
+      "sha256": "810eb758d8f2de167047055186116cc9a3cdcdcefa5cbf167eb4eea4a62a587a"
     },
     {
       "path": "packages/dsh-remote-access/src/web/sw.ts",
-      "sha256": "a8a660cee123a8011a3055e6d107ca4f63d18a75e970e24e73bf7f6a9b344e15"
+      "sha256": "e8a1a07435e24794907f8711ab0f1a03d5d71c732ade161f6dbf1c2d27b9378d"
     },
     {
       "path": "packages/dsh-remote-access/src/web/text.ts",
-      "sha256": "a8118d17fcb14daf3baec8d761dbb0419582e82ae60dc743f9c8c048367376cb"
+      "sha256": "6421dcb3c62ff7ea02bdd978e3e150112d9957ecfa1b3aae821f521d9b4b64f1"
     },
     {
       "path": "packages/dsh-remote-access/test/client/composer.test.ts",
-      "sha256": "821412dfdd80a12f52bda4ee3860c8430bacdf8bf6fe44cb570a1c7b074fd88f"
+      "sha256": "ad8c30c54cf8cab59fcce5dcf3a761c568c531931d77dd62a0c9a40117c0791d"
     },
     {
       "path": "packages/dsh-remote-access/test/connections/compression.test.ts",
@@ -7828,6 +7872,18 @@
       "sha256": "057ab8b76659dd4a509d73aae27330281f5da58187030cc5c7b54de5330f04a8"
     },
     {
+      "path": "packages/dsh-remote-access/test/push/notifier.test.ts",
+      "sha256": "963387d7a915aa998ffd027d1dba9cc6ee3745f51c87d06877451e112916c6a5"
+    },
+    {
+      "path": "packages/dsh-remote-access/test/push/target.ts",
+      "sha256": "34e6bec8a65670903cc1251ba7810e9992974b0eee3096ed5e75459e143d1181"
+    },
+    {
+      "path": "packages/dsh-remote-access/test/push/web-push.test.ts",
+      "sha256": "c6f629b904154f1fd12bbc094c9231eb29f7021cbf80c5b9618e00f2f1751fd4"
+    },
+    {
       "path": "packages/dsh-remote-access/test/relay-link.test.ts",
       "sha256": "134f8a53416f077ce0065c0d5a7d8ca9e04a2b71cf8ad95af305e26bd170395a"
     },
@@ -7841,11 +7897,11 @@
     },
     {
       "path": "packages/dsh-remote-access/test/relay/web.test.ts",
-      "sha256": "abb5507e09dfb15fa9dc008e0ce908f97f5fc14e8a25b4f036f852479c2777b4"
+      "sha256": "d8bfb6f9f25fc3f4fa68f1feaacf7afd8c0e78549e83fae01d5d0011c5bc40f9"
     },
     {
       "path": "packages/dsh-remote-access/test/remote-access.test.ts",
-      "sha256": "60b0c80b92ba25141360eff50ee178fc062674bc0fa8d878806522f3437c88bd"
+      "sha256": "4c6543bb11766f117e9d62bb53b14b5ddc5465a2bf978ad5ced17678b5e660ac"
     },
     {
       "path": "packages/dsh-remote-access/test/web/anchors.test.ts",
@@ -7858,6 +7914,10 @@
     {
       "path": "packages/dsh-remote-access/test/web/in-app.test.ts",
       "sha256": "65bfa31146d25ff889352d5a067c475b0d7ca7ce964db5e779cff111bb5415cb"
+    },
+    {
+      "path": "packages/dsh-remote-access/test/web/platform.test.ts",
+      "sha256": "edd6b0d5c3b5801aaa0826cc18d15b479761df1b490d851a51dc323fc9a323fc"
     },
     {
       "path": "packages/dsh-remote-access/THIRD_PARTY_NOTICES.md",
