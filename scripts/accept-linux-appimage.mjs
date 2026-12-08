@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { openSync, closeSync } from 'node:fs'
-import { mkdir, readFile, readdir, writeFile, access } from 'node:fs/promises'
+import { mkdir, mkdtemp, symlink, rm, readFile, readdir, writeFile, access } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
@@ -17,6 +17,20 @@ import { parse } from '../dsh-host/vendor/jsonc-parser/parser.js'
 const script = fileURLToPath(import.meta.url)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 const running = new Set()
+
+export async function linuxRuntimeAlias(output) {
+  // Chromium and Secret Service use short Unix socket paths. Only the alias
+  // lives in /tmp; profiles and extracted AppImage bytes remain in the workspace.
+  const directory = await mkdtemp('/tmp/ew-test-')
+  try {
+    const root = join(directory, 'data')
+    await symlink(resolve(output), root, 'dir')
+    return { root, dispose: () => rm(directory, { recursive: true, force: true }) }
+  } catch (error) {
+    await rm(directory, { recursive: true, force: true })
+    throw error
+  }
+}
 
 export function assertLinuxAcceptance(report, asset, sourceIdentity) {
   assert.equal(report.validationProfile, 'linux-appimage-startup-v1')
@@ -144,9 +158,11 @@ async function verifyConfiguration(product, env, distribution) {
 async function sessionAcceptance({ appimage, product, output, coreRoot }) {
   const checks = {}
   const report = { passed: false, checks }
+  let alias
   try {
+    alias = await linuxRuntimeAlias(output)
     const identity = await readJSON(join(product, 'assembly.json'))
-    const env = await isolatedEnvironment(join(output, 'normal'))
+    const env = await isolatedEnvironment(join(alias.root, 'normal'))
     const keyring = launch('gnome-keyring-daemon', ['--foreground', '--unlock', '--components=secrets', `--control-directory=${join(env.XDG_RUNTIME_DIR, 'keyring')}`],
       { env, log: join(output, 'keyring.log'), input: randomBytes(24).toString('hex') + '\n' })
     // Wait for the actual Secret Service, not a successful daemon spawn.
@@ -196,7 +212,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
 
     // Bind a synthetic sysctl only inside the test namespace. --disable-userns
     // also denies real nested user namespaces: this is not just a mocked flag.
-    const restricted = join(output, 'restricted')
+    const restricted = join(alias.root, 'restricted')
     const restrictedEnv = await isolatedEnvironment(restricted)
     const flag = join(restricted, 'apparmor_restrict_unprivileged_userns')
     await writeFile(flag, '1\n')
@@ -217,7 +233,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
     const log = await readFile(join(output, 'restricted-desktop.log'), 'utf8')
     assert.match(log, /EduWork launch failed; the Electron sandbox was not disabled/)
     assert.match(log, /AppArmor restrict_unprivileged_userns=1/)
-    assert.match(log, /[Ss]andbox|[Nn]amespace/)
+    assert.match(log, /zygote_host_impl_linux|No usable sandbox|SUID sandbox helper binary/, 'Electron must diagnose sandbox startup rejection')
     await assert.rejects(access(join(restrictedEnv.XDG_CONFIG_HOME, `${identity.distribution}-electron`, 'config/eduwork.jsonc')),
       { code: 'ENOENT' }, 'Sandbox rejection must precede Host/config initialization')
     checks.restrictedUserNamespaces = { passed: true, sysctl: 1, kernelDenial: 'bubblewrap-disable-userns', launchMode: 'AppImage-extract-and-run', exitCode: deniedExit.code, compatibilityMessage: true, configurationNotCreated: true }
@@ -227,6 +243,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
     throw error
   } finally {
     await Promise.all([...running].map(stop))
+    await alias?.dispose()
     await writeJSON(join(output, 'session-result.json'), report)
   }
 }

@@ -1,12 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFile, mkdir, mkdtemp, chmod, writeFile, readFile, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, chmod, writeFile, readFile, rm, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { assertLinuxAcceptance, assertInitializedConfiguration, assertRendererSandbox } from '../scripts/accept-linux-appimage.mjs'
+import { assertLinuxAcceptance, assertInitializedConfiguration, assertRendererSandbox, linuxRuntimeAlias } from '../scripts/accept-linux-appimage.mjs'
 import { linuxStages } from '../scripts/lib/linux-stages.mjs'
 const linux = { skip: process.platform !== 'linux' }
+
+test('Long build directories use short socket paths while keeping runtime files inside the workspace', linux, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-linux-test-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const output = join(root, 'long-directory-'.repeat(10))
+  await mkdir(output)
+  const alias = await linuxRuntimeAlias(output)
+  t.after(alias.dispose)
+  assert.ok(Buffer.byteLength(join(alias.root, 'normal/tmp/scoped_dirXXXXXX/SingletonSocket')) < 108)
+  assert.equal(await realpath(alias.root), output)
+  await writeFile(join(alias.root, 'synthetic'), 'fixture')
+  await alias.dispose()
+  assert.equal(await readFile(join(output, 'synthetic'), 'utf8'), 'fixture')
+})
 
 test('Sandbox acceptance rejects a renderer without kernel isolation', () => {
   const status = 'Seccomp:\t2\nNoNewPrivs:\t1\nNSpid:\t123 4\n'
