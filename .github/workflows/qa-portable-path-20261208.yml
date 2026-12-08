@@ -54,11 +54,25 @@ jobs:
         run: ./qa-rehearsal/portable.ps1
       - name: Run bridge selection and hand off to its shipped Go helper
         run: node qa-rehearsal/installed.mjs handoff
+      - name: Capture installer and window state on isolated runner
+        shell: pwsh
+        run: |
+          $observed=Join-Path $env:RUNNER_TEMP 'transition-qa/evidence/native-observation.json'
+          Start-Sleep -Seconds 45
+          ./qa-rehearsal/inspect-install.ps1 | Set-Content $observed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-observation
+          path: ${{ runner.temp }}/transition-qa/evidence/native-observation.json
+          retention-days: 7
       - name: Observe real installed startup, preserved data and redirect receipt
         shell: pwsh
         run: |
           node qa-rehearsal/installed.mjs verify
-          if ($LASTEXITCODE) {throw 'Migration verification failed'}
+          if ($LASTEXITCODE) {
+            ./qa-rehearsal/inspect-install.ps1 | Set-Content (Join-Path $env:RUNNER_TEMP 'transition-qa/evidence/native-failure.json')
+            throw 'Migration verification failed'
+          }
           $expected=Join-Path $env:LOCALAPPDATA 'Programs/EduWork/eduwork/EduWork-Electron.exe'
           $rows=@(Get-CimInstance Win32_Process -Filter "Name='EduWork-Electron.exe'" | Where-Object {$_.ExecutablePath -eq $expected -and $_.CommandLine -notmatch '--type='})
           if ($rows.Count -ne 1) {throw 'Installed desktop main process not observed'}
