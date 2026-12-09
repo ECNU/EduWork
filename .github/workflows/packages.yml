@@ -68,7 +68,7 @@ jobs:
         run: python -m pip install -r packages/dsh-knowledge-studio/packages/artifact-services/python/requirements.txt
       - run: node scripts/packages/manage.mjs install ${{ matrix.package }}
       - name: Restore shared DSH Runtime npm cache
-        if: matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar')
+        if: matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || matrix.package == 'dsh-diagram' || contains(matrix.package, 'calendar')
         id: restore-runtime-npm
         uses: actions/cache/restore@v6
         with:
@@ -83,11 +83,14 @@ jobs:
           npm_config_cache: ${{ runner.temp }}/dsh-runtime-npm-cache
       - name: Save shared DSH Runtime npm cache
         continue-on-error: true
-        if: success() && github.event_name != 'pull_request' && steps.restore-runtime-npm.outputs.cache-hit != 'true' && (matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar'))
+        if: success() && github.event_name != 'pull_request' && steps.restore-runtime-npm.outputs.cache-hit != 'true' && (matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || matrix.package == 'dsh-diagram' || contains(matrix.package, 'calendar'))
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/dsh-runtime-npm-cache
           key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
+      - name: Install a Chinese font, as the diagram checks measure text the way Chromium draws it
+        if: matrix.package == 'dsh-diagram' && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - run: node scripts/packages/manage.mjs check ${{ matrix.package }}
         env:
           DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}
