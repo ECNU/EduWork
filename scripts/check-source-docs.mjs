@@ -37,7 +37,8 @@ await walk(root)
 let links=0
 for(const file of files) {
   const bytes = await readFile(file)
-  const text=bytes.toString('utf8').replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm,'')
+  // Code blocks and code spans show their text as typed: a link written in them is not a link.
+  const text=bytes.toString('utf8').replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm,'').replace(/(?<![`\\])(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g,'')
   const pathInRepo=relative(root,file).replaceAll('\\','/')
   // Preserve upstream languages and repository-relative links verbatim. A
   // changed or unlisted file still goes through our normal documentation rules.
