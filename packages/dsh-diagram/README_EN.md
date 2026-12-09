@@ -17,7 +17,7 @@ EduWork's diagram plugin: open and edit `.drawio` files offline in the right sid
 - **Sizes by purpose**: 16:9 slides, Word body text (160 mm text width), single-column (85 mm) and double-column (180 mm) papers. `diagram_check` scales the figure to the target width and checks its smallest font; the Skill gives each purpose's canvas size and font size.
 - **Exports for Word and PowerPoint**: use PNG. draw.io's SVG keeps its text as HTML, which Word and similar applications cannot show; use PDF for LaTeX. PNG and SVG exports embed the source, so draw.io can open them for further editing.
 
-Checks, exports and routing run the bundled draw.io in a background browser: the Chromium named by the `DSH_MEDIA_BROWSER` environment variable, else an installed Chrome or Edge.
+Checks, exports and routing run the bundled draw.io in a background browser: the Chromium named by the `DSH_MEDIA_BROWSER` environment variable, else an installed Chrome or Edge. Text is drawn with this computer's fonts, and checks measure it as drawn; on Linux, install a Chinese font first (such as `fonts-noto-cjk`), or Chinese text is drawn as boxes.
 
 ## Installation
 

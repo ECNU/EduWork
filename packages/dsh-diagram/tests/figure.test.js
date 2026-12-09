@@ -23,14 +23,16 @@ const twoPages = `<mxfile><diagram id="p1" name="流程">${model(box('a', '提�
 await mkdir(join(workspace, 'figures'))
 await writeFile(join(workspace, 'figures/study.drawio'), twoPages)
 
-// As DSH's local file system resolves a path: its deepest existing ancestor by real path, the rest appended.
+// As DSH's local file system resolves a path: shown as given, absolute; found by the real path of its deepest
+// existing ancestor with the rest appended.
 async function realTarget(path) {
   const missing = []
   for (let at = path; ; at = dirname(at)) {
     try { return join(await realpath(at), ...missing.reverse()) } catch (error) { if (error.code !== 'ENOENT') throw error; missing.push(basename(at)) }
   }
 }
-const resolveTarget = async (path, { cwd }) => { const absolute = await realTarget(resolve(cwd, path)); return { path: absolute, displayPath: relative(workspace, absolute) } }
+const resolveTarget = async (path, { cwd }) => ({ path: await realTarget(resolve(cwd, path)), displayPath: resolve(cwd, path) })
+const study = join(workspace, 'figures', 'study.drawio')
 
 async function mount({ imageModel = false, services = {}, resolved = () => {} } = {}) {
   const tools = new Map(), hooks = new Map(), disposers = [], saved = []
@@ -87,13 +89,14 @@ test('check and export join the tools the editor came with, and the Skill explai
 
 test('a page is checked for what the figure is for, and problems go back to the model to fix', async () => {
   const first = await plain.call('diagram_check', { path: 'figures/study.drawio', purpose: 'paper-single' })
-  assert.deepEqual(first.value, { path: 'figures/study.drawio', page: '流程', purpose: 'paper-single', width: 102, height: 142, smallestPt: 9, issues: [] })
-  assert.deepEqual(first.content, [{ type: 'text', text: 'figures/study.drawio（流程）图宽 102 px、高 142 px，按论文单栏（宽 85 mm）排版时最小字号 9 pt。\n检查没有发现问题。' }])
+  assert.deepEqual(first.value, { path: study, page: '流程', purpose: 'paper-single', width: 102, height: 142, smallestPt: 9, issues: [] })
+  assert.deepEqual(first.content, [{ type: 'text', text: `${study}（流程）图宽 102 px、高 142 px，按论文单栏（宽 85 mm）排版时最小字号 9 pt。\n检查没有发现问题。` }])
   for (const page of ['重叠', 'p2', 1]) {
     const { value, content } = await plain.call('diagram_check', { path: 'figures/study.drawio', purpose: 'free', page })
     assert.equal(value.page, '重叠')
     assert.equal(value.smallestPt, undefined)
-    assert.match(content[0].text, /^figures\/study\.drawio（重叠）图宽 152 px、高 62 px。\n检查发现 1 处问题，请用 diagram_edit 改好后再检查：\n- 「A」\(a\).* 重叠$/)
+    assert.ok(content[0].text.startsWith(study))
+    assert.match(content[0].text.slice(study.length), /^（重叠）图宽 152 px、高 62 px。\n检查发现 1 处问题，请用 diagram_edit 改好后再检查：\n- 「A」\(a\).* 重叠$/)
   }
   await assert.rejects(plain.call('diagram_check', { path: 'figures/study.drawio', purpose: 'free', page: 2 }), /Page index 2 does not exist/)
   await assert.rejects(plain.call('diagram_check', { path: 'figures/missing.drawio', purpose: 'free' }), /not found/)

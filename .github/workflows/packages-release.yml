@@ -53,6 +53,9 @@ jobs:
         if: inputs.package == 'dsh-side-chat' || inputs.package == 'dsh-message-edit' || inputs.package == 'dsh-decision' || inputs.package == 'dsh-auto-approval' || inputs.package == 'dsh-diagram' || contains(inputs.package, 'calendar')
         working-directory: third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install a Chinese font, as the diagram checks measure text the way Chromium draws it
+        if: inputs.package == 'dsh-diagram'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - run: node scripts/packages/manage.mjs check ${{ inputs.package }}
         env:
           DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}

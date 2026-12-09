@@ -17,7 +17,7 @@ EduWork 的画图插件：在右侧栏离线打开和编辑 `.drawio` 文件，A
 - **按用途的尺寸要求**：16:9 幻灯片、Word 文档正文（版心 160 mm）、论文单栏（85 mm）和双栏（180 mm），`diagram_check` 按目标宽度缩放后检查最小字号，Skill 里写明各用途的画布大小和字号。
 - **导出给 Word 和 PPT**：插进 Word、PPT 用 PNG。draw.io 的 SVG 把文字写成 HTML，Word 等软件显示不出来；LaTeX 用 PDF。PNG 和 SVG 里嵌着源数据，以后还能用 draw.io 打开编辑。
 
-检查、导出和走线在后台浏览器里运行随包的 draw.io：先用环境变量 `DSH_MEDIA_BROWSER` 指定的 Chromium，没有时找已安装的 Chrome 或 Edge。
+检查、导出和走线在后台浏览器里运行随包的 draw.io：先用环境变量 `DSH_MEDIA_BROWSER` 指定的 Chromium，没有时找已安装的 Chrome 或 Edge。文字用这台电脑上的字体画，检查也按画出来的大小量；Linux 上要先装中文字体（如 `fonts-noto-cjk`），否则中文会画成方框。
 
 ## 安装
 
