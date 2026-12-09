@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-08T03:45:50.751Z",
-  "fileSetSHA256": "6835d242a482d62daee14db8600c9800c4f09bdd9d9953b96719ba2289c760b7",
+  "createdAt": "2026-12-09T14:26:32.956Z",
+  "fileSetSHA256": "2ead569a540bdbc8754ea83f773bd768a8c43bceb94e19d4251dd2b2eb76007f",
   "files": [
     {
       "path": ".gitattributes",
@@ -49,7 +49,7 @@
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
-      "sha256": "395333e0d6fa8734a2f742ed09d2a9c8dd4cd4b33116ef204aade9eef5f36d0e"
+      "sha256": "f4ca05410d173a197cecef70763938fb1ab85b194c934bbbd467e28bf54eed9b"
     },
     {
       "path": ".github/workflows/validate-macos-speech.yml",
@@ -24773,7 +24773,7 @@
     },
     {
       "path": "scripts/check-source-docs.mjs",
-      "sha256": "0c0bfd70ee3e817dfd23fc9ebca0a10f577806efe8d74a1df25224c0c7f2fa0b"
+      "sha256": "0796282785e20eecedffd527a123e3be4d5ba0bffa9a7180e0c62e476a74ccf2"
     },
     {
       "path": "scripts/ci-changes.mjs",
@@ -25678,6 +25678,10 @@
     {
       "path": "tests/settings-theme-browser.mjs",
       "sha256": "319c0af28dabb3b2ff157028f7b29442a4af390dc03560ead13010cf57d8a074"
+    },
+    {
+      "path": "tests/source-docs.test.mjs",
+      "sha256": "4f6be8c8c9136ab81ddb56993ee91cb3e864977d56dd22e888c000904395034c"
     },
     {
       "path": "tests/stage-runner.test.mjs",
