@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-09T14:26:32.956Z",
-  "fileSetSHA256": "2ead569a540bdbc8754ea83f773bd768a8c43bceb94e19d4251dd2b2eb76007f",
+  "createdAt": "2026-12-09T16:54:39.447Z",
+  "fileSetSHA256": "459c8631deb7d954174ef5867afa45d83fedb54bec866274ceeb50c4e90930d6",
   "files": [
     {
       "path": ".gitattributes",
@@ -33,11 +33,11 @@
     },
     {
       "path": ".github/workflows/packages-release.yml",
-      "sha256": "81856a9912579a0d0d323b48258f18c4d7ec8e78c98e03769c0c98e4a5c82dd7"
+      "sha256": "d1890f44877628007275b395609b4bf7baf343cf3bb946ce2698ec7fe0ce29a5"
     },
     {
       "path": ".github/workflows/packages.yml",
-      "sha256": "e25f88ff0bf94d9b2f009122d28791386bd8e4c8b2441c79607fced052d32737"
+      "sha256": "f433b3db80a6d78cdfa53f6e8a209fdcead5beb0f212d4a73645618d330d6f1a"
     },
     {
       "path": ".github/workflows/publish-desktop-candidate.yml",
@@ -4757,11 +4757,11 @@
     },
     {
       "path": "packages/dsh-diagram/README_EN.md",
-      "sha256": "4ee7e7eda131018d208da2932b9916a0acf03c46335617c72b4a54268dd927a2"
+      "sha256": "d56f2bac74c26a646762b9ba529bede84331e872bd29753ff017105762a9291e"
     },
     {
       "path": "packages/dsh-diagram/README.md",
-      "sha256": "9ade1c04b7a630331e6111a6afb5dfdd91eab707ede136f87b7ba94da3f831e2"
+      "sha256": "4876d91c236a56dee46f05b5a30f3cf561d8edf8259e990f60aa47e44cdc7a66"
     },
     {
       "path": "packages/dsh-diagram/scripts/build.js",
@@ -4841,7 +4841,7 @@
     },
     {
       "path": "packages/dsh-diagram/tests/figure.test.js",
-      "sha256": "1cfdb129637f18421436df5e1d736482c182c8f952f1b5cd84dbd9e8beab82da"
+      "sha256": "e9116c1f3a5dcfdd27c9a2cf702bfd21cc8b25f4c644ace71a9c872d3b6e53ec"
     },
     {
       "path": "packages/dsh-diagram/tests/runtime-resolver.mjs",
