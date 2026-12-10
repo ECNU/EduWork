@@ -311,9 +311,8 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
     return () => window.removeEventListener('pointerdown', handleOutsideClick)
   }, [menuOpen])
 
+  // The frame says init once, when it loads: re-registering the listener for newer callbacks must not reset the canvas.
   useEffect(() => {
-    setReady(false)
-    setSaveState('loading')
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.origin !== window.location.origin) return
       let message: { event?: string; xml?: string; format?: string; data?: string }
