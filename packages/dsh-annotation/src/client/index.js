@@ -10,12 +10,14 @@ import { SENT_ANNOTATION, sentAnnotationMeta, sentAnnotationRule } from './sent.
 import { createSelectionActions } from './selection-actions.js'
 import {
   anchorQuote,
+  classifyDomMutations,
   collectSessionAnnotations,
   createLayoutCache,
   findAnchorAtPoint,
   findRowElement,
   findSessionRoot,
   getSharedHighlightRegistry,
+  isAnchorLive,
   layoutOverlay,
   messageRowKeys,
   resolveSessionAnchors,
@@ -494,16 +496,17 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
   const anchorsRef = useRef([])
   const hitRectsRef = useRef([])
   const watchedKeysRef = useRef(new Set())
-  const unresolvedCountRef = useRef(0)
   const paintedByCSSRef = useRef(true)
   const layoutCacheRef = useRef(createLayoutCache())
   const hoverRowRef = useRef(null)
   const badgeHoverRef = useRef(false)
   const pulseTimerRef = useRef(null)
   const layoutRafRef = useRef(0)
+  const resolveRafRef = useRef(0)
   const hitRafRef = useRef(0)
   const pendingPointerRef = useRef(null)
   const mutateTimerRef = useRef(null)
+  const lastResolveAtRef = useRef(0)
   chatRef.current = chat
   occurrencesRef.current = occurrences
   hoveredRef.current = hoveredId
@@ -546,10 +549,12 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
     if (hoveredRef.current) activeIds.add(hoveredRef.current)
     const currentPulse = pulsedRef.current
     if (currentPulse?.id) activeIds.add(currentPulse.id)
-    const activeRanges = anchorsRef.current.filter(entry => activeIds.has(entry.item.id)).map(entry => entry.range)
+    const activeRanges = anchorsRef.current
+      .filter(entry => isAnchorLive(entry) && activeIds.has(entry.item.id))
+      .map(entry => entry.range)
     const extraResolved = []
-    if (currentPulse?.range && !anchorsRef.current.some(entry => entry.item.id === currentPulse.id)) {
-      if (currentPulse.row?.isConnected !== false) {
+    if (currentPulse?.range && !anchorsRef.current.some(entry => entry.item.id === currentPulse.id && isAnchorLive(entry))) {
+      if (isAnchorLive({ row: currentPulse.row, range: currentPulse.range })) {
         activeRanges.push(currentPulse.range)
         extraResolved.push({ item: { id: currentPulse.id, kind: 'sent', number: 0, quote: '' }, row: currentPulse.row, range: currentPulse.range })
       }
@@ -565,10 +570,18 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
   const relayoutRef = useRef(null)
   relayoutRef.current = (invalidateClip = false) => {
     if (invalidateClip) layoutCacheRef.current = createLayoutCache()
-    const resolved = anchorsRef.current.filter(entry => entry.row?.isConnected !== false)
+    const resolved = anchorsRef.current.filter(isAnchorLive)
+    if (hoverRowRef.current && (hoverRowRef.current.isConnected === false || !resolved.some(entry => entry.row === hoverRowRef.current))) {
+      clearHoverRow()
+    }
     const { activeIds, extraResolved } = activeState()
     if (resolved.length === 0 && extraResolved.length === 0) {
       hitRectsRef.current = []
+      if (badgeHoverRef.current || hoveredRef.current !== null) {
+        badgeHoverRef.current = false
+        hoveredRef.current = null
+        setHoveredId(prev => prev === null ? prev : null)
+      }
       setOverlay(prev => prev.badges.length === 0 && prev.fallbackRects.length === 0 ? prev : { badges: [], fallbackRects: [] })
       return
     }
@@ -579,14 +592,26 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       const extra = layoutOverlay(extraResolved, activeIds, sessionRoot, true, typeof window !== 'undefined' ? window : globalThis, layoutCacheRef.current)
       next.fallbackRects.push(...extra.fallbackRects)
     }
+    if (hoveredRef.current !== null && !next.badges.some(b => b.id === hoveredRef.current) && !resolved.some(entry => entry.item.id === hoveredRef.current)) {
+      badgeHoverRef.current = false
+      hoveredRef.current = null
+      setHoveredId(prev => prev === null ? prev : null)
+    } else if (badgeHoverRef.current && hoveredRef.current !== null && !next.badges.some(b => b.id === hoveredRef.current)) {
+      badgeHoverRef.current = false
+      hoveredRef.current = null
+      setHoveredId(prev => prev === null ? prev : null)
+    }
     const view = { badges: next.badges, fallbackRects: next.fallbackRects }
     setOverlay(prev => overlayEqual(prev, view) ? prev : view)
   }
 
   // Anchor resolution (TreeWalker + normal CSS.highlights): runs ONLY when
-  // chat/occurrences change or a watched annotated message row mutates.
+  // chat/occurrences change or a watched annotated message row mounts/unmounts/mutates.
   const resolveRef = useRef(null)
   resolveRef.current = () => {
+    if (mutateTimerRef.current !== null) { clearTimeout(mutateTimerRef.current); mutateTimerRef.current = null }
+    if (resolveRafRef.current) { cancelAnimationFrame(resolveRafRef.current); resolveRafRef.current = 0 }
+    lastResolveAtRef.current = Date.now()
     const registry = getSharedHighlightRegistry()
     const currentItems = collectSessionAnnotations(chatRef.current, occurrencesRef.current, sessionId)
     const currentPulse = pulsedRef.current
@@ -594,7 +619,6 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       anchorsRef.current = []
       hitRectsRef.current = []
       watchedKeysRef.current = new Set()
-      unresolvedCountRef.current = 0
       registry.clear(ownerRef.current)
       setOverlay(prev => prev.badges.length === 0 && prev.fallbackRects.length === 0 ? prev : { badges: [], fallbackRects: [] })
       return
@@ -610,11 +634,10 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
     const sessionRoot = findSessionRoot(marker.current)
     const resolved = resolveSessionAnchors(sessionRoot, chatRef.current, currentItems)
     anchorsRef.current = resolved
-    unresolvedCountRef.current = Math.max(0, currentItems.length - resolved.length)
 
     const { activeRanges } = activeState()
     const normalRanges = resolved.map(entry => entry.range)
-    paintedByCSSRef.current = registry.update(ownerRef.current, normalRanges, activeRanges)
+    paintedByCSSRef.current = registry.update(ownerRef.current, normalRanges, activeRanges, currentItems.length > 0)
     relayoutRef.current?.(true)
   }
 
@@ -675,12 +698,18 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
         const row = findRowElement(sessionRoot, nodeKey)
         if (!row) return false
 
-        const candidate = anchorsRef.current.find(entry =>
+        const findCandidate = () => anchorsRef.current.find(entry =>
           (target.id && entry.item.id === target.id)
           || (target.occurrenceId !== undefined && entry.item.occurrenceId === target.occurrenceId)
           || (entry.nodeKey === nodeKey && entry.item.quote === target.quote && sameContext(entry.item.context, target.context)))
           ?? anchorsRef.current.find(entry => entry.nodeKey === nodeKey && entry.item.quote === target.quote)
-        const existing = candidate?.range?.startContainer?.isConnected === false ? null : candidate
+        let candidate = findCandidate()
+        let existing = candidate && candidate.row === row && isAnchorLive(candidate) ? candidate : null
+        if (!existing) {
+          resolveRef.current?.()
+          candidate = findCandidate()
+          existing = candidate && candidate.row === row && isAnchorLive(candidate) ? candidate : null
+        }
         const anchored = existing ?? (target.quote ? anchorQuote(row, { quote: target.quote, context: target.context }) : null)
         const range = anchored?.range ?? null
         if (!target.pulseOnly) scrollToAnchoredRange(row, range)
@@ -701,6 +730,7 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
     if (pulseTimerRef.current !== null) clearTimeout(pulseTimerRef.current)
     if (mutateTimerRef.current !== null) clearTimeout(mutateTimerRef.current)
     cancelAnimationFrame(layoutRafRef.current)
+    cancelAnimationFrame(resolveRafRef.current)
     cancelAnimationFrame(hitRafRef.current)
     getSharedHighlightRegistry().clear(ownerRef.current)
   }, [])
@@ -725,12 +755,20 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       cancelAnimationFrame(layoutRafRef.current)
       layoutRafRef.current = requestAnimationFrame(() => relayoutRef.current?.(false))
     }
-    const scheduleThrottledResolve = () => {
-      if (mutateTimerRef.current !== null) return
-      mutateTimerRef.current = setTimeout(() => {
-        mutateTimerRef.current = null
-        resolveRef.current?.()
-      }, STREAM_THROTTLE_MS)
+    const scheduleResolve = () => {
+      if (mutateTimerRef.current !== null || resolveRafRef.current) return
+      const elapsed = Date.now() - lastResolveAtRef.current
+      if (elapsed >= STREAM_THROTTLE_MS && typeof requestAnimationFrame === 'function') {
+        resolveRafRef.current = requestAnimationFrame(() => {
+          resolveRafRef.current = 0
+          resolveRef.current?.()
+        })
+      } else {
+        mutateTimerRef.current = setTimeout(() => {
+          mutateTimerRef.current = null
+          resolveRef.current?.()
+        }, Math.max(0, STREAM_THROTTLE_MS - elapsed))
+      }
     }
 
     const sessionRoot = findSessionRoot(marker.current)
@@ -798,50 +836,19 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
     if (typeof MutationObserver === 'function' && sessionRoot && (sessionRoot.nodeType === 1 || sessionRoot.nodeType === 9)) {
       const targetNode = sessionRoot.nodeType === 9 ? sessionRoot.body : sessionRoot
       if (targetNode) {
-        const isOwnUiNode = node => {
-          if (!node) return false
-          const el = node.nodeType === 1 ? node : node.parentElement
-          return Boolean(el?.closest?.(`[${UI}], [data-eduwork-annotation-highlights]`))
-        }
-        const rowKeyOf = node => {
-          const el = node?.nodeType === 1 ? node : node?.parentElement
-          return el?.closest?.('[data-chat-node-key]')?.getAttribute?.('data-chat-node-key') ?? null
-        }
-        const nodeCarriesWatchedRow = node => {
-          if (!node || node.nodeType !== 1) return false
-          const direct = node.getAttribute?.('data-chat-node-key')
-          if (direct && watchedKeysRef.current.has(direct)) return true
-          if (typeof node.querySelector === 'function') {
-            for (const key of watchedKeysRef.current) {
-              if (node.querySelector(`[data-chat-node-key="${CSS?.escape ? CSS.escape(key) : key}"]`)) return true
-            }
-          }
-          return false
-        }
         mutationObserver = new MutationObserver(records => {
-          let needsResolve = false
-          let needsRelayout = false
-          for (const record of records) {
-            if (isOwnUiNode(record.target)) continue
-            if (record.type === 'childList') {
-              const changed = [...record.addedNodes, ...record.removedNodes]
-              if (changed.length > 0 && changed.every(isOwnUiNode)) continue
-              if (unresolvedCountRef.current > 0 && changed.some(nodeCarriesWatchedRow)) {
-                needsResolve = true
-                break
-              }
-            }
-            const key = rowKeyOf(record.target)
-            if (key && watchedKeysRef.current.has(key)) {
-              needsResolve = true
-              break
-            }
-            needsRelayout = true
-          }
-          if (needsResolve) scheduleThrottledResolve()
-          else if (needsRelayout) scheduleLayout(false)
+          const action = classifyDomMutations(records, watchedKeysRef.current)
+          if (action === 'resolve') scheduleResolve()
+          else if (action === 'relayout') scheduleLayout(false)
         })
-        mutationObserver.observe(targetNode, { childList: true, subtree: true, characterData: true })
+        mutationObserver.observe(targetNode, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['data-chat-node-key'],
+          attributeOldValue: true,
+        })
       }
     }
     return () => {
@@ -849,8 +856,10 @@ function AnnotationHighlights({ sessionId, marker, chat, occurrences, previews, 
       pendingPointerRef.current = null
       if (mutateTimerRef.current !== null) { clearTimeout(mutateTimerRef.current); mutateTimerRef.current = null }
       cancelAnimationFrame(layoutRafRef.current)
+      cancelAnimationFrame(resolveRafRef.current)
       cancelAnimationFrame(hitRafRef.current)
       layoutRafRef.current = 0
+      resolveRafRef.current = 0
       hitRafRef.current = 0
       document.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onResize)

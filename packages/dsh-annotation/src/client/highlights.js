@@ -521,7 +521,9 @@ export function createHighlightRegistry(win = typeof window !== 'undefined' ? wi
     if (!supportsCustomHighlights(win)) return false
     const allNormal = []
     const allActive = []
+    let keepStyle = false
     for (const entry of sessions.values()) {
+      if (entry.keepStyle) keepStyle = true
       for (const range of entry.normal) allNormal.push(range)
       for (const range of entry.active) allActive.push(range)
     }
@@ -529,7 +531,8 @@ export function createHighlightRegistry(win = typeof window !== 'undefined' ? wi
       if (allNormal.length === 0 && allActive.length === 0) {
         win.CSS.highlights.delete(HIGHLIGHT_NAME)
         win.CSS.highlights.delete(ACTIVE_HIGHLIGHT_NAME)
-        if (sessions.size === 0) removeHighlightStyle(doc)
+        if (keepStyle) ensureHighlightStyle(doc)
+        else if (sessions.size === 0) removeHighlightStyle(doc)
         return true
       }
       ensureHighlightStyle(doc)
@@ -575,20 +578,20 @@ export function createHighlightRegistry(win = typeof window !== 'undefined' ? wi
   }
 
   return {
-    update(ownerId, normal, active) {
-      if (normal.length === 0 && active.length === 0) sessions.delete(ownerId)
-      else sessions.set(ownerId, { normal, active })
+    update(ownerId, normal, active, keepStyle = false) {
+      if (normal.length === 0 && active.length === 0 && !keepStyle) sessions.delete(ownerId)
+      else sessions.set(ownerId, { normal, active, keepStyle })
       return flush()
     },
     updateActive(ownerId, active) {
       const existing = sessions.get(ownerId)
       if (!existing) {
         if (active.length === 0) return supportsCustomHighlights(win)
-        sessions.set(ownerId, { normal: [], active })
+        sessions.set(ownerId, { normal: [], active, keepStyle: false })
         return flushActive()
       }
       existing.active = active
-      if (existing.normal.length === 0 && existing.active.length === 0) {
+      if (existing.normal.length === 0 && existing.active.length === 0 && !existing.keepStyle) {
         sessions.delete(ownerId)
         return flush()
       }
@@ -704,13 +707,81 @@ function rangeCodeContext(range) {
   return { kind: 'prose', container: null }
 }
 
+export function isAnchorLive(anchor) {
+  if (!anchor?.row || anchor.row.isConnected === false) return false
+  const range = anchor.range
+  if (range?.collapsed === true) return false
+  for (const boundary of [range?.startContainer, range?.endContainer]) {
+    if (boundary != null) {
+      if (boundary.isConnected === false) return false
+      if (typeof anchor.row.contains === 'function' && !anchor.row.contains(boundary)) return false
+    }
+  }
+  return true
+}
+
+function isOwnAnnotationNode(node) {
+  if (!node) return false
+  const el = node.nodeType === 1 ? node : node.parentElement
+  return Boolean(el?.closest?.(`[${UI_ATTR}], [${STYLE_ATTR}]`))
+}
+
+function closestRowKey(node) {
+  const el = node?.nodeType === 1 ? node : node?.parentElement
+  return el?.closest?.('[data-chat-node-key]')?.getAttribute?.('data-chat-node-key') ?? null
+}
+
+function nodeCarriesWatchedRow(node, watchedKeys) {
+  if (!node || node.nodeType !== 1 || !watchedKeys || watchedKeys.size === 0) return false
+  const direct = node.getAttribute?.('data-chat-node-key')
+  if (direct) return watchedKeys.has(direct)
+  if (typeof node.querySelectorAll === 'function') {
+    for (const child of node.querySelectorAll('[data-chat-node-key]')) {
+      const key = child.getAttribute?.('data-chat-node-key')
+      if (key && watchedKeys.has(key)) return true
+    }
+  }
+  return false
+}
+
+// Classify DOM mutations inside the session container without walking text:
+// - 'resolve': an annotated row was mounted, unmounted, replaced, recycled, or mutated internally.
+// - 'relayout': unrelated DOM changed (e.g. non-annotated virtual rows), so geometry alone updates.
+// - 'ignore': only the annotation plugin's own overlay/style nodes changed.
+export function classifyDomMutations(records, watchedKeys) {
+  let needsRelayout = false
+  for (const record of records ?? []) {
+    if (isOwnAnnotationNode(record.target)) continue
+    if (record.type === 'attributes') {
+      const nextKey = record.target?.getAttribute?.('data-chat-node-key')
+      if ((nextKey && watchedKeys?.has(nextKey)) || (record.oldValue && watchedKeys?.has(record.oldValue))) {
+        return 'resolve'
+      }
+      continue
+    }
+    if (record.type === 'childList') {
+      const changed = [...(record.addedNodes ?? []), ...(record.removedNodes ?? [])]
+      if (changed.length > 0 && changed.every(isOwnAnnotationNode)) continue
+      if (changed.some(node => nodeCarriesWatchedRow(node, watchedKeys))) {
+        return 'resolve'
+      }
+    }
+    const key = closestRowKey(record.target)
+    if (key && watchedKeys?.has(key)) {
+      return 'resolve'
+    }
+    needsRelayout = true
+  }
+  return needsRelayout ? 'relayout' : 'ignore'
+}
+
 // Accepts either precomputed `{ anchor, rects }` hit-test records (zero reflow
 // during pointermove) or raw resolved anchors (calling `range.getClientRects`).
 export function findAnchorAtPoint(entries, clientX, clientY) {
   if (!Array.isArray(entries) || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null
   for (const entry of entries) {
     const anchor = entry?.anchor ?? entry
-    if (!anchor || anchor.row?.isConnected === false) continue
+    if (!isAnchorLive(anchor)) continue
     const rects = Array.isArray(entry?.rects) ? entry.rects : Array.from(anchor.range?.getClientRects?.() ?? [])
     for (const rect of rects) {
       if (rect.width <= 0.5 || rect.height <= 0.5) continue
@@ -745,7 +816,7 @@ export function layoutOverlay(resolvedAnchors, activeIds, sessionRoot, includeFa
   }
 
   for (const anchor of resolvedAnchors) {
-    if (anchor.row?.isConnected === false) continue
+    if (!isAnchorLive(anchor)) continue
     const clip = clipFor(anchor.row)
     if (!clip) continue
     const rawRects = Array.from(anchor.range.getClientRects?.() ?? []).filter(r => r.width > 0.5 && r.height > 0.5)

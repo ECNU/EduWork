@@ -6,11 +6,13 @@ import {
   ACTIVE_HIGHLIGHT_NAME,
   HIGHLIGHT_NAME,
   anchorQuote,
+  classifyDomMutations,
   collectSessionAnnotations,
   collectTextSegments,
   createHighlightRegistry,
   createLayoutCache,
   findAnchorAtPoint,
+  isAnchorLive,
   layoutOverlay,
   messageRowKeys,
   resolveSessionAnchors,
@@ -124,6 +126,16 @@ function makeElement(tag, attrs = {}, children = [], rect = null) {
       if (idx >= 0) el.parentNode.childNodes.splice(idx, 1)
       el.parentNode = null
       el.parentElement = null
+      const markDisconnected = n => { n.isConnected = false; for (const c of n.childNodes ?? []) markDisconnected(c) }
+      markDisconnected(el)
+    },
+    contains(target) {
+      let cur = target
+      while (cur) {
+        if (cur === el) return true
+        cur = cur.parentNode
+      }
+      return false
     },
     matches(selector) {
       return selector.split(',').some(part => matchSimpleSelector(el, part.trim()))
@@ -751,4 +763,246 @@ test('positions code-block first-line, inline-code and CJK prose badges without 
 test('built client bundle eliminates setInterval polling in useFloating', async () => {
   const built = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
   assert.ok(!built.includes('setInterval('), 'built annotation client must not use setInterval polling')
+})
+
+test('classifyDomMutations and isAnchorLive distinguish watched row unmount/remount/recycle from unrelated scroll churn', () => {
+  const doc = createFakeDocument()
+  const list = makeElement('div', {})
+  const watchedRow = makeElement('div', { 'data-chat-node-key': 'row-1' }, [makeElement('p', {}, ['Annotated sentence.'])])
+  const wrappedRow = makeElement('div', {}, [makeElement('div', { 'data-chat-node-key': 'row-1' }, [makeElement('p', {}, ['Annotated sentence.'])])])
+  const otherRow = makeElement('div', { 'data-chat-node-key': 'row-99' }, [makeElement('p', {}, ['Other row.'])])
+  const ownLayer = makeElement('div', { 'data-eduwork-annotation-ui': '' }, [])
+  list.appendChild(watchedRow)
+  doc.body.appendChild(list)
+
+  const watched = new Set(['row-1'])
+  assert.equal(classifyDomMutations([{ type: 'childList', target: list, addedNodes: [], removedNodes: [watchedRow] }], watched), 'resolve')
+  assert.equal(classifyDomMutations([{ type: 'childList', target: list, addedNodes: [watchedRow], removedNodes: [] }], watched), 'resolve')
+  assert.equal(classifyDomMutations([{ type: 'childList', target: list, addedNodes: [wrappedRow], removedNodes: [] }], watched), 'resolve')
+  assert.equal(classifyDomMutations([{ type: 'childList', target: list, addedNodes: [otherRow], removedNodes: [] }], watched), 'relayout')
+  assert.equal(classifyDomMutations([{ type: 'childList', target: doc.body, addedNodes: [ownLayer], removedNodes: [] }], watched), 'ignore')
+  assert.equal(classifyDomMutations([{ type: 'attributes', target: otherRow, attributeName: 'data-chat-node-key', oldValue: 'row-1' }], watched), 'resolve')
+  assert.equal(classifyDomMutations([{ type: 'attributes', target: watchedRow, attributeName: 'data-chat-node-key', oldValue: 'row-99' }], watched), 'resolve')
+  assert.equal(classifyDomMutations([{ type: 'attributes', target: otherRow, attributeName: 'data-chat-node-key', oldValue: 'row-98' }], watched), 'ignore')
+
+  // Collapsed Range or detached startContainer/endContainer is NOT live.
+  const anchored = anchorQuote(watchedRow, { quote: 'Annotated' })
+  assert.equal(isAnchorLive({ row: watchedRow, range: anchored.range }), true)
+  assert.equal(isAnchorLive({ row: watchedRow, range: { startContainer: list } }), false)
+  assert.equal(isAnchorLive({ row: watchedRow, range: { startContainer: anchored.range.startContainer, endContainer: list } }), false)
+  assert.equal(isAnchorLive({ row: watchedRow, range: { startContainer: anchored.range.startContainer, endContainer: anchored.range.endContainer, collapsed: true } }), false)
+  watchedRow.remove()
+  assert.equal(isAnchorLive({ row: watchedRow, range: anchored.range }), false)
+})
+
+test('re-anchors single resolved pending annotation when its virtual-list row unmounts and remounts without chat/draft changes', async () => {
+  const doc = createFakeDocument()
+  const session = makeElement('div', { 'data-conversation-session': 's-virt' }, [], { left: 0, top: 0, right: 900, bottom: 700, width: 900, height: 700 })
+  const scroller = makeElement('div', {}, [], { left: 0, top: 40, right: 900, bottom: 640, width: 900, height: 600 })
+  scroller._style = { overflowY: 'auto', overflowX: 'visible' }
+  const list = makeElement('div', {}, [])
+  const markerEl = makeElement('span', { 'data-eduwork-annotation-marker': '' }, [])
+  scroller.appendChild(list)
+  session.appendChild(scroller)
+  session.appendChild(markerEl)
+  doc.body.appendChild(session)
+
+  const makeRow = (key, text) => {
+    const textNode = makeText(text)
+    const p = makeElement('p', {}, [textNode])
+    return makeElement('div', { 'data-chat-node-key': key }, [p], { left: 24, top: 80, right: 760, bottom: 130, width: 736, height: 50 })
+  }
+  const origCreateRange = doc.createRange.bind(doc)
+  doc.createRange = () => {
+    const r = origCreateRange()
+    r._rects = [{ left: 80, top: 90, right: 240, bottom: 110, width: 160, height: 20 }]
+    return r
+  }
+  let treeWalkerCalls = 0
+  const origWalk = doc.createTreeWalker.bind(doc)
+  doc.createTreeWalker = (...args) => { treeWalkerCalls += 1; return origWalk(...args) }
+
+  const scrollListeners = []
+  doc.addEventListener = (name, fn) => { if (name === 'scroll') scrollListeners.push(fn) }
+  doc.removeEventListener = () => {}
+  doc.getSelection = () => ({ isCollapsed: true })
+
+  const highlightStore = new Map()
+  let normalSetCalls = 0
+  const cssHighlights = {
+    set(name, value) {
+      if (name === HIGHLIGHT_NAME) normalSetCalls += 1
+      highlightStore.set(name, value)
+    },
+    get: name => highlightStore.get(name),
+    has: name => highlightStore.has(name),
+    delete: name => highlightStore.delete(name),
+  }
+  class FakeHighlight extends Set { constructor(...ranges) { super(ranges); this.priority = 0 } }
+  let observerCallback = null
+  let observerOptions = null
+  class FakeMutationObserver {
+    constructor(cb) { observerCallback = cb }
+    observe(_target, opts) { observerOptions = opts }
+    disconnect() {}
+  }
+
+  let factory
+  const win = {
+    __ModuleLoader__: { load: entry => { factory = entry.factory } },
+    innerWidth: 960,
+    innerHeight: 720,
+    CSS: { highlights: cssHighlights },
+    Highlight: FakeHighlight,
+    getComputedStyle: el => el === doc.documentElement ? { getPropertyValue: () => '' } : (el._style ?? { overflowY: 'visible', overflowX: 'visible' }),
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  const pendingRafs = new Map()
+  let nextRafId = 1
+  const flushRafs = () => {
+    for (const [id, fn] of Array.from(pendingRafs.entries())) {
+      pendingRafs.delete(id)
+      fn()
+    }
+  }
+  const pendingTimers = new Map()
+  let nextTimerId = 1
+  const flushTimers = () => {
+    for (const [id, fn] of Array.from(pendingTimers.entries())) {
+      pendingTimers.delete(id)
+      fn()
+    }
+  }
+  let fakeNow = 1000
+
+  vm.runInNewContext(await readFile(new URL('../lib/client.js', import.meta.url), 'utf8'), {
+    window: win,
+    document: doc,
+    Date: { now: () => fakeNow },
+    MutationObserver: FakeMutationObserver,
+    requestAnimationFrame: fn => { const id = nextRafId++; pendingRafs.set(id, fn); return id },
+    cancelAnimationFrame: id => { pendingRafs.delete(id) },
+    setTimeout: fn => { const id = nextTimerId++; pendingTimers.set(id, fn); return id },
+    clearTimeout: id => { pendingTimers.delete(id) },
+  })
+
+  let latestOverlay = { badges: [], fallbackRects: [] }
+  const refs = []
+  const effects = []
+  const MockReact = {
+    createElement: (type, props, ...children) => ({ type, props, children }),
+    Fragment: Symbol('Fragment'),
+    useRef: initial => { const r = { current: initial }; refs.push(r); return r },
+    useState: initial => [initial, update => {
+      const next = typeof update === 'function' ? update(latestOverlay) : update
+      if (next && typeof next === 'object' && Array.isArray(next.badges)) latestOverlay = next
+    }],
+    useEffect: fn => { effects.push(fn) },
+    useLayoutEffect() {},
+    useSyncExternalStore: (_s, snap) => snap?.(),
+  }
+  const plugin = factory(name => ({
+    react: { default: MockReact, ...MockReact },
+    'react-dom': { createPortal: node => node },
+    '@deepseek-ai/dsh-client-ui-primitives': { useDismissOnOutsidePointer() {} },
+  })[name])
+
+  let overlayComp = null
+  const scope = {
+    uiConversation: { userText: { register: () => () => {} } },
+    effect: fn => fn(),
+    inputTriggers: { registerSource() {} },
+    slots: { inject: (_n, fn) => fn(), register: (spec, comp) => { if (spec.name === 'conversation.input.overlay') overlayComp = comp } },
+  }
+  plugin.apply({ provide() {}, effect: fn => fn(), locale: { register: () => () => {}, bind: () => t }, inject: (_d, fn) => fn(scope) })
+
+  const origin = { sessionId: 's-virt', messageId: 'm-1' }
+  const pending = { ...reference('target phrase', 'note', t, origin, { before: 'Prefix ', after: ' suffix.' }, 1), occurrenceId: 1 }
+  const chat = {
+    nodes: new Map([
+      ['row-1', { kind: 'assistant-step', data: { status: 'settled', turn: 1, finalNode: { messageId: 'm-1' } } }],
+      ['tail-1', { kind: 'turn-tail', data: { closing: { finalNode: { messageId: 'm-1' } } } }],
+    ]),
+    locations: { getTurn: () => ['row-1', 'tail-1'] },
+  }
+
+  const initialRow = makeRow('row-1', 'Prefix target phrase suffix.')
+  list.appendChild(initialRow)
+
+  const overlayTree = overlayComp({
+    sessionId: 's-virt',
+    previews: { subscribe() {}, get: () => undefined },
+    selectionActions: { subscribe() {}, getSnapshot: () => [] },
+    editors: new Map(),
+    navigators: new Map(),
+    t,
+    useInput: sel => sel({ occurrences: [pending] }),
+    useConversation: sel => sel({ views: new Map([['chat', chat]]) }),
+  })
+  const highlightsNode = overlayTree.children[3]
+  highlightsNode.props.marker.current = markerEl
+  effects.length = 0
+  highlightsNode.type(highlightsNode.props)
+  for (const eff of effects) eff()
+
+  // 1. Initial single pending annotation is resolved and highlighted (unresolvedCount === 0).
+  assert.equal(observerOptions?.attributes, true)
+  assert.deepEqual([...(observerOptions?.attributeFilter ?? [])], ['data-chat-node-key'])
+  assert.equal(highlightStore.get(HIGHLIGHT_NAME)?.size, 1)
+  assert.equal(latestOverlay.badges.length, 1)
+  assert.equal(latestOverlay.badges[0].item.number, 1)
+  assert.equal(treeWalkerCalls, 1)
+  assert.equal(normalSetCalls, 1)
+
+  // 2. Ordinary scroll and unrelated virtual-list rows must NOT run TreeWalker or CSS.highlights.set.
+  for (const fn of scrollListeners) fn()
+  const otherRow = makeRow('row-99', 'Unrelated reply')
+  list.appendChild(otherRow)
+  observerCallback([{ type: 'childList', target: list, addedNodes: [otherRow], removedNodes: [] }])
+  flushRafs()
+  flushTimers()
+  assert.equal(treeWalkerCalls, 1, 'scroll + unrelated rows must keep TreeWalker count unchanged')
+  assert.equal(normalSetCalls, 1, 'scroll + unrelated rows must not rewrite normal Highlight')
+
+  // 3. Virtual list unmounts the only annotated row -> stale highlight & badge clear cleanly,
+  //    while the highlight stylesheet stays mounted so live composer chips keep their styling.
+  fakeNow += 200
+  initialRow.remove()
+  observerCallback([{ type: 'childList', target: list, addedNodes: [], removedNodes: [initialRow] }])
+  assert.equal(pendingRafs.size, 1, 'after throttle window, unmount resolves on leading rAF')
+  flushRafs()
+  assert.equal(highlightStore.has(HIGHLIGHT_NAME), false, 'unmounted annotated row must clear stale Highlight')
+  assert.equal(latestOverlay.badges.length, 0, 'unmounted annotated row must clear inline badge')
+  assert.equal(doc.querySelectorAll('style[data-eduwork-annotation-highlights]').length, 1, 'composer chip stylesheet stays mounted while session has pending annotations')
+
+  // 4. Virtual list remounts a brand-new row shortly after (<120ms trailing timer branch, chat/draft untouched).
+  fakeNow += 30
+  const remountedRow = makeRow('row-1', 'Prefix target phrase suffix.')
+  list.appendChild(remountedRow)
+  observerCallback([{ type: 'childList', target: list, addedNodes: [remountedRow], removedNodes: [] }])
+  assert.equal(pendingTimers.size, 1, 'rapid remount inside throttle window uses trailing timer')
+  flushTimers()
+  const restored = Array.from(highlightStore.get(HIGHLIGHT_NAME) ?? [])
+  assert.equal(restored.length, 1, 'remounted row must restore Highlight range')
+  assert.equal(remountedRow.contains(restored[0].startContainer), true, 'restored Range must anchor to the new DOM row')
+  assert.equal(restored[0].toString(), 'target phrase')
+  assert.equal(latestOverlay.badges.length, 1, 'remounted row must restore inline badge ①')
+  assert.equal(latestOverlay.badges[0].item.number, 1)
+
+  // 5. jumpTo immediately after a fresh remount re-resolves once (no double TreeWalker) and binds to live row.
+  remountedRow.remove()
+  const thirdRow = makeRow('row-1', 'Prefix target phrase suffix.')
+  list.appendChild(thirdRow)
+  const walkersBeforeJump = treeWalkerCalls
+  assert.equal(overlayTree.children[3].props.navigators.get('s-virt').jumpTo({
+    quote: 'target phrase',
+    origin,
+    context: { before: 'Prefix ', after: ' suffix.' },
+    pulseOnly: true,
+  }), true)
+  assert.equal(treeWalkerCalls - walkersBeforeJump, 1, 'jumpTo after remount must walk row only once')
+  const afterJump = Array.from(highlightStore.get(HIGHLIGHT_NAME) ?? [])
+  assert.equal(afterJump.length, 1)
+  assert.equal(thirdRow.contains(afterJump[0].startContainer), true)
 })
