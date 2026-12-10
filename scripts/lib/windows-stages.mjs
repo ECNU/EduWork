@@ -30,6 +30,7 @@ import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
 import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
+import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
 
 function freeLoopbackPort() {
   return new Promise((resolve, reject) => {
@@ -349,16 +350,11 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   const installDir = join(localAppData, 'Programs/EduWork/eduwork')
   if (await pathExists(installDir)) throw new Error('Public installer acceptance requires an empty default install directory')
   const executable = join(output, 'artifacts', packed.artifact.file)
-  const uninstall = join(installDir, 'Uninstall EduWork-Electron.exe')
+  const uninstall = join(installDir, installedUninstallerName)
   try {
     await runSilentInstaller(executable)
-    if (!await isFile(join(installDir, 'EduWork-Electron.exe'))) throw new Error('Silent per-user installation did not produce the desktop executable')
-    const installedPackage = await readJSON(join(installDir, 'resources/app/package.json'))
-    if (installedPackage.version !== version) throw new Error('Installed package version differs from the release')
-    const updatePath = 'resources/app-update.yml'
-    if (await sha256File(join(installDir, updatePath)) !== await sha256File(join(candidate, updatePath))) {
-      throw new Error('Installed update source differs from the accepted candidate')
-    }
+    const verified = await verifyInstalledPayload({ source: candidate, installDir })
+    console.log(`Installed payload verified: ${verified.files} candidate files and ${verified.installerFiles} installer files`)
     const gui = join(root, 'acceptance')
     const data = join(gui, 'data')
     const appData = join(gui, 'app-data')

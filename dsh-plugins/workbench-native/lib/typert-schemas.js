@@ -25,6 +25,8 @@ export const descriptors = [
     z.object({ available: z.literal(false), dismissed: z.literal(false), showOnStartup: z.boolean() }).strict(),
     z.object({ available: z.literal(true), dismissed: z.boolean(), showOnStartup: z.boolean(), createdAt: z.string(), sourceVersion: z.string(), programDir: z.string(),
       dataDir: z.string(), legacyDir: z.string(), legacyExists: z.boolean(), error: z.string().optional(),
+      workspacesMovedTotal: z.number().int().nonnegative(), workspacesMissingTotal: z.number().int().nonnegative(),
+      workspacesDetailFile: z.string(), workspacesDetailUnavailable: z.boolean(),
       workspacesMoved: z.array(z.object({ id: z.string(), from: z.string(), to: z.string() }).strict()),
       workspacesMissing: z.array(z.object({ id: z.string(), path: z.string() }).strict()) }).strict(),
   ]))],

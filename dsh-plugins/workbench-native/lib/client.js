@@ -4319,6 +4319,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 						legacyDir: string(),
 						legacyExists: boolean(),
 						error: string().optional(),
+						workspacesMovedTotal: number().int().nonnegative(),
+						workspacesMissingTotal: number().int().nonnegative(),
+						workspacesDetailFile: string(),
+						workspacesDetailUnavailable: boolean(),
 						workspacesMoved: array(object({
 							id: string(),
 							from: string(),
@@ -5088,7 +5092,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					target: key
 				})
 			}, "打开目录") : h$4("span", null, "该目录已移除或移动"));
-			const details = h$4(react.default.Fragment, null, h$4("p", null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`), location("program", "新程序位置", status.programDir), location("data", "当前数据位置", status.dataDir), location("legacy", "旧版保留目录", status.legacyDir, status.legacyExists), h$4("p", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置。确认新版正常后可自行清理旧目录，系统不会自动删除。"), status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, "已复制到当前数据目录 workspaces/ 的工作区"), h$4("ul", null, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, "请核对以下未找到的工作区"), h$4("ul", null, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), h$4("p", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("p", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。"), error && h$4("p", { role: "alert" }, error));
+			const shown = (label, rows, total) => rows.length < total ? `${label}（显示前 ${rows.length} / 共 ${total} 个）` : label;
+			const truncated = status.workspacesMoved.length < status.workspacesMovedTotal || status.workspacesMissing.length < status.workspacesMissingTotal;
+			const details = h$4(react.default.Fragment, null, h$4("p", null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`), location("program", "新程序位置", status.programDir), location("data", "当前数据位置", status.dataDir), location("legacy", "旧版保留目录", status.legacyDir, status.legacyExists), h$4("p", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置。确认新版正常后可自行清理旧目录，系统不会自动删除。"), status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, shown("已复制到当前数据目录 workspaces/ 的工作区", status.workspacesMoved, status.workspacesMovedTotal)), h$4("ul", null, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, shown("请核对以下未找到的工作区", status.workspacesMissing, status.workspacesMissingTotal)), h$4("ul", null, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), status.workspacesDetailUnavailable ? h$4("p", null, "未能读取完整工作区迁移明细。文件位置：", status.workspacesDetailFile) : truncated && h$4("p", null, "完整工作区迁移明细：", status.workspacesDetailFile), h$4("p", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("p", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。"), error && h$4("p", { role: "alert" }, error));
 			if (settings) return h$4("details", { style: {
 				...card,
 				marginTop: 12

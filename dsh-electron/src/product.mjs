@@ -4,10 +4,9 @@ import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
 import { createEmbeddedViews } from './embedded-views.mjs'
 import { applyDesktopBrand } from './desktop-brand.mjs'
-import { readFileSync, mkdirSync, mkdtempSync, rmSync, rmdirSync, writeFileSync, renameSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, renameSync, existsSync } from 'node:fs'
 import { readFile, writeFile, access, mkdir, stat, unlink, rmdir } from 'node:fs/promises'
 import { join, isAbsolute, dirname, basename } from 'node:path'
-import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -20,7 +19,8 @@ import { loadUserConfig } from './user-config.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
-import { importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
+import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
+import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
 import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller } from './portable-installer-feed.mjs'
 import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
@@ -209,17 +209,18 @@ function activateBootstrapPaths() {
   const temp = app.getPath('temp')
   // Electron scopes its singleton to userData. Claim a shared startup lock
   // before using a new Chromium profile for this process.
-  const key = createHash('sha256').update(paths.userData.toLowerCase()).digest('hex').slice(0, 24)
+  const key = bootstrapKey(paths.userData)
+  const distribution = settings.distribution
   const lockPath = join(temp, `eduwork-bootstrap-lock-${key}`)
   app.setPath('userData', lockPath)
   const locked = app.requestSingleInstanceLock()
-  const profile = mkdtempSync(join(temp, 'eduwork-bootstrap-'))
+  const profile = mkdtempSync(join(temp, `eduwork-bootstrap-${key}-`))
   app.once('quit', () => {
-    try { rmSync(profile, { recursive: true, force: true }) } catch { /* Chromium may still hold files open. */ }
-    if (locked) {
-      try { rmdirSync(lockPath) } catch { /* Electron may still hold the lock. */ }
-    }
+    removeBootstrapProfile(profile)
+    if (locked) removeBootstrapLock(lockPath)
   })
+  markBootstrapProfile(profile, distribution, key)
+  reclaimBootstrapPaths({ temp, distribution, userDataKey: key, currentProfile: profile, activeLockPath: lockPath, isPidExited: importOwnerExited })
   app.setPath('userData', profile)
   app.setAppLogsPath(join(profile, 'logs'))
   return locked
@@ -230,6 +231,8 @@ let pathsActivated = false
 export function activateEduworkPaths() {
   if (pathsActivated) return
   pathsActivated = true
+  if (process.platform === 'win32') reclaimBootstrapPaths({ temp: app.getPath('temp'), distribution: settings.distribution,
+    userDataKey: bootstrapKey(paths.userData), isPidExited: importOwnerExited })
   mkdirSync(paths.userData, { recursive: true })
   mkdirSync(paths.logs, { recursive: true })
   desktopHostLog(`\n[desktop] Starting ${settings.productVersion} (electron) ${new Date().toISOString()}\n`)

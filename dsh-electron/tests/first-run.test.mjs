@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from '../src/first-run.mjs'
+import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from '../src/bootstrap-profile.mjs'
 
 test('first-run detection applies only to the Windows installed layout', async () => {
   const list = () => assert.fail('other layouts must not inspect the target')
@@ -77,7 +77,7 @@ test('deferred startup initializes Electron off the real profiles and claims a s
   assert.ok(native.indexOf('configureEduworkPaths()') < native.indexOf('app.whenReady()'))
   const configure = source.slice(source.indexOf('export function configureEduworkPaths()'), source.indexOf('const installedMigrationNotice'))
     .replace('export function', 'function')
-  const base = mkdtempSync(join(tmpdir(), 'eduwork-first-run-profile-test-'))
+  const base = mkdtempSync(join(realpathSync(tmpdir()), 'eduwork-first-run-profile-test-'))
   t.after(() => rmSync(base, { recursive: true, force: true }))
   const userData = join(base, 'installed', 'browser')
   const defaultProfile = join(base, 'roaming', 'EduWork')
@@ -97,8 +97,9 @@ test('deferred startup initializes Electron off the real profiles and claims a s
       return deferred !== 'duplicate'
     }
     const result = runInNewContext(`${configure}\nconfigureEduworkPaths()`, {
-      app, join, createHash, mkdtempSync, rmSync, rmdirSync, process: { platform: 'win32', env: {} },
-      readFileSync: () => '{"schemaVersion":1,"shell":"electron","appId":"eduwork"}',
+      app, join, bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile, mkdtempSync,
+      importOwnerExited: () => false, process: { platform: 'win32', env: {} },
+      readFileSync: () => '{"schemaVersion":1,"shell":"electron","appId":"eduwork","distribution":"eduwork"}',
       desktopPaths: () => ({ userData }), applyDesktopBrand() {}, attachAppActivation() {}, activationWindows() {},
       installedMigrationIntent: () => deferred === 'intent', readPortableRedirect: () => deferred === 'redirect',
       firstRunPendingSync: () => deferred === 'first-run' || deferred === 'duplicate',
@@ -115,12 +116,39 @@ test('deferred startup initializes Electron off the real profiles and claims a s
     assert.notEqual(profile, lockPath)
     assert.match(profile, /eduwork-bootstrap-[^\\/]+$/)
     assert.equal(existsSync(profile), true)
+    assert.deepEqual(JSON.parse(readFileSync(join(profile, '.eduwork-bootstrap.json'), 'utf8')),
+      { schemaVersion: 1, distribution: 'eduwork', userDataKey: bootstrapKey(userData), pid: process.pid })
     assert.equal(logs, join(profile, 'logs'))
     assert.equal(existsSync(userData), false)
     assert.equal(existsSync(defaultProfile), false)
     app.emit('quit')
     assert.equal(existsSync(profile), false)
   }
+})
+
+test('bootstrap recovery removes only dead profiles owned by this distribution and userData path', t => {
+  const temp = mkdtempSync(join(realpathSync(tmpdir()), 'eduwork-bootstrap-reclaim-'))
+  t.after(() => rmSync(temp, { recursive: true, force: true }))
+  const distribution = 'eduwork', userDataKey = bootstrapKey(join(temp, 'userData'))
+  const profile = (name, marker = {}) => {
+    const path = join(temp, `eduwork-bootstrap-${userDataKey}-${name}`)
+    mkdirSync(path)
+    writeFileSync(join(path, '.eduwork-bootstrap.json'), JSON.stringify({ schemaVersion: 1, distribution, userDataKey, pid: 1234, ...marker }))
+    writeFileSync(join(path, 'state'), 'test')
+    return path
+  }
+  const dead = profile('dead'), live = profile('live', { pid: process.pid }), foreign = profile('other-dist', { distribution: 'other' })
+  const wrongKey = profile('wrong-key', { userDataKey: 'other' }), currentProfile = profile('current')
+  const link = join(temp, `eduwork-bootstrap-${userDataKey}-link`)
+  symlinkSync(foreign, link, 'junction')
+  const activeLockPath = join(temp, `eduwork-bootstrap-lock-${userDataKey}`)
+  mkdirSync(activeLockPath)
+  const options = { temp, distribution, userDataKey, currentProfile, isPidExited: pid => pid === 1234 }
+  reclaimBootstrapPaths({ ...options, activeLockPath })
+  assert.equal(existsSync(dead), false)
+  for (const path of [live, foreign, wrongKey, currentProfile, link, activeLockPath]) assert.equal(existsSync(path), true, path)
+  reclaimBootstrapPaths(options)
+  assert.equal(existsSync(activeLockPath), false)
 })
 
 test('the gate reuses existing data without dialogs, and activation is idempotent and owns the fresh target', () => {
