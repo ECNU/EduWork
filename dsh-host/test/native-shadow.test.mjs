@@ -164,7 +164,7 @@ test('a pnpm install retires as its link; pnpm prunes the store entry later', as
   assert.equal(await exists(join(store, 'package.json')), true, 'the link is removed without following it')
 })
 
-test('a retired install leaves the pnpm lockfile as pnpm remove would', { skip: !process.env.EDUWORK_TEST_RUNTIME }, async t => {
+test('a retired install removes only its dependency entry from the pnpm lockfile importer', { skip: !process.env.EDUWORK_TEST_RUNTIME }, async t => {
   const yaml = await import(pathToFileURL(createRequire(join(process.env.EDUWORK_TEST_RUNTIME, 'package.json')).resolve('yaml')).href)
   const { home, installation, profile } = await setup(t, {
     shipped: { [REMOTE]: '0.1.7' }, installed: { [REMOTE]: { version: '0.1.1' }, [OTHER]: { version: '1.0.0' } },
@@ -174,7 +174,6 @@ test('a retired install leaves the pnpm lockfile as pnpm remove would', { skip: 
   const lock = `lockfileVersion: '9.0'\n\nsettings:\n  autoInstallPeers: true\n  excludeLinksFromLockfile: false\n\nimporters:\n\n  .:\n    dependencies:\n${entry}      '${OTHER}':\n        specifier: 1.0.0\n        version: 1.0.0\n\npackages:\n\n  '${REMOTE}@0.1.1':\n    resolution: {integrity: sha512-${'a'.repeat(86)}==}\n\n  '${OTHER}@1.0.0':\n    resolution: {integrity: sha512-${'b'.repeat(86)}==}\n    engines: {node: '>=18'}\n\nsnapshots:\n\n  '${REMOTE}@0.1.1': {}\n\n  '${OTHER}@1.0.0': {}\n`
   await writeFile(join(profile, 'pnpm-lock.yaml'), lock)
   await writeNativeProfile({ profile, home, installation, bundles: [REMOTE], patches: [], yaml })
-  // Only the importer entry goes; the orphaned package entries are what pnpm accepts and prunes itself.
   assert.equal(await readFile(join(profile, 'pnpm-lock.yaml'), 'utf8'), lock.replace(entry, ''))
 })
 
