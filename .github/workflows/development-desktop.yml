@@ -129,6 +129,31 @@ jobs:
             --distribution-config config/distributions/generic.json \
             --version "$DEVELOPMENT_VERSION" --development --recipe pinned-source \
             --output "$RUNNER_TEMP/ew-development" "${options[@]}"
+      - name: Identify the failing Linux acceptance assertion
+        if: failure() && matrix.script == 'linux'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "ew-development"
+          # Only fixed diagnostic categories, counts and assertion locations leave the synthetic workspace.
+          for file in root.rglob("session-result.json"):
+              value = json.loads(file.read_text())
+              print("passed checks:", list(value.get("checks", {})))
+              err = value.get("error", "")
+              for word in ("timed out", "must not start", "ordinary failing exit", "must diagnose", "appimage", "match", "strictly equal", "reject"):
+                  if word in err.lower():
+                      print("session assertion:", word)
+              for name in ("environment.log", "restricted-probe.log", "restricted-desktop.log"):
+                  path = file.parent / name
+                  print(name, "present:", path.is_file())
+                  if not path.is_file():
+                      continue
+                  text = path.read_text(errors="replace")
+                  print("acceptance lines:", re.findall(r"accept-linux-appimage[.]mjs:([0-9]+)", text)[-10:])
+                  words = ("permission denied", "operation not permitted", "uid map", "uid_map", "read-only file system", "no such file", "can't mount", "creating new namespace", "unknown option", "userns-denied", "zygote", "no usable sandbox", "suid sandbox helper", "sandbox was not disabled", "apparmor restrict_unprivileged_userns=1", "failed to extract", "bwrap:", "execvp", "failed to make", "loopback")
+                  print("diagnostic categories:", [word for word in words if word in text.lower()])
+          PY
       - name: Remove temporary Linux acceptance policy
         if: always() && matrix.script == 'linux'
         shell: bash
