@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { openSync, closeSync } from 'node:fs'
-import { mkdir, mkdtemp, symlink, rm, readFile, readdir, writeFile, access } from 'node:fs/promises'
+import { mkdir, mkdtemp, symlink, rm, readFile, readdir, realpath, writeFile, access } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
@@ -212,7 +212,8 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
 
     // Bind a synthetic sysctl only inside the test namespace. --disable-userns
     // also denies real nested user namespaces: this is not just a mocked flag.
-    const restricted = join(alias.root, 'restricted')
+    // Bubblewrap needs a real bind destination. Only the running desktop needs the short socket alias.
+    const restricted = join(await realpath(output), 'restricted')
     const restrictedEnv = await isolatedEnvironment(restricted)
     const flag = join(restricted, 'apparmor_restrict_unprivileged_userns')
     await writeFile(flag, '1\n')
