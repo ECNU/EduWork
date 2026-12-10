@@ -516,16 +516,19 @@ async function checkIosPairing(name: keyof typeof engines): Promise<void> {
 /**
  * Stands in for the push service: a subscription with real keys, kept across the pages of the check; `check-web push fails` makes
  * subscribing fail, `check-web subscribe delay` slow, and subscribing under another key while subscribed fails as the Push API says.
+ * As in Chromium, the key is checked when subscribing starts, and a subscribing that ends replaces the subscription.
  */
 const PUSH_SERVICE = String.raw`
 const SUBSCRIPTION = 'check-web subscription'
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const fake = json => json && { endpoint: json.endpoint, toJSON: () => json, unsubscribe: async () => { localStorage.removeItem(SUBSCRIPTION); return true } }
+const serverKey = () => Uint8Array.from(atob(localStorage.getItem('check-web server key').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)).buffer
+const fake = json => json && { endpoint: json.endpoint, options: { userVisibleOnly: true, applicationServerKey: serverKey() }, toJSON: () => json,
+  unsubscribe: async () => { localStorage.removeItem(SUBSCRIPTION); return true } }
 PushManager.prototype.getSubscription = async () => fake(JSON.parse(localStorage.getItem(SUBSCRIPTION)))
 PushManager.prototype.subscribe = async options => {
   if (localStorage.getItem('check-web push fails')) throw new DOMException('Registration failed - push service error', 'AbortError')
-  await new Promise(resolve => setTimeout(resolve, Number(localStorage.getItem('check-web subscribe delay'))))
   if (localStorage.getItem(SUBSCRIPTION) && localStorage.getItem('check-web server key') !== b64(options.applicationServerKey)) throw new DOMException('subscribed under another key', 'InvalidStateError')
+  await new Promise(resolve => setTimeout(resolve, Number(localStorage.getItem('check-web subscribe delay'))))
   const key = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
   const json = { endpoint: 'https://push.invalid/' + crypto.randomUUID(), expirationTime: null,
     keys: { p256dh: b64(await crypto.subtle.exportKey('raw', key.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) } }
@@ -596,6 +599,17 @@ async function checkNotices(): Promise<void> {
     assert.deepEqual(await remote('Notification.requestPermission().then(() => push.enable())'), { state: 'off', failure: 'unreachable' }, 'an unreachable push service says so')
     assert.equal(pushes.length, 0)
     await page.evaluate(() => localStorage.removeItem('check-web push fails'))
+    // A push service that does not answer leaves subscribing pending: the page stops waiting when the test notice would be
+    // due. Turned on again meanwhile, notices are on until that first subscribing ends after all and replaces the
+    // subscription with its own; then they are off, not on with a key the subscription was not made with.
+    await page.evaluate(() => localStorage.setItem('check-web subscribe delay', '40000'))
+    assert.deepEqual(await remote('push.enable()'), { state: 'off', failure: 'unreachable' }, 'a push service that does not answer says so')
+    assert.equal(pushes.length, 0)
+    await page.evaluate(() => localStorage.removeItem('check-web subscribe delay'))
+    assert.deepEqual(await remote('push.enable()'), { state: 'on' })
+    await page.waitForFunction(() => localStorage.getItem('check-web subscription') === null, undefined, { timeout: 15_000 })
+    assert.deepEqual(await remote('push.status()'), { state: 'off', guide: true }, 'the late subscription ended')
+    pushes.length = 0
 
     assert.deepEqual(await remote('Notification.requestPermission().then(() => push.enable())'), { state: 'on' })
     const [test] = pushes.splice(0)
