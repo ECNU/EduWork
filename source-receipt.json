@@ -5,7 +5,7 @@
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-08T16:43:18.638Z",
-  "fileSetSHA256": "a1e560983485a57becdccbd00e99b51c76d2a791e635e6de861486f976edb147",
+  "fileSetSHA256": "13b66fb679666485990043cc9e2306633686b10a5185b8dff341aecd67e27cec",
   "files": [
     {
       "path": ".gitattributes",
@@ -2349,11 +2349,15 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/lib/index.js",
-      "sha256": "d02c37e432584ba0aa4f5e4753a96ff45bfa35c4fe8e758e724b22ad13bedde9"
+      "sha256": "5d3a76c9391d9e0d0a97e8f7ceb34f92d6f5f00d9fd32d743cfb83258ec909c2"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/lib/response.js",
       "sha256": "ce252e5422122f67939e230ea55a6a034cd6e36dd329ced91ff84bad1b7d06fe"
+    },
+    {
+      "path": "dsh-plugins/calendar-subscriptions/lib/skills.js",
+      "sha256": "75681e871b0e9ad89eed26b5722716459e7efc4c4adab112a7c67c683dd82dd1"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/lib/tools.js",
@@ -2365,23 +2369,27 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package-lock.json",
-      "sha256": "80c4c91b99f706c67b437a53706016495ffb31219da4c70857beb8dc105d6089"
+      "sha256": "ebf0b655d3f78c296ab2e53b271018125e99e95dbca3b50af8a3b1ebf25fda00"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package.json",
-      "sha256": "1380ed5a6118c5d4a0e5dd0d775997acf64a9bd4fb7bea52f7652bdb7be53d71"
+      "sha256": "37cd0145feea07c2b658d0c8e50f05ac0fb9a247c356523648e5bb33d82e0e70"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/README_EN.md",
-      "sha256": "6991e0be597ff0fe5ab13872b3569384ac7197de0c240ab963aebe5b3dc65e61"
+      "sha256": "998e5178cdd3dacacfc6ad107ee48872238f2e726045597c937b7f61d46319de"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/README.md",
-      "sha256": "593466f5440bbac27449b2b57e7f0904b3994d38f0b98162659db8a7f0edb3d8"
+      "sha256": "fda0c0c6f26ad648610007ca5ab83ab7d1154b60d347ac745e8e1f67c3a13ddd"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/skills/calendar-subscriptions/SKILL.md",
       "sha256": "44116e90eee14b99d48898fde5d1521365f38ead5de679a7262e336aacfa6c8a"
+    },
+    {
+      "path": "dsh-plugins/calendar-subscriptions/test/skills.test.mjs",
+      "sha256": "53860b6b3f78da3148361d28cec451dd114d23b7f7abf9a0d14702b444bc2097"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/test/subscriptions.test.mjs",
@@ -2429,7 +2437,7 @@
     },
     {
       "path": "dsh-plugins/calendar/lib/index.js",
-      "sha256": "94289088bc3973b8e13839d849a0630e3390216eed4322df204e8c863d5db42d"
+      "sha256": "ae04c94b6ebaf1dd157c6c31a3fe68821b7b64dc294263025cc485ce8e347893"
     },
     {
       "path": "dsh-plugins/calendar/lib/keys.js",
@@ -2450,6 +2458,10 @@
     {
       "path": "dsh-plugins/calendar/lib/reminders.js",
       "sha256": "9c6005ee09dd8acf19ca748a68aab1e4d4ff1e7700238d03fc0f5fe4dd4170ca"
+    },
+    {
+      "path": "dsh-plugins/calendar/lib/skills.js",
+      "sha256": "41ff0a25d7309b5614c65945ca2d9e0bbfaabd230309135c39f2832f3ee39254"
     },
     {
       "path": "dsh-plugins/calendar/lib/sources.js",
@@ -2497,19 +2509,19 @@
     },
     {
       "path": "dsh-plugins/calendar/package-lock.json",
-      "sha256": "a03c4e94f0429a162fe1da596fe4f6dc82f6c16e7febf687d06c62b0e2c0e011"
+      "sha256": "0976a8f8c82dbeda6d98e28c1ecbab485a99906172c501e3099c2656d9888769"
     },
     {
       "path": "dsh-plugins/calendar/package.json",
-      "sha256": "78a2438f6d7f5bf4aa5a2bcd57e313785167f8702287153ab9f9cdadeafff256"
+      "sha256": "d6af9a8ec8aaf0cdd4596706e3301169ac65cec3aa00e343facad0c615fead30"
     },
     {
       "path": "dsh-plugins/calendar/README_EN.md",
-      "sha256": "62ea8eb7c02d9c8f5f476569e7dbe84418cfd945d17cad60b7c71ebfec254c65"
+      "sha256": "e3ae0140bd8f20777bfc4a807104c1adcf1339b5290e99bbd06319daea840e2e"
     },
     {
       "path": "dsh-plugins/calendar/README.md",
-      "sha256": "fa88a87d7475030fed288463ae40b82baee02fef8faf1e5c0339f5f0752eac08"
+      "sha256": "bbac6e6934d2e37355fc569bb97e039de34281e55a0977563217087a108d64b2"
     },
     {
       "path": "dsh-plugins/calendar/skills/calendar-management/SKILL.md",
@@ -2590,6 +2602,10 @@
     {
       "path": "dsh-plugins/calendar/test/rendered-keys.test.mjs",
       "sha256": "473c26bc87fcf21bb1d1b2d9f38ff0b14d1c1b6f2ccaeff1d2af28e3036b8103"
+    },
+    {
+      "path": "dsh-plugins/calendar/test/skills.test.mjs",
+      "sha256": "3cc60f937fd56d0bbbd405b77fe97fc4d8f6c0ada295d726afd47aa0feb8e3a2"
     },
     {
       "path": "dsh-plugins/calendar/test/store.test.mjs",
@@ -3780,20 +3796,40 @@
       "sha256": "a093bb2fed59d699b7f9a62a5203cc196054c624e9c39c6d908c9e7db5dd2464"
     },
     {
+      "path": "packages/dsh-academic-calendar/bin/validate-calendar.mjs",
+      "sha256": "cd00f0e7b68d109d93fa3f88c23ddb046e9a5d624e82c48ae58cd58013575957"
+    },
+    {
       "path": "packages/dsh-academic-calendar/cordis.patch.yml",
-      "sha256": "f0b2c96a4f1e0d7623811e96d3eae2a1691c4f1c3cf52d01e11b69b7f5ebd789"
+      "sha256": "7315847ffdad45bd92ae92b9de45fee2c8f093e40c630126ed11441329860077"
+    },
+    {
+      "path": "packages/dsh-academic-calendar/examples/college-two-semester.json",
+      "sha256": "d0caba53a3b9a10ebca8c57cc7a36ad911f0a59b5a39ed76e53b228c83fe7236"
+    },
+    {
+      "path": "packages/dsh-academic-calendar/examples/subscriptions.json",
+      "sha256": "1d5dcba9a358ebf66b25851de3c87f5baeb77158ce5ab82b9a9d171f68ae67ce"
     },
     {
       "path": "packages/dsh-academic-calendar/examples/timetable.json",
       "sha256": "03bc05f3626218a397c523b8d3025c0fe9b6212cdec6af94a1fab50a227a30f0"
     },
     {
+      "path": "packages/dsh-academic-calendar/examples/university-three-term.json",
+      "sha256": "199d12f3b8cd0a70269557a3b1533d25c9bd2b45f68093400f85b60de0a1d659"
+    },
+    {
       "path": "packages/dsh-academic-calendar/lib/index.js",
-      "sha256": "941d7d29c47d97090e537786da3b99f2f020ae5f3d9aac8bef3cc026e2eab2d7"
+      "sha256": "03b212d8de5913879299ceb01ec7a9d40f2320ab92f6140ef4602adf52842bc2"
     },
     {
       "path": "packages/dsh-academic-calendar/lib/model.js",
-      "sha256": "457dea40bea5d1bc10cf2678d8763ac85f22d779a225ea23650f0f56bc6a00fd"
+      "sha256": "fe49ffc9e70dc4e1ff4c207bf6d23f07672ea345689519d7e7f6fc29d2c8eae7"
+    },
+    {
+      "path": "packages/dsh-academic-calendar/lib/skills.js",
+      "sha256": "02491fae3de754191f4fab519ba92dd9aeb4c296291c0b44738de66907712b72"
     },
     {
       "path": "packages/dsh-academic-calendar/lib/subscriptions.js",
@@ -3813,23 +3849,31 @@
     },
     {
       "path": "packages/dsh-academic-calendar/package-lock.json",
-      "sha256": "b718ae9aadab82bb07f1ff85ac62249883779730bfabde944167f855df87b265"
+      "sha256": "3c53ec67fbadadd591cdce7e7bf2c13133d7b788bb8c4b28fed139b422dcbbaf"
     },
     {
       "path": "packages/dsh-academic-calendar/package.json",
-      "sha256": "6e9bd1d235c13929d1728c6771b33f4eba25593d0663bde49ef2c3c2d13084aa"
+      "sha256": "a5988567d194713a3444111c42d0e1b244b56371cbdb253e6780a3e4c4e6b2bb"
     },
     {
       "path": "packages/dsh-academic-calendar/README_EN.md",
-      "sha256": "13b5435f688cb07be05c12a9c1c0de48846e6f86417aa81d9c981d6a6e02f8fe"
+      "sha256": "e23c9d51e7a9fe6d3969fe14819b7fb5be5c9eae593c7248870af3fb192b17e5"
     },
     {
       "path": "packages/dsh-academic-calendar/README.md",
-      "sha256": "dbb4983d59ea189664752be9914ffc2aa52a526f043079d2316c5371f17c8c7c"
+      "sha256": "38147a910a88053c5eb13af120663bb040ffe32de71573f7b6392883474f1a99"
     },
     {
       "path": "packages/dsh-academic-calendar/skills/academic-calendar/SKILL.md",
       "sha256": "e42fb107ccf47d625d6d82bb8e38190b32ca9fd9ac1f90e73c1319bfc6a222dc"
+    },
+    {
+      "path": "packages/dsh-academic-calendar/test/standalone.test.mjs",
+      "sha256": "1b38ba95942358d72ff2d4b9923d540df76ef4fa54579f1dcb2a405798a5cad4"
+    },
+    {
+      "path": "packages/dsh-academic-calendar/test/validator.test.mjs",
+      "sha256": "ce63339cdde2ed0bf416f8386e33bca3dc7a3331b008f00a97852ce3ae1ec476"
     },
     {
       "path": "packages/dsh-annotation/cordis.patch.yml",
