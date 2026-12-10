@@ -12,6 +12,25 @@ const types = new Map([
   ['.py', 'text/x-python'], ['.go', 'text/x-go'], ['.java', 'text/x-java'], ['.xml', 'application/xml'], ['.yml', 'text/yaml'], ['.yaml', 'text/yaml'],
 ])
 
+export const PREVIEW_ERROR_CODES = Object.freeze({
+  TRANSPORT_UNAVAILABLE: 'ARTIFACT_PREVIEW_TRANSPORT_UNAVAILABLE',
+  REQUEST_INCOMPLETE: 'ARTIFACT_PREVIEW_REQUEST_INCOMPLETE',
+  WORKSPACE_UNAVAILABLE: 'ARTIFACT_PREVIEW_WORKSPACE_UNAVAILABLE',
+  OUTSIDE_WORKSPACE: 'ARTIFACT_PREVIEW_OUTSIDE_WORKSPACE',
+  NOT_REGULAR_FILE: 'ARTIFACT_PREVIEW_NOT_REGULAR_FILE',
+  UNSUPPORTED_TYPE: 'ARTIFACT_PREVIEW_UNSUPPORTED_TYPE',
+  TOO_LARGE: 'ARTIFACT_PREVIEW_TOO_LARGE',
+})
+
+export function previewError(code, message, details) {
+  return Object.assign(new Error(message), {
+    name: 'RemoteError',
+    code,
+    ...(details !== undefined ? { details } : {}),
+    isDSHRemoteError: true,
+  })
+}
+
 export function previewType(filePath) {
   return types.get(path.extname(filePath).toLowerCase())
 }
@@ -20,6 +39,18 @@ export function previewLimit(mime) {
   return mime.startsWith('text/') || mime === 'application/json' || mime === 'application/xml'
     ? 2 * 1024 * 1024
     : 16 * 1024 * 1024
+}
+
+export function assertInlinePreviewSize(mime, size) {
+  const limit = previewLimit(mime)
+  if (Number.isFinite(size) && size > limit) {
+    const limitMB = Math.round(limit / (1024 * 1024))
+    throw previewError(
+      PREVIEW_ERROR_CODES.TOO_LARGE,
+      `file exceeds the ${limitMB} MB inline preview limit; use Open instead`,
+      { limitMB },
+    )
+  }
 }
 
 export function isTextPreview(mime) {

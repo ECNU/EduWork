@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  artifactCardProfile, artifactPathFromBlock, basename, extension, fileVisual, isPreviewable, parentPath,
+  artifactCardProfile, artifactPathFromBlock, basename, extension, fileVisual, isPreviewable, parentPath, resolveSessionFilePath,
 } from '../src/client/deliverable-utils.js'
 
 test('file helpers support Windows and POSIX paths', () => {
@@ -10,6 +10,13 @@ test('file helpers support Windows and POSIX paths', () => {
   assert.equal(extension('reports/final.DOCX'), 'docx')
   assert.equal(parentPath('reports\\final.docx'), 'reports')
   assert.equal(parentPath('final.docx'), '.')
+  assert.equal(resolveSessionFilePath('/workspace/course', 'media/lecture.mp4'), '/workspace/course/media/lecture.mp4')
+  assert.equal(resolveSessionFilePath('C:\\work\\course', 'media/clip.wav'), 'C:\\work\\course\\media\\clip.wav')
+  assert.equal(resolveSessionFilePath('/workspace/course', '/workspace/course/sub/a.wav'), '/workspace/course/sub/a.wav')
+  assert.throws(() => resolveSessionFilePath('', 'media/clip.wav'), /工作区/)
+  assert.throws(() => resolveSessionFilePath('/workspace/course', '../secret.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('/workspace/course', '/other/secret.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('/workspace/course', 'media/\0bad.mp4'), /不可用/)
 })
 
 test('preview and file visuals are extension driven', () => {
