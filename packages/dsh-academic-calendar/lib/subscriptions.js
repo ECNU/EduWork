@@ -42,12 +42,21 @@ export function openSubscription(education, { kind, identity, label, active = tr
   if (kind === 'calendar') source.setVisible(false)
   const ready = education.ready.then(() => {
     const cached = education.storage.table('feeds').get(source.source)
-    if (cached?.kind === kind && !closed) { data = parseFeed(kind, cached.data); show() }
+    if (cached?.kind === kind && !closed) {
+      try {
+        data = parseFeed(kind, cached.data)
+        show()
+      } catch {
+        // Ignore corrupt or schema-incompatible cached payloads so ready stays
+        // resolved and a later snapshot can overwrite the broken entry.
+      }
+    }
   })
   const handle = {
     source: source.source, ready,
     status: () => source.status(),
     setActive(active) {
+      if (closed) return
       ++epoch
       enabled = active
       if (!active) hide()
