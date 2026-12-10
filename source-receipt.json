@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-11T02:20:51.728Z",
-  "fileSetSHA256": "c431ac99944df188efe61142b41d8d811d64ccd71487716d5244a6d06a96db32",
+  "createdAt": "2026-12-11T02:20:53.527Z",
+  "fileSetSHA256": "2c4cd755bf4581c3e41ca19de15f028d853d6d8033a218ef1b339fdd12241353",
   "files": [
     {
       "path": ".gitattributes",
@@ -7577,7 +7577,7 @@
     },
     {
       "path": "packages/dsh-remote-access/scripts/check-web.ts",
-      "sha256": "0696afeb78f83bc1ea89afb4635d8884e43c77802146d9b108c4ea3610fff8cf"
+      "sha256": "6b4c3d628601a6387d547cf621bcee7238de5b4c9e6d8ce18bffb584b630a73a"
     },
     {
       "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
@@ -7769,7 +7769,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/push.ts",
-      "sha256": "c805586865250fd9dd19c2e58263272fd6383495976f1a1743d0038b3afbae7d"
+      "sha256": "1dfd1b2d4a91bf05daea78c45ae105925c193f62376a66da2eb39f2d9923f28f"
     },
     {
       "path": "packages/dsh-remote-access/src/web/static/icon-192.png",
