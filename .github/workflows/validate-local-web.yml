@@ -38,6 +38,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Source audit failed' }
           node core/scripts/check-source-docs.mjs core
           if ($LASTEXITCODE) { throw 'Documentation links failed' }
+          node --test core/tests/source-docs.test.mjs
+          if ($LASTEXITCODE) { throw 'Documentation link checks failed' }
           node --test core/tests/eduwork-assembly-policy.test.mjs core/scripts/test/npm-runtime.test.mjs core/tests/eduwork-source-reproducibility.test.mjs core/tests/eduwork-upstream-lock.test.mjs core/tests/eduwork-profile-links.test.mjs core/tests/eduwork-web-acceptance-contract.test.mjs
           if ($LASTEXITCODE) { throw 'Source checks failed' }
           node --test core/dsh-plugins/component-inventory-native/test/product-inventory.test.mjs core/dsh-plugins/client-ui-component-inventory/test/about.test.mjs

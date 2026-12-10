@@ -1,0 +1,27 @@
+@eduwork/dsh-diagram
+Copyright 2026 EduWork contributors
+
+This package is a modified version of @civilization/dsh-drawio 0.4.6
+(https://github.com/civilization-os/dsh-drawio, commit
+9d878d05719bc9d29287821d2fc35f49242c970d), licensed under the Apache License,
+Version 2.0 (LICENSE). EduWork changed it as follows:
+
+- The package, its Skill, tools and web routes are renamed (dsh-diagram,
+  diagram, diagram_*), and its dependencies, build and tests are adapted.
+- New files: src/figure.js, src/files.js, src/purposes.js, src/renderer.js and
+  src/host/, which check, export and route pages in a background browser, with
+  their tests.
+- Changed files: src/index.js registers the new tools and routes the edges of
+  the files diagram_write and diagram_edit write; src/xml.js adds pageCount,
+  pageDrawio and withPage, and its update operation now applies an edge's
+  source and target, which the tool's parameters offered but it ignored; skills/diagram/SKILL.md (formerly
+  skills/drawio-operation/SKILL.md) adds checking, exporting and sizes by
+  purpose.
+- vendor/drawio is no longer kept in source control: scripts/vendor-drawio.mjs
+  extracts it at build time from the official draw.war pinned in
+  drawio.lock.json and lays drawio/ (the upstream package's own entry page,
+  configuration and service worker, unchanged) over it. It now keeps draw.io's
+  libavoid-js router, which the upstream package left out.
+
+vendor/drawio holds files of the draw.io web application 31.4.5
+(https://github.com/jgraph/drawio); see THIRD_PARTY_NOTICES.md.

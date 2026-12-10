@@ -1,0 +1,266 @@
+import { createReadStream } from 'node:fs'
+import { stat, readFile } from 'node:fs/promises'
+import { extname, join, normalize, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import { applyFigure } from './figure.js'
+import { isSvgMarkup, svgMarkupOf } from './svg.js'
+import { editDrawio, inspectDrawio, normalizeDrawio } from './xml.js'
+
+export const name = 'dsh-diagram'
+export const inject = ['tools', 'fs', 'webServer', 'skills']
+
+const runtimeRoot = fileURLToPath(new URL('../vendor/drawio/', import.meta.url))
+const MAX_DIAGRAM_BYTES = 10 * 1024 * 1024
+const MAX_REQUEST_BYTES = MAX_DIAGRAM_BYTES + 64 * 1024
+const output = {
+  schema: { type: 'object', additionalProperties: true, properties: {} },
+  render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
+}
+const pathParameter = { type: 'string', required: true, description: 'Path to a .drawio file, relative to the current DSH workspace or absolute within the allowed workspace.' }
+
+export async function apply(ctx) {
+  try {
+    const skillPath = new URL('../skills/diagram/SKILL.md', import.meta.url)
+    const skillText = await readFile(skillPath, 'utf8')
+    const content = skillText.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim()
+    ctx.effect(() => ctx.skills?.register({
+      name: 'diagram',
+      description: 'Inspect, edit, create, check and export Draw.io diagrams with the local canvas and model tools.',
+      whenToUse: 'Use for creating, reading, modifying, checking or exporting architecture diagrams, flowcharts, network topologies or Draw.io XML files.',
+      source: 'bundled',
+      content,
+    }))
+  } catch {}
+
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/runtime', handler: serveRuntime }))
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/api', handler: (req, res) => serveCanvasApi(ctx, req, res) }))
+  const figure = applyFigure(ctx, readDiagram)
+  register(ctx, defineTool({
+    name: 'diagram_inspect',
+    description: 'Read a Draw.io file as structured pages, nodes, edges and geometry. Use this before editing an existing diagram. Set include_xml only when raw XML details are required.',
+    parameters: { path: pathParameter, include_xml: { type: 'boolean' } },
+    output,
+    isConcurrencySafe: () => true,
+    async execute(args, exec) {
+      const { text, target } = await readDiagram(ctx, args.path, exec)
+      return { path: target.displayPath, ...inspectDrawio(text, args.include_xml === true) }
+    },
+  }))
+  register(ctx, defineTool({
+    name: 'diagram_edit',
+    description: 'Apply a batch of semantic edits to an existing .drawio file. Supported operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. Cell ids must be stable and unique. Inspect the file first when modifying an existing diagram. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move.',
+    parameters: {
+      path: pathParameter,
+      page: { oneOf: [{ type: 'string' }, { type: 'number' }] },
+      operations: {
+        type: 'array', required: true,
+        items: {
+          type: 'object', additionalProperties: false,
+          properties: {
+            type: { type: 'string', enum: ['add_node', 'add_edge', 'update', 'delete', 'add_page', 'delete_page', 'rename_page'], required: true },
+            id: { type: 'string' }, label: { type: 'string' }, name: { type: 'string' }, page: { oneOf: [{ type: 'string' }, { type: 'number' }] },
+            style: { type: 'string' }, stylePatch: { type: 'object', additionalProperties: true }, parent: { type: 'string' },
+            source: { type: 'string' }, target: { type: 'string' },
+            x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' },
+          },
+        },
+      },
+    },
+    output,
+    async execute(args, exec) {
+      const { text, target } = await readDiagram(ctx, args.path, exec)
+      const xml = await figure.route(editDrawio(text, args.operations, args.page), exec.signal)
+      const policy = await resolvePolicy(ctx, 'diagram_edit', args, exec)
+      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
+      return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, ...inspectDrawio(xml, false) }
+    },
+  }))
+  register(ctx, defineTool({
+    name: 'diagram_write',
+    description: 'Validate and write a complete Draw.io mxfile or mxGraphModel XML document. Prefer diagram_edit for targeted changes. The saved document is normalized to uncompressed XML for reliable AI edits and Git diffs. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move.',
+    parameters: { path: pathParameter, xml: { type: 'string', required: true } },
+    output,
+    async execute(args, exec) {
+      assertDrawioPath(args.path)
+      const policy = await resolvePolicy(ctx, 'diagram_write', args, exec)
+      const target = await ctx.fs.resolve(args.path, resolveOptions(exec, args.path, policy?.workspaceRoot))
+      const xml = await figure.route(normalizeDrawio(args.xml), exec.signal)
+      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
+      return { path: target.displayPath, operation: outcome.operation, ...inspectDrawio(xml, false) }
+    },
+  }))
+}
+
+async function serveCanvasApi(ctx, req, res) {
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    res.end()
+    return
+  }
+  if (req.method !== 'POST') return respondJson(res, 405, { ok: false, error: { message: 'Method Not Allowed' } })
+  try {
+    const pathname = new URL(req.url || '/', 'http://dsh.internal').pathname
+    const method = pathname.slice('/dsh-diagram/api/'.length)
+    if (!['stat', 'read', 'write', 'save-image'].includes(method)) return respondJson(res, 404, { ok: false, error: { message: 'Unknown Draw.io operation.' } })
+    const payload = await readJsonBody(req)
+
+    if (method === 'save-image') {
+      // The workspace target is SVG-only: DSH's filesystem service writes text,
+      // with no binary seam, so a raster export has no faithful landing place.
+      // PNG and XML-PNG are exported through the browser instead.
+      const markup = svgMarkupOf(payload.data)
+      if (markup === null || !isSvgMarkup(markup)) throw new Error('Only an SVG export can be saved to the workspace.')
+      const svg = markup.trim()
+      const bytes = Buffer.byteLength(svg)
+      if (bytes > MAX_DIAGRAM_BYTES) throw new Error('SVG data is too large to save safely.')
+      const target = await resolveCanvasTarget(ctx, payload.cwd, payload.path, true)
+      const sandboxPolicy = { mode: 'workspace-write', workspaceRoot: payload.cwd }
+      const outcome = await ctx.fs.writeText(target, svg, { kind: 'replace' }, undefined, sandboxPolicy)
+      ctx.emit?.('fs/observed', target, { kind: 'present', version: outcome?.version }, undefined)
+      return respondJson(res, 200, { ok: true, value: { path: target.displayPath ?? payload.path, bytes } })
+    }
+
+    const target = await resolveCanvasTarget(ctx, payload.cwd, payload.path)
+    const info = await ctx.fs.stat(target)
+    if (!info || info.type !== 'file') throw new Error('Draw.io file was not found.')
+    if (Number(info.size) > MAX_DIAGRAM_BYTES) throw new Error('Draw.io file is too large to open safely.')
+    if (method === 'stat') return respondJson(res, 200, { ok: true, value: { version: info.version, size: Number(info.size), mtime: info.mtime } })
+    if (method === 'read') return respondJson(res, 200, { ok: true, value: { content: await ctx.fs.readText(target), version: info.version } })
+    if (typeof payload.content !== 'string' || Buffer.byteLength(payload.content) > MAX_DIAGRAM_BYTES) throw new Error('Draw.io content is too large to save safely.')
+    if (payload.version !== undefined && info.version !== undefined && String(payload.version) !== String(info.version)) {
+      return respondJson(res, 409, { ok: false, conflict: true, error: { message: 'File has been modified by an external process or agent.' } })
+    }
+    const xml = normalizeDrawio(payload.content)
+    const sandboxPolicy = { mode: 'workspace-write', workspaceRoot: payload.cwd }
+    const outcome = await ctx.fs.writeText(target, xml, { kind: 'replaceIfVersion', version: payload.version ?? info.version }, undefined, sandboxPolicy)
+    return respondJson(res, 200, { ok: true, value: { ok: true, version: outcome?.version ?? info.version } })
+  } catch (error) {
+    return respondJson(res, 400, { ok: false, error: { message: String(error?.message || error).slice(0, 500) } })
+  }
+}
+
+async function resolveCanvasTarget(ctx, cwd, path, allowSvgExport = false) {
+  if (typeof cwd !== 'string' || !cwd.trim()) throw new Error('A workspace is required.')
+  if (allowSvgExport) {
+    assertSvgExportPath(path)
+  } else {
+    assertDrawioPath(path)
+  }
+  const [root, target] = await Promise.all([ctx.fs.resolve(cwd), ctx.fs.resolve(path, { cwd })])
+  if (!ctx.fs.contains(root, target)) throw new Error('File must stay inside the current workspace.')
+  return target
+}
+
+function assertSvgExportPath(value) {
+  if (typeof value !== 'string' || !/\.svg$/i.test(value)) throw new Error('path must end with .svg')
+}
+
+async function readJsonBody(req) {
+  const declared = Number(req.headers?.['content-length'])
+  if (Number.isFinite(declared) && declared > MAX_REQUEST_BYTES) throw new Error('Request body is too large.')
+  const chunks = []; let size = 0
+  for await (const chunk of req) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+    size += buffer.length
+    if (size > MAX_REQUEST_BYTES) throw new Error('Request body is too large.')
+    chunks.push(buffer)
+  }
+  const text = Buffer.concat(chunks).toString('utf8')
+  const value = text ? JSON.parse(text) : {}
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Request body must be a JSON object.')
+  return value
+}
+
+function respondJson(res, status, value) {
+  const body = JSON.stringify(value)
+  res.statusCode = status
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Content-Length', Buffer.byteLength(body))
+  res.end(body)
+}
+
+function register(ctx, tool) {
+  ctx.effect(() => ctx.tools.register(tool))
+}
+
+async function readDiagram(ctx, requestedPath, exec) {
+  assertDrawioPath(requestedPath)
+  const target = await ctx.fs.resolve(requestedPath, resolveOptions(exec, requestedPath))
+  const info = await ctx.fs.stat(target, exec.signal)
+  if (!info) throw new Error(`Draw.io file not found: ${target.displayPath}`)
+  if (info.type !== 'file') throw new Error(`Not a regular file: ${target.displayPath}`)
+  const text = await ctx.fs.readText(target, exec.signal)
+  ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)
+  return { target, text }
+}
+
+async function resolvePolicy(ctx, toolName, args, exec) {
+  const sandbox = ctx.get?.('sandbox')
+  if (sandbox?.resolvePolicy) {
+    try {
+      return await sandbox.resolvePolicy(toolName, args, exec)
+    } catch {}
+  }
+  const policyService = ctx.get?.('sandboxPolicy')
+  if (policyService?.resolve) {
+    try {
+      return policyService.resolve({ ...(exec?.agent ? { session: exec.agent.session } : {}) })
+    } catch {}
+  }
+  return undefined
+}
+
+async function writeDiagram(ctx, target, xml, args, exec, resolvedPolicy) {
+  const policy = resolvedPolicy ?? await resolvePolicy(ctx, 'write', args, exec)
+  const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)
+  const outcome = await ctx.fs.writeText(target, xml, intent, exec.signal, policy)
+  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
+  return outcome
+}
+
+function resolveOptions(exec, requestedPath, workspaceRoot) {
+  const cwd = workspaceRoot ?? exec.agent?.session.header.cwd
+  return { ...(cwd ? { cwd } : {}), signal: exec.signal }
+}
+
+function assertDrawioPath(value) {
+  if (typeof value !== 'string' || !/\.drawio$/i.test(value)) throw new Error('path must end with .drawio')
+}
+
+async function serveRuntime(req, res) {
+  try {
+    const url = new URL(req.url || '/', 'http://localhost')
+    const prefix = '/dsh-diagram/runtime'
+    const requested = decodeURIComponent(url.pathname.slice(prefix.length)).replace(/^[/\\]+/, '') || 'index.html'
+    const candidate = normalize(join(runtimeRoot, requested))
+    const rel = relative(runtimeRoot, candidate)
+    if (rel.startsWith('..') || rel.includes(`..${sep}`)) return respond(res, 403, 'Forbidden')
+    const info = await stat(candidate)
+    if (!info.isFile()) return respond(res, 404, 'Not found')
+    res.statusCode = 200
+    res.setHeader('Content-Type', mimeType(candidate))
+    res.setHeader('Content-Length', info.size)
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+    res.setHeader('Content-Security-Policy', "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'")
+    if (req.method === 'HEAD') return res.end()
+    createReadStream(candidate).on('error', () => respond(res, 500, 'Read failed')).pipe(res)
+  } catch {
+    respond(res, 404, 'Not found')
+  }
+}
+
+function respond(res, status, message) {
+  if (res.headersSent) return res.end()
+  res.statusCode = status
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+  res.end(message)
+}
+
+function mimeType(path) {
+  return ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.woff': 'font/woff', '.woff2': 'font/woff2' })[extname(path).toLowerCase()] || 'application/octet-stream'
+}

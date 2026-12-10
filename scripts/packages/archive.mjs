@@ -92,7 +92,9 @@ export function inspectArchive(bytes, selected, expectedVersion) {
   }
   for (const entry of Object.values(manifest.exports || {})) {
     assert.equal(typeof entry, 'string', 'Review new conditional exports before publishing')
-    assert.ok(files.has(entry.replace(/^\.\//, '')), `Missing packed export ${entry}`)
+    // A subpath pattern such as ./locale/*.json needs at least one packed file it matches.
+    const [head, tail] = entry.replace(/^\.\//, '').split('*')
+    assert.ok(tail === undefined ? files.has(head) : [...files.keys()].some(name => name.length > head.length + tail.length && name.startsWith(head) && name.endsWith(tail)), `Missing packed export ${entry}`)
   }
   const calendarSkills = {
     'dsh-calendar': 'calendar-management',
@@ -114,6 +116,26 @@ export function inspectArchive(bytes, selected, expectedVersion) {
     assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml', 'Missing decision plugin bundle')
     for (const file of ['lib/index.js', 'lib/core.js', 'skills/decision/SKILL.md', 'cordis.patch.yml', 'README.md', 'README_EN.md', 'LICENSE']) {
       assert.ok(files.has(file), `Missing decision plugin file ${file}`)
+    }
+  }
+  if (selected.id === 'dsh-diagram') {
+    assert.ok(!manifest.private, 'Diagram plugin archive must be publishable')
+    assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml', 'Missing diagram plugin bundle')
+    // The renderer serves draw.io offline from the archive; nothing is fetched at run time.
+    for (const file of ['src/index.js', 'src/figure.js', 'src/renderer.js', 'src/host/host.html', 'src/host/host.js', 'src/host/check.js', 'src/host/route.js', 'lib/client.js', 'skills/diagram/SKILL.md', 'drawio.lock.json', 'vendor/drawio/.vendored.json', 'vendor/drawio/index.html', 'vendor/drawio/js/app.min.js', 'vendor/drawio/js/libavoid-js/libavoid.min.js', 'vendor/drawio/js/libavoid-js/LICENSE', 'vendor/drawio/LICENSE', 'cordis.patch.yml', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README_EN.md', 'LICENSE']) {
+      assert.ok(files.has(file), `Missing diagram plugin file ${file}`)
+    }
+    // Each draw.io file is the one extracted from the pinned draw.war, or laid over it, as listed when it was vendored.
+    const vendored = JSON.parse(files.get('vendor/drawio/.vendored.json'))
+    assert.deepEqual(vendored.recipe.lock, JSON.parse(files.get('drawio.lock.json')), 'Vendored draw.io differs from drawio.lock.json')
+    for (const [path, sha256] of Object.entries(vendored.files)) {
+      const name = `vendor/drawio/${path}`, content = files.get(name)
+      assert.ok(content, `Missing vendored draw.io file ${name}`)
+      assert.equal(createHash('sha256').update(content).digest('hex'), sha256, `Vendored draw.io file changed: ${name}`)
+      verifiedUpstream.add(name)
+    }
+    for (const name of files.keys()) {
+      if (name.startsWith('vendor/') && name !== 'vendor/drawio/.vendored.json') assert.ok(verifiedUpstream.has(name), `Unlisted vendored file ${name}`)
     }
   }
   if (selected.id === 'dsh-auto-approval') {

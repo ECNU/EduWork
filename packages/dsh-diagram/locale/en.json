@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Diagrams (draw.io)",
+    "description": "Offline draw.io canvas; the Agent reads, writes, checks and exports .drawio figures, sized for slides, Word documents or papers."
+  }
+}
