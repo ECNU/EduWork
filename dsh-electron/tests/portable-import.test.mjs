@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs, { mkdtemp, mkdir, writeFile, readFile, readdir, rm, rename, symlink, lstat } from 'node:fs/promises'
+import fs, { mkdtemp, mkdir, writeFile, readFile, readdir, rm, rename, symlink, lstat, realpath } from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, sep } from 'node:path'
@@ -10,12 +10,15 @@ import { once } from 'node:events'
 import { constants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import { importPortableData, inspectPortableSource, buildCopyPlan, sessionProjectKey, windowsSourceProcessLister } from '../src/portable-import.mjs'
 import { softwareUpdateControl } from '../src/software-update-control.mjs'
+import { readPortableMigrationReceipt } from '../src/first-run-migration-intent.mjs'
+import { migrationNotice } from '../src/migration-notice.mjs'
+import { portableRedirectGate } from '../src/portable-migrated-redirect.mjs'
 
 const distribution = 'eduwork'
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
 async function fixture() {
-  const base = await mkdtemp(join(tmpdir(), 'eduwork-portable-import-'))
+  const base = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-portable-import-'))
   const source = join(base, 'old-app'), target = join(base, 'user-root')
   const home = join(source, 'data/eduwork-electron/dsh')
   const put = async (rel, content) => { const path = join(source, rel); await mkdir(join(path, '..'), { recursive: true }); await writeFile(path, content) }
@@ -40,6 +43,9 @@ async function fixture() {
   await put('data/eduwork-electron/dsh/memory.sqlite3', 'memory-db')
   await put('data/eduwork-electron/dsh/attachments/v1/ab/cd/abcd', 'attachment-bytes')
   await put('data/eduwork-electron/dsh/profiles/desktop-017/cordis.patch.yml', 'ui-theme:\n  fontSize: 15\n')
+  for (const path of ['cordis.patch.yml', '.agent-presets/custom.json', 'settings.yaml.eduwork-migration', 'settings.yaml.imported', '.eduwork-settings-migration.json']) {
+    await put(`data/eduwork-electron/dsh/${path}`, `retained ${path}`)
+  }
   await put('data/eduwork-electron/dsh/profiles/desktop-017/cordis.yml', 'generated-runtime: true\n')
   await put('data/eduwork-electron/dsh/profiles/desktop-017/package.json', '{"name":"eduwork-desktop-profile","dependencies":{"user-plugin":"link:D:/old/location/user-plugin"}}')
   await put('data/eduwork-electron/dsh/profiles/desktop-017/pnpm-workspace.yaml', 'packages: []\n')
@@ -84,6 +90,19 @@ function mockFs(t, name, replacement) {
   t.after(() => { mocked.mock.restore(); syncBuiltinESMExports() })
 }
 
+test('an intent is recorded only after both source stops and a verified copy', async t => {
+  const { base, source, target } = await fixture()
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const options = { sourceRoot: source, targetRoot: target, intentId: 'synthetic-intent', sourceVersion: '0.4.13' }
+  let inspections = 0
+  await assert.rejects(run(options, { listProcesses: async () => ++inspections === 1 ? [] : [{ pid: 7, name: 'Host' }] }), /仍在运行/)
+  await assert.rejects(lstat(target), { code: 'ENOENT' })
+  const receipt = await run(options)
+  assert.equal(receipt.intentId, options.intentId)
+  assert.deepEqual(JSON.parse(await readFile(join(target, '.eduwork-migration.json'), 'utf8')), receipt)
+  await assert.rejects(run({ ...options, intentId: 'different-intent' }), /目标用户目录已有数据/)
+})
+
 test('projectKey matches the runtime encoding observed in the shipped sample', () => {
   assert.equal(sessionProjectKey('D:\\Workspace\\EduWork\\wm13\\EduWork\\sample-workspace-internal'), '--D-Workspace-EduWork-wm13-EduWork-sample-workspace-internal--')
   assert.equal(sessionProjectKey('C:\\Users\\测试\\proj'), '--C-Users-~6D4B~8BD5-proj--')
@@ -105,6 +124,9 @@ test('normal import copies the allowlist, remaps the internal workspace and neve
     const read = rel => readFile(join(target, rel), 'utf8')
     assert.equal(await read('data/eduwork-electron/dsh/memory.sqlite3'), 'memory-db')
     assert.equal(await read('data/eduwork-electron/dsh/profiles/desktop-017/cordis.patch.yml'), 'ui-theme:\n  fontSize: 15\n')
+    for (const path of ['cordis.patch.yml', '.agent-presets/custom.json', 'settings.yaml.eduwork-migration', 'settings.yaml.imported', '.eduwork-settings-migration.json']) {
+      assert.equal(await read(`data/eduwork-electron/dsh/${path}`), `retained ${path}`)
+    }
     assert.equal(await read('data/eduwork-electron/dsh/profiles/desktop-017/package.json'), '{"name":"eduwork-desktop-profile","dependencies":{"user-plugin":"link:D:/old/location/user-plugin"}}')
     assert.equal(await read('data/eduwork-electron/dsh/profiles/desktop-017/pnpm-workspace.yaml'), 'packages: []\n')
     assert.equal(await read('data/eduwork-electron/browser/credentials.encrypted'), 'v10-encrypted-bytes')
@@ -386,14 +408,58 @@ test('running source processes block the import', async () => {
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 
+test('a source relaunched during manual import prevents activation even without source writes', async t => {
+  const { base, source, target } = await fixture()
+  t.after(() => rm(base, { recursive: true, force: true }))
+  let running = false
+  await assert.rejects(run({ sourceRoot: source, targetRoot: target,
+    listProcesses: async () => running ? [{ pid: process.pid, name: 'EduWork.exe' }] : [],
+    onProgress: () => { running = true },
+  }), /仍在运行/)
+  assert.equal(running, true)
+  await assert.rejects(lstat(target), { code: 'ENOENT' })
+  assert.deepEqual((await readdir(base)).filter(name => name.startsWith('.eduwork-import-')), [])
+})
+
+test('large workspace details stay outside the activation receipt and preserve redirect and directory actions', async t => {
+  const { base, source, home, registry } = await fixture()
+  t.after(() => rm(base, { recursive: true, force: true }))
+  for (let i = 0; i < 4200; i++) {
+    const id = `missing-${i}`
+    registry.global.workspaceIds.push(id)
+    registry.tables.workspaces[id] = { ...registry.tables.workspaces['ws-internal'], sessionIds: [], path: join(source, id) }
+  }
+  await writeFile(join(home, 'storages/workspace.json'), JSON.stringify(registry))
+  const target = join(base, 'EduWork', distribution)
+  const receipt = await run({ sourceRoot: source, targetRoot: target })
+  assert.ok((await lstat(join(target, '.eduwork-migration.json'))).size < 8192)
+  const workspaceFile = join(target, '.eduwork-migration-workspaces.json')
+  assert.equal(JSON.parse(await readFile(workspaceFile, 'utf8')).workspacesMissing.length, 4200)
+  assert.equal(receipt.workspacesMissingCount, 4200)
+  assert.deepEqual(readPortableMigrationReceipt(target, { distribution, sourceRoot: source, strict: true }), receipt)
+  const settings = { distribution, portableMigration: true, dataLayout: 'portable' }
+  assert.deepEqual(portableRedirectGate({ root: source, localAppData: base, settings, platform: 'win32' }), { receipt })
+  const opened = []
+  const notice = migrationNotice({ dataLayout: 'installed', distribution, programDir: base, dataDir: target, openPath: path => opened.push(path) && '' })
+  const status = await notice('migration-notice-status')
+  assert.equal(status.available, true)
+  assert.equal(status.workspacesMissing.length, 100)
+  await writeFile(workspaceFile, '{')
+  const degraded = await notice('migration-notice-status')
+  assert.equal(degraded.available, true)
+  assert.deepEqual(degraded.workspacesMissing, [])
+  for (const action of ['program', 'data', 'legacy']) await notice('open-migration-directory', action)
+  assert.deepEqual(opened, [base, target, source])
+})
+
 test('retry reclaims only confirmed interrupted stages before checking disk space', async () => {
   const { base, source, target } = await fixture()
   try {
     const child = spawn(process.execPath, ['-e', ''])
     await once(child, 'close')
-    const stage = async (root, edition, ownerPid, suffix, marker = {}) => {
+    const stage = async (root, edition, ownerPid, suffix, marker = {}, tag = '') => {
       const key = sha256(JSON.stringify([edition, root])).slice(0, 16)
-      const name = `.eduwork-import-${key}-00000000-0000-4000-8000-00000000000${suffix}`
+      const name = `.eduwork-import-${tag}${key}-00000000-0000-4000-8000-00000000000${suffix}`
       const path = join(base, name)
       await mkdir(path)
       await writeFile(join(path, '.eduwork-import-progress.json'), JSON.stringify({ schemaVersion: 1, state: 'copying',
@@ -406,17 +472,20 @@ test('retry reclaims only confirmed interrupted stages before checking disk spac
     const otherActive = await stage(join(base, 'other-target'), distribution, process.pid, 3)
     const active = await stage(target, distribution, process.pid, 4)
     const wrongOwner = await stage(target, distribution, child.pid, 5, { target: join(base, 'other-target') })
+    const taggedOrphan = await stage(target, distribution, child.pid, 6, {}, 'eduwork-')
+    const prefixCollision = await stage(target, distribution, child.pid, 7, {}, 'eduwork-beta-')
     const legacy = join(base, '.eduwork-import-legacy')
     await mkdir(legacy)
     await writeFile(join(legacy, '.eduwork-import-progress.json'), '{"state":"copying"}')
     await writeFile(join(legacy, 'partial.txt'), 'partial')
-    const preserved = [otherEdition, otherActive, active, wrongOwner, legacy]
+    const preserved = [otherEdition, otherActive, active, wrongOwner, prefixCollision, legacy]
     const before = await Promise.all(preserved.map(treeSnapshot))
     const receipt = await run({ sourceRoot: source, targetRoot: target, freeSpace: async () => {
       return (await readdir(base)).includes(basename(orphan)) ? { bavail: 0, bsize: 4096 } : ampleSpace()
     } })
     assert.equal(receipt.state, 'imported')
     await assert.rejects(lstat(orphan), { code: 'ENOENT' })
+    await assert.rejects(lstat(taggedOrphan), { code: 'ENOENT' })
     assert.deepEqual(await Promise.all(preserved.map(treeSnapshot)), before)
   } finally { await rm(base, { recursive: true, force: true }) }
 })
@@ -518,27 +587,45 @@ test('the Windows process lister parses real system processes without matching u
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 
-test('the Windows process lister detects command-line references, including Chinese paths, but not sibling directories', { skip: process.platform !== 'win32' }, async () => {
+test('the process filter counts executables under the source root and command lines only when the executable path is unreadable', { skip: process.platform !== 'win32' }, async () => {
+  const root = 'D:\\Apps\\EduWork'
+  const row = (pid, name, executablePath, commandLine) => ({ ProcessId: pid, ParentProcessId: 0, Name: name, ExecutablePath: executablePath, CommandLine: commandLine })
+  const found = await windowsSourceProcessLister(root, 999, async () => [
+    row(10, 'EduWork.exe', `${root}\\EduWork.exe`, `"${root}\\EduWork.exe"`),
+    row(11, 'codex.exe', 'C:\\tools\\codex.exe', `codex "work in ${root}\\data"`),
+    row(12, 'notepad.exe', 'C:\\Windows\\notepad.exe', `notepad "${root}\\logs\\main.log"`),
+    row(13, 'EduWork.exe', null, `"${root}\\EduWork.exe" --elevated`),
+    row(14, 'EduWork.exe', null, `"${root}-backup\\EduWork.exe"`),
+    row(15, 'EduWork.exe', null, `"${root}备份\\EduWork.exe"`)
+  ])()
+  assert.deepEqual(found.map(row => row.pid), [10, 13])
+})
+
+test('the Windows process lister detects a running executable under the source root and ignores processes that only mention the path', { skip: process.platform !== 'win32' }, async () => {
   const { base, source } = await fixture()
   const { spawn } = await import('node:child_process')
+  const { copyFileSync } = await import('node:fs')
   const chineseRoot = join(base, '中文旧客户端')
   await mkdir(chineseRoot, { recursive: true })
+  copyFileSync(process.env.ComSpec, join(chineseRoot, 'cmd.exe'))
   const children = []
   try {
     const referencing = spawn(process.execPath, ['-e', `setTimeout(()=>{},30000) /* ${source} */`], { stdio: 'ignore' })
     const sibling = spawn(process.execPath, ['-e', `setTimeout(()=>{},30000) /* ${source}-backup */`], { stdio: 'ignore' })
-    const punctuation = spawn(process.execPath, ['-e', `setTimeout(()=>{},30000) /* ${source}; */`], { stdio: 'ignore' })
-    const chinese = spawn(process.execPath, ['-e', `setTimeout(()=>{},30000) /* ${chineseRoot} */`], { stdio: 'ignore' })
-    children.push(referencing, sibling, punctuation, chinese)
+    const chinese = spawn(join(chineseRoot, 'cmd.exe'), ['/c', 'ping -n 10 127.0.0.1'], { stdio: 'ignore' })
+    children.push(referencing, sibling, chinese)
     const found = await windowsSourceProcessLister(source)()
-    assert.ok(found.some(row => row.pid === referencing.pid), 'command-line reference under the source root must be detected')
-    assert.ok(found.some(row => row.pid === punctuation.pid), 'punctuation right after the root must still match')
+    assert.ok(!found.some(row => row.pid === referencing.pid), 'a process that only names the folder must not block the import')
     assert.ok(!found.some(row => row.pid === sibling.pid), 'a sibling directory sharing the prefix must not match')
     const chineseFound = await windowsSourceProcessLister(chineseRoot)()
-    assert.ok(chineseFound.some(row => row.pid === chinese.pid), 'Chinese paths must survive the PowerShell pipe encoding')
+    assert.ok(chineseFound.some(row => row.pid === chinese.pid), 'an executable under a Chinese source root must survive the PowerShell pipe encoding')
   } finally {
-    for (const child of children) child.kill()
-    await rm(base, { recursive: true, force: true })
+    await Promise.all(children.map(child => new Promise(done => {
+      if (child.exitCode !== null || child.signalCode !== null) return done()
+      child.once('exit', done)
+      child.kill()
+    })))
+    await rm(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })
   }
 })
 
@@ -760,5 +847,93 @@ test('an internal workspace sharing a key with an external workspace leaves the 
     assert.equal(cache.record.identity.cwd, externalCollide)
     assert.equal(cache.record.rows.workingDirectory.val, externalCollide)
     assert.deepEqual(await treeSnapshot(source), before)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('abrupt exit mid-copy keeps the ownership marker intact so retry reclaims copied sessions while preserving unconfirmed stages', async () => {
+  const { base, source, target, internalPath } = await fixture()
+  try {
+    const sessionsDir = join(source, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`)
+    for (let i = 0; i < 40; i++) {
+      const dir = join(sessionsDir, `synthetic-session-${String(i).padStart(2, '0')}`)
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, 'session.v4.jsonl.zstd'), `synthetic-session-payload-${i}`)
+    }
+    const moduleUrl = new URL('../src/portable-import.mjs', import.meta.url).href
+    const child = spawn(process.execPath, ['--input-type=module', '-e', `
+      import { importPortableData } from ${JSON.stringify(moduleUrl)}
+      let callbacks = 0
+      await importPortableData({
+        sourceRoot: ${JSON.stringify(source)},
+        targetRoot: ${JSON.stringify(target)},
+        distribution: ${JSON.stringify(distribution)},
+        listProcesses: async () => [],
+        freeSpace: async () => ({ bavail: 1024 * 1024, bsize: 4096 }),
+        onProgress: async () => { if (++callbacks === 2) process.exit(99) },
+      })
+    `], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const stderr = []
+    child.stderr.on('data', chunk => stderr.push(chunk))
+    const [code] = await once(child, 'close')
+    assert.equal(code, 99, Buffer.concat(stderr).toString('utf8'))
+    await assert.rejects(lstat(target), { code: 'ENOENT' })
+
+    const stages = (await readdir(base)).filter(name => name.startsWith(`.eduwork-import-${distribution}-`))
+    assert.equal(stages.length, 1)
+    const stageName = stages[0], stageDir = join(base, stageName)
+    const stageEntries = await readdir(stageDir)
+    assert.equal(stageEntries.some(name => name.endsWith('.tmp')), false)
+    const copiedSessions = await readdir(join(stageDir, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`))
+    assert.ok(copiedSessions.length > 0, 'interrupted stage should already contain copied sessions')
+
+    const rawMarker = await readFile(join(stageDir, '.eduwork-import-progress.json'), 'utf8')
+    const marker = JSON.parse(rawMarker)
+    assert.equal(rawMarker, JSON.stringify({
+      schemaVersion: 1, state: 'copying', target, distribution, stage: stageName,
+      ownerPid: child.pid, total: marker.total, bytes: marker.bytes, copied: 0,
+    }) + '\n')
+
+    // Keep "unconfirmed ownership is not deleted" intact for a 0-byte marker.
+    const key = sha256(JSON.stringify([distribution, target])).slice(0, 16)
+    const truncatedStage = join(base, `.eduwork-import-${distribution}-${key}-00000000-0000-4000-8000-000000000099`)
+    await mkdir(truncatedStage)
+    await writeFile(join(truncatedStage, '.eduwork-import-progress.json'), '')
+    await writeFile(join(truncatedStage, 'keep.txt'), 'unconfirmed')
+
+    const receipt = await run({ sourceRoot: source, targetRoot: target })
+    assert.equal(receipt.state, 'imported')
+    await assert.rejects(lstat(stageDir), { code: 'ENOENT' })
+    assert.equal(await readFile(join(truncatedStage, 'keep.txt'), 'utf8'), 'unconfirmed')
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('the ownership marker is published atomically once before any file copy and never rewritten in place', async t => {
+  const { base, source, target, internalPath } = await fixture()
+  try {
+    const sessionsDir = join(source, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`)
+    for (let i = 0; i < 40; i++) {
+      const dir = join(sessionsDir, `order-session-${String(i).padStart(2, '0')}`)
+      await mkdir(dir, { recursive: true })
+      await writeFile(join(dir, 'session.v4.jsonl.zstd'), `order-session-payload-${i}`)
+    }
+    const events = []
+    const origWrite = fs.writeFile, origRename = fs.rename, origCopy = fs.copyFile
+    mockFs(t, 'writeFile', (path, data, options) => {
+      const name = basename(String(path))
+      if (name === '.eduwork-import-progress.json') events.push(['write-direct', name])
+      else if (name.startsWith('.eduwork-import-progress.') && name.endsWith('.tmp')) events.push(['write-tmp', name])
+      return origWrite(path, data, options)
+    })
+    mockFs(t, 'rename', (from, to) => {
+      if (basename(String(to)) === '.eduwork-import-progress.json') events.push(['publish-marker', basename(String(from))])
+      return origRename(from, to)
+    })
+    mockFs(t, 'copyFile', (from, to, mode) => {
+      if (!events.some(([kind]) => kind === 'first-copy')) events.push(['first-copy'])
+      return origCopy(from, to, mode)
+    })
+    const receipt = await run({ sourceRoot: source, targetRoot: target })
+    assert.equal(receipt.state, 'imported')
+    assert.deepEqual(events.map(([kind]) => kind), ['write-tmp', 'publish-marker', 'first-copy'])
   } finally { await rm(base, { recursive: true, force: true }) }
 })

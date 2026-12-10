@@ -6,6 +6,10 @@ on:
       - '.github/workflows/validate-pinned-dsh-source.yml'
       - 'scripts/publish-desktop-candidate.mjs'
       - 'scripts/pack-windows-installer.mjs'
+      - 'scripts/portable-extractor.mjs'
+      - 'scripts/lib/zip-entry.mjs'
+      - 'scripts/lib/zip.mjs'
+      - 'scripts/test/zip-entry.test.mjs'
       - 'scripts/electron-builder/package.json'
       - 'scripts/electron-builder/package-lock.json'
       - 'scripts/test/windows-installer.test.mjs'
@@ -22,6 +26,8 @@ on:
       - 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'
       - 'tests/node-runtime-contract.test.mjs'
       - 'scripts/lib/runtime-file-policy.mjs'
+      - 'scripts/lib/macos-runtime-entitlements.mjs'
+      - 'scripts/check-desktop-runtimes.mjs'
       - 'scripts/lib/native-compile-cache.mjs'
       - 'scripts/lib/preflight.mjs'
       - 'scripts/local-desktop-pipeline.mjs'
@@ -34,8 +40,10 @@ on:
       - 'tests/desktop-build-source.test.mjs'
       - 'tests/build-script-entry.test.mjs'
       - 'tests/runtime-file-policy.test.mjs'
+      - 'dsh-electron/entitlements*.plist'
       - 'dsh-electron/scripts/assemble-macos.mjs'
       - 'dsh-electron/scripts/prepare-electron.mjs'
+      - 'dsh-electron/tests/macos-jit-entitlements.test.mjs'
       - 'dsh-electron/tests/prepare-electron-node-macos.test.mjs'
       - 'dsh-electron/scripts/assemble-windows.mjs'
       - 'tests/local-desktop-install.test.mjs'
@@ -94,6 +102,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
+      - name: Verify indexed ZIP reads and report native tar compatibility
+        run: node --test scripts/test/zip-entry.test.mjs
       - name: Verify source checkpoints, installation and build contracts
         shell: bash
         run: >-
@@ -101,6 +111,7 @@ jobs:
           tests/stage-runner.test.mjs tests/parallel-sets.test.mjs tests/download-cache.test.mjs
           tests/edition-skill-replacement.test.mjs tests/build-pipeline-diagram.test.mjs
           tests/runtime-file-policy.test.mjs tests/node-runtime-contract.test.mjs
+          dsh-electron/tests/macos-jit-entitlements.test.mjs
       - name: Verify macOS compile cache and native input installation
         if: runner.os == 'macOS'
         run: node --test tests/native-compile-cache.test.mjs tests/macos-native-inputs.test.mjs tests/preflight.test.mjs dsh-electron/tests/prepare-electron-node-macos.test.mjs

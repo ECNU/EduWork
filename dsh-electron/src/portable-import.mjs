@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { copyFile, mkdir, readFile, readdir, lstat, realpath, rename, rm, rmdir, statfs, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { remapSessionLogCwd, sessionDirectoryCwd } from './session-header-remap.mjs'
+import { migrationWorkspacesFile, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
 import * as jsonc from '../../dsh-host/vendor/jsonc-parser/parser.js'
 
 // First import of an old portable Electron installation into the installed
@@ -10,10 +11,12 @@ import * as jsonc from '../../dsh-host/vendor/jsonc-parser/parser.js'
 // The source is never modified; the target is activated only after a fully
 // verified copy staged on the target's own volume.
 
-const dshRetained = new Set(['sessions', 'attachments', 'storages', 'skills', 'plugins', 'derived', 'settings.yaml', 'memory.sqlite3', 'memory.sqlite3-wal', 'memory.sqlite3-shm', 'session-query-memory.sqlite3', 'session-query-memory.sqlite3-wal', 'session-query-memory.sqlite3-shm'])
+const dshRetained = new Set(['sessions', 'attachments', 'storages', 'skills', 'plugins', 'derived', 'cordis.patch.yml', '.agent-presets', 'settings.yaml', 'settings.yaml.eduwork-migration', 'settings.yaml.imported', '.eduwork-settings-migration.json', 'memory.sqlite3', 'memory.sqlite3-wal', 'memory.sqlite3-shm', 'session-query-memory.sqlite3', 'session-query-memory.sqlite3-wal', 'session-query-memory.sqlite3-shm'])
 // Regenerable Chromium state; everything else under browser/ is persistent.
 const browserSkipped = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'GrShaderCache', 'DIPS', 'DIPS-wal', 'Shared Dictionary', 'blob_storage', 'optimization_guide_prediction_model_store', 'component_crx_cache', 'extensions_cache', 'Safe Browsing', 'Segmentation Platform', 'Trust Tokens', 'trust_tokens.db', 'trust_tokens.db-journal'])
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+const MAX_INLINE_RECEIPT_BYTES = 256 * 1024
+const importStageSuffix = /^[0-9a-f]{16}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 async function fileDigest(path) { const hash = createHash('sha256'); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest('hex') }
 const within = (root, path) => path !== root && path.startsWith(root.endsWith(sep) ? root : root + sep)
 const exists = async path => lstat(path).catch(error => { if (error.code === 'ENOENT') return null; throw error })
@@ -90,23 +93,15 @@ export async function inspectPortableSource({ sourceRoot, distribution }) {
   return { root, version: release.version, dshVersion: release.dshVersion, dataRoot, home, browser: join(dataRoot, 'browser'), config: join(root, 'config/eduwork.jsonc') }
 }
 
-// Executables under the source root plus any process whose command line names
-// it (the Host node runs from the product tree but serves the source data).
+// Executables under the source root. Command lines only count when the
+// executable path is unreadable (an elevated process): a bystander that merely
+// mentions the folder — an editor on a log, a scan with a path argument — does
+// not keep the old client alive and must not block the import.
 // The importer's own process chain is excluded; never a global process kill.
-export function windowsSourceProcessLister(sourceRoot, selfPid = process.pid) {
+export function windowsSourceProcessLister(sourceRoot, selfPid = process.pid, enumerate = windowsProcessRows) {
   const root = resolve(sourceRoot)
   return async () => {
-    const { spawn } = await import('node:child_process')
-    // PowerShell 5.1 pipes OEM (GBK) text by default; force UTF-8 or Chinese
-    // paths arrive mojibaked and the running-source check silently misses.
-    const child = spawn('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine | ConvertTo-Json -Compress'], { stdio: ['ignore', 'pipe', 'pipe'] })
-    const out = [], err = []
-    child.stdout.on('data', chunk => out.push(chunk)); child.stderr.on('data', chunk => err.push(chunk))
-    const code = await new Promise((done, fail) => { child.once('error', fail); child.once('close', done) })
-    if (code !== 0) throw Error(`无法枚举进程（exit ${code}）：${Buffer.concat(err).toString('utf8').slice(-500)}`)
-    const text = Buffer.concat(out).toString('utf8').trim()
-    const rows = text ? JSON.parse(text) : []
-    const list = Array.isArray(rows) ? rows : [rows]
+    const list = await enumerate()
     const excluded = new Set([selfPid])
     for (let pid = selfPid; ;) {
       const row = list.find(item => item.ProcessId === pid)
@@ -116,14 +111,28 @@ export function windowsSourceProcessLister(sourceRoot, selfPid = process.pid) {
     const prefix = (root + sep).toLowerCase(), reference = root.toLowerCase()
     // A boundary after the root keeps sibling directories like <root>-backup
     // from matching, whatever punctuation or whitespace follows the path.
-    const rootPattern = new RegExp(reference.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w.$~-])')
+    const rootPattern = new RegExp(reference.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}_.$~-])', 'u')
     return list.filter(row => {
       if (excluded.has(row.ProcessId)) return false
       const exe = typeof row.ExecutablePath === 'string' ? row.ExecutablePath.toLowerCase() : ''
       const command = typeof row.CommandLine === 'string' ? row.CommandLine.toLowerCase() : ''
-      return exe.startsWith(prefix) || rootPattern.test(command)
+      return exe.startsWith(prefix) || (!exe && rootPattern.test(command))
     }).map(row => ({ pid: row.ProcessId, name: row.Name }))
   }
+}
+
+async function windowsProcessRows() {
+  const { spawn } = await import('node:child_process')
+  // PowerShell 5.1 pipes OEM (GBK) text by default; force UTF-8 or Chinese
+  // paths arrive mojibaked and the running-source check silently misses.
+  const child = spawn('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine | ConvertTo-Json -Compress'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  const out = [], err = []
+  child.stdout.on('data', chunk => out.push(chunk)); child.stderr.on('data', chunk => err.push(chunk))
+  const code = await new Promise((done, fail) => { child.once('error', fail); child.once('close', done) })
+  if (code !== 0) throw Error(`无法枚举进程（exit ${code}）：${Buffer.concat(err).toString('utf8').slice(-500)}`)
+  const text = Buffer.concat(out).toString('utf8').trim()
+  const rows = text ? JSON.parse(text) : []
+  return Array.isArray(rows) ? rows : [rows]
 }
 
 async function walkTree(base, rel, visit) {
@@ -334,20 +343,25 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
   return applied
 }
 
-function importOwnerExited(pid) {
+export function importOwnerExited(pid) {
   if (!Number.isInteger(pid) || pid <= 0 || pid > 0x7fffffff) return false
   try { process.kill(pid, 0); return false }
   catch (error) { return error.code === 'ESRCH' }
 }
 
-async function reclaimImportStages(target, distribution, prefix) {
+async function reclaimImportStages(target, distribution, hash) {
   const parent = dirname(target)
+  const prefixes = [`.eduwork-import-${distribution}-`, '.eduwork-import-']
   for (const entry of await readdir(parent, { withFileTypes: true }).catch(() => [])) {
     const { name } = entry
-    if (!entry.isDirectory() || !name.startsWith(prefix) || !/^[0-9a-f-]{36}$/.test(name.slice(prefix.length))) continue
+    if (!entry.isDirectory() || !prefixes.some(prefix => {
+      const suffix = name.slice(prefix.length)
+      return name.startsWith(prefix) && suffix.startsWith(`${hash}-`) && importStageSuffix.test(suffix)
+    })) continue
     const stage = join(parent, name), progress = join(stage, '.eduwork-import-progress.json')
     try {
-      if (!(await lstat(progress)).isFile()) continue
+      const info = await lstat(progress)
+      if (!info.isFile() || info.size > 4096) continue
       const marker = JSON.parse(await readFile(progress, 'utf8'))
       if (marker?.schemaVersion === 1 && marker.state === 'copying' && marker.stage === name
         && marker.distribution === distribution && marker.target === target
@@ -356,22 +370,25 @@ async function reclaimImportStages(target, distribution, prefix) {
   }
 }
 
-export async function importPortableData({ sourceRoot, targetRoot, distribution, listProcesses, onProgress = () => {}, freeSpace = statfs }) {
+export async function importPortableData({ sourceRoot, targetRoot, distribution, listProcesses, onProgress = () => {}, freeSpace = statfs, intentId, sourceVersion }) {
   const source = await inspectPortableSource({ sourceRoot, distribution })
+  if (intentId && source.version !== sourceVersion) throw Error('旧客户端版本与迁移意图不符')
   if (!targetRoot || !isAbsolute(targetRoot)) throw Error('目标用户目录必须是绝对路径')
   const target = await canonical(targetRoot)
   if (source.root === target || within(source.root, target) || within(target, source.root)) throw Error('Program and user data directories must be separate')
   await assertNoLinks(targetRoot)
-  const running = await (listProcesses ?? windowsSourceProcessLister(source.root))()
-  if (running.length) throw Error(`旧客户端或其后台 Host 仍在运行（${running.map(row => `${row.pid}:${row.name}`).join('、')}），请先正常退出后再导入`)
+  const assertStopped = async () => {
+    const running = await (listProcesses ?? windowsSourceProcessLister(source.root))()
+    if (running.length) throw Error(`旧客户端或其后台 Host 仍在运行（${running.map(row => `${row.pid}:${row.name}`).join('、')}），请先正常退出后再导入`)
+  }
+  await assertStopped()
   const prior = await exists(target)
   if (prior) {
     const entries = await readdir(target)
     if (entries.length === 0) await rmdir(target)
     else {
-      const receipt = entries.includes('.eduwork-migration.json')
-        ? await readFile(join(target, '.eduwork-migration.json'), 'utf8').then(JSON.parse).catch(() => null) : null
-      if (receipt?.schemaVersion === 2 && receipt.state === 'imported' && receipt.sourceRoot === source.root && receipt.distribution === distribution) {
+      const receipt = !intentId && readPortableMigrationReceipt(target, { distribution, sourceRoot: source.root })
+      if (receipt) {
         const current = await buildCopyPlan(source, target)
         if (digest(JSON.stringify(current)) !== receipt.planDigest) {
           throw Error('旧目录数据在上次导入后发生变化；请保留现有数据并人工核对后再试')
@@ -390,18 +407,22 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
   const totalBytes = plan.files.reduce((sum, file) => sum + file.bytes, 0)
   const parent = dirname(target)
   await mkdir(parent, { recursive: true })
-  const prefix = `.eduwork-import-${digest(JSON.stringify([distribution, target])).slice(0, 16)}-`
-  await reclaimImportStages(target, distribution, prefix)
+  const stageKey = digest(JSON.stringify([distribution, target])).slice(0, 16)
+  await reclaimImportStages(target, distribution, stageKey)
   const volume = await freeSpace(parent)
   if (volume.bavail * volume.bsize < totalBytes * 1.1) throw Error('目标磁盘空间不足，未开始复制；旧目录保持原样')
-  const stageName = `${prefix}${randomUUID()}`, stage = join(parent, stageName)
+  const stageName = `.eduwork-import-${distribution}-${stageKey}-${randomUUID()}`, stage = join(parent, stageName)
   await mkdir(stage)
   const progressFile = join(stage, '.eduwork-import-progress.json')
+  const progressTemp = join(stage, `.eduwork-import-progress.${randomUUID()}.tmp`)
   const progress = { schemaVersion: 1, state: 'copying', target, distribution, stage: stageName,
-    ownerPid: process.pid, total: plan.files.length, bytes: totalBytes }
-  const markProgress = copied => writeFile(progressFile, JSON.stringify({ ...progress, copied }) + '\n')
+    ownerPid: process.pid, total: plan.files.length, bytes: totalBytes, copied: 0 }
   try {
-    await markProgress(0)
+    // Publish the stage ownership record once before copying any user data and
+    // never reopen it for write during the copy loop, so an abrupt exit cannot
+    // truncate it to 0 bytes while sessions are already staged.
+    await writeFile(progressTemp, JSON.stringify(progress) + '\n', { flag: 'wx', mode: 0o600, flush: true })
+    await rename(progressTemp, progressFile)
     for (const directory of plan.directories) await mkdir(join(stage, directory), { recursive: true })
     for (let i = 0; i < plan.files.length; i++) {
       const file = plan.files[i], destination = join(stage, file.target)
@@ -412,7 +433,6 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
       await copyFile(file.sourcePath, destination)
       if (await fileDigest(destination) !== file.sha256) throw Error('复制校验失败：旧数据可能仍在被写入；旧目录保持原样')
       if (i % 32 === 0 || i === plan.files.length - 1) {
-        await markProgress(i + 1)
         await onProgress({ copied: i + 1, total: plan.files.length, bytes: totalBytes })
       }
     }
@@ -422,10 +442,23 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     const moved = await applyWorkspaceRemap({ stage, namespace: basename(source.dataRoot), moves: plan.moves })
     const receipt = { schemaVersion: 2, state: 'imported', sourceRoot: source.root, sourceVersion: source.version, distribution,
       files: plan.files.length, bytes: totalBytes, planDigest: digest(JSON.stringify(plan)), targetDirectoryDigest: await directoryDigest(stage), workspacesMoved: moved,
-      workspacesMissing: plan.moves.filter(move => move.missing).map(move => ({ id: move.id, path: move.oldPath })), createdAt: new Date().toISOString() }
-    await writeFile(join(stage, '.eduwork-migration.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
+      workspacesMissing: plan.moves.filter(move => move.missing).map(move => ({ id: move.id, path: move.oldPath })), createdAt: new Date().toISOString(),
+      ...(intentId ? { intentId } : {}) }
+    let receiptText = JSON.stringify(receipt, null, 2) + '\n'
+    if (Buffer.byteLength(receiptText) > MAX_INLINE_RECEIPT_BYTES) {
+      const { workspacesMoved, workspacesMissing } = receipt
+      const detail = { schemaVersion: 1, workspacesMoved, workspacesMissing }
+      await writeFile(join(stage, migrationWorkspacesFile), JSON.stringify(detail) + '\n', { flag: 'wx', mode: 0o600 })
+      Object.assign(receipt, { workspacesMoved: [], workspacesMissing: [], workspacesMovedCount: workspacesMoved.length,
+        workspacesMissingCount: workspacesMissing.length, workspacesFile: migrationWorkspacesFile })
+      receiptText = JSON.stringify(receipt, null, 2) + '\n'
+    }
+    await writeFile(join(stage, '.eduwork-migration.json'), receiptText, { flag: 'wx', mode: 0o600 })
+    const persisted = readPortableMigrationReceipt(stage, { distribution, sourceRoot: source.root, intentId, strict: true })
+    if (JSON.stringify(persisted) !== JSON.stringify(receipt)) throw Error('迁移回执落盘校验失败')
     // Keep the progress marker until activation succeeds so an interrupted
     // stage stays recognizable as an import leftover on retry.
+    await assertStopped()
     await rename(stage, target)
     await rm(join(target, '.eduwork-import-progress.json'), { force: true }).catch(() => {})
     return receipt

@@ -10,7 +10,7 @@ import {
   capture, copyFileTo, copyTree, ensureDir, fullPath, isFile, isMainModule,
   pathExists, readJSON, run, runNode, sha256File, writeJSON, writeText,
 } from '../../scripts/lib/build-util.mjs'
-import { setDesktopIcon } from '../../scripts/set-desktop-icon.mjs'
+import { setDesktopIcon, setDesktopVersionInfo } from '../../scripts/set-desktop-icon.mjs'
 import { setUpdaterManifest } from './set-updater-manifest.mjs'
 import { installDesktopConfig } from '../../scripts/install-desktop-config.mjs'
 import { desktopVersion } from '../../scripts/desktop-build-plan.mjs'
@@ -102,6 +102,13 @@ export function installedUpdateYAML(feed, distribution) {
   return `provider: github\nowner: ${JSON.stringify(feed.owner)}\nrepo: ${JSON.stringify(feed.repo)}\nupdaterCacheDirName: ${JSON.stringify(cacheDirName)}\n`
 }
 
+// Source builds that enable automatic updates are packaged as ordinary updatable builds.
+export const effectiveSourceAlpha = identity => Boolean(identity.sourceAlpha) && identity.automaticUpdates !== true
+
+export function portableMigrationConfiguration({ dataLayout, identity = {}, portableMigration = identity.distribution === 'eduwork' }) {
+  return dataLayout === 'portable' && portableMigration === true && !effectiveSourceAlpha(identity) ? { portableMigration: true } : {}
+}
+
 export async function assembleWindows({
   product,
   shellBuild,
@@ -113,6 +120,7 @@ export async function assembleWindows({
   installedUpdateURL = '',
   updateDefaultPolicy = '',
   dataLayout = 'portable',
+  portableMigration,
 } = {}) {
   if (!updateDefaultPolicy) updateDefaultPolicy = desktopVersion(version).channel
   if (!['stable', 'development'].includes(updateDefaultPolicy)) throw new Error('Update policy must be stable or development')
@@ -169,6 +177,7 @@ export async function assembleWindows({
     node: '../runtime/node.exe',
     updateChannel: 'disabled-candidate',
     configurationOwnership: 'user',
+    ...portableMigrationConfiguration({ dataLayout, portableMigration, identity }),
   }
   const policyPath = join(product, 'resources/desktop/configuration-policy.json')
   if (await pathExists(policyPath)) {
@@ -190,7 +199,7 @@ export async function assembleWindows({
   const bootstrap = JSON.parse(await capture(node, [join(scriptRoot, '../../scripts/check-publisher-bootstrap.mjs'), product, config.configurationOwnership])
     .catch(() => { throw new Error('Publisher bootstrap validation failed') }))
   if (bootstrap.enabled) config.updateChannel = bootstrap.softwareUpdates ? 'publisher-bootstrap' : 'disabled-candidate'
-  if (identity.sourceAlpha && identity.automaticUpdates !== true) {
+  if (effectiveSourceAlpha(identity)) {
     config.sourceAlpha = true
     config.appId += '.alpha'
     config.updates = { ...config.updates, defaultPolicy: 'development' }
@@ -214,7 +223,9 @@ export async function assembleWindows({
     .catch(() => { throw new Error('Windows desktop helper build failed') })
   await setUpdaterManifest({ executable: updaterPath })
   await rename(join(output, 'electron.exe'), join(output, 'EduWork-Electron.exe'))
-  await setDesktopIcon({ executable: join(output, 'EduWork-Electron.exe'), shell: 'electron' })
+  const executable = join(output, 'EduWork-Electron.exe')
+  await setDesktopIcon({ executable, shell: 'electron' })
+  await setDesktopVersionInfo({ executable, productName: name, version })
   let defaultConfig = join(product, 'resources/desktop/eduwork.jsonc')
   if (!await isFile(defaultConfig)) defaultConfig = ''
   await installDesktopConfig({ output, defaultConfig })
@@ -267,10 +278,12 @@ if (isMainModule(import.meta.url)) {
       'installed-update-url': { type: 'string' },
       'update-default-policy': { type: 'string' },
       'data-layout': { type: 'string' },
+      'portable-migration': { type: 'boolean' },
+      'no-portable-migration': { type: 'boolean' },
     },
   })
   if (!values.product || !values['shell-build'] || !values['electron-runtime'] || !values.output || !values.version) {
-    throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> --version <x.y.z> [--node <node.exe>] [--update-manifest-url <url>] [--update-default-policy stable|development] [--data-layout portable|installed]')
+    throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> --version <x.y.z> [--node <node.exe>] [--update-manifest-url <url>] [--update-default-policy stable|development] [--data-layout portable|installed] [--portable-migration | --no-portable-migration]')
   }
   await assembleWindows({
     product: values.product,
@@ -283,5 +296,6 @@ if (isMainModule(import.meta.url)) {
     installedUpdateURL: values['installed-update-url'] ?? '',
     updateDefaultPolicy: values['update-default-policy'] ?? '',
     dataLayout: values['data-layout'] ?? 'portable',
+    portableMigration: values['no-portable-migration'] ? false : values['portable-migration'],
   })
 }

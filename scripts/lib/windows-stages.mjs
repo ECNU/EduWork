@@ -29,6 +29,8 @@ import { prepareWindowsPortableExtractor } from '../portable-extractor.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
 import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
+import { extractZip } from './zip-entry.mjs'
+import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
 
 function freeLoopbackPort() {
   return new Promise((resolve, reject) => {
@@ -149,7 +151,7 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
       description: 'Release ZIP, delta updates, receipt and update manifest',
       requires: ['accept', 'installer'],
       outputs: ['publish'],
-      inputs: async (workspace) => ({ deltaBases: await Promise.all(workspace.parameters.deltaBases.map(sha256File)), windowsInstaller: workspace.parameters.windowsInstaller }),
+      inputs: async (workspace) => ({ deltaBases: await Promise.all(workspace.parameters.deltaBases.map(sha256File)), windowsInstaller: workspace.parameters.windowsInstaller, openPortableMigration: workspace.parameters.openPortableMigration }),
       run: async (workspace) => {
         await publishWindows({ workspace, coreRoot, receiptBase })
       },
@@ -183,7 +185,8 @@ async function acceptWindows({ workspace, coreRoot }) {
   const desktop = join(unpacked, edition)
   let portableExtractor
   if (development) {
-    await run('tar.exe', ['-xf', archive, '-C', unpacked])
+    // Windows bsdtar rejects UTF-8 release entries under ANSI runner locales.
+    await extractZip(archive, unpacked)
   } else {
     const extractorBuild = join(gui, 'portable-extractor')
     const extractorPublish = join(gui, 'extractor-publish')
@@ -347,16 +350,11 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   const installDir = join(localAppData, 'Programs/EduWork/eduwork')
   if (await pathExists(installDir)) throw new Error('Public installer acceptance requires an empty default install directory')
   const executable = join(output, 'artifacts', packed.artifact.file)
-  const uninstall = join(installDir, 'Uninstall EduWork-Electron.exe')
+  const uninstall = join(installDir, installedUninstallerName)
   try {
     await runSilentInstaller(executable)
-    if (!await isFile(join(installDir, 'EduWork-Electron.exe'))) throw new Error('Silent per-user installation did not produce the desktop executable')
-    const installedPackage = await readJSON(join(installDir, 'resources/app/package.json'))
-    if (installedPackage.version !== version) throw new Error('Installed package version differs from the release')
-    const updatePath = 'resources/app-update.yml'
-    if (await sha256File(join(installDir, updatePath)) !== await sha256File(join(candidate, updatePath))) {
-      throw new Error('Installed update source differs from the accepted candidate')
-    }
+    const verified = await verifyInstalledPayload({ source: candidate, installDir })
+    console.log(`Installed payload verified: ${verified.files} candidate files and ${verified.installerFiles} installer files`)
     const gui = join(root, 'acceptance')
     const data = join(gui, 'data')
     const appData = join(gui, 'app-data')
@@ -446,7 +444,7 @@ async function publishWindows({ workspace, coreRoot, receiptBase }) {
     asset: checks.asset,
     deltas,
     ...(!development ? { portableExtractor: checks.portableExtractorAssets } : {}),
-    ...(installerReceipt ? { windowsInstaller: installerReceipt } : {}),
+    ...(installerReceipt ? { windowsInstaller: { ...installerReceipt, portableMigration: workspace.parameters.openPortableMigration === true } } : {}),
     passed: true,
   }
   delete receipt.checks.asset

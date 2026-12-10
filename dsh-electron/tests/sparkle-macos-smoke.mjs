@@ -64,7 +64,7 @@ int main(){@autoreleasepool {NSArray *versions=@[@"0.3.5",@"0.3.6dev20260920.1",
     response.end(`<?xml version="1.0"?><rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>Test updates</title><item><title>Test ${offerVersion}</title><sparkle:version>${offerVersion}</sparkle:version><sparkle:shortVersionString>0.3.${offerVersion}</sparkle:shortVersionString><enclosure url="https://localhost:${server.address().port}/update.zip" length="${archive.length}" type="application/octet-stream" sparkle:edSignature="${signature}" />${patch?`<sparkle:deltas><enclosure url="https://localhost:${server.address().port}/update.delta" sparkle:deltaFrom="1" length="${patch.length}" type="application/octet-stream" sparkle:edSignature="${patchSignature}" /></sparkle:deltas>`:''}</item></channel></rss>`)
   })
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
-  const feed=`https://localhost:${server.address().port}/appcast.xml`,appName='EduWork Sparkle Test.app'
+  const feed=`https://localhost:${server.address().port}/appcast.xml`,developmentFeed=`https://localhost:${server.address().port}/development.xml`,appName='EduWork Sparkle Test.app'
   const bundleID=`org.eduwork.sparkle-test.t${Date.now()}`
   const quitRetryEvidence=join(evidence,'quit-retry.jsonl')
   const prepare=async(version,quitRetry=false)=>{
@@ -89,7 +89,16 @@ app.whenReady().then(async()=>{
 }).catch(error=>{fs.appendFileSync(evidence,JSON.stringify({event:'failed',version,error:error.stack})+'\\n');app.exit(1)});
 `)
     }else{
-      await writeFile(join(payload,'main.cjs'),`const {app}=require('electron');const fs=require('node:fs');app.whenReady().then(()=>{const addon=require('./native/sparkle.node');addon.start(${JSON.stringify(feed)});addon.probe();const started=Date.now();const timer=setInterval(()=>{const state=addon.snapshot();if(state.state==='checking'&&Date.now()-started<30000)return;clearInterval(timer);fs.writeFileSync(process.env.EDUWORK_SPARKLE_RESULT,JSON.stringify({version:${JSON.stringify(version)},...state}));app.exit(state.state==='error'?1:0)},100)})`)
+      await writeFile(join(payload,'main.cjs'),`const {app}=require('electron');const fs=require('node:fs');
+const settle=addon=>new Promise(done=>{const started=Date.now(),timer=setInterval(()=>{const state=addon.snapshot();if((state.busy||state.state==='checking')&&Date.now()-started<30000)return;clearInterval(timer);done(state)},100)});
+app.whenReady().then(async()=>{
+  const addon=require('./native/sparkle.node');
+  addon.start(${JSON.stringify(feed)});addon.probe();const state=await settle(addon);
+  addon.setFeed(${JSON.stringify(developmentFeed)});addon.probe();const switched=await settle(addon);
+  fs.writeFileSync(process.env.EDUWORK_SPARKLE_RESULT,JSON.stringify({version:${JSON.stringify(version)},...state,switched}));
+  app.exit(state.state==='error'?1:0);
+}).catch(error=>{fs.writeFileSync(process.env.EDUWORK_SPARKLE_RESULT,JSON.stringify({error:error.stack}));app.exit(1)});
+`)
     }
     const plist=join(app,'Contents/Info.plist')
     for(const [name,value] of Object.entries({CFBundleIdentifier:quitRetry?`${bundleID}.quit-retry`:bundleID,CFBundleVersion:version,CFBundleShortVersionString:`0.3.${version}`,SUPublicEDKey:publicKey,SUFeedURL:feed})) await run('plutil',['-replace',name,'-string',value,plist])
@@ -106,7 +115,12 @@ app.whenReady().then(async()=>{
   const probeRun=await run(join(oldApp,'Contents/MacOS/Electron'),[],{failure:true,env:{EDUWORK_SPARKLE_RESULT:marker}});
   await writeFile(join(evidence,'requests.json'),JSON.stringify(requests,null,2));
   assert.equal(probeRun.code,0,await readFile(marker,'utf8'))
-  assert.equal(JSON.parse(await readFile(marker)).state,'available');result.checks.push('Electron loads the actual N-API bridge and probes the HTTPS feed')
+  const probe=JSON.parse(await readFile(marker))
+  assert.equal(probe.state,'available');result.checks.push('Electron loads the actual N-API bridge and probes the HTTPS feed')
+  // An open Sparkle session locks the channel buttons until the app restarts.
+  assert.deepEqual({state:probe.switched.state,busy:probe.switched.busy},{state:'available',busy:false},'Switching the feed left a Sparkle session open')
+  assert.ok(requests.some(row=>row.url==='/development.xml'),'The probe after switching did not read the new feed')
+  result.checks.push('Switching the feed leaves no Sparkle session open; the next probe reads the new feed')
   const cliApp=join(root,'Sparkle CLI.app'),cliSource=join(root,'cli-source')
   await mkdir(cliSource);await mkdir(join(cliApp,'Contents/MacOS'),{recursive:true});await mkdir(join(cliApp,'Contents/Frameworks'),{recursive:true})
   const sourceCommit='eef1a539a373c1f1a320624b1130fc5de7b2e100'

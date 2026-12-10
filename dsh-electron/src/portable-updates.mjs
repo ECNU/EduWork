@@ -56,7 +56,7 @@ export function portableStartupUpdateConfiguration({platform=process.platform,da
  return editablePortableUpdateConfiguration(options)
 }
 
-export async function startPortableUpdates({root,updates={},defaults={},version,distribution,onQuit,enabled=true,applyScheduled=true,platform=process.platform,spawnProcess=spawn}) {
+export async function startPortableUpdates({root,updates={},defaults={},version,distribution,productName,onQuit,enabled=true,applyScheduled=true,platform=process.platform,spawnProcess=spawn}) {
  // Callers may omit this backend entirely without touching pending installs.
  // The shared software-update controller owns the user's persisted choice.
  if(platform!=='win32'||!enabled)return null
@@ -64,6 +64,7 @@ export async function startPortableUpdates({root,updates={},defaults={},version,
  const prior=await readFile(join(root,'config/update.bridge.json'),'utf8').then(JSON.parse).catch(()=>null)
  const configuration=resolveUpdateConfiguration(defaults,updates,prior)
  const edition=portableUpdateEdition({configuration,version,prior,distribution})
+ edition.productName=productName
  await mkdir(state,{recursive:true});const path=join(state,'electron-edition.json');await writeFile(path,JSON.stringify(edition))
  const executable=join(root,'resources/update/EduWork-Updater.exe')
  let child

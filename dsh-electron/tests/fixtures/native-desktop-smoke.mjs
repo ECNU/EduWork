@@ -14,6 +14,7 @@ import { createWindow } from 'fixture-window'
 import { DesktopBackendController } from 'fixture-backend'
 import { DesktopQuitConfirmation } from 'fixture-quit'
 import { DesktopFatalRecovery } from 'fixture-recovery'
+import { startupLaunchMessage } from '../../src/startup-presentation.mjs'
 import { resolveDesktopLocale } from 'fixture-locale'
 import { installMicrophonePermissions } from 'fixture-permissions'
 import { removeWindowMenu } from 'fixture-menu'
@@ -152,8 +153,15 @@ app.whenReady().then(async () => {
   assert.deepEqual(await bootHint(), { text: preparationMessage, role: 'status', children: 0 })
   mainWindow.webContents.send('eduwork:boot-brand', { ...bootBrand, message: '' })
   await until(async () => (await bootHint()).text === 'Loading plugins…')
-  mainWindow.webContents.send('eduwork:boot-brand', { ...bootBrand, message: '正在迁移旧版历史数据…' })
-  await until(async () => (await bootHint()).text === '正在迁移旧版历史数据…')
+  for (const [kind, expected] of [
+    ['electron-update-v1', '正在完成更新，启动本地服务…'],
+    ['legacy-wails-v1', '正在迁移旧版历史数据…'],
+    ['wails-host-v1', '正在迁移旧版历史数据…'],
+  ]) {
+    mainWindow.webContents.send('eduwork:boot-brand', { ...bootBrand, message: startupLaunchMessage({ kind }) })
+    await until(async () => (await bootHint()).text === expected)
+    assert.equal((await bootHint()).role, 'status')
+  }
   // BootPage reuses this node when progress becomes a failure report. Branding
   // must survive without replacing official content or injecting extra nodes.
   await evaluate(`{
