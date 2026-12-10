@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-07T15:46:20.744Z",
-  "fileSetSHA256": "9e88fe0d3f82252e5f13dbe13111febc85e8b6ba992610b2972007b99bb28cd2",
+  "createdAt": "2026-12-08T16:43:18.638Z",
+  "fileSetSHA256": "923b0d8ae5997bd0598f14dd18b0a106c213dd25fcfee21e191cdd03de7de5ae",
   "files": [
     {
       "path": ".gitattributes",
@@ -7521,7 +7521,7 @@
     },
     {
       "path": "packages/dsh-remote-access/scripts/check-web.ts",
-      "sha256": "e4881463215c6a3cb82638017f4e5950d3c0e454bad4913cf132ac902724bc5e"
+      "sha256": "79e17b125f6824cfe229179255d54f5299440c357377235e7dbf0aefeede0143"
     },
     {
       "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
@@ -7661,7 +7661,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/fallbacks.ts",
-      "sha256": "1c882b9d1333e6dbd06bce746c55e06b358c6ef7c4bd061e68ad44768c0eef32"
+      "sha256": "57bc7642af35949d2f2f4147e84cf33799d2df7da275787c0632a526ea1cecea"
     },
     {
       "path": "packages/dsh-remote-access/src/web/hosts.ts",
@@ -7793,7 +7793,7 @@
     },
     {
       "path": "packages/dsh-remote-access/test/web/fallbacks.test.ts",
-      "sha256": "21a4d8747948f76cc84e2a02ee3001087f4dd63b1d5d1dd065bc2b010b36a111"
+      "sha256": "59e67dc2a8c4beaa7bd3926cb2fdd059132505bba8ebe4dd87f594429a26c433"
     },
     {
       "path": "packages/dsh-remote-access/THIRD_PARTY_NOTICES.md",
@@ -24768,6 +24768,14 @@
       "sha256": "a48c2babfeb5a50d6e1fc8d2175dabdfecbffebe0ff12b3b9428d2519d8f40c0"
     },
     {
+      "path": "scripts/lib/installed-payload-verify.mjs",
+      "sha256": "eff034f2169812e6e135db88e1a80fd2d05d5e4832b9d540edc59586788f9ef0"
+    },
+    {
+      "path": "scripts/lib/installer-directories.nsh",
+      "sha256": "1c77168ed7abe7465f05c0e5d65f53f09a30decd0e4bb4147555577e06809cef"
+    },
+    {
       "path": "scripts/lib/local-install.mjs",
       "sha256": "8787a5a0e932a47c29cf569817bf6d20890a8e0fa5bf1050e93dd4a7b9108428"
     },
@@ -24804,6 +24812,10 @@
       "sha256": "cb18f03e24840c4db5f91e72e0002ef8f1192642d31672a8368e867ea67a4131"
     },
     {
+      "path": "scripts/lib/register-windows-directory-installer.mjs",
+      "sha256": "a58de4dd90cdd51c33710e6324ea03704dadf880baf87b144abc304cc5016575"
+    },
+    {
       "path": "scripts/lib/runtime-file-policy.mjs",
       "sha256": "546cd9697644c792b19afa9d0c450e42c2549f09c946d50ea39bd83be16b585c"
     },
@@ -24816,6 +24828,10 @@
       "sha256": "ac628ad9e2b242681fec6262bfed924a3f9fd74950bb279f2de6688405320a5c"
     },
     {
+      "path": "scripts/lib/windows-directory-installer.mjs",
+      "sha256": "031214f0b552b67470950d82bcadffbef3ba6d91c61d12a46218d0d8e65e5de4"
+    },
+    {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
       "sha256": "54d87ae05dcd3c241bf1fdd65d2e4eff13af390e4558dc0d98d93614be51f751"
     },
@@ -24825,7 +24841,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "86dc3ed5e3b67110dd5effe2811f0769e0d7588ac121897de090f192b4b7158b"
+      "sha256": "050fc810d5b03b69f8d7d26c56a4e40bc8893c7ffee057c7af2b8ba7f6b3b644"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -24913,7 +24929,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "8a6a55a97fdb9c43a5c763a527ab580402e98bd11fe0fe112952966b58d521ae"
+      "sha256": "20b748765f418c77b2a1fdfbb53d70b294f5f520a8f008fe83acf3fba8647cbb"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25289,7 +25305,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "feab0b85e18b9c7b0ede0f8b5f3fd0dae83b73c0e957f73baaa339ff9612e8bb"
+      "sha256": "da0b32af2bedd54a313c335ed98144beb764b9fb8e469262788c558d156d9682"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
@@ -25321,7 +25337,7 @@
     },
     {
       "path": "scripts/verify-windows-release.mjs",
-      "sha256": "7e1a6dc0956e044728f57e1de54971ea007c6265eb71419613b7ee0a8e058a3c"
+      "sha256": "ce0ce219ea83fc9b98705c36919101b31e92f6c86a508a93371566f8ed4ca3b1"
     },
     {
       "path": "scripts/windows-update-delta.mjs",

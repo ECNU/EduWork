@@ -9,11 +9,14 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { installedUpdateCacheDirName, installedUpdateFeed, installedUpdateYAML, installerPackageName } from '../dsh-electron/scripts/assemble-windows.mjs'
-import { capture, ensureDir, fullPath, isFile, isMainModule, pathExists, readJSON, runNode, writeJSON } from './lib/build-util.mjs'
+import { capture, ensureDir, fullPath, isFile, isMainModule, pathExists, readJSON, run, runNode, writeJSON } from './lib/build-util.mjs'
+import { directoryInstallerStagingName } from './lib/windows-directory-installer.mjs'
 import { windowsMigrationCleanup } from './lib/windows-migration-cleanup.mjs'
 
 const EXECUTABLE = 'EduWork-Electron.exe'
 const BUILDER_ROOT = join(dirname(fileURLToPath(import.meta.url)), 'electron-builder')
+const DIRECTORY_INSTALLER_INCLUDE = fileURLToPath(new URL('./lib/installer-directories.nsh', import.meta.url))
+const DIRECTORY_INSTALLER_PRELOAD = new URL('./lib/register-windows-directory-installer.mjs', import.meta.url).href
 const requireBuilder = createRequire(join(BUILDER_ROOT, 'package.json'))
 const DNS_NAMESPACE = Buffer.from('6ba7b8109dad11d180b400c04fd430c8', 'hex')
 
@@ -295,6 +298,10 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
     '  !insertmacro EduWorkIfDeleteRequested',
     '    Call un.BindEduWorkInstall',
     '  ${endif}',
+    '!macroend',
+    '',
+    '; Destructive cleanup starts only after the program directory has been atomically detached.',
+    '!macro unregisterFileAssociations',
     '  ${ifNot} ${isUpdated}',
     '  ${andIf} $installMode == "CurrentUser"',
     `    ReadRegStr $R0 HKCU "Software\\Classes\\CLSID\\${toastActivatorClsid}\\LocalServer32" ""`,
@@ -303,10 +310,6 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
     '    ${endif}',
     '    ClearErrors',
     '  ${endif}',
-    '!macroend',
-    '',
-    '; No file associations are registered. This hook runs after stock program removal, on the progress page.',
-    '!macro unregisterFileAssociations',
     '  !insertmacro EduWorkIfDeleteRequested',
     '    Call un.DeletePersonalData',
     '  ${endif}',
@@ -659,8 +662,70 @@ export function installerInclude(desktop) {
     '  Abort',
     '!macroend',
     '',
+    '!ifndef BUILD_UNINSTALLER',
+    `!define DSH_UPDATER_CACHE_NAME "${cacheDir}"`,
+    '!ifndef DSH_INSTALLER_LOG_DIR',
+    '!define DSH_INSTALLER_LOG_DIR "$LOCALAPPDATA\\${DSH_UPDATER_CACHE_NAME}\\installer-logs"',
+    '!endif',
+    '!macro customInstallerDirectoryFailed',
+    '  ${if} $dshDirectoryLogDirectory != ""',
+    '  ${andIf} ${FileExists} "$PLUGINSDIR\\directory-operations.log"',
+    '    CreateDirectory "$dshDirectoryLogDirectory"',
+    '    ClearErrors',
+    '    CopyFiles /SILENT "$PLUGINSDIR\\directory-operations.log" "$dshDirectoryLogDirectory"',
+    '    ${ifNot} ${Errors}',
+    '      DetailPrint "$dshDirectoryLogDirectory\\directory-operations.log"',
+    '    ${endif}',
+    '  ${endif}',
+    '  ${if} $dshRestoreError == 0',
+    '    MessageBox MB_OK|MB_ICONEXCLAMATION "无法替换程序目录（$dshDirectoryError）。已有旧版仍可使用。 Could not replace the program directory ($dshDirectoryError). Any previous installation is still available." /SD IDOK',
+    '  ${else}',
+    '    MessageBox MB_OK|MB_ICONEXCLAMATION "无法恢复旧版（$dshRestoreError）。备份位于 $dshOldDirectory。 Could not restore the previous installation ($dshRestoreError). Its backup is at $dshOldDirectory." /SD IDOK',
+    '  ${endif}',
+    '!macroend',
+    `!include "${DIRECTORY_INSTALLER_INCLUDE}"`,
+    '!endif',
+    '',
     '; Inventory tools and the updater read the public uninstall entry.',
     '!macro customInstall',
+    '  ; Registry and shortcut updates have already committed the new version.',
+    '  Push $0',
+    '  StrCpy $0 0',
+    '  ${if} ${Errors}',
+    '    StrCpy $0 1',
+    '  ${endif}',
+    '  !insertmacro dshFinishDirectories',
+    '  ${if} $dshOldDirectory != ""',
+    '    ClearErrors',
+    '    System::Call \'kernel32::GetFileAttributesW(w "\\\\?\\$dshOldDirectory")i.r1 ?e\'',
+    '    Pop $2',
+    '    StrCpy $3 ""',
+    '    ${if} $1 != -1',
+    '      StrCpy $3 "finish: previous installation directory remains: $dshOldDirectory"',
+    '    ${elseif} $2 != 2',
+    '    ${andIf} $2 != 3',
+    '      StrCpy $3 "finish: could not verify removal of previous installation directory (Windows error $2): $dshOldDirectory"',
+    '    ${endif}',
+    '    ${if} $3 != ""',
+    '      DetailPrint "$3"',
+    '      ${if} $dshDirectoryLogDirectory != ""',
+    '        CreateDirectory "$dshDirectoryLogDirectory"',
+    '        ClearErrors',
+    '        FileOpen $1 "$dshDirectoryLogDirectory\\stale-old-directory.log" a',
+    '        ${ifNot} ${Errors}',
+    '          FileSeek $1 0 END',
+    '          FileWriteUTF16LE $1 "$3$\\r$\\n"',
+    '          FileClose $1',
+    '        ${endif}',
+    '      ${endif}',
+    '    ${endif}',
+    '  ${endif}',
+    '  ${if} $0 == 1',
+    '    SetErrors',
+    '  ${else}',
+    '    ClearErrors',
+    '  ${endif}',
+    '  Pop $0',
     '  WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" InstallLocation "$INSTDIR"',
     '  IfFileExists "$newStartMenuLink" 0 installedToastNoShortcut',
     '  System::Call \'ole32::CoInitializeEx(p 0, i 2) i.r0\'',
@@ -789,16 +854,31 @@ export function installerInclude(desktop) {
     '    System::Call \'kernel32::SetEnvironmentVariableW(w "PSModulePath", p 0)i\'',
     '    System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", w "$INSTDIR")i.r0\'',
     '    ${if} $0 != 0',
-    '      nsExec::Exec /TIMEOUT=10000 `"$PowerShellPath" -NoProfile -NonInteractive -Command "try { $$root = $$env:EDUWORK_MIGRATION_INSTALL_DIR.TrimEnd([char]92); '
-      + '$$names = if (Test-Path -LiteralPath $$root -ErrorAction Stop) { (Get-ChildItem -LiteralPath $$root -Filter *.exe -File -Recurse -Force -ErrorAction Stop).Name }; '
-      + '$$root += [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)) { '
-      + 'if ($$process.ExecutablePath -and $$process.ExecutablePath.StartsWith($$root, [StringComparison]::OrdinalIgnoreCase)) { exit 0 }; '
-      + 'if (!$$process.ExecutablePath -and $$process.Name -in $$names) { $$result = 2 } }; exit $$result } catch { exit 2 }"`',
+    '      nsExec::Exec /TIMEOUT=10000 `"$PowerShellPath" -NoProfile -NonInteractive -Command "try { '
+      + '$$root = [IO.Path]::GetFullPath($$env:EDUWORK_MIGRATION_INSTALL_DIR).TrimEnd([char]92); '
+      + String.raw`$$ext = if ($$root.StartsWith('\\?\')) { $$root } elseif ($$root.StartsWith('\\')) { '\\?\UNC\' + $$root.Substring(2) } else { '\\?\' + $$root }; `
+      + '$$comparison = [StringComparison]::OrdinalIgnoreCase; $$names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase); '
+      + '$$attr = $$null; try { $$attr = [IO.File]::GetAttributes($$ext) } catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {}; '
+      // Directory (0x10) must be set and ReparsePoint (0x400) must be clear.
+      + 'if ($$null -ne $$attr) { if (($$attr -band 0x410) -ne 0x10) { exit 2 }; '
+      + '$$pending = [Collections.Generic.Stack[IO.DirectoryInfo]]::new(); $$pending.Push([IO.DirectoryInfo]::new($$ext)); '
+      + 'while ($$pending.Count) { $$directory = $$pending.Pop(); foreach ($$child in $$directory.EnumerateDirectories()) { '
+      + 'if ($$child.Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 2 }; $$pending.Push($$child) }; '
+      + 'foreach ($$file in $$directory.EnumerateFiles(\'*.exe\')) { '
+      + 'if ($$file.Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 2 }; '
+      + 'if ($$file.Name.EndsWith(\'.exe\', $$comparison)) { [void]$$names.Add($$file.Name) } } } }; '
+      + String.raw`function PlainPath($$path) { if ($$path.StartsWith('\\?\UNC\', $$comparison)) { return '\\' + $$path.Substring(8) }; if ($$path.StartsWith('\\?\')) { return $$path.Substring(4) }; $$path }; `
+      + '$$root = (PlainPath $$root) + [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)) { '
+      + 'if ($$process.ExecutablePath) { if ((PlainPath $$process.ExecutablePath).StartsWith($$root, $$comparison)) { exit 0 } } '
+      + 'elseif ($$names.Contains($$process.Name)) { $$result = 2 } }; exit $$result } catch { exit 2 }"`',
     '      Pop $R0',
     '      System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", p 0)i\'',
     '    ${endif}',
     '    ${if} $R0 != 1',
-    '      MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 EduWork 已退出。请关闭后重新打开便携版重试，或手动运行安装器。 Could not confirm EduWork has exited. Close it and retry from the portable app, or run the installer manually."',
+    '      MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 EduWork 已退出。请关闭后重新打开便携版重试，或手动运行安装器。 Could not confirm EduWork has exited. Close it and retry from the portable app, or run the installer manually." /SD IDOK',
+    '      !ifndef BUILD_UNINSTALLER',
+    '        Call dshCleanupDirectories',
+    '      !endif',
     '      Quit',
     '    ${endif}',
     '  ${else}',
@@ -853,6 +933,7 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
         oneClick: false,
         perMachine: false,
         allowElevation: false,
+        packElevateHelper: false,
         allowToChangeInstallationDirectory: false,
         createDesktopShortcut: false,
         createStartMenuShortcut: true,
@@ -871,7 +952,7 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
   }
 }
 
-export async function packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon }) {
+export async function packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon, runBuilder = run }) {
   requireMatch(typeof installedReceipt === 'string' && installedReceipt.length > 0, 'Installed-candidate receipt is required')
   candidate = fullPath(candidate)
   output = fullPath(output)
@@ -906,7 +987,17 @@ export async function packWindowsInstaller({ candidate, output, installedReceipt
 
   const args = ['--win', 'nsis', '--x64', '--prepackaged', candidate, '--projectDir', staging,
     '--config', configPath, '--publish', 'never']
-  await runNode(electronBuilderCli, args, { cwd: staging, env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' } })
+  await runBuilder(process.execPath, ['--import', DIRECTORY_INSTALLER_PRELOAD, electronBuilderCli, ...args], {
+    cwd: staging,
+    env: {
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false',
+      EDUWORK_ELECTRON_BUILDER_CLI: electronBuilderCli,
+      EDUWORK_INSTALLER_STAGING: staging,
+    },
+  })
+  requireMatch(await isFile(join(staging, directoryInstallerStagingName, 'installSection.nsh'))
+    && await isFile(join(staging, directoryInstallerStagingName, '7za.exe')), 'Directory installer adapter did not run')
+  requireMatch(!await pathExists(join(artifacts, directoryInstallerStagingName)), 'Directory installer staging leaked into artifacts')
 
   const expected = `${desktop.productName}-Setup-${release.version}-x64.exe`
   const artifact = join(artifacts, expected)
