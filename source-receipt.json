@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-09T16:54:39.447Z",
-  "fileSetSHA256": "459c8631deb7d954174ef5867afa45d83fedb54bec866274ceeb50c4e90930d6",
+  "createdAt": "2026-12-10T03:42:27.661Z",
+  "fileSetSHA256": "62d780b569b305b9e4b7b98b51c80f0a321225b7fa1ede47d0e5c4e072d88364",
   "files": [
     {
       "path": ".gitattributes",
@@ -4781,7 +4781,7 @@
     },
     {
       "path": "packages/dsh-diagram/src/client/index.tsx",
-      "sha256": "f83e03c4faf7598bbff60d3603c2bab96f2b98461a32dacf2cc68a34b8c77a91"
+      "sha256": "6d87a76615d9c95ca5a92cf79e1d4857319a66f84f723f5b610cfa24306852a3"
     },
     {
       "path": "packages/dsh-diagram/src/figure.js",
