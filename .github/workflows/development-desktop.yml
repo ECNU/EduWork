@@ -153,6 +153,10 @@ jobs:
                   print("acceptance lines:", re.findall(r"accept-linux-appimage[.]mjs:([0-9]+)", text)[-10:])
                   words = ("permission denied", "operation not permitted", "uid map", "uid_map", "read-only file system", "no such file", "can't mount", "creating new namespace", "unknown option", "userns-denied", "zygote", "no usable sandbox", "suid sandbox helper", "sandbox was not disabled", "apparmor restrict_unprivileged_userns=1", "failed to extract", "bwrap:", "execvp", "failed to make", "loopback")
                   print("diagnostic categories:", [word for word in words if word in text.lower()])
+                  if name == "restricted-probe.log":
+                      for line in text.splitlines()[:3]:
+                          if line.startswith(("bwrap: ", "unshare: ")):
+                              print("isolated probe:", line[:280])
           PY
       - name: Remove temporary Linux acceptance policy
         if: always() && matrix.script == 'linux'

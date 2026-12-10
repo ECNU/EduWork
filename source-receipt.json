@@ -5,7 +5,7 @@
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-08T16:43:18.638Z",
-  "fileSetSHA256": "6248a8bdd9f19bb9e873067225ae2b28873f6d24ce7d639a6fb19f8bf29300f2",
+  "fileSetSHA256": "ffc66fb469ec02299ec0b4431181a66c67a17311d67015fdf61e02ac1fc20c69",
   "files": [
     {
       "path": ".gitattributes",
@@ -29,7 +29,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "28a541877819c404cd477d131c8bc2479bec90eeb2ba5743a48be4521292f3d6"
+      "sha256": "7388d97240d72c6a5c53c1be47ea96d0a1090ee4b8f9f76a75e3f7cbae11f466"
     },
     {
       "path": ".github/workflows/packages-release.yml",
