@@ -13,7 +13,7 @@ on:
         required: true
         default: both
         type: choice
-        options: [both, windows, macos, macos-arm64, macos-x64]
+        options: [both, windows, linux, macos, macos-arm64, macos-x64]
       windows_installed_candidate:
         description: 'Also assemble a Windows installed-layout migration candidate (artifact only; manual acceptance required)'
         required: false
@@ -101,6 +101,19 @@ jobs:
         if: matrix.script == 'macos'
         with:
           python-version: '3.11'
+      - name: Prepare isolated Linux acceptance tools
+        if: matrix.script == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2t64 xvfb xauth dbus-x11 gnome-keyring libsecret-1-0 libglib2.0-bin bubblewrap apparmor-utils
+          # Ubuntu restricts unconfined userns. Grant it only to this explicitly
+          # selected test profile; do not change sysctls or disable AppArmor.
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
+            printf '%s\n' 'abi <abi/4.0>,' 'profile eduwork-linux-acceptance flags=(unconfined) {' '  userns,' '}' > "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"
+            sudo apparmor_parser -r "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"
+            echo 'EDUWORK_LINUX_CI_PROFILE=eduwork-linux-acceptance' >> "$GITHUB_ENV"
+          fi
       - name: Build and accept desktop app
         shell: bash
         env:
@@ -108,12 +121,19 @@ jobs:
           WINDOWS_INSTALLER_CANDIDATE: ${{ matrix.script == 'windows' && inputs.windows_installer_candidate || false }}
         run: |
           options=()
+          runner=()
+          if [[ "${{ matrix.script }}" == linux && -n "${EDUWORK_LINUX_CI_PROFILE:-}" ]]; then runner=(aa-exec -p "$EDUWORK_LINUX_CI_PROFILE" --); fi
           if [[ "$WINDOWS_INSTALLER_CANDIDATE" == true ]]; then options+=(--windows-installer); fi
-          node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs \
+          "${runner[@]}" node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs \
             --core-root ./core --edition-root ./core \
             --distribution-config config/distributions/generic.json \
             --version "$DEVELOPMENT_VERSION" --development --recipe pinned-source \
             --output "$RUNNER_TEMP/ew-development" "${options[@]}"
+      - name: Remove temporary Linux acceptance policy
+        if: always() && matrix.script == 'linux'
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor" ]]; then sudo apparmor_parser -R "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"; fi
       - name: Retain redacted validation reports
         if: always()
         uses: actions/upload-artifact@v4

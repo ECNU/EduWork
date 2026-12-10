@@ -1,12 +1,13 @@
 # 构建 EduWork
 
-本指南面向本机开发和桌面候选构建。桌面包由 Node.js 阶段流水线统一编排；Windows x64、macOS arm64 与 macOS x64 分别使用对应平台的工具和原生资源。
+本指南面向本机开发和桌面候选构建。桌面包由 Node.js 阶段流水线统一编排；Windows x64、Linux x64、macOS arm64 与 macOS x64 分别使用对应平台的工具和原生资源。
 
 ## 选择入口
 
 | 场景 | 入口 | 产物 |
 | --- | --- | --- |
 | 本机开发 | `node scripts/local-desktop-pipeline.mjs` | 当前平台的开发包，可选择安装 |
+| Linux 原型 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
 | main 产品输入更新后的 CI | `development-desktop.yml` | 双平台开发包 artifact |
 | feature 分支验证 | 手动运行 `development-desktop.yml`，选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
 | 手动候选 | `desktop-candidates.yml`，选择 `node` | 双平台候选 artifact；经授权可发布 GitHub Release |
@@ -57,7 +58,29 @@ Node 安全版本以 [运行时清单](../dsh-desktop/internal/productruntime/bu
 node scripts/local-desktop-pipeline.mjs
 ```
 
-入口从 `source-receipt.json` 取得基础版本并生成开发版，构建、检查并安装当前平台应用。`--skip-install` 只构建，`--install-root <目录>` 改变安装位置，`--workspace <目录>` 指定构建工作区。Linux 当前只做 Web 验证。
+入口从 `source-receipt.json` 取得基础版本并生成开发版，构建、检查并安装当前平台应用。`--skip-install` 只构建，`--install-root <目录>` 改变安装位置，`--workspace <目录>` 指定构建工作区。
+
+Linux x64 AppImage 原型使用相同的锁定源码和 Electron shell，产物为 `EduWork-<版本>-linux-x86_64.AppImage` 及其 `.sha256` 文件。AppImage 打包工具按 `config/appimage.lock.json` 下载并校验；Linux 暂不启用软件更新，也不计入 Windows 与 macOS 发布门槛：
+
+```sh
+node scripts/ci-eduwork-linux-release.mjs \
+  --core-root . --edition-root . \
+  --distribution-config config/distributions/generic.json \
+  --version 0.4.15-dev.20261203.1 --development \
+  --output ./dist/eduwork-linux-dev
+```
+
+AppImage 运行目录只读，用户数据写入 `~/.config/eduwork-electron`。启动器保留 Electron 默认沙箱，拒绝 `--no-sandbox` 和 `--disable-gpu-sandbox`；不会根据 AppArmor 开关关闭沙箱，也不会修改系统安全策略。系统须允许应用使用用户命名空间，并提供可用的 Secret Service。启动失败时保留 Electron 原始错误及退出码，并在终端给出兼容性提示；从桌面启动无法看到日志时，请在终端运行 AppImage 检查错误。
+
+Ubuntu 等启用 `apparmor_restrict_unprivileged_userns` 的环境需要管理员配置适用于该应用的 AppArmor `userns` 策略；开关值本身不决定能否启动，有授权策略时仍可使用沙箱。请勿通过全局关闭 AppArmor、调整全局安全开关或禁用 Electron 沙箱绕过限制。便携 AppImage 不安装特权 setuid helper。
+
+Linux 流水线在装配后必须完成独立的最终 AppImage 验收，之后才写入 `publish/`。本机需安装 `xvfb-run`/Xvfb、`xauth`、`dbus-run-session`、`gnome-keyring-daemon`、`gdbus`、`bubblewrap`、`unshare` 和 FUSE 运行依赖。验收创建隔离 X11、D-Bus、临时密钥环和 XDG 目录，直接运行最终 AppImage，检查主界面、Host 设置接口、渲染进程沙箱以及首次配置的模板值及全部示例文件的哈希。另一轮在私有 namespace 中禁用嵌套用户命名空间、模拟 AppArmor 限制值为 `1`，检查同一 AppImage 的解包运行路径会失败、返回兼容性提示且不初始化配置。这是受限内核条件验收，不等同于所有发行版 AppArmor 策略验收。
+
+`appimage-assembly-v1` 仍仅标识装配回执；独立的 `linux-appimage-startup-v1` 回执绑定源码身份和最终产物 SHA-256，缺少依赖、超时或任一检查失败均阻止暂存交付。原始日志与测试配置留在构建目录的 `acceptance/`，可公开摘要位于 `evidence-public/linux-appimage-acceptance.json`。Ubuntu CI 只为该验收进程显式加载临时 AppArmor profile，结束后移除，不改变主机全局限制。
+
+已有实际启动验证范围为 Fedora x86-64、X11 虚拟显示、禁用 GPU 渲染且保持 Electron 沙箱；真实显卡、Wayland、其他发行版及机构登录仍需单独验收。Windows/macOS 的启动、发布门槛和便携更新行为不受此 Linux 验收影响。
+
+Linux 入口会先检查构建 Node 版本是否符合运行时清单。已有 DSH 源码检出时，可通过 `--upstream-source <目录>` 复用；流水线会核对锁定提交，并在新构建目录克隆源码。`--cache-root <目录>` 可复用经过哈希校验的下载缓存。更换产品源码后须使用新的输出目录，不手工修改构建断点中的源码身份或成功记录。
 
 macOS 开发包安装为 `EduWork Alpha.app`（机构版为 `EduWork-ECNU Alpha.app`），与归档中的应用名称一致，已有安装不会被覆盖。开发时可使用 `--no-verify-snapshot` 构建未提交工作树；该选项仅跳过冻结 receipt 的一致性校验，源码与私有配置审计仍会执行，回执记录快照校验未执行。正式候选要求已校验的源码快照。
 
