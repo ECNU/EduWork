@@ -7,7 +7,7 @@
  * old key go nowhere. Every page of the relay shares the subscription, so each
  * change of it, and each handing of it to a computer, runs alone.
  */
-import { base64url, utf8 } from '../protocol/bytes.ts'
+import { base64url, concat, equalBytes, fromBase64url, utf8 } from '../protocol/bytes.ts'
 import type { PushTarget } from '../push/web-push.ts'
 import type { PushState, RemotePush, WorkerMessage } from './bridge.ts'
 import type { HostLink } from './connection.ts'
@@ -17,7 +17,7 @@ import { currentAgent, isIos, platformOf, standalone } from './platform.ts'
 
 /** The application server key while notices are on, per relay like the paired computers. */
 const SAVED = `eduwork-remote-push ${new URL(document.baseURI).pathname}`
-/** How long the test notice may take to arrive. */
+/** How long the test notice may take to arrive, and the browser's push service to subscribe. */
 const TEST_MS = 30_000
 /** A computer trusts what a device says it shows for 45 s; a suspended page cannot say it went away. */
 const PRESENCE_MS = 20_000
@@ -33,12 +33,14 @@ export async function pushState(): Promise<PushState> {
   return await target() === undefined ? 'off' : 'on'
 }
 
-/** Where computers push while notices are on. */
+/** Where computers push while notices are on: the subscription made under the saved key, which a subscribing that gave up can replace when it ends after all. */
 async function target(): Promise<PushTarget | undefined> {
   const vapid = savedKey()
   if (vapid === undefined || Notification.permission !== 'granted') return undefined
   const subscription = await (await registration())?.pushManager.getSubscription()
-  return subscription ? { subscription: subscription.toJSON() as PushTarget['subscription'], vapid } : undefined
+  const key = subscription?.options.applicationServerKey
+  if (!key || !equalBytes(new Uint8Array(key), concat(Uint8Array.of(4), fromBase64url(vapid.x!), fromBase64url(vapid.y!)))) return undefined
+  return { subscription: subscription!.toJSON() as PushTarget['subscription'], vapid }
 }
 
 /** End the subscription; with `renew`, start another under a new key. Needs notification permission already granted. */
@@ -49,10 +51,26 @@ async function resubscribe(renew: boolean): Promise<PushTarget | undefined> {
   if (!renew || worker === undefined) return undefined
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])
   const applicationServerKey = new Uint8Array(await crypto.subtle.exportKey('raw', key.publicKey))
-  const subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })
+  const subscription = await settled(worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey }))
+  if (subscription === undefined) return undefined
   const vapid = await crypto.subtle.exportKey('jwk', key.privateKey)
   localStorage.setItem(SAVED, JSON.stringify(vapid))
   return { subscription: subscription.toJSON() as PushTarget['subscription'], vapid }
+}
+
+/**
+ * A push service the browser cannot reach can leave subscribing pending for good, as with Edge and Chrome on Android
+ * where Google's servers are blocked: the page stops waiting after TEST_MS. Should the subscription come after all, it
+ * replaces whatever is subscribed then, so notices are turned off unless the subscription is still the saved key's.
+ */
+function settled(subscribing: Promise<PushSubscription>): Promise<PushSubscription | undefined> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      resolve(undefined)
+      subscribing.then(() => exclusive(async () => { if (await target() === undefined) await resubscribe(false) }), () => {})
+    }, TEST_MS)
+    subscribing.then(subscription => { clearTimeout(timer); resolve(subscription) }, (error: unknown) => { clearTimeout(timer); reject(error) })
+  })
 }
 
 /** A computer was removed here: the others get the new subscription as they connect. */
