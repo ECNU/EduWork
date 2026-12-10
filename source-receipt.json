@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-11T02:21:03.789Z",
-  "fileSetSHA256": "42c7279a441b88d7258476469fdd34604e8bc28a2492a3f9e26970236c850e6c",
+  "createdAt": "2026-12-11T02:21:05.526Z",
+  "fileSetSHA256": "aa91e69dc49636692341b789bc4e90ed6b1c9e58a5a67126f63f0a3f5adaefc6",
   "files": [
     {
       "path": ".gitattributes",
@@ -1945,7 +1945,7 @@
     },
     {
       "path": "dsh-host/test/native-shadow.test.mjs",
-      "sha256": "7f695da1d5f93ea7240eeb0b091d16908123460d61daf8094137e2e89025d802"
+      "sha256": "a53ded14194b48922ee8f8b6867b015a49caf8e4322c10d186bafd00eb7a35ab"
     },
     {
       "path": "dsh-host/test/optional-extensions.test.mjs",
