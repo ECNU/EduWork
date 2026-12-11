@@ -11,6 +11,8 @@ description: 读取、创建和语义化编辑 Draw.io 架构图、流程图、�
 
 **`.drawio` 文件只用下面的工具读写**：新建或整张重画用 `diagram_write`，修改用 `diagram_edit`，查看用 `diagram_inspect`。它们会校验文件、自动走线；用通用的写文件、编辑工具或命令行（Python、sed 等）直接改 XML，不会走线，也不校验。要做的修改这些工具做不到时，告诉用户，不要绕过去改 XML。
 
+**改已有文件前先读**：`diagram_edit` 和覆盖已有文件的 `diagram_write`，都要求文件在本次对话里用 `diagram_inspect` 读过（或用 `diagram_edit`、`diagram_write` 写过），并且之后没再变过（用户在画板里保存过就算变了），否则不写入，提示先用 `diagram_inspect` 读。读到的和你写入的不一样的地方是用户改的，整张重画时也要保留。
+
 ## 核心模型工具
 
 ### 1. `diagram_inspect`

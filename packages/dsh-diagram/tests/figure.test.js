@@ -31,10 +31,13 @@ async function realTarget(path) {
     try { return join(await realpath(at), ...missing.reverse()) } catch (error) { if (error.code !== 'ENOENT') throw error; missing.push(basename(at)) }
   }
 }
-const resolveTarget = async (path, { cwd }) => ({ path: await realTarget(resolve(cwd, path)), displayPath: resolve(cwd, path) })
+const resolveTarget = async (path, { cwd }) => {
+  const real = await realTarget(resolve(cwd, path))
+  return { path: real, targetKey: real, displayPath: resolve(cwd, path) }
+}
 const study = join(workspace, 'figures', 'study.drawio')
 
-async function mount({ imageModel = false, services = {}, resolved = () => {} } = {}) {
+async function mount({ imageModel = false, services = {}, resolved = () => {}, writing = () => {} } = {}) {
   const tools = new Map(), hooks = new Map(), disposers = [], saved = []
   const all = {
     llm: { resolveModelInfo: async () => ({ inputModalities: imageModel ? ['text', 'image'] : ['text'] }) },
@@ -54,19 +57,26 @@ async function mount({ imageModel = false, services = {}, resolved = () => {} } 
       processPath: target => target.path,
       stat: async target => { const info = await stat(target.path).catch(() => undefined); return info && { type: info.isFile() ? 'file' : 'directory', version: String(info.mtimeMs) } },
       readText: target => readFile(target.path, 'utf8'),
-      writeText: async (target, text) => { await writeFile(target.path, text); return { operation: 'update', version: '2' } },
+      // The guards of DSH's local file system: a version to replace, or nothing there to create over.
+      writeText: async (target, text, intent) => {
+        await writing(target)
+        const version = await stat(target.path).then(info => String(info.mtimeMs), () => undefined)
+        if (intent?.kind === 'createIfAbsent' && version) throw Object.assign(new Error(`cannot overwrite existing "${target.displayPath}" without reading it first`), { code: 'FS_NOT_OBSERVED' })
+        if (intent?.kind === 'replaceIfVersion' && intent.version !== version) throw Object.assign(new Error(`cannot write "${target.displayPath}": file changed since it was read`), { code: 'FS_STALE_VERSION' })
+        await writeFile(target.path, text)
+        return { operation: version ? 'update' : 'create', version: String((await stat(target.path)).mtimeMs) }
+      },
     },
     get: name => all[name],
     on: (name, handler) => hooks.set(name, handler),
     emit() {},
-    waterfall: async (_name, ...args) => args.at(-1)(),
+    // A write-intent decider that lets every write through, as DSH's observation policy does after any fresh read.
+    waterfall: async () => ({ kind: 'replace' }),
     effect: body => disposers.push(body()),
   }
   await apply(ctx)
-  const exec = name => ({
-    name, signal: AbortSignal.timeout(60_000),
-    agent: { session: { header: { cwd: workspace }, requestHeader: () => ({ config: { provider: 'synthetic', model: 'diagram-test' } }) }, options: {} },
-  })
+  const session = { header: { cwd: workspace }, requestHeader: () => ({ config: { provider: 'synthetic', model: 'diagram-test' } }) }
+  const exec = name => ({ name, signal: AbortSignal.timeout(60_000), agent: { session, options: {} } })
   const call = async (name, args) => {
     const tool = tools.get(name)
     const value = await tool.execute(args, exec(name))
@@ -138,6 +148,36 @@ test('routing keeps a label where it was moved, and bends set by hand', async ()
   assert.deepEqual((await inspected()).points, bends)
   // Reading or changing a diagram, the model is told the user may have changed it.
   for (const { value } of [edited, await plain.call('diagram_inspect', { path: 'moved.drawio' })]) assert.match(value.note, /^用户可能在画板里改过这张图/)
+})
+
+test('a diagram is changed only at the version the conversation last saw', async () => {
+  const path = join(workspace, 'kept.drawio'), mine = model(box('a', 'A', 0, 0)), users = model(box('a', 'A', 80, 0))
+  await plain.call('diagram_write', { path: 'kept.drawio', xml: mine })
+  await writeFile(path, users)
+  const unseen = /kept\.drawio has changed since this conversation last inspected, edited or wrote it, or was not read here/
+  await assert.rejects(plain.call('diagram_write', { path: 'kept.drawio', xml: mine }), unseen)
+  await assert.rejects((await mount()).call('diagram_write', { path: 'kept.drawio', xml: mine }), unseen, 'another conversation has not read it')
+  assert.equal(await readFile(path, 'utf8'), users)
+  await writeFile(path, '<mxfile>')
+  await assert.rejects(plain.call('diagram_inspect', { path: 'kept.drawio' }))
+  await assert.rejects(plain.call('diagram_write', { path: 'kept.drawio', xml: mine }), unseen, 'an inspect that failed read nothing')
+  await writeFile(path, users)
+  await plain.call('diagram_inspect', { path: 'kept.drawio' })
+  await plain.call('diagram_write', { path: 'kept.drawio', xml: mine })
+  const relabel = { path: 'kept.drawio', operations: [{ type: 'update', id: 'a', label: 'B' }] }
+  await writeFile(path, users)
+  await assert.rejects(plain.call('diagram_edit', relabel), unseen, 'an edit too reads the user\'s changes first')
+  await assert.rejects(plain.call('diagram_write', { path: 'kept.drawio', xml: mine }), unseen, 'the refused edit read nothing for the model')
+  assert.equal(await readFile(path, 'utf8'), users)
+  await plain.call('diagram_inspect', { path: 'kept.drawio' })
+  await plain.call('diagram_edit', relabel)
+  await plain.call('diagram_edit', relabel)
+  // Saved from the canvas while an edit routes its edges.
+  let saving = true
+  const racing = await mount({ writing: async target => { if (target.path.endsWith('kept.drawio') && saving) { saving = false; await writeFile(path, users) } } })
+  await racing.call('diagram_inspect', { path: 'kept.drawio' })
+  await assert.rejects(racing.call('diagram_edit', relabel), unseen)
+  assert.equal(await readFile(path, 'utf8'), users)
 })
 
 test('a model that sees images also gets a preview of the page; others only the text', async () => {

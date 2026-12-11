@@ -39,6 +39,15 @@ export async function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/runtime', handler: serveRuntime }))
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/api', handler: (req, res) => serveCanvasApi(ctx, req, res) }))
   const figure = applyFigure(ctx, readDiagram)
+  // Each conversation's diagrams at the version its inspect, edit or write last returned: edit and write change only that
+  // version, so the model reads what the user saved from the canvas since before it changes anything.
+  const seen = new WeakMap()
+  const versions = exec => {
+    const session = exec.agent?.session
+    if (!session) return new Map()
+    if (!seen.has(session)) seen.set(session, new Map())
+    return seen.get(session)
+  }
   register(ctx, defineTool({
     name: 'diagram_inspect',
     description: 'Read a Draw.io file as structured pages: nodes with their geometry, edges with their bends (points) and how far their label is moved (labelOffset). Use it before changing an existing diagram and to confirm what a change did, rather than reading or searching the XML; set include_xml only for a detail the structure leaves out.',
@@ -46,13 +55,15 @@ export async function apply(ctx) {
     output,
     isConcurrencySafe: () => true,
     async execute(args, exec) {
-      const { text, target } = await readDiagram(ctx, args.path, exec)
-      return { path: target.displayPath, note: USER_EDITS, ...inspectDrawio(text, args.include_xml === true) }
+      const { text, target, version } = await readDiagram(ctx, args.path, exec)
+      const pages = inspectDrawio(text, args.include_xml === true)
+      versions(exec).set(target.targetKey, version)
+      return { path: target.displayPath, note: USER_EDITS, ...pages }
     },
   }))
   register(ctx, defineTool({
     name: 'diagram_edit',
-    description: 'Change an existing .drawio file with a batch of operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. update sets a shape\'s label, style (stylePatch for single keys), x, y, width and height, or an edge\'s label, style, source, target, bends (points: its own, which turn automatic routing off; [] removes them and routes the edge around the shapes) and label position (labelOffset: px right and down from where draw.io puts the label). Cell ids must be stable and unique; inspect the file first. The user may have changed the diagram in the canvas since you wrote it: take what differs from what you wrote (positions, sizes, bends, styles) as theirs, and leave it unless asked. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Make every change to a .drawio file with this tool or diagram_write, not by editing its XML with file or shell tools: those skip validation and routing.',
+    description: 'Change an existing .drawio file with a batch of operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. update sets a shape\'s label, style (stylePatch for single keys), x, y, width and height, or an edge\'s label, style, source, target, bends (points: its own, which turn automatic routing off; [] removes them and routes the edge around the shapes) and label position (labelOffset: px right and down from where draw.io puts the label). Cell ids must be stable and unique; inspect the file first. The user may have changed the diagram in the canvas since you wrote it: take what differs from what you wrote (positions, sizes, bends, styles) as theirs, and leave it unless asked. The file is changed only if it has not changed since this conversation last inspected, edited or wrote it. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Make every change to a .drawio file with this tool or diagram_write, not by editing its XML with file or shell tools: those skip validation and routing.',
     parameters: {
       path: pathParameter,
       page: { oneOf: [{ type: 'string' }, { type: 'number' }] },
@@ -74,16 +85,18 @@ export async function apply(ctx) {
     },
     output,
     async execute(args, exec) {
-      const { text, target } = await readDiagram(ctx, args.path, exec)
+      const { text, target, version } = await readDiagram(ctx, args.path, exec)
+      if (versions(exec).get(target.targetKey) !== version) throw unseen(target)
       const xml = await figure.route(editDrawio(text, args.operations, args.page), exec.signal)
       const policy = await resolvePolicy(ctx, 'diagram_edit', args, exec)
-      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
+      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy, { kind: 'replaceIfVersion', version })
+      versions(exec).set(target.targetKey, outcome.version)
       return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, note: USER_EDITS, ...inspectDrawio(xml, false) }
     },
   }))
   register(ctx, defineTool({
     name: 'diagram_write',
-    description: 'Write a complete Draw.io mxfile or mxGraphModel XML document: a new diagram, or one drawn again from scratch. Change an existing diagram with diagram_edit. The document is validated and saved as uncompressed XML. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Create .drawio files with this tool, not with a generic file writer, which skips validation and routing.',
+    description: 'Write a complete Draw.io mxfile or mxGraphModel XML document: a new diagram, or one drawn again from scratch. Change an existing diagram with diagram_edit. An existing file is replaced only if it has not changed since this conversation last inspected, edited or wrote it: the user may change it on the canvas. The document is validated and saved as uncompressed XML. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Create .drawio files with this tool, not with a generic file writer, which skips validation and routing.',
     parameters: { path: pathParameter, xml: { type: 'string', required: true } },
     output,
     async execute(args, exec) {
@@ -91,7 +104,9 @@ export async function apply(ctx) {
       const policy = await resolvePolicy(ctx, 'diagram_write', args, exec)
       const target = await ctx.fs.resolve(args.path, resolveOptions(exec, args.path, policy?.workspaceRoot))
       const xml = await figure.route(normalizeDrawio(args.xml), exec.signal)
-      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
+      const known = versions(exec).get(target.targetKey)
+      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy, known ? { kind: 'replaceIfVersion', version: known } : { kind: 'createIfAbsent' })
+      versions(exec).set(target.targetKey, outcome.version)
       return { path: target.displayPath, operation: outcome.operation, ...inspectDrawio(xml, false) }
     },
   }))
@@ -199,7 +214,7 @@ async function readDiagram(ctx, requestedPath, exec) {
   if (info.type !== 'file') throw new Error(`Not a regular file: ${target.displayPath}`)
   const text = await ctx.fs.readText(target, exec.signal)
   ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)
-  return { target, text }
+  return { target, text, version: info.version }
 }
 
 async function resolvePolicy(ctx, toolName, args, exec) {
@@ -218,12 +233,17 @@ async function resolvePolicy(ctx, toolName, args, exec) {
   return undefined
 }
 
-async function writeDiagram(ctx, target, xml, args, exec, resolvedPolicy) {
+async function writeDiagram(ctx, target, xml, args, exec, resolvedPolicy, guard) {
   const policy = resolvedPolicy ?? await resolvePolicy(ctx, 'write', args, exec)
-  const intent = await ctx.waterfall('fs/write-intent', target, exec, () => undefined)
-  const outcome = await ctx.fs.writeText(target, xml, intent, exec.signal, policy)
+  const outcome = await ctx.fs.writeText(target, xml, guard, exec.signal, policy).catch(error => {
+    throw error?.code === 'FS_NOT_OBSERVED' || error?.code === 'FS_STALE_VERSION' ? unseen(target, error) : error
+  })
   ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)
   return outcome
+}
+
+function unseen(target, cause) {
+  return new Error(`${target.displayPath} has changed since this conversation last inspected, edited or wrote it, or was not read here: the user may have changed it on the canvas. Read it with diagram_inspect, keep what the user changed, then change it.`, { cause })
 }
 
 function resolveOptions(exec, requestedPath, workspaceRoot) {
