@@ -1,6 +1,8 @@
 {
+  "id": "./",
   "name": "EduWork",
   "short_name": "EduWork",
+  "description": "EduWork 远程访问",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -13,8 +15,18 @@
       "type": "image/svg+xml"
     },
     {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
       "src": "icon.png",
       "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
       "type": "image/png"
     }
   ]

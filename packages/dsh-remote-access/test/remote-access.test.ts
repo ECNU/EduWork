@@ -17,6 +17,8 @@ import { RELAY_PATHS } from '../src/protocol/relay.ts'
 import { TunnelClient } from '../src/protocol/tunnel.ts'
 import { RemoteAccess, type RemoteAccessOptions } from '../src/remote-access.ts'
 import { startRelay, until, withKey } from './loopback.ts'
+import type { PushMessage } from '../src/push/notifier.ts'
+import { pushTarget } from './push/target.ts'
 
 /** A stand-in for DSH that records what reached it. */
 function fakeAdapter() {
@@ -184,3 +186,45 @@ test('a wrong access key stops the link; a second Host with the same identity re
   await until(() => first.access.status().link.state === 'replaced', 'replacement')
   await until(() => twin.status().link.state === 'online', 'the twin online')
 })
+
+test('a device turns phone notices on and off through its own connection; DSH never sees those requests', async t => {
+  const relay = await startRelay(t)
+  const pushed: PushMessage[] = []
+  const { access, seen } = await startHost(t, relay, { sendPush: async (_target, message) => { pushed.push(message as PushMessage); return { outcome: 'sent' } } })
+  await until(() => access.status().link.state === 'online', 'registration')
+  const link = parsePairingLink(new URL(access.createInvite()).hash)!
+  const phone = await generateDeviceKey()
+  const pairing = connectDevice(relay, link, phone, link.invite)
+  await until(() => access.status().pending.length === 1, 'the pairing request')
+  access.decide(access.status().pending[0]!.key, true)
+  const { channel } = await pairing
+  await channel.receive()
+  let client = new TunnelClient(channel, () => {})
+  const call = (method: string, url: string, body?: unknown) => client.fetch({ method, url, headers: { 'content-type': 'application/json' }, ...body !== undefined && { body: new TextEncoder().encode(JSON.stringify(body)) } })
+
+  assert.equal((await call('PUT', '/__remote-access/push', { target: pushTarget('http://push.example/a'), nonce: 'nonce-123' })).status, 400)
+  assert.equal((await call('PUT', '/__remote-access/push', { target: pushTarget(), nonce: 'short' })).status, 400)
+  assert.equal((await call('PUT', '/__remote-access/push', { target: pushTarget() })).status, 204)
+  assert.equal(pushed.length, 0, 'keeping a target sends nothing')
+  const enabled = await call('PUT', '/__remote-access/push', { target: pushTarget(), nonce: 'nonce-123' })
+  assert.deepEqual(await enabled.json(), { outcome: 'sent' })
+  assert.equal(pushed.shift()?.test, 'nonce-123')
+  assert.equal(access.status().devices[0]?.push, true, 'the panel learns only that notices are on')
+
+  access.notices([], {})
+  assert.equal((await call('PUT', '/__remote-access/presence', { visible: true, sessionId: 's1' })).status, 204)
+  access.notices([{ key: 'approval:s1:1', kind: 'approval', sessionId: 's1' }, { key: 'approval:s2:1', kind: 'approval', sessionId: 's2' }], {})
+  assert.deepEqual(pushed.splice(0).map(message => message.tag), ['approval:s2:1'], 'not for the conversation on screen')
+
+  channel.close()
+  await until(() => access.status().devices[0]?.connections === 0, 'the connection closed')
+  access.notices([{ key: 'approval:s1:2', kind: 'approval', sessionId: 's1' }], {})
+  assert.deepEqual(pushed.splice(0).map(message => message.tag), ['approval:s1:2'], 'a closed page no longer counts as on screen')
+
+  client = new TunnelClient((await connectDevice(relay, link, phone)).channel, () => {})
+  assert.equal((await call('DELETE', '/__remote-access/push')).status, 204)
+  assert.equal(access.status().devices[0]?.push, false)
+  assert.equal((await call('GET', '/__remote-access/other')).status, 404)
+  assert.deepEqual(seen.api, [], 'none of it reached DSH')
+})
+

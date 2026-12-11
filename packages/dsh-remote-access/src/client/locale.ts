@@ -31,7 +31,7 @@ const zh = {
   addDevice: '添加设备', addDeviceDisabled: '开启远程访问后可添加设备。', addDeviceOffline: '连接中继服务器后可添加设备。',
   addDeviceUnconfigured: '填写中继服务器和接入密钥后可添加设备。', addDeviceSignIn: '登录“{organization}”账号后可添加设备。',
   addDeviceFailed: '远程访问未能启动，暂时无法添加设备。',
-  inviteHint: '用要添加的设备扫描二维码，或在其浏览器中打开下方链接。链接仅可使用一次，{time} 前有效。',
+  inviteHint: '用手机扫描二维码，或在要添加的设备的浏览器中打开下方链接。用微信等 App 扫码时，页面会提示改用浏览器打开。链接仅可使用一次，{time} 前有效。',
   copy: '复制链接', copied: '已复制', cancelInvite: '取消', qr: '配对二维码',
   pending: '“{name}”请求连接', pendingHint: '请核对设备上显示的配对码与此处是否一致：',
   approve: '允许', decline: '拒绝', unnamed: '未命名设备',
@@ -41,6 +41,17 @@ const zh = {
   newline: '换行', newlineTitle: '插入换行',
   enterSend: 'Enter 发送', enterSendTitle: '当前 Enter 发送，点击切换为 Enter 换行（Ctrl/Cmd+Enter 发送）',
   enterNewline: 'Enter 换行', enterNewlineTitle: '当前 Enter 换行（Ctrl/Cmd+Enter 发送），点击切换为 Enter 发送',
+  deviceNav: '设备提醒', deviceTitle: '这台设备的提醒',
+  deviceIntro: '电脑上有审批、提问、任务完成或失败，以及插件通知时，推送到这台设备，类别跟随电脑上的通知设置；正在查看对应对话时不推送。提醒只写类别和电脑名称，不含对话内容。',
+  deviceSwitch: '推送提醒', deviceAsleep: '电脑休眠、退出或断网时发不出提醒。',
+  deviceTesting: '正在发送测试提醒…',
+  deviceInstall: 'iPhone 和 iPad 上要先把远程访问添加到主屏幕，从主屏幕打开才能收到提醒。',
+  deviceDenied: '这台设备不允许 EduWork 发通知，请在系统设置或浏览器设置里打开。',
+  deviceUnsupported: '这个浏览器不支持推送提醒。',
+  deviceUnreachable: '这台设备收不到提醒：浏览器的推送服务连不上。',
+  deviceOffline: '没有连上电脑，请稍后再试。',
+  deviceUnpaired: '这台电脑已在本机移除，重新配对后才能打开提醒。',
+  addToHomeScreen: '添加到主屏幕',
 }
 
 const en: typeof zh = {
@@ -74,7 +85,7 @@ const en: typeof zh = {
   addDevice: 'Add a device', addDeviceDisabled: 'Allow remote access to add devices.', addDeviceOffline: 'Devices can be added once connected to the relay server.',
   addDeviceUnconfigured: 'Enter the relay server and the access key to add devices.', addDeviceSignIn: 'Sign in to {organization} to add devices.',
   addDeviceFailed: 'Remote access could not start, so devices cannot be added.',
-  inviteHint: 'Scan the QR code with the device to add, or open the link below in its browser. The link can be used once and expires at {time}.',
+  inviteHint: 'Scan the QR code with a phone, or open the link below in a browser on the device to add. If you scan it with an app such as WeChat, the page explains how to open it in a browser. The link can be used once and expires at {time}.',
   copy: 'Copy link', copied: 'Copied', cancelInvite: 'Cancel', qr: 'Pairing QR code',
   pending: '"{name}" wants to connect', pendingHint: 'Check that the device shows the same pairing code:',
   approve: 'Allow', decline: 'Decline', unnamed: 'Unnamed device',
@@ -84,6 +95,17 @@ const en: typeof zh = {
   newline: 'New line', newlineTitle: 'Insert a new line',
   enterSend: 'Enter sends', enterSendTitle: 'Enter sends messages; click to switch to Enter inserts a new line (Ctrl/Cmd+Enter sends)',
   enterNewline: 'Enter newline', enterNewlineTitle: 'Enter inserts a new line (Ctrl/Cmd+Enter sends); click to switch to Enter sends',
+  deviceNav: 'Device notices', deviceTitle: 'Notices on this device',
+  deviceIntro: 'Approvals, questions, finished or failed tasks and plugin notices on the computer are pushed to this device, following the computer\'s notification settings; none while the conversation is on screen. A notice names only its kind and the computer, never the conversation.',
+  deviceSwitch: 'Push notices', deviceAsleep: 'No notice can be sent while the computer sleeps, quits or is offline.',
+  deviceTesting: 'Sending a test notice…',
+  deviceInstall: 'On iPhone and iPad, add remote access to the Home Screen first; notices arrive only when it is opened from there.',
+  deviceDenied: 'Notifications from EduWork are blocked on this device. Allow them in the system or browser settings.',
+  deviceUnsupported: 'This browser cannot get push notices.',
+  deviceUnreachable: 'This device cannot get notices: the browser\'s push service is unreachable.',
+  deviceOffline: 'Not connected to the computer. Try again later.',
+  deviceUnpaired: 'This computer was removed on this device. Pair it again to turn notices on.',
+  addToHomeScreen: 'Add to Home Screen',
 }
 
 export type Key = keyof typeof zh

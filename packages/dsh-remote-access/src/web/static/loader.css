@@ -9,6 +9,20 @@ iframe { display: block; box-sizing: border-box; width: 100%; height: 100%; bord
 .card { box-sizing: border-box; max-width: 480px; margin: 0 auto; padding: max(32px, env(safe-area-inset-top)) 20px 32px; display: grid; gap: 14px; }
 h1 { margin: 0; font-size: 20px; }
 .note { margin: 0; color: var(--muted); font-size: 13px; }
+.link { margin: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+/* Points at the menu of the app the page is open in, or at the browser's button for the first Home Screen step. */
+.pointer { position: fixed; z-index: 3; top: env(safe-area-inset-top); right: 16px; font-size: 44px; line-height: 1; color: var(--accent); pointer-events: none; }
+.pointer.bottom { top: auto; bottom: env(safe-area-inset-bottom); }
+.pointer.center { right: auto; left: 50%; transform: translateX(-50%); }
+.guide { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; overflow: auto; background: #0009; }
+/* Clear of the edge the arrow points at. */
+.guide.edge-bottom { justify-content: flex-start; }
+.guide.edge-top { justify-content: flex-end; }
+.guide .card { width: calc(100% - 24px); margin: 56px auto; padding: 20px; border-radius: 16px; background: Canvas; color: CanvasText; }
+.steps { margin: 0; padding-left: 1.5em; display: grid; gap: 8px; }
+.steps li { display: list-item; padding: 0; border: 0; border-radius: 0; }
+.glyph { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; margin: 0 3px; border: 1px solid var(--line); border-radius: 6px; vertical-align: middle; font-weight: 700; line-height: 1; }
+.glyph svg { width: 1.15em; height: 1.15em; }
 .code { margin: 8px 0; font-size: 40px; font-weight: 650; letter-spacing: 6px; font-variant-numeric: tabular-nums; text-align: center; }
 label { display: grid; gap: 6px; font-size: 14px; }
 input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; }

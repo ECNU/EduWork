@@ -9,6 +9,7 @@ import { dirname } from 'node:path'
 import { base64url, fromBase64url } from '../protocol/bytes.ts'
 import { generateKeyPair, type KeyPair } from '../protocol/noise.ts'
 import { hostIdOf } from '../protocol/relay.ts'
+import type { PushTarget } from '../push/web-push.ts'
 
 export interface Device {
   /** The device's P-256 public key from `auth`. */
@@ -16,6 +17,8 @@ export interface Device {
   readonly name: string
   readonly pairedAt: string
   readonly lastSeen?: string
+  /** Where to push the computer's notices, when the device turned them on. */
+  readonly push?: PushTarget
 }
 
 export interface HostIdentity {
@@ -87,6 +90,15 @@ export class HostStore {
 
   seen(key: string, at: string): Promise<void> {
     return this.#update(devices => devices.map(d => d.key === key ? { ...d, lastSeen: at } : d))
+  }
+
+  /** Keep the device's push target, or drop it when undefined. */
+  setPush(key: string, push: PushTarget | undefined): Promise<void> {
+    return this.#update(devices => devices.map(device => {
+      if (device.key !== key) return device
+      const { push: _, ...rest } = device
+      return push === undefined ? rest : { ...rest, push }
+    }))
   }
 
   /** Apply changes in order; each write replaces the whole file. */

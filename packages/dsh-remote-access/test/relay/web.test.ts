@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -65,3 +65,26 @@ test('the loader page names the pages that may embed it', async t => {
   const response = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/remote/`)
   assert.match(response.headers.get('content-security-policy')!, /; frame-ancestors 'self' https:\/\/chat\.example\.edu$/)
 })
+
+test('every file the web client refers to is one the relay serves', async t => {
+  const statics = new URL('../../src/web/static/', import.meta.url)
+  const page = await readFile(new URL('index.html', statics), 'utf8')
+  const manifest = JSON.parse(await readFile(new URL('manifest.webmanifest', statics), 'utf8')) as { icons: { src: string }[] }
+  const worker = await readFile(new URL('../../src/web/sw.ts', import.meta.url), 'utf8')
+  const named = new Set([
+    ...[...page.matchAll(/(?:href|src)="([^"]+)"/g)].map(match => match[1]!),
+    ...manifest.icons.map(icon => icon.src),
+    ...[...worker.matchAll(/\$\{base\.href\}([\w.-]+)/g)].map(match => match[1]!),
+  ])
+  const dir = await mkdtemp(join(tmpdir(), 'web-client-'))
+  for (const name of [...named, ...await readdir(statics)]) await writeFile(join(dir, name), name)
+  const server = createServer()
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const web = webClient(dir, 'https://example.edu/')
+  server.on('request', (request, response) => void web(request, response))
+  const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
+  for (const name of named) assert.equal((await fetch(origin + name)).status, 200, name)
+  assert.ok(named.has('icon-512.png') && named.has('icon.png'), 'the icons are among them')
+})
+

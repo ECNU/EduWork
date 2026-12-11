@@ -53,6 +53,9 @@ test('real Cordis session events and authenticated desktop bridge preserve pendi
     : { notifications: { preview: true } })
   const service = ctx.desktopServices
   assert.ok(service?.attention)
+  const listed = []
+  ctx.on('desktop-services/notices', (items, preferences) => listed.push({ kinds: items.map(item => item.kind), preview: preferences.preview }))
+  ctx.on('desktop-services/notices', () => { throw new Error('fixture listener fails') })
   if (!nativeSettings) {
     assert.equal(ctx.settings.get('eduwork-notifications').preview, true)
     await ctx.settings.update('eduwork-notifications', { preview: false })
@@ -62,12 +65,14 @@ test('real Cordis session events and authenticated desktop bridge preserve pendi
     events: [{ id: 'reminder', label: 'Reminder', level: 'info', requiresAction: false, actions: ['open'] }], onAction: ({ target }) => target })
   const publish = id => notices.publish({ id, event: 'reminder', title: 'Reminder', target: { id } })
   await assert.rejects(publish('unavailable'), /unavailable/)
+  assert.ok(listed.length > 0, 'listeners hear the list while the desktop is unavailable')
   bridgeUnavailable = false
   const session = ctx.sessions.create('fixture')
   session.append('turn/start', { turn: 0 })
   session.append('approval/asked', { id: 'permit', toolName: 'fixture' })
   await service.attention.flush()
-  assert.equal(shell.items.size, 1)
+  assert.equal(shell.items.size, 1, 'a failing listener does not stop the desktop')
+  assert.deepEqual(listed.at(-1), { kinds: ['approval'], preview: false })
   assert.equal(shell.preferences.preview, false)
   const entry = shell.menu()[0]; entry.click()
   const view = await service.attention.view({ sessionId: '' })

@@ -1,5 +1,15 @@
 # 变更记录 / Changelog
 
+## 0.1.9 — Unreleased
+
+- 远程设备可以收到电脑的提醒：在设备设置的“设备提醒”里打开后，电脑上有审批、提问、任务完成或失败，以及插件通知时推送到这台设备，正在查看对应对话时不推送，点提醒打开对应对话。提醒只写类别和电脑名称，由电脑直接发给浏览器的推送服务，中继不参与；打开时会先发一条测试提醒，收不到就说明原因并保持关闭。配对页按浏览器和系统版本列出添加到主屏幕的步骤并用箭头指出按钮位置，安卓在配对后提示一次，并先引导允许浏览器添加桌面图标。需要更新中继、电脑端插件和 EduWork 桌面版（desktop-services 提供通知列表）。
+
+- Remote devices can get the computer's notices: once turned on under "Device notices" in the device's settings, approvals, questions, finished or failed tasks and plugin notices on the computer are pushed to the device, except while the conversation is on screen, and tapping one opens its conversation. A notice names only its kind and the computer; the computer sends it straight to the browser's push service, without the relay. Turning notices on sends a test notice first and, if it does not arrive, says why and stays off. The pairing page lists the steps to add it to the Home Screen for the browser and system version in use, with an arrow at the button; Android shows them once after pairing, starting with letting the browser add home screen icons. Update the relay, the computer's plugin and the EduWork desktop app (desktop-services provides the notices).
+
+- 用微信、QQ、钉钉、飞书等 App 扫描配对二维码时，配对页先提示点右上角“···”改用浏览器打开，并提供复制链接；仍可选择在 App 里使用，同时说明配对只保存在这个 App 里、不能添加到主屏幕。此前配对保存在 App 里，之后从浏览器打开时显示尚未配对。配对页在配对前就检查浏览器是否支持远程访问，不支持时只提供复制链接，电脑上不再多出一台用不了的设备。电脑上的添加设备说明也提到了这种情况。需要更新中继和电脑端。
+
+- When the pairing QR code is scanned with an app such as WeChat, QQ, DingTalk or Feishu, the pairing page first asks to open it in a browser from the app's ··· menu at the top right and offers to copy the link; it can still pair inside the app, noting that the pairing is kept only in that app and cannot be added to the Home Screen. Such pairings used to stay in the app, so opening the relay in a browser later showed no paired computer. The pairing page now checks before pairing that the browser supports remote access and, where it does not, offers only to copy the link, so the computer no longer lists a device that cannot connect. The computer's instructions for adding a device mention this as well. Update the relay and computers.
+
 ## 0.1.8 — Unreleased
 
 - 修复远程设备上机构模型一直加载失败（“Gateway authorization changed; start a new model request”），刷新页面也不恢复，电脑上却正常。中继与机构模型服务同域名时，电脑到中继的连接可能接着用一次模型请求留下的网络连接，那次请求的授权就带进了远程设备的所有请求，重新登录后它失效，模型列表随之失败。电脑到中继的连接现在不再沿用这份授权。只需更新电脑端，中继不用更新。

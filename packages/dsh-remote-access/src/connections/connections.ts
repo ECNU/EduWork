@@ -8,17 +8,21 @@ import type { Channel } from '../protocol/channel.ts'
 import { Close } from '../protocol/close-codes.ts'
 import { serveTunnel } from '../protocol/tunnel.ts'
 import type { HostAdapter } from '../host/adapter.ts'
+import type { PushNotifier } from '../push/notifier.ts'
+import { pushRoutes } from '../push/routes.ts'
 import { remoteHandler } from './handler.ts'
 
 export class Connections {
   readonly #adapter: HostAdapter
   readonly #warn: (message: string) => void
+  readonly #push: PushNotifier | undefined
   readonly #byDevice = new Map<string, Set<Channel>>()
   readonly #refused = new Set<string>()
 
-  constructor(adapter: HostAdapter, warn: (message: string) => void) {
+  constructor(adapter: HostAdapter, warn: (message: string) => void, push?: PushNotifier) {
     this.#adapter = adapter
     this.#warn = warn
+    this.#push = push
   }
 
   /** Serve one admitted device until its channel closes. */
@@ -31,8 +35,9 @@ export class Connections {
         if (this.#refused.has(name)) return
         this.#refused.add(name)
         this.#warn(`refused ${name} for remote devices`)
-      }))
+      }, this.#push && pushRoutes(this.#push, deviceKey, channel)))
     } finally {
+      this.#push?.presence(deviceKey, channel, undefined)
       channels.delete(channel)
       if (channels.size === 0) this.#byDevice.delete(deviceKey)
       await peer.dispose()

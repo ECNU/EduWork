@@ -5,13 +5,15 @@
  * methods to them, and they get DSH's own interface with view-only settings
  * instead (device.tsx).
  */
-import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { encode } from 'uqr'
 import type { PanelStatus, RelayTest } from '../plugin.ts'
 import { Close } from '../protocol/close-codes.ts'
 import TYPERT, { ACCESS_KEY_REF } from '../typert.ts'
 import { dictionaries, NS, type Key } from './locale.ts'
 import { device, REMOTE } from './device.tsx'
+import type { Slots } from './notices.tsx'
+import { primary, secondary, border, layer, accent, danger, note, section, heading, button, strong, input, row } from './styles.ts'
 
 export const inject = ['slots', 'locale', 'remote', 'remote.credentials', 'configForms']
 
@@ -56,7 +58,7 @@ interface Surface {
     credentials: Credentials
   }
   configForms: { get(entry: string): ConfigForm }
-  slots: { inject(name: string, register: () => () => void): void; register<P>(entry: object, component: (props: P) => ReactNode): () => void }
+  slots: Slots
   effect(execute: () => () => void, label?: string): void
   inject<S = Surface>(deps: string[], callback: (surface: S) => void): void
   get?(service: string): unknown
@@ -66,19 +68,6 @@ interface Props { scope: ConfigForm; service: Service; credentials: Credentials;
 
 const POLL_MS = 1000
 
-const primary = 'var(--dsw-alias-label-primary, #221b18)'
-const secondary = 'var(--dsw-alias-label-secondary, #746762)'
-const border = 'var(--dsw-alias-border-l2, #e7dfda)'
-const layer = 'var(--dsw-alias-bg-layer-1, #fffdfb)'
-const accent = 'var(--chatecnu-logo-accent, var(--dsw-alias-state-business-primary, #9f2636))'
-const danger = 'var(--dsw-alias-state-error-primary, #a82332)'
-const note: CSSProperties = { margin: '4px 0 0', color: secondary, fontSize: 12, lineHeight: 1.6 }
-const section: CSSProperties = { padding: '14px 0', borderBottom: `1px solid ${border}` }
-const heading: CSSProperties = { margin: '0 0 10px', fontSize: 14, fontWeight: 600 }
-const button: CSSProperties = { border: `1px solid ${border}`, borderRadius: 8, padding: '6px 12px', background: layer, color: primary, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }
-const strong: CSSProperties = { ...button, borderColor: accent, background: accent, color: '#fff' }
-const input: CSSProperties = { width: '100%', maxWidth: 360, boxSizing: 'border-box', border: `1px solid ${border}`, borderRadius: 8, padding: '6px 10px', background: layer, color: primary, fontSize: 13 }
-const row: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }
 
 async function unwrap<T>(result: RemoteResult<T>): Promise<T> {
   const settled = await result

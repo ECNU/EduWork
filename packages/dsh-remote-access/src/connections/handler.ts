@@ -6,6 +6,7 @@
 import { allowsApiCall, allowsApiRequest, allowsEndpoint } from '../gate/gate.ts'
 import type { HostAdapter, Peer } from '../host/adapter.ts'
 import type { StreamFailure, TunnelHandler } from '../protocol/tunnel.ts'
+import { PUSH_PREFIX } from '../push/routes.ts'
 
 export const FORBIDDEN = 'remote-access/forbidden'
 
@@ -19,11 +20,13 @@ class Refused extends Error {
 
 /**
  * @param onRefused - told about each refused endpoint or route, for the Host log.
+ * @param push - answers the device's own requests about its notices (push/routes.ts).
  */
-export function remoteHandler(adapter: HostAdapter, peer: Peer, onRefused: (name: string) => void): TunnelHandler {
+export function remoteHandler(adapter: HostAdapter, peer: Peer, onRefused: (name: string) => void, push?: (request: Request) => Promise<Response>): TunnelHandler {
   return {
     async fetch(request) {
       const { pathname } = new URL(request.url)
+      if (push !== undefined && pathname.startsWith(PUSH_PREFIX)) return push(request)
       if (pathname !== '/api' && !pathname.startsWith('/api/')) return adapter.page(request, peer)
       if (allowsApiRequest(request.method, pathname)) return adapter.api(request, peer)
       const body = request.method === 'POST' ? await request.text() : ''
