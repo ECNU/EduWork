@@ -36,6 +36,10 @@ const SPEECH_MODEL = {
   sha256: '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7',
 }
 const speechModelLock = () => ({ ...SPEECH_MODEL })
+const WHISPER_MODEL_LICENSE = {
+  url: 'https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE',
+  sha256: 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d',
+}
 
 /** Read the pinned transcription catalog out of an installed product tree. */
 async function readSpeechCatalog(node, product) {
@@ -104,6 +108,7 @@ export async function prepareMacosReleaseInputs({ output } = {}) {
   // reusable; `install` checks the same id against the product's catalog.
   const model = speechModelLock()
   await download(model.url, join(output, 'speech/model.bin'), { sha256: model.sha256 })
+  await download(WHISPER_MODEL_LICENSE.url, join(output, 'licenses/LICENSE-whisper-model'), { sha256: WHISPER_MODEL_LICENSE.sha256 })
 
   const openssl = join(output, 'openssl')
   const buildEnv = { MACOSX_DEPLOYMENT_TARGET: '15.0' }
@@ -148,7 +153,6 @@ export async function prepareMacosReleaseInputs({ output } = {}) {
   await ensureDir(join(output, 'licenses'))
   await copyFileTo(join(output, 'whisper-source/LICENSE'), join(output, 'licenses/LICENSE-whisper.cpp'))
   await copyFileTo(join(opensslSource, 'LICENSE.txt'), join(output, 'licenses/LICENSE-OpenSSL'))
-  await download('https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE', join(output, 'licenses/LICENSE-whisper-model'))
 
   const inputs = {
     schemaVersion: 1,

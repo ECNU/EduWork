@@ -19,7 +19,8 @@ import {
   sha256File, writeJSON,
 } from './lib/build-util.mjs'
 import { Workspace, maxParallelism, runStages } from './lib/stage-runner.mjs'
-import { copyPublicWebEvidence } from './lib/desktop-build-evidence.mjs'
+import { copyPublicWebEvidence, writeStageTimingsEvidence } from './lib/desktop-build-evidence.mjs'
+import { nativeCacheStats, resetNativeCacheStats } from './lib/native-compile-cache.mjs'
 import { windowsStages } from './lib/windows-stages.mjs'
 import { desktopBuildPlan, desktopVersion, desktopBuildRecipe } from './desktop-build-plan.mjs'
 import { pinnedSourceStages } from './lib/pinned-source-stages.mjs'
@@ -70,6 +71,7 @@ export async function ciEduworkWindowsRelease({
   // Set before any work: the native-input stage downloads and compiles, and both
   // cache layers read this root.
   if (cacheRoot) setCacheRoot(cacheRoot)
+  resetNativeCacheStats()
   const sourcePlan = await desktopBuildPlan({ core: coreRoot, edition: editionRoot, version, includeLegacyValidation: false })
 
   // Development artifacts are named for their channel and never carry approved
@@ -194,6 +196,7 @@ export async function ciEduworkWindowsRelease({
     await ensureDir(join(output, 'evidence-public'))
     await writeJSON(join(output, 'evidence-public/desktop-release-result.json'), result)
     await copyPublicWebEvidence(workspace, join(output, 'evidence-public'))
+    await writeStageTimingsEvidence(workspace, join(output, 'evidence-public'), { nativeCache: nativeCacheStats() })
   }
   return result
 }

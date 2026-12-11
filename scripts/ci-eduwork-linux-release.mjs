@@ -9,6 +9,7 @@ import { linuxStages } from './lib/linux-stages.mjs'
 import { desktopBuildPlan, desktopVersion } from './desktop-build-plan.mjs'
 import { desktopSourceIdentity } from './lib/build-source.mjs'
 import { assertPinnedNodeVersion } from './lib/node-runtime-contract.mjs'
+import { writeStageTimingsEvidence } from './lib/desktop-build-evidence.mjs'
 
 export async function ciEduworkLinuxRelease({ coreRoot, editionRoot, distributionConfig, version, output, development = false, jobs = 0, cacheRoot = '', recipe = 'pinned-source', verifySnapshot = true, upstreamSource = '' } = {}) {
   if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Linux release requires a Linux x64 runner')
@@ -32,8 +33,10 @@ export async function ciEduworkLinuxRelease({ coreRoot, editionRoot, distributio
     result.error = error.message
     throw error
   } finally {
-    await workspace.release(); await ensureDir(join(output, 'evidence-public'))
+    await workspace.release()
+    await ensureDir(join(output, 'evidence-public'))
     await writeJSON(join(output, 'evidence-public/linux-release-result.json'), result)
+    await writeStageTimingsEvidence(workspace, join(output, 'evidence-public'))
   }
 }
 

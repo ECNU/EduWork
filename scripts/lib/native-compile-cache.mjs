@@ -67,6 +67,15 @@ async function fileRows(root) {
 
 const MANIFEST = 'manifest.json'
 const MANIFEST_VERSION = 2
+const cacheStats = []
+
+export function resetNativeCacheStats() {
+  cacheStats.length = 0
+}
+
+export function nativeCacheStats() {
+  return cacheStats.map(entry => ({ ...entry }))
+}
 
 async function outputRows(root, names) {
   const rows = []
@@ -133,6 +142,7 @@ export async function cachedCompile({ key, outputs, build, label = '' }) {
         }
         await rm(staging, { recursive: true, force: true })
         console.log(`Native cache hit: ${label || key.slice(0, 12)}`)
+        cacheStats.push({ label, key: key.slice(0, 12), hit: true, verified: true, rebuilt: false })
         return { hit: true, key }
       }
     } catch (error) {
@@ -160,6 +170,7 @@ export async function cachedCompile({ key, outputs, build, label = '' }) {
     await rm(root, { recursive: true, force: true })
     await rename(staging, root)
     console.log(`Native cache stored: ${label || key.slice(0, 12)}`)
+    cacheStats.push({ label, key: key.slice(0, 12), hit: false, verified: false, rebuilt: true })
     return { hit: false, key }
   } finally {
     await rm(staging, { recursive: true, force: true })

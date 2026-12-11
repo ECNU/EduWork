@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { chmod, lstat, mkdtemp, readFile, readdir, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cachedCompile, compileKey } from '../scripts/lib/native-compile-cache.mjs'
+import { cachedCompile, compileKey, nativeCacheStats, resetNativeCacheStats } from '../scripts/lib/native-compile-cache.mjs'
 import { cacheDirectory, ensureDir, pathExists, setCacheRoot } from '../scripts/lib/build-util.mjs'
 
 async function sandbox(prefix) {
@@ -18,6 +18,7 @@ async function sandbox(prefix) {
 test('a first build stores an entry and a second run restores it', async () => {
   const { root, cleanup } = await sandbox('l3-compile-hit-')
   try {
+    resetNativeCacheStats()
     const key = await compileKey({ name: 'fake', parts: { source: 'abc' } })
     let builds = 0
     const outputs = { 'lib': join(root, 'out/lib') }
@@ -38,6 +39,10 @@ test('a first build stores an entry and a second run restores it', async () => {
     assert.equal(second.hit, true)
     assert.equal(builds, 1, 'the compiler ran twice for an unchanged key')
     assert.equal(await readFile(join(root, 'out/lib/lib.txt'), 'utf8'), 'compiled')
+    assert.deepEqual(nativeCacheStats(), [
+      { label: 'fake', key: key.slice(0, 12), hit: false, verified: false, rebuilt: true },
+      { label: 'fake', key: key.slice(0, 12), hit: true, verified: true, rebuilt: false },
+    ])
   } finally {
     await cleanup()
   }

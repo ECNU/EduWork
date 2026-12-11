@@ -64,14 +64,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   sparkle:
+    timeout-minutes: 20
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - name: Check shared update coordination
         run: node --test scripts/test/macos-update-feed.test.mjs scripts/test/macos-update-delta.test.mjs scripts/test/update-delta-bases.test.mjs dsh-electron/tests/mac-sparkle-updates.test.mjs dsh-electron/tests/content-coordinator.test.mjs dsh-electron/tests/desktop-paths.test.mjs dsh-electron/tests/window-visibility.test.mjs dsh-electron/tests/create-macos-archive.test.mjs dsh-electron/tests/desktop-exit.test.mjs dsh-host/test/quit-inspection.test.mjs
       - name: Check background software update scheduling
@@ -98,7 +100,7 @@ jobs:
         run: node dsh-electron/tests/sparkle-macos-smoke.mjs "$RUNNER_TEMP/sparkle-check"
       - name: Retain synthetic test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macos-update-validation
           path: |

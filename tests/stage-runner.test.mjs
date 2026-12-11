@@ -7,6 +7,7 @@ import {
   Workspace, digestPath, maxParallelism, parallelSets, runPipeline, runStages, stage,
 } from '../scripts/lib/stage-runner.mjs'
 import { pathExists } from '../scripts/lib/build-util.mjs'
+import { writeStageTimingsEvidence } from '../scripts/lib/desktop-build-evidence.mjs'
 
 async function sandbox(prefix) {
   const root = await mkdtemp(join(tmpdir(), prefix))
@@ -487,5 +488,27 @@ test('a failed run releases the workspace so the rerun is possible', async () =>
     await ws.enter()
     await assert.rejects(() => runPipeline(ws, { log: quiet }), /synthetic failure/)
     assert.equal(await pathExists(join(workspace, 'pipeline-checkpoint.json.lock')), false, 'a failed run must not keep the lock')
+  } finally { await cleanup() }
+})
+
+test('stage timing evidence includes only stage status and native cache summaries', async () => {
+  const { root, cleanup } = await sandbox('eduwork-stage-evidence-')
+  try {
+    const workspace = {
+      stages: [{ name: 'built' }, { name: 'reused' }, { name: 'pending' }],
+      executed: ['built'],
+      skipped: ['reused'],
+      checkpoint: { stages: { built: { durationMs: 1200 }, reused: { durationMs: 800 } } },
+    }
+    const nativeCache = [{ label: 'openssl 3.5.8', key: 'a'.repeat(12), hit: true, verified: true, rebuilt: false }]
+    await writeStageTimingsEvidence(workspace, join(root, 'evidence-public'), { nativeCache })
+    const evidence = JSON.parse(await readFile(join(root, 'evidence-public/stage-timings.json'), 'utf8'))
+    assert.deepEqual(evidence.stages, [
+      { stage: 'built', durationMs: 1200, status: 'completed' },
+      { stage: 'reused', durationMs: 800, status: 'skipped' },
+      { stage: 'pending', durationMs: null, status: 'not-run' },
+    ])
+    assert.deepEqual(evidence.nativeCache, nativeCache)
+    assert.doesNotMatch(JSON.stringify(evidence), /[A-Z]:\\|\/Users\/|token/i)
   } finally { await cleanup() }
 })

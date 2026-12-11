@@ -57,6 +57,7 @@ permissions:
   contents: read
 jobs:
   publish:
+    timeout-minutes: 20
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
@@ -66,13 +67,14 @@ jobs:
       actions: read
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: core
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - name: Verify and optionally publish the existing CI artifacts
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -93,7 +95,7 @@ jobs:
         run: node core/scripts/publish-desktop-candidate.mjs
       - name: Retain publication verification
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-publication-verification
           path: ${{ runner.temp }}/desktop-publication-${{ github.run_id }}/publication-verification.json

@@ -15,20 +15,7 @@ const MODEL = {
   sha256: '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7',
 }
 
-/**
- * A node executable that answers the transcription-catalog probe. The install
- * step runs it, so the test must not depend on a real Node build.
- */
-async function fakeNode(root, catalog) {
-  const path = join(root, 'node')
-  await mkdir(path, { recursive: true })
-  const executable = join(path, 'bin/node')
-  await mkdir(join(path, 'bin'), { recursive: true })
-  await writeFile(executable, `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(catalog)}\nJSON\n`, { mode: 0o755 })
-  return executable
-}
-
-async function syntheticInputs(root, catalog, { manifestModel = MODEL } = {}) {
+async function syntheticInputs(root, { manifestModel = MODEL } = {}) {
   const inputs = join(root, 'inputs')
   await mkdir(join(inputs, 'python/bin'), { recursive: true })
   await writeFile(join(inputs, 'python/bin/python3'), '#!/bin/sh\n')
@@ -40,10 +27,9 @@ async function syntheticInputs(root, catalog, { manifestModel = MODEL } = {}) {
   await writeFile(join(inputs, 'speech/model.bin'), 'model')
   await mkdir(join(inputs, 'licenses'), { recursive: true })
   await writeFile(join(inputs, 'licenses/LICENSE-OpenSSL'), 'license')
-  const node = await fakeNode(join(root, 'runtime'), catalog)
   await writeFile(join(inputs, 'inputs.json'), `${JSON.stringify({
     schemaVersion: 1,
-    node,
+    node: process.execPath,
     openssl: join(root, 'runtime/openssl'),
     platform: targetPlatform,
     whisperVersion: '1.8.3',
@@ -55,11 +41,12 @@ async function syntheticInputs(root, catalog, { manifestModel = MODEL } = {}) {
 
 async function syntheticProduct(root, catalog) {
   const product = join(root, 'product')
-  const lib = join(product, 'd/node_modules/@eduwork/dsh-artifact-services/lib')
+  const packageRoot = join(product, 'd/node_modules/@eduwork/dsh-artifact-services')
+  const lib = join(packageRoot, 'lib')
   await mkdir(lib, { recursive: true })
   await writeFile(join(product, 'assembly.json'), '{}')
-  // The probe module is only ever passed to the fake node, which ignores it.
-  await writeFile(join(lib, 'transcription-components.js'), 'export const getTranscriptionComponents = () => ({})\n')
+  await writeFile(join(packageRoot, 'package.json'), '{"type":"module"}\n')
+  await writeFile(join(lib, 'transcription-components.js'), `export const getTranscriptionComponents = () => (${JSON.stringify(catalog)})\n`)
   return product
 }
 
@@ -72,7 +59,7 @@ test('install copies the prepared native tree and writes the resource manifest',
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-install-'))
   try {
     const catalog = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, catalog)
+    const inputs = await syntheticInputs(root)
     const product = await syntheticProduct(root, catalog)
 
     await installMacosReleaseInputs({ inputs, product })
@@ -95,7 +82,7 @@ test('install is a re-entry: a second run replaces the resources instead of fail
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-reentry-'))
   try {
     const catalog = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, catalog)
+    const inputs = await syntheticInputs(root)
     const product = await syntheticProduct(root, catalog)
 
     await installMacosReleaseInputs({ inputs, product })
@@ -109,7 +96,7 @@ test('install is a re-entry: a second run replaces the resources instead of fail
 test('install refuses a product whose whisper version differs from the lock', async () => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-version-'))
   try {
-    const inputs = await syntheticInputs(root, catalogWith({ engineVersion: '1.7.0' }))
+    const inputs = await syntheticInputs(root)
     const product = await syntheticProduct(root, catalogWith({ engineVersion: '1.7.0' }))
     await assert.rejects(
       () => installMacosReleaseInputs({ inputs, product }),
@@ -124,7 +111,7 @@ test('install refuses inputs whose pinned model differs from the product catalog
     // The catalog the product ships is pinned; the prepared input tree claims a
     // different hash for the same model id, which must not be installed.
     const pinned = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, pinned, { manifestModel: { ...MODEL, sha256: 'c'.repeat(64) } })
+    const inputs = await syntheticInputs(root, { manifestModel: { ...MODEL, sha256: 'c'.repeat(64) } })
     const product = await syntheticProduct(root, pinned)
     await assert.rejects(
       () => installMacosReleaseInputs({ inputs, product }),
@@ -136,8 +123,7 @@ test('install refuses inputs whose pinned model differs from the product catalog
 test('install fails loudly when the product has no transcription catalog', async () => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-catalog-'))
   try {
-    const catalog = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, catalog)
+    const inputs = await syntheticInputs(root)
     const product = join(root, 'empty-product')
     await mkdir(product, { recursive: true })
     await assert.rejects(
@@ -145,4 +131,17 @@ test('install fails loudly when the product has no transcription catalog', async
       /Transcription catalog is missing/,
     )
   } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('native input licenses are pinned and available before compilation or installation', async () => {
+  const macos = await readFile(new URL('../scripts/prepare-macos-release-inputs.mjs', import.meta.url), 'utf8')
+  const windows = await readFile(new URL('../scripts/prepare-windows-release-inputs.mjs', import.meta.url), 'utf8')
+  const modelHash = 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d'
+  const whisperHash = 'e562a2ddfaf8280537795ac5ecd34e3012b6582a147ef69ba6a6a5c08c84757d'
+  assert.ok(macos.includes(modelHash))
+  assert.ok(windows.includes(modelHash))
+  assert.ok(windows.includes(whisperHash))
+  assert.ok(macos.indexOf('await download(WHISPER_MODEL_LICENSE.url') < macos.indexOf("const openssl = join(output, 'openssl')"))
+  assert.match(windows, /const preparedLicenses = join\(inputs, 'licenses'\)/)
+  assert.match(windows, /if \(await isFile\(whisperLicense\) && await isFile\(modelLicense\)\)/)
 })
