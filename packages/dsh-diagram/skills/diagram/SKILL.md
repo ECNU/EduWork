@@ -9,12 +9,14 @@ description: 读取、创建和语义化编辑 Draw.io 架构图、流程图、�
 
 当用户询问 Draw.io 功能或需要绘制图表时，直接说明支持的画板功能与工具，无需探测工作区无关文件。
 
+**`.drawio` 文件只用下面的工具读写**：新建或整张重画用 `diagram_write`，修改用 `diagram_edit`，查看用 `diagram_inspect`。它们会校验文件、自动走线；用通用的写文件、编辑工具或命令行（Python、sed 等）直接改 XML，不会走线，也不校验。要做的修改这些工具做不到时，告诉用户，不要绕过去改 XML。
+
 ## 核心模型工具
 
 ### 1. `diagram_inspect`
 - **功能**：将现有 `.drawio` 文件解析为结构化的页面、节点、连线、文本内容及几何坐标。
 - **最佳实践**：修改已有图表前必须先调用 `diagram_inspect`，获取已有 cell ID、父子层级关系及连线端点。
-- **字段**：返回的 `plainText` 是已去除 HTML 格式的纯净标签；`children` 标识该容器节点包含的子节点 ID。
+- **字段**：返回的 `plainText` 是已去除 HTML 格式的纯净标签；`children` 标识该容器节点包含的子节点 ID；连线的 `points` 是它的折点（自动走线算出来的也在这里），`labelOffset` 是线上文字从默认位置挪开的距离（px，向右、向下为正）。
 - 仅在需要查看原始底层 XML 属性时设置 `include_xml: true`。
 
 ### 2. `diagram_edit`
@@ -24,7 +26,8 @@ description: 读取、创建和语义化编辑 Draw.io 架构图、流程图、�
   - `add_edge`：新增连线。属性：`id`, `source`, `target`, `label`, `style`, `parent`。
   - `update`：更新已有节点或连线属性。
     - 推荐使用 `stylePatch: { fillColor: '#dae8fc', strokeColor: '#6c8ebf' }` 局部增量修改颜色或边框，避免冲掉节点的已有样式（如圆角、对齐等）。
-    - 也支持整体更新 `label`, `style`, `x`, `y`, `width`, `height`，以及连线的 `source`、`target`（把线改接到别的图形）。
+    - 图形：整体更新 `label`、`style`、`x`、`y`、`width`、`height`。
+    - 连线：更新 `label`、`style`、`source`、`target`（把线改接到别的图形）；`labelOffset: { x, y }` 挪动线上的文字（`{ x: 0, y: 0 }` 放回默认位置）；`points: [{ x, y }, …]` 给它自己的折点，之后不再自动走线；`points: []` 去掉折点并交回自动走线（设 `libavoidRouting=1`，曲线和直线也一样）。连线没有 `x`、`y`、`width`、`height`。
   - `delete`：安全删除节点，并自动级联清理连接到该节点的孤立连线。
   - `add_page`：在当前文档中新增图表页面。属性：`id`, `name`（如 `部署拓扑`、`时序交互`）。
   - `rename_page`：重命名页面。属性：`page` (索引或ID), `name`。
@@ -41,11 +44,13 @@ description: 读取、创建和语义化编辑 Draw.io 架构图、流程图、�
 ### 4. `diagram_check`
 - **功能**：按 draw.io 实际画出来的样子检查一页：图形重叠、文字超出图形、文字压住别的图形或文字、连线穿过图形或文字、两条线重合、超出容器，以及按用途缩放后最小字号够不够。能看图的模型还会收到一张预览图。
 - **用法**：每次 `diagram_write` 或 `diagram_edit` 之后都检查一次，`purpose` 见下文“按用途的尺寸要求”。有问题就用 `diagram_edit` 对症修改，再检查，直到没有问题；有意叠放的（如一摞图标表示多台设备）可以保留，在回复里说明。
-- **自查就用它**：看不了图片的模型（读取图片报错）不要导出图片再用命令行分析像素，以检查结果为准；要求是否做到（加了哪一步、连线颜色和虚线）用 `diagram_inspect` 核对节点、连线和样式。检查没有问题、核对无误就完成了。
+- **自查就用它**：预览图就是导出的样子，不要再导出图片、裁图或用命令行分析像素；看不了图片的模型以检查结果为准。要求是否做到（加了哪一步、连线颜色和虚线）用 `diagram_inspect` 核对节点、连线和样式。检查没有问题、核对无误就完成了。
 
 ### 5. `diagram_export`
 - **功能**：把一页导出到工作区：`png`（默认 2 倍）、`svg` 或 `pdf`，默认和 `.drawio` 同名。PNG 和 SVG 里嵌着这一页的源数据，用 draw.io 打开还能继续编辑。
 - **选格式**：插进 Word、PPT 用 PNG；SVG 的文字是 HTML（foreignObject），Word 等软件显示不出来，只用于网页；LaTeX 用 PDF。
+- PNG 是白底；图自己设了背景色（`mxGraphModel` 的 `background`）就用那个颜色。
+- 检查和导出都按图的内容裁切，页面大小（`pageWidth`、`pageHeight`）不影响结果，不用改。
 
 ## 按用途的尺寸要求
 
@@ -94,6 +99,7 @@ description: 读取、创建和语义化编辑 Draw.io 架构图、流程图、�
 - 统一使用正交折线：`edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;`，不写折点，交给自动走线。
 - 若要强调特定流向，可增加线宽 `strokeWidth=2;`，异步/订阅连线推荐增加虚线 `dashed=1;`。
 - 退回、重新提交这类往回走的线，draw.io 默认会沿着主线画回去，和主线重合：用 `stylePatch` 给它设出口和入口，让它从图形的另一边绕回（例如从上边出 `exitX: 0.5, exitY: 0`，从右边进 `entryX: 1, entryY: 0.5`）。
+- 线上的文字压住了图形：用 `update` 给这条线设检查结果里给出的 `labelOffset`，不要改折点。
 
 ---
 

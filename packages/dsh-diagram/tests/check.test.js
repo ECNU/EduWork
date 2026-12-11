@@ -8,10 +8,11 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { inflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { PURPOSES } from '../src/purposes.js'
 import { createRenderer } from '../src/renderer.js'
-import { pageDrawio } from '../src/xml.js'
+import { editDrawio, pageDrawio } from '../src/xml.js'
 
 // A renderer that lists each browser it launches, to make one go away under it.
 const counted = (browsers, host = fileURLToPath(new URL('../src/host/', import.meta.url))) => createRenderer({
@@ -154,6 +155,14 @@ test('labels on lines are checked against each other, shapes and other lines', a
   const clash = await check([...decision, edge('y', 'q', 'yes', { label: '同意' }), edge('n', 'q', 'no', { label: '不同意' }), `<mxCell id="note" value="退回后修改再提交" style="text;html=1;" vertex="1" parent="1"><mxGeometry x="200" y="108" width="110" height="24" as="geometry"/></mxCell>`])
   assert.ok(clash.issues.some(issue => issue.type === 'label' && /「同意？」\(q\)→「退回」\(no\) 的连线上的文字和「退回后修改再提交」\(note\) 的文字叠在一起/.test(issue.message)), JSON.stringify(clash.issues))
   assert.deepEqual(await types([...decision, edge('y', 'q', 'yes', { label: '同意' }), edge('n', 'q', 'no', { label: '不同意' })]), [])
+  // A label on a shape beside its line, another shape on the other side: the check says where to move it, and
+  // there it is clear of both.
+  const beside = [box('a', 'A', 0, 0), box('b', 'B', 0, 200), edge('ab', 'a', 'b', { label: '一段说明文字' }),
+    shape('c', 'C', 70, 110, 'rounded=1;whiteSpace=wrap;html=1;', 80, 20), shape('d', 'D', -80, 110, 'rounded=1;whiteSpace=wrap;html=1;', 90, 20)]
+  const [moved] = (await check(beside)).issues.map(issue => issue.message.match(/labelOffset: \{ x: (-?\d+), y: (-?\d+) \}/)).filter(Boolean)
+  assert.ok(moved, 'the check gives the offset')
+  const xml = editDrawio(page(beside), [{ type: 'update', id: 'ab', labelOffset: { x: +moved[1], y: +moved[2] } }])
+  assert.deepEqual((await renderer.render({ xml, check: { target: PURPOSES.free } })).check.issues.filter(issue => issue.type === 'label'), [])
   // A line running through another line's label.
   const crossed = [box('a', 'A', 0, 0), box('b', 'B', 0, 200), edge('ab', 'a', 'b', { label: '一段写在线上的说明' }), box('c', 'C', -150, 100), box('d', 'D', 150, 100), edge('cd', 'c', 'd')]
   assert.ok((await types(crossed)).includes('edge-text'))
@@ -245,6 +254,22 @@ test('exports keep the source in SVG and PNG, and a PDF carries its fonts', asyn
   const pdf = Buffer.from(await renderer.pdf(svg.text, svg.width, svg.height))
   assert.equal(pdf.subarray(0, 5).toString(), '%PDF-')
   assert.ok(/\/ToUnicode/.test(pdf.toString('latin1')), 'the text stays text')
+})
+
+// The top-left pixel of an RGBA PNG: on the first row every filter stores the first pixel as it is.
+function corner(png) {
+  const data = []
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) if (png.toString('latin1', at + 4, at + 8) === 'IDAT') data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)))
+  return [...inflateSync(Buffer.concat(data)).subarray(1, 5)]
+}
+
+test('a PNG is white where the page has no background of its own, and keeps one it has', async () => {
+  const corners = async model => (await renderer.render({
+    xml: pageDrawio(`<mxGraphModel${model}><root><mxCell id="0"/><mxCell id="1" parent="0"/>${box('a', 'A', 0, 0)}</root></mxGraphModel>`).xml,
+    exports: [{ format: 'png' }, { format: 'xmlpng' }],
+  })).exports.map(png => corner(Buffer.from(png.base64, 'base64')))
+  assert.deepEqual(await corners(''), [[255, 255, 255, 255], [255, 255, 255, 255]])
+  assert.deepEqual(await corners(' background="#ffcc00"'), [[255, 204, 0, 255], [255, 204, 0, 255]])
 })
 
 test('nothing is fetched from outside the package', async t => {

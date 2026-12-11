@@ -88,6 +88,7 @@ function readCells(file) {
       source: node.getAttribute('source'), target: node.getAttribute('target'), style,
       label: (style.html === '1' ? plain(value) : value).trim(), x: number('x'), y: number('y'), w: number('width'), h: number('height'),
       bent: !!geometry?.querySelector(':scope > Array[as="points"] > mxPoint'),
+      offset: { x: +(geometry?.querySelector(':scope > mxPoint[as="offset"]')?.getAttribute('x') ?? 0), y: +(geometry?.querySelector(':scope > mxPoint[as="offset"]')?.getAttribute('y') ?? 0) },
     })
   }
   return cells
@@ -245,11 +246,20 @@ function checkDiagram(file, svg, target) {
     const words = parts.get(c.id).words, lines = words && lineCount(words, across(c))
     if (!owner && outside(c) && c.style.whiteSpace === 'wrap' && lines > c.label.split('\n').length) issue('text', `${name(c)} 在图形外的文字被折成 ${lines} 行：去掉 whiteSpace=wrap，或设更大的 labelWidth`)
   }
+  // A shape a free text lies on: not one it belongs to, nor a frame drawn around it.
+  const under = (c, area, d) => d !== c && !ancestors(c).has(d.id) && !(frames.has(d.id) && contains(box(d), area)) && grid(area).some(point => covers(parts.get(d.id), point))
   for (const { c, area, free, owner } of texts) {
     if (!free) continue
     for (const d of shapes) {
-      if (d === c || ancestors(c).has(d.id) || (frames.has(d.id) && contains(box(d), area))) continue
-      if (grid(area).some(point => covers(parts.get(d.id), point))) issue('label', `${owner ? `${edgeName(owner)}上的文字` : `${name(c)} 的文字`}压住了 ${name(d)}${where(d)}`)
+      if (!under(c, area, d)) continue
+      if (owner !== c) { issue('label', `${owner ? `${edgeName(owner)}上的 ${name(c)}` : `${name(c)} 的文字`}压住了 ${name(d)}${where(d)}`); continue }
+      // The shortest move that takes the label off the shape without putting it on another shape or text, added to
+      // where the label already is; none when every way out lands on something.
+      const b = parts.get(d.id).box, gap = 6
+      const [move] = [[b.x - area.x - area.w - gap, 0], [b.x + b.w - area.x + gap, 0], [0, b.y - area.y - area.h - gap], [0, b.y + b.h - area.y + gap]]
+        .filter(([dx, dy]) => { const moved = { ...area, x: area.x + dx, y: area.y + dy }; return !shapes.some(s => under(c, moved, s)) && !texts.some(t => t.c !== c && crossing(t.area, moved)) })
+        .sort((m, n) => Math.abs(m[0] + m[1]) - Math.abs(n[0] + n[1]))
+      issue('label', `${edgeName(c)}上的文字压住了 ${name(d)}${where(d)}：用 update 给这条线设 labelOffset${move ? `: { x: ${Math.round(c.offset.x + move[0])}, y: ${Math.round(c.offset.y + move[1])} }` : ''}，把文字挪${move ? '开' : '到空处'}`)
     }
   }
   const textName = ({ c, owner }) => owner ? `${edgeName(owner)}上的${owner === c ? '文字' : ` ${name(c)}`}` : `${name(c)} 的文字`

@@ -126,6 +126,18 @@ test('the diagram tools write a file with each page\'s edges routed around its s
   assert.doesNotMatch(await routedEdge(), /<mxPoint /)
 })
 
+test('routing keeps a label where it was moved, and bends set by hand', async () => {
+  const edge = '<mxCell id="e" value="一段说明" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+  await plain.call('diagram_write', { path: 'moved.drawio', xml: model(box('a', 'A', 0, 0), box('m', 'M', 0, 100), box('b', 'B', 0, 200), edge) })
+  const inspected = async () => (await plain.call('diagram_inspect', { path: 'moved.drawio' })).value.pages[0].edges[0]
+  await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'e', labelOffset: { x: 30, y: -10 } }] })
+  await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'm', x: 200 }] })
+  assert.deepEqual((await inspected()).labelOffset, { x: 30, y: -10 }, 'routed again, the label stays moved')
+  const bends = [{ x: 150, y: 20 }, { x: 150, y: 220 }]
+  await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'e', points: bends }] })
+  assert.deepEqual((await inspected()).points, bends)
+})
+
 test('a model that sees images also gets a preview of the page; others only the text', async () => {
   const seeing = await mount({ imageModel: true })
   const { value, content } = await seeing.call('diagram_check', { path: 'figures/study.drawio', purpose: 'document' })

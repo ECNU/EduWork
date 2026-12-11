@@ -38,7 +38,7 @@ export async function apply(ctx) {
   const figure = applyFigure(ctx, readDiagram)
   register(ctx, defineTool({
     name: 'diagram_inspect',
-    description: 'Read a Draw.io file as structured pages, nodes, edges and geometry. Use this before editing an existing diagram. Set include_xml only when raw XML details are required.',
+    description: 'Read a Draw.io file as structured pages: nodes with their geometry, edges with their bends (points) and how far their label is moved (labelOffset). Use it before changing an existing diagram and to confirm what a change did, rather than reading or searching the XML; set include_xml only for a detail the structure leaves out.',
     parameters: { path: pathParameter, include_xml: { type: 'boolean' } },
     output,
     isConcurrencySafe: () => true,
@@ -49,7 +49,7 @@ export async function apply(ctx) {
   }))
   register(ctx, defineTool({
     name: 'diagram_edit',
-    description: 'Apply a batch of semantic edits to an existing .drawio file. Supported operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. Cell ids must be stable and unique. Inspect the file first when modifying an existing diagram. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move.',
+    description: 'Change an existing .drawio file with a batch of operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. update sets a shape\'s label, style (stylePatch for single keys), x, y, width and height, or an edge\'s label, style, source, target, bends (points: its own, which turn automatic routing off; [] removes them and routes the edge around the shapes) and label position (labelOffset: px right and down from where draw.io puts the label). Cell ids must be stable and unique; inspect the file first. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Make every change to a .drawio file with this tool or diagram_write, not by editing its XML with file or shell tools: those skip validation and routing.',
     parameters: {
       path: pathParameter,
       page: { oneOf: [{ type: 'string' }, { type: 'number' }] },
@@ -63,6 +63,8 @@ export async function apply(ctx) {
             style: { type: 'string' }, stylePatch: { type: 'object', additionalProperties: true }, parent: { type: 'string' },
             source: { type: 'string' }, target: { type: 'string' },
             x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' },
+            points: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { x: { type: 'number', required: true }, y: { type: 'number', required: true } } } },
+            labelOffset: { type: 'object', additionalProperties: false, properties: { x: { type: 'number' }, y: { type: 'number' } } },
           },
         },
       },
@@ -78,7 +80,7 @@ export async function apply(ctx) {
   }))
   register(ctx, defineTool({
     name: 'diagram_write',
-    description: 'Validate and write a complete Draw.io mxfile or mxGraphModel XML document. Prefer diagram_edit for targeted changes. The saved document is normalized to uncompressed XML for reliable AI edits and Git diffs. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move.',
+    description: 'Write a complete Draw.io mxfile or mxGraphModel XML document: a new diagram, or one drawn again from scratch. Change an existing diagram with diagram_edit. The document is validated and saved as uncompressed XML. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Create .drawio files with this tool, not with a generic file writer, which skips validation and routing.',
     parameters: { path: pathParameter, xml: { type: 'string', required: true } },
     output,
     async execute(args, exec) {

@@ -44,6 +44,7 @@ export function inspectDrawio(source, includeXml = false) {
           source: cell.getAttribute('source') || '',
           target: cell.getAttribute('target') || '',
           style: cell.getAttribute('style') || '',
+          ...edgeGeometry(cell),
         }
       }),
     }
@@ -229,15 +230,45 @@ function applyOperation(document, root, operation) {
       if (cell.getAttribute('edge') !== '1') throw new Error(`update.${end} applies to an edge; ${operation.id} is not one.`)
       cell.setAttribute(end, assertCell(root, required(operation[end], `update.${end}`)).getAttribute('id'))
     }
-    const geometryKeys = ['x', 'y', 'width', 'height']
-    if (geometryKeys.some(key => operation[key] !== undefined)) {
-      let geometry = Array.from(cell.childNodes).find(node => node.nodeType === 1 && node.nodeName === 'mxGeometry')
-      if (!geometry) {
-        geometry = document.createElement('mxGeometry')
-        geometry.setAttribute('as', 'geometry')
-        cell.appendChild(geometry)
+    const edge = cell.getAttribute('edge') === '1'
+    const own = edge ? ['points', 'labelOffset'] : ['x', 'y', 'width', 'height'], other = edge ? ['x', 'y', 'width', 'height'] : ['points', 'labelOffset']
+    const misplaced = other.find(key => operation[key] !== undefined)
+    if (misplaced) throw new Error(edge ? `update.${misplaced} applies to a shape; ${operation.id} is an edge (its bends are points, its label moves with labelOffset).` : `update.${misplaced} applies to an edge; ${operation.id} is not one.`)
+    if (!own.some(key => operation[key] !== undefined)) return
+    let geometry = childElement(cell, 'mxGeometry')
+    if (!geometry) {
+      geometry = document.createElement('mxGeometry')
+      if (edge) geometry.setAttribute('relative', '1')
+      geometry.setAttribute('as', 'geometry')
+      cell.appendChild(geometry)
+    }
+    if (!edge) {
+      for (const key of own) if (operation[key] !== undefined) geometry.setAttribute(key, numberValue(operation[key], 0))
+      return
+    }
+    const point = ({ x, y }, as) => {
+      const element = document.createElement('mxPoint')
+      element.setAttribute('x', numberValue(x, 0))
+      element.setAttribute('y', numberValue(y, 0))
+      if (as) element.setAttribute('as', as)
+      return element
+    }
+    if (operation.points !== undefined) {
+      const bends = childElement(geometry, 'Array', 'points')
+      if (bends) geometry.removeChild(bends)
+      // Bends given decide the route (check.js routable): an edge keeps its own; given none, it is routed around the shapes.
+      cell.setAttribute('style', patchStyle(cell.getAttribute('style') || '', { libavoidRouting: operation.points.length ? null : '1' }))
+      if (operation.points.length) {
+        const array = document.createElement('Array')
+        array.setAttribute('as', 'points')
+        for (const bend of operation.points) array.appendChild(point(bend))
+        geometry.appendChild(array)
       }
-      for (const key of geometryKeys) if (operation[key] !== undefined) geometry.setAttribute(key, numberValue(operation[key], 0))
+    }
+    if (operation.labelOffset !== undefined) {
+      const offset = childElement(geometry, 'mxPoint', 'offset')
+      if (offset) geometry.removeChild(offset)
+      if (Number(operation.labelOffset.x ?? 0) || Number(operation.labelOffset.y ?? 0)) geometry.appendChild(point(operation.labelOffset, 'offset'))
     }
     return
   }
@@ -269,7 +300,7 @@ function removeCells(root, id) {
 }
 
 function cellSummary(cell) {
-  const geometry = Array.from(cell.childNodes).find(node => node.nodeType === 1 && node.nodeName === 'mxGeometry')
+  const geometry = childElement(cell, 'mxGeometry')
   return {
     id: cell.getAttribute('id'),
     label: cell.getAttribute('value') || '',
@@ -373,6 +404,21 @@ function numberValue(value, fallback) {
   const number = value === undefined ? fallback : Number(value)
   if (!Number.isFinite(number)) throw new Error(`Expected a finite number, received ${String(value)}.`)
   return String(number)
+}
+
+function childElement(element, name, as) {
+  return Array.from(element.childNodes).find(node => node.nodeType === 1 && node.nodeName === name && (as === undefined || node.getAttribute('as') === as))
+}
+
+// An edge's own bends, and how far its label is moved from where draw.io puts it.
+function edgeGeometry(cell) {
+  const geometry = childElement(cell, 'mxGeometry')
+  const point = element => ({ x: numericAttribute(element, 'x') ?? 0, y: numericAttribute(element, 'y') ?? 0 })
+  const bends = geometry && childElement(geometry, 'Array', 'points'), offset = geometry && childElement(geometry, 'mxPoint', 'offset')
+  return {
+    points: bends ? Array.from(bends.childNodes).filter(node => node.nodeType === 1 && node.nodeName === 'mxPoint').map(point) : [],
+    labelOffset: offset ? point(offset) : { x: 0, y: 0 },
+  }
 }
 
 function numericAttribute(element, key) {

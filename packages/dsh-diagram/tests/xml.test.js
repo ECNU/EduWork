@@ -14,6 +14,7 @@ test('adds nodes and edges and exposes a structured inspection', () => {
   assert.deepEqual(view.pages[0].edges[0], {
     id: 'client-api', label: 'HTTPS', plainText: 'HTTPS', source: 'client', target: 'api',
     style: 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;',
+    points: [], labelOffset: { x: 0, y: 0 },
   })
   assert.match(xml, /compressed="false"/)
 })
@@ -46,6 +47,28 @@ test('update moves an edge to other shapes, which must exist', () => {
   assert.deepEqual(inspectDrawio(moved).pages[0].edges.map(({ source, target }) => [source, target]), [['a', 'c']])
   assert.throws(() => editDrawio(initial, [{ type: 'update', id: 'edge', source: 'gone' }]), /Cell gone does not exist/)
   assert.throws(() => editDrawio(initial, [{ type: 'update', id: 'a', target: 'c' }]), /update\.target applies to an edge/)
+})
+
+test('update sets an edge\'s bends and label offset, and a shape\'s geometry only on shapes', () => {
+  const initial = editDrawio(EMPTY_DRAWIO, [
+    { type: 'add_node', id: 'a', label: 'A' }, { type: 'add_node', id: 'b', label: 'B', x: 300 },
+    { type: 'add_edge', id: 'e', source: 'a', target: 'b', label: '是', style: 'edgeStyle=orthogonalEdgeStyle;html=1;libavoidRouting=1;' },
+  ])
+  const edge = xml => inspectDrawio(xml).pages[0].edges[0]
+  const set = editDrawio(initial, [{ type: 'update', id: 'e', points: [{ x: 150, y: 30 }, { x: 150, y: 90 }], labelOffset: { x: -20, y: 8 } }])
+  assert.deepEqual(edge(set).points, [{ x: 150, y: 30 }, { x: 150, y: 90 }])
+  assert.deepEqual(edge(set).labelOffset, { x: -20, y: 8 })
+  assert.doesNotMatch(edge(set).style, /libavoidRouting/, 'bends of its own take the edge off automatic routing')
+  const cleared = editDrawio(set, [{ type: 'update', id: 'e', points: [], labelOffset: { x: 0, y: 0 } }])
+  assert.deepEqual([edge(cleared).points, edge(cleared).labelOffset], [[], { x: 0, y: 0 }])
+  assert.doesNotMatch(cleared, /<mxPoint/)
+  assert.match(edge(cleared).style, /libavoidRouting=1/, 'given no bends, the edge is routed again')
+  for (const style of ['libavoidRouting=0;', 'curved=1;libavoidRouting=1;', 'edgeStyle=elbowEdgeStyle;']) {
+    const other = editDrawio(set, [{ type: 'update', id: 'e', style: `html=1;${style}` }, { type: 'update', id: 'e', points: [] }])
+    assert.match(edge(other).style, /libavoidRouting=1/, style)
+  }
+  assert.throws(() => editDrawio(initial, [{ type: 'update', id: 'e', x: 10 }]), /update\.x applies to a shape; e is an edge/)
+  assert.throws(() => editDrawio(initial, [{ type: 'update', id: 'a', labelOffset: { x: 1 } }]), /update\.labelOffset applies to an edge; a is not one/)
 })
 
 test('manages multiple pages: add_page, rename_page, and delete_page', () => {
