@@ -178,6 +178,7 @@ jobs:
           if [[ -f "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor" ]]; then sudo apparmor_parser -R "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"; fi
       - name: Save downloads cache
         id: save-downloads
+        continue-on-error: true
         if: success() && github.event_name != 'pull_request' && steps.restore-downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
@@ -187,6 +188,7 @@ jobs:
           key: ${{ steps.cache-keys.outputs.downloads_key }}
       - name: Save macOS native compile cache
         id: save-native
+        continue-on-error: true
         if: success() && matrix.script == 'macos' && github.event_name != 'pull_request' && steps.restore-native.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
@@ -194,6 +196,7 @@ jobs:
           key: ${{ steps.cache-keys.outputs.native_key }}
       - name: Save shared DSH npm cache
         id: save-dsh-npm
+        continue-on-error: true
         if: success() && github.event_name != 'pull_request' && steps.restore-dsh-npm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:

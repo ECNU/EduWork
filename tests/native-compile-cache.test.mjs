@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { chmod, lstat, mkdtemp, readFile, readdir, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cachedCompile, compileKey, nativeCacheStats, resetNativeCacheStats } from '../scripts/lib/native-compile-cache.mjs'
+import { cachedCompile, compileKey, nativeCacheStats, resetNativeCacheStats, withNativeCacheStats } from '../scripts/lib/native-compile-cache.mjs'
 import { cacheDirectory, ensureDir, pathExists, setCacheRoot } from '../scripts/lib/build-util.mjs'
 
 async function sandbox(prefix) {
@@ -43,6 +43,19 @@ test('a first build stores an entry and a second run restores it', async () => {
       { label: 'fake', key: key.slice(0, 12), hit: false, verified: false, rebuilt: true },
       { label: 'fake', key: key.slice(0, 12), hit: true, verified: true, rebuilt: false },
     ])
+
+    const [aStats, bStats] = await Promise.all([
+      withNativeCacheStats(async () => {
+        await cachedCompile({ key, outputs: { lib: join(root, 'out-a/lib') }, build, label: 'run-a' })
+        return nativeCacheStats()
+      }),
+      withNativeCacheStats(async () => {
+        await cachedCompile({ key, outputs: { lib: join(root, 'out-b/lib') }, build, label: 'run-b' })
+        return nativeCacheStats()
+      }),
+    ])
+    assert.deepEqual(aStats.map(entry => entry.label), ['run-a'])
+    assert.deepEqual(bStats.map(entry => entry.label), ['run-b'])
   } finally {
     await cleanup()
   }

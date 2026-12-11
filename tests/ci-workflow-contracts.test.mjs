@@ -59,37 +59,98 @@ test('all executable workflow jobs have explicit timeouts', async () => {
   }
 })
 
+function evaluateTimeout(expression, matrix) {
+  const inner = expression.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
+  return Function('matrix', `return (${inner})`)(matrix)
+}
+
+function splitTopLevel(expression, operator) {
+  const parts = []
+  let depth = 0
+  let inQuote = false
+  let start = 0
+  for (let index = 0; index < expression.length; index += 1) {
+    const ch = expression[index]
+    if (ch === "'" && expression[index - 1] !== '\\') inQuote = !inQuote
+    else if (!inQuote && ch === '(') depth += 1
+    else if (!inQuote && ch === ')') depth -= 1
+    else if (!inQuote && depth === 0 && expression.slice(index, index + operator.length) === operator) {
+      parts.push(expression.slice(start, index).trim())
+      start = index + operator.length
+      index += operator.length - 1
+    }
+  }
+  parts.push(expression.slice(start).trim())
+  return parts
+}
+
 test('desktop build timeouts stay below their matrix job limits', async () => {
   const contents = Object.fromEntries((await workflows()).map(entry => [entry.name, entry.source]))
   const cases = [
-    { workflow: 'development-desktop.yml', job: 'build', jobExpression: "${{ matrix.script == 'windows' && 35 || matrix.platform == 'macos-x64' && 90 || matrix.script == 'linux' && 30 || 45 }}", stepName: 'Build and accept desktop app', stepExpression: "${{ matrix.script == 'windows' && 25 || matrix.platform == 'macos-x64' && 75 || matrix.script == 'linux' && 20 || 35 }}", pairs: [[35, 25], [45, 35], [90, 75], [30, 20]] },
-    { workflow: 'desktop-candidates.yml', job: 'build', jobExpression: "${{ matrix.script == 'windows' && 50 || matrix.platform == 'macos-x64' && 120 || 60 }}", stepName: 'Build and validate the exact desktop archive', stepExpression: "${{ matrix.script == 'windows' && 38 || matrix.platform == 'macos-x64' && 105 || 48 }}", pairs: [[50, 38], [60, 48], [120, 105]] },
+    {
+      workflow: 'development-desktop.yml',
+      job: 'build',
+      steps: ['Build and accept desktop app'],
+      matrices: [
+        { script: 'windows', platform: 'windows' },
+        { script: 'macos', platform: 'macos' },
+        { script: 'macos', platform: 'macos-x64' },
+        { script: 'linux', platform: 'linux' },
+      ],
+    },
+    {
+      workflow: 'desktop-candidates.yml',
+      job: 'build',
+      steps: ['Build and validate the exact desktop archive', 'Build and validate the Node stage desktop archive'],
+      matrices: [
+        { script: 'windows', platform: 'windows' },
+        { script: 'macos', platform: 'macos' },
+        { script: 'macos', platform: 'macos-x64' },
+      ],
+    },
   ]
   for (const item of cases) {
     const job = jobsFrom(contents[item.workflow]).find(entry => entry.name === item.job)
     assert.ok(job, `${item.workflow}:${item.job} exists`)
-    assert.ok(job.text.includes(`timeout-minutes: ${item.jobExpression}`), `${item.workflow}:${item.job} timeout expression is present`)
-    const step = stepsFrom(job).find(entry => entry.includes(`- name: ${item.stepName}`))
-    assert.ok(step, `${item.workflow}:${item.stepName} exists`)
-    assert.ok(step.includes(`timeout-minutes: ${item.stepExpression}`), `${item.workflow}:${item.stepName} timeout expression is present`)
-    for (const [jobLimit, stepLimit] of item.pairs) assert.ok(stepLimit < jobLimit)
-  }
-  const candidateBuild = jobsFrom(contents['desktop-candidates.yml']).find(entry => entry.name === 'build')
-  const secondLongStep = stepsFrom(candidateBuild).find(entry => entry.includes('- name: Build and validate the Node stage desktop archive'))
-  assert.ok(secondLongStep.includes("timeout-minutes: ${{ matrix.script == 'windows' && 38 || matrix.platform == 'macos-x64' && 105 || 48 }}"))
-})
-
-test('cache saves are non-PR writes and native cache restores require exact keys', async () => {
-  for (const workflow of await workflows()) {
-    for (const job of jobsFrom(workflow.source)) {
-      for (const step of stepsFrom(job)) {
-        if (!step.includes('uses: actions/cache/save@')) continue
-        assert.match(step, /^        if:.*github\.event_name != 'pull_request'/m, `${workflow.name}:${job.name} cache save is read-only on PRs`)
+    const jobExpr = /^    timeout-minutes:\s*(.+)$/m.exec(job.text)?.[1]?.trim()
+    assert.ok(jobExpr, `${item.workflow}:${item.job} has timeout expression`)
+    for (const stepName of item.steps) {
+      const step = stepsFrom(job).find(entry => entry.includes(`- name: ${stepName}`))
+      assert.ok(step, `${item.workflow}:${stepName} exists`)
+      const stepExpr = /^        timeout-minutes:\s*(.+)$/m.exec(step)?.[1]?.trim()
+      assert.ok(stepExpr, `${item.workflow}:${stepName} has timeout expression`)
+      for (const matrix of item.matrices) {
+        const jobLimit = evaluateTimeout(jobExpr, matrix)
+        const stepLimit = evaluateTimeout(stepExpr, matrix)
+        assert.ok(Number.isInteger(jobLimit) && jobLimit > 0, `${item.workflow} ${matrix.platform} job timeout`)
+        assert.ok(Number.isInteger(stepLimit) && stepLimit > 0, `${item.workflow} ${matrix.platform} step timeout`)
+        assert.ok(stepLimit < jobLimit, `${item.workflow} ${matrix.platform} step timeout (${stepLimit}) must be < job timeout (${jobLimit})`)
       }
     }
   }
+})
+
+test('cache saves are non-PR writes, non-blocking, and subset workflows never write shared desktop keys', async () => {
+  const all = await workflows()
+  for (const workflow of all) {
+    for (const job of jobsFrom(workflow.source)) {
+      for (const step of stepsFrom(job)) {
+        if (!step.includes('uses: actions/cache/save@')) continue
+        assert.match(step, /^        continue-on-error:\s*true\s*$/m, `${workflow.name}:${job.name} cache save must not fail a verified build`)
+        const condition = /^        if:\s*(.+)$/m.exec(step)?.[1]?.trim()
+        assert.ok(condition, `${workflow.name}:${job.name} cache save needs an if guard`)
+        assert.equal(splitTopLevel(condition, '||').length, 1, `${workflow.name}:${job.name} cache save must not have top-level || bypass`)
+        const clauses = splitTopLevel(condition, '&&')
+        assert.ok(clauses.includes("github.event_name != 'pull_request'"), `${workflow.name}:${job.name} cache save requires non-PR conjunction`)
+      }
+    }
+  }
+  for (const subsetWorkflow of ['validate-local-web.yml', 'validate-pinned-dsh-source.yml']) {
+    const source = all.find(entry => entry.name === subsetWorkflow).source
+    assert.doesNotMatch(source, /uses:\s*actions\/cache\/save@/, `${subsetWorkflow} must only restore shared desktop caches`)
+  }
   for (const workflowName of ['development-desktop.yml', 'desktop-candidates.yml']) {
-    const source = (await workflows()).find(entry => entry.name === workflowName).source
+    const source = all.find(entry => entry.name === workflowName).source
     const nativeRestore = jobsFrom(source).flatMap(stepsFrom).find(step => step.includes('- name: Restore macOS native compile cache'))
     assert.ok(nativeRestore, `${workflowName} restores the macOS native cache`)
     assert.ok(nativeRestore.includes('uses: actions/cache/restore@v6'))

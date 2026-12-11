@@ -20,7 +20,7 @@ import {
 } from './lib/build-util.mjs'
 import { Workspace, maxParallelism, runStages } from './lib/stage-runner.mjs'
 import { copyPublicWebEvidence, writeStageTimingsEvidence } from './lib/desktop-build-evidence.mjs'
-import { nativeCacheStats, resetNativeCacheStats } from './lib/native-compile-cache.mjs'
+import { nativeCacheStats, withNativeCacheStats } from './lib/native-compile-cache.mjs'
 import { windowsStages } from './lib/windows-stages.mjs'
 import { desktopBuildPlan, desktopVersion, desktopBuildRecipe } from './desktop-build-plan.mjs'
 import { pinnedSourceStages } from './lib/pinned-source-stages.mjs'
@@ -71,7 +71,6 @@ export async function ciEduworkWindowsRelease({
   // Set before any work: the native-input stage downloads and compiles, and both
   // cache layers read this root.
   if (cacheRoot) setCacheRoot(cacheRoot)
-  resetNativeCacheStats()
   const sourcePlan = await desktopBuildPlan({ core: coreRoot, edition: editionRoot, version, includeLegacyValidation: false })
 
   // Development artifacts are named for their channel and never carry approved
@@ -177,27 +176,29 @@ export async function ciEduworkWindowsRelease({
   const workers = jobs > 0 ? jobs : maxParallelism(stages)
 
   const result = { ...receiptBase, jobs: workers, workspaceReused: entered.reused, passed: false, checks: {} }
-  try {
-    await runStages(workspace, { jobs: workers, force })
-    const published = await readJSON(join(output, 'publish/release-receipt.json'))
-    Object.assign(result, published)
-    result.jobs = workers
-    result.workspaceReused = entered.reused
-    result.passed = true
-  } catch (error) {
-    result.error = error.message
-    throw error
-  } finally {
-    // Held from `enter` to here, so the evidence written below belongs to this
-    // run's workspace.
-    await workspace.release()
-    // Preserve the Web runner's redacted failure report too. Raw test homes,
-    // credentials and process logs remain on the disposable runner.
-    await ensureDir(join(output, 'evidence-public'))
-    await writeJSON(join(output, 'evidence-public/desktop-release-result.json'), result)
-    await copyPublicWebEvidence(workspace, join(output, 'evidence-public'))
-    await writeStageTimingsEvidence(workspace, join(output, 'evidence-public'), { nativeCache: nativeCacheStats() })
-  }
+  await withNativeCacheStats(async () => {
+    try {
+      await runStages(workspace, { jobs: workers, force })
+      const published = await readJSON(join(output, 'publish/release-receipt.json'))
+      Object.assign(result, published)
+      result.jobs = workers
+      result.workspaceReused = entered.reused
+      result.passed = true
+    } catch (error) {
+      result.error = error.message
+      throw error
+    } finally {
+      // Held from `enter` to here, so the evidence written below belongs to this
+      // run's workspace.
+      await workspace.release()
+      // Preserve the Web runner's redacted failure report too. Raw test homes,
+      // credentials and process logs remain on the disposable runner.
+      await ensureDir(join(output, 'evidence-public'))
+      await writeJSON(join(output, 'evidence-public/desktop-release-result.json'), result)
+      await copyPublicWebEvidence(workspace, join(output, 'evidence-public'))
+      await writeStageTimingsEvidence(workspace, join(output, 'evidence-public'), { nativeCache: nativeCacheStats() })
+    }
+  })
   return result
 }
 

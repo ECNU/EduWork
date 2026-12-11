@@ -491,24 +491,41 @@ test('a failed run releases the workspace so the rerun is possible', async () =>
   } finally { await cleanup() }
 })
 
-test('stage timing evidence includes only stage status and native cache summaries', async () => {
+test('stage timing evidence distinguishes completed, failed, skipped and not-run stages', async () => {
   const { root, cleanup } = await sandbox('eduwork-stage-evidence-')
   try {
-    const workspace = {
-      stages: [{ name: 'built' }, { name: 'reused' }, { name: 'pending' }],
-      executed: ['built'],
-      skipped: ['reused'],
-      checkpoint: { stages: { built: { durationMs: 1200 }, reused: { durationMs: 800 } } },
-    }
+    const stages = [
+      stage({ name: 'built', outputs: ['built.txt'], run: async ws => writeFile(ws.resolvePath('built.txt'), 'ok') }),
+      stage({ name: 'accept', requires: ['built'], outputs: ['accept.txt'], run: async () => { throw new Error('synthetic accept failure') } }),
+      stage({ name: 'publish', requires: ['accept'], outputs: ['publish.txt'], run: async ws => writeFile(ws.resolvePath('publish.txt'), 'ok') }),
+    ]
+    const ws = new Workspace({ root: join(root, 'ws'), stages, parameters: { run: 1 } })
+    await ws.enter()
+    await assert.rejects(() => runStages(ws), /Stage accept failed/)
     const nativeCache = [{ label: 'openssl 3.5.8', key: 'a'.repeat(12), hit: true, verified: true, rebuilt: false }]
-    await writeStageTimingsEvidence(workspace, join(root, 'evidence-public'), { nativeCache })
+    await writeStageTimingsEvidence(ws, join(root, 'evidence-public'), { nativeCache })
     const evidence = JSON.parse(await readFile(join(root, 'evidence-public/stage-timings.json'), 'utf8'))
-    assert.deepEqual(evidence.stages, [
-      { stage: 'built', durationMs: 1200, status: 'completed' },
-      { stage: 'reused', durationMs: 800, status: 'skipped' },
-      { stage: 'pending', durationMs: null, status: 'not-run' },
-    ])
+    assert.equal(evidence.stages[0].stage, 'built')
+    assert.equal(evidence.stages[0].status, 'completed')
+    assert.equal(typeof evidence.stages[0].durationMs, 'number')
+    assert.equal(evidence.stages[1].stage, 'accept')
+    assert.equal(evidence.stages[1].status, 'failed')
+    assert.equal(typeof evidence.stages[1].durationMs, 'number')
+    assert.deepEqual(evidence.stages[2], { stage: 'publish', durationMs: null, status: 'not-run' })
     assert.deepEqual(evidence.nativeCache, nativeCache)
     assert.doesNotMatch(JSON.stringify(evidence), /[A-Z]:\\|\/Users\/|token/i)
+
+    // A skipped stage reports 0ms for the current invocation rather than an older run's duration.
+    const skippedWs = {
+      stages: [{ name: 'reused' }],
+      executed: [],
+      skipped: ['reused'],
+      failed: [],
+      runDurations: new Map(),
+      checkpoint: { stages: { reused: { durationMs: 800 } } },
+    }
+    await writeStageTimingsEvidence(skippedWs, join(root, 'evidence-skipped'))
+    const skippedEvidence = JSON.parse(await readFile(join(root, 'evidence-skipped/stage-timings.json'), 'utf8'))
+    assert.deepEqual(skippedEvidence.stages, [{ stage: 'reused', durationMs: 0, status: 'skipped' }])
   } finally { await cleanup() }
 })

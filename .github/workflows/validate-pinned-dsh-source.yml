@@ -265,18 +265,6 @@ jobs:
           if ($LASTEXITCODE) { throw 'Maintained literature integration failed' }
           node --test core/scripts/test/remotion-renderer-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Loopback-only video render server checks failed' }
-      - name: Save downloads cache
-        if: success() && github.event_name != 'pull_request' && steps.restore-downloads.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/eduwork-cache/downloads
-          key: ${{ steps.cache-keys.outputs.downloads_key }}
-      - name: Save shared DSH npm cache
-        if: success() && github.event_name != 'pull_request' && steps.restore-dsh-npm.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/npm-cache
-          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

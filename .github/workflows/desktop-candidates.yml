@@ -225,6 +225,7 @@ jobs:
           node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs "${args[@]}"
       - name: Save downloads cache
         id: save-downloads
+        continue-on-error: true
         if: success() && inputs.build_mode == 'node' && github.event_name != 'pull_request' && steps.restore-downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
@@ -234,6 +235,7 @@ jobs:
           key: ${{ steps.cache-keys.outputs.downloads_key }}
       - name: Save macOS native compile cache
         id: save-native
+        continue-on-error: true
         if: success() && inputs.build_mode == 'node' && matrix.script == 'macos' && github.event_name != 'pull_request' && steps.restore-native.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
@@ -241,13 +243,14 @@ jobs:
           key: ${{ steps.cache-keys.outputs.native_key }}
       - name: Save shared DSH npm cache
         id: save-dsh-npm
+        continue-on-error: true
         if: success() && inputs.build_mode == 'node' && github.event_name != 'pull_request' && steps.restore-dsh-npm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/npm-cache
           key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
       - name: Record cache summary
-        if: always()
+        if: always() && inputs.build_mode == 'node'
         shell: bash
         env:
           DOWNLOADS_KEY: ${{ steps.cache-keys.outputs.downloads_key }}

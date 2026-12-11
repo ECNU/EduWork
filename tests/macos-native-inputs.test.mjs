@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { installMacosReleaseInputs } from '../scripts/prepare-macos-release-inputs.mjs'
+import { installVerifiedWindowsLicenses, pinnedWindowsLicenses } from '../scripts/prepare-windows-release-inputs.mjs'
 
 const targetPlatform = `darwin-${process.platform === 'darwin' ? process.arch : 'arm64'}`
 const MODEL = {
@@ -133,7 +134,7 @@ test('install fails loudly when the product has no transcription catalog', async
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 
-test('native input licenses are pinned and available before compilation or installation', async () => {
+test('native input licenses are pinned, verified before copying, and downloaded before compilation', async () => {
   const macos = await readFile(new URL('../scripts/prepare-macos-release-inputs.mjs', import.meta.url), 'utf8')
   const windows = await readFile(new URL('../scripts/prepare-windows-release-inputs.mjs', import.meta.url), 'utf8')
   const modelHash = 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d'
@@ -141,7 +142,24 @@ test('native input licenses are pinned and available before compilation or insta
   assert.ok(macos.includes(modelHash))
   assert.ok(windows.includes(modelHash))
   assert.ok(windows.includes(whisperHash))
-  assert.ok(macos.indexOf('await download(WHISPER_MODEL_LICENSE.url') < macos.indexOf("const openssl = join(output, 'openssl')"))
-  assert.match(windows, /const preparedLicenses = join\(inputs, 'licenses'\)/)
-  assert.match(windows, /if \(await isFile\(whisperLicense\) && await isFile\(modelLicense\)\)/)
+  const downloadPosition = macos.indexOf('await download(WHISPER_MODEL_LICENSE.url')
+  const compilePosition = macos.indexOf("const openssl = join(output, 'openssl')")
+  assert.ok(downloadPosition >= 0 && compilePosition >= 0 && downloadPosition < compilePosition)
+  assert.throws(() => pinnedWindowsLicenses('9.9.9'), /pinned whisper\.cpp license hash/)
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-win-license-'))
+  try {
+    const prepared = join(root, 'prepared')
+    const notices = join(root, 'notices')
+    await mkdir(prepared, { recursive: true })
+    await writeFile(join(prepared, 'LICENSE-whisper.cpp'), 'tampered whisper license')
+    await writeFile(join(prepared, 'LICENSE-whisper-model'), 'tampered model license')
+    await assert.rejects(
+      () => installVerifiedWindowsLicenses({ preparedDirectory: prepared, noticesDirectory: notices, asrEngineVersion: '1.8.3' }),
+      /Prepared license hash mismatch/,
+    )
+    await assert.rejects(
+      () => installVerifiedWindowsLicenses({ preparedDirectory: prepared, noticesDirectory: notices, asrEngineVersion: '9.9.9' }),
+      /pinned whisper\.cpp license hash/,
+    )
+  } finally { await rm(root, { recursive: true, force: true }) }
 })

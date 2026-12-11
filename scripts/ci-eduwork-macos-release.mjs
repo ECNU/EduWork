@@ -17,7 +17,7 @@ import {
 } from './lib/build-util.mjs'
 import { Workspace, maxParallelism, runStages } from './lib/stage-runner.mjs'
 import { copyPublicWebEvidence, writeStageTimingsEvidence } from './lib/desktop-build-evidence.mjs'
-import { nativeCacheStats, resetNativeCacheStats } from './lib/native-compile-cache.mjs'
+import { nativeCacheStats, withNativeCacheStats } from './lib/native-compile-cache.mjs'
 import { macosStages } from './lib/macos-stages.mjs'
 import { desktopBuildPlan, desktopVersion, desktopBuildRecipe } from './desktop-build-plan.mjs'
 import { pinnedSourceStages } from './lib/pinned-source-stages.mjs'
@@ -75,7 +75,6 @@ export async function ciEduworkMacosRelease({
   // Set before any work: the native-input stage downloads and compiles, and both
   // cache layers read this root.
   if (cacheRoot) setCacheRoot(cacheRoot)
-  resetNativeCacheStats()
   const name = coreRoot === editionRoot ? 'EduWork' : 'EduWork-ECNU'
   let notesSHA256 = ''
   // With the approval flags in place the notes are read once here, so an empty
@@ -155,25 +154,27 @@ export async function ciEduworkMacosRelease({
   const workers = jobs > 0 ? jobs : maxParallelism(stages)
 
   const result = { ...receiptBase, jobs: workers, workspaceReused: entered.reused, passed: false, checks: {} }
-  try {
-    await runStages(workspace, { jobs: workers, force })
-    const published = await readJSON(join(output, 'publish/release-receipt.json'))
-    Object.assign(result, published)
-    result.jobs = workers
-    result.workspaceReused = entered.reused
-    result.passed = true
-  } catch (error) {
-    result.error = error.message
-    throw error
-  } finally {
-    // Held from `enter` to here. `runStages` also releases on its own path, which
-    // covers a caller that only uses the runner; releasing again is a no-op.
-    await workspace.release()
-    await ensureDir(join(output, 'evidence-public'))
-    await writeJSON(join(output, 'evidence-public/desktop-release-result.json'), result)
-    await copyPublicWebEvidence(workspace, join(output, 'evidence-public'))
-    await writeStageTimingsEvidence(workspace, join(output, 'evidence-public'), { nativeCache: nativeCacheStats() })
-  }
+  await withNativeCacheStats(async () => {
+    try {
+      await runStages(workspace, { jobs: workers, force })
+      const published = await readJSON(join(output, 'publish/release-receipt.json'))
+      Object.assign(result, published)
+      result.jobs = workers
+      result.workspaceReused = entered.reused
+      result.passed = true
+    } catch (error) {
+      result.error = error.message
+      throw error
+    } finally {
+      // Held from `enter` to here. `runStages` also releases on its own path, which
+      // covers a caller that only uses the runner; releasing again is a no-op.
+      await workspace.release()
+      await ensureDir(join(output, 'evidence-public'))
+      await writeJSON(join(output, 'evidence-public/desktop-release-result.json'), result)
+      await copyPublicWebEvidence(workspace, join(output, 'evidence-public'))
+      await writeStageTimingsEvidence(workspace, join(output, 'evidence-public'), { nativeCache: nativeCacheStats() })
+    }
+  })
   return result
 }
 

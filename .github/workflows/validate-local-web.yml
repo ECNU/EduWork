@@ -96,12 +96,6 @@ jobs:
           # release snapshot. The build still audits its actual source inputs.
           node core/scripts/ci-eduwork-web.mjs --core-root ./core --edition-root ./core --distribution-config config/distributions/generic.json --build-only
           if ($LASTEXITCODE) { throw 'Node Web assembly failed' }
-      - name: Save shared DSH npm cache
-        if: success() && steps.changes.outputs.build == 'true' && github.event_name != 'pull_request' && steps.restore-dsh-npm.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/npm-cache
-          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
       - name: Retain local Web validation evidence
         if: always() && steps.changes.outputs.build == 'true'
         uses: actions/upload-artifact@v7

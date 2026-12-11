@@ -34,6 +34,34 @@ const LICENSES = {
   },
 }
 
+export function pinnedWindowsLicenses(asrEngineVersion) {
+  const whisper = LICENSES.whisper[asrEngineVersion]
+  if (!whisper) throw new Error(`Add a pinned whisper.cpp license hash for ${asrEngineVersion}`)
+  return { whisper, model: LICENSES.model }
+}
+
+export async function installVerifiedWindowsLicenses({ preparedDirectory, noticesDirectory, asrEngineVersion }) {
+  const pinned = pinnedWindowsLicenses(asrEngineVersion)
+  await ensureDir(noticesDirectory)
+  const pairs = [
+    ['LICENSE-whisper.cpp', pinned.whisper],
+    ['LICENSE-whisper-model', pinned.model],
+  ]
+  const preparedExists = await Promise.all(pairs.map(([name]) => isFile(join(preparedDirectory, name))))
+  if (preparedExists.every(Boolean)) {
+    for (const [name, contract] of pairs) {
+      const source = join(preparedDirectory, name)
+      const actual = await sha256File(source)
+      if (actual !== contract.sha256) throw new Error(`Prepared license hash mismatch: ${name} (${actual})`)
+      await copyFileTo(source, join(noticesDirectory, name))
+    }
+    return
+  }
+  for (const [name, contract] of pairs) {
+    await download(contract.url, join(noticesDirectory, name), { sha256: contract.sha256 })
+  }
+}
+
 async function findFiles(root, name) {
   const wanted = name.toLowerCase()
   const found = []
@@ -139,11 +167,10 @@ export async function prepareWindowsReleaseInputs({ output } = {}) {
   const asrAssets = catalog.engine.binaries.filter(binary => binary.platform === 'win32' && binary.arch === 'x64')
   const models = catalog.models.filter(model => model.id === 'whisper-tiny-q5_1')
   if (asrAssets.length !== 1 || models.length !== 1) throw new Error('Expected one pinned CPU ASR engine and multilingual tiny model')
-  const whisperLicense = LICENSES.whisper[catalog.engine.version]
-  if (!whisperLicense) throw new Error(`Add a pinned whisper.cpp license hash for ${catalog.engine.version}`)
+  const { whisper: whisperLicense, model: modelLicense } = pinnedWindowsLicenses(catalog.engine.version)
   const licenses = join(output, 'licenses')
   await download(whisperLicense.url, join(licenses, 'LICENSE-whisper.cpp'), { sha256: whisperLicense.sha256 })
-  await download(LICENSES.model.url, join(licenses, 'LICENSE-whisper-model'), { sha256: LICENSES.model.sha256 })
+  await download(modelLicense.url, join(licenses, 'LICENSE-whisper-model'), { sha256: modelLicense.sha256 })
   const asrArchive = await downloadAsset(asrAssets[0], downloads)
   const asrModel = await downloadAsset(models[0], downloads)
   await extract(asrArchive, join(output, 'whisper'))
@@ -237,19 +264,11 @@ export async function installWindowsReleaseInputs({ inputs, product } = {}) {
     vcRedistSource: join(inputs, 'vc-redist'),
   })
   const notices = join(product, 'r/licenses')
-  await ensureDir(notices)
-  const preparedLicenses = join(inputs, 'licenses')
-  const whisperLicense = join(preparedLicenses, 'LICENSE-whisper.cpp')
-  const modelLicense = join(preparedLicenses, 'LICENSE-whisper-model')
-  if (await isFile(whisperLicense) && await isFile(modelLicense)) {
-    await copyFileTo(whisperLicense, join(notices, 'LICENSE-whisper.cpp'))
-    await copyFileTo(modelLicense, join(notices, 'LICENSE-whisper-model'))
-  } else {
-    const pinnedWhisperLicense = LICENSES.whisper[manifest.asrEngineVersion]
-    if (!pinnedWhisperLicense) throw new Error(`Add a pinned whisper.cpp license hash for ${manifest.asrEngineVersion}`)
-    await download(pinnedWhisperLicense.url, join(notices, 'LICENSE-whisper.cpp'), { sha256: pinnedWhisperLicense.sha256 })
-    await download(LICENSES.model.url, join(notices, 'LICENSE-whisper-model'), { sha256: LICENSES.model.sha256 })
-  }
+  await installVerifiedWindowsLicenses({
+    preparedDirectory: join(inputs, 'licenses'),
+    noticesDirectory: notices,
+    asrEngineVersion: manifest.asrEngineVersion,
+  })
   await writeText(join(notices, 'NATIVE-COMPONENTS.txt'), [
     'Python: python-build-standalone; license files retained inside r/p.',
     'Office wheels: dist-info licenses retained inside r/v/Lib/site-packages.',
