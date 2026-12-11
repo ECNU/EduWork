@@ -134,8 +134,10 @@ test('routing keeps a label where it was moved, and bends set by hand', async ()
   await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'm', x: 200 }] })
   assert.deepEqual((await inspected()).labelOffset, { x: 30, y: -10 }, 'routed again, the label stays moved')
   const bends = [{ x: 150, y: 20 }, { x: 150, y: 220 }]
-  await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'e', points: bends }] })
+  const edited = await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'e', points: bends }] })
   assert.deepEqual((await inspected()).points, bends)
+  // Reading or changing a diagram, the model is told the user may have changed it.
+  for (const { value } of [edited, await plain.call('diagram_inspect', { path: 'moved.drawio' })]) assert.match(value.note, /^用户可能在画板里改过这张图/)
 })
 
 test('a model that sees images also gets a preview of the page; others only the text', async () => {

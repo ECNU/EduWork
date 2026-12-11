@@ -17,6 +17,9 @@ const output = {
   schema: { type: 'object', additionalProperties: true, properties: {} },
   render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
 }
+// The canvas saves what the user changes there, and a model that finds a diagram unlike what it wrote took it for its
+// own mistake and put it back.
+const USER_EDITS = '用户可能在画板里改过这张图：和你写入的不一样的位置、大小、折点和样式，都当作用户改的，用户没要求就不要改回去。'
 const pathParameter = { type: 'string', required: true, description: 'Path to a .drawio file, relative to the current DSH workspace or absolute within the allowed workspace.' }
 
 export async function apply(ctx) {
@@ -44,12 +47,12 @@ export async function apply(ctx) {
     isConcurrencySafe: () => true,
     async execute(args, exec) {
       const { text, target } = await readDiagram(ctx, args.path, exec)
-      return { path: target.displayPath, ...inspectDrawio(text, args.include_xml === true) }
+      return { path: target.displayPath, note: USER_EDITS, ...inspectDrawio(text, args.include_xml === true) }
     },
   }))
   register(ctx, defineTool({
     name: 'diagram_edit',
-    description: 'Change an existing .drawio file with a batch of operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. update sets a shape\'s label, style (stylePatch for single keys), x, y, width and height, or an edge\'s label, style, source, target, bends (points: its own, which turn automatic routing off; [] removes them and routes the edge around the shapes) and label position (labelOffset: px right and down from where draw.io puts the label). Cell ids must be stable and unique; inspect the file first. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Make every change to a .drawio file with this tool or diagram_write, not by editing its XML with file or shell tools: those skip validation and routing.',
+    description: 'Change an existing .drawio file with a batch of operations: add_node, add_edge, update, delete, add_page, delete_page, rename_page. update sets a shape\'s label, style (stylePatch for single keys), x, y, width and height, or an edge\'s label, style, source, target, bends (points: its own, which turn automatic routing off; [] removes them and routes the edge around the shapes) and label position (labelOffset: px right and down from where draw.io puts the label). Cell ids must be stable and unique; inspect the file first. The user may have changed the diagram in the canvas since you wrote it: take what differs from what you wrote (positions, sizes, bends, styles) as theirs, and leave it unless asked. Orthogonal edges between shapes without bends of their own are routed around the other shapes when written; shapes never move. Make every change to a .drawio file with this tool or diagram_write, not by editing its XML with file or shell tools: those skip validation and routing.',
     parameters: {
       path: pathParameter,
       page: { oneOf: [{ type: 'string' }, { type: 'number' }] },
@@ -75,7 +78,7 @@ export async function apply(ctx) {
       const xml = await figure.route(editDrawio(text, args.operations, args.page), exec.signal)
       const policy = await resolvePolicy(ctx, 'diagram_edit', args, exec)
       const outcome = await writeDiagram(ctx, target, xml, args, exec, policy)
-      return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, ...inspectDrawio(xml, false) }
+      return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, note: USER_EDITS, ...inspectDrawio(xml, false) }
     },
   }))
   register(ctx, defineTool({
