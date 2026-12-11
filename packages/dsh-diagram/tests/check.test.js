@@ -133,6 +133,32 @@ test('edges are routed around shapes that stay put, away from the side their end
   assert.equal((await renderer.render({ xml, route: true })).xml, xml, 'routing again changes nothing')
 })
 
+test('lines the router lays along each other where one enters a shape and the other leaves it are routed apart', async () => {
+  // Two users, two clients and a wide gateway below, as drawn for slides: routed once, 教师→网页端 and 网页端→网关
+  // ran along each other at the right of 网页端.
+  const card = (id, label, x, y, w, h) => shape(id, label, x, y, 'rounded=1;whiteSpace=wrap;html=1;', w, h)
+  const cells = [card('student', '学生', 410, 30, 160, 60), card('teacher', '教师', 710, 30, 160, 60), card('web', '网页端', 400, 165, 200, 60),
+    card('mobile', '手机端', 680, 165, 200, 60), card('gw', '统一认证网关', 440, 300, 400, 75),
+    edge('sw', 'student', 'web'), edge('sm', 'student', 'mobile'), edge('tw', 'teacher', 'web'), edge('tm', 'teacher', 'mobile'), edge('wg', 'web', 'gw'), edge('mg', 'mobile', 'gw')]
+  const { xml, check: { issues } } = await renderer.render({ xml: page(cells), route: true, check: { target: null } })
+  assert.deepEqual(issues, [])
+  assert.doesNotMatch(xml, /PortConstraint/, 'the file keeps only the routes')
+})
+
+test('lines along each other at a shape they share name the change that takes one of them to another side', async () => {
+  // Bends of their own, so not routed: A→S enters S from the right, S→B leaves it there too.
+  const cells = [box('a', 'A', 300, 0), box('s', 'S', 0, 100), box('b', 'B', 300, 200),
+    edge('as', 'a', 's', { points: [[150, 20], [150, 120]] }), edge('sb', 's', 'b', { points: [[150, 120], [150, 220]] })]
+  assert.deepEqual((await check(cells)).issues.filter(issue => issue.type === 'edge-along').map(issue => issue.message),
+    ['「A」(a)→「S」(s) 的连线和「S」(s)→「B」(b) 的连线在 「S」(s) 的右边重合：用 update 给「S」(s)→「B」(b) 的连线设 points: []（交回自动走线，原有折点由走线替换）和 stylePatch: { exitX: 0.5, exitY: 1 }，从下边出'])
+  const changed = editDrawio(page(cells), [{ type: 'update', id: 'sb', points: [], stylePatch: { exitX: 0.5, exitY: 1 } }])
+  assert.deepEqual((await renderer.render({ xml: changed, route: true, check: { target: null } })).check.issues, [], 'done as it says, nothing is left')
+  // Back and forth between A and B, the run at B, where B→A may leave from another side; A's ends are fixed.
+  const both = [shape('a', 'A', 0, 0, 'rounded=1;whiteSpace=wrap;html=1;', 100, 60), shape('b', 'B', 300, 100, 'rounded=1;whiteSpace=wrap;html=1;', 100, 60),
+    edge('ab', 'a', 'b', { style: 'exitX=1;exitY=0.5;', points: [[200, 30], [200, 130]] }), edge('ba', 'b', 'a', { style: 'entryX=0.5;entryY=1;' })]
+  assert.deepEqual((await renderer.render({ xml: page(both), route: true, check: { target: null } })).check.issues, [])
+})
+
 test('routing follows the text where it is now, keeps what hangs on other edges and leaves bare icons alone', async () => {
   const routed = async cells => (await renderer.render({ xml: page(cells), route: true, check: { target: null } }))
   // Text moved to the right of the source: the edge now leaves from below, not the right.

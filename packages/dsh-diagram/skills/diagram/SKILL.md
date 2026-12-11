@@ -39,7 +39,7 @@ description: 读取、创建和语义化编辑 Draw.io 架构图、流程图、�
 - **功能**：校验并写入完整的 Draw.io `mxfile` 或 `mxGraphModel` XML 文档。
 - 自动格式化为未压缩的规范 XML，便于后续 AI 审查与 Git diff 跟踪。
 - **建议**：从零构建新图表时首选 `diagram_write`；对现有图表进行局部修改或扩展时首选 `diagram_edit`。
-- **自动走线**：`diagram_write` 和 `diagram_edit` 写入前，会给两端都连着图形、没有自己折点的正交连线（`edgeStyle=orthogonalEdgeStyle`）重新走线，绕开其他图形，图形位置不动。走过线的连线带 `libavoidRouting=1`，用户在画板里拖动图形时会跟着重新走线；自己写了折点（`<Array as="points">`）的线、曲线和直线保持原样，要让它们也自动走线，用 `stylePatch` 设 `libavoidRouting: '1'`。端点图形的文字在外侧（如图标下方）时，写入时的走线不从有文字的那一边出入。
+- **自动走线**：`diagram_write` 和 `diagram_edit` 写入前，会给两端都连着图形、没有自己折点的正交连线（`edgeStyle=orthogonalEdgeStyle`）重新走线，绕开其他图形，图形位置不动。走过线的连线带 `libavoidRouting=1`，用户在画板里拖动图形时会跟着重新走线；自己写了折点（`<Array as="points">`）的线、曲线和直线保持原样，要让它们也自动走线，用 `stylePatch` 设 `libavoidRouting: '1'`。端点图形的文字在外侧（如图标下方）时，写入时的走线不从有文字的那一边出入。一条线进、一条线出同一个图形，走线后挤在它的同一边时，写入时会让出去的那条换一边重走；检查仍报两条线重合时，照提示给的出口或入口改，不要自己算折点。
 
 ### 4. `diagram_check`
 - **功能**：按 draw.io 实际画出来的样子检查一页：图形重叠、文字超出图形、文字压住别的图形或文字、连线穿过图形或文字、两条线重合、超出容器，以及按用途缩放后最小字号够不够。能看图的模型还会收到一张预览图。

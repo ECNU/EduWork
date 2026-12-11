@@ -181,6 +181,38 @@ function samples(lines) {
   }
   return points
 }
+const sampledEdges = (cells, parts) => [...cells.values()].filter(c => c.edge && parts.get(c.id)?.strokes.length).map(e => ({ e, points: samples(parts.get(e.id).strokes) }))
+// Lines drawn a few pixels apart read as one: each pair with the points of the first that run inside the second,
+// widened. Lines leaving or entering one shape together are left out: they share that end by design.
+function linesAlong(edges, parts) {
+  for (const { e } of edges) for (const line of parts.get(e.id).strokes) line.style.strokeWidth = '6px'
+  const pairs = []
+  for (let i = 0; i < edges.length; i++) for (let j = i + 1; j < edges.length; j++) {
+    const a = edges[i], b = edges[j]
+    if ((a.e.source && a.e.source === b.e.source) || (a.e.target && a.e.target === b.e.target) || !near(parts.get(a.e.id).box, parts.get(b.e.id).box)) continue
+    const lines = parts.get(b.e.id).strokes, along = a.points.filter(p => lines.some(line => line.isPointInStroke(local(line, p))))
+    if (along.length > 6) pairs.push({ a: a.e, b: b.e, along })
+  }
+  return pairs
+}
+// Where two lines run along each other at a shape one enters and the other leaves: the shape and the side of it
+// the nearest of those points lies beyond, and each line's end there.
+function sharedEnd({ a, b, along }, parts) {
+  const off = (box, p) => ({ x: p.x < box.x ? box.x - p.x : Math.max(0, p.x - box.x - box.w), y: p.y < box.y ? box.y - p.y : Math.max(0, p.y - box.y - box.h) })
+  const far = (box, p) => Math.hypot(off(box, p).x, off(box, p).y)
+  // Lines back and forth share both their ends: the one the run lies at.
+  const [shape, box, p] = [a.source, a.target].filter(id => id && (id === b.source || id === b.target) && parts.get(id)?.box)
+    .map(id => { const box = parts.get(id).box; return [id, box, along.reduce((best, q) => far(box, q) < far(box, best) ? q : best)] })
+    .sort((m, n) => far(m[1], m[2]) - far(n[1], n[2]))[0] ?? []
+  if (!shape) return undefined
+  const d = off(box, p)
+  const side = d.x >= d.y ? (p.x < box.x + box.w / 2 ? 'west' : 'east') : (p.y < box.y + box.h / 2 ? 'north' : 'south')
+  // One line leaves the shape and the other enters it; the leaving one comes first.
+  return { shape, side, ends: [[a, a.source === shape ? 'source' : 'target'], [b, b.source === shape ? 'source' : 'target']].sort((m, n) => (m[1] === 'target') - (n[1] === 'target')) }
+}
+// Whether the router may choose where an edge's end attaches: its style and its shape fix no side.
+const ENDS = { source: ['exitX', 'sourcePortConstraint'], target: ['entryX', 'targetPortConstraint'] }
+const freeEnd = (e, end, cells) => ENDS[end].every(key => e.style[key] === undefined) && cells.get(e[end])?.style.portConstraint === undefined
 
 /**
  * @param file - the page as loaded (readFile, validate).
@@ -268,14 +300,14 @@ function checkDiagram(file, svg, target) {
     if ((a.free || b.free) && crossing(a.area, b.area)) issue('label', `${textName(a)}和${textName(b)}叠在一起`)
   }
 
-  const edges = [...cells.values()].filter(c => c.edge && parts.get(c.id)?.strokes.length).map(e => ({ e, points: samples(parts.get(e.id).strokes) }))
+  const edges = sampledEdges(cells, parts)
   const leaves = shapes.filter(c => !containers.has(c.id) && !frames.has(c.id))
   const spot = c => { const r = c && (parts.get(c.id)?.box ?? parts.get(c.id)?.text); return r && { x: r.x + r.w / 2, y: r.y + r.h / 2 } }
   const SIDE_NAMES = { north: '上边', south: '下边', west: '左边', east: '右边' }
-  // The side of a shape, away from its text, that faces a point best.
-  const freeSide = (c, toward) => {
+  // The side of a shape, away from its text and any side left out, that faces a point best.
+  const freeSide = (c, toward, out = []) => {
     const from = spot(c), [dx, dy] = toward ? [toward.x - from.x, toward.y - from.y] : [0, 0]
-    return Object.keys(SIDES).filter(side => !labelSides(c).includes(side))
+    return Object.keys(SIDES).filter(side => !labelSides(c).includes(side) && !out.includes(side))
       .reduce((best, side) => dx * SIDES[side][2] + dy * SIDES[side][3] > dx * SIDES[best][2] + dy * SIDES[best][3] ? side : best)
   }
   for (const { e, points } of edges) {
@@ -296,13 +328,14 @@ function checkDiagram(file, svg, target) {
       issue('edge-text', `${edgeName(e)}从 ${name(t.c)} 自己的文字中间穿过：用 stylePatch 给连线设 ${end}X: ${x}、${end}Y: ${y}，从${SIDE_NAMES[side]}${end === 'exit' ? '出' : '进'}，避开文字`)
     }
   }
-  // Lines a few pixels apart read as one: widen each line's stroke and look for another running inside it.
-  for (const { e } of edges) for (const line of parts.get(e.id).strokes) line.style.strokeWidth = '6px'
-  for (let i = 0; i < edges.length; i++) for (let j = i + 1; j < edges.length; j++) {
-    const a = edges[i], b = edges[j]
-    if ((a.e.source && a.e.source === b.e.source) || (a.e.target && a.e.target === b.e.target) || !near(parts.get(a.e.id).box, parts.get(b.e.id).box)) continue
-    const lines = parts.get(b.e.id).strokes
-    if (a.points.filter(p => lines.some(line => line.isPointInStroke(local(line, p)))).length > 6) issue('edge-along', `${edgeName(a.e)}和${edgeName(b.e)}有一段重合：用 stylePatch 让其中一条从图形的另一边出入（exitX/exitY/entryX/entryY），或挪开图形`)
+  // At a shape one line enters and the other leaves, the one that may (the leaving one first) takes another side.
+  for (const pair of linesAlong(edges, parts)) {
+    // A line with bends of its own goes back to routing as well, or it keeps its path.
+    const at = sharedEnd(pair, parts), [e, end] = at?.ends.find(([e, end]) => freeEnd(e, end, cells) && cells.get(e.source)?.vertex && cells.get(e.target)?.vertex) ?? []
+    if (!e) { issue('edge-along', `${edgeName(pair.a)}和${edgeName(pair.b)}有一段重合：用 stylePatch 让其中一条从图形的另一边出入（exitX/exitY/entryX/entryY），或挪开图形`); continue }
+    const shape = cells.get(at.shape), side = freeSide(shape, spot(cells.get(end === 'source' ? e.target : e.source)), [at.side]), [x, y] = SIDES[side], key = end === 'source' ? 'exit' : 'entry'
+    const change = routable(e, cells) ? `用 stylePatch 给${edgeName(e)}设 ${key}X: ${x}、${key}Y: ${y}` : `用 update 给${edgeName(e)}设 points: []（交回自动走线，原有折点由走线替换）和 stylePatch: { ${key}X: ${x}, ${key}Y: ${y} }`
+    issue('edge-along', `${edgeName(pair.a)}和${edgeName(pair.b)}在 ${name(shape)} 的${SIDE_NAMES[at.side]}重合：${change}，从${SIDE_NAMES[side]}${key === 'exit' ? '出' : '进'}`)
   }
 
   const width = Math.round(parseFloat(svg.getAttribute('width'))), height = Math.round(parseFloat(svg.getAttribute('height')))

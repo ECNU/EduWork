@@ -50,13 +50,22 @@ const exported = async (format, scale = 1, border = 10, background) => {
   return { format, ...data, ...data.text !== undefined && svgSize(data.text) }
 }
 
+const load = file => send({ action: 'load', autosave: 0, xml: new XMLSerializer().serializeToString(file) })
+// The loaded page as draw.io draws it, in the document while body runs on it.
+async function drawn(body) {
+  const svg = new DOMParser().parseFromString((await exported('svg', 1, 0)).text, 'image/svg+xml').documentElement
+  const place = document.getElementById('drawn')
+  place.replaceChildren(document.importNode(svg, true))
+  try { return body(place.firstElementChild) } finally { place.replaceChildren() }
+}
+
 // The file draw.io holds, as it saves it: its page uncompressed.
 async function saved() {
   const { xml } = await send({ action: 'export', format: 'xml' })
   return readFile(xml.replace(/(<diagram\b[^>]*>)([^<]+)(<\/diagram>)/, (_, open, packed, close) => open + frame.contentWindow.Graph.decompress(packed) + close))
 }
 async function layout(file) {
-  await send({ action: 'load', autosave: 0, xml: new XMLSerializer().serializeToString(file) })
+  await load(file)
   await send({ action: 'layout', layouts: 'libavoid' })
   return saved()
 }
@@ -73,16 +82,15 @@ async function render({ xml, route = false, check, exports = [] }) {
   const file = readFile(xml)
   const errors = validate(file)
   if (errors.length) throw new Error(`图有 ${errors.length} 处问题：\n- ${errors.slice(0, 20).join('\n- ')}`)
-  if (route) await routeEdges(file, layout)
-  const text = new XMLSerializer().serializeToString(file)
-  await send({ action: 'load', autosave: 0, xml: text })
-  const result = { exports: [], ...route && { xml: text } }
-  if (check) {
-    const svg = new DOMParser().parseFromString((await exported('svg', 1, 0)).text, 'image/svg+xml').documentElement
-    const drawn = document.getElementById('drawn')
-    drawn.replaceChildren(document.importNode(svg, true))
-    try { result.check = checkDiagram(file, drawn.firstElementChild, check.target) } finally { drawn.replaceChildren() }
+  if (route) {
+    // Lines laid along each other where one enters a shape and the other leaves it are routed again apart, three
+    // times at most (route.js separate).
+    const avoid = new Map(), apart = async () => { await load(file); return drawn(svg => separate(file, svg, avoid)) }
+    if (await routeEdges(file, layout, avoid)) for (let again = 0; again < 3 && await apart(); again++) await routeEdges(file, layout, avoid)
   }
+  await load(file)
+  const result = { exports: [], ...route && { xml: new XMLSerializer().serializeToString(file) } }
+  if (check) result.check = await drawn(svg => checkDiagram(file, svg, check.target))
   // A picture goes into documents and slides as it is: without a background of its own it is white, not see-through.
   const own = file.querySelector('mxGraphModel')?.getAttribute('background')
   const background = own && own !== 'none' ? undefined : '#ffffff'
