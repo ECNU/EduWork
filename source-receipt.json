@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "kind": "eduwork-public-source-snapshot",
   "edition": "generic",
-  "version": "0.4.15",
+  "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T17:25:31.753Z",
-  "fileSetSHA256": "fb93b54a63f0c131c1ba8334720d69f38f398b8d81add3df10d04afeff94e935",
+  "createdAt": "2026-12-12T17:42:41.082Z",
+  "fileSetSHA256": "df4105f9075452f0527c223bc25e5242a6d416e1f6a8e280df0ba4f37cbdbf20",
   "files": [
     {
       "path": ".gitattributes",
@@ -582,6 +582,10 @@
     {
       "path": "docs/releases/0.4.15.md",
       "sha256": "19c68590f60d5f19ed53956e9877b6eecc0ff50be90c863fa57d316c119372d7"
+    },
+    {
+      "path": "docs/releases/0.4.16-dev.20261213.1.md",
+      "sha256": "722cc047ccac96059d8db469b3fdd4cd2e2790c32bf99717f27eb5ce9c072e2a"
     },
     {
       "path": "docs/releases/0.4.2.md",
@@ -26113,11 +26117,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/academic-calendar.json",
-      "sha256": "903666c2ad3af74340d6db3c6cee43428b6b9f9afb718bee35246b58cff3493b"
+      "sha256": "ba62f39a57fd597a16b6d23247ca82fd45b79a65df4c04470753e1628a6887c0"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/annotation.json",
-      "sha256": "886fe267f21ce157e2cf00154ba16c8dbc025a612d31b860e51fcb37615b1a55"
+      "sha256": "9bc40d0f440c6f1cd33f39142e8243e226ecf3bfe4bd3dad207b98efe06a3ee0"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/artifact-services.json",
@@ -26129,11 +26133,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/calendar-subscriptions.json",
-      "sha256": "31c57bfe51d50008447e4f25f0d1a3df7c2bd465417e5a4212d1ccf86de3b99f"
+      "sha256": "42da6b74dcd51501bc1c8db3bfabcf29562cc23e4203cda02e69c3f0a4878348"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/calendar.json",
-      "sha256": "d197388c1b9630dda6addc925ef952f0dd621d2ed0caae2e445614fb6258206a"
+      "sha256": "35e5ad5788ae01ba3ea0c0a310c577133c49028c600a5a6f9b534709a0605623"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/decision.json",
@@ -26173,7 +26177,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/memory.json",
-      "sha256": "6ba68f48fb2e55254a2d9d8d8fb97af4f8f2b1fc650d7a2e497d7428fb8846fb"
+      "sha256": "bd69ccbc32d7283ecdb515e677796982ad2b4ad5f8a0e8b513f7dfe514db92ec"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/message-edit.json",
@@ -26193,7 +26197,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/remote-access.json",
-      "sha256": "708497c347da8096994bb00fc0dc845f8d9eb315f30b32ccfaa296590d2dec21"
+      "sha256": "d207a5cdd287f608f3c1298fd339b6951289ac6c845c71dcbc4fa2255ccc365f"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/side-chat.json",
@@ -26201,11 +26205,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package-lock.json",
-      "sha256": "549bd8d0fd6cbbdabfbece962f103d3f194338289eea6f542adb106538adc281"
+      "sha256": "7b46cf0ca2af1fbea0183e9c245bf56682d9a320283f2c93da491974bbe62eb0"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package.json",
-      "sha256": "1ace9274fd68c211b03e90b9cbb137b9874953b4028393a7d1fa343e4f342c6d"
+      "sha256": "25b2678e96a1f548848def9b8fa191c78aff75e059d19a48befc1c055930df32"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/verymath.json",
