@@ -94,6 +94,7 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
         development: workspace.parameters.development,
         forUpdate: workspace.parameters.forUpdate,
         edition: workspace.parameters.edition,
+        ...(workspace.parameters.portableMigration === true ? { portableMigration: true } : {}),
       }),
       run: async (workspace) => {
         const { version, edition } = workspace.parameters
@@ -111,6 +112,8 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
           node: inputs.node,
           output: candidate,
           version,
+          // Opt in to the capability only. The feed must authorize a specific installer.
+          ...(workspace.parameters.portableMigration === true ? { portableMigration: true } : {}),
         })
         if (workspace.parameters.forUpdate) await buildTransitionLaunchers(candidate, coreRoot)
         const asset = `${edition}-${version}-windows-x64-electron.zip`

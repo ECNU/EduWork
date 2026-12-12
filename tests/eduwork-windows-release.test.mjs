@@ -39,6 +39,9 @@ test('Windows desktop stage fingerprint is independent of installer publication 
  assert.deepEqual(inputs({ parameters: { ...parameters, windowsInstaller: true } }), baseline)
  assert.deepEqual(inputs({ parameters: { ...parameters, windowsInstaller: true, openPortableMigration: true } }), baseline)
  assert.deepEqual(inputs({ parameters: { ...parameters, edition: 'EduWork-ECNU', windowsInstaller: true } }), { ...baseline, edition: 'EduWork-ECNU' })
+ const institution = { ...parameters, edition: 'ExampleCampus' }
+ assert.deepEqual(inputs({ parameters: { ...institution, portableMigration: false } }), institution)
+ assert.deepEqual(inputs({ parameters: { ...institution, portableMigration: true } }), { ...institution, portableMigration: true })
 })
 
 test('only public portable assemblies carry the migration capability by default', () => {

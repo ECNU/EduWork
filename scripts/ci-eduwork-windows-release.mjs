@@ -31,7 +31,7 @@ const DEVELOPMENT_VERSION = /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/
 
 const USAGE =
   'Use --core-root --edition-root --distribution-config --version --output [--release-notes-file <docs/releases/*.md>] ' +
-  '[--release-notes-approved] [--development] [--windows-installer] [--open-portable-migration | --same-version-migration] [--no-verify-snapshot] [--runtime-source <dir>] [--upstream-source <dir>] ' +
+  '[--release-notes-approved] [--development] [--windows-installer] [--portable-migration] [--open-portable-migration | --same-version-migration] [--no-verify-snapshot] [--runtime-source <dir>] [--upstream-source <dir>] ' +
   '[--jobs N] [--reuse-workspace] [--cache-root <dir>] [--digest-budget <bytes>] [--lock-wait <seconds>] ' +
   '[--recipe pinned-source] [--delta-bases <dir>] ' +
   '(--jobs 0 = as many as the graph allows)'
@@ -47,6 +47,7 @@ export async function ciEduworkWindowsRelease({
   windowsInstaller = false,
   openPortableMigration = false,
   sameVersionMigration = false,
+  portableMigration = false,
   verifySnapshot = true,
   runtimeSource = '',
   upstreamSource = '',
@@ -118,6 +119,7 @@ export async function ciEduworkWindowsRelease({
     windowsInstaller,
     openPortableMigration,
     sameVersionMigration,
+    portableMigration,
     forUpdate: true,
     distributionConfig,
     verifySnapshot,
@@ -218,6 +220,7 @@ if (isMainModule(import.meta.url)) {
       'windows-installer': { type: 'boolean' },
       'open-portable-migration': { type: 'boolean' },
       'same-version-migration': { type: 'boolean' },
+      'portable-migration': { type: 'boolean' },
       'no-verify-snapshot': { type: 'boolean' },
       'runtime-source': { type: 'string' },
       'upstream-source': { type: 'string' },
@@ -245,6 +248,7 @@ if (isMainModule(import.meta.url)) {
     windowsInstaller: Boolean(values['windows-installer']),
     openPortableMigration: Boolean(values['open-portable-migration']),
     sameVersionMigration: Boolean(values['same-version-migration']),
+    portableMigration: Boolean(values['portable-migration']),
     verifySnapshot: !values['no-verify-snapshot'],
     runtimeSource: values['runtime-source'] ?? '',
     upstreamSource: values['upstream-source'] ?? '',
