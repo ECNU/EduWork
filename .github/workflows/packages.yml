@@ -11,23 +11,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   select:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     outputs:
       groups: ${{ steps.changed.outputs.groups }}
       checks: ${{ steps.changed.outputs.checks }}
       packages: ${{ steps.changed.outputs.packages }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - run: node --test tests/package-maintenance.test.mjs tests/ci-changes.test.mjs
       - run: node scripts/check-source-docs.mjs
       - id: changed
         run: node scripts/ci-changes.mjs
   check:
+    timeout-minutes: 20
     needs: select
     if: needs.select.outputs.groups != '[]'
     runs-on: ${{ matrix.os }}
@@ -36,24 +39,54 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.select.outputs.checks) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Configure package npm cache path
+        shell: bash
+        run: echo "npm_config_cache=$RUNNER_TEMP/pkg-npm-cache" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
-          cache: npm
-          cache-dependency-path: ${{ matrix.package == 'dsh-calendar' && 'dsh-plugins/calendar/package-lock.json' || matrix.package == 'dsh-calendar-subscriptions' && 'dsh-plugins/calendar-subscriptions/package-lock.json' || format('packages/{0}/package-lock.json', matrix.package) }}
-      - uses: actions/setup-python@v5
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
         if: matrix.package == 'dsh-knowledge-studio'
         id: python
         with:
           python-version: '3.12'
+      - name: Resolve npm cache keys
+        id: cache-keys
+        shell: bash
+        run: node scripts/ci-cache-keys.mjs --core . --os "${{ runner.os }}" --arch "${{ runner.arch }}" --package "${{ matrix.package }}" --github-output "$GITHUB_OUTPUT"
+      - name: Restore package npm cache
+        id: restore-package-npm
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/pkg-npm-cache
+          key: ${{ steps.cache-keys.outputs.pkg_npm_key }}
+          restore-keys: ${{ steps.cache-keys.outputs.pkg_npm_restore_key }}
       - if: matrix.package == 'dsh-knowledge-studio'
         run: python -m pip install -r packages/dsh-knowledge-studio/packages/artifact-services/python/requirements.txt
       - run: node scripts/packages/manage.mjs install ${{ matrix.package }}
+      - name: Restore shared DSH Runtime npm cache
+        if: matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar')
+        id: restore-runtime-npm
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/dsh-runtime-npm-cache
+          key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
+          restore-keys: ${{ steps.cache-keys.outputs.npm_runtime_restore_key }}
       - name: Install locked DSH Runtime for native plugin checks
         if: matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar')
         working-directory: third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime
         run: npm ci --ignore-scripts --no-audit --no-fund
+        env:
+          npm_config_cache: ${{ runner.temp }}/dsh-runtime-npm-cache
+      - name: Save shared DSH Runtime npm cache
+        continue-on-error: true
+        if: success() && github.event_name != 'pull_request' && steps.restore-runtime-npm.outputs.cache-hit != 'true' && (matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar'))
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/dsh-runtime-npm-cache
+          key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
       - run: node scripts/packages/manage.mjs check ${{ matrix.package }}
         env:
           DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}
@@ -69,22 +102,31 @@ jobs:
       - if: runner.os == 'Linux' && matrix.package == 'dsh-knowledge-studio'
         run: node scripts/packages/manage.mjs pack dsh-artifact-services
       - if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-check-${{ matrix.package }}
           path: dist/npm-packages/
           retention-days: 7
           if-no-files-found: error
+      - name: Save package npm cache
+        continue-on-error: true
+        if: success() && github.event_name != 'pull_request' && steps.restore-package-npm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/pkg-npm-cache
+          key: ${{ steps.cache-keys.outputs.pkg_npm_key }}
   result:
+    timeout-minutes: 10
     name: npm package result
     if: always()
     needs: [select, check]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - run: node scripts/ci-result.mjs
         env:
           SELECTION_RESULT: ${{ needs.select.result }}

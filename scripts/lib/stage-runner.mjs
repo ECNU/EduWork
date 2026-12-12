@@ -405,6 +405,8 @@ export class Workspace {
     this.completed = new Map()
     this.executed = []
     this.skipped = []
+    this.failed = []
+    this.runDurations = new Map()
     this.checkpoint = null
     this.released = false
   }
@@ -740,23 +742,30 @@ export async function runStages(workspace, { jobs = 1, force = [], log = console
     }
     log(`run     ${entry.name}${entry.description ? ` — ${entry.description}` : ''}`)
     const started = Date.now()
-    await cleanOutputs(entry, workspace, log)
-    await entry.run(workspace)
-    const artifacts = await recordArtifacts(entry, workspace)
-    const next = {
-      parametersDigest: inputs,
-      dependenciesDigest,
-      contractDigest: contractDigest(entry),
-      artifacts,
-      sha256: digest(JSON.stringify(artifacts)),
-      durationMs: Date.now() - started,
-      completedAt: new Date().toISOString(),
+    try {
+      await cleanOutputs(entry, workspace, log)
+      await entry.run(workspace)
+      const artifacts = await recordArtifacts(entry, workspace)
+      const durationMs = Date.now() - started
+      const next = {
+        parametersDigest: inputs,
+        dependenciesDigest,
+        contractDigest: contractDigest(entry),
+        artifacts,
+        sha256: digest(JSON.stringify(artifacts)),
+        durationMs,
+        completedAt: new Date().toISOString(),
+      }
+      workspace.completed.set(entry.name, next)
+      workspace.checkpoint.stages[entry.name] = next
+      workspace.executed.push(entry.name)
+      workspace.runDurations.set(entry.name, durationMs)
+      await workspace.save()
+      log(`done    ${entry.name} in ${(durationMs / 1000).toFixed(1)}s`)
+    } catch (error) {
+      workspace.runDurations.set(entry.name, Date.now() - started)
+      throw error
     }
-    workspace.completed.set(entry.name, next)
-    workspace.checkpoint.stages[entry.name] = next
-    workspace.executed.push(entry.name)
-    await workspace.save()
-    log(`done    ${entry.name} in ${((Date.now() - started) / 1000).toFixed(1)}s`)
   }
 
   let wake = []
@@ -775,6 +784,7 @@ export async function runStages(workspace, { jobs = 1, force = [], log = console
       state.set(entry.name, 'completed')
     } catch (error) {
       state.set(entry.name, 'failed')
+      workspace.failed.push(entry.name)
       failures.push({ name: entry.name, error })
     } finally {
       notify()
