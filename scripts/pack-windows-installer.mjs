@@ -854,7 +854,8 @@ export function installerInclude(desktop) {
     '    System::Call \'kernel32::SetEnvironmentVariableW(w "PSModulePath", p 0)i\'',
     '    System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", w "$INSTDIR")i.r0\'',
     '    ${if} $0 != 0',
-    '      nsExec::Exec /TIMEOUT=10000 `"$PowerShellPath" -NoProfile -NonInteractive -Command "try { '
+    // nsExec times out on silence. A cold Windows PowerShell/CIM startup can exceed ten seconds.
+    '      nsExec::Exec /TIMEOUT=60000 `"$PowerShellPath" -NoProfile -NonInteractive -Command "try { '
       + '$$root = [IO.Path]::GetFullPath($$env:EDUWORK_MIGRATION_INSTALL_DIR).TrimEnd([char]92); '
       + String.raw`$$ext = if ($$root.StartsWith('\\?\')) { $$root } elseif ($$root.StartsWith('\\')) { '\\?\UNC\' + $$root.Substring(2) } else { '\\?\' + $$root }; `
       + '$$comparison = [StringComparison]::OrdinalIgnoreCase; $$names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase); '
@@ -868,14 +869,21 @@ export function installerInclude(desktop) {
       + 'if ($$file.Attributes -band [IO.FileAttributes]::ReparsePoint) { exit 2 }; '
       + 'if ($$file.Name.EndsWith(\'.exe\', $$comparison)) { [void]$$names.Add($$file.Name) } } } }; '
       + String.raw`function PlainPath($$path) { if ($$path.StartsWith('\\?\UNC\', $$comparison)) { return '\\' + $$path.Substring(8) }; if ($$path.StartsWith('\\?\')) { return $$path.Substring(4) }; $$path }; `
-      + '$$root = (PlainPath $$root) + [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)) { '
+      + '$$root = (PlainPath $$root) + [char]92; $$result = 1; foreach ($$process in (Get-CimInstance -ClassName Win32_Process -Property Name,ExecutablePath -ErrorAction Stop)) { '
       + 'if ($$process.ExecutablePath) { if ((PlainPath $$process.ExecutablePath).StartsWith($$root, $$comparison)) { exit 0 } } '
       + 'elseif ($$names.Contains($$process.Name)) { $$result = 2 } }; exit $$result } catch { exit 2 }"`',
     '      Pop $R0',
     '      System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_MIGRATION_INSTALL_DIR", p 0)i\'',
     '    ${endif}',
     '    ${if} $R0 != 1',
-    '      MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 EduWork 已退出。请关闭后重新打开便携版重试，或手动运行安装器。 Could not confirm EduWork has exited. Close it and retry from the portable app, or run the installer manually." /SD IDOK',
+    '      DetailPrint "EduWork install-directory process check: $R0"',
+    '      ${if} $R0 == "timeout"',
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "检查安装目录是否正在使用时超时，安装已停止。 The check for programs using the installation folder timed out. Installation stopped." /SD IDOK',
+    '      ${elseIf} $R0 == "0"',
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "有程序正在使用安装目录，安装已停止。 A program is using the installation folder. Installation stopped." /SD IDOK',
+    '      ${else}',
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认安装目录是否正在使用，安装已停止。 Could not verify whether the installation folder is in use. Installation stopped." /SD IDOK',
+    '      ${endif}',
     '      !ifndef BUILD_UNINSTALLER',
     '        Call dshCleanupDirectories',
     '      !endif',
