@@ -6,7 +6,7 @@ import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import {
-  copyFileTo, copyTree, download, ensureDir, fullPath, isFile, isMainModule,
+  cacheDirectory, copyFileTo, copyTree, download, ensureDir, fullPath, isFile, isMainModule,
   pathExists, readJSON, run, sha256File, statEntry, writeText,
 } from './lib/build-util.mjs'
 
@@ -18,7 +18,7 @@ async function resolveTools(toolPath, cacheRoot, runtimePath = '') {
     toolPath = fullPath(toolPath)
     if (!await isFile(toolPath)) throw new Error(`AppImage tool is missing: ${toolPath}`)
   } else {
-    const target = join(cacheRoot || join('/tmp', 'eduwork-native-cache'), 'tools', basename(lock.url))
+    const target = join(cacheRoot || cacheDirectory(), 'tools', basename(lock.url))
     if (!await isFile(target) || await sha256File(target) !== lock.sha256) await download(lock.url, target, { sha256: lock.sha256 })
     await chmod(target, 0o755)
     toolPath = target
@@ -28,7 +28,7 @@ async function resolveTools(toolPath, cacheRoot, runtimePath = '') {
     if (!await isFile(runtimePath)) throw new Error(`AppImage runtime is missing: ${runtimePath}`)
     return { tool: toolPath, runtime: runtimePath }
   }
-  const runtimeTarget = join(cacheRoot || join('/tmp', 'eduwork-native-cache'), 'tools', basename(lock.runtime.url))
+  const runtimeTarget = join(cacheRoot || cacheDirectory(), 'tools', basename(lock.runtime.url))
   if (!await isFile(runtimeTarget) || await sha256File(runtimeTarget) !== lock.runtime.sha256) {
     await download(lock.runtime.url, runtimeTarget, { sha256: lock.runtime.sha256 })
   }

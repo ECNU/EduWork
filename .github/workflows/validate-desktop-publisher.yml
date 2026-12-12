@@ -2,6 +2,10 @@ name: Verify desktop publication
 on:
   pull_request:
     paths:
+      - 'scripts/ci-cache-keys.mjs'
+      - 'scripts/lib/desktop-build-evidence.mjs'
+      - 'tests/ci-cache-keys.test.mjs'
+      - 'tests/ci-workflow-contracts.test.mjs'
       - '.github/workflows/*desktop*.yml'
       - '.github/workflows/validate-pinned-dsh-source.yml'
       - 'scripts/publish-desktop-candidate.mjs'
@@ -90,18 +94,20 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/validate-pinned-dsh-source.yml
   build-contracts:
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - name: Verify indexed ZIP reads and report native tar compatibility
         run: node --test scripts/test/zip-entry.test.mjs
       - name: Verify source checkpoints, installation and build contracts
@@ -122,14 +128,16 @@ jobs:
           "$RUNNER_TEMP/dmg-layout-check/bin/python3" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r scripts/macos-dmg/requirements.txt
           "$RUNNER_TEMP/dmg-layout-check/bin/python3" -B -m unittest discover -s scripts/macos-dmg -p 'test_*.py'
   publication:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - name: Install the locked electron-builder YAML parser
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/electron-builder
       - name: Verify locked installer metadata contracts
         run: node --test scripts/test/windows-installer.test.mjs
-      - run: node --test tests/macos-architecture.test.mjs tests/windows-package-preflight.test.mjs tests/desktop-build-plan.test.mjs tests/desktop-candidate-publication.test.mjs tests/eduwork-windows-release.test.mjs tests/generic-first-launch.test.mjs scripts/test/macos-update-feed.test.mjs scripts/test/macos-update-delta.test.mjs scripts/test/windows-update-delta.test.mjs scripts/test/update-delta-bases.test.mjs
+      - run: node --test tests/ci-cache-keys.test.mjs tests/ci-workflow-contracts.test.mjs tests/macos-architecture.test.mjs tests/windows-package-preflight.test.mjs tests/desktop-build-plan.test.mjs tests/desktop-candidate-publication.test.mjs tests/eduwork-windows-release.test.mjs tests/generic-first-launch.test.mjs scripts/test/macos-update-feed.test.mjs scripts/test/macos-update-delta.test.mjs scripts/test/windows-update-delta.test.mjs scripts/test/update-delta-bases.test.mjs
