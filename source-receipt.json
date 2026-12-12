@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T07:24:24.114Z",
-  "fileSetSHA256": "416ec3eba257bc2f85cecdc65088927ecc45619db3d6ecb7cbd2e51380e0f0fd",
+  "createdAt": "2026-12-12T07:36:04.968Z",
+  "fileSetSHA256": "5b03a906efb02988c9abcb1dffa9b7833a7cfa625796e3f0643ac9a8e48916a3",
   "files": [
     {
       "path": ".gitattributes",
@@ -61,7 +61,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "ddd39cf3895f19fa81aaae158648d30707bb6a257bfab861bd059c6e5aaffbdb"
+      "sha256": "f4d48404d1e91e9aabed39e0c991aa7f5493fba864eb495231778e297b641ed1"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -429,11 +429,11 @@
     },
     {
       "path": "docs/PACKAGES_EN.md",
-      "sha256": "4972e7d3d3a3000f9e83ccd1d79a9fcf1d3b92fdce931a517e41c05d441baed1"
+      "sha256": "c428ff64fcbc21a4d7dff38c87608a83af1db5f6dafbd4f8ee98e1b46302100f"
     },
     {
       "path": "docs/PACKAGES.md",
-      "sha256": "e61e992e6c07458f52b6100d1e71b795aa80199b2fa31ffe1a20c9cfc96e722f"
+      "sha256": "93c7756b9051d55d6dca97d1da83e408c98b0b1edf731e164506932c466a860b"
     },
     {
       "path": "docs/PLUGIN_NOTIFICATIONS.md",
@@ -1821,7 +1821,7 @@
     },
     {
       "path": "dsh-host/native-profile.mjs",
-      "sha256": "01ca9c154ee3d7af41761203e0fb7a38962ffb44a3a301a07718399acc254607"
+      "sha256": "957d9627380c2b2933858f8222c15b36e96d43ead2cf1257587cbe08c030bb91"
     },
     {
       "path": "dsh-host/native-resources.mjs",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "83c30563e78d1f017ec8c482896786dd25c763b4d58ee7d09d0d51f274acf247"
+      "sha256": "d0c482524ae5ae9f0dffafcafcd877e5cf39b2344340af00aebc79e10177ec1f"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -1942,6 +1942,10 @@
     {
       "path": "dsh-host/test/native-settings.test.mjs",
       "sha256": "755b453bcc617889bcc1357cbb416642a1e389868fec97d94c223c26a31ccd87"
+    },
+    {
+      "path": "dsh-host/test/native-shadow.test.mjs",
+      "sha256": "2b3e6b16154b09fab8b66a6f349d444fd59ac576087fd2b0eec295985250f69d"
     },
     {
       "path": "dsh-host/test/optional-extensions.test.mjs",

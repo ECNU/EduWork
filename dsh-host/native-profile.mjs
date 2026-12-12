@@ -1,8 +1,9 @@
-import { mkdir, readFile, writeFile, rename, lstat, unlink, readdir } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { mkdir, readFile, writeFile, rename, lstat, unlink, readdir, rm } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { randomUUID, createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { nativeSettingsEntryIds } from './settings-migration.mjs'
+import { compareVersions } from './content-update-protocol.mjs'
 import { isDeepStrictEqual } from 'node:util'
 
 const missing = error => { if (error.code !== 'ENOENT') throw error }
@@ -189,10 +190,100 @@ export function nativeEntryIds(patches) {
   }))]
 }
 
+async function packageManifest(directory) {
+  const text = await readFile(join(directory, 'package.json'), 'utf8').catch(missing)
+  return text === undefined ? undefined : JSON.parse(text)
+}
+
+// An early release tried ahead of the product stays, as does a version that cannot be compared.
+function newerThan(installed, shipped) {
+  try { return compareVersions(installed, shipped) > 0 } catch { return true }
+}
+
+const IMPORTER_FIELDS = ['dependencies', 'optionalDependencies', 'devDependencies']
+
+// The profile's pnpm lockfile, which records where each install came from.
+async function readLock(profile, yaml) {
+  const path = join(profile, 'pnpm-lock.yaml')
+  await refuseLink(path)
+  const text = await readFile(path, 'utf8').catch(missing)
+  if (text === undefined) return { path }
+  const document = yaml.parseDocument(text)
+  if (document.errors.length) throw document.errors[0]
+  return { path, document }
+}
+
+// A registry install is a version or range; a path, Git, tarball or alias
+// names its source with a colon, a slash or the other package's name. The
+// lockfile may follow a version with its peers in parentheses.
+const withoutPeers = reference => String(reference).replace(/\(.*\)$/, '')
+
+// A bundle installed from plugin management before the product shipped it
+// shadows the shipped copy: DSH loads a package found in the profile first,
+// even once it is no longer declared there. Such installs from the registry
+// retire unless newer; any other source is the user's own choice and stays.
+// What pnpm resolved, in the lockfile, tells the source even when the
+// declaration does not, as when `dsh plugin link` overrides it.
+async function shadowingInstalls(profile, installation, bundles, dependencies, lock) {
+  const names = []
+  for (const name of bundles) {
+    if (!Object.hasOwn(dependencies, name)) continue
+    const resolved = IMPORTER_FIELDS.map(field => lock?.getIn(['importers', '.', field, name, 'version'])).find(value => value !== undefined)
+    const reference = withoutPeers(resolved ?? dependencies[name])
+    if (/[:/@]/.test(reference)) continue
+    const shipped = await packageManifest(join(installation, 'node_modules', name))
+    if (shipped === undefined) continue
+    const installed = await packageManifest(join(profile, 'node_modules', name))
+    // A missing link can also belong to a newer version. Only an exact
+    // lockfile version or pin can stand in for a missing package manifest.
+    const version = installed === undefined ? reference : installed.version
+    if (!newerThan(version, shipped.version)) names.push(name)
+  }
+  return names
+}
+
+// Take the packages out of the profile wherever DSH and pnpm look for them:
+// the link, the lockfile entry and, left to the caller, the declaration, so
+// neither DSH nor a later frozen pnpm install meets them again. Commands stay:
+// nothing runs the profile's, and pnpm links each anew for the package it
+// installs next. Startup goes on whatever fails here: a link that stays keeps
+// loading with its entries, and when the lockfile cannot be written, the
+// packages whose links went load from the product while their entries stay
+// for the next start, so lockfile and manifest still agree.
+// @returns the names removed, for the caller to take out of the manifest.
+async function removeProfileInstalls(profile, names, lock) {
+  const removed = []
+  for (const name of names) {
+    const directory = join(profile, 'node_modules', name)
+    try {
+      await refuseLink(dirname(directory))
+      // Plugin management installs with pnpm, which links each package into
+      // its store: only the link goes, and pnpm prunes the rest. A directory
+      // in its place was put there otherwise, and is refused rather than
+      // deleted file by file.
+      await rm(directory, { force: true })
+      removed.push(name)
+    } catch (error) { console.warn(`Profile install kept: ${name}:`, error.message) }
+  }
+  if (lock.document !== undefined && removed.length) {
+    for (const name of removed) {
+      for (const field of IMPORTER_FIELDS) {
+        const path = ['importers', '.', field, name]
+        if (lock.document.hasIn(path)) lock.document.deleteIn(path)
+      }
+    }
+    try { await writeChanged(lock.path, lock.document.toString({ lineWidth: 0, flowCollectionPadding: false })) } catch (error) {
+      console.warn(`Profile installs kept in ${lock.path}: ${removed.join(', ')}:`, error.message)
+      return []
+    }
+  }
+  return removed
+}
+
 // Generated deployment defaults are an ordinary bundle BELOW the native user
 // patch. Never regenerate the latter: Settings writes it through configEditor.
 // This profile lives beside the 0.1.5 profile for rollback, in the same DSH home.
-export async function writeNativeProfile({ profile, home, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false }) {
+export async function writeNativeProfile({ profile, home, installation, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false }) {
   if (!Array.isArray(optionalBundles) || optionalBundles.some(value => typeof value !== 'string' || !bundles.includes(value))) throw new Error('Optional bundles must belong to the product bundle list')
   if (!Array.isArray(disabledByDefaultBundles) || disabledByDefaultBundles.some(value => !optionalBundles.includes(value))) throw new Error('Default-disabled bundles must be optional product bundles')
   const name = '@eduwork/generated-profile'
@@ -263,15 +354,20 @@ export async function writeNativeProfile({ profile, home, bundles, optionalBundl
     }
     savedManifest.eduwork = { ...savedManifest.eduwork, optionalBundles: [...new Set([...provisioned, ...optionalBundles])] }
   }
+  // After the defaults above: a retired install keeps the activation it had.
+  // Startup goes on without retiring anything when the lockfile is unreadable.
+  let lock, retired = []
+  try {
+    lock = await readLock(profile, yaml)
+    if (installation) retired = await shadowingInstalls(profile, installation, bundles, savedManifest.dependencies ?? {}, lock.document)
+  } catch (error) { console.warn('Profile installs not compared with product bundles:', error.message) }
   if (bundles.includes('@eduwork/dsh-literature')) {
     for (let i = 0; i < savedBundles.length; i++) {
       if (savedBundles[i] === '@shlv/dsh-literature') savedBundles[i] = '@eduwork/dsh-literature'
     }
     // The maintained bundle is supplied by the product Runtime, not installed
     // from the profile's old third-party dependency on the next restart.
-    if (savedManifest.dependencies?.['@shlv/dsh-literature']) {
-      delete savedManifest.dependencies['@shlv/dsh-literature']
-    }
+    if (Object.hasOwn(savedManifest.dependencies ?? {}, '@shlv/dsh-literature')) retired.push('@shlv/dsh-literature')
   }
   const scheduleBundle = '@deepseek-ai/dsh-experimental-schedule-bundle'
   if (builtinSchedule) {
@@ -280,7 +376,7 @@ export async function writeNativeProfile({ profile, home, bundles, optionalBundl
     for (let index = savedBundles.length - 1; index >= 0; index--) {
       if (savedBundles[index] === scheduleBundle) savedBundles.splice(index, 1)
     }
-    if (savedManifest.dependencies) delete savedManifest.dependencies[scheduleBundle]
+    if (Object.hasOwn(savedManifest.dependencies ?? {}, scheduleBundle)) retired.push(scheduleBundle)
   }
   if (migrateSchedule && !builtinSchedule && !savedManifest.eduwork?.scheduleBundleMigrated) {
     // Previous web-app rows were disabled by default. Only explicit activation
@@ -300,6 +396,7 @@ export async function writeNativeProfile({ profile, home, bundles, optionalBundl
     }
     savedManifest.eduwork = { ...savedManifest.eduwork, scheduleBundleMigrated: true }
   }
+  if (lock) for (const removed of await removeProfileInstalls(profile, retired, lock)) delete savedManifest.dependencies[removed]
   // Native plugin management writes dependencies and bundle activation here.
   // Keep them on restart; only the generated product bundle is kept last.
   await writeChanged(manifestPath, json({ name: 'eduwork-desktop-profile', private: true, type: 'module', ...savedManifest,
