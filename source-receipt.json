@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T07:36:04.968Z",
-  "fileSetSHA256": "5b03a906efb02988c9abcb1dffa9b7833a7cfa625796e3f0643ac9a8e48916a3",
+  "createdAt": "2026-12-12T16:11:11.155Z",
+  "fileSetSHA256": "bdd829471e8fc0649333f6dd70190409b8c8bd9aee26a22b19fb50bd6b0e75bb",
   "files": [
     {
       "path": ".gitattributes",
@@ -2513,11 +2513,11 @@
     },
     {
       "path": "dsh-plugins/calendar/package-lock.json",
-      "sha256": "0976a8f8c82dbeda6d98e28c1ecbab485a99906172c501e3099c2656d9888769"
+      "sha256": "ea0c9068c5953a371051ee60a9384d76a287a320a2d2498058e80117b675e91f"
     },
     {
       "path": "dsh-plugins/calendar/package.json",
-      "sha256": "d6af9a8ec8aaf0cdd4596706e3301169ac65cec3aa00e343facad0c615fead30"
+      "sha256": "b9301870a8bd9e816a39e2f377bde1d729473a0b5a73d780ac40d3bc33602084"
     },
     {
       "path": "dsh-plugins/calendar/README_EN.md",
@@ -3917,11 +3917,11 @@
     },
     {
       "path": "packages/dsh-annotation/package-lock.json",
-      "sha256": "a13ad8203b24577da53b4b8a601f5ec6c148b5af3e8102e93e6296ed2c6e13ee"
+      "sha256": "b7673441d3bbf4255a97cf1bd04ec527f54ddeee2b458a17e2aab6af010e0cab"
     },
     {
       "path": "packages/dsh-annotation/package.json",
-      "sha256": "6fccb7a22caa2cb2f66209964d4119d53dbdf3037701b626d6aec9910a7ad85d"
+      "sha256": "8d2023740852d4ff940bb0920db0f2e930e6ca1a8f336b44e46f6392f7bf998a"
     },
     {
       "path": "packages/dsh-annotation/README_EN.md",
@@ -6677,11 +6677,11 @@
     },
     {
       "path": "packages/dsh-memory/package-lock.json",
-      "sha256": "1cbd1fcc8d8a414e362fc99601e49c84058d0ab348f4bc80dd4efb824ccbfaf1"
+      "sha256": "11ac1d900a5f8489221d55d89a3d1ca2f39a2c36770e9b71ceaf0ac451f85a06"
     },
     {
       "path": "packages/dsh-memory/package.json",
-      "sha256": "b9dd49d7475a7298edd7e5eea0d7a4dca02e9dc13ef5676d8c59cec300704da8"
+      "sha256": "3c6f5c5d2e2e96d7f18bc44deca5eeddeb19262e1f83c71790c51bb709e5eb21"
     },
     {
       "path": "packages/dsh-memory/README_EN.md",
@@ -7581,11 +7581,11 @@
     },
     {
       "path": "packages/dsh-remote-access/package-lock.json",
-      "sha256": "065d8ea68365d4ab9ff7666fc8cf54c69bd0e9c5c5860202e1973911bd0a6b97"
+      "sha256": "7e73b7005729f6bfd2cd8bf0f79e9ddfc2356ce0a12148f57744f4d6d2759248"
     },
     {
       "path": "packages/dsh-remote-access/package.json",
-      "sha256": "0c48165916abf5d707e70b77936ea69f06fd11a6566b6e3d1499228a677e05d7"
+      "sha256": "966d84139719628c1fb52f2b88edb206d2834cc078aedaf2087c0c8fbe803397"
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
