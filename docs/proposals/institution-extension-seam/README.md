@@ -10,7 +10,7 @@
 
 ## 现状盘点与当前耦合点
 
-对照当前仓库实现，公共核心已经具备三条主要扩展接缝，但各接缝存在少量历史兼容字段或单槽位限制：
+对照当前仓库实现，公共核心已经具备四条主要扩展接缝，但各接缝存在少量历史兼容字段或单槽位限制：
 
 | 扩展面 | 现状（已实现的公版接口） | 当前耦合点与限制 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@
 ### 1. 日历与校历/课表注入契约
 
 - 身份隔离：机构插件通过 `calendar.registerSource({ provider, account, feed, label, replaceInstances?, allowAgentUpdates?, active? })` 或 `academicCalendar.openSubscription({ kind, identity, label, active? })` 获取受来源绑定的只读句柄；系统将 `(provider, account, feed)` 映射为不透明 `sync:<hash>` 命名空间，与个人 `manual` 日程、其他来源及不同账号完全隔离。
-- 写入边界：普通 `applySource`、`importIcs`、`importSnapshot` 与 `deleteCalendar` 均拒绝越权修改 `sync:` 托管来源；Agent 批量工具默认被拒绝（`source_agent_write_denied`），除非 Host 在注册时显式设置 `allowAgentUpdates: true`；公版不承载抓数、轮询或登录逻辑（注册参数出现 `fetch`/`pollIntervalMs`/`timeoutMs` 直接报错）。
+- 写入边界：普通 `applySource`、`importIcs`、`importSnapshot` 与 `deleteCalendar` 均拒绝越权修改 `sync:` 托管来源；Agent 批量工具默认被拒绝（`source_agent_write_denied`），除非 Host 在注册时显式设置 `allowAgentUpdates: true`；日历核心（`calendar.registerSource`）不承载抓数、轮询或登录逻辑（注册参数出现 `fetch`/`pollIntervalMs`/`timeoutMs` 直接报错）。
 - 注解隔离：`calendar.registerAnnotations({ id, label, selectionGroup, annotationsFor })` 作为纯展示层修饰，单次读取带 3 秒超时与严格 Zod 校验；异常或超时提供方仅在当次读取丢弃，不影响核心日程与其他提供方。
 - 卸载与停用语义：调用 `setActive(false)` 或 `dispose()` 立即隐藏对应来源与课程查询结果并使在途批次返回 `superseded`，但保留用户写在 `calendar_personal` 域的笔记与设置，且个人 `manual` 日程继续正常读写。
 

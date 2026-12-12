@@ -218,9 +218,22 @@ test('OIDC account lifecycle, host-only read authorization, and client account s
   await extension.pending()
   assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false)
 
-  // Account switch isolates student-b under its own namespace.
+  // Account switch with authorizationChanged hides student-a immediately while accountIdentity() is pending, then loads student-b.
+  currentAccountID = 'student-a'
+  ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'connected' })
+  await extension.pending()
+  assert.ok(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'))
+
+  holdIdentity = true
   currentAccountID = 'student-b'
   ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'connected', authorizationChanged: true })
+  assert.equal(
+    calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'),
+    false,
+    'previous account timetable must hide immediately when authorizationChanged is true',
+  )
+  holdIdentity = false
+  resolveDelayedIdentity?.()
   await extension.pending()
   assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false)
   assert.ok(calendar.visibleEvents().some(row => row.uid === 'ex-phys-w7'))
@@ -342,6 +355,152 @@ test('example institution plugin binds academicCalendar reactively via ctx.injec
   ctx.disposeEffects()
 })
 
+test('example institution plugin guards sign-out before late inject, mount rejections without unhandledRejection, and reactive oidcAccounts lifecycle', async () => {
+  const unhandled = []
+  const onUnhandled = reason => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    // 1. Sign-out before fallback mount settles must not be resurrected by late academicCalendar or calendar inject.
+    {
+      const { ctx, calendar } = createStandaloneCalendarCore()
+      const injectCallbacks = []
+      let releaseFallbackApply
+      const originalRegisterSource = calendar.registerSource
+      calendar.registerSource = config => {
+        const handle = originalRegisterSource(config)
+        if (config.feed !== 'academic-calendar') return handle
+        return {
+          ...handle,
+          apply: async batch => {
+            await new Promise(resolve => { releaseFallbackApply = resolve })
+            return handle.apply(batch)
+          },
+        }
+      }
+      ctx.inject = (deps, callback) => {
+        injectCallbacks.push({ deps, callback })
+        if (deps.includes('calendar')) callback({ calendar, effect: ctx.effect })
+      }
+      const extension = applyExampleInstitutionPlugin(ctx, { initialAccount: 'student-a' })
+      // Emit signed_out while fallback mount is still pending (timetableHandles.size === 0).
+      ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'signed_out' })
+      releaseFallbackApply?.()
+      await extension.pending()
+      assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false)
+
+      const academicInject = injectCallbacks.find(entry => entry.deps.includes('academicCalendar'))
+      const openedTimetables = []
+      academicInject.callback({
+        academicCalendar: {
+          async registerDataset() { return { dispose() {} } },
+          openSubscription(opts) {
+            openedTimetables.push(opts)
+            return { source: 'sync:fake', setActive() {}, beginUpdate: () => ({ async apply() { return { state: 'ready' } }, fail() {} }), dispose() {} }
+          },
+        },
+        effect() {},
+      })
+      await extension.pending()
+      assert.deepEqual(openedTimetables, [], 'late academicCalendar inject must not resurrect signed-out initialAccount')
+      ctx.disposeEffects()
+    }
+
+    // 2. Rejected registerDataset / fallback apply emits zero unhandledRejections and leaks no handles;
+    //    mounting + unmounting academicCalendar during pending fallback apply mounts no dangling annotations.
+    {
+      const { ctx, calendar } = createStandaloneCalendarCore()
+      const injectCallbacks = []
+      let failApply = true
+      let releaseFallbackApply
+      const originalRegisterSource = calendar.registerSource
+      calendar.registerSource = config => {
+        const handle = originalRegisterSource(config)
+        if (config.feed !== 'academic-calendar') return handle
+        return {
+          ...handle,
+          apply: async batch => {
+            if (failApply) throw new Error('synthetic fallback failure')
+            await new Promise(resolve => { releaseFallbackApply = resolve })
+            return handle.apply(batch)
+          },
+        }
+      }
+      ctx.inject = (deps, callback) => {
+        injectCallbacks.push({ deps, callback })
+        if (deps.includes('calendar')) callback({ calendar, effect: ctx.effect })
+      }
+      const extension = applyExampleInstitutionPlugin(ctx)
+      await extension.pending()
+      assert.deepEqual(calendar.sourceStatuses(), [], 'failed fallback apply must dispose leaked source handle')
+      assert.deepEqual(calendar.annotationIds(), [])
+
+      // Late academicCalendar with rejecting registerDataset must not emit unhandledRejection.
+      const academicInject = injectCallbacks.find(entry => entry.deps.includes('academicCalendar'))
+      const academicDisposers = []
+      academicInject.callback({
+        academicCalendar: {
+          async registerDataset() { throw new Error('synthetic registerDataset rejection') },
+          openSubscription() { throw new Error('unused') },
+        },
+        effect(setup) { academicDisposers.push(setup()) },
+      })
+      await extension.pending()
+      while (academicDisposers.length) academicDisposers.pop()?.()
+
+      // Fallback apply racing academicCalendar mount+unmount must not attach dangling annotations.
+      failApply = false
+      const calInject = injectCallbacks.find(entry => entry.deps.includes('calendar'))
+      calInject.callback({ calendar, effect: ctx.effect })
+      academicInject.callback({
+        academicCalendar: {
+          async registerDataset() { return { dispose() {} } },
+          openSubscription() { throw new Error('unused') },
+        },
+        effect(setup) { academicDisposers.push(setup()) },
+      })
+      while (academicDisposers.length) academicDisposers.pop()?.()
+      releaseFallbackApply?.()
+      await extension.pending()
+      assert.deepEqual(calendar.annotationIds(), [], 'stale fallback apply must not mount annotations on disposed source')
+      assert.deepEqual(calendar.sourceStatuses(), [])
+      ctx.disposeEffects()
+    }
+
+    // 3. Reactive ctx.inject(['oidcAccounts']) syncs already-signed-in user without initialAccount and deactivates on unload.
+    {
+      const { ctx, calendar } = createStandaloneCalendarCore()
+      const oidcDisposers = []
+      const oidcService = {
+        async accountIdentity(id) {
+          assert.equal(id, EXAMPLE_PROFILE_ID)
+          return { profileID: id, accountID: 'student-a' }
+        },
+      }
+      ctx.inject = (deps, callback) => {
+        if (deps.includes('calendar')) callback({ calendar, effect: ctx.effect })
+        if (deps.includes('oidcAccounts')) {
+          callback({
+            oidcAccounts: oidcService,
+            effect(setup) { oidcDisposers.push(setup()) },
+          })
+        }
+      }
+      const extension = applyExampleInstitutionPlugin(ctx)
+      await extension.pending()
+      assert.ok(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), 'startup oidcAccounts inject must sync existing signed-in user')
+
+      while (oidcDisposers.length) oidcDisposers.pop()?.()
+      assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false, 'unloading oidcAccounts must deactivate timetables')
+      ctx.disposeEffects()
+    }
+
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(unhandled, [], `Unexpected unhandledRejection(s): ${unhandled.map(String).join('; ')}`)
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+})
+
 test('dsh-remote-access organization relay boundary remains distribution-driven and isolated from public core', async () => {
   const [pluginSource, genericDist, desktopConfig] = await Promise.all([
     readFile(join(repoRoot, 'packages/dsh-remote-access/src/plugin.ts'), 'utf8'),
@@ -413,9 +572,11 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
 
       // Mount external example institution plugin via standard Cordis lifecycle.
       let accountID = 'student-a'
-      ctx.provide('oidcAccounts')
-      ctx.set('oidcAccounts', {
-        accountIdentity: async id => ({ profileID: id, accountID }),
+      const oidcFiber = await ctx.plugin(oidcHost => {
+        oidcHost.provide('oidcAccounts')
+        oidcHost.set('oidcAccounts', {
+          accountIdentity: async id => ({ profileID: id, accountID }),
+        })
       })
       let pluginResult
       const fiber = await ctx.plugin(inner => {
@@ -457,12 +618,15 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
       assert.equal(ctx.calendar.snapshot().events[0].uid, 'personal-1')
       assert.equal(ctx.calendar.notes({ source: classOcc.source, uid: classOcc.uid })[0].note.text, '第一章习题')
 
-      // Reloading the plugin cleanly succeeds without duplicate registration errors.
+      // Reloading the plugin without initialAccount discovers the already-signed-in account via ctx.inject(['oidcAccounts'])
+      // and deactivates cleanly when oidcAccounts unloads.
       const reloaded = await ctx.plugin(inner => {
-        pluginResult = applyExampleInstitutionPlugin(inner, { initialAccount: 'student-b' })
+        pluginResult = applyExampleInstitutionPlugin(inner)
       })
       await pluginResult.pending()
       assert.equal(ctx.academicCalendar.courses({ institution: 'example-university', account: 'student-b' }).length, 1)
+      await oidcFiber.dispose()
+      assert.equal(ctx.academicCalendar.courses({ institution: 'example-university' }).length, 0)
       await reloaded.dispose()
 
       // Late activation on real Cordis: load example plugin while only CalendarService is active, then mount AcademicCalendar.

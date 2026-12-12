@@ -24,7 +24,9 @@ export function openSubscription(education, { kind, identity, label, active = tr
     education.subscriptionCourses.delete(id)
     annotation?.dispose()
     annotation = undefined
-    if (kind === 'calendar') source.setVisible(false)
+    if (kind === 'calendar' && !closed && !education.closed) {
+      try { source.setVisible(false) } catch { /* Calendar sources may already be closed during teardown. */ }
+    }
   }
   const show = () => {
     if (!data || closed || !enabled || education.closed) return
@@ -41,8 +43,9 @@ export function openSubscription(education, { kind, identity, label, active = tr
   }
   if (kind === 'calendar') source.setVisible(false)
   const ready = education.ready.then(() => {
+    if (closed || education.closed) return
     const cached = education.storage.table('feeds').get(source.source)
-    if (cached?.kind === kind && !closed) {
+    if (cached?.kind === kind && !closed && !education.closed) {
       try {
         data = parseFeed(kind, cached.data)
         show()
