@@ -75,11 +75,16 @@ export function resolveSessionFilePath(workspaceRoot, filePath) {
   const target = String(filePath ?? '').trim()
   if (!root) throw new Error('当前会话没有可用的工作区')
   if (!target || /\0/u.test(target) || /\0/u.test(root)) throw new Error('文件地址不可用')
+  if (/^[A-Za-z]:(?![\\/])/u.test(target)) throw new Error('目标路径必须位于当前工作区内')
   const normalize = value => normalizedPath(value).replace(/\/+$/u, '')
   const rootNorm = normalize(root)
   const targetNorm = normalize(target)
+  if (/^(?:\\\\|\/\/)/u.test(target) && !rootNorm.startsWith('//')) {
+    throw new Error('目标路径必须位于当前工作区内')
+  }
   const isAbs = value => /^[A-Za-z]:\//u.test(value) || value.startsWith('/')
   const windowsRoot = /^[A-Za-z]:[\\/]/u.test(root) || (root.includes('\\') && !root.includes('/'))
+  if (!windowsRoot && target.startsWith('\\')) throw new Error('目标路径必须位于当前工作区内')
   const joinParts = (base, parts) => {
     const sep = windowsRoot ? '\\' : '/'
     const cleanBase = root.replace(/[\\/]+$/u, '')

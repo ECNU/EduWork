@@ -3,7 +3,7 @@ import previewRemote from '@chatecnu-work/dsh-artifact-preview-native/remote'
 import { artifactInteractiveCss, installDeliverables, openArtifactPreview } from './deliverables.js'
 import { artifactCardProfile, artifactPathFromBlock } from './deliverable-utils.js'
 import { WorkspaceFileInput } from './input-files.js'
-import { createSessionOpenFile, formatPreviewError, installSidebarPreview } from './sidebar-preview.js'
+import { formatPreviewError, installSidebarPreview, observeSessionOpenFile } from './sidebar-preview.js'
 
 export const inject = ['slots', 'remote', 'uiConversation', 'layout']
 const h = React.createElement
@@ -31,7 +31,10 @@ export function installArtifactInteractiveStyle(ctx, doc = typeof document !== '
     }
     const next = Number(style.dataset.chatecnuArtifactUxCount || 0) + 1
     style.dataset.chatecnuArtifactUxCount = String(next)
+    let disposed = false
     return () => {
+      if (disposed) return
+      disposed = true
       const remaining = Number(style.dataset.chatecnuArtifactUxCount || 1) - 1
       if (remaining <= 0) {
         style.remove()
@@ -148,7 +151,7 @@ export async function apply(ctx) {
       return unwrap(surfaceCtx.remote.artifactPreview.read(sessionId, relativePath))
     }
     const revealFile = (sessionId, relativePath) => unwrap(surfaceCtx.remote.artifactPreview.reveal(sessionId, relativePath))
-    const openSidebar = installSidebarPreview(surfaceCtx, { previewFile, revealFile, openFile: createSessionOpenFile(surfaceCtx) })
+    const openSidebar = installSidebarPreview(surfaceCtx, { previewFile, revealFile, openFileStore: observeSessionOpenFile(surfaceCtx) })
     const openDetails = openSidebar || (() => surfaceCtx.layout.openDetails())
     const importFiles = (sessionId, files) => unwrap(surfaceCtx.remote.artifactPreview.importFiles(sessionId, files))
     const importNativeFiles = (sessionId, grantID) => unwrap(surfaceCtx.remote.artifactPreview.importNativeFiles(sessionId, grantID))

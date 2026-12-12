@@ -18,6 +18,7 @@ const {
   openStudioFilePreview,
   openStudioNativeFile,
   resolveStudioPath,
+  unwrapStudioResult,
 } = await import(
   'data:text/javascript;base64,' + Buffer.from(bundled.outputFiles[0].text).toString('base64'),
 )
@@ -58,6 +59,28 @@ test('resolveStudioPath keeps relative paths inside workspace, preserves valid a
   assert.throws(() => resolveStudioPath('/workspace/demo', '/exports/artifact_1/..'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
   assert.throws(() => resolveStudioPath('C:\\work', 'C:\\saved exports\\..\\secret.pptx'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
   assert.throws(() => resolveStudioPath('C:\\work', 'C:/saved/../secret.mp4'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
+  assert.throws(() => resolveStudioPath('C:\\work', 'C:..\\secret.docx'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
+  assert.throws(() => resolveStudioPath('C:\\work', 'D:secret.docx'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
+  assert.throws(() => resolveStudioPath('/workspace/demo', '\\\\evil\\share\\payload.docx'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
+  assert.throws(() => resolveStudioPath('C:\\work', '\\etc\\passwd'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
+  assert.throws(() => resolveStudioPath('/workspace/demo', '//evil/share/payload.docx'), err => err.code === STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL)
+})
+
+test('unwrapStudioResult preserves error code and details for formatStudioFileError localization', async () => {
+  assert.equal(await unwrapStudioResult(Promise.resolve({ ok: true, value: 'ok' })), 'ok')
+  const tZh = key => dictionaries.zh[key] ?? key
+  await assert.rejects(
+    unwrapStudioResult(Promise.resolve({
+      ok: false,
+      error: { code: 'ARTIFACT_PREVIEW_TOO_LARGE', message: 'custom backend message', details: { limitMB: 16 } },
+    })),
+    err => {
+      assert.equal(err.code, 'ARTIFACT_PREVIEW_TOO_LARGE')
+      assert.deepEqual(err.details, { limitMB: 16 })
+      assert.equal(formatStudioFileError(err, tZh), dictionaries.zh.errPreviewTooLarge)
+      return true
+    },
+  )
 })
 
 test('openStudioNativeFile handles Studio media exports and workspace files for open and reveal', async () => {

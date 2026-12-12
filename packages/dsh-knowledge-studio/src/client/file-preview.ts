@@ -27,6 +27,12 @@ export function openStudioFilePreview(sidebar: { openResource(address: string): 
 export function resolveStudioPath(workspaceRoot: string, path: string): string {
   const target = String(path ?? '').trim()
   if (!target || /\0/.test(target)) throw codedError(STUDIO_FILE_ERROR_CODES.FILE_MISSING, 'A saved file is required')
+  if (/^[A-Za-z]:(?![\\/])/.test(target)) {
+    throw codedError(STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL, 'Drive-relative path is not allowed')
+  }
+  if (/^(?:\\\\|\/\/)/.test(target) || target.startsWith('\\')) {
+    throw codedError(STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL, 'UNC or backslash-rooted path is not allowed')
+  }
   if (/^[A-Za-z]:[\\/]/.test(target) || target.startsWith('/')) {
     const absoluteSegments = target.replaceAll('\\', '/').split('/')
     if (absoluteSegments.includes('..')) {
@@ -62,6 +68,18 @@ export async function openStudioNativeFile(
     const message = result?.error?.message || (action === 'reveal' ? 'Failed to reveal workspace file' : 'Failed to open workspace file')
     throw codedError(code, message, result?.error?.details)
   }
+}
+
+export async function unwrapStudioResult<T = any>(operation: Promise<any>): Promise<T> {
+  const result = await operation
+  if (result?.ok === true) return result.value as T
+  throw Object.assign(
+    new Error(result?.error?.message || result?.error?.code || 'Remote operation failed'),
+    {
+      ...(typeof result?.error?.code === 'string' && result.error.code ? { code: result.error.code } : {}),
+      ...(result?.error?.details !== undefined ? { details: result.error.details } : {}),
+    },
+  )
 }
 
 export function formatStudioFileError(error: any, t: (key: string) => string): string {

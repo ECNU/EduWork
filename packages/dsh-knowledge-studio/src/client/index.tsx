@@ -8,7 +8,7 @@ import {KnowledgeMarkdown as Markdown} from './KnowledgeMarkdown'
 
 import { knowledgeStudioRemote } from './remote.js'
 import { StudioArtifact } from './StudioArtifact.js'
-import { formatStudioFileError, openStudioFilePreview, openStudioNativeFile } from './file-preview.js'
+import { formatStudioFileError, openStudioFilePreview, openStudioNativeFile, unwrapStudioResult } from './file-preview.js'
 import { WorkspaceHome } from './WorkspaceHome.js'
 import { ReadingFrame, ReadingLayer } from './ReadingFrame.js'
 // @ts-expect-error Host capability descriptors are shared browser-safe data.
@@ -17,12 +17,8 @@ import { BUILTIN_CAPABILITIES } from '../../lib/capabilities.js'
 export const inject = ['slots', 'locale', 'remote', 'sessions', 'layout']
 
 
-async function unwrap<T = any>(operation: Promise<any>): Promise<T> {
-  const result = await operation
-  if (result?.ok === true) return result.value as T
-  throw new Error(
-    result?.error?.message || result?.error?.code || 'Remote operation failed',
-  )
+function unwrap<T = any>(operation: Promise<any>): Promise<T> {
+  return unwrapStudioResult<T>(operation)
 }
 
 // One outstanding snapshot per service/path, even if several surfaces subscribe.

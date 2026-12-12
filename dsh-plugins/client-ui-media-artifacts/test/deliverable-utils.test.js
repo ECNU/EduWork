@@ -16,6 +16,11 @@ test('file helpers support Windows and POSIX paths', () => {
   assert.throws(() => resolveSessionFilePath('', 'media/clip.wav'), /工作区/)
   assert.throws(() => resolveSessionFilePath('/workspace/course', '../secret.mp4'), /当前工作区内/)
   assert.throws(() => resolveSessionFilePath('/workspace/course', '/other/secret.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('C:\\work\\course', 'C:..\\secret.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('C:\\work\\course', 'D:secret.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('/workspace/course', '\\\\evil\\share\\payload.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('/', '//evil/share/payload.mp4'), /当前工作区内/)
+  assert.throws(() => resolveSessionFilePath('/workspace/course', '\\etc\\passwd'), /当前工作区内/)
   assert.throws(() => resolveSessionFilePath('/workspace/course', 'media/\0bad.mp4'), /不可用/)
 })
 

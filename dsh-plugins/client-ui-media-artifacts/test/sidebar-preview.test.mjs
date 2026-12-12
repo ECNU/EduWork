@@ -75,7 +75,7 @@ const hooks = registerHooks({
   },
 })
 
-const { ArtifactTab, artifactTabDefinition, createSessionOpenFile, formatPreviewError, MediaPreviewContent, installSidebarPreview } = await import('../src/client/sidebar-preview.js')
+const { ArtifactTab, artifactTabDefinition, createSessionOpenFile, formatPreviewError, MediaPreviewContent, installSidebarPreview, observeSessionOpenFile } = await import('../src/client/sidebar-preview.js')
 const { installArtifactInteractiveStyle } = await import('../src/client/index.js')
 test.after(() => {
   delete globalThis.__testStateOverride
@@ -320,9 +320,113 @@ test('installArtifactInteractiveStyle deduplicates <style data-chatecnu-artifact
   assert.equal(styles[0].dataset.chatecnuArtifactUxCount, '2')
 
   disposers[0]()
-  assert.equal(styles.length, 1, 'style stays mounted while second effect is active')
+  disposers[0]()
+  assert.equal(styles.length, 1, 'duplicate dispose call must be idempotent while second effect is active')
   assert.equal(styles[0].dataset.chatecnuArtifactUxCount, '1')
 
   disposers[1]()
+  disposers[1]()
   assert.equal(styles.length, 0, 'style is removed once all effects dispose')
+})
+
+test('observeSessionOpenFile reacts to late remote.session/sessions activation and disposal without blocking mount', async () => {
+  const pendingInjects = []
+  let injectedProps
+  const rootEffects = []
+  const ctx = {
+    get(name) {
+      if (name === 'sidebarRight') return { openResource() {} }
+      if (name === 'sidebarRightTabs') return { register() { return () => {} } }
+      return undefined
+    },
+    inject(deps, callback) {
+      pendingInjects.push({ deps, callback })
+    },
+    effect(fn) {
+      const dispose = fn()
+      if (typeof dispose === 'function') rootEffects.push(dispose)
+      return dispose
+    },
+    slots: {
+      inject(_name, fn) { fn() },
+      register(def) { injectedProps = def.inject(); return () => {} },
+    },
+  }
+  const installed = installSidebarPreview(ctx, { previewFile: async () => ({}), revealFile: async () => {} })
+  assert.equal(typeof installed, 'function')
+  assert.equal(pendingInjects.length, 1)
+  assert.deepEqual(pendingInjects[0].deps, ['remote.session', 'sessions'])
+  const store = injectedProps.openFileStore
+  assert.equal(store.getSnapshot(), undefined, 'openFile starts undefined while remote.session/sessions are pending')
+
+  const tab = {
+    contentId: 'session://s-late/media%2Fclip.mp4',
+    navigation: { revision: 1 },
+    signal: { aborted: false },
+    actions: { openResource() {} },
+  }
+  const renderHeaderLabels = () => {
+    globalThis.__testStateIndex = 0
+    globalThis.__testStateSequence = [
+      { preview: { encoding: 'url', mime: 'video/mp4', name: 'clip.mp4', data: '/api/artifactPreview/file?token=t' } },
+      0,
+      '',
+      null,
+    ]
+    const tree = ArtifactTab({
+      useTabInfo: () => ({ tab }),
+      previewFile: async () => ({}),
+      revealFile: async () => {},
+      openFileStore: store,
+    })
+    return findAll(tree, n => n.type === 'button').map(b => b.children.join(''))
+  }
+
+  let notifications = 0
+  const unsubscribe = store.subscribe(() => { notifications += 1 })
+  try {
+    assert.deepEqual(renderHeaderLabels(), ['定位', '刷新'], 'ArtifactTab mounts immediately without 打开 while opener is unavailable')
+
+    // Late activation of remote.session + sessions
+    const calls = []
+    const innerEffects = []
+    pendingInjects[0].callback({
+      get(name) {
+        if (name === 'remote.session') {
+          return {
+            async openWorkspacePath(request) {
+              calls.push(request)
+              return { ok: true }
+            },
+          }
+        }
+        if (name === 'sessions') {
+          return { list: { getSnapshot: () => ({ byId: { 's-late': { cwd: '/workspace/late' } } }) } }
+        }
+        return undefined
+      },
+      effect(fn) {
+        const dispose = fn()
+        if (typeof dispose === 'function') innerEffects.push(dispose)
+        return dispose
+      },
+    })
+    assert.equal(notifications, 1)
+    assert.equal(typeof store.getSnapshot(), 'function')
+    assert.deepEqual(renderHeaderLabels(), ['定位', '打开', '刷新'], 'late activation exposes 打开 button')
+    await store.getSnapshot()('s-late', 'media/clip.mp4')
+    assert.deepEqual(calls, [{ path: '/workspace/late/media/clip.mp4' }])
+
+    // Unloading remote.session/sessions clears opener and hides 打开
+    assert.equal(innerEffects.length, 1)
+    innerEffects[0]()
+    assert.equal(notifications, 2)
+    assert.equal(store.getSnapshot(), undefined)
+    assert.deepEqual(renderHeaderLabels(), ['定位', '刷新'], 'disposal clears dead 打开 button')
+  } finally {
+    unsubscribe()
+    delete globalThis.__testStateSequence
+    delete globalThis.__testStateIndex
+    for (const dispose of rootEffects) dispose()
+  }
 })

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { parseFileAddress, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import { basename, extension, resolveSessionFilePath } from './deliverable-utils.js'
 
@@ -123,6 +123,45 @@ export function createSessionOpenFile(ctx) {
   }
 }
 
+const EMPTY_OPEN_FILE_STORE = Object.freeze({
+  subscribe: () => () => {},
+  getSnapshot: () => undefined,
+})
+
+export function observeSessionOpenFile(ctx) {
+  let current = typeof ctx?.inject === 'function' ? undefined : createSessionOpenFile(ctx)
+  const listeners = new Set()
+  const notify = next => {
+    if (current === next) return
+    current = next
+    for (const listener of [...listeners]) listener()
+  }
+  if (typeof ctx?.inject === 'function') {
+    ctx.inject(['remote.session', 'sessions'], inner => {
+      const next = createSessionOpenFile(inner)
+      notify(next)
+      if (typeof inner?.effect === 'function') {
+        inner.effect(() => () => {
+          if (current === next) notify(undefined)
+        }, 'eduwork: sidebar open-file availability')
+      }
+    })
+  }
+  if (typeof ctx?.effect === 'function') {
+    ctx.effect(() => () => {
+      notify(undefined)
+      listeners.clear()
+    }, 'eduwork: clear sidebar open-file observer')
+  }
+  return {
+    getSnapshot: () => current,
+    subscribe: listener => {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
+}
+
 export function MediaPreviewContent({ preview, onRetry, onOpen, onReveal, busyAction = null }) {
   const [error, setError] = useState('')
   useEffect(() => setError(''), [preview])
@@ -149,7 +188,10 @@ export function MediaPreviewContent({ preview, onRetry, onOpen, onReveal, busyAc
     }))
 }
 
-export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile }) {
+export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile, openFileStore }) {
+  const store = openFileStore ?? EMPTY_OPEN_FILE_STORE
+  const observedOpenFile = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+  const effectiveOpenFile = typeof openFile === 'function' ? openFile : observedOpenFile
   const { tab } = useTabInfo()
   const file = parseFileAddress(tab.contentId)
   const ownerSession = file?.scope === 'session' ? file.sessionId : undefined
@@ -190,7 +232,7 @@ export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile }) {
   }
   const actionBusy = busyAction !== null
   const reveal = () => runAction('reveal', () => revealFile(ownerSession, path))
-  const open = typeof openFile === 'function' ? () => runAction('open', () => openFile(ownerSession, path)) : undefined
+  const open = typeof effectiveOpenFile === 'function' ? () => runAction('open', () => effectiveOpenFile(ownerSession, path)) : undefined
   const reload = () => setRetry(value => value + 1)
   return h('section', { 'data-eduwork-artifact-tab': '', 'aria-label': `预览 ${path || ''}`, 'aria-busy': Boolean(read.busy || actionBusy), style: { height: '100%', minHeight: 0, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', color: 'var(--dsw-alias-label-primary)', background: 'var(--dsw-alias-bg-base)' } },
     h('header', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: 10, borderBottom: '1px solid var(--dsw-alias-border-l2)' } },
@@ -211,13 +253,21 @@ export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile }) {
           : h(MediaPreviewContent, { preview: read.preview, busyAction, onRetry: reload, onOpen: canAct ? open : undefined, onReveal: canAct ? reveal : undefined })))
 }
 
-export function installSidebarPreview(ctx, { previewFile, revealFile, openFile }) {
+export function installSidebarPreview(ctx, { previewFile, revealFile, openFile, openFileStore }) {
   const sidebar = ctx.get('sidebarRight')
   const tabs = ctx.get('sidebarRightTabs')
   if (!sidebar || !tabs) return undefined
+  const resolvedStore = openFile === undefined ? (openFileStore ?? observeSessionOpenFile(ctx)) : openFileStore
   ctx.effect(() => tabs.register(artifactTabDefinition), 'eduwork: rendered file type')
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
-    name: 'sidebar.right.pane.tab', key: id, inject: () => ({ previewFile, revealFile, openFile }),
+    name: 'sidebar.right.pane.tab',
+    key: id,
+    inject: () => ({
+      previewFile,
+      revealFile,
+      ...(openFile !== undefined ? { openFile } : {}),
+      ...(resolvedStore !== undefined ? { openFileStore: resolvedStore } : {}),
+    }),
   }, ArtifactTab)), 'eduwork: shared file renderer')
   return (path, sessionId) => {
     sidebar.openResource(sessionFileAddress(sessionId, path))
