@@ -68,13 +68,36 @@ test('a newer manual install, or one whose version cannot be compared, stays', a
   for (const name of [REMOTE, EDIT]) assert.equal(await exists(join(profile, 'node_modules', name, 'package.json')), true, name)
 })
 
-test('a declared install with no files loses its declaration, so pnpm does not bring the old version back', async t => {
+test('missing files retire an exact old declaration but keep higher pins and unresolved ranges', async t => {
   const { home, installation, profile } = await setup(t, {
-    shipped: { [REMOTE]: '0.1.7' }, installed: {},
-    manifest: { private: true, dependencies: { [REMOTE]: '^0.1.1' }, dsh: { profile: { bundles: [REMOTE] } } },
+    shipped: { [REMOTE]: '0.1.7', [EDIT]: '0.1.2', [OTHER]: '0.1.5' }, installed: {},
+    manifest: { private: true, dependencies: { [REMOTE]: '0.1.1', [EDIT]: '0.2.0-rc.1', [OTHER]: '^0.1.1' }, dsh: { profile: { bundles: [REMOTE] } } },
   })
-  await writeNativeProfile({ profile, home, installation, bundles: [REMOTE], patches: [] })
-  assert.deepEqual(JSON.parse(await readFile(join(profile, 'package.json'), 'utf8')).dependencies, {})
+  await writeNativeProfile({ profile, home, installation, bundles: [REMOTE, EDIT, OTHER], patches: [] })
+  assert.deepEqual(JSON.parse(await readFile(join(profile, 'package.json'), 'utf8')).dependencies, { [EDIT]: '0.2.0-rc.1', [OTHER]: '^0.1.1' })
+})
+
+test('missing files use the locked registry version and preserve a newer install across restarts', { skip: !process.env.EDUWORK_TEST_RUNTIME }, async t => {
+  const yaml = await import(pathToFileURL(createRequire(join(process.env.EDUWORK_TEST_RUNTIME, 'package.json')).resolve('yaml')).href)
+  const { home, installation, profile } = await setup(t, {
+    shipped: { [REMOTE]: '0.1.8', [EDIT]: '0.1.2' }, installed: {},
+    manifest: { private: true, dependencies: { [REMOTE]: '^0.1.1', [EDIT]: '^0.1.1' }, dsh: { profile: { bundles: [REMOTE] } } },
+  })
+  const locked = {
+    [REMOTE]: { specifier: '^0.1.1', version: '0.1.9(@deepseek-ai/cordis@4.0.5)' },
+    [EDIT]: { specifier: '^0.1.1', version: '0.1.1(@deepseek-ai/cordis@4.0.5)' },
+  }
+  const lockPath = join(profile, 'pnpm-lock.yaml')
+  await writeFile(lockPath, yaml.stringify({ lockfileVersion: '9.0', importers: { '.': { dependencies: locked } } }))
+  const options = { profile, home, installation, bundles: [REMOTE, EDIT], optionalBundles: [REMOTE, EDIT], patches: [], yaml }
+  for (let start = 0; start < 2; start++) {
+    await writeNativeProfile(options)
+    const manifest = JSON.parse(await readFile(join(profile, 'package.json'), 'utf8'))
+    assert.deepEqual(manifest.dependencies, { [REMOTE]: '^0.1.1' })
+    assert.deepEqual(yaml.parse(await readFile(lockPath, 'utf8')).importers['.'].dependencies, { [REMOTE]: locked[REMOTE] })
+    assert.ok(manifest.dsh.profile.bundles.includes(REMOTE))
+    assert.ok(!manifest.dsh.profile.bundles.includes(EDIT))
+  }
 })
 
 test('an install from a path, Git, a tarball or under an alias stays whatever its version', async t => {
@@ -133,7 +156,8 @@ test('a lockfile that cannot be written keeps the declarations it lists, and the
   let failing = true
   const entries = new Set([REMOTE])
   const yaml = { parseDocument: () => ({
-    errors: [], getIn: () => undefined, hasIn: path => entries.has(path.at(-1)) && path[2] === 'dependencies', deleteIn: path => entries.delete(path.at(-1)),
+    errors: [], getIn: path => entries.has(path[3]) && path[2] === 'dependencies' ? '0.1.1' : undefined,
+    hasIn: path => entries.has(path.at(-1)) && path[2] === 'dependencies', deleteIn: path => entries.delete(path.at(-1)),
     toString() { if (failing) throw new Error('no space left on device'); return entries.size ? lock : 'importers:\n  .: {}\n' },
   }) }
   const options = { profile, home, installation, bundles: [REMOTE], patches: [], yaml }

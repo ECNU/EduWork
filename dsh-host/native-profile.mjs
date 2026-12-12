@@ -216,7 +216,7 @@ async function readLock(profile, yaml) {
 // A registry install is a version or range; a path, Git, tarball or alias
 // names its source with a colon, a slash or the other package's name. The
 // lockfile may follow a version with its peers in parentheses.
-const fromRegistry = reference => !/[:/@]/.test(String(reference).replace(/\(.*\)$/, ''))
+const withoutPeers = reference => String(reference).replace(/\(.*\)$/, '')
 
 // A bundle installed from plugin management before the product shipped it
 // shadows the shipped copy: DSH loads a package found in the profile first,
@@ -229,11 +229,15 @@ async function shadowingInstalls(profile, installation, bundles, dependencies, l
   for (const name of bundles) {
     if (!Object.hasOwn(dependencies, name)) continue
     const resolved = IMPORTER_FIELDS.map(field => lock?.getIn(['importers', '.', field, name, 'version'])).find(value => value !== undefined)
-    if (!fromRegistry(resolved ?? dependencies[name])) continue
+    const reference = withoutPeers(resolved ?? dependencies[name])
+    if (/[:/@]/.test(reference)) continue
     const shipped = await packageManifest(join(installation, 'node_modules', name))
     if (shipped === undefined) continue
     const installed = await packageManifest(join(profile, 'node_modules', name))
-    if (installed === undefined || !newerThan(installed.version, shipped.version)) names.push(name)
+    // A missing link can also belong to a newer version. Only an exact
+    // lockfile version or pin can stand in for a missing package manifest.
+    const version = installed === undefined ? reference : installed.version
+    if (!newerThan(version, shipped.version)) names.push(name)
   }
   return names
 }
