@@ -380,6 +380,13 @@ test('publication requires a byte-exact installer authorization for the receiptâ
   await writeFile(manifestPath,JSON.stringify({...manifest,portableMigration:authorized}))
   await assert.rejects(()=>validatedReleaseFiles(root,ctx),/manifest/i)
   if(!withInstaller) continue
+  row.windowsInstaller.sameVersionMigration=true
+  const optional=githubUpdateManifest(row,ctx.repository)
+  assert.equal(optional.portableMigration,undefined)
+  assert.deepEqual(optional.portableMigrationSameVersion,authorized)
+  assert.throws(()=>githubUpdateManifest({...row,windowsInstaller:{...row.windowsInstaller,portableMigration:true}},ctx.repository),/authorization/)
+  assert.throws(()=>githubUpdateManifest({...row,windowsInstaller:{...row.windowsInstaller,sameVersionMigration:'true'}},ctx.repository),/authorization/)
+  delete row.windowsInstaller.sameVersionMigration
   row.windowsInstaller.portableMigration=true
   await writeFile(receiptPath,JSON.stringify(row))
   assert.deepEqual(githubUpdateManifest(row,ctx.repository).portableMigration,authorized)

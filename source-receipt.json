@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T07:36:04.968Z",
-  "fileSetSHA256": "5b03a906efb02988c9abcb1dffa9b7833a7cfa625796e3f0643ac9a8e48916a3",
+  "createdAt": "2026-12-12T16:22:38.603Z",
+  "fileSetSHA256": "f229c15510e5e65547c4628e0fdd7695d8268432d809fe804a62f51b28389fa8",
   "files": [
     {
       "path": ".gitattributes",
@@ -25,7 +25,7 @@
     },
     {
       "path": ".github/workflows/desktop-candidates.yml",
-      "sha256": "d1e8fbba2ab9524fb7a9a1802bb48abf7c5ab61b8a91d3d37d0459fb6cf55750"
+      "sha256": "9d9bfdcb56446fbab27ff037affdf91cee204b7d3b45a1eeb2a634db52bb2fe8"
     },
     {
       "path": ".github/workflows/development-desktop.yml",
@@ -889,11 +889,15 @@
     },
     {
       "path": "dsh-desktop/internal/updater/github.go",
-      "sha256": "0beaf860e47c54c73fe6b07f29cd8786c22c49dbc214b9a888745171658bcacd"
+      "sha256": "107e5041a7baaa9716ec41666375a923234471115d892e2119ac33dba1110465"
     },
     {
       "path": "dsh-desktop/internal/updater/install_guard_test.go",
       "sha256": "abf4a22422fc5586e584a97bdf827a2830f5217f80ffecd9e1a23f66011c8730"
+    },
+    {
+      "path": "dsh-desktop/internal/updater/manual_migration_test.go",
+      "sha256": "dbd2da8b69c26619d843aaf2cf5814b886c6aa922402efd4035b7b69cce59678"
     },
     {
       "path": "dsh-desktop/internal/updater/portable_migration_other.go",
@@ -941,7 +945,7 @@
     },
     {
       "path": "dsh-desktop/internal/updater/updater.go",
-      "sha256": "0a143f5e82d761a280c9d6addc5d319d1fe09b5a176ee022c24da07211026217"
+      "sha256": "b2f9bc301311adc5574ce99e928034c62956819fda1159fb762a6102aac9a173"
     },
     {
       "path": "dsh-desktop/internal/winacl/object_windows.go",
@@ -24737,7 +24741,7 @@
     },
     {
       "path": "scripts/ci-eduwork-windows-release.mjs",
-      "sha256": "49189d4c210f3762c20cd36b1e44c8f3399b3fdcda13e665c4ad30d1a7ddca54"
+      "sha256": "797a7f4f94d428ba17156d2807745c5789a2daf8702e6bcd614e8fa524bfc0e6"
     },
     {
       "path": "scripts/ci-eduwork-windows-release.ps1",
@@ -24813,7 +24817,7 @@
     },
     {
       "path": "scripts/github-update-manifest.mjs",
-      "sha256": "6c02dfa52937269091518e4ed061de587012616a310f40a92aa62e82ef337312"
+      "sha256": "4f27b48c5cb81627b1c240c3a71ff21b3b23e6998a2367b92a2bfc0ae24c8868"
     },
     {
       "path": "scripts/inject-side-chat-plugin.mjs",
@@ -24945,7 +24949,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "050fc810d5b03b69f8d7d26c56a4e40bc8893c7ffee057c7af2b8ba7f6b3b644"
+      "sha256": "00654ff294b3f5b7575f35c4180dc7485da9ebe32bfa66809fd6d4e3e4b20fad"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -25417,7 +25421,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "da0b32af2bedd54a313c335ed98144beb764b9fb8e469262788c558d156d9682"
+      "sha256": "583714de2fa28a91bc03f8057a7045d8399fa0ed763d476aff48661235ff9f46"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
@@ -25565,7 +25569,7 @@
     },
     {
       "path": "tests/eduwork-windows-release.test.mjs",
-      "sha256": "e353fbcf66f5040fea971b023fdde607d6421c9711a3028529a9dc37bafe625d"
+      "sha256": "40fdc08a7648b37f7ac68e5619984eee9f58b1ad2ecc6c817fcf34ba86c2ed31"
     },
     {
       "path": "tests/fixtures/audit-stack-probe.mjs",

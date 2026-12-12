@@ -10,11 +10,15 @@ export function releaseChannel(version) {
 }
 export function portableMigrationManifestField(receipt) {
  const installer=receipt.windowsInstaller
- if(installer?.portableMigration===undefined || installer.portableMigration===false)return {}
- if(installer.portableMigration!==true || receipt.kind!=='eduwork-windows-release' || receipt.edition!=='EduWork' || receipt.distribution!=='eduwork')throw Error('Invalid portable migration authorization')
+ const optional=installer?.sameVersionMigration
+ const standard=installer?.portableMigration
+ if([optional,standard].some(v=>v!==undefined && typeof v!=='boolean') || (optional && standard))throw Error('Invalid portable migration authorization')
+ if(!optional && !standard)return {}
+ if(receipt.kind!=='eduwork-windows-release' || receipt.edition!=='EduWork' || receipt.distribution!=='eduwork')throw Error('Invalid portable migration authorization')
  const asset=installer.asset
  if(asset?.name!==`EduWork-Setup-${receipt.version}-x64.exe` || !Number.isSafeInteger(asset.bytes) || asset.bytes<1 || asset.bytes>=2**31 || !/^[a-f0-9]{64}$/.test(asset.sha256))throw Error('Invalid portable migration installer asset')
- return {portableMigration:{fileName:asset.name,bytes:asset.bytes,sha256:asset.sha256}}
+ const target={fileName:asset.name,bytes:asset.bytes,sha256:asset.sha256}
+ return optional?{portableMigrationSameVersion:target}:{portableMigration:target}
 }
 export function githubUpdateManifest(receipt,repository) {
  const editions={'ecnu/eduwork':['EduWork','eduwork'],'ecnu/eduwork-ecnu':['EduWork-ECNU','eduwork-chatecnu']}

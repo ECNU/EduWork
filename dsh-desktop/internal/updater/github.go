@@ -333,7 +333,7 @@ func checkGitHub(ctx context.Context, config Config) (Status, error) {
 		}
 	}
 	artifact.Deltas = deltas
-	migration := manifest.migrationTarget(product, "github")
+	migration := manifest.migrationTarget(product, "github", config.CurrentVersion)
 	if migration != nil {
 		asset := assets[migration.FileName]
 		if asset.State != "uploaded" || asset.Size != migration.Bytes || asset.Digest != "sha256:"+migration.SHA256 ||
