@@ -22,6 +22,12 @@ The last step highlights the Application menu on Windows. On macOS, use the appl
 
 It coexists with the upstream welcome notice that `brand-settings-native` writes to `ui-onboarding`: the tour waits while the notice is open.
 
+## What’s new
+
+Replay the feature tour or read release notes in **Settings → About**. An exact stable version in [highlights.json](locales/highlights.json) offers a short introduction once to returning users. New users get the first-run tour. Development builds allow manual replay only. Other versions link to release notes. A migration summary takes precedence, especially if workspaces need attention.
+
+In the `eduwork-user-guide` entry, set `highlights.version` to the version in the shared file and override individual fields such as `highlights.copy.en.steps.check.body`. Set `highlights.releaseNotesUrl` to a credential-free HTTPS link for edition-specific release notes. Themes can use a bundled image via `--eduwork-about-art` and set `--eduwork-about-lines-opacity` to 0. The per-profile `lastHighlights` field records the version already offered.
+
 ## Distribution settings
 
 Override the `eduwork-user-guide` entry in the distribution configuration. The default texts live in the [Simplified Chinese](locales/zh-CN.json) and [English](locales/en.json) catalogs.

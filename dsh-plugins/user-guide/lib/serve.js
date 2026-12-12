@@ -41,6 +41,7 @@ export const TOUR_PATH = ROUTE + '/tour.json'
 /** The part of the configuration the client needs; tourSeen travels through the settings form. */
 export function tourSettings(config = {}) {
   return { productName: config.productName || 'EduWork', autoStart: config.autoStart !== false, copy: config.copy ?? {},
+    ...(config.highlights?.version ? { highlights: config.highlights } : {}),
     ...(config.guideUrl ? { guideUrl: config.guideUrl } : {}) }
 }
 

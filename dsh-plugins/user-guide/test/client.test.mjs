@@ -116,7 +116,7 @@ test('without an account menu service the plugin still loads', () => {
   const injected = []
   mod.apply({ configForms: { get: () => seenForm }, effect: () => {}, inject: deps => { injected.push(deps) } })
   assert.deepEqual(injected, [['accountMenuEntries']])
-  assert.deepEqual(mod.inject, ['configForms'])
+  assert.deepEqual(mod.inject, ['configForms', 'slots'])
 })
 
 test('edition reader keeps its offline switch outside the online frame', async () => {

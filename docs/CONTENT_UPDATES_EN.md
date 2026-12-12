@@ -6,7 +6,7 @@ Electron can download small publisher-signed content bundles for organization mo
 
 ## User experience
 
-The existing update area in Settings checks both software and content. Software retains its application version and installation progress. The content section shows separate configuration and Skills revisions, download progress and activation status. The existing small blue sidebar button opens this shared panel.
+Select **Check for updates** in **Settings → About** to check both software and content. Software retains its application version and installation progress. The content section shows separate configuration and Skills revisions, download progress and activation status. The existing small blue sidebar button opens this shared panel.
 
 Content can be downloaded separately. Downloading available software also starts a compatible content download when one is available. Work can continue after download; content activates on the next launch, or through the explicit restart button. Finish running tasks before restarting. Both mechanisms share the stable/development preference; changing channels never downgrades installed content. Missing dependencies require a compatible software update rather than automatic dependency installation.
 

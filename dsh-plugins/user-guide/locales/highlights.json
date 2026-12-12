@@ -1,0 +1,49 @@
+{
+  "version": "0.4.16",
+  "zh-CN": {
+    "ui": {
+      "title": "本版新功能",
+      "experience": "体验新功能",
+      "notes": "更新日志",
+      "dismiss": "知道了",
+      "summary": "检查更新、切换渠道和查看组件版本，现在都在「设置 → 关于」。"
+    },
+    "steps": {
+      "check": {
+        "title": "更新入口搬到了「关于」",
+        "body": "在「设置 → 关于」的版本号旁检查更新。发现新版本时，仍然可以从侧栏的更新提醒直接下载。"
+      },
+      "channel": {
+        "title": "按自己的节奏更新",
+        "body": "在「更新设置」里选择更新渠道。想提前试用新功能可以切到开发版，切回公测版后不会降级。"
+      },
+      "components": {
+        "title": "查看组件与版本",
+        "body": "展开「组件与版本」查看运行环境。以后想重看这段介绍，点「关于」里的「体验新功能」就行。"
+      }
+    }
+  },
+  "en": {
+    "ui": {
+      "title": "What’s new",
+      "experience": "Take the tour",
+      "notes": "Release notes",
+      "dismiss": "Got it",
+      "summary": "Find updates, channels and component versions in Settings → About."
+    },
+    "steps": {
+      "check": {
+        "title": "Updates moved to About",
+        "body": "Go to Settings → About to check for updates next to the version number. You can still download updates directly from the sidebar notification."
+      },
+      "channel": {
+        "title": "Choose how to update",
+        "body": "Use Update settings to choose your channel. Try new features in the development channel. Switching back to stable won’t downgrade your app."
+      },
+      "components": {
+        "title": "Check component versions",
+        "body": "Expand Components & versions to see your runtime. To replay this tour, choose Take the tour in About."
+      }
+    }
+  }
+}

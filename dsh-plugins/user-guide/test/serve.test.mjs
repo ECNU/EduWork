@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { GUIDE_ROOT, ROUTE, createGuideHandler, resolveGuidePath } from '../lib/serve.js'
+import { GUIDE_ROOT, ROUTE, createGuideHandler, resolveGuidePath, tourSettings } from '../lib/serve.js'
 
 test('serves files inside guide/ only', () => {
   assert.equal(resolveGuidePath(ROUTE + '/'), join(GUIDE_ROOT, 'index.html'))
@@ -49,7 +49,6 @@ test('writes the app theme into <html> only for light or dark', async () => {
 })
 
 test('tour.json reports the distribution settings with defaults', async () => {
-  const { tourSettings } = await import('../lib/serve.js')
   const call2 = (tour, method = 'GET') => new Promise(resolve => {
     const res = { writeHead(status, headers = {}) { this.status = status; this.headers = headers }, end(body) { this.body = body; resolve(this) } }
     createGuideHandler({ tour })({ url: ROUTE + '/tour.json', method }, res)
@@ -60,4 +59,11 @@ test('tour.json reports the distribution settings with defaults', async () => {
   assert.deepEqual(JSON.parse(page.body), { productName: 'Campus AI', autoStart: false, copy: { 'zh-CN': { steps: { 'new-session': { body: '学校文案' } } } } })
   assert.deepEqual(tourSettings(), { productName: 'EduWork', autoStart: true, copy: {} })
   assert.equal((await call2(() => ({}), 'POST')).status, 405)
+})
+
+test('version-specific copy is public and local tour progress stays private', () => {
+  const highlights = { version: '0.4.16', releaseNotesUrl: 'https://example.org/releases', copy: { en: { steps: { check: { body: 'Custom introduction' } } } } }
+  const result = tourSettings({ highlights, tourSeen: true, lastHighlights: '0.4.16' })
+  assert.deepEqual(result.highlights, highlights)
+  assert.ok(!('tourSeen' in result) && !('lastHighlights' in result))
 })

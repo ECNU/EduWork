@@ -14,6 +14,9 @@ test('both shells report the same native content; Electron is its own Chromium',
   for (const path of ['r/p/python.exe', 'r/v/Scripts/python.exe', 'r/b/chrome.exe', 'd/node_modules/@deepseek-ai/dsh/package.json', 'd/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe', 'EduWork-Electron.exe']) await put(path, {})
   await put('d/node_modules/remotion/package.json', { version: '4.0.520' })
   const shell = { EDUWORK_PRODUCT_ROOT: root, EDUWORK_DESKTOP_SHELL: 'electron', DSH_MEDIA_BROWSER: join(root, 'EduWork-Electron.exe'), EDUWORK_CHROMIUM_VERSION: '152.0.7977.54' }
+  assert.equal(productInventory(shell).release.dataLayout, undefined)
+  for (const layout of ['installed', 'portable']) assert.equal(productInventory({ ...shell, EDUWORK_DATA_LAYOUT: layout }).release.dataLayout, layout)
+  assert.equal(productInventory({ ...shell, EDUWORK_DATA_LAYOUT: 'unknown' }).release.dataLayout, undefined)
   const snapshots = [productInventory({ EDUWORK_PRODUCT_ROOT: root, EDUWORK_DESKTOP_SHELL: 'wails' }), productInventory(shell)]
   for (const { release, components } of snapshots) {
     assert.equal(release.productVersion, '0.3.0-rc.4')

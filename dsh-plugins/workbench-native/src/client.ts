@@ -1,7 +1,7 @@
 import { downloadDiagnosticArchive } from '../lib/diagnostic-download.js'
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import remote from '../lib/typert.remote-client.js'
-import {createUpdateController,UpdatePanel,UpdateFooter} from './updates'
+import {createUpdateController,UpdatePanel,UpdateFooter,useUpdates} from './updates'
 import {MigrationNotice} from './migration-notice'
 import {DataImportPanel} from './data-import'
 import {ConcurrencySettings} from './concurrency'
@@ -272,7 +272,7 @@ function SkillCenter({ service, standalone = false }) {
 }
 
 const unwrap = async operation => { const result = await operation; if (result?.ok) return result.value; throw new Error(result?.error?.message || '工作台服务暂时不可用') }
-function DesktopSettings({service,controller,notice}) {
+function DesktopSettings({service}) {
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const diagnostics=async()=>{
   if(busy)return
@@ -286,7 +286,6 @@ function DesktopSettings({service,controller,notice}) {
  const section={padding:'16px 0',borderBottom:'1px solid '+border}
  const note={margin:'4px 0 0',color:'var(--dsw-alias-label-secondary)',fontSize:12,lineHeight:1.55}
  return h(React.Fragment,null,
-  h('section',{style:section},h(UpdatePanel,{controller,settings:true}),h(MigrationNotice,{service:notice,settings:true})),
   h('section',{style:section},
    h('div',{style:{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16}},
     h('div',{style:{minWidth:0}},h('div',{style:{fontSize:14}},'故障诊断'),
@@ -326,9 +325,30 @@ export async function apply(ctx) {
   ctx.inject(['remote.workbench'], inner=>{
     const desktop=action=>unwrap(inner.remote.workbench.desktop(action)), updates=createUpdateController(desktop)
     const notice=request=>unwrap(inner.remote.workbench.migrationNotice(request))
-    const Footer=()=>h(React.Fragment,null,h(UpdateFooter,{controller:updates}),h(MigrationNotice,{service:notice}))
-    inner.slots.inject('sidebar.footer.action',()=>inner.slots.register({name:'sidebar.footer.action',id:'eduwork-updates',order:90},Footer))
-    inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-workbench',order:16,inject:()=>({service:desktop,controller:updates,notice})},DesktopSettings))
+    let revealReceiptUntil = 0
+    const openReceipt = () => {
+      const actions = inner.slots.entries?.('sidebar.settings').find(entry => entry.store)?.store.create().actions
+      if (!actions?.openSection) return false
+      revealReceiptUntil = Date.now() + 3000
+      actions.openSection('about')
+      return true
+    }
+    const Footer=({renderSlot})=>{
+      const {status}=useUpdates(updates)
+      return h(React.Fragment,null,h(UpdateFooter,{controller:updates}),
+        h(MigrationNotice,{service:notice,openReceipt,renderIntro:migrated=>status?.shell!=='web'&&status?.version
+          ?renderSlot('eduwork.upgrade.intro',{version:status.version,migrated}):null}))
+    }
+    inner.slots.inject('sidebar.footer.action',()=>inner.slots.register({
+      name:'sidebar.footer.action',id:'eduwork-updates',order:90,
+      children:{'eduwork.upgrade.intro':{kind:'single',scope:'root'}},
+    },Footer))
+    for(const [name,Component] of [
+      ['settings.about.check',()=>h(UpdatePanel,{controller:updates,settings:true,header:true})],
+      ['settings.about.updates',()=>h(UpdatePanel,{controller:updates,settings:true})],
+      ['settings.about.migration',()=>h(MigrationNotice,{service:notice,settings:true,reveal:Date.now()<revealReceiptUntil})],
+    ] as const) inner.slots.inject(name,()=>inner.slots.register({name},Component))
+    inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-workbench',order:16,inject:()=>({service:desktop})},DesktopSettings))
     return ()=>updates.dispose()
   })
   ctx.inject(['remote.workbench','remote.skillManager','remote.skills','sessions',nativeSettings ? 'configForms' : 'settingsScope','uiWorkspace','layout',...(nativeSettings ? ['uiSession'] : [])], inner=>{

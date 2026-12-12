@@ -9,6 +9,7 @@ const NS = 'settings.eduworkAbout'
 
 const copy = {
   zh: {
+    installation: '安装与数据', portable: '便携版', installed: '安装版',
     tab: '关于', title: '关于', components: '组件与版本', basedOn: '基于 EduWork 开源项目',
     github: 'GitHub', feedback: '反馈问题', external: '在浏览器中打开',
     runtimeGroup: '运行环境', runtimeHint: '应用界面、Agent 和脚本使用的核心组件。',
@@ -38,6 +39,7 @@ const copy = {
     operationFailed: '插件操作失败。', operationDone: '插件配置已更新，重启后生效。', restart: '立即重启生效', output: '操作日志', installedVersion: '版本',
   },
   en: {
+    installation: 'Installation & data', portable: 'Portable', installed: 'Installed',
     tab: 'About', title: 'About', components: 'Components & versions', basedOn: 'Based on the EduWork open-source project',
     github: 'GitHub', feedback: 'Report an issue', external: 'Open in browser',
     runtimeGroup: 'Runtime environment', runtimeHint: 'Core components for the interface, agent and scripts.',
@@ -162,23 +164,35 @@ function GitHubMark() {
 
 function About({ list, t, renderSlot }) {
   const { state, retry } = useInventory(list)
-  if (state.status !== 'ready') return h(InventoryStatus, { state, retry, t })
-  const release = state.value.release
+  // A slow or unavailable component inventory must not block update actions.
+  const release = state.value?.release ?? {}
   const productName = release.productName || 'EduWork'
-  return h('div', { className: styles.about },
+  const platform = release.distributionMode === 'desktop-release' ? release.platform?.split('-')[0] : ''
+  const edition = platform === 'win32' ? ['Windows', release.dataLayout && t(release.dataLayout)].filter(Boolean).join(' ')
+    : platform === 'darwin' ? 'macOS' : platform === 'linux' ? 'Linux' : ''
+  return h('div', { className: styles.about, 'data-eduwork-about': true },
     h('h3', { className: styles.heading }, t('title')),
     h('header', { className: styles.product },
       h('div', { className: styles.identity },
-        renderSlot('settings.about.brand', { size: 48 }),
+        renderSlot('settings.about.brand', { size: 56 }),
         h('div', { className: styles.productText },
           h('h4', { className: styles.productName }, productName),
-          h('p', { className: styles.version }, release.productVersion),
-          productName !== 'EduWork' ? h('p', { className: styles.basedOn }, t('basedOn')) : null)),
-      h('div', { className: styles.links },
-        h('a', { className: styles.link, href: projectURL, target: '_blank', rel: 'noopener noreferrer', title: t('external') }, h(GitHubMark), t('github'), h(ExternalArrow)),
-        h('a', { className: styles.link, href: feedbackURL(release), target: '_blank', rel: 'noopener noreferrer', title: t('external') }, t('feedback'), h(ExternalArrow)))),
-    h('h3', { className: styles.componentsHeading }, t('components')),
-    h(ComponentLayers, { components: state.value.components, t }))
+          h('p', { className: styles.version }, [release.productVersion, edition].filter(Boolean).join('  ·  ')))),
+      renderSlot('settings.about.check')),
+    renderSlot('settings.about.highlights', { version: release.productVersion }),
+    renderSlot('settings.about.updates'),
+    h('h4', { className: styles.section }, t('installation')),
+    renderSlot('settings.about.migration'),
+    h('details', { 'data-about-components': true },
+      h('summary', null,
+        h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', 'aria-hidden': true },
+          h('path', { d: 'M12 2 2 7v10l10 5 10-5V7L12 2Zm0 20V12L2 7m10 5 10-5M7 4.5l10 5' })),
+        t('components')),
+      state.status === 'ready' ? h(ComponentLayers, { components: state.value.components, t }) : h(InventoryStatus, { state, retry, t })),
+    h('footer', { className: styles.links },
+      productName !== 'EduWork' && h('span', { className: styles.basedOn }, t('basedOn')),
+      h('a', { className: styles.link, href: projectURL, target: '_blank', rel: 'noopener noreferrer', title: t('external') }, h(GitHubMark), t('github'), h(ExternalArrow)),
+      h('a', { className: styles.link, href: feedbackURL(release), target: '_blank', rel: 'noopener noreferrer', title: t('external') }, t('feedback'), h(ExternalArrow))))
 }
 
 export async function apply(ctx) {
@@ -190,7 +204,8 @@ export async function apply(ctx) {
     const list = async () => unwrap(await surfaceCtx.remote.productComponents.list())
     surfaceCtx.slots.inject('settings.section', () => surfaceCtx.slots.register({
       name: 'settings.section', id: 'about', order: 100, label: () => t('tab'), locale: NS,
-      children: { 'settings.about.brand': { kind: 'single', scope: 'root' } },
+      children: Object.fromEntries(['brand', 'check', 'highlights', 'updates', 'migration'].map(key =>
+        ['settings.about.' + key, { kind: 'single', scope: 'root' }])),
       inject: () => ({ list }),
     }, About))
   })
