@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T16:11:11.155Z",
-  "fileSetSHA256": "bdd829471e8fc0649333f6dd70190409b8c8bd9aee26a22b19fb50bd6b0e75bb",
+  "createdAt": "2026-12-12T16:31:06.774Z",
+  "fileSetSHA256": "a0cbfc9a4d518c6d6173a3a1c14edefcdc4c4d888ca7bc71c0e12b72a2dff16e",
   "files": [
     {
       "path": ".gitattributes",
@@ -25033,7 +25033,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "20b748765f418c77b2a1fdfbb53d70b294f5f520a8f008fe83acf3fba8647cbb"
+      "sha256": "071b8d63560d303ff6a5340569e4ccc6c88cbd0f442d4f760c15bf17becd5d18"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25417,7 +25417,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "da0b32af2bedd54a313c335ed98144beb764b9fb8e469262788c558d156d9682"
+      "sha256": "8b59977eafd995efd2246a2699f0e65c3fa7ae46077e541444ac2f80eb4f9ec8"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
