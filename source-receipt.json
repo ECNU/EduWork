@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T07:16:54.881Z",
-  "fileSetSHA256": "04da6c912787f6be9e97dfd1367f80e2da9297ad67a739a68bf14a7bab7ccb22",
+  "createdAt": "2026-12-12T07:22:26.704Z",
+  "fileSetSHA256": "039b81bf4236023eda02097b56dd3e77404aff95907e21d555eb9c9284c75628",
   "files": [
     {
       "path": ".gitattributes",
@@ -3881,7 +3881,7 @@
     },
     {
       "path": "packages/dsh-annotation/lib/client.js",
-      "sha256": "02dcc186cf70d711605343b56e65e22fe9c51234f9cb0d301c2ed824f08d71ca"
+      "sha256": "8ef7122bde29172e412c87bb6b60b05b11563da0fea180e9dfc55fe5c3873c86"
     },
     {
       "path": "packages/dsh-annotation/lib/index.js",
@@ -3909,11 +3909,11 @@
     },
     {
       "path": "packages/dsh-annotation/README_EN.md",
-      "sha256": "1d0a1bbecf93e443f6e590f7d88ed776f95e53fcc169026881ed1a72ea46f085"
+      "sha256": "f3762a6e9e0e99d55d0282dd60beba9eb21e15c67e9dc6e0eefc2a06ee622f35"
     },
     {
       "path": "packages/dsh-annotation/README.md",
-      "sha256": "c4406208701f893f0f9b1efeda9844b2491650f75fa7f8c836d13964ae2070ce"
+      "sha256": "ad18a35cb79d87dcef420aea6b53a976db83d5c307a17ee00684e658f9aa5544"
     },
     {
       "path": "packages/dsh-annotation/scripts/build.mjs",
@@ -3928,12 +3928,16 @@
       "sha256": "055a8fe17eb6f0cbfbb1bae15d2f398f996dbc993c39cee3774d3d478e80650f"
     },
     {
+      "path": "packages/dsh-annotation/src/client/highlights.js",
+      "sha256": "7af46a7168b4cb0ecef792a48ada05c6300038ef0f964bb3e9ef69c3195b1a69"
+    },
+    {
       "path": "packages/dsh-annotation/src/client/history.js",
-      "sha256": "cbb97e0123ea054ec7bc2ec4bed8401acae0886f2d151bdfd2f81410d59a7f82"
+      "sha256": "d894b0c99284609687ce5f115795bba1975611b689ef5c53b50bf84890565ab8"
     },
     {
       "path": "packages/dsh-annotation/src/client/index.js",
-      "sha256": "56c1695d6b9ab1df3172001832c6275dda79895506a786528ec2f9137cdb994c"
+      "sha256": "5d2c1a6bc4ba7cf036c362238db2821d5a921b14b451229fbaa83bc7892d34a4"
     },
     {
       "path": "packages/dsh-annotation/src/client/position.js",
@@ -3945,7 +3949,7 @@
     },
     {
       "path": "packages/dsh-annotation/src/client/reference.js",
-      "sha256": "c4703bbdd54d07fcc2fb29fb32888d26f1eb68e7994f6c71f6986430bb7099d8"
+      "sha256": "eae7c3d479bcf18e0ce22d7dc6a6ddeee27ca51384509ea29a2d6c7206b6b3d3"
     },
     {
       "path": "packages/dsh-annotation/src/client/selection-actions.js",
@@ -3953,7 +3957,7 @@
     },
     {
       "path": "packages/dsh-annotation/src/client/sent.js",
-      "sha256": "b4599d23583388340c912fe704f57b95c66893025df01d908a8b87d8529c4bfa"
+      "sha256": "82a6b5acae4ea3ffd861631b5430e23453ce6d404f7b98e43ca8a54f5ef3867d"
     },
     {
       "path": "packages/dsh-annotation/src/index.js",
@@ -3966,6 +3970,10 @@
     {
       "path": "packages/dsh-annotation/test/annotation.test.mjs",
       "sha256": "52f2d8aba5b0d50b9eecd072e237c4dcc1a3ae6d77e7c0eb12c3d28952655939"
+    },
+    {
+      "path": "packages/dsh-annotation/test/highlights.test.mjs",
+      "sha256": "661a914c546b92d5506401710687492e3763edf7eccc432f778d1e6fa4d2d997"
     },
     {
       "path": "packages/dsh-annotation/test/native-selection.test.mjs",
