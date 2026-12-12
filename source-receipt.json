@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T16:57:42.907Z",
-  "fileSetSHA256": "bde6b1a53080315106a0b6fc168319c30a1143a9befbb845e89f96afb1715360",
+  "createdAt": "2026-12-12T17:25:31.753Z",
+  "fileSetSHA256": "fb93b54a63f0c131c1ba8334720d69f38f398b8d81add3df10d04afeff94e935",
   "files": [
     {
       "path": ".gitattributes",
@@ -3869,11 +3869,11 @@
     },
     {
       "path": "packages/dsh-academic-calendar/package-lock.json",
-      "sha256": "3c53ec67fbadadd591cdce7e7bf2c13133d7b788bb8c4b28fed139b422dcbbaf"
+      "sha256": "9e48edd975dee629a943b9c254f8bfe0917d6e9b4578a502bced7b670e4992bd"
     },
     {
       "path": "packages/dsh-academic-calendar/package.json",
-      "sha256": "a5988567d194713a3444111c42d0e1b244b56371cbdb253e6780a3e4c4e6b2bb"
+      "sha256": "062b607b235876d33881ef0ca818d8b655d18c1947e457ff29b3e471fda9224b"
     },
     {
       "path": "packages/dsh-academic-calendar/README_EN.md",

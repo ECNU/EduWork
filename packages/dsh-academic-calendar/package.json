@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-academic-calendar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "MIT",
   "main": "lib/index.js",
@@ -25,8 +25,8 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@eduwork/dsh-calendar": ">=0.1.0 <0.2.0",
-    "@eduwork/dsh-calendar-subscriptions": ">=0.1.0 <0.2.0"
+    "@eduwork/dsh-calendar": "0.1.1",
+    "@eduwork/dsh-calendar-subscriptions": "0.1.1"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.2 <4.1.0 || 4.1.0",
