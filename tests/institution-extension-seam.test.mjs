@@ -11,12 +11,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import test from 'node:test'
 
 import { SourceRegistry } from '../dsh-plugins/calendar/lib/sources.js'
+import { inspectDataset } from '../packages/dsh-academic-calendar/lib/model.js'
 import { serviceReadAllowed } from '../packages/dsh-oidc/src/host/service-authorization.js'
 import { normalizeEnterpriseProfile, publicProfile } from '../packages/dsh-oidc/src/host/profile.js'
 import { productOptionalBundlePolicy, selectOptionalProductBundles } from '../scripts/optional-product-bundles.mjs'
 import {
   EXAMPLE_PROFILE_ID,
   EXAMPLE_SERVICE_URL,
+  EXAMPLE_UNIVERSITY_CALENDAR,
   apply as applyExampleInstitutionPlugin,
   registerExampleAccountSlots,
 } from './fixtures/example-institution-plugin/index.js'
@@ -78,7 +80,7 @@ function createStandaloneCalendarCore() {
 
   const ctx = {
     calendar,
-    get: name => name === 'calendar' ? calendar : undefined,
+    get: name => (name === 'calendar' ? calendar : ctx[name]),
     on(event, listener) {
       if (!listeners.has(event)) listeners.set(event, new Set())
       listeners.get(event).add(listener)
@@ -181,10 +183,20 @@ test('OIDC account lifecycle, host-only read authorization, and client account s
   assert.equal(serviceReadAllowed(profile, new URL('http://campus.example.edu/api/v1/timetable'), { method: 'GET' }, approved), false)
   assert.equal(serviceReadAllowed(profile, new URL('https://foreign.example.org/api/v1/timetable'), { method: 'GET' }, approved), false)
 
-  // 3. OIDC account changes switch/deactivate timetable handles per stable account.
+  // 3. OIDC account changes switch/deactivate timetable handles per stable accountID.
   const { ctx, calendar } = createStandaloneCalendarCore()
-  let currentSub = 'student-a'
-  ctx.oidcAccounts = { accountIdentity: async () => ({ sub: currentSub }) }
+  let currentAccountID = 'student-a'
+  let resolveDelayedIdentity = null
+  let holdIdentity = false
+  ctx.oidcAccounts = {
+    async accountIdentity(id) {
+      assert.equal(id, EXAMPLE_PROFILE_ID)
+      if (holdIdentity) {
+        await new Promise(resolve => { resolveDelayedIdentity = resolve })
+      }
+      return { profileID: id, accountID: currentAccountID }
+    },
+  }
   const extension = applyExampleInstitutionPlugin(ctx)
   await extension.pending()
 
@@ -197,8 +209,17 @@ test('OIDC account lifecycle, host-only read authorization, and client account s
   assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false)
   assert.ok(calendar.visibleEvents().some(row => row.uid === 'campus-open-day'))
 
+  // Delayed accountIdentity() from an earlier connected event must not resurrect a signed-out timetable.
+  holdIdentity = true
+  ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'connected' })
+  ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'signed_out' })
+  holdIdentity = false
+  resolveDelayedIdentity?.()
+  await extension.pending()
+  assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false)
+
   // Account switch isolates student-b under its own namespace.
-  currentSub = 'student-b'
+  currentAccountID = 'student-b'
   ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'connected', authorizationChanged: true })
   await extension.pending()
   assert.equal(calendar.visibleEvents().some(row => row.uid === 'ex-math-w7'), false)
@@ -238,6 +259,12 @@ test('optional bundle policy and institution-free example stay decoupled from re
   assert.deepEqual(policy.optionalBundles, ['@eduwork/dsh-annotation'])
   const selected = selectOptionalProductBundles({ locks, ...policy, excluded: [], dependencyLock: { packages: {} } })
   assert.deepEqual(selected.optionalBundles, ['@eduwork/dsh-annotation'])
+
+  // Example calendar fixture satisfies 0.1.1 strict dataset validation with zero warnings.
+  const inspection = inspectDataset(EXAMPLE_UNIVERSITY_CALENDAR)
+  assert.equal(inspection.ok, true)
+  assert.deepEqual(inspection.errors, [])
+  assert.deepEqual(inspection.warnings, [])
 
   // Example fixture and proposal contain zero real-institution domains or package IDs.
   for (const rel of [
@@ -385,9 +412,11 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
       assert.equal(ctx.calendar.snapshot().events.length, 1)
 
       // Mount external example institution plugin via standard Cordis lifecycle.
-      let sub = 'student-a'
+      let accountID = 'student-a'
       ctx.provide('oidcAccounts')
-      ctx.set('oidcAccounts', { accountIdentity: async () => ({ sub }) })
+      ctx.set('oidcAccounts', {
+        accountIdentity: async id => ({ profileID: id, accountID }),
+      })
       let pluginResult
       const fiber = await ctx.plugin(inner => {
         pluginResult = applyExampleInstitutionPlugin(inner, { initialAccount: 'student-a' })
@@ -411,8 +440,15 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
       assert.equal(ctx.academicCalendar.courses({ institution: 'example-university' }).length, 0)
       assert.equal(ctx.calendar.occurrences({ from: '2026-10-26', to: '2026-10-26' }).occurrences.length, 1)
 
+      // Account switch via real dsh-oidc { profileID, accountID } contract loads student-b without touching student-a.
+      accountID = 'student-b'
+      ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'connected', authorizationChanged: true })
+      await pluginResult.pending()
+      assert.equal(ctx.academicCalendar.courses({ institution: 'example-university', account: 'student-a' }).length, 0)
+      assert.equal(ctx.academicCalendar.courses({ institution: 'example-university', account: 'student-b' }).length, 1)
+
       // Unload plugin completely; late setActive / account events must not throw.
-      const oldSub = pluginResult.handles().timetableHandles.get('student-a')
+      const oldSub = pluginResult.handles().timetableHandles.get('student-b')
       await fiber.dispose()
       assert.doesNotThrow(() => oldSub.setActive(false))
       assert.doesNotThrow(() => ctx.emit('oidc/accounts-changed', { profileID: EXAMPLE_PROFILE_ID, state: 'signed_out' }))
@@ -428,6 +464,32 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
       await pluginResult.pending()
       assert.equal(ctx.academicCalendar.courses({ institution: 'example-university', account: 'student-b' }).length, 1)
       await reloaded.dispose()
+
+      // Late activation on real Cordis: load example plugin while only CalendarService is active, then mount AcademicCalendar.
+      const lateCtx = new cordis.Context()
+      try {
+        await lateCtx.plugin(hub.default ?? hub)
+        await lateCtx.plugin(storageJson, { root: join(root, 'late-storages') })
+        await lateCtx.plugin(storageDomain, { backend: 'json' })
+        await lateCtx.plugin(calendarMod.CalendarService)
+        let lateResult
+        const lateFiber = await lateCtx.plugin(inner => {
+          lateResult = applyExampleInstitutionPlugin(inner, { initialAccount: 'student-a' })
+        })
+        await lateResult.pending()
+        assert.equal(lateCtx.calendar.annotationChoices().length, 1)
+        assert.equal(lateCtx.calendar.sourceStatuses().length, 2)
+        await lateCtx.plugin(academicMod.default)
+        await lateCtx.academicCalendar.ready
+        await lateResult.pending()
+        assert.equal(lateCtx.academicCalendar.query({ from: '2026-09-14' }).days[0].week, 1)
+        assert.equal(lateCtx.academicCalendar.courses({ institution: 'example-university', account: 'student-a' }).length, 1)
+        await lateFiber.dispose()
+        assert.deepEqual(lateCtx.calendar.annotationChoices(), [])
+        assert.equal(lateCtx.academicCalendar.courses({ institution: 'example-university' }).length, 0)
+      } finally {
+        await lateCtx.fiber.dispose()
+      }
 
       // Corrupt cached feed payload in storage must not reject openSubscription().ready or block subsequent valid updates.
       const probeIdentity = { provider: 'example-university', account: 'corrupt-cache-user', feed: '2026-autumn' }

@@ -91,6 +91,7 @@ export function apply(ctx, config = {}) {
 
   let disposed = false
   let activeAccount = null
+  let accountEpoch = 0
   let datasetHandle = null
   let fallbackSourceHandle = null
   let fallbackAnnotationHandle = null
@@ -170,12 +171,15 @@ export function apply(ctx, config = {}) {
   }
 
   function deactivateAllTimetables() {
+    ++accountEpoch
     for (const handle of timetableHandles.values()) handle.setActive(false)
     activeAccount = null
   }
 
-  async function syncAccountTimetable(account) {
+  async function syncAccountTimetable(account, expectedEpoch) {
     if (disposed || typeof account !== 'string' || !account.trim()) return null
+    const syncEpoch = expectedEpoch ?? ++accountEpoch
+    if (syncEpoch !== accountEpoch) return null
     for (const [owner, existing] of timetableHandles) {
       if (owner !== account) existing.setActive(false)
     }
@@ -206,7 +210,9 @@ export function apply(ctx, config = {}) {
     const update = handle.beginUpdate()
     try {
       const timetable = await fetchTimetable(account)
-      if (disposed || activeAccount !== account || academic !== service) return { state: 'superseded', source: handle.source }
+      if (disposed || syncEpoch !== accountEpoch || activeAccount !== account || academic !== service) {
+        return { state: 'superseded', source: handle.source }
+      }
       if (service && typeof service.openSubscription === 'function') {
         return await update.apply({ complete: true, data: { institution: EXAMPLE_PROVIDER, dataset: timetable } })
       }
@@ -224,6 +230,7 @@ export function apply(ctx, config = {}) {
       const service = inner.academicCalendar
       if (!service || typeof service.registerDataset !== 'function') return
       const generation = ++academicGeneration
+      const restoreEpoch = accountEpoch
       const accountToRestore = activeAccount ?? (timetableHandles.size === 0 ? config.initialAccount : null)
       disposeFallbackCalendar()
       disposeAllTimetables()
@@ -232,8 +239,8 @@ export function apply(ctx, config = {}) {
       if (!initialMount) initialMount = mountPromise
       if (accountToRestore) {
         track(mountPromise.then(() => {
-          if (!disposed && academic === service && academicGeneration === generation) {
-            return syncAccountTimetable(accountToRestore)
+          if (!disposed && academic === service && academicGeneration === generation && restoreEpoch === accountEpoch) {
+            return syncAccountTimetable(accountToRestore, restoreEpoch)
           }
           return null
         }))
@@ -251,21 +258,27 @@ export function apply(ctx, config = {}) {
       if (disposed) return
       calendarService = calCtx.calendar
       if (!academic) {
+        const restoreEpoch = accountEpoch
         const mountPromise = track(mountFallbackCalendar())
         if (!initialMount) initialMount = mountPromise
         if (config.initialAccount && !activeAccount) {
           track(mountPromise.then(() => {
-            if (!disposed && !academic) return syncAccountTimetable(config.initialAccount)
+            if (!disposed && !academic && restoreEpoch === accountEpoch) {
+              return syncAccountTimetable(config.initialAccount, restoreEpoch)
+            }
             return null
           }))
         }
       }
     })
   } else {
+    const restoreEpoch = accountEpoch
     initialMount = track(mountFallbackCalendar())
     if (config.initialAccount) {
       track(initialMount.then(() => {
-        if (!disposed && !academic) return syncAccountTimetable(config.initialAccount)
+        if (!disposed && !academic && restoreEpoch === accountEpoch) {
+          return syncAccountTimetable(config.initialAccount, restoreEpoch)
+        }
         return null
       }))
     }
@@ -277,13 +290,20 @@ export function apply(ctx, config = {}) {
     ? ctx.on('oidc/accounts-changed', change => {
       if (disposed || change?.profileID !== profileID) return
       if (change.state === 'connected') {
+        const eventEpoch = ++accountEpoch
         track((async () => {
-          const oidc = ctx.get?.('oidcAccounts') ?? ctx.oidcAccounts
-          const identity = typeof oidc?.accountIdentity === 'function'
-            ? await oidc.accountIdentity(profileID)
-            : change.account ? { sub: change.account } : null
-          const account = identity?.sub || identity?.account
-          if (account) await syncAccountTimetable(account)
+          try {
+            const oidc = typeof ctx.get === 'function' ? ctx.get('oidcAccounts') : ctx.oidcAccounts
+            const identity = typeof oidc?.accountIdentity === 'function'
+              ? await oidc.accountIdentity(profileID)
+              : change.account ? { accountID: change.account } : null
+            if (disposed || eventEpoch !== accountEpoch) return
+            const account = identity?.accountID || identity?.sub || identity?.account
+            if (account) await syncAccountTimetable(account, eventEpoch)
+            else deactivateAllTimetables()
+          } catch {
+            if (!disposed && eventEpoch === accountEpoch) deactivateAllTimetables()
+          }
         })())
       } else {
         deactivateAllTimetables()
@@ -294,6 +314,7 @@ export function apply(ctx, config = {}) {
   const dispose = () => {
     if (disposed) return
     disposed = true
+    ++accountEpoch
     ++academicGeneration
     academic = null
     disposeAccountListener?.()

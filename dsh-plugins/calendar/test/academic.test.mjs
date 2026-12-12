@@ -331,7 +331,56 @@ test('disposed education subscriptions ignore late setActive calls without distu
     assert.doesNotThrow(() => sub.setActive(false))
     assert.doesNotThrow(() => sub.setActive(true))
     assert.equal(education.courses({ institution: 'example-university' }).length, 0)
+
+    const calSub = education.openSubscription({
+      kind: 'calendar',
+      identity: { provider: 'example-university', account: 'public', feed: '2026-2027' },
+      label: '示例大学校历',
+    })
+    await calSub.apply({ complete: true, data: DATA })
+    assert.equal(calendar.annotationChoices().length, 1)
+    calSub.dispose()
+    assert.doesNotThrow(() => calSub.setActive(false))
+    assert.doesNotThrow(() => calSub.setActive(true))
+    assert.deepEqual(calendar.annotationChoices(), [])
     assert.equal(calendar.snapshot().events.length, 1)
     assert.equal(calendar.snapshot().events[0].uid, 'manual-1')
+  }))
+})
+
+test('corrupt or schema-incompatible cached education feeds recover cleanly on reopen', { skip: !runtime }, async () => {
+  await withRoot('academic-subscription-corrupt-cache-', async root => withCalendar(root, async (education, calendar) => {
+    const timetableId = { provider: 'example-university', account: 'cache-user', feed: '2026-autumn' }
+    const timetableSeed = education.openSubscription({ kind: 'timetable', identity: timetableId, label: '损坏课表缓存' })
+    const timetableSource = timetableSeed.source
+    timetableSeed.dispose()
+    await education.storage.table('feeds').put(timetableSource, { kind: 'timetable', data: { broken: true } })
+
+    const recoveredTimetable = education.openSubscription({ kind: 'timetable', identity: timetableId, label: '损坏课表缓存' })
+    await assert.doesNotReject(recoveredTimetable.ready)
+    const timetableOutcome = await recoveredTimetable.apply({
+      complete: true,
+      data: { institution: 'example-university', dataset: timetable([initial]).dataset },
+    })
+    assert.equal(timetableOutcome.state, 'ready')
+    assert.equal(education.courses({ institution: 'example-university', account: 'cache-user' }).length, 1)
+    recoveredTimetable.dispose()
+
+    const calendarId = { provider: 'example-university', account: 'public', feed: '2026-2027-corrupt' }
+    const calendarSeed = education.openSubscription({ kind: 'calendar', identity: calendarId, label: '损坏校历缓存' })
+    const calendarSource = calendarSeed.source
+    calendarSeed.dispose()
+    // Non-Monday firstDay violates 0.1.1 date rules; cached entry must not brick ready or subsequent updates.
+    const invalidCached = structuredClone(DATA)
+    invalidCached.terms[0].firstDay = '2026-09-15'
+    await education.storage.table('feeds').put(calendarSource, { kind: 'calendar', data: invalidCached })
+
+    const recoveredCalendar = education.openSubscription({ kind: 'calendar', identity: calendarId, label: '损坏校历缓存' })
+    await assert.doesNotReject(recoveredCalendar.ready)
+    const calendarOutcome = await recoveredCalendar.apply({ complete: true, data: DATA })
+    assert.equal(calendarOutcome.state, 'ready')
+    assert.equal(calendar.annotationChoices().length, 1)
+    assert.equal(education.query({ from: '2026-09-14' }).days[0].week, 1)
+    recoveredCalendar.dispose()
   }))
 })

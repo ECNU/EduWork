@@ -14,9 +14,9 @@
 
 | 扩展面 | 现状（已实现的公版接口） | 当前耦合点与限制 |
 | --- | --- | --- |
-| 日历与课表注入 | `dsh-plugins/calendar` 提供 `calendar.registerSource`（`lib/sources.js`）与 `calendar.registerAnnotations`（`lib/annotations.js`）；`packages/dsh-academic-calendar` 提供 `academicCalendar.registerDataset` / `openSubscription` / `importTimetable`（`lib/index.js`、`lib/subscriptions.js`）；`dsh-plugins/calendar-subscriptions` 提供 `registerFormat` 与 `authorizedServices` 白名单 | `academicCalendar.importTimetable` 面向持久化导入，不返回卸载句柄；生命周期受控的机构插件须使用 `registerDataset` / `openSubscription` / `calendar.registerSource`。此前 `openSubscription().setActive()` 在 `dispose()` 后未拦截竞态调用（本提案已补充 `if (closed) return` 防护）。 |
+| 日历与课表注入 | `dsh-plugins/calendar` 提供 `calendar.registerSource`（`lib/sources.js`）与 `calendar.registerAnnotations`（`lib/annotations.js`）；`packages/dsh-academic-calendar` 提供 `academicCalendar.registerDataset` / `openSubscription` / `importTimetable`（`lib/index.js`、`lib/subscriptions.js`）及校验接口 `inspectDataset` / `eduwork-validate-academic-calendar`；`dsh-plugins/calendar-subscriptions` 提供 `registerFormat` 与 `authorizedServices` 白名单；三包通过 `lib/skills.js` 自动向 `ctx.skills` 注册内置技能（宿主已通过 `DSH_BUNDLED_SKILL_DIR` 托管或配置 `{ skills: false }` 时自动让出） | `academicCalendar.importTimetable` 面向持久化导入，不返回卸载句柄；生命周期受控的机构插件须使用 `registerDataset` / `openSubscription` / `calendar.registerSource`。此前 `openSubscription().setActive()` 在 `dispose()` 后未拦截竞态调用，且损坏或不再兼容校验规则的缓存会导致 `ready` 拒绝（本提案已补充 `if (closed) return` 与 `parseFeed` 异常恢复防护）。 |
 | OIDC 身份事件与账户 UI | `packages/dsh-oidc/src/host/index.js` 广播 `oidc/accounts-changed`，并提供 Host-only 方法 `authorizedFetch`、`accountIdentity`、`accountUserInfo`、`identityToken`、`modelAuthorization`（均不注册 `Remote`/Typert，不向渲染层透传凭据）；`service-authorization.js` 强制精确 URL + HTTPS + 只读 GET；客户端声明子槽位 `oidc.account.menu.details` 与 `oidc.account.footer.details` | 两个客户端子槽位均为 `{ kind: 'single', scope: 'root' }`，同时只能由一个插件占槽（高优先级覆盖低优先级而非列表组合）；`profile.js` 仍保留历史字段 `nativeInstitutionID`（已退化为可选字符串）。 |
-| 品牌偏好与可选包隔离 | `dsh-plugins/brand-settings-native` 从发行配置读取 `product`（`name`/`logoUrl`/`styleLabels`），仅在用户设置保留视觉样式与侧栏宽度；`scripts/optional-product-bundles.mjs` 与 `dsh-plugins/client-ui-extensions/lib/catalog.js` 管理公版可选包开关；`scripts/audit-eduwork-distribution.mjs` 拦截公版中的机构域名和机构包依赖 | `brand-settings-native` 为兼容历史用户配置保留命名空间 `chatecnu-brand` 与样式值 `ecnu-liwa`；`optional-product-bundles.mjs` 仅接纳 `catalog.js` 中的公版可选包，机构插件须经 `edition/distribution.json`（继承 `coreBase`）或 DSH 原生插件安装进入，不写入 `catalog.js`。 |
+| 品牌偏好与可选包隔离 | `dsh-plugins/brand-settings-native` 从发行配置读取 `product`（`name`/`logoUrl`/`styleLabels`），仅在用户设置保留视觉样式与侧栏宽度；`scripts/optional-product-bundles.mjs` 与 `dsh-plugins/client-ui-extensions/lib/catalog.js` 管理公版可选包开关；`dsh-host/native-profile.mjs` 在启动时移除盖住自带 bundle 的旧版/同版本 npm 手装覆盖并保留启停状态与本地开发链接；`scripts/audit-eduwork-distribution.mjs` 拦截公版中的机构域名和机构包依赖 | `brand-settings-native` 为兼容历史用户配置保留命名空间 `chatecnu-brand` 与样式值 `ecnu-liwa`；`optional-product-bundles.mjs` 仅接纳 `catalog.js` 中的公版可选包，机构插件须经 `edition/distribution.json`（继承 `coreBase`）或 DSH 原生插件安装进入，不写入 `catalog.js`。 |
 | 远程接入与机构中继 | `packages/dsh-remote-access/src/plugin.ts` 提供发行层配置项 `organization: { relay, oidcProfileId }` 与开关 `useOrganization`，通过 `oidcAccounts.identityToken(profileID)` 与 `oidc/accounts-changed` 联动；`config/desktop/eduwork.jsonc` 预留 `remoteAccess.oidcProfileId` 指向 `organizations[].id` | 公版默认 `enabled: false` 且 `organization` 为空；机构中继地址由发行配置下发、不可在设置页改写，保证 ID Token 只发往声明的机构中继；单个插件实例仅绑定一个机构配置段。 |
 
 ## 可复用的上游 DSH 机制
@@ -39,13 +39,14 @@
 ### 2. OIDC 身份联动与账户扩展边界
 
 - 凭据留驻 Host：Access Token 与 ID Token 仅在 Host 侧使用，绝不经 Typert Remote 或前端状态传给渲染层；机构插件需要访问机构只读接口时，通过 `oidcAccounts.authorizedFetch(profileID, endpoint, init, authorization)` 发起请求，受 `serviceReadAllowed` 约束（必须为已批准的精确 HTTPS URL、只读 `GET` 且无请求体，禁止跨域漂移或非授权写入）。
-- 账号状态联动：机构插件监听 `ctx.on('oidc/accounts-changed', ({ profileID, state, authorizationChanged }))`。收到登出或账号切换时，必须立即停用原账号对应的数据句柄（`setActive(false)`），新账号使用独立 `account` 标识登记，避免跨账号串数或清空旧账号数据。
+- 账号状态联动：机构插件监听 `ctx.on('oidc/accounts-changed', ({ profileID, state, authorizationChanged }))`，并通过 Host-only 的 `oidcAccounts.accountIdentity(profileID)` 读取稳定 `{ profileID, accountID }` 标识（不含凭据）。收到登出或账号切换时，必须立即停用原账号对应的数据句柄（`setActive(false)`）并丢弃晚到的异步身份查询结果，新账号使用独立 `accountID` 登记，避免跨账号串数或清空旧账号数据。
 - 客户端账户扩展：机构插件仅可挂载 `oidc.account.menu.details` 与 `oidc.account.footer.details` 子槽位；未安装或卸载插件时，菜单与底栏自动回退到公版默认内容（`defaultContent` / `null`）。若后续需要多个独立插件同时向账户菜单追加项，再另案将槽位演进为列表槽并保持单槽位注册兼容。
 
 ### 3. 发行配置与可选包隔离边界
 
 - 公版核心（`config/distributions/generic.json`）不内置任何学校地址、账号、`clientId`、校历 JSON 或机构插件依赖；发行品牌文案通过 `brand.product` 注入，不作为开启机构服务的开关。
 - 机构插件以独立包置于机构发行层的 `edition/plugins/`，经 `edition/distribution.json`（`coreBase`）或用户侧 DSH `pluginManager` 装配；公共包不反向依赖机构包，也不在 `dsh-plugins/client-ui-extensions/lib/catalog.js` 中登记机构专属包。
+- Profile 覆盖与演进边界：`dsh-host/native-profile.mjs` 仅在启动时移除盖住产品自带 bundle 的旧版或同版本 npm 手装覆盖（同时保留启停状态、更高版本以及本地路径 / `dsh plugin link` / Git / 压缩包 / 别名安装）；未进入产品 `bundles` 列表的外部机构插件不受影响，继续由用户 Profile 的 `pluginManager` 独立管理（详见[包维护与发布](../../PACKAGES.md)）。
 
 ### 4. 远程接入与机构中继边界 (`dsh-remote-access`)
 
