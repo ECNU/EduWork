@@ -22,15 +22,16 @@ test('candidate release passes both installer switches only to the Windows entry
   const targets = desktopBuildTargets('both', 'node')
   assert.deepEqual(targets.map(target => target.platform), ['windows', 'macos', 'macos-x64'])
   for (const target of targets) {
-    for (const open of ['true', 'false']) {
+    for (const [open, same] of [['true','false'], ['false','false'], ['false','true']]) {
       const script = argsScript.replaceAll('${{ matrix.script }}', target.script).replace(/\r/g, '')
       const result = spawnSync(bash, ['-c', `node() { printf '%s\\n' "$@"; }
-${script}`], { encoding: 'utf8', env: { ...process.env, WINDOWS_INSTALLER: 'true', OPEN_PORTABLE_MIGRATION: open } })
+${script}`], { encoding: 'utf8', env: { ...process.env, WINDOWS_INSTALLER: 'true', OPEN_PORTABLE_MIGRATION: open, SAME_VERSION_MIGRATION: same } })
       assert.equal(result.status, 0, result.error?.message ?? result.stderr)
       const args = result.stdout.trim().split(/\r?\n/)
       assert.equal(args[0], `core/scripts/ci-eduwork-${target.script}-release.mjs`)
       assert.equal(args.includes('--windows-installer'), target.script === 'windows')
       assert.equal(args.includes('--open-portable-migration'), target.script === 'windows' && open === 'true')
+      assert.equal(args.includes('--same-version-migration'), target.script === 'windows' && same === 'true')
     }
   }
 })

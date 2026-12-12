@@ -85,29 +85,40 @@ type PortableMigrationTarget struct {
 }
 
 type Manifest struct {
-	Distribution      string                   `json:"distribution,omitempty"`
-	SchemaVersion     int                      `json:"schemaVersion"`
-	Channel           string                   `json:"channel"`
-	Version           string                   `json:"version"`
-	Target            string                   `json:"target"`
-	PublishedAt       string                   `json:"publishedAt"`
-	Artifacts         []Artifact               `json:"artifacts"`
-	PortableMigration *PortableMigrationTarget `json:"portableMigration,omitempty"`
+	PortableMigrationSameVersion *PortableMigrationTarget `json:"portableMigrationSameVersion,omitempty"`
+	Distribution                 string                   `json:"distribution,omitempty"`
+	SchemaVersion                int                      `json:"schemaVersion"`
+	Channel                      string                   `json:"channel"`
+	Version                      string                   `json:"version"`
+	Target                       string                   `json:"target"`
+	PublishedAt                  string                   `json:"publishedAt"`
+	Artifacts                    []Artifact               `json:"artifacts"`
+	PortableMigration            *PortableMigrationTarget `json:"portableMigration,omitempty"`
 }
 
 func (manifest *Manifest) UnmarshalJSON(data []byte) error {
 	type fields Manifest
 	wire := struct {
 		*fields
-		Migration json.RawMessage `json:"portableMigration"`
+		Migration   json.RawMessage `json:"portableMigration"`
+		SameVersion json.RawMessage `json:"portableMigrationSameVersion"`
 	}{fields: (*fields)(manifest)}
 	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
 	// Optional authorization must never make the ordinary ZIP unusable.
-	manifest.PortableMigration = nil
+	manifest.PortableMigration, manifest.PortableMigrationSameVersion = nil, nil
+	// Separate fields keep older clients on their ZIP path. Ambiguous policy
+	// disables both offers, without invalidating the ordinary update.
+	if len(wire.Migration) != 0 && len(wire.SameVersion) != 0 {
+		return nil
+	}
 	var target *PortableMigrationTarget
-	if json.Unmarshal(wire.Migration, &target) == nil {
+	if len(wire.SameVersion) != 0 {
+		if json.Unmarshal(wire.SameVersion, &target) == nil {
+			manifest.PortableMigrationSameVersion = target
+		}
+	} else if json.Unmarshal(wire.Migration, &target) == nil {
 		manifest.PortableMigration = target
 	}
 	return nil
@@ -216,8 +227,14 @@ func Check(ctx context.Context, config Config) (Status, error) {
 	return status, nil
 }
 
-func (manifest Manifest) migrationTarget(product, provider string) *PortableMigrationTarget {
+func (manifest Manifest) migrationTarget(product, provider, currentVersion string) *PortableMigrationTarget {
 	target := manifest.PortableMigration
+	if manifest.PortableMigrationSameVersion != nil {
+		if target != nil || currentVersion == "" || currentVersion != manifest.Version {
+			return nil
+		}
+		target = manifest.PortableMigrationSameVersion
+	}
 	if target == nil || product == "" || strings.ContainsAny(product, `/\:`) ||
 		target.FileName != product+"-Setup-"+manifest.Version+"-x64.exe" ||
 		target.Bytes < 1 || target.Bytes > 1<<31 || (provider == "github" && target.Bytes == 1<<31) ||
@@ -239,7 +256,7 @@ func staticPortableMigration(config Config, base *url.URL, manifest Manifest) *P
 	if product == "" {
 		product, _ = githubPackageName(config.Distribution)
 	}
-	target := manifest.migrationTarget(product, "static")
+	target := manifest.migrationTarget(product, "static", config.CurrentVersion)
 	if target == nil {
 		return nil
 	}

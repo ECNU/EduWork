@@ -31,7 +31,7 @@ const DEVELOPMENT_VERSION = /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/
 
 const USAGE =
   'Use --core-root --edition-root --distribution-config --version --output [--release-notes-file <docs/releases/*.md>] ' +
-  '[--release-notes-approved] [--development] [--windows-installer] [--open-portable-migration] [--no-verify-snapshot] [--runtime-source <dir>] [--upstream-source <dir>] ' +
+  '[--release-notes-approved] [--development] [--windows-installer] [--open-portable-migration | --same-version-migration] [--no-verify-snapshot] [--runtime-source <dir>] [--upstream-source <dir>] ' +
   '[--jobs N] [--reuse-workspace] [--cache-root <dir>] [--digest-budget <bytes>] [--lock-wait <seconds>] ' +
   '[--recipe pinned-source] [--delta-bases <dir>] ' +
   '(--jobs 0 = as many as the graph allows)'
@@ -46,6 +46,7 @@ export async function ciEduworkWindowsRelease({
   development = false,
   windowsInstaller = false,
   openPortableMigration = false,
+  sameVersionMigration = false,
   verifySnapshot = true,
   runtimeSource = '',
   upstreamSource = '',
@@ -65,7 +66,8 @@ export async function ciEduworkWindowsRelease({
   coreRoot = fullPath(coreRoot)
   editionRoot = fullPath(editionRoot)
   output = fullPath(output)
-  if (openPortableMigration && (!windowsInstaller || development || coreRoot !== editionRoot)) {
+  if (openPortableMigration && sameVersionMigration) throw new Error('Select only one portable migration policy')
+  if ((openPortableMigration || sameVersionMigration) && (!windowsInstaller || development || coreRoot !== editionRoot)) {
     throw new Error('Portable migration authorization requires a public Windows Node release with --windows-installer')
   }
   // Set before any work: the native-input stage downloads and compiles, and both
@@ -115,6 +117,7 @@ export async function ciEduworkWindowsRelease({
     development,
     windowsInstaller,
     openPortableMigration,
+    sameVersionMigration,
     forUpdate: true,
     distributionConfig,
     verifySnapshot,
@@ -214,6 +217,7 @@ if (isMainModule(import.meta.url)) {
       development: { type: 'boolean' },
       'windows-installer': { type: 'boolean' },
       'open-portable-migration': { type: 'boolean' },
+      'same-version-migration': { type: 'boolean' },
       'no-verify-snapshot': { type: 'boolean' },
       'runtime-source': { type: 'string' },
       'upstream-source': { type: 'string' },
@@ -240,6 +244,7 @@ if (isMainModule(import.meta.url)) {
     development: Boolean(values.development),
     windowsInstaller: Boolean(values['windows-installer']),
     openPortableMigration: Boolean(values['open-portable-migration']),
+    sameVersionMigration: Boolean(values['same-version-migration']),
     verifySnapshot: !values['no-verify-snapshot'],
     runtimeSource: values['runtime-source'] ?? '',
     upstreamSource: values['upstream-source'] ?? '',
