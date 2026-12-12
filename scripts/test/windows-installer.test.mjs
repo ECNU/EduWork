@@ -185,14 +185,17 @@ test('installed update metadata uses the same GitHub repository as the installer
   assert.equal(config.nsis.differentialPackage, true)
 })
 
-test('installed HTTPS acceptance source matches app-update.yml and installer publish metadata', () => {
+test('installed HTTPS source uses single ranges in app-update.yml and installer metadata', () => {
   assert.equal(installedUpdateFeed(undefined), null)
   const updates = { provider: 'generic', url: 'https://localhost:18443' }
   const feed = installedUpdateFeed(updates)
-  assert.deepEqual(feed, { provider: 'generic', url: 'https://localhost:18443' })
-  assert.equal(installedUpdateYAML(feed, desktop.distribution), 'provider: generic\nurl: "https://localhost:18443"\nupdaterCacheDirName: "eduwork-installer-eduwork-updater"\n')
+  assert.deepEqual(feed, { provider: 'generic', url: 'https://localhost:18443', useMultipleRangeRequest: false })
+  assert.equal(installedUpdateYAML(feed, desktop.distribution), 'provider: generic\nurl: "https://localhost:18443"\nuseMultipleRangeRequest: false\nupdaterCacheDirName: "eduwork-installer-eduwork-updater"\n')
   const { config } = installerProject({ desktop: { ...desktop, updates }, release, electronVersion: '44.0.0' })
   assert.deepEqual(config.publish, { ...feed, channel: 'dev' })
+  const stable = installerProject({ desktop: { ...desktop, updates }, release: { ...release, version: '0.4.16' }, electronVersion: '44.0.0' })
+  assert.deepEqual(stable.config.publish, { ...feed, channel: 'latest' })
+  assert.equal(installedUpdateYAML(stable.config.publish, desktop.distribution), installedUpdateYAML(feed, desktop.distribution))
   assert.equal(config.nsis.differentialPackage, true)
   for (const url of ['http://localhost:18443', 'https://user:secret@example.test']) {
     assert.throws(() => installedUpdateFeed({ provider: 'generic', url }), /HTTPS/)

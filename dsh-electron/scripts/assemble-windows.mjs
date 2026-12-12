@@ -77,7 +77,7 @@ export function installedUpdateFeed(updates) {
   if (updates?.provider === 'generic') {
     const url = new URL(updates.url)
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Installed generic update URL must be HTTPS')
-    return { provider: 'generic', url: url.href.replace(/\/$/, '') }
+    return { provider: 'generic', url: url.href.replace(/\/$/, ''), useMultipleRangeRequest: false }
   }
   if (updates?.provider !== 'github') return null
   if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(updates.repository ?? '')) {
@@ -98,7 +98,8 @@ export function installedUpdateCacheDirName(distribution) {
 
 export function installedUpdateYAML(feed, distribution) {
   const cacheDirName = installedUpdateCacheDirName(distribution)
-  if (feed.provider === 'generic') return `provider: generic\nurl: ${JSON.stringify(feed.url)}\nupdaterCacheDirName: ${JSON.stringify(cacheDirName)}\n`
+  // Static origins may serve single byte ranges but reject multipart ranges.
+  if (feed.provider === 'generic') return `provider: generic\nurl: ${JSON.stringify(feed.url)}\nuseMultipleRangeRequest: false\nupdaterCacheDirName: ${JSON.stringify(cacheDirName)}\n`
   return `provider: github\nowner: ${JSON.stringify(feed.owner)}\nrepo: ${JSON.stringify(feed.repo)}\nupdaterCacheDirName: ${JSON.stringify(cacheDirName)}\n`
 }
 
@@ -207,7 +208,7 @@ export async function assembleWindows({
   }
   if (dataLayout === 'installed') {
     const feed = config.sourceAlpha ? null : installedUpdateURL
-      ? { provider: 'generic', url: installedUpdateURL }
+      ? installedUpdateFeed({ provider: 'generic', url: installedUpdateURL })
       : installedUpdateFeed(config.updates)
     config.dataLayout = 'installed'
     if (feed?.provider === 'generic') config.updates = { ...feed, defaultPolicy: config.updates.defaultPolicy }

@@ -910,7 +910,7 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
   requireMatch(/^\d+\.\d+\.\d+/.test(electronVersion ?? ''), 'Electron runtime version is invalid')
   const feed = installedUpdateFeed(desktop.updates)
   const channel = release.version.includes('-dev.') ? 'dev' : 'latest'
-  const publish = feed?.provider === 'generic' ? { provider: 'generic', url: feed.url, channel } : feed ? { ...feed, channel } : null
+  const publish = feed ? { ...feed, channel } : null
   return {
     packageJSON: {
       name: installerPackageName(desktop.distribution),
