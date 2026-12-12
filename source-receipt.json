@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T16:31:06.774Z",
-  "fileSetSHA256": "a0cbfc9a4d518c6d6173a3a1c14edefcdc4c4d888ca7bc71c0e12b72a2dff16e",
+  "createdAt": "2026-12-12T16:44:16.073Z",
+  "fileSetSHA256": "d49b95d3ef4cf7a40d413f58a0460e59ffc1021ba097bbdb09a4551e7e6b73e6",
   "files": [
     {
       "path": ".gitattributes",
@@ -2373,11 +2373,11 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package-lock.json",
-      "sha256": "ebf0b655d3f78c296ab2e53b271018125e99e95dbca3b50af8a3b1ebf25fda00"
+      "sha256": "c2843ee38afa93199101032d9673a1aab744ada6b88756edbccff1ccdfb95316"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package.json",
-      "sha256": "37cd0145feea07c2b658d0c8e50f05ac0fb9a247c356523648e5bb33d82e0e70"
+      "sha256": "265cdc901a6664fc440f8655f62afe4fa8639afe3f532032802a8dadc90cbaec"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/README_EN.md",

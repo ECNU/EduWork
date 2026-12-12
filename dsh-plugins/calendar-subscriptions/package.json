@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-calendar-subscriptions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "description": "Fetches remote calendar feeds on a schedule and pushes them into the calendar as registered sources",
   "type": "module",
@@ -18,7 +18,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@eduwork/dsh-calendar": ">=0.1.0 <0.2.0"
+    "@eduwork/dsh-calendar": "0.1.1"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.2 <4.1.0 || 4.1.0",
