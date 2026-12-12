@@ -5,6 +5,7 @@
 // of everything that can change the result matches, and the restored tree is
 // re-hashed against its manifest before it is admitted. A cache entry is never
 // trusted on the strength of its name.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 import { lstat, readdir, readFile, readlink, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
@@ -67,6 +68,25 @@ async function fileRows(root) {
 
 const MANIFEST = 'manifest.json'
 const MANIFEST_VERSION = 2
+const cacheStats = []
+const scopedStats = new AsyncLocalStorage()
+let stagingSequence = 0
+
+function activeStats() {
+  return scopedStats.getStore() ?? cacheStats
+}
+
+export function withNativeCacheStats(callback) {
+  return scopedStats.run([], callback)
+}
+
+export function resetNativeCacheStats() {
+  activeStats().length = 0
+}
+
+export function nativeCacheStats() {
+  return activeStats().map(entry => ({ ...entry }))
+}
 
 async function outputRows(root, names) {
   const rows = []
@@ -103,7 +123,7 @@ export async function cachedCompile({ key, outputs, build, label = '' }) {
   const root = join(cacheDirectory(), 'objects', key)
   const manifestPath = join(root, MANIFEST)
   if (await pathExists(manifestPath)) {
-    const staging = join(cacheDirectory(), 'restore', `${key}.${process.pid}`)
+    const staging = join(cacheDirectory(), 'restore', `${key}.${process.pid}.${++stagingSequence}`)
     try {
       const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
       if (manifest.schemaVersion !== MANIFEST_VERSION || manifest.key !== key
@@ -133,6 +153,7 @@ export async function cachedCompile({ key, outputs, build, label = '' }) {
         }
         await rm(staging, { recursive: true, force: true })
         console.log(`Native cache hit: ${label || key.slice(0, 12)}`)
+        activeStats().push({ label, key: key.slice(0, 12), hit: true, verified: true, rebuilt: false })
         return { hit: true, key }
       }
     } catch (error) {
@@ -143,7 +164,7 @@ export async function cachedCompile({ key, outputs, build, label = '' }) {
     }
   }
 
-  const staging = join(cacheDirectory(), 'staging', `${key}.${process.pid}`)
+  const staging = join(cacheDirectory(), 'staging', `${key}.${process.pid}.${++stagingSequence}`)
   await rm(staging, { recursive: true, force: true })
   await ensureDir(staging)
   try {
@@ -160,6 +181,7 @@ export async function cachedCompile({ key, outputs, build, label = '' }) {
     await rm(root, { recursive: true, force: true })
     await rename(staging, root)
     console.log(`Native cache stored: ${label || key.slice(0, 12)}`)
+    activeStats().push({ label, key: key.slice(0, 12), hit: false, verified: false, rebuilt: true })
     return { hit: false, key }
   } finally {
     await rm(staging, { recursive: true, force: true })

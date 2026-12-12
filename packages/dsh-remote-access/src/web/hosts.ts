@@ -3,6 +3,8 @@
  * Each has its own device key, generated non-extractable: page scripts can
  * sign with it but cannot read it out.
  */
+import { generateDeviceKey } from '../protocol/auth.ts'
+
 export interface PairedHost {
   readonly hostId: string
   /** The Host's Noise static key from the pairing link. */
@@ -17,25 +19,46 @@ const STORE = 'hosts'
 /** One database per relay, so that relays below different paths of one domain each list only their own computers. */
 const DATABASE = `eduwork-remote ${new URL(document.baseURI).pathname}`
 
-function database(): Promise<IDBDatabase> {
+function settle<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'hostId' })
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })
 }
 
-async function run<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await database()
+function database(name = DATABASE): Promise<IDBDatabase> {
+  const request = indexedDB.open(name, 1)
+  request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'hostId' })
+  return settle(request)
+}
+
+/** Resolves once the transaction is committed: a write can succeed and still be lost, as when storage is full. */
+function committed(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+  })
+}
+
+async function run<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>, name?: string): Promise<T> {
+  const db = await database(name)
   try {
-    return await new Promise<T>((resolve, reject) => {
-      const request = operation(db.transaction(STORE, mode).objectStore(STORE))
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
+    const transaction = db.transaction(STORE, mode)
+    const [result] = await Promise.all([settle(operation(transaction.objectStore(STORE))), committed(transaction)])
+    return result
   } finally {
     db.close()
+  }
+}
+
+/** Keeps a new device key as pairing will, in a database of its own that is then deleted; throws where this browser cannot. */
+export async function canKeepDeviceKey(): Promise<void> {
+  const name = `${DATABASE} check`
+  const device = await generateDeviceKey()
+  try {
+    await run('readwrite', store => store.put({ hostId: 'check', device }), name)
+  } finally {
+    indexedDB.deleteDatabase(name)
   }
 }
 

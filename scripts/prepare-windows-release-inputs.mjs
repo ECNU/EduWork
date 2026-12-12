@@ -21,6 +21,46 @@ import { prepareDesktopResources } from './prepare-desktop-resources.mjs'
 import { readPEResources } from './lib/windows-pe.mjs'
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
+const LICENSES = {
+  whisper: {
+    '1.8.3': {
+      url: 'https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.8.3/LICENSE',
+      sha256: 'e562a2ddfaf8280537795ac5ecd34e3012b6582a147ef69ba6a6a5c08c84757d',
+    },
+  },
+  model: {
+    url: 'https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE',
+    sha256: 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d',
+  },
+}
+
+export function pinnedWindowsLicenses(asrEngineVersion) {
+  const whisper = LICENSES.whisper[asrEngineVersion]
+  if (!whisper) throw new Error(`Add a pinned whisper.cpp license hash for ${asrEngineVersion}`)
+  return { whisper, model: LICENSES.model }
+}
+
+export async function installVerifiedWindowsLicenses({ preparedDirectory, noticesDirectory, asrEngineVersion }) {
+  const pinned = pinnedWindowsLicenses(asrEngineVersion)
+  await ensureDir(noticesDirectory)
+  const pairs = [
+    ['LICENSE-whisper.cpp', pinned.whisper],
+    ['LICENSE-whisper-model', pinned.model],
+  ]
+  const preparedExists = await Promise.all(pairs.map(([name]) => isFile(join(preparedDirectory, name))))
+  if (preparedExists.every(Boolean)) {
+    for (const [name, contract] of pairs) {
+      const source = join(preparedDirectory, name)
+      const actual = await sha256File(source)
+      if (actual !== contract.sha256) throw new Error(`Prepared license hash mismatch: ${name} (${actual})`)
+      await copyFileTo(source, join(noticesDirectory, name))
+    }
+    return
+  }
+  for (const [name, contract] of pairs) {
+    await download(contract.url, join(noticesDirectory, name), { sha256: contract.sha256 })
+  }
+}
 
 async function findFiles(root, name) {
   const wanted = name.toLowerCase()
@@ -127,6 +167,10 @@ export async function prepareWindowsReleaseInputs({ output } = {}) {
   const asrAssets = catalog.engine.binaries.filter(binary => binary.platform === 'win32' && binary.arch === 'x64')
   const models = catalog.models.filter(model => model.id === 'whisper-tiny-q5_1')
   if (asrAssets.length !== 1 || models.length !== 1) throw new Error('Expected one pinned CPU ASR engine and multilingual tiny model')
+  const { whisper: whisperLicense, model: modelLicense } = pinnedWindowsLicenses(catalog.engine.version)
+  const licenses = join(output, 'licenses')
+  await download(whisperLicense.url, join(licenses, 'LICENSE-whisper.cpp'), { sha256: whisperLicense.sha256 })
+  await download(modelLicense.url, join(licenses, 'LICENSE-whisper-model'), { sha256: modelLicense.sha256 })
   const asrArchive = await downloadAsset(asrAssets[0], downloads)
   const asrModel = await downloadAsset(models[0], downloads)
   await extract(asrArchive, join(output, 'whisper'))
@@ -220,10 +264,11 @@ export async function installWindowsReleaseInputs({ inputs, product } = {}) {
     vcRedistSource: join(inputs, 'vc-redist'),
   })
   const notices = join(product, 'r/licenses')
-  await ensureDir(notices)
-  // Licenses are taken from the engine's immutable version and model revision.
-  await download(`https://raw.githubusercontent.com/ggml-org/whisper.cpp/v${manifest.asrEngineVersion}/LICENSE`, join(notices, 'LICENSE-whisper.cpp'))
-  await download('https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE', join(notices, 'LICENSE-whisper-model'))
+  await installVerifiedWindowsLicenses({
+    preparedDirectory: join(inputs, 'licenses'),
+    noticesDirectory: notices,
+    asrEngineVersion: manifest.asrEngineVersion,
+  })
   await writeText(join(notices, 'NATIVE-COMPONENTS.txt'), [
     'Python: python-build-standalone; license files retained inside r/p.',
     'Office wheels: dist-info licenses retained inside r/v/Lib/site-packages.',

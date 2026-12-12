@@ -12,7 +12,8 @@ import { ChannelClosed } from '../protocol/channel.ts'
 import { Close } from '../protocol/close-codes.ts'
 import { appPath, hostPath, parseHostPath, type BridgeRequest, type BridgeResponse, type FetchMessage, type RemoteTunnel } from './bridge.ts'
 import { HostLink, pair, Refused, type HostLinkState } from './connection.ts'
-import { forgetHost, pairedHost, pairedHosts, rememberHost, type PairedHost } from './hosts.ts'
+import { canKeepDeviceKey, forgetHost, pairedHost, pairedHosts, rememberHost, type PairedHost } from './hosts.ts'
+import { isInAppBrowser } from './in-app.ts'
 import { fill, text } from './text.ts'
 
 type Child = Node | string | false | undefined
@@ -38,11 +39,7 @@ function failure(error: unknown): string {
 
 async function home(): Promise<void> {
   const link = parsePairingLink(location.hash)
-  if (link !== undefined) {
-    const href = location.href
-    history.replaceState(null, '', base)
-    return showPairing(link, href)
-  }
+  if (link !== undefined) return showPairing(link, location.href)
   const hosts = await pairedHosts()
   if (hosts.length === 1 && !new URLSearchParams(location.search).has('list')) return location.replace(hostPath(hosts[0]!.hostId))
   const paste = h('input', { type: 'url', placeholder: text.pastePlaceholder, autocomplete: 'off' })
@@ -53,7 +50,7 @@ async function home(): Promise<void> {
     if (url === undefined || pasted === undefined) return void (error.textContent = text.badLink)
     // A link to another relay opens there.
     if (url.origin + url.pathname !== base.href) return location.assign(url)
-    showPairing(pasted, url.href)
+    void showPairing(pasted, url.href)
   }
   show(
     h('h1', { textContent: text.hosts }),
@@ -88,20 +85,72 @@ function deviceName(): string {
   return [device, browser].filter(Boolean).join(' ') || 'Browser'
 }
 
-function showPairing(link: PairingLink, href: string): void {
+/** Only a browser that can keep the device and open the computer pairs; otherwise the computer would list a device that never connects. */
+async function showPairing(link: PairingLink, href: string): Promise<void> {
+  const inApp = isInAppBrowser(navigator.userAgent)
+  // An app's "open in browser" takes the page's address, so there the invite stays in it, pasted ones too, until the user pairs here.
+  const dropInvite = (): void => history.replaceState(null, '', base)
+  history.replaceState(null, '', inApp ? href : base)
+  const missing = await missingCapability()
+  if (missing !== undefined) {
+    console.warn('remote access is unavailable here:', missing)
+    return show(h('h1', { textContent: text.pairTitle }), note(inApp ? text.inAppUnsupported : text.noServiceWorker), ...linkActions(href))
+  }
+  if (inApp) {
+    return show(
+      h('h1', { textContent: text.pairTitle }), note(text.inApp), ...linkActions(href),
+      h('button', { textContent: text.useHere, onclick: () => { dropInvite(); showPairingForm(link, text.inAppHere) } }),
+      // The app's menu is above a page of its own, not above a frame in a portal.
+      window === window.top && h('div', { className: 'pointer', ariaHidden: 'true', textContent: '↗' }),
+    )
+  }
   // On iOS the Home Screen app keeps its own storage, so a pairing made in Safari would not carry over to it.
   if (isIos() && !standalone()) {
-    const copy = h('button', { className: 'primary', textContent: text.copyLink })
-    copy.onclick = () => void navigator.clipboard.writeText(href).then(() => (copy.textContent = text.copied))
     return show(
-      h('h1', { textContent: text.pairTitle }), note(text.iosInstall), copy,
+      h('h1', { textContent: text.pairTitle }), note(text.iosInstall), ...linkActions(href),
       h('button', { textContent: text.pairHere, onclick: () => showPairingForm(link) }),
     )
   }
   showPairingForm(link)
 }
 
-function showPairingForm(link: PairingLink): void {
+/** What remote access needs and this browser lacks, if anything. */
+async function missingCapability(): Promise<string | undefined> {
+  if (!isSecureContext || crypto.subtle === undefined) return 'a secure context'
+  if (!('serviceWorker' in navigator)) return 'Service Workers'
+  try {
+    await canKeepDeviceKey()
+  } catch (error) {
+    return `storing the device key: ${String(error)}`
+  }
+  try {
+    // The worker that opening a computer needs; its scope leaves this page alone.
+    await navigator.serviceWorker.register('sw.js', { scope: 'h/' })
+  } catch (error) {
+    return `registering the Service Worker: ${String(error)}`
+  }
+}
+
+/** The link in a box the user can select by hand, and a button that copies it. */
+function linkActions(href: string): Child[] {
+  const box = h('p', { className: 'link', textContent: href })
+  const copy = h('button', { className: 'primary', textContent: text.copyLink })
+  copy.onclick = () => void copyText(href, box).then(copied => (copy.textContent = copied ? text.copied : text.copyByHand))
+  return [box, copy]
+}
+
+async function copyText(value: string, box: HTMLElement): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(value)
+    return true
+  } catch {
+    // Some apps' pages have no Clipboard API, or refuse it; copying a selection still works in most of them.
+    getSelection()?.selectAllChildren(box)
+    return document.execCommand('copy')
+  }
+}
+
+function showPairingForm(link: PairingLink, hint?: string): void {
   const name = h('input', { value: deviceName(), maxLength: 64 })
   const start = async (): Promise<void> => {
     try {
@@ -119,6 +168,7 @@ function showPairingForm(link: PairingLink): void {
   }
   show(
     h('h1', { textContent: text.pairTitle }),
+    hint !== undefined && note(hint),
     h('label', {}, text.deviceName, name),
     note(text.deviceNameHint),
     note(text.pairOwn),
