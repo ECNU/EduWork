@@ -99,9 +99,11 @@ export function apply(ctx, config = {}) {
   const pendingOperations = new Set()
 
   const track = promise => {
-    pendingOperations.add(promise)
-    promise.finally(() => pendingOperations.delete(promise))
-    return promise
+    const tracked = Promise.resolve(promise)
+    const cleanup = () => { pendingOperations.delete(tracked) }
+    pendingOperations.add(tracked)
+    tracked.then(cleanup, cleanup)
+    return tracked
   }
 
   let academic = null
@@ -126,48 +128,69 @@ export function apply(ctx, config = {}) {
   }
 
   async function mountFallbackCalendar() {
-    if (disposed || academic || fallbackSourceHandle || !calendarService) return
-    fallbackSourceHandle = calendarService.registerSource({
-      provider: EXAMPLE_PROVIDER,
-      account: 'public',
-      feed: 'academic-calendar',
-      label: calendarLabel,
-    })
-    await fallbackSourceHandle.apply({
-      complete: true,
-      revision: dataset.revision,
-      events: dataset.events.map(item => ({ uid: item.uid, title: item.title, start: item.date })),
-    })
-    if (disposed || academic) {
-      disposeFallbackCalendar()
-      return
+    if (disposed || academic || fallbackSourceHandle || !calendarService) return false
+    let handle
+    try {
+      handle = calendarService.registerSource({
+        provider: EXAMPLE_PROVIDER,
+        account: 'public',
+        feed: 'academic-calendar',
+        label: calendarLabel,
+      })
+      fallbackSourceHandle = handle
+      await handle.apply({
+        complete: true,
+        revision: dataset.revision,
+        events: dataset.events.map(item => ({ uid: item.uid, title: item.title, start: item.date })),
+      })
+    } catch {
+      handle?.dispose()
+      if (fallbackSourceHandle === handle) fallbackSourceHandle = null
+      return false
+    }
+    if (disposed || academic || fallbackSourceHandle !== handle) {
+      handle.dispose()
+      if (fallbackSourceHandle === handle) fallbackSourceHandle = null
+      return false
     }
     if (typeof calendarService.registerAnnotations === 'function') {
-      fallbackAnnotationHandle = calendarService.registerAnnotations({
-        id: calendarId,
-        label: calendarLabel,
-        selectionGroup: 'academic-calendar',
-        annotationsFor: () => ({
-          weeks: [{ firstDay: '2026-09-14', text: '第 1 周' }],
-          spans: [{ firstDay: '2027-01-18', lastDay: '2027-02-20', text: '寒假', tone: 'quiet' }],
-        }),
-      })
+      try {
+        fallbackAnnotationHandle = calendarService.registerAnnotations({
+          id: calendarId,
+          label: calendarLabel,
+          selectionGroup: 'academic-calendar',
+          annotationsFor: () => ({
+            weeks: [{ firstDay: '2026-09-14', text: '第 1 周' }],
+            spans: [{ firstDay: '2027-01-18', lastDay: '2027-02-20', text: '寒假', tone: 'quiet' }],
+          }),
+        })
+      } catch {
+        disposeFallbackCalendar()
+        return false
+      }
     }
+    return true
   }
 
   async function mountAcademicDataset(service, generation) {
-    if (disposed || academic !== service || academicGeneration !== generation) return
-    const handle = await service.registerDataset({
-      id: calendarId,
-      label: calendarLabel,
-      dataset,
-      source: { provider: EXAMPLE_PROVIDER, account: 'public', feed: 'academic-calendar' },
-    })
+    if (disposed || academic !== service || academicGeneration !== generation) return false
+    let handle
+    try {
+      handle = await service.registerDataset({
+        id: calendarId,
+        label: calendarLabel,
+        dataset,
+        source: { provider: EXAMPLE_PROVIDER, account: 'public', feed: 'academic-calendar' },
+      })
+    } catch {
+      return false
+    }
     if (disposed || academic !== service || academicGeneration !== generation) {
       handle.dispose()
-      return
+      return false
     }
     datasetHandle = handle
+    return true
   }
 
   function deactivateAllTimetables() {
@@ -185,6 +208,7 @@ export function apply(ctx, config = {}) {
     }
     activeAccount = account
     const service = academic
+    const syncGeneration = academicGeneration
     let handle = timetableHandles.get(account)
     if (!handle) {
       const identity = { provider: EXAMPLE_PROVIDER, account, feed: '2026-autumn' }
@@ -207,10 +231,17 @@ export function apply(ctx, config = {}) {
     } else {
       handle.setActive(true)
     }
-    const update = handle.beginUpdate()
+    let update
     try {
+      update = handle.beginUpdate()
       const timetable = await fetchTimetable(account)
-      if (disposed || syncEpoch !== accountEpoch || activeAccount !== account || academic !== service) {
+      if (
+        disposed
+        || syncEpoch !== accountEpoch
+        || activeAccount !== account
+        || academic !== service
+        || academicGeneration !== syncGeneration
+      ) {
         return { state: 'superseded', source: handle.source }
       }
       if (service && typeof service.openSubscription === 'function') {
@@ -218,9 +249,26 @@ export function apply(ctx, config = {}) {
       }
       return await update.apply({ complete: true, events: timetableToSourceEvents(timetable) })
     } catch {
-      update.fail('sync_failed')
+      update?.fail('sync_failed')
       return null
     }
+  }
+
+  function probeConnectedAccount(oidc, fallbackAccount, { deactivateWhenMissing = true } = {}) {
+    const eventEpoch = ++accountEpoch
+    return track((async () => {
+      try {
+        const identity = typeof oidc?.accountIdentity === 'function'
+          ? await oidc.accountIdentity(profileID)
+          : fallbackAccount ? { accountID: fallbackAccount } : null
+        if (disposed || eventEpoch !== accountEpoch) return
+        const account = identity?.accountID || identity?.sub || identity?.account
+        if (account) await syncAccountTimetable(account, eventEpoch)
+        else if (deactivateWhenMissing) deactivateAllTimetables()
+      } catch {
+        if (!disposed && eventEpoch === accountEpoch && deactivateWhenMissing) deactivateAllTimetables()
+      }
+    })())
   }
 
   let initialMount = null
@@ -231,7 +279,7 @@ export function apply(ctx, config = {}) {
       if (!service || typeof service.registerDataset !== 'function') return
       const generation = ++academicGeneration
       const restoreEpoch = accountEpoch
-      const accountToRestore = activeAccount ?? (timetableHandles.size === 0 ? config.initialAccount : null)
+      const accountToRestore = activeAccount ?? (accountEpoch === 0 && timetableHandles.size === 0 ? config.initialAccount : null)
       disposeFallbackCalendar()
       disposeAllTimetables()
       academic = service
@@ -261,7 +309,7 @@ export function apply(ctx, config = {}) {
         const restoreEpoch = accountEpoch
         const mountPromise = track(mountFallbackCalendar())
         if (!initialMount) initialMount = mountPromise
-        if (config.initialAccount && !activeAccount) {
+        if (config.initialAccount && !activeAccount && accountEpoch === 0) {
           track(mountPromise.then(() => {
             if (!disposed && !academic && restoreEpoch === accountEpoch) {
               return syncAccountTimetable(config.initialAccount, restoreEpoch)
@@ -271,10 +319,21 @@ export function apply(ctx, config = {}) {
         }
       }
     })
+    ctx.inject(['oidcAccounts'], oidcCtx => {
+      if (disposed) return
+      const oidc = oidcCtx.oidcAccounts
+      if (!oidc || typeof oidc.accountIdentity !== 'function') return
+      if (!config.initialAccount && !activeAccount) {
+        probeConnectedAccount(oidc, undefined, { deactivateWhenMissing: false })
+      }
+      oidcCtx.effect?.(() => () => {
+        if (!disposed) deactivateAllTimetables()
+      }, 'example-university: deactivate timetables on oidcAccounts unload')
+    })
   } else {
     const restoreEpoch = accountEpoch
     initialMount = track(mountFallbackCalendar())
-    if (config.initialAccount) {
+    if (config.initialAccount && accountEpoch === 0) {
       track(initialMount.then(() => {
         if (!disposed && !academic && restoreEpoch === accountEpoch) {
           return syncAccountTimetable(config.initialAccount, restoreEpoch)
@@ -290,21 +349,9 @@ export function apply(ctx, config = {}) {
     ? ctx.on('oidc/accounts-changed', change => {
       if (disposed || change?.profileID !== profileID) return
       if (change.state === 'connected') {
-        const eventEpoch = ++accountEpoch
-        track((async () => {
-          try {
-            const oidc = typeof ctx.get === 'function' ? ctx.get('oidcAccounts') : ctx.oidcAccounts
-            const identity = typeof oidc?.accountIdentity === 'function'
-              ? await oidc.accountIdentity(profileID)
-              : change.account ? { accountID: change.account } : null
-            if (disposed || eventEpoch !== accountEpoch) return
-            const account = identity?.accountID || identity?.sub || identity?.account
-            if (account) await syncAccountTimetable(account, eventEpoch)
-            else deactivateAllTimetables()
-          } catch {
-            if (!disposed && eventEpoch === accountEpoch) deactivateAllTimetables()
-          }
-        })())
+        if (change.authorizationChanged) deactivateAllTimetables()
+        const oidc = typeof ctx.get === 'function' ? ctx.get('oidcAccounts') : ctx.oidcAccounts
+        probeConnectedAccount(oidc, change.account)
       } else {
         deactivateAllTimetables()
       }

@@ -384,3 +384,84 @@ test('corrupt or schema-incompatible cached education feeds recover cleanly on r
     recoveredCalendar.dispose()
   }))
 })
+
+test('calendar subscriptions survive concurrent clear/dispose, closed sources, and dispose before ready', { skip: !runtime }, async () => {
+  await withRoot('academic-subscription-races-', async root => {
+    // 1. Disposing while clear() is awaiting storage deletion must not throw invalid source visibility in hide().
+    await withCalendar(root, async (education, calendar) => {
+      const sub = education.openSubscription({
+        kind: 'calendar',
+        identity: { provider: 'example-university', account: 'public', feed: 'clear-dispose-race' },
+        label: '并发清理回归',
+      })
+      await sub.apply({ complete: true, data: DATA })
+      const feeds = education.storage.table('feeds')
+      const originalDelete = feeds.delete.bind(feeds)
+      feeds.delete = async key => {
+        sub.dispose()
+        return await originalDelete(key)
+      }
+      try {
+        await assert.doesNotReject(sub.clear())
+      } finally {
+        feeds.delete = originalDelete
+      }
+      assert.deepEqual(calendar.annotationChoices(), [])
+      assert.equal(education.datasets.size, 0)
+    })
+
+    // 2. Disposing after calendar.sources.close() must not throw and must release education maps.
+    await withCalendar(root, async (education, calendar) => {
+      const sub = education.openSubscription({
+        kind: 'calendar',
+        identity: { provider: 'example-university', account: 'public', feed: 'sources-closed-race' },
+        label: '来源先关闭回归',
+      })
+      await sub.apply({ complete: true, data: DATA })
+      calendar.sources.close()
+      assert.doesNotThrow(() => sub.dispose())
+      assert.equal(education.handles.size, 0)
+      assert.equal(education.datasets.size, 0)
+    })
+
+    // 3. Disposing synchronously before education.ready settles must not touch storage.
+    const { Context, storageHub, storageJson, storageDomain, CalendarService } = await loadModules()
+    const ctx = new Context()
+    try {
+      await ctx.plugin(storageHub.default ?? storageHub)
+      await ctx.plugin(storageJson, { root: join(root, 'pre-ready-storages') })
+      await ctx.plugin(storageDomain, { backend: 'json' })
+      await ctx.plugin(CalendarService)
+      let releaseReady
+      let storageTouched = false
+      const stubEducation = {
+        ctx,
+        closed: false,
+        datasets: new Map(),
+        subscriptionCourses: new Map(),
+        handles: new Map(),
+        chains: new Map(),
+        ready: new Promise(resolve => { releaseReady = resolve }),
+        storage: {
+          table() {
+            storageTouched = true
+            throw new Error('storage must not be read after dispose')
+          },
+        },
+        syncSelection() {},
+      }
+      const { openSubscription } = await import('../../../packages/dsh-academic-calendar/lib/subscriptions.js')
+      const sub = openSubscription(stubEducation, {
+        kind: 'calendar',
+        identity: { provider: 'example-university', account: 'public', feed: 'dispose-before-ready' },
+        label: '就绪前卸载回归',
+      })
+      sub.dispose()
+      releaseReady()
+      await assert.doesNotReject(sub.ready)
+      assert.equal(storageTouched, false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+})
