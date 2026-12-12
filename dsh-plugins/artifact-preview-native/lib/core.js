@@ -22,11 +22,12 @@ export const PREVIEW_ERROR_CODES = Object.freeze({
   TOO_LARGE: 'ARTIFACT_PREVIEW_TOO_LARGE',
 })
 
-export function previewError(code, message, details) {
+export function previewError(code, message, details = {}) {
+  const safeDetails = details !== null && typeof details === 'object' && !Array.isArray(details) ? details : {}
   return Object.assign(new Error(message), {
     name: 'RemoteError',
     code,
-    ...(details !== undefined ? { details } : {}),
+    details: safeDetails,
     isDSHRemoteError: true,
   })
 }

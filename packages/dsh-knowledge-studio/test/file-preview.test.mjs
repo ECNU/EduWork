@@ -94,6 +94,10 @@ test('openStudioNativeFile handles Studio media exports and workspace files for 
 test('formatStudioFileError localizes structured codes into zh and en without leaking raw English limit alerts in zh', () => {
   const tZh = key => dictionaries.zh[key] ?? key
   const tEn = key => dictionaries.en[key] ?? key
+  assert.equal(formatStudioFileError({ code: STUDIO_FILE_ERROR_CODES.FILE_MISSING }, tZh), dictionaries.zh.errFileMissing)
+  assert.equal(formatStudioFileError({ code: STUDIO_FILE_ERROR_CODES.FILE_MISSING }, tEn), dictionaries.en.errFileMissing)
+  assert.equal(formatStudioFileError({ code: STUDIO_FILE_ERROR_CODES.WORKSPACE_MISSING }, tZh), dictionaries.zh.noWorkspace)
+  assert.equal(formatStudioFileError({ code: STUDIO_FILE_ERROR_CODES.WORKSPACE_MISSING }, tEn), dictionaries.en.noWorkspace)
   assert.equal(formatStudioFileError({ code: STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL }, tZh), dictionaries.zh.errPathInvalid)
   assert.equal(formatStudioFileError({ code: STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL }, tEn), dictionaries.en.errPathInvalid)
   assert.equal(

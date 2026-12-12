@@ -133,8 +133,9 @@ test('createSessionOpenFile reads remote.session via ctx.get without triggering 
       return undefined
     },
   })
-  // When remote.session is unavailable, strict Cordis proxy must degrade to undefined without throwing.
+  // When remote.session is unavailable, strict Cordis proxy must degrade to undefined without throwing (with or without ctx.get).
   assert.equal(createSessionOpenFile({ remote: strictRemote, get: () => undefined }), undefined)
+  assert.equal(createSessionOpenFile({ remote: strictRemote }), undefined)
 
   // When remote.session is available via ctx.get('remote.session'), never touch ctx.remote.session directly.
   const calls = []

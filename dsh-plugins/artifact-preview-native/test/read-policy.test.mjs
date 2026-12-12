@@ -145,6 +145,7 @@ test('oversized or failed Office conversions and workspace escapes never leak st
     assert.match(err.message, /inside the current workspace/)
     assert.equal(err.code, 'ARTIFACT_PREVIEW_OUTSIDE_WORKSPACE')
     assert.equal(err.isDSHRemoteError, true)
+    assert.deepEqual(err.details, {})
     return true
   })
   assert.equal(escaped.service.streams.size, 0)
@@ -156,6 +157,7 @@ test('oversized or failed Office conversions and workspace escapes never leak st
     assert.match(err.message, /does not support inline preview/)
     assert.equal(err.code, 'ARTIFACT_PREVIEW_UNSUPPORTED_TYPE')
     assert.equal(err.isDSHRemoteError, true)
+    assert.deepEqual(err.details, {})
     return true
   })
   assert.equal(unsupported.service.streams.size, 0)

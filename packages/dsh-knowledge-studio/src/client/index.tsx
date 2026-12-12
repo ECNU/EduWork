@@ -8,7 +8,7 @@ import {KnowledgeMarkdown as Markdown} from './KnowledgeMarkdown'
 
 import { knowledgeStudioRemote } from './remote.js'
 import { StudioArtifact } from './StudioArtifact.js'
-import { openStudioFilePreview, openStudioNativeFile } from './file-preview.js'
+import { formatStudioFileError, openStudioFilePreview, openStudioNativeFile } from './file-preview.js'
 import { WorkspaceHome } from './WorkspaceHome.js'
 import { ReadingFrame, ReadingLayer } from './ReadingFrame.js'
 // @ts-expect-error Host capability descriptors are shared browser-safe data.
@@ -666,6 +666,15 @@ function DetailsPanel({
   const [dialog, setDialog] = useState<any>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [evidenceBusy, setEvidenceBusy] = useState<'open' | 'reveal' | null>(null)
+  const evidenceRequest = useRef(0)
+
+  useEffect(() => {
+    evidenceRequest.current += 1
+    setEvidenceBusy(null)
+    setError('')
+    return () => { evidenceRequest.current += 1 }
+  }, [evidence?.evidenceId, evidence?.path])
 
   const remember = (patch: SessionMemory) => surface.remember(sessionId, patch)
   const setEvidence = (value: any) => {
@@ -743,9 +752,21 @@ function DetailsPanel({
     try {
       await operation()
     } catch (cause: any) {
-      setError(cause?.message || String(cause))
+      setError(formatStudioFileError(cause, t))
     } finally {
       setBusy(false)
+    }
+  }
+  const runEvidenceAction = async (kind: 'open' | 'reveal', operation: () => Promise<unknown>) => {
+    const reqId = ++evidenceRequest.current
+    setEvidenceBusy(kind)
+    setError('')
+    try {
+      await operation()
+    } catch (cause: any) {
+      if (evidenceRequest.current === reqId) setError(formatStudioFileError(cause, t))
+    } finally {
+      if (evidenceRequest.current === reqId) setEvidenceBusy(null)
     }
   }
   const showEvidence = (item: any) =>
@@ -822,9 +843,11 @@ function DetailsPanel({
     return (
       <div style={{ padding: 20, color: colors.muted }}>{t('noWorkspace')}</div>
     )
-  if (evidence)
+  if (evidence) {
+    const evidenceActionBusy = busy || evidenceBusy !== null
     return (
       <section
+        aria-busy={evidenceActionBusy}
         style={{
           height: '100%',
           display: 'grid',
@@ -874,23 +897,28 @@ function DetailsPanel({
           {error && <p role="alert">{error}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <button
+              type="button"
               style={button}
-              onClick={() => void run(() => openFile(workspace.path, evidence.path))}
+              disabled={evidenceActionBusy}
+              onClick={() => void runEvidenceAction('open', () => openFile(workspace.path, evidence.path))}
             >
-              {t('openSource')}
+              {evidenceBusy === 'open' ? t('openingApp') : t('openSource')}
             </button>
             {revealFile && (
               <button
+                type="button"
                 style={button}
-                onClick={() => void run(() => revealFile(workspace.path, evidence.path))}
+                disabled={evidenceActionBusy}
+                onClick={() => void runEvidenceAction('reveal', () => revealFile(workspace.path, evidence.path))}
               >
-                {t('revealInFolder')}
+                {evidenceBusy === 'reveal' ? t('revealingFolder') : t('revealInFolder')}
               </button>
             )}
           </div>
         </div>
       </section>
     )
+  }
 
   if (artifactId)
     return (

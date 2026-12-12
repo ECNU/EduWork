@@ -92,13 +92,12 @@ function readSessionRemote(ctx) {
   if (typeof ctx?.get === 'function') {
     const injected = ctx.get('remote.session')
     if (injected) return injected
-    try {
-      return ctx?.remote?.session
-    } catch {
-      return undefined
-    }
   }
-  return ctx?.remote?.session
+  try {
+    return ctx?.remote?.session
+  } catch {
+    return undefined
+  }
 }
 
 function readSessionsService(ctx) {
