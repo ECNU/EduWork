@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.15",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-08T16:43:18.638Z",
-  "fileSetSHA256": "13b66fb679666485990043cc9e2306633686b10a5185b8dff341aecd67e27cec",
+  "createdAt": "2026-12-12T05:44:39.804Z",
+  "fileSetSHA256": "634167891fec247ef190843a7d6edaed086f1f37101aea1f29e0d4af85408467",
   "files": [
     {
       "path": ".gitattributes",
@@ -269,11 +269,11 @@
     },
     {
       "path": "docs/CONTENT_UPDATES_EN.md",
-      "sha256": "267d0de401e489ef4f34c16892e38b1570c54cc19c4b19e204f1bc338ebd2e92"
+      "sha256": "26c039bea59aa371402eac726e9d036b5db40017b6a5b09ec107db2fb0008697"
     },
     {
       "path": "docs/CONTENT_UPDATES.md",
-      "sha256": "73b264665158508b4acf9e8e51f117df4af8358e713418540c0c7f5bc88f49e5"
+      "sha256": "906bd9076b7a865b7c06e7e8f3085bf88cedcb28035283c9c7e359f50ae550d1"
     },
     {
       "path": "docs/CORE-020_EN.md",
@@ -1317,7 +1317,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "f1d56a6ccdce955073d6106a056cb45d0a213f28d72ad7c53a8e165409e28923"
+      "sha256": "85f7bf0dcb4a16e9608b5fb0ba891791b8a0e213ce18c7ad2c5fb108fafe315d"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -2801,7 +2801,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/lib/client.js",
-      "sha256": "38fc5dde162c8a05550287a9823a899ded289a6edfc7f73ee3c4174205aab0e4"
+      "sha256": "75f1c693b5df5fcc9c339f075b93cbbf91e73d91ff85150d312547f385b57d4f"
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/lib/index.js",
@@ -2813,11 +2813,11 @@
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/README_EN.md",
-      "sha256": "d94077853fd76aded6c429cf4b062ce17e3d22c4b87a9c1a604ae26abd518e96"
+      "sha256": "883af918473674c6f3ce3c74470ba8a269afd952fe7f2e6dd28eb83609230270"
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/README.md",
-      "sha256": "c7704f88baa6bbbdee3c232b247d1305c4ea8fdb395caf5b3873496254d5491c"
+      "sha256": "f84daac4f051da1921e2d2b8da5bc8adc56aad823c1876b398b6e0d9fe9dea1a"
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/src/client/about.js",
@@ -2825,11 +2825,11 @@
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/src/client/about.module.css",
-      "sha256": "0bc8c29b6d37de80663657d13d0c80819a7a994fd6fe83c8a8012d58cb656b1e"
+      "sha256": "30d001fe959f73ce548ab590791d1484581d35e4c482528fddef2b039d472e42"
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/src/client/index.ts",
-      "sha256": "e1a359bc15d4e8c2d33bfe43209c0d048f71b4373b17ee936e7d3bd0cd00bdce"
+      "sha256": "9debb5db42c472abbe64de3231122311cd9cf29d735dff5c115d44cad4f7af38"
     },
     {
       "path": "dsh-plugins/client-ui-component-inventory/src/index.js",
@@ -3057,11 +3057,11 @@
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/product-inventory.js",
-      "sha256": "0b4ab7bc814a7f2090dd3bafc152476729ca34bf555f54355fe7ec592f436a67"
+      "sha256": "3bd765e9204126ff4c8d8462c7aa70bbc73aeeacb671b8a7aa193a28ebf998c0"
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/typert-schemas.js",
-      "sha256": "6700d58e14bf30767690eb7d49a5da7d79a81c8f5009650186205cd2ee8d429a"
+      "sha256": "aaa5e76319b1b97869eaf0fc599e4a0f6a6ffd5c592a611dc5847f9c3113421e"
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/typert.host.js",
@@ -3085,7 +3085,7 @@
     },
     {
       "path": "dsh-plugins/component-inventory-native/test/product-inventory.test.mjs",
-      "sha256": "de7eae60380f4b35a5884ff24debde626516333f7a122008f90e74305c14ce0e"
+      "sha256": "00a05b4f75687a36b0f77b4a1ebc3dc52864c923eb12144235756d0154eb83ab"
     },
     {
       "path": "dsh-plugins/credentials-native/lib/client.js",
@@ -3513,19 +3513,23 @@
     },
     {
       "path": "dsh-plugins/user-guide/lib/client.js",
-      "sha256": "2eb1f9e072de00fabfc5e4beff739ae673fde198e670a31e90601b0747b322db"
+      "sha256": "8994cacaba5eda74d4b758ef27ba3754ebfa7d87218b9b40a4f9653c6b20debb"
     },
     {
       "path": "dsh-plugins/user-guide/lib/index.js",
-      "sha256": "ea4b6de22f1f824f08c1d59e69044033a50408cb268305b8bd28eeb3445f7d05"
+      "sha256": "cd77f456e5fc0f6b959e845d49d61f127328ff3917e0529958c4bde3ff3878f7"
     },
     {
       "path": "dsh-plugins/user-guide/lib/serve.js",
-      "sha256": "31b0f345821af18e0114c98c6559fe6abb90f386b3f0d8f272cae30cf7822a2f"
+      "sha256": "23786e3470a41e26f20070d6bb1d46309124cdb7314f6d2afc30ec66b6c37cf0"
     },
     {
       "path": "dsh-plugins/user-guide/locales/en.json",
       "sha256": "bf562850c06f396393dc6f085a8e083fc0d4fade532c01a26d476700105c7a57"
+    },
+    {
+      "path": "dsh-plugins/user-guide/locales/highlights.json",
+      "sha256": "b575e8fe1fa1e8441b6706d6542a7f0378cfd17bf54695d75435b6eb8c633f4f"
     },
     {
       "path": "dsh-plugins/user-guide/locales/zh-CN.json",
@@ -3537,31 +3541,35 @@
     },
     {
       "path": "dsh-plugins/user-guide/README_EN.md",
-      "sha256": "ae3adcb252cf49ee2d5a02188b31fd71514ea456bdce9e3742b449c3f5e768b6"
+      "sha256": "8183e7e240126e345999ce95f33b7ea6ea7855daa23ff60c8ee41b8dd1d96f54"
     },
     {
       "path": "dsh-plugins/user-guide/README.md",
-      "sha256": "7b710e286f2a1c242eb0a2d1944dcf6aa4c7c7579b53e3773d75b903908a8d54"
+      "sha256": "8492965955120f12fd390fe718391126ff93eceff956fd514609b48a77d77b50"
     },
     {
       "path": "dsh-plugins/user-guide/src/client.ts",
-      "sha256": "23e83e0e523a23cb5f20efb3475426feacc17ceaa4a4e805e8e816ceeca72ad8"
+      "sha256": "b416f251ba69d75613920adf87995742350e67e6bb9daa49c97086984c5b0179"
     },
     {
       "path": "dsh-plugins/user-guide/src/copy.ts",
       "sha256": "1f64a133daa9be949731ae56b7282592bdbb08442b17e9e451d5d473b46d0334"
     },
     {
+      "path": "dsh-plugins/user-guide/src/highlights.ts",
+      "sha256": "f6a17035d141a26cd3d168b9705acd17a6552720fde610c021356c2fd225cf9f"
+    },
+    {
       "path": "dsh-plugins/user-guide/src/tour.ts",
-      "sha256": "6b383efe7b6ac46d0130ea2783fd5979b75aec1b84bb00f08b6afda409ec0857"
+      "sha256": "48915239f402fa8d35fcaeb5fddbc3540cd8786c262e123eaadecaa53573d0b8"
     },
     {
       "path": "dsh-plugins/user-guide/test/client.test.mjs",
-      "sha256": "3d08acddc5feae439b940d8d0df67209d2417ddfb6d4d798b85a64699420ed49"
+      "sha256": "a48480ab495296eef9aebc2af3523f002baca716ef5ee357a6f080e43a42a3a4"
     },
     {
       "path": "dsh-plugins/user-guide/test/serve.test.mjs",
-      "sha256": "ee4a8e7ccb74e24c5208ea78141e75279c32fff3e216786defc6f436b56decdb"
+      "sha256": "8c568db46ec34bfbcdbf6e06b07c3732c866aca9cf0245f63816163ff3ea0a54"
     },
     {
       "path": "dsh-plugins/user-guide/test/tour.test.mjs",
@@ -3577,7 +3585,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "33cc8b60c198d93c5c184b3a2ad0a63c3eed256a718822802d086fd6fea45817"
+      "sha256": "e2c7cb0326a4a19314518659909aa5e257461a673486413acca36b2dffbd38e0"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
@@ -3649,15 +3657,15 @@
     },
     {
       "path": "dsh-plugins/workbench-native/README_EN.md",
-      "sha256": "42511ca1b26f89d73f46f8ac1821502193543e59e590a9a4fed8f0a1e263783e"
+      "sha256": "9bc336252f76a9e10b59f1ac5abb68471c0193e8a8162e9eb34d5d780b385ee9"
     },
     {
       "path": "dsh-plugins/workbench-native/README.md",
-      "sha256": "6efcf4a1591d6c12fff91fca44e53f9ae20d29bbc6e1abb8486b8acc2c55786f"
+      "sha256": "d345636b526c43b5c67e10eee434d0ce639414afbe7581f4a25ea4edf31cb7e6"
     },
     {
       "path": "dsh-plugins/workbench-native/src/client.ts",
-      "sha256": "369ce167dc2ea359c743e8d18140feb8de27d3b057550db0ad81a119ebea3248"
+      "sha256": "e8a4d993e699d37e966bb79045e2f975cc4002f6af32a6999a568f5bd997b377"
     },
     {
       "path": "dsh-plugins/workbench-native/src/concurrency.ts",
@@ -3669,7 +3677,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/migration-notice.ts",
-      "sha256": "4d9f2390ac5fa2cb6d205cb809f6a6717738d58f4e15cc610870a309d8a5b2df"
+      "sha256": "41b3e385e9ebe37c704be458329d33dfd8af60b5174c9ae6a35d1669abaea001"
     },
     {
       "path": "dsh-plugins/workbench-native/src/notifications.ts",
@@ -3681,7 +3689,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "4710170493e510d856c55fd4aeb57d393d2e3bfbc7acad224ce7f3d200708381"
+      "sha256": "db3e6e58b4322ade67daa8e28e001bcc001215d6d5a9a7dd1ecb25036e1654ed"
+    },
+    {
+      "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
+      "sha256": "1b75cd7e07e000d371d06114f3bd639abbd98c74338443c8c0fd79399e3a79aa"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
@@ -3741,7 +3753,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "1452c99a16a38b22351b55cdf24fa88735d4c4efab06fd01fb98b7812e09c86f"
+      "sha256": "7eac0345e8d2db93dcbb52b5feea4f47569f9d6d5fb20572e04c22c843dedacc"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
@@ -24597,11 +24609,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "599647ce9610a28c3c0f6df1c0ecf30091dc2a0a51429c1cb21d3967cbf3205e"
+      "sha256": "94746c483931b3df4d2d2df505d4806069ce7815705dcbd22331741f6a98019a"
     },
     {
       "path": "README.md",
-      "sha256": "a6f6b71eee5694a195c02f2ac369207b8f9ff56606ae03378e20fa2c8d2707fa"
+      "sha256": "9a1a6eb6f7f5d8562dc26c3c9906f78a7ef5f9333366f0116226500c70f9a20f"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
@@ -25269,7 +25281,7 @@
     },
     {
       "path": "scripts/test-eduwork-web.mjs",
-      "sha256": "b7b038401feff9ba11c2dee11e59bf026f5a87de626d279b9f1a2e489c0233ad"
+      "sha256": "d4675adb03f6bb4bfedd8fcb7ed01f2c57244858355f86a35f162fcc3ab7cada"
     },
     {
       "path": "scripts/test/chat-user-content-runtime.test.mjs",

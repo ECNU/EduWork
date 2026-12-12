@@ -546,6 +546,7 @@ async function prepareDesktop() {
   // The Host runs in the bundled Node process, so it cannot read Electron's
   // process.versions directly. Report the version of this running shell.
   process.env.EDUWORK_ELECTRON_VERSION = process.versions.electron
+  process.env.EDUWORK_DATA_LAYOUT = settings.dataLayout ?? ''
   process.env.EDUWORK_CHROMIUM_VERSION = process.versions.chrome
   process.env.EDUWORK_PRODUCT_NAME = settings.productName
   const vault = new EncryptedVault(join(paths.userData, 'credentials.encrypted'), safeStorage, {

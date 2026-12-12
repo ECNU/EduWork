@@ -89,7 +89,7 @@ Choose a local folder as your workspace, add a set of lecture notes and ask: **�
 
 A tour introduces the workspace on first launch. To reopen the offline quick start, choose **Application → User guide** (in the system menu bar on macOS).
 
-Closing the window keeps the app in the tray by default; use the tray or application menu to quit fully. When software updates are enabled in Settings, the app checks the selected channel periodically and after waking or reconnecting. Updates preserve history and settings. See the [Windows update guide](docs/UPDATES.md) and [macOS update guide](docs/MACOS_UPDATES.md).
+Closing the window keeps the app in the tray by default; use the tray or application menu to quit fully. In **Settings → About**, check for updates, choose a channel and inspect component versions. Automatic checks run periodically and after waking or reconnecting. Replay the feature tour here when one is included. After migrating a portable Windows installation, this page also shows program and data locations and the workspace migration record. See the [Windows update guide](docs/UPDATES.md) and [macOS update guide](docs/MACOS_UPDATES.md).
 
 <a id="school-and-enterprise-integration"></a>
 <a id="open-enterprise-integration"></a>

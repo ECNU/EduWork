@@ -69,7 +69,7 @@ export function createUpdateController(service) {
  const close=()=>{if(view.statusError||view.status?.update?.migrationMode||view.status?.update?.state!=='verifying')publish({open:false})}
  return {subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},getSnapshot:()=>view,run,open,close,retry:read,dispose:()=>{stopped=true;clearTimeout(timer);waits.forEach(settle=>settle());window.removeEventListener('eduwork:open-updates',event)}}
 }
-function useUpdates(controller){return useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot)}
+export function useUpdates(controller){return useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot)}
 const percent=s=>s?.downloadStage==='verifying'?(s.totalFiles>0?Math.min(100,Math.floor(s.checkedFiles/s.totalFiles*100)):0):s?.totalBytes>0?Math.min(100,Math.floor(s.downloadedBytes/s.totalBytes*100)):0
 const size=n=>n<1048576?Math.ceil(Math.max(0,n||0)/1024)+' KB':(Math.max(0,n||0)/1048576).toFixed(1)+' MB'
 function progressBar(label,progress) {
@@ -92,7 +92,7 @@ function ContentPanel({controller,content:c,working}) {
   ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working),style:primary,onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':'重启使内容生效')),
   c.state==='ready'&&h('p',{style:note},'可以继续使用；重启前请先完成正在运行的任务。'))
 }
-export function UpdatePanel({controller, settings = false}) {
+export function UpdatePanel({controller, settings = false, header = false}) {
  const {status,statusError,error,working}=useUpdates(controller),s=status?.update,c=status?.contentUpdate,migration=status?.portableMigration
  const verifyingPackage=s?.state==='verifying',state=verifyingPackage?'verifying':working||s?.state||status?.phase
  const migrationReady=s?.migrationMode==='upgrade'&&s.state==='ready'
@@ -109,31 +109,46 @@ export function UpdatePanel({controller, settings = false}) {
  const message=state==='available'?`发现新版本 ${s.latestVersion}`:verifyingPackage?'正在校验安装包…':verifying?'正在校验本机文件':state==='downloading'?`${s?.downloadStage==='extracting'?'正在准备安装':'正在下载'}${s?.latestVersion ? ` ${s.latestVersion}` : ''}`:state==='checking'?'正在检查更新…':state==='switching'?'正在切换更新渠道…':state==='applying'?'正在退出并安装更新…':state==='installed'?'更新已完成':state==='up_to_date'?'当前已是最新版本':null
  const alert=statusError||(!busy&&(error||s?.error))
  const showProgress=!statusError&&s?.enabled!==false&&['checking','downloading','verifying','applying'].includes(state)
- // Restore the 0.2 settings layout while sharing native state across both shells.
- // Status-specific content expands below the channel buttons, never in a second UI.
+ const check=h('button',{type:'button',style:header?{...primary,minWidth:112,fontSize:14,fontWeight:600}:{...button,flexShrink:0},disabled:!statusError&&(locked||!enabled),onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
+ if(settings&&status?.shell==='web')return null
+ if(header)return h('div',{'data-about-check':true,style:{textAlign:'center'}},check,
+  !alert&&softwareEnabled&&state==='up_to_date'&&h('p',{role:'status',style:note},'已是最新版本'))
+ const aboutSwitch=(label,checked,disabled,action,hint)=>h('label',{'data-update-row':true},
+  h('span',null,label,hint&&h('p',{style:note},hint)),
+  h('input',{type:'checkbox',role:'switch','aria-label':label,checked:Boolean(checked),disabled,onChange:e=>controller.run((e.target.checked?'enable-':'disable-')+action)}))
+ const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy})
+ const channelHint=policy==='development'?'接收开发版及更新的公测版。':'仅接收公测版，切换渠道不会降级。'
  return h('div',{'data-eduwork-update-panel':true},
+  settings?h(React.Fragment,null,
+   h('h4',{'data-update-title':true},'更新设置'),
+   s?.canToggle?aboutSwitch('自动检查更新',softwareEnabled,toggleLocked,'software-updates',
+    !softwareEnabled?'已暂停软件更新，重新开启后沿用所选渠道。':toggleLocked?'更新处理中，暂时无法修改。':'')
+    :status?.message&&h('p',{style:note},status.message),
+   s?.enabled&&typeof s.automaticDownload==='boolean'&&aboutSwitch('自动下载，退出时安装',s.automaticDownload,locked||Boolean(working),'automatic-download','下载后提醒，退出应用时安装。'))
+   :h(React.Fragment,null,
   h('div',{style:row},
    h('div',{style:{minWidth:0}},
     h('div',{style:{fontSize:14}},(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
     h('p',{style:{...note,overflowWrap:'anywhere'}},status?.version?`当前版本 ${status.version}`:'读取当前版本…'),
     h('p',{style:note},!status?'正在读取更新状态…':s?.canToggle===false?status.message
      :softwareEnabled?'启动时在后台检查，发现新版本后提示。':c?.enabled?'软件更新已关闭，配置与 Skills 更新不受影响。':'软件更新已关闭。')),
-   h('button',{type:'button',style:{...button,flexShrink:0},disabled:!statusError&&(locked||!enabled),onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')),
+   check),
   s?.canToggle&&h('label',{style:{display:'flex',gap:8,alignItems:'flex-start',marginTop:12,fontSize:13}},
    h('input',{type:'checkbox',checked:Boolean(softwareEnabled),disabled:toggleLocked,onChange:e=>controller.run(e.target.checked?'enable-software-updates':'disable-software-updates')}),
    h('span',null,'启用软件更新',h('p',{style:note},statusError?'恢复连接后才能修改此设置。':working==='settings'?'正在保存设置…':toggleLocked?'更新正在处理，完成后可修改此设置。':'关闭后停止软件更新检查；重新开启后沿用所选渠道。'))),
   s?.enabled&&typeof s.automaticDownload==='boolean'&&h('label',{style:{display:'flex',gap:8,alignItems:'flex-start',marginTop:12,fontSize:13}},
    h('input',{type:'checkbox',checked:s.automaticDownload,disabled:locked||Boolean(working),onChange:e=>controller.run(e.target.checked?'enable-automatic-download':'disable-automatic-download')}),
-   h('span',null,'自动下载，退出时安装',h('p',{style:note},'下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。'))),
-  (enabled||s?.canToggle)&&s&&channels.length>1&&h(React.Fragment,null,
-   h('div',{role:'radiogroup','aria-label':'更新渠道',style:{display:'flex',gap:8,marginTop:12}},
+   h('span',null,'自动下载，退出时安装',h('p',{style:note},'下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。')))),
+  (enabled||s?.canToggle)&&s&&channels.length>1&&h(settings?'div':React.Fragment,settings?{'data-update-row':true}:null,
+   settings&&h('span',null,'更新渠道'),
+   h('div',{role:'radiogroup','aria-label':'更新渠道',title:channelHint,style:settings?undefined:{display:'flex',gap:8,marginTop:12}},
     ...channels.map(([value,label],index)=>h('button',{
      key:value,type:'button',role:'radio','aria-checked':policy===value,'aria-disabled':locked,tabIndex:policy===value?0:-1,
-     style:{...(policy===value?primary:{...button,background:'transparent'}),cursor:locked?'default':'pointer',opacity:locked?0.7:1},onClick:()=>setPolicy(value),
+     style:settings?undefined:{...(policy===value?primary:{...button,background:'transparent'}),cursor:locked?'default':'pointer',opacity:locked?0.7:1},onClick:()=>setPolicy(value),
      onKeyDown:e=>{if(locked||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?1:1-index;e.currentTarget.parentElement.children[next].focus();void setPolicy(channels[next][0])},
     },label))),
-   h('p',{style:{...note,marginTop:8}},policy==='development'?'接收开发版及更新的公测版。':'仅接收公测版；切换渠道不会降级。')),
-  !statusError&&message&&s?.enabled!==false&&h('div',{style:{...row,alignItems:'center',marginTop:12}},
+   !settings&&h('p',{style:{...note,marginTop:8}},channelHint)),
+  !statusError&&message&&!(settings&&state==='up_to_date')&&s?.enabled!==false&&h('div',{style:{...row,alignItems:'center',marginTop:12}},
    h('span',{role:'status','aria-live':'polite',style:{fontSize:12,color:secondary}},message),
    state==='available'&&s&&h('button',{type:'button',style:primary,disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},'下载更新')),
   !statusError&&s?.migrationMode==='upgrade'&&h('p',{style:note},'本次更新将自动完成安装并保留原有数据与设置。'),
@@ -155,7 +170,10 @@ export function UpdatePanel({controller, settings = false}) {
   !statusError&&s?.migrationMode==='upgrade'&&state==='error'&&h('button',{type:'button',style:button,
    onClick:()=>controller.run(s.failedOperation==='install'&&!s.retryDownload?'install-update':'download-update')},s.failedOperation==='install'&&!s.retryDownload?'重试安装':'重新下载'),
   settings&&!statusError&&migration&&h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,note,progressBar}),
-  h(ContentPanel,{controller,content:c,working:working||migration?.busy}),
+  settings&&content?h('details',{key:c.state==='current'?'current':'pending',open:['available','downloading','ready','requires_software','error'].includes(c.state)||undefined},
+   h('summary',{'data-content-summary':true},c.configuration?(c.skills?'配置与技能更新':'配置更新'):'技能更新',
+    h('span',{'data-content-status':true},c.state==='current'?'已是最新版本':c.state==='error'?'检查失败':c.state==='ready'?'待重启':c.state==='available'?'有可用更新':'')),
+   content):content,
   s?.releaseNotesURL&&h('a',{href:s.releaseNotesURL,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'查看发行说明'),
   status?.url&&h('a',{href:status.url,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'打开下载页面'))
 }

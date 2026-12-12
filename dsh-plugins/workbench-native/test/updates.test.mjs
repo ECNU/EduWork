@@ -556,3 +556,37 @@ test('every desktop action gate accepts the same actions as the native bridge', 
     assert.deepEqual(actions(gate), bridge, gate)
   }
 })
+
+test('About has one manual check, shares disabled states and hides native controls on Web', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const status = { shell: 'electron', update: { canToggle: true, enabled: true, state: 'up_to_date' } }
+  const actions = []
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const header = () => UpdatePanel({ controller, settings: true, header: true })
+  const panel = () => UpdatePanel({ controller, settings: true })
+  assert.equal(updateButton(panel(), '检查更新'), undefined)
+  updateButton(header(), '检查更新').props.onClick()
+  assert.deepEqual(actions, ['check-updates'])
+  status.update.state = 'downloading'
+  assert.ok(updateButton(header(), '检查更新').props.disabled)
+  assert.ok(find(panel(), node => node.props?.role === 'switch').props.disabled)
+  status.shell = 'web'
+  assert.equal(header(), null)
+  assert.equal(panel(), null)
+})
+
+test('About exposes content that requires action and keeps native auto-download independent', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const status = { shell: 'electron', update: { canToggle: true, enabled: true, automaticDownload: false, state: 'idle' },
+    contentUpdate: { enabled: true, configuration: true, skills: true, state: 'available', latestRevision: 2 } }
+  const actions = []
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const panel = () => UpdatePanel({ controller, settings: true })
+  const content = () => find(panel(), node => node.type === 'details')
+  assert.equal(content().props.open, true)
+  updateButton(content(), '下载内容更新').props.onClick()
+  status.contentUpdate.state = 'current'
+  assert.equal(content().props.open, undefined)
+  find(panel(), node => node.props?.['aria-label'] === '自动下载，退出时安装').props.onChange({ target: { checked: true } })
+  assert.deepEqual(actions, ['download-content-update', 'enable-automatic-download'])
+})

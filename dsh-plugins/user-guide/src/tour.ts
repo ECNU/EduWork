@@ -111,7 +111,14 @@ export function placeCard(target: Rect | null, card: { width: number; height: nu
   return hit ? { left: hit.left, top: hit.top } : { left: (view.width - card.width) / 2, top: (view.height - card.height) / 2 }
 }
 
+export interface HighlightStep {
+  title: string
+  body: string
+  find?: (doc: Document) => Element | null
+}
+
 export interface TourOptions {
+  highlights?: HighlightStep[]
   copy?: GuideCopy
   onDone: (reason: 'finished' | 'skipped') => void
   doc?: Document
@@ -123,9 +130,10 @@ export const tourRunning = () => stopCurrent !== null
 /** Closes a running tour without recording it as seen. */
 export function stopTour(): void { stopCurrent?.() }
 
-export function startTour({ copy = guideCopy('zh-CN'), onDone, doc = document }: TourOptions): void {
+export function startTour({ copy = guideCopy('zh-CN'), onDone, highlights, doc = document }: TourOptions): void {
   if (doc.getElementById(ROOT_ID)) return
-  const steps = STEPS
+  const steps = highlights?.length ? highlights : STEPS
+  const previous = doc.activeElement as HTMLElement | null
   const win = doc.defaultView ?? window
   const root = doc.createElement('div')
   root.id = ROOT_ID
@@ -188,15 +196,17 @@ export function startTour({ copy = guideCopy('zh-CN'), onDone, doc = document }:
   }
   const render = () => {
     const step = steps[index]
+    const text = 'id' in step ? copy.steps[step.id] : step
+    if (highlights) step.find?.(doc)?.scrollIntoView?.({ block: 'nearest' })
     const last = index === steps.length - 1
-    title.textContent = copy.steps[step.id].title
-    body.textContent = copy.steps[step.id].body
-    if (step.id === 'guide' && doc.documentElement.dataset?.platform === 'darwin') {
+    title.textContent = text.title
+    body.textContent = text.body
+    if ('id' in step && step.id === 'guide' && doc.documentElement.dataset?.platform === 'darwin') {
       const path = doc.createElement('div')
       path.textContent = copy.ui.macGuideMenu
       body.append(path)
     }
-    card.setAttribute('aria-label', copy.steps[step.id].title)
+    card.setAttribute('aria-label', text.title)
     count.textContent = copy.ui.progress.replaceAll('{current}', String(index + 1)).replaceAll('{total}', String(steps.length))
     back.hidden = index === 0
     next.textContent = last ? copy.ui.done : copy.ui.next
@@ -210,6 +220,7 @@ export function startTour({ copy = guideCopy('zh-CN'), onDone, doc = document }:
     doc.removeEventListener('keydown', onKey, true)
     root.remove()
     stopCurrent = null
+    if (highlights && previous?.isConnected) previous.focus()
     if (notify) onDone(reason)
   }
   const go = (delta: number) => {
@@ -233,6 +244,8 @@ export function startTour({ copy = guideCopy('zh-CN'), onDone, doc = document }:
   timer = setInterval(layout, 400)
   // Unloading the plugin closes the tour without recording it.
   stopCurrent = () => finish('skipped', false)
-  doc.body.append(root)
+  // Stay within a native modal's top layer and focus scope when replaying from About.
+  const dialog = highlights && doc.querySelector('[data-eduwork-about]')?.closest('dialog[open]')
+  ;(dialog || doc.body).append(root)
   render()
 }

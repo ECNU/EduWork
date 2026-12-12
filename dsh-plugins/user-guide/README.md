@@ -22,6 +22,12 @@
 
 与 `brand-settings-native` 写入 `ui-onboarding` 的上游欢迎说明并存：欢迎说明打开期间引导等待，关闭后再开始。
 
+## 本版新功能
+
+在「设置 → 关于」中查看更新日志，点「体验新功能」重播当前版本的介绍。应用按[本版文案](locales/highlights.json)里的版本号匹配。正式版首次进入时，已完成或跳过新手引导的用户看到一次提示，点击后才开始介绍。新用户先看新手引导。预览版只提供手动入口，未配置介绍的版本只显示更新日志。迁移完成时入口随迁移提示一起出现，工作区异常优先。
+
+维护者可随功能变更更新上述文件。发行版在 `eduwork-user-guide` 条目下用 `highlights.version` 匹配公版文案的版本，通过 `highlights.copy.zh-CN.steps.check.body` 等字段覆盖部分说明，其他字段沿用默认文案。`highlights.releaseNotesUrl` 支持无凭据的 HTTPS 更新日志地址。页面插图可以通过主题变量 `--eduwork-about-art` 指向随包资源，并将 `--eduwork-about-lines-opacity` 设为 0。已提示版本由个人设置 `lastHighlights` 保存。
+
 ## 发行版配置
 
 在发行版装配配置中覆盖 `eduwork-user-guide` 条目。公版默认文案存放在 [简体中文](locales/zh-CN.json) 和 [English](locales/en.json) 资源中。

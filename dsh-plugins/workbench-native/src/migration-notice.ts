@@ -7,14 +7,44 @@ const border = '1px solid var(--dsw-alias-border-l2, #ddd)'
 const button = { padding: '5px 9px', color: 'inherit', background: surface, border, borderRadius: 6, cursor: 'pointer' }
 const card = { fontSize: 13, lineHeight: 1.5, overflowWrap: 'anywhere' as const }
 
-export function MigrationNotice({ service, settings = false }) {
+// Keep the receipt in About. Only the launch which completed migration may show a summary.
+export function MigrationNotice({ service, settings = false, renderIntro = null, openReceipt = null, reveal = false }) {
   const [status, setStatus] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const [clear, setClear] = useState(false), [expanded, setExpanded] = useState(false)
+  const migrated = React.useRef(false)
+  const receipt = React.useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (reveal && receipt.current) {
+      receipt.current.open = true
+      receipt.current.querySelector('summary')?.focus()
+      receipt.current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [reveal, status?.available])
   useEffect(() => {
     let mounted = true
-    void service({ action: 'migration-notice-status' }).then(value => { if (mounted) setStatus(value) }, () => {})
+    void service({ action: 'migration-notice-status' }).then(value => {
+      if (!mounted) return
+      migrated.current = Boolean(value?.showOnStartup)
+      setStatus(value ?? { available: false })
+    }, () => { if (mounted) setStatus({ available: false }) })
     return () => { mounted = false }
   }, [service])
-  if (!status?.available || (!settings && !status.showOnStartup)) return null
+  const pending = !settings && status?.available && status.showOnStartup
+  useEffect(() => {
+    if (!pending) return
+    let settled = false
+    const check = () => {
+      if (settled) setClear(!document.querySelector('dialog[open], [aria-modal="true"], [role="alertdialog"], [data-eduwork-about]'))
+    }
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-modal', 'open', 'role'] })
+    const timer = setTimeout(() => { settled = true; check() }, 900)
+    return () => { clearTimeout(timer); observer.disconnect() }
+  }, [pending])
+  if (!status) return null
+  if (!settings && !pending) return migrated.current || !renderIntro ? null : createPortal(renderIntro(false), document.body)
+  if (!status.available || (!settings && !clear)) return null
+  const warning = status.workspacesMissingTotal > 0 || status.workspacesDetailUnavailable
   const act = async request => {
     setError(''); setBusy(true)
     try {
@@ -45,12 +75,28 @@ export function MigrationNotice({ service, settings = false }) {
       : truncated && h('p', null, '完整工作区迁移明细：', status.workspacesDetailFile),
     h('p', null, '外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。'),
     h('p', null, '如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。'),
-    error && h('p', { role: 'alert' }, error))
-  if (settings) return h('details', { style: { ...card, marginTop: 12 } }, h('summary', null, '迁移位置说明'), details)
-  return createPortal(h('aside', { 'aria-label': '迁移位置说明', style: { ...card, position: 'fixed', zIndex: 10500,
-    top: 52, right: 16, maxHeight: 'calc(100vh - 68px)', overflow: 'auto', width: 'min(390px, calc(100vw - 32px))',
-    boxSizing: 'border-box', padding: 16, background: surface, border, borderRadius: 10, boxShadow: '0 8px 32px #0002' } },
-  h('header', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 } },
-    h('strong', null, '迁移位置说明'), h('button', { type: 'button', style: button, disabled: busy,
-      onClick: () => act({ action: 'dismiss-migration-notice' }) }, '关闭')), details), document.body)
+    settings && error && h('p', { role: 'alert' }, error))
+  if (settings) return h('details', { 'data-about-migration': true, ref: receipt },
+    h('summary', null,
+      h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: 'M2 7V5a1 1 0 0 1 1-1h6l2 3h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Zm0 3h20' })),
+      '安装位置与迁移记录', warning && h('small', null, '请核对工作区')),
+    h('div', { style: card }, details))
+  return createPortal(h('aside', { 'aria-label': '升级结果', style: { ...card, position: 'fixed', zIndex: 900,
+    bottom: 20, right: 20, maxHeight: 'min(70vh, 540px)', overflow: 'auto', width: 'min(360px, calc(100vw - 40px))',
+    boxSizing: 'border-box', padding: 16, background: surface, border, borderRadius: 14, boxShadow: '0 8px 32px #0002' } },
+    h('div', { role: warning ? 'alert' : 'status' },
+      h('strong', { style: { fontSize: 15 } }, warning ? '升级已完成，请核对工作区' : '升级已完成'),
+      h('p', { style: { margin: '6px 0 12px' } },
+        status.workspacesMissingTotal ? '有 ' + status.workspacesMissingTotal + ' 个工作区未找到，请先保留旧目录。'
+          : status.workspacesDetailUnavailable ? '暂时无法读取迁移明细，请先保留旧目录。'
+          : status.legacyExists ? '旧版目录已保留。新程序和数据的位置可在「设置 → 关于」中查看。'
+          : '新程序和数据的位置可在「设置 → 关于」中查看。')),
+    h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+      h('button', { type: 'button', style: button, 'aria-expanded': expanded, onClick: () => { if (!openReceipt?.()) setExpanded(!expanded) } }, expanded ? '收起详情' : '查看详情'),
+      !warning && renderIntro?.(true),
+      h('button', { type: 'button', style: { ...button, marginLeft: 'auto' }, disabled: busy,
+        onClick: () => act({ action: 'dismiss-migration-notice' }) }, '知道了')),
+    error && h('p', { role: 'alert' }, error),
+    expanded && details), document.body)
 }

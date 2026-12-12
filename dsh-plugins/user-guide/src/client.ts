@@ -2,11 +2,12 @@
 // application menu or, where a distribution provides one, the account menu; and plays the
 // first-run tour once. The panel is plain DOM on <body> so it outlives the menu that opened it.
 
+import { registerHighlights, type HighlightConfig } from './highlights'
 import { createElement } from 'react'
 import { composerInput, startTour, stopTour, tourRunning } from './tour'
 import { guideCopy, type CopyOverrides } from './copy'
 
-export const inject = ['configForms']
+export const inject = ['configForms', 'slots']
 
 export const PLUGIN_ID = 'eduwork-user-guide'
 export const GUIDE_URL = '/eduwork-user-guide/'
@@ -16,7 +17,7 @@ export const OPEN_EVENT = 'eduwork:open-user-guide'
 const PANEL_ID = 'eduwork-user-guide-panel'
 const h = createElement
 
-export interface TourSettings { productName: string; autoStart: boolean; copy: CopyOverrides; guideUrl?: string }
+export interface TourSettings { productName: string; autoStart: boolean; copy: CopyOverrides; guideUrl?: string; highlights?: HighlightConfig }
 const DEFAULTS: TourSettings = { productName: 'EduWork', autoStart: true, copy: {} }
 let settings: TourSettings = DEFAULTS
 
@@ -197,6 +198,7 @@ export async function loadSettings(fetcher: typeof fetch = fetch): Promise<TourS
       productName: typeof value?.productName === 'string' && value.productName ? value.productName : DEFAULTS.productName,
       autoStart: value?.autoStart !== false,
       copy: value?.copy ?? {},
+      ...(typeof value?.highlights?.version === 'string' ? { highlights: value.highlights } : {}),
       ...(guideUrl ? { guideUrl } : {}),
     }
   } catch { return DEFAULTS }
@@ -210,7 +212,10 @@ export function apply(ctx: any): void {
   const ready = loadSettings().then(value => {
     if (!active) return
     settings = value
-    stopWatching = watchFirstRun(form)
+    const stopFirstRun = watchFirstRun(form)
+    const unregister = ctx.slots && registerHighlights(ctx.slots, form, settings.highlights, currentCopy,
+      () => workbenchReady() && !document.querySelector('dialog[open], [data-eduwork-about]') && !tourRunning() && !document.getElementById(PANEL_ID), settings.autoStart)
+    stopWatching = () => { stopFirstRun(); unregister?.() }
   })
   ctx.effect(() => () => { active = false; stopWatching(); stopTour(); replayTour = null }, 'eduwork-user-guide: first-run tour')
   const fromMenu = () => { void ready.then(() => { if (active) openGuide() }) }
