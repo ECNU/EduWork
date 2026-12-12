@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { installMacosReleaseInputs } from '../scripts/prepare-macos-release-inputs.mjs'
+import { installVerifiedWindowsLicenses, pinnedWindowsLicenses } from '../scripts/prepare-windows-release-inputs.mjs'
 
 const targetPlatform = `darwin-${process.platform === 'darwin' ? process.arch : 'arm64'}`
 const MODEL = {
@@ -15,20 +16,7 @@ const MODEL = {
   sha256: '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7',
 }
 
-/**
- * A node executable that answers the transcription-catalog probe. The install
- * step runs it, so the test must not depend on a real Node build.
- */
-async function fakeNode(root, catalog) {
-  const path = join(root, 'node')
-  await mkdir(path, { recursive: true })
-  const executable = join(path, 'bin/node')
-  await mkdir(join(path, 'bin'), { recursive: true })
-  await writeFile(executable, `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify(catalog)}\nJSON\n`, { mode: 0o755 })
-  return executable
-}
-
-async function syntheticInputs(root, catalog, { manifestModel = MODEL } = {}) {
+async function syntheticInputs(root, { manifestModel = MODEL } = {}) {
   const inputs = join(root, 'inputs')
   await mkdir(join(inputs, 'python/bin'), { recursive: true })
   await writeFile(join(inputs, 'python/bin/python3'), '#!/bin/sh\n')
@@ -40,10 +28,9 @@ async function syntheticInputs(root, catalog, { manifestModel = MODEL } = {}) {
   await writeFile(join(inputs, 'speech/model.bin'), 'model')
   await mkdir(join(inputs, 'licenses'), { recursive: true })
   await writeFile(join(inputs, 'licenses/LICENSE-OpenSSL'), 'license')
-  const node = await fakeNode(join(root, 'runtime'), catalog)
   await writeFile(join(inputs, 'inputs.json'), `${JSON.stringify({
     schemaVersion: 1,
-    node,
+    node: process.execPath,
     openssl: join(root, 'runtime/openssl'),
     platform: targetPlatform,
     whisperVersion: '1.8.3',
@@ -55,11 +42,12 @@ async function syntheticInputs(root, catalog, { manifestModel = MODEL } = {}) {
 
 async function syntheticProduct(root, catalog) {
   const product = join(root, 'product')
-  const lib = join(product, 'd/node_modules/@eduwork/dsh-artifact-services/lib')
+  const packageRoot = join(product, 'd/node_modules/@eduwork/dsh-artifact-services')
+  const lib = join(packageRoot, 'lib')
   await mkdir(lib, { recursive: true })
   await writeFile(join(product, 'assembly.json'), '{}')
-  // The probe module is only ever passed to the fake node, which ignores it.
-  await writeFile(join(lib, 'transcription-components.js'), 'export const getTranscriptionComponents = () => ({})\n')
+  await writeFile(join(packageRoot, 'package.json'), '{"type":"module"}\n')
+  await writeFile(join(lib, 'transcription-components.js'), `export const getTranscriptionComponents = () => (${JSON.stringify(catalog)})\n`)
   return product
 }
 
@@ -72,7 +60,7 @@ test('install copies the prepared native tree and writes the resource manifest',
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-install-'))
   try {
     const catalog = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, catalog)
+    const inputs = await syntheticInputs(root)
     const product = await syntheticProduct(root, catalog)
 
     await installMacosReleaseInputs({ inputs, product })
@@ -95,7 +83,7 @@ test('install is a re-entry: a second run replaces the resources instead of fail
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-reentry-'))
   try {
     const catalog = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, catalog)
+    const inputs = await syntheticInputs(root)
     const product = await syntheticProduct(root, catalog)
 
     await installMacosReleaseInputs({ inputs, product })
@@ -109,7 +97,7 @@ test('install is a re-entry: a second run replaces the resources instead of fail
 test('install refuses a product whose whisper version differs from the lock', async () => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-version-'))
   try {
-    const inputs = await syntheticInputs(root, catalogWith({ engineVersion: '1.7.0' }))
+    const inputs = await syntheticInputs(root)
     const product = await syntheticProduct(root, catalogWith({ engineVersion: '1.7.0' }))
     await assert.rejects(
       () => installMacosReleaseInputs({ inputs, product }),
@@ -124,7 +112,7 @@ test('install refuses inputs whose pinned model differs from the product catalog
     // The catalog the product ships is pinned; the prepared input tree claims a
     // different hash for the same model id, which must not be installed.
     const pinned = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, pinned, { manifestModel: { ...MODEL, sha256: 'c'.repeat(64) } })
+    const inputs = await syntheticInputs(root, { manifestModel: { ...MODEL, sha256: 'c'.repeat(64) } })
     const product = await syntheticProduct(root, pinned)
     await assert.rejects(
       () => installMacosReleaseInputs({ inputs, product }),
@@ -136,13 +124,42 @@ test('install refuses inputs whose pinned model differs from the product catalog
 test('install fails loudly when the product has no transcription catalog', async () => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-native-catalog-'))
   try {
-    const catalog = catalogWith({ engineVersion: '1.8.3' })
-    const inputs = await syntheticInputs(root, catalog)
+    const inputs = await syntheticInputs(root)
     const product = join(root, 'empty-product')
     await mkdir(product, { recursive: true })
     await assert.rejects(
       () => installMacosReleaseInputs({ inputs, product }),
       /Transcription catalog is missing/,
+    )
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('native input licenses are pinned, verified before copying, and downloaded before compilation', async () => {
+  const macos = await readFile(new URL('../scripts/prepare-macos-release-inputs.mjs', import.meta.url), 'utf8')
+  const windows = await readFile(new URL('../scripts/prepare-windows-release-inputs.mjs', import.meta.url), 'utf8')
+  const modelHash = 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d'
+  const whisperHash = 'e562a2ddfaf8280537795ac5ecd34e3012b6582a147ef69ba6a6a5c08c84757d'
+  assert.ok(macos.includes(modelHash))
+  assert.ok(windows.includes(modelHash))
+  assert.ok(windows.includes(whisperHash))
+  const downloadPosition = macos.indexOf('await download(WHISPER_MODEL_LICENSE.url')
+  const compilePosition = macos.indexOf("const openssl = join(output, 'openssl')")
+  assert.ok(downloadPosition >= 0 && compilePosition >= 0 && downloadPosition < compilePosition)
+  assert.throws(() => pinnedWindowsLicenses('9.9.9'), /pinned whisper\.cpp license hash/)
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-win-license-'))
+  try {
+    const prepared = join(root, 'prepared')
+    const notices = join(root, 'notices')
+    await mkdir(prepared, { recursive: true })
+    await writeFile(join(prepared, 'LICENSE-whisper.cpp'), 'tampered whisper license')
+    await writeFile(join(prepared, 'LICENSE-whisper-model'), 'tampered model license')
+    await assert.rejects(
+      () => installVerifiedWindowsLicenses({ preparedDirectory: prepared, noticesDirectory: notices, asrEngineVersion: '1.8.3' }),
+      /Prepared license hash mismatch/,
+    )
+    await assert.rejects(
+      () => installVerifiedWindowsLicenses({ preparedDirectory: prepared, noticesDirectory: notices, asrEngineVersion: '9.9.9' }),
+      /pinned whisper\.cpp license hash/,
     )
   } finally { await rm(root, { recursive: true, force: true }) }
 })
