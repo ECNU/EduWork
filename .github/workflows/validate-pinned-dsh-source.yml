@@ -11,30 +11,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   select:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     outputs:
       integration: ${{ steps.changes.outputs.integration }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - id: changes
         run: node scripts/ci-changes.mjs
   legacy-directory-picker:
+    timeout-minutes: 15
     needs: select
     if: needs.select.outputs.integration == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: core
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
-      - uses: actions/checkout@v4
+          package-manager-cache: false
+      - uses: actions/checkout@v7
         with:
           repository: deepseek-ai/deepseek-harness
           ref: fb2c4b9e698e30edb738bca4cf0618587db7d203
@@ -49,6 +53,7 @@ jobs:
           node core/dsh-host/prepare.mjs --upstream "$DSH_HOST_SOURCE" --output "$RUNNER_TEMP/legacy-host"
           node --test core/dsh-host/test/prepare.test.mjs
   native-host:
+    timeout-minutes: 35
     needs: select
     if: needs.select.outputs.integration == 'true'
     strategy:
@@ -57,12 +62,36 @@ jobs:
         os: [windows-latest, macos-26]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Configure shared cache paths
+        shell: bash
+        run: |
+          echo "EDUWORK_CACHE_ROOT=$RUNNER_TEMP/eduwork-cache" >> "$GITHUB_ENV"
+          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
         with:
           path: core
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
+      - name: Resolve shared cache keys
+        id: cache-keys
+        shell: bash
+        run: node core/scripts/ci-cache-keys.mjs --core ./core --os "${{ runner.os }}" --arch "${{ runner.arch }}" --github-output "$GITHUB_OUTPUT"
+      - name: Restore downloads cache
+        id: restore-downloads
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/eduwork-cache/downloads
+          key: ${{ steps.cache-keys.outputs.downloads_key }}
+          restore-keys: ${{ steps.cache-keys.outputs.downloads_restore_key }}
+      - name: Restore shared DSH npm cache
+        id: restore-dsh-npm
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/npm-cache
+          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
+          restore-keys: ${{ steps.cache-keys.outputs.dsh_npm_restore_key }}
       - name: Resolve the pinned build recipe
         id: upstream
         shell: pwsh
@@ -73,13 +102,14 @@ jobs:
           "commit=$($plan.upstreamCommit)" >> $env:GITHUB_OUTPUT
           "DSH_SOURCE_LOCK=$($plan.sourceLock)" >> $env:GITHUB_ENV
           "DSH_CANDIDATE=$($plan.candidate)" >> $env:GITHUB_ENV
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: deepseek-ai/deepseek-harness
           ref: ${{ steps.upstream.outputs.commit }}
           path: upstream
           persist-credentials: false
       - name: Verify migration recovery and prepare the pinned Runtime
+        timeout-minutes: 15
         shell: pwsh
         run: |
           node --test core/dsh-host/test/native-settings.test.mjs core/dsh-host/test/optional-extensions.test.mjs core/dsh-host/test/redacted-log.test.mjs core/dsh-host/test/native-resources.test.mjs
@@ -156,6 +186,7 @@ jobs:
           node --test core/packages/dsh-desktop-pet/test/*.test.mjs core/dsh-electron/tests/desktop-pet-core.test.mjs
           if ($LASTEXITCODE) { throw 'Desktop pet plugin and placement checks failed' }
       - name: Qualify authenticated Host transport and update admission
+        timeout-minutes: 15
         shell: pwsh
         run: |
           node core/dsh-host/prepare-native.mjs --upstream upstream --output "$env:RUNNER_TEMP/native-host"
@@ -163,6 +194,7 @@ jobs:
           node core/scripts/probe-pinned-dsh-host.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --host "$env:RUNNER_TEMP/native-host" --output "$env:RUNNER_TEMP/native-host-evidence"
           if ($LASTEXITCODE) { throw 'Native Host qualification failed' }
       - name: Install npm plugins, build product extensions and qualify settings and RPC
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $deps = "$env:RUNNER_TEMP/source-deps"
@@ -185,6 +217,7 @@ jobs:
           node core/scripts/probe-pinned-dsh-settings.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --dependencies $deps --source "$env:RUNNER_TEMP/source-stage" --full-product --output "$env:RUNNER_TEMP/settings-evidence"
           if ($LASTEXITCODE) { throw 'Product settings and RPC qualification failed' }
       - name: Build the pinned native shell and exercise real Electron bridges
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $desktopTools = "$env:RUNNER_TEMP/desktop-tools/apps/desktop"
@@ -214,6 +247,7 @@ jobs:
           node --test core/dsh-plugins/workbench-native/test/window-drag.test.mjs
           if ($LASTEXITCODE) { throw 'Skills page window drag checks failed' }
       - name: Qualify the assembled desktop product without source resolution hooks
+        timeout-minutes: 15
         shell: pwsh
         run: |
           node core/scripts/assemble-pinned-dsh-source-product.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --source "$env:RUNNER_TEMP/source-stage" --dependencies "$env:RUNNER_TEMP/source-deps" --host "$env:RUNNER_TEMP/native-host" --output "$env:RUNNER_TEMP/source-product"
@@ -233,7 +267,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Maintained literature integration failed' }
           node --test core/scripts/test/remotion-renderer-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Loopback-only video render server checks failed' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: native-host-${{ matrix.os }}
@@ -254,14 +288,16 @@ jobs:
           if-no-files-found: ignore
   result:
     name: DSH integration result
+    timeout-minutes: 10
     if: always()
     needs: [select, legacy-directory-picker, native-host]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - run: node scripts/ci-result.mjs
         env:
           SELECTION_RESULT: ${{ needs.select.result }}

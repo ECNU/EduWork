@@ -28,6 +28,8 @@ export function productInventory(environment = process.env) {
     productName: environment.EDUWORK_PRODUCT_NAME || identity.brand?.product?.name || 'EduWork', platform: `${process.platform}-${process.arch}`,
     productVersion: identity.version, dshVersion: identity.dshVersion, dshCommit: identity.dshCommit,
     nodeVersion: process.versions.node, pnpmVersion: null, packageFlavor: native ? 'offline' : 'development',
+    ...(shell === 'electron' && ['portable', 'installed'].includes(environment.EDUWORK_DATA_LAYOUT)
+      ? { dataLayout: environment.EDUWORK_DATA_LAYOUT } : {}),
     distributionMode: desktop ? 'desktop-release' : 'web-or-source',
   }
   const components = [

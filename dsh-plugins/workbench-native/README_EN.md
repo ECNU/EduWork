@@ -12,9 +12,9 @@ Distributions can set `metadata.eduwork.displayName` and `displayDescription` in
 
 ## Updates and diagnostics
 
-A small blue button appears at the lower left when an update is available, shows download progress, and offers restart/install when ready. Settings and tray actions open the same panel; closing it does not stop a download.
+A small blue button appears at the lower left when an update is available, shows download progress, and offers restart/install when ready. Settings and shortcuts share download progress. Closing the panel does not stop a download.
 
-The Check for updates action is aligned to the right of the settings heading. Development and public-beta channels use theme-colored buttons; conflicting actions are disabled while busy. Switching channels neither downgrades the app nor changes its installed-version badge. The development channel also receives newer public-beta versions. Diagnostic exports include component, startup and update information plus redacted logs; conversation bodies are exported separately.
+Check for updates is next to the version in Settings → About. Diagnostics remain in General. After a migration, About retains the directory and workspace details. Development and public-beta channels use theme-colored buttons; conflicting actions are disabled while busy. Switching channels neither downgrades the app nor changes its installed-version badge. The development channel also receives newer public-beta versions. Diagnostic exports include component, startup and update information plus redacted logs; conversation bodies are exported separately.
 
 ## Import history
 

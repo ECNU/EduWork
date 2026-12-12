@@ -18,7 +18,12 @@ export const Config = z.object({
   productName: z.string().default('EduWork'),
   autoStart: z.boolean().default(true),
   copy: z.object({ 'zh-CN': localeCopy, en: localeCopy }),
+  highlights: z.object({
+    version: z.string(), releaseNotesUrl: z.string(),
+    copy: z.object({ 'zh-CN': localeCopy, en: localeCopy }),
+  }),
   tourSeen: z.boolean().default(false).volatile(),
+  lastHighlights: z.string().default('').volatile(),
 })
 
 export function apply(ctx, config = {}) {

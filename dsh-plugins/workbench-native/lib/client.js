@@ -44,7 +44,7 @@ window.__ModuleLoader__.load({
 			setTimeout(() => URL.revokeObjectURL(url), 6e4);
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/core.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/core.js
 		var _a$1;
 		function $constructor(name, initializer, params) {
 			function init(inst, def) {
@@ -103,7 +103,7 @@ window.__ModuleLoader__.load({
 			return globalConfig;
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/util.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/util.js
 		function getEnumValues(entries) {
 			const numericValues = Object.values(entries).filter((v) => typeof v === "number");
 			return Object.entries(entries).filter(([k, _]) => numericValues.indexOf(+k) === -1).map(([_, v]) => v);
@@ -165,10 +165,7 @@ window.__ModuleLoader__.load({
 		}
 		function mergeDefs(...defs) {
 			const mergedDescriptors = {};
-			for (const def of defs) {
-				const descriptors = Object.getOwnPropertyDescriptors(def);
-				Object.assign(mergedDescriptors, descriptors);
-			}
+			for (const def of defs) Object.assign(mergedDescriptors, Object.getOwnPropertyDescriptors(def));
 			return Object.defineProperties({}, mergedDescriptors);
 		}
 		function esc(str) {
@@ -418,7 +415,7 @@ window.__ModuleLoader__.load({
 			return { ...iss };
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/errors.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/errors.js
 		const initializer$1 = (inst, def) => {
 			inst.name = "$ZodError";
 			Object.defineProperty(inst, "_zod", {
@@ -478,7 +475,7 @@ window.__ModuleLoader__.load({
 			return fieldErrors;
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/parse.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/parse.js
 		const _parse = (_Err) => (schema, value, _ctx, _params) => {
 			const ctx = _ctx ? {
 				..._ctx,
@@ -592,7 +589,7 @@ window.__ModuleLoader__.load({
 			return _safeParseAsync(_Err)(schema, value, _ctx);
 		};
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/regexes.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/regexes.js
 		/**
 		* @deprecated CUID v1 is deprecated by its authors due to information leakage
 		* (timestamps embedded in the id). Use {@link cuid2} instead.
@@ -656,7 +653,7 @@ window.__ModuleLoader__.load({
 		const lowercase = /^[^A-Z]*$/;
 		const uppercase = /^[^a-z]*$/;
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/checks.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/checks.js
 		const $ZodCheck = /*@__PURE__*/ $constructor("$ZodCheck", (inst, def) => {
 			var _a;
 			inst._zod ?? (inst._zod = {});
@@ -1014,7 +1011,7 @@ window.__ModuleLoader__.load({
 			};
 		});
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/doc.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/doc.js
 		var Doc = class {
 			constructor(args = []) {
 				this.content = [];
@@ -1045,14 +1042,14 @@ window.__ModuleLoader__.load({
 			}
 		};
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/versions.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/versions.js
 		const version = {
 			major: 4,
 			minor: 4,
 			patch: 3
 		};
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/schemas.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/schemas.js
 		const $ZodType = /*@__PURE__*/ $constructor("$ZodType", (inst, def) => {
 			var _a;
 			inst ?? (inst = {});
@@ -1599,13 +1596,13 @@ window.__ModuleLoader__.load({
 				}
 				return propValues;
 			});
-			const isObject$2 = isObject;
+			const isObject$1 = isObject;
 			const catchall = def.catchall;
 			let value;
 			inst._zod.parse = (payload, ctx) => {
 				value ?? (value = _normalized.value);
 				const input = payload.value;
-				if (!isObject$2(input)) {
+				if (!isObject$1(input)) {
 					payload.issues.push({
 						expected: "object",
 						code: "invalid_type",
@@ -1728,7 +1725,7 @@ window.__ModuleLoader__.load({
 				return (payload, ctx) => fn(shape, payload, ctx);
 			};
 			let fastpass;
-			const isObject$1 = isObject;
+			const isObject$2 = isObject;
 			const jit = !globalConfig.jitless;
 			const fastEnabled = jit && allowsEval.value;
 			const catchall = def.catchall;
@@ -1736,7 +1733,7 @@ window.__ModuleLoader__.load({
 			inst._zod.parse = (payload, ctx) => {
 				value ?? (value = _normalized.value);
 				const input = payload.value;
-				if (!isObject$1(input)) {
+				if (!isObject$2(input)) {
 					payload.issues.push({
 						expected: "object",
 						code: "invalid_type",
@@ -2029,7 +2026,7 @@ window.__ModuleLoader__.load({
 			inst._zod.optin = "optional";
 			inst._zod.optout = "optional";
 			defineLazy(inst._zod, "values", () => {
-				return def.innerType._zod.values ? /* @__PURE__ */ new Set([...def.innerType._zod.values, void 0]) : void 0;
+				return def.innerType._zod.values ? new Set([...def.innerType._zod.values, void 0]) : void 0;
 			});
 			defineLazy(inst._zod, "pattern", () => {
 				const pattern = def.innerType._zod.pattern;
@@ -2063,7 +2060,7 @@ window.__ModuleLoader__.load({
 				return pattern ? new RegExp(`^(${cleanRegex(pattern.source)}|null)$`) : void 0;
 			});
 			defineLazy(inst._zod, "values", () => {
-				return def.innerType._zod.values ? /* @__PURE__ */ new Set([...def.innerType._zod.values, null]) : void 0;
+				return def.innerType._zod.values ? new Set([...def.innerType._zod.values, null]) : void 0;
 			});
 			inst._zod.parse = (payload, ctx) => {
 				if (payload.value === null) return payload;
@@ -2229,7 +2226,7 @@ window.__ModuleLoader__.load({
 			}
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/registries.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/registries.js
 		var _a;
 		var $ZodRegistry = class {
 			constructor() {
@@ -2276,7 +2273,7 @@ window.__ModuleLoader__.load({
 		(_a = globalThis).__zod_globalRegistry ?? (_a.__zod_globalRegistry = registry());
 		const globalRegistry = globalThis.__zod_globalRegistry;
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/api.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/api.js
 		// @__NO_SIDE_EFFECTS__
 		function _string(Class, params) {
 			return new Class({
@@ -2781,7 +2778,7 @@ window.__ModuleLoader__.load({
 			return ch;
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/to-json-schema.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/to-json-schema.js
 		function initializeContext(params) {
 			let target = params?.target ?? "draft-2020-12";
 			if (target === "draft-4") target = "draft-04";
@@ -3074,7 +3071,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			return finalize(ctx, schema);
 		};
 		//#endregion
-		//#region ../../../node_modules/zod/v4/core/json-schema-processors.js
+		//#region ../../../../web-rt/node_modules/zod/v4/core/json-schema-processors.js
 		const formatMap = {
 			guid: "uuid",
 			url: "uri",
@@ -3303,7 +3300,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			seen.ref = def.innerType;
 		};
 		//#endregion
-		//#region ../../../node_modules/zod/v4/classic/iso.js
+		//#region ../../../../web-rt/node_modules/zod/v4/classic/iso.js
 		const ZodISODateTime = /*@__PURE__*/ $constructor("ZodISODateTime", (inst, def) => {
 			$ZodISODateTime.init(inst, def);
 			ZodStringFormat.init(inst, def);
@@ -3333,7 +3330,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			return /* @__PURE__ */ _isoDuration(ZodISODuration, params);
 		}
 		//#endregion
-		//#region ../../../node_modules/zod/v4/classic/errors.js
+		//#region ../../../../web-rt/node_modules/zod/v4/classic/errors.js
 		const initializer = (inst, issues) => {
 			$ZodError.init(inst, issues);
 			inst.name = "ZodError";
@@ -3355,7 +3352,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 		};
 		const ZodRealError = /*@__PURE__*/ $constructor("ZodError", initializer, { Parent: Error });
 		//#endregion
-		//#region ../../../node_modules/zod/v4/classic/parse.js
+		//#region ../../../../web-rt/node_modules/zod/v4/classic/parse.js
 		const parse = /* @__PURE__ */ _parse(ZodRealError);
 		const parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 		const safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -3369,7 +3366,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 		const safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 		const safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 		//#endregion
-		//#region ../../../node_modules/zod/v4/classic/schemas.js
+		//#region ../../../../web-rt/node_modules/zod/v4/classic/schemas.js
 		const _installedGroups = /* @__PURE__ */ new WeakMap();
 		function _installLazyMethods(inst, group, methods) {
 			const proto = Object.getPrototypeOf(inst);
@@ -3890,12 +3887,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			});
 		});
 		function object(shape, params) {
-			const def = {
+			return new ZodObject({
 				type: "object",
 				shape: shape ?? {},
 				...normalizeParams(params)
-			};
-			return new ZodObject(def);
+			});
 		}
 		const ZodUnion = /*@__PURE__*/ $constructor("ZodUnion", (inst, def) => {
 			$ZodUnion.init(inst, def);
@@ -3965,10 +3961,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			};
 		});
 		function _enum(values, params) {
-			const entries = Array.isArray(values) ? Object.fromEntries(values.map((v) => [v, v])) : values;
 			return new ZodEnum({
 				type: "enum",
-				entries,
+				entries: Array.isArray(values) ? Object.fromEntries(values.map((v) => [v, v])) : values,
 				...normalizeParams(params)
 			});
 		}
@@ -4724,7 +4719,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				onClick: () => controller.run(c.state === "available" ? "download-content-update" : "restart-content-update")
 			}, c.state === "available" ? "下载内容更新" : "重启使内容生效")), c.state === "ready" && h$5("p", { style: note }, "可以继续使用；重启前请先完成正在运行的任务。"));
 		}
-		function UpdatePanel({ controller, settings = false }) {
+		function UpdatePanel({ controller, settings = false, header = false }) {
 			const { status, statusError, error, working } = useUpdates(controller), s = status?.update, c = status?.contentUpdate, migration = status?.portableMigration;
 			const verifyingPackage = s?.state === "verifying", state = verifyingPackage ? "verifying" : working || s?.state || status?.phase;
 			const migrationReady = s?.migrationMode === "upgrade" && s.state === "ready";
@@ -4765,18 +4760,46 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"verifying",
 				"applying"
 			].includes(state);
-			return h$5("div", { "data-eduwork-update-panel": true }, h$5("div", { style: row }, h$5("div", { style: { minWidth: 0 } }, h$5("div", { style: { fontSize: 14 } }, s?.nativeUpdater || s?.nativeUI ? "macOS 应用更新" : "自动更新"), h$5("p", { style: {
-				...note,
-				overflowWrap: "anywhere"
-			} }, status?.version ? `当前版本 ${status.version}` : "读取当前版本…"), h$5("p", { style: note }, !status ? "正在读取更新状态…" : s?.canToggle === false ? status.message : softwareEnabled ? "启动时在后台检查，发现新版本后提示。" : c?.enabled ? "软件更新已关闭，配置与 Skills 更新不受影响。" : "软件更新已关闭。")), h$5("button", {
+			const check = h$5("button", {
 				type: "button",
-				style: {
+				style: header ? {
+					...primary$1,
+					minWidth: 112,
+					fontSize: 14,
+					fontWeight: 600
+				} : {
 					...button$1,
 					flexShrink: 0
 				},
 				disabled: !statusError && (locked || !enabled),
 				onClick: statusError ? controller.retry : () => controller.run("check-updates")
-			}, statusError ? "重试读取状态" : state === "checking" ? "检查中…" : !softwareEnabled && c?.enabled ? "检查内容更新" : "检查更新")), s?.canToggle && h$5("label", { style: {
+			}, statusError ? "重试读取状态" : state === "checking" ? "检查中…" : !softwareEnabled && c?.enabled ? "检查内容更新" : "检查更新");
+			if (settings && status?.shell === "web") return null;
+			if (header) return h$5("div", {
+				"data-about-check": true,
+				style: { textAlign: "center" }
+			}, check, !alert && softwareEnabled && state === "up_to_date" && h$5("p", {
+				role: "status",
+				style: note
+			}, "已是最新版本"));
+			const aboutSwitch = (label, checked, disabled, action, hint) => h$5("label", { "data-update-row": true }, h$5("span", null, label, hint && h$5("p", { style: note }, hint)), h$5("input", {
+				type: "checkbox",
+				role: "switch",
+				"aria-label": label,
+				checked: Boolean(checked),
+				disabled,
+				onChange: (e) => controller.run((e.target.checked ? "enable-" : "disable-") + action)
+			}));
+			const content = c?.enabled && h$5(ContentPanel, {
+				controller,
+				content: c,
+				working: working || migration?.busy
+			});
+			const channelHint = policy === "development" ? "接收开发版及更新的公测版。" : "仅接收公测版，切换渠道不会降级。";
+			return h$5("div", { "data-eduwork-update-panel": true }, settings ? h$5(react.default.Fragment, null, h$5("h4", { "data-update-title": true }, "更新设置"), s?.canToggle ? aboutSwitch("自动检查更新", softwareEnabled, toggleLocked, "software-updates", !softwareEnabled ? "已暂停软件更新，重新开启后沿用所选渠道。" : toggleLocked ? "更新处理中，暂时无法修改。" : "") : status?.message && h$5("p", { style: note }, status.message), s?.enabled && typeof s.automaticDownload === "boolean" && aboutSwitch("自动下载，退出时安装", s.automaticDownload, locked || Boolean(working), "automatic-download", "下载后提醒，退出应用时安装。")) : h$5(react.default.Fragment, null, h$5("div", { style: row }, h$5("div", { style: { minWidth: 0 } }, h$5("div", { style: { fontSize: 14 } }, s?.nativeUpdater || s?.nativeUI ? "macOS 应用更新" : "自动更新"), h$5("p", { style: {
+				...note,
+				overflowWrap: "anywhere"
+			} }, status?.version ? `当前版本 ${status.version}` : "读取当前版本…"), h$5("p", { style: note }, !status ? "正在读取更新状态…" : s?.canToggle === false ? status.message : softwareEnabled ? "启动时在后台检查，发现新版本后提示。" : c?.enabled ? "软件更新已关闭，配置与 Skills 更新不受影响。" : "软件更新已关闭。")), check), s?.canToggle && h$5("label", { style: {
 				display: "flex",
 				gap: 8,
 				alignItems: "flex-start",
@@ -4798,10 +4821,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				checked: s.automaticDownload,
 				disabled: locked || Boolean(working),
 				onChange: (e) => controller.run(e.target.checked ? "enable-automatic-download" : "disable-automatic-download")
-			}), h$5("span", null, "自动下载，退出时安装", h$5("p", { style: note }, "下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。"))), (enabled || s?.canToggle) && s && channels.length > 1 && h$5(react.default.Fragment, null, h$5("div", {
+			}), h$5("span", null, "自动下载，退出时安装", h$5("p", { style: note }, "下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。")))), (enabled || s?.canToggle) && s && channels.length > 1 && h$5(settings ? "div" : react.default.Fragment, settings ? { "data-update-row": true } : null, settings && h$5("span", null, "更新渠道"), h$5("div", {
 				role: "radiogroup",
 				"aria-label": "更新渠道",
-				style: {
+				title: channelHint,
+				style: settings ? void 0 : {
 					display: "flex",
 					gap: 8,
 					marginTop: 12
@@ -4813,7 +4837,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"aria-checked": policy === value,
 				"aria-disabled": locked,
 				tabIndex: policy === value ? 0 : -1,
-				style: {
+				style: settings ? void 0 : {
 					...policy === value ? primary$1 : {
 						...button$1,
 						background: "transparent"
@@ -4836,10 +4860,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					e.currentTarget.parentElement.children[next].focus();
 					setPolicy(channels[next][0]);
 				}
-			}, label))), h$5("p", { style: {
+			}, label))), !settings && h$5("p", { style: {
 				...note,
 				marginTop: 8
-			} }, policy === "development" ? "接收开发版及更新的公测版。" : "仅接收公测版；切换渠道不会降级。")), !statusError && message && s?.enabled !== false && h$5("div", { style: {
+			} }, channelHint)), !statusError && message && !(settings && state === "up_to_date") && s?.enabled !== false && h$5("div", { style: {
 				...row,
 				alignItems: "center",
 				marginTop: 12
@@ -4912,11 +4936,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				button: button$1,
 				note,
 				progressBar
-			}), h$5(ContentPanel, {
-				controller,
-				content: c,
-				working: working || migration?.busy
-			}), s?.releaseNotesURL && h$5("a", {
+			}), settings && content ? h$5("details", {
+				key: c.state === "current" ? "current" : "pending",
+				open: [
+					"available",
+					"downloading",
+					"ready",
+					"requires_software",
+					"error"
+				].includes(c.state) || void 0
+			}, h$5("summary", { "data-content-summary": true }, c.configuration ? c.skills ? "配置与技能更新" : "配置更新" : "技能更新", h$5("span", { "data-content-status": true }, c.state === "current" ? "已是最新版本" : c.state === "error" ? "检查失败" : c.state === "ready" ? "待重启" : c.state === "available" ? "有可用更新" : "")), content) : content, s?.releaseNotesURL && h$5("a", {
 				href: s.releaseNotesURL,
 				target: "_blank",
 				rel: "noopener noreferrer",
@@ -5054,18 +5083,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			lineHeight: 1.5,
 			overflowWrap: "anywhere"
 		};
-		function MigrationNotice({ service, settings = false }) {
+		function MigrationNotice({ service, settings = false, renderIntro = null, openReceipt = null, reveal = false }) {
 			const [status, setStatus] = (0, react.useState)(null), [error, setError] = (0, react.useState)(""), [busy, setBusy] = (0, react.useState)(false);
+			const [clear, setClear] = (0, react.useState)(false), [expanded, setExpanded] = (0, react.useState)(false);
+			const migrated = react.default.useRef(false);
+			const receipt = react.default.useRef(null);
+			(0, react.useEffect)(() => {
+				if (reveal && receipt.current) {
+					receipt.current.open = true;
+					receipt.current.querySelector("summary")?.focus();
+					receipt.current.scrollIntoView({ block: "nearest" });
+				}
+			}, [reveal, status?.available]);
 			(0, react.useEffect)(() => {
 				let mounted = true;
 				service({ action: "migration-notice-status" }).then((value) => {
-					if (mounted) setStatus(value);
-				}, () => {});
+					if (!mounted) return;
+					migrated.current = Boolean(value?.showOnStartup);
+					setStatus(value ?? { available: false });
+				}, () => {
+					if (mounted) setStatus({ available: false });
+				});
 				return () => {
 					mounted = false;
 				};
 			}, [service]);
-			if (!status?.available || !settings && !status.showOnStartup) return null;
+			const pending = !settings && status?.available && status.showOnStartup;
+			(0, react.useEffect)(() => {
+				if (!pending) return;
+				let settled = false;
+				const check = () => {
+					if (settled) setClear(!document.querySelector("dialog[open], [aria-modal=\"true\"], [role=\"alertdialog\"], [data-eduwork-about]"));
+				};
+				const observer = new MutationObserver(check);
+				observer.observe(document.body, {
+					subtree: true,
+					childList: true,
+					attributes: true,
+					attributeFilter: [
+						"aria-modal",
+						"open",
+						"role"
+					]
+				});
+				const timer = setTimeout(() => {
+					settled = true;
+					check();
+				}, 900);
+				return () => {
+					clearTimeout(timer);
+					observer.disconnect();
+				};
+			}, [pending]);
+			if (!status) return null;
+			if (!settings && !pending) return migrated.current || !renderIntro ? null : (0, react_dom.createPortal)(renderIntro(false), document.body);
+			if (!status.available || !settings && !clear) return null;
+			const warning = status.workspacesMissingTotal > 0 || status.workspacesDetailUnavailable;
 			const act = async (request) => {
 				setError("");
 				setBusy(true);
@@ -5094,40 +5167,58 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}, "打开目录") : h$4("span", null, "该目录已移除或移动"));
 			const shown = (label, rows, total) => rows.length < total ? `${label}（显示前 ${rows.length} / 共 ${total} 个）` : label;
 			const truncated = status.workspacesMoved.length < status.workspacesMovedTotal || status.workspacesMissing.length < status.workspacesMissingTotal;
-			const details = h$4(react.default.Fragment, null, h$4("p", null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`), location("program", "新程序位置", status.programDir), location("data", "当前数据位置", status.dataDir), location("legacy", "旧版保留目录", status.legacyDir, status.legacyExists), h$4("p", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置。确认新版正常后可自行清理旧目录，系统不会自动删除。"), status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, shown("已复制到当前数据目录 workspaces/ 的工作区", status.workspacesMoved, status.workspacesMovedTotal)), h$4("ul", null, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, shown("请核对以下未找到的工作区", status.workspacesMissing, status.workspacesMissingTotal)), h$4("ul", null, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), status.workspacesDetailUnavailable ? h$4("p", null, "未能读取完整工作区迁移明细。文件位置：", status.workspacesDetailFile) : truncated && h$4("p", null, "完整工作区迁移明细：", status.workspacesDetailFile), h$4("p", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("p", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。"), error && h$4("p", { role: "alert" }, error));
-			if (settings) return h$4("details", { style: {
-				...card,
-				marginTop: 12
-			} }, h$4("summary", null, "迁移位置说明"), details);
+			const details = h$4(react.default.Fragment, null, h$4("p", null, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`), location("program", "新程序位置", status.programDir), location("data", "当前数据位置", status.dataDir), location("legacy", "旧版保留目录", status.legacyDir, status.legacyExists), h$4("p", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置。确认新版正常后可自行清理旧目录，系统不会自动删除。"), status.workspacesMoved.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, shown("已复制到当前数据目录 workspaces/ 的工作区", status.workspacesMoved, status.workspacesMovedTotal)), h$4("ul", null, status.workspacesMoved.map((row) => h$4("li", { key: row.id }, `${row.from} → ${row.to}`)))), status.workspacesMissing.length > 0 && h$4(react.default.Fragment, null, h$4("p", null, shown("请核对以下未找到的工作区", status.workspacesMissing, status.workspacesMissingTotal)), h$4("ul", null, status.workspacesMissing.map((row) => h$4("li", { key: row.id }, row.path)))), status.workspacesDetailUnavailable ? h$4("p", null, "未能读取完整工作区迁移明细。文件位置：", status.workspacesDetailFile) : truncated && h$4("p", null, "完整工作区迁移明细：", status.workspacesDetailFile), h$4("p", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("p", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。"), settings && error && h$4("p", { role: "alert" }, error));
+			if (settings) return h$4("details", {
+				"data-about-migration": true,
+				ref: receipt
+			}, h$4("summary", null, h$4("svg", {
+				width: 18,
+				height: 18,
+				viewBox: "0 0 24 24",
+				fill: "none",
+				stroke: "currentColor",
+				strokeWidth: 1.6,
+				strokeLinejoin: "round",
+				"aria-hidden": true
+			}, h$4("path", { d: "M2 7V5a1 1 0 0 1 1-1h6l2 3h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Zm0 3h20" })), "安装位置与迁移记录", warning && h$4("small", null, "请核对工作区")), h$4("div", { style: card }, details));
 			return (0, react_dom.createPortal)(h$4("aside", {
-				"aria-label": "迁移位置说明",
+				"aria-label": "升级结果",
 				style: {
 					...card,
 					position: "fixed",
-					zIndex: 10500,
-					top: 52,
-					right: 16,
-					maxHeight: "calc(100vh - 68px)",
+					zIndex: 900,
+					bottom: 20,
+					right: 20,
+					maxHeight: "min(70vh, 540px)",
 					overflow: "auto",
-					width: "min(390px, calc(100vw - 32px))",
+					width: "min(360px, calc(100vw - 40px))",
 					boxSizing: "border-box",
 					padding: 16,
 					background: surface$1,
 					border: border$1,
-					borderRadius: 10,
+					borderRadius: 14,
 					boxShadow: "0 8px 32px #0002"
 				}
-			}, h$4("header", { style: {
+			}, h$4("div", { role: warning ? "alert" : "status" }, h$4("strong", { style: { fontSize: 15 } }, warning ? "升级已完成，请核对工作区" : "升级已完成"), h$4("p", { style: { margin: "6px 0 12px" } }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作区未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : status.legacyExists ? "旧版目录已保留。新程序和数据的位置可在「设置 → 关于」中查看。" : "新程序和数据的位置可在「设置 → 关于」中查看。")), h$4("div", { style: {
 				display: "flex",
-				alignItems: "center",
-				justifyContent: "space-between",
-				gap: 12
-			} }, h$4("strong", null, "迁移位置说明"), h$4("button", {
+				gap: 8,
+				flexWrap: "wrap"
+			} }, h$4("button", {
 				type: "button",
 				style: button,
+				"aria-expanded": expanded,
+				onClick: () => {
+					if (!openReceipt?.()) setExpanded(!expanded);
+				}
+			}, expanded ? "收起详情" : "查看详情"), !warning && renderIntro?.(true), h$4("button", {
+				type: "button",
+				style: {
+					...button,
+					marginLeft: "auto"
+				},
 				disabled: busy,
 				onClick: () => act({ action: "dismiss-migration-notice" })
-			}, "关闭")), details), document.body);
+			}, "知道了")), error && h$4("p", { role: "alert" }, error), expanded && details), document.body);
 		}
 		//#endregion
 		//#region src/data-import.ts
@@ -5918,8 +6009,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				try {
 					const path = await service.pickDirectory();
 					if (path === null) return;
-					const imported = await service.importDirectory(path);
-					setNotice(`已导入技能“${imported.name}”。`);
+					setNotice(`已导入技能“${(await service.importDirectory(path)).name}”。`);
 					await refresh();
 				} catch (cause) {
 					setError(cause instanceof Error ? cause.message : String(cause));
@@ -6351,7 +6441,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			if (result?.ok) return result.value;
 			throw new Error(result?.error?.message || "工作台服务暂时不可用");
 		};
-		function DesktopSettings({ service, controller, notice }) {
+		function DesktopSettings({ service }) {
 			const [error, setError] = (0, react.useState)(""), [busy, setBusy] = (0, react.useState)(false), [message, setMessage] = (0, react.useState)("");
 			const diagnostics = async () => {
 				if (busy) return;
@@ -6377,13 +6467,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				fontSize: 12,
 				lineHeight: 1.55
 			};
-			return h(react.default.Fragment, null, h("section", { style: section }, h(UpdatePanel, {
-				controller,
-				settings: true
-			}), h(MigrationNotice, {
-				service: notice,
-				settings: true
-			})), h("section", { style: section }, h("div", { style: {
+			return h(react.default.Fragment, null, h("section", { style: section }, h("div", { style: {
 				display: "flex",
 				alignItems: "flex-start",
 				justifyContent: "space-between",
@@ -6466,21 +6550,55 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			ctx.inject(["remote.workbench"], (inner) => {
 				const desktop = (action) => unwrap(inner.remote.workbench.desktop(action)), updates = createUpdateController(desktop);
 				const notice = (request) => unwrap(inner.remote.workbench.migrationNotice(request));
-				const Footer = () => h(react.default.Fragment, null, h(UpdateFooter, { controller: updates }), h(MigrationNotice, { service: notice }));
+				let revealReceiptUntil = 0;
+				const openReceipt = () => {
+					const actions = inner.slots.entries?.("sidebar.settings").find((entry) => entry.store)?.store.create().actions;
+					if (!actions?.openSection) return false;
+					revealReceiptUntil = Date.now() + 3e3;
+					actions.openSection("about");
+					return true;
+				};
+				const Footer = ({ renderSlot }) => {
+					const { status } = useUpdates(updates);
+					return h(react.default.Fragment, null, h(UpdateFooter, { controller: updates }), h(MigrationNotice, {
+						service: notice,
+						openReceipt,
+						renderIntro: (migrated) => status?.shell !== "web" && status?.version ? renderSlot("eduwork.upgrade.intro", {
+							version: status.version,
+							migrated
+						}) : null
+					}));
+				};
 				inner.slots.inject("sidebar.footer.action", () => inner.slots.register({
 					name: "sidebar.footer.action",
 					id: "eduwork-updates",
-					order: 90
+					order: 90,
+					children: { "eduwork.upgrade.intro": {
+						kind: "single",
+						scope: "root"
+					} }
 				}, Footer));
+				for (const [name, Component] of [
+					["settings.about.check", () => h(UpdatePanel, {
+						controller: updates,
+						settings: true,
+						header: true
+					})],
+					["settings.about.updates", () => h(UpdatePanel, {
+						controller: updates,
+						settings: true
+					})],
+					["settings.about.migration", () => h(MigrationNotice, {
+						service: notice,
+						settings: true,
+						reveal: Date.now() < revealReceiptUntil
+					})]
+				]) inner.slots.inject(name, () => inner.slots.register({ name }, Component));
 				inner.slots.inject("settings.general.item", () => inner.slots.register({
 					name: "settings.general.item",
 					id: "eduwork-workbench",
 					order: 16,
-					inject: () => ({
-						service: desktop,
-						controller: updates,
-						notice
-					})
+					inject: () => ({ service: desktop })
 				}, DesktopSettings));
 				return () => updates.dispose();
 			});
