@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { Readable } from 'node:stream'
 import { createRequire, registerHooks } from 'node:module'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -211,20 +212,27 @@ test('electronInstallerFetch honors net.request manual redirects, allowlist, and
   })
 
   // 1. Valid 302 redirect to trusted GitHub asset host succeeds, ignores non-ByteString response headers,
-  //    passes isolated in-memory partition and cache: 'no-store' to net.request
+  //    passes isolated in-memory partition and cache: 'no-store' to net.request, and exercises backpressure
   let paused = 0, resumed = 0
   const fetchOk = electronInstallerFetch(fakeNet({
     [initialURL]: req => req.emit('redirect', 302, 'GET', cdnURL, {}),
     [cdnURL]: req => {
-      const res = new EventEmitter()
+      const chunks = [bytes.subarray(0, 6), bytes.subarray(6, 12), bytes.subarray(12)]
+      let i = 0
+      const res = new Readable({
+        highWaterMark: 4,
+        read() {
+          if (i < chunks.length) this.push(chunks[i++])
+          else this.push(null)
+        },
+      })
+      const origPause = res.pause.bind(res)
+      const origResume = res.resume.bind(res)
+      res.pause = () => { paused++; return origPause() }
+      res.resume = () => { resumed++; return origResume() }
       res.statusCode = 200
       res.headers = { 'content-length': String(bytes.length), 'x-non-latin1': '中文响应头-€' }
-      res.pause = () => { paused++ }
-      res.resume = () => { resumed++ }
       req.emit('response', res)
-      res.emit('data', bytes.subarray(0, 7))
-      res.emit('data', bytes.subarray(7))
-      res.emit('end')
     },
   }))
   const outPath = await downloadPortableInstaller({ installer, cache, fetch: fetchOk })
@@ -237,7 +245,8 @@ test('electronInstallerFetch honors net.request manual redirects, allowlist, and
   assert.equal(seenOptions[0].partition.startsWith('persist:'), false)
   assert.equal(seenOptions[0].headers['cache-control'], 'no-store')
   assert.equal(abortedCount, 1) // redirect hop aborted before following via allowlist
-  assert.ok(paused >= 0 && resumed >= 0)
+  assert.ok(paused > 0, 'expected ReadableStream backpressure to pause source response')
+  assert.ok(resumed > 0, 'expected ReadableStream pull() to resume source response')
 
   // 2. Untrusted redirect host is rejected before second request
   await rm(cache, { recursive: true, force: true })

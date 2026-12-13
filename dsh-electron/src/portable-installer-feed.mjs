@@ -61,10 +61,11 @@ export function electronInstallerFetch(net, { partition = installerSessionPartit
       resolve({ status: statusCode, headers: { get: name => name.toLowerCase() === 'location' ? redirectUrl : null }, body: null })
     })
     request.once('response', response => {
+      let cleanupStream = () => {}
       try {
+        const status = response.statusCode
         const location = readHeader(response.headers, 'location')
         let streamClosed = false
-        let cleanupStream = () => {}
         let failStream = () => {}
         const body = new ReadableStream({
           start(controller) {
@@ -111,11 +112,12 @@ export function electronInstallerFetch(net, { partition = installerSessionPartit
           },
         })
         finish(resolve)({
-          status: response.statusCode,
+          status,
           headers: { get: name => name.toLowerCase() === 'location' ? location : null },
           body,
         })
       } catch (error) {
+        cleanupStream()
         request.abort()
         finish(reject)(error)
       }
