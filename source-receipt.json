@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-13T10:02:59.175Z",
-  "fileSetSHA256": "5ac9ebbd4df4c9e9b4d2c6dad10d72e10ad2e59f1feb0430a4d58f0b4caaabb0",
+  "createdAt": "2026-12-13T17:23:01.251Z",
+  "fileSetSHA256": "0d0576240e6bee3f0cc461ea7d599f2430b93fd0ccd4ad6e09767f6d9f8215c5",
   "files": [
     {
       "path": ".gitattributes",
@@ -421,7 +421,7 @@
     },
     {
       "path": "docs/MACOS.md",
-      "sha256": "38f9e498dd61e78d33dfd35fd48fd433fd688286b25551b645dec9f3c3f7acb0"
+      "sha256": "708637724ded2c7025636f02109bb084bccdf81b1d6265d1835736bc68a252a0"
     },
     {
       "path": "docs/MEDIA.md",
@@ -24985,7 +24985,7 @@
     },
     {
       "path": "scripts/macos-dmg/package.py",
-      "sha256": "edf04a3fd5d8e6a77846001975809ababc33c4bf5ab051c5e2cee8cbba07bcbb"
+      "sha256": "e6f3d4de0ae4b1ec7fbdb11d0c827c147f97a78045955d0d7e16cc24888eedaf"
     },
     {
       "path": "scripts/macos-dmg/requirements.txt",
@@ -24993,19 +24993,19 @@
     },
     {
       "path": "scripts/macos-dmg/test_layout.py",
-      "sha256": "ab4f8ae2b7f070cd3ab8bd17046ebb33b9fa34282bc40545712c4a6399ab4cb2"
+      "sha256": "6fa06fdc8898938fa3e549d85296ff5b15b794ad7f164d1ab387ccb91302d3da"
     },
     {
       "path": "scripts/macos-dmg/test_package.py",
-      "sha256": "a0d0f12887e3d1894295ed5ae3df14d4ebe8fb6a347fda36679491d4d593bb66"
+      "sha256": "5d8e2fd7bb50452d61aea265807c59ebba45e4c7ff30ea6c72d30c43f7826586"
     },
     {
       "path": "scripts/macos-dmg/test_volume.py",
-      "sha256": "b24d7f11808d22968359468a20f3131056ffb76d571a1608ff8308fc5927ea3d"
+      "sha256": "fc67cdde54530e5aa03ac9ab6f1bf751e456456700e5c9bf61829e54c93723b8"
     },
     {
       "path": "scripts/macos-dmg/volume.py",
-      "sha256": "bd8ae7d6bca873a9b612af46393f962849221ba3769e02719157b8e898b18824"
+      "sha256": "8ef5ced184ee99bac767324f6afd925b8c05a7d3f149d7fb6f2133daaf5970d6"
     },
     {
       "path": "scripts/macos-update-delta.mjs",

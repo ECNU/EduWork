@@ -47,6 +47,8 @@ class NativeLayoutTest(unittest.TestCase):
             mount.mkdir()
             mounted = True
             device = dmg.attach_image(image, mount)
+            with self.assertRaisesRegex(RuntimeError, 'still attached'):
+                dmg.check_workspace_detached(root)
             background = mount / '.background/background.png'
             background.parent.mkdir()
             background.write_bytes(b'alias target fixture')
@@ -63,6 +65,7 @@ class NativeLayoutTest(unittest.TestCase):
             dmg.detach_image(device)
             device = None
             mounted = False
+            dmg.check_workspace_detached(root)
             relocated = root / 'relocated'
             relocated.mkdir()
             mounted = True
