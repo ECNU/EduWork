@@ -21,7 +21,7 @@ import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
-import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller } from './portable-installer-feed.mjs'
+import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } from './portable-installer-feed.mjs'
 import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
 import { migrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
@@ -474,7 +474,7 @@ async function prepareDesktop() {
       version: settings.productVersion, justUpdated: Boolean(migrationLaunch), verify: verifyPortableInstaller,
       download: async (installer, { signal, onProgress }) => {
         await portableMigrationHelper({ mode: 'cleanup' }).catch(error => desktopHostLog(`[portable migration] ${error.message}\n`))
-        return downloadPortableInstaller({ installer, cache, signal, onProgress })
+        return downloadPortableInstaller({ installer, cache, signal, onProgress, fetch: electronInstallerFetch(net) })
       },
       cleanup: async executable => { await unlink(executable).catch(() => {}); await rmdir(dirname(executable)).catch(() => {}) },
       reserve: (policy, contentIdle) => software.reserveIdle(policy, contentIdle),
