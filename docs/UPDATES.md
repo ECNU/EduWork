@@ -37,7 +37,7 @@ GitHub Releases 可以同时提供公版安装器和便携包的更新。便携�
 
 ## GitHub 配置与默认值
 
-设置页的「启用软件更新」决定是否检查、下载软件更新，正式版和开发版均默认开启。关闭后会记住选择，重启和升级不会重新开启；配置与 Skills 的签名内容更新仍独立运行。更新渠道可另外选择，重新开启软件更新时沿用原来的来源和渠道。正在检查、下载或已有待安装包时，先完成当前更新再修改开关。
+设置页的「启用软件更新」决定是否检查、下载软件更新，正式版和开发版均默认开启。关闭后会记住选择，重启和升级不会重新开启；配置与 Skills 的签名内容更新仍独立运行。在「设置 → 关于」选择「公测稳定版」只接收稳定更新。选择「开发预览版」还会收到预览更新，后续也能升到版本号更高的公测稳定版。切换渠道不会降级，重新开启软件更新时沿用原来的来源和渠道。正在检查、下载或已有待安装包时，先完成当前更新再修改开关。
 
 macOS 的「自动下载，退出时安装」是开启软件更新后的附加选项。关闭该附加选项仍会检查新版本并提示，由用户决定下载；关闭「启用软件更新」才会停止软件更新检查。
 
@@ -114,7 +114,7 @@ eduwork/
 
 ## 开发包与公测包的默认渠道
 
-装配 Windows Electron 便携包时，PowerShell 入口 `dsh-electron/scripts/assemble-windows.ps1` 使用 `-UpdateDefaultPolicy development|stable`，Node 入口 `dsh-electron/scripts/assemble-windows.mjs` 使用 `--update-default-policy development|stable`。省略时，`X.Y.Z-dev.YYYYMMDD.N` 默认开发渠道，`X.Y.Z` 默认仅公测版。清单 URL 中的 `/stable/` 只定位更新源，不能反过来把开发包的默认偏好改成公测。
+装配 Windows Electron 便携包时，PowerShell 入口 `dsh-electron/scripts/assemble-windows.ps1` 使用 `-UpdateDefaultPolicy development|stable`，Node 入口 `dsh-electron/scripts/assemble-windows.mjs` 使用 `--update-default-policy development|stable`。省略时，`X.Y.Z-dev.YYYYMMDD.N` 默认选择「开发预览版」，`X.Y.Z` 默认选择「公测稳定版」。清单 URL 中的 `/stable/` 只定位更新源，不能反过来把开发包的默认偏好改成公测。
 
 旧 Go 过渡包曾将随包默认值写入 `eduwork.desktop.json` 和 `config/update.bridge.json`。Electron 将默认值写在 `resources/app/eduwork.desktop.json` 的 `updates.defaultPolicy`；发行方也可在 `config/eduwork.jsonc` 配置该项。
 

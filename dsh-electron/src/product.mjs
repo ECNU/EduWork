@@ -414,7 +414,7 @@ async function prepareDesktop() {
     defaults:alphaDefaults,priorUpdates,policy:updatePolicy,choose:async ({policy})=>{
       const result=await showDesktopMessageBox({type:'question',title:'更新设置',
         message:'旧测试版关闭了自动更新，是否启用？',
-        detail:`当前更新渠道为${policy==='development'?'开发版':'正式版'}。启用后会自动检查新版本；保留关闭也可以继续使用。`,
+        detail:`当前更新渠道为${policy==='development'?'开发预览版':'公测稳定版'}。启用后会自动检查新版本；保留关闭也可以继续使用。`,
         buttons:['启用自动更新','保持关闭'],defaultId:0,cancelId:1,noLink:true})
       return result.response===0?'enable':'disabled'
     }})

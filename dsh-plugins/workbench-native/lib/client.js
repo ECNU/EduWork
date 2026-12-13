@@ -4872,7 +4872,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"downloading",
 				"ready"
 			].includes(c?.state);
-			const channels = [["stable", "仅公测版"], ["development", "开发版"]].filter(([value]) => !s?.policies || s.policies.includes(value));
+			const channels = [["stable", "公测稳定版"], ["development", "开发预览版"]].filter(([value]) => !s?.policies || s.policies.includes(value));
 			const setPolicy = async (value) => {
 				if (locked || value === policy) return;
 				await controller.run(value === "development" ? "use-development-updates" : "use-stable-updates");
@@ -4927,7 +4927,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				content: c,
 				working: working || migration?.busy
 			});
-			const channelHint = policy === "development" ? "接收开发版及更新的公测版。" : "仅接收公测版，切换渠道不会降级。";
+			const channelHint = policy === "development" ? "接收开发预览版和版本号更高的公测稳定版。" : "只接收公测稳定版，切换渠道不会降级。";
 			return h$5("div", { "data-eduwork-update-panel": true }, settings ? h$5(react.default.Fragment, null, h$5("h4", { "data-update-title": true }, "更新设置"), s?.canToggle ? aboutSwitch("自动检查更新", softwareEnabled, toggleLocked, "software-updates", !softwareEnabled ? "已暂停软件更新，重新开启后沿用所选渠道。" : toggleLocked ? "更新处理中，暂时无法修改。" : "") : status?.message && h$5("p", { style: note$1 }, status.message), s?.enabled && typeof s.automaticDownload === "boolean" && aboutSwitch("自动下载，退出时安装", s.automaticDownload, locked || Boolean(working), "automatic-download", "下载后提醒，退出应用时安装。")) : h$5(react.default.Fragment, null, h$5("div", { style: row }, h$5("div", { style: { minWidth: 0 } }, h$5("div", { style: { fontSize: 14 } }, s?.nativeUpdater || s?.nativeUI ? "macOS 应用更新" : "自动更新"), h$5("p", { style: {
 				...note$1,
 				overflowWrap: "anywhere"
