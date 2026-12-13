@@ -54,7 +54,7 @@ const updateButton = (panel, label) => find(panel, node => node.type === 'button
 test('same-version migration is only actionable from Settings and never adds a footer prompt', () => {
   const { UpdatePanel, UpdateFooter } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())
   const actions = []
-  const label = '切换到标准安装（需重启一次）'
+  const label = '切换到标准安装'
   const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
     portableMigration: { mode: 'same-version', version: '0.4.15', state: 'available' } }
   const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
@@ -589,4 +589,88 @@ test('About exposes content that requires action and keeps native auto-download 
   assert.equal(content().props.open, undefined)
   find(panel(), node => node.props?.['aria-label'] === '自动下载，退出时安装').props.onChange({ target: { checked: true } })
   assert.deepEqual(actions, ['download-content-update', 'enable-automatic-download'])
+})
+
+test('same-version migration aligns with About rows, progress details, primary install button and error tone', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const actions = []
+  const status = {
+    shell: 'electron',
+    update: { enabled: true, canToggle: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.16', state: 'available' },
+  }
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const panel = () => UpdatePanel({ controller, settings: true })
+  const header = () => UpdatePanel({ controller, settings: true, header: true })
+
+  const available = panel()
+  assert.ok(find(available, node => node.props?.['data-portable-migration']))
+  assert.ok(find(available, node => node.type === 'div' && node.children?.includes('切换到标准安装版')))
+  assert.ok(find(available, node => node.children?.includes('切换后保留现有数据与设置，之后可增量更新，完成后需重启一次。')))
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'downloading', busy: true, downloadedBytes: 1048576, totalBytes: 4194304, cancellable: true }
+  const downloading = panel()
+  assert.ok(find(downloading, node => node.children?.includes('1.0 MB / 4.0 MB · 25%')))
+  assert.ok(find(downloading, node => node.children?.includes('下载期间可以继续对话，关闭此面板不影响下载。')))
+  assert.ok(find(downloading, node => node.type === 'style' && node.children?.some(text => String(text).includes('eduwork-update-progress'))))
+  const headerCheck = updateButton(header(), '检查更新')
+  assert.equal(headerCheck.props.disabled, true)
+  assert.equal(headerCheck.props.style.opacity, 0.5)
+  updateButton(downloading, '取消下载').props.onClick()
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'verifying', busy: true, cancellable: true }
+  const verifying = panel()
+  assert.equal(find(verifying, node => node.props?.['aria-label'] === '安装包校验进度').props['aria-valuenow'], undefined)
+  assert.ok(find(verifying, node => node.children?.includes('正在校验安装包…')))
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'ready', busy: false }
+  const ready = panel()
+  assert.ok(find(ready, node => node.children?.includes('版本 0.4.16 标准安装版已下载并校验，可以继续使用。')))
+  const installBtn = updateButton(ready, '立即重启更新')
+  assert.match(installBtn.props.style.color, /label-primary-foreground/)
+  assert.equal(installBtn.props.disabled, false)
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'error', busy: false, failedOperation: 'download', error: '校验失败' }
+  const errored = panel()
+  const alertNode = find(errored, node => node.props?.role === 'alert' && find(node, child => child.children?.includes('校验失败')))
+  assert.match(alertNode.props.style.color, /state-error-primary/)
+  updateButton(errored, '重新下载').props.onClick()
+
+  assert.deepEqual(actions, ['cancel-portable-migration', 'download-portable-migration'])
+})
+
+test('DataImportPanel renders safely before initial status arrives and covers scanning/ready/running/error states', () => {
+  const dataImportSource = loadSource('data-import.ts')
+  const loadDataImport = new Function('React', 'useEffect', 'useState', `${dataImportSource}\nreturn DataImportPanel`)
+  const renderWithJob = job => {
+    let slot = 0
+    const states = [job, '', false]
+    const DataImportPanel = loadDataImport(render, () => {}, initial => [states[slot++] ?? initial, () => {}])
+    return DataImportPanel({ service: {} })
+  }
+  const idle = renderWithJob(null)
+  assert.ok(find(idle, node => node.children?.includes('导入历史数据')))
+  assert.ok(updateButton(idle, '选择旧客户端目录并检查'))
+
+  const scanningUnknown = renderWithJob({ id: '1', state: 'scanning', found: 0 })
+  const indeterminateBar = find(scanningUnknown, node => node.props?.role === 'progressbar')
+  assert.equal(indeterminateBar.props['aria-valuenow'], undefined)
+  assert.ok(find(scanningUnknown, node => node.props?.['data-eduwork-import-indeterminate']))
+  assert.ok(find(scanningUnknown, node => node.children?.includes('正在扫描目录…')))
+  assert.equal(updateButton(scanningUnknown, '选择旧客户端目录并检查'), undefined)
+
+  const scanningMissingDone = renderWithJob({ id: '1', state: 'scanning', found: 17 })
+  assert.ok(find(scanningMissingDone, node => node.children?.includes('已检查 0 / 17 · 0%')))
+
+  const ready = renderWithJob({ id: '1', state: 'ready', total: 5 })
+  assert.match(updateButton(ready, '导入 5 个可读会话').props.style.color, /label-primary-foreground/)
+  assert.ok(updateButton(ready, '重新选择'))
+  assert.equal(updateButton(ready, '选择旧客户端目录并检查'), undefined)
+
+  const running = renderWithJob({ id: '1', state: 'running', total: 10, completed: 4 })
+  assert.equal(find(running, node => node.props?.role === 'progressbar').props['aria-valuenow'], 40)
+  assert.equal(updateButton(running, '重新选择'), undefined)
+
+  const errored = renderWithJob({ id: '1', state: 'error', message: '目录不可读' })
+  assert.match(find(errored, node => node.props?.role === 'alert' && find(node, child => child.children?.includes('目录不可读'))).props.style.color, /state-error-primary/)
 })

@@ -3,12 +3,17 @@ import { createPortal } from 'react-dom'
 import { SameVersionMigration } from './portable-migration-upgrade'
 const h = React.createElement
 const accent='var(--dsw-alias-state-business-primary, #3575ef)'
+const primaryFg='var(--dsw-alias-label-primary-foreground, #fff)'
+const success='var(--dsw-alias-state-success-primary, #3f9b62)'
+const danger='var(--dsw-alias-state-error-primary, #a82332)'
 const border='var(--dsw-alias-border-l2, #ddd)'
 const button={padding:'8px 12px',border:`1px solid ${border}`,borderRadius:8,background:'var(--dsw-alias-bg-layer-1, #fff)',color:'inherit',cursor:'pointer',fontSize:13,whiteSpace:'nowrap' as const}
-const primary={...button,background:accent,borderColor:accent,color:'#fff'}
+const primary={...button,background:accent,borderColor:accent,color:primaryFg}
+const disabledStyle={opacity:0.5,cursor:'default'}
 const secondary='var(--dsw-alias-label-secondary, #777)'
 const note={margin:'4px 0 0',color:secondary,fontSize:12,lineHeight:1.55}
 const row={display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16}
+const statusDot=color=>h('span',{'aria-hidden':true,style:{width:6,height:6,borderRadius:'50%',background:color,flexShrink:0,display:'inline-block'}})
 const progressAnimation='@keyframes eduwork-update-progress{from{transform:translateX(-100%)}to{transform:translateX(334%)}}[data-eduwork-update-indeterminate]{animation:eduwork-update-progress 1.4s linear infinite}@media(prefers-reduced-motion:reduce){[data-eduwork-update-indeterminate]{animation:none}}'
 
 // One native state and one poller serve the footer, modal and settings. Closing
@@ -89,7 +94,7 @@ function ContentPanel({controller,content:c,working}) {
   c.state==='downloading'&&h(React.Fragment,null,
    h('div',{role:'progressbar','aria-label':'内容下载进度','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':progress,style:{height:6,marginTop:10,borderRadius:999,overflow:'hidden',background:border}},h('div',{style:{width:`${progress}%`,height:'100%',background:accent}})),
    h('p',{style:note},`${size(c.downloadedBytes)} / ${size(c.totalBytes)} · ${progress}%`)),
-  ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working),style:primary,onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':'重启使内容生效')),
+  ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working),style:{...primary,...(working?disabledStyle:{})},onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':'重启使内容生效')),
   c.state==='ready'&&h('p',{style:note},'可以继续使用；重启前请先完成正在运行的任务。'))
 }
 export function UpdatePanel({controller, settings = false, header = false}) {
@@ -109,7 +114,8 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const message=state==='available'?`发现新版本 ${s.latestVersion}`:verifyingPackage?'正在校验安装包…':verifying?'正在校验本机文件':state==='downloading'?`${s?.downloadStage==='extracting'?'正在准备安装':'正在下载'}${s?.latestVersion ? ` ${s.latestVersion}` : ''}`:state==='checking'?'正在检查更新…':state==='switching'?'正在切换更新渠道…':state==='applying'?'正在退出并安装更新…':state==='installed'?'更新已完成':state==='up_to_date'?'当前已是最新版本':null
  const alert=statusError||(!busy&&(error||s?.error))
  const showProgress=!statusError&&s?.enabled!==false&&['checking','downloading','verifying','applying'].includes(state)
- const check=h('button',{type:'button',style:header?{...primary,minWidth:112,fontSize:14,fontWeight:600}:{...button,flexShrink:0},disabled:!statusError&&(locked||!enabled),onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
+ const checkDisabled=!statusError&&(locked||!enabled)
+ const check=h('button',{type:'button',style:{...(header?{...primary,minWidth:112,fontSize:14,fontWeight:600}:{...button,flexShrink:0}),...(checkDisabled?disabledStyle:{})},disabled:checkDisabled,onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
  if(settings&&status?.shell==='web')return null
  if(header)return h('div',{'data-about-check':true,style:{textAlign:'center'}},check,
   !alert&&softwareEnabled&&state==='up_to_date'&&h('p',{role:'status',style:note},'已是最新版本'))
@@ -150,26 +156,35 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    !settings&&h('p',{style:{...note,marginTop:8}},channelHint)),
   !statusError&&message&&!(settings&&state==='up_to_date')&&s?.enabled!==false&&h('div',{style:{...row,alignItems:'center',marginTop:12}},
    h('span',{role:'status','aria-live':'polite',style:{fontSize:12,color:secondary}},message),
-   state==='available'&&s&&h('button',{type:'button',style:primary,disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},'下载更新')),
+   state==='available'&&s&&h('button',{type:'button',style:{...primary,...(s.busy||migration?.busy?disabledStyle:{})},disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},'下载更新')),
   !statusError&&s?.migrationMode==='upgrade'&&h('p',{style:note},'本次更新将自动完成安装并保留原有数据与设置。'),
   showProgress&&h('div',null,
    h('style',null,progressAnimation),
    progressBar(verifyingPackage?'安装包校验进度':verifying?'本机文件校验进度':state==='downloading'?'更新下载进度':'更新处理进度',determinate?progress:undefined),
-   state==='downloading'&&h('div',{style:{...row,marginTop:6,fontSize:11,color:secondary,fontVariantNumeric:'tabular-nums'}},
+   state==='downloading'&&h('div',{style:{...row,flexWrap:'wrap',gap:'4px 12px',marginTop:6,fontSize:12,color:secondary,fontVariantNumeric:'tabular-nums'}},
     h('span',{style:{minWidth:0,overflowWrap:'anywhere'}},verifying?'增量更新沿用的本机文件':s?.downloadStage==='extracting'?'正在解包并校验':s?.fileName||'正在下载发行包'),
     h('span',{style:{flexShrink:0}},verifying?(determinate?`已检查 ${s.checkedFiles} / ${s.totalFiles} 个 · ${progress}%`:'正在准备…'):determinate?`${size(s.downloadedBytes)} / ${size(s.totalBytes)} · ${progress}%`:s?.downloadStage==='extracting'?'请稍候…':'后台下载中…')),
    state==='downloading'&&h('p',{style:note},'下载期间可以继续对话，关闭此面板不影响下载。'),
-   s?.cancellable&&h('button',{type:'button',style:button,onClick:()=>controller.run('cancel-portable-migration')},'取消下载')),
+   s?.cancellable&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},
+    h('button',{type:'button',style:button,onClick:()=>controller.run('cancel-portable-migration')},'取消下载'))),
   !statusError&&state==='ready'&&h('div',{style:{marginTop:12,padding:11,border:`1px solid ${border}`,borderRadius:10}},
-   h('p',{role:'status',style:{margin:0,fontSize:12}},s.installOnQuit?`版本 ${s.latestVersion} 已下载并校验，将在退出应用时安装。`:s.installOnNextStart?`版本 ${s.latestVersion} 已校验，将在下次启动时安装。`:`版本 ${s.latestVersion} 已下载并校验。`),
-   h('p',{style:note},'可继续使用当前版本。重启安装前，请先完成正在运行的任务。'),
-   h('div',{style:{display:'flex',justifyContent:'flex-end',flexWrap:'wrap',gap:8,marginTop:10}},
+   h('p',{role:'status',style:{margin:0,fontSize:12,display:'flex',alignItems:'center',gap:6}},statusDot(success),s.installOnQuit?`版本 ${s.latestVersion} 已下载并校验，将在退出应用时安装。`:s.installOnNextStart?`版本 ${s.latestVersion} 已校验，将在下次启动时安装。`:`版本 ${s.latestVersion} 已下载并校验。`),
+   h('p',{style:{...note,marginTop:2}},'可继续使用当前版本。重启安装前，请先完成正在运行的任务。'),
+   h('div',{style:{display:'flex',justifyContent:'flex-end',flexWrap:'wrap',gap:8,marginTop:12}},
     s.canSchedule!==false&&!s.installOnQuit&&!s.installOnNextStart&&h('button',{type:'button',style:button,onClick:()=>controller.run('schedule-update')},'下次启动时安装'),
     h('button',{type:'button',style:primary,onClick:()=>controller.run('install-update')},'立即重启更新'))),
-  alert&&h('p',{role:'alert',style:{...note,marginTop:12,color:'var(--dsw-alias-state-error-primary, #a82332)',overflowWrap:'anywhere'}},alert),
-  !statusError&&s?.migrationMode==='upgrade'&&state==='error'&&h('button',{type:'button',style:button,
-   onClick:()=>controller.run(s.failedOperation==='install'&&!s.retryDownload?'install-update':'download-update')},s.failedOperation==='install'&&!s.retryDownload?'重试安装':'重新下载'),
-  settings&&!statusError&&migration&&h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,note,progressBar}),
+  alert&&!(!statusError&&s?.migrationMode==='upgrade'&&state==='error')&&h('div',{style:{display:'flex',alignItems:'center',gap:6,marginTop:12}},
+   statusDot(danger),
+   h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)),
+  !statusError&&s?.migrationMode==='upgrade'&&state==='error'&&h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px 12px',marginTop:12}},
+   alert?h('div',{style:{display:'flex',alignItems:'center',gap:6,minWidth:0,flex:'1 1 200px'}},
+    statusDot(danger),
+    h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)):h('span',null),
+   h('button',{type:'button',style:{...(s.failedOperation==='install'&&!s.retryDownload?primary:button),flexShrink:0},
+    onClick:()=>controller.run(s.failedOperation==='install'&&!s.retryDownload?'install-update':'download-update')},s.failedOperation==='install'&&!s.retryDownload?'重试安装':'重新下载')),
+  settings&&!statusError&&migration&&h(React.Fragment,null,
+   !showProgress&&['downloading','verifying','applying'].includes(migration.state)&&h('style',null,progressAnimation),
+   h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,primary,disabledStyle,note,row,border,secondary,success,danger,statusDot,size,progressBar})),
   settings&&content?h('details',{key:c.state==='current'?'current':'pending',open:['available','downloading','ready','requires_software','error'].includes(c.state)||undefined},
    h('summary',{'data-content-summary':true},c.configuration?(c.skills?'配置与技能更新':'配置更新'):'技能更新',
     h('span',{'data-content-status':true},c.state==='current'?'已是最新版本':c.state==='error'?'检查失败':c.state==='ready'?'待重启':c.state==='available'?'有可用更新':'')),

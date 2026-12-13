@@ -326,10 +326,16 @@ export async function apply(ctx) {
     const desktop=action=>unwrap(inner.remote.workbench.desktop(action)), updates=createUpdateController(desktop)
     const notice=request=>unwrap(inner.remote.workbench.migrationNotice(request))
     let revealReceiptUntil = 0
+    const revealListeners = new Set<() => void>()
+    const subscribeReveal = (listener: () => void) => {
+      revealListeners.add(listener)
+      return () => { revealListeners.delete(listener) }
+    }
     const openReceipt = () => {
       const actions = inner.slots.entries?.('sidebar.settings').find(entry => entry.store)?.store.create().actions
       if (!actions?.openSection) return false
       revealReceiptUntil = Date.now() + 3000
+      revealListeners.forEach(fn => fn())
       actions.openSection('about')
       return true
     }
@@ -346,7 +352,7 @@ export async function apply(ctx) {
     for(const [name,Component] of [
       ['settings.about.check',()=>h(UpdatePanel,{controller:updates,settings:true,header:true})],
       ['settings.about.updates',()=>h(UpdatePanel,{controller:updates,settings:true})],
-      ['settings.about.migration',()=>h(MigrationNotice,{service:notice,settings:true,reveal:Date.now()<revealReceiptUntil})],
+      ['settings.about.migration',()=>h(MigrationNotice,{service:notice,settings:true,reveal:Date.now()<revealReceiptUntil,subscribeReveal})],
     ] as const) inner.slots.inject(name,()=>inner.slots.register({name},Component))
     inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-workbench',order:16,inject:()=>({service:desktop})},DesktopSettings))
     return ()=>updates.dispose()

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-13T09:21:49.819Z",
-  "fileSetSHA256": "e0d903b6a6b517df0678925482d0ed53f73ffb2b8ee5aed23e4d8c5388de48ba",
+  "createdAt": "2026-12-13T09:49:20.785Z",
+  "fileSetSHA256": "23d09339c827ca9386f4e8ee6f98dfa2e0cb8ff46c6353acb695edd40ce29e52",
   "files": [
     {
       "path": ".gitattributes",
@@ -3597,7 +3597,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "e2c7cb0326a4a19314518659909aa5e257461a673486413acca36b2dffbd38e0"
+      "sha256": "b376982ab64963ad03a35b6ab87f6d03029a17fb0507adf1e5f62500028fdb78"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
@@ -3677,7 +3677,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/client.ts",
-      "sha256": "e8a4d993e699d37e966bb79045e2f975cc4002f6af32a6999a568f5bd997b377"
+      "sha256": "4d2ca71474e5549beb2b07ae3a17e9f48eea0491c6b4b722837db613327b4cb6"
     },
     {
       "path": "dsh-plugins/workbench-native/src/concurrency.ts",
@@ -3685,11 +3685,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/data-import.ts",
-      "sha256": "cc3d3ed14ee47a711153749651a8f968db1ee1d57176d8a27e0826dc624ba88c"
+      "sha256": "4bae7c24a1eb58f0da55058fe7904a35e14984da59a848d53e53e6c2865cb8e4"
     },
     {
       "path": "dsh-plugins/workbench-native/src/migration-notice.ts",
-      "sha256": "41b3e385e9ebe37c704be458329d33dfd8af60b5174c9ae6a35d1669abaea001"
+      "sha256": "18eedb2c9b189384eb2a8508a0f780db3d02bb7f347f65316f9585322932f7b0"
     },
     {
       "path": "dsh-plugins/workbench-native/src/notifications.ts",
@@ -3697,15 +3697,15 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/portable-migration-upgrade.ts",
-      "sha256": "9d53ec9ec011377ea2af6e93db7ec8323b0068140cb7b90a2931caea10b3d44e"
+      "sha256": "d7c0000e7e4a0a0ad5c777496a4681116149359e8242537d53e806dcdde63fba"
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "db3e6e58b4322ade67daa8e28e001bcc001215d6d5a9a7dd1ecb25036e1654ed"
+      "sha256": "12d21c31062cdcb521d0905d0d051f60c9c355e8be143d378d15534779037c29"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
-      "sha256": "1b75cd7e07e000d371d06114f3bd639abbd98c74338443c8c0fd79399e3a79aa"
+      "sha256": "e8502ec83e5fbaf263282e0c6cba55d25247986ce456c781c42692848f320722"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
@@ -3765,7 +3765,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "7eac0345e8d2db93dcbb52b5feea4f47569f9d6d5fb20572e04c22c843dedacc"
+      "sha256": "f66f7a70d9d3f1113cbd061fb24c4534bdf24b2d2f7cce7e66ec224e507e2e02"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
