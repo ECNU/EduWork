@@ -106,7 +106,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const softwareEnabled=s?.userEnabled??s?.enabled
  const toggleLocked=Boolean(working||statusError||migration?.busy)||s?.busy||s?.installOnQuit||s?.installOnNextStart||['checking','downloading','verifying','applying'].includes(s?.state)||(s?.state==='ready'&&!migrationReady)
  const policy=s?.policy||c?.policy||'stable',locked=Boolean(statusError||migration?.busy)||busy||(state==='ready'&&!migrationReady)||s?.busy||['checking','downloading','ready'].includes(c?.state)
- const channels=[['stable','仅公测版'],['development','开发版']].filter(([value])=>!s?.policies||s.policies.includes(value))
+ const channels=[['stable','公测稳定版'],['development','开发预览版']].filter(([value])=>!s?.policies||s.policies.includes(value))
  const setPolicy=async value=>{if(locked||value===policy)return;await controller.run(value==='development'?'use-development-updates':'use-stable-updates');await controller.run('check-updates')}
  // A Windows delta checks the installed files it reuses before it is ready.
  const verifying=state==='downloading'&&s?.downloadStage==='verifying'
@@ -123,7 +123,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   h('span',null,label,hint&&h('p',{style:note},hint)),
   h('input',{type:'checkbox',role:'switch','aria-label':label,checked:Boolean(checked),disabled,onChange:e=>controller.run((e.target.checked?'enable-':'disable-')+action)}))
  const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy})
- const channelHint=policy==='development'?'接收开发版及更新的公测版。':'仅接收公测版，切换渠道不会降级。'
+ const channelHint=policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。'
  return h('div',{'data-eduwork-update-panel':true},
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),

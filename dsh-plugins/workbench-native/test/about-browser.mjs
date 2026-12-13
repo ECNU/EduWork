@@ -128,7 +128,7 @@ try {
   await page.getByText('按自己的节奏更新').waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: '检查更新', exact: true }).click()
-  await page.getByRole('radio', { name: '开发版' }).click()
+  await page.getByRole('radio', { name: '开发预览版' }).click()
   await page.locator('[data-content-summary]').click()
   await page.getByText(/配置 r12/).waitFor()
   await page.locator('[data-about-migration] summary').click()
