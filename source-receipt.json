@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-12T17:42:41.082Z",
-  "fileSetSHA256": "df4105f9075452f0527c223bc25e5242a6d416e1f6a8e280df0ba4f37cbdbf20",
+  "createdAt": "2026-12-13T08:48:06.146Z",
+  "fileSetSHA256": "508097ef362ff7c82d1f57e0aa7a4794fe8510b7a0498e55f1c7feb29119d5a5",
   "files": [
     {
       "path": ".gitattributes",
@@ -1297,7 +1297,7 @@
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
-      "sha256": "b58f340c8e1a17d0d8a3b25cd8189a5502bf4403bbfa82f99691aa6f457e9d65"
+      "sha256": "f4d293e8c7cce70560ada9243bcaad9076142c454e28702a0ba69fa3d82231c4"
     },
     {
       "path": "dsh-electron/src/portable-migrated-redirect.mjs",
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "85f7bf0dcb4a16e9608b5fb0ba891791b8a0e213ce18c7ad2c5fb108fafe315d"
+      "sha256": "f659c88c3eb9945ea0c4b04d8eab8b21a06ad9cd85d9274eb8126d8289f0f471"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1613,7 +1613,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
-      "sha256": "d0c23355d8777a7b729406f055e64e6c2283c343b7723d36e67a7d91c1e0f4fd"
+      "sha256": "4fce941f15927d6e35cbb96d917d81cb4da770d137e8a89d9907ca9fa94d3307"
     },
     {
       "path": "dsh-electron/tests/portable-migrated-redirect.test.mjs",

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import { createRequire, registerHooks } from 'node:module'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -13,7 +14,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   if (context.parentURL?.endsWith('/portable-installer-feed.mjs') && dependencies.has(specifier)) return next(dependencies.get(specifier), context)
   return next(specifier, context)
 } })
-const { portableInstallerSource, portableInstallerTarget, downloadPortableInstaller, verifyPortableInstaller } = await import('../src/portable-installer-feed.mjs')
+const { portableInstallerSource, portableInstallerTarget, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } = await import('../src/portable-installer-feed.mjs')
 hook.deregister()
 
 const github = { provider: 'github', repository: 'ECNU/EduWork' }
@@ -122,5 +123,136 @@ test('aborting an active stream removes the partial file and skips verification'
   } }), { name: 'AbortError' })
   assert.deepEqual(reports, [{ stage: 'downloading', downloadedBytes: 3, totalBytes: bytes.length }])
   assert.equal(cancelled, true)
+  assert.deepEqual(await readdir(cache), [])
+})
+
+test('steady slow download refreshes idle timeout while stalled or over-cap streams fail with Chinese timeout message', async t => {
+  const cache = await mkdtemp(join(tmpdir(), 'eduwork-installer-timeout-'))
+  t.after(() => rm(cache, { recursive: true, force: true }))
+  const chunks = [bytes.subarray(0, 6), bytes.subarray(6, 12), bytes.subarray(12)]
+  const installer = target('static', staticURL)
+
+  // Steady trickle: total > idleTimeoutMs (60ms), each gap (25ms) < idleTimeoutMs -> succeeds
+  const slowFetch = async () => new Response(new ReadableStream({
+    async start(controller) {
+      for (const chunk of chunks) {
+        await new Promise(r => setTimeout(r, 25))
+        controller.enqueue(chunk)
+      }
+      controller.close()
+    },
+  }))
+  const saved = await downloadPortableInstaller({ installer, cache, fetch: slowFetch, idleTimeoutMs: 65, maxTimeoutMs: 1000 })
+  assert.deepEqual(await readFile(saved), bytes)
+  await rm(cache, { recursive: true, force: true })
+
+  // Stalled stream: sends one chunk then hangs -> triggers idle timeout with clear Chinese message
+  let stalledCancelled = false
+  const stalledFetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(bytes.subarray(0, 4)) },
+    cancel() { stalledCancelled = true },
+  }))
+  await assert.rejects(
+    downloadPortableInstaller({ installer, cache, fetch: stalledFetch, idleTimeoutMs: 50, maxTimeoutMs: 1000 }),
+    /安装器下载超时/,
+  )
+  assert.equal(stalledCancelled, true)
+  assert.deepEqual(await readdir(cache), [])
+
+  // Exceeding maxTimeoutMs even while trickling -> triggers total timeout with clear Chinese message
+  let capCancelled = false
+  const overCapFetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      this._timer = setInterval(() => { try { controller.enqueue(Buffer.from('a')) } catch {} }, 20)
+    },
+    cancel() { clearInterval(this._timer); capCancelled = true },
+  }))
+  await assert.rejects(
+    downloadPortableInstaller({ installer: { ...installer, bytes: 1024 }, cache, fetch: overCapFetch, idleTimeoutMs: 500, maxTimeoutMs: 70 }),
+    /安装器下载超时/,
+  )
+  assert.equal(capCancelled, true)
+  assert.deepEqual(await readdir(cache), [])
+})
+
+test('electronInstallerFetch honors net.request manual redirects, allowlist, and abort', async t => {
+  const cache = await mkdtemp(join(tmpdir(), 'eduwork-installer-net-'))
+  t.after(() => rm(cache, { recursive: true, force: true }))
+  const initialURL = `${release}v0.4.15/${name('0.4.15')}`
+  const cdnURL = `https://objects.githubusercontent.com/assets/${name('0.4.15')}`
+  const installer = target('github', initialURL)
+  const seenOptions = []
+  let abortedCount = 0
+
+  const fakeNet = routes => ({
+    request(reqOptions) {
+      const headers = {}
+      const req = new EventEmitter()
+      req.setHeader = (k, v) => { headers[k.toLowerCase()] = v }
+      req.abort = () => { abortedCount++; req.aborted = true }
+      req.end = () => {
+        seenOptions.push({ ...reqOptions, headers })
+        queueMicrotask(() => {
+          if (req.aborted) return
+          const handler = routes[reqOptions.url]
+          if (!handler) {
+            const res = new EventEmitter()
+            res.statusCode = 404
+            res.headers = {}
+            req.emit('response', res)
+            res.emit('end')
+            return
+          }
+          handler(req)
+        })
+      }
+      return req
+    },
+  })
+
+  // 1. Valid 302 redirect to trusted GitHub asset host succeeds
+  const fetchOk = electronInstallerFetch(fakeNet({
+    [initialURL]: req => req.emit('redirect', 302, 'GET', cdnURL, {}),
+    [cdnURL]: req => {
+      const res = new EventEmitter()
+      res.statusCode = 200
+      res.headers = { 'content-length': String(bytes.length) }
+      req.emit('response', res)
+      res.emit('data', bytes.subarray(0, 7))
+      res.emit('data', bytes.subarray(7))
+      res.emit('end')
+    },
+  }))
+  const outPath = await downloadPortableInstaller({ installer, cache, fetch: fetchOk })
+  assert.deepEqual(await readFile(outPath), bytes)
+  assert.equal(seenOptions.length, 2)
+  assert.equal(seenOptions[0].redirect, 'manual')
+  assert.equal(seenOptions[0].credentials, 'omit')
+  assert.equal(seenOptions[0].headers['cache-control'], 'no-store')
+  assert.equal(abortedCount, 1) // redirect hop aborted before following via allowlist
+
+  // 2. Untrusted redirect host is rejected before second request
+  await rm(cache, { recursive: true, force: true })
+  const fetchBadRedirect = electronInstallerFetch(fakeNet({
+    [initialURL]: req => req.emit('redirect', 302, 'GET', 'https://evil.example.test/file.exe', {}),
+  }))
+  await assert.rejects(downloadPortableInstaller({ installer, cache, fetch: fetchBadRedirect }), /不受信任/)
+  assert.deepEqual(await readdir(cache), [])
+
+  // 3. External AbortSignal aborts net.request cleanly with AbortError
+  const abort = new AbortController()
+  const fetchAbort = electronInstallerFetch(fakeNet({
+    [initialURL]: req => {
+      const res = new EventEmitter()
+      res.statusCode = 200
+      res.headers = {}
+      req.emit('response', res)
+      res.emit('data', bytes.subarray(0, 3))
+    },
+  }))
+  await assert.rejects(
+    downloadPortableInstaller({ installer, cache, signal: abort.signal, fetch: fetchAbort, onProgress: () => abort.abort() }),
+    { name: 'AbortError' },
+  )
   assert.deepEqual(await readdir(cache), [])
 })
