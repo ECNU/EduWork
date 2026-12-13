@@ -12,18 +12,32 @@ const assetHosts = ['release-assets.githubusercontent.com', 'objects.githubuserc
 const installerLimit = 2 ** 31
 const defaultIdleTimeoutMs = 90_000
 const defaultMaxTimeoutMs = 45 * 60 * 1000
+const installerSessionPartition = 'eduwork-portable-installer-download'
 const versionValid = version => typeof version === 'string' && semver.valid(version) === version
 const publicRepository = config => config?.provider === 'github' && config.repository?.toLowerCase() === repository.toLowerCase()
 const abortError = () => Object.assign(Error('The operation was aborted'), { name: 'AbortError' })
 
-// Use Electron's Chromium network stack (net.request) so installer downloads honor
-// system proxy settings and root certificates, while preserving manual redirect checks.
-export function electronInstallerFetch(net) {
+function readHeader(headers, name) {
+  if (!headers) return null
+  const target = name.toLowerCase()
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() !== target) continue
+    if (Array.isArray(value)) return value.length ? String(value[0]) : null
+    return value === undefined ? null : String(value)
+  }
+  return null
+}
+
+// Use Electron's Chromium network stack (net.request) with an isolated in-memory
+// partition so downloads follow system proxy settings and root certificates without
+// sharing default-session cookies or proxy auth cache, while keeping manual redirects.
+export function electronInstallerFetch(net, { partition = installerSessionPartition } = {}) {
   return (url, { signal, redirect = 'manual', credentials = 'omit', cache = 'no-store' } = {}) => new Promise((resolve, reject) => {
     if (signal?.aborted) { reject(signal.reason ?? abortError()); return }
-    const request = net.request({ method: 'GET', url: String(url), redirect, credentials })
+    const request = net.request({ method: 'GET', url: String(url), redirect, credentials, cache, partition })
     if (cache === 'no-store') request.setHeader?.('Cache-Control', 'no-store')
     let settled = false
+    let onRequestError = null
     const onAbort = () => {
       request.abort()
       if (!settled) { settled = true; reject(signal.reason ?? abortError()) }
@@ -35,49 +49,82 @@ export function electronInstallerFetch(net) {
       fn(value)
     }
     signal?.addEventListener('abort', onAbort, { once: true })
-    request.on('error', finish(reject))
+    request.on('error', error => {
+      if (!settled) { finish(reject)(error); return }
+      onRequestError?.(error)
+    })
     request.once('redirect', (statusCode, _method, redirectUrl) => {
       if (settled) return
       settled = true
       signal?.removeEventListener('abort', onAbort)
       request.abort()
-      resolve({ status: statusCode, headers: new Headers({ location: redirectUrl }), body: null })
+      resolve({ status: statusCode, headers: { get: name => name.toLowerCase() === 'location' ? redirectUrl : null }, body: null })
     })
     request.once('response', response => {
-      const headers = new Headers()
-      for (const [key, value] of Object.entries(response.headers ?? {})) {
-        if (Array.isArray(value)) for (const item of value) headers.append(key, item)
-        else if (value !== undefined) headers.set(key, String(value))
-      }
-      let cleanupStream = () => {}
-      const body = new ReadableStream({
-        start(controller) {
-          const onStreamAbort = () => {
-            request.abort()
-            try { controller.error(signal.reason ?? abortError()) } catch {}
-          }
-          cleanupStream = () => signal?.removeEventListener('abort', onStreamAbort)
-          if (signal?.aborted) { onStreamAbort(); return }
-          signal?.addEventListener('abort', onStreamAbort, { once: true })
-          response.on('data', chunk => {
-            try {
-              controller.enqueue(chunk instanceof Uint8Array ? chunk : Buffer.from(chunk))
-              if (controller.desiredSize !== null && controller.desiredSize <= 0) response.pause?.()
-            } catch {}
-          })
-          response.once('end', () => { cleanupStream(); try { controller.close() } catch {} })
-          response.once('error', error => { cleanupStream(); try { controller.error(error) } catch {} })
-          response.once('aborted', () => {
+      try {
+        const location = readHeader(response.headers, 'location')
+        let streamClosed = false
+        let cleanupStream = () => {}
+        let failStream = () => {}
+        const body = new ReadableStream({
+          start(controller) {
+            const closeWith = (isError, value) => {
+              if (streamClosed) return
+              streamClosed = true
+              cleanupStream()
+              try {
+                if (isError) controller.error(value)
+                else controller.close()
+              } catch {}
+            }
+            const onStreamAbort = () => {
+              request.abort()
+              closeWith(true, signal.reason ?? abortError())
+            }
+            failStream = error => closeWith(true, error)
+            onRequestError = failStream
+            cleanupStream = () => {
+              onRequestError = null
+              signal?.removeEventListener('abort', onStreamAbort)
+            }
+            if (signal?.aborted) { onStreamAbort(); return }
+            signal?.addEventListener('abort', onStreamAbort, { once: true })
+            response.on('data', chunk => {
+              if (streamClosed) return
+              try {
+                controller.enqueue(chunk instanceof Uint8Array ? chunk : Buffer.from(chunk))
+                if (controller.desiredSize !== null && controller.desiredSize <= 0) response.pause?.()
+              } catch (error) {
+                request.abort()
+                closeWith(true, error)
+              }
+            })
+            response.once('end', () => closeWith(false))
+            response.once('error', error => closeWith(true, error))
+            response.once('aborted', () => closeWith(true, signal?.aborted ? (signal.reason ?? abortError()) : Error('安装器下载连接已中断')))
+          },
+          pull() { response.resume?.() },
+          cancel() {
+            streamClosed = true
             cleanupStream()
-            try { controller.error(signal?.aborted ? (signal.reason ?? abortError()) : Error('安装器下载连接已中断')) } catch {}
-          })
-        },
-        pull() { response.resume?.() },
-        cancel() { cleanupStream(); request.abort() },
-      })
-      finish(resolve)({ status: response.statusCode, headers, body })
+            request.abort()
+          },
+        })
+        finish(resolve)({
+          status: response.statusCode,
+          headers: { get: name => name.toLowerCase() === 'location' ? location : null },
+          body,
+        })
+      } catch (error) {
+        request.abort()
+        finish(reject)(error)
+      }
     })
-    request.end()
+    try {
+      request.end()
+    } catch (error) {
+      finish(reject)(error)
+    }
   })
 }
 
@@ -164,25 +211,22 @@ export async function verifyPortableInstaller(executable, installer) {
 export async function downloadPortableInstaller({ installer, cache, signal, onProgress, fetch = globalThis.fetch,
   idleTimeoutMs = defaultIdleTimeoutMs, maxTimeoutMs = defaultMaxTimeoutMs }) {
   const timeoutController = new AbortController()
-  let timedOut = false
+  const timeoutError = Error('安装器下载超时，请检查网络连接后重试')
   let idleTimer
-  const failTimeout = () => {
-    timedOut = true
-    timeoutController.abort()
-  }
+  const failTimeout = () => timeoutController.abort(timeoutError)
   const touch = () => {
     clearTimeout(idleTimer)
     idleTimer = setTimeout(failTimeout, idleTimeoutMs)
   }
   const maxTimer = setTimeout(failTimeout, maxTimeoutMs)
   const effectiveSignal = signal ? AbortSignal.any([signal, timeoutController.signal]) : timeoutController.signal
-  let directory, part
+  let directory, output, part, committed = false
   try {
     effectiveSignal.throwIfAborted()
     touch()
     await mkdir(cache, { recursive: true })
     directory = await mkdtemp(join(cache, `installer-${process.pid}-`))
-    const output = join(directory, installer.fileName)
+    output = join(directory, installer.fileName)
     part = `${output}.part`
     const url = new URL(installer.url)
     const body = await resource(fetch, url, installer.provider === 'github' ? githubAsset(url) : channelAsset(new URL('.', url), installer.fileName), effectiveSignal, touch)
@@ -207,13 +251,24 @@ export async function downloadPortableInstaller({ installer, cache, signal, onPr
     if (bytes !== reported) report('downloading')
     effectiveSignal.throwIfAborted()
     report('verifying')
+    effectiveSignal.throwIfAborted()
     if (bytes !== installer.bytes || hash.digest('hex') !== installer.sha256) throw Error('安装器校验失败')
     await rename(part, output)
+    committed = true
+    effectiveSignal.throwIfAborted()
     return output
   } catch (error) {
+    // Freeze timeout timers immediately so cleanup latency cannot reclassify an earlier failure.
+    clearTimeout(idleTimer)
+    clearTimeout(maxTimer)
+    const userAborted = Boolean(signal?.aborted)
+    const timedOut = !userAborted && (error === timeoutError || error?.cause === timeoutError
+      || (timeoutController.signal.aborted && (error?.name === 'AbortError' || error?.code === 'ABORT_ERR')))
+    if (committed && output) await unlink(output).catch(() => {})
     if (part) await unlink(part).catch(() => {})
     if (directory) await rmdir(directory).catch(() => {})
-    if (timedOut && !signal?.aborted) throw Error('安装器下载超时，请检查网络连接后重试')
+    if (userAborted) throw signal.reason ?? abortError()
+    if (timedOut) throw timeoutError
     throw error
   } finally {
     clearTimeout(idleTimer)

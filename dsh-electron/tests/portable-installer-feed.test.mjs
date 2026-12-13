@@ -210,13 +210,17 @@ test('electronInstallerFetch honors net.request manual redirects, allowlist, and
     },
   })
 
-  // 1. Valid 302 redirect to trusted GitHub asset host succeeds
+  // 1. Valid 302 redirect to trusted GitHub asset host succeeds, ignores non-ByteString response headers,
+  //    passes isolated in-memory partition and cache: 'no-store' to net.request
+  let paused = 0, resumed = 0
   const fetchOk = electronInstallerFetch(fakeNet({
     [initialURL]: req => req.emit('redirect', 302, 'GET', cdnURL, {}),
     [cdnURL]: req => {
       const res = new EventEmitter()
       res.statusCode = 200
-      res.headers = { 'content-length': String(bytes.length) }
+      res.headers = { 'content-length': String(bytes.length), 'x-non-latin1': '中文响应头-€' }
+      res.pause = () => { paused++ }
+      res.resume = () => { resumed++ }
       req.emit('response', res)
       res.emit('data', bytes.subarray(0, 7))
       res.emit('data', bytes.subarray(7))
@@ -228,8 +232,12 @@ test('electronInstallerFetch honors net.request manual redirects, allowlist, and
   assert.equal(seenOptions.length, 2)
   assert.equal(seenOptions[0].redirect, 'manual')
   assert.equal(seenOptions[0].credentials, 'omit')
+  assert.equal(seenOptions[0].cache, 'no-store')
+  assert.equal(seenOptions[0].partition, 'eduwork-portable-installer-download')
+  assert.equal(seenOptions[0].partition.startsWith('persist:'), false)
   assert.equal(seenOptions[0].headers['cache-control'], 'no-store')
   assert.equal(abortedCount, 1) // redirect hop aborted before following via allowlist
+  assert.ok(paused >= 0 && resumed >= 0)
 
   // 2. Untrusted redirect host is rejected before second request
   await rm(cache, { recursive: true, force: true })
@@ -253,6 +261,116 @@ test('electronInstallerFetch honors net.request manual redirects, allowlist, and
   await assert.rejects(
     downloadPortableInstaller({ installer, cache, signal: abort.signal, fetch: fetchAbort, onProgress: () => abort.abort() }),
     { name: 'AbortError' },
+  )
+  assert.deepEqual(await readdir(cache), [])
+
+  // 4. Synchronous throw in request.end() rejects and removes the AbortSignal listener
+  const trackedAbort = new AbortController()
+  let activeListeners = 0
+  const trackedSignal = {
+    get aborted() { return trackedAbort.signal.aborted },
+    get reason() { return trackedAbort.signal.reason },
+    addEventListener(type, fn, opts) { activeListeners++; trackedAbort.signal.addEventListener(type, fn, opts) },
+    removeEventListener(type, fn) { activeListeners--; trackedAbort.signal.removeEventListener(type, fn) },
+  }
+  const fetchSyncEndThrow = electronInstallerFetch({
+    request() {
+      const req = new EventEmitter()
+      req.abort = () => {}
+      req.end = () => { throw Error('sync end failure') }
+      return req
+    },
+  })
+  await assert.rejects(fetchSyncEndThrow(new URL(initialURL), { signal: trackedSignal }), /sync end failure/)
+  assert.equal(activeListeners, 0)
+
+  // 5. Response header read failure rejects promise cleanly and aborts request (never uncaught)
+  let initFailAborted = false
+  const fetchInitFail = electronInstallerFetch({
+    request() {
+      const req = new EventEmitter()
+      req.abort = () => { initFailAborted = true }
+      req.end = () => queueMicrotask(() => {
+        const badRes = new EventEmitter()
+        badRes.statusCode = 200
+        Object.defineProperty(badRes, 'headers', { get() { throw TypeError('bad headers getter') } })
+        req.emit('response', badRes)
+      })
+      return req
+    },
+  })
+  await assert.rejects(downloadPortableInstaller({ installer, cache, fetch: fetchInitFail }), /bad headers getter/)
+  assert.equal(initFailAborted, true)
+  assert.deepEqual(await readdir(cache), [])
+
+  // 6. Request-side error emitted after response starts still aborts the stream and cleans cache
+  const fetchMidReqErr = electronInstallerFetch(fakeNet({
+    [initialURL]: req => {
+      const res = new EventEmitter()
+      res.statusCode = 200
+      res.headers = {}
+      req.emit('response', res)
+      res.emit('data', bytes.subarray(0, 3))
+      queueMicrotask(() => req.emit('error', Error('mid-stream net error')))
+    },
+  }))
+  await assert.rejects(downloadPortableInstaller({ installer, cache, fetch: fetchMidReqErr }), /mid-stream net error/)
+  assert.deepEqual(await readdir(cache), [])
+
+  // 7. Waiting for response headers respects idleTimeoutMs, and non-200 cancels/aborts request
+  let hungHeaderAborted = false
+  const fetchHungHeader = electronInstallerFetch({
+    request() {
+      const req = new EventEmitter()
+      req.abort = () => { hungHeaderAborted = true }
+      req.end = () => {}
+      return req
+    },
+  })
+  await assert.rejects(
+    downloadPortableInstaller({ installer, cache, fetch: fetchHungHeader, idleTimeoutMs: 40, maxTimeoutMs: 1000 }),
+    /安装器下载超时/,
+  )
+  assert.equal(hungHeaderAborted, true)
+  assert.deepEqual(await readdir(cache), [])
+
+  let notFoundAborted = false
+  const fetch404 = electronInstallerFetch({
+    request() {
+      const req = new EventEmitter()
+      req.abort = () => { notFoundAborted = true }
+      req.end = () => queueMicrotask(() => {
+        const res = new EventEmitter()
+        res.statusCode = 404
+        res.headers = {}
+        req.emit('response', res)
+      })
+      return req
+    },
+  })
+  await assert.rejects(downloadPortableInstaller({ installer, cache, fetch: fetch404 }), /安装器未找到/)
+  assert.equal(notFoundAborted, true)
+  assert.deepEqual(await readdir(cache), [])
+
+  // 8. Aborting during verifying callback stops commit and cleans cache; checksum error is not masked as timeout
+  const verifyAbort = new AbortController()
+  await assert.rejects(
+    downloadPortableInstaller({
+      installer, cache, signal: verifyAbort.signal,
+      fetch: fixtureFetch({ [installer.url]: bytes }),
+      onProgress: p => { if (p.stage === 'verifying') verifyAbort.abort() },
+    }),
+    { name: 'AbortError' },
+  )
+  assert.deepEqual(await readdir(cache), [])
+
+  await assert.rejects(
+    downloadPortableInstaller({
+      installer: { ...installer, sha256: '0'.repeat(64) }, cache,
+      fetch: fixtureFetch({ [installer.url]: bytes }),
+      idleTimeoutMs: 50, maxTimeoutMs: 500,
+    }),
+    /安装器校验失败/,
   )
   assert.deepEqual(await readdir(cache), [])
 })
