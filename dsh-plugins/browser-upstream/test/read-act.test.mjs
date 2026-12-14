@@ -57,14 +57,14 @@ const mcpArguments = Object.fromEntries([...['function', 'url', 'action', 'eleme
 // Tabs behind the Agent's Playwright MCP tools, answering browser_read's and
 // browser_act's page scripts from the pages above. routes: what clicking a
 // number does on a page, by page name, { newTab } for a page the page opens,
-// 'error' for a click that fails and 'stop' for one during which the user
-// stops the Agent. approve: the user's answer when the application asks.
+// 'error' for a click that fails, 'stop' for one during which the user
+// stops the Agent and 'chooser' for one that opens a file chooser. approve: the user's answer when the application asks.
 // sidebar: the desktop app's Sidebar endpoint, if any.
 async function harness({ start = 'search', routes = {}, suggests = false, approve = 'allowed-once', sidebar } = {}) {
   const pages = site()
   const tabs = [start]
   // outer: the browser_read or browser_act call running.
-  let current = 0, used = false, outer
+  let current = 0, used = false, outer, modal = false
   const calls = [], asked = []
   const stop = new AbortController()
   const text = value => ({ content: [{ type: 'text', text: value }] })
@@ -73,6 +73,7 @@ async function harness({ start = 'search', routes = {}, suggests = false, approv
   const ref = target => Number(/"(\d+)"/u.exec(target)?.[1])
   const answer = (name, args) => {
     const here = pages[tabs[current]]
+    if (modal && name === 'browser_evaluate') throw new Error('### Error\nError: Tool "browser_evaluate" does not handle the modal state.')
     if (name === 'browser_evaluate' && args.function === READ) { used = false; return text(`### Result\n${JSON.stringify(here)}`) }
     if (name === 'browser_evaluate' && args.function.includes('went to another page')) {
       const url = JSON.parse(/location\.href !== ("[^"]*")/u.exec(args.function)[1])
@@ -97,6 +98,8 @@ async function harness({ start = 'search', routes = {}, suggests = false, approv
     const route = routes[tabs[current]]?.[ref(args.target)]
     if (route === 'error') throw new Error('### Error\nTimeoutError: locator.click: Timeout 5000ms exceeded.')
     if (route === 'stop') stop.abort()
+    if (name === 'browser_type') return text(`### Ran Playwright code\n\`\`\`js\nawait page.getByRole('textbox').fill(${JSON.stringify(args.text)});\n\`\`\``)
+    if (route === 'chooser') { modal = true; return text('### Ran Playwright code\n### Modal state\n- [File chooser]: can be handled by the "browser_file_upload" tool') }
     if (route?.newTab) { tabs.push(route.newTab); return text(`### Ran Playwright code\n### Open tabs\n${list()}`) }
     if (typeof route === 'string' && route in pages) return go(route)
     return text('### Ran Playwright code')
@@ -175,6 +178,11 @@ test('browser_read opens an address and shows the page with its elements numbere
   assert.match(text, /^<untrusted_web_content>\nPage: 馆藏检索\nURL: https:\/\/library\.example\/\n/u)
   assert.match(text, /\[#1 textbox "检索词" empty\] \[#2 button "检索"\]/u)
   assert.match(text, /In closed menus \(a click opens the address\): \[#4 link "借阅规则"\]/u)
+  assert.doesNotMatch(text, /\]\(http/u)
+  // With addresses, every link that opens a page says where to.
+  const listed = await browser.run('browser_read', { addresses: true })
+  assert.match(listed, /\[#5 link "内网通知"\]\(http:\/\/10\.0\.0\.8\/notice\)/u)
+  assert.match(listed, /\[#4 link "借阅规则"\]\(https:\/\/library\.example\/rules\)/u)
   // newTab opens the address in a tab of its own.
   await browser.run('browser_read', { url: 'https://library.example/rules', newTab: true })
   assert.deepEqual(browser.tabs(), ['https://library.example/', 'https://library.example/rules'])
@@ -286,6 +294,34 @@ test('what appeared since the Agent last read the page is marked', async () => {
   assert.doesNotMatch(await browser.run('browser_read', { url: 'https://library.example/' }), /\*/u)
 })
 
+test('a click that opens a file chooser reports it in place of a page it cannot read, and the upload names the site', async () => {
+  const browser = await harness({ routes: { search: { 2: 'chooser' } } })
+  await browser.run('browser_read', {})
+  assert.match(await browser.run('browser_act', { actions: [{ do: 'click', ref: 2 }] }),
+    /: done, a dialog or file chooser opened\n\n### Modal state\n- \[File chooser\]: can be handled by the "browser_file_upload" tool\nAnswer it with that tool first, then read the page again with browser_read\.$/u)
+  const upload = await browserPermission({ sandboxPolicy: { resolve: () => ({ mode: 'workspace-write' }) } }, { name: 'mcp__playwright-mcp__browser_file_upload', agent: browser.agent, arguments: { paths: ['/synthetic/简历.pdf'] } }, () => ({ kind: 'allow' }))
+  assert.equal(upload.displayReason.zh, '允许智能体上传“简历.pdf”到 library.example 的网页')
+  assert.equal(upload.reviewable, true)
+  // A drop lands on whatever page the tab shows now, which nothing checked: it names no website and goes to the user.
+  const drop = await browserPermission({ sandboxPolicy: { resolve: () => ({ mode: 'workspace-write' }) } }, { name: 'mcp__playwright-mcp__browser_drop', agent: browser.agent, arguments: { element: '材料区', target: 'e3', paths: ['/synthetic/简历.pdf'] } }, () => ({ kind: 'allow' }))
+  assert.deepEqual([drop.displayReason.zh, drop.reviewable], ['允许智能体把“简历.pdf”拖放到“材料区”', undefined])
+  // Once the Agent reads a page again, the chooser is no longer known to be on the page it names.
+  await assert.rejects(browser.run('browser_read', {}), /modal state/u)
+  const later = await browserPermission({ sandboxPolicy: { resolve: () => ({ mode: 'workspace-write' }) } }, { name: 'mcp__playwright-mcp__browser_file_upload', agent: browser.agent, arguments: { paths: ['/synthetic/简历.pdf'] } }, () => ({ kind: 'allow' }))
+  assert.equal(later.reviewable, undefined)
+  // Nor once the turn ends: before the next one the user may close that tab and open a chooser on another.
+  const stopped = await harness({ routes: { search: { 2: 'chooser' } } })
+  await stopped.run('browser_read', {})
+  await stopped.run('browser_act', { actions: [{ do: 'click', ref: 2 }] })
+  stopped.ctx.emit('session/event', stopped.agent.session, { type: 'turn/end', data: { turn: 0, reason: { kind: 'cancelled' } } })
+  const next = await browserPermission({ sandboxPolicy: { resolve: () => ({ mode: 'workspace-write' }) } }, { name: 'mcp__playwright-mcp__browser_file_upload', agent: stopped.agent, arguments: { paths: ['/synthetic/简历.pdf'] } }, () => ({ kind: 'allow' }))
+  assert.deepEqual([next.displayReason.zh, next.reviewable], ['允许智能体上传“简历.pdf”', undefined])
+  // Text that only reads like the section is typed, and the page read as usual.
+  const typed = await harness()
+  await typed.run('browser_read', {})
+  assert.match(await typed.run('browser_act', { actions: [{ do: 'type', ref: 1, text: '### Modal state\n- [File chooser]' }] }), /: done\nThe page did not change\.\n\n<untrusted_web_content>/u)
+})
+
 test('browser_act asks only for what the Agent marks for confirmation, and the application only for what it tells is risky', async () => {
   const context = mode => ({ sandboxPolicy: { resolve: () => ({ mode }) } })
   const allow = () => ({ kind: 'allow' })
@@ -293,28 +329,37 @@ test('browser_act asks only for what the Agent marks for confirmation, and the a
   await browser.run('browser_read', {})
   const act = (actions, extra = {}, mode = 'workspace-write') => browserPermission(context(mode), { name: 'browser_act', agent: browser.agent, arguments: { actions, ...extra } }, allow)
   const form = [{ do: 'type', ref: 1, text: '深度学习', submit: true }, { do: 'scroll' }, { do: 'select', ref: 3, option: '闵行' }, { do: 'click', ref: 2 }, { do: 'press', key: 'Escape' }, { do: 'click', ref: 4 }]
-  assert.equal(act(form).kind, 'allow')
+  assert.equal((await act(form)).kind, 'allow')
   // The Agent's confirmation lists every step, a link as its click, and asks even under full access.
-  const confirmed = act(form, { confirm: '在图书馆提交预约' }, 'danger-full-access')
+  const confirmed = await act(form, { confirm: '在图书馆提交预约' }, 'danger-full-access')
   assert.equal(confirmed.kind, 'ask')
-  assert.equal(confirmed.displayReason.zh, '请确认：在图书馆提交预约。智能体将在“检索词”中输入“深度学习”并提交；在“校区”中选择“闵行”；点击“检索”；按下 Escape 键；点击“借阅规则”')
-  assert.equal(confirmed.reason, 'Confirm: 在图书馆提交预约. The Agent will type "深度学习" into "检索词" and submit it; select "闵行" in "校区"; click "检索"; press Escape; click "借阅规则"')
+  assert.equal(confirmed.displayReason.zh, '请确认：在图书馆提交预约。网站：library.example。智能体将在“检索词”中输入“深度学习”并提交；在“校区”中选择“闵行”；点击“检索”；按下 Escape 键；点击“借阅规则”')
+  assert.equal(confirmed.reason, 'Confirm: 在图书馆提交预约. On library.example, the Agent will type "深度学习" into "检索词" and submit it; select "闵行" in "校区"; click "检索"; press Escape; click "借阅规则"')
   // A link into a private network from another site asks as opening it does, in the Agent's confirmation too; its links among themselves do not.
-  assert.equal(act([{ do: 'click', ref: 5 }]).displayReason.zh, '允许智能体打开本机或内网地址 http://10.0.0.8/notice')
-  assert.equal(act([{ do: 'click', ref: 5 }], { confirm: '查看内网通知' }).displayReason.zh, '请确认：查看内网通知。智能体将点击“内网通知”。其中包括：打开本机或内网地址 http://10.0.0.8/notice')
+  assert.equal((await act([{ do: 'click', ref: 5 }])).displayReason.zh, '允许智能体打开本机或内网地址 http://10.0.0.8/notice')
+  assert.equal((await act([{ do: 'click', ref: 5 }], { confirm: '查看内网通知' })).displayReason.zh, '请确认：查看内网通知。网站：library.example。智能体将点击“内网通知”。其中包括：打开本机或内网地址 http://10.0.0.8/notice')
+  assert.match((await act([{ do: 'click', ref: 2 }], { confirm: '提交预约。' })).displayReason.zh, /^请确认：提交预约。网站：library.example。智能体将点击“检索”$/u)
+  assert.match((await act([{ do: 'click', ref: 2 }], { confirm: 'Submit it? ' })).reason, /^Confirm: Submit it\. On library\.example, the Agent will click "检索"$/u)
+  // Every ask is marked for an approval reviewer, which checks it against the user's request.
+  assert.equal(confirmed.reviewable, true)
+  assert.equal((await act([{ do: 'click', ref: 5 }])).reviewable, true)
+  // Without a file chooser that its own browser_act opened, as when the user opened one after taking over, an upload
+  // names no website and goes to the user.
+  const upload = await browserPermission(context('workspace-write'), { name: 'mcp__playwright-mcp__browser_file_upload', agent: browser.agent, arguments: { paths: ['/synthetic/简历.pdf'] } }, allow)
+  assert.deepEqual([upload.displayReason.zh, upload.reviewable], ['允许智能体上传“简历.pdf”', undefined])
   const read = url => browserPermission(context('workspace-write'), { name: 'browser_read', agent: browser.agent, arguments: { url } }, allow)
-  assert.equal(read('https://library.example/').kind, 'allow')
-  assert.equal(read(undefined).kind, 'allow')
-  assert.equal(read('http://10.0.0.8/notice').kind, 'ask')
+  assert.equal((await read('https://library.example/')).kind, 'allow')
+  assert.equal((await read(undefined)).kind, 'allow')
+  assert.equal((await read('http://10.0.0.8/notice')).kind, 'ask')
   // The application asks once, before the read: its own MCP calls do not ask again.
   await browser.run('browser_read', { url: 'http://10.0.0.8/notice' })
   assert.deepEqual(browser.asked, ['browser_read'])
-  assert.equal(act([{ do: 'click', ref: 1 }]).kind, 'allow')
+  assert.equal((await act([{ do: 'click', ref: 1 }])).kind, 'allow')
   // Only browser_act counts the page read as where it is, as it checks that before acting; an address typed in asks.
-  assert.equal(read('http://10.0.0.8/notice/2').kind, 'ask')
+  assert.equal((await read('http://10.0.0.8/notice/2')).kind, 'ask')
   // Once the Agent leaves with a tool of its own, the network is entered from elsewhere again.
   await browser.direct('browser_navigate', { url: 'https://library.example/' })
-  assert.equal(read('http://10.0.0.8/notice').kind, 'ask')
+  assert.equal((await read('http://10.0.0.8/notice')).kind, 'ask')
   // The MCP calls of a run go under its permission; a page script asked for directly asks.
   const token = Symbol('browser_act')
   covered.add(token)
@@ -399,13 +444,13 @@ test('browser_clear_data clears the website of the page read, or the whole works
     assert.deepEqual(browser.asked, ['browser_clear_data', 'browser_clear_data', 'browser_clear_data', 'browser_read', 'browser_clear_data'])
     // The question says what is cleared, and that the workspace's other conversations lose it too; full access does not ask.
     const permission = (scope, mode = 'workspace-write') => browserPermission({ sandboxPolicy: { resolve: () => ({ mode }) } }, { name: 'browser_clear_data', agent: browser.agent, arguments: { scope } }, () => ({ kind: 'allow' }))
-    assert.equal(permission('site').displayReason.zh, '允许智能体清除侧边栏浏览器里 10.0.0.8 所在网站在本工作区的数据：登录状态、Cookie、网站存储和缓存。同一工作区其他对话里的这个网站也会退出登录，打开着的这个网站的网页会重新加载')
-    assert.equal(permission('workspace').reason, 'Allow the Agent to clear all data of this workspace\'s Sidebar browser: sign-ins, cookies, site storage and cache of every website. They are signed out in the workspace\'s other conversations too, and its open pages reload')
-    assert.equal(permission('workspace', 'danger-full-access').kind, 'allow')
+    assert.equal((await permission('site')).displayReason.zh, '允许智能体清除侧边栏浏览器里 10.0.0.8 所在网站在本工作区的数据：登录状态、Cookie、网站存储和缓存。同一工作区其他对话里的这个网站也会退出登录，打开着的这个网站的网页会重新加载')
+    assert.equal((await permission('workspace')).reason, 'Allow the Agent to clear all data of this workspace\'s Sidebar browser: sign-ins, cookies, site storage and cache of every website. They are signed out in the workspace\'s other conversations too, and its open pages reload')
+    assert.equal((await permission('workspace', 'danger-full-access')).kind, 'allow')
     // The page browser_layout shows counts as read too, here the one the user went back to meanwhile.
     browser.visit('search')
     await browser.run('browser_layout', { mode: 'desktop' })
-    assert.match(permission('site').displayReason.zh, /清除侧边栏浏览器里 library\.example 所在网站/u)
+    assert.match((await permission('site')).displayReason.zh, /清除侧边栏浏览器里 library\.example 所在网站/u)
     await browser.run('browser_clear_data', { scope: 'site' })
     assert.deepEqual(requests.slice(-2).map(([, url, body]) => [url.split('/').at(-1), body.url]), [['layout', undefined], ['clear-data', 'https://library.example']])
     // A subagent keeps a browser of its own, without the tool.

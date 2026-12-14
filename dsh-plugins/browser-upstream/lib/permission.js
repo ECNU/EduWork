@@ -1,6 +1,6 @@
 import { basename } from 'node:path'
 import { isPrivateTarget, normalizeURL } from '@chatecnu-work/dsh-tool-browser/core'
-import { LOOKS, QUIET, callFor, covered, elementOf, pageOf, websitePageOf } from './read-act.js'
+import { LOOKS, QUIET, callFor, chooserSiteOf, covered, elementOf, pageOf, websitePageOf } from './read-act.js'
 
 const prefix = 'mcp__playwright-mcp__'
 const access = (ctx, exec) => exec.agent && ctx.sandboxPolicy.resolve({ session: exec.agent.session }).mode
@@ -38,10 +38,10 @@ const files = paths => [paths.map(path => en(basename(path))).join(', '), paths.
 // the Agent asks about itself, with browser_act's confirm.
 const risky = {
   browser_evaluate: a => a.element === undefined ? ['run a script in the page', '在网页中运行脚本'] : [`run a script on ${en(a.element)}`, `对${zh(a.element)}运行脚本`],
-  browser_file_upload: a => {
+  browser_file_upload: (a, site) => {
     if (!a.paths?.length) return
     const [nameEn, nameZh] = files(a.paths)
-    return [`upload ${nameEn}`, `上传${nameZh}`]
+    return site ? [`upload ${nameEn} to a page of ${site}`, `上传${nameZh}到 ${site} 的网页`] : [`upload ${nameEn}`, `上传${nameZh}`]
   },
   browser_drop: a => {
     if (!a.paths?.length) return
@@ -58,7 +58,7 @@ const origin = url => { try { return new URL(url).origin } catch {} }
 
 // What a browser tool call would do that needs the user's leave, if anything,
 // from the page `here` the Agent acts on, when that is known.
-function question(name, args, writable, here) {
+function question(name, args, { writable, here, site }) {
   // A screenshot reads the page as well: without a file name it comes back to
   // the Agent and is kept in MCP's own output folder, as its other output is.
   if (LOOKS.has(name)) {
@@ -72,13 +72,20 @@ function question(name, args, writable, here) {
   }
   if (plain.has(name)) return
   // Malformed arguments still ask and then reach the server's own validation.
-  if (name in risky) try { return risky[name](args) } catch {}
+  if (name in risky) try { return risky[name](args, site) } catch {}
   return [`use the browser tool ${name}`, `使用浏览器工具 ${name}`]
 }
-const ask = questions => {
+// Every ask here is about a step the user's own request may cover, so an approval reviewer such as
+// @eduwork/dsh-auto-approval may answer it from that request; asks without the mark, such as a user's hook's, it leaves
+// to the user.
+const ask = (questions, reviewable = true) => {
   const reason = `Allow the Agent to ${questions.map(q => q[0]).join('; ')}`
-  return { kind: 'ask', reason, displayReason: { en: reason, zh: `允许智能体${questions.map(q => q[1]).join('；')}` } }
+  return { kind: 'ask', reason, displayReason: { en: reason, zh: `允许智能体${questions.map(q => q[1]).join('；')}` }, ...reviewable && { reviewable } }
 }
+// Files sent to a website the card cannot name are left to the user: a reviewer could not tell it is the one meant. An
+// upload names it only for a file chooser the Agent's own browser_act opened, on the page it checked it was on; a
+// chooser the user opened, and a drop, land on whatever page the tab shows now.
+const reviewableSend = (name, site) => name === 'browser_file_upload' ? site !== undefined : name !== 'browser_drop'
 
 // What browser_clear_data clears: the workspace's browser data is shared by its conversations.
 const clearing = {
@@ -97,18 +104,29 @@ const listed = {
   back: () => ['go back to the previous page', '返回上一页'],
 }
 // One question for the outcome the Agent asks about, which also names what the
-// application itself would ask about, such as a link into a private network.
-const confirmation = (why, steps, risks) => {
-  const reason = `Confirm: ${shorten(why, 300)}. The Agent will ${steps.map(q => q[0]).join('; ')}${risks.length ? `. This includes: ${risks.map(q => q[0]).join('; ')}` : ''}`
-  return { kind: 'ask', reason, displayReason: { en: reason, zh: `请确认：${shorten(why, 300)}。智能体将${steps.map(q => q[1]).join('；')}${risks.length ? `。其中包括：${risks.map(q => q[1]).join('；')}` : ''}` } }
+// application itself would ask about, such as a link into a private network,
+// and the website the steps act on: the page browser_act checks it is still on.
+// Without a page read there is no website to name, and browser_act will not run.
+const confirmation = (why, site, steps, risks) => {
+  // The card ends the Agent's words with its own full stop.
+  why = why.replace(/[\s。．.！!？?]+$/u, '')
+  const reason = `Confirm: ${shorten(why, 300)}. ${site ? `On ${site}, the Agent will` : 'The Agent will'} ${steps.map(q => q[0]).join('; ')}${risks.length ? `. This includes: ${risks.map(q => q[0]).join('; ')}` : ''}`
+  const zh = `请确认：${shorten(why, 300)}。${site ? `网站：${site}。` : ''}智能体将${steps.map(q => q[1]).join('；')}${risks.length ? `。其中包括：${risks.map(q => q[1]).join('；')}` : ''}`
+  return { kind: 'ask', reason, displayReason: { en: reason, zh }, ...site && { reviewable: true } }
 }
 
 // Final denials use tools.guard so a later pre-execute listener cannot
 // override the unsafe-code boundary. browser_read and browser_act ask once,
 // before they start, for what their MCP calls will do; those calls then run
 // under that answer.
-export function browserPermission(ctx, exec, next) {
+export async function browserPermission(ctx, exec, next) {
   const mode = access(ctx, exec), writable = mode === 'workspace-write'
+  // An ask leaves the policies after this one, such as the user's hooks, their say: one that asks or refuses stands as
+  // it is, without the mark, so an approval reviewer leaves it to the user.
+  const asking = async decision => {
+    const later = await next()
+    return later.kind === 'allow' ? decision : later
+  }
   // Only browser_act acts on the page the Agent read: it checks before its
   // first action that the browser is still there, which the user may have left.
   const here = exec.name === 'browser_act' ? pageOf(exec.agent) : undefined
@@ -118,21 +136,24 @@ export function browserPermission(ctx, exec, next) {
     const calls = exec.name === 'browser_read'
       ? args.url === undefined ? [] : [{ name: 'browser_navigate', arguments: { url: args.url } }]
       : acts.map(([action, element]) => callFor(action, element)).filter(Boolean)
-    const questions = calls.map(call => question(call.name, call.arguments, writable, here)).filter(Boolean)
-    if (exec.name === 'browser_act' && args.confirm !== undefined) return confirmation(args.confirm, acts.map(([action, element]) => listed[action.do]?.(action, element)).filter(Boolean), questions)
+    const questions = calls.map(call => question(call.name, call.arguments, { writable, here })).filter(Boolean)
+    if (exec.name === 'browser_act' && args.confirm !== undefined) {
+      return asking(confirmation(args.confirm, websitePageOf(exec.agent)?.host ?? here, acts.map(([action, element]) => listed[action.do]?.(action, element)).filter(Boolean), questions))
+    }
     if (mode === 'danger-full-access') return next()
-    return questions.length ? ask(questions) : next()
+    return questions.length ? asking(ask(questions)) : next()
   }
   if (exec.name === 'browser_clear_data') {
     // Without a website's page read, the tool itself says to read one first (clear-data.js).
     const host = websitePageOf(exec.agent)?.hostname
     if (mode === 'danger-full-access' || exec.arguments?.scope === 'site' && host === undefined) return next()
-    return ask([exec.arguments?.scope === 'site' ? clearing.site(host) : clearing.workspace])
+    return asking(ask([exec.arguments?.scope === 'site' ? clearing.site(host) : clearing.workspace]))
   }
   if (!exec.name.startsWith(prefix)) return next()
   const denial = browserGuard(ctx, exec)
   if (denial) return { kind: 'deny', reason: denial }
   if (mode === 'danger-full-access' || covered.has(exec.parent)) return next()
-  const why = question(exec.name.slice(prefix.length), exec.arguments ?? {}, writable)
-  return why ? ask([why]) : next()
+  const name = exec.name.slice(prefix.length), site = name === 'browser_file_upload' ? chooserSiteOf(exec.agent) : undefined
+  const why = question(name, exec.arguments ?? {}, { writable, site })
+  return why ? asking(ask([why], reviewableSend(name, site))) : next()
 }
