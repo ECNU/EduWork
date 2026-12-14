@@ -5,7 +5,7 @@ import { access, constants, lstat, open } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, relative, sep } from 'node:path'
 import { executedPart, ruleMatch } from './rules.js'
-import { questionsFor } from './questions.js'
+import { questionsFor, toolQuestions } from './questions.js'
 
 export const SHELLS = new Set(['bash', 'pwsh'])
 export const FILE_TOOLS = new Set(['write', 'edit', 'apply_patch'])
@@ -206,6 +206,32 @@ export function reviewRequest({ system, workspace, cwd, facts, justification, co
   }
   return { state, questions: questionsFor({ flagged: Boolean(rule), script: Boolean(script) }), flagged: Boolean(rule),
     existing: Boolean(files?.some(file => before(file) || before(file.to))) }
+}
+
+/**
+ * A tool call another plugin asks the user about, as the decision model sees it: the plugin's description of the step,
+ * the tool and its arguments as JSON, with the local time that dates such as “明天” count from.
+ */
+export function toolRequest({ system, time, facts, operation, tool, args }) {
+  return {
+    state: {
+      系统: system,
+      当前时间: time,
+      用户回复的助手消息: facts.assistant || '（无）',
+      用户最近的消息: facts.requests.length ? facts.requests : '（无）',
+      待确认的操作: operation,
+      工具: tool,
+      参数: args,
+    },
+    questions: toolQuestions(),
+  }
+}
+
+/** The local date, weekday and time, with the time zone, as “2026-12-14 星期一 22:50（Asia/Shanghai）”. */
+export function localTime(date, timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const part = Object.fromEntries(new Intl.DateTimeFormat('zh-CN', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(date).map(({ type, value }) => [type, value]))
+  return `${part.year}-${part.month}-${part.day} ${part.weekday} ${part.hour}:${part.minute}（${timeZone}）`
 }
 
 const probability = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1

@@ -133,7 +133,7 @@
     "icon": "key",
     "eyebrow": "REVIEW & CONFIRM",
     "docs": "packages/dsh-auto-approval",
-    "zh": {"name":"自动审批","summary":"在指定权限模式下审查命令与文件工具的越界申请，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。"},
-    "en": {"name":"Automatic approval","summary":"Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset."}
+    "zh": {"name":"自动审批","summary":"在指定权限模式下审查命令与文件工具的越界申请，以及浏览器、日历要你确认的操作，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。"},
+    "en": {"name":"Automatic approval","summary":"Review command and file-tool escalation requests and the browser's and calendar's confirmations under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset."}
   }
 ]
