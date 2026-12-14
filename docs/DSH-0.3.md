@@ -36,6 +36,31 @@ node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030 --plugin packages/dsh-me
 
 此步骤会执行本地插件代码。临时 profile 通过目录链接挂载本地包，Windows 需要能创建目录联接。只适用于具备 `dsh.bundle`、在官方 Web 下有启用入口且依赖齐备的包。自带桌面服务、依赖其他 EduWork 插件或默认关闭的能力需要专门测试环境。不要修改产品默认开关来通过此检查。请勿上传真实用户数据、凭据或本机配置。
 
+## Windows 桌面联调
+
+先按上文准备 npm Runtime。另备一份 [锁定提交的官方源码](https://github.com/deepseek-ai/deepseek-harness/tree/bb6cdc38265d7e445b9ae6e18ff025cc918a9b87)，保留原始换行符。以下 PowerShell 示例从仓库根目录运行，`$Upstream` 指向包含 `apps` 与 `packages` 的源码目录。工具与 Electron 仅需准备一次。
+
+```powershell
+$Upstream = (Resolve-Path ../deepseek-harness-0.3.0-rc.1).Path
+$Tools = 'dist/dsh030-tools/apps/desktop'
+New-Item -ItemType Directory -Path $Tools
+Copy-Item third_party/dsh/candidate-v0.3.0-rc.1/desktop-probe/package*.json $Tools
+npm ci --prefix $Tools --ignore-scripts --no-audit --no-fund
+node dsh-electron/scripts/prepare-electron.mjs --upstream dist/dsh030-tools --output dist/dsh030-electron
+```
+
+使用原始 Electron 可执行文件和新的输出目录。需要能创建目录联接。以下命令会校验 Host 和 Electron 源码、编译桌面壳，用独立的测试入口启动两次真实 Electron，复用同一份合成配置。它使用官方工作台、EduWork 窗口与预加载桥接、独立 Node Host，输入草稿后退出，再次启动时检查草稿是否恢复。无需模型密钥。
+
+```powershell
+$env:EDUWORK_TEST_DSH030_UPSTREAM = $Upstream
+node --test dsh-host/test/native-030.test.mjs
+node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime dist/dsh030 --desktop-tools $Tools --electron dist/dsh030-electron/runtime/electron.exe --output dist/dsh030-smoke-01
+```
+
+查看输出目录的 `report.json`、`cold.png` 和 `restart.png`。`*-inventory.json` 来自官方插件清单接口，记录启用与运行状态。`*-sources.json` 来自合成插件，记录 Host 实际解析的入口、包版本与路径。必需项漏载、来源错误、匿名请求获准或退出未确认都会使检查失败。输出包含本机路径和临时配置，仅在本地查看。
+
+这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
+
 ## 提交前
 
 - 写明实际运行的版本、插件路径和验证结果，区分清单通过、实际加载和用户操作验证。界面变化附前后对比。
