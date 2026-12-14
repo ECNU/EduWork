@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T16:46:49.409Z",
-  "fileSetSHA256": "fa468bd188603b63ac1482080ac4742a15292ad62d7bdb6057ff18d6b3d2ccd2",
+  "createdAt": "2026-12-14T16:53:58.197Z",
+  "fileSetSHA256": "3073ef8808cc1579e304c409cc4346b0c59a47ef5100475c2f2af0cb6290800f",
   "files": [
     {
       "path": ".gitattributes",
@@ -5653,7 +5653,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/audit-public.mjs",
-      "sha256": "8a08923939c5ed649a95ced6ea9c442c10eada92196928aa5b8834c4296625b3"
+      "sha256": "9ff45eed76d2950e7daa44f52e404448ae5172cc5237f7c7e66d2df9fa7c42f7"
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/build-video-template.mjs",
@@ -6525,7 +6525,7 @@
     },
     {
       "path": "packages/dsh-mail/scripts/check-dsh-compat.mjs",
-      "sha256": "7567c5debb11536ef39002a69de0f56abbc741a9f92a1c909ecb094200400d7d"
+      "sha256": "c5a7fa409c15ff94441247ba481577dafca1776d8b2b3eeb1167f173ad90a92d"
     },
     {
       "path": "packages/dsh-mail/scripts/check-host-bundle.mjs",
@@ -6749,11 +6749,11 @@
     },
     {
       "path": "packages/dsh-memory/scripts/check-query-contract.mjs",
-      "sha256": "bd4a9f17243aa4cabc0e233ad236b752b340be264e34a9946fc341c421c63c01"
+      "sha256": "98958c12ca1ac0e83f7656d10c12c26ac15683d160aea2e44e94af820c7d0207"
     },
     {
       "path": "packages/dsh-memory/scripts/check-session-contract.mjs",
-      "sha256": "90b0c450963cddb92b4f2f4d3df4af19395b4a48ce1460c97dd791122fd152e5"
+      "sha256": "4ddd4d50dbbff810afe9b3f294e1b80b712bc71d262fad50e7816222b5cbe839"
     },
     {
       "path": "packages/dsh-memory/scripts/harness.mjs",
@@ -7297,7 +7297,7 @@
     },
     {
       "path": "packages/dsh-oidc/scripts/check-dsh-rc1.mjs",
-      "sha256": "9fe6b23469a6de188df2c1842288e920df984f8636bdecd1692236de4e6836dc"
+      "sha256": "e67918b823594120afad618a40eb897733de452e2e32f6d1a6376899dbf46d4b"
     },
     {
       "path": "packages/dsh-oidc/scripts/check-licenses.mjs",

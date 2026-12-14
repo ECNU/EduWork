@@ -6,7 +6,16 @@ import path from 'node:path'
 // Product qualification supplies the installed npm directory; package development
 // keeps using its own build output. Neither path rebuilds or modifies the package.
 const memoryRoot = process.argv[3] ? path.resolve(process.argv[3]) : path.resolve(import.meta.dirname, '..')
-const { readMemoryContext, memoryMessageSource } = await import(pathToFileURL(path.join(memoryRoot, 'lib/session-context.js')))
+const context = await import(pathToFileURL(path.join(memoryRoot, 'lib/session-context.js')))
+const { memoryMessageSource } = context
+// Product qualification also runs this script against the published 0.2 package.
+// Exercise that artifact's original readers only when it was supplied explicitly.
+const legacy = process.argv[3] && !context.readMemoryContext && typeof context.explicitMemoryRequest === 'function'
+const readMemoryContext = legacy ? session => ({
+  explicit: context.explicitMemoryRequest(session),
+  sources: context.executionSources({ agent: { session } }, []),
+}) : context.readMemoryContext
+assert.equal(typeof readMemoryContext, 'function')
 const { MemoryCore } = await import(pathToFileURL(path.join(memoryRoot, 'lib/core.js')))
 
 // Read packages from an already prepared isolated runtime; never install or mutate it.

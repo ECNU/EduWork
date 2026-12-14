@@ -6,7 +6,12 @@ import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 // Accept the immutable installed npm package during product qualification.
 const memoryRoot = process.argv[3] ? path.resolve(process.argv[3]) : path.resolve(import.meta.dirname, '..')
-const { sessionEvents } = await import(pathToFileURL(path.join(memoryRoot, 'lib/session-context.js')))
+const context = await import(pathToFileURL(path.join(memoryRoot, 'lib/session-context.js')))
+// The previous published package used the Runtime snapshot directly.
+const sessionEvents = process.argv[3] && !context.sessionEvents && typeof context.explicitMemoryRequest === 'function'
+  ? session => session.snapshotEvents()
+  : context.sessionEvents
+assert.equal(typeof sessionEvents, 'function')
 const { encodeSessionReferenceUri, formatSessionReferenceMention } = await import(pathToFileURL(path.join(memoryRoot, 'lib/core.js')))
 
 assert.ok(process.argv[2], 'Pass the isolated runtime directory containing node_modules')
