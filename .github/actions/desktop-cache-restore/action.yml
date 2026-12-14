@@ -1,0 +1,88 @@
+name: Restore desktop build caches
+description: Configure shared cache paths, compute content-addressed keys, and restore downloads, native, and split DSH npm caches.
+inputs:
+  core_path:
+    description: Checkout directory containing scripts/ci-cache-keys.mjs
+    required: false
+    default: core
+  script:
+    description: Target build script (windows, macos, linux)
+    required: false
+    default: windows
+  restore_downloads:
+    description: Restore shared downloads cache
+    required: false
+    default: 'true'
+  restore_native:
+    description: Restore exact-key macOS native compile cache
+    required: false
+    default: 'false'
+outputs:
+  downloads_key:
+    description: Computed downloads cache key
+    value: ${{ steps.cache-keys.outputs.downloads_key }}
+  downloads_hit:
+    description: Whether downloads cache hit exactly
+    value: ${{ steps.restore-downloads.outputs.cache-hit }}
+  native_key:
+    description: Computed macOS native compile cache key
+    value: ${{ steps.cache-keys.outputs.native_key }}
+  native_hit:
+    description: Whether macOS native compile cache hit exactly
+    value: ${{ steps.restore-native.outputs.cache-hit }}
+  npm_runtime_key:
+    description: Computed DSH npm runtime cache key
+    value: ${{ steps.cache-keys.outputs.npm_runtime_key }}
+  npm_runtime_hit:
+    description: Whether DSH npm runtime cache hit exactly
+    value: ${{ steps.restore-npm-runtime.outputs.cache-hit }}
+  dsh_source_npm_key:
+    description: Computed DSH source/tooling npm cache key
+    value: ${{ steps.cache-keys.outputs.dsh_source_npm_key }}
+  dsh_source_npm_hit:
+    description: Whether DSH source/tooling npm cache hit exactly
+    value: ${{ steps.restore-dsh-source-npm.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Configure shared cache paths
+      shell: bash
+      run: |
+        echo "EDUWORK_CACHE_ROOT=$RUNNER_TEMP/eduwork-cache" >> "$GITHUB_ENV"
+        echo "EDUWORK_NPM_RUNTIME_CACHE=$RUNNER_TEMP/dsh-runtime-npm-cache" >> "$GITHUB_ENV"
+        echo "npm_config_cache=$RUNNER_TEMP/dsh-source-npm-cache" >> "$GITHUB_ENV"
+    - name: Resolve shared cache keys
+      id: cache-keys
+      shell: bash
+      run: node "${{ inputs.core_path }}/scripts/ci-cache-keys.mjs" --core "${{ inputs.core_path }}" --os "${{ runner.os }}" --arch "${{ runner.arch }}" --github-output "$GITHUB_OUTPUT"
+    - name: Restore downloads cache
+      if: ${{ inputs.restore_downloads == 'true' }}
+      id: restore-downloads
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ${{ runner.temp }}/eduwork-cache/downloads
+          ${{ inputs.script == 'linux' && format('{0}/eduwork-cache/tools', runner.temp) || '' }}
+        key: ${{ steps.cache-keys.outputs.downloads_key }}
+        restore-keys: ${{ steps.cache-keys.outputs.downloads_restore_key }}
+    - name: Restore macOS native compile cache
+      if: ${{ inputs.restore_native == 'true' }}
+      id: restore-native
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/eduwork-cache/objects
+        key: ${{ steps.cache-keys.outputs.native_key }}
+    - name: Restore shared DSH npm runtime cache
+      id: restore-npm-runtime
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/dsh-runtime-npm-cache
+        key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
+        restore-keys: ${{ steps.cache-keys.outputs.npm_runtime_restore_key }}
+    - name: Restore shared DSH source npm cache
+      id: restore-dsh-source-npm
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/dsh-source-npm-cache
+        key: ${{ steps.cache-keys.outputs.dsh_source_npm_key }}
+        restore-keys: ${{ steps.cache-keys.outputs.dsh_source_npm_restore_key }}

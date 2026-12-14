@@ -57,7 +57,18 @@ async function directoryExists(path) {
   return true
 }
 
-export function migrationNotice({ dataLayout, distribution, programDir, dataDir, openPath, startupArgs = [] }) {
+export function desktopMigrationNotice({ settings, paths, platform = process.platform, openPath, startupArgs }) {
+  // The portable Windows build omits dataLayout. Its writable root is also
+  // the program root, but the actual profile lives alongside dsh and logs.
+  if (platform !== 'win32') return async () => unavailable
+  const dataLayout = settings.dataLayout ?? 'portable'
+  return migrationNotice({ dataLayout, distribution: settings.distribution, productVersion: settings.productVersion,
+    programDir: paths.root, dataDir: dataLayout === 'installed' ? paths.userRoot : dirname(paths.home), openPath, startupArgs })
+}
+
+export function migrationNotice({ dataLayout, distribution, productVersion, programDir, dataDir, openPath, startupArgs = [] }) {
+  if (dataLayout !== 'portable' && dataLayout !== 'installed') return async () => unavailable
+  const location = { dataLayout, programDir, dataDir }
   const stateDir = join(dataDir, 'data', 'state')
   const marker = join(stateDir, 'migration-notice-dismissed.json')
   const readDismissal = async () => {
@@ -66,7 +77,7 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     if (info?.isFile() && info.size <= 1024) return JSON.parse(await readFile(marker, 'utf8'))
   }
   const read = async () => {
-    if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir))) return
+    if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir)).catch(() => false)) return
     const receipt = readPortableMigrationReceipt(dataDir, { distribution })
     if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
       || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
@@ -80,16 +91,21 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     const legacyExists = await directoryExists(resolve(legacyDir)).catch(() => false)
     // Only the relaunch that follows a successful import carries this receipt's key.
     const showOnStartup = !dismissed && startupArgs.includes(noticeArg + receiptKey)
-    return { receiptKey, status: { available: true, dismissed, showOnStartup, createdAt, sourceVersion, programDir, dataDir, legacyDir,
-      legacyExists, ...details } }
+    // Older receipts do not record the installer version. Only the relaunch
+    // tied to an explicit migration can compare the source with this build.
+    const versionInfo = showOnStartup && receipt.intentId && VERSION.test(productVersion)
+      ? { sameVersion: sourceVersion === productVersion } : {}
+    return { receiptKey, status: { ...location, available: true, dismissed, showOnStartup, createdAt, sourceVersion, legacyDir,
+      legacyExists, ...versionInfo, ...details } }
   }
   return async (action, target) => {
     if (action === 'open-migration-directory' && !['program', 'data', 'legacy'].includes(target)) throw Error('未知的迁移目录')
     const current = await read()
-    if (!current) return unavailable
-    const { receiptKey, status } = current
+    const status = current?.status ?? { ...unavailable, ...location }
     if (action === 'migration-notice-status') return status
     if (action === 'dismiss-migration-notice') {
+      if (!current) return status
+      const { receiptKey } = current
       if (!status.dismissed) {
         await mkdir(stateDir, { recursive: true })
         if (!await directoryExists(stateDir)) throw Error('无法保存迁移说明的关闭状态')
@@ -102,6 +118,7 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
       return { ...status, dismissed: true, showOnStartup: false }
     }
     if (action !== 'open-migration-directory') throw Error('未知的迁移说明操作')
+    if (target === 'legacy' && !current) return { ...status, error: '没有可用的迁移记录。' }
     const path = resolve({ program: programDir, data: dataDir, legacy: status.legacyDir }[target])
     try {
       if (!await directoryExists(path)) throw Error(target === 'legacy' ? '旧目录已移除或移动' : '该目录不存在')

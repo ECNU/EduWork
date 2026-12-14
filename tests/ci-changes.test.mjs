@@ -74,6 +74,32 @@ test('Web and DSH workflows keep product checks and select only affected npm pac
   assert.deepEqual(selectProductChecks([web, dsh, '.github/workflows/new-check.yml']).groups, groups)
 })
 
+test('non-product workflows, DMG packaging scripts, and known desktop cache actions scope checks accurately', () => {
+  const website = selectProductChecks(['.github/workflows/website.yml'])
+  assert.equal(website.build, false)
+  assert.equal(website.integration, false)
+  assert.deepEqual(website.groups, [])
+
+  const pkgRelease = selectProductChecks(['.github/workflows/packages-release.yml'])
+  assert.equal(pkgRelease.build, false)
+  assert.equal(pkgRelease.integration, false)
+  assert.deepEqual(pkgRelease.groups, groups)
+
+  for (const file of ['scripts/macos-dmg/package.py', 'scripts/macos-dmg/volume.py', 'scripts/prepare-macos-dmg.mjs']) {
+    const dmg = selectProductChecks([file])
+    assert.equal(dmg.build, true, file)
+    assert.equal(dmg.integration, false, file)
+    assert.deepEqual(dmg.groups, [], file)
+  }
+
+  for (const file of ['.github/actions/desktop-cache-restore/action.yml', '.github/actions/desktop-cache-save/action.yml']) {
+    const action = selectProductChecks([file])
+    assert.equal(action.build, true, file)
+    assert.equal(action.integration, true, file)
+    assert.deepEqual(action.groups, [], file)
+  }
+})
+
 test('direct source integration dependencies and mixed changes retain their checks', () => {
   for (const file of ['packages/dsh-desktop-pet/skins/default/idle.svg', 'packages/dsh-memory/scripts/check-query-contract.mjs',
     'packages/dsh-knowledge-studio/scripts/build-video-template.mjs', 'packages/dsh-oidc/package.json',

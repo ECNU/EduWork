@@ -3,12 +3,17 @@ import { createPortal } from 'react-dom'
 import { SameVersionMigration } from './portable-migration-upgrade'
 const h = React.createElement
 const accent='var(--dsw-alias-state-business-primary, #3575ef)'
+const primaryFg='var(--dsw-alias-label-primary-foreground, #fff)'
+const success='var(--dsw-alias-state-success-primary, #3f9b62)'
+const danger='var(--dsw-alias-state-error-primary, #a82332)'
 const border='var(--dsw-alias-border-l2, #ddd)'
 const button={padding:'8px 12px',border:`1px solid ${border}`,borderRadius:8,background:'var(--dsw-alias-bg-layer-1, #fff)',color:'inherit',cursor:'pointer',fontSize:13,whiteSpace:'nowrap' as const}
-const primary={...button,background:accent,borderColor:accent,color:'#fff'}
+const primary={...button,background:accent,borderColor:accent,color:primaryFg}
+const disabledStyle={opacity:0.5,cursor:'default'}
 const secondary='var(--dsw-alias-label-secondary, #777)'
 const note={margin:'4px 0 0',color:secondary,fontSize:12,lineHeight:1.55}
 const row={display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16}
+const statusDot=color=>h('span',{'aria-hidden':true,style:{width:6,height:6,borderRadius:'50%',background:color,flexShrink:0,display:'inline-block'}})
 const progressAnimation='@keyframes eduwork-update-progress{from{transform:translateX(-100%)}to{transform:translateX(334%)}}[data-eduwork-update-indeterminate]{animation:eduwork-update-progress 1.4s linear infinite}@media(prefers-reduced-motion:reduce){[data-eduwork-update-indeterminate]{animation:none}}'
 
 // One native state and one poller serve the footer, modal and settings. Closing
@@ -77,31 +82,41 @@ function progressBar(label,progress) {
  return h('div',{role:'progressbar','aria-label':label,'aria-valuemin':0,'aria-valuemax':100,...(determinate?{'aria-valuenow':progress}:{}),style:{height:6,marginTop:10,overflow:'hidden',borderRadius:999,background:border}},
   h('div',{'data-eduwork-update-indeterminate':determinate?undefined:true,style:{width:determinate?`${progress}%`:'30%',height:'100%',borderRadius:999,background:accent,transition:determinate?'width .2s ease':undefined}}))
 }
-function ContentPanel({controller,content:c,working}) {
+const contentTitle=c=>c.configuration?(c.skills?'配置与技能更新':'配置更新'):'技能更新'
+function ContentPanel({controller,content:c,working,settings}) {
  if(!c?.enabled)return null
  const progress=percent(c)
  const message=c.state==='available'?`发现内容更新 r${c.latestRevision} · ${size(c.totalBytes)}`:c.state==='checking'?'正在检查内容更新…':c.state==='downloading'?'正在下载内容更新…':c.state==='ready'?'已下载并校验，下次启动生效。':c.state==='requires_software'?'此内容更新需要先升级到兼容的软件版本。':c.state==='error'?c.message:'当前内容已是最新版本'
  return h('div',{'data-eduwork-content-update':true,style:{marginTop:16,paddingTop:16,borderTop:`1px solid ${border}`}},
-  h('div',{style:{fontSize:14}},c.configuration?(c.skills?'配置与 Skills 更新':'配置更新'):'Skills 更新'),
-  h('p',{style:note},[c.configuration&&`配置 ${c.configurationRevision?`r${c.configurationRevision}`:'随软件内置'}`,c.skills&&`Skills ${c.skillsRevision?`r${c.skillsRevision}`:'随软件内置'}`].filter(Boolean).join(' · ')),
+  !settings&&h('div',{style:{fontSize:14}},contentTitle(c)),
+  h('p',{style:note},[c.configuration&&`配置 ${c.configurationRevision?`r${c.configurationRevision}`:'随软件内置'}`,c.skills&&`技能 ${c.skillsRevision?`r${c.skillsRevision}`:'随软件内置'}`].filter(Boolean).join(' · ')),
   h('p',{role:c.state==='error'?'alert':'status',style:{...note,marginTop:8,overflowWrap:'anywhere',...(c.state==='error'?{color:'var(--dsw-alias-state-error-primary, #a82332)'}:{})}},message),
   c.message&&c.state==='current'&&h('p',{style:note},c.message),
   c.state==='downloading'&&h(React.Fragment,null,
    h('div',{role:'progressbar','aria-label':'内容下载进度','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':progress,style:{height:6,marginTop:10,borderRadius:999,overflow:'hidden',background:border}},h('div',{style:{width:`${progress}%`,height:'100%',background:accent}})),
    h('p',{style:note},`${size(c.downloadedBytes)} / ${size(c.totalBytes)} · ${progress}%`)),
-  ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working),style:primary,onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':'重启使内容生效')),
+  ['available','ready'].includes(c.state)&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},h('button',{type:'button',disabled:Boolean(working),style:{...primary,...(working?disabledStyle:{})},onClick:()=>controller.run(c.state==='available'?'download-content-update':'restart-content-update')},c.state==='available'?'下载内容更新':'重启使内容生效')),
   c.state==='ready'&&h('p',{style:note},'可以继续使用；重启前请先完成正在运行的任务。'))
+}
+function migrationHint(hint, checking) {
+ switch(hint) {
+  case 'check': return checking?'正在检查是否有同版本安装器…':'请先点击「检查更新」，确认是否有同版本安装器。'
+  case 'restart': return '刚完成更新。请退出并重新打开应用，再检查是否可以切换。'
+  case 'offline': return '暂时无法确认安装器是否可用。请检查网络连接后重试「检查更新」。'
+  case 'unavailable': return '当前渠道暂时没有可用的同版本安装器。'
+ }
 }
 export function UpdatePanel({controller, settings = false, header = false}) {
  const {status,statusError,error,working}=useUpdates(controller),s=status?.update,c=status?.contentUpdate,migration=status?.portableMigration
  const verifyingPackage=s?.state==='verifying',state=verifyingPackage?'verifying':working||s?.state||status?.phase
  const migrationReady=s?.migrationMode==='upgrade'&&s.state==='ready'
+ const hint=settings&&!statusError&&!migration&&migrationHint(status?.portableMigrationHint,state==='checking')
  const busy=['checking','downloading','verifying','applying','switching','settings'].includes(state)
  const enabled=status&&status.shell!=='web'&&(s?.enabled!==false||c?.enabled)
  const softwareEnabled=s?.userEnabled??s?.enabled
  const toggleLocked=Boolean(working||statusError||migration?.busy)||s?.busy||s?.installOnQuit||s?.installOnNextStart||['checking','downloading','verifying','applying'].includes(s?.state)||(s?.state==='ready'&&!migrationReady)
  const policy=s?.policy||c?.policy||'stable',locked=Boolean(statusError||migration?.busy)||busy||(state==='ready'&&!migrationReady)||s?.busy||['checking','downloading','ready'].includes(c?.state)
- const channels=[['stable','仅公测版'],['development','开发版']].filter(([value])=>!s?.policies||s.policies.includes(value))
+ const channels=[['stable','公测稳定版'],['development','开发预览版']].filter(([value])=>!s?.policies||s.policies.includes(value))
  const setPolicy=async value=>{if(locked||value===policy)return;await controller.run(value==='development'?'use-development-updates':'use-stable-updates');await controller.run('check-updates')}
  // A Windows delta checks the installed files it reuses before it is ready.
  const verifying=state==='downloading'&&s?.downloadStage==='verifying'
@@ -109,15 +124,16 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const message=state==='available'?`发现新版本 ${s.latestVersion}`:verifyingPackage?'正在校验安装包…':verifying?'正在校验本机文件':state==='downloading'?`${s?.downloadStage==='extracting'?'正在准备安装':'正在下载'}${s?.latestVersion ? ` ${s.latestVersion}` : ''}`:state==='checking'?'正在检查更新…':state==='switching'?'正在切换更新渠道…':state==='applying'?'正在退出并安装更新…':state==='installed'?'更新已完成':state==='up_to_date'?'当前已是最新版本':null
  const alert=statusError||(!busy&&(error||s?.error))
  const showProgress=!statusError&&s?.enabled!==false&&['checking','downloading','verifying','applying'].includes(state)
- const check=h('button',{type:'button',style:header?{...primary,minWidth:112,fontSize:14,fontWeight:600}:{...button,flexShrink:0},disabled:!statusError&&(locked||!enabled),onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
+ const checkDisabled=!statusError&&(locked||!enabled)
+ const check=h('button',{type:'button',style:{...button,flexShrink:0,...(header?{minWidth:108,background:'transparent',fontWeight:500}:{}),...(checkDisabled?disabledStyle:{})},disabled:checkDisabled,onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
  if(settings&&status?.shell==='web')return null
  if(header)return h('div',{'data-about-check':true,style:{textAlign:'center'}},check,
   !alert&&softwareEnabled&&state==='up_to_date'&&h('p',{role:'status',style:note},'已是最新版本'))
  const aboutSwitch=(label,checked,disabled,action,hint)=>h('label',{'data-update-row':true},
   h('span',null,label,hint&&h('p',{style:note},hint)),
   h('input',{type:'checkbox',role:'switch','aria-label':label,checked:Boolean(checked),disabled,onChange:e=>controller.run((e.target.checked?'enable-':'disable-')+action)}))
- const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy})
- const channelHint=policy==='development'?'接收开发版及更新的公测版。':'仅接收公测版，切换渠道不会降级。'
+ const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy,settings})
+ const channelHint=policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。'
  return h('div',{'data-eduwork-update-panel':true},
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),
@@ -131,7 +147,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
     h('div',{style:{fontSize:14}},(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
     h('p',{style:{...note,overflowWrap:'anywhere'}},status?.version?`当前版本 ${status.version}`:'读取当前版本…'),
     h('p',{style:note},!status?'正在读取更新状态…':s?.canToggle===false?status.message
-     :softwareEnabled?'启动时在后台检查，发现新版本后提示。':c?.enabled?'软件更新已关闭，配置与 Skills 更新不受影响。':'软件更新已关闭。')),
+     :softwareEnabled?'启动时在后台检查，发现新版本后提示。':c?.enabled?'软件更新已关闭，内容更新不受影响。':'软件更新已关闭。')),
    check),
   s?.canToggle&&h('label',{style:{display:'flex',gap:8,alignItems:'flex-start',marginTop:12,fontSize:13}},
    h('input',{type:'checkbox',checked:Boolean(softwareEnabled),disabled:toggleLocked,onChange:e=>controller.run(e.target.checked?'enable-software-updates':'disable-software-updates')}),
@@ -150,28 +166,40 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    !settings&&h('p',{style:{...note,marginTop:8}},channelHint)),
   !statusError&&message&&!(settings&&state==='up_to_date')&&s?.enabled!==false&&h('div',{style:{...row,alignItems:'center',marginTop:12}},
    h('span',{role:'status','aria-live':'polite',style:{fontSize:12,color:secondary}},message),
-   state==='available'&&s&&h('button',{type:'button',style:primary,disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},'下载更新')),
-  !statusError&&s?.migrationMode==='upgrade'&&h('p',{style:note},'本次更新将自动完成安装并保留原有数据与设置。'),
+   state==='available'&&s&&h('button',{type:'button',style:{...primary,...(s.busy||migration?.busy?disabledStyle:{})},disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},'下载更新')),
+  !statusError&&s?.migrationMode==='upgrade'&&h('p',{style:note},'此次更新会切换到标准安装版，保留原便携目录。若安装版已有数据，需要选择如何处理，数据不会自动合并。'),
   showProgress&&h('div',null,
    h('style',null,progressAnimation),
    progressBar(verifyingPackage?'安装包校验进度':verifying?'本机文件校验进度':state==='downloading'?'更新下载进度':'更新处理进度',determinate?progress:undefined),
-   state==='downloading'&&h('div',{style:{...row,marginTop:6,fontSize:11,color:secondary,fontVariantNumeric:'tabular-nums'}},
+   state==='downloading'&&h('div',{style:{...row,flexWrap:'wrap',gap:'4px 12px',marginTop:6,fontSize:12,color:secondary,fontVariantNumeric:'tabular-nums'}},
     h('span',{style:{minWidth:0,overflowWrap:'anywhere'}},verifying?'增量更新沿用的本机文件':s?.downloadStage==='extracting'?'正在解包并校验':s?.fileName||'正在下载发行包'),
     h('span',{style:{flexShrink:0}},verifying?(determinate?`已检查 ${s.checkedFiles} / ${s.totalFiles} 个 · ${progress}%`:'正在准备…'):determinate?`${size(s.downloadedBytes)} / ${size(s.totalBytes)} · ${progress}%`:s?.downloadStage==='extracting'?'请稍候…':'后台下载中…')),
    state==='downloading'&&h('p',{style:note},'下载期间可以继续对话，关闭此面板不影响下载。'),
-   s?.cancellable&&h('button',{type:'button',style:button,onClick:()=>controller.run('cancel-portable-migration')},'取消下载')),
+   s?.cancellable&&h('div',{style:{display:'flex',justifyContent:'flex-end',marginTop:10}},
+    h('button',{type:'button',style:button,onClick:()=>controller.run('cancel-portable-migration')},'取消下载'))),
   !statusError&&state==='ready'&&h('div',{style:{marginTop:12,padding:11,border:`1px solid ${border}`,borderRadius:10}},
-   h('p',{role:'status',style:{margin:0,fontSize:12}},s.installOnQuit?`版本 ${s.latestVersion} 已下载并校验，将在退出应用时安装。`:s.installOnNextStart?`版本 ${s.latestVersion} 已校验，将在下次启动时安装。`:`版本 ${s.latestVersion} 已下载并校验。`),
-   h('p',{style:note},'可继续使用当前版本。重启安装前，请先完成正在运行的任务。'),
-   h('div',{style:{display:'flex',justifyContent:'flex-end',flexWrap:'wrap',gap:8,marginTop:10}},
+   h('p',{role:'status',style:{margin:0,fontSize:12,display:'flex',alignItems:'center',gap:6}},statusDot(success),s.installOnQuit?`版本 ${s.latestVersion} 已下载并校验，将在退出应用时安装。`:s.installOnNextStart?`版本 ${s.latestVersion} 已校验，将在下次启动时安装。`:`版本 ${s.latestVersion} 已下载并校验。`),
+   h('p',{style:{...note,marginTop:2}},'可继续使用当前版本。重启安装前，请先完成正在运行的任务。'),
+   h('div',{style:{display:'flex',justifyContent:'flex-end',flexWrap:'wrap',gap:8,marginTop:12}},
     s.canSchedule!==false&&!s.installOnQuit&&!s.installOnNextStart&&h('button',{type:'button',style:button,onClick:()=>controller.run('schedule-update')},'下次启动时安装'),
     h('button',{type:'button',style:primary,onClick:()=>controller.run('install-update')},'立即重启更新'))),
-  alert&&h('p',{role:'alert',style:{...note,marginTop:12,color:'var(--dsw-alias-state-error-primary, #a82332)',overflowWrap:'anywhere'}},alert),
-  !statusError&&s?.migrationMode==='upgrade'&&state==='error'&&h('button',{type:'button',style:button,
-   onClick:()=>controller.run(s.failedOperation==='install'&&!s.retryDownload?'install-update':'download-update')},s.failedOperation==='install'&&!s.retryDownload?'重试安装':'重新下载'),
-  settings&&!statusError&&migration&&h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,note,progressBar}),
+  alert&&!(!statusError&&s?.migrationMode==='upgrade'&&state==='error')&&h('div',{style:{display:'flex',alignItems:'center',gap:6,marginTop:12}},
+   statusDot(danger),
+   h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)),
+  !statusError&&s?.migrationMode==='upgrade'&&state==='error'&&h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px 12px',marginTop:12}},
+   alert?h('div',{style:{display:'flex',alignItems:'center',gap:6,minWidth:0,flex:'1 1 200px'}},
+    statusDot(danger),
+    h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)):h('span',null),
+   h('button',{type:'button',style:{...(s.failedOperation==='install'&&!s.retryDownload?primary:button),flexShrink:0},
+    onClick:()=>controller.run(s.failedOperation==='install'&&!s.retryDownload?'install-update':'download-update')},s.failedOperation==='install'&&!s.retryDownload?'重试安装':'重新下载')),
+  (alert||s?.state==='error'||migration?.state==='error'||c?.state==='error')&&status?.shell==='electron'&&h('p',{style:note},'如需反馈，请在「设置 → 关于」导出诊断包。'),
+  hint&&h('div',{'data-update-row':true,'data-portable-migration-hint':true},
+   h('div',null,'切换到标准安装版',h('p',{style:note},hint))),
+  settings&&!statusError&&migration&&h(React.Fragment,null,
+   !showProgress&&['downloading','verifying','applying'].includes(migration.state)&&h('style',null,progressAnimation),
+   h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,primary,disabledStyle,note,row,border,secondary,success,danger,statusDot,size,progressBar})),
   settings&&content?h('details',{key:c.state==='current'?'current':'pending',open:['available','downloading','ready','requires_software','error'].includes(c.state)||undefined},
-   h('summary',{'data-content-summary':true},c.configuration?(c.skills?'配置与技能更新':'配置更新'):'技能更新',
+   h('summary',{'data-content-summary':true},contentTitle(c),
     h('span',{'data-content-status':true},c.state==='current'?'已是最新版本':c.state==='error'?'检查失败':c.state==='ready'?'待重启':c.state==='available'?'有可用更新':'')),
    content):content,
   s?.releaseNotesURL&&h('a',{href:s.releaseNotesURL,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'查看发行说明'),
@@ -180,23 +208,59 @@ export function UpdatePanel({controller, settings = false, header = false}) {
 export function UpdateFooter({controller,wide=true}) {
  const {status,open,statusError,working}=useUpdates(controller),s=status?.update,c=status?.contentUpdate
  const verifyingPackage=s?.state==='verifying',state=verifyingPackage?'verifying':working||s?.state
- useEffect(()=>{if(!open)return;const key=e=>{if(e.key==='Escape')controller.close()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open])
- if((!status&&!statusError)||status?.shell==='web')return null
+ const dialog=React.useRef<HTMLElement>(null)
+ const visiblePanel=Boolean((status||statusError)&&status?.shell!=='web')
+ const showDialog=visiblePanel&&open
+ useEffect(()=>{
+  if(!showDialog)return
+  const panel=dialog.current
+  const previous=document.activeElement as HTMLElement|null
+  // Polling can replace a download action with a restart button while the panel is open.
+  // Keep the initial focus away from restart, then resolve the current tab stops on each Tab.
+  const controls=()=>Array.from(panel.querySelectorAll<HTMLElement>('button, input, a[href], [tabindex]'))
+   .filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&el.getClientRects().length>0)
+  if(panel){
+   const initial=panel.querySelector<HTMLElement>('[data-update-close]:not(:disabled)')??panel
+   initial.focus({preventScroll:true})
+  }
+  const key=(e:KeyboardEvent)=>{
+   if(e.key==='Escape'){
+    e.preventDefault()
+    e.stopPropagation()
+    controller.close()
+    return
+   }
+   if(e.key!=='Tab'||!panel)return
+   const items=controls()
+   const index=items.indexOf(document.activeElement as HTMLElement)
+   if(index<0||index===(e.shiftKey?0:items.length-1)){
+    e.preventDefault()
+    const target=(e.shiftKey?items.at(-1):items[0])??panel
+    target.focus()
+   }
+  }
+  window.addEventListener('keydown',key,true)
+  return ()=>{
+   window.removeEventListener('keydown',key,true)
+   if(previous?.isConnected)previous.focus({preventScroll:true})
+  }
+ },[controller,showDialog])
+ if(!visiblePanel)return null
  // The native Electron shell delegates software reminders to the official
  // sidebar indicator/badge. Wails and plain Web keep the legacy combined entry.
  const officialSoftwareIndicator=typeof window!=='undefined'&&(window as any).dshDesktop?.protocolVersion===1
  const contentVisible=Boolean(c?.enabled&&['available','downloading','ready','requires_software'].includes(c.state))
  const softwareVisible=!officialSoftwareIndicator&&s?.enabled&&['available','downloading','verifying','ready','applying'].includes(state)
- const softwareLabel=statusError?'更新状态不可用':state==='available'?'更新':verifyingPackage?'正在校验…':state==='downloading'?(s?.downloadStage==='verifying'?`校验 ${percent(s)}%`:s?.totalBytes>0?`下载 ${percent(s)}%`:'正在下载…'):state==='ready'?(s.installOnQuit?'退出时更新':'重启更新'):'正在更新…'
+ const softwareLabel=statusError?'更新状态不可用':state==='available'?'软件更新':verifyingPackage?'正在校验…':state==='downloading'?(s?.downloadStage==='verifying'?`校验 ${percent(s)}%`:s?.totalBytes>0?`下载 ${percent(s)}%`:'正在下载…'):state==='ready'?(s.installOnQuit?'退出时更新':'重启更新'):'正在更新…'
  const contentLabel=c?.state==='downloading'?`内容 ${percent(c)}%`:c?.state==='ready'?'内容待生效':'内容更新'
  const label=softwareVisible?softwareLabel:contentLabel
  const contentPrompt=contentVisible&&!softwareVisible
  const visible=wide&&(softwareVisible||contentVisible)
  return h(React.Fragment,null,
-  visible&&h('button',{type:'button','aria-label':contentPrompt?'查看内容更新':'查看更新',title:contentPrompt?'查看配置与 Skills 更新':'查看软件及内容更新',onClick:controller.open,'data-eduwork-update-entry':true,'data-chatecnu-update-prompt':softwareVisible?state:c?.state,style:{flex:'0 0 auto',alignSelf:'center',minWidth:42,height:28,margin:'4px 2px 4px 6px',border:0,borderRadius:999,padding:'0 11px',background:'var(--dsw-alias-state-info-primary, #4f78dd)',color:'white',cursor:'pointer',fontSize:11,fontWeight:700,whiteSpace:'nowrap',fontFamily:'system-ui, sans-serif'}},label),
+  visible&&h('button',{type:'button','aria-label':contentPrompt?'查看内容更新':'查看更新',title:contentPrompt?contentTitle(c):'查看软件及内容更新',onClick:e=>{e.currentTarget.focus({preventScroll:true});controller.open()},'data-eduwork-update-entry':true,'data-chatecnu-update-prompt':softwareVisible?state:c?.state,style:{flex:'0 0 auto',alignSelf:'center',minWidth:42,height:28,margin:'4px 2px 4px 6px',border:`1px solid color-mix(in srgb, ${accent} 35%, transparent)`,borderRadius:999,padding:'0 10px',background:`color-mix(in srgb, ${accent} 12%, var(--dsw-alias-bg-layer-1, #fff))`,color:'var(--dsw-alias-label-primary, #222)',cursor:'pointer',fontSize:12,fontWeight:600,whiteSpace:'nowrap',fontFamily:'system-ui, sans-serif'}},label),
   open&&createPortal(h('div',{style:{position:'fixed',inset:0,zIndex:11000,display:'grid',placeItems:'center',background:'rgba(0,0,0,.28)',backdropFilter:'blur(3px)'},onMouseDown:e=>{if(e.target===e.currentTarget)controller.close()}},
-   h('section',{role:'dialog','aria-modal':true,'aria-label':'更新',style:{boxSizing:'border-box',width:'min(480px, calc(100vw - 32px))',maxHeight:'calc(100vh - 48px)',overflowY:'auto',padding:24,border:`1px solid ${border}`,borderRadius:16,background:'var(--dsw-alias-bg-layer-1, #fff)',color:'var(--dsw-alias-label-primary, #222)',boxShadow:'0 20px 70px #0003'}},
-    h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}},h('h2',{style:{fontSize:20,margin:0}},'更新'),h('button',{type:'button','aria-label':'关闭更新面板',disabled:verifyingPackage&&!s?.migrationMode&&!statusError,onClick:controller.close,style:button},'×')),
+   h('section',{ref:dialog,tabIndex:-1,role:'dialog','aria-modal':true,'aria-label':'更新',style:{boxSizing:'border-box',width:'min(480px, calc(100vw - 32px))',maxHeight:'calc(100vh - 48px)',overflowY:'auto',padding:24,border:`1px solid ${border}`,borderRadius:16,background:'var(--dsw-alias-bg-layer-1, #fff)',color:'var(--dsw-alias-label-primary, #222)',boxShadow:'0 20px 70px #0003'}},
+    h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}},h('h2',{style:{fontSize:20,margin:0}},'更新'),h('button',{type:'button','aria-label':'关闭更新面板','data-update-close':true,disabled:verifyingPackage&&!s?.migrationMode&&!statusError,onClick:controller.close,style:button},'×')),
     h(UpdatePanel,{controller}))),document.body))
 }
 

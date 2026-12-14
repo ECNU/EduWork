@@ -33,15 +33,16 @@ jobs:
   pack:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
       - run: node scripts/packages/release.mjs preflight ${{ inputs.package }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: inputs.package == 'dsh-knowledge-studio' || inputs.package == 'dsh-artifact-services'
         id: python
         with:
@@ -63,7 +64,7 @@ jobs:
           EDUWORK_AUTO_APPROVAL_RUNTIME: ${{ inputs.package == 'dsh-auto-approval' && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
           EDUWORK_MESSAGE_EDIT_RUNTIME: ${{ inputs.package == 'dsh-message-edit' && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
       - run: node scripts/packages/manage.mjs pack ${{ inputs.package }} dist/npm-release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-${{ inputs.package }}-${{ github.sha }}
           path: dist/npm-release/
@@ -78,16 +79,17 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.22.1'
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
       - run: npm install --global npm@11.6.2
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: npm-${{ inputs.package }}-${{ github.sha }}
           path: dist/npm-release

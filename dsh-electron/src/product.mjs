@@ -21,10 +21,10 @@ import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
-import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller } from './portable-installer-feed.mjs'
+import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } from './portable-installer-feed.mjs'
 import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
-import { migrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
+import { desktopMigrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
@@ -225,8 +225,8 @@ function activateBootstrapPaths() {
   app.setAppLogsPath(join(profile, 'logs'))
   return locked
 }
-const installedMigrationNotice = () => migrationNotice({ dataLayout: settings.dataLayout, distribution: settings.distribution,
-  programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
+const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
+  openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
   if (pathsActivated) return
@@ -414,7 +414,7 @@ async function prepareDesktop() {
     defaults:alphaDefaults,priorUpdates,policy:updatePolicy,choose:async ({policy})=>{
       const result=await showDesktopMessageBox({type:'question',title:'更新设置',
         message:'旧测试版关闭了自动更新，是否启用？',
-        detail:`当前更新渠道为${policy==='development'?'开发版':'正式版'}。启用后会自动检查新版本；保留关闭也可以继续使用。`,
+        detail:`当前更新渠道为${policy==='development'?'开发预览版':'公测稳定版'}。启用后会自动检查新版本；保留关闭也可以继续使用。`,
         buttons:['启用自动更新','保持关闭'],defaultId:0,cancelId:1,noLink:true})
       return result.response===0?'enable':'disabled'
     }})
@@ -474,7 +474,7 @@ async function prepareDesktop() {
       version: settings.productVersion, justUpdated: Boolean(migrationLaunch), verify: verifyPortableInstaller,
       download: async (installer, { signal, onProgress }) => {
         await portableMigrationHelper({ mode: 'cleanup' }).catch(error => desktopHostLog(`[portable migration] ${error.message}\n`))
-        return downloadPortableInstaller({ installer, cache, signal, onProgress })
+        return downloadPortableInstaller({ installer, cache, signal, onProgress, fetch: electronInstallerFetch(net) })
       },
       cleanup: async executable => { await unlink(executable).catch(() => {}); await rmdir(dirname(executable)).catch(() => {}) },
       reserve: (policy, contentIdle) => software.reserveIdle(policy, contentIdle),

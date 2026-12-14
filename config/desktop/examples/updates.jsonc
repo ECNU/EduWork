@@ -15,7 +15,7 @@
   "updates": {
     // [eduwork] github/static/disabled；static 须填 manifestURL，github 不可同时填写 manifestURL。
     "provider": "static",
-    // 首次启动的默认渠道；stable = 仅公测版，development = 开发版及更新的公测版。
+    // 首次启动的默认渠道。stable 对应「公测稳定版」，development 对应「开发预览版」。
     // 已记录的渠道（包括设置里的手动选择）在升级时保留，不由此项强制覆盖。
     // [eduwork] stable 仅公测，development 也接收开发版；不填沿用打包默认值，设置中手动选择优先。
     "defaultPolicy": "stable",
