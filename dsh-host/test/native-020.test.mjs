@@ -18,10 +18,19 @@ const upstream = process.env.EDUWORK_TEST_UPSTREAM
 const source = file => readFile(join(upstream, file), 'utf8')
 const code = ts => stripTypeScriptTypes(ts, { mode: 'transform' })
 
+// Cordis in DSH 0.3 includes ownership metadata alongside the cloned entries.
+async function loadEntryPatchFunction(require) {
+  const { applyEntryPatches } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis-plugin-include')).href)
+  return (...args) => {
+    const result = applyEntryPatches(...args)
+    return Array.isArray(result) ? result : result.data
+  }
+}
+
 test('literature migrates guarded profile/home patches using official YAML and entry patch semantics', { skip: !process.env.EDUWORK_TEST_RUNTIME }, async t => {
   const require = createRequire(join(process.env.EDUWORK_TEST_RUNTIME, 'package.json'))
   const yaml = await import(pathToFileURL(require.resolve('yaml')).href)
-  const { applyEntryPatches } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis-plugin-include')).href)
+  const applyEntryPatches = await loadEntryPatchFunction(require)
   const home = await mkdtemp(join(tmpdir(), 'literature-guarded-'))
   t.after(() => rm(home, { recursive: true, force: true }))
   const profile = join(home, 'profiles/desktop-017')
@@ -54,7 +63,7 @@ test('literature migrates guarded profile/home patches using official YAML and e
 })
 test('official patch implementation keeps distribution policy above user enable/reload', { skip: !upstream || !process.env.EDUWORK_TEST_RUNTIME }, async () => {
   const require = createRequire(join(process.env.EDUWORK_TEST_RUNTIME, 'package.json'))
-  const { applyEntryPatches: apply } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis-plugin-include')).href)
+  const apply = await loadEntryPatchFunction(require)
   const rows = disabledDistributionEntries.map(id => ({ id, disabled: false }))
   for (let reload = 0; reload < 3; reload++) {
     const user = apply(rows, rows.map(row => ({ ...row, disabled: false })), assert.fail)

@@ -1,17 +1,17 @@
 # DSH 0.3 插件联调
 
-公版正在单独验证 [DSH 0.3.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1)。本轮适配从 `integration/dsh-0.3` 创建主题分支，PR 也请选择该分支作为目标。日常修复按[贡献指南](../CONTRIBUTING.md)走 main。请在[专题任务](https://github.com/ECNU/EduWork/issues?q=is%3Aissue+label%3A%22DSH+0.3.0+%E9%80%82%E9%85%8D%22)中留言认领。
+公版正在单独验证 [DSH 0.3.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2)。本轮适配从 `integration/dsh-0.3` 创建主题分支，PR 也请选择该分支作为目标。日常修复按[贡献指南](../CONTRIBUTING.md)走 main。请在[专题任务](https://github.com/ECNU/EduWork/issues?q=is%3Aissue+label%3A%22DSH+0.3.0+%E9%80%82%E9%85%8D%22)中留言认领。
 
 这里运行独立的官方 Web 与本地插件。EduWork 默认桌面、普通插件 CI 与发行装配仍用原内核，现有检查通过不能代替 0.3 验证。Electron、机构登录、远控及真实升级需另做验收。
 
 ## 准备一次开发环境
 
-使用 Node.js 24.22.3 和随附的 npm，先在仓库根目录核对 `node -v`。从[独立版本锁](../third_party/dsh/candidate-v0.3.0-rc.1/LOCK.json)安装，不需要克隆上游或提供账号。安装阶段需要访问 npm。
+使用 Node.js 24.22.3 和随附的 npm，先在仓库根目录核对 `node -v`。从[独立版本锁](../third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json)安装，不需要克隆上游或提供账号。安装阶段需要访问 npm。已准备过 rc.1 的开发者请使用新的输出目录，按下方命令重新准备 Runtime 和桌面工具。联调锁还单独包含 Memory 所需的官方 `@deepseek-ai/dsh-storage-sqlite`。旧的 rc.2 目录若提示 `Stale Runtime receipt`，请用新目录重建 Web 和桌面 Runtime。
 
 ```sh
-node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.3.0-rc.1/LOCK.json --output dist/dsh030
-node scripts/dsh030/check.mjs --runtime dist/dsh030
-node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030
+node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json --output dist/dsh030-rc2
+node scripts/dsh030/check.mjs --runtime dist/dsh030-rc2
+node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030-rc2
 ```
 
 第一条命令要求输出目录不存在。已经准备好的环境可以直接从第二条开始复用。锁变化后请用新的输出目录并相应调整后续命令。
@@ -23,7 +23,7 @@ node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030
 先在[包维护指南](PACKAGES.md)中查找插件的开发目录和检查命令。以下以消息编辑为例，未适配的旧版本会报告不符合目标版本的依赖项。
 
 ```sh
-node scripts/dsh030/check.mjs --runtime dist/dsh030 --plugin packages/dsh-message-edit
+node scripts/dsh030/check.mjs --runtime dist/dsh030-rc2 --plugin packages/dsh-message-edit
 ```
 
 只读取目标插件的清单，调用固定 Runtime 的 `evaluatePluginCompatibility`，不加载目标插件代码、不使用兼容豁免。`satisfied` 表示声明满足要求，`undeclared` 表示包未声明 DSH 要求，两者都需要继续验证。请核对真实 API、必需依赖和旧版兼容性，避免用宽泛的版本范围掩盖问题。
@@ -31,10 +31,44 @@ node scripts/dsh030/check.mjs --runtime dist/dsh030 --plugin packages/dsh-messag
 要验证已构建的 Web 插件，请将下方路径换成你自己的可信插件目录。先完成该包自己的依赖安装和构建。
 
 ```sh
-node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030 --plugin packages/dsh-message-edit
+node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030-rc2 --plugin packages/dsh-message-edit
 ```
 
 此步骤会执行本地插件代码。临时 profile 通过目录链接挂载本地包，Windows 需要能创建目录联接。只适用于具备 `dsh.bundle`、在官方 Web 下有启用入口且依赖齐备的包。自带桌面服务、依赖其他 EduWork 插件或默认关闭的能力需要专门测试环境。不要修改产品默认开关来通过此检查。请勿上传真实用户数据、凭据或本机配置。
+
+## Windows 桌面联调
+
+桌面使用独立的 npm Runtime，保留 Web 原包用于对照。另备一份 [锁定提交的官方源码](https://github.com/deepseek-ai/deepseek-harness/tree/3c8592f5417a5cb74e52832ac656260f3a3b58ee)，保留原始换行符。以下 PowerShell 示例从仓库根目录运行，`$Upstream` 指向包含 `apps` 与 `packages` 的源码目录。工具与 Electron 仅需准备一次。
+
+```powershell
+$Upstream = (Resolve-Path ../deepseek-harness-0.3.0-rc.2).Path
+$DesktopRuntime = 'dist/dsh030-rc2-desktop'
+node scripts/dsh030/prepare-desktop-runtime.mjs --output $DesktopRuntime
+$Tools = 'dist/dsh030-rc2-tools/apps/desktop'
+New-Item -ItemType Directory -Path $Tools
+Copy-Item third_party/dsh/candidate-v0.3.0-rc.2/desktop-probe/package*.json $Tools
+npm ci --prefix $Tools --ignore-scripts --no-audit --no-fund
+node dsh-electron/scripts/prepare-electron.mjs --upstream dist/dsh030-rc2-tools --output dist/dsh030-rc2-electron
+```
+
+使用原始 Electron 可执行文件和新的输出目录，确保当前用户可以创建目录联接。以下命令会校验 Host 和 Electron 源码、编译桌面壳，用独立入口启动两次真实 Electron。两次均检查桌面认证、窗口桥接和退出状态。电脑操作服务应保持未激活。无需模型密钥。
+
+首次启动使用 EduWork 配置生成流程预装两个合成插件，在官方工作台输入草稿后退出。重启前模拟停用其中一个插件、手装另一个插件的同名新版，并写入旧版 `agent-loop.agents` 字段。重启后检查草稿恢复、插件启停与来源，确认上游忽略旧字段且同一配置中的并行工具调用上限仍生效。
+
+```powershell
+$env:EDUWORK_TEST_DSH030_UPSTREAM = $Upstream
+$env:EDUWORK_DSH030_DESKTOP_RUNTIME = $DesktopRuntime
+node --test dsh-host/test/native-030.test.mjs scripts/dsh030/desktop-bundles.test.mjs
+node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime $DesktopRuntime --desktop-tools $Tools --electron dist/dsh030-rc2-electron/runtime/electron.exe --output dist/dsh030-rc2-smoke-01
+```
+
+桌面检查还会用 Memory 的存储定义和独立 SQLite 文件保存一条合成会话设置。冷启动写入，重启后读回，Host 退出后再直接打开 SQLite 核对。报告中两次 `memoryPolicy` 应分别为 `written` 和 `restored`，`sqliteReopened` 应为 `true`。这项检查只覆盖存储接入，记忆插件的完整加载和检索需要单独测试。
+
+查看输出目录的 `report.json`、`cold.png` 和 `restart.png`。`*-inventory.json` 来自官方插件清单接口，记录启用与运行状态。`*-sources.json` 来自合成插件，记录 Host 实际解析的入口、包版本与路径。必需项漏载、来源错误、匿名请求获准或退出未确认都会使检查失败。输出包含本机路径和临时配置，仅在本地查看。
+
+rc.2 原包可能执行手装新版的代码，同时读取内置旧版的挂载配置。桌面联调仅对产品列为可选、且用户目录仍有直接安装记录和文件的同名包调整查找顺序。平台、版本和配置检查仍由上游执行。报告里的 `probeVersion` 和 `patchVersion` 应一致，重启后还要确认设置重读使用新版入口。桌面准备命令会校验原文件与适配后的哈希并写入回执，输出目录必须是新路径。
+
+这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
 
 ## 提交前
 
