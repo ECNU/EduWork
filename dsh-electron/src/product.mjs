@@ -16,6 +16,7 @@ import { prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
+import { isDsh020 } from './dsh-compatibility.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
@@ -454,6 +455,7 @@ async function prepareDesktop() {
       : settings.dataLayout==='installed'
         ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
+          previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
           Coordinator:DesktopUpdateCoordinator,
           stopBeforeInstall:()=>desktopExit.prepareInstaller(()=>stopDesktopForExit({beforeInstall:true,requireGraceful:true,
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
