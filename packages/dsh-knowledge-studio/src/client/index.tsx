@@ -8,7 +8,7 @@ import {KnowledgeMarkdown as Markdown} from './KnowledgeMarkdown'
 
 import { knowledgeStudioRemote } from './remote.js'
 import { StudioArtifact } from './StudioArtifact.js'
-import { openStudioFilePreview } from './file-preview.js'
+import { openStudioFilePreview, openStudioSource } from './file-preview.js'
 import { WorkspaceHome } from './WorkspaceHome.js'
 import { ReadingFrame, ReadingLayer } from './ReadingFrame.js'
 // @ts-expect-error Host capability descriptors are shared browser-safe data.
@@ -961,12 +961,6 @@ function LocalizedSidebarStudio(props: any) {
   return <StudioLocale.Provider value={props.t}><SidebarStudio {...props} /></StudioLocale.Provider>
 }
 
-function absoluteWorkspacePath(root: string, relative: string) {
-  if (/^[A-Za-z]:[\\/]/.test(relative) || relative.startsWith('/'))
-    return relative
-  return `${String(root).replace(/[\\/]+$/, '')}/${String(relative).replace(/^[\\/]+/, '')}`
-}
-
 export async function apply(ctx: any) {
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'studio: dictionaries')
   const t = ctx.locale.bind(NS)
@@ -1028,15 +1022,8 @@ export async function apply(ctx: any) {
       const state: any = useSyncExternalStore(surfaceCtx.sessions.list.subscribe, surfaceCtx.sessions.list.getSnapshot, surfaceCtx.sessions.list.getSnapshot)
       return { sessionId, cwd: state.byId[sessionId]?.cwd ?? '' }
     }
-    const openFile = async (workspaceRoot: string, path: string) => {
-      const result = await surfaceCtx.remote.session.openWorkspacePath({
-        path: absoluteWorkspacePath(workspaceRoot, path),
-      })
-      if (!result?.ok)
-        throw new Error(
-          result?.error?.message || 'Failed to open workspace file',
-        )
-    }
+    const openFile = (workspaceRoot: string, path: string) =>
+      openStudioSource(surfaceCtx.remote, workspaceRoot, path)
     const previewFile = officialSidebar
       ? (sessionId:string,path:string)=>openStudioFilePreview(surfaceCtx.sidebarRight,sessionId,path)
       : undefined

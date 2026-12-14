@@ -7,7 +7,7 @@ description: 使用 DSH 官方 Office 工作流读取、创建、编辑和检查
 
 创作前阅读[共同规范](../shared/references/common.md)和[表格创作规范](../shared/references/spreadsheets.md)，与 Studio 共用内容设计要求。
 
-宿主会在本说明前加载随包的官方 `office-xlsx` 流程及真实资源目录。按其说明使用配置好的 Python、openpyxl、校验脚本和 LibreOffice Kit；保留单元格类型、公式、样式及无关工作表。没有官方资源的旧宿主仍可使用确定性工具，不安装替代运行时。
+宿主会在本说明前加载官方 Office 工作流。需要官方渲染、转换或重算工具时，先加载 `office`，再按下一步提供的工具名称调用。按其说明使用配置好的 Python、openpyxl、校验脚本和 LibreOffice Kit；保留单元格类型、公式、样式及无关工作表。没有官方资源的旧宿主仍可使用确定性工具，不安装替代运行时。
 
 - 旧 `.xls` 可直接通过 `office_spreadsheet` 的 inspect 读取；编辑前先 convert 为新的 `.xlsx`，不要改后缀伪装转换。
 - `office_spreadsheet({"action":"convert","input_path":"数据.xls","output_path":"数据-可编辑.xlsx"})` 使用官方 Kit。输出为 `.pdf` 时按工作簿打印设置导出。
