@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-13T17:23:01.251Z",
-  "fileSetSHA256": "0d0576240e6bee3f0cc461ea7d599f2430b93fd0ccd4ad6e09767f6d9f8215c5",
+  "createdAt": "2026-12-14T10:23:52.351Z",
+  "fileSetSHA256": "07255d02dae5df9cfd234c6b316a3d400bcd094a082fdaae7b3fe09da4efe47a",
   "files": [
     {
       "path": ".gitattributes",
@@ -29,7 +29,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "f055c0d04522efd5b11868669fc43033ef94103ffd2eaa387bb2357a8cc380e5"
+      "sha256": "f6886785db9b644d1910342386510f34fc553bc1c14c28bee0bba6f173d53c89"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -257,7 +257,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "fa6f81fcd70f59ce47aca52aceb91d3ed2197a73bb5a654755efb55e91af5b62"
+      "sha256": "2a16f4382e9cd16689bc0323297b92ba07939cfb7dc65024ed32a97fd1e7e726"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -1469,15 +1469,15 @@
     },
     {
       "path": "dsh-electron/tests/desktop-smoke-config.mjs",
-      "sha256": "6fea17a9a7c1cf9a30359536d74e78cc287557b249a234c7059edaf8000fb312"
+      "sha256": "51eb7618fa5ebe6e2a893ca9180fec7871e06cfa7e1e5aaa342e44806bf4988a"
     },
     {
       "path": "dsh-electron/tests/desktop-smoke-config.test.mjs",
-      "sha256": "6b4bf2f8e7ca69e2ba8923a88afb9dc286bc3aabbe42e515f8d65c17b5980646"
+      "sha256": "9b4f8641f2c601b0350d3db97fc1cfeeb5e3a12aac0f7e5e6e5f12fe3580d5d3"
     },
     {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "457af6ac8cf3d461236e4ef38b473e1340077afac11ad0aa3be37a9e27ccbb96"
+      "sha256": "80082cf602377a92643dff322a393d98be5d47afd909ab73d7d27bf6970c0cef"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
@@ -24733,7 +24733,7 @@
     },
     {
       "path": "scripts/ci-eduwork-macos-release.mjs",
-      "sha256": "1eaa6daf806b9e00458b105e6170a739758f05cd1eb2f400da816cc3f37debf1"
+      "sha256": "03ea41b59e44f65e0f5dd9e1cd7d8c5d0f5c911dbb698376fa495613b22f3c4e"
     },
     {
       "path": "scripts/ci-eduwork-macos-release.ps1",
@@ -24905,7 +24905,7 @@
     },
     {
       "path": "scripts/lib/macos-stages.mjs",
-      "sha256": "f150e0b9355c009de6dbc0689245f891f71c649431dd4d9cc7a64ee87b68b68c"
+      "sha256": "3d08ecc951de573db092cfa049c31c8da1f68fc66803ecf193eec2818ce79117"
     },
     {
       "path": "scripts/lib/native-compile-cache.mjs",
@@ -25621,7 +25621,7 @@
     },
     {
       "path": "tests/macos-architecture.test.mjs",
-      "sha256": "828768183b58cabaa5532b8e21341605ccb93d35058b51ab929cbe00ed9bd14f"
+      "sha256": "b4d359a9dfd2ffcd2be6644c0f1cf64cd98ad634a7f5525fa6de504dd761aebf"
     },
     {
       "path": "tests/macos-native-inputs.test.mjs",
