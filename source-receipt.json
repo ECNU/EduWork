@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T08:00:14Z",
-  "fileSetSHA256": "5f2a87a03a7bbc185db364ee49fe68e513b6754b49a77e70f030b47a90709f17",
+  "createdAt": "2026-12-14T10:00:04Z",
+  "fileSetSHA256": "1e7114398d4f6871c0e3c1fcb4edb25fe8898a084b5025f174c189f9e5dc7f6e",
   "files": [
     {
       "path": ".gitattributes",
@@ -53,7 +53,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "987ede3544ae50c7eefdfc22474601450e960aefa62f916d635d17643ec996fc"
+      "sha256": "6dd98fb858cef912e3a199648e6be5d62529b462d33e7d1de60a877379342a0a"
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
@@ -25237,7 +25237,7 @@
     },
     {
       "path": "scripts/prepare-windows-release-inputs.mjs",
-      "sha256": "7c27ddd9f36fa81a4cc0e58739933616133eaec57d8bbb6a617d6ba769e3b7c8"
+      "sha256": "558264adf2ebff2c5d9fda26940ea0525ccecd9c4204887dc07b6dde4107421a"
     },
     {
       "path": "scripts/prepare-windows-release-inputs.ps1",
@@ -25509,7 +25509,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "5fd40bafd54517d2a968d612750728961a6d485eb056a9b8729ab414fa33c345"
+      "sha256": "2896166341e72be114941c77f25474aa0117a901f10a912a9cd3bb49573ac71c"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
@@ -25641,7 +25641,7 @@
     },
     {
       "path": "tests/macos-native-inputs.test.mjs",
-      "sha256": "f3aa8fa3ee2bbc826289133582d17a986e91c1977b485c9bee69e314e4793e1c"
+      "sha256": "844447b81f2c0a6853a9b6513af01a8703c4b2abc6d7fac17f7675739e86255a"
     },
     {
       "path": "tests/native-compile-cache.test.mjs",

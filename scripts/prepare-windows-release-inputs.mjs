@@ -24,11 +24,22 @@ import { readPEResources } from './lib/windows-pe.mjs'
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
 const WINDOWS_LICENSES_LOCK_PATH = join(scriptRoot, '..', 'config', 'windows-native-licenses.lock.json')
 
+function validateLicenseEntry(entry, label) {
+  if (!entry || typeof entry.url !== 'string' || !/^https:\/\//.test(entry.url)
+    || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+    throw new Error(`Invalid Windows native license entry (${label}): requires HTTPS URL and 64-hex SHA-256`)
+  }
+}
+
 function loadWindowsLicensesLock(lockPath = WINDOWS_LICENSES_LOCK_PATH) {
   const lock = JSON.parse(readFileSync(lockPath, 'utf8').replace(/^\uFEFF/, ''))
-  if (lock?.schemaVersion !== 1 || !lock.whisper || !lock.model) {
+  if (lock?.schemaVersion !== 1 || !lock.whisper || typeof lock.whisper !== 'object' || Array.isArray(lock.whisper) || !lock.model) {
     throw new Error(`Invalid Windows native licenses lock: ${lockPath}`)
   }
+  validateLicenseEntry(lock.model, 'model')
+  const versions = Object.entries(lock.whisper)
+  if (!versions.length) throw new Error(`Invalid Windows native licenses lock: ${lockPath}`)
+  for (const [version, entry] of versions) validateLicenseEntry(entry, `whisper.${version}`)
   return lock
 }
 

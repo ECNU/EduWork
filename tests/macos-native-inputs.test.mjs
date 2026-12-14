@@ -166,5 +166,14 @@ test('native input licenses are pinned, verified before copying, and downloaded 
       () => installVerifiedWindowsLicenses({ preparedDirectory: prepared, noticesDirectory: notices, asrEngineVersion: '9.9.9' }),
       /pinned whisper\.cpp license hash/,
     )
+    for (const [label, broken] of [
+      ['missing-model-hash', { schemaVersion: 1, whisper: { '1.8.3': { url: 'https://example.test/w', sha256: whisperHash } }, model: { url: 'https://example.test/m' } }],
+      ['empty-whisper-hash', { schemaVersion: 1, whisper: { '1.8.3': { url: 'https://example.test/w', sha256: '' } }, model: { url: 'https://example.test/m', sha256: modelHash } }],
+      ['http-url', { schemaVersion: 1, whisper: { '1.8.3': { url: 'http://example.test/w', sha256: whisperHash } }, model: { url: 'https://example.test/m', sha256: modelHash } }],
+    ]) {
+      const brokenLock = join(root, `${label}.lock.json`)
+      await writeFile(brokenLock, JSON.stringify(broken))
+      assert.throws(() => pinnedWindowsLicenses('1.8.3', brokenLock), /requires HTTPS URL and 64-hex SHA-256/, label)
+    }
   } finally { await rm(root, { recursive: true, force: true }) }
 })
