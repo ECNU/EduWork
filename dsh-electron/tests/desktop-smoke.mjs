@@ -5,9 +5,14 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
-import { selectSidebarBrowser, assertSidebarBrowserSettings } from './desktop-smoke-config.mjs'
+import { selectSidebarBrowser, assertSidebarBrowserSettings, launchWaitOptions } from './desktop-smoke-config.mjs'
 
-const { values } = parseArgs({ options: { product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' }, 'launch-only': { type: 'boolean', default: false }, shell: { type: 'string', default: 'electron' } } })
+const { values } = parseArgs({ options: {
+  product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' },
+  'launch-only': { type: 'boolean', default: false }, 'launch-deadline-ms': { type: 'string' },
+  shell: { type: 'string', default: 'electron' },
+} })
+const launchDeadline = values['launch-deadline-ms']
 if (!values.product || !values.cdp || !values.evidence) throw new Error('Use --product <product> --cdp <loopback address> --evidence <ignored directory>')
 const url = new URL(values.cdp)
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname))
@@ -20,7 +25,7 @@ const sidebarBrowser = selectSidebarBrowser(composition, composeEntries)
 assert.ok(['electron', 'wails'].includes(values.shell))
 await mkdir(evidence, { recursive: true })
 const { chromium } = runtimeRequire('playwright-core')
-const browser = await chromium.connectOverCDP(values.cdp)
+const browser = await chromium.connectOverCDP(values.cdp, launchWaitOptions(launchDeadline))
 const page = browser.contexts().flatMap(context => context.pages()).find(page => values.shell === 'electron' ? page.url().startsWith('dsh-app://app/') : page.url().startsWith('http://wails.localhost/'))
 assert.ok(page, 'Desktop application page is present')
 const checks = [], errors = []
@@ -28,9 +33,9 @@ page.on('pageerror', error => errors.push(error.message))
 page.setDefaultTimeout(20_000)
 const check = async (name, callback) => { const result = await callback(); checks.push({ name, passed: true, result }) }
 let phase = 'load', expectedTitle
-const waitForTitle = async (name, expected) => {
+const waitForTitle = async (name, expected, options) => {
   phase = name; expectedTitle = expected
-  await page.waitForFunction(expected => document.title === expected, expected)
+  await page.waitForFunction(expected => document.title === expected, expected, options)
 }
 let sequence = 0
 const rpc = (method, args = {}) => page.evaluate(async ({ method, args, id }) => {
@@ -43,7 +48,7 @@ const rpc = (method, args = {}) => page.evaluate(async ({ method, args, id }) =>
 try {
   // The release runner has just launched this isolated app. Reloading while
   // its preload is still requesting the Host can destroy the IPC sender frame.
-  await page.waitForLoadState('domcontentloaded')
+  await page.waitForLoadState('domcontentloaded', launchWaitOptions(launchDeadline))
   if (!values['launch-only']) {
   await page.getByRole('button', { name: /^(设置|Settings)$/ }).waitFor()
   // The user guide's first-run tour can cover the window at any moment.
@@ -60,9 +65,11 @@ try {
     // The official narrow sidebar keeps the button but omits its text label.
     // Loading text and the product title can both precede the actual app frame.
     phase = 'renderer-ready'
-    await page.getByRole('button', { name: /^(新建会话|New session)$/i }).first().waitFor()
+    const waitingSince = Date.now()
+    await page.getByRole('button', { name: /^(新建会话|New session)$/i }).first().waitFor(launchWaitOptions(launchDeadline))
+    console.log(`Desktop renderer ready after ${Date.now() - waitingSince} ms waiting for New Session`)
     // The official document title exists before the branding plugin mounts.
-    await waitForTitle('initial-product-title', identity.brand.product.name)
+    await waitForTitle('initial-product-title', identity.brand.product.name, launchWaitOptions(launchDeadline))
     // Navigation can reset either the bare title or a session-qualified title.
     // Exercise the mounted plugin, rather than accepting a transient brand.
     const titles = []

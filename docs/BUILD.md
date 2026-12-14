@@ -91,7 +91,11 @@ node scripts/ci-eduwork-windows-release.mjs --core-root . --edition-root . --dis
 node scripts/ci-eduwork-macos-release.mjs --core-root . --edition-root . --distribution-config config/distributions/generic.json --version X.Y.Z-dev.YYYYMMDD.N --development --output ../eduwork-macos-dev
 ```
 
-将示例版本替换为实际版本，输出目录须尚不存在。`publish/` 保存 ZIP、校验和与回执；macOS 另有 DMG，Windows 另有便携包。`evidence-public/` 保存可公开的检查报告。开发包只上传 artifact，不创建 Release。
+将示例版本替换为实际版本，输出目录须尚不存在。`publish/` 保存 ZIP、校验和与回执。上述命令还会生成 macOS DMG 或 Windows 便携包。`evidence-public/` 保存可公开的检查报告。开发包只上传 artifact，不创建 Release。
+
+`development-desktop.yml` 默认从 macOS ZIP 解压应用并完成签名、原生运行时和真实启动验收，省去制作 DMG 的步骤。手动运行时勾选 `macos_dmg` 可额外生成并校验安装镜像。命令行的 `--zip-only` 仅适用于无增量基包的公版开发构建。发布候选和机构版仍需制作并挂载校验 DMG。
+
+macOS 启动验收从启动应用到显示「新建会话」和产品标题共用 3 分钟。窗口地址可见时应用仍可能在初始化。后续交互沿用每项 20 秒的默认等待上限。
 
 当前 macOS 包与原 PowerShell 流程一样，仅使用本地 ad-hoc 签名，不需要 Developer ID 证书或公证。首次打开时可能需要在系统“隐私与安全性”中手动允许。后续若要取消这一步，需在受保护的发行环境中完成 Developer ID 签名、公证，并在目标系统验收 Gatekeeper；仅重新打包 DMG 不会解决信任提示。见 [macOS 支持](MACOS.md)。
 

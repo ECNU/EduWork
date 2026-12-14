@@ -34,9 +34,12 @@ function freeLoopbackPort() {
 
 export function macosStages({
   coreRoot, name, version, development, releaseNotesFile, verifyPublisherBootstrap, receiptBase,
-  recipe = 'pinned-source', deltaBases = [],
+  recipe = 'pinned-source', deltaBases = [], zipOnly = false,
 }) {
   desktopBuildRecipe(recipe)
+  if (zipOnly && (!development || name !== 'EduWork' || deltaBases.length)) {
+    throw new Error('ZIP-only builds require public development mode without delta bases')
+  }
   const target = macosArchitecture()
   return [
     // Native inputs depend only on the lock file, never on the product, so a
@@ -132,7 +135,7 @@ export function macosStages({
       requires: ['accept'],
       outputs: ['publish'],
       clean: ['dmg-work', 'delta-work'],
-      inputs: async () => ({ deltaBases: await Promise.all(deltaBases.map(sha256File)) }),
+      inputs: async () => ({ zipOnly, deltaBases: await Promise.all(deltaBases.map(sha256File)) }),
       run: async (workspace) => {
         const desktop = workspace.resolvePath('desktop')
         const receipt = await readJSON(join(desktop, 'release-receipt.json'))
@@ -143,7 +146,7 @@ export function macosStages({
         await copyFileTo(`${archive}.sha256`, join(publish, `${basename(archive)}.sha256`))
         const identity = await readJSON(workspace.resolvePath('product/assembly.json'))
         const appName = receipt.applicationName
-        const installer = await prepareMacosDmg({
+        const installer = zipOnly ? undefined : await prepareMacosDmg({
           app: join(workspace.resolvePath('unpacked'), appName),
           output: join(publish, `${name}-${version}-${target.archivePlatform}-electron.dmg`),
           workDirectory: workspace.resolvePath('dmg-work'),
@@ -171,7 +174,7 @@ export function macosStages({
         const checks = await readJSON(workspace.resolvePath('gui/acceptance-checks.json'))
         const final = {
           ...receiptBase,
-          checks: { sourceAndDependencies: 'passed', ...checks, macosDmg: 'passed' },
+          checks: { sourceAndDependencies: 'passed', ...checks, macosDmg: zipOnly ? 'not-run' : 'passed' },
           softwareAutoUpdate: receipt.sparkleEnabled,
           applicationName: receipt.applicationName,
           bundleVersion: receipt.bundleVersion,
@@ -243,6 +246,7 @@ export async function acceptMacos({ workspace, coreRoot, name, verifyPublisherBo
   console.log('Starting isolated macOS desktop acceptance')
   const stdoutLog = createWriteStream(join(gui, 'stdout.log'))
   const stderrLog = createWriteStream(join(gui, 'stderr.log'))
+  const deadline = Date.now() + 3 * 60000
   const appProcess = spawn(join(app, 'Contents/MacOS/Electron'), [
     `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', '--use-mock-keychain',
   ], { env: environment, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -253,7 +257,6 @@ export async function acceptMacos({ workspace, coreRoot, name, verifyPublisherBo
   let launchFailure = null
   try {
     try {
-      const deadline = Date.now() + 3 * 60000
       let ready = false
       while (Date.now() < deadline) {
         if (exited) throw new Error('macOS desktop exited before ready')
@@ -274,7 +277,7 @@ export async function acceptMacos({ workspace, coreRoot, name, verifyPublisherBo
       if (!ready) throw new Error('macOS desktop failed to start within acceptance limit')
       await runNode(join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'), [
         '--shell', 'electron', '--product', frozen, '--cdp', `http://127.0.0.1:${port}`,
-        '--data-root', join(gui, 'data'), '--evidence', gui, '--launch-only',
+        '--data-root', join(gui, 'data'), '--evidence', gui, '--launch-only', '--launch-deadline-ms', String(deadline),
       ])
     } catch (error) {
       launchFailure = error
