@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T10:23:52.351Z",
-  "fileSetSHA256": "07255d02dae5df9cfd234c6b316a3d400bcd094a082fdaae7b3fe09da4efe47a",
+  "createdAt": "2026-12-14T12:52:42.268Z",
+  "fileSetSHA256": "445a09130d5728e653a210f20a75b49935e3f89756269e5721d04e1f23bdd642",
   "files": [
     {
       "path": ".gitattributes",
@@ -33,7 +33,7 @@
     },
     {
       "path": ".github/workflows/packages-release.yml",
-      "sha256": "7e51143486cd5be2a4d1d7d471d46efd47262489b1809497a1bae33e597f0d5b"
+      "sha256": "7ef1cdc075fc94f1d31a91289320772bde5ca572e8d07d9e71c447f8caf8b5e3"
     },
     {
       "path": ".github/workflows/packages.yml",
@@ -69,7 +69,7 @@
     },
     {
       "path": ".github/workflows/website.yml",
-      "sha256": "981fb79707e5d6bf0ebb2897359dfe82b02b7b14fd248d65169ce0048889a562"
+      "sha256": "6bd7cd0db740ae69dde8f7dcdf2b18b5e3d4f769b6f358d743f3214c7d9b2e0a"
     },
     {
       "path": ".gitignore",
@@ -25493,7 +25493,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "346528ed3325d6c6fb5178ae6ffc789a6a560881356875505787455a40d5bf44"
+      "sha256": "cae4dd41b5ee649e37a378a5f720cb99eef1a8ad1fc89691dc3704af0b6a5c47"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",

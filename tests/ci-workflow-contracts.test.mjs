@@ -37,8 +37,8 @@ function stepsFrom(job) {
   return starts.map((start, position) => lines.slice(start, starts[position + 1] ?? lines.length).join('\n'))
 }
 
-async function workflows() {
-  return Promise.all(workflowNames.map(async name => ({
+async function workflows(names = workflowNames) {
+  return Promise.all(names.map(async name => ({
     name,
     source: await readFile(join(root, '.github/workflows', name), 'utf8'),
   })))
@@ -159,8 +159,9 @@ test('cache saves are non-PR writes, non-blocking, and subset workflows never wr
 })
 
 test('workflows use Node 24 native Actions and packages isolate npm caches', async () => {
-  const oldVersions = /actions\/(?:checkout@v4|setup-node@v4|setup-go@v5|setup-python@v5|upload-artifact@v4|download-artifact@v4|cache\/(?:restore|save)@v5)/
-  for (const workflow of await workflows()) {
+  const all = await workflows([...workflowNames, 'packages-release.yml', 'website.yml'])
+  const oldVersions = /actions\/(?:checkout@v4|setup-node@v4|setup-go@v5|setup-python@v5|upload-artifact@v4|download-artifact@v4|cache\/(?:restore|save)@v5|upload-pages-artifact@v4|configure-pages@v5|deploy-pages@v4)/
+  for (const workflow of all) {
     assert.doesNotMatch(workflow.source, oldVersions, `${workflow.name} retains an old Actions runtime`)
     assert.match(workflow.source, /actions\/checkout@v7/)
     assert.match(workflow.source, /actions\/setup-node@v6/)
@@ -169,7 +170,7 @@ test('workflows use Node 24 native Actions and packages isolate npm caches', asy
       assert.match(block.split(/^      - /m)[0], /package-manager-cache: false/)
     }
   }
-  const packages = (await workflows()).find(entry => entry.name === 'packages.yml').source
+  const packages = all.find(entry => entry.name === 'packages.yml').source
   assert.doesNotMatch(packages, /cache:\s*npm/)
   assert.match(packages, /pkg-npm-cache/)
   assert.match(packages, /dsh-runtime-npm-cache/)
