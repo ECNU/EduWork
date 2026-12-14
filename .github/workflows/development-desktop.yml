@@ -14,6 +14,11 @@ on:
         default: both
         type: choice
         options: [both, windows, linux, macos, macos-arm64, macos-x64]
+      macos_dmg:
+        description: 'Also build and verify a macOS DMG from the accepted ZIP'
+        required: false
+        default: false
+        type: boolean
       windows_installed_candidate:
         description: 'Also assemble a Windows installed-layout migration candidate (artifact only; manual acceptance required)'
         required: false
@@ -32,7 +37,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: desktop-apps-${{ github.sha }}-${{ inputs.platform || 'both' }}-${{ inputs.windows_installed_candidate || false }}-${{ inputs.windows_installer_candidate || false }}
+  group: desktop-apps-${{ github.sha }}-${{ inputs.platform || 'both' }}-${{ inputs.macos_dmg || false }}-${{ inputs.windows_installed_candidate || false }}-${{ inputs.windows_installer_candidate || false }}
   cancel-in-progress: false
 jobs:
   version:
@@ -136,12 +141,14 @@ jobs:
         shell: bash
         env:
           DEVELOPMENT_VERSION: ${{ needs.version.outputs.development_version }}
+          MACOS_ZIP_ONLY: ${{ matrix.script == 'macos' && !inputs.macos_dmg }}
           WINDOWS_INSTALLER_CANDIDATE: ${{ matrix.script == 'windows' && inputs.windows_installer_candidate || false }}
         run: |
           options=()
           runner=()
           if [[ "${{ matrix.script }}" == linux && -n "${EDUWORK_LINUX_CI_PROFILE:-}" ]]; then runner=(aa-exec -p "$EDUWORK_LINUX_CI_PROFILE" --); fi
           if [[ "$WINDOWS_INSTALLER_CANDIDATE" == true ]]; then options+=(--windows-installer); fi
+          if [[ "$MACOS_ZIP_ONLY" == true ]]; then options+=(--zip-only); fi
           "${runner[@]}" node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs \
             --core-root ./core --edition-root ./core \
             --distribution-config config/distributions/generic.json \

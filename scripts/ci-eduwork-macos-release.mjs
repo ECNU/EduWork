@@ -31,6 +31,7 @@ export async function ciEduworkMacosRelease({
   version,
   releaseNotesFile = '',
   development = false,
+  zipOnly = false,
   macUpdateConfig = '',
   deltaBases = '',
   releaseNotesApproved = false,
@@ -51,9 +52,11 @@ export async function ciEduworkMacosRelease({
   assertPinnedNodeVersion()
   if (!isMacOS) throw new Error('Use a native macOS runner')
   const target = macosArchitecture()
-  const pythonVersion = (await capture('python3', ['-c', 'import sys; print(".".join(map(str, sys.version_info[:2])))'])).trim()
-  if (Number(pythonVersion.split('.')[0]) < 3 || Number(pythonVersion.split('.')[1]) < 10) {
-    throw new Error(`macOS DMG packaging requires Python 3.10 or newer; found ${pythonVersion}`)
+  if (!zipOnly) {
+    const pythonVersion = (await capture('python3', ['-c', 'import sys; print(".".join(map(str, sys.version_info[:2])))'])).trim()
+    if (Number(pythonVersion.split('.')[0]) < 3 || Number(pythonVersion.split('.')[1]) < 10) {
+      throw new Error(`macOS DMG packaging requires Python 3.10 or newer; found ${pythonVersion}`)
+    }
   }
   const isDevelopmentVersion = /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(version ?? '')
   desktopVersion(version)
@@ -138,7 +141,7 @@ export async function ciEduworkMacosRelease({
 
   const stages = [
     ...pinnedSourceStages({ coreRoot, editionRoot, version, upstreamSource, verifySnapshot }),
-    ...macosStages({ coreRoot, name, version, development, releaseNotesFile, verifyPublisherBootstrap, receiptBase, recipe, deltaBases: bases }),
+    ...macosStages({ coreRoot, name, version, development, zipOnly, releaseNotesFile, verifyPublisherBootstrap, receiptBase, recipe, deltaBases: bases }),
   ]
   const workspace = new Workspace({
     root: output,
@@ -187,6 +190,7 @@ if (isMainModule(import.meta.url)) {
       version: { type: 'string' },
       'release-notes-file': { type: 'string' },
       development: { type: 'boolean' },
+      'zip-only': { type: 'boolean' },
       'mac-update-config': { type: 'string' },
       'delta-bases': { type: 'string' },
       'release-notes-approved': { type: 'boolean' },
@@ -204,7 +208,7 @@ if (isMainModule(import.meta.url)) {
     },
   })
   if (!values['core-root'] || !values['edition-root'] || !values['distribution-config'] || !values.version || !values.output) {
-    throw new Error('Use --core-root --edition-root --distribution-config --version --output [--recipe pinned-source] [--development] [--jobs N] [--reuse-workspace] [--cache-root <dir>] [--digest-budget <bytes>] [--lock-wait <seconds>] [--mac-update-config <json>] [--delta-bases <dir>] [--release-notes-file <docs/releases/*.md>] [--release-notes-approved] [--verify-publisher-bootstrap] [--no-verify-snapshot] [--runtime-source <dir>] [--upstream-source <dir>] (--jobs 0 = as many as the graph allows)')
+    throw new Error('Use --core-root --edition-root --distribution-config --version --output [--recipe pinned-source] [--development [--zip-only]] [--jobs N] [--reuse-workspace] [--cache-root <dir>] [--digest-budget <bytes>] [--lock-wait <seconds>] [--mac-update-config <json>] [--delta-bases <dir>] [--release-notes-file <docs/releases/*.md>] [--release-notes-approved] [--verify-publisher-bootstrap] [--no-verify-snapshot] [--runtime-source <dir>] [--upstream-source <dir>] (--jobs 0 = as many as the graph allows)')
   }
   await ciEduworkMacosRelease({
     coreRoot: values['core-root'],
@@ -213,6 +217,7 @@ if (isMainModule(import.meta.url)) {
     version: values.version,
     releaseNotesFile: values['release-notes-file'] ?? '',
     development: Boolean(values.development),
+    zipOnly: Boolean(values['zip-only']),
     macUpdateConfig: values['mac-update-config'] ?? '',
     deltaBases: values['delta-bases'] ?? '',
     releaseNotesApproved: Boolean(values['release-notes-approved']),

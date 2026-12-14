@@ -6,15 +6,36 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from ds_store import DSStore
 from mac_alias import Alias
-from volume import attach_image, detach_image
+from volume import attach_image, check_workspace_detached, detach_image
 
 
-def run(*args):
-    return subprocess.run([str(arg) for arg in args], check=True)
+def run(*args, **options):
+    return subprocess.run([str(arg) for arg in args], check=True, **options)
+
+
+def create_image(stage, image, name):
+    for attempt, delay in enumerate((2, 4, 8, None), start=1):
+        started = time.monotonic()
+        with tempfile.TemporaryFile() as log:
+            try:
+                run('hdiutil', 'create', '-ov', '-fs', 'HFS+', '-format', 'UDRW',
+                    '-volname', name, '-srcfolder', stage, image, stdout=log, stderr=subprocess.STDOUT)
+                return
+            except subprocess.CalledProcessError:
+                log.seek(0)
+                output = log.read().decode(errors='replace')
+                print(f'DMG create attempt {attempt} failed after {time.monotonic() - started:.1f}s: '
+                      f'{output.rstrip()}', file=sys.stderr)
+                if 'hdiutil: create failed - Resource busy' not in output.splitlines() or delay is None:
+                    raise
+                check_workspace_detached(image.parent)
+        print(f'No build image attached, retrying DMG create in {delay}s', file=sys.stderr)
+        time.sleep(delay)
 
 
 def application_name(app):
@@ -63,7 +84,7 @@ def package(app, output):
     run('codesign', '--verify', '--deep', '--strict', app)
     output.parent.mkdir(parents=True, exist_ok=True)
     workspace = Path(tempfile.mkdtemp(prefix='eduwork-dmg-', suffix='.noindex'))
-    mounted = False
+    preserve_workspace = False
     device = None
     mount = workspace / 'volume'
     try:
@@ -76,14 +97,13 @@ def package(app, output):
         (stage / '.metadata_never_index').touch()
         run('xcrun', 'swift', Path(__file__).with_name('background.swift'), background, name)
         rw = workspace / 'installer-rw.dmg'
-        run('hdiutil', 'create', '-ov', '-fs', 'HFS+', '-format', 'UDRW',
-            '-volname', app.stem, '-srcfolder', stage, rw)
+        preserve_workspace = True
+        create_image(stage, rw, app.stem)
         mount.mkdir()
-        mounted = True
         device = attach_image(rw, mount)
         write_layout(mount, app.name)
         detach_image(device)
-        mounted = False
+        preserve_workspace = False
         compressed = workspace / 'installer.dmg'
         run('hdiutil', 'convert', rw, '-format', 'UDZO', '-o', compressed)
         run('hdiutil', 'verify', compressed)
@@ -98,18 +118,17 @@ def package(app, output):
                 raise
         print(f'DMG: {output}')
     finally:
-        if mounted:
+        if preserve_workspace and device:
             # Never recurse into a still-mounted volume if ejecting fails.
             try:
-                if device:
-                    detach_image(device)
-                    mounted = False
+                detach_image(device)
+                preserve_workspace = False
             except Exception:
                 pass
-        if not mounted:
+        if not preserve_workspace:
             shutil.rmtree(workspace)
         else:
-            print(f'Could not eject {mount}; build workspace preserved', file=sys.stderr)
+            print(f'DMG build workspace preserved: {workspace}', file=sys.stderr)
 
 
 if __name__ == '__main__':
