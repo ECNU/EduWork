@@ -130,32 +130,74 @@ test('desktop build timeouts stay below their matrix job limits', async () => {
   }
 })
 
+function compositeStepsFrom(source) {
+  const lines = source.split(/\r?\n/)
+  const start = lines.findIndex(line => line === '  steps:')
+  assert.notEqual(start, -1, 'composite action must declare steps')
+  const starts = []
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^    - /.test(lines[index])) starts.push(index)
+  }
+  return starts.map((entry, position) => lines.slice(entry, starts[position + 1] ?? lines.length).join('\n'))
+}
+
+function assertSaveGuard(step, label, indent) {
+  const continuePattern = new RegExp(`^${indent}continue-on-error:\\s*true\\s*$`, 'm')
+  const ifPattern = new RegExp(`^${indent}if:\\s*(.+)$`, 'm')
+  assert.match(step, continuePattern, `${label} cache save must not fail a verified build`)
+  const rawCondition = ifPattern.exec(step)?.[1]?.trim()
+  assert.ok(rawCondition, `${label} cache save needs an if guard`)
+  const condition = rawCondition.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
+  assert.equal(splitTopLevel(condition, '||').length, 1, `${label} cache save must not have top-level || bypass`)
+  const clauses = splitTopLevel(condition, '&&')
+  assert.ok(clauses.includes("github.event_name != 'pull_request'"), `${label} cache save requires non-PR conjunction`)
+}
+
 test('cache saves are non-PR writes, non-blocking, and subset workflows never write shared desktop keys', async () => {
   const all = await workflows()
   for (const workflow of all) {
     for (const job of jobsFrom(workflow.source)) {
       for (const step of stepsFrom(job)) {
-        if (!step.includes('uses: actions/cache/save@')) continue
-        assert.match(step, /^        continue-on-error:\s*true\s*$/m, `${workflow.name}:${job.name} cache save must not fail a verified build`)
-        const condition = /^        if:\s*(.+)$/m.exec(step)?.[1]?.trim()
-        assert.ok(condition, `${workflow.name}:${job.name} cache save needs an if guard`)
-        assert.equal(splitTopLevel(condition, '||').length, 1, `${workflow.name}:${job.name} cache save must not have top-level || bypass`)
-        const clauses = splitTopLevel(condition, '&&')
-        assert.ok(clauses.includes("github.event_name != 'pull_request'"), `${workflow.name}:${job.name} cache save requires non-PR conjunction`)
+        if (step.includes('uses: actions/cache/save@')) {
+          assertSaveGuard(step, `${workflow.name}:${job.name}`, '        ')
+        }
+        if (step.includes('uses: ./core/.github/actions/desktop-cache-save')) {
+          const condition = /^        if:\s*(.+)$/m.exec(step)?.[1]?.trim()
+          assert.ok(condition, `${workflow.name}:${job.name} desktop-cache-save needs an if guard`)
+          assert.equal(splitTopLevel(condition, '||').length, 1, `${workflow.name}:${job.name} desktop-cache-save must not have top-level || bypass`)
+          const clauses = splitTopLevel(condition, '&&')
+          assert.ok(clauses.includes("github.event_name != 'pull_request'"), `${workflow.name}:${job.name} desktop-cache-save requires non-PR conjunction`)
+        }
       }
     }
   }
+  const restoreAction = await readFile(join(root, '.github/actions/desktop-cache-restore/action.yml'), 'utf8')
+  const saveAction = await readFile(join(root, '.github/actions/desktop-cache-save/action.yml'), 'utf8')
+  assert.doesNotMatch(restoreAction, /actions\/cache\/(?:restore|save)@v[1-5]/)
+  assert.doesNotMatch(saveAction, /actions\/cache\/(?:restore|save)@v[1-5]/)
+  assert.doesNotMatch(restoreAction, /uses:\s*actions\/cache\/save@/)
+  const saveSteps = compositeStepsFrom(saveAction).filter(step => step.includes('uses: actions/cache/save@'))
+  assert.equal(saveSteps.length, 4, 'desktop-cache-save must save downloads, native, npm-runtime, and dsh-source-npm caches')
+  for (const step of saveSteps) {
+    assertSaveGuard(step, 'desktop-cache-save', '      ')
+  }
+  const nativeRestore = compositeStepsFrom(restoreAction).find(step => step.includes('- name: Restore macOS native compile cache'))
+  assert.ok(nativeRestore, 'desktop-cache-restore restores the macOS native cache')
+  assert.ok(nativeRestore.includes('uses: actions/cache/restore@v6'))
+  assert.doesNotMatch(nativeRestore, /restore-keys:/)
   for (const subsetWorkflow of ['validate-local-web.yml', 'validate-pinned-dsh-source.yml']) {
     const source = all.find(entry => entry.name === subsetWorkflow).source
     assert.doesNotMatch(source, /uses:\s*actions\/cache\/save@/, `${subsetWorkflow} must only restore shared desktop caches`)
+    assert.doesNotMatch(source, /desktop-cache-save/, `${subsetWorkflow} must never invoke desktop-cache-save`)
+    assert.match(source, /uses:\s*\.\/core\/\.github\/actions\/desktop-cache-restore/)
   }
   for (const workflowName of ['development-desktop.yml', 'desktop-candidates.yml']) {
     const source = all.find(entry => entry.name === workflowName).source
-    const nativeRestore = jobsFrom(source).flatMap(stepsFrom).find(step => step.includes('- name: Restore macOS native compile cache'))
-    assert.ok(nativeRestore, `${workflowName} restores the macOS native cache`)
-    assert.ok(nativeRestore.includes('uses: actions/cache/restore@v6'))
-    assert.doesNotMatch(nativeRestore, /restore-keys:/)
+    assert.match(source, /uses:\s*\.\/core\/\.github\/actions\/desktop-cache-restore/)
+    assert.match(source, /uses:\s*\.\/core\/\.github\/actions\/desktop-cache-save/)
   }
+  const packages = all.find(entry => entry.name === 'packages.yml').source
+  assert.match(packages, /pkg_npm_enabled == 'true'/)
 })
 
 test('workflows use Node 24 native Actions and packages isolate npm caches', async () => {

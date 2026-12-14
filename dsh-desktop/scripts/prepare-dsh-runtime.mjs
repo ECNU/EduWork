@@ -185,7 +185,10 @@ async function prepareNpm({ output, manifestPath, lock, lockPath }) {
   await mkdir(output, { recursive: true })
   await cp(manifestPath, join(output, 'package.json'))
   await cp(packageLockPath, join(output, 'package-lock.json'))
-  await run(resolveNpm(), ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org'], output)
+  const npmEnvironment = process.env.EDUWORK_NPM_RUNTIME_CACHE
+    ? { ...process.env, npm_config_cache: process.env.EDUWORK_NPM_RUNTIME_CACHE }
+    : undefined
+  await run(resolveNpm(), ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--registry=https://registry.npmjs.org'], output, false, npmEnvironment)
   await cp(packageLockPath, join(output, '.chatecnu-dsh-npm-install-lock.json'))
   await assertInstalled(output, lock, 'npm-lock', { packageLockSHA256: packageLockHash, registry: 'https://registry.npmjs.org', sourceArchiveSHA256: lock.sourceArchiveSHA256 })
 }

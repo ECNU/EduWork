@@ -67,6 +67,33 @@ export async function desktopBuildPlan({ core, edition = core, version, includeL
   return plan
 }
 
+export function desktopCacheInputPaths(plan) {
+  const candidate = relative(plan.core, plan.candidate).split('\\').join('/')
+  return {
+    downloads: [
+      'config/desktop-build.json',
+      'config/macos-native.lock.json',
+      'config/appimage.lock.json',
+      'config/windows-native-licenses.lock.json',
+      'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json',
+      'dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json',
+      `${candidate}/desktop-probe/package-lock.json`,
+      'packages/dsh-knowledge-studio/packages/artifact-services/lib/transcription-components.js',
+    ],
+    npmRuntime: [`${candidate}/npm-runtime/package-lock.json`],
+    sourceNpm: [
+      `${candidate}/source-probe/package-lock.json`,
+      `${candidate}/desktop-probe/package-lock.json`,
+      'scripts/electron-builder/package-lock.json',
+    ],
+    macosNative: [
+      'config/macos-native.lock.json',
+      'scripts/prepare-macos-release-inputs.mjs',
+      'scripts/lib/native-compile-cache.mjs',
+    ],
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const { values } = parseArgs({ options: { ...Object.fromEntries(['core', 'edition', 'version'].map(key => [key, { type: 'string' }])), identity: { type: 'boolean' } } })
   const env = process.env
