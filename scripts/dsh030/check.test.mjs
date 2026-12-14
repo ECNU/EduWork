@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import test from 'node:test'
+import { validateNpmRuntimeLock } from '../../dsh-desktop/scripts/prepare-dsh-runtime.mjs'
+import { candidate, checkPlugin, declaresDshRequirement, verifyRuntime } from './check.mjs'
+
+const runtime = process.env.EDUWORK_DSH030_RUNTIME
+const read = async path => JSON.parse(await readFile(path, 'utf8'))
+
+test('empty plugin arguments fail and missing declarations are distinguishable', () => {
+  const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '--runtime', '.', '--plugin='], { encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Use --runtime/)
+  assert.equal(declaresDshRequirement({ peerDependencies: { react: '^19' } }), false)
+  assert.ok(declaresDshRequirement({ peerDependencies: { '@deepseek-ai/dsh-session': '0.3.0-rc.1' } }))
+  assert.ok(declaresDshRequirement({ engines: { dsh: '0.3.0-rc.1' } }))
+})
+
+test('candidate is a pinned development Runtime, independent of the desktop', async () => {
+  const lock = await read(join(candidate, 'LOCK.json'))
+  assert.equal(lock.qualification.desktop, false)
+  assert.equal(lock.packageVersion, '0.3.0-rc.1')
+  assert.equal(lock.sourceCheckout.tag, 'dsh-v' + lock.packageVersion)
+  const manifest = await read(join(candidate, lock.runtime.npm.manifest))
+  const packageLockBytes = await readFile(join(candidate, lock.runtime.npm.packageLock))
+  const packageLock = JSON.parse(packageLockBytes)
+  const input = { manifest, packageLock, packageLockBytes, lock }
+  validateNpmRuntimeLock(input)
+  assert.equal(packageLock.packages['node_modules/@deepseek-ai/dsh'].integrity, lock.runtime.npm.dshIntegrity)
+  assert.throws(() => validateNpmRuntimeLock({ ...input, packageLockBytes: Buffer.from('changed') }), /hash mismatch/)
+})
+
+test('isolated profile rejects an unrelated receipt before loading any plugin', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'eduwork-030-invalid-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await writeFile(join(dir, '.chatecnu-dsh-runtime.json'), JSON.stringify({ source: 'npm-lock', dshCommit: 'other' }))
+  await assert.rejects(verifyRuntime(dir), /Unexpected Runtime source revision/)
+})
+
+test('real app-boot rejects old declarations and accepts the target, without loading plugin code',
+  { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'eduwork-030-plugin-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const check = async fields => {
+      await writeFile(join(dir, 'package.json'), JSON.stringify({
+        name: 'eduwork-compat-example', version: '1.0.0', main: 'does-not-exist.js', ...fields,
+      }))
+      return checkPlugin(resolve(runtime), dir)
+    }
+    const peerDependencies = { '@deepseek-ai/dsh-session': '>=0.2.2-rc.1 <0.3.0-0' }
+    await assert.rejects(check({ peerDependencies }), /incompatible.*dsh-session/)
+    await assert.rejects(check({ engines: { dsh: '0.2.2-rc.3' } }), /incompatible.*engines.dsh/)
+    const result = await check({ engines: { dsh: '0.3.0-rc.1' } })
+    assert.equal(result.name, 'eduwork-compat-example')
+  })
+
+test('Web loads a local bundle even when the parent has an identically named global package',
+  { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'eduwork local bundle-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const name = 'eduwork-local-example'
+    await writeFile(join(dir, 'package.json'), JSON.stringify({
+      name, version: '1.0.0', type: 'module', main: './index.js',
+      engines: { dsh: '0.3.0-rc.1' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
+    }))
+    await writeFile(join(dir, 'index.js'), 'export function apply() {}')
+    await writeFile(join(dir, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: name, name }] }]))
+    const shadow = await mkdtemp(join(tmpdir(), 'eduwork-shadow-'))
+    t.after(() => rm(shadow, { recursive: true, force: true }))
+    await mkdir(join(shadow, name))
+    await writeFile(join(shadow, name, 'package.json'), JSON.stringify({ name, version: '0.0.1' }))
+    const cli = fileURLToPath(new URL('./web-smoke.mjs', import.meta.url))
+    const result = spawnSync(process.execPath, [cli, '--runtime', runtime, '--plugin', dir], {
+      encoding: 'utf8', env: { ...process.env, NODE_PATH: shadow },
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const row = JSON.parse(result.stdout).entries.find(entry => entry.name === name)
+    assert.equal(row?.local, true)
+    assert.equal(row.state, 2)
+  })
