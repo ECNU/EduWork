@@ -19,7 +19,7 @@ const output = {
 }
 // The canvas saves what the user changes there, and a model that finds a diagram unlike what it wrote took it for its
 // own mistake and put it back.
-const USER_EDITS = '用户可能在画板里改过这张图：和你写入的不一样的位置、大小、折点和样式，都当作用户改的，用户没要求就不要改回去。'
+const USER_EDITS = '这张图在本次对话上次读写之后被改过，多半是用户在画板里改的：和你上次读到或写入的不一样的位置、大小、折点和样式，都当作用户改的，用户没要求就不要改回去。'
 const pathParameter = { type: 'string', required: true, description: 'Path to a .drawio file, relative to the current DSH workspace or absolute within the allowed workspace.' }
 
 export async function apply(ctx) {
@@ -40,13 +40,20 @@ export async function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-diagram/api', handler: (req, res) => serveCanvasApi(ctx, req, res) }))
   const figure = applyFigure(ctx, readDiagram)
   // Each conversation's diagrams at the version its inspect, edit or write last returned: edit and write change only that
-  // version, so the model reads what the user saved from the canvas since before it changes anything.
-  const seen = new WeakMap()
+  // version, so the model reads what the user saved from the canvas since before it changes anything. Kept by session
+  // id, so a conversation restored while the app runs keeps them.
+  const seen = new Map()
   const versions = exec => {
-    const session = exec.agent?.session
-    if (!session) return new Map()
-    if (!seen.has(session)) seen.set(session, new Map())
-    return seen.get(session)
+    const id = exec.agent?.session.id
+    if (!id) return new Map()
+    if (!seen.has(id)) seen.set(id, new Map())
+    return seen.get(id)
+  }
+  // The version edit and write may change. One an inspect found in this same model step does not count: a step's calls,
+  // and the calls a step's scripts (PTC) make together, are written before the model sees what the inspect found.
+  const known = (exec, key) => {
+    const entry = versions(exec).get(key)
+    return entry && !(exec.toolSet && entry.step?.deref() === exec.toolSet) ? entry.version : undefined
   }
   register(ctx, defineTool({
     name: 'diagram_inspect',
@@ -57,8 +64,12 @@ export async function apply(ctx) {
     async execute(args, exec) {
       const { text, target, version } = await readDiagram(ctx, args.path, exec)
       const pages = inspectDrawio(text, args.include_xml === true)
-      versions(exec).set(target.targetKey, version)
-      return { path: target.displayPath, note: USER_EDITS, ...pages }
+      // Told only when the file changed since this conversation last read or wrote it: an edit or write is made
+      // only at that version, so what it returns has nothing new of the user's.
+      const before = versions(exec).get(target.targetKey)?.version
+      // The step is held weakly: a conversation's record outlives its steps and must not keep them.
+      if (before !== version) versions(exec).set(target.targetKey, { version, step: exec.toolSet && new WeakRef(exec.toolSet) })
+      return { path: target.displayPath, ...before !== undefined && before !== version && { note: USER_EDITS }, ...pages }
     },
   }))
   register(ctx, defineTool({
@@ -86,12 +97,12 @@ export async function apply(ctx) {
     output,
     async execute(args, exec) {
       const { text, target, version } = await readDiagram(ctx, args.path, exec)
-      if (versions(exec).get(target.targetKey) !== version) throw unseen(target)
+      if (known(exec, target.targetKey) !== version) throw unseen(target)
       const xml = await figure.route(editDrawio(text, args.operations, args.page), exec.signal)
       const policy = await resolvePolicy(ctx, 'diagram_edit', args, exec)
       const outcome = await writeDiagram(ctx, target, xml, args, exec, policy, { kind: 'replaceIfVersion', version })
-      versions(exec).set(target.targetKey, outcome.version)
-      return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, note: USER_EDITS, ...inspectDrawio(xml, false) }
+      versions(exec).set(target.targetKey, { version: outcome.version })
+      return { path: target.displayPath, operation: outcome.operation, operationsApplied: args.operations.length, ...inspectDrawio(xml, false) }
     },
   }))
   register(ctx, defineTool({
@@ -104,9 +115,10 @@ export async function apply(ctx) {
       const policy = await resolvePolicy(ctx, 'diagram_write', args, exec)
       const target = await ctx.fs.resolve(args.path, resolveOptions(exec, args.path, policy?.workspaceRoot))
       const xml = await figure.route(normalizeDrawio(args.xml), exec.signal)
-      const known = versions(exec).get(target.targetKey)
-      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy, known ? { kind: 'replaceIfVersion', version: known } : { kind: 'createIfAbsent' })
-      versions(exec).set(target.targetKey, outcome.version)
+      // A file gone since, moved away or deleted, is written anew.
+      const version = await ctx.fs.stat(target, exec.signal) && known(exec, target.targetKey)
+      const outcome = await writeDiagram(ctx, target, xml, args, exec, policy, version ? { kind: 'replaceIfVersion', version } : { kind: 'createIfAbsent' })
+      versions(exec).set(target.targetKey, { version: outcome.version })
       return { path: target.displayPath, operation: outcome.operation, ...inspectDrawio(xml, false) }
     },
   }))
@@ -209,12 +221,18 @@ function register(ctx, tool) {
 async function readDiagram(ctx, requestedPath, exec) {
   assertDrawioPath(requestedPath)
   const target = await ctx.fs.resolve(requestedPath, resolveOptions(exec, requestedPath))
-  const info = await ctx.fs.stat(target, exec.signal)
-  if (!info) throw new Error(`Draw.io file not found: ${target.displayPath}`)
-  if (info.type !== 'file') throw new Error(`Not a regular file: ${target.displayPath}`)
-  const text = await ctx.fs.readText(target, exec.signal)
-  ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)
-  return { target, text, version: info.version }
+  // The canvas may save while the file is read: the text goes with its version only when that is the same after.
+  for (let tries = 1; ; tries++) {
+    const info = await ctx.fs.stat(target, exec.signal)
+    if (!info) throw new Error(`Draw.io file not found: ${target.displayPath}`)
+    if (info.type !== 'file') throw new Error(`Not a regular file: ${target.displayPath}`)
+    const text = await ctx.fs.readText(target, exec.signal)
+    if ((await ctx.fs.stat(target, exec.signal))?.version === info.version) {
+      ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)
+      return { target, text, version: info.version }
+    }
+    if (tries === 3) throw new Error(`${target.displayPath} kept changing while it was read; read it again.`)
+  }
 }
 
 async function resolvePolicy(ctx, toolName, args, exec) {

@@ -1,7 +1,7 @@
 // The check and export tools as DSH mounts the plugin, with the real renderer (check.test.js covers the browser).
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
@@ -37,7 +37,7 @@ const resolveTarget = async (path, { cwd }) => {
 }
 const study = join(workspace, 'figures', 'study.drawio')
 
-async function mount({ imageModel = false, services = {}, resolved = () => {}, writing = () => {} } = {}) {
+async function mount({ imageModel = false, services = {}, resolved = () => {}, writing = () => {}, reading = () => {} } = {}) {
   const tools = new Map(), hooks = new Map(), disposers = [], saved = []
   const all = {
     llm: { resolveModelInfo: async () => ({ inputModalities: imageModel ? ['text', 'image'] : ['text'] }) },
@@ -56,7 +56,7 @@ async function mount({ imageModel = false, services = {}, resolved = () => {}, w
       contains: (parent, child) => { const inside = relative(parent.path, child.path); return !inside.startsWith('..') && !isAbsolute(inside) },
       processPath: target => target.path,
       stat: async target => { const info = await stat(target.path).catch(() => undefined); return info && { type: info.isFile() ? 'file' : 'directory', version: String(info.mtimeMs) } },
-      readText: target => readFile(target.path, 'utf8'),
+      readText: async target => { await reading(target); return readFile(target.path, 'utf8') },
       // The guards of DSH's local file system: a version to replace, or nothing there to create over.
       writeText: async (target, text, intent) => {
         await writing(target)
@@ -75,11 +75,12 @@ async function mount({ imageModel = false, services = {}, resolved = () => {}, w
     effect: body => disposers.push(body()),
   }
   await apply(ctx)
-  const session = { header: { cwd: workspace }, requestHeader: () => ({ config: { provider: 'synthetic', model: 'diagram-test' } }) }
-  const exec = name => ({ name, signal: AbortSignal.timeout(60_000), agent: { session, options: {} } })
-  const call = async (name, args) => {
+  const session = { id: `session-${mounts.length}`, header: { cwd: workspace }, requestHeader: () => ({ config: { provider: 'synthetic', model: 'diagram-test' } }) }
+  // Each call is a model step of its own unless the test gives one.
+  const exec = name => ({ name, signal: AbortSignal.timeout(60_000), agent: { session, options: {} }, toolSet: {} })
+  const call = async (name, args, overrides = {}) => {
     const tool = tools.get(name)
-    const value = await tool.execute(args, exec(name))
+    const value = await tool.execute(args, { ...exec(name), ...overrides })
     assert.deepEqual(validateJsonSchemaValue(tool.output.schema, value, 'value'), [], 'the value matches the declared output')
     return { value, content: tool.output.render(args, value) }
   }
@@ -146,8 +147,13 @@ test('routing keeps a label where it was moved, and bends set by hand', async ()
   const bends = [{ x: 150, y: 20 }, { x: 150, y: 220 }]
   const edited = await plain.call('diagram_edit', { path: 'moved.drawio', operations: [{ type: 'update', id: 'e', points: bends }] })
   assert.deepEqual((await inspected()).points, bends)
-  // Reading or changing a diagram, the model is told the user may have changed it.
-  for (const { value } of [edited, await plain.call('diagram_inspect', { path: 'moved.drawio' })]) assert.match(value.note, /^用户可能在画板里改过这张图/)
+  // The model is told the diagram was changed only when it was, since this conversation last read or wrote it.
+  assert.equal(edited.value.note, undefined)
+  assert.equal((await plain.call('diagram_inspect', { path: 'moved.drawio' })).value.note, undefined)
+  await appendFile(join(workspace, 'moved.drawio'), '\n')
+  assert.match((await plain.call('diagram_inspect', { path: 'moved.drawio' })).value.note, /^这张图在本次对话上次读写之后被改过/)
+  const other = await mount()
+  assert.equal((await other.call('diagram_inspect', { path: 'moved.drawio' })).value.note, undefined, 'a conversation that has not read it has nothing to compare')
 })
 
 test('a diagram is changed only at the version the conversation last saw', async () => {
@@ -178,6 +184,40 @@ test('a diagram is changed only at the version the conversation last saw', async
   await racing.call('diagram_inspect', { path: 'kept.drawio' })
   await assert.rejects(racing.call('diagram_edit', relabel), unseen)
   assert.equal(await readFile(path, 'utf8'), users)
+})
+
+test('an inspect in the same model step does not let that step write, and other reads stay true', async () => {
+  const path = join(workspace, 'step.drawio'), mine = model(box('a', 'A', 0, 0)), users = model(box('a', 'A', 80, 0))
+  const unseen = /step\.drawio has changed since this conversation last inspected/
+  const relabel = { path: 'step.drawio', operations: [{ type: 'update', id: 'a', label: 'B' }] }
+  await plain.call('diagram_write', { path: 'step.drawio', xml: mine })
+  // Unchanged, inspecting and editing in one step goes through.
+  const quiet = { toolSet: {} }
+  await plain.call('diagram_inspect', { path: 'step.drawio' }, quiet)
+  await plain.call('diagram_edit', relabel, quiet)
+  // Changed on the canvas: the edit of the step that found it was written before the model saw it.
+  await writeFile(path, users)
+  const step = { toolSet: {} }
+  assert.match((await plain.call('diagram_inspect', { path: 'step.drawio' }, step)).value.note, /^这张图在本次对话上次读写之后被改过/)
+  await assert.rejects(plain.call('diagram_edit', relabel, step), unseen)
+  await assert.rejects(plain.call('diagram_write', { path: 'step.drawio', xml: mine }, step), unseen)
+  await assert.rejects(plain.call('diagram_edit', relabel, { ...step, parent: {} }), unseen, 'nor may a script of that step')
+  assert.equal(await readFile(path, 'utf8'), users)
+  await plain.call('diagram_edit', relabel)
+  // The same conversation restored as a new session object keeps what it saw.
+  await writeFile(path, users)
+  const restored = { agent: { session: { id: 'session-0', header: { cwd: workspace } }, options: {} } }
+  assert.match((await plain.call('diagram_inspect', { path: 'step.drawio' }, restored)).value.note, /^这张图在本次对话上次读写之后被改过/)
+  // Moved away, the file is written anew at its path.
+  await rm(path)
+  await plain.call('diagram_write', { path: 'step.drawio', xml: mine })
+  assert.match(await readFile(path, 'utf8'), /<mxCell id="a"/)
+  // Saved from the canvas while an inspect reads: it reads again and returns the version it read.
+  let saving = true
+  const racing = await mount({ reading: async target => { if (target.path.endsWith('step.drawio') && saving) { saving = false; await writeFile(path, users) } } })
+  await racing.call('diagram_inspect', { path: 'step.drawio' })
+  await racing.call('diagram_edit', relabel)
+  assert.match(await readFile(path, 'utf8'), /x="80"/, 'the user\'s move is kept')
 })
 
 test('a model that sees images also gets a preview of the page; others only the text', async () => {
