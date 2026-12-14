@@ -145,6 +145,39 @@ test('lines the router lays along each other where one enters a shape and the ot
   assert.doesNotMatch(xml, /PortConstraint/, 'the file keeps only the routes')
 })
 
+test('a line to a shape straight across leaves by the facing side, and a straight line stays straight', async () => {
+  // From a research route laid out for a document: routed once, 访谈资料编码→综合 left 访谈资料编码 by its left side and
+  // turned down, while 问卷分析→综合 beside it left by the bottom. Held to a side, the line from 预调研 to the rhombus would
+  // get a step: draw.io puts no pin in the middle of a side 160 px wide.
+  const card = (id, label, x, y, w, h) => shape(id, label, x, y, 'rounded=1;whiteSpace=wrap;html=1;', w, h)
+  const cells = [card('survey', '问卷分析', 120, 628, 200, 48), card('coding', '访谈资料编码', 440, 628, 200, 48), card('merge', '综合', 230, 728, 220, 48),
+    edge('left', 'survey', 'merge', { style: 'entryX=0.25;entryY=0;entryDx=0;entryDy=0;' }), edge('right', 'coding', 'merge', { style: 'entryX=0.75;entryY=0;entryDx=0;entryDy=0;' }),
+    card('pilot', '预调研', 845, 290, 190, 50), shape('check', '检验', 860, 370, 160, 100, 'rhombus;whiteSpace=wrap;html=1;'), edge('down', 'pilot', 'check')]
+  const { xml, check: { issues } } = await renderer.render({ xml: page(cells), route: true, check: { target: null } })
+  assert.deepEqual(issues, [])
+  const bends = id => [...xml.match(new RegExp(`<mxCell id="${id}"[^>]*>[\\s\\S]*?</mxCell>`))[0].matchAll(/<mxPoint x="([-\d.]+)" y="([-\d.]+)"/g)].map(m => [+m[1], +m[2]])
+  assert.ok(bends('right')[0][1] > 676, `out of the bottom of 访谈资料编码: ${JSON.stringify(bends('right'))}`)
+  assert.ok(bends('left')[0][1] > 676)
+  assert.deepEqual(bends('down'), [])
+  assert.doesNotMatch(xml, /PortConstraint/, 'the file keeps only the routes')
+})
+
+test('a line keeps its way round when facing the other shape would make it worse', async () => {
+  const routed = async cells => (await renderer.render({ xml: page(cells), route: true, check: { target: null } }))
+  const bends = (xml, id) => [...xml.match(new RegExp(`<mxCell id="${id}"[^>]*>[\\s\\S]*?</mxCell>`))[0].matchAll(/<mxPoint /g)].length
+  // A shape between the two: going straight would cross it.
+  assert.deepEqual((await routed([box('a', 'A', 0, 0), box('b', 'B', 0, 64), box('c', 'C', 0, 128), edge('ca', 'c', 'a')])).check.issues, [])
+  // Beside the span the two share, but under most of A's bottom.
+  assert.deepEqual((await routed([box('a', 'A', 20, 0), box('b', 'B', 0, 64), box('c', 'C', 110, 128), edge('ca', 'c', 'a')])).check.issues, [])
+  // Kept off the bottom of A by the line coming in, the line out of A goes from another side.
+  assert.deepEqual((await routed([box('a', 'A', 0, 0), box('b', 'B', 60, 150), box('c', 'C', -70, 150), edge('ba', 'b', 'a'), edge('ac', 'a', 'c')])).check.issues, [])
+  // A lane sized by its children is drawn where they are, not where its geometry says: off to a corner of A.
+  const lane = [box('a', 'A', 100, 50), shape('g', 'G', 100, 250, 'swimlane;transparentBounds=1;html=1;', 400, 200), shape('k', 'K', 260, 50, 'rounded=1;html=1;', 100, 50, 'g'), edge('ag', 'a', 'g')]
+  const { xml, check } = await routed(lane)
+  assert.deepEqual(check.issues, [])
+  assert.equal(bends(xml, 'ag'), 1)
+})
+
 test('lines along each other at a shape they share name the change that takes one of them to another side', async () => {
   // Bends of their own, so not routed: A→S enters S from the right, S→B leaves it there too.
   const cells = [box('a', 'A', 300, 0), box('s', 'S', 0, 100), box('b', 'B', 300, 200),

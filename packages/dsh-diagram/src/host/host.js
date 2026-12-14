@@ -83,9 +83,10 @@ async function render({ xml, route = false, check, exports = [] }) {
   const errors = validate(file)
   if (errors.length) throw new Error(`图有 ${errors.length} 处问题：\n- ${errors.slice(0, 20).join('\n- ')}`)
   if (route) {
-    // Lines laid along each other where one enters a shape and the other leaves it are routed again apart, three
-    // times at most (route.js separate).
-    const avoid = new Map(), apart = async () => { await load(file); return drawn(svg => separate(file, svg, avoid)) }
+    // Lines laid along each other where one enters a shape and the other leaves it are routed again apart, and
+    // lines that turned out of the side of a shape to reach one straight across go out of the facing side, three
+    // times at most (route.js separate, faceAcross).
+    const avoid = new Map(), apart = async () => { const turned = faceAcross(file, avoid); await load(file); return await drawn(svg => separate(file, svg, avoid)) || turned }
     if (await routeEdges(file, layout, avoid)) for (let again = 0; again < 3 && await apart(); again++) await routeEdges(file, layout, avoid)
   }
   await load(file)
