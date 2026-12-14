@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T13:52:48.113Z",
-  "fileSetSHA256": "f80545cd9bb0708ee8142df7338819476f5c4a914024765039ec86376499e3e9",
+  "createdAt": "2026-12-14T14:19:16.040Z",
+  "fileSetSHA256": "fde056fd34264869d398b71834ab88b27f90872b9781d0fdcc5d526bc49b2d07",
   "files": [
     {
       "path": ".gitattributes",
@@ -2157,11 +2157,11 @@
     },
     {
       "path": "dsh-plugins/artifact-preview-native/lib/core.js",
-      "sha256": "5c13e72d118433b0361f725521f7cd4109da6cc5266b159a76ab60fef382a5c9"
+      "sha256": "a530cf87950ca6798b843c4150b251050eb1e104c95b39cc93b0126253af4a2a"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/lib/index.js",
-      "sha256": "56a50b53e3a81df2ab571de72d06584fa64ec2d710579b015174584bfc23a332"
+      "sha256": "75ccdb8e48141c9b0532b8e05fb92bbc89f24e91a54e6602d83e61672218c10b"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/lib/office.js",
@@ -2217,11 +2217,15 @@
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/core.test.js",
-      "sha256": "6cea081b69d73c1b48f2e661cff28151f1053640c59259fe70934a2ef2f5ecc5"
+      "sha256": "0338326f7633eee7f0aafcb6c4eae80abfb34edbeca16e81c4d373061f8d1e3f"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/office.test.mjs",
       "sha256": "24b83eab35565d4f1e1b0948d98562d100537238fd45ec548fc66b37a969143b"
+    },
+    {
+      "path": "dsh-plugins/artifact-preview-native/test/read-policy.test.mjs",
+      "sha256": "be50dc8a75486d9150831487e39504a6f193945692184cf1bbbbc6de5663b573"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/remote-contract.test.mjs",
@@ -2977,7 +2981,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/deliverable-utils.js",
-      "sha256": "de79f5141602eef6ed9a571cad6c56d0bd07308f589fea89485c85a5a0a8ebb5"
+      "sha256": "99fb59cfcb7b64442a22b49124795fed64c9709e38c1c0f4f616425461d4aa93"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/deliverables.js",
@@ -2989,7 +2993,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/index.js",
-      "sha256": "7b85ecc8eaa1e44c4daabb778e696ad95c99b5a0a011f74a9135d297bc4bb79e"
+      "sha256": "132502226ba8e60297dcc72f75b7e02e916ebeb2984613639ca23194f8ee98d2"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/input-files.js",
@@ -2997,7 +3001,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/native.js",
-      "sha256": "26cb4bf9d7e02993a47d55340b94ee6f1533fa2017041d77ffbf475f93ca674b"
+      "sha256": "fd7367d36f75a680d5405e6abe5c1dc248ec7a06f91d239dfabe24e83fcb9879"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/paste-target.js",
@@ -3009,7 +3013,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/sidebar-preview.js",
-      "sha256": "3034555c4c0664a0283296dcb49e7e97e9ea5f26bf6d22b21c43825e79c9def4"
+      "sha256": "260bcd116cc2d21aa8de5658c39cbdbdb459d91453d5afeed98c95a136ec22a7"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/index.js",
@@ -3021,7 +3025,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/test/deliverable-utils.test.js",
-      "sha256": "613087a3f56b582a440798399c7508c16131d6fe37b9e9f0b68c54d08dda7c31"
+      "sha256": "8912cb24cb7470172222c34046031e3c93ea14abdae8bca39a8bc4acac4e0b0f"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/test/deliverable-utils.test.mjs",
@@ -3034,6 +3038,10 @@
     {
       "path": "dsh-plugins/client-ui-media-artifacts/test/produced-file-tracker.test.js",
       "sha256": "2a3a62a2070e9be9df75564ff123ba06d5460568abdcb2e14582455fbf9433e1"
+    },
+    {
+      "path": "dsh-plugins/client-ui-media-artifacts/test/sidebar-preview.test.mjs",
+      "sha256": "2398cfdb022bf47764d4b51e1976427cce9a39567d9cc3900a4b0ada5283a300"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/tsdown.config.ts",
@@ -5825,11 +5833,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/file-preview.ts",
-      "sha256": "170285269f0fb1b72e9a936823c5b825eb2c3deb20fed99180233ba8a592b669"
+      "sha256": "d2ae18bd47322533961c17d54af04668acad747844eb28d851c699a9ce3152b1"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/index.tsx",
-      "sha256": "dd2bdf45b5f3a33b7e85d04c6d0645d77c8dd00dbabba485f9169ed8497c2771"
+      "sha256": "9c8f8070d6204b902edeb884d514a0a0680178a15f2177e7b6cf3642dd10eba2"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/KnowledgeMarkdown.tsx",
@@ -5841,7 +5849,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/locale.ts",
-      "sha256": "6449cd8a931f22e6d40e945700a3d2e129057a25aa113f19acef1abd5a596590"
+      "sha256": "bb2bbca58e300dadeb58c5806c7ecd3b241e60ede78f4b5563d4ca0d1675dd3b"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/mindmap-export.ts",
@@ -5873,7 +5881,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/StudioArtifact.tsx",
-      "sha256": "cdd853e839507f3a3528f1beaedf9bd18cb47ff018ce8778bf54dc0613e75f8c"
+      "sha256": "b1d793a2eaf0699f942b60fc2ad9aba036f3ce086d5ae273107ded18c3b26555"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/StudioEntry.tsx",
@@ -5930,6 +5938,10 @@
     {
       "path": "packages/dsh-knowledge-studio/test/evidence-labels.test.mjs",
       "sha256": "a01dfeaa3ebf1c5641b313f2ad24c68533924bb0573651b61011a25a12e4cd65"
+    },
+    {
+      "path": "packages/dsh-knowledge-studio/test/file-preview.test.mjs",
+      "sha256": "8430bbfdece767c1dbecf1a2beb5100842feb556a472d7a990cdd33802d944e9"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/fixtures/artifact-evidence.tsx",
@@ -25657,7 +25669,7 @@
     },
     {
       "path": "tests/official-preview-routing.mjs",
-      "sha256": "a2655e85e4289e58efbc5c34ddd126aa8062348084e344f0442df9c8fd06e9fe"
+      "sha256": "8a61b1d7175cc26f9e2f638176c53485f4ed149b0199040f1bac6921c6e007ec"
     },
     {
       "path": "tests/package-maintenance.test.mjs",
