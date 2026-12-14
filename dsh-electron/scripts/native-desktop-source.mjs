@@ -73,6 +73,14 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
     replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel === 'nightly'")
   }
   if (file === 'apps/desktop/src/update-coordinator.ts') {
+    // DSH 0.3's feed extension only accepts generic servers and adds device
+    // headers. Keep its HTTP executor, but let electron-updater read app-update.yml.
+    if (source.includes('installDesktopUpdateProvider')) {
+      replace("import { installDesktopUpdateProvider } from './updates/electron-updater/provider.ts'\n", '')
+      const registration = source.match(/^      installDesktopUpdateProvider\(updater, \(\) => \{\n(?: {8}.*\n)+      \}\)\n/m)
+      if (!registration) throw new Error('Native desktop update provider registration changed')
+      replace(registration[0], '')
+    }
     replace('this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent })', 'this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent, downloadedBytes: progress.transferred, totalBytes: progress.total })')
     replace('    this.disposed = true\n    this.updater.off(\'download-progress\', this.onProgress)', '    this.disposed = true\n    this.cancellation?.cancel()\n    this.updater.off(\'download-progress\', this.onProgress)')
     // Non-silent mode keeps NSIS installation progress visible.

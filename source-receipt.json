@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T14:31:16.127Z",
-  "fileSetSHA256": "47bfab19aa76f33d044411a87b4557b8f3f67b5fee83515f9ec731c8e2f3eec1",
+  "createdAt": "2026-12-14T16:21:11.274Z",
+  "fileSetSHA256": "7e70fb03e1259d7290481f4c57e1549d1aa48d6e0eeb7c203a977210d771a435",
   "files": [
     {
       "path": ".gitattributes",
@@ -325,7 +325,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "e15d1f628ef78967711601dc2d974c74c86a7f36c11463a71f8a1b5bb8a0118b"
+      "sha256": "04df72c19939206a3ebf8d25354c48b762a8420e01267255fa3dd65a4efea3d1"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1097,7 +1097,7 @@
     },
     {
       "path": "dsh-electron/scripts/native-desktop-source.mjs",
-      "sha256": "818b0f4ec37905bbba0658e7a0b0db7fafd669e4d64dbaacdd8b7892fcf05ce1"
+      "sha256": "8f741b8b1fa83b1a20b20a2069ca275f7a6b2e5bb40ad64c8c1ccd2dc48cdf0f"
     },
     {
       "path": "dsh-electron/scripts/pack-migration-release.ps1",
@@ -24870,6 +24870,14 @@
     {
       "path": "scripts/dsh030/web-smoke.mjs",
       "sha256": "71ddcd1022c53ca8e3e80336d8fde93f6897e13083c7766fb1811aca2c847b89"
+    },
+    {
+      "path": "scripts/dsh030/windows-updates.electron.mjs",
+      "sha256": "eedf5462aeeddc9ff2dbeb223c7d4369f2998b489c8e829b60d6484f547d7d9c"
+    },
+    {
+      "path": "scripts/dsh030/windows-updates.mjs",
+      "sha256": "83668ada3d28e5f5638aa2989c8f24007aa9207680bd9c187cfea66d29e9aa12"
     },
     {
       "path": "scripts/electron-builder/package-lock.json",
