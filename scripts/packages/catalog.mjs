@@ -63,13 +63,26 @@ const productRoots = /^(?:assets|config|dsh-desktop|dsh-electron|dsh-host|dsh-pl
 const productWorkflowFiles = new Set([
   '.github/workflows/validate-local-web.yml',
   '.github/workflows/validate-pinned-dsh-source.yml',
+  '.github/actions/desktop-cache-restore/action.yml',
+  '.github/actions/desktop-cache-save/action.yml',
 ])
+const nonProductWorkflowFiles = new Set([
+  '.github/workflows/website.yml',
+  '.github/workflows/packages-release.yml',
+])
+const macosDmgPackagingPath = /^(?:scripts\/macos-dmg\/|scripts\/prepare-macos-dmg\.mjs$)/
 
 export function selectProductChecks(files, { receiptOnly = false, full = false, reason = '' } = {}) {
   const buildInputs = [], integrationInputs = [], unknown = []
   for (const file of files) {
     if (sourceDocumentation.test(file) || /^(?:docs|website|updates)\//.test(file)) continue
+    if (nonProductWorkflowFiles.has(file)) continue
     if (file === 'source-receipt.json' && receiptOnly) continue
+    if (macosDmgPackagingPath.test(file)) {
+      // DMG packaging is verified by validate-desktop-publisher/macos-updates and desktop builds, not DSH integration.
+      buildInputs.push(file)
+      continue
+    }
     if (packages.some(entry => file.startsWith(`${entry.directory}/`))) {
       // The desktop configuration host consumes this model directly; both desktop
       // checks also exercise the calendar plugin sources in an assembled Runtime.
