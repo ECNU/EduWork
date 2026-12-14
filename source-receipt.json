@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T09:26:30.085Z",
-  "fileSetSHA256": "497d8a97e66112ce64295e1222dce06b57469bc6ca0ae9948d36093dcfe5156c",
+  "createdAt": "2026-12-14T09:31:47.476Z",
+  "fileSetSHA256": "c8480c94e6996f62793fcd5501167e8482a6437a6ee82a3f5740243de83b4cd2",
   "files": [
     {
       "path": ".gitattributes",
@@ -25653,7 +25653,7 @@
     },
     {
       "path": "tests/node-runtime-contract.test.mjs",
-      "sha256": "9fbf493d45e24eb16e04955e8a4f38e164faed469f2fe1c33be614c9f90a8f86"
+      "sha256": "d239f50f160ad117c23d820f7b5d2b2821e766deafc0e11dfbd7558d006cbdf2"
     },
     {
       "path": "tests/official-preview-resize.mjs",

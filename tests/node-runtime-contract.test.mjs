@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const manifestPath = 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'
 const json = async path => JSON.parse(await readFile(join(root, path), 'utf8'))
 
-test('active downloads, source contract and CI use the same Node security release', async () => {
+test('product CI matches the shipped Node and the isolated Web probe matches its candidate', async () => {
   const manifest = await json(manifestPath)
   assert.equal(manifest.nodeVersion, '24.22.1')
   assert.equal(manifest.runtimeId, `node-${manifest.nodeVersion}`)
@@ -33,15 +33,24 @@ test('active downloads, source contract and CI use the same Node security releas
     assert.ok(url.pathname.split('/').at(-1).startsWith(asset.archiveRoot))
     assert.match(asset.sha256, /^[a-f0-9]{64}$/)
   }
-  let jobs = 0
+  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.1/LOCK.json'
+  const candidate = await json(candidatePath)
+  assert.notEqual(recipe.sourceLock, candidatePath)
+  assert.equal(candidate.qualification.desktop, false)
+  assert.equal(candidate.node.version, '24.22.3')
+  let jobs = 0, probes = 0
   for (const path of await readdir(join(root, '.github/workflows'))) {
     const text = await readFile(join(root, '.github/workflows', path), 'utf8')
+    const probe = path === 'validate-dsh030.yml'
+    if (probe) assert.ok(text.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
     for (const match of text.matchAll(/node-version:\s*['"]([^'"]+)['"]/g)) {
-      jobs++
-      assert.equal(match[1], manifest.nodeVersion, `${path} uses a different build Node`)
+      if (probe) probes++
+      else jobs++
+      assert.equal(match[1], probe ? candidate.node.version : manifest.nodeVersion, `${path} uses a different build Node`)
     }
   }
   assert.ok(jobs > 0)
+  assert.equal(probes, 1)
 })
 
 test('matching old receipts cannot authorize a vulnerable packaged Node', () => {
