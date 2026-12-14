@@ -128,8 +128,9 @@ export function applyFigure(ctx, readDiagram) {
       scale: { type: 'number', description: 'PNG 的放大倍数，0.5 到 4，默认 2' },
     },
     output: {
-      schema: { type: 'object', additionalProperties: false, properties: { path: { type: 'string', required: true }, bytes: { type: 'integer', required: true } } },
-      render: (_, value) => [{ type: 'text', text: `已导出 ${value.path}（${value.bytes} 字节）` }],
+      schema: { type: 'object', additionalProperties: false, properties: { path: { type: 'string', required: true }, bytes: { type: 'integer', required: true }, width: { type: 'integer' }, height: { type: 'integer' } } },
+      // The size in pixels too: without it the model opens the picture to learn it.
+      render: (_, value) => [{ type: 'text', text: `已导出 ${value.path}（${value.width === undefined ? '' : `${value.width}×${value.height} 像素，`}${value.bytes} 字节）` }],
     },
     async execute(args, exec) {
       const scale = args.format === 'png' ? args.scale ?? 2 : 1
@@ -144,7 +145,10 @@ export function applyFigure(ctx, readDiagram) {
       // rendering cannot take the file outside the workspace.
       const output = await workspaceFile(ctx, exec, path, extension)
       await writeWhole(output, data, exec.signal)
-      return { path: output.relative, bytes: data.length }
+      // A PNG's size is in its header; an SVG's is what draw.io drew.
+      const size = args.format === 'png' ? { width: data.readUInt32BE(16), height: data.readUInt32BE(20) }
+        : args.format === 'svg' ? { width: Math.round(exported.width), height: Math.round(exported.height) } : {}
+      return { path: output.relative, bytes: data.length, ...size }
     },
     presentCall: present('导出图', 'edit'),
   })))
