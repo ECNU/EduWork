@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
-import { LlmError, assertUsableApiKey, resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
+import * as credentialsApi from '@deepseek-ai/dsh-credentials'
+import * as llmApi from '@deepseek-ai/dsh-llm'
+import { LlmError, resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import { Config as PiAiConfig, PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 // The package root re-exports TypeBox; keep the startup path on the models subpath.
 import { createProvider } from '@earendil-works/pi-ai/models'
@@ -47,6 +49,20 @@ function installEnterpriseSettings(ctx, rawConfig, hooks) {
       },
     )
   })
+}
+
+// A named organization route never falls back to pi-ai's ambient credentials.
+export function enterpriseApiKey(hit, provider, ref) {
+  if (typeof hit !== 'string' || hit.length === 0) {
+    throw new LlmError(`${name}: no credential for provider route "${provider}" (${ref})`, 'MISSING_CREDENTIAL')
+  }
+  // 0.3 moved the public normalizer to dsh-credentials. Use the 0.2
+  // validator on old hosts, without copying either host's key policy.
+  if (typeof credentialsApi.normalizeApiKey !== 'function') return llmApi.assertUsableApiKey(hit, name, ref)
+  const checked = credentialsApi.normalizeApiKey(hit)
+  if (checked.ok) return checked.value
+  const defect = checked.reason === 'empty' ? 'is blank' : 'contains invalid characters'
+  throw new LlmError(`${name}: the API key resolved from ${ref} ${defect}`, llmApi.INVALID_CREDENTIAL_CODE)
 }
 
 function apiKeyAuth(displayName) {
@@ -146,8 +162,7 @@ export function apply(ctx, rawConfig = {}) {
         : credentials === undefined
         ? launchEnvironmentOf(ctx).get(ref)?.value
         : (await credentials.resolve(ref))?.value
-      if (typeof hit === 'string' && hit.length > 0) return assertUsableApiKey(hit, name, ref)
-      throw new LlmError(`${name}: no credential for provider route "${provider}" (${ref})`, 'MISSING_CREDENTIAL')
+      return enterpriseApiKey(hit, provider, ref)
     },
     resolveAttachments: () => ctx.get('attachments'),
     resolveImageAccess: (attachments, ref) => resolveEnterpriseImageAccess(ctx, attachments, ref),
