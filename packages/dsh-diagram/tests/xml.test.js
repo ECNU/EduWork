@@ -81,6 +81,15 @@ test('manages multiple pages: add_page, rename_page, and delete_page', () => {
   assert.equal(view.pages[0].name, '应用架构')
   assert.equal(view.pages[1].name, '部署架构')
   assert.equal(view.pages[1].id, 'page-deploy')
+  // Pages added without an ID get one no other page has; an ID taken already is refused.
+  const added = inspectDrawio(editDrawio(docWithPages, [{ type: 'add_page' }, { type: 'add_page' }, { type: 'add_page' }])).pages.map(page => page.id)
+  assert.equal(new Set(added).size, 5)
+  assert.throws(() => editDrawio(docWithPages, [{ type: 'add_page', id: 'page-deploy' }]), /already exists/)
+  // Nor one another page is named, and a selector naming two pages is refused.
+  const named = editDrawio(EMPTY_DRAWIO, [{ type: 'rename_page', name: 'page-2' }, { type: 'add_page', name: 'B' }])
+  assert.deepEqual(inspectDrawio(named).pages.map(page => [page.id, page.name]).slice(1), [['page-3', 'B']])
+  const twice = editDrawio(EMPTY_DRAWIO, [{ type: 'add_page', id: 'x', name: 'A' }, { type: 'add_page', id: 'y', name: 'x' }])
+  assert.throws(() => editDrawio(twice, [{ type: 'delete_page', page: 'x' }]), /more than one page/)
 
   // 在新增的页面上添加节点
   const editedPage2 = editDrawio(docWithPages, [

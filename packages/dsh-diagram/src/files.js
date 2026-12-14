@@ -3,7 +3,7 @@
 // never sees half of one.
 import { randomUUID } from 'node:crypto'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, extname, relative } from 'node:path'
+import { dirname, extname, relative, sep } from 'node:path'
 
 /**
  * A workspace file of the calling session.
@@ -18,7 +18,7 @@ export async function workspaceFile(ctx, exec, path, extension) {
   const root = await ctx.fs.resolve('.', options), target = await ctx.fs.resolve(path, options)
   if (!ctx.fs.contains(root, target)) throw new Error(`${path} 不在工作区里`)
   const absolute = ctx.fs.processPath(target)
-  return { absolute, relative: relative(ctx.fs.processPath(root), absolute).split('\\').join('/') }
+  return { absolute, relative: relative(ctx.fs.processPath(root), absolute).split(sep).join('/') }
 }
 
 /** Write a file whole: next to it first, then in its place, unless the call was stopped meanwhile. */

@@ -5,7 +5,8 @@ import { parseDrawioAddress, relativeToWorkspace } from './address.js'
 
 export const inject = ['slots', 'sidebarRightTabs']
 const TAB_ID = '@eduwork/dsh-diagram'
-const TAB_KIND = 'drawio'
+// Not `drawio`: the community draw.io plugin registers that kind, and DSH refuses a second one.
+const TAB_KIND = 'eduwork-diagram'
 
 interface SessionScope { sessionId: string; cwd?: string }
 interface FileViewerProps { content?: string; version?: string; truncated?: boolean; path: string; scope: SessionScope }
@@ -16,6 +17,8 @@ export function apply(ctx: Context): void {
   ctx.effect(() => official.sidebarRightTabs.register({
     id: TAB_ID,
     kind: TAB_KIND,
+    // Switching to another tab keeps the canvas, with edits not yet written or a conflict still open.
+    keepMounted: true,
     // The whole-address glob is what actually wins this file: tab types are
     // ranked by priority band, then by the length of the matched pattern, so a
     // bare `*.drawio` (8 characters) loses the claim to any type declaring a
@@ -105,11 +108,17 @@ function OfficialDrawioTabBody({ sessionId, useSessions, useTabInfo }: any): JSX
 
 function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerProps): JSX.Element {
   const frame = useRef<HTMLIFrameElement>(null)
-  const latestFile = useRef(content ?? '')
+  // What the file holds as far as the canvas knows: null after a write found it changed, until the user chooses.
+  const latestFile = useRef<string | null>(content ?? '')
   const latestEditor = useRef(content ?? '')
   const latestVersion = useRef(version)
   const saveTimer = useRef<number | undefined>(undefined)
-  const saveGeneration = useRef(0)
+  const writing = useRef(false)
+  // While a conflict is open, through loading the new version too, edits wait for the user's choice. The file's
+  // version when the write found it changed: 保留我的修改 replaces that version only.
+  const held = useRef(false)
+  const conflictVersion = useRef<string | undefined>(undefined)
+  const pollError = useRef<string | null>(null)
   const [ready, setReady] = useState(false)
   const [saveState, setSaveState] = useState<'loading' | 'saved' | 'saving' | 'external' | 'conflict' | 'error'>('loading')
   const [error, setError] = useState<string | null>(truncated ? '文件过大，DSH 只返回了截断内容，无法安全打开。' : null)
@@ -123,6 +132,7 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
     frame.current?.contentWindow?.postMessage(JSON.stringify(message), window.location.origin)
   }, [])
 
+  // After a conflict: the file replaces the canvas, with any edit made meanwhile.
   const reloadFromDisk = useCallback(async () => {
     try {
       setSaveState('loading')
@@ -131,36 +141,58 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
       latestEditor.current = result.content
       latestVersion.current = result.version
       post({ action: 'load', xml: result.content, autosave: 1, title: fileName(path), dark, noExitBtn: 1, saveAndExit: 0 })
+      held.current = false
       setSaveState('saved')
       setError(null)
     } catch (reason) {
+      setSaveState('conflict')
       setError(messageOf(reason))
     }
   }, [scope, path, dark, post])
 
-  const persist = useCallback(async (xml: string) => {
-    const generation = ++saveGeneration.current
+  // Writes the canvas until the file holds its latest state, one write at a time: an edit made during a write
+  // is written after it, on the version it returned.
+  const persist = useCallback(async () => {
+    if (writing.current || held.current) return
+    writing.current = true
     setSaveState('saving')
     try {
-      const outcome = await fsWrite(scope, path, xml, latestVersion.current)
-      if (generation !== saveGeneration.current) return
-      latestFile.current = xml
-      latestEditor.current = xml
-      if (outcome?.version) latestVersion.current = outcome.version
+      while (latestEditor.current !== latestFile.current) {
+        const xml = latestEditor.current
+        const outcome = await fsWrite(scope, path, xml, latestVersion.current)
+        latestFile.current = xml
+        latestVersion.current = outcome.version
+      }
       setSaveState('saved')
       setError(null)
     } catch (reason) {
-      if (generation !== saveGeneration.current) return
-      const msg = messageOf(reason)
-      if (msg.includes('modified by an external process') || msg.includes('409')) {
+      if (reason instanceof FileConflict) {
+        held.current = true
+        latestFile.current = null
+        conflictVersion.current = reason.version
         setSaveState('conflict')
-        setError('文件已被外部或 AI 修改，当前存在并发冲突，点击可重新载入最新内容')
+        setError(null)
+      } else if (latestFile.current === null) {
+        // 保留我的修改 failed otherwise: the choice stays open.
+        held.current = true
+        setSaveState('conflict')
+        setError(messageOf(reason))
       } else {
         setSaveState('error')
-        setError(msg)
+        setError(messageOf(reason))
       }
+    } finally {
+      writing.current = false
     }
   }, [scope.sessionId, scope.cwd, path])
+
+  // After a conflict: write this canvas over the version the conflict found. If the file changed again since,
+  // the conflict stays.
+  const keepMine = useCallback(() => {
+    held.current = false
+    latestVersion.current = conflictVersion.current
+    void persist()
+  }, [persist])
 
   const scheduleSave = useCallback((xml: string, immediate = false) => {
     lastUserActivity.current = Date.now()
@@ -170,11 +202,11 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
       saveTimer.current = undefined
     }
     if (immediate) {
-      void persist(xml)
+      void persist()
     } else {
       saveTimer.current = window.setTimeout(() => {
         saveTimer.current = undefined
-        void persist(latestEditor.current)
+        void persist()
       }, 350)
     }
   }, [persist])
@@ -184,6 +216,10 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
     latestEditor.current = content ?? ''
     latestVersion.current = version
   }, [content, version, path])
+
+  // draw.io's in-place text editor hands its text over only when the edit ends, and stays in the page until then,
+  // focused or not.
+  const editingText = () => Boolean(frame.current?.contentDocument?.querySelector('.mxCellEditor'))
 
   const markActivity = useCallback(() => {
     lastUserActivity.current = Date.now()
@@ -321,9 +357,9 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
       if (message.event === 'configure') {
         post({ action: 'configure', config: { compressXml: false, enableCssDarkMode: true, defaultLibraries: 'general;uml;er;bpmn;flowchart;basic;arrows2', enabledLibraries: null } })
       } else if (message.event === 'init') {
-        post({ action: 'load', xml: latestFile.current, autosave: 1, title: fileName(path), dark, noExitBtn: 1, saveAndExit: 0 })
+        post({ action: 'load', xml: latestEditor.current, autosave: 1, title: fileName(path), dark, noExitBtn: 1, saveAndExit: 0 })
         setReady(true)
-        setSaveState('saved')
+        setSaveState(state => state === 'loading' ? 'saved' : state)
       } else if ((message.event === 'autosave' || message.event === 'save') && typeof message.xml === 'string') {
         scheduleSave(message.xml, message.event === 'save')
       } else if (message.event === 'export' && typeof message.data === 'string') {
@@ -342,28 +378,34 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
   useEffect(() => {
     if (!ready || truncated) return
     let cancelled = false
+    // A failed read shows until a later one succeeds; an error from saving stays.
+    const synced = () => setError(current => current === pollError.current ? null : current)
     const poll = async () => {
-      // 1. 用户按住鼠标拖拽中，绝不读取
-      if (isInteracting.current) return
+      // 1. 用户按住鼠标拖拽或正在改文字时，绝不读取
+      if (isInteracting.current || editingText()) return
       // 2. 刚松手或打字后 1.5 秒内（操作缓冲），暂停轮询
       if (Date.now() - lastUserActivity.current < 1500) return
       // 3. 本地正在防抖保存中，不从磁盘读取
       if (saveTimer.current !== undefined) return
-      // 4. 浏览器标签页切后台时静默
+      // 4. 正在保存，或画板里有还没写进文件的修改（冲突中文件内容记为未知）时不载入外部版本：保存会发现冲突，由用户选择保留哪一份
+      if (writing.current || latestEditor.current !== latestFile.current) return
+      // 5. 浏览器标签页切后台时静默
       if (typeof document !== 'undefined' && document.hidden) return
 
+      // 这一轮开始时画板知道的文件版本：期间画板自己写过文件（包括“保留我的修改”），读到的就是旧的，丢弃
+      const known = latestVersion.current
       try {
         // 轻量检查版本号
         const stat = await fsStat(scope, path)
-        if (cancelled || isInteracting.current || Date.now() - lastUserActivity.current < 1200) return
-        if (stat.version && latestVersion.current && stat.version === latestVersion.current) return
+        if (cancelled || isInteracting.current || Date.now() - lastUserActivity.current < 1200 || writing.current || latestVersion.current !== known) return
+        if (stat.version && latestVersion.current && stat.version === latestVersion.current) return synced()
 
         const res = await fsRead(scope, path)
-        // 5. 响应返回后二次防护：若这期间用户按下了鼠标或开始拖动，果断丢弃本次结果
-        if (cancelled || isInteracting.current || Date.now() - lastUserActivity.current < 1200) return
+        // 6. 响应返回后二次防护：若这期间用户按下了鼠标、开始拖动或改了画板，丢弃本次结果
+        if (cancelled || isInteracting.current || editingText() || Date.now() - lastUserActivity.current < 1200 || writing.current || latestVersion.current !== known || latestEditor.current !== latestFile.current) return
         if (res.content === latestFile.current || res.content === latestEditor.current) {
           latestVersion.current = res.version
-          return
+          return synced()
         }
 
         latestFile.current = res.content
@@ -371,9 +413,14 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
         latestVersion.current = res.version
         post({ action: 'load', xml: res.content, autosave: 1, title: fileName(path), dark, noExitBtn: 1, saveAndExit: 0 })
         setSaveState('external')
-        window.setTimeout(() => { if (!cancelled) setSaveState('saved') }, 1200)
+        synced()
+        window.setTimeout(() => { if (!cancelled) setSaveState(state => state === 'external' ? 'saved' : state) }, 1200)
       } catch (reason) {
-        if (!cancelled) setError(messageOf(reason))
+        // Like a result, a failure is stale once the canvas wrote the file or has edits of its own.
+        if (!cancelled && !writing.current && latestVersion.current === known && latestEditor.current === latestFile.current) {
+          pollError.current = messageOf(reason)
+          setError(pollError.current)
+        }
       }
     }
     // 空闲时每 2.5 秒正常读取一次
@@ -383,7 +430,8 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
 
   useEffect(() => () => {
     if (saveTimer.current !== undefined) window.clearTimeout(saveTimer.current)
-    if (latestEditor.current !== latestFile.current) void fsWrite(scope, path, latestEditor.current, latestVersion.current, true)
+    // Not while a conflict waits for the user's choice: closing the tab chooses neither.
+    if (!held.current && latestEditor.current !== latestFile.current) void fsWrite(scope, path, latestEditor.current, latestVersion.current, true)
   }, [scope.sessionId, scope.cwd, path])
 
   if (truncated) return <CenteredMessage title="无法打开画板" detail="文件内容已被截断，继续编辑可能损坏原文件。" />
@@ -496,18 +544,14 @@ function DrawioCanvas({ content, version, truncated, path, scope }: FileViewerPr
       <div role="status" aria-live="polite" style={{ ...styles.status, ...(saveState === 'error' || saveState === 'conflict' ? styles.statusError : {}) }}>
         <span style={{ ...styles.dot, background: saveState === 'conflict' ? 'var(--dsw-alias-warning, #e6a23c)' : accentColor }} />{statusText(saveState)}
       </div>
-      {error ? (
-        <button
-          type="button"
-          title={error}
-          onClick={() => {
-            if (saveState === 'conflict') void reloadFromDisk()
-            setError(null)
-          }}
-          style={styles.error}
-        >
-          {saveState === 'conflict' ? '⚠️ 检测到外部修改 · 点击重新载入' : '保存失败 · 点击关闭'}
-        </button>
+      {saveState === 'conflict' ? (
+        <div role="group" aria-label="文件已被外部或 AI 修改" style={styles.conflict}>
+          <span title={error ?? undefined}>{error ? '上次没有成功，可以重试' : '文件已被外部或 AI 修改'}</span>
+          <button type="button" onClick={() => editingText() ? showToast('先点画板空白处结束改字，再保留') : keepMine()} style={styles.conflictButton}>保留我的修改</button>
+          <button type="button" onClick={() => void reloadFromDisk()} style={styles.conflictButton}>载入新版本</button>
+        </div>
+      ) : error ? (
+        <button type="button" title={error} onClick={() => setError(null)} style={styles.error}>保存失败 · 点击关闭</button>
       ) : null}
     </div>
   )
@@ -562,8 +606,17 @@ async function fsRead(scope: SessionScope, path: string, signal?: AbortSignal): 
   return call<{ content: string; version: string }>('read', scope, { path }, false, signal)
 }
 
-async function fsWrite(scope: SessionScope, path: string, content: string, version?: string, keepalive = false): Promise<{ version?: string }> {
-  return call<{ version?: string }>('write', scope, { path, content, ...(version ? { version } : {}) }, keepalive)
+async function fsWrite(scope: SessionScope, path: string, content: string, version?: string, keepalive = false): Promise<{ version: string }> {
+  return call<{ version: string }>('write', scope, { path, content, ...(version ? { version } : {}) }, keepalive)
+}
+
+/** A write found the file at another version than the one it was asked to replace. */
+class FileConflict extends Error {
+  version: string
+  constructor(version: string) {
+    super('File has been modified by an external process or agent.')
+    this.version = version
+  }
 }
 
 async function fsSaveImage(scope: SessionScope, path: string, data: string): Promise<{ path: string; bytes: number }> {
@@ -572,7 +625,8 @@ async function fsSaveImage(scope: SessionScope, path: string, data: string): Pro
 
 async function call<T = { ok: true }>(method: string, scope: SessionScope, extra: Record<string, unknown>, keepalive = false, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/dsh-diagram/api/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId: scope.sessionId, ...(scope.cwd ? { cwd: scope.cwd } : {}), ...extra }), keepalive, signal })
-  const envelope = await response.json().catch(() => null) as { ok?: boolean; value?: T; error?: { message?: string } } | null
+  const envelope = await response.json().catch(() => null) as { ok?: boolean; value?: T; version?: string; error?: { message?: string } } | null
+  if (response.status === 409 && envelope?.version !== undefined) throw new FileConflict(envelope.version)
   if (!response.ok || envelope?.ok !== true || envelope.value === undefined) throw new Error(envelope?.error?.message ?? `HTTP ${response.status}`)
   return envelope.value
 }
@@ -637,6 +691,8 @@ const styles: Record<string, React.CSSProperties> = {
   statusError: { color: 'var(--dsw-alias-danger, #d84f5f)' },
   dot: { width: 6, height: 6, borderRadius: 99, background: accent },
   error: { position: 'absolute', left: 10, bottom: 9, zIndex: 3, padding: '5px 9px', border: `1px solid ${border}`, borderRadius: 7, color: 'var(--dsw-alias-danger, #d84f5f)', background: layer, cursor: 'pointer', font: 'inherit', fontSize: 11 },
+  conflict: { position: 'absolute', left: 10, bottom: 9, zIndex: 3, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 9px', border: `1px solid ${border}`, borderRadius: 7, color: 'var(--dsw-alias-warning, #e6a23c)', background: layer, fontSize: 11 },
+  conflictButton: { padding: '2px 8px', border: `1px solid ${border}`, borderRadius: 5, color: fg, background: layer, cursor: 'pointer', font: 'inherit', fontSize: 11 },
   center: { boxSizing: 'border-box', width: '100%', height: '100%', display: 'grid', placeContent: 'center', gap: 6, padding: 24, color: fg, background: layer, textAlign: 'center' },
   muted: { color: muted, fontSize: 12 },
 }

@@ -4,6 +4,7 @@
 // shapes before the diagram tools write a file. All run the package's draw.io in
 // a background browser.
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { lstat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { workspaceFile, writeWhole } from './files.js'
 import { PURPOSES } from './purposes.js'
@@ -47,9 +48,21 @@ async function decideWrite(ctx, exec, next) {
     }
     return next()
   }
-  const reason = 'Export this diagram into the current workspace'
-  return { kind: 'ask', reason, displayReason: { en: reason, zh: '允许把这张图导出到当前工作区' } }
+  // The card names the file and whether one there is replaced. Arguments the tool will refuse, with its own error,
+  // leave the general card.
+  const args = exec.arguments ?? {}
+  const file = typeof args.path === 'string' && typeof args.format === 'string'
+    ? await workspaceFile(ctx, exec, exportPath(args), `.${args.format}`).catch(() => undefined) : undefined
+  if (!file) {
+    const reason = 'Export this diagram into the current workspace'
+    return { kind: 'ask', reason, displayReason: { en: reason, zh: '允许把这张图导出到当前工作区' } }
+  }
+  const replaces = await lstat(file.absolute).then(() => true, error => error.code !== 'ENOENT')
+  const reason = `Export this diagram as ${file.relative}${replaces ? ', replacing the file there' : ''}`
+  return { kind: 'ask', reason, displayReason: { en: reason, zh: `允许把这张图导出为 ${file.relative}${replaces ? '，替换已有的同名文件' : ''}` } }
 }
+
+const exportPath = args => args.output ?? args.path.replace(/\.drawio$/i, `.${args.format}`)
 
 // Whether the calling model takes images, so a preview of the figure can go back to it.
 async function seesImages(ctx, exec) {
@@ -62,7 +75,8 @@ async function seesImages(ctx, exec) {
 
 /**
  * @param readDiagram - reads a .drawio file of the calling session, as the other diagram tools do.
- * @returns route, which gives a file with the edges of each page routed (host/route.js).
+ * @returns route, which gives a file with the edges of each page routed (host/route.js): only of the pages whose
+ *   zero-based indexes it is given, when it is given them; none for an empty list.
  */
 export function applyFigure(ctx, readDiagram) {
   const renderer = createRenderer({
@@ -136,7 +150,7 @@ export function applyFigure(ctx, readDiagram) {
       const scale = args.format === 'png' ? args.scale ?? 2 : 1
       if (!(scale >= 0.5 && scale <= 4)) throw new Error('scale 要在 0.5 到 4 之间')
       const { xml } = await page(args, exec)
-      const path = args.output ?? args.path.replace(/\.drawio$/i, `.${args.format}`), extension = `.${args.format}`
+      const path = exportPath(args), extension = `.${args.format}`
       await workspaceFile(ctx, exec, path, extension)
       const { exports: [exported] } = await renderer.render({ xml, exports: [{ format: EXPORTS[args.format], scale }] }, exec.signal)
       const data = args.format === 'pdf' ? Buffer.from(await renderer.pdf(exported.text, exported.width, exported.height, exec.signal))
@@ -154,9 +168,11 @@ export function applyFigure(ctx, readDiagram) {
   })))
 
   return {
-    async route(xml, signal) {
+    // With pages, only the pages of those indexes: the others keep their lines as they are.
+    async route(xml, signal, pages) {
       let routed = xml
       for (let index = 0; index < pageCount(xml); index++) {
+        if (pages && !pages.includes(index)) continue
         const page = pageDrawio(routed, index)
         if (page.edges) routed = withPage(routed, index, (await renderer.render({ xml: page.xml, route: true }, signal)).xml)
       }

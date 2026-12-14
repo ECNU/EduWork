@@ -137,6 +137,32 @@ test('the diagram tools write a file with each page\'s edges routed around its s
   assert.doesNotMatch(await routedEdge(), /<mxPoint /)
 })
 
+test('an edit routes the edges of the pages it changes and leaves the other pages as they are', async () => {
+  const edge = '<mxCell id="e" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
+  const blocked = model(box('a', 'A', 0, 0), box('m', 'M', 0, 100), box('b', 'B', 0, 200), edge)
+  await writeFile(join(workspace, 'pages.drawio'), `<mxfile><diagram id="p1" name="一">${blocked}</diagram><diagram id="p2" name="二">${blocked}</diagram></mxfile>`)
+  await plain.call('diagram_inspect', { path: 'pages.drawio' })
+  await plain.call('diagram_edit', { path: 'pages.drawio', page: '一', operations: [{ type: 'update', id: 'a', label: 'A2' }] })
+  const [first, second] = (await readFile(join(workspace, 'pages.drawio'), 'utf8')).split('<diagram id="p2"')
+  assert.match(first, /<mxCell id="e"[^>]*libavoidRouting=1/)
+  assert.doesNotMatch(second, /libavoidRouting|<mxPoint /)
+  // Only the page the edit changed, whatever IDs the file has; adding pages changes no lines.
+  await writeFile(join(workspace, 'unnamed.drawio'), `<mxfile><diagram name="一">${blocked}</diagram><diagram name="二">${blocked}</diagram></mxfile>`)
+  await plain.call('diagram_inspect', { path: 'unnamed.drawio' })
+  await plain.call('diagram_edit', { path: 'unnamed.drawio', operations: [{ type: 'add_page', name: '三' }, { type: 'add_page', name: '四' }] })
+  assert.doesNotMatch(await readFile(join(workspace, 'unnamed.drawio'), 'utf8'), /libavoidRouting|<mxPoint /)
+  await plain.call('diagram_edit', { path: 'unnamed.drawio', page: '二', operations: [{ type: 'update', id: 'a', label: 'A2' }] })
+  const pages = (await readFile(join(workspace, 'unnamed.drawio'), 'utf8')).split('<diagram ')
+  assert.deepEqual(pages.slice(1).map(page => /libavoidRouting=1/.test(page)), [false, true, false, false])
+  // A page edited into the same drawing as another is still the one that changed.
+  const open = model(box('a', 'A', 0, 0), box('m', 'M', 200, 100), box('b', 'B', 0, 200), edge)
+  await writeFile(join(workspace, 'alike.drawio'), `<mxfile><diagram id="p1" name="一">${blocked}</diagram><diagram id="p2" name="二">${open}</diagram></mxfile>`)
+  await plain.call('diagram_inspect', { path: 'alike.drawio' })
+  await plain.call('diagram_edit', { path: 'alike.drawio', page: '二', operations: [{ type: 'update', id: 'm', x: 0 }] })
+  const [one, two] = (await readFile(join(workspace, 'alike.drawio'), 'utf8')).split('<diagram id="p2"')
+  assert.deepEqual([/libavoidRouting=1/.test(one), /libavoidRouting=1/.test(two)], [false, true])
+})
+
 test('routing keeps a label where it was moved, and bends set by hand', async () => {
   const edge = '<mxCell id="e" value="一段说明" style="edgeStyle=orthogonalEdgeStyle;html=1;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>'
   await plain.call('diagram_write', { path: 'moved.drawio', xml: model(box('a', 'A', 0, 0), box('m', 'M', 0, 100), box('b', 'B', 0, 200), edge) })
@@ -282,6 +308,12 @@ test('exports follow the session permission mode; checking needs none', async ()
   const asked = await readOnly.decide('diagram_export')
   assert.equal(asked.kind, 'ask')
   assert.equal(asked.displayReason.zh, '允许把这张图导出到当前工作区')
+  // With its arguments, the card names the file and whether one there is replaced.
+  const exporting = { arguments: { path: 'figures/study.drawio', format: 'png', output: 'out/asked.png' } }
+  assert.equal((await readOnly.decide('diagram_export', exporting)).displayReason.zh, '允许把这张图导出为 out/asked.png')
+  await mkdir(join(workspace, 'out'), { recursive: true })
+  await writeFile(join(workspace, 'out/asked.png'), 'old')
+  assert.deepEqual((await readOnly.decide('diagram_export', exporting)).displayReason, { en: 'Export this diagram as out/asked.png, replacing the file there', zh: '允许把这张图导出为 out/asked.png，替换已有的同名文件' })
   for (const tool of ['diagram_check', 'diagram_inspect', 'bash']) assert.deepEqual(await readOnly.decide(tool), { kind: 'allow' })
   assert.equal((await (await mount({ services: { permissionPresets: { current: () => 'read-only' } } })).decide('diagram_export')).kind, 'ask')
   assert.deepEqual(await plain.decide('diagram_export'), { kind: 'allow' })

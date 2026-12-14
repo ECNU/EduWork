@@ -52,19 +52,30 @@ export function inspectDrawio(source, includeXml = false) {
   return { pages, ...(includeXml ? { xml: serializer.serializeToString(document) } : {}) }
 }
 
-export function editDrawio(source, operations, pageSelector) {
+export const editDrawio = (source, operations, pageSelector) => editDrawioPage(source, operations, pageSelector).xml
+
+/**
+ * Apply operations to a file: the file, with the index of the page whose shapes or lines they changed, if any.
+ * Shape and line operations act on the selected page only; page operations add, delete or rename whole pages.
+ */
+export function editDrawioPage(source, operations, pageSelector) {
   const document = parseDrawio(source || EMPTY_DRAWIO)
   let pages = pageNodes(document)
   let currentPage = selectPage(pages, pageSelector)
   let model = modelForPage(currentPage)
   let root = model.getElementsByTagName('root')[0]
   if (!root) throw new Error('The selected page has no mxGraphModel/root element.')
+  let edited
 
   for (const operation of operations) {
     if (!operation || typeof operation !== 'object') throw new Error('Every operation must be an object.')
     const { type } = operation
     if (type === 'add_page') {
-      const newPageId = operation.id || `page-${Date.now().toString(36)}`
+      const taken = new Set(pages.flatMap(page => [page.getAttribute('id'), page.getAttribute('name')]))
+      if (operation.id && taken.has(operation.id)) throw new Error(`A page with ID or name "${operation.id}" already exists.`)
+      let n = pages.length + 1
+      while (taken.has(`page-${n}`)) n++
+      const newPageId = operation.id || `page-${n}`
       const newPageName = operation.name || `Page-${pages.length + 1}`
       const newDiagram = document.createElement('diagram')
       newDiagram.setAttribute('id', newPageId)
@@ -80,6 +91,7 @@ export function editDrawio(source, operations, pageSelector) {
       if (pages.length <= 1) throw new Error('Cannot delete the only remaining diagram page.')
       const targetPage = selectPage(pages, operation.page)
       document.documentElement.removeChild(targetPage)
+      if (edited === targetPage) edited = undefined
       pages = pageNodes(document)
       if (currentPage === targetPage) {
         currentPage = pages[0]
@@ -96,12 +108,13 @@ export function editDrawio(source, operations, pageSelector) {
     }
 
     applyOperation(document, root, operation)
+    edited = currentPage
   }
 
   replacePageModel(document, currentPage, model)
   document.documentElement.setAttribute('compressed', 'false')
   document.documentElement.setAttribute('modified', new Date().toISOString())
-  return serializer.serializeToString(document)
+  return { xml: serializer.serializeToString(document), page: edited && pageNodes(document).indexOf(edited) }
 }
 
 export function normalizeDrawio(source) {
@@ -348,9 +361,10 @@ function selectPage(pages, selector) {
     if (!page) throw new Error(`Page index ${selector} does not exist.`)
     return page
   }
-  const page = pages.find(candidate => candidate.getAttribute('id') === selector || candidate.getAttribute('name') === selector)
-  if (!page) throw new Error(`Page ${selector} does not exist.`)
-  return page
+  const matches = pages.filter(candidate => candidate.getAttribute('id') === selector || candidate.getAttribute('name') === selector)
+  if (matches.length > 1) throw new Error(`"${selector}" names more than one page; give the page's index instead.`)
+  if (!matches.length) throw new Error(`Page ${selector} does not exist.`)
+  return matches[0]
 }
 
 function modelForPage(page) {

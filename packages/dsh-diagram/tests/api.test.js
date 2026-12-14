@@ -5,7 +5,7 @@ import { apply } from '../src/index.js'
 
 async function createMockContext() {
   const handlers = new Map()
-  const writtenFiles = []
+  const writtenFiles = [], disk = { version: '1' }
   const ctx = {
     webServer: {
       register({ path, handler }) {
@@ -31,14 +31,25 @@ async function createMockContext() {
         return target.raw.startsWith(root.raw)
       },
       async stat(target) {
-        return { type: 'file', size: 100, version: '1' }
+        return { type: 'file', size: 100, version: disk.version }
       },
       async writeText(target, text) {
+        // Another process writes the file between the endpoint's check and this write.
+        if (text.includes('id="raced"')) {
+          disk.version = '3'
+          throw Object.assign(new Error(`cannot edit "${target.displayPath}": file changed since it was read`), { code: 'FS_STALE_VERSION' })
+        }
         writtenFiles.push({ target: target.displayPath, text })
         return { version: '2' }
       },
-      async readText() {
-        return '<mxfile><diagram>test</diagram></mxfile>'
+      async readText(target) {
+        // A file draw.io cannot open, as one written halfway.
+        if (target.displayPath.endsWith('broken.drawio')) return '<mxfile><diagram>not-valid</diagram></mxfile>'
+        // One the tools can parse but draw.io cannot open as written: an attribute without quotes.
+        // One saved again while it is read, once.
+        if (target.displayPath.endsWith('moving.drawio') && !disk.moved) { disk.moved = true; disk.version = String(Number(disk.version) + 1) }
+        if (target.displayPath.endsWith('loose.drawio')) return '<mxfile><diagram id=p name="P"><mxGraphModel><root><mxCell id="0"/></root></mxGraphModel></diagram></mxfile>'
+        return '<mxfile><diagram id="p" name="P"><mxGraphModel><root><mxCell id="0"/></root></mxGraphModel></diagram></mxfile>'
       },
     },
     effect(fn) { fn() },
@@ -183,6 +194,12 @@ test('stat and read endpoints return file version and prevent concurrency confli
   assert.equal(resRead.statusCode, 200)
   assert.equal(resRead.body.value.version, '1')
   assert.match(resRead.body.value.content, /<mxfile/)
+  const resBroken = mockResponse()
+  await apiHandler(mockRequest('POST', '/dsh-diagram/api/read', { cwd: 'D:/workspace', path: 'broken.drawio' }), resBroken)
+  assert.equal(resBroken.statusCode, 400)
+  const resLoose = mockResponse()
+  await apiHandler(mockRequest('POST', '/dsh-diagram/api/read', { cwd: 'D:/workspace', path: 'loose.drawio' }), resLoose)
+  assert.match(resLoose.body.value.content, /<diagram id="p" name="P">/)
 
   // 3. write 端点带有匹配的 version
   const validXml = '<mxfile host="DSH" compressed="false"><diagram id="page-1" name="Page-1"><mxGraphModel dx="1200" dy="800" grid="1"><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>'
@@ -207,7 +224,18 @@ test('stat and read endpoints return file version and prevent concurrency confli
   const resWriteConflict = mockResponse()
   await apiHandler(reqWriteConflict, resWriteConflict)
   assert.equal(resWriteConflict.statusCode, 409)
-  assert.equal(resWriteConflict.body.conflict, true)
+  assert.equal(resWriteConflict.body.version, '1')
   assert.match(resWriteConflict.body.error.message, /modified by an external process/)
+
+  // 5. 文件在检查之后、写入之前被改 -> 同样返回 409，带上现在的 version
+  const resWriteRaced = mockResponse()
+  await apiHandler(mockRequest('POST', '/dsh-diagram/api/write', { cwd: 'D:/workspace', path: 'sample.drawio', content: validXml.replace('id="page-1"', 'id="raced"'), version: '1' }), resWriteRaced)
+  assert.equal(resWriteRaced.statusCode, 409)
+  assert.equal(resWriteRaced.body.version, '3')
+
+  // 6. 读的时候文件又被保存 -> 重读，内容和版本对得上
+  const resMoving = mockResponse()
+  await apiHandler(mockRequest('POST', '/dsh-diagram/api/read', { cwd: 'D:/workspace', path: 'moving.drawio' }), resMoving)
+  assert.deepEqual([resMoving.statusCode, resMoving.body.value.version], [200, '4'])
 })
 

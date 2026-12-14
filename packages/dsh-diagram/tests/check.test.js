@@ -248,11 +248,18 @@ test('a purpose sets how wide and tall the figure may be for its smallest text',
   const big = (id, x, y) => shape(id, id, x, y, 'html=1;fontSize=20;', 200, 60)
   const squarish = await check([big('a', 0, 0), big('b', 670, 640)], 'slide')
   assert.deepEqual(squarish.issues, [])
-  assert.equal(squarish.smallestPt, 15.4)
+  assert.equal(squarish.smallestPt, 14.9)
   assert.equal((await check(wide)).smallestPt, undefined)
+  // An export has a 10 px margin on each side, which shrinks with the figure: 480 px drawn are 500 px exported.
+  const column = width => check([shape('t', '十二像素的字', 0, 0, 'html=1;fontSize=12;', width, 40)], 'paper-single')
+  const [over, just, fits] = [await column(478), await column(462), await column(458)]
+  assert.deepEqual([over.width, over.smallestPt, over.issues.map(issue => issue.type)], [480, 5.7, ['font']])
+  // 5.97 pt is not 6 pt, and does not show as 6.
+  assert.deepEqual([just.width, just.smallestPt, just.issues.map(issue => issue.type)], [464, 5.9, ['font']])
+  assert.deepEqual([fits.width, fits.smallestPt, fits.issues], [460, 6, []])
   // The sizes drawn count: small words inside larger text do, a hidden cell does not.
   const rich = shape('r', 'Title &lt;font style=&quot;font-size:5px&quot;&gt;tiny&lt;/font&gt;', 0, 0, 'html=1;fontSize=20;', 480, 60)
-  assert.equal((await check([rich], 'paper-single')).smallestPt, 2.5, '5 px at 85 mm for 482 px')
+  assert.equal((await check([rich], 'paper-single')).smallestPt, 2.3, '5 px at 85 mm for 482 px and the margins')
   const hidden = `<mxCell id="h" value="h" style="html=1;fontSize=1;" vertex="1" parent="1" visible="0"><mxGeometry x="0" y="100" width="10" height="10" as="geometry"/></mxCell>`
   assert.equal((await check([shape('big', 'Big', 0, 0, 'html=1;fontSize=20;', 200, 60), hidden], 'slide')).smallestPt, 28, 'scaled up to the slide\'s largest')
 })

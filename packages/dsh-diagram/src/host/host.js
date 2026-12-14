@@ -45,7 +45,9 @@ function svgSize(text) {
   const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement
   return { width: parseFloat(svg.getAttribute('width')), height: parseFloat(svg.getAttribute('height')) }
 }
-const exported = async (format, scale = 1, border = 10, background) => {
+// The margin an export leaves around the figure, px on each side; the size checks count it too.
+const BORDER = 10
+const exported = async (format, scale = 1, border = BORDER, background) => {
   const data = decode((await send({ action: 'export', format, scale, border, background, embedImages: true })).data)
   return { format, ...data, ...data.text !== undefined && svgSize(data.text) }
 }
@@ -91,7 +93,7 @@ async function render({ xml, route = false, check, exports = [] }) {
   }
   await load(file)
   const result = { exports: [], ...route && { xml: new XMLSerializer().serializeToString(file) } }
-  if (check) result.check = await drawn(svg => checkDiagram(file, svg, check.target))
+  if (check) result.check = await drawn(svg => checkDiagram(file, svg, check.target, BORDER))
   // A picture goes into documents and slides as it is: without a background of its own it is white, not see-through.
   const own = file.querySelector('mxGraphModel')?.getAttribute('background')
   const background = own && own !== 'none' ? undefined : '#ffffff'

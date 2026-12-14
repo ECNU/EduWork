@@ -218,9 +218,10 @@ const freeEnd = (e, end, cells) => ENDS[end].every(key => e.style[key] === undef
  * @param file - the page as loaded (readFile, validate).
  * @param svg - draw.io's SVG export of it, without border, in the document.
  * @param target - the size a purpose allows ({ label, mm, minPt, maxPt, pageMm }), or null for no size checks.
+ * @param border - the margin an export adds on each side, px, which is scaled with the figure.
  * @returns the figure's size in px, its smallest font in pt once fitted to the target, and the problems found.
  */
-function checkDiagram(file, svg, target) {
+function checkDiagram(file, svg, target, border) {
   const cells = readCells(file), parts = drawnParts(svg)
   const ancestors = c => { const out = new Set(); for (let p = cells.get(c.parent); p; p = cells.get(p.parent)) out.add(p.id); return out }
   // Problems name a cell by its label and id, and give the numbers the file has, so the model can fix them without seeing the figure.
@@ -347,11 +348,13 @@ function checkDiagram(file, svg, target) {
   // brings its smallest font to maxPt; that font must then be at least minPt.
   const px = mm => mm / 25.4 * 96
   const tallest = Math.min(target.pageMm, target.mm * 1.5)
-  const byWidth = px(target.mm) / width, byHeight = px(tallest) / height
+  const byWidth = px(target.mm) / (width + 2 * border), byHeight = px(tallest) / (height + 2 * border)
   const scale = Math.min(byWidth, byHeight, target.maxPt / (smallest * 0.75))
-  result.smallestPt = +(smallest * scale * 0.75).toFixed(1)
-  if (result.smallestPt < target.minPt) {
-    const most = mm => Math.floor(px(mm) * smallest * 0.75 / target.minPt)
+  const smallestPt = smallest * scale * 0.75
+  // Shown rounded down, so a font just under the minimum never reads as enough.
+  result.smallestPt = Math.floor(smallestPt * 10 + 1e-9) / 10
+  if (smallestPt < target.minPt) {
+    const most = mm => Math.floor(px(mm) * smallest * 0.75 / target.minPt) - 2 * border
     const short = `最小字号只有 ${result.smallestPt} pt，要 ${target.minPt} pt 以上`
     issue(byWidth <= byHeight ? 'font' : 'shape', byWidth <= byHeight
       ? `缩到${target.label}的宽度（${target.mm} mm）时${short}：图宽不能超过 ${most(target.mm)} px（现在 ${width} px）。可以把并排的图形改成上下排、合并或删掉次要的图形、缩短文字，或加大字号`

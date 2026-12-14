@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { applyFigure } from './figure.js'
 import { isSvgMarkup, svgMarkupOf } from './svg.js'
-import { editDrawio, inspectDrawio, normalizeDrawio } from './xml.js'
+import { editDrawioPage, inspectDrawio, normalizeDrawio } from './xml.js'
 
 export const name = 'dsh-diagram'
 export const inject = ['tools', 'fs', 'webServer', 'skills']
@@ -98,7 +98,8 @@ export async function apply(ctx) {
     async execute(args, exec) {
       const { text, target, version } = await readDiagram(ctx, args.path, exec)
       if (known(exec, target.targetKey) !== version) throw unseen(target)
-      const xml = await figure.route(editDrawio(text, args.operations, args.page), exec.signal)
+      const edit = editDrawioPage(text, args.operations, args.page)
+      const xml = await figure.route(edit.xml, exec.signal, edit.page === undefined ? [] : [edit.page])
       const policy = await resolvePolicy(ctx, 'diagram_edit', args, exec)
       const outcome = await writeDiagram(ctx, target, xml, args, exec, policy, { kind: 'replaceIfVersion', version })
       versions(exec).set(target.targetKey, { version: outcome.version })
@@ -160,15 +161,29 @@ async function serveCanvasApi(ctx, req, res) {
     if (!info || info.type !== 'file') throw new Error('Draw.io file was not found.')
     if (Number(info.size) > MAX_DIAGRAM_BYTES) throw new Error('Draw.io file is too large to open safely.')
     if (method === 'stat') return respondJson(res, 200, { ok: true, value: { version: info.version, size: Number(info.size), mtime: info.mtime } })
-    if (method === 'read') return respondJson(res, 200, { ok: true, value: { content: await ctx.fs.readText(target), version: info.version } })
-    if (typeof payload.content !== 'string' || Buffer.byteLength(payload.content) > MAX_DIAGRAM_BYTES) throw new Error('Draw.io content is too large to save safely.')
-    if (payload.version !== undefined && info.version !== undefined && String(payload.version) !== String(info.version)) {
-      return respondJson(res, 409, { ok: false, conflict: true, error: { message: 'File has been modified by an external process or agent.' } })
+    if (method === 'read') {
+      // The canvas gets the file as the tools parse it: one they cannot parse (half written, say) is not loaded, and
+      // one they can is passed on in a form draw.io opens too. Otherwise the canvas would keep the old drawing and
+      // write it over the file at the next edit.
+      const { text, version } = await readSteadily(ctx, target)
+      // The file may have grown past the limit after the size was checked above.
+      if (Buffer.byteLength(text) > MAX_DIAGRAM_BYTES) throw new Error('Draw.io file is too large to open safely.')
+      return respondJson(res, 200, { ok: true, value: { content: normalizeDrawio(text), version } })
     }
+    if (typeof payload.content !== 'string' || Buffer.byteLength(payload.content) > MAX_DIAGRAM_BYTES) throw new Error('Draw.io content is too large to save safely.')
+    // A version the file no longer has, here or when the file service writes: the canvas asks the user which to keep.
+    const conflict = version => respondJson(res, 409, { ok: false, version, error: { message: 'File has been modified by an external process or agent.' } })
+    if (payload.version !== undefined && info.version !== undefined && String(payload.version) !== String(info.version)) return conflict(info.version)
     const xml = normalizeDrawio(payload.content)
     const sandboxPolicy = { mode: 'workspace-write', workspaceRoot: payload.cwd }
-    const outcome = await ctx.fs.writeText(target, xml, { kind: 'replaceIfVersion', version: payload.version ?? info.version }, undefined, sandboxPolicy)
-    return respondJson(res, 200, { ok: true, value: { ok: true, version: outcome?.version ?? info.version } })
+    try {
+      const outcome = await ctx.fs.writeText(target, xml, { kind: 'replaceIfVersion', version: payload.version ?? info.version }, undefined, sandboxPolicy)
+      return respondJson(res, 200, { ok: true, value: { ok: true, version: outcome?.version ?? info.version } })
+    } catch (error) {
+      const now = error?.code === 'FS_STALE_VERSION' && await ctx.fs.stat(target)
+      if (now?.type === 'file') return conflict(now.version)
+      throw error
+    }
   } catch (error) {
     return respondJson(res, 400, { ok: false, error: { message: String(error?.message || error).slice(0, 500) } })
   }
@@ -221,16 +236,19 @@ function register(ctx, tool) {
 async function readDiagram(ctx, requestedPath, exec) {
   assertDrawioPath(requestedPath)
   const target = await ctx.fs.resolve(requestedPath, resolveOptions(exec, requestedPath))
-  // The canvas may save while the file is read: the text goes with its version only when that is the same after.
+  const { text, version } = await readSteadily(ctx, target, exec.signal)
+  ctx.emit('fs/observed', target, { kind: 'present', version }, exec)
+  return { target, text, version }
+}
+
+// The file may be saved while it is read: the text goes with its version only when that is the same after.
+async function readSteadily(ctx, target, signal) {
   for (let tries = 1; ; tries++) {
-    const info = await ctx.fs.stat(target, exec.signal)
+    const info = await ctx.fs.stat(target, signal)
     if (!info) throw new Error(`Draw.io file not found: ${target.displayPath}`)
     if (info.type !== 'file') throw new Error(`Not a regular file: ${target.displayPath}`)
-    const text = await ctx.fs.readText(target, exec.signal)
-    if ((await ctx.fs.stat(target, exec.signal))?.version === info.version) {
-      ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)
-      return { target, text, version: info.version }
-    }
+    const text = await ctx.fs.readText(target, signal)
+    if ((await ctx.fs.stat(target, signal))?.version === info.version) return { text, version: info.version }
     if (tries === 3) throw new Error(`${target.displayPath} kept changing while it was read; read it again.`)
   }
 }
