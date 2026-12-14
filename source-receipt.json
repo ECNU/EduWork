@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T16:41:46.023Z",
-  "fileSetSHA256": "e0edc90cf2957fc5351623ac6fb14a12d4a02eb70cc72e1c9b0876454d5341c7",
+  "createdAt": "2026-12-14T17:50:48.139Z",
+  "fileSetSHA256": "741eb01ede5bfca94b7a467c01247b28df72dce6d4b9eec06df3531ec14f41c3",
   "files": [
     {
       "path": ".gitattributes",
@@ -25417,7 +25417,7 @@
     },
     {
       "path": "scripts/test/plugin-locale.test.mjs",
-      "sha256": "093739662543fa9c1c3d9fa67e305b7a45a9061c8c04a7b1cedcf993ae4c176d"
+      "sha256": "fb86159e1493f8755a2925650dbb0a290b93f1b413f002290f15dc9d0813b2d7"
     },
     {
       "path": "scripts/test/plugin-notification-contract.test.mjs",
