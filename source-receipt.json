@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T14:24:01.245Z",
-  "fileSetSHA256": "a1811462fcb5bdcf9b95a83955be04e49e89995896c313d47af7be7063a5d4a6",
+  "createdAt": "2026-12-14T15:22:38.486Z",
+  "fileSetSHA256": "4f46246e797d5cc3864ead39b4c2e6438e255eb527312a05d864d1051a762de7",
   "files": [
     {
       "path": ".gitattributes",
@@ -597,11 +597,15 @@
     },
     {
       "path": "docs/releases/0.4.16-dev.20261213.1.md",
-      "sha256": "722cc047ccac96059d8db469b3fdd4cd2e2790c32bf99717f27eb5ce9c072e2a"
+      "sha256": "41e6a129dce7e1181cdccdae7629a9da848222b3870c13e88012d7f1b5d102f0"
     },
     {
       "path": "docs/releases/0.4.16-dev.20261213.2.md",
-      "sha256": "d6c74c44f3853337668213509344315ab479e1f2619dcace5e64afd99d88ef34"
+      "sha256": "4264233df63d856d83dabc72db3b0f429547b7d2e445b3a41d6b2bba0a15979b"
+    },
+    {
+      "path": "docs/releases/0.4.16-dev.20261214.1.md",
+      "sha256": "7bf5914ba6b3ee600d0324fec5f4e757f5f760c7be6b646c7498661339937b71"
     },
     {
       "path": "docs/releases/0.4.2.md",
@@ -26193,7 +26197,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/knowledge-studio.json",
-      "sha256": "9accd7b50574cb22a93499d35e15e61f90915e14e16dad47610bf74cd290cf19"
+      "sha256": "4bbb671f15be04cfa80cf0dd4f3a4ce98bdd553d6a4096efc02edfb9fb065ec6"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/literature.json",
@@ -26237,11 +26241,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package-lock.json",
-      "sha256": "7b46cf0ca2af1fbea0183e9c245bf56682d9a320283f2c93da491974bbe62eb0"
+      "sha256": "8765de8d130603f4cc31b90979b2a1c00a1387e4cc526bb6b033a836881f307f"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package.json",
-      "sha256": "25b2678e96a1f548848def9b8fa191c78aff75e059d19a48befc1c055930df32"
+      "sha256": "dd02614820b2d5b80934f629730164104f2ec7684a4d0adc83db967cb327e089"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/verymath.json",
