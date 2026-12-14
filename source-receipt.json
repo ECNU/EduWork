@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T14:19:16.040Z",
-  "fileSetSHA256": "fde056fd34264869d398b71834ab88b27f90872b9781d0fdcc5d526bc49b2d07",
+  "createdAt": "2026-12-14T14:24:01.245Z",
+  "fileSetSHA256": "a1811462fcb5bdcf9b95a83955be04e49e89995896c313d47af7be7063a5d4a6",
   "files": [
     {
       "path": ".gitattributes",
@@ -4901,7 +4901,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/CHANGELOG.md",
-      "sha256": "e947723d52d08a79d6d0531ec653d2a669dd5da521c6be6486a3dcf550150778"
+      "sha256": "5df6399f29f860a46ff3ac9d087bfc01af4bb6a64369be607c8299bcdde5fb8e"
     },
     {
       "path": "packages/dsh-knowledge-studio/cordis.patch.yml",
@@ -5125,11 +5125,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/package-lock.json",
-      "sha256": "4a0f6d73070fc905f996d4d93b2b38235a94663ad8865845ed5b3fe34a765e68"
+      "sha256": "9b5135bbf2aba2bed1f00efd31ad76da18a1244775fb5d7a072971d4a8118410"
     },
     {
       "path": "packages/dsh-knowledge-studio/package.json",
-      "sha256": "892b96ed559078190e7f09a0693ccd64b519c2b692f1c2fd2cfa792965dfc04f"
+      "sha256": "2fca5ad3f1f2a3f90031f1f55e5872cf26f75da47c39d5b5aa9cc0e01aab176a"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/contracts/presentation-metrics.json",
