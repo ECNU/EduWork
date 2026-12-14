@@ -9,27 +9,41 @@
 // tools do it in `lib/tool-permission.js`.
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
-const WRITE_TOOLS = new Set([
-  'calendar_subscribe',
-  'calendar_update_subscription',
-  'calendar_unsubscribe',
-  'calendar_refresh_subscriptions',
-])
+/** The feed a call names by id, as the card names it. */
+function feedOf(service, id, en) {
+  const feed = service.feeds().find(entry => entry.id === id)
+  if (!feed) return en ? `the subscription ${id}, which does not exist` : ` ${id}（没有这个订阅）`
+  return en ? `“${feed.label}” (${feed.url})` : `“${feed.label}”（${feed.url}）`
+}
 
-const WRITE_REASON = '允许智能体管理日历订阅（添加、退订、调整或刷新远程日历源）'
+/** For each tool that changes subscriptions, what its card says: [Chinese, English]. */
+const CARDS = {
+  calendar_subscribe: (_service, args) => [`订阅日历${args.label ? `“${args.label}”` : ''}：${args.url}`, `subscribe to the calendar ${args.label ? `“${args.label}” ` : ''}at ${args.url}`],
+  calendar_update_subscription: (service, args) => {
+    const zh = [args.label !== undefined && `名称改为“${args.label}”`, args.intervalHours !== undefined && `每 ${args.intervalHours} 小时刷新`, args.enabled === false && '暂停', args.enabled === true && '恢复'].filter(Boolean)
+    const en = [args.label !== undefined && `rename it “${args.label}”`, args.intervalHours !== undefined && `refresh every ${args.intervalHours} hours`, args.enabled === false && 'pause it', args.enabled === true && 'resume it'].filter(Boolean)
+    return [`调整日历订阅${feedOf(service, args.id)}：${zh.join('，') || '不改任何内容'}`, `adjust the subscription ${feedOf(service, args.id, true)}: ${en.join(', ') || 'nothing'}`]
+  },
+  calendar_unsubscribe: (service, args) => [`退订日历${feedOf(service, args.id)}，它的日程会从日历中移除`, `unsubscribe from ${feedOf(service, args.id, true)}, removing its entries from the calendar`],
+  calendar_refresh_subscriptions: (service, args) => args.id === undefined
+    ? ['刷新所有启用的日历订阅', 'refresh every enabled calendar subscription']
+    : [`刷新日历订阅${feedOf(service, args.id)}`, `refresh the subscription ${feedOf(service, args.id, true)}`],
+}
 
 /**
  * Decide one subscription tool call: every change asks first unless the
  * session already runs with approvals disabled.
  */
-function decideSubscriptionPermission(ctx, exec, next) {
-  if (!WRITE_TOOLS.has(exec.name)) return next()
-  if (!exec.agent) return Promise.resolve({ kind: 'deny', reason: '日历订阅变更需要关联智能体会话' })
+async function decideSubscriptionPermission(ctx, exec, next) {
+  if (!Object.hasOwn(CARDS, exec.name)) return next()
+  if (!exec.agent) return { kind: 'deny', reason: '日历订阅变更需要关联智能体会话' }
   if (ctx.permissionPresets.current(exec.agent.session) === 'danger-full-access') return next()
-  return Promise.resolve({ kind: 'ask', reason: WRITE_REASON, displayReason: {
-    zh: WRITE_REASON,
-    en: 'Allow the Agent to manage calendar subscriptions (add, remove, adjust or refresh remote calendar feeds)',
-  } })
+  const [zh, en] = CARDS[exec.name](ctx.calendarSubscriptions, exec.arguments ?? {})
+  // A policy after this one, such as the user's hook, that asks or refuses has its say, unmarked.
+  const later = await next()
+  if (later.kind !== 'allow') return later
+  // reviewable: the user's own request may cover this step, so an approval reviewer may answer it from that request.
+  return { kind: 'ask', reason: `允许智能体${zh}`, displayReason: { zh: `允许智能体${zh}`, en: `Allow the Agent to ${en}` }, reviewable: true }
 }
 
 const feedView = feed => ({

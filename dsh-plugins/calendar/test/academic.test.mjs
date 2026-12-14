@@ -287,9 +287,15 @@ test('academic Agent tools expose queries and gate complete timetable imports', 
   }
   apply(ctx)
   assert.equal(definitions.size, 3)
-  assert.equal(gate({ name: 'academic_import_timetable' }, () => 'allow').kind, 'deny')
-  assert.equal(gate({ name: 'academic_import_timetable', agent: { session: 'x' } }, () => 'allow').kind, 'ask')
-  assert.equal(gate({ name: 'academic_calendar_query' }, () => 'allow'), 'allow')
+  assert.equal((await gate({ name: 'academic_import_timetable' }, () => ({ kind: 'allow' }))).kind, 'deny')
+  const card = data => gate({ name: 'academic_import_timetable', agent: { session: 'x' }, arguments: { institution: 'demo', account: 'a1', data } }, () => ({ kind: 'allow' }))
+  assert.deepEqual(await card(JSON.stringify({ schemaVersion: 1, term: '2026-autumn', courses: [{}, {}] })), { kind: 'ask', reason: '允许智能体导入 demo 账号 a1 2026-autumn 学期的课表（2 门课），替换这个学期原有的课程安排；个人笔记和提醒保留', displayReason: {
+    zh: '允许智能体导入 demo 账号 a1 2026-autumn 学期的课表（2 门课），替换这个学期原有的课程安排；个人笔记和提醒保留',
+    en: 'Allow the Agent to import the 2026-autumn timetable of demo account a1 (2 courses), replacing that term\'s classes; personal notes and reminders stay',
+  }, reviewable: true })
+  assert.equal((await card(JSON.stringify({ schemaVersion: 1, term: '2026-autumn', courses: [] }))).displayReason.zh, '允许智能体清空 demo 账号 a1 2026-autumn 学期的课表')
+  assert.equal((await card('{')).displayReason.zh, '允许智能体导入 demo 账号 a1 的课表，但课表数据无法解析')
+  assert.deepEqual(await gate({ name: 'academic_calendar_query' }, () => ({ kind: 'allow' })), { kind: 'allow' })
   const query = await definitions.get('academic_calendar_query').execute({ from: '2027-01-17' })
   assert.equal(JSON.parse(query.result).from, '2027-01-17')
   const data = timetable([initial])
