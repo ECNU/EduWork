@@ -6,7 +6,7 @@
 
 ## 准备一次开发环境
 
-使用 Node.js 24.22.3 和随附的 npm，先在仓库根目录核对 `node -v`。从[独立版本锁](../third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json)安装，不需要克隆上游或提供账号。安装阶段需要访问 npm。已准备过 rc.1 的开发者请使用新的输出目录，按下方命令重新准备 Runtime 和桌面工具。
+使用 Node.js 24.22.3 和随附的 npm，先在仓库根目录核对 `node -v`。从[独立版本锁](../third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json)安装，不需要克隆上游或提供账号。安装阶段需要访问 npm。已准备过 rc.1 的开发者请使用新的输出目录，按下方命令重新准备 Runtime 和桌面工具。联调锁还单独包含 Memory 所需的官方 `@deepseek-ai/dsh-storage-sqlite`。旧的 rc.2 目录若提示 `Stale Runtime receipt`，请用新目录重建 Web 和桌面 Runtime。
 
 ```sh
 node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json --output dist/dsh030-rc2
@@ -61,6 +61,8 @@ $env:EDUWORK_DSH030_DESKTOP_RUNTIME = $DesktopRuntime
 node --test dsh-host/test/native-030.test.mjs scripts/dsh030/desktop-bundles.test.mjs
 node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime $DesktopRuntime --desktop-tools $Tools --electron dist/dsh030-rc2-electron/runtime/electron.exe --output dist/dsh030-rc2-smoke-01
 ```
+
+桌面检查还会用 Memory 的存储定义和独立 SQLite 文件保存一条合成会话设置。冷启动写入，重启后读回，Host 退出后再直接打开 SQLite 核对。报告中两次 `memoryPolicy` 应分别为 `written` 和 `restored`，`sqliteReopened` 应为 `true`。这项检查只覆盖存储接入，记忆插件的完整加载和检索需要单独测试。
 
 查看输出目录的 `report.json`、`cold.png` 和 `restart.png`。`*-inventory.json` 来自官方插件清单接口，记录启用与运行状态。`*-sources.json` 来自合成插件，记录 Host 实际解析的入口、包版本与路径。必需项漏载、来源错误、匿名请求获准或退出未确认都会使检查失败。输出包含本机路径和临时配置，仅在本地查看。
 

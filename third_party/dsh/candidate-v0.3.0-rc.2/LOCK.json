@@ -18,7 +18,7 @@
       "manifest": "npm-runtime/package.json",
       "packageLock": "npm-runtime/package-lock.json",
       "registry": "https://registry.npmjs.org",
-      "packageLockSHA256": "b451c4c34d5471a4815e3cf970d40638696a9d0d57d59360a67bdd92bb9aca94",
+      "packageLockSHA256": "6c849483e30792f64ea9fcf4d96302ffbb2f5567420c40216857800a133bf953",
       "dshIntegrity": "sha512-BJ0uIr5IzKTt3ngON6wwzl1SNTTmU4PMFmPO3lpaxOGgfk7Mrk765Xie+Wptmm7lK9wWVs004+iVaTmuPkAM/A=="
     },
     "source": {

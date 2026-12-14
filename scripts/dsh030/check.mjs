@@ -25,7 +25,9 @@ export async function verifyRuntime(runtime, { desktop = false } = {}) {
   assert.equal(sha256(bytes), npm.packageLockSHA256, 'Unexpected installed dependency lock')
   const { packages } = JSON.parse(bytes)
   assert.equal(packages['node_modules/@deepseek-ai/dsh'].integrity, npm.dshIntegrity)
-  for (const name of ['dsh', 'dsh-app-boot', 'dsh-web-app']) {
+  assert.equal(packages[''].dependencies['@deepseek-ai/dsh-storage-sqlite'], lock.packageVersion,
+    'Expected the pinned Memory SQLite backend')
+  for (const name of ['dsh', 'dsh-app-boot', 'dsh-web-app', 'dsh-storage-sqlite']) {
     const pkg = await json(join(runtime, 'node_modules/@deepseek-ai', name, 'package.json'))
     assert.equal(pkg.name, '@deepseek-ai/' + name)
     assert.equal(pkg.version, lock.packageVersion, 'Unexpected version for ' + name)

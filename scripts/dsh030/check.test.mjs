@@ -33,6 +33,9 @@ test('candidate is a pinned development Runtime, independent of the desktop', as
   const packageLock = JSON.parse(packageLockBytes)
   const input = { manifest, packageLock, packageLockBytes, lock }
   validateNpmRuntimeLock(input)
+  const sqlite = '@deepseek-ai/dsh-storage-sqlite'
+  assert.equal(manifest.dependencies[sqlite], lock.packageVersion)
+  assert.equal(packageLock.packages['node_modules/' + sqlite].version, lock.packageVersion)
   assert.equal(packageLock.packages['node_modules/@deepseek-ai/dsh'].integrity, lock.runtime.npm.dshIntegrity)
   assert.throws(() => validateNpmRuntimeLock({ ...input, packageLockBytes: Buffer.from('changed') }), /hash mismatch/)
 })

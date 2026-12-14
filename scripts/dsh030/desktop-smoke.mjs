@@ -53,8 +53,12 @@ const probeName = 'eduwork-desktop-source-probe', optionName = 'eduwork-desktop-
 const shipped = join(d, 'node_modules')
 const { readProfileManifest, writeProfileManifest } = await import(pathToFileURL(join(scope, 'dsh-app-boot/lib/index.js')))
 await mkdir(documents)
+const database = join(root, 'home', 'memory.sqlite3')
+const spec = join(d, 'memory-spec.mjs')
+await copyFile(join(repository, 'packages/dsh-memory/src/host/spec.js'), spec)
 await writeFile(join(d, 'package.json'), JSON.stringify({ name: 'eduwork-product-runtime', private: true,
   version: '0.0.0', dependencies: { ...Object.fromEntries(bundles.map(name => [name, dshVersion])),
+    '@deepseek-ai/dsh-storage-sqlite': dshVersion,
     [probeName]: '1.0.0', [optionName]: '1.0.0' } }))
 
 async function installTestBundle(directory, name, version) {
@@ -74,6 +78,8 @@ const manual = join(profile, 'node_modules/.pnpm', probeName + '@2.0.0/node_modu
 const profileOptions = { profile, home: join(root, 'home'), installation: d,
   bundles: [...bundles, optionName, probeName], optionalBundles: [optionName, probeName],
   patches: [
+    { id: 'storage-domain', config: { backend: 'json', routes: { local_memory: 'sqlite' } } },
+    { insert: [{ id: 'local-memory-sqlite', name: '@deepseek-ai/dsh-storage-sqlite', config: { path: database } }] },
     { id: 'workspace-controller', config: { documentsDirectory: documents } },
     { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
   ] }
@@ -131,6 +137,7 @@ for (const phase of ['cold', 'restart']) {
   assert.equal(result.graceful, true)
   const facts = JSON.parse(await readFile(join(root, phase + '-sources.json'), 'utf8'))
   assert.equal(facts.version, dshVersion)
+  assert.equal(facts.memoryPolicy, phase === 'cold' ? 'written' : 'restored')
   assert.ok(facts.pid > 0 && facts.pid !== child.pid)
   assert.equal(facts.node, process.version)
   assert.equal(facts.host, await realpath(join(local, 'dsh-desktop-host/lib/index.js')))
@@ -161,9 +168,26 @@ for (const phase of ['cold', 'restart']) {
     assert.equal(pkg.manifest, await realpath(join(directory, 'package.json')))
   }
   results.push({ ...result, probeVersion, patchVersion: facts.patchVersion, reloadedEntries: facts.reloadedEntries,
-    optionActive: optional.length > 0,
+    optionActive: optional.length > 0, memoryPolicy: facts.memoryPolicy,
     hostPid: facts.pid, agentLoop: facts.agentLoop, loadedVersion: facts.version, sourceCheck: true })
 }
-const report = { dshVersion, dshCommit, packageLockSHA256, compatibilityPatches, runtime, host: join(local, 'dsh-desktop-host/lib/index.js'), results }
+// Reopen the file after Host exit. A silent route to the default JSON
+// backend could otherwise pass the two in-Host checks.
+const { memoryDomain } = await import(pathToFileURL(spec))
+const { descriptorOf } = await import(pathToFileURL(join(scope, 'dsh-storage-domain/lib/index.js')))
+const { SqliteStorageBackend } = await import(pathToFileURL(join(scope, 'dsh-storage-sqlite/lib/index.js')))
+const backend = new SqliteStorageBackend({ path: database, journalMode: 'wal' })
+try {
+  const unit = await backend.kv.open(descriptorOf(memoryDomain))
+  try {
+    const { tables } = await unit.loadAll()
+    assert.equal(tables.session_policies['synthetic-desktop']?.use_memories, false)
+  } finally {
+    await unit.close()
+  }
+} finally {
+  await backend.close()
+}
+const report = { dshVersion, dshCommit, packageLockSHA256, compatibilityPatches, sqliteReopened: true, runtime, host: join(local, 'dsh-desktop-host/lib/index.js'), results }
 await writeFile(join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n')
 console.log(JSON.stringify(report, null, 2))

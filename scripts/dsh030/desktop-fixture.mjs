@@ -34,7 +34,8 @@ async function inventory(host) {
     ({ entryId, moduleName, enabled, fiberPhase }))
   await writeFile(join(root, phase + '-inventory.json'), JSON.stringify(entries, null, 2))
   const required = ['@deepseek-ai/dsh-agent-loop', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-host-webserver', '@deepseek-ai/dsh-client-ui-conversation',
-    '@deepseek-ai/dsh-client-ui-chat', '@deepseek-ai/dsh-client-ui-workspace', 'eduwork-desktop-source-probe']
+    '@deepseek-ai/dsh-client-ui-chat', '@deepseek-ai/dsh-client-ui-workspace', 'eduwork-desktop-source-probe',
+    '@deepseek-ai/dsh-storage-domain', '@deepseek-ai/dsh-storage-sqlite']
   for (const name of required) {
     assert.ok(entries.some(row => row.moduleName === name && row.enabled && row.fiberPhase === 'active'),
       'Inactive or missing Desktop package: ' + name)
