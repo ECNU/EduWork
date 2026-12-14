@@ -9,7 +9,10 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
     const migrationState=migration?.state(status.update)
     const base={...status,update:status.update && softwareStatus,contentUpdate:content.snapshot()}
     if(migrationState?.mode==='same-version')return {...base,portableMigration:migrationState}
-    if(migrationState?.mode!=='upgrade')return base
+    if(migrationState?.mode!=='upgrade'){
+      const hint=migration?.hint?.(status.update)
+      return hint?{...base,portableMigrationHint:hint}:base
+    }
     const {mode,version:latestVersion,bytes,...progress}=migrationState
     return {...base,phase:progress.state,update:{...softwareStatus,...progress,latestVersion,totalBytes:bytes,
       migrationMode:mode,canSchedule:false,installOnNextStart:false,installOnQuit:false}}
