@@ -28,7 +28,7 @@ DSH 的会话记录只能追加，不能原地修改，所以插件用 DSH 原�
 
 ## 安装
 
-在兼容 DSH 客户端的「插件」页添加 `@eduwork/dsh-message-edit`，安装并启用。需要 DSH `>=0.3.0-rc.1 <0.3.1-0`；本版本在官方 `0.3.0-rc.1` Runtime 上验证。DSH 0.2.2 请用 0.1.0。
+在兼容 DSH 客户端的「插件」页添加 `@eduwork/dsh-message-edit`，安装并启用。需要 DSH `>=0.3.0-rc.1 <0.3.1-0`；本版本在官方 `0.3.0-rc.1` 和 `0.3.0-rc.2` Runtime 上验证。DSH 0.2.2 请用 0.1.0。
 
 ## 实现
 
@@ -49,11 +49,11 @@ DSH 改了这些约定时，浏览器验收会失败；对话本身不受影响�
 
 ## 本地开发
 
-在本包目录执行。构建和测试使用 DSH 0.3 的 Runtime，先按 [DSH 0.3 插件联调](../../docs/DSH-0.3.md)在仓库根目录准备 `dist/dsh030`：
+在本包目录执行。构建和测试使用 DSH 0.3 的 Runtime，先按 [DSH 0.3 插件联调](../../docs/DSH-0.3.md)在仓库根目录准备 `dist/dsh030-rc2`：
 
 ```sh
 npm ci
-export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030
+export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc2
 npm run check
 ```
 
