@@ -272,7 +272,7 @@ function SkillCenter({ service, standalone = false }) {
 }
 
 const unwrap = async operation => { const result = await operation; if (result?.ok) return result.value; throw new Error(result?.error?.message || '工作台服务暂时不可用') }
-function Diagnostics({service}) {
+function Diagnostics({service,renderSlot}) {
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const diagnostics=async()=>{
   if(busy)return
@@ -290,7 +290,9 @@ function Diagnostics({service}) {
    h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12}},
     h('div',{style:{minWidth:0,flex:'1 1 230px'}},h('div',{style:{fontSize:14}},'故障诊断'),
      h('p',{style:note},'反馈问题时可附上诊断包。包含版本、启动与更新信息及脱敏日志，不含会话正文。')),
-    h('button',{type:'button',disabled:busy,style:{...buttonStyle,flexShrink:0,whiteSpace:'nowrap',background:'var(--dsw-alias-bg-layer-1, #fff)',color:'inherit'},onClick:diagnostics},busy?'正在整理…':'导出诊断包')),
+    h('div',{style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},
+     h('button',{type:'button',disabled:busy,style:{...buttonStyle,flexShrink:0,whiteSpace:'nowrap',background:'var(--dsw-alias-bg-layer-1, #fff)',color:'inherit'},onClick:diagnostics},busy?'正在整理…':'导出诊断包'),
+     renderSlot('settings.about.diagnostics.actions'))),
    message&&h('p',{role:'status',style:{...note,marginTop:10}},message),
    error&&h('p',{role:'alert',style:{...note,marginTop:10,color:'var(--dsw-alias-state-error-primary, #a82332)',overflowWrap:'anywhere'}},error)))
 }
@@ -368,8 +370,11 @@ export async function apply(ctx) {
       ['settings.about.check',()=>h(UpdatePanel,{controller:updates,settings:true,header:true})],
       ['settings.about.updates',()=>h(UpdatePanel,{controller:updates,settings:true})],
       ['settings.about.migration',()=>h(MigrationNotice,{service:notice,settings:true,reveal:Date.now()<revealReceiptUntil,subscribeReveal})],
-      ['settings.about.diagnostics',()=>useDesktopTools() ? h(Diagnostics,{service:desktop}) : null],
     ] as const) inner.slots.inject(name,()=>inner.slots.register({name},Component))
+    inner.slots.inject('settings.about.diagnostics',()=>inner.slots.register({
+      name:'settings.about.diagnostics',
+      children:{'settings.about.diagnostics.actions':{kind:'single',scope:'root'}},
+    },({renderSlot})=>useDesktopTools() ? h(Diagnostics,{service:desktop,renderSlot}) : null))
     inner.inject(['uiWorkspace'], workspace => {
       const service = {
         pickDirectory: () => pickImportDirectory(workspace.uiWorkspace),

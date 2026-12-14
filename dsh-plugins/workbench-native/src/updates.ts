@@ -62,10 +62,16 @@ export function createUpdateController(service) {
    try { publish({status:await service(action),error:''}) } catch(e) { publish({error:e.message}) }
    return
   }
-  if(view.working)return
+  if(stopped||view.working)return
   const started=Date.now(),working=action==='check-updates'?'checking':action==='download-update'&&!view.status?.update?.migrationMode?'downloading':action.startsWith('use-')?'switching':action.includes('software-updates')?'settings':''
   publish({error:'',working})
-  try{const status=await service(action);publish({status});if(!stopped&&timer!==undefined&&activePoll()){clearTimeout(timer);timer=setTimeout(poll,350)}if(status.phase==='error'&&!status.update?.error)publish({error:status.message})}catch(e){publish({error:e.message})}
+  try {
+   const status=await service(action)
+   publish({status})
+   if(!stopped&&timer!==undefined&&activePoll()){clearTimeout(timer);timer=setTimeout(poll,350)}
+   if(status.phase==='error'&&!status.update?.error)publish({error:status.message})
+   return status
+  } catch(e) {publish({error:e.message})}
   finally{if(working)await wait(Math.max(0,450-(Date.now()-started))).promise;publish({working:''});void read()}
  }
  void poll()
@@ -106,6 +112,46 @@ function migrationHint(hint, checking) {
   case 'unavailable': return '当前渠道暂时没有可用的同版本安装器。'
  }
 }
+function PreviewConfirmation({cancel,confirm}) {
+ const dialog=React.useRef<HTMLDialogElement>(null),dismiss=React.useRef<HTMLButtonElement>(null)
+ const id=React.useId()
+ React.useLayoutEffect(()=>{
+  const panel=dialog.current
+  const group=panel.closest('[data-eduwork-update-panel]')?.querySelector('[role="radiogroup"]')
+  panel.showModal()
+  dismiss.current?.focus({preventScroll:true})
+  return ()=>{
+   panel.close()
+   group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({preventScroll:true})
+  }
+ },[])
+ const key=e=>{
+  // Keep Escape and Tab inside this prompt, including in the update overlay.
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel();return}
+  if(e.key!=='Tab')return
+  e.stopPropagation()
+  const buttons=e.currentTarget.querySelectorAll('button')
+  const first=buttons[0],last=buttons[buttons.length-1]
+  if(e.target===(e.shiftKey?first:last)){
+   e.preventDefault()
+   const target=e.shiftKey?last:first
+   target.focus()
+  }
+ }
+ return h('dialog',{ref:dialog,role:'alertdialog','aria-modal':true,'data-eduwork-preview-confirm':true,
+  'aria-labelledby':id+'-title','aria-describedby':id+'-description',
+  onCancel:e=>{e.preventDefault();e.stopPropagation();cancel()},onKeyDown:key,
+  style:{boxSizing:'border-box',margin:'auto',width:'min(420px, calc(100vw - 32px))',padding:22,border:'1px solid '+border,
+   background:'var(--dsw-alias-bg-layer-1, #fff)',color:'var(--dsw-alias-label-primary, #222)',borderRadius:16,boxShadow:'0 16px 60px #0003'}},
+  h('style',null,'[data-eduwork-preview-confirm]::backdrop{background:rgba(0,0,0,.28)}'),
+  h('div',{style:{...row,alignItems:'center'}},
+   h('h2',{id:id+'-title',style:{fontSize:17,fontWeight:600,margin:0}},'切换到开发预览版？'),
+   h('button',{type:'button','aria-label':'关闭',onClick:cancel,style:{...button,padding:'2px 7px',fontSize:18,border:0,background:'transparent'}},'×')),
+  h('p',{id:id+'-description',style:{fontSize:14,lineHeight:1.7,margin:'12px 0 22px'}},'可以提前体验新功能，但可能遇到闪退或功能异常。已启用的配置和技能更新也会跟随切换。切回公测稳定版不会自动降级。'),
+  h('div',{style:{display:'flex',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}},
+   h('button',{type:'button',style:button,ref:dismiss,onClick:cancel},'取消'),
+   h('button',{type:'button',style:primary,onClick:confirm},'切换到开发预览版')))
+}
 export function UpdatePanel({controller, settings = false, header = false}) {
  const {status,statusError,error,working}=useUpdates(controller),s=status?.update,c=status?.contentUpdate,migration=status?.portableMigration
  const verifyingPackage=s?.state==='verifying',state=verifyingPackage?'verifying':working||s?.state||status?.phase
@@ -117,7 +163,30 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const toggleLocked=Boolean(working||statusError||migration?.busy)||s?.busy||s?.installOnQuit||s?.installOnNextStart||['checking','downloading','verifying','applying'].includes(s?.state)||(s?.state==='ready'&&!migrationReady)
  const policy=s?.policy||c?.policy||'stable',locked=Boolean(statusError||migration?.busy)||busy||(state==='ready'&&!migrationReady)||s?.busy||['checking','downloading','ready'].includes(c?.state)
  const channels=[['stable','公测稳定版'],['development','开发预览版']].filter(([value])=>!s?.policies||s.policies.includes(value))
- const setPolicy=async value=>{if(locked||value===policy)return;await controller.run(value==='development'?'use-development-updates':'use-stable-updates');await controller.run('check-updates')}
+ const showChannels=Boolean((enabled||s?.canToggle)&&s&&channels.length>1)
+ const channelGroup=React.useRef<HTMLDivElement>(null)
+ // Keep keyboard focus with the acknowledged selection after the async write.
+ // Never steal it back if the user has moved on to another control.
+ useEffect(()=>{
+  const group=channelGroup.current
+  if(group?.contains(document.activeElement))
+   group.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({preventScroll:true})
+ },[policy,working==='switching'])
+ const [confirming,setConfirming]=React.useState(false)
+ const canPreview=showChannels&&!locked&&policy==='stable'
+ useEffect(()=>{if(!canPreview)setConfirming(false)},[canPreview])
+ const applyPolicy=async value=>{
+  if(locked||value===policy)return
+  const result=await controller.run(value==='development'?'use-development-updates':'use-stable-updates')
+  // A failed or refused write must not start a check against the previous channel.
+  if(result&&result.phase!=='error'&&(result.update?.policy||result.contentUpdate?.policy)===value)
+   await controller.run('check-updates')
+ }
+ const setPolicy=value=>{
+  if(locked||value===policy)return
+  if(value==='development')setConfirming(true)
+  else return applyPolicy(value)
+ }
  // A Windows delta checks the installed files it reuses before it is ready.
  const verifying=state==='downloading'&&s?.downloadStage==='verifying'
  const progress=percent(s),determinate=verifying?s.totalFiles>0:state==='downloading'&&s?.downloadStage!=='extracting'&&s?.totalBytes>0
@@ -155,9 +224,13 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   s?.enabled&&typeof s.automaticDownload==='boolean'&&h('label',{style:{display:'flex',gap:8,alignItems:'flex-start',marginTop:12,fontSize:13}},
    h('input',{type:'checkbox',checked:s.automaticDownload,disabled:locked||Boolean(working),onChange:e=>controller.run(e.target.checked?'enable-automatic-download':'disable-automatic-download')}),
    h('span',null,'自动下载，退出时安装',h('p',{style:note},'下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。')))),
-  (enabled||s?.canToggle)&&s&&channels.length>1&&h(settings?'div':React.Fragment,settings?{'data-update-row':true}:null,
+  confirming&&canPreview&&h(PreviewConfirmation,{cancel:()=>setConfirming(false),confirm:()=>{
+   setConfirming(false)
+   void applyPolicy('development')
+  }}),
+  showChannels&&h(settings?'div':React.Fragment,settings?{'data-update-row':true}:null,
    settings&&h('span',null,'更新渠道'),
-   h('div',{role:'radiogroup','aria-label':'更新渠道',title:channelHint,style:settings?undefined:{display:'flex',gap:8,marginTop:12}},
+   h('div',{ref:channelGroup,role:'radiogroup','aria-label':'更新渠道',title:channelHint,style:settings?undefined:{display:'flex',gap:8,marginTop:12}},
     ...channels.map(([value,label],index)=>h('button',{
      key:value,type:'button',role:'radio','aria-checked':policy===value,'aria-disabled':locked,tabIndex:policy===value?0:-1,
      style:settings?undefined:{...(policy===value?primary:{...button,background:'transparent'}),cursor:locked?'default':'pointer',opacity:locked?0.7:1},onClick:()=>setPolicy(value),
@@ -224,6 +297,7 @@ export function UpdateFooter({controller,wide=true}) {
    initial.focus({preventScroll:true})
   }
   const key=(e:KeyboardEvent)=>{
+   if(panel?.querySelector('dialog[data-eduwork-preview-confirm][open]'))return
    if(e.key==='Escape'){
     e.preventDefault()
     e.stopPropagation()
