@@ -80,6 +80,13 @@ function transferFiles(items) {
 const carriesFiles = event => event.dataTransfer?.types.includes('Files') === true
 
 /**
+ * Whether a caller other than the owner, such as a live share's viewer,
+ * submitted a message: DSH records `principal` on its source only then. An
+ * edit would resend those words as the owner's.
+ */
+export const fromOtherCaller = source => source?.principal !== undefined
+
+/**
  * The durable user message whose data passes `find`, when this Peer may edit
  * it, with the key of its draft. A Turn that opens the log, as an imported
  * conversation's first one does, leaves nothing before it to fork at.
@@ -88,9 +95,10 @@ function useEditTarget({ useChat, useAccess, sessionId, isSubagent }, find) {
   const node = useChat(snapshot => snapshot.nodes.values().find(node => node.kind === 'user' && find(node.data)))
   const canFork = useAccess('session/fork')
   const canPrompt = useAccess('session/prompt')
+  const canArchive = useAccess('workspace/archiveSession')
   const message = node?.data
   const turn = node?.location?.turn
-  if (message?.messageId === undefined || !canFork || !canPrompt || isSubagent(sessionId) || !(Number.isSafeInteger(turn?.start?.seq) && turn.start.seq > 0)) return undefined
+  if (message?.messageId === undefined || fromOtherCaller(message.source) || !canFork || !canPrompt || !canArchive || isSubagent(sessionId) || !(Number.isSafeInteger(turn?.start?.seq) && turn.start.seq > 0)) return undefined
   return { message, turn, key: `${sessionId}\u0000${message.messageId}` }
 }
 

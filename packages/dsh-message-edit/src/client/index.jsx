@@ -3,7 +3,7 @@ import { REMOTE } from '../remote.js'
 import { EditDrafts } from './drafts.js'
 import { forkBoundary, historyFrom } from './fork-boundary.js'
 import { restoreMentions } from './mentions.js'
-import { EditAction, MessageEditSeat } from './editor.jsx'
+import { EditAction, MessageEditSeat, fromOtherCaller } from './editor.jsx'
 
 const NS = 'eduworkMessageEdit'
 const COPY = {
@@ -263,7 +263,7 @@ export async function apply(ctx) {
     // nothing unless the message is being edited.
     surface.slots.inject('conversation.chat.user.before', () => surface.slots.register({
       name: 'conversation.chat.user.before', priority: 1000, locale: NS,
-      select: owner => (owner.kind === 'user' ? true : null),
+      select: owner => (owner.kind === 'user' && !fromOtherCaller(owner.source) ? true : null),
       inject: () => ({ drafts, resend, readImage, isSubagent, composing: event => composition.guards(event) }),
     }, MessageEditSeat))
   })

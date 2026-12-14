@@ -156,6 +156,9 @@ try {
   await target.hover()
   check('pencil follows the copy button', JSON.stringify(await target.locator('[data-clock] button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')))) === '["复制","编辑消息"]')
   await target.locator('[data-eduwork-message-edit]').click()
+  const shown = async text => { const other = row(text); await other.hover(); return await other.locator('[data-message-bubble]').isVisible() && await other.locator('[data-clock]').isVisible() }
+  check('editing hides only this message and its actions', !await target.locator('[data-message-bubble]').isVisible() && !await target.locator('[data-clock]').isVisible()
+    && await shown('Q1 第一个问题') && await shown('Q3 第三个问题'))
   const field = target.locator('textarea')
   check('editor holds the text with the caret after it', await field.inputValue() === 'Q2 原来的第二个问题' && await field.evaluate(node => node.selectionStart === node.value.length && document.activeElement === node))
   await field.press('Escape')
@@ -180,7 +183,7 @@ try {
   await page.waitForTimeout(1500)
   const steering = page.locator('[data-chat-flow-kind="steering"]').filter({ hasText: 'Q2 插话' })
   await steering.hover()
-  check('a steered message offers no pencil', await steering.count() === 1 && await steering.locator('[data-eduwork-message-edit]').count() === 0)
+  check('a steered message offers no pencil', await steering.count() === 1 && await steering.getByRole('button', { name: '编辑消息', includeHidden: true }).count() === 0)
   target = await open('Q1 SLOW 被插话的问题')
   check('the Turn message editor says the steered message goes too', await target.locator('.eduwork-message-editor-steers').innerText() === '这一轮还有 1 条插话，发送后会一起替换')
   await retag(target.locator('textarea'), 'Q3')
@@ -342,13 +345,30 @@ try {
   await page.waitForTimeout(4000)
   check('two sends in one tick create one branch', await sessionCount() === sessions + 1, `${sessions} -> ${await sessionCount()}`)
 
+  // Of two messages with the same words, the editor replaces the one whose pencil was clicked.
+  await newSession()
+  for (const text of ['Q 同一句话', 'Q 同一句话']) await send(text)
+  const twins = (await page.locator('[data-chat-node-key]').filter({ has: page.locator('[data-eduwork-message-edit]') }).filter({ hasText: 'Q 同一句话' })
+    .evaluateAll(rows => rows.map(row => row.getAttribute('data-chat-node-key')))).map(key => page.locator(`[data-chat-node-key="${key}"]`))
+  const edited = []
+  for (const [i, twin] of twins.entries()) {
+    const other = twins[1 - i]
+    await twin.hover()
+    await twin.locator('[data-eduwork-message-edit]').click()
+    edited.push(await editors().count() === 1 && await twin.locator('.eduwork-message-editor').count() === 1
+      && await other.locator('[data-message-bubble]').isVisible() && !await twin.locator('[data-message-bubble]').isVisible())
+    await twin.locator('textarea').press('Escape')
+  }
+  check('the editor replaces only the message whose pencil was clicked', JSON.stringify(edited) === '[true,true]', JSON.stringify(edited))
+  const twinsSession = await current()
+
   // After a reload every user message has its pencil again.
   await page.reload()
-  await page.locator('[role="treeitem"][data-row-key^="session:"]').first().click()
+  await page.locator(`[data-row-key="${twinsSession}"]`).click()
   await page.locator('[data-chat-flow-kind="user"]').first().waitFor({ timeout: 15_000 })
   await page.waitForTimeout(1500)
-  const pencils = await page.locator('button[data-eduwork-message-edit]').count()
-  check('every user message has one pencil after a reload', pencils > 0 && pencils === await page.locator('[data-chat-flow-kind="user"]').count())
+  const pencils = await page.locator('[data-chat-flow-kind="user"]').evaluateAll(rows => rows.map(row => row.querySelectorAll('button[data-eduwork-message-edit]').length))
+  check('every user message has one pencil after a reload', JSON.stringify(pencils) === '[1,1]', JSON.stringify(pencils))
   await page.screenshot({ path: join(output, 'final.png') })
 } catch (error) {
   const notes = await page?.locator('.eduwork-message-editor-note').allInnerTexts().catch(() => []) ?? []

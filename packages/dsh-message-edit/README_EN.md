@@ -22,7 +22,7 @@ Particular cases:
 - When nothing precedes a conversation's first turn to fork at, its first message cannot be edited: if the turn starts the session log itself (as in a conversation imported from the DeepSeek website) the message has no pencil; otherwise (say the log opens with queued input only) sending says why and creates no conversation.
 - Several messages of one conversation can be edited at once. When one edit is sent, drafts of messages the new conversation still has move to it, uploads in flight included; drafts of messages it no longer has close. One edit of a conversation is sent at a time; the other editors wait.
 - Drafts and uploads survive scrolling the editor out of view and switching conversations.
-- Subagent conversations get no pencil, nor does a Peer without fork or prompt access.
+- Subagent conversations get no pencil, nor does a Peer without fork, prompt or archive access (an edit archives the original conversation, which a live share's viewers may not). Nor does a message someone else sent in a shared conversation (DSH records its sender): an edit would resend it as the owner's.
 
 The plugin does not undo file changes or other actions already carried out; the editor says so.
 
