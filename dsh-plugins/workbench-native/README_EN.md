@@ -12,13 +12,13 @@ Distributions can set `metadata.eduwork.displayName` and `displayDescription` in
 
 ## Updates and diagnostics
 
-A small blue button appears at the lower left when an update is available, shows download progress, and offers restart/install when ready. Settings and shortcuts share download progress. Closing the panel does not stop a download.
+Sidebar reminders for software or content updates follow the current theme. Settings and shortcuts share download progress. Closing the panel does not stop a download.
 
-Check for updates is next to the version in Settings → About. Diagnostics remain in General. After a migration, About retains the directory and workspace details. Development and public-beta channels use theme-colored buttons; conflicting actions are disabled while busy. Switching channels neither downgrades the app nor changes its installed-version badge. The development channel also receives newer public-beta versions. Diagnostic exports include component, startup and update information plus redacted logs; conversation bodies are exported separately.
+Check for updates is next to the version in Settings → About. Export a diagnostics archive just above the feedback link. Windows users can open the program and data folders under Installation and data. After a migration, About retains the directory and workspace details. Development and public-beta channels use theme-colored buttons; conflicting actions are disabled while busy. Switching channels neither downgrades the app nor changes its installed-version badge. The development channel also receives newer public-beta versions. Diagnostic exports include component, startup and update information plus redacted logs; conversation bodies are exported separately.
 
 ## Import history
 
-Select the old client's application root, including `data/`, and exit that client first. Supported layouts include `data/dsh` and Wails/Electron distribution data directories. Logs are copied to isolated staging and read through official JSONL/Zstd persistence APIs. Old plugins are never executed.
+Expand Import history under Settings → About → Installation and data. Select the old client's application root, including `data/`, and exit that client first. Supported layouts include `data/dsh` and Wails/Electron distribution data directories. Logs are copied to isolated staging and read through official JSONL/Zstd persistence APIs. Old plugins are never executed.
 
 Import merges sessions, internal workspaces and attachments. Duplicates are skipped, conflicting sessions receive a new ID, and conflicting files are retained as separate copies. When an external workspace is missing on another machine, history is preserved with an empty workspace placeholder and a request to copy the source files separately. Configuration and login remain unchanged. Browser caches, logs and Memory databases are outside this import scope.
 
