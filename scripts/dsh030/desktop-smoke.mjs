@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { writeNativeProfile } from '../../dsh-host/native-profile.mjs'
 import { prepareNative } from '../../dsh-host/prepare-native.mjs'
 import { candidate, verifyRuntime } from './check.mjs'
 
@@ -34,8 +35,8 @@ execFileSync(process.execPath, [join(repository, 'dsh-electron/scripts/build-she
   '--pinned-dsh-source', '--dsh030', '--runtime', runtime, '--desktop-tools', tools,
   '--upstream', upstream, '--host', host, '--output', shell], { stdio: 'inherit' })
 
-// Reuse the immutable npm tree as a parent search path. Only the generated
-// private Host and the shell's frontend link live in the synthetic product.
+// Reuse the immutable npm tree as a parent search path. The synthetic product
+// contains the generated Host, a frontend link and two optional test bundles.
 await mkdir(local, { recursive: true })
 for (const [path, digest] of Object.entries(receipt.outputs)) {
   if (!path.startsWith('desktop-host/')) continue
@@ -48,25 +49,33 @@ for (const [path, digest] of Object.entries(receipt.outputs)) {
 await link(modules, join(product, 'node_modules'))
 await link(join(scope, 'dsh-web-frontend'), join(local, 'dsh-web-frontend'))
 const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
-await writeFile(join(d, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-probe', private: true,
-  version: '0.0.0', dependencies: Object.fromEntries(bundles.map(name => [name, dshVersion])) }))
-const { initProfile, readProfileManifest, writeProfileManifest } = await import(pathToFileURL(join(scope, 'dsh-app-boot/lib/index.js')))
+const probeName = 'eduwork-desktop-source-probe', optionName = 'eduwork-desktop-option'
+const shipped = join(d, 'node_modules')
+const { readProfileManifest, writeProfileManifest } = await import(pathToFileURL(join(scope, 'dsh-app-boot/lib/index.js')))
 await mkdir(documents)
-const probeName = 'eduwork-desktop-source-probe'
-const probe = join(profile, 'node_modules', probeName)
-initProfile(profile, [...bundles, probeName])
-await mkdir(probe, { recursive: true })
-await copyFile(join(import.meta.dirname, 'desktop-source-probe.mjs'), join(probe, 'index.mjs'))
-await writeFile(join(probe, 'package.json'), JSON.stringify({ name: probeName, version: '1.0.0', main: './index.mjs',
-  engines: { dsh: dshVersion }, dsh: { bundle: { patch: './cordis.patch.yml' } } }))
-await writeFile(join(probe, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: probeName, name: probeName }] }]))
-const manifest = readProfileManifest('desktop-smoke', profile)
-manifest.dependencies[probeName] = '1.0.0'
-writeProfileManifest(profile, manifest)
-await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
-  { id: 'workspace-controller', config: { documentsDirectory: documents } },
-  { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
-]))
+await writeFile(join(d, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-probe', private: true,
+  version: '0.0.0', dependencies: { ...Object.fromEntries(bundles.map(name => [name, dshVersion])),
+    [probeName]: '1.0.0', [optionName]: '1.0.0' } }))
+
+async function installTestBundle(directory, name, version) {
+  await mkdir(directory, { recursive: true })
+  if (name === probeName) await copyFile(join(import.meta.dirname, 'desktop-source-probe.mjs'), join(directory, 'index.mjs'))
+  else await writeFile(join(directory, 'index.mjs'), 'export function apply() {}')
+  await writeFile(join(directory, 'package.json'), JSON.stringify({ name, version, main: './index.mjs',
+    engines: { dsh: dshVersion }, dsh: { bundle: { patch: './cordis.patch.yml' } } }))
+  // Keep the in-box and manual patches distinguishable from the executing module.
+  const entry = { id: name, name, config: { patchVersion: version } }
+  await writeFile(join(directory, 'cordis.patch.yml'), JSON.stringify([{ insert: [entry] }]))
+}
+await installTestBundle(join(shipped, probeName), probeName, '1.0.0')
+await installTestBundle(join(shipped, optionName), optionName, '1.0.0')
+const manual = join(profile, 'node_modules/.pnpm', probeName + '@2.0.0/node_modules', probeName)
+const profileOptions = { profile, home: join(root, 'home'), installation: d,
+  bundles: [...bundles, optionName, probeName], optionalBundles: [optionName, probeName],
+  patches: [
+    { id: 'workspace-controller', config: { documentsDirectory: documents } },
+    { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
+  ] }
 
 const { build } = createRequire(join(tools, 'package.json'))('esbuild')
 await build({
@@ -90,6 +99,21 @@ const env = { ...system, HOME: root, USERPROFILE: root, APPDATA: root, LOCALAPPD
 
 const results = []
 for (const phase of ['cold', 'restart']) {
+  if (phase === 'restart') {
+    // The user turned off one optional bundle and installed a newer copy
+    // of the other. Match pnpm's link layout without touching a real profile.
+    const manifest = readProfileManifest('desktop-smoke', profile)
+    manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter(name => name !== optionName)
+    manifest.dependencies = { ...manifest.dependencies, [probeName]: '2.0.0' }
+    await installTestBundle(manual, probeName, '2.0.0')
+    await link(manual, join(profile, 'node_modules', probeName))
+    writeProfileManifest(profile, manifest)
+    // A second, valid setting detects a silently skipped legacy patch.
+    await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
+      { id: 'agent-loop', config: { agents: [{ id: 'legacy' }], maxParallelToolCalls: 3 } },
+    ]))
+  }
+  await writeNativeProfile(profileOptions)
   const child = spawn(electron, ['--user-data-dir=' + join(root, 'browser'), root], {
     cwd: root, env: { ...env, EDUWORK_PROBE_PHASE: phase }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -107,16 +131,30 @@ for (const phase of ['cold', 'restart']) {
   assert.equal(facts.host, await realpath(join(local, 'dsh-desktop-host/lib/index.js')))
   assert.equal(facts.boot, await realpath(join(scope, 'dsh-app-boot/lib/index.js')))
   assert.equal(facts.profileBoot, await realpath(join(scope, 'dsh/lib/profile-boot.js')))
-  assert.deepEqual(facts.bundles, [...bundles, probeName])
+  const optional = phase === 'cold' ? [optionName] : []
+  assert.deepEqual(facts.bundles, [...bundles, ...optional, probeName, '@eduwork/generated-profile'])
+  if (phase === 'restart') {
+    assert.deepEqual(facts.agentLoop, { limit: 3, hasLegacyField: false, runningAgents: 0 })
+  }
   const entries = JSON.parse(await readFile(join(root, phase + '-inventory.json'), 'utf8'))
-  for (const name of result.required) {
+  const probe = phase === 'cold' ? join(shipped, probeName) : manual
+  const probeVersion = phase === 'cold' ? '1.0.0' : '2.0.0'
+  assert.equal(facts.probe, await realpath(join(probe, 'index.mjs')))
+  // DSH resolves bundle patches installation-first, even for a newer local module.
+  assert.equal(facts.patchVersion, '1.0.0', 'Unexpected bundle patch source')
+  assert.equal(entries.filter(row => row.moduleName === probeName).length, 1)
+  assert.equal(entries.filter(row => row.moduleName === optionName).length, optional.length)
+  for (const name of [...result.required, ...optional]) {
     const entry = entries.find(row => row.moduleName === name && row.enabled && row.fiberPhase === 'active')
     assert.ok(entry, 'Inactive or missing Desktop package: ' + name)
     const pkg = facts.sources.find(row => row.entryId === entry.entryId && row.name === name)
-    assert.equal(pkg?.version, name === probeName ? '1.0.0' : dshVersion, 'Unexpected Desktop version: ' + name)
-    assert.equal(pkg.manifest, await realpath(join(name === probeName ? probe : join(modules, name), 'package.json')))
+    const directory = name === probeName ? probe : join(name === optionName ? shipped : modules, name)
+    const expectedVersion = name === probeName ? probeVersion : name === optionName ? '1.0.0' : dshVersion
+    assert.equal(pkg?.version, expectedVersion, 'Unexpected Desktop version: ' + name)
+    assert.equal(pkg.manifest, await realpath(join(directory, 'package.json')))
   }
-  results.push({ ...result, hostPid: facts.pid, loadedVersion: facts.version, sourceCheck: true })
+  results.push({ ...result, probeVersion, patchVersion: facts.patchVersion, optionActive: optional.length > 0,
+    hostPid: facts.pid, agentLoop: facts.agentLoop, loadedVersion: facts.version, sourceCheck: true })
 }
 const report = { dshVersion, dshCommit, packageLockSHA256, runtime, host: join(local, 'dsh-desktop-host/lib/index.js'), results }
 await writeFile(join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n')

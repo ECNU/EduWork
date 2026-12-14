@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
-export const candidate = fileURLToPath(new URL('../../third_party/dsh/candidate-v0.3.0-rc.1/', import.meta.url))
+export const candidate = fileURLToPath(new URL('../../third_party/dsh/candidate-v0.3.0-rc.2/', import.meta.url))
 
 export async function verifyRuntime(runtime) {
   const lock = await json(join(candidate, 'LOCK.json'))

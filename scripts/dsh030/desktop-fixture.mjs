@@ -33,7 +33,7 @@ async function inventory(host) {
   const entries = envelope.result.value.entries.map(({ entryId, moduleName, enabled, fiberPhase }) =>
     ({ entryId, moduleName, enabled, fiberPhase }))
   await writeFile(join(root, phase + '-inventory.json'), JSON.stringify(entries, null, 2))
-  const required = ['@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-host-webserver', '@deepseek-ai/dsh-client-ui-conversation',
+  const required = ['@deepseek-ai/dsh-agent-loop', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-host-webserver', '@deepseek-ai/dsh-client-ui-conversation',
     '@deepseek-ai/dsh-client-ui-chat', '@deepseek-ai/dsh-client-ui-workspace', 'eduwork-desktop-source-probe']
   for (const name of required) {
     assert.ok(entries.some(row => row.moduleName === name && row.enabled && row.fiberPhase === 'active'),
@@ -44,6 +44,12 @@ async function inventory(host) {
     'dsh-host-product-telemetry-otel', 'dsh-client-product-analytics', 'dsh-remote-config']
   for (const name of excluded) {
     assert.ok(!entries.some(row => row.moduleName === '@deepseek-ai/' + name && row.enabled), 'Unexpected Desktop entry: ' + name)
+  }
+  // The settings entry may be active. Its opt-in runtime must stay dormant.
+  const providers = ['dsh-computer-use', 'dsh-cua-windows', 'dsh-cua-macos', 'dsh-app-cast', 'dsh-frame-forwarding']
+  for (const name of providers) {
+    assert.ok(!entries.some(row => row.moduleName === '@deepseek-ai/' + name && row.fiberPhase === 'active'),
+      'Computer use active without opt-in: ' + name)
   }
   return { unauthenticated: denied.status, authenticated: response.status, entries: entries.length,
     active: entries.filter(row => row.fiberPhase === 'active').length, required }
@@ -93,7 +99,14 @@ async function run() {
     await delay(750)
     assert.ok(await page.executeJavaScript('document.activeElement.innerText.trim() === ' + JSON.stringify(draft)),
       phase === 'cold' ? 'Draft was not entered' : 'Draft did not survive restart')
-    await writeFile(join(root, phase + '.png'), (await page.capturePage()).toPNG())
+    // The Windows compositor can reject a capture while a new frame is pending.
+    const frame = await page.capturePage().catch(async error => {
+      if (process.platform !== 'win32' || error.message !== 'UnknownVizError') throw error
+      await delay(250)
+      return page.capturePage()
+    })
+    assert.ok(!frame.isEmpty(), 'Empty workbench capture')
+    await writeFile(join(root, phase + '.png'), frame.toPNG())
     assert.ok(ui.newSession && ui.settings, 'Workbench unavailable: ' + JSON.stringify(ui))
     assert.equal(ui.ownsHost, true)
     assert.equal(ui.nodeExposed, false)

@@ -20,7 +20,7 @@ test('0.3 Host verifies the new sources and emits a complete private IPC handsha
   t.after(() => rm(root, { recursive: true, force: true }))
   const output = join(root, 'host')
   const receipt = await prepareNative({ upstream, output, dsh030: true })
-  assert.equal(receipt.upstreamVersion, '0.3.0-rc.1')
+  assert.equal(receipt.upstreamVersion, '0.3.0-rc.2')
   await assert.rejects(prepareNative({ upstream, output: join(root, 'old') }), /source hash mismatch/)
   for (const file of Object.keys(receipt.outputs).filter(file => /\.(?:mjs|js)$/.test(file))) {
     const content = await readFile(join(output, file), 'utf8')
