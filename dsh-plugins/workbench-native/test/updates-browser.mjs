@@ -17,8 +17,9 @@ const component=(await transpile('updates.ts'))
 assert.doesNotMatch(component,/from ['"]react/)
 let policy='stable',state='up_to_date',downloaded=0,scheduled=false,shell='wails'
 let content=null,softwareEnabled=true,nativeUI=false,nativeUpdater=false,automaticDownload=false
-let nativeDetails={},canToggle=false
+let nativeDetails={},canToggle=false,failPreviewSwitch=false
 const actions=[]
+const updateActions=()=>actions.filter(action=>action!=='status')
 const server=createServer(async(request,response)=>{
  if(request.url==='/react.js'||request.url==='/react-dom.js') {
   response.setHeader('content-type','text/javascript');response.end(await readFile(join(runtime,'node_modules',request.url==='/react.js'?'react/umd/react.development.js':'react-dom/umd/react-dom.development.js')));return
@@ -27,6 +28,10 @@ const server=createServer(async(request,response)=>{
  if(request.url==='/portable-migration-upgrade'){response.setHeader('content-type','text/javascript');response.end(migration);return}
  if(request.url.startsWith('/api/')) {
   const action=request.url.slice(5);actions.push(action)
+  if(failPreviewSwitch&&action==='use-development-updates'){
+   response.writeHead(503,{'content-type':'text/plain; charset=utf-8'})
+   response.end('预览渠道未保存');return
+  }
   if(action.startsWith('use-')){policy=action==='use-development-updates'?'development':'stable';state='idle'}
   if(action==='check-updates'&&softwareEnabled)state='available'
   if(action==='download-content-update')content={...content,state:'downloading',downloadedBytes:512}
@@ -41,7 +46,17 @@ const server=createServer(async(request,response)=>{
   if(action==='install-update')state='applying'
   response.setHeader('content-type','application/json');response.end(JSON.stringify({version:'0.3.5-dev.20260912.1',shell,phase:state,update:{nativeUI,nativeUpdater,...(canToggle?{canToggle:true,userEnabled:softwareEnabled}:{}),...(nativeUI||nativeUpdater?{automaticDownload,installOnQuit:automaticDownload&&state==='ready'}:{}),policies:['stable','development'],state,policy,enabled:softwareEnabled,latestVersion:'0.3.5',downloadedBytes:downloaded,totalBytes:1048576,installOnNextStart:scheduled,...nativeDetails},contentUpdate:content}));return
  }
- response.setHeader('content-type','text/html');response.end(`<html><meta charset="utf-8"><body style="font:14px system-ui;margin:40px;max-width:600px"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script type="module">import {createUpdateController,UpdatePanel,UpdateFooter} from '/component.js';const controller=createUpdateController(async action=>(await fetch('/api/'+action)).json());ReactDOM.createRoot(document.querySelector('#root')).render(React.createElement(React.Fragment,null,React.createElement(UpdatePanel,{controller}),React.createElement(UpdateFooter,{controller})));</script></body></html>`)
+ response.setHeader('content-type','text/html');response.end(`<html><meta charset="utf-8"><body style="font:14px system-ui;margin:40px;max-width:600px"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script type="module">
+ import {createUpdateController,UpdatePanel,UpdateFooter} from '/component.js'
+ const controller=createUpdateController(async action=>{
+  const response=await fetch('/api/'+action)
+  if(!response.ok)throw new Error(await response.text())
+  return response.json()
+ })
+ window.refreshStatus=controller.retry
+ ReactDOM.createRoot(document.querySelector('#root')).render(React.createElement(React.Fragment,null,
+  React.createElement(UpdatePanel,{controller,settings:location.search==='?about'}),React.createElement(UpdateFooter,{controller})))
+ </script></body></html>`)
 })
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let browser
 try {
@@ -55,15 +70,71 @@ try {
  const title=await page.getByText('自动更新',{exact:true}).boundingBox(),check=await page.getByRole('button',{name:'检查更新',exact:true}).boundingBox()
  assert.ok(check.x>title.x&&Math.abs(check.y-title.y)<2,'Check action belongs on the title row')
  await page.screenshot({path:join(evidence,'up-to-date.png')})
- await page.getByRole('radio',{name:'开发预览版',exact:true}).click()
- await page.waitForFunction(()=>document.querySelector('[role="radio"]')?.getAttribute('aria-disabled')==='false')
- assert.equal(policy,'development');assert.ok(actions.includes('use-development-updates'))
- await page.reload();await page.getByRole('radiogroup',{name:'更新渠道'}).waitFor();assert.equal(await page.getByRole('radio',{name:'开发预览版',exact:true}).getAttribute('aria-checked'),'true')
+ const preview=page.getByRole('radio',{name:'开发预览版',exact:true})
+ const confirm=page.getByRole('alertdialog',{name:'切换到开发预览版？',exact:true})
+ const accept=confirm.getByRole('button',{name:'切换到开发预览版',exact:true})
+ const cancel=confirm.getByRole('button',{name:'取消',exact:true})
+ const waitForChannel=label=>page.waitForFunction(value=>{
+  const active=document.querySelector('[role="radio"][aria-checked="true"]')
+  return active?.textContent===value&&active.getAttribute('aria-disabled')==='false'
+ },label)
+ const verifyConfirmation=async()=>{
+  await confirm.waitFor()
+  assert.ok(await confirm.evaluate(el=>el.matches('dialog:modal')&&!!el.getAttribute('aria-labelledby')))
+  assert.ok(await cancel.evaluate(el=>el===document.activeElement),'The safe choice must receive focus')
+  await confirm.getByText('可以提前体验新功能，但可能遇到闪退或功能异常。已启用的配置和技能更新也会跟随切换。切回公测稳定版不会自动降级。',{exact:true}).waitFor()
+ }
+ // The About control and the footer share the same opt-in. Status polling
+ // is allowed during confirmation, but must not write or trigger a check.
+ await page.goto(url+'?about')
+ await page.getByText('更新设置',{exact:true}).waitFor()
+ for(const dismiss of [()=>cancel.click(),()=>confirm.getByRole('button',{name:/关闭/}).click(),()=>page.keyboard.press('Enter')]){
+  await preview.click();await verifyConfirmation()
+  await dismiss();await confirm.waitFor({state:'hidden'})
+  await waitForChannel('公测稳定版')
+  assert.deepEqual(updateActions(),[])
+ }
+ await preview.click();await verifyConfirmation()
+ await page.screenshot({path:join(evidence,'about-preview-confirmation.png')})
+ nativeDetails={busy:true}
+ await page.evaluate(()=>window.refreshStatus())
+ await page.waitForFunction(()=>document.querySelector('[role="radio"]')?.getAttribute('aria-disabled')==='true')
+ if(await confirm.isVisible()){
+  assert.equal(await accept.isDisabled(),true)
+  await page.keyboard.press('Escape')
+ }
+ await confirm.waitFor({state:'hidden'})
+ nativeDetails={};await page.evaluate(()=>window.refreshStatus())
+ await waitForChannel('公测稳定版')
+ assert.deepEqual(updateActions(),[])
+ failPreviewSwitch=true
+ await preview.click();await verifyConfirmation()
+ await accept.click()
+ await page.getByText('预览渠道未保存',{exact:true}).waitFor()
+ await waitForChannel('公测稳定版')
+ assert.deepEqual(updateActions(),['use-development-updates'])
+ failPreviewSwitch=false
+ const beforeSwitch=updateActions().length
+ await preview.click();await verifyConfirmation()
+ await accept.evaluate(button=>{button.click();button.click()})
+ await waitForChannel('开发预览版')
+ assert.equal(policy,'development')
+ assert.deepEqual(updateActions().slice(beforeSwitch),['use-development-updates','check-updates'])
+ await page.goto(url);await preview.waitFor()
+ assert.equal(await preview.getAttribute('aria-checked'),'true')
+ const beforeKeyboard=updateActions().length
  // The 0.2 button switch remains keyboard accessible and follows the global theme.
- await page.getByRole('radio',{name:'开发预览版',exact:true}).focus();await page.keyboard.press('ArrowLeft')
- await page.waitForFunction(()=>document.querySelector('[role="radio"][aria-checked="true"]')?.textContent==='公测稳定版'&&document.querySelector('[role="radio"]').getAttribute('aria-disabled')==='false')
+ await preview.focus();await page.keyboard.press('ArrowLeft')
+ await waitForChannel('公测稳定版')
+ assert.equal(await confirm.isVisible(),false)
+ assert.deepEqual(updateActions().slice(beforeKeyboard),['use-stable-updates','check-updates'])
+ await page.getByRole('radio',{name:'公测稳定版',exact:true}).focus()
  await page.keyboard.press('ArrowRight')
- await page.waitForFunction(()=>document.querySelector('[role="radio"][aria-checked="true"]')?.textContent==='开发预览版'&&document.querySelector('[role="radio"]').getAttribute('aria-disabled')==='false')
+ await verifyConfirmation()
+ assert.equal(policy,'stable')
+ await accept.focus();await page.keyboard.press('Enter')
+ await waitForChannel('开发预览版')
+ assert.deepEqual(updateActions().slice(beforeKeyboard),['use-stable-updates','check-updates','use-development-updates','check-updates'])
  await page.evaluate(()=>document.documentElement.style.setProperty('--dsw-alias-state-business-primary','#3575ef'))
  assert.equal(await page.getByRole('radio',{name:'开发预览版',exact:true}).evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(53, 117, 239)')
  const pill=page.locator('[data-eduwork-update-entry]');assert.equal(await pill.innerText(),'软件更新')
@@ -214,6 +285,14 @@ try {
  assert.equal(await desktop.evaluate(()=>document.activeElement?.textContent),'下载内容更新')
  await desktop.keyboard.press('Tab')
  assert.ok(await desktop.evaluate(()=>document.activeElement?.matches('[data-update-close]')))
+ const nested=desktop.getByRole('alertdialog',{name:'切换到开发预览版？',exact:true})
+ const prior=updateActions()
+ await desktopDialog.getByRole('radio',{name:'开发预览版',exact:true}).click()
+ await nested.waitFor()
+ await desktop.keyboard.press('Escape');await nested.waitFor({state:'hidden'})
+ assert.equal(await desktopDialog.isVisible(),true,'Escape dismisses only the nested confirmation')
+ assert.equal(await desktopDialog.getByRole('radio',{name:'公测稳定版',exact:true}).getAttribute('aria-checked'),'true')
+ assert.deepEqual(updateActions(),prior)
  await desktop.evaluate(()=>{window.dispatchEvent(new Event('eduwork:open-updates'));window.dispatchEvent(new Event('eduwork:open-updates'))})
  assert.equal(await desktop.getByRole('dialog').count(),1)
  await desktopDialog.getByRole('button',{name:'关闭更新面板'}).click();await desktopDialog.waitFor({state:'detached'})
@@ -257,6 +336,6 @@ try {
  assert.deepEqual(desktopErrors,[])
  await desktop.close()
  assert.deepEqual(errors,[])
- await writeFile(join(evidence,'update-browser.json'),JSON.stringify({passed:true,sourceLayout:'0.2.0 / d8691cb UpdateSettings',channelSwitch:true,keyboardSwitch:true,themes:['blue','red'],persisted:true,focusTrap:true,footerContrast:[light,themed,dark],downloadProgress:50,progressAfterReloadAndModalClose:true,scheduleNextStart:true,channelLockedDuringDownload:true,contentOnlyFooter:true,actions:actions.filter(a=>a!=='status'),errors},null,2))
+ await writeFile(join(evidence,'update-browser.json'),JSON.stringify({passed:true,sourceLayout:'0.2.0 / d8691cb UpdateSettings',channelSwitch:true,keyboardSwitch:true,previewConfirmation:true,themes:['blue','red'],persisted:true,focusTrap:true,footerContrast:[light,themed,dark],downloadProgress:50,progressAfterReloadAndModalClose:true,scheduleNextStart:true,channelLockedDuringDownload:true,contentOnlyFooter:true,actions:updateActions(),errors},null,2))
  console.log('Shared update UI acceptance passed')
 } finally {await browser?.close();await new Promise(ok=>server.close(ok))}

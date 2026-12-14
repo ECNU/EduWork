@@ -10,7 +10,10 @@ const source = `const SameVersionMigration = (() => { ${loadSource('portable-mig
 const loadComponent = new Function('React', 'useEffect', 'useSyncExternalStore', 'createPortal', 'window', 'document',
   `${source}\nreturn { createUpdateController, UpdatePanel, UpdateFooter }`)
 
-const loadUpdates = (React, ...args) => loadComponent({ ...React, useRef: current => ({ current }) }, ...args)
+const loadUpdates = (React, useEffect = () => {}, ...args) => loadComponent({
+  useRef: current => ({ current }), useState: initial => [initial, () => {}],
+  useId: () => 'test-preview-confirm', useLayoutEffect: () => {}, ...React,
+}, useEffect, ...args)
 
 function find(node, predicate) {
   if (!node || typeof node !== 'object') return undefined
@@ -52,6 +55,43 @@ for (const [canToggle, userEnabled, contentEnabled, description] of [
 const render = { createElement: (type, props, ...children) => typeof type === 'function'
   ? type({ ...props, children }) : { type, props, children } }
 const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
+
+for (const result of ['saved', 'rejected', 'unchanged']) {
+  test(`About only checks a preview channel acknowledged by the Host (${result})`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+    let confirming = false
+    const ui = { ...render, useState: () => [confirming, next => { confirming = next }] }
+    const { createUpdateController, UpdatePanel } = loadUpdates(ui, undefined, (_, snapshot) => snapshot(),
+      node => node, new EventTarget(), { body: {} })
+    const actions = []
+    let policy = 'stable'
+    const controller = createUpdateController(async action => {
+      if (action !== 'status') actions.push(action)
+      if (action === 'use-development-updates') {
+        if (result === 'rejected') throw new Error('渠道设置未保存')
+        if (result === 'saved') policy = 'development'
+      }
+      return { shell: 'electron', update: { enabled: true, state: 'idle', policy } }
+    })
+    t.after(() => controller.dispose())
+    await nextTurn()
+    const panel = () => UpdatePanel({ controller, settings: true })
+    const preview = () => updateButton(panel(), '开发预览版')
+    preview().props.onClick()
+    assert.equal(preview().props['aria-checked'], false)
+    assert.deepEqual(actions, [])
+    const dialog = find(panel(), node => node.props?.role === 'alertdialog')
+    assert.ok(dialog)
+    updateButton(dialog, '切换到开发预览版').props.onClick()
+    await nextTurn()
+    t.mock.timers.tick(450)
+    await nextTurn()
+    assert.deepEqual(actions, result === 'saved'
+      ? ['use-development-updates', 'check-updates'] : ['use-development-updates'])
+    assert.equal(preview().props['aria-checked'], result === 'saved')
+    if (result === 'rejected') assert.match(controller.getSnapshot().error, /渠道设置未保存/)
+  })
+}
 
 test('same-version migration is only actionable from Settings and never adds a footer prompt', () => {
   const { UpdatePanel, UpdateFooter } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())

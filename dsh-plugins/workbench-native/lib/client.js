@@ -4720,7 +4720,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					}
 					return;
 				}
-				if (view.working) return;
+				if (stopped || view.working) return;
 				const started = Date.now(), working = action === "check-updates" ? "checking" : action === "download-update" && !view.status?.update?.migrationMode ? "downloading" : action.startsWith("use-") ? "switching" : action.includes("software-updates") ? "settings" : "";
 				publish({
 					error: "",
@@ -4734,6 +4734,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 						timer = setTimeout(poll, 350);
 					}
 					if (status.phase === "error" && !status.update?.error) publish({ error: status.message });
+					return status;
 				} catch (e) {
 					publish({ error: e.message });
 				} finally {
@@ -4866,6 +4867,103 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				case "unavailable": return "当前渠道暂时没有可用的同版本安装器。";
 			}
 		}
+		function PreviewConfirmation({ cancel, confirm }) {
+			const dialog = react.default.useRef(null), dismiss = react.default.useRef(null);
+			const id = react.default.useId();
+			react.default.useLayoutEffect(() => {
+				const panel = dialog.current;
+				const group = panel.closest("[data-eduwork-update-panel]")?.querySelector("[role=\"radiogroup\"]");
+				panel.showModal();
+				dismiss.current?.focus({ preventScroll: true });
+				return () => {
+					panel.close();
+					group?.querySelector("[aria-checked=\"true\"]")?.focus({ preventScroll: true });
+				};
+			}, []);
+			const key = (e) => {
+				if (e.key === "Escape") {
+					e.preventDefault();
+					e.stopPropagation();
+					cancel();
+					return;
+				}
+				if (e.key !== "Tab") return;
+				e.stopPropagation();
+				const buttons = e.currentTarget.querySelectorAll("button");
+				const first = buttons[0], last = buttons[buttons.length - 1];
+				if (e.target === (e.shiftKey ? first : last)) {
+					e.preventDefault();
+					(e.shiftKey ? last : first).focus();
+				}
+			};
+			return h$5("dialog", {
+				ref: dialog,
+				role: "alertdialog",
+				"aria-modal": true,
+				"data-eduwork-preview-confirm": true,
+				"aria-labelledby": id + "-title",
+				"aria-describedby": id + "-description",
+				onCancel: (e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					cancel();
+				},
+				onKeyDown: key,
+				style: {
+					boxSizing: "border-box",
+					margin: "auto",
+					width: "min(420px, calc(100vw - 32px))",
+					padding: 22,
+					border: "1px solid var(--dsw-alias-border-l2, #ddd)",
+					background: "var(--dsw-alias-bg-layer-1, #fff)",
+					color: "var(--dsw-alias-label-primary, #222)",
+					borderRadius: 16,
+					boxShadow: "0 16px 60px #0003"
+				}
+			}, h$5("style", null, "[data-eduwork-preview-confirm]::backdrop{background:rgba(0,0,0,.28)}"), h$5("div", { style: {
+				...row,
+				alignItems: "center"
+			} }, h$5("h2", {
+				id: id + "-title",
+				style: {
+					fontSize: 17,
+					fontWeight: 600,
+					margin: 0
+				}
+			}, "切换到开发预览版？"), h$5("button", {
+				type: "button",
+				"aria-label": "关闭",
+				onClick: cancel,
+				style: {
+					...button$2,
+					padding: "2px 7px",
+					fontSize: 18,
+					border: 0,
+					background: "transparent"
+				}
+			}, "×")), h$5("p", {
+				id: id + "-description",
+				style: {
+					fontSize: 14,
+					lineHeight: 1.7,
+					margin: "12px 0 22px"
+				}
+			}, "可以提前体验新功能，但可能遇到闪退或功能异常。已启用的配置和技能更新也会跟随切换。切回公测稳定版不会自动降级。"), h$5("div", { style: {
+				display: "flex",
+				justifyContent: "flex-end",
+				gap: 10,
+				flexWrap: "wrap"
+			} }, h$5("button", {
+				type: "button",
+				style: button$2,
+				ref: dismiss,
+				onClick: cancel
+			}, "取消"), h$5("button", {
+				type: "button",
+				style: primary$2,
+				onClick: confirm
+			}, "切换到开发预览版")));
+		}
 		function UpdatePanel({ controller, settings = false, header = false }) {
 			const { status, statusError, error, working } = useUpdates(controller), s = status?.update, c = status?.contentUpdate, migration = status?.portableMigration;
 			const verifyingPackage = s?.state === "verifying", state = verifyingPackage ? "verifying" : working || s?.state || status?.phase;
@@ -4893,10 +4991,26 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"ready"
 			].includes(c?.state);
 			const channels = [["stable", "公测稳定版"], ["development", "开发预览版"]].filter(([value]) => !s?.policies || s.policies.includes(value));
-			const setPolicy = async (value) => {
+			const showChannels = Boolean((enabled || s?.canToggle) && s && channels.length > 1);
+			const channelGroup = react.default.useRef(null);
+			(0, react.useEffect)(() => {
+				const group = channelGroup.current;
+				if (group?.contains(document.activeElement)) group.querySelector("[aria-checked=\"true\"]")?.focus({ preventScroll: true });
+			}, [policy, working === "switching"]);
+			const [confirming, setConfirming] = react.default.useState(false);
+			const canPreview = showChannels && !locked && policy === "stable";
+			(0, react.useEffect)(() => {
+				if (!canPreview) setConfirming(false);
+			}, [canPreview]);
+			const applyPolicy = async (value) => {
 				if (locked || value === policy) return;
-				await controller.run(value === "development" ? "use-development-updates" : "use-stable-updates");
-				await controller.run("check-updates");
+				const result = await controller.run(value === "development" ? "use-development-updates" : "use-stable-updates");
+				if (result && result.phase !== "error" && (result.update?.policy || result.contentUpdate?.policy) === value) await controller.run("check-updates");
+			};
+			const setPolicy = (value) => {
+				if (locked || value === policy) return;
+				if (value === "development") setConfirming(true);
+				else return applyPolicy(value);
 			};
 			const verifying = state === "downloading" && s?.downloadStage === "verifying";
 			const progress = percent(s), determinate = verifying ? s.totalFiles > 0 : state === "downloading" && s?.downloadStage !== "extracting" && s?.totalBytes > 0;
@@ -4972,7 +5086,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				checked: s.automaticDownload,
 				disabled: locked || Boolean(working),
 				onChange: (e) => controller.run(e.target.checked ? "enable-automatic-download" : "disable-automatic-download")
-			}), h$5("span", null, "自动下载，退出时安装", h$5("p", { style: note$1 }, "下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。")))), (enabled || s?.canToggle) && s && channels.length > 1 && h$5(settings ? "div" : react.default.Fragment, settings ? { "data-update-row": true } : null, settings && h$5("span", null, "更新渠道"), h$5("div", {
+			}), h$5("span", null, "自动下载，退出时安装", h$5("p", { style: note$1 }, "下载完成后提醒；不会强制重启。关闭窗口不等于退出应用。")))), confirming && canPreview && h$5(PreviewConfirmation, {
+				cancel: () => setConfirming(false),
+				confirm: () => {
+					setConfirming(false);
+					applyPolicy("development");
+				}
+			}), showChannels && h$5(settings ? "div" : react.default.Fragment, settings ? { "data-update-row": true } : null, settings && h$5("span", null, "更新渠道"), h$5("div", {
+				ref: channelGroup,
 				role: "radiogroup",
 				"aria-label": "更新渠道",
 				title: channelHint,
@@ -5189,6 +5310,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				const controls = () => Array.from(panel.querySelectorAll("button, input, a[href], [tabindex]")).filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && el.getClientRects().length > 0);
 				if (panel) (panel.querySelector("[data-update-close]:not(:disabled)") ?? panel).focus({ preventScroll: true });
 				const key = (e) => {
+					if (panel?.querySelector("dialog[data-eduwork-preview-confirm][open]")) return;
 					if (e.key === "Escape") {
 						e.preventDefault();
 						e.stopPropagation();
@@ -6977,7 +7099,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			if (result?.ok) return result.value;
 			throw new Error(result?.error?.message || "工作台服务暂时不可用");
 		};
-		function Diagnostics({ service }) {
+		function Diagnostics({ service, renderSlot }) {
 			const [error, setError] = (0, react.useState)(""), [busy, setBusy] = (0, react.useState)(false), [message, setMessage] = (0, react.useState)("");
 			const diagnostics = async () => {
 				if (busy) return;
@@ -7015,7 +7137,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			} }, h("div", { style: {
 				minWidth: 0,
 				flex: "1 1 230px"
-			} }, h("div", { style: { fontSize: 14 } }, "故障诊断"), h("p", { style: note }, "反馈问题时可附上诊断包。包含版本、启动与更新信息及脱敏日志，不含会话正文。")), h("button", {
+			} }, h("div", { style: { fontSize: 14 } }, "故障诊断"), h("p", { style: note }, "反馈问题时可附上诊断包。包含版本、启动与更新信息及脱敏日志，不含会话正文。")), h("div", { style: {
+				display: "flex",
+				alignItems: "center",
+				gap: 8,
+				flexWrap: "wrap"
+			} }, h("button", {
 				type: "button",
 				disabled: busy,
 				style: {
@@ -7026,7 +7153,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					color: "inherit"
 				},
 				onClick: diagnostics
-			}, busy ? "正在整理…" : "导出诊断包")), message && h("p", {
+			}, busy ? "正在整理…" : "导出诊断包"), renderSlot("settings.about.diagnostics.actions"))), message && h("p", {
 				role: "status",
 				style: {
 					...note,
@@ -7169,9 +7296,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 						settings: true,
 						reveal: Date.now() < revealReceiptUntil,
 						subscribeReveal
-					})],
-					["settings.about.diagnostics", () => useDesktopTools() ? h(Diagnostics, { service: desktop }) : null]
+					})]
 				]) inner.slots.inject(name, () => inner.slots.register({ name }, Component));
+				inner.slots.inject("settings.about.diagnostics", () => inner.slots.register({
+					name: "settings.about.diagnostics",
+					children: { "settings.about.diagnostics.actions": {
+						kind: "single",
+						scope: "root"
+					} }
+				}, ({ renderSlot }) => useDesktopTools() ? h(Diagnostics, {
+					service: desktop,
+					renderSlot
+				}) : null));
 				inner.inject(["uiWorkspace"], (workspace) => {
 					const service = {
 						pickDirectory: () => pickImportDirectory(workspace.uiWorkspace),

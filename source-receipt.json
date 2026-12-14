@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T15:22:38.486Z",
-  "fileSetSHA256": "4f46246e797d5cc3864ead39b4c2e6438e255eb527312a05d864d1051a762de7",
+  "createdAt": "2026-12-14T16:02:06.610Z",
+  "fileSetSHA256": "55d3540dfd32085fb95ddcb4dba29be3d5c293534f47fad6e6dfb41da5ceb743",
   "files": [
     {
       "path": ".gitattributes",
@@ -605,7 +605,7 @@
     },
     {
       "path": "docs/releases/0.4.16-dev.20261214.1.md",
-      "sha256": "7bf5914ba6b3ee600d0324fec5f4e757f5f760c7be6b646c7498661339937b71"
+      "sha256": "d7d3c2485efbe308f04890038330b39e37cb6f68daf25b50b0efeca1ce468cc5"
     },
     {
       "path": "docs/releases/0.4.2.md",
@@ -3625,7 +3625,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "19e174d20999c92bf1be02b0ec08fd584bf52177d42902fdf28bd732326b8240"
+      "sha256": "4977721ceb09abbaef0e7e0bce66d339ff85068e377493237c0c1b9f6bc23533"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
@@ -3705,7 +3705,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/client.ts",
-      "sha256": "0bada175fc67701cbb015b120a4c0ed0e7870060e7cc10e5c81ecc0ab6318e35"
+      "sha256": "4d921bd96f36e572af43826e88739e098c78922021db575636ab2a3c643f307e"
     },
     {
       "path": "dsh-plugins/workbench-native/src/concurrency.ts",
@@ -3729,11 +3729,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "a0eeddf2baa9e95eaa8b1f35e0b9e1cd83943b21a8e55026b6aa69056a8151ae"
+      "sha256": "fe99e4f5299c01c6b360ae1d748c5f65577ba4b646d09223aa3c2678d6af21c0"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
-      "sha256": "33fba15a3c6d01f236a9762987ee5f276ead4fbf4198ed5933ed64e071771735"
+      "sha256": "be1762f9c5f866d4f78c76a9604e7aff8fc5e8ab924913a2acd20200b23ac16e"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
@@ -3789,11 +3789,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates-browser.mjs",
-      "sha256": "e9cd90970fa2270aaa9884ef6400ef63668ad3fa718a4a75a8a9006e89010bcf"
+      "sha256": "2f9f8c2147d50beecb4628ae869a82d12b9b568ab34f6688f3d385d3ce36b224"
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "394d7bcf4f16a4245350b5a2da96534906c44d08901244fa97b5f9aacdc1692f"
+      "sha256": "ab9284124dfe649142258c3838b9f9be082afe3dd81715122010d49262439f89"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",

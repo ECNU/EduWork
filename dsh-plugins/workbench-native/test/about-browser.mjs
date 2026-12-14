@@ -119,6 +119,14 @@ async function fixture(options = {}) {
       locale: { register: (_, dict) => { dictionary = dict['zh-CN'] || dict.zh }, bind: () => key => dictionary[key] },
       configForms: { get: () => form } }
     for (const client of window.clients) await client.apply(ctx)
+    if (options.diagnosticsAction) {
+      const name = 'settings.about.diagnostics.actions'
+      const slot = registry.get('settings.about.diagnostics')?.children?.[name]
+      if (slot?.kind !== 'single' || slot.scope !== 'root') throw new Error('Missing diagnostics action slot')
+      slots.register({ name }, () => h('button', {
+        type: 'button', onClick: () => window.calls.push('extra-action'),
+      }, '扩展操作'))
+    }
     await new Promise(r => setTimeout(r, 0))
     ReactDOM.createRoot(document.querySelector('#sidebar')).render(renderSlot('eduwork-updates'))
     const main = ReactDOM.createRoot(document.querySelector('main'))
@@ -144,6 +152,18 @@ try {
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: '检查更新', exact: true }).click()
   await page.getByRole('radio', { name: '开发预览版' }).click()
+  const confirmation = page.getByRole('alertdialog', { name: '切换到开发预览版？' })
+  await confirmation.waitFor()
+  const channelCalls = () => page.evaluate(() => window.calls.filter(n => n === 'check-updates' || n.startsWith('use-')))
+  assert.deepEqual(await channelCalls(), ['check-updates'])
+  if (out) await page.screenshot({ path: join(out, 'about-preview-confirmation.png') })
+  await confirmation.getByRole('button', { name: '切换到开发预览版', exact: true }).click()
+  await confirmation.waitFor({ state: 'detached' })
+  const selectedPreview = page.getByRole('radio', { name: '开发预览版', checked: true, disabled: false })
+  await selectedPreview.waitFor()
+  assert.equal(await selectedPreview.evaluate(el => document.activeElement === el), true)
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await channelCalls(), ['check-updates', 'use-development-updates', 'check-updates'])
   await page.locator('[data-content-summary]').click()
   await page.getByText(/配置 r12/).waitFor()
   await page.locator('[data-about-migration] summary').click()
@@ -163,6 +183,7 @@ try {
   await page.getByText(/无需再次导入/).waitFor({state:'detached'})
   await page.getByRole('button', { name:'导入 2 个可读会话' }).click()
   assert.equal(await page.evaluate(() => window.calls.filter(n => n === 'import').length), 1)
+  assert.deepEqual(await page.getByRole('region', { name: '故障诊断' }).getByRole('button').allTextContents(), ['导出诊断包'])
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name:'导出诊断包' }).click()
   assert.equal((await download).suggestedFilename(), 'EduWork-diagnostics-test.zip')
@@ -299,10 +320,26 @@ try {
     if (out) await clean.screenshot({path:join(out,'about-'+dataLayout+'-locations.png'),fullPage:true})
     await clean.close()
   }
-  const web = await fixture({web:true})
+  const extended = await fixture({ diagnosticsAction: true })
+  await extended.locator('#login').evaluate(el => el.remove())
+  await extended.setViewportSize({ width: 400, height: 720 })
+  await extended.evaluate(() => window.about())
+  const row = extended.getByRole('region', { name: '故障诊断' })
+  await row.getByRole('button', { name: '扩展操作' }).click()
+  const diagnosticCalls = () => extended.evaluate(() => window.calls.filter(n => n === 'diagnostics' || n === 'extra-action'))
+  assert.deepEqual(await diagnosticCalls(), ['extra-action'])
+  const localFile = extended.waitForEvent('download')
+  await row.getByRole('button', { name: '导出诊断包' }).click()
+  assert.equal((await localFile).suggestedFilename(), 'EduWork-diagnostics-test.zip')
+  assert.deepEqual(await diagnosticCalls(), ['extra-action', 'diagnostics'])
+  assert.equal(await extended.evaluate(() => document.documentElement.scrollWidth), 400)
+  await extended.close()
+
+  const web = await fixture({web:true, diagnosticsAction:true})
   await web.evaluate(() => window.about())
   await web.locator('[data-about-components]').waitFor()
   assert.equal(await web.locator('[data-about-import],[data-about-migration],[aria-label="故障诊断"]').count(),0)
+  assert.equal(await web.getByRole('button', { name: '扩展操作' }).count(), 0)
   await web.close()
   for (const desktopBridge of [true, false]) {
     const offline = await fixture({statusFailure:true, desktopBridge, web:!desktopBridge})
