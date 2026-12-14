@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T13:07:25.549Z",
-  "fileSetSHA256": "f8d8f838a2c1165aabbd63ac9fe9931317a5293d68465bd9489808511ec87f04",
+  "createdAt": "2026-12-14T13:27:52.507Z",
+  "fileSetSHA256": "07e07e4817dbcc5318bac09c76f493f48d3be82b2d363f1acfcf9b94bf25409e",
   "files": [
     {
       "path": ".gitattributes",
@@ -325,7 +325,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "041a8c00b09607b1810efeedbe760f60825cbc1d5cae84b691a4b8066d37b99f"
+      "sha256": "a7a3f30a98f3f20d858c8e9aa0a34585f9ef4549fbb42593dbf7caa293b31f3f"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1077,7 +1077,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "bc08f1fdc1b409ba9ca3b7efb541fdb7472e06ca4831fca5fcc3037515ac9ce4"
+      "sha256": "cbf3312859ebc9583ed8a037bde83bf8488e74b44cd922ae09a14954f823b29d"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -24836,12 +24836,20 @@
       "sha256": "cf95217b3202d1d01248109b8601d8e9b34a671c75725691f5fec7252b7df01a"
     },
     {
+      "path": "scripts/dsh030/bundle-source.mjs",
+      "sha256": "75dce360d0497c3ff14061da9df563c3cbe455d85421ed4971afee2c7ad23205"
+    },
+    {
       "path": "scripts/dsh030/check.mjs",
-      "sha256": "192e79206cdc8bf2a55fbec1a9fc2f81530532a4fd49c2b82c6f9dfbffe0d791"
+      "sha256": "6b519dc21d7a42664ed430d3d352f9e5592af067da6e84d8a5981be37d34f3a8"
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
       "sha256": "cb6d8b49f922b6790735ddde4cf40256aa1d145d285c759664f77841b683d3f1"
+    },
+    {
+      "path": "scripts/dsh030/desktop-bundles.test.mjs",
+      "sha256": "d776de1498be965fb454ec9d75bb4d674ab0260fbdb46a0b0521c99d5aaf8cfc"
     },
     {
       "path": "scripts/dsh030/desktop-fixture.mjs",
@@ -24849,11 +24857,15 @@
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
-      "sha256": "d895a244fcef9580d52e670d8d06222520794fdaf1ccfb99562c3b79ecb8de7e"
+      "sha256": "7b8ef48163c4b752662fa5255d49a8dcd577ffadddeafabb2cf0c71d059a58a7"
     },
     {
       "path": "scripts/dsh030/desktop-source-probe.mjs",
-      "sha256": "8988c95f01252c92258fc31275ea530954aaf2db1024d630e8f2d22cac982a82"
+      "sha256": "e9d0098601e2e478be1dc596da0c215cf63a70cba308248ffb23511c6ccc6045"
+    },
+    {
+      "path": "scripts/dsh030/prepare-desktop-runtime.mjs",
+      "sha256": "95783199ded7cb28be82ec7bde7de8d368225cbbac1d76cb9bb593dbc38c4f1a"
     },
     {
       "path": "scripts/dsh030/web-smoke.mjs",

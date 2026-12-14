@@ -5,12 +5,13 @@ import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { bootEntry, verifyBundleSource } from './bundle-source.mjs'
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 export const candidate = fileURLToPath(new URL('../../third_party/dsh/candidate-v0.3.0-rc.2/', import.meta.url))
 
-export async function verifyRuntime(runtime) {
+export async function verifyRuntime(runtime, { desktop = false } = {}) {
   const lock = await json(join(candidate, 'LOCK.json'))
   const receipt = await json(join(runtime, '.chatecnu-dsh-runtime.json'))
   assert.equal(receipt.source, 'npm-lock', 'Expected an isolated npm Runtime')
@@ -29,6 +30,8 @@ export async function verifyRuntime(runtime) {
     assert.equal(pkg.name, '@deepseek-ai/' + name)
     assert.equal(pkg.version, lock.packageVersion, 'Unexpected version for ' + name)
   }
+  const adapted = verifyBundleSource(await readFile(join(runtime, bootEntry)), receipt.compatibilityPatches)
+  assert.equal(adapted, desktop, desktop ? 'Use prepare-desktop-runtime.mjs for this check' : 'Expected the original Web Runtime')
   return receipt
 }
 

@@ -10,7 +10,11 @@ export async function apply(ctx, { patchVersion }) {
   const host = realpathSync(process.argv[1])
   const require = createRequire(host)
   const boot = require.resolve('@deepseek-ai/dsh-app-boot')
-  const { getDshRuntimeVersion } = await import(pathToFileURL(boot))
+  const { getDshRuntimeVersion, readBundlePatches } = await import(pathToFileURL(boot))
+  // The settings editor and plugin manager reconstruct the bundle layers.
+  // Read them without the initial profile, as those consumers do.
+  const reloadedEntries = readBundlePatches('dsh', ctx.profileContext)
+    .flatMap(patch => patch.insert ?? []).filter(row => row.name === 'eduwork-desktop-source-probe').map(row => row.id)
   const sources = []
   for (const entry of ctx.loader.entries()) {
     if (entry.options.group || !entry.options.name) continue
@@ -18,7 +22,7 @@ export async function apply(ctx, { patchVersion }) {
     if (pkg) sources.push({ entryId: entry.id, name: pkg.name, version: pkg.version, manifest: realpathSync(pkg.manifestPath) })
   }
   const receipt = { pid: process.pid, node: process.version, probe: realpathSync(import.meta.filename), patchVersion,
-    host, boot: realpathSync(boot),
+    host, reloadedEntries, boot: realpathSync(boot),
     profileBoot: realpathSync(require.resolve('@deepseek-ai/dsh/profile-boot')),
     agentLoop: { limit: ctx.agentLoop.config.maxParallelToolCalls.get(),
       hasLegacyField: Object.hasOwn(ctx.agentLoop.config, 'agents'), runningAgents: ctx.agents.list().length },

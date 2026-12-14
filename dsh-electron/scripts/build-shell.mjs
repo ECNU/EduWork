@@ -22,7 +22,7 @@ const desktopRequire = createRequire(desktopToolsManifest)
 const dsh030 = values.dsh030
 const lock = dsh030 ? JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8')) : pinnedDshContract
 const transport = dsh030 ? 'host-transport-030.mjs' : 'host-transport-022.mjs'
-if (dsh030) await verifyRuntime(resolve(values.runtime))
+if (dsh030) await verifyRuntime(resolve(values.runtime), { desktop: true })
 const coreLock = lock
 const digest = data => createHash('sha256').update(data).digest('hex')
 const inputs = JSON.parse(await readFile(dsh030 ? join(candidate, 'upstream-electron.json') : join(repository, 'dsh-electron/upstream-inputs-pinned-source.json'), 'utf8'))

@@ -17,7 +17,7 @@ const { values } = parseArgs({ options: Object.fromEntries(keys.map(key => [key,
 for (const key of keys) assert.ok(values[key]?.trim(), 'Missing --' + key)
 const root = resolve(values.output), runtime = resolve(values.runtime), tools = resolve(values['desktop-tools'])
 const electron = resolve(values.electron), upstream = resolve(values.upstream)
-const { dshVersion, dshCommit, packageLockSHA256 } = await verifyRuntime(runtime)
+const { dshVersion, dshCommit, packageLockSHA256, compatibilityPatches } = await verifyRuntime(runtime, { desktop: true })
 const lock = JSON.parse(await readFile(join(candidate, 'desktop-probe/package-lock.json'), 'utf8'))
 const version = lock.packages['node_modules/electron'].version
 const repository = fileURLToPath(new URL('../../', import.meta.url))
@@ -53,7 +53,7 @@ const probeName = 'eduwork-desktop-source-probe', optionName = 'eduwork-desktop-
 const shipped = join(d, 'node_modules')
 const { readProfileManifest, writeProfileManifest } = await import(pathToFileURL(join(scope, 'dsh-app-boot/lib/index.js')))
 await mkdir(documents)
-await writeFile(join(d, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-probe', private: true,
+await writeFile(join(d, 'package.json'), JSON.stringify({ name: 'eduwork-product-runtime', private: true,
   version: '0.0.0', dependencies: { ...Object.fromEntries(bundles.map(name => [name, dshVersion])),
     [probeName]: '1.0.0', [optionName]: '1.0.0' } }))
 
@@ -64,7 +64,8 @@ async function installTestBundle(directory, name, version) {
   await writeFile(join(directory, 'package.json'), JSON.stringify({ name, version, main: './index.mjs',
     engines: { dsh: dshVersion }, dsh: { bundle: { patch: './cordis.patch.yml' } } }))
   // Keep the in-box and manual patches distinguishable from the executing module.
-  const entry = { id: name, name, config: { patchVersion: version } }
+  const id = version === '2.0.0' ? name + '-v2' : name
+  const entry = { id, name, config: { patchVersion: version } }
   await writeFile(join(directory, 'cordis.patch.yml'), JSON.stringify([{ insert: [entry] }]))
 }
 await installTestBundle(join(shipped, probeName), probeName, '1.0.0')
@@ -76,6 +77,10 @@ const profileOptions = { profile, home: join(root, 'home'), installation: d,
     { id: 'workspace-controller', config: { documentsDirectory: documents } },
     { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
   ] }
+
+await writeFile(join(product, 'assembly.json'), JSON.stringify({
+  kind: 'eduwork-web', optionalBundles: profileOptions.optionalBundles,
+}))
 
 const { build } = createRequire(join(tools, 'package.json'))('esbuild')
 await build({
@@ -140,8 +145,10 @@ for (const phase of ['cold', 'restart']) {
   const probe = phase === 'cold' ? join(shipped, probeName) : manual
   const probeVersion = phase === 'cold' ? '1.0.0' : '2.0.0'
   assert.equal(facts.probe, await realpath(join(probe, 'index.mjs')))
-  // DSH resolves bundle patches installation-first, even for a newer local module.
-  assert.equal(facts.patchVersion, '1.0.0', 'Unexpected bundle patch source')
+  const expectedId = phase === 'cold' ? probeName : probeName + '-v2'
+  assert.equal(facts.patchVersion, probeVersion, 'Bundle and module versions differ')
+  assert.deepEqual(facts.reloadedEntries, [expectedId], 'Settings reloaded another bundle')
+  assert.equal(entries.find(row => row.moduleName === probeName)?.entryId, 'include:' + expectedId)
   assert.equal(entries.filter(row => row.moduleName === probeName).length, 1)
   assert.equal(entries.filter(row => row.moduleName === optionName).length, optional.length)
   for (const name of [...result.required, ...optional]) {
@@ -153,9 +160,10 @@ for (const phase of ['cold', 'restart']) {
     assert.equal(pkg?.version, expectedVersion, 'Unexpected Desktop version: ' + name)
     assert.equal(pkg.manifest, await realpath(join(directory, 'package.json')))
   }
-  results.push({ ...result, probeVersion, patchVersion: facts.patchVersion, optionActive: optional.length > 0,
+  results.push({ ...result, probeVersion, patchVersion: facts.patchVersion, reloadedEntries: facts.reloadedEntries,
+    optionActive: optional.length > 0,
     hostPid: facts.pid, agentLoop: facts.agentLoop, loadedVersion: facts.version, sourceCheck: true })
 }
-const report = { dshVersion, dshCommit, packageLockSHA256, runtime, host: join(local, 'dsh-desktop-host/lib/index.js'), results }
+const report = { dshVersion, dshCommit, packageLockSHA256, compatibilityPatches, runtime, host: join(local, 'dsh-desktop-host/lib/index.js'), results }
 await writeFile(join(root, 'report.json'), JSON.stringify(report, null, 2) + '\n')
 console.log(JSON.stringify(report, null, 2))

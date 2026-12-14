@@ -38,10 +38,12 @@ node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030-rc2 --plugin packages/ds
 
 ## Windows 桌面联调
 
-先按上文准备 npm Runtime。另备一份 [锁定提交的官方源码](https://github.com/deepseek-ai/deepseek-harness/tree/3c8592f5417a5cb74e52832ac656260f3a3b58ee)，保留原始换行符。以下 PowerShell 示例从仓库根目录运行，`$Upstream` 指向包含 `apps` 与 `packages` 的源码目录。工具与 Electron 仅需准备一次。
+桌面使用独立的 npm Runtime，保留 Web 原包用于对照。另备一份 [锁定提交的官方源码](https://github.com/deepseek-ai/deepseek-harness/tree/3c8592f5417a5cb74e52832ac656260f3a3b58ee)，保留原始换行符。以下 PowerShell 示例从仓库根目录运行，`$Upstream` 指向包含 `apps` 与 `packages` 的源码目录。工具与 Electron 仅需准备一次。
 
 ```powershell
 $Upstream = (Resolve-Path ../deepseek-harness-0.3.0-rc.2).Path
+$DesktopRuntime = 'dist/dsh030-rc2-desktop'
+node scripts/dsh030/prepare-desktop-runtime.mjs --output $DesktopRuntime
 $Tools = 'dist/dsh030-rc2-tools/apps/desktop'
 New-Item -ItemType Directory -Path $Tools
 Copy-Item third_party/dsh/candidate-v0.3.0-rc.2/desktop-probe/package*.json $Tools
@@ -55,13 +57,14 @@ node dsh-electron/scripts/prepare-electron.mjs --upstream dist/dsh030-rc2-tools 
 
 ```powershell
 $env:EDUWORK_TEST_DSH030_UPSTREAM = $Upstream
-node --test dsh-host/test/native-030.test.mjs
-node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime dist/dsh030-rc2 --desktop-tools $Tools --electron dist/dsh030-rc2-electron/runtime/electron.exe --output dist/dsh030-rc2-smoke-01
+$env:EDUWORK_DSH030_DESKTOP_RUNTIME = $DesktopRuntime
+node --test dsh-host/test/native-030.test.mjs scripts/dsh030/desktop-bundles.test.mjs
+node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime $DesktopRuntime --desktop-tools $Tools --electron dist/dsh030-rc2-electron/runtime/electron.exe --output dist/dsh030-rc2-smoke-01
 ```
 
 查看输出目录的 `report.json`、`cold.png` 和 `restart.png`。`*-inventory.json` 来自官方插件清单接口，记录启用与运行状态。`*-sources.json` 来自合成插件，记录 Host 实际解析的入口、包版本与路径。必需项漏载、来源错误、匿名请求获准或退出未确认都会使检查失败。输出包含本机路径和临时配置，仅在本地查看。
 
-注意核对报告中的 `probeVersion` 和 `patchVersion`。rc.2 可以执行用户目录中的新版插件，同时从安装目录读取内置版的 `cordis.patch.yml`。如果新版改变了挂载入口或配置结构，还需验证两个版本的组合。
+rc.2 原包可能执行手装新版的代码，同时读取内置旧版的挂载配置。桌面联调仅对产品列为可选、且用户目录仍有直接安装记录和文件的同名包调整查找顺序。平台、版本和配置检查仍由上游执行。报告里的 `probeVersion` 和 `patchVersion` 应一致，重启后还要确认设置重读使用新版入口。桌面准备命令会校验原文件与适配后的哈希并写入回执，输出目录必须是新路径。
 
 这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
 
