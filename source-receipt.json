@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T05:23:41.123Z",
-  "fileSetSHA256": "b482a5fbc11bc830eb45011588f3d7cfb734531520e44cd0b9443bdd4da2c1cb",
+  "createdAt": "2026-12-15T05:50:57.966Z",
+  "fileSetSHA256": "7eb8f33bce0ef39df314afd16aca62d3e6d2cf2a008838b1110585dfa3fd76ef",
   "files": [
     {
       "path": ".gitattributes",
@@ -26205,7 +26205,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/knowledge-studio.json",
-      "sha256": "4bbb671f15be04cfa80cf0dd4f3a4ce98bdd553d6a4096efc02edfb9fb065ec6"
+      "sha256": "4907656a47d3c5a72f854dfe8a1e1b2c9a2a318e9b51bd700b8f1784598df8e7"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/literature.json",
@@ -26249,11 +26249,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package-lock.json",
-      "sha256": "8765de8d130603f4cc31b90979b2a1c00a1387e4cc526bb6b033a836881f307f"
+      "sha256": "e3ae1b3798d09ef137194be9ec8e6c30a1d92129c563e8b9c183efb392c3210d"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package.json",
-      "sha256": "dd02614820b2d5b80934f629730164104f2ec7684a4d0adc83db967cb327e089"
+      "sha256": "82f2cdc0dfbbc3ad06b4cf227ae2ff5cbf8c30e7683043f1e4d0f6093353e200"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/verymath.json",
