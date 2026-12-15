@@ -1,0 +1,8 @@
+node_modules/
+/lib/
+/.playwright-cli/
+*.tgz
+.local/
+examples/
+
+/vendor/

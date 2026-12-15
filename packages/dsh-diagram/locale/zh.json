@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "画图（draw.io）",
+    "description": "离线 draw.io 画板；Agent 可以读写、检查和导出 .drawio 图，按幻灯片、Word 文档或论文的尺寸检查版面。"
+  }
+}

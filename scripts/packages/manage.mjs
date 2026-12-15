@@ -42,6 +42,7 @@ if (action === 'list') {
       'dsh-knowledge-studio': ['typecheck', 'build', 'test', 'audit'],
       'dsh-remote-access': ['check'],
       'dsh-verymath': ['check'],
+      'dsh-diagram': ['check'],
     }
     for (const script of scripts[selected.group]) npm(['run', script], { cwd, stdio: 'inherit' })
   }

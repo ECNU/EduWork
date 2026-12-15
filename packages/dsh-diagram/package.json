@@ -1,0 +1,88 @@
+{
+  "name": "@eduwork/dsh-diagram",
+  "version": "0.1.0",
+  "description": "在 EduWork 里画可编辑的 draw.io 图：离线画板、Agent 读写工具、按用途检查版面和导出图片。基于 civilization-os/dsh-drawio。",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "src",
+    "lib",
+    "vendor",
+    "skills",
+    "drawio.lock.json",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README_EN.md",
+    "THIRD_PARTY_NOTICES.md",
+    "NOTICE",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "drawio",
+    "diagram",
+    "eduwork"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "scripts": {
+    "build": "node scripts/vendor-drawio.mjs && node scripts/build.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./tests/runtime-resolver.mjs --test tests/*.test.js",
+    "check": "npm run build && npm run typecheck && npm test"
+  },
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ECNU/EduWork.git",
+    "directory": "packages/dsh-diagram"
+  },
+  "homepage": "https://github.com/ECNU/EduWork/tree/main/packages/dsh-diagram#readme",
+  "bugs": {
+    "url": "https://github.com/ECNU/EduWork/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "pako": "2.1.0",
+    "playwright-core": "1.65.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@deepseek-ai/dsh-fs": ">=0.2.2-rc.1 <0.2.3-0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.2.2-rc.1 <0.2.3-0",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.1 <0.2.3-0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-util-workspace-path": "0.2.2-rc.3",
+    "@types/react": "18.3.31",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "react": "18.3.1",
+    "typescript": "5.9.3"
+  }
+}
