@@ -17,7 +17,7 @@
 
 成果使用官方侧栏全屏阅读，保留原会话与输入草稿，引用可追溯到工作区资料。支持的成果类型见上表。
 
-Office 技能复用宿主提供的官方处理流程。Studio 报告、表格和幻灯片的结构检查及 PDF 转换与对话共用官方组件，PDF 从实际保存的 Office 文件生成。宿主依赖和旧格式支持见[Office 工作流](packages/artifact-services/docs/OFFICE_PROCESSING.md)。
+Office 技能复用宿主提供的官方处理流程。Studio 报告、表格和幻灯片的结构检查及 PDF 转换与对话共用官方组件，PDF 从实际保存的 Office 文件生成。宿主依赖和旧格式支持见[Office 工作流](https://github.com/ECNU/EduWork/blob/main/packages/dsh-knowledge-studio/packages/artifact-services/docs/OFFICE_PROCESSING.md)。
 
 从官方侧栏「开始」页打开 Studio。宿主管理标签页、折叠和全屏状态；Studio 界面跟随蓝色/红色与明暗主题，导出文件保留自己的配色。
 

@@ -173,6 +173,7 @@ test('SavedFilePreview and MediaPreview track per-button busyAction and wire Stu
         pluginBuild.onLoad({ filter: /^react$/, namespace: 'stub' }, () => ({
           contents: `
             const React = {
+              memo: component => component,
               Fragment: Symbol('Fragment'),
               createContext(defaultValue) { return { _defaultValue: defaultValue } },
               createElement(type, props, ...children) {

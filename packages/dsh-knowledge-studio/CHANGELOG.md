@@ -1,5 +1,10 @@
 # Changelog
 
+## Studio 0.6.7 — 2026-12-15
+
+- 思维导图按资料范围分段取材，文字大纲可查看知识点简述和来源。PDF 引用显示文件中的实际页序，旧导图仍可打开。
+- Mind maps sample across the selected material. The outline shows explanations and sources with physical PDF page numbers. Existing maps remain readable.
+
 ## Studio 0.6.6 — 2026-12-14
 
 - 已保存的成果和参考文件支持用本机应用打开，也可以在文件夹中定位。文件过大或无法播放时，预览区会提示可用的操作。

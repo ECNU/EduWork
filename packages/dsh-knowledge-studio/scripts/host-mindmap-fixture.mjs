@@ -23,6 +23,12 @@ export async function seedHostMindmap(runtime,home,session,{office=false}={}) {
     workspaceId=String((await context.workspaceRegistry.create(session.workspace,'合成工作区')).id)
   } finally {await context.fiber.dispose()}
   const artifacts=[mindmapFixture({workspaceId,sessionId:session.sessionId}),mindmapFixture({id:'legacy-mindmap',workspaceId,sessionId:session.sessionId,legacy:true})]
+  // Persisted synthetic PDF excerpt only. The original is deliberately absent.
+  const pdf={evidenceId:'file_synthetic_pdf',path:'synthetic-guide.pdf',locator:'page',pageStart:17,pageEnd:17,excerpt:'窗口服务可以协助无法线上办理的居民。'}
+  artifacts[0].citations.push(pdf)
+  const node=id=>artifacts[0].content.nodes.find(item=>item.id===id)
+  Object.assign(node('offline'),{body:'**线下窗口**为需要当面协助的居民提供办理渠道。![图示](data:image/png;base64,AA==)',evidenceIds:[pdf.evidenceId]})
+  Object.assign(node('survey'),{body:'',evidenceIds:['missing']})
   if(office) {
     const slides=slidesFixture({workspaceId,sessionId:session.sessionId})
     slides.exports=[await exportDocument(slides,join(session.workspace,'synthetic-exports'),'pptx')]

@@ -176,7 +176,7 @@ export class KnowledgeIndexManager {
   async searchDetailed(workspace, query, options = {}) {
     const store = await this.#store(workspace)
     if (!store) throw new Error('This workspace knowledge index is not ready yet')
-    const limit = Math.max(1, Math.min(50, Number(options.limit) || 10))
+    const limit = Math.max(1, Math.min(options.mindmap ? 84 : 50, Number(options.limit) || 10))
     const results = await store.search(query, { ...options, limit })
     return { results, trace: { engine: 'local-lexical', remote: false } }
   }

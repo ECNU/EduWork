@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 import { Database, Connection } from './ladybug.js'
 import { parseDocument } from './parser.js'
+import { selectMindmapEvidence } from './mindmap-evidence.js'
 import { tokenCounts, tokenize } from './tokenizer.js'
 
 export const INDEX_FORMAT_VERSION = 3
@@ -426,12 +427,12 @@ export class WorkspaceKnowledgeStore {
     })
   }
 
-  search(query, { limit = 10, pathPrefix = '' } = {}) {
+  search(query, { limit = 10, pathPrefix = '', mindmap = false, signal } = {}) {
     return this.#serialize(async () => {
       const queryTokens = tokenize(query)
       const queryCounts = new Map()
       for (const token of queryTokens) queryCounts.set(token, (queryCounts.get(token) ?? 0) + 1)
-      if (queryCounts.size === 0) return []
+      if (!mindmap && queryCounts.size === 0) return []
 
       const [stats] = await this.#rows('MATCH (c:Chunk) RETURN count(c) AS n, avg(c.tokenCount) AS avgdl')
       const corpusSize = Number(stats?.n ?? 0)
@@ -452,6 +453,7 @@ export class WorkspaceKnowledgeStore {
         const idf = Math.log(1 + (corpusSize - documentFrequency + 0.5) / (documentFrequency + 0.5))
         for (const match of matches) {
           if (pathPrefix && !normalizedPath(match.path).startsWith(normalizedPath(pathPrefix))) continue
+          if (mindmap && pathPrefix && match.path !== pathPrefix && !match.path.startsWith(pathPrefix + '/')) continue
           const tf = Number(match.tf)
           const documentLength = Number(match.tokenCount) || 1
           const contribution = idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * documentLength / averageLength))) * queryFrequency
@@ -468,6 +470,22 @@ export class WorkspaceKnowledgeStore {
         if (normalizedQuery && path.includes(normalizedQuery)) result.score += 8
         if (normalizedQuery && heading.includes(normalizedQuery)) result.score += 6
         if (normalizedQuery && content.includes(normalizedQuery)) result.score += 2
+      }
+      if (mindmap) {
+        signal?.throwIfAborted()
+        // Include sections without query terms, but never read a sibling directory
+        // or materialize the whole index. Retain top hits beyond the scan window.
+        const filter = pathPrefix ? ' WHERE c.path = $file OR c.path STARTS WITH $folder' : ''
+        const rows = await this.#rows(
+          'MATCH (c:Chunk)' + filter +
+          ' RETURN c.id AS id, c.path AS path, c.heading AS heading, c.content AS content, c.evidenceId AS evidenceId, c.locator AS locator, c.pageStart AS pageStart, c.pageEnd AS pageEnd, c.lineStart AS lineStart, c.lineEnd AS lineEnd, c.ordinal AS ordinal ORDER BY path, pageStart, lineStart, ordinal LIMIT 4096',
+          pathPrefix ? { file: pathPrefix, folder: pathPrefix + '/' } : undefined,
+        )
+        const pool = new Map(rows.map(row => [row.id, { ...normalizeChunk(row), ordinal:Number(row.ordinal), score:scores.get(row.id)?.score ?? 0 }]))
+        for (const hit of [...scores.values()].sort((a,b) => b.score - a.score).slice(0,limit)) {
+          if (!pool.has(hit.id)) pool.set(hit.id, normalizeChunk(hit))
+        }
+        return selectMindmapEvidence([...pool.values()], limit)
       }
       return [...scores.values()]
         .sort((left, right) => right.score - left.score || left.path.localeCompare(right.path) || Number(left.lineStart) - Number(right.lineStart))

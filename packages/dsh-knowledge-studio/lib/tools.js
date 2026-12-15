@@ -28,6 +28,7 @@ export function installKnowledgeStudioTools(ctx, manager, artifacts, {indexedRet
       kind: { type: 'string', required: true, enum: ['quiz', 'flashcards', 'report', 'mindmap', 'table', 'slides', 'audio', 'video'] },
       retryArtifactId: {type:'string',description:'ArtifactId from this turn to revise the same deliverable, whether its last attempt failed or completed. Keeps prior versions.'},
       targetKey: {type:'string',description:'Stable identity for a user-requested deliverable, unchanged across retries, title/focus changes and completed-file edits. Use different keys only for separate requested outputs, not v1/v2/v3.'},
+      detail: { type: 'string', enum: ['auto', 'overview', 'detailed'], description: 'Mindmap only. Preserve 展开程度: 按材料决定 = auto, 简明概览 = overview, 深入展开 = detailed.' },
       count: { type: 'integer' },
       difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] },
       focus: { type: 'string' },
