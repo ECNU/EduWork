@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T05:50:57.966Z",
-  "fileSetSHA256": "7eb8f33bce0ef39df314afd16aca62d3e6d2cf2a008838b1110585dfa3fd76ef",
+  "createdAt": "2026-12-15T06:52:10.861Z",
+  "fileSetSHA256": "ad44561f50312208d715968bd63e8cc8905baea27d6e8846cc0ea2da62fb9f8f",
   "files": [
     {
       "path": ".gitattributes",
@@ -5037,7 +5037,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/pdf.js",
-      "sha256": "0672d5810ad228ba5655211abcc4a52a3305f64211cb6852a6eb322351d927af"
+      "sha256": "04a7c89f06936527e1f0bfe88449cacf2e297049aacdc5ead0e288be5f9aadd8"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/settings.js",
@@ -5929,7 +5929,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/core.test.mjs",
-      "sha256": "87c5a1680d41a0b11c06be3570b38db0a655889eb576e0f8831a4e68fbf8030b"
+      "sha256": "917d5b25b1339b0fbca655e2ca6c7fe0f76a36bce08bb4ab54286e27a0447954"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/creation-guidance.test.mjs",
