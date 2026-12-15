@@ -207,6 +207,17 @@ window.__dayInWeek = (offset) => {
 };
 `
 
+// Use the selected Runtime's one React instance for the panel and renderer.
+// React 19 no longer includes standalone UMD files.
+const reactBundle = await build({
+  stdin: {
+    contents: "window.React = require('react'); window.ReactDOM = { ...require('react-dom'), createRoot: require('react-dom/client').createRoot }",
+    resolveDir: runtime,
+  },
+  bundle: true, write: false, platform: 'browser', format: 'iife',
+  define: { 'process.env.NODE_ENV': '"development"' },
+})
+
 /** One server: the API in front of the calendar, and the page around the panel. */
 async function serve(calendar, panel, methods) {
   const page = fixture(methods)
@@ -231,10 +242,9 @@ async function serve(calendar, panel, methods) {
         response.end(primitives)
         return
       }
-      if (request.url === '/react.js' || request.url === '/react-dom.js') {
+      if (request.url === '/react.js') {
         response.setHeader('Content-Type', 'text/javascript')
-        response.end(await readFile(join(runtime, 'node_modules',
-          request.url === '/react.js' ? 'react/umd/react.development.js' : 'react-dom/umd/react-dom.development.js')))
+        response.end(reactBundle.outputFiles[0].contents)
         return
       }
       if (request.url.startsWith('/api/')) {
@@ -266,7 +276,6 @@ body { font: 14px system-ui; margin: 0 }
 </style>
 <div id="calendar"></div>
 <script src="/react.js"></script>
-<script src="/react-dom.js"></script>
 <script src="/primitives.js"></script>
 <script src="/panel.js"></script>
 <script>${page}</script>
@@ -1226,13 +1235,14 @@ await acceptance('整门课笔记、单次覆盖、恢复默认和提醒设置�
       await editor.getByRole('button', { name: '保存', exact: true }).click()
       await editor.waitFor({ state: 'detached' })
       await sidebar(page).getByText('个人设置', { exact: true }).click()
+      await page.getByRole('combobox', { name: '提醒设置' }).waitFor()
       await page.getByRole('combobox', { name: '设置范围' }).selectOption('series')
       await page.getByRole('combobox', { name: '提醒设置' }).selectOption('relative')
-      await page.getByRole('spinbutton', { name: '提前分钟数' }).fill('15')
+      await page.getByRole('spinbutton', { name: '提前分钟数' }).fill('23')
       await page.getByRole('button', { name: '保存个人设置', exact: true }).click()
       await poll(async () => calendar.personalFor({ source: SOURCE, uid: 'settings' }).note?.text, 'Every class note', 'series note was saved')
       const ref = { source: SOURCE, uid: 'settings', originalStart: `${day}T09:00` }
-      await poll(() => calendar.personalFor(ref).reminder?.minutes, 15, 'series reminder saved')
+      await poll(() => calendar.personalFor(ref).reminder?.minutes, 23, 'series reminder saved')
       await sidebar(page).getByRole('button', { name: '编辑笔记', exact: true }).click()
       await editor.getByRole('textbox', { name: '笔记' }).fill('Only this class')
       await editor.getByRole('button', { name: '保存', exact: true }).click()
@@ -1244,7 +1254,7 @@ await acceptance('整门课笔记、单次覆盖、恢复默认和提醒设置�
       await editor.waitFor({ state: 'detached' })
       await sidebar(page).getByText('Every class note', { exact: true }).waitFor()
       assert.equal(calendar.personalFor(ref).note?.text, 'Every class note')
-      assert.deepEqual(calendar.personalFor(ref).reminder, { kind: 'relative', minutes: 15 })
+      assert.deepEqual(calendar.personalFor(ref).reminder, { kind: 'relative', minutes: 23 })
     })
   }))
 })

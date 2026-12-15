@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { packages } from '../packages/catalog.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -63,6 +65,30 @@ test('real app-boot rejects old declarations and accepts the target, without loa
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.1' } }), /incompatible.*engines.dsh/)
     const result = await check({ engines: { dsh: '0.3.0-rc.2' } })
     assert.equal(result.name, 'eduwork-compat-example')
+  })
+
+test('source packages targeting DSH 0.3 accept the installed development Host and renderer',
+  { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async () => {
+    const host = resolve(runtime)
+    const { satisfies, minVersion } = createRequire(join(host, 'package.json'))('semver')
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    const renderer = await read(join(host, 'node_modules/@deepseek-ai/dsh-client-ui-renderer/package.json'))
+    for (const { name, directory } of packages) {
+      const path = join(root, directory)
+      const manifest = await read(join(path, 'package.json'))
+      if (manifest.engines?.dsh === undefined) continue
+      assert.equal((await checkPlugin(host, path)).name, name)
+      const lock = await read(join(path, 'package-lock.json'))
+      assert.equal(lock.packages[''].engines.dsh, manifest.engines.dsh)
+      assert.deepEqual(lock.packages[''].peerDependencies, manifest.peerDependencies)
+      for (const [peer, range] of Object.entries(manifest.peerDependencies ?? {})) {
+        // React ships inside the browser bundle. Check the renderer's declared minimum.
+        const version = peer === 'react' || peer === 'react-dom'
+          ? minVersion(renderer.devDependencies[peer]).version
+          : (await read(join(host, 'node_modules', peer, 'package.json'))).version
+        assert.ok(satisfies(version, range), name + ' rejects ' + peer + '@' + version)
+      }
+    }
   })
 
 test('Web loads a local bundle even when the parent has an identically named global package',

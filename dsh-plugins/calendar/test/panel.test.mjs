@@ -394,7 +394,7 @@ test('a notification focus opens an event outside the current week and clears fi
       await act(async () => { await Promise.resolve() })
       const title = container.descendants().find(element => element.localName === 'input' && element.parentNode.textContent === '标题')
       assert.equal(title?.value, event.title)
-      assert.equal(container.descendants().find(element => element.localName === 'input' && element.getAttribute('type') === 'date').value, '2028-03-13')
+      assert.equal(container.descendants().find(element => element.localName === 'input' && (element.type ?? element.getAttribute('type')) === 'date').value, '2028-03-13')
       assert.ok(findButton(container, /^返回$/))
     } finally { await act(async () => panel.unmount()) }
   }))
