@@ -73,13 +73,11 @@ export const pluginConfigurationFields = {
     dshHome: ['可选统计数据目录；不填自动使用当前用户的 DSH 数据目录。', '/path/to/dsh-home'],
   }),
   ...group('eduwork-knowledge-studio', {
-    maxTextFileBytes: ['单个文本文件大小上限，64 KiB–64 MiB。', 1048576, true],
-    maxPdfFileBytes: ['单个 PDF 大小上限，1–256 MiB。', 67108864, true],
-    maxFiles: ['最大索引文件数，1–100000。', 20000, true],
-    indexedRetrievalTools: ['是否注册索引检索工具，默认关闭。', false, true],
+    maxTextFileBytes: ['单个文本文件大小上限，64 KiB–64 MiB。取材时跳过超过此值或 256 KiB 的文件。', 1048576, true],
+    maxPdfFileBytes: ['单个 PDF 大小上限，1–256 MiB。取材时跳过超过此值或 8 MiB 的文件。', 67108864, true],
+    maxFiles: ['工作区取材时检查的文件数量上限，1–100000。单次最多检查 2000 个支持的文件，选取其中至多 48 个。', 20000, true],
     skills: ['插件自行注册 Skills；桌面版由统一 Skill 目录管理，保持 false。', false, true],
-    dataRoot: ['可选索引数据目录；不填使用用户数据目录。', '/path/to/studio'],
-    artifactPath: ['可选成果索引 JSON 文件路径；不填使用用户数据目录。', '/path/to/artifacts.json'],
+    artifactPath: ['可选的成果记录 JSON 文件路径，不填则使用用户数据目录。', '/path/to/artifacts.json'],
     uiPreferencesPath: ['可选 Studio 界面偏好文件路径；不填使用用户数据目录。', '/path/to/studio-ui.json'],
   }),
   ...group('eduwork-artifact-services', {

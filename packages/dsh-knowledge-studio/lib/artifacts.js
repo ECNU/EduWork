@@ -292,18 +292,29 @@ function validateFlashcards(text, evidence, requested) {
   return { title: String(parsed.title ?? '工作区抽认卡').trim().slice(0, 120) || '工作区抽认卡', cards }
 }
 
+// Never report cached freshness for legacy snapshots, including after a UI action.
+function snapshotView(artifact) {
+  if (!artifact.citations?.length) return artifact
+  return { ...artifact, citations: artifact.citations.map(citation => ({ ...citation, fresh: false })) }
+}
+
 export class ArtifactEngine {
   #ctx
-  #manager
+  #readSources
+  #verifyCitation
+  #settings
   #store
   #outputRoot
   #tasks = new Map()
   #mediaProviders
   #settlements = new Set()
 
-  constructor(ctx, manager, { artifactPath, mediaProviders, writeArtifactState } = {}) {
+  constructor(ctx, { artifactPath, mediaProviders, writeArtifactState, settings } = {},
+    { read = basicEvidence, verify = verifyBasicCitation } = {}) {
     this.#ctx = ctx
-    this.#manager = manager
+    this.#readSources = read
+    this.#verifyCitation = verify
+    this.#settings = settings
     this.#mediaProviders = mediaProviders
     this.#store = new ArtifactStore(artifactPath,{writeState:writeArtifactState})
     this.#outputRoot = join(artifactPath ? dirname(artifactPath) : dshHomePath('plugins','dsh-knowledge-studio'), 'exports')
@@ -325,30 +336,34 @@ export class ArtifactEngine {
     const stored = await this.#store.read(artifactId)
     const artifact = attempt ? stored : presentArtifact(stored)
     const workspace = this.#ctx.workspaceRegistry.get(artifact.workspaceId)
-    if (!workspace || !artifact.citations?.length) return artifact
+    if (!artifact.citations?.length) return artifact
+    if (!workspace || artifact.sourceMode === 'index') return snapshotView(artifact)
     const citations = []
     // File evidence is verified per document revision, not per page. Never cache across reads.
     const revisions = new Map()
     for (const citation of artifact.citations) {
-      if (citation.evidenceId.startsWith('file_')) {
-        const key = JSON.stringify([citation.path, citation.revisionHash])
-        if (!revisions.has(key)) revisions.set(key, await verifyBasicCitation(this.#ctx.fs, workspace, citation))
-        citations.push({ ...citation, fresh: revisions.get(key) })
-        continue
-      }
-      const current = await this.#manager.readEvidence(workspace, citation.evidenceId)
-      citations.push({ ...citation, fresh: Boolean(current && current.revisionHash === citation.revisionHash && current.excerptHash === citation.excerptHash) })
+      const key = JSON.stringify([citation.path, citation.revisionHash])
+      if (!revisions.has(key)) revisions.set(key, await this.#verifyCitation(this.#ctx.fs, workspace, citation))
+      citations.push({ ...citation, fresh: revisions.get(key) })
     }
     return { ...artifact, citations }
   }
-  interaction(artifactId, action, itemId, value) { return this.#store.interaction(artifactId, action, itemId, value) }
+  #afterEdit(artifact) {
+    if (!artifact.citations?.length) return artifact
+    if (artifact.sourceMode === 'index' || !this.#ctx.workspaceRegistry.get(artifact.workspaceId)) return snapshotView(artifact)
+    // An edit does not read the files. The view keeps the most recent check for the same citation.
+    return { ...artifact, citations: artifact.citations.map(({ fresh, ...citation }) => citation) }
+  }
+  async interaction(artifactId, action, itemId, value) {
+    return this.#afterEdit(await this.#store.interaction(artifactId, action, itemId, value))
+  }
   async manage(artifactId, action, value, sessionId) {
     if(action==='retry-export')return this.#retryOfficeExport(artifactId)
     const artifact = await this.#store.read(artifactId)
     if (action === 'cancel') { this.#tasks.get(artifactId)?.controller.abort(new Error('用户取消生成')); return this.wait(artifactId) }
     if (action === 'rename') {
       const title=String(value||'').trim().slice(0,150); if(!title)throw new Error('名称不能为空')
-      return this.#store.update(artifactId,{title})
+      return this.#afterEdit(await this.#store.update(artifactId,{title}))
     }
     if (action === 'delete') {
       this.#tasks.get(artifactId)?.controller.abort(new Error('用户移除成果'))
@@ -469,27 +484,20 @@ export class ArtifactEngine {
     try {
       const focus = artifact.parameters.focus
       const query = focus || (artifact.kind === 'quiz' ? '核心概念 关键事实 原理 方法 注意事项' : '核心概念 定义 原理 要点 方法')
-      const status = this.#manager.status ? await this.#manager.status(workspace) : { indexed: true }
-      const task = this.#manager.task?.(workspace.id)
-      const useIndex = status.indexed && !['scan', 'write'].includes(task?.phase)
       const mindmap = artifact.kind === 'mindmap'
       const evidenceLimit = mindmap ? mindmapLimit(artifact.parameters.detail) : Math.min(40,(Number(artifact.parameters.count)||6)*3)
-      let evidence
-      if (useIndex) {
-        evidence = (await this.#manager.searchDetailed(workspace, query, { limit: evidenceLimit, mindmap, pathPrefix:artifact.parameters.pathPrefix, signal })).results
-        if (!mindmap && evidence.length < 4 && !artifact.parameters.pathPrefix) evidence = await this.#manager.sample(workspace, evidenceLimit)
-      } else {
-        evidence = await basicEvidence(this.#ctx.fs, workspace, query, { signal, pathPrefix:artifact.parameters.pathPrefix, mindmap, limit: evidenceLimit })
-      }
+      let evidence = await this.#readSources(this.#ctx.fs, workspace, query, {
+        signal, pathPrefix: artifact.parameters.pathPrefix, mindmap, limit: evidenceLimit, settings: this.#settings?.(),
+      })
       evidence = evidence.filter(item => item.evidenceId).slice(0, mindmap ? evidenceLimit : 40)
       if (!evidence.length) throw new Error(artifact.parameters.pathPrefix
-        ? `输入资料范围 ${JSON.stringify(artifact.parameters.pathPrefix)} 内没有可引用内容。pathPrefix 是工作区内已有的输入文件或目录，不是 Studio 输出位置。请核对实际资料路径，修正或清空 pathPrefix 后用同一 artifactId 重试；不要改成其他成果类型。无需先建立索引。`
-        : '当前工作区没有足够的可引用内容。请检查原始资料是否存在且可读取；无需先建立索引。')
+        ? `输入资料范围 ${JSON.stringify(artifact.parameters.pathPrefix)} 内没有可引用内容。pathPrefix 是工作区内已有的输入文件或目录，不是 Studio 输出位置。请核对实际资料路径，修正或清空 pathPrefix 后用同一 artifactId 重试；不要改成其他成果类型。`
+        : '当前工作区没有足够的可引用内容。请检查原始资料是否存在且可读取。')
       const bundle=createEvidenceBundle(evidence, { mindmap })
       evidence=bundle.evidence
       evidenceLabels=bundle.labels
-      const sourceScope = `${useIndex ? '本地索引检索' : '按本次读取的资料生成，最多读取 48 个文件，不代表覆盖整个工作区'} · ${evidence.length} 条来源片段${artifact.parameters.pathPrefix ? ' · 范围：'+artifact.parameters.pathPrefix : ''}`
-      await this.#store.update(artifact.id, { sourceMode: useIndex ? 'index' : 'files', sourceScope })
+      const sourceScope = `按本次读取的资料生成，最多读取 48 个文件，不代表覆盖整个工作区 · ${evidence.length} 条来源片段${artifact.parameters.pathPrefix ? ' · 范围：'+artifact.parameters.pathPrefix : ''}`
+      await this.#store.update(artifact.id, { sourceMode: 'files', sourceScope })
       await this.#store.update(artifact.id, { phase: 'generate', processed: 1, total: 2 })
       const citationRule = mindmap ? '末级知识点必须附有可核验的原文依据，只引用直接支持简述的短标签。' : '引用为可选；没有对应来源就省略 evidenceIds，不要补造。'
       const common = `输出语言：${artifact.parameters.language}。受众：${artifact.parameters.audience || '一般读者'}。难度：${artifact.parameters.difficulty || '适中'}。主题偏好：${focus || '覆盖工作区最重要的内容'}\n引用规则：${citationRule}evidenceIds 只能填写本次资料给出的短标签（例如 ["S1","S2"]）；不要生成或复制长哈希，不得猜测不存在的 S 编号。来源标签只放在 evidenceIds 中，正文不写编号。\n\nEvidence Bundle：\n${bundle.text}`
@@ -521,16 +529,13 @@ export class ArtifactEngine {
         generated=validateContent(artifact.kind,bundle.restore(artifact.kind,result.text),evidence)
       }
       const used = new Set(contentItems(generated).flatMap(item => item.evidenceIds))
-      const citations = []
-      for (const item of evidence.filter(value => used.has(value.evidenceId))) {
-        const current = item.evidenceId.startsWith('file_') ? item : await this.#manager.readEvidence(workspace, item.evidenceId)
-        if (current) citations.push(mindmap ? { ...citationSnapshot(current), excerpt: item.excerpt } : citationSnapshot(current))
-      }
+      const citations = evidence.filter(item => used.has(item.evidenceId)).map(item =>
+        mindmap ? { ...citationSnapshot(item), excerpt: item.excerpt } : citationSnapshot(item))
       const savedSources=new Set(citations.map(citation=>citation.evidenceId))
       for(const item of contentItems(generated))item.evidenceIds=item.evidenceIds.filter(id=>savedSources.has(id))
       const message = mindmap ? mindmapSummary(generated.nodes) : ''
       const interaction = artifact.kind === 'quiz' ? { current: 0, answers: {}, revealed: {} } : { current: 0, flipped: false, grades: {} }
-      const ready={...artifact,sourceMode:useIndex ? 'index' : 'files',sourceScope,title:generated.title,content:generated,citations,interaction,generation}
+      const ready={...artifact,sourceMode:'files',sourceScope,title:generated.title,content:generated,citations,interaction,generation}
       const officeFormat=officeFormatFor(artifact.kind)
       if(officeFormat)exportState={version:1,format:officeFormat,validatedContentHash:validateSavedOfficeContent(ready),validatedAt:now(),provider:execution?.agent&&this.#ctx.tools?.get({docx:'office_document',pptx:'office_presentation',xlsx:'office_spreadsheet'}[officeFormat])?'office-tools':'shared-office',phase:'running',attempts:1,lastAttemptAt:now()}
       await this.#store.update(artifact.id,{...ready,phase:'export',...(exportState?{exportState}:{})})

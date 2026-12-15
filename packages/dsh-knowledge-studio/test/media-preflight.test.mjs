@@ -24,7 +24,7 @@ test('missing media resources or historical voice selections fail before creatin
     artifactServices:{mediaReadiness:async()=>({available:ready,reason:'Missing local renderer'})},
     workspaceRegistry:{get:()=>workspace},llm:{stream(){modelCalls++;throw new Error('unexpected model call')}},
   }
-  const engine=new ArtifactEngine(ctx,{}, {artifactPath:join(root,'artifacts.json'),mediaProviders:{describe:async()=>({speech:[{id:'system',available:true,voices:[{id:'current'}]}],music:[]})}})
+  const engine=new ArtifactEngine(ctx, {artifactPath:join(root,'artifacts.json'),mediaProviders:{describe:async()=>({speech:[{id:'system',available:true,voices:[{id:'current'}]}],music:[]})}})
   t.after(()=>engine.close())
   await assert.rejects(engine.start(workspace,'video',{narration:false},'session'),/Missing local renderer/)
   ready=true

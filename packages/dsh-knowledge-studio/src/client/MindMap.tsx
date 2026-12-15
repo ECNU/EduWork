@@ -111,7 +111,7 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
           const location=sourcePosition(source)
           return <button key={source.evidenceId} type="button" style={{...button,maxWidth:'100%',textAlign:'left',whiteSpace:'normal',overflowWrap:'anywhere'}}
             onClick={()=>{rememberView();void run(()=>callbacks.current.showEvidence(source))}}>
-            {source.path} · {location}{source.fresh===false&&' · 原文已变化'}
+            {source.path} · {location}{source.fresh===false&&' · 原文未核对'}
           </button>
         })}
       </div>}

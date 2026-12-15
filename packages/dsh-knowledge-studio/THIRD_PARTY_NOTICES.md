@@ -4,7 +4,7 @@ The project uses Mulan PSL v2 for new original contributions (see LICENSING.md),
 
 The client bundles Markdown/rendering utilities and Zod; PDF extraction bundles unpdf (MIT, copyright Johann Schopplich) and PDF.js (Apache-2.0, copyright Mozilla Foundation). Full license texts for these bundled JavaScript dependencies are collected in `THIRD_PARTY_LICENSES.txt`. PDF.js is redistributed under Apache-2.0, not relicensed as MIT. The generated bundles adapt loading and environment setup for this plugin.
 
-LadybugDB platform packages (MIT) supply the native database. DSH 0.1.5-rc.1 packages are host peers. Their package contents and licenses remain in their own distributions. React/React DOM (MIT), Playwright Core and Chromium (their respective upstream licenses) also retain their own terms.
+DSH packages are host peers. Their package contents and licenses remain in their own distributions. React/React DOM (MIT), Playwright Core and Chromium (their respective upstream licenses) also retain their own terms.
 
 The separate artifact services package owns Remotion 4.0.520 and its renderer, bundler, media and captions packages. Remotion uses its own license and commercial-use terms; this repository's MIT license does not override them. The Remotion compositor/FFmpeg binaries and Chromium retain their bundled third-party notices. See the shared package's `THIRD_PARTY_NOTICES.md`.
 

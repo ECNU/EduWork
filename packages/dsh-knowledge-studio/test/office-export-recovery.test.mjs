@@ -22,7 +22,7 @@ async function setup(t,kind='slides',raw=slideContent()) {
   await store.update(created.id,{status:'failed',phase:'done',content,citations:[evidence],generation,title:raw.title,parameters:{theme:'academic-editorial'},message:failure,draft:{text:JSON.stringify(raw),reason:'validation'}})
   let calls=0
   const ctx={workspaceRegistry:{get:()=>workspace},llm:{stream:async function*(){calls++;throw new Error('recovery must never call a model')}}}
-  const engine=new ArtifactEngine(ctx,{readEvidence:async()=>evidence},{artifactPath:path})
+  const engine=new ArtifactEngine(ctx,{artifactPath:path},{verify:async(_fs,_ws,c)=>c.revisionHash===evidence.revisionHash})
   t.after(()=>engine.close())
   return {directory,path,id:created.id,engine,calls:()=>calls}
 }
@@ -63,7 +63,7 @@ test('recovery rejects invalid sources, incomplete generations, absent content a
   ]) {
     const f=await setup(t);await f.engine.close()
     const state=JSON.parse(await readFile(f.path,'utf8'));change(state.artifacts[0]);await writeFile(f.path,JSON.stringify(state))
-    const engine=new ArtifactEngine({workspaceRegistry:{get:()=>({id:'synthetic-workspace'})}},{readEvidence:async()=>evidence},{artifactPath:f.path})
+    const engine=new ArtifactEngine({workspaceRegistry:{get:()=>({id:'synthetic-workspace'})}},{artifactPath:f.path},{verify:async(_fs,_ws,c)=>c.revisionHash===evidence.revisionHash})
     await assert.rejects(engine.manage(f.id,'retry-export',''),/不能|没有可恢复|变化|无效来源/)
     assert.equal((await engine.wait(f.id)).status,'failed');await engine.close();assert.equal(f.calls(),0)
   }
