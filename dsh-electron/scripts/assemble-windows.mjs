@@ -275,13 +275,19 @@ export async function assembleWindows({
     dataLayout === 'installed'
       ? `Run EduWork-Electron.exe. Personal data stays under %LOCALAPPDATA%\\EduWork\\${identity.distribution}.`
       : `Run EduWork-Electron.exe. Local data stays under data/${identity.distribution}-electron.`,
-    ...(dataLayout === 'installed'
-      ? ['Personal data does not move with the program folder. Software updates require',
-        'a packaged update source.']
-      : ['Close the application before moving the entire folder. When an update feed is',
-        'configured, use Settings to check/download updates and choose when to restart.']),
-    'To merge history from another installation, select its program root under',
-    'Settings > Import history. Existing credentials and settings remain unchanged.',
+    ...(dsh030 ? [
+      'Isolated DSH 0.3 development build. Use a new folder and test data only.',
+      'Automatic updates and portable data migration are disabled.',
+      'Close the application before moving the entire folder.',
+    ] : [
+      ...(dataLayout === 'installed'
+        ? ['Personal data does not move with the program folder. Software updates require',
+          'a packaged update source.']
+        : ['Close the application before moving the entire folder. When an update feed is',
+          'configured, use Settings to check/download updates and choose when to restart.']),
+      'To merge history from another installation, select its program root under',
+      'Settings > Import history. Existing credentials and settings remain unchanged.',
+    ]),
   ].join('\n'))
   if (dataLayout === 'installed') await writeInstalledManifest({ output, version, distribution: identity.distribution })
   console.log(`Independent Electron candidate assembled: ${output}`)

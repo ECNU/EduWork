@@ -91,3 +91,25 @@ node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $To
 维护者可用 `node --test scripts/dsh030/windows-assembly.test.mjs` 验证两套 Node.js 锁、桌面身份、更新限制和会话文件卡片依赖。默认桌面装配仍使用发行锁。
 
 `dsh-electron/scripts/assemble-windows.mjs --dsh030` 只接受另行准备的 `eduwork-rc2-dev` 开发产品和匹配的 Host、Electron 壳。沿用原有的 `--product`、`--shell-build`、`--electron-runtime`、`--version` 和 `--output` 参数。输出使用新的独立目录，末级目录名为 `electron-candidate`。开发包只支持 Windows 便携布局，禁用更新和历史数据迁移。此步骤不负责构建插件，也不更改已发布的 npm 包或版本锁。
+
+#### 从编译后的源码插件装配
+
+以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.2/desktop-extras.json) 校验并提取浏览器、Playwright 及外部智能体依赖，不改动原 Web 与桌面 Runtime。
+
+先按 [包开发指南](PACKAGES.md) 分别构建 [包目录](../scripts/packages/catalog.mjs) 中的 18 个源码插件。将各包的运行文件、package.json 和生产依赖准备到独立目录 `$Plugins/node_modules`。可在新目录使用 npm 安装各构建产出的本地 tarball，保留嵌套依赖。请勿将工作区链接、开发依赖或旧版 npm 插件混入输入。共享成果服务应包含构建的媒体模板。编译器、客户端、Host、产品和桌面输出均使用新目录。示例中的 `$Build` 在仓库外，版本号仅供本地联调。
+
+```powershell
+$Build = Join-Path $env:TEMP ('eduwork-rc2-' + [guid]::NewGuid().ToString('N'))
+$Plugins = (Resolve-Path ../eduwork-rc2-plugins).Path
+$Version = '0.4.16-dev.20261216.1'
+New-Item -ItemType Directory -Path "$Build/compiler" -Force
+Copy-Item third_party/dsh/candidate-v0.3.0-rc.2/desktop-compiler/package*.json "$Build/compiler"
+npm ci --prefix "$Build/compiler" --ignore-scripts --no-audit --no-fund
+node dsh-host/prepare-native.mjs --dsh030 --upstream $Upstream --output "$Build/host"
+node dsh-electron/scripts/build-shell.mjs --dsh030 --pinned-dsh-source --upstream $Upstream --host "$Build/host" --runtime $DesktopRuntime --desktop-tools $Tools --output "$Build/shell"
+node scripts/build-pinned-dsh-plugin-clients.mjs --dsh030-compiler "$Build/compiler" --runtime $DesktopRuntime --dependencies $Plugins --output "$Build/clients" --report "$Build/clients.json" --version $Version
+node scripts/dsh030/prepare-product.mjs --runtime $DesktopRuntime --dependencies $Plugins --clients "$Build/clients" --host "$Build/host" --version $Version --output "$Build/product"
+node dsh-electron/scripts/assemble-windows.mjs --dsh030 --product "$Build/product" --shell-build "$Build/shell" --electron-runtime dist/dsh030-rc2-electron/runtime --version $Version --output "$Build/electron-candidate" --no-portable-migration
+```
+
+查看 `product/development-receipt.json` 和 `product/assembly.json` 核对插件、增量包及默认停用项。远程访问服务初始关闭，侧栏浏览器跟随桌面内置扩展装配。使用隔离数据验证 Host 中的实际插件状态、页面操作和重启。此入口不提供安装版、在线更新、旧数据迁移、Office Python 环境或 Codex 的可选原生程序。
