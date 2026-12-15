@@ -94,4 +94,11 @@ node scripts/check-web.ts
 
 `check-web.ts` 在 Chromium 和 WebKit 中走完配对、加载、请求、断线重连和移除设备，需要本机已安装 Playwright 的浏览器，不在 CI 中运行。
 
+升级 DSH 后，用 `list-endpoints.ts` 列出新版 Runtime 官方网页版（装上本插件）在当前系统上登记的网关 RPC、流和 `/api` 精确路由（网关自带的 `$events` 另有测试；直接登记在网页服务上的路由不经隧道，不在其中），存进 `test/gate/` 并加入 `test/gate/gate.test.ts` 的快照列表，再在 [src/gate/gate.ts](src/gate/gate.ts) 里给测试报出的新接口分类：
+
+```sh
+node scripts/build.ts
+node scripts/list-endpoints.ts --runtime <准备好的 Runtime 目录> --output test/gate/dsh-<版本>-web.json
+```
+
 [包维护与发布](https://github.com/ecnu/EduWork/blob/main/docs/PACKAGES.md) · [变更记录](CHANGELOG.md) · [代码许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T14:32:18.519Z",
-  "fileSetSHA256": "f46ef9be2a48487f6f02482d51c1786834009a2346468587ad876a209fdeacdd",
+  "createdAt": "2026-12-15T15:29:01.909Z",
+  "fileSetSHA256": "7b4f198d8df8b9ccf69e68b594c423db4e34526ad9d6edb2d24e9bdd40129480",
   "files": [
     {
       "path": ".gitattributes",
@@ -7577,7 +7577,7 @@
     },
     {
       "path": "packages/dsh-remote-access/CHANGELOG.md",
-      "sha256": "5d405a1b66d5688e3184be48cc3cd22ecb8facab8e01fe98862fb5fe2af39de2"
+      "sha256": "0674893a547a9304f41be823a271153b33f1fdb51ffb76c6aa21682c781e461a"
     },
     {
       "path": "packages/dsh-remote-access/cordis.patch.yml",
@@ -7625,7 +7625,7 @@
     },
     {
       "path": "packages/dsh-remote-access/docs/PROTOCOL.md",
-      "sha256": "49af8c18044e85dd51c1ceb5502d48d444c665667a0218c4417e0103cbd1ae67"
+      "sha256": "d25876bcb889af11a680f48bab70551afa187252c88bede04a4c836aa26ef914"
     },
     {
       "path": "packages/dsh-remote-access/LICENSE",
@@ -7641,19 +7641,19 @@
     },
     {
       "path": "packages/dsh-remote-access/package-lock.json",
-      "sha256": "7e73b7005729f6bfd2cd8bf0f79e9ddfc2356ce0a12148f57744f4d6d2759248"
+      "sha256": "9bb056a24342521a0e2eb77fc28621b901e6be38c658bb813dae687bf7cc27c7"
     },
     {
       "path": "packages/dsh-remote-access/package.json",
-      "sha256": "966d84139719628c1fb52f2b88edb206d2834cc078aedaf2087c0c8fbe803397"
+      "sha256": "f3ac336a098e2d2aea94df14d650a7cb88eed3e18f4b506063b14dab55e6fb00"
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
-      "sha256": "364bb6c1b9ca4b41cc1dcc7269fea6eafbb35189f2a25ae506cafcffadc5fbdf"
+      "sha256": "e9f6c517943c0bde76537ca9275ec3fe06ce9251171c039c1586ecf5824f043c"
     },
     {
       "path": "packages/dsh-remote-access/README.md",
-      "sha256": "719f198652e4aab3dd80a5badc7fa6da989f775e76b4c324feafa6606dbef5b1"
+      "sha256": "6554c77bd9cae2d9245dfbe04c4ee5cacd807f2004cd12d332f090c0712444ad"
     },
     {
       "path": "packages/dsh-remote-access/scripts/build.ts",
@@ -7662,6 +7662,10 @@
     {
       "path": "packages/dsh-remote-access/scripts/check-web.ts",
       "sha256": "ae2ec9b108afa292525b83998647b4d212ea48e358cf703add01f39a9d5cf129"
+    },
+    {
+      "path": "packages/dsh-remote-access/scripts/list-endpoints.ts",
+      "sha256": "5cd8bec7eef8ae912535118ceba32cf12ea5a3cfac3863be91f2a651e8d49e0d"
     },
     {
       "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
@@ -7701,7 +7705,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/gate/gate.ts",
-      "sha256": "119df0dce59f3ad93c357a2fc3d0e247a1a2797a0abfbfc38c78f2992679e8f9"
+      "sha256": "86cd426cda15de2ed469b74c0b8c9c55873886f3fe4d86107342eb5ff6d879ad"
     },
     {
       "path": "packages/dsh-remote-access/src/host/adapter.ts",
@@ -7868,12 +7872,16 @@
       "sha256": "c01615df4287d3ab0427cb4c122ddc825af83ad3ea85c717895470c9f958288c"
     },
     {
+      "path": "packages/dsh-remote-access/test/gate/dsh-0.3.0-rc.2-web.json",
+      "sha256": "2a36fd6087d525f3b223c5eedd93881ff1e9acc9639488a1048ad5d928bfc25c"
+    },
+    {
       "path": "packages/dsh-remote-access/test/gate/eduwork-0.4.6-desktop.json",
       "sha256": "edd45ae7e95216e9f3fb3ba249d9ca8679d0f5c4e1fe89386c49632eaf532241"
     },
     {
       "path": "packages/dsh-remote-access/test/gate/gate.test.ts",
-      "sha256": "0e66029b843787864822164a5e055257b5c1a548ffae6072e789bba7fbfdc75b"
+      "sha256": "7eadc5ca1e26bc05979a33492df0ac517b4e429b6f9797c021f53abe6cdfab3e"
     },
     {
       "path": "packages/dsh-remote-access/test/harness.ts",
