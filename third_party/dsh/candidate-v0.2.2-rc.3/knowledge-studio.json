@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-knowledge-studio",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "a3e6e0be0c46ad699c4ebd81dec525af19527036",
+  "commit": "908023ff24576b5b4b763213787fb8b6e9fc33b3",
   "publicationStatus": "published",
-  "tarballSHA256": "08d53bf02cbb2c450484f08c6cc83a162740dbb17cc6db0604e957cb85112976",
+  "tarballSHA256": "888f8b6cdbed2c36ac4d98282eabd25e653feae7ae3d026ffe73504dc0e8bfde",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-knowledge-studio/-/dsh-knowledge-studio-0.6.6.tgz",
-    "integrity": "sha512-8m/OumhcgYn9ch3L2TeLs9VcfYAMT+GVAzbGKyP1XZi8ctg1/MOn+4DO6aERD9o88WzGHj6zhniI2jB2OP19zw==",
-    "shasum": "29e6671afebf1ede245192ed46f32e6c60da2d79"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-knowledge-studio/-/dsh-knowledge-studio-0.6.7.tgz",
+    "integrity": "sha512-twsb7/x+BZ9vNUfwiqXNpNCBmx632fSxX2wVleOXgE09IqhQJE/xGDLALdeJ12UozO5/eTzuG7t0Yfe2s2s+mg==",
+    "shasum": "54810e03e63669f18e468e3acc115b19307a26e5"
   }
 }
