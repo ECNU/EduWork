@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T14:32:18.519Z",
-  "fileSetSHA256": "f46ef9be2a48487f6f02482d51c1786834009a2346468587ad876a209fdeacdd",
+  "createdAt": "2026-12-15T16:23:32.829Z",
+  "fileSetSHA256": "bd0331670b566b9a2d9b085f6fdb4d6dbc39e195c177898b165e6bf664f95d6a",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "e1ebd9304a39da762858f930347489756e47e16d5bd95fbe428c6d9b1907753d"
+      "sha256": "b8eba5d0744d6791f246218c981b77893cf7255d03099d1e2a0ec36556d4e3e5"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1081,7 +1081,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "36ee4b0b863085d14161e492f01a04827d00d4e75fa5ef750af26542435221da"
+      "sha256": "322bc0506cdd88f6877e66f02e36976b388ff965fc0a51392058fde9789d66fe"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1281,7 +1281,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "8af675d29cf06d384ad2af9def7a08c98bf06a2d76bee934c87754acaa03e107"
+      "sha256": "e82e1b66cf19470ced325934cc58f7acb69b19b80898abaaf9da3ac75ae59925"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1393,11 +1393,11 @@
     },
     {
       "path": "dsh-electron/src/software-update-control.mjs",
-      "sha256": "bdb9c146b1d950aa414b93273ce1c90a7b15a49c77e128c5fca2c7d3f5e7cbd5"
+      "sha256": "f8b1d5b329b828db6cdfc4c8ea3207976ac8f19e27c9adc2083d63aa560fe340"
     },
     {
       "path": "dsh-electron/src/software-update-scheduler.mjs",
-      "sha256": "5c601030c8bd56fe8188b5c60eabdd1c9aedc086a51437943462aed6ce42faed"
+      "sha256": "5d492d4dcb2ee95fd88900453c6134aed5c1f11681efabf366c9d2d5f79116ad"
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
@@ -1429,7 +1429,7 @@
     },
     {
       "path": "dsh-electron/src/update-coordinator.mjs",
-      "sha256": "513c590957fdd43766d677c355b914ea64baf81d6a4439182756bc0c05551397"
+      "sha256": "73aa150cd33fab207527c9b6e7c4731add2b8a3c5ca810e8a8673a4039859f5a"
     },
     {
       "path": "dsh-electron/src/update-observer.mjs",
@@ -1509,7 +1509,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "80082cf602377a92643dff322a393d98be5d47afd909ab73d7d27bf6970c0cef"
+      "sha256": "50faa0cd14d43cfb8e93da8d1ce5ed29d4f185bb90e08f5333dbf6e15d0c6552"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
@@ -1601,7 +1601,7 @@
     },
     {
       "path": "dsh-electron/tests/installed-updates.test.mjs",
-      "sha256": "ebc99d5615d63d615bbf0652643b0c0f86aa7017522c6d89b63cbbeb83c3f0e7"
+      "sha256": "c96f8cf61cff624e25f999ae45cec179a24a1905e7ce1394ba2649a6755edbfb"
     },
     {
       "path": "dsh-electron/tests/installer-cleanup.test.mjs",
@@ -1697,7 +1697,7 @@
     },
     {
       "path": "dsh-electron/tests/software-update-scheduler.test.mjs",
-      "sha256": "a858675f90faa84531cd22ef2d289d2393ab26c70a2f8b06892c954033e84376"
+      "sha256": "3b4aa7e70f1b432c9eb3e95419705e0ec87010e73919fa37613f0c798724a109"
     },
     {
       "path": "dsh-electron/tests/sparkle-macos-smoke.mjs",
@@ -2329,7 +2329,7 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/clear-data.js",
-      "sha256": "243747ef8687e388d655687cd36aa5d29c0336dd4e46bc934fadefb3be229522"
+      "sha256": "6c8ceca2c3832462f3e97cc3c92054031c394070d22fdeb5a7af1ed428c87aff"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/config.js",
@@ -2337,11 +2337,11 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/index.js",
-      "sha256": "3b2535884e49f4ad615b82773fb7d97c5b4719c7be1d547e9c20859004cb9863"
+      "sha256": "05ea5232f612cfcf4b1c3387e9b04d155a478e7ea36d1ac6c0a5817dba1e95fc"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/layout.js",
-      "sha256": "ee8f8652e0d5dd03e800fa625ca474ae17e766cbd7ba090d3aaf6b13f5f00906"
+      "sha256": "0acc42b0e2c50c5ee1e8385a038ce2bc12b5bc33d5c6c00ae0508f9fa4d79de4"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/page.js",
@@ -2349,35 +2349,35 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/permission.js",
-      "sha256": "3e8aaf52c05d6227834fc9b1ac36fa76e8a3ab510589a50880b136ea0d47d480"
+      "sha256": "682667d6bdc5e858098f6f323a5f73c136d0eae72fd9451912affd0e8708b9f9"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/read-act.js",
-      "sha256": "3cd23aae6a5014eb239ffd52dce8b2fc914655e7d5715ada9b77fe73d31e32db"
+      "sha256": "8ebc2f2d2644691db3472f3b03db58352fc0dad258192dba79083639abbb73bc"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar-client.js",
-      "sha256": "e69218dc86baab3e46db1220e4cdaefa438f209c3506d6c978f8c772810ab945"
+      "sha256": "40cf2ecb20fa0caecb91f94c5efc8cac140d53c5f7b4c3c964e8b71cf05f57a2"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar.js",
-      "sha256": "c4a7949bd029dc241286c33031b90914e7cee03a3dff24223a58c19c0a211c3a"
+      "sha256": "5b87435a9af947caf2bced34b09d40a7bedc4c0c53c5fd847701abf1935daad5"
     },
     {
       "path": "dsh-plugins/browser-upstream/package.json",
-      "sha256": "1cec8fb43a55d47c8f763cc83bd3fee0f57b00f47535252dd2aef1ccacfd617b"
+      "sha256": "171fbf1fcd8b5dbbac39582b070006d985ddc354c7bc58f2fa50b924b1f36f8e"
     },
     {
       "path": "dsh-plugins/browser-upstream/README_EN.md",
-      "sha256": "f7f6c4c30c0d9aef2bfc3e1c2bb1f3c738b8cecc6055e1158eeedb46b0dfdb61"
+      "sha256": "d71cf812fbbd5d9e987b1c8c1f9448ed23a6c589946365e93795a4d58013d6db"
     },
     {
       "path": "dsh-plugins/browser-upstream/README.md",
-      "sha256": "7d0d18f732589919dba7d7c850f2ae506ffd2d007ee1b7d95782e69790315ce3"
+      "sha256": "60d2062758dc85f9b412e54c26d7bc8d3d45b2eace18d6e1ba3208f325067ea8"
     },
     {
       "path": "dsh-plugins/browser-upstream/src/client.ts",
-      "sha256": "7797f58873b01810a62ea8edbdd74bda2b2f6629a5e7bd91ea3bc121d05c04ec"
+      "sha256": "f95800b170b73fd732bdef910ace41e7b590394a479ce176c9f668195df99ad1"
     },
     {
       "path": "dsh-plugins/browser-upstream/test/page.test.mjs",
@@ -2389,11 +2389,11 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/test/read-act.test.mjs",
-      "sha256": "36aedd5bab7d51151bd7eeee0179f9f708e37053cc633aabe017260842444340"
+      "sha256": "0698672fef574d471eb80e609120f70420b8cdb5c1c147ccabaf3aeb25351f7f"
     },
     {
       "path": "dsh-plugins/browser-upstream/test/sidebar.test.mjs",
-      "sha256": "5428596fe0b54a5df499493a726b48ea2ba2a343f5c3679191eb132a6e95dcaf"
+      "sha256": "b92bdab7d221c4dda26b16bbb89e0105a287bf05e6f799024a2c8615db7b54ee"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/.npmrc",
@@ -3645,7 +3645,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "e26f0951390dc45ec52570d8a205aacaab91963a9ab1a23364ffe95bb5bd5878"
+      "sha256": "623bc13c0256bc177a86682534106bc22e1f4ab06ad58c89390b6810a42ab76e"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
@@ -3749,7 +3749,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "cd6e3a14ad504016622a62dbb81497cc4cfba58ac574200a2a7e131d4062dcc0"
+      "sha256": "2853d9166eb674ae7e4681cef9407301ca0772991e6b03da862e22e7f46fd563"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
@@ -3813,7 +3813,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "ad3fca70752cd1cd61efab808ab572387127e49e6a98f971db8be4ad555f7ab4"
+      "sha256": "e7bcfc19ab7a2dae6a3e8196a3647e5814a1903574d1275713c08a207f5fb3e6"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
@@ -7577,7 +7577,7 @@
     },
     {
       "path": "packages/dsh-remote-access/CHANGELOG.md",
-      "sha256": "5d405a1b66d5688e3184be48cc3cd22ecb8facab8e01fe98862fb5fe2af39de2"
+      "sha256": "0674893a547a9304f41be823a271153b33f1fdb51ffb76c6aa21682c781e461a"
     },
     {
       "path": "packages/dsh-remote-access/cordis.patch.yml",
@@ -7625,7 +7625,7 @@
     },
     {
       "path": "packages/dsh-remote-access/docs/PROTOCOL.md",
-      "sha256": "49af8c18044e85dd51c1ceb5502d48d444c665667a0218c4417e0103cbd1ae67"
+      "sha256": "d25876bcb889af11a680f48bab70551afa187252c88bede04a4c836aa26ef914"
     },
     {
       "path": "packages/dsh-remote-access/LICENSE",
@@ -7641,19 +7641,19 @@
     },
     {
       "path": "packages/dsh-remote-access/package-lock.json",
-      "sha256": "7e73b7005729f6bfd2cd8bf0f79e9ddfc2356ce0a12148f57744f4d6d2759248"
+      "sha256": "9bb056a24342521a0e2eb77fc28621b901e6be38c658bb813dae687bf7cc27c7"
     },
     {
       "path": "packages/dsh-remote-access/package.json",
-      "sha256": "966d84139719628c1fb52f2b88edb206d2834cc078aedaf2087c0c8fbe803397"
+      "sha256": "f3ac336a098e2d2aea94df14d650a7cb88eed3e18f4b506063b14dab55e6fb00"
     },
     {
       "path": "packages/dsh-remote-access/README_EN.md",
-      "sha256": "364bb6c1b9ca4b41cc1dcc7269fea6eafbb35189f2a25ae506cafcffadc5fbdf"
+      "sha256": "e9f6c517943c0bde76537ca9275ec3fe06ce9251171c039c1586ecf5824f043c"
     },
     {
       "path": "packages/dsh-remote-access/README.md",
-      "sha256": "719f198652e4aab3dd80a5badc7fa6da989f775e76b4c324feafa6606dbef5b1"
+      "sha256": "6554c77bd9cae2d9245dfbe04c4ee5cacd807f2004cd12d332f090c0712444ad"
     },
     {
       "path": "packages/dsh-remote-access/scripts/build.ts",
@@ -7662,6 +7662,10 @@
     {
       "path": "packages/dsh-remote-access/scripts/check-web.ts",
       "sha256": "ae2ec9b108afa292525b83998647b4d212ea48e358cf703add01f39a9d5cf129"
+    },
+    {
+      "path": "packages/dsh-remote-access/scripts/list-endpoints.ts",
+      "sha256": "5cd8bec7eef8ae912535118ceba32cf12ea5a3cfac3863be91f2a651e8d49e0d"
     },
     {
       "path": "packages/dsh-remote-access/src/client/composer-guard.ts",
@@ -7701,7 +7705,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/gate/gate.ts",
-      "sha256": "119df0dce59f3ad93c357a2fc3d0e247a1a2797a0abfbfc38c78f2992679e8f9"
+      "sha256": "86cd426cda15de2ed469b74c0b8c9c55873886f3fe4d86107342eb5ff6d879ad"
     },
     {
       "path": "packages/dsh-remote-access/src/host/adapter.ts",
@@ -7868,12 +7872,16 @@
       "sha256": "c01615df4287d3ab0427cb4c122ddc825af83ad3ea85c717895470c9f958288c"
     },
     {
+      "path": "packages/dsh-remote-access/test/gate/dsh-0.3.0-rc.2-web.json",
+      "sha256": "2a36fd6087d525f3b223c5eedd93881ff1e9acc9639488a1048ad5d928bfc25c"
+    },
+    {
       "path": "packages/dsh-remote-access/test/gate/eduwork-0.4.6-desktop.json",
       "sha256": "edd45ae7e95216e9f3fb3ba249d9ca8679d0f5c4e1fe89386c49632eaf532241"
     },
     {
       "path": "packages/dsh-remote-access/test/gate/gate.test.ts",
-      "sha256": "0e66029b843787864822164a5e055257b5c1a548ffae6072e789bba7fbfdc75b"
+      "sha256": "7eadc5ca1e26bc05979a33492df0ac517b4e429b6f9797c021f53abe6cdfab3e"
     },
     {
       "path": "packages/dsh-remote-access/test/harness.ts",
@@ -24745,7 +24753,7 @@
     },
     {
       "path": "scripts/build-pinned-dsh-plugin-clients.mjs",
-      "sha256": "87a6f73c1cdea386d6b54d35924221311f0c387f104c2b94faf01e546025c0d6"
+      "sha256": "c23b121cf7f3821ff9558824acbaad7643dfc90c55b195a508be1ba632bfa5e3"
     },
     {
       "path": "scripts/build-pipeline-diagram.mjs",
@@ -24894,6 +24902,18 @@
     {
       "path": "scripts/dsh030/prepare-desktop-runtime.mjs",
       "sha256": "95783199ded7cb28be82ec7bde7de8d368225cbbac1d76cb9bb593dbc38c4f1a"
+    },
+    {
+      "path": "scripts/dsh030/prepare-product.mjs",
+      "sha256": "920aa639ef2f819e6d7bdec7fff2c55eebc506934e29e3389d7c74c72c2c2098"
+    },
+    {
+      "path": "scripts/dsh030/product-inputs.mjs",
+      "sha256": "be44f8f4bae82964cebd2e4d5e4df21d1553a164ad1ccaeb67e320a61052f175"
+    },
+    {
+      "path": "scripts/dsh030/product-inputs.test.mjs",
+      "sha256": "3680c5303c429e6dcf4539344e09da1a26b0a06058d5d5cae6f137953263343f"
     },
     {
       "path": "scripts/dsh030/web-smoke.mjs",
@@ -26348,6 +26368,18 @@
       "sha256": "c0488b52d4f374e4f3d10cc750b72c8c9787ac508c3865b3e048900bcc7be447"
     },
     {
+      "path": "third_party/dsh/candidate-v0.3.0-rc.2/desktop-compiler/package-lock.json",
+      "sha256": "250a3e38068cdacb8fee18d3677a9537d0b87b18f38248ab0e7a6a12293f8b10"
+    },
+    {
+      "path": "third_party/dsh/candidate-v0.3.0-rc.2/desktop-compiler/package.json",
+      "sha256": "01e8e54a4d4b54eb7226d9675484bbac3e635965eda1c0068a8e0518b6fdf878"
+    },
+    {
+      "path": "third_party/dsh/candidate-v0.3.0-rc.2/desktop-extras.json",
+      "sha256": "1390d3c778832deb13782802b9ca0cfebb922cc72df052ad8d3b94f0420c6679"
+    },
+    {
       "path": "third_party/dsh/candidate-v0.3.0-rc.2/desktop-probe/package-lock.json",
       "sha256": "1323bd17c3480ec6a02d181cdea0aa1e04038871c9f985f71b6ceb729ad145c7"
     },
@@ -26636,7 +26668,7 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/test/read-act.test.mjs",
-      "sha256": "36aedd5bab7d51151bd7eeee0179f9f708e37053cc633aabe017260842444340",
+      "sha256": "0698672fef574d471eb80e609120f70420b8cdb5c1c147ccabaf3aeb25351f7f",
       "kind": "synthetic-network-classification-test",
       "reason": "The private URLs are synthetic addresses in a browser approval classification test: entering a private network from another site asks, links within it do not; a loopback server the test starts stands in for the desktop app's Sidebar endpoint. They are not configured service endpoints. Keys and all other private content are still audited."
     }

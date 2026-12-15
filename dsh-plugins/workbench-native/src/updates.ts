@@ -204,7 +204,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   if(locked||value===policy)return
   const result=await controller.run(value==='development'?'use-development-updates':'use-stable-updates')
   // A failed or refused write must not start a check against the previous channel.
-  if(result&&result.phase!=='error'&&(result.update?.policy||result.contentUpdate?.policy)===value)
+  if(result&&!result.update?.channelChecked&&result.phase!=='error'&&(result.update?.policy||result.contentUpdate?.policy)===value)
    await controller.run('check-updates')
  }
  const setPolicy=value=>{

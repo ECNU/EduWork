@@ -18,8 +18,8 @@ const ACTING = 'data-eduwork-agent-acting'
 // guest element's own inline style changes, so a guest DSH stops marking as a
 // Sidebar page simply follows the Sidebar's width.
 const DESKTOP = 1280
-// The user sets it in this plugin's settings, which DSH names by the plugin's
-// entry in the product's composition (config/distributions, pinned-browser.mjs).
+// The plugin's entry in the product's composition (config/distributions,
+// pinned-browser.mjs), whose setting the General settings row edits.
 export const SIDEBAR_SETTINGS = 'eduwork-browser'
 const FITTED = ['flex', 'width', 'height', 'transform', 'transformOrigin', 'marginRight', 'marginBottom']
 
@@ -83,6 +83,19 @@ export async function workspaceStorage(list, sessionId, signal) {
   }
   const workspace = list.getSnapshot().items.find(item => item.sessionIds.includes(sessionId))
   return workspace === undefined ? `session:${sessionId}` : `cwd:${workspace.path}`
+}
+
+/**
+ * Whether pages show at desktop width, as the running plugin entry is set.
+ * DSH 0.3 gives the page that entry's own value, whatever its entry ID; 0.2
+ * gives none, and the page reads the entry the product composes.
+ * @param config - the client's configuration: on 0.3 the Host-synced fields.
+ * @param form - ctx.configForms.get(SIDEBAR_SETTINGS).
+ * @returns { getSnapshot, subscribe }.
+ */
+export function desktopWidthSetting(config, form) {
+  const width = config?.sidebarWidth ?? { getSnapshot: () => form.getSnapshot().value?.sidebarWidth, subscribe: listener => form.subscribe(listener) }
+  return { getSnapshot: () => width.getSnapshot() === 'desktop', subscribe: listener => width.subscribe(listener) }
 }
 
 /**

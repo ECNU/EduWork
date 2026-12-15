@@ -1,0 +1,9 @@
+{
+  "name": "eduwork-dsh-030-desktop-compiler",
+  "private": true,
+  "version": "0.0.0",
+  "dependencies": {
+    "lightningcss": "1.33.0",
+    "esbuild": "0.28.2"
+  }
+}
