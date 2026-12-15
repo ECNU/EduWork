@@ -1,10 +1,9 @@
 import { observeComposition } from '@deepseek-ai/dsh-client-ui-primitives'
 import { REMOTE } from '../remote.js'
 import { EditDrafts } from './drafts.js'
-import { forkBoundary } from './fork-boundary.js'
+import { forkBoundary, historyFrom } from './fork-boundary.js'
 import { restoreMentions } from './mentions.js'
-import { MessageEditSeat } from './editor.jsx'
-import { SteeringPencils } from './steering.jsx'
+import { EditAction, MessageEditSeat, fromOtherCaller } from './editor.jsx'
 
 const NS = 'eduworkMessageEdit'
 const COPY = {
@@ -26,8 +25,8 @@ const COPY = {
     branchFailed: '已创建分支对话，但消息没有发出：{message}',
     unconfirmed: '已创建分支对话，但连接中断，无法确认消息是否发出，请到侧栏的分支对话里查看',
     historyFailed: '没能加载这条消息之前的记录，请稍后重试',
+    noForkPoint: '这条消息前面没有可以分叉的位置，不能编辑',
     references: '引用会话 · {labels}', listSeparator: '、',
-    steering: '插话不能单独编辑，请编辑这一轮开头的消息',
     steers: '这一轮还有 {count} 条插话，发送后会一起替换',
   },
   en: {
@@ -48,8 +47,8 @@ const COPY = {
     branchFailed: 'A branch was created, but the message was not sent: {message}',
     unconfirmed: 'A branch was created, but the connection dropped before the send was confirmed; check the branch in the sidebar',
     historyFailed: 'Could not load the history before this message; try again later',
+    noForkPoint: 'Nothing precedes this message to branch from, so it cannot be edited',
     references: 'Referenced conversations · {labels}', listSeparator: ', ',
-    steering: 'Messages sent mid-reply cannot be edited on their own; edit the message that started this turn',
     steers: 'This turn has {count} more message(s) sent mid-reply; sending replaces them too',
   },
 }
@@ -58,6 +57,15 @@ const CSS = `
 /* The slot wraps this seat in a display:contents element; hide the bubble and
    action row that follow it while the message is being edited. */
 [data-slot="conversation.chat.user.before"]:has([data-eduwork-message-editor]) ~ * { display: none !important; }
+/* The pencil matches the row's own buttons, which follow the content font size. */
+.eduwork-message-edit-action { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: calc(28px + var(--dsh-content-font-delta, 0px)); height: calc(28px + var(--dsh-content-font-delta, 0px)); padding: 6px;
+  border: none; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; }
+.eduwork-message-edit-action svg { flex: none; width: calc(16px + var(--dsh-content-font-delta, 0px)); height: calc(16px + var(--dsh-content-font-delta, 0px)); }
+.eduwork-message-edit-action[data-unavailable] { cursor: default; opacity: .4; }
+@media (hover: hover) {
+  .eduwork-message-edit-action:not([data-unavailable]):hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+}
 .eduwork-message-editor { align-self: stretch; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
   border-radius: 16px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); }
 .eduwork-message-editor[data-drop-active] { border-color: var(--dsw-alias-brand-primary, #4d6bfe); background: var(--dsw-alias-interactive-bg-hover); }
@@ -127,26 +135,6 @@ async function unwrap(operation) {
  */
 const strandedChild = error => (error?.name === 'SessionForkError' && error.rpcError.code === 'session/workspace-attach-failed' ? error.rpcError.details.sessionId : undefined)
 
-/**
- * Durable events of a Session from `seq` on. `loadThrough` returns early while
- * a plain page load is in flight and fails soft, so wait that load out and
- * confirm the window really reaches `seq`.
- */
-async function historyFrom(session, seq) {
-  for (;;) {
-    await session.loadThrough(seq)
-    const events = session.eventSource.getSnapshot().entries.filter(entry => entry.type === 'event').map(entry => entry.event)
-    const { hasMore, loadingOlder } = session.getSnapshot()
-    if (!hasMore || events[0]?.seq <= seq) return events
-    if (!loadingOlder) throw failure('historyFailed')
-    await new Promise(resolve => {
-      const stop = session.subscribe(() => {
-        if (!session.getSnapshot().loadingOlder) { stop(); resolve() }
-      })
-    })
-  }
-}
-
 export const inject = ['slots', 'sessions', 'workspaces', 'locale', 'uiWorkspace', 'remote', 'fileUpload']
 
 export async function apply(ctx) {
@@ -194,8 +182,11 @@ export async function apply(ctx) {
         // Hold the source throughout: the user may leave it meanwhile.
         await using(sessionId, async source => {
           const events = await historyFrom(source, previousEnd ?? 0)
+          if (!events) throw failure('historyFailed')
           const atSeq = forkBoundary(events, turnStart)
-          if (atSeq < 0) throw failure('historyFailed')
+          // The history reaches back far enough, so no cut means the log
+          // holds nothing before this Turn but queued input.
+          if (atSeq < 0) throw failure('noForkPoint')
           // The branch inherits every title set before the cut. A title the user
           // set after it is carried over; a generated one is left to regenerate,
           // since renaming would pin it and stop automatic titles.
@@ -263,16 +254,19 @@ export async function apply(ctx) {
       if (asked) surface.uiWorkspace.openSession(childId)
     }
 
-    // A chain seat elects one occupant; the lowest precedence lets any future
-    // message-source decoration win over this invisible seat.
+    surface.slots.inject('conversation.chat.user-actions', () => surface.slots.register({
+      name: 'conversation.chat.user-actions', id: 'eduwork-message-edit', locale: NS,
+      inject: () => ({ drafts, referencesOf, isSubagent }),
+    }, EditAction))
+    // A chain seat elects its first match; priority 1000 lets message-source
+    // decorations at the default priority win over this seat, which shows
+    // nothing unless the message is being edited.
     surface.slots.inject('conversation.chat.user.before', () => surface.slots.register({
-      name: 'conversation.chat.user.before', id: 'eduwork-message-edit', priority: 1000, locale: NS,
-      select: owner => (owner.kind === 'user' ? true : null),
-      inject: () => ({ drafts, resend, readImage, referencesOf, isSubagent, composing: event => composition.guards(event) }),
+      name: 'conversation.chat.user.before', priority: 1000, locale: NS,
+      select: owner => (owner.kind === 'user' && !fromOtherCaller(owner.source) ? true : null),
+      inject: () => ({ drafts, resend, readImage, isSubagent, composing: event => composition.guards(event) }),
     }, MessageEditSeat))
   })
-
-  ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'eduwork-message-edit.steering', locale: NS }, SteeringPencils))
 
   return async () => { await disposeRemote() }
 }
