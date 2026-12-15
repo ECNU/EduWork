@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 import { Database, Connection } from './ladybug.js'
 import { parseDocument } from './parser.js'
 import { selectMindmapEvidence } from './mindmap-evidence.js'
-import { tokenCounts, tokenize } from './tokenizer.js'
+import { countMatchingTerms, tokenCounts, tokenize } from './tokenizer.js'
 
 export const INDEX_FORMAT_VERSION = 3
 
@@ -434,6 +434,27 @@ export class WorkspaceKnowledgeStore {
       for (const token of queryTokens) queryCounts.set(token, (queryCounts.get(token) ?? 0) + 1)
       if (!mindmap && queryCounts.size === 0) return []
 
+      let mapPool
+      const mapRow = row => ({
+        ...normalizeChunk(row), ordinal:Number(row.ordinal ?? 0),
+        score:countMatchingTerms(queryCounts.keys(), row.path, row.heading, row.content),
+      })
+      if (mindmap) {
+        signal?.throwIfAborted()
+        // Include sections without query terms, but never read a sibling directory
+        // or materialize the whole index. Retain top hits beyond the scan window.
+        const filter = pathPrefix ? ' WHERE c.path = $file OR c.path STARTS WITH $folder' : ''
+        const rows = await this.#rows(
+          'MATCH (c:Chunk)' + filter +
+          ' RETURN c.id AS id, c.path AS path, c.heading AS heading, c.content AS content, c.evidenceId AS evidenceId, c.locator AS locator, c.pageStart AS pageStart, c.pageEnd AS pageEnd, c.lineStart AS lineStart, c.lineEnd AS lineEnd, c.ordinal AS ordinal ORDER BY path, pageStart, lineStart, ordinal LIMIT 4096',
+          pathPrefix ? { file: pathPrefix, folder: pathPrefix + '/' } : undefined,
+        )
+        signal?.throwIfAborted()
+        mapPool = new Map(rows.map(row => [row.id, mapRow(row)]))
+        // If every scoped chunk fits, skip term-by-term BM25 queries entirely.
+        if (rows.length < 4096) return selectMindmapEvidence([...mapPool.values()], limit)
+      }
+
       const [stats] = await this.#rows('MATCH (c:Chunk) RETURN count(c) AS n, avg(c.tokenCount) AS avgdl')
       const corpusSize = Number(stats?.n ?? 0)
       const averageLength = Number(stats?.avgdl ?? 1) || 1
@@ -471,21 +492,11 @@ export class WorkspaceKnowledgeStore {
         if (normalizedQuery && heading.includes(normalizedQuery)) result.score += 6
         if (normalizedQuery && content.includes(normalizedQuery)) result.score += 2
       }
-      if (mindmap) {
-        signal?.throwIfAborted()
-        // Include sections without query terms, but never read a sibling directory
-        // or materialize the whole index. Retain top hits beyond the scan window.
-        const filter = pathPrefix ? ' WHERE c.path = $file OR c.path STARTS WITH $folder' : ''
-        const rows = await this.#rows(
-          'MATCH (c:Chunk)' + filter +
-          ' RETURN c.id AS id, c.path AS path, c.heading AS heading, c.content AS content, c.evidenceId AS evidenceId, c.locator AS locator, c.pageStart AS pageStart, c.pageEnd AS pageEnd, c.lineStart AS lineStart, c.lineEnd AS lineEnd, c.ordinal AS ordinal ORDER BY path, pageStart, lineStart, ordinal LIMIT 4096',
-          pathPrefix ? { file: pathPrefix, folder: pathPrefix + '/' } : undefined,
-        )
-        const pool = new Map(rows.map(row => [row.id, { ...normalizeChunk(row), ordinal:Number(row.ordinal), score:scores.get(row.id)?.score ?? 0 }]))
+      if (mapPool) {
         for (const hit of [...scores.values()].sort((a,b) => b.score - a.score).slice(0,limit)) {
-          if (!pool.has(hit.id)) pool.set(hit.id, normalizeChunk(hit))
+          if (!mapPool.has(hit.id)) mapPool.set(hit.id, mapRow(hit))
         }
-        return selectMindmapEvidence([...pool.values()], limit)
+        return selectMindmapEvidence([...mapPool.values()], limit)
       }
       return [...scores.values()]
         .sort((left, right) => right.score - left.score || left.path.localeCompare(right.path) || Number(left.lineStart) - Number(right.lineStart))

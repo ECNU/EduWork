@@ -59,6 +59,15 @@ export function tokenize(input) {
   return tokens.filter(token => token.length > 0)
 }
 
+// A map samples the breadth of a topic. Repeating one term on a page
+// must not displace a page with more distinct concepts after indexing.
+export function countMatchingTerms(terms, path, heading, content) {
+  const tokens = new Set(tokenize(`${path} ${heading} ${content}`))
+  let score = 0
+  for (const term of terms) if (tokens.has(term)) score++
+  return score
+}
+
 export function tokenCounts(input) {
   const counts = new Map()
   for (const token of tokenize(input)) counts.set(token, (counts.get(token) ?? 0) + 1)

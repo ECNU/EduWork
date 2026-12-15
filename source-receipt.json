@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T04:45:23.723Z",
-  "fileSetSHA256": "34fa5e31f185977bc31538e09d54cfc73be9150ad729e3afed1484f94ee25b91",
+  "createdAt": "2026-12-15T05:23:41.123Z",
+  "fileSetSHA256": "b482a5fbc11bc830eb45011588f3d7cfb734531520e44cd0b9443bdd4da2c1cb",
   "files": [
     {
       "path": ".gitattributes",
@@ -4905,7 +4905,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/CHANGELOG.md",
-      "sha256": "57fe2dd822eb43b31ac30cbb19df29d33bde2abbf9fc75d0dac923f612e700ac"
+      "sha256": "381c102c2ea7801886506b45b3bbc6b160f1d15317c00f7ad3f0dc619723c9cf"
     },
     {
       "path": "packages/dsh-knowledge-studio/cordis.patch.yml",
@@ -4957,7 +4957,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/basic-evidence.js",
-      "sha256": "458811ecfdc7e76ffd8feeaaecbc72af789da496a21a95c5e5bfcf2282a6f658"
+      "sha256": "aea19d169bb4363878140072f9e66c710a70b3f7a96b18dbae45e124d0af67c7"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/capabilities.js",
@@ -5057,7 +5057,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/store.js",
-      "sha256": "d1a2af847bdf01c9732ff6a0dbf6e944e9ff36e4f46c943ddc13d6b6be1b437b"
+      "sha256": "7fec5e5e03f7c1b12f7319666e4c4016b03fdba5c68c2a65e4dd77c02ce726a4"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/studio-content.js",
@@ -5093,7 +5093,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/tokenizer.js",
-      "sha256": "55efdc351d7bfb755002e6d77b2093ab580a0b399564be0d4464292172efbdcc"
+      "sha256": "797de276fd2d8865663c42bc7e5cf30a9afcb77bcc002ad94c9e8c5bd05c3f04"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/tools.js",
@@ -5133,11 +5133,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/package-lock.json",
-      "sha256": "032f3c56990da012aa5d9da2580a2cb2c66f4ec441c724621f99329870913900"
+      "sha256": "99a9ea0af8ff76aa181f98146a007899c05e2189dba4492059c5c0fb55658cf5"
     },
     {
       "path": "packages/dsh-knowledge-studio/package.json",
-      "sha256": "283cd6e7ac043e3e7083ac7a7741a7d135292e3383e1af215c644347604cb94c"
+      "sha256": "c5c0da02c5626b2db773854e5dfbacd70420209dcb522c7c86f1fa873a751317"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/contracts/presentation-metrics.json",
@@ -6009,7 +6009,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/mindmap-quality.test.mjs",
-      "sha256": "61fb81fc4125b5da5c5f2019d5b9b060bb87d6a237ae67c9ff78dfafa83b56b7"
+      "sha256": "9fca904d804fdfb367ddf893242202d6b22e55dd11c0f9523976f64a4f6ac106"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/mindmap.test.mjs",

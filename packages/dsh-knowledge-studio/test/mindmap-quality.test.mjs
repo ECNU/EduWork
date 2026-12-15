@@ -1,3 +1,4 @@
+import { parsePdfDocument } from '../lib/parser.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -124,4 +125,21 @@ test('reading many page citations verifies each file revision only once per read
   assert.equal(reads,2)
   await engine.read(a.id)
   assert.equal(reads,4)
+})
+
+test('building the index cannot replace a concept with a later page merely repeating its keyword', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'studio-map-parity-'))
+  const store=new WorkspaceKnowledgeStore(join(dir,'index.lbug'))
+  t.after(async()=>{await store.close();await rm(dir,{recursive:true,force:true})})
+  const path='lesson.pdf', pages=Array.from({length:12},(_,i)=>'focus '.repeat(i%4===3 ? 12 : 1)+'text '+i)
+  const parsed=parsePdfDocument({path,pages})
+  await store.syncDocuments({id:'parity',title:'fixture',rootPath:dir},[{path,version:'v1',parsed}])
+  const rows=await store.search('focus',{mindmap:true,pathPrefix:path,limit:4})
+  const direct=parsed.sections.flatMap(s=>s.chunks.map(row=>({
+    ...row,path,heading:s.title,evidenceId:'file_'+row.pageStart,score:1,
+  })))
+  const expected=selectMindmapEvidence(direct,4).map(r=>r.pageStart)
+  assert.deepEqual(rows.map(row=>row.pageStart),expected)
+  assert.ok(rows.every(row=>row.score===1))
+  assert.equal((await store.search('focus',{limit:1}))[0].pageStart%4,0)
 })
