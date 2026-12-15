@@ -1,5 +1,6 @@
 import { readConfiguration } from '../configuration-file.mjs'
 import test from 'node:test'
+import { writeBundledSkillsManifest } from '../../scripts/write-bundled-skills-manifest.mjs'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, chmod } from 'node:fs/promises'
@@ -31,24 +32,28 @@ async function fixture(t, platform = 'win32') {
   const fetchImpl = async url => { requests.push(url); return new Response(responses.get(url) ?? '', { status: responses.has(url) ? 200 : 503 }) }
   const open = async () => {
     const bootstrap = await publisherBootstrap(options)
-    const manager = await new ContentUpdates({ ...options, root: paths.root, configPath: bootstrap.configPath,
-      identity: { dshVersion: '0.1.5-rc.2', ...options.identity }, policy: 'development', fetchImpl }).init()
+    const manager = await new ContentUpdates({ ...options, root: paths.root, configPath: bootstrap.configPath, skillsManifestPath: paths.skillsManifestPath,
+      identity: { dshVersion: '0.1.5-rc.2', ...options.identity }, policy: 'development', fetchImpl }).init({ publisher: bootstrap })
     // Exercise platform compatibility independently of the test host OS.
     manager.environment.platform = platform
     return { bootstrap, manager }
   }
-  const release = (revision = 1, changes = {}, configuration = { organizations: [{ id: 'example', title: 'Example school' }], features: { maxConcurrentRequests: 2 } }) => {
-    const bytes = Buffer.from(JSON.stringify({ schemaVersion: 1, configuration }))
+  const publish = (baseURL, revision, components, content, changes = {}) => {
+    const bytes = Buffer.from(JSON.stringify({ schemaVersion: 1, ...content }))
     const manifest = { schemaVersion: 1, publisher: source.publisher, channel: 'development', revision,
-      requires: { minClient: version, capabilities: [], platforms: ['win32', 'darwin'] }, components: { configuration: revision },
-      bundle: { url: `${source.baseURL}/bundles/${revision}.json`, bytes: bytes.length, sha256: digest(bytes) }, ...changes }
+      requires: { minClient: version, capabilities: [], platforms: ['win32', 'darwin'] }, components,
+      bundle: { url: `${baseURL}/bundles/${revision}.json`, bytes: bytes.length, sha256: digest(bytes) }, ...changes }
     const payload = Buffer.from(JSON.stringify(manifest))
     const envelope = { schemaVersion: 1, payload: payload.toString('base64url'), signature: sign(null, payload, keys.privateKey).toString('base64url') }
-    responses.set(source.baseURL + '/' + manifest.channel + '/latest.json', JSON.stringify(envelope))
+    responses.set(baseURL + '/' + manifest.channel + '/latest.json', JSON.stringify(envelope))
     responses.set(manifest.bundle.url, bytes)
     return { manifest, envelope, bytes, offline: Buffer.from(JSON.stringify({ schemaVersion: 1, manifest: envelope, bundle: bytes.toString('base64') })) }
   }
-  return { root, paths, options, descriptor, descriptorPath, seedPath, open, release, responses, requests }
+  const release = (revision = 1, changes = {}, configuration = { organizations: [{ id: 'example', title: 'Example school' }], features: { maxConcurrentRequests: 2 } }) =>
+    publish(source.baseURL, revision, { configuration: revision }, { configuration }, changes)
+  const offerSkills = revision => publish(skillsBaseURL, revision, { skills: revision },
+    { skills: legacySkills({ minClient: version, capabilities: [] }) })
+  return { root, paths, options, descriptor, descriptorPath, seedPath, open, release, responses, requests, offerSkills }
 }
 async function snapshot(folder) {
   const entries = []
@@ -367,14 +372,17 @@ test('upgrade from the old layered layout materializes the signed effective conf
 })
 
 const plain = value => JSON.parse(JSON.stringify(value))
-test('historical combined content yields configuration only; incompatible skills remain ineligible for activation', () => {
+function legacySkills(requires) {
   const skill = Buffer.from('# Legacy skill\n')
-  const requires = { minClient: version, dsh: '0.1.7-rc.2', capabilities: [] }
-  const configuration = { organizations: [{ id: 'example' }] }
-  const bytes = Buffer.from(JSON.stringify({ schemaVersion: 1, configuration, skills: {
+  return {
     entries: [{ name: 'legacy', requires }],
     files: [{ path: 'legacy/SKILL.md', data: skill.toString('base64'), bytes: skill.length, sha256: digest(skill) }],
-  } }))
+  }
+}
+test('historical combined content yields configuration only; incompatible skills remain ineligible for activation', () => {
+  const requires = { minClient: version, dsh: '0.1.7-rc.2', capabilities: [] }
+  const configuration = { organizations: [{ id: 'example' }] }
+  const bytes = Buffer.from(JSON.stringify({ schemaVersion: 1, configuration, skills: legacySkills(requires) }))
   const manifest = { requires, components: { configuration: 1, skills: 1 }, bundle: { bytes: bytes.length, sha256: digest(bytes) } }
   assert.deepEqual(historicalConfiguration(bytes, manifest), configuration)
   assert.throws(() => validateBundle(bytes, manifest, { version: '0.4.0', dshVersion: '0.2.0-rc.1', capabilities: [] }), /DSH/)
@@ -581,5 +589,127 @@ test('migration descriptors reject non-HTTPS, query and credential URLs', async 
   for (const bad of ['http://updates.example.test', 'https://updates.example.test/?x=1', 'https://user:secret@updates.example.test', '../outside', f.descriptor.contentUpdates.baseURL]) {
     await save(f.descriptorPath, { ...f.descriptor, migrateFrom: [bad] })
     await assert.rejects(readPublisherBootstrap(f.options), /migrateFrom/)
+  }
+})
+
+const skillsBaseURL = 'https://updates.example.test/skills'
+
+async function enableSplit(f) {
+  const contentUpdates = { ...f.descriptor.contentUpdates, skills: true, skillsBaseURL }
+  await save(f.descriptorPath, { ...f.descriptor, contentUpdates })
+  const folder = join(f.paths.product, 'skills/legacy')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'SKILL.md'), 'builtin')
+  await writeBundledSkillsManifest({ root: f.paths.root, product: f.paths.product, output: f.paths.skillsManifestPath })
+}
+
+async function launch(f) {
+  const { manager, bootstrap } = await f.open()
+  const result = await preparePublisherContent(manager, bootstrap)
+  await manager.ready()
+  return { manager, result }
+}
+
+test('an upgrade uses both publisher defaults without changing rollback files, then saves the split on a normal restart', async t => {
+  const f = await fixture(t)
+  f.release(16, { components: { configuration: 12 } })
+  const original = await launch(f)
+  const local = (await readConfiguration(f.paths.config)).value
+  local.contentUpdates.configuration = false
+  local.contentUpdates.skills = false
+  local.organizations.push({ id: 'personal' })
+  local.features.maxConcurrentRequests = 9
+  await save(f.paths.config, local)
+  const before = await readFile(f.paths.config, 'utf8')
+  await enableSplit(f)
+  f.options.deferSkillsSource = true
+  f.offerSkills(1)
+  f.requests.length = 0
+  const { manager, result } = await launch(f)
+  assert.equal(result.configurationRevision, 12)
+  assert.equal(manager.configurationFeed.store, original.manager.store)
+  assert.equal(manager.configurationFeed.state.highest, 16)
+  assert.equal(result.skillsRevision, 1)
+  assert.ok(f.requests.every(url => url.startsWith(skillsBaseURL)))
+  assert.equal(await readFile(f.paths.config, 'utf8'), before)
+
+  f.options.deferSkillsSource = false
+  f.responses.clear(); f.requests.length = 0
+  const next = await launch(f)
+  assert.equal(next.result.configurationRevision, 12)
+  assert.equal(next.result.skillsRevision, 1)
+  assert.equal(await readFile(join(next.result.skillRoot, 'legacy/SKILL.md'), 'utf8'), '# Legacy skill\n')
+  assert.deepEqual(f.requests, [])
+  const stored = loadUserConfig(f.paths.config)
+  assert.equal(stored.contentUpdates.skillsBaseURL, skillsBaseURL)
+  assert.equal(stored.contentUpdates.configuration, true)
+  assert.equal(stored.contentUpdates.skills, true)
+  assert.equal(stored.features.maxConcurrentRequests, 9)
+  assert.equal(stored.organizations.at(-1).id, 'personal')
+})
+
+test('a missing Skills feed does not block signed configuration and a configuration outage does not block later Skills', async t => {
+  const f = await fixture(t, 'darwin')
+  await enableSplit(f)
+  f.release(12)
+  const { manager, result } = await launch(f)
+  assert.equal(result.configurationRevision, 12)
+  assert.equal(result.skillRoot, undefined)
+  assert.equal(manager.snapshot().components.skills.state, 'error')
+  f.responses.clear()
+  f.offerSkills(1)
+  const status = await manager.check()
+  assert.equal(status.components.configuration.state, 'error')
+  assert.equal(status.components.skills.state, 'available')
+  assert.equal((await manager.download()).state, 'ready')
+  const next = await launch(f)
+  assert.equal(next.result.configurationRevision, 12)
+  assert.equal(next.result.skillsRevision, 1)
+})
+
+test('a valid Skills signature cannot replace required configuration, online or offline', async t => {
+  const f = await fixture(t)
+  await enableSplit(f)
+  const skill = f.offerSkills(1)
+  const { manager, bootstrap } = await f.open()
+  await assert.rejects(preparePublisherContent(manager, bootstrap), { code: 'EDUWORK_BOOTSTRAP_REQUIRED' })
+  assert.ok(f.requests.every(url => !url.startsWith(skillsBaseURL)))
+  await assert.rejects(manager.configurationFeed.importOffline(skill.offline), /对应组件/)
+  const config = f.release(12)
+  await assert.rejects(manager.skillsFeed.importOffline(config.offline), /对应组件/)
+  f.responses.clear()
+  await manager.importOffline(skill.offline)
+  await manager.importOffline(config.offline)
+  const { result } = await launch(f)
+  assert.equal(result.configurationRevision, 12)
+  assert.equal(result.skillsRevision, 1)
+})
+
+test('a listed retired source adopts both defaults but still requires the replacement configuration', async t => {
+  const f = await migrationFixture(t)
+  f.oldValue.contentUpdates.configuration = false
+  await save(f.oldPath, f.oldValue)
+  await enableSplit(f)
+  f.offerSkills(1)
+  await assert.rejects(launch(f), { code: 'EDUWORK_BOOTSTRAP_REQUIRED' })
+  f.release(1, {}, { organizations: [newProfile] })
+  const { result } = await launch(f)
+  assert.equal(result.configurationRevision, 1)
+  assert.equal(result.skillsRevision, 1)
+  assert.equal(loadUserConfig(f.paths.config).organizations.at(-1).id, 'personal')
+})
+
+test('a split publisher leaves custom sources, explicit test files and existing split preferences alone', async t => {
+  const f = await fixture(t)
+  await f.open()
+  await enableSplit(f)
+  const source = f.descriptor.contentUpdates
+  const otherKey = generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' })
+  for (const patch of [{ publisher: 'other' }, { publicKey: otherKey }, { baseURL: 'https://other.example.test' }, { skillsBaseURL }, null]) {
+    const local = { schemaVersion: 1, contentUpdates: { ...source, ...patch } }
+    await save(f.paths.config, local)
+    const bootstrap = await publisherBootstrap({ ...f.options, migrateLegacy: patch !== null })
+    assert.equal(bootstrap.source.skills, false)
+    assert.equal(await readFile(f.paths.config, 'utf8'), JSON.stringify(local))
   }
 })

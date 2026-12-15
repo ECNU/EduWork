@@ -50,7 +50,7 @@ test('mindmap requests filter unrelated media defaults and selected-node questio
  const directory=await mkdtemp(join(tmpdir(),'mindmap-ask-')),artifact=mindmapFixture(),store=new ArtifactStore(join(directory,'artifacts.json'))
  const created=await store.create({id:artifact.workspaceId,title:'合成工作区'},'mindmap',normalized)
  await store.update(created.id,artifact)
- const engine=new ArtifactEngine({workspaceRegistry:{get:()=>null}},{},{artifactPath:join(directory,'artifacts.json')})
+ const engine=new ArtifactEngine({workspaceRegistry:{get:()=>null}},{artifactPath:join(directory,'artifacts.json')})
  const prompt=await engine.askPrompt(created.id,'inclusive')
  assert.match(prompt,/服务设计 → 服务渠道 → 线上办理/);assert.match(prompt,/synthetic-notes.md/);assert.doesNotMatch(prompt,/培训与交接/)
  await engine.close()

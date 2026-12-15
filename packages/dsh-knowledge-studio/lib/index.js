@@ -1,7 +1,6 @@
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { ArtifactEngine } from './artifacts.js'
 import { StudioRegistry } from './capabilities.js'
-import { KnowledgeIndexManager } from './manager.js'
 import { Config, liveSettings, KnowledgeStudioSettingsSchema, mergeDefaultSettings, SETTINGS_NAMESPACE, validateSettings } from './settings.js'
 import { installKnowledgeStudioSkill } from './skill.js'
 import { installKnowledgeStudioTools } from './tools.js'
@@ -23,20 +22,20 @@ export class KnowledgeStudioService extends TypertRemoteService {
         base: mergeDefaultSettings(config), applies: 'live', validate: validateSettings,
       })
       : { get: () => liveSettings(config) }
-    this.manager = new KnowledgeIndexManager(ctx, config)
     this.mediaProviders = ctx.artifactServices.media
-    this.artifacts = new ArtifactEngine(ctx, this.manager, {...config,mediaProviders:this.mediaProviders})
+    this.artifacts = new ArtifactEngine(ctx, {
+      artifactPath: config.artifactPath, mediaProviders: this.mediaProviders, settings: () => this.settings(),
+    })
     this.registry = new StudioRegistry()
     this.uiPreferences = new StudioUIPreferences(config.uiPreferencesPath)
     installStudioNotifications(ctx, this)
-    installKnowledgeStudioTools(ctx, this.manager, this.artifacts,{indexedRetrievalTools:config.indexedRetrievalTools===true})
+    installKnowledgeStudioTools(ctx, this.artifacts)
     if(config.skills!==false) {
       const disposeSkill = installKnowledgeStudioSkill(ctx)
       ctx.effect(() => disposeSkill, 'dsh-knowledge-studio: bundled skill')
     }
     ctx.effect(() => async () => {
       await this.artifacts.close()
-      await this.manager.close()
     }, 'dsh-knowledge-studio: close tasks and local stores')
     for (const initialize of initializers) initialize.call(this)
   }
@@ -87,17 +86,13 @@ export class KnowledgeStudioService extends TypertRemoteService {
     return this.registry.register(capability, execute)
   }
 
-  async readEvidence(workspaceId, evidenceId) {
-    return { workspaceId, evidence: await this.manager.readEvidence(this.workspace(workspaceId), evidenceId) }
-  }
-
   async invokeStudio(workspaceId, capabilityId, parameters, sessionId) {
     const workspace = this.workspace(workspaceId)
     const capability = this.registry.get(capabilityId)
     if (!capability) throw new Error(`Unknown Studio capability: ${capabilityId}`)
     if (!capability.available) throw new Error(`${capability.title} is not available in this build yet`)
     if (typeof capability.execute === 'function') {
-      return capability.execute({ ctx: this.ctx, workspace, parameters: parameters ?? {}, sessionId, manager: this.manager })
+      return capability.execute({ ctx: this.ctx, workspace, parameters: parameters ?? {}, sessionId })
     }
     if (capability.execution === 'conversation') {
       return { action: 'compose', prompt: capability.prompt, capabilityId: capability.id }
@@ -137,7 +132,7 @@ export class KnowledgeStudioService extends TypertRemoteService {
 const remoteMethods = [
   'readUIPreferences', 'setUIOpenPreference',
   'workspaceForPath', 'workspaceStatus', 'listCapabilities',
-  'readEvidence', 'invokeStudio',
+  'invokeStudio',
   'listArtifacts', 'readArtifact', 'updateArtifactInteraction', 'artifactAskPrompt', 'manageArtifact', 'exportArtifact',
 ]
 
@@ -149,6 +144,4 @@ for (const method of remoteMethods) {
 }
 
 export { StudioRegistry } from './capabilities.js'
-export { KnowledgeIndexManager } from './manager.js'
-export { WorkspaceKnowledgeStore } from './store.js'
 export default KnowledgeStudioService

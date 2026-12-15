@@ -1,103 +1,97 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { KnowledgeStudioService } from '../lib/index.js'
-import { KnowledgeIndexManager } from '../lib/manager.js'
-import { WorkspaceKnowledgeStore } from '../lib/store.js'
-import { Database, Connection } from '../lib/ladybug.js'
+import { ArtifactEngine, ArtifactStore } from '../lib/artifacts.js'
+import * as studio from '../lib/index.js'
 import { installKnowledgeStudioTools } from '../lib/tools.js'
 import { DEFAULT_SETTINGS, mergeDefaultSettings, validateSettings } from '../lib/settings.js'
 import { TYPERT } from '../lib/typert.host.js'
 
-test('production host has artifact tools and evidence APIs without the retired workflow', () => {
+test('only creation is registered and the release has no workspace database API or native dependency', async () => {
   const registered = []
-  installKnowledgeStudioTools({ tools: { register: value => registered.push(value) } }, {}, {})
-  const names = registered.map(tool => tool.name)
-  assert.deepEqual(names, ['knowledge_studio_create_artifact'])
-  const explicit=[]
-  installKnowledgeStudioTools({tools:{register:value=>explicit.push(value)}},{},{},{indexedRetrievalTools:true})
-  assert.deepEqual(explicit.map(tool=>tool.name).sort(), ['knowledge_studio_create_artifact', 'knowledge_studio_neighbors', 'knowledge_studio_read', 'knowledge_studio_search', 'knowledge_studio_status'])
-  for (const method of ['prepare', 'wiki', 'readWikiPage', 'clear']) {
+  installKnowledgeStudioTools({ tools: { register: tool => registered.push(tool) } }, {})
+  assert.deepEqual(registered.map(tool => tool.name), ['knowledge_studio_create_artifact'])
+  for (const method of ['prepare', 'wiki', 'readWikiPage', 'clear', 'readEvidence', 'startIndex', 'cancelIndex']) {
     assert.equal(TYPERT.invocations.some(item => item.method === method), false)
     assert.equal(typeof KnowledgeStudioService.prototype[method], 'undefined')
   }
-  for (const method of ['startWiki', 'wikiSnapshot', 'readWikiPage', 'knowledgeSummary', 'acceptConsent']) {
-    assert.equal(typeof KnowledgeIndexManager.prototype[method], 'undefined')
-  }
-  for (const method of ['createWikiEdition', 'updateWikiPage', 'publishWikiEdition', 'failWikiEdition']) {
-    assert.equal(typeof WorkspaceKnowledgeStore.prototype[method], 'undefined')
-  }
-  assert.equal(typeof WorkspaceKnowledgeStore.prototype.readEvidence, 'function')
-  assert.equal(typeof WorkspaceKnowledgeStore.prototype.verifyEvidence, 'function')
+  const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(Object.hasOwn(manifest.exports, './store'), false)
+  assert.doesNotMatch(JSON.stringify(manifest), /@ladybugdb\//)
+  for (const name of ['KnowledgeIndexManager', 'WorkspaceKnowledgeStore']) assert.equal(Object.hasOwn(studio, name), false)
 })
 
 test('legacy workflow configuration is inert while supported settings remain valid', () => {
-  const settings = mergeDefaultSettings({ wikiConcurrency: 3, wiki: true, profile: 'code' })
+  const settings = mergeDefaultSettings({ wikiConcurrency: 3, wiki: true, profile: 'code', indexedRetrievalTools: true, dataRoot: 'old' })
   assert.deepEqual(settings, DEFAULT_SETTINGS)
   validateSettings(settings)
   // Loading old values must not rewrite the user's settings file or restore code.
-  validateSettings({ ...settings, wikiConcurrency: 0 })
+  validateSettings({ ...settings, wikiConcurrency: 0, indexedRetrievalTools: true, dataRoot: 'old' })
   assert.equal(Object.hasOwn(DEFAULT_SETTINGS, 'wikiConcurrency'), false)
 })
 
-test('ordinary status and close leave retired task and consent files unchanged', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'studio-retired-task-'))
-  const workspace = { id: 'synthetic', title: 'Synthetic workspace', path: join(root, 'workspace') }
-  const dataRoot = join(root, 'data'), directory = join(dataRoot, workspace.id)
+test('reopening an older artifact preserves its snapshot and leaves retired user data alone', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-历史-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const workspace = { id: 'ws', title: '历史课程', path: join(root, 'workspace') }
+  const directory = join(root, 'workspaces', workspace.id)
   await mkdir(directory, { recursive: true })
-  const taskPath = join(directory, 'task.json'), consentPath = join(directory, 'consent.json')
-  const task = JSON.stringify({ type: 'build', status: 'running', phase: 'wiki-write', activePages: [{ id: 'saved-page' }], result: { wiki: { completed: 2 } } })
-  const consent = JSON.stringify({ version: 1, workspaceId: workspace.id, scope: 'manual-knowledge-build', acceptedAt: '2026-09-08T00:00:00Z' })
-  await writeFile(taskPath, task); await writeFile(consentPath, consent)
-  const manager = new KnowledgeIndexManager({ fs: { readFile: () => { throw new Error('Must not scan') } } }, { dataRoot })
+  const sentinels = ['task.json', 'consent.json', 'index.lbug']
+  for (const file of sentinels) await writeFile(join(directory, file), 'preserve ' + file)
+  const artifactPath = join(root, 'artifacts.json')
+  const store = new ArtifactStore(artifactPath)
+  const original = await store.create(workspace, 'mindmap', {})
+  const citation = { evidenceId: 'old_evidence', path: '教材.pdf', excerpt: '历史摘录', pageStart: 3, fresh: true }
+  await store.update(original.id, { status: 'completed', title: '旧导图', content: { title: '旧导图' },
+    sourceMode: 'index', citations: [citation] })
+  const before = await readFile(artifactPath)
+  for (const current of [workspace, undefined]) {
+    const engine = new ArtifactEngine({ workspaceRegistry: { get: () => current } }, { artifactPath },
+      { verify: () => assert.fail('must not reopen indexed evidence') })
+    try {
+      const reopened = await engine.read(original.id)
+      assert.equal(reopened.content.title, '旧导图')
+      assert.deepEqual(reopened.citations, [{ ...citation, fresh: false }])
+    } finally { await engine.close() }
+  }
+  assert.deepEqual(await readFile(artifactPath), before)
+  const quiz = await store.create(workspace, 'quiz', {})
+  await store.update(quiz.id, { status: 'completed', sourceMode: 'index', citations: [citation],
+    content: { questions: [{ id: 'q1' }] }, interaction: { answers: {}, revealed: {} } })
+  const engine = new ArtifactEngine({ workspaceRegistry: { get: () => workspace } }, { artifactPath })
   try {
-    assert.equal((await manager.status(workspace)).indexed, false)
-    assert.equal(manager.task(workspace.id), null)
-    assert.equal((await manager.status(workspace)).indexed, false)
-  } finally { await manager.close() }
-  assert.equal(await readFile(taskPath, 'utf8'), task)
-  assert.equal(await readFile(consentPath, 'utf8'), consent)
+    const answered = await engine.interaction(quiz.id, 'answer', 'q1', 0)
+    const revealed = await engine.interaction(quiz.id, 'reveal', 'q1', true)
+    const renamed = await engine.manage(quiz.id, 'rename', '新标题')
+    for (const view of [answered, revealed, renamed]) {
+      assert.deepEqual(view.citations, [{ ...citation, fresh: false }])
+    }
+    assert.equal(renamed.title, '新标题')
+    assert.equal(renamed.interaction.revealed.q1, true)
+  } finally { await engine.close() }
+  for (const file of sentinels) assert.equal(await readFile(join(directory, file), 'utf8'), 'preserve ' + file)
 })
 
-async function rawQuery(path, statements) {
-  const database = new Database(path), connection = new Connection(database)
+test('edits cannot restore a stale file check or parse the PDF again', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-edit-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const workspace = { id: 'ws', title: '课程', path: root }
+  const artifactPath = join(root, 'artifacts.json')
+  const store = new ArtifactStore(artifactPath)
+  const cards = await store.create(workspace, 'flashcards', {})
+  await store.update(cards.id, { status: 'completed', sourceMode: 'files', content: { cards: [{ id: 'card' }] },
+    citations: [{ evidenceId: 'file_old', path: '教材.pdf', excerpt: '摘录', fresh: true }] })
+  let checks = 0
+  const engine = new ArtifactEngine({ workspaceRegistry: { get: () => workspace } }, { artifactPath },
+    { verify: async () => { checks++; return false } })
   try {
-    const rows = []
-    for (const statement of statements) {
-      const result = await connection.query(statement)
-      try { rows.push(await result.getAll()) } finally { result.close() }
-    }
-    return rows
-  } finally { await connection.close(); await database.close() }
-}
-
-test('normal index use preserves historical pages and existing artifact evidence', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'studio-legacy-index-')), path = join(root, 'index.lbug')
-  const workspace = { id: 'synthetic', title: 'Synthetic workspace', rootPath: root }
-  const initial = new WorkspaceKnowledgeStore(path)
-  let citation
-  try {
-    await initial.syncDocuments(workspace, [{ path: 'source.md', version: '1', text: '# Evidence\n\nDurable artifact evidence.' }])
-    const [chunk] = await initial.chunks()
-    citation = await initial.readEvidence(chunk.evidenceId)
-    assert.ok(citation)
-  } finally { await initial.close() }
-  await rawQuery(path, [
-    "CREATE (:WikiEdition {id:'historical-edition', workspaceId:'synthetic', title:'Saved edition', status:'partial', profileName:'general'})",
-    "CREATE (:WikiPage {id:'historical-page', editionId:'historical-edition', title:'Saved page', ordinal:0, content:'Retained historical content', status:'completed', citationsJSON:'[]', relatedJSON:'[]'})",
-    "MATCH (e:WikiEdition {id:'historical-edition'}), (p:WikiPage {id:'historical-page'}) CREATE (e)-[:HAS_WIKI_PAGE]->(p)",
-  ])
-  const readLegacy = ["MATCH (e:WikiEdition)-[:HAS_WIKI_PAGE]->(p:WikiPage) RETURN e.id AS editionId, e.status AS status, p.id AS pageId, p.content AS content, p.relatedJSON AS relatedJSON"]
-  const before = await rawQuery(path, readLegacy)
-  const reopened = new WorkspaceKnowledgeStore(path)
-  try {
-    assert.equal((await reopened.status()).files, 1)
-    assert.equal((await reopened.readEvidence(citation.evidenceId)).content, citation.content)
-    assert.equal((await reopened.verifyEvidence([citation]))[0].fresh, true)
-    assert.ok((await reopened.search('Durable evidence')).length)
-    await reopened.syncDocuments(workspace, [{ path: 'source.md', version: '1', text: '# Evidence\n\nDurable artifact evidence.' }])
-  } finally { await reopened.close() }
-  assert.deepEqual(await rawQuery(path, readLegacy), before)
+    assert.equal((await engine.read(cards.id)).citations[0].fresh, false)
+    const flipped = await engine.interaction(cards.id, 'flip', 'card', true)
+    const renamed = await engine.manage(cards.id, 'rename', '新标题')
+    for (const view of [flipped, renamed]) assert.equal(Object.hasOwn(view.citations[0], 'fresh'), false)
+    assert.equal(checks, 1)
+  } finally { await engine.close() }
 })

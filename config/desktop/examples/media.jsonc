@@ -303,8 +303,10 @@
 //   "contentUpdates": {}
 // contentUpdates.publisher：内容发行者标识，须与签名清单相符。
 //   "publisher": "example"
-// contentUpdates.baseURL：签名内容源的 HTTPS 根地址；程序自动按更新渠道查询。
+// contentUpdates.baseURL：签名内容源的 HTTPS 根地址。填写 skillsBaseURL 后，此地址只用于配置更新。
 //   "baseURL": "https://updates.example.org/content"
+// contentUpdates.skillsBaseURL：可选的 Skills 专用 HTTPS 根地址，沿用同一发行者和公钥，按渠道独立签发。两个地址不得相同或互为子路径。省略时沿用 baseURL。
+//   "skillsBaseURL": "https://updates.example.org/skills"
 // contentUpdates.publicKey：发行者 Ed25519 PEM 公钥；只能填公钥，不是私钥或访问令牌。
 //   "publicKey": "-----BEGIN PUBLIC KEY-----\nREPLACE_WITH_PUBLISHER_PUBLIC_KEY\n-----END PUBLIC KEY-----"
 // contentUpdates.configuration：是否更新配置，默认 false；切 UAT 可关闭以固定测试配置。
@@ -463,19 +465,15 @@
 //   "cacheNamespace": "default"
 // plugins.eduwork-activity-insights-native.dshHome：可选统计数据目录；不填自动使用当前用户的 DSH 数据目录。
 //   "dshHome": "/path/to/dsh-home"
-// plugins.eduwork-knowledge-studio.maxTextFileBytes：单个文本文件大小上限，64 KiB–64 MiB。
+// plugins.eduwork-knowledge-studio.maxTextFileBytes：单个文本文件大小上限，64 KiB–64 MiB。取材时跳过超过此值或 256 KiB 的文件。
 //   "maxTextFileBytes": 1048576
-// plugins.eduwork-knowledge-studio.maxPdfFileBytes：单个 PDF 大小上限，1–256 MiB。
+// plugins.eduwork-knowledge-studio.maxPdfFileBytes：单个 PDF 大小上限，1–256 MiB。取材时跳过超过此值或 8 MiB 的文件。
 //   "maxPdfFileBytes": 67108864
-// plugins.eduwork-knowledge-studio.maxFiles：最大索引文件数，1–100000。
+// plugins.eduwork-knowledge-studio.maxFiles：工作区取材时检查的文件数量上限，1–100000。单次最多检查 2000 个支持的文件，选取其中至多 48 个。
 //   "maxFiles": 20000
-// plugins.eduwork-knowledge-studio.indexedRetrievalTools：是否注册索引检索工具，默认关闭。
-//   "indexedRetrievalTools": false
 // plugins.eduwork-knowledge-studio.skills：插件自行注册 Skills；桌面版由统一 Skill 目录管理，保持 false。
 //   "skills": false
-// plugins.eduwork-knowledge-studio.dataRoot：可选索引数据目录；不填使用用户数据目录。
-//   "dataRoot": "/path/to/studio"
-// plugins.eduwork-knowledge-studio.artifactPath：可选成果索引 JSON 文件路径；不填使用用户数据目录。
+// plugins.eduwork-knowledge-studio.artifactPath：可选的成果记录 JSON 文件路径，不填则使用用户数据目录。
 //   "artifactPath": "/path/to/artifacts.json"
 // plugins.eduwork-knowledge-studio.uiPreferencesPath：可选 Studio 界面偏好文件路径；不填使用用户数据目录。
 //   "uiPreferencesPath": "/path/to/studio-ui.json"

@@ -19,7 +19,7 @@ import { verifyMacOSAppArchive } from '../../dsh-electron/scripts/create-macos-a
 import { prepareMacosReleaseInputs, installMacosReleaseInputs } from '../prepare-macos-release-inputs.mjs'
 import { prepareMacosDmg } from '../prepare-macos-dmg.mjs'
 import { createMacDeltas } from '../macos-update-delta.mjs'
-import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
+import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 
 function freeLoopbackPort() {
   return new Promise((resolve, reject) => {
@@ -43,7 +43,7 @@ export function macosStages({
   const target = macosArchitecture()
   return [
     // Native inputs depend only on the lock file, never on the product, so a
-    // product change does not rebuild OpenSSL or whisper.cpp.
+    // product change does not rebuild whisper.cpp.
     stage({
       name: 'native-inputs',
       description: 'macOS arm64/x64 native inputs',
@@ -111,7 +111,6 @@ export function macosStages({
           output: workspace.resolvePath('desktop'),
           version,
           node: inputs.node,
-          openssl: inputs.openssl,
           ...macOptions,
         })
       },
@@ -237,8 +236,8 @@ export async function acceptMacos({ workspace, coreRoot, name, verifyPublisherBo
       }],
     })
   }
-  const bootstrapEnabled = await pathExists(join(frozen, 'resources/desktop/publisher-bootstrap.json'))
-  if (verifyPublisherBootstrap && !bootstrapEnabled) throw new Error('Publisher acceptance requires a bootstrap-enabled edition')
+  const descriptor = verifyPublisherBootstrap ? await publisherForAcceptance(frozen, 'darwin') : null
+  if (verifyPublisherBootstrap && !descriptor) throw new Error('Publisher acceptance requires a bootstrap-enabled edition')
   const environment = { ...process.env, EDUWORK_DESKTOP_TEST_DATA_ROOT: join(gui, 'data') }
   if (verifyPublisherBootstrap) delete environment.EDUWORK_CONFIG_FILE
   else environment.EDUWORK_CONFIG_FILE = config
@@ -325,7 +324,6 @@ export async function acceptMacos({ workspace, coreRoot, name, verifyPublisherBo
   }
   if (verifyPublisherBootstrap) {
     const started = await readJSON(join(gui, 'data/logs/desktop-start.json'))
-    const descriptor = await readJSON(join(frozen, 'resources/desktop/publisher-bootstrap.json'))
     verifyPublisherFirstLaunch(descriptor, started)
     checks.publisherFirstLaunch = 'passed'
   }

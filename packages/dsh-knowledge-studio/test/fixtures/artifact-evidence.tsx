@@ -10,10 +10,14 @@ const list={getSnapshot:()=>listState,subscribe:()=>()=>{}}
 let preferredOpen=false,retiredCalls:string[]=[],submissions=0,draft='保留我的未发送草稿',opened:string[]=[]
 const citation={evidenceId:'source-one',path:'资料/规则.md',locator:'line',lineStart:3,lineEnd:9}
 const evidence={...citation,heading:'参考资料',fresh:false,content:'# 引用资料标题\n\n## 范围与说明\n\n- 第一项\n- 第二项\n\n| 字段 | 定义 |\n| --- | --- |\n| 状态 | 已核对 |\n\n```js\nconst answer = 42\n```\n\n[外部说明](https://example.org/guide)\n\n[危险链接](javascript:alert(1))\n\n![来源示意图](https://images.invalid/source.png)\n\n<img src="https://images.invalid/raw.png" onerror="window.__bad=true">\n\n<script>window.__bad=true</script>\n'}
-const artifact={id:'source-report',kind:'report',title:'合成报告',status:'completed',updatedAt:new Date().toISOString(),citations:[citation],content:{sections:[{id:'section',heading:'可阅读报告',body:'成果正文仍可阅读。',evidenceIds:['source-one']}]}}
+const artifact={id:'source-report',kind:'report',title:'合成报告',status:'completed',updatedAt:new Date().toISOString(),citations:[{...citation,heading:evidence.heading,fresh:false,excerpt:evidence.content}],content:{sections:[{id:'section',heading:'可阅读报告',body:'成果正文仍可阅读。',evidenceIds:['source-one']}]}}
 const workspace:any={id:'source-workspace',title:'合成果引用验收',path:'/synthetic-artifacts',capabilities:BUILTIN_CAPABILITIES,artifacts:[artifact]}
 const ok=(value:any)=>Promise.resolve({ok:true,value})
-const service=new Proxy({workspaceForPath:()=>ok({...workspace}),readArtifact:()=>ok({artifact}),readEvidence:()=>ok({evidence}),readUIPreferences:()=>ok({open:preferredOpen}),setUIOpenPreference:(open:boolean)=>{preferredOpen=open;return ok({open})}},{get(target,key){if(['prepare','wiki','search','readWikiPage','cancelTask','clear'].includes(String(key))){retiredCalls.push(String(key));throw new Error('Retired RPC requested')}return Reflect.get(target,key)}})
+const service=new Proxy({workspaceForPath:()=>ok({...workspace}),readArtifact:()=>ok({artifact}),manageArtifact:(_:string,action:string,title:string)=>{
+ if(action!=='rename')throw new Error(action)
+ artifact.title=title
+ return ok({artifact:{...artifact,citations:artifact.citations.map(({fresh,...source})=>source)}})
+},readUIPreferences:()=>ok({open:preferredOpen}),setUIOpenPreference:(open:boolean)=>{preferredOpen=open;return ok({open})}},{get(target,key){if(['readEvidence','prepare','wiki','search','readWikiPage','cancelTask','clear'].includes(String(key))){retiredCalls.push(String(key));throw new Error('Retired RPC requested')}return Reflect.get(target,key)}})
 // The Host binds each localized slot to the dictionary registered by the plugin.
 const messages = new Map<string, Record<string, string>>()
 const locale = {

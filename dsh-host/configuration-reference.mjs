@@ -135,7 +135,8 @@ export const configurationFields = {
   contentUpdates: ['可选签名配置/Skills 更新；须同时有来源和真实公钥，未配置则关闭。与软件 updates 独立。', {}],
   ...fields('contentUpdates.', {
     publisher: ['内容发行者标识，须与签名清单相符。', 'example'],
-    baseURL: ['签名内容源的 HTTPS 根地址；程序自动按更新渠道查询。', 'https://updates.example.org/content'],
+    baseURL: ['签名内容源的 HTTPS 根地址。填写 skillsBaseURL 后，此地址只用于配置更新。', 'https://updates.example.org/content'],
+    skillsBaseURL: ['可选的 Skills 专用 HTTPS 根地址，沿用同一发行者和公钥，按渠道独立签发。两个地址不得相同或互为子路径。省略时沿用 baseURL。', 'https://updates.example.org/skills'],
     publicKey: ['发行者 Ed25519 PEM 公钥；只能填公钥，不是私钥或访问令牌。', '-----BEGIN PUBLIC KEY-----\nREPLACE_WITH_PUBLISHER_PUBLIC_KEY\n-----END PUBLIC KEY-----'],
     configuration: ['是否更新配置，默认 false；切 UAT 可关闭以固定测试配置。', false],
     skills: ['是否更新受管 Skills，默认 false。', false],

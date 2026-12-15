@@ -63,9 +63,9 @@ test('concurrent requests keep S1 mappings isolated and persisted content/export
   const root=await mkdtemp(join(tmpdir(),'studio-evidence-labels-')),requests=[]
   const workspaces=[{id:'first',title:'第一工作区'},{id:'second',title:'第二工作区'}]
   const records=Object.fromEntries(workspaces.map(workspace=>[workspace.id,source(canonical+'-'+workspace.id)]))
-  const manager={status:async()=>({indexed:true}),searchDetailed:async workspace=>({results:[records[workspace.id]]}),sample:async workspace=>[records[workspace.id]],readEvidence:async(workspace,id)=>id===records[workspace.id].evidenceId?records[workspace.id]:null}
+  const sources={read:async(_fs,workspace)=>[records[workspace.id]],verify:async()=>true}
   const ctx={workspaceRegistry:{get:id=>workspaces.find(workspace=>workspace.id===id)},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(request){requests.push(request);await new Promise(resolve=>setTimeout(resolve,request.sessionId==='first'?20:1));yield {type:'text-delta',index:0,text:JSON.stringify({title:'合成导图',nodes:[{id:'root',label:'主题',body:'正文 S1',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
-  const path=join(root,'artifacts.json'),engine=new ArtifactEngine(ctx,manager,{artifactPath:path})
+  const path=join(root,'artifacts.json'),engine=new ArtifactEngine(ctx,{artifactPath:path},sources)
   try {
     const artifacts=await Promise.all(workspaces.map(async workspace=>engine.wait((await engine.start(workspace,'mindmap',{},workspace.id)).id)))
     for(const [index,artifact] of artifacts.entries()) {
@@ -83,10 +83,10 @@ test('concurrent requests keep S1 mappings isolated and persisted content/export
 
 test('invalid optional short labels do not discard usable content or invent citations',async()=>{
   const root=await mkdtemp(join(tmpdir(),'studio-label-draft-')),workspace={id:'draft',title:'合成工作区'}
-  const raw=JSON.stringify({title:'原始稿',nodes:[{id:'root',label:'主题',evidenceIds:['S1','S01']}]})
-  const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[source()]}),sample:async()=>[source()],readEvidence:async()=>source()}
+  const raw=JSON.stringify({title:'原始稿',nodes:[{id:'root',label:'主题',body:'有依据的解释',evidenceIds:['S1','S01']}]})
+  const sources={read:async()=>[source()],verify:async()=>true}
   const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:raw};yield {type:'finish',reason:{kind:'stop'}}}}}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(root,'artifacts.json')})
+  const engine=new ArtifactEngine(ctx,{artifactPath:join(root,'artifacts.json')},sources)
   try{const artifact=await engine.wait((await engine.start(workspace,'mindmap',{},'session')).id);assert.equal(artifact.status,'completed',artifact.message);assert.equal(artifact.content.nodes[0].label,'主题');assert.deepEqual(artifact.content.nodes[0].evidenceIds,[canonical]);assert.equal(artifact.citations.length,1)}finally{await engine.close()}
 })
 
@@ -94,9 +94,9 @@ test('six semantic slides generated with short labels produce a real PPTX with c
   const root=await mkdtemp(join(tmpdir(),'studio-label-pptx-')),workspace={id:'slides',title:'合成工作区'}
   const fixture=slidesFixture(),slides=fixture.content.slides.slice(0,6).map(item=>({...item,evidenceIds:['S1']}))
   const raw=JSON.stringify({title:'短标签演示回归',slides}),evidence=source(),requests=[]
-  const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence],readEvidence:async(_workspace,id)=>id===canonical?evidence:null}
+  const sources={read:async()=>[evidence],verify:async()=>true}
   const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(request){requests.push(request);yield {type:'text-delta',index:0,text:raw};yield {type:'finish',reason:{kind:'stop'}}}}}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(root,'artifacts.json')})
+  const engine=new ArtifactEngine(ctx,{artifactPath:join(root,'artifacts.json')},sources)
   try {
     const artifact=await engine.wait((await engine.start(workspace,'slides',{count:6,theme:'academic-editorial'},'session')).id)
     assert.equal(artifact.status,'completed',artifact.message)

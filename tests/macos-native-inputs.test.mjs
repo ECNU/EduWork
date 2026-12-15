@@ -27,11 +27,10 @@ async function syntheticInputs(root, { manifestModel = MODEL } = {}) {
   await writeFile(join(inputs, 'speech/whisper-cli'), 'binary')
   await writeFile(join(inputs, 'speech/model.bin'), 'model')
   await mkdir(join(inputs, 'licenses'), { recursive: true })
-  await writeFile(join(inputs, 'licenses/LICENSE-OpenSSL'), 'license')
+  await writeFile(join(inputs, 'licenses/LICENSE-whisper.cpp'), 'license')
   await writeFile(join(inputs, 'inputs.json'), `${JSON.stringify({
     schemaVersion: 1,
     node: process.execPath,
-    openssl: join(root, 'runtime/openssl'),
     platform: targetPlatform,
     whisperVersion: '1.8.3',
     speechModel: manifestModel,
@@ -67,7 +66,7 @@ test('install copies the prepared native tree and writes the resource manifest',
 
     assert.equal(await readFile(join(product, 'r/a/model.bin'), 'utf8'), 'model')
     assert.equal(await readFile(join(product, 'r/a/whisper-cli'), 'utf8'), 'binary')
-    assert.equal(await readFile(join(product, 'r/licenses/LICENSE-OpenSSL'), 'utf8'), 'license')
+    assert.equal(await readFile(join(product, 'r/licenses/LICENSE-whisper.cpp'), 'utf8'), 'license')
     assert.equal(await readFile(join(product, 'r/p/bin/python3'), 'utf8'), '#!/bin/sh\n')
     await assert.rejects(() => readFile(join(product, 'r/p/lib/libpython3.12.dylib')), /ENOENT/)
     const manifest = JSON.parse(await readFile(join(product, 'desktop-resources.json'), 'utf8'))
@@ -148,7 +147,7 @@ test('native input licenses are pinned, verified before copying, and downloaded 
   assert.equal(pinned.model.sha256, modelHash)
   assert.equal(pinned.whisper.sha256, whisperHash)
   const downloadPosition = macos.indexOf('await download(WHISPER_MODEL_LICENSE.url')
-  const compilePosition = macos.indexOf("const openssl = join(output, 'openssl')")
+  const compilePosition = macos.indexOf('await cachedCompile({')
   assert.ok(downloadPosition >= 0 && compilePosition >= 0 && downloadPosition < compilePosition)
   assert.throws(() => pinnedWindowsLicenses('9.9.9'), /pinned whisper\.cpp license hash/)
   const root = await mkdtemp(join(tmpdir(), 'eduwork-win-license-'))

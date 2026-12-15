@@ -8,6 +8,5 @@ export function macosArchitecture(arch = process.arch) {
     archivePlatform: `macos-${arch}`,
     runtimeKey: `darwin-${arch === 'x64' ? 'amd64' : arch}`,
     machoArch: arch === 'x64' ? 'x86_64' : arch,
-    opensslTarget: arch === 'x64' ? 'darwin64-x86_64-cc' : 'darwin64-arm64-cc',
   }
 }

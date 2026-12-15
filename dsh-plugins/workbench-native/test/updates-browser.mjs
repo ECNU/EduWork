@@ -333,6 +333,22 @@ try {
  content={enabled:true,configuration:true,skills:true,policy:'stable',state:'downloading',configurationRevision:5,skillsRevision:6,downloadedBytes:1024,totalBytes:2048}
  await desktop.reload();await desktopPill.waitFor()
  assert.equal(await desktopPill.innerText(),'内容 50%')
+ // A failed source must not mask a usable update from the other source.
+ const configuration={enabled:true,configuration:true,configurationRevision:12,state:'error',message:'配置签名校验失败'}
+ const skills={enabled:true,skills:true,skillsRevision:1,state:'available',latestRevision:3,totalBytes:2048}
+ content={enabled:true,configuration:true,skills:true,state:'available',components:{configuration,skills}}
+ await desktop.goto(url+'?about')
+ const split=desktop.locator('[data-eduwork-content-update]')
+ await split.getByText('技能 r1 · 发现更新包 r3 · 2 KB',{exact:true}).waitFor()
+ assert.equal(await split.getByRole('alert').innerText(),'配置 r12 · 配置签名校验失败')
+ assert.equal(await split.getByRole('button').count(),1)
+ assert.equal(await split.getByRole('button',{name:'下载内容更新',exact:true}).isEnabled(),true)
+ skills.state=content.state='ready'
+ await desktop.evaluate(()=>window.refreshStatus())
+ await split.getByRole('button',{name:'重启使内容生效',exact:true}).waitFor()
+ assert.equal(await split.getByRole('button').count(),1)
+ assert.equal(await split.getByRole('alert').innerText(),'配置 r12 · 配置签名校验失败')
+ assert.doesNotMatch(await split.innerText(),/undefined|NaN/)
  assert.deepEqual(desktopErrors,[])
  await desktop.close()
  assert.deepEqual(errors,[])

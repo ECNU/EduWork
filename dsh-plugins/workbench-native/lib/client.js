@@ -4630,6 +4630,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}
 		});
 		const progressAnimation = "@keyframes eduwork-update-progress{from{transform:translateX(-100%)}to{transform:translateX(334%)}}[data-eduwork-update-indeterminate]{animation:eduwork-update-progress 1.4s linear infinite}@media(prefers-reduced-motion:reduce){[data-eduwork-update-indeterminate]{animation:none}}";
+		const hasContentState = (c, state) => c?.state === state || c?.components?.configuration?.state === state || c?.components?.skills?.state === state;
 		function createUpdateController(service) {
 			let view = {
 				status: null,
@@ -4746,7 +4747,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			poll();
 			const open = () => {
 				publish({ open: true });
-				if (!view.statusError && !view.status?.portableMigration?.busy && !["downloading", "ready"].includes(view.status?.contentUpdate?.state) && (!view.status?.update || [
+				if (!view.statusError && !view.status?.portableMigration?.busy && view.status?.contentUpdate?.state !== "downloading" && !hasContentState(view.status?.contentUpdate, "ready") && (!view.status?.update || [
 					"idle",
 					"installed",
 					"up_to_date",
@@ -4809,10 +4810,47 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}));
 		}
 		const contentTitle = (c) => c.configuration ? c.skills ? "配置与技能更新" : "配置更新" : "技能更新";
+		const contentRevision = (label, revision) => `${label} ${revision ? `r${revision}` : "随软件内置"}`;
+		function contentStatus(c, installed = "") {
+			if (!c?.enabled) return null;
+			const revision = c.latestRevision ? ` r${c.latestRevision}` : "";
+			const pkg = installed && revision ? `更新包${revision}` : "";
+			let message;
+			switch (c.state) {
+				case "available":
+					message = `发现${installed ? "更新包" : "内容更新"}${revision}${c.totalBytes ? ` · ${size(c.totalBytes)}` : ""}`;
+					break;
+				case "checking":
+					message = "正在检查内容更新…";
+					break;
+				case "downloading":
+					message = `正在下载${pkg || "内容更新"}…`;
+					break;
+				case "ready":
+					message = (pkg ? pkg + " " : "") + "已下载并校验，下次启动生效。";
+					break;
+				case "requires_software":
+					message = [pkg, installed && c.message || "此内容更新需要先升级到兼容的软件版本。"].filter(Boolean).join(" · ");
+					break;
+				case "error":
+					message = c.message || "内容更新失败";
+					break;
+				default: message = installed ? ["已是最新版本", c.message].filter(Boolean).join(" · ") : "当前内容已是最新版本";
+			}
+			return h$5("p", {
+				role: c.state === "error" ? "alert" : "status",
+				style: {
+					...note$1,
+					marginTop: 8,
+					overflowWrap: "anywhere",
+					...c.state === "error" ? { color: danger$3 } : {}
+				}
+			}, installed ? `${installed} · ${message}` : message);
+		}
 		function ContentPanel({ controller, content: c, working, settings }) {
 			if (!c?.enabled) return null;
 			const progress = percent(c);
-			const message = c.state === "available" ? `发现内容更新 r${c.latestRevision} · ${size(c.totalBytes)}` : c.state === "checking" ? "正在检查内容更新…" : c.state === "downloading" ? "正在下载内容更新…" : c.state === "ready" ? "已下载并校验，下次启动生效。" : c.state === "requires_software" ? "此内容更新需要先升级到兼容的软件版本。" : c.state === "error" ? c.message : "当前内容已是最新版本";
+			const { configuration, skills } = c.components ?? {};
 			return h$5("div", {
 				"data-eduwork-content-update": true,
 				style: {
@@ -4820,15 +4858,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					paddingTop: 16,
 					borderTop: `1px solid ${border$3}`
 				}
-			}, !settings && h$5("div", { style: { fontSize: 14 } }, contentTitle(c)), h$5("p", { style: note$1 }, [c.configuration && `配置 ${c.configurationRevision ? `r${c.configurationRevision}` : "随软件内置"}`, c.skills && `技能 ${c.skillsRevision ? `r${c.skillsRevision}` : "随软件内置"}`].filter(Boolean).join(" · ")), h$5("p", {
-				role: c.state === "error" ? "alert" : "status",
-				style: {
-					...note$1,
-					marginTop: 8,
-					overflowWrap: "anywhere",
-					...c.state === "error" ? { color: "var(--dsw-alias-state-error-primary, #a82332)" } : {}
-				}
-			}, message), c.message && c.state === "current" && h$5("p", { style: note$1 }, c.message), c.state === "downloading" && h$5(react.default.Fragment, null, h$5("div", {
+			}, !settings && h$5("div", { style: { fontSize: 14 } }, contentTitle(c)), c.components ? h$5(react.default.Fragment, null, contentStatus(configuration, contentRevision("配置", configuration?.configurationRevision)), contentStatus(skills, contentRevision("技能", skills?.skillsRevision))) : h$5(react.default.Fragment, null, h$5("p", { style: note$1 }, [c.configuration && contentRevision("配置", c.configurationRevision), c.skills && contentRevision("技能", c.skillsRevision)].filter(Boolean).join(" · ")), contentStatus(c), c.message && c.state === "current" && h$5("p", { style: note$1 }, c.message)), c.state === "downloading" && h$5(react.default.Fragment, null, h$5("div", {
 				role: "progressbar",
 				"aria-label": "内容下载进度",
 				"aria-valuemin": 0,
@@ -4985,11 +5015,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"verifying",
 				"applying"
 			].includes(s?.state) || s?.state === "ready" && !migrationReady;
-			const policy = s?.policy || c?.policy || "stable", locked = Boolean(statusError || migration?.busy) || busy || state === "ready" && !migrationReady || s?.busy || [
-				"checking",
-				"downloading",
-				"ready"
-			].includes(c?.state);
+			const policy = s?.policy || c?.policy || "stable", locked = Boolean(statusError || migration?.busy) || busy || state === "ready" && !migrationReady || s?.busy || ["checking", "downloading"].includes(c?.state) || hasContentState(c, "ready");
 			const channels = [["stable", "公测稳定版"], ["development", "开发预览版"]].filter(([value]) => !s?.policies || s.policies.includes(value));
 			const showChannels = Boolean((enabled || s?.canToggle) && s && channels.length > 1);
 			const channelGroup = react.default.useRef(null);
@@ -5245,7 +5271,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					flexShrink: 0
 				},
 				onClick: () => controller.run(s.failedOperation === "install" && !s.retryDownload ? "install-update" : "download-update")
-			}, s.failedOperation === "install" && !s.retryDownload ? "重试安装" : "重新下载")), (alert || s?.state === "error" || migration?.state === "error" || c?.state === "error") && status?.shell === "electron" && h$5("p", { style: note$1 }, "如需反馈，请在「设置 → 关于」导出诊断包。"), hint && h$5("div", {
+			}, s.failedOperation === "install" && !s.retryDownload ? "重试安装" : "重新下载")), (alert || s?.state === "error" || migration?.state === "error" || hasContentState(c, "error")) && status?.shell === "electron" && h$5("p", { style: note$1 }, "如需反馈，请在「设置 → 关于」导出诊断包。"), hint && h$5("div", {
 				"data-update-row": true,
 				"data-portable-migration-hint": true
 			}, h$5("div", null, "切换到标准安装版", h$5("p", { style: note$1 }, hint))), settings && !statusError && migration && h$5(react.default.Fragment, null, !showProgress && [

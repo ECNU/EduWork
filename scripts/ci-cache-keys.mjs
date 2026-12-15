@@ -27,12 +27,11 @@ export function countExternalLockDependencies(lock) {
   return Object.entries(lock.packages).filter(([key, entry]) => Boolean(key) && entry && !entry.link && Boolean(entry.resolved)).length
 }
 
-async function commandVersion(exec, command, args, { firstLine = false, versionLine = false } = {}) {
+async function commandVersion(exec, command, args, { firstLine = false } = {}) {
   try {
     const result = await exec(command, args)
     const output = typeof result === 'string' ? result : result.stdout || result.stderr || ''
     const lines = output.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
-    if (versionLine) return lines.find(line => /version/i.test(line)) ?? lines[0] ?? 'missing'
     if (firstLine) return lines[0] ?? 'missing'
     return lines.join(' ') || 'missing'
   } catch {
@@ -66,7 +65,6 @@ export async function computeCiCacheKeys({ coreRoot = repositoryRoot, os = proce
       xcodebuild: await commandVersion(exec, 'xcodebuild', ['-version']),
       cc: await commandVersion(exec, 'cc', ['--version'], { firstLine: true }),
       cmake: await commandVersion(exec, 'cmake', ['--version'], { firstLine: true }),
-      perl: await commandVersion(exec, 'perl', ['-v'], { versionLine: true }),
       make: await commandVersion(exec, 'make', ['--version'], { firstLine: true }),
     }
     const toolchainHash = createHash('sha256').update(JSON.stringify(toolchain)).digest('hex').slice(0, 12)

@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, lstat, unlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, lstat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import test from 'node:test'
 import { parseDocument } from '../lib/parser.js'
-import { KnowledgeIndexManager } from '../lib/manager.js'
-import { WorkspaceKnowledgeStore } from '../lib/store.js'
 import { installKnowledgeStudioSkill } from '../lib/skill.js'
 import { tokenize } from '../lib/tokenizer.js'
-import { basicEvidence } from '../lib/basic-evidence.js'
+import { parsePdfBytes } from '../lib/pdf.js'
+import { basicEvidence, verifyBasicCitation } from '../lib/basic-evidence.js'
 import { ArtifactEngine } from '../lib/artifacts.js'
 
 test('tokenizer handles Chinese characters, bigrams, and code identifiers deterministically', () => {
@@ -41,85 +40,6 @@ test('parser derives sections, chunks, line ranges, and local links', () => {
   assert.equal(parsed.sections.length, 2)
   assert.equal(parsed.sections[0].title, '研究目标')
   assert.equal(parsed.sections[1].chunks[0].lineStart, 6)
-})
-
-test('store incrementally indexes, searches, relates, deletes, and reopens', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-knowledge-studio-core-'))
-  const databasePath = join(root, 'index.lbug')
-  const workspace = { id: 'ws-test', title: '测试工作区', rootPath: 'C:/workspace/test' }
-  const initial = [
-    {
-      path: 'research.md',
-      version: 'v1',
-      text: '# 研究目标\n\n研究 Transformer 注意力机制。\n\n## 实验\n\n实验代码见 [experiment.py](src/experiment.py)。',
-    },
-    {
-      path: 'src/experiment.py',
-      version: 'v1',
-      text: 'def attention_score(query, key):\n    return query * key\n',
-    },
-  ]
-
-  let store = new WorkspaceKnowledgeStore(databasePath)
-  try {
-    const firstSync = await store.syncDocuments(workspace, initial)
-    assert.ok(!Number.isNaN(Date.parse(firstSync.indexedAt)))
-    assert.deepEqual({ ...firstSync, indexedAt: 'ignored' }, {
-      added: 2,
-      changed: 0,
-      unchanged: 0,
-      removed: 0,
-      indexedAt: 'ignored',
-    })
-    const unchanged = await store.syncDocuments(workspace, initial)
-    assert.deepEqual({ ...unchanged, indexedAt: 'ignored' }, {
-      added: 0,
-      changed: 0,
-      unchanged: 2,
-      removed: 0,
-      indexedAt: 'ignored',
-    })
-
-    const results = await store.search('注意力', { limit: 5 })
-    assert.equal(results[0].path, 'research.md')
-    assert.equal(results[0].lineStart, 2)
-    assert.ok(results[0].score > 0)
-
-    const related = await store.neighbors(results[0].id)
-    assert.deepEqual(related.linkedFiles, [{ path: 'src/experiment.py', kind: 'py' }])
-    assert.equal(related.next[0].heading, '实验')
-
-    const changedDocuments = [
-      { ...initial[0], version: 'v2', text: initial[0].text.replace('注意力机制', '稀疏注意力机制') },
-    ]
-    const changed = await store.syncDocuments(workspace, changedDocuments)
-    assert.deepEqual({ ...changed, indexedAt: 'ignored' }, {
-      added: 0,
-      changed: 1,
-      unchanged: 0,
-      removed: 1,
-      indexedAt: 'ignored',
-    })
-    assert.equal((await store.search('attention_score')).length, 0)
-    assert.equal((await store.search('稀疏注意力'))[0].path, 'research.md')
-
-    const status = await store.status()
-    assert.equal(status.files, 1)
-    assert.equal(status.chunks, 2)
-  } finally {
-    await store.close()
-  }
-
-  store = new WorkspaceKnowledgeStore(databasePath)
-  try {
-    const status = await store.status()
-    assert.equal(status.files, 1)
-    assert.equal(status.workspace.workspaceId, 'ws-test')
-    assert.equal((await store.search('稀疏注意力'))[0].path, 'research.md')
-  } finally {
-    await store.close()
-    await rm(root, { recursive: true, force: true })
-  }
 })
 
 class TestFileSystem {
@@ -170,7 +90,7 @@ class TestFileSystem {
   async readBytes(target, _signal, maxBytes) {
     const bytes = await readFile(target.targetKey)
     if (bytes.byteLength > maxBytes) throw new Error(`file exceeds ${maxBytes} bytes`)
-    return new Uint8Array(bytes)
+    return bytes // DSH's local and sandboxed file systems return a Node Buffer.
   }
 
   async listDir(target) {
@@ -199,7 +119,6 @@ test('unprepared workspace generates a quiz from attachments while ignoring runt
   await writeFile(join(workspaceRoot, '.chatecnu/attachments/policy.md'), '# 数据治理\n\n数据分类要求统一口径。数据责任人负责质量。数据使用应遵守权限。')
   const workspace = { id: 'basic', title: 'Basic', path: workspaceRoot }
   const fs = new TestFileSystem()
-  const manager = new KnowledgeIndexManager({ fs }, { dataRoot: join(root, 'data') })
   const evidence = await basicEvidence(fs, workspace, '数据治理')
   assert.equal(evidence.length, 1)
   assert.equal(evidence[0].path, '.chatecnu/attachments/policy.md')
@@ -213,7 +132,7 @@ test('unprepared workspace generates a quiz from attachments while ignoring runt
       yield { type: 'finish', reason: { kind: 'stop' } }
     } },
   }
-  const engine = new ArtifactEngine(ctx, manager, { artifactPath: join(root, 'artifacts.json') })
+  const engine = new ArtifactEngine(ctx, { artifactPath: join(root, 'artifacts.json') })
   try {
     const started = await engine.start(workspace, 'quiz', { count: 5 }, 'session-basic')
     const result = await engine.wait(started.id)
@@ -222,91 +141,31 @@ test('unprepared workspace generates a quiz from attachments while ignoring runt
     assert.equal(result.sourceMode, 'files')
     assert.equal(result.citations.length, 1)
     assert.equal(result.citations[0].fresh, true)
-    assert.equal(existsSync(manager.databasePath(workspace.id)), false)
+    assert.equal(existsSync(join(root, 'data', workspace.id, 'index.lbug')), false)
     assert.equal(existsSync(join(root, 'data', workspace.id, 'consent.json')), false)
     await engine.interaction(result.id, 'answer', 'q1', 1)
     assert.match(await engine.askPrompt(result.id, 'q1'), /我的选择：B/)
     await writeFile(join(workspaceRoot, '.chatecnu/attachments/policy.md'), 'source changed')
     assert.equal((await engine.read(result.id)).citations[0].fresh, false)
-  } finally { await engine.close(); await manager.close() }
+  } finally { await engine.close() }
 })
 
-test('manager stays idle until explicit indexing and then applies filesystem deltas', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-knowledge-studio-manager-'))
-  const workspaceRoot = join(root, 'workspace')
-  const dataRoot = join(root, 'data')
-  await mkdir(join(workspaceRoot, 'notes'), { recursive: true })
-  await mkdir(join(workspaceRoot, 'node_modules'), { recursive: true })
-  await writeFile(join(workspaceRoot, 'notes', 'one.md'), '# 知识图谱\n\nLadybugDB 嵌入式索引。', 'utf8')
-  await writeFile(join(workspaceRoot, 'notes', 'ignored.bin'), Buffer.from([0, 1, 2]))
-  await writeFile(join(workspaceRoot, 'package-lock.json'), '{"packages":{"generated":"lock metadata"}}', 'utf8')
-  await writeFile(join(workspaceRoot, 'node_modules', 'ignored.md'), '# 不应扫描', 'utf8')
-
-  const workspace = { id: 'ws-manager', title: '管理器测试', path: await realpath(workspaceRoot) }
-  const fileSystem = new TestFileSystem()
-  const manager = new KnowledgeIndexManager({ fs: fileSystem }, { dataRoot })
-  try {
-    const before = await manager.status(workspace)
-    assert.equal(before.indexed, false)
-    assert.equal(existsSync(before.databasePath), false)
-
-    const first = await manager.indexWorkspace(workspace)
-    assert.equal(first.discovered, 1)
-    assert.equal(first.added, 1)
-    assert.equal(first.skipped.unsupported, 2)
-    assert.equal((await manager.search(workspace, '嵌入式索引'))[0].path, 'notes/one.md')
-    assert.equal(fileSystem.textReads, 1)
-
-    await writeFile(join(workspaceRoot, 'notes', 'one.md'), '# 知识图谱\n\nLadybugDB 本地优先索引。', 'utf8')
-    await writeFile(join(workspaceRoot, 'notes', 'two.txt'), '新增文档', 'utf8')
-    const second = await manager.indexWorkspace(workspace)
-    assert.equal(second.changed, 1)
-    assert.equal(second.added, 1)
-    assert.equal(fileSystem.textReads, 3)
-
-    await unlink(join(workspaceRoot, 'notes', 'two.txt'))
-    const third = await manager.indexWorkspace(workspace)
-    assert.equal(third.unchanged, 1)
-    assert.equal(third.removed, 1)
-    assert.equal(fileSystem.textReads, 3, 'unchanged files must not be read or parsed again')
-  } finally {
-    await manager.close()
-    await rm(root, { recursive: true, force: true })
+test('file selection respects exact path boundaries and lower workspace limits', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-课程-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const workspace = { id: 'course', path: await realpath(root) }
+  const fs = new TestFileSystem()
+  for (const folder of ['课程', '课程-其他']) await mkdir(join(root, folder))
+  for (const path of ['课程/a.md', '课程/b.md', '课程-其他/c.md']) {
+    await writeFile(join(root, path), '# 课程\n\nFocus ' + path)
   }
-})
-
-test('workspace indexing exposes progress, completes in background, and can be cancelled', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-knowledge-studio-task-'))
-  const workspaceRoot = join(root, 'workspace')
-  const dataRoot = join(root, 'data')
-  await mkdir(workspaceRoot, { recursive: true })
-  await writeFile(join(workspaceRoot, 'one.md'), '# 后台任务\n\n确定性结构图。', 'utf8')
-
-  const workspace = { id: 'ws-task', title: '任务测试', path: await realpath(workspaceRoot) }
-  const manager = new KnowledgeIndexManager({ fs: new TestFileSystem() }, { dataRoot })
-  try {
-    const started = manager.startIndex(workspace)
-    assert.equal(started.status, 'running')
-    assert.equal(started.phase, 'scan')
-    const completed = await manager.waitForIndex(workspace.id)
-    assert.equal(completed.status, 'completed')
-    assert.equal(completed.phase, 'done')
-    assert.equal(completed.processed, 1)
-    assert.equal(completed.result.added, 1)
-    assert.equal(completed.result.skipped.unreadable, 0)
-    assert.equal((await manager.status(workspace)).files, 1)
-
-    const restarted = manager.startIndex(workspace)
-    assert.equal(restarted.status, 'running')
-    const stopping = manager.cancelIndex(workspace.id)
-    assert.ok(['stopping', 'killed'].includes(stopping.status))
-    const cancelled = await manager.waitForIndex(workspace.id)
-    assert.equal(cancelled.status, 'killed')
-    assert.match(cancelled.message, /cancel/i)
-  } finally {
-    await manager.close()
-    await rm(root, { recursive: true, force: true })
-  }
+  const select = async (pathPrefix, settings) => (await basicEvidence(fs, workspace, 'Focus', { pathPrefix, mindmap: true, settings }))
+    .map(row => row.path).sort()
+  assert.deepEqual(await select('课程'), ['课程/a.md', '课程/b.md'])
+  assert.deepEqual(await select('课程/b.md'), ['课程/b.md'])
+  assert.deepEqual(await select('不存在'), [])
+  await assert.rejects(select('课程', { maxFiles: 1 }), /more than 1 supported files/)
+  assert.deepEqual(await select('课程/a.md', { maxFiles: 1 }), ['课程/a.md'])
 })
 
 function simplePdf(text) {
@@ -332,36 +191,47 @@ function simplePdf(text) {
   return Buffer.from(body, 'ascii')
 }
 
-test('PDF text is indexed with a citeable page locator', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-knowledge-studio-pdf-'))
+test('PDF parsing respects the byte view and leaves caller-owned bytes reusable', async () => {
+  const pdf = simplePdf('Evidence from a sliced buffer')
+  const padded = Buffer.alloc(pdf.length + 8192, 0x7f)
+  pdf.copy(padded, 4096)
+  for (const bytes of [padded.subarray(4096, -4096), new Uint8Array(pdf)]) {
+    for (let i = 0; i < 2; i++) {
+      const parsed = await parsePdfBytes({ path: '教材.pdf', bytes })
+      assert.match(parsed.sections[0].chunks[0].content, /sliced buffer/i)
+      assert.deepEqual(Buffer.from(bytes), pdf)
+    }
+  }
+})
+
+test('PDF evidence from a file system Buffer can be read and verified', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-中文-pdf-'))
   const workspaceRoot = join(root, 'workspace')
-  const dataRoot = join(root, 'data')
   await mkdir(workspaceRoot, { recursive: true })
-  await writeFile(join(workspaceRoot, 'paper.pdf'), simplePdf('Deterministic graph indexing for research papers'))
+  await writeFile(join(workspaceRoot, '教材.pdf'), simplePdf('Deterministic graph indexing for research papers'))
 
   const workspace = { id: 'ws-pdf', title: 'PDF 测试', path: await realpath(workspaceRoot) }
-  const manager = new KnowledgeIndexManager({ fs: new TestFileSystem() }, { dataRoot })
+  const fs = new TestFileSystem()
   try {
-    const indexed = await manager.indexWorkspace(workspace)
-    assert.equal(indexed.added, 1)
-    assert.equal(indexed.discovered, 1)
-    const [result] = await manager.search(workspace, 'deterministic graph')
-    assert.equal(result.path, 'paper.pdf')
-    assert.equal(result.locator, 'page')
-    assert.equal(result.pageStart, 1)
-    assert.equal(result.pageEnd, 1)
-    const chunk = await manager.readChunk(workspace, result.id)
-    assert.equal(chunk.pageStart, 1)
-    assert.match(chunk.content, /research papers/i)
+    const [direct] = await basicEvidence(fs, workspace, 'deterministic graph', { mindmap: true })
+    assert.ok(direct, 'PDF should yield evidence directly')
+    assert.equal(direct.pageStart, 1)
+    assert.equal(await verifyBasicCitation(fs, workspace, direct), true)
+
+    assert.equal(direct.path, '教材.pdf')
+    assert.equal(direct.locator, 'page')
+    assert.equal(direct.pageEnd, 1)
+    assert.match(direct.content, /research papers/i)
+    await writeFile(join(workspaceRoot, direct.path), simplePdf('Revised text'))
+    assert.equal(await verifyBasicCitation(fs, workspace, direct), false)
   } finally {
-    await manager.close()
     await rm(root, { recursive: true, force: true })
   }
 })
 
 test('Typert-facing methods use plain identifier parameters', async () => {
   const source = await readFile(new URL('../lib/index.js', import.meta.url), 'utf8')
-  assert.match(source, /async readEvidence\(workspaceId, evidenceId\)/)
+  assert.doesNotMatch(source, /async readEvidence\(/)
   assert.match(source, /async exportArtifact\(artifactId, format\)/)
-  assert.doesNotMatch(source, /async (?:readEvidence|exportArtifact)\([^)]*=/)
+  assert.doesNotMatch(source, /async exportArtifact\([^)]*=/)
 })

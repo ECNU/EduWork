@@ -10,12 +10,12 @@ import {installKnowledgeStudioTools} from '../lib/tools.js'
 async function fixture(t) {
   const dir=await mkdtemp(join(tmpdir(),'studio-turn-')),path=join(dir,'artifacts.json')
   const workspace={id:'workspace',title:'合成工作区'},evidence={evidenceId:'source',path:'synthetic.md',content:'合成资料',excerpt:'合成资料',revisionHash:'r',excerptHash:'e',lineStart:1,lineEnd:1}
-  const events=[{type:'turn/start',data:{turn:1}}],session={id:'session',snapshotEvents:()=>events}
+  const events=[{type:'turn/start',data:{turn:1}}],session={id:'session',header:{cwd:'/synthetic'},snapshotEvents:()=>events}
   let valid=false,handler,calls=0
-  const ctx={on:(_name,fn)=>{handler=fn},workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){calls++;yield {type:'text-delta',index:0,text:JSON.stringify({title:'合成成果',nodes:[{id:'root',parentId:valid?'':'invalid',label:'主题',body:'完整内容',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
-  const manager={workspaceForAgent:async()=>workspace,status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence],readEvidence:async()=>evidence}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:path});t.after(()=>engine.close())
-  return {engine,path,workspace,session,ctx,manager,valid:value=>{valid=value},
+  const ctx={on:(_name,fn)=>{handler=fn},workspaceRegistry:{get:()=>workspace,resolveByPath:async path=>path==='/synthetic'?workspace:null},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){calls++;yield {type:'text-delta',index:0,text:JSON.stringify({title:'合成成果',nodes:[{id:'root',parentId:valid?'':'invalid',label:'主题',body:'完整内容',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
+  const sources={read:async()=>[evidence],verify:async()=>true}
+  const engine=new ArtifactEngine(ctx,{artifactPath:path},sources);t.after(()=>engine.close())
+  return {engine,path,workspace,session,ctx,valid:value=>{valid=value},
     run:async(params={},signal=new AbortController().signal)=>engine.wait((await engine.start(workspace,'mindmap',params,session.id,signal,{agent:{session},callId:'call-'+calls})).id),
     end:async(reason='completed')=>{const event={type:'turn/end',data:{turn:1,reason:{kind:reason}}};events.push(event);handler(session,event);await engine.settleTurn(session.id,1,event.data.reason)}}
 }
@@ -60,7 +60,7 @@ test('three successful same-turn revisions produce one final result despite titl
 
 test('the production tool guides successful-file revisions back to the same deliverable',async t=>{
   const f=await fixture(t);f.valid(true)
-  const tools=[];installKnowledgeStudioTools({...f.ctx,tools:{register:tool=>tools.push(tool)}},f.manager,f.engine)
+  const tools=[];installKnowledgeStudioTools({...f.ctx,tools:{register:tool=>tools.push(tool)}},f.engine)
   const tool=tools.find(tool=>tool.name==='knowledge_studio_create_artifact')
   const execution={agent:{session:f.session},signal:new AbortController().signal,callId:'first'}
   const first=await tool.execute({kind:'mindmap',targetKey:'one'},execution)

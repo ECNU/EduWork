@@ -2,9 +2,23 @@
 
 ## Runtime requirements
 
-Studio 0.6.0 / Shared 0.3.0 require Node 24.18+ and official DSH 0.2.1-rc.2. Install the matching exact npm versions after publication, or both reviewed local archives. Verify registry availability rather than inferring it from this document. Enable optional npm dependencies so LadybugDB can select its native platform package. Windows x64 and Linux x64 are CI targets; other listed native platforms are not yet covered by this project's CI.
+Use Node.js 24.18+ and a [compatible DSH host](RC1_COMPATIBILITY.md). Studio pins an exact version of Artifact Services in its package manifest. Verify both versions are available before installing from npm.
 
-The two package versions are coupled: Studio `0.6.0` requires Artifact Services `0.3.0` in this release. When installing from locally built archives, supply both tarballs in the same npm install. Do not use `--force` or `--legacy-peer-deps` to resolve a mismatched DSH host.
+For a source build, run the following in `EduWork/packages/dsh-knowledge-studio`.
+
+```sh
+npm ci
+npm run build
+npm run pack:release
+```
+
+Copy the two archives listed in `dist/packages/packages.json` into the target Profile project. Replace the placeholders with their filenames without the `.tgz` suffix and install both together.
+
+```sh
+npm install "./<artifact-services-archive>.tgz" "./<studio-archive>.tgz"
+```
+
+Choose versions compatible with the host. Do not bypass peer dependency checks with `--force` or `--legacy-peer-deps`.
 
 After installing into a Profile project, add `@eduwork/dsh-knowledge-studio` to its existing `dsh.profile.bundles` list without replacing other entries. The bundle patch registers `@eduwork/dsh-artifact-services/dsh` and Studio. Restart the host. A custom assembly that registers these services itself must not also activate a second Studio bundle.
 
@@ -72,15 +86,19 @@ The artifact toolbar provides a **下载…** (Download) menu with names describ
 
 Audio/video Markdown contains editable text, not playable media. Subtitle downloads contain narration text with segment timings; they do not contain sound or video. Generic audio/video PDFs and JSON artifact metadata are omitted from the ordinary download menu. Existing export APIs and previously saved files remain available for integrations.
 
-Studio creates artifacts directly from workspace files. Existing local indexes remain usable for source retrieval; opening Studio does not build an index or start a model task. This build does not include Wiki generation or reading. Previously saved workspace data is retained for future migration decisions.
+### Sources and citations
 
-Opening an artifact citation renders its saved source excerpt as Markdown, including headings, lists, tables and code. The source path, location and original-file action remain available, and changed or unavailable files are identified as saved snapshots. Raw HTML is skipped, unsafe links are filtered, and source images are shown as text placeholders without automatically requesting external images.
+Opening Studio does not scan the whole workspace or start a model task. At generation time, Studio reads supported files through the host and selects relevant passages within its size and file-count limits. If you set `pathPrefix`, use a workspace-relative input file or directory. When the selected path has no readable material, check the path and file contents before retrying. A generated artifact may cover only part of the selected material.
 
-Local search stays on the machine; model-written artifacts send necessary material to the configured model. Host permissions and configured provider policies still apply.
+Text citations refer to line numbers. PDF citations count pages from the beginning of the file, so the numbers may differ from those printed in the document. For a mind map, click a node to see its explanation and sources, or switch to **文字大纲** to read them inline. **仅看标题** gives a compact view.
+
+Opening an artifact citation renders its saved source excerpt as Markdown, including headings, lists, tables and code. The source path, location and original-file action remain available, and excerpts that cannot be checked against the original remain available as saved snapshots. This also applies to older artifacts with no verifiable file reference. Raw HTML is skipped, unsafe links are filtered, and source images are shown as text placeholders without automatically requesting external images.
+
+Studio selects excerpts locally and sends relevant passages to the configured model for generation. Host permissions and provider policies apply.
 
 ## Configuration ownership
 
-Studio uses the host’s model configuration; the public plugin needs no institution login or private endpoint. Its `indexedRetrievalTools` option defaults to false and only exposes optional existing-index tools when true; it does not enable Wiki. Keep persisted namespaces and paths unchanged during upgrades.
+Studio uses the host’s model configuration. The public plugin requires no institution login or private endpoint. Preserve existing settings namespaces and artifact paths during [upgrades](MIGRATION.md).
 
 Shared configuration supports `skills:false` when the host manages the same packaged skills, `bgmRoot` for an integrity-checked catalog, `transcription.local` for host-provisioned whisper.cpp, and `images.enabled:true` for explicitly enabled image-provider tools. Image tools are not an infographic Studio. Load `@eduwork/dsh-artifact-services/dsh` only once; the Studio bundle already includes it. Credentials and provider URLs belong in host configuration or a thin extension, never in the public package or browser payload.
 
