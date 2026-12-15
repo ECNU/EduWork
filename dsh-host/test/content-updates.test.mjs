@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, readdir, chmod, rename } from 
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { ContentUpdates } from '../content-updates.mjs'
-import { compareVersions, digest, verifiedManifest, validateBundle } from '../content-update-protocol.mjs'
+import { compareVersions, contentFeed, contentUpdateSource, digest, verifiedManifest, validateBundle } from '../content-update-protocol.mjs'
 import { loadUserConfig } from '../user-config.mjs'
 import { readConfiguration } from '../configuration-file.mjs'
 import { createContentUpdate } from '../../scripts/create-content-update.mjs'
@@ -878,4 +878,166 @@ for(const method of ['online','offline','transient'])test(`${method} retry of de
   } else await active.importOffline(offlineBytes(update),{retryFailed:true})
   assert.equal(await readFile(skillPath,'utf8'),'skill 2')
   assert.equal((await boot()).prepared.configurationRevision,2)
+})
+
+test('content feed selection preserves legacy sources and rejects ambiguous split roots', async t => {
+  const { source } = await fixture(t, { skills: true })
+  const single = contentUpdateSource(source)
+  assert.deepEqual(single, { ...source, bundled: {} })
+  for (const skillsBaseURL of [
+    null, [source.baseURL + '-skills'], '', 'http://skills.example.test', 'https://user@skills.example.test',
+    'https://skills.example.test/?channel=stable', 'https://skills.example.test/#', source.baseURL,
+    'https://UPDATES.example.test:443/tmp/../content/', 'https://updates.example.test/', source.baseURL + '/skills',
+    'https://updates.example.test/%63ontent/skills', source.baseURL + '%2Fskills',
+  ]) assert.throws(() => contentUpdateSource({ ...source, skillsBaseURL }))
+  assert.throws(() => contentUpdateSource({ ...source, baseURL: source.baseURL + '/config', skillsBaseURL: source.baseURL }), /子路径/)
+  const bundled = { configuration: 3, skills: 7 }
+  for (const url of [source.baseURL + '-skills', 'https://skills.example.test/content']) {
+    const split = contentUpdateSource({ ...source, skillsBaseURL: url + '/', bundled })
+    assert.equal(split.skillsBaseURL, url)
+    assert.deepEqual(contentFeed(split, 'configuration'), { ...source, bundled, component: 'configuration', skills: false })
+    assert.deepEqual(contentFeed(split, 'skills'), { ...source, bundled, component: 'skills', baseURL: url, configuration: false })
+  }
+})
+
+test('split feeds bind signed components to distinct roots', async t => {
+  const f = await fixture(t, { skills: true, skillsBaseURL: 'https://updates.example.test/skills' })
+  const split = loadUserConfig(f.configPath).contentUpdates
+  const configuration = { features: { visionFallback: true } }
+  const combined = { schemaVersion: 1, configuration, skills: skill() }
+  for (const name of ['configuration', 'skills']) {
+    const source = contentFeed(split, name)
+    const other = contentFeed(split, name === 'skills' ? 'configuration' : 'skills')
+    const issue = (components, root = source.baseURL, bundle = combined) => {
+      const bytes = Buffer.from(JSON.stringify(bundle))
+      return f.release(1, components, bundle, { bundle: { url: root + '/bundles/1.json', bytes: bytes.length, sha256: digest(bytes) } })
+    }
+    const mixed = issue({ configuration: 1, skills: 1 })
+    assert.throws(() => verifiedManifest(mixed.envelope, source), /对应组件/)
+    assert.throws(() => verifiedManifest(mixed.envelope, split), /对应组件/)
+    const wrongURL = issue({ [name]: 1 }, other.baseURL)
+    assert.throws(() => verifiedManifest(wrongURL.envelope, source), /更新源内/)
+    assert.throws(() => verifiedManifest(wrongURL.envelope, other), /对应组件/)
+    const hidden = issue({ [name]: 1 })
+    const manifest = verifiedManifest(hidden.envelope, source)
+    assert.throws(() => validateBundle(hidden.bytes, manifest, f.environment), /与清单不一致/)
+    const escaped = issue({ [name]: 1 }, source.baseURL + '/%2e%2e%2fother')
+    assert.throws(() => verifiedManifest(escaped.envelope, source), /歧义路径/)
+  }
+})
+
+test('split content signing creates independent online and offline releases and refuses mixed plans', async t => {
+  const f = await fixture(t, { skills: true, skillsBaseURL: 'https://skills.example.test/content/' })
+  const split = loadUserConfig(f.configPath).contentUpdates
+  const keyFile = join(f.root, 'key.pem'), planFile = join(f.root, 'plan.json')
+  const plan = { channel: 'development', revision: 1, requires }
+  const parts = { configuration: { revision: 12, path: 'config.json' },
+    skills: { revision: 1, path: 'resources/product/skills', entries: [{ name: 'example', requires }] } }
+  const publish = async (name, components) => {
+    await writeFile(planFile, JSON.stringify({ ...plan, ...components }))
+    return createContentUpdate({ config: f.configPath, keyFile, planFile, output: join(f.root, name) })
+  }
+  // Invalid combinations fail before opening a signing key or creating output.
+  await assert.rejects(publish('mixed', parts), /分别签发/)
+  await assert.rejects(publish('mixed', {}), /分别签发/)
+  assert.ok(!(await readdir(f.root)).includes('mixed'))
+  await writeFile(keyFile, f.keys.privateKey.export({ type: 'pkcs8', format: 'pem' }))
+  await writeFile(join(f.root, 'config.json'), JSON.stringify({ features: { visionFallback: true } }))
+  for (const [name, part] of Object.entries(parts)) {
+    const manifest = await publish(name, { [name]: part })
+    const source = contentFeed(split, name), output = join(f.root, name)
+    assert.deepEqual(manifest.components, { [name]: part.revision })
+    const filename = 'content-1-' + manifest.bundle.sha256 + '.json'
+    assert.equal(manifest.bundle.url, source.baseURL + '/bundles/' + filename)
+    const envelope = JSON.parse(await readFile(join(output, 'development/latest.json')))
+    assert.deepEqual(verifiedManifest(envelope, source, 'development'), manifest)
+    if (name === 'configuration') assert.deepEqual(verifiedManifest(envelope, split), manifest)
+    else assert.throws(() => verifiedManifest(envelope, split), /对应组件/)
+    const offline = JSON.parse(await readFile(join(output, 'content-1-offline.json')))
+    assert.deepEqual(offline.manifest, envelope)
+    const bytes = await readFile(join(output, 'bundles', filename))
+    assert.deepEqual(Buffer.from(offline.bundle, 'base64'), bytes)
+    assert.ok(validateBundle(bytes, manifest, f.environment)[name])
+  }
+})
+
+async function activeSplit(t) {
+  const skillsBaseURL='https://skills.example.test/active'
+  const f=await fixture(t,{skills:true,skillsBaseURL})
+  const offer=(revision,body)=>{
+    const bundle={schemaVersion:1,skills:skill(body)}
+    const bytes=Buffer.from(JSON.stringify(bundle))
+    const item=f.release(revision,{skills:revision},bundle,{bundle:{
+      url:skillsBaseURL+'/bundles/'+revision+'.json',bytes:bytes.length,sha256:digest(bytes)}})
+    f.responses.set(skillsBaseURL+'/development/latest.json',JSON.stringify(item.envelope))
+    return offlineBytes(item)
+  }
+  const manager=await f.open()
+  await manager.importOffline(offer(7,'original'))
+  await manager.importOffline(offlineBytes(f.release(16)))
+  await manager.prepare()
+  await manager.ready()
+  return {...f,offer,feed:manager.skillsFeed}
+}
+
+test('an unreadable Skills revision journal cannot reset the floor or block configuration',async t=>{
+  const f=await activeSplit(t)
+  const old=f.offer(1,'old')
+  f.release(17)
+  const invalid='{partial'
+  await writeFile(f.feed.statePath,invalid)
+  const manager=await f.open()
+  await manager.prepare()
+  await manager.ready()
+  assert.equal(manager.snapshot().components.skills.state,'error')
+  await assert.rejects(manager.importOffline(old,{retryFailed:true}))
+  await manager.selectPolicy('stable')
+  assert.equal(manager.snapshot().components.skills.state,'error')
+  await manager.selectPolicy('development')
+  f.requests.length=0
+  assert.equal((await manager.check()).state,'available')
+  assert.equal(f.requests.length,1)
+  assert.equal(await readFile(f.feed.statePath,'utf8'),invalid)
+  await manager.download()
+  assert.equal((await (await f.open()).prepare()).configurationRevision,17)
+})
+
+test('manual recovery of a damaged Skills cache requires the exact signed identity',async t=>{
+  const f=await activeSplit(t)
+  await writeFile(join(f.feed.store,f.feed.state.active.skills,'bundle.json'),'corrupt')
+  const manager=await f.open()
+  assert.equal((await manager.prepare()).skillRoot,undefined)
+  await assert.rejects(manager.importOffline(f.offer(7,'changed'),{retryFailed:true}),/修订号/)
+  f.offer(7,'original')
+  f.release(16)
+  assert.equal((await manager.check({retryFailed:true})).components.skills.state,'available')
+  assert.equal((await manager.download()).state,'ready')
+  const next=await f.open()
+  const result=await next.prepare()
+  assert.equal(result.configurationRevision,16)
+  assert.equal(await readFile(join(result.skillRoot,'example/SKILL.md'),'utf8'),'original')
+  await next.ready()
+})
+
+for(const configuration of [true,false])test('split feeds keep the '+(configuration?'active':'deferred')+' signed joint configuration floor only',async t=>{
+  const f=await fixture(t,{skills:true,configuration})
+  const joint={schemaVersion:1,configuration:{features:{visionFallback:true}},skills:skill()}
+  const manager=await f.open()
+  await manager.importOffline(offlineBytes(f.release(2,{configuration:2,skills:2},joint)))
+  assert.equal((await manager.prepare()).skillsRevision,2)
+  await manager.ready()
+  const current=(await readConfiguration(f.configPath)).value
+  current.contentUpdates.configuration=true
+  current.contentUpdates.skillsBaseURL='https://skills.example.test/new'
+  await writeFile(f.configPath,JSON.stringify(current))
+  const split=await f.open()
+  const result=await split.prepare()
+  assert.equal(result.configurationRevision,configuration?2:undefined)
+  assert.equal(result.skillRoot,undefined)
+  assert.equal(split.skillsFeed.state.highest,0)
+  await assert.rejects(split.importOffline(offlineBytes(f.release(3,{configuration:3,skills:3},joint))),/对应组件/)
+  await assert.rejects(split.importOffline(offlineBytes(f.release(3,{configuration:1}))),/不能倒退/)
+  await split.importOffline(offlineBytes(f.release(3)))
+  assert.equal((await split.prepare()).configurationRevision,3)
+  await split.ready()
 })

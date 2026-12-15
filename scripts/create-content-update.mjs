@@ -4,14 +4,16 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { createPrivateKey, sign } from 'node:crypto'
 import { loadUserConfig } from '../dsh-host/user-config.mjs'
-import { digest, verifiedManifest, validateBundle } from '../dsh-host/content-update-protocol.mjs'
+import { contentFeed, digest, verifiedManifest, validateBundle } from '../dsh-host/content-update-protocol.mjs'
 
 /** Produce immutable, signed content locally; never publish or run skill code. */
 export async function createContentUpdate({ config, planFile, keyFile, output }) {
-  const source=loadUserConfig(config).contentUpdates
-  if(!source)throw Error('配置中没有 contentUpdates 更新源')
+  const updates=loadUserConfig(config).contentUpdates
+  if(!updates)throw Error('配置中没有 contentUpdates 更新源')
   const plan=JSON.parse(await readFile(planFile,'utf8')),base=dirname(resolve(planFile))
   if(Object.keys(plan).some(k=>!['channel','revision','requires','configuration','skills'].includes(k)))throw Error('发行计划含未知字段')
+  if (updates.skillsBaseURL && ['configuration', 'skills'].filter(name => plan[name] !== undefined).length !== 1) throw Error('独立内容更新源须分别签发配置与 Skills')
+  const source = contentFeed(updates, plan.skills ? 'skills' : 'configuration')
   const components={},bundle={schemaVersion:1}
   if(plan.configuration) {
     components.configuration=plan.configuration.revision

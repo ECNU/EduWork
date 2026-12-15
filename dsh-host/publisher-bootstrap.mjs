@@ -1,7 +1,7 @@
 import { readFile, readdir, lstat } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { loadUserConfig, parseUserConfig } from './user-config.mjs'
-import { compareVersions, digest, verifiedManifest, validateBundle, historicalConfiguration, incompatible } from './content-update-protocol.mjs'
+import { compareVersions, contentUpdateSource, digest, verifiedManifest, validateBundle, historicalConfiguration, incompatible } from './content-update-protocol.mjs'
 import { ConfigurationFile, readConfiguration, configurationFingerprints } from './configuration-file.mjs'
 import { updateEnterpriseModels } from './enterprise-model-updates.mjs'
 import { isContentFileError } from './content-updates.mjs'
@@ -26,34 +26,41 @@ export async function readPublisherBootstrap({ ownership, product, platform = pr
     try { const url = new URL(value); return typeof value !== 'string' || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.href.replace(/\/$/, '') !== value }
     catch { return true }
   })) throw Error('migrateFrom 必须是有效的 HTTPS 配置源地址数组')
-  if (!Array.isArray(configurationOnlySources) || configurationOnlySources.length > migrateFrom.length || configurationOnlySources.some(url => !migrateFrom.includes(url))) throw Error('configurationOnlySources 只能包含已声明迁移的配置源')
   const trusted = parseUserConfig(descriptorPath, JSON.stringify(configuration)), source = trusted.contentUpdates
   if (!source?.configuration || (source.bundled.configuration ?? 0) !== 0) throw Error('首次下载配置必须启用 configuration，内置配置修订号必须为 0')
-  if (migrateFrom.includes(source.baseURL)) throw Error('migrateFrom 不能包含当前配置源')
+  if (migrateFrom.includes(source.baseURL) || migrateFrom.includes(source.skillsBaseURL)) throw Error('migrateFrom 不能包含当前配置源或 Skills 更新源')
+  if (!Array.isArray(configurationOnlySources) || configurationOnlySources.length > migrateFrom.length || configurationOnlySources.some(url => !migrateFrom.includes(url))) throw Error('configurationOnlySources 只能包含已声明迁移的配置源')
   // A packaging channel is chosen by desktop settings, not by a shared descriptor.
   if (trusted.updates.defaultPolicy) throw Error('默认渠道须在打包时指定，不能写入发行引导配置')
   return { ...trusted, migrateFrom, configurationOnlySources }
 }
 
-export async function publisherBootstrap({ ownership, product, distribution, version, configPath, dataRoot, identity = {}, legacyConfigPath, migrateLegacy = true }) {
+export async function publisherBootstrap({ ownership, product, distribution, version, configPath, dataRoot, identity = {}, legacyConfigPath, migrateLegacy = true, deferSkillsSource = false }) {
   if (ownership !== 'publisher') return null
   const trusted = await readPublisherBootstrap({ ownership, product })
   const file = await new ConfigurationFile(configPath, dataRoot).open()
   const source = trusted?.contentUpdates
   const scopeOf = source => digest(JSON.stringify([distribution, source.publisher, source.baseURL, source.publicKey]))
   const targetScope = source ? scopeOf(source) : null
-  const previousSource = value => migrateLegacy && source && value?.configuration !== false &&
+  const split = Boolean(source?.skillsBaseURL)
+  const previousSource = value => migrateLegacy && source && (split ? !value?.skillsBaseURL : value?.configuration !== false) &&
     value?.publisher === source.publisher && value?.publicKey === source.publicKey && value?.baseURL !== source.baseURL && trusted.migrateFrom.includes(value.baseURL)
-  // Only a retired feed without a Skills component can adopt the new default.
-  // Once migrated, subsequent starts retain the user's choice on the new feed.
-  const migratedSource = old => ({
+  const { skillsBaseURL, ...legacy } = source ?? {}
+  const defer = split && deferSkillsSource
+  // A rolling update may have to start an older parser. Use the new feeds
+  // now and add the new field on the next regular launch.
+  const diskSource = defer ? { ...legacy, skills: false } : source
+  const migratedSource = old => split ? diskSource : {
     ...source,
     skills: source.skills && (old.skills === true || trusted.configurationOnlySources.includes(old.baseURL)),
-  })
+  }
   const markRequired = () => { file.state.requiredConfigurationScope = targetScope }
   let migratedFrom
   if (!file.state.initialized) {
-    const sources = source ? [source, ...trusted.migrateFrom.map(baseURL => ({ ...source, baseURL }))] : []
+    // A cache without source metadata predates the split, including a cache
+    // at the current URL. Verify its signed defaults under the old contract.
+    const sources = source ? [source.baseURL, ...trusted.migrateFrom].map(baseURL =>
+      ({ ...legacy, baseURL, skills: !skillsBaseURL && source.skills })) : []
     const caches = sources.map(source => ({ source, scope: scopeOf(source), path: join(dataRoot, 'publisher-bootstrap', scopeOf(source), 'eduwork.jsonc') }))
     const current = await readConfiguration(configPath)
     const seed = await readConfiguration(legacyConfigPath ?? join(product, 'resources/desktop/eduwork.jsonc'))
@@ -74,12 +81,17 @@ export async function publisherBootstrap({ ownership, product, distribution, ver
       const cache = caches.find(item => item.path === path)
       cleanup.push(cache ? { kind: 'bootstrap', scope: cache.scope, hash: digest(candidate.text) }
         : { kind: 'version', name: path.slice(folder.length + 1), hash: digest(candidate.text) })
-      if (!baseline && candidate.value.organizations?.length) { baseline = candidate.value; baselineSource = candidate.value.contentUpdates ?? cache?.source; migratedFrom = path }
+      if (!baseline && candidate.value.organizations?.length) {
+        baseline = candidate.value
+        const existing = skillsBaseURL && (!cache || cache.scope === targetScope) ? current?.value.contentUpdates : undefined
+        baselineSource = baseline.contentUpdates ?? existing ?? cache?.source
+        migratedFrom = path
+      }
     }
-    let value = baseline ? { ...seed?.value, ...baseline, ...(trusted ? { updates: trusted.updates, contentUpdates: baselineSource ?? source } : {}) }
+    let value = baseline ? { ...seed?.value, ...baseline, ...(trusted ? { updates: trusted.updates, contentUpdates: baselineSource ?? diskSource } : {}) }
       : { ...seed?.value, ...current?.value,
           updates: Object.keys(current?.value.updates ?? {}).length ? current.value.updates : trusted?.updates ?? seed?.value.updates ?? {},
-          ...(current?.value.contentUpdates || source ? { contentUpdates: current?.value.contentUpdates ?? source } : {}) }
+          ...(current?.value.contentUpdates || source ? { contentUpdates: current?.value.contentUpdates ?? diskSource } : {}) }
     let defaults = null
     if (baseline) {
       // Materialize the old *effective* configuration, not the stale root file.
@@ -116,27 +128,36 @@ export async function publisherBootstrap({ ownership, product, distribution, ver
     }
     const oldSource = baseline ? baselineSource : current?.value.contentUpdates
     if (source && migrateLegacy && (previousSource(oldSource) || trusted.migrateFrom.length && !oldSource && value.organizations?.length)) {
-      value.contentUpdates = oldSource ? migratedSource(oldSource) : source
+      value.contentUpdates = oldSource ? migratedSource(oldSource) : diskSource
       markRequired()
     }
     await file.initialize(value, { defaults, cleanup, current })
   }
-  // Also handle an installation that already uses the single editable file.
   const active = await readConfiguration(configPath)
-  if (previousSource(active?.value.contentUpdates)) {
-    markRequired()
-    await file.initialize({ ...active.value, contentUpdates: migratedSource(active.value.contentUpdates) },
-      { defaults: file.state.defaults, cleanup: file.state.cleanup, current: active })
+  const old = active?.value.contentUpdates
+  const retiring = previousSource(old)
+  const adopt = split && migrateLegacy && old && !old.skillsBaseURL && scopeOf(contentUpdateSource(old)) === targetScope
+  if (retiring) markRequired()
+  if (!defer && (retiring || adopt)) {
+    const next = { ...active.value, contentUpdates: migratedSource(old) }
+    if (retiring) await file.initialize(next, { defaults: file.state.defaults, cleanup: file.state.cleanup, current: active })
+    else {
+      await file.begin(next, { key: 'skills-source', scope: 'initialization', defaults: file.state.defaults, current: active })
+      await file.commit()
+    }
   }
   const config = loadUserConfig(configPath)
-  return { configPath, source: config.contentUpdates, updates: config.updates, migratedFrom, file,
-    requiresConfiguration: Boolean(targetScope && file.state.requiredConfigurationScope === targetScope && config.contentUpdates?.configuration &&
-      scopeOf(config.contentUpdates) === targetScope && file.state.defaults?.scope !== targetScope),
+  const effectiveSource = defer && (adopt || retiring) ? source : config.contentUpdates
+  return { configPath, source: effectiveSource, adoptingSkills: Boolean(adopt || split && retiring), updates: config.updates, migratedFrom, file,
+    requiresConfiguration: Boolean(targetScope && file.state.requiredConfigurationScope === targetScope && effectiveSource?.configuration &&
+      scopeOf(effectiveSource) === targetScope && file.state.defaults?.scope !== targetScope),
     hasBaseline: config.organizations.length > 0 }
 }
 
 /** Reuse the content journal: commit remains gated by desktopReady(). */
 export async function retryPublisherContent(manager) {
+  // Startup recovery only repairs the required publisher configuration.
+  manager = manager.configurationFeed ?? manager
   const status = await manager.check({ repair: true, retryFailed: true })
   if (status.state === 'available') await manager.download()
   const result = manager.snapshot()
@@ -150,7 +171,15 @@ export function startupCancelledError() {
 
 export async function preparePublisherContent(manager, bootstrap, { onDownload = () => {}, cancelled = () => false } = {}) {
   try {
-    return await preparePublisherContentTrial(manager, bootstrap, onDownload, cancelled)
+    let firstDownload = bootstrap?.adoptingSkills ?? false
+    const managed = await preparePublisherContentTrial(manager.configurationFeed ?? manager, bootstrap, () => {
+      firstDownload = true
+      onDownload()
+    }, cancelled)
+    if (!manager.skillsFeed) return managed
+    const skills = await manager.prepareSkills({ firstDownload, cancelled })
+    if (cancelled()) throw startupCancelledError()
+    return { ...managed, ...skills }
   } catch(error) {
     if(isContentFileError(error)&&bootstrap&&(!bootstrap.hasBaseline||bootstrap.requiresConfiguration))
       throw Object.assign(new Error(error.message,{cause:error}),{code:'EDUWORK_BOOTSTRAP_REQUIRED'})
