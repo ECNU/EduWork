@@ -169,6 +169,40 @@ export class ContentUpdates {
     }
     return result
   }
+  // Older journals dropped the disabled component from active. Only infer
+  // a missing component when the signed snapshot agrees with the active one.
+  async deferredTrial(incoming) {
+    const {active,deferred,calendarReceipt:receipt,highest,rejected,retryable}=this.state
+    const key=receipt?.key
+    if(!reference(key)||retryable||rejected.includes(key)||deferred===null)return null
+    const components=['configuration','skills']
+    const name=deferred===undefined
+      ? components.find(n=>!active[n])
+      : deferred.key===key?deferred.name:null
+    if(!components.includes(name)||!this.source[name]||active[name]===key)return null
+    const other=name==='skills'?'configuration':'skills'
+    if(deferred===undefined&&!active[other])return null
+    try {
+      const {manifest}=await this.cached(key)
+      const digestOfCalendar=manifest.academicCalendars?digest(Buffer.from(JSON.stringify(manifest.academicCalendars))):null
+      if(manifest.revision!==highest||receipt.digest!==digestOfCalendar)return null
+      // Never activate another channel's cached offer offline. Online, both
+      // channels may independently sign the same snapshot.
+      if(incoming ? !isDeepStrictEqual(incoming,{...manifest,channel:this.policy}) : manifest.channel!==this.policy)return null
+      // A cancelled pending download can also leave a receipt. A legacy
+      // recovery must never advance the other component from such a receipt.
+      if(deferred===undefined && manifest.components[other]!==await this.cachedRevision(active[other],other))return null
+      const revision=manifest.components[name]
+      if(revision<=(this.source.bundled[name]??0))return null
+      if(active[name]&&revision<=await this.cachedRevision(active[name],name))return null
+      const defaults=this.configurationFile.state.defaults
+      if(name==='configuration'&&defaults?.scope===this.scope&&revision<defaults.revision)return null
+      return key
+    } catch(error) {
+      if(isContentFileError(error))throw contentFileError(error)
+      return null
+    }
+  }
   async prepare() {
     if(!this.source||!this.view.enabled)return {}
     const selected={...this.state.active}
@@ -184,6 +218,7 @@ export class ContentUpdates {
         this.view.message='缓存内容不可用，已恢复软件内置内容'
       }
     }
+    if(!this.state.pending)this.state.pending=await this.deferredTrial()
     if(this.state.pending) {
       try {
         const pending=await this.cached(this.state.pending)
@@ -191,12 +226,18 @@ export class ContentUpdates {
           // Keep the cached bytes and revision floor; this is a channel change,
           // not a failed health check and not permission to roll content back.
           this.state.pending=null;this.state.trial=null;this.state.trialPhase=null
+          // Keep a previous trial's floor but never infer a cancelled legacy offer.
+          this.state.deferred??=null
           await this.save()
           return this.prepare()
         }
         if(Object.entries(pending.manifest.components).some(([name,revision])=>revision<(this.source.bundled[name]??0)))throw Error('软件内置内容已更新，已取消旧的待生效内容')
+        this.deferred=null
         for(const name of Object.keys(pending.manifest.components)) {
-          if(!this.source[name])continue
+          if(!this.source[name]) {
+            this.deferred={name,key:this.state.pending}
+            continue
+          }
           const activeRevision=selected[name]?await this.cachedRevision(selected[name],name):this.source.bundled[name]??0
           if(pending.manifest.components[name]>activeRevision)selected[name]=this.state.pending
         }
@@ -235,7 +276,11 @@ export class ContentUpdates {
   }
   async ready() {
     if(this.state.trial) {
-      const committed={...this.state,active:this.selected,trial:null,trialPhase:null,pending:null,retryable:null}
+      const active={...this.selected}
+      const disabled=['configuration','skills'].find(name=>!this.source[name])
+      // Retain the last active revision floor, without loading a disabled component.
+      if(disabled&&this.state.active[disabled])active[disabled]=this.state.active[disabled]
+      const committed={...this.state,active,deferred:this.deferred,trial:null,trialPhase:null,pending:null,retryable:null}
       await atomic(this.statePath,committed)
       this.state=committed;this.view.state='current'
     }
@@ -271,12 +316,15 @@ export class ContentUpdates {
     if(isContentFileError(error)) {await this.postponePending();return false}
     await this.rejectTrial('新版内容未通过启动检查，已回退',error?.message);return true
   }
-  canRepair(key, retryFailed=false) {
-    // The caller also enforces the highest revision. Explicit user recovery may
+  async canRepair(key,manifest,{repair=false,retryFailed=false}={}) {
+    // Enforce the highest accepted revision. Explicit user recovery may
     // retry its exact rejected identity (including legacy journals), never a
     // different bundle at the same revision or an older revision.
-    return this.state.retryable===key || retryFailed&&this.state.rejected.includes(key) ||
-      this.state.active.configuration===key && !this.selected?.configuration
+    if(manifest.revision!==this.state.highest)return false
+    if(this.state.rejected.includes(key))return retryFailed
+    if(this.state.retryable===key)return true
+    if((repair||retryFailed)&&this.source.configuration&&this.state.active.configuration===key&&!this.selected?.configuration)return true
+    return this.state.calendarReceipt?.key===key && await this.deferredTrial(manifest)===key
   }
   async check({repair=false,retryFailed=false}={}) {
     if(!this.view.enabled||this.busy||this.state.pending)return this.snapshot()
@@ -285,9 +333,9 @@ export class ContentUpdates {
       const bytes=await fetchContent(`${this.source.baseURL}/${this.policy}/latest.json`,100000,{fetchImpl:this.fetchImpl,signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(20000)])})
       const envelope=JSON.parse(bytes.toString('utf8')),manifest=verifiedManifest(envelope,this.source,this.policy)
       const key=`${manifest.revision}-${manifest.bundle.sha256}`
-      const restore=(repair||retryFailed||this.state.retryable===key)&&manifest.revision===this.state.highest&&this.canRepair(key,retryFailed)
+      const restore=await this.canRepair(key,manifest,{repair,retryFailed})
       if(this.state.rejected.includes(key)&&!restore)throw this.rejectedError(key)
-      const current=!restore&&(manifest.revision<=this.state.highest||Object.entries(manifest.components).every(([name,revision])=>revision<=this.view[name+'Revision']))
+      const current=!restore&&(manifest.revision<=this.state.highest||Object.entries(manifest.components).every(([name,revision])=>!this.source[name]||revision<=this.view[name+'Revision']))
       const reason=incompatible(manifest.requires,this.environment)
       this.offer=current?null:{key,envelope,manifest,retryFailed}
       const conflicts=this.view.configurationConflicts??[]
@@ -320,7 +368,7 @@ export class ContentUpdates {
   }
   async installContent(envelope,bytes,{retryFailed=false}={}) {
     const manifest=verifiedManifest(envelope,this.source,this.policy),key=`${manifest.revision}-${manifest.bundle.sha256}`
-    const repair=manifest.revision===this.state.highest&&this.canRepair(key,retryFailed)
+    const repair=await this.canRepair(key,manifest,{repair:true,retryFailed})
     const calendarDigest = manifest.academicCalendars ? digest(Buffer.from(JSON.stringify(manifest.academicCalendars))) : null
     if (repair && this.state.calendarReceipt?.key === key && this.state.calendarReceipt.digest !== calendarDigest) throw Error('已接收修订的校历内容不能替换')
     if(this.state.rejected.includes(key)&&!repair)throw this.rejectedError(key)
@@ -332,9 +380,13 @@ export class ContentUpdates {
       if(bundle.skills && this.source.skills)await this.unchangedBundledSkills()
       for(const [name,revision] of Object.entries(manifest.components)) {
         if(revision<this.view[name+'Revision'])throw Error('内容组件修订号不能倒退')
-        const active=this.state.active[name]
-        if (active && !(repair && active === key)) {
-          const previous = await this.cachedManifest(active)
+        // A disabled component can have a newer signed revision waiting
+        // than its last active revision. Neither floor may be lowered.
+        const floors=new Set([this.state.active[name]])
+        if(this.state.deferred?.name===name)floors.add(this.state.deferred.key)
+        for(const prior of floors) {
+          if(!reference(prior)||(repair&&prior===key))continue
+          const previous = await this.cachedManifest(prior)
           if (name === 'configuration') checkCalendarRevisions(previous, manifest)
           if (previous.components[name] > revision) throw Error('内容组件修订号不能倒退')
         }
@@ -345,7 +397,13 @@ export class ContentUpdates {
       if(bundle.configuration)loadUserConfig(this.configPath,{overlay:bundle.configuration})
       const target=join(this.store,key)
       if(await lstat(target).catch(()=>null)) {
-        if(repair) {
+        if(repair&&Object.values(this.selected??{}).includes(key)) {
+          // Retrying one component must not remove the running Host's
+          // materialized Skills or calendars from the shared directory.
+          const current=await this.cached(key)
+          if(!isDeepStrictEqual(manifest,{...current.manifest,channel:this.policy}))throw Error('已接收修订的清单不能替换')
+          if(current.manifest.channel!==manifest.channel)await atomic(join(target,'manifest.json'),envelope)
+        } else if(repair) {
           if((await lstat(target)).isSymbolicLink())throw Error('内容缓存不能是符号链接')
           const damaged=join(this.store,'.damaged-'+randomUUID())
           await rename(target,damaged)
