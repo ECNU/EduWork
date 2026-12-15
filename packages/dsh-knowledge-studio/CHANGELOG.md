@@ -1,5 +1,10 @@
 # Changelog
 
+## Studio 0.6.8 — 2026-12-15
+
+- 思维导图对相同的候选片段使用一致的取材规则。建立索引后，重复出现的关键词不再挤掉介绍其他知识点的段落。
+- Mind maps now rank the same candidate passages consistently before and after indexing. Repeated keywords no longer outweigh broader concept coverage.
+
 ## Studio 0.6.7 — 2026-12-15
 
 - 思维导图按资料范围分段取材，文字大纲可查看知识点简述和来源。PDF 引用显示文件中的实际页序，旧导图仍可打开。

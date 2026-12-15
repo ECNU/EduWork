@@ -3,7 +3,7 @@ import { scanWorkspace } from './indexer.js'
 import { parseDocument, isSupportedPdfPath } from './parser.js'
 import { parsePdfBytes } from './pdf.js'
 import { selectMindmapEvidence } from './mindmap-evidence.js'
-import { tokenize } from './tokenizer.js'
+import { countMatchingTerms, tokenize } from './tokenizer.js'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 
@@ -19,10 +19,9 @@ export async function basicEvidence(fs, workspace, query, { signal, limit = 32, 
     for (const section of parsed.sections) for (const chunk of section.chunks) {
       const excerptHash = hash(chunk.content)
       const id = hash(`${workspace.id}\0${document.path}\0${revisionHash}\0${chunk.lineStart}\0${chunk.pageStart}\0${excerptHash}`)
-      const tokens = new Set(tokenize(`${document.path} ${section.title} ${chunk.content}`))
       candidates.push({ ...chunk, path: document.path, heading: section.title,
         id: `file_${id}`, chunkId: `file_${id}`, evidenceId: `file_${id}`,
-        revisionHash, excerptHash, score: [...terms].filter(term => tokens.has(term)).length })
+        revisionHash, excerptHash, score: countMatchingTerms(terms, document.path, section.title, chunk.content) })
     }
   }
   if (mindmap) return selectMindmapEvidence(candidates, limit)
