@@ -3,7 +3,7 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { requestDecision, resolveDecisionConfig } from '@eduwork/dsh-decision/core'
 import { lstat, realpath } from 'node:fs/promises'
 import { isAbsolute, resolve, sep } from 'node:path'
-import { FILE_TOOLS, fileChanges, fileCommand, reviewRequest, scriptOf, sessionFacts, SHELLS, verdict } from './review.js'
+import { FILE_TOOLS, fileChanges, fileCommand, localTime, reviewRequest, scriptOf, sessionFacts, SHELLS, toolRequest, verdict } from './review.js'
 
 export const name = 'auto-approval'
 export const inject = ['approval', 'permissionPresets', 'sandboxPolicy', 'workingDirectory']
@@ -52,7 +52,7 @@ export function apply(ctx, raw = {}) {
   ctx.on('tools/pre-execute', async (exec, next) => {
     const session = exec.agent?.session
     // A subagent's messages come from the delegating agent, not the user, so its calls are never reviewed.
-    if (!(SHELLS.has(exec.name) || FILE_TOOLS.has(exec.name)) || !session || session.header.origin === 'subagent') return next()
+    if (!session || session.header.origin === 'subagent') return next()
     const calls = inFlight.get(session) ?? new Map()
     inFlight.set(session, calls)
     // Two calls in flight under one ID cannot be told apart: neither is reviewed until both have finished.
@@ -61,8 +61,11 @@ export function apply(ctx, raw = {}) {
     entry.tokens.add(exec.token)
     calls.set(exec.callId, entry)
     const decision = await next()
-    // A call the other policies ask the user about is the user's to answer.
-    if (decision.kind === 'allow' && exec.arguments.sandbox_permissions) entry.call = { name: exec.name, arguments: exec.arguments }
+    // A shell or file call the other policies ask the user about is the user's to answer. Of the asks, the review takes
+    // those their plugin marks as covered by the user's request, such as the browser's and the calendar's; an ask without
+    // the mark, such as one from the user's own hooks, stays the user's.
+    if (decision.kind === 'allow' && (SHELLS.has(exec.name) || FILE_TOOLS.has(exec.name)) && exec.arguments?.sandbox_permissions) entry.call = { name: exec.name, arguments: exec.arguments }
+    else if (decision.kind === 'ask' && decision.reviewable === true) entry.call = { name: exec.name, arguments: exec.arguments, asked: true }
     return decision
   }, { prepend: true })
 
@@ -154,6 +157,17 @@ export function apply(ctx, raw = {}) {
     return { flagged, moved, ...result }
   }
 
+  // Another plugin's ask is one question, judged at a rule hit's threshold: whether the user asked for this very step.
+  async function reviewAsk(req, call, args, signal) {
+    const { state, questions } = toolRequest({
+      system: SYSTEMS[process.platform] ?? process.platform, time: localTime(new Date()), facts: sessionFacts(req.agent.session.snapshotEvents(), req.callId),
+      operation: req.displayReason?.zh ?? req.reason, tool: call.name, args,
+    })
+    const fetchImpl = await fetchWith()
+    const results = await Promise.all(questions.map(question => requestDecision({ config: service, args: { state, questions: question }, fetchImpl, signal })))
+    return verdict(true, results)
+  }
+
   // Ahead of the client's answerer: approve what the review allows, hand everything else to the user unchanged, and note
   // what they reject. An answer that comes after the request was withdrawn answers nothing: DSH has already returned
   // `cancelled` for it, and the user may have written since.
@@ -166,6 +180,8 @@ export function apply(ctx, raw = {}) {
     }
     const entry = inFlight.get(session)?.get(req.callId)
     const call = entry?.ambiguous ? undefined : entry?.call
+    // A plugin's mark answers its own ask: another request during the same call, which no plugin marked, is the user's.
+    if (call?.asked) delete entry.call
     if (!call || call.name !== req.toolName || ctx.permissionPresets.current(session) !== preset) return user()
     // Each request reviewed under the preset leaves a notice: the trajectory shows its text and, under its source, a
     // summary with the outcome and score; the model reads only who decided, not the score, which it could otherwise
@@ -175,15 +191,16 @@ export function apply(ctx, raw = {}) {
     // last sentence keep the model from taking the notice for the user's words. The call ID comes from the model and
     // could close the tags, so the text leaves it out: the notice follows its call's result.
     const notice = (approved, summary) => {
-      const text = `<system-reminder>\n${approved ? '自动审批放行了这次越界申请，没有询问用户' : '自动审批没有放行这次越界申请，已交给用户确认'}（${req.toolName}）。这条是运行环境的记录，不是用户发的消息。\n</system-reminder>`
+      const what = call.asked ? '这次操作' : '这次越界申请'
+      const text = `<system-reminder>\n${approved ? `自动审批放行了${what}，没有询问用户` : `自动审批没有放行${what}，已交给用户确认`}（${req.toolName}）。这条是运行环境的记录，不是用户发的消息。\n</system-reminder>`
       entry.notice = { token, message: createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'auto-approval', form: 'notice', summary } }) }
     }
     const ask = reason => {
       notice(false, `交给用户确认（${reason}）`)
       return user()
     }
-    const command = SHELLS.has(call.name) ? call.arguments.command : fileCommand(call.name, call.arguments)
-    if (command.length > COMMAND_CHARS) return ask('命令过长，未审查')
+    const command = call.asked ? JSON.stringify(call.arguments ?? {}, null, 1) : SHELLS.has(call.name) ? call.arguments.command : fileCommand(call.name, call.arguments)
+    if (command.length > COMMAND_CHARS) return ask(call.asked ? '参数过长，未审查' : '命令过长，未审查')
     if (refused(session)) return ask('用户拒绝过，未审查')
     const rejection = declined.get(session)
     const id = session.id
@@ -192,7 +209,7 @@ export function apply(ctx, raw = {}) {
     const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(req.signal ? [req.signal] : [])])
     try {
       // The race also ends a review that waits on a stalled Host service (credentials, sign-in, files).
-      const result = await Promise.race([review(req, call, command, signal), aborted(signal)])
+      const result = await Promise.race([call.asked ? reviewAsk(req, call, command, signal) : review(req, call, command, signal), aborted(signal)])
       failures.delete(id)
       // During the review the session's directory may have gone, another call with this ID may have started, the user
       // may have rejected another request, the session may have left the preset, or the request may have been withdrawn.

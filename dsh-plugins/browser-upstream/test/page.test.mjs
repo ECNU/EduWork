@@ -29,6 +29,20 @@ test('render lists the lines with the words asked for, marks new elements, and n
   assert.match(shown, /\n\nIn closed menus \(a click opens the address\): \[#7 link "学校概况"\]$/u)
 })
 
+test('render follows each link that opens a page with its address when asked, and counts it toward the budget', () => {
+  const page = seen({ lines: lines('第一行', '第二行 [#1 link "通知"] [#2 link "say \\"hi\\" [1]"] [#3 button "提交"]', '第三行', '- [#4 link: 工作坊 [#5 link "报名"] 2026-11-02]'), closed: [{ ref: 7, name: '学校概况' }],
+    refs: { 1: { kind: 'link', name: '通知', href: 'https://campus.example/n/1' }, 2: { kind: 'link', name: 'say "hi" [1]', href: 'https://campus.example/hi' }, 3: { kind: 'button', name: '提交' },
+      4: { kind: 'link', name: '', href: 'https://campus.example/n/2' }, 5: { kind: 'link', name: '报名', href: 'https://campus.example/n/2#signup' }, 7: { kind: 'link', name: '学校概况', href: 'https://campus.example/about' } } })
+  assert.doesNotMatch(render(page), /campus\.example\/(n|hi|about)/u)
+  const shown = render(page, { addresses: true, fresh: new Set([1]) })
+  assert.match(shown, /\n第二行 \[#1\* link "通知"\]\(https:\/\/campus\.example\/n\/1\) \[#2 link "say \\"hi\\" \[1\]"\]\(https:\/\/campus\.example\/hi\) \[#3 button "提交"\]\n/u)
+  assert.match(shown, /\n- \[#4 link \(https:\/\/campus\.example\/n\/2\): 工作坊 \[#5 link "报名"\]\(https:\/\/campus\.example\/n\/2#signup\) 2026-11-02\]\n/u)
+  assert.match(shown, /\[#7 link "学校概况"\]\(https:\/\/campus\.example\/about\)$/u)
+  assert.match(render(page, { addresses: true, find: 'campus.example/hi' }), /\n\n第二行 .*\n第三行\n/u)
+  const below = addresses => Number(/\((\d+) characters below/u.exec(render(page, { addresses, budget: 12 }))[1])
+  assert.equal(below(true) - below(false), '(https://campus.example/n/1)(https://campus.example/hi) (https://campus.example/n/2)(https://campus.example/n/2#signup)'.length)
+})
+
 const runtime = process.env.EDUWORK_TEST_RUNTIME, chromium = process.env.DSH_MEDIA_BROWSER
 const PAGE = `<!doctype html><meta charset="utf-8"><title>报名</title>
 <style>.menu { height: 0; overflow: hidden } .slid { position: fixed; left: -500px; width: 300px } .box { display: block } .float { float: left }
@@ -93,6 +107,7 @@ test('the page script reads what the user sees, numbers what can be used, points
     // A link that loads another page carries the address that opens it; one within the page is clicked.
     assert.equal(first.refs[3].href, 'https://campus.example/n/1')
     assert.equal(first.refs[11].href, undefined)
+    assert.match(render(first, { addresses: true }), /\n- \[#4 link \(https:\/\/campus\.example\/n\/2\): 工作坊报名开始 /u)
     assert.match(text, /In closed menus \(a click opens the address\): \[#1 link "学校概况"\] \[#2 link "新闻"\]$/u)
     // The number marks what takes the click: the label in front of a hidden box, and in a link with no box of its own, as one around a float, what is in it.
     assert.equal(await page.locator(`[${REF}="9"]`).evaluate(el => el.tagName), 'LABEL')

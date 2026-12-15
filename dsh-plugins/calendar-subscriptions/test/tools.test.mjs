@@ -70,7 +70,7 @@ async function harness(serviceInstance, preset = 'standard') {
 }
 
 const agent = { session: 'session-1' }
-const passThrough = () => 'passed'
+const passThrough = () => ({ kind: 'allow' })
 
 test('registers five tools and gates writes the way the calendar tools do', { skip: !runtime }, async () => {
   const { registered, gate } = await harness(service())
@@ -82,15 +82,20 @@ test('registers five tools and gates writes the way the calendar tools do', { sk
     'calendar_refresh_subscriptions',
   ])
   // Reads pass through untouched.
-  assert.equal(await gate({ name: 'calendar_subscriptions', agent }, passThrough), 'passed')
-  // Writes ask first on a standard session, with a bilingual reason.
-  const decision = await gate({ name: 'calendar_subscribe', agent }, passThrough)
-  assert.equal(decision.kind, 'ask')
-  assert.equal(decision.reason, decision.displayReason.zh)
-  assert.ok(decision.displayReason.en.length > 0)
+  assert.deepEqual(await gate({ name: 'calendar_subscriptions', agent }, passThrough), { kind: 'allow' })
+  // Writes ask first on a standard session, naming the feed and what changes.
+  const decision = await gate({ name: 'calendar_subscribe', agent, arguments: { url: 'https://example.test/term.ics', label: '秋季校历' } }, passThrough)
+  assert.deepEqual(decision, { kind: 'ask', reason: '允许智能体订阅日历“秋季校历”：https://example.test/term.ics', displayReason: {
+    zh: '允许智能体订阅日历“秋季校历”：https://example.test/term.ics',
+    en: 'Allow the Agent to subscribe to the calendar “秋季校历” at https://example.test/term.ics',
+  }, reviewable: true })
+  const card = async (name, args) => (await gate({ name, agent, arguments: args }, passThrough)).displayReason.zh
+  assert.equal(await card('calendar_update_subscription', { id: 'abc123', intervalHours: 6, enabled: false }), '允许智能体调整日历订阅“中国节假日”（https://example.test/holidays.ics）：每 6 小时刷新，暂停')
+  assert.equal(await card('calendar_unsubscribe', { id: 'gone' }), '允许智能体退订日历 gone（没有这个订阅），它的日程会从日历中移除')
+  assert.equal(await card('calendar_refresh_subscriptions', {}), '允许智能体刷新所有启用的日历订阅')
   // Approvals disabled: the write proceeds.
   const full = await harness(service(), 'danger-full-access')
-  assert.equal(await full.gate({ name: 'calendar_unsubscribe', agent }, passThrough), 'passed')
+  assert.deepEqual(await full.gate({ name: 'calendar_unsubscribe', agent }, passThrough), { kind: 'allow' })
   // No session behind the call: the write is denied, not asked.
   assert.deepEqual(await gate({ name: 'calendar_refresh_subscriptions' }, passThrough), { kind: 'deny', reason: '日历订阅变更需要关联智能体会话' })
 })

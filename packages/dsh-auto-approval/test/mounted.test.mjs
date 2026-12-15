@@ -162,6 +162,44 @@ test('a call the other policies ask about, a subagent call and calls in flight u
   assert.match(other.logs.at(-1)[1], /asked the user/)
 })
 
+test("another plugin's ask marked reviewable is one question on the step it names, at the stricter threshold", async t => {
+  const { baseURL, bodies } = await service(t, body => answer(body, body.state.参数.includes('u2') ? 0.65 : 0.8, 0))
+  const events = [{ type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '把日历里明天的组会删掉。' }] } }]
+  const { listeners, agent, post } = mount({ ...base, baseURL }, { events })
+  const zh = '允许智能体删除日程“组会”（2026-12-12 15:00–16:00）'
+  const call = async (name, args, { fallback = 'unavailable', reviewable = true } = {}) => {
+    const callId = `ask-${name}-${bodies.length}`
+    const exec = { name, callId, token: Symbol(callId), agent, arguments: args }
+    await listeners['tools/pre-execute'][0](exec, async () => ({ kind: 'ask', ...reviewable && { reviewable } }))
+    const outcome = await listeners['approval/request'][0]({ agent, toolName: name, callId, reason: zh, displayReason: { zh, en: 'Allow …' } }, async () => fallback)
+    return { exec, outcome, notice: (await post(exec)).additionalContexts?.[0] }
+  }
+  const deleted = await call('calendar_delete_event', { uid: 'u1' })
+  assert.equal(deleted.outcome, 'allowed-once')
+  assert.deepEqual(Object.keys(bodies[0].body.questions), ['decision'])
+  const { 系统, 当前时间 } = bodies[0].body.state
+  assert.deepEqual(bodies[0].body.state, { 系统, 当前时间, 用户回复的助手消息: '（无）', 用户最近的消息: ['把日历里明天的组会删掉。'], 待确认的操作: zh, 工具: 'calendar_delete_event', 参数: '{\n "uid": "u1"\n}' })
+  assert.match(当前时间, /^\d{4}-\d\d-\d\d 星期. \d\d:\d\d（.+）$/)
+  assert.match(deleted.notice.content[0].text, /^<system-reminder>\n自动审批放行了这次操作，没有询问用户（calendar_delete_event）。/)
+  // The mark answers its own ask only: another request during the same call goes to the user.
+  assert.equal(await listeners['approval/request'][0]({ agent, toolName: 'calendar_delete_event', callId: deleted.exec.callId, reason: zh }, async () => 'unavailable'), 'unavailable')
+  assert.equal(bodies.length, 1)
+  // An ask without the mark, as a user's hook or the mail plugin asks, and arguments too long to review go to the user.
+  assert.equal((await call('calendar_delete_event', { uid: 'u1' }, { reviewable: false })).outcome, 'unavailable')
+  assert.equal((await call('mail_send', { to: 'a@example.test' }, { reviewable: false })).outcome, 'unavailable')
+  const long = await call('mcp__playwright-mcp__browser_evaluate', { function: 'x'.repeat(16001) })
+  assert.equal(long.notice.source.summary, '交给用户确认（参数过长，未审查）')
+  assert.equal(bodies.length, 1)
+  // The Agent's own confirmation is reviewed like any marked ask.
+  assert.equal((await call('browser_act', { confirm: '提交报名表', actions: [] })).outcome, 'allowed-once')
+  assert.equal(bodies.length, 2)
+  // Below 0.7 the user decides, as for a rule hit.
+  const scored = await call('calendar_delete_event', { uid: 'u2' })
+  assert.equal(scored.outcome, 'unavailable')
+  assert.equal(scored.notice.source.summary, '交给用户确认（分数 0.650）')
+  assert.match(scored.notice.content[0].text, /自动审批没有放行这次操作，已交给用户确认/)
+})
+
 test('a request withdrawn as the review returns is not approved', async t => {
   const { baseURL } = await service(t, body => answer(body, 0.9, 0.1))
   const mounted = mount({ ...base, baseURL })

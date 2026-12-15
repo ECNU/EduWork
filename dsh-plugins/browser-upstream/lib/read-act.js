@@ -53,6 +53,13 @@ export function callFor(action, element = {}) {
 export const elementOf = (agent, ref) => seenBy.get(agent)?.refs[ref]
 /** The address of the page an Agent last read. */
 export const pageOf = agent => seenBy.get(agent)?.url
+// The page on which each session's browser_act opened a file chooser in this turn. Between turns the user may close it or open another.
+const choosers = new Map()
+/** The website whose file chooser the Agent's last browser_act opened, while that is still the page it last read. */
+export const chooserSiteOf = agent => {
+  const seen = choosers.get(agent.session.id)
+  return seen && seen === seenBy.get(agent) && /^https?:/u.test(seen.url) ? new URL(seen.url).host : undefined
+}
 /** The page an Agent last read, when it is a website's. */
 export const websitePageOf = agent => /^https?:/u.test(pageOf(agent) ?? '') ? new URL(pageOf(agent)) : undefined
 
@@ -110,13 +117,13 @@ async function look(run) {
 }
 
 // The page as the Agent reads it, with what appeared since it last read this one marked.
-function view(agent, seen, find) {
+function view(agent, seen, { find, addresses } = {}) {
   const before = seenBy.get(agent)
   const key = element => `${element.kind} ${element.name}`
   const known = new Set(before?.url === seen.url ? Object.values(before.refs).map(key) : [])
   const fresh = new Set(known.size ? Object.entries(seen.refs).filter(([, element]) => !known.has(key(element))).map(([ref]) => Number(ref)) : [])
   seenBy.set(agent, seen)
-  return untrusted(render(seen, { find, fresh }))
+  return untrusted(render(seen, { find, fresh, addresses }))
 }
 
 const answer = text => JSON.parse(/### Result\n(.*)/u.exec(text)[1])
@@ -131,6 +138,7 @@ async function act(run, agent, actions) {
   const gone = await run('browser_evaluate', { function: STILL(seen, { next: needs[first.do]?.includes('ref') ? first.ref : undefined, settle: false, first: true }) }).then(answer, () => 'went to another page')
   if (gone) return finish(run, agent, [`Nothing was done: since you read it, ${gone === 'went to another page' ? 'the page was left for another one' : gone}. Decide again from the page below.`])
   const report = []
+  let modal
   for (const [i, action] of actions.entries()) {
     const element = seen.refs[action.ref]
     const call = callFor(action, element)
@@ -149,7 +157,13 @@ async function act(run, agent, actions) {
       tabs = count
       moved = 'opened a new tab, now the current one'
     }
-    if (!moved && text.includes('### Modal state')) moved = 'a dialog or file chooser opened'
+    // The section Playwright adds starts a line; text the Agent typed, echoed in the code that ran, does not.
+    const waiting = /^### Modal state\n[\s\S]*?(?=\n### |(?![\s\S]))/mu.exec(text)?.[0].trim()
+    if (!moved && waiting) {
+      moved = 'a dialog or file chooser opened'
+      modal = waiting
+      if (waiting.includes('[File chooser]')) choosers.set(agent.session.id, seen)
+    }
     if (!moved && i < actions.length - 1) {
       const next = actions[i + 1]
       const still = STILL(seen, { next: needs[next.do]?.includes('ref') ? next.ref : undefined, typed: action.do === 'type' ? action.ref : undefined })
@@ -161,13 +175,16 @@ async function act(run, agent, actions) {
   }
   const left = actions.length - report.length
   if (left) report.push(`(${left} more not run. Decide again from the page below.)`)
-  return finish(run, agent, report, seen)
+  return finish(run, agent, report, seen, modal)
 }
 
 // The report and the page as it is now, and whether it changed from the page
 // the actions were decided on. What ran is reported even when the page cannot
-// be read afterwards; its numbers then stand for nothing.
-export async function finish(run, agent, report, seen) {
+// be read afterwards; its numbers then stand for nothing. While a file chooser
+// or a dialog the actions opened waits, the page cannot be read: the report
+// says what waits, and the page last read stays where the Agent is.
+export async function finish(run, agent, report, seen, modal) {
+  if (modal) return `${report.join('\n')}\n\n${modal}\nAnswer it with that tool first, then read the page again with browser_read.`
   const after = await look(run).catch(error => error)
   if (after instanceof Error) {
     seenBy.delete(agent)
@@ -186,6 +203,7 @@ export async function within(ctx, exec, work) {
 export const page = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }
 
 export function registerPageTools(ctx) {
+  ctx.on('session/event', (session, event) => { if (event.type === 'turn/end') choosers.delete(session.id) })
   // A browser tool the Agent calls itself, other than one that only looks, may
   // take it to another page or tab. Until it reads again, it has no page whose
   // numbers it can act on, nor one whose address counts as where it is.
@@ -201,6 +219,7 @@ export function registerPageTools(ctx) {
       url: { type: 'string', description: 'Address to open before reading: one the user gave or one you are sure of. To open a link on the page you read, click it with browser_act, which opens its exact address. Omit to read the current page.' },
       newTab: { type: 'boolean', description: 'Open url in a new tab instead of the current one.' },
       find: { type: 'string', description: 'Words to look for; only the lines containing one of them are listed.' },
+      addresses: { type: 'boolean', description: 'Show the address of each link after it, for when you need the links themselves, as when listing or saving them. The read then shows three times as much of the page, so a list usually fits in one read.' },
     },
     output: page,
     timeoutMs: 60_000,
@@ -208,7 +227,7 @@ export function registerPageTools(ctx) {
     execute: (args, exec) => within(ctx, exec, async run => {
       try {
         if (args.url !== undefined) await (args.newTab ? run('browser_tabs', { action: 'new', url: args.url }) : run('browser_navigate', { url: args.url }))
-        return view(exec.agent, await look(run), args.find)
+        return view(exec.agent, await look(run), args)
       } catch (error) {
         // Wherever the browser is now, it is not known to be the page last read.
         seenBy.delete(exec.agent)

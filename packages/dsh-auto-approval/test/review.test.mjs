@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { reviewRequest, scriptOf, sessionFacts, THRESHOLDS, verdict } from '../lib/review.js'
+import { localTime, reviewRequest, scriptOf, sessionFacts, THRESHOLDS, verdict } from '../lib/review.js'
 
 const user = text => ({ type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text }] } })
 const assistant = text => ({ type: 'assistant/message', data: { message: { content: text ? [{ type: 'text', text }] : [] } } })
@@ -209,4 +209,9 @@ test('verdict: thresholds per kind, malformed answers are failures', () => {
   assert.throws(() => verdict(true, [{ answers: { decision: { type: 'choice', choice: null, probabilities: { auto: 1, ask: 0 } } } }]), /abstained/)
   assert.throws(() => verdict(true, [{ answers: { decision: { type: 'choice', choice: 'auto' } } }]), /auto/)
   assert.throws(() => verdict(false, [choice(0.9), { answers: { harm: { type: 'noul' } } }]), /harm/)
+})
+
+test('the review time is the local date, weekday and time with the time zone, which can be another day than UTC', () => {
+  assert.equal(localTime(new Date('2026-12-14T04:05:00Z'), 'America/New_York'), '2026-12-13 星期日 23:05（America/New_York）')
+  assert.equal(localTime(new Date('2026-12-14T16:30:00Z'), 'Asia/Shanghai'), '2026-12-15 星期二 00:30（Asia/Shanghai）')
 })

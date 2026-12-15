@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T16:02:06.610Z",
-  "fileSetSHA256": "55d3540dfd32085fb95ddcb4dba29be3d5c293534f47fad6e6dfb41da5ceb743",
+  "createdAt": "2026-12-14T17:50:48.139Z",
+  "fileSetSHA256": "741eb01ede5bfca94b7a467c01247b28df72dce6d4b9eec06df3531ec14f41c3",
   "files": [
     {
       "path": ".gitattributes",
@@ -453,7 +453,7 @@
     },
     {
       "path": "docs/plugin-catalog.json",
-      "sha256": "9c2aaa6794ae20fc0fa2adb8576dcc06e22d2e5842e544162ce4aef22f8087ee"
+      "sha256": "4ca0475c0dffb1d33c49aa1d80a514c77a45571179604f9dd1812acb6407ea69"
     },
     {
       "path": "docs/PORTABLE-EXTRACTOR.en.md",
@@ -2325,15 +2325,15 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/page.js",
-      "sha256": "ef312e5fafbc3d6d15d6f9b08bed4054dd72772c122c466d950cab88f771a498"
+      "sha256": "7a257cf7b646b7e85aaeb6bb5c0dd4b64c837251cd710fd04cdb6163043c9d66"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/permission.js",
-      "sha256": "3e8aaf52c05d6227834fc9b1ac36fa76e8a3ab510589a50880b136ea0d47d480"
+      "sha256": "7b30e9f86f12794af209755f58d1e150ba44da60435b735ae88cb55e7c0e83b1"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/read-act.js",
-      "sha256": "3cd23aae6a5014eb239ffd52dce8b2fc914655e7d5715ada9b77fe73d31e32db"
+      "sha256": "3c19935ca6ab9d7cdd1d54ab377964f28911b7636ff1aa4a73aad1ae6d381e08"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar-client.js",
@@ -2349,11 +2349,11 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/README_EN.md",
-      "sha256": "f7f6c4c30c0d9aef2bfc3e1c2bb1f3c738b8cecc6055e1158eeedb46b0dfdb61"
+      "sha256": "96beace53adf7e2de6296e0a024c004cc7930a5c4e7a5ee57054c55b58f35dd3"
     },
     {
       "path": "dsh-plugins/browser-upstream/README.md",
-      "sha256": "7d0d18f732589919dba7d7c850f2ae506ffd2d007ee1b7d95782e69790315ce3"
+      "sha256": "189a8e780e742b68111e46428de014d8e59bd01331175abd97d299a33170b1e3"
     },
     {
       "path": "dsh-plugins/browser-upstream/src/client.ts",
@@ -2361,15 +2361,15 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/test/page.test.mjs",
-      "sha256": "ce4900994f12b4e1e7179e48b858d43d65eff3bbc1a89e0f4b74db56cbbed3d4"
+      "sha256": "53f80b260ae6e3fb0044e88ed9643a79cc9b07d9b5782870a13420565d449205"
     },
     {
       "path": "dsh-plugins/browser-upstream/test/permission.test.mjs",
-      "sha256": "7f072585b3f23fcacfbdba7fab37839b41927495302c5d970a0ba50b3ae0c6bf"
+      "sha256": "1d8af192322eb1a63b4caf9dd2917bd924e26139535b95568d8f7251ddd9b8c3"
     },
     {
       "path": "dsh-plugins/browser-upstream/test/read-act.test.mjs",
-      "sha256": "36aedd5bab7d51151bd7eeee0179f9f708e37053cc633aabe017260842444340"
+      "sha256": "578b279ddbee84aa2823a9130085c203466ba8231c751bc2a9492365765bc821"
     },
     {
       "path": "dsh-plugins/browser-upstream/test/sidebar.test.mjs",
@@ -2397,7 +2397,7 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/lib/tools.js",
-      "sha256": "3de64c19f1cdc97cadc23f2977825e9b0c32268371190d943a6df9c354478d57"
+      "sha256": "7205823bcee12d604c4d00fa69722126b3039e7eb9ac27c279cd0a7084ddea5d"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/LICENSE",
@@ -2433,7 +2433,7 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/test/tools.test.mjs",
-      "sha256": "fd1fc127d76fb9efb0e48f8d755eb0ad64931d54cbf77ec3d192f19c6fb79949"
+      "sha256": "361cdbfa1e19fa417d356d2527397d7790565a980e16704a01d0999b359a4923"
     },
     {
       "path": "dsh-plugins/calendar/.npmrc",
@@ -2509,7 +2509,7 @@
     },
     {
       "path": "dsh-plugins/calendar/lib/tool-permission.js",
-      "sha256": "dadd54e84db4e74b8cee71588cd3e7a5d0f4760febf149fe3b20efbaf21fc34f"
+      "sha256": "007c4d95901ae674f3ac895727dbd0dc905c19e2bea2948e5ff9360ecae6f1a5"
     },
     {
       "path": "dsh-plugins/calendar/lib/tools.js",
@@ -2597,7 +2597,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/academic.test.mjs",
-      "sha256": "bb72ecf5374b249eda3649643ec69d3271b7e674c097b205f6969b489bebb960"
+      "sha256": "e68b27778576d083c027898070b6b2c2a26e367231eb89522cd5a0ed382ecbd4"
     },
     {
       "path": "dsh-plugins/calendar/test/annotations.test.mjs",
@@ -2681,7 +2681,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/tools.test.mjs",
-      "sha256": "f49f7aba593526575c38cce06079cfe973b65a9abc3fe06fda409e3d2c878309"
+      "sha256": "d2a560e194c42ba3da443364dc795e0868e2e4ea7201ec3061d092175eacf9ac"
     },
     {
       "path": "dsh-plugins/calendar/tsconfig.json",
@@ -3817,7 +3817,7 @@
     },
     {
       "path": "dsh-skills/browser-upstream/SKILL.md",
-      "sha256": "7c8aa91ace48e745a79192fcf0e223da0bd2758128495c7e3363e0ba2fa80897"
+      "sha256": "537a395f60f4c927adb099627ddb7cf2fa0649b4255d9be599a3bcee5d49f9c4"
     },
     {
       "path": "dsh-skills/browser/SKILL.md",
@@ -3893,7 +3893,7 @@
     },
     {
       "path": "packages/dsh-academic-calendar/lib/tools.js",
-      "sha256": "844dae64363ce1dc8a7e2d9823d9927b2566257425f3e3f556419c97331fd8e4"
+      "sha256": "0124c85e2821dfc58afa128d1db840fc801fa0eec9ac1a048519e69ce4eee846"
     },
     {
       "path": "packages/dsh-academic-calendar/LICENSE",
@@ -4049,7 +4049,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/CHANGELOG.md",
-      "sha256": "8f7a8780a5dacce0caa5a6a450d125c5463c2d7371eb8b844cb85d4112e26981"
+      "sha256": "44d2bca1c4d4db7ba46888a41d5c01faaf1daa0d4949fdc7829474d0095a155c"
     },
     {
       "path": "packages/dsh-auto-approval/cordis.patch.yml",
@@ -4069,11 +4069,11 @@
     },
     {
       "path": "packages/dsh-auto-approval/README_EN.md",
-      "sha256": "faf0035e1a1141889c18ac7179083b2693f743f056472bb270b262a528699ecc"
+      "sha256": "b8160709e53454ebc8c0019f86f3772a214bc11cfedf734e15b2be5c3da9a1d2"
     },
     {
       "path": "packages/dsh-auto-approval/README.md",
-      "sha256": "7df8ec15aecde818e78ed30a6320c77502a62d76107c64f1f9cddb3cb8ec3f89"
+      "sha256": "e314ac448bd653b712e955b1596d55ab193a90e853ebcbc85fb670719bb41ec0"
     },
     {
       "path": "packages/dsh-auto-approval/scripts/build.mjs",
@@ -4081,15 +4081,15 @@
     },
     {
       "path": "packages/dsh-auto-approval/src/index.js",
-      "sha256": "5d7f249f56af3a8a3fd89c362eb67d80f0e8dc72ebae5c891f83d89e3f825b0f"
+      "sha256": "c02c7687c58effed4bc24e74de8324701e4a1574588ff9bb948b2bf269387d86"
     },
     {
       "path": "packages/dsh-auto-approval/src/questions.js",
-      "sha256": "a8b817d5a8e5ef45b06b05c65ce0b1927dfc1b858272e03ba143608f8b64e900"
+      "sha256": "4bf77678708a64614a9181908c12bee2f678a1ae5d5796226270374675ff4b93"
     },
     {
       "path": "packages/dsh-auto-approval/src/review.js",
-      "sha256": "107c924443d29a8f31701c36e0f4d1c84e71901327ce7fd564154508244821cd"
+      "sha256": "584743002bcf646b34dca576dd520b4d0fe337b63d0817e6aead1d3c2f79f6de"
     },
     {
       "path": "packages/dsh-auto-approval/src/rules.js",
@@ -4097,11 +4097,11 @@
     },
     {
       "path": "packages/dsh-auto-approval/test/mounted.test.mjs",
-      "sha256": "302d259ecfe61be5f72bb361b54e10333398d9be9ae48de0d29721ee770104d8"
+      "sha256": "41eb4618382da2b153ed41087162fdb38ebd8f7671dfc6902102777dde9ec15c"
     },
     {
       "path": "packages/dsh-auto-approval/test/review.test.mjs",
-      "sha256": "6f4814c18e8cd4fff288a07775335ed29902f841eba255c5f7bf3c0db6228bc0"
+      "sha256": "b474345eb3086f0f638a92611aa2dc182ed6e8676be45bd5ca3dfd3209a99b72"
     },
     {
       "path": "packages/dsh-auto-approval/test/rules.test.mjs",
@@ -4113,7 +4113,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/test/runtime.test.mjs",
-      "sha256": "01a4ba79b38afe5ea34ca578f1faa6ba27e7e9a9b9787acb658713fd3ce64c0c"
+      "sha256": "4908ab250e064ca4616753139aab410459a1495ad14de198b73bd379cb41b8fb"
     },
     {
       "path": "packages/dsh-decision/.gitignore",
@@ -24669,11 +24669,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "94746c483931b3df4d2d2df505d4806069ce7815705dcbd22331741f6a98019a"
+      "sha256": "c628856aada14108621868ac3c1cf8f4b6430fbe77295717a47f20c539d29664"
     },
     {
       "path": "README.md",
-      "sha256": "9a1a6eb6f7f5d8562dc26c3c9906f78a7ef5f9333366f0116226500c70f9a20f"
+      "sha256": "12a05113e7b0bc2bab68ab967d6895cee44cb91790e269adf833d77030a45587"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
@@ -25417,7 +25417,7 @@
     },
     {
       "path": "scripts/test/plugin-locale.test.mjs",
-      "sha256": "093739662543fa9c1c3d9fa67e305b7a45a9061c8c04a7b1cedcf993ae4c176d"
+      "sha256": "fb86159e1493f8755a2925650dbb0a290b93f1b413f002290f15dc9d0813b2d7"
     },
     {
       "path": "scripts/test/plugin-notification-contract.test.mjs",
@@ -26389,7 +26389,7 @@
     },
     {
       "path": "website/index.html",
-      "sha256": "c291c07fdefae5a1906b35965d0011b4f539855b8572e2089969772e21b459e3"
+      "sha256": "1385a9174b2c6b780dfa376ba0d5321a27b1077eb0c28eb6511200df6317ef4d"
     },
     {
       "path": "website/language.js",
@@ -26506,13 +26506,13 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/test/permission.test.mjs",
-      "sha256": "7f072585b3f23fcacfbdba7fab37839b41927495302c5d970a0ba50b3ae0c6bf",
+      "sha256": "1d8af192322eb1a63b4caf9dd2917bd924e26139535b95568d8f7251ddd9b8c3",
       "kind": "synthetic-network-classification-test",
       "reason": "The private URLs are synthetic addresses in a browser approval classification test: opening a local or private network address asks. They are not configured service endpoints. Keys and all other private content are still audited."
     },
     {
       "path": "dsh-plugins/browser-upstream/test/read-act.test.mjs",
-      "sha256": "36aedd5bab7d51151bd7eeee0179f9f708e37053cc633aabe017260842444340",
+      "sha256": "578b279ddbee84aa2823a9130085c203466ba8231c751bc2a9492365765bc821",
       "kind": "synthetic-network-classification-test",
       "reason": "The private URLs are synthetic addresses in a browser approval classification test: entering a private network from another site asks, links within it do not; a loopback server the test starts stands in for the desktop app's Sidebar endpoint. They are not configured service endpoints. Keys and all other private content are still audited."
     }
