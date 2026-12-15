@@ -14,7 +14,11 @@ const evidence={...citation,heading:'参考资料',fresh:false,content:'# 引用
 const artifact={id:'source-report',kind:'report',title:'合成报告',status:'completed',updatedAt:new Date().toISOString(),citations:[{...citation,heading:evidence.heading,fresh:false,excerpt:evidence.content}],content:{sections:[{id:'section',heading:'可阅读报告',body:'成果正文仍可阅读。',evidenceIds:['source-one']}]}}
 const workspace:any={id:'source-workspace',title:'合成果引用验收',path:'/synthetic-artifacts',capabilities:BUILTIN_CAPABILITIES,artifacts:[artifact]}
 const ok=(value:any)=>Promise.resolve({ok:true,value})
-const service=new Proxy({workspaceForPath:()=>ok({...workspace}),readArtifact:()=>ok({artifact}),readUIPreferences:()=>ok({open:preferredOpen}),setUIOpenPreference:(open:boolean)=>{preferredOpen=open;return ok({open})}},{get(target,key){if(['readEvidence','prepare','wiki','search','readWikiPage','cancelTask','clear'].includes(String(key))){retiredCalls.push(String(key));throw new Error('Retired RPC requested')}return Reflect.get(target,key)}})
+const service=new Proxy({workspaceForPath:()=>ok({...workspace}),readArtifact:()=>ok({artifact}),manageArtifact:(_:string,action:string,title:string)=>{
+ if(action!=='rename')throw new Error(action)
+ artifact.title=title
+ return ok({artifact:{...artifact,citations:artifact.citations.map(({fresh,...source})=>source)}})
+},readUIPreferences:()=>ok({open:preferredOpen}),setUIOpenPreference:(open:boolean)=>{preferredOpen=open;return ok({open})}},{get(target,key){if(['readEvidence','prepare','wiki','search','readWikiPage','cancelTask','clear'].includes(String(key))){retiredCalls.push(String(key));throw new Error('Retired RPC requested')}return Reflect.get(target,key)}})
 const t=(key:string)=>(dictionaries.zh as Record<string,string>)[key]??key
 const ctx:any={locale:{register:()=>()=>{},bind:()=>t},sessions:{list},layout:{openDetails(){},closeDetails(){}},remote:{$mount:async()=>()=>{},knowledgeStudio:service,session:{openWorkspacePath:({path}:any)=>{opened.push(path);return ok({})}}},inject:(keys:string[],fn:any)=>{if(!keys.includes('notificationActions'))return fn(ctx)},effect:(fn:any)=>fn(),slots:{inject:(_:any,fn:any)=>fn(),register:(options:any,component:any)=>{const key=options.name+':'+(options.id||'');seats.set(key,{options,component});emit();return()=>{seats.delete(key);emit()}}}}
 await apply(ctx)

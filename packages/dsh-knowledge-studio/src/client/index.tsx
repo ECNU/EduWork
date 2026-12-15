@@ -810,11 +810,20 @@ function DetailsPanel({
       }
       await refresh()
     })
+  const applyArtifactEdit = (next: any) => setArtifact((current: any) => {
+    if (current?.id !== next.id) return current
+    if (!next.citations?.length) return next
+    // File evidence IDs bind the workspace, path, revision, position and excerpt.
+    const checks = new Map((current.citations ?? []).map((source: any) => [source.evidenceId, source.fresh]))
+    return { ...next, citations: next.citations.map((source: any) => ({
+      ...source, fresh: source.fresh ?? checks.get(source.evidenceId) ?? false,
+    })) }
+  })
   const updateArtifact = async (action: string, itemId: string, value: any) => {
     const result = await unwrap<any>(
       service.updateArtifactInteraction(artifact.id, action, itemId, value),
     )
-    setArtifact(result.artifact)
+    applyArtifactEdit(result.artifact)
   }
   const askArtifact = async (itemId: string) => {
     const result = await unwrap<any>(
@@ -927,7 +936,9 @@ function DetailsPanel({
             inputActions.setDraft(artifactRequest(capability,artifact.parameters));inputActions.submit();return
           }
           const result=await unwrap<any>(service.manageArtifact(artifactId,action,value,sessionId))
-          if(action==='delete')setArtifactId('');else setArtifact(result.artifact)
+          if(action==='delete')setArtifactId('')
+          else if(action==='rename')applyArtifactEdit(result.artifact)
+          else setArtifact(result.artifact)
           await refresh()
         }}>
       <ArtifactPanel

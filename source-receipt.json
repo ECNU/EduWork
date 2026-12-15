@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T07:30:49.348Z",
-  "fileSetSHA256": "32e701e6eb79c7c2ceb90a5122aac510e224e59a006e043c3c4db322a0f89641",
+  "createdAt": "2026-12-15T07:37:39.755Z",
+  "fileSetSHA256": "358fb194eb5c8496f4db94cd9d202971ab59de5e95d8a283fdb52ff40822b503",
   "files": [
     {
       "path": ".gitattributes",
@@ -4949,7 +4949,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/artifacts.js",
-      "sha256": "10db16171cbd8f5f6ef97e4bf5d75a0abb154d2bedde4a1c5fa4d3e76ba366bc"
+      "sha256": "4da616fdaca7566b958d2513c50b76fb81150737492dcf0cee398519e79fbfe1"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/atomic-json.js",
@@ -5633,7 +5633,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/artifact-evidence-smoke.mjs",
-      "sha256": "a1796610ce91012787e092490ec5624a4e154c999a60ef11dae50f5f7491521f"
+      "sha256": "fc31767218f23c8d759bc4721d947008aa818aa2ed5c6b6dc194366e99410b6b"
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/artifact-ui-smoke.mjs",
@@ -5829,7 +5829,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/index.tsx",
-      "sha256": "6a582aabf6923264618687f2206d5d50f6352f0a3db68dbe6063e9e06eb52d26"
+      "sha256": "2d085015da749065e4538873ed0ce5eba46577872e6d88fb8b15fb26379133dd"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/KnowledgeMarkdown.tsx",
@@ -5937,7 +5937,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/fixtures/artifact-evidence.tsx",
-      "sha256": "6e138283886867b32f1e8b8530a1522d6ede485f853a8b8b8f72e5c287c1c6a2"
+      "sha256": "79f158ef57a02444f2b1e13ce239199ce69dabbf4b24f771585e15d05211c83f"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/fixtures/artifact-ui.tsx",
@@ -6049,7 +6049,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/studio-release-boundary.test.mjs",
-      "sha256": "d7ce18b77594e3e93c3cca0468623a95a351bfce3b832013b0dbdf6b87a5a1a5"
+      "sha256": "273c4da6c2a53c8e97480b55745ce1e404566bdddf39bdd4aa3376c76d84347e"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/studio-runtime-isolation.test.mjs",

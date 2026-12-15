@@ -74,3 +74,24 @@ test('reopening an older artifact preserves its snapshot and leaves retired user
   } finally { await engine.close() }
   for (const file of sentinels) assert.equal(await readFile(join(directory, file), 'utf8'), 'preserve ' + file)
 })
+
+test('edits cannot restore a stale file check or parse the PDF again', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-edit-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const workspace = { id: 'ws', title: '课程', path: root }
+  const artifactPath = join(root, 'artifacts.json')
+  const store = new ArtifactStore(artifactPath)
+  const cards = await store.create(workspace, 'flashcards', {})
+  await store.update(cards.id, { status: 'completed', sourceMode: 'files', content: { cards: [{ id: 'card' }] },
+    citations: [{ evidenceId: 'file_old', path: '教材.pdf', excerpt: '摘录', fresh: true }] })
+  let checks = 0
+  const engine = new ArtifactEngine({ workspaceRegistry: { get: () => workspace } }, { artifactPath },
+    { verify: async () => { checks++; return false } })
+  try {
+    assert.equal((await engine.read(cards.id)).citations[0].fresh, false)
+    const flipped = await engine.interaction(cards.id, 'flip', 'card', true)
+    const renamed = await engine.manage(cards.id, 'rename', '新标题')
+    for (const view of [flipped, renamed]) assert.equal(Object.hasOwn(view.citations[0], 'fresh'), false)
+    assert.equal(checks, 1)
+  } finally { await engine.close() }
+})

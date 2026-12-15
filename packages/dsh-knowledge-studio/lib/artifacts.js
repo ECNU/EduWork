@@ -349,8 +349,10 @@ export class ArtifactEngine {
     return { ...artifact, citations }
   }
   #afterEdit(artifact) {
+    if (!artifact.citations?.length) return artifact
     if (artifact.sourceMode === 'index' || !this.#ctx.workspaceRegistry.get(artifact.workspaceId)) return snapshotView(artifact)
-    return artifact
+    // An edit does not read the files. The view keeps the most recent check for the same citation.
+    return { ...artifact, citations: artifact.citations.map(({ fresh, ...citation }) => citation) }
   }
   async interaction(artifactId, action, itemId, value) {
     return this.#afterEdit(await this.#store.interaction(artifactId, action, itemId, value))
