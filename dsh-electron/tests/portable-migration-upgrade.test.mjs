@@ -58,6 +58,35 @@ test('only an authorized winning update is offered and a ZIP relaunch silences s
   assert.equal(fixture({ justUpdated: true }).migration.state(same), undefined)
 })
 
+test('same-version hints explain missing actions without authorizing a download or revealing the installer', async () => {
+  const same = { ...update, state: 'up_to_date', latestVersion: version, portableMigration: target(version) }
+  for (const [change, expected, justUpdated] of [
+    [{ state: 'idle' }, 'check'], [{ state: 'checking' }, 'check'],
+    [{ state: 'error', failedOperation: 'check' }, 'offline'], [{ state: 'installed' }, 'restart'],
+    [{ relaunchedVersion: version }, 'restart'], [{}, 'restart', true],
+    [{ portableMigration: undefined }, 'unavailable'], [{ portableMigration: { ...target(version), sha256: '' } }, 'unavailable'],
+    [{ userEnabled: false }, undefined], [{ enabled: false }, undefined], [{ installOnQuit: true }, undefined],
+    [{ state: 'downloading' }, undefined], [{ state: 'error', failedOperation: 'install' }, undefined],
+  ]) {
+    const { migration, seen } = fixture({ justUpdated })
+    const software = { action: async () => ({ update: { ...same, ...change } }) }
+    const coordinator = updateCoordinator({ migration, software, content: { snapshot: () => ({}) } })
+    const status = await coordinator.action('status')
+    assert.equal(status.portableMigrationHint, expected)
+    assert.equal(status.portableMigration, undefined)
+    assert.equal(status.update.portableMigration, undefined)
+    await assert.rejects(coordinator.action('download-portable-migration'), /请等待|没有可用/)
+    assert.deepEqual(seen, [])
+  }
+  for (const current of [same, update]) {
+    const { migration } = fixture()
+    const coordinator = updateCoordinator({ migration, software: { action: async () => ({ update: current }) }, content: { snapshot: () => ({}) } })
+    const status = await coordinator.action('status')
+    assert.equal(status.portableMigrationHint, undefined)
+    assert.equal(status.portableMigration?.mode ?? status.update.migrationMode, current === same ? 'same-version' : 'upgrade')
+  }
+})
+
 test('ready releases the download reservation and strict handoff advances only after each prior step', async () => {
   for (const failAt of ['verify', 'preflight', 'inspect', 'confirm', 'stop', 'write', 'launch', undefined]) {
     const { migration, seen } = fixture({}, failAt)

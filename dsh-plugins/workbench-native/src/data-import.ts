@@ -13,8 +13,20 @@ const note = { margin: '8px 0 0', color: secondary, fontSize: 12, lineHeight: 1.
 const statusDot = color => h('span', { 'aria-hidden': true, style: { width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0, display: 'inline-block' } })
 const importProgressAnimation = '@keyframes eduwork-import-progress{from{transform:translateX(-100%)}to{transform:translateX(334%)}}[data-eduwork-import-indeterminate]{animation:eduwork-import-progress 1.4s linear infinite}@media(prefers-reduced-motion:reduce){[data-eduwork-import-indeterminate]{animation:none}}'
 
-export function DataImportPanel({ service }) {
+export function DataImportPanel({ service, embedded = false }) {
  const [job,setJob]=useState(null as any),[error,setError]=useState(''),[choosing,setChoosing]=useState(false)
+ const [legacyDir,setLegacyDir]=useState('')
+ useEffect(()=>{
+  if(!service.migration)return
+  let active=true
+  void service.migration().then(receipt=>{
+   if(active && receipt?.available && receipt.legacyExists && receipt.legacyDir)setLegacyDir(receipt.legacyDir)
+  },()=>{})
+  return ()=>{active=false}
+ },[service])
+ // A receipt covers just one original Windows directory. Do not infer a match from the folder name.
+ const comparable=(path:string)=>path.replaceAll('/','\\').replace(/\\+$/,'').toLowerCase()
+ const migrated=Boolean(legacyDir && job?.source && comparable(job.source)===comparable(legacyDir))
  useEffect(()=>{let active=true,timer;const poll=async()=>{try{const next=await service.status();if(active)setJob(next)}catch(e){if(active)setError(e.message)}finally{if(active)timer=setTimeout(poll,800)}};void poll();return()=>{active=false;clearTimeout(timer)}},[service])
  const start=async()=>{setError('');setChoosing(true);try{const path=await service.pickDirectory();if(path)setJob(await service.preview(path))}catch(e){setError(e.message)}finally{setChoosing(false)}}
  const confirm=async()=>{setError('');setChoosing(true);try{setJob(await service.start(job.id))}catch(e){setError(e.message)}finally{setChoosing(false)}}
@@ -23,15 +35,17 @@ export function DataImportPanel({ service }) {
  const total=scanning?job?.found:job?.total,done=(scanning?job?.scanned:job?.completed)||0
  const progress=total>0?Math.min(100,Math.floor(done/total*100)):undefined
  const confirmDisabled=busy||!job?.total
- return h('section',{'data-eduwork-data-import':true,style:{padding:'16px 0',borderBottom:`1px solid ${border}`}},
+ return h('section',{'data-eduwork-data-import':true,style:embedded?{padding:'4px 2px 0'}:{padding:'16px 0',borderBottom:`1px solid ${border}`}},
   h('div',{style:{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,flexWrap:'wrap'}},
    h('div',{style:{minWidth:0,flex:'1 1 260px'}},
-    h('div',{style:{fontSize:14}},'导入历史数据'),
+    !embedded&&h('div',{style:{fontSize:14}},'导入历史数据'),
     h('div',{style:{...note,margin:'4px 0 0'}},
-     h('div',null,'选择旧客户端的程序根目录（含程序与 data 文件夹）。请先退出旧客户端。'),
-     h('div',null,'合并：会话、程序目录内的工作区与附件。'),
-     h('div',null,'规则：重复内容跳过；同名冲突的会话保留为副本。'))),
+     h('div',null,'请先退出旧客户端，选择包含程序和 data 文件夹的旧目录。'),
+     h('div',null,'先检查会话、工作区和附件，确认后再导入。'),
+     h('div',null,'重复内容会跳过，同名冲突的会话会保留为副本。'))),
    !(scanning||running)&&h('button',{type:'button',disabled:busy,style:{...(ready?linkButton:button),flexShrink:0,...(busy?disabledStyle:{})},onClick:start},ready?'重新选择':choosing?'正在处理…':'选择旧客户端目录并检查')),
+  ready&&migrated&&h('p',{role:'status',style:{...note,padding:'8px 10px',borderRadius:8,color:'inherit',background:'color-mix(in srgb, currentColor 6%, transparent)'}},
+   '切换到安装版时已从这个目录迁入数据。如果旧版没有新增内容，无需再次导入。'),
   ready&&h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}},
    h('button',{type:'button',disabled:confirmDisabled,style:{...primary,...(confirmDisabled?disabledStyle:{})},onClick:confirm},`导入 ${job.total} 个可读会话`),
    h('button',{type:'button',disabled:busy,style:{...button,...(busy?disabledStyle:{})},onClick:cancel},'取消')),

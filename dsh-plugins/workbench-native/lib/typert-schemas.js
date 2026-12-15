@@ -22,8 +22,10 @@ export const descriptors = [
       z.object({ action: z.literal('open-migration-directory'), target: z.enum(['program','data','legacy']) }).strict(),
     ])) },
   ], codec('MigrationNotice', z.discriminatedUnion('available', [
-    z.object({ available: z.literal(false), dismissed: z.literal(false), showOnStartup: z.boolean() }).strict(),
+    z.object({ available: z.literal(false), dismissed: z.literal(false), showOnStartup: z.boolean(),
+      dataLayout: z.enum(['portable', 'installed']).optional(), programDir: z.string().optional(), dataDir: z.string().optional(), error: z.string().optional() }).strict(),
     z.object({ available: z.literal(true), dismissed: z.boolean(), showOnStartup: z.boolean(), createdAt: z.string(), sourceVersion: z.string(), programDir: z.string(),
+      dataLayout: z.literal('installed').optional(), sameVersion: z.boolean().optional(),
       dataDir: z.string(), legacyDir: z.string(), legacyExists: z.boolean(), error: z.string().optional(),
       workspacesMovedTotal: z.number().int().nonnegative(), workspacesMissingTotal: z.number().int().nonnegative(),
       workspacesDetailFile: z.string(), workspacesDetailUnavailable: z.boolean(),
@@ -35,5 +37,6 @@ export const descriptors = [
   ['importData', [{ name: 'path', wire: 'path', source: 'json', codec: codec('ImportPath', z.string().min(1)) }], importJob],
   ['importStatus', [], importJob],
   ['catalog', [], codec('Catalog', z.object({ skills: z.array(row) }).strict())],
-  ['desktop', [{ name: 'action', wire: 'action', source: 'json', codec: codec('Action', z.enum(['status','check-updates','diagnostics','download-update','schedule-update','install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','download-portable-migration','install-portable-migration','cancel-portable-migration'])) }], codec('Desktop', z.object({ shell: z.string(), phase: z.string(), message: z.string(), version: z.string().optional(), url: z.string().optional(), report: z.string().optional(), archive: z.string().optional(), filename: z.string().optional(), update, contentUpdate: update, portableMigration }).strict())],
+  ['desktop', [{ name: 'action', wire: 'action', source: 'json', codec: codec('Action', z.enum(['status','check-updates','diagnostics','download-update','schedule-update','install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','download-portable-migration','install-portable-migration','cancel-portable-migration'])) }], codec('Desktop', z.object({ shell: z.string(), phase: z.string(), message: z.string(), version: z.string().optional(), url: z.string().optional(), report: z.string().optional(), archive: z.string().optional(), filename: z.string().optional(), update, contentUpdate: update, portableMigration,
+    portableMigrationHint: z.enum(['check', 'restart', 'offline', 'unavailable']).optional() }).strict())],
 ].map(([method, parameters, result]) => ({ id: `${pkg}#workbench/${method}`, service: 'workbench', namespace: 'workbench', method, invocation: { kind: 'direct' }, parameters, result, sourceLocation: { file: 'lib/index.js', line: 1, column: 1 } }))

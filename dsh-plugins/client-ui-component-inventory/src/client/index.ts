@@ -183,12 +183,14 @@ function About({ list, t, renderSlot }) {
     renderSlot('settings.about.updates'),
     h('h4', { className: styles.section }, t('installation')),
     renderSlot('settings.about.migration'),
+    renderSlot('settings.about.import'),
     h('details', { 'data-about-components': true },
       h('summary', null,
         h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', 'aria-hidden': true },
           h('path', { d: 'M12 2 2 7v10l10 5 10-5V7L12 2Zm0 20V12L2 7m10 5 10-5M7 4.5l10 5' })),
         t('components')),
       state.status === 'ready' ? h(ComponentLayers, { components: state.value.components, t }) : h(InventoryStatus, { state, retry, t })),
+    renderSlot('settings.about.diagnostics'),
     h('footer', { className: styles.links },
       productName !== 'EduWork' && h('span', { className: styles.basedOn }, t('basedOn')),
       h('a', { className: styles.link, href: projectURL, target: '_blank', rel: 'noopener noreferrer', title: t('external') }, h(GitHubMark), t('github'), h(ExternalArrow)),
@@ -204,7 +206,7 @@ export async function apply(ctx) {
     const list = async () => unwrap(await surfaceCtx.remote.productComponents.list())
     surfaceCtx.slots.inject('settings.section', () => surfaceCtx.slots.register({
       name: 'settings.section', id: 'about', order: 100, label: () => t('tab'), locale: NS,
-      children: Object.fromEntries(['brand', 'check', 'highlights', 'updates', 'migration'].map(key =>
+      children: Object.fromEntries(['brand', 'check', 'highlights', 'updates', 'migration', 'import', 'diagnostics'].map(key =>
         ['settings.about.' + key, { kind: 'single', scope: 'root' }])),
       inject: () => ({ list }),
     }, About))

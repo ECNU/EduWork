@@ -1,0 +1,89 @@
+name: Save desktop build caches
+description: Save missed downloads, exact-key macOS native compile, and split DSH npm caches on non-PR runs.
+inputs:
+  script:
+    description: Target build script (windows, macos, linux)
+    required: true
+  save_native:
+    description: Save macOS native compile cache when missed
+    required: false
+    default: 'false'
+  downloads_key:
+    description: Computed downloads cache key
+    required: true
+  downloads_hit:
+    description: Whether downloads cache hit exactly
+    required: false
+    default: ''
+  native_key:
+    description: Computed macOS native compile cache key
+    required: false
+    default: ''
+  native_hit:
+    description: Whether macOS native compile cache hit exactly
+    required: false
+    default: ''
+  npm_runtime_key:
+    description: Computed DSH npm runtime cache key
+    required: true
+  npm_runtime_hit:
+    description: Whether DSH npm runtime cache hit exactly
+    required: false
+    default: ''
+  dsh_source_npm_key:
+    description: Computed DSH source/tooling npm cache key
+    required: true
+  dsh_source_npm_hit:
+    description: Whether DSH source/tooling npm cache hit exactly
+    required: false
+    default: ''
+outputs:
+  downloads_save_outcome:
+    description: Outcome of saving downloads cache
+    value: ${{ steps.save-downloads.outcome }}
+  native_save_outcome:
+    description: Outcome of saving macOS native compile cache
+    value: ${{ steps.save-native.outcome }}
+  npm_runtime_save_outcome:
+    description: Outcome of saving DSH npm runtime cache
+    value: ${{ steps.save-npm-runtime.outcome }}
+  dsh_source_npm_save_outcome:
+    description: Outcome of saving DSH source/tooling npm cache
+    value: ${{ steps.save-dsh-source-npm.outcome }}
+runs:
+  using: composite
+  steps:
+    - name: Save downloads cache
+      id: save-downloads
+      continue-on-error: true
+      if: ${{ github.event_name != 'pull_request' && inputs.downloads_hit != 'true' && inputs.downloads_key != '' }}
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ${{ runner.temp }}/eduwork-cache/downloads
+          ${{ inputs.script == 'linux' && format('{0}/eduwork-cache/tools', runner.temp) || '' }}
+        key: ${{ inputs.downloads_key }}
+    - name: Save macOS native compile cache
+      id: save-native
+      continue-on-error: true
+      if: ${{ github.event_name != 'pull_request' && inputs.save_native == 'true' && inputs.native_hit != 'true' && inputs.native_key != '' }}
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/eduwork-cache/objects
+        key: ${{ inputs.native_key }}
+    - name: Save shared DSH npm runtime cache
+      id: save-npm-runtime
+      continue-on-error: true
+      if: ${{ github.event_name != 'pull_request' && inputs.npm_runtime_hit != 'true' && inputs.npm_runtime_key != '' }}
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/dsh-runtime-npm-cache
+        key: ${{ inputs.npm_runtime_key }}
+    - name: Save shared DSH source npm cache
+      id: save-dsh-source-npm
+      continue-on-error: true
+      if: ${{ github.event_name != 'pull_request' && inputs.dsh_source_npm_hit != 'true' && inputs.dsh_source_npm_key != '' }}
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/dsh-source-npm-cache
+        key: ${{ inputs.dsh_source_npm_key }}
