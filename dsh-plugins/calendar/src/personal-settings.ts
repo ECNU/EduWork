@@ -105,7 +105,12 @@ export function PersonalSettings({ identity, service, run, Field, allowOccurrenc
       showTextSettings
         ? '笔记、备注和隐藏设置仅保存在本机。提前提醒跟随日程，固定提醒按设定时间触发。提醒需保持 EduWork 运行。'
         : '隐藏设置保存在本机。提醒需保持 EduWork 运行。'),
-    allowOccurrence && identity.originalStart ? select('设置范围', target, [['once', '仅这一次'], ['series', '整条日程']], setTarget) : undefined,
+    allowOccurrence && identity.originalStart ? select('设置范围', target, [['once', '仅这一次'], ['series', '整条日程']], value => {
+      if (value === target) return
+      // Clear the previous draft in the same render as the scope change.
+      setForm(null)
+      setTarget(value)
+    }) : undefined,
     !form ? React.createElement('p', null, problem || '正在读取个人设置…') : React.createElement(React.Fragment, null,
       showTextSettings && textField('note', '笔记'), showTextSettings && once && textField('remark', '备注'),
       select('显示设置', form.hidden, [...(once ? [['inherit', '沿用整条日程']] : []), ['show', '显示'], ['hide', '隐藏']], value => change('hidden', value)),

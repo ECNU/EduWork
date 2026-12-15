@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T01:49:10.496Z",
-  "fileSetSHA256": "18cefa96c48fb86003d01987b8a25d175caaa81b251c457f5bc84bfce6fde809",
+  "createdAt": "2026-12-15T03:48:56.037Z",
+  "fileSetSHA256": "ce71ace3ea79d25b87a19761988c4e92af8840700444800b4dd773401de9ad34",
   "files": [
     {
       "path": ".gitattributes",
@@ -2425,11 +2425,11 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package-lock.json",
-      "sha256": "c2843ee38afa93199101032d9673a1aab744ada6b88756edbccff1ccdfb95316"
+      "sha256": "194131c112e1f6c5af34ebc213d93bd5bf7003e0292f82ee00963094014616ce"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package.json",
-      "sha256": "265cdc901a6664fc440f8655f62afe4fa8639afe3f532032802a8dadc90cbaec"
+      "sha256": "50b2ba05b0f3afee9b72e1ee5ff5f7a1b91f5b62382838550d993e6ffbdc7ace"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/README_EN.md",
@@ -2485,7 +2485,7 @@
     },
     {
       "path": "dsh-plugins/calendar/lib/client.js",
-      "sha256": "95adfa676b8872d54b329d401969da0a09416e1103e27ef8b4a5bec003578145"
+      "sha256": "4cafc9b2a51b93d59ceb9302cfd0b1ab8b9a6900af1743ec6983a360479ff2d0"
     },
     {
       "path": "dsh-plugins/calendar/lib/ics.js",
@@ -2565,11 +2565,11 @@
     },
     {
       "path": "dsh-plugins/calendar/package-lock.json",
-      "sha256": "ea0c9068c5953a371051ee60a9384d76a287a320a2d2498058e80117b675e91f"
+      "sha256": "6f9d0c63dcef480b5e7e03525d7719f99c5bd479cedad1f647fa10efae038067"
     },
     {
       "path": "dsh-plugins/calendar/package.json",
-      "sha256": "b9301870a8bd9e816a39e2f377bde1d729473a0b5a73d780ac40d3bc33602084"
+      "sha256": "51cb611890a6d48669b7ee202ed5a16f990934bf3d5757a177b643ad4068a540"
     },
     {
       "path": "dsh-plugins/calendar/README_EN.md",
@@ -2613,7 +2613,7 @@
     },
     {
       "path": "dsh-plugins/calendar/src/personal-settings.ts",
-      "sha256": "02c0ee966e548408c79243c5840b2c337c5ec9ef023c9b10fc886460b6f0f384"
+      "sha256": "6829d40790fb727c12380fe1bb0c10148b978323fe08c6ca8f2bff15fc21a08f"
     },
     {
       "path": "dsh-plugins/calendar/test/academic.test.mjs",
@@ -2625,7 +2625,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/browser-acceptance.mjs",
-      "sha256": "0d8ba4de99a57ff1709e3085f6c49ae5899aa535bffc4e9e22d72b4e37c46369"
+      "sha256": "8461c27dec82f9ddc19fb0c5c845f0f70b3812c361585070b260732fefdf8781"
     },
     {
       "path": "dsh-plugins/calendar/test/desktop-acceptance.mjs",
@@ -2649,7 +2649,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/panel.test.mjs",
-      "sha256": "69353807c7d1b7411d7a1150ea17806db76473c601d8648f831cbbc0bb6687bc"
+      "sha256": "97a072d841d1a6bd9c7dd595fb7293dbee59c5105db5fcf1a3d969ce59af250e"
     },
     {
       "path": "dsh-plugins/calendar/test/remote.test.mjs",
@@ -3921,11 +3921,11 @@
     },
     {
       "path": "packages/dsh-academic-calendar/package-lock.json",
-      "sha256": "9e48edd975dee629a943b9c254f8bfe0917d6e9b4578a502bced7b670e4992bd"
+      "sha256": "c8ed6bb4a413dd41eaeb503fd30e1758cb0e9fda70d1ed326754214263ea5f08"
     },
     {
       "path": "packages/dsh-academic-calendar/package.json",
-      "sha256": "062b607b235876d33881ef0ca818d8b655d18c1947e457ff29b3e471fda9224b"
+      "sha256": "1756e9dd8f24b393699b206f4300ccc8c26da0ea81723bb901acf0ae69fb6297"
     },
     {
       "path": "packages/dsh-academic-calendar/README_EN.md",
@@ -3973,11 +3973,11 @@
     },
     {
       "path": "packages/dsh-annotation/package-lock.json",
-      "sha256": "b7673441d3bbf4255a97cf1bd04ec527f54ddeee2b458a17e2aab6af010e0cab"
+      "sha256": "c71dbc3d20ea2761b040a7f197d0b2fcfab06947bb189bdc83a23f280ae4dfbe"
     },
     {
       "path": "packages/dsh-annotation/package.json",
-      "sha256": "8d2023740852d4ff940bb0920db0f2e930e6ca1a8f336b44e46f6392f7bf998a"
+      "sha256": "101a9bcf6c71b47a688640d6e925b8784792c5c761642742f04970d6a34743da"
     },
     {
       "path": "packages/dsh-annotation/README_EN.md",
@@ -4049,7 +4049,7 @@
     },
     {
       "path": "packages/dsh-annotation/test/native-selection.test.mjs",
-      "sha256": "3e4e57870f2f8fc5ebeaa196204478ebd09cfd09d715682490856da3f1884143"
+      "sha256": "4c5b1702bce7058043c0f5a10e7ad3c8d5b566befc9bb7ed91f6d9fdcf5e082f"
     },
     {
       "path": "packages/dsh-annotation/test/protocol.test.mjs",
@@ -7989,11 +7989,11 @@
     },
     {
       "path": "packages/dsh-side-chat/package-lock.json",
-      "sha256": "696a5670c7b837a7efc2b9064d8bb168d9af57fa4f5378e286015fb5260301d9"
+      "sha256": "b26dea1c965d179d42434feb576f515fc21cb868b6bfadd7222d4f96633ddf61"
     },
     {
       "path": "packages/dsh-side-chat/package.json",
-      "sha256": "4816957705d9f0ff6935c286cbfbd0f02d95f909f4e05d71cb89bd3252d05a08"
+      "sha256": "66692851b087d7ed3508668e29d05dbec22fbde5f4d8d8f1102bb6fa3225c323"
     },
     {
       "path": "packages/dsh-side-chat/README_EN.md",
@@ -8069,7 +8069,7 @@
     },
     {
       "path": "packages/dsh-side-chat/test/runtime.test.mjs",
-      "sha256": "2de3402eaeeba34cc1f68065128a7568000d95a36308962927ccfa96b670fd7f"
+      "sha256": "6a6789cf6d8d615d598d1be21a8c53f17b185cecc0b9972564e499a516a50d73"
     },
     {
       "path": "packages/dsh-side-chat/test/theme.test.mjs",
