@@ -17,7 +17,7 @@ import {
   redactSensitive,
 } from './core.js'
 import { memoryDomain } from './spec.js'
-import { explicitMemoryRequest, executionSources, memoryMessageSource } from './session-context.js'
+import { readMemoryContext, memoryMessageSource } from './session-context.js'
 
 export const name = 'memory-native'
 export const SETTINGS_NAMESPACE = 'memories'
@@ -138,9 +138,9 @@ function createTools(corePromise, sessionQuery) {
     output: { schema: { type: 'json' }, render: (_args, value) => toolOutput(value.merged ? 'Memory updated.' : 'Memory saved.', value) },
     async execute(args, exec) {
       const core = await corePromise
+      const { sources, explicit } = await readMemoryContext(exec.agent?.session, sourceArray(args.sources_json))
+      exec.signal?.throwIfAborted()
       const policy = effectivePolicy(core, exec.agent)
-      const sources = executionSources(exec, sourceArray(args.sources_json))
-      const explicit = args.intent === 'explicit-user-request' && explicitMemoryRequest(exec.agent?.session)
       return core.remember({
         content: args.content,
         kind: args.kind,
@@ -149,7 +149,7 @@ function createTools(corePromise, sessionQuery) {
         importance: args.importance,
         tags: parseStringArray(args.tags_json, 'tags_json'),
         sources,
-        intent: explicit ? 'explicit-user-request' : 'automatic',
+        intent: args.intent === 'explicit-user-request' && explicit ? 'explicit-user-request' : 'automatic',
       }, { ...policy, sources })
     },
   })

@@ -17,7 +17,12 @@ test('official DSH providers, tools and storage support independent connections 
   try {
     // No task is started: cwd service is needed only as a registration dependency.
     ctx.provide('workingDirectory', {})
+    // Session projections in 0.3 use the official persisted session data service.
+    const projection = await load('dsh-session-projection')
+    const current = projection.default?.inject?.includes('sessionData')
+    if (current) await mount('dsh-session-data-persisted')
     for (const name of ['dsh-system-prompt','dsh-tools','dsh-session-projection','dsh-subagent','dsh-subprocess-local','dsh-storage']) await mount(name)
+    if (current) await mount('dsh-tool-registry-native')
     await mount('dsh-storage-json', {root})
     await mount('dsh-storage-domain', {backend:'json'})
     const fiber=ctx.plugin(Connections); fibers.push(fiber); await fiber

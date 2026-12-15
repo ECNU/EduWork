@@ -54,6 +54,23 @@ test('the real Typert gateway and result codec round-trip migration notice reque
   assert.deepEqual(await send(read), unavailable)
 
   const desktop = new Service(ctx, 'desktopServices')
+  for (const dataLayout of ['portable', 'installed']) {
+    const location = { ...unavailable, dataLayout, programDir: '/program', dataDir: '/data' }
+    desktop.migrationNotice = () => location
+    assert.deepEqual(await send(read), location)
+    assert.deepEqual(await send(open('data')), location)
+    assert.equal(result.safeParse({ ...location, legacyDir: '/untrusted' }).success, false)
+  }
+  const migrated = { ...status, sameVersion: true, dataLayout: 'installed' }
+  desktop.migrationNotice = () => migrated
+  assert.deepEqual(await send(read), migrated)
+  const desktopResult = remote.descriptors.find(row => row.method === 'desktop').result.create()
+  const base = { shell: 'electron', phase: 'ready', message: '' }
+  for (const portableMigrationHint of ['check', 'restart', 'offline', 'unavailable']) {
+    const value = { ...base, portableMigrationHint }
+    assert.deepEqual(desktopResult.parse(value), value)
+  }
+  assert.equal(desktopResult.safeParse({ ...base, portableMigrationHint: 'install' }).success, false)
   const calls = []
   desktop.migrationNotice = (action, target) => {
     calls.push([action, target])

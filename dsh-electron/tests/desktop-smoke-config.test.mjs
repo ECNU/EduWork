@@ -3,7 +3,20 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { selectSidebarBrowser, assertSidebarBrowserSettings } from './desktop-smoke-config.mjs'
+import { selectSidebarBrowser, assertSidebarBrowserSettings, launchWaitOptions } from './desktop-smoke-config.mjs'
+
+test('desktop startup waits share the original launch deadline', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000 })
+  const deadline = String(Date.now() + 180_000)
+  assert.equal(launchWaitOptions(undefined), undefined)
+  t.mock.timers.tick(25_000)
+  assert.deepEqual(launchWaitOptions(deadline), { timeout: 155_000 })
+  t.mock.timers.tick(154_999)
+  assert.deepEqual(launchWaitOptions(deadline), { timeout: 1 })
+  t.mock.timers.tick(1)
+  assert.throws(() => launchWaitOptions(deadline), /deadline/)
+  assert.throws(() => launchWaitOptions('invalid'), /deadline/)
+})
 
 const runtime = process.env.EDUWORK_TEST_RUNTIME
 const composeEntries = runtime && (await import(pathToFileURL(createRequire(join(runtime, 'package.json')).resolve('@deepseek-ai/dsh-app-boot')).href)).composeEntries
