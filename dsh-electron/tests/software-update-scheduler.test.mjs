@@ -77,6 +77,23 @@ test('changing channel checks the new channel without resetting the user prefere
   assert.deepEqual(f.checks, [{ time: 100, policy: 'development' }])
 })
 
+test('a completed channel check starts the normal interval or the retry delay', async t => {
+  const f = fixture(t)
+  f.scheduler.start(); await f.scheduler.wake()
+  f.update.policy = 'development'
+  f.scheduler.record('use-development-updates', { update: { ...f.update, channelChecked: true } })
+  await f.at(999)
+  assert.equal(f.checks.length, 0)
+  await f.at(1000)
+  assert.equal(f.checks.length, 1)
+  f.update.policy = 'stable'
+  f.scheduler.record('use-stable-updates', { update: { ...f.update, state: 'error', channelChecked: true } })
+  await f.at(1019)
+  assert.equal(f.checks.length, 1)
+  await f.at(1020)
+  assert.equal(f.checks.length, 2)
+})
+
 for (const blocked of [{ busy: true }, { installOnQuit: true }, { installOnNextStart: true },
   ...['checking', 'downloading', 'ready', 'applying', 'unrecognized'].map(state => ({ state })),
   { state: 'error', failedOperation: 'download' }, { state: 'error', failedOperation: 'install' }]) {

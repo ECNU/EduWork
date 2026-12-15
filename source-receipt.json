@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T14:32:18.519Z",
-  "fileSetSHA256": "f46ef9be2a48487f6f02482d51c1786834009a2346468587ad876a209fdeacdd",
+  "createdAt": "2026-12-15T15:33:53.988Z",
+  "fileSetSHA256": "b074ec2e8310c477f7f171cd36f84a1d27e60852c0ddea85921b4df93d2f6ed0",
   "files": [
     {
       "path": ".gitattributes",
@@ -1281,7 +1281,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "8af675d29cf06d384ad2af9def7a08c98bf06a2d76bee934c87754acaa03e107"
+      "sha256": "e82e1b66cf19470ced325934cc58f7acb69b19b80898abaaf9da3ac75ae59925"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1393,11 +1393,11 @@
     },
     {
       "path": "dsh-electron/src/software-update-control.mjs",
-      "sha256": "bdb9c146b1d950aa414b93273ce1c90a7b15a49c77e128c5fca2c7d3f5e7cbd5"
+      "sha256": "f8b1d5b329b828db6cdfc4c8ea3207976ac8f19e27c9adc2083d63aa560fe340"
     },
     {
       "path": "dsh-electron/src/software-update-scheduler.mjs",
-      "sha256": "5c601030c8bd56fe8188b5c60eabdd1c9aedc086a51437943462aed6ce42faed"
+      "sha256": "5d492d4dcb2ee95fd88900453c6134aed5c1f11681efabf366c9d2d5f79116ad"
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
@@ -1429,7 +1429,7 @@
     },
     {
       "path": "dsh-electron/src/update-coordinator.mjs",
-      "sha256": "513c590957fdd43766d677c355b914ea64baf81d6a4439182756bc0c05551397"
+      "sha256": "73aa150cd33fab207527c9b6e7c4731add2b8a3c5ca810e8a8673a4039859f5a"
     },
     {
       "path": "dsh-electron/src/update-observer.mjs",
@@ -1601,7 +1601,7 @@
     },
     {
       "path": "dsh-electron/tests/installed-updates.test.mjs",
-      "sha256": "ebc99d5615d63d615bbf0652643b0c0f86aa7017522c6d89b63cbbeb83c3f0e7"
+      "sha256": "c96f8cf61cff624e25f999ae45cec179a24a1905e7ce1394ba2649a6755edbfb"
     },
     {
       "path": "dsh-electron/tests/installer-cleanup.test.mjs",
@@ -1697,7 +1697,7 @@
     },
     {
       "path": "dsh-electron/tests/software-update-scheduler.test.mjs",
-      "sha256": "a858675f90faa84531cd22ef2d289d2393ab26c70a2f8b06892c954033e84376"
+      "sha256": "3b4aa7e70f1b432c9eb3e95419705e0ec87010e73919fa37613f0c798724a109"
     },
     {
       "path": "dsh-electron/tests/sparkle-macos-smoke.mjs",
@@ -3645,7 +3645,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "e26f0951390dc45ec52570d8a205aacaab91963a9ab1a23364ffe95bb5bd5878"
+      "sha256": "623bc13c0256bc177a86682534106bc22e1f4ab06ad58c89390b6810a42ab76e"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
@@ -3749,7 +3749,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "cd6e3a14ad504016622a62dbb81497cc4cfba58ac574200a2a7e131d4062dcc0"
+      "sha256": "2853d9166eb674ae7e4681cef9407301ca0772991e6b03da862e22e7f46fd563"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
@@ -3813,7 +3813,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "ad3fca70752cd1cd61efab808ab572387127e49e6a98f971db8be4ad555f7ab4"
+      "sha256": "e7bcfc19ab7a2dae6a3e8196a3647e5814a1903574d1275713c08a207f5fb3e6"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
