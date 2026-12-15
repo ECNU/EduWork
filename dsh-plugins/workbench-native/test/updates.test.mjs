@@ -56,7 +56,7 @@ const render = { createElement: (type, props, ...children) => typeof type === 'f
   ? type({ ...props, children }) : { type, props, children } }
 const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
 
-for (const result of ['saved', 'rejected', 'unchanged']) {
+for (const result of ['saved', 'checked', 'rejected', 'unchanged']) {
   test(`About only checks a preview channel acknowledged by the Host (${result})`, async t => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
     let confirming = false
@@ -69,7 +69,8 @@ for (const result of ['saved', 'rejected', 'unchanged']) {
       if (action !== 'status') actions.push(action)
       if (action === 'use-development-updates') {
         if (result === 'rejected') throw new Error('渠道设置未保存')
-        if (result === 'saved') policy = 'development'
+        if (result === 'saved' || result === 'checked') policy = 'development'
+        if (result === 'checked') return { shell: 'electron', update: { enabled: true, state: 'idle', policy, channelChecked: true } }
       }
       return { shell: 'electron', update: { enabled: true, state: 'idle', policy } }
     })
@@ -88,7 +89,7 @@ for (const result of ['saved', 'rejected', 'unchanged']) {
     await nextTurn()
     assert.deepEqual(actions, result === 'saved'
       ? ['use-development-updates', 'check-updates'] : ['use-development-updates'])
-    assert.equal(preview().props['aria-checked'], result === 'saved')
+    assert.equal(preview().props['aria-checked'], result === 'saved' || result === 'checked')
     if (result === 'rejected') assert.match(controller.getSnapshot().error, /渠道设置未保存/)
   })
 }

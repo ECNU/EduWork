@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { updateCoordinator } from '../src/update-coordinator.mjs'
 import { startInstalledUpdates } from '../src/installed-updates.mjs'
 import { softwareUpdateControl } from '../src/software-update-control.mjs'
 
@@ -103,4 +104,51 @@ test('installed package verification blocks software opt-out and channel changes
   assert.equal((await control.action('use-development-updates')).update.policy, 'development')
   assert.equal((await control.action('disable-software-updates')).update.userEnabled, false)
   assert.deepEqual(policies, ['development'])
+})
+
+test('installed channel changes respect opt-out and account for the DSH check once', async t => {
+  const dataRoot = await mkdtemp(join(tmpdir(), 'eduwork-installed-policy-'))
+  await writeFile(join(dataRoot, 'app-update.yml'), 'provider: github\nowner: example\nrepo: product\n')
+  const checks = [], saved = [], contentChecks = []
+  const onPolicy = async policy => saved.push(policy)
+  class Coordinator {
+    state = { phase: 'idle' }
+    constructor(...args) { this.channel = args[6] }
+    async switchChannel(channel, persist) {
+      await persist()
+      this.channel = channel
+      this.check()
+      return 'applied'
+    }
+    check() { checks.push(this.channel) }
+    dispose() {}
+  }
+  const software = await softwareUpdateControl({ dataRoot, version: '1.0.0', onPolicy,
+    start: ({ policy }) => startInstalledUpdates({ app: { isPackaged: true }, resourcesPath: dataRoot,
+      version: '1.0.0', policy, Coordinator, onPolicy, stopBeforeInstall: assert.fail }) })
+  const content = {
+    state: {}, snapshot: () => ({}), close() {},
+    async selectPolicy(policy) { this.policy = policy },
+    async check() { contentChecks.push(this.policy) },
+  }
+  const service = updateCoordinator({ software, content })
+  t.after(async () => { await service.close(); await rm(dataRoot, { recursive: true, force: true }) })
+  await service.action('disable-software-updates')
+  const disabled = await service.action('use-development-updates')
+  assert.equal(disabled.update.userEnabled, false)
+  assert.equal(disabled.update.policy, 'development')
+  await service.action('check-updates')
+  assert.deepEqual(checks, [])
+  assert.deepEqual(contentChecks, ['development'])
+  assert.equal((await service.action('enable-software-updates')).update.policy, 'development')
+  await service.action('check-updates')
+  assert.equal(checks.length, 1)
+  assert.notEqual(checks[0], 'stable')
+  const switched = await service.action('use-stable-updates')
+  assert.equal(switched.update.channelChecked, true)
+  assert.deepEqual(saved, ['development', 'stable'])
+  assert.deepEqual(contentChecks, ['development', 'development', 'stable'])
+  assert.equal((await service.action('status')).update.channelChecked, undefined)
+  await service.action('check-updates')
+  assert.deepEqual(checks.slice(1), ['stable', 'stable'])
 })
