@@ -778,6 +778,19 @@ test('disabled Skills keep their previous revision floor over multiple configura
   assert.deepEqual(f.requests,[])
 })
 
+test('cancelling a pending channel update retains the last committed deferred floor',async t=>{
+  const {f,offer,boot,m}=await componentSwitch(t,'skills')
+  await m.importOffline(offlineBytes(offer(2,2,4)))
+  const {m:closed}=await boot()
+  await closed.importOffline(offlineBytes(offer(3,3,5)))
+  f.options.policy='stable'
+  const {m:cancelled}=await boot()
+  assert.equal(cancelled.state.pending,null)
+  assert.equal(cancelled.state.highest,3)
+  await assert.rejects(cancelled.importOffline(offlineBytes(offer(4,4,2))),/组件修订号不能倒退/)
+  assert.equal((await cancelled.importOffline(offlineBytes(offer(4,4,4)))).state,'ready')
+})
+
 test('legacy receipts cannot resurrect a cancelled update to the other component',async t=>{
   const {f,offer,m,boot,toggle}=await componentSwitch(t,'skills')
   await m.importOffline(offlineBytes(offer(2,2,2)))

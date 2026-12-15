@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T09:02:45.072Z",
-  "fileSetSHA256": "7d5ab4336ee678164fed3ea8a54497808495f7efea4e939ba9721f9e128ce8ef",
+  "createdAt": "2026-12-15T09:05:53.445Z",
+  "fileSetSHA256": "0952733771c0dc83d2e4148620809d5518dabf1117342856cc8b4c7d04b28978",
   "files": [
     {
       "path": ".gitattributes",
@@ -1809,7 +1809,7 @@
     },
     {
       "path": "dsh-host/content-updates.mjs",
-      "sha256": "90b388ec766f44a6ef00936f0b05d34de7ab2c37a0121fe9c13e270470e96198"
+      "sha256": "a04d9588943ddac17e2a5b585ba8bc5c10af258191590bb8f36c78736e046e4d"
     },
     {
       "path": "dsh-host/desktop-log.mjs",
@@ -1917,7 +1917,7 @@
     },
     {
       "path": "dsh-host/test/content-updates.test.mjs",
-      "sha256": "0703045067ab35dad952a238dc2628e33aa06a0d6c9c45170c8e4f930b002b81"
+      "sha256": "c3d4220c2732e274e5ad70bdf880d8663041d50c08fcb3af587f9fa2bed794ba"
     },
     {
       "path": "dsh-host/test/desktop-updates.test.mjs",

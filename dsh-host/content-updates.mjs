@@ -226,7 +226,8 @@ export class ContentUpdates {
           // Keep the cached bytes and revision floor; this is a channel change,
           // not a failed health check and not permission to roll content back.
           this.state.pending=null;this.state.trial=null;this.state.trialPhase=null
-          this.state.deferred=null
+          // Keep a previous trial's floor but never infer a cancelled legacy offer.
+          this.state.deferred??=null
           await this.save()
           return this.prepare()
         }
@@ -316,7 +317,7 @@ export class ContentUpdates {
     await this.rejectTrial('新版内容未通过启动检查，已回退',error?.message);return true
   }
   async canRepair(key,manifest,{repair=false,retryFailed=false}={}) {
-    // The caller also enforces the highest revision. Explicit user recovery may
+    // Enforce the highest accepted revision. Explicit user recovery may
     // retry its exact rejected identity (including legacy journals), never a
     // different bundle at the same revision or an older revision.
     if(manifest.revision!==this.state.highest)return false
