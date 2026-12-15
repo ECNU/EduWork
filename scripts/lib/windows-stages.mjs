@@ -62,6 +62,7 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
         node: await sha256File(join(coreRoot, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json')),
         python: await sha256File(join(coreRoot, 'dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json')),
         catalog: await sha256File(join(coreRoot, 'packages/dsh-knowledge-studio/packages/artifact-services/lib/transcription-components.js')),
+        licenses: await sha256File(join(coreRoot, 'config/windows-native-licenses.lock.json')),
         platform: workspace.platform,
       }),
       run: async (workspace) => {

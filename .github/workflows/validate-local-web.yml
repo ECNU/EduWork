@@ -14,11 +14,6 @@ jobs:
     timeout-minutes: 25
     runs-on: windows-latest
     steps:
-      - name: Configure shared cache paths
-        shell: bash
-        run: |
-          echo "EDUWORK_CACHE_ROOT=$RUNNER_TEMP/eduwork-cache" >> "$GITHUB_ENV"
-          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           path: core
@@ -37,19 +32,14 @@ jobs:
           go-version: '1.26.6'
           cache: ${{ github.event_name != 'pull_request' }}
           cache-dependency-path: core/dsh-desktop/go.sum
-      - name: Resolve shared cache keys
+      - name: Restore shared build caches
         if: steps.changes.outputs.build == 'true'
-        id: cache-keys
-        shell: bash
-        run: node core/scripts/ci-cache-keys.mjs --core ./core --os "${{ runner.os }}" --arch "${{ runner.arch }}" --github-output "$GITHUB_OUTPUT"
-      - name: Restore shared DSH npm cache
-        if: steps.changes.outputs.build == 'true'
-        id: restore-dsh-npm
-        uses: actions/cache/restore@v6
+        uses: ./core/.github/actions/desktop-cache-restore
         with:
-          path: ${{ runner.temp }}/npm-cache
-          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
-          restore-keys: ${{ steps.cache-keys.outputs.dsh_npm_restore_key }}
+          core_path: core
+          script: windows
+          restore_downloads: 'false'
+          restore_native: 'false'
       - name: Verify source build and local profile coordination
         shell: pwsh
         run: |

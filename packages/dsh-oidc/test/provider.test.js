@@ -5,9 +5,22 @@ import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { ENTERPRISE_DEFAULT_RETRY_POLICY, resolveEnterpriseProfiles } from '../src/host/provider/core.js'
-import { assertServiceableEnterpriseProviders, profilesFrom, resolveEnterpriseImageAccess } from '../src/host/provider/index.js'
+import { assertServiceableEnterpriseProviders, enterpriseApiKey, profilesFrom, resolveEnterpriseImageAccess } from '../src/host/provider/index.js'
 import { AuthorizationScopedAdapter } from '../src/host/provider/authorization-scope.js'
 import { TransformingEnterpriseAdapter, canonicalReasoningReplay } from '../src/host/provider/transform-adapter.js'
+
+test('organization credentials distinguish missing and malformed values without disclosing them', () => {
+  const check = value => enterpriseApiKey(value, 'fixture', 'TEST_KEY')
+  for (const absent of [undefined, null, '']) assert.throws(() => check(absent), { code: 'MISSING_CREDENTIAL' })
+  assert.equal(check('  synthetic-value \t'), 'synthetic-value')
+  for (const raw of ['  ', 'private-marker\nsecond', 'private-marker\0']) {
+    assert.throws(() => check(raw), error => {
+      assert.equal(error.code, 'INVALID_CREDENTIAL')
+      assert.doesNotMatch(String(error) + JSON.stringify(error), /private-marker/)
+      return true
+    })
+  }
+})
 
 test('provider route uses bounded defaults and classic OpenAI-compatible roles', () => {
   const [profile] = resolveEnterpriseProfiles({ providers: { campus: {

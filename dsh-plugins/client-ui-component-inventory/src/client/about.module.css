@@ -33,6 +33,12 @@
 .about details[open] > summary::after { transform: rotate(135deg); }
 .about summary:hover { color: var(--accent); }
 .about details[open] { padding-bottom: 14px; }
+.about [data-about-import] details { border: none; }
+.about [data-about-import] details[open] { padding-bottom: 0; }
+.about [data-about-import] summary { overflow-wrap: anywhere; }
+.about [data-about-import] > section { overflow-wrap: anywhere; }
+.about [data-about-import] > section button { max-width: 100%; white-space: normal !important; }
+.about summary > svg { flex-shrink: 0; }
 .about summary [data-content-status] { margin-left: auto; color: var(--muted); font-size: 13px; }
 .about [data-content-summary]::after { margin-left: 3px; }
 .about [role="switch"] {

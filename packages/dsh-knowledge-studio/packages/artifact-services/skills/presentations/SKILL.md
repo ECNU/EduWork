@@ -7,7 +7,7 @@ description: 使用 DSH 官方 Office 工作流创建、读取、编辑和检查
 
 创作前阅读[共同规范](../shared/references/common.md)和[演示创作规范](../shared/references/presentations.md)，与 Studio 共用内容设计要求。
 
-宿主会在本说明前加载随包的官方 `office-pptx` 流程及真实资源目录。创建、定向编辑、讲者备注、结构检查及渲染均遵循该流程，使用已配置的依赖，不查找或安装另一套运行时。
+宿主会在本说明前加载官方 Office 工作流。需要官方渲染、转换或重算工具时，先加载 `office`，再按下一步提供的工具名称调用。创建、定向编辑、讲者备注、结构检查及渲染均遵循该流程，使用已配置的依赖，不查找或安装另一套运行时。
 
 - 旧 `.ppt` 可通过 `office_presentation` 的 inspect 读取；编辑前先 convert 为新的 `.pptx`。
 - 示例：`office_presentation({"action":"convert","input_path":"汇报.ppt","output_path":"汇报-可编辑.pptx"})`；输出路径为 `.pdf` 则从该实际演示文稿导出 PDF。

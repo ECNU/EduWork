@@ -36,6 +36,7 @@ let Tab, read, calls=[], replacements=[], releases=[];
 const ctx={get(name){return name==='sidebarRight'?{openResource(){throw Error('Must use the owning tab action')}}:{register(){return()=>{}}}},effect(fn){fn()},slots:{inject(name,fn){fn()},register(def,component){Tab=component;return()=>{}}}};
 installSidebarPreview(ctx,{previewFile:(...args)=>read(...args),revealFile:async()=>{}});
 const media=(path,loader,revision=0)=>{const signal=new AbortController().signal;read=loader;root.render(h(Tab,{previewFile:(...args)=>{calls.push(args);return read(...args)},revealFile:async()=>{},useTabInfo:()=>({tab:{contentId:sessionFileAddress('owning-session',path),navigation:{revision},signal,actions:{openResource:(...args)=>replacements.push(args),close(){throw Error('Use atomic replacement')}}}})}))};
+const minimalWebm='data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAH0EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1OsggHe7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDFXQYxMYXZmNjMuMS4xMDFEiYhARAAAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIm4KYqr8fAPecgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QCYloA4JCwgRC6gRCagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAxc3PVY8CLY8WIm4KYqr8fAPdnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAxIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuMDQwMDAwMDAwAB9DtnWo54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiIWEiAICAAwNYAD+/6tQgBxTu2uRu4+zgQC3iveBAfGCAbHwgQM=';
 window.probe={calls,replacements,
  routing(){return ['sample.doc','sample.docx','sample.pptx','sample.xlsx','sample.pdf','sample.html','sample.md','sample.svg','sample.wav','sample.MP4'].map(path=>[path,artifactTabDefinition.canOpen(sessionFileAddress('owner',path))])},
  studioAddress(){let address;openStudioFilePreview({openResource(value){address=value}},'saved-session','C:/saved exports/中文 #50%.docx');return parseFileAddress(address)},
@@ -43,7 +44,8 @@ window.probe={calls,replacements,
  fail(){media('sound.wav',async()=>{throw Error('Synthetic read failure')})},
  recover(){read=async()=>({name:'sound.wav',encoding:'url',mime:'audio/wav',data:'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='})},
  pending(){media('old.wav',()=>new Promise(resolve=>releases.push(resolve)))},
- navigate(){media('new.mp4',async()=>({name:'new.mp4',encoding:'url',mime:'video/mp4',data:'data:video/mp4;base64,'}),1)},
+ navigate(){media('new.webm',async()=>({name:'new.webm',encoding:'url',mime:'video/webm',data:minimalWebm}),1)},
+ corrupt(){media('broken.mp4',async()=>({name:'broken.mp4',encoding:'url',mime:'video/mp4',data:'data:video/mp4;base64,',downloadUrl:'/api/artifactPreview/file?token=t&download=1'}),2)},
  release(){for(const resolve of releases)resolve({name:'old.wav',encoding:'url',mime:'audio/wav',data:'stale.wav'})},
  studio(){root.render(h(StudioLocale.Provider,{value:key=>dictionaries.en[key]},h(StudioArtifact,{artifact:{id:'synthetic-slides',kind:'slides',status:'completed',title:'Saved slides',exports:[{format:'pptx',path:'C:/saved exports/中文 #50%.pptx'}],content:{slides:[{id:'one',title:'Original outline',bullets:['Original content'],notes:'Keep these speaker notes'}]},citations:[],parameters:{}},exportFile:()=>{throw Error('Opening preview must not export another file')},previewFile:path=>calls.push(['studio',path]),manage(){},back(){},close(){}})))},
 };
@@ -75,11 +77,14 @@ try {
   await page.evaluate(() => window.probe.pending())
   await page.waitForFunction(() => window.probe.calls.some(call => call[1] === 'old.wav'))
   await page.evaluate(() => window.probe.navigate())
-  await page.getByLabel('new.mp4', { exact: true }).waitFor()
+  await page.getByLabel('new.webm', { exact: true }).waitFor()
   await page.evaluate(() => window.probe.release())
   await page.waitForTimeout(50)
-  assert.equal(await page.locator('video').getAttribute('aria-label'), 'new.mp4')
+  assert.equal(await page.locator('video').getAttribute('aria-label'), 'new.webm')
   assert.equal(await page.locator('audio').count(), 0, 'An old response must not replace the new file')
+  await page.evaluate(() => window.probe.corrupt())
+  await page.locator('[data-media-preview-error]').waitFor()
+  assert.equal(await page.locator('video').count(), 0, 'A broken video element must be replaced by the recovery card')
   await page.evaluate(() => window.probe.studio())
   await page.getByRole('button', { name: /Open file preview/ }).click()
   assert.deepEqual((await page.evaluate(() => window.probe.calls)).at(-1), ['studio', 'C:/saved exports/中文 #50%.pptx'])
@@ -87,7 +92,7 @@ try {
   await page.locator('[data-studio-slide-notes] summary').click()
   await page.getByText('Keep these speaker notes', { exact: true }).waitFor()
   assert.deepEqual(errors, [])
-  await writeFile(join(output, 'result.json'), JSON.stringify({ passed: true, scope: 'synthetic component and public API contracts', checks: ['official document ownership', 'session-scoped Unicode and escaped paths', 'old tab replacement', 'media retry', 'late response discarded on navigation', 'Studio opens saved file without re-exporting', 'speaker notes retained'], errors }, null, 2))
+  await writeFile(join(output, 'result.json'), JSON.stringify({ passed: true, scope: 'synthetic component and public API contracts', checks: ['official document ownership', 'session-scoped Unicode and escaped paths', 'old tab replacement', 'media retry', 'late response discarded on navigation', 'playback decode failure replaces broken video element', 'Studio opens saved file without re-exporting', 'speaker notes retained'], errors }, null, 2))
   console.log('Official preview routing checks passed')
 } catch (error) {
   await writeFile(join(output, 'failure.json'), JSON.stringify({ message: error.message, errors }, null, 2))
