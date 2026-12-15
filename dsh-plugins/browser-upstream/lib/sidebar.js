@@ -2,7 +2,6 @@ import { request } from 'node:http'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/brand'
 import { SessionResources } from '@deepseek-ai/dsh-experimental-browser-use-runtime'
 import * as McpClient from '@deepseek-ai/dsh-mcp-client'
 import { createScope } from '@deepseek-ai/dsh-scope'
@@ -35,6 +34,32 @@ export function takeSidebarEndpoint(environment = process.env) {
 }
 
 export const usesSidebar = agent => agent?.session.header.origin !== 'subagent'
+
+/**
+ * Offer a tool only to the Agents that use the Sidebar. DSH 0.2 registers it
+ * under that condition; 0.3 has no registration conditions, so every other
+ * Agent, live or created later, denies it in its own scope while the plugin
+ * runs, as dsh-timeline masks its planning tools.
+ */
+export function registerSidebarTool(ctx, definition) {
+  ctx.tools.register(definition, { when: ({ agent }) => usesSidebar(agent) })
+  if (typeof ctx.tools.setRoot !== 'function') return
+  const masks = new Map()
+  // A leaving Agent stays listed while its scope, which takes no new effects, is disposed.
+  const mask = agent => {
+    if (!usesSidebar(agent) && !masks.has(agent) && agent.ctx.fiber.uid !== null) masks.set(agent, agent.ctx.tools.restrict({ deny: [definition.name] }))
+  }
+  ctx.on('agent/created', ({ agent }) => { mask(agent) })
+  ctx.on('agent/disposed', ({ agent }) => {
+    masks.get(agent)?.()
+    masks.delete(agent)
+  })
+  ctx.effect(() => () => {
+    for (const unmask of masks.values()) unmask()
+    masks.clear()
+  }, `browser: ${definition.name} masks`)
+  for (const agent of ctx.agents.list()) mask(agent)
+}
 
 /** A request to the desktop app's Sidebar endpoint, through an agent of its own, which no proxy the Host's environment names configures. */
 export function postToSidebar(url, body, signal) {
@@ -81,7 +106,8 @@ export function mountBrowser(ctx, browser, sidebar) {
   const ready = new WeakSet()
   let resources
   ctx.effect(function* () {
-    yield ctx.browserUse.register(BrowserUseProviderName(server))
+    // The provider name is only branded in types; DSH 0.3 no longer exports the helper.
+    yield ctx.browserUse.register(server)
     resources = new SessionResources(ctx, {
       label: server,
       exclusive: false,
