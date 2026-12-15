@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T03:31:48.189Z",
-  "fileSetSHA256": "4b016b2538ed9f3b1229d68809e103b9c40042fddff627a77e67e4e25105509f",
+  "createdAt": "2026-12-15T04:02:28.908Z",
+  "fileSetSHA256": "9bdffd7e6af8b31fe9126652c14feeb905f4fea67f75b0f04e5a0d0993ffa9eb",
   "files": [
     {
       "path": ".gitattributes",
@@ -6905,11 +6905,11 @@
     },
     {
       "path": "packages/dsh-message-edit/package-lock.json",
-      "sha256": "bc73ffab48a3d52f133722c50774a7fd888bd89e093351a6715b455f3e213dae"
+      "sha256": "29cb3ee6c809b431a3618a185f7ed68bb15315a35935c18479ab324e411e792d"
     },
     {
       "path": "packages/dsh-message-edit/package.json",
-      "sha256": "4e51632b6d6925ba9a4117299a8ec4d0c8171fb11e180acca7b8622580c100d1"
+      "sha256": "fa92831b726f870c0d445616f2bd9e3cb6207487501035de322ad54a5c9779fc"
     },
     {
       "path": "packages/dsh-message-edit/README_EN.md",
@@ -24885,7 +24885,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "ebafaf71f047240b4484d19c3f7c451fb1c5a1f99519236252083ee2f9327df6"
+      "sha256": "181a6fafaf2d83dfba00d479239bf0676b8f7e41021f1b8629f192cebb41de59"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -25753,7 +25753,7 @@
     },
     {
       "path": "tests/plugin-peer-compatibility.test.mjs",
-      "sha256": "f0ee94c1a9c69f5760d8056bbe2e0de7cbbd315be3f7794841fdd21f7acf228b"
+      "sha256": "46c36fc4ec6ebecee107050a88049cb22059d71321019483d44e342bde4fc9a5"
     },
     {
       "path": "tests/preflight.test.mjs",
