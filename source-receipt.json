@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T04:59:23.422Z",
-  "fileSetSHA256": "6c20a73b43b196004f7413ae3b71ffb274bebd6b9102b683713a693d6be8ad19",
+  "createdAt": "2026-12-15T05:46:10.676Z",
+  "fileSetSHA256": "5a0d8831d9a518acca0eaef91703ba50a7d9a2f9a718fcb82f5c781d7fa99b3d",
   "files": [
     {
       "path": ".gitattributes",
@@ -1113,7 +1113,7 @@
     },
     {
       "path": "dsh-electron/scripts/native-desktop-source.mjs",
-      "sha256": "8f741b8b1fa83b1a20b20a2069ca275f7a6b2e5bb40ad64c8c1ccd2dc48cdf0f"
+      "sha256": "1b97460ff1f8624d986260f82e737052d16bf5d58cafe7a1dfd973cb36f440ef"
     },
     {
       "path": "dsh-electron/scripts/pack-migration-release.ps1",
@@ -1281,7 +1281,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "0633a37a7ca0750e45383e6c1816e39718f622d783e7b82794202108f902fce5"
+      "sha256": "8af675d29cf06d384ad2af9def7a08c98bf06a2d76bee934c87754acaa03e107"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1361,7 +1361,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "141c9241fe5e709b2f6b6ee38b4b459920f166a4938f7503a9b0bbb8f6d56ca7"
+      "sha256": "13b317152987c14e7729c2a3e2e73588d4616e8459805b15faea350944a0b10f"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1601,7 +1601,7 @@
     },
     {
       "path": "dsh-electron/tests/installed-updates.test.mjs",
-      "sha256": "1c3785457b92cb488a4ad06573098ac5cb86bf03e556c166fcc8c0d7f3c0cbc3"
+      "sha256": "ebc99d5615d63d615bbf0652643b0c0f86aa7017522c6d89b63cbbeb83c3f0e7"
     },
     {
       "path": "dsh-electron/tests/installer-cleanup.test.mjs",
@@ -1741,7 +1741,7 @@
     },
     {
       "path": "dsh-electron/tests/update-channel-adaptation.test.mjs",
-      "sha256": "b47f6e8df1e5cf9fdea706ff15d07ddde6415a45398f45222bec8148a00c54fb"
+      "sha256": "fa7cbf979dd84eb2c508422e7b76f7a259c6b6a2fa8b35b244a98da3034d4d6b"
     },
     {
       "path": "dsh-electron/tests/update-channel-migration.test.mjs",

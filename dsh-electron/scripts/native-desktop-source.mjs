@@ -69,8 +69,14 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
     replace("  readonly percent?: number\n  readonly failedOperation?: 'check' | 'download' | 'install'", "  readonly percent?: number\n  readonly downloadedBytes?: number\n  readonly totalBytes?: number\n  readonly failedOperation?: 'check' | 'download' | 'install'")
   }
   if (file === 'apps/desktop/src/updates/electron-updater/channel.ts') {
-    replace('updater.channel = channel', "updater.channel = channel === 'stable' ? 'latest' : 'dev'")
-    replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel === 'nightly'")
+    // DSH 0.2 only has nightly for previews. On 0.3 keep nightly separate from dev.yml.
+    if (source.includes("'develop'")) {
+      replace('updater.channel = channel', "updater.channel = { stable: 'latest', develop: 'dev', nightly: 'nightly' }[channel]")
+      replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel !== 'stable'")
+    } else {
+      replace('updater.channel = channel', "updater.channel = channel === 'stable' ? 'latest' : 'dev'")
+      replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel === 'nightly'")
+    }
   }
   if (file === 'apps/desktop/src/update-coordinator.ts') {
     // DSH 0.3's feed extension only accepts generic servers and adds device

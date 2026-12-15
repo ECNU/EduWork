@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator }) {
+export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator,
+  previewChannel = 'develop' }) {
   const enabled = () => app.isPackaged && existsSync(join(resourcesPath, 'app-update.yml'))
   if (!enabled()) return {
     async action() {
@@ -10,11 +11,12 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
     },
     async close() {},
   }
+  const channelFor = value => value === 'development' ? previewChannel : 'stable'
   const coordinator = new Coordinator(() => {}, async () => {
     if (!enabled()) return false
     await stopBeforeInstall()
     return true
-  }, undefined, enabled, () => version, undefined, policy === 'development' ? 'nightly' : 'stable')
+  }, undefined, enabled, () => version, undefined, channelFor(policy))
   let downloadOperation
   const status = () => {
     const state = coordinator.state
@@ -43,7 +45,7 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
         await coordinator.install(coordinator.state.version)
       } else if (action === 'use-stable-updates' || action === 'use-development-updates') {
         const next = action === 'use-development-updates' ? 'development' : 'stable'
-        await coordinator.switchChannel(next === 'development' ? 'nightly' : 'stable', () => onPolicy(next))
+        await coordinator.switchChannel(channelFor(next), () => onPolicy(next))
         policy = next
       } else throw new Error('不支持此 Windows 安装版更新操作')
       return status()
