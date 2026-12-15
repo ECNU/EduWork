@@ -4,7 +4,6 @@ import { registerHooks } from 'node:module'
 
 // Only the argument choice is under test; the provider runtime is not installed here.
 const stubs = {
-  '@deepseek-ai/dsh-browser-use/brand': 'export const BrowserUseProviderName = name => name',
   '@deepseek-ai/dsh-experimental-browser-use-runtime': 'export class SessionResources {}',
   '@deepseek-ai/dsh-mcp-client': 'export const Config = value => value',
   '@deepseek-ai/dsh-scope': 'export const createScope = () => {}',
@@ -13,7 +12,7 @@ registerHooks({ resolve(specifier, context, next) {
   return stubs[specifier] ? { url: `data:text/javascript,${stubs[specifier]}`, shortCircuit: true } : next(specifier, context)
 } })
 const { SIDEBAR_BROWSER_ENV, serverLaunch, takeSidebarEndpoint } = await import('../lib/sidebar.js')
-const { workspaceStorage } = await import('../lib/sidebar-client.js')
+const { desktopWidthSetting, workspaceStorage } = await import('../lib/sidebar-client.js')
 
 const endpoint = 'ws://127.0.0.1:4100/0123456789abcdef0123456789abcdef0123456789abcdef'
 const agent = (origin) => ({ session: { id: 'session-0001', header: origin === undefined ? {} : { origin } } })
@@ -60,4 +59,25 @@ test('a background page uses its conversation\'s Sidebar storage once the worksp
   lifetime.abort()
   await assert.rejects(abandoned)
   assert.equal(listeners.size, 0)
+})
+
+test('pages follow the running entry\'s synced width on DSH 0.3, and the composed entry\'s settings on 0.2', () => {
+  const observable = read => {
+    const listeners = new Set()
+    return { getSnapshot: read, subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener) }, notify: () => { for (const listener of listeners) listener() } }
+  }
+  let synced = 'desktop', composed = 'sidebar'
+  const ref = observable(() => synced)
+  const form = observable(() => ({ value: { sidebarWidth: composed } }))
+  const running = desktopWidthSetting({ sidebarWidth: ref }, form)
+  const legacy = desktopWidthSetting({}, form)
+  const seen = []
+  running.subscribe(() => seen.push(['0.3', running.getSnapshot()]))
+  legacy.subscribe(() => seen.push(['0.2', legacy.getSnapshot()]))
+  assert.deepEqual([running.getSnapshot(), legacy.getSnapshot()], [true, false])
+  synced = 'sidebar'
+  ref.notify()
+  composed = 'desktop'
+  form.notify()
+  assert.deepEqual(seen, [['0.3', false], ['0.2', true]])
 })
