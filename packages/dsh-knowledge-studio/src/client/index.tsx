@@ -1060,9 +1060,9 @@ export async function apply(ctx: any) {
       return { sessionId, cwd: state.byId[sessionId]?.cwd ?? '' }
     }
     const openFile = (workspaceRoot: string, path: string) =>
-      openStudioNativeFile(surfaceCtx.remote.session, workspaceRoot, path)
+      openStudioNativeFile(surfaceCtx.remote, workspaceRoot, path)
     const revealFile = (workspaceRoot: string, path: string) =>
-      openStudioNativeFile(surfaceCtx.remote.session, workspaceRoot, path, 'reveal')
+      openStudioNativeFile(surfaceCtx.remote, workspaceRoot, path, 'reveal')
     const previewFile = officialSidebar
       ? (sessionId:string,path:string)=>openStudioFilePreview(surfaceCtx.sidebarRight,sessionId,path)
       : undefined

@@ -85,7 +85,7 @@ test('unwrapStudioResult preserves error code and details for formatStudioFileEr
 
 test('openStudioNativeFile handles Studio media exports and workspace files for open and reveal', async () => {
   const requests = []
-  const remote = {
+  const session = {
     async openWorkspacePath(request) {
       requests.push(request)
       if (request.path.includes('blocked')) return { ok: false, error: { message: 'remote session cannot open desktop apps' } }
@@ -93,6 +93,7 @@ test('openStudioNativeFile handles Studio media exports and workspace files for 
       return { ok: true }
     },
   }
+  const remote = { session }
   await openStudioNativeFile(remote, '/workspace/demo', 'notes/source.md')
   await openStudioNativeFile(remote, '/workspace/demo', '/exports/a1/slides.pptx', 'reveal')
   await openStudioNativeFile(remote, '/workspace/demo', '/studio-data/exports/media-9/overview.mp4')
