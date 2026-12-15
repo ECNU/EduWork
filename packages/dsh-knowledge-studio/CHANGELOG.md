@@ -1,5 +1,10 @@
 # Changelog
 
+## Studio 0.6.9 — 2026-12-15
+
+- 修复部分文本 PDF 被误判为不可读取的问题。Studio 直接从工作区原文件取材，移除本地索引和原生数据库依赖。历史成果保留已有摘录，旧索引文件不再读写。
+- Fixed text PDFs being skipped when the host returns a Node Buffer. Studio now reads workspace files directly without a local index or native database. Saved excerpts remain available and existing index files are left untouched.
+
 ## Studio 0.6.8 — 2026-12-15
 
 - 思维导图对相同的候选片段使用一致的取材规则。建立索引后，重复出现的关键词不再挤掉介绍其他知识点的段落。

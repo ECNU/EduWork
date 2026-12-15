@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-knowledge-studio",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "eduworkNotificationProtocol": 1,
   "dshKnowledgeStudio": {
     "capabilities": [
@@ -16,7 +16,6 @@
     "./remote": "./lib/typert.remote-client.js",
     "./typert": "./lib/typert.host.js",
     "./parser": "./lib/parser.js",
-    "./store": "./lib/store.js",
     "./tokenizer": "./lib/tokenizer.js",
     "./artifacts": "./lib/artifacts.js",
     "./media-timeline": "./lib/media-timeline.js",
@@ -81,13 +80,6 @@
     "test:host:ui": "node scripts/host-ui-smoke.mjs",
     "test:host:mindmap": "node scripts/mindmap-host-ui-smoke.mjs",
     "test:host:office": "node scripts/office-host-ui-smoke.mjs"
-  },
-  "optionalDependencies": {
-    "@ladybugdb/core-darwin-arm64": "0.20.1",
-    "@ladybugdb/core-darwin-x64": "0.20.1",
-    "@ladybugdb/core-linux-arm64": "0.20.1",
-    "@ladybugdb/core-linux-x64": "0.20.1",
-    "@ladybugdb/core-win32-x64": "0.20.1"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <4.1.0 || 4.1.0",
@@ -207,8 +199,7 @@
     "dsh-plugin",
     "workspace",
     "studio",
-    "knowledge-base",
-    "ladybugdb"
+    "document-generation"
   ],
   "publishConfig": {
     "access": "public",

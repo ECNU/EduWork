@@ -765,18 +765,10 @@ function DetailsPanel({
       if (evidenceRequest.current === reqId) setEvidenceBusy(null)
     }
   }
-  const showEvidence = (item: any) =>
-    run(async () => {
-      const id = item.evidenceId
-      const value = id && !id.startsWith('file_')
-        ? (await unwrap<any>(service.readEvidence(workspace.id, id))).evidence
-        : item
-      setEvidence(
-        value
-          ? { ...value, path: value.path || item.path, content: value.content || value.excerpt || item.excerpt }
-          : { ...item, content: item.content || item.excerpt || '原始内容已经变化。' },
-      )
-    })
+  const showEvidence = (item: any) => {
+    // Older artifacts may have a saved excerpt but no file revision we can verify.
+    setEvidence({ ...item, content: item.content || item.excerpt || '未保存原文摘录。' })
+  }
   const invoke = (capability: any, parameters: any = {}) =>
     run(async () => {
       if (capability.execution === 'conversation') {
@@ -888,7 +880,7 @@ function DetailsPanel({
           <div style={{ color: colors.muted, fontSize: 11 }}>
             {evidence.path} · {location(evidence)}
           </div>
-          {evidence.fresh === false && <p role="alert">原文件已经变化或不可用，当前显示生成时的资料快照。</p>}
+          {evidence.fresh === false && <p role="alert">当前无法核对原文，显示生成时保存的摘录。</p>}
           <div data-studio-evidence-content style={{fontSize:14,margin:'16px 0'}}><Markdown page={{content:evidence.content}}/></div>
           {error && <p role="alert">{error}</p>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

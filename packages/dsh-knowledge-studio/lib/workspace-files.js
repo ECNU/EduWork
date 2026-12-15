@@ -31,24 +31,18 @@ export async function scanWorkspace(fileSystem, workspace, {
   pathPrefix = '',
   ignoredDirectories = DEFAULT_IGNORED_DIRECTORIES,
   ignoredFiles = DEFAULT_IGNORED_FILES,
-  manifest = [],
-  indexVersion = 2,
-  onProgress,
 } = {}) {
   const rootTarget = await fileSystem.resolve(workspace.path, { signal })
   const rootInfo = await fileSystem.stat(rootTarget, signal)
   if (rootInfo?.type !== 'directory') throw new Error(`Workspace directory is unavailable: ${workspace.path}`)
   const rootProcessPath = fileSystem.processPath(rootTarget)
   const documents = []
-  const presentPaths = []
-  const unchangedPaths = []
-  const knownByPath = new Map(manifest.map(entry => [String(entry.path).replaceAll('\\', '/'), entry]))
   const skipped = { unsupported: 0, tooLarge: 0, symlink: 0, outside: 0, unreadable: 0 }
   const stack = [{ target: rootTarget, processPath: rootProcessPath }]
   let discovered = 0
 
   scan: while (stack.length > 0) {
-    if (signal?.aborted) throw signal.reason ?? new Error('Workspace indexing aborted')
+    if (signal?.aborted) throw signal.reason ?? new Error('Workspace read aborted')
     const current = stack.pop()
     const entries = await fileSystem.listDir(current.target, signal)
     if (entries.some(item => ['pyvenv.cfg', 'python.exe', 'python3.exe'].includes(item.name.toLowerCase()))) continue
@@ -80,7 +74,7 @@ export async function scanWorkspace(fileSystem, workspace, {
         continue
       }
       discovered += 1
-      if (discovered > maxFiles) throw new Error(`Workspace contains more than ${maxFiles} supported files; narrow the workspace or raise maxFiles`)
+      if (discovered > maxFiles) throw new Error(`Workspace contains more than ${maxFiles} supported files; narrow the source scope`)
       const info = entry.version ? entry : await fileSystem.stat(entry.target, signal)
       if (!info || info.type === 'other' || info.type === 'directory') continue
       const pdf = isSupportedPdfPath(path)
@@ -89,25 +83,16 @@ export async function scanWorkspace(fileSystem, workspace, {
         skipped.tooLarge += 1
         continue
       }
-      presentPaths.push(path)
-      const version = String(info.version)
-      const known = knownByPath.get(path)
-      if (known?.version === version && Number(known.indexVersion) === Number(indexVersion)) {
-        unchangedPaths.push(path)
-        onProgress?.({ phase: 'scan', processed: discovered, total: null, path })
-        continue
-      }
       try {
         if (pdf) {
           const bytes = await fileSystem.readBytes(entry.target, signal, sizeLimit)
           const parsed = await parsePdfBytes({ path, bytes })
           if (parsed.sections.length === 0) throw new Error('PDF contains no extractable text')
-          documents.push({ path, version, size: info.size, parsed })
+          documents.push({ path, parsed })
         } else {
           const text = await fileSystem.readText(entry.target, signal)
-          documents.push({ path, version, size: info.size, text })
+          documents.push({ path, text })
         }
-        onProgress?.({ phase: 'scan', processed: discovered, total: null, path })
         if (documents.length >= maxReadDocuments) break scan
       } catch (error) {
         if (signal?.aborted) throw signal.reason ?? error
@@ -117,9 +102,5 @@ export async function scanWorkspace(fileSystem, workspace, {
   }
 
   documents.sort((left, right) => left.path.localeCompare(right.path))
-  presentPaths.sort((left, right) => left.localeCompare(right))
-  unchangedPaths.sort((left, right) => left.localeCompare(right))
-  return { documents, presentPaths, unchangedPaths, discovered, skipped }
+  return { documents, discovered, skipped }
 }
-
-export { DEFAULT_IGNORED_DIRECTORIES, DEFAULT_IGNORED_FILES }

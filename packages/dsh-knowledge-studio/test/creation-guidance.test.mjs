@@ -11,8 +11,8 @@ test('all five Studio model requests consume the packaged conversation creation 
  const workspace={id:'w',title:'Synthetic'},evidence={evidenceId:'source',path:'synthetic.md',content:'Synthetic source',excerpt:'Synthetic source',lineStart:1,lineEnd:1}
  const requests=[]
  const ctx={on:()=>{},workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(request){requests.push(request);throw new Error('Intentional stop after request capture')}}}
- const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence]}
- const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(root,'artifacts.json')});t.after(()=>engine.close())
+ const sources={read:async()=>[evidence],verify:async()=>true}
+ const engine=new ArtifactEngine(ctx,{artifactPath:join(root,'artifacts.json')},sources);t.after(()=>engine.close())
  for(const [kind,skill]of Object.entries({report:'documents',table:'spreadsheets',slides:'presentations',audio:'speech',video:'video'})){
   const refs=await readCreationGuidance(kind)
   const body=await readFile(new URL(`../packages/artifact-services/skills/${skill}/SKILL.md`,import.meta.url),'utf8')

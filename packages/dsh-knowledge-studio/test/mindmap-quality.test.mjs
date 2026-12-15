@@ -8,7 +8,7 @@ import { selectMindmapEvidence, mindmapLimit, mindmapSummary } from '../lib/mind
 import { createEvidenceBundle } from '../lib/evidence-labels.js'
 import { createHash } from 'node:crypto'
 import { ArtifactEngine, ArtifactStore } from '../lib/artifacts.js'
-import { WorkspaceKnowledgeStore } from '../lib/store.js'
+import { countMatchingTerms, tokenize } from '../lib/tokenizer.js'
 import { installKnowledgeStudioTools } from '../lib/tools.js'
 import { studioInstructions } from '../lib/studio-instructions.js'
 
@@ -39,27 +39,8 @@ test('mindmaps balance focus with coverage, including numbered concepts across P
   assert.ok(mindmapLimit('overview') < mindmapLimit('auto'))
   assert.match(studioInstructions('mindmap',{detail:'detailed'}),/3～4层/)
   const tools = []
-  installKnowledgeStudioTools({tools:{register:tool=>tools.push(tool)}},{},{})
+  installKnowledgeStudioTools({tools:{register:tool=>tools.push(tool)}},{})
   assert.deepEqual(tools.find(t=>t.name==='knowledge_studio_create_artifact').parameters.properties.detail.enum,['auto','overview','detailed'])
-})
-
-test('indexed maps use a bounded scoped scan for missing topics, without sibling prefix leakage', async t => {
-  const dir=await mkdtemp(join(tmpdir(),'studio-map-index-'))
-  const store = new WorkspaceKnowledgeStore(join(dir,'index.lbug'))
-  t.after(async()=>{await store.close(); await rm(dir,{recursive:true,force:true})})
-  await store.syncDocuments({id:'scope',title:'fixture',rootPath:dir},[
-    {path:'course/a.md',version:'a',text:'# Chapter One\nFocalword'},
-    {path:'course/b.md',version:'b',text:'# Chapter Two\nGeneral material'},
-    {path:'course-other/c.md',version:'c',text:'Focalword Focalword'},
-  ])
-  const rows=await store.search('Focalword',{mindmap:true,pathPrefix:'course',limit:72})
-  assert.deepEqual(rows.map(r=>r.path),['course/a.md','course/b.md'])
-  assert.equal((await store.readEvidence(rows[1].evidenceId)).path,'course/b.md')
-  assert.equal((await store.search('missing',{mindmap:true,pathPrefix:'course/a.md'})).length,1)
-  assert.equal((await store.search('missing',{mindmap:true,pathPrefix:'gone'})).length,0)
-  assert.equal((await store.search('missing',{mindmap:true})).length,3)
-  assert.equal((await store.search('∫∞×=',{mindmap:true,pathPrefix:'course'})).length,2)
-  assert.equal((await store.search('missing')).length,0)
 })
 
 test('generated maps cannot claim success on titles or invented citations, and keep a recoverable draft', async t => {
@@ -76,12 +57,12 @@ test('generated maps cannot claim success on titles or invented citations, and k
       yield {type:'text-delta',index:0,text:JSON.stringify({nodes:[{id:'root',label:'主题',body:'概述',evidenceIds:['S1']},node]})}
       yield {type:'finish',reason:{kind:'stop'}}
     }}}
-  const manager={status:async()=>({indexed:true}),searchDetailed:async(_w,_query,opts)=>{
+  const sources={read:async(_fs,_w,_query,opts)=>{
     assert.equal(opts.mindmap,true)
     assert.equal(opts.limit,mindmapLimit('detailed'))
-    return {results:[ref]}
-  },readEvidence:async()=>available?ref:null}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(dir,'artifacts.json')})
+    return available?[ref]:[]
+  }}
+  const engine=new ArtifactEngine(ctx,{artifactPath:join(dir,'artifacts.json')},sources)
   t.after(async()=>{await engine.close();await rm(dir,{recursive:true,force:true})})
   async function generate(fields) {
     node={id:'x',parentId:'root',label:'概念',...fields}
@@ -117,7 +98,7 @@ test('reading many page citations verifies each file revision only once per read
   let reads=0
   const fs={resolve:async path=>path,contains:()=>true,stat:async()=>({type:'file',size:4}),
     readText:async()=>{reads++;return text}}
-  const engine=new ArtifactEngine({workspaceRegistry:{get:()=>workspace},fs},{},{artifactPath})
+  const engine=new ArtifactEngine({workspaceRegistry:{get:()=>workspace},fs},{artifactPath})
   t.after(async()=>{await engine.close();await rm(dir,{recursive:true,force:true})})
   const current=await engine.read(a.id)
   assert.ok(current.citations[0].fresh)
@@ -127,19 +108,14 @@ test('reading many page citations verifies each file revision only once per read
   assert.equal(reads,4)
 })
 
-test('building the index cannot replace a concept with a later page merely repeating its keyword', async t => {
-  const dir=await mkdtemp(join(tmpdir(),'studio-map-parity-'))
-  const store=new WorkspaceKnowledgeStore(join(dir,'index.lbug'))
-  t.after(async()=>{await store.close();await rm(dir,{recursive:true,force:true})})
+test('a later page merely repeating a keyword does not displace a concept', () => {
   const path='lesson.pdf', pages=Array.from({length:12},(_,i)=>'focus '.repeat(i%4===3 ? 12 : 1)+'text '+i)
-  const parsed=parsePdfDocument({path,pages})
-  await store.syncDocuments({id:'parity',title:'fixture',rootPath:dir},[{path,version:'v1',parsed}])
-  const rows=await store.search('focus',{mindmap:true,pathPrefix:path,limit:4})
+  const parsed=parsePdfDocument({path,pages}),terms=new Set(tokenize('focus'))
   const direct=parsed.sections.flatMap(s=>s.chunks.map(row=>({
-    ...row,path,heading:s.title,evidenceId:'file_'+row.pageStart,score:1,
+    ...row,path,heading:s.title,evidenceId:'file_'+row.pageStart,
+    score:countMatchingTerms(terms,path,s.title,row.content),
   })))
-  const expected=selectMindmapEvidence(direct,4).map(r=>r.pageStart)
-  assert.deepEqual(rows.map(row=>row.pageStart),expected)
-  assert.ok(rows.every(row=>row.score===1))
-  assert.equal((await store.search('focus',{limit:1}))[0].pageStart%4,0)
+  assert.ok(direct.every(row=>row.score===1))
+  assert.deepEqual(selectMindmapEvidence(direct,4).map(r=>r.pageStart),
+    selectMindmapEvidence(direct.map(row=>({...row,content:'focus'})),4).map(r=>r.pageStart))
 })

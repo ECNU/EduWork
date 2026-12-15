@@ -41,7 +41,7 @@ try {
  await expect(headings).not.toBeChecked()
  await expect(leaf.locator('strong')).toHaveText('线下窗口')
  await expect(leaf.locator('img')).toHaveCount(0)
- await expect(pdfLink).toContainText('原文已变化')
+ await expect(pdfLink).toContainText('原文未核对')
  await expect(incomplete).toContainText('暂无说明')
  await expect(incomplete).toContainText('暂无可核验来源')
  await expect(incomplete.locator('[data-mindmap-sources]')).toHaveCount(0)

@@ -1,6 +1,6 @@
 # DSH compatibility
 
-Studio 0.6.0 and Artifact Services 0.3.0 target DSH 0.2.1-rc.2. Use the package manifests and dependency locks to select a consistent host; retained compatibility code does not imply support for every other DSH version.
+Use Node.js 24.18+ and check the DSH peer ranges in the Studio and Artifact Services manifests. Use one compatible host version throughout the assembly. The development lock records the local test baseline. Compatibility adapters alone do not establish support for another DSH version.
 
 ## Host interfaces
 

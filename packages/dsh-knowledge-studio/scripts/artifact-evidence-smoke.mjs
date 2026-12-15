@@ -27,7 +27,7 @@ try{
  await expect(evidence.getByRole('cell',{name:'已核对',exact:true})).toBeVisible();await expect(evidence.locator('pre code')).toContainText('const answer = 42')
  await expect(evidence.getByRole('link',{name:'外部说明',exact:true})).toHaveAttribute('href','https://example.org/guide')
  await expect(evidence.getByRole('link',{name:'危险链接',exact:true})).toHaveCount(0);await expect(evidence.locator('img,script')).toHaveCount(0)
- await expect(page.getByRole('alert')).toContainText('生成时的资料快照');await expect(page.getByText('资料/规则.md · L3–9',{exact:true})).toBeVisible()
+ await expect(page.getByRole('alert')).toContainText('当前无法核对原文，显示生成时保存的摘录。');await expect(page.getByText('资料/规则.md · L3–9',{exact:true})).toBeVisible()
  await page.getByRole('button',{name:'打开原文',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.sourceTest.state().opened)).toEqual(['/synthetic-artifacts/资料/规则.md'])
  await page.screenshot({path:join(directory,'artifact-evidence-markdown.png')})
  await page.getByRole('button',{name:'← 返回',exact:true}).click();await expect(page.getByRole('heading',{name:'可阅读报告',exact:true})).toBeVisible()
