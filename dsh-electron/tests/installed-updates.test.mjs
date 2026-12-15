@@ -5,6 +5,40 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { startInstalledUpdates } from '../src/installed-updates.mjs'
 import { softwareUpdateControl } from '../src/software-update-control.mjs'
+import { migrateUpdateChannel } from '../src/update-channel-migration.mjs'
+
+test('installed preview uses the public DSH channel on switch and after restart', async t => {
+  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-installed-channel-'))
+  t.after(() => rm(resourcesPath, { recursive: true, force: true }))
+  await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\nowner: example\nrepo: product\n')
+  const channels = []
+  class Coordinator {
+    state = { phase: 'idle' }
+    constructor(...args) { channels.push(args[6]) }
+    async switchChannel(channel, persist) {
+      await persist()
+      channels.push(channel)
+    }
+    dispose() {}
+  }
+  const version = '0.4.16'
+  const open = async previewChannel => startInstalledUpdates({
+    app: { isPackaged: true }, resourcesPath, version, Coordinator, previewChannel,
+    policy: await migrateUpdateChannel({ dataRoot: resourcesPath, version }),
+    onPolicy: policy => writeFile(join(resourcesPath, 'state/update-preferences.json'),
+      JSON.stringify({ schemaVersion: 1, policy, source: 'user' })),
+    stopBeforeInstall: assert.fail,
+  })
+  const legacy = await open('nightly')
+  await legacy.action('use-development-updates')
+  await legacy.close()
+  const current = await open('develop')
+  assert.equal((await current.action('status')).update.policy, 'development')
+  await current.action('use-stable-updates')
+  await current.action('use-development-updates')
+  await current.close()
+  assert.deepEqual(channels, ['stable', 'nightly', 'develop', 'stable', 'develop'])
+})
 
 test('installed updates without app-update.yml are unsupported and never check a feed', async t => {
   const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-installed-update-'))
