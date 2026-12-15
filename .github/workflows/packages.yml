@@ -57,6 +57,7 @@ jobs:
         shell: bash
         run: node scripts/ci-cache-keys.mjs --core . --os "${{ runner.os }}" --arch "${{ runner.arch }}" --package "${{ matrix.package }}" --github-output "$GITHUB_OUTPUT"
       - name: Restore package npm cache
+        if: steps.cache-keys.outputs.pkg_npm_enabled == 'true'
         id: restore-package-npm
         uses: actions/cache/restore@v6
         with:
@@ -110,7 +111,7 @@ jobs:
           if-no-files-found: error
       - name: Save package npm cache
         continue-on-error: true
-        if: success() && github.event_name != 'pull_request' && steps.restore-package-npm.outputs.cache-hit != 'true'
+        if: success() && github.event_name != 'pull_request' && steps.cache-keys.outputs.pkg_npm_enabled == 'true' && steps.restore-package-npm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/pkg-npm-cache

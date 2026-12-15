@@ -4,7 +4,39 @@ import { mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } fr
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import test from 'node:test'
-import { migrationNotice, migrationNoticeRelaunchArgs } from '../src/migration-notice.mjs'
+import { desktopMigrationNotice, migrationNotice, migrationNoticeRelaunchArgs } from '../src/migration-notice.mjs'
+import { desktopPaths } from '../src/desktop-paths.mjs'
+
+test('Windows shows only the two current roots without a receipt and keeps non-Windows locations private', async t => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-current-install-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const appRoot = join(root, 'program/resources/app'), appData = join(root, 'local')
+  const opened = [], openPath = async path => { opened.push(path) }
+  for (const dataLayout of [undefined, 'portable', 'installed']) {
+    const settings = { dataLayout, distribution: 'example', productVersion: '0.4.16', configurationOwnership: 'user', product: '../product', node: '../runtime/node' }
+    const paths = desktopPaths({ platform: 'win32', appRoot, appData, settings })
+    await Promise.all([appRoot, paths.home].map(path => mkdir(path, { recursive: true })))
+    const options = { settings, paths, openPath, platform: 'win32' }
+    const notice = desktopMigrationNotice(options)
+    const programDir = join(root, 'program')
+    const dataDir = dataLayout === 'installed' ? join(appData, 'EduWork/example') : join(programDir, 'data/example-electron')
+    const expected = { available: false, dismissed: false, showOnStartup: false, dataLayout: dataLayout ?? 'portable', programDir, dataDir }
+    assert.deepEqual(await notice('migration-notice-status'), expected)
+    if (dataLayout === 'installed') {
+      await writeFile(join(dataDir, '.eduwork-migration.json'), '{')
+      assert.deepEqual(await notice('migration-notice-status'), expected)
+    }
+    for (const key of ['program', 'data']) assert.deepEqual(await notice('open-migration-directory', key), expected)
+    assert.match((await notice('open-migration-directory', 'legacy')).error, /迁移记录/)
+    await assert.rejects(notice('open-migration-directory', root), /未知的迁移目录/)
+    for (const platform of ['darwin', 'linux']) {
+      const unsupported = desktopMigrationNotice({ ...options, platform })
+      assert.deepEqual(await unsupported('migration-notice-status'), { available: false, dismissed: false, showOnStartup: false })
+      await unsupported('open-migration-directory', 'program')
+    }
+    assert.deepEqual(opened.splice(0), [programDir, dataDir])
+  }
+})
 
 test('installed migration information is scoped to a valid receipt and dismissal key', async t => {
   const root = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-migration-notice-'))
@@ -31,9 +63,14 @@ test('installed migration information is scoped to a valid receipt and dismissal
   }
   await saveReceipt()
   assert.equal((await migrationNotice({ ...options, dataLayout: 'portable' })('migration-notice-status')).available, false)
-  assert.deepEqual(await status(), { available: true, dismissed: false, showOnStartup: true, createdAt: receipt.createdAt, sourceVersion: receipt.sourceVersion,
+  assert.deepEqual(await status(), { available: true, dataLayout: 'installed', dismissed: false, showOnStartup: true, createdAt: receipt.createdAt, sourceVersion: receipt.sourceVersion,
     programDir, dataDir, legacyDir, legacyExists: true, workspacesMoved: receipt.workspacesMoved, workspacesMissing: receipt.workspacesMissing,
     workspacesMovedTotal: 1, workspacesMissingTotal: 1, workspacesDetailFile: '', workspacesDetailUnavailable: false })
+  const versioned = async (productVersion, args = startupArgs) =>
+    (await migrationNotice({ ...options, startupArgs: args, productVersion })('migration-notice-status')).sameVersion
+  assert.equal(await versioned(receipt.sourceVersion), true)
+  assert.equal(await versioned('0.4.16'), false)
+  assert.equal(await versioned('0.4.17', []), undefined)
   const workspacesMoved = Array.from({ length: 101 }, (_, id) => ({ id: String(id), from: join(legacyDir, String(id)), to: join(dataDir, String(id)) }))
   const workspacesMissing = Array.from({ length: 4200 }, (_, id) => ({ id: String(id), path: join(legacyDir, `missing-${id}`) }))
   await saveReceipt({ workspacesFile: '.eduwork-migration-workspaces.json', workspacesMovedCount: workspacesMoved.length, workspacesMissingCount: workspacesMissing.length,
@@ -71,6 +108,7 @@ test('installed migration information is scoped to a valid receipt and dismissal
   await saveReceipt({ intentId: undefined })
   const manualArgs = migrationNoticeRelaunchArgs(args, { ...receipt, intentId: undefined })
   assert.equal((await migrationNotice({ ...options, startupArgs: manualArgs })('migration-notice-status')).showOnStartup, true)
+  assert.equal(await versioned(receipt.sourceVersion, manualArgs), undefined)
   await saveReceipt()
   const dismissed = await notice('dismiss-migration-notice')
   assert.equal(dismissed.dismissed, true)

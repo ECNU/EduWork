@@ -24,7 +24,7 @@ import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootst
 import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } from './portable-installer-feed.mjs'
 import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
-import { migrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
+import { desktopMigrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
@@ -225,8 +225,8 @@ function activateBootstrapPaths() {
   app.setAppLogsPath(join(profile, 'logs'))
   return locked
 }
-const installedMigrationNotice = () => migrationNotice({ dataLayout: settings.dataLayout, distribution: settings.distribution,
-  programDir: paths.root, dataDir: paths.userRoot, openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
+const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
+  openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
   if (pathsActivated) return

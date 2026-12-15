@@ -3,11 +3,15 @@ on:
   pull_request:
     paths:
       - 'scripts/ci-cache-keys.mjs'
+      - 'scripts/record-ci-cache-summary.mjs'
       - 'scripts/lib/desktop-build-evidence.mjs'
       - 'tests/ci-cache-keys.test.mjs'
       - 'tests/ci-workflow-contracts.test.mjs'
       - '.github/workflows/*desktop*.yml'
       - '.github/workflows/validate-pinned-dsh-source.yml'
+      - '.github/actions/desktop-cache-*/action.yml'
+      - 'config/windows-native-licenses.lock.json'
+      - 'scripts/prepare-windows-release-inputs.mjs'
       - 'scripts/publish-desktop-candidate.mjs'
       - 'scripts/pack-windows-installer.mjs'
       - 'scripts/portable-extractor.mjs'

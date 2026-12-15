@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "whisper": {
+    "1.8.3": {
+      "url": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.8.3/LICENSE",
+      "sha256": "e562a2ddfaf8280537795ac5ecd34e3012b6582a147ef69ba6a6a5c08c84757d"
+    }
+  },
+  "model": {
+    "url": "https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE",
+    "sha256": "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d"
+  }
+}

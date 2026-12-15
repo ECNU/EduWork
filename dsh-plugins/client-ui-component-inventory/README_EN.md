@@ -4,7 +4,7 @@
 
 Adds a dedicated About page through `settings.section`, shared by public and institution editions. It displays the product name and version once, followed by Electron, DSH Core, Node.js, Python and capability environments with versions, sources and readiness. Legacy platform receipts remain readable without a duplicate product version card.
 
-The `settings.about.check` and `settings.about.updates` slots share one workbench update controller. The `settings.about.migration` slot shows a migration record when available. The guide contributes this release’s highlights through `settings.about.highlights`. Update actions remain usable if component loading fails.
+The `settings.about.check` and `settings.about.updates` slots share one workbench update controller. The `settings.about.migration` slot shows current Windows folders and any migration record. Desktop builds provide a collapsible history import through `settings.about.import` and diagnostic exports through `settings.about.diagnostics`. The guide contributes this release’s highlights through `settings.about.highlights`. Update actions remain usable if component loading fails.
 
 The `settings.about.brand` child slot reuses the existing brand component. GitHub links to the public repository. Report an issue opens the public issue template in the system browser, prefilling only the product name, version, platform and DSH Core version. Logs, paths, configuration and credentials are not attached. The repository also provides a feature request template.
 

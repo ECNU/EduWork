@@ -52,7 +52,8 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
   }, [pending])
   if (!status) return null
   if (!settings && !pending) return migrated.current || !renderIntro ? null : createPortal(renderIntro(false), document.body)
-  if (!status.available || (!settings && !clear)) return null
+  if (!status.available && !(settings && status.programDir && status.dataDir)) return null
+  if (!settings && !clear) return null
   const warning = status.workspacesMissingTotal > 0 || status.workspacesDetailUnavailable
   const act = async request => {
     setError(''); setBusy(true)
@@ -74,8 +75,12 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
       onClick: () => act({ action: 'open-migration-directory', target: key }) }, '打开目录')
       : h('span', { style: { color: secondary, fontSize: 12, whiteSpace: 'nowrap' } }, '该目录已移除或移动'))
   const shown = (label, rows, total) => rows.length < total ? `${label}（显示前 ${rows.length} / 共 ${total} 个）` : label
-  const truncated = status.workspacesMoved.length < status.workspacesMovedTotal || status.workspacesMissing.length < status.workspacesMissingTotal
-  const details = h(React.Fragment, null,
+  const truncated = status.available && (status.workspacesMoved.length < status.workspacesMovedTotal || status.workspacesMissing.length < status.workspacesMissingTotal)
+  const locations = h('div', { style: { borderTop: border } },
+    location('program', '程序目录', status.programDir),
+    location('data', '数据目录', status.dataDir),
+    status.available && location('legacy', '旧版保留目录', status.legacyDir, status.legacyExists))
+  const details = status.available && h(React.Fragment, null,
     h('p', { style: { margin: '4px 0 8px', color: secondary, fontSize: 12 } }, `从 ${status.sourceVersion} 导入于 ${new Date(status.createdAt).toLocaleDateString()}`),
     warning && h('div', {
       role: 'alert',
@@ -89,11 +94,7 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
       h('span', null, status.workspacesMissingTotal > 0
         ? `有 ${status.workspacesMissingTotal} 个工作区未找到，请先核对并保留旧目录。`
         : '未能读取完整工作区迁移明细，请先核对并保留旧目录。')),
-    h('div', { style: sectionTitle }, '当前位置'),
-    h('div', { style: { borderTop: border } },
-      location('program', '新程序位置', status.programDir),
-      location('data', '当前数据位置', status.dataDir),
-      location('legacy', '旧版保留目录', status.legacyDir, status.legacyExists)),
+    locations,
     status.workspacesMoved.length > 0 && h(React.Fragment, null,
       h('p', { style: { margin: '10px 0 4px', fontSize: 12, fontWeight: 500 } }, shown('已复制到当前数据目录 workspaces/ 的工作区', status.workspacesMoved, status.workspacesMovedTotal)),
       h('ul', { style: { margin: '0 0 8px', paddingLeft: 18, fontSize: 12, fontFamily: mono } }, status.workspacesMoved.map(row => h('li', { key: row.id }, `${row.from} → ${row.to}`)))),
@@ -107,7 +108,7 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
       h('li', null, '旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置；确认新版正常后可自行清理，系统不会自动删除。'),
       h('li', null, '外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。'),
       h('li', null, '如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。')),
-    settings && error && h('p', { role: 'alert', style: { margin: '8px 0 0', fontSize: 12, color: danger } }, error))
+  )
   if (settings) return h('details', {
     'data-about-migration': true,
     'data-highlighted': highlighted ? 'true' : undefined,
@@ -121,15 +122,17 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
     h('summary', null,
       h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', 'aria-hidden': true },
         h('path', { d: 'M2 7V5a1 1 0 0 1 1-1h6l2 3h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Zm0 3h20' })),
-      '安装位置与迁移记录', warning && h('small', { style: { color: danger, display: 'inline-flex', alignItems: 'center', gap: 4 } }, statusDot(danger), '请核对工作区')),
-    h('div', { style: card }, details))
+      status.available ? '安装位置与迁移记录' : '当前安装位置', warning && h('small', { style: { color: danger, display: 'inline-flex', alignItems: 'center', gap: 4 } }, statusDot(danger), '请核对工作区')),
+    h('div', { style: card }, status.available ? details : locations,
+      error && h('p', { role: 'alert', style: { margin: '8px 0 0', fontSize: 12, color: danger } }, error)))
+  const title = status.sameVersion ? '已切换到标准安装版' : '升级已完成'
   return createPortal(h('aside', { 'aria-label': '升级结果', style: { ...card, position: 'fixed', zIndex: 900,
     bottom: 20, right: 20, maxHeight: 'min(70vh, 540px)', overflow: 'auto', width: 'min(360px, calc(100vw - 40px))',
     boxSizing: 'border-box', padding: 16, background: surface, border, borderRadius: 14, boxShadow: '0 8px 32px #0002' } },
     h('div', { role: warning ? 'alert' : 'status' },
       h('strong', { style: { fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 } },
         warning && statusDot(danger),
-        warning ? '升级已完成，请核对工作区' : '升级已完成'),
+        warning ? title + '，请核对工作区' : title),
       h('p', { style: { margin: '6px 0 12px', color: secondary } },
         status.workspacesMissingTotal ? '有 ' + status.workspacesMissingTotal + ' 个工作区未找到，请先保留旧目录。'
           : status.workspacesDetailUnavailable ? '暂时无法读取迁移明细，请先保留旧目录。'
@@ -137,7 +140,7 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
           : `已从 ${status.sourceVersion} 迁入。位置可在「设置 → 关于」查看。`)),
     h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } },
       h('button', { type: 'button', style: button, 'aria-expanded': expanded, onClick: () => { if (!openReceipt?.()) setExpanded(!expanded) } }, expanded ? '收起详情' : '查看详情'),
-      !warning && renderIntro?.(true),
+      !warning && !status.sameVersion && renderIntro?.(true),
       h('button', { type: 'button', style: { ...button, marginLeft: 'auto', ...(busy ? { opacity: 0.5, cursor: 'default' } : {}) }, disabled: busy,
         onClick: () => act({ action: 'dismiss-migration-notice' }) }, '知道了')),
     error && h('p', { role: 'alert', style: { margin: '8px 0 0', fontSize: 12, color: danger } }, error),
