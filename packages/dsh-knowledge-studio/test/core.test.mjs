@@ -9,7 +9,8 @@ import { KnowledgeIndexManager } from '../lib/manager.js'
 import { WorkspaceKnowledgeStore } from '../lib/store.js'
 import { installKnowledgeStudioSkill } from '../lib/skill.js'
 import { tokenize } from '../lib/tokenizer.js'
-import { basicEvidence } from '../lib/basic-evidence.js'
+import { parsePdfBytes } from '../lib/pdf.js'
+import { basicEvidence, verifyBasicCitation } from '../lib/basic-evidence.js'
 import { ArtifactEngine } from '../lib/artifacts.js'
 
 test('tokenizer handles Chinese characters, bigrams, and code identifiers deterministically', () => {
@@ -170,7 +171,7 @@ class TestFileSystem {
   async readBytes(target, _signal, maxBytes) {
     const bytes = await readFile(target.targetKey)
     if (bytes.byteLength > maxBytes) throw new Error(`file exceeds ${maxBytes} bytes`)
-    return new Uint8Array(bytes)
+    return bytes // DSH's local and sandboxed file systems return a Node Buffer.
   }
 
   async listDir(target) {
@@ -332,7 +333,20 @@ function simplePdf(text) {
   return Buffer.from(body, 'ascii')
 }
 
-test('PDF text is indexed with a citeable page locator', async () => {
+test('PDF parsing respects the byte view and leaves caller-owned bytes reusable', async () => {
+  const pdf = simplePdf('Evidence from a sliced buffer')
+  const padded = Buffer.alloc(pdf.length + 8192, 0x7f)
+  pdf.copy(padded, 4096)
+  for (const bytes of [padded.subarray(4096, -4096), new Uint8Array(pdf)]) {
+    for (let i = 0; i < 2; i++) {
+      const parsed = await parsePdfBytes({ path: 'paper.pdf', bytes })
+      assert.match(parsed.sections[0].chunks[0].content, /sliced buffer/i)
+      assert.deepEqual(Buffer.from(bytes), pdf)
+    }
+  }
+})
+
+test('PDF evidence from a file system Buffer can be read, verified and indexed', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-knowledge-studio-pdf-'))
   const workspaceRoot = join(root, 'workspace')
   const dataRoot = join(root, 'data')
@@ -340,9 +354,16 @@ test('PDF text is indexed with a citeable page locator', async () => {
   await writeFile(join(workspaceRoot, 'paper.pdf'), simplePdf('Deterministic graph indexing for research papers'))
 
   const workspace = { id: 'ws-pdf', title: 'PDF 测试', path: await realpath(workspaceRoot) }
-  const manager = new KnowledgeIndexManager({ fs: new TestFileSystem() }, { dataRoot })
+  const fs = new TestFileSystem()
+  const manager = new KnowledgeIndexManager({ fs }, { dataRoot })
   try {
+    const [direct] = await basicEvidence(fs, workspace, 'deterministic graph', { mindmap: true })
+    assert.ok(direct, 'PDF should yield evidence before indexing')
+    assert.equal(direct.pageStart, 1)
+    assert.equal(await verifyBasicCitation(fs, workspace, direct), true)
+
     const indexed = await manager.indexWorkspace(workspace)
+    assert.equal(indexed.skipped.unreadable, 0)
     assert.equal(indexed.added, 1)
     assert.equal(indexed.discovered, 1)
     const [result] = await manager.search(workspace, 'deterministic graph')
