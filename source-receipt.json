@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-14T16:02:06.610Z",
-  "fileSetSHA256": "55d3540dfd32085fb95ddcb4dba29be3d5c293534f47fad6e6dfb41da5ceb743",
+  "createdAt": "2026-12-15T04:45:23.723Z",
+  "fileSetSHA256": "34fa5e31f185977bc31538e09d54cfc73be9150ad729e3afed1484f94ee25b91",
   "files": [
     {
       "path": ".gitattributes",
@@ -4905,7 +4905,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/CHANGELOG.md",
-      "sha256": "5df6399f29f860a46ff3ac9d087bfc01af4bb6a64369be607c8299bcdde5fb8e"
+      "sha256": "57fe2dd822eb43b31ac30cbb19df29d33bde2abbf9fc75d0dac923f612e700ac"
     },
     {
       "path": "packages/dsh-knowledge-studio/cordis.patch.yml",
@@ -4921,7 +4921,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/docs/DEVELOPMENT.md",
-      "sha256": "d3e25fc67e848322a24b634fdf243616dd0651bfa52adf7ed3a8149deb53b8ab"
+      "sha256": "4dd7f12c2f81d95e9b0a5723c8aff5c270f78c4792b19ef5d4e1e91133cc403a"
     },
     {
       "path": "packages/dsh-knowledge-studio/docs/MIGRATION.md",
@@ -4949,7 +4949,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/artifacts.js",
-      "sha256": "f5652131841851a2a65ad2edd0a737242e3c11b09bbe5f54bd1a572b3c59fc8a"
+      "sha256": "f78d7bdd26979528bcc30bde12e2b04a601cf0c301407cc3e3be464393dbfb33"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/atomic-json.js",
@@ -4957,7 +4957,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/basic-evidence.js",
-      "sha256": "b17b50ee704858ab9c18822cbd6989d997935738edcfc50b08b70b710e1e7356"
+      "sha256": "458811ecfdc7e76ffd8feeaaecbc72af789da496a21a95c5e5bfcf2282a6f658"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/capabilities.js",
@@ -4965,7 +4965,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/evidence-labels.js",
-      "sha256": "7ea0336d8419af4e70f0f778079ceb3e2a72e396bb2bc90f12198629371e7459"
+      "sha256": "b9cc14bf118004fb4b86ad3f17edb29755d9974d93ba8e5eb369721c785a9986"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/export-recovery.d.ts",
@@ -4997,7 +4997,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/manager.js",
-      "sha256": "88def6338fd57a049ca8121fe1e3597457573e50ef7eacd8d5ce42c1eb01378b"
+      "sha256": "09278ddbe9bdb94c421fb0f587d868de591a380c61a4f88db78aa29fe971d92a"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/media-providers.js",
@@ -5006,6 +5006,10 @@
     {
       "path": "packages/dsh-knowledge-studio/lib/media-timeline.js",
       "sha256": "8554ba5eac6e40ee46c131e03e3d499763164ad0d40c9732571807bb716f3290"
+    },
+    {
+      "path": "packages/dsh-knowledge-studio/lib/mindmap-evidence.js",
+      "sha256": "7a655ede0160b4a28512af3ae8fdda33ad33ac58a32f45980170b1f2df235ccf"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/mindmap.d.ts",
@@ -5053,7 +5057,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/store.js",
-      "sha256": "673adb2456e781d8f1fcdc71188764caa8fcd88d63c7e474b48f704fd229523d"
+      "sha256": "d1a2af847bdf01c9732ff6a0dbf6e944e9ff36e4f46c943ddc13d6b6be1b437b"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/studio-content.js",
@@ -5069,7 +5073,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/studio-instructions.js",
-      "sha256": "8512c97c0ff91e0a17fe087a23c114642e4f203d4dde47b00b7c4cc7e30c23b5"
+      "sha256": "375db127dcef56bf08487c3e905967b78d922d55b891f398bd23e9582c8b99e0"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/studio-media.js",
@@ -5093,7 +5097,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/tools.js",
-      "sha256": "fb2cd440ad36896dd8bbeba861048b0edb533acc391e3cedd431d37b0cb57a25"
+      "sha256": "cc0201354c09993b94f4db18109d16bb83a2c4f5ccd47e99de7c5bbfe415c502"
     },
     {
       "path": "packages/dsh-knowledge-studio/lib/typert.host.js",
@@ -5129,11 +5133,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/package-lock.json",
-      "sha256": "9b5135bbf2aba2bed1f00efd31ad76da18a1244775fb5d7a072971d4a8118410"
+      "sha256": "032f3c56990da012aa5d9da2580a2cb2c66f4ec441c724621f99329870913900"
     },
     {
       "path": "packages/dsh-knowledge-studio/package.json",
-      "sha256": "2fca5ad3f1f2a3f90031f1f55e5872cf26f75da47c39d5b5aa9cc0e01aab176a"
+      "sha256": "283cd6e7ac043e3e7083ac7a7741a7d135292e3383e1af215c644347604cb94c"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/contracts/presentation-metrics.json",
@@ -5637,11 +5641,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/README_EN.md",
-      "sha256": "08dfacaeac781ae4a9caa878a31894466f92f088c78424271340d57d0e62cfb8"
+      "sha256": "a10c02a394dd575b85afdbfd1cb8e198206a31829e319a41e2ef9b6d2306e4e9"
     },
     {
       "path": "packages/dsh-knowledge-studio/README.md",
-      "sha256": "343f1230729c6fa982e805f22f02a3ec3d29dbd49ed4f6a41ce6fdb2743bd086"
+      "sha256": "34a80fd7bb834cfa0e95cc9f005b52af960851bdc615ae444db640da2a123c7c"
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/artifact-evidence-smoke.mjs",
@@ -5685,7 +5689,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/host-mindmap-fixture.mjs",
-      "sha256": "e8c4ab817c944e8ba95e5a9f6e6d17b4a7554fa3c6b994af2e3218290077f3a1"
+      "sha256": "df72649efab52d467c386fc91c16e2e483e057b8105d79117bd4a23e19b35ef4"
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/host-preference-smoke.mjs",
@@ -5745,7 +5749,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/mindmap-host-ui-smoke.mjs",
-      "sha256": "37adc25080e0b4d11f56aa697d06596040e8643db60d8956555980b0fbc7404a"
+      "sha256": "4403ac0354a68096977ba0923459a5c025468efe069175669ca7d3787a95244d"
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/npm.mjs",
@@ -5833,7 +5837,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/skills/knowledge-studio/SKILL.md",
-      "sha256": "5961e4a69326505d0b0187b778385b0d01b9af495f53912f2c2f527784fa50fa"
+      "sha256": "5e67b7a3f7c4b51dc389e8dbd64e916d53996a3361b9fdaef745855967900fa1"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/file-preview.ts",
@@ -5861,7 +5865,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/MindMap.tsx",
-      "sha256": "8bca08341a17d01d0f5c6bcd9412c2afcc2fb3d03de102364a8c6ac3e0f5ecbd"
+      "sha256": "987f05e377b34ca8ba9b7a8732dc9757062e62f7c793cfe745c7e80c2bc58baa"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/ReadingFrame.tsx",
@@ -5913,7 +5917,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/artifact-persistence.test.mjs",
-      "sha256": "88279359a02a6f3a78b46744e8abeffea3dcd44bb72d8c36deef1a23b712576b"
+      "sha256": "c808ebe8f677abe52b6c49684dfdc01f5959c03da57f98829dd81f12ab39c9c4"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/artifacts.test.mjs",
@@ -5941,11 +5945,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/evidence-labels.test.mjs",
-      "sha256": "a01dfeaa3ebf1c5641b313f2ad24c68533924bb0573651b61011a25a12e4cd65"
+      "sha256": "6f3a975e1cfa1ee606be96315864bc808b9e8cce108adb0834999004ed326d64"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/file-preview.test.mjs",
-      "sha256": "8430bbfdece767c1dbecf1a2beb5100842feb556a472d7a990cdd33802d944e9"
+      "sha256": "87f147ff81ce3e567cf981ec19e1f0b7942743b79a7ac4e2709011d2881259af"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/fixtures/artifact-evidence.tsx",
@@ -6002,6 +6006,10 @@
     {
       "path": "packages/dsh-knowledge-studio/test/media-timeline.test.mjs",
       "sha256": "84f18addaa28dd77d2c0fac5c4e97abba274f7d983d4f19fb877b222f6cea957"
+    },
+    {
+      "path": "packages/dsh-knowledge-studio/test/mindmap-quality.test.mjs",
+      "sha256": "61fb81fc4125b5da5c5f2019d5b9b060bb87d6a237ae67c9ff78dfafa83b56b7"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/mindmap.test.mjs",

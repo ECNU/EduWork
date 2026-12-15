@@ -83,7 +83,7 @@ test('concurrent requests keep S1 mappings isolated and persisted content/export
 
 test('invalid optional short labels do not discard usable content or invent citations',async()=>{
   const root=await mkdtemp(join(tmpdir(),'studio-label-draft-')),workspace={id:'draft',title:'合成工作区'}
-  const raw=JSON.stringify({title:'原始稿',nodes:[{id:'root',label:'主题',evidenceIds:['S1','S01']}]})
+  const raw=JSON.stringify({title:'原始稿',nodes:[{id:'root',label:'主题',body:'有依据的解释',evidenceIds:['S1','S01']}]})
   const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[source()]}),sample:async()=>[source()],readEvidence:async()=>source()}
   const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:raw};yield {type:'finish',reason:{kind:'stop'}}}}}
   const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(root,'artifacts.json')})
