@@ -28,7 +28,7 @@ import { prepareWindowsReleaseInputs, installWindowsReleaseInputs } from '../pre
 import { prepareWindowsPortableExtractor } from '../portable-extractor.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
-import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
+import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
 import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
 
@@ -208,9 +208,9 @@ async function acceptWindows({ workspace, coreRoot }) {
   const frozenProduct = join(desktop, 'resources/product')
   const config = join(gui, 'config/eduwork.jsonc')
   await copyTree(join(desktop, 'config'), join(gui, 'config'))
-  const bootstrapEnabled = await pathExists(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
-  if (verifyPublisherBootstrap && !bootstrapEnabled) throw new Error('Publisher acceptance requires a packaged descriptor')
-  if (bootstrapEnabled && !verifyPublisherBootstrap) {
+  const descriptor = await publisherForAcceptance(frozenProduct, 'win32')
+  if (verifyPublisherBootstrap && !descriptor) throw new Error('Publisher acceptance requires a packaged descriptor')
+  if (descriptor && !verifyPublisherBootstrap) {
     // Exercise the offline migration path with an isolated synthetic profile.
     // CI never needs institution credentials or a live configuration server.
     // First-run download/signature/rollback behavior has synthetic Node tests.
@@ -248,7 +248,6 @@ async function acceptWindows({ workspace, coreRoot }) {
   checks.sourceSnapshot = workspace.parameters.verifySnapshot ? 'passed' : 'not-run-working-tree'
   if (verifyPublisherBootstrap) {
     const started = await readJSON(join(gui, 'data/logs/desktop-start.json'))
-    const descriptor = await readJSON(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
     verifyPublisherFirstLaunch(descriptor, started)
     checks.publisherFirstLaunch = 'passed'
   }

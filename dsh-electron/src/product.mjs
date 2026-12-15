@@ -392,6 +392,7 @@ async function prepareDesktop() {
   const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,
     distribution: settings.distribution, version: settings.productVersion, configPath: paths.config, dataRoot: paths.updateDataRoot, identity,
+    deferSkillsSource: Boolean(migrationLaunch?.healthFile),
     legacyConfigPath: paths.legacyConfig, migrateLegacy: !process.env.EDUWORK_CONFIG_FILE })
   if (publisher) paths.config = publisher.configPath
   if(settings.configurationOwnership==='publisher')await access(paths.config)
@@ -424,7 +425,7 @@ async function prepareDesktop() {
     : editableMacUpdateConfiguration({defaults:settings.updates,updates:user.updates,feeds:settings.macSparkle?.feeds,version:settings.productVersion})
   contentUpdates = await new ContentUpdates({root:paths.root,dataRoot:paths.updateDataRoot,skillsManifestPath:paths.skillsManifestPath,product:paths.product,configPath:paths.config,version:settings.productVersion,distribution:settings.distribution,identity,
     configurationDefaults:{updates:updateDefaults},
-    policy: updatePolicy}).init()
+    policy: updatePolicy}).init({publisher})
   check()
   managedContent = await preparePublisherContent(contentUpdates, publisher, {
     onDownload: () => { if (!startupCancelled) showStartupProgress('首次启动，正在下载并校验发行配置…') },
@@ -829,7 +830,8 @@ export async function showDesktopFailure(error, nativeRecovery) {
         if (!info.isFile() || info.size > 24 * 1024 * 1024) throw Error('离线内容包无效或过大')
         const bytes = await readFile(path)
         if (isQuitting()) return
-        await contentUpdates.importOffline(bytes, { retryFailed: true })
+        const requiredContent = contentUpdates.configurationFeed ?? contentUpdates
+        await requiredContent.importOffline(bytes, { retryFailed: true })
         if (!isQuitting()) await restartDesktop()
       } else if (failure.needsConfiguration && response === 3 && paths.logs) {
         const error = await shell.openPath(paths.logs)

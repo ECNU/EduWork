@@ -5,19 +5,51 @@ export const CONTENT_LIMIT = 16 * 1024 * 1024
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const object = value => value && typeof value === 'object' && !Array.isArray(value)
 const id = value => typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,79}$/.test(value)
+// Split feeds must remain disjoint even if the HTTP server decodes escapes
+// or collapses repeated slashes. Keep existing single-feed URLs unchanged.
+function splitPath(url) {
+  if (/[?#]/.test(url.href) || /%(?:25|2f|5c)/i.test(url.pathname)) throw Error('独立内容更新源的地址不能含参数、片段或歧义路径')
+  return decodeURIComponent(url.pathname).replace(/\/+/g, '/')
+}
+function contentRoot(value, split) {
+  if (split && typeof value !== 'string') throw Error('内容更新源必须是 HTTPS 地址字符串')
+  const url = new URL(value)
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw Error('内容更新源必须是无凭据的 HTTPS 地址')
+  return url.href.replace(split ? /\/+$/ : /\/$/, '')
+}
 export function contentUpdateSource(value) {
   if (value === undefined) return null
-  if (!object(value) || Object.keys(value).some(key => !['publisher', 'baseURL', 'publicKey', 'configuration', 'skills', 'bundled'].includes(key))) throw Error('contentUpdates 配置无效')
+  if (!object(value) || Object.keys(value).some(key => !['publisher', 'baseURL', 'skillsBaseURL', 'publicKey', 'configuration', 'skills', 'bundled'].includes(key))) throw Error('contentUpdates 配置无效')
   if (!id(value.publisher)) throw Error('contentUpdates.publisher 无效')
-  const url = new URL(value.baseURL)
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw Error('内容更新源必须是无凭据的 HTTPS 地址')
+  const split = value.skillsBaseURL !== undefined
+  const baseURL = contentRoot(value.baseURL, split)
+  const skillsBaseURL = split ? contentRoot(value.skillsBaseURL, true) : undefined
+  if (split) {
+    const config = new URL(baseURL + '/'), skills = new URL(skillsBaseURL + '/')
+    const a = splitPath(config), b = splitPath(skills)
+    if (config.origin === skills.origin && (a.startsWith(b) || b.startsWith(a))) throw Error('配置与 Skills 更新源不能相同或互为子路径')
+  }
   const key = createPublicKey(value.publicKey)
   if (key.asymmetricKeyType !== 'ed25519') throw Error('内容更新公钥必须为 Ed25519')
   for (const name of ['configuration', 'skills']) if (value[name] !== undefined && typeof value[name] !== 'boolean') throw Error(`contentUpdates.${name} 必须为布尔值`)
   const bundled=value.bundled??{}
   if(!object(bundled)||Object.keys(bundled).some(key=>!['configuration','skills'].includes(key))||Object.values(bundled).some(rev=>!Number.isSafeInteger(rev)||rev<0))throw Error('内置内容修订号无效')
-  return { publisher: value.publisher, baseURL: url.href.replace(/\/$/, ''), publicKey: key.export({type:'spki',format:'pem'}), configuration: value.configuration === true, skills: value.skills === true, bundled }
+  return { publisher: value.publisher, baseURL, ...(split ? { skillsBaseURL } : {}), publicKey: key.export({type:'spki',format:'pem'}), configuration: value.configuration === true, skills: value.skills === true, bundled }
 }
+
+// Internal verification scope, independent of which local switches are on.
+// A single feed still publishes full snapshots even when a component is off.
+export function contentFeed(source, name) {
+  if (!['configuration', 'skills'].includes(name)) throw Error('内容更新组件无效')
+  if (!source?.skillsBaseURL) return source
+  const { skillsBaseURL, ...feed } = source
+  return {
+    ...feed, component: name, baseURL: name === 'skills' ? skillsBaseURL : source.baseURL,
+    configuration: name === 'configuration' && source.configuration,
+    skills: name === 'skills' && source.skills,
+  }
+}
+
 function version(value) {
   if(typeof value!=='string')throw Error('内容依赖中的版本号无效')
   const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(value ?? '')
@@ -57,9 +89,11 @@ export function incompatible(requires, {version:current, dshVersion, capabilitie
 export function trustedBundleURL(source, target) {
   const url=new URL(target),base=new URL(source.baseURL+'/')
   if(url.protocol!=='https:'||url.origin!==base.origin||url.username||url.password||url.search||url.hash||!url.pathname.startsWith(base.pathname))throw Error('内容包不在配置的更新源内')
+  if (source.component || source.skillsBaseURL) splitPath(url)
   return url.href
 }
 export function verifiedManifest(envelope, source, channel) {
+  if (source.skillsBaseURL) source = contentFeed(source, 'configuration')
   if(!object(envelope)||envelope.schemaVersion!==1||typeof envelope.payload!=='string'||envelope.payload.length>65536||typeof envelope.signature!=='string')throw Error('内容清单格式无效')
   const payload=Buffer.from(envelope.payload,'base64url'),signature=Buffer.from(envelope.signature,'base64url')
   if(!verify(null,payload,source.publicKey,signature))throw Error('内容更新签名校验失败')
@@ -67,8 +101,7 @@ export function verifiedManifest(envelope, source, channel) {
   if(manifest.schemaVersion!==1||manifest.publisher!==source.publisher||(channel&&manifest.channel!==channel)||!['stable','development'].includes(manifest.channel)||!Number.isSafeInteger(manifest.revision)||manifest.revision<1)throw Error('内容发行身份不匹配')
   validateRequirements(manifest.requires)
   if(!object(manifest.components)||Object.keys(manifest.components).some(k=>!['configuration','skills'].includes(k))||!Object.keys(manifest.components).length)throw Error('内容组件声明无效')
-  // A publisher can ship a combined snapshot while the local owner opts out
-  // of configuration updates. Validate it all, but only activate allowed parts.
+  if (source.component && Object.keys(manifest.components).some(name => name !== source.component)) throw Error('独立内容更新源只能发布对应组件')
   for(const revision of Object.values(manifest.components))if(!Number.isSafeInteger(revision)||revision<1)throw Error('内容组件修订号无效')
   for(const name of ['configuration','skills'])if(source[name]&&manifest.components[name]===undefined)throw Error('最新清单必须包含此更新源管理的所有组件，避免离线用户漏更新')
   const bundle=manifest.bundle
