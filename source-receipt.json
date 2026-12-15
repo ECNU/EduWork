@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T01:08:42.459Z",
-  "fileSetSHA256": "7f4e2a38b22f4f0a4453298088ff3dddce71e91efd9051be26158a214cc9e5e1",
+  "createdAt": "2026-12-15T01:22:37.205Z",
+  "fileSetSHA256": "12fa26097f0aa220b5ed5c3d961b2d3c240c32cd2757ef49bba0e77a118e8aac",
   "files": [
     {
       "path": ".gitattributes",
@@ -25581,7 +25581,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "e4109834ca07ec6f4e32e6585915f5f179f4e515df98cf10d125418c9c14497e"
+      "sha256": "f0603f02483d44c128c6c6da954f3e16d1901d5fdbc96108476c12ddaf8ec431"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
