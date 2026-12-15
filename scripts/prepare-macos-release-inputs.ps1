@@ -51,15 +51,7 @@ New-Item -ItemType Directory -Path (Join-Path $Output 'browser') | Out-Null
 $browser = Join-Path $resources ('b/' + $lock.browser.executable)
 if ((Get-FileHash $browser -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.browser.executableSHA256) { throw 'Chromium executable differs from its lock' }
 
-Extract (Download $lock.openssl 'openssl.tar.gz') (Join-Path $Output 'openssl-source')
-$openssl = Join-Path $Output 'openssl'
 $env:MACOSX_DEPLOYMENT_TARGET = '15.0'
-Push-Location (Join-Path $Output 'openssl-source')
-try {
-    & perl ./Configure darwin64-arm64-cc "--prefix=$openssl" --libdir=lib no-tests
-    & make -j3
-    & make install_sw
-} finally { Pop-Location }
 
 $catalogPath = Join-Path $Product 'd/node_modules/@eduwork/dsh-artifact-services/lib/transcription-components.js'
 $catalog = (& $node --input-type=module -e 'import {pathToFileURL} from "node:url";const m=await import(pathToFileURL(process.argv[1]));console.log(JSON.stringify(m.getTranscriptionComponents()))' $catalogPath) | ConvertFrom-Json
@@ -74,7 +66,6 @@ Copy-Item (Join-Path $Output 'whisper-build/bin/whisper-cli') (Join-Path $resour
 Copy-Item (Download $model[0] 'model.bin') (Join-Path $resources 'a/model.bin')
 New-Item -ItemType Directory -Path (Join-Path $resources 'licenses') | Out-Null
 Copy-Item (Join-Path $Output 'whisper-source/LICENSE') (Join-Path $resources 'licenses/LICENSE-whisper.cpp')
-Copy-Item (Join-Path $Output 'openssl-source/LICENSE.txt') (Join-Path $resources 'licenses/LICENSE-OpenSSL')
 Invoke-WebRequest 'https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE' -OutFile (Join-Path $resources 'licenses/LICENSE-whisper-model') -MaximumRetryCount 3
 $manifest = @{
     schemaVersion=1;platform='darwin-arm64'
@@ -84,4 +75,4 @@ $manifest = @{
     pluginConfig=@{'eduwork-artifact-services'=@{transcription=@{local=@{executablePath='r/a/whisper-cli';modelPath='r/a/model.bin'}}}}
 }
 $manifest | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $Product 'desktop-resources.json') -Encoding utf8NoBOM
-@{schemaVersion=1;node=$node;openssl=$openssl;platform='darwin-arm64';nativeLockSHA256=(Get-FileHash (Join-Path $core 'config/macos-native.lock.json') -Algorithm SHA256).Hash.ToLowerInvariant()} | ConvertTo-Json | Set-Content (Join-Path $Output 'inputs.json') -Encoding utf8NoBOM
+@{schemaVersion=1;node=$node;platform='darwin-arm64';nativeLockSHA256=(Get-FileHash (Join-Path $core 'config/macos-native.lock.json') -Algorithm SHA256).Hash.ToLowerInvariant()} | ConvertTo-Json | Set-Content (Join-Path $Output 'inputs.json') -Encoding utf8NoBOM

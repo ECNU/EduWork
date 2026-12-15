@@ -29,8 +29,8 @@ try{
   const session=ctx.sessions.create(SessionId('studio-v3'),{meta:{cwd:home}})
   const workspace={id:'workspace',title:'Synthetic V3 workspace'}
   const evidence={evidenceId:'source',path:'source.md',content:'Synthetic source',excerpt:'Synthetic source',revisionHash:'r',excerptHash:'e',lineStart:1,lineEnd:1}
-  const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence],readEvidence:async()=>evidence}
-  engine=new ArtifactEngine({on:ctx.on.bind(ctx),workspaceRegistry:{get:()=>workspace},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:JSON.stringify({title:'V3 artifact',nodes:[{id:'root',parentId:'',label:'Root',body:'Content',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}},manager,{artifactPath:join(home,'artifacts.json')})
+  const sources={read:async()=>[evidence],verify:async()=>true}
+  engine=new ArtifactEngine({on:ctx.on.bind(ctx),workspaceRegistry:{get:()=>workspace},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:JSON.stringify({title:'V3 artifact',nodes:[{id:'root',parentId:'',label:'Root',body:'Content',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}},{artifactPath:join(home,'artifacts.json')},sources)
   session.append('turn/start',{turn:1})
   session.append('user/message',createUserMessage({content:[{type:'text',text:'Synthetic V3 contract test'}],source:{kind:'user'}}),{surfaceOp:'append'})
   session.append('step/start',{turn:1,step:1})

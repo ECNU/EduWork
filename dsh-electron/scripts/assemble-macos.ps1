@@ -7,7 +7,7 @@ param(
     [Parameter(Mandatory)][string]$Output,
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$Node,
-    [Parameter(Mandatory)][string]$OpenSSL,
+    [string]$OpenSSL, # Accepted for older build wrappers only.
     [string]$ExternalPublisherConfig,
     [ValidateSet('stable','development')][string]$UpdateDefaultPolicy,
     [string]$BundleVersion,
@@ -24,7 +24,6 @@ $ShellBuild = [IO.Path]::GetFullPath($ShellBuild)
 $ElectronRuntime = [IO.Path]::GetFullPath($ElectronRuntime)
 $Output = [IO.Path]::GetFullPath($Output)
 $Node = [IO.Path]::GetFullPath($Node)
-$OpenSSL = [IO.Path]::GetFullPath($OpenSSL)
 if (Test-Path -LiteralPath $Output) { throw 'macOS output must be a new directory' }
 if ($Version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$') { throw 'An explicit product version is required' }
 if (-not $UpdateDefaultPolicy) { $UpdateDefaultPolicy = if ($Version.Contains('-')) { 'development' } else { 'stable' } }
@@ -91,37 +90,6 @@ New-Item -ItemType Directory -Path (Join-Path $resources 'product') | Out-Null
 & rsync -a ($Product + '/') ((Join-Path $resources 'product') + '/')
 if ($LASTEXITCODE -ne 0) { throw 'Product copy failed' }
 & (Join-Path $PSScriptRoot 'relocate-macos-compositor.ps1') -PackageRoot (Join-Path $resources 'product/d/node_modules/@remotion/compositor-darwin-arm64') -Receipt (Join-Path $resources 'compositor-relocation.json')
-$ladybugPackage = Join-Path $resources 'product/d/node_modules/@ladybugdb/core-darwin-arm64'
-$ladybugNative = Join-Path $ladybugPackage 'lbugjs.node'
-$sslSource = Join-Path $OpenSSL 'lib/libssl.3.dylib'
-$cryptoSource = Join-Path $OpenSSL 'lib/libcrypto.3.dylib'
-foreach ($required in @($ladybugNative, $sslSource, $cryptoSource)) {
-    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing LadybugDB macOS dependency: $required" }
-}
-$sslTarget = Join-Path $ladybugPackage 'libssl.3.dylib'
-$cryptoTarget = Join-Path $ladybugPackage 'libcrypto.3.dylib'
-Copy-Item -LiteralPath $sslSource -Destination $sslTarget
-Copy-Item -LiteralPath $cryptoSource -Destination $cryptoTarget
-$patchedNative = "$ladybugNative.patched"
-& vtool -set-build-version macos 15.0 15.5 -replace -output $patchedNative $ladybugNative
-if ($LASTEXITCODE -ne 0) { throw 'LadybugDB minimum macOS version patch failed' }
-Move-Item -LiteralPath $patchedNative -Destination $ladybugNative -Force
-& install_name_tool -change '@rpath/libssl.3.dylib' '@loader_path/libssl.3.dylib' $ladybugNative
-if ($LASTEXITCODE -ne 0) { throw 'LadybugDB libssl install-name patch failed' }
-& install_name_tool -change '@rpath/libcrypto.3.dylib' '@loader_path/libcrypto.3.dylib' $ladybugNative
-if ($LASTEXITCODE -ne 0) { throw 'LadybugDB libcrypto install-name patch failed' }
-$cryptoInstallName = (& otool -D $cryptoTarget | Select-Object -Last 1).Trim()
-& install_name_tool -id '@loader_path/libcrypto.3.dylib' $cryptoTarget
-if ($LASTEXITCODE -ne 0) { throw 'Bundled libcrypto install-name patch failed' }
-& install_name_tool -id '@loader_path/libssl.3.dylib' -change $cryptoInstallName '@loader_path/libcrypto.3.dylib' $sslTarget
-if ($LASTEXITCODE -ne 0) { throw 'Bundled libssl install-name patch failed' }
-foreach ($nativeFile in @($cryptoTarget, $sslTarget, $ladybugNative)) {
-    & codesign --force --sign - --timestamp=none $nativeFile
-    if ($LASTEXITCODE -ne 0) { throw "Native dependency ad-hoc signing failed: $nativeFile" }
-}
-$ladybugSmoke = "const {Database,Connection}=require(process.argv[1]);const db=new Database(':memory:');db.initSync();const connection=new Connection(db);const result=connection.querySync('RETURN 1 AS n');if(result.getAllSync()[0].n!==1)throw new Error('LadybugDB query mismatch');connection.closeSync();db.closeSync();console.log('LADYBUG_QUERY_OK')"
-& $Node -e $ladybugSmoke $ladybugPackage
-if ($LASTEXITCODE -ne 0) { throw 'Bundled LadybugDB native smoke test failed' }
 New-Item -ItemType Directory -Path (Join-Path $resources 'runtime') | Out-Null
 Copy-Item -LiteralPath $Node -Destination (Join-Path $resources 'runtime/node')
 Copy-Item -LiteralPath $nodeLicense -Destination (Join-Path $resources 'runtime/LICENSE-Node')
@@ -213,7 +181,7 @@ $release = [ordered]@{
     schemaVersion=1; shell='electron'; version=$Version; dshVersion=$identity.dshVersion; dshCommit=$identity.dshCommit
     distribution=$identity.distribution; productName=$identity.brand.product.name; platform='darwin-arm64'
     electronVersion=$electronVersion; nodeVersion=$receipt.host.nodeVersion
-    minimumSystemVersion='15.0'; ladybugNativePatched=$true; bundledOpenSSL='3.5.8'
+    minimumSystemVersion='15.0'
     configurationMode=$(if ($bootstrap.enabled) {'downloaded-publisher'} elseif ($ExternalPublisherConfig) {'external-publisher'} elseif ($ownership -eq 'publisher') {'bundled-publisher'} else {'user'})
     developerIDSigned=$false; adHocSigned=$true; notarized=$false
     sparkleEnabled=$sparkleEnabled; bundleVersion=$effectiveBundleVersion

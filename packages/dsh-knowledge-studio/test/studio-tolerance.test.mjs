@@ -66,11 +66,11 @@ test('persisted DOCX and XLSX without sidecars use actual changed bytes for prev
     const directory=await mkdtemp(join(tmpdir(),'studio-real-preview-')),path=join(directory,'artifacts.json')
     let calls=0
     const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){calls++;yield {type:'text-delta',index:0,text:JSON.stringify(content)};yield {type:'finish',reason:{kind:'stop'}}}}}
-    const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence]}
-    let engine=new ArtifactEngine(ctx,manager,{artifactPath:path})
+    const sources={read:async()=>[evidence],verify:async()=>true}
+    let engine=new ArtifactEngine(ctx,{artifactPath:path},sources)
     const done=await engine.wait((await engine.start(workspace,kind,{},'session')).id)
     assert.equal(done.status,'completed',done.message);assert.deepEqual(done.citations,[])
-    await engine.close();engine=new ArtifactEngine(ctx,manager,{artifactPath:path})
+    await engine.close();engine=new ArtifactEngine(ctx,{artifactPath:path},sources)
     try{
       const original=await engine.export(done.id,'preview'),file=done.exports[0]
       assert.match(original.html,/原始文件正文/)
@@ -92,7 +92,7 @@ test('a validated Office export without citations remains recoverable without an
   const directory=await mkdtemp(join(tmpdir(),'studio-source-free-recovery-')),path=join(directory,'artifacts.json'),store=new ArtifactStore(path)
   const created=await store.create(workspace,'report',{},'session'),content=validateContent('report',JSON.stringify({sections:[{body:'恢复正文'}]}),[])
   await store.update(created.id,{content,title:content.title,citations:[],status:'failed',generation:{finishKind:'stop'},message:'office operation failed: '+JSON.stringify({ok:false,operation:'create',error:{code:'text_too_long'}})})
-  const engine=new ArtifactEngine({workspaceRegistry:{get:()=>workspace}}, {},{artifactPath:path})
+  const engine=new ArtifactEngine({workspaceRegistry:{get:()=>workspace}},{artifactPath:path})
   try{
     assert.equal(canRetryOfficeExport(await engine.read(created.id)),true)
     await engine.manage(created.id,'retry-export','')
@@ -101,10 +101,10 @@ test('a validated Office export without citations remains recoverable without an
   }finally{await engine.close()}
 })
 
-test('a source removed before citation snapshot does not discard otherwise usable generated content',async()=>{
+test('a source that can no longer be verified retains the saved excerpt without claiming freshness',async()=>{
   const directory=await mkdtemp(join(tmpdir(),'studio-optional-source-'))
   const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:JSON.stringify({sections:[{body:'已有正文',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
-  const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence],readEvidence:async()=>null}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(directory,'artifacts.json')})
-  try{const done=await engine.wait((await engine.start(workspace,'report',{},'session')).id);assert.equal(done.status,'completed',done.message);assert.deepEqual(done.citations,[]);assert.deepEqual(done.content.sections[0].evidenceIds,[]);assert.match((await engine.export(done.id,'preview')).html,/已有正文/)}finally{await engine.close()}
+  const sources={read:async()=>[evidence],verify:async()=>false}
+  const engine=new ArtifactEngine(ctx,{artifactPath:join(directory,'artifacts.json')},sources)
+  try{const done=await engine.wait((await engine.start(workspace,'report',{},'session')).id);assert.equal(done.status,'completed',done.message);const saved=await engine.read(done.id);assert.equal(saved.citations[0].fresh,false);assert.equal(saved.citations[0].excerpt,evidence.content.slice(0,500));assert.deepEqual(saved.content.sections[0].evidenceIds,[evidence.evidenceId]);assert.match((await engine.export(done.id,'preview')).html,/已有正文/)}finally{await engine.close()}
 })

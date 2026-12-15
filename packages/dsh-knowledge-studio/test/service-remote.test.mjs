@@ -21,13 +21,6 @@ test('remote methods tolerate the proxy receiver used by the Typert gateway', as
         resolveByPath: async path => path === workspace.path ? workspace : undefined,
       },
     },
-    settingsScope: {
-      get: () => ({ maxTextFileBytes: 10, maxPdfFileBytes: 20, maxFiles: 30 }),
-    },
-    manager: {
-      status: () => { throw new Error('Workspace polling must not open the retired knowledge workflow') },
-      readEvidence: async (_workspace, evidenceId) => ({ evidenceId, content: 'saved evidence' }),
-    },
     artifacts: { list: async () => [] },
     registry: { list: () => [] },
     mediaProviders: { describe: async () => ({speech:[],music:[]}) },
@@ -40,9 +33,7 @@ test('remote methods tolerate the proxy receiver used by the Typert gateway', as
   )
   assert.equal(snapshot.id, workspace.id)
   assert.deepEqual(Object.keys(snapshot).sort(), ['artifacts', 'capabilities', 'id', 'path', 'title'])
-  const evidence = await KnowledgeStudioService.prototype.readEvidence.call(receiver, workspace.id, 'evidence-1')
-  assert.equal(evidence.evidence.evidenceId, 'evidence-1')
-  for (const method of ['prepare', 'cancelTask', 'search', 'wiki', 'readWikiPage', 'clear']) {
+  for (const method of ['readEvidence', 'prepare', 'cancelTask', 'search', 'wiki', 'readWikiPage', 'clear']) {
     assert.equal(typeof KnowledgeStudioService.prototype[method], 'undefined')
     assert.equal(TYPERT.invocations.some(item => item.method === method), false)
   }
