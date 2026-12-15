@@ -70,6 +70,16 @@ rc.2 原包可能执行手装新版的代码，同时读取内置旧版的挂载
 
 这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
 
+### Windows 安装版更新检查
+
+沿用上文的 `$Upstream`、`$Tools` 和原始 Electron。给本机回环 HTTPS 服务准备一对临时测试证书和私钥（PEM 格式），用 `EDUWORK_TEST_TLS_CERT` 和 `EDUWORK_TEST_TLS_KEY` 指定文件路径。仅本次更新会话校验证书指纹，无需安装系统证书。每次使用新的输出目录。
+
+```powershell
+node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $Tools --electron dist/dsh030-rc2-electron/runtime/electron.exe --output dist/dsh030-rc2-updates-01
+```
+
+检查使用锁定的上游协调器和真实 `electron-updater`。测试进程将 GitHub 请求定向到回环服务，另测静态 HTTPS 源。两次均应输出 `passed`，覆盖拒绝降级、关闭更新后重新打开服务、稳定与预览切换、差分不可用时回退整包、下载中断和摘要错误后重试。清单允许更新库自带的 `x-user-staging-id`，安装器、重定向目标和差分文件均检查设备标识。下载内容为合成字节，到达待安装状态即退出。完整安装、旧数据迁移和再次升级需用实际客户端验收。
+
 ## 提交前
 
 - 写明实际运行的版本、插件路径和验证结果，区分清单通过、实际加载和用户操作验证。界面变化附前后对比。
