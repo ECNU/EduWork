@@ -614,6 +614,13 @@ def add_blocks(document: Any, blocks: Any, *, root: Path, docx: Any, label: str 
                 details={"type": kind, "supported": ["title", "heading", "paragraph", "list", "table", "image", "page_break"]},
             )
         counts[kind] = counts.get(kind, 0) + 1
+    # A table ending the body can become plain text when a DOCX is saved as
+    # legacy DOC. Keep a minimal trailing paragraph outside the user block count.
+    if blocks[-1]["type"] == "table":
+        tail = document.add_paragraph().paragraph_format
+        tail.space_before = docx.shared.Pt(0)
+        tail.space_after = docx.shared.Pt(0)
+        tail.line_spacing = docx.shared.Pt(1)
     return counts
 
 

@@ -4,15 +4,28 @@ import {join,relative,isAbsolute} from 'node:path'
 import {officeSpec} from './office-spec.js'
 import {executeGovernedTool} from '@eduwork/dsh-artifact-services/tool-execution'
 
+const officeNames={docx:'office_document',xlsx:'office_spreadsheet',pptx:'office_presentation'}
+
+// A global registration hidden from this Agent is still a governed route.
+// Persist the selected route before the export, including on failure.
+export function usesOfficeTools(ctx,format,execution) {
+  const name=officeNames[format]
+  return Boolean(name&&execution?.agent&&(ctx.tools?.get(name,execution.agent)||ctx.tools?.get(name)))
+}
+
 // Reuse the optional host Office skills through their governed tools. Never
 // locate Python, install packages or bypass a rejected tool execution here.
 export async function exportWithOfficeTools(ctx,artifact,directory,format,{execution,signal}={}) {
-  const name={docx:'office_document',xlsx:'office_spreadsheet',pptx:'office_presentation'}[format]
-  if(!name||!execution?.agent||!ctx.tools?.get(name))return null
+  const name=officeNames[format]
+  if(!name||!execution?.agent||!ctx.tools?.get(name,execution.agent))throw new Error('当前会话无权使用此 Office 工具，请检查工具权限')
+  signal ??= execution.signal
   const spec=officeSpec(artifact)
   const call=async arguments_=>{
     signal?.throwIfAborted()
-    const result=await executeGovernedTool(ctx,{callId:randomUUID(),rootCallId:execution.rootCallId||execution.callId,parent:execution.token,agent:execution.agent,toolSet:execution.toolSet,signal,name,arguments:arguments_})
+    const result=await executeGovernedTool(ctx,{
+      callId:randomUUID(),rootCallId:execution.rootCallId||execution.callId,parent:execution.token,
+      agent:execution.agent,toolSet:execution.toolSet,toolStep:execution.toolStep,signal,name,arguments:arguments_,
+    },execution.host)
     if(result.isError)throw new Error(result.error?.message||'Office 文件生成未获批准或未完成')
     for(const context of result.additionalContexts||[])execution.deferContext?.(context)
     if(result.concludesTurn)execution.concludeTurn?.()

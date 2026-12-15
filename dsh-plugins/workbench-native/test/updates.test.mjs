@@ -7,8 +7,13 @@ import { setImmediate as nextTurn } from 'node:timers/promises'
 const loadSource = file => stripTypeScriptTypes(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'))
   .replace(/^import .*\n/gm, '').replace(/^export /gm, '')
 const source = `const SameVersionMigration = (() => { ${loadSource('portable-migration-upgrade.ts')}; return SameVersionMigration })()\n${loadSource('updates.ts')}`
-const loadUpdates = new Function('React', 'useEffect', 'useSyncExternalStore', 'createPortal', 'window', 'document',
+const loadComponent = new Function('React', 'useEffect', 'useSyncExternalStore', 'createPortal', 'window', 'document',
   `${source}\nreturn { createUpdateController, UpdatePanel, UpdateFooter }`)
+
+const loadUpdates = (React, useEffect = () => {}, ...args) => loadComponent({
+  useRef: current => ({ current }), useState: initial => [initial, () => {}],
+  useId: () => 'test-preview-confirm', useLayoutEffect: () => {}, ...React,
+}, useEffect, ...args)
 
 function find(node, predicate) {
   if (!node || typeof node !== 'object') return undefined
@@ -24,7 +29,7 @@ for (const [canToggle, userEnabled, contentEnabled, description] of [
   [false, true, true, unsupportedMessage],
   [false, false, true, unsupportedMessage],
   [true, true, true, '启动时在后台检查，发现新版本后提示。'],
-  [true, false, true, '软件更新已关闭，配置与 Skills 更新不受影响。'],
+  [true, false, true, '软件更新已关闭，内容更新不受影响。'],
   [true, false, false, '软件更新已关闭。'],
 ]) {
   test(`software update description with canToggle=${canToggle}, userEnabled=${userEnabled}, contentEnabled=${contentEnabled}`, () => {
@@ -51,10 +56,47 @@ const render = { createElement: (type, props, ...children) => typeof type === 'f
   ? type({ ...props, children }) : { type, props, children } }
 const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
 
+for (const result of ['saved', 'rejected', 'unchanged']) {
+  test(`About only checks a preview channel acknowledged by the Host (${result})`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+    let confirming = false
+    const ui = { ...render, useState: () => [confirming, next => { confirming = next }] }
+    const { createUpdateController, UpdatePanel } = loadUpdates(ui, undefined, (_, snapshot) => snapshot(),
+      node => node, new EventTarget(), { body: {} })
+    const actions = []
+    let policy = 'stable'
+    const controller = createUpdateController(async action => {
+      if (action !== 'status') actions.push(action)
+      if (action === 'use-development-updates') {
+        if (result === 'rejected') throw new Error('渠道设置未保存')
+        if (result === 'saved') policy = 'development'
+      }
+      return { shell: 'electron', update: { enabled: true, state: 'idle', policy } }
+    })
+    t.after(() => controller.dispose())
+    await nextTurn()
+    const panel = () => UpdatePanel({ controller, settings: true })
+    const preview = () => updateButton(panel(), '开发预览版')
+    preview().props.onClick()
+    assert.equal(preview().props['aria-checked'], false)
+    assert.deepEqual(actions, [])
+    const dialog = find(panel(), node => node.props?.role === 'alertdialog')
+    assert.ok(dialog)
+    updateButton(dialog, '切换到开发预览版').props.onClick()
+    await nextTurn()
+    t.mock.timers.tick(450)
+    await nextTurn()
+    assert.deepEqual(actions, result === 'saved'
+      ? ['use-development-updates', 'check-updates'] : ['use-development-updates'])
+    assert.equal(preview().props['aria-checked'], result === 'saved')
+    if (result === 'rejected') assert.match(controller.getSnapshot().error, /渠道设置未保存/)
+  })
+}
+
 test('same-version migration is only actionable from Settings and never adds a footer prompt', () => {
   const { UpdatePanel, UpdateFooter } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())
   const actions = []
-  const label = '切换到标准安装'
+  const label = '下载安装器'
   const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
     portableMigration: { mode: 'same-version', version: '0.4.15', state: 'available' } }
   const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
@@ -62,9 +104,35 @@ test('same-version migration is only actionable from Settings and never adds a f
   const settings = () => UpdatePanel({ controller, settings: true })
   updateButton(settings(), label).props.onClick()
   status.portableMigration.state = 'ready'
-  updateButton(settings(), '立即重启更新').props.onClick()
+  assert.equal(updateButton(settings(), '立即重启更新'), undefined)
+  updateButton(settings(), '重启并切换').props.onClick()
   assert.deepEqual(actions, ['download-portable-migration', 'install-portable-migration'])
   assert.equal(find(UpdateFooter({ controller }), node => node.props?.['data-chatecnu-update-prompt']), undefined)
+})
+
+test('only About shows non-actionable installer hints advertised by the native host', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const status = { shell: 'electron', update: { enabled: true, state: 'idle' } }
+  const controller = { getSnapshot: () => ({ status }) }
+  const settings = () => UpdatePanel({ controller, settings: true })
+  const hint = panel => find(panel, node => node.props?.['data-portable-migration-hint'])
+  assert.equal(hint(settings()), undefined)
+  for (const [state, expected] of [['check', /检查更新/], ['restart', /重新打开/], ['offline', /网络连接/], ['unavailable', /暂无|暂时没有/]]) {
+    status.portableMigrationHint = state
+    assert.equal(hint(UpdatePanel({ controller })), undefined)
+    assert.ok(find(hint(settings()), node => node.children?.some(child => expected.test(String(child)))))
+    assert.equal(updateButton(settings(), '下载安装器'), undefined)
+    assert.equal(updateButton(settings(), '重启并切换'), undefined)
+  }
+  status.portableMigrationHint = 'check'
+  status.update.state = 'checking'
+  assert.ok(find(hint(settings()), node => node.children?.includes('正在检查是否有同版本安装器…')))
+  status.update.state = 'up_to_date'
+  status.portableMigration = { mode: 'same-version', state: 'available' }
+  assert.equal(hint(settings()), undefined)
+  assert.ok(updateButton(settings(), '下载安装器'))
+  status.shell = 'web'
+  assert.equal(settings(), null)
 })
 
 test('upgrade reuses the main software panel and exposes only immediate restart when ready', () => {
@@ -73,7 +141,7 @@ test('upgrade reuses the main software panel and exposes only immediate restart 
   const update = { enabled: true, state: 'available', latestVersion: '0.4.15', canSchedule: false, migrationMode: 'upgrade' }
   const controller = { getSnapshot: () => ({ status: { update } }), run: action => actions.push(action) }
   const panel = () => UpdatePanel({ controller })
-  assert.ok(find(panel(), node => node.children?.includes('本次更新将自动完成安装并保留原有数据与设置。')))
+  assert.ok(find(panel(), node => node.children?.includes('此次更新会切换到标准安装版，保留原便携目录。若安装版已有数据，需要选择如何处理，数据不会自动合并。')))
   updateButton(panel(), '下载更新').props.onClick()
   update.state = 'ready'
   updateButton(panel(), '立即重启更新').props.onClick()
@@ -565,7 +633,9 @@ test('About has one manual check, shares disabled states and hides native contro
   const header = () => UpdatePanel({ controller, settings: true, header: true })
   const panel = () => UpdatePanel({ controller, settings: true })
   assert.equal(updateButton(panel(), '检查更新'), undefined)
-  updateButton(header(), '检查更新').props.onClick()
+  const check = updateButton(header(), '检查更新')
+  assert.equal(check.props.style.background, 'transparent')
+  check.props.onClick()
   assert.deepEqual(actions, ['check-updates'])
   status.update.state = 'downloading'
   assert.ok(updateButton(header(), '检查更新').props.disabled)
@@ -606,7 +676,8 @@ test('same-version migration aligns with About rows, progress details, primary i
   const available = panel()
   assert.ok(find(available, node => node.props?.['data-portable-migration']))
   assert.ok(find(available, node => node.type === 'div' && node.children?.includes('切换到标准安装版')))
-  assert.ok(find(available, node => node.children?.includes('切换后保留现有数据与设置，之后可增量更新，完成后需重启一次。')))
+  assert.ok(find(available, node => node.children?.some(text => /原便携目录会保留.*不会自动合并/.test(String(text)))))
+  assert.match(updateButton(available, '下载安装器').props.style.background, /state-business-primary/)
 
   status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'downloading', busy: true, downloadedBytes: 1048576, totalBytes: 4194304, cancellable: true }
   const downloading = panel()
@@ -625,8 +696,8 @@ test('same-version migration aligns with About rows, progress details, primary i
 
   status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'ready', busy: false }
   const ready = panel()
-  assert.ok(find(ready, node => node.children?.includes('版本 0.4.16 标准安装版已下载并校验，可以继续使用。')))
-  const installBtn = updateButton(ready, '立即重启更新')
+  assert.ok(find(ready, node => node.children?.includes('版本 0.4.16 标准安装版已下载并校验。')))
+  const installBtn = updateButton(ready, '重启并切换')
   assert.match(installBtn.props.style.color, /label-primary-foreground/)
   assert.equal(installBtn.props.disabled, false)
 
@@ -636,7 +707,11 @@ test('same-version migration aligns with About rows, progress details, primary i
   assert.match(alertNode.props.style.color, /state-error-primary/)
   updateButton(errored, '重新下载').props.onClick()
 
-  assert.deepEqual(actions, ['cancel-portable-migration', 'download-portable-migration'])
+  status.portableMigration = { ...status.portableMigration, failedOperation: 'install', retryDownload: false }
+  const retry = panel()
+  assert.ok(find(retry, node => node.children?.some(child => String(child).includes('导出诊断包'))))
+  updateButton(retry, '重启并切换').props.onClick()
+  assert.deepEqual(actions, ['cancel-portable-migration', 'download-portable-migration', 'install-portable-migration'])
 })
 
 test('DataImportPanel renders safely before initial status arrives and covers scanning/ready/running/error states', () => {

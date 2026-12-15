@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict'
 
+export function launchWaitOptions(deadline) {
+  if (deadline === undefined) return undefined
+  const timeout = Number(deadline) - Date.now()
+  if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error('Desktop launch deadline expired or invalid')
+  return { timeout }
+}
+
 // Use the installed Runtime's patch semantics, including later disables and
 // replacement instances. Raw insert records are not the effective composition.
 export function selectSidebarBrowser(composition, composeEntries) {

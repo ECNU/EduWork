@@ -4,13 +4,14 @@ import { dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { run } from './lib/build-util.mjs'
-import { desktopBuildPlan } from './desktop-build-plan.mjs'
+import { desktopBuildPlan, desktopCacheInputPaths } from './desktop-build-plan.mjs'
 import { selectPackage } from './packages/catalog.mjs'
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = resolve(scriptRoot, '..')
 const unix = value => value.split(sep).join('/')
 const captureVersion = (command, args) => run(command, args, { capture: true, echo: false })
+export const MIN_CACHED_PACKAGE_DEPENDENCIES = 5
 
 async function hashFiles(coreRoot, paths) {
   const rows = await Promise.all(paths.map(async path => ({
@@ -19,6 +20,11 @@ async function hashFiles(coreRoot, paths) {
   })))
   rows.sort((left, right) => left.path.localeCompare(right.path, 'en'))
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0, 16)
+}
+
+export function countExternalLockDependencies(lock) {
+  if (!lock || typeof lock !== 'object' || !lock.packages || typeof lock.packages !== 'object') return 0
+  return Object.entries(lock.packages).filter(([key, entry]) => Boolean(key) && entry && !entry.link && Boolean(entry.resolved)).length
 }
 
 async function commandVersion(exec, command, args, { firstLine = false, versionLine = false } = {}) {
@@ -37,33 +43,20 @@ async function commandVersion(exec, command, args, { firstLine = false, versionL
 export async function computeCiCacheKeys({ coreRoot = repositoryRoot, os = process.env.RUNNER_OS ?? { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }[process.platform], arch = process.env.RUNNER_ARCH ?? process.arch.toUpperCase(), packageId = '', env = process.env, exec = captureVersion } = {}) {
   const plan = await desktopBuildPlan({ core: coreRoot, version: '0.0.0-alpha.1', includeLegacyValidation: false })
   coreRoot = plan.core
-  const candidate = unix(relative(coreRoot, plan.candidate))
-  const downloadsHash = await hashFiles(coreRoot, [
-    'config/desktop-build.json',
-    'config/macos-native.lock.json',
-    'config/appimage.lock.json',
-    'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json',
-    'dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json',
-    `${candidate}/desktop-probe/package-lock.json`,
-    'packages/dsh-knowledge-studio/packages/artifact-services/lib/transcription-components.js',
-  ])
-  const dshNpmHash = await hashFiles(coreRoot, [
-    `${candidate}/npm-runtime/package-lock.json`,
-    `${candidate}/source-probe/package-lock.json`,
-    `${candidate}/desktop-probe/package-lock.json`,
-    'scripts/electron-builder/package-lock.json',
-  ])
-  const runtimeHash = await hashFiles(coreRoot, [`${candidate}/npm-runtime/package-lock.json`])
+  const inputs = desktopCacheInputPaths(plan)
+  const downloadsHash = await hashFiles(coreRoot, inputs.downloads)
+  const runtimeHash = await hashFiles(coreRoot, inputs.npmRuntime)
+  const sourceNpmHash = await hashFiles(coreRoot, inputs.sourceNpm)
   const prefix = `eduwork-downloads-v1-${os}-${arch}`
-  const dshPrefix = `eduwork-dsh-npm-v1-${os}-${arch}-node24`
   const runtimePrefix = `eduwork-dsh-runtime-npm-v1-${os}-${arch}-node24`
+  const sourcePrefix = `eduwork-dsh-source-npm-v1-${os}-${arch}-node24`
   const result = {
     downloads_key: `${prefix}-${downloadsHash}`,
     downloads_restore_key: `${prefix}-`,
-    dsh_npm_key: `${dshPrefix}-${dshNpmHash}`,
-    dsh_npm_restore_key: `${dshPrefix}-`,
     npm_runtime_key: `${runtimePrefix}-${runtimeHash}`,
     npm_runtime_restore_key: `${runtimePrefix}-`,
+    dsh_source_npm_key: `${sourcePrefix}-${sourceNpmHash}`,
+    dsh_source_npm_restore_key: `${sourcePrefix}-`,
   }
 
   if (os === 'macOS' || os === 'macos' || os === 'Darwin') {
@@ -77,21 +70,34 @@ export async function computeCiCacheKeys({ coreRoot = repositoryRoot, os = proce
       make: await commandVersion(exec, 'make', ['--version'], { firstLine: true }),
     }
     const toolchainHash = createHash('sha256').update(JSON.stringify(toolchain)).digest('hex').slice(0, 12)
-    const nativeInputsHash = await hashFiles(coreRoot, [
-      'config/macos-native.lock.json',
-      'scripts/prepare-macos-release-inputs.mjs',
-      'scripts/lib/native-compile-cache.mjs',
-    ])
+    const nativeInputsHash = await hashFiles(coreRoot, inputs.macosNative)
     result.native_key = `eduwork-native-v1-${os}-${arch}-${toolchainHash}-${nativeInputsHash}`
   }
 
   if (packageId) {
     const selected = selectPackage(packageId)
     const packageLock = `${selected.directory}/package-lock.json`
-    const packageHash = await hashFiles(coreRoot, [packageLock])
-    const packagePrefix = `eduwork-pkg-npm-v1-${os}-${arch}-node24-${selected.group}`
-    result.pkg_npm_key = `${packagePrefix}-${packageHash}`
-    result.pkg_npm_restore_key = `${packagePrefix}-`
+    const lockText = await readFile(resolve(coreRoot, packageLock), 'utf8')
+    let externalCount = MIN_CACHED_PACKAGE_DEPENDENCIES
+    try {
+      const parsed = JSON.parse(lockText.replace(/^\uFEFF/, ''))
+      if (parsed && typeof parsed === 'object' && 'packages' in parsed) {
+        externalCount = countExternalLockDependencies(parsed)
+      }
+    } catch {
+      externalCount = MIN_CACHED_PACKAGE_DEPENDENCIES
+    }
+    if (externalCount >= MIN_CACHED_PACKAGE_DEPENDENCIES) {
+      const packageHash = await hashFiles(coreRoot, [packageLock])
+      const packagePrefix = `eduwork-pkg-npm-v1-${os}-${arch}-node24-${selected.group}`
+      result.pkg_npm_enabled = 'true'
+      result.pkg_npm_key = `${packagePrefix}-${packageHash}`
+      result.pkg_npm_restore_key = `${packagePrefix}-`
+    } else {
+      result.pkg_npm_enabled = 'false'
+      result.pkg_npm_key = ''
+      result.pkg_npm_restore_key = ''
+    }
   }
   return result
 }

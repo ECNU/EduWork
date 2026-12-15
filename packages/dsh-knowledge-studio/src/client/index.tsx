@@ -8,7 +8,7 @@ import {KnowledgeMarkdown as Markdown} from './KnowledgeMarkdown'
 
 import { knowledgeStudioRemote } from './remote.js'
 import { StudioArtifact } from './StudioArtifact.js'
-import { openStudioFilePreview } from './file-preview.js'
+import { formatStudioFileError, openStudioFilePreview, openStudioNativeFile, unwrapStudioResult } from './file-preview.js'
 import { WorkspaceHome } from './WorkspaceHome.js'
 import { ReadingFrame, ReadingLayer } from './ReadingFrame.js'
 // @ts-expect-error Host capability descriptors are shared browser-safe data.
@@ -17,12 +17,8 @@ import { BUILTIN_CAPABILITIES } from '../../lib/capabilities.js'
 export const inject = ['slots', 'locale', 'remote', 'sessions', 'layout']
 
 
-async function unwrap<T = any>(operation: Promise<any>): Promise<T> {
-  const result = await operation
-  if (result?.ok === true) return result.value as T
-  throw new Error(
-    result?.error?.message || result?.error?.code || 'Remote operation failed',
-  )
+function unwrap<T = any>(operation: Promise<any>): Promise<T> {
+  return unwrapStudioResult<T>(operation)
 }
 
 // One outstanding snapshot per service/path, even if several surfaces subscribe.
@@ -645,6 +641,7 @@ function DetailsPanel({
   service,
   sessionMeta,
   openFile,
+  revealFile,
   previewFile,
   closePanel,
   officialSidebar,
@@ -665,6 +662,15 @@ function DetailsPanel({
   const [dialog, setDialog] = useState<any>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [evidenceBusy, setEvidenceBusy] = useState<'open' | 'reveal' | null>(null)
+  const evidenceRequest = useRef(0)
+
+  useEffect(() => {
+    evidenceRequest.current += 1
+    setEvidenceBusy(null)
+    setError('')
+    return () => { evidenceRequest.current += 1 }
+  }, [evidence?.evidenceId, evidence?.path])
 
   const remember = (patch: SessionMemory) => surface.remember(sessionId, patch)
   const setEvidence = (value: any) => {
@@ -742,9 +748,21 @@ function DetailsPanel({
     try {
       await operation()
     } catch (cause: any) {
-      setError(cause?.message || String(cause))
+      setError(formatStudioFileError(cause, t))
     } finally {
       setBusy(false)
+    }
+  }
+  const runEvidenceAction = async (kind: 'open' | 'reveal', operation: () => Promise<unknown>) => {
+    const reqId = ++evidenceRequest.current
+    setEvidenceBusy(kind)
+    setError('')
+    try {
+      await operation()
+    } catch (cause: any) {
+      if (evidenceRequest.current === reqId) setError(formatStudioFileError(cause, t))
+    } finally {
+      if (evidenceRequest.current === reqId) setEvidenceBusy(null)
     }
   }
   const showEvidence = (item: any) =>
@@ -821,9 +839,11 @@ function DetailsPanel({
     return (
       <div style={{ padding: 20, color: colors.muted }}>{t('noWorkspace')}</div>
     )
-  if (evidence)
+  if (evidence) {
+    const evidenceActionBusy = busy || evidenceBusy !== null
     return (
       <section
+        aria-busy={evidenceActionBusy}
         style={{
           height: '100%',
           display: 'grid',
@@ -871,15 +891,30 @@ function DetailsPanel({
           {evidence.fresh === false && <p role="alert">原文件已经变化或不可用，当前显示生成时的资料快照。</p>}
           <div data-studio-evidence-content style={{fontSize:14,margin:'16px 0'}}><Markdown page={{content:evidence.content}}/></div>
           {error && <p role="alert">{error}</p>}
-          <button
-            style={button}
-            onClick={() => void run(() => openFile(workspace.path, evidence.path))}
-          >
-            {t('openSource')}
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              type="button"
+              style={button}
+              disabled={evidenceActionBusy}
+              onClick={() => void runEvidenceAction('open', () => openFile(workspace.path, evidence.path))}
+            >
+              {evidenceBusy === 'open' ? t('openingApp') : t('openSource')}
+            </button>
+            {revealFile && (
+              <button
+                type="button"
+                style={button}
+                disabled={evidenceActionBusy}
+                onClick={() => void runEvidenceAction('reveal', () => revealFile(workspace.path, evidence.path))}
+              >
+                {evidenceBusy === 'reveal' ? t('revealingFolder') : t('revealInFolder')}
+              </button>
+            )}
+          </div>
         </div>
       </section>
     )
+  }
 
   if (artifactId)
     return (
@@ -889,6 +924,8 @@ function DetailsPanel({
         remember={(value:any)=>surface.remember(sessionId,{mindmaps:{...surface.sessionState(sessionId).mindmaps,[artifactId]:value}})}
         showEvidence={showEvidence} askAI={askArtifact}
         previewFile={previewFile ? (path:string)=>previewFile(sessionId,path) : undefined}
+        openFile={openFile ? (path:string)=>openFile(workspace.path,path) : undefined}
+        revealFile={revealFile ? (path:string)=>revealFile(workspace.path,path) : undefined}
         exportFile={async(format:string)=>(await unwrap<any>(service.exportArtifact(artifactId,format))).file}
         manage={async(action:string,value:string)=>{
           if(action==='retry') {
@@ -961,12 +998,6 @@ function LocalizedSidebarStudio(props: any) {
   return <StudioLocale.Provider value={props.t}><SidebarStudio {...props} /></StudioLocale.Provider>
 }
 
-function absoluteWorkspacePath(root: string, relative: string) {
-  if (/^[A-Za-z]:[\\/]/.test(relative) || relative.startsWith('/'))
-    return relative
-  return `${String(root).replace(/[\\/]+$/, '')}/${String(relative).replace(/^[\\/]+/, '')}`
-}
-
 export async function apply(ctx: any) {
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'studio: dictionaries')
   const t = ctx.locale.bind(NS)
@@ -1028,15 +1059,10 @@ export async function apply(ctx: any) {
       const state: any = useSyncExternalStore(surfaceCtx.sessions.list.subscribe, surfaceCtx.sessions.list.getSnapshot, surfaceCtx.sessions.list.getSnapshot)
       return { sessionId, cwd: state.byId[sessionId]?.cwd ?? '' }
     }
-    const openFile = async (workspaceRoot: string, path: string) => {
-      const result = await surfaceCtx.remote.session.openWorkspacePath({
-        path: absoluteWorkspacePath(workspaceRoot, path),
-      })
-      if (!result?.ok)
-        throw new Error(
-          result?.error?.message || 'Failed to open workspace file',
-        )
-    }
+    const openFile = (workspaceRoot: string, path: string) =>
+      openStudioNativeFile(surfaceCtx.remote, workspaceRoot, path)
+    const revealFile = (workspaceRoot: string, path: string) =>
+      openStudioNativeFile(surfaceCtx.remote, workspaceRoot, path, 'reveal')
     const previewFile = officialSidebar
       ? (sessionId:string,path:string)=>openStudioFilePreview(surfaceCtx.sidebarRight,sessionId,path)
       : undefined
@@ -1051,7 +1077,7 @@ export async function apply(ctx: any) {
           inject:()=>({surface,sessions:surfaceCtx.sessions})},StudioHeaderEntry))]:[]),
       ...(officialSidebar?[
         surfaceCtx.sidebarRightTabs.register({id:'@eduwork/dsh-knowledge-studio',kind:'knowledge-studio',title:()=> 'Studio',guide:[{order:30,title:()=> 'Studio',description:()=>t('sidebarDescription')}]}),
-        surfaceCtx.slots.inject('sidebar.right.pane.tab',()=>surfaceCtx.slots.register({name:'sidebar.right.pane.tab',locale:NS,key:'@eduwork/dsh-knowledge-studio',inject:()=>({surface,service,sessionMeta,openFile,previewFile,tabHandles,officialSidebar})},LocalizedSidebarStudio)),
+        surfaceCtx.slots.inject('sidebar.right.pane.tab',()=>surfaceCtx.slots.register({name:'sidebar.right.pane.tab',locale:NS,key:'@eduwork/dsh-knowledge-studio',inject:()=>({surface,service,sessionMeta,openFile,revealFile,previewFile,tabHandles,officialSidebar})},LocalizedSidebarStudio)),
       ]:[surfaceCtx.slots.inject('details', () => {
         let disposeEntry: undefined | (() => void)
         const activation = {
@@ -1061,7 +1087,7 @@ export async function apply(ctx: any) {
               {
                 name: 'details', locale: NS,
                 priority: -50,
-                inject: () => ({ surface, service, sessionMeta, openFile }),
+                inject: () => ({ surface, service, sessionMeta, openFile, revealFile }),
               },
               LocalizedSessionDetails,
             )

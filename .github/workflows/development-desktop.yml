@@ -14,6 +14,11 @@ on:
         default: both
         type: choice
         options: [both, windows, linux, macos, macos-arm64, macos-x64]
+      macos_dmg:
+        description: 'Also build and verify a macOS DMG from the accepted ZIP'
+        required: false
+        default: false
+        type: boolean
       windows_installed_candidate:
         description: 'Also assemble a Windows installed-layout migration candidate (artifact only; manual acceptance required)'
         required: false
@@ -32,7 +37,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: desktop-apps-${{ github.sha }}-${{ inputs.platform || 'both' }}-${{ inputs.windows_installed_candidate || false }}-${{ inputs.windows_installer_candidate || false }}
+  group: desktop-apps-${{ github.sha }}-${{ inputs.platform || 'both' }}-${{ inputs.macos_dmg || false }}-${{ inputs.windows_installed_candidate || false }}-${{ inputs.windows_installer_candidate || false }}
   cancel-in-progress: false
 jobs:
   version:
@@ -86,11 +91,6 @@ jobs:
         include: ${{ fromJSON(needs.version.outputs.targets) }}
     runs-on: ${{ matrix.runner }}
     steps:
-      - name: Configure shared cache paths
-        shell: bash
-        run: |
-          echo "EDUWORK_CACHE_ROOT=$RUNNER_TEMP/eduwork-cache" >> "$GITHUB_ENV"
-          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           path: core
@@ -111,33 +111,14 @@ jobs:
         if: matrix.script == 'macos'
         with:
           python-version: '3.11'
-      - name: Resolve shared cache keys
-        id: cache-keys
-        shell: bash
-        run: node core/scripts/ci-cache-keys.mjs --core ./core --os "${{ runner.os }}" --arch "${{ runner.arch }}" --github-output "$GITHUB_OUTPUT"
-      - name: Restore downloads cache
-        id: restore-downloads
-        uses: actions/cache/restore@v6
+      - name: Restore shared build caches
+        id: restore-caches
+        uses: ./core/.github/actions/desktop-cache-restore
         with:
-          path: |
-            ${{ runner.temp }}/eduwork-cache/downloads
-            ${{ matrix.script == 'linux' && format('{0}/eduwork-cache/tools', runner.temp) || '' }}
-          key: ${{ steps.cache-keys.outputs.downloads_key }}
-          restore-keys: ${{ steps.cache-keys.outputs.downloads_restore_key }}
-      - name: Restore macOS native compile cache
-        if: matrix.script == 'macos'
-        id: restore-native
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/eduwork-cache/objects
-          key: ${{ steps.cache-keys.outputs.native_key }}
-      - name: Restore shared DSH npm cache
-        id: restore-dsh-npm
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/npm-cache
-          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
-          restore-keys: ${{ steps.cache-keys.outputs.dsh_npm_restore_key }}
+          core_path: core
+          script: ${{ matrix.script }}
+          restore_downloads: 'true'
+          restore_native: ${{ matrix.script == 'macos' }}
       - name: Prepare isolated Linux acceptance tools
         if: matrix.script == 'linux'
         shell: bash
@@ -160,12 +141,14 @@ jobs:
         shell: bash
         env:
           DEVELOPMENT_VERSION: ${{ needs.version.outputs.development_version }}
+          MACOS_ZIP_ONLY: ${{ matrix.script == 'macos' && !inputs.macos_dmg }}
           WINDOWS_INSTALLER_CANDIDATE: ${{ matrix.script == 'windows' && inputs.windows_installer_candidate || false }}
         run: |
           options=()
           runner=()
           if [[ "${{ matrix.script }}" == linux && -n "${EDUWORK_LINUX_CI_PROFILE:-}" ]]; then runner=(aa-exec -p "$EDUWORK_LINUX_CI_PROFILE" --); fi
           if [[ "$WINDOWS_INSTALLER_CANDIDATE" == true ]]; then options+=(--windows-installer); fi
+          if [[ "$MACOS_ZIP_ONLY" == true ]]; then options+=(--zip-only); fi
           "${runner[@]}" node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs \
             --core-root ./core --edition-root ./core \
             --distribution-config config/distributions/generic.json \
@@ -176,59 +159,39 @@ jobs:
         shell: bash
         run: |
           if [[ -f "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor" ]]; then sudo apparmor_parser -R "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"; fi
-      - name: Save downloads cache
-        id: save-downloads
-        continue-on-error: true
-        if: success() && github.event_name != 'pull_request' && steps.restore-downloads.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+      - name: Save shared build caches
+        id: save-caches
+        if: success() && github.event_name != 'pull_request'
+        uses: ./core/.github/actions/desktop-cache-save
         with:
-          path: |
-            ${{ runner.temp }}/eduwork-cache/downloads
-            ${{ matrix.script == 'linux' && format('{0}/eduwork-cache/tools', runner.temp) || '' }}
-          key: ${{ steps.cache-keys.outputs.downloads_key }}
-      - name: Save macOS native compile cache
-        id: save-native
-        continue-on-error: true
-        if: success() && matrix.script == 'macos' && github.event_name != 'pull_request' && steps.restore-native.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/eduwork-cache/objects
-          key: ${{ steps.cache-keys.outputs.native_key }}
-      - name: Save shared DSH npm cache
-        id: save-dsh-npm
-        continue-on-error: true
-        if: success() && github.event_name != 'pull_request' && steps.restore-dsh-npm.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/npm-cache
-          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
+          script: ${{ matrix.script }}
+          save_native: ${{ matrix.script == 'macos' }}
+          downloads_key: ${{ steps.restore-caches.outputs.downloads_key }}
+          downloads_hit: ${{ steps.restore-caches.outputs.downloads_hit }}
+          native_key: ${{ steps.restore-caches.outputs.native_key }}
+          native_hit: ${{ steps.restore-caches.outputs.native_hit }}
+          npm_runtime_key: ${{ steps.restore-caches.outputs.npm_runtime_key }}
+          npm_runtime_hit: ${{ steps.restore-caches.outputs.npm_runtime_hit }}
+          dsh_source_npm_key: ${{ steps.restore-caches.outputs.dsh_source_npm_key }}
+          dsh_source_npm_hit: ${{ steps.restore-caches.outputs.dsh_source_npm_hit }}
       - name: Record cache summary
         if: always()
         shell: bash
         env:
-          DOWNLOADS_KEY: ${{ steps.cache-keys.outputs.downloads_key }}
-          DOWNLOADS_HIT: ${{ steps.restore-downloads.outputs.cache-hit }}
-          DOWNLOADS_SAVE_OUTCOME: ${{ steps.save-downloads.outcome }}
-          NATIVE_KEY: ${{ steps.cache-keys.outputs.native_key }}
-          NATIVE_HIT: ${{ steps.restore-native.outputs.cache-hit }}
-          NATIVE_SAVE_OUTCOME: ${{ steps.save-native.outcome }}
-          DSH_NPM_KEY: ${{ steps.cache-keys.outputs.dsh_npm_key }}
-          DSH_NPM_HIT: ${{ steps.restore-dsh-npm.outputs.cache-hit }}
-          DSH_NPM_SAVE_OUTCOME: ${{ steps.save-dsh-npm.outcome }}
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs')
-          const path = require('node:path')
-          const summary = {
-            downloads: { key: process.env.DOWNLOADS_KEY, cacheHit: process.env.DOWNLOADS_HIT === 'true', saveOutcome: process.env.DOWNLOADS_SAVE_OUTCOME },
-            native: { key: process.env.NATIVE_KEY, cacheHit: process.env.NATIVE_HIT === 'true', saveOutcome: process.env.NATIVE_SAVE_OUTCOME },
-            dshNpm: { key: process.env.DSH_NPM_KEY, cacheHit: process.env.DSH_NPM_HIT === 'true', saveOutcome: process.env.DSH_NPM_SAVE_OUTCOME },
-          }
-          const file = path.join(process.env.RUNNER_TEMP, 'ew-development', 'evidence-public', 'ci-cache-summary.json')
-          fs.mkdirSync(path.dirname(file), { recursive: true })
-          fs.writeFileSync(file, JSON.stringify(summary, null, 2) + '\n')
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Cache summary\n\n\`\`\`json\n${JSON.stringify(summary, null, 2)}\n\`\`\`\n`)
-          NODE
+          CACHE_SAVE_STEP_OUTCOME: ${{ steps.save-caches.outcome }}
+          DOWNLOADS_KEY: ${{ steps.restore-caches.outputs.downloads_key }}
+          DOWNLOADS_HIT: ${{ steps.restore-caches.outputs.downloads_hit }}
+          DOWNLOADS_SAVE_OUTCOME: ${{ steps.save-caches.outputs.downloads_save_outcome }}
+          NATIVE_KEY: ${{ steps.restore-caches.outputs.native_key }}
+          NATIVE_HIT: ${{ steps.restore-caches.outputs.native_hit }}
+          NATIVE_SAVE_OUTCOME: ${{ steps.save-caches.outputs.native_save_outcome }}
+          NPM_RUNTIME_KEY: ${{ steps.restore-caches.outputs.npm_runtime_key }}
+          NPM_RUNTIME_HIT: ${{ steps.restore-caches.outputs.npm_runtime_hit }}
+          NPM_RUNTIME_SAVE_OUTCOME: ${{ steps.save-caches.outputs.npm_runtime_save_outcome }}
+          DSH_SOURCE_NPM_KEY: ${{ steps.restore-caches.outputs.dsh_source_npm_key }}
+          DSH_SOURCE_NPM_HIT: ${{ steps.restore-caches.outputs.dsh_source_npm_hit }}
+          DSH_SOURCE_NPM_SAVE_OUTCOME: ${{ steps.save-caches.outputs.dsh_source_npm_save_outcome }}
+        run: node core/scripts/record-ci-cache-summary.mjs --output "$RUNNER_TEMP/ew-development/evidence-public/ci-cache-summary.json"
       - name: Retain redacted validation reports
         if: always()
         uses: actions/upload-artifact@v7

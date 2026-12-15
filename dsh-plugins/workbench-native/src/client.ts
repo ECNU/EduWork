@@ -272,7 +272,7 @@ function SkillCenter({ service, standalone = false }) {
 }
 
 const unwrap = async operation => { const result = await operation; if (result?.ok) return result.value; throw new Error(result?.error?.message || '工作台服务暂时不可用') }
-function DesktopSettings({service}) {
+function Diagnostics({service,renderSlot}) {
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
  const diagnostics=async()=>{
   if(busy)return
@@ -280,17 +280,19 @@ function DesktopSettings({service}) {
   try{
    const result=await service('diagnostics')
    downloadDiagnosticArchive(result)
-   setMessage('诊断包已生成，请查看下载目录。对话问题请同时导出该会话的 Session log。')
+   setMessage('诊断包已生成。分享前请先检查压缩包内容。')
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
- const section={padding:'16px 0',borderBottom:'1px solid '+border}
+ const section={padding:'14px 0',borderBottom:'1px solid '+border}
  const note={margin:'4px 0 0',color:'var(--dsw-alias-label-secondary)',fontSize:12,lineHeight:1.55}
  return h(React.Fragment,null,
-  h('section',{style:section},
-   h('div',{style:{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16}},
-    h('div',{style:{minWidth:0}},h('div',{style:{fontSize:14}},'故障诊断'),
-     h('p',{style:note},'导出 ZIP 诊断包，包含组件版本、启动与更新信息、脱敏日志；会话正文需另行导出。')),
-    h('button',{type:'button',disabled:busy,style:{...buttonStyle,flexShrink:0,whiteSpace:'nowrap',background:'var(--dsw-alias-bg-layer-1, #fff)',color:'inherit'},onClick:diagnostics},busy?'正在整理…':'导出诊断')),
+  h('section',{'aria-label':'故障诊断',style:section},
+   h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12}},
+    h('div',{style:{minWidth:0,flex:'1 1 230px'}},h('div',{style:{fontSize:14}},'故障诊断'),
+     h('p',{style:note},'反馈问题时可附上诊断包。包含版本、启动与更新信息及脱敏日志，不含会话正文。')),
+    h('div',{style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},
+     h('button',{type:'button',disabled:busy,style:{...buttonStyle,flexShrink:0,whiteSpace:'nowrap',background:'var(--dsw-alias-bg-layer-1, #fff)',color:'inherit'},onClick:diagnostics},busy?'正在整理…':'导出诊断包'),
+     renderSlot('settings.about.diagnostics.actions'))),
    message&&h('p',{role:'status',style:{...note,marginTop:10}},message),
    error&&h('p',{role:'alert',style:{...note,marginTop:10,color:'var(--dsw-alias-state-error-primary, #a82332)',overflowWrap:'anywhere'}},error)))
 }
@@ -349,12 +351,43 @@ export async function apply(ctx) {
       name:'sidebar.footer.action',id:'eduwork-updates',order:90,
       children:{'eduwork.upgrade.intro':{kind:'single',scope:'root'}},
     },Footer))
+    // Diagnostics and import still work if the first update status read fails.
+    const useDesktopTools = () => {
+      const {status} = useUpdates(updates)
+      return status?.shell ? status.shell !== 'web' : Boolean((window as any).dshDesktop?.updates)
+    }
+    const ImportHistory = ({service}) => {
+      const [open, setOpen] = useState(false)
+      if (!useDesktopTools()) return null
+      return h('details', {'data-about-import': true, onToggle: event => setOpen(event.currentTarget.open)},
+        h('summary', null,
+          h('svg', {width:18, height:18, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.6, strokeLinecap:'round', strokeLinejoin:'round', 'aria-hidden':true},
+            h('path', {d:'M12 3v12m-5-5 5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5'})),
+          '导入历史数据'),
+        open && h(DataImportPanel, {service, embedded:true}))
+    }
     for(const [name,Component] of [
       ['settings.about.check',()=>h(UpdatePanel,{controller:updates,settings:true,header:true})],
       ['settings.about.updates',()=>h(UpdatePanel,{controller:updates,settings:true})],
       ['settings.about.migration',()=>h(MigrationNotice,{service:notice,settings:true,reveal:Date.now()<revealReceiptUntil,subscribeReveal})],
     ] as const) inner.slots.inject(name,()=>inner.slots.register({name},Component))
-    inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-workbench',order:16,inject:()=>({service:desktop})},DesktopSettings))
+    inner.slots.inject('settings.about.diagnostics',()=>inner.slots.register({
+      name:'settings.about.diagnostics',
+      children:{'settings.about.diagnostics.actions':{kind:'single',scope:'root'}},
+    },({renderSlot})=>useDesktopTools() ? h(Diagnostics,{service:desktop,renderSlot}) : null))
+    inner.inject(['uiWorkspace'], workspace => {
+      const service = {
+        pickDirectory: () => pickImportDirectory(workspace.uiWorkspace),
+        preview: path => unwrap(workspace.remote.workbench.inspectImport(path)),
+        start: id => unwrap(workspace.remote.workbench.importData(id)),
+        cancel: () => unwrap(workspace.remote.workbench.cancelImport()),
+        status: () => unwrap(workspace.remote.workbench.importStatus()),
+        migration: () => notice({action:'migration-notice-status'}),
+      }
+      workspace.slots.inject('settings.about.import',()=>workspace.slots.register({
+        name:'settings.about.import', inject:()=>({service}),
+      },ImportHistory))
+    })
     return ()=>updates.dispose()
   })
   ctx.inject(['remote.workbench','remote.skillManager','remote.skills','sessions',nativeSettings ? 'configForms' : 'settingsScope','uiWorkspace','layout',...(nativeSettings ? ['uiSession'] : [])], inner=>{
@@ -380,8 +413,6 @@ export async function apply(ctx) {
     } else {
       inner.slots.inject('settings.plugins.tab',()=>inner.slots.register({name:'settings.plugins.tab',id:'skills',order:-20,label:'技能',inject:()=>({service})},SkillCenter))
     }
-    const dataImport={pickDirectory:()=>pickImportDirectory(inner.uiWorkspace),preview:path=>unwrap(inner.remote.workbench.inspectImport(path)),start:id=>unwrap(inner.remote.workbench.importData(id)),cancel:()=>unwrap(inner.remote.workbench.cancelImport()),status:()=>unwrap(inner.remote.workbench.importStatus())}
-    inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-data-import',order:17,inject:()=>({service:dataImport})},DataImportPanel))
     const concurrency=(nativeSettings ? inner.configForms.get('eduwork-concurrency') : inner.settingsScope.bind({ namespace: 'eduwork-concurrency' }))
     inner.slots.inject('settings.general.item',()=>inner.slots.register({name:'settings.general.item',id:'eduwork-concurrency',order:18,inject:()=>({scope:concurrency})},ConcurrencySettings))
   })
