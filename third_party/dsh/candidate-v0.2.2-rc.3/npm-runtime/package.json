@@ -377,11 +377,6 @@
     "zod": "4.6.6"
   },
   "optionalDependencies": {
-    "@ladybugdb/core-darwin-arm64": "0.20.1",
-    "@ladybugdb/core-darwin-x64": "0.20.1",
-    "@ladybugdb/core-linux-arm64": "0.20.1",
-    "@ladybugdb/core-linux-x64": "0.20.1",
-    "@ladybugdb/core-win32-x64": "0.20.1",
     "@deepseek-ai/node-addon-system-darwin-arm64": "0.1.2",
     "@deepseek-ai/node-addon-system-darwin-x64": "0.1.2",
     "@deepseek-ai/node-addon-system-linux-arm64": "0.1.2",

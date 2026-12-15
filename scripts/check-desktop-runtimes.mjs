@@ -44,12 +44,6 @@ assertPinnedNodeVersion(nodeVersion, 'Extracted desktop Node.js')
 const nodeArch = (await run(node, ['-p', 'process.arch'])).stdout.trim()
 const targetArch = cliArch ?? nodeArch
 assert.equal(nodeArch, cliArch ?? process.arch, 'Bundled Node architecture')
-if (mac) {
-  // Exercise the native database on the acceptance OS as well as the builder.
-  // A Mach-O minimum-version declaration alone does not prove compatibility.
-  const probe = "const {Database,Connection}=require(process.argv[1]);const db=new Database(':memory:');db.initSync();const c=new Connection(db);if(c.querySync('RETURN 1 AS n').getAllSync()[0].n!==1)throw Error('query mismatch');c.closeSync();db.closeSync()"
-  await run(node, ['-e', probe, join(product, `d/node_modules/@ladybugdb/core-darwin-${targetArch}`)])
-}
 
 // Do not let the CI machine's installed browser or a maintainer override mask
 // a missing connection between the product resource manifest and its tools.
@@ -59,6 +53,11 @@ for (const key of Object.keys(process.env)) {
 Object.assign(process.env, environment)
 const modules = join(product, 'd/node_modules')
 const load = path => import(pathToFileURL(join(modules, path)))
+// Verify Studio source locations from the extracted package, without a user workspace.
+const { parseDocument } = await load('@eduwork/dsh-knowledge-studio/lib/parser.js')
+const studio = parseDocument({ path: '课程/笔记.md', text: '# 研究\n学习资料' })
+const source = studio.sections[0].chunks[0]
+assert.deepEqual([studio.path, source.lineStart, source.content], ['课程/笔记.md', 2, '学习资料'])
 const { browserExecutable } = await load('@chatecnu-work/dsh-tool-browser/lib/core.js')
 assert.equal(await realpath(browserExecutable()), await realpath(environment.DSH_MEDIA_BROWSER), 'Search must select the desktop executable without system browsers')
 const { chromium } = await load('playwright-core/index.mjs')

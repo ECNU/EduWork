@@ -57,7 +57,6 @@ const toolVersions = {
   xcodebuild: 'Xcode 26.6\nBuild version 17G12',
   cc: 'Apple clang version 18.0.0',
   cmake: 'cmake version 4.2.0',
-  perl: 'This is perl 5, version 40, subversion 0',
   make: 'GNU Make 4.4',
 }
 const execWith = versions => async command => ({ stdout: versions[command] })

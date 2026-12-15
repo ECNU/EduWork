@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T07:37:39.755Z",
-  "fileSetSHA256": "358fb194eb5c8496f4db94cd9d202971ab59de5e95d8a283fdb52ff40822b503",
+  "createdAt": "2026-12-15T08:19:42.547Z",
+  "fileSetSHA256": "be7c6ca3edeedfd8e08b5e71699801b021714167fd5e6e7d22435ef92e283def",
   "files": [
     {
       "path": ".gitattributes",
@@ -237,7 +237,7 @@
     },
     {
       "path": "config/macos-native.lock.json",
-      "sha256": "1194986323c7b792ed447e4f3a116f5effe2a59e272b4db8ae169d874b4a272c"
+      "sha256": "9a0f567a128664ae84838188f1c2ab8b8b529ca54a1337c9d0b17dd1784921b0"
     },
     {
       "path": "config/windows-native-licenses.lock.json",
@@ -433,7 +433,7 @@
     },
     {
       "path": "docs/MACOS.md",
-      "sha256": "708637724ded2c7025636f02109bb084bccdf81b1d6265d1835736bc68a252a0"
+      "sha256": "5545d341f5306159f6b6bd368ca039eb41a2fcfec55f27666356e0d0ad5dd38e"
     },
     {
       "path": "docs/MEDIA.md",
@@ -1065,11 +1065,11 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
-      "sha256": "a85bca2676a107fc2b66a1026af736db0c6b9b23779afd3b865e1b50fec3ebc3"
+      "sha256": "eab85e3f9f4c1d83a493ae473612b968e569ea5f4f49f01a827863083f2d0d07"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.ps1",
-      "sha256": "1ca3d29a5f97574fcaf50f47918068e38d84a4636c13d5542a96725dfa999d01"
+      "sha256": "b7424ad865fca55a45e3b28a506ef460046a2855cd3be7bc70d967451a519112"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
@@ -1605,7 +1605,7 @@
     },
     {
       "path": "dsh-electron/tests/macos-jit-entitlements.test.mjs",
-      "sha256": "bc506d0c46635d7a725e37557c7a364da8a2800fe3cc699ffd84f9765e99c3fe"
+      "sha256": "4efe6a53674b84a37029a2cb8219bfad97ecf12d02e88dfc55eb6bdfb1c53fe3"
     },
     {
       "path": "dsh-electron/tests/media-transport.test.mjs",
@@ -24725,7 +24725,7 @@
     },
     {
       "path": "scripts/check-desktop-runtimes.mjs",
-      "sha256": "5e4cfbd6e75ae8ebf576c60d59b46c817822501fa7a6a9363769e733f781f32f"
+      "sha256": "296fb2170cb15b053c704a57c2c3afc8c399ce31f83ece707b4d8e90386481e7"
     },
     {
       "path": "scripts/check-publisher-bootstrap.mjs",
@@ -24737,7 +24737,7 @@
     },
     {
       "path": "scripts/ci-cache-keys.mjs",
-      "sha256": "2f0382f87b4e1c279b71c432af9987ff3349b567780d430465fbd47a91bffada"
+      "sha256": "4db9efafbde3947acc3bc75dee4d87d8a117769e56652ce6673d0a23566ed1fb"
     },
     {
       "path": "scripts/ci-changes.mjs",
@@ -24773,7 +24773,7 @@
     },
     {
       "path": "scripts/ci-pinned-dsh-desktop.ps1",
-      "sha256": "d41f0b6027f846d2332dc12bb8c4be5cfe823c22cead6d826373001b3a529b80"
+      "sha256": "cdd14dddf09deadf94c5e421c4b792f59405e563ec64b2872782e66c887a5aca"
     },
     {
       "path": "scripts/ci-result.mjs",
@@ -24913,7 +24913,7 @@
     },
     {
       "path": "scripts/lib/macos-architecture.mjs",
-      "sha256": "27269a1fcb3981cdc225029f6ca554b00b3c3e8b0601e449216e3cc4687c35a6"
+      "sha256": "72f7170bd0836dfb620e667e3a62ad8aaa9401a9e8e83952856c1dbcdb5044d2"
     },
     {
       "path": "scripts/lib/macos-runtime-entitlements.mjs",
@@ -24921,11 +24921,11 @@
     },
     {
       "path": "scripts/lib/macos-stages.mjs",
-      "sha256": "3d08ecc951de573db092cfa049c31c8da1f68fc66803ecf193eec2818ce79117"
+      "sha256": "1cca8171140d235b16a5ca4abb5afa32c8d432087b0fda63ec49366f7998a8d0"
     },
     {
       "path": "scripts/lib/native-compile-cache.mjs",
-      "sha256": "0014ad0994c1ef789281f70f21a124a49816f89b19bd9275ad211a9a386deb6f"
+      "sha256": "51f4152e27177040b1bd2d161d1e280974d102bba3ee05dd74f90fde64ffb199"
     },
     {
       "path": "scripts/lib/node-runtime-contract.mjs",
@@ -24937,7 +24937,7 @@
     },
     {
       "path": "scripts/lib/preflight.mjs",
-      "sha256": "0e988fe51a441f87d92d94293217c7d92cdaeec84d834da208e0cd0de1de4770"
+      "sha256": "a895be979a75eaac6700044b65919967025d8d5adf34c5b82b4df776b3f06c5a"
     },
     {
       "path": "scripts/lib/publisher-acceptance.mjs",
@@ -25225,11 +25225,11 @@
     },
     {
       "path": "scripts/prepare-macos-release-inputs.mjs",
-      "sha256": "b8fced1e428bc9e5d7dcb874f2f4e639e97c52480f8df25059efe791de5e93cd"
+      "sha256": "040eaa809d6ffa308420ae50bcb673b5c322d11d70d4957459eb75f052cc2a9a"
     },
     {
       "path": "scripts/prepare-macos-release-inputs.ps1",
-      "sha256": "93996b9354781198578610055f6f2fddb46c7124eb47173bdcda464fd7f1ebac"
+      "sha256": "a5750388582538cb61dc32af4ff6527c5ebf705b2968dc8e28d61448436c5589"
     },
     {
       "path": "scripts/prepare-pinned-dsh-product.mjs",
@@ -25505,7 +25505,7 @@
     },
     {
       "path": "tests/ci-cache-keys.test.mjs",
-      "sha256": "2fc21803195c9d4b22cd0e63bd86e9a44990d0dd9fb0babb4213acaf0cc89ecf"
+      "sha256": "e3b085b7274d38b57e211845b0f4b59cefc2e7176e174114f4ed757adc999e02"
     },
     {
       "path": "tests/ci-changes.test.mjs",
@@ -25553,7 +25553,7 @@
     },
     {
       "path": "tests/eduwork-assembly-policy.test.mjs",
-      "sha256": "938ffdf055e5953ce433dab14cfa3f8bf03481bcb524717781e4bc2ecc9db9b5"
+      "sha256": "de2ee5ff602deaa4971e4752626d5c9dba5b46b0e72fa50116df6c0ed5f9344c"
     },
     {
       "path": "tests/eduwork-configure-archive.test.mjs",
@@ -25641,11 +25641,11 @@
     },
     {
       "path": "tests/macos-architecture.test.mjs",
-      "sha256": "b4d359a9dfd2ffcd2be6644c0f1cf64cd98ad634a7f5525fa6de504dd761aebf"
+      "sha256": "f0626086dc000cd4d4cc4c9c7dfa9eefe0d4aad1293e8d18b1e35b59f1ac33f3"
     },
     {
       "path": "tests/macos-native-inputs.test.mjs",
-      "sha256": "844447b81f2c0a6853a9b6513af01a8703c4b2abc6d7fac17f7675739e86255a"
+      "sha256": "abb8cc57189a8d70ff672b84c07a4efb9d4357782ee4fc208b7da862926bd292"
     },
     {
       "path": "tests/native-compile-cache.test.mjs",
@@ -26185,7 +26185,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/knowledge-studio.json",
-      "sha256": "4907656a47d3c5a72f854dfe8a1e1b2c9a2a318e9b51bd700b8f1784598df8e7"
+      "sha256": "046742dcd217365507750a3c2a349b38f7b9f99b5148279972606df87ba38156"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/literature.json",
@@ -26193,7 +26193,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/LOCK.json",
-      "sha256": "d8234bdd2084155cfda9bda66b88f4611dfbdefb477c4a6be14844fa44030986"
+      "sha256": "a5ac8a63ed4394cf85c483c5a2f89b9ee0afee1979335d8ba5af532f20efd026"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/mail.json",
@@ -26209,11 +26209,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime/package-lock.json",
-      "sha256": "6b0293a9077d353a9f0f4fbbf09c128b76fa8a288c8dc6569788434afcf703f2"
+      "sha256": "27d1f821a048af6ea3a126ec34722f51f9c6cd4160a9c72357e6da1eaab610ff"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime/package.json",
-      "sha256": "b751cb8bc38d020e1327c577532edf5c0eabaf408379394386e39e9c8c43fc01"
+      "sha256": "6e0c5fe3c8a9df44025becc9b8661f4a9a31f35a724263f82f24d2f1bc9d0157"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/oidc.json",
@@ -26229,11 +26229,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package-lock.json",
-      "sha256": "e3ae1b3798d09ef137194be9ec8e6c30a1d92129c563e8b9c183efb392c3210d"
+      "sha256": "be1caafa910021e67cb54e50efa581022c45ed345b374a79bb296e51745f5f99"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/source-probe/package.json",
-      "sha256": "82f2cdc0dfbbc3ad06b4cf227ae2ff5cbf8c30e7683043f1e4d0f6093353e200"
+      "sha256": "a1661c583f4786eabce4b548fba533c1a265060794e045b3eec8a5c11742e409"
     },
     {
       "path": "third_party/dsh/candidate-v0.2.2-rc.3/verymath.json",
