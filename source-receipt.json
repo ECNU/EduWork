@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T01:40:20.244Z",
-  "fileSetSHA256": "551a86a9aee430349977ab9f0fd09c637839e803031d7b30bd0c4fddd89bc095",
+  "createdAt": "2026-12-15T01:49:10.496Z",
+  "fileSetSHA256": "18cefa96c48fb86003d01987b8a25d175caaa81b251c457f5bc84bfce6fde809",
   "files": [
     {
       "path": ".gitattributes",
@@ -5977,7 +5977,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/fixtures/artifact-evidence.tsx",
-      "sha256": "8905546e3c89f8144bb06bec1fe5397ccffec1d76c5469d63ef45c9859bdad95"
+      "sha256": "53c5479ac4bdf3750b4b5e9b7adbe81df7b584623052398cf2500bc78042f53b"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/fixtures/artifact-ui.tsx",
