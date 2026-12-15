@@ -90,7 +90,7 @@ export function createSoftwareUpdateScheduler({ readStatus, check, online = () =
       revision++
       const priorEnabled = enabled, priorPolicy = policy
       const update = observe(status)
-      if (action === 'check-updates' || action === 'check-updates-background') {
+      if (action === 'check-updates' || action === 'check-updates-background' || update?.channelChecked) {
         lastAttempt = now(); failures = 0; awaiting = enabled && CHECKING(update)
         nextCheck = now() + interval
         if (enabled && update?.state === 'error' && !awaiting) failed()

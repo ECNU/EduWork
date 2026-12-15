@@ -28,6 +28,8 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
         failedOperation: state.failedOperation, error: state.phase === 'error' ? state.message : undefined } }
   }
   return {
+    // DSH checks the new feed before switchChannel resolves.
+    checksOnChannelSwitch: true,
     async action(action) {
       if (action === 'status') return status()
       if (!enabled()) return status()
