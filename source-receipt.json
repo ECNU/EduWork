@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T05:46:10.676Z",
-  "fileSetSHA256": "5a0d8831d9a518acca0eaef91703ba50a7d9a2f9a718fcb82f5c781d7fa99b3d",
+  "createdAt": "2026-12-15T06:34:17.461Z",
+  "fileSetSHA256": "419454789c2970119673059d0a5717ddb2e55af03cdef1cbf446a2220107063c",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "04df72c19939206a3ebf8d25354c48b762a8420e01267255fa3dd65a4efea3d1"
+      "sha256": "e1ebd9304a39da762858f930347489756e47e16d5bd95fbe428c6d9b1907753d"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1081,7 +1081,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "0b61398349552247975b8bdcb235e41e74bbe7b41a51f0c80aecb7d40ccaeeee"
+      "sha256": "36ee4b0b863085d14161e492f01a04827d00d4e75fa5ef750af26542435221da"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "e862e5ad6250be42673c423d2962c58165a6bd3dbfdb4aa51101ff66267ffa99"
+      "sha256": "59170899fda62efe996878a235cc828b363b14452ed0d873e052ca8bbc084838"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -1853,7 +1853,7 @@
     },
     {
       "path": "dsh-host/install-product-host.mjs",
-      "sha256": "8a7ed9efa77c3bc8175c9aa0b9d206a551a748f25a0c4d422be7eed0e8862696"
+      "sha256": "5e4a0b30c3ec9b253314607c2a702b50f2d505dc7141e2f3dc69b5cc6e5915cb"
     },
     {
       "path": "dsh-host/legacy-migration.mjs",
@@ -24912,6 +24912,10 @@
       "sha256": "71ddcd1022c53ca8e3e80336d8fde93f6897e13083c7766fb1811aca2c847b89"
     },
     {
+      "path": "scripts/dsh030/windows-assembly.test.mjs",
+      "sha256": "3997daa3b78a75bd1f30c7e561eff651e10c754728f653948ffc25ad7cc094ee"
+    },
+    {
       "path": "scripts/dsh030/windows-updates.electron.mjs",
       "sha256": "eedf5462aeeddc9ff2dbeb223c7d4369f2998b489c8e829b60d6484f547d7d9c"
     },
@@ -25121,7 +25125,7 @@
     },
     {
       "path": "scripts/native-file-reference-ui.mjs",
-      "sha256": "35ef2d5ea370d48e688fc1a2c20a145c83f01d92c0052be02c07c92fdb3db2a4"
+      "sha256": "f7dc52266eacb04be4422f3b8925e0f114772c4f4bd0c9f9abd56a4c0e10943b"
     },
     {
       "path": "scripts/native-preset-ui.mjs",

@@ -1,15 +1,26 @@
-// Presentation-only adaptation of the pinned 0.2.2 conversation derivative.
+// Presentation-only adaptation of the pinned conversation derivative.
 // Keep Lexical identity, clipboard text, references, permissions and send paths.
 // Each anchor must be unique; a changed upstream bundle must be reviewed.
 import { Script } from 'node:vm'
 
+// The 0.3 client imports the /client subpath. Verify the binding before
+// generating the presentation adapter, since a syntax check cannot resolve it.
+export function fileCardPrimitivesBinding(source) {
+  const matches = [...source.matchAll(/\b(?:let|const|var)\s+(_deepseek_ai_dsh_client_ui_primitives(?:_client)?)\s*=\s*require\d*\(["']@deepseek-ai\/dsh-client-ui-primitives(\/client)?["']\)/g)]
+  if (matches.length !== 1 || matches[0][1].endsWith('_client') !== Boolean(matches[0][2])) {
+    throw new Error('Native file reference primitives import changed')
+  }
+  return matches[0][1]
+}
+
 export function adaptNativeFileReferenceUI(source) {
+  const primitives = fileCardPrimitivesBinding(source)
   const replace = (before, after) => {
     if (source.split(before).length !== 2) throw new Error(`Native file reference anchor changed: ${before.slice(0, 100)}`)
     source = source.replace(before, after)
   }
   replace('function ReferenceChip({ label, appearance, invalid }) {', `${fileCardRuntime.toString()}
-    const EduWorkReferenceCard = fileCardRuntime(react, _deepseek_ai_dsh_client_ui_primitives);
+    const EduWorkReferenceCard = fileCardRuntime(react, ${primitives});
     function ReferenceChip({ label, appearance, invalid, fileBytes, editor, remove }) {
       if (appearance === "file") return react.createElement(EduWorkReferenceCard, { label, invalid, fileBytes, editor, remove });`)
   // The metadata is optional and display-only. No filesystem read is introduced.

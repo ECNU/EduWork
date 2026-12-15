@@ -85,3 +85,9 @@ node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $To
 - 写明实际运行的版本、插件路径和验证结果，区分清单通过、实际加载和用户操作验证。界面变化附前后对比。
 - 如果上游已有相近能力，比较相同输入下的行为、权限及数据保留情况。可以先提对照结果，再讨论是否移除旧实现。
 - 主题 PR 保持单一目的。产品装配锁、npm 发布和正式升级验收由维护者协调。
+
+### Windows 独立开发包
+
+维护者可用 `node --test scripts/dsh030/windows-assembly.test.mjs` 验证两套 Node.js 锁、桌面身份、更新限制和会话文件卡片依赖。默认桌面装配仍使用发行锁。
+
+`dsh-electron/scripts/assemble-windows.mjs --dsh030` 只接受另行准备的 `eduwork-rc2-dev` 开发产品和匹配的 Host、Electron 壳。沿用原有的 `--product`、`--shell-build`、`--electron-runtime`、`--version` 和 `--output` 参数。输出使用新的独立目录，末级目录名为 `electron-candidate`。开发包只支持 Windows 便携布局，禁用更新和历史数据迁移。此步骤不负责构建插件，也不更改已发布的 npm 包或版本锁。
