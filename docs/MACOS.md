@@ -32,14 +32,14 @@ Apple Silicon 与 Intel 应分别构建和测试，不能复用 Windows 的运�
 
 开发包优先使用[构建指南](BUILD.md#本机构建)中的 Node.js 入口，先准备锁定的核心与插件依赖，再从打包后的应用运行功能检查。当前 Node.js macOS 候选流程支持 Apple Silicon arm64 与 Intel x64；旧 PowerShell 配方仍限于 arm64；不得复用 Windows 运行时。macOS 15.4.1 与本机 macOS 27.0 的候选装配及启动已有验证记录；具体验收范围仍以各次回执为准。
 
-需要单独定位 Electron 输入或装配步骤时，可使用 Node.js 脚本按上游锁定版本下载并校验 Electron ZIP；复用缓存前检查 `Electron.app` 的版本和二进制架构，不匹配则报错。完成产品、壳、Node 和 OpenSSL 输入准备后，可用以下命令装配候选（路径须替换为实际已验证输入，输出目录不得已存在）：
+需要单独定位 Electron 输入或装配步骤时，可使用 Node.js 脚本按上游锁定版本下载并校验 Electron ZIP；复用缓存前检查 `Electron.app` 的版本和二进制架构，不匹配则报错。完成产品、壳和 Node 输入准备后，可用以下命令装配候选（路径须替换为实际已验证输入，输出目录不得已存在）：
 
 ```sh
 node dsh-electron/scripts/prepare-electron.mjs --upstream "$UPSTREAM" --output "$ELECTRON_INPUT"
 node dsh-electron/scripts/assemble-macos.mjs \
   --product "$PRODUCT" --shell-build "$SHELL_BUILD" \
   --electron-runtime "$ELECTRON_INPUT/runtime" --output "$OUTPUT" \
-  --version "$VERSION" --node "$NODE" --openssl "$OPENSSL"
+  --version "$VERSION" --node "$NODE"
 ```
 
 公版的用户配置从包内模板在首次启动时复制到用户目录；已有配置和示例不会被覆盖。机构版推荐[首次启动下载签名配置](PUBLISHER_BOOTSTRAP.md)，CI 原包即可分发，不再要求配置 PKG。选择静态配置部署时仍可传 `--external-publisher-config <绝对路径>`，保持配置在 `.app` 外。此候选只生成 ad-hoc 签名的 `.app` 与 ZIP，不可视为 Developer ID 签名或公证后的正式发布。
@@ -58,9 +58,9 @@ GitHub macOS runner 可承担构建和自动检查。GUI、系统权限、音色
 
 开发包与双平台发布候选的构建入口、版本范围和命令见[构建指南](BUILD.md#选择入口)。开发包分别在 `macos-26` arm64 与 `macos-26-intel` x64 runner 上构建、验收并上传独立 artifact，统一选用 Xcode 26.6，最低部署目标为 macOS 15.0；候选发布须由维护者单独授权。正式候选还将同一 ZIP 放到 macOS 15 的对应架构 runner 运行验收，不重新构建。公版 ARM Mac 沿用 `updates/macos/stable.xml`、`development.xml`，Intel 使用 `updates/macos/x64/` 下的两份签名 appcast，程序从 GitHub Release 下载；公开仓库和 CI 只保存验证公钥。
 
-构建从校验锁下载 Node、独立 Python 和 Office wheels，并从固定源码构建 OpenSSL 与本地 Whisper CPU 引擎，携带离线语音模型。Python 复用已有版本，Mac 专属输入记录在 `config/macos-native.lock.json`。Python 调用关闭字节码缓存，应用启动不修改签名包。
+构建从校验锁下载 Node、独立 Python 和 Office wheels，并从固定源码构建本地 Whisper CPU 引擎，携带离线语音模型。Python 复用已有版本，Mac 专属输入记录在 `config/macos-native.lock.json`。Python 调用关闭字节码缓存，应用启动不修改签名包。
 
-CI 验证解压后应用能作为浏览器启动，以及 Python、FFmpeg、转写引擎、LadybugDB、桌面启动与退出，以及启动前后的签名完整性。默认桌面冒烟使用合成账号配置，不访问学校服务。维护者可在签名内容源就绪后添加 `--verify-publisher-bootstrap`，用原包和全新用户目录检查实际配置下载与激活；不登录账号，下载的配置不进入公开产物。学校登录和系统权限仍须由有权限的测试者确认。产物保持 ad-hoc 签名，没有 Apple 公证，是否启用 Sparkle 由更新源配置和产物回执确认；原生安装验收由独立 Mac CI 执行。
+CI 验证解压后的应用能否作为浏览器启动，检查 Studio 的资料解析与行号定位、Python、FFmpeg 和转写引擎，并验证桌面启动、退出及启动前后的签名完整性。默认桌面冒烟使用合成账号配置，不访问学校服务。维护者可在签名内容源就绪后添加 `--verify-publisher-bootstrap`，用原包和全新用户目录检查实际配置下载与激活；不登录账号，下载的配置不进入公开产物。学校登录和系统权限仍须由有权限的测试者确认。产物保持 ad-hoc 签名，没有 Apple 公证，是否启用 Sparkle 由更新源配置和产物回执确认；原生安装验收由独立 Mac CI 执行。
 
 ## 发行要求
 

@@ -2,7 +2,7 @@ import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 // Assembles the unsigned macOS arm64/x64 Electron candidate: Electron.app payload,
 // frozen product, native relocations, optional Sparkle updater, ad-hoc signed
 // ZIP. Node.js port of assemble-macos.ps1. Requires macOS arm64/x64.
-import { chmod, mkdir, mkdtemp, readdir, rename, rm, unlink } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, rm, unlink } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -50,7 +50,6 @@ export async function assembleMacos({
   output,
   version,
   node,
-  openssl,
   externalPublisherConfig = '',
   updateDefaultPolicy = '',
   bundleVersion = '',
@@ -66,7 +65,6 @@ export async function assembleMacos({
   electronRuntime = fullPath(electronRuntime)
   output = fullPath(output)
   node = fullPath(node)
-  openssl = fullPath(openssl)
   if (await pathExists(output)) throw new Error('macOS output must be a new directory')
   if (!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(version ?? '')) throw new Error('An explicit product version is required')
   if (!updateDefaultPolicy) updateDefaultPolicy = (version ?? '').includes('-') ? 'development' : 'stable'
@@ -145,37 +143,6 @@ export async function assembleMacos({
     packageRoot: join(resources, `product/d/node_modules/@remotion/compositor-${target.platform}`),
     receipt: join(resources, 'compositor-relocation.json'),
   })
-  const ladybugPackage = join(resources, `product/d/node_modules/@ladybugdb/core-${target.platform}`)
-  const ladybugNative = join(ladybugPackage, 'lbugjs.node')
-  const sslSource = join(openssl, 'lib/libssl.3.dylib')
-  const cryptoSource = join(openssl, 'lib/libcrypto.3.dylib')
-  for (const required of [ladybugNative, sslSource, cryptoSource]) {
-    if (!await isFile(required)) throw new Error(`Missing LadybugDB macOS dependency: ${required}`)
-  }
-  const sslTarget = join(ladybugPackage, 'libssl.3.dylib')
-  const cryptoTarget = join(ladybugPackage, 'libcrypto.3.dylib')
-  await copyFileTo(sslSource, sslTarget)
-  await copyFileTo(cryptoSource, cryptoTarget)
-  const patchedNative = `${ladybugNative}.patched`
-  await run('vtool', ['-set-build-version', 'macos', '15.0', '15.5', '-replace', '-output', patchedNative, ladybugNative])
-    .catch(() => { throw new Error('LadybugDB minimum macOS version patch failed') })
-  await rename(patchedNative, ladybugNative)
-  await run('install_name_tool', ['-change', '@rpath/libssl.3.dylib', '@loader_path/libssl.3.dylib', ladybugNative])
-    .catch(() => { throw new Error('LadybugDB libssl install-name patch failed') })
-  await run('install_name_tool', ['-change', '@rpath/libcrypto.3.dylib', '@loader_path/libcrypto.3.dylib', ladybugNative])
-    .catch(() => { throw new Error('LadybugDB libcrypto install-name patch failed') })
-  const cryptoInstallName = (await capture('otool', ['-D', cryptoTarget])).split('\n').at(-1).trim()
-  await run('install_name_tool', ['-id', '@loader_path/libcrypto.3.dylib', cryptoTarget])
-    .catch(() => { throw new Error('Bundled libcrypto install-name patch failed') })
-  await run('install_name_tool', ['-id', '@loader_path/libssl.3.dylib', '-change', cryptoInstallName, '@loader_path/libcrypto.3.dylib', sslTarget])
-    .catch(() => { throw new Error('Bundled libssl install-name patch failed') })
-  for (const nativeFile of [cryptoTarget, sslTarget, ladybugNative]) {
-    await run('codesign', ['--force', '--sign', '-', '--timestamp=none', nativeFile])
-      .catch(() => { throw new Error(`Native dependency ad-hoc signing failed: ${nativeFile}`) })
-  }
-  const ladybugSmoke = "const {Database,Connection}=require(process.argv[1]);const db=new Database(':memory:');db.initSync();const connection=new Connection(db);const result=connection.querySync('RETURN 1 AS n');if(result.getAllSync()[0].n!==1)throw new Error('LadybugDB query mismatch');connection.closeSync();db.closeSync();console.log('LADYBUG_QUERY_OK')"
-  await run(node, ['-e', ladybugSmoke, ladybugPackage])
-    .catch(() => { throw new Error('Bundled LadybugDB native smoke test failed') })
   await mkdir(join(resources, 'runtime'))
   const bundledNode = join(resources, 'runtime/node')
   await copyFileTo(node, bundledNode)
@@ -312,8 +279,6 @@ export async function assembleMacos({
     electronLocales,
     nodeVersion: receipt.host.nodeVersion,
     minimumSystemVersion: '15.0',
-    ladybugNativePatched: true,
-    bundledOpenSSL: '3.5.8',
     configurationMode: bootstrap.enabled ? 'downloaded-publisher'
       : externalPublisherConfig ? 'external-publisher'
       : ownership === 'publisher' ? 'bundled-publisher' : 'user',
@@ -368,7 +333,7 @@ if (isMainModule(import.meta.url)) {
       output: { type: 'string' },
       version: { type: 'string' },
       node: { type: 'string' },
-      openssl: { type: 'string' },
+      openssl: { type: 'string' }, // Accepted for older build wrappers only.
       'external-publisher-config': { type: 'string' },
       'update-default-policy': { type: 'string' },
       'bundle-version': { type: 'string' },
@@ -378,8 +343,8 @@ if (isMainModule(import.meta.url)) {
       'sparkle-public-ed-key': { type: 'string' },
     },
   })
-  for (const name of ['product', 'shell-build', 'electron-runtime', 'output', 'version', 'node', 'openssl']) {
-    if (!values[name]) throw new Error('Use --product --shell-build --electron-runtime --output --version --node --openssl [Sparkle/publisher options]')
+  for (const name of ['product', 'shell-build', 'electron-runtime', 'output', 'version', 'node']) {
+    if (!values[name]) throw new Error('Use --product --shell-build --electron-runtime --output --version --node [Sparkle/publisher options]')
   }
   await assembleMacos({
     product: values.product,
@@ -388,7 +353,6 @@ if (isMainModule(import.meta.url)) {
     output: values.output,
     version: values.version,
     node: values.node,
-    openssl: values.openssl,
     externalPublisherConfig: values['external-publisher-config'] ?? '',
     updateDefaultPolicy: values['update-default-policy'] ?? '',
     bundleVersion: values['bundle-version'] ?? '',

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pinnedDshDirectory } from '../scripts/pinned-dsh-contract.mjs'
 import { macosArchitecture } from '../scripts/lib/macos-architecture.mjs'
 import { macosStages } from '../scripts/lib/macos-stages.mjs'
 import { desktopBuildTargets } from '../scripts/desktop-build-targets.mjs'
@@ -50,7 +51,7 @@ test('both Mac architectures resolve complete pinned runtime and wheel inputs', 
   const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))
   const node = await load('../dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json')
   const python = await load('../dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json')
-  const lock = await load('../third_party/dsh/candidate-v0.2.1-rc.3/source-probe/package-lock.json')
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'source-probe/package-lock.json'), 'utf8'))
   for (const arch of ['arm64', 'x64']) {
     const target = macosArchitecture(arch)
     assert.equal(target.runtimeKey, arch === 'x64' ? 'darwin-amd64' : 'darwin-arm64')
@@ -59,7 +60,7 @@ test('both Mac architectures resolve complete pinned runtime and wheel inputs', 
       assert.match(asset.url, /^https:/)
       assert.match(asset.sha256, /^[a-f0-9]{64}$/)
     }
-    for (const name of [`@ladybugdb/core-${target.platform}`, `@remotion/compositor-${target.platform}`]) {
+    for (const name of [`@napi-rs/canvas-${target.platform}`, `@remotion/compositor-${target.platform}`]) {
       assert.match(lock.packages[`node_modules/${name}`].integrity, /^sha512-/)
     }
   }

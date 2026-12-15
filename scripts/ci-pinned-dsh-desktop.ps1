@@ -64,7 +64,6 @@ try {
     $assembled=Join-Path $Output $(if ($IsWindows) {'desktop/electron-candidate'} else {'desktop'})
     $assembler=@{Product=$product;ShellBuild=$shell;ElectronRuntime=(Join-Path $Output 'electron/runtime');Output=$assembled;Version=$Version;Node=$inputs.node}
     if ($IsMacOS) {
-        $assembler.OpenSSL=$inputs.openssl
         if ($plan.automaticUpdates) {
             $macConfig=Join-Path $product 'resources/desktop/mac-updates.json'
             if (-not (Test-Path $macConfig)) { throw 'Stable macOS source release requires a trusted appcast configuration' }

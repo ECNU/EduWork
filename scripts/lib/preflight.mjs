@@ -25,10 +25,9 @@ const sha256 = buffer => createHash('sha256').update(buffer).digest('hex')
  */
 const TOOLS = {
   darwin: [
-    ['perl', ['-v'], 'OpenSSL configuration'],
-    ['make', ['--version'], 'OpenSSL build'],
+    ['make', ['--version'], 'CMake build tool for whisper.cpp'],
     ['cmake', ['--version'], 'whisper.cpp build'],
-    ['cc', ['--version'], 'OpenSSL and whisper.cpp compile'],
+    ['cc', ['--version'], 'whisper.cpp compile'],
     ['tar', ['--version'], 'archive extraction'],
     ['ditto', ['--help'], 'Chromium extraction'],
     ['codesign', ['--help'], 'application signing'],
@@ -166,7 +165,7 @@ export async function pinnedAssets(coreRoot) {
   const assets = {}
   if (isMacOS) {
     const lock = await readJsonIfPresent(join(coreRoot, 'config/macos-native.lock.json'))
-    for (const key of ['browser', 'openssl', 'whisper']) {
+    for (const key of ['browser', 'whisper']) {
       if (lock?.[key]?.url) assets[key] = lock[key]
     }
   }

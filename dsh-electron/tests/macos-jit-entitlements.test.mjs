@@ -79,7 +79,7 @@ test('selects architecture-specific Node entitlements and matches darwin LibreOf
     'Contents/Resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-darwin-arm64/bin/nested/tool',
     'Contents/Resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-darwin-arm64/lib/libmergedlo.dylib',
     'Contents/Resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/bin/dsoffice.exe',
-    'Contents/Resources/product/d/node_modules/@ladybugdb/core-darwin-arm64/lbugjs.node',
+    'Contents/Resources/product/d/node_modules/example-native-addon/build/Release/binding.node',
     'Contents/Resources/product/r/a/whisper-cli',
   ]) {
     assert.equal(macosRuntimeEntitlements(nonMatching, 'arm64'), undefined, nonMatching)

@@ -1,4 +1,4 @@
-// Content-addressed cache for native compile outputs (OpenSSL, whisper.cpp).
+// Content-addressed cache for native compile outputs (whisper.cpp).
 //
 // This is the second layer: the download cache in build-util.mjs skips the
 // network, this one skips the compiler. A build is reused only when a key made

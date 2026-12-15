@@ -43,7 +43,7 @@ export function macosStages({
   const target = macosArchitecture()
   return [
     // Native inputs depend only on the lock file, never on the product, so a
-    // product change does not rebuild OpenSSL or whisper.cpp.
+    // product change does not rebuild whisper.cpp.
     stage({
       name: 'native-inputs',
       description: 'macOS arm64/x64 native inputs',
@@ -111,7 +111,6 @@ export function macosStages({
           output: workspace.resolvePath('desktop'),
           version,
           node: inputs.node,
-          openssl: inputs.openssl,
           ...macOptions,
         })
       },
