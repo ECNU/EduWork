@@ -42,7 +42,29 @@ const baselines = {
   '0.2.1-rc.3': { commit: '1f81c047fc48fa190a683e469daa699857e9afe8', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
   '0.2.1-rc.2': { commit: '687f282e8625c6b8d11ff58211a90524be2e4317', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
 }
+// Isolated candidate only. Never project the API onto published plugin locks.
+export function isDsh030Development(identity) {
+  return identity?.distribution === 'eduwork-rc2-dev' && identity.kind === 'eduwork-web'
+    && identity.dshVersion === '0.3.0-rc.2' && identity.dshCommit === '3c8592f5417a5cb74e52832ac656260f3a3b58ee'
+    && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
+    && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'
+    && /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)
+}
+
+export function developmentPluginPeers(manifest, identity) {
+  if (!isDsh030Development(identity) || !/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) {
+    throw Error('Only rebuilt product plugins in the isolated development assembly may use these peers')
+  }
+  return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
+    name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
+      : name === '@deepseek-ai/cordis' ? '4.2.0' : name === '@deepseek-ai/schemastery' ? '3.20.0' : value,
+  ]))
+}
+
 export function qualifiedDesktopBaseline(identity) {
+  if (isDsh030Development(identity)) {
+    return { commit: identity.dshCommit, native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true }
+  }
   const baseline = Object.hasOwn(baselines, identity?.dshVersion) ? baselines[identity.dshVersion] : undefined
   return baseline && baseline.commit === identity.dshCommit ? { ...baseline } : undefined
 }
