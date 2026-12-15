@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T03:48:56.037Z",
-  "fileSetSHA256": "ce71ace3ea79d25b87a19761988c4e92af8840700444800b4dd773401de9ad34",
+  "createdAt": "2026-12-15T04:46:31.024Z",
+  "fileSetSHA256": "c48a1440b26fadd9c846a4734065c177bf0ab9e5c693e4d5cd280693560160b6",
   "files": [
     {
       "path": ".gitattributes",
@@ -6893,7 +6893,7 @@
     },
     {
       "path": "packages/dsh-message-edit/CHANGELOG.md",
-      "sha256": "a8ed0612d9de857ca5dee33e94539de69258888b09fec6cb2b5987b5ef423d63"
+      "sha256": "b58925ef1701f62111b8606886c034e0a22ab7583ef3fd56f23452bc4d199fb8"
     },
     {
       "path": "packages/dsh-message-edit/cordis.patch.yml",
@@ -6905,27 +6905,27 @@
     },
     {
       "path": "packages/dsh-message-edit/package-lock.json",
-      "sha256": "9d422d3ff70f6745e1d64db3b79da9869f0fbc060081d3be4339b036a11808d2"
+      "sha256": "29cb3ee6c809b431a3618a185f7ed68bb15315a35935c18479ab324e411e792d"
     },
     {
       "path": "packages/dsh-message-edit/package.json",
-      "sha256": "37d4b73c86567c2f249a2c4428cdcd274a73f6c9dc9976e47a692836cce836f7"
+      "sha256": "fa92831b726f870c0d445616f2bd9e3cb6207487501035de322ad54a5c9779fc"
     },
     {
       "path": "packages/dsh-message-edit/README_EN.md",
-      "sha256": "2b5e148ccf32b38a733c0d09556d66ee162c466384effe1e0afaac0a3b7810f2"
+      "sha256": "f3ebe600d334431ba749c5a8590c50eb1103d6efb025755e03c8fe3d180828ff"
     },
     {
       "path": "packages/dsh-message-edit/README.md",
-      "sha256": "b72864f77b05c2de27d80997417fc27397b886f37591be74254a63b0a7c5fbad"
+      "sha256": "bbebb0ae6fc730eb1e314c0b5f50889e3c22ac598f76a9ab30cc82f932a7550b"
     },
     {
       "path": "packages/dsh-message-edit/scripts/browser-test.mjs",
-      "sha256": "e3c72d808098cd364b4e8ce8d2c35ab15bc65934ae989dde19399a7982f6b27b"
+      "sha256": "ae8fe0caea339bd9e9fa715d454147196d257ebbe1f3043c038f8117d1ee0b85"
     },
     {
       "path": "packages/dsh-message-edit/scripts/build.mjs",
-      "sha256": "b9dc2ca52d853abf3e7a2effed0be9482bd8ac8c49f2611cc6337f8d81877aac"
+      "sha256": "1830bc5b9932cbc09bbca964d0378aa75c9ea6d433afbcdf52f6080440fba813"
     },
     {
       "path": "packages/dsh-message-edit/src/client/drafts.js",
@@ -6933,23 +6933,19 @@
     },
     {
       "path": "packages/dsh-message-edit/src/client/editor.jsx",
-      "sha256": "6605c087d79e90e88adb37f06525f6800cada6de64d132a5af86ef43fa985b5d"
+      "sha256": "b8ec0b70fa65b58e71679ff494187e754bb0331d0083ae91440990176f239e8f"
     },
     {
       "path": "packages/dsh-message-edit/src/client/fork-boundary.js",
-      "sha256": "62ee9d8c538ae877eaea380547c166833d18a50046ebe0090fef5b7fe4e9d130"
+      "sha256": "26d29129446f4b60bb6a880f60943e322132d59b33ceb847c4c6c593c328964e"
     },
     {
       "path": "packages/dsh-message-edit/src/client/index.jsx",
-      "sha256": "343f23629dc48b1281bf7c03a5d20b965f66d24c5a609d5615d1722534bd91c6"
+      "sha256": "1e3f862f0284512e8f4383e40fc4e6053ccc447437397aa31695fc52df42564e"
     },
     {
       "path": "packages/dsh-message-edit/src/client/mentions.js",
       "sha256": "0eaf7b2578dc07122af5cee4606644eb813ad600840d6429afe1bf05c04a13f7"
-    },
-    {
-      "path": "packages/dsh-message-edit/src/client/steering.jsx",
-      "sha256": "1292485ac46bc88afde7a8a12170bcc64675d0a10b86bb8bc3218ebc0e90ae8d"
     },
     {
       "path": "packages/dsh-message-edit/src/index.js",
@@ -6965,7 +6961,7 @@
     },
     {
       "path": "packages/dsh-message-edit/test/fork-boundary.test.mjs",
-      "sha256": "b2762f03820f2639b9e7b40e40ef0bb3389eb3b348f2d7e1947643a9e844588e"
+      "sha256": "e384f3a99515f8f7b5a5ca5efa92de5d1592b66af971da48d782bba5c889e23b"
     },
     {
       "path": "packages/dsh-message-edit/test/mentions.test.mjs",
@@ -24889,7 +24885,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "ebafaf71f047240b4484d19c3f7c451fb1c5a1f99519236252083ee2f9327df6"
+      "sha256": "181a6fafaf2d83dfba00d479239bf0676b8f7e41021f1b8629f192cebb41de59"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -25757,7 +25753,7 @@
     },
     {
       "path": "tests/plugin-peer-compatibility.test.mjs",
-      "sha256": "f0ee94c1a9c69f5760d8056bbe2e0de7cbbd315be3f7794841fdd21f7acf228b"
+      "sha256": "46c36fc4ec6ebecee107050a88049cb22059d71321019483d44e342bde4fc9a5"
     },
     {
       "path": "tests/preflight.test.mjs",
