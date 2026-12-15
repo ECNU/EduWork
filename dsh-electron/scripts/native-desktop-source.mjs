@@ -78,6 +78,17 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
       replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel === 'nightly'")
     }
   }
+  if (file === 'apps/desktop/src/updates/electron-updater/http-executor.ts') {
+    // Keep rollout selection local. Retire this override when the updater can omit the header itself.
+    const executor = 'export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {'
+    replace(executor, `${executor}
+  override createRequest(...args: Parameters<ElectronHttpExecutor['createRequest']>): ClientRequest {
+    const request = super.createRequest(...args)
+    request.removeHeader('x-user-staging-id')
+    return request
+  }
+`)
+  }
   if (file === 'apps/desktop/src/update-coordinator.ts') {
     // DSH 0.3's feed extension only accepts generic servers and adds device
     // headers. Keep its HTTP executor, but let electron-updater read app-update.yml.

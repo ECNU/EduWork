@@ -51,8 +51,12 @@ const entries = [preview, stable, older].map(version =>
 async function check(provider) {
   const directory = join(root, provider)
   await mkdir(directory)
+  // electron-updater buckets the last 32 bits of this synthetic ID at 25%.
+  const stagingId = '00000000-0000-4000-8000-000040000000'
+  await writeFile(join(directory, '.updaterId'), stagingId)
   const requests = []
   let latest = older
+  const stableRollout = [10, 50]
   let attempt = 0
   const server = createServer({ cert, key }, (request, response) => {
     const path = new URL(request.url, origin).pathname
@@ -60,11 +64,16 @@ async function check(provider) {
     requests.push({ path, headers })
     if (path === releases + '.atom') return response.end(`<feed>${entries.join('')}</feed>`)
     if (path === releases + '/latest') return response.end(JSON.stringify({ tag_name: 'v' + latest }))
+    // GitHub release assets redirect to a different origin.
+    if (path.startsWith(releases) && path.endsWith('.yml')) {
+      return response.writeHead(302, { location: origin + '/metadata/' + path.split('/').pop() }).end()
+    }
     if (path.endsWith('.yml')) {
       const version = path.endsWith('/dev.yml') ? preview : latest
       latest = stable
       const files = [{ url: installer(version), size: payload.length, sha512 }]
-      return response.end(JSON.stringify({ version, files }))
+      const stagingPercentage = version === stable ? stableRollout.shift() : undefined
+      return response.end(JSON.stringify({ version, files, stagingPercentage }))
     }
     if (path.endsWith('.exe')) return response.writeHead(302, { location: origin + '/asset' }).end()
     // Missing blockmaps exercise full-download fallback. Never execute the synthetic bytes.
@@ -98,17 +107,20 @@ async function check(provider) {
     assert.equal(code, 0, `${provider} Electron check failed`)
     const base = version => provider === 'github' ? `${releases}/download/v${version}/` : '/'
     const paths = requests.map(request => request.path)
-    assert.deepEqual(paths.filter(path => path.endsWith('.yml')), [
-      base(older) + 'latest.yml', base(stable) + 'latest.yml', base(preview) + 'dev.yml', base(stable) + 'latest.yml',
-    ])
+    const stableManifest = base(stable) + 'latest.yml'
+    const manifests = [
+      base(older) + 'latest.yml', stableManifest, stableManifest, base(preview) + 'dev.yml', stableManifest,
+    ]
+    const expected = provider === 'github'
+      ? manifests.flatMap(path => [path, '/metadata/' + path.split('/').pop()])
+      : manifests
+    assert.deepEqual(paths.filter(path => path.endsWith('.yml')), expected)
+    assert.equal(await readFile(join(directory, '.updaterId'), 'utf8'), stagingId)
     for (const version of [stable, preview]) {
       const path = base(version) + installer(version)
       assert.ok(paths.includes(path + '.blockmap') && paths.includes(path), path)
     }
-    for (const { path, headers } of requests) {
-      const binary = path === '/asset' || path.endsWith('.exe') || path.endsWith('.blockmap')
-      assert.deepEqual(headers.filter(name => binary || name !== 'x-user-staging-id'), [], path)
-    }
+    for (const { path, headers } of requests) assert.deepEqual(headers, [], path)
     assert.equal(attempt, 3)
     console.log(provider, 'passed', JSON.stringify(requests))
   } finally {
