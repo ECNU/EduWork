@@ -15,8 +15,9 @@ export function createPortableMigration({ source, version, justUpdated, download
     void removal.catch(() => {})
     executable = undefined
   }
+  const enabled = update => !closed && update?.enabled && update.userEnabled && !update.installOnNextStart && !update.installOnQuit
   const resolve = update => {
-    if (closed || !update?.enabled || !update.userEnabled || update.installOnNextStart || update.installOnQuit) return
+    if (!enabled(update)) return
     const installer = portableInstallerTarget(source, update)
     if (!installer) return
     const mode = update.state === 'available' && semver.gt(installer.version, version) ? 'upgrade'
@@ -41,6 +42,16 @@ export function createPortableMigration({ source, version, justUpdated, download
   }
   return {
     get busy() { return Boolean(operation) },
+    // Presentation only. Never create an actionable candidate from a hint.
+    hint(update) {
+      if (!enabled(update) || operation) return
+      if (!['idle', 'checking', 'installed', 'up_to_date', 'error'].includes(update.state)) return
+      if (update.state === 'error' && update.failedOperation && update.failedOperation !== 'check') return
+      if (justUpdated || update.relaunchedVersion || update.state === 'installed') return 'restart'
+      if (update.state === 'error') return 'offline'
+      if (update.state === 'up_to_date' && !update.busy) return 'unavailable'
+      return 'check'
+    },
     state(update) {
       if (operation ? !candidate : !synchronize(update)) return
       const { installer, mode } = candidate

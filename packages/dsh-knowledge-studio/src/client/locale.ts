@@ -31,7 +31,17 @@ export const dictionaries = {
     "sidebarDescription": "从工作区资料创建成果",
     "previewFile": "打开文件预览",
     "previewFileHint": "在文件标签页查看原文件，可缩放或与 Studio 并排查看。",
-    "openingPreview": "正在打开预览…"
+    "openingPreview": "正在打开预览…",
+    "openingApp": "正在打开…",
+    "revealingFolder": "正在定位…",
+    "openWithApp": "使用本机应用打开",
+    "revealInFolder": "在文件夹中显示",
+    "errFileMissing": "未找到已保存的成果文件。",
+    "errPathInvalid": "成果文件路径无效或包含越界片段。",
+    "errOpenFailed": "无法使用本机应用打开该文件。",
+    "errRevealFailed": "无法在文件夹中显示该文件。",
+    "errPreviewTooLarge": "文件超过内联预览大小上限，请使用本机应用打开。",
+    "errPreviewUnsupported": "当前文件类型暂不支持内联预览，请使用本机应用打开。"
   },
   "en": {
     "loading": "Loading…",
@@ -62,7 +72,17 @@ export const dictionaries = {
     "sidebarDescription": "Create artifacts from workspace sources",
     "previewFile": "Open file preview",
     "previewFileHint": "View the saved file in a file tab. Zoom or view it alongside Studio.",
-    "openingPreview": "Opening preview…"
+    "openingPreview": "Opening preview…",
+    "openingApp": "Opening…",
+    "revealingFolder": "Showing…",
+    "openWithApp": "Open with app",
+    "revealInFolder": "Show in folder",
+    "errFileMissing": "Saved artifact file is missing.",
+    "errPathInvalid": "Artifact file path is invalid or contains traversal segments.",
+    "errOpenFailed": "Could not open this file with a local app.",
+    "errRevealFailed": "Could not show this file in folder.",
+    "errPreviewTooLarge": "File exceeds the inline preview size limit; use Open with app instead.",
+    "errPreviewUnsupported": "This file type does not support inline preview; use Open with app instead."
   }
 }
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -71,4 +91,8 @@ export function useStudioLocale(): Translate {
   const t = useContext(StudioLocale)
   if (!t) throw new Error('Studio locale is unavailable outside its registered surface')
   return t
+}
+export function useOptionalStudioLocale(): Translate {
+  const t = useContext(StudioLocale)
+  return t ?? (key => dictionaries.zh[key as keyof typeof dictionaries.zh] ?? key)
 }
