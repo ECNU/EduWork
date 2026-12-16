@@ -20,7 +20,7 @@
 
 ## 参考实现
 
-独立 Windows 程序（Python + Tkinter，内置 PyInstaller 打包与安装脚本），已验证：
+独立 Windows 程序（Python + Tkinter，内置 PyInstaller 打包与安装脚本；源码见 [xhan51/BH4GKQ](https://github.com/xhan51/BH4GKQ)），已验证：
 
 - 采集：WASAPI loopback（系统声音）或麦克风，设备选择会被记住；
 - 断句：Silero VAD + 自适应前导缓冲 + 句级合并；
@@ -79,5 +79,5 @@
 
 ## 参考
 
-- 参考实现：独立的 Windows 程序 BH4GKQ（Python + Tkinter）；代码可在评审后提供或另开仓库
+- 参考实现：[xhan51/BH4GKQ](https://github.com/xhan51/BH4GKQ)（Windows，Python + Tkinter）
 - 相关讨论：#127（DSH 插件征集）、#146（语音输入提案）

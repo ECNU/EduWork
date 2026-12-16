@@ -54,5 +54,5 @@ Package size and memory; interactions with #119 (bundled Node/Python runtime); s
 
 ## References
 
-- Reference implementation: a standalone Windows app, BH4GKQ (Python + Tkinter); code can be shared after review or in a separate repository
+- Reference implementation: [xhan51/BH4GKQ](https://github.com/xhan51/BH4GKQ) (Windows, Python + Tkinter)
 - Related: #127 (DSH plugin call), #146 (voice input proposal)
