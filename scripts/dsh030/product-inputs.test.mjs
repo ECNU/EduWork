@@ -13,7 +13,7 @@ const baseline = await json(join(candidate, 'LOCK.json'))
 const lock = await json(join(candidate, baseline.runtime.npm.packageLock))
 const extras = await json(extrasFile)
 const identity = {
-  distribution: 'eduwork-rc2-dev', kind: 'eduwork-web', version: '0.4.16-dev.20261216.1',
+  distribution: 'eduwork-rc3-dev', kind: 'eduwork-web', version: '0.4.16-dev.20261216.1',
   dshVersion: baseline.packageVersion, dshCommit: baseline.commit, sourceAlpha: true, developmentOnly: true,
   automaticUpdates: false, published: false, pluginMode: 'development', runtimeMode: 'npm',
 }

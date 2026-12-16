@@ -33,7 +33,7 @@ test('product CI matches the shipped Node and the isolated Web probe matches its
     assert.ok(url.pathname.split('/').at(-1).startsWith(asset.archiveRoot))
     assert.match(asset.sha256, /^[a-f0-9]{64}$/)
   }
-  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json'
+  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.3/LOCK.json'
   const candidate = await json(candidatePath)
   assert.notEqual(recipe.sourceLock, candidatePath)
   assert.equal(candidate.qualification.desktop, false)

@@ -27,7 +27,7 @@ jobs:
           node-version: '24.22.3'
           package-manager-cache: false
       - name: Prepare isolated npm Runtime
-        run: node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.3.0-rc.2/LOCK.json --output dist/dsh030
+        run: node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.3.0-rc.3/LOCK.json --output dist/dsh030
       - name: Verify Runtime and plugin compatibility checks
         env:
           EDUWORK_DSH030_RUNTIME: dist/dsh030

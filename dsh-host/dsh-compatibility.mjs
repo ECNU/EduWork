@@ -44,8 +44,8 @@ const baselines = {
 }
 // Isolated candidate only. Never project the API onto published plugin locks.
 export function isDsh030Development(identity) {
-  return identity?.distribution === 'eduwork-rc2-dev' && identity.kind === 'eduwork-web'
-    && identity.dshVersion === '0.3.0-rc.2' && identity.dshCommit === '3c8592f5417a5cb74e52832ac656260f3a3b58ee'
+  return identity?.distribution === 'eduwork-rc3-dev' && identity.kind === 'eduwork-web'
+    && identity.dshVersion === '0.3.0-rc.3' && identity.dshCommit === '181d6850adc0aee018af2e4d66def7f42f23e3be'
     && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
     && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'
     && /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)
@@ -57,7 +57,7 @@ export function developmentPluginPeers(manifest, identity) {
   }
   return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
     name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
-      : name === '@deepseek-ai/cordis' ? '4.2.0' : name === '@deepseek-ai/schemastery' ? '3.20.0' : value,
+      : name === '@deepseek-ai/cordis' ? '4.2.1' : name === '@deepseek-ai/schemastery' ? '3.20.1' : value,
   ]))
 }
 

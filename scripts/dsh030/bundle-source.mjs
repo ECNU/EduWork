@@ -1,4 +1,4 @@
-// rc.2 resolves bundle patches installation-first but executes direct profile
+// rc.3 resolves bundle patches installation-first but executes direct profile
 // dependencies first. Keep one resolver for startup, settings and the plugin
 // manager. Remove this adaptation when upstream gives them the same precedence.
 import assert from 'node:assert/strict'
@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 
 export const bootEntry = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
 export const bundlePatch = Object.freeze({
-  id: 'eduwork-optional-bundle-source-v1', package: '@deepseek-ai/dsh-app-boot', version: '0.3.0-rc.2',
+  id: 'eduwork-optional-bundle-source-v1', package: '@deepseek-ai/dsh-app-boot', version: '0.3.0-rc.3',
   file: 'lib/index.js', beforeSHA256: '97f6fdd5beb6eaa9765ed113c090ce3385f23e0891748ea167237cd9799efbfe',
   afterSHA256: '2283638e5e470ad0a7ecd14ac99c0718b1217ccc24e9da2a7809ef140711eaea',
 })

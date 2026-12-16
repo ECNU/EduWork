@@ -129,6 +129,8 @@ export const REFUSED: Readonly<Record<string, readonly string[]>> = {
     '/api/present.open', '/api/changes.open',
     // DSH 0.3 opens Host files in desktop applications through desktopFiles/*. Refusing canOpen hides those entries.
     'desktopFiles/applications', 'desktopFiles/canOpen', 'desktopFiles/open',
+    // rc.3 screen sharing exposes the desktop even without an input grant.
+    'appCast/dismiss', 'appCast/events', 'appCast/retry', 'frameForwarding/events', 'frameForwarding/viewport',
     // Computer Use's settings, application grants and system permissions. The agent's request to use an
     // application arrives as a question, which a device answers like the agent's other approvals.
     'cuaAccess/animationsAvailable', 'cuaAccess/applicationIcons', 'cuaAccess/applications', 'cuaAccess/enablePersistentPtc',
@@ -136,6 +138,8 @@ export const REFUSED: Readonly<Record<string, readonly string[]>> = {
     'cuaAccess/retryApproval', 'cuaAccess/revoke', 'cuaAccess/sessionAppIcon', 'cuaAccess/sessionApps',
     'cuaAccess/setSystemInputBlocked', 'cuaAccess/systemInputConfiguration', 'cuaAccess/systemStatus',
   ],
+  // Match upstream's owner-only deadline controls. Answering an existing question remains separate.
+  'controls blocking question timeouts': ['userQuestions/holdTimeout', 'userQuestions/watchTimeout'],
   'registers or removes workspaces': ['workspace/create', 'workspace/delete', 'workspace/initializeDefault'],
   'administers the Host': [
     'credentials/set', 'credentials/unset', 'settings/mutate', 'settings/replace', 'settings/update',

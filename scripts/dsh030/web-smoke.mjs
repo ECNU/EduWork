@@ -82,6 +82,7 @@ async function prepare(home, documents, config) {
   writeProfileManifest(dir, manifest)
   // The OS Documents folder may be resolved independently of HOME.
   await writeFile(join(dir, 'cordis.patch.yml'), JSON.stringify([
+    { id: 'ui-cua', config: { enabled: false } },
     { id: 'workspace-controller', config: { documentsDirectory: documents } },
     { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
     { id: 'web-runtime', config: { openBrowser: false, printUrl: true } },
