@@ -28,7 +28,7 @@ The plugin does not undo file changes or other actions already carried out; the 
 
 ## Installation
 
-In a compatible DSH client, open the Plugins page, add `@eduwork/dsh-message-edit`, install and enable it. It requires DSH `>=0.3.0-rc.1 <0.3.1-0`; this version is verified on the official `0.3.0-rc.1` and `0.3.0-rc.2` Runtimes. For DSH 0.2.2, use 0.1.0.
+In a compatible DSH client, open the Plugins page, add `@eduwork/dsh-message-edit`, install and enable it. It requires DSH `>=0.3.0-rc.1 <0.3.1-0`; this version is verified on the official `0.3.0-rc.1` and `0.3.0-rc.3` Runtimes. For DSH 0.2.2, use 0.1.0.
 
 ## Implementation
 
@@ -49,11 +49,11 @@ If DSH changes these contracts the browser acceptance fails; conversations thems
 
 ## Development
 
-Run in this package directory. Building and testing use the DSH 0.3 Runtime; first prepare `dist/dsh030-rc2` at the repository root as [DSH 0.3 plugin integration](../../docs/DSH-0.3.md) describes:
+Run in this package directory. Building and testing use the DSH 0.3 Runtime; first prepare `dist/dsh030-rc3` at the repository root as [DSH 0.3 plugin integration](../../docs/DSH-0.3.md) describes:
 
 ```sh
 npm ci
-export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc2
+export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc3
 npm run check
 ```
 

@@ -42,10 +42,14 @@ const baselines = {
   '0.2.1-rc.3': { commit: '1f81c047fc48fa190a683e469daa699857e9afe8', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
   '0.2.1-rc.2': { commit: '687f282e8625c6b8d11ff58211a90524be2e4317', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
 }
+// This value owns the on-disk 0.3 development profile created by rc.2.
+// Changing it on a Runtime bump locks existing testers out of their data.
+export const dsh030Distribution = 'eduwork-rc2-dev'
+
 // Isolated candidate only. Never project the API onto published plugin locks.
 export function isDsh030Development(identity) {
-  return identity?.distribution === 'eduwork-rc2-dev' && identity.kind === 'eduwork-web'
-    && identity.dshVersion === '0.3.0-rc.2' && identity.dshCommit === '3c8592f5417a5cb74e52832ac656260f3a3b58ee'
+  return identity?.distribution === dsh030Distribution && identity.kind === 'eduwork-web'
+    && identity.dshVersion === '0.3.0-rc.3' && identity.dshCommit === '181d6850adc0aee018af2e4d66def7f42f23e3be'
     && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
     && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'
     && /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)
@@ -57,7 +61,7 @@ export function developmentPluginPeers(manifest, identity) {
   }
   return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
     name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
-      : name === '@deepseek-ai/cordis' ? '4.2.0' : name === '@deepseek-ai/schemastery' ? '3.20.0' : value,
+      : name === '@deepseek-ai/cordis' ? '4.2.1' : name === '@deepseek-ai/schemastery' ? '3.20.1' : value,
   ]))
 }
 

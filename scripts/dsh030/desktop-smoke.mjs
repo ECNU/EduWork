@@ -80,6 +80,7 @@ const profileOptions = { profile, home: join(root, 'home'), installation: d,
   patches: [
     { id: 'storage-domain', config: { backend: 'json', routes: { local_memory: 'sqlite' } } },
     { insert: [{ id: 'local-memory-sqlite', name: '@deepseek-ai/dsh-storage-sqlite', config: { path: database } }] },
+    { id: 'ui-cua', config: { enabled: false } },
     { id: 'workspace-controller', config: { documentsDirectory: documents } },
     { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
   ] }

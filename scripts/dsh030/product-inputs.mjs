@@ -1,4 +1,4 @@
-// Development-only inputs for the Windows rc.2 assembly. Never augment the Web lock.
+// Development-only inputs for the Windows rc.3 assembly. Never augment the Web lock.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { candidate, verifyRuntime } from './check.mjs'
 import { packages } from '../packages/catalog.mjs'
-import { developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
+import { dsh030Distribution, developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
 
 export const json = async path => JSON.parse(await readFile(path, 'utf8'))
 export const digest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
@@ -23,7 +23,7 @@ export function checkExtras(rows, runtimeLock) {
   assert.deepEqual(rows.map(row => row.name).sort(), [...expected].sort(), 'Unexpected desktop dependencies')
   for (const { name, version, integrity, resolved } of rows) {
     assert(!Object.hasOwn(runtimeLock.packages, 'node_modules/' + name), 'Cannot replace a Runtime dependency')
-    if (name.startsWith('@deepseek-ai/')) assert.equal(version, '0.3.0-rc.2')
+    if (name.startsWith('@deepseek-ai/')) assert.equal(version, '0.3.0-rc.3')
     assert.match(version, /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/)
     assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
     assert.equal(resolved, 'https://registry.npmjs.org/' + name + '/-/' + name.split('/').at(-1) + '-' + version + '.tgz')
@@ -81,11 +81,11 @@ export function adaptPrivateManifest(manifest, identity) {
 export async function developmentIdentity(runtime, version) {
   const receipt = await verifyRuntime(runtime, { desktop: true })
   const identity = {
-    schemaVersion: 1, kind: 'eduwork-web', version, distribution: 'eduwork-rc2-dev',
+    schemaVersion: 1, kind: 'eduwork-web', version, distribution: dsh030Distribution,
     dshVersion: receipt.dshVersion, dshCommit: receipt.dshCommit, developmentOnly: true,
     published: false, sourceAlpha: true, automaticUpdates: false, pluginMode: 'development', runtimeMode: 'npm',
   }
-  assert(isDsh030Development(identity), 'Expected an isolated rc.2 development identity')
+  assert(isDsh030Development(identity), 'Expected an isolated rc.3 development identity')
   return identity
 }
 
@@ -101,7 +101,7 @@ export async function checkDevelopmentPlugins(runtime, dependencies) {
     for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies', 'main', 'exports', 'type', 'dsh']) {
       assert.deepEqual(manifest[key], source[key], 'Unexpected ' + key + ' for ' + name)
     }
-    assert(!evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.2'), 'Incompatible plugin ' + name)
+    assert(!evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.3'), 'Incompatible plugin ' + name)
     if (manifest.main) assert((await stat(join(dir, manifest.main))).isFile(), 'Missing plugin entry ' + name)
     return { name, version: manifest.version, source: 'development', manifestSHA256: await digest(join(dir, 'package.json')) }
   }))

@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "dependencies": {
-    "@deepseek-ai/cordis": "4.2.0",
-    "@deepseek-ai/dsh-util-file-drag": "0.3.0-rc.2",
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/dsh-util-file-drag": "0.3.0-rc.3",
     "electron": "44.11.5",
     "electron-updater": "6.8.9",
     "esbuild": "0.28.2",

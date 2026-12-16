@@ -107,7 +107,12 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   const exclusions = ['session-log-deepseek', 'deepseek-account', 'account-controller', 'ui-settings-account', 'plugin-package-inventory-deepseek'].map(id => ({ id, disabled: true }))
   const boot = await import(pathToFileURL(createRequire(join(d, 'package.json')).resolve('@deepseek-ai/dsh-app-boot')))
   const lower = await loadDistributionBundleLayers(d, bundles, boot)
-  const composition = [...mergeDistributionConfigPatches([{ insert }], distribution.patches, boot.composeEntries, lower), ...exclusions]
+  // rc.3 defaults Computer Use on. Keep the desktop opt-in via the upstream settings entry.
+  const composition = [
+    ...mergeDistributionConfigPatches([{ insert }], distribution.patches, boot.composeEntries, lower),
+    { id: 'ui-cua', config: { enabled: false } },
+    ...exclusions,
+  ]
   await write(join(output, 'composition.json'), composition)
   await write(join(output, 'assembly.json'), { ...dev, brand: distribution.brand, capabilities: distribution.capabilities,
     bundles, optionalBundles, disabledByDefaultBundles, sourcePackages, externalPackages, mediaTemplate,
