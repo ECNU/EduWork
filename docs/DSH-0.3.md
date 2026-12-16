@@ -90,7 +90,7 @@ node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $To
 
 维护者可用 `node --test scripts/dsh030/windows-assembly.test.mjs` 验证两套 Node.js 锁、桌面身份、更新限制和会话文件卡片依赖。默认桌面装配仍使用发行锁。
 
-`dsh-electron/scripts/assemble-windows.mjs --dsh030` 只接受另行准备的 `eduwork-rc3-dev` 开发产品和匹配的 Host、Electron 壳。沿用原有的 `--product`、`--shell-build`、`--electron-runtime`、`--version` 和 `--output` 参数。输出使用新的独立目录，末级目录名为 `electron-candidate`。开发包只支持 Windows 便携布局，禁用更新和历史数据迁移。rc.3 上游默认启用自动电脑操作，EduWork 联调配置通过上游配置项保留默认关闭的行为。此步骤不负责构建插件，也不更改已发布的 npm 包或版本锁。
+`dsh-electron/scripts/assemble-windows.mjs --dsh030` 只接受另行准备的 rc.3 开发产品和匹配的 Host、Electron 壳。为延续 rc.2 开发包的隔离数据目录，发行标识沿用 `eduwork-rc2-dev`。实际内核由 `dshVersion` 和 `dshCommit` 共同校验。沿用原有的 `--product`、`--shell-build`、`--electron-runtime`、`--version` 和 `--output` 参数。输出使用新的独立目录，末级目录名为 `electron-candidate`。开发包只支持 Windows 便携布局，禁用更新和历史数据迁移。rc.3 上游默认启用自动电脑操作，EduWork 联调配置通过上游配置项保留默认关闭的行为。此步骤不负责构建插件，也不更改已发布的 npm 包或版本锁。
 
 #### 从编译后的源码插件装配
 

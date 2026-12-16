@@ -42,9 +42,13 @@ const baselines = {
   '0.2.1-rc.3': { commit: '1f81c047fc48fa190a683e469daa699857e9afe8', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
   '0.2.1-rc.2': { commit: '687f282e8625c6b8d11ff58211a90524be2e4317', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
 }
+// This value owns the on-disk 0.3 development profile created by rc.2.
+// Changing it on a Runtime bump locks existing testers out of their data.
+export const dsh030Distribution = 'eduwork-rc2-dev'
+
 // Isolated candidate only. Never project the API onto published plugin locks.
 export function isDsh030Development(identity) {
-  return identity?.distribution === 'eduwork-rc3-dev' && identity.kind === 'eduwork-web'
+  return identity?.distribution === dsh030Distribution && identity.kind === 'eduwork-web'
     && identity.dshVersion === '0.3.0-rc.3' && identity.dshCommit === '181d6850adc0aee018af2e4d66def7f42f23e3be'
     && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
     && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'

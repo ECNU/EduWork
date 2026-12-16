@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 const lock = JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8'))
 const identity = {
-  distribution: 'eduwork-rc3-dev', kind: 'eduwork-web', version: '0.0.0-dev.20261215.1',
+  distribution: 'eduwork-rc2-dev', kind: 'eduwork-web', version: '0.0.0-dev.20261215.1',
   runtimeMode: 'npm', pluginMode: 'development', sourceAlpha: true, published: false,
   automaticUpdates: false, developmentOnly: true, dshVersion: lock.packageVersion, dshCommit: lock.commit,
 }
@@ -33,7 +33,7 @@ test('Windows 0.3 uses the candidate Node pin only in an isolated development bu
 
 test('development identity requires all opt-ins and the exact released upstream revision', async () => {
   for (const change of [
-    { distribution: 'eduwork' }, { kind: 'other' }, { version: '1.0.0' }, { published: true },
+    { distribution: 'eduwork' }, { distribution: 'eduwork-rc3-dev' }, { kind: 'other' }, { version: '1.0.0' }, { published: true },
     { automaticUpdates: true }, { sourceAlpha: false }, { developmentOnly: false },
     { pluginMode: 'npm' }, { runtimeMode: 'source' }, { dshVersion: '0.3.0-rc.1' }, { dshVersion: '0.3.0-rc.2' }, { dshCommit: 'f'.repeat(40) },
   ]) {

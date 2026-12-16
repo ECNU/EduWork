@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T15:44:28.604Z",
-  "fileSetSHA256": "1c5db894c05c9103cf9da5822b21b92f4f3e66d4b397db519fa7528f228f1645",
+  "createdAt": "2026-12-16T16:00:49.759Z",
+  "fileSetSHA256": "bdb207763637f13e95eca530df569a26e6f0c098f3f35ad290d426378c72aaa4",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "68b4652392007b57024b882973fc27fd919ea6c1329d697b5e50957dd78ac197"
+      "sha256": "c95dfe083c2765137b91889e51db9aa59156f66907dc5f154b6424b210b6f1a7"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "9b4f62ea42284a7ca57952f6a622ce37eb4094caaac37975a1c0ac2b54eeb67f"
+      "sha256": "39f4198b018fbe634e2dd0deac0767eb1e572b1a62500e838eb9352e76a00bfd"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -24913,11 +24913,11 @@
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "e1a74e63f5fca4567e6e7f95cdfc13ade30ffdba13dcdb8c983cacc4b56e29f9"
+      "sha256": "b70ab1dba1d3d7924a7c5e593523493c95232ab16f3f326e3a963bf033433171"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
-      "sha256": "0cddd73e2161ddca0609a7581eba4a03810f7d264a81891ee64e1c209ca0e914"
+      "sha256": "187fc3ba5473a25dfc73e7f924a696277661109f1e718b0b529c1cda4d3123b0"
     },
     {
       "path": "scripts/dsh030/web-smoke.mjs",
@@ -24925,7 +24925,7 @@
     },
     {
       "path": "scripts/dsh030/windows-assembly.test.mjs",
-      "sha256": "8b46b0bbaa3966f6b0aa36959398f1dff1bc467c7b3920ec0ed6c75f9cfe22e3"
+      "sha256": "a7e903ad5533552134a671afda40cdabaf7f575dc97cdf8e4578175230a40509"
     },
     {
       "path": "scripts/dsh030/windows-updates.electron.mjs",

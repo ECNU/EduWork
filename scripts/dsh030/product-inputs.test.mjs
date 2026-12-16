@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { copyPlugins } from './prepare-product.mjs'
 import test from 'node:test'
 import { candidate } from './check.mjs'
-import { adaptPrivateManifest, checkExtras, extrasFile, json, pluginNames } from './product-inputs.mjs'
+import { developmentIdentity, adaptPrivateManifest, checkExtras, extrasFile, json, pluginNames } from './product-inputs.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { pinnedDistribution } from '../pinned-distribution.mjs'
 
@@ -13,10 +13,18 @@ const baseline = await json(join(candidate, 'LOCK.json'))
 const lock = await json(join(candidate, baseline.runtime.npm.packageLock))
 const extras = await json(extrasFile)
 const identity = {
-  distribution: 'eduwork-rc3-dev', kind: 'eduwork-web', version: '0.4.16-dev.20261216.1',
+  distribution: 'eduwork-rc2-dev', kind: 'eduwork-web', version: '0.4.16-dev.20261216.1',
   dshVersion: baseline.packageVersion, dshCommit: baseline.commit, sourceAlpha: true, developmentOnly: true,
   automaticUpdates: false, published: false, pluginMode: 'development', runtimeMode: 'npm',
 }
+
+const desktop = process.env.EDUWORK_DSH030_DESKTOP_RUNTIME
+test('0.3 candidates keep the existing development profile across Runtime upgrades', { skip: !desktop }, async () => {
+  const next = await developmentIdentity(desktop, identity.version)
+  assert.equal(next.distribution, 'eduwork-rc2-dev')
+  assert.equal(next.dshVersion, baseline.packageVersion)
+  assert.equal(next.dshCommit, baseline.commit)
+})
 
 test('desktop extras are additive, pinned and include the actual browser provider', () => {
   checkExtras(extras, lock)

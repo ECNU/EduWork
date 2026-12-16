@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { candidate, verifyRuntime } from './check.mjs'
 import { packages } from '../packages/catalog.mjs'
-import { developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
+import { dsh030Distribution, developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
 
 export const json = async path => JSON.parse(await readFile(path, 'utf8'))
 export const digest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
@@ -81,7 +81,7 @@ export function adaptPrivateManifest(manifest, identity) {
 export async function developmentIdentity(runtime, version) {
   const receipt = await verifyRuntime(runtime, { desktop: true })
   const identity = {
-    schemaVersion: 1, kind: 'eduwork-web', version, distribution: 'eduwork-rc3-dev',
+    schemaVersion: 1, kind: 'eduwork-web', version, distribution: dsh030Distribution,
     dshVersion: receipt.dshVersion, dshCommit: receipt.dshCommit, developmentOnly: true,
     published: false, sourceAlpha: true, automaticUpdates: false, pluginMode: 'development', runtimeMode: 'npm',
   }
