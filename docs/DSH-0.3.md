@@ -78,7 +78,9 @@ rc.3 原包可能执行手装新版的代码，同时读取内置旧版的挂载
 node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $Tools --electron dist/dsh030-rc3-electron/runtime/electron.exe --output dist/dsh030-rc3-updates-01
 ```
 
-检查使用锁定的上游协调器和真实 `electron-updater`。测试进程将 GitHub 请求定向到回环服务，另测静态 HTTPS 源。两次均应输出 `passed`，覆盖拒绝降级、关闭更新后重新打开服务、稳定与预览切换、差分不可用时回退整包、下载中断和摘要错误后重试。清单允许更新库自带的 `x-user-staging-id`，安装器、重定向目标和差分文件均检查设备标识。下载内容为合成字节，到达待安装状态即退出。完整安装、旧数据迁移和再次升级需用实际客户端验收。
+检查使用锁定的上游协调器和真实 `electron-updater`。测试进程将 GitHub 请求定向到回环服务，另测静态 HTTPS 源。两次均应输出 `passed`，覆盖拒绝降级、关闭更新后重新打开服务、稳定与预览切换、差分不可用时回退整包、下载中断和摘要错误后重试。
+
+同一测试客户端在放量 10% 时应看不到新版，扩大到 50% 后应收到新版，本地 `.updaterId` 保持一致。版本查询、清单、跨来源重定向、安装器和差分文件请求均不得携带 `x-user-staging-id`、`x-client-*` 或 `x-dsh-*`。下载内容为合成字节，到达待安装状态即退出。完整安装、旧数据迁移和再次升级需用实际客户端验收。
 
 ## 提交前
 

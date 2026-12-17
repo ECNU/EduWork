@@ -54,6 +54,10 @@ async function check() {
   const older = await control.action('check-updates')
   assert.equal(older.update.state, 'idle', older.message)
   assert.equal(older.update.latestVersion, undefined)
+  // The same client is outside the 10% rollout and inside the 50% rollout.
+  const withheld = await control.action('check-updates')
+  assert.equal(withheld.update.state, 'idle', withheld.message)
+  assert.equal(withheld.update.latestVersion, undefined)
   const stable = await control.action('check-updates')
   assert.equal(stable.update.latestVersion, '0.4.16', stable.message)
   assert.equal(autoUpdater.allowDowngrade, false)
