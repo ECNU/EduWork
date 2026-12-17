@@ -23,7 +23,17 @@ function DeviceNotices({ t, push }: Props) {
     setFailure(undefined)
     if (status?.state === 'install') return push.guide()
     // Asked here, in the frame the user touched: browsers ask only on a gesture.
-    if (on && await Notification.requestPermission() !== 'granted') return void push.status().then(setStatus)
+    if (on) {
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') {
+        const current = await push.status()
+        setStatus(current)
+        // Left undecided when the request is dismissed, or blocked without asking (Edge, for a site the user rarely
+        // visits); a browser that then blocks the site for good reports denied, which has its own note.
+        if (permission === 'default' && current.state === 'off') setFailure('deviceNotAllowed')
+        return
+      }
+    }
     setBusy(true)
     const result: { state: PushState; failure?: keyof typeof FAILURE } = await (on ? push.enable() : push.disable()).finally(() => setBusy(false))
     setStatus(current => current && { ...current, state: result.state })

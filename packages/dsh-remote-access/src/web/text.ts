@@ -31,7 +31,7 @@ const zh = {
   },
   guideTitle: '添加到主屏幕', guideClose: '知道了', guideInstall: '添加到主屏幕', guidePrompt: '点上面的按钮，再在弹框里点「安装」',
   guide: {
-    'ios-safari-26': ['点地址栏旁的「{more}」', '点「共享」', '往下滑，点「添加到主屏幕」', '确认「作为网页 App 打开」已打开，点「添加」'],
+    'ios-safari-26': ['点地址栏旁的「{more}」', '点「共享」', '点「添加到主屏幕」，没看到就先点「查看更多」', '确认「作为网页 App 打开」已打开，点「添加」'],
     'ios-safari': ['点屏幕底部的「共享」{share}', '往下滑，点「添加到主屏幕」', '点「添加」'],
     'ipad-safari': ['点屏幕顶部的「共享」{share}', '点「添加到主屏幕」', '点「添加」'],
     'ios-other': ['打开浏览器的「分享」菜单{share}', '点「添加到主屏幕」'],
@@ -78,7 +78,7 @@ const en: typeof zh = {
   },
   guideTitle: 'Add to Home Screen', guideClose: 'Got it', guideInstall: 'Add to Home Screen', guidePrompt: 'Tap the button above, then Install',
   guide: {
-    'ios-safari-26': ['Tap {more} beside the address bar', 'Tap Share', 'Scroll down and tap Add to Home Screen', 'Check that Open as Web App is on, then tap Add'],
+    'ios-safari-26': ['Tap {more} beside the address bar', 'Tap Share', 'Tap Add to Home Screen, or View More first if it is not shown', 'Check that Open as Web App is on, then tap Add'],
     'ios-safari': ['Tap Share {share} at the bottom of the screen', 'Scroll down and tap Add to Home Screen', 'Tap Add'],
     'ipad-safari': ['Tap Share {share} at the top of the screen', 'Tap Add to Home Screen', 'Tap Add'],
     'ios-other': ['Open the browser\'s Share menu {share}', 'Tap Add to Home Screen'],
