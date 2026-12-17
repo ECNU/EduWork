@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T15:37:43.440Z",
-  "fileSetSHA256": "7aebe26258ccea697d26aa05c8b455255a8314577faee7b6b45db04cf50c2d0c",
+  "createdAt": "2026-12-17T17:23:24.602Z",
+  "fileSetSHA256": "47fb15fff0a3a66fb2805b501e4a22c08b312aca35fd92004b232b41c95d03d2",
   "files": [
     {
       "path": ".gitattributes",
@@ -7661,11 +7661,11 @@
     },
     {
       "path": "packages/dsh-remote-access/src/client/locale.ts",
-      "sha256": "1409c3d8eb5887b06c9bc027dceb9cbfe1b4823eb8aaf193bd23ef9657ef2798"
+      "sha256": "be605c11c3967f94ad17246c7eb036c687d630ab2a41e4b926bfa69e79015d94"
     },
     {
       "path": "packages/dsh-remote-access/src/client/notices.tsx",
-      "sha256": "94ff62f812bc7d43d6c934f33397f6fda2be4384e4b5e9af70fed876824e57b4"
+      "sha256": "00241fc6aaa53126c51c2258879db4f73212b7c3c671965e1b8a9ee727465d55"
     },
     {
       "path": "packages/dsh-remote-access/src/client/styles.ts",
@@ -7873,7 +7873,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/text.ts",
-      "sha256": "6421dcb3c62ff7ea02bdd978e3e150112d9957ecfa1b3aae821f521d9b4b64f1"
+      "sha256": "2438787444610d93786f7540d6dda00a9c8ac0c1dd6b180e0c3131b76dbce59e"
     },
     {
       "path": "packages/dsh-remote-access/test/client/composer.test.ts",
