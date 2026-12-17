@@ -128,4 +128,11 @@ node scripts/dsh030/prepare-product.mjs --runtime $DesktopRuntime --dependencies
 node dsh-electron/scripts/assemble-windows.mjs --dsh030 --product "$Build/product" --shell-build "$Build/shell" --electron-runtime dist/dsh030-rc3-electron/runtime --version $Version --output "$Build/electron-candidate" --no-portable-migration
 ```
 
+独立开发包沿用 Studio 渲染服务的本机监听限制。在插件依赖复制到产品目录后，装配脚本按共享成果服务的实际加载路径检查渲染器，在 Windows 装配前再核验文件和回执。原始插件构建目录不变。已有开发包请重新装配。
+
+```powershell
+$env:EDUWORK_TEST_PRODUCT = (Resolve-Path "$Build/electron-candidate/resources/product").Path
+node --test scripts/test/remotion-renderer-runtime.test.mjs
+```
+
 查看 `product/development-receipt.json` 和 `product/assembly.json` 核对插件、增量包及默认停用项。远程访问服务初始关闭，侧栏浏览器跟随桌面内置扩展装配。使用隔离数据验证 Host 中的实际插件状态、页面操作和重启。此入口不提供安装版、在线更新、旧数据迁移、Office Python 环境或 Codex 的可选原生程序。
