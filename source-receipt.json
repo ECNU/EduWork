@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T09:06:47.530Z",
-  "fileSetSHA256": "1314ec969e13f3caa62aecb1016d98f0bbac63629fdb1a59f09a9a46bedaa031",
+  "createdAt": "2026-12-17T10:43:44.799Z",
+  "fileSetSHA256": "56b802d7c54f43c6e45ec0d7e4239edfc602bfb3a7acc0212298e5f0885429da",
   "files": [
     {
       "path": ".gitattributes",
@@ -1565,7 +1565,7 @@
     },
     {
       "path": "dsh-electron/tests/first-run.test.mjs",
-      "sha256": "1d767c3d878d110d3aa7185319b476fb81a682a03a314ea62de94680a9eddec2"
+      "sha256": "adda74ff1a4696adec45694c1265a4b51322d348743b1d4731b1be609beb5153"
     },
     {
       "path": "dsh-electron/tests/fixtures/native-desktop-smoke.mjs",
