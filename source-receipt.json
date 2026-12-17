@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T05:48:45.849Z",
-  "fileSetSHA256": "8e2d4d6772aaa14cc98982c4b17917b99f9c1a1ae2a0bd5252ec952f5596ddc1",
+  "createdAt": "2026-12-17T07:52:24.665Z",
+  "fileSetSHA256": "548ac470619bc01c9fc8226b191b3098ee2fb64ce844e385f0b54ff401c93244",
   "files": [
     {
       "path": ".gitattributes",
@@ -8029,11 +8029,15 @@
     },
     {
       "path": "packages/dsh-side-chat/src/client/index.jsx",
-      "sha256": "2011a2aad31a08007e4f9afcf6f92486447cc37a1bbaa525fc2a0c067fd0f3e8"
+      "sha256": "5cc31695ecccdd07ff0027d3c3220845ee5b16240291d5c8b7fb3906af236c6c"
     },
     {
       "path": "packages/dsh-side-chat/src/client/inherited-history.js",
       "sha256": "184c39d4694b48ae7e61fd4a5300d7ba718dddba0f4c71cdc911b1ff432a1303"
+    },
+    {
+      "path": "packages/dsh-side-chat/src/client/message-boundary.js",
+      "sha256": "97fe68780a97eab8d8536b9ca5a96e1d70d71a30da65337a0defc48b69a29b2f"
     },
     {
       "path": "packages/dsh-side-chat/src/client/navigation.js",
@@ -8042,6 +8046,10 @@
     {
       "path": "packages/dsh-side-chat/src/client/primitives.jsx",
       "sha256": "9149395b82f0379ba3999c0298ad559c58621793e7a0be020d4198a9818f7844"
+    },
+    {
+      "path": "packages/dsh-side-chat/src/client/side-session.js",
+      "sha256": "4e21e6fe264933f65b6e70b6496490f7f8f74f79befd6c281a48fb3d70820ab2"
     },
     {
       "path": "packages/dsh-side-chat/src/index.js",
@@ -8068,12 +8076,20 @@
       "sha256": "bb56e841b1484304bf97b516217c259b058724433fd1207862ddc1aee8426510"
     },
     {
+      "path": "packages/dsh-side-chat/test/message-boundary.test.mjs",
+      "sha256": "d353b4a0e92cd67394838fa83153e714be205a85aaa6276301f5748677e0004c"
+    },
+    {
       "path": "packages/dsh-side-chat/test/navigation.test.mjs",
       "sha256": "e38d7bedda0f777db0d588a13c28fe666b5c418798b4b3c257ec96477936c59e"
     },
     {
       "path": "packages/dsh-side-chat/test/runtime.test.mjs",
       "sha256": "6a6789cf6d8d615d598d1be21a8c53f17b185cecc0b9972564e499a516a50d73"
+    },
+    {
+      "path": "packages/dsh-side-chat/test/side-session.test.mjs",
+      "sha256": "8e8c375ded48779fb6f3375157400db844e5785a1aea7dfeea1fa6213547f64d"
     },
     {
       "path": "packages/dsh-side-chat/test/theme.test.mjs",
