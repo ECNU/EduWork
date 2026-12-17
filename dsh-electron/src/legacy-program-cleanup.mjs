@@ -150,17 +150,19 @@ export function legacyCleanup({ read, showMessageBox, processes = windowsSourceP
         buttons: ['取消', '确认清理'], defaultId: 0, cancelId: 0, noLink: true,
       })
       if (response !== 1) return { ...summary, cancelled: true }
-      const fresh = await read()
-      if (fresh?.receiptKey !== receiptKey || !fresh?.status.canCleanLegacy ||
-        previous.inventoryHash !== fresh.receipt.legacyProgram.sha256) throw changed()
-      const allowed = new Map((await inventory(fresh)).map(row => [row.path, row.sha256]))
-      if (selected.some(row => allowed.get(row.path) !== row.sha256)) throw changed()
       // A change while the dialog was open must abort the entire operation,
       // including the launchers. Recheck the open file identity before removal.
       await eachFile(selected, async row => {
         if (await matchFile(row) !== row.id) throw changed()
       })
       if ((await processes(legacyDir, null)()).length) throw Error('旧版程序仍在运行，请退出后重新检查。')
+      // Re-read the receipt and workspace registries after both slow checks.
+      // A newly protected file must stop the batch before the first removal.
+      const fresh = await read()
+      if (fresh?.receiptKey !== receiptKey || !fresh?.status.canCleanLegacy ||
+        previous.inventoryHash !== fresh.receipt.legacyProgram.sha256) throw changed()
+      const allowed = new Map((await inventory(fresh)).map(row => [row.path, row.sha256]))
+      if (selected.some(row => allowed.get(row.path) !== row.sha256)) throw changed()
       const remove = async row => {
         if (await matchFile(row, true) !== row.id) throw changed()
         removed.push(row)

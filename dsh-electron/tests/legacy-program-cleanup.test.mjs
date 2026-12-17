@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { link, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, toNamespacedPath } from 'node:path'
 import test from 'node:test'
 import { migrationNotice } from '../src/migration-notice.mjs'
 import { startNativeBridge } from '../src/native-vault.mjs'
@@ -164,6 +164,29 @@ test('protect the canonical import location even after the workspace alias is re
   assert.equal((await notice(preview)).cleanup.files, 2)
   assert.equal((await notice(confirm)).cleanup.files, 2)
   assert.equal(await readFile(path('resources/app/personal/work.txt'), 'utf8'), 'workspace')
+  assert.equal(await readFile(path(moduleFile), 'utf8'), 'code')
+})
+
+test('workspace registration during the final process check aborts cleanup before removing any launcher', async t => {
+  const { path, options, dataDir } = await fixture(t)
+  const registry = join(dataDir, 'data/eduwork-electron/dsh/storages/workspace.json')
+  const notice = migrationNotice({ ...options, processes: () => async () => {
+    await writeFile(registry, JSON.stringify({ tables: { workspaces: { new: { path: path('resources/product') } } } }))
+    return []
+  } })
+  assert.equal((await notice(preview)).cleanup.files, 3)
+  assert.match((await notice(confirm)).error ?? '', /变化/)
+  assert.equal(await readFile(path(launcher), 'utf8'), 'exe')
+  assert.equal(await readFile(path(moduleFile), 'utf8'), 'code')
+})
+
+test('Windows local extended paths protect workspaces inside the old program', { skip: process.platform !== 'win32' }, async t => {
+  const { notice, path, dataDir } = await fixture(t)
+  const registry = join(dataDir, 'data/eduwork-electron/dsh/storages/workspace.json')
+  const workspaces = { local: { path: toNamespacedPath(path('resources/product')) } }
+  await writeFile(registry, JSON.stringify({ tables: { workspaces } }))
+  assert.equal((await notice(preview)).cleanup.files, 2)
+  assert.equal((await notice(confirm)).cleanup.files, 2)
   assert.equal(await readFile(path(moduleFile), 'utf8'), 'code')
 })
 

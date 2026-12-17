@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T06:07:50.593Z",
-  "fileSetSHA256": "669cd85f2f37b5748d17f1fe7ee2bb94ff0fa3b708e1b0ffc9fa95f41abda99b",
+  "createdAt": "2026-12-17T07:36:07.246Z",
+  "fileSetSHA256": "9ef5bff2121d9e5421a735ab025b2c9e4eeb4e34ae6a0aa4495d2c44252f2d34",
   "files": [
     {
       "path": ".gitattributes",
@@ -1277,7 +1277,7 @@
     },
     {
       "path": "dsh-electron/src/legacy-program-cleanup.mjs",
-      "sha256": "3f64a9af66c41b4d4adb04b2eee59c0b37efb5a26aea9b17928818ae70b25a33"
+      "sha256": "e8dda98ee7849715be5b647d811e60eec92e0138b564954043348fc8fff3b9fc"
     },
     {
       "path": "dsh-electron/src/lifecycle.mjs",
@@ -1317,7 +1317,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "50767b5fb57968b5f0d2c2e087992f52f370039f73ac23f2afc52e7fb2d99ef4"
+      "sha256": "0a1a5498f30717fa6b884a7a8adb08c01ac947bf93cae19af3e1dc54d4eedb3a"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1601,7 +1601,7 @@
     },
     {
       "path": "dsh-electron/tests/legacy-program-cleanup.test.mjs",
-      "sha256": "5f846b3a6ad6c0c941e8eec220988d03a21696e70d7718007ebfae6e2cb7e1dc"
+      "sha256": "8855867dfd90e75dee886546b0bd2216e8a3f9e9c151f1c3a706c267034b8ef6"
     },
     {
       "path": "dsh-electron/tests/lifecycle.test.mjs",

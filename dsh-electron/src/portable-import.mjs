@@ -176,9 +176,13 @@ export async function currentWorkspaceRoots(root, home) {
   const registry = await readRegistry({ root, home })
   const paths = new Set()
   for (const row of Object.values(registry?.tables?.workspaces ?? {})) {
-    if (typeof row?.path !== 'string' || !isAbsolute(row.path) || row.path.startsWith('\\\\')) continue
-    paths.add(row.path)
-    const resolved = await realpath(row.path).catch(error => {
+    if (typeof row?.path !== 'string' || !isAbsolute(row.path)) continue
+    // A namespaced local drive is not a network share. Compare it with the
+    // ordinary absolute paths in the portable inventory, even if now missing.
+    const path = row.path.replace(/^\\\\[?.]\\(?=[a-z]:\\)/i, '')
+    if (path.startsWith('\\\\')) continue
+    paths.add(path)
+    const resolved = await realpath(path).catch(error => {
       if (error.code !== 'ENOENT') throw error
     })
     if (resolved) paths.add(resolved)
