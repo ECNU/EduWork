@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T09:46:44.693Z",
-  "fileSetSHA256": "a6e400e2f1d4a624656cd0c067d5f7f202fa9bc129bbca7f8b16e162cdc49d74",
+  "createdAt": "2026-12-17T10:53:14.899Z",
+  "fileSetSHA256": "b8907c7315cd332a60355f2ab461d8ffb5d2cb118e3a69aabe7b8fda503404f6",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "ff16dbb099b31e87ef382b3eea4c672cf28db59a1887d27eca2f720361101483"
+      "sha256": "c0d2b0fe95b6f500f14232b54709f3b7c0a174674df9cf42c8c3b9710732be89"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -24909,7 +24909,7 @@
     },
     {
       "path": "scripts/dsh030/bundle-source.mjs",
-      "sha256": "7d9a7f030214d969d5961843635f741522657a50504729a2392f8b87e99de9e5"
+      "sha256": "7e05fa5406ce53363eada80dd88e2f718b0a520890069f61a5ea3f652ba0c8d5"
     },
     {
       "path": "scripts/dsh030/check.mjs",
@@ -24921,7 +24921,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
-      "sha256": "d776de1498be965fb454ec9d75bb4d674ab0260fbdb46a0b0521c99d5aaf8cfc"
+      "sha256": "10b503156a32ef212a3b0dce4852ecb4c0955b3aa3c235e526a2e522ca0d8a6f"
     },
     {
       "path": "scripts/dsh030/desktop-fixture.mjs",
@@ -24929,7 +24929,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
-      "sha256": "a89799818428e314453911e8cfc86954928ff0e7df5ec0e235972a4ca204e09c"
+      "sha256": "5323a70a13a4c3ebd857247c7c5be14e60d2c70c48bca1f9a0a1a287c20cb2df"
     },
     {
       "path": "scripts/dsh030/desktop-source-probe.mjs",

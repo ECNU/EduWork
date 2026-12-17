@@ -110,7 +110,7 @@ const env = { ...system, HOME: root, USERPROFILE: root, APPDATA: root, LOCALAPPD
   EDUWORK_PROBE_ELECTRON: version }
 
 const results = []
-for (const phase of ['cold', 'restart']) {
+for (const phase of ['cold', 'restart', 'orphan']) {
   if (phase === 'restart') {
     // The user turned off one optional bundle and installed a newer copy
     // of the other. Match pnpm's link layout without touching a real profile.
@@ -124,6 +124,12 @@ for (const phase of ['cold', 'restart']) {
     await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([
       { id: 'agent-loop', config: { agents: [{ id: 'legacy' }], maxParallelToolCalls: 3 } },
     ]))
+  } else if (phase === 'orphan') {
+    // Remove only the install record. An orphaned pnpm link must not supply code.
+    const manifest = readProfileManifest('desktop-smoke', profile)
+    assert.equal(manifest.dependencies[probeName], '2.0.0')
+    delete manifest.dependencies[probeName]
+    writeProfileManifest(profile, manifest)
   }
   await writeNativeProfile(profileOptions)
   const child = spawn(electron, ['--user-data-dir=' + join(root, 'browser'), root], {
@@ -146,14 +152,19 @@ for (const phase of ['cold', 'restart']) {
   assert.equal(facts.profileBoot, await realpath(join(scope, 'dsh/lib/profile-boot.js')))
   const optional = phase === 'cold' ? [optionName] : []
   assert.deepEqual(facts.bundles, [...bundles, ...optional, probeName, '@eduwork/generated-profile'])
-  if (phase === 'restart') {
+  if (phase !== 'cold') {
     assert.deepEqual(facts.agentLoop, { limit: 3, hasLegacyField: false, runningAgents: 0 })
   }
   const entries = JSON.parse(await readFile(join(root, phase + '-inventory.json'), 'utf8'))
-  const probe = phase === 'cold' ? join(shipped, probeName) : manual
-  const probeVersion = phase === 'cold' ? '1.0.0' : '2.0.0'
+  if (phase === 'orphan') {
+    assert.equal(await realpath(join(profile, 'node_modules', probeName)), await realpath(manual))
+    assert.equal(readProfileManifest('desktop-smoke', profile).dependencies?.[probeName], undefined)
+  }
+  const installed = phase === 'restart'
+  const probe = installed ? manual : join(shipped, probeName)
+  const probeVersion = installed ? '2.0.0' : '1.0.0'
   assert.equal(facts.probe, await realpath(join(probe, 'index.mjs')))
-  const expectedId = phase === 'cold' ? probeName : probeName + '-v2'
+  const expectedId = installed ? probeName + '-v2' : probeName
   assert.equal(facts.patchVersion, probeVersion, 'Bundle and module versions differ')
   assert.deepEqual(facts.reloadedEntries, [expectedId], 'Settings reloaded another bundle')
   assert.equal(entries.find(row => row.moduleName === probeName)?.entryId, 'include:' + expectedId)
@@ -173,7 +184,7 @@ for (const phase of ['cold', 'restart']) {
     hostPid: facts.pid, agentLoop: facts.agentLoop, loadedVersion: facts.version, sourceCheck: true })
 }
 // Reopen the file after Host exit. A silent route to the default JSON
-// backend could otherwise pass the two in-Host checks.
+// backend could otherwise pass the in-Host checks.
 const { memoryDomain } = await import(pathToFileURL(spec))
 const { descriptorOf } = await import(pathToFileURL(join(scope, 'dsh-storage-domain/lib/index.js')))
 const { SqliteStorageBackend } = await import(pathToFileURL(join(scope, 'dsh-storage-sqlite/lib/index.js')))

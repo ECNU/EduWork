@@ -91,3 +91,26 @@ test('an incompatible retained bundle is skipped instead of combining it with a 
   assert.deepEqual(profile.skippedBundles.map(item => item.packageName), [manual])
   assert.match(profile.skippedBundles[0].reason, /incompatible.*engines.dsh/i)
 })
+
+test('a removed optional install cannot supply code for a shipped entry', options, async t => {
+  const f = await fixture(t)
+  const marker = join(f.dir, 'loaded.txt')
+  for (const dir of [f.local, join(f.d, 'node_modules', manual)]) {
+    const { version } = await json(join(dir, 'package.json'))
+    await writeFile(join(dir, 'index.js'),
+      `require('node:fs').writeFileSync(${JSON.stringify(marker)}, '${version}')\nmodule.exports = {}\n`)
+  }
+  // Schema discovery imports the real plugin through the same interception as boot.
+  // Each module runs once, so loading the cached local copy again leaves the old marker.
+  const { generateConfigSchema } = await import(pathToFileURL(resolve(runtime, bootEntry)))
+  async function importedVersion() {
+    const profile = f.load()
+    await generateConfigSchema(profile, profile.layers.map(layer => layer.patches), join(f.d, 'package.json'))
+    return readFile(marker, 'utf8')
+  }
+  assert.equal(await importedVersion(), '2.0.0')
+  await write(f.manifest, { ...await json(f.manifest), dependencies: {} })
+  assert.equal(f.reread()[0].insert[0].id, 'shipped')
+  assert.equal(await importedVersion(), '1.0.0')
+  assert.equal((await json(join(f.local, 'package.json'))).version, '2.0.0')
+})
