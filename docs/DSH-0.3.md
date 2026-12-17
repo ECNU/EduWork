@@ -51,9 +51,9 @@ npm ci --prefix $Tools --ignore-scripts --no-audit --no-fund
 node dsh-electron/scripts/prepare-electron.mjs --upstream dist/dsh030-rc3-tools --output dist/dsh030-rc3-electron
 ```
 
-使用原始 Electron 可执行文件和新的输出目录，确保当前用户可以创建目录联接。以下命令会校验 Host 和 Electron 源码、编译桌面壳，用独立入口启动两次真实 Electron。两次均检查桌面认证、窗口桥接和退出状态。电脑操作服务应保持未激活。无需模型密钥。
+使用原始 Electron 可执行文件和新的输出目录，确保当前用户可以创建目录联接。以下命令会校验 Host 和 Electron 源码、编译桌面壳，用独立入口启动三次真实 Electron。每次均检查桌面认证、窗口桥接和退出状态。电脑操作服务应保持未激活。无需模型密钥。
 
-首次启动使用 EduWork 配置生成流程预装两个合成插件，在官方工作台输入草稿后退出。重启前模拟停用其中一个插件、手装另一个插件的同名新版，并写入旧版 `agent-loop.agents` 字段。重启后检查草稿恢复、插件启停与来源，确认上游忽略旧字段且同一配置中的并行工具调用上限仍生效。
+首次启动使用 EduWork 配置生成流程预装两个合成插件，在官方工作台输入草稿后退出。重启前模拟停用其中一个插件、手装另一个插件的同名新版，并写入旧版 `agent-loop.agents` 字段。重启后检查草稿恢复、插件启停与来源，确认上游忽略旧字段且同一配置中的并行工具调用上限仍生效。第三次启动前只移除手装记录，保留目录联接。检查插件代码、清单和设置重读均切回内置版，之前停用的插件仍然停用。
 
 ```powershell
 $env:EDUWORK_TEST_DSH030_UPSTREAM = $Upstream
@@ -62,11 +62,11 @@ node --test dsh-host/test/native-030.test.mjs scripts/dsh030/desktop-bundles.tes
 node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime $DesktopRuntime --desktop-tools $Tools --electron dist/dsh030-rc3-electron/runtime/electron.exe --output dist/dsh030-rc3-smoke-01
 ```
 
-桌面检查还会用 Memory 的存储定义和独立 SQLite 文件保存一条合成会话设置。冷启动写入，重启后读回，Host 退出后再直接打开 SQLite 核对。报告中两次 `memoryPolicy` 应分别为 `written` 和 `restored`，`sqliteReopened` 应为 `true`。这项检查只覆盖存储接入，记忆插件的完整加载和检索需要单独测试。
+桌面检查还会用 Memory 的存储定义和独立 SQLite 文件保存一条合成会话设置。冷启动写入，重启后读回，Host 退出后再直接打开 SQLite 核对。报告中三次 `memoryPolicy` 应依次为 `written`、`restored` 和 `restored`，`sqliteReopened` 应为 `true`。这项检查只覆盖存储接入，记忆插件的完整加载和检索需要单独测试。
 
-查看输出目录的 `report.json`、`cold.png` 和 `restart.png`。`*-inventory.json` 来自官方插件清单接口，记录启用与运行状态。`*-sources.json` 来自合成插件，记录 Host 实际解析的入口、包版本与路径。必需项漏载、来源错误、匿名请求获准或退出未确认都会使检查失败。输出包含本机路径和临时配置，仅在本地查看。
+查看输出目录的 `report.json`、`cold.png`、`restart.png` 和 `orphan.png`。`*-inventory.json` 来自官方插件清单接口，记录启用与运行状态。`*-sources.json` 来自合成插件，记录 Host 实际解析的入口、包版本与路径。必需项漏载、来源错误、匿名请求获准或退出未确认都会使检查失败。输出包含本机路径和临时配置，仅在本地查看。
 
-rc.3 原包可能执行手装新版的代码，同时读取内置旧版的挂载配置。桌面联调仅对产品列为可选、且用户目录仍有直接安装记录和文件的同名包调整查找顺序。平台、版本和配置检查仍由上游执行。报告里的 `probeVersion` 和 `patchVersion` 应一致，重启后还要确认设置重读使用新版入口。桌面准备命令会校验原文件与适配后的哈希并写入回执，输出目录必须是新路径。
+rc.3 原包可能执行手装新版的代码，同时读取内置旧版的挂载配置。桌面联调只调整产品列为可选的同名包。用户目录有直接安装记录和文件时，优先使用手装版。缺少安装记录时，启动和配置检查通过上游的插件解析机制从产品目录加载，不删除残留文件。平台、版本和配置检查仍由上游执行。报告里的 `probeVersion` 和 `patchVersion` 应一致，重启后还要确认设置重读使用新版入口。桌面准备命令会校验原文件与适配后的哈希并写入回执，输出目录必须是新路径。
 
 这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
 
