@@ -57,7 +57,7 @@ async function fixture(options = {}) {
     const form = { getSnapshot: () => ({ value }), subscribe: () => () => {}, set: async (key, next) => { window.writes.push([key, next]); value[key] = next } }
     const ok = value => ({ ok: true, value })
     if (options.desktopBridge) window.dshDesktop = { protocolVersion:1, updates:{} }
-    const receipt = { available: options.dataLayout !== 'portable', sourceVersion: '0.4.15', createdAt: '2026-12-12', legacyExists: true, legacyDir: 'old-copy',
+    const receipt = { dataLayout: options.dataLayout || 'installed', available: options.dataLayout !== 'portable', sourceVersion: '0.4.15', createdAt: '2026-12-12', legacyExists: true, legacyDir: 'old-copy',
       programDir: 'new-program', dataDir: 'new-data', workspacesMissing: [], workspacesMoved: [],
       workspacesMissingTotal: options.missing || 0, showOnStartup: options.migrated || false, ...options.receipt }
     let job = { state: 'idle' }
@@ -90,6 +90,12 @@ async function fixture(options = {}) {
           window.calls.push(target || action)
           if (options.web) return ok({ available:false })
           if (action === 'dismiss-migration-notice') receipt.showOnStartup = false
+          if (action === 'preview-legacy-cleanup' || action === 'confirm-legacy-cleanup') {
+            const result = options.cleanupResponses.shift()
+            if (result.wait) await new Promise(resolve => { window.finishCheck = resolve })
+            if (result.error) return ok({ ...receipt, error: result.error })
+            return ok({ ...receipt, cleanup: result.cleanup, canCleanLegacy: !result.cleanup.completed })
+          }
           return ok({ ...receipt })
         },
         desktop: async action => {
@@ -194,15 +200,18 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 400)
   await page.close()
   for (const missing of [0, 2]) {
-    const migrated = await fixture({ migrated: true, missing })
+    const migrated = await fixture({ migrated: true, missing, receipt: { canCleanLegacy: true } })
     await migrated.waitForTimeout(1300)
     assert.equal(await migrated.locator('aside').count(), 0)
     await migrated.locator('#login').evaluate(el => el.remove())
     await migrated.getByText(missing ? /有 2 个工作区未找到/ : /旧版目录已保留/).waitFor()
+    await migrated.getByText(missing ? '请核对迁移的工作区' : /今后请从桌面或开始菜单/).waitFor()
+    assert.equal(await migrated.getByText('已升级至标准安装版').count(), missing ? 0 : 1)
     assert.equal(await migrated.getByText('old-copy').count(), 0)
     if (out && !missing) await migrated.screenshot({ path: join(out, 'migration.png') })
     await migrated.getByText('查看详情').click()
     await migrated.getByText('old-copy').waitFor()
+    assert.equal(await migrated.getByText('检查可清理文件').count(), 0)
     await migrated.getByText('知道了').click()
     assert.equal(await migrated.locator('aside').count(), 0)
     await migrated.close()
@@ -287,7 +296,7 @@ try {
   // Clicking "查看详情" opens About, expands the mounted receipt and shows highlight feedback.
   const revealPage = await fixture({ migrated: true, withSettingsNav: true })
   await revealPage.locator('#login').evaluate(el => el.remove())
-  await revealPage.getByText('升级已完成').waitFor()
+  await revealPage.getByText('已升级至标准安装版').waitFor()
   await revealPage.evaluate(() => window.about())
   await revealPage.locator('[data-about-migration]').waitFor()
   assert.equal(await revealPage.locator('[data-about-migration]').evaluate(el => el.open), false)
@@ -305,12 +314,57 @@ try {
   if (out) await revealPage.screenshot({ path: join(out, 'about-migration-revealed.png') })
   await revealPage.close()
 
+  // Only an explicit preview in About can offer the action that opens native confirmation.
+  const count = { files: 42, bytes: 1.5 * 1024 ** 3 }
+  const cleanup = await fixture({ dark: true, receipt: { canCleanLegacy: true }, cleanupResponses: [
+    { wait: true, cleanup: count }, { cleanup: { ...count, cancelled: true } },
+    { cleanup: { files: 0, bytes: 0 } }, { cleanup: count }, { error: '文件发生变化，请重新检查。' },
+    { cleanup: count }, { cleanup: { ...count, completed: true } },
+  ] })
+  await cleanup.locator('#login').evaluate(el => el.remove())
+  await cleanup.setViewportSize({ width: 400, height: 720 })
+  await cleanup.evaluate(() => window.about())
+  await cleanup.locator('[data-about-migration] summary').click()
+  const section = cleanup.getByRole('region', { name: '清理旧版程序' })
+  const check = section.getByRole('button', { name: /检查/ })
+  const confirm = section.getByRole('button', { name: '清理旧版程序' })
+  const cleanupCalls = () => cleanup.evaluate(() => window.calls.filter(n => n.endsWith('-legacy-cleanup')))
+  await section.getByText(/指向旧程序的快捷方式将失效/).waitFor()
+  assert.deepEqual(await cleanupCalls(), [])
+  assert.equal(await confirm.count(), 0)
+  await check.click()
+  await section.getByText(/正在检查旧版程序/).waitFor()
+  assert.equal(await check.isDisabled(), true)
+  await cleanup.evaluate(() => window.finishCheck())
+  await section.getByText('可清理 42 个文件，共 1.5 GB。').waitFor()
+  assert.deepEqual(await cleanupCalls(), ['preview-legacy-cleanup'])
+  assert.equal(await cleanup.evaluate(() => document.documentElement.scrollWidth), 400)
+  if (out) await cleanup.screenshot({ path: join(out, 'about-cleanup-preview.png'), fullPage: true })
+  await confirm.click()
+  await section.getByText(/已取消清理/).waitFor()
+  assert.equal(await confirm.count(), 0)
+  await check.click()
+  await section.getByText(/没有可清理/).waitFor()
+  assert.equal(await confirm.count(), 0)
+  await check.click()
+  await confirm.click()
+  await cleanup.getByText('文件发生变化，请重新检查。').waitFor()
+  assert.equal(await confirm.count(), 0)
+  await check.click()
+  await confirm.click()
+  await section.getByText('已清理 42 个文件，共 1.5 GB。').waitFor()
+  assert.equal(await section.getByRole('button').count(), 0)
+  assert.equal((await cleanupCalls()).filter(n => n === 'confirm-legacy-cleanup').length, 3)
+  await cleanup.close()
+
   for (const dataLayout of ['portable','installed']) {
     const clean = await fixture({ dataLayout, hint: dataLayout === 'portable' ? 'restart' : undefined,
       receipt:{ available:false, dataLayout, programDir:'demo-app', dataDir:'demo-data' } })
     await clean.locator('#login').evaluate(el => el.remove())
     await clean.evaluate(() => window.about())
     await clean.getByText('当前安装位置').click()
+    await clean.locator('[data-about-migration]').getByText(dataLayout === 'portable' ? '便携版' : '标准安装版', { exact: true }).waitFor()
+    assert.equal(await clean.getByText('检查可清理文件').count(), 0)
     await clean.getByRole('button', {name:'打开程序目录'}).click()
     await clean.getByRole('button', {name:'打开数据目录'}).click()
     assert.deepEqual(await clean.evaluate(() => window.calls.filter(n => ['data','program'].includes(n))), ['program','data'])

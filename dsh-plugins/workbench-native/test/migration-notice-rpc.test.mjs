@@ -64,6 +64,29 @@ test('the real Typert gateway and result codec round-trip migration notice reque
   const migrated = { ...status, sameVersion: true, dataLayout: 'installed' }
   desktop.migrationNotice = () => migrated
   assert.deepEqual(await send(read), migrated)
+  const preview = { action: 'preview-legacy-cleanup' }
+  const confirm = { action: 'confirm-legacy-cleanup' }
+  const eligible = { ...migrated, workspacesMissing: [], workspacesMissingTotal: 0, canCleanLegacy: true }
+  const count = { files: 10, bytes: 31300000 }
+  for (const [request, value] of [
+    [read, eligible],
+    [preview, { ...eligible, cleanup: count }],
+    [confirm, { ...eligible, cleanup: { ...count, cancelled: true } }],
+    [confirm, { ...eligible, canCleanLegacy: false, cleanup: { ...count, completed: true } }],
+    [confirm, { ...eligible, error: '检查结果已过期' }],
+  ]) {
+    desktop.migrationNotice = (action, target) => {
+      assert.equal(action, request.action)
+      assert.equal(target, undefined)
+      return value
+    }
+    assert.deepEqual(await send(request), value)
+  }
+  for (const invalid of [{ files: -1 }, { bytes: 1.5 }, { bytes: Number.MAX_SAFE_INTEGER + 1 },
+    { completed: true, cancelled: true }, { files: '10' }, { path: '/untrusted' }]) {
+    assert.equal(result.safeParse({ ...eligible, cleanup: { ...count, ...invalid } }).success, false)
+  }
+  assert.equal(result.safeParse({ ...unavailable, canCleanLegacy: true }).success, false)
   const desktopResult = remote.descriptors.find(row => row.method === 'desktop').result.create()
   const base = { shell: 'electron', phase: 'ready', message: '' }
   for (const portableMigrationHint of ['check', 'restart', 'offline', 'unavailable']) {
@@ -88,6 +111,9 @@ test('the real Typert gateway and result codec round-trip migration notice reque
     [{ request: open('/arbitrary/path') }, 'gateway/input-invalid'],
     [{ request: { ...read, target: 'legacy' } }, 'gateway/input-invalid'],
     [{ request: { ...dismiss, extra: true } }, 'gateway/input-invalid'],
+    [{ request: { ...preview, path: '/untrusted' } }, 'gateway/input-invalid'],
+    [{ request: { ...confirm, target: 'legacy' } }, 'gateway/input-invalid'],
+    [{ request: { ...confirm, confirmed: true } }, 'gateway/input-invalid'],
     [{ request: { action: 'other' } }, 'gateway/input-invalid'],
   ]) {
     const reply = await invoke(args)

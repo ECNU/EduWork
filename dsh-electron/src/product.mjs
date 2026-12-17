@@ -226,6 +226,8 @@ function activateBootstrapPaths() {
   return locked
 }
 const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
+  showMessageBox: options => mainWindow && !mainWindow.isDestroyed()
+    ? dialog.showMessageBox(mainWindow, options) : { response: 0 },
   openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
@@ -283,11 +285,11 @@ async function finishPortableImport(receipt) {
   const warn = error => warnings.push(error.message)
   try {
     await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
-      executable: join(installed, 'EduWork-Electron.exe'), appId: settings.appId,
+      executable: join(installed, 'EduWork-Electron.exe'), productName: packagedProductName, appId: settings.appId,
       read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
   } catch (error) { warn(error) }
   if (warnings.length) await dialog.showMessageBox({ type: 'warning', title: '数据已导入',
-    message: '部分桌面快捷方式未更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
+    message: '部分桌面快捷方式未能创建或更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
 }
 
 export async function resolveInstalledFirstRun() {

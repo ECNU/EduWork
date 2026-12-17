@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, mkdir, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
 import { migrationIntentStore } from '../src/first-run-migration-intent.mjs'
@@ -223,7 +224,7 @@ test('a receipt outranks a pending intent; a matching pending intent opens insta
   assert.equal(shown.at(-1).detail, 'helper failed')
 })
 
-test('desktop refresh touches only existing .lnk targets in the source root and preserves unrelated links', async t => {
+test('desktop refresh updates portable links in place without adding a duplicate or touching unrelated links', async t => {
   const desktop = await mkdtemp(join(tmpdir(), 'eduwork-migration-links-'))
   t.after(() => rm(desktop, { recursive: true, force: true }))
   const target = join(desktop, 'installed', 'EduWork-Electron.exe')
@@ -231,13 +232,55 @@ test('desktop refresh touches only existing .lnk targets in the source root and 
     ['other.lnk', join(root + '-backup', 'EduWork.exe')], ['tool.lnk', join(root, 'Node.exe')], ['external.url', join(root, 'EduWork.exe')]])
   for (const name of links.keys()) await writeFile(join(desktop, name), '')
   const writes = [], failures = []
-  await refreshPortableShortcuts({ desktop, sourceRoot: root, executable: target, appId: 'org.eduwork.eduwork.electron',
+  await refreshPortableShortcuts({ desktop, sourceRoot: root, executable: target, productName: 'EduWork', appId: 'org.eduwork.eduwork.electron',
     read: path => ({ target: links.get(path.split(/[\\/]/).at(-1)) }),
     write: (path, operation, options) => { writes.push([path, operation, options]); return !path.endsWith('second.lnk') }, warn: error => failures.push(error) })
   assert.deepEqual(writes.map(([path]) => path.split(/[\\/]/).at(-1)).sort(), ['old.LNK', 'second.lnk'])
   assert.equal(writes[0][1], 'update')
   assert.deepEqual(writes[0][2], { target, cwd: join(desktop, 'installed'), args: '', icon: target, iconIndex: 0, appUserModelId: 'org.eduwork.eduwork.electron' })
   assert.equal(failures.length, 1)
+})
+
+test('a successful import supplies a branded desktop entry once, even if another file occupies its name', async t => {
+  const desktop = await mkdtemp(join(tmpdir(), 'eduwork-desktop-'))
+  t.after(() => rm(desktop, { recursive: true, force: true }))
+  const executable = join(desktop, 'installed', 'EduWork-Electron.exe')
+  const productName = 'EduWork@Campus', appId = 'org.eduwork.campus.electron'
+  const primary = join(desktop, productName + '.lnk'), alternate = join(desktop, productName + '（标准安装版）.lnk')
+  const calls = [], warnings = []
+  const options = { desktop, sourceRoot: root, executable, productName, appId,
+    read: path => ({ target: readFileSync(path, 'utf8') }),
+    write: (path, operation, value) => {
+      calls.push({ path, operation, value })
+      writeFileSync(path, value.target, { flag: 'wx' })
+      return true
+    }, warn: error => warnings.push(error) }
+  await refreshPortableShortcuts(options)
+  await refreshPortableShortcuts(options)
+  assert.deepEqual(await readdir(desktop), [productName + '.lnk'])
+  assert.equal(await readFile(primary, 'utf8'), executable)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].operation, 'create')
+  assert.equal(calls[0].value.appUserModelId, appId)
+  assert.equal(calls[0].value.icon, executable)
+  await assert.rejects(readFile(calls[0].path), { code: 'ENOENT' })
+  await writeFile(primary, 'another application')
+  await refreshPortableShortcuts(options)
+  await refreshPortableShortcuts(options)
+  assert.equal(await readFile(primary, 'utf8'), 'another application')
+  assert.equal(await readFile(alternate, 'utf8'), executable)
+  assert.equal(calls.length, 2)
+  assert.deepEqual(warnings, [])
+  await writeFile(alternate, 'personal')
+  await refreshPortableShortcuts(options)
+  assert.equal(await readFile(alternate, 'utf8'), 'personal')
+  assert.equal(await readFile(primary, 'utf8'), 'another application')
+  assert.equal(warnings[0].code, 'EEXIST')
+  await refreshPortableShortcuts({ ...options, productName: '../invalid' })
+  assert.equal(calls.length, 3)
+  assert.match(warnings[1].message, /名称/)
+  await refreshPortableShortcuts({ ...options, write: () => false })
+  assert.match(warnings[2].message, /无法创建/)
 })
 
 test('new source hints retain the historical format and do not write in the portable root', async t => {
