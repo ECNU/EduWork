@@ -98,13 +98,16 @@ node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $To
 
 以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.3/desktop-extras.json) 校验并提取浏览器、Playwright 及外部智能体依赖，不改动原 Web 与桌面 Runtime。
 
-先按 [包开发指南](PACKAGES.md) 分别构建 [包目录](../scripts/packages/catalog.mjs) 中的 18 个源码插件。将各包的运行文件、package.json 和生产依赖准备到独立目录 `$Plugins/node_modules`。可在新目录使用 npm 安装各构建产出的本地 tarball，保留嵌套依赖。请勿将工作区链接、开发依赖或旧版 npm 插件混入输入。共享成果服务应包含构建的媒体模板。编译器、客户端、Host、产品和桌面输出均使用新目录。示例中的 `$Build` 在仓库外，版本号仅供本地联调。
+先在仓库外新建 `$Build`，再用 `prepare-plugins.mjs` 构建[包目录](../scripts/packages/catalog.mjs)中的 18 个插件。入口只复制 `source-receipt.json` 中登记且摘要一致的包文件，适合复现干净的集成分支。它按各包自己的锁在临时目录执行 `npm ci`、构建及本地打包，Studio 和共享成果服务共用一次构建。请只对可信源码执行此命令。单个插件的日常修改和检查见[包开发指南](PACKAGES.md)。
+
+[独立生产依赖锁](../third_party/dsh/candidate-v0.3.0-rc.3/desktop-plugins/)只安装第三方运行依赖。直接版本取自各开发目录的锁，更新后运行 `node --test scripts/dsh030/check.test.mjs` 核对。自动审批私有的旧版决策库按该插件自己的锁单独保留。成功后可在 `$Plugins/development-plugins.json` 查看每组构建锁和每个本地包的摘要。依赖目录、编译器、客户端、Host、产品和桌面输出均使用新目录。开发包不替换发行用的 npm 锁。
 
 ```powershell
 $Build = Join-Path $env:TEMP ('eduwork-rc3-' + [guid]::NewGuid().ToString('N'))
-$Plugins = (Resolve-Path ../eduwork-rc3-plugins).Path
+$Plugins = Join-Path $Build plugins
 $Version = '0.4.16-dev.20261216.1'
 New-Item -ItemType Directory -Path "$Build/compiler" -Force
+node scripts/dsh030/prepare-plugins.mjs --runtime $DesktopRuntime --output $Plugins
 Copy-Item third_party/dsh/candidate-v0.3.0-rc.3/desktop-compiler/package*.json "$Build/compiler"
 npm ci --prefix "$Build/compiler" --ignore-scripts --no-audit --no-fund
 node dsh-host/prepare-native.mjs --dsh030 --upstream $Upstream --output "$Build/host"

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T02:38:58.920Z",
-  "fileSetSHA256": "f7ac2c3171d8109710743eb6aecb5c6e09cc517d1165d2fa285c3286c078239e",
+  "createdAt": "2026-12-17T05:48:45.849Z",
+  "fileSetSHA256": "8e2d4d6772aaa14cc98982c4b17917b99f9c1a1ae2a0bd5252ec952f5596ddc1",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "b91c2fab557e69ecf6711642570e2b633a5f0919270ea4edc8ad304b32f85d03"
+      "sha256": "ff16dbb099b31e87ef382b3eea4c672cf28db59a1887d27eca2f720361101483"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -24893,7 +24893,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "5664c0d97c42f409856cd09598d424c20ad0f19ab687f7acf2300b3efe3b2805"
+      "sha256": "e0eb07220ee0d5c44c05adc4a19db22b787c86a28836df9ddf781c2853a713f0"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -24914,6 +24914,10 @@
     {
       "path": "scripts/dsh030/prepare-desktop-runtime.mjs",
       "sha256": "95783199ded7cb28be82ec7bde7de8d368225cbbac1d76cb9bb593dbc38c4f1a"
+    },
+    {
+      "path": "scripts/dsh030/prepare-plugins.mjs",
+      "sha256": "eddd76b1d8998680880d8b4c577db23ce925f0f0db1d3081f7b22fdf251253d6"
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
@@ -26390,6 +26394,14 @@
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.3/desktop-extras.json",
       "sha256": "8f8c7c8c89555511e5216ade885ba09c4ed4bfb859e0d72509bbc2f386b6be36"
+    },
+    {
+      "path": "third_party/dsh/candidate-v0.3.0-rc.3/desktop-plugins/package-lock.json",
+      "sha256": "42dabae00a0e47bf27284fa400e17b17ae1461bdd52edea975c8937635ef15e4"
+    },
+    {
+      "path": "third_party/dsh/candidate-v0.3.0-rc.3/desktop-plugins/package.json",
+      "sha256": "34e97e3b32d658b15e8ed7141594b2fd32c8051a457574de216ef94cb8690b84"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.3/desktop-probe/package-lock.json",

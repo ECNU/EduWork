@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { checkLock, pluginPlan } from './prepare-plugins.mjs'
 import { packages } from '../packages/catalog.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +13,31 @@ import { candidate, checkPlugin, declaresDshRequirement, verifyRuntime } from '.
 
 const runtime = process.env.EDUWORK_DSH030_RUNTIME
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
+
+test('desktop production pins follow the plugin build locks without installing published peers', async () => {
+  const { dependencies, builds, nested } = await pluginPlan()
+  const dir = join(candidate, 'desktop-plugins')
+  const manifest = await read(join(dir, 'package.json'))
+  const lock = await read(join(dir, 'package-lock.json'))
+  checkLock(manifest, lock, dependencies)
+  assert.equal(builds.length, new Set(packages.map(p => p.group)).size)
+  assert.deepEqual(nested.map(({ parent, name, version }) => [parent, name, version]),
+    [['@eduwork/dsh-auto-approval', '@eduwork/dsh-decision', '0.1.1']])
+  assert(!Object.keys(dependencies).some(name => name.startsWith('@eduwork/')))
+  assert.throws(() => checkLock(manifest, lock, { ...dependencies, react: '0.0.0' }))
+  const key = 'node_modules/react'
+  const pin = lock.packages[key]
+  for (const change of [{ dev: true }, { link: true }, { integrity: 'sha512-bad' },
+    { resolved: 'file:../react' }, { version: '0.0.0' }]) {
+    lock.packages[key] = { ...pin, ...change }
+    assert.throws(() => checkLock(manifest, lock, dependencies))
+  }
+  lock.packages[key] = pin
+  lock.packages['node_modules/@eduwork/dsh-calendar'] = {
+    ...pin, resolved: 'https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-' + pin.version + '.tgz',
+  }
+  assert.throws(() => checkLock(manifest, lock, dependencies), /Unexpected production package/)
+})
 
 test('empty plugin arguments fail and missing declarations are distinguishable', () => {
   const cli = fileURLToPath(new URL('./check.mjs', import.meta.url))
