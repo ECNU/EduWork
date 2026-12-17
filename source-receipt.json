@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T07:52:24.665Z",
-  "fileSetSHA256": "548ac470619bc01c9fc8226b191b3098ee2fb64ce844e385f0b54ff401c93244",
+  "createdAt": "2026-12-17T08:56:03.850Z",
+  "fileSetSHA256": "4c98f7c93281a0cba24695ae81e161accfbbd28f13cce494f9891714e0b1eae5",
   "files": [
     {
       "path": ".gitattributes",
@@ -6808,8 +6808,12 @@
       "sha256": "e81d9e6501a7b7bfd2af07469dc08bcd2d8cd5b93522a5f2f3ed115183e301a9"
     },
     {
+      "path": "packages/dsh-memory/src/client/citations.js",
+      "sha256": "27dd88d6d1489712d528f2b602d303c9dcfeb88449468adb947a9a5f154635ca"
+    },
+    {
       "path": "packages/dsh-memory/src/client/index.ts",
-      "sha256": "6d64ad42e83ba0a367fe0b7e25914d5f4d1ee266a711f6a88738243abfc710a3"
+      "sha256": "bea19dc3f98df4fa051a58d196f554f282a23864e897e30e600f8158a5e2fce1"
     },
     {
       "path": "packages/dsh-memory/src/client/remote.js",
@@ -6842,6 +6846,10 @@
     {
       "path": "packages/dsh-memory/src/host/typert.remote-client.js",
       "sha256": "cccc27062c6aedebc0739458d6203bbdba4abb3544b5c8eff74086add92358be"
+    },
+    {
+      "path": "packages/dsh-memory/test/citations.test.mjs",
+      "sha256": "a57b0e3c97456b1303e2f621aabf846e5041b2ec20c853a81d963803d855344a"
     },
     {
       "path": "packages/dsh-memory/test/client-ui.test.mjs",
