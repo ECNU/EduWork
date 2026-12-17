@@ -637,7 +637,47 @@ function uninstallDataInclude(distribution, cacheDir, toastActivatorClsid) {
   ].join('\n')
 }
 
-export function installerInclude(desktop) {
+// Older portable releases pass these three switches, without an intent ID.
+// Use the updater from the exact new payload, never an executable from the old directory.
+function windowsMigrationConfirmation({ distribution, productVersion }, updater) {
+  requireMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(productVersion), 'Invalid migration target version')
+  requireMatch(!/["\r\n]/.test(updater), 'Invalid migration helper path')
+  return [
+    '!macro EduWorkConfirmPortableMigration',
+    '  ${GetParameters} $R0',
+    '  ClearErrors',
+    '  ${GetOptions} $R0 "--eduwork-portable-migration" $R1',
+    '  ${ifNot} ${Errors}',
+    '    ${if} ${Silent}',
+    '    ${orIf} $R0 S!= "--updated --force-run --eduwork-portable-migration"',
+    '      SetErrorLevel 1',
+    '      Quit',
+    '    ${endif}',
+    '    InitPluginsDir',
+    `    File "/oname=$PLUGINSDIR\\EduWork-Updater.exe" "${updater.replaceAll('$', '$$$$')}"`,
+    `    nsExec::ExecToStack '"$PLUGINSDIR\\EduWork-Updater.exe" portable-migration confirm-install ${distribution} ${productVersion} "$EXEPATH"'`,
+    '    Pop $R0',
+    '    Pop $R1',
+    '    ${if} $R0 S== "0"',
+    '    ${andIf} $R1 S== "cancelled"',
+    '      ; A nonzero exit would make older helpers show an installation error.',
+    '      SetErrorLevel 0',
+    '      Quit',
+    '    ${endif}',
+    '    StrLen $R2 $R1',
+    '    ${if} $R0 S!= "0"',
+    '    ${orIf} $R2 != 64',
+    '      SetErrorLevel 1',
+    '      Quit',
+    '    ${endif}',
+    '    StrCpy $EduWorkMigrationDigest $R1',
+    '  ${endif}',
+    '  ClearErrors',
+    '!macroend',
+  ].join('\n')
+}
+
+export function installerInclude(desktop, updater = 'resources\\update\\EduWork-Updater.exe') {
   requireMatch(/^[a-z0-9][a-z0-9-]*$/.test(desktop.distribution ?? ''), 'Distribution identifier is invalid')
   requireMatch(desktop.appId === `org.eduwork.${desktop.distribution}.electron`, 'Application identity does not match the distribution')
   const toastActivatorClsid = installedToastActivatorClsid(desktop.appId)
@@ -647,9 +687,14 @@ export function installerInclude(desktop) {
     '  !error "NSIS installer cache path differs from the EduWork updater cache path"',
     '!endif',
     '',
+    '!ifndef BUILD_UNINSTALLER',
+    'Var EduWorkMigrationDigest',
+    windowsMigrationConfirmation(desktop, updater),
+    '!endif',
     '; EduWork per-user install directory. customInit runs after the default',
     '; per-user path is computed and before any page or extraction uses it.',
     '!macro customInit',
+    '  !insertmacro EduWorkConfirmPortableMigration',
     `  StrCpy $INSTDIR "$LOCALAPPDATA\\Programs\\EduWork\\${desktop.distribution}"`,
     '!macroend',
     '',
@@ -901,6 +946,10 @@ export function installerInclude(desktop) {
     '    ${if} ${isUpdated}',
     '    ${andIf} ${isForceRun}',
     '      HideWindow',
+    '      ${if} $EduWorkMigrationDigest != ""',
+    '        StrCpy $R1 $EduWorkMigrationDigest',
+    '        System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_APPROVED_MIGRATION_SHA256", w R1)i\'',
+    '      ${endif}',
     `      Exec '"$appExe" --updated'`,
     '      Abort',
     '    ${endif}',
@@ -981,7 +1030,9 @@ export async function packWindowsInstaller({ candidate, output, installedReceipt
   await ensureDir(staging)
   await ensureDir(artifacts)
   const includePath = join(staging, 'installer.nsh')
-  await writeFile(includePath, installerInclude(desktop))
+  const updater = join(candidate, 'resources/update/EduWork-Updater.exe')
+  requireMatch(await isFile(updater), 'Missing installer migration helper')
+  await writeFile(includePath, installerInclude(desktop, fullPath(updater)))
   const project = installerProject({ desktop, release, electronVersion, artifactsDir: artifacts, icon, includePath })
   const updateConfig = join(candidate, 'resources/app-update.yml')
   if (project.config.publish) {
