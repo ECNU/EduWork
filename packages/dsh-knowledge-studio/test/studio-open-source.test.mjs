@@ -1,6 +1,40 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { openStudioNativeFile, openStudioFilePreview } from '../src/client/file-preview.ts'
+import { bindStudioFileRemote, openStudioNativeFile, openStudioFilePreview } from '../src/client/file-preview.ts'
+
+test('Studio only reads desktopFiles from its injected scope and releases the route on unload', async () => {
+  const calls = []
+  const route = name => async request => { calls.push([name, request]); return { ok: true } }
+  let mount
+  const remote = bindStudioFileRemote({
+    remote: {
+      session: { openWorkspacePath: route('legacy') },
+      get desktopFiles() { assert.fail('desktopFiles is unavailable outside the injected scope') },
+    },
+    inject(names, apply) {
+      assert.deepEqual(names, ['remote.desktopFiles'])
+      mount = apply
+    },
+  })
+  const open = () => openStudioNativeFile(remote, '/work', 'report.docx')
+  await open()
+  let dispose
+  mount({
+    remote: { desktopFiles: { open: route('desktop') } },
+    effect(setup) { dispose = setup() },
+  })
+  await open()
+  await openStudioNativeFile(remote, '/work', 'report.docx', 'reveal')
+  dispose()
+  await open()
+  const path = '/work/report.docx'
+  assert.deepEqual(calls, [
+    ['legacy', { path }],
+    ['desktop', { path }],
+    ['desktop', { path, action: 'reveal' }],
+    ['legacy', { path }],
+  ])
+})
 
 test('open the evidence on the Host using the owning workspace and the native desktop route', async () => {
   const opened = []

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T08:56:03.850Z",
-  "fileSetSHA256": "4c98f7c93281a0cba24695ae81e161accfbbd28f13cce494f9891714e0b1eae5",
+  "createdAt": "2026-12-17T09:46:44.693Z",
+  "fileSetSHA256": "a6e400e2f1d4a624656cd0c067d5f7f202fa9bc129bbca7f8b16e162cdc49d74",
   "files": [
     {
       "path": ".gitattributes",
@@ -5857,11 +5857,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/file-preview.ts",
-      "sha256": "eaa6c7e8721575022d3c9691220f4d20cefa222d84ee7a4b4c3fb4b2729005da"
+      "sha256": "cece4cc39a0511a44df16d724f02b8259a18e70db503054e702490470c96d3fd"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/index.tsx",
-      "sha256": "c3802bd2da6b00ec108c143c1e44bdf7c5d62ff7cd2598239d73ea48e03abb03"
+      "sha256": "f2566a7b1ad78948ef5e9fe7ecb3030489b3ed8fe145b582e9031b02c557d347"
     },
     {
       "path": "packages/dsh-knowledge-studio/src/client/KnowledgeMarkdown.tsx",
@@ -6081,7 +6081,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/studio-open-source.test.mjs",
-      "sha256": "780ff91ec95ed269122ef3674c37a2e7cf5ca24f8bce67fd9db59bc40fa06e95"
+      "sha256": "21c5d6df0cd029607e1ae06170ff36b46de0a0a8efca4423b9993c5549a08ed9"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/studio-registry.test.mjs",

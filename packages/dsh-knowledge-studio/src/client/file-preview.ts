@@ -59,6 +59,19 @@ type StudioFileRemote = {
   session?: { openWorkspacePath?(request: FileRequest): Promise<FileResult> }
 }
 
+// Cordis rejects even optional property access outside the injected scope.
+// Keep Studio usable on older hosts that only expose the session route.
+export function bindStudioFileRemote(ctx: any): StudioFileRemote {
+  const remote: StudioFileRemote = { session: ctx.remote.session }
+  ctx.inject(['remote.desktopFiles'], (scope: any) => {
+    scope.effect(() => {
+      remote.desktopFiles = scope.remote.desktopFiles
+      return () => { delete remote.desktopFiles }
+    })
+  })
+  return remote
+}
+
 export async function openStudioNativeFile(
   remote: StudioFileRemote,
   workspaceRoot: string,
