@@ -148,7 +148,7 @@ export async function startNativeBridge({ vault, openExternal, openConfiguration
       if (request.url === '/v1/extensions/migration-notice') {
         const open = body?.action === 'open-migration-directory'
         if (!body || (open ? Object.keys(body).length !== 2 || !['program','data','legacy'].includes(body.target)
-          : Object.keys(body).length !== 1 || !['migration-notice-status','dismiss-migration-notice'].includes(body.action))) throw Error('Invalid migration notice action')
+          : Object.keys(body).length !== 1 || !['migration-notice-status','dismiss-migration-notice','preview-legacy-cleanup','confirm-legacy-cleanup'].includes(body.action))) throw Error('Invalid migration notice action')
         if (!migrationNotice) { response.writeHead(501).end(); return }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await migrationNotice(body.action, body.target))); return
       }

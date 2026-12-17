@@ -4296,7 +4296,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 									"data",
 									"legacy"
 								])
-							}).strict()
+							}).strict(),
+							object({ action: literal("preview-legacy-cleanup") }).strict(),
+							object({ action: literal("confirm-legacy-cleanup") }).strict()
 						]))
 					}],
 					codec("MigrationNotice", discriminatedUnion("available", [object({
@@ -4316,6 +4318,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 						programDir: string(),
 						dataLayout: literal("installed").optional(),
 						sameVersion: boolean().optional(),
+						canCleanLegacy: boolean().optional(),
+						cleanup: object({
+							files: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+							bytes: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+							cancelled: literal(true).optional(),
+							completed: literal(true).optional()
+						}).strict().refine((value) => !(value.cancelled && value.completed)).optional(),
 						dataDir: string(),
 						legacyDir: string(),
 						legacyExists: boolean(),
@@ -5492,8 +5501,59 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				display: "inline-block"
 			}
 		});
+		function countedSize({ files, bytes }) {
+			const unit = bytes >= 2 ** 30 ? 3 : bytes >= 2 ** 20 ? 2 : bytes >= 1024 ? 1 : 0;
+			const amount = (bytes / 1024 ** unit).toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+			return `${files.toLocaleString("zh-CN")} 个文件，共 ${amount} ${[
+				"B",
+				"KB",
+				"MB",
+				"GB"
+			][unit]}`;
+		}
+		function LegacyCleanup({ result, running, act }) {
+			const previewing = running === "preview-legacy-cleanup";
+			const confirming = running === "confirm-legacy-cleanup";
+			const ready = result?.files > 0 && !result.completed && !result.cancelled;
+			const message = previewing ? "正在检查旧版程序文件…" : confirming ? "正在处理清理请求…" : result?.cancelled ? "已取消清理，文件未删除。" : result?.completed ? `已清理 ${countedSize(result)}。` : ready ? `可清理 ${countedSize(result)}。` : result ? "没有可清理的旧版程序文件。" : "";
+			const disabled = running ? {
+				opacity: .5,
+				cursor: "default"
+			} : {};
+			return h$4("section", { "aria-label": "清理旧版程序" }, h$4("div", { style: sectionTitle }, "旧版程序"), !result?.completed && h$4("p", { style: {
+				fontSize: 12,
+				margin: "0 0 8px"
+			} }, "只清理已核实的程序文件，保留会话、工作区和个人文件。清理后，指向旧程序的快捷方式将失效。"), !result?.completed && h$4("button", {
+				type: "button",
+				style: {
+					...button$1,
+					...disabled
+				},
+				disabled: Boolean(running),
+				onClick: () => act({ action: "preview-legacy-cleanup" })
+			}, result ? "重新检查" : "检查可清理文件"), h$4("div", {
+				role: "status",
+				style: {
+					display: "flex",
+					alignItems: "center",
+					flexWrap: "wrap",
+					gap: 8,
+					marginTop: message ? 8 : 0
+				}
+			}, message && h$4("span", null, message), ready && !previewing && h$4("button", {
+				type: "button",
+				style: {
+					...button$1,
+					color: danger$2,
+					...disabled
+				},
+				disabled: Boolean(running),
+				onClick: () => act({ action: "confirm-legacy-cleanup" })
+			}, "清理旧版程序")));
+		}
 		function MigrationNotice({ service, settings = false, renderIntro = null, openReceipt = null, reveal = false, subscribeReveal = null }) {
-			const [status, setStatus] = (0, react.useState)(null), [error, setError] = (0, react.useState)(""), [busy, setBusy] = (0, react.useState)(false);
+			const [status, setStatus] = (0, react.useState)(null), [error, setError] = (0, react.useState)(""), [running, setRunning] = (0, react.useState)("");
+			const busy = Boolean(running);
 			const [clear, setClear] = (0, react.useState)(false), [expanded, setExpanded] = (0, react.useState)(false), [revealTick, setRevealTick] = (0, react.useState)(0), [highlighted, setHighlighted] = (0, react.useState)(false);
 			const migrated = react.default.useRef(false);
 			const receipt = react.default.useRef(null);
@@ -5558,8 +5618,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			if (!settings && !clear) return null;
 			const warning = status.workspacesMissingTotal > 0 || status.workspacesDetailUnavailable;
 			const act = async (request) => {
+				if (busy) return;
 				setError("");
-				setBusy(true);
+				setRunning(request.action);
 				try {
 					const next = await service(request);
 					setStatus(next);
@@ -5567,7 +5628,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				} catch (error) {
 					setError(error.message);
 				} finally {
-					setBusy(false);
+					setRunning("");
 				}
 			};
 			const location = (key, label, path, exists = true) => h$4("div", {
@@ -5583,7 +5644,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}, h$4("div", { style: { minWidth: 0 } }, h$4("div", { style: {
 				fontWeight: 500,
 				fontSize: 13
-			} }, label), h$4("div", { style: {
+			} }, label, key === "program" && status.dataLayout && h$4("small", { style: {
+				marginLeft: 8,
+				color: secondary$2
+			} }, status.dataLayout === "installed" ? "标准安装版" : "便携版")), h$4("div", { style: {
 				marginTop: 2,
 				color: secondary$2,
 				fontSize: 12,
@@ -5657,13 +5721,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				margin: "6px 0",
 				fontSize: 12,
 				color: secondary$2
-			} }, "完整工作区迁移明细：", h$4("span", { style: { fontFamily: mono } }, status.workspacesDetailFile)), h$4("div", { style: sectionTitle }, "注意事项"), h$4("ul", { style: {
+			} }, "完整工作区迁移明细：", h$4("span", { style: { fontFamily: mono } }, status.workspacesDetailFile)), settings && !warning && status.dataLayout === "installed" && (!error && status.cleanup?.completed || status.canCleanLegacy === true && status.legacyExists) && h$4(LegacyCleanup, {
+				result: error ? void 0 : status.cleanup,
+				running,
+				act
+			}), h$4("div", { style: sectionTitle }, "注意事项"), h$4("ul", { style: {
 				margin: "0 0 4px",
 				paddingLeft: 18,
 				fontSize: 12,
 				color: secondary$2,
 				lineHeight: 1.65
-			} }, h$4("li", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置；确认新版正常后可自行清理，系统不会自动删除。"), h$4("li", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("li", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。")));
+			} }, h$4("li", null, "新会话保存在当前数据目录。外部工作区仍使用原路径，请勿删除整个旧目录。"), h$4("li", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。")));
 			if (settings) return h$4("details", {
 				"data-about-migration": true,
 				"data-highlighted": highlighted ? "true" : void 0,
@@ -5695,7 +5763,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					color: danger$2
 				}
 			}, error)));
-			const title = status.sameVersion ? "已切换到标准安装版" : "升级已完成";
+			const title = status.sameVersion ? "已切换到标准安装版" : "已升级至标准安装版";
 			return (0, react_dom.createPortal)(h$4("aside", {
 				"aria-label": "升级结果",
 				style: {
@@ -5719,10 +5787,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				display: "flex",
 				alignItems: "center",
 				gap: 6
-			} }, warning && statusDot$1(danger$2), warning ? title + "，请核对工作区" : title), h$4("p", { style: {
+			} }, warning && statusDot$1(danger$2), warning ? "请核对迁移的工作区" : title), h$4("p", { style: {
 				margin: "6px 0 12px",
 				color: secondary$2
-			} }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作区未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : status.legacyExists ? `已从 ${status.sourceVersion} 迁入。旧版目录已保留，位置可在「设置 → 关于」查看。` : `已从 ${status.sourceVersion} 迁入。位置可在「设置 → 关于」查看。`)), h$4("div", { style: {
+			} }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作区未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : "今后请从桌面或开始菜单打开应用。" + (status.legacyExists ? "旧版目录已保留，可在「设置 → 关于」查看。" : ""))), h$4("div", { style: {
 				display: "flex",
 				gap: 8,
 				flexWrap: "wrap",
