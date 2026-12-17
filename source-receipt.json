@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T10:53:14.899Z",
-  "fileSetSHA256": "b8907c7315cd332a60355f2ab461d8ffb5d2cb118e3a69aabe7b8fda503404f6",
+  "createdAt": "2026-12-17T14:24:23.146Z",
+  "fileSetSHA256": "8089626d3ac8bfbaf6973e7ca562a42f75b471de4cac973ee5ec35b278e9a766",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "c0d2b0fe95b6f500f14232b54709f3b7c0a174674df9cf42c8c3b9710732be89"
+      "sha256": "04d47bffb26af5772dd56634f1bfaf8b171eec2ec7860143229bfe28638e91f7"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -24913,11 +24913,11 @@
     },
     {
       "path": "scripts/dsh030/check.mjs",
-      "sha256": "978424b8b74aad0bcdccec77fa2bb8d006279ee4b4d470ba041a568615155ebd"
+      "sha256": "b2d13dea8dd9ec929852107112fb473bb5602368cea945bbaa906ffc957ac082"
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "e0eb07220ee0d5c44c05adc4a19db22b787c86a28836df9ddf781c2853a713f0"
+      "sha256": "e3a2ac548188e9679b1923450dd80d0a3ec80862a076426efec2766bea6665fd"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -24937,7 +24937,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-desktop-runtime.mjs",
-      "sha256": "95783199ded7cb28be82ec7bde7de8d368225cbbac1d76cb9bb593dbc38c4f1a"
+      "sha256": "56fed4812cffccfbd7eef6ca66dabee28795352140556a6b1f2e0de6819f7fd3"
     },
     {
       "path": "scripts/dsh030/prepare-plugins.mjs",
@@ -25253,7 +25253,7 @@
     },
     {
       "path": "scripts/patch-client-module-metadata-runtime.mjs",
-      "sha256": "39dcf9c2ca55ced9b8fdbd94fdadfc3ae4384ff518f889196fcc1a022739e592"
+      "sha256": "c7088cf54e2b5aec4f7194f6a4ec06695f35550cd3e90694b810a24510c27bf7"
     },
     {
       "path": "scripts/patch-eduwork-source-reproducibility.mjs",
@@ -25277,7 +25277,7 @@
     },
     {
       "path": "scripts/patch-session-search-runtime.mjs",
-      "sha256": "d9f78792d635d3a0c36c4f131db76ddfb5e344f9899ebc09e105d012db5b98a8"
+      "sha256": "5cb9519d3de0fd9ab68712ba3dddf2af0fdb0f92ddc1ebe7a65ef7727c642134"
     },
     {
       "path": "scripts/patch-settings-navigation-runtime.mjs",
@@ -25485,7 +25485,7 @@
     },
     {
       "path": "scripts/test/client-module-metadata-runtime.test.mjs",
-      "sha256": "fb4e9f3d6260292c457ae7fab3c426a35693a7a074dc04901296738c6f6d18f5"
+      "sha256": "bae13bd61957fb90c8ad0ec0dbf612dd6dc444e971efec6e5600b62b79ac13f8"
     },
     {
       "path": "scripts/test/deepseek-catalog-runtime.test.mjs",
@@ -25569,7 +25569,7 @@
     },
     {
       "path": "scripts/test/session-search-runtime.test.mjs",
-      "sha256": "40c2bc83676a06e4614f254704d260debd9ea34c60c029ce936dfc6a0038c8da"
+      "sha256": "e8930f68d32800f1c1c80dbbbd104fd54923fe6b15aadca6e57af01f4a95fe77"
     },
     {
       "path": "scripts/test/settings-navigation-runtime.test.mjs",

@@ -68,6 +68,15 @@ node scripts/dsh030/desktop-smoke.mjs --upstream $Upstream --runtime $DesktopRun
 
 rc.3 原包可能执行手装新版的代码，同时读取内置旧版的挂载配置。桌面联调只调整产品列为可选的同名包。用户目录有直接安装记录和文件时，优先使用手装版。缺少安装记录时，启动和配置检查通过上游的插件解析机制从产品目录加载，不删除残留文件。平台、版本和配置检查仍由上游执行。报告里的 `probeVersion` 和 `patchVersion` 应一致，重启后还要确认设置重读使用新版入口。桌面准备命令会校验原文件与适配后的哈希并写入回执，输出目录必须是新路径。
 
+桌面联调还沿用两项已核对的修正。会话持续写入时，搜索以活跃会话的内存内容为准，仍校验持久化会话的增删、头信息和非活跃会话的版本。在 Windows 清理备份硬链接时，如果客户端文件的内容和修改时间都没变，保留当前模块版本。内容变化或显式重建仍触发重载。已有桌面联调目录需要重新准备。独立 Web 保持官方原包。
+
+以下回归从未修改的 npm Runtime 读取输入，仅在测试临时目录应用修正。请先按上文准备独立 Web Runtime，并确保临时目录支持硬链接。
+
+```powershell
+$env:EDUWORK_TEST_RUNTIME = (Resolve-Path 'dist/dsh030-rc3').Path
+node --test scripts/test/session-search-runtime.test.mjs scripts/test/client-module-metadata-runtime.test.mjs
+```
+
 这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
 
 ### Windows 安装版更新检查
