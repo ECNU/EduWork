@@ -10,7 +10,7 @@ import { copySourceSkills } from '../copy-source-skills.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { verifyMediaTemplate } from '../verify-media-template.mjs'
-import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json } from './product-inputs.mjs'
+import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json, prepareDevelopmentRenderer } from './product-inputs.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 const write = (path, value) => writeFile(path, JSON.stringify(value, null, 2) + '\n')
@@ -79,6 +79,7 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   await cp(runtime, d, { recursive: true, filter: path => !relative(runtime, path).split(sep).includes('.bin') })
   const extraRuntimePackages = await installExtras(d)
   await copyPlugins(dependencies, modules, externalPackages)
+  const runtimePatches = await prepareDevelopmentRenderer(modules)
   const sourcePackages = []
   for (const folder of new Set([...distribution.plugins.map(row => row.source), 'dsh-plugins/skill-control-native'])) {
     assert.match(folder, /^dsh-plugins\/[a-z0-9-]+$/)
@@ -115,7 +116,7 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   ]
   await write(join(output, 'composition.json'), composition)
   await write(join(output, 'assembly.json'), { ...dev, brand: distribution.brand, capabilities: distribution.capabilities,
-    bundles, optionalBundles, disabledByDefaultBundles, sourcePackages, externalPackages, mediaTemplate,
+    bundles, optionalBundles, disabledByDefaultBundles, sourcePackages, externalPackages, mediaTemplate, runtimePatches,
     omittedPackages: [], nativeResources: 'not-bundled' })
   await installProductHost({ product: output, adapter: host })
   const { desktopHost } = await json(join(output, 'assembly.json'))
@@ -126,7 +127,7 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   await write(join(d, 'package.json'), { ...manifest, name: 'eduwork-product-runtime', private: true })
   const receipt = { developmentOnly: true, dsh: dev.dshVersion, sourceFileSetSHA256: (await json(join(repository, 'source-receipt.json'))).fileSetSHA256,
     packageLockSHA256: await digest(join(d, '.chatecnu-dsh-npm-install-lock.json')), plugins: externalPackages,
-    extraRuntimePackages, sourcePackages, disabledByDefaultBundles, updates: false,
+    extraRuntimePackages, sourcePackages, disabledByDefaultBundles, runtimePatches, updates: false,
     notBundled: ['Office Python environment', '@openai/codex-win32-x64'] }
   await write(join(output, 'development-receipt.json'), receipt)
   console.log('Prepared', dev.dshVersion, externalPackages.length, 'source plugins and', sourcePackages.length, 'private extensions')

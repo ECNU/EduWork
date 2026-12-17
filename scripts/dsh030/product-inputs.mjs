@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { candidate, verifyRuntime } from './check.mjs'
+import { patchRemotionRendererRuntime, remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 import { packages } from '../packages/catalog.mjs'
 import { dsh030Distribution, developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
 
@@ -105,4 +106,41 @@ export async function checkDevelopmentPlugins(runtime, dependencies) {
     if (manifest.main) assert((await stat(join(dir, manifest.main))).isFile(), 'Missing plugin entry ' + name)
     return { name, version: manifest.version, source: 'development', manifestSHA256: await digest(join(dir, 'package.json')) }
   }))
+}
+
+// The development product keeps third-party plugin dependencies under @eduwork.
+// Check resolution from the same owner as Studio before trusting a patch receipt.
+const rendererOutputs = {
+  'dist/port-config.js': '9529d43936f1e2bcc2ed2422cc085ccf2dcdf768689f98e6eb38dcc9c06fac8c',
+  'dist/get-port.js': '1113e0292ee61bcaee88cf3cb45fca54f31ae72850dc8b27fbde25e42c401838',
+}
+
+function rendererModules(modules) {
+  const owner = join(modules, '@eduwork')
+  const dependencies = join(owner, 'node_modules')
+  const fromStudio = createRequire(join(owner, 'dsh-artifact-services/lib/runtime.js'))
+  const name = remotionRendererPatch.package
+  assert.equal(fromStudio.resolve(name), join(dependencies, name, 'dist/index.js'), 'Unexpected Studio renderer')
+  return dependencies
+}
+
+export async function verifyDevelopmentRenderer(modules, receipts) {
+  const { id, package: name, version, files } = remotionRendererPatch
+  const root = join(rendererModules(modules), name)
+  const manifest = await json(join(root, 'package.json'))
+  assert.equal(manifest.name, name)
+  assert.equal(manifest.version, version)
+  const expected = Object.entries(files).map(([file, beforeSHA256]) => ({
+    id, package: name, version, file, beforeSHA256, afterSHA256: rendererOutputs[file],
+  }))
+  assert.deepEqual(receipts, expected, 'Unexpected development renderer receipt')
+  for (const { file, afterSHA256 } of expected) {
+    assert.equal(await digest(join(root, file)), afterSHA256, 'Unexpected development renderer file ' + file)
+  }
+}
+
+export async function prepareDevelopmentRenderer(modules) {
+  const receipts = await patchRemotionRendererRuntime(rendererModules(modules))
+  await verifyDevelopmentRenderer(modules, receipts)
+  return receipts
 }

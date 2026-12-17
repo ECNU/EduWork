@@ -167,6 +167,8 @@ export async function assembleWindows({
   if (dsh030) {
     const { verifyRuntime } = await import('../../scripts/dsh030/check.mjs')
     await verifyRuntime(join(product, 'd'), { desktop: true })
+    const { verifyDevelopmentRenderer } = await import('../../scripts/dsh030/product-inputs.mjs')
+    await verifyDevelopmentRenderer(join(product, 'd/node_modules'), identity.runtimePatches)
   }
   const nodeLicense = join(dirname(node), 'LICENSE')
   if (!await isFile(nodeLicense)) throw new Error('Use the extracted official Node distribution, including its LICENSE beside node.exe')
