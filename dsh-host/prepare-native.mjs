@@ -61,6 +61,10 @@ export function adaptNativeHostEntry(input, dsh030 = false) {
   // the CLI manifest here makes profile resolution omit all product packages.
   text = replace(text, "const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')", "const installAnchor = join(runtimeDir, 'package.json')")
   if (dsh030) {
+    text = "import { bufferDesktopStartup } from './desktop-keep-alive.mjs'\n" + text
+    text = replace(text, '  const injections = ctx.webServer.collectIndexInjections(admission.peer)',
+      `  ctx.effect(() => bufferDesktopStartup(ctx.webServer.port))
+  const injections = ctx.webServer.collectIndexInjections(admission.peer)`)
     // The CLI Runtime does not ship the private Desktop composition. Compile
     // its verifier from the very same revision as the two IPC endpoints.
     text = replace(text, "'@deepseek-ai/dsh-host-authentication-desktop'", "'./authentication-desktop.js'")
@@ -142,6 +146,7 @@ export async function prepareNative({ upstream, output, dsh030 = false }) {
   }
   const policy = distributionPolicy()
   if (dsh030) {
+    await emit('desktop-host/lib/desktop-keep-alive.mjs', await readFile(new URL('./desktop-keep-alive.mjs', import.meta.url), 'utf8'))
     await emit('parent-authentication.mjs', transform(input['apps/desktop/src/parent-authentication.ts']))
     for (const name of ['authentication', 'shared-texture']) {
       await emit(`desktop-host/lib/${name}.js`, transform(input[`apps/desktop-host/src/${name}.ts`]))
@@ -174,7 +179,7 @@ export async function prepareNative({ upstream, output, dsh030 = false }) {
   await emit('LICENSE-DeepSeek', input.LICENSE)
   await emit('desktop-host/LICENSE', input.LICENSE)
   const receipt = { schemaVersion: 1, upstreamCommit: contract.commit, upstreamVersion: contract.packageVersion, protocolVersion: 4,
-    sources, outputs, nodeVersion: process.version, adaptations: [...(dsh030 ? ['upstream-parent-authentication'] : []), 'private-stdin-bootstrap', 'bounded-redacted-log-callback',
+    sources, outputs, nodeVersion: process.version, adaptations: [...(dsh030 ? ['upstream-parent-authentication', 'desktop-startup-keep-alive-buffer'] : []), 'private-stdin-bootstrap', 'bounded-redacted-log-callback',
       'recoverable-product-settings-migration', 'composition-owned-office-and-accounts', 'prepend-update-admission',
       'preserve-unencoded-response-length', 'distribution-privacy-overlay', 'cold-session-schedule-quit-inspection'] }
   await emit('receipt.json', JSON.stringify(receipt, null, 2) + '\n')

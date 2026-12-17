@@ -33,6 +33,6 @@ jobs:
           EDUWORK_DSH030_RUNTIME: dist/dsh030
         run: |
           node scripts/dsh030/check.mjs --runtime dist/dsh030
-          node --test scripts/dsh030/check.test.mjs
+          node --test scripts/dsh030/check.test.mjs dsh-host/test/desktop-keep-alive.test.mjs
       - name: Start the official Web profile with an isolated test bundle
         run: node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030

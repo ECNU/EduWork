@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T02:18:09.943Z",
-  "fileSetSHA256": "4fff57827a84d03c8a683d58c685373c666c6abcde24167415271926ead25534",
+  "createdAt": "2026-12-17T02:38:58.920Z",
+  "fileSetSHA256": "f7ac2c3171d8109710743eb6aecb5c6e09cc517d1165d2fa285c3286c078239e",
   "files": [
     {
       "path": ".gitattributes",
@@ -57,7 +57,7 @@
     },
     {
       "path": ".github/workflows/validate-dsh030.yml",
-      "sha256": "f32347f4583cd43586b170dd4cb9c7454532f3a7994d99b49ce0095f6b9236ea"
+      "sha256": "1023eab95686cfc2558461792e20fe25f3cc4bb9da814c22b4967093270283d3"
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
@@ -1828,6 +1828,10 @@
       "sha256": "b19a17ffca95d263dd04c3bc6019da34c5991dcb3e20836fe1e150f253749eae"
     },
     {
+      "path": "dsh-host/desktop-keep-alive.mjs",
+      "sha256": "a37f8d44bc0e436e5eda9357ee94d00e036752d7fd6217e3039286015b7199f5"
+    },
+    {
       "path": "dsh-host/desktop-log.mjs",
       "sha256": "0c577e1268f0f0f4853a588ba4e4b160e5aa52b9ff791f465bc32a6843b4f43f"
     },
@@ -1873,7 +1877,7 @@
     },
     {
       "path": "dsh-host/prepare-native.mjs",
-      "sha256": "49dd76d224f38b9c45e0209f77c66cef3a31e623650fb557e99f2d56fc5fd489"
+      "sha256": "7852513b498ef0da232571c32cdc57e0530e25e062ecd799843935d7795b05a6"
     },
     {
       "path": "dsh-host/prepare.mjs",
@@ -1936,6 +1940,10 @@
       "sha256": "cb973714e9ad9ea07eb8ced7fab8b99ae5bdb867f8c5431fb2f71e67791fc17f"
     },
     {
+      "path": "dsh-host/test/desktop-keep-alive.test.mjs",
+      "sha256": "75535c55a6dac1088617a64d315d086c76fcd291b01b0c658a5744a3c42061c4"
+    },
+    {
       "path": "dsh-host/test/desktop-updates.test.mjs",
       "sha256": "1863fec85329c0fd7f9375d929ea1371ddd6beb4eae7229d3ab3015db46f8134"
     },
@@ -1969,7 +1977,7 @@
     },
     {
       "path": "dsh-host/test/native-030.test.mjs",
-      "sha256": "66b9435179c6cf9cd944d30c2864b7f350440c203b3603e56e66d5f67355eeb7"
+      "sha256": "0978d75d82be4f58d7b59c38ad1e37961ecac8a2ad63999577fe876716acdf3c"
     },
     {
       "path": "dsh-host/test/native-host-output.test.mjs",

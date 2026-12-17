@@ -21,6 +21,10 @@ test('0.3 Host verifies the new sources and emits a complete private IPC handsha
   const output = join(root, 'host')
   const receipt = await prepareNative({ upstream, output, dsh030: true })
   assert.equal(receipt.upstreamVersion, '0.3.0-rc.3')
+  assert.ok(receipt.adaptations.includes('desktop-startup-keep-alive-buffer'))
+  assert.ok(receipt.outputs['desktop-host/lib/desktop-keep-alive.mjs'])
+  const entry = await readFile(join(output, 'desktop-host/lib/index.js'), 'utf8')
+  assert.ok(entry.includes('bufferDesktopStartup(ctx.webServer.port)'))
   await assert.rejects(prepareNative({ upstream, output: join(root, 'old') }), /source hash mismatch/)
   for (const file of Object.keys(receipt.outputs).filter(file => /\.(?:mjs|js)$/.test(file))) {
     const content = await readFile(join(output, file), 'utf8')
