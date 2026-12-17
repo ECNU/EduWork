@@ -198,6 +198,10 @@ export function configureEduworkPaths() {
   })
   pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
     localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
+  if (pendingInstalledMigration && process.argv.includes('--updated')) {
+    pendingInstalledMigration.approval = process.env.EDUWORK_APPROVED_MIGRATION_SHA256
+  }
+  delete process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   earlyPortableRedirect = readPortableRedirect()
   if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
     return activateBootstrapPaths()

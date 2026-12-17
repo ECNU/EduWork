@@ -315,7 +315,7 @@ test('NSIS include checks the installer cache path per distribution', () => {
 test('NSIS finish page relaunches a forced update but leaves manual installation unchanged', () => {
   const include = installerInclude(desktop)
   const finishPage = include.match(/!macro customFinishPage\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(finishPage, /\$\{if\} \$\{isUpdated\}\s+\$\{andIf\} \$\{isForceRun\}\s+HideWindow\s+Exec '"\$appExe" --updated'\s+Abort\s+\$\{endif\}/)
+  assert.match(finishPage, /\$\{if\} \$\{isUpdated\}\s+\$\{andIf\} \$\{isForceRun\}\s+HideWindow\s+\$\{if\} \$EduWorkMigrationDigest != ""\s+StrCpy \$R1 \$EduWorkMigrationDigest\s+System::Call .*EDUWORK_APPROVED_MIGRATION_SHA256.*\s+\$\{endif\}\s+Exec '"\$appExe" --updated'\s+Abort\s+\$\{endif\}/)
   assert.match(finishPage, /!define MUI_PAGE_CUSTOMFUNCTION_PRE (\w+)\n\s+!insertmacro MUI_PAGE_FINISH/)
   const [, callback] = finishPage.match(/!define MUI_PAGE_CUSTOMFUNCTION_PRE (\w+)/)
   assert.ok(finishPage.includes(`Function ${callback}\n`))
@@ -420,8 +420,20 @@ test('NSIS binds install identity before stock removal and verifies it before da
   assert.match(include, /DetailPrint .*\$EduWorkDataCleanupStage.*\$EduWorkDataCleanupError[\s\S]*MessageBox .* \/SD IDOK\s+SetErrorLevel 1/)
 })
 
+test('only an interactive portable migration may proceed past Setup initialization with consent', () => {
+  const include = installerInclude(desktop, 'C:\\test path\\Updater.exe')
+  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration\s+StrCpy \$INSTDIR/)
+  const prompt = include.match(/!macro EduWorkConfirmPortableMigration\n([\s\S]*?)\n!macroend/)[1]
+  assert.match(prompt, /\$\{GetOptions\} .* "--eduwork-portable-migration" .*\s+\$\{ifNot\} \$\{Errors\}/)
+  assert.match(prompt, /\$\{Silent\}\s+\$\{orIf\} .*S!= "--updated --force-run --eduwork-portable-migration"\s+SetErrorLevel 1\s+Quit/)
+  assert.ok(prompt.includes('File "/oname=$PLUGINSDIR\\EduWork-Updater.exe" "C:\\test path\\Updater.exe"'))
+  assert.ok(prompt.includes(`portable-migration confirm-install ${desktop.distribution} ${desktop.productVersion} "$EXEPATH"`))
+  assert.match(prompt, /S== "cancelled"\s+;[^\n]*\s+SetErrorLevel 0\s+Quit/)
+  assert.match(prompt, /\$R0 S!= "0"\s+\$\{orIf\} \$R2 != 64\s+SetErrorLevel 1\s+Quit/)
+})
+
 test('NSIS binds deletion to the current edition and never follows reparse points', () => {
-  const include = installerInclude({ distribution: 'test-edition', appId: 'org.eduwork.test-edition.electron' })
+  const include = installerInclude({ ...desktop, distribution: 'test-edition', appId: 'org.eduwork.test-edition.electron' })
   assert.ok(include.includes('\\EduWork\\test-edition'))
   assert.ok(include.includes('\\eduwork-installer-test-edition-updater'))
   assert.ok(include.includes('\\\\?\\'))
@@ -475,6 +487,8 @@ test('installer packaging reads the version-specific channel artifact', async t 
   const candidate = join(root, 'candidate'), resources = join(candidate, 'resources'), app = join(resources, 'app')
   await mkdir(app, { recursive: true })
   await writeFile(join(candidate, 'EduWork-Electron.exe'), 'candidate')
+  await mkdir(join(resources, 'update'))
+  await writeFile(join(resources, 'update/EduWork-Updater.exe'), 'candidate updater')
   await writeFile(join(candidate, 'version'), '44.0.0\n')
   const icon = join(root, 'icon.ico'), installedReceipt = join(root, 'installed-receipt.json')
   const electronBuilderCli = join(root, 'mock-electron-builder.mjs')

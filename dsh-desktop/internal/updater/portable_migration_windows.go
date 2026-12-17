@@ -206,6 +206,9 @@ func readMatchingMigrationIntent(path, root, intentID string, desktop migrationI
 }
 
 func RunPortableMigration(args []string) (result error) {
+	if len(args) > 0 && args[0] == "confirm-install" {
+		return confirmInstallerMigration(args[1:])
+	}
 	options := flag.NewFlagSet("portable-migration", flag.ContinueOnError)
 	mode := options.String("mode", "", "")
 	distribution := options.String("distribution", "", "")
@@ -431,7 +434,7 @@ func configureMigrationAppCommand(command *exec.Cmd) {
 	for _, entry := range command.Env {
 		name, _, _ := strings.Cut(entry, "=")
 		switch strings.ToUpper(name) {
-		case "DSH_HOME", "DSH_DESKTOP_DIAGNOSTIC_FILE", "EDUWORK_CONFIG_FILE":
+		case "DSH_HOME", "DSH_DESKTOP_DIAGNOSTIC_FILE", "EDUWORK_CONFIG_FILE", "EDUWORK_APPROVED_MIGRATION_SHA256":
 		default:
 			filtered = append(filtered, entry)
 		}

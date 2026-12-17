@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T07:36:07.246Z",
-  "fileSetSHA256": "9ef5bff2121d9e5421a735ab025b2c9e4eeb4e34ae6a0aa4495d2c44252f2d34",
+  "createdAt": "2026-12-17T09:06:47.530Z",
+  "fileSetSHA256": "1314ec969e13f3caa62aecb1016d98f0bbac63629fdb1a59f09a9a46bedaa031",
   "files": [
     {
       "path": ".gitattributes",
@@ -924,16 +924,24 @@
       "sha256": "dbd2da8b69c26619d843aaf2cf5814b886c6aa922402efd4035b7b69cce59678"
     },
     {
+      "path": "dsh-desktop/internal/updater/portable_confirmation_windows_test.go",
+      "sha256": "58a5a70a5945aaf64ec803338fa7e31eb91fe91e231571a3736372d21c594b3d"
+    },
+    {
+      "path": "dsh-desktop/internal/updater/portable_confirmation_windows.go",
+      "sha256": "97f39370c42a6228c1df0e28305314975a0b297957e1afb35a9edb67e1276445"
+    },
+    {
       "path": "dsh-desktop/internal/updater/portable_migration_other.go",
       "sha256": "798466e7c1de45a192757c392cd0ad31f050a9e98a0c73781eb2f29a513c36a9"
     },
     {
       "path": "dsh-desktop/internal/updater/portable_migration_windows_test.go",
-      "sha256": "8ef96fec0964ff0d2558c3081c8166b25a7e9f008b0cf6dec6a432618cf4770c"
+      "sha256": "ae179713e5f226dfdc50a4bfdac48ef02e4278111bb75157b5740139b8544d56"
     },
     {
       "path": "dsh-desktop/internal/updater/portable_migration_windows.go",
-      "sha256": "fd1d0f3b28384e291131b98fb4cb1614b54ceadb2a908158dbef44210861b928"
+      "sha256": "4a5d13997efe893ac33c040674756643937b52e7d7b45636234a8790125c1f66"
     },
     {
       "path": "dsh-desktop/internal/updater/process_other.go",
@@ -1245,7 +1253,7 @@
     },
     {
       "path": "dsh-electron/src/first-run-migration.mjs",
-      "sha256": "2aabda68588b9bcbf133f7bb26f048a45c9167d0ea2d83a1829261619f74e1d5"
+      "sha256": "5205c02b5e192d5d24cc2b7a10d15f7da8ae7e52eaed3a5d49140f9e0417d305"
     },
     {
       "path": "dsh-electron/src/first-run-progress.mjs",
@@ -1349,7 +1357,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "f9d7118ce41528c4d71c970afa3292ae53f096969ee58057ba8e9d1b7f098f90"
+      "sha256": "95441c5897051846eef990007bde80a57b82f0b4bb85da2da54f70b8371ac633"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1553,7 +1561,7 @@
     },
     {
       "path": "dsh-electron/tests/first-run-migration.test.mjs",
-      "sha256": "7fa6506ba3d70b1e3d2e0969830cba5774a9cf7694a82c786d8bef3e1e34b44c"
+      "sha256": "27e746f1d59b868a552232c2480eb01ae80295a8d4d35c1f700d32b2418c14fc"
     },
     {
       "path": "dsh-electron/tests/first-run.test.mjs",
@@ -25069,7 +25077,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "64be77a2bc1c5f54a6d67afc7c3f3f847524ebc3d1642c6fda7745acd9880cde"
+      "sha256": "0141c0adeba30334297157cf724dc51652adce428578c064a88d28b6f9afedee"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25457,7 +25465,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "43a2e15f230ec1eb9130fdc97fd011386401840028d9db0fccdd161a6e0a0a87"
+      "sha256": "e26fef25c3c1740d5c0a56a638cf5084a5c44d82357f3f7a0ef039db564cef0c"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

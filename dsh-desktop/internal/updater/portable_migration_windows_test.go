@@ -159,7 +159,7 @@ func TestPortableMigrationRedirectHintFollowsSuccessfulLaunchOnly(t *testing.T) 
 
 func TestPortableMigrationLaunchStripsSourceEnvironment(t *testing.T) {
 	command := exec.Command("EduWork-Electron.exe")
-	command.Env = []string{"DSH_HOME=source", "dsh_desktop_diagnostic_file=source", "EDUWORK_CONFIG_FILE=source", "EDUWORK_LAUNCHER_RESTART=1", "LOCALAPPDATA=target"}
+	command.Env = []string{"DSH_HOME=source", "dsh_desktop_diagnostic_file=source", "EDUWORK_CONFIG_FILE=source", "EDUWORK_LAUNCHER_RESTART=1", "EDUWORK_APPROVED_MIGRATION_SHA256=old", "LOCALAPPDATA=target"}
 	configureMigrationAppCommand(command)
 	for _, entry := range command.Env {
 		if entry != "LOCALAPPDATA=target" && !strings.HasPrefix(strings.ToUpper(entry), "SYSTEMROOT=") {
