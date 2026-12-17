@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { patchSessionSearchRuntime } from '../patch-session-search-runtime.mjs'
+import { patchEntryCustomizationRuntime } from '../patch-entry-customization-runtime.mjs'
 import { patchClientModuleMetadataRuntime } from '../patch-client-module-metadata-runtime.mjs'
 import { candidate, verifyRuntime } from './check.mjs'
 import { adaptBundleSource, bootEntry, bundlePatch } from './bundle-source.mjs'
@@ -23,7 +24,12 @@ assert.equal(receipt.dshVersion, bundlePatch.version)
 const entry = join(runtime, bootEntry)
 await writeFile(entry, adaptBundleSource(await readFile(entry)))
 const modules = join(runtime, 'node_modules')
-receipt.compatibilityPatches.push(bundlePatch, await patchSessionSearchRuntime(modules), await patchClientModuleMetadataRuntime(modules))
+receipt.compatibilityPatches.push(
+  bundlePatch,
+  await patchSessionSearchRuntime(modules),
+  await patchClientModuleMetadataRuntime(modules),
+  await patchEntryCustomizationRuntime(modules),
+)
 await writeFile(join(runtime, '.chatecnu-dsh-runtime.json'), JSON.stringify(receipt, null, 2) + '\n')
 await verifyRuntime(runtime, { desktop: true })
 console.log('Prepared isolated desktop Runtime with ' + receipt.compatibilityPatches.map(patch => patch.id).join(', '))

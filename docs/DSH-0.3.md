@@ -70,11 +70,13 @@ rc.3 原包可能执行手装新版的代码，同时读取内置旧版的挂载
 
 桌面联调还沿用两项已核对的修正。会话持续写入时，搜索以活跃会话的内存内容为准，仍校验持久化会话的增删、头信息和非活跃会话的版本。在 Windows 清理备份硬链接时，如果客户端文件的内容和修改时间都没变，保留当前模块版本。内容变化或显式重建仍触发重载。已有桌面联调目录需要重新准备。独立 Web 保持官方原包。
 
+“更多”菜单中的“创建你的插件”会先查询官方 Agent 预设列表。代码工作视图未开启、Creator 未启用或预设不可用时，入口会显示原因，保留原有草稿。可用时仍由上游创建草稿，不自动发送或启用预设。
+
 以下回归从未修改的 npm Runtime 读取输入，仅在测试临时目录应用修正。请先按上文准备独立 Web Runtime，并确保临时目录支持硬链接。
 
 ```powershell
 $env:EDUWORK_TEST_RUNTIME = (Resolve-Path 'dist/dsh030-rc3').Path
-node --test scripts/test/session-search-runtime.test.mjs scripts/test/client-module-metadata-runtime.test.mjs
+node --test scripts/test/session-search-runtime.test.mjs scripts/test/client-module-metadata-runtime.test.mjs scripts/test/entry-customization-runtime.test.mjs
 ```
 
 这条路径只供联调。产品启动与升级流程、完整 EduWork 插件组合、旧数据迁移、模型调用及机构登录需单独验证。默认桌面锁和发行入口保持原样。
