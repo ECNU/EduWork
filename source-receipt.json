@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T14:24:23.146Z",
-  "fileSetSHA256": "8089626d3ac8bfbaf6973e7ca562a42f75b471de4cac973ee5ec35b278e9a766",
+  "createdAt": "2026-12-17T14:48:37.200Z",
+  "fileSetSHA256": "a0bcfec0658af40d25c3b2929bff4b71283ea75787b978306421806157c12174",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "04d47bffb26af5772dd56634f1bfaf8b171eec2ec7860143229bfe28638e91f7"
+      "sha256": "6eddc3c1b05ae722b141ede9b66b58959f8fe2de3e9d5703c3244e0bd41a0baa"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -24913,7 +24913,7 @@
     },
     {
       "path": "scripts/dsh030/check.mjs",
-      "sha256": "b2d13dea8dd9ec929852107112fb473bb5602368cea945bbaa906ffc957ac082"
+      "sha256": "299486839202f29cec413e3757e31d234446ad62e8d2e9678bfc43ccd84265cd"
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
@@ -24937,7 +24937,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-desktop-runtime.mjs",
-      "sha256": "56fed4812cffccfbd7eef6ca66dabee28795352140556a6b1f2e0de6819f7fd3"
+      "sha256": "967bc442b1c5474796134ac84bfe629e8e8fa2444b0d32fa13699aa92b7f6151"
     },
     {
       "path": "scripts/dsh030/prepare-plugins.mjs",
@@ -25261,7 +25261,7 @@
     },
     {
       "path": "scripts/patch-entry-customization-runtime.mjs",
-      "sha256": "857fbcafd32f0bb049817df8e2823dfe0136f49d748113dc8cc3aa572314dae2"
+      "sha256": "a3973472de26c72fc1ebb5146dbb36066f76c66f4bd42a01f35cf7162355803b"
     },
     {
       "path": "scripts/patch-permission-icons-runtime.mjs",
@@ -25501,7 +25501,7 @@
     },
     {
       "path": "scripts/test/entry-customization-runtime.test.mjs",
-      "sha256": "843532243f92d850ecdd4fc081e390ca092996e5d012d94e3f58e19850a969a6"
+      "sha256": "0216d85fb08cb849331ca2486275f5ff73c350dc2a9fd5eccc3ac4ba1dd7e59b"
     },
     {
       "path": "scripts/test/generated-client-normalization.test.mjs",

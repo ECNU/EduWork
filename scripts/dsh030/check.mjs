@@ -7,11 +7,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { bootEntry, bundlePatch, verifyBundleSource } from './bundle-source.mjs'
 import { sessionSearchRc3 } from '../patch-session-search-runtime.mjs'
+import { entryCustomizationRc3 } from '../patch-entry-customization-runtime.mjs'
 import { clientModuleMetadataRc3 } from '../patch-client-module-metadata-runtime.mjs'
 
 const desktopFixes = [
   { ...sessionSearchRc3, afterSHA256: '990130346c22a79ea5dbab4249af006318411bb484b90f4215a5e9090f5c30cb' },
   { ...clientModuleMetadataRc3, afterSHA256: '6f00cbc47b7df4ecbaa60c1ca42a91c166a09b5d842f330ebd385d790dd55873' },
+  { ...entryCustomizationRc3, afterSHA256: '0be5285212e61ea1a2a125b05bbeb352823cb4c6b90a0d04bb51e26e58c427f7' },
 ]
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))

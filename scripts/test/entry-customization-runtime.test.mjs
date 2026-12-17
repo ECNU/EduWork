@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
@@ -41,8 +42,11 @@ test('adapted npm menu keeps all three native slots, plugin navigation and appen
   await mkdir(join(copy, 'lib'), { recursive: true })
   await writeFile(join(copy, 'package.json'), await readFile(join(originalRoot, 'package.json')))
   await writeFile(join(copy, patch.file), original)
-  await patchEntryCustomizationRuntime(modules)
+  const receipt = await patchEntryCustomizationRuntime(modules)
   const output = await readFile(join(copy, patch.file), 'utf8')
+  assert.equal(receipt.beforeSHA256, createHash('sha256').update(original).digest('hex'))
+  assert.equal(receipt.afterSHA256, createHash('sha256').update(output).digest('hex'))
+  assert.equal(receipt.version, JSON.parse(await readFile(join(originalRoot, 'package.json'))).version)
   assert.deepEqual(await readFile(join(originalRoot, patch.file)), original)
   await assert.rejects(patchEntryCustomizationRuntime(modules), /input changed/)
   await writeFile(join(copy, 'package.json'), JSON.stringify({ name: patch.package, version: '0.2.2' }))
