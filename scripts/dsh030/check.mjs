@@ -5,7 +5,14 @@ import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { bootEntry, verifyBundleSource } from './bundle-source.mjs'
+import { bootEntry, bundlePatch, verifyBundleSource } from './bundle-source.mjs'
+import { sessionSearchRc3 } from '../patch-session-search-runtime.mjs'
+import { clientModuleMetadataRc3 } from '../patch-client-module-metadata-runtime.mjs'
+
+const desktopFixes = [
+  { ...sessionSearchRc3, afterSHA256: '990130346c22a79ea5dbab4249af006318411bb484b90f4215a5e9090f5c30cb' },
+  { ...clientModuleMetadataRc3, afterSHA256: '6f00cbc47b7df4ecbaa60c1ca42a91c166a09b5d842f330ebd385d790dd55873' },
+]
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -34,6 +41,15 @@ export async function verifyRuntime(runtime, { desktop = false } = {}) {
   }
   const adapted = verifyBundleSource(await readFile(join(runtime, bootEntry)), receipt.compatibilityPatches)
   assert.equal(adapted, desktop, desktop ? 'Use prepare-desktop-runtime.mjs for this check' : 'Expected the original Web Runtime')
+  assert.deepEqual(receipt.compatibilityPatches, desktop ? [bundlePatch, ...desktopFixes] : [], 'Unexpected Runtime patches')
+  for (const fix of desktopFixes) {
+    const root = join(runtime, 'node_modules', fix.package)
+    const manifest = await json(join(root, 'package.json'))
+    assert.equal(manifest.name, fix.package)
+    assert.equal(manifest.version, fix.version)
+    assert.equal(sha256(await readFile(join(root, fix.file))), desktop ? fix.afterSHA256 : fix.beforeSHA256,
+      'Unexpected Runtime bytes for ' + fix.package)
+  }
   return receipt
 }
 

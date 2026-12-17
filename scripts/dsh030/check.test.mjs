@@ -4,9 +4,9 @@ import { checkLock, pluginPlan } from './prepare-plugins.mjs'
 import { packages } from '../packages/catalog.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { validateNpmRuntimeLock } from '../../dsh-desktop/scripts/prepare-dsh-runtime.mjs'
 import { candidate, checkPlugin, declaresDshRequirement, verifyRuntime } from './check.mjs'
@@ -141,4 +141,40 @@ test('Web loads a local bundle even when the parent has an identically named glo
     const row = JSON.parse(result.stdout).entries.find(entry => entry.name === name)
     assert.equal(row?.local, true)
     assert.equal(row.state, 2)
+  })
+
+test('a desktop Runtime requires the complete patch receipt and the matching on-disk code',
+  { skip: !process.env.EDUWORK_DSH030_DESKTOP_RUNTIME }, async t => {
+    const original = process.env.EDUWORK_DSH030_DESKTOP_RUNTIME
+    const receipt = await verifyRuntime(original, { desktop: true })
+    const dir = await mkdtemp(join(tmpdir(), 'eduwork-runtime-check-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const copy = async file => {
+      await mkdir(dirname(join(dir, file)), { recursive: true })
+      await copyFile(join(original, file), join(dir, file))
+    }
+    await copy('.chatecnu-dsh-npm-install-lock.json')
+    for (const name of ['dsh', 'dsh-web-app', 'dsh-storage-sqlite']) {
+      await copy(join('node_modules/@deepseek-ai', name, 'package.json'))
+    }
+    const patches = receipt.compatibilityPatches
+    for (const patch of patches) {
+      await copy(join('node_modules', patch.package, 'package.json'))
+      await copy(join('node_modules', patch.package, patch.file))
+    }
+    const save = compatibilityPatches => writeFile(join(dir, '.chatecnu-dsh-runtime.json'),
+      JSON.stringify({ ...receipt, compatibilityPatches }))
+    const check = () => verifyRuntime(dir, { desktop: true })
+    await save(patches.slice(0, 1))
+    await assert.rejects(check(), /Unexpected Runtime patches/)
+    await save([...patches, patches[1]])
+    await assert.rejects(check(), /Unexpected Runtime patches/)
+    await save(patches)
+    await check()
+    for (const patch of patches.slice(1)) {
+      const file = join('node_modules', patch.package, patch.file)
+      await writeFile(join(dir, file), 'stale code')
+      await assert.rejects(check(), /Unexpected Runtime bytes/)
+      await copy(file)
+    }
   })

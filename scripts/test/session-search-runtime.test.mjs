@@ -17,7 +17,11 @@ test('packaged search retains consistency while live sessions flush', { skip: !r
   const require = createRequire(join(runtime, 'package.json'))
   const load = name => import(pathToFileURL(require.resolve('@deepseek-ai/' + name)).href)
   const { Context } = await load('cordis')
-  const { default: SessionStore, SESSION_FORMAT_VERSION } = await load('dsh-session')
+  const session = await load('dsh-session')
+  const { SESSION_FORMAT_VERSION } = session
+  // rc.3 split the live store from the data provider. Use the real services for both versions.
+  const SessionStore = session.default ?? (await load('dsh-session-store')).default
+  const SessionData = session.default ? undefined : (await load('dsh-session-data-persisted')).default
   const { default: Projection } = await load('dsh-session-projection')
   const { default: Persistence } = await load('dsh-session-persistence')
   const { default: OriginalQuery } = await load('dsh-session-query-sqlite')
@@ -32,6 +36,7 @@ test('packaged search retains consistency while live sessions flush', { skip: !r
   await writeFile(join(packageRoot, 'package.json'), await readFile(join(dirname(originalPath), '../package.json')))
   await writeFile(join(packageRoot, sessionSearchPatch.file), original)
   const receipt = await patchSessionSearchRuntime(modules)
+  assert.equal(receipt.beforeSHA256, createHash('sha256').update(original).digest('hex'))
   assert.equal(receipt.afterSHA256, createHash('sha256').update(await readFile(join(packageRoot, sessionSearchPatch.file))).digest('hex'))
   assert.deepEqual(await readFile(originalPath), original, 'verified npm input is untouched')
   await assert.rejects(patchSessionSearchRuntime(modules), /input changed/, 'do not patch twice')
@@ -78,15 +83,30 @@ test('packaged search retains consistency while live sessions flush', { skip: !r
       }
     }
     const ctx = new Context()
-    const fibers = [await ctx.plugin(SessionStore), await ctx.plugin(Projection),
-      await ctx.plugin(FixturePersistence), await ctx.plugin(engine, { path: ':memory:', openAt: 'first-search' })]
-    live = ctx.sessions.prepare('live', { seed: events('current live needle'), meta: { createdAt: 1 } })
+    const fibers = [await ctx.plugin(SessionStore)]
+    let data
+    if (SessionData) fibers.push(await ctx.plugin(SessionData))
+    fibers.push(await ctx.plugin(Projection))
+    if (SessionData) {
+      // Create before mounting persistence so the synthetic live log stays independent of the durable copy.
+      data = await ctx.sessionData.create(header('live'), { seed: events('current live needle') })
+      live = ctx.sessions.prepare(data, { mode: 'create' })
+    } else {
+      live = ctx.sessions.prepare('live', { seed: events('current live needle'), meta: { createdAt: 1 } })
+    }
     detach = ctx.sessions.enter(live)
+    if (SessionData) ctx.sessions.announce(live)
+    fibers.push(await ctx.plugin(FixturePersistence), await ctx.plugin(engine, { path: ':memory:', openAt: 'first-search' }))
     try {
       const request = { query: 'needle', ...(within ? { sessionId: 'cold' } : {}) }
       const page = await ctx.sessionQuery[within ? 'searchEvents' : 'searchSessions'](request)
       return { page, lists, reads, liveReads }
-    } finally { detach(); await ctx.sessionQuery.close(); for (const fiber of fibers.reverse()) await fiber.dispose() }
+    } finally {
+      detach()
+      await data?.close()
+      await ctx.sessionQuery.close()
+      for (const fiber of fibers.reverse()) await fiber.dispose()
+    }
   }
   await t.test('original package reproduces the failure', async () => {
     await assert.rejects(fixture(OriginalQuery, 'flush'), { code: 'SESSION_QUERY_PERSISTENCE_FAILED' })
