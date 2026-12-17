@@ -17,9 +17,13 @@ export default class DesktopServices extends Service {
       : null
     if (!scope) ctx.effect(() => ctx.settings.configure({ auto: false }))
     const preferences = () => scope ? scope.get() : Object.fromEntries(Object.keys(notificationDefaults).map(key => [key, config[key].get()]))
+    const logger = ctx.logger('desktop-services')
     this.attention = new DesktopAttention({ bridge: body => this.notificationBridge(body), preferences, goal: sessionId => {
       const agent = ctx.get('agents')?.get(sessionId)
       return agent && ctx.get('goals')?.get(agent)
+    }, listed: (items, preferences) => {
+      // Another plugin's listener must not stop the desktop's own notices.
+      try { ctx.emit('desktop-services/notices', items, preferences) } catch (error) { logger.warn(error) }
     } })
     observeDesktopAttention(ctx, this.attention)
     // Plugin notification availability must never gate Agent notifications.

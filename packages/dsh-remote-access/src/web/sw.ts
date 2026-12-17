@@ -5,19 +5,36 @@
  * (given the preamble first in its head), static files and plugin bundles
  * (cached per Host, since their URLs carry content hashes), and file
  * downloads and uploads. RPCs and streams bypass it through the preamble.
+ * It also shows the computers' notices pushed to this device, and opens the
+ * computer, at the conversation, when one is tapped.
  */
-import { appPath, hostPath, parseHostPath, type BridgeRequest, type BridgeResponse, type FetchMessage } from './bridge.ts'
+import type { PushMessage } from '../push/notifier.ts'
+import { appPath, hostPath, parseHostPath, type BridgeRequest, type BridgeResponse, type FetchMessage, type WorkerMessage } from './bridge.ts'
+import { fill, text } from './text.ts'
 
 // The DOM library is in scope for the rest of the client; declare the little of the worker scope used here.
 interface ExtendableEvent extends Event { waitUntil(promise: Promise<unknown>): void }
 interface FetchEvent extends ExtendableEvent { readonly request: Request; respondWith(response: Promise<Response>): void }
-interface WindowClient { readonly url: string; postMessage(message: FetchMessage, transfer: Transferable[]): void }
+interface PushEvent extends ExtendableEvent { readonly data: { json(): unknown } | null }
+interface NotificationEvent extends ExtendableEvent { readonly notification: Notification }
+interface WindowClient {
+  readonly url: string
+  postMessage(message: FetchMessage, transfer: Transferable[]): void
+  postMessage(message: WorkerMessage): void
+  focus(): Promise<WindowClient>
+}
 const worker = globalThis as unknown as {
   addEventListener(type: 'install' | 'activate', listener: (event: ExtendableEvent) => void): void
   addEventListener(type: 'fetch', listener: (event: FetchEvent) => void): void
+  addEventListener(type: 'push', listener: (event: PushEvent) => void): void
+  addEventListener(type: 'notificationclick', listener: (event: NotificationEvent) => void): void
   skipWaiting(): Promise<void>
-  clients: { claim(): Promise<void>; matchAll(options: { type: 'window'; includeUncontrolled: true }): Promise<readonly WindowClient[]> }
-  registration: { readonly scope: string }
+  clients: {
+    claim(): Promise<void>
+    matchAll(options: { type: 'window'; includeUncontrolled: true }): Promise<readonly WindowClient[]>
+    openWindow(url: string): Promise<WindowClient | null>
+  }
+  registration: { readonly scope: string; showNotification(title: string, options: NotificationOptions): Promise<void> }
 }
 
 /** The relay's base URL, one level above the scope. */
@@ -62,10 +79,15 @@ async function answer(request: Request, hostId: string, url: string): Promise<Re
   return response
 }
 
-/** Ask the loader page of this Host, which owns its tunnel. */
-async function viaLoader(hostId: string, request: BridgeRequest): Promise<BridgeResponse> {
+/** The open loader page of this Host, which owns its tunnel. */
+async function loaderOf(hostId: string): Promise<WindowClient | undefined> {
   const windows = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true })
-  const loader = windows.find(client => new URL(client.url).pathname === base.pathname + hostPath(hostId))
+  return windows.find(client => new URL(client.url).pathname === base.pathname + hostPath(hostId))
+}
+
+/** Ask the loader page of this Host. */
+async function viaLoader(hostId: string, request: BridgeRequest): Promise<BridgeResponse> {
+  const loader = await loaderOf(hostId)
   if (loader === undefined) return { error: `no loader page is open for ${appPath(hostId)}` }
   const { port1, port2 } = new MessageChannel()
   const reply = new Promise<BridgeResponse>(resolve => {
@@ -73,4 +95,34 @@ async function viaLoader(hostId: string, request: BridgeRequest): Promise<Bridge
   })
   loader.postMessage({ kind: 'fetch', request }, [port2, ...request.body === undefined ? [] : [request.body]])
   return reply
+}
+
+worker.addEventListener('push', event => {
+  const message = event.data!.json() as PushMessage
+  event.waitUntil(notify(message))
+})
+
+async function notify({ host, kind, label, tag, hostId, sessionId, test }: PushMessage): Promise<void> {
+  await worker.registration.showNotification(fill(text.notice.title, { host }), { body: fill(text.notice[kind], { label: label ?? '' }), tag, icon: `${base.href}icon.png`, data: { hostId, sessionId } })
+  // The page that turned notices on waits for this one.
+  if (test !== undefined) for (const client of await worker.clients.matchAll({ type: 'window', includeUncontrolled: true })) client.postMessage({ kind: 'push-test', nonce: test })
+}
+
+worker.addEventListener('notificationclick', event => {
+  event.notification.close()
+  const { hostId, sessionId } = event.notification.data as Pick<PushMessage, 'hostId' | 'sessionId'>
+  event.waitUntil(open(hostId, sessionId))
+})
+
+/** The computer's page, at the conversation when the notice is about one. */
+async function open(hostId: string, sessionId: string | undefined): Promise<void> {
+  const loader = await loaderOf(hostId)
+  if (loader !== undefined) {
+    if (sessionId !== undefined) loader.postMessage({ kind: 'open-session', sessionId })
+    await loader.focus()
+    return
+  }
+  const page = new URL(hostPath(hostId), base)
+  if (sessionId !== undefined) page.searchParams.set('session', sessionId)
+  await worker.clients.openWindow(page.href)
 }
