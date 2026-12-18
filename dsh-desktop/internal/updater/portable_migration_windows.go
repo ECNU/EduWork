@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -205,6 +206,9 @@ func readMatchingMigrationIntent(path, root, intentID string, desktop migrationI
 }
 
 func RunPortableMigration(args []string) (result error) {
+	if len(args) > 0 && args[0] == "confirm-install" {
+		return confirmInstallerMigration(args[1:])
+	}
 	options := flag.NewFlagSet("portable-migration", flag.ContinueOnError)
 	mode := options.String("mode", "", "")
 	distribution := options.String("distribution", "", "")
@@ -278,7 +282,7 @@ func RunPortableMigration(args []string) (result error) {
 			return err
 		}
 		if *worker {
-			return startInstalledMigration(executable)
+			return redirectInstalledMigration(executable, *intent, startInstalledMigration, showPortableRedirectHint)
 		}
 	}
 	if !*worker {
@@ -291,6 +295,53 @@ func RunPortableMigration(args []string) (result error) {
 		return nil
 	}
 	return runMigrationInstaller(cache, intentPath, local, root, desktop, *intent, *installer, *algorithm, *digest, *bytes)
+}
+
+// The worker waits for the old desktop to exit. Start the installed app first
+// so the hint never holds up launch. A pending import has its own recovery UI.
+func redirectInstalledMigration(executable, intent string, start func(string) error, hint func()) error {
+	if err := start(executable); err != nil {
+		return err
+	}
+	if intent == "" {
+		hint()
+	}
+	return nil
+}
+
+func showPortableRedirectHint() {
+	// A non-activating, click-through status window owned by the old helper.
+	// No shell registration or IPC with the newly launched app is required.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	user := windows.NewLazySystemDLL("user32.dll")
+	var work windows.Rect
+	const spiGetWorkArea = 0x30
+	const width, height, gap = 480, 54, 16
+	if ok, _, _ := user.NewProc("SystemParametersInfoW").Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&work)), 0); ok == 0 ||
+		work.Right-work.Left < width+gap || work.Bottom-work.Top < height+gap {
+		return
+	}
+	const exStyle = 0x08000000 | 0x00080000 | 0x80 | 0x20 // NOACTIVATE, LAYERED, TOOLWINDOW, TRANSPARENT
+	const style = 0x80000000 | 0x00800000 | 0x200 | 0x1   // POPUP, BORDER, SS_CENTERIMAGE, SS_CENTER
+	class := windows.StringToUTF16Ptr("STATIC")
+	text := windows.StringToUTF16Ptr("正在从旧入口打开标准安装版。下次请从桌面或开始菜单启动。")
+	window, _, _ := user.NewProc("CreateWindowExW").Call(exStyle, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(text)), style,
+		uintptr(work.Right-width-gap), uintptr(work.Bottom-height-gap), width, height, 0, 0, 0, 0)
+	if window == 0 {
+		return
+	}
+	defer user.NewProc("DestroyWindow").Call(window)
+	if ok, _, _ := user.NewProc("SetLayeredWindowAttributes").Call(window, 0, 248, 2); ok == 0 {
+		return
+	}
+	font, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject").Call(17) // DEFAULT_GUI_FONT
+	user.NewProc("SendMessageW").Call(window, 0x30, font, 0)                               // WM_SETFONT
+	const showInactive = 0x40 | 0x10 | 0x2 | 0x1                                           // SHOWWINDOW, NOACTIVATE, NOMOVE, NOSIZE
+	if ok, _, _ := user.NewProc("SetWindowPos").Call(window, ^uintptr(0), 0, 0, 0, 0, showInactive); ok != 0 {
+		user.NewProc("UpdateWindow").Call(window)
+		time.Sleep(2 * time.Second)
+	}
 }
 
 func showMigrationWorkerError(err error) {
@@ -383,7 +434,7 @@ func configureMigrationAppCommand(command *exec.Cmd) {
 	for _, entry := range command.Env {
 		name, _, _ := strings.Cut(entry, "=")
 		switch strings.ToUpper(name) {
-		case "DSH_HOME", "DSH_DESKTOP_DIAGNOSTIC_FILE", "EDUWORK_CONFIG_FILE":
+		case "DSH_HOME", "DSH_DESKTOP_DIAGNOSTIC_FILE", "EDUWORK_CONFIG_FILE", "EDUWORK_APPROVED_MIGRATION_SHA256":
 		default:
 			filtered = append(filtered, entry)
 		}
