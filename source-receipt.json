@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-18T08:57:16.352Z",
-  "fileSetSHA256": "a62cac8199d9ada0a86d6c3879a648423689a0e781bf904182089c39c745d7ce",
+  "createdAt": "2026-12-18T17:03:27.853Z",
+  "fileSetSHA256": "11df0799b3cdc856aafaf6a2587ffed5eadca4c9158d850be1a1b405543cf475",
   "files": [
     {
       "path": ".gitattributes",
@@ -25017,7 +25017,7 @@
     },
     {
       "path": "scripts/macos-dmg/package.py",
-      "sha256": "e6f3d4de0ae4b1ec7fbdb11d0c827c147f97a78045955d0d7e16cc24888eedaf"
+      "sha256": "2ca028ab61afea63d6bf374cf7557caaaea9a0a6a446e49401901385299c3370"
     },
     {
       "path": "scripts/macos-dmg/requirements.txt",
@@ -25033,11 +25033,11 @@
     },
     {
       "path": "scripts/macos-dmg/test_volume.py",
-      "sha256": "fc67cdde54530e5aa03ac9ab6f1bf751e456456700e5c9bf61829e54c93723b8"
+      "sha256": "9ac451484297eb0943610a85c871ff6031823afda2059d97a8d797a677bcfc61"
     },
     {
       "path": "scripts/macos-dmg/volume.py",
-      "sha256": "8ef5ced184ee99bac767324f6afd925b8c05a7d3f149d7fb6f2133daaf5970d6"
+      "sha256": "a319b947bf4cf5f07f68a88626caa25c993244ebf019fc7db05c7b00b017c808"
     },
     {
       "path": "scripts/macos-update-delta.mjs",
@@ -25233,7 +25233,7 @@
     },
     {
       "path": "scripts/prepare-macos-dmg.mjs",
-      "sha256": "b05738bdaf157a1651eddc0e26f44c327e17f593cca62a03e5b92bc0f8855dd1"
+      "sha256": "4727f7994c8bfa1bab56554e3b10658b47e54bcccb7dd574c692448b75e1a388"
     },
     {
       "path": "scripts/prepare-macos-dmg.ps1",
