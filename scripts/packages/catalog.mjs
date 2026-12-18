@@ -70,7 +70,7 @@ const nonProductWorkflowFiles = new Set([
   '.github/workflows/website.yml',
   '.github/workflows/packages-release.yml',
 ])
-const macosDmgPackagingPath = /^(?:scripts\/macos-dmg\/|scripts\/prepare-macos-dmg\.mjs$)/
+const macosDmgPackagingPath = /^(?:scripts\/macos-dmg\/|scripts\/prepare-macos-dmg\.mjs$|tests\/prepare-macos-dmg\.test\.mjs$)/
 
 export function selectProductChecks(files, { receiptOnly = false, full = false, reason = '' } = {}) {
   const buildInputs = [], integrationInputs = [], unknown = []

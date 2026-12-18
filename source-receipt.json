@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-18T08:57:16.352Z",
-  "fileSetSHA256": "a62cac8199d9ada0a86d6c3879a648423689a0e781bf904182089c39c745d7ce",
+  "createdAt": "2026-12-18T15:57:44.584Z",
+  "fileSetSHA256": "09f26f68a3182c855706680e69212291e7aa8283a09139b9083a699120a67a13",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".github/workflows/packages-release.yml",
-      "sha256": "7ef1cdc075fc94f1d31a91289320772bde5ca572e8d07d9e71c447f8caf8b5e3"
+      "sha256": "d807bb6913dcefdd3a750e5e335a44f5fdac04f7c1e33aa8be1ca523ee9293fb"
     },
     {
       "path": ".github/workflows/packages.yml",
@@ -53,7 +53,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "6dd98fb858cef912e3a199648e6be5d62529b462d33e7d1de60a877379342a0a"
+      "sha256": "285e1dce270288a7afe43179724ad5aedd063da6d903ad8caab378d320e736b9"
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".github/workflows/website.yml",
-      "sha256": "6bd7cd0db740ae69dde8f7dcdf2b18b5e3d4f769b6f358d743f3214c7d9b2e0a"
+      "sha256": "059788320b5e7b62bb4f8b8b5b45cbd403298f29e0cc6ec741e60c1a2c6cef19"
     },
     {
       "path": ".gitignore",
@@ -25105,7 +25105,7 @@
     },
     {
       "path": "scripts/packages/catalog.mjs",
-      "sha256": "fd162778532685db988052124fd4745bd2cb6089e84c57ec533b888f1a06f425"
+      "sha256": "871f84442fb22a3960db93661002f5a2c4a8f732f2b6c4620e0b8c851eda321a"
     },
     {
       "path": "scripts/packages/manage.mjs",
@@ -25525,11 +25525,11 @@
     },
     {
       "path": "tests/ci-changes.test.mjs",
-      "sha256": "511d441700dd9227bb41e3db78bfb7506c805f1b6645cd36b1b228229dd55472"
+      "sha256": "fde7c14178883cf2a7b9a0884d410a889888704cb38df130f1fdc22e439fd369"
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "e4109834ca07ec6f4e32e6585915f5f179f4e515df98cf10d125418c9c14497e"
+      "sha256": "57e8a10c4ab9c7e0466c2c29d2f262368890457516f4a2ed0ef17c78ba082b70"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
@@ -25694,6 +25694,10 @@
     {
       "path": "tests/preflight.test.mjs",
       "sha256": "fa13d1bf47f33f05d3335a405f9c715aaedd69989af3c9ad5580efbbb91f221a"
+    },
+    {
+      "path": "tests/prepare-macos-dmg.test.mjs",
+      "sha256": "df473639e763a7c6564bf0e119bbcbfa34b3d7636394d850854a4418e5de5a2e"
     },
     {
       "path": "tests/product-release-identity.test.mjs",
