@@ -107,6 +107,8 @@ node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $To
 
 `dsh-electron/scripts/assemble-windows.mjs --dsh030` 只接受另行准备的 rc.4 开发产品和匹配的 Host、Electron 壳。为延续 rc.2 开发包的隔离数据目录，发行标识沿用 `eduwork-rc2-dev`。实际内核由 `dshVersion` 和 `dshCommit` 共同校验。沿用原有的 `--product`、`--shell-build`、`--electron-runtime`、`--version` 和 `--output` 参数。输出使用新的独立目录，末级目录名为 `electron-candidate`。开发包只支持 Windows 便携布局，禁用更新和历史数据迁移。rc.4 上游默认启用自动电脑操作，EduWork 联调配置通过上游配置项保留默认关闭的行为。此步骤不负责构建插件，也不更改已发布的 npm 包或版本锁。
 
+Windows 便携开发包首次启动时会在后台并行预读随包模块的清单、脚本和翻译文件，每个文件只读首字节。预读最多同时打开 4 个文件，20 秒后停止安排新读取。完成后在隔离的浏览器数据目录中写入空标记，同一目录和版本重启时跳过。预读失败不阻止启动，插件的实际加载和校验仍由 Host 负责。
+
 #### 从编译后的源码插件装配
 
 以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-extras.json) 校验并提取浏览器、Playwright 及外部智能体依赖，不改动原 Web 与桌面 Runtime。

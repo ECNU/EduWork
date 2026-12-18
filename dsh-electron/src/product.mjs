@@ -16,7 +16,8 @@ import { prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
-import { isDsh020 } from './dsh-compatibility.mjs'
+import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
@@ -397,6 +398,11 @@ async function prepareDesktop() {
   if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
     await initializeUserConfig({ product: paths.product, config: paths.config })
   const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
+  if (isDsh030Development(identity)) {
+    void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,
+      dataLayout: settings.dataLayout,
+      cancelled: () => startupCancelled || isQuitting() }).catch(() => {})
+  }
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,
     distribution: settings.distribution, version: settings.productVersion, configPath: paths.config, dataRoot: paths.updateDataRoot, identity,
     deferSkillsSource: Boolean(migrationLaunch?.healthFile),

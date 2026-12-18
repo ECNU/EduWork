@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-18T03:40:49.405Z",
-  "fileSetSHA256": "d363b64f89388beaf1fec7687e6a1fd38eb8605238e68fa9cdf0830dcba7ed8d",
+  "createdAt": "2026-12-18T05:08:45.973Z",
+  "fileSetSHA256": "82965b6cb9191566f5dd6f0cf266615c16017013e3dfda0ad85b39ecc1fbecb6",
   "files": [
     {
       "path": ".gitattributes",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "80eca0f37993850e44f69c0ade899151ae25012f23f85ec150a86369d8239a72"
+      "sha256": "150a5f263a7327eb1ee6bbbb0fe153c33cee88a16fb7e702f4439d7474457725"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1101,7 +1101,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "b1228429532671a5ee3878becb439841226bf83fabfec8f286a7c16560a5ebf3"
+      "sha256": "29f2fa5132af26c08b93f1cecd0a497e4811b692e2f76b6c6c1a957af741e498"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1373,7 +1373,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "2e1c0c6a7be1b4581ce690ab41a50439dd3a917b1a712ebede7f48eb748b2def"
+      "sha256": "d689d0c659309971d57bdb2e5aab2d32db129a2e2c5b6a3cbbb5418d76c72c0b"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1414,6 +1414,10 @@
     {
       "path": "dsh-electron/src/startup-failure.mjs",
       "sha256": "7a8dfa5f65bb1cdc8d9c6b4fc58d6b1a95e770ba3dd2d0dbce1f2e9a3fe121d5"
+    },
+    {
+      "path": "dsh-electron/src/startup-files.mjs",
+      "sha256": "74b488b7a522ffb5a948b90b53d30b1bdcfd91cf38079729668e79d11e51c90c"
     },
     {
       "path": "dsh-electron/src/startup-hint.mjs",
@@ -1730,6 +1734,10 @@
     {
       "path": "dsh-electron/tests/startup-failure.test.mjs",
       "sha256": "68d4655988863a66a66d5e12d1fa6a042ad7747808fec11162ccd434bc10fbc6"
+    },
+    {
+      "path": "dsh-electron/tests/startup-files.test.mjs",
+      "sha256": "32ec9b68253728211e73f2eb8887cb7135906498ed791ec4c966c64103e6a84e"
     },
     {
       "path": "dsh-electron/tests/startup-hint.test.mjs",
