@@ -82,7 +82,11 @@ test('deferred startup initializes Electron off the real profiles and claims a s
   const userData = join(base, 'installed', 'browser')
   const defaultProfile = join(base, 'roaming', 'EduWork')
   let lockPath
-  for (const deferred of ['intent', 'redirect', 'first-run', 'duplicate', 'normal']) {
+  for (const deferred of ['intent', 'updated-intent', 'redirect', 'first-run', 'duplicate', 'normal']) {
+    const migration = deferred === 'intent' || deferred === 'updated-intent' ? { intent: {}, store: {} } : undefined
+    const argv = deferred === 'updated-intent' ? ['EduWork.exe', '--updated'] : ['EduWork.exe']
+    const digest = 'a'.repeat(64)
+    const env = { EDUWORK_APPROVED_MIGRATION_SHA256: digest }
     const app = new EventEmitter()
     let profile = defaultProfile, logs, activated = false
     app.getAppPath = () => base
@@ -98,13 +102,15 @@ test('deferred startup initializes Electron off the real profiles and claims a s
     }
     const result = runInNewContext(`${configure}\nconfigureEduworkPaths()`, {
       app, join, bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile, mkdtempSync,
-      importOwnerExited: () => false, process: { platform: 'win32', env: {} },
+      importOwnerExited: () => false, process: { platform: 'win32', argv, env },
       readFileSync: () => '{"schemaVersion":1,"shell":"electron","appId":"eduwork","distribution":"eduwork"}',
       desktopPaths: () => ({ userData }), applyDesktopBrand() {}, attachAppActivation() {}, activationWindows() {},
-      installedMigrationIntent: () => deferred === 'intent', readPortableRedirect: () => deferred === 'redirect',
+      installedMigrationIntent: () => migration, readPortableRedirect: () => deferred === 'redirect',
       firstRunPendingSync: () => deferred === 'first-run' || deferred === 'duplicate',
       activateEduworkPaths: () => { activated = true },
     })
+    assert.equal(migration?.approval, deferred === 'updated-intent' ? digest : undefined)
+    assert.equal(Object.hasOwn(env, 'EDUWORK_APPROVED_MIGRATION_SHA256'), false)
     if (deferred === 'normal') {
       assert.equal(result, undefined)
       assert.equal(activated, true)

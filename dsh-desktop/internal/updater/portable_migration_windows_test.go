@@ -132,9 +132,34 @@ func TestPortableMigrationInstallerVerification(t *testing.T) {
 	}
 }
 
+func TestPortableMigrationRedirectHintFollowsSuccessfulLaunchOnly(t *testing.T) {
+	for _, tc := range []struct {
+		intent string
+		err    error
+		want   string
+	}{
+		{"", nil, "start hint"},
+		{"pending-import", nil, "start"},
+		{"", os.ErrNotExist, "start"},
+		{"pending-import", os.ErrPermission, "start"},
+	} {
+		var events string
+		err := redirectInstalledMigration("installed.exe", tc.intent, func(executable string) error {
+			if executable != "installed.exe" {
+				t.Fatalf("unexpected target %q", executable)
+			}
+			events += "start"
+			return tc.err
+		}, func() { events += " hint" })
+		if events != tc.want || err != tc.err {
+			t.Errorf("intent %q: events %q, error %v", tc.intent, events, err)
+		}
+	}
+}
+
 func TestPortableMigrationLaunchStripsSourceEnvironment(t *testing.T) {
 	command := exec.Command("EduWork-Electron.exe")
-	command.Env = []string{"DSH_HOME=source", "dsh_desktop_diagnostic_file=source", "EDUWORK_CONFIG_FILE=source", "EDUWORK_LAUNCHER_RESTART=1", "LOCALAPPDATA=target"}
+	command.Env = []string{"DSH_HOME=source", "dsh_desktop_diagnostic_file=source", "EDUWORK_CONFIG_FILE=source", "EDUWORK_LAUNCHER_RESTART=1", "EDUWORK_APPROVED_MIGRATION_SHA256=old", "LOCALAPPDATA=target"}
 	configureMigrationAppCommand(command)
 	for _, entry := range command.Env {
 		if entry != "LOCALAPPDATA=target" && !strings.HasPrefix(strings.ToUpper(entry), "SYSTEMROOT=") {

@@ -93,6 +93,18 @@ export async function inspectPortableSource({ sourceRoot, distribution }) {
   return { root, version: release.version, dshVersion: release.dshVersion, dataRoot, home, browser: join(dataRoot, 'browser'), config: join(root, 'config/eduwork.jsonc') }
 }
 
+// Never infer program ownership from a directory name. Remember the exact
+// inventory and source directory at import time, independently of user data.
+export async function portableInventory(root) {
+  const file = join(root, 'RELEASE-MANIFEST.json')
+  const info = await sourceEntry(root, file)
+  if (!info?.isFile() || info.nlink !== 1 || info.size > 32 * 1024 * 1024) throw Error('无法核实旧版发行清单')
+  const dir = await lstat(root, { bigint: true })
+  const bytes = await readFile(file)
+  const identity = { directory: [dir.dev, dir.ino, dir.birthtimeNs].join(':'), sha256: digest(bytes) }
+  return { identity, bytes }
+}
+
 // Executables under the source root. Command lines only count when the
 // executable path is unreadable (an elevated process): a bystander that merely
 // mentions the folder — an editor on a log, a scan with a path argument — does
@@ -102,6 +114,8 @@ export function windowsSourceProcessLister(sourceRoot, selfPid = process.pid, en
   const root = resolve(sourceRoot)
   return async () => {
     const list = await enumerate()
+    // Cleanup must count the original launcher even if it is our ancestor.
+    if (selfPid === null && !list.some(row => row.ProcessId === process.pid)) throw Error('无法核实旧版程序是否已退出。')
     const excluded = new Set([selfPid])
     for (let pid = selfPid; ;) {
       const row = list.find(item => item.ProcessId === pid)
@@ -125,7 +139,7 @@ async function windowsProcessRows() {
   const { spawn } = await import('node:child_process')
   // PowerShell 5.1 pipes OEM (GBK) text by default; force UTF-8 or Chinese
   // paths arrive mojibaked and the running-source check silently misses.
-  const child = spawn('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine | ConvertTo-Json -Compress'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn('powershell', ['-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process -ErrorAction Stop | Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine | ConvertTo-Json -Compress'], { stdio: ['ignore', 'pipe', 'pipe'] })
   const out = [], err = []
   child.stdout.on('data', chunk => out.push(chunk)); child.stderr.on('data', chunk => err.push(chunk))
   const code = await new Promise((done, fail) => { child.once('error', fail); child.once('close', done) })
@@ -156,6 +170,26 @@ async function readRegistry(source) {
   return JSON.parse(await readFile(path, 'utf8'))
 }
 
+// A workspace may have been opened inside the portable tree since import.
+// Protect both registry spellings and local aliases, without probing network shares.
+export async function currentWorkspaceRoots(root, home) {
+  const registry = await readRegistry({ root, home })
+  const paths = new Set()
+  for (const row of Object.values(registry?.tables?.workspaces ?? {})) {
+    if (typeof row?.path !== 'string' || !isAbsolute(row.path)) continue
+    // A namespaced local drive is not a network share. Compare it with the
+    // ordinary absolute paths in the portable inventory, even if now missing.
+    const path = row.path.replace(/^\\\\[?.]\\(?=[a-z]:\\)/i, '')
+    if (path.startsWith('\\\\')) continue
+    paths.add(path)
+    const resolved = await realpath(path).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    if (resolved) paths.add(resolved)
+  }
+  return paths
+}
+
 // Workspaces registered inside the source program directory move to
 // <target>/workspaces; external workspaces keep their original paths.
 async function planWorkspaceMoves({ registry, source, target }) {
@@ -177,7 +211,7 @@ async function planWorkspaceMoves({ registry, source, target }) {
 
 // Explicit allowlist: user data crosses, program-generated runtime state and
 // regenerable caches stay behind.
-export async function buildCopyPlan(source, target) {
+export async function buildCopyPlan(source, target, originalRoots) {
   const files = [], directories = []
   const addTree = (base, targetPrefix, rel = '') => walkTree(base, rel, entry => {
     const target = join(targetPrefix, entry.rel)
@@ -238,6 +272,8 @@ export async function buildCopyPlan(source, target) {
   for (const move of moves) {
     const real = await canonical(move.oldPath)
     if (!(await sourceEntry(source.root, real))?.isDirectory()) { move.missing = true; continue }
+    // Keep canonical spellings out of the existing, retry-sensitive plan digest.
+    if (real !== move.oldPath) originalRoots?.set(move.id, real)
     await addTree(real, join('workspaces', basename(move.newPath)))
   }
   files.sort((a, b) => a.target < b.target ? -1 : a.target > b.target ? 1 : 0)
@@ -404,6 +440,8 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     }
   }
   const plan = await buildCopyPlan(source, target)
+  // Older, unpacked or incomplete distributions can still import normally.
+  const legacyProgram = await portableInventory(source.root).then(x => x.identity, () => undefined)
   const totalBytes = plan.files.reduce((sum, file) => sum + file.bytes, 0)
   const parent = dirname(target)
   await mkdir(parent, { recursive: true })
@@ -436,11 +474,16 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
         await onProgress({ copied: i + 1, total: plan.files.length, bytes: totalBytes })
       }
     }
-    const after = await buildCopyPlan(source, target)
+    const originalRoots = new Map()
+    const after = await buildCopyPlan(source, target, originalRoots)
     if (JSON.stringify(after) !== JSON.stringify(plan)) throw Error('旧数据仍在被写入，已放弃启用目标；旧目录保持原样')
     await requireWorkspaceDirectories(stage, plan.moves)
     const moved = await applyWorkspaceRemap({ stage, namespace: basename(source.dataRoot), moves: plan.moves })
+    if (legacyProgram) for (const row of moved) {
+      if (originalRoots.has(row.id)) row.originalRoot = originalRoots.get(row.id)
+    }
     const receipt = { schemaVersion: 2, state: 'imported', sourceRoot: source.root, sourceVersion: source.version, distribution,
+      ...(legacyProgram ? { legacyProgram } : {}),
       files: plan.files.length, bytes: totalBytes, planDigest: digest(JSON.stringify(plan)), targetDirectoryDigest: await directoryDigest(stage), workspacesMoved: moved,
       workspacesMissing: plan.moves.filter(move => move.missing).map(move => ({ id: move.id, path: move.oldPath })), createdAt: new Date().toISOString(),
       ...(intentId ? { intentId } : {}) }
