@@ -42,6 +42,7 @@ export const TOUR_PATH = ROUTE + '/tour.json'
 export function tourSettings(config = {}) {
   return { productName: config.productName || 'EduWork', autoStart: config.autoStart !== false, copy: config.copy ?? {},
     ...(config.highlights?.version ? { highlights: config.highlights } : {}),
+    ...(config.releaseNotesPage ? { releaseNotesPage: config.releaseNotesPage } : {}),
     ...(config.guideUrl ? { guideUrl: config.guideUrl } : {}) }
 }
 
