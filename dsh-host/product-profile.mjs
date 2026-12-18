@@ -45,6 +45,17 @@ function mergeConfig(base = {}, extra = {}) {
   return result
 }
 
+export async function checkDesktopHomeOwner({ home, shell, distribution }) {
+  const ownerFile = join(home, '.eduwork-desktop-home.json')
+  const owner = await json(ownerFile).catch(error => {
+    if (error.code === 'ENOENT') return undefined
+    if (error instanceof SyntaxError) throw Object.assign(new Error(`数据目录归属标记已损坏，无法确认所属发行版。请保留原目录并联系维护人员修复。\n标记文件：${ownerFile}`), { code: 'EDUWORK_HOME_MARKER_INVALID' })
+    throw error
+  })
+  if (owner !== undefined && (owner?.schemaVersion !== 1 || owner?.shell !== shell || owner?.distribution !== distribution)) throw new Error('This data directory belongs to another desktop edition')
+  return owner
+}
+
 export async function prepareProductProfile({ product, home, shell, pluginConfig = {}, patches = [], enterpriseProfile, userConfig, configurationOwnership = 'user', managedContent = {}, platform = process.platform }) {
   if(!['user','publisher'].includes(configurationOwnership))throw new Error('Unknown desktop configuration ownership')
   product = await canonical(product); home = await canonical(home)
@@ -83,15 +94,9 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     'eduwork-artifact-services': { images: { enabled: media.providers.some(provider => provider.images?.enabled) } } })
   const resources = await prepareNativeResources({ product })
   pluginConfig = mergeConfig(resources.pluginConfig, pluginConfig)
-  const ownerFile = join(home, '.eduwork-desktop-home.json')
-  const owner = await json(ownerFile).catch(error => {
-    if (error.code === 'ENOENT') return undefined
-    if (error instanceof SyntaxError) throw Object.assign(new Error(`数据目录归属标记已损坏，无法确认所属发行版。请保留原目录并联系维护人员修复。\n标记文件：${ownerFile}`), { code: 'EDUWORK_HOME_MARKER_INVALID' })
-    throw error
-  })
-  if (owner !== undefined && (owner?.schemaVersion !== 1 || owner?.shell !== shell || owner?.distribution !== identity.distribution)) throw new Error('This data directory belongs to another desktop edition')
+  const owner = await checkDesktopHomeOwner({ home, shell, distribution: identity.distribution })
   await mkdir(home, { recursive: true })
-  if (owner === undefined) await atomicJSON(ownerFile, { schemaVersion: 1, shell, distribution: identity.distribution })
+  if (owner === undefined) await atomicJSON(join(home, '.eduwork-desktop-home.json'), { schemaVersion: 1, shell, distribution: identity.distribution })
   const profile = await canonical(join(home, 'profiles', native ? 'desktop-017' : 'desktop'))
   const target = await canonical(join(product, 'd', 'node_modules'))
   if (!inside(home, profile) || !inside(product, target)) throw new Error('Desktop profile or modules link escapes its owned directory')
