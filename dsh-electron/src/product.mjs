@@ -12,7 +12,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { EncryptedVault, startNativeBridge } from './native-vault.mjs'
 import { DesktopDirectoryPicker } from './directory-picker.mjs'
-import { prepareProductProfile } from './product-profile.mjs'
+import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
@@ -393,11 +393,16 @@ async function prepareDesktop() {
   if (appearance.dock) app.dock.setIcon(appearance.dock)
   if (migrationLaunch) showStartupProgress(startupLaunchMessage(migrationLaunch))
   if (!isAbsolute(paths.config)) throw new Error('EDUWORK_CONFIG_FILE must be an absolute path')
+  // Configuration startup may seed a file or rotate its backup. Check the
+  // edition first and recheck it in prepareProductProfile after any import.
+  const identity = JSON.parse(await readFile(join(paths.product, 'assembly.json'), 'utf8'))
+  if (identity.distribution !== settings.distribution) throw new Error('Desktop and product editions do not match')
+  await checkDesktopHomeOwner({ home: paths.home, shell: 'electron', distribution: identity.distribution })
+  check()
   // Portable Windows keeps its editable config inside the program directory;
   // Linux, macOS and the installed layout need the user copy seeded before first use.
   if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
     await initializeUserConfig({ product: paths.product, config: paths.config })
-  const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
   if (isDsh030Development(identity)) {
     void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,
       dataLayout: settings.dataLayout,
