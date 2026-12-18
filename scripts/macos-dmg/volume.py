@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import time
+import xml.parsers.expat
 from pathlib import Path
 
 
@@ -21,7 +22,7 @@ def check_workspace_detached(workspace):
     root = workspace.resolve()
     try:
         images = attached_images()
-    except (OSError, KeyError, plistlib.InvalidFileException, subprocess.SubprocessError) as error:
+    except (OSError, KeyError, plistlib.InvalidFileException, xml.parsers.expat.ExpatError, subprocess.SubprocessError) as error:
         raise RuntimeError('Cannot confirm disk image state; refusing to retry') from error
     for image in images:
         path = image.get('image-path')
@@ -32,34 +33,54 @@ def check_workspace_detached(workspace):
             raise RuntimeError('Build image is still attached; refusing to retry')
 
 
-def _redact_text(raw, limit=180):
-    if isinstance(raw, bytes):
-        text = raw.decode(errors='replace')
-    else:
-        text = str(raw or '')
-    text = re.sub(r'\s+', ' ', text).strip()
-    if not text:
-        return 'none'
-    # Keep device nodes (/dev/diskN, /dev/rdiskN) while redacting host paths.
-    text = re.sub(r'(?<!\w)/(?!dev/r?disk\d+)[^\s"\':,)]+', '<path>', text)
-    if len(text) > limit:
-        text = text[:limit - 3].rstrip() + '...'
-    return text
+_STDERR_CLASSES = (
+    ('resource-busy', re.compile(r'resource busy|could not unmount|busy', re.IGNORECASE)),
+    ('permission-denied', re.compile(r'permission denied', re.IGNORECASE)),
+    ('operation-not-permitted', re.compile(r'operation not permitted', re.IGNORECASE)),
+    ('no-such-file', re.compile(r'no such file or directory|couldn\'t find', re.IGNORECASE)),
+    ('not-mounted', re.compile(r'not currently mounted|not mounted', re.IGNORECASE)),
+    ('invalid-argument', re.compile(r'invalid argument', re.IGNORECASE)),
+    ('io-error', re.compile(r'input/output error', re.IGNORECASE)),
+)
 
 
-def _matching_inventory(images, device):
+def classify_detach_stderr(raw):
+    text = raw.decode(errors='replace') if isinstance(raw, bytes) else str(raw or '')
+    normalized = re.sub(r'\s+', ' ', text).strip()
+    if not normalized:
+        return 'empty'
+    for label, pattern in _STDERR_CLASSES:
+        if pattern.search(normalized):
+            return label
+    return f'other(len={len(normalized)})'
+
+
+def _canonical_path(value):
+    try:
+        return str(Path(value).resolve())
+    except OSError:
+        return str(Path(value))
+
+
+def _matching_inventory(images, device, expected_image=None):
+    pattern = re.compile(rf'^{re.escape(device)}(?:s\d+)*$')
+    expected = _canonical_path(expected_image) if expected_image else None
     entities = []
     image_paths = []
+    identity_mismatch = False
     for image in images:
-        matched = [entity for entity in image['system-entities']
-                   if entity.get('dev-entry') == device or entity.get('dev-entry', '').startswith(device + 's')]
+        matched = [entity for entity in image['system-entities'] if pattern.fullmatch(entity.get('dev-entry', ''))]
         if not matched:
             continue
-        entities.extend(matched)
         path = image.get('image-path')
+        if expected is not None:
+            if not isinstance(path, str) or not path.startswith('/') or _canonical_path(path) != expected:
+                identity_mismatch = True
+                continue
+        entities.extend(matched)
         if isinstance(path, str) and path.startswith('/') and path not in image_paths:
             image_paths.append(path)
-    return entities, image_paths
+    return entities, image_paths, identity_mismatch
 
 
 def open_commands(targets):
@@ -72,18 +93,33 @@ def open_commands(targets):
         return 'timeout'
     except OSError:
         return 'unavailable(os-error)'
-    names = {line[1:] for line in result.stdout.decode(errors='replace').splitlines()
-             if re.fullmatch(r'c[A-Za-z0-9_. +\-]{1,64}', line)}
-    if names:
-        return ','.join(sorted(names)[:8])
+    lines = result.stdout.decode(errors='replace').splitlines()
+    command_lines = [line for line in lines if line.startswith('c')]
+    names = {line[1:] for line in command_lines if re.fullmatch(r'c[A-Za-z0-9_. +\-]{1,64}', line)}
     stderr_text = (result.stderr or b'').decode(errors='replace').strip()
+    has_permission_error = bool(re.search(r'permission denied|operation not permitted', stderr_text, re.IGNORECASE))
+    if names:
+        summary = ','.join(sorted(names)[:8])
+        if has_permission_error:
+            return f'{summary}(+permission)'
+        if result.returncode != 0:
+            return f'{summary}(+exit={result.returncode})'
+        return summary
+    if command_lines:
+        return 'unparsed'
     if result.returncode == 1 and not stderr_text:
         return 'none'
     if result.returncode == 0:
-        return 'unparsed'
-    if re.search(r'permission denied|operation not permitted', stderr_text, re.IGNORECASE):
+        return 'none'
+    if has_permission_error:
         return f'error(exit={result.returncode},permission)'
     return f'error(exit={result.returncode})'
+
+
+def _bool_state(mapping, key):
+    if key not in mapping:
+        return 'unknown'
+    return 'true' if mapping[key] else 'false'
 
 
 def diskutil_status(device):
@@ -97,14 +133,14 @@ def diskutil_status(device):
         return f'error(exit={result.returncode})'
     try:
         info = plistlib.loads(result.stdout)
-    except (plistlib.InvalidFileException, ValueError):
+    except (plistlib.InvalidFileException, xml.parsers.expat.ExpatError, ValueError, TypeError):
         return 'invalid-plist'
     if not isinstance(info, dict):
         return 'invalid-plist'
-    whole = str(bool(info.get('WholeDisk'))).lower()
-    ejectable = str(bool(info.get('Ejectable'))).lower()
-    mounted = str(bool(info.get('MountPoint'))).lower()
-    return f'present(whole={whole},ejectable={ejectable},mounted={mounted})'
+    whole = _bool_state(info, 'WholeDisk')
+    ejectable = _bool_state(info, 'Ejectable')
+    mount_point = 'set' if info.get('MountPoint') else 'none'
+    return f'present(whole={whole},ejectable={ejectable},whole_mount={mount_point})'
 
 
 def attach_image(image, mount, readonly=False):
@@ -120,7 +156,7 @@ def attach_image(image, mount, readonly=False):
     raise RuntimeError('Mounted image has no whole-disk device; preserve workspace')
 
 
-def detach_image(device, attempts=20, phase='detach'):
+def detach_image(device, attempts=20, phase='detach', image_path=None):
     if not re.fullmatch(r'/dev/disk\d+', device):
         raise ValueError('Expected the device returned by hdiutil attach')
     started = time.monotonic()
@@ -134,31 +170,38 @@ def detach_image(device, attempts=20, phase='detach'):
             return
         # A busy detach may unmount its volume before returning an error. The
         # mount path then disappears; retry the stable device, not that path.
-        remaining, image_paths = _matching_inventory(attached_images(), device)
+        remaining, image_paths, identity_mismatch = _matching_inventory(attached_images(), device, expected_image=image_path)
         if not remaining:
-            if attempt > 0:
-                print(f'DMG detach recovered(disappeared): phase={phase} attempts={attempt + 1} '
-                      f'elapsed={time.monotonic() - started:.1f}s', file=sys.stderr)
+            if identity_mismatch:
+                print(f'DMG detach stopped: phase={phase} attempts={attempt + 1} '
+                      f'elapsed={time.monotonic() - started:.1f}s reason=device-reassigned', file=sys.stderr)
+                break
+            print(f'DMG detach recovered(disappeared): phase={phase} attempts={attempt + 1} '
+                  f'elapsed={time.monotonic() - started:.1f}s exit={result.returncode}', file=sys.stderr)
             return
         devices = [entity['dev-entry'] for entity in remaining]
         mounts = [entity['mount-point'] for entity in remaining if entity.get('mount-point')]
+        stderr_class = classify_detach_stderr(result.stderr)
         terminal = result.returncode != 16 or attempt + 1 == attempts
         if not terminal and (attempt == 0 or (prev_mounts is not None and len(mounts) != prev_mounts)):
             print(f'DMG detach busy: phase={phase} attempt={attempt + 1}/{attempts} '
                   f'elapsed={time.monotonic() - started:.1f}s exit={result.returncode} '
                   f'devices={",".join(devices)} mounts={len(mounts)} '
-                  f'stderr={_redact_text(result.stderr)}', file=sys.stderr)
+                  f'stderr_class={stderr_class}', file=sys.stderr)
         prev_mounts = len(mounts)
         if terminal:
-            if mounts:
-                probe_targets = mounts
-            else:
+            try:
                 raw_devices = [entry.replace('/dev/disk', '/dev/rdisk', 1) for entry in devices if entry.startswith('/dev/disk')]
-                probe_targets = [*devices, *raw_devices, *image_paths]
+                probe_targets = [*mounts, *devices, *raw_devices, *image_paths]
+                disk_state = diskutil_status(device)
+                owners = open_commands(probe_targets)
+            except Exception as error:
+                disk_state = f'diag-error({type(error).__name__})'
+                owners = 'diag-error'
             print(f'DMG detach failed: phase={phase} exit={result.returncode} attempts={attempt + 1} '
                   f'elapsed={time.monotonic() - started:.1f}s devices={",".join(devices)} mounts={len(mounts)} '
-                  f'diskutil={diskutil_status(device)} open commands={open_commands(probe_targets)} '
-                  f'stderr={_redact_text(result.stderr)}', file=sys.stderr)
+                  f'diskutil={disk_state} open commands={owners} '
+                  f'stderr_class={stderr_class}', file=sys.stderr)
             break
         time.sleep(0.5)
     raise subprocess.CalledProcessError(result.returncode, result.args,
@@ -175,8 +218,9 @@ if __name__ == '__main__':
     detach = commands.add_parser('detach')
     detach.add_argument('device')
     detach.add_argument('--phase', default='detach')
+    detach.add_argument('--image-path', default=None)
     args = parser.parse_args()
     if args.command == 'attach':
         print(attach_image(args.image, args.mount, args.readonly))
     else:
-        detach_image(args.device, phase=args.phase)
+        detach_image(args.device, phase=args.phase, image_path=args.image_path)
