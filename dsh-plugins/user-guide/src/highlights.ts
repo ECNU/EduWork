@@ -19,13 +19,21 @@ type Form = {
   set(field: string, value: unknown): Promise<unknown>
 }
 
-export function highlightEdition(version: string, custom?: HighlightConfig) {
+function httpsLink(value?: string) {
+  if (!value || !URL.canParse(value)) return
+  const url = new URL(value)
+  if (url.protocol === 'https:' && !url.username && !url.password) return url
+}
+
+export function highlightEdition(version: string, custom?: HighlightConfig, releaseNotesPage?: string) {
   const configured = custom?.version === defaults.version ? custom : undefined
-  let notes = releases
-  if (configured?.releaseNotesUrl && URL.canParse(configured.releaseNotesUrl)) {
-    const url = new URL(configured.releaseNotesUrl)
-    if (url.protocol === 'https:' && !url.username && !url.password) notes = url.href
+  // About knows the installed build, independently of the curated tour or selected update channel.
+  const page = httpsLink(releaseNotesPage)
+  if (page) {
+    page.searchParams.delete('version')
+    if (typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) page.searchParams.set('version', version)
   }
+  const notes = httpsLink(configured?.releaseNotesUrl)?.href ?? page?.href ?? releases
   const stable = version === defaults.version
   return { stable, supported: stable || version?.startsWith(defaults.version + '-dev.'), notes, configured }
 }
@@ -61,10 +69,10 @@ function Book() {
 const action = { cursor: 'pointer', background: 'transparent', border: 0, padding: '5px 0',
   fontSize: 13, color: 'var(--dsw-alias-state-business-primary, #3269d2)' }
 
-export function registerHighlights(slots: any, form: Form, custom: HighlightConfig | undefined, copy: () => GuideCopy,
+export function registerHighlights(slots: any, form: Form, settings: { highlights?: HighlightConfig; releaseNotesPage?: string }, copy: () => GuideCopy,
   ready: () => boolean, autoStart: boolean) {
   const content = (version: string) => {
-    const edition = highlightEdition(version, custom)
+    const edition = highlightEdition(version, settings.highlights, settings.releaseNotesPage)
     const locale = (document.documentElement.lang || navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh-CN' : 'en'
     const { ui, pages } = localized(locale, edition.configured)
     const replay = () => startTour({ copy: copy(), highlights: pages, onDone: () => {} })

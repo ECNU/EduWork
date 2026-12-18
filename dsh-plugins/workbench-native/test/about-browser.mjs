@@ -35,7 +35,7 @@ async function fixture(options = {}) {
     await page.addScriptTag({ path: join(source, 'dsh-plugins', folder, 'lib/client.js') })
   }
   await page.evaluate(async options => {
-    window.fetch = async () => ({ ok: true, json: async () => ({ highlights: options.highlights }) })
+    window.fetch = async () => ({ ok: true, json: async () => ({ highlights: options.highlights, releaseNotesPage: options.releaseNotesPage }) })
     const h = React.createElement
     const registry = new Map()
     const slots = {
@@ -231,7 +231,19 @@ try {
     assert.equal(await quiet.locator('[data-whats-new]').count(), options.version === '0.4.17' ? 0 : 1)
     await quiet.close()
   }
-  const edition = await fixture({ highlights: { version: '0.4.16', releaseNotesUrl: 'javascript:void(0)', copy: { 'zh-CN': { steps: { check: { title: '发行版介绍' } } } } } })
+  const archive = 'https://example.org/changes?lang=en&version=old'
+  for (const version of ['0.4.16', '0.4.16-dev.20261217.1', '0.4.17']) {
+    const page = await fixture({ version, releaseNotesPage: archive, update: { policy: version.includes('-') ? 'stable' : 'development' } })
+    await page.evaluate(() => window.about())
+    const link = page.getByRole('link', { name: /更新日志/ })
+    assert.equal(await link.getAttribute('href'), 'https://example.org/changes?lang=en&version=' + version)
+    await page.close()
+  }
+  const fixed = await fixture({ releaseNotesPage: archive, highlights: { version: '0.4.16', releaseNotesUrl: 'https://example.org/fixed' } })
+  await fixed.evaluate(() => window.about())
+  assert.equal(await fixed.locator('[data-whats-new] a').getAttribute('href'), 'https://example.org/fixed')
+  await fixed.close()
+  const edition = await fixture({ releaseNotesPage: 'https://user:pass@example.org', highlights: { version: '0.4.16', releaseNotesUrl: 'javascript:void(0)', copy: { 'zh-CN': { steps: { check: { title: '发行版介绍' } } } } } })
   await edition.evaluate(() => window.about())
   assert.equal(await edition.locator('[data-whats-new] a').getAttribute('href'), 'https://github.com/ECNU/EduWork/releases')
   await edition.locator('[data-whats-new] button').click()

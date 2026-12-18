@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T10:43:44.799Z",
-  "fileSetSHA256": "56b802d7c54f43c6e45ec0d7e4239edfc602bfb3a7acc0212298e5f0885429da",
+  "createdAt": "2026-12-18T08:57:16.352Z",
+  "fileSetSHA256": "a62cac8199d9ada0a86d6c3879a648423689a0e781bf904182089c39c745d7ce",
   "files": [
     {
       "path": ".gitattributes",
@@ -3569,15 +3569,15 @@
     },
     {
       "path": "dsh-plugins/user-guide/lib/client.js",
-      "sha256": "8994cacaba5eda74d4b758ef27ba3754ebfa7d87218b9b40a4f9653c6b20debb"
+      "sha256": "8b1c9d6d19a1bf871f20d73d06fcaa892a38f1725714c0fba5f0f0d6bd687d99"
     },
     {
       "path": "dsh-plugins/user-guide/lib/index.js",
-      "sha256": "cd77f456e5fc0f6b959e845d49d61f127328ff3917e0529958c4bde3ff3878f7"
+      "sha256": "1427005bd74ddb4b314dda5576c286c042b8f5af6741a4985e36ce4f49e01f73"
     },
     {
       "path": "dsh-plugins/user-guide/lib/serve.js",
-      "sha256": "23786e3470a41e26f20070d6bb1d46309124cdb7314f6d2afc30ec66b6c37cf0"
+      "sha256": "563c6d83de946cb80b1948273b4b18742d1978085ca5e1af77c3da36bfcbbe31"
     },
     {
       "path": "dsh-plugins/user-guide/locales/en.json",
@@ -3597,15 +3597,15 @@
     },
     {
       "path": "dsh-plugins/user-guide/README_EN.md",
-      "sha256": "8183e7e240126e345999ce95f33b7ea6ea7855daa23ff60c8ee41b8dd1d96f54"
+      "sha256": "c9a7a8b1c5b61cd1e53de75e38fc9e27dbff55712ebccd859d4d50264da55fa1"
     },
     {
       "path": "dsh-plugins/user-guide/README.md",
-      "sha256": "8492965955120f12fd390fe718391126ff93eceff956fd514609b48a77d77b50"
+      "sha256": "59ba415f086dfd09cd19a2844b06bc731d329e100ef3fa18288dd45f88329ec1"
     },
     {
       "path": "dsh-plugins/user-guide/src/client.ts",
-      "sha256": "b416f251ba69d75613920adf87995742350e67e6bb9daa49c97086984c5b0179"
+      "sha256": "634cc8352f622020328629ad6df249bf64e4e139a9a6b1a20047e342bef6443c"
     },
     {
       "path": "dsh-plugins/user-guide/src/copy.ts",
@@ -3613,7 +3613,7 @@
     },
     {
       "path": "dsh-plugins/user-guide/src/highlights.ts",
-      "sha256": "f6a17035d141a26cd3d168b9705acd17a6552720fde610c021356c2fd225cf9f"
+      "sha256": "bb4151c099409ac86dfdf6d576ea77b5f2f8b0da003d126f9f419308944f97e2"
     },
     {
       "path": "dsh-plugins/user-guide/src/tour.ts",
@@ -3625,7 +3625,7 @@
     },
     {
       "path": "dsh-plugins/user-guide/test/serve.test.mjs",
-      "sha256": "8c568db46ec34bfbcdbf6e06b07c3732c866aca9cf0245f63816163ff3ea0a54"
+      "sha256": "8798d3f0964a17b90cf39d32b62f8b5a97137c939e1dc5ce499c8c33152ef627"
     },
     {
       "path": "dsh-plugins/user-guide/test/tour.test.mjs",
@@ -3749,7 +3749,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
-      "sha256": "5bc76640a19d6e7df6c85410dbe2930a3ca86ae547723f7c57cd530946e9d7d1"
+      "sha256": "ebf0bf5dff171e5e2654f40d776e4a55ac78c3ecb73f58da083c41b62b6cbb1f"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
