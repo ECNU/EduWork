@@ -49,7 +49,7 @@ export const dsh030Distribution = 'eduwork-rc2-dev'
 // Isolated candidate only. Never project the API onto published plugin locks.
 export function isDsh030Development(identity) {
   return identity?.distribution === dsh030Distribution && identity.kind === 'eduwork-web'
-    && identity.dshVersion === '0.3.0-rc.3' && identity.dshCommit === '181d6850adc0aee018af2e4d66def7f42f23e3be'
+    && identity.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
     && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
     && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'
     && /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)

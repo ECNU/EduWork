@@ -119,7 +119,7 @@ export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt
   if (!isDsh030Development(identity) || dataLayout !== 'portable' || portableMigration || updateManifestURL || installedUpdateURL) {
     throw Error('Expected an isolated, non-updating DSH 0.3 portable development product')
   }
-  const lock = await readJSON(join(scriptRoot, '../../third_party/dsh/candidate-v0.3.0-rc.3/LOCK.json'))
+  const lock = await readJSON(join(scriptRoot, '../../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'))
   if (lock.commit !== identity.dshCommit || lock.packageVersion !== identity.dshVersion ||
       receipt.host.upstreamCommit !== lock.commit || receipt.host.upstreamVersion !== lock.packageVersion ||
       nodeVersion !== 'v' + lock.node.version || nodeVersion !== receipt.host.nodeVersion) {

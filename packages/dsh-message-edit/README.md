@@ -49,11 +49,11 @@ DSH 改了这些约定时，浏览器验收会失败；对话本身不受影响�
 
 ## 本地开发
 
-在本包目录执行。构建和测试使用 DSH 0.3 的 Runtime，先按 [DSH 0.3 插件联调](../../docs/DSH-0.3.md)在仓库根目录准备 `dist/dsh030-rc3`：
+在本包目录执行。构建和测试使用 DSH 0.3 的 Runtime，先按 [DSH 0.3 插件联调](../../docs/DSH-0.3.md)在仓库根目录准备 `dist/dsh030-rc4`：
 
 ```sh
 npm ci
-export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc3
+export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc4
 npm run check
 ```
 

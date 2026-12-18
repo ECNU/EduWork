@@ -11,14 +11,14 @@ export const sessionSearchPatch = Object.freeze({
   file: 'lib/index.js',
   beforeSHA256: 'dbecf83320e10d93d735b3d01384ab817a0b90102ccecb0a22c013c71dfe70a0',
 })
-export const sessionSearchRc3 = Object.freeze({
-  ...sessionSearchPatch, version: '0.3.0-rc.3',
+export const sessionSearchRc4 = Object.freeze({
+  ...sessionSearchPatch, version: '0.3.0-rc.4',
   beforeSHA256: '30e98a557f7f60502459454e86b21c4cb97632e1be71f477337054eaf986b197',
 })
 // Older reviewed npm artifacts share one exact implementation.
 const reviewedVersions = ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', sessionSearchPatch.version]
 const reviewedHashes = new Map(reviewedVersions.map(version => [version, sessionSearchPatch.beforeSHA256]))
-reviewedHashes.set(sessionSearchRc3.version, sessionSearchRc3.beforeSHA256)
+reviewedHashes.set(sessionSearchRc4.version, sessionSearchRc4.beforeSHA256)
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
 export function patchSessionSearchSource(input, version = sessionSearchPatch.version) {

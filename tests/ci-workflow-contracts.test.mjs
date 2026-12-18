@@ -202,7 +202,7 @@ test('cache saves are non-PR writes, non-blocking, and subset workflows never wr
 
 test('workflows pin the product Node except for the isolated DSH candidate check', async () => {
   const manifest = JSON.parse(await readFile(join(root, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'), 'utf8'))
-  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.3/LOCK.json'
+  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'
   const candidate = JSON.parse(await readFile(join(root, candidatePath), 'utf8'))
   const entries = (await readdir(join(root, '.github/workflows'))).filter(name => /\.ya?ml$/i.test(name)).sort()
   let checked = 0

@@ -11,14 +11,14 @@ export const entryCustomizationPatch = Object.freeze({
   package: '@deepseek-ai/dsh-client-ui-entry-customization', version: '0.2.2-rc.3',
   file: 'lib/client.js', beforeSHA256: 'd7f65b5f629c3e3e2c16a1ee609fbb328a7d2613a6e1f03714e38eda41b53260',
 })
-export const entryCustomizationRc3 = Object.freeze({
-  ...entryCustomizationPatch, version: '0.3.0-rc.3',
+export const entryCustomizationRc4 = Object.freeze({
+  ...entryCustomizationPatch, version: '0.3.0-rc.4',
   beforeSHA256: 'e638e3ae37b092c75a28972a12eed67d71c1cf381bec15219b565ceb4d239405',
 })
 const reviewed = new Map([
   ['0.2.2-rc.2', entryCustomizationPatch],
   [entryCustomizationPatch.version, entryCustomizationPatch],
-  [entryCustomizationRc3.version, entryCustomizationRc3],
+  [entryCustomizationRc4.version, entryCustomizationRc4],
 ])
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
@@ -70,7 +70,7 @@ export function patchEntryCustomizationSource(input, version = entryCustomizatio
     source = source.replace(before, after)
   }
   const signature = 'function EntryMenuContent({entries,onOpen,onPinnedChange,region,onDismiss,usePluginNavigation,browsePlugins,createPlugin,t,renderFactorySlot}){'
-  const current = version === entryCustomizationRc3.version
+  const current = version === entryCustomizationRc4.version
   const primitives = '_deepseek_ai_dsh_client_ui_primitives' + (current ? '_client' : '')
   // Normalize the injected helpers for a reproducible desktop receipt on CRLF checkouts.
   const helpers = [creatorEntryComponent, creatorAvailability].map(fn => fn.toString().replaceAll('\r\n', '\n')).join('\n')

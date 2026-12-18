@@ -20,7 +20,7 @@ test('0.3 Host verifies the new sources and emits a complete private IPC handsha
   t.after(() => rm(root, { recursive: true, force: true }))
   const output = join(root, 'host')
   const receipt = await prepareNative({ upstream, output, dsh030: true })
-  assert.equal(receipt.upstreamVersion, '0.3.0-rc.3')
+  assert.equal(receipt.upstreamVersion, '0.3.0-rc.4')
   assert.ok(receipt.adaptations.includes('desktop-startup-keep-alive-buffer'))
   assert.ok(receipt.outputs['desktop-host/lib/desktop-keep-alive.mjs'])
   const entry = await readFile(join(output, 'desktop-host/lib/index.js'), 'utf8')
