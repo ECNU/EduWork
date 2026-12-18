@@ -18,7 +18,7 @@ async function fixture(t) {
     await writeFile(file, 'synthetic')
     return file
   }
-  return { add, modules, options: { product, userData, version: 'dev.1', cancelled: () => false } }
+  return { add, modules, options: { product, userData, platform: 'win32', version: 'dev.1', cancelled: () => false } }
 }
 
 test('startup reads only bundled manifests, scripts and translations and skips directory links', async t => {
@@ -84,4 +84,19 @@ test('a missing runtime or a linked module root is ignored', async t => {
   await symlink(options.userData, modules, 'junction')
   await warmStartupFiles(options)
   assert.deepEqual(await readdir(options.userData), ['external'])
+})
+
+test('an omitted layout means portable on Windows only', async t => {
+  const { add, options } = await fixture(t)
+  await add('dep/package.json')
+  let reads = 0
+  const read = async () => { reads++ }
+  for (const scope of [{ platform: 'darwin' }, { platform: 'linux' }, { dataLayout: 'installed' }, { dataLayout: 'unknown' }]) {
+    await warmStartupFiles({ ...options, ...scope, read })
+  }
+  assert.equal(reads, 0)
+  assert.deepEqual(await readdir(options.userData), [])
+  await warmStartupFiles({ ...options, dataLayout: undefined, read })
+  await warmStartupFiles({ ...options, dataLayout: 'portable', version: 'dev.2', read })
+  assert.equal(reads, 2)
 })

@@ -398,8 +398,9 @@ async function prepareDesktop() {
   if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
     await initializeUserConfig({ product: paths.product, config: paths.config })
   const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
-  if (process.platform === 'win32' && settings.dataLayout === 'portable' && isDsh030Development(identity)) {
+  if (isDsh030Development(identity)) {
     void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,
+      dataLayout: settings.dataLayout,
       cancelled: () => startupCancelled || isQuitting() }).catch(() => {})
   }
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,

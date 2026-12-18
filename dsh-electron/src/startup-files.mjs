@@ -16,7 +16,11 @@ async function readFirstByte(path) {
 
 // Overlap cold Windows file opens with Host startup. The Host still loads and
 // verifies its own inputs. Only visit regular files in the packaged tree.
-export async function warmStartupFiles({ product, userData, version, cancelled, read = readFirstByte }) {
+export async function warmStartupFiles({
+  product, userData, version, cancelled, platform = process.platform, dataLayout = 'portable', read = readFirstByte,
+}) {
+  // The portable pack omits dataLayout. Only installed builds set it today.
+  if (platform !== 'win32' || dataLayout !== 'portable') return
   const key = createHash('sha256').update(JSON.stringify([product, version])).digest('hex').slice(0, 20)
   const marker = join(userData, '.eduwork-startup-' + key)
   if (await lstat(marker).catch(() => null)) return

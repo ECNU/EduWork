@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-18T04:56:32.255Z",
-  "fileSetSHA256": "ff2e82640921b1df18c3d21df9e863d7704b09ef4838502b5bff7a68eeab9067",
+  "createdAt": "2026-12-18T05:08:45.973Z",
+  "fileSetSHA256": "82965b6cb9191566f5dd6f0cf266615c16017013e3dfda0ad85b39ecc1fbecb6",
   "files": [
     {
       "path": ".gitattributes",
@@ -1101,7 +1101,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "4329a1825c19d2df1592f0401aea3e5e149fa5f274f007daa89f62ffdd41e40d"
+      "sha256": "29f2fa5132af26c08b93f1cecd0a497e4811b692e2f76b6c6c1a957af741e498"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1373,7 +1373,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "ea53c4a3b8d2e43a31c34f93e1d560250f96b2a9a5a9dff1286c2bbe907ea1b8"
+      "sha256": "d689d0c659309971d57bdb2e5aab2d32db129a2e2c5b6a3cbbb5418d76c72c0b"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1417,7 +1417,7 @@
     },
     {
       "path": "dsh-electron/src/startup-files.mjs",
-      "sha256": "2e06e715380b0f89071dd60cf897539af906029d461d5374d1033686c02c11f5"
+      "sha256": "74b488b7a522ffb5a948b90b53d30b1bdcfd91cf38079729668e79d11e51c90c"
     },
     {
       "path": "dsh-electron/src/startup-hint.mjs",
@@ -1737,7 +1737,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-files.test.mjs",
-      "sha256": "07d4acfe38959f600553ffaa93a17fe51710b45b63cbf3d3bc3eac28043ed473"
+      "sha256": "32ec9b68253728211e73f2eb8887cb7135906498ed791ec4c966c64103e6a84e"
     },
     {
       "path": "dsh-electron/tests/startup-hint.test.mjs",
