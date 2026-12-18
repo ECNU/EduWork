@@ -45,14 +45,14 @@ test('empty plugin arguments fail and missing declarations are distinguishable',
   assert.equal(result.status, 1)
   assert.match(result.stderr, /Use --runtime/)
   assert.equal(declaresDshRequirement({ peerDependencies: { react: '^19' } }), false)
-  assert.ok(declaresDshRequirement({ peerDependencies: { '@deepseek-ai/dsh-session': '0.3.0-rc.3' } }))
-  assert.ok(declaresDshRequirement({ engines: { dsh: '0.3.0-rc.3' } }))
+  assert.ok(declaresDshRequirement({ peerDependencies: { '@deepseek-ai/dsh-session': '0.3.0-rc.4' } }))
+  assert.ok(declaresDshRequirement({ engines: { dsh: '0.3.0-rc.4' } }))
 })
 
 test('candidate is a pinned development Runtime, independent of the desktop', async () => {
   const lock = await read(join(candidate, 'LOCK.json'))
   assert.equal(lock.qualification.desktop, false)
-  assert.equal(lock.packageVersion, '0.3.0-rc.3')
+  assert.equal(lock.packageVersion, '0.3.0-rc.4')
   const desktop = await read(join(candidate, 'desktop-probe/package-lock.json'))
   assert.equal(desktop.packages['node_modules/@deepseek-ai/dsh-util-file-drag'].version, lock.packageVersion)
   assert.equal(lock.sourceCheckout.tag, 'dsh-v' + lock.packageVersion)
@@ -90,7 +90,8 @@ test('real app-boot rejects old declarations and accepts the target, without loa
     await assert.rejects(check({ engines: { dsh: '0.2.2-rc.3' } }), /incompatible.*engines.dsh/)
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.1' } }), /incompatible.*engines.dsh/)
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.2' } }), /incompatible.*engines.dsh/)
-    const result = await check({ engines: { dsh: '0.3.0-rc.3' } })
+    await assert.rejects(check({ engines: { dsh: '0.3.0-rc.3' } }), /incompatible.*engines.dsh/)
+    const result = await check({ engines: { dsh: '0.3.0-rc.4' } })
     assert.equal(result.name, 'eduwork-compat-example')
   })
 
@@ -125,7 +126,7 @@ test('Web loads a local bundle even when the parent has an identically named glo
     const name = 'eduwork-local-example'
     await writeFile(join(dir, 'package.json'), JSON.stringify({
       name, version: '1.0.0', type: 'module', main: './index.js',
-      engines: { dsh: '0.3.0-rc.3' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
+      engines: { dsh: '0.3.0-rc.4' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
     }))
     await writeFile(join(dir, 'index.js'), 'export function apply() {}')
     await writeFile(join(dir, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: name, name }] }]))

@@ -8,7 +8,7 @@ const refused = new Set(Object.values(REFUSED).flat())
 
 test('every endpoint and route of an assembled product is classified on purpose', async () => {
   // Taken with scripts/list-endpoints.ts (the earlier ones the same way, before it was a script).
-  for (const file of ['dsh-0.2.1-rc.2-web.json', 'dsh-0.2.2-rc.2-web.json', 'dsh-0.3.0-rc.2-web.json', 'dsh-0.3.0-rc.3-web.json', 'eduwork-0.4.6-desktop.json']) {
+  for (const file of ['dsh-0.2.1-rc.2-web.json', 'dsh-0.2.2-rc.2-web.json', 'dsh-0.3.0-rc.2-web.json', 'dsh-0.3.0-rc.3-web.json', 'dsh-0.3.0-rc.4-web.json', 'eduwork-0.4.6-desktop.json']) {
     const product = JSON.parse(await readFile(new URL(file, import.meta.url), 'utf8')) as { endpoints: string[]; routes: string[] }
     const unclassified = [...product.endpoints, ...product.routes]
       .filter(name => !allowed.endpoints.includes(name) && !allowed.routes.includes(name) && !refused.has(name))

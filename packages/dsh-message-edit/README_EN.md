@@ -49,11 +49,11 @@ If DSH changes these contracts the browser acceptance fails; conversations thems
 
 ## Development
 
-Run in this package directory. Building and testing use the DSH 0.3 Runtime; first prepare `dist/dsh030-rc3` at the repository root as [DSH 0.3 plugin integration](../../docs/DSH-0.3.md) describes:
+Run in this package directory. Building and testing use the DSH 0.3 Runtime; first prepare `dist/dsh030-rc4` at the repository root as [DSH 0.3 plugin integration](../../docs/DSH-0.3.md) describes:
 
 ```sh
 npm ci
-export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc3
+export EDUWORK_MESSAGE_EDIT_RUNTIME=../../dist/dsh030-rc4
 npm run check
 ```
 
