@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-18T15:57:44.584Z",
-  "fileSetSHA256": "09f26f68a3182c855706680e69212291e7aa8283a09139b9083a699120a67a13",
+  "createdAt": "2026-12-18T16:36:04.972Z",
+  "fileSetSHA256": "1a63c58044885591c811358a8c824c5042812ae98bffaa1c8cc1804ca6a2643b",
   "files": [
     {
       "path": ".gitattributes",
@@ -25529,7 +25529,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "57e8a10c4ab9c7e0466c2c29d2f262368890457516f4a2ed0ef17c78ba082b70"
+      "sha256": "589154ebc576ea5e086f62b40eb230024efd44dce8376f1955546b0169fe7e0a"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
@@ -25697,7 +25697,7 @@
     },
     {
       "path": "tests/prepare-macos-dmg.test.mjs",
-      "sha256": "df473639e763a7c6564bf0e119bbcbfa34b3d7636394d850854a4418e5de5a2e"
+      "sha256": "2779b621be80c26c67a72d0a63e703157b2d34769a0533cf6c73e20558c8c7eb"
     },
     {
       "path": "tests/product-release-identity.test.mjs",

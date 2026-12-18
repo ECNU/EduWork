@@ -1,15 +1,27 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { sha256File } from '../scripts/lib/build-util.mjs'
 import { prepareMacosDmg } from '../scripts/prepare-macos-dmg.mjs'
 
 const run = promisify(execFile)
 const coreRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+async function isPathAttached(root) {
+  const candidates = new Set([root])
+  try {
+    candidates.add(await realpath(root))
+  } catch {
+    // Fall back to the original path if canonicalization fails.
+  }
+  const { stdout } = await run('hdiutil', ['info', '-plist'])
+  return [...candidates].some(path => stdout.includes(path))
+}
 
 test('prepareMacosDmg enforces macOS host and clean output preconditions', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-dmg-guard-'))
@@ -37,6 +49,11 @@ test('prepareMacosDmg enforces macOS host and clean output preconditions', async
   await writeFile(output, 'existing')
   await assert.rejects(
     prepareMacosDmg({ app, output, workDirectory, coreRoot }),
+    /Choose a new DMG and packaging workspace/,
+  )
+  await mkdir(workDirectory)
+  await assert.rejects(
+    prepareMacosDmg({ app, output: join(root, 'Fresh.dmg'), workDirectory, coreRoot }),
     /Choose a new DMG and packaging workspace/,
   )
 })
@@ -76,11 +93,13 @@ test('prepareMacosDmg builds and verifies a real Finder DMG from a small signed 
     const result = await prepareMacosDmg({ app, output, workDirectory, coreRoot })
     safeToClean = true
 
+    const actualSha256 = await sha256File(output)
     assert.equal(result.asset.name, 'Synthetic-EduWork.dmg')
     assert.equal(result.asset.bytes, (await stat(output)).size)
     assert.ok(result.asset.bytes > 0)
-    assert.match(result.asset.sha256, /^[a-f0-9]{64}$/)
-    assert.equal(await readFile(`${output}.sha256`, 'utf8'), `${result.asset.sha256}  ${result.asset.name}\n`)
+    assert.match(actualSha256, /^[a-f0-9]{64}$/)
+    assert.equal(result.asset.sha256, actualSha256)
+    assert.equal(await readFile(`${output}.sha256`, 'utf8'), `${actualSha256}  ${result.asset.name}\n`)
     assert.deepEqual(result.checks, {
       imageIntegrity: 'passed',
       applicationSignature: 'passed',
@@ -88,8 +107,14 @@ test('prepareMacosDmg builds and verifies a real Finder DMG from a small signed 
       installationWindow: 'passed',
     })
   } finally {
-    // Only remove the temp tree after prepareMacosDmg returns cleanly so an
-    // interrupted run never recurses into an unexpectedly mounted volume.
+    if (!safeToClean) {
+      try {
+        safeToClean = !(await isPathAttached(root))
+      } catch {
+        safeToClean = false
+      }
+    }
     if (safeToClean) await rm(root, { recursive: true, force: true })
+    else console.error(`Preserved DMG test workspace: ${root}`)
   }
 })
