@@ -111,6 +111,42 @@ test('same-version migration is only actionable from Settings and never adds a f
   assert.equal(find(UpdateFooter({ controller }), node => node.props?.['data-chatecnu-update-prompt']), undefined)
 })
 
+test('an active same-version migration remains visible and cancellable outside Settings', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'downloading', busy: true, cancellable: true,
+      downloadedBytes: 512, totalBytes: 1024 } }
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const panel = UpdatePanel({ controller })
+  assert.ok(find(panel, node => node.props?.['data-portable-migration']))
+  assert.ok(find(panel, node => node.children?.includes('正在下载 0.4.15 标准安装器')))
+  updateButton(panel, '取消下载').props.onClick()
+  assert.deepEqual(actions, ['cancel-portable-migration'])
+})
+
+test('reopening an update panel preserves an actionable software or migration error', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget()
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot(),
+    node => node, window, { body: {} })
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'error', failedOperation: 'install',
+      retryDownload: false, error: '安装失败', canToggle: true },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'error', failedOperation: 'install',
+      retryDownload: false, error: '迁移安装失败' } }
+  const controller = createUpdateController(async action => {
+    actions.push(action)
+    return status
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  await nextTurn()
+  assert.deepEqual(actions, ['status'])
+  assert.ok(find(UpdatePanel({ controller, settings: true }), node => node.children?.includes('迁移安装失败')))
+})
+
 test('only About shows non-actionable installer hints advertised by the native host', () => {
   const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
   const status = { shell: 'electron', update: { enabled: true, state: 'idle' } }

@@ -29,6 +29,7 @@ async function fixture(t) {
     inspect: async () => ({ root: intent.sourceRoot, version: intent.sourceVersion }),
     useProgress: async run => { events.push('progress'); return run(() => {}) },
     importSource: async args => { events.push(['import', args.intentId]); return receipt },
+    createTarget: async () => { events.push('create-target') },
     confirmImport: async () => true,
     conflict: async () => { events.push('conflict'); return false },
     failed: async error => events.push(['error', error.message]),
@@ -76,6 +77,8 @@ test('only matching Setup consent can skip the installed fallback, and cancellat
   for (const approval of [undefined, digest({ ...intent, id: 'other' }), digest({ ...intent, sourceVersion: '0.4.12' })]) {
     const { confirmImport } = installedMigrationDialogs(async dialog => {
       assert.deepEqual(dialog.buttons, ['迁移并打开', '暂不迁移'])
+      assert.equal(dialog.message, '将便携版的会话、附件、设置和登录凭据复制到安装版，然后退出当前便携版并打开安装版？')
+      assert.equal(dialog.detail, '安装版已有数据不会自动合并。迁移成功后请从桌面或开始菜单打开安装版。取消后仍可从原入口使用便携版，原便携目录会保留。')
       assert.equal(dialog.defaultId, 1)
       assert.equal(dialog.cancelId, 1)
       return { response: dialog.cancelId }
@@ -198,4 +201,59 @@ test('an occupied target defaults to exiting for review, with keeping existing d
   assert.equal(await conflict(), false)
   response = 0
   assert.equal(await conflict(), true)
+})
+
+test('migration failure explains data safety and the next recovery action', async () => {
+  let dialog
+  const { failed } = installedMigrationDialogs(async options => { dialog = options; return {} })
+  assert.equal(await failed(new Error('目标目录不可写'), {
+    canAbandon: true,
+    intent: { sourceRoot: 'C:\\portable', sourceVersion: '0.4.14', installerVersion: '0.4.15' },
+    targetRoot: 'C:\\installed',
+  }), 'retry')
+  assert.equal(dialog.message, '迁移未完成，原便携目录未修改。')
+  assert.equal(dialog.detail, '目标目录不可写\n\n来源：C:\\portable\n目标：C:\\installed\n版本：旧版 0.4.14，安装版 0.4.15\n\n迁移记录仍保留。可以重新打开安装版重试，也可以放弃本次迁移并打开安装版。原便携目录保持原样。')
+  assert.deepEqual(dialog.buttons, ['重试迁移', '放弃迁移并打开安装版'])
+})
+
+test('a stable failed migration can be abandoned and starts a fresh installed layout', async t => {
+  const { options, events } = await fixture(t)
+  options.importSource = async () => { throw Error('目标目录不可写') }
+  options.failed = async (error, context) => {
+    events.push(['failed', error.message, context.canAbandon])
+    return context.canAbandon ? 'abandon' : 'retry'
+  }
+  const result = await resolveInstalledMigration(options)
+  assert.deepEqual(result, { action: 'fresh' })
+  assert.deepEqual(events, ['progress', ['failed', '目标目录不可写', true], 'create-target', ['remove', 'intent']])
+})
+
+test('a migration that never obtains a stable claim cannot be abandoned', async t => {
+  const { options, events } = await fixture(t)
+  options.store.claim = async () => { throw Error('另一个客户端正在处理迁移，请稍后重试') }
+  options.failed = async (error, context) => {
+    events.push(['failed', error.message, context.canAbandon])
+    return 'abandon'
+  }
+  assert.deepEqual(await resolveInstalledMigration(options), { action: 'cancel' })
+  assert.deepEqual(events, [['failed', '另一个客户端正在处理迁移，请稍后重试', false]])
+})
+
+test('a concurrent intent change prevents abandoning a failed migration', async t => {
+  const { options, events } = await fixture(t)
+  options.importSource = async () => { throw Error('复制校验失败') }
+  options.failed = async (error, context) => {
+    events.push(['failed', error.message, context.canAbandon])
+    if (context.canAbandon) {
+      options.store.read = () => ({ ...options.intent, sourceVersion: '0.4.13' })
+      return 'abandon'
+    }
+    return 'retry'
+  }
+  assert.deepEqual(await resolveInstalledMigration(options), { action: 'cancel' })
+  assert.deepEqual(events, [
+    'progress',
+    ['failed', '复制校验失败', true],
+    ['failed', '迁移意图已变更，请退出后重试', false],
+  ])
 })

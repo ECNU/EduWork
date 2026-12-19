@@ -305,7 +305,8 @@ export async function resolveInstalledFirstRun() {
       return await resolveInstalledMigration({ ...pendingInstalledMigration,
         targetRoot: paths.userRoot, version: settings.productVersion,
         ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
+        useProgress: run => withMigrationProgress(BrowserWindow, run),
+        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
     } finally { firstRunInProgress = false }
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
