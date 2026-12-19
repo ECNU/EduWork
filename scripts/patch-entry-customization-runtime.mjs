@@ -11,6 +11,15 @@ export const entryCustomizationPatch = Object.freeze({
   package: '@deepseek-ai/dsh-client-ui-entry-customization', version: '0.2.2-rc.3',
   file: 'lib/client.js', beforeSHA256: 'd7f65b5f629c3e3e2c16a1ee609fbb328a7d2613a6e1f03714e38eda41b53260',
 })
+export const entryCustomizationRc4 = Object.freeze({
+  ...entryCustomizationPatch, version: '0.3.0-rc.4',
+  beforeSHA256: 'e638e3ae37b092c75a28972a12eed67d71c1cf381bec15219b565ceb4d239405',
+})
+const reviewed = new Map([
+  ['0.2.2-rc.2', entryCustomizationPatch],
+  [entryCustomizationPatch.version, entryCustomizationPatch],
+  [entryCustomizationRc4.version, entryCustomizationRc4],
+])
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
 // Query the official roster, never turn a preset on or mutate a user's draft.
@@ -53,19 +62,24 @@ export function creatorEntryComponent(React, MenuItemButton, PlusIcon) {
   }
 }
 
-export function patchEntryCustomizationSource(input) {
-  if (sha256(input) !== entryCustomizationPatch.beforeSHA256) throw new Error('Entry customization input changed; review or retire the Creator gate')
+export function patchEntryCustomizationSource(input, version = entryCustomizationPatch.version) {
+  if (sha256(input) !== reviewed.get(version)?.beforeSHA256) throw new Error('Entry customization input changed; review or retire the Creator gate')
   let source = input.toString('utf8')
   const replace = (before, after) => {
     if (source.split(before).length !== 2) throw new Error('Entry customization anchor changed: ' + before)
     source = source.replace(before, after)
   }
   const signature = 'function EntryMenuContent({entries,onOpen,onPinnedChange,region,onDismiss,usePluginNavigation,browsePlugins,createPlugin,t,renderFactorySlot}){'
+  const current = version === entryCustomizationRc4.version
+  const primitives = '_deepseek_ai_dsh_client_ui_primitives' + (current ? '_client' : '')
+  // Normalize the injected helpers for a reproducible desktop receipt on CRLF checkouts.
+  const helpers = [creatorEntryComponent, creatorAvailability].map(fn => fn.toString().replaceAll('\r\n', '\n')).join('\n')
   replace(signature,
-    `${creatorEntryComponent.toString()}\n${creatorAvailability.toString()}\nconst EduWorkCreatorEntry = creatorEntryComponent(require("react"), _deepseek_ai_dsh_client_ui_primitives.MenuItemButton, _deepseek_ai_dsh_client_ui_primitives.IconPlusOutlineRegular);\n${signature.replace('createPlugin,t,', 'createPlugin,checkCreator,t,')}`)
-  // rc.2 ships a compact bundle. Match the complete reviewed menu item, keeping
-  // the native pinning handlers and its factory slot untouched.
-  replace('(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuItemButton,{icon:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconPlusOutlineRegular,{size:16}),separatorBefore:!browsable&&moreEntries.length>0,onSelect:()=>{onDismiss();createPlugin()},children:t(`create`)})',
+    `${helpers}\nconst EduWorkCreatorEntry = creatorEntryComponent(require("react"), ${primitives}.MenuItemButton, ${primitives}.IconPlusOutlineRegular);\n${signature.replace('createPlugin,t,', 'createPlugin,checkCreator,t,')}`)
+  // The 0.3 bundle extracts the action into a callback. Leave the native browse handler and pinning intact.
+  if (current) replace('const create=(0,react.useCallback)(()=>{onDismiss();createPlugin()},[createPlugin,onDismiss]);', '')
+  const handler = current ? 'create' : '()=>{onDismiss();createPlugin()}'
+  replace(`(0,react_jsx_runtime.jsx)(${primitives}.MenuItemButton,{icon:(0,react_jsx_runtime.jsx)(${primitives}.IconPlusOutlineRegular,{size:16}),separatorBefore:!browsable&&moreEntries.length>0,onSelect:${handler},children:t(\`create\`)})`,
     '(0,react_jsx_runtime.jsx)(EduWorkCreatorEntry,{checkCreator,createPlugin,onDismiss,separatorBefore:!browsable&&moreEntries.length>0,t})')
   replace('const en={', 'const en={ "creator.checking": "Checking Creator…", "creator.unavailable": "Could not check Creator. Reopen this menu to retry.", "creator.disabled": "Enable Creator in Settings → Agent presets", "creator.toolsDisabled": "Enable Show coding view in Settings → General",')
   replace('const zh={', 'const zh={ "creator.checking": "正在检查 Creator…", "creator.unavailable": "无法检查 Creator，请重新打开菜单重试", "creator.disabled": "请在设置 → Agent 预设中开启 Creator", "creator.toolsDisabled": "请在设置 → 通用设置中开启“显示代码工作视图”",')
@@ -78,8 +92,9 @@ export function patchEntryCustomizationSource(input) {
 export async function patchEntryCustomizationRuntime(modules) {
   const root = join(modules, entryCustomizationPatch.package)
   const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-  if (manifest.name !== entryCustomizationPatch.package || !['0.2.2-rc.2', entryCustomizationPatch.version].includes(manifest.version)) throw new Error('Entry customization requires a newly qualified Runtime')
-  const path = join(root, entryCustomizationPatch.file), output = patchEntryCustomizationSource(await readFile(path))
+  const patch = reviewed.get(manifest.version)
+  if (manifest.name !== entryCustomizationPatch.package || !patch) throw new Error('Entry customization requires a newly qualified Runtime')
+  const path = join(root, entryCustomizationPatch.file), output = patchEntryCustomizationSource(await readFile(path), manifest.version)
   await writeFile(path, output)
-  return { ...entryCustomizationPatch, version: manifest.version, afterSHA256: sha256(output) }
+  return { ...patch, version: manifest.version, afterSHA256: sha256(output) }
 }

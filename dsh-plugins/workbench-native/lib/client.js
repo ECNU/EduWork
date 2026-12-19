@@ -5040,7 +5040,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			const applyPolicy = async (value) => {
 				if (locked || value === policy) return;
 				const result = await controller.run(value === "development" ? "use-development-updates" : "use-stable-updates");
-				if (result && result.phase !== "error" && (result.update?.policy || result.contentUpdate?.policy) === value) await controller.run("check-updates");
+				if (result && !result.update?.channelChecked && result.phase !== "error" && (result.update?.policy || result.contentUpdate?.policy) === value) await controller.run("check-updates");
 			};
 			const setPolicy = (value) => {
 				if (locked || value === policy) return;

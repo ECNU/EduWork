@@ -1,3 +1,4 @@
+import { installSessions } from './session-fixture.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
@@ -5,13 +6,19 @@ import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 // Accept the immutable installed npm package during product qualification.
 const memoryRoot = process.argv[3] ? path.resolve(process.argv[3]) : path.resolve(import.meta.dirname, '..')
+const context = await import(pathToFileURL(path.join(memoryRoot, 'lib/session-context.js')))
+// The previous published package used the Runtime snapshot directly.
+const sessionEvents = process.argv[3] && !context.sessionEvents && typeof context.explicitMemoryRequest === 'function'
+  ? session => session.snapshotEvents()
+  : context.sessionEvents
+assert.equal(typeof sessionEvents, 'function')
 const { encodeSessionReferenceUri, formatSessionReferenceMention } = await import(pathToFileURL(path.join(memoryRoot, 'lib/core.js')))
 
 assert.ok(process.argv[2], 'Pass the isolated runtime directory containing node_modules')
 const require = createRequire(path.join(path.resolve(process.argv[2]), 'package.json'))
 const load = name => import(pathToFileURL(require.resolve(name)))
 const { Context } = await load('@deepseek-ai/cordis')
-const { default: SessionStore, SESSION_FORMAT_VERSION } = await load('@deepseek-ai/dsh-session')
+const { SESSION_FORMAT_VERSION } = await load('@deepseek-ai/dsh-session')
 const { default: Projections } = await load('@deepseek-ai/dsh-session-projection')
 const { default: SqliteQuery } = await load('@deepseek-ai/dsh-session-query-sqlite')
 const { extractSessionEventText } = await load('@deepseek-ai/dsh-session-query')
@@ -19,12 +26,16 @@ const { createUserMessage } = await load('@deepseek-ai/dsh-llm')
 await mkdir('artifacts', { recursive: true })
 const directory = await mkdtemp(path.resolve('artifacts/query-'))
 const ctx = new Context()
-const fibers = []
+const disposers = []
+const mount = async (target, plugin, config) => {
+  const fiber = await target.plugin(plugin, config)
+  disposers.push(() => fiber.dispose())
+}
 try {
-  fibers.push(await ctx.plugin(SessionStore))
-  fibers.push(await ctx.plugin(Projections))
-  fibers.push(await ctx.plugin(SqliteQuery, { path: path.join(directory, 'synthetic-query.sqlite3'), openAt: 'first-search' }))
-  const session = ctx.sessions.create('synthetic-history', { meta: { cwd: '/synthetic-project' } })
+  const create = await installSessions(ctx, load, disposers)
+  await mount(ctx, Projections)
+  await mount(ctx, SqliteQuery, { path: path.join(directory, 'synthetic-query.sqlite3'), openAt: 'first-search' })
+  const session = await create('synthetic-history', { cwd: '/synthetic-project' })
   const event = session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Synthetic orchard preference: concise explanations.' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
   session.append('session/title', { title: 'Synthetic history', messageSeqs: [], source: { kind: 'user' } })
   assert.equal(session.header.version, SESSION_FORMAT_VERSION)
@@ -54,12 +65,12 @@ try {
     const jsonlModule = await load('@deepseek-ai/dsh-session-persistence-jsonl')
     const Jsonl = jsonlModule.default ?? jsonlModule
     const cold = new Context()
-    fibers.push(await cold.plugin(SessionStore))
-    fibers.push(await cold.plugin(Projections))
-    fibers.push(await cold.plugin(Jsonl, { root: path.join(directory, 'synthetic-session-files') }))
+    await installSessions(cold, load, disposers)
+    await mount(cold, Projections)
+    await mount(cold, Jsonl, { root: path.join(directory, 'synthetic-session-files') })
     const handle = await cold.sessionPersistence.create(session.header)
-    try { await handle.append(session.snapshotEvents()); await handle.flush() } finally { await handle.close() }
-    fibers.push(await cold.plugin(SqliteQuery, { path: path.join(directory, 'persisted-query.sqlite3'), openAt: 'first-search' }))
+    try { await handle.append(await sessionEvents(session)); await handle.flush() } finally { await handle.close() }
+    await mount(cold, SqliteQuery, { path: path.join(directory, 'persisted-query.sqlite3'), openAt: 'first-search' })
     const coldPage = await cold.sessionQuery.searchSessions({ query: 'orchard', limit: 2 }, { signal })
     assert.equal(String(coldPage.items[0].header.id), String(session.id))
     assert.equal(coldPage.items[0].header.version, SESSION_FORMAT_VERSION)
@@ -72,5 +83,5 @@ try {
   await writeFile(path.join(directory, 'result.json'), JSON.stringify(result, null, 2))
   console.log(JSON.stringify({ ...result, evidenceDirectory: directory }))
 } finally {
-  for (const fiber of fibers.reverse()) await fiber.dispose()
+  for (const dispose of disposers.reverse()) await dispose()
 }

@@ -62,17 +62,25 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
       await persist(next)
       enabled = next
       if (enabled) await open(false)
+      else if (backend?.checksOnChannelSwitch) {
+        // While paused, save choices without contacting a feed. Reopen on the saved channel.
+        const previous = backend
+        backend = undefined
+        await previous.close()
+      }
       return snapshot()
     }
     if (action === 'use-stable-updates' || action === 'use-development-updates') {
-      await requireIdle()
+      const current = await requireIdle()
       const next = action === 'use-development-updates' ? 'development' : 'stable'
       if (backend) {
         const result = await backend.action(action)
         if (result.update?.policy !== next) throw Error(result.update?.error || '软件更新渠道未能切换')
       } else await onPolicy(next)
       policy = next
-      return snapshot()
+      const status = await snapshot()
+      if (backend?.checksOnChannelSwitch && current.policy !== next) status.update.channelChecked = true
+      return status
     }
     if (!enabled || !supported) {
       if (action === 'check-updates' || action === 'check-updates-background') return snapshot()

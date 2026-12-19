@@ -22,12 +22,16 @@ const ALLOWED_ENDPOINTS = new Set([
   '$events', '$events/result',
   // Sessions and the agent's own work.
   'session/attachment', 'session/cancel', 'session/control', 'session/create', 'session/follow', 'session/fork',
-  'session/initializeDefaultModel', 'session/list', 'session/modelCatalog', 'session/page', 'session/projections',
+  'session/list', 'session/page', 'session/projections',
   'session/events', 'session/observeEvent', 'session/observeProjections', 'session/observeState',
   'session/state', 'session/wait', 'toolResults/watch',
   'session/prompt', 'session/rename', 'session/search', 'session/selectModel', 'session/updateQueue',
   'sessionFeedback/record', 'sessionReferenceResolver/candidates', 'messageFeedback/delete', 'messageFeedback/list', 'messageFeedback/put',
   'userQuestions/answer', 'userQuestions/attachWait',
+  // The models a session can use, and choosing one for a session or a subagent (DSH 0.3 moved the list to models/*).
+  'session/modelCatalog', 'models/catalog', 'subagents/selectModelByUser',
+  // DSH 0.3's read and reminder marks of sessions.
+  'sessionStatus/follow', 'sessionStatus/mark',
   // Displayed reasoning: read the Host's selected translation limits/provider,
   // then translate through that service. Its settings remain local-only.
   'cotTranslation/limits', 'cotTranslation/translate',
@@ -54,14 +58,18 @@ const ALLOWED_ENDPOINTS = new Set([
   'calendar/updateEvent',
   // Organising existing workspaces.
   'workspace/archiveSession', 'workspace/follow', 'workspace/insertBefore', 'workspace/insertSessionBefore', 'workspace/pinSession',
-  'workspace/rename', 'workspace/unarchiveSession', 'workspace/unpinSession',
+  'workspace/rename', 'workspace/unarchiveSession', 'workspace/unpinSession', 'workspace/archiveAllSessions',
   'schedule/catalog', 'schedule/delete', 'schedule/history', 'schedule/list', 'schedule/update',
   // rc.2 task UI uses the same owner's scheduled agent work, not Host administration.
   'schedule/create', 'schedule/deleteInactive', 'schedule/deliveryLimits', 'schedule/edit', 'schedule/run', 'schedule/view',
   // Read-only descriptions the interface paints from.
   'settings/describe', 'credentials/describe', 'llm/listConfigurableProviders', 'llm/listProviders', 'skills/list', 'web/listProviders',
-  'agentPresets/list', 'agentPresets/read', 'agentPresets/select', 'permissionPresets/catalog',
+  'agentPresets/list', 'agentPresets/read', 'agentPresets/select', 'agentPresets/composed', 'permissionPresets/catalog',
+  // The text of a plugin recommendation card; acting on the card (actionCards/act) installs plugins and is refused.
+  'pluginRecommendations/describe',
   'pluginInventory/list', 'productComponents/list',
+  // Which plugin bundles the interface loads, so a device follows plugins the computer turns on or off.
+  'pluginEvents/follow',
   'account/ackBonusNotified', 'account/getBalance', 'account/getProfile', 'account/getState', 'account/getUnnotifiedBonuses',
   'account/hasRunningAccountTasks', 'account/watch', 'account/watchExpiry',
   // rc.2 replaces bonus notices with notifications; no login or credential writes.
@@ -119,7 +127,19 @@ export const REFUSED: Readonly<Record<string, readonly string[]>> = {
     'oidcAccounts/begin', 'oidcAccounts/cancelLogin', 'oidcAccounts/openConfiguration',
     'desktopPet/resetPosition', 'workbench/notificationView',
     '/api/present.open', '/api/changes.open',
+    // DSH 0.3 opens Host files in desktop applications through desktopFiles/*. Refusing canOpen hides those entries.
+    'desktopFiles/applications', 'desktopFiles/canOpen', 'desktopFiles/open',
+    // rc.3 screen sharing exposes the desktop even without an input grant.
+    'appCast/dismiss', 'appCast/events', 'appCast/retry', 'frameForwarding/events', 'frameForwarding/viewport',
+    // Computer Use's settings, application grants and system permissions. The agent's request to use an
+    // application arrives as a question, which a device answers like the agent's other approvals.
+    'cuaAccess/animationsAvailable', 'cuaAccess/applicationIcons', 'cuaAccess/applications', 'cuaAccess/enablePersistentPtc',
+    'cuaAccess/openSettings', 'cuaAccess/previewAvailable', 'cuaAccess/ptcConfiguration', 'cuaAccess/requestPermission',
+    'cuaAccess/retryApproval', 'cuaAccess/revoke', 'cuaAccess/sessionAppIcon', 'cuaAccess/sessionApps',
+    'cuaAccess/setSystemInputBlocked', 'cuaAccess/systemInputConfiguration', 'cuaAccess/systemStatus',
   ],
+  // Match upstream's owner-only deadline controls. Answering an existing question remains separate.
+  'controls blocking question timeouts': ['userQuestions/holdTimeout', 'userQuestions/watchTimeout'],
   'registers or removes workspaces': ['workspace/create', 'workspace/delete', 'workspace/initializeDefault'],
   'administers the Host': [
     'credentials/set', 'credentials/unset', 'settings/mutate', 'settings/replace', 'settings/update',
@@ -136,6 +156,14 @@ export const REFUSED: Readonly<Record<string, readonly string[]>> = {
     'localMemories/setRecordPinned', 'localMemories/undoDelete', 'localMemories/undoRecordUpdate', 'localMemories/updateRecord',
     'skillManager/create', 'skillManager/importDirectory', 'skillManager/trashPersonalSkill',
     'workbench/desktop', 'workbench/cancelImport', 'workbench/importData', 'workbench/importStatus', 'workbench/inspectImport',
+    // The Host's default model is set after a sign-in, which only the computer starts.
+    'session/initializeDefaultModel', 'models/initializeDefaultModel',
+    // Unused by the interface, which switches a session's preset with the /permission command (commands/execute).
+    'permissionPresets/set',
+    // Acting on a plugin recommendation card enables or installs plugins.
+    'actionCards/act',
+    'connectorAccounts/cancel', 'connectorAccounts/start', 'connectorAccounts/watch',
+    'deepseekChatImport/limits', '/api/deepseek-chat-import/account', '/api/deepseek-chat-import/archive',
   ],
   'runs code or a shell outside the agent': [
     'dynamicCordisRunner/getClientCode', 'dynamicCordisRunner/inventory', 'dynamicCordisRunner/invoke',
@@ -143,12 +171,16 @@ export const REFUSED: Readonly<Record<string, readonly string[]>> = {
     'dynamicCordisRunner/resolveRequestRun', 'dynamicCordisRunner/runHostHalf', 'dynamicCordisRunner/settleUserRun',
     'dynamicCordisRunner/stopFromPanel', 'dynamicCordisRunner/syncInspectManifest', 'dynamicCordisRunner/undefineFromPanel',
     'terminal/attach', 'terminal/close', 'terminal/create', 'terminal/environment', 'terminal/list', 'terminal/rename',
-    'terminal/retain', 'terminal/shells', 'terminal/watch',
+    'terminal/retain', 'terminal/shells', 'terminal/watch', 'terminal/handBack',
   ],
   'belongs to remote access itself': [
     'remoteAccess/follow',
     'remoteDevices/cancelInvite', 'remoteDevices/createInvite', 'remoteDevices/decide', 'remoteDevices/retry', 'remoteDevices/revoke',
     'remoteDevices/signIn', 'remoteDevices/status', 'remoteDevices/test',
+    // DSH 0.3's own browser invitations and device directory.
+    'remoteConnection/cancel', 'remoteConnection/create', 'remoteConnection/decidePairing', 'remoteConnection/loginUrl',
+    'remoteConnection/pairingRequests', 'remoteConnection/status',
+    'deviceHub/list', 'deviceHub/presence', 'deviceHub/reportBrowserDetails', 'deviceHub/reportRecognition', 'deviceHub/requestLogout',
   ],
 }
 

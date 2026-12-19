@@ -9,11 +9,12 @@ export function memoryMessageSource(session, summary) {
   return { ...producer, form: 'notice', summary }
 }
 
-function sessionEvents(session) {
+export async function sessionEvents(session) {
   if (session == null) return []
-  const events = typeof session.snapshotEvents === 'function'
-    ? session.snapshotEvents()
-    : session.events
+  // Never fall back to a different snapshot after a failed read.
+  const events = typeof session.readEvents === 'function'
+    ? await session.readEvents()
+    : typeof session.snapshotEvents === 'function' ? session.snapshotEvents() : session.events
   if (!Array.isArray(events)) throw new Error('local Memory requires a readable Session event snapshot')
   return events
 }
@@ -22,17 +23,17 @@ function latestDirectUserEvent(events) {
   return events.findLast(event => event.type === 'user/message' && event.data?.source?.kind === 'user')
 }
 
-export function explicitMemoryRequest(session) {
-  const message = latestDirectUserEvent(sessionEvents(session))?.data
+function explicitMemoryRequest(message) {
   const text = (Array.isArray(message?.content)
     ? message.content.filter(block => block?.type === 'text').map(block => block.text).join('\n')
     : '').toLowerCase()
   return /(?:记住|记一下|请记得|别忘|保存.{0,8}(?:memory|记忆)|存.{0,8}(?:memory|记忆)|remember|save (?:this|that|it) (?:to|in|as) memory)/iu.test(text)
 }
 
-export function executionSources(exec, supplied) {
-  const session = exec.agent?.session
-  const events = sessionEvents(session)
+// Intent and provenance must describe the same user turn, even if the
+// live Session receives more events while an async snapshot is in flight.
+export async function readMemoryContext(session, supplied = []) {
+  const events = await sessionEvents(session)
   const direct = latestDirectUserEvent(events)
   const sources = [...supplied]
   if (session != null) {
@@ -53,5 +54,5 @@ export function executionSources(exec, supplied) {
       })
     }
   }
-  return normalizeSources(sources)
+  return { explicit: explicitMemoryRequest(direct?.data), sources: normalizeSources(sources) }
 }

@@ -5,12 +5,15 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {normalizeOfficeRequest,actionNeedsApproval} from '../packages/artifact-services/lib/office.js'
 import {officeInputPath,officeOutputPath,convertOfficeFile,withOfficialOfficeSkill,withOfficialOfficeProvider} from '../packages/artifact-services/lib/official-office.js'
-import {Context} from '@deepseek-ai/cordis'
-import {SkillRegistry} from '@deepseek-ai/dsh-skill'
+import {officeToolPrefix,pinTestRuntime} from '../scripts/tool-fixture.mjs'
 import {installArtifactSkills} from '../packages/artifact-services/lib/skills.js'
 
+pinTestRuntime(test)
+const {Context}=await import('@deepseek-ai/cordis')
+const {SkillRegistry}=await import('@deepseek-ai/dsh-skill')
 const runtime = process.env.EDUWORK_TEST_RUNTIME
-const nativeOfficeTools = runtime && Boolean(JSON.parse(await readFile(join(runtime,'package.json'),'utf8')).dependencies?.['@deepseek-ai/dsh-office-kit'])
+const nativeOfficeTools = runtime && officeToolPrefix(runtime)
+const renderTool = nativeOfficeTools ? new RegExp(nativeOfficeTools+'_render') : /Installed LibreOffice Kit/
 
 test('legacy reading and conversions have distinct input/output and permission contracts',()=>{
   for(const [format,legacy,modern] of [['document','doc','docx'],['spreadsheet','xls','xlsx'],['presentation','ppt','pptx']]) {
@@ -42,14 +45,26 @@ test('real official provider keeps aliases, progressive tools, switches and proj
     const skill=await provider.get(candidate,{})
     assert.equal(skill.provider,provider.name)
     assert.ok(skill.content.length>100)
+    if(candidate.name.startsWith('artifact-')) {
+      assert.ok(skill.content.includes('Product integration'))
+      if(nativeOfficeTools==='document') {
+        assert.match(skill.content,/document_render/)
+        assert.ok(skill.resourceBase.path.endsWith('/office'))
+      }
+    }
     if(candidate.name==='office') {
-      assert.match(skill.content,/`artifact-documents`/)
-      if(nativeOfficeTools) for(const tool of ['office_render','office_convert','office_recalculate']) assert.ok(skill.content.includes(tool))
+      if(nativeOfficeTools!=='document')assert.match(skill.content,/`artifact-documents`/)
+      if(nativeOfficeTools) for(const action of ['render','convert','recalculate']) assert.ok(skill.content.includes(nativeOfficeTools+'_'+action))
     }
     if(['office-render','office-export-pdf','office-recalculate'].includes(candidate.name)) {
       assert.match(skill.content,/Installed LibreOffice Kit/)
       assert.ok(skill.content.includes(process.execPath.replaceAll('\\','\\\\')))
     }
+  }
+  if(nativeOfficeTools==='document') {
+    disabled=new Set(['office'])
+    assert.equal(await provider.get(candidates.find(c=>c.name==='office'),{}),undefined)
+    assert.equal((await provider.get(definitions[0],{})).content,'Product integration')
   }
   const custom={...definitions[0],source:'project',content:'User custom workflow'}
   assert.equal(await provider.get(custom,{}),custom)
@@ -68,7 +83,7 @@ test('real official provider keeps aliases, progressive tools, switches and proj
     disabled.clear();unregister()
     ctx.skills.registerProvider(()=>provider)
     assert.match((await ctx.skills.get(nativeOfficeTools?'office':'office-render')).content,
-      nativeOfficeTools?/office_render/:/Installed LibreOffice Kit/)
+      renderTool)
   } finally {await ctx.fiber.dispose()}
 })
 
@@ -79,9 +94,9 @@ test('standalone Office skills use registry-owned lazy reads and dispose cleanly
     await ctx.plugin(SkillRegistry)
     const dispose=installArtifactSkills(ctx)
     assert.equal((await ctx.skills.list()).length,nativeOfficeTools?7:10)
-    assert.match((await ctx.skills.get('artifact-spreadsheets')).content,/office[_-]recalculate/)
+    assert.match((await ctx.skills.get('artifact-spreadsheets')).content,nativeOfficeTools?new RegExp(nativeOfficeTools+'_recalculate'):/office-recalculate/)
     assert.match((await ctx.skills.get(nativeOfficeTools?'office':'office-render')).content,
-      nativeOfficeTools?/office_render/:/Installed LibreOffice Kit/)
+      renderTool)
     dispose();assert.deepEqual(await ctx.skills.list(),[])
   } finally {
     if(previous===undefined)delete process.env.DSH_MEDIA_NODE_ENV;else process.env.DSH_MEDIA_NODE_ENV=previous

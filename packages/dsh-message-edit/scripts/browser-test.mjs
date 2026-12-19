@@ -5,13 +5,14 @@
 //   EDUWORK_MESSAGE_EDIT_RUNTIME=<runtime> node scripts/browser-test.mjs --output <new directory>
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { chromium } from 'playwright-core'
 
 const { values } = parseArgs({ options: { output: { type: 'string' } } })
 if (!values.output || !process.env.EDUWORK_MESSAGE_EDIT_RUNTIME) throw Error('Set EDUWORK_MESSAGE_EDIT_RUNTIME and pass --output <new directory>')
@@ -21,7 +22,6 @@ const plugin = fileURLToPath(new URL('../', import.meta.url))
 await mkdir(output)
 const home = join(output, 'dsh-home'), osHome = join(output, 'os-home')
 await mkdir(osHome)
-const { chromium } = createRequire(join(runtime, 'package.json'))('playwright-core')
 const dsh = join(runtime, 'node_modules/.bin/dsh')
 const result = { schemaVersion: 1, kind: 'message-edit-browser-acceptance', synthetic: true, externalModelRequests: 0, checks: [], consoleErrors: [], passed: false }
 
@@ -156,6 +156,9 @@ try {
   await target.hover()
   check('pencil follows the copy button', JSON.stringify(await target.locator('[data-clock] button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')))) === '["复制","编辑消息"]')
   await target.locator('[data-eduwork-message-edit]').click()
+  const shown = async text => { const other = row(text); await other.hover(); return await other.locator('[data-message-bubble]').isVisible() && await other.locator('[data-clock]').isVisible() }
+  check('editing hides only this message and its actions', !await target.locator('[data-message-bubble]').isVisible() && !await target.locator('[data-clock]').isVisible()
+    && await shown('Q1 第一个问题') && await shown('Q3 第三个问题'))
   const field = target.locator('textarea')
   check('editor holds the text with the caret after it', await field.inputValue() === 'Q2 原来的第二个问题' && await field.evaluate(node => node.selectionStart === node.value.length && document.activeElement === node))
   await field.press('Escape')
@@ -179,11 +182,8 @@ try {
   await reply(/^模型看到：Q1 SLOW 被插话的问题 \| Q2 插话/)
   await page.waitForTimeout(1500)
   const steering = page.locator('[data-chat-flow-kind="steering"]').filter({ hasText: 'Q2 插话' })
-  const steeringPencil = steering.locator('[data-eduwork-steering-edit]')
-  check('a steered message shows an unavailable pencil', await steeringPencil.getAttribute('aria-disabled') === 'true' && await steeringPencil.getAttribute('title') === '插话不能单独编辑，请编辑这一轮开头的消息')
   await steering.hover()
-  await steeringPencil.click({ force: true })
-  check('clicking it opens no editor', await editors().count() === 0)
+  check('a steered message offers no pencil', await steering.count() === 1 && await steering.getByRole('button', { name: '编辑消息', includeHidden: true }).count() === 0)
   target = await open('Q1 SLOW 被插话的问题')
   check('the Turn message editor says the steered message goes too', await target.locator('.eduwork-message-editor-steers').innerText() === '这一轮还有 1 条插话，发送后会一起替换')
   await retag(target.locator('textarea'), 'Q3')
@@ -262,6 +262,31 @@ try {
   await sendEdit(target, '模型看到：Q3 带图和文件；最后一条带图 1 张、文件 added.txt')
   check('a second resend carries the stored image and file', true)
 
+  // A send that fails once the branch exists archives that branch and leaves
+  // the editor open on the original, ready to try again.
+  await newSession()
+  const lost = Buffer.from('synthetic file that goes missing')
+  await page.locator('input[type="file"]:not(.eduwork-message-editor *)').first().setInputFiles({ name: 'gone.txt', mimeType: 'text/plain', buffer: lost })
+  await page.waitForTimeout(1500)
+  await send('Q1 附件会丢')
+  const kept = await current()
+  const digest = createHash('sha256').update(lost).digest('hex')
+  for (const store of ['files', 'file-objects']) await rm(join(home, 'attachments/v1', store, digest.slice(0, 2), digest), { recursive: true })
+  const archivedBefore = (await archivedIds()).length
+  target = await open('Q1 附件会丢')
+  await retag(target.locator('textarea'), 'Q2')
+  await target.locator('.eduwork-message-editor button[data-primary]').click()
+  const failedNote = target.locator('.eduwork-message-editor-note[data-error]')
+  await failedNote.waitFor({ timeout: 15_000 })
+  await page.waitForTimeout(800)
+  check('a failed send keeps the editor and says why', await failedNote.innerText() === '原消息的附件已找不到，请移除后再发送' && await current() === kept, await failedNote.innerText())
+  const archivedAfter = await archivedIds()
+  check('the branch it made is archived, the original is not', archivedAfter.length === archivedBefore + 1 && !archivedAfter.includes(kept.slice('session:'.length)))
+  await target.locator('.eduwork-message-editor-attachment[data-kind="file"]').hover()
+  await target.locator('.eduwork-message-editor-attachment[data-kind="file"] .eduwork-message-editor-remove').click()
+  await sendEdit(target, '模型看到：Q2 附件会丢；最后一条带图 0 张')
+  check('without the missing file the edit goes through', true)
+
   // A referenced conversation stays referenced while its mention is left alone.
   await newSession()
   await composer().click()
@@ -320,13 +345,30 @@ try {
   await page.waitForTimeout(4000)
   check('two sends in one tick create one branch', await sessionCount() === sessions + 1, `${sessions} -> ${await sessionCount()}`)
 
+  // Of two messages with the same words, the editor replaces the one whose pencil was clicked.
+  await newSession()
+  for (const text of ['Q 同一句话', 'Q 同一句话']) await send(text)
+  const twins = (await page.locator('[data-chat-node-key]').filter({ has: page.locator('[data-eduwork-message-edit]') }).filter({ hasText: 'Q 同一句话' })
+    .evaluateAll(rows => rows.map(row => row.getAttribute('data-chat-node-key')))).map(key => page.locator(`[data-chat-node-key="${key}"]`))
+  const edited = []
+  for (const [i, twin] of twins.entries()) {
+    const other = twins[1 - i]
+    await twin.hover()
+    await twin.locator('[data-eduwork-message-edit]').click()
+    edited.push(await editors().count() === 1 && await twin.locator('.eduwork-message-editor').count() === 1
+      && await other.locator('[data-message-bubble]').isVisible() && !await twin.locator('[data-message-bubble]').isVisible())
+    await twin.locator('textarea').press('Escape')
+  }
+  check('the editor replaces only the message whose pencil was clicked', JSON.stringify(edited) === '[true,true]', JSON.stringify(edited))
+  const twinsSession = await current()
+
   // After a reload every user message has its pencil again.
   await page.reload()
-  await page.locator('[role="treeitem"][data-row-key^="session:"]').first().click()
+  await page.locator(`[data-row-key="${twinsSession}"]`).click()
   await page.locator('[data-chat-flow-kind="user"]').first().waitFor({ timeout: 15_000 })
   await page.waitForTimeout(1500)
-  const pencils = await page.locator('button[data-eduwork-message-edit]').count()
-  check('every user message has one pencil after a reload', pencils > 0 && pencils === await page.locator('[data-chat-flow-kind="user"]').count())
+  const pencils = await page.locator('[data-chat-flow-kind="user"]').evaluateAll(rows => rows.map(row => row.querySelectorAll('button[data-eduwork-message-edit]').length))
+  check('every user message has one pencil after a reload', JSON.stringify(pencils) === '[1,1]', JSON.stringify(pencils))
   await page.screenshot({ path: join(output, 'final.png') })
 } catch (error) {
   const notes = await page?.locator('.eduwork-message-editor-note').allInnerTexts().catch(() => []) ?? []

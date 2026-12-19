@@ -31,15 +31,16 @@ async function fixture() {
   const checkRoot = fileURLToPath(new URL('../../../dist/dev-checks/side-chat/runtime/', import.meta.url))
   await mkdir(checkRoot, { recursive: true })
   const home = await mkdtemp(join(checkRoot, 'review-fixes-'))
-  for (const name of ['@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent']) {
+  // rc.2 separates persisted session data and the store, and selects tools via a registry.
+  const split = typeof (await load('@deepseek-ai/dsh-session')).default !== 'function'
+  const sessions = split ? ['@deepseek-ai/dsh-session-data-persisted', '@deepseek-ai/dsh-session-store'] : ['@deepseek-ai/dsh-session']
+  for (const name of ['@deepseek-ai/dsh-llm', ...sessions, '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent']) {
     const module = await load(name)
     await ctx.plugin(module.default ?? module)
   }
-  // rc.1 separates executor installation from the tools registry. Match the
-  // official base composition instead of silently testing an executor-less Host.
-  if (typeof ctx.tools.setExecutor === 'function') {
-    const executor = await load('@deepseek-ai/dsh-tool-executor-native')
-    await ctx.plugin(executor.default ?? executor)
+  if (split || typeof ctx.tools.setExecutor === 'function') {
+    const registry = await load(split ? '@deepseek-ai/dsh-tool-registry-native' : '@deepseek-ai/dsh-tool-executor-native')
+    await ctx.plugin(registry.default ?? registry)
   }
   for (const [name, config] of [
     ['@deepseek-ai/dsh-session-persistence-jsonl', { root: join(home, 'sessions') }],
@@ -174,9 +175,17 @@ test('side policy denies background tools without changing normal Agent policy',
   const opened = await f.service.open({ owner: 'g'.repeat(32), sourceSessionId: f.source.id, atSeq: f.selected.seq })
   const invoke = async agent => {
     const input = { name: 'schedule_fixture', callId: 'synthetic-call', arguments: {}, agent, signal: new AbortController().signal }
-    if (typeof f.ctx.tools.setExecutor !== 'function') return f.ctx.tools.execute(input)
+    const scoped = typeof f.ctx.tools.setRoot === 'function'
+    if (!scoped && typeof f.ctx.tools.setExecutor !== 'function') return f.ctx.tools.execute(input)
     const { ToolExecutionPipeline } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-tools/pipeline')).href)
-    const pipeline = new ToolExecutionPipeline(f.ctx), prepared = await pipeline.prepare(input)
+    const source = scoped ? {
+      get(name, scope, step) {
+        const tool = f.ctx.tools.get(name, scope)
+        return tool && (!step || step.declares(tool)) ? tool : undefined
+      },
+    } : undefined
+    const pipeline = new ToolExecutionPipeline(f.ctx, source)
+    const prepared = await pipeline.prepare(input)
     return pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared)
   }
   const denied = await invoke(f.ctx.agents.get(opened.sessionId))

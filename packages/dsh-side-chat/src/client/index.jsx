@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { Toast, Tooltip, IconWarningOutlineRegular } from './primitives.jsx'
 import { SideChatRegistry, SIDE_CHAT_PATH, SIDE_KIND, addressOf } from './controller.js'
 import { SideChatNavigation } from './navigation.js'
+import { messageActionSlots, messageBoundary } from './message-boundary.js'
+import { sideSession } from './side-session.js'
 import { alignComposerDocks } from './composer-alignment.js'
 import { inheritedHistory, hideInheritedHistory } from './inherited-history.js'
 
@@ -77,6 +79,8 @@ function SideViewsWithHint({ renderSlot, useConversation }) {
   const t = React.useContext(SideCopy)
   const marker = useRef(null)
   const [host, setHost] = useState(null)
+  // Native folding leaves the end-seed divider in the chat. Hide it along
+  // with any inherited rows exposed by older clients.
   // Serialized projection metadata keeps the selector stable during streaming.
   const serialized = useConversation(snapshot => JSON.stringify(inheritedHistory(snapshot, seedLength)))
   const history = React.useMemo(() => JSON.parse(serialized), [serialized])
@@ -191,6 +195,7 @@ function SideDraftDelivery({ sessionId, controller, sessions, conversation, side
 }
 
 function SideAction({ sessionId, seq, messageId, useConversation, controller, open, t }) {
+  const boundary = useConversation(snapshot => messageBoundary(snapshot, seq, messageId))
   const button = useRef(null)
   const [actionClass, setActionClass] = useState(undefined)
   useLayoutEffect(() => {
@@ -199,14 +204,7 @@ function SideAction({ sessionId, seq, messageId, useConversation, controller, op
     // also tracks native user/assistant icon sizes and content-font scaling.
     const native = button.current?.closest('[data-clock]')?.querySelector('button:not([data-eduwork-side-action])')
     setActionClass(native?.className || undefined)
-  }, [sessionId])
-  const boundary = useConversation(snapshot => {
-    if (Number.isSafeInteger(seq)) return seq
-    for (const node of snapshot?.views.get('chat')?.nodes.values() ?? []) {
-      if (node.kind === 'turn-tail' && node.data.closing?.finalNode.messageId === messageId) return node.data.seq
-    }
-    return undefined
-  })
+  }, [sessionId, boundary])
   useSyncExternalStore(controller.subscribe, controller.getSnapshot)
   if (sessionId.startsWith('side-') || !Number.isSafeInteger(boundary)) return null
   return h(Tooltip, { label: t('open'), side: 'bottom' }, h('button', {
@@ -332,11 +330,7 @@ export function apply(ctx) {
       // component closes it; ending the resource quietly avoids an unhandled
       // rejection while that cleanup is being mounted.
       if (!chat?.sessionId || address !== addressOf(chat.sessionId)) return
-      const reference = ctx.sessions.retainAgentScope(chat.sessionId)
-      try {
-        yield { ok: true, value: { reference } }
-        if (!signal.aborted) await new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }))
-      } finally { reference.release() }
+      yield* sideSession(ctx.sessions, ctx.get('uiConversation'), chat.sessionId, signal)
     },
   }), 'side-chat: owned chat resource')
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
@@ -353,7 +347,7 @@ export function apply(ctx) {
     name: 'conversation.input.overlay', id: 'eduwork-side-chat-title', order: 21, locale: NS,
     inject: sessionId => ({ sessionId, controller, locale: localeId, t }),
   }, SideRetitle))
-  for (const name of ['conversation.chat.user.actions', 'conversation.chat.assistant-actions']) {
+  for (const name of messageActionSlots) {
     ctx.slots.inject(name, () => ctx.slots.register({ name, id: 'eduwork-side-chat', order: 20, locale: NS, inject: () => ({ controller, open }) }, SideAction))
   }
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'eduwork-side-chat-notice', order: 90, locale: NS, inject: () => ({ controller, sidebarRight: ctx.sidebarRight }) }, Notice))

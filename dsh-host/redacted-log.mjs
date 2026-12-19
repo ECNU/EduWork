@@ -1,6 +1,8 @@
 // Redact whole lines: a credential can span arbitrary stdout/stderr chunks.
 // Overlong lines are discarded entirely rather than exposing an unredacted tail.
-export const redactHostDiagnostic = text => text.replace(/([?&]token=)[^\s&]+/gu, '$1[redacted]')
+export const redactHostDiagnostic = text => text
+  .replace(/([?&]token=)[^\s&]+/gu, '$1[redacted]')
+  .replace(/(dsh-desktop-session=)[^\s;]+/giu, '$1[redacted]')
 export function bindRedactedLog(stream, emit, limit = 16384) {
   if (!stream) return
   let pending = '', dropped = false

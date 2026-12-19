@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
+import * as profile from '../../dsh-host/product-profile.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from '../src/first-run.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from '../src/bootstrap-profile.mjs'
 
@@ -321,4 +322,41 @@ test('import failure offers retry, and cancelling the error never falls back to 
     importFailed: async () => false,
   })
   assert.deepEqual(cancelled, { action: 'cancel' })
+})
+
+test('desktop checks the data owner before seeding or updating configuration', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-owner-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const home = join(root, 'dsh'), marker = join(home, '.eduwork-desktop-home.json')
+  const config = join(root, 'eduwork.jsonc'), product = join(root, 'product')
+  await mkdir(product)
+  await writeFile(join(product, 'assembly.json'), JSON.stringify({ distribution: 'eduwork' }))
+  const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const start = source.slice(source.indexOf('async function prepareDesktop()'), source.indexOf('  if (publisher) paths.config'))
+  const calls = []
+  const run = runInNewContext(start + '\n}\nprepareDesktop', {
+    ...profile, readFile, join, isAbsolute: () => true, paths: { home, config, product },
+    settings: { distribution: 'eduwork', dataLayout: 'installed', configurationOwnership: 'user' },
+    process: { platform: 'win32', env: {} }, lifecycle: { check() {} }, startupCancelled: false,
+    startupAppearance: () => ({}), isDsh030Development: () => false,
+    initializeUserConfig: async () => calls.push('seed'),
+    publisherBootstrap: async () => calls.push('bootstrap'),
+  })
+  await run()
+  assert.deepEqual(calls.splice(0), ['seed', 'bootstrap'])
+  assert.equal(existsSync(home), false)
+  await mkdir(home)
+  const owner = { schemaVersion: 1, shell: 'electron', distribution: 'eduwork' }
+  await writeFile(marker, JSON.stringify(owner))
+  await run()
+  assert.deepEqual(calls.splice(0), ['seed', 'bootstrap'])
+  for (const invalid of [JSON.stringify({ ...owner, distribution: 'other' }), JSON.stringify({ ...owner, shell: 'wails' }), '{']) {
+    await writeFile(marker, invalid)
+    await assert.rejects(run(), /another desktop edition|归属标记已损坏/)
+    assert.deepEqual(calls, [])
+    assert.equal(await readFile(marker, 'utf8'), invalid)
+  }
+  await writeFile(join(product, 'assembly.json'), JSON.stringify({ distribution: 'other' }))
+  await assert.rejects(run(), /editions do not match/)
+  assert.deepEqual(calls, [])
 })

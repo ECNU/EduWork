@@ -5,12 +5,12 @@
 // endpoint. Subagents keep a browser of their own and do not get the tool.
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { websitePageOf } from './read-act.js'
-import { postToSidebar, usesSidebar } from './sidebar.js'
+import { postToSidebar, registerSidebarTool } from './sidebar.js'
 
 /** Register browser_clear_data; sidebar is the desktop app's Sidebar endpoint. */
 export function registerClearData(ctx, sidebar) {
   const endpoint = sidebar.replace(/^ws:/u, 'http:')
-  ctx.tools.register(defineTool({
+  registerSidebarTool(ctx, defineTool({
     name: 'browser_clear_data',
     description: 'Clear what the browser keeps for websites: sign-ins, cookies, site storage and cache. scope site clears the website of the page you last read, as the last result of browser_read, browser_act or browser_layout showed it, with all its subdomains; scope workspace clears every website. Every conversation in this workspace shares the browser\'s data, so they are signed out too. Open pages concerned reload: read the page again before acting on it. Use it when the user asks to sign out, switch accounts or start a website afresh.',
     parameters: {
@@ -26,5 +26,5 @@ export function registerClearData(ctx, sidebar) {
       const { site } = await postToSidebar(`${endpoint}/${exec.agent.session.id}/clear-data`, { scope: args.scope, ...args.scope === 'site' && { url: page.origin } }, exec.signal)
       return `${site === undefined ? 'Cleared the data of every website in this workspace' : `Cleared the data of ${site}`}; the open pages concerned reload. Read the page again before acting on it.`
     },
-  }), { when: ({ agent }) => usesSidebar(agent) })
+  }))
 }

@@ -94,4 +94,11 @@ node scripts/check-web.ts
 
 `check-web.ts` goes through pairing, loading, requests, reconnection and device removal in Chromium and WebKit. It needs Playwright's browsers installed locally and does not run in CI.
 
+After a DSH upgrade, `list-endpoints.ts` lists the Gateway RPCs and streams and exact `/api` routes the new Runtime's official web app registers on the current platform with this plugin installed (the Gateway's own `$events` have their own tests; routes registered on the web server directly never reach the tunnel and are not listed). Save it under `test/gate/`, add it to the snapshot list in `test/gate/gate.test.ts`, then classify in [src/gate/gate.ts](src/gate/gate.ts) the new APIs the test reports:
+
+```sh
+node scripts/build.ts
+node scripts/list-endpoints.ts --runtime <prepared Runtime directory> --output test/gate/dsh-<version>-web.json
+```
+
 [Package maintenance and publishing](https://github.com/ecnu/EduWork/blob/main/docs/PACKAGES_EN.md) · [Changelog](CHANGELOG.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

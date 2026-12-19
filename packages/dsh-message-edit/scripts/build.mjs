@@ -13,7 +13,7 @@ await build({ absWorkingDir: root, entryPoints: ['src/index.js', 'src/typert.hos
   bundle: true, platform: 'node', format: 'esm', target: 'node24', packages: 'external' })
 // The page shares React, the UI primitives, and zod between plugins.
 await build({ absWorkingDir: root, entryPoints: ['src/client/index.jsx'], outfile: 'lib/client.js', nodePaths,
-  bundle: true, platform: 'browser', format: 'cjs', target: 'es2022', minify: true, external: ['react', 'react/*', 'react-dom', 'react-dom/*', '@deepseek-ai/dsh-client-ui-primitives', 'zod'],
+  bundle: true, platform: 'browser', format: 'cjs', target: 'es2022', minify: true, external: ['react', 'react/*', '@deepseek-ai/dsh-client-ui-primitives', 'zod'],
   banner: { js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(manifest.name)}, factory: (require) => { var module = { exports: {} }; var exports = module.exports;` },
   footer: { js: 'return module.exports; } });' },
 })

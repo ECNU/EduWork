@@ -10,8 +10,10 @@ async function loadClient(primitives) {
   const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
   let registration
   vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { registration = value } } } })
-  return registration.factory(name => {
-    if (name === 'react') return React
+  // Inject only the fixture hooks through the bundle's public module
+  // boundary. Keep React's real element helpers and its global state intact.
+  return hooks => registration.factory(name => {
+    if (name === 'react') return { ...React, ...hooks }
     if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
     throw new Error(`unexpected module request: ${name}`)
   })
@@ -46,33 +48,26 @@ function expandLocalComponents(node, primitives) {
   return React.cloneElement(node, nextProps)
 }
 
-function renderWithState(MemorySection, states, primitives) {
+function renderWithState(createClient, states, primitives) {
   let stateIndex = 0
-  const dispatcher = {
+  const { MemorySection } = createClient({
     useSyncExternalStore: (_sub, getSnap) => getSnap(),
     useState: initial => [states[stateIndex++] ?? initial, () => {}],
     useRef: initial => ({ current: initial }),
     useEffect: () => {},
+  })
+  const settingsSnapshot = {
+    status: 'ready',
+    writable: true,
+    value: { enabled: true, search_prior_chats: true, disable_on_external_context: true },
   }
-  const internals = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED
-  const previousDispatcher = internals.ReactCurrentDispatcher.current
-  internals.ReactCurrentDispatcher.current = dispatcher
-  try {
-    const settingsSnapshot = {
-      status: 'ready',
-      writable: true,
-      value: { enabled: true, search_prior_chats: true, disable_on_external_context: true },
-    }
-    const service = {
-      settings: { subscribe: () => () => {}, getSnapshot: () => settingsSnapshot, set: async () => {} },
-      stats: async () => states[0],
-      listRecords: async () => states[6],
-    }
-    const labels = new Proxy({}, { get: (_, key) => String(key) })
-    return expandLocalComponents(MemorySection({ t: key => labels[key], service }), primitives)
-  } finally {
-    internals.ReactCurrentDispatcher.current = previousDispatcher
+  const service = {
+    settings: { subscribe: () => () => {}, getSnapshot: () => settingsSnapshot, set: async () => {} },
+    stats: async () => states[0],
+    listRecords: async () => states[6],
   }
+  const labels = new Proxy({}, { get: (_, key) => String(key) })
+  return expandLocalComponents(MemorySection({ t: key => labels[key], service }), primitives)
 }
 
 // useState order in MemorySection:
@@ -88,7 +83,7 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
   const IconCloseOutlineRegular = props => h('mock-close-icon', props)
   const IconSearchOutlineRegular = props => h('mock-search-icon', props)
   const primitives = { Button, IconCloseOutlineRegular, IconSearchOutlineRegular, Input, Modal, Switch, Tag }
-  const { MemorySection } = await loadClient(primitives)
+  const createClient = await loadClient(primitives)
 
   const records = {
     total: 2,
@@ -114,7 +109,7 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
       },
     ],
   }
-  const expanded = renderWithState(MemorySection, [
+  const expanded = renderWithState(createClient, [
     { total: 2, suppressed: 0 }, '', '', '', false, true, records, false, 'concise', 0, '', '', '', '',
   ], primitives)
 
@@ -135,7 +130,7 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
   assert.equal(toolbarCount.length, 1, 'compact count must appear in toolbar when pages <= 1')
 
   // Multi-page results render pagination controls in Modal footer.
-  const multiPage = renderWithState(MemorySection, [
+  const multiPage = renderWithState(createClient, [
     { total: 25, suppressed: 0 }, '', '', '', false, true, { ...records, total: 25 }, false, '', 0, '', '', '', '',
   ], primitives)
   const multiModals = collectElements(multiPage, el => el.type === Modal)
@@ -175,7 +170,7 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
   assert.equal(rowForget?.props.variant, 'ghost')
   assert.equal(rowForget?.props.className, 'dsh-memory-row-danger-btn')
 
-  const armedTree = renderWithState(MemorySection, [
+  const armedTree = renderWithState(createClient, [
     { total: 2, suppressed: 0 }, '', '', '', false, true, records, false, '', 0, '', '', 'mem-1', '',
   ], primitives)
   const armedForget = collectElements(armedTree, el => el.type === Button && el.props.children === 'confirmForget')
@@ -184,7 +179,7 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
   assert.equal(armedForget[0].props.className, 'dsh-memory-danger-btn')
 
   // Loading state prevents flashing "empty" copy before first listRecords response arrives.
-  const loadingTree = renderWithState(MemorySection, [
+  const loadingTree = renderWithState(createClient, [
     { total: 2, suppressed: 0 }, '', '', '', false, true, { total: 0, offset: 0, limit: 10, items: [] }, true, '', 0, '', '', '', '',
   ], primitives)
   const loadingStatus = collectElements(loadingTree, el => el.type === 'p' && el.props.children === 'loadingRecords')
@@ -202,7 +197,7 @@ test('MemorySection delegates switches, buttons, search input, tags and modal to
   assert.doesNotMatch(builtClient, /#4d6bfe/i)
 
   // Editing mode renders primary Save button, outline Cancel button, and autoFocus themed textarea.
-  const editingTree = renderWithState(MemorySection, [
+  const editingTree = renderWithState(createClient, [
     { total: 2, suppressed: 0 }, '', '', '', false, true, records, false, '', 0, 'mem-1', 'Updated preference', '', '',
   ], primitives)
   const saveButtons = collectElements(editingTree, el => el.type === Button && el.props.variant === 'primary' && el.props.children === 'save')
