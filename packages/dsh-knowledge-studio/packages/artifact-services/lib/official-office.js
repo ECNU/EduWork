@@ -82,8 +82,14 @@ export function withOfficialOfficeProvider(delegate,{environment=process.env,ena
       const skill=await delegate.get(candidate,options)
       if(!skill||candidate.source!=='bundled'||!workflows[skill.name])return skill
       if(!enabled(skill.name))return undefined
-      const original=(await originals(options)).find(item=>item.name===workflows[skill.name])
-      if(!original)throw new Error('The installed Office plugin is missing '+workflows[skill.name])
+      // 0.3 combines all three workflows in the upstream office skill.
+      // A missing individual workflow on a split host is still an error.
+      const catalog=await originals(options)
+      const split=catalog.some(item=>Object.values(workflows).includes(item.name))
+      const workflow=split?workflows[skill.name]:'office'
+      if(!split&&!enabled(workflow))return skill
+      const original=catalog.find(item=>item.name===workflow)
+      if(!original)throw new Error('The installed Office plugin is missing '+workflow)
       const loaded=await official.get(original,options)
       if(!loaded)return undefined
       const integration=skill.content.replace(/\]\((\.\.?\/[^)]+)\)/g,(_,path)=>'](<'+resolve(skill.resourceBase.path,path).replaceAll('\\','/')+'>)')

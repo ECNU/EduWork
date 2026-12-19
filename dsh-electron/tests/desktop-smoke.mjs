@@ -50,7 +50,8 @@ try {
   // its preload is still requesting the Host can destroy the IPC sender frame.
   await page.waitForLoadState('domcontentloaded', launchWaitOptions(launchDeadline))
   if (!values['launch-only']) {
-  await page.getByRole('button', { name: /^(设置|Settings)$/ }).waitFor()
+  phase = 'settings-ready'
+  await page.getByRole('button', { name: /^(设置|Settings)$/ }).waitFor(launchWaitOptions(launchDeadline))
   // The user guide's first-run tour can cover the window at any moment.
   await page.addLocatorHandler(page.locator('#eduwork-user-guide-tour'), tour => tour.getByRole('button', { name: /^(跳过|Skip)$/ }).click())
   for (let attempt = 0; attempt < 8; attempt++) {

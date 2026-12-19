@@ -7,6 +7,8 @@ import {registerHooks} from 'node:module'
 import {dirname,join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
+import {mountToolRuntime,officeToolPrefix,workspaceSession} from './tool-fixture.mjs'
+import {executeGovernedTool} from '../packages/artifact-services/lib/tool-execution.js'
 
 const {values}=parseArgs({options:Object.fromEntries(['runtime','python','output','legacy-doc','legacy-xls','legacy-ppt'].map(name=>[name,{type:'string'}]))})
 for(const name of ['runtime','python','output','legacy-doc'])assert.ok(values[name],`Supply --${name}`)
@@ -20,8 +22,8 @@ const hooks=registerHooks({resolve(specifier,context,next){
   if(specifier.startsWith('@eduwork/dsh-artifact-services/'))return next(new URL('../packages/artifact-services/lib/'+specifier.slice('@eduwork/dsh-artifact-services/'.length)+'.js',import.meta.url).href,context)
   return next(specifier,context)
 }})
-const [{Context},{default:prompt},{default:tools},{default:fs},sessions,office,{exportWithOfficeTools},{exportDocument},{withOfficialOfficeSkill,convertOfficeFile,officialOfficeRuntime}]=await Promise.all([
-  import('@deepseek-ai/cordis'),import('@deepseek-ai/dsh-system-prompt'),import('@deepseek-ai/dsh-tools'),import('@deepseek-ai/dsh-fs-local'),import('@deepseek-ai/dsh-session'),
+const [{Context},{default:fs},sessions,office,{exportWithOfficeTools},{exportDocument},{withOfficialOfficeSkill,convertOfficeFile,officialOfficeRuntime}]=await Promise.all([
+  import('@deepseek-ai/cordis'),import('@deepseek-ai/dsh-fs-local'),import('@deepseek-ai/dsh-session'),
   import('../packages/artifact-services/lib/office-tools.js'),import('../lib/office-tools.js'),import('../lib/studio-export.js'),import('../packages/artifact-services/lib/official-office.js'),
 ])
 // Python -I ignores PYTHONDONTWRITEBYTECODE: the installed scripts must stay
@@ -42,16 +44,15 @@ async function bytecodeSnapshot() {
 const bytecodeBefore=await bytecodeSnapshot()
 const ctx=new Context(),events=[]
 try {
-  await ctx.plugin(prompt);await ctx.plugin(tools);await ctx.plugin(fs,{cwd:output})
+  await mountToolRuntime(ctx,name=>import(name));await ctx.plugin(fs,{cwd:output})
   let mode='workspace-write',approvals=0
   ctx.provide('permissionPresets',{current:()=>mode})
   ctx.provide('approval',{request:async()=>{approvals++;return 'rejected'}})
   office.apply(ctx)
-  const id=sessions.SessionId('synthetic-office-migration')
-  const session=sessions.Session.create(id,[],{version:sessions.SESSION_FORMAT_VERSION,id,createdAt:Date.now(),cwd:root,isSeeded:false})
+  const session=workspaceSession(sessions,'synthetic-office-migration',root)
   const agent={session}
   let seq=0
-  const execute=(name,args,signal=new AbortController().signal)=>ctx.tools.execute({agent,signal,callId:'office-'+(++seq),name,arguments:args})
+  const execute=(name,args,signal=new AbortController().signal)=>executeGovernedTool(ctx,{agent,signal,callId:'office-'+(++seq),name,arguments:args})
   const call=async(name,args)=>{
     const value=await execute(name,args)
     assert.equal(value.isError,false,JSON.stringify(value))
@@ -127,14 +128,15 @@ try {
     }
     events.push({studio:artifact.kind,format,pdf:true,status:'passed'})
   }
+  const prefix=officeToolPrefix(runtime)
   for(const [kind,upstream] of [['documents','office-docx'],['spreadsheets','office-xlsx'],['presentations','office-pptx']]) {
     const directory=resolve(import.meta.dirname,'../packages/artifact-services/skills',kind)
     const raw=await readFile(join(directory,'SKILL.md'),'utf8')
     const skill=await withOfficialOfficeSkill({name:'artifact-'+kind,content:raw.replace(/^---[\s\S]*?---\s*/,''),resourceBase:{kind:'directory',path:directory}})
-    assert.ok(skill.resourceBase.path.endsWith(upstream))
+    assert.ok(skill.resourceBase.path.endsWith(prefix==='document'?'/office':upstream))
     const original=await readFile(join(skill.resourceBase.path,'SKILL.md'),'utf8')
     assert.ok(skill.content.includes(original.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/,'').trim()))
-    assert.ok(skill.content.includes('office-render'));assert.ok(skill.content.includes('Full Access'))
+    assert.ok(skill.content.includes(prefix?prefix+'_render':'office-render'));assert.ok(skill.content.includes('Full Access'))
     events.push({skill:skill.name,originalWorkflowIncluded:true,status:'passed'})
   }
   assert.equal(approvals,1,'standing workspace access is reused')

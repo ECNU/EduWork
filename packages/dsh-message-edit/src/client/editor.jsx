@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { FileTypeIcon, IconCloseFillRegular, IconEditOutlineRegular, IconPaperclipOutlineRegular, IconWarningOutlineRegular, fileExtension, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives'
+import { FileTypeIcon, IconCloseFillRegular, IconEditOutlineRegular, IconPaperclipOutlineRegular, IconWarningOutlineRegular, Tooltip, fileExtension, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives'
 import { useDraft, useSendingIn } from './drafts.js'
 import { locateMentions } from './mentions.js'
 
@@ -80,25 +79,62 @@ function transferFiles(items) {
 
 const carriesFiles = event => event.dataTransfer?.types.includes('Files') === true
 
-export function MessageEditSeat({ useChat, useSession, useAccess, useProjection, sessionId, drafts, resend, readImage, referencesOf, isSubagent, composing, t }) {
-  const anchor = useRef(null)
+/**
+ * Whether a caller other than the owner, such as a live share's viewer,
+ * submitted a message: DSH records `principal` on its source only then. An
+ * edit would resend those words as the owner's.
+ */
+export const fromOtherCaller = source => source?.principal !== undefined
+
+/**
+ * The durable user message whose data passes `find`, when this Peer may edit
+ * it, with the key of its draft. A Turn that opens the log, as an imported
+ * conversation's first one does, leaves nothing before it to fork at.
+ */
+function useEditTarget({ useChat, useAccess, sessionId, isSubagent }, find) {
+  const node = useChat(snapshot => snapshot.nodes.values().find(node => node.kind === 'user' && find(node.data)))
+  const canFork = useAccess('session/fork')
+  const canPrompt = useAccess('session/prompt')
+  const canArchive = useAccess('workspace/archiveSession')
+  const message = node?.data
+  const turn = node?.location?.turn
+  if (message?.messageId === undefined || fromOtherCaller(message.source) || !canFork || !canPrompt || !canArchive || isSubagent(sessionId) || !(Number.isSafeInteger(turn?.start?.seq) && turn.start.seq > 0)) return undefined
+  return { message, turn, key: `${sessionId}\u0000${message.messageId}` }
+}
+
+/** The pencil in the message's action row: opens the editor in place of the bubble. */
+export function EditAction(props) {
+  const { messageId, useSession, sessionId, drafts, referencesOf, t } = props
+  const target = useEditTarget(props, data => data.messageId === messageId)
+  const running = useSession(session => session.running)
+  if (!target) return null
+  const { message, key } = target
+  const start = () => {
+    const text = message.content.filter(block => block.type === 'text').map(block => block.text).join('\n\n')
+    drafts.open(key, message.seq, text, locateMentions(text, referencesOf(sessionId, message.seq)))
+  }
+  return h(Tooltip, { label: running ? t('running') : t('edit'), side: 'bottom', openOnClick: running },
+    h('button', {
+      type: 'button', className: 'eduwork-message-edit-action', 'data-eduwork-message-edit': '',
+      'aria-label': t('edit'), 'aria-disabled': running || undefined, 'data-unavailable': running || undefined,
+      onClick: running ? undefined : start,
+    }, h(IconEditOutlineRegular, {})))
+}
+
+/**
+ * The editor, in the seat above the bubble of the message being edited. The
+ * seat is told the message's durable source and row kind but not its id; the
+ * source is the very object the message carries, so it identifies the message.
+ */
+export function MessageEditSeat(props) {
+  const { source, useChat, useSession, useAccess, useProjection, sessionId, drafts, resend, readImage, composing, t } = props
   const textarea = useRef(null)
   const picker = useRef(null)
   const lastInput = useRef(null)
   const dragDepth = useRef(0)
-  const [host, setHost] = useState(null)
   const [dragOver, setDragOver] = useState(false)
-  useLayoutEffect(() => {
-    // The user row owns no action slot; its node seat and native action row
-    // are the anchors. This seat renders inside the same row, so both exist
-    // by the time layout effects run.
-    const seat = anchor.current?.closest('[data-chat-node-key]')
-    const actions = seat?.querySelector('[data-clock]')
-    if (seat && actions) setHost({ key: seat.getAttribute('data-chat-node-key'), actions })
-  }, [])
-  const node = useChat(snapshot => (host ? snapshot.nodes.get(host.key) : undefined))
-  const message = node?.kind === 'user' ? node.data : undefined
-  const key = message && `${sessionId}\u0000${message.messageId ?? host.key}`
+  const target = useEditTarget(props, data => data.source === source)
+  const key = target?.key
   const draft = useDraft(drafts, key)
   const sessionSending = useSendingIn(drafts, sessionId)
   const editing = draft !== undefined
@@ -135,31 +171,18 @@ export function MessageEditSeat({ useChat, useSession, useAccess, useProjection,
     field.style.height = `${field.scrollHeight}px`
   }, [draft?.text])
   const running = useSession(session => session.running)
-  const canFork = useAccess('session/fork')
-  const canPrompt = useAccess('session/prompt')
   const canUpload = useAccess('fileUploads/upload') !== false
   const limits = useProjection('imageLimits')
   const readSessionImage = useCallback(ref => readImage(sessionId, ref), [readImage, sessionId])
   // The edited message opens its Turn; the branch keeps everything before that
   // Turn, so the previous Turn's end is the earliest history the cut needs.
-  const turn = node?.location?.turn
+  const turn = target?.turn
   const previousEnd = useChat(snapshot => (turn ? snapshot.timeline.turns.get(turn.turn - 1)?.end?.seq : undefined))
   // Messages steered into the Turn go with it when the edit replaces it.
   const steers = useChat(snapshot => (editing && turn ? snapshot.locations.getTurn(turn.turn).filter(nodeKey => snapshot.nodes.get(nodeKey)?.kind === 'steering').length : 0))
-  if (!message || !canFork || !canPrompt || isSubagent(sessionId) || !Number.isSafeInteger(turn?.start?.seq)) return h('span', { ref: anchor, hidden: true })
+  if (!editing) return null
 
-  const blocks = message.content
-  const start = () => {
-    const text = blocks.filter(block => block.type === 'text').map(block => block.text).join('\n\n')
-    drafts.open(key, message.seq, text, locateMentions(text, referencesOf(sessionId, message.seq)))
-  }
-  const pencil = createPortal(h('button', {
-    type: 'button', className: host.actions.querySelector('button:not([data-eduwork-message-edit])')?.className, 'data-eduwork-message-edit': '',
-    'aria-label': t('edit'), title: running ? t('running') : t('edit'), 'aria-disabled': running || undefined, 'data-unavailable': running || undefined,
-    onClick: running ? undefined : start,
-  }, h(IconEditOutlineRegular, {})), host.actions)
-  if (!editing) return h(React.Fragment, null, h('span', { ref: anchor, hidden: true }), pencil)
-
+  const blocks = target.message.content
   const { text, mentions, removed, added, sending, notice } = draft
   const kept = blocks.map((block, index) => [block, index]).filter(([block, index]) => isAttachment(block) && !removed.has(index))
   const uploading = added.some(item => item.upload?.status === 'uploading')
@@ -228,73 +251,70 @@ export function MessageEditSeat({ useChat, useSession, useAccess, useProjection,
   // Like the native composer, a failed upload holds the send and says why.
   const status = notice ?? (failed ? (failed.reason ? refusalText(t, failed.reason, limits) : t('uploadFailed')) : uploading ? t('uploadingHold') : othersSending ? t('othersSending') : running ? t('runningHold') : t('hint'))
 
-  return h(React.Fragment, null,
-    h('span', { ref: anchor, hidden: true }),
-    pencil,
-    h('div', { className: 'eduwork-message-editor', 'data-eduwork-message-editor': '', 'data-drop-active': dragOver || undefined, ...drop },
-      kept.length + added.length > 0 && h('div', { className: 'eduwork-message-editor-attachments' },
-        kept.map(([block, index]) => h(Chip, {
-          key: `original-${index}`, kind: block.type, state: 'ready',
-          name: block.attachment.name ?? t('image'), bytes: block.attachment.bytes,
-          image: block.type === 'image' && h(StoredImage, { attachment: block.attachment, readImage: readSessionImage }),
-          labels: labels(block.attachment.name ?? t('image')), disabled: sending,
-          onRemove: () => { drafts.removeOriginal(key, index); textarea.current?.focus() },
-        })),
-        added.map(item => {
-          const upload = item.upload
-          const state = upload?.status === 'ready' ? 'ready' : upload?.status === 'error' ? (upload.reason ? 'refused' : 'failed') : 'uploading'
-          const name = item.file.name || t(item.kind === 'image' ? 'image' : 'file')
-          return h(Chip, {
-            key: item.id, kind: item.kind, state, name, bytes: item.file.size,
-            image: item.kind === 'image' && h('img', { src: item.previewUrl, alt: name }),
-            progress: upload?.status === 'uploading' && upload.total ? upload.loaded / upload.total : undefined,
-            problem: upload?.status !== 'error' ? undefined : upload.reason ? refusalText(t, upload.reason, limits) : t('uploadFailed'),
-            labels: labels(name), disabled: sending,
-            onRemove: () => { drafts.removeAdded(key, item.id); textarea.current?.focus() },
-            onRetry: () => drafts.retry(key, sessionId, item.id),
-          })
-        })),
-      h('textarea', {
-        ref: textarea, value: text, rows: 1, autoFocus: true, disabled: sending,
-        'aria-label': t('edit'),
+  return h('div', { className: 'eduwork-message-editor', 'data-eduwork-message-editor': '', 'data-drop-active': dragOver || undefined, ...drop },
+    kept.length + added.length > 0 && h('div', { className: 'eduwork-message-editor-attachments' },
+      kept.map(([block, index]) => h(Chip, {
+        key: `original-${index}`, kind: block.type, state: 'ready',
+        name: block.attachment.name ?? t('image'), bytes: block.attachment.bytes,
+        image: block.type === 'image' && h(StoredImage, { attachment: block.attachment, readImage: readSessionImage }),
+        labels: labels(block.attachment.name ?? t('image')), disabled: sending,
+        onRemove: () => { drafts.removeOriginal(key, index); textarea.current?.focus() },
+      })),
+      added.map(item => {
+        const upload = item.upload
+        const state = upload?.status === 'ready' ? 'ready' : upload?.status === 'error' ? (upload.reason ? 'refused' : 'failed') : 'uploading'
+        const name = item.file.name || t(item.kind === 'image' ? 'image' : 'file')
+        return h(Chip, {
+          key: item.id, kind: item.kind, state, name, bytes: item.file.size,
+          image: item.kind === 'image' && h('img', { src: item.previewUrl, alt: name }),
+          progress: upload?.status === 'uploading' && upload.total ? upload.loaded / upload.total : undefined,
+          problem: upload?.status !== 'error' ? undefined : upload.reason ? refusalText(t, upload.reason, limits) : t('uploadFailed'),
+          labels: labels(name), disabled: sending,
+          onRemove: () => { drafts.removeAdded(key, item.id); textarea.current?.focus() },
+          onRetry: () => drafts.retry(key, sessionId, item.id),
+        })
+      })),
+    h('textarea', {
+      ref: textarea, value: text, rows: 1, autoFocus: true, disabled: sending,
+      'aria-label': t('edit'),
+      onChange: event => {
+        drafts.setText(key, event.currentTarget.value, lastInput.current)
+        lastInput.current = null
+      },
+      onPaste: event => {
+        const { files, directories } = transferFiles(event.clipboardData.items)
+        if (files.length === 0) return
+        intake(files, directories)
+        // Text riding along with the files (a file name, say) still pastes.
+        if (event.clipboardData.getData('text/plain') === '') event.preventDefault()
+      },
+      onKeyDown: event => {
+        // Shift+Enter is a newline; keys that confirm or dismiss an
+        // input-method candidate are not ours.
+        if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey) || composing(event.nativeEvent)) return
+        event.preventDefault()
+        if (event.key === 'Escape') cancel()
+        else if (!event.repeat) void send()
+      },
+    }),
+    // Like the sent message, name the conversations it will reference.
+    mentions.length > 0 && h('div', { className: 'eduwork-message-editor-references' },
+      t('references', { labels: mentions.map(mention => mention.label).join(t('listSeparator')) })),
+    steers > 0 && h('div', { className: 'eduwork-message-editor-steers' }, t('steers', { count: steers })),
+    h('div', { className: 'eduwork-message-editor-foot' },
+      canUpload && h('button', {
+        type: 'button', className: 'eduwork-message-editor-attach', 'aria-label': t('attach'), title: t('attach'),
+        disabled: sending, onClick: () => picker.current?.click(),
+      }, h(IconPaperclipOutlineRegular, { size: 16 })),
+      canUpload && h('input', {
+        ref: picker, type: 'file', multiple: true, hidden: true,
         onChange: event => {
-          drafts.setText(key, event.currentTarget.value, lastInput.current)
-          lastInput.current = null
-        },
-        onPaste: event => {
-          const { files, directories } = transferFiles(event.clipboardData.items)
-          if (files.length === 0) return
-          intake(files, directories)
-          // Text riding along with the files (a file name, say) still pastes.
-          if (event.clipboardData.getData('text/plain') === '') event.preventDefault()
-        },
-        onKeyDown: event => {
-          // Shift+Enter is a newline; keys that confirm or dismiss an
-          // input-method candidate are not ours.
-          if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey) || composing(event.nativeEvent)) return
-          event.preventDefault()
-          if (event.key === 'Escape') cancel()
-          else if (!event.repeat) void send()
+          const files = [...event.currentTarget.files ?? []]
+          event.currentTarget.value = ''
+          intake(files)
         },
       }),
-      // Like the sent message, name the conversations it will reference.
-      mentions.length > 0 && h('div', { className: 'eduwork-message-editor-references' },
-        t('references', { labels: mentions.map(mention => mention.label).join(t('listSeparator')) })),
-      steers > 0 && h('div', { className: 'eduwork-message-editor-steers' }, t('steers', { count: steers })),
-      h('div', { className: 'eduwork-message-editor-foot' },
-        canUpload && h('button', {
-          type: 'button', className: 'eduwork-message-editor-attach', 'aria-label': t('attach'), title: t('attach'),
-          disabled: sending, onClick: () => picker.current?.click(),
-        }, h(IconPaperclipOutlineRegular, { size: 16 })),
-        canUpload && h('input', {
-          ref: picker, type: 'file', multiple: true, hidden: true,
-          onChange: event => {
-            const files = [...event.currentTarget.files ?? []]
-            event.currentTarget.value = ''
-            intake(files)
-          },
-        }),
-        h('span', { className: 'eduwork-message-editor-note', 'data-error': notice !== null || failed !== undefined || undefined, role: notice === null ? undefined : 'alert' }, status),
-        h('button', { type: 'button', onClick: cancel, disabled: sending }, t('cancel')),
-        h('button', { type: 'button', 'data-primary': '', onClick: () => void send(), disabled: blocked }, t('send')))))
+      h('span', { className: 'eduwork-message-editor-note', 'data-error': notice !== null || failed !== undefined || undefined, role: notice === null ? undefined : 'alert' }, status),
+      h('button', { type: 'button', onClick: cancel, disabled: sending }, t('cancel')),
+      h('button', { type: 'button', 'data-primary': '', onClick: () => void send(), disabled: blocked }, t('send'))))
 }

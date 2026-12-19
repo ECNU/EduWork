@@ -10,6 +10,19 @@ import { runInThisContext } from 'node:vm'
 import { patchRemotionRendererSource, remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 
 const product = process.env.EDUWORK_TEST_PRODUCT
+
+async function rendererInput() {
+  const { developmentOnly, runtimePatches } = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  const anchor = developmentOnly ? 'd/node_modules/@eduwork/dsh-artifact-services/lib/runtime.js' : 'd/package.json'
+  const requireRenderer = createRequire(join(product, anchor))
+  const modules = join(product, 'd/node_modules')
+  const renderer = join(modules, developmentOnly ? '@eduwork/node_modules' : '', remotionRendererPatch.package)
+  if (developmentOnly) {
+    const { verifyDevelopmentRenderer } = await import('../dsh030/product-inputs.mjs')
+    await verifyDevelopmentRenderer(modules, runtimePatches)
+  }
+  return { renderer, requireRenderer, runtimePatches }
+}
 // Windows Firewall silently drops connections to closed ports instead of refusing them.
 const reach = (port, host) => new Promise(resolve => {
   const socket = connect({ port, host })
@@ -23,13 +36,12 @@ test('unreviewed renderer input is rejected before mutation', () => {
 })
 
 test('the packaged render server listens on loopback only', { skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product', timeout: 60_000 }, async t => {
-  const renderer = join(product, 'd/node_modules', remotionRendererPatch.package)
-  const { runtimePatches } = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  const { renderer, requireRenderer, runtimePatches } = await rendererInput()
   for (const file of Object.keys(remotionRendererPatch.files)) {
     const receipt = runtimePatches.find(row => row.id === remotionRendererPatch.id && row.file === file)
     assert.equal(createHash('sha256').update(await readFile(join(renderer, file))).digest('hex'), receipt.afterSHA256)
   }
-  const { RenderInternals } = createRequire(join(product, 'd/package.json'))(remotionRendererPatch.package)
+  const { RenderInternals } = requireRenderer(remotionRendererPatch.package)
   const { host, hostsToTry } = RenderInternals.getPortConfig(false)
   assert.equal(host, '127.0.0.1')
   assert.ok(hostsToTry.every(address => ['::1', '127.0.0.1'].includes(address)), hostsToTry.join())
@@ -58,7 +70,7 @@ test('the packaged render server listens on loopback only', { skip: !product && 
 })
 
 test('a port probe that never gets an answer gives up and releases its socket', { skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product', timeout: 10_000 }, async () => {
-  const renderer = join(product, 'd/node_modules', remotionRendererPatch.package)
+  const { renderer } = await rendererInput()
   // Binding and closing succeed; the connection to port 3000 then neither connects nor fails.
   const sockets = []
   const net = {
@@ -80,4 +92,17 @@ test('a port probe that never gets an answer gives up and releases its socket', 
   assert.equal(port, 3001)
   assert.equal(sockets.length, 2)
   assert.ok(sockets.every(socket => socket.destroyed))
+})
+
+test('development assembly rejects a stale or incomplete Studio renderer receipt', {
+  skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product',
+}, async t => {
+  const { developmentOnly, runtimePatches } = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  if (!developmentOnly) return t.skip('Development layout only')
+  const { verifyDevelopmentRenderer } = await import('../dsh030/product-inputs.mjs')
+  const modules = join(product, 'd/node_modules')
+  await assert.rejects(verifyDevelopmentRenderer(modules, []), /renderer receipt/)
+  const wrong = structuredClone(runtimePatches)
+  wrong[0].afterSHA256 = 'unreviewed'
+  await assert.rejects(verifyDevelopmentRenderer(modules, wrong), /renderer receipt/)
 })

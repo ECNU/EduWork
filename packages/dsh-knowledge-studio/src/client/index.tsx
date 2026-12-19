@@ -8,7 +8,7 @@ import {KnowledgeMarkdown as Markdown} from './KnowledgeMarkdown'
 
 import { knowledgeStudioRemote } from './remote.js'
 import { StudioArtifact } from './StudioArtifact.js'
-import { formatStudioFileError, openStudioFilePreview, openStudioNativeFile, unwrapStudioResult } from './file-preview.js'
+import { bindStudioFileRemote, formatStudioFileError, openStudioFilePreview, openStudioNativeFile, unwrapStudioResult } from './file-preview.js'
 import { WorkspaceHome } from './WorkspaceHome.js'
 import { ReadingFrame, ReadingLayer } from './ReadingFrame.js'
 // @ts-expect-error Host capability descriptors are shared browser-safe data.
@@ -1062,10 +1062,11 @@ export async function apply(ctx: any) {
       const state: any = useSyncExternalStore(surfaceCtx.sessions.list.subscribe, surfaceCtx.sessions.list.getSnapshot, surfaceCtx.sessions.list.getSnapshot)
       return { sessionId, cwd: state.byId[sessionId]?.cwd ?? '' }
     }
+    const fileRemote = bindStudioFileRemote(surfaceCtx)
     const openFile = (workspaceRoot: string, path: string) =>
-      openStudioNativeFile(surfaceCtx.remote.session, workspaceRoot, path)
+      openStudioNativeFile(fileRemote, workspaceRoot, path)
     const revealFile = (workspaceRoot: string, path: string) =>
-      openStudioNativeFile(surfaceCtx.remote.session, workspaceRoot, path, 'reveal')
+      openStudioNativeFile(fileRemote, workspaceRoot, path, 'reveal')
     const previewFile = officialSidebar
       ? (sessionId:string,path:string)=>openStudioFilePreview(surfaceCtx.sidebarRight,sessionId,path)
       : undefined

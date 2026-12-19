@@ -18,6 +18,8 @@ export const QUIET = new Set(['scroll', 'wait'])
 export const LOOKS = new Set(['browser_snapshot', 'browser_find', 'browser_console_messages', 'browser_network_requests', 'browser_network_request', 'browser_wait_for', 'browser_take_screenshot'])
 // The browser_read and browser_act runs whose MCP calls their own permission covers.
 export const covered = new Set()
+// DSH 0.3 gives a nested call's parent as { token, host }; 0.2 gives the token.
+export const coveredCall = exec => covered.has(exec.parent?.token ?? exec.parent)
 // The page each Agent last read, against which its numbers resolve.
 const seenBy = new WeakMap()
 
@@ -88,12 +90,22 @@ const untrusted = text => `<untrusted_web_content>\n${text}\n</untrusted_web_con
 // tool call's do (tool-executor-ptc): its permission sees the run as its parent,
 // and what its hooks add for the model comes with the run's result.
 function runner(ctx, exec) {
-  const pipeline = new ToolExecutionPipeline(ctx)
+  // DSH 0.3 resolves each call through the source the pipeline is given: the
+  // Agent's selected registry and the current model step, as the Host's own
+  // batches do. 0.2 supplies that default itself.
+  const scoped = typeof ctx.tools.setRoot === 'function'
+  const pipeline = new ToolExecutionPipeline(ctx, scoped ? {
+    get(name, scope, step) {
+      const entry = ctx.tools.get(name, scope)
+      return entry && (!step || step.declares(entry)) ? entry : undefined
+    },
+  } : undefined)
   let calls = 0
   return async (name, input) => {
     const prepared = await pipeline.prepare({
-      callId: `${exec.callId}:${++calls}`, rootCallId: exec.rootCallId, name: mcp(name), arguments: input,
-      agent: exec.agent, ...exec.toolSet !== undefined && { toolSet: exec.toolSet }, parent: exec.token, signal: exec.signal,
+      callId: `${exec.callId}:${++calls}`, rootCallId: exec.rootCallId, name: mcp(name), arguments: input, agent: exec.agent,
+      ...exec.toolSet !== undefined && { toolSet: exec.toolSet }, ...exec.toolStep !== undefined && { toolStep: exec.toolStep },
+      parent: scoped ? { token: exec.token, host: exec.host } : exec.token, signal: exec.signal,
     })
     const result = await pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared)
     for (const context of result.additionalContexts ?? []) exec.deferContext(context)
@@ -191,7 +203,7 @@ export function registerPageTools(ctx) {
   // numbers it can act on, nor one whose address counts as where it is.
   ctx.on('tools/execute', (exec, next) => {
     const tool = exec.name.slice(mcp('').length)
-    if (exec.name.startsWith(mcp('')) && !covered.has(exec.parent) && !LOOKS.has(tool) && !(tool === 'browser_tabs' && exec.arguments?.action === 'list')) seenBy.delete(exec.agent)
+    if (exec.name.startsWith(mcp('')) && !coveredCall(exec) && !LOOKS.has(tool) && !(tool === 'browser_tabs' && exec.arguments?.action === 'list')) seenBy.delete(exec.agent)
     return next()
   })
   ctx.tools.register(defineTool({

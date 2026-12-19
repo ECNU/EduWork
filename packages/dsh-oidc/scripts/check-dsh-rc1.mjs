@@ -7,7 +7,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { WebServer } from '@deepseek-ai/dsh-host-webserver'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
-import { LlmRuntime, assertUsableApiKey, resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
+import { LlmRuntime, resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import { Config as PiAiConfig, PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { SettingsForms } from '@deepseek-ai/dsh-settings'
 import { satisfies } from 'semver'
@@ -15,14 +15,15 @@ import { Remote, TypertRemoteService, remoteMethods } from '@deepseek-ai/dsh-typ
 import { createProvider } from '@earendil-works/pi-ai/models'
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
 import { enterpriseProviderConfig, normalizeEnterpriseProfile } from '../src/host/profile.js'
+import { enterpriseApiKey } from '../src/host/provider/index.js'
 import { settingsBase } from '../src/host/provider/core.js'
 import OidcAccountService from '../src/host/index.js'
 
 const require = createRequire(import.meta.url)
 const root = new URL('../', import.meta.url)
 const manifest = JSON.parse(await readFile(new URL('package.json', root), 'utf8'))
-const supportedDshVersions = new Set(['0.2.1-rc.2', '0.2.2-rc.1', '0.2.2-rc.2'])
-const expectedDshPeerRange = '>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0'
+const supportedDshVersions = new Set(['0.2.1-rc.2', '0.2.2-rc.1', '0.2.2-rc.2', '0.3.0-rc.2','0.3.0-rc.3','0.3.0-rc.4'])
+const expectedDshPeerRange = '>=0.2.1-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4'
 
 for (const [name, version] of Object.entries(manifest.peerDependencies)) {
   if (name.startsWith('@deepseek-ai/dsh-')) {
@@ -51,8 +52,8 @@ assert.equal(installedDshVersion, process.env.DSH_OIDC_EXPECT_DSH ?? manifest.de
   'the active Runtime differs from the selected development/CI baseline')
 
 assert.equal(typeof SettingsForms.prototype.configure, 'function', 'settings.configure is unavailable')
-for (const version of ['0.2.1-rc.2','0.2.1','0.2.2-rc.1','0.2.2-rc.2','0.2.2']) assert.ok(satisfies(version, expectedDshPeerRange))
-for (const version of ['0.1.5-rc.1','0.2.0','0.3.0-rc.1','0.3.0']) assert.ok(!satisfies(version, expectedDshPeerRange))
+for (const version of ['0.2.1-rc.2','0.2.1','0.2.2-rc.1','0.2.2-rc.2','0.2.2','0.3.0-rc.2','0.3.0-rc.3','0.3.0-rc.4']) assert.ok(satisfies(version, expectedDshPeerRange))
+for (const version of ['0.1.5-rc.1','0.2.0','0.3.0-rc.1','0.3.0-rc.5','0.3.0']) assert.ok(!satisfies(version, expectedDshPeerRange))
 assert.equal(typeof LlmRuntime.prototype.registerAdapter, 'function', 'llm.registerAdapter is unavailable')
 assert.equal(typeof LlmRuntime.prototype.registerConfigurableProviders, 'function', 'llm.registerConfigurableProviders is unavailable')
 assert.equal(typeof PiAiAdapter.prototype.prepareCall, 'function', 'PiAiAdapter.prepareCall is unavailable')
@@ -61,7 +62,8 @@ assert.equal(typeof WebServer.prototype.register, 'function', 'webServer.registe
 assert.equal(typeof launchEnvironmentOf, 'function', 'launchEnvironmentOf is unavailable')
 assert.equal(typeof Remote, 'function', 'Typert Remote decorator is unavailable')
 assert.equal(typeof TypertRemoteService, 'function', 'TypertRemoteService is unavailable')
-assert.equal(typeof assertUsableApiKey, 'function', 'assertUsableApiKey is unavailable')
+assert.equal(enterpriseApiKey('  synthetic  ', 'fixture', 'TEST_KEY'), 'synthetic')
+assert.throws(() => enterpriseApiKey('bad\nvalue', 'fixture', 'TEST_KEY'), { code: 'INVALID_CREDENTIAL' })
 assert.equal(typeof resolveImageAttachmentAccess, 'function', 'resolveImageAttachmentAccess is unavailable')
 assert.equal(typeof resolveRetryPolicy, 'function', 'resolveRetryPolicy is unavailable')
 assert.equal(typeof PiAiConfig, 'function', 'PiAi settings schema is unavailable')

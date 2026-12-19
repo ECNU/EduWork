@@ -9,7 +9,7 @@ import { CONTENT_SCHEMAS, contentItems, validateContent } from './studio-content
 import {readCreationGuidance} from '@eduwork/dsh-artifact-services/creation-guidance'
 import {renderOfficePreview} from '@eduwork/dsh-artifact-services/office-preview'
 import { exportDocument, readExportFile } from './studio-export.js'
-import { exportWithOfficeTools } from './office-tools.js'
+import { exportWithOfficeTools, usesOfficeTools } from './office-tools.js'
 import { renderMedia } from './studio-media.js'
 import { videoPoster } from './video-poster.js'
 import { normalizeMediaOptions } from './media-providers.js'
@@ -537,7 +537,7 @@ export class ArtifactEngine {
       const interaction = artifact.kind === 'quiz' ? { current: 0, answers: {}, revealed: {} } : { current: 0, flipped: false, grades: {} }
       const ready={...artifact,sourceMode:'files',sourceScope,title:generated.title,content:generated,citations,interaction,generation}
       const officeFormat=officeFormatFor(artifact.kind)
-      if(officeFormat)exportState={version:1,format:officeFormat,validatedContentHash:validateSavedOfficeContent(ready),validatedAt:now(),provider:execution?.agent&&this.#ctx.tools?.get({docx:'office_document',pptx:'office_presentation',xlsx:'office_spreadsheet'}[officeFormat])?'office-tools':'shared-office',phase:'running',attempts:1,lastAttemptAt:now()}
+      if(officeFormat)exportState={version:1,format:officeFormat,validatedContentHash:validateSavedOfficeContent(ready),validatedAt:now(),provider:usesOfficeTools(this.#ctx,officeFormat,execution)?'office-tools':'shared-office',phase:'running',attempts:1,lastAttemptAt:now()}
       await this.#store.update(artifact.id,{...ready,phase:'export',...(exportState?{exportState}:{})})
       const exports=[]
       const exportDirectory=artifactExportDirectory(this.#outputRoot,artifact)
@@ -548,7 +548,9 @@ export class ArtifactEngine {
       }
       if(officeFormat) {
         const directory=exportDirectory
-        exports.push(await exportWithOfficeTools(this.#ctx,ready,directory,officeFormat,{execution,signal}) || await exportDocument(ready,directory,officeFormat,{signal}))
+        exports.push(exportState.provider==='office-tools'
+          ? await exportWithOfficeTools(this.#ctx,ready,directory,officeFormat,{execution,signal})
+          : await exportDocument(ready,directory,officeFormat,{signal}))
       }
       signal.throwIfAborted()
       await this.#store.update(artifact.id, { status: 'completed', phase: 'done', processed: 2, total: 2, exports, message,...(exportState?{exportState:{...exportState,phase:'complete',completedAt:now()}}:{}) })

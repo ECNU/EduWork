@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "commit": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
+  "packageVersion": "0.3.0-rc.1",
+  "pnpmVersion": "11.28.5",
+  "pnpmLockSHA256": "9eeaab5e5bb6e15775b2443cd54ae63f679e6ce9980b346d34c715911b64d831",
+  "node": {
+    "version": "24.22.3",
+    "windowsX64Archive": "node-v24.22.3-win-x64.zip",
+    "windowsX64URL": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip",
+    "windowsX64SHA256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f"
+  },
+  "runtime": {
+    "defaultSource": "npm",
+    "npm": {
+      "available": true,
+      "manifest": "npm-runtime/package.json",
+      "packageLock": "npm-runtime/package-lock.json",
+      "registry": "https://registry.npmjs.org",
+      "packageLockSHA256": "a947bf9c5a24378ef419a5f73d6b2871a3cd966482f0d61571fe026dd6ff2c42",
+      "dshIntegrity": "sha512-phmaf91dmom0fQ7aHhLz37fV8jl6NAbpZYCUd3/g8AJ6ifwRvly5bWRr9nzgoAFPJ/n0SGiGgJG9ksaSLmWPKA=="
+    },
+    "source": {
+      "available": false
+    }
+  },
+  "license": "MIT",
+  "qualification": {
+    "status": "development-only",
+    "desktop": false
+  },
+  "sourceCheckout": {
+    "type": "git",
+    "tag": "dsh-v0.3.0-rc.1"
+  }
+}

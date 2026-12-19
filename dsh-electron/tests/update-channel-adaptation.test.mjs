@@ -15,14 +15,19 @@ test('Windows channel adaptation uses the release metadata names without permitt
   updater.allowDowngrade = false
   updater.allowPrerelease = true
 }`
-  const source = stripTypeScriptTypes(adaptNativeDesktopSource(file, upstream))
-  const { selectUpdateChannel } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
-  const updater = {
-    set channel(value) { this.selected = value; this.allowDowngrade = true },
-  }
-  for (const [channel, metadata, allowPrerelease] of [['stable', 'latest', false], ['nightly', 'dev', true]]) {
-    selectUpdateChannel(updater, channel)
-    assert.deepEqual([updater.selected, updater.allowPrerelease, updater.allowDowngrade], [metadata, allowPrerelease, false])
+  const current = upstream.replace("'nightly' | 'stable'", "'nightly' | 'stable' | 'develop'")
+  for (const [input, preview] of [[upstream, 'nightly'], [current, 'develop']]) {
+    const source = stripTypeScriptTypes(adaptNativeDesktopSource(file, input))
+    const { selectUpdateChannel } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+    const updater = {
+      set channel(value) { this.selected = value; this.allowDowngrade = true },
+    }
+    const cases = [['stable', 'latest', false], [preview, 'dev', true]]
+    if (preview === 'develop') cases.push(['nightly', 'nightly', true])
+    for (const [channel, metadata, allowPrerelease] of cases) {
+      selectUpdateChannel(updater, channel)
+      assert.deepEqual([updater.selected, updater.allowPrerelease, updater.allowDowngrade], [metadata, allowPrerelease, false])
+    }
   }
 })
 

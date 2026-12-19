@@ -13,7 +13,12 @@ export const clientModuleMetadataPatch = Object.freeze({
   file: 'lib/index.js',
   beforeSHA256: 'a1056961926b9524a3940db3fb1cd84b5880eed54f06b8efaafa7c120b0d7602',
 })
+export const clientModuleMetadataRc4 = Object.freeze({
+  ...clientModuleMetadataPatch, version: '0.3.0-rc.4',
+  beforeSHA256: '69d8114394c526ad62b32c775c8caedde31d782beadef872d22e4d913ec1188d',
+})
 const reviewedHashes = new Map([
+  [clientModuleMetadataRc4.version, clientModuleMetadataRc4.beforeSHA256],
   ['0.2.2-rc.2', '14a3b96d88bbb153b06cc78b770bfc87c17b1fa21aa732df9873db3039f0371b'],
   [clientModuleMetadataPatch.version, clientModuleMetadataPatch.beforeSHA256],
 ])

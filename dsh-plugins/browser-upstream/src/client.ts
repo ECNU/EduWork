@@ -1,7 +1,7 @@
 // The desktop application page's half of the Agent's Sidebar browser; see lib/sidebar-client.js.
 import { createElement as h, useRef, useState } from 'react'
 import { Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
-import { SIDEBAR_SETTINGS, connectSidebarBrowser, workspaceStorage } from '../lib/sidebar-client.js'
+import { SIDEBAR_SETTINGS, connectSidebarBrowser, desktopWidthSetting, workspaceStorage } from '../lib/sidebar-client.js'
 
 export const inject = ['sidebarRight', 'locale', 'sessions', 'workspaces', 'slots', 'configForms']
 
@@ -64,7 +64,7 @@ function DataRow({ clear, t }: { clear: () => Promise<boolean>, t: (key: string)
     h(Button, { variant: 'outline', disabled: busy, onClick: () => { setBusy(true); void clear().finally(() => setBusy(false)) } }, t('clear')))
 }
 
-export function apply(ctx) {
+export function apply(ctx, config) {
   const bridge = globalThis.eduworkSidebarBrowser
   if (bridge === undefined) return
   const namespace = 'eduworkSidebarBrowser'
@@ -75,7 +75,7 @@ export function apply(ctx) {
     bridge, desktop: globalThis.dshDesktop.browser, sidebar: ctx.sidebarRight, document,
     storage: (sessionId, signal) => workspaceStorage(ctx.workspaces.list, sessionId, signal),
     conversation: sessionId => ctx.sessions.binding(sessionId), text: t,
-    desktopWidth: { getSnapshot: () => form.getSnapshot().value?.sidebarWidth === 'desktop', subscribe: listener => form.subscribe(listener) },
+    desktopWidth: desktopWidthSetting(config, form),
   }))
   ctx.effect(() => ctx.locale.register(width, widthWords))
   // In Settings → General, after DSH's row choosing where links open (order 17).

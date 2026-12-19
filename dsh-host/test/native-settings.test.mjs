@@ -14,6 +14,10 @@ test('native Office tools follow product skill aliases while other preset config
   for (const name of ['standard', 'ptc', 'minimal', 'cordis']) {
     const plugins = [{ name: '@deepseek-ai/dsh-skill-filesystem' }, { group: true, config: [
       { id: 'tool-office', name: '@deepseek-ai/dsh-tool-office', config: { activationSkills: ['custom-office', 'office'], maxImages: 5 } },
+      { id: 'tool-document', name: '@deepseek-ai/dsh-tool-document' },
+      { id: 'custom-doc', name: '@deepseek-ai/dsh-tool-document', config: {
+        activationSkills: ['team-doc', 'artifact-documents'], maxImages: 2,
+      } },
       { id: 'other', name: '@example/untouched', config: { enabled: false } },
     ] }]
     await writeFile(join(directory, name + '.patch.yml'), JSON.stringify([{ insert: [{ id: 'preset-' + name, config: { plugins, title: name } }] }]))
@@ -21,8 +25,12 @@ test('native Office tools follow product skill aliases while other preset config
   const rows = await nativePresetPatches(runtime, JSON.parse)
   for (const row of rows) {
     assert.equal(row.config.plugins[0].name, '@chatecnu-work/dsh-skill-control-native')
-    const [office, other] = row.config.plugins[1].config
+    const [office, document, custom, other] = row.config.plugins[1].config
     assert.deepEqual(office.config, { maxImages: 5, activationSkills: ['custom-office', 'office',
+      'artifact-documents', 'artifact-spreadsheets', 'artifact-presentations'] })
+    assert.deepEqual(document.config, { activationSkills: ['office',
+      'artifact-documents', 'artifact-spreadsheets', 'artifact-presentations'] })
+    assert.deepEqual(custom.config, { maxImages: 2, activationSkills: ['team-doc',
       'artifact-documents', 'artifact-spreadsheets', 'artifact-presentations'] })
     assert.deepEqual(other, { id: 'other', name: '@example/untouched', config: { enabled: false } })
     assert.equal(row.config.title, row.id.slice('preset-'.length))
