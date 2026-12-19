@@ -77,7 +77,7 @@ export function createUpdateController(service) {
   finally{if(working)await wait(Math.max(0,450-(Date.now()-started))).promise;publish({working:''});void read()}
  }
  void poll()
- const open=()=>{publish({open:true});if(!view.statusError&&!view.status?.portableMigration?.busy&&view.status?.contentUpdate?.state!=='downloading'&&!hasContentState(view.status?.contentUpdate,'ready')&&(!view.status?.update||['idle','installed','up_to_date','current','error'].includes(view.status.update.state)))void run('check-updates')}
+ const open=()=>{publish({open:true});if(!view.statusError&&!view.status?.portableMigration?.busy&&!['error','ready'].includes(view.status?.portableMigration?.state)&&view.status?.contentUpdate?.state!=='downloading'&&!hasContentState(view.status?.contentUpdate,'ready')&&!hasContentState(view.status?.contentUpdate,'error')&&(!view.status?.update||['idle','installed','up_to_date','current'].includes(view.status.update.state)))void run('check-updates')}
  const event=()=>open();window.addEventListener('eduwork:open-updates',event)
  const close=()=>{if(view.statusError||view.status?.update?.migrationMode||view.status?.update?.state!=='verifying')publish({open:false})}
  return {subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},getSnapshot:()=>view,run,open,close,retry:read,dispose:()=>{stopped=true;clearTimeout(timer);waits.forEach(settle=>settle());window.removeEventListener('eduwork:open-updates',event)}}
@@ -232,7 +232,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),
    s?.canToggle?aboutSwitch('自动检查更新',softwareEnabled,toggleLocked,'software-updates',
-    !softwareEnabled?'已暂停软件更新，重新开启后沿用所选渠道。':toggleLocked?'更新处理中，暂时无法修改。':'')
+    statusError?'暂时无法读取更新状态，请先重试。':!softwareEnabled?'已暂停软件更新，重新开启后沿用所选渠道。':toggleLocked?'更新处理中，暂时无法修改。':'')
     :status?.message&&h('p',{style:note},status.message),
    s?.enabled&&typeof s.automaticDownload==='boolean'&&aboutSwitch('自动下载，退出时安装',s.automaticDownload,locked||Boolean(working),'automatic-download','下载后提醒，退出应用时安装。'))
    :h(React.Fragment,null,
@@ -293,7 +293,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   (alert||s?.state==='error'||migration?.state==='error'||hasContentState(c,'error'))&&status?.shell==='electron'&&h('p',{style:note},'如需反馈，请在「设置 → 关于」导出诊断包。'),
   hint&&h('div',{'data-update-row':true,'data-portable-migration-hint':true},
    h('div',null,'切换到标准安装版',h('p',{style:note},hint))),
-  settings&&!statusError&&migration&&h(React.Fragment,null,
+  !statusError&&migration&&(settings||migration.state!=='available')&&h(React.Fragment,null,
    !showProgress&&['downloading','verifying','applying'].includes(migration.state)&&h('style',null,progressAnimation),
    h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,primary,disabledStyle,note,row,border,secondary,success,danger,statusDot,size,progressBar})),
   settings&&content?h('details',{key:c.state==='current'?'current':'pending',open:['available','downloading','ready','requires_software','error'].includes(c.state)||undefined},

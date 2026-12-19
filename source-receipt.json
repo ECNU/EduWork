@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-19T18:04:05.342Z",
-  "fileSetSHA256": "b3c2eeec009913ef9690d4181827ecfc01d37b9b6bb7fcf313954d40b48c0ed7",
+  "createdAt": "2026-12-19T18:23:46.454Z",
+  "fileSetSHA256": "8cec07cd21c80d5a627dc19f4dccc8fcd541b3969f0245367c40190977b2802c",
   "files": [
     {
       "path": ".gitattributes",
@@ -1265,7 +1265,7 @@
     },
     {
       "path": "dsh-electron/src/first-run-migration.mjs",
-      "sha256": "5205c02b5e192d5d24cc2b7a10d15f7da8ae7e52eaed3a5d49140f9e0417d305"
+      "sha256": "91ea4fd94a9b05f1eabe428e424b6a7aeafffc7a7e59a743bdbbfabad9dfe2d4"
     },
     {
       "path": "dsh-electron/src/first-run-progress.mjs",
@@ -1377,7 +1377,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "fcbddf8b9df00a5b4e35f7e718443aac2b9782a3c50f144f0458bfcdfa4ced38"
+      "sha256": "949dd3474ed4600cd8770049c960c5c0b3523288ded84d61bdc39663ccec1902"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1585,7 +1585,7 @@
     },
     {
       "path": "dsh-electron/tests/first-run-migration.test.mjs",
-      "sha256": "27e746f1d59b868a552232c2480eb01ae80295a8d4d35c1f700d32b2418c14fc"
+      "sha256": "6ea353ebeedab0dc1b145ec050db5aaedbfa3cb5e37f9537383359ff3cae3b71"
     },
     {
       "path": "dsh-electron/tests/first-run.test.mjs",
@@ -3785,7 +3785,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "2853d9166eb674ae7e4681cef9407301ca0772991e6b03da862e22e7f46fd563"
+      "sha256": "e020a5967c1394aed59ebe368ab54a766c3968c03a4f73da24b59ee98a3d4bd6"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
@@ -3849,7 +3849,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "e7bcfc19ab7a2dae6a3e8196a3647e5814a1903574d1275713c08a207f5fb3e6"
+      "sha256": "116cd8fd1bbebe708b00e33e00ba71e661a3d3764a6ce6c009b622ec6e6ebab0"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
