@@ -293,7 +293,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   (alert||s?.state==='error'||migration?.state==='error'||hasContentState(c,'error'))&&status?.shell==='electron'&&h('p',{style:note},'如需反馈，请在「设置 → 关于」导出诊断包。'),
   hint&&h('div',{'data-update-row':true,'data-portable-migration-hint':true},
    h('div',null,'切换到标准安装版',h('p',{style:note},hint))),
-  !statusError&&migration&&(!settings&&migration.state!=='available'||settings)&&h(React.Fragment,null,
+  !statusError&&migration&&(settings||migration.state!=='available')&&h(React.Fragment,null,
    !showProgress&&['downloading','verifying','applying'].includes(migration.state)&&h('style',null,progressAnimation),
    h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,primary,disabledStyle,note,row,border,secondary,success,danger,statusDot,size,progressBar})),
   settings&&content?h('details',{key:c.state==='current'?'current':'pending',open:['available','downloading','ready','requires_software','error'].includes(c.state)||undefined},

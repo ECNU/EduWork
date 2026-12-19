@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-19T09:53:31.427Z",
-  "fileSetSHA256": "f91efb659c4825e1259182df4d7d3b8837120da10ee658d21fbdfec4d24691f4",
+  "createdAt": "2026-12-19T10:02:52.704Z",
+  "fileSetSHA256": "bdd8212df8e3c74306b9f303628df5505075835f7734981fba5cd837deb492b6",
   "files": [
     {
       "path": ".gitattributes",
@@ -3781,7 +3781,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "5b753f45f1aa7d54f72320322970a0341a8f1e9f0dc9eed143d634844229c89b"
+      "sha256": "57e5e20065c0e2a053948450a3eb0c143f5fd931e6db13a4d6e12824514b3855"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
