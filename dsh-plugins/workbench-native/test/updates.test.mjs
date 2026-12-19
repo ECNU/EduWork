@@ -147,6 +147,22 @@ test('reopening an update panel preserves an actionable software or migration er
   assert.ok(find(UpdatePanel({ controller, settings: true }), node => node.children?.includes('迁移安装失败')))
 })
 
+test('reopening with a ready migration keeps the installer and does not start a new check', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget()
+  const { createUpdateController } = loadUpdates(render, undefined, (_, snapshot) => snapshot(), node => node, window, { body: {} })
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'ready', busy: false } }
+  const controller = createUpdateController(async action => { actions.push(action); return status })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  await nextTurn()
+  assert.deepEqual(actions, ['status'])
+  assert.equal(controller.getSnapshot().open, true)
+})
+
 test('only About shows non-actionable installer hints advertised by the native host', () => {
   const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
   const status = { shell: 'electron', update: { enabled: true, state: 'idle' } }

@@ -69,15 +69,19 @@ export async function resolveInstalledMigration({ targetRoot, version, intent, s
     }
     return await settle(receipt)
   } catch (error) {
-    const recovery = await failed(error, { canAbandon: intentStable, intent, targetRoot })
-    if (intentStable && recovery === 'abandon') {
+    let canAbandon = intentStable
+    if (canAbandon) {
+      try { checkIntent() } catch { canAbandon = false }
+    }
+    const recovery = await failed(error, { canAbandon, intent, targetRoot, version })
+    if (canAbandon && recovery === 'abandon') {
       try {
         checkIntent()
         await createTarget()
         await clear()
         return { action: 'fresh' }
       } catch (recoveryError) {
-        await failed(recoveryError, { canAbandon: false, intent, targetRoot })
+        await failed(recoveryError, { canAbandon: false, intent, targetRoot, version })
       }
     }
     return { action: 'cancel' }
@@ -87,23 +91,23 @@ export async function resolveInstalledMigration({ targetRoot, version, intent, s
 export function installedMigrationDialogs(showMessageBox) {
   return {
     confirmImport: async () => (await showMessageBox({ type: 'question', title: '切换到标准安装版',
-      message: '将便携版的会话、附件、设置和登录凭据复制到安装版，然后退出当前便携版并打开安装版？',
+      message: '将便携版的会话、附件、设置和登录凭据复制到安装版，然后打开安装版？',
       detail: '安装版已有数据不会自动合并。迁移成功后请从桌面或开始菜单打开安装版。取消后仍可从原入口使用便携版，原便携目录会保留。',
       buttons: ['迁移并打开', '暂不迁移'], cancelId: 1, defaultId: 1, noLink: true })).response === 0,
     conflict: async () => (await showMessageBox({ type: 'warning', title: '安装版已有数据',
       message: '安装版目录中已存在数据，系统不会自动覆盖或合并。',
       detail: '选择「保留现有安装版」将结束本次迁移并直接打开安装版，原便携目录保持原样；选择「退出以便核对」将暂不启动，可核对数据目录或打开旧便携版取消本次迁移。',
       buttons: ['保留现有安装版', '退出以便核对'], cancelId: 1, defaultId: 1, noLink: true })).response === 0,
-    failed: async (error, { canAbandon = false, intent, targetRoot } = {}) => {
+    failed: async (error, { canAbandon = false, intent, targetRoot, version } = {}) => {
       const context = intent && targetRoot
-        ? `来源：${intent.sourceRoot}\n目标：${targetRoot}\n版本：旧版 ${intent.sourceVersion}，安装版 ${intent.installerVersion}`
+        ? `来源：${intent.sourceRoot}\n目标：${targetRoot}\n版本：旧版 ${intent.sourceVersion}，当前安装版 ${version ?? '未知'}，迁移要求至少 ${intent.installerVersion}`
         : ''
       const detail = [error.message, context, canAbandon
-        ? '迁移记录仍保留。可以重新打开安装版重试，也可以放弃本次迁移并打开安装版。原便携目录保持原样。'
+        ? '迁移记录仍保留。退出后可以重新打开安装版重试，也可以放弃本次迁移并打开安装版。原便携目录保持原样。'
         : '迁移记录仍保留。请重新打开安装版继续，或回到旧版重新发起迁移。'].filter(Boolean).join('\n\n')
-      const buttons = canAbandon ? ['重试迁移', '放弃迁移并打开安装版'] : ['重新打开重试', '退出']
+      const buttons = canAbandon ? ['退出并稍后重试', '放弃迁移并打开安装版'] : ['退出']
       const { response } = await showMessageBox({ type: 'error', title: '迁移未完成', message: '迁移未完成，原便携目录未修改。',
-        detail, buttons, defaultId: 0, cancelId: 1, noLink: true })
+        detail, buttons, defaultId: 0, cancelId: 0, noLink: true })
       return canAbandon && response === 1 ? 'abandon' : 'retry'
     },
   }

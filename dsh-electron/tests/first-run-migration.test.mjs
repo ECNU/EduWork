@@ -77,7 +77,7 @@ test('only matching Setup consent can skip the installed fallback, and cancellat
   for (const approval of [undefined, digest({ ...intent, id: 'other' }), digest({ ...intent, sourceVersion: '0.4.12' })]) {
     const { confirmImport } = installedMigrationDialogs(async dialog => {
       assert.deepEqual(dialog.buttons, ['迁移并打开', '暂不迁移'])
-      assert.equal(dialog.message, '将便携版的会话、附件、设置和登录凭据复制到安装版，然后退出当前便携版并打开安装版？')
+      assert.equal(dialog.message, '将便携版的会话、附件、设置和登录凭据复制到安装版，然后打开安装版？')
       assert.equal(dialog.detail, '安装版已有数据不会自动合并。迁移成功后请从桌面或开始菜单打开安装版。取消后仍可从原入口使用便携版，原便携目录会保留。')
       assert.equal(dialog.defaultId, 1)
       assert.equal(dialog.cancelId, 1)
@@ -94,12 +94,13 @@ test('only matching Setup consent can skip the installed fallback, and cancellat
 test('changing a claimed intent under the same ID cannot import or withdraw the replacement', async t => {
   for (const choice of [true, false]) {
     const { options, intent, events } = await fixture(t)
+    options.failed = async (error, context) => { events.push(['failed', error.message, context.canAbandon]) }
     const result = await resolveInstalledMigration({ ...options, confirmImport: async () => {
       options.store.read = () => ({ ...intent, sourceVersion: '0.4.13' })
       return choice
     } })
     assert.equal(result.action, 'cancel')
-    assert.deepEqual(events, [['error', '迁移意图已变更，请退出后重试']])
+    assert.deepEqual(events, [['failed', '迁移意图已变更，请退出后重试', false]])
   }
 })
 
@@ -212,8 +213,21 @@ test('migration failure explains data safety and the next recovery action', asyn
     targetRoot: 'C:\\installed',
   }), 'retry')
   assert.equal(dialog.message, '迁移未完成，原便携目录未修改。')
-  assert.equal(dialog.detail, '目标目录不可写\n\n来源：C:\\portable\n目标：C:\\installed\n版本：旧版 0.4.14，安装版 0.4.15\n\n迁移记录仍保留。可以重新打开安装版重试，也可以放弃本次迁移并打开安装版。原便携目录保持原样。')
-  assert.deepEqual(dialog.buttons, ['重试迁移', '放弃迁移并打开安装版'])
+  assert.equal(dialog.detail, '目标目录不可写\n\n来源：C:\\portable\n目标：C:\\installed\n版本：旧版 0.4.14，当前安装版 未知，迁移要求至少 0.4.15\n\n迁移记录仍保留。退出后可以重新打开安装版重试，也可以放弃本次迁移并打开安装版。原便携目录保持原样。')
+  assert.deepEqual(dialog.buttons, ['退出并稍后重试', '放弃迁移并打开安装版'])
+})
+
+test('closing a failed migration dialog keeps the recovery record', async () => {
+  let dialog
+  const { failed } = installedMigrationDialogs(async options => { dialog = options; return { response: options.cancelId } })
+  assert.equal(await failed(new Error('目标目录不可写'), {
+    canAbandon: true,
+    intent: { sourceRoot: 'C:\\portable', sourceVersion: '0.4.14', installerVersion: '0.4.15' },
+    targetRoot: 'C:\\installed',
+    version: '0.4.16',
+  }), 'retry')
+  assert.equal(dialog.cancelId, 0)
+  assert.equal(dialog.defaultId, 0)
 })
 
 test('a stable failed migration can be abandoned and starts a fresh installed layout', async t => {
