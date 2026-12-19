@@ -198,6 +198,10 @@ export function configureEduworkPaths() {
   })
   pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
     localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
+  if (pendingInstalledMigration && process.argv.includes('--updated')) {
+    pendingInstalledMigration.approval = process.env.EDUWORK_APPROVED_MIGRATION_SHA256
+  }
+  delete process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   earlyPortableRedirect = readPortableRedirect()
   if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
     return activateBootstrapPaths()
@@ -226,6 +230,8 @@ function activateBootstrapPaths() {
   return locked
 }
 const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
+  showMessageBox: options => mainWindow && !mainWindow.isDestroyed()
+    ? dialog.showMessageBox(mainWindow, options) : { response: 0 },
   openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
@@ -283,11 +289,11 @@ async function finishPortableImport(receipt) {
   const warn = error => warnings.push(error.message)
   try {
     await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
-      executable: join(installed, 'EduWork-Electron.exe'), appId: settings.appId,
+      executable: join(installed, 'EduWork-Electron.exe'), productName: packagedProductName, appId: settings.appId,
       read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
   } catch (error) { warn(error) }
   if (warnings.length) await dialog.showMessageBox({ type: 'warning', title: '数据已导入',
-    message: '部分桌面快捷方式未更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
+    message: '部分桌面快捷方式未能创建或更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
 }
 
 export async function resolveInstalledFirstRun() {

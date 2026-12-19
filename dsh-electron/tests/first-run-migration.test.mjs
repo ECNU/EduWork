@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire, registerHooks } from 'node:module'
@@ -24,10 +25,11 @@ async function fixture(t) {
   const intent = { id: 'intent', distribution: 'eduwork', sourceRoot: join(base, 'old'), sourceVersion: '0.4.14', installerVersion: '0.4.15' }
   const receipt = { schemaVersion: 2, state: 'imported', intentId: intent.id, distribution: intent.distribution, sourceRoot: intent.sourceRoot }
   const events = []
-  const options = { targetRoot, version: '0.4.15', intent, store: { claim: async () => () => {}, remove: id => { events.push(['remove', id]); return true } },
+  const options = { targetRoot, version: '0.4.15', intent, store: { read: () => intent, claim: async () => () => {}, remove: id => { events.push(['remove', id]); return true } },
     inspect: async () => ({ root: intent.sourceRoot, version: intent.sourceVersion }),
     useProgress: async run => { events.push('progress'); return run(() => {}) },
     importSource: async args => { events.push(['import', args.intentId]); return receipt },
+    confirmImport: async () => true,
     conflict: async () => { events.push('conflict'); return false },
     failed: async error => events.push(['error', error.message]),
   }
@@ -66,6 +68,36 @@ test('an empty target imports exactly the validated source with progress before 
   const { options, events } = await fixture(t)
   assert.equal((await resolveInstalledMigration(options)).action, 'imported')
   assert.deepEqual(events, ['progress', ['import', 'intent'], ['remove', 'intent']])
+})
+
+test('only matching Setup consent can skip the installed fallback, and cancellation withdraws just this intent', async t => {
+  const { options, intent, events } = await fixture(t)
+  const digest = row => createHash('sha256').update(JSON.stringify(row) + '\n').digest('hex')
+  for (const approval of [undefined, digest({ ...intent, id: 'other' }), digest({ ...intent, sourceVersion: '0.4.12' })]) {
+    const { confirmImport } = installedMigrationDialogs(async dialog => {
+      assert.deepEqual(dialog.buttons, ['迁移并打开', '暂不迁移'])
+      assert.equal(dialog.defaultId, 1)
+      assert.equal(dialog.cancelId, 1)
+      return { response: dialog.cancelId }
+    })
+    assert.equal((await resolveInstalledMigration({ ...options, approval, confirmImport })).action, 'cancel')
+    assert.deepEqual(events.splice(0), [['remove', 'intent']])
+  }
+  const result = await resolveInstalledMigration({ ...options, approval: digest(intent),
+    confirmImport: () => assert.fail('already confirmed in Setup') })
+  assert.equal(result.action, 'imported')
+})
+
+test('changing a claimed intent under the same ID cannot import or withdraw the replacement', async t => {
+  for (const choice of [true, false]) {
+    const { options, intent, events } = await fixture(t)
+    const result = await resolveInstalledMigration({ ...options, confirmImport: async () => {
+      options.store.read = () => ({ ...intent, sourceVersion: '0.4.13' })
+      return choice
+    } })
+    assert.equal(result.action, 'cancel')
+    assert.deepEqual(events, [['error', '迁移意图已变更，请退出后重试']])
+  }
 })
 
 test('an installed downgrade or changed source cannot import or clear the intent', async t => {
