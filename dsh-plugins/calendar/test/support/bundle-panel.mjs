@@ -7,16 +7,13 @@
 // which service methods it calls, and the code that reads a note back — is the
 // real source, so a render proves the real client wiring rather than a copy of it.
 import { mkdir } from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import { build } from 'esbuild'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const pluginRoot = resolve(here, '..', '..')
 const runtime = resolve(process.env.EDUWORK_TEST_RUNTIME)
-
-const require = createRequire(join(runtime, 'package.json'))
-const { build } = require('esbuild')
 
 const outdir = join(here, '..', '.render')
 await mkdir(outdir, { recursive: true })

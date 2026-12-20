@@ -29,17 +29,17 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 
 各开发安装根分别保留自己的 `package-lock.json`，不把所有依赖提升到仓库根。Studio 保留已有 `packages/artifact-services` 子 workspace，两个包仍分别生成 tarball。其他包之间使用 npm 公开导出，不跨目录导入彼此的实现文件。
 
-侧聊可单独从消息按钮开启；同时启用批注 `>=0.1.1 <0.2.0` 时，通过可选的 `annotationSelection` 服务接入同一个选区操作栏。两个插件分别安装和启停。侧聊检查与发布工作流使用锁定的 DSH `0.2.2-rc.3` Runtime 运行真实会话、归档和报错提示测试；模型输入使用合成数据。
+侧聊可单独从消息按钮开启；同时启用批注 `>=0.1.1 <0.2.0` 时，通过可选的 `annotationSelection` 服务接入同一个选区操作栏。两个插件分别安装和启停。侧聊检查与发布工作流使用锁定的 DSH `0.3.0-rc.4` Runtime 运行真实会话、归档和报错提示测试；模型输入使用合成数据。
 
 ## 兼容声明与构建锁
 
-决策插件使用 DSH 原生 bundle、工具和技能，从已发布的 npm 原包预装。决策服务默认关闭；支持显式 API Key、可选 OIDC 和免鉴权服务配置，配置完成后启用。包检查使用锁定的 rc.3 Runtime（`EDUWORK_DECISION_RUNTIME`），测试不请求真实模型。
+决策插件使用 DSH 原生 bundle、工具和技能，从已发布的 npm 原包预装。决策服务默认关闭；支持显式 API Key、可选 OIDC 和免鉴权服务配置，配置完成后启用。包检查使用锁定的 DSH `0.3.0-rc.4` Runtime（`EDUWORK_DECISION_RUNTIME`），测试不请求真实模型。
 
-命令自动审批插件通过决策插件的公开 `./core` 导出请求决策服务，以默认关闭的可选插件预装；启用还需要在权限插件配置中加入对应预设。包检查使用锁定的 DSH `0.2.2-rc.3` Runtime（`EDUWORK_AUTO_APPROVAL_RUNTIME`）跑真实审批流程，测试不请求真实模型。
+命令自动审批插件通过决策插件的公开 `./core` 导出请求决策服务，以默认关闭的可选插件预装；启用还需要在权限插件配置中加入对应预设。包检查使用锁定的 DSH `0.3.0-rc.4` Runtime（`EDUWORK_AUTO_APPROVAL_RUNTIME`）跑真实审批流程，测试不请求真实模型。
 
 桌面装配为 `auto-approval` 预设复用 DSH 的自动审查图标，菜单和当前模式入口保持一致。这是带输入哈希校验的显示适配，不改预设 ID、沙箱、审批规则或默认选择，也不修改发布的 npm 原包。
 
-编辑消息插件用 DSH 原生分叉重发改过的消息，桌面首次装配默认启用，用户可在插件页关闭。构建和包检查使用锁定的 DSH `0.2.2-rc.3` Runtime（`EDUWORK_MESSAGE_EDIT_RUNTIME`），测试不请求真实模型；浏览器验收脚本在本地运行，不进普通 CI。
+编辑消息插件用 DSH 原生分叉重发改过的消息，桌面首次装配默认启用，用户可在插件页关闭。构建和包检查使用锁定的 DSH `0.3.0-rc.4` Runtime（`EDUWORK_MESSAGE_EDIT_RUNTIME`），测试不请求真实模型；浏览器验收脚本在本地运行，不进普通 CI。
 
 `peerDependencies` 表示插件支持的宿主 API 范围；开发依赖、`package-lock.json` 和产品组件锁记录一次构建的确切输入，两者分别维护。对已验证兼容的同一 API 系列，peer 应使用有上下界的版本范围，避免逐个追加 rc 版本。范围需要检查预发布版本的匹配语义，并在支持范围内验证实际插件加载与工具调用；不能仅因版本号相邻就假定兼容，也不使用 `*` 跳过边界。
 
@@ -49,7 +49,14 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 
 ## 本地开发
 
-Node 版本和 DSH 兼容范围以各包的 manifest 与锁文件为准；统一 CI 使用 Node 24.22.1。从 EduWork 根目录执行，以 OIDC 为例：
+插件检查和发包前的构建使用 Node.js 24.22.3。侧聊、消息编辑、决策、自动审批、日历、日历订阅和校历使用独立的 [DSH 0.3.0-rc.4 锁](../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json)。在仓库根目录运行以下命令即可复现 CI。检查时会在临时目录安装官方 Runtime，核对回执和插件兼容性，结束后清理。此步骤不改变桌面发行锁。
+
+```sh
+node scripts/packages/manage.mjs install dsh-message-edit
+node scripts/packages/manage.mjs check dsh-message-edit --prepare-runtime
+```
+
+已按[联调指南](DSH-0.3.md)准备好 Runtime 的开发者也可按包说明设置环境变量，省略 `--prepare-runtime`。其他插件保留各自的检查步骤。以下以 OIDC 为例。
 
 ```sh
 node scripts/packages/manage.mjs list

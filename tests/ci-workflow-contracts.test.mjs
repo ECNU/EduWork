@@ -200,22 +200,29 @@ test('cache saves are non-PR writes, non-blocking, and subset workflows never wr
   assert.match(packages, /pkg_npm_enabled == 'true'/)
 })
 
-test('workflows pin the product Node except for the isolated DSH candidate check', async () => {
+test('workflows pin the Node version for the Runtime each job uses', async () => {
   const manifest = JSON.parse(await readFile(join(root, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'), 'utf8'))
   const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'
   const candidate = JSON.parse(await readFile(join(root, candidatePath), 'utf8'))
   const entries = (await readdir(join(root, '.github/workflows'))).filter(name => /\.ya?ml$/i.test(name)).sort()
+  const candidateJobs = ['packages-release.yml/pack', 'packages.yml/check', 'validate-dsh030.yml/smoke']
+  const verified = []
   let checked = 0
   for (const name of entries) {
     const source = await readFile(join(root, '.github/workflows', name), 'utf8')
-    const probe = name === 'validate-dsh030.yml'
-    const expected = probe ? candidate.node.version : manifest.nodeVersion
-    if (probe) assert.ok(source.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
-    for (const match of source.matchAll(/node-version:\s*['"]?([^'"\s#]+)['"]?/g)) {
-      checked += 1
-      assert.equal(match[1], expected, `${name} uses a different build Node (${match[1]} != ${expected})`)
+    if (name === 'validate-dsh030.yml') assert.ok(source.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
+    for (const job of jobsFrom(source)) {
+      const id = name + '/' + job.name
+      const usesCandidate = candidateJobs.includes(id)
+      const expected = usesCandidate ? candidate.node.version : manifest.nodeVersion
+      for (const match of job.text.matchAll(/node-version:\s*['"]?([^'"\s#]+)['"]?/g)) {
+        checked += 1
+        if (usesCandidate) verified.push(id)
+        assert.equal(match[1], expected, id + ' uses a different build Node')
+      }
     }
   }
+  assert.deepEqual(verified.sort(), candidateJobs)
   assert.ok(checked >= entries.length, 'expected workflow node-version pins to be verified')
 })
 
@@ -286,4 +293,10 @@ test('workflows use Node 24 native Actions and packages isolate npm caches', asy
   assert.doesNotMatch(packages, /cache:\s*npm/)
   assert.match(packages, /pkg-npm-cache/)
   assert.match(packages, /dsh-runtime-npm-cache/)
+})
+
+test('desktop integration installs the calendar test tools before running the suite', async () => {
+  const source = await readFile(join(root, '.github/workflows/validate-pinned-dsh-source.yml'), 'utf8')
+  const install = source.indexOf('npm --prefix core/dsh-plugins/calendar ci --include=dev --ignore-scripts')
+  assert.ok(install >= 0 && install < source.indexOf('npm --prefix core/dsh-plugins/calendar test'))
 })

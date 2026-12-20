@@ -104,8 +104,8 @@ test('source packages targeting DSH 0.3 accept the installed development Host an
     for (const { name, directory } of packages) {
       const path = join(root, directory)
       const manifest = await read(join(path, 'package.json'))
-      if (manifest.engines?.dsh === undefined) continue
       assert.equal((await checkPlugin(host, path)).name, name)
+      if (manifest.engines?.dsh === undefined) continue
       const lock = await read(join(path, 'package-lock.json'))
       assert.equal(lock.packages[''].engines.dsh, manifest.engines.dsh)
       assert.deepEqual(lock.packages[''].peerDependencies, manifest.peerDependencies)

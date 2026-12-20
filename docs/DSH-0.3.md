@@ -2,7 +2,7 @@
 
 公版正在单独验证 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4)。后续适配和日常修复均按[贡献指南](../CONTRIBUTING.md)从 `main` 创建主题分支，PR 目标选择 `main`。请在[专题任务](https://github.com/ECNU/EduWork/issues?q=is%3Aissue+label%3A%22DSH+0.3.0+%E9%80%82%E9%85%8D%22)中留言认领。
 
-这里运行独立的官方 Web 与本地插件。EduWork 默认桌面、普通插件 CI 与发行装配仍用原内核，现有检查通过不能代替 0.3 验证。Electron、机构登录、远控及真实升级需另做验收。
+这里运行独立的官方 Web 与本地插件。需要 Runtime 的[插件检查及发包前检查](PACKAGES.md)使用这份官方 npm 锁。默认桌面和发行装配仍使用 0.2.2-rc.3。Electron、机构登录、远控及真实升级需另做验收。
 
 rc.4 的 Bash 工具允许调用方在执行时省略 `description`。模型参数声明仍要求提供说明，显式传入空白说明仍会被拒绝。沿用上游实现。
 
@@ -113,7 +113,7 @@ Windows 便携开发包首次启动时会在后台并行预读随包模块的清
 
 以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-extras.json) 校验并提取浏览器、Playwright 及外部智能体依赖，不改动原 Web 与桌面 Runtime。
 
-先在仓库外新建 `$Build`，再用 `prepare-plugins.mjs` 构建[包目录](../scripts/packages/catalog.mjs)中的 18 个插件。入口只复制 `source-receipt.json` 中登记且摘要一致的包文件，适合复现干净的集成分支。它按各包自己的锁在临时目录执行 `npm ci`、构建及本地打包，Studio 和共享成果服务共用一次构建。请只对可信源码执行此命令。单个插件的日常修改和检查见[包开发指南](PACKAGES.md)。
+先在仓库外新建 `$Build`，再用 `prepare-plugins.mjs` 构建[包目录](../scripts/packages/catalog.mjs)中的 18 个插件。入口只复制 `source-receipt.json` 中登记且摘要一致的包文件，适合复现干净的主线检出。它按各包自己的锁在临时目录执行 `npm ci`、构建及本地打包，Studio 和共享成果服务共用一次构建。请只对可信源码执行此命令。单个插件的日常修改和检查见[包开发指南](PACKAGES.md)。
 
 [独立生产依赖锁](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-plugins/)只安装第三方运行依赖。直接版本取自各开发目录的锁，更新后运行 `node --test scripts/dsh030/check.test.mjs` 核对。自动审批私有的旧版决策库按该插件自己的锁单独保留。成功后可在 `$Plugins/development-plugins.json` 查看每组构建锁和每个本地包的摘要。依赖目录、编译器、客户端、Host、产品和桌面输出均使用新目录。开发包不替换发行用的 npm 锁。
 

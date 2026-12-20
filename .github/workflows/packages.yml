@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - uses: actions/setup-python@v6
         if: matrix.package == 'dsh-knowledge-studio'
@@ -68,35 +68,25 @@ jobs:
         run: python -m pip install -r packages/dsh-knowledge-studio/packages/artifact-services/python/requirements.txt
       - run: node scripts/packages/manage.mjs install ${{ matrix.package }}
       - name: Restore shared DSH Runtime npm cache
-        if: matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar')
+        if: steps.cache-keys.outputs.pkg_runtime_enabled == 'true'
         id: restore-runtime-npm
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/dsh-runtime-npm-cache
           key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
           restore-keys: ${{ steps.cache-keys.outputs.npm_runtime_restore_key }}
-      - name: Install locked DSH Runtime for native plugin checks
-        if: matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar')
-        working-directory: third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/packages/manage.mjs check ${{ matrix.package }} --prepare-runtime
         env:
-          npm_config_cache: ${{ runner.temp }}/dsh-runtime-npm-cache
+          DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}
+          PYTHONUTF8: '1'
+          EDUWORK_NPM_RUNTIME_CACHE: ${{ runner.temp }}/dsh-runtime-npm-cache
       - name: Save shared DSH Runtime npm cache
         continue-on-error: true
-        if: success() && github.event_name != 'pull_request' && steps.restore-runtime-npm.outputs.cache-hit != 'true' && (matrix.package == 'dsh-side-chat' || matrix.package == 'dsh-message-edit' || matrix.package == 'dsh-decision' || matrix.package == 'dsh-auto-approval' || contains(matrix.package, 'calendar'))
+        if: success() && github.event_name != 'pull_request' && steps.cache-keys.outputs.pkg_runtime_enabled == 'true' && steps.restore-runtime-npm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/dsh-runtime-npm-cache
           key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
-      - run: node scripts/packages/manage.mjs check ${{ matrix.package }}
-        env:
-          DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}
-          PYTHONUTF8: '1'
-          EDUWORK_TEST_RUNTIME: ${{ contains(matrix.package, 'calendar') && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
-          EDUWORK_SIDE_CHAT_RUNTIME: ${{ matrix.package == 'dsh-side-chat' && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
-          EDUWORK_DECISION_RUNTIME: ${{ matrix.package == 'dsh-decision' && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
-          EDUWORK_AUTO_APPROVAL_RUNTIME: ${{ matrix.package == 'dsh-auto-approval' && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
-          EDUWORK_MESSAGE_EDIT_RUNTIME: ${{ matrix.package == 'dsh-message-edit' && format('{0}/third_party/dsh/candidate-v0.2.2-rc.3/npm-runtime', github.workspace) || '' }}
       # Packed on Linux, as for publication; the Windows run only checks.
       - if: runner.os == 'Linux'
         run: node scripts/packages/manage.mjs pack ${{ matrix.package }}

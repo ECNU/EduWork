@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const manifestPath = 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'
 const json = async path => JSON.parse(await readFile(join(root, path), 'utf8'))
 
-test('product CI matches the shipped Node and the isolated Web probe matches its candidate', async () => {
+test('desktop and DSH 0.3 locks pin independent Node runtimes', async () => {
   const manifest = await json(manifestPath)
   assert.equal(manifest.nodeVersion, '24.22.1')
   assert.equal(manifest.runtimeId, `node-${manifest.nodeVersion}`)
@@ -38,19 +38,6 @@ test('product CI matches the shipped Node and the isolated Web probe matches its
   assert.notEqual(recipe.sourceLock, candidatePath)
   assert.equal(candidate.qualification.desktop, false)
   assert.equal(candidate.node.version, '24.22.3')
-  let jobs = 0, probes = 0
-  for (const path of await readdir(join(root, '.github/workflows'))) {
-    const text = await readFile(join(root, '.github/workflows', path), 'utf8')
-    const probe = path === 'validate-dsh030.yml'
-    if (probe) assert.ok(text.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
-    for (const match of text.matchAll(/node-version:\s*['"]([^'"]+)['"]/g)) {
-      if (probe) probes++
-      else jobs++
-      assert.equal(match[1], probe ? candidate.node.version : manifest.nodeVersion, `${path} uses a different build Node`)
-    }
-  }
-  assert.ok(jobs > 0)
-  assert.equal(probes, 1)
 })
 
 test('matching old receipts cannot authorize a vulnerable packaged Node', () => {

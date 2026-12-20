@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-19T18:23:46.454Z",
-  "fileSetSHA256": "8cec07cd21c80d5a627dc19f4dccc8fcd541b3969f0245367c40190977b2802c",
+  "createdAt": "2026-12-20T06:42:28.666Z",
+  "fileSetSHA256": "3aad0426d4ab640a203288013f2dfd7148240976d830b2ac37e06e580bd9b6f2",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,11 +41,11 @@
     },
     {
       "path": ".github/workflows/packages-release.yml",
-      "sha256": "7ef1cdc075fc94f1d31a91289320772bde5ca572e8d07d9e71c447f8caf8b5e3"
+      "sha256": "aeda24487bceec7c1802fd1c49c058f978e9abcaa040bb919b8c0b90d69f311f"
     },
     {
       "path": ".github/workflows/packages.yml",
-      "sha256": "2c13f3e446f23f26ffb9aa82257324da159485268461ae67d1041cab0ad067cc"
+      "sha256": "c24298107e485a9497f2887df7999ab05ea272082db596154b971582d14923a5"
     },
     {
       "path": ".github/workflows/publish-desktop-candidate.yml",
@@ -73,7 +73,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "e48f05f27a2c4c246d56667508d960664fba1902001948c5bbd01d3f03847389"
+      "sha256": "b1e3ca11167bd8454d6446758278a62688e52b82f021e0ee0b735b7415ec92a9"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -337,7 +337,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "27f11b15b66d3822da944fa3560f4d39ff5cf46737b8e4938f7d9d3db5e44e49"
+      "sha256": "903a33fcdd02de86cb9f73018fc7b52482f2e3f59979f9d1b7ba603e14bbe831"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -449,11 +449,11 @@
     },
     {
       "path": "docs/PACKAGES_EN.md",
-      "sha256": "c428ff64fcbc21a4d7dff38c87608a83af1db5f6dafbd4f8ee98e1b46302100f"
+      "sha256": "2dd2fbe9c73c2f26a86113c7fb38b4c5370a3249660973763571ac5c01cc0c2c"
     },
     {
       "path": "docs/PACKAGES.md",
-      "sha256": "93c7756b9051d55d6dca97d1da83e408c98b0b1edf731e164506932c466a860b"
+      "sha256": "e147bb249437b58e0e3ef0e307ab13d774e1151bcd42bee836b623a2d93e5dc2"
     },
     {
       "path": "docs/PLUGIN_NOTIFICATIONS.md",
@@ -2601,19 +2601,19 @@
     },
     {
       "path": "dsh-plugins/calendar/package-lock.json",
-      "sha256": "1136090ed61e00544358ae57a8f33a8d0bb6602575c5dcad9e92c045fa9cc2dd"
+      "sha256": "efc2663d0b2525c5328b33b8a45865c66a782662ca85380209035ef85402baff"
     },
     {
       "path": "dsh-plugins/calendar/package.json",
-      "sha256": "63e6367977db034da2a29fc14bbb755bd0b58ee73f3925e33d36896179727a1e"
+      "sha256": "8727d4787edb2fbf6ce113d4b4396b50e954d202dfe4ed52d6fe3e133d8ce580"
     },
     {
       "path": "dsh-plugins/calendar/README_EN.md",
-      "sha256": "e3ae0140bd8f20777bfc4a807104c1adcf1339b5290e99bbd06319daea840e2e"
+      "sha256": "d481b80c566164bf766318bd136714204c6bdf7cb37316f254ddc715545e25e9"
     },
     {
       "path": "dsh-plugins/calendar/README.md",
-      "sha256": "bbac6e6934d2e37355fc569bb97e039de34281e55a0977563217087a108d64b2"
+      "sha256": "6378e11cb96c385949fab6bdbfbb5e6fe51ab29440a70a6e2681faf8344c4fe7"
     },
     {
       "path": "dsh-plugins/calendar/skills/calendar-management/SKILL.md",
@@ -2661,11 +2661,11 @@
     },
     {
       "path": "dsh-plugins/calendar/test/browser-acceptance.mjs",
-      "sha256": "8461c27dec82f9ddc19fb0c5c845f0f70b3812c361585070b260732fefdf8781"
+      "sha256": "18aa3837eaf8d0754465021f9d5b15e9157902266874624f88a5ab63449c03e4"
     },
     {
       "path": "dsh-plugins/calendar/test/desktop-acceptance.mjs",
-      "sha256": "2da5e4f489b901bac6809179597ea0bea809deeb4c6961a736d41b6f470406c0"
+      "sha256": "f555fa54d124cfea7d10a423d6d04e6670ad20edbe348128f55b0756db0a4fb6"
     },
     {
       "path": "dsh-plugins/calendar/test/ics.test.mjs",
@@ -2685,7 +2685,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/panel.test.mjs",
-      "sha256": "97a072d841d1a6bd9c7dd595fb7293dbee59c5105db5fcf1a3d969ce59af250e"
+      "sha256": "84dc6cdb7fa49df9d2074adad7b5735788b56e2fce81af19c9fc1e0cdf4e8ef5"
     },
     {
       "path": "dsh-plugins/calendar/test/remote.test.mjs",
@@ -2693,7 +2693,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/rendered-keys.test.mjs",
-      "sha256": "473c26bc87fcf21bb1d1b2d9f38ff0b14d1c1b6f2ccaeff1d2af28e3036b8103"
+      "sha256": "51a292a09833b1d3003e327637f4d22fdc9036fc54be7bddaaba239667c4f218"
     },
     {
       "path": "dsh-plugins/calendar/test/skills.test.mjs",
@@ -2709,7 +2709,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/support/bundle-panel.mjs",
-      "sha256": "8b43f9a21355c17945290ebfa510b8ee53fc3f158c8a982630ffc7fca7c37768"
+      "sha256": "7727d8d85e7fb13a4f1d7675592d0a4905d9a2e111b784eb6ed5d5c300f470d3"
     },
     {
       "path": "dsh-plugins/calendar/test/support/calendar-views-stub.js",
@@ -2721,7 +2721,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/support/load-bundle.mjs",
-      "sha256": "bbebe6349cb6a25d3cac9fdefc4e0b576dc9d51bedf6a6da9cfaa3b12afbf0c1"
+      "sha256": "158733135d73bf9c5c634196d31c10d639424ca2b76f992ac5cbf72de65957b1"
     },
     {
       "path": "dsh-plugins/calendar/test/support/mini-dom.js",
@@ -8033,11 +8033,11 @@
     },
     {
       "path": "packages/dsh-side-chat/package-lock.json",
-      "sha256": "3e058ed92b7ba0e3649f4482e67a8bff7ae8b39990136078961a7da5e192ce8b"
+      "sha256": "9d964f1fb7a2a13443d37ef3d80adfed5cabfed9fdad8d6e3806f93a3d927b5b"
     },
     {
       "path": "packages/dsh-side-chat/package.json",
-      "sha256": "85fcfaf95d64a94de8bdfe54a3cc85964a38b96217cbf70cae495c61845bf3bf"
+      "sha256": "1ed06ba46ab7d8b407d456cf8dc975d97dfa8a0c10d115dffeb7403fcbf0a7b6"
     },
     {
       "path": "packages/dsh-side-chat/README_EN.md",
@@ -8141,7 +8141,7 @@
     },
     {
       "path": "packages/dsh-side-chat/test/toast.test.mjs",
-      "sha256": "46891c64a596c040889e13d54f7f287ddc91712b3ea2a23313c2dc1d2fdab89b"
+      "sha256": "483dca39ebfc564cea6227624a7f2b9ad5eab020d78c42771820b0e9bda73eef"
     },
     {
       "path": "packages/dsh-verymath/.gitattributes",
@@ -24845,7 +24845,7 @@
     },
     {
       "path": "scripts/ci-cache-keys.mjs",
-      "sha256": "4db9efafbde3947acc3bc75dee4d87d8a117769e56652ce6673d0a23566ed1fb"
+      "sha256": "8bf6a3a36ac7ac8c7817745f0d332b93f4412effda9941c66deb73a001b3c188"
     },
     {
       "path": "scripts/ci-changes.mjs",
@@ -24945,11 +24945,11 @@
     },
     {
       "path": "scripts/dsh030/check.mjs",
-      "sha256": "ce4deaff673d2b553ba952de5ab7385c7f88bb43e1faa726588bc90172c2d355"
+      "sha256": "df4a7845e57ddd5f63f4154ecade054b5ba0e00e74a59a5fa2e5d1fc565652c9"
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "12ff36f98d845628395bafab41b334ab45fbc6e80496161a38095cf9071710c7"
+      "sha256": "b3526df2503ae5e66e9de799a4de6dc3646978f4955f8c01656576c564338695"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -25261,11 +25261,11 @@
     },
     {
       "path": "scripts/packages/catalog.mjs",
-      "sha256": "fd162778532685db988052124fd4745bd2cb6089e84c57ec533b888f1a06f425"
+      "sha256": "e5b8e8ab928d899fd11e5c9d21e898a42642059030939a521d29de5e53251c1f"
     },
     {
       "path": "scripts/packages/manage.mjs",
-      "sha256": "5b0e670039d8587cf417b4a0e6da66248081ee4dc212ff2dc1713ea59dbbcdb6"
+      "sha256": "50513aa87a7020a759c4d4e99bca9c75fa12f05299b132849b05e330c9186fd8"
     },
     {
       "path": "scripts/packages/npm.mjs",
@@ -25677,7 +25677,7 @@
     },
     {
       "path": "tests/ci-cache-keys.test.mjs",
-      "sha256": "e3b085b7274d38b57e211845b0f4b59cefc2e7176e174114f4ed757adc999e02"
+      "sha256": "325b7dd3125137f42985a100567f34f51cfeeaab10cdb6a05ea9c893ef77afcd"
     },
     {
       "path": "tests/ci-changes.test.mjs",
@@ -25685,7 +25685,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "8fb7f82994e12a6267eed4c90bf29f8bf090e002af691e79a7a172bb13f1086e"
+      "sha256": "82f1e5e01535155996ab0dc8979427960da6cc1a9a544b8ff358b5afb7688e9b"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
@@ -25825,7 +25825,7 @@
     },
     {
       "path": "tests/node-runtime-contract.test.mjs",
-      "sha256": "056d854d6c169ca85dbb6be92ab3263a5a8a827e8647009a61b44cd23afdb7cd"
+      "sha256": "bde69766dde511e07efddf68e1cabe2fc2b9302fea147f7dc94e5f7cf98de210"
     },
     {
       "path": "tests/official-preview-resize.mjs",
@@ -25837,7 +25837,7 @@
     },
     {
       "path": "tests/package-maintenance.test.mjs",
-      "sha256": "0a0790d32f967762418ca14c33ab53454b992ff8fbc5272d246bf8ba3f5dab00"
+      "sha256": "78504318473585eccd2db7ba5e8bd7493459b7924b33a31a8d7ddd6d545945f8"
     },
     {
       "path": "tests/parallel-sets.test.mjs",
