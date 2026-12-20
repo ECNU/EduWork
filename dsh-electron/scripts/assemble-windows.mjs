@@ -128,6 +128,14 @@ export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt
   }
 }
 
+// The input inventory describes the unpruned product. Do not ship that stale
+// file list or push the diagnostic assembly summary past its read limit.
+export async function finalizeWindowsPlugins(product, identity, expectedPlugins) {
+  await verifyPublishedPackageFiles(expectedPlugins, join(product, 'd/node_modules'))
+  const { publishedPackageFiles, ...summary } = identity
+  await writeJSON(join(product, 'assembly.json'), summary)
+}
+
 export async function assembleWindows({
   dsh030 = false,
   product,
@@ -171,7 +179,7 @@ export async function assembleWindows({
     await verifyRuntime(join(product, 'd'), { desktop: true })
     const { expectedWindowsPlugins, verifyDevelopmentRenderer } = await import('../../scripts/dsh030/product-inputs.mjs')
     await verifyDevelopmentRenderer(join(product, 'd/node_modules'), identity.runtimePatches)
-    expectedPlugins = await expectedWindowsPlugins(product, identity.externalPackages)
+    expectedPlugins = await expectedWindowsPlugins(product, identity)
   }
   const nodeLicense = join(dirname(node), 'LICENSE')
   if (!await isFile(nodeLicense)) throw new Error('Use the extracted official Node distribution, including its LICENSE beside node.exe')
@@ -188,7 +196,7 @@ export async function assembleWindows({
   await copyFileTo(join(shellBuild, 'LICENSE-DeepSeek'), join(app, 'LICENSE-DeepSeek'))
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
-  if (expectedPlugins) await verifyPublishedPackageFiles(expectedPlugins, join(output, 'resources/product/d/node_modules'))
+  if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
   await ensureDir(join(output, 'resources/runtime'))
   await copyFileTo(node, join(output, 'resources/runtime/node.exe'))
   await copyFileTo(nodeLicense, join(output, 'resources/runtime/LICENSE-Node'))

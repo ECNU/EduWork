@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-20T14:27:50.544Z",
-  "fileSetSHA256": "ec037e1d672f01de17a9bd3f567ce574b50efdcd9900d17e96617c604fcdffeb",
+  "createdAt": "2026-12-20T14:46:53.715Z",
+  "fileSetSHA256": "e0670b789bc66ca29bec39a99975ae50ed4f1670661c73063b842f1644b74835",
   "files": [
     {
       "path": ".gitattributes",
@@ -1093,7 +1093,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "60cb2293f4a9fef40575770ba7030bb6aec681d80d018c413ddabfdd690113ea"
+      "sha256": "b0263b504eb04e0674f8a0e7e8103c0190bf8474f12cd3e0a98c41cd8568331a"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -24949,7 +24949,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "27a73ff7f09c0301f9ce336470f4b52cdcbaabe89eb87175a55726dfaae684c0"
+      "sha256": "51c77a11c6be2f4ca714ef63e893f9523271721cb8cf142c99301f6f8fdcbf6d"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -24977,15 +24977,15 @@
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
-      "sha256": "b1642b2ce3208a160868081c8fc3aa636a58c2a12e4232bf96a58f7329bf515a"
+      "sha256": "fefed731cbf7532b5a41ca9a2b87e84e532bdbfd84076e33639a063df182d471"
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "04712b7310e17b6688e0246133ddc6a551b0358be03afd0b5fd61e5877d14de1"
+      "sha256": "f88af14f7a1ec8d9c1cc197effda8e94305913b53c70255eebe8d4138a6b6a05"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
-      "sha256": "187fc3ba5473a25dfc73e7f924a696277661109f1e718b0b529c1cda4d3123b0"
+      "sha256": "504e35057c1f2c7641e19e7e2a839341087c2bd5384c92e4f7e239fa8ccf057b"
     },
     {
       "path": "scripts/dsh030/web-smoke.mjs",

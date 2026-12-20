@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
-import { readPublishedPackageLocks, verifyDependencyOverlay, publishedPackageFiles, verifyPublishedPackageFiles } from '../published-package-inputs.mjs'
+import { readPublishedPackageLocks, verifyDependencyOverlay, publishedPackageFiles } from '../published-package-inputs.mjs'
+import { finalizeWindowsPlugins } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { pruneRuntimeFiles } from '../lib/runtime-file-policy.mjs'
 import { checkDevelopmentPlugins, verifyInstalledPlugins, windowsPluginFiles } from './product-inputs.mjs'
 import { checkLock, pluginPlan } from './prepare-plugins.mjs'
@@ -109,11 +110,16 @@ test('Windows pruning removes declarations but cannot drop or rewrite a publishe
   const expected = windowsPluginFiles(inputs)
   assert.deepEqual(Object.keys(expected[name]), ['lib/index.js'])
   await pruneRuntimeFiles(product, 'win32-x64')
-  await verifyPublishedPackageFiles(expected, modules)
+  const summary = { developmentOnly: true, automaticUpdates: false, pluginInstallLockSHA256: 'a'.repeat(64) }
+  const identity = { ...summary, publishedPackageFiles: inputs }
+  const finalize = () => finalizeWindowsPlugins(product, identity, expected)
+  await finalize()
+  assert.deepEqual(await read(join(product, 'assembly.json')), summary)
+  assert.deepEqual(identity.publishedPackageFiles, inputs)
   await writeFile(entry, 'changed')
-  await assert.rejects(verifyPublishedPackageFiles(expected, modules), /Assembly changed/)
+  await assert.rejects(finalize(), /Assembly changed/)
   await rm(entry)
-  await assert.rejects(verifyPublishedPackageFiles(expected, modules), /Assembly changed/)
+  await assert.rejects(finalize(), /Assembly changed/)
 })
 
 test('empty plugin arguments fail and missing declarations are distinguishable', () => {

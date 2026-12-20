@@ -10,7 +10,7 @@ import { copySourceSkills } from '../copy-source-skills.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { verifyMediaTemplate } from '../verify-media-template.mjs'
-import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json, prepareDevelopmentRenderer, verifyInstalledPlugins } from './product-inputs.mjs'
+import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json, prepareDevelopmentRenderer, publishedPluginReceipt } from './product-inputs.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 const write = (path, value) => writeFile(path, JSON.stringify(value, null, 2) + '\n')
@@ -121,13 +121,17 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
     bundles, optionalBundles, disabledByDefaultBundles, sourcePackages, externalPackages, mediaTemplate, runtimePatches,
     omittedPackages: [], nativeResources: 'not-bundled' })
   await installProductHost({ product: output, adapter: host })
-  const { desktopHost } = await json(join(output, 'assembly.json'))
+  const assembly = await json(join(output, 'assembly.json'))
+  const { desktopHost } = assembly
   const manifest = await json(join(d, 'package.json'))
   for (const name of [...sourcePackages, ...externalPackages.map(p => p.name), ...extraRuntimePackages.map(p => p.name), ...Object.keys(desktopHost.nativePlugins)]) {
     manifest.dependencies[name] = (await json(join(modules, name, 'package.json'))).version
   }
   await write(join(d, 'package.json'), { ...manifest, name: 'eduwork-product-runtime', private: true })
-  if (published) await verifyInstalledPlugins(externalPackages, modules)
+  if (published) {
+    const publishedInputs = await publishedPluginReceipt(d, externalPackages)
+    await write(join(output, 'assembly.json'), { ...assembly, ...publishedInputs })
+  }
   const receipt = { developmentOnly: true, dsh: dev.dshVersion, sourceFileSetSHA256: (await json(join(repository, 'source-receipt.json'))).fileSetSHA256,
     packageLockSHA256: await digest(join(d, '.chatecnu-dsh-npm-install-lock.json')), plugins: externalPackages,
     extraRuntimePackages, sourcePackages, disabledByDefaultBundles, runtimePatches, updates: false,
