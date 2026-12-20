@@ -1,13 +1,11 @@
 // Opt-in check against a running, isolated product and its real UI primitives.
-// EDUWORK_TEST_RUNTIME=.../product/d EDUWORK_DESKTOP_TEST_CDP=http://127.0.0.1:... npm run test:desktop
+// EDUWORK_DESKTOP_TEST_CDP=http://127.0.0.1:... npm run test:desktop
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { chromium } from 'playwright-core'
 import { randomUUID } from 'node:crypto'
 
 const endpoint = new URL(process.env.EDUWORK_DESKTOP_TEST_CDP)
 assert.ok(endpoint.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(endpoint.hostname))
-const { chromium } = createRequire(join(process.env.EDUWORK_TEST_RUNTIME, 'package.json'))('playwright-core')
 const browser = await chromium.connectOverCDP(endpoint.href)
 const page = browser.contexts()[0].pages().find(page => page.url().startsWith('dsh-app://app/'))
 assert.ok(page, 'Use the real isolated EduWork desktop, not a panel fixture')

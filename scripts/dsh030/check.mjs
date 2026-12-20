@@ -18,7 +18,8 @@ const desktopFixes = [
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
-export const candidate = fileURLToPath(new URL('../../third_party/dsh/candidate-v0.3.0-rc.4/', import.meta.url))
+export const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4'
+export const candidate = fileURLToPath(new URL('../../' + candidatePath + '/', import.meta.url))
 
 export async function verifyRuntime(runtime, { desktop = false } = {}) {
   const lock = await json(join(candidate, 'LOCK.json'))

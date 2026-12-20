@@ -27,19 +27,26 @@ EduWork maintains its public plugins in one source repository. Each npm package 
 
 Each development root retains its own dependency lock without repository-wide hoisting. Studio keeps its existing `packages/artifact-services` workspace; each package still produces its own tarball. Other packages communicate through public npm exports, not relative imports into another package's implementation.
 
-Side chat independently opens from message actions. With annotation `>=0.1.1 <0.2.0` also enabled, it joins the shared selection toolbar through the optional `annotationSelection` service. Install and enable each plugin separately. Side-chat checks and publication use the pinned DSH `0.2.2-rc.3` Runtime to test real sessions, archiving and failure notices with synthetic model inputs.
+Side chat independently opens from message actions. With annotation `>=0.1.1 <0.2.0` also enabled, it joins the shared selection toolbar through the optional `annotationSelection` service. Install and enable each plugin separately. Side-chat checks and publication use the pinned DSH `0.3.0-rc.4` Runtime to test real sessions, archiving and failure notices with synthetic model inputs.
 
 ## Develop and check
 
-The decision plugin uses native DSH bundles, tools and skills and is preinstalled from its published npm archive. The decision service remains disabled until configured and enabled. It supports explicit API-key, optional OIDC and unauthenticated service configuration. Checks use the locked rc.3 Runtime (`EDUWORK_DECISION_RUNTIME`) without live model requests.
+The decision plugin uses native DSH bundles, tools and skills and is preinstalled from its published npm archive. The decision service remains disabled until configured and enabled. It supports explicit API-key, optional OIDC and unauthenticated service configuration. Checks use the locked DSH `0.3.0-rc.4` Runtime (`EDUWORK_DECISION_RUNTIME`) without live model requests.
 
-The command auto-approval plugin calls the decision service through the decision plugin's public `./core` export. It is preinstalled as an optional plugin and disabled by default; enabling it also requires the matching preset in the permission plugin configuration. Checks run the real approval flow on the locked DSH `0.2.2-rc.3` Runtime (`EDUWORK_AUTO_APPROVAL_RUNTIME`) without live model requests.
+The command auto-approval plugin calls the decision service through the decision plugin's public `./core` export. It is preinstalled as an optional plugin and disabled by default; enabling it also requires the matching preset in the permission plugin configuration. Checks run the real approval flow on the locked DSH `0.3.0-rc.4` Runtime (`EDUWORK_AUTO_APPROVAL_RUNTIME`) without live model requests.
 
 Desktop assembly reuses DSH's auto-review artwork for the `auto-approval` preset in both the menu and current-mode trigger. This input-hash-checked presentation adapter does not change preset IDs, sandboxing, approval rules, defaults or published npm archives.
 
-The message-editing plugin resends an edited message through a native DSH fork. It is initially enabled in desktop assembly and can be disabled in Plugins. Its build and checks use the locked DSH `0.2.2-rc.3` Runtime (`EDUWORK_MESSAGE_EDIT_RUNTIME`) without live model requests; its browser acceptance script runs locally, outside regular CI.
+The message-editing plugin resends an edited message through a native DSH fork. It is initially enabled in desktop assembly and can be disabled in Plugins. Its build and checks use the locked DSH `0.3.0-rc.4` Runtime (`EDUWORK_MESSAGE_EDIT_RUNTIME`) without live model requests; its browser acceptance script runs locally, outside regular CI.
 
-Use each manifest and lock for Node/DSH requirements; common CI uses Node 24.22.1. From the repository root:
+Package checks and pre-publication builds use Node.js 24.22.3. Side chat, message editing, decision, auto-approval, calendar, calendar subscriptions and academic calendar use the isolated [DSH 0.3.0-rc.4 lock](../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json). Run these commands from the repository root to reproduce CI. The check installs the official Runtime in a temporary directory, verifies the receipt and plugin compatibility, then removes the directory. The desktop release lock stays unchanged.
+
+```sh
+node scripts/packages/manage.mjs install dsh-message-edit
+node scripts/packages/manage.mjs check dsh-message-edit --prepare-runtime
+```
+
+To reuse a [prepared Runtime](DSH-0.3.md), set the environment variable documented by the package and omit `--prepare-runtime`. Other packages retain their own checks. The following example uses OIDC.
 
 ```sh
 node scripts/packages/manage.mjs list

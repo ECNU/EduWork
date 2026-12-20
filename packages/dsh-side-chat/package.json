@@ -28,7 +28,9 @@
     "node": ">=24.22.1"
   },
   "devDependencies": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "dsh": {
     "client": {

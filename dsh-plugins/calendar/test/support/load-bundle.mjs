@@ -1,40 +1,22 @@
-// Load the panel bundle in a CommonJS scope whose requires resolve from the
-// pinned runtime.
-//
-// The bundle esbuild produced is CommonJS and `require`s `react`, which lives in
-// the runtime's `node_modules` rather than next to the bundle. Requiring it with
-// a scope anchored at the runtime gives the bundle the shell's own React — the
-// same copy this test's assertions inspect — instead of a second one.
-import { createRequire, Module } from 'node:module'
-import { readFileSync } from 'node:fs'
+// The test bundle and its renderer share the plugin's locked React.
+// DSH services and zod must come from the selected Host, even if installed locally.
+import { createRequire, registerHooks } from 'node:module'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-/**
- * @param path - the CommonJS bundle to evaluate.
- * @param runtime - the pinned runtime directory holding `node_modules`.
- * @returns the bundle's exports.
- */
-export function loadBundle(path, runtime) {
-  const runtimeRequire = createRequire(join(runtime, 'package.json'))
-  const previous = Module._load
-  Module._load = function load(request, parent, isMain) {
-    if (parent?.filename === path && request !== 'node:module') {
-      try {
-        return runtimeRequire(request)
-      } catch (error) {
-        if (error?.code !== 'MODULE_NOT_FOUND') throw error
+export const runtime = process.env.EDUWORK_TEST_RUNTIME
+if (runtime) {
+  const parentURL = pathToFileURL(join(runtime, 'package.json')).href
+  registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier === 'zod' || specifier.startsWith('@deepseek-ai/')) {
+        return next(specifier, { ...context, parentURL })
       }
-    }
-    return previous.apply(this, arguments)
-  }
-  try {
-    const Module_ = Module
-    const module_ = new Module_(path, null)
-    module_.filename = path
-    module_.paths = Module_._nodeModulePaths(join(runtime, 'node_modules'))
-    module_._compile(readFileSync(path, 'utf8'), path)
-    return module_.exports
-  } finally {
-    Module._load = previous
-  }
+      return next(specifier, context)
+    },
+  })
 }
+
+export const require = createRequire(import.meta.url)
+export const load = name => import(name)
+export const loadBundle = () => require('../.render/calendar-panel.cjs')

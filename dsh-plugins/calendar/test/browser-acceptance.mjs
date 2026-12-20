@@ -13,35 +13,19 @@
 // the panel is mounted on a plain page, and the calendar behind it is the real
 // service over a temporary storage root.
 //
-//   EDUWORK_TEST_RUNTIME=/path/to/product/d node test/browser-acceptance.mjs
+//   EDUWORK_TEST_RUNTIME=/path/to/prepared/runtime npm run test:browser
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { createRequire, registerHooks } from 'node:module'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { runtime, load } from './support/load-bundle.mjs'
 
-const runtime = process.env.EDUWORK_TEST_RUNTIME
-assert.ok(runtime, 'Set EDUWORK_TEST_RUNTIME to an installed product/d directory')
-const require = createRequire(join(runtime, 'package.json'))
-const { build } = require('esbuild')
-const { chromium } = require('playwright-core')
-
+assert.ok(runtime, 'Set EDUWORK_TEST_RUNTIME to a prepared DSH Runtime')
 const pluginRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const runtimeParent = pathToFileURL(join(runtime, 'package.json')).href
-
-// One copy of React for the panel and for this file's service, pointed at the
-// shell's own copy so the renderer and the elements agree on which React is which.
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === 'zod' || specifier.startsWith('@deepseek-ai/')) {
-      return next(specifier, { ...context, parentURL: runtimeParent })
-    }
-    return next(specifier, context)
-  },
-})
-const load = async name => import(pathToFileURL(require.resolve(name)).href)
 
 const SOURCE = 'ecnu:timetable'
 const NOTE = '期末要背 P187，第三章习题'
@@ -104,7 +88,7 @@ async function withCalendar(root, body) {
 /**
  * Bundle the panel for the browser.
  *
- * The same source the release build compiles, through the same esbuild. Two things
+ * The same panel source is bundled with the test esbuild. Two things
  * are taken from the page rather than bundled: React, because two copies would give
  * the renderer a different one than the elements were made with, and the UI
  * primitives package, which is a shell library that does not bundle on its own. The
@@ -207,12 +191,12 @@ window.__dayInWeek = (offset) => {
 };
 `
 
-// Use the selected Runtime's one React instance for the panel and renderer.
+// Use the plugin's single React development dependency for the panel and renderer.
 // React 19 no longer includes standalone UMD files.
 const reactBundle = await build({
   stdin: {
     contents: "window.React = require('react'); window.ReactDOM = { ...require('react-dom'), createRoot: require('react-dom/client').createRoot }",
-    resolveDir: runtime,
+    resolveDir: pluginRoot,
   },
   bundle: true, write: false, platform: 'browser', format: 'iife',
   define: { 'process.env.NODE_ENV': '"development"' },
