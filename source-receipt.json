@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-20T08:16:02.506Z",
-  "fileSetSHA256": "3c8066066693f9156206ce3b05341e3397334d9f265281bb0137e88993187d13",
+  "createdAt": "2026-12-20T09:00:47.941Z",
+  "fileSetSHA256": "1c4858ad5bc2f81cdb5de43ad51b9e99f09903ec9e332a7a2e3fa1a2d269f95e",
   "files": [
     {
       "path": ".gitattributes",
@@ -2461,11 +2461,11 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package-lock.json",
-      "sha256": "8ad76a431c8d154824fa4b8ff6dfbc65fb14b1a19ba4ebdc7c7aea64235a482d"
+      "sha256": "45484ca71e33003da86529b33c9f23705a8e3334e0858d2299295de86096171d"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package.json",
-      "sha256": "b56cc0b9203986f3327273c39e6cceb2d64568ced3362c35404a6b21edb3df4b"
+      "sha256": "152e336a9a7ce348b3fc30b8c8fe3f42926e57ef8a07b7b1f150db0efb34c4a9"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/README_EN.md",
@@ -4117,11 +4117,11 @@
     },
     {
       "path": "packages/dsh-auto-approval/package-lock.json",
-      "sha256": "1a4033f3a914eaf7ec0981f66522509dbbb74d2980bff68a4ff57fda64464069"
+      "sha256": "0571ad34d96525dfe7d216a357bcbce91dd69a405fd69a4554ade4b7459f7c64"
     },
     {
       "path": "packages/dsh-auto-approval/package.json",
-      "sha256": "cb38cb6d909ac7a07e577ac764544da66096a84ca9e6db8c1977e11ce02967c5"
+      "sha256": "8ce7fd17392c3bb8e296aa87bb31f7d902f131a3f139473fa14df9161afc0178"
     },
     {
       "path": "packages/dsh-auto-approval/README_EN.md",
@@ -5173,11 +5173,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/package-lock.json",
-      "sha256": "cf4fe7ee26aa4efb0f8f40c1ef35997e36c2f34f61f3735114580f54be8e0553"
+      "sha256": "4b86e8802802d0184443cf62abea5cfb4b260270d29cec91739f084f1261f035"
     },
     {
       "path": "packages/dsh-knowledge-studio/package.json",
-      "sha256": "5ffd119e7668ddf86f5267107a95bb8c212905c5d31975d6971e5088223210bd"
+      "sha256": "141edefd3850f1b09fd8ba0f4b10d0ec635d55e162cbd14bb1943ff23b2901af"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/contracts/presentation-metrics.json",
@@ -24949,7 +24949,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "4ed1cb9a5d124d3f0a4b037e072512fa4c6828af82f3170c2231edc763c7fd59"
+      "sha256": "99c85f67526188934f42a2e1f702d2639886d15609dda7e6cbe17c0ff97a75ec"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -24973,7 +24973,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-plugins.mjs",
-      "sha256": "ddbc8339d83e86a5ada6900030e1daacd19b1bc674ab10c7c0b4a4d7422eaae9"
+      "sha256": "bdd64a2b27ae17212080535322c311c00be4aa114cf1dec17c52824d3ea4fa47"
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",

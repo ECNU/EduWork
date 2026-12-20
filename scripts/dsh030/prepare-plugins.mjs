@@ -46,7 +46,10 @@ export async function pluginPlan() {
         if (name.startsWith('@eduwork/')) {
           assert(manifests.has(name), 'Unknown internal plugin ' + name)
           assert.equal(row.version, range)
-          assert(!row.dependencies && !row.optionalDependencies, 'Review nested production dependencies')
+          assert(!row.optionalDependencies, 'Review nested optional dependencies')
+          for (const [child, pin] of Object.entries(row.dependencies ?? {})) {
+            assert.equal(manifest.dependencies[child], pin, 'Nested dependency needs its own reviewed pin')
+          }
           nested.push({ parent: pkg.name, name, version: range, integrity: row.integrity })
         } else {
           assert.equal(dependencies[name] ?? row.version, row.version, 'Conflicting pins for ' + name)
