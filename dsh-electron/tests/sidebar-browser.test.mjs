@@ -227,6 +227,40 @@ after(() => {
   server?.close()
 })
 
+test('adjacent presses restore the original focus and respect a new user selection', live, async () => {
+  const result = await page(`(async () => {
+    const sessionId = 'session-a'
+    const frame = document.querySelector('[data-sidebar-right-session=session-a] .cell:not([hidden]) webview')
+    const tabId = frame.closest('[data-sidebar-right-tab]').getAttribute('data-sidebar-right-tab')
+    const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    const press = id => {
+      fixture.request({ type: 'press', sessionId, tabId, id })
+      frame.focus()
+    }
+    const release = id => fixture.request({ type: 'pressed', id })
+    const other = document.body.appendChild(document.createElement('input'))
+    other.id = 'other-input'
+    try {
+      const runPair = async move => {
+        chat.focus()
+        press(1)
+        release(1)
+        if (move) other.focus()
+        press(2)
+        await nextFrame()
+        await nextFrame()
+        const held = document.activeElement === frame
+        release(2)
+        await nextFrame()
+        await nextFrame()
+        return [held, document.activeElement.id]
+      }
+      return [await runPair(false), await runPair(true)]
+    } finally { other.remove(); chat.focus() }
+  })()`)
+  assert.deepEqual(result, [[true, 'chat'], [true, 'other-input']])
+})
+
 test('each conversation drives only its own tabs, as it would Chrome', live, async () => {
   const { browser, context } = await connect('session-a')
   const [tab] = context.pages()
@@ -747,10 +781,14 @@ test('the Agent lays the tab it acts on out at desktop width and back, that tab 
   await other.goto(`${origin}/second?other`)
   const narrow = await tabWidth()
   // Whether each tab, this one, another of this conversation and another conversation's, shows its page at desktop width.
-  const desktopWidths = () => run(`return ${JSON.stringify([tab.url(), other.url(), `${origin}/second`])}
-    .map(url => broker.desktopWidth(webContents.getAllWebContents().find(guest => guest.getType() === 'webview' && guest.getURL() === url)))`)
+  const desktopWidths = async () => {
+    // A closed tab may still have a guest with the same URL. Ask the actual mounted frames.
+    const ids = await page(`[${frameOf(tab)}, ${frameOf(other)}, document.querySelector('[data-sidebar-right-session=session-b] .cell:not([hidden]) webview')]
+      .map(frame => frame.getWebContentsId())`)
+    return run(`return ${JSON.stringify(ids)}.map(id => broker.desktopWidth(webContents.fromId(id)))`)
+  }
   const front = () => page(`document.querySelector('[data-sidebar-right-session=session-a] .cell:not([hidden]) webview') === ${frameOf(tab)}`)
-  const guest = `webContents.getAllWebContents().find(guest => guest.getType() === 'webview' && guest.getURL() === ${JSON.stringify(`${origin}/layout`)})`
+  const guest = `webContents.fromId(${await page(`${frameOf(tab)}.getWebContentsId()`)})`
   // Something typed but not submitted, and a mark a reload would take away, in a tab then out of sight.
   await tab.getByLabel('Draft').fill('unsent')
   await tab.evaluate(() => { window.kept = true })

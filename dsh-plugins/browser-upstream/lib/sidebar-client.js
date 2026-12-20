@@ -280,15 +280,14 @@ export function connectSidebarBrowser({ bridge, desktop, sidebar, document, stor
   // Focus that an Agent's click or tab switch pulls into the elements it acts
   // on goes back to where it was, such as a message being typed or a page in
   // another conversation. Focus the user put there, or moved meanwhile, stays.
-  const returnFocus = (previous, regions) => {
+  const afterLayout = callback => requestAnimationFrame(() => requestAnimationFrame(callback))
+  const restoreFocus = (previous, regions) => {
     const inRegion = element => regions.some(region => region?.contains(element))
     if (regions.every(region => region?.contains(previous))) return
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const now = document.activeElement
-      if (now === previous || !inRegion(now) && now !== document.body) return
-      if (previous.isConnected && previous !== document.body) previous.focus({ preventScroll: true })
-      else now.blur()
-    }))
+    const now = document.activeElement
+    if (now === previous || !inRegion(now) && now !== document.body) return
+    if (previous.isConnected && previous !== document.body) previous.focus({ preventScroll: true })
+    else now.blur()
   }
   // Where the user sees the conversation, its Sidebar opens once per
   // connection and shows the tab the Agent acts on.
@@ -297,7 +296,8 @@ export function connectSidebarBrowser({ bridge, desktop, sidebar, document, stor
     if (!opened.has(sessionId) && !sidebar.isExpanded()) sidebar.toggleExpanded()
     opened.add(sessionId)
     if (sidebar.active()?.id !== tabId) sidebar.focus(tabId)
-    returnFocus(previous, [document.querySelector(inSession(sessionId))])
+    const region = document.querySelector(inSession(sessionId))
+    afterLayout(() => restoreFocus(previous, [region]))
   }
   const unwatchScreen = sidebar.mounted.subscribe(() => {
     const sessionId = sidebar.mounted.getSnapshot()
@@ -379,14 +379,25 @@ export function connectSidebarBrowser({ bridge, desktop, sidebar, document, stor
     },
     // Around an Agent's mouse press, which focuses its guest.
     press({ id, sessionId, tabId }) {
-      pressing ??= { previous: document.activeElement, frames: [], pending: new Set() }
+      if (!pressing?.pending.size) {
+        // A second press can arrive before the last one's two-frame restore.
+        // Carry the original focus only while the guest still has it.
+        const active = document.activeElement
+        const resume = pressing && (active === document.body || pressing.frames.includes(active))
+        pressing = { previous: resume ? pressing.previous : active, frames: resume ? pressing.frames : [], pending: new Set() }
+      }
       pressing.pending.add(id)
-      pressing.frames.push(frameOf(sessionId, tabId))
+      const frame = frameOf(sessionId, tabId)
+      if (!pressing.frames.includes(frame)) pressing.frames.push(frame)
     },
     pressed({ id }) {
       if (!pressing?.pending.delete(id) || pressing.pending.size > 0) return
-      returnFocus(pressing.previous, pressing.frames)
-      pressing = undefined
+      const completed = pressing
+      afterLayout(() => {
+        if (pressing !== completed) return
+        pressing = undefined
+        restoreFocus(completed.previous, completed.frames)
+      })
     },
     // The choice for a tab: the user's from its page's menu, or the Agent's
     // request for the tab it acts on, fitted to the tab's size now, which
@@ -404,6 +415,7 @@ export function connectSidebarBrowser({ bridge, desktop, sidebar, document, stor
   const unsubscribe = bridge.onRequest(message => handlers[message.type]?.(message))
   watch()
   return () => {
+    pressing = undefined
     for (const lifetime of lifetimes.values()) lifetime.abort()
     unsubscribe()
     unwatchScreen()
