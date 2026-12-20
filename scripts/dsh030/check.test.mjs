@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { createHash } from 'node:crypto'
+import { readPublishedPackageLocks, verifyDependencyOverlay, publishedPackageFiles, verifyPublishedPackageFiles } from '../published-package-inputs.mjs'
+import { pruneRuntimeFiles } from '../lib/runtime-file-policy.mjs'
+import { checkDevelopmentPlugins, verifyInstalledPlugins, windowsPluginFiles } from './product-inputs.mjs'
 import { checkLock, pluginPlan } from './prepare-plugins.mjs'
 import { packages } from '../packages/catalog.mjs'
 import { spawnSync } from 'node:child_process'
@@ -35,6 +39,81 @@ test('desktop production pins follow the plugin build locks without installing p
     ...pin, resolved: 'https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-' + pin.version + '.tgz',
   }
   assert.throws(() => checkLock(manifest, lock, dependencies), /Unexpected production package/)
+})
+
+test('published desktop plugins have exact registry pins and no conflicting Runtime overlays', async () => {
+  const receipts = await readPublishedPackageLocks(candidate)
+  const manifest = await read(join(candidate, 'source-probe/package.json'))
+  const lock = await read(join(candidate, 'source-probe/package-lock.json'))
+  const runtime = await read(join(candidate, 'npm-runtime/package-lock.json'))
+  assert.deepEqual(receipts.map(p => p.name), packages.map(p => p.name).sort())
+  assert.deepEqual(lock.packages[''].dependencies, manifest.dependencies)
+  verifyDependencyOverlay(lock, runtime)
+  for (const receipt of receipts) {
+    const { name, version, npm } = receipt
+    const pin = lock.packages['node_modules/' + name]
+    assert.equal(receipt.publicationStatus, 'published')
+    assert.equal(receipt.repository, 'https://github.com/ECNU/EduWork')
+    assert.match(receipt.commit, /^[a-f0-9]{40}$/)
+    assert.match(receipt.tarballSHA256, /^[a-f0-9]{64}$/)
+    assert.match(receipt.installedFilesSHA256, /^[a-f0-9]{64}$/)
+    assert.equal(manifest.dependencies[name], version)
+    assert.equal(pin.version, version)
+    assert.equal(pin.integrity, npm.integrity)
+    assert.equal(pin.resolved, npm.tarball)
+    for (const [dep, range] of Object.entries(pin.dependencies ?? {})) {
+      if (dep.startsWith('@eduwork/')) assert.equal(manifest.dependencies[dep], range)
+    }
+  }
+  for (const [key, entry] of Object.entries(lock.packages)) {
+    if (!key) continue
+    assert(!entry.dev && !entry.link && !key.includes('node_modules/@deepseek-ai/'), key)
+    assert(!key.includes('/node_modules/@eduwork/'), key)
+    assert.match(entry.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
+    const name = key.split('node_modules/').at(-1)
+    assert.equal(entry.resolved, 'https://registry.npmjs.org/' + name + '/-/' + name.split('/').at(-1) + '-' + entry.version + '.tgz')
+  }
+  lock.packages['node_modules/path-key'].version = '4.0.0'
+  assert.throws(() => verifyDependencyOverlay(lock, runtime), /Conflicting Runtime dependency/)
+})
+
+test('npm receipt checks bytes and paths, including after the copy into the desktop', async t => {
+  const modules = await mkdtemp(join(tmpdir(), 'eduwork-npm-'))
+  t.after(() => rm(modules, { recursive: true, force: true }))
+  const name = '@eduwork/test', dir = join(modules, name)
+  await mkdir(dir, { recursive: true })
+  const hash = x => createHash('sha256').update(x).digest('hex')
+  const installedFilesSHA256 = hash(JSON.stringify([['client.js', hash('original')]]))
+  const check = () => verifyInstalledPlugins([{ name, installedFilesSHA256 }], modules)
+  await writeFile(join(dir, 'client.js'), 'original')
+  await check()
+  await writeFile(join(dir, 'client.js'), 'changed')
+  await assert.rejects(check(), /Changed installed npm files/)
+  await writeFile(join(dir, 'client.js'), 'original')
+  await writeFile(join(dir, 'unexpected.js'), 'original')
+  await assert.rejects(check(), /Changed installed npm files/)
+  await writeFile(join(modules, 'package.json'), '{"name":"unreviewed"}')
+  await assert.rejects(checkDevelopmentPlugins(modules, modules), /Unexpected plugin input/)
+})
+
+test('Windows pruning removes declarations but cannot drop or rewrite a published plugin script', async t => {
+  const product = await mkdtemp(join(tmpdir(), 'eduwork-windows-'))
+  t.after(() => rm(product, { recursive: true, force: true }))
+  const modules = join(product, 'd/node_modules'), name = '@eduwork/test'
+  const lib = join(modules, name, 'lib')
+  await mkdir(lib, { recursive: true })
+  await writeFile(join(lib, 'index.d.ts'), 'export {}')
+  const entry = join(lib, 'index.js')
+  await writeFile(entry, 'original')
+  const inputs = await publishedPackageFiles([{ name }], modules)
+  const expected = windowsPluginFiles(inputs)
+  assert.deepEqual(Object.keys(expected[name]), ['lib/index.js'])
+  await pruneRuntimeFiles(product, 'win32-x64')
+  await verifyPublishedPackageFiles(expected, modules)
+  await writeFile(entry, 'changed')
+  await assert.rejects(verifyPublishedPackageFiles(expected, modules), /Assembly changed/)
+  await rm(entry)
+  await assert.rejects(verifyPublishedPackageFiles(expected, modules), /Assembly changed/)
 })
 
 test('empty plugin arguments fail and missing declarations are distinguishable', () => {

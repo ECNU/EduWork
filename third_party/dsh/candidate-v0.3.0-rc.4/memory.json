@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-memory",
+  "version": "0.2.4",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "93e7740d3b81d9c0aac56e625a0c8a6f3876d794",
+  "publicationStatus": "published",
+  "tarballSHA256": "30e5ac67a7a33cda93f7cae2e6553097ce4ea16869c92c7dc20986a4c9719a3a",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-memory/-/dsh-memory-0.2.4.tgz",
+    "integrity": "sha512-AHkCwZPKFfhyFPe3eP1TcwK0VkNz8dF74tHb2QFMLE4mX2FysDx5p5j5ojIRgWTjHzWXwzebafd/NhvBs0GpsQ==",
+    "shasum": "2948013ff951ce8d9cfe0d42d8adee6f694a3981"
+  },
+  "installedFilesSHA256": "2986432e8f1e4187f072afb4e2654ec0280ad55ae481f9458d107ea4a0f149ca"
+}

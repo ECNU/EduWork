@@ -15,6 +15,7 @@ import { setDesktopIcon, setDesktopVersionInfo } from '../../scripts/set-desktop
 import { setUpdaterManifest } from './set-updater-manifest.mjs'
 import { installDesktopConfig } from '../../scripts/install-desktop-config.mjs'
 import { desktopVersion } from '../../scripts/desktop-build-plan.mjs'
+import { verifyPublishedPackageFiles } from '../../scripts/published-package-inputs.mjs'
 import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
 import { loadUserConfig } from '../../dsh-host/user-config.mjs'
@@ -164,11 +165,13 @@ export async function assembleWindows({
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   await verifyWindowsNode({ dsh030, identity, nodeVersion, receipt, dataLayout, portableMigration, updateManifestURL, installedUpdateURL })
+  let expectedPlugins
   if (dsh030) {
     const { verifyRuntime } = await import('../../scripts/dsh030/check.mjs')
     await verifyRuntime(join(product, 'd'), { desktop: true })
-    const { verifyDevelopmentRenderer } = await import('../../scripts/dsh030/product-inputs.mjs')
+    const { expectedWindowsPlugins, verifyDevelopmentRenderer } = await import('../../scripts/dsh030/product-inputs.mjs')
     await verifyDevelopmentRenderer(join(product, 'd/node_modules'), identity.runtimePatches)
+    expectedPlugins = await expectedWindowsPlugins(product, identity.externalPackages)
   }
   const nodeLicense = join(dirname(node), 'LICENSE')
   if (!await isFile(nodeLicense)) throw new Error('Use the extracted official Node distribution, including its LICENSE beside node.exe')
@@ -185,6 +188,7 @@ export async function assembleWindows({
   await copyFileTo(join(shellBuild, 'LICENSE-DeepSeek'), join(app, 'LICENSE-DeepSeek'))
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
+  if (expectedPlugins) await verifyPublishedPackageFiles(expectedPlugins, join(output, 'resources/product/d/node_modules'))
   await ensureDir(join(output, 'resources/runtime'))
   await copyFileTo(node, join(output, 'resources/runtime/node.exe'))
   await copyFileTo(nodeLicense, join(output, 'resources/runtime/LICENSE-Node'))
