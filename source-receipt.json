@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-20T14:46:53.715Z",
-  "fileSetSHA256": "e0670b789bc66ca29bec39a99975ae50ed4f1670661c73063b842f1644b74835",
+  "createdAt": "2026-12-20T15:36:32.200Z",
+  "fileSetSHA256": "79760b253b4baf4a73a172fd8ca20167f95fdc1d1bbccd9120c365675ef27657",
   "files": [
     {
       "path": ".gitattributes",
@@ -1597,7 +1597,7 @@
     },
     {
       "path": "dsh-electron/tests/fixtures/sidebar-browser-app.html",
-      "sha256": "d08a93eb06eace83e063bcd8dc387a01129e299c070f0eeb9af253beb1ebff1b"
+      "sha256": "1dfdb0eae6a46a9b225622f7be4c977038ca3c9aa3ce25feead2d07292eb20e4"
     },
     {
       "path": "dsh-electron/tests/fixtures/sidebar-browser-app.mjs",
@@ -1713,7 +1713,7 @@
     },
     {
       "path": "dsh-electron/tests/sidebar-browser.test.mjs",
-      "sha256": "10b8dd686727cde43cc47782a3025787ef52f1efe7da3298f08169e2b965ddca"
+      "sha256": "0b6c1426999feb641b8a0f397bbef17b99d1f98d88b91ea2cdb335ba3e6e5d5d"
     },
     {
       "path": "dsh-electron/tests/software-update-control.test.mjs",
@@ -2393,7 +2393,7 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar-client.js",
-      "sha256": "40cf2ecb20fa0caecb91f94c5efc8cac140d53c5f7b4c3c964e8b71cf05f57a2"
+      "sha256": "22302ddf4292b433c967739d8409f708f527aa19e46754a0d18befc76a39c98c"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar.js",
