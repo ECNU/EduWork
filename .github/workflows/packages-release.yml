@@ -31,6 +31,7 @@ env:
   DIST_TAG: ${{ inputs.dist_tag }}
 jobs:
   pack:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -62,6 +63,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
   publish:
+    timeout-minutes: 15
     needs: pack
     if: inputs.publish && github.repository == 'ECNU/EduWork'
     runs-on: ubuntu-latest
