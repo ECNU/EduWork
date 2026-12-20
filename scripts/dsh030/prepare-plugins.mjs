@@ -21,10 +21,8 @@ const outside = (root, dir) => {
   return isAbsolute(path) || path === '..' || path.startsWith('..' + sep)
 }
 
-// Until consumers move to the new npm versions, install their exact older
-// internal pins under the consumer, just as npm would.
 export async function pluginPlan() {
-  const dependencies = {}, nested = [], builds = []
+  const dependencies = {}, builds = []
   const manifests = new Map()
   for (const pkg of packages) {
     const manifest = await json(join(repository, pkg.directory, 'package.json'))
@@ -40,25 +38,18 @@ export async function pluginPlan() {
       const manifest = manifests.get(pkg.name)
       assert(!manifest.optionalDependencies, 'Review optional plugin dependencies')
       for (const [name, range] of Object.entries(manifest.dependencies ?? {})) {
-        if (manifests.get(name)?.version === range) continue
+        if (name.startsWith('@eduwork/')) {
+          assert.equal(manifests.get(name)?.version, range, 'Expected the matching internal plugin ' + name)
+          continue
+        }
         const row = lock.packages['node_modules/' + name]
         assert(row?.version && !row.link && !row.dev, 'Expected a production pin for ' + name)
-        if (name.startsWith('@eduwork/')) {
-          assert(manifests.has(name), 'Unknown internal plugin ' + name)
-          assert.equal(row.version, range)
-          assert(!row.optionalDependencies, 'Review nested optional dependencies')
-          for (const [child, pin] of Object.entries(row.dependencies ?? {})) {
-            assert.equal(manifest.dependencies[child], pin, 'Nested dependency needs its own reviewed pin')
-          }
-          nested.push({ parent: pkg.name, name, version: range, integrity: row.integrity })
-        } else {
-          assert.equal(dependencies[name] ?? row.version, row.version, 'Conflicting pins for ' + name)
-          dependencies[name] = row.version
-        }
+        assert.equal(dependencies[name] ?? row.version, row.version, 'Conflicting pins for ' + name)
+        dependencies[name] = row.version
       }
     }
   }
-  return { builds, dependencies, nested }
+  return { builds, dependencies }
 }
 
 export function checkLock(manifest, lock, dependencies) {
@@ -91,7 +82,7 @@ async function copySource(files, root, build) {
 async function prepare(runtime, output) {
   const info = await verifyRuntime(runtime, { desktop: true })
   assert.equal(process.versions.node, (await json(join(candidate, 'LOCK.json'))).node.version)
-  const { builds, dependencies, nested } = await pluginPlan()
+  const { builds, dependencies } = await pluginPlan()
   const lock = join(lockDir, 'package-lock.json')
   checkLock(await json(join(lockDir, 'package.json')), await json(lock), dependencies)
   const snapshot = await json(join(repository, 'source-receipt.json'))
@@ -123,13 +114,6 @@ async function prepare(runtime, output) {
         const destination = join(modules, pkg.name)
         await pacote.extract(archive, destination, { ignoreScripts: true, integrity: pack.integrity, cache: process.env.npm_config_cache })
         archives.push({ name: pkg.name, version: manifest.version, sha256: sha(bytes) })
-        for (const child of nested.filter(row => row.parent === pkg.name)) {
-          const from = join(cwd, 'node_modules', child.name)
-          const installed = await json(join(from, 'package.json'))
-          assert.equal(installed.name, child.name)
-          assert.equal(installed.version, child.version)
-          await cp(from, join(destination, 'node_modules', child.name), { recursive: true })
-        }
       }
     } finally {
       await rm(build, { recursive: true, force: true, maxRetries: 3 })
@@ -138,7 +122,7 @@ async function prepare(runtime, output) {
   await checkDevelopmentPlugins(runtime, output)
   await verifyMediaTemplate(join(modules, '@eduwork/dsh-artifact-services'))
   const receipt = { developmentOnly: true, dshVersion: info.dshVersion, sourceFileSetSHA256: snapshot.fileSetSHA256,
-    productionLockSHA256: await digest(lock), builds, archives, nested }
+    productionLockSHA256: await digest(lock), builds, archives }
   await writeFile(join(output, 'development-plugins.json'), JSON.stringify(receipt, null, 2) + '\n')
   console.log('Prepared', archives.length, 'source plugins from', builds.length, 'build roots')
 }
