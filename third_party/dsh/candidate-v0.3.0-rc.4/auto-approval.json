@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-auto-approval",
+  "version": "0.1.1",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "feb689028f207819dea1679cfbb2cd274aac5ddb",
+  "publicationStatus": "published",
+  "tarballSHA256": "c947280142024df766e78a7dd536c46a3fb6b66248534d5c8b37255693c77495",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-auto-approval/-/dsh-auto-approval-0.1.1.tgz",
+    "integrity": "sha512-WY3PyvR1XMEyBEKL0L22iMBk8uQTeeTx4umTfyGXiWo7DLu3XT8mu7nNcOeLOXluol+yCGuUM2HDb/qGBYMZmw==",
+    "shasum": "25fc82fede1c997ed97c10b8280286f239fa33b0"
+  },
+  "installedFilesSHA256": "b1b53fcb1f4c9ee6967f1532468040417af86a9946e1388262c29fff2f6fa807"
+}

@@ -1,4 +1,4 @@
-// Windows development inputs only. Published plugins and their release locks stay independent.
+// Prepare either npm or source-built plugins for the isolated Windows desktop.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
@@ -79,21 +79,33 @@ async function copySource(files, root, build) {
   }
 }
 
-async function prepare(runtime, output) {
+async function prepare(runtime, output, published) {
   const info = await verifyRuntime(runtime, { desktop: true })
   assert.equal(process.versions.node, (await json(join(candidate, 'LOCK.json'))).node.version)
+  const parent = await realpath(dirname(output))
+  for (const dir of [repository, runtime]) assert(outside(await realpath(dir), parent), 'Use a new external output directory')
+  const modules = join(output, 'node_modules')
+  const ci = ['ci', '--ignore-scripts', '--no-audit', '--no-fund']
+  async function install(inputs, flag) {
+    await mkdir(output)
+    for (const file of ['package.json', 'package-lock.json']) await cp(join(inputs, file), join(output, file))
+    npm([...ci, flag], { cwd: output, stdio: 'inherit' })
+  }
+  if (published) {
+    // Match the product installer. Peers are supplied by the pinned Runtime.
+    await install(join(candidate, 'source-probe'), '--legacy-peer-deps')
+    const plugins = await checkDevelopmentPlugins(runtime, output)
+    assert(plugins.every(p => p.source === 'npm'))
+    await verifyMediaTemplate(join(modules, '@eduwork/dsh-artifact-services'))
+    console.log('Prepared', plugins.length, 'published npm plugins')
+    return
+  }
   const { builds, dependencies } = await pluginPlan()
   const lock = join(lockDir, 'package-lock.json')
   checkLock(await json(join(lockDir, 'package.json')), await json(lock), dependencies)
   const snapshot = await json(join(repository, 'source-receipt.json'))
   assert.equal(sha(JSON.stringify(snapshot.files)), snapshot.fileSetSHA256)
-  const parent = await realpath(dirname(output))
-  for (const dir of [repository, runtime]) assert(outside(await realpath(dir), parent), 'Use a new external output directory')
-  await mkdir(output)
-  const modules = join(output, 'node_modules')
-  const ci = ['ci', '--ignore-scripts', '--no-audit', '--no-fund']
-  for (const file of ['package.json', 'package-lock.json']) await cp(join(lockDir, file), join(output, file))
-  npm([...ci, '--omit=dev'], { cwd: output, stdio: 'inherit' })
+  await install(lockDir, '--omit=dev')
   const pacote = createRequire(join(dirname(process.execPath), 'node_modules/npm/package.json'))('pacote')
   const archives = []
   for (const { root, group } of builds) {
@@ -128,7 +140,7 @@ async function prepare(runtime, output) {
 }
 
 if (import.meta.main) {
-  const { values } = parseArgs({ options: { runtime: { type: 'string' }, output: { type: 'string' } } })
+  const { values } = parseArgs({ options: { published: { type: 'boolean' }, runtime: { type: 'string' }, output: { type: 'string' } } })
   assert(values.runtime?.trim() && values.output?.trim(), 'Use --runtime <desktop Runtime> --output <new directory>')
-  await prepare(resolve(values.runtime), resolve(values.output))
+  await prepare(resolve(values.runtime), resolve(values.output), values.published)
 }

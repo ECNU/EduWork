@@ -109,13 +109,16 @@ node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $To
 
 Windows 便携开发包首次启动时会在后台并行预读随包模块的清单、脚本和翻译文件，每个文件只读首字节。预读最多同时打开 4 个文件，20 秒后停止安排新读取。完成后在隔离的浏览器数据目录中写入空标记，同一目录和版本重启时跳过。预读失败不阻止启动，插件的实际加载和校验仍由 Host 负责。
 
-#### 从编译后的源码插件装配
+#### 从已发布的 npm 包或源码装配
 
 以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-extras.json) 校验并提取浏览器、Playwright 及外部智能体依赖，不改动原 Web 与桌面 Runtime。
 
-先在仓库外新建 `$Build`，再用 `prepare-plugins.mjs` 构建[包目录](../scripts/packages/catalog.mjs)中的 18 个插件。入口只复制 `source-receipt.json` 中登记且摘要一致的包文件，适合复现干净的主线检出。它按各包自己的锁在临时目录执行 `npm ci`、构建及本地打包，Studio 和共享成果服务共用一次构建。请只对可信源码执行此命令。单个插件的日常修改和检查见[包开发指南](PACKAGES.md)。
+先在仓库外新建 `$Build`，选择一种插件来源。两种方式都使用独立的 Windows 便携开发包，保留原有的更新和迁移限制。
 
-[独立生产依赖锁](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-plugins/)只安装第三方运行依赖。直接版本取自各开发目录的锁，更新后运行 `node --test scripts/dsh030/check.test.mjs` 核对。自动审批私有的旧版决策库按该插件自己的锁单独保留。成功后可在 `$Plugins/development-plugins.json` 查看每组构建锁和每个本地包的摘要。依赖目录、编译器、客户端、Host、产品和桌面输出均使用新目录。开发包不替换发行用的 npm 锁。
+- 验收已发布插件时，在下方 `prepare-plugins.mjs` 命令中加上 `--published`。它使用 [产品插件锁](../third_party/dsh/candidate-v0.3.0-rc.4/source-probe/) 和 18 份发布回执运行 `npm ci`，不执行安装脚本。核对 npm 完整性、Runtime 同名依赖及解包后的文件摘要。Windows 装配时先验证原始插件文件，再按[运行时裁剪规则](../scripts/lib/runtime-file-policy.mjs)移除类型声明等文件，逐项核对成品中保留的路径和内容。插件来源和版本见 `assembly.json` 的 `externalPackages`，实际安装锁随产品保存在 `d/.eduwork-plugin-install-lock.json`。
+- 联调尚未发布的改动时，按下方命令直接构建[包目录](../scripts/packages/catalog.mjs)中的 18 个插件。入口只复制 `source-receipt.json` 中登记且摘要一致的包文件，适合复现干净的主线检出。它按各包自己的锁在临时目录执行 `npm ci`、构建及本地打包，Studio 和共享成果服务共用一次构建。请只对可信源码执行此命令。单个插件的日常修改和检查见[包开发指南](PACKAGES.md)。
+
+[独立生产依赖锁](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-plugins/)只安装第三方运行依赖。直接版本取自各开发目录的锁，更新后运行 `node --test scripts/dsh030/check.test.mjs` 核对。源码装配成功后可在 `$Plugins/development-plugins.json` 查看每组构建锁和每个本地包的摘要。依赖目录、编译器、客户端、Host、产品和桌面输出均使用新目录。开发包不替换发行用的 npm 锁。
 
 ```powershell
 $Build = Join-Path $env:TEMP ('eduwork-rc4-' + [guid]::NewGuid().ToString('N'))

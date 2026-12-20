@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-external-agents",
+  "version": "0.1.2",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "93e7740d3b81d9c0aac56e625a0c8a6f3876d794",
+  "publicationStatus": "published",
+  "tarballSHA256": "2159f87b87d31ff0223926abb4063bd41d61675ef2007e2e2525abb336293eac",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-external-agents/-/dsh-external-agents-0.1.2.tgz",
+    "integrity": "sha512-95IPAt8NF2q1/tLF+MTKmlzvRrAU2QV8lku+EGzhf9Rl29+Vw6tzPchDCtIeMmVtYkLXX2X6SuPplaWjOMjuLg==",
+    "shasum": "4cd2f1c3378f4bb17cc6f33aa4303f4efb2d6b27"
+  },
+  "installedFilesSHA256": "61b68af97f02bfeaeebacc3bff0b74da20ba728908afed44989b5d2724bdda42"
+}

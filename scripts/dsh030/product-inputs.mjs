@@ -7,6 +7,9 @@ import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { candidate, verifyRuntime } from './check.mjs'
 import { patchRemotionRendererRuntime, remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
+import { readPublishedPackageLocks, verifyPublishedPackageInputs, publishedPackageFiles } from '../published-package-inputs.mjs'
+import { runtimeFileExclusion } from '../lib/runtime-file-policy.mjs'
+import { verifyPluginNotificationConsumers } from '../plugin-notification-contract.mjs'
 import { packages } from '../packages/catalog.mjs'
 import { dsh030Distribution, developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
 
@@ -90,21 +93,79 @@ export async function developmentIdentity(runtime, version) {
   return identity
 }
 
+// npm may rename bundled .gitignore files to .npmignore on extraction.
+// Pin the installed paths and bytes separately from the registry tarball SRI.
+export async function verifyInstalledPlugins(locks, modules) {
+  const files = await publishedPackageFiles(locks, modules)
+  for (const lock of locks) {
+    const contents = files[lock.name]
+    const entries = Object.keys(contents).sort().map(path => [path, contents[path]])
+    assert.equal(createHash('sha256').update(JSON.stringify(entries)).digest('hex'), lock.installedFilesSHA256,
+      'Changed installed npm files: ' + lock.name)
+  }
+  return files
+}
+
+// Project the verified npm inputs through the same pruning policy as the Windows shell.
+// The output must still contain every retained file with its original bytes.
+export function windowsPluginFiles(files) {
+  return Object.fromEntries(Object.entries(files).map(([name, contents]) => [
+    name, Object.fromEntries(Object.entries(contents).filter(([path]) =>
+      !runtimeFileExclusion('d/node_modules/' + name + '/' + path, 'win32-x64'))),
+  ]))
+}
+
+export async function expectedWindowsPlugins(product, externalPackages) {
+  assert.deepEqual(externalPackages.map(p => p.name).sort(), [...pluginNames].sort(), 'Unexpected desktop plugin set')
+  if (externalPackages.every(p => p.source === 'development')) return
+  const locks = await readPublishedPackageLocks(candidate)
+  const d = join(product, 'd')
+  assert.equal(await digest(join(d, '.eduwork-plugin-install-lock.json')),
+    await digest(join(candidate, 'source-probe/package-lock.json')), 'Unexpected packaged plugin lock')
+  const files = await verifyInstalledPlugins(locks, join(d, 'node_modules'))
+  for (const lock of locks) {
+    assert.deepEqual(externalPackages.find(p => p.name === lock.name), {
+      ...lock, source: 'npm', manifestSHA256: files[lock.name]['package.json'],
+    }, 'Unexpected packaged plugin receipt: ' + lock.name)
+  }
+  return windowsPluginFiles(files)
+}
+
+async function checkPublishedInputs(runtime, dependencies) {
+  const locks = await readPublishedPackageLocks(candidate)
+  assert.deepEqual(locks.map(p => p.name), [...pluginNames].sort(), 'Expected the complete published plugin set')
+  await verifyPublishedPackageInputs({ locks, dependencies, runtime })
+  const modules = join(dependencies, 'node_modules')
+  await verifyPluginNotificationConsumers(modules, pluginNames)
+  await verifyInstalledPlugins(locks, modules)
+  return new Map(locks.map(p => [p.name, p]))
+}
+
 export async function checkDevelopmentPlugins(runtime, dependencies) {
+  const root = await json(join(dependencies, 'package.json'))
+  const fromSource = root.name === 'eduwork-dsh030-desktop-plugin-dependencies'
+  const inputs = join(candidate, fromSource ? 'desktop-plugins' : 'source-probe')
+  for (const file of ['package.json', 'package-lock.json']) {
+    assert.equal(await digest(join(dependencies, file)), await digest(join(inputs, file)), 'Unexpected plugin input: ' + file)
+  }
+  const published = fromSource ? null : await checkPublishedInputs(runtime, dependencies)
   const entry = join(runtime, 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js')
   const { evaluatePluginCompatibility } = await import(pathToFileURL(entry))
   return Promise.all(packages.map(async ({ name, directory }) => {
     const dir = join(dependencies, 'node_modules', name)
     const manifest = await json(join(dir, 'package.json'))
-    const source = await json(new URL('../../' + directory + '/package.json', import.meta.url))
+    const lock = published?.get(name)
     assert.equal(manifest.name, name)
-    assert.equal(manifest.version, source.version, 'Unexpected version for ' + name)
-    for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies', 'main', 'exports', 'type', 'dsh']) {
-      assert.deepEqual(manifest[key], source[key], 'Unexpected ' + key + ' for ' + name)
+    if (!lock) {
+      const source = await json(new URL('../../' + directory + '/package.json', import.meta.url))
+      for (const key of ['version', 'dependencies', 'optionalDependencies', 'peerDependencies', 'main', 'exports', 'type', 'dsh']) {
+        assert.deepEqual(manifest[key], source[key], 'Unexpected ' + key + ' for ' + name)
+      }
     }
     assert(!evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.4'), 'Incompatible plugin ' + name)
     if (manifest.main) assert((await stat(join(dir, manifest.main))).isFile(), 'Missing plugin entry ' + name)
-    return { name, version: manifest.version, source: 'development', manifestSHA256: await digest(join(dir, 'package.json')) }
+    const manifestSHA256 = await digest(join(dir, 'package.json'))
+    return lock ? { ...lock, source: 'npm', manifestSHA256 } : { name, version: manifest.version, source: 'development', manifestSHA256 }
   }))
 }
 

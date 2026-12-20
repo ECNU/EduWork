@@ -1,4 +1,4 @@
-// Assemble a development-only desktop from isolated builds. No npm release or installer inputs.
+// Assemble an isolated desktop with source-built or published plugins. Never enable updates here.
 import assert from 'node:assert/strict'
 import { cp, lstat, mkdir, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -10,7 +10,7 @@ import { copySourceSkills } from '../copy-source-skills.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { verifyMediaTemplate } from '../verify-media-template.mjs'
-import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json, prepareDevelopmentRenderer } from './product-inputs.mjs'
+import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json, prepareDevelopmentRenderer, verifyInstalledPlugins } from './product-inputs.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 const write = (path, value) => writeFile(path, JSON.stringify(value, null, 2) + '\n')
@@ -70,6 +70,7 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   for (const input of [runtime, dependencies, clients, host]) assert(outside(input, output), 'Output overlaps an input')
   const dev = await developmentIdentity(runtime, version)
   const externalPackages = await checkDevelopmentPlugins(runtime, dependencies)
+  const published = externalPackages.every(p => p.source === 'npm')
   const distribution = await json(join(clients, 'config/distributions/generic.json'))
   assert(distribution.plugins.some(p => p.id === 'eduwork-browser' && p.name === '@eduwork/dsh-browser-upstream'))
   const { optionalBundles, disabledByDefaultBundles } = productOptionalBundlePolicy(externalPackages, distribution.extensionDefaults)
@@ -79,6 +80,7 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   await cp(runtime, d, { recursive: true, filter: path => !relative(runtime, path).split(sep).includes('.bin') })
   const extraRuntimePackages = await installExtras(d)
   await copyPlugins(dependencies, modules, externalPackages)
+  if (published) await cp(join(dependencies, 'package-lock.json'), join(d, '.eduwork-plugin-install-lock.json'))
   const runtimePatches = await prepareDevelopmentRenderer(modules)
   const sourcePackages = []
   for (const folder of new Set([...distribution.plugins.map(row => row.source), 'dsh-plugins/skill-control-native'])) {
@@ -125,12 +127,13 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
     manifest.dependencies[name] = (await json(join(modules, name, 'package.json'))).version
   }
   await write(join(d, 'package.json'), { ...manifest, name: 'eduwork-product-runtime', private: true })
+  if (published) await verifyInstalledPlugins(externalPackages, modules)
   const receipt = { developmentOnly: true, dsh: dev.dshVersion, sourceFileSetSHA256: (await json(join(repository, 'source-receipt.json'))).fileSetSHA256,
     packageLockSHA256: await digest(join(d, '.chatecnu-dsh-npm-install-lock.json')), plugins: externalPackages,
     extraRuntimePackages, sourcePackages, disabledByDefaultBundles, runtimePatches, updates: false,
     notBundled: ['Office Python environment', '@openai/codex-win32-x64'] }
   await write(join(output, 'development-receipt.json'), receipt)
-  console.log('Prepared', dev.dshVersion, externalPackages.length, 'source plugins and', sourcePackages.length, 'private extensions')
+  console.log('Prepared', dev.dshVersion, externalPackages.length, published ? 'npm plugins and' : 'source plugins and', sourcePackages.length, 'private extensions')
 }
 
 if (import.meta.main) {
