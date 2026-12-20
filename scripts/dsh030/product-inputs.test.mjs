@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { copyPlugins } from './prepare-product.mjs'
 import test from 'node:test'
 import { candidate } from './check.mjs'
-import { developmentIdentity, adaptPrivateManifest, checkExtras, extrasFile, json, pluginNames } from './product-inputs.mjs'
+import { developmentIdentity, adaptPrivateManifest, checkExtras, expectedWindowsPlugins, extrasFile, json, pluginNames } from './product-inputs.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { pinnedDistribution } from '../pinned-distribution.mjs'
 
@@ -24,6 +24,21 @@ test('0.3 candidates keep the existing development profile across Runtime upgrad
   assert.equal(next.distribution, 'eduwork-rc2-dev')
   assert.equal(next.dshVersion, baseline.packageVersion)
   assert.equal(next.dshCommit, baseline.commit)
+})
+
+test('a published assembly cannot bypass file verification by switching to source mode', async t => {
+  const product = await mkdtemp(join(tmpdir(), 'eduwork-plugin-receipt-'))
+  t.after(() => rm(product, { recursive: true, force: true }))
+  const externalPackages = pluginNames.map(name => ({ name, source: 'development' }))
+  const check = fields => expectedWindowsPlugins(product, { ...identity, externalPackages, ...fields })
+  assert.equal(await check(), undefined)
+  await assert.rejects(check({ publishedPackageFiles: {} }))
+  await mkdir(join(product, 'd'))
+  await writeFile(join(product, 'd', '.eduwork-plugin-install-lock.json'), '{}')
+  await assert.rejects(check(), /cannot carry a published plugin lock/)
+  externalPackages[0].source = 'npm'
+  await assert.rejects(check(), /Missing published plugin receipt/)
+  await assert.rejects(check({ publishedPackageFiles: {}, pluginInstallLockSHA256: '0'.repeat(64) }), /Unexpected packaged plugin lock/)
 })
 
 test('desktop extras are additive, pinned and include the actual browser provider', () => {

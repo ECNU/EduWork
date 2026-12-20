@@ -1,7 +1,7 @@
 // Development-only inputs for the Windows rc.4 assembly. Never augment the Web lock.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFile, stat } from 'node:fs/promises'
+import { lstat, readFile, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -115,12 +115,14 @@ export function windowsPluginFiles(files) {
   ]))
 }
 
-export async function expectedWindowsPlugins(product, externalPackages) {
+// Match the published-package fields of the normal assembler, without
+// promoting an isolated desktop to a publishable product.
+export async function publishedPluginReceipt(d, externalPackages) {
   assert.deepEqual(externalPackages.map(p => p.name).sort(), [...pluginNames].sort(), 'Unexpected desktop plugin set')
-  if (externalPackages.every(p => p.source === 'development')) return
   const locks = await readPublishedPackageLocks(candidate)
-  const d = join(product, 'd')
-  assert.equal(await digest(join(d, '.eduwork-plugin-install-lock.json')),
+  assert.deepEqual(locks.map(p => p.name), [...pluginNames].sort(), 'Incomplete published package locks')
+  const pluginInstallLockSHA256 = await digest(join(d, '.eduwork-plugin-install-lock.json'))
+  assert.equal(pluginInstallLockSHA256,
     await digest(join(candidate, 'source-probe/package-lock.json')), 'Unexpected packaged plugin lock')
   const files = await verifyInstalledPlugins(locks, join(d, 'node_modules'))
   for (const lock of locks) {
@@ -128,7 +130,27 @@ export async function expectedWindowsPlugins(product, externalPackages) {
       ...lock, source: 'npm', manifestSHA256: files[lock.name]['package.json'],
     }, 'Unexpected packaged plugin receipt: ' + lock.name)
   }
-  return windowsPluginFiles(files)
+  return { publishedPackageFiles: files, pluginInstallLockSHA256 }
+}
+
+export async function expectedWindowsPlugins(product, identity) {
+  const d = join(product, 'd')
+  const { externalPackages, publishedPackageFiles, pluginInstallLockSHA256 } = identity
+  if (externalPackages.every(p => p.source === 'development')) {
+    assert.deepEqual(externalPackages.map(p => p.name).sort(), [...pluginNames].sort(), 'Unexpected desktop plugin set')
+    assert.equal(publishedPackageFiles, undefined)
+    assert.equal(pluginInstallLockSHA256, undefined)
+    const lock = await lstat(join(d, '.eduwork-plugin-install-lock.json')).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    assert(!lock, 'Source plugins cannot carry a published plugin lock')
+    return
+  }
+  assert(publishedPackageFiles && pluginInstallLockSHA256, 'Missing published plugin receipt')
+  const expected = await publishedPluginReceipt(d, externalPackages)
+  assert.equal(pluginInstallLockSHA256, expected.pluginInstallLockSHA256, 'Stale plugin install lock receipt')
+  assert.deepEqual(publishedPackageFiles, expected.publishedPackageFiles, 'Stale published plugin file receipt')
+  return windowsPluginFiles(expected.publishedPackageFiles)
 }
 
 async function checkPublishedInputs(runtime, dependencies) {
