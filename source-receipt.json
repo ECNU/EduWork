@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-20T06:21:28.087Z",
-  "fileSetSHA256": "2d2d3bb9806e3936273ba226ca1b13936c67f43e0ffc195a21ce5570c08a29ef",
+  "createdAt": "2026-12-20T06:42:28.666Z",
+  "fileSetSHA256": "3aad0426d4ab640a203288013f2dfd7148240976d830b2ac37e06e580bd9b6f2",
   "files": [
     {
       "path": ".gitattributes",
@@ -2665,7 +2665,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/desktop-acceptance.mjs",
-      "sha256": "81e693357caa81a3ea2fe8298d1195b196ad23dca25c704de69abd0c8a51f065"
+      "sha256": "f555fa54d124cfea7d10a423d6d04e6670ad20edbe348128f55b0756db0a4fb6"
     },
     {
       "path": "dsh-plugins/calendar/test/ics.test.mjs",
@@ -25685,7 +25685,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "4734ee6c3de2f384d0328fb9a59958b713d0ce4fa5e6ca5c74290756032e1c70"
+      "sha256": "82f1e5e01535155996ab0dc8979427960da6cc1a9a544b8ff358b5afb7688e9b"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
@@ -25825,7 +25825,7 @@
     },
     {
       "path": "tests/node-runtime-contract.test.mjs",
-      "sha256": "056d854d6c169ca85dbb6be92ab3263a5a8a827e8647009a61b44cd23afdb7cd"
+      "sha256": "bde69766dde511e07efddf68e1cabe2fc2b9302fea147f7dc94e5f7cf98de210"
     },
     {
       "path": "tests/official-preview-resize.mjs",

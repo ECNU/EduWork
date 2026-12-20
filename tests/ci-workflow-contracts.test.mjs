@@ -205,21 +205,24 @@ test('workflows pin the Node version for the Runtime each job uses', async () =>
   const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'
   const candidate = JSON.parse(await readFile(join(root, candidatePath), 'utf8'))
   const entries = (await readdir(join(root, '.github/workflows'))).filter(name => /\.ya?ml$/i.test(name)).sort()
+  const candidateJobs = ['packages-release.yml/pack', 'packages.yml/check', 'validate-dsh030.yml/smoke']
+  const verified = []
   let checked = 0
   for (const name of entries) {
     const source = await readFile(join(root, '.github/workflows', name), 'utf8')
     if (name === 'validate-dsh030.yml') assert.ok(source.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
     for (const job of jobsFrom(source)) {
-      const usesCandidate = name === 'validate-dsh030.yml' ||
-        (name === 'packages.yml' && job.name === 'check') ||
-        (name === 'packages-release.yml' && job.name === 'pack')
+      const id = name + '/' + job.name
+      const usesCandidate = candidateJobs.includes(id)
       const expected = usesCandidate ? candidate.node.version : manifest.nodeVersion
       for (const match of job.text.matchAll(/node-version:\s*['"]?([^'"\s#]+)['"]?/g)) {
         checked += 1
-        assert.equal(match[1], expected, name + ' / ' + job.name + ' uses a different build Node')
+        if (usesCandidate) verified.push(id)
+        assert.equal(match[1], expected, id + ' uses a different build Node')
       }
     }
   }
+  assert.deepEqual(verified.sort(), candidateJobs)
   assert.ok(checked >= entries.length, 'expected workflow node-version pins to be verified')
 })
 
