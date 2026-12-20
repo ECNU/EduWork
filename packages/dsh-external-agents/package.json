@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-external-agents",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "Optional external-agent connection settings using official DSH providers",
   "license": "MulanPSL-2.0",

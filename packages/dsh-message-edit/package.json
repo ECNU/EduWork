@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-message-edit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Edit a sent user message and resend it, replacing the conversation with a native DSH fork",
   "type": "module",
   "main": "lib/index.js",

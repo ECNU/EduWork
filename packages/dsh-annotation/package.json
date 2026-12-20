@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-annotation",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Numbered response annotations using native DSH composer references",
   "type": "module",
   "license": "MulanPSL-2.0 AND MIT",

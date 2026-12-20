@@ -21,8 +21,8 @@ const outside = (root, dir) => {
   return isAbsolute(path) || path === '..' || path.startsWith('..' + sep)
 }
 
-// Internal dependencies normally resolve to sibling builds. Auto-approval pins an
-// older decision library. Keep this leaf local to its consumer, as npm would.
+// Until consumers move to the new npm versions, install their exact older
+// internal pins under the consumer, just as npm would.
 export async function pluginPlan() {
   const dependencies = {}, nested = [], builds = []
   const manifests = new Map()
@@ -44,8 +44,7 @@ export async function pluginPlan() {
         const row = lock.packages['node_modules/' + name]
         assert(row?.version && !row.link && !row.dev, 'Expected a production pin for ' + name)
         if (name.startsWith('@eduwork/')) {
-          assert.equal(pkg.id, 'dsh-auto-approval')
-          assert.equal(name, '@eduwork/dsh-decision')
+          assert(manifests.has(name), 'Unknown internal plugin ' + name)
           assert.equal(row.version, range)
           assert(!row.dependencies && !row.optionalDependencies, 'Review nested production dependencies')
           nested.push({ parent: pkg.name, name, version: range, integrity: row.integrity })
