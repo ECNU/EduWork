@@ -212,7 +212,7 @@
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
     "unified": "11.0.5",
-    "@eduwork/dsh-artifact-services": "0.3.4"
+    "@eduwork/dsh-artifact-services": "0.3.5"
   },
   "workspaces": [
     "packages/artifact-services"
