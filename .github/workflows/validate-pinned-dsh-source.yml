@@ -147,8 +147,6 @@ jobs:
           if ($LASTEXITCODE) { throw 'Bundled plugin shadow cleanup checks failed' }
           node --test core/tests/plugin-peer-compatibility.test.mjs
           if ($LASTEXITCODE) { throw 'Plugin Host peer ranges reject the selected Runtime' }
-          node --test core/dsh-plugins/desktop-services/test/attention-host.test.mjs core/dsh-plugins/workbench-native/test/notifications-navigation.test.mjs
-          if ($LASTEXITCODE) { throw 'Agent and plugin notification integration checks failed' }
           node --test core/tests/node-runtime-contract.test.mjs
           if ($LASTEXITCODE) { throw 'Node security pin and official web-fetch checks failed' }
           node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/scripts/test/optional-extensions.test.mjs core/scripts/test/verymath-assembly.test.mjs
@@ -205,6 +203,8 @@ jobs:
           $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
           $env:EDUWORK_TEST_DEPENDENCIES = $deps
           $env:EDUWORK_TEST_COMPILER = "$env:RUNNER_TEMP/desktop-compiler"
+          node --test core/dsh-plugins/desktop-services/test/attention-host.test.mjs core/dsh-plugins/workbench-native/test/notifications-navigation.test.mjs
+          if ($LASTEXITCODE) { throw 'Agent and plugin notification integration checks failed' }
           node --test core/scripts/test/plugin-locale.test.mjs
           if ($LASTEXITCODE) { throw 'Plugin locale regression checks failed' }
           node --test core/scripts/test/native-web-search-ui.test.mjs
@@ -263,7 +263,7 @@ jobs:
           $env:EDUWORK_TEST_SOURCE = "$env:RUNNER_TEMP/source-stage"
           $env:EDUWORK_TEST_DEPENDENCIES = "$env:RUNNER_TEMP/source-deps"
           $env:EDUWORK_TEST_HOST = "$env:RUNNER_TEMP/native-host"
-          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/dsh-electron/tests/desktop-smoke-config.test.mjs
+          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/dsh-electron/tests/desktop-smoke-config.test.mjs core/dsh-host/test/product-profile.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled edition configuration checks failed' }
           node --test core/scripts/test/runtime-omissions.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled product package omission checks failed' }

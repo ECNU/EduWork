@@ -72,7 +72,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Check shared update coordination
         run: node --test scripts/test/macos-update-feed.test.mjs scripts/test/macos-update-delta.test.mjs scripts/test/update-delta-bases.test.mjs dsh-electron/tests/mac-sparkle-updates.test.mjs dsh-electron/tests/content-coordinator.test.mjs dsh-electron/tests/desktop-paths.test.mjs dsh-electron/tests/window-visibility.test.mjs dsh-electron/tests/create-macos-archive.test.mjs dsh-electron/tests/desktop-exit.test.mjs dsh-host/test/quit-inspection.test.mjs

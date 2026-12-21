@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-21T08:42:52.464Z",
-  "fileSetSHA256": "8418276759aafcdb5f877437cdcf235bc579391ccfc6442a2b8aca835d5a3c3d",
+  "createdAt": "2026-12-21T08:59:55.235Z",
+  "fileSetSHA256": "110126e2dc3688ade63ea00bd4695631f16f64f682e8fc18f5aa0b3524db00b9",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,11 +41,11 @@
     },
     {
       "path": ".github/workflows/packages-release.yml",
-      "sha256": "9ad258fafb5f531da79635c12c62a080f9a39f9a24ab7730523bbed3fe0e1430"
+      "sha256": "2afbb6bb7a946e3a79d80be83a90d47b2db3caa6904ffae9517b8cc0ab8b3f5a"
     },
     {
       "path": ".github/workflows/packages.yml",
-      "sha256": "c24298107e485a9497f2887df7999ab05ea272082db596154b971582d14923a5"
+      "sha256": "594b8b38ee43d639db03927f1f99fd11d63a846e1f2271cdaf1d16f5f4114e50"
     },
     {
       "path": ".github/workflows/publish-desktop-candidate.yml",
@@ -53,7 +53,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "285e1dce270288a7afe43179724ad5aedd063da6d903ad8caab378d320e736b9"
+      "sha256": "4f57102c26e698e2fcdeac96076edb0a83e732fa087befeab3d3220c54170d60"
     },
     {
       "path": ".github/workflows/validate-dsh030.yml",
@@ -65,23 +65,23 @@
     },
     {
       "path": ".github/workflows/validate-macos-speech.yml",
-      "sha256": "55889d70e883ba8ac1448fe5087a86b1ae4c18f7f69daac74ae49e972e591c5c"
+      "sha256": "6cec432eed2660d21c086259624a2f7a6b0bde3710b85e6776dc7bfbde705618"
     },
     {
       "path": ".github/workflows/validate-macos-updates.yml",
-      "sha256": "30da9ca5ae628ffff30581a482026c533d4cdababfb9dc18649b44f53b26d57a"
+      "sha256": "0da9c9bd5814552a796c3c89bfea80162a1d10fc6e83225655a6fb97f3692cf9"
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "3b32cc61fbdd9c9bafe85b1a364e2567a5f16c5e03a86fcc6f15b4219f6e815b"
+      "sha256": "3b14b1d63ba3cac0e52dbe772935eaa16890f10913caf2ebdf9f413719335d63"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
-      "sha256": "20bc235e9ba8c5390ab4baf3db6240790439c4565736c063444b4db4e8516e41"
+      "sha256": "ba53321d474bf0657650030f525bfb8dfe4a5cbf2d2b6fff99a78a081550dd6b"
     },
     {
       "path": ".github/workflows/website.yml",
-      "sha256": "059788320b5e7b62bb4f8b8b5b45cbd403298f29e0cc6ec741e60c1a2c6cef19"
+      "sha256": "98491162d2eb3bfe4f79ff76d1fe794a436369cc19e5f7dee008d149396d52d2"
     },
     {
       "path": ".gitignore",
@@ -90,6 +90,38 @@
     {
       "path": "AGENTS.md",
       "sha256": "80672c8b63365394cdb44dc3cfc8de89746eb91f498e0c9f17aaeb86d977a7ca"
+    },
+    {
+      "path": "artifacts/query-7rPfwJ/persisted-query.sqlite3",
+      "sha256": "c2b0b9db8f63e6467fa19dbefc3263d910ba3b1dcf4d4f6197c885448759f556"
+    },
+    {
+      "path": "artifacts/query-7rPfwJ/result.json",
+      "sha256": "3232b17cfcdef473fded4c6553b7c9f2e8a6b2995eed25fc482606f253484efd"
+    },
+    {
+      "path": "artifacts/query-7rPfwJ/synthetic-query.sqlite3",
+      "sha256": "18aeec0d700f3c3650b8c508fa983e6edd9a2140e425efaa94b816419d37fdd7"
+    },
+    {
+      "path": "artifacts/query-7rPfwJ/synthetic-session-files/--synthetic-project--/synthetic-history/session.v4.jsonl.zstd",
+      "sha256": "8895599ebac8d70a089ae172f96092305c2aeb18fbbd0e3763c0f103abfecf8b"
+    },
+    {
+      "path": "artifacts/query-bDUckD/persisted-query.sqlite3",
+      "sha256": "14de9e0280e5fbee7ee9e331b9786d2ea18ddca91963106e512b41810316b038"
+    },
+    {
+      "path": "artifacts/query-bDUckD/result.json",
+      "sha256": "3232b17cfcdef473fded4c6553b7c9f2e8a6b2995eed25fc482606f253484efd"
+    },
+    {
+      "path": "artifacts/query-bDUckD/synthetic-query.sqlite3",
+      "sha256": "18aeec0d700f3c3650b8c508fa983e6edd9a2140e425efaa94b816419d37fdd7"
+    },
+    {
+      "path": "artifacts/query-bDUckD/synthetic-session-files/--synthetic-project--/synthetic-history/session.v4.jsonl.zstd",
+      "sha256": "32175f1e25d10960ee2cc4acde04ebb3daef6c06201461f802bf5476c1e8f78c"
     },
     {
       "path": "assets/eduwork/dock-blue-1024.png",
@@ -253,11 +285,11 @@
     },
     {
       "path": "docs/assets/build-pipeline-macos.json",
-      "sha256": "0718c705a4f90d30e747582e9e658b3f1b36b93f77ce856260df3f2f8a71830f"
+      "sha256": "7605d309e5707aba4eccb9497681bb1009329c4d986ef7a628570159c752fdeb"
     },
     {
       "path": "docs/assets/build-pipeline-windows.json",
-      "sha256": "0ad5e817a1e2a9c2b98d0ad58823247a2a3fab1c24162698e5a95ba7f60e0ae6"
+      "sha256": "0c6dcac5903c41fc01cb7deb0aaeb48625ace734e98164d8dc9e3a04f0d6d254"
     },
     {
       "path": "docs/assets/build-pipeline.drawio",
@@ -1073,11 +1105,11 @@
     },
     {
       "path": "dsh-electron/README_EN.md",
-      "sha256": "80ef2b43691b1c5d45b31f9a3bb2c1834cc12f9c1464f08a376857fde2c3f58c"
+      "sha256": "ef6d152600c26e7d2815cbd8591ea35ba351c85977506295185fc2bc152ff78b"
     },
     {
       "path": "dsh-electron/README.md",
-      "sha256": "4644d7e558b45388aa53b8acd4154c3183759016a9c723b3dfc35c069ced6fb7"
+      "sha256": "cf7a3b77c81658e779f24f34cb922b7c27d2380227515a1efea0f3ad5b099b3b"
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
@@ -1673,7 +1705,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
-      "sha256": "c498b579d420c0d0603dc3b0e54e9ba83321f4d8db9e54e2b2a7185ec3f055ea"
+      "sha256": "d66e81163b3c892d35dfedf78091c25b1cb717edbf7bc94fa76c551287a1efa9"
     },
     {
       "path": "dsh-electron/tests/portable-migrated-redirect.test.mjs",
@@ -1769,7 +1801,7 @@
     },
     {
       "path": "dsh-electron/tests/update-channel-adaptation.test.mjs",
-      "sha256": "fa7cbf979dd84eb2c508422e7b76f7a259c6b6a2fa8b35b244a98da3034d4d6b"
+      "sha256": "08d402abe073608ed8d0ce1ae642dca60d22fc2363e14e8695d0dd32af7f695d"
     },
     {
       "path": "dsh-electron/tests/update-channel-migration.test.mjs",
@@ -2001,7 +2033,7 @@
     },
     {
       "path": "dsh-host/test/native-021.test.mjs",
-      "sha256": "c27485267ee495dab650179e25c927079ba0d9f81ff54deb5f804b4ecb32d286"
+      "sha256": "4dd341a278b11faa3ad77ab777e102e77407ed01a9b0bc8bacba08bb403acb84"
     },
     {
       "path": "dsh-host/test/native-030.test.mjs",
@@ -2049,7 +2081,7 @@
     },
     {
       "path": "dsh-host/test/product-profile.test.mjs",
-      "sha256": "8edec7077b5fe1e11f146b707363c22ab260912d75c8d9b31f967562153eb349"
+      "sha256": "0aba096c497e07f992b064720e9b6b69b2500cff93b91a7fb466e437d6bfa95f"
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
@@ -3265,7 +3297,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/test/attention-host.test.mjs",
-      "sha256": "b8137f2e916b2d4e010604b1c65854ec154f9ff639f6bc653b3345039434a56c"
+      "sha256": "b3155c64c8aaa731460acbe6f6ec5249d18f110c4191f213cfe4e3aa855524ea"
     },
     {
       "path": "dsh-plugins/desktop-services/test/workspace-access.test.mjs",
@@ -3829,7 +3861,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/notifications-navigation.test.mjs",
-      "sha256": "ce79551a0336bd187aaa18b28fb36baf5d5c321ea28af2fcd89bdf7c8261b995"
+      "sha256": "01d967538d53b0276ab0e282e7333da6f26aa46f37d6c8a213decd1902621ee0"
     },
     {
       "path": "dsh-plugins/workbench-native/test/skill-display.test.mjs",
@@ -24765,11 +24797,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "94746c483931b3df4d2d2df505d4806069ce7815705dcbd22331741f6a98019a"
+      "sha256": "a7b43c72990df75474fc7e9cb238062b9aad924678d67d4fe8c76221aba1f7e1"
     },
     {
       "path": "README.md",
-      "sha256": "9a1a6eb6f7f5d8562dc26c3c9906f78a7ef5f9333366f0116226500c70f9a20f"
+      "sha256": "7086443b09408430fd2683e9878a0ee52080c1590c084f964dd8d399944dff43"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",

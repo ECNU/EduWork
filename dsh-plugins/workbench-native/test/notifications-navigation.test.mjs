@@ -8,7 +8,7 @@ const runtime = process.env.EDUWORK_TEST_RUNTIME
 let install
 async function loadNavigation() {
   if (install) return install
-  const req = createRequire(join(runtime, 'package.json'))
+  const req = createRequire(join(process.env.EDUWORK_TEST_DEPENDENCIES ?? runtime, 'package.json'))
   const reactURL = pathToFileURL(req.resolve('react')).href
   const hook = registerHooks({ resolve(name, context, next) {
     return name === 'react' ? { url: reactURL, shortCircuit: true } : next(name, context)

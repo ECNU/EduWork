@@ -112,7 +112,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Verify indexed ZIP reads and report native tar compatibility
         run: node --test scripts/test/zip-entry.test.mjs
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Install the locked electron-builder YAML parser
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/electron-builder
