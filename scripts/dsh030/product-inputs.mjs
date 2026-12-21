@@ -1,9 +1,10 @@
 // Development-only inputs for the Windows rc.4 assembly. Never augment the Web lock.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { lstat, readFile, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { join, dirname } from 'node:path'
+import { join, dirname, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { candidate, verifyRuntime } from './check.mjs'
 import { patchRemotionRendererRuntime, remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
@@ -199,7 +200,10 @@ const rendererOutputs = {
 }
 
 function rendererModules(modules) {
-  const owner = join(modules, '@eduwork')
+  // Node resolves macOS /var to /private/var. Canonicalize the product root
+  // only, so links under d/node_modules cannot redirect the expected path.
+  const product = dirname(dirname(modules))
+  const owner = join(realpathSync(product), relative(product, modules), '@eduwork')
   const dependencies = join(owner, 'node_modules')
   const fromStudio = createRequire(join(owner, 'dsh-artifact-services/lib/runtime.js'))
   const name = remotionRendererPatch.package

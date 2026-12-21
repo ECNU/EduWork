@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-21T09:12:42.695Z",
-  "fileSetSHA256": "7a33fda7a218b47c1fc5ce431bd4260a2f6ec12cd6d80a8d186f59e35798d1e5",
+  "createdAt": "2026-12-21T09:34:51.150Z",
+  "fileSetSHA256": "63a8433ef4f76eaba0d1f75f873e2625dfe8578b50c1fe29f881133fe5969eac",
   "files": [
     {
       "path": ".gitattributes",
@@ -24989,7 +24989,7 @@
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "f2c7fc67f5165a87d28ecc5f4f70e7268870268dc3ea62e5b45749137fe91e3a"
+      "sha256": "1f85adf012f2c68285ce45447c4f9db9c2dc90c5f9ba6c8986a2cee36ae83556"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
@@ -25601,7 +25601,7 @@
     },
     {
       "path": "scripts/test/remotion-renderer-runtime.test.mjs",
-      "sha256": "33e4edc705b5cd05126d78ab615f26c6427cb0bf2d469ee1d00a7b6b00a01583"
+      "sha256": "3ee2d24e942963d41baee73f6be8e2e00f06554f3e5563732dfd607213b421db"
     },
     {
       "path": "scripts/test/runtime-omissions.test.mjs",

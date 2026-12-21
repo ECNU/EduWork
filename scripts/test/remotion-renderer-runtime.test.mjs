@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { Socket, connect, createServer } from 'node:net'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { networkInterfaces, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { runInThisContext } from 'node:vm'
 import { patchRemotionRendererSource, remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 
@@ -111,4 +111,23 @@ test('rc.4 assembly rejects a stale or incomplete Studio renderer receipt', {
   const wrong = structuredClone(runtimePatches)
   wrong[0].afterSHA256 = 'unreviewed'
   await assert.rejects(verify(wrong), /renderer receipt/)
+})
+
+test('Studio accepts an aliased build directory but rejects a renderer linked outside the product', async t => {
+  const { verifyDevelopmentRenderer } = await import('../dsh030/product-inputs.mjs')
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-renderer-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const { package: name, version } = remotionRendererPatch
+  const scoped = join('d/node_modules/@eduwork/node_modules', name)
+  const inside = join(root, 'private/product', scoped)
+  await mkdir(join(inside, 'dist'), { recursive: true })
+  await writeFile(join(inside, 'package.json'), JSON.stringify({ name, version, main: 'dist/index.js' }))
+  await writeFile(join(inside, 'dist/index.js'), '')
+  await symlink(join(root, 'private'), join(root, 'alias'), 'junction')
+  // The local copy must reach the receipt check, even via a macOS-style temp alias.
+  await assert.rejects(verifyDevelopmentRenderer(join(root, 'alias/product/d/node_modules'), []), /renderer receipt/)
+  const linked = join(root, 'other', scoped)
+  await mkdir(dirname(linked), { recursive: true })
+  await symlink(inside, linked, 'junction')
+  await assert.rejects(verifyDevelopmentRenderer(join(root, 'other/d/node_modules'), []), /Unexpected Studio renderer/)
 })
