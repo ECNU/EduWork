@@ -6,11 +6,12 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { parseArgs } from 'node:util'
-const { values } = parseArgs({ options: { shell: { type: 'string' }, runtime: { type: 'string' }, electron: { type: 'string' }, output: { type: 'string' }, 'official-ui': { type: 'string' } } })
+const { values } = parseArgs({ options: { shell: { type: 'string' }, runtime: { type: 'string' }, 'desktop-tools': { type: 'string' }, dependencies: { type: 'string' }, electron: { type: 'string' }, output: { type: 'string' }, 'official-ui': { type: 'string' } } })
 if (!values.shell || !values.runtime || !values.electron || !values.output) throw new Error('Use --shell <built shell> --runtime <pinned Runtime> --electron <executable> --output <new evidence directory> [--official-ui <locked official UI bundle>]')
 const output = resolve(values.output), shell = resolve(values.shell), repository = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 await mkdir(output, { recursive: false })
-const require = createRequire(join(resolve(values.runtime), 'package.json'))
+const tools = resolve(values['desktop-tools'] ?? values.runtime)
+const require = createRequire(join(tools, 'package.json'))
 const { build } = require('esbuild')
 await build({
   stdin: { contents: `import React from 'react'
@@ -18,13 +19,13 @@ import { createRoot } from 'react-dom/client'
 export { React, createRoot }
 export { createUpdateController, UpdateFooter } from './dsh-plugins/workbench-native/src/updates.ts'`, resolveDir: repository, loader: 'ts' },
   outfile: join(output, 'workbench-updates.js'), bundle: true, format: 'iife', globalName: 'WorkbenchUpdates',
-  platform: 'browser', target: 'es2022', jsx: 'automatic', nodePaths: [join(resolve(values.runtime), 'node_modules')],
+  platform: 'browser', target: 'es2022', jsx: 'automatic', nodePaths: [join(resolve(values.dependencies ?? values.runtime), 'node_modules')],
   define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning',
 })
 if (values['official-ui']) await writeFile(join(output, 'official-ui.js'), await readFile(resolve(values['official-ui'])))
 await build({ entryPoints: [fileURLToPath(new URL('../tests/fixtures/native-desktop-smoke.mjs', import.meta.url))],
   outfile: join(output, 'main.cjs'), bundle: true, platform: 'node', format: 'cjs', target: 'es2024', external: ['electron'],
-  nodePaths: [join(resolve(values.runtime), 'node_modules')], alias: {
+  nodePaths: [join(tools, 'node_modules'), join(resolve(values.runtime), 'node_modules')], alias: {
     'fixture-bridge': join(shell, 'src/native-desktop-bridge.mjs'), 'fixture-updates': join(shell, 'src/update-observer.mjs'), 'fixture-window': join(shell, 'src/main.ts'),
     'fixture-backend': join(shell, 'src/backend-controller.ts'), 'fixture-quit': join(shell, 'src/quit-confirmation.ts'),
     'fixture-recovery': join(shell, 'src/fatal-recovery.ts'), 'fixture-locale': join(shell, 'src/locale.ts'),

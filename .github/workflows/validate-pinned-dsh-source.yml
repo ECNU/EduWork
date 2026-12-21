@@ -181,8 +181,6 @@ jobs:
           if ($LASTEXITCODE) { throw 'Shared media template build and assembly checks failed' }
           node --test core/dsh-plugins/workbench-native/test/data-import.test.mjs core/dsh-plugins/workbench-native/test/import-catalog.test.mjs
           if ($LASTEXITCODE) { throw 'Historical directory import qualification failed' }
-          node --test core/packages/dsh-desktop-pet/test/*.test.mjs core/dsh-electron/tests/desktop-pet-core.test.mjs
-          if ($LASTEXITCODE) { throw 'Desktop pet plugin and placement checks failed' }
       - name: Qualify authenticated Host transport and update admission
         timeout-minutes: 15
         shell: pwsh
@@ -202,6 +200,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Locked qualification dependencies failed' }
           $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
           $env:EDUWORK_TEST_DEPENDENCIES = $deps
+          node --test core/packages/dsh-desktop-pet/test/*.test.mjs core/dsh-electron/tests/desktop-pet-core.test.mjs
+          if ($LASTEXITCODE) { throw 'Desktop pet plugin and placement checks failed' }
           $env:EDUWORK_TEST_COMPILER = "$env:RUNNER_TEMP/desktop-compiler"
           node --test core/dsh-plugins/desktop-services/test/attention-host.test.mjs core/dsh-plugins/workbench-native/test/notifications-navigation.test.mjs
           if ($LASTEXITCODE) { throw 'Agent and plugin notification integration checks failed' }
@@ -233,19 +233,11 @@ jobs:
           node --experimental-test-module-mocks --experimental-transform-types --test core/dsh-electron/tests/installer-cleanup.test.mjs
           if ($LASTEXITCODE) { throw 'Native installer startup checks failed' }
           $electron = if ($IsWindows) { "$env:RUNNER_TEMP/electron/runtime/electron.exe" } else { "$env:RUNNER_TEMP/electron/runtime/Electron.app/Contents/MacOS/Electron" }
-          node core/dsh-electron/scripts/probe-native-desktop.mjs --shell "$env:RUNNER_TEMP/native-shell" --runtime "$env:RUNNER_TEMP/native-runtime" --electron $electron --output "$env:RUNNER_TEMP/native-desktop-evidence"
+          node core/dsh-electron/scripts/probe-native-desktop.mjs --shell "$env:RUNNER_TEMP/native-shell" --runtime "$env:RUNNER_TEMP/native-runtime" --desktop-tools $desktopTools --dependencies "$env:RUNNER_TEMP/source-deps" --electron $electron --output "$env:RUNNER_TEMP/native-desktop-evidence"
           if ($LASTEXITCODE) { throw 'Native Electron acceptance failed' }
           $env:EDUWORK_TEST_EVIDENCE = "$env:RUNNER_TEMP/desktop-pet-evidence"
           $pet = Start-Process -FilePath $electron -ArgumentList 'core/dsh-electron/tests/desktop-pet.electron.mjs' -NoNewWindow -Wait -PassThru
           if ($pet.ExitCode) { throw 'Desktop pet Electron checks failed' }
-          $env:EDUWORK_TEST_ELECTRON = $electron
-          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
-          node --test core/dsh-electron/tests/automation-browser.test.mjs
-          if ($LASTEXITCODE) { throw 'Desktop executable as the automation browser failed' }
-          node --test core/dsh-electron/tests/sidebar-browser.test.mjs
-          if ($LASTEXITCODE) { throw 'Agent Sidebar browser checks failed' }
-          node --test core/dsh-plugins/workbench-native/test/window-drag.test.mjs
-          if ($LASTEXITCODE) { throw 'Skills page window drag checks failed' }
       - name: Qualify the assembled desktop product without source resolution hooks
         timeout-minutes: 15
         shell: pwsh
@@ -273,6 +265,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'Maintained literature integration failed' }
           node --test core/scripts/test/remotion-renderer-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Loopback-only video render server checks failed' }
+          # Browser tests need the product's pinned Playwright provider.
+          $env:EDUWORK_TEST_NATIVE_SHELL = "$env:RUNNER_TEMP/native-shell"
+          $electron = if ($IsWindows) { "$env:RUNNER_TEMP/electron/runtime/electron.exe" } else { "$env:RUNNER_TEMP/electron/runtime/Electron.app/Contents/MacOS/Electron" }
+          $env:EDUWORK_TEST_ELECTRON = $electron
+          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/source-product/d"
+          node --test core/dsh-electron/tests/automation-browser.test.mjs
+          if ($LASTEXITCODE) { throw 'Desktop executable as the automation browser failed' }
+          node --test core/dsh-electron/tests/sidebar-browser.test.mjs
+          if ($LASTEXITCODE) { throw 'Agent Sidebar browser checks failed' }
+          node --test core/dsh-plugins/workbench-native/test/window-drag.test.mjs
+          if ($LASTEXITCODE) { throw 'Skills page window drag checks failed' }
       - uses: actions/upload-artifact@v7
         if: always()
         with:

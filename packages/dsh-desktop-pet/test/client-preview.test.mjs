@@ -12,6 +12,7 @@ test('the built settings client previews actions through the real Gateway withou
   // every package's development dependencies. Exercise that same carrier.
   const runtime = process.env.EDUWORK_TEST_RUNTIME || fileURLToPath(new URL('../', import.meta.url))
   const require = createRequire(join(runtime, 'package.json'))
+  const clientRequire = createRequire(join(process.env.EDUWORK_TEST_DEPENDENCIES || runtime, 'package.json'))
   const { Context, Service } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')))
   const { default: Typert } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-typert-registry')))
   const Gateway = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-api-gateway/client')))
@@ -41,7 +42,7 @@ test('the built settings client previews actions through the real Gateway withou
   // PetSettings/PetSelector. A direct Host call would miss argument mapping bugs.
   let client, service
   const window = { addEventListener() {}, removeEventListener() {},
-    __ModuleLoader__: { load(entry) { client = entry.factory(require) } } }
+    __ModuleLoader__: { load(entry) { client = entry.factory(name => name.startsWith('react') ? clientRequire(name) : require(name)) } } }
   runInNewContext(await readFile(new URL('../lib/client.js', import.meta.url), 'utf8'), { window, console })
   const surface = {
     remote: ctx.remote,
