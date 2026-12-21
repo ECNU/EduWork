@@ -12,14 +12,16 @@ import { patchRemotionRendererSource, remotionRendererPatch } from '../patch-rem
 const product = process.env.EDUWORK_TEST_PRODUCT
 
 async function rendererInput() {
-  const { developmentOnly, runtimePatches } = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
-  const anchor = developmentOnly ? 'd/node_modules/@eduwork/dsh-artifact-services/lib/runtime.js' : 'd/package.json'
+  const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  const { dshVersion, runtimePatches } = identity
+  const scoped = dshVersion === '0.3.0-rc.4'
+  const anchor = scoped ? 'd/node_modules/@eduwork/dsh-artifact-services/lib/runtime.js' : 'd/package.json'
   const requireRenderer = createRequire(join(product, anchor))
   const modules = join(product, 'd/node_modules')
-  const renderer = join(modules, developmentOnly ? '@eduwork/node_modules' : '', remotionRendererPatch.package)
-  if (developmentOnly) {
-    const { verifyDevelopmentRenderer } = await import('../dsh030/product-inputs.mjs')
-    await verifyDevelopmentRenderer(modules, runtimePatches)
+  const renderer = join(modules, scoped ? '@eduwork/node_modules' : '', remotionRendererPatch.package)
+  if (scoped) {
+    const { verifyDesktopPatches } = await import('../dsh030/desktop-payload.mjs')
+    await verifyDesktopPatches(modules, identity)
   }
   return { renderer, requireRenderer, runtimePatches }
 }
@@ -94,15 +96,19 @@ test('a port probe that never gets an answer gives up and releases its socket', 
   assert.ok(sockets.every(socket => socket.destroyed))
 })
 
-test('development assembly rejects a stale or incomplete Studio renderer receipt', {
+test('rc.4 assembly rejects a stale or incomplete Studio renderer receipt', {
   skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product',
 }, async t => {
-  const { developmentOnly, runtimePatches } = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
-  if (!developmentOnly) return t.skip('Development layout only')
-  const { verifyDevelopmentRenderer } = await import('../dsh030/product-inputs.mjs')
+  const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  const { dshVersion, runtimePatches } = identity
+  if (dshVersion !== '0.3.0-rc.4') return t.skip('Scoped renderer only')
+  const { verifyDesktopPatches } = await import('../dsh030/desktop-payload.mjs')
   const modules = join(product, 'd/node_modules')
-  await assert.rejects(verifyDevelopmentRenderer(modules, []), /renderer receipt/)
+  const verify = rows => verifyDesktopPatches(modules, { ...identity, runtimePatches: rows })
+  await assert.rejects(verify([]), /renderer receipt/)
+  await assert.rejects(verify([...runtimePatches, runtimePatches[0]]), /receipt/)
+  await assert.rejects(verify(runtimePatches.slice(0, -1)), /receipt/)
   const wrong = structuredClone(runtimePatches)
   wrong[0].afterSHA256 = 'unreviewed'
-  await assert.rejects(verifyDevelopmentRenderer(modules, wrong), /renderer receipt/)
+  await assert.rejects(verify(wrong), /renderer receipt/)
 })

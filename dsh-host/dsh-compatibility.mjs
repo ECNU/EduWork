@@ -46,18 +46,49 @@ const baselines = {
 // Changing it on a Runtime bump locks existing testers out of their data.
 export const dsh030Distribution = 'eduwork-rc2-dev'
 
-// Isolated candidate only. Never project the API onto published plugin locks.
+export function isDsh030Runtime(identity) {
+  return identity?.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
+}
+
+// The ordinary assembler verifies the complete npm inventory before installing
+// the Host. A development profile, even with npm plugins, cannot be promoted.
+export function isDsh030PublicInput(identity) {
+  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web' && identity.distribution === 'eduwork'
+    && identity.developmentOnly === undefined && identity.published === false
+    && identity.pluginMode === 'npm' && identity.runtimeMode === 'npm'
+    && /^[0-9a-f]{64}$/.test(identity.pluginInstallLockSHA256)
+    && Array.isArray(identity.externalPackages) && identity.externalPackages.length > 0
+    && identity.externalPackages.every(p => p?.source === 'npm')
+}
+
+export function isDsh030Public(identity) {
+  if (!isDsh030PublicInput(identity) || identity.automaticUpdates !== true) return false
+  try { versionParts(identity.version) } catch { return false }
+  const stable = !identity.version.includes('-')
+  return identity.sourceRelease === stable && identity.sourceAlpha === !stable
+    && identity.releaseChannel === (stable ? 'stable' : 'development')
+}
+
 export function isDsh030Development(identity) {
   return identity?.distribution === dsh030Distribution && identity.kind === 'eduwork-web'
-    && identity.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
+    && isDsh030Runtime(identity)
     && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
     && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'
     && /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)
 }
 
 export function developmentPluginPeers(manifest, identity) {
-  if (!isDsh030Development(identity) || !/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) {
+  if (!isDsh030Development(identity)) {
     throw Error('Only rebuilt product plugins in the isolated development assembly may use these peers')
+  }
+  return privateDesktopPeers(manifest, identity)
+}
+
+export function privateDesktopPeers(manifest, identity) {
+  const compilerInput = isDsh030Runtime(identity) && identity.source === 'npm-lock'
+    && identity.distribution === undefined && identity.published === undefined && identity.developmentOnly === undefined
+  if (!(compilerInput || isDsh030Development(identity) || isDsh030PublicInput(identity)) || !/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) {
+    throw Error('Only rebuilt product plugins may use these desktop peers')
   }
   return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
     name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
@@ -66,7 +97,7 @@ export function developmentPluginPeers(manifest, identity) {
 }
 
 export function qualifiedDesktopBaseline(identity) {
-  if (isDsh030Development(identity)) {
+  if (isDsh030Development(identity) || isDsh030Public(identity)) {
     return { commit: identity.dshCommit, native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true }
   }
   const baseline = Object.hasOwn(baselines, identity?.dshVersion) ? baselines[identity.dshVersion] : undefined

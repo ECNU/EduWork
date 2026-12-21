@@ -35,7 +35,8 @@ const runtimeReceipt = JSON.parse(await readFile(join(runtime, '.chatecnu-dsh-ru
 let publishedLocks, identity, adaptPrivateManifest
 if (compiler) {
   const dev = await import('./dsh030/product-inputs.mjs')
-  identity = await dev.developmentIdentity(runtime, values.version)
+  const { verifyRuntime } = await import('./dsh030/check.mjs')
+  identity = await verifyRuntime(runtime, { desktop: true })
   publishedLocks = await dev.checkDevelopmentPlugins(runtime, dependencies)
   adaptPrivateManifest = dev.adaptPrivateManifest
   for (const [name, version] of [['esbuild', '0.28.2'], ['lightningcss', '1.33.0']]) {
@@ -78,7 +79,7 @@ const { transform: transformCSS } = require('lightningcss')
 const sharedRoot = join(dependencies, 'node_modules/@eduwork/dsh-artifact-services')
 const shared = JSON.parse(await readFile(join(sharedRoot, 'package.json'), 'utf8'))
 const sharedAliases = Object.fromEntries(Object.entries(shared.exports).map(([key, path]) => [shared.name + (key === '.' ? '' : key.slice(1)), join(sharedRoot, path)]))
-const report = { scope: compiler ? 'isolated development bundles' : 'product-owned extension bundles; published plugins are not rebuilt', dshVersion: runtimeReceipt.dshVersion, productRelease, packages: [], externalPackages: publishedLocks }
+const report = { scope: 'product-owned extension bundles; published plugins are not rebuilt', dshVersion: runtimeReceipt.dshVersion, productRelease, packages: [], externalPackages: publishedLocks }
 report.mediaTemplate = await verifyMediaTemplate(sharedRoot)
 // These are separately rebuilt, private candidate artifacts. Their DSH peers
 // describe this target, not the default-version npm builds in the source tree.

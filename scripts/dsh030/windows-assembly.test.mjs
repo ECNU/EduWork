@@ -6,6 +6,7 @@ import { verifyWindowsNode, effectiveSourceAlpha, portableMigrationConfiguration
 import { pinnedNodeVersion } from '../lib/node-runtime-contract.mjs'
 import { fileCardPrimitivesBinding } from '../native-file-reference-ui.mjs'
 import { candidate } from './check.mjs'
+import { digest } from './product-inputs.mjs'
 import { join } from 'node:path'
 
 const lock = JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8'))
@@ -18,7 +19,7 @@ const nodeVersion = 'v' + lock.node.version
 const host = { nodeVersion, upstreamCommit: lock.commit, upstreamVersion: lock.packageVersion }
 const args = { identity, dsh030: true, nodeVersion, receipt: { host }, dataLayout: 'portable' }
 
-test('Windows 0.3 uses the candidate Node pin only in an isolated development build', async () => {
+test('the isolated Windows desktop does not gain migration or updates with the shared Node pin', async () => {
   assert.equal(qualifiedDesktopBaseline(identity).commit, lock.commit)
   await verifyWindowsNode(args)
   assert.equal(effectiveSourceAlpha(identity), true)
@@ -29,6 +30,30 @@ test('Windows 0.3 uses the candidate Node pin only in an isolated development bu
     { nodeVersion: 'v0.0.0' }, { receipt: { host: { ...host, nodeVersion: 'v0.0.0' } } },
     { receipt: { host: { ...host, upstreamCommit: '0'.repeat(40) } } },
   ]) await assert.rejects(verifyWindowsNode({ ...args, ...change }))
+})
+
+test('normal rc.4 desktop requires a release identity, an ordinary shell and locked npm inputs', async () => {
+  const receipt = { host, dshVersion: lock.packageVersion, dshCommit: lock.commit,
+    desktopToolsLockSHA256: await digest(join(candidate, 'desktop-probe/package-lock.json')) }
+  const staged = { distribution: 'eduwork', kind: 'eduwork-web', pluginMode: 'npm', runtimeMode: 'npm',
+    dshVersion: lock.packageVersion, dshCommit: lock.commit, published: false,
+    pluginInstallLockSHA256: 'a'.repeat(64), externalPackages: [{ source: 'npm' }] }
+  const verify = (identity, shell = receipt) => verifyWindowsNode({ identity, receipt: shell, nodeVersion })
+  await assert.rejects(verify(staged))
+  for (const stable of [true, false]) {
+    const release = { ...staged, version: stable ? '0.5.0' : '0.5.0-dev.20261221.1', automaticUpdates: true,
+      sourceAlpha: !stable, sourceRelease: stable, releaseChannel: stable ? 'stable' : 'development' }
+    assert.equal(qualifiedDesktopBaseline(release).commit, lock.commit)
+    await verify(release)
+    for (const delta of [{ developmentOnly: true }, { distribution: identity.distribution }, { pluginMode: 'development' },
+      { dshCommit: 'b'.repeat(40) }, { sourceAlpha: stable }, { automaticUpdates: false },
+      { pluginInstallLockSHA256: undefined }, { externalPackages: [{ source: 'development' }] }]) {
+      assert.equal(qualifiedDesktopBaseline({ ...release, ...delta }), undefined)
+      await assert.rejects(verify({ ...release, ...delta }))
+    }
+    for (const delta of [{ developmentOnly: true }, { desktopToolsLockSHA256: 'b'.repeat(64) },
+      { host: { ...host, upstreamCommit: 'b'.repeat(40) } }]) await assert.rejects(verify(release, { ...receipt, ...delta }))
+  }
 })
 
 test('development identity requires all opt-ins and the exact released upstream revision', async () => {

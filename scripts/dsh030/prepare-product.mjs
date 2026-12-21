@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve, relative, sep, isAbsolute } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { omittedEdges } from '../omit-runtime-packages.mjs'
 import { installProductHost } from '../../dsh-host/install-product-host.mjs'
 import { copySourceSkills } from '../copy-source-skills.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
@@ -21,7 +22,8 @@ const outside = (root, path) => {
 
 // Copy only runtime dependencies reachable from the supplied plugin builds.
 // Retain their original Node resolution order. Never flatten them onto the Host.
-export async function copyPlugins(dependencies, modules, plugins) {
+export async function copyPlugins(dependencies, modules, plugins, { omitUnused = false } = {}) {
+  const omitted = new Map()
   const source = join(dependencies, 'node_modules')
   const target = join(modules, '@eduwork')
   const destinations = new Map()
@@ -52,7 +54,11 @@ export async function copyPlugins(dependencies, modules, plugins) {
         })
         if (!pkg) continue
         assert(satisfies(pkg.version, range), 'Incompatible plugin dependency ' + name)
-        await copyPackage(path)
+        if (omitUnused && omittedEdges[manifest.name]?.includes(name)) {
+          omitted.set(path, name + '@' + pkg.version)
+        } else {
+          await copyPackage(path)
+        }
         found = true
         break
       }
@@ -63,6 +69,8 @@ export async function copyPlugins(dependencies, modules, plugins) {
     }
   }
   for (const { name } of plugins) await copyPackage(join(dependencies, 'node_modules', name))
+  // A package required by a different edge remains part of the product.
+  return [...new Set([...omitted].filter(([dir]) => !seen.has(dir)).map(([, label]) => label))].sort()
 }
 
 export async function prepare({ runtime, dependencies, clients, host, output, version }) {

@@ -5,6 +5,7 @@ import { chmod, rename } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins } from '../../scripts/dsh030/desktop-payload.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 import {
   capture, copyFileTo, copyTree, ensureDir, fullPath, isFile, isMainModule,
@@ -36,6 +37,8 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await runNode(join(scriptRoot, '../../scripts/verify-product-release-identity.mjs'), [product, version])
     .catch(() => { throw new Error('Product release identity verification failed') })
   const receipt = await readJSON(join(shellBuild, 'source-receipt.json'))
+  await verifyPublicShell(identity, receipt)
+  const expectedPlugins = await verifyDesktopPlugins(product, identity, 'linux-x64')
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
@@ -56,6 +59,7 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'linux-x64')
+  await finalizeDesktopPlugins(join(output, 'resources/product'), identity, expectedPlugins)
   await ensureDir(join(output, 'resources/runtime'))
   await copyFileTo(node, join(output, 'resources/runtime/node'))
   await copyFileTo(nodeLicense, join(output, 'resources/runtime/LICENSE-Node'))

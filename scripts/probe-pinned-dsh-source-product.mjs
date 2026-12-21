@@ -35,7 +35,6 @@ const notifications = new TaskNotifications({ foreground: () => false, show() {}
 let directoryRequests = 0
 const bridge = await startNativeBridge({ vault, pickDirectory: async () => { directoryRequests++; return workspace }, attention: body => notifications.handle(body), openExternal() { throw new Error('Unexpected external navigation in synthetic probe') } })
 const { DesktopHostProcess } = await import(pathToFileURL(join(hostRoot, 'host-process.mjs')).href)
-const { authenticateWebHost } = await import(pathToFileURL(join(hostRoot, 'web-document.mjs')).href)
 let host
 const logs = []
 const report = { success: false, scope: 'assembled source product; synthetic credentials; no source import hooks', boots: [], rpc: [] }
@@ -55,11 +54,13 @@ try {
   } finally { await store.close() }
   for (const round of [1, 2]) {
     const prepared = await prepareProductProfile({ product, home, shell: 'electron', userConfig: config })
-    host = new DesktopHostProcess(process.execPath, join(product, 'd'), prepared.profile, undefined,
-      { ...process.env, ...prepared.environment }, undefined, undefined, undefined, undefined,
+    host = new DesktopHostProcess(process.execPath, join(product, 'd'), prepared.profile,
+      { environment: { ...process.env, ...prepared.environment } },
       { bootstrap: bridge.bootstrap, onLog: line => logs.push(line) })
     const ready = await host.start(), origin = new URL(ready.url).origin
-    const cookie = await authenticateWebHost(ready.url)
+    const cookie = ready.authenticationCookie
+    assert.equal(ready.url, origin + '/')
+    assert(/^dsh-desktop-session=[A-Za-z0-9_-]{43}$/.test(cookie), 'Expected an authenticated parent session')
     const rpc = async (method, args = {}) => {
       const rpcId = randomUUID()
       const response = await fetch(origin + '/api/' + method, { method: 'POST',

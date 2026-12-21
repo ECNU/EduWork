@@ -11,7 +11,7 @@ import { readPublishedPackageLocks, verifyPublishedPackageInputs, publishedPacka
 import { runtimeFileExclusion } from '../lib/runtime-file-policy.mjs'
 import { verifyPluginNotificationConsumers } from '../plugin-notification-contract.mjs'
 import { packages } from '../packages/catalog.mjs'
-import { dsh030Distribution, developmentPluginPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
+import { dsh030Distribution, privateDesktopPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
 
 export const json = async path => JSON.parse(await readFile(path, 'utf8'))
 export const digest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
@@ -20,7 +20,7 @@ export const pluginNames = packages.map(row => row.name)
 const expected = [
   '@deepseek-ai/dsh-browser-use', '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp',
   '@deepseek-ai/dsh-experimental-browser-use-runtime', '@deepseek-ai/dsh-subagent-acp',
-  '@deepseek-ai/dsh-subagent-codex', '@openai/codex', '@playwright/mcp', 'playwright', 'playwright-core',
+  '@deepseek-ai/dsh-subagent-codex', '@openai/codex', '@playwright/mcp', 'playwright', 'playwright-core', 'typescript',
 ]
 
 export function checkExtras(rows, runtimeLock) {
@@ -41,7 +41,7 @@ export async function installExtras(runtime) {
   const lock = await json(join(runtime, '.chatecnu-dsh-npm-install-lock.json'))
   const extras = await json(extrasFile)
   checkExtras(extras, lock)
-  const npm = createRequire(join(dirname(process.execPath), 'node_modules/npm/package.json'))
+  const npm = createRequire(join(dirname(process.execPath), process.platform === 'win32' ? '.' : '../lib', 'node_modules/npm/package.json'))
   const pacote = npm('pacote')
   for (const { name } of extras) {
     const entry = await stat(join(modules, name)).catch(error => {
@@ -69,7 +69,7 @@ export async function installExtras(runtime) {
 }
 
 export function adaptPrivateManifest(manifest, identity) {
-  manifest.peerDependencies = developmentPluginPeers(manifest, identity)
+  manifest.peerDependencies = privateDesktopPeers(manifest, identity)
   manifest.private = true
   const retired = '@deepseek-ai/dsh-client-ui-settings-plugins'
   if (manifest.dsh?.client?.inject?.includes(retired)) {
@@ -108,10 +108,10 @@ export async function verifyInstalledPlugins(locks, modules) {
 
 // Project the verified npm inputs through the same pruning policy as the Windows shell.
 // The output must still contain every retained file with its original bytes.
-export function windowsPluginFiles(files) {
+export function windowsPluginFiles(files, platform = 'win32-x64') {
   return Object.fromEntries(Object.entries(files).map(([name, contents]) => [
     name, Object.fromEntries(Object.entries(contents).filter(([path]) =>
-      !runtimeFileExclusion('d/node_modules/' + name + '/' + path, 'win32-x64'))),
+      !runtimeFileExclusion('d/node_modules/' + name + '/' + path, platform))),
   ]))
 }
 
@@ -133,7 +133,7 @@ export async function publishedPluginReceipt(d, externalPackages) {
   return { publishedPackageFiles: files, pluginInstallLockSHA256 }
 }
 
-export async function expectedWindowsPlugins(product, identity) {
+export async function expectedWindowsPlugins(product, identity, platform) {
   const d = join(product, 'd')
   const { externalPackages, publishedPackageFiles, pluginInstallLockSHA256 } = identity
   if (externalPackages.every(p => p.source === 'development')) {
@@ -150,7 +150,7 @@ export async function expectedWindowsPlugins(product, identity) {
   const expected = await publishedPluginReceipt(d, externalPackages)
   assert.equal(pluginInstallLockSHA256, expected.pluginInstallLockSHA256, 'Stale plugin install lock receipt')
   assert.deepEqual(publishedPackageFiles, expected.publishedPackageFiles, 'Stale published plugin file receipt')
-  return windowsPluginFiles(expected.publishedPackageFiles)
+  return windowsPluginFiles(expected.publishedPackageFiles, platform)
 }
 
 async function checkPublishedInputs(runtime, dependencies) {

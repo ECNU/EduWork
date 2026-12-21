@@ -1,6 +1,7 @@
 // Opt-in migration probe. Uses a verified npm Runtime and a new, synthetic home.
 // This does not qualify EduWork plugins, an installed user's data, or a desktop build.
 import assert from 'node:assert/strict'
+import { localWebEntry } from './dsh030/probe-login.mjs'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
@@ -29,10 +30,11 @@ assert.equal(receipt.arch, process.arch)
 assert.equal(receipt.packageLockSHA256, lock.runtime.npm.packageLockSHA256)
 assert.equal(hash(await readFile(join(runtime, '.chatecnu-dsh-npm-install-lock.json'))), receipt.packageLockSHA256)
 const require = createRequire(join(runtime, 'package.json'))
+const lockedPackages = JSON.parse(packageLockBytes).packages
 const load = async name => {
   const packageName = name.startsWith('@') ? name.split('/').slice(0, 2).join('/') : name.split('/')[0]
   const installed = await json(join(runtime, 'node_modules', packageName, 'package.json'))
-  assert.equal(installed.version, manifest.dependencies[packageName], `Unexpected probe dependency: ${packageName}`)
+  assert.equal(installed.version, lockedPackages['node_modules/' + packageName]?.version, `Unexpected probe dependency: ${packageName}`)
   return import(pathToFileURL(require.resolve(name)).href)
 }
 // Refuse existing directories, including an existing user's home. Keep evidence after the run.
@@ -60,6 +62,7 @@ try {
     { id: 'session-log-deepseek', disabled: true }, { id: 'deepseek-account', disabled: true },
     { id: 'account-controller', disabled: true }, { id: 'ui-settings-account', disabled: true },
     { id: 'plugin-package-inventory-deepseek', disabled: true },
+    { id: 'web-runtime', config: { openBrowser: false, printUrl: false } },
   ]))
   const installAnchor = join(runtime, 'node_modules/@deepseek-ai/dsh/package.json')
   const profile = loadProfileDirectory('eduwork-upgrade-probe', profileDir, installAnchor)
@@ -70,7 +73,7 @@ try {
   application = await runProfile({ environment, profile: 'upgrade-probe', resolvedProfile: { profile, installAnchor },
     patchFiles: [], args: ['--no-open', '--host', '127.0.0.1', '--port', '0'] })
   const ctx = application.ctx
-  const officeService = manifest.dependencies['@deepseek-ai/dsh-office-kit'] ? 'officeKit' : 'officeToPdf'
+  const officeService = lockedPackages['node_modules/@deepseek-ai/dsh-office-kit'] ? 'officeKit' : 'officeToPdf'
   report.services = Object.fromEntries(['settings', 'agentPresets', 'pluginManager', officeService, 'workspaceFiles',
     'configEditor', 'connection', 'webServer', 'llm'].map(key => [key, !!ctx.get(key)]))
   assert.ok(Object.values(report.services).every(Boolean), 'A required upstream service failed to activate')
@@ -79,7 +82,7 @@ try {
   report.presets = await ctx.agentPresets.list()
   assert.ok(report.presets.length > 0 && report.presets.every(preset => !preset.broken))
   const origin = `http://127.0.0.1:${ctx.webServer.port}`
-  const bootstrap = await fetch(ctx.connection.authenticatedUrl(origin), { redirect: 'manual' })
+  const bootstrap = await fetch(localWebEntry(ctx), { redirect: 'manual' })
   const cookie = bootstrap.headers.get('set-cookie')?.split(';', 1)[0]
   await bootstrap.body?.cancel()
   assert.equal(bootstrap.status, 303)

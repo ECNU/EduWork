@@ -17,12 +17,13 @@ test('published product plugins retain required DSH peers even when disabled by 
   const read=async path=>JSON.parse(await readFile(path,'utf8'))
   const dependencies=await read(join(pinnedDshDirectory,'source-probe/package-lock.json'))
   const host=await read(join(runtime,'.chatecnu-dsh-npm-install-lock.json'))
+  const extras=await read(join(pinnedDshDirectory,'desktop-extras.json'))
   for(const name of Object.keys(dependencies.packages[''].dependencies).filter(name=>name.startsWith('@eduwork/'))){
     const manifest=dependencies.packages['node_modules/'+name]
     for(const [peer,range] of Object.entries(manifest.peerDependencies??{})){
       if(!peer.startsWith('@deepseek-ai/')||manifest.peerDependenciesMeta?.[peer]?.optional)continue
       const supplied=dependencies.packages[`node_modules/${name}/node_modules/${peer}`]
-        ??host.packages['node_modules/'+peer]??dependencies.packages['node_modules/'+peer]
+        ??host.packages['node_modules/'+peer]??dependencies.packages['node_modules/'+peer]??extras.find(pkg=>pkg.name===peer)
       assert.ok(supplied,`${name} is missing required DSH provider ${peer}`)
       assert.ok(satisfies(supplied.version,range),`${name} rejects locked ${peer}@${supplied.version}`)
     }

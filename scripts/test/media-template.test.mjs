@@ -28,7 +28,7 @@ async function fixture(t) {
 
 test('a clean source build generates a usable shared template and preserves it across product relocation', {skip:!runtime && 'Set EDUWORK_TEST_RUNTIME to the pinned DSH Runtime'}, async t => {
   const {root, artifactRoot} = await fixture(t)
-  const {transform,build} = createRequire(join(runtime, 'package.json'))('esbuild')
+  const {transform,build} = createRequire(join(process.env.EDUWORK_TEST_COMPILER ?? runtime, 'package.json'))('esbuild')
   const output = await buildVideoTemplate({artifactRoot, transform})
   const built = await verifyMediaTemplate(artifactRoot)
   assert.ok(built.bytes > 0)

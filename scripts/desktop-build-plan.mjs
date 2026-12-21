@@ -83,6 +83,7 @@ export function desktopCacheInputPaths(plan) {
     npmRuntime: [`${candidate}/npm-runtime/package-lock.json`],
     sourceNpm: [
       `${candidate}/source-probe/package-lock.json`,
+      `${candidate}/desktop-compiler/package-lock.json`,
       `${candidate}/desktop-probe/package-lock.json`,
       'scripts/electron-builder/package-lock.json',
     ],

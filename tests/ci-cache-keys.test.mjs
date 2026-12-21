@@ -35,6 +35,7 @@ async function coreFixture() {
       packageVersion: '0.2.2-rc.3',
     }),
     'third_party/dsh/candidate/desktop-probe/package-lock.json': '{"lock":"desktop"}',
+    'third_party/dsh/candidate/desktop-compiler/package-lock.json': '{"lock":"compiler"}',
     [candidatePath + '/npm-runtime/package-lock.json']: '{"lock":"plugin-runtime"}',
     'third_party/dsh/candidate/npm-runtime/package-lock.json': '{"lock":"runtime"}',
     'third_party/dsh/candidate/source-probe/package-lock.json': '{"lock":"source"}',
