@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T08:04:01.086Z",
-  "fileSetSHA256": "720964068e3ce6832f2ba2a3fca7fa4826876e7fb55652a425270e7b3b0fbe30",
+  "createdAt": "2026-12-22T08:18:43.681Z",
+  "fileSetSHA256": "b3e9ff58c7790bdc1db7dd16de7ddce52ad5b5a7bd73762a4b6c58cd73045333",
   "files": [
     {
       "path": ".gitattributes",
@@ -1085,7 +1085,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
-      "sha256": "cb60209f2d1c22600e233f951a3f479f7dc4ac9468e9fabbcf7c3650aa75a412"
+      "sha256": "325fd4a2296c63fd852a9769a339199679ff2c8dcd4a54cad200ea1e033c857f"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.ps1",
@@ -3153,7 +3153,7 @@
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/product-inventory.js",
-      "sha256": "3bd765e9204126ff4c8d8462c7aa70bbc73aeeacb671b8a7aa193a28ebf998c0"
+      "sha256": "5f4ef5e61c9e27a9151a9233c73b26e0cc2f59cc73643ebfb110175fa8cc6db5"
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/typert-schemas.js",
@@ -3181,7 +3181,7 @@
     },
     {
       "path": "dsh-plugins/component-inventory-native/test/product-inventory.test.mjs",
-      "sha256": "00a05b4f75687a36b0f77b4a1ebc3dc52864c923eb12144235756d0154eb83ab"
+      "sha256": "b1b3b6995699a4df862cbb0428ee422397babceb926f67f25181ae7a24995b16"
     },
     {
       "path": "dsh-plugins/credentials-native/lib/client.js",
@@ -25829,7 +25829,7 @@
     },
     {
       "path": "tests/macos-architecture.test.mjs",
-      "sha256": "f0626086dc000cd4d4cc4c9c7dfa9eefe0d4aad1293e8d18b1e35b59f1ac33f3"
+      "sha256": "1b7177a47567305dca37652da6667907903288acc7c27e961ac2f5a475e48f04"
     },
     {
       "path": "tests/macos-native-inputs.test.mjs",

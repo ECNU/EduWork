@@ -54,6 +54,33 @@ test('About reports the edition and running Electron version without mistaking t
   }
 })
 
+test('video status follows the packaged media environment even when a different renderer exists at the root', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-media-inventory-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const put = async (path, value = {}) => {
+    await mkdir(dirname(join(root, path)), { recursive: true })
+    await writeFile(join(root, path), JSON.stringify(value))
+  }
+  const env = { EDUWORK_PRODUCT_ROOT: root, EDUWORK_DESKTOP_SHELL: 'electron', DSH_MEDIA_BROWSER: join(root, 'Electron') }
+  const media = 'd/node_modules/@eduwork'
+  const video = () => productInventory(env).components.find(row => row.id === 'video-production')
+  await put('assembly.json')
+  await put('Electron')
+  await put('d/node_modules/remotion/package.json', { version: 'old' })
+  await put(media + '/node_modules/remotion/package.json', { version: '4.0.520' })
+  for (const platform of ['darwin-arm64', 'darwin-x64', 'win32-x64']) {
+    const binary = platform === 'win32-x64' ? 'win32-x64-msvc/ffmpeg.exe' : platform + '/ffmpeg'
+    const file = '/node_modules/@remotion/compositor-' + binary
+    await put('d' + file)
+    await put('desktop-resources.json', { platform, environment: { DSH_MEDIA_NODE_ENV: media } })
+    assert.equal(video().status, 'missing')
+    await put(media + file)
+    assert.equal(video().status, 'ready')
+    assert.equal(video().version, '4.0.520')
+    assert.equal(video().path, media + '/node_modules/remotion')
+  }
+})
+
 test('macOS receipts resolve native executables and preserve older receipts without invented versions', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-mac-inventory-'))
   t.after(() => rm(root, { recursive: true, force: true }))
