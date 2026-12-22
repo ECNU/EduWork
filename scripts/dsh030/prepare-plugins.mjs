@@ -7,7 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { inspectArchive } from '../packages/archive.mjs'
-import { groups, packages, selectPackage } from '../packages/catalog.mjs'
+import { productPackages, selectPackage } from '../packages/catalog.mjs'
 import { npm } from '../packages/npm.mjs'
 import { verifyMediaTemplate } from '../verify-media-template.mjs'
 import { candidate, verifyRuntime } from './check.mjs'
@@ -24,17 +24,17 @@ const outside = (root, dir) => {
 export async function pluginPlan() {
   const dependencies = {}, builds = []
   const manifests = new Map()
-  for (const pkg of packages) {
+  for (const pkg of productPackages) {
     const manifest = await json(join(repository, pkg.directory, 'package.json'))
     assert.equal(manifest.name, pkg.name)
     manifests.set(pkg.name, manifest)
   }
-  for (const group of groups) {
+  for (const group of new Set(productPackages.map(p => p.group))) {
     const root = selectPackage(group).directory
     const path = join(repository, root, 'package-lock.json')
     const lock = await json(path)
     builds.push({ group, root, lockSHA256: await digest(path) })
-    for (const pkg of packages.filter(p => p.group === group)) {
+    for (const pkg of productPackages.filter(p => p.group === group)) {
       const manifest = manifests.get(pkg.name)
       assert(!manifest.optionalDependencies, 'Review optional plugin dependencies')
       for (const [name, range] of Object.entries(manifest.dependencies ?? {})) {
@@ -117,7 +117,7 @@ async function prepare(runtime, output, published) {
       npm([...ci, '--include=dev'], { cwd, stdio: 'inherit' })
       npm(['run', 'build', '--if-present'], { cwd, stdio: 'inherit',
         env: { ...process.env, EDUWORK_MESSAGE_EDIT_RUNTIME: runtime } })
-      for (const pkg of packages.filter(p => p.group === group)) {
+      for (const pkg of productPackages.filter(p => p.group === group)) {
         const dir = join(build, pkg.directory)
         const [pack] = JSON.parse(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', build], { cwd: dir }))
         const archive = join(build, pack.filename)

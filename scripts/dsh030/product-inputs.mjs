@@ -11,13 +11,13 @@ import { patchRemotionRendererRuntime, remotionRendererPatch } from '../patch-re
 import { readPublishedPackageLocks, verifyPublishedPackageInputs, publishedPackageFiles } from '../published-package-inputs.mjs'
 import { runtimeFileExclusion } from '../lib/runtime-file-policy.mjs'
 import { verifyPluginNotificationConsumers } from '../plugin-notification-contract.mjs'
-import { packages } from '../packages/catalog.mjs'
+import { productPackages } from '../packages/catalog.mjs'
 import { dsh030Distribution, privateDesktopPeers, isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
 
 export const json = async path => JSON.parse(await readFile(path, 'utf8'))
 export const digest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
 export const extrasFile = join(candidate, 'desktop-extras.json')
-export const pluginNames = packages.map(row => row.name)
+export const pluginNames = productPackages.map(row => row.name)
 const expected = [
   '@deepseek-ai/dsh-browser-use', '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp',
   '@deepseek-ai/dsh-experimental-browser-use-runtime', '@deepseek-ai/dsh-subagent-acp',
@@ -174,7 +174,7 @@ export async function checkDevelopmentPlugins(runtime, dependencies) {
   const published = fromSource ? null : await checkPublishedInputs(runtime, dependencies)
   const entry = join(runtime, 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js')
   const { evaluatePluginCompatibility } = await import(pathToFileURL(entry))
-  return Promise.all(packages.map(async ({ name, directory }) => {
+  return Promise.all(productPackages.map(async ({ name, directory }) => {
     const dir = join(dependencies, 'node_modules', name)
     const manifest = await json(join(dir, 'package.json'))
     const lock = published?.get(name)

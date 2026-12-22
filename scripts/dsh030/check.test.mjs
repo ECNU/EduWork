@@ -6,7 +6,7 @@ import { finalizeWindowsPlugins } from '../../dsh-electron/scripts/assemble-wind
 import { pruneRuntimeFiles } from '../lib/runtime-file-policy.mjs'
 import { checkDevelopmentPlugins, verifyInstalledPlugins, windowsPluginFiles } from './product-inputs.mjs'
 import { checkLock, pluginPlan } from './prepare-plugins.mjs'
-import { packages } from '../packages/catalog.mjs'
+import { packages, productPackages } from '../packages/catalog.mjs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -25,7 +25,7 @@ test('desktop production pins follow the plugin build locks without installing p
   const manifest = await read(join(dir, 'package.json'))
   const lock = await read(join(dir, 'package-lock.json'))
   checkLock(manifest, lock, dependencies)
-  assert.equal(builds.length, new Set(packages.map(p => p.group)).size)
+  assert.equal(builds.length, new Set(productPackages.map(p => p.group)).size)
   assert(!Object.keys(dependencies).some(name => name.startsWith('@eduwork/')))
   assert.throws(() => checkLock(manifest, lock, { ...dependencies, react: '0.0.0' }))
   const key = 'node_modules/react'
@@ -47,7 +47,7 @@ test('published desktop plugins have exact registry pins and no conflicting Runt
   const manifest = await read(join(candidate, 'source-probe/package.json'))
   const lock = await read(join(candidate, 'source-probe/package-lock.json'))
   const runtime = await read(join(candidate, 'npm-runtime/package-lock.json'))
-  assert.deepEqual(receipts.map(p => p.name), packages.map(p => p.name).sort())
+  assert.deepEqual(receipts.map(p => p.name), productPackages.map(p => p.name).sort())
   assert.deepEqual(lock.packages[''].dependencies, manifest.dependencies)
   verifyDependencyOverlay(lock, runtime)
   for (const receipt of receipts) {

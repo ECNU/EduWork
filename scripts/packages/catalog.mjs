@@ -21,8 +21,10 @@ export const packages = [
   { id: 'dsh-calendar-subscriptions', name: '@eduwork/dsh-calendar-subscriptions', directory: 'dsh-plugins/calendar-subscriptions', group: 'dsh-calendar-subscriptions' },
   { id: 'dsh-academic-calendar', name: '@eduwork/dsh-academic-calendar', directory: 'packages/dsh-academic-calendar', group: 'dsh-academic-calendar' },
   { id: 'dsh-verymath', name: '@eduwork/dsh-verymath', directory: 'packages/dsh-verymath', group: 'dsh-verymath' },
-  { id: 'dsh-diagram', name: '@eduwork/dsh-diagram', directory: 'packages/dsh-diagram', group: 'dsh-diagram' },
+  { id: 'dsh-diagram', name: '@eduwork/dsh-diagram', directory: 'packages/dsh-diagram', group: 'dsh-diagram', inProduct: false },
 ]
+// The desktop installs these from npm, each with a receipt in the DSH candidate.
+export const productPackages = packages.filter(p => p.inProduct !== false)
 export const groups = [...new Set(packages.map(p => p.group))]
 // Also checked on Windows: these plugins handle the host's own paths, which differ there.
 export const windowsGroups = ['dsh-auto-approval', 'dsh-diagram']
