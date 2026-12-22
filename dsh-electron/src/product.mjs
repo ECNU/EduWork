@@ -475,6 +475,7 @@ async function prepareDesktop() {
         ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
           previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
+          feedLayout: settings.installedFeedLayout,
           Coordinator:DesktopUpdateCoordinator,
           stopBeforeInstall:()=>desktopExit.prepareInstaller(()=>stopDesktopForExit({beforeInstall:true,requireGraceful:true,
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),

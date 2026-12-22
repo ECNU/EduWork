@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { X509Certificate } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
@@ -25,13 +25,19 @@ async function check() {
   const source = name => pathToFileURL(join(process.env.EDUWORK_TEST_SOURCE, name))
   const { startInstalledUpdates } = await import(source('installed-updates.mjs'))
   const { softwareUpdateControl } = await import(source('software-update-control.mjs'))
+  const { migrateUpdateChannel } = await import(source('update-channel-migration.mjs'))
   const version = app.getVersion()
   const policies = []
-  const open = () => softwareUpdateControl({
-    dataRoot: directory, version, policy: 'stable',
+  const onPolicy = async policy => {
+    policies.push(policy)
+    await writeFile(join(directory, 'state/update-preferences.json'), JSON.stringify({ schemaVersion: 1, policy, source: 'user' }))
+  }
+  const open = async () => softwareUpdateControl({
+    dataRoot: directory, version, policy: await migrateUpdateChannel({ dataRoot: directory, version }), onPolicy,
     start: ({ policy }) => startInstalledUpdates({
       app: { isPackaged: true }, resourcesPath: directory, version, policy,
-      Coordinator: DesktopUpdateCoordinator, onPolicy: async value => policies.push(value),
+      Coordinator: DesktopUpdateCoordinator, onPolicy,
+      feedLayout: process.env.EDUWORK_TEST_MODE === 'named' ? 'v2' : undefined,
       stopBeforeInstall: assert.fail,
     }),
   })
@@ -51,30 +57,76 @@ async function check() {
     }
     assert.fail('Update download timed out')
   }
-  const older = await control.action('check-updates')
-  assert.equal(older.update.state, 'idle', older.message)
-  assert.equal(older.update.latestVersion, undefined)
-  // The same client is outside the 10% rollout and inside the 50% rollout.
-  const withheld = await control.action('check-updates')
-  assert.equal(withheld.update.state, 'idle', withheld.message)
-  assert.equal(withheld.update.latestVersion, undefined)
-  const stable = await control.action('check-updates')
-  assert.equal(stable.update.latestVersion, '0.4.16', stable.message)
-  assert.equal(autoUpdater.allowDowngrade, false)
-  assert.equal(autoUpdater.allowPrerelease, false)
-  await control.action('disable-software-updates')
-  await control.close()
-  control = await open()
-  assert.equal((await control.action('check-updates')).update.state, 'disabled')
-  await control.action('enable-software-updates')
-  const preview = await control.action('use-development-updates')
-  assert.equal(preview.update.latestVersion, '0.4.17-dev.1', preview.message)
+  const mode = process.env.EDUWORK_TEST_MODE
+  if (mode === 'legacy') {
+    assert.equal((await control.action('check-updates')).update.latestVersion, '0.5.0')
+    assert.equal((await control.action('use-development-updates')).update.latestVersion, '0.5.0')
+    await control.action('disable-software-updates')
+    await control.close()
+    return
+  }
+  let preview
+  if (mode !== 'named') {
+    const older = await control.action('check-updates')
+    assert.equal(older.update.state, 'idle', older.message)
+    assert.equal(older.update.latestVersion, undefined)
+    // The same client is outside the 10% rollout and inside the 50% rollout.
+    const withheld = await control.action('check-updates')
+    assert.equal(withheld.update.state, 'idle', withheld.message)
+    assert.equal(withheld.update.latestVersion, undefined)
+    const stable = await control.action('check-updates')
+    assert.equal(stable.update.latestVersion, '0.5.1', stable.message)
+    assert.equal(autoUpdater.allowDowngrade, false)
+    assert.equal(autoUpdater.allowPrerelease, false)
+    await control.action('disable-software-updates')
+    await control.close()
+    control = await open()
+    assert.equal((await control.action('check-updates')).update.state, 'disabled')
+    await control.action('enable-software-updates')
+    preview = await control.action('use-development-updates')
+  } else {
+    const saved = await control.action('check-updates')
+    assert.equal(saved.update.state, 'disabled')
+    assert.equal(saved.update.policy, 'development')
+    await control.action('enable-software-updates')
+    const experiment = await control.action('check-updates')
+    assert.equal(experiment.update.state, 'idle')
+    assert.equal(experiment.update.latestVersion, undefined)
+    const promoted = await control.action('check-updates')
+    assert.equal(promoted.update.latestVersion, '0.5.1', promoted.message)
+    assert.equal(promoted.update.policy, 'development')
+    const next = await control.action('check-updates')
+    assert.equal(next.update.latestVersion, '0.5.2-dev.20261215.1', next.message)
+    // A 404 leaves the last checked candidate intact in the pinned coordinator.
+    const missing = await control.action('check-updates')
+    assert.equal(missing.update.state, 'error')
+    assert.equal(missing.update.failedOperation, 'check')
+    assert.equal(missing.update.policy, 'development')
+    assert.equal(missing.update.latestVersion, next.update.latestVersion)
+    // Withdraw only the preview, then all newer offers.
+    const fallback = await control.action('check-updates')
+    assert.equal(fallback.update.latestVersion, '0.5.1')
+    assert.equal(fallback.update.policy, 'development')
+    const withdrawn = await control.action('check-updates')
+    assert.equal(withdrawn.update.state, 'idle')
+    assert.equal(withdrawn.update.latestVersion, undefined)
+    await assert.rejects(control.action('download-update'), /尚无可下载/)
+    preview = await control.action('check-updates')
+  }
+  assert.equal(preview.update.latestVersion, '0.5.2-dev.20261215.1', preview.message)
   assert.equal(autoUpdater.allowDowngrade, false)
   assert.equal(autoUpdater.allowPrerelease, true)
   await download('error', /ERR_CONTENT_LENGTH_MISMATCH/)
-  const restored = await control.action('use-stable-updates')
-  assert.equal(restored.update.latestVersion, '0.4.16', restored.message)
-  assert.deepEqual(policies, ['development', 'stable'])
+  let restored = await control.action('use-stable-updates')
+  if (mode === 'named') {
+    // A preview version in a stable file must not become downloadable.
+    assert.equal(restored.update.state, 'idle')
+    assert.equal(restored.update.latestVersion, undefined)
+    await assert.rejects(control.action('download-update'), /尚无可下载/)
+    restored = await control.action('check-updates')
+  }
+  assert.equal(restored.update.latestVersion, '0.5.1', restored.message)
+  assert.deepEqual(policies, mode === 'named' ? ['stable'] : ['development', 'stable'])
   await download('error', /checksum mismatch/)
   await download('ready')
   await control.close()

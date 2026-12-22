@@ -93,7 +93,9 @@ node --test scripts/test/session-search-runtime.test.mjs scripts/test/client-mod
 node scripts/dsh030/windows-updates.mjs --upstream $Upstream --desktop-tools $Tools --electron dist/dsh030-rc4-electron/runtime/electron.exe --output dist/dsh030-rc4-updates-01
 ```
 
-检查使用锁定的上游协调器和真实 `electron-updater`。测试进程将 GitHub 请求定向到回环服务，另测静态 HTTPS 源。两次均应输出 `passed`，覆盖拒绝降级、关闭更新后重新打开服务、稳定与预览切换、差分不可用时回退整包、下载中断和摘要错误后重试。
+检查使用锁定的上游协调器和真实 `electron-updater`。测试进程将 GitHub 请求定向到回环服务，同时验证旧静态源和分目录的双渠道静态源。`github`、`generic` 和 `named` 三组均应输出 `passed`，覆盖拒绝降级、关闭更新后重新打开服务、稳定与预览切换、差分不可用时回退整包、下载中断和摘要错误后重试。
+
+双渠道场景使用两个独立进程和同一份隔离偏好。第一个模拟 0.4.16 客户端，从 `latest.yml` / `dev.yml` 取得 0.5.0 的信息，主动订阅预览后关闭软件更新。第二个模拟 0.5.0，恢复检查后按订阅读取新目录，验证更高正式版、下一轮预览、误投拦截及撤回。两次启动使用同一套锁定的 rc.4 协调器，未执行旧版安装器。
 
 同一测试客户端在放量 10% 时应看不到新版，扩大到 50% 后应收到新版，本地 `.updaterId` 保持一致。版本查询、清单、跨来源重定向、安装器和差分文件请求均不得携带 `x-user-staging-id`、`x-client-*` 或 `x-dsh-*`。下载内容为合成字节，到达待安装状态即退出。完整安装、旧数据迁移和再次升级需用实际客户端验收。
 
