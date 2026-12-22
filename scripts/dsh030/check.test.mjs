@@ -27,8 +27,8 @@ test('desktop production pins follow the plugin build locks without installing p
   checkLock(manifest, lock, dependencies)
   assert.equal(builds.length, new Set(packages.map(p => p.group)).size)
   assert.deepEqual(nested.map(({ parent, name, version }) => [parent, name, version]), [
-    ['@eduwork/dsh-calendar-subscriptions', '@eduwork/dsh-calendar', '0.1.2'],
     ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar', '0.1.2'],
+    ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar-subscriptions', '0.1.2'],
   ])
   assert(!Object.keys(dependencies).some(name => name.startsWith('@eduwork/')))
   assert.throws(() => checkLock(manifest, lock, { ...dependencies, react: '0.0.0' }))

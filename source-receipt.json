@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T17:34:17.250Z",
-  "fileSetSHA256": "ddd053f497b5db5b9428485abaed1f08683967ecdda7223564856dda89c0e8ee",
+  "createdAt": "2026-12-22T18:00:50.719Z",
+  "fileSetSHA256": "26701d7d856dac410faa954887e9863a82e013c820a32c76751ad71403df56ba",
   "files": [
     {
       "path": ".gitattributes",
@@ -2473,11 +2473,11 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package-lock.json",
-      "sha256": "45484ca71e33003da86529b33c9f23705a8e3334e0858d2299295de86096171d"
+      "sha256": "81a41f8532143a76987d6f7399053518ac64b6e783e9612f4b5d94ce5f81cc20"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/package.json",
-      "sha256": "152e336a9a7ce348b3fc30b8c8fe3f42926e57ef8a07b7b1f150db0efb34c4a9"
+      "sha256": "ab6a53d3e268a383256dd788f0e4f46c28376e2db7dd4559d554bf90de3461e8"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/README_EN.md",
@@ -25025,7 +25025,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "68fc3104eb107a3a28a293e94b26f4b54b1bd62ed820f620862a2ab3783e5ef2"
+      "sha256": "7f3e01db2aed6b68b82eaa22bce4812089785e0a72edd5f3b109df078519cd42"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
