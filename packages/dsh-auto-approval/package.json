@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-auto-approval",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Approve sandbox escalation requests of shell commands with fixed rules and a SystemOne-compatible decision model",
   "type": "module",
   "main": "lib/index.js",
