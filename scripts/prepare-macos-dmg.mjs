@@ -32,7 +32,7 @@ export async function prepareMacosDmg({ app, output, workDirectory, coreRoot }) 
       if (!await isFile(join(mount, file))) throw new Error(`DMG window resource missing: ${file}`)
     }
   } finally {
-    if (device) await run(python, ['-B', join(builder, 'volume.py'), 'detach', device])
+    if (device) await run(python, ['-B', join(builder, 'volume.py'), 'detach', device, '--phase', 'ro-verify', '--image-path', output])
   }
   const sha256 = await sha256File(output)
   const name = basename(output)

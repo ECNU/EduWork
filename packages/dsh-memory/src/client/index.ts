@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, IconCloseOutlineRegular, IconSearchOutlineRegular, Input, Modal, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import memoryRemote from './remote.js'
+import { bindMemoryCitations } from './citations.js'
 
 export const inject = ['slots', 'locale', 'remote', 'configForms']
 
@@ -681,6 +682,9 @@ export async function apply(ctx) {
   const disposeRemote = await ctx.remote.$mount(memoryRemote)
   ctx.effect(() => attachMemoryStyles(), 'memory-native: ui styles')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'memory-native: personalization dictionaries')
+  ctx.inject(['sessions', 'workspaces', 'uiWorkspace'], scope => {
+    scope.effect(() => bindMemoryCitations(document, scope), 'memory-native: session citations')
+  })
   ctx.inject(['remote.localMemories'], surface => {
     const settings = surface.configForms.get(SETTINGS_NAMESPACE)
     const service = {

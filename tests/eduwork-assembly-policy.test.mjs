@@ -104,11 +104,12 @@ test('web package and skill staging use portable paths and commands', async () =
   assert.doesNotMatch(macNode, /--sequesterRsrc/)
   assert.match(mac, /codesign --force --deep --sign - --timestamp=none/)
   assert.match(mac, /developerIDSigned=\$false; adHocSigned=\$true; notarized=\$false/)
-  assert.match(mac, /\[Parameter\(Mandatory\)\]\[string\]\$OpenSSL/)
-  assert.match(mac, /vtool -set-build-version macos 15\.0 15\.5 -replace/)
-  assert.match(mac, /@loader_path\/libssl\.3\.dylib/)
-  assert.match(mac, /@loader_path\/libcrypto\.3\.dylib/)
-  assert.match(mac, /LADYBUG_QUERY_OK/)
+  assert.match(mac, /relocate-macos-compositor\.ps1/)
+  assert.match(macNode, /await relocateMacosCompositor\(/)
+  for (const assembler of [mac, macNode]) {
+    assert.match(assembler, /runtime\/LICENSE-Node/)
+    assert.doesNotMatch(assembler, /ladybugdb|lbugjs\.node|bundledOpenSSL/i)
+  }
   assert.match(mac, /@\('LSMinimumSystemVersion','15\.0'\)/)
   assert.match(mac, /\[string\]\$ExternalPublisherConfig/)
   assert.match(mac, /\[IO\.Path\]::IsPathRooted\(\$ExternalPublisherConfig\)/)

@@ -1,4 +1,4 @@
-import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import { isAbsoluteWorkspacePath, resolveWorkspacePath, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 
 export const STUDIO_FILE_ERROR_CODES = Object.freeze({
   FILE_MISSING: 'STUDIO_FILE_MISSING',
@@ -41,29 +41,56 @@ export function resolveStudioPath(workspaceRoot: string, path: string): string {
     return target
   }
   const root = String(workspaceRoot ?? '').trim()
-  if (!root || /\0/.test(root)) {
+  if (!isAbsoluteWorkspacePath(root) || /\0/.test(root)) {
     throw codedError(STUDIO_FILE_ERROR_CODES.WORKSPACE_MISSING, 'This session is not attached to a workspace')
   }
   const normalized = target.replaceAll('\\', '/').replace(/^\/+/, '')
   const segments = normalized.split('/').filter(segment => segment !== '' && segment !== '.')
-  if (segments.length === 0 || segments.includes('..')) {
+  if (segments.length === 0 || segments.includes('..') || /^[A-Za-z]:/.test(segments[0])) {
     throw codedError(STUDIO_FILE_ERROR_CODES.PATH_TRAVERSAL, 'Workspace path must stay inside the current workspace')
   }
-  return `${root.replace(/[\\/]+$/, '')}/${segments.join('/')}`
+  return resolveWorkspacePath(root, segments.join('/'))
 }
 
-// Reuse DSH's official session opener for both native-app opening and folder reveal.
+type FileRequest = { path: string; action?: 'reveal' }
+type FileResult = { ok: boolean; error?: { code?: string; message?: string; details?: unknown } }
+type StudioFileRemote = {
+  desktopFiles?: { open(request: FileRequest): Promise<FileResult> }
+  session?: { openWorkspacePath?(request: FileRequest): Promise<FileResult> }
+}
+
+// Cordis rejects even optional property access outside the injected scope.
+// Keep Studio usable on older hosts that only expose the session route.
+export function bindStudioFileRemote(ctx: any): StudioFileRemote {
+  const remote: StudioFileRemote = { session: ctx.remote.session }
+  ctx.inject(['remote.desktopFiles'], (scope: any) => {
+    scope.effect(() => {
+      remote.desktopFiles = scope.remote.desktopFiles
+      return () => { delete remote.desktopFiles }
+    })
+  })
+  return remote
+}
+
 export async function openStudioNativeFile(
-  sessionRemote: { openWorkspacePath(request: { path: string; action?: 'open' | 'reveal' }): Promise<any> },
+  remote: StudioFileRemote,
   workspaceRoot: string,
   path: string,
   action?: 'open' | 'reveal',
 ) {
   const resolved = resolveStudioPath(workspaceRoot, path)
   const request = action === 'reveal' ? { path: resolved, action: 'reveal' as const } : { path: resolved }
-  const result = await sessionRemote.openWorkspacePath(request)
+  const fallbackCode = action === 'reveal' ? STUDIO_FILE_ERROR_CODES.REVEAL_FAILED : STUDIO_FILE_ERROR_CODES.OPEN_FAILED
+  // Choose once. A denied or cancelled Host request must never be retried via the session.
+  let result: FileResult
+  if (remote.desktopFiles?.open) {
+    result = await remote.desktopFiles.open(request)
+  } else if (remote.session?.openWorkspacePath) {
+    result = await remote.session.openWorkspacePath(request)
+  } else {
+    throw codedError(fallbackCode, 'Desktop file opening is unavailable')
+  }
   if (!result?.ok) {
-    const fallbackCode = action === 'reveal' ? STUDIO_FILE_ERROR_CODES.REVEAL_FAILED : STUDIO_FILE_ERROR_CODES.OPEN_FAILED
     const code = typeof result?.error?.code === 'string' ? result.error.code : fallbackCode
     const message = result?.error?.message || (action === 'reveal' ? 'Failed to reveal workspace file' : 'Failed to open workspace file')
     throw codedError(code, message, result?.error?.details)

@@ -42,7 +42,9 @@ on:
       - 'scripts/audit-eduwork-distribution.mjs'
       - 'scripts/assemble-eduwork-web.mjs'
       - 'scripts/prepare-macos-release-inputs.mjs'
+      - 'scripts/prepare-macos-dmg.mjs'
       - 'scripts/macos-dmg/**'
+      - 'tests/prepare-macos-dmg.test.mjs'
       - 'scripts/build-pipeline-diagram.mjs'
       - 'docs/assets/build-pipeline*'
       - 'tests/desktop-build-source.test.mjs'
@@ -110,7 +112,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Verify indexed ZIP reads and report native tar compatibility
         run: node --test scripts/test/zip-entry.test.mjs
@@ -125,12 +127,8 @@ jobs:
       - name: Verify macOS compile cache and native input installation
         if: runner.os == 'macOS'
         run: node --test tests/native-compile-cache.test.mjs tests/macos-native-inputs.test.mjs tests/preflight.test.mjs dsh-electron/tests/prepare-electron-node-macos.test.mjs
-      - name: Verify DMG layout on a small native image
-        if: runner.os == 'macOS'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/dmg-layout-check"
-          "$RUNNER_TEMP/dmg-layout-check/bin/python3" -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r scripts/macos-dmg/requirements.txt
-          "$RUNNER_TEMP/dmg-layout-check/bin/python3" -B -m unittest discover -s scripts/macos-dmg -p 'test_*.py'
+      - name: Verify DMG packaging and layout on a small native app
+        run: node --test tests/prepare-macos-dmg.test.mjs
   publication:
     timeout-minutes: 20
     runs-on: ubuntu-latest
@@ -138,7 +136,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Install the locked electron-builder YAML parser
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/electron-builder

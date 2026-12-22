@@ -2,6 +2,10 @@
 
 ## 0.1.9 — Unreleased
 
+- 支持 DSH 0.3.0-rc.2。远程设备照常能查看模型列表、为会话和子智能体选择模型，会话的已读和提醒标记与电脑同步，电脑上启用或停用插件后远程界面跟着更新。DSH 0.3 新增的用其他应用打开电脑上的文件、连接器账户、导入 DeepSeek 网站对话和 DSH 自带的远程连接只能在电脑上使用；电脑操控（Computer Use）的设置和系统权限也只能在电脑上管理，智能体请求操控某个应用时，远程设备和其他审批一样可以允许或拒绝。插件推荐卡片在远程设备上只能查看，启用插件要在电脑上操作。只需更新电脑端，中继不用更新。
+
+- Support DSH 0.3.0-rc.2. Remote devices still list models and choose one for a session or subagent, read and reminder marks of sessions follow the computer's, and the remote interface follows plugins the computer turns on or off. What DSH 0.3 adds for opening the computer's files in other applications, connector accounts, importing conversations from the DeepSeek website and DSH's own remote connection is available on the computer only; Computer Use's settings and system permissions are managed on the computer too, and when the agent asks to operate an application, a remote device can allow or deny it like other approvals. Plugin recommendation cards are view-only on remote devices; enable the plugin on the computer. Only computers need updating; the relay does not.
+
 - 用微信、QQ、钉钉、飞书等 App 扫描配对二维码时，配对页先提示点右上角“···”改用浏览器打开，并提供复制链接；仍可选择在 App 里使用，同时说明配对只保存在这个 App 里、不能添加到主屏幕。此前配对保存在 App 里，之后从浏览器打开时显示尚未配对。配对页在配对前就检查浏览器是否支持远程访问，不支持时只提供复制链接，电脑上不再多出一台用不了的设备。电脑上的添加设备说明也提到了这种情况。需要更新中继和电脑端。
 
 - When the pairing QR code is scanned with an app such as WeChat, QQ, DingTalk or Feishu, the pairing page first asks to open it in a browser from the app's ··· menu at the top right and offers to copy the link; it can still pair inside the app, noting that the pairing is kept only in that app and cannot be added to the Home Screen. Such pairings used to stay in the app, so opening the relay in a browser later showed no paired computer. The pairing page now checks before pairing that the browser supports remote access and, where it does not, offers only to copy the link, so the computer no longer lists a device that cannot connect. The computer's instructions for adding a device mention this as well. Update the relay and computers.

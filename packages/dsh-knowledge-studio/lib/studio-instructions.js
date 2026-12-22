@@ -23,7 +23,7 @@ export function artifactRequest(capability,parameters={}) {
 
 export function studioInstructions(kind,parameters={}) {
   switch(kind) {
-    case 'mindmap':return `生成围绕一个中心主题的思维导图。先归纳主题，再用平行分类组织一级分支，把细节放入相应子节点。根据材料形成${parameters.detail==='overview'?'2～3':parameters.detail==='detailed'?'3～4':'2～4'}层；资料少可更浅，不硬凑节点数。标签使用简练的名词或短语（中文尽量4～12字），详细解释写入 body，不能把整段说明当作标签或只有根节点加大段一级项。仅一个根节点，其 parentId 为空；其他节点的 parentId 指向真实父节点。有对应来源时填写 evidenceIds；没有就省略。`
+    case 'mindmap':return `生成围绕一个中心主题的思维导图。按材料组织${parameters.detail==='overview'?'2～3':parameters.detail==='detailed'?'3～4':'2～4'}层。${parameters.detail==='overview'?'只选主要概念，概览也要解释末级知识点。':'教材或复习资料优先按章、主题、具体知识点逐级展开，重点辨析易混概念，不要只列目录。'}资料少可更浅，不硬凑节点数。仅一个根节点，其 parentId 为空；其他节点的 parentId 指向真实父节点。label 用简练短语。每个末级知识点都用 body 写一至两句说明其含义、条件或区别，不能照抄标题。每个知识点的 evidenceIds 必须指向直接支持说明的材料片段。只有标题、目录或证据不足时略去该知识点，不猜页码，页码由系统从来源中读取。材料只是节选，不宣称覆盖全文。`
     case 'report':return `生成${{briefing:'简报',faq:'问答报告','study-guide':'学习指南',custom:'自定义报告'}[parameters.template]||'报告'}。sections.body 使用 Markdown。`
     case 'table':return `生成资料整理表。${parameters.columns?'需要的列：'+parameters.columns+'。':''}当前 cells 为原始文本，不支持计算公式；需要计算型工作簿时使用 office_spreadsheet。`
     case 'slides':return `生成 ${parameters.count||6} 页演示文稿，主题为 ${parameters.theme||'modern-clean'}，用途为${parameters.delivery==='reading'?'独立阅读':'现场讲述'}。使用共享语义字段，完整讲者备注写入 notes。输出格式中的版式是示例，不要求照搬页数与次序。`

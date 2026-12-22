@@ -4,10 +4,28 @@ import remarkGfm from 'remark-gfm'
 import {layoutMindmap,mindmapTree,MINDMAP_FONT} from '../../lib/mindmap.js'
 
 const button:React.CSSProperties={border:'1px solid var(--dsw-alias-border-l2, #d4dce1)',borderRadius:7,background:'var(--dsw-alias-bg-base, #fff)',color:'var(--dsw-alias-state-business-primary, #344d60)',padding:'6px 9px',font:'inherit',fontSize:12,cursor:'pointer',minHeight:32}
+const muted:React.CSSProperties={color:'var(--dsw-alias-label-secondary, #74818b)',fontSize:12,lineHeight:1.55}
+type Citation={evidenceId:string;path:string;locator?:string;pageStart?:number;pageEnd?:number;lineStart?:number;lineEnd?:number;fresh?:boolean}
+function sourcePosition(source:Citation) {
+  const page=source.locator==='page'
+  const start=page?source.pageStart:source.lineStart
+  if(!Number.isSafeInteger(start)||!start||start<1)return ''
+  const end=page?source.pageEnd:source.lineEnd
+  const range=end&&Number.isSafeInteger(end)&&end>start?`${start}–${end}`:String(start)
+  return page?`PDF 第 ${range} 页`:`第 ${range} 行`
+}
+const NodeBody=React.memo(function NodeBody({body}:{body:string}) {
+  return <div style={{fontSize:14,lineHeight:1.65,overflowWrap:'anywhere',overflowX:'auto'}}>
+    <ReactMarkdown skipHtml remarkPlugins={[remarkGfm]} components={{img:()=>null,p:({children})=><p style={{margin:'4px 0'}}>{children}</p>}}>{body}</ReactMarkdown>
+  </div>
+})
 type Camera={x:number;y:number;zoom:number}
 export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},remember=()=>{}}:any) {
   const content=artifact.content,signature=JSON.stringify(content)
   const [collapsed,setCollapsed]=useState<string[]>(memory.collapsed||[]),[selected,setSelected]=useState(memory.selected||''),[mode,setMode]=useState(memory.mode||'map')
+  const [headingsOnly,setHeadingsOnly]=useState(Boolean(memory.headingsOnly))
+  const detail=useRef<HTMLElement>(null),revealDetail=useRef(false)
+  const outlinePanel=useRef<HTMLElement>(null),outlineOffset=useRef(memory.outlineOffset||0)
   const [camera,setCamera]=useState<Camera>(memory.camera||{x:0,y:0,zoom:1}),[size,setSize]=useState({width:0,height:0})
   const [error,setError]=useState('')
   const svg=useRef<SVGSVGElement>(null),container=useRef<HTMLDivElement>(null),restore=useRef(true),callbacks=useRef({remember,askAI,showEvidence})
@@ -15,6 +33,11 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
   const drag=useRef<{x:number;y:number;camera:Camera;pointer:number;moved:boolean}|null>(null),suppress=useRef(false)
   const tree=useMemo(()=>mindmapTree(content),[signature])
   const layout=useMemo(()=>layoutMindmap(content,{collapsed}),[signature,collapsed])
+  const sources=useMemo(()=>{
+    const index=new Map<string,Citation>()
+    for(const source of artifact.citations||[])if(source?.evidenceId&&source.path&&sourcePosition(source))index.set(source.evidenceId,source)
+    return index
+  },[artifact.citations])
   const selectedNode=tree.byId.get(selected)
   const focusId=layout.nodes.some(node=>node.id===selected)?selected:layout.rootId
   const fit=()=>{const zoom=Math.max(.03,Math.min((size.width-20)/layout.width,(size.height-20)/layout.height,1.2));return {zoom,x:(size.width-layout.width*zoom)/2,y:(size.height-layout.height*zoom)/2}}
@@ -34,9 +57,17 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
     }
     restore.current=false
   },[layout,size])
+  const rememberView=()=>callbacks.current.remember({selected,collapsed,mode,headingsOnly,outlineOffset:outlineOffset.current,camera,width:size.width||memory.width,height:size.height||memory.height})
   useEffect(()=>{
-    if(size.width)callbacks.current.remember({selected,collapsed,mode,camera,width:size.width,height:size.height})
-  },[selected,collapsed,mode,camera,size])
+    if(size.width||mode==='outline')rememberView()
+  },[selected,collapsed,mode,headingsOnly,camera,size])
+  useLayoutEffect(()=>{
+    if(outlinePanel.current)outlinePanel.current.scrollTop=outlineOffset.current
+  },[mode])
+  useLayoutEffect(()=>{
+    if(revealDetail.current)detail.current?.scrollIntoView({block:'nearest'})
+    revealDetail.current=false
+  },[selected])
   const zoomAt=(factor:number,x=size.width/2,y=size.height/2)=>setCamera(current=>{
     const zoom=Math.min(4,Math.max(.03,current.zoom*factor)),ratio=zoom/current.zoom
     return {zoom,x:x-(x-current.x)*ratio,y:y-(y-current.y)*ratio}
@@ -51,6 +82,7 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
   },[mode,size])
   const toggle=(id:string)=>setCollapsed(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id])
   const choose=(id:string,focus=false)=>{
+    revealDetail.current=mode==='map'&&id!==selected
     setSelected(id)
     if(focus){const node=layout.nodes.find(node=>node.id===id);if(node)setCamera(current=>({...current,x:size.width/2-(node.x+node.width/2)*current.zoom,y:size.height/2-(node.y+node.height/2)*current.zoom}));Array.from(svg.current?.querySelectorAll<SVGGElement>('[data-mindmap-node]')||[]).find(node=>node.dataset.nodeId===id)?.focus({preventScroll:true})}
   }
@@ -65,10 +97,45 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
     else choose(event.key==='Home'?layout.rootId:layout.nodes[Math.max(0,Math.min(layout.nodes.length-1,index+(event.key==='ArrowUp'?-1:1)))].id,true)
   }
   const run=async(fn:()=>Promise<any>)=>{setError('');try{await fn()}catch(error:any){setError(error.message||String(error))}}
-  const outline=(node:any):React.ReactNode=><li key={node.id} data-outline-node={node.id}><button style={{...button,border:0,textAlign:'left',fontWeight:selected===node.id?700:400}} aria-pressed={selected===node.id} onClick={()=>choose(node.id)}>{node.label}</button>{node.children.length>0&&<ul>{node.children.map(outline)}</ul>}</li>
+  const description=(node:any)=>{
+    const body=node.body.trim()
+    const citations=Array.from(new Set<string>(Array.isArray(node.evidenceIds)?node.evidenceIds:[]))
+      .map(id=>sources.get(id)).filter((source):source is Citation=>Boolean(source))
+    const leaf=!node.children.length
+    const missing=leaf?[!body&&'暂无说明',!citations.length&&'暂无可核验来源'].filter(Boolean).join(' · '):''
+    return <>
+      {body&&<NodeBody body={body}/>}
+      {missing&&<p style={{...muted,margin:'4px 0'}}>{missing}</p>}
+      {citations.length>0&&<div data-mindmap-sources style={{display:'flex',flexWrap:'wrap',gap:6,margin:'6px 0'}}>
+        {citations.map(source=>{
+          const location=sourcePosition(source)
+          return <button key={source.evidenceId} type="button" style={{...button,maxWidth:'100%',textAlign:'left',whiteSpace:'normal',overflowWrap:'anywhere'}}
+            onClick={()=>{rememberView();void run(()=>callbacks.current.showEvidence(source))}}>
+            {source.path} · {location}{source.fresh===false&&' · 原文未核对'}
+          </button>
+        })}
+      </div>}
+    </>
+  }
+  const ask=(id:string)=><button type="button" style={button} onClick={()=>void run(()=>callbacks.current.askAI(id))}>围绕此节点提问</button>
+  const outline=(node:any,depth:number):React.ReactNode=>{
+    const active=selected===node.id
+    return <li key={node.id} data-outline-node={node.id} style={{margin:headingsOnly?0:'8px 0',overflowWrap:'anywhere'}}>
+      <button type="button" aria-pressed={active} onClick={()=>setSelected(active?'':node.id)}
+        style={{...button,border:0,background:'transparent',padding:'3px 0',textAlign:'left',fontSize:depth?14:16,fontWeight:active||!depth?700:600,whiteSpace:'normal',overflowWrap:'anywhere',maxWidth:'100%'}}>{node.label}</button>
+      {(!headingsOnly||active)&&description(node)}
+      {active&&ask(node.id)}
+      {node.children.length>0&&<ul style={{listStyle:'none',margin:0,padding:0,paddingInlineStart:depth<6?12:0,borderInlineStart:depth<6?'1px solid var(--dsw-alias-border-l2, #dce3e8)':undefined}}>
+        {node.children.map((child:any)=>outline(child,depth+1))}
+      </ul>}
+    </li>
+  }
   return <div data-mindmap-view>
     <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',marginBottom:10}}>
       <button style={button} aria-pressed={mode==='map'} onClick={()=>setMode('map')}>思维导图</button><button style={button} aria-pressed={mode==='outline'} onClick={()=>setMode('outline')}>文字大纲</button>
+      {mode==='outline'&&<label style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:13,cursor:'pointer'}}>
+        <input type="checkbox" checked={headingsOnly} onChange={event=>{setHeadingsOnly(event.target.checked);setSelected('')}}/>仅看标题
+      </label>}
       {!expanded&&expand&&<button style={{...button,marginLeft:'auto'}} onClick={expand}>展开阅读导图</button>}
     </div>
     {mode==='map'?<>
@@ -76,6 +143,7 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
         <button style={button} aria-label="缩小导图" onClick={()=>zoomAt(1/1.25)}>−</button><output aria-label="导图缩放比例" style={{fontSize:11,minWidth:35,textAlign:'center'}}>{Math.round(camera.zoom*100)}%</output><button style={button} aria-label="放大导图" onClick={()=>zoomAt(1.25)}>+</button>
         <button style={button} onClick={()=>setCamera(fit())}>适应视图</button><button style={button} onClick={()=>setCollapsed([])}>展开全部</button><button style={button} onClick={()=>{setCollapsed(tree.nodes.filter(node=>node.parentId&&node.children.length).map(node=>node.id));setSelected('')}}>收起分支</button>
       </div>
+      <p style={{...muted,margin:'6px 0'}}>{layout.total} 个节点 · 点击节点查看说明和来源，切换到「文字大纲」可逐条阅读。</p>
       <div ref={container} style={{height:'clamp(300px,52vh,640px)',minWidth:0,border:'1px solid var(--dsw-alias-border-l2,#dce3e8)',borderRadius:10,overflow:'hidden',background:'var(--dsw-alias-bg-base,#fff)'}}>
         <svg ref={svg} data-mindmap-canvas data-zoom={camera.zoom} data-pan-x={camera.x} data-pan-y={camera.y} data-visible-nodes={layout.nodes.length} data-total-nodes={layout.total}
           role="group" aria-label={`${artifact.title}，思维导图。点击节点查看详情；方向键选择节点，空格折叠分支。`} viewBox={`0 0 ${size.width||1} ${size.height||1}`} style={{width:'100%',height:'100%',display:'block',touchAction:'none',cursor:'grab'}}
@@ -94,17 +162,23 @@ export function MindMap({artifact,showEvidence,askAI,expanded,expand,memory={},r
           </g>
         </svg>
       </div>
-      <p style={{fontSize:11,color:'var(--dsw-alias-label-secondary, #74818b)',margin:'7px 0'}}>{layout.total} 个节点 · 拖动查看分支，滚轮缩放。“适应视图”查看全图概览；导出始终包含完整导图。</p>
-    </>:<nav data-mindmap-outline aria-label="思维导图文字大纲" style={{maxHeight:'60vh',overflow:'auto',background:'var(--dsw-alias-bg-layer-2, #f7f9fa)',borderRadius:8,padding:10}}><ul style={{paddingLeft:16}}>{tree.roots.map(outline)}</ul></nav>}
-    {selectedNode?<section data-mindmap-node-detail style={{border:'1px solid var(--dsw-alias-border-l2, #dce3e8)',borderRadius:10,padding:14,marginTop:12,overflowWrap:'anywhere'}}>
-      <div style={{display:'flex',alignItems:'start',gap:8}}><strong style={{flex:1}}>{selectedNode.label}</strong><button style={button} aria-label="关闭节点详情" onClick={()=>setSelected('')}>×</button></div>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={{img:()=>null}}>{selectedNode.body||'此节点暂无补充说明。'}</ReactMarkdown>
-      <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{selectedNode.children.length>0&&<button style={button} onClick={()=>toggle(selectedNode.id)}>{collapsed.includes(selectedNode.id)?'展开子节点':'收起子节点'}</button>}<button style={button} onClick={()=>void run(()=>callbacks.current.askAI(selectedNode.id))}>围绕此节点提问</button></div>
-      {selectedNode.evidenceIds?.length>0&&<div style={{marginTop:12,fontSize:12}}>节点来源{selectedNode.evidenceIds.map((id:string)=>{
-        const citation=artifact.citations?.find((item:any)=>item.evidenceId===id)
-        return citation?<button key={id} style={{...button,display:'block',marginTop:6,textAlign:'left',maxWidth:'100%',overflowWrap:'anywhere'}} onClick={()=>void run(()=>callbacks.current.showEvidence(citation))}>{citation.path} · {citation.locator==='page'?'P'+citation.pageStart:'L'+citation.lineStart}{citation.fresh===false?' · 原文已变化':''}</button>:null
-      })}</div>}
-    </section>:<p style={{fontSize:12,color:'var(--dsw-alias-label-secondary, #74818b)'}}>选择一个节点，查看正文、来源或继续提问。</p>}
+      {selectedNode&&<section ref={detail} data-mindmap-node-detail style={{border:'1px solid var(--dsw-alias-border-l2, #dce3e8)',borderRadius:10,padding:14,marginTop:12,overflowWrap:'anywhere'}}>
+        <div style={{display:'flex',alignItems:'start',gap:8}}><strong style={{flex:1}}>{selectedNode.label}</strong><button style={button} aria-label="关闭节点详情" onClick={()=>setSelected('')}>×</button></div>
+        {description(selectedNode)}
+        <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}>
+          {selectedNode.children.length>0&&<button style={button} onClick={()=>toggle(selectedNode.id)}>{collapsed.includes(selectedNode.id)?'展开子节点':'收起子节点'}</button>}
+          {ask(selectedNode.id)}
+        </div>
+      </section>}
+      <p style={{...muted,margin:'7px 0'}}>拖动查看分支，滚轮缩放。使用「适应视图」查看全图。导出图片包含全部节点标题，文字大纲 MD 保留说明和来源。</p>
+    </>:<>
+      <p style={{...muted,margin:'6px 0'}}>{headingsOnly?'点击标题查看说明和来源。':'点击标题可围绕该节点提问。'}{Array.from(sources.values()).some(source=>source.locator==='page')&&'页码按 PDF 文件顺序计算，可能与书中页码不同。'}</p>
+      <nav ref={outlinePanel} data-mindmap-outline aria-label="思维导图文字大纲"
+        onScroll={event=>{outlineOffset.current=event.currentTarget.scrollTop}}
+        style={{maxHeight:'60vh',overflow:'auto',background:'var(--dsw-alias-bg-layer-2, #f7f9fa)',borderRadius:8,padding:'6px 12px'}}>
+        <ul style={{listStyle:'none',margin:0,padding:0}}>{tree.roots.map(root=>outline(root,0))}</ul>
+      </nav>
+    </>}
     {error&&<p role="alert" style={{color:'var(--dsw-alias-state-error-primary, #a02932)'}}>{error}</p>}
   </div>
 }

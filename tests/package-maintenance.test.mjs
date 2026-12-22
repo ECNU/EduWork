@@ -14,6 +14,25 @@ test('every maintained npm package is selectable in the release workflow', async
   assert.deepEqual(choices.split(',').map(id => id.trim()).sort(), packages.map(p => p.id).sort())
 })
 
+test('changes to the Runtime version, installer or verifier recheck all native groups', () => {
+  const candidate = 'third_party/dsh/candidate-v0.3.0-rc.4/'
+  const native = changedGroups([candidate + 'npm-runtime/package-lock.json'])
+  assert.equal(native.length, 8)
+  for (const file of [candidate + 'LOCK.json', 'scripts/dsh030/check.mjs', 'dsh-desktop/scripts/prepare-dsh-runtime.mjs']) {
+    assert.deepEqual(changedGroups([file]), native, file)
+  }
+})
+
+test('both package workflows prepare the selected Runtime before packing', async () => {
+  for (const [file, id] of [['packages.yml', 'matrix.package'], ['packages-release.yml', 'inputs.package']]) {
+    const source = await readFile(new URL('../.github/workflows/' + file, import.meta.url), 'utf8')
+    const check = 'node scripts/packages/manage.mjs check ${{ ' + id + ' }} --prepare-runtime'
+    assert.ok(source.includes(check), file)
+    assert.ok(source.indexOf(check) < source.indexOf('node scripts/packages/manage.mjs pack '), file)
+    assert.doesNotMatch(source, /candidate-v[^/]+\/npm-runtime/)
+  }
+})
+
 test('npm publication requires the reviewed main commit without package tags', () => {
   const commit = 'a'.repeat(40)
   const env = { GITHUB_REPOSITORY: 'ECNU/EduWork', GITHUB_REF: 'refs/heads/main', SOURCE_COMMIT: commit, GITHUB_SHA: commit }

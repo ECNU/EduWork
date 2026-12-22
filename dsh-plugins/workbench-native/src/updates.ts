@@ -16,6 +16,8 @@ const row={display:'flex',alignItems:'flex-start',justifyContent:'space-between'
 const statusDot=color=>h('span',{'aria-hidden':true,style:{width:6,height:6,borderRadius:'50%',background:color,flexShrink:0,display:'inline-block'}})
 const progressAnimation='@keyframes eduwork-update-progress{from{transform:translateX(-100%)}to{transform:translateX(334%)}}[data-eduwork-update-indeterminate]{animation:eduwork-update-progress 1.4s linear infinite}@media(prefers-reduced-motion:reduce){[data-eduwork-update-indeterminate]{animation:none}}'
 
+// A pending download or an error can coexist with another feed's available update.
+const hasContentState=(c,state)=>c?.state===state||c?.components?.configuration?.state===state||c?.components?.skills?.state===state
 // One native state and one poller serve the footer, modal and settings. Closing
 // settings or the modal never stops a native download or loses its progress.
 export function createUpdateController(service) {
@@ -75,7 +77,7 @@ export function createUpdateController(service) {
   finally{if(working)await wait(Math.max(0,450-(Date.now()-started))).promise;publish({working:''});void read()}
  }
  void poll()
- const open=()=>{publish({open:true});if(!view.statusError&&!view.status?.portableMigration?.busy&&!['downloading','ready'].includes(view.status?.contentUpdate?.state)&&(!view.status?.update||['idle','installed','up_to_date','current','error'].includes(view.status.update.state)))void run('check-updates')}
+ const open=()=>{publish({open:true});if(!view.statusError&&!view.status?.portableMigration?.busy&&!['error','ready'].includes(view.status?.portableMigration?.state)&&view.status?.contentUpdate?.state!=='downloading'&&!hasContentState(view.status?.contentUpdate,'ready')&&!hasContentState(view.status?.contentUpdate,'error')&&(!view.status?.update||['idle','installed','up_to_date','current'].includes(view.status.update.state)))void run('check-updates')}
  const event=()=>open();window.addEventListener('eduwork:open-updates',event)
  const close=()=>{if(view.statusError||view.status?.update?.migrationMode||view.status?.update?.state!=='verifying')publish({open:false})}
  return {subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},getSnapshot:()=>view,run,open,close,retry:read,dispose:()=>{stopped=true;clearTimeout(timer);waits.forEach(settle=>settle());window.removeEventListener('eduwork:open-updates',event)}}
@@ -89,15 +91,38 @@ function progressBar(label,progress) {
   h('div',{'data-eduwork-update-indeterminate':determinate?undefined:true,style:{width:determinate?`${progress}%`:'30%',height:'100%',borderRadius:999,background:accent,transition:determinate?'width .2s ease':undefined}}))
 }
 const contentTitle=c=>c.configuration?(c.skills?'配置与技能更新':'配置更新'):'技能更新'
+const contentRevision=(label,revision)=>`${label} ${revision?`r${revision}`:'随软件内置'}`
+function contentStatus(c,installed='') {
+ if(!c?.enabled)return null
+ // A feed's manifest revision identifies its package, not the installed component.
+ const revision=c.latestRevision?` r${c.latestRevision}`:''
+ const pkg=installed&&revision?`更新包${revision}`:''
+ let message
+ switch(c.state) {
+  case 'available': message=`发现${installed?'更新包':'内容更新'}${revision}${c.totalBytes?` · ${size(c.totalBytes)}`:''}`;break
+  case 'checking': message='正在检查内容更新…';break
+  case 'downloading': message=`正在下载${pkg||'内容更新'}…`;break
+  case 'ready': message=(pkg?pkg+' ':'')+'已下载并校验，下次启动生效。';break
+  case 'requires_software': message=[pkg,installed&&c.message||'此内容更新需要先升级到兼容的软件版本。'].filter(Boolean).join(' · ');break
+  case 'error': message=c.message||'内容更新失败';break
+  default: message=installed?['已是最新版本',c.message].filter(Boolean).join(' · '):'当前内容已是最新版本'
+ }
+ return h('p',{role:c.state==='error'?'alert':'status',style:{...note,marginTop:8,overflowWrap:'anywhere',...(c.state==='error'?{color:danger}:{})}},
+  installed?`${installed} · ${message}`:message)
+}
 function ContentPanel({controller,content:c,working,settings}) {
  if(!c?.enabled)return null
  const progress=percent(c)
- const message=c.state==='available'?`发现内容更新 r${c.latestRevision} · ${size(c.totalBytes)}`:c.state==='checking'?'正在检查内容更新…':c.state==='downloading'?'正在下载内容更新…':c.state==='ready'?'已下载并校验，下次启动生效。':c.state==='requires_software'?'此内容更新需要先升级到兼容的软件版本。':c.state==='error'?c.message:'当前内容已是最新版本'
+ const {configuration,skills}=c.components??{}
  return h('div',{'data-eduwork-content-update':true,style:{marginTop:16,paddingTop:16,borderTop:`1px solid ${border}`}},
   !settings&&h('div',{style:{fontSize:14}},contentTitle(c)),
-  h('p',{style:note},[c.configuration&&`配置 ${c.configurationRevision?`r${c.configurationRevision}`:'随软件内置'}`,c.skills&&`技能 ${c.skillsRevision?`r${c.skillsRevision}`:'随软件内置'}`].filter(Boolean).join(' · ')),
-  h('p',{role:c.state==='error'?'alert':'status',style:{...note,marginTop:8,overflowWrap:'anywhere',...(c.state==='error'?{color:'var(--dsw-alias-state-error-primary, #a82332)'}:{})}},message),
-  c.message&&c.state==='current'&&h('p',{style:note},c.message),
+  c.components?h(React.Fragment,null,
+   contentStatus(configuration,contentRevision('配置',configuration?.configurationRevision)),
+   contentStatus(skills,contentRevision('技能',skills?.skillsRevision)))
+  :h(React.Fragment,null,
+   h('p',{style:note},[c.configuration&&contentRevision('配置',c.configurationRevision),c.skills&&contentRevision('技能',c.skillsRevision)].filter(Boolean).join(' · ')),
+   contentStatus(c),
+   c.message&&c.state==='current'&&h('p',{style:note},c.message)),
   c.state==='downloading'&&h(React.Fragment,null,
    h('div',{role:'progressbar','aria-label':'内容下载进度','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':progress,style:{height:6,marginTop:10,borderRadius:999,overflow:'hidden',background:border}},h('div',{style:{width:`${progress}%`,height:'100%',background:accent}})),
    h('p',{style:note},`${size(c.downloadedBytes)} / ${size(c.totalBytes)} · ${progress}%`)),
@@ -161,7 +186,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const enabled=status&&status.shell!=='web'&&(s?.enabled!==false||c?.enabled)
  const softwareEnabled=s?.userEnabled??s?.enabled
  const toggleLocked=Boolean(working||statusError||migration?.busy)||s?.busy||s?.installOnQuit||s?.installOnNextStart||['checking','downloading','verifying','applying'].includes(s?.state)||(s?.state==='ready'&&!migrationReady)
- const policy=s?.policy||c?.policy||'stable',locked=Boolean(statusError||migration?.busy)||busy||(state==='ready'&&!migrationReady)||s?.busy||['checking','downloading','ready'].includes(c?.state)
+ const policy=s?.policy||c?.policy||'stable',locked=Boolean(statusError||migration?.busy)||busy||(state==='ready'&&!migrationReady)||s?.busy||['checking','downloading'].includes(c?.state)||hasContentState(c,'ready')
  const channels=[['stable','公测稳定版'],['development','开发预览版']].filter(([value])=>!s?.policies||s.policies.includes(value))
  const showChannels=Boolean((enabled||s?.canToggle)&&s&&channels.length>1)
  const channelGroup=React.useRef<HTMLDivElement>(null)
@@ -179,7 +204,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   if(locked||value===policy)return
   const result=await controller.run(value==='development'?'use-development-updates':'use-stable-updates')
   // A failed or refused write must not start a check against the previous channel.
-  if(result&&result.phase!=='error'&&(result.update?.policy||result.contentUpdate?.policy)===value)
+  if(result&&!result.update?.channelChecked&&result.phase!=='error'&&(result.update?.policy||result.contentUpdate?.policy)===value)
    await controller.run('check-updates')
  }
  const setPolicy=value=>{
@@ -207,7 +232,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),
    s?.canToggle?aboutSwitch('自动检查更新',softwareEnabled,toggleLocked,'software-updates',
-    !softwareEnabled?'已暂停软件更新，重新开启后沿用所选渠道。':toggleLocked?'更新处理中，暂时无法修改。':'')
+    statusError?'暂时无法读取更新状态，请先重试。':!softwareEnabled?'已暂停软件更新，重新开启后沿用所选渠道。':toggleLocked?'更新处理中，暂时无法修改。':'')
     :status?.message&&h('p',{style:note},status.message),
    s?.enabled&&typeof s.automaticDownload==='boolean'&&aboutSwitch('自动下载，退出时安装',s.automaticDownload,locked||Boolean(working),'automatic-download','下载后提醒，退出应用时安装。'))
    :h(React.Fragment,null,
@@ -265,10 +290,10 @@ export function UpdatePanel({controller, settings = false, header = false}) {
     h('p',{role:'alert',style:{...note,margin:0,color:danger,overflowWrap:'anywhere'}},alert)):h('span',null),
    h('button',{type:'button',style:{...(s.failedOperation==='install'&&!s.retryDownload?primary:button),flexShrink:0},
     onClick:()=>controller.run(s.failedOperation==='install'&&!s.retryDownload?'install-update':'download-update')},s.failedOperation==='install'&&!s.retryDownload?'重试安装':'重新下载')),
-  (alert||s?.state==='error'||migration?.state==='error'||c?.state==='error')&&status?.shell==='electron'&&h('p',{style:note},'如需反馈，请在「设置 → 关于」导出诊断包。'),
+  (alert||s?.state==='error'||migration?.state==='error'||hasContentState(c,'error'))&&status?.shell==='electron'&&h('p',{style:note},'如需反馈，请在「设置 → 关于」导出诊断包。'),
   hint&&h('div',{'data-update-row':true,'data-portable-migration-hint':true},
    h('div',null,'切换到标准安装版',h('p',{style:note},hint))),
-  settings&&!statusError&&migration&&h(React.Fragment,null,
+  !statusError&&migration&&(settings||migration.state!=='available')&&h(React.Fragment,null,
    !showProgress&&['downloading','verifying','applying'].includes(migration.state)&&h('style',null,progressAnimation),
    h(SameVersionMigration,{migration,run:controller.run,locked:locked||toggleLocked,button,primary,disabledStyle,note,row,border,secondary,success,danger,statusDot,size,progressBar})),
   settings&&content?h('details',{key:c.state==='current'?'current':'pending',open:['available','downloading','ready','requires_software','error'].includes(c.state)||undefined},

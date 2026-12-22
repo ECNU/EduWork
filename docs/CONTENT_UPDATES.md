@@ -23,7 +23,7 @@ Electron 客户端可以从发行方配置的 HTTPS 源下载小型内容包，�
 
 内容在启动时写入唯一生效的 `config/eduwork.jsonc`，不再在内存中覆盖文件内容；自动改写前保留唯一一份 `data/configuration/eduwork.previous.jsonc`。手工修改优先保留，冲突在更新面板显示。Logo 等相对路径仍从配置目录解析。详见[配置文件](CONFIGURATION.md)。配置不得修改更新源、公钥、桌面偏好或产品身份。机构发行可以管理配置；普通公版用户可只授权 Skills 更新。直接修改过随包 Skills 的安装会停止应用在线 Skills，并提示将修改保存为个人 Skill。
 
-配置与 Skills 分别维护修订号。最新内容包始终包含该源管理的完整快照；未变组件保留原内容与修订号，客户端只切换修订号更高的部分。相互依赖的改动在同一个包中提升修订号并原子启用。这样即使离线错过中间几次更新，也能一次补齐。
+每个源提供所管组件的完整快照。用户即使错过多次更新，也可直接获取最新内容。配置与 Skills 分别维护组件修订号。需要两个组件同时生效时，使用单源，在同一包中提升两者的修订号。
 
 ## 随配置发布校历
 
@@ -48,13 +48,17 @@ Electron 客户端可以从发行方配置的 HTTPS 源下载小型内容包，�
 
 `configuration` 与 `skills` 省略时均为 `false`。`bundled` 表示当前软件包内置内容的修订号，省略或 `0` 表示未编订修订号。以后整包更新携带了新内容，必须同步提高相应的内置修订号，防止旧缓存盖过新配置。版本已经发布后，不得原地改变内容或复用修订号。
 
+要分别发布配置和 Skills，在上例的 `contentUpdates` 中增加 `"skillsBaseURL": "https://downloads.example.org/eduwork/skills"`。`baseURL` 只接收配置，`skillsBaseURL` 只接收 Skills。两个地址均须为 HTTPS，不能含凭据、查询参数或片段。同域同端口下目录不能相同或互相包含。省略 `skillsBaseURL` 时沿用单源。
+
+双源共用 `publisher`、`publicKey` 和渠道，各自验签、缓存并防止修订号回退。一次检查或下载处理所有已启用的源，界面分行显示状态。关闭某个源会停止请求并保留修订记录。一边下载失败不影响另一边更新，两者可以在不同时间生效。
+
 私钥保存在发行机器的私有目录中，不进入 Git、CI 原包、客户端或上传目录。客户端仅携带公钥。更换更新源或公钥须通过基础配置／软件发行完成，远程内容不能更换自己的信任依据。机构发行可以[首次启动下载签名配置](PUBLISHER_BOOTSTRAP.md)，直接分发 CI 原包；静态配置部署仍可由管理员本地装配。
 
 可用 OpenSSL 生成密钥：`openssl genpkey -algorithm ED25519 -out content-signing.pem`，再执行 `openssl pkey -in content-signing.pem -pubout -out content-public.pem` 导出公钥。操作目录应在仓库外，私钥仅授权发行账户读取。
 
 ## Skills 依赖与发行计划
 
-软件版本和内容修订号独立：软件采用 SemVer，内容使用正整数 `revision`。一个发布者的所有渠道共用递增序列；发生变化的组件也必须递增修订号，未变组件仍放入完整快照并保留原修订号。配置与 Skills 的修订号分别显示。
+软件采用 SemVer，内容使用正整数 `revision`。**同一个源**的公测和开发渠道共用递增的发行修订号。修改组件时还须增加该组件修订号，未变组件保留原字节和修订号。新增独立 Skills 源可以从 1 开始，原配置源继续沿用已有序号。
 
 每个 Skill 在发行计划的 `entries` 中声明依赖，必须存在同名目录下的 `SKILL.md`。`requires.minClient` 与 `requires.capabilities` 必填；`maxClientExclusive` 可限制最高客户端版本。整个包的依赖必须覆盖全部 Skills；每个 Skill 的客户端上限若填写，应与包的上限一致。
 
@@ -93,7 +97,9 @@ Electron 客户端可以从发行方配置的 HTTPS 源下载小型内容包，�
 }
 ```
 
-更新源只授权一类组件时，计划只包含该组件；管理两类时必须同时包含，未变部分保持原字节与修订号。配置补丁例子：`{"features":{"visionFallback":true}}`。辅助脚本使用现有运行时；不会执行安装钩子，不运行 npm 或 pip。
+上例适用于同时管理两类组件的单源。单源只管理一类时，仅保留该组件。配置补丁示例为 `{"features":{"visionFallback":true}}`。辅助脚本使用现有运行时，不执行安装钩子、npm 或 pip。
+
+**双源须分开签发。** 每份计划保留 `channel`、`revision`、`requires`，只含 `configuration` 或 `skills` 之一。按各自的内容填写依赖和修订号。脚本按组件自动选取地址，会拒绝联合计划。只更新配置时，执行一次配置计划即可，无需重新签发 Skills。
 
 ## 生成与发布
 
@@ -103,18 +109,19 @@ Electron 客户端可以从发行方配置的 HTTPS 源下载小型内容包，�
 node scripts/create-content-update.mjs --config /private/eduwork.jsonc --plan /private/plan.json --key /private/content-signing.pem --output /private/new-content-output
 ```
 
-输出目录必须不存在。脚本只生成文件，不上传；会检查签名公私钥配对、配置结构、路径和依赖声明。生成目录：
+每份计划使用单独且不存在的输出目录。脚本校验密钥、配置、路径和依赖，只生成本地文件。上例的输出如下。
 
 ```text
 new-content-output/
   bundles/content-2-<sha256>.json
   development/latest.json
+  content-2-offline.json
   receipt.json
 ```
 
 先在隔离客户端验证下载、重启生效和失败回退，再上传不可变的 `bundles/` 文件，最后更新渠道的 `latest.json`。发布公测内容时，在 `stable` 与 `development` 分别签署对应渠道的清单，指向相同内容包，使开发渠道也收到公测内容。所有渠道的修订号须保持单调。
 
-清单地址为 `<baseURL>/<stable|development>/latest.json`。内容包必须位于同一 HTTPS 来源及 `baseURL` 目录内，不接受重定向、登录 Cookie、查询凭据或临时下载令牌。服务端可配置 `latest.json` 为不缓存，哈希命名的内容包长期缓存。删除 `latest.json` 只停止新下载，不撤回已经应用的内容。
+清单地址为 `<源地址>/<stable|development>/latest.json`。内容包必须位于对应的 HTTPS 源目录内，不接受重定向、登录 Cookie、查询凭据或临时下载令牌。服务端可配置 `latest.json` 为不缓存，哈希命名的内容包长期缓存。删除 `latest.json` 只停止新下载，不撤回已经应用的内容。
 
 清单为 `schemaVersion: 1` 的签名信封，包含原始 JSON 字节的 base64url `payload` 与 Ed25519 `signature`。载荷绑定发布者、渠道、发行修订、依赖、组件修订及包的 URL／字节数／SHA-256。内容包为 JSON，每个 Skill 文件还记录相对路径、大小、SHA-256 及 base64 内容；总包上限 16 MiB。客户端先验签，再验包；包内禁止路径穿越、重复文件、符号链接、未声明的 Skill 入口和可执行二进制。
 
@@ -124,6 +131,6 @@ new-content-output/
 
 权限、文件占用或磁盘空间等本地读写问题，以及在进入桌面试运行前中断的文件事务，不再把内容修订标记为坏版本。修正本机问题后可重试同一签名内容。真正启动失败的内容仍停止自动重试，发行方修改内容时须发布更高修订号。用户主动“检查更新”、在首次启动窗口“重试下载”或导入签名离线包，可重新验证并试用最高已接收修订中的同一失败内容包，也适用于旧版留下的失败记录；后台检查不授权这种重试。所有签名、渠道、依赖、组件版本及防倒退检查仍生效，不接受更低修订或同号不同包。
 
-新软件包的内置修订号及客户端／DSH 兼容限制会参与启动选择。内容更新源不可用不会阻止正常启动。诊断 ZIP 记录软件与内容各自的状态、修订号和错误信息，不包含私钥、登录凭据或完整内容包。
+新软件包的内置修订号及客户端／DSH 兼容限制会参与启动选择。已有可用配置时，内容源离线不影响正常启动。机构首次获取配置的要求见[启动与回退](PUBLISHER_BOOTSTRAP.md#启动与回退)。诊断 ZIP 记录软件与内容各自的状态、修订号和错误信息，不包含私钥、登录凭据或完整内容包。
 
 首次支持此机制仍须先升级软件；旧 Go 过渡版继续使用既有整包升级路线。

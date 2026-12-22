@@ -62,6 +62,8 @@ test('tour.json reports the distribution settings with defaults', async () => {
 })
 
 test('version-specific copy is public and local tour progress stays private', () => {
+  const releaseNotesPage = 'https://example.org/history'
+  assert.equal(tourSettings({ releaseNotesPage }).releaseNotesPage, releaseNotesPage)
   const highlights = { version: '0.4.16', releaseNotesUrl: 'https://example.org/releases', copy: { en: { steps: { check: { body: 'Custom introduction' } } } } }
   const result = tourSettings({ highlights, tourSeen: true, lastHighlights: '0.4.16' })
   assert.deepEqual(result.highlights, highlights)

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { resolve, join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs, isDeepStrictEqual } from 'node:util'
-import { rebuiltDshPeers } from './dsh-compatibility.mjs'
+import { privateDesktopPeers, isDsh030Development, isDsh030PublicInput, rebuiltDshPeers } from './dsh-compatibility.mjs'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export async function installProductHost({ product, adapter }) {
@@ -34,7 +34,9 @@ export async function installProductHost({ product, adapter }) {
     const manifest = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'))
     // Keep the same API declaration as the Web-to-desktop preparation step;
     // receipt and executable payload comparisons remain exact.
-    manifest.peerDependencies = rebuiltDshPeers(manifest, identity.dshVersion)
+    manifest.peerDependencies = isDsh030Development(identity) || isDsh030PublicInput(identity)
+      ? privateDesktopPeers(manifest, identity)
+      : rebuiltDshPeers(manifest, identity.dshVersion)
     const destination = join(product, 'd/node_modules', manifest.name)
     const payload = ['package.json']
     const walk = async prefix => {

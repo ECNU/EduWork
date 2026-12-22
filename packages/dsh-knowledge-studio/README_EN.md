@@ -1,47 +1,35 @@
 # DSH Knowledge Studio
 
-Versions: Studio `0.6.0` / Artifact Services `0.3.0`. Requires Node.js 24.18+ and DSH 0.2.1-rc.2. No EduWork desktop bridge or institution account is required.
+Requires Node.js 24.18+ and a [compatible DSH host](docs/RC1_COMPATIBILITY.md). No EduWork desktop bridge or institution account is required.
 
 [简体中文](README.md)
 
 A workspace-native knowledge and creation studio for DeepSeek Harness, with source-grounded documents, learning tools, audio, and video.
 
-Studio reads existing workspace files and uses the host's conversations and configured model. Reports, slides, tables, mind maps, quizzes, flashcards, audio overviews and video overviews work directly from source files, using an existing local index when available. Native Sidebar fullscreen preserves the original conversation and draft; quizzes and flashcards keep progress.
+When you create a report, slide deck, table, mind map, quiz, flashcard set, audio overview or video overview, Studio reads source files directly from the selected workspace scope through the host. It uses your existing conversation and model configuration. Sidebar fullscreen preserves the conversation and draft. Quizzes and flashcards keep your progress.
+
+Select a citation to read the excerpt saved at generation time. Locations refer to text lines or the page order in the PDF, which can differ from printed page numbers. Treat excerpts as historical snapshots when Studio cannot verify the original.
 
 Open Studio from the official Sidebar Start page. The host manages tabs, collapse and fullscreen. Interactive controls inherit blue/red and light/dark themes; exported files retain their authored colors.
 
 On DSH 0.2 desktop builds, saved Word documents, spreadsheets and presentations open in the official file viewer through **Open file preview**, using the same entry as conversation files. Studio retains generation, downloads, speaker notes, citations and artifact management; quizzes, flashcards, mind maps and media remain interactive. Older hosts retain the previous Office preview adapter. The official spreadsheet view primarily displays cell content; use Office or WPS for complex layout and embedded objects.
 
-Office skills reuse the host's official processing workflows. Studio reports, tables and slides share official validation and conversion with conversations; PDF exports convert the actual saved Office files. See [Office workflows](packages/artifact-services/docs/OFFICE_PROCESSING_EN.md) for host dependencies and legacy-format support.
+Office skills reuse the host's official processing workflows. Studio reports, tables and slides share official validation and conversion with conversations; PDF exports convert the actual saved Office files. See [Office workflows](https://github.com/ECNU/EduWork/blob/main/packages/dsh-knowledge-studio/packages/artifact-services/docs/OFFICE_PROCESSING_EN.md) for host dependencies and legacy-format support.
 
 ## Packages
 
-- **`@eduwork/dsh-knowledge-studio@0.6.0`**: workspace sources, Studio UI, saved artifacts and learning progress.
-- **`@eduwork/dsh-artifact-services@0.3.0`**: shared Office/preview, TTS/ASR and media services, conversation tools and generic skills. No Studio or institution dependency.
+- `@eduwork/dsh-knowledge-studio` reads workspace files, manages citations and artifacts, displays the Studio UI and saves learning progress.
+- `@eduwork/dsh-artifact-services` supplies Office and preview tools, TTS/ASR, media services, conversation tools and generic skills. Other plugins can use this package independently of Studio or institution services.
 
 Studio installs its matching shared-services package automatically. The plugin uses the Host’s existing model configuration; Office, speech and media operations additionally require the runtimes described below.
 
-Install the exact versions in an existing Profile project:
+To install in an existing Web Profile, replace `<version>` with a published Studio version compatible with your host.
 
 ```sh
-dsh plugin --profile web add @eduwork/dsh-knowledge-studio@0.6.0
+dsh plugin --profile web add "@eduwork/dsh-knowledge-studio@<version>"
 ```
 
-To build from source, run in `EduWork/packages/dsh-knowledge-studio`:
-
-```sh
-npm ci
-npm run build
-npm run pack:release
-```
-
-Copy both archives from `dist/packages/` to the target Profile project, then install them together from that project:
-
-```sh
-npm install ./eduwork-dsh-artifact-services-0.3.0.tgz ./eduwork-dsh-knowledge-studio-0.6.0.tgz
-```
-
-See [usage and Profile activation](docs/USAGE.md). Loading the Studio bundle registers shared services once. Do not also activate a duplicate shared service or legacy Office plugin.
+After [building from source](docs/USAGE.md) and installing local archives, enable Studio in the target Profile. See [usage and Profile activation](docs/USAGE.md). The Studio bundle registers shared services. Avoid activating duplicate services or legacy Office plugins.
 
 Completion and failure can use the host's [plugin notification protocol](https://github.com/ECNU/EduWork/blob/main/docs/PLUGIN_NOTIFICATIONS.md). This service is optional: Studio continues to work without it and owns its artifact status and navigation.
 
@@ -51,7 +39,9 @@ Conversation tools and Studio use the same generation and actual-file preview se
 
 Provision Python 3.12+ with `packages/artifact-services/python/requirements.txt` and set `DSH_OFFICE_PYTHON` to its absolute interpreter path. Chromium may be prepared on first independent rendering or explicitly supplied by the deployment. Studio capability discovery never downloads it. Managed media uses Remotion `4.0.520`, mediabunny `1.55.5` and React/React DOM `18.3.1`. Local ASR requires a separately provisioned whisper.cpp executable and model; neither is bundled. No generation request installs Python dependencies.
 
-Local search does not need embeddings or reranking services. Generation sends relevant material to the user's model and may incur model charges. Opening Studio does not prepare an index. Office support is structural, not a full Office replacement; it does not add macros, tracked changes or animation editing; formula recalculation uses the official LibreOffice Kit. Captions use measured speech segments, not word-level alignment. Render only trusted editable React projects.
+Opening Studio does not scan the entire workspace or call a model. During generation, Studio selects excerpts locally and sends them to your configured model. The provider’s charges and data policies apply.
+
+Office support is structural, not a full Office replacement; it does not add macros, tracked changes or animation editing; formula recalculation uses the official LibreOffice Kit. Captions use measured speech segments, not word-level alignment. Render only trusted editable React projects.
 
 [Architecture and extension APIs](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Migration](docs/MIGRATION.md) · [Changelog](CHANGELOG.md) · [Releasing](https://github.com/ecnu/EduWork/blob/main/packages/dsh-knowledge-studio/docs/RELEASING.md)
 

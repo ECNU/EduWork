@@ -7,19 +7,22 @@ import { stripTypeScriptTypes } from 'node:module'
 import { parseArgs } from 'node:util'
 import { distributionPolicy } from './distribution-policy.mjs'
 import { pinnedDshContract } from '../scripts/pinned-dsh-contract.mjs'
+import { candidate } from '../scripts/dsh030/check.mjs'
 
-const upstreamCommit = pinnedDshContract.commit
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
-const sources = JSON.parse((await readFile(new URL('./upstream-inputs-pinned-source.json', import.meta.url), 'utf8')).replace(/^\uFEFF/, ''))
+const json = async path => JSON.parse(await readFile(path, 'utf8'))
 function replace(text, before, after) {
   if (text.split(before).length !== 2) throw new Error(`Pinned native Host anchor changed: ${before.slice(0, 80)}`)
   return text.replace(before, after)
 }
 
-export function adaptNativeHostProcess(input) {
+export function adaptNativeHostProcess(input, dsh030 = false) {
   let text = input.replaceAll('\r\n', '\n').replaceAll("'./node-environment.ts'", "'./node-environment.mjs'")
-  text = replace(text, '    private readonly onPlatformSession?: (session: PlatformSession | null) => void,',
-    `    private readonly onPlatformSession?: (session: PlatformSession | null) => void,
+  const lastParameter = dsh030
+    ? '    private readonly options: DesktopHostProcessOptions = {},'
+    : '    private readonly onPlatformSession?: (session: PlatformSession | null) => void,'
+  if (dsh030) text = replace(text, "'./parent-authentication.ts'", "'./parent-authentication.mjs'")
+  text = replace(text, lastParameter, `${lastParameter}
     private readonly product: { bootstrap?: unknown; onLog?: (chunk: string) => void; hostEntry?: string } = {},`)
   text = replace(text, "const entry = join(this.runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')",
     `const entry = this.product.hostEntry ?? join(this.runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')
@@ -27,8 +30,9 @@ export function adaptNativeHostProcess(input) {
     if (Buffer.byteLength(bootstrap) > 2048) throw new Error('Desktop bootstrap exceeds the maximum length')`)
   // This distribution runs the Host with bundled Node, not Electron. Do not
   // let Electron's Node-mode flag leak into external Electron editors.
-  text = replace(text, 'env: desktopNodeEnvironment(this.node, undefined, this.environment),',
-    'env: (() => { const env = { ...this.environment }; delete env.ELECTRON_RUN_AS_NODE; return env })(),')
+  const environment = dsh030 ? 'environment' : 'this.environment'
+  text = replace(text, `env: desktopNodeEnvironment(this.node, undefined, ${environment}),`,
+    `env: (() => { const env = { ...${environment} }; delete env.ELECTRON_RUN_AS_NODE; return env })(),`)
   text = replace(text, "stdio: ['ignore', 'pipe', 'pipe', 'ipc'],", "stdio: ['pipe', 'pipe', 'pipe', 'ipc'],\n      windowsHide: true,")
   text = replace(text, '    this.child = child', `    child.stdin?.once('error', error => this.fail(error))
     child.stdin?.end(bootstrap)
@@ -44,7 +48,7 @@ export function adaptNativeHostProcess(input) {
   return "import { bindRedactedLog, redactHostDiagnostic } from './redacted-log.mjs'\n" + text
 }
 
-export function adaptNativeHostEntry(input) {
+export function adaptNativeHostEntry(input, dsh030 = false) {
   let text = input.replaceAll('\r\n', '\n')
   const legacyOffice = text.includes("import * as desktopOffice from './office.ts'")
   const migrationImports = "import { parse } from 'yaml'\nimport { stageLegacySettings, importLegacySettings } from './settings-migration.mjs'"
@@ -56,6 +60,18 @@ export function adaptNativeHostEntry(input) {
   // The product manifest owns its bundled extensions as well as DSH. Using
   // the CLI manifest here makes profile resolution omit all product packages.
   text = replace(text, "const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')", "const installAnchor = join(runtimeDir, 'package.json')")
+  if (dsh030) {
+    text = "import { bufferDesktopStartup } from './desktop-keep-alive.mjs'\n" + text
+    text = replace(text, '  const injections = ctx.webServer.collectIndexInjections(admission.peer)',
+      `  ctx.effect(() => bufferDesktopStartup(ctx.webServer.port))
+  const injections = ctx.webServer.collectIndexInjections(admission.peer)`)
+    // The CLI Runtime does not ship the private Desktop composition. Compile
+    // its verifier from the very same revision as the two IPC endpoints.
+    text = replace(text, "'@deepseek-ai/dsh-host-authentication-desktop'", "'./authentication-desktop.js'")
+    for (const module of ['authentication', 'shared-texture']) {
+      text = replace(text, `'./${module}.ts'`, `'./${module}.js'`)
+    }
+  }
   for (const module of ['update-tasks', 'quit-inspection', 'fatal-diagnostic', 'operation-diagnostics', 'file-drag', 'office-engine']) {
     text = text.replaceAll(`'./${module}.ts'`, `'./${module}.js'`)
   }
@@ -102,7 +118,9 @@ export function adaptNativeWebDocument(input) {
   }`)
 }
 
-export async function prepareNative({ upstream, output }) {
+export async function prepareNative({ upstream, output, dsh030 = pinnedDshContract.packageVersion === '0.3.0-rc.4' }) {
+  const contract = dsh030 ? await json(join(candidate, 'LOCK.json')) : pinnedDshContract
+  const sources = await json(dsh030 ? join(candidate, 'upstream-host.json') : new URL('./upstream-inputs-pinned-source.json', import.meta.url))
   const input = {}, outputs = {}
   for (const [path, hash] of Object.entries(sources)) {
     const bytes = await readFile(join(upstream, path))
@@ -116,17 +134,28 @@ export async function prepareNative({ upstream, output }) {
     outputs[path] = digest(body)
   }
   const transform = text => stripTypeScriptTypes(text, { mode: 'transform' })
-  await emit('host-process.mjs', transform(adaptNativeHostProcess(input['apps/desktop/src/host-process.ts'])))
+  await emit('host-process.mjs', transform(adaptNativeHostProcess(input['apps/desktop/src/host-process.ts'], dsh030)))
   await emit('redacted-log.mjs', await readFile(new URL('./redacted-log.mjs', import.meta.url), 'utf8'))
   await emit('node-environment.mjs', transform(input['apps/desktop/src/node-environment.ts']))
   await emit('web-document.mjs', transform(adaptNativeWebDocument(input['apps/desktop/src/web-document.ts'])))
-  await emit('desktop-host/lib/index.js', transform(adaptNativeHostEntry(input['apps/desktop-host/src/index.ts'])))
+  await emit('desktop-host/lib/index.js', transform(adaptNativeHostEntry(input['apps/desktop-host/src/index.ts'], dsh030)))
   // Keep the resolver while the pinned entry imports it. rc.2 removes this
   // module; its input must leave the source receipt when that lock is selected.
   if (input['apps/desktop-host/src/office-engine.ts'] !== undefined) {
     await emit('desktop-host/lib/office-engine.js', transform(input['apps/desktop-host/src/office-engine.ts']))
   }
-  await emit('desktop-host/lib/distribution-policy.patch.json', JSON.stringify(distributionPolicy(), null, 2) + '\n')
+  const policy = distributionPolicy()
+  if (dsh030) {
+    await emit('desktop-host/lib/desktop-keep-alive.mjs', await readFile(new URL('./desktop-keep-alive.mjs', import.meta.url), 'utf8'))
+    await emit('parent-authentication.mjs', transform(input['apps/desktop/src/parent-authentication.ts']))
+    for (const name of ['authentication', 'shared-texture']) {
+      await emit(`desktop-host/lib/${name}.js`, transform(input[`apps/desktop-host/src/${name}.ts`]))
+    }
+    await emit('desktop-host/lib/authentication-desktop.js', transform(input['packages/host/authentication-desktop/src/index.ts']))
+    // Desktop uses only the parent credential. Never advertise a browser login.
+    policy.push({ id: 'authentication-token', disabled: true }, { id: 'web-runtime', config: { openBrowser: false, printUrl: false } })
+  }
+  await emit('desktop-host/lib/distribution-policy.patch.json', JSON.stringify(policy, null, 2) + '\n')
   // This hook is installed after profile plugins. Prepend it so a plugin's
   // handled media/API response cannot bypass update admission.
   const admission = replace(input['apps/desktop-host/src/update-tasks.ts'].replaceAll('\r\n', '\n'),
@@ -138,12 +167,19 @@ export async function prepareNative({ upstream, output }) {
   }
   await emit('desktop-host/lib/settings-migration.mjs', await readFile(new URL('./settings-migration.mjs', import.meta.url), 'utf8'))
   const manifest = JSON.parse(input['apps/desktop-host/package.json'])
+  if (manifest.version !== contract.packageVersion) throw new Error('Host version differs from the selected lock')
+  if (dsh030) {
+    // This private Host is launched directly. Its upstream bundle would also
+    // enable remote-config, outside the EduWork profile.
+    delete manifest.dsh
+    delete manifest.dependencies['@deepseek-ai/dsh-host-authentication-desktop']
+  }
   manifest.files = ['lib/']; manifest.private = true
   await emit('desktop-host/package.json', JSON.stringify(manifest, null, 2) + '\n')
   await emit('LICENSE-DeepSeek', input.LICENSE)
   await emit('desktop-host/LICENSE', input.LICENSE)
-  const receipt = { schemaVersion: 1, upstreamCommit, upstreamVersion: pinnedDshContract.packageVersion, protocolVersion: 4,
-    sources, outputs, nodeVersion: process.version, adaptations: ['private-stdin-bootstrap', 'bounded-redacted-log-callback',
+  const receipt = { schemaVersion: 1, upstreamCommit: contract.commit, upstreamVersion: contract.packageVersion, protocolVersion: 4,
+    sources, outputs, nodeVersion: process.version, adaptations: [...(dsh030 ? ['upstream-parent-authentication', 'desktop-startup-keep-alive-buffer'] : []), 'private-stdin-bootstrap', 'bounded-redacted-log-callback',
       'recoverable-product-settings-migration', 'composition-owned-office-and-accounts', 'prepend-update-admission',
       'preserve-unencoded-response-length', 'distribution-privacy-overlay', 'cold-session-schedule-quit-inspection'] }
   await emit('receipt.json', JSON.stringify(receipt, null, 2) + '\n')
@@ -151,8 +187,8 @@ export async function prepareNative({ upstream, output }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const { values } = parseArgs({ options: { upstream: { type: 'string' }, output: { type: 'string' } } })
+  const { values } = parseArgs({ options: { dsh030: { type: 'boolean' }, upstream: { type: 'string' }, output: { type: 'string' } } })
   if (!values.upstream || !values.output) throw new Error('Use --upstream <pinned source> --output <new directory>')
-  await prepareNative({ upstream: resolve(values.upstream), output: resolve(values.output) })
-  console.log(`Prepared pinned ${pinnedDshContract.packageVersion} Web Host and HTTP transport.`)
+  const receipt = await prepareNative({ upstream: resolve(values.upstream), output: resolve(values.output), dsh030: values.dsh030 })
+  console.log(`Prepared pinned ${receipt.upstreamVersion} Web Host and HTTP transport.`)
 }

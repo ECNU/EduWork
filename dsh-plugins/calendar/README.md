@@ -49,7 +49,7 @@
 
 客户端由项目锁定编译链经 `build-client.mjs` / `build-client.ps1` 构建，产品组装沿用统一入口。FullCalendar 随日历客户端打包。日历作为插件装配，React、界面控件与配色由宿主提供。实现与接入说明见[模块提案](../../docs/proposals/calendar/README.md)及[包开发指南](../../docs/PACKAGES.md)。
 
-准备项目 Runtime 后设置 `EDUWORK_TEST_RUNTIME` 指向其 `product/d` 目录，在插件目录执行 `npm test`。真实浏览器面板验证执行 `npm run test:browser`，默认使用本机 Edge；可用 `EDUWORK_BROWSER_CHANNEL` 指定已安装的 Chromium 通道。
+在插件目录执行 `npm ci`，将 `EDUWORK_TEST_RUNTIME` 设为已准备好的 DSH Runtime 绝对路径，再执行 `npm test`。真实浏览器面板验证执行 `npm run test:browser`，默认使用本机 Edge；可用 `EDUWORK_BROWSER_CHANNEL` 指定已安装的 Chromium 通道。
 
 浏览器验证挂载真实面板与日历服务，基础 UI 组件使用测试替身；它验证面板交互，不代表完整桌面外壳、真实模型会话或学校接口已经验收。
 

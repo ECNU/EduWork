@@ -11,13 +11,18 @@ export const sessionSearchPatch = Object.freeze({
   file: 'lib/index.js',
   beforeSHA256: 'dbecf83320e10d93d735b3d01384ab817a0b90102ccecb0a22c013c71dfe70a0',
 })
-// These reviewed npm artifacts contain the identical live-flush implementation.
-// Keep each explicitly reviewed version subject to the same complete hash.
-const reviewedVersions = new Set(['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', sessionSearchPatch.version])
+export const sessionSearchRc4 = Object.freeze({
+  ...sessionSearchPatch, version: '0.3.0-rc.4',
+  beforeSHA256: '30e98a557f7f60502459454e86b21c4cb97632e1be71f477337054eaf986b197',
+})
+// Older reviewed npm artifacts share one exact implementation.
+const reviewedVersions = ['0.2.0-rc.2', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', sessionSearchPatch.version]
+const reviewedHashes = new Map(reviewedVersions.map(version => [version, sessionSearchPatch.beforeSHA256]))
+reviewedHashes.set(sessionSearchRc4.version, sessionSearchRc4.beforeSHA256)
 const sha256 = value => createHash('sha256').update(value).digest('hex')
 
-export function patchSessionSearchSource(input) {
-  if (sha256(input) !== sessionSearchPatch.beforeSHA256) {
+export function patchSessionSearchSource(input, version = sessionSearchPatch.version) {
+  if (sha256(input) !== reviewedHashes.get(version)) {
     throw new Error('Session search backport input changed; review or retire the patch for the new Runtime')
   }
   let output = input.toString('utf8')
@@ -35,11 +40,12 @@ export function patchSessionSearchSource(input) {
 export async function patchSessionSearchRuntime(modules) {
   const root = join(modules, sessionSearchPatch.package)
   const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-  if (manifest.name !== sessionSearchPatch.package || !reviewedVersions.has(manifest.version)) {
+  if (manifest.name !== sessionSearchPatch.package || !reviewedHashes.has(manifest.version)) {
     throw new Error('Session search backport requires a newly qualified Runtime')
   }
   const path = join(root, sessionSearchPatch.file)
-  const output = patchSessionSearchSource(await readFile(path))
+  const output = patchSessionSearchSource(await readFile(path), manifest.version)
   await writeFile(path, output)
-  return { ...sessionSearchPatch, version: manifest.version, afterSHA256: sha256(output) }
+  return { ...sessionSearchPatch, version: manifest.version,
+    beforeSHA256: reviewedHashes.get(manifest.version), afterSHA256: sha256(output) }
 }

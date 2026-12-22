@@ -1,7 +1,25 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator }) {
+// The packaged desktop descriptor selects the layout. Keep operator paths out
+// of preferences and preserve the DSH stable/develop state across upgrades.
+export const windowsFeedNames = Object.freeze({
+  stable: 'stable/windows-x64/stable',
+  develop: 'development/windows-x64/develop',
+})
+
+export function installedChannels(layout) {
+  if (layout === undefined) return undefined
+  if (layout !== 'v2') throw new Error('Unknown Windows installed update layout')
+  return {
+    names: windowsFeedNames,
+    accepts: (channel, version) => channel === 'stable' ? /^\d+\.\d+\.\d+$/.test(version)
+      : channel === 'develop' && /^\d+\.\d+\.\d+(?:-dev\.\d{8}\.[1-9]\d*)?$/.test(version),
+  }
+}
+
+export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator,
+  previewChannel = 'develop', feedLayout }) {
   const enabled = () => app.isPackaged && existsSync(join(resourcesPath, 'app-update.yml'))
   if (!enabled()) return {
     async action() {
@@ -10,11 +28,12 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
     },
     async close() {},
   }
+  const channelFor = value => value === 'development' ? previewChannel : 'stable'
   const coordinator = new Coordinator(() => {}, async () => {
     if (!enabled()) return false
     await stopBeforeInstall()
     return true
-  }, undefined, enabled, () => version, undefined, policy === 'development' ? 'nightly' : 'stable')
+  }, undefined, enabled, () => version, undefined, channelFor(policy), undefined, undefined, installedChannels(feedLayout))
   let downloadOperation
   const status = () => {
     const state = coordinator.state
@@ -26,6 +45,8 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
         failedOperation: state.failedOperation, error: state.phase === 'error' ? state.message : undefined } }
   }
   return {
+    // DSH checks the new feed before switchChannel resolves.
+    checksOnChannelSwitch: true,
     async action(action) {
       if (action === 'status') return status()
       if (!enabled()) return status()
@@ -43,7 +64,7 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
         await coordinator.install(coordinator.state.version)
       } else if (action === 'use-stable-updates' || action === 'use-development-updates') {
         const next = action === 'use-development-updates' ? 'development' : 'stable'
-        await coordinator.switchChannel(next === 'development' ? 'nightly' : 'stable', () => onPolicy(next))
+        await coordinator.switchChannel(channelFor(next), () => onPolicy(next))
         policy = next
       } else throw new Error('不支持此 Windows 安装版更新操作')
       return status()

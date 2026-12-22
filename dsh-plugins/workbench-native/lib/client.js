@@ -4296,7 +4296,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 									"data",
 									"legacy"
 								])
-							}).strict()
+							}).strict(),
+							object({ action: literal("preview-legacy-cleanup") }).strict(),
+							object({ action: literal("confirm-legacy-cleanup") }).strict()
 						]))
 					}],
 					codec("MigrationNotice", discriminatedUnion("available", [object({
@@ -4316,6 +4318,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 						programDir: string(),
 						dataLayout: literal("installed").optional(),
 						sameVersion: boolean().optional(),
+						canCleanLegacy: boolean().optional(),
+						cleanup: object({
+							files: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+							bytes: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+							cancelled: literal(true).optional(),
+							completed: literal(true).optional()
+						}).strict().refine((value) => !(value.cancelled && value.completed)).optional(),
 						dataDir: string(),
 						legacyDir: string(),
 						legacyExists: boolean(),
@@ -4630,6 +4639,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}
 		});
 		const progressAnimation = "@keyframes eduwork-update-progress{from{transform:translateX(-100%)}to{transform:translateX(334%)}}[data-eduwork-update-indeterminate]{animation:eduwork-update-progress 1.4s linear infinite}@media(prefers-reduced-motion:reduce){[data-eduwork-update-indeterminate]{animation:none}}";
+		const hasContentState = (c, state) => c?.state === state || c?.components?.configuration?.state === state || c?.components?.skills?.state === state;
 		function createUpdateController(service) {
 			let view = {
 				status: null,
@@ -4746,7 +4756,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			poll();
 			const open = () => {
 				publish({ open: true });
-				if (!view.statusError && !view.status?.portableMigration?.busy && !["downloading", "ready"].includes(view.status?.contentUpdate?.state) && (!view.status?.update || [
+				if (!view.statusError && !view.status?.portableMigration?.busy && view.status?.contentUpdate?.state !== "downloading" && !hasContentState(view.status?.contentUpdate, "ready") && (!view.status?.update || [
 					"idle",
 					"installed",
 					"up_to_date",
@@ -4809,10 +4819,47 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}));
 		}
 		const contentTitle = (c) => c.configuration ? c.skills ? "配置与技能更新" : "配置更新" : "技能更新";
+		const contentRevision = (label, revision) => `${label} ${revision ? `r${revision}` : "随软件内置"}`;
+		function contentStatus(c, installed = "") {
+			if (!c?.enabled) return null;
+			const revision = c.latestRevision ? ` r${c.latestRevision}` : "";
+			const pkg = installed && revision ? `更新包${revision}` : "";
+			let message;
+			switch (c.state) {
+				case "available":
+					message = `发现${installed ? "更新包" : "内容更新"}${revision}${c.totalBytes ? ` · ${size(c.totalBytes)}` : ""}`;
+					break;
+				case "checking":
+					message = "正在检查内容更新…";
+					break;
+				case "downloading":
+					message = `正在下载${pkg || "内容更新"}…`;
+					break;
+				case "ready":
+					message = (pkg ? pkg + " " : "") + "已下载并校验，下次启动生效。";
+					break;
+				case "requires_software":
+					message = [pkg, installed && c.message || "此内容更新需要先升级到兼容的软件版本。"].filter(Boolean).join(" · ");
+					break;
+				case "error":
+					message = c.message || "内容更新失败";
+					break;
+				default: message = installed ? ["已是最新版本", c.message].filter(Boolean).join(" · ") : "当前内容已是最新版本";
+			}
+			return h$5("p", {
+				role: c.state === "error" ? "alert" : "status",
+				style: {
+					...note$1,
+					marginTop: 8,
+					overflowWrap: "anywhere",
+					...c.state === "error" ? { color: danger$3 } : {}
+				}
+			}, installed ? `${installed} · ${message}` : message);
+		}
 		function ContentPanel({ controller, content: c, working, settings }) {
 			if (!c?.enabled) return null;
 			const progress = percent(c);
-			const message = c.state === "available" ? `发现内容更新 r${c.latestRevision} · ${size(c.totalBytes)}` : c.state === "checking" ? "正在检查内容更新…" : c.state === "downloading" ? "正在下载内容更新…" : c.state === "ready" ? "已下载并校验，下次启动生效。" : c.state === "requires_software" ? "此内容更新需要先升级到兼容的软件版本。" : c.state === "error" ? c.message : "当前内容已是最新版本";
+			const { configuration, skills } = c.components ?? {};
 			return h$5("div", {
 				"data-eduwork-content-update": true,
 				style: {
@@ -4820,15 +4867,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					paddingTop: 16,
 					borderTop: `1px solid ${border$3}`
 				}
-			}, !settings && h$5("div", { style: { fontSize: 14 } }, contentTitle(c)), h$5("p", { style: note$1 }, [c.configuration && `配置 ${c.configurationRevision ? `r${c.configurationRevision}` : "随软件内置"}`, c.skills && `技能 ${c.skillsRevision ? `r${c.skillsRevision}` : "随软件内置"}`].filter(Boolean).join(" · ")), h$5("p", {
-				role: c.state === "error" ? "alert" : "status",
-				style: {
-					...note$1,
-					marginTop: 8,
-					overflowWrap: "anywhere",
-					...c.state === "error" ? { color: "var(--dsw-alias-state-error-primary, #a82332)" } : {}
-				}
-			}, message), c.message && c.state === "current" && h$5("p", { style: note$1 }, c.message), c.state === "downloading" && h$5(react.default.Fragment, null, h$5("div", {
+			}, !settings && h$5("div", { style: { fontSize: 14 } }, contentTitle(c)), c.components ? h$5(react.default.Fragment, null, contentStatus(configuration, contentRevision("配置", configuration?.configurationRevision)), contentStatus(skills, contentRevision("技能", skills?.skillsRevision))) : h$5(react.default.Fragment, null, h$5("p", { style: note$1 }, [c.configuration && contentRevision("配置", c.configurationRevision), c.skills && contentRevision("技能", c.skillsRevision)].filter(Boolean).join(" · ")), contentStatus(c), c.message && c.state === "current" && h$5("p", { style: note$1 }, c.message)), c.state === "downloading" && h$5(react.default.Fragment, null, h$5("div", {
 				role: "progressbar",
 				"aria-label": "内容下载进度",
 				"aria-valuemin": 0,
@@ -4985,11 +5024,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				"verifying",
 				"applying"
 			].includes(s?.state) || s?.state === "ready" && !migrationReady;
-			const policy = s?.policy || c?.policy || "stable", locked = Boolean(statusError || migration?.busy) || busy || state === "ready" && !migrationReady || s?.busy || [
-				"checking",
-				"downloading",
-				"ready"
-			].includes(c?.state);
+			const policy = s?.policy || c?.policy || "stable", locked = Boolean(statusError || migration?.busy) || busy || state === "ready" && !migrationReady || s?.busy || ["checking", "downloading"].includes(c?.state) || hasContentState(c, "ready");
 			const channels = [["stable", "公测稳定版"], ["development", "开发预览版"]].filter(([value]) => !s?.policies || s.policies.includes(value));
 			const showChannels = Boolean((enabled || s?.canToggle) && s && channels.length > 1);
 			const channelGroup = react.default.useRef(null);
@@ -5005,7 +5040,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			const applyPolicy = async (value) => {
 				if (locked || value === policy) return;
 				const result = await controller.run(value === "development" ? "use-development-updates" : "use-stable-updates");
-				if (result && result.phase !== "error" && (result.update?.policy || result.contentUpdate?.policy) === value) await controller.run("check-updates");
+				if (result && !result.update?.channelChecked && result.phase !== "error" && (result.update?.policy || result.contentUpdate?.policy) === value) await controller.run("check-updates");
 			};
 			const setPolicy = (value) => {
 				if (locked || value === policy) return;
@@ -5245,7 +5280,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					flexShrink: 0
 				},
 				onClick: () => controller.run(s.failedOperation === "install" && !s.retryDownload ? "install-update" : "download-update")
-			}, s.failedOperation === "install" && !s.retryDownload ? "重试安装" : "重新下载")), (alert || s?.state === "error" || migration?.state === "error" || c?.state === "error") && status?.shell === "electron" && h$5("p", { style: note$1 }, "如需反馈，请在「设置 → 关于」导出诊断包。"), hint && h$5("div", {
+			}, s.failedOperation === "install" && !s.retryDownload ? "重试安装" : "重新下载")), (alert || s?.state === "error" || migration?.state === "error" || hasContentState(c, "error")) && status?.shell === "electron" && h$5("p", { style: note$1 }, "如需反馈，请在「设置 → 关于」导出诊断包。"), hint && h$5("div", {
 				"data-update-row": true,
 				"data-portable-migration-hint": true
 			}, h$5("div", null, "切换到标准安装版", h$5("p", { style: note$1 }, hint))), settings && !statusError && migration && h$5(react.default.Fragment, null, !showProgress && [
@@ -5466,8 +5501,59 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				display: "inline-block"
 			}
 		});
+		function countedSize({ files, bytes }) {
+			const unit = bytes >= 2 ** 30 ? 3 : bytes >= 2 ** 20 ? 2 : bytes >= 1024 ? 1 : 0;
+			const amount = (bytes / 1024 ** unit).toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+			return `${files.toLocaleString("zh-CN")} 个文件，共 ${amount} ${[
+				"B",
+				"KB",
+				"MB",
+				"GB"
+			][unit]}`;
+		}
+		function LegacyCleanup({ result, running, act }) {
+			const previewing = running === "preview-legacy-cleanup";
+			const confirming = running === "confirm-legacy-cleanup";
+			const ready = result?.files > 0 && !result.completed && !result.cancelled;
+			const message = previewing ? "正在检查旧版程序文件…" : confirming ? "正在处理清理请求…" : result?.cancelled ? "已取消清理，文件未删除。" : result?.completed ? `已清理 ${countedSize(result)}。` : ready ? `可清理 ${countedSize(result)}。` : result ? "没有可清理的旧版程序文件。" : "";
+			const disabled = running ? {
+				opacity: .5,
+				cursor: "default"
+			} : {};
+			return h$4("section", { "aria-label": "清理旧版程序" }, h$4("div", { style: sectionTitle }, "旧版程序"), !result?.completed && h$4("p", { style: {
+				fontSize: 12,
+				margin: "0 0 8px"
+			} }, "只清理已核实的程序文件，保留会话、工作区和个人文件。清理后，指向旧程序的快捷方式将失效。"), !result?.completed && h$4("button", {
+				type: "button",
+				style: {
+					...button$1,
+					...disabled
+				},
+				disabled: Boolean(running),
+				onClick: () => act({ action: "preview-legacy-cleanup" })
+			}, result ? "重新检查" : "检查可清理文件"), h$4("div", {
+				role: "status",
+				style: {
+					display: "flex",
+					alignItems: "center",
+					flexWrap: "wrap",
+					gap: 8,
+					marginTop: message ? 8 : 0
+				}
+			}, message && h$4("span", null, message), ready && !previewing && h$4("button", {
+				type: "button",
+				style: {
+					...button$1,
+					color: danger$2,
+					...disabled
+				},
+				disabled: Boolean(running),
+				onClick: () => act({ action: "confirm-legacy-cleanup" })
+			}, "清理旧版程序")));
+		}
 		function MigrationNotice({ service, settings = false, renderIntro = null, openReceipt = null, reveal = false, subscribeReveal = null }) {
-			const [status, setStatus] = (0, react.useState)(null), [error, setError] = (0, react.useState)(""), [busy, setBusy] = (0, react.useState)(false);
+			const [status, setStatus] = (0, react.useState)(null), [error, setError] = (0, react.useState)(""), [running, setRunning] = (0, react.useState)("");
+			const busy = Boolean(running);
 			const [clear, setClear] = (0, react.useState)(false), [expanded, setExpanded] = (0, react.useState)(false), [revealTick, setRevealTick] = (0, react.useState)(0), [highlighted, setHighlighted] = (0, react.useState)(false);
 			const migrated = react.default.useRef(false);
 			const receipt = react.default.useRef(null);
@@ -5532,8 +5618,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			if (!settings && !clear) return null;
 			const warning = status.workspacesMissingTotal > 0 || status.workspacesDetailUnavailable;
 			const act = async (request) => {
+				if (busy) return;
 				setError("");
-				setBusy(true);
+				setRunning(request.action);
 				try {
 					const next = await service(request);
 					setStatus(next);
@@ -5541,7 +5628,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				} catch (error) {
 					setError(error.message);
 				} finally {
-					setBusy(false);
+					setRunning("");
 				}
 			};
 			const location = (key, label, path, exists = true) => h$4("div", {
@@ -5557,7 +5644,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			}, h$4("div", { style: { minWidth: 0 } }, h$4("div", { style: {
 				fontWeight: 500,
 				fontSize: 13
-			} }, label), h$4("div", { style: {
+			} }, label, key === "program" && status.dataLayout && h$4("small", { style: {
+				marginLeft: 8,
+				color: secondary$2
+			} }, status.dataLayout === "installed" ? "标准安装版" : "便携版")), h$4("div", { style: {
 				marginTop: 2,
 				color: secondary$2,
 				fontSize: 12,
@@ -5631,13 +5721,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				margin: "6px 0",
 				fontSize: 12,
 				color: secondary$2
-			} }, "完整工作区迁移明细：", h$4("span", { style: { fontFamily: mono } }, status.workspacesDetailFile)), h$4("div", { style: sectionTitle }, "注意事项"), h$4("ul", { style: {
+			} }, "完整工作区迁移明细：", h$4("span", { style: { fontFamily: mono } }, status.workspacesDetailFile)), settings && !warning && status.dataLayout === "installed" && (!error && status.cleanup?.completed || status.canCleanLegacy === true && status.legacyExists) && h$4(LegacyCleanup, {
+				result: error ? void 0 : status.cleanup,
+				running,
+				act
+			}), h$4("div", { style: sectionTitle }, "注意事项"), h$4("ul", { style: {
 				margin: "0 0 4px",
 				paddingLeft: 18,
 				fontSize: 12,
 				color: secondary$2,
 				lineHeight: 1.65
-			} }, h$4("li", null, "旧程序和旧数据保留为恢复副本，应用会把新增数据保存到当前数据位置；确认新版正常后可自行清理，系统不会自动删除。"), h$4("li", null, "外部工作区仍使用原路径。清理前请检查外部工作区，以及自己放在旧目录中的个人文件。"), h$4("li", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。")));
+			} }, h$4("li", null, "新会话保存在当前数据目录。外部工作区仍使用原路径，请勿删除整个旧目录。"), h$4("li", null, "如曾在任务栏固定旧图标，请右键取消固定并重新固定当前图标。")));
 			if (settings) return h$4("details", {
 				"data-about-migration": true,
 				"data-highlighted": highlighted ? "true" : void 0,
@@ -5669,7 +5763,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					color: danger$2
 				}
 			}, error)));
-			const title = status.sameVersion ? "已切换到标准安装版" : "升级已完成";
+			const title = status.sameVersion ? "已切换到标准安装版" : "已升级至标准安装版";
 			return (0, react_dom.createPortal)(h$4("aside", {
 				"aria-label": "升级结果",
 				style: {
@@ -5693,10 +5787,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				display: "flex",
 				alignItems: "center",
 				gap: 6
-			} }, warning && statusDot$1(danger$2), warning ? title + "，请核对工作区" : title), h$4("p", { style: {
+			} }, warning && statusDot$1(danger$2), warning ? "请核对迁移的工作区" : title), h$4("p", { style: {
 				margin: "6px 0 12px",
 				color: secondary$2
-			} }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作区未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : status.legacyExists ? `已从 ${status.sourceVersion} 迁入。旧版目录已保留，位置可在「设置 → 关于」查看。` : `已从 ${status.sourceVersion} 迁入。位置可在「设置 → 关于」查看。`)), h$4("div", { style: {
+			} }, status.workspacesMissingTotal ? "有 " + status.workspacesMissingTotal + " 个工作区未找到，请先保留旧目录。" : status.workspacesDetailUnavailable ? "暂时无法读取迁移明细，请先保留旧目录。" : "今后请从桌面或开始菜单打开应用。" + (status.legacyExists ? "旧版目录已保留，可在「设置 → 关于」查看。" : ""))), h$4("div", { style: {
 				display: "flex",
 				gap: 8,
 				flexWrap: "wrap",

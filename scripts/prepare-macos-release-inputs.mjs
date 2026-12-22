@@ -1,5 +1,5 @@
 // Downloads, builds and verifies the locked macOS arm64 native inputs (Node
-// runtime, private Python + Office wheels, OpenSSL, whisper.cpp), then installs
+// runtime, private Python + Office wheels, whisper.cpp), then installs
 // them into the product's native resource directory. Requires a macOS arm64
 // runner. The desktop executable is the product's Chromium, so unlike the older
 // prepare-macos-release-inputs.ps1 this ships no browser.
@@ -7,7 +7,7 @@
 // The work is split so the expensive half can be cached: `prepare` builds a
 // self-contained native input tree whose only input is the native lock, and
 // `install` copies that tree into a product. A product change therefore does not
-// rebuild OpenSSL or whisper.cpp.
+// rebuild whisper.cpp.
 //
 // One speech check cannot live in `prepare`: the pinned model comes from the
 // product's own transcription catalog, which only exists once a product is
@@ -17,6 +17,7 @@ import { chmod, readdir, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { mediaEnvironmentRelativePath } from '../dsh-host/dsh-compatibility.mjs'
 import {
   capture, copyFileTo, copyTree, copyTreePreservingLinks, download, ensureDir, fullPath, isMacOS, isMainModule,
   pathExists, readJSON, run, sha256File, writeJSON, writeText,
@@ -99,10 +100,7 @@ export async function prepareMacosReleaseInputs({ output } = {}) {
   await writeText(join(output, 'office-python'), '#!/bin/sh\nexec "$(dirname "$0")/p/bin/python3" -B "$@"')
   await chmod(join(output, 'office-python'), 0o755)
 
-  // Every download happens before the first compile. The model used to be
-  // fetched last, so a network failure discarded several minutes of OpenSSL and
-  // whisper.cpp builds that could not be reused.
-  await extract(await downloadAsset(lock.openssl, 'openssl.tar.gz'), join(output, 'openssl-source'))
+  // Fetch the model and its license before spending time compiling whisper.cpp.
   await extract(await downloadAsset(lock.whisper, 'whisper.tar.gz'), join(output, 'whisper-source'))
   // The model is pinned here rather than read from a product, so this tree stays
   // reusable; `install` checks the same id against the product's catalog.
@@ -110,27 +108,8 @@ export async function prepareMacosReleaseInputs({ output } = {}) {
   await download(model.url, join(output, 'speech/model.bin'), { sha256: model.sha256 })
   await download(WHISPER_MODEL_LICENSE.url, join(output, 'licenses/LICENSE-whisper-model'), { sha256: WHISPER_MODEL_LICENSE.sha256 })
 
-  const openssl = join(output, 'openssl')
   const buildEnv = { MACOSX_DEPLOYMENT_TARGET: '15.0' }
-  const opensslSource = join(output, 'openssl-source')
-  // The compile layers are cached by source + patch + target + tool versions, so
-  // an unchanged OpenSSL or whisper.cpp is not rebuilt. Each entry is re-hashed
-  // against its manifest on restore.
-  await cachedCompile({
-    key: await compileKey({
-      name: `openssl-${target.platform}`,
-      parts: { source: lock.openssl.sha256, target: target.opensslTarget, deploymentTarget: '15.0', prefix: 'no-tests' },
-      tools: { perl: ['-v'], make: ['--version'], cc: ['--version'] },
-    }),
-    outputs: { openssl },
-    label: `openssl ${lock.openssl.version}`,
-    build: async (name, destination) => {
-      await run('perl', ['./Configure', target.opensslTarget, `--prefix=${destination}`, '--libdir=lib', 'no-tests'], { cwd: opensslSource, env: buildEnv })
-      await run('make', ['-j3'], { cwd: opensslSource, env: buildEnv })
-      await run('make', ['install_sw'], { cwd: opensslSource, env: buildEnv })
-    },
-  })
-
+  // Reuse verified outputs for the same source, target and toolchain.
   await cachedCompile({
     key: await compileKey({
       name: `whisper-cli-${target.platform}`,
@@ -152,12 +131,10 @@ export async function prepareMacosReleaseInputs({ output } = {}) {
   })
   await ensureDir(join(output, 'licenses'))
   await copyFileTo(join(output, 'whisper-source/LICENSE'), join(output, 'licenses/LICENSE-whisper.cpp'))
-  await copyFileTo(join(opensslSource, 'LICENSE.txt'), join(output, 'licenses/LICENSE-OpenSSL'))
 
   const inputs = {
     schemaVersion: 1,
     node,
-    openssl,
     platform: target.platform,
     whisperVersion: lock.whisper.version,
     speechModel: model,
@@ -192,6 +169,7 @@ export async function installMacosReleaseInputs({ inputs, product } = {}) {
   if (model.url !== manifest.speechModel.url || model.sha256 !== manifest.speechModel.sha256) {
     throw new Error('The product transcription model differs from the pinned native input')
   }
+  const identity = await readJSON(join(product, 'assembly.json'))
 
   const resources = join(product, 'r')
   // The product tree is only ever appended to by one stage at a time, so
@@ -218,7 +196,7 @@ export async function installMacosReleaseInputs({ inputs, product } = {}) {
     platform: target.platform,
     environment: {
       DSH_OFFICE_PYTHON: 'r/office-python',
-      DSH_MEDIA_NODE_ENV: 'd',
+      DSH_MEDIA_NODE_ENV: mediaEnvironmentRelativePath(identity),
     },
     pluginConfig: {
       'eduwork-artifact-services': {

@@ -13,6 +13,11 @@ const source = await readFile(new URL('../src/host/index.js', import.meta.url), 
 const registration = source.match(/ctx\.systemPrompt\.section\(\{[\s\S]*?\n    \}\)/)?.[0]
 assert.ok(registration, 'Find the actual Memory section registration in owned source')
 const ctx = new Context()
+if (SystemPrompt.inject?.includes('sessionProjections')) {
+  const load = name => import(pathToFileURL(require.resolve(name)))
+  await ctx.plugin((await load('@deepseek-ai/dsh-session-data-persisted')).default)
+  await ctx.plugin((await load('@deepseek-ai/dsh-session-projection')).default)
+}
 await ctx.plugin(SystemPrompt, { personaPrefix: 'synthetic-prefix', personaSuffix: 'synthetic-suffix', includeHarnessIdentity: false })
 let enabled = true
 // Evaluate only the registration extracted from this repository, with synthetic settings/text.

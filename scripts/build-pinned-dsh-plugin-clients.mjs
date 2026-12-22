@@ -15,7 +15,7 @@ import { readPublishedPackageLocks, verifyPublishedPackageInputs } from './publi
 import { verifyPluginNotificationConsumers } from './plugin-notification-contract.mjs'
 import { calendarClientLicenseBanner, installCalendarClientDependencies } from '../dsh-plugins/calendar/client-dependencies.mjs'
 
-const { values } = parseArgs({ options: { runtime: { type: 'string' }, dependencies: { type: 'string' }, report: { type: 'string' }, output: { type: 'string' }, version: { type: 'string' } } })
+const { values } = parseArgs({ options: { 'dsh030-compiler': { type: 'string' }, runtime: { type: 'string' }, dependencies: { type: 'string' }, report: { type: 'string' }, output: { type: 'string' }, version: { type: 'string' } } })
 if (!values.runtime || !values.dependencies || !values.report || !values.output) throw new Error('Use --runtime <candidate> --dependencies <isolated dependencies> --output <new directory> --report <path>')
 const sourceRepository = fileURLToPath(new URL('../', import.meta.url))
 const repository = resolve(values.output)
@@ -29,12 +29,25 @@ const outsideSource = pathFromSource.startsWith('..' + sep) || /^[A-Za-z]:/.test
 const insideGenerated = pathFromGenerated !== '' && !pathFromGenerated.startsWith('..' + sep) && !/^[A-Za-z]:/.test(pathFromGenerated)
 if (!outsideSource && !insideGenerated) throw new Error('Qualification output must stay outside the source checkout or inside dist/')
 const runtime = resolve(values.runtime), dependencies = resolve(values.dependencies)
-const require = createRequire(join(runtime, 'package.json'))
+const compiler = values['dsh030-compiler'] ? resolve(values['dsh030-compiler']) : null
+const require = createRequire(join(compiler ?? runtime, 'package.json'))
 const runtimeReceipt = JSON.parse(await readFile(join(runtime, '.chatecnu-dsh-runtime.json'), 'utf8'))
-verifyPinnedDshReceipt(runtimeReceipt)
-const publishedLocks = await readPublishedPackageLocks(pinnedDshDirectory)
-await verifyPublishedPackageInputs({ locks: publishedLocks, dependencies, runtime })
-await verifyPluginNotificationConsumers(join(dependencies, 'node_modules'), publishedLocks.map(lock => lock.name))
+let publishedLocks, identity, adaptPrivateManifest
+if (compiler) {
+  const dev = await import('./dsh030/product-inputs.mjs')
+  const { verifyRuntime } = await import('./dsh030/check.mjs')
+  identity = await verifyRuntime(runtime, { desktop: true })
+  publishedLocks = await dev.checkDevelopmentPlugins(runtime, dependencies)
+  adaptPrivateManifest = dev.adaptPrivateManifest
+  for (const [name, version] of [['esbuild', '0.28.2'], ['lightningcss', '1.33.0']]) {
+    if (JSON.parse(await readFile(join(compiler, 'node_modules', name, 'package.json'), 'utf8')).version !== version) throw Error('Unexpected compiler package ' + name)
+  }
+} else {
+  verifyPinnedDshReceipt(runtimeReceipt)
+  publishedLocks = await readPublishedPackageLocks(pinnedDshDirectory)
+  await verifyPublishedPackageInputs({ locks: publishedLocks, dependencies, runtime })
+  await verifyPluginNotificationConsumers(join(dependencies, 'node_modules'), publishedLocks.map(lock => lock.name))
+}
 const productRelease = releaseIdentity(values.version ?? '0.0.0-dev.pinned.dsh', runtimeReceipt.dshVersion)
 await mkdir(repository)
 // The staged extensions inherit the repository license and historical notices.
@@ -80,9 +93,10 @@ async function prepareCandidateManifests(directory) {
       const manifest = JSON.parse(await readFile(path, 'utf8'))
       if (!/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) continue
       const originalPeers = { ...manifest.peerDependencies }
-      manifest.peerDependencies = rebuiltDshPeers(manifest, runtimeReceipt.dshVersion)
+      if (compiler) adaptPrivateManifest(manifest, identity)
+      else manifest.peerDependencies = rebuiltDshPeers(manifest, runtimeReceipt.dshVersion)
       manifest.private = true
-      if (manifest.name === '@eduwork/workbench-native') {
+      if (!compiler && manifest.name === '@eduwork/workbench-native') {
         manifest.dsh.client.inject = manifest.dsh.client.inject
           .flatMap(name => name === '@deepseek-ai/dsh-client-ui-settings-plugins'
             ? ['@deepseek-ai/dsh-client-ui-layout', '@deepseek-ai/dsh-client-ui-sidebar', '@deepseek-ai/dsh-client-ui-session'] : [name])

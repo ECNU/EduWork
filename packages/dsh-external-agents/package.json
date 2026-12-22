@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-external-agents",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "Optional external-agent connection settings using official DSH providers",
   "license": "MulanPSL-2.0",
@@ -41,13 +41,13 @@
     "@agentclientprotocol/sdk": "1.4.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-subagent-codex": ">=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-subagent-acp": ">=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0",
+    "@deepseek-ai/dsh-subagent-codex": ">=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-subagent-acp": ">=0.2.1-rc.5 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
     "zod": "^4.0.0",
-    "react": "^18.2.0",
-    "@deepseek-ai/dsh-tool-subagent": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-storage-domain": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-typert-protocol": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0"
+    "react": "^18.2.0 || 19.3.1",
+    "@deepseek-ai/dsh-tool-subagent": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-storage-domain": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-subagent-codex": "0.2.2-rc.2",

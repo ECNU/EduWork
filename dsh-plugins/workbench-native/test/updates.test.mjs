@@ -56,7 +56,7 @@ const render = { createElement: (type, props, ...children) => typeof type === 'f
   ? type({ ...props, children }) : { type, props, children } }
 const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
 
-for (const result of ['saved', 'rejected', 'unchanged']) {
+for (const result of ['saved', 'checked', 'rejected', 'unchanged']) {
   test(`About only checks a preview channel acknowledged by the Host (${result})`, async t => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
     let confirming = false
@@ -69,7 +69,8 @@ for (const result of ['saved', 'rejected', 'unchanged']) {
       if (action !== 'status') actions.push(action)
       if (action === 'use-development-updates') {
         if (result === 'rejected') throw new Error('渠道设置未保存')
-        if (result === 'saved') policy = 'development'
+        if (result === 'saved' || result === 'checked') policy = 'development'
+        if (result === 'checked') return { shell: 'electron', update: { enabled: true, state: 'idle', policy, channelChecked: true } }
       }
       return { shell: 'electron', update: { enabled: true, state: 'idle', policy } }
     })
@@ -88,7 +89,7 @@ for (const result of ['saved', 'rejected', 'unchanged']) {
     await nextTurn()
     assert.deepEqual(actions, result === 'saved'
       ? ['use-development-updates', 'check-updates'] : ['use-development-updates'])
-    assert.equal(preview().props['aria-checked'], result === 'saved')
+    assert.equal(preview().props['aria-checked'], result === 'saved' || result === 'checked')
     if (result === 'rejected') assert.match(controller.getSnapshot().error, /渠道设置未保存/)
   })
 }
@@ -108,6 +109,58 @@ test('same-version migration is only actionable from Settings and never adds a f
   updateButton(settings(), '重启并切换').props.onClick()
   assert.deepEqual(actions, ['download-portable-migration', 'install-portable-migration'])
   assert.equal(find(UpdateFooter({ controller }), node => node.props?.['data-chatecnu-update-prompt']), undefined)
+})
+
+test('an active same-version migration remains visible and cancellable outside Settings', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'downloading', busy: true, cancellable: true,
+      downloadedBytes: 512, totalBytes: 1024 } }
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const panel = UpdatePanel({ controller })
+  assert.ok(find(panel, node => node.props?.['data-portable-migration']))
+  assert.ok(find(panel, node => node.children?.includes('正在下载 0.4.15 标准安装器')))
+  updateButton(panel, '取消下载').props.onClick()
+  assert.deepEqual(actions, ['cancel-portable-migration'])
+})
+
+test('reopening an update panel preserves an actionable software or migration error', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget()
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot(),
+    node => node, window, { body: {} })
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'error', failedOperation: 'install',
+      retryDownload: false, error: '安装失败', canToggle: true },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'error', failedOperation: 'install',
+      retryDownload: false, error: '迁移安装失败' } }
+  const controller = createUpdateController(async action => {
+    actions.push(action)
+    return status
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  await nextTurn()
+  assert.deepEqual(actions, ['status'])
+  assert.ok(find(UpdatePanel({ controller, settings: true }), node => node.children?.includes('迁移安装失败')))
+})
+
+test('reopening with a ready migration keeps the installer and does not start a new check', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget()
+  const { createUpdateController } = loadUpdates(render, undefined, (_, snapshot) => snapshot(), node => node, window, { body: {} })
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'ready', busy: false } }
+  const controller = createUpdateController(async action => { actions.push(action); return status })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  await nextTurn()
+  assert.deepEqual(actions, ['status'])
+  assert.equal(controller.getSnapshot().open, true)
 })
 
 test('only About shows non-actionable installer hints advertised by the native host', () => {
@@ -659,6 +712,70 @@ test('About exposes content that requires action and keeps native auto-download 
   assert.equal(content().props.open, undefined)
   find(panel(), node => node.props?.['aria-label'] === '自动下载，退出时安装').props.onChange({ target: { checked: true } })
   assert.deepEqual(actions, ['download-content-update', 'enable-automatic-download'])
+})
+
+test('independent content sources retain separate revisions, exceptions and shared actions', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const configuration = { enabled: true, configuration: true, configurationRevision: 12, state: 'available', latestRevision: 17, totalBytes: 1024 }
+  const skills = { enabled: true, skills: true, skillsRevision: 0, state: 'available', latestRevision: 2, totalBytes: 2048 }
+  const contentUpdate = { enabled: true, configuration: true, skills: true, state: 'available', components: { configuration, skills } }
+  const actions = []
+  const controller = { getSnapshot: () => ({ status: { shell: 'electron', contentUpdate } }), run: action => actions.push(action) }
+  const panel = (settings = true) => find(UpdatePanel({ controller, settings }), node => node.props?.['data-eduwork-content-update'])
+  const line = (role, text) => find(panel(), node => node.props?.role === role && node.children.includes(text))
+
+  assert.ok(line('status', '配置 r12 · 发现更新包 r17 · 1 KB'))
+  assert.ok(line('status', '技能 随软件内置 · 发现更新包 r2 · 2 KB'))
+  configuration.state = 'error'
+  configuration.message = '签名校验失败'
+  assert.ok(line('alert', '配置 r12 · 签名校验失败'))
+  assert.ok(line('status', '技能 随软件内置 · 发现更新包 r2 · 2 KB'))
+  updateButton(panel(), '下载内容更新').props.onClick()
+  skills.state = contentUpdate.state = 'downloading'
+  Object.assign(contentUpdate, { downloadedBytes: 512, totalBytes: 2048 })
+  assert.equal(find(panel(), node => node.props?.role === 'progressbar').props['aria-valuenow'], 25)
+  assert.equal(updateButton(panel(), '下载内容更新'), undefined)
+  skills.state = contentUpdate.state = 'ready'
+  assert.ok(line('status', '技能 随软件内置 · 更新包 r2 已下载并校验，下次启动生效。'))
+  assert.ok(line('alert', '配置 r12 · 签名校验失败'))
+  updateButton(panel(false), '重启使内容生效').props.onClick()
+  assert.deepEqual(actions, ['download-content-update', 'restart-content-update'])
+
+  configuration.state = 'current'
+  configuration.message = '已保留本地修改'
+  skills.state = contentUpdate.state = 'requires_software'
+  skills.message = '此内容不支持当前操作系统'
+  assert.ok(line('status', '配置 r12 · 已是最新版本 · 已保留本地修改'))
+  assert.ok(line('status', '技能 随软件内置 · 更新包 r2 · 此内容不支持当前操作系统'))
+  configuration.enabled = false
+  configuration.state = 'disabled'
+  assert.doesNotMatch(JSON.stringify(panel()), /配置 r12|undefined|NaN/)
+})
+
+test('a ready source keeps the channel locked while the other update can download', async t => {
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot(),
+    node => node, new EventTarget(), { body: {} })
+  const actions = []
+  const status = { shell: 'electron', update: { enabled: true, state: 'idle', policy: 'stable' },
+    contentUpdate: { enabled: true, configuration: true, skills: true, state: 'available', components: {
+      configuration: { enabled: true, state: 'ready', configurationRevision: 3 },
+      skills: { enabled: true, state: 'available', skillsRevision: 1, latestRevision: 5, totalBytes: 2048 },
+    } } }
+  const controller = createUpdateController(async action => {
+    if (action !== 'status') actions.push(action)
+    return status
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  assert.deepEqual(actions, [])
+  const panel = UpdatePanel({ controller })
+  assert.equal(updateButton(panel, '开发预览版').props['aria-disabled'], true)
+  assert.equal(updateButton(panel, '重启使内容生效'), undefined)
+  assert.equal(updateButton(panel, '下载内容更新').props.disabled, false)
+  await updateButton(panel, '下载内容更新').props.onClick()
+  assert.deepEqual(actions, ['download-content-update'])
+  assert.doesNotMatch(JSON.stringify(panel), /undefined|NaN/)
 })
 
 test('same-version migration aligns with About rows, progress details, primary install button and error tone', () => {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile, symlink } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, symlink, unlink } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -17,13 +17,16 @@ const require = createRequire(join(runtime, 'package.json'))
 const load = name => import(pathToFileURL(require.resolve(name)).href)
 const { Context } = await load('@deepseek-ai/cordis')
 const { default: Tools, defineTool } = await load('@deepseek-ai/dsh-tools')
+const NativeRoot = await load('@deepseek-ai/dsh-tool-registry-native')
 const { default: Agents } = await load('@deepseek-ai/dsh-agent')
 const { default: Fs } = await load('@deepseek-ai/dsh-fs-local')
 const { default: Projections } = await load('@deepseek-ai/dsh-session-projection')
 const { default: SystemPrompt } = await load('@deepseek-ai/dsh-system-prompt')
 const { ToolExecutionPipeline } = await load('@deepseek-ai/dsh-tools/pipeline')
 const { createScope } = await load('@deepseek-ai/dsh-scope')
-const { Session, SESSION_FORMAT_VERSION } = await load('@deepseek-ai/dsh-session')
+const { ArraySessionData, SessionDataService } = await load('@deepseek-ai/dsh-session-data')
+const { checkSessionLog, SESSION_FORMAT_VERSION } = await load('@deepseek-ai/dsh-session')
+const { Session } = await load('@deepseek-ai/dsh-session-store')
 const ctx = new Context(), root = join(output, 'workspace')
 await mkdir(root)
 await writeFile(join(root, '报告.txt'), 'Synthetic product output')
@@ -32,14 +35,17 @@ await writeFile(join(output, 'outside.txt'), 'Must not be published')
 await symlink(output, join(root, 'outside'), process.platform === 'win32' ? 'junction' : 'dir')
 const report = { success: false, scope: 'real DSH tools, filesystem, scopes and sessions; synthetic generator', checks: [] }
 try {
-  for (const plugin of [SystemPrompt, Tools, Projections, Agents]) await ctx.plugin(plugin)
+  for (const plugin of [SessionDataService, SystemPrompt, Tools, NativeRoot, Projections, Agents]) await ctx.plugin(plugin)
   await ctx.plugin(Fs, { cwd: root })
   // The Agent service now owns and registers the built-in turn boundary.
   await ctx.plugin(productDeliveries)
+  const open = (id, header, events) => Session.fromData(
+    new ArraySessionData(checkSessionLog(id, header, events, 0, 'snapshot'), ctx.sessionData),
+    { mode: events.length ? 'restore' : 'create' })
   let sequence = 0
   const makeOwner = async () => {
     const id = 'synthetic-' + ++sequence
-    const session = Session.create(id, [], { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd: root, isSeeded: false })
+    const session = open(id, { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd: root, isSeeded: false, delegationDepth: 0 }, [])
     let scope
     const owner = { id, session, options: {}, status: 'idle', get ctx() { return scope.ctx },
       send() {}, followup() {}, inject() {}, cancel() {}, whenIdle: async () => {},
@@ -54,7 +60,12 @@ try {
   ctx.tools.register(defineTool({ name: 'image_generate', description: 'Synthetic generator contract',
     parameters: { path: { type: 'string', required: true }, fail: { type: 'boolean' } }, output: outputContract,
     execute: async args => { if (args.fail) throw new Error('Synthetic generation failure'); return { relativePath: args.path } } }))
-  const pipeline = new ToolExecutionPipeline(ctx)
+  const pipeline = new ToolExecutionPipeline(ctx, {
+    get(name, scope, step) {
+      const tool = ctx.tools.get(name, scope)
+      return tool && (step?.declares(tool) ?? true) ? tool : undefined
+    },
+  })
   const invoke = async input => {
     const prepared = await pipeline.prepare(input)
     return pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared)
@@ -62,7 +73,8 @@ try {
   const execute = (name, args, agent = owner, signal = new AbortController().signal) => invoke({
     callId: 'call-' + ++sequence, name, arguments: args, agent, signal })
   const deliveries = agent => agent.session.snapshotEvents().filter(event => event.type === 'deliverables/presented')
-  assert.equal((await execute('image_generate', { path: '报告.txt' })).isError, false)
+  const generated = await execute('image_generate', { path: '报告.txt' })
+  assert.equal(generated.isError, false, JSON.stringify(generated))
   assert.equal(deliveries(owner).length, 1)
   assert.deepEqual(deliveries(owner)[0].data.files, [{ path: '报告.txt' }])
   assert.equal(deliveries(other).length, 0)
@@ -93,11 +105,12 @@ try {
   assert.equal((await execute('synthetic_batch', {})).isError, false)
   assert.equal(deliveries(owner).length, 2)
   report.checks.push('nested output waits for the final successful transport')
-  const replay = Session.create(owner.id, owner.session.snapshotEvents(), owner.session.header)
+  const replay = open(owner.id, owner.session.header, owner.session.snapshotEvents())
   assert.equal(replay.snapshotEvents().filter(event => event.type === 'deliverables/presented').length, 2)
   report.checks.push('native delivery events survive session replay')
   report.success = true
 } finally {
+  await unlink(join(root, 'outside'))
   await ctx.fiber.dispose()
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n')
 }

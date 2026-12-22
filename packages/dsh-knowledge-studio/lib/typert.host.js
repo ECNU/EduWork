@@ -16,7 +16,6 @@ const descriptors = [
   descriptor('workspaceForPath', [p('path')]),
   descriptor('workspaceStatus', [p('workspaceId')]),
   descriptor('listCapabilities'),
-  descriptor('readEvidence', [p('workspaceId'), p('evidenceId')]),
   descriptor('invokeStudio', [p('workspaceId'), p('capabilityId'), unknown('parameters'), p('sessionId')]),
   descriptor('listArtifacts', [p('workspaceId')]),
   descriptor('readArtifact', [p('artifactId')]),

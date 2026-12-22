@@ -31,8 +31,8 @@ test('table exports preserve literal cells and neutralize CSV formulas',async()=
 test('report lifecycle persists citations, exports, renames and removes without losing stored content',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'studio-report-')),ws={id:'ws',title:'工作区'}
   const ctx={workspaceRegistry:{get:()=>ws},agentDefaultModel:{currentSelection:()=>({provider:'test',model:'test'})},agents:{get:()=>null},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:JSON.stringify({title:'质量报告',sections:[{heading:'完整性',body:'检查缺失字段。',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
-  const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[e]}),sample:async()=>[e],readEvidence:async()=>e}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(dir,'artifacts.json')})
+  const sources={read:async()=>[e],verify:async()=>true}
+  const engine=new ArtifactEngine(ctx,{artifactPath:join(dir,'artifacts.json')},sources)
   const started=await engine.start(ws,'report',{template:'briefing'},'session')
   const done=await engine.wait(started.id);assert.equal(done.status,'completed');assert.equal(done.citations[0].evidenceId,'e1')
   const file=await engine.export(done.id,'md');assert.match(Buffer.from(file.data,'base64').toString(),/检查缺失字段/)
@@ -76,8 +76,8 @@ test('failed generation persists a complete visible draft and diagnostics, suppo
     const directory=await mkdtemp(join(tmpdir(),'studio-draft-')),workspace={id:'ws',title:'合成工作区'}
     const draft='{"title":"未完成","sections":['+'可见草稿'.repeat(12000),requests=[]
     const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'model'})},llm:{resolveModelInfo:async()=>({defaultMaxTokens:65536}),stream:async function*(request){requests.push(request);yield {type:'reasoning-delta',index:0,text:'NEVER SAVE REASONING'};yield {type:'text-delta',index:1,text:draft};if(reason==='disconnected')throw new Error('connection interrupted');yield {type:'finish',reason:{kind:reason==='limit'?'max-tokens':'stop'}}}}}
-    const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[e]}),sample:async()=>[e],readEvidence:async()=>e}
-    const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(directory,'artifacts.json')})
+    const sources={read:async()=>[e],verify:async()=>true}
+    const engine=new ArtifactEngine(ctx,{artifactPath:join(directory,'artifacts.json')},sources)
     try {
       const done=await engine.wait((await engine.start(workspace,'report',{},'session')).id)
       assert.equal(done.status,'failed');assert.equal(done.content,null);assert.equal(done.draft.text,draft)
@@ -95,8 +95,8 @@ test('Office execution failure also retains the original generated text without 
   const directory=await mkdtemp(join(tmpdir(),'studio-office-draft-')),workspace={id:'ws',title:'合成工作区'}
   const raw=JSON.stringify({title:'完整正文',sections:[{heading:'一',body:'已生成的正文。',evidenceIds:['S1']}]})
   const ctx={workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'model'})},llm:{stream:async function*(){yield {type:'text-delta',index:0,text:raw};yield {type:'finish',reason:{kind:'stop'}}}},tools:{get:()=>true,execute:async()=>({isError:true,error:{message:'Office validation unavailable'}})}}
-  const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[e]}),sample:async()=>[e],readEvidence:async()=>e}
-  const engine=new ArtifactEngine(ctx,manager,{artifactPath:join(directory,'artifacts.json')})
+  const sources={read:async()=>[e],verify:async()=>true}
+  const engine=new ArtifactEngine(ctx,{artifactPath:join(directory,'artifacts.json')},sources)
   try {const done=await engine.wait((await engine.start(workspace,'report',{},'session',undefined,{agent:{}})).id);assert.equal(done.status,'failed');assert.equal(done.draft.text,raw);assert.equal((done.exports||[]).length,0);assert.equal(done.content.sections[0].body,'已生成的正文。')}
   finally {await engine.close()}
 })

@@ -1,0 +1,38 @@
+name: DSH 0.3 development Runtime
+on:
+  pull_request:
+    branches: [main, integration/dsh-0.3]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dsh030-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: DSH 0.3 Web (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Prepare isolated npm Runtime
+        run: node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json --output dist/dsh030
+      - name: Verify Runtime and plugin compatibility checks
+        env:
+          EDUWORK_DSH030_RUNTIME: dist/dsh030
+        run: |
+          node scripts/dsh030/check.mjs --runtime dist/dsh030
+          node --test scripts/dsh030/check.test.mjs scripts/dsh030/windows-feeds.test.mjs dsh-host/test/desktop-keep-alive.test.mjs
+      - name: Start the official Web profile with an isolated test bundle
+        run: node scripts/dsh030/web-smoke.mjs --runtime dist/dsh030

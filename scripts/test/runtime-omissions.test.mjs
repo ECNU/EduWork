@@ -93,12 +93,16 @@ function pdf(text) {
 const product = process.env.EDUWORK_TEST_PRODUCT
 test('the assembled product runs without the omitted packages', { skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled source product' }, async () => {
   const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
-  for (const name of [...omittedRoots, '@rspack/core', '@napi-rs/canvas', 'vitest']) {
-    assert.ok(identity.omittedPackages.some(item => item.startsWith(name + '@')), name)
-    assert.equal(await exists(join(product, 'd/node_modules', name)), false, name)
+  const excluded = ['@rspack/core', '@rspack/plugin-react-refresh', '@napi-rs/canvas']
+  for (const name of excluded) assert.ok(identity.omittedPackages.some(item => item.startsWith(name + '@')), name)
+  // rc.4 no longer installs the old test/build tools in the first place.
+  for (const name of [...omittedRoots, ...excluded, 'vitest']) {
+    for (const base of ['d/node_modules', 'd/node_modules/@eduwork/node_modules']) {
+      assert.equal(await exists(join(product, base, name)), false, name)
+    }
   }
   assert.deepEqual(identity.runtimePatches.filter(patch => patch.package === '@remotion/bundler').map(patch => patch.file), ['dist/index.js', 'dist/bundle.js'])
-  const require = createRequire(join(product, 'd/package.json'))
+  const require = createRequire(join(product, 'd/node_modules/@eduwork/dsh-artifact-services/package.json'))
   assert.ok(require.resolve('typescript'), 'Remotion reads project tsconfig.json with TypeScript')
   const bundler = require('@remotion/bundler')
   assert.equal(typeof bundler.bundle, 'function')

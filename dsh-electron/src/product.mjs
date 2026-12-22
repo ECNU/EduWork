@@ -12,10 +12,12 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { EncryptedVault, startNativeBridge } from './native-vault.mjs'
 import { DesktopDirectoryPicker } from './directory-picker.mjs'
-import { prepareProductProfile } from './product-profile.mjs'
+import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
+import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
@@ -198,6 +200,10 @@ export function configureEduworkPaths() {
   })
   pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
     localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
+  if (pendingInstalledMigration && process.argv.includes('--updated')) {
+    pendingInstalledMigration.approval = process.env.EDUWORK_APPROVED_MIGRATION_SHA256
+  }
+  delete process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   earlyPortableRedirect = readPortableRedirect()
   if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
     return activateBootstrapPaths()
@@ -226,6 +232,8 @@ function activateBootstrapPaths() {
   return locked
 }
 const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
+  showMessageBox: options => mainWindow && !mainWindow.isDestroyed()
+    ? dialog.showMessageBox(mainWindow, options) : { response: 0 },
   openPath: path => shell.openPath(path), startupArgs: process.argv.slice(1) })
 let pathsActivated = false
 export function activateEduworkPaths() {
@@ -283,11 +291,11 @@ async function finishPortableImport(receipt) {
   const warn = error => warnings.push(error.message)
   try {
     await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
-      executable: join(installed, 'EduWork-Electron.exe'), appId: settings.appId,
+      executable: join(installed, 'EduWork-Electron.exe'), productName: packagedProductName, appId: settings.appId,
       read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
   } catch (error) { warn(error) }
   if (warnings.length) await dialog.showMessageBox({ type: 'warning', title: '数据已导入',
-    message: '部分桌面快捷方式未更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
+    message: '部分桌面快捷方式未能创建或更新。可以从开始菜单打开安装版。', detail: warnings.join('\n') }).catch(() => {})
 }
 
 export async function resolveInstalledFirstRun() {
@@ -297,7 +305,8 @@ export async function resolveInstalledFirstRun() {
       return await resolveInstalledMigration({ ...pendingInstalledMigration,
         targetRoot: paths.userRoot, version: settings.productVersion,
         ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
+        useProgress: run => withMigrationProgress(BrowserWindow, run),
+        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
     } finally { firstRunInProgress = false }
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
@@ -385,13 +394,24 @@ async function prepareDesktop() {
   if (appearance.dock) app.dock.setIcon(appearance.dock)
   if (migrationLaunch) showStartupProgress(startupLaunchMessage(migrationLaunch))
   if (!isAbsolute(paths.config)) throw new Error('EDUWORK_CONFIG_FILE must be an absolute path')
+  // Configuration startup may seed a file or rotate its backup. Check the
+  // edition first and recheck it in prepareProductProfile after any import.
+  const identity = JSON.parse(await readFile(join(paths.product, 'assembly.json'), 'utf8'))
+  if (identity.distribution !== settings.distribution) throw new Error('Desktop and product editions do not match')
+  await checkDesktopHomeOwner({ home: paths.home, shell: 'electron', distribution: identity.distribution })
+  check()
   // Portable Windows keeps its editable config inside the program directory;
   // Linux, macOS and the installed layout need the user copy seeded before first use.
   if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
     await initializeUserConfig({ product: paths.product, config: paths.config })
-  const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
+  if (isDsh030Development(identity)) {
+    void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,
+      dataLayout: settings.dataLayout,
+      cancelled: () => startupCancelled || isQuitting() }).catch(() => {})
+  }
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,
     distribution: settings.distribution, version: settings.productVersion, configPath: paths.config, dataRoot: paths.updateDataRoot, identity,
+    deferSkillsSource: Boolean(migrationLaunch?.healthFile),
     legacyConfigPath: paths.legacyConfig, migrateLegacy: !process.env.EDUWORK_CONFIG_FILE })
   if (publisher) paths.config = publisher.configPath
   if(settings.configurationOwnership==='publisher')await access(paths.config)
@@ -424,7 +444,7 @@ async function prepareDesktop() {
     : editableMacUpdateConfiguration({defaults:settings.updates,updates:user.updates,feeds:settings.macSparkle?.feeds,version:settings.productVersion})
   contentUpdates = await new ContentUpdates({root:paths.root,dataRoot:paths.updateDataRoot,skillsManifestPath:paths.skillsManifestPath,product:paths.product,configPath:paths.config,version:settings.productVersion,distribution:settings.distribution,identity,
     configurationDefaults:{updates:updateDefaults},
-    policy: updatePolicy}).init()
+    policy: updatePolicy}).init({publisher})
   check()
   managedContent = await preparePublisherContent(contentUpdates, publisher, {
     onDownload: () => { if (!startupCancelled) showStartupProgress('首次启动，正在下载并校验发行配置…') },
@@ -454,6 +474,8 @@ async function prepareDesktop() {
       : settings.dataLayout==='installed'
         ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
+          previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
+          feedLayout: settings.installedFeedLayout,
           Coordinator:DesktopUpdateCoordinator,
           stopBeforeInstall:()=>desktopExit.prepareInstaller(()=>stopDesktopForExit({beforeInstall:true,requireGraceful:true,
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
@@ -829,7 +851,8 @@ export async function showDesktopFailure(error, nativeRecovery) {
         if (!info.isFile() || info.size > 24 * 1024 * 1024) throw Error('离线内容包无效或过大')
         const bytes = await readFile(path)
         if (isQuitting()) return
-        await contentUpdates.importOffline(bytes, { retryFailed: true })
+        const requiredContent = contentUpdates.configurationFeed ?? contentUpdates
+        await requiredContent.importOffline(bytes, { retryFailed: true })
         if (!isQuitting()) await restartDesktop()
       } else if (failure.needsConfiguration && response === 3 && paths.logs) {
         const error = await shell.openPath(paths.logs)

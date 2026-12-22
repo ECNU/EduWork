@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-verymath",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "VeryMath math learning and research capabilities for DSH: bilingual glossary, paper reading and dependency graphs, writing, Beamer, optimization, computation, Lean formalization, research workflows, Sage documentation lookup and MATLAB.",
   "type": "module",
   "main": "lib/index.js",
@@ -42,13 +42,13 @@
     "node": ">=24.22.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0 || 4.1.0",
-    "@deepseek-ai/dsh-fs": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-sandbox": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-skill": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0",
-    "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0 || 3.19.0"
+    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0 || 4.1.0 || 4.2.0 || 4.2.1",
+    "@deepseek-ai/dsh-fs": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-sandbox": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-skill": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.5 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/schemastery": ">=3.18.5 <3.19.0 || 3.19.0 || 3.20.0 || 3.20.1"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.1.0",

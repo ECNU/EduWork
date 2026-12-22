@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { contentUpdateSource } from '../../dsh-host/content-update-protocol.mjs'
 
+// Resolve exactly what the desktop reads, including platform overrides.
+// Load the Host only when running acceptance, not when listing build stages.
+export async function publisherForAcceptance(product, platform) {
+  const { readPublisherBootstrap } = await import('../../dsh-host/publisher-bootstrap.mjs')
+  return readPublisherBootstrap({ ownership: 'publisher', product, platform })
+}
+
 // The packaged descriptor defines which signed components the first launch
 // must activate. Bundled skills do not require a downloaded skill revision.
 export function verifyPublisherFirstLaunch(descriptor, started) {

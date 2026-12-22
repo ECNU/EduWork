@@ -22,13 +22,14 @@ import {
 import { stage } from './stage-runner.mjs'
 import { desktopBuildRecipe } from '../desktop-build-plan.mjs'
 import { copyPublicWebEvidence } from './desktop-build-evidence.mjs'
+import { publicInstallerSource } from '../dsh030/windows-feeds.mjs'
 import { assembleWindows } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { packWindowsRelease } from '../pack-windows-release.mjs'
 import { prepareWindowsReleaseInputs, installWindowsReleaseInputs } from '../prepare-windows-release-inputs.mjs'
 import { prepareWindowsPortableExtractor } from '../portable-extractor.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
-import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
+import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
 import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
 
@@ -208,9 +209,9 @@ async function acceptWindows({ workspace, coreRoot }) {
   const frozenProduct = join(desktop, 'resources/product')
   const config = join(gui, 'config/eduwork.jsonc')
   await copyTree(join(desktop, 'config'), join(gui, 'config'))
-  const bootstrapEnabled = await pathExists(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
-  if (verifyPublisherBootstrap && !bootstrapEnabled) throw new Error('Publisher acceptance requires a packaged descriptor')
-  if (bootstrapEnabled && !verifyPublisherBootstrap) {
+  const descriptor = await publisherForAcceptance(frozenProduct, 'win32')
+  if (verifyPublisherBootstrap && !descriptor) throw new Error('Publisher acceptance requires a packaged descriptor')
+  if (descriptor && !verifyPublisherBootstrap) {
     // Exercise the offline migration path with an isolated synthetic profile.
     // CI never needs institution credentials or a live configuration server.
     // First-run download/signature/rollback behavior has synthetic Node tests.
@@ -248,7 +249,6 @@ async function acceptWindows({ workspace, coreRoot }) {
   checks.sourceSnapshot = workspace.parameters.verifySnapshot ? 'passed' : 'not-run-working-tree'
   if (verifyPublisherBootstrap) {
     const started = await readJSON(join(gui, 'data/logs/desktop-start.json'))
-    const descriptor = await readJSON(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
     verifyPublisherFirstLaunch(descriptor, started)
     checks.publisherFirstLaunch = 'passed'
   }
@@ -326,14 +326,22 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   const inputs = await readJSON(workspace.resolvePath('inputs/inputs.json'))
   const identity = await readJSON(workspace.resolvePath('product/assembly.json'))
   if (identity.distribution !== 'eduwork') throw new Error('Public installer requires the eduwork distribution')
+  const source = await publicInstallerSource(version, await readJSON(join(coreRoot, 'website/windows-channels.json')))
   await assembleWindows({
     product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'),
     electronRuntime: workspace.resolvePath('electron/runtime'), node: inputs.node,
-    output: candidate, version, dataLayout: 'installed',
+    output: candidate, version, dataLayout: 'installed', ...source,
   })
   const installedDesktop = await readJSON(join(candidate, 'resources/app/eduwork.desktop.json'))
   const feed = installedDesktop.updates
-  if (feed?.provider !== 'github' || feed.repository?.toLowerCase() !== 'ecnu/eduwork') throw new Error('Public Windows installer requires the public GitHub update source')
+  if (source.installedFeedLayout) {
+    if (installedDesktop.installedFeedLayout !== source.installedFeedLayout || feed?.provider !== 'generic'
+      || feed.url !== source.installedUpdateURL || feed.useMultipleRangeRequest !== false) {
+      throw new Error('Public Windows installer does not match the reviewed channel source')
+    }
+  } else if (feed?.provider !== 'github' || feed.repository?.toLowerCase() !== 'ecnu/eduwork' || installedDesktop.installedFeedLayout) {
+    throw new Error('Public Windows installer requires the public GitHub update source')
+  }
   const installedReceipt = join(root, 'installed-candidate-receipt.json')
   await writeJSON(installedReceipt, {
     schemaVersion: 1, kind: 'eduwork-windows-installed-candidate', version,

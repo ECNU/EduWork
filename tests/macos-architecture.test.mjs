@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pinnedDshDirectory } from '../scripts/pinned-dsh-contract.mjs'
 import { macosArchitecture } from '../scripts/lib/macos-architecture.mjs'
+import { macosCompositorRoot } from '../dsh-electron/scripts/assemble-macos.mjs'
 import { macosStages } from '../scripts/lib/macos-stages.mjs'
 import { desktopBuildTargets } from '../scripts/desktop-build-targets.mjs'
 import { publicationPlatforms, nodeNpmAssetNames, validateRun } from '../scripts/publish-desktop-candidate.mjs'
@@ -46,11 +48,23 @@ test('release, institution and delta builds cannot request ZIP-only publication'
   }
 })
 
+test('Mac compositor relocation uses the plugin dependencies of the selected desktop', async () => {
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'desktop-plugins/package-lock.json'), 'utf8'))
+  const identity = { dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3' }
+  for (const arch of ['x64', 'arm64']) {
+    const { platform } = macosArchitecture(arch)
+    const entry = `node_modules/@remotion/compositor-${platform}`
+    assert.match(lock.packages[entry].integrity, /^sha512-/)
+    assert.equal(macosCompositorRoot('product', identity, platform), join('product/d/node_modules/@eduwork', entry))
+    assert.equal(macosCompositorRoot('product', {}, platform), join('product/d', entry))
+  }
+})
+
 test('both Mac architectures resolve complete pinned runtime and wheel inputs', async () => {
   const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))
   const node = await load('../dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json')
   const python = await load('../dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json')
-  const lock = await load('../third_party/dsh/candidate-v0.2.1-rc.3/source-probe/package-lock.json')
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'source-probe/package-lock.json'), 'utf8'))
   for (const arch of ['arm64', 'x64']) {
     const target = macosArchitecture(arch)
     assert.equal(target.runtimeKey, arch === 'x64' ? 'darwin-amd64' : 'darwin-arm64')
@@ -59,7 +73,7 @@ test('both Mac architectures resolve complete pinned runtime and wheel inputs', 
       assert.match(asset.url, /^https:/)
       assert.match(asset.sha256, /^[a-f0-9]{64}$/)
     }
-    for (const name of [`@ladybugdb/core-${target.platform}`, `@remotion/compositor-${target.platform}`]) {
+    for (const name of [`@napi-rs/canvas-${target.platform}`, `@remotion/compositor-${target.platform}`]) {
       assert.match(lock.packages[`node_modules/${name}`].integrity, /^sha512-/)
     }
   }
