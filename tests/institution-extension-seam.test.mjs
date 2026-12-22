@@ -273,7 +273,7 @@ test('optional bundle policy and institution-free example stay decoupled from re
   const selected = selectOptionalProductBundles({ locks, ...policy, excluded: [], dependencyLock: { packages: {} } })
   assert.deepEqual(selected.optionalBundles, ['@eduwork/dsh-annotation'])
 
-  // Example calendar fixture satisfies 0.1.1 strict dataset validation with zero warnings.
+  // Example calendar fixture satisfies strict dataset validation with zero warnings.
   const inspection = inspectDataset(EXAMPLE_UNIVERSITY_CALENDAR)
   assert.equal(inspection.ok, true)
   assert.deepEqual(inspection.errors, [])
@@ -669,8 +669,101 @@ test('full Cordis + CalendarService + AcademicCalendar end-to-end load, switch, 
       })
       assert.equal(outcome.state, 'ready')
       recovered.dispose()
+
+      // Valid cached EXAMPLE_UNIVERSITY_CALENDAR + registerAnnotations() failure must reject ready,
+      // leave no incomplete dataset record, and recover cleanly on retry without annotation.invalidate() TypeError.
+      const calFailIdentity = { provider: 'example-university', account: 'public', feed: '2026-2027-reg-fail' }
+      const calSeed = ctx.academicCalendar.openSubscription({ kind: 'calendar', identity: calFailIdentity, label: '示例大学校历注册失败回归' })
+      await calSeed.apply({ complete: true, data: EXAMPLE_UNIVERSITY_CALENDAR })
+      calSeed.dispose()
+      const origRegisterAnnotations = ctx.calendar.registerAnnotations.bind(ctx.calendar)
+      let failOnce = true
+      ctx.calendar.registerAnnotations = provider => {
+        if (failOnce) {
+          failOnce = false
+          throw new Error('simulated example-calendar registerAnnotations failure')
+        }
+        return origRegisterAnnotations(provider)
+      }
+      let calRetrySub
+      try {
+        calRetrySub = ctx.academicCalendar.openSubscription({ kind: 'calendar', identity: calFailIdentity, label: '示例大学校历注册失败回归' })
+        await assert.rejects(calRetrySub.ready, /simulated example-calendar registerAnnotations failure/)
+        assert.equal(ctx.academicCalendar.datasets.has(`subscription:${calRetrySub.source}`), false)
+        assert.doesNotThrow(() => calRetrySub.setActive(true))
+        assert.equal(ctx.academicCalendar.datasets.has(`subscription:${calRetrySub.source}`), true)
+        assert.equal(ctx.academicCalendar.query({ from: '2026-09-14' }).days[0].week, 1)
+      } finally {
+        ctx.calendar.registerAnnotations = origRegisterAnnotations
+        calRetrySub?.dispose()
+      }
     } finally {
       await ctx.fiber.dispose()
+    }
+
+    // Persistent Enable -> Disable -> Re-enable cycle across fresh Cordis restarts preserves personal events & course notes.
+    const cycleRoot = join(root, 'cycle-storages')
+    const bootStack = async () => {
+      const c = new cordis.Context()
+      await c.plugin(hub.default ?? hub)
+      await c.plugin(storageJson, { root: cycleRoot })
+      await c.plugin(storageDomain, { backend: 'json' })
+      await c.plugin(calendarMod.CalendarService)
+      await c.plugin(academicMod.default)
+      await c.academicCalendar.ready
+      return c
+    }
+    let persistedLessonRef
+    // Round 1: Enable institution plugin, create personal event + personal course note.
+    {
+      const c1 = await bootStack()
+      try {
+        await c1.calendar.putEvent({ uid: 'cycle-personal-1', title: '启用期个人日程', start: '2026-10-26T08:00' })
+        let ext
+        await c1.plugin(inner => { ext = applyExampleInstitutionPlugin(inner, { initialAccount: 'student-a' }) })
+        await ext.pending()
+        assert.equal(c1.calendar.annotationChoices().length, 1)
+        assert.equal(c1.academicCalendar.query({ from: '2026-09-14' }).days[0].week, 1)
+        const lesson = c1.calendar.occurrences({ from: '2026-10-26', to: '2026-10-26' }).occurrences.find(item => item.title === '线性代数')
+        assert.ok(lesson)
+        persistedLessonRef = { source: lesson.source, uid: lesson.uid, originalStart: lesson.originalStart }
+        await c1.calendar.putNote({ ...persistedLessonRef, text: '跨启停保留的课程笔记' })
+      } finally {
+        await c1.fiber.dispose()
+      }
+    }
+    // Round 2: Disable institution plugin on same storage; personal event & course note remain intact and writable.
+    {
+      const c2 = await bootStack()
+      try {
+        assert.deepEqual(c2.calendar.annotationChoices(), [])
+        assert.deepEqual(c2.academicCalendar.courses({ institution: 'example-university' }), [])
+        assert.deepEqual(c2.calendar.snapshot().events.map(item => item.uid), ['cycle-personal-1'])
+        assert.equal(c2.calendar.notes({ source: persistedLessonRef.source, uid: persistedLessonRef.uid })[0].note.text, '跨启停保留的课程笔记')
+        await c2.calendar.putEvent({ uid: 'cycle-personal-2', title: '停用期新建个人日程', start: '2026-10-27T08:00' })
+        assert.equal(c2.calendar.snapshot().events.length, 2)
+      } finally {
+        await c2.fiber.dispose()
+      }
+    }
+    // Round 3: Re-enable institution plugin on same storage; institution data restores without duplicates and preserves personal data.
+    {
+      const c3 = await bootStack()
+      try {
+        let ext
+        await c3.plugin(inner => { ext = applyExampleInstitutionPlugin(inner, { initialAccount: 'student-a' }) })
+        await ext.pending()
+        assert.equal(c3.calendar.annotationChoices().length, 1)
+        assert.equal(c3.academicCalendar.query({ from: '2026-09-14' }).days[0].week, 1)
+        assert.equal(c3.academicCalendar.courses({ institution: 'example-university', account: 'student-a' }).length, 1)
+        const manualUids = c3.calendar.snapshot().events.filter(item => item.source === 'manual').map(item => item.uid).sort()
+        assert.deepEqual(manualUids, ['cycle-personal-1', 'cycle-personal-2'])
+        const restoredLessons = c3.calendar.occurrences({ from: '2026-10-26', to: '2026-10-26' }).occurrences.filter(item => item.title === '线性代数')
+        assert.equal(restoredLessons.length, 1, 're-enabling must not duplicate course occurrences')
+        assert.equal(c3.calendar.personalFor(persistedLessonRef).note.text, '跨启停保留的课程笔记')
+      } finally {
+        await c3.fiber.dispose()
+      }
     }
   } finally {
     hooks.deregister()

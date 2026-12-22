@@ -370,19 +370,214 @@ test('corrupt or schema-incompatible cached education feeds recover cleanly on r
     const calendarSeed = education.openSubscription({ kind: 'calendar', identity: calendarId, label: '损坏校历缓存' })
     const calendarSource = calendarSeed.source
     calendarSeed.dispose()
-    // Non-Monday firstDay violates 0.1.1 date rules; cached entry must not brick ready or subsequent updates.
+    // Non-Monday firstDay violates strict date rules; cached entry must not brick ready or subsequent updates.
     const invalidCached = structuredClone(DATA)
     invalidCached.terms[0].firstDay = '2026-09-15'
     await education.storage.table('feeds').put(calendarSource, { kind: 'calendar', data: invalidCached })
 
     const recoveredCalendar = education.openSubscription({ kind: 'calendar', identity: calendarId, label: '损坏校历缓存' })
     await assert.doesNotReject(recoveredCalendar.ready)
+    assert.equal(education.datasets.size, 0)
+    assert.doesNotThrow(() => recoveredCalendar.setActive(true))
     const calendarOutcome = await recoveredCalendar.apply({ complete: true, data: DATA })
     assert.equal(calendarOutcome.state, 'ready')
     assert.equal(calendar.annotationChoices().length, 1)
     assert.equal(education.query({ from: '2026-09-14' }).days[0].week, 1)
     recoveredCalendar.dispose()
+
+    // Non-object / null cached calendar payloads must also resolve ready cleanly and recover on apply().
+    const nullCacheId = { provider: 'example-university', account: 'public', feed: '2026-2027-null' }
+    const nullSeed = education.openSubscription({ kind: 'calendar', identity: nullCacheId, label: '空对象校历缓存' })
+    const nullSource = nullSeed.source
+    nullSeed.dispose()
+    await education.storage.table('feeds').put(nullSource, { kind: 'calendar', data: null })
+    const recoveredNull = education.openSubscription({ kind: 'calendar', identity: nullCacheId, label: '空对象校历缓存' })
+    await assert.doesNotReject(recoveredNull.ready)
+    assert.equal(education.datasets.size, 0)
+    assert.equal((await recoveredNull.apply({ complete: true, data: DATA })).state, 'ready')
+    assert.equal(calendar.annotationChoices().length, 1)
+    recoveredNull.dispose()
   }))
+})
+
+test('openSubscription surfaces registration errors without leaving incomplete datasets or breaking retries', { skip: !runtime }, async () => {
+  const unhandled = []
+  const onUnhandled = reason => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    await withRoot('academic-subscription-register-error-', async root => withCalendar(root, async (education, calendar) => {
+      const originalRegisterAnnotations = calendar.registerAnnotations.bind(calendar)
+
+      // 1. Valid cache + registerAnnotations() failure: ready rejects with the original error,
+      //    datasets stays clean, setActive(true) never hits annotation.invalidate(), and retry recovers.
+      const cachedId = { provider: 'example-university', account: 'public', feed: '2026-2027-valid-cache' }
+      const seed = education.openSubscription({ kind: 'calendar', identity: cachedId, label: '有效缓存注册失败回归' })
+      await seed.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } })
+      seed.dispose()
+
+      let failuresRemaining = 2
+      calendar.registerAnnotations = provider => {
+        if (failuresRemaining > 0) {
+          failuresRemaining -= 1
+          throw new Error('simulated registerAnnotations failure')
+        }
+        return originalRegisterAnnotations(provider)
+      }
+      let sub
+      try {
+        sub = education.openSubscription({ kind: 'calendar', identity: cachedId, label: '有效缓存注册失败回归' })
+        const datasetId = `subscription:${sub.source}`
+        await assert.rejects(sub.ready, /simulated registerAnnotations failure/)
+        assert.equal(education.datasets.has(datasetId), false, 'failed registration must not leave an incomplete dataset entry')
+        assert.deepEqual(calendar.annotationChoices(), [])
+        assert.throws(() => education.query({ from: '2026-09-14' }), /选择/)
+
+        // While registration still fails, setActive(true) surfaces the real error instead of annotation.invalidate().
+        assert.throws(() => sub.setActive(true), /simulated registerAnnotations failure/)
+        assert.equal(education.datasets.has(datasetId), false)
+        assert.doesNotThrow(() => sub.setActive(false))
+
+        // Once the fault clears, retrying setActive(true) recovers the cached calendar cleanly.
+        assert.doesNotThrow(() => sub.setActive(true))
+        assert.equal(education.datasets.has(datasetId), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+        assert.equal(education.query({ from: '2026-09-14' }).days[0].week, 1)
+        // Re-activating an already registered subscription still invalidates cleanly.
+        assert.doesNotThrow(() => sub.setActive(true))
+      } finally {
+        calendar.registerAnnotations = originalRegisterAnnotations
+        sub?.dispose()
+      }
+
+      // 2. Retry via apply() and clear() after failed ready, and clean dispose() after failure.
+      const applyRetryId = { provider: 'example-university', account: 'public', feed: '2026-2027-apply-retry' }
+      const seed2 = education.openSubscription({ kind: 'calendar', identity: applyRetryId, label: '应用重试回归' })
+      await seed2.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } })
+      seed2.dispose()
+
+      let failOnce = true
+      calendar.registerAnnotations = provider => {
+        if (failOnce) {
+          failOnce = false
+          throw new Error('startup registerAnnotations failure')
+        }
+        return originalRegisterAnnotations(provider)
+      }
+      let sub2
+      try {
+        sub2 = education.openSubscription({ kind: 'calendar', identity: applyRetryId, label: '应用重试回归' })
+        await assert.rejects(sub2.ready, /startup registerAnnotations failure/)
+        assert.equal(education.datasets.has(`subscription:${sub2.source}`), false)
+        const updated = { ...structuredClone(DATA), revision: 2 }
+        const outcome = await sub2.apply({ complete: true, data: updated })
+        assert.equal(outcome.state, 'ready')
+        assert.equal(education.datasets.has(`subscription:${sub2.source}`), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+      } finally {
+        calendar.registerAnnotations = originalRegisterAnnotations
+        sub2?.dispose()
+      }
+
+      // 3. Failed ready followed by clear() + dispose() cleans up without throwing.
+      const clearAfterFailId = { provider: 'example-university', account: 'public', feed: '2026-2027-clear-after-fail' }
+      const seed3 = education.openSubscription({ kind: 'calendar', identity: clearAfterFailId, label: '失败后清理回归' })
+      await seed3.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } })
+      seed3.dispose()
+      calendar.registerAnnotations = () => { throw new Error('persistent registerAnnotations failure') }
+      let sub3
+      try {
+        sub3 = education.openSubscription({ kind: 'calendar', identity: clearAfterFailId, label: '失败后清理回归' })
+        await assert.rejects(sub3.ready, /persistent registerAnnotations failure/)
+        assert.equal(education.datasets.has(`subscription:${sub3.source}`), false)
+        await assert.doesNotReject(sub3.clear())
+        assert.doesNotThrow(() => sub3.dispose())
+        assert.equal(education.datasets.size, 0)
+        assert.equal(education.handles.size, 0)
+      } finally {
+        calendar.registerAnnotations = originalRegisterAnnotations
+        sub3?.dispose()
+      }
+
+      // 4. Registration failure during apply() (no prior cache) and syncSelection() rollback both leave state consistent.
+      const applyFailId = { provider: 'example-university', account: 'public', feed: '2026-2027-apply-fail' }
+      const sub4 = education.openSubscription({ kind: 'calendar', identity: applyFailId, label: '写入注册失败回归' })
+      await sub4.ready
+      let failApplyReg = true
+      calendar.registerAnnotations = provider => {
+        if (failApplyReg) {
+          failApplyReg = false
+          throw new Error('apply registerAnnotations failure')
+        }
+        return originalRegisterAnnotations(provider)
+      }
+      try {
+        await assert.rejects(sub4.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } }), /apply registerAnnotations failure/)
+        assert.equal(education.datasets.has(`subscription:${sub4.source}`), false)
+        assert.deepEqual(calendar.annotationChoices(), [])
+        const retried = await sub4.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } })
+        assert.equal(retried.state, 'ready')
+        assert.equal(education.datasets.has(`subscription:${sub4.source}`), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+      } finally {
+        calendar.registerAnnotations = originalRegisterAnnotations
+        sub4.dispose()
+      }
+
+      const syncFailId = { provider: 'example-university', account: 'public', feed: '2026-2027-sync-fail' }
+      const sub5 = education.openSubscription({ kind: 'calendar', identity: syncFailId, label: '选择同步回滚回归' })
+      await sub5.ready
+      const originalSyncSelection = education.syncSelection.bind(education)
+      let failSync = true
+      education.syncSelection = () => {
+        if (failSync && education.datasets.has(`subscription:${sub5.source}`)) {
+          throw new Error('simulated syncSelection failure')
+        }
+        return originalSyncSelection()
+      }
+      try {
+        await assert.rejects(sub5.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } }), /simulated syncSelection failure/)
+        assert.equal(education.datasets.has(`subscription:${sub5.source}`), false, 'syncSelection failure must roll back dataset entry')
+        assert.deepEqual(calendar.annotationChoices(), [], 'syncSelection failure must dispose registered annotation handle')
+        failSync = false
+        assert.doesNotThrow(() => sub5.setActive(true))
+        assert.equal(education.datasets.has(`subscription:${sub5.source}`), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+      } finally {
+        education.syncSelection = originalSyncSelection
+        sub5.dispose()
+      }
+
+      // 5. Direct registerDataset() failure rolls back cleanly and allows retry with the same id.
+      let failDirectOnce = true
+      calendar.registerAnnotations = provider => {
+        if (failDirectOnce) {
+          failDirectOnce = false
+          throw new Error('direct registerAnnotations failure')
+        }
+        return originalRegisterAnnotations(provider)
+      }
+      let directHandle
+      try {
+        await assert.rejects(
+          education.registerDataset({ id: 'direct-atomic', label: '直接注册回滚测试', dataset: DATA }),
+          /direct registerAnnotations failure/,
+        )
+        assert.equal(education.datasets.has('direct-atomic'), false)
+        assert.deepEqual(calendar.annotationChoices(), [])
+        assert.deepEqual(calendar.sourceStatuses(), [])
+        directHandle = await education.registerDataset({ id: 'direct-atomic', label: '直接注册回滚测试', dataset: DATA })
+        assert.equal(education.datasets.has('direct-atomic'), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+      } finally {
+        calendar.registerAnnotations = originalRegisterAnnotations
+        directHandle?.dispose()
+      }
+    }))
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(unhandled, [], `Unexpected unhandledRejection(s): ${unhandled.map(String).join('; ')}`)
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
 })
 
 test('calendar subscriptions survive concurrent clear/dispose, closed sources, and dispose before ready', { skip: !runtime }, async () => {
