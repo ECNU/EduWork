@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "kind": "eduwork-public-source-snapshot",
   "edition": "generic",
-  "version": "0.4.16",
+  "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T08:18:43.681Z",
-  "fileSetSHA256": "b3e9ff58c7790bdc1db7dd16de7ddce52ad5b5a7bd73762a4b6c58cd73045333",
+  "createdAt": "2026-12-22T15:04:49.219Z",
+  "fileSetSHA256": "eb68b1b38f0601414bd464099c189b14b5d1c7c0db7225c7fe1c6aacfffdeab7",
   "files": [
     {
       "path": ".gitattributes",
@@ -650,6 +650,10 @@
     {
       "path": "docs/releases/0.4.9.md",
       "sha256": "79d2c25b764e233fd06a474301080633cd7678783b3d5b87dc9d227050533e75"
+    },
+    {
+      "path": "docs/releases/0.5.0-dev.20261222.2.md",
+      "sha256": "1307fb1d68b0faf1471dea9a2b3b6632cb31a5c7fdc9e7e50339af4d9b55f4ea"
     },
     {
       "path": "docs/SESSION-SEARCH-BACKPORT.md",
