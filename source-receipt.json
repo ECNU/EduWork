@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "kind": "eduwork-public-source-snapshot",
   "edition": "generic",
-  "version": "0.4.16",
+  "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T14:27:12.102Z",
-  "fileSetSHA256": "1105400fdb44d37b66638d3737043056ca2c542a43a64bab1ba37ae85fd85978",
+  "createdAt": "2026-12-22T16:26:12.688Z",
+  "fileSetSHA256": "21501e800f40c2e7c8962f5a04af2e6903219e26711be45fad6928fdc0649570",
   "files": [
     {
       "path": ".gitattributes",
@@ -512,6 +512,14 @@
       "sha256": "d13ae9078d13599580d471e5a61b6233271cad9c572b7bc583a74de5ee9eae7f"
     },
     {
+      "path": "docs/proposals/institution-extension-seam/README_EN.md",
+      "sha256": "5d2a0f79cae32ddbadac98e5d98e32591c47477bfb76d649300fb993e980111d"
+    },
+    {
+      "path": "docs/proposals/institution-extension-seam/README.md",
+      "sha256": "7e6ee8f55f134feb19720496d810b8a9758dd6f5d0b189d4f1eb229ba8965410"
+    },
+    {
       "path": "docs/proposals/side-chat/README_EN.md",
       "sha256": "22d75b63e4179b7d05fd0a309985e3d2499b44d133b278d7de1893606f8aa217"
     },
@@ -650,6 +658,10 @@
     {
       "path": "docs/releases/0.4.9.md",
       "sha256": "79d2c25b764e233fd06a474301080633cd7678783b3d5b87dc9d227050533e75"
+    },
+    {
+      "path": "docs/releases/0.5.0-dev.20261222.2.md",
+      "sha256": "1307fb1d68b0faf1471dea9a2b3b6632cb31a5c7fdc9e7e50339af4d9b55f4ea"
     },
     {
       "path": "docs/SESSION-SEARCH-BACKPORT.md",
@@ -2441,7 +2453,7 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/lib/index.js",
-      "sha256": "5d3a76c9391d9e0d0a97e8f7ceb34f92d6f5f00d9fd32d743cfb83258ec909c2"
+      "sha256": "26b91509fdc0c264be205756d95806f384cdc3f3101d17957a9ff5871ec00be9"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/lib/response.js",
@@ -2485,7 +2497,7 @@
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/test/subscriptions.test.mjs",
-      "sha256": "1aca30f48497b2e889e004b6058b58bf60c0aa237cab1f72db1b2f9386c410db"
+      "sha256": "23266008e8a6e3e7027ec620999e9e2e5db77e09ec4705ea0c4d40d69722ce8a"
     },
     {
       "path": "dsh-plugins/calendar-subscriptions/test/tools.test.mjs",
@@ -2653,7 +2665,7 @@
     },
     {
       "path": "dsh-plugins/calendar/test/academic.test.mjs",
-      "sha256": "bb72ecf5374b249eda3649643ec69d3271b7e674c097b205f6969b489bebb960"
+      "sha256": "0b8696caeb93464bfa4c203e6fe0384d38559f5f7076367f2987d73bd2cca848"
     },
     {
       "path": "dsh-plugins/calendar/test/annotations.test.mjs",
@@ -3941,7 +3953,7 @@
     },
     {
       "path": "packages/dsh-academic-calendar/lib/subscriptions.js",
-      "sha256": "ff1ce00f58778b8be8a6f00499ca5653aa6f81f6f76ed170a81d21168ab0cae1"
+      "sha256": "880e737c6a05dd1d7e8fa522bef2b3ad9fcd5eecd1625ecfde5bfdcf99b620b6"
     },
     {
       "path": "packages/dsh-academic-calendar/lib/timetable.js",
@@ -7861,7 +7873,7 @@
     },
     {
       "path": "packages/dsh-remote-access/src/web/bridge.ts",
-      "sha256": "7b72b396edecf6b75e2c343909c3a37bb0e3de7b2104cb5d217cdd2f6bc0a195"
+      "sha256": "c0aa62528540ff7dd57acf299b3757d386953bfbbd8b04fb4c7e773444b92edf"
     },
     {
       "path": "packages/dsh-remote-access/src/web/connection.ts",
@@ -8041,11 +8053,11 @@
     },
     {
       "path": "packages/dsh-remote-access/test/relay/web.test.ts",
-      "sha256": "d8bfb6f9f25fc3f4fa68f1feaacf7afd8c0e78549e83fae01d5d0011c5bc40f9"
+      "sha256": "203fd0d67ff2c0c21efeb33aea92eb8150401b1e81c87b9b58e94bc6a27d3931"
     },
     {
       "path": "packages/dsh-remote-access/test/remote-access.test.ts",
-      "sha256": "4c6543bb11766f117e9d62bb53b14b5ddc5465a2bf978ad5ced17678b5e660ac"
+      "sha256": "fe21ec503128b3fc2a2a6aa37efb83ef15d96f0848756c46230d12554de5e563"
     },
     {
       "path": "packages/dsh-remote-access/test/web/anchors.test.ts",
@@ -25868,6 +25880,10 @@
       "sha256": "8af1b4924e553ae0837a0f6382320051c0a41a07e3dc216a1f41d0c4edea1f08"
     },
     {
+      "path": "tests/fixtures/example-institution-plugin/index.js",
+      "sha256": "8c24f16d61ccd90aa21bb2284d497b2841cbbf02488d36daa3d885795fd83c40"
+    },
+    {
       "path": "tests/generic-first-launch.test.mjs",
       "sha256": "5c2fb43a0a9ae34bcb7f5d68f915356e310fbbc71e6c5229422e850f657bf66a"
     },
@@ -25878,6 +25894,10 @@
     {
       "path": "tests/installed-candidate.test.mjs",
       "sha256": "8f5970500758d20e8a9b62d82566cb4311413a7cf54784f4965f33d6a49f0265"
+    },
+    {
+      "path": "tests/institution-extension-seam.test.mjs",
+      "sha256": "a6c6aa6bc936ba1d4598f3a580db2d6037e49c4d0dbed380c5743055b98caeae"
     },
     {
       "path": "tests/linux-appimage.test.mjs",

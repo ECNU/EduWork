@@ -87,4 +87,3 @@ test('every file the web client refers to is one the relay serves', async t => {
   for (const name of named) assert.equal((await fetch(origin + name)).status, 200, name)
   assert.ok(named.has('icon-512.png') && named.has('icon.png'), 'the icons are among them')
 })
-

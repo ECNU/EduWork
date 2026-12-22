@@ -227,4 +227,3 @@ test('a device turns phone notices on and off through its own connection; DSH ne
   assert.equal((await call('GET', '/__remote-access/other')).status, 404)
   assert.deepEqual(seen.api, [], 'none of it reached DSH')
 })
-

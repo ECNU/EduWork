@@ -70,4 +70,3 @@ export interface RemotePush {
   /** Called with the conversation of a tapped notice, also one tapped before this was set; returns a function that stops it. */
   onOpenSession(open: (sessionId: string) => void): () => void
 }
-
