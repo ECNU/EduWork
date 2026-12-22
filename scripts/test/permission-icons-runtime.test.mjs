@@ -46,9 +46,9 @@ function component(source) {
   const primitives = new Proxy({}, { get: (_, name) => name })
   const dependencies = {
     '@deepseek-ai/dsh-client-store': {},
-    '@deepseek-ai/dsh-client-ui-primitives': primitives,
+    '@deepseek-ai/dsh-client-ui-primitives/client': primitives,
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
-    react: { useState: value => [value, () => {}], useEffect() {} },
+    react: { useState: value => [value, () => {}], useEffect() {}, useCallback: fn => fn },
   }
   const anchor = 'return module.exports}'
   assert.equal(source.split(anchor).length, 2)
@@ -77,7 +77,7 @@ test('actual permission component supplies both icons while preserving IDs and r
   assert.equal(old.items.find(item => item.id === 'auto-approval').icon, undefined)
   const icon = current.items.find(item => item.id === 'auto-approval').icon
   assert.equal(icon.type, 'PermissionIconAutoReviewRegular')
-  assert.equal(current.anchor.props.children[0].props.children, icon)
+  assert.equal(current.anchor.props.children[0].props.children.type, 'PermissionIconAutoReviewMedium')
   assert.equal(current.anchor.props.children[0].props['aria-hidden'], true)
   assert.equal(current.anchor.props.title, 'host description')
   assert.equal(current.items.find(item => item.id === 'auto-approval').label, '自动审批')

@@ -17,6 +17,7 @@ import { chmod, readdir, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { mediaEnvironmentRelativePath } from '../dsh-host/dsh-compatibility.mjs'
 import {
   capture, copyFileTo, copyTree, copyTreePreservingLinks, download, ensureDir, fullPath, isMacOS, isMainModule,
   pathExists, readJSON, run, sha256File, writeJSON, writeText,
@@ -168,6 +169,7 @@ export async function installMacosReleaseInputs({ inputs, product } = {}) {
   if (model.url !== manifest.speechModel.url || model.sha256 !== manifest.speechModel.sha256) {
     throw new Error('The product transcription model differs from the pinned native input')
   }
+  const identity = await readJSON(join(product, 'assembly.json'))
 
   const resources = join(product, 'r')
   // The product tree is only ever appended to by one stage at a time, so
@@ -194,7 +196,7 @@ export async function installMacosReleaseInputs({ inputs, product } = {}) {
     platform: target.platform,
     environment: {
       DSH_OFFICE_PYTHON: 'r/office-python',
-      DSH_MEDIA_NODE_ENV: 'd',
+      DSH_MEDIA_NODE_ENV: mediaEnvironmentRelativePath(identity),
     },
     pluginConfig: {
       'eduwork-artifact-services': {

@@ -10,31 +10,12 @@
 // data is right in both cases, and only the picture is wrong.
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { createRequire, registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 import test from 'node:test'
 import { installDom } from './support/mini-dom.js'
-import { loadBundle } from './support/load-bundle.mjs'
+import { runtime, load, loadBundle } from './support/load-bundle.mjs'
 
-const runtime = process.env.EDUWORK_TEST_RUNTIME
-const require = createRequire(join(runtime ?? process.cwd(), 'package.json'))
-const runtimeParent = pathToFileURL(join(runtime ?? process.cwd(), 'package.json')).href
-
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === 'zod' || specifier.startsWith('@deepseek-ai/')
-      || specifier === 'react' || specifier.startsWith('react/')
-      || specifier === 'react-dom' || specifier.startsWith('react-dom/')) {
-      return next(specifier, { ...context, parentURL: runtimeParent })
-    }
-    return next(specifier, context)
-  },
-})
-
-const load = async (name) => import(pathToFileURL(require.resolve(name)).href)
-const panelUrl = new URL('./.render/calendar-panel.cjs', import.meta.url)
 const SOURCE = 'ecnu:timetable'
 
 /** A temporary storage root that refuses to be removed outside its own tree. */
@@ -97,7 +78,7 @@ async function mountPanel(service) {
   const React = await load('react')
   const { createRoot } = await load('react-dom/client')
   const { act } = React
-  const { createCalendarPage } = loadBundle(fileURLToPath(panelUrl), runtime)
+  const { createCalendarPage } = loadBundle()
   const root = createRoot(container)
   await act(async () => { root.render(React.createElement(createCalendarPage(service))) })
   await act(async () => { await Promise.resolve() })

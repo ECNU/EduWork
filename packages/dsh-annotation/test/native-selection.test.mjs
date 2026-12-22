@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import vm from 'node:vm'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import * as slots from '@deepseek-ai/dsh-client-ui-slots'
 
 const SLOT = 'conversation.chat.text-interaction'
 const React = {
@@ -14,7 +14,7 @@ const React = {
 async function client(url, document) {
   let factory
   const window = { __ModuleLoader__: { load: entry => { factory = entry.factory } } }
-  vm.runInNewContext(await readFile(url, 'utf8'), { window, document, Node: { ELEMENT_NODE: 1 } })
+  vm.runInNewContext(await readFile(url, 'utf8'), { window, document, queueMicrotask, Node: { ELEMENT_NODE: 1 } })
   return factory(name => ({
     react: { default: React, ...React }, 'react-dom': { createPortal: node => node },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }) },
@@ -64,10 +64,12 @@ function mount(plugin, core, registrant) {
 }
 
 for (const officialFirst of [true, false]) {
-  test(`combined toolbar wins the real rc.1 quote slot with official quotes loaded ${officialFirst ? 'first' : 'last'}`, async () => {
+  test(`combined toolbar wins the runtime quote slot with official quotes loaded ${officialFirst ? 'first' : 'last'}`, async () => {
     const document = selectedReply()
     const annotation = await client(new URL('../lib/client.js', import.meta.url), document)
     const quote = await client(new URL(import.meta.resolve('@deepseek-ai/dsh-message-quotes/client')), document)
+    // Recent runtimes expose the slot registry through the client module only.
+    const SlotCore = slots.SlotCore ?? (await client(new URL(import.meta.resolve('@deepseek-ai/dsh-client-ui-slots/client')), document)).SlotCore
     const core = new SlotCore()
     core.register({ name: 'root', children: {
       [SLOT]: { kind: 'keyed', scope: 'session' },

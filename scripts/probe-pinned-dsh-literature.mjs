@@ -15,7 +15,9 @@ assert.equal(identity.pluginMode, 'npm')
 assert.equal(identity.dshVersion, pinnedDshContract.packageVersion)
 const published = JSON.parse(await readFile(join(pinnedDshDirectory, 'literature.json'), 'utf8'))
 assert.ok(!identity.sourcePackages.includes(published.name))
-assert.deepEqual(identity.externalPackages.filter(item => item.name === published.name), [published])
+assert.deepEqual(identity.externalPackages.filter(item => item.name === published.name), [{
+  ...published, source: 'npm', manifestSHA256: identity.publishedPackageFiles[published.name]['package.json'],
+}])
 const manifest = JSON.parse(await readFile(join(product, 'd/package.json'), 'utf8'))
 assert.equal(manifest.dependencies[published.name], published.version)
 const require = createRequire(join(product, 'd/package.json'))

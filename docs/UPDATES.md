@@ -2,7 +2,7 @@
 
 [发行与版本规则](RELEASE.md) · [发行边界](EDITIONS.md) · [配置示例](../config/desktop/examples/updates.jsonc)
 
-Windows 公版默认从 `ecnu/EduWork` 的 GitHub Releases 获取更新。安装版使用 `electron-updater`，便携版继续使用 Go 更新器。机构可为便携版配置静态更新源。学校版安装包没有软件更新源。企业登录与发行身份、更新渠道相互独立。
+Windows 公版默认从 `ecnu/EduWork` 的 GitHub Releases 获取更新。安装版使用 `electron-updater`，便携版继续使用 Go 更新器。发行方可以分别为便携版和安装版配置静态更新源。企业登录与发行身份、更新渠道相互独立。
 
 ### 从便携版迁移后如何打开应用
 
@@ -27,7 +27,7 @@ GitHub Releases 可以同时提供公版安装器和便携包的更新。便携�
 | 场景 | 当前状态 |
 | --- | --- |
 | Windows 公版安装版 | 使用随包 GitHub 源，通过 `electron-updater` 检查、下载并安装更新。仅支持确认后立即安装 |
-| Windows 学校版安装版 | 未配置软件更新源，设置页显示不支持软件更新 |
+| Windows 机构安装版 | 可使用随包指定的 HTTPS 静态源。未提供 `app-update.yml` 时不检查软件更新 |
 | Windows 便携版 + 静态 HTTPS 更新源 | 支持后台检查、下载及续传、进度、SHA-256 校验、立即或下次启动安装 |
 | Windows 公版便携版用户配置留空 | 使用随包 GitHub 默认源，从旧 Go 迁入时优先保留原机构更新源 |
 | ECNU 旧 Go → Go 过渡版 → Electron | 使用独立兼容清单与已验收的迁移包，不能混入公版入口 |
@@ -37,11 +37,29 @@ GitHub Releases 可以同时提供公版安装器和便携包的更新。便携�
 
 ## Windows 安装版更新
 
-公版装配时从发行配置读取 GitHub 仓库，将更新源写入 `resources/app-update.yml`。学校版安装包省略此文件。验收可使用 HTTPS 静态源，见[构建指南](BUILD.md)。
+安装版通过随包的 `resources/app-update.yml` 获取更新。公版默认使用 GitHub，发行方可使用 HTTPS 静态源，见[构建指南](BUILD.md)。
 
-稳定渠道使用 GitHub Latest Release 中的 `latest.yml`。开发渠道使用 `dev.yml`，GitHubProvider 按 `releases.atom` 的顺序选取第一个匹配的 `dev` 标签，既不按版本号重新排序，也不翻页。这个限制只影响开发渠道。两个渠道均禁止降级。
+如果更新清单指定分批发布比例，安装版使用本地保存的随机标识判断是否提示更新。检查和下载更新时，安装版不向更新源或重定向目标发送该标识。
+
+旧版公版安装器的稳定渠道使用 GitHub Latest Release 中的 `latest.yml`。开发渠道使用 `dev.yml`，GitHubProvider 按 `releases.atom` 的顺序选取第一个匹配的 `dev` 标签，既不按版本号重新排序，也不翻页。这个限制只影响开发渠道。两个渠道均禁止降级。
 
 用户确认安装后，桌面应用先停止 Host 和后台服务，随后交由安装器更新程序。安装版不提供「下次启动时安装」，新版启动失败时也不会自动回滚。
+
+### Windows x64 安装版双渠道试点
+
+新布局按用户订阅读取一份清单。安装包和差分文件继续使用同一版本的不可变地址。两个渠道都禁止降级。便携版、macOS、配置和技能更新沿用各自机制。
+
+| 订阅 | 相对静态源根目录的路径 | 可以接收的版本 |
+| --- | --- | --- |
+| 公测稳定版 | `stable/windows-x64/stable.yml` | 已批准的正式版 |
+| 开发预览版 | `development/windows-x64/develop.yml` | 已批准的正式版与公开 dev 中较高的一个 |
+
+公版在 [windows-channels.json](../website/windows-channels.json) 记录明确选定的目标。空目标表示尚未接入。试点不提供 nightly。用户主动选择的预览订阅在更新到正式版后仍保留。仅使用预览包默认设置的用户按原有偏好迁移规则处理。
+
+1. 核对已发布安装器和同名 `.blockmap`。从已验收的发行清单取得 `version`、`size`、`sha512`、`releaseDate`，从对应的发布回执取得安装器 `sha256` 和 `blockMapSHA256`。每个目标使用这六个字段。先填写 `stable`，可选填 `preview`。保持 `useForNewInstallers` 为 false。Pages 构建核对 GitHub 的安装器、差分索引和随包发布的 `latest.yml` 或 `dev.yml` 的摘要，再生成两份 JSON 格式的 YAML 清单。若 electron-builder 更改清单格式，先复核原始清单并更新格式校验。
+2. 在 `https://ecnu.github.io/EduWork/releases-v2/` 验证两个入口、下载和差分回退，再单独将 `useForNewInstallers` 改为 true。0.5.0 首个预览起的公版安装器构建会先读取两份线上清单并与已审核内容逐项核对。缺失或不一致时停止。隔离验收可在 `scripts/assemble-windows-installed-candidate.mjs` 同时传入 `--installed-update-url <HTTPS 根地址>` 与 `--installed-feed-layout v2`。
+3. 保留旧版 `latest.yml` 和 `dev.yml`。旧版通过原入口取得新客户端，后续使用随包新源。旧 GitHub 客户端仍按发布列表选包，不能保证逐版升级。机构静态源需同步维护旧入口，特别是正式版超过预览版时，也应更新旧 `dev.yml` 的指向。
+4. 取消预览投放时将 `preview` 设为 null，保留有效的 `stable`。撤回其他版本时恢复先前合格的目标并复核线上内容。删除清单会导致检查失败，已下载的包也不会因此失效。已安装用户等待更高版本。
 
 ## GitHub 配置与默认值
 

@@ -28,6 +28,8 @@ Replay the feature tour or read release notes in **Settings → About**. An exac
 
 In the `eduwork-user-guide` entry, set `highlights.version` to the version in the shared file and override individual fields such as `highlights.copy.en.steps.check.body`. Set `highlights.releaseNotesUrl` to a credential-free HTTPS link for edition-specific release notes. Themes can use a bundled image via `--eduwork-about-art` and set `--eduwork-about-lines-opacity` to 0. The per-profile `lastHighlights` field records the version already offered.
 
+Set `releaseNotesPage` alongside `guideUrl` to a credential-free HTTPS page. About sets its `version` query parameter to the full running version, even for builds without a matching tour. Other parameters are preserved. A matching fixed `highlights.releaseNotesUrl` takes precedence. With neither link configured and valid, About uses the public releases page.
+
 ## Distribution settings
 
 Override the `eduwork-user-guide` entry in the distribution configuration. The default texts live in the [Simplified Chinese](locales/zh-CN.json) and [English](locales/en.json) catalogs.

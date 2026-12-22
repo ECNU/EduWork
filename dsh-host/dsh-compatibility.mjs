@@ -42,7 +42,70 @@ const baselines = {
   '0.2.1-rc.3': { commit: '1f81c047fc48fa190a683e469daa699857e9afe8', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
   '0.2.1-rc.2': { commit: '687f282e8625c6b8d11ff58211a90524be2e4317', native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true },
 }
+// This value owns the on-disk 0.3 development profile created by rc.2.
+// Changing it on a Runtime bump locks existing testers out of their data.
+export const dsh030Distribution = 'eduwork-rc2-dev'
+
+export function isDsh030Runtime(identity) {
+  return identity?.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
+}
+
+// Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
+// The media service receives the directory that owns node_modules.
+export function mediaEnvironmentRelativePath(identity) {
+  return isDsh030Runtime(identity) ? 'd/node_modules/@eduwork' : 'd'
+}
+
+// The ordinary assembler verifies the complete npm inventory before installing
+// the Host. A development profile, even with npm plugins, cannot be promoted.
+export function isDsh030PublicInput(identity) {
+  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web' && identity.distribution === 'eduwork'
+    && identity.developmentOnly === undefined && identity.published === false
+    && identity.pluginMode === 'npm' && identity.runtimeMode === 'npm'
+    && /^[0-9a-f]{64}$/.test(identity.pluginInstallLockSHA256)
+    && Array.isArray(identity.externalPackages) && identity.externalPackages.length > 0
+    && identity.externalPackages.every(p => p?.source === 'npm')
+}
+
+export function isDsh030Public(identity) {
+  if (!isDsh030PublicInput(identity) || identity.automaticUpdates !== true) return false
+  try { versionParts(identity.version) } catch { return false }
+  const stable = !identity.version.includes('-')
+  return identity.sourceRelease === stable && identity.sourceAlpha === !stable
+    && identity.releaseChannel === (stable ? 'stable' : 'development')
+}
+
+export function isDsh030Development(identity) {
+  return identity?.distribution === dsh030Distribution && identity.kind === 'eduwork-web'
+    && isDsh030Runtime(identity)
+    && identity.developmentOnly === true && identity.sourceAlpha === true && identity.published === false
+    && identity.automaticUpdates === false && identity.pluginMode === 'development' && identity.runtimeMode === 'npm'
+    && /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(identity.version)
+}
+
+export function developmentPluginPeers(manifest, identity) {
+  if (!isDsh030Development(identity)) {
+    throw Error('Only rebuilt product plugins in the isolated development assembly may use these peers')
+  }
+  return privateDesktopPeers(manifest, identity)
+}
+
+export function privateDesktopPeers(manifest, identity) {
+  const compilerInput = isDsh030Runtime(identity) && identity.source === 'npm-lock'
+    && identity.distribution === undefined && identity.published === undefined && identity.developmentOnly === undefined
+  if (!(compilerInput || isDsh030Development(identity) || isDsh030PublicInput(identity)) || !/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) {
+    throw Error('Only rebuilt product plugins may use these desktop peers')
+  }
+  return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
+    name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
+      : name === '@deepseek-ai/cordis' ? '4.2.1' : name === '@deepseek-ai/schemastery' ? '3.20.1' : value,
+  ]))
+}
+
 export function qualifiedDesktopBaseline(identity) {
+  if (isDsh030Development(identity) || isDsh030Public(identity)) {
+    return { commit: identity.dshCommit, native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true }
+  }
   const baseline = Object.hasOwn(baselines, identity?.dshVersion) ? baselines[identity.dshVersion] : undefined
   return baseline && baseline.commit === identity.dshCommit ? { ...baseline } : undefined
 }

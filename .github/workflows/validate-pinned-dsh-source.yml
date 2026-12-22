@@ -21,7 +21,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - id: changes
         run: node scripts/ci-changes.mjs
@@ -36,7 +36,7 @@ jobs:
           path: core
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - uses: actions/checkout@v7
         with:
@@ -67,7 +67,7 @@ jobs:
           path: core
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Restore shared build caches
         uses: ./core/.github/actions/desktop-cache-restore
@@ -121,21 +121,32 @@ jobs:
           if ($LASTEXITCODE) { throw 'Desktop migration and update health checks failed' }
           node --test core/dsh-electron/tests/electron-locales.test.mjs
           if ($LASTEXITCODE) { throw 'Electron locale selection checks failed' }
-          node core/dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock "$env:DSH_SOURCE_LOCK" --output "$env:RUNNER_TEMP/native-runtime"
+          node core/scripts/dsh030/prepare-desktop-runtime.mjs --lock "$env:DSH_SOURCE_LOCK" --output "$env:RUNNER_TEMP/native-runtime"
           if ($LASTEXITCODE) { throw 'Pinned npm Runtime preparation failed' }
           node core/scripts/probe-pinned-dsh-deliverables.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --output "$env:RUNNER_TEMP/deliverables-evidence"
           if ($LASTEXITCODE) { throw 'Native deliverable qualification failed' }
           node core/scripts/probe-dsh-017.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --output "$env:RUNNER_TEMP/session-migration-evidence"
           if ($LASTEXITCODE) { throw 'Historical session migration checks failed' }
-          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
+          $compiler = "$env:RUNNER_TEMP/desktop-compiler"
+          New-Item -ItemType Directory -Path $compiler | Out-Null
+          Copy-Item "$env:DSH_CANDIDATE/desktop-compiler/package*.json" $compiler
+          npm ci --prefix $compiler --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'Client compiler installation failed' }
+          # Test patch inputs against the unmodified npm tree, and outputs against the desktop copy.
+          node core/dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock "$env:DSH_SOURCE_LOCK" --output "$env:RUNNER_TEMP/raw-runtime"
+          if ($LASTEXITCODE) { throw 'Unmodified npm Runtime preparation failed' }
+          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/raw-runtime"
+          $env:EDUWORK_DSH030_RUNTIME = $env:EDUWORK_TEST_RUNTIME
+          $env:EDUWORK_DSH030_DESKTOP_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
+          $env:EDUWORK_TEST_COMPILER = $compiler
+          node --test core/scripts/dsh030/*.test.mjs
+          if ($LASTEXITCODE) { throw 'Desktop Runtime contract checks failed' }
           node --test core/dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs
           if ($LASTEXITCODE) { throw 'Migration notice Typert request and result checks failed' }
           node --test core/dsh-host/test/native-shadow.test.mjs
           if ($LASTEXITCODE) { throw 'Bundled plugin shadow cleanup checks failed' }
           node --test core/tests/plugin-peer-compatibility.test.mjs
           if ($LASTEXITCODE) { throw 'Plugin Host peer ranges reject the selected Runtime' }
-          node --test core/dsh-plugins/desktop-services/test/attention-host.test.mjs core/dsh-plugins/workbench-native/test/notifications-navigation.test.mjs
-          if ($LASTEXITCODE) { throw 'Agent and plugin notification integration checks failed' }
           node --test core/tests/node-runtime-contract.test.mjs
           if ($LASTEXITCODE) { throw 'Node security pin and official web-fetch checks failed' }
           node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/scripts/test/optional-extensions.test.mjs core/scripts/test/verymath-assembly.test.mjs
@@ -146,6 +157,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Managed browser lifecycle and search configuration checks failed' }
           node --test core/dsh-plugins/browser-upstream/test/sidebar.test.mjs core/dsh-plugins/browser-upstream/test/read-act.test.mjs
           if ($LASTEXITCODE) { throw 'Sidebar browser launch and page tool checks failed' }
+          npm --prefix core/dsh-plugins/calendar ci --include=dev --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'Calendar test dependency installation failed' }
           npm --prefix core/dsh-plugins/calendar test
           if ($LASTEXITCODE) { throw 'Calendar model, storage and panel checks failed' }
           node --test core/scripts/test/session-search-runtime.test.mjs
@@ -157,8 +170,9 @@ jobs:
           node --test core/scripts/test/deepseek-catalog-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Official API-key catalog compatibility checks failed' }
           node --test core/scripts/test/settings-navigation-runtime.test.mjs
-          node --test core/scripts/test/chat-user-content-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Settings navigation adapter checks failed' }
+          node --test core/scripts/test/chat-user-content-runtime.test.mjs
+          if ($LASTEXITCODE) { throw 'Chat message decoration checks failed' }
           node --test core/scripts/test/permission-icons-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Permission icon adapter checks failed' }
           node --test core/dsh-host/test/native-020.test.mjs core/dsh-host/test/native-host-output.test.mjs core/dsh-electron/tests/update-channel-migration.test.mjs core/dsh-electron/tests/alpha-update-migration.test.mjs core/dsh-electron/tests/software-update-control.test.mjs
@@ -167,8 +181,6 @@ jobs:
           if ($LASTEXITCODE) { throw 'Shared media template build and assembly checks failed' }
           node --test core/dsh-plugins/workbench-native/test/data-import.test.mjs core/dsh-plugins/workbench-native/test/import-catalog.test.mjs
           if ($LASTEXITCODE) { throw 'Historical directory import qualification failed' }
-          node --test core/packages/dsh-desktop-pet/test/*.test.mjs core/dsh-electron/tests/desktop-pet-core.test.mjs
-          if ($LASTEXITCODE) { throw 'Desktop pet plugin and placement checks failed' }
       - name: Qualify authenticated Host transport and update admission
         timeout-minutes: 15
         shell: pwsh
@@ -188,18 +200,22 @@ jobs:
           if ($LASTEXITCODE) { throw 'Locked qualification dependencies failed' }
           $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
           $env:EDUWORK_TEST_DEPENDENCIES = $deps
+          node --test core/packages/dsh-desktop-pet/test/*.test.mjs core/dsh-electron/tests/desktop-pet-core.test.mjs
+          if ($LASTEXITCODE) { throw 'Desktop pet plugin and placement checks failed' }
+          $env:EDUWORK_TEST_COMPILER = "$env:RUNNER_TEMP/desktop-compiler"
+          node --test core/dsh-plugins/desktop-services/test/attention-host.test.mjs core/dsh-plugins/workbench-native/test/notifications-navigation.test.mjs
+          if ($LASTEXITCODE) { throw 'Agent and plugin notification integration checks failed' }
           node --test core/scripts/test/plugin-locale.test.mjs
           if ($LASTEXITCODE) { throw 'Plugin locale regression checks failed' }
           node --test core/scripts/test/native-web-search-ui.test.mjs
           if ($LASTEXITCODE) { throw 'Search provider restoration checks failed' }
-          node core/scripts/build-pinned-dsh-plugin-clients.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --dependencies $deps --output "$env:RUNNER_TEMP/source-stage" --report "$env:RUNNER_TEMP/client-build.json"
+          $compiler = "$env:RUNNER_TEMP/desktop-compiler"
+          node core/scripts/build-pinned-dsh-plugin-clients.mjs --version 0.0.0-alpha.1 --dsh030-compiler $compiler --runtime "$env:RUNNER_TEMP/native-runtime" --dependencies $deps --output "$env:RUNNER_TEMP/source-stage" --report "$env:RUNNER_TEMP/client-build.json"
           if ($LASTEXITCODE) { throw 'Candidate client build failed' }
           node core/packages/dsh-memory/scripts/check-session-contract.mjs "$env:RUNNER_TEMP/native-runtime" "$deps/node_modules/@eduwork/dsh-memory"
           if ($LASTEXITCODE) { throw 'Memory message admission and user intent checks failed' }
           node core/packages/dsh-memory/scripts/check-query-contract.mjs "$env:RUNNER_TEMP/native-runtime" "$deps/node_modules/@eduwork/dsh-memory"
           if ($LASTEXITCODE) { throw 'Memory history query checks failed' }
-          node core/scripts/probe-pinned-dsh-settings.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --dependencies $deps --source "$env:RUNNER_TEMP/source-stage" --full-product --output "$env:RUNNER_TEMP/settings-evidence"
-          if ($LASTEXITCODE) { throw 'Product settings and RPC qualification failed' }
       - name: Build the pinned native shell and exercise real Electron bridges
         timeout-minutes: 15
         shell: pwsh
@@ -217,19 +233,11 @@ jobs:
           node --experimental-test-module-mocks --experimental-transform-types --test core/dsh-electron/tests/installer-cleanup.test.mjs
           if ($LASTEXITCODE) { throw 'Native installer startup checks failed' }
           $electron = if ($IsWindows) { "$env:RUNNER_TEMP/electron/runtime/electron.exe" } else { "$env:RUNNER_TEMP/electron/runtime/Electron.app/Contents/MacOS/Electron" }
-          node core/dsh-electron/scripts/probe-native-desktop.mjs --shell "$env:RUNNER_TEMP/native-shell" --runtime "$env:RUNNER_TEMP/native-runtime" --electron $electron --output "$env:RUNNER_TEMP/native-desktop-evidence"
+          node core/dsh-electron/scripts/probe-native-desktop.mjs --shell "$env:RUNNER_TEMP/native-shell" --runtime "$env:RUNNER_TEMP/native-runtime" --desktop-tools $desktopTools --dependencies "$env:RUNNER_TEMP/source-deps" --electron $electron --output "$env:RUNNER_TEMP/native-desktop-evidence"
           if ($LASTEXITCODE) { throw 'Native Electron acceptance failed' }
           $env:EDUWORK_TEST_EVIDENCE = "$env:RUNNER_TEMP/desktop-pet-evidence"
           $pet = Start-Process -FilePath $electron -ArgumentList 'core/dsh-electron/tests/desktop-pet.electron.mjs' -NoNewWindow -Wait -PassThru
           if ($pet.ExitCode) { throw 'Desktop pet Electron checks failed' }
-          $env:EDUWORK_TEST_ELECTRON = $electron
-          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
-          node --test core/dsh-electron/tests/automation-browser.test.mjs
-          if ($LASTEXITCODE) { throw 'Desktop executable as the automation browser failed' }
-          node --test core/dsh-electron/tests/sidebar-browser.test.mjs
-          if ($LASTEXITCODE) { throw 'Agent Sidebar browser checks failed' }
-          node --test core/dsh-plugins/workbench-native/test/window-drag.test.mjs
-          if ($LASTEXITCODE) { throw 'Skills page window drag checks failed' }
       - name: Qualify the assembled desktop product without source resolution hooks
         timeout-minutes: 15
         shell: pwsh
@@ -237,11 +245,17 @@ jobs:
           node core/scripts/assemble-pinned-dsh-source-product.mjs --runtime "$env:RUNNER_TEMP/native-runtime" --source "$env:RUNNER_TEMP/source-stage" --dependencies "$env:RUNNER_TEMP/source-deps" --host "$env:RUNNER_TEMP/native-host" --output "$env:RUNNER_TEMP/source-product"
           if ($LASTEXITCODE) { throw 'Source product assembly failed' }
           $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
+          node core/scripts/prepare-pinned-dsh-product.mjs --product "$env:RUNNER_TEMP/source-product" --version 0.0.0-alpha.1
+          if ($LASTEXITCODE) { throw 'Pinned product identity preparation failed' }
+          node core/scripts/probe-pinned-dsh-settings.mjs --runtime "$env:RUNNER_TEMP/source-product/d" --dependencies "$env:RUNNER_TEMP/source-deps" --source "$env:RUNNER_TEMP/source-stage" --full-product --output "$env:RUNNER_TEMP/settings-evidence"
+          if ($LASTEXITCODE) { throw 'Product settings and RPC qualification failed' }
+          node core/scripts/verify-product-release-identity.mjs "$env:RUNNER_TEMP/source-product" 0.0.0-alpha.1
+          if ($LASTEXITCODE) { throw 'Pinned product badge differs' }
           $env:EDUWORK_TEST_PRODUCT = "$env:RUNNER_TEMP/source-product"
           $env:EDUWORK_TEST_SOURCE = "$env:RUNNER_TEMP/source-stage"
           $env:EDUWORK_TEST_DEPENDENCIES = "$env:RUNNER_TEMP/source-deps"
           $env:EDUWORK_TEST_HOST = "$env:RUNNER_TEMP/native-host"
-          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/dsh-electron/tests/desktop-smoke-config.test.mjs
+          node --test core/scripts/test/distribution-config-patches.test.mjs core/scripts/test/published-package-inputs.test.mjs core/scripts/test/optional-product-bundles.test.mjs core/dsh-electron/tests/desktop-smoke-config.test.mjs core/dsh-host/test/product-profile.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled edition configuration checks failed' }
           node --test core/scripts/test/runtime-omissions.test.mjs
           if ($LASTEXITCODE) { throw 'Assembled product package omission checks failed' }
@@ -251,6 +265,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'Maintained literature integration failed' }
           node --test core/scripts/test/remotion-renderer-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Loopback-only video render server checks failed' }
+          # Browser tests need the product's pinned Playwright provider.
+          $env:EDUWORK_TEST_NATIVE_SHELL = "$env:RUNNER_TEMP/native-shell"
+          $electron = if ($IsWindows) { "$env:RUNNER_TEMP/electron/runtime/electron.exe" } else { "$env:RUNNER_TEMP/electron/runtime/Electron.app/Contents/MacOS/Electron" }
+          $env:EDUWORK_TEST_ELECTRON = $electron
+          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/source-product/d"
+          node --test core/dsh-electron/tests/automation-browser.test.mjs
+          if ($LASTEXITCODE) { throw 'Desktop executable as the automation browser failed' }
+          node --test core/dsh-electron/tests/sidebar-browser.test.mjs
+          if ($LASTEXITCODE) { throw 'Agent Sidebar browser checks failed' }
+          node --test core/dsh-plugins/workbench-native/test/window-drag.test.mjs
+          if ($LASTEXITCODE) { throw 'Skills page window drag checks failed' }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -280,7 +305,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - run: node scripts/ci-result.mjs
         env:

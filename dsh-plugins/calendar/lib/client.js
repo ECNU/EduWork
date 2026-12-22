@@ -6392,7 +6392,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			return react.default.createElement("section", {
 				"aria-label": "个人设置",
 				className: "cal-personal-settings"
-			}, showHeading && react.default.createElement("strong", null, "个人设置"), react.default.createElement("p", { className: "cal-personal-help" }, showTextSettings ? "笔记、备注和隐藏设置仅保存在本机。提前提醒跟随日程，固定提醒按设定时间触发。提醒需保持 EduWork 运行。" : "隐藏设置保存在本机。提醒需保持 EduWork 运行。"), allowOccurrence && identity.originalStart ? select("设置范围", target, [["once", "仅这一次"], ["series", "整条日程"]], setTarget) : void 0, !form ? react.default.createElement("p", null, problem || "正在读取个人设置…") : react.default.createElement(react.default.Fragment, null, showTextSettings && textField("note", "笔记"), showTextSettings && once && textField("remark", "备注"), select("显示设置", form.hidden, [
+			}, showHeading && react.default.createElement("strong", null, "个人设置"), react.default.createElement("p", { className: "cal-personal-help" }, showTextSettings ? "笔记、备注和隐藏设置仅保存在本机。提前提醒跟随日程，固定提醒按设定时间触发。提醒需保持 EduWork 运行。" : "隐藏设置保存在本机。提醒需保持 EduWork 运行。"), allowOccurrence && identity.originalStart ? select("设置范围", target, [["once", "仅这一次"], ["series", "整条日程"]], (value) => {
+				if (value === target) return;
+				setForm(null);
+				setTarget(value);
+			}) : void 0, !form ? react.default.createElement("p", null, problem || "正在读取个人设置…") : react.default.createElement(react.default.Fragment, null, showTextSettings && textField("note", "笔记"), showTextSettings && once && textField("remark", "备注"), select("显示设置", form.hidden, [
 				...once ? [["inherit", "沿用整条日程"]] : [],
 				["show", "显示"],
 				["hide", "隐藏"]

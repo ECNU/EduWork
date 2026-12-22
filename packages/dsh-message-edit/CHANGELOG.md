@@ -1,5 +1,12 @@
 # 变更记录 / Changelog
 
+## 0.2.0 — Unreleased
+
+- 需要 DSH 0.3.0：铅笔改放在 DSH 给用户消息的操作入口里，按消息 ID 工作，不再依赖页面结构；插话不再显示不可点的铅笔。
+- 会话记录从第一轮开始的对话（例如从 DeepSeek 网站导入的），第一条消息不再显示铅笔：它前面没有可以分叉的位置，原来点开后发不出去。第一轮前只有排队输入等其他没有切点的情况，发送时提示“这条消息前面没有可以分叉的位置”，不再误报加载失败。
+- Requires DSH 0.3.0: the pencil now sits in DSH's action seat for user messages and works by message id instead of page structure; steered messages no longer show an unavailable pencil.
+- In a conversation whose session log starts with its first turn (such as one imported from the DeepSeek website), the first message no longer shows a pencil: nothing precedes it to fork at, so an edit could never be sent. Where the first turn has no cut for another reason, such as a log opening with queued input only, sending now says so instead of reporting a failed history load.
+
 ## 0.1.0 — Unreleased
 
 - 首个版本：用户消息旁的铅笔按钮打开编辑框，改过的消息从 DSH 原生分叉的新对话里重新发送，新对话接替原对话（保留用户设置的标题和置顶），原对话移进归档。

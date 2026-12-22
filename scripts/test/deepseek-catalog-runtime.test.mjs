@@ -10,6 +10,7 @@ test('published API-key provider discovers official models while preserving cust
   const load = name => import(pathToFileURL(require.resolve(name)).href)
   const { Context } = await load('@deepseek-ai/cordis')
   const { default: LlmRuntime } = await load('@deepseek-ai/dsh-llm')
+  const { default: DeepSeekAuth } = await load('@deepseek-ai/dsh-deepseek-auth')
   const ApiKey = await load('@deepseek-ai/dsh-llm-deepseek-api-key')
   const previousKey = process.env.DEEPSEEK_API_KEY, previousFetch = globalThis.fetch
   const requests = [], contexts = []
@@ -32,6 +33,7 @@ test('published API-key provider discovers official models while preserving cust
     process.env.DEEPSEEK_API_KEY = key
     const ctx = new Context(); contexts.push(ctx)
     await ctx.plugin(LlmRuntime)
+    await ctx.plugin(DeepSeekAuth)
     await ctx.plugin(ApiKey, config)
     return (await ctx.llm.listModels('deepseek-official')).map(model => model.id)
   }

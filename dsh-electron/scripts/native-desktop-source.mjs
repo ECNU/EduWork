@@ -69,10 +69,50 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
     replace("  readonly percent?: number\n  readonly failedOperation?: 'check' | 'download' | 'install'", "  readonly percent?: number\n  readonly downloadedBytes?: number\n  readonly totalBytes?: number\n  readonly failedOperation?: 'check' | 'download' | 'install'")
   }
   if (file === 'apps/desktop/src/updates/electron-updater/channel.ts') {
-    replace('updater.channel = channel', "updater.channel = channel === 'stable' ? 'latest' : 'dev'")
-    replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel === 'nightly'")
+    // DSH 0.2 only has nightly for previews. On 0.3 keep nightly separate from dev.yml.
+    if (source.includes("'develop'")) {
+      replace("channel: 'nightly' | 'stable' | 'develop')", "channel: 'nightly' | 'stable' | 'develop', names?: Readonly<Record<string, string>>)")
+      replace('updater.channel = channel', "updater.channel = names ? names[channel] : { stable: 'latest', develop: 'dev', nightly: 'nightly' }[channel]")
+      replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel !== 'stable'")
+    } else {
+      replace('updater.channel = channel', "updater.channel = channel === 'stable' ? 'latest' : 'dev'")
+      replace('updater.allowPrerelease = true', "updater.allowPrerelease = channel === 'nightly'")
+    }
+  }
+  if (file === 'apps/desktop/src/updates/electron-updater/http-executor.ts') {
+    // Keep rollout selection local. Retire this override when the updater can omit the header itself.
+    const executor = 'export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {'
+    replace(executor, `${executor}
+  override createRequest(...args: Parameters<ElectronHttpExecutor['createRequest']>): ClientRequest {
+    const request = super.createRequest(...args)
+    request.removeHeader('x-user-staging-id')
+    return request
+  }
+`)
   }
   if (file === 'apps/desktop/src/update-coordinator.ts') {
+    // DSH 0.3's feed extension only accepts generic servers and adds device
+    // headers. Keep its HTTP executor, but let electron-updater read app-update.yml.
+    if (source.includes('installDesktopUpdateProvider')) {
+      replace("import { installDesktopUpdateProvider } from './updates/electron-updater/provider.ts'\n", '')
+      const registration = source.match(/^      installDesktopUpdateProvider\(updater, \(\) => \{\n(?: {8}.*\n)+      \}\)\n/m)
+      if (!registration) throw new Error('Native desktop update provider registration changed')
+      replace(registration[0], '')
+      // Keep DSH's channel state, cancellation and downgrade policy. The
+      // optional last argument only controls static manifest routing.
+      replace('      readonly bundledDshVersion?: string\n    },', `      readonly bundledDshVersion?: string
+    },
+    private readonly installedChannels?: {
+      names: Readonly<Record<string, string>>
+      accepts: (channel: string, version: string) => boolean
+    },`)
+      const select = 'selectUpdateChannel(this.updater, channel)'
+      if (source.split(select).length !== 3) throw new Error('Native desktop channel selection changed')
+      source = source.replaceAll(select, 'selectUpdateChannel(this.updater, channel, this.installedChannels?.names)')
+      // GenericProvider does not filter prereleases on allowPrerelease alone.
+      replace('this.release = result.isUpdateAvailable && gt(version, this.currentVersion())',
+        'this.release = result.isUpdateAvailable && gt(version, this.currentVersion()) && (this.installedChannels?.accepts(this.channel, version) ?? true)')
+    }
     replace('this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent })', 'this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent, downloadedBytes: progress.transferred, totalBytes: progress.total })')
     replace('    this.disposed = true\n    this.updater.off(\'download-progress\', this.onProgress)', '    this.disposed = true\n    this.cancellation?.cancel()\n    this.updater.off(\'download-progress\', this.onProgress)')
     // Non-silent mode keeps NSIS installation progress visible.

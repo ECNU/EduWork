@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { candidatePath } from '../scripts/dsh030/check.mjs'
 import { computeCiCacheKeys, countExternalLockDependencies, MIN_CACHED_PACKAGE_DEPENDENCIES } from '../scripts/ci-cache-keys.mjs'
 import { buildCiCacheSummary, writeCiCacheSummary } from '../scripts/record-ci-cache-summary.mjs'
 
@@ -34,6 +35,8 @@ async function coreFixture() {
       packageVersion: '0.2.2-rc.3',
     }),
     'third_party/dsh/candidate/desktop-probe/package-lock.json': '{"lock":"desktop"}',
+    'third_party/dsh/candidate/desktop-compiler/package-lock.json': '{"lock":"compiler"}',
+    [candidatePath + '/npm-runtime/package-lock.json']: '{"lock":"plugin-runtime"}',
     'third_party/dsh/candidate/npm-runtime/package-lock.json': '{"lock":"runtime"}',
     'third_party/dsh/candidate/source-probe/package-lock.json': '{"lock":"source"}',
     'scripts/electron-builder/package-lock.json': '{"lock":"builder"}',
@@ -95,6 +98,22 @@ test('source-probe plugin updates do not invalidate stable npm-runtime caches', 
     assert.notEqual(afterRuntimeUpdate.npm_runtime_key, afterPluginPatch.npm_runtime_key)
     assert.equal(afterRuntimeUpdate.dsh_source_npm_key, afterPluginPatch.dsh_source_npm_key)
   } finally { await fixture.cleanup() }
+})
+
+test('native package checks follow the plugin Runtime lock independently of the desktop', async t => {
+  const fixture = await coreFixture()
+  t.after(fixture.cleanup)
+  const options = { coreRoot: fixture.root, os: 'Linux', arch: 'X64' }
+  const desktop = await computeCiCacheKeys(options)
+  const keys = id => computeCiCacheKeys({ ...options, packageId: id })
+  const decision = await keys('dsh-decision')
+  assert.equal(decision.pkg_runtime_enabled, 'true')
+  assert.equal((await keys('dsh-memory')).pkg_runtime_enabled, 'false')
+  assert.equal((await keys('dsh-calendar')).npm_runtime_key, decision.npm_runtime_key)
+  assert.notEqual(decision.npm_runtime_key, desktop.npm_runtime_key)
+  await writeFile(join(fixture.root, candidatePath, 'npm-runtime/package-lock.json'), '{"lock":"next"}')
+  assert.notEqual((await keys('dsh-decision')).npm_runtime_key, decision.npm_runtime_key)
+  assert.equal((await computeCiCacheKeys(options)).npm_runtime_key, desktop.npm_runtime_key)
 })
 
 test('lock and native toolchain changes invalidate their corresponding keys', async () => {

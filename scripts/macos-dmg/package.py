@@ -102,7 +102,7 @@ def package(app, output):
         mount.mkdir()
         device = attach_image(rw, mount)
         write_layout(mount, app.name)
-        detach_image(device)
+        detach_image(device, phase='rw-layout', image_path=rw)
         preserve_workspace = False
         compressed = workspace / 'installer.dmg'
         run('hdiutil', 'convert', rw, '-format', 'UDZO', '-o', compressed)
@@ -121,7 +121,7 @@ def package(app, output):
         if preserve_workspace and device:
             # Never recurse into a still-mounted volume if ejecting fails.
             try:
-                detach_image(device)
+                detach_image(device, phase='rw-cleanup', image_path=rw)
                 preserve_workspace = False
             except Exception:
                 pass

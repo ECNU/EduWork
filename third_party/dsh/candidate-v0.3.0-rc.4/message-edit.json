@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-message-edit",
+  "version": "0.1.1",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "93e7740d3b81d9c0aac56e625a0c8a6f3876d794",
+  "publicationStatus": "published",
+  "tarballSHA256": "64f53cef04bd387ff85f53f64aa5ec7b9a1aa5971e9e337aa44ad608430baf08",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-message-edit/-/dsh-message-edit-0.1.1.tgz",
+    "integrity": "sha512-akvIRgHFkuOPFCM9AJhypZHksTGGEg0gt/aEQ7JyiEg9fayXm0jLpR2TvsB5oUaSOuZNytcCPb4+wfYsdqtd0w==",
+    "shasum": "6cd25d43da67bf43a017dd9184952dbf4d8ce1bd"
+  },
+  "installedFilesSHA256": "b5ed1b093f6d35dd36c060414e973f893c2235b4c5d2641f6ab81dd9ed986050"
+}

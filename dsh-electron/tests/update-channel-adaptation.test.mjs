@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
-import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
+import { pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
 import test from 'node:test'
 import { adaptNativeDesktopSource } from '../scripts/native-desktop-source.mjs'
 
@@ -15,21 +16,26 @@ test('Windows channel adaptation uses the release metadata names without permitt
   updater.allowDowngrade = false
   updater.allowPrerelease = true
 }`
-  const source = stripTypeScriptTypes(adaptNativeDesktopSource(file, upstream))
-  const { selectUpdateChannel } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
-  const updater = {
-    set channel(value) { this.selected = value; this.allowDowngrade = true },
-  }
-  for (const [channel, metadata, allowPrerelease] of [['stable', 'latest', false], ['nightly', 'dev', true]]) {
-    selectUpdateChannel(updater, channel)
-    assert.deepEqual([updater.selected, updater.allowPrerelease, updater.allowDowngrade], [metadata, allowPrerelease, false])
+  const current = upstream.replace("'nightly' | 'stable'", "'nightly' | 'stable' | 'develop'")
+  for (const [input, preview] of [[upstream, 'nightly'], [current, 'develop']]) {
+    const source = stripTypeScriptTypes(adaptNativeDesktopSource(file, input))
+    const { selectUpdateChannel } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+    const updater = {
+      set channel(value) { this.selected = value; this.allowDowngrade = true },
+    }
+    const cases = [['stable', 'latest', false], [preview, 'dev', true]]
+    if (preview === 'develop') cases.push(['nightly', 'nightly', true])
+    for (const [channel, metadata, allowPrerelease] of cases) {
+      selectUpdateChannel(updater, channel)
+      assert.deepEqual([updater.selected, updater.allowPrerelease, updater.allowDowngrade], [metadata, allowPrerelease, false])
+    }
   }
 })
 
 test('the locked upstream coordinator shows install progress and cancels its active download token on dispose', async () => {
   const file = 'apps/desktop/src/update-coordinator.ts'
-  const upstream = execFileSync('git', ['-C', upstreamRoot, 'show', `38a6a5c965aa99ab525161efb7cc5cf1fe62fced:${file}`])
-  const lock = JSON.parse(await readFile(new URL('../upstream-inputs-pinned-source.json', import.meta.url), 'utf8'))
+  const upstream = await readFile(join(upstreamRoot, file))
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'upstream-electron.json'), 'utf8'))
   assert.equal(createHash('sha256').update(upstream).digest('hex'), lock[file])
   const original = upstream.toString('utf8')
   assert.match(original, /downloadUpdate\(this\.cancellation\)/)
@@ -71,8 +77,8 @@ test('the locked upstream coordinator shows install progress and cancels its act
 
 test('the desktop update contract exposes real download byte counts', async () => {
   const file = 'apps/desktop/src/ipc.ts'
-  const upstream = execFileSync('git', ['-C', upstreamRoot, 'show', `38a6a5c965aa99ab525161efb7cc5cf1fe62fced:${file}`]).toString('utf8')
-  const lock = JSON.parse(await readFile(new URL('../upstream-inputs-pinned-source.json', import.meta.url), 'utf8'))
+  const upstream = await readFile(join(upstreamRoot, file), 'utf8')
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'upstream-electron.json'), 'utf8'))
   assert.equal(createHash('sha256').update(upstream).digest('hex'), lock[file])
   const source = adaptNativeDesktopSource(file, upstream)
   assert.match(source, /readonly downloadedBytes\?: number\s+readonly totalBytes\?: number/)

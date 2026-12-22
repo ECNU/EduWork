@@ -28,6 +28,8 @@
 
 维护者可随功能变更更新上述文件。发行版在 `eduwork-user-guide` 条目下用 `highlights.version` 匹配公版文案的版本，通过 `highlights.copy.zh-CN.steps.check.body` 等字段覆盖部分说明，其他字段沿用默认文案。`highlights.releaseNotesUrl` 支持无凭据的 HTTPS 更新日志地址。页面插图可以通过主题变量 `--eduwork-about-art` 指向随包资源，并将 `--eduwork-about-lines-opacity` 设为 0。已提示版本由个人设置 `lastHighlights` 保存。
 
+发行版可在 `guideUrl` 同级配置 `releaseNotesPage`，填入不含账号和密码的 HTTPS 更新说明页地址。「关于」会将当前运行的完整版本号写入查询参数 `version`，保留其他参数。没有对应引导文案的版本也能直达详情。匹配的 `highlights.releaseNotesUrl` 固定链接优先。两者都未配置或无效时沿用公版发布页。
+
 ## 发行版配置
 
 在发行版装配配置中覆盖 `eduwork-user-guide` 条目。公版默认文案存放在 [简体中文](locales/zh-CN.json) 和 [English](locales/en.json) 资源中。

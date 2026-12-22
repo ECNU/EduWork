@@ -69,6 +69,7 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
           if(!software)await onPolicy?.(policy)
           if(result)migration?.state(result.update)
           await content.selectPolicy(policy)
+          if(result?.update?.channelChecked)background(content.check({retryFailed:true}))
           return result?merge(result):snapshot()
         } finally {switching=false}
       }

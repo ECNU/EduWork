@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pinnedDshDirectory } from '../scripts/pinned-dsh-contract.mjs'
 import { macosArchitecture } from '../scripts/lib/macos-architecture.mjs'
+import { macosCompositorRoot } from '../dsh-electron/scripts/assemble-macos.mjs'
 import { macosStages } from '../scripts/lib/macos-stages.mjs'
 import { desktopBuildTargets } from '../scripts/desktop-build-targets.mjs'
 import { publicationPlatforms, nodeNpmAssetNames, validateRun } from '../scripts/publish-desktop-candidate.mjs'
@@ -44,6 +45,18 @@ test('release, institution and delta builds cannot request ZIP-only publication'
   const options = { name: 'EduWork', development: true, zipOnly: true }
   for (const changes of [{ development: false }, { name: 'EduWork-ECNU' }, { deltaBases: ['base.zip'] }]) {
     assert.throws(() => macosStages({ ...options, ...changes }), /ZIP-only/)
+  }
+})
+
+test('Mac compositor relocation uses the plugin dependencies of the selected desktop', async () => {
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'desktop-plugins/package-lock.json'), 'utf8'))
+  const identity = { dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3' }
+  for (const arch of ['x64', 'arm64']) {
+    const { platform } = macosArchitecture(arch)
+    const entry = `node_modules/@remotion/compositor-${platform}`
+    assert.match(lock.packages[entry].integrity, /^sha512-/)
+    assert.equal(macosCompositorRoot('product', identity, platform), join('product/d/node_modules/@eduwork', entry))
+    assert.equal(macosCompositorRoot('product', {}, platform), join('product/d', entry))
   }
 })
 

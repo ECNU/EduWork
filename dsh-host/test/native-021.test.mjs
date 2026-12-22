@@ -8,10 +8,13 @@ import { qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
 import { pinnedDshContract, verifyPinnedDshReceipt } from '../../scripts/pinned-dsh-contract.mjs'
 
 test('selected Runtime remains bound to both its version and source commit', () => {
-  const receipt = { dshVersion: '0.2.2-rc.3', dshCommit: '38a6a5c965aa99ab525161efb7cc5cf1fe62fced' }
+  const receipt = { dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3' }
   verifyPinnedDshReceipt(receipt)
   assert.equal(pinnedDshContract.packageVersion, receipt.dshVersion)
-  assert.equal(qualifiedDesktopBaseline(receipt).builtinSchedule, true)
+  assert.equal(qualifiedDesktopBaseline(receipt), undefined, 'rc.4 requires an explicit product identity')
+  const previous = { dshVersion: '0.2.2-rc.3', dshCommit: '38a6a5c965aa99ab525161efb7cc5cf1fe62fced' }
+  assert.equal(qualifiedDesktopBaseline(previous).builtinSchedule, true)
+  assert.throws(() => verifyPinnedDshReceipt(previous))
   assert.throws(() => verifyPinnedDshReceipt({ ...receipt, dshCommit: '639ed015397290b3745d163aafe02ffee4aa3f84' }))
   assert.throws(() => verifyPinnedDshReceipt({ ...receipt, dshVersion: '0.2.1-rc.1' }))
 })

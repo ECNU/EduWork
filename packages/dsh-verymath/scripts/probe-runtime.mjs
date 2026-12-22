@@ -17,20 +17,21 @@ try {
   const ctx = new Context()
   // Order matters: ToolRuntime's constructor calls ctx.systemPrompt.tools(),
   // so the system-prompt service must mount before the tool registry.
-  const systemPrompt = await import('@deepseek-ai/dsh-system-prompt')
-  await ctx.plugin(systemPrompt.default)
-  const dshTools = await import('@deepseek-ai/dsh-tools')
-  await ctx.plugin(dshTools.default)
-  // DSH 0.2.2 decouples tool execution from the registry: a tool executor has to
-  // be mounted before `ctx.tools.execute` can dispatch. The package only exists
-  // from 0.2.2 on, so keep the mount optional to stay runnable on 0.2.1.x.
-  let hasExecutor = false
-  try {
+  const tools = await import('@deepseek-ai/dsh-tools')
+  const native = typeof tools.default.prototype.setRoot === 'function'
+  if (native) {
+    await ctx.plugin((await import('@deepseek-ai/dsh-session-data-persisted')).default)
+    await ctx.plugin((await import('@deepseek-ai/dsh-session-projection')).default)
+  }
+  await ctx.plugin((await import('@deepseek-ai/dsh-system-prompt')).default)
+  await ctx.plugin(tools.default)
+  // 0.3 selects the root registry. 0.2.2 installs the separate executor.
+  const usesBatches = native || typeof ctx.tools.setExecutor === 'function'
+  if (native) {
+    await ctx.plugin(await import('@deepseek-ai/dsh-tool-registry-native'))
+  } else if (usesBatches) {
     const toolExecutor = await import('@deepseek-ai/dsh-tool-executor-native')
     await ctx.plugin({ apply: toolExecutor.apply, inject: toolExecutor.inject, name: toolExecutor.name })
-    hasExecutor = true
-  } catch {
-    hasExecutor = false
   }
   const fsLocal = await import('@deepseek-ai/dsh-fs-local')
   await ctx.plugin(fsLocal.default, { cwd: output })
@@ -58,13 +59,13 @@ try {
   // Glossary: build a source CSV, run the real upstream build script, query.
   const csvPath = join(output, 'source.csv')
   await writeFile(csvPath, 'en,cn\nmanifold,流形\ngroup,群\ncohomology,上同调\n')
-  // DSH 0.2.2 takes a batch of raw calls: `id`, `name` and a JSON-string
+  // DSH 0.2.2 and 0.3 take a batch of raw calls: `id`, `name` and a JSON-string
   // `arguments`, returning `{ results: [{ result }] }`. 0.2.1.x takes a single
   // call with `callId` and an object `arguments`. Normalise to the single-call
   // shape the assertions below use, so the probe runs on both.
   const execute = async (name, args, exec) => {
     const signal = new AbortController().signal
-    if (hasExecutor) {
+    if (usesBatches) {
       const batch = await ctx.tools.execute({
         calls: [{ id: name, name, arguments: JSON.stringify(args ?? {}) }],
         signal,

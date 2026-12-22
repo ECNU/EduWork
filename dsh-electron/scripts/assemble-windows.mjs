@@ -1,3 +1,4 @@
+import { isDsh030Development, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 // Assembles the independent Windows Electron candidate from the frozen desktop
 // product, the shell build and the verified Electron runtime. Node.js port of
@@ -14,6 +15,8 @@ import { setDesktopIcon, setDesktopVersionInfo } from '../../scripts/set-desktop
 import { setUpdaterManifest } from './set-updater-manifest.mjs'
 import { installDesktopConfig } from '../../scripts/install-desktop-config.mjs'
 import { desktopVersion } from '../../scripts/desktop-build-plan.mjs'
+import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins as finalizeWindowsPlugins } from '../../scripts/dsh030/desktop-payload.mjs'
+export { finalizeWindowsPlugins }
 import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
 import { loadUserConfig } from '../../dsh-host/user-config.mjs'
@@ -110,7 +113,26 @@ export function portableMigrationConfiguration({ dataLayout, identity = {}, port
   return dataLayout === 'portable' && portableMigration === true && !effectiveSourceAlpha(identity) ? { portableMigration: true } : {}
 }
 
+export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt, dataLayout, portableMigration, updateManifestURL, installedUpdateURL }) {
+  if (!dsh030) {
+    if (identity.developmentOnly || identity.pluginMode === 'development') throw Error('Development product requires --dsh030')
+    assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
+    if (identity.dshVersion?.startsWith('0.3.') || receipt.dshVersion?.startsWith('0.3.')) await verifyPublicShell(identity, receipt)
+    return
+  }
+  if (!isDsh030Development(identity) || dataLayout !== 'portable' || portableMigration || updateManifestURL || installedUpdateURL) {
+    throw Error('Expected an isolated, non-updating DSH 0.3 portable development product')
+  }
+  const lock = await readJSON(join(scriptRoot, '../../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'))
+  if (lock.commit !== identity.dshCommit || lock.packageVersion !== identity.dshVersion ||
+      receipt.host.upstreamCommit !== lock.commit || receipt.host.upstreamVersion !== lock.packageVersion ||
+      nodeVersion !== 'v' + lock.node.version || nodeVersion !== receipt.host.nodeVersion) {
+    throw Error('DSH 0.3 development Host and packaged Node.js must match the candidate lock')
+  }
+}
+
 export async function assembleWindows({
+  dsh030 = false,
   product,
   shellBuild,
   electronRuntime,
@@ -119,6 +141,7 @@ export async function assembleWindows({
   node = process.execPath,
   updateManifestURL = '',
   installedUpdateURL = '',
+  installedFeedLayout,
   updateDefaultPolicy = '',
   dataLayout = 'portable',
   portableMigration,
@@ -145,7 +168,13 @@ export async function assembleWindows({
   const receipt = await readJSON(join(shellBuild, 'source-receipt.json'))
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
-  assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
+  await verifyWindowsNode({ dsh030, identity, nodeVersion, receipt, dataLayout, portableMigration, updateManifestURL, installedUpdateURL })
+  if (installedFeedLayout !== undefined && (installedFeedLayout !== 'v2' || !installedUpdateURL
+      || !isDsh030Runtime(identity) || effectiveSourceAlpha(identity))) {
+    throw new Error('Windows v2 feeds require an updatable DSH 0.3 installer with a static HTTPS root')
+  }
+  const expectedPlugins = dsh030 || identity.dshVersion?.startsWith('0.3.')
+    ? await verifyDesktopPlugins(product, identity, 'win32-x64') : undefined
   const nodeLicense = join(dirname(node), 'LICENSE')
   if (!await isFile(nodeLicense)) throw new Error('Use the extracted official Node distribution, including its LICENSE beside node.exe')
 
@@ -161,6 +190,7 @@ export async function assembleWindows({
   await copyFileTo(join(shellBuild, 'LICENSE-DeepSeek'), join(app, 'LICENSE-DeepSeek'))
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
+  if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
   await ensureDir(join(output, 'resources/runtime'))
   await copyFileTo(node, join(output, 'resources/runtime/node.exe'))
   await copyFileTo(nodeLicense, join(output, 'resources/runtime/LICENSE-Node'))
@@ -211,6 +241,7 @@ export async function assembleWindows({
       ? installedUpdateFeed({ provider: 'generic', url: installedUpdateURL })
       : installedUpdateFeed(config.updates)
     config.dataLayout = 'installed'
+    if (installedFeedLayout) config.installedFeedLayout = installedFeedLayout
     if (feed?.provider === 'generic') config.updates = { ...feed, defaultPolicy: config.updates.defaultPolicy }
     else if (feed?.provider !== 'github') config.updates = { provider: 'disabled', defaultPolicy: config.updates.defaultPolicy }
     config.updateChannel = feed ? 'github' : 'disabled-candidate'
@@ -253,13 +284,19 @@ export async function assembleWindows({
     dataLayout === 'installed'
       ? `Run EduWork-Electron.exe. Personal data stays under %LOCALAPPDATA%\\EduWork\\${identity.distribution}.`
       : `Run EduWork-Electron.exe. Local data stays under data/${identity.distribution}-electron.`,
-    ...(dataLayout === 'installed'
-      ? ['Personal data does not move with the program folder. Software updates require',
-        'a packaged update source.']
-      : ['Close the application before moving the entire folder. When an update feed is',
-        'configured, use Settings to check/download updates and choose when to restart.']),
-    'To merge history from another installation, select its program root under',
-    'Settings > Import history. Existing credentials and settings remain unchanged.',
+    ...(dsh030 ? [
+      'Isolated DSH 0.3 development build. Use a new folder and test data only.',
+      'Automatic updates and portable data migration are disabled.',
+      'Close the application before moving the entire folder.',
+    ] : [
+      ...(dataLayout === 'installed'
+        ? ['Personal data does not move with the program folder. Software updates require',
+          'a packaged update source.']
+        : ['Close the application before moving the entire folder. When an update feed is',
+          'configured, use Settings to check/download updates and choose when to restart.']),
+      'To merge history from another installation, select its program root under',
+      'Settings > Import history. Existing credentials and settings remain unchanged.',
+    ]),
   ].join('\n'))
   if (dataLayout === 'installed') await writeInstalledManifest({ output, version, distribution: identity.distribution })
   console.log(`Independent Electron candidate assembled: ${output}`)
@@ -274,6 +311,7 @@ if (isMainModule(import.meta.url)) {
       'electron-runtime': { type: 'string' },
       output: { type: 'string' },
       version: { type: 'string' },
+      dsh030: { type: 'boolean' },
       node: { type: 'string' },
       'update-manifest-url': { type: 'string' },
       'installed-update-url': { type: 'string' },
@@ -292,6 +330,7 @@ if (isMainModule(import.meta.url)) {
     electronRuntime: values['electron-runtime'],
     output: values.output,
     version: values.version,
+    dsh030: values.dsh030,
     node: values.node ?? process.execPath,
     updateManifestURL: values['update-manifest-url'] ?? '',
     installedUpdateURL: values['installed-update-url'] ?? '',

@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
           package-manager-cache: false
       - name: Check speech provider contracts
         run: node --test packages/dsh-knowledge-studio/test/speech-macos.test.mjs

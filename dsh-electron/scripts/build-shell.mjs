@@ -7,8 +7,9 @@ import { parseArgs } from 'node:util'
 import { adaptNativeDesktopSource } from './native-desktop-source.mjs'
 import { adaptHostExit } from './host-quit-adaptation.mjs'
 import { pinnedDshContract, pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
+import { candidate, verifyRuntime } from '../../scripts/dsh030/check.mjs'
 
-const { values } = parseArgs({ options: { upstream: { type: 'string' }, host: { type: 'string' }, output: { type: 'string' }, runtime: { type: 'string' }, 'desktop-tools': { type: 'string' }, 'pinned-dsh-source': { type: 'boolean' } } })
+const { values } = parseArgs({ options: { dsh030: { type: 'boolean' }, upstream: { type: 'string' }, host: { type: 'string' }, output: { type: 'string' }, runtime: { type: 'string' }, 'desktop-tools': { type: 'string' }, 'pinned-dsh-source': { type: 'boolean' } } })
 if (!values['pinned-dsh-source']) throw new Error('The legacy Electron shell build is retired. Use --pinned-dsh-source with --runtime, or scripts/local-desktop-pipeline.mjs. See docs/BUILD.md.')
 if (!values.upstream || !values.host || !values.output) throw new Error('Use --upstream <pinned source> --host <prepared host> --output <new directory> --pinned-dsh-source --runtime <pinned npm Runtime>')
 const upstream = resolve(values.upstream), output = resolve(values.output), host = resolve(values.host)
@@ -18,13 +19,18 @@ if (!values['desktop-tools']) throw new Error('The native shell requires --deskt
 const desktopTools = resolve(values['desktop-tools'])
 const desktopToolsManifest = join(desktopTools, 'package.json')
 const desktopRequire = createRequire(desktopToolsManifest)
-const lock = pinnedDshContract
+const dsh030 = values.dsh030 || pinnedDshContract.packageVersion === '0.3.0-rc.4'
+const lock = dsh030 ? JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8')) : pinnedDshContract
+const transport = dsh030 ? 'host-transport-030.mjs' : 'host-transport-022.mjs'
+if (dsh030) await verifyRuntime(resolve(values.runtime), { desktop: true })
 const coreLock = lock
 const digest = data => createHash('sha256').update(data).digest('hex')
-const inputs = JSON.parse(await readFile(join(repository, 'dsh-electron/upstream-inputs-pinned-source.json'), 'utf8'))
+const inputs = JSON.parse(await readFile(dsh030 ? join(candidate, 'upstream-electron.json') : join(repository, 'dsh-electron/upstream-inputs-pinned-source.json'), 'utf8'))
 const hostReceipt = JSON.parse(await readFile(join(host, 'receipt.json'), 'utf8'))
 if (hostReceipt.upstreamCommit !== coreLock.commit) throw new Error('Host and selected core commits differ')
-for (const name of ['host-process.mjs', 'node-environment.mjs', 'web-document.mjs', 'redacted-log.mjs']) {
+const hostModules = ['node-environment.mjs', 'web-document.mjs', 'redacted-log.mjs']
+if (dsh030) hostModules.push('parent-authentication.mjs')
+for (const name of ['host-process.mjs', ...hostModules]) {
   if (digest(await readFile(join(host, name))) !== hostReceipt.outputs[name]) throw new Error('Prepared Host bytes differ from receipt')
 }
 const source = async path => {
@@ -34,7 +40,17 @@ const source = async path => {
 }
 const files = Object.keys(inputs).filter(path => path !== 'apps/desktop/package.json')
 const manifest = JSON.parse(await source('apps/desktop/package.json'))
-const desktopLock = JSON.parse(await readFile(join(pinnedDshDirectory, 'desktop-probe/package-lock.json'), 'utf8'))
+const desktopLockBytes = await readFile(join(dsh030 ? candidate : pinnedDshDirectory, 'desktop-probe/package-lock.json'))
+const desktopLock = JSON.parse(desktopLockBytes)
+if (dsh030) {
+  if (digest(await readFile(join(desktopTools, 'package-lock.json'))) !== digest(desktopLockBytes)) {
+    throw new Error('Desktop tools lock differs from the candidate')
+  }
+  for (const name of Object.keys(desktopLock.packages[''].dependencies)) {
+    const installed = desktopRequire(name + '/package.json').version
+    if (installed !== desktopLock.packages['node_modules/' + name].version) throw new Error('Unexpected desktop tool: ' + name)
+  }
+}
 const lockedUpdater = desktopLock.packages['node_modules/electron-updater']?.version
 const { version: installedUpdater } = desktopRequire('electron-updater/package.json')
 if (installedUpdater !== lockedUpdater || !desktopRequire('semver').satisfies(lockedUpdater, manifest.dependencies?.['electron-updater'])) {
@@ -51,7 +67,7 @@ for (const file of files) {
   await mkdir(dirname(target), { recursive: true }); await writeFile(target, text)
   rows.push({ path: file, originalSHA256: digest(before), derivedSHA256: digest(text), changed: !before.equals(Buffer.from(text)) })
 }
-const electronAdapters = ['runtime-access.mjs', 'workspace-access.mjs', 'update-channel-migration.mjs', 'alpha-update-migration.mjs', 'desktop-brand.mjs', 'desktop-locale.mjs', 'desktop-exit.mjs', 'task-notifications.mjs', 'taskbar-indicator.mjs', 'update-coordinator.mjs', 'update-presentation.mjs', 'update-observer.mjs', 'update-workbench.mjs', 'mac-sparkle-updates.mjs', 'portable-updates.mjs', 'portable-source-hint.mjs', 'software-update-control.mjs', 'software-update-scheduler.mjs', 'startup-failure.mjs', 'desktop-web-paths.mjs', 'startup-presentation.mjs', 'native-vault.mjs', 'product.mjs', 'window-visibility.mjs', 'desktop-menu.mjs', 'installer-cleanup.mjs', 'desktop-restart.mjs', 'settings-open-request.mjs', 'lifecycle.mjs', 'media-transport.mjs', 'configuration-files.mjs', 'configuration-policy.mjs', 'desktop-paths.mjs', 'initialize-user-config.mjs', 'legacy-migration.mjs', 'external-navigation.mjs', 'directory-picker.mjs', 'host-git-identity.mjs', 'desktop-pet.mjs', 'desktop-pet-core.mjs', 'startup-hint.mjs', 'first-run.mjs', 'portable-import.mjs', 'session-header-remap.mjs']
+const electronAdapters = ['runtime-access.mjs', 'workspace-access.mjs', 'update-channel-migration.mjs', 'alpha-update-migration.mjs', 'desktop-brand.mjs', 'desktop-locale.mjs', 'desktop-exit.mjs', 'task-notifications.mjs', 'taskbar-indicator.mjs', 'update-coordinator.mjs', 'update-presentation.mjs', 'update-observer.mjs', 'update-workbench.mjs', 'mac-sparkle-updates.mjs', 'portable-updates.mjs', 'portable-source-hint.mjs', 'software-update-control.mjs', 'software-update-scheduler.mjs', 'startup-failure.mjs', 'desktop-web-paths.mjs', 'startup-presentation.mjs', 'native-vault.mjs', 'product.mjs', 'window-visibility.mjs', 'desktop-menu.mjs', 'installer-cleanup.mjs', 'desktop-restart.mjs', 'settings-open-request.mjs', 'lifecycle.mjs', 'media-transport.mjs', 'configuration-files.mjs', 'configuration-policy.mjs', 'desktop-paths.mjs', 'initialize-user-config.mjs', 'legacy-migration.mjs', 'external-navigation.mjs', 'directory-picker.mjs', 'host-git-identity.mjs', 'desktop-pet.mjs', 'desktop-pet-core.mjs', 'startup-hint.mjs', 'startup-files.mjs', 'first-run.mjs', 'portable-import.mjs', 'session-header-remap.mjs']
 const migrationAdapters = ['portable-installer-feed.mjs', 'portable-migration-upgrade.mjs', 'portable-migrated-redirect.mjs', 'first-run-migration-intent.mjs', 'first-run-migration.mjs', 'first-run-progress.mjs', 'portable-import-shortcuts.mjs', 'migration-notice.mjs', 'legacy-program-cleanup.mjs', 'bootstrap-profile.mjs']
 electronAdapters.push(...migrationAdapters)
 for (const name of electronAdapters) await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
@@ -89,7 +105,8 @@ for (const name of ['parser.js', 'scanner.js', 'string-intern.js', 'package.json
   // Since 0.2.2 the official Host exits after acknowledging cleanup. Keep its
   // graceful update admission; no product-side shutdown polling is necessary.
   await writeFile(join(output, 'src/eduwork-native-host-process.mjs'), adaptHostExit(await readFile(join(host, 'host-process.mjs'), 'utf8')))
-  for (const name of ['node-environment.mjs', 'web-document.mjs', 'redacted-log.mjs']) await copyFile(join(host, name), join(output, 'src', name))
+  await copyFile(join(repository, 'dsh-electron/src', transport), join(output, 'src/host-transport.mjs'))
+  for (const name of hostModules) await copyFile(join(host, name), join(output, 'src', name))
   await copyFile(join(repository, 'dsh-electron/src/native-web-host.mjs'), join(output, 'src/eduwork-host-process.mjs'))
   for (const name of ['desktop-main.mjs', 'automation-browser.mjs', 'sidebar-browser.mjs', 'sidebar-browser-data.mjs', 'sidebar-browser-menu.mjs', 'native-desktop.mjs', 'native-desktop-bridge.mjs']) await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
 }
@@ -100,7 +117,7 @@ await writeFile(join(output, 'package.json'), JSON.stringify({ ...manifest, name
   const runtimeReceipt = JSON.parse(await readFile(join(runtime, '.chatecnu-dsh-runtime.json'), 'utf8'))
   if (runtimeReceipt.dshCommit !== lock.commit || runtimeReceipt.dshVersion !== lock.packageVersion) throw new Error('Native shell compiler Runtime differs from the core lock')
   const runtimeRequire = createRequire(join(runtime, 'package.json'))
-  const { build } = runtimeRequire('esbuild')
+  const { build } = (dsh030 ? desktopRequire : runtimeRequire)('esbuild')
   const common = { bundle: true, platform: 'node', target: 'es2024', nodePaths: [join(desktopTools, 'node_modules'), join(runtime, 'node_modules')], external: ['electron'], logLevel: 'warning' }
   await build({ ...common, entryPoints: [join(output, 'src/desktop-main.mjs')], outfile: join(output, 'lib/main.js'), format: 'esm', banner: { js: "import { createRequire as __eduworkRequire } from 'node:module'; const require = __eduworkRequire(import.meta.url);" } })
   await build({ ...common, entryPoints: [join(output, 'src/preload-app.ts')], outfile: join(output, 'lib/preload-app.cjs'), format: 'cjs' })
@@ -110,6 +127,7 @@ await copyFile(join(repository, 'dsh-electron/src/preload-pet.cjs'), join(output
 await copyFile(join(repository, 'dsh-electron/src/preload-embedded.cjs'), join(output, 'lib/preload-embedded.cjs'))
 await copyFile(join(repository, 'dsh-electron/src/taskbar-badges.png'), join(output, 'lib/taskbar-badges.png'))
 const adapters = {}
+adapters['dsh-electron/src/' + transport] = digest(await readFile(join(repository, 'dsh-electron/src', transport)))
 adapters['dsh-electron/src/preload-embedded.cjs'] = digest(await readFile(join(repository, 'dsh-electron/src/preload-embedded.cjs')))
 adapters['dsh-electron/src/taskbar-badges.png'] = digest(await readFile(join(repository, 'dsh-electron/src/taskbar-badges.png')))
 for (const name of ['dock-theme-preload.cjs', 'boot-motion-preload.cjs', 'preload-pet.cjs']) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
@@ -159,11 +177,15 @@ async function collectNotice(name, from) {
 }
 for (const name of ['@deepseek-ai/dsh-client-shortcuts', '@deepseek-ai/dsh-atomic-write', 'ws']) await collectNotice(name, join(resolve(values.runtime), 'package.json'))
 for (const name of ['electron-updater', 'semver']) await collectNotice(name, desktopToolsManifest)
+if (dsh030) await collectNotice('@deepseek-ai/dsh-util-file-drag', desktopToolsManifest)
 await mkdir(join(output, 'third-party/jsonc-parser@3.3.1'), { recursive: true })
 await copyFile(join(repository, 'dsh-host', vendor, 'LICENSE.md'), join(output, 'third-party/jsonc-parser@3.3.1/LICENSE.md'))
 notices.push({ name: 'jsonc-parser', version: '3.3.1', license: 'MIT', source: 'dsh-host/vendor/jsonc-parser' })
 for (const file of ['dsh-electron/src/update-coordinator.mjs', 'dsh-host/content-updates.mjs', 'dsh-host/content-update-protocol.mjs', 'dsh-electron/src/configuration-policy.mjs', 'dsh-host/user-config.mjs', 'dsh-plugins/media-openai/lib/config.js', 'dsh-host/enterprise-model-updates.mjs', ...['parser.js', 'scanner.js', 'string-intern.js'].map(name => 'dsh-host/' + vendor + '/' + name)]) adapters[file] = digest(await readFile(join(repository, file)))
 await writeFile(join(output, 'third-party/notices.json'), JSON.stringify(notices, null, 2) + '\n')
 adapters['packages/dsh-academic-calendar/lib/model.js'] = digest(await readFile(join(repository, 'packages/dsh-academic-calendar/lib/model.js')))
-await writeFile(join(output, 'source-receipt.json'), JSON.stringify({ schemaVersion: 1, dshCommit: coreLock.commit, dshVersion: coreLock.packageVersion, shellCommit: lock.commit, kind: 'official-desktop-with-product-adapters', files: rows, adapters, host: hostReceipt }, null, 2) + '\n')
+await writeFile(join(output, 'source-receipt.json'), JSON.stringify({ schemaVersion: 1, dshCommit: coreLock.commit,
+  dshVersion: coreLock.packageVersion, shellCommit: lock.commit, kind: 'official-desktop-with-product-adapters',
+  ...(dsh030 ? { ...(values.dsh030 ? { developmentOnly: true } : {}), desktopToolsLockSHA256: digest(desktopLockBytes) } : {}),
+  files: rows, adapters, host: hostReceipt }, null, 2) + '\n')
 console.log('Built official Electron shell with recorded product adapters: ' + output)

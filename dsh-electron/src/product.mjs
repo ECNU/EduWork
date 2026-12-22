@@ -12,10 +12,12 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { EncryptedVault, startNativeBridge } from './native-vault.mjs'
 import { DesktopDirectoryPicker } from './directory-picker.mjs'
-import { prepareProductProfile } from './product-profile.mjs'
+import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
+import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
@@ -303,7 +305,8 @@ export async function resolveInstalledFirstRun() {
       return await resolveInstalledMigration({ ...pendingInstalledMigration,
         targetRoot: paths.userRoot, version: settings.productVersion,
         ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
+        useProgress: run => withMigrationProgress(BrowserWindow, run),
+        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
     } finally { firstRunInProgress = false }
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
@@ -391,11 +394,21 @@ async function prepareDesktop() {
   if (appearance.dock) app.dock.setIcon(appearance.dock)
   if (migrationLaunch) showStartupProgress(startupLaunchMessage(migrationLaunch))
   if (!isAbsolute(paths.config)) throw new Error('EDUWORK_CONFIG_FILE must be an absolute path')
+  // Configuration startup may seed a file or rotate its backup. Check the
+  // edition first and recheck it in prepareProductProfile after any import.
+  const identity = JSON.parse(await readFile(join(paths.product, 'assembly.json'), 'utf8'))
+  if (identity.distribution !== settings.distribution) throw new Error('Desktop and product editions do not match')
+  await checkDesktopHomeOwner({ home: paths.home, shell: 'electron', distribution: identity.distribution })
+  check()
   // Portable Windows keeps its editable config inside the program directory;
   // Linux, macOS and the installed layout need the user copy seeded before first use.
   if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
     await initializeUserConfig({ product: paths.product, config: paths.config })
-  const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
+  if (isDsh030Development(identity)) {
+    void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,
+      dataLayout: settings.dataLayout,
+      cancelled: () => startupCancelled || isQuitting() }).catch(() => {})
+  }
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,
     distribution: settings.distribution, version: settings.productVersion, configPath: paths.config, dataRoot: paths.updateDataRoot, identity,
     deferSkillsSource: Boolean(migrationLaunch?.healthFile),
@@ -461,6 +474,8 @@ async function prepareDesktop() {
       : settings.dataLayout==='installed'
         ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
+          previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
+          feedLayout: settings.installedFeedLayout,
           Coordinator:DesktopUpdateCoordinator,
           stopBeforeInstall:()=>desktopExit.prepareInstaller(()=>stopDesktopForExit({beforeInstall:true,requireGraceful:true,
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
