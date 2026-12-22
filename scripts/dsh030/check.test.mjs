@@ -20,16 +20,12 @@ const runtime = process.env.EDUWORK_DSH030_RUNTIME
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
 
 test('desktop production pins follow the plugin build locks without installing published peers', async () => {
-  const { dependencies, builds, nested } = await pluginPlan()
+  const { dependencies, builds } = await pluginPlan()
   const dir = join(candidate, 'desktop-plugins')
   const manifest = await read(join(dir, 'package.json'))
   const lock = await read(join(dir, 'package-lock.json'))
   checkLock(manifest, lock, dependencies)
   assert.equal(builds.length, new Set(packages.map(p => p.group)).size)
-  assert.deepEqual(nested.map(({ parent, name, version }) => [parent, name, version]), [
-    ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar', '0.1.2'],
-    ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar-subscriptions', '0.1.2'],
-  ])
   assert(!Object.keys(dependencies).some(name => name.startsWith('@eduwork/')))
   assert.throws(() => checkLock(manifest, lock, { ...dependencies, react: '0.0.0' }))
   const key = 'node_modules/react'

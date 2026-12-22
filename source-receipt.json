@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T18:00:50.719Z",
-  "fileSetSHA256": "26701d7d856dac410faa954887e9863a82e013c820a32c76751ad71403df56ba",
+  "createdAt": "2026-12-22T18:20:22.270Z",
+  "fileSetSHA256": "7159eba357841a7a027674d9e61598a357692bcf8ff27bfd414d1c1cc92d8d63",
   "files": [
     {
       "path": ".gitattributes",
@@ -3969,11 +3969,11 @@
     },
     {
       "path": "packages/dsh-academic-calendar/package-lock.json",
-      "sha256": "98fba4366361f89988c0a65186dbfe73724b30c86a47c4de0bc6ccf01d679630"
+      "sha256": "88cc30eb413a3e254e66904c20f490db05237e5f6b314552a79b01f26f37fa69"
     },
     {
       "path": "packages/dsh-academic-calendar/package.json",
-      "sha256": "a87ad1904c79002d17f0c42594ef56f75fb365153a858aa98970a80127e6538a"
+      "sha256": "e7d85f534f0021e18486c8c375ae7d44846c7c8dd4ae945a6893af6bf302645b"
     },
     {
       "path": "packages/dsh-academic-calendar/README_EN.md",
@@ -25025,7 +25025,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "7f3e01db2aed6b68b82eaa22bce4812089785e0a72edd5f3b109df078519cd42"
+      "sha256": "51c77a11c6be2f4ca714ef63e893f9523271721cb8cf142c99301f6f8fdcbf6d"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -25053,7 +25053,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-plugins.mjs",
-      "sha256": "125447580b9f26129b80e77f8bd1df4e2dc29bd5646c52a256e9ed18611fa221"
+      "sha256": "fc8a41f940e538d9f1ce5574c24fcae29587906ca45f5dd92750774f4beb0d69"
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
