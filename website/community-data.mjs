@@ -36,7 +36,7 @@ export function starHistory(weeks, now = new Date()) {
   return [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([date, count]) => ({ date, stars: total += count })).filter(point => point.stars > 0);
 }
 
-async function api(endpoint, accept = 'application/vnd.github+json') {
+export async function api(endpoint, accept = 'application/vnd.github+json') {
   const headers = { Accept: accept, 'X-GitHub-Api-Version': '2026-03-10', 'User-Agent': 'EduWork-project-website' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   for (let attempt = 0; attempt < 3; attempt++) {

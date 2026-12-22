@@ -1,4 +1,4 @@
-import { isDsh030Development } from '../../dsh-host/dsh-compatibility.mjs'
+import { isDsh030Development, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 // Assembles the independent Windows Electron candidate from the frozen desktop
 // product, the shell build and the verified Electron runtime. Node.js port of
@@ -141,6 +141,7 @@ export async function assembleWindows({
   node = process.execPath,
   updateManifestURL = '',
   installedUpdateURL = '',
+  installedFeedLayout,
   updateDefaultPolicy = '',
   dataLayout = 'portable',
   portableMigration,
@@ -168,6 +169,10 @@ export async function assembleWindows({
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   await verifyWindowsNode({ dsh030, identity, nodeVersion, receipt, dataLayout, portableMigration, updateManifestURL, installedUpdateURL })
+  if (installedFeedLayout !== undefined && (installedFeedLayout !== 'v2' || !installedUpdateURL
+      || !isDsh030Runtime(identity) || effectiveSourceAlpha(identity))) {
+    throw new Error('Windows v2 feeds require an updatable DSH 0.3 installer with a static HTTPS root')
+  }
   const expectedPlugins = dsh030 || identity.dshVersion?.startsWith('0.3.')
     ? await verifyDesktopPlugins(product, identity, 'win32-x64') : undefined
   const nodeLicense = join(dirname(node), 'LICENSE')
@@ -236,6 +241,7 @@ export async function assembleWindows({
       ? installedUpdateFeed({ provider: 'generic', url: installedUpdateURL })
       : installedUpdateFeed(config.updates)
     config.dataLayout = 'installed'
+    if (installedFeedLayout) config.installedFeedLayout = installedFeedLayout
     if (feed?.provider === 'generic') config.updates = { ...feed, defaultPolicy: config.updates.defaultPolicy }
     else if (feed?.provider !== 'github') config.updates = { provider: 'disabled', defaultPolicy: config.updates.defaultPolicy }
     config.updateChannel = feed ? 'github' : 'disabled-candidate'

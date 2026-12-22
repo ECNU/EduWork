@@ -22,6 +22,7 @@ import {
 import { stage } from './stage-runner.mjs'
 import { desktopBuildRecipe } from '../desktop-build-plan.mjs'
 import { copyPublicWebEvidence } from './desktop-build-evidence.mjs'
+import { publicInstallerSource } from '../dsh030/windows-feeds.mjs'
 import { assembleWindows } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { packWindowsRelease } from '../pack-windows-release.mjs'
 import { prepareWindowsReleaseInputs, installWindowsReleaseInputs } from '../prepare-windows-release-inputs.mjs'
@@ -325,14 +326,22 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   const inputs = await readJSON(workspace.resolvePath('inputs/inputs.json'))
   const identity = await readJSON(workspace.resolvePath('product/assembly.json'))
   if (identity.distribution !== 'eduwork') throw new Error('Public installer requires the eduwork distribution')
+  const source = await publicInstallerSource(version, await readJSON(join(coreRoot, 'website/windows-channels.json')))
   await assembleWindows({
     product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'),
     electronRuntime: workspace.resolvePath('electron/runtime'), node: inputs.node,
-    output: candidate, version, dataLayout: 'installed',
+    output: candidate, version, dataLayout: 'installed', ...source,
   })
   const installedDesktop = await readJSON(join(candidate, 'resources/app/eduwork.desktop.json'))
   const feed = installedDesktop.updates
-  if (feed?.provider !== 'github' || feed.repository?.toLowerCase() !== 'ecnu/eduwork') throw new Error('Public Windows installer requires the public GitHub update source')
+  if (source.installedFeedLayout) {
+    if (installedDesktop.installedFeedLayout !== source.installedFeedLayout || feed?.provider !== 'generic'
+      || feed.url !== source.installedUpdateURL || feed.useMultipleRangeRequest !== false) {
+      throw new Error('Public Windows installer does not match the reviewed channel source')
+    }
+  } else if (feed?.provider !== 'github' || feed.repository?.toLowerCase() !== 'ecnu/eduwork' || installedDesktop.installedFeedLayout) {
+    throw new Error('Public Windows installer requires the public GitHub update source')
+  }
   const installedReceipt = join(root, 'installed-candidate-receipt.json')
   await writeJSON(installedReceipt, {
     schemaVersion: 1, kind: 'eduwork-windows-installed-candidate', version,
