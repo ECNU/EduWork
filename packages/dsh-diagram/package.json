@@ -47,7 +47,7 @@
   "scripts": {
     "build": "node scripts/vendor-drawio.mjs && node scripts/build.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./tests/runtime-resolver.mjs --test tests/*.test.js",
+    "test": "node --import ./tests/runtime-resolver.mjs --test --test-concurrency=1 tests/*.test.js",
     "check": "npm run build && npm run typecheck && npm test"
   },
   "engines": {

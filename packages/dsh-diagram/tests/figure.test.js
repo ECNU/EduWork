@@ -37,6 +37,10 @@ const resolveTarget = async (path, { cwd }) => {
 }
 const study = join(workspace, 'figures', 'study.drawio')
 
+// Use the same version fields as the DSH local filesystem. Rapid writes can share mtimeMs on Windows.
+const fileVersion = info => [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(':')
+const versionAt = async path => fileVersion(await stat(path, { bigint: true }))
+
 async function mount({ imageModel = false, services = {}, resolved = () => {}, writing = () => {}, reading = () => {} } = {}) {
   const tools = new Map(), hooks = new Map(), disposers = [], saved = []
   const all = {
@@ -55,16 +59,16 @@ async function mount({ imageModel = false, services = {}, resolved = () => {}, w
       resolve: async (path, options) => { const target = await resolveTarget(path, options); await resolved(path); return target },
       contains: (parent, child) => { const inside = relative(parent.path, child.path); return !inside.startsWith('..') && !isAbsolute(inside) },
       processPath: target => target.path,
-      stat: async target => { const info = await stat(target.path).catch(() => undefined); return info && { type: info.isFile() ? 'file' : 'directory', version: String(info.mtimeMs) } },
+      stat: async target => { const info = await stat(target.path, { bigint: true }).catch(() => undefined); return info && { type: info.isFile() ? 'file' : 'directory', version: fileVersion(info) } },
       readText: async target => { await reading(target); return readFile(target.path, 'utf8') },
       // The guards of DSH's local file system: a version to replace, or nothing there to create over.
       writeText: async (target, text, intent) => {
         await writing(target)
-        const version = await stat(target.path).then(info => String(info.mtimeMs), () => undefined)
+        const version = await versionAt(target.path).catch(() => undefined)
         if (intent?.kind === 'createIfAbsent' && version) throw Object.assign(new Error(`cannot overwrite existing "${target.displayPath}" without reading it first`), { code: 'FS_NOT_OBSERVED' })
         if (intent?.kind === 'replaceIfVersion' && intent.version !== version) throw Object.assign(new Error(`cannot write "${target.displayPath}": file changed since it was read`), { code: 'FS_STALE_VERSION' })
         await writeFile(target.path, text)
-        return { operation: version ? 'update' : 'create', version: String((await stat(target.path)).mtimeMs) }
+        return { operation: version ? 'update' : 'create', version: await versionAt(target.path) }
       },
     },
     get: name => all[name],
