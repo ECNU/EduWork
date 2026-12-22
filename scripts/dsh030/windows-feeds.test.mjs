@@ -85,8 +85,15 @@ test('wrong GitHub release, missing blockmap or replaced installer cannot pass p
     return { name, size: stable.size, state: 'uploaded', digest: 'sha256:' + (suffix ? stable.blockMapSHA256 : stable.sha256),
       browser_download_url: 'https://github.com/ECNU/EduWork/releases/download/v0.4.16/' + name }
   })
+  assets.push({
+    name: 'latest.yml', state: 'uploaded', size: 349,
+    digest: 'sha256:9e523e999e839f951a00447a72828af55f8897027835f347683c86ef519d350b',
+    browser_download_url: 'https://github.com/ECNU/EduWork/releases/download/v0.4.16/latest.yml',
+  })
   const release = { tag_name: 'v0.4.16', draft: false, prerelease: false, assets }
   verifyPublicWindowsAssets(stable, release)
+  assert.throws(() => verifyPublicWindowsAssets({ ...stable, sha512: Buffer.alloc(64, 1).toString('base64') }, release))
+  assert.throws(() => verifyPublicWindowsAssets(stable, { ...release, assets: assets.slice(0, 2) }))
   for (const invalid of [{ draft: true }, { prerelease: true }, { assets: assets.slice(0, 1) },
     { assets: [{ ...assets[0], digest: 'sha256:' + 'c'.repeat(64) }, assets[1]] }]) {
     assert.throws(() => verifyPublicWindowsAssets(stable, { ...release, ...invalid }))

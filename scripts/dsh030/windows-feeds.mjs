@@ -1,6 +1,7 @@
 // Offline projection for one Windows x64 installed product. Never scan the
 // releases list: only the operator's approved targets participate in promotion.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { compareVersions } from '../../dsh-host/desktop-updates.mjs'
 import { windowsFeedNames } from '../../dsh-electron/src/installed-updates.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
@@ -54,19 +55,31 @@ export function publicWindowsFeeds(config) {
 }
 
 export function verifyPublicWindowsAssets(target, release) {
-  const { version, size, sha256, blockMapSHA256 } = target
+  const { version, size, sha256, blockMapSHA256, sha512, releaseDate } = target
   assert.equal(release.tag_name, 'v' + version)
   assert.equal(release.draft, false)
   assert.equal(release.prerelease, desktopVersion(version).prerelease)
-  for (const [suffix, hash] of [['', sha256], ['.blockmap', blockMapSHA256]]) {
-    const name = `EduWork-Setup-${version}-x64.exe${suffix}`
+  const installer = `EduWork-Setup-${version}-x64.exe`
+  // Match the exact electron-builder manifest published with the installer.
+  // A valid-looking, mistyped SHA-512 would otherwise break every download.
+  const manifest = [
+    'version: ' + version, 'files:', '  - url: ' + installer,
+    '    sha512: ' + sha512, '    size: ' + size, 'path: ' + installer,
+    'sha512: ' + sha512, "releaseDate: '" + releaseDate + "'", '',
+  ].join('\n')
+  const files = [
+    [installer, sha256, size],
+    [installer + '.blockmap', blockMapSHA256],
+    [release.prerelease ? 'dev.yml' : 'latest.yml', createHash('sha256').update(manifest).digest('hex'), Buffer.byteLength(manifest)],
+  ]
+  for (const [name, hash, length] of files) {
     const matches = release.assets.filter(asset => asset.name === name)
     assert.equal(matches.length, 1, name)
     const [asset] = matches
     assert.equal(asset.state, 'uploaded')
     assert.equal(asset.browser_download_url, `https://github.com/ECNU/EduWork/releases/download/v${version}/${name}`)
     assert.equal(asset.digest, 'sha256:' + hash)
-    assert(suffix ? asset.size > 0 : asset.size === size)
+    assert(length === undefined ? asset.size > 0 : asset.size === length, name)
   }
 }
 

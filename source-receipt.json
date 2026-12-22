@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T07:23:17.672Z",
-  "fileSetSHA256": "0c5282ac6c20c65567cdd5bca2b9c6ab4c2b9d1b0037e2e7dabf8dc1cd7bec5f",
+  "createdAt": "2026-12-22T08:04:01.086Z",
+  "fileSetSHA256": "720964068e3ce6832f2ba2a3fca7fa4826876e7fb55652a425270e7b3b0fbe30",
   "files": [
     {
       "path": ".gitattributes",
@@ -657,7 +657,7 @@
     },
     {
       "path": "docs/UPDATES.md",
-      "sha256": "f80a982ca4b9deeeb31fb1014ffcd60017a61b8a94cbcdbb7e6f9fe2e61f269b"
+      "sha256": "2f6ad4ce97de519a106b61f442f682a318595d091aadb533e991f343abefe2fa"
     },
     {
       "path": "docs/USER_GUIDE.md",
@@ -1877,7 +1877,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "206495382494b3e1de9e60fd4c59cbc3802b48aa94cc5e6181e35d2c341c91b0"
+      "sha256": "a530dd25b602f83b3a73c189db4fcbec5807d44553ab2f425d844c85dc1d342b"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -1921,7 +1921,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "e177df61af18e53e5b6b1c5d49cbfd4e2f9d358dfa287711f3b61e5eb71325e8"
+      "sha256": "4cce15b7f28855c8b43143db6fb672bc491f794cfb70d75873ba3b591dd624a6"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -25005,11 +25005,11 @@
     },
     {
       "path": "scripts/dsh030/windows-feeds.mjs",
-      "sha256": "9558d3815de0fa41ff24112ad569cf35e0a558cd76ef4a44a5902f6cf1a393a3"
+      "sha256": "30631c207d4a3996e8c7360ce4dae9cc22d68ca31584ee4aec6ce5f74ba9e571"
     },
     {
       "path": "scripts/dsh030/windows-feeds.test.mjs",
-      "sha256": "d1baef942ea81ddac311e3432b47166c55af3411cc32d0eb47128d99098c86d9"
+      "sha256": "ecce68e0bfba4d902c15385ebf7671fc6cdec5a83fbbd5173555d9d943a4447a"
     },
     {
       "path": "scripts/dsh030/windows-updates.electron.mjs",
@@ -25413,7 +25413,7 @@
     },
     {
       "path": "scripts/prepare-macos-release-inputs.mjs",
-      "sha256": "040eaa809d6ffa308420ae50bcb673b5c322d11d70d4957459eb75f052cc2a9a"
+      "sha256": "03ca7d66bcd25d0ed4099813833f7d185f9be306919d471a478eb777131c66ff"
     },
     {
       "path": "scripts/prepare-macos-release-inputs.ps1",
@@ -25429,7 +25429,7 @@
     },
     {
       "path": "scripts/prepare-windows-release-inputs.mjs",
-      "sha256": "558264adf2ebff2c5d9fda26940ea0525ccecd9c4204887dc07b6dde4107421a"
+      "sha256": "8a2e173528fca4b98d153f7516f329b443ced41077375ab8923010126c0031a8"
     },
     {
       "path": "scripts/prepare-windows-release-inputs.ps1",
@@ -25609,7 +25609,7 @@
     },
     {
       "path": "scripts/test/remotion-renderer-runtime.test.mjs",
-      "sha256": "3ee2d24e942963d41baee73f6be8e2e00f06554f3e5563732dfd607213b421db"
+      "sha256": "59680fb2c8492e15513896e33768b502c7c5cc7932d6c3a8c32d0a8422a3be8f"
     },
     {
       "path": "scripts/test/runtime-omissions.test.mjs",
@@ -25833,7 +25833,7 @@
     },
     {
       "path": "tests/macos-native-inputs.test.mjs",
-      "sha256": "abb8cc57189a8d70ff672b84c07a4efb9d4357782ee4fc208b7da862926bd292"
+      "sha256": "d2df84892fd52bef62e542d6da0abc7e2e9cf9066b6d7e91731a66dae467c2a3"
     },
     {
       "path": "tests/native-compile-cache.test.mjs",

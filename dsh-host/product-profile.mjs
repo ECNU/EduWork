@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { bundledConfigurationPlugins } from './configuration-plugin-options.mjs'
 import { writeNativeProfile, legacyPresetPatches, nativePresetPatches } from './native-profile.mjs'
-import { qualifiedDesktopBaseline } from './dsh-compatibility.mjs'
+import { mediaEnvironmentRelativePath, qualifiedDesktopBaseline } from './dsh-compatibility.mjs'
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const same = (a, b) => process.platform === 'win32' ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b)
@@ -200,7 +200,7 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     EDUWORK_ACADEMIC_CALENDARS_FILE: managedContent.academicCalendarsFile ?? '',
     ...native ? {} : await prepareProductPresets({ product, home }),
     EDUWORK_PRODUCT_ROOT: product, EDUWORK_DESKTOP_SHELL: shell,
-    DSH_MEDIA_NODE_ENV: join(product, 'd'),
+    DSH_MEDIA_NODE_ENV: join(product, mediaEnvironmentRelativePath(identity)),
   }
   if (enterpriseProfile) {
     environment.EDUWORK_OIDC_PROFILE = resolve(enterpriseProfile)
