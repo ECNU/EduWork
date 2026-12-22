@@ -88,6 +88,7 @@ async function withStack(root, body, options = {}) {
   else if (options.oidcFactory) await options.oidcFactory(ctx)
   await ctx.plugin(CalendarSubscriptions, options.config ?? {})
   if (options.academic) {
+    options.beforeAcademic?.(ctx)
     const { default: AcademicCalendar } = await import('../../../packages/dsh-academic-calendar/lib/index.js')
     const fiber = await ctx.plugin(AcademicCalendar)
     options.academicLoaded?.(fiber)
@@ -736,5 +737,127 @@ test('unsupported recurrence warnings persist and are exposed after automatic re
       assert.match(subs.feeds()[0].warnings[0], /unsupported frequency MONTHLY/)
     })
     await withStack(root, async subs => assert.match(subs.feeds()[0].warnings[0], /unsupported frequency MONTHLY/))
+  }))
+})
+
+test('academic calendar subscriptions recover on refresh and removeFeed after startup or initial registration failures', { skip: !runtime }, async () => {
+  await withRoot('subs-academic-reg-recovery-', async root => withFeedServer({ body: JSON.stringify(educationCalendar(1)) }, async server => {
+    let feedId, sourceKey
+
+    // 1. Initial addFeed() with registerAnnotations() throwing reports error state (never ready) and recovers cleanly on refresh().
+    await withStack(root, async (subs, calendar, ctx) => {
+      const origRegister = calendar.registerAnnotations.bind(calendar)
+      let failInitial = true
+      calendar.registerAnnotations = provider => {
+        if (failInitial) {
+          failInitial = false
+          throw new Error('initial_add_reg_fail')
+        }
+        return origRegister(provider)
+      }
+      try {
+        const added = await subs.addFeed({ url: server.url, label: '示例校历订阅', format: 'academic-calendar' })
+        feedId = added.feed.id
+        assert.match(added.refresh.error, /initial_add_reg_fail/)
+        assert.equal(subs.feeds()[0].state, 'error', 'failed initial registration must report error state rather than ready')
+        assert.equal(ctx.academicCalendar.datasets.size, 0)
+        assert.deepEqual(calendar.annotationChoices(), [])
+      } finally {
+        calendar.registerAnnotations = origRegister
+      }
+      const recovered = await subs.refresh(feedId)
+      assert.equal(recovered.state, 'ready')
+      assert.equal(subs.feeds()[0].state, 'ready')
+      assert.equal(subs.feeds()[0].lastError, undefined)
+      assert.equal(ctx.academicCalendar.datasets.size, 1)
+      sourceKey = subs.handles.get(feedId).source
+    }, { academic: true })
+
+    // 2. Restart with one-shot startup registerAnnotations() failure: ready rejects, datasets stays clean,
+    //    and once the fault clears, refresh() recovers without sticking on the stale startup error.
+    let origRegisterRestart
+    await withStack(root, async (subs, calendar, ctx) => {
+      try {
+        const handle = subs.handles.get(feedId)
+        await assert.rejects(handle.ready, /transient_startup_reg_fail/)
+        assert.equal(ctx.academicCalendar.datasets.size, 0)
+        assert.deepEqual(calendar.annotationChoices(), [])
+      } finally {
+        calendar.registerAnnotations = origRegisterRestart
+      }
+      const refreshed = await subs.refresh(feedId)
+      assert.equal(refreshed.state, 'ready')
+      assert.equal(subs.feeds()[0].state, 'ready')
+      assert.equal(subs.feeds()[0].lastError, undefined)
+      assert.equal(ctx.academicCalendar.datasets.size, 1)
+      assert.equal(calendar.annotationChoices().length, 1)
+      assert.equal(ctx.academicCalendar.query({ from: '2026-10-26' }).days[0].term.name, '秋季')
+    }, {
+      academic: true,
+      beforeAcademic(ctx) {
+        origRegisterRestart = ctx.calendar.registerAnnotations.bind(ctx.calendar)
+        let failOnce = true
+        ctx.calendar.registerAnnotations = provider => {
+          if (failOnce) {
+            failOnce = false
+            throw new Error('transient_startup_reg_fail')
+          }
+          return origRegisterRestart(provider)
+        }
+      },
+    })
+
+    // 3. Restart with persistent startup registerAnnotations() failure: disabling and removeFeed() both succeed cleanly.
+    let origRegisterRemove
+    await withStack(root, async (subs, calendar, ctx) => {
+      try {
+        const handle = subs.handles.get(feedId)
+        await assert.rejects(handle.ready, /startup_reg_fail_before_remove/)
+        assert.equal(ctx.academicCalendar.datasets.size, 0)
+        await subs.updateFeed(feedId, { enabled: false })
+        assert.equal(subs.feeds()[0].enabled, false)
+        const removed = await subs.removeFeed(feedId)
+        assert.equal(removed.removed, feedId)
+        assert.equal(removed.cleanupPending, undefined)
+        assert.equal(subs.pendingRemovals.size, 0)
+        assert.equal(ctx.academicCalendar.storage.table('feeds').get(sourceKey), undefined)
+        assert.deepEqual(subs.feeds(), [])
+        assert.deepEqual(calendar.annotationChoices(), [])
+      } finally {
+        calendar.registerAnnotations = origRegisterRemove
+      }
+    }, {
+      academic: true,
+      beforeAcademic(ctx) {
+        origRegisterRemove = ctx.calendar.registerAnnotations.bind(ctx.calendar)
+        ctx.calendar.registerAnnotations = () => { throw new Error('startup_reg_fail_before_remove') }
+      },
+    })
+
+    // 4. Patching an unchanged label on a signed-out authorized subscription must never re-expose its cached calendar.
+    let signedInAccount = 'student-a'
+    const authOidc = {
+      accountIdentity: async profileID => (signedInAccount ? { profileID, accountID: signedInAccount } : null),
+      authorizedFetch: async (_profileID, targetUrl, init) => fetch(targetUrl, init),
+    }
+    await withStack(root, async (subs, calendar, ctx) => {
+      const added = await subs.addFeed({ url: server.url, label: '授权校历订阅', format: 'academic-calendar', profileID: 'school' })
+      assert.equal(added.refresh.state, 'ready')
+      assert.equal(ctx.academicCalendar.datasets.size, 1)
+
+      signedInAccount = null
+      ctx.emit('oidc/accounts-changed', { profileID: 'school', state: 'signed_out' })
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(ctx.academicCalendar.datasets.size, 0)
+      assert.deepEqual(calendar.annotationChoices(), [])
+
+      await subs.updateFeed(added.feed.id, { label: added.feed.label })
+      assert.equal(ctx.academicCalendar.datasets.size, 0, 'unchanged label patch must not re-expose signed-out authorized calendar')
+      assert.deepEqual(calendar.annotationChoices(), [])
+    }, {
+      academic: true,
+      oidc: authOidc,
+      config: { authorizedServices: [{ profileID: 'school', url: server.url }], allowInsecureDevelopment: true },
+    })
   }))
 })
