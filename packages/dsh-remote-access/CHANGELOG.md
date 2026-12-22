@@ -1,5 +1,11 @@
 # 变更记录 / Changelog
 
+## 0.1.11 — Unreleased
+
+- 远程设备可以收到电脑的提醒：在设备设置的“设备提醒”里打开后，电脑上有审批、提问、任务完成或失败，以及插件通知时推送到这台设备，正在查看对应对话时不推送，点提醒打开对应对话。提醒只写类别和电脑名称，由电脑直接发给浏览器的推送服务，中继不参与；打开时会先发一条测试提醒，收不到就说明原因并保持关闭。配对页按浏览器和系统版本列出添加到主屏幕的步骤并用箭头指出按钮位置，安卓在配对后提示一次，并先引导允许浏览器添加桌面图标。需要更新中继、电脑端插件和 EduWork 桌面版（desktop-services 提供通知列表）。
+
+- Remote devices can get the computer's notices: once turned on under "Device notices" in the device's settings, approvals, questions, finished or failed tasks and plugin notices on the computer are pushed to the device, except while the conversation is on screen, and tapping one opens its conversation. A notice names only its kind and the computer; the computer sends it straight to the browser's push service, without the relay. Turning notices on sends a test notice first and, if it does not arrive, says why and stays off. The pairing page lists the steps to add it to the Home Screen for the browser and system version in use, with an arrow at the button; Android shows them once after pairing, starting with letting the browser add home screen icons. Update the relay, the computer's plugin and the EduWork desktop app (desktop-services provides the notices).
+
 ## 0.1.9 — Unreleased
 
 - 支持 DSH 0.3.0-rc.2。远程设备照常能查看模型列表、为会话和子智能体选择模型，会话的已读和提醒标记与电脑同步，电脑上启用或停用插件后远程界面跟着更新。DSH 0.3 新增的用其他应用打开电脑上的文件、连接器账户、导入 DeepSeek 网站对话和 DSH 自带的远程连接只能在电脑上使用；电脑操控（Computer Use）的设置和系统权限也只能在电脑上管理，智能体请求操控某个应用时，远程设备和其他审批一样可以允许或拒绝。插件推荐卡片在远程设备上只能查看，启用插件要在电脑上操作。只需更新电脑端，中继不用更新。

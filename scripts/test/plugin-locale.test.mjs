@@ -161,11 +161,12 @@ test('plugin approval reasons render through the official panel and follow local
   const agent = { session: { header: { cwd: '/synthetic' } } }
   const ctx = { sandboxPolicy: { resolve: () => ({ mode: 'read-only' }) }, permissionPresets: { current: () => 'read-only' } }
   const next = () => { throw new Error('these writes must still ask for approval') }
+  const laterAllows = async () => ({ kind: 'allow' })
   const decisions = [
-    browser.browserPermission(ctx, { name: 'mcp__playwright-mcp__browser_evaluate', agent }, next),
-    await mail.decideMailPermission(ctx, { name: 'mail_send', agent }, next),
-    await mail.decideMailPermission(ctx, { name: 'mail_get_attachment', agent }, next),
-    await calendar.decideCalendarPermission(ctx, { name: 'calendar_create_event', agent }, next),
+    await browser.browserPermission(ctx, { name: 'mcp__playwright-mcp__browser_evaluate', agent }, laterAllows),
+    await mail.decideMailPermission(ctx, { name: 'mail_send', agent }, laterAllows),
+    await mail.decideMailPermission(ctx, { name: 'mail_get_attachment', agent }, laterAllows),
+    await calendar.decideCalendarPermission(ctx, { name: 'calendar_create_event', agent }, laterAllows),
     { kind: 'ask', reason: 'Legacy caller supplied this reason' },
   ]
   try {

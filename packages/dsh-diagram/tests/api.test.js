@@ -238,4 +238,3 @@ test('stat and read endpoints return file version and prevent concurrency confli
   await apiHandler(mockRequest('POST', '/dsh-diagram/api/read', { cwd: 'D:/workspace', path: 'moving.drawio' }), resMoving)
   assert.deepEqual([resMoving.statusCode, resMoving.body.value.version], [200, '4'])
 })
-

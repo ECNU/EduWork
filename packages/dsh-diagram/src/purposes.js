@@ -9,4 +9,3 @@ export const PURPOSES = {
   'paper-double': { label: '论文双栏', mm: 180, minPt: 6, maxPt: 9, pageMm: 247 },
   free: null,
 }
-

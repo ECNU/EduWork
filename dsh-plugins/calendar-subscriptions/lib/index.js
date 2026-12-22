@@ -95,8 +95,7 @@ export default class CalendarSubscriptions extends Service {
       this.authorizationEpochs.set(change.profileID, (this.authorizationEpochs.get(change.profileID) ?? 0) + 1)
       for (const feed of this.feedConfigs.values()) {
         if (feed.authorization?.profileID !== change.profileID) continue
-        this.cancelRequest(feed.id)
-        this.handles.get(feed.id)?.setActive(false)
+        this.cancelRequest(feed.id, false)
         const timer = this.timers.get(feed.id)
         if (timer) clearTimeout(timer)
         this.timers.delete(feed.id)
@@ -156,8 +155,8 @@ export default class CalendarSubscriptions extends Service {
       this.handles.set(feed.id, adapter.openSource
         ? adapter.openSource({ identity: config, label: feed.label })
         : this.ctx.calendar.registerSource({ ...config, label: feed.label }))
-      // A corrupt/unavailable cache is reported by refresh, never as an
-      // unhandled rejection before the scheduled request begins.
+      // Suppress unhandled rejections during attach; refresh() and cleanupRemoval()
+      // await settlement while letting apply()/clear() surface persistent errors.
       this.handles.get(feed.id).ready?.catch(() => {})
     }
     if (schedule) this.schedule(feed)
@@ -179,7 +178,7 @@ export default class CalendarSubscriptions extends Service {
         : this.ctx.calendar.registerSource({ ...options.identity, label: options.label, active: false }))
       try {
         handle.setActive(false)
-        await handle.ready
+        await handle.ready?.catch(() => {})
         await handle.clear()
       } finally { handle.dispose(); this.handles.delete(feed.id) }
       // Without the owning format, only generic events can be cleared now.
@@ -250,7 +249,7 @@ export default class CalendarSubscriptions extends Service {
     const id = feedId(format === 'ics' ? (authorization ? JSON.stringify(accountKey) : url) : JSON.stringify([format, ...accountKey]))
     const prior = this.feedConfigs.get(id)
     if (this.pendingRemovals.has(id)) await this.cleanupRemoval(this.pendingRemovals.get(id))
-    if (prior && (prior.label !== label || prior.format !== format)) this.cancelRequest(id)
+    if (prior && (prior.label !== label || prior.format !== format)) this.cancelRequest(id, false)
     const feed = feedSchema.parse({ ...(prior ?? { id, enabled: true }), label, url, format, intervalHours, ...(authorization ? { authorization } : {}) })
     this.feedConfigs.set(id, feed)
     await this.table.put(id, feed)
@@ -279,7 +278,7 @@ export default class CalendarSubscriptions extends Service {
     if (!this.table) await this.ready
     const feed = this.feedConfigs.get(id) ?? this.pendingRemovals.get(id)
     if (!feed) throw new Error('unknown calendar subscription: ' + id)
-    this.cancelRequest(id)
+    this.cancelRequest(id, false)
     const timer = this.timers.get(id)
     if (timer) clearTimeout(timer)
     this.timers.delete(id)
@@ -298,7 +297,7 @@ export default class CalendarSubscriptions extends Service {
     if (!feed) throw new Error('unknown calendar subscription: ' + id)
     const changes = feedSchema.pick({ label: true, intervalHours: true, enabled: true }).partial().strict().parse(defined(patch))
     const next = feedSchema.parse({ ...feed, ...changes })
-    if (patch.enabled !== undefined || patch.label !== undefined) this.cancelRequest(id)
+    if (patch.enabled !== undefined || (patch.label !== undefined && patch.label !== feed.label)) this.cancelRequest(id, false)
     this.feedConfigs.set(id, next)
     await this.table.put(id, next)
     if (patch.enabled !== undefined) this.handles.get(id)?.setActive(next.enabled && !next.authorization)
@@ -336,7 +335,7 @@ export default class CalendarSubscriptions extends Service {
     const attempt = (async () => {
       const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
       try {
-        await handle.ready
+        await handle.ready?.catch(() => {})
         if (!current()) return { skipped: true, reason: '来源已改变，本次请求已取消' }
         receipt = handle.beginUpdate()
         let requester = fetch
@@ -359,8 +358,7 @@ export default class CalendarSubscriptions extends Service {
         if (!adapter) throw new Error('当前未启用此订阅所需的格式插件')
         const snapshot = await adapter.read(await boundedResponse(response))
         if (feed.authorization && (await this.identity(feed.authorization.profileID))?.accountID !== feed.authorization.account) {
-          this.cancelRequest(id)
-          handle.setActive(false)
+          this.cancelRequest(id, false)
         }
         // The feed may have been removed or disabled, or the plugin stopped,
         // while the request was in flight. A late answer must not write: the
@@ -393,12 +391,12 @@ export default class CalendarSubscriptions extends Service {
     return attempt
   }
 
-  cancelRequest(id) {
+  cancelRequest(id, active = Boolean(this.feedConfigs.get(id)?.enabled && !this.feedConfigs.get(id)?.authorization)) {
     this.requests.get(id)?.abort()
     this.requests.delete(id)
     this.inflight.delete(id)
     // Invalidate a response even when a transport ignores AbortSignal.
-    this.handles.get(id)?.setActive(this.feedConfigs.get(id)?.enabled === true)
+    this.handles.get(id)?.setActive(active)
   }
 
   assertAuthorizedService(profileID, url) {
@@ -421,7 +419,7 @@ export default class CalendarSubscriptions extends Service {
       this.adapters.delete(id)
       for (const feed of this.feedConfigs.values()) {
         if (feed.format !== id) continue
-        this.cancelRequest(feed.id)
+        this.cancelRequest(feed.id, false)
         clearTimeout(this.timers.get(feed.id))
         this.timers.delete(feed.id)
         this.handles.get(feed.id)?.dispose()

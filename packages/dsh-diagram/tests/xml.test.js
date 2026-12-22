@@ -117,4 +117,3 @@ test('rejects malformed XML and duplicate ids', () => {
   assert.throws(() => normalizeDrawio('<mxfile>'), /Invalid Draw.io XML/)
   assert.throws(() => editDrawio(EMPTY_DRAWIO, [{ type: 'add_node', id: '1' }]), /already exists/)
 })
-
