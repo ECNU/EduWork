@@ -13,18 +13,35 @@ const ctx = new Context()
 await mkdir(output, { recursive: true })
 const report = { success: false, scope: 'EduWork literature fork; synthetic retrieval/Agent; real tools, job registry and filesystem', checks: [] }
 try {
-  for (const name of ['@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools']) await ctx.plugin((await load(name)).default)
-  // 0.2.2 exposes model batches at tools.execute. Tests that dispatch a single
-  // service call use the public pipeline, including admission and settlement.
-  const executeCall = typeof ctx.tools.setExecutor === 'function'
-    ? async input => {
+  const tools = await load('@deepseek-ai/dsh-tools')
+  const native = typeof tools.default.prototype.setRoot === 'function'
+  if (native) {
+    await ctx.plugin((await load('@deepseek-ai/dsh-session-data-persisted')).default)
+    await ctx.plugin((await load('@deepseek-ai/dsh-session-projection')).default)
+  }
+  await ctx.plugin((await load('@deepseek-ai/dsh-system-prompt')).default)
+  await ctx.plugin(tools.default)
+  if (native) await ctx.plugin(await load('@deepseek-ai/dsh-tool-registry-native'))
+  async function executeCall(input) {
+    if (native) {
+      const { callId, name, arguments: args, agent, signal } = input
+      const batch = await ctx.tools.execute({
+        calls: [{ id: callId, name, arguments: JSON.stringify(args) }], agent, signal,
+      })
+      const result = batch.results?.[0]?.result
+      assert.ok(result, 'no result for ' + name)
+      return result
+    }
+    // 0.2.2 exposes single service calls through the public pipeline.
+    if (typeof ctx.tools.setExecutor === 'function') {
       const { ToolExecutionPipeline } = await load('@deepseek-ai/dsh-tools/pipeline')
       const pipeline = new ToolExecutionPipeline(ctx)
       const prepared = await pipeline.prepare(input)
       const outcome = prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared
       return pipeline.complete(prepared.exec, outcome)
     }
-    : input => ctx.tools.execute(input)
+    return ctx.tools.execute(input)
+  }
   await ctx.plugin((await load('@deepseek-ai/dsh-fs-local')).default, { cwd: output })
   await ctx.plugin(LiteratureRuntime)
   for (const name of ['dblp', 'arxiv', 'tool']) await ctx.plugin(await load('@eduwork/dsh-literature/' + name))
@@ -48,7 +65,8 @@ try {
   const ownerCtx = new Context()
   const workspace = join(output, 'calling-workspace')
   await mkdir(workspace)
-  const parent = { options: { provider: 'probe', model: 'pdf' }, id: 'literature-session', ctx: ownerCtx, status: 'running',
+  const selection = { provider: 'probe', model: 'pdf' }
+  const parent = { options: selection, model: { current: () => selection }, id: 'literature-session', ctx: ownerCtx, status: 'running',
     session: { header: { cwd: workspace }, requestHeader: () => undefined }, inbox: { nextStep: [] }, inject() {} }
   ctx.provide('agents')
   ctx.set('agents', { get: id => id === parent.id ? parent : undefined })

@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "version": "0.3.0-rc.4",
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-storage-sqlite": "0.3.0-rc.4"
+  },
+  "name": "eduwork-dsh-030-development-runtime"
+}

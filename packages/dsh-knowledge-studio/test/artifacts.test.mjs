@@ -6,14 +6,14 @@ import test from 'node:test'
 import { ArtifactEngine, ArtifactStore, normalizeParameters, validateFlashcards, validateQuiz } from '../lib/artifacts.js'
 
 const evidence = [
-  { evidenceId: 'e1', path: 'README.md', heading: '目标', content: '工作区知识使用本地索引。', locator: 'line', lineStart: 1, lineEnd: 3 },
+  { evidenceId: 'e1', path: 'README.md', heading: '目标', content: '工作区资料从原文件读取。', locator: 'line', lineStart: 1, lineEnd: 3 },
   { evidenceId: 'e2', path: 'docs/design.md', heading: '交互', content: '测验保存作答状态。', locator: 'line', lineStart: 8, lineEnd: 10 },
 ]
 
 test('an empty explicit source scope explains how to repair the same artifact before model generation',async()=>{
   const root=await mkdtemp(join(tmpdir(),'studio-empty-scope-'))
   let calls=0
-  const engine=new ArtifactEngine({workspaceRegistry:{get:()=>null},llm:{stream:async function*(){calls++;throw new Error('must not generate')}}},{status:async()=>({indexed:true}),searchDetailed:async()=>({results:[]})},{artifactPath:join(root,'artifacts.json')})
+  const engine=new ArtifactEngine({workspaceRegistry:{get:()=>null},llm:{stream:async function*(){calls++;throw new Error('must not generate')}}},{artifactPath:join(root,'artifacts.json')},{read:async()=>[]})
   try {
     const created=await engine.start({id:'source-scope',title:'Scope'},'report',{pathPrefix:'studio'},'scope-session')
     const result=await engine.wait(created.id)
@@ -21,7 +21,7 @@ test('an empty explicit source scope explains how to repair the same artifact be
     assert.match(result.message,/输入资料范围 "studio"/)
     assert.match(result.message,/不是 Studio 输出位置/)
     assert.match(result.message,/同一 artifactId/)
-    assert.match(result.message,/无需先建立索引/)
+    assert.doesNotMatch(result.message,/索引/)
     assert.equal(calls,0)
   } finally {await engine.close();await rm(root,{recursive:true,force:true})}
 })
@@ -90,10 +90,9 @@ test('artifact engine generates a grounded quiz through the current DSH model', 
     { question: '问题五？', options: ['真实引用', '编造引用'], correctIndex: 0, explanation: '解释五', evidenceIds: ['S1'] },
   ] })
   const byId = new Map(evidence.map(item => [item.evidenceId, { ...item, chunkId: `chunk-${item.evidenceId}`, excerptHash: `excerpt-${item.evidenceId}`, revisionHash: `revision-${item.evidenceId}` }]))
-  const manager = {
-    searchDetailed: async () => ({ results: [...byId.values()] }),
-    sample: async () => [...byId.values()],
-    readEvidence: async (_workspace, id) => byId.get(id) ?? null,
+  const sources = {
+    read: async () => [...byId.values()],
+    verify: async (_fs, _workspace, citation) => byId.get(citation.evidenceId)?.revisionHash === citation.revisionHash,
   }
   const ctx = {
     agentDefaultModel: { currentSelection: () => ({ provider: 'test', model: 'test' }) },
@@ -102,7 +101,7 @@ test('artifact engine generates a grounded quiz through the current DSH model', 
     llm: { stream: async function* () { yield { type: 'text-delta', index: 0, text: generated }; yield { type: 'finish', reason: { kind: 'stop' } } } },
   }
   try {
-    const engine = new ArtifactEngine(ctx, manager, { artifactPath: join(root, 'artifacts.json') })
+    const engine = new ArtifactEngine(ctx, { artifactPath: join(root, 'artifacts.json') }, sources)
     const started = await engine.start(workspace, 'quiz', { count: 5 }, 'session-1')
     const artifact = await engine.wait(started.id)
     assert.equal(artifact.status, 'completed')

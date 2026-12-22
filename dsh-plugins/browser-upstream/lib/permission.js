@@ -1,6 +1,6 @@
 import { basename } from 'node:path'
 import { isPrivateTarget, normalizeURL } from '@chatecnu-work/dsh-tool-browser/core'
-import { LOOKS, QUIET, callFor, chooserSiteOf, covered, elementOf, pageOf, websitePageOf } from './read-act.js'
+import { LOOKS, QUIET, callFor, chooserSiteOf, coveredCall, elementOf, pageOf, websitePageOf } from './read-act.js'
 
 const prefix = 'mcp__playwright-mcp__'
 const access = (ctx, exec) => exec.agent && ctx.sandboxPolicy.resolve({ session: exec.agent.session }).mode
@@ -152,7 +152,7 @@ export async function browserPermission(ctx, exec, next) {
   if (!exec.name.startsWith(prefix)) return next()
   const denial = browserGuard(ctx, exec)
   if (denial) return { kind: 'deny', reason: denial }
-  if (mode === 'danger-full-access' || covered.has(exec.parent)) return next()
+  if (mode === 'danger-full-access' || coveredCall(exec)) return next()
   const name = exec.name.slice(prefix.length), site = name === 'browser_file_upload' ? chooserSiteOf(exec.agent) : undefined
   const why = question(name, exec.arguments ?? {}, { writable, site })
   return why ? asking(ask([why], reviewableSend(name, site))) : next()

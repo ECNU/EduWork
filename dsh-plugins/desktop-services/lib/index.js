@@ -17,9 +17,13 @@ export default class DesktopServices extends Service {
       : null
     if (!scope) ctx.effect(() => ctx.settings.configure({ auto: false }))
     const preferences = () => scope ? scope.get() : Object.fromEntries(Object.keys(notificationDefaults).map(key => [key, config[key].get()]))
+    const logger = ctx.logger('desktop-services')
     this.attention = new DesktopAttention({ bridge: body => this.notificationBridge(body), preferences, goal: sessionId => {
       const agent = ctx.get('agents')?.get(sessionId)
       return agent && ctx.get('goals')?.get(agent)
+    }, listed: (items, preferences) => {
+      // Another plugin's listener must not stop the desktop's own notices.
+      try { ctx.emit('desktop-services/notices', items, preferences) } catch (error) { logger.warn(error) }
     } })
     observeDesktopAttention(ctx, this.attention)
     // Plugin notification availability must never gate Agent notifications.
@@ -98,11 +102,13 @@ export default class DesktopServices extends Service {
   }
   async migrationNotice(action, target) {
     const open = action === 'open-migration-directory'
-    if (open ? !['program','data','legacy'].includes(target) : target !== undefined || !['migration-notice-status','dismiss-migration-notice'].includes(action)) throw new Error('Unsupported migration notice action')
+    const cleanup = action === 'preview-legacy-cleanup' || action === 'confirm-legacy-cleanup'
+    if (open ? !['program','data','legacy'].includes(target) : target !== undefined || !(cleanup || ['migration-notice-status','dismiss-migration-notice'].includes(action))) throw new Error('Unsupported migration notice action')
     const { nativeBridge } = await this.ctx.desktopBoundary.ready
     const response = await fetch(nativeBridge.baseURL + '/v1/extensions/migration-notice', {
       method: 'POST', headers: { authorization: 'Bearer ' + nativeBridge.token, 'content-type': 'application/json' },
-      body: JSON.stringify({ action, target }), signal: AbortSignal.timeout(30000),
+      // Inventory hashing and an explicit native confirmation may outlive a normal request.
+      body: JSON.stringify({ action, target }), signal: cleanup ? undefined : AbortSignal.timeout(30000),
     })
     if (!response.ok) throw new Error('无法读取或更新迁移位置说明，请重试。')
     return response.json()

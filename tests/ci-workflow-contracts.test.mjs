@@ -12,14 +12,32 @@ const workflowNames = [
   'validate-macos-updates.yml', 'validate-macos-speech.yml',
   'publish-desktop-candidate.yml',
 ]
+const allWorkflowNames = [...workflowNames, 'packages-release.yml', 'website.yml']
+
+function unquoteYamlScalar(raw) {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  if (trimmed[0] === "'" || trimmed[0] === '"') {
+    const quote = trimmed[0]
+    let end = -1
+    for (let index = 1; index < trimmed.length; index += 1) {
+      if (trimmed[index] === quote && (quote === "'" || trimmed[index - 1] !== '\\')) {
+        end = index
+        break
+      }
+    }
+    if (end !== -1) return trimmed.slice(1, end)
+  }
+  return trimmed.replace(/\s+#.*$/, '').trim()
+}
 
 function jobsFrom(source) {
   const lines = source.split(/\r?\n/)
-  const start = lines.findIndex(line => line === 'jobs:')
+  const start = lines.findIndex(line => /^jobs:\s*(?:#.*)?$/.test(line))
   assert.notEqual(start, -1, 'workflow must declare jobs')
   const starts = []
   for (let index = start + 1; index < lines.length; index += 1) {
-    const match = /^  ([a-z0-9_-]+):\s*$/.exec(lines[index])
+    const match = /^  ([a-z0-9_-]+):\s*(?:#.*)?$/.exec(lines[index])
     if (match) starts.push({ name: match[1], index })
   }
   return starts.map((entry, position) => ({
@@ -45,7 +63,7 @@ async function workflows(names = workflowNames) {
 }
 
 test('all executable workflow jobs have explicit timeouts', async () => {
-  for (const workflow of await workflows()) {
+  for (const workflow of await workflows(allWorkflowNames)) {
     for (const job of jobsFrom(workflow.source)) {
       if (/^\s+uses:\s+\.\/\.github\/workflows\//m.test(job.text)) continue
       assert.match(job.text, /^    timeout-minutes:\s*\S+/m, `${workflow.name}:${job.name} needs a timeout`)
@@ -200,23 +218,77 @@ test('cache saves are non-PR writes, non-blocking, and subset workflows never wr
   assert.match(packages, /pkg_npm_enabled == 'true'/)
 })
 
-test('all workflows pin the exact Node version from node-runtime-manifest.json', async () => {
+test('workflows pin the Node version for the Runtime each job uses', async () => {
   const manifest = JSON.parse(await readFile(join(root, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'), 'utf8'))
+  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'
+  const candidate = JSON.parse(await readFile(join(root, candidatePath), 'utf8'))
   const entries = (await readdir(join(root, '.github/workflows'))).filter(name => /\.ya?ml$/i.test(name)).sort()
+  const candidateJobs = ['packages-release.yml/pack', 'packages.yml/check', 'validate-dsh030.yml/smoke']
+  const verified = []
+  const requiredNodeWorkflows = new Set(allWorkflowNames)
   let checked = 0
   for (const name of entries) {
     const source = await readFile(join(root, '.github/workflows', name), 'utf8')
-    for (const match of source.matchAll(/node-version:\s*['"]?([^'"\s#]+)['"]?/g)) {
-      checked += 1
-      assert.equal(match[1], manifest.nodeVersion, `${name} uses a different build Node (${match[1]} != ${manifest.nodeVersion})`)
+    if (name === 'validate-dsh030.yml') assert.ok(source.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
+    let fileNodes = 0
+    for (const job of jobsFrom(source)) {
+      const id = name + '/' + job.name
+      const usesCandidate = candidateJobs.includes(id)
+      const expected = usesCandidate ? candidate.node.version : manifest.nodeVersion
+      for (const step of stepsFrom(job)) {
+        if (!/^\s*(?:-\s*)?uses:\s*actions\/setup-node@\S+/m.test(step)) continue
+        const match = /^\s+node-version:\s*(.+)$/m.exec(step)
+        assert.ok(match, `${name}:${job.name} has an actions/setup-node step missing node-version`)
+        const version = unquoteYamlScalar(match[1])
+        assert.ok(version, `${name}:${job.name} has an empty node-version`)
+        fileNodes += 1
+        checked += 1
+        if (usesCandidate) verified.push(id)
+        assert.equal(version, expected, `${name}:${job.name} uses a different build Node (${version} != ${expected})`)
+      }
     }
+    if (requiredNodeWorkflows.has(name)) assert.ok(fileNodes > 0, `${name} must use actions/setup-node`)
   }
+  assert.deepEqual(verified.sort(), candidateJobs)
   assert.ok(checked >= entries.length, 'expected workflow node-version pins to be verified')
 })
 
+function actionOutputsFrom(source) {
+  const lines = source.split(/\r?\n/)
+  const start = lines.findIndex(line => /^outputs:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(start, -1, 'composite action must declare outputs')
+  const end = lines.findIndex((line, index) => index > start && /^\S/.test(line) && !line.startsWith('#'))
+  const section = lines.slice(start + 1, end === -1 ? lines.length : end)
+  const outputs = {}
+  let current = null
+  for (const line of section) {
+    const nameMatch = /^  (['"]?)([a-z0-9_]+)\1:\s*(?:#.*)?$/.exec(line)
+    if (nameMatch) {
+      current = nameMatch[2]
+      continue
+    }
+    const valueMatch = /^    value:\s*(.+)$/.exec(line)
+    if (current && valueMatch) outputs[current] = unquoteYamlScalar(valueMatch[1])
+  }
+  return outputs
+}
+
 test('desktop workflows wire split cache restore, save, and summary outputs consistently', async () => {
   const all = await workflows()
+  const restoreAction = await readFile(join(root, '.github/actions/desktop-cache-restore/action.yml'), 'utf8')
   const saveAction = await readFile(join(root, '.github/actions/desktop-cache-save/action.yml'), 'utf8')
+  const restoreOutputs = actionOutputsFrom(restoreAction)
+  const saveOutputs = actionOutputsFrom(saveAction)
+  for (const [prefix, stepSuffix] of [
+    ['downloads', 'downloads'],
+    ['native', 'native'],
+    ['npm_runtime', 'npm-runtime'],
+    ['dsh_source_npm', 'dsh-source-npm'],
+  ]) {
+    assert.equal(restoreOutputs[`${prefix}_key`], `\${{ steps.cache-keys.outputs.${prefix}_key }}`, `desktop-cache-restore ${prefix}_key mapping`)
+    assert.equal(restoreOutputs[`${prefix}_hit`], `\${{ steps.restore-${stepSuffix}.outputs.cache-hit }}`, `desktop-cache-restore ${prefix}_hit mapping`)
+    assert.equal(saveOutputs[`${prefix}_save_outcome`], `\${{ steps.save-${stepSuffix}.outcome }}`, `desktop-cache-save ${prefix}_save_outcome mapping`)
+  }
   const saveActionSteps = compositeStepsFrom(saveAction)
   for (const [stepName, prefix, extraClause] of [
     ['Save downloads cache', 'downloads', null],
@@ -266,7 +338,7 @@ test('desktop workflows wire split cache restore, save, and summary outputs cons
 })
 
 test('workflows use Node 24 native Actions and packages isolate npm caches', async () => {
-  const all = await workflows([...workflowNames, 'packages-release.yml', 'website.yml'])
+  const all = await workflows(allWorkflowNames)
   const oldVersions = /actions\/(?:checkout@v4|setup-node@v4|setup-go@v5|setup-python@v5|upload-artifact@v4|download-artifact@v4|cache\/(?:restore|save)@v5|upload-pages-artifact@v4|configure-pages@v5|deploy-pages@v4)/
   for (const workflow of all) {
     assert.doesNotMatch(workflow.source, oldVersions, `${workflow.name} retains an old Actions runtime`)
@@ -281,4 +353,142 @@ test('workflows use Node 24 native Actions and packages isolate npm caches', asy
   assert.doesNotMatch(packages, /cache:\s*npm/)
   assert.match(packages, /pkg-npm-cache/)
   assert.match(packages, /dsh-runtime-npm-cache/)
+})
+
+test('desktop integration installs the calendar test tools before running the suite', async () => {
+  const source = await readFile(join(root, '.github/workflows/validate-pinned-dsh-source.yml'), 'utf8')
+  const install = source.indexOf('npm --prefix core/dsh-plugins/calendar ci --include=dev --ignore-scripts')
+  assert.ok(install >= 0 && install < source.indexOf('npm --prefix core/dsh-plugins/calendar test'))
+})
+
+function workflowDispatchInputFrom(source, inputName) {
+  const lines = source.split(/\r?\n/)
+  const onStart = lines.findIndex(line => /^on:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(onStart, -1, 'workflow must declare on')
+  const onEnd = lines.findIndex((line, index) => index > onStart && /^\S/.test(line) && !line.startsWith('#'))
+  const onLines = lines.slice(onStart + 1, onEnd === -1 ? lines.length : onEnd)
+  const dispatchStart = onLines.findIndex(line => /^  workflow_dispatch:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(dispatchStart, -1, 'workflow must declare workflow_dispatch')
+  const inputsStart = onLines.findIndex((line, index) => index > dispatchStart && /^    inputs:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(inputsStart, -1, 'workflow_dispatch must declare inputs')
+  const targetStart = onLines.findIndex((line, index) => index > inputsStart && new RegExp(`^      ${inputName}:\\s*(?:#.*)?$`).test(line))
+  assert.notEqual(targetStart, -1, `workflow_dispatch must declare input ${inputName}`)
+  const fields = {}
+  for (let index = targetStart + 1; index < onLines.length; index += 1) {
+    const line = onLines[index]
+    if (!line.trim() || /^\s*#/.test(line)) continue
+    if (!/^        /.test(line)) break
+    const match = /^        ([a-z0-9_-]+):\s*(.+)$/.exec(line)
+    if (match) fields[match[1]] = unquoteYamlScalar(match[2])
+  }
+  return fields
+}
+
+function evaluateMacosZipOnlyExpression(expression, { matrix, inputs }) {
+  const clauses = splitTopLevel(expression, '&&')
+  assert.equal(clauses.length, 2, `MACOS_ZIP_ONLY must be a 2-clause conjunction, got: ${expression}`)
+  return clauses.every(clause => {
+    const eq = /^matrix\.script\s*==\s*'([^']+)'$/.exec(clause)
+    if (eq) return String(matrix.script ?? '').toLowerCase() === eq[1].toLowerCase()
+    if (/^!inputs\.macos_dmg$/.test(clause)) return !inputs.macos_dmg
+    assert.fail(`Unsupported MACOS_ZIP_ONLY clause: ${clause}`)
+  })
+}
+
+function pullRequestPathsFrom(source) {
+  const lines = source.split(/\r?\n/)
+  const onStart = lines.findIndex(line => /^on:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(onStart, -1, 'workflow must declare on')
+  const onEnd = lines.findIndex((line, index) => index > onStart && /^\S/.test(line) && !line.startsWith('#'))
+  const onLines = lines.slice(onStart + 1, onEnd === -1 ? lines.length : onEnd)
+  const prStart = onLines.findIndex(line => /^  pull_request:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(prStart, -1, 'workflow must declare pull_request')
+  const prEnd = onLines.findIndex((line, index) => index > prStart && /^  [a-z0-9_-]+:/.test(line))
+  const prLines = onLines.slice(prStart + 1, prEnd === -1 ? onLines.length : prEnd)
+  const pathsStart = prLines.findIndex(line => /^    paths:\s*(?:#.*)?$/.test(line))
+  assert.notEqual(pathsStart, -1, 'pull_request must declare paths')
+  const paths = []
+  for (let index = pathsStart + 1; index < prLines.length; index += 1) {
+    const line = prLines[index]
+    if (!line.trim() || /^\s*#/.test(line)) continue
+    if (!/^      - /.test(line)) break
+    paths.push(unquoteYamlScalar(line.replace(/^      - /, '')))
+  }
+  return paths
+}
+
+function stepRunCommands(step) {
+  const lines = step.split('\n')
+  const runIndex = lines.findIndex(line => /^\s*(?:-\s*)?run:\s*/.test(line))
+  if (runIndex === -1) return []
+  const inline = lines[runIndex].replace(/^\s*(?:-\s*)?run:\s*/, '').trim()
+  if (inline && !/^[>|][-+]?$/.test(inline)) return [inline.replace(/\s+#.*$/, '').trim()]
+  const commands = []
+  for (let index = runIndex + 1; index < lines.length; index += 1) {
+    const line = lines[index]
+    if (!line.trim() || /^\s*#/.test(line)) continue
+    if (/^        \S/.test(line) && !/^          /.test(line)) break
+    commands.push(line.trim())
+  }
+  return commands
+}
+
+function assertDmgPublisherContract(source) {
+  const prPaths = new Set(pullRequestPathsFrom(source))
+  for (const path of ['scripts/macos-dmg/**', 'scripts/prepare-macos-dmg.mjs', 'tests/prepare-macos-dmg.test.mjs']) {
+    assert.ok(prPaths.has(path), `validate-desktop-publisher.yml on.pull_request.paths must include ${path}`)
+  }
+  const contractsJob = jobsFrom(source).find(entry => entry.name === 'build-contracts')
+  assert.ok(contractsJob, 'validate-desktop-publisher.yml has build-contracts job')
+  const dmgSteps = stepsFrom(contractsJob).filter(step => stepRunCommands(step).some(cmd => /\bnode\s+--test\b.*\btests\/prepare-macos-dmg\.test\.mjs\b/.test(cmd)))
+  assert.equal(dmgSteps.length, 1, 'build-contracts must have an active step running tests/prepare-macos-dmg.test.mjs')
+  assert.doesNotMatch(dmgSteps[0], /^\s+if:/m, 'DMG fixture step must not have a conditional if guard that skips execution')
+}
+
+test('development desktop zip-only flag covers push, manual default, opt-in DMG, and non-macOS targets', async () => {
+  const all = await workflows(['development-desktop.yml', 'desktop-candidates.yml'])
+  const devSource = all.find(entry => entry.name === 'development-desktop.yml').source
+  const candidateSource = all.find(entry => entry.name === 'desktop-candidates.yml').source
+  const macosDmgInput = workflowDispatchInputFrom(devSource, 'macos_dmg')
+  assert.equal(macosDmgInput.type, 'boolean', 'macos_dmg input must be boolean')
+  assert.equal(macosDmgInput.default, 'false', 'macos_dmg input must default to false')
+  const manualDefault = macosDmgInput.default === 'true'
+  const buildJob = jobsFrom(devSource).find(entry => entry.name === 'build')
+  const buildStep = stepsFrom(buildJob).find(step => step.includes('- name: Build and accept desktop app'))
+  assert.ok(buildStep, 'development-desktop.yml has Build and accept desktop app step')
+  const exprMatch = /^\s+MACOS_ZIP_ONLY:\s*\$\{\{\s*(.+?)\s*\}\}\s*(?:#.*)?$/m.exec(buildStep)
+  assert.ok(exprMatch, 'development-desktop.yml defines MACOS_ZIP_ONLY')
+  assert.match(buildStep, /if \[\[ "\$MACOS_ZIP_ONLY" == true \]\]; then options\+=\(--zip-only\); fi/)
+  assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'macos' }, inputs: {} }), true, 'push event defaults to zip-only on macOS')
+  assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'macos' }, inputs: { macos_dmg: manualDefault } }), true, 'manual default uses zip-only on macOS')
+  assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'macos' }, inputs: { macos_dmg: true } }), false, 'manual macos_dmg=true builds full DMG')
+  assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'windows' }, inputs: { macos_dmg: manualDefault } }), false, 'Windows never sets zip-only')
+  assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'linux' }, inputs: { macos_dmg: manualDefault } }), false, 'Linux never sets zip-only')
+  assert.doesNotMatch(candidateSource, /--zip-only/, 'desktop-candidates.yml must always build full macOS DMG')
+})
+
+test('validate-desktop-publisher triggers and runs real macOS DMG fixture verification', async () => {
+  const [publisher] = await workflows(['validate-desktop-publisher.yml'])
+  assertDmgPublisherContract(publisher.source)
+  assert.throws(
+    () => assertDmgPublisherContract(publisher.source.replace("      - 'scripts/prepare-macos-dmg.mjs'", "      # 'scripts/prepare-macos-dmg.mjs'")),
+    /on\.pull_request\.paths must include scripts\/prepare-macos-dmg\.mjs/,
+    'commented-out trigger path must fail contract',
+  )
+  assert.throws(
+    () => assertDmgPublisherContract(publisher.source.replace(
+      '      - name: Verify DMG packaging and layout on a small native app\n',
+      '      - name: Verify DMG packaging and layout on a small native app\n        if: false\n',
+    )),
+    /must not have a conditional if guard/,
+    'disabled DMG fixture step must fail contract',
+  )
+  assert.throws(
+    () => assertDmgPublisherContract(publisher.source.replace(
+      '        run: node --test tests/prepare-macos-dmg.test.mjs',
+      '        run: |\n          # node --test tests/prepare-macos-dmg.test.mjs\n          node --version',
+    )),
+    /must have an active step running tests\/prepare-macos-dmg\.test\.mjs/,
+    'commented-out DMG fixture command must fail contract',
+  )
 })

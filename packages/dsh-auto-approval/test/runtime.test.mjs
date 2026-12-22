@@ -49,7 +49,10 @@ async function run(t, { auto, preset = 'auto-approval', command, workdir, before
   await mkdir(root, { recursive: true })
   const home = await mkdtemp(join(root, 'run-'))
   const load = async (name, config) => { const module = await import(name); await ctx.plugin(module.default ?? module, config) }
-  for (const name of ['@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent', '@deepseek-ai/dsh-tool-executor-native']) await load(name)
+  const current = typeof (await import('@deepseek-ai/dsh-session')).default === 'undefined'
+  const sessions = current ? ['@deepseek-ai/dsh-session-data-persisted', '@deepseek-ai/dsh-session-store'] : ['@deepseek-ai/dsh-session']
+  const registry = current ? '@deepseek-ai/dsh-tool-registry-native' : '@deepseek-ai/dsh-tool-executor-native'
+  for (const name of ['@deepseek-ai/dsh-llm', ...sessions, '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent', registry]) await load(name)
   for (const [name, config] of [
     ['@deepseek-ai/dsh-session-persistence-jsonl', { root: join(home, 'sessions') }],
     ['@deepseek-ai/dsh-agent-loop', { agents: [] }],
@@ -106,9 +109,9 @@ async function run(t, { auto, preset = 'auto-approval', command, workdir, before
   if (cd) await ctx.workingDirectory.set(handle.agent, await cd(home))
   handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Copy the report to my Downloads folder.' }], source: { kind: 'user' } }))
   await handle.agent.whenIdle()
-  const events = handle.agent.session.snapshotEvents()
+  const events = current ? await handle.agent.session.readEvents() : handle.agent.session.snapshotEvents()
   const notices = events.filter(({ type, data }) => type === 'user/message' && data.source.kind === 'auto-approval')
-  return { home, bodies, outcomes, userAnswers, events, notices, requests }
+  return { home, current, bodies, outcomes, userAnswers, events, notices, requests }
 }
 
 const runtime = { skip: !process.env.EDUWORK_AUTO_APPROVAL_RUNTIME, timeout: 20_000 }
@@ -139,12 +142,15 @@ test('real Runtime: an approved escalation runs without reaching the user, with 
   assert.match(JSON.stringify(result.requests.at(-1).messages), /<system-reminder>\\n自动审批放行了这次越界申请，没有询问用户（bash）。这条是运行环境的记录，不是用户发的消息。/)
 })
 
-test('real Runtime: after the session changes directory, the workspace is still the sandbox boundary', runtime, async t => {
+test('real Runtime: after a directory change the review reflects the Runtime sandbox boundary, not the tool workdir', runtime, async t => {
   const outside = async home => { await mkdir(`${home}-outside`); return `${home}-outside` }
   const result = await run(t, { auto: 0.9, command: 'cp report.csv ~/Downloads/', workdir: 'sub', cd: outside })
   const { state } = result.bodies[0]
-  assert.equal(state.工作区, await realpath(result.home))
-  assert.equal(state.当前目录, join(await realpath(`${result.home}-outside`), 'sub'))
+  // 0.2 uses the session header. With 0.3 the sandbox follows the working-directory service.
+  // An individual tool's relative workdir must never become the workspace root.
+  const changed = await realpath(`${result.home}-outside`)
+  assert.equal(state.工作区, result.current ? changed : await realpath(result.home))
+  assert.equal(state.当前目录, join(changed, 'sub'))
 })
 
 test('real Runtime: a call another policy asks about goes to the user without a review', runtime, async t => {

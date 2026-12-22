@@ -2,7 +2,7 @@
 
 ## Studio navigation and artifact lifecycle
 
-On official DSH `0.2.1-rc.2`, Studio registers a native Sidebar tab and Start entry. The host owns collapse/fullscreen, per-session tab restoration and global main panels. Studio renders inside that tab without an overlay, custom expand control or parallel fullscreen state. Drafts, artifact selection and learning progress remain per session.
+Studio registers a native Sidebar tab and Start entry. The host owns collapse/fullscreen, per-session tab restoration and global main panels. Studio renders inside that tab without an overlay, custom expand control or parallel fullscreen state. Drafts, artifact selection and learning progress remain per session.
 
 Legacy hosts retain `plugins/dsh-knowledge-studio/ui-preferences.json` and preference RPC compatibility. The current Sidebar client neither reads nor writes that preference and does not use it to open new-session tabs. Those files remain intact for older integrations.
 
@@ -37,8 +37,9 @@ file, including continuation pages, and does not recreate layout in the browser.
 
 ```mermaid
 flowchart LR
-  Files[Workspace files] --> Studio[Knowledge Studio]
-  Studio --> Knowledge[Existing local index and source evidence]
+  Files[Workspace files] --> Sources[DSH filesystem and excerpt selection]
+  Sources --> Studio[Knowledge Studio]
+  Studio --> Artifacts[Saved artifacts and citation snapshots]
   Studio --> Shared[Artifact services]
   Tools[DSH dialogue tools and skills] --> Shared
   Shared --> Office[Office Python engine]
@@ -67,22 +68,21 @@ DSH extensions register through `ctx.artifactServices.registerSpeechProvider(pro
 
 Structured audio/video and editable React projects share the renderer and timing utilities. The editable starter is a distinct template, not another renderer. The managed media runtime uses Remotion 4.0.520, mediabunny 1.55.5 and React/React DOM 18.3.1. Six licensed 192 kbps MP3 tracks share one catalog; TTS remains WAV. Existing legacy environment variables, project markers and historical audio formats remain supported; new generic narration uses WAV and a voice discovered from the provider registry.
 
-## Persistence
+## Source selection and persistence
 
-Agent tools default to `knowledge_studio_create_artifact` only. Integrations that
-maintain an optional local index can explicitly configure `indexedRetrievalTools:
-true` to expose the legacy index status/search/read/neighbors tools. Index state
-is not a prerequisite for Studio creation; ordinary source reads use host tools.
-`pathPrefix` selects existing input sources, never the Studio output location.
-An empty explicit scope fails without silently widening that scope.
+Studio exposes `knowledge_studio_create_artifact` to the agent. For each request,
+`basicEvidence` reads supported files through the host filesystem and selects
+excerpts within the read limits. `pathPrefix` restricts input to an existing file
+or folder relative to the workspace. A scope without usable material fails
+without widening the search. Studio chooses the output location separately.
 
 Shared Office and structured media tools accept a direct object `spec`. Legacy
 `spec_json` is still supported, but callers must supply exactly one form. Parsing
 never rewrites backslashes or guesses how double-encoded document text was meant.
 
-Artifact generation uses `generation.js` for independent, cancellable model requests and citation snapshots. Existing local indexes support retrieval; unindexed workspaces use original files through `basicEvidence`. Wiki generation, its tools, RPC methods, settings and reader are excluded from this build. Old database tables, task records and saved artifacts are retained without a Wiki migration or automatic resume.
+Studio uses `generation.js` to run cancellable model requests and save citation snapshots. Text excerpts record line numbers. PDF excerpts record the position in the file, which may differ from printed page numbers. When an artifact opens, Studio can check a file citation against its saved revision. A saved excerpt remains available if the file changed or verification is unavailable. See [migration](MIGRATION.md) for older artifacts.
 
-The settings namespace remains `dsh-knowledge-studio`. Knowledge stays under `DSH_HOME/plugins/dsh-knowledge-studio/workspaces`; artifact metadata uses `artifacts.json`, with exports alongside it. Package scope changes do not rename these locations. Generated workspace jobs use `.artifacts/media` and editable projects retain the legacy `.ecnu-agent/video-projects` location to preserve existing project references.
+The settings namespace remains `dsh-knowledge-studio`. By default, Studio stores artifact metadata in `DSH_HOME/plugins/dsh-knowledge-studio/artifacts.json` and generated files in the adjacent `exports/` directory. Package scope changes do not rename these locations. Generated workspace jobs use `.artifacts/media` and editable projects retain the legacy `.ecnu-agent/video-projects` location to preserve existing project references.
 
 Package/RPC ownership is `@eduwork/dsh-knowledge-studio`; the `knowledgeStudio` and `artifactServices` service identifiers and Cordis row IDs remain stable. No strong dependency on the Memory plugin is introduced.
 

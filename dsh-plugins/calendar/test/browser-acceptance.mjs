@@ -13,35 +13,19 @@
 // the panel is mounted on a plain page, and the calendar behind it is the real
 // service over a temporary storage root.
 //
-//   EDUWORK_TEST_RUNTIME=/path/to/product/d node test/browser-acceptance.mjs
+//   EDUWORK_TEST_RUNTIME=/path/to/prepared/runtime npm run test:browser
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { createRequire, registerHooks } from 'node:module'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { runtime, load } from './support/load-bundle.mjs'
 
-const runtime = process.env.EDUWORK_TEST_RUNTIME
-assert.ok(runtime, 'Set EDUWORK_TEST_RUNTIME to an installed product/d directory')
-const require = createRequire(join(runtime, 'package.json'))
-const { build } = require('esbuild')
-const { chromium } = require('playwright-core')
-
+assert.ok(runtime, 'Set EDUWORK_TEST_RUNTIME to a prepared DSH Runtime')
 const pluginRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const runtimeParent = pathToFileURL(join(runtime, 'package.json')).href
-
-// One copy of React for the panel and for this file's service, pointed at the
-// shell's own copy so the renderer and the elements agree on which React is which.
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === 'zod' || specifier.startsWith('@deepseek-ai/')) {
-      return next(specifier, { ...context, parentURL: runtimeParent })
-    }
-    return next(specifier, context)
-  },
-})
-const load = async name => import(pathToFileURL(require.resolve(name)).href)
 
 const SOURCE = 'ecnu:timetable'
 const NOTE = '期末要背 P187，第三章习题'
@@ -104,7 +88,7 @@ async function withCalendar(root, body) {
 /**
  * Bundle the panel for the browser.
  *
- * The same source the release build compiles, through the same esbuild. Two things
+ * The same panel source is bundled with the test esbuild. Two things
  * are taken from the page rather than bundled: React, because two copies would give
  * the renderer a different one than the elements were made with, and the UI
  * primitives package, which is a shell library that does not bundle on its own. The
@@ -207,6 +191,17 @@ window.__dayInWeek = (offset) => {
 };
 `
 
+// Use the plugin's single React development dependency for the panel and renderer.
+// React 19 no longer includes standalone UMD files.
+const reactBundle = await build({
+  stdin: {
+    contents: "window.React = require('react'); window.ReactDOM = { ...require('react-dom'), createRoot: require('react-dom/client').createRoot }",
+    resolveDir: pluginRoot,
+  },
+  bundle: true, write: false, platform: 'browser', format: 'iife',
+  define: { 'process.env.NODE_ENV': '"development"' },
+})
+
 /** One server: the API in front of the calendar, and the page around the panel. */
 async function serve(calendar, panel, methods) {
   const page = fixture(methods)
@@ -231,10 +226,9 @@ async function serve(calendar, panel, methods) {
         response.end(primitives)
         return
       }
-      if (request.url === '/react.js' || request.url === '/react-dom.js') {
+      if (request.url === '/react.js') {
         response.setHeader('Content-Type', 'text/javascript')
-        response.end(await readFile(join(runtime, 'node_modules',
-          request.url === '/react.js' ? 'react/umd/react.development.js' : 'react-dom/umd/react-dom.development.js')))
+        response.end(reactBundle.outputFiles[0].contents)
         return
       }
       if (request.url.startsWith('/api/')) {
@@ -266,7 +260,6 @@ body { font: 14px system-ui; margin: 0 }
 </style>
 <div id="calendar"></div>
 <script src="/react.js"></script>
-<script src="/react-dom.js"></script>
 <script src="/primitives.js"></script>
 <script src="/panel.js"></script>
 <script>${page}</script>
@@ -1226,13 +1219,14 @@ await acceptance('整门课笔记、单次覆盖、恢复默认和提醒设置�
       await editor.getByRole('button', { name: '保存', exact: true }).click()
       await editor.waitFor({ state: 'detached' })
       await sidebar(page).getByText('个人设置', { exact: true }).click()
+      await page.getByRole('combobox', { name: '提醒设置' }).waitFor()
       await page.getByRole('combobox', { name: '设置范围' }).selectOption('series')
       await page.getByRole('combobox', { name: '提醒设置' }).selectOption('relative')
-      await page.getByRole('spinbutton', { name: '提前分钟数' }).fill('15')
+      await page.getByRole('spinbutton', { name: '提前分钟数' }).fill('23')
       await page.getByRole('button', { name: '保存个人设置', exact: true }).click()
       await poll(async () => calendar.personalFor({ source: SOURCE, uid: 'settings' }).note?.text, 'Every class note', 'series note was saved')
       const ref = { source: SOURCE, uid: 'settings', originalStart: `${day}T09:00` }
-      await poll(() => calendar.personalFor(ref).reminder?.minutes, 15, 'series reminder saved')
+      await poll(() => calendar.personalFor(ref).reminder?.minutes, 23, 'series reminder saved')
       await sidebar(page).getByRole('button', { name: '编辑笔记', exact: true }).click()
       await editor.getByRole('textbox', { name: '笔记' }).fill('Only this class')
       await editor.getByRole('button', { name: '保存', exact: true }).click()
@@ -1244,7 +1238,7 @@ await acceptance('整门课笔记、单次覆盖、恢复默认和提醒设置�
       await editor.waitFor({ state: 'detached' })
       await sidebar(page).getByText('Every class note', { exact: true }).waitFor()
       assert.equal(calendar.personalFor(ref).note?.text, 'Every class note')
-      assert.deepEqual(calendar.personalFor(ref).reminder, { kind: 'relative', minutes: 15 })
+      assert.deepEqual(calendar.personalFor(ref).reminder, { kind: 'relative', minutes: 23 })
     })
   }))
 })

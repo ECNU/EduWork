@@ -1,8 +1,10 @@
+import { mindmapExcerpt } from './mindmap-evidence.js'
+
 const itemKeys={quiz:'questions',flashcards:'cards',report:'sections',mindmap:'nodes',table:'rows',slides:'slides',audio:'segments',video:'scenes'}
 
 /** One request owns one exact label map. Stored artifacts and public APIs keep
  * canonical evidence IDs; neither fuzzy matching nor a global label cache is used. */
-export function createEvidenceBundle(input,{maxCharacters=56000}={}) {
+export function createEvidenceBundle(input,{maxCharacters=56000,mindmap=false}={}) {
   if(!Number.isSafeInteger(maxCharacters)||maxCharacters<=0)throw new Error('Invalid evidence bundle limit')
   const labels=new Map(),seen=new Set(),evidence=[],blocks=[]
   let length=0
@@ -11,17 +13,19 @@ export function createEvidenceBundle(input,{maxCharacters=56000}={}) {
     if(typeof id!=='string'||!id)throw new Error('来源缺少有效标识')
     if(seen.has(id))continue
     const label=`S${labels.size+1}`
-    const block=[
+    const header=[
       `Evidence ID: ${label}`,
       `Source: ${item.path}`,
       `Location: ${item.locator==='page'?`pages ${item.pageStart}-${item.pageEnd}`:`lines ${item.lineStart}-${item.lineEnd}`}`,
       `Heading: ${item.heading??''}`,
-      String(item.content??'').slice(0,1600),
     ].join('\n')
+    const allowance = Math.min(1600, Math.floor(maxCharacters / input.length) - header.length - 8)
+    const excerpt = mindmap ? mindmapExcerpt(item, Math.max(200, allowance)) : String(item.content??'').slice(0,1600)
+    const block = header + '\n' + excerpt
     const nextLength=length+block.length+(blocks.length?7:0)
     // Do not authorize a label whose source block was cut out of the prompt.
     if(nextLength>maxCharacters)break
-    labels.set(label,id);seen.add(id);evidence.push(item);blocks.push(block);length=nextLength
+    labels.set(label,id);seen.add(id);evidence.push(mindmap ? { ...item, excerpt } : item);blocks.push(block);length=nextLength
   }
   if(!evidence.length)throw new Error('当前请求没有可容纳的来源片段')
   return {text:blocks.join('\n\n---\n\n'),evidence,labels:Object.fromEntries(labels),

@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { EventEmitter } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
+import * as profile from '../../dsh-host/product-profile.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from '../src/first-run.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from '../src/bootstrap-profile.mjs'
 
@@ -82,7 +83,11 @@ test('deferred startup initializes Electron off the real profiles and claims a s
   const userData = join(base, 'installed', 'browser')
   const defaultProfile = join(base, 'roaming', 'EduWork')
   let lockPath
-  for (const deferred of ['intent', 'redirect', 'first-run', 'duplicate', 'normal']) {
+  for (const deferred of ['intent', 'updated-intent', 'redirect', 'first-run', 'duplicate', 'normal']) {
+    const migration = deferred === 'intent' || deferred === 'updated-intent' ? { intent: {}, store: {} } : undefined
+    const argv = deferred === 'updated-intent' ? ['EduWork.exe', '--updated'] : ['EduWork.exe']
+    const digest = 'a'.repeat(64)
+    const env = { EDUWORK_APPROVED_MIGRATION_SHA256: digest }
     const app = new EventEmitter()
     let profile = defaultProfile, logs, activated = false
     app.getAppPath = () => base
@@ -98,13 +103,15 @@ test('deferred startup initializes Electron off the real profiles and claims a s
     }
     const result = runInNewContext(`${configure}\nconfigureEduworkPaths()`, {
       app, join, bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile, mkdtempSync,
-      importOwnerExited: () => false, process: { platform: 'win32', env: {} },
+      importOwnerExited: () => false, process: { platform: 'win32', argv, env },
       readFileSync: () => '{"schemaVersion":1,"shell":"electron","appId":"eduwork","distribution":"eduwork"}',
       desktopPaths: () => ({ userData }), applyDesktopBrand() {}, attachAppActivation() {}, activationWindows() {},
-      installedMigrationIntent: () => deferred === 'intent', readPortableRedirect: () => deferred === 'redirect',
+      installedMigrationIntent: () => migration, readPortableRedirect: () => deferred === 'redirect',
       firstRunPendingSync: () => deferred === 'first-run' || deferred === 'duplicate',
       activateEduworkPaths: () => { activated = true },
     })
+    assert.equal(migration?.approval, deferred === 'updated-intent' ? digest : undefined)
+    assert.equal(Object.hasOwn(env, 'EDUWORK_APPROVED_MIGRATION_SHA256'), false)
     if (deferred === 'normal') {
       assert.equal(result, undefined)
       assert.equal(activated, true)
@@ -315,4 +322,41 @@ test('import failure offers retry, and cancelling the error never falls back to 
     importFailed: async () => false,
   })
   assert.deepEqual(cancelled, { action: 'cancel' })
+})
+
+test('desktop checks the data owner before seeding or updating configuration', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-owner-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const home = join(root, 'dsh'), marker = join(home, '.eduwork-desktop-home.json')
+  const config = join(root, 'eduwork.jsonc'), product = join(root, 'product')
+  await mkdir(product)
+  await writeFile(join(product, 'assembly.json'), JSON.stringify({ distribution: 'eduwork' }))
+  const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const start = source.slice(source.indexOf('async function prepareDesktop()'), source.indexOf('  if (publisher) paths.config'))
+  const calls = []
+  const run = runInNewContext(start + '\n}\nprepareDesktop', {
+    ...profile, readFile, join, isAbsolute: () => true, paths: { home, config, product },
+    settings: { distribution: 'eduwork', dataLayout: 'installed', configurationOwnership: 'user' },
+    process: { platform: 'win32', env: {} }, lifecycle: { check() {} }, startupCancelled: false,
+    startupAppearance: () => ({}), isDsh030Development: () => false,
+    initializeUserConfig: async () => calls.push('seed'),
+    publisherBootstrap: async () => calls.push('bootstrap'),
+  })
+  await run()
+  assert.deepEqual(calls.splice(0), ['seed', 'bootstrap'])
+  assert.equal(existsSync(home), false)
+  await mkdir(home)
+  const owner = { schemaVersion: 1, shell: 'electron', distribution: 'eduwork' }
+  await writeFile(marker, JSON.stringify(owner))
+  await run()
+  assert.deepEqual(calls.splice(0), ['seed', 'bootstrap'])
+  for (const invalid of [JSON.stringify({ ...owner, distribution: 'other' }), JSON.stringify({ ...owner, shell: 'wails' }), '{']) {
+    await writeFile(marker, invalid)
+    await assert.rejects(run(), /another desktop edition|归属标记已损坏/)
+    assert.deepEqual(calls, [])
+    assert.equal(await readFile(marker, 'utf8'), invalid)
+  }
+  await writeFile(join(product, 'assembly.json'), JSON.stringify({ distribution: 'other' }))
+  await assert.rejects(run(), /editions do not match/)
+  assert.deepEqual(calls, [])
 })

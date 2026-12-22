@@ -8,18 +8,24 @@ import { isDeepStrictEqual } from 'node:util'
 
 const missing = error => { if (error.code !== 'ENOENT') throw error }
 
+// Both generations activate their own tools after a successful skill call.
+// Keep the pinned defaults for each package unless the preset supplies a list.
+function officeActivation({ name, config }) {
+  let defaults
+  if (name === '@deepseek-ai/dsh-tool-document') defaults = ['office']
+  else if (name === '@deepseek-ai/dsh-tool-office') defaults = ['office', 'office-docx', 'office-xlsx', 'office-pptx']
+  else return {}
+  const aliases = ['artifact-documents', 'artifact-spreadsheets', 'artifact-presentations']
+  return { config: { ...config, activationSkills: [...new Set([...(config?.activationSkills ?? defaults), ...aliases])] } }
+}
+
 // Take complete definitions from the pinned official bundle. Only the skill
 // provider is replaced; tools, permissions and scoped preset ownership remain.
 export async function nativePresetPatches(runtime, parse) {
   const result = []
   const replaceSkills = rows => rows.map(row => ({ ...row,
     ...(row.name === '@deepseek-ai/dsh-skill-filesystem' ? { name: '@chatecnu-work/dsh-skill-control-native' } : {}),
-    // rc.2's native Office tools are admitted by the skill names the model
-    // actually loads. Keep upstream names as well as EduWork's public aliases.
-    ...(row.name === '@deepseek-ai/dsh-tool-office' ? { config: { ...row.config,
-      activationSkills: [...new Set([...(row.config?.activationSkills ?? ['office', 'office-docx', 'office-xlsx', 'office-pptx']),
-        'artifact-documents', 'artifact-spreadsheets', 'artifact-presentations'])],
-    } } : {}),
+    ...officeActivation(row),
     ...(row.group === true && Array.isArray(row.config) ? { config: replaceSkills(row.config) } : {}),
   }))
   for (const name of ['standard', 'ptc', 'minimal', 'cordis']) {

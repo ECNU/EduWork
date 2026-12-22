@@ -18,7 +18,7 @@ import { copyDshBundledSkills, resolveDshSkillChild } from './lib/dsh-skills.mjs
 import { verifyPublishedPackageFiles } from './published-package-inputs.mjs'
 import { editionClientExternals } from './lib/edition-client.mjs'
 
-const { values } = parseArgs({ options: Object.fromEntries(['product','edition','version','publisher-descriptors','channel','runtime-lock'].map(key=>[key,{type:'string'}])) })
+const { values } = parseArgs({ options: Object.fromEntries(['product','edition','version','publisher-descriptors','channel','runtime-lock','dsh030-compiler'].map(key=>[key,{type:'string'}])) })
 for(const key of ['product','version']) if(!values[key]) throw Error('Missing --'+key)
 const release=desktopVersion(values.version), stable=!release.prerelease
 if(values.channel && values.channel!==release.channel) throw Error('Version does not match the explicit source build channel')
@@ -41,7 +41,7 @@ if(values.edition){
   const edition=resolve(values.edition), distribution=await read(join(edition,'edition/distribution.json'))
   assert.deepEqual([...(identity.excludedOptionalBundles??[])].sort(), [...(distribution.excludedOptionalBundles??[])].sort(),
     'Edition optional bundle selection differs from assembly; pass --edition during source product assembly')
-  const require=createRequire(join(product,'d/package.json')), {build}=require('esbuild')
+  const require=createRequire(join(product,'d/package.json'))
   const runtime=await read(join(product,'d/package.json'))
   let composition=await read(join(product,'composition.json'))
   const entries=[]
@@ -55,9 +55,13 @@ if(values.edition){
     await save(join(destination,'package.json'),manifest)
     runtime.dependencies[plugin.name]=manifest.version
     entries.push({id:plugin.id,name:plugin.name,config:plugin.config??{}})
-    if(manifest.dsh?.client && await access(join(destination,'src/client.ts')).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error})) await build({absWorkingDir:destination,entryPoints:['src/client.ts'],outfile:'lib/client.js',bundle:true,platform:'browser',format:'cjs',target:'es2022',minify:true,
+    if(manifest.dsh?.client && await access(join(destination,'src/client.ts')).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error})) {
+      assert(values['dsh030-compiler'], 'Edition client builds require the pinned desktop compiler')
+      const {build}=createRequire(join(resolve(values['dsh030-compiler']),'package.json'))('esbuild')
+      await build({absWorkingDir:destination,entryPoints:['src/client.ts'],outfile:'lib/client.js',bundle:true,platform:'browser',format:'cjs',target:'es2022',minify:true,
       nodePaths:[join(product,'d/node_modules')],external:editionClientExternals(manifest),
       banner:{js:`window.__ModuleLoader__.load({id:${JSON.stringify(plugin.name)},factory:(require)=>{var module={exports:{}};var exports=module.exports;`},footer:{js:'return module.exports;}});'}})
+    }
   }
   const boot=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href)
   const lowerLayers=await loadDistributionBundleLayers(join(product,'d'),identity.bundles,boot)

@@ -52,7 +52,7 @@ Calendar source descriptions are read-only and included in exports. ICS includes
 
 The project-pinned compiler builds the client through `build-client.mjs` / `build-client.ps1`, called by the shared product assembly flow. FullCalendar is bundled into the calendar client. When the plugin is assembled, React, UI primitives and the active palette come from the host. See the [module proposal](../../docs/proposals/calendar/README_EN.md) and [package development guide](../../docs/PACKAGES.md).
 
-After preparing the project Runtime, set `EDUWORK_TEST_RUNTIME` to its `product/d` directory and run `npm test` in this plugin directory. Run `npm run test:browser` for browser panel checks; the default browser channel is locally installed Edge, overridable through `EDUWORK_BROWSER_CHANNEL`.
+Run `npm ci` in this plugin directory, set `EDUWORK_TEST_RUNTIME` to the absolute path of the prepared DSH Runtime, then run `npm test`. Run `npm run test:browser` for browser panel checks; the default browser channel is locally installed Edge, overridable through `EDUWORK_BROWSER_CHANNEL`.
 
 Browser checks mount the real panel and calendar service with stand-ins for base UI primitives. They verify panel interactions, not the full desktop shell, a live model conversation or a school API.
 

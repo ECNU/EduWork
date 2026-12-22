@@ -150,7 +150,7 @@ test('whole-config replacement keeps precedence after subsequent object patches'
   assert.deepEqual(composeEntries([composition])[0].config, { first: true, second: true })
 })
 
-test('group replacement retains the official stale-target skip behavior', { skip: !runtime }, () => {
+test('rc.4 selects new children after group replacement and preserves their merged defaults', { skip: !runtime }, () => {
   const composition = [{ insert: [{ id: 'group', group: true, config: initial()[0].insert }] }]
   const patches = [
     { id: 'group', config: [{ id: 'new-child', name: 'synthetic-new', config: { keep: true } }] },
@@ -159,13 +159,16 @@ test('group replacement retains the official stale-target skip behavior', { skip
   ]
   const expectedWarnings = [], actualWarnings = []
   const expected = composeEntries([composition, patches], message => expectedWarnings.push(message))
+  // rc.4 rebuilds the group index. The product intentionally merges object defaults.
+  assert.equal(expected[0].config[0].disabled, true)
+  expected[0].config[0].config = { keep: true, changed: true }
   assert.deepEqual(compose(composition, patches, actualWarnings), expected)
   assert.deepEqual(actualWarnings, expectedWarnings)
   const lowerWarnings = []
   const output = mergeDistributionConfigPatches([], patches, composeEntries, [composition])
   assert.deepEqual(composeEntries([composition, output], message => lowerWarnings.push(message)), expected)
   assert.deepEqual(lowerWarnings, expectedWarnings, 'bundle-layer targets retain the same stale-index behavior')
-  assert.equal(expected[0].config[0].disabled, undefined)
+  assert.equal(expected[0].config[0].disabled, true)
 })
 
 test('installed bundle defaults are retained without copying or mutating bundle entries', { skip: !runtime }, async () => {

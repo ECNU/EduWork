@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { randomUUID } from 'node:crypto'
+import * as connection from '@deepseek-ai/dsh-client-connection'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { WebServer } from '@deepseek-ai/dsh-host-webserver'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
@@ -18,13 +20,35 @@ test('real DSH Web Host uses one OIDC Access Token for models and explicit exten
   ctx.on('oidc/accounts-changed', event => events.push(event))
   t.after(async () => { for (const fiber of fibers.reverse()) await fiber.dispose() })
   fibers.push(await ctx.plugin(LlmRuntime), await ctx.plugin(Credentials),
-    await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 }),
-    await ctx.plugin(OidcAccountService, { backend: 'web', profile: f.rawProfile }))
+    await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 }))
+  // A 0.3 Web Host requires a live Peer, separate from the OIDC grant.
+  // Exercise the real Connection policy with a fixture-only browser session.
+  const headers = {}
+  if (connection.ConnectionAuthentication) {
+    fibers.push(await ctx.plugin(connection))
+    const peer = ctx.connection.createPeer({ principal: { kind: 'owner' } })
+    const cookie = 'fixture=' + randomUUID()
+    ctx.connection.authentication.register({
+      authenticate: request => request.headers.cookie === cookie ? peer : undefined,
+    })
+    headers.cookie = cookie
+    t.after(() => peer.dispose())
+  }
+  fibers.push(await ctx.plugin(OidcAccountService, { backend: 'web', profile: f.rawProfile }))
   assert.deepEqual(ctx.llm.listProviders(), [])
   assert.equal(await ctx.oidcAccounts.modelAuthorization(f.profile.id, f.origin + '/v1'), false)
   const begin = await ctx.oidcAccounts.begin(f.profile.id)
   const authorization = await fetch(begin.authorizationURL, { redirect: 'manual' })
-  const callback = await fetch(authorization.headers.get('location'), { redirect: 'manual' })
+  const location = authorization.headers.get('location')
+  assert.equal(new URL(location).origin, 'http://127.0.0.1:' + ctx.webServer.port)
+  if (connection.ConnectionAuthentication) {
+    const rejected = await fetch(location, { redirect: 'manual' })
+    assert.equal(rejected.status, 401)
+    assert.deepEqual(events, [])
+    assert.deepEqual([...f.records.keys()], ['PERSONAL_API_KEY'])
+  }
+  const callback = await fetch(location, { redirect: 'manual', headers })
+  assert.equal(callback.status, 302)
   assert.match(callback.headers.get('location'), /dsh_oidc=connected/)
   assert.equal((await ctx.oidcAccounts.status(f.profile.id)).credentialReady, true)
   assert.equal((await ctx.llm.listModels('fixture-ai'))[0].id, 'fixture-model')

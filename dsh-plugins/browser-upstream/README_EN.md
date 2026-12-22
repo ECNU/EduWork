@@ -15,13 +15,15 @@ Disabling the plugin removes existing browser tools. After enabling it again, re
 - `executablePath`: optional, isolated browser only. Desktop builds use bundled Electron Chromium through `DSH_MEDIA_BROWSER`; standalone Hosts without that binding use upstream browser discovery. Missing explicit executables fail.
 - `headless`: `true` by default, isolated browser only. Users may set `false` for a visible managed window, then recreate the session. Per-action mode switching from the old tool is unavailable.
 - `toolCallTimeoutMs`: 120000 by default, between 1000 and 300000.
-- `sidebarWidth`: how wide the desktop app lays out sidebar pages. `sidebar` (the default) follows the sidebar's width; `desktop` lays them out at desktop width and scales them down. Users change it in Settings → General, and it applies at once.
+- `sidebarWidth`: how wide the desktop app lays out sidebar pages. `sidebar` (the default) follows the sidebar's width; `desktop` lays them out at desktop width and scales them down. Users change it in Settings → General, and it applies at once; that row edits the `eduwork-browser` entry the product composes. On DSH 0.3, an instance enabled under another entry ID lays pages out by its own configuration, and General settings has no such row.
 
 For subagents, Web and CLI, each session owns an isolated browser, separate from the sidebar and system browser. Login persistence across restarts is not guaranteed. Inspect the page after interruption instead of replaying submissions. This adapter does not implement remote SSH browsers or computer use.
 
 ## Reading and acting on pages
 
 `browser_read` reads a page as text, a very long one around where it is scrolled to: what the user can see now, plus the links, buttons and fields they can use, each with a number, such as `[#12 button "搜索"]`; to list or save links, pass `addresses`, which follows each link with its address and reads three times as much of the page. A field shows what it holds and what the page says it takes (kind, range, length); a password shows only whether it is filled. Drawings such as charts are marked where they are, with a hint to take a screenshot. `browser_act` takes those numbers and types, clicks, selects, presses keys, scrolls, goes back or waits in one call, stops early when the page moves on and returns the page as it is then, and runs nothing once the page is no longer the one read, the user has clicked or typed in it since, as when they took over, or a control it names has changed; a link that loads another page opens its address directly. Both run through the same Playwright MCP, in the sidebar and in isolated browsers. A screenshot without a file name comes back to the Agent; with a file name it is saved in the workspace and the result gives its full path.
+
+In DSH 0.3's PTC preset, calling `browser_read`, `browser_act` or `browser_layout` from a `run_code` program fails: these tools call Playwright MCP tools in turn, and 0.3 has no public interface for a tool to do that inside a program. Programs can still call the Playwright MCP tools directly.
 
 ## Confirmations
 

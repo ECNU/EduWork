@@ -8,10 +8,15 @@ import { runInNewContext } from 'node:vm'
 
 const runtime = process.env.EDUWORK_TEST_RUNTIME
 const root = fileURLToPath(new URL('../../', import.meta.url))
+function clientRequire() {
+  const react = createRequire(join(process.env.EDUWORK_TEST_DEPENDENCIES ?? runtime, 'package.json'))
+  const host = createRequire(join(runtime, 'package.json'))
+  return name => /^react(?:-dom)?(?:\/|$)/.test(name) ? react(name) : host(name)
+}
 let dependencies
 async function setup() {
   if (dependencies) return dependencies
-  const require = createRequire(join(runtime, 'package.json'))
+  const require = clientRequire()
   const React = require('react'), { renderToStaticMarkup } = require('react-dom/server')
   let LocaleRuntime
   // Use the pinned upstream locale implementation, not a replacement translator.
@@ -23,7 +28,8 @@ async function setup() {
   })
   async function load(relative, extraExports = '') {
     const path = join(root, relative)
-    const { outputFiles } = await require('esbuild').build({
+    const { build } = createRequire(join(process.env.EDUWORK_TEST_COMPILER ?? runtime, 'package.json'))('esbuild')
+    const { outputFiles } = await build({
       stdin: { contents: await readFile(path, 'utf8') + '\n' + extraExports, resolveDir: dirname(path), loader: path.endsWith('tsx') ? 'tsx' : 'ts' },
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic',
       nodePaths: [process.env.EDUWORK_TEST_DEPENDENCIES, runtime].filter(Boolean).map(path => join(path, 'node_modules')),
@@ -33,6 +39,11 @@ async function setup() {
         join(root, 'packages/dsh-knowledge-studio/packages/artifact-services/lib', `${name}.js`),
       ])) },
       plugins: [{ name: 'rpc-transport-fixture', setup(build) {
+        // The parameter dialog never renders an artifact. Fail if it starts doing so.
+        build.onResolve({ filter: /^react-markdown$/ }, () => ({ path: 'react-markdown', namespace: 'unused-preview' }))
+        build.onLoad({ filter: /.*/, namespace: 'unused-preview' }, () => ({
+          contents: 'export default function preview() { throw new Error("Unexpected artifact preview") }; export { preview as defaultUrlTransform }',
+        }))
         build.onLoad({ filter: /[\\/]client[\\/]remote\.(?:js|ts)$/ }, () => ({ contents: 'export default {}; export const knowledgeStudioRemote = {}', loader: 'js' }))
       } }],
     })
@@ -115,7 +126,7 @@ test('account, mail and nested Studio surfaces render the active DSH language', 
 
 test('plugin approval reasons render through the official panel and follow locale changes', { skip: !runtime }, async () => {
   const { React: R, renderToStaticMarkup: render, load, LocaleRuntime } = await setup()
-  const require = createRequire(join(runtime, 'package.json'))
+  const require = clientRequire()
   const locale = new LocaleRuntime({ emit() {} }, undefined, { languages: ['en'], preference: 'zh' })
   // A private-use language keeps the fallback probe independent of newly
   // translated upstream panels (rc.1 now provides French approval labels).
@@ -127,7 +138,7 @@ test('plugin approval reasons render through the official panel and follow local
   runInNewContext(await readFile(join(runtime, 'node_modules/@deepseek-ai/dsh-client-ui-approval/lib/client.js'), 'utf8'), {
     console,
     window: { __ModuleLoader__: { load: definition => {
-      approval = definition.factory(name => name === '@deepseek-ai/dsh-client-ui-primitives' ? {
+      approval = definition.factory(name => name === '@deepseek-ai/dsh-client-ui-primitives/client' ? {
         Button: ({ children }) => R.createElement('button', null, children),
         StateDot: () => R.createElement('span'),
       } : require(name))
@@ -168,10 +179,10 @@ test('plugin approval reasons render through the official panel and follow local
         for (const language of ['zh', 'en', 'qaa', 'zh']) {
           locale.setLocale(language)
           const html = render(R.createElement(Panel, {
-            matched: pending, renderSlot: () => null,
+            matched: pending, renderSlot: () => null, useDocumentPortal: () => R.Fragment,
             renderFactorySlot: (name, props) => {
               assert.ok(factories.has(name), `official approval factory registered: ${name}`)
-              return R.createElement(factories.get(name), { ...props, t: locale.bind('approval'), renderSlot: () => null })
+              return R.createElement(factories.get(name), { ...props, t: locale.bind('approval'), renderSlot: () => null, useDocumentPortal: () => R.Fragment })
             },
             resolveReason: value => locale.resolveText(value), t: locale.bind('approval'),
           }))

@@ -13,6 +13,8 @@ import { Channel, type SocketLike } from './protocol/channel.ts'
 import { Close } from './protocol/close-codes.ts'
 import { prologue } from './protocol/noise.ts'
 import { relayBase } from './protocol/relay.ts'
+import { PushNotifier, type Notice, type NoticePreferences } from './push/notifier.ts'
+import type { sendPush } from './push/web-push.ts'
 import { RelayLink, type Admission, type LinkState } from './relay-link/link.ts'
 
 export interface RemoteAccessOptions {
@@ -28,6 +30,8 @@ export interface RemoteAccessOptions {
   /** The link, the invite, the pending list, the devices or their connections changed. */
   readonly onChange?: () => void
   readonly pairing?: PairingOptions
+  /** Sends one push message; tests replace it. */
+  readonly sendPush?: typeof sendPush
 }
 
 export interface RemoteAccessStatus {
@@ -36,7 +40,8 @@ export interface RemoteAccessStatus {
   /** The open invite; only the local panel can read this. */
   readonly invite?: { readonly link: string; readonly expiresAt: number }
   readonly pending: readonly PendingDevice[]
-  readonly devices: readonly (Device & { readonly connections: number })[]
+  /** `push` says whether the device turned phone notices on; its target stays here. */
+  readonly devices: readonly (Omit<Device, 'push'> & { readonly connections: number; readonly push: boolean })[]
 }
 
 const HANDSHAKE_MS = 10_000
@@ -46,6 +51,7 @@ export class RemoteAccess {
   readonly #relay: string
   readonly #pairing: Pairing
   readonly #connections: Connections
+  readonly #push: PushNotifier
   readonly #link: RelayLink
   /** Every channel past the handshake, admitted or not; stopping closes them all. */
   readonly #channels = new Set<Channel>()
@@ -59,7 +65,8 @@ export class RemoteAccess {
     if (relay === undefined) throw new Error(`not a relay address: ${options.relay}`)
     this.#relay = relay
     this.#pairing = new Pairing(options.store, () => this.#changed(), options.pairing)
-    this.#connections = new Connections(compressPages(options.adapter), options.warn)
+    this.#push = new PushNotifier({ store: options.store, hostName: options.hostName, relay, warn: options.warn, ...options.sendPush && { send: options.sendPush } })
+    this.#connections = new Connections(compressPages(options.adapter), options.warn, this.#push)
     this.#link = new RelayLink({
       relay,
       credential: () => options.credential(),
@@ -92,7 +99,7 @@ export class RemoteAccess {
       link: this.#state,
       ...expiresAt !== undefined && this.#inviteLink !== undefined && { invite: { link: this.#inviteLink, expiresAt } },
       pending: this.#pairing.pending,
-      devices: this.#options.store.devices.map(device => ({ ...device, connections: this.#connections.count(device.key) })),
+      devices: this.#options.store.devices.map(({ push, ...device }) => ({ ...device, connections: this.#connections.count(device.key), push: push !== undefined })),
     }
   }
 
@@ -108,6 +115,11 @@ export class RemoteAccess {
   cancelInvite(): void {
     this.#inviteLink = undefined
     this.#pairing.cancelInvite()
+  }
+
+  /** The computer's current notices, for the devices that turned phone notices on. */
+  notices(notices: readonly Notice[], preferences: NoticePreferences): void {
+    if (!this.#stopped) this.#push.notices(notices, preferences)
   }
 
   /** The owner's answer for a device waiting to pair; false when it is no longer waiting. */

@@ -11,45 +11,13 @@
 // 控件和浏览器日历网格用占位实现，面板本身与服务交互采用产品源码。
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { createRequire, registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { loadClientArtifact } from './support/client-artifact.mjs'
 import { installDom } from './support/mini-dom.js'
-import { loadBundle } from './support/load-bundle.mjs'
-
-const runtime = process.env.EDUWORK_TEST_RUNTIME
-const require = createRequire(join(runtime ?? process.cwd(), 'package.json'))
-const runtimeParent = pathToFileURL(join(runtime ?? process.cwd(), 'package.json')).href
-
-// The panel is loaded from a bundle because it is TypeScript written against the
-// shell's runtime; `test/support/bundle-panel.mjs` produces it with the same
-// esbuild fixture builder. Product builds use locked tsdown instead. The package
-// test script rebuilds the fixture, so a stale bundle cannot pass unnoticed.
-const panelUrl = new URL('./.render/calendar-panel.cjs', import.meta.url)
-
-/**
- * Resolve the shell's own packages out of the pinned runtime.
- *
- * Both halves have to share one copy of React: the panel bundle is CommonJS and
- * requires `react`, while this file imports it, and two copies would give the
- * renderer a different React than the one the elements were created with. The
- * runtime is where the shell's copies live, so bare specifiers are pointed there.
- */
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === 'zod' || specifier.startsWith('@deepseek-ai/')
-      || specifier === 'react' || specifier.startsWith('react/')
-      || specifier === 'react-dom' || specifier.startsWith('react-dom/')) {
-      return next(specifier, { ...context, parentURL: runtimeParent })
-    }
-    return next(specifier, context)
-  },
-})
-
-const load = async (name) => import(pathToFileURL(require.resolve(name)).href)
+import { runtime, load, loadBundle, require } from './support/load-bundle.mjs'
 
 /** A temporary storage root that refuses to be removed outside its own tree. */
 async function withRoot(prefix, body) {
@@ -117,7 +85,7 @@ async function mountPanel(service) {
   const React = await load('react')
   const { createRoot } = await load('react-dom/client')
   const { act } = React
-  const { createCalendarPage } = loadBundle(fileURLToPath(panelUrl), runtime)
+  const { createCalendarPage } = loadBundle()
 
   const root = createRoot(container)
   await act(async () => { root.render(React.createElement(createCalendarPage(service))) })
@@ -394,7 +362,7 @@ test('a notification focus opens an event outside the current week and clears fi
       await act(async () => { await Promise.resolve() })
       const title = container.descendants().find(element => element.localName === 'input' && element.parentNode.textContent === '标题')
       assert.equal(title?.value, event.title)
-      assert.equal(container.descendants().find(element => element.localName === 'input' && element.getAttribute('type') === 'date').value, '2028-03-13')
+      assert.equal(container.descendants().find(element => element.localName === 'input' && (element.type ?? element.getAttribute('type')) === 'date').value, '2028-03-13')
       assert.ok(findButton(container, /^返回$/))
     } finally { await act(async () => panel.unmount()) }
   }))

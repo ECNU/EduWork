@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "version": "0.3.0-rc.1",
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.3.0-rc.1"
+  },
+  "name": "eduwork-dsh-030-development-runtime"
+}

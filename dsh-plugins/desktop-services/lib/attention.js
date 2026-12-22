@@ -6,8 +6,8 @@ const safeTitle = value => typeof value === 'string' ? value.replace(/[\x00-\x1f
 
 /** Observe live work only. Never answer, cancel, or change an agent's policy. */
 export class DesktopAttention {
-  constructor({ bridge, preferences, validateTarget = async () => true, goal = () => undefined, notifications, now = Date.now, schedule = setTimeout, cancel = clearTimeout }) {
-    Object.assign(this, { bridge, preferences, validateTarget, goal, notifications, now, schedule, cancel })
+  constructor({ bridge, preferences, validateTarget = async () => true, goal = () => undefined, notifications, listed = () => {}, now = Date.now, schedule = setTimeout, cancel = clearTimeout }) {
+    Object.assign(this, { bridge, preferences, validateTarget, goal, notifications, listed, now, schedule, cancel })
     this.items = new Map()
     this.titles = new Map()
     this.turns = new Map()
@@ -100,8 +100,11 @@ export class DesktopAttention {
     const send = async () => {
       if (this.closed) return false
       this.dirty = false
+      const items = [...this.items.values(), ...(this.pluginSupported ? this.notifications?.snapshot() ?? [] : [])], preferences = this.preferences()
+      // Told whether or not the desktop takes them: remote access pushes them to phones.
+      this.listed(items, preferences)
       try {
-        const result = await this.bridge({ action: 'sync', instance: this.instance, items: [...this.items.values(), ...(this.pluginSupported ? this.notifications?.snapshot() ?? [] : [])], running: this.running(), preferences: this.preferences() })
+        const result = await this.bridge({ action: 'sync', instance: this.instance, items, running: this.running(), preferences })
         this.connected = true
         this.pluginSupported = result.pluginNotifications === 1
         for (const key of result.seen ?? []) this.items.delete(key)

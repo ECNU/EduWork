@@ -9,7 +9,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const resolveLocked = createRequire(new URL('../../third_party/dsh/candidate-v0.2.2-rc.3/desktop-probe/package.json', import.meta.url)).resolve
+import { pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
+
+const resolveLocked = createRequire(join(pinnedDshDirectory, 'desktop-probe/package.json')).resolve
 const dependencies = new Map(['semver'].map(name => [name, pathToFileURL(resolveLocked(name)).href]))
 const hook = registerHooks({ resolve(specifier, context, next) {
   if (context.parentURL?.endsWith('/portable-installer-feed.mjs') && dependencies.has(specifier)) return next(dependencies.get(specifier), context)

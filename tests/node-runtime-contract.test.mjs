@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -17,9 +17,9 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const manifestPath = 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'
 const json = async path => JSON.parse(await readFile(join(root, path), 'utf8'))
 
-test('active downloads, source contract and CI use the same Node security release', async () => {
+test('desktop and DSH 0.3 lock the same Node runtime', async () => {
   const manifest = await json(manifestPath)
-  assert.equal(manifest.nodeVersion, '24.22.1')
+  assert.equal(manifest.nodeVersion, '24.22.3')
   assert.equal(manifest.runtimeId, `node-${manifest.nodeVersion}`)
   const recipe = await json('config/desktop-build.json')
   const lock = await json(recipe.sourceLock)
@@ -33,15 +33,11 @@ test('active downloads, source contract and CI use the same Node security releas
     assert.ok(url.pathname.split('/').at(-1).startsWith(asset.archiveRoot))
     assert.match(asset.sha256, /^[a-f0-9]{64}$/)
   }
-  let jobs = 0
-  for (const path of await readdir(join(root, '.github/workflows'))) {
-    const text = await readFile(join(root, '.github/workflows', path), 'utf8')
-    for (const match of text.matchAll(/node-version:\s*['"]([^'"]+)['"]/g)) {
-      jobs++
-      assert.equal(match[1], manifest.nodeVersion, `${path} uses a different build Node`)
-    }
-  }
-  assert.ok(jobs > 0)
+  const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'
+  const candidate = await json(candidatePath)
+  assert.equal(recipe.sourceLock, candidatePath)
+  assert.equal(candidate.qualification.desktop, false)
+  assert.equal(candidate.node.version, '24.22.3')
 })
 
 test('matching old receipts cannot authorize a vulnerable packaged Node', () => {

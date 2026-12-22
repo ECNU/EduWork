@@ -85,7 +85,7 @@ test('non-product workflows, DMG packaging scripts, and known desktop cache acti
   assert.equal(pkgRelease.integration, false)
   assert.deepEqual(pkgRelease.groups, groups)
 
-  for (const file of ['scripts/macos-dmg/package.py', 'scripts/macos-dmg/volume.py', 'scripts/prepare-macos-dmg.mjs']) {
+  for (const file of ['scripts/macos-dmg/package.py', 'scripts/macos-dmg/volume.py', 'scripts/prepare-macos-dmg.mjs', 'tests/prepare-macos-dmg.test.mjs']) {
     const dmg = selectProductChecks([file])
     assert.equal(dmg.build, true, file)
     assert.equal(dmg.integration, false, file)

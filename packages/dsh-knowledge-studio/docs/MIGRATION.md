@@ -2,7 +2,7 @@
 
 ## Current compatibility boundary
 
-The release pair is Studio `0.6.0` and Shared `0.3.0`, validated against official DSH `0.2.1-rc.2`. Do not infer support for other DSH versions from retained compatibility code. Historical Studio 0.4.0 / Shared 0.1.0 installation instructions targeted an older host and are not upgrade instructions for this pair.
+Use the exact Artifact Services dependency specified by your Studio package and verify [host compatibility](RC1_COMPATIBILITY.md). Historical installation examples may refer to an older package pair.
 
 Install both exact package versions into an isolated consumer first. Preserve the prior package archives and Profile configuration for rollback. Existing installations, sessions and output files are not migrated merely by passing source tests.
 
@@ -22,7 +22,9 @@ Old hosts retain compatibility code, including persisted open preferences and re
 
 ## Existing content and files
 
-Wiki generation, its tools, RPC methods, settings and reader are excluded. Existing database tables, task records and saved files are retained without automatically resuming retired Wiki tasks. There is no supported flag that enables Wiki in this release. Old Wiki/search view selections return to Studio home.
+New artifacts draw directly from the original workspace files. Studio leaves older local databases and related task records on disk without opening, migrating or deleting them. No background rebuild runs during an upgrade.
+
+Existing artifacts retain their saved excerpts and locations. If Studio cannot check a citation against the original file, treat it as a snapshot. To update the material, make the source files available in the workspace and regenerate the artifact.
 
 Mindmaps retain their `nodes` / `parentId` format. Existing maps are not rewritten; PNG/SVG/Markdown export the full graph, including collapsed branches. Old heading/bullet slides and existing PPTX files remain readable. Reports, slides and tables preview saved DOCX/PPTX/XLSX files through Shared, including files with no sidecar. Preview never fabricates a replacement when a file is missing.
 
@@ -36,6 +38,6 @@ The media runtime is pinned to Remotion `4.0.520`, mediabunny `1.55.5` and React
 
 Package names are `@eduwork/dsh-knowledge-studio` and `@eduwork/dsh-artifact-services`. If upgrading an old unscoped install, update module references in dependencies, Profile bundles and Cordis module names together, but keep configuration and row IDs intact. Never enable old and new bundles simultaneously.
 
-The `dsh-knowledge-studio` settings namespace, knowledge/artifact directories, `knowledgeStudio` / `artifactServices` service names and historical `.ecnu-agent/video-projects` references remain stable. Legacy Office environment variables and generator markers remain supported inputs. They are compatibility identifiers, not required institution integrations.
+The `dsh-knowledge-studio` settings namespace, artifact metadata and export paths, `knowledgeStudio` / `artifactServices` service names and historical `.ecnu-agent/video-projects` references remain stable. Legacy Office environment variables and generator markers remain supported inputs. They are compatibility identifiers, not required institution integrations.
 
 A consuming product must validate old sessions, saved artifacts, permissions, installation, upgrade and rollback with its actual package set. The source’s synthetic tests do not certify every user Profile or external model/provider.

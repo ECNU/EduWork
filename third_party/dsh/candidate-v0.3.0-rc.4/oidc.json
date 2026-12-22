@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-oidc",
+  "version": "0.3.6",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "93e7740d3b81d9c0aac56e625a0c8a6f3876d794",
+  "publicationStatus": "published",
+  "tarballSHA256": "944bcdef28aef220403f91674d079bd867508ea1a3f0445ea576e1a289767f35",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-oidc/-/dsh-oidc-0.3.6.tgz",
+    "integrity": "sha512-eW2GRiwVHlT+eg6/dTP/2TNtzcw0jmtF2GE3ckh1s+A74h+bxKNPm1UpZToLAje09GeZVsnkXq0l904uZYyY2Q==",
+    "shasum": "b880df068483cb771baa230c2f400460dd14c103"
+  },
+  "installedFilesSHA256": "50fdbe12f2aa817da3435f3575ab6764543800db3717aae5306503b104bed7ea"
+}

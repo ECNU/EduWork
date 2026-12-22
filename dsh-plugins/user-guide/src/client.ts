@@ -17,7 +17,7 @@ export const OPEN_EVENT = 'eduwork:open-user-guide'
 const PANEL_ID = 'eduwork-user-guide-panel'
 const h = createElement
 
-export interface TourSettings { productName: string; autoStart: boolean; copy: CopyOverrides; guideUrl?: string; highlights?: HighlightConfig }
+export interface TourSettings { productName: string; autoStart: boolean; copy: CopyOverrides; guideUrl?: string; releaseNotesPage?: string; highlights?: HighlightConfig }
 const DEFAULTS: TourSettings = { productName: 'EduWork', autoStart: true, copy: {} }
 let settings: TourSettings = DEFAULTS
 
@@ -199,6 +199,7 @@ export async function loadSettings(fetcher: typeof fetch = fetch): Promise<TourS
       autoStart: value?.autoStart !== false,
       copy: value?.copy ?? {},
       ...(typeof value?.highlights?.version === 'string' ? { highlights: value.highlights } : {}),
+      ...(typeof value?.releaseNotesPage === 'string' ? { releaseNotesPage: value.releaseNotesPage } : {}),
       ...(guideUrl ? { guideUrl } : {}),
     }
   } catch { return DEFAULTS }
@@ -213,7 +214,7 @@ export function apply(ctx: any): void {
     if (!active) return
     settings = value
     const stopFirstRun = watchFirstRun(form)
-    const unregister = ctx.slots && registerHighlights(ctx.slots, form, settings.highlights, currentCopy,
+    const unregister = ctx.slots && registerHighlights(ctx.slots, form, settings, currentCopy,
       () => workbenchReady() && !document.querySelector('dialog[open], [data-eduwork-about]') && !tourRunning() && !document.getElementById(PANEL_ID), settings.autoStart)
     stopWatching = () => { stopFirstRun(); unregister?.() }
   })

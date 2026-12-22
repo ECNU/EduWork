@@ -1,0 +1,62 @@
+[
+  {
+    "name": "@deepseek-ai/dsh-browser-use",
+    "version": "0.3.0-rc.4",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-browser-use/-/dsh-browser-use-0.3.0-rc.4.tgz",
+    "integrity": "sha512-iapTOogcAkh9josKUCc5D4zVq+1y7cliFamncF1TW6bjDX11ukTqbWc2ckIm4W8o1BnjH5KOchucasu4Ssab5Q=="
+  },
+  {
+    "name": "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp",
+    "version": "0.3.0-rc.4",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-browser-use-playwright-mcp/-/dsh-experimental-browser-use-playwright-mcp-0.3.0-rc.4.tgz",
+    "integrity": "sha512-L31zkR58Mrisz97zEsJ9Y1/a2+gtICovT0TywxeZu16pPcQ93GB9NsXSJ3wYLyAI1I8IiG8Wc92MYH/Jpsps0w=="
+  },
+  {
+    "name": "@deepseek-ai/dsh-experimental-browser-use-runtime",
+    "version": "0.3.0-rc.4",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-browser-use-runtime/-/dsh-experimental-browser-use-runtime-0.3.0-rc.4.tgz",
+    "integrity": "sha512-GLwtoBzVKVAfObdUp8LhNlQRZ3NIUOnhCnrt1yN+EeVdRMI2iHHdhU1SjKIV4ZlpljGLw+tdxKkYcRLU98cgMw=="
+  },
+  {
+    "name": "@deepseek-ai/dsh-subagent-acp",
+    "version": "0.3.0-rc.4",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-acp/-/dsh-subagent-acp-0.3.0-rc.4.tgz",
+    "integrity": "sha512-AOp3pxZIhJ55v7KPSS0VEEGQ2lFqMjvGnuuwfUkv4hZ/w+AQiUdRJlBxoX+AkQgN48NZexzIfuPWy3ZuNM9ZOQ=="
+  },
+  {
+    "name": "@deepseek-ai/dsh-subagent-codex",
+    "version": "0.3.0-rc.4",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-codex/-/dsh-subagent-codex-0.3.0-rc.4.tgz",
+    "integrity": "sha512-pRY8IuVNhvzdg8Tav1AkR/pjULUfp5KxkHyJZeHdXUTFQxP/Hp52Tpx/1Lhu/5MhEw+66i7fLzM1nZ6HwpTmMg=="
+  },
+  {
+    "name": "@openai/codex",
+    "version": "0.153.4",
+    "resolved": "https://registry.npmjs.org/@openai/codex/-/codex-0.153.4.tgz",
+    "integrity": "sha512-wbHDmit7S/YvBGVX1DQmk13xtWblZ2cApeJ/pB7xDZ10Cna+DZc5ij7f0F4OxdsXN4FW1oLT48OpogUI1+8Y2w=="
+  },
+  {
+    "name": "@playwright/mcp",
+    "version": "0.0.80",
+    "resolved": "https://registry.npmjs.org/@playwright/mcp/-/mcp-0.0.80.tgz",
+    "integrity": "sha512-FOPXHm2SvFhAQylm10jMZ35B/SR2TaMLVkavAlwoG4N2qCb5RqbvhQYcu3zmXNyxR2DW0Ooxe+9XPVt5UjKRCQ=="
+  },
+  {
+    "name": "playwright",
+    "version": "1.63.0-alpha-2026-08-31",
+    "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.63.0-alpha-2026-08-31.tgz",
+    "integrity": "sha512-3XAsuznfu8jBVJ4QxdGvBkt0+b8ZFwuwJYyOfiIw5ZjUOrNLNRhKxzLzLuydou3gJ9c6eMwVqgzdiOwhy54Kzw=="
+  },
+  {
+    "name": "playwright-core",
+    "version": "1.63.0-alpha-2026-08-31",
+    "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.63.0-alpha-2026-08-31.tgz",
+    "integrity": "sha512-1ek0Lyr12h6jcs/WTcNoVtzZkQp7D/90PsMuBW/Rm6h3AsWAbzpqj0geMv8+8Tzzr9CSUYvg9kznrVZINQMXXw=="
+  },
+  {
+    "name": "typescript",
+    "version": "6.0.3",
+    "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+    "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="
+  }
+]

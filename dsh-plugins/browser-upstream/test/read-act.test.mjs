@@ -15,7 +15,6 @@ const fromRuntime = pathToFileURL(join(runtime, 'package.json')).href
 const core = new URL('../../tool-browser/lib/core.js', import.meta.url).href
 // The browser-use provider that sidebar.js mounts is not in the Runtime; browser_clear_data and browser_layout take only its rule for which Agents use the Sidebar.
 const provider = {
-  '@deepseek-ai/dsh-browser-use/brand': 'export const BrowserUseProviderName = name => name',
   '@deepseek-ai/dsh-experimental-browser-use-runtime': 'export class SessionResources {}',
 }
 registerHooks({ resolve: (specifier, context, next) => specifier === '@chatecnu-work/dsh-tool-browser/core' ? { url: core, shortCircuit: true }
@@ -23,9 +22,13 @@ registerHooks({ resolve: (specifier, context, next) => specifier === '@chatecnu-
   : specifier.startsWith('@deepseek-ai/') ? next(specifier, { ...context, parentURL: fromRuntime }) : next(specifier, context) })
 const { Context } = await import('@deepseek-ai/cordis')
 const { defineTool } = await import('@deepseek-ai/dsh-tools')
-const { ToolExecutionPipeline } = await import('@deepseek-ai/dsh-tools/pipeline')
+const { ToolExecutionPipeline, ToolStep } = await import('@deepseek-ai/dsh-tools/pipeline')
 const { createUserMessage } = await import('@deepseek-ai/dsh-llm')
-const dsh = await Promise.all(['@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-tool-executor-native'].map(async name => { const module = await import(name); return module.default ?? module }))
+const { createScope } = await import('@deepseek-ai/dsh-scope')
+// DSH 0.3 installs a native registry in place of 0.2's executor, and a model
+// step declares its tools as a ToolStep instead of resolving a tool set.
+const scoped = ToolStep !== undefined
+const dsh = await Promise.all(['@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', scoped ? '@deepseek-ai/dsh-tool-registry-native' : '@deepseek-ai/dsh-tool-executor-native'].map(async name => { const module = await import(name); return module.default ?? module }))
 const { READ } = await import('../lib/page.js')
 const { browserGuard, browserPermission } = await import('../lib/permission.js')
 const { covered, noteSavedScreenshots, pageOf, registerPageTools } = await import('../lib/read-act.js')
@@ -106,27 +109,53 @@ async function harness({ start = 'search', routes = {}, suggests = false, approv
   }
   const agent = { session: { id: 'session-1', header: {} } }
   const ctx = new Context()
+  // DSH 0.3's system prompt records its sections in session projections, which no step here reads.
+  if (scoped) {
+    ctx.provide('sessionProjections')
+    ctx.set('sessionProjections', { register: async () => ({}) })
+  }
   for (const plugin of dsh) await ctx.plugin(plugin)
   for (const name of ['sandboxPolicy', 'workingDirectory', 'approval']) ctx.provide(name)
   ctx.set('sandboxPolicy', { resolve: () => ({ mode: 'workspace-write' }) })
   ctx.set('workingDirectory', { get: session => { assert.equal(session, agent.session); return '/work/space' } })
   ctx.set('approval', { request: async request => { asked.push(request.toolName); return approve } })
+  const live = [agent]
+  if (scoped) {
+    ctx.provide('agents')
+    ctx.set('agents', { list: () => live })
+  }
   // MCP calls that do not go under the run making them, in its call tree.
   const strays = []
-  // Registered under a condition, the MCP tools are found only through the tool set a model step admits.
+  // On 0.2 registered under a condition, the MCP tools are found only through the tool set a model step admits.
   for (const name of mcpTools) {
     ctx.tools.register(defineTool({
       name: `mcp__playwright-mcp__${name}`, description: `Playwright MCP ${name}`, parameters: mcpArguments,
       output: { schema: { type: 'object', additionalProperties: true }, render: (_args, value) => value.content },
       execute: (args, exec) => {
-        const under = outer ? exec.parent === outer.token && covered.has(exec.parent) && exec.rootCallId === outer.rootCallId && exec.agent === outer.agent
-          : exec.parent === undefined || covered.has(exec.parent)
+        const parent = scoped ? exec.parent?.token : exec.parent
+        const under = outer ? parent === outer.token && (!scoped || exec.parent.host === outer.host) && covered.has(parent) && exec.rootCallId === outer.rootCallId && exec.agent === outer.agent
+          : parent === undefined || covered.has(parent)
         if (!under) strays.push(name)
         calls.push({ name, args })
         return answer(name, args)
       },
     }), { when: () => true })
   }
+  // A subagent as DSH creates it, which on 0.3 has a scope of its own under a context that injects tools.
+  const subagent = async () => {
+    const created = { session: { id: 'session-2', header: { origin: 'subagent' } } }
+    if (!scoped) return created
+    const scope = await new Promise(resolve => ctx.inject(['tools'], parent => resolve(createScope(parent, created))))
+    created.ctx = scope.ctx
+    created.leave = () => scope.dispose()
+    await ctx.serial('agent/created', { agent: created })
+    live.push(created)
+    return created
+  }
+  // One already running when the plugin starts, which 0.3 does not announce again.
+  const earlier = await subagent()
+  // And one leaving, still listed while its scope is disposed.
+  if (scoped) await (await subagent()).leave()
   // The plugin's own parts, as its apply installs them, without the MCP server and the Sidebar.
   ctx.tools.guard(exec => browserGuard(ctx, exec))
   ctx.on('tools/pre-execute', (exec, next) => browserPermission(ctx, exec, next))
@@ -142,10 +171,12 @@ async function harness({ start = 'search', routes = {}, suggests = false, approv
     try { return await next() } finally { outer = undefined }
   })
   let n = 0
+  // What a model step admits: 0.2 resolves a tool set to dispose afterwards, 0.3 captures the step's declarations.
+  const admit = async () => scoped ? { toolStep: ToolStep.capture(ctx.tools, agent) } : { toolSet: await ctx.tools.resolve({ agent, signal: stop.signal }) }
   // A model step calling one tool: the batch's results.
   const step = async (tool, args) => {
-    const toolSet = await ctx.tools.resolve({ agent, signal: stop.signal })
-    const batch = await ctx.tools.execute({ calls: [{ id: `call${++n}`, name: tool, arguments: JSON.stringify(args) }], signal: stop.signal, agent, toolSet }).finally(() => toolSet.dispose())
+    const admitted = await admit()
+    const batch = await ctx.tools.execute({ calls: [{ id: `call${++n}`, name: tool, arguments: JSON.stringify(args) }], signal: stop.signal, agent, ...admitted }).finally(() => admitted.toolSet?.dispose())
     assert.deepEqual(strays, [], 'every MCP call of a run goes under its permission, in its call tree')
     return batch
   }
@@ -156,17 +187,26 @@ async function harness({ start = 'search', routes = {}, suggests = false, approv
     return result.value
   }
   // An MCP tool the Agent calls itself in a step, or one a run calls under its token.
-  const pipeline = new ToolExecutionPipeline(ctx)
+  const pipeline = new ToolExecutionPipeline(ctx, scoped ? {
+    get(name, scope, toolStep) {
+      const entry = ctx.tools.get(name, scope)
+      return entry && (!toolStep || toolStep.declares(entry)) ? entry : undefined
+    },
+  } : undefined)
   const direct = async (name, args = {}, parent) => {
-    const toolSet = await ctx.tools.resolve({ agent, signal: stop.signal })
-    const prepared = await pipeline.prepare({ callId: `call${++n}`, name: `mcp__playwright-mcp__${name}`, arguments: args, agent, signal: stop.signal, toolSet, ...parent && { parent } })
-    return pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared).finally(() => toolSet.dispose())
+    const admitted = await admit()
+    const prepared = await pipeline.prepare({ callId: `call${++n}`, name: `mcp__playwright-mcp__${name}`, arguments: args, agent, signal: stop.signal, ...admitted,
+      ...parent && { parent: scoped ? { token: parent, host: undefined } : parent } })
+    return pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared).finally(() => admitted.toolSet?.dispose())
   }
+  // Whether a model step of an Agent is offered a tool.
+  const offers = async (who, name) => scoped ? ToolStep.capture(ctx.tools, who).declarations.some(entry => entry.name === name)
+    : (await ctx.tools.resolve({ agent: who, signal: stop.signal })).view(who).get(name) !== undefined
   // The current tab shows another page, as when the user takes over.
   const visit = key => { tabs[current] = key }
   // The user's own input in the page, which its next read no longer counts.
   const use = () => { used = true }
-  return { ctx, step, run, direct, visit, use, calls, asked, agent, pages, tabs: () => tabs.map(key => pages[key].url), current: () => current }
+  return { ctx, step, run, direct, offers, subagent, earlier, visit, use, calls, asked, agent, pages, tabs: () => tabs.map(key => pages[key].url), current: () => current }
 }
 
 const actions = calls => calls.filter(c => !['browser_evaluate', 'browser_tabs'].includes(c.name))
@@ -454,8 +494,7 @@ test('browser_clear_data clears the website of the page read, or the whole works
     await browser.run('browser_clear_data', { scope: 'site' })
     assert.deepEqual(requests.slice(-2).map(([, url, body]) => [url.split('/').at(-1), body.url]), [['layout', undefined], ['clear-data', 'https://library.example']])
     // A subagent keeps a browser of its own, without the tool.
-    const tools = async agent => (await browser.ctx.tools.resolve({ agent, signal: AbortSignal.timeout(5000) })).view(agent).get('browser_clear_data') !== undefined
-    assert.deepEqual([await tools(browser.agent), await tools({ session: { id: 'session-2', header: { origin: 'subagent' } } })], [true, false])
+    assert.deepEqual(await Promise.all([browser.agent, await browser.subagent(), browser.earlier].map(who => browser.offers(who, 'browser_clear_data'))), [true, false, false])
     // A page that is no website's has no site to clear, and the user is not asked about one.
     const endpoint = secret => `ws://127.0.0.1:${server.address().port}/${secret.repeat(48)}`
     const blank = await harness({ start: 'blank', sidebar: endpoint('b') })
@@ -514,8 +553,7 @@ test('browser_layout lays the current tab out at the width asked for, at the con
     const refused = await harness({ sidebar: endpoint('b') })
     await assert.rejects(refused.run('browser_layout', { mode: 'desktop' }), { message: 'The Sidebar browser did not see the page to lay out' })
     // A subagent keeps a browser of its own, without the tool.
-    const tools = async agent => (await browser.ctx.tools.resolve({ agent, signal: AbortSignal.timeout(5000) })).view(agent).get('browser_layout') !== undefined
-    assert.deepEqual([await tools(browser.agent), await tools({ session: { id: 'session-2', header: { origin: 'subagent' } } })], [true, false])
+    assert.deepEqual(await Promise.all([browser.agent, await browser.subagent(), browser.earlier].map(who => browser.offers(who, 'browser_layout'))), [true, false, false])
   } finally {
     server.close()
   }

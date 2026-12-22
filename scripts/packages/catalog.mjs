@@ -25,6 +25,18 @@ export const packages = [
 export const groups = [...new Set(packages.map(p => p.group))]
 // Also checked on Windows: these plugins handle the host's own paths, which differ there.
 export const windowsGroups = ['dsh-auto-approval']
+
+// Native package checks consume a prepared DSH Runtime via each package's existing entry point.
+export const runtimeChecks = new Map([
+  ['dsh-decision', 'EDUWORK_DECISION_RUNTIME'],
+  ['dsh-auto-approval', 'EDUWORK_AUTO_APPROVAL_RUNTIME'],
+  ['dsh-side-chat', 'EDUWORK_SIDE_CHAT_RUNTIME'],
+  ['dsh-message-edit', 'EDUWORK_MESSAGE_EDIT_RUNTIME'],
+  ['dsh-calendar', 'EDUWORK_TEST_RUNTIME'],
+  ['dsh-calendar-subscriptions', 'EDUWORK_TEST_RUNTIME'],
+  ['dsh-academic-calendar', 'EDUWORK_TEST_RUNTIME'],
+])
+
 export function selectPackage(id) {
   const selected = packages.find(p => p.id === id)
   if (!selected) throw new Error(`Unknown package: ${id}. Choose ${packages.map(p => p.id).join(', ')}`)
@@ -39,14 +51,9 @@ export function changedGroups(files) {
       groups.forEach(group => result.add(group))
     }
     // These package checks install this Runtime to exercise their mounted plugins.
-    if (/^third_party\/dsh\/[^/]+\/npm-runtime\//.test(file)) {
-      result.add('dsh-side-chat')
-      result.add('dsh-message-edit')
-      result.add('dsh-calendar')
-      result.add('dsh-calendar-subscriptions')
-      result.add('dsh-academic-calendar')
-      result.add('dsh-decision')
-      result.add('dsh-auto-approval')
+    if (/^third_party\/dsh\/[^/]+\/(?:npm-runtime\/|LOCK\.json$)/.test(file)
+      || file === 'scripts/dsh030/check.mjs' || file === 'dsh-desktop/scripts/prepare-dsh-runtime.mjs') {
+      for (const group of runtimeChecks.keys()) result.add(group)
     }
     for (const entry of packages) if (file.startsWith(entry.directory + '/')) result.add(entry.group)
     if (file.startsWith('dsh-plugins/calendar/')) {
@@ -70,7 +77,7 @@ const nonProductWorkflowFiles = new Set([
   '.github/workflows/website.yml',
   '.github/workflows/packages-release.yml',
 ])
-const macosDmgPackagingPath = /^(?:scripts\/macos-dmg\/|scripts\/prepare-macos-dmg\.mjs$)/
+const macosDmgPackagingPath = /^(?:scripts\/macos-dmg\/|scripts\/prepare-macos-dmg\.mjs$|tests\/prepare-macos-dmg\.test\.mjs$)/
 
 export function selectProductChecks(files, { receiptOnly = false, full = false, reason = '' } = {}) {
   const buildInputs = [], integrationInputs = [], unknown = []

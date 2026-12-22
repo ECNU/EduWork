@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { run } from './lib/build-util.mjs'
 import { desktopBuildPlan, desktopCacheInputPaths } from './desktop-build-plan.mjs'
-import { selectPackage } from './packages/catalog.mjs'
+import { candidatePath } from './dsh030/check.mjs'
+import { runtimeChecks, selectPackage } from './packages/catalog.mjs'
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = resolve(scriptRoot, '..')
@@ -27,12 +28,11 @@ export function countExternalLockDependencies(lock) {
   return Object.entries(lock.packages).filter(([key, entry]) => Boolean(key) && entry && !entry.link && Boolean(entry.resolved)).length
 }
 
-async function commandVersion(exec, command, args, { firstLine = false, versionLine = false } = {}) {
+async function commandVersion(exec, command, args, { firstLine = false } = {}) {
   try {
     const result = await exec(command, args)
     const output = typeof result === 'string' ? result : result.stdout || result.stderr || ''
     const lines = output.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
-    if (versionLine) return lines.find(line => /version/i.test(line)) ?? lines[0] ?? 'missing'
     if (firstLine) return lines[0] ?? 'missing'
     return lines.join(' ') || 'missing'
   } catch {
@@ -45,7 +45,9 @@ export async function computeCiCacheKeys({ coreRoot = repositoryRoot, os = proce
   coreRoot = plan.core
   const inputs = desktopCacheInputPaths(plan)
   const downloadsHash = await hashFiles(coreRoot, inputs.downloads)
-  const runtimeHash = await hashFiles(coreRoot, inputs.npmRuntime)
+  const packageRuntime = runtimeChecks.has(packageId)
+  const runtimeHash = await hashFiles(coreRoot, packageRuntime
+    ? [candidatePath + '/npm-runtime/package-lock.json'] : inputs.npmRuntime)
   const sourceNpmHash = await hashFiles(coreRoot, inputs.sourceNpm)
   const prefix = `eduwork-downloads-v1-${os}-${arch}`
   const runtimePrefix = `eduwork-dsh-runtime-npm-v1-${os}-${arch}-node24`
@@ -66,7 +68,6 @@ export async function computeCiCacheKeys({ coreRoot = repositoryRoot, os = proce
       xcodebuild: await commandVersion(exec, 'xcodebuild', ['-version']),
       cc: await commandVersion(exec, 'cc', ['--version'], { firstLine: true }),
       cmake: await commandVersion(exec, 'cmake', ['--version'], { firstLine: true }),
-      perl: await commandVersion(exec, 'perl', ['-v'], { versionLine: true }),
       make: await commandVersion(exec, 'make', ['--version'], { firstLine: true }),
     }
     const toolchainHash = createHash('sha256').update(JSON.stringify(toolchain)).digest('hex').slice(0, 12)
@@ -75,6 +76,7 @@ export async function computeCiCacheKeys({ coreRoot = repositoryRoot, os = proce
   }
 
   if (packageId) {
+    result.pkg_runtime_enabled = String(packageRuntime)
     const selected = selectPackage(packageId)
     const packageLock = `${selected.directory}/package-lock.json`
     const lockText = await readFile(resolve(coreRoot, packageLock), 'utf8')

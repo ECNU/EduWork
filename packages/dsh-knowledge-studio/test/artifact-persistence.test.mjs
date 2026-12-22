@@ -47,9 +47,9 @@ test('executing task storage failure settles in memory visibly, retries after un
  const {path}=await temporary();let blocked=false,calls=0
  const workspace={id:'w',title:'Synthetic'},evidence={evidenceId:'e',path:'synthetic.md',content:'Synthetic content'}
  const session={id:'s',snapshotEvents:()=>[{type:'turn/start',data:{turn:1}}]}
- const ctx={on:()=>{},workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){calls++;if(calls===1)blocked=true;yield {type:'text-delta',index:0,text:JSON.stringify({title:'Synthetic map',nodes:[{id:'root',parentId:'',label:'Root'}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
- const manager={status:async()=>({indexed:true}),searchDetailed:async()=>({results:[evidence]}),sample:async()=>[evidence]}
- const engine=new ArtifactEngine(ctx,manager,{artifactPath:path,writeArtifactState:async(p,state)=>{if(blocked)throw busy();await writeAtomicJSON(p,state)}});t.after(()=>engine.close())
+ const ctx={on:()=>{},workspaceRegistry:{get:()=>workspace},agents:{get:()=>null},agentDefaultModel:{currentSelection:()=>({provider:'fixture',model:'fixture'})},llm:{stream:async function*(){calls++;if(calls===1)blocked=true;yield {type:'text-delta',index:0,text:JSON.stringify({title:'Synthetic map',nodes:[{id:'root',parentId:'',label:'Root',body:'Synthetic content',evidenceIds:['S1']}]})};yield {type:'finish',reason:{kind:'stop'}}}}}
+ const sources={read:async()=>[evidence],verify:async()=>true}
+ const engine=new ArtifactEngine(ctx,{artifactPath:path,writeArtifactState:async(p,state)=>{if(blocked)throw busy();await writeAtomicJSON(p,state)}},sources);t.after(()=>engine.close())
  const start=()=>engine.start(workspace,'mindmap',{targetKey:'one'},'s',new AbortController().signal,{agent:{session}})
  const first=await start(),failed=await engine.wait(first.id)
  assert.equal(failed.status,'failed');assert.ok(failed.persistenceError)

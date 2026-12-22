@@ -1,10 +1,10 @@
 # DSH Knowledge Studio
 
-版本：Studio `0.6.0` / Artifact Services `0.3.0`，要求 Node.js 24.18+ 与 DSH 0.2.1-rc.2。无需 EduWork 桌面桥接或机构账号。
+需要 Node.js 24.18+ 和[兼容的 DSH 宿主](docs/RC1_COMPATIBILITY.md)。无需 EduWork 桌面桥接或机构账号。
 
 [English](README_EN.md)
 
-为 DeepSeek Harness 的工作区提供资料驱动的创作与学习工具。直接使用现有文件、对话和模型配置；直接读取原始资料，已有本地索引可供成果检索使用。
+在 DeepSeek Harness 的工作区里，用现有对话和模型配置制作报告、课件和学习材料。创建成果时，Studio 通过宿主直接读取本次选定范围内的原始文件。
 
 | Studio | 成果 |
 | --- | --- |
@@ -15,9 +15,9 @@
 | 测验 / 闪卡 | 答题反馈、学习进度；含答案的 Markdown、PDF |
 | 音频 / 视频概览 | WAV、MP4、字幕、可选旁白和配乐、视频预览 |
 
-成果使用官方侧栏全屏阅读，保留原会话与输入草稿，引用可追溯到工作区资料。支持的成果类型见上表。
+在侧栏全屏阅读成果时，原会话和输入草稿会保留。点击引用可查看生成时保存的摘录。文本资料按行定位，PDF 按文件中的页序定位，可能与书中印刷页码不同。无法核对原文时，摘录仅供参考。
 
-Office 技能复用宿主提供的官方处理流程。Studio 报告、表格和幻灯片的结构检查及 PDF 转换与对话共用官方组件，PDF 从实际保存的 Office 文件生成。宿主依赖和旧格式支持见[Office 工作流](packages/artifact-services/docs/OFFICE_PROCESSING.md)。
+Office 技能复用宿主提供的官方处理流程。Studio 报告、表格和幻灯片的结构检查及 PDF 转换与对话共用官方组件，PDF 从实际保存的 Office 文件生成。宿主依赖和旧格式支持见[Office 工作流](https://github.com/ECNU/EduWork/blob/main/packages/dsh-knowledge-studio/packages/artifact-services/docs/OFFICE_PROCESSING.md)。
 
 从官方侧栏「开始」页打开 Studio。宿主管理标签页、折叠和全屏状态；Studio 界面跟随蓝色/红色与明暗主题，导出文件保留自己的配色。
 
@@ -25,10 +25,10 @@ DSH 0.2 桌面版中，已保存的 Word、表格和演示文稿可点击「打�
 
 ## 两个独立包
 
-| 包 | 版本 | 职责 |
-| --- | --- | --- |
-| `@eduwork/dsh-knowledge-studio` | `0.6.0` | 工作区资料、成果检索、Studio 界面与成果 |
-| `@eduwork/dsh-artifact-services` | `0.3.0` | Office 与预览、TTS/ASR、媒体渲染、对话工具与通用技能 |
+| 包 | 职责 |
+| --- | --- |
+| `@eduwork/dsh-knowledge-studio` | 读取工作区资料、管理引用和成果、展示 Studio 界面并保存学习进度 |
+| `@eduwork/dsh-artifact-services` | Office 与预览、TTS/ASR、媒体渲染、对话工具与通用技能 |
 
 Studio 精确依赖共享包，两包版本应配套安装。共享服务也可以供其他应用或插件直接使用，不依赖 Studio 或机构服务。
 
@@ -36,27 +36,13 @@ Studio 精确依赖共享包，两包版本应配套安装。共享服务也可�
 
 插件管理器会安装配套共享服务。使用宿主已有的模型配置；Office、语音和媒体能力还需要下述运行环境。
 
-在已有 Profile 项目中安装精确版本：
+在已有的 Web Profile 中安装时，请先把 `<version>` 替换为已发布且与宿主兼容的 Studio 版本号。
 
 ```sh
-dsh plugin --profile web add @eduwork/dsh-knowledge-studio@0.6.0
+dsh plugin --profile web add "@eduwork/dsh-knowledge-studio@<version>"
 ```
 
-从源码构建（在 `EduWork/packages/dsh-knowledge-studio` 执行）：
-
-```sh
-npm ci
-npm run build
-npm run pack:release
-```
-
-将 `dist/packages/` 中两个压缩包复制到目标 Profile 项目，再在该项目中一起安装：
-
-```sh
-npm install ./eduwork-dsh-artifact-services-0.3.0.tgz ./eduwork-dsh-knowledge-studio-0.6.0.tgz
-```
-
-安装本地 tarball 不会自动启用目标 Profile；启用步骤、独立 Web 启动及运行环境配置见 [使用指南](docs/USAGE.md)。加载 Studio bundle 时会注册共享服务；不要另装第二份共享服务或旧 Office 执行插件。
+[从源码构建](docs/USAGE.md)后，安装本地压缩包还需在目标 Profile 中启用 Studio。启用步骤、独立 Web 启动及运行环境配置见[使用指南](docs/USAGE.md)。加载 Studio bundle 时会注册共享服务，避免重复启用共享服务或旧 Office 执行插件。
 
 成果完成与失败可接入宿主的[插件通知协议](https://github.com/ECNU/EduWork/blob/main/docs/PLUGIN_NOTIFICATIONS.md)。通知服务可选，未安装时仍可使用 Studio；成果状态和点击导航由 Studio 自己管理。
 
@@ -66,7 +52,7 @@ Office 需要另行准备 Python 3.12+ 和共享包的 `python/requirements.txt`
 
 [开发和测试](docs/DEVELOPMENT.md) · [架构](docs/ARCHITECTURE.md) · [迁移](docs/MIGRATION.md) · [版本记录](CHANGELOG.md) · [发布流程](https://github.com/ecnu/EduWork/blob/main/packages/dsh-knowledge-studio/docs/RELEASING.md)
 
-索引和检索在本机运行。生成报告或媒体脚本会调用用户配置的模型并发送所需资料；费用和数据处理由该模型服务决定。打开 Studio 不会自动扫描全工作区或启动模型任务。
+打开 Studio 不会自动扫描整个工作区或调用模型。创建成果时，Studio 在本机选取相关片段并发送给已配置的模型。费用和数据处理方式由模型服务决定。
 
 对话与 Studio 复用同一套 Office、语音、媒体生成和真实文件预览服务。Studio 保留资料引用与学习交互；可编辑 React 视频工程等高级操作由对话工具提供，并非每个对话工具都有 Studio 卡片。
 

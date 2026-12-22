@@ -8,6 +8,24 @@ import { TaskNotifications } from '../../../dsh-electron/src/task-notifications.
 import { notificationDefaults } from '../lib/attention.js'
 
 const runtime = process.env.EDUWORK_TEST_RUNTIME
+// Announce real in-memory sessions so the same event and scope hooks run as on desktop.
+async function sessionFactory(ctx, load) {
+  const { SessionStore } = await load('@deepseek-ai/dsh-session-store')
+  const { SessionDataService, ArraySessionData } = await load('@deepseek-ai/dsh-session-data')
+  const { checkSessionLog, SESSION_FORMAT_VERSION } = await load('@deepseek-ai/dsh-session')
+  await ctx.plugin(SessionDataService)
+  await ctx.plugin(SessionStore)
+  return (id, options) => {
+    const header = { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd: process.cwd(),
+      isSeeded: false, delegationDepth: 0, ...options }
+    const data = new ArraySessionData(checkSessionLog(id, header, [], 0, 'snapshot'), ctx.sessionData)
+    const session = ctx.sessions.prepare(data, { mode: 'create' })
+    ctx.effect(() => ctx.sessions.enter(session))
+    ctx.sessions.announce(session)
+    return session
+  }
+}
+
 // A fake offers only methods the Runtime's AgentRegistry has, so an API that DSH removes fails here.
 async function fakeAgents(ctx, Service, load, methods) {
   const { AgentRegistry } = await load('@deepseek-ai/dsh-agent')
@@ -17,7 +35,7 @@ async function fakeAgents(ctx, Service, load, methods) {
 
 test('real Cordis session events and authenticated desktop bridge preserve pending decisions under both configuration APIs', { skip: !runtime }, async t => {
   const req = createRequire(join(runtime, 'package.json')), load = name => import(pathToFileURL(req.resolve(name)))
-  const [{ Context, Service }, { default: Settings }, { default: Sessions }] = await Promise.all([load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-settings'), load('@deepseek-ai/dsh-session')])
+  const [{ Context, Service }, { default: Settings }] = await Promise.all([load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-settings')])
   const hook = registerHooks({ resolve(name, context, next) { return next(name, name.startsWith('@deepseek-ai/') ? { ...context, parentURL: pathToFileURL(join(runtime, 'package.json')).href } : context) } })
   const { default: Desktop } = await import('../lib/index.js')
   const { default: Notifications } = await import('../../notifications/lib/index.js')
@@ -37,7 +55,7 @@ test('real Cordis session events and authenticated desktop bridge preserve pendi
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
   const boundary = new Service(ctx, 'desktopBoundary'); boundary.ready = Promise.resolve(bridge.bootstrap)
-  new Sessions(ctx)
+  const createSession = await sessionFactory(ctx, load)
   await fakeAgents(ctx, Service, load, { get: id => id === 'fixture' ? { id } : undefined })
   const nativeSettings = typeof Settings.prototype.register !== 'function'
   if (nativeSettings) {
@@ -53,6 +71,9 @@ test('real Cordis session events and authenticated desktop bridge preserve pendi
     : { notifications: { preview: true } })
   const service = ctx.desktopServices
   assert.ok(service?.attention)
+  const listed = []
+  ctx.on('desktop-services/notices', (items, preferences) => listed.push({ kinds: items.map(item => item.kind), preview: preferences.preview }))
+  ctx.on('desktop-services/notices', () => { throw new Error('fixture listener fails') })
   if (!nativeSettings) {
     assert.equal(ctx.settings.get('eduwork-notifications').preview, true)
     await ctx.settings.update('eduwork-notifications', { preview: false })
@@ -62,12 +83,14 @@ test('real Cordis session events and authenticated desktop bridge preserve pendi
     events: [{ id: 'reminder', label: 'Reminder', level: 'info', requiresAction: false, actions: ['open'] }], onAction: ({ target }) => target })
   const publish = id => notices.publish({ id, event: 'reminder', title: 'Reminder', target: { id } })
   await assert.rejects(publish('unavailable'), /unavailable/)
+  assert.ok(listed.length > 0, 'listeners hear the list while the desktop is unavailable')
   bridgeUnavailable = false
-  const session = ctx.sessions.create('fixture')
+  const session = createSession('fixture')
   session.append('turn/start', { turn: 0 })
   session.append('approval/asked', { id: 'permit', toolName: 'fixture' })
   await service.attention.flush()
-  assert.equal(shell.items.size, 1)
+  assert.equal(shell.items.size, 1, 'a failing listener does not stop the desktop')
+  assert.deepEqual(listed.at(-1), { kinds: ['approval'], preview: false })
   assert.equal(shell.preferences.preview, false)
   const entry = shell.menu()[0]; entry.click()
   const view = await service.attention.view({ sessionId: '' })
@@ -105,16 +128,16 @@ test('real Cordis session events and authenticated desktop bridge preserve pendi
 
 test('real session headers attribute subagent turns to the conversation that delegated them', { skip: !runtime }, async t => {
   const req = createRequire(join(runtime, 'package.json')), load = name => import(pathToFileURL(req.resolve(name)))
-  const [{ Context, Service }, { default: Sessions }] = await Promise.all([load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-session')])
+  const [{ Context, Service }] = await Promise.all([load('@deepseek-ai/cordis')])
   const { DesktopAttention, notificationDefaults, observeDesktopAttention } = await import('../lib/attention.js')
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  new Sessions(ctx)
+  const createSession = await sessionFactory(ctx, load)
   const live = new Map()
   await fakeAgents(ctx, Service, load, { get: id => live.get(id) })
   const attention = new DesktopAttention({ bridge: async () => ({ seen: [] }), preferences: () => notificationDefaults })
   observeDesktopAttention(ctx, attention)
-  const open = (id, meta) => { const session = ctx.sessions.create(id, meta && { meta }); live.set(id, { id, session }); return session }
+  const open = (id, meta) => { const session = createSession(id, meta); live.set(id, { id, session }); return session }
   const root = open('root'), child = open('child', { parentSession: 'root', origin: 'subagent', delegationDepth: 1 })
   const grandchild = open('grandchild', { parentSession: child.id, origin: 'subagent', delegationDepth: 2 })
   // A fork shares the lineage field without the subagent origin.
@@ -128,7 +151,7 @@ test('real session headers attribute subagent turns to the conversation that del
   assert.equal([...attention.items.values()][0].kind, 'completed')
   // Neither a subagent nor a session without a live agent becomes a task; a fork is a conversation of its own.
   child.append('turn/start', { turn: 0 }); child.append('turn/end', { turn: 0, reason: { kind: 'failed' } })
-  const detached = ctx.sessions.create('detached')
+  const detached = createSession('detached')
   detached.append('turn/start', { turn: 0 }); detached.append('turn/end', { turn: 0, reason: { kind: 'completed' } })
   fork.append('turn/end', { turn: 0, reason: { kind: 'completed' } })
   assert.deepEqual([...attention.items.values()].map(item => item.sessionId), ['root', 'fork'])
@@ -136,16 +159,16 @@ test('real session headers attribute subagent turns to the conversation that del
 
 test('temporary side chats never become tray tasks', { skip: !runtime }, async t => {
   const req = createRequire(join(runtime, 'package.json')), load = name => import(pathToFileURL(req.resolve(name)))
-  const [{ Context, Service }, { default: Sessions }] = await Promise.all([load('@deepseek-ai/cordis'), load('@deepseek-ai/dsh-session')])
+  const [{ Context, Service }] = await Promise.all([load('@deepseek-ai/cordis')])
   const { DesktopAttention, notificationDefaults, observeDesktopAttention } = await import('../lib/attention.js')
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  new Sessions(ctx)
+  const createSession = await sessionFactory(ctx, load)
   // The side chat is a top-level agent, so only the id prefix keeps it out.
   await fakeAgents(ctx, Service, load, { get: id => id === 'side-fixture' ? { id } : undefined })
   const attention = new DesktopAttention({ bridge: async () => ({ seen: [] }), preferences: () => notificationDefaults })
   observeDesktopAttention(ctx, attention)
-  const session = ctx.sessions.create('side-fixture')
+  const session = createSession('side-fixture')
   session.append('turn/start', { turn: 0 })
   // A decision the side chat is waiting on still reaches the tray.
   session.append('approval/asked', { id: 'permit', toolName: 'fixture' })
@@ -157,12 +180,12 @@ test('temporary side chats never become tray tasks', { skip: !runtime }, async t
 
 test('real goal driver: a round-limit or queue-failure block after the held turn is reported once as needing attention', { skip: !runtime }, async t => {
   const req = createRequire(join(runtime, 'package.json')), load = name => import(pathToFileURL(req.resolve(name)))
-  const [{ Context, Service }, { default: Sessions }, { default: Projections }, { default: Goals }, driver] = await Promise.all([load('@deepseek-ai/cordis'),
-    load('@deepseek-ai/dsh-session'), load('@deepseek-ai/dsh-session-projection'), load('@deepseek-ai/dsh-goal'), load('@deepseek-ai/dsh-goal-round-driver')])
+  const [{ Context, Service }, { default: Projections }, { default: Goals }, driver] = await Promise.all([load('@deepseek-ai/cordis'),
+    load('@deepseek-ai/dsh-session-projection'), load('@deepseek-ai/dsh-goal'), load('@deepseek-ai/dsh-goal-round-driver')])
   const { DesktopAttention, notificationDefaults, observeDesktopAttention } = await import('../lib/attention.js')
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  new Sessions(ctx); new Projections(ctx)
+  const createSession = await sessionFactory(ctx, load); new Projections(ctx)
   const live = new Map()
   await fakeAgents(ctx, Service, load, { get: id => live.get(id), list: () => [...live.values()], withoutInitiator: run => run(), currentInitiator: () => undefined })
   await ctx.plugin(Goals); await ctx.plugin(driver)
@@ -171,7 +194,7 @@ test('real goal driver: a round-limit or queue-failure block after the held turn
   const settle = () => new Promise(resolve => setTimeout(resolve, 20))
   // An idle root agent whose follow-up either queues the driver's round or throws.
   const open = id => {
-    const agent = { id, session: ctx.sessions.create(id), status: 'idle', queued: [], refuse: false, inbox: { nextStep: [], nextTurn: [], prepend() {} },
+    const agent = { id, session: createSession(id), status: 'idle', queued: [], refuse: false, inbox: { nextStep: [], nextTurn: [], prepend() {} },
       followup(message) { if (this.refuse) throw Error('queue closed'); this.queued.push(message) }, cancel() {}, whenIdle: async () => {} }
     live.set(id, agent); return agent
   }

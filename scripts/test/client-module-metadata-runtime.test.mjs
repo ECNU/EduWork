@@ -27,6 +27,7 @@ test('real upstream rebuild method distinguishes backup unlink from a code rebui
   await writeFile(target, original)
   const receipt = await patchClientModuleMetadataRuntime(modules)
   const patched = await readFile(target)
+  assert.equal(receipt.beforeSHA256, createHash('sha256').update(original).digest('hex'))
   assert.equal(receipt.afterSHA256, createHash('sha256').update(patched).digest('hex'))
   assert.deepEqual(await readFile(originalPath), original, 'verified npm source remains unchanged')
   await assert.rejects(patchClientModuleMetadataRuntime(modules), /input changed/)
