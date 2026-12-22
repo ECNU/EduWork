@@ -77,7 +77,7 @@ async function mount({ imageModel = false, services = {}, resolved = () => {}, w
   await apply(ctx)
   const session = { id: `session-${mounts.length}`, header: { cwd: workspace }, requestHeader: () => ({ config: { provider: 'synthetic', model: 'diagram-test' } }) }
   // Each call is a model step of its own unless the test gives one.
-  const exec = name => ({ name, signal: AbortSignal.timeout(60_000), agent: { session, options: {} }, toolSet: {} })
+  const exec = name => ({ name, signal: AbortSignal.timeout(60_000), agent: { session, options: {} }, toolStep: {} })
   const call = async (name, args, overrides = {}) => {
     const tool = tools.get(name)
     const value = await tool.execute(args, { ...exec(name), ...overrides })
@@ -218,12 +218,12 @@ test('an inspect in the same model step does not let that step write, and other 
   const relabel = { path: 'step.drawio', operations: [{ type: 'update', id: 'a', label: 'B' }] }
   await plain.call('diagram_write', { path: 'step.drawio', xml: mine })
   // Unchanged, inspecting and editing in one step goes through.
-  const quiet = { toolSet: {} }
+  const quiet = { toolStep: {} }
   await plain.call('diagram_inspect', { path: 'step.drawio' }, quiet)
   await plain.call('diagram_edit', relabel, quiet)
   // Changed on the canvas: the edit of the step that found it was written before the model saw it.
   await writeFile(path, users)
-  const step = { toolSet: {} }
+  const step = { toolStep: {} }
   assert.match((await plain.call('diagram_inspect', { path: 'step.drawio' }, step)).value.note, /^这张图在本次对话上次读写之后被改过/)
   await assert.rejects(plain.call('diagram_edit', relabel, step), unseen)
   await assert.rejects(plain.call('diagram_write', { path: 'step.drawio', xml: mine }, step), unseen)
@@ -244,6 +244,41 @@ test('an inspect in the same model step does not let that step write, and other 
   await racing.call('diagram_inspect', { path: 'step.drawio' })
   await racing.call('diagram_edit', relabel)
   assert.match(await readFile(path, 'utf8'), /x="80"/, 'the user\'s move is kept')
+})
+
+test('DSH runs the calls of a step under the step the version check goes by', async () => {
+  const load = async name => { const module = await import(`@deepseek-ai/${name}`); return module.default ?? module }
+  const { Context } = await load('cordis'), { ToolStep } = await load('dsh-tools/pipeline')
+  const path = join(workspace, 'real.drawio'), mine = model(box('a', 'A', 0, 0)), users = model(box('a', 'A', 80, 0))
+  const args = { path: 'real.drawio' }, operations = [{ type: 'update', id: 'a', label: 'B' }]
+  const ctx = new Context(), agent = { session: { id: 'real', header: { cwd: workspace } }, options: {} }
+  // The system prompt records its sections there; no step here reads them.
+  for (const [name, service] of Object.entries({ sessionProjections: { register: async () => ({}) }, webServer: { register: () => () => {} } })) {
+    ctx.provide(name)
+    ctx.set(name, service)
+  }
+  const fibers = []
+  try {
+    for (const name of ['dsh-system-prompt', 'dsh-tools', 'dsh-tool-registry-native', 'dsh-fs-local', 'dsh-skill']) fibers.push(await ctx.plugin(await load(name)))
+    fibers.push(await ctx.plugin(await import('../src/index.js')))
+    // One model step making these calls: what each returned, or its error.
+    const step = async (...calls) => {
+      const { results } = await ctx.tools.execute({
+        calls: calls.map(([name, args], n) => ({ id: `call${n}`, name, arguments: JSON.stringify(args) })),
+        signal: AbortSignal.timeout(60_000), agent, toolStep: ToolStep.capture(ctx.tools, agent),
+      })
+      return results.map(({ result }) => result.isError ? result.error.message : result.value.operation ?? result.value.note)
+    }
+    assert.deepEqual(await step(['diagram_write', { ...args, xml: mine }]), ['create'])
+    for (const change of [['diagram_edit', { ...args, operations }], ['diagram_write', { ...args, xml: mine }]]) {
+      await writeFile(path, users)
+      const [note, refused] = await step(['diagram_inspect', args], change)
+      assert.match(note, /^这张图在本次对话上次读写之后被改过/)
+      assert.match(refused, /has changed since this conversation last inspected/)
+      assert.equal(await readFile(path, 'utf8'), users)
+      assert.deepEqual(await step(change), ['update'], 'the next step has seen what the inspect found')
+    }
+  } finally { for (const fiber of fibers.reverse()) await fiber.dispose() }
 })
 
 test('a model that sees images also gets a preview of the page; others only the text', async () => {

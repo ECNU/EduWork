@@ -53,7 +53,7 @@ export async function apply(ctx) {
   // and the calls a step's scripts (PTC) make together, are written before the model sees what the inspect found.
   const known = (exec, key) => {
     const entry = versions(exec).get(key)
-    return entry && !(exec.toolSet && entry.step?.deref() === exec.toolSet) ? entry.version : undefined
+    return entry && !(exec.toolStep && entry.step?.deref() === exec.toolStep) ? entry.version : undefined
   }
   register(ctx, defineTool({
     name: 'diagram_inspect',
@@ -68,7 +68,7 @@ export async function apply(ctx) {
       // only at that version, so what it returns has nothing new of the user's.
       const before = versions(exec).get(target.targetKey)?.version
       // The step is held weakly: a conversation's record outlives its steps and must not keep them.
-      if (before !== version) versions(exec).set(target.targetKey, { version, step: exec.toolSet && new WeakRef(exec.toolSet) })
+      if (before !== version) versions(exec).set(target.targetKey, { version, step: exec.toolStep && new WeakRef(exec.toolStep) })
       return { path: target.displayPath, ...before !== undefined && before !== version && { note: USER_EDITS }, ...pages }
     },
   }))

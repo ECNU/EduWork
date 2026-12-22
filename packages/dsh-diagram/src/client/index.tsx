@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { svgMarkupOf } from '../svg.js'
 import { parseDrawioAddress, relativeToWorkspace } from './address.js'
 

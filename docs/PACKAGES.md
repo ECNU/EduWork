@@ -38,7 +38,7 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 
 命令自动审批插件通过决策插件的公开 `./core` 导出请求决策服务，以默认关闭的可选插件预装；启用还需要在权限插件配置中加入对应预设。包检查使用锁定的 DSH `0.3.0-rc.4` Runtime（`EDUWORK_AUTO_APPROVAL_RUNTIME`）跑真实审批流程，测试不请求真实模型。
 
-画图插件在 civilization-os/dsh-drawio 0.4.6（Apache-2.0）的基础上修改，改动记在包内 `NOTICE`。它随包分发 draw.io 网页文件：`npm run build` 按 `drawio.lock.json` 下载 draw.war，核对 SHA-256 后取出画板和渲染所需的文件，叠上 `drawio/` 里的入口页和离线配置，放进 `vendor/drawio`（不进 Git）；npm 包里带着这些文件，运行时不下载。包检查使用锁定的 rc.3 Runtime（`EDUWORK_TEST_RUNTIME`），在真实 Chromium 里渲染（CI 的 Linux 和 Windows 上用已安装的 Chrome 或 Edge），测试不请求真实模型。该插件尚未发布到 npm，也没有加入桌面装配。
+画图插件在 civilization-os/dsh-drawio 0.4.6（Apache-2.0）的基础上修改，改动记在包内 `NOTICE`。它随包分发 draw.io 网页文件：`npm run build` 按 `drawio.lock.json` 下载 draw.war，核对 SHA-256 后取出画板和渲染所需的文件，叠上 `drawio/` 里的入口页和离线配置，放进 `vendor/drawio`（不进 Git）；npm 包里带着这些文件，运行时不下载。包检查使用锁定的 `0.3.0-rc.4` Runtime（`EDUWORK_TEST_RUNTIME`），在真实 Chromium 里渲染（CI 的 Linux 和 Windows 上用已安装的 Chrome 或 Edge），测试不请求真实模型。该插件尚未发布到 npm，也没有加入桌面装配。
 
 桌面装配为 `auto-approval` 预设复用 DSH 的自动审查图标，菜单和当前模式入口保持一致。这是带输入哈希校验的显示适配，不改预设 ID、沙箱、审批规则或默认选择，也不修改发布的 npm 原包。
 
@@ -52,7 +52,7 @@ EduWork 在一个仓库维护公共插件，npm 包仍分别安装、版本管�
 
 ## 本地开发
 
-插件检查和发包前的构建使用 Node.js 24.22.3。侧聊、消息编辑、决策、自动审批、日历、日历订阅和校历使用独立的 [DSH 0.3.0-rc.4 锁](../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json)。在仓库根目录运行以下命令即可复现 CI。检查时会在临时目录安装官方 Runtime，核对回执和插件兼容性，结束后清理。此步骤不改变桌面发行锁。
+插件检查和发包前的构建使用 Node.js 24.22.3。侧聊、消息编辑、决策、自动审批、日历、日历订阅、校历和画图使用独立的 [DSH 0.3.0-rc.4 锁](../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json)。在仓库根目录运行以下命令即可复现 CI。检查时会在临时目录安装官方 Runtime，核对回执和插件兼容性，结束后清理。此步骤不改变桌面发行锁。
 
 ```sh
 node scripts/packages/manage.mjs install dsh-message-edit
