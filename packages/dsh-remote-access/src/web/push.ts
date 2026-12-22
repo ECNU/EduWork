@@ -25,10 +25,11 @@ const PRESENCE_MS = 20_000
 const savedKey = (): JsonWebKey | undefined => JSON.parse(localStorage.getItem(SAVED) ?? 'null') as JsonWebKey | null ?? undefined
 const registration = (): Promise<ServiceWorkerRegistration | undefined> => navigator.serviceWorker.getRegistration('h/')
 const exclusive = <T>(work: () => Promise<T>): Promise<T> => navigator.locks.request(SAVED, work)
+/** Where this is false notices can never have been on: connecting and removing a computer have nothing to do about them. */
+const supported = (): boolean => 'PushManager' in window && 'Notification' in window && 'locks' in navigator
 
 export async function pushState(): Promise<PushState> {
-  if (!('PushManager' in window) || !('Notification' in window)) return isIos(currentAgent()) && !standalone() ? 'install' : 'unsupported'
-  if (!('locks' in navigator)) return 'unsupported'
+  if (!supported()) return isIos(currentAgent()) && !standalone() ? 'install' : 'unsupported'
   if (Notification.permission === 'denied') return 'denied'
   return await target() === undefined ? 'off' : 'on'
 }
@@ -74,8 +75,9 @@ function settled(subscribing: Promise<PushSubscription>): Promise<PushSubscripti
 }
 
 /** A computer was removed here: the others get the new subscription as they connect. */
-export function forgetPush(): Promise<void> {
-  return exclusive(async () => {
+export async function forgetPush(): Promise<void> {
+  if (!supported()) return
+  await exclusive(async () => {
     if (savedKey() === undefined) return
     try {
       await resubscribe(true)
@@ -109,6 +111,7 @@ export class HostNotices implements RemotePush {
 
   /** Each time the link connects: the computer gets where to push, which may have changed, and what is shown. */
   async connected(): Promise<void> {
+    if (!supported()) return
     await exclusive(async () => {
       const current = await target()
       // A page opened before its computer was removed here still connects; that computer must not get the new subscription.

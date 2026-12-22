@@ -13,6 +13,7 @@
 // a browser older than iOS 16.4 must be told so instead of pairing a device that cannot show the interface.
 // Inside an app such as WeChat the page sends the user to a browser first and pairs there only when asked;
 // a browser without what remote access needs is told so before the computer is ever asked.
+// Without Web Locks notices are unavailable, and connecting to a computer and removing it still work.
 // On an iPhone the page shows how to add it to the Home Screen before pairing, on Android once after.
 // In Chromium, with the push service stood in for: turn notices on through the computer's test notice,
 // get notices as notifications from the Service Worker, none for the conversation on screen,
@@ -485,6 +486,35 @@ async function checkUnsupported(name: keyof typeof engines, what: string, userAg
   }
 }
 
+/** Without Web Locks there are no notices, and everything else works: a computer connects and can be removed. */
+async function checkWithoutLocks(name: keyof typeof engines): Promise<void> {
+  const { url, close } = await serve('/', false)
+  const store = await HostStore.open(join(await mkdtemp(join(tmpdir(), 'check-web-')), 'state.json'))
+  const access = startHost(store, url)
+  await until(() => access.status().link.state === 'online' || undefined, 'the Host online')
+  const browser = await engines[name].launch()
+  try {
+    const page = await browser.newPage()
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(String(error)))
+    await page.addInitScript('delete Navigator.prototype.locks')
+    await page.goto(access.createInvite())
+    await page.getByRole('button', { name: PAIR }).click()
+    access.decide((await until(() => access.status().pending[0], 'the pairing request')).key, true)
+    await page.waitForURL(`${url}h/${store.identity.hostId}/`)
+    await page.frameLocator('iframe').locator('#state', { hasText: 'loaded' }).waitFor()
+    assert.deepEqual(await page.evaluate('remotePush.status().then(status => [typeof navigator.locks, status.state])'), ['undefined', 'unsupported'])
+    await page.goto(`${url}?list`)
+    await page.getByRole('button', { name: /移除|Remove/ }).click()
+    await page.locator('main li').waitFor({ state: 'detached', timeout: 5000 })
+    assert.deepEqual(errors, [])
+  } finally {
+    access.stop()
+    await browser.close()
+    close()
+  }
+}
+
 const IPHONE_SAFARI = (version: string): string => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${version} Mobile/15E148 Safari/604.1`
 const ANDROID_EDGE = 'Mozilla/5.0 (Linux; Android 15; 24129PN74C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0'
 
@@ -745,6 +775,8 @@ for (const name of selected) {
   // A write can succeed and its transaction still fail to commit, as when storage is full.
   if (name === 'chromium') await checkUnsupported(name, 'a browser out of storage', undefined, '', UNSUPPORTED, 5000)
   console.log(name, 'without what remote access needs: told so before pairing')
+  await checkWithoutLocks(name)
+  console.log(name, 'without Web Locks: no notices, a computer still connects and can be removed')
   await checkIosPairing(name)
   console.log(name, 'Safari on an iPhone: the Home Screen steps before pairing')
   if (name === 'chromium') {
