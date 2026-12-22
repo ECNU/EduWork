@@ -50,6 +50,12 @@ export function isDsh030Runtime(identity) {
   return identity?.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
 }
 
+// Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
+// The media service receives the directory that owns node_modules.
+export function mediaEnvironmentRelativePath(identity) {
+  return isDsh030Runtime(identity) ? 'd/node_modules/@eduwork' : 'd'
+}
+
 // The ordinary assembler verifies the complete npm inventory before installing
 // the Host. A development profile, even with npm plugins, cannot be promoted.
 export function isDsh030PublicInput(identity) {

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-21T09:34:51.150Z",
-  "fileSetSHA256": "63a8433ef4f76eaba0d1f75f873e2625dfe8578b50c1fe29f881133fe5969eac",
+  "createdAt": "2026-12-22T06:31:47.632Z",
+  "fileSetSHA256": "922b5bf91d7716fa1a055a8daab3b4d9a4bedf4dd176ad292737c54edfedce69",
   "files": [
     {
       "path": ".gitattributes",
@@ -1877,7 +1877,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "206495382494b3e1de9e60fd4c59cbc3802b48aa94cc5e6181e35d2c341c91b0"
+      "sha256": "a530dd25b602f83b3a73c189db4fcbec5807d44553ab2f425d844c85dc1d342b"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -1921,7 +1921,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "e177df61af18e53e5b6b1c5d49cbfd4e2f9d358dfa287711f3b61e5eb71325e8"
+      "sha256": "4cce15b7f28855c8b43143db6fb672bc491f794cfb70d75873ba3b591dd624a6"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -25405,7 +25405,7 @@
     },
     {
       "path": "scripts/prepare-macos-release-inputs.mjs",
-      "sha256": "040eaa809d6ffa308420ae50bcb673b5c322d11d70d4957459eb75f052cc2a9a"
+      "sha256": "03ca7d66bcd25d0ed4099813833f7d185f9be306919d471a478eb777131c66ff"
     },
     {
       "path": "scripts/prepare-macos-release-inputs.ps1",
@@ -25421,7 +25421,7 @@
     },
     {
       "path": "scripts/prepare-windows-release-inputs.mjs",
-      "sha256": "558264adf2ebff2c5d9fda26940ea0525ccecd9c4204887dc07b6dde4107421a"
+      "sha256": "8a2e173528fca4b98d153f7516f329b443ced41077375ab8923010126c0031a8"
     },
     {
       "path": "scripts/prepare-windows-release-inputs.ps1",
@@ -25601,7 +25601,7 @@
     },
     {
       "path": "scripts/test/remotion-renderer-runtime.test.mjs",
-      "sha256": "3ee2d24e942963d41baee73f6be8e2e00f06554f3e5563732dfd607213b421db"
+      "sha256": "59680fb2c8492e15513896e33768b502c7c5cc7932d6c3a8c32d0a8422a3be8f"
     },
     {
       "path": "scripts/test/runtime-omissions.test.mjs",
@@ -25825,7 +25825,7 @@
     },
     {
       "path": "tests/macos-native-inputs.test.mjs",
-      "sha256": "abb8cc57189a8d70ff672b84c07a4efb9d4357782ee4fc208b7da862926bd292"
+      "sha256": "d2df84892fd52bef62e542d6da0abc7e2e9cf9066b6d7e91731a66dae467c2a3"
     },
     {
       "path": "tests/native-compile-cache.test.mjs",

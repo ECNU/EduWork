@@ -73,6 +73,7 @@ test('install copies the prepared native tree and writes the resource manifest',
     assert.equal(manifest.platform, targetPlatform)
     // The desktop executable is the product's Chromium.
     assert.deepEqual(Object.keys(manifest.environment).sort(), ['DSH_MEDIA_NODE_ENV', 'DSH_OFFICE_PYTHON'])
+    assert.equal(manifest.environment.DSH_MEDIA_NODE_ENV, 'd')
     assert.equal(manifest.browser, undefined)
     assert.equal(manifest.pluginConfig['eduwork-artifact-services'].transcription.local.modelPath, 'r/a/model.bin')
   } finally { await rm(root, { recursive: true, force: true }) }
@@ -87,9 +88,14 @@ test('install is a re-entry: a second run replaces the resources instead of fail
 
     await installMacosReleaseInputs({ inputs, product })
     await writeFile(join(product, 'r/a/stale-file'), 'from an earlier product')
+    await writeFile(join(product, 'assembly.json'), JSON.stringify({
+      dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3',
+    }))
     await installMacosReleaseInputs({ inputs, product })
 
     await assert.rejects(() => readFile(join(product, 'r/a/stale-file')), /ENOENT/)
+    const manifest = JSON.parse(await readFile(join(product, 'desktop-resources.json'), 'utf8'))
+    assert.equal(manifest.environment.DSH_MEDIA_NODE_ENV, 'd/node_modules/@eduwork')
   } finally { await rm(root, { recursive: true, force: true }) }
 })
 
