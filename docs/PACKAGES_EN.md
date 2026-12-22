@@ -22,6 +22,7 @@ EduWork maintains its public plugins in one source repository. Each npm package 
 | `@eduwork/dsh-mail` | [Mail assistant](../packages/dsh-mail/README_EN.md) | `packages/dsh-mail` |
 | `@eduwork/dsh-knowledge-studio` | [Studio](../packages/dsh-knowledge-studio/README_EN.md) | `packages/dsh-knowledge-studio` |
 | `@eduwork/dsh-verymath` | [Math research: papers, glossary, writing, computation](../packages/dsh-verymath/README_EN.md) | `packages/dsh-verymath` |
+| `@eduwork/dsh-diagram` | [Diagrams: editable draw.io figures](../packages/dsh-diagram/README_EN.md) | `packages/dsh-diagram` |
 | `@eduwork/dsh-artifact-services` | [Office, speech, images and media](../packages/dsh-knowledge-studio/packages/artifact-services/README_EN.md) | Studio's existing workspace |
 | `@eduwork/dsh-remote-access` | [Remote access and self-hosted relay](../packages/dsh-remote-access/README_EN.md) | `packages/dsh-remote-access` |
 
@@ -35,11 +36,13 @@ The decision plugin uses native DSH bundles, tools and skills and is preinstalle
 
 The command auto-approval plugin calls the decision service through the decision plugin's public `./core` export. It is preinstalled as an optional plugin and disabled by default; enabling it also requires the matching preset in the permission plugin configuration. Checks run the real approval flow on the locked DSH `0.3.0-rc.4` Runtime (`EDUWORK_AUTO_APPROVAL_RUNTIME`) without live model requests.
 
+The diagram plugin is modified from civilization-os/dsh-drawio 0.4.6 (Apache-2.0); the package's `NOTICE` lists the changes. It ships the draw.io web app: `npm run build` downloads draw.war as pinned in `drawio.lock.json`, verifies its SHA-256, extracts the files the canvas and the renderer need, lays the entry page and offline configuration from `drawio/` over them and puts the result in `vendor/drawio` (not tracked in Git). The npm package carries those files; nothing is downloaded at run time. Checks use the locked `0.3.0-rc.4` Runtime (`EDUWORK_TEST_RUNTIME`) and render in a real Chromium (an installed Chrome or Edge on the CI Linux and Windows runners), without live model requests. The plugin is not yet published to npm or part of the desktop assembly.
+
 Desktop assembly reuses DSH's auto-review artwork for the `auto-approval` preset in both the menu and current-mode trigger. This input-hash-checked presentation adapter does not change preset IDs, sandboxing, approval rules, defaults or published npm archives.
 
 The message-editing plugin resends an edited message through a native DSH fork. It is initially enabled in desktop assembly and can be disabled in Plugins. Its build and checks use the locked DSH `0.3.0-rc.4` Runtime (`EDUWORK_MESSAGE_EDIT_RUNTIME`) without live model requests; its browser acceptance script runs locally, outside regular CI.
 
-Package checks and pre-publication builds use Node.js 24.22.3. Side chat, message editing, decision, auto-approval, calendar, calendar subscriptions and academic calendar use the isolated [DSH 0.3.0-rc.4 lock](../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json). Run these commands from the repository root to reproduce CI. The check installs the official Runtime in a temporary directory, verifies the receipt and plugin compatibility, then removes the directory. The desktop release lock stays unchanged.
+Package checks and pre-publication builds use Node.js 24.22.3. Side chat, message editing, decision, auto-approval, calendar, calendar subscriptions, academic calendar and diagram use the isolated [DSH 0.3.0-rc.4 lock](../third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json). Run these commands from the repository root to reproduce CI. The check installs the official Runtime in a temporary directory, verifies the receipt and plugin compatibility, then removes the directory. The desktop release lock stays unchanged.
 
 ```sh
 node scripts/packages/manage.mjs install dsh-message-edit

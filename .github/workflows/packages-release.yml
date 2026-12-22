@@ -6,7 +6,7 @@ on:
         description: Independent npm package
         type: choice
         required: true
-        options: [dsh-calendar, dsh-calendar-subscriptions, dsh-academic-calendar, dsh-external-agents, dsh-decision, dsh-auto-approval, dsh-annotation, dsh-side-chat, dsh-message-edit, dsh-desktop-pet, dsh-literature, dsh-oidc, dsh-memory, dsh-mail, dsh-artifact-services, dsh-knowledge-studio, dsh-remote-access, dsh-verymath]
+        options: [dsh-calendar, dsh-calendar-subscriptions, dsh-academic-calendar, dsh-external-agents, dsh-decision, dsh-auto-approval, dsh-annotation, dsh-side-chat, dsh-message-edit, dsh-desktop-pet, dsh-literature, dsh-oidc, dsh-memory, dsh-mail, dsh-artifact-services, dsh-knowledge-studio, dsh-remote-access, dsh-verymath, dsh-diagram]
       publish:
         description: Publish inspected tarball (requires reviewed source commit and npm trusted publisher)
         type: boolean
@@ -51,6 +51,9 @@ jobs:
       - if: inputs.package == 'dsh-knowledge-studio' || inputs.package == 'dsh-artifact-services'
         run: python -m pip install -r packages/dsh-knowledge-studio/packages/artifact-services/python/requirements.txt
       - run: node scripts/packages/manage.mjs install ${{ inputs.package }}
+      - name: Install a Chinese font, as the diagram checks measure text the way Chromium draws it
+        if: inputs.package == 'dsh-diagram'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - run: node scripts/packages/manage.mjs check ${{ inputs.package }} --prepare-runtime
         env:
           DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}

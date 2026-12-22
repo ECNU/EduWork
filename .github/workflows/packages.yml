@@ -75,6 +75,9 @@ jobs:
           path: ${{ runner.temp }}/dsh-runtime-npm-cache
           key: ${{ steps.cache-keys.outputs.npm_runtime_key }}
           restore-keys: ${{ steps.cache-keys.outputs.npm_runtime_restore_key }}
+      - name: Install a Chinese font, as the diagram checks measure text the way Chromium draws it
+        if: matrix.package == 'dsh-diagram' && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - run: node scripts/packages/manage.mjs check ${{ matrix.package }} --prepare-runtime
         env:
           DSH_OFFICE_PYTHON: ${{ steps.python.outputs.python-path }}
