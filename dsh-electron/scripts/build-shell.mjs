@@ -19,7 +19,7 @@ if (!values['desktop-tools']) throw new Error('The native shell requires --deskt
 const desktopTools = resolve(values['desktop-tools'])
 const desktopToolsManifest = join(desktopTools, 'package.json')
 const desktopRequire = createRequire(desktopToolsManifest)
-const dsh030 = values.dsh030
+const dsh030 = values.dsh030 || pinnedDshContract.packageVersion === '0.3.0-rc.4'
 const lock = dsh030 ? JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8')) : pinnedDshContract
 const transport = dsh030 ? 'host-transport-030.mjs' : 'host-transport-022.mjs'
 if (dsh030) await verifyRuntime(resolve(values.runtime), { desktop: true })
@@ -186,6 +186,6 @@ await writeFile(join(output, 'third-party/notices.json'), JSON.stringify(notices
 adapters['packages/dsh-academic-calendar/lib/model.js'] = digest(await readFile(join(repository, 'packages/dsh-academic-calendar/lib/model.js')))
 await writeFile(join(output, 'source-receipt.json'), JSON.stringify({ schemaVersion: 1, dshCommit: coreLock.commit,
   dshVersion: coreLock.packageVersion, shellCommit: lock.commit, kind: 'official-desktop-with-product-adapters',
-  ...(dsh030 ? { developmentOnly: true, desktopToolsLockSHA256: digest(desktopLockBytes) } : {}),
+  ...(dsh030 ? { ...(values.dsh030 ? { developmentOnly: true } : {}), desktopToolsLockSHA256: digest(desktopLockBytes) } : {}),
   files: rows, adapters, host: hostReceipt }, null, 2) + '\n')
 console.log('Built official Electron shell with recorded product adapters: ' + output)

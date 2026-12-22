@@ -1,5 +1,6 @@
 // Qualify product extensions alongside published npm plugins using synthetic data.
 import assert from 'node:assert/strict'
+import { localWebEntry } from './dsh030/probe-login.mjs'
 import { createRequire, registerHooks } from 'node:module'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve, join, dirname } from 'node:path'
@@ -127,6 +128,7 @@ const productPatches = [
   ...await nativePresetPatches(runtime, text => parse(text, { customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: value => ({ __jsExpr: value }) }] })),
   ...values['full-product'] ? distribution.patches : [],
   ...['session-log-deepseek', 'deepseek-account', 'account-controller', 'ui-settings-account', 'plugin-package-inventory-deepseek'].map(id => ({ id, disabled: true })),
+  { id: 'web-runtime', config: { openBrowser: false, printUrl: false } },
   { insert: rows },
   { id: 'preset-minimal', disabled: true }, { id: 'preset-cordis', disabled: true },
 ]
@@ -233,14 +235,14 @@ try {
     }
     report.skillAccountLifecycle = { signedOut: true, signedIn: true, logoutInvalidation: true, personalKey: false }
   } finally { accounts.status = originalStatus }
-  await waitForPresets(['standard', 'ptc'])
+  await waitForPresets(['standard', 'chat', 'ptc'])
   await ctx.settings.update('chatecnu-brand', { enabledOptionalPresets: ['minimal'] })
   await syncNativeOptionalPresets(ctx, ['minimal'])
-  await waitForPresets(['standard', 'ptc', 'minimal'])
+  await waitForPresets(['standard', 'chat', 'ptc', 'minimal'])
   await ctx.settings.update('agent-preset-registry', { selectedDefault: 'minimal' })
   await ctx.settings.update('chatecnu-brand', { enabledOptionalPresets: ['cordis'] })
   await syncNativeOptionalPresets(ctx, ['cordis'])
-  await waitForPresets(['standard', 'ptc', 'cordis'])
+  await waitForPresets(['standard', 'chat', 'ptc', 'cordis'])
   assert.equal(ctx.agentPresets.defaultId, 'standard')
   await assert.rejects(ctx.settings.update('dsh-knowledge-studio', { maxFiles: 0 }))
   await assert.rejects(ctx.settings.update('dsh-mail-assistant', { smtpPort: 0 }))
@@ -312,7 +314,7 @@ try {
   await ctx.fiber.dispose(); application = undefined
   rows[0].config.product.name = 'Updated synthetic edition'
   ctx = await boot()
-  await waitForPresets(['standard', 'ptc', 'cordis'])
+  await waitForPresets(['standard', 'chat', 'ptc', 'cordis'])
   assert.equal(read('chatecnu-brand').value.visualStyle, 'ecnu-liwa')
   assert.equal(read('chatecnu-brand').value.product.name, 'Updated synthetic edition')
   assert.equal(read('eduwork-concurrency').value.maxConcurrentRequests, 2)
@@ -321,7 +323,7 @@ try {
   // Exercise the same authenticated JSON wire as the real Client. A service
   // object alone does not prove its declared input/output codecs work.
   const origin = `http://127.0.0.1:${ctx.webServer.port}`
-  const login = await fetch(ctx.connection.authenticatedUrl(origin), { redirect: 'manual' })
+  const login = await fetch(localWebEntry(ctx), { redirect: 'manual' })
   await login.body?.cancel()
   assert.equal(login.status, 303)
   const cookie = login.headers.get('set-cookie')?.split(';')[0]
@@ -351,7 +353,7 @@ try {
   report.verified = ['legacy-custom-sections', 'legacy-concurrency-conversion', 'native-validation', 'live-edit', 'restart-persistence', 'original-settings-preserved', 'native-preset-policy', 'disabled-preset-default-recovery']
   if (values.serve) {
     await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n')
-    await writeFile(join(output, 'launch.json'), JSON.stringify({ url: ctx.connection.authenticatedUrl(`http://127.0.0.1:${ctx.webServer.port}`), pid: process.pid }))
+    await writeFile(join(output, 'launch.json'), JSON.stringify({ url: localWebEntry(ctx), pid: process.pid }))
     console.log('Synthetic product is ready for interactive qualification; launch URL is in the private output directory.')
     await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve) })
   }

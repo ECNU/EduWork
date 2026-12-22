@@ -131,11 +131,11 @@ test('quit inspector sees official persisted schedules without a loaded Agent', 
 
 
 test('bundled Node Host does not leak Electron Node mode to an external editor', {skip: !upstream}, async () => {
-  const adapted = adaptNativeHostProcess(await source('apps/desktop/src/host-process.ts'))
-  const expression = adapted.match(/env: (\(\(\) => \{ const env = \{ \.\.\.this.environment \}; delete env.ELECTRON_RUN_AS_NODE; return env \}\)\(\)),/)?.[1]
+  const adapted = adaptNativeHostProcess(await source('apps/desktop/src/host-process.ts'), true)
+  const expression = adapted.match(/env: (\(\(\) => \{ const env = \{ \.\.\.environment \}; delete env.ELECTRON_RUN_AS_NODE; return env \}\)\(\)),/)?.[1]
   assert.ok(expression)
   const original = {ELECTRON_RUN_AS_NODE: '1', PATH: '/synthetic/bin', LANG: 'zh_CN.UTF-8'}
-  const actual = runInNewContext(expression.replaceAll('this.environment', 'parent'), {parent: original})
+  const actual = runInNewContext(expression.replaceAll('environment', 'parent'), {parent: original})
   assert.equal(actual.ELECTRON_RUN_AS_NODE, undefined)
   assert.equal(actual.PATH, original.PATH)
   assert.equal(actual.LANG, original.LANG)

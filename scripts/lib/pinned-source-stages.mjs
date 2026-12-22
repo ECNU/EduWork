@@ -69,8 +69,8 @@ export function pinnedSourceStages({ coreRoot, editionRoot, version, upstreamSou
       inputs: async () => ({ lock: await sha256File((await plan()).sourceLock) }),
       run: async workspace => {
         const selected = await plan()
-        await runNode(join(coreRoot, 'dsh-desktop/scripts/prepare-dsh-runtime.mjs'), [
-          '--source', 'npm', '--lock', selected.sourceLock, '--output', workspace.resolvePath('runtime'),
+        await runNode(join(coreRoot, 'scripts/dsh030/prepare-desktop-runtime.mjs'), [
+          '--lock', selected.sourceLock, '--output', workspace.resolvePath('runtime'),
         ])
       },
     }),
@@ -78,16 +78,21 @@ export function pinnedSourceStages({ coreRoot, editionRoot, version, upstreamSou
       name: 'source-dependencies',
       description: 'Install locked npm plugins and product build dependencies',
       requires: ['source-audit'],
-      outputs: ['dependencies'],
-      inputs: async () => ({ lock: await sha256File(join((await plan()).candidate, 'source-probe/package-lock.json')) }),
+      outputs: ['dependencies', 'compiler'],
+      inputs: async () => ({
+        lock: await sha256File(join((await plan()).candidate, 'source-probe/package-lock.json')),
+        compiler: await sha256File(join((await plan()).candidate, 'desktop-compiler/package-lock.json')),
+      }),
       run: async workspace => {
         const selected = await plan()
-        const output = workspace.resolvePath('dependencies')
-        await ensureDir(output)
-        for (const file of ['package.json', 'package-lock.json']) {
-          await copyFile(join(selected.candidate, 'source-probe', file), join(output, file))
+        for (const [dir, input, ...flags] of [['dependencies', 'source-probe', '--legacy-peer-deps'], ['compiler', 'desktop-compiler']]) {
+          const output = workspace.resolvePath(dir)
+          await ensureDir(output)
+          for (const file of ['package.json', 'package-lock.json']) {
+            await copyFile(join(selected.candidate, input, file), join(output, file))
+          }
+          await runBundledCli('npm', ['ci', ...flags, '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: output })
         }
-        await runBundledCli('npm', ['ci', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: output })
       },
     }),
     stage({
@@ -110,6 +115,7 @@ export function pinnedSourceStages({ coreRoot, editionRoot, version, upstreamSou
         await mkdir(workspace.resolvePath('source-report'))
         await runNode(join(coreRoot, 'scripts/build-pinned-dsh-plugin-clients.mjs'), [
           '--runtime', workspace.resolvePath('runtime'), '--dependencies', workspace.resolvePath('dependencies'),
+          '--dsh030-compiler', workspace.resolvePath('compiler'),
           '--output', workspace.resolvePath('source'), '--report', workspace.resolvePath('source-report/client-build.json'),
           '--version', version,
         ])
@@ -131,7 +137,7 @@ export function pinnedSourceStages({ coreRoot, editionRoot, version, upstreamSou
           ...(coreRoot !== editionRoot ? ['--edition', editionRoot] : []),
         ])
         const args = ['--product', product, '--version', version, '--runtime-lock', selected.sourceLock]
-        if (coreRoot !== editionRoot) args.push('--edition', editionRoot)
+        if (coreRoot !== editionRoot) args.push('--edition', editionRoot, '--dsh030-compiler', workspace.resolvePath('compiler'))
         if (selected.publisherDescriptors) args.push('--publisher-descriptors', selected.publisherDescriptors)
         if (!selected.prerelease) args.push('--channel', 'stable')
         await runNode(join(coreRoot, 'scripts/prepare-pinned-dsh-product.mjs'), args)

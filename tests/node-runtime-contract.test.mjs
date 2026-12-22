@@ -17,9 +17,9 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const manifestPath = 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'
 const json = async path => JSON.parse(await readFile(join(root, path), 'utf8'))
 
-test('desktop and DSH 0.3 locks pin independent Node runtimes', async () => {
+test('desktop and DSH 0.3 lock the same Node runtime', async () => {
   const manifest = await json(manifestPath)
-  assert.equal(manifest.nodeVersion, '24.22.1')
+  assert.equal(manifest.nodeVersion, '24.22.3')
   assert.equal(manifest.runtimeId, `node-${manifest.nodeVersion}`)
   const recipe = await json('config/desktop-build.json')
   const lock = await json(recipe.sourceLock)
@@ -35,7 +35,7 @@ test('desktop and DSH 0.3 locks pin independent Node runtimes', async () => {
   }
   const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4/LOCK.json'
   const candidate = await json(candidatePath)
-  assert.notEqual(recipe.sourceLock, candidatePath)
+  assert.equal(recipe.sourceLock, candidatePath)
   assert.equal(candidate.qualification.desktop, false)
   assert.equal(candidate.node.version, '24.22.3')
 })

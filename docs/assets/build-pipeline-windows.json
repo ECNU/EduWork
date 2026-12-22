@@ -112,7 +112,8 @@
       ],
       "dependsOn": [],
       "outputs": [
-        "dependencies"
+        "dependencies",
+        "compiler"
       ],
       "mutableOutputs": [],
       "clean": []

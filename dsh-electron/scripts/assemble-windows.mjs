@@ -15,7 +15,8 @@ import { setDesktopIcon, setDesktopVersionInfo } from '../../scripts/set-desktop
 import { setUpdaterManifest } from './set-updater-manifest.mjs'
 import { installDesktopConfig } from '../../scripts/install-desktop-config.mjs'
 import { desktopVersion } from '../../scripts/desktop-build-plan.mjs'
-import { verifyPublishedPackageFiles } from '../../scripts/published-package-inputs.mjs'
+import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins as finalizeWindowsPlugins } from '../../scripts/dsh030/desktop-payload.mjs'
+export { finalizeWindowsPlugins }
 import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
 import { loadUserConfig } from '../../dsh-host/user-config.mjs'
@@ -115,7 +116,9 @@ export function portableMigrationConfiguration({ dataLayout, identity = {}, port
 export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt, dataLayout, portableMigration, updateManifestURL, installedUpdateURL }) {
   if (!dsh030) {
     if (identity.developmentOnly || identity.pluginMode === 'development') throw Error('Development product requires --dsh030')
-    return assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
+    assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
+    if (identity.dshVersion?.startsWith('0.3.') || receipt.dshVersion?.startsWith('0.3.')) await verifyPublicShell(identity, receipt)
+    return
   }
   if (!isDsh030Development(identity) || dataLayout !== 'portable' || portableMigration || updateManifestURL || installedUpdateURL) {
     throw Error('Expected an isolated, non-updating DSH 0.3 portable development product')
@@ -126,14 +129,6 @@ export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt
       nodeVersion !== 'v' + lock.node.version || nodeVersion !== receipt.host.nodeVersion) {
     throw Error('DSH 0.3 development Host and packaged Node.js must match the candidate lock')
   }
-}
-
-// The input inventory describes the unpruned product. Do not ship that stale
-// file list or push the diagnostic assembly summary past its read limit.
-export async function finalizeWindowsPlugins(product, identity, expectedPlugins) {
-  await verifyPublishedPackageFiles(expectedPlugins, join(product, 'd/node_modules'))
-  const { publishedPackageFiles, ...summary } = identity
-  await writeJSON(join(product, 'assembly.json'), summary)
 }
 
 export async function assembleWindows({
@@ -173,14 +168,8 @@ export async function assembleWindows({
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   await verifyWindowsNode({ dsh030, identity, nodeVersion, receipt, dataLayout, portableMigration, updateManifestURL, installedUpdateURL })
-  let expectedPlugins
-  if (dsh030) {
-    const { verifyRuntime } = await import('../../scripts/dsh030/check.mjs')
-    await verifyRuntime(join(product, 'd'), { desktop: true })
-    const { expectedWindowsPlugins, verifyDevelopmentRenderer } = await import('../../scripts/dsh030/product-inputs.mjs')
-    await verifyDevelopmentRenderer(join(product, 'd/node_modules'), identity.runtimePatches)
-    expectedPlugins = await expectedWindowsPlugins(product, identity)
-  }
+  const expectedPlugins = dsh030 || identity.dshVersion?.startsWith('0.3.')
+    ? await verifyDesktopPlugins(product, identity, 'win32-x64') : undefined
   const nodeLicense = join(dirname(node), 'LICENSE')
   if (!await isFile(nodeLicense)) throw new Error('Use the extracted official Node distribution, including its LICENSE beside node.exe')
 

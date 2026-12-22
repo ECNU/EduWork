@@ -38,14 +38,19 @@ try {
     & git -C $upstream remote add origin $plan.upstreamRepository
     & git -C $upstream fetch --depth=1 origin $plan.upstreamCommit
     & git -C $upstream checkout --detach FETCH_HEAD
-    & node (Join-Path $CoreRoot 'dsh-desktop/scripts/prepare-dsh-runtime.mjs') --source npm --lock (Join-Path $candidate 'LOCK.json') --output $runtime
+    & node (Join-Path $CoreRoot 'scripts/dsh030/prepare-desktop-runtime.mjs') --lock (Join-Path $candidate 'LOCK.json') --output $runtime
     & node (Join-Path $CoreRoot 'dsh-host/prepare-native.mjs') --upstream $upstream --output $hostAdapter
     New-Item -ItemType Directory -Path $deps | Out-Null
     Copy-Item (Join-Path $candidate 'source-probe/package*.json') $deps
     & npm ci --prefix $deps --legacy-peer-deps --ignore-scripts --no-audit --no-fund
-    & node (Join-Path $CoreRoot 'scripts/build-pinned-dsh-plugin-clients.mjs') --runtime $runtime --dependencies $deps --output $sourceStage --report (Join-Path $public 'client-build.json') --version $Version
+    $compiler=Join-Path $Output 'desktop-compiler'
+    New-Item -ItemType Directory -Path $compiler | Out-Null
+    Copy-Item (Join-Path $candidate 'desktop-compiler/package*.json') $compiler
+    & npm ci --prefix $compiler --ignore-scripts --no-audit --no-fund
+    & node (Join-Path $CoreRoot 'scripts/build-pinned-dsh-plugin-clients.mjs') --dsh030-compiler $compiler --runtime $runtime --dependencies $deps --output $sourceStage --report (Join-Path $public 'client-build.json') --version $Version
     $editionArgs=if ($CoreRoot -ne $EditionRoot) {@('--edition',$EditionRoot)} else {@()}
     & node (Join-Path $CoreRoot 'scripts/assemble-pinned-dsh-source-product.mjs') --runtime $runtime --source $sourceStage --dependencies $deps --host $hostAdapter --output $product @editionArgs
+    if ($CoreRoot -ne $EditionRoot) { $editionArgs+=@('--dsh030-compiler',$compiler) }
     if ($PublisherDescriptors) { $editionArgs+=@('--publisher-descriptors',[IO.Path]::GetFullPath($PublisherDescriptors)) }
     if ($Stable) { $editionArgs+=@('--channel','stable') }
     & node (Join-Path $CoreRoot 'scripts/prepare-pinned-dsh-product.mjs') --product $product --version $Version --runtime-lock $plan.sourceLock @editionArgs

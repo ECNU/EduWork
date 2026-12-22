@@ -18,7 +18,7 @@ await mkdir(output)
 await symlink(join(runtime, 'node_modules'), join(hostRoot, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
 await symlink(join(runtime, 'node_modules'), join(hostRoot, 'desktop-host/node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
 const { DesktopHostProcess } = await import(pathToFileURL(join(hostRoot, 'host-process.mjs')).href)
-const { authenticateWebHost, forwardWebRequest } = await import(pathToFileURL(join(hostRoot, 'web-document.mjs')).href)
+const { forwardWebRequest } = await import(pathToFileURL(join(hostRoot, 'web-document.mjs')).href)
 const home = join(output, 'home'), profile = join(home, 'profiles', 'synthetic-desktop')
 await mkdir(profile, { recursive: true })
 const fixture = join(output, 'http-fixture.mjs')
@@ -71,8 +71,8 @@ await writeNativeProfile({ profile, bundles: ['@deepseek-ai/dsh-base', '@deepsee
   { insert: [{ id: 'synthetic-http', name: pathToFileURL(fixture).href }] },
 ] })
 const logs = []
-const createHost = () => new DesktopHostProcess(process.execPath, runtime, profile, undefined, { ...process.env,
-  DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' }, undefined, undefined, undefined, undefined,
+const createHost = () => new DesktopHostProcess(process.execPath, runtime, profile, { environment: { ...process.env,
+  DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' } },
   { hostEntry: join(hostRoot, 'desktop-host/lib/index.js'), bootstrap: {}, onLog: text => logs.push(text) })
 let host = createHost()
 const report = { success: false, version: pinnedDshContract.packageVersion, protocol: 4, scope: 'real Host, authenticated HTTP, synthetic media' }
@@ -80,7 +80,9 @@ try {
   const ready = await host.start()
   const origin = new URL(ready.url).origin
   assert.equal(new URL(origin).hostname, '127.0.0.1')
-  const cookie = await authenticateWebHost(ready.url)
+  const cookie = ready.authenticationCookie
+  assert.equal(ready.url, origin + '/')
+  assert(/^dsh-desktop-session=[A-Za-z0-9_-]{43}$/.test(cookie), 'Expected an authenticated parent session')
   const request = (path, options = {}) => forwardWebRequest(new Request('dsh-app://app' + path, options), origin, cookie)
   const privacy = await (await request('/api/__probe/privacy', { method: 'POST' })).json()
   assert.equal(privacy.before.length, 6, 'Expected all official statistics and feedback entries')
@@ -133,12 +135,13 @@ try {
   await host.stop()
   host = createHost()
   const restarted = await host.start(), restartOrigin = new URL(restarted.url).origin
-  const restartCookie = await authenticateWebHost(restarted.url)
+  const restartCookie = restarted.authenticationCookie
+  assert(restartCookie && restartCookie !== cookie, 'Expected a fresh parent session')
   const afterRestart = await (await forwardWebRequest(new Request('dsh-app://app/api/__probe/privacy'), restartOrigin, restartCookie)).json()
   assert.equal(afterRestart.after.length, 6)
   assert.ok(afterRestart.after.every(row => !row.enabled), 'Persisted enable request bypassed distribution policy after restart')
   await host.stop()
-  assert.ok(logs.every(text => !/[?&]token=(?!\[redacted\])/.test(text)), 'Launch credential leaked to log callback')
+  assert.ok(logs.every(text => !/[?&]token=(?!\[redacted\])|dsh-desktop-session=/.test(text) && !text.includes(cookie) && !text.includes(restartCookie)), 'Launch credential leaked to log callback')
   report.success = true
   report.verified = ['real-child-startup', 'loopback-authentication', 'foreign-origin-denied', 'byte-range', 'head',
     'unencoded-file-length', 'decoded-gzip-headers', 'concurrent-unread-stream', 'cancellation',

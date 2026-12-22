@@ -1,8 +1,10 @@
 # DSH 0.3 插件联调
 
-公版正在单独验证 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4)。后续适配和日常修复均按[贡献指南](../CONTRIBUTING.md)从 `main` 创建主题分支，PR 目标选择 `main`。请在[专题任务](https://github.com/ECNU/EduWork/issues?q=is%3Aissue+label%3A%22DSH+0.3.0+%E9%80%82%E9%85%8D%22)中留言认领。
+公版桌面构建锁定 [DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4)。后续适配和日常修复均按[贡献指南](../CONTRIBUTING.md)从 `main` 创建主题分支，PR 目标选择 `main`。请在[专题任务](https://github.com/ECNU/EduWork/issues?q=is%3Aissue+label%3A%22DSH+0.3.0+%E9%80%82%E9%85%8D%22)中留言认领。
 
-这里运行独立的官方 Web 与本地插件。需要 Runtime 的[插件检查及发包前检查](PACKAGES.md)使用这份官方 npm 锁。默认桌面和发行装配仍使用 0.2.2-rc.3。Electron、机构登录、远控及真实升级需另做验收。
+这里运行独立的官方 Web 与本地插件。需要 Runtime 的[插件检查及发包前检查](PACKAGES.md)使用这份官方 npm 锁。公版桌面从同一份锁构建独立的 Runtime 副本，使用正式 npm 插件、独立的客户端编译器和桌面扩展依赖。机构登录、远控及真实升级需另做验收。
+
+常规装配先执行 `scripts/dsh030/prepare-desktop-runtime.mjs`，再按 [CI 中的装配步骤](../.github/workflows/validate-pinned-dsh-source.yml) 编译客户端和 Host、核对插件输入、准备产品身份。Windows、macOS 和 Linux 分别在复制前后核对插件文件。设置导航图标由官方插槽提供。桌面保留消息正文交互和自动审批图标适配，Studio 使用 webpack 打包，按锁保留解析视频项目配置所需的 TypeScript。以下独立开发包继续禁用更新，不能直接转换为发行包。
 
 rc.4 的 Bash 工具允许调用方在执行时省略 `description`。模型参数声明仍要求提供说明，显式传入空白说明仍会被拒绝。沿用上游实现。
 
@@ -111,7 +113,7 @@ Windows 便携开发包首次启动时会在后台并行预读随包模块的清
 
 #### 从已发布的 npm 包或源码装配
 
-以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-extras.json) 校验并提取浏览器、Playwright 及外部智能体依赖，不改动原 Web 与桌面 Runtime。
+以下入口专用于 Windows x64 隔离开发包。使用前文的 `$DesktopRuntime`、`$Upstream`、`$Tools`，以及官方 Node.js 24.22.3 Windows x64 解压目录内的 node.exe 和随附 npm。开发模式使用该 npm 自带的 pacote 按 [增量清单](../third_party/dsh/candidate-v0.3.0-rc.4/desktop-extras.json) 校验并提取浏览器、Playwright、外部智能体及 TypeScript 依赖，不改动原 Web 与桌面 Runtime。
 
 先在仓库外新建 `$Build`，选择一种插件来源。两种方式都使用独立的 Windows 便携开发包，保留原有的更新和迁移限制。
 

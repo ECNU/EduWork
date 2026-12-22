@@ -1,3 +1,4 @@
+import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins } from '../../scripts/dsh030/desktop-payload.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 // Assembles the unsigned macOS arm64/x64 Electron candidate: Electron.app payload,
 // frozen product, native relocations, optional Sparkle updater, ad-hoc signed
@@ -95,6 +96,8 @@ export async function assembleMacos({
   await run(node, [join(scriptRoot, '../../scripts/verify-product-release-identity.mjs'), product, version])
     .catch(() => { throw new Error('Product release identity verification failed') })
   const receipt = await readJSON(join(shellBuild, 'source-receipt.json'))
+  await verifyPublicShell(identity, receipt)
+  const expectedPlugins = await verifyDesktopPlugins(product, identity, target.platform)
   if (identity.dshCommit !== receipt.dshCommit || identity.dshVersion !== receipt.dshVersion) throw new Error('Electron and product DSH versions differ')
   assertPreparedNode((await capture(node, ['--version'])).trim(), receipt.host.nodeVersion)
   const electronApp = join(electronRuntime, 'Electron.app')
@@ -139,6 +142,7 @@ export async function assembleMacos({
   await mkdir(join(resources, 'product'))
   await rsync(product, join(resources, 'product')).catch(() => { throw new Error('Product copy failed') })
   const runtimeFiles = await pruneRuntimeFiles(join(resources, 'product'), target.platform)
+  await finalizeDesktopPlugins(join(resources, 'product'), identity, expectedPlugins)
   await relocateMacosCompositor({
     packageRoot: join(resources, `product/d/node_modules/@remotion/compositor-${target.platform}`),
     receipt: join(resources, 'compositor-relocation.json'),

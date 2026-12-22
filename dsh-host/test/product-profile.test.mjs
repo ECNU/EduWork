@@ -243,7 +243,7 @@ test('both shells pass total request limits and legacy conversions through the s
 
 test('Electron validates Token profiles from the visible file without changing personal providers', {skip: !process.env.EDUWORK_TEST_RUNTIME}, async t => {
   const {root,product,home} = await fixture(t)
-  const runtime = process.env.EDUWORK_TEST_RUNTIME
+  const runtime = process.env.EDUWORK_TEST_PRODUCT ? join(process.env.EDUWORK_TEST_PRODUCT, 'd') : process.env.EDUWORK_TEST_RUNTIME
   await mkdir(join(product, 'd/node_modules/@eduwork'), {recursive:true})
   await symlink(join(runtime, 'node_modules/@eduwork/dsh-oidc'), join(product, 'd/node_modules/@eduwork/dsh-oidc'), process.platform === 'win32' ? 'junction' : 'dir')
   const org = {
