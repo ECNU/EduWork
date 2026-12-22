@@ -329,13 +329,24 @@ function within(lines, scrollY, budget) {
   return { shown: lines.slice(from, to), above: length(lines.slice(0, from)), below: length(lines.slice(to)) }
 }
 
+// A link as the page text writes it: its name quoted as JSON, or a card's opening, whose words run on to its ].
+const LINK = /\[#(\d+) link(?: "(?:[^"\\]|\\.)*"[^\]]*\]|:)/gu
+
 /**
  * The page as the Agent reads it. With find, only the lines that contain one of
  * its words, each with the line after it. fresh holds the numbers of elements
  * that were not on this page when the Agent last read it; they are marked *.
+ * With addresses, each link that opens a page is followed by its address (a card
+ * has it before its words), and as the links are wanted together, three times
+ * as much of the page is shown.
  */
-export function render(seen, { find, fresh = new Set(), budget = BUDGET } = {}) {
+export function render(seen, { find, fresh = new Set(), addresses = false, budget = addresses ? BUDGET * 3 : BUDGET } = {}) {
   const mark = text => text.replace(/\[#(\d+) /gu, (all, ref) => fresh.has(Number(ref)) ? `[#${ref}* ` : all)
+  const address = text => addresses ? text.replace(LINK, (all, ref) => {
+    const href = seen.refs[ref]?.href
+    return !href ? all : all.endsWith(':') ? `[#${ref} link (${href}):` : `${all}(${href})`
+  }) : text
+  const lines = seen.lines.map(l => ({ ...l, text: address(l.text) }))
   const out = [`Page: ${seen.title}`, `URL: ${seen.url}`]
   if (seen.dialog !== undefined) out.push(`A dialog is open${seen.dialog ? ` ("${seen.dialog}")` : ''}; only the dialog is shown.`)
   if (seen.alerts.length) out.push(`Messages: ${seen.alerts.join(' / ')}`)
@@ -345,18 +356,18 @@ export function render(seen, { find, fresh = new Set(), budget = BUDGET } = {}) 
   if (find) {
     const wanted = find.toLowerCase().split(/\s+/u).filter(Boolean)
     const hits = new Set()
-    seen.lines.forEach((l, i) => { if (wanted.some(w => l.text.toLowerCase().includes(w))) hits.add(i).add(i + 1) })
-    const { shown, below } = within([...hits].filter(i => i < seen.lines.length).sort((a, b) => a - b).map(i => seen.lines[i]), 0, budget)
+    lines.forEach((l, i) => { if (wanted.some(w => l.text.toLowerCase().includes(w))) hits.add(i).add(i + 1) })
+    const { shown, below } = within([...hits].filter(i => i < lines.length).sort((a, b) => a - b).map(i => lines[i]), 0, budget)
     out.push(...shown.length ? shown.map(l => mark(l.text)) : [`No line ${unread.length ? 'read' : 'on the page'} contains ${find}.`])
     if (below) out.push('(More lines match: narrow find.)')
   } else {
-    const { shown, above, below } = within(seen.lines, seen.scrollY, budget)
+    const { shown, above, below } = within(lines, seen.scrollY, budget)
     if (above) out.push(`(${above} characters above, not shown: scroll up, or read with find.)`)
     out.push(...shown.length ? shown.map(l => mark(l.text)) : ['(The page shows no text.)'])
     if (below) out.push(`(${below} characters below, not shown: scroll down, or read with find.)`)
   }
   if (unread.length) out.push(`(The page goes on ${unread.join(' and ')} what was read: scroll there to read it.)`)
-  if (seen.closed.length) out.push('', `In closed menus (a click opens the address): ${seen.closed.map(c => `[#${c.ref} link "${c.name}"]`).join(' ')}`)
+  if (seen.closed.length) out.push('', `In closed menus (a click opens the address): ${seen.closed.map(c => address(`[#${c.ref} link ${JSON.stringify(c.name)}]`)).join(' ')}`)
   return out.join('\n')
 }
 

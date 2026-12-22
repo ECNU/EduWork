@@ -5,12 +5,27 @@ export const inject = ['tools', 'academicCalendar', 'permissionPresets']
 const output = { schema: { type: 'object', additionalProperties: false, properties: { result: { type: 'string', required: true } } }, render: (_args, value) => [{ type: 'text', text: value.result }] }
 const reply = value => ({ result: JSON.stringify(value) })
 
+/** What an import replaces, so the user can tell it from what they asked for: [Chinese, English]. */
+function importCard({ institution, account, data }) {
+  let dataset
+  try { dataset = JSON.parse(data) } catch { return [`导入 ${institution} 账号 ${account} 的课表，但课表数据无法解析`, `import the timetable of ${institution} account ${account}, whose data cannot be parsed`] }
+  const courses = Array.isArray(dataset?.courses) ? dataset.courses.length : 0
+  return courses
+    ? [`导入 ${institution} 账号 ${account} ${dataset.term} 学期的课表（${courses} 门课），替换这个学期原有的课程安排；个人笔记和提醒保留`, `import the ${dataset.term} timetable of ${institution} account ${account} (${courses} courses), replacing that term's classes; personal notes and reminders stay`]
+    : [`清空 ${institution} 账号 ${account} ${dataset?.term} 学期的课表`, `clear the ${dataset?.term} timetable of ${institution} account ${account}`]
+}
+
 export function apply(ctx) {
-  ctx.on('tools/pre-execute', (exec, next) => {
+  ctx.on('tools/pre-execute', async (exec, next) => {
     if (exec.name !== 'academic_import_timetable') return next()
     if (!exec.agent) return { kind: 'deny', reason: '课表导入需要关联会话' }
     if (ctx.permissionPresets.current(exec.agent.session) === 'danger-full-access') return next()
-    return { kind: 'ask', reason: '导入完整课表快照，替换该学校、账号和学期的课程安排；个人内容保留' }
+    const [zh, en] = importCard(exec.arguments ?? {})
+    // A policy after this one, such as the user's hook, that asks or refuses has its say, unmarked.
+    const later = await next()
+    if (later.kind !== 'allow') return later
+    // reviewable: the user's own request may cover this step, so an approval reviewer may answer it from that request.
+    return { kind: 'ask', reason: `允许智能体${zh}`, displayReason: { zh: `允许智能体${zh}`, en: `Allow the Agent to ${en}` }, reviewable: true }
   })
   ctx.tools.register(defineTool({ name: 'academic_calendar_query',
     description: 'Query a selected or specified academic calendar for dates, terms, teaching week numbers, odd/even weeks, examinations and breaks. Holidays do not rewrite courses. Maximum 366 days.',

@@ -333,24 +333,49 @@ test('a write names the layer it means, so an imported entry is reachable and th
   assert.deepEqual(backing.calls[3], { method: 'deleteEvent', input: { uid: 'series-1', source: 'manual' } })
 })
 
-test('writes ask first, unless the session already runs without approvals', { skip: !runtime }, async () => {
+test('writes ask first, naming the entry and what changes, unless the session already runs without approvals', { skip: !runtime }, async () => {
   const agent = { session: { header: { id: 'session-1' } } }
-  const decide = async (preset, exec) => {
-    const { handlers } = await tool('calendar_list_events', await service(), preset)
+  // later: what the policies after this one decide, as DSH's next() gives it.
+  const decide = async (preset, exec, later = { kind: 'allow' }) => {
+    const { handlers } = await tool('calendar_list_events', await service([WEEKLY, { uid: 'exam', title: 'Test 复习', start: '2026-12-20', source: 'agent:exams' }]), preset)
     let continued = 0
-    const decision = await handlers[0].handler(exec, () => { continued += 1 })
+    const decision = await handlers[0].handler(exec, () => { continued += 1; return later })
     return { decision, continued }
   }
-  assert.deepEqual(await decide('standard', { name: 'calendar_create_event', agent }), {
-    decision: { kind: 'ask', reason: '允许智能体在本地日历中创建、修改或删除日程及个人设置', displayReason: {
-      zh: '允许智能体在本地日历中创建、修改或删除日程及个人设置',
-      en: 'Allow the Agent to create, modify or delete events and personal settings in the local calendar',
-    } },
-    continued: 0,
+  const card = async (name, args) => (await decide('standard', { name, arguments: args, agent })).decision.displayReason
+  assert.deepEqual(await decide('standard', { name: 'calendar_create_event', arguments: { title: '组会', start: '2026-12-12T15:00', end: '2026-12-12T16:00', location: '理科楼 A510' }, agent }), {
+    decision: { kind: 'ask', reason: '允许智能体在日历中新建日程“组会”（2026-12-12 15:00–16:00，理科楼 A510）', displayReason: {
+      zh: '允许智能体在日历中新建日程“组会”（2026-12-12 15:00–16:00，理科楼 A510）',
+      en: 'Allow the Agent to add “组会” (2026-12-12 15:00–16:00, 理科楼 A510) to the calendar',
+    }, reviewable: true },
+    continued: 1,
   })
-  assert.deepEqual(await decide('danger-full-access', { name: 'calendar_delete_event', agent }), { decision: undefined, continued: 1 })
-  assert.deepEqual(await decide('standard', { name: 'calendar_list_events', agent }), { decision: undefined, continued: 1 })
-  assert.deepEqual(await decide('standard', { name: 'calendar_list_events' }), { decision: undefined, continued: 1 })
+  // A later policy, such as the user's hook, that asks or refuses has its say, unmarked.
+  const hook = { kind: 'ask', reason: 'hook asks' }
+  assert.equal((await decide('standard', { name: 'calendar_delete_event', arguments: { uid: 'exam' }, agent }, hook)).decision, hook)
+  // A stored entry is named as the calendar holds it; only the time fields read as times.
+  assert.deepEqual(await card('calendar_update_event', { uid: 'series-1', start: '2026-10-07T16:00', title: 'Team 例会', location: '' }), {
+    zh: '允许智能体修改日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）：标题改为 Team 例会，开始改为 2026-10-07 16:00，清空地点',
+    en: 'Allow the Agent to change “组会” (2026-10-07 15:00–16:00, 理科楼 305, repeating): title to Team 例会, start to 2026-10-07 16:00, clear the place',
+  })
+  assert.equal((await card('calendar_delete_event', { uid: 'exam', source: 'agent:exams' })).zh, '允许智能体删除日程“Test 复习”（2026-12-20）')
+  assert.equal((await card('calendar_delete_event', { uid: 'exam' })).zh, '允许智能体删除日程 uid 为 exam（日历里没有这条）')
+  assert.equal((await card('calendar_occurrence', { uid: 'series-1', date: '2026-10-14', action: 'cancel' })).zh, '允许智能体把重复日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）在 2026-10-14 的那一次取消')
+  // The card follows the patch the tool builds: a move leaves empty fields out, weekdays count only for a custom repeat.
+  assert.equal((await card('calendar_occurrence', { uid: 'series-1', date: '2026-10-14', action: 'move', start: '2026-10-14T16:00', location: '' })).zh, '允许智能体把重复日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）在 2026-10-14 的那一次改期：开始改为 2026-10-14 16:00')
+  assert.equal((await card('calendar_update_event', { uid: 'series-1', repeat: 'daily' })).zh, '允许智能体修改日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）：改为每天重复，不设截止日期')
+  assert.equal((await card('calendar_update_event', { uid: 'series-1', weekdays: ['tu'] })).zh, '允许智能体修改日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）：不改任何内容')
+  assert.equal((await card('calendar_update_event', { uid: 'series-1', repeat: 'custom', weekdays: ['tu', 'th'], until: '2027-01-10' })).en, 'Allow the Agent to change “组会” (2026-10-07 15:00–16:00, 理科楼 305, repeating): repeat weekly on tu th until 2027-01-10')
+  assert.match((await card('calendar_occurrence', { uid: 'series-1', date: '2026-10-14', action: 'constructor' })).zh, /那一次做 constructor$/u)
+  // Removing one date's note brings back the whole entry's; settings name what they set.
+  const ref = { uid: 'series-1', source: 'manual', originalStart: '2026-10-14T15:00' }
+  assert.equal((await card('calendar_remove_note', ref)).zh, '允许智能体移除日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）在 2026-10-14 那一次单独的私人笔记，这一次改为沿用整条日程的笔记')
+  assert.deepEqual(await card('calendar_put_note', { ...ref, text: '' }), await card('calendar_remove_note', ref))
+  assert.equal((await card('calendar_personal_settings', { ...ref, patch: { hidden: true, reminder: { off: true } }, clear: ['note'] })).zh, '允许智能体修改日程“组会”（2026-10-07 15:00–16:00，理科楼 305，重复日程）在 2026-10-14 那一次的个人设置：隐藏，关闭提醒，笔记改为沿用整条日程的')
+  assert.equal((await card('calendar_import_source', { source: 'agent:exams', events: [], mode: 'replace' })).zh, '允许智能体把日历来源 agent:exams 完整替换为 0 条日程，这个来源里不在其中的日程会被删除')
+  assert.deepEqual(await decide('danger-full-access', { name: 'calendar_delete_event', agent }), { decision: { kind: 'allow' }, continued: 1 })
+  assert.deepEqual(await decide('standard', { name: 'calendar_list_events', agent }), { decision: { kind: 'allow' }, continued: 1 })
+  assert.deepEqual(await decide('standard', { name: 'calendar_list_events' }), { decision: { kind: 'allow' }, continued: 1 })
   assert.equal((await decide('standard', { name: 'calendar_update_event' })).decision.kind, 'deny')
 })
 
@@ -386,7 +411,7 @@ test('Agent personal settings share the service identity and the calendar write 
   assert.deepEqual(calls, [{ ...args, scope: 'source' }])
   assert.equal(result.settings.note.text, 'Once')
   const decide = handlers[0].handler
-  const decision = await decide({ name: 'calendar_personal_settings', agent: { session: {} } }, () => 'allow')
+  const decision = await decide({ name: 'calendar_personal_settings', arguments: args, agent: { session: {} } }, () => ({ kind: 'allow' }))
   assert.equal(decision.kind, 'ask')
   const read = (await tool('calendar_read_personal', backing)).definition
   assert.equal((await read.execute({ source: args.source, uid: args.uid })).settings.note.text, 'Series')
