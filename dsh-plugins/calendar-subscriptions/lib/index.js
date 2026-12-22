@@ -298,7 +298,6 @@ export default class CalendarSubscriptions extends Service {
     const changes = feedSchema.pick({ label: true, intervalHours: true, enabled: true }).partial().strict().parse(defined(patch))
     const next = feedSchema.parse({ ...feed, ...changes })
     if (patch.enabled !== undefined || (patch.label !== undefined && patch.label !== feed.label)) this.cancelRequest(id, false)
-    else if (patch.label !== undefined) this.cancelRequest(id)
     this.feedConfigs.set(id, next)
     await this.table.put(id, next)
     if (patch.enabled !== undefined) this.handles.get(id)?.setActive(next.enabled && !next.authorization)
@@ -392,7 +391,7 @@ export default class CalendarSubscriptions extends Service {
     return attempt
   }
 
-  cancelRequest(id, active = this.feedConfigs.get(id)?.enabled === true) {
+  cancelRequest(id, active = Boolean(this.feedConfigs.get(id)?.enabled && !this.feedConfigs.get(id)?.authorization)) {
     this.requests.get(id)?.abort()
     this.requests.delete(id)
     this.inflight.delete(id)

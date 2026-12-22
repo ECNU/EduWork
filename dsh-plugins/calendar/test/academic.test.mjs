@@ -571,6 +571,62 @@ test('openSubscription surfaces registration errors without leaving incomplete d
         subInv.dispose()
       }
 
+      // 4c. setActive(true) called mid-apply() clears staged annotations cleanly instead of colliding on registerAnnotations().
+      const midApplyId = { provider: 'example-university', account: 'public', feed: '2026-2027-mid-apply-activate' }
+      const seedMid = education.openSubscription({ kind: 'calendar', identity: midApplyId, label: '中途激活竞态回归' })
+      const midV1 = { ...structuredClone(DATA), revision: 1 }
+      const midV2 = { ...structuredClone(DATA), revision: 2 }
+      midV2.terms[0].name = '第二版学期'
+      await seedMid.apply({ complete: true, data: midV1 })
+      seedMid.dispose()
+      let failStartupMid = true
+      calendar.registerAnnotations = provider => {
+        if (failStartupMid) {
+          failStartupMid = false
+          throw new Error('startup mid-apply failure')
+        }
+        return originalRegisterAnnotations(provider)
+      }
+      const origApplySource = calendar.store.applySource.bind(calendar.store)
+      let holdApplySource = false
+      let enterApplySource
+      let releaseApplySource
+      const applySourceEntered = new Promise(resolve => { enterApplySource = resolve })
+      calendar.store.applySource = async (batch, guard) => {
+        if (holdApplySource) {
+          enterApplySource()
+          await new Promise(resolve => { releaseApplySource = resolve })
+        }
+        return origApplySource(batch, guard)
+      }
+      let subMid
+      try {
+        subMid = education.openSubscription({ kind: 'calendar', identity: midApplyId, label: '中途激活竞态回归' })
+        await assert.rejects(subMid.ready, /startup mid-apply failure/)
+        assert.equal(education.datasets.has(`subscription:${subMid.source}`), false)
+
+        holdApplySource = true
+        const pendingApply = subMid.apply({ complete: true, data: midV2 })
+        await applySourceEntered
+        // Calling setActive(true) while apply(v2) is awaiting store write must dispose staged annotation and register v1 cleanly.
+        assert.doesNotThrow(() => subMid.setActive(true))
+        assert.equal(education.datasets.has(`subscription:${subMid.source}`), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+
+        holdApplySource = false
+        releaseApplySource?.()
+        const applyOutcome = await pendingApply
+        assert.equal(applyOutcome.state, 'superseded')
+        // Superseded rollback must not dispose setActive(true)'s replacement annotation or clear the active dataset.
+        assert.equal(education.datasets.has(`subscription:${subMid.source}`), true)
+        assert.equal(calendar.annotationChoices().length, 1)
+        assert.equal(education.query({ from: '2026-09-14' }).days[0].term.name, '秋季学期')
+      } finally {
+        calendar.store.applySource = origApplySource
+        calendar.registerAnnotations = originalRegisterAnnotations
+        subMid?.dispose()
+      }
+
       const syncFailId = { provider: 'example-university', account: 'public', feed: '2026-2027-sync-fail' }
       const sub5 = education.openSubscription({ kind: 'calendar', identity: syncFailId, label: '选择同步回滚回归' })
       await sub5.ready

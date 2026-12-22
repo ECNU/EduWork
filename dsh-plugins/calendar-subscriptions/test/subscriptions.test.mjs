@@ -833,5 +833,31 @@ test('academic calendar subscriptions recover on refresh and removeFeed after st
         ctx.calendar.registerAnnotations = () => { throw new Error('startup_reg_fail_before_remove') }
       },
     })
+
+    // 4. Patching an unchanged label on a signed-out authorized subscription must never re-expose its cached calendar.
+    let signedInAccount = 'student-a'
+    const authOidc = {
+      accountIdentity: async profileID => (signedInAccount ? { profileID, accountID: signedInAccount } : null),
+      authorizedFetch: async (_profileID, targetUrl, init) => fetch(targetUrl, init),
+    }
+    await withStack(root, async (subs, calendar, ctx) => {
+      const added = await subs.addFeed({ url: server.url, label: '授权校历订阅', format: 'academic-calendar', profileID: 'school' })
+      assert.equal(added.refresh.state, 'ready')
+      assert.equal(ctx.academicCalendar.datasets.size, 1)
+
+      signedInAccount = null
+      ctx.emit('oidc/accounts-changed', { profileID: 'school', state: 'signed_out' })
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(ctx.academicCalendar.datasets.size, 0)
+      assert.deepEqual(calendar.annotationChoices(), [])
+
+      await subs.updateFeed(added.feed.id, { label: added.feed.label })
+      assert.equal(ctx.academicCalendar.datasets.size, 0, 'unchanged label patch must not re-expose signed-out authorized calendar')
+      assert.deepEqual(calendar.annotationChoices(), [])
+    }, {
+      academic: true,
+      oidc: authOidc,
+      config: { authorizedServices: [{ profileID: 'school', url: server.url }], allowInsecureDevelopment: true },
+    })
   }))
 })

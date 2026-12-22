@@ -19,6 +19,12 @@ export function openSubscription(education, { kind, identity, label, active = tr
   const id = `subscription:${source.source}`
   let data, record, annotation, enabled = active, closed = false, epoch = 0
   const stagedAnnotations = new Set()
+  const clearStaged = () => {
+    for (const staged of [...stagedAnnotations]) {
+      stagedAnnotations.delete(staged)
+      staged?.dispose?.()
+    }
+  }
   const current = generation => !closed && !education.closed && enabled && generation === epoch
   const hide = () => {
     if (record && education.datasets.get(id) === record) education.datasets.delete(id)
@@ -27,10 +33,7 @@ export function openSubscription(education, { kind, identity, label, active = tr
     const currentAnnotation = annotation
     annotation = undefined
     currentAnnotation?.dispose?.()
-    for (const staged of [...stagedAnnotations]) {
-      stagedAnnotations.delete(staged)
-      staged?.dispose?.()
-    }
+    clearStaged()
     if (kind === 'calendar' && !closed && !education.closed) {
       try { source.setVisible(false) } catch { /* Calendar sources may already be closed during teardown. */ }
     }
@@ -99,6 +102,8 @@ export function openSubscription(education, { kind, identity, label, active = tr
       ++epoch
       enabled = active
       if (!active) hide()
+      else clearStaged()
+      if (closed) return
       source.setActive(active)
       if (active) show()
     },
@@ -121,17 +126,18 @@ export function openSubscription(education, { kind, identity, label, active = tr
               receipt.fail('incomplete_snapshot')
               throw new Error('incomplete_snapshot')
             }
-            let stagedAnnotation, previousDataset
+            let stagedAnnotation, stagedRecord, previousDataset
             const rollback = () => {
-              if (stagedAnnotation) {
+              if (stagedAnnotation && stagedAnnotations.has(stagedAnnotation)) {
                 stagedAnnotations.delete(stagedAnnotation)
                 stagedAnnotation.dispose?.()
-                stagedAnnotation = undefined
               }
-              if (previousDataset !== undefined && record && education.datasets.get(id) === record) {
-                record.dataset = previousDataset
+              stagedAnnotation = undefined
+              if (previousDataset !== undefined && stagedRecord && record === stagedRecord && education.datasets.get(id) === stagedRecord) {
+                stagedRecord.dataset = previousDataset
                 try { annotation?.invalidate?.() } catch { /* Best-effort rollback notification. */ }
               }
+              stagedRecord = undefined
               previousDataset = undefined
             }
             try {
@@ -141,6 +147,7 @@ export function openSubscription(education, { kind, identity, label, active = tr
               let nextRecord
               if (kind === 'calendar') {
                 if (record && annotation && education.datasets.get(id) === record) {
+                  stagedRecord = record
                   previousDataset = record.dataset
                   record.dataset = next
                   annotation.invalidate()
