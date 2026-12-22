@@ -1,6 +1,6 @@
 # 变更记录 / Changelog
 
-## 0.1.1 — Unreleased
+## 0.1.2 — Unreleased
 
 - 插件标记为可以审查（`reviewable: true`）的确认也审查：浏览器插件标记的确认（包括智能体通过 `browser_act` 的 `confirm` 发起的；拖放和不知道网站的上传不标记），以及日历、日历订阅和课表导入插件的写入。只问用户是否明确要求了这一步，对象、网站、日期和内容是否一致，问法要求付款即使用户要求过也交给用户，最终按分数，概率不低于 0.7 就放行；送审时带上当前时间。没有标记的询问，例如用户 hooks 的，照常交给用户；插件先让后面的策略决定。
 - Confirmations a plugin marks for review (`reviewable: true`) are reviewed too: the browser plugin's marked ones, including those the Agent asks for through `browser_act`'s `confirm` (drops and uploads to a website it cannot name are not marked), and the writes of the calendar, calendar subscription and timetable import plugins. One question, whether the user asked for this very step with the same object, website, date and content, allowed at 0.7 or more by score alone, the question asking that paying go to the user even when they asked for it; the review is sent the current time. Asks without the mark, such as a user's hooks', go to the user as before; the plugins let the policies after them decide first.
