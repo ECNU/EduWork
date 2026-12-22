@@ -12,21 +12,19 @@ import { ChannelClosed } from '../protocol/channel.ts'
 import { Close } from '../protocol/close-codes.ts'
 import { appPath, hostPath, parseHostPath, type BridgeRequest, type BridgeResponse, type FetchMessage, type RemoteTunnel } from './bridge.ts'
 import { HostLink, pair, Refused, type HostLinkState } from './connection.ts'
+import { copyText, h, note, type Child } from './dom.ts'
 import { canKeepDeviceKey, forgetHost, pairedHost, pairedHosts, rememberHost, type PairedHost } from './hosts.ts'
 import { isInAppBrowser } from './in-app.ts'
+import { guideSteps, showGuide } from './install-guide.ts'
+import { currentAgent, isIos, platformOf, standalone } from './platform.ts'
+import { forgetPush, HostNotices } from './push.ts'
 import { fill, text } from './text.ts'
-
-type Child = Node | string | false | undefined
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const element = Object.assign(document.createElement(tag), props)
-  element.append(...children.filter(child => child !== false && child !== undefined))
-  return element
-}
 
 const base = new URL(document.baseURI)
 const main = document.querySelector('main')!
 const show = (...children: Child[]): void => main.replaceChildren(h('div', { className: 'card' }, ...children))
-const note = (content: string): HTMLParagraphElement => h('p', { className: 'note', textContent: content })
+/** Android shows the Home Screen steps once on its own, after pairing; per relay like the paired computers. */
+const GUIDED = `eduwork-remote-guided ${base.pathname}`
 
 function failure(error: unknown): string {
   if (error instanceof Refused) return text.refused[error.reason]
@@ -37,11 +35,12 @@ function failure(error: unknown): string {
 
 // ---- the base URL: paired computers and pairing ----
 
-async function home(): Promise<void> {
+/** @param open - open the only paired computer right away; not after removing one, while the page renews the push subscription. */
+async function home(open = true): Promise<void> {
   const link = parsePairingLink(location.hash)
   if (link !== undefined) return showPairing(link, location.href)
   const hosts = await pairedHosts()
-  if (hosts.length === 1 && !new URLSearchParams(location.search).has('list')) return location.replace(hostPath(hosts[0]!.hostId))
+  if (open && hosts.length === 1 && !new URLSearchParams(location.search).has('list')) return location.replace(hostPath(hosts[0]!.hostId))
   const paste = h('input', { type: 'url', placeholder: text.pastePlaceholder, autocomplete: 'off' })
   const error = note('')
   const go = (): void => {
@@ -57,7 +56,8 @@ async function home(): Promise<void> {
     hosts.length === 0 ? note(text.noHosts) : h('ul', {}, ...hosts.map(host => h('li', {},
       h('span', { textContent: host.name }),
       h('a', { className: 'button primary', href: hostPath(host.hostId), textContent: text.open }),
-      h('button', { textContent: text.forget, onclick: () => void forgetHost(host.hostId).then(home) }),
+      // The list need not wait for the new subscription, which waits for any page turning notices on.
+      h('button', { textContent: text.forget, onclick: () => void forgetHost(host.hostId).then(() => void forgetPush()).then(() => home(false)) }),
     ))),
     h('label', {}, text.pasteLabel, paste),
     h('button', { className: 'primary', textContent: text.pasteGo, onclick: go }),
@@ -74,12 +74,9 @@ function parseUrl(value: string): URL | undefined {
   }
 }
 
-const isIos = (): boolean => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
-const standalone = (): boolean => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
-
 function deviceName(): string {
   const agent = navigator.userAgent
-  const device = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) || isIos() ? 'iPad' : /Android/.test(agent) ? 'Android'
+  const device = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) || isIos(currentAgent()) ? 'iPad' : /Android/.test(agent) ? 'Android'
     : /Mac OS X/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows' : /Linux/.test(agent) ? 'Linux' : ''
   const browser = /EdgA?\/|EdgiOS/.test(agent) ? 'Edge' : /Firefox|FxiOS/.test(agent) ? 'Firefox' : /Chrome|CriOS/.test(agent) ? 'Chrome' : /Safari/.test(agent) ? 'Safari' : ''
   return [device, browser].filter(Boolean).join(' ') || 'Browser'
@@ -105,9 +102,11 @@ async function showPairing(link: PairingLink, href: string): Promise<void> {
     )
   }
   // On iOS the Home Screen app keeps its own storage, so a pairing made in Safari would not carry over to it.
-  if (isIos() && !standalone()) {
+  const platform = platformOf(currentAgent())
+  if (platform !== undefined && isIos(currentAgent()) && !standalone()) {
     return show(
       h('h1', { textContent: text.pairTitle }), note(text.iosInstall), ...linkActions(href),
+      ...guideSteps(platform, 'pair'),
       h('button', { textContent: text.pairHere, onclick: () => showPairingForm(link) }),
     )
   }
@@ -137,17 +136,6 @@ function linkActions(href: string): Child[] {
   const copy = h('button', { className: 'primary', textContent: text.copyLink })
   copy.onclick = () => void copyText(href, box).then(copied => (copy.textContent = copied ? text.copied : text.copyByHand))
   return [box, copy]
-}
-
-async function copyText(value: string, box: HTMLElement): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(value)
-    return true
-  } catch {
-    // Some apps' pages have no Clipboard API, or refuse it; copying a selection still works in most of them.
-    getSelection()?.selectAllChildren(box)
-    return document.execCommand('copy')
-  }
 }
 
 function showPairingForm(link: PairingLink, hint?: string): void {
@@ -190,9 +178,19 @@ async function openHost(hostId: string): Promise<void> {
   // A worker replacing the one this page started with may speak a newer bridge; let the user reload when it suits them.
   if (updating) navigator.serviceWorker.addEventListener('controllerchange', () => banner(text.update, text.reload, () => location.reload()), { once: true })
 
-  const link = new HostLink(host, state => status(host, link, state))
+  const link = new HostLink(host, state => {
+    status(host, link, state)
+    if (state.state === 'connected') void notices.connected()
+  })
+  // A tapped notice opens the page at its conversation; the interface opens it once it can.
+  const session = new URLSearchParams(location.search).get('session') ?? undefined
+  if (session !== undefined) history.replaceState(null, '', location.pathname)
+  const notices = new HostNotices(hostId, link, session)
+  Object.assign(window, { remotePush: notices })
   installBridge(link)
   link.start()
+  const platform = platformOf(currentAgent())
+  if (platform?.startsWith('android') && !standalone() && localStorage.getItem(GUIDED) === null) showGuide(platform, 'open', () => localStorage.setItem(GUIDED, '1'))
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && link.check())
   addEventListener('online', () => link.check())
 }
