@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T14:30:40.707Z",
-  "fileSetSHA256": "b89ac8089593110943553be7ba00d6115233618d033327b93a733b892fcb5727",
+  "createdAt": "2026-12-22T15:45:08.166Z",
+  "fileSetSHA256": "481aa09c18c6ef2a262ac34e672829f5a6278d404fc53822ae0c87f1e7caf607",
   "files": [
     {
       "path": ".gitattributes",
@@ -4921,11 +4921,11 @@
     },
     {
       "path": "packages/dsh-diagram/package-lock.json",
-      "sha256": "f8c95359c2d591d405a01f31c7d08ce5e5de5a052eb63c04d5c934abcff2d539"
+      "sha256": "9cb0140b90544a8586bc98db6d969786396053d3ad65a05e61606bbe2f846079"
     },
     {
       "path": "packages/dsh-diagram/package.json",
-      "sha256": "278f0d0e49b971fa152d773b2d37bbf02f10f490b12171fb4465182997a249ba"
+      "sha256": "cdefdb272a39cf4b5e85d4c271f7d04d3c7d826d1601776b1df840866e3fdcd3"
     },
     {
       "path": "packages/dsh-diagram/README_EN.md",
@@ -25109,7 +25109,7 @@
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
-      "sha256": "51c77a11c6be2f4ca714ef63e893f9523271721cb8cf142c99301f6f8fdcbf6d"
+      "sha256": "991b9d25c899d36dc81446e89a847b1e90a708b9c00542ca5ad289913d61647b"
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
@@ -25137,7 +25137,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-plugins.mjs",
-      "sha256": "fc8a41f940e538d9f1ce5574c24fcae29587906ca45f5dd92750774f4beb0d69"
+      "sha256": "3a6bba2b4a41a611d31d8237f753c1a22d913dc2b4ff1861f2924ae0c58b1c8c"
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
@@ -25149,7 +25149,7 @@
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "1f85adf012f2c68285ce45447c4f9db9c2dc90c5f9ba6c8986a2cee36ae83556"
+      "sha256": "d4092c4b98a31632b34d14c35878ccbce9db274f18e48db4970c59c65726418e"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
@@ -25437,7 +25437,7 @@
     },
     {
       "path": "scripts/packages/catalog.mjs",
-      "sha256": "8cc210a1f5d2890f03ed51fe2b47c5d2f9c4741498554339487487d9d9e0e6d7"
+      "sha256": "49320a14be06288d66f487695e6e1d2c635d20fa6a26ae3b048fd6bd74f49243"
     },
     {
       "path": "scripts/packages/manage.mjs",
