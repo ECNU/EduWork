@@ -1,4 +1,5 @@
 import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins } from '../../scripts/dsh030/desktop-payload.mjs'
+import { mediaEnvironmentRelativePath } from '../../dsh-host/dsh-compatibility.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 // Assembles the unsigned macOS arm64/x64 Electron candidate: Electron.app payload,
 // frozen product, native relocations, optional Sparkle updater, ad-hoc signed
@@ -42,6 +43,10 @@ function assertFixedHttps(url, message) {
   let parsed
   try { parsed = new URL(url) } catch { throw new Error(message) }
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash || parsed.search) throw new Error(message)
+}
+
+export function macosCompositorRoot(product, identity, platform) {
+  return join(product, mediaEnvironmentRelativePath(identity), 'node_modules', '@remotion', 'compositor-' + platform)
 }
 
 export async function assembleMacos({
@@ -144,7 +149,7 @@ export async function assembleMacos({
   const runtimeFiles = await pruneRuntimeFiles(join(resources, 'product'), target.platform)
   await finalizeDesktopPlugins(join(resources, 'product'), identity, expectedPlugins)
   await relocateMacosCompositor({
-    packageRoot: join(resources, `product/d/node_modules/@remotion/compositor-${target.platform}`),
+    packageRoot: macosCompositorRoot(join(resources, 'product'), identity, target.platform),
     receipt: join(resources, 'compositor-relocation.json'),
   })
   await mkdir(join(resources, 'runtime'))
