@@ -14,6 +14,7 @@ import { readdir } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { mediaEnvironmentRelativePath } from '../dsh-host/dsh-compatibility.mjs'
 import {
   capture, copyFileTo, download, ensureDir, fullPath, isFile, isMainModule, isWindows,
   pathExists, readJSON, run, sha256File, writeJSON, writeText,
@@ -260,6 +261,7 @@ export async function installWindowsReleaseInputs({ inputs, product } = {}) {
   if (models.length !== 1 || models[0].sha256 !== manifest.modelSHA256) {
     throw new Error('The product transcription model differs from the pinned native input')
   }
+  const identity = await readJSON(join(product, 'assembly.json'))
 
   const { rm } = await import('node:fs/promises')
   const resourceRoot = join(product, 'r')
@@ -267,6 +269,7 @@ export async function installWindowsReleaseInputs({ inputs, product } = {}) {
   await rm(join(product, 'desktop-resources.json'), { force: true })
   await prepareDesktopResources({
     outputRoot: product,
+    mediaEnvironmentRelativePath: mediaEnvironmentRelativePath(identity),
     pythonArchive,
     pythonWheelRoot: join(inputs, 'wheels'),
     asrSource: dirname((await findFiles(join(inputs, 'whisper'), 'whisper-cli.exe'))[0]),

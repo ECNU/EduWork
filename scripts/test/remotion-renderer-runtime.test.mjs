@@ -6,7 +6,9 @@ import { Socket, connect, createServer } from 'node:net'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { networkInterfaces, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { runInThisContext } from 'node:vm'
+import { mediaEnvironmentRelativePath } from '../../dsh-host/dsh-compatibility.mjs'
 import { patchRemotionRendererSource, remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 
 const product = process.env.EDUWORK_TEST_PRODUCT
@@ -35,6 +37,21 @@ const reach = (port, host) => new Promise(resolve => {
 
 test('unreviewed renderer input is rejected before mutation', () => {
   assert.throws(() => patchRemotionRendererSource('dist/get-port.js', Buffer.from('unreviewed Remotion')), /input changed/)
+})
+
+test('the managed Studio environment loads the same renderer as the packaged plugin', {
+  skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product',
+}, async () => {
+  const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  const plugin = join(product, 'd/node_modules/@eduwork/dsh-artifact-services/lib/runtime.js')
+  const { createMediaRuntime } = await import(pathToFileURL(plugin).href)
+  // Dependency resolution checks the browser file but never launches it.
+  const runtime = await createMediaRuntime({ environment: {
+    DSH_MEDIA_NODE_ENV: join(product, mediaEnvironmentRelativePath(identity)),
+    DSH_MEDIA_BROWSER: process.execPath,
+  } })
+  assert.equal(runtime.managedRequire.resolve(remotionRendererPatch.package),
+    createRequire(plugin).resolve(remotionRendererPatch.package))
 })
 
 test('the packaged render server listens on loopback only', { skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product', timeout: 60_000 }, async t => {
