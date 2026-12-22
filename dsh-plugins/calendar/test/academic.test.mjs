@@ -512,15 +512,63 @@ test('openSubscription surfaces registration errors without leaving incomplete d
       }
       try {
         await assert.rejects(sub4.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } }), /apply registerAnnotations failure/)
+        assert.equal(sub4.status().state, 'error', 'failed initial apply registration must not report ready')
         assert.equal(education.datasets.has(`subscription:${sub4.source}`), false)
         assert.deepEqual(calendar.annotationChoices(), [])
+        assert.equal(education.storage.table('feeds').get(sub4.source), undefined)
         const retried = await sub4.apply({ complete: true, data: { ...structuredClone(DATA), revision: 1 } })
         assert.equal(retried.state, 'ready')
+        assert.equal(sub4.status().state, 'ready')
         assert.equal(education.datasets.has(`subscription:${sub4.source}`), true)
         assert.equal(calendar.annotationChoices().length, 1)
       } finally {
         calendar.registerAnnotations = originalRegisterAnnotations
         sub4.dispose()
+      }
+
+      // 4b. Active v1 -> v2 update where annotation.invalidate() throws stays atomically on v1 (zero split-brain).
+      const invFailId = { provider: 'example-university', account: 'public', feed: '2026-2027-invalidate-fail' }
+      let failInvalidateOnce = false
+      calendar.registerAnnotations = provider => {
+        const realHandle = originalRegisterAnnotations(provider)
+        return Object.freeze({
+          invalidate: () => {
+            if (failInvalidateOnce) {
+              failInvalidateOnce = false
+              throw new Error('simulated annotation invalidate failure')
+            }
+            return realHandle.invalidate()
+          },
+          dispose: () => realHandle.dispose(),
+        })
+      }
+      const subInv = education.openSubscription({ kind: 'calendar', identity: invFailId, label: '刷新失效回滚回归' })
+      try {
+        await subInv.ready
+        const v1 = { ...structuredClone(DATA), revision: 1, events: [{ uid: 'v1-event', title: '第一版事项', date: '2026-09-14' }] }
+        const v2 = { ...structuredClone(DATA), revision: 2, events: [{ uid: 'v2-event', title: '第二版事项', date: '2026-09-15' }] }
+        v2.terms[0].name = '第二版秋季学期'
+        await subInv.apply({ complete: true, data: v1 })
+        assert.equal(calendar.snapshot().events.map(e => e.uid).join(','), 'v1-event')
+        assert.equal(education.query({ from: '2026-09-14' }).days[0].term.name, '秋季学期')
+
+        failInvalidateOnce = true
+        await assert.rejects(subInv.apply({ complete: true, data: v2 }), /simulated annotation invalidate failure/)
+        assert.equal(subInv.status().state, 'error')
+        assert.equal(calendar.snapshot().events.map(e => e.uid).join(','), 'v1-event', 'CalendarStore events must remain on v1')
+        assert.equal(education.query({ from: '2026-09-14' }).days[0].term.name, '秋季学期', 'education query must remain on v1')
+        assert.equal(education.storage.table('feeds').get(subInv.source).data.revision, 1, 'feeds storage must remain on v1')
+        assert.equal(education.storage.table('versions').get(subInv.source).revision, 1, 'versions storage must remain on v1')
+
+        // Retry after fault clears atomically advances everything to v2.
+        const recoveredV2 = await subInv.apply({ complete: true, data: v2 })
+        assert.equal(recoveredV2.state, 'ready')
+        assert.equal(calendar.snapshot().events.map(e => e.uid).join(','), 'v2-event')
+        assert.equal(education.query({ from: '2026-09-14' }).days[0].term.name, '第二版秋季学期')
+        assert.equal(education.storage.table('feeds').get(subInv.source).data.revision, 2)
+      } finally {
+        calendar.registerAnnotations = originalRegisterAnnotations
+        subInv.dispose()
       }
 
       const syncFailId = { provider: 'example-university', account: 'public', feed: '2026-2027-sync-fail' }

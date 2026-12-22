@@ -141,7 +141,7 @@ export function apply(ctx, config = {}) {
       await handle.apply({
         complete: true,
         revision: dataset.revision,
-        events: dataset.events.map(item => ({ uid: item.uid, title: item.title, start: item.date })),
+        events: (dataset.events ?? []).map(item => ({ uid: item.uid, title: item.title, start: item.date })),
       })
     } catch {
       handle?.dispose()

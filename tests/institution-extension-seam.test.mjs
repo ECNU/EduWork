@@ -153,6 +153,16 @@ test('example institution plugin injects calendar data through public seams and 
   // Public core continues accepting personal writes after plugin unload.
   calendar.putManualEvent({ uid: 'post-unload', title: '卸载后新建个人日程', start: '2026-11-01T10:00' })
   assert.equal(calendar.visibleEvents().length, 2)
+
+  // Fallback calendar mounts cleanly even when optional `events` is omitted from calendarDataset.
+  const withoutEvents = structuredClone(EXAMPLE_UNIVERSITY_CALENDAR)
+  delete withoutEvents.events
+  const noEventsCore = createStandaloneCalendarCore()
+  const noEventsExt = applyExampleInstitutionPlugin(noEventsCore.ctx, { calendarDataset: withoutEvents })
+  await noEventsExt.pending()
+  assert.deepEqual(noEventsCore.calendar.annotationIds(), ['example-university-2026-2027'])
+  assert.equal(noEventsCore.calendar.sourceStatuses().length, 1)
+  noEventsCore.ctx.disposeEffects()
 })
 
 test('OIDC account lifecycle, host-only read authorization, and client account slots isolate institution state', async () => {
