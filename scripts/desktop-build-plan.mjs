@@ -4,6 +4,7 @@ import { resolve, relative, isAbsolute, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { versionParts } from '../dsh-host/release-policy.mjs'
+import { desktopBuildTargets } from './desktop-build-targets.mjs'
 
 // The recipe name is retained in receipts and existing callers. npm Runtime
 // and plugin packages are still inputs to this single supported desktop route.
@@ -33,10 +34,11 @@ async function inside(root, path) {
 
 export function validateBuildRequest({ version, publish, notesApproved, releaseNotes, platform, ref }) {
   const identity = desktopVersion(version)
-  assert.ok(['both', 'windows', 'linux', 'macos'].includes(platform), 'Unknown target platform')
+  const targets = desktopBuildTargets(platform ?? '')
   if (publish) {
     assert.equal(ref, 'refs/heads/main', 'Publication requires reviewed main')
-    assert.equal(platform, 'both', 'Publication requires both platforms')
+    assert.ok(['windows', 'macos', 'macos-x64'].every(name => targets.some(target => target.platform === name)),
+      'Publication requires Windows and both Mac architectures')
     assert.equal(notesApproved, true, 'Publication requires approved release notes')
     assert.equal(releaseNotes, `docs/releases/${version}.md`, 'Use version-specific release notes')
   }

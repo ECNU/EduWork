@@ -32,9 +32,25 @@ test('product prerelease semantics are consistent across future versions', () =>
 
 test('publication preflight preserves main, both-platform and notes requirements', () => {
   const request = { version: '0.4.0-alpha.1', publish: true, notesApproved: true, releaseNotes: 'docs/releases/0.4.0-alpha.1.md', platform: 'both', ref: 'refs/heads/main' }
-  validateBuildRequest(request)
-  for (const change of [{ref: 'refs/heads/topic'}, {platform: 'windows'}, {notesApproved: false}, {releaseNotes: 'other.md'}]) assert.throws(() => validateBuildRequest({...request, ...change}))
-  validateBuildRequest({...request, publish: false, notesApproved: false, releaseNotes: '', ref: 'refs/heads/topic', platform: 'macos'})
+  for (const platform of ['both', 'with-linux']) {
+    validateBuildRequest({...request, platform})
+    for (const change of [{ref: 'refs/heads/topic'}, {notesApproved: false}, {releaseNotes: 'other.md'}]) {
+      assert.throws(() => validateBuildRequest({...request, platform, ...change}))
+    }
+  }
+  for (const platform of ['windows', 'linux', 'macos', 'macos-arm64', 'macos-x64']) {
+    assert.throws(() => validateBuildRequest({...request, platform}), /Publication requires/)
+  }
+})
+
+test('candidate preflight accepts all desktop workflow selections including the combined Linux build', () => {
+  const request = { version: '0.5.0-dev.20261224.1', publish: false, notesApproved: false, releaseNotes: '', ref: 'refs/heads/topic' }
+  for (const platform of ['both', 'with-linux', 'windows', 'linux', 'macos', 'macos-arm64', 'macos-x64']) {
+    validateBuildRequest({...request, platform})
+  }
+  for (const platform of [undefined, '', 'with-linuz']) {
+    assert.throws(() => validateBuildRequest({...request, platform}), /Unknown/)
+  }
 })
 
 test('institution recipe inherits the pinned core runtime and cannot relax bootstrap checks', async t => {
