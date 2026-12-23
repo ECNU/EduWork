@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "92c31a9e69ea1d00ddd86aeb7afae2abebe75a5f4ba832a7fd722726d28b15c6",
+  "fileSetSHA256": "215e3eb6a325abec954cce101ff64fda4423537e54ff5e22c1ec01e118242e4f",
   "files": [
     {
       "path": ".gitattributes",
@@ -186,6 +186,10 @@
     {
       "path": "assets/eduwork/tray-white.png",
       "sha256": "4c700fdf8705548b58699fe8f4e555cebcee78c3c439fb40252a60b0ea88c993"
+    },
+    {
+      "path": "CITATION.cff",
+      "sha256": "5cca5a305729d879c43ecf6d4a2289cee8cd557088fc031a1742c306e8b68bee"
     },
     {
       "path": "config/appimage.lock.json",
@@ -25001,11 +25005,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "5c114d77d2dc4824ff91520be83e7e2e20b68fa543df2c07d675bbe0427bf036"
+      "sha256": "84eeeff1b26f87a283d49781929ead8504e6e074fddb0f7e04c80ce42b1ec25f"
     },
     {
       "path": "README.md",
-      "sha256": "7e52369af86c0c5387e0202abad0932b808de329f250d891e0d3614c70aa2698"
+      "sha256": "c1d4f44f52cad74da810775ef28ce78856666858ec83783c74e4abcab9abf855"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
@@ -26973,7 +26977,7 @@
     },
     {
       "path": "website/index.html",
-      "sha256": "1385a9174b2c6b780dfa376ba0d5321a27b1077eb0c28eb6511200df6317ef4d"
+      "sha256": "3e5896b419c8383d6390c4b6c9bb6f38b0c64bf18df8b91082c4a0b61abb4e3a"
     },
     {
       "path": "website/language.js",

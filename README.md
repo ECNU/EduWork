@@ -12,7 +12,7 @@
 
 **简体中文** | [English](README_EN.md)
 
-[项目官网](https://ecnu.github.io/EduWork/) · [预装插件](#随包插件) · [安装与使用](#安装与使用) · [数据与隐私](#数据与隐私) · [详细文档](#详细文档) · [Roadmap 讨论](https://github.com/ECNU/EduWork/issues/95)
+[项目官网](https://ecnu.github.io/EduWork/) · [预装插件](#随包插件) · [安装与使用](#安装与使用) · [数据与隐私](#数据与隐私) · [详细文档](#详细文档) · [引用](#引用) · [Roadmap 讨论](https://github.com/ECNU/EduWork/issues/95)
 
 </div>
 
@@ -131,6 +131,21 @@ Release 中的 Source code 是源码，不是桌面安装包。从源码运行�
 **正常服务调用仍会联网。** 使用远程模型、搜索、邮件、媒体或其他联网工具时，相应服务会收到完成任务所需的数据。模型适配器仍可能携带所选协议的请求标识；上述策略不改变正常 API 请求，也不表示完全匿名。数据处理规则以所选服务为准，自行添加的插件或调整过的发行组合需核对其实际行为。
 
 **诊断文件由用户决定是否分享。** 导出诊断 ZIP 或 Session log 不会自动提交给维护者；Session log 可能包含对话与工具结果，分享前请检查内容，见[使用指南](docs/USER_GUIDE.md#故障诊断)。跨机迁移时，客户端目录之外的工作区文件需另行复制。截图采用演示资料。
+
+## 引用
+
+如果您在研究中使用了 EduWork，欢迎使用以下 BibTeX 条目引用本项目。为方便他人复现，建议在论文中注明所用版本。
+
+```bibtex
+@misc{eduwork2026,
+  author       = {{East China Normal University}},
+  title        = {{EduWork}},
+  year         = {2026},
+  publisher    = {GitHub},
+  journal      = {GitHub repository},
+  howpublished = {\url{https://github.com/ECNU/EduWork}}
+}
+```
 
 <a id="致谢与许可"></a>
 
