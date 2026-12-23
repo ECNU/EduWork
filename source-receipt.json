@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "215e3eb6a325abec954cce101ff64fda4423537e54ff5e22c1ec01e118242e4f",
+  "fileSetSHA256": "9cd2cd062ef7d39f992e81348a8af071b089c91fa35066183355f1a6120363e2",
   "files": [
     {
       "path": ".gitattributes",
@@ -453,11 +453,11 @@
     },
     {
       "path": "docs/PACKAGES_EN.md",
-      "sha256": "9e5756fdbf34ee0285976bd7f21912dededd4ec51b204df72799ae4fdd08a053"
+      "sha256": "a53fda6be67b2c66071983da06e69951e1b3575b10c39321457c975c128b192e"
     },
     {
       "path": "docs/PACKAGES.md",
-      "sha256": "1cd0e057d92975519ef01c8f148e544dd824a47a3a6b243d433f8ac8e140c82b"
+      "sha256": "b0d95e72bbea8871cdcd470ed69d0e65a95fd4d95973c9c5f417d7a2dd202b2c"
     },
     {
       "path": "docs/PLUGIN_NOTIFICATIONS.md",
@@ -4893,7 +4893,7 @@
     },
     {
       "path": "packages/dsh-diagram/CHANGELOG.md",
-      "sha256": "d12b9e2167566eab05ff3287a0bdffe092bfc630d6ef2c74527d821b6a2e88fa"
+      "sha256": "2f0444d022ec33837a75266f691d8d9c37ad6ac3672e250d72238545f9097c61"
     },
     {
       "path": "packages/dsh-diagram/cordis.patch.yml",
@@ -4945,11 +4945,11 @@
     },
     {
       "path": "packages/dsh-diagram/README_EN.md",
-      "sha256": "5ebf090626dcdaf76de0027624a1762032ea65821a97f8a0989319cd71595336"
+      "sha256": "29f861673e16d97cd0a38134d4269dafb69a6cb679e08a49d1e3076263ab7cdf"
     },
     {
       "path": "packages/dsh-diagram/README.md",
-      "sha256": "06a51a26b06711981467d2ecd1970165d76eb3e7987b704aba5e43dff1afc90a"
+      "sha256": "8dc5fdd7ca4aec397e2c796d56512d6df1e4a5ff0792e9728c1d47b09e5dab9c"
     },
     {
       "path": "packages/dsh-diagram/scripts/build.js",
