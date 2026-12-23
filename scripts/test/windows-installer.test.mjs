@@ -696,7 +696,7 @@ test('NSIS isolates installer and uninstaller passes with unique macros and zero
   assert.equal([...installerPart.matchAll(/^!macro customHeader$/gm)].length, 1)
   assert.equal([...uninstallerPart.matchAll(/^!macro customHeader$/gm)].length, 1)
   assert.equal([...include.matchAll(/^!macro customInstallMode$/gm)].length, 1)
-  assert.match(include.match(/!macro customInstallMode\n([\s\S]*?)\n!macroend/)[1], /!ifndef BUILD_UNINSTALLER\n\s+StrCpy \$InstallerPath \$INSTDIR\n\s+!endif/)
+  assert.doesNotMatch(include.match(/!macro customInstallMode\n([\s\S]*?)\n!macroend/)[1], /\$InstallerPath/)
   for (const forbidden of ['window-frame.dll', 'EDUWORK_INSTALLER_UI_DIR', 'EDUWORK_WINDOW_FRAME_DLL', 'InstallerGuiInit', 'InstallerWelcome', 'InstallerPath', 'EduWorkMigrationDigest', 'dshCleanupDirectories', '!macro customCheckAppRunning']) {
     assert.ok(!uninstallerPart.includes(forbidden), `uninstaller pass leaked installer symbol: ${forbidden}`)
   }
