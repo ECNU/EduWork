@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "92c31a9e69ea1d00ddd86aeb7afae2abebe75a5f4ba832a7fd722726d28b15c6",
+  "createdAt": "2026-12-23T11:36:11.212Z",
+  "fileSetSHA256": "3f0296a2476fcb186c9492ff7469bb8aea707e1fb784e1cb95c659c91002c94c",
   "files": [
     {
       "path": ".gitattributes",
@@ -1389,7 +1389,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "eba89523fd33361ca840e30ab5852520e19082c4e2d25835f384964fdb8a6657"
+      "sha256": "32e9357e1fb900ea1f0fc697688e1051e69aae7f3488d710798eb78ec1608453"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1429,7 +1429,7 @@
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
-      "sha256": "7a8dfa5f65bb1cdc8d9c6b4fc58d6b1a95e770ba3dd2d0dbce1f2e9a3fe121d5"
+      "sha256": "160833ff01b68d7037dafc9344012b3ec9504ba80ea821585828380fe87e1a0a"
     },
     {
       "path": "dsh-electron/src/startup-files.mjs",
@@ -1749,7 +1749,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-failure.test.mjs",
-      "sha256": "68d4655988863a66a66d5e12d1fa6a042ad7747808fec11162ccd434bc10fbc6"
+      "sha256": "a448d426a4406201c79fdb3fc4580350ccdd6d97cb0cba9fd63bd5ada35993bf"
     },
     {
       "path": "dsh-electron/tests/startup-files.test.mjs",
@@ -1761,7 +1761,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-presentation.test.mjs",
-      "sha256": "4a843bce9d45f82d07143e8d3bc7895eb2cc73cfefb22e1c3af497185a04c83d"
+      "sha256": "7351f7e214811b4177216daddb7ca3f922b7950df517b951dbe29429b1f25255"
     },
     {
       "path": "dsh-electron/tests/task-notifications.electron.mjs",
@@ -1865,7 +1865,7 @@
     },
     {
       "path": "dsh-host/content-updates.mjs",
-      "sha256": "b19a17ffca95d263dd04c3bc6019da34c5991dcb3e20836fe1e150f253749eae"
+      "sha256": "54034829ab66f69785ad76f3b04ba7b9b9dbb7ad44fe352d6634561cf4a24293"
     },
     {
       "path": "dsh-host/desktop-keep-alive.mjs",
@@ -1977,7 +1977,7 @@
     },
     {
       "path": "dsh-host/test/content-updates.test.mjs",
-      "sha256": "cb973714e9ad9ea07eb8ced7fab8b99ae5bdb867f8c5431fb2f71e67791fc17f"
+      "sha256": "d0c776d4264233c14855902b7be5f81ea46df798fc6ed4c4ba5969bb176c6023"
     },
     {
       "path": "dsh-host/test/desktop-keep-alive.test.mjs",
@@ -2065,7 +2065,7 @@
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
-      "sha256": "adc1219526a5209924a84f5875fe27029a633e09f1d6ecb43e8a6e5ab5514a58"
+      "sha256": "223e712e41b953e5143898c5cf6ae6f130d668492ea2b5265044f5538ceef9ec"
     },
     {
       "path": "dsh-host/test/quit-inspection.test.mjs",

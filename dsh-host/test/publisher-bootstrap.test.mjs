@@ -252,6 +252,77 @@ test('legacy publisher config migrates locally without overwriting it or importi
   assert.deepEqual(await preparePublisherContent(fallback.manager, fallback.bootstrap), {})
 })
 
+async function legacyKeychainFailure(t, split = false) {
+  const f = await fixture(t, 'darwin')
+  if (split) { await enableSplit(f); f.offerSkills(1) }
+  f.release(12)
+  const { manager, bootstrap } = await f.open()
+  await preparePublisherContent(manager, bootstrap)
+  await manager.rollback(new Error('System credential encryption is unavailable'))
+  // Keep the exact old journal shape, including the signed content receipt.
+  for (const feed of split ? [manager.configurationFeed, manager.skillsFeed] : [manager]) {
+    const state = JSON.parse(await readFile(feed.statePath, 'utf8'))
+    state.rejection = { key: state.rejected[0], reason: 'System credential encryption is unavailable' }
+    await save(feed.statePath, state)
+  }
+  f.requests.length = 0
+  return f
+}
+
+test('after keychain access returns, both signed feeds can finish an old first run offline', async t => {
+  const f = await legacyKeychainFailure(t, true)
+  f.responses.clear()
+  const { manager, result } = await launch(f)
+  assert.equal(result.configurationRevision, 12)
+  assert.equal(result.skillsRevision, 1)
+  assert.deepEqual(manager.configurationFeed.state.rejected, [])
+  assert.deepEqual(manager.skillsFeed.state.rejected, [])
+  assert.equal((await launch(f)).result.configurationRevision, 12)
+  assert.deepEqual(f.requests, [])
+})
+
+test('a real Host failure after legacy credential recovery stays rejected and shows the new cause', async t => {
+  const f = await legacyKeychainFailure(t)
+  const retry = await f.open()
+  assert.equal((await preparePublisherContent(retry.manager, retry.bootstrap)).configurationRevision, 12)
+  assert.equal(await retry.manager.rollback(new Error('Host failed on retry')), true)
+  const next = await f.open()
+  await assert.rejects(preparePublisherContent(next.manager, next.bootstrap), error =>
+    error.code === 'EDUWORK_BOOTSTRAP_REQUIRED' && /Host failed on retry/.test(error.message) &&
+    !/System credential encryption/.test(error.message))
+  assert.equal(next.manager.state.rejected.length, 1)
+  assert.equal(next.manager.state.rejection.reason, 'System credential encryption is unavailable')
+})
+
+test('credential recovery never trusts a damaged or mismatched cached release', async t => {
+  const f = await legacyKeychainFailure(t)
+  const { manager } = await f.open()
+  const key = manager.state.rejection.key
+  const original = structuredClone(manager.state)
+  for (const change of [{ highest: 13 }, { calendarReceipt: { key, digest: '0'.repeat(64) } },
+    { rejection: { key, reason: 'Host: System credential encryption is unavailable' } }]) {
+    await save(manager.statePath, { ...original, ...change })
+    const other = await f.open()
+    assert.deepEqual(await other.manager.prepare(), {})
+    assert.deepEqual(other.manager.state.rejected, [key])
+  }
+  await save(manager.statePath, original)
+  const switched = await f.open()
+  switched.manager.policy = 'stable'
+  assert.deepEqual(await switched.manager.prepare(), {})
+  const manifestPath = join(manager.store, key, 'manifest.json')
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  await save(manifestPath, { ...manifest, signature: 'invalid' })
+  const unsigned = await f.open()
+  assert.deepEqual(await unsigned.manager.prepare(), {})
+  assert.deepEqual(unsigned.manager.state.rejected, [key])
+  await save(manifestPath, manifest)
+  await writeFile(join(manager.store, key, 'bundle.json'), 'corrupt')
+  const next = await f.open()
+  assert.deepEqual(await next.manager.prepare(), {})
+  assert.deepEqual(next.manager.state.rejected, [key])
+})
+
 test('failed first trial does not loop or accept the rejected signed revision', async t => {
   const f = await fixture(t), release = f.release()
   const first = await f.open(); await preparePublisherContent(first.manager, first.bootstrap)

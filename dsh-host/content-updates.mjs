@@ -206,11 +206,41 @@ export class ContentUpdates {
     }
     return result
   }
+  async receiptedManifest(key) {
+    const {manifest}=await this.cached(key)
+    const receipt=this.state.calendarReceipt
+    const calendarDigest=manifest.academicCalendars?digest(Buffer.from(JSON.stringify(manifest.academicCalendars))):null
+    if(manifest.revision!==this.state.highest||receipt?.key!==key||receipt.digest!==calendarDigest)return null
+    return manifest
+  }
+  // Older desktops checked safeStorage inside both content trials. The shell
+  // now checks it first. Re-enter the normal trial once, never commit here.
+  async recoverCredentialTrial() {
+    const {rejection,rejected,retryable,active}=this.state
+    if(rejection?.reason!=='System credential encryption is unavailable'||'latestReason' in rejection||retryable)return
+    const {key}=rejection
+    if(!reference(key)||!rejected.includes(key)||this.state.calendarReceipt?.key!==key)return
+    try {
+      const manifest=await this.receiptedManifest(key)
+      if(manifest?.channel!==this.policy)return
+      for(const [name,revision] of Object.entries(manifest.components)) {
+        if(revision<(this.source.bundled[name]??0))return
+        if(active[name]&&revision<await this.cachedRevision(active[name],name))return
+      }
+      const defaults=this.configurationFile?.state.defaults
+      if(defaults?.scope===this.scope&&manifest.components.configuration<defaults.revision)return
+    } catch(error) {
+      if(isContentFileError(error))throw contentFileError(error)
+      return
+    }
+    this.state.pending=key
+    this.state.rejected=rejected.filter(value=>value!==key)
+  }
   // Older journals dropped the disabled component from active. Only infer
   // a missing component when the signed snapshot agrees with the active one.
   async deferredTrial(incoming) {
     if(this.source.component)return null
-    const {active,deferred,calendarReceipt:receipt,highest,rejected,retryable}=this.state
+    const {active,deferred,calendarReceipt:receipt,rejected,retryable}=this.state
     const key=receipt?.key
     if(!reference(key)||retryable||rejected.includes(key)||deferred===null)return null
     const components=['configuration','skills']
@@ -221,9 +251,8 @@ export class ContentUpdates {
     const other=name==='skills'?'configuration':'skills'
     if(deferred===undefined&&!active[other])return null
     try {
-      const {manifest}=await this.cached(key)
-      const digestOfCalendar=manifest.academicCalendars?digest(Buffer.from(JSON.stringify(manifest.academicCalendars))):null
-      if(manifest.revision!==highest||receipt.digest!==digestOfCalendar)return null
+      const manifest=await this.receiptedManifest(key)
+      if(!manifest)return null
       // Never activate another channel's cached offer offline. Online, both
       // channels may independently sign the same snapshot.
       if(incoming ? !isDeepStrictEqual(incoming,{...manifest,channel:this.policy}) : manifest.channel!==this.policy)return null
@@ -256,6 +285,7 @@ export class ContentUpdates {
         this.view.message='缓存内容不可用，已恢复软件内置内容'
       }
     }
+    if(!this.state.pending)await this.recoverCredentialTrial()
     if(!this.state.pending)this.state.pending=await this.deferredTrial()
     if(this.state.pending) {
       try {
@@ -331,16 +361,21 @@ export class ContentUpdates {
     await this.configurationFile?.rollback()
     if(this.state.pending) {
       this.state.rejected=[...new Set([...this.state.rejected,this.state.pending])].slice(-100)
-      // Later launches only see the rejection; keep the first failure for the user.
-      if(this.state.rejection?.key!==this.state.pending)this.state.rejection={key:this.state.pending,reason:redactDiagnostic(String(cause??'')).slice(0,2000)}
+      // Preserve the first diagnostic, but surface the latest attempt. Its
+      // presence also distinguishes a real rejection from a legacy one.
+      const key=this.state.pending,latestReason=redactDiagnostic(String(cause??'')).slice(0,2000)
+      const first=this.state.rejection
+      this.state.rejection={key,reason:first?.key===key?first.reason:latestReason,latestReason}
     }
     this.state.pending=null;this.state.trial=null;this.state.trialPhase=null;this.state.retryable=null;await this.save()
     this.view={...this.view,state:'error',message:reason}
   }
   async rejectTrial(reason,cause) {await this.rejectPending(reason,cause)}
   rejectedError(key) {
-    const reason=this.state.rejection?.key===key&&this.state.rejection.reason
-    return Error('此内容版本未通过启动检查，可在修正本机问题后手动重试，或等待发行方提供修正版本'+(reason?`。首次失败原因：${reason}`:''))
+    const failure=this.state.rejection
+    const reason=failure?.key===key&&(failure.latestReason??failure.reason)
+    const label=failure?.latestReason===undefined?'首次失败原因':'最近失败原因'
+    return Error('此内容版本未通过启动检查，可在修正本机问题后手动重试，或等待发行方提供修正版本'+(reason?`。${label}：${reason}`:''))
   }
   async postponePending() {
     // Persist the classification before rollback: even if rollback cannot write,
