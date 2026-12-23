@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-auto-approval",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "feb689028f207819dea1679cfbb2cd274aac5ddb",
+  "commit": "80070e9dd116511d81f522aede2546e6bf0c5608",
   "publicationStatus": "published",
-  "tarballSHA256": "c947280142024df766e78a7dd536c46a3fb6b66248534d5c8b37255693c77495",
+  "tarballSHA256": "4c7800f75ff9850829b3d91adfd60fee7ee36b48238e792009769fac4ffaf9d5",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-auto-approval/-/dsh-auto-approval-0.1.1.tgz",
-    "integrity": "sha512-WY3PyvR1XMEyBEKL0L22iMBk8uQTeeTx4umTfyGXiWo7DLu3XT8mu7nNcOeLOXluol+yCGuUM2HDb/qGBYMZmw==",
-    "shasum": "25fc82fede1c997ed97c10b8280286f239fa33b0"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-auto-approval/-/dsh-auto-approval-0.1.2.tgz",
+    "integrity": "sha512-ptmj1l4wwqrTtSNhXZiuWDLJX1GeIqgYBLQxPai7W6G1fFow0cLV7C8zGMPEaAu7hRLOwwTLaYxej8675m/SfQ==",
+    "shasum": "9e97629357db1124c4f602cf899f60d384109774"
   },
-  "installedFilesSHA256": "b1b53fcb1f4c9ee6967f1532468040417af86a9946e1388262c29fff2f6fa807"
+  "installedFilesSHA256": "ddfb2fc4378a4e6037c1bd8b50bb5a8bbd25c8539568ad6cd395dd34e72d13f4"
 }
