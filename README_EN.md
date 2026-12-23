@@ -12,7 +12,7 @@
 
 [简体中文](README.md) | **English**
 
-[Website](https://ecnu.github.io/EduWork/?lang=en) · [Bundled plugins](#bundled-plugins) · [Installation & use](#installation-and-use) · [Data & privacy](#data-and-privacy) · [Documentation](#documentation) · [Roadmap discussion](https://github.com/ECNU/EduWork/issues/95)
+[Website](https://ecnu.github.io/EduWork/?lang=en) · [Bundled plugins](#bundled-plugins) · [Installation & use](#installation-and-use) · [Data & privacy](#data-and-privacy) · [Documentation](#documentation) · [Citation](#citation) · [Roadmap discussion](https://github.com/ECNU/EduWork/issues/95)
 
 </div>
 
@@ -131,6 +131,19 @@ Conversations, workspace references and memories are managed locally. The public
 **Normal service calls still use the network.** Remote models, search, mail, media and other online tools receive the data needed for the task. Model adapters may still send request identifiers used by the selected protocol; this policy does not change normal API requests or guarantee anonymity. The selected service's data policies apply. Review the behavior of any plugins you add or distribution changes you make.
 
 **You decide whether to share diagnostic files.** Exporting a diagnostic ZIP or session log does not automatically submit it to maintainers. Session logs may contain conversations and tool results, so review them before sharing; see the [user guide](docs/USER_GUIDE.md#故障诊断). When moving to another computer, copy workspace files outside the client directory separately. Screenshots use demo materials.
+
+## Citation
+
+If you use EduWork in your research, you can cite it with the following BibTeX entry. To help others reproduce your work, please mention the version you used in your paper.
+
+```bibtex
+@misc{eduwork2026,
+  author       = {{East China Normal University}},
+  title        = {{EduWork}},
+  year         = {2026},
+  howpublished = {GitHub repository, \url{https://github.com/ECNU/EduWork}}
+}
+```
 
 <a id="acknowledgments-and-license"></a>
 
