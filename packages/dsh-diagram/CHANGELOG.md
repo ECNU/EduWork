@@ -1,6 +1,6 @@
 # 变更记录 / Changelog
 
-## 0.1.0 — Unreleased
+## 0.1.0
 
 - 首个 EduWork 版本，基于 civilization-os/dsh-drawio 0.4.6：保留离线画板和 `diagram_inspect`、`diagram_edit`、`diagram_write`（原 `drawio_*`）。
 - 修正 `diagram_edit` 的 `update` 不改连线的 `source`、`target`：参数里有这两项，原来不报错也不生效。
