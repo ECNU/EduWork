@@ -7,7 +7,9 @@ import { desktopBuildTargets } from '../scripts/desktop-build-targets.mjs'
 import { desktopPaths } from '../dsh-electron/src/desktop-paths.mjs'
 import { packageLinuxAppImage } from '../scripts/package-linux-appimage.mjs'
 
-test('Linux is an artifact-only desktop target', () => {
+test('Linux is opt-in for the public matrix and remains available for isolated builds', () => {
+  assert.deepEqual(desktopBuildTargets('with-linux').map(target => target.platform), ['windows','macos','macos-x64','linux'])
+  assert.throws(() => desktopBuildTargets('with-linux','ps1'), /Node build recipe/)
   assert.deepEqual(desktopBuildTargets('linux'), [{ platform: 'linux', script: 'linux', runner: 'ubuntu-24.04' }])
   assert.throws(() => desktopBuildTargets('linux', 'ps1'), /Node build recipe/)
 })

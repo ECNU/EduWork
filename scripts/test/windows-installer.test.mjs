@@ -14,14 +14,14 @@ import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
 
 test('candidate release passes both installer switches only to the Windows entry point', async () => {
   const workflow = await readFile(new URL('../../.github/workflows/desktop-candidates.yml', import.meta.url), 'utf8')
-  const argsScript = workflow.match(/^ {10}args=\(--core-root[\s\S]+?^ {10}node core\/scripts\/ci-eduwork-[^\r\n]+/m)?.[0]
+  const argsScript = workflow.match(/^ {10}args=\(--core-root[\s\S]+?^ {10}"\$\{runner\[@\]\}" node core\/scripts\/ci-eduwork-[^\r\n]+/m)?.[0]
   assert.ok(argsScript)
   const gitExecPath = process.platform === 'win32' ? spawnSync('git', ['--exec-path'], { encoding: 'utf8' }) : null
   if (gitExecPath) assert.equal(gitExecPath.status, 0, gitExecPath.stderr)
   const bash = gitExecPath ? join(gitExecPath.stdout.trim(), '../../..', 'bin', 'bash.exe') : 'bash'
   const targets = desktopBuildTargets('both', 'node')
   assert.deepEqual(targets.map(target => target.platform), ['windows', 'macos', 'macos-x64'])
-  for (const target of targets) {
+  for (const target of desktopBuildTargets('with-linux', 'node')) {
     for (const [open, same] of [['true','false'], ['false','false'], ['false','true']]) {
       const script = argsScript.replaceAll('${{ matrix.script }}', target.script).replace(/\r/g, '')
       const result = spawnSync(bash, ['-c', `node() { printf '%s\\n' "$@"; }
@@ -29,6 +29,7 @@ ${script}`], { encoding: 'utf8', env: { ...process.env, WINDOWS_INSTALLER: 'true
       assert.equal(result.status, 0, result.error?.message ?? result.stderr)
       const args = result.stdout.trim().split(/\r?\n/)
       assert.equal(args[0], `core/scripts/ci-eduwork-${target.script}-release.mjs`)
+      assert.equal(args.includes('--delta-bases'), target.script !== 'linux')
       assert.equal(args.includes('--windows-installer'), target.script === 'windows')
       assert.equal(args.includes('--open-portable-migration'), target.script === 'windows' && open === 'true')
       assert.equal(args.includes('--same-version-migration'), target.script === 'windows' && same === 'true')

@@ -43,11 +43,11 @@ on:
         default: false
         type: boolean
       platform:
-        description: 'Build all selected targets, or diagnose one native platform'
+        description: 'Use with-linux for Windows, Mac and AppImage. Both keeps the existing Windows and Mac set.'
         required: true
         default: both
         type: choice
-        options: [both, windows, macos, macos-arm64, macos-x64]
+        options: [both, with-linux, windows, linux, macos, macos-arm64, macos-x64]
 permissions:
   contents: read
 concurrency:
@@ -101,11 +101,11 @@ jobs:
           if [[ "$OPEN_PORTABLE_MIGRATION" == true || "$SAME_VERSION_MIGRATION" == true ]]; then
             [[ "$OPEN_PORTABLE_MIGRATION" != true || "$SAME_VERSION_MIGRATION" != true ]] || { echo '::error::Select only one migration policy'; exit 1; }
             [[ "$WINDOWS_INSTALLER" == true && "$BUILD_MODE" == node && "$DEVELOPMENT_BUILD" != true ]]
-            [[ "$SELECTED_PLATFORMS" == both || "$SELECTED_PLATFORMS" == windows ]]
+            [[ "$SELECTED_PLATFORMS" == both || "$SELECTED_PLATFORMS" == with-linux || "$SELECTED_PLATFORMS" == windows ]]
           fi
           if [[ "$PUBLISH_RELEASE" == true ]]; then
             [[ "$GITHUB_REF" == refs/heads/main ]]
-            [[ "$SELECTED_PLATFORMS" == both ]]
+            [[ "$SELECTED_PLATFORMS" == both || "$SELECTED_PLATFORMS" == with-linux ]]
             [[ "$RELEASE_NOTES_APPROVED" == true ]]
             [[ "$RELEASE_NOTES" == "docs/releases/$RELEASE_VERSION.md" ]]
             [[ -s "core/$RELEASE_NOTES" ]]
@@ -164,8 +164,11 @@ jobs:
           PUBLISH_RELEASE: ${{ inputs.publish }}
           SELECTED_PLATFORMS: ${{ inputs.platform }}
         run: ./core/scripts/build-desktop-candidate.ps1 -CoreRoot ./core -EditionRoot ./core -Version $env:RELEASE_VERSION -Output "$env:RUNNER_TEMP/ew-candidate"
+      - name: Prepare Linux AppImage acceptance
+        if: matrix.script == 'linux'
+        uses: ./core/.github/actions/linux-acceptance
       - name: Download earlier stable releases for delta updates
-        if: inputs.build_mode == 'node' && !inputs.development
+        if: inputs.build_mode == 'node' && !inputs.development && matrix.script != 'linux'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -202,9 +205,16 @@ jobs:
             fi
             args+=(--release-notes-file "$RELEASE_NOTES")
             if [[ "$RELEASE_NOTES_APPROVED" == true ]]; then args+=(--release-notes-approved); fi
-            args+=(--delta-bases "$RUNNER_TEMP/delta-bases")
+            if [[ "${{ matrix.script }}" != linux ]]; then args+=(--delta-bases "$RUNNER_TEMP/delta-bases"); fi
           fi
-          node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs "${args[@]}"
+          runner=()
+          if [[ "${{ matrix.script }}" == linux && -n "${EDUWORK_LINUX_CI_PROFILE:-}" ]]; then runner=(aa-exec -p "$EDUWORK_LINUX_CI_PROFILE" --); fi
+          "${runner[@]}" node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs "${args[@]}"
+      - name: Remove temporary Linux acceptance policy
+        if: always() && matrix.script == 'linux'
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor" ]]; then sudo apparmor_parser -R "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"; fi
       - name: Save shared build caches
         id: save-caches
         if: success() && inputs.build_mode == 'node' && github.event_name != 'pull_request'
@@ -258,7 +268,7 @@ jobs:
     name: macOS 15 (${{ matrix.platform }})
     timeout-minutes: 30
     needs: [policy, build]
-    if: inputs.build_mode == 'node' && inputs.platform != 'windows'
+    if: inputs.build_mode == 'node' && inputs.platform != 'windows' && inputs.platform != 'linux'
     strategy:
       fail-fast: false
       matrix:

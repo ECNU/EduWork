@@ -12,6 +12,37 @@ import {assetNames, nodeNpmAssetNames, validateRun, validateCandidateReceipt, va
 const globalContext = {product: 'EduWork', version: '0.3.6-dev.20260928.2', distribution: 'eduwork', coreCommit: 'a'.repeat(40), editionCommit: 'b'.repeat(40)}
 const context = globalContext
 const hash = data => createHash('sha256').update(data).digest('hex')
+test('Linux publication requires the checked image, notes, source identity and every acceptance result', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'linux-assets-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const c = {...globalContext, platform:'linux', editionCommit:globalContext.coreCommit, releaseNotes:'docs/releases/' + globalContext.version + '.md'}
+  const [name] = nodeNpmAssetNames(c.product, c.version, c.platform)
+  const asset = {name, bytes:5, sha256:hash('image')}
+  const sourceIdentity = {core:{commit:c.coreCommit}, edition:{commit:c.editionCommit}}
+  const checks = Object.fromEntries(['startupAndHost','firstConfiguration','rendererSandbox','restrictedUserNamespaces'].map(k=>[k,{passed:true}]))
+  checks.startupAndHost.checks = ['linux-manual-update-panel']
+  const receipt = {schemaVersion:1, kind:'eduwork-linux-release', productName:c.product, edition:c.product,
+    platform:'linux-x86_64', shell:'electron', passed:true, version:c.version, coreCommit:c.coreCommit, editionCommit:c.editionCommit,
+    recipe:'pinned-source', automaticUpdates:false, softwareAutoUpdate:false, sourceSnapshotVerified:true,
+    checks:{appimage:'passed',linuxStartup:'passed'}, asset, sourceIdentity,
+    releaseNotes:{approved:true,file:c.releaseNotes,sha256:hash('notes')},
+    acceptance:{validationProfile:'linux-appimage-startup-v1', passed:true, asset, sourceIdentity, checks}}
+  const save = () => writeFile(join(directory,'release-receipt.json'),JSON.stringify(receipt))
+  await save()
+  await writeFile(join(directory,name),'image')
+  await writeFile(join(directory,name+'.sha256'),asset.sha256+'  '+name+'\n')
+  await writeFile(join(directory,'RELEASE-NOTES.md'),'notes')
+  assert.equal((await validatedNodeNpmFiles(directory,c)).files.length,4)
+  await assert.rejects(validatedNodeNpmFiles(directory,{...c,coreCommit:'d'.repeat(40)}))
+  checks.rendererSandbox.passed = false
+  await save()
+  await assert.rejects(validatedNodeNpmFiles(directory,c),/rendererSandbox/)
+  checks.rendererSandbox.passed = true
+  await save()
+  await writeFile(join(directory,name),'other')
+  await assert.rejects(validatedNodeNpmFiles(directory,c))
+})
+
 async function fixture(platform, context = globalContext) {
   const directory = await mkdtemp(join(tmpdir(), 'eduwork-publication-'))
   const names = assetNames(context.product, context.version, platform)

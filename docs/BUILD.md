@@ -7,7 +7,7 @@
 | 场景 | 入口 | 产物 |
 | --- | --- | --- |
 | 本机开发 | `node scripts/local-desktop-pipeline.mjs` | 当前平台的开发包，可选择安装 |
-| Linux 原型 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
+| Linux x64 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
 | main 产品输入更新后的 CI | `development-desktop.yml` | 双平台开发包 artifact |
 | feature 分支验证 | 手动运行 `development-desktop.yml`，选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
 | 手动候选 | `desktop-candidates.yml`，选择 `node` | 双平台候选 artifact；经授权可发布 GitHub Release |
@@ -60,7 +60,13 @@ node scripts/local-desktop-pipeline.mjs
 
 入口从 `source-receipt.json` 取得基础版本并生成开发版，构建、检查并安装当前平台应用。`--skip-install` 只构建，`--install-root <目录>` 改变安装位置，`--workspace <目录>` 指定构建工作区。
 
-Linux x64 AppImage 原型使用相同的锁定源码和 Electron shell，产物为 `EduWork-<版本>-linux-x86_64.AppImage` 及其 `.sha256` 文件。AppImage 打包工具按 `config/appimage.lock.json` 下载并校验；Linux 暂不启用软件更新，也不计入 Windows 与 macOS 发布门槛：
+### Linux x64 AppImage
+
+公版候选工作流选择 `with-linux` 时，在原有 Windows 和两种 macOS 架构之外构建 Linux x64。默认 `both` 范围不变。单选 `linux` 可独立诊断，不能单独发布。选择 Linux 后必须通过 Ubuntu 24.04 实机首启及沙箱验收，发布任务核对同一提交、版本、DSH、说明、校验和和验收记录。未发布的隔离开发构建不启用版本查询。
+
+公版 Linux 发布包通过 GitHub 公开 API 匿名查询所选渠道。稳定版只检查正式标签，开发预览只检查 `dev.YYYYMMDD.N` 预发布。只提示版本号更高且有完整 AppImage 和校验文件的版本，用户点击后打开对应的 GitHub 发行页。关闭软件检查不会停用配置或技能更新。
+
+使用锁定源码和 Electron shell，产物为 `EduWork-<版本>-linux-x86_64.AppImage` 及其 `.sha256` 文件。AppImage 打包工具按 `config/appimage.lock.json` 下载并校验；Linux 由用户下载后手动运行新版。下列命令仅构建隔离开发包。
 
 ```sh
 node scripts/ci-eduwork-linux-release.mjs \

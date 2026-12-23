@@ -4,6 +4,7 @@ import { isMainModule } from './lib/build-util.mjs'
 // Intel uses the same macOS scripts, with a separate native runner and artifact.
 export function desktopBuildTargets(selection = 'both', mode = 'node') {
   if (!['node', 'ps1'].includes(mode)) throw new Error('Unknown desktop build mode')
+  if (selection === 'with-linux') return [...desktopBuildTargets('both', mode), ...desktopBuildTargets('linux', mode)]
   if (!['both', 'windows', 'linux', 'macos', 'macos-arm64', 'macos-x64'].includes(selection)) throw new Error('Unknown desktop target')
   if (mode === 'ps1' && selection === 'linux') throw new Error('Linux AppImage requires the Node build recipe')
   if (mode === 'ps1' && selection === 'macos-x64') throw new Error('Intel Mac requires the Node build recipe')

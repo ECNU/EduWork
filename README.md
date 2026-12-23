@@ -70,6 +70,8 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 - **Windows**：下载 `setup.zip`，解压后运行安装程序，选择可写的新目录。也可下载完整 Electron ZIP，全部解压后运行 `EduWork-Electron.exe`，保留同目录资源文件。
 - **macOS**：按芯片选择 arm64 或 x64 的 DMG，将应用拖入“应用程序”后打开；也可使用对应 ZIP。首次打开的系统安全提示见 [macOS 说明](docs/MACOS.md)。
 
+- **Linux x86_64 预览**　从 [Releases](https://github.com/ECNU/EduWork/releases) 选择提供 AppImage 的预览版，下载 `.AppImage` 和同名 `.sha256`。在下载目录用 `sha256sum -c <校验文件名>` 核对后，执行 `chmod +x <AppImage 文件名>` 并运行。需要可用的密钥环和用户命名空间，详见 [Linux 运行条件](docs/BUILD.md#linux-x64-appimage)。在「设置 → 关于」可检查当前渠道，下载新版后先退出旧版，再运行新文件。会话和配置保存在用户目录中。
+
 Release 中的 Source code 是源码，不是桌面安装包。从源码运行见[构建指南](docs/BUILD.md)。
 
 ### 2. 连接模型

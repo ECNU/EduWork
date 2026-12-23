@@ -12,6 +12,7 @@ import {validateExtractorReceipt, validatedReleaseFiles} from './publish-windows
 import {bundleVersion} from './macos-update-feed.mjs'
 import {deltaName} from './macos-update-delta.mjs'
 import {windowsDeltaName} from './windows-update-delta.mjs'
+import {assertLinuxAcceptance} from './accept-linux-appimage.mjs'
 import {desktopVersion} from './desktop-build-plan.mjs'
 
 const sha = /^[a-f0-9]{40}$/
@@ -43,6 +44,11 @@ export function publicationPlatforms(value = '', mode = 'node', product = '') {
 export function nodeNpmAssetNames(product, version, platform, deltaFrom = [], windowsInstaller = false) {
   assert.match(product, /^[A-Za-z0-9-]+$/)
   desktopVersion(version)
+  if (platform === 'linux') {
+    assert.equal(product, 'EduWork')
+    const image = product + '-' + version + '-linux-x86_64.AppImage'
+    return [image, image + '.sha256', 'release-receipt.json', 'RELEASE-NOTES.md']
+  }
   assert.ok(['windows', 'macos', 'macos-x64'].includes(platform))
   const arch = platform === 'macos-x64' ? 'x64' : 'arm64'
   const zip = `${product}-${version}-${platform === 'windows' ? 'windows-x64' : `macos-${arch}`}-electron.zip`
@@ -78,7 +84,7 @@ export function validateRun(run, {repository, workflow, currentRun, platforms = 
     }
   }
   if (requireMacos15) {
-    for (const platform of platforms.filter(p => p !== 'windows')) {
+    for (const platform of platforms.filter(p => p.startsWith('macos'))) {
       const matches = jobs.filter(job => job.name === `macOS 15 (${platform})`)
       assert.equal(matches.length, 1, 'Missing macOS 15 acceptance: ' + platform)
       assert.equal(matches[0].status, 'completed')
@@ -138,7 +144,44 @@ export async function validatedCandidateFiles(directory, context) {
   } else await verifyFile(receipt.installer.asset, names[3])
   return {files, receipt}
 }
+async function verifiedPackageFiles(directory, names, receipt) {
+  const name = names[0]
+  const files = []
+  for (const filename of names) {
+    const path = join(directory, filename), info = await lstat(path)
+    assert.ok(info.isFile() && !info.isSymbolicLink(), 'Release assets must be regular files')
+    files.push({name: filename, path, bytes: info.size, sha256: await hashFile(path)})
+  }
+  assert.deepEqual(receipt.asset, {name, bytes: files[0].bytes, sha256: files[0].sha256})
+  assert.equal((await readFile(files[1].path, 'utf8')).trim(), `${files[0].sha256}  ${name}`)
+  return files
+}
+
+async function validatedLinuxFiles(directory, context) {
+  const names = nodeNpmAssetNames(context.product, context.version, 'linux')
+  assert.deepEqual((await readdir(directory)).sort(), [...names].sort(), 'Unexpected Linux files')
+  const receipt = await json(join(directory, 'release-receipt.json'))
+  for (const [key, value] of Object.entries({
+    schemaVersion: 1, kind: 'eduwork-linux-release', version: context.version,
+    edition: 'EduWork', productName: 'EduWork', platform: 'linux-x86_64', shell: 'electron', passed: true,
+    automaticUpdates: false, softwareAutoUpdate: false, sourceSnapshotVerified: true, recipe: 'pinned-source',
+    coreCommit: context.coreCommit, editionCommit: context.editionCommit,
+  })) assert.equal(receipt[key], value, 'Linux candidate identity mismatch: ' + key)
+  assert.equal(receipt.sourceIdentity.core.commit, context.coreCommit)
+  assert.equal(receipt.sourceIdentity.edition.commit, context.editionCommit)
+  assert.equal(receipt.checks.appimage, 'passed')
+  assert.equal(receipt.checks.linuxStartup, 'passed')
+  assert.ok(receipt.acceptance.checks.startupAndHost.checks.includes('linux-manual-update-panel'), 'Missing Linux update panel check')
+  assert.equal(receipt.releaseNotes.approved, true)
+  assert.equal(receipt.releaseNotes.file, context.releaseNotes)
+  const files = await verifiedPackageFiles(directory, names, receipt)
+  assert.equal(files[3].sha256, receipt.releaseNotes.sha256)
+  assertLinuxAcceptance(receipt.acceptance, { output: names[0], sha256: files[0].sha256 }, receipt.sourceIdentity)
+  return { files, receipt }
+}
+
 export async function validatedNodeNpmFiles(directory, context) {
+  if (context.platform === 'linux') return validatedLinuxFiles(directory, context)
   nodeNpmAssetNames(context.product, context.version, context.platform)
   if (context.platform === 'windows') {
     const checked = await validatedReleaseFiles(directory, {
@@ -181,14 +224,7 @@ export async function validatedNodeNpmFiles(directory, context) {
   for (const check of ['imageIntegrity', 'applicationSignature', 'matchesZipApplication', 'installationWindow']) {
     assert.equal(receipt.installer?.checks?.[check], 'passed', check)
   }
-  const files = []
-  for (const filename of names) {
-    const path = join(directory, filename), info = await lstat(path)
-    assert.ok(info.isFile() && !info.isSymbolicLink(), 'Release assets must be regular files')
-    files.push({name: filename, path, bytes: info.size, sha256: await hashFile(path)})
-  }
-  assert.deepEqual(receipt.asset, {name, bytes: files[0].bytes, sha256: files[0].sha256})
-  assert.equal((await readFile(files[1].path, 'utf8')).trim(), `${files[0].sha256}  ${name}`)
+  const files = await verifiedPackageFiles(directory, names, receipt)
   assert.equal(files[3].sha256, receipt.releaseNotes.sha256, 'macOS release notes differ from the build receipt')
   assert.deepEqual(receipt.installer.asset, {name: names[4], bytes: files[4].bytes, sha256: files[4].sha256})
   assert.equal((await readFile(files[5].path, 'utf8')).trim(), `${files[4].sha256}  ${names[4]}`)
@@ -241,6 +277,16 @@ export async function publishCandidate(env = process.env) {
   const run = await request(`/actions/runs/${env.SOURCE_RUN_ID}`)
   const requireMacos15 = env.REQUIRE_MACOS15 === 'true'
   const jobs = run.status === 'completed' && !requireMacos15 ? [] : (await request(`/actions/runs/${run.id}/jobs?per_page=100`)).jobs
+  // Use the source matrix, including when retrying publication in a separate run.
+  // Never omit a requested AppImage just because its artifact is missing.
+  const linuxJobs = jobs.filter(job => job.name === 'Build (linux)')
+  if (linuxJobs.length) {
+    assert.equal(buildMode, 'node')
+    assert.equal(product, 'EduWork')
+    assert.equal(linuxJobs.length, 1)
+    assert.equal(linuxJobs[0].conclusion, 'success')
+    platforms.push('linux')
+  }
   validateRun(run, {repository, workflow: sourceWorkflow, currentRun: env.GITHUB_RUN_ID, platforms, requireMacos15}, jobs)
   const ancestry = await request(`/compare/${run.head_sha}...main`)
   assert.equal(ancestry.merge_base_commit.sha, run.head_sha, 'Candidate source has not been merged into main')
@@ -255,6 +301,7 @@ export async function publishCandidate(env = process.env) {
   const root = resolve(env.RUNNER_TEMP, 'desktop-publication-' + env.GITHUB_RUN_ID)
   await mkdir(root, {recursive: true})
   const artifacts = (await request(`/actions/runs/${run.id}/artifacts?per_page=100`)).artifacts
+  assert.equal(artifacts.some(a => a.name === 'linux-release'), platforms.includes('linux'), 'Linux artifact and source jobs differ')
   const files = [], receipts = []
   for (const platform of platforms) {
     const matches = artifacts.filter(artifact => artifact.name === platform + '-release' && !artifact.expired)
@@ -307,7 +354,7 @@ export async function publishCandidate(env = process.env) {
   await writeFile(notesAsset, notes)
   files.push({name: 'RELEASE-NOTES.md', path: notesAsset, bytes: Buffer.byteLength(notes), sha256: await hashFile(notesAsset)})
   // Windows delta updates carry a SHA-256 sidecar for the updater; macOS ones are signed in the appcast.
-  assert.equal(files.length, 8 + (receipts[0].windowsInstaller !== undefined ? 3 : 0) + 5 * (receipts.length - 1) + 2 * (receipts[0].deltas?.length ?? 0) + receipts.slice(1).reduce((sum, receipt) => sum + (receipt.deltas?.length ?? 0), 0))
+  assert.equal(files.length, 8 + (receipts[0].windowsInstaller !== undefined ? 3 : 0) + receipts.slice(1).reduce((sum, receipt) => sum + (receipt.platform === 'linux-x86_64' ? 3 : 5), 0) + 2 * (receipts[0].deltas?.length ?? 0) + receipts.slice(1).reduce((sum, receipt) => sum + (receipt.deltas?.length ?? 0), 0))
   const result = {verified: true, published: false, buildMode, repository, sourceRun: run.id, editionCommit: run.head_sha, coreCommit, tag: 'v' + version, files: files.map(({path, ...file}) => file)}
   if (env.PUBLISH_RELEASE === 'true') {
     const tag = result.tag

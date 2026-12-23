@@ -39,6 +39,7 @@ import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
+import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
 import { workbenchAction } from './workbench-support.mjs'
 import { desktopLogger } from './desktop-log.mjs'
@@ -481,10 +482,14 @@ async function prepareDesktop() {
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
-  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,
+  const manualLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
-    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
-    start:({policy,applyScheduled})=>process.platform==='darwin'
+    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
+    start:({policy,applyScheduled})=>manualLinux
+      ? startLinuxUpdates({ version: settings.productVersion, policy, onPolicy: saveUpdatePolicy,
+        fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
+      : process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
         feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
       : settings.dataLayout==='installed'

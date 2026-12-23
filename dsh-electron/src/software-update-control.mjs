@@ -5,7 +5,7 @@ import { createSoftwareUpdateScheduler, mayCheckSoftware } from './software-upda
 
 // Separate from channel preferences, which the Windows helper also writes.
 export async function softwareUpdateControl({ dataRoot, version, policy = 'stable', defaultEnabled = true,
-  supported = true, start, onPolicy = async () => {} }) {
+  supported = true, manualDownload = false, start, onPolicy = async () => {} }) {
   const path = join(dataRoot, 'state/software-update-preferences.json')
   const saved = await readFile(path, 'utf8').then(JSON.parse).catch(error => {
     if (error.code !== 'ENOENT') throw error
@@ -32,7 +32,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
   const snapshot = async () => {
     const status = enabled && backend ? await backend.action('status') : {
       shell: 'electron', version, phase: 'disabled', message: supported ? '软件更新已关闭' : '当前安装包未配置软件更新',
-      update: { enabled: false, state: 'disabled', policy },
+      update: { enabled: false, state: 'disabled', policy, ...(manualDownload ? { manualDownload } : {}) },
     }
     if (enabled && startFailure) {
       status.phase = 'error'; status.message = startFailure
@@ -94,6 +94,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
     return result
   }
   return {
+    manualDownload,
     reserveIdle(expectedPolicy, contentIdle) {
       return enqueue(async () => {
         if (closed || reserved || !enabled || !supported) throw Error('软件更新当前不可用于迁移')
