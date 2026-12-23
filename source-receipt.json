@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "0c7759f63e55bd2a411a6dae1b4ff2a1e49904b1cc92144710703d8393615c98",
+  "fileSetSHA256": "6388126c8573cc85456894adf21b231ab81fb6b573956f4ff5b8964e7b304e03",
   "files": [
     {
       "path": ".gitattributes",
@@ -25005,11 +25005,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "33ce726fe843e18b20d57b00043058478212c0254489564d82dc05213c1481d8"
+      "sha256": "84eeeff1b26f87a283d49781929ead8504e6e074fddb0f7e04c80ce42b1ec25f"
     },
     {
       "path": "README.md",
-      "sha256": "1136afbfbe3f2bc3ed7d14e73b31717d008bcfe2444ca54a7a4e24a3ff4aa3b2"
+      "sha256": "c1d4f44f52cad74da810775ef28ce78856666858ec83783c74e4abcab9abf855"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",

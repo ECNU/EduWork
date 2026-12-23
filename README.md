@@ -141,7 +141,9 @@ Release 中的 Source code 是源码，不是桌面安装包。从源码运行�
   author       = {{East China Normal University}},
   title        = {{EduWork}},
   year         = {2026},
-  howpublished = {GitHub repository, \url{https://github.com/ECNU/EduWork}}
+  publisher    = {GitHub},
+  journal      = {GitHub repository},
+  howpublished = {\url{https://github.com/ECNU/EduWork}}
 }
 ```
 

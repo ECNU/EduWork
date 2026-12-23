@@ -141,7 +141,9 @@ If you use EduWork in your research, you can cite it with the following BibTeX e
   author       = {{East China Normal University}},
   title        = {{EduWork}},
   year         = {2026},
-  howpublished = {GitHub repository, \url{https://github.com/ECNU/EduWork}}
+  publisher    = {GitHub},
+  journal      = {GitHub repository},
+  howpublished = {\url{https://github.com/ECNU/EduWork}}
 }
 ```
 
