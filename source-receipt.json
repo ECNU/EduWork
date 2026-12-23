@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "d19315c145ac2d17e29a55a569c55af405bd57cf24efe0fc663cf8bb0159fb8a",
+  "fileSetSHA256": "01d683fe01bc792d5190013a547bc741a5e2e4d08641aa4c7e3815be2deebcf7",
   "files": [
     {
       "path": ".gitattributes",
@@ -465,7 +465,7 @@
     },
     {
       "path": "docs/plugin-catalog.json",
-      "sha256": "4ca0475c0dffb1d33c49aa1d80a514c77a45571179604f9dd1812acb6407ea69"
+      "sha256": "884912005e43aa795f7a2de1b6b0ba74f061f0b9a024b22d0ec4d47c38481bb1"
     },
     {
       "path": "docs/PORTABLE-EXTRACTOR.en.md",
@@ -25005,11 +25005,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "84eeeff1b26f87a283d49781929ead8504e6e074fddb0f7e04c80ce42b1ec25f"
+      "sha256": "2389cfea09a69ca031be2b4de9f8d6e25ad18ab85c8850da7d20e9bcd4bcd142"
     },
     {
       "path": "README.md",
-      "sha256": "c1d4f44f52cad74da810775ef28ce78856666858ec83783c74e4abcab9abf855"
+      "sha256": "b3a87f0609c870f535d59f8d358b323c9b400c56582da71dca0ece4a8b2950d5"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
@@ -26981,7 +26981,7 @@
     },
     {
       "path": "website/index.html",
-      "sha256": "3e5896b419c8383d6390c4b6c9bb6f38b0c64bf18df8b91082c4a0b61abb4e3a"
+      "sha256": "f7434d931797b4a739387b2f19f1272a7fad98020c9a4689ca7530b020dd6471"
     },
     {
       "path": "website/language.js",

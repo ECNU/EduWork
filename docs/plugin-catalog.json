@@ -46,6 +46,15 @@
     "en": {"name":"Decision tools","summary":"Classify, estimate condition probabilities and score against rubrics through a SystemOne service, with a companion skill. Configure the endpoint, model and authentication before enabling it."}
   },
   {
+    "package": "@eduwork/dsh-diagram",
+    "category": "knowledge",
+    "icon": "layers",
+    "eyebrow": "EDITABLE DIAGRAMS",
+    "docs": "packages/dsh-diagram",
+    "zh": {"name":"画图（draw.io）","summary":"在侧栏离线编辑 .drawio 文件，让智能体检查布局，导出 PNG、SVG 或 PDF。默认关闭，可在插件页启用。"},
+    "en": {"name":"Diagrams (draw.io)","summary":"Edit .drawio files offline in the sidebar and ask the agent to check layouts or export PNG, SVG or PDF files. Disabled by default. Enable it in Plugins."}
+  },
+  {
     "package": "@eduwork/dsh-verymath",
     "category": "knowledge",
     "icon": "book",
