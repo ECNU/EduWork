@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "2dda23b272f9051249adb3b833c2254d09b1877a6b64ec11a267287d07837b3f",
+  "fileSetSHA256": "01d683fe01bc792d5190013a547bc741a5e2e4d08641aa4c7e3815be2deebcf7",
   "files": [
     {
       "path": ".gitattributes",
@@ -341,7 +341,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "588195694f5827f65d007332891ebcb1be4cd492ec5edd12202ee96f53d90d4f"
+      "sha256": "64acd18c7c32b539be4c48471cd42ea6cae0bc55550938f61795bf2e70eb001f"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -465,7 +465,7 @@
     },
     {
       "path": "docs/plugin-catalog.json",
-      "sha256": "4ca0475c0dffb1d33c49aa1d80a514c77a45571179604f9dd1812acb6407ea69"
+      "sha256": "884912005e43aa795f7a2de1b6b0ba74f061f0b9a024b22d0ec4d47c38481bb1"
     },
     {
       "path": "docs/PORTABLE-EXTRACTOR.en.md",
@@ -2997,7 +2997,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/catalog.js",
-      "sha256": "00c2ee2b8b0832ce207330df12b12de4060fa49104f060f1e544a5d940569578"
+      "sha256": "0c8876e29977c5c74f6a0f71b142c3ba9dfab840b3d0057d20651d77393535f3"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/index.js",
@@ -25005,11 +25005,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "84eeeff1b26f87a283d49781929ead8504e6e074fddb0f7e04c80ce42b1ec25f"
+      "sha256": "2389cfea09a69ca031be2b4de9f8d6e25ad18ab85c8850da7d20e9bcd4bcd142"
     },
     {
       "path": "README.md",
-      "sha256": "c1d4f44f52cad74da810775ef28ce78856666858ec83783c74e4abcab9abf855"
+      "sha256": "b3a87f0609c870f535d59f8d358b323c9b400c56582da71dca0ece4a8b2950d5"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
@@ -25517,7 +25517,7 @@
     },
     {
       "path": "scripts/packages/catalog.mjs",
-      "sha256": "49320a14be06288d66f487695e6e1d2c635d20fa6a26ae3b048fd6bd74f49243"
+      "sha256": "c6a1cff28ba0b22a486b068546d89959779b90ea150496155349f492cd0a3a5c"
     },
     {
       "path": "scripts/packages/manage.mjs",
@@ -25705,7 +25705,7 @@
     },
     {
       "path": "scripts/probe-pinned-dsh-source-product.mjs",
-      "sha256": "760cc1f2db29656e4898e8df91ade42291eb9ad22a1db4cdab2158ccd48b8d11"
+      "sha256": "ff5f325998c6af16e15655b8c976d53e2d4ce4cdb651e57ae6a9b9d86f171274"
     },
     {
       "path": "scripts/project-eduwork-runtime.mjs",
@@ -25817,7 +25817,7 @@
     },
     {
       "path": "scripts/test/optional-extensions.test.mjs",
-      "sha256": "60ce803242dff20b980cc707c709988ca6a5b81a8fb761a0bd7e7ec8e62bf688"
+      "sha256": "3131ab81121e3e5e3451a44c65e4137218c29a15ff35efe3f58f25734de05a2f"
     },
     {
       "path": "scripts/test/optional-product-bundles.test.mjs",
@@ -26757,11 +26757,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/desktop-plugins/package-lock.json",
-      "sha256": "42dabae00a0e47bf27284fa400e17b17ae1461bdd52edea975c8937635ef15e4"
+      "sha256": "ae845593727567f3a6de5bccd2e6756309b864ca39105c5d72837ca11e6f3d9b"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/desktop-plugins/package.json",
-      "sha256": "34e97e3b32d658b15e8ed7141594b2fd32c8051a457574de216ef94cb8690b84"
+      "sha256": "c5064b7baa983f0335301f54c39a17b6a18e5bfa347fd56d5b9249ba038e16ec"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/desktop-probe/package-lock.json",
@@ -26770,6 +26770,10 @@
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/desktop-probe/package.json",
       "sha256": "4f3fa2008c4b20a3d22c529deafbab5a26d3975ff42789120bacdf8217d7d07e"
+    },
+    {
+      "path": "third_party/dsh/candidate-v0.3.0-rc.4/diagram.json",
+      "sha256": "2e4f67f5b84bc1bf9d21591298ba9d697e8cfc11d859bb308e60aa3c19b2e303"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/external-agents.json",
@@ -26821,11 +26825,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/source-probe/package-lock.json",
-      "sha256": "6951d335a1a3df0ae001171010ac2e08c6863b53b22a9adf24771d1fc2044ed9"
+      "sha256": "fafa9abc062393d7c5b197e82d3b921c2803163e0e6c8651747bde30d9c6a341"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/source-probe/package.json",
-      "sha256": "8fd17aa2a2261ab8c49ea30e3c43f739ea842e4279a78edaaf12b150f8e61463"
+      "sha256": "8c11bdc0c39b81bcd10a318a9c05fc469a1c22ee367742cf3269f8e5d31b3256"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/upstream-electron.json",
@@ -26977,7 +26981,7 @@
     },
     {
       "path": "website/index.html",
-      "sha256": "3e5896b419c8383d6390c4b6c9bb6f38b0c64bf18df8b91082c4a0b61abb4e3a"
+      "sha256": "f7434d931797b4a739387b2f19f1272a7fad98020c9a4689ca7530b020dd6471"
     },
     {
       "path": "website/language.js",

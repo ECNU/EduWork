@@ -21,7 +21,7 @@ export const packages = [
   { id: 'dsh-calendar-subscriptions', name: '@eduwork/dsh-calendar-subscriptions', directory: 'dsh-plugins/calendar-subscriptions', group: 'dsh-calendar-subscriptions' },
   { id: 'dsh-academic-calendar', name: '@eduwork/dsh-academic-calendar', directory: 'packages/dsh-academic-calendar', group: 'dsh-academic-calendar' },
   { id: 'dsh-verymath', name: '@eduwork/dsh-verymath', directory: 'packages/dsh-verymath', group: 'dsh-verymath' },
-  { id: 'dsh-diagram', name: '@eduwork/dsh-diagram', directory: 'packages/dsh-diagram', group: 'dsh-diagram', inProduct: false },
+  { id: 'dsh-diagram', name: '@eduwork/dsh-diagram', directory: 'packages/dsh-diagram', group: 'dsh-diagram' },
 ]
 // The desktop installs these from npm, each with a receipt in the DSH candidate.
 export const productPackages = packages.filter(p => p.inProduct !== false)

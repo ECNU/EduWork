@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-diagram",
+  "version": "0.1.0",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "9c01236fca958bf87a8214615089b51e3ca6f09c",
+  "publicationStatus": "published",
+  "tarballSHA256": "6f483c3352bab2f56ef4a81e0c13715843cb59d4188601bc8852e98f1cb96a92",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-diagram/-/dsh-diagram-0.1.0.tgz",
+    "integrity": "sha512-A8UuqD18GIPIBJRroK3vxEuFxTzMsaASHPwgadEH2ZQ1h90xGambViFw3S/JJ+LHVXiu8ANhYFQxIs8zp5ql3Q==",
+    "shasum": "5f4e8c1965468977ae970b78c5a8fe429bd87e98"
+  },
+  "installedFilesSHA256": "44e0e6f0d8da700d3b40ec394e3e6fb27e4cfdc82a428e0ad4f8e564efe66c13"
+}
