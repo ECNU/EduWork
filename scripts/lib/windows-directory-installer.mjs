@@ -115,7 +115,7 @@ export function directoryInstallerExits(source) {
 }
 
 /** Install the build-only NSIS adapter without replacing electron-builder's signed bootstrap path. */
-export function installWindowsDirectoryInstaller({ builderCli, staging }) {
+export function installWindowsDirectoryInstaller({ builderCli, staging, uiDir = '' }) {
   const require = createRequire(builderCli)
   const builderManifest = require.resolve('app-builder-lib/package.json')
   if (require(builderManifest).version !== '26.17.0') throw new Error('Directory installer requires app-builder-lib@26.17.0')
@@ -156,7 +156,21 @@ export function installWindowsDirectoryInstaller({ builderCli, staging }) {
     const tool = join(directory, '7za.exe')
     await copyFile(sourceTool, tool)
     await this.packager.signIf(tool)
-    return `!define DSH_SEVENZIP_PATH "${tool}"\n!define DSH_SEVENZIP_LICENSE_DIR "${licenseDir}"\n${await compute.call(this, adapted, isInstaller, ...args)}`
+    const defines = [
+      `!define DSH_SEVENZIP_PATH "${tool}"`,
+      `!define DSH_SEVENZIP_LICENSE_DIR "${licenseDir}"`,
+    ]
+    if (uiDir) {
+      const sourceFrameDll = join(uiDir, 'window-frame.dll')
+      if (!await isFile(sourceFrameDll)) {
+        throw new Error(`Installer UI helper window-frame.dll is missing: ${sourceFrameDll}`)
+      }
+      const frameDll = join(directory, 'window-frame.dll')
+      await copyFile(sourceFrameDll, frameDll)
+      await this.packager.signIf(frameDll)
+      defines.push(`!define EDUWORK_WINDOW_FRAME_DLL "${frameDll}"`)
+    }
+    return `${defines.join('\n')}\n${await compute.call(this, adapted, isInstaller, ...args)}`
   }
 }
 
