@@ -21,7 +21,13 @@ Checks, exports, and writing or editing a page with edges (which routes them) ru
 
 ## Installation
 
-The package is not yet published to npm or part of the EduWork desktop assembly. Building and checking from source is described in the [public package guide](../../docs/PACKAGES_EN.md).
+For the DSH 0.3.0-rc.4 web profile, install the plugin with the following command.
+
+```sh
+dsh plugin --profile web add @eduwork/dsh-diagram
+```
+
+If your EduWork distribution already includes the plugin, enable it in the plugin list. For source builds and checks, see the [public package guide](https://github.com/ECNU/EduWork/blob/main/docs/PACKAGES_EN.md).
 
 ## Origin and license
 

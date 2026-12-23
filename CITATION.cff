@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use EduWork in your research, please cite it and mention the version you used."
+type: software
+title: EduWork
+authors:
+  - name: East China Normal University
+# First public release of EduWork. This citation covers the project as a whole.
+date-released: "2026-09-14"
+repository-code: "https://github.com/ECNU/EduWork"
+url: "https://github.com/ECNU/EduWork"

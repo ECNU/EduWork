@@ -21,7 +21,13 @@ EduWork 的画图插件：在右侧栏离线打开和编辑 `.drawio` 文件，A
 
 ## 安装
 
-本包尚未发布到 npm，也没有加入 EduWork 桌面装配。源码构建和检查见[公共插件维护说明](../../docs/PACKAGES.md)。
+在 DSH 0.3.0-rc.4 的 Web 配置中可单独安装画图插件。
+
+```sh
+dsh plugin --profile web add @eduwork/dsh-diagram
+```
+
+如果你的 EduWork 已随包提供画图插件，可直接在插件列表中启用，无需重复安装。源码构建和检查见[公共插件维护说明](https://github.com/ECNU/EduWork/blob/main/docs/PACKAGES.md)。
 
 ## 来源与许可
 
