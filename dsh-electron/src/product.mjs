@@ -475,7 +475,9 @@ async function prepareDesktop() {
     await mkdir(join(paths.updateDataRoot,'state'),{recursive:true})
     await writeFile(join(paths.updateDataRoot,'state/update-preferences.json'),JSON.stringify({schemaVersion:1,policy,source:'user'}))
   }
-  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({ settings,
+  // Static feeds name installers after the packaged product, independent of the display name.
+  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({
+    settings: { ...settings, productName: packagedProductName },
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
@@ -495,7 +497,7 @@ async function prepareDesktop() {
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
         }))
       : startPortableUpdates({root:paths.root,updates:updatesWhenEnabled(user.updates),defaults:updateSourceDefaults,
-        version:settings.productVersion,distribution:settings.distribution,productName:settings.productName,
+        version:settings.productVersion,distribution:settings.distribution,productName:packagedProductName,
         applyScheduled,onQuit:()=>desktopExit.handoff()})})
   softwareUpdates = software
   if (installerSource) {

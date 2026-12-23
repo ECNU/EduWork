@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T11:36:11.212Z",
-  "fileSetSHA256": "3f0296a2476fcb186c9492ff7469bb8aea707e1fb784e1cb95c659c91002c94c",
+  "fileSetSHA256": "36227a46d6571625c4f8a7e391f6851a570da16ef259044ca906a3c52e5f0e5f",
   "files": [
     {
       "path": ".gitattributes",
@@ -1389,7 +1389,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "32e9357e1fb900ea1f0fc697688e1051e69aae7f3488d710798eb78ec1608453"
+      "sha256": "5486de915a48f1e5e08cf93dadcf7b02d083c78162901814276bbaa75a09c1a8"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1429,7 +1429,7 @@
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
-      "sha256": "160833ff01b68d7037dafc9344012b3ec9504ba80ea821585828380fe87e1a0a"
+      "sha256": "a567bd24a4953fea85a3d16078b1c9f14e666ba6706c5cef15e60540fbe6ea25"
     },
     {
       "path": "dsh-electron/src/startup-files.mjs",
@@ -1685,7 +1685,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
-      "sha256": "d66e81163b3c892d35dfedf78091c25b1cb717edbf7bc94fa76c551287a1efa9"
+      "sha256": "9ea60184862fde52224bb52f5c1c041668fd65ebc10cc90516566cd618b60f80"
     },
     {
       "path": "dsh-electron/tests/portable-migrated-redirect.test.mjs",
@@ -1749,7 +1749,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-failure.test.mjs",
-      "sha256": "a448d426a4406201c79fdb3fc4580350ccdd6d97cb0cba9fd63bd5ada35993bf"
+      "sha256": "70ce48d4ef778f68ece596bb75b1fc52a6a3144ba89de36af53388a520f0f1de"
     },
     {
       "path": "dsh-electron/tests/startup-files.test.mjs",

@@ -117,7 +117,7 @@ export function startupFailureDialog({ error, productName, version, config, logs
     const options = { type: 'error', title: `${productName} · 启动提示`,
       message: mac ? '暂时无法访问 macOS 钥匙串' : '系统凭据加密暂不可用',
       detail: mac
-        ? '请打开“钥匙串访问”，确认“登录”钥匙串已解锁，然后重新启动应用。请勿删除或重设钥匙串。'
+        ? '请在“钥匙串访问”中确认“登录”钥匙串已解锁，然后重新启动应用。如果之前点了“拒绝”，系统再次询问时，请确认请求来自本应用，再选择“允许一次”或“始终允许”。请勿删除或重设钥匙串。'
         : '为保护账号和密钥，应用已暂停启动。请在系统的凭据加密服务恢复后重新启动应用。',
       buttons: ['退出', '重新启动', ...(logs ? ['打开日志目录'] : [])],
       defaultId: 1, cancelId: 0, noLink: true }

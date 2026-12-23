@@ -687,6 +687,8 @@ test('a locked keychain offers logs and a restart without a configuration downlo
   await f.begin(new Error('Startup failed', { cause: failure }))
   assert.deepEqual(f.dialogs[0].buttons, ['退出', '重新启动', '打开日志目录'])
   assert.match(f.dialogs[0].message, /钥匙串/)
+  assert.match(f.dialogs[0].detail, /拒绝.*允许/)
+  assert.match(f.dialogs[0].detail, /请勿删除或重设钥匙串/)
   assert.doesNotMatch(f.dialogs[0].detail, /下载|发行配置/)
   assert.ok(f.events.some(event => event[0] === 'component' && event[1].endsWith('logs')))
   assert.ok(f.events.includes('relaunch'))
