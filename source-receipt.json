@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "07e14066a6082697b9c2bf1a3961044cc46fb3f476122fba8110950b95fa97ca",
+  "fileSetSHA256": "0c7759f63e55bd2a411a6dae1b4ff2a1e49904b1cc92144710703d8393615c98",
   "files": [
     {
       "path": ".gitattributes",
@@ -186,6 +186,10 @@
     {
       "path": "assets/eduwork/tray-white.png",
       "sha256": "4c700fdf8705548b58699fe8f4e555cebcee78c3c439fb40252a60b0ea88c993"
+    },
+    {
+      "path": "CITATION.cff",
+      "sha256": "5cca5a305729d879c43ecf6d4a2289cee8cd557088fc031a1742c306e8b68bee"
     },
     {
       "path": "config/appimage.lock.json",
