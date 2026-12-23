@@ -53,7 +53,7 @@ import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
 import { applyHostGitIdentity } from './host-git-identity.mjs'
 import { installFromDmg } from './installer-cleanup.mjs'
-import { startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
+import { requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
 import { createSettingsOpenRequest } from './settings-open-request.mjs'
 import { repairWorkspaceAccess } from './workspace-access.mjs'
 
@@ -439,6 +439,20 @@ async function prepareDesktop() {
       return result.response===0?'enable':'disabled'
     }})
   user=loadUserConfig(paths.config)
+  // safeStorage must see the same application name as the vault. Signed
+  // content cannot change the brand. Check before starting either trial.
+  if (user.product.name) {
+    settings.productName = user.product.name
+    applyDesktopBrand(app, process.platform, settings)
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setTitle(user.product.name)
+      try { mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand()) } catch { /* BootPage only */ }
+    }
+    refreshTray()
+  }
+  check()
+  requireCredentialStorage(safeStorage)
+  check()
   const updateDefaults = process.platform === 'win32'
     ? portableStartupUpdateConfiguration({platform:process.platform,dataLayout:settings.dataLayout,defaults:updateSourceDefaults,updates:user.updates,prior:priorUpdates,version:settings.productVersion,distribution:settings.distribution})
     : editableMacUpdateConfiguration({defaults:settings.updates,updates:user.updates,feeds:settings.macSparkle?.feeds,version:settings.productVersion})
@@ -461,7 +475,9 @@ async function prepareDesktop() {
     await mkdir(join(paths.updateDataRoot,'state'),{recursive:true})
     await writeFile(join(paths.updateDataRoot,'state/update-preferences.json'),JSON.stringify({schemaVersion:1,policy,source:'user'}))
   }
-  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({ settings,
+  // Static feeds name installers after the packaged product, independent of the display name.
+  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({
+    settings: { ...settings, productName: packagedProductName },
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
@@ -481,7 +497,7 @@ async function prepareDesktop() {
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
         }))
       : startPortableUpdates({root:paths.root,updates:updatesWhenEnabled(user.updates),defaults:updateSourceDefaults,
-        version:settings.productVersion,distribution:settings.distribution,productName:settings.productName,
+        version:settings.productVersion,distribution:settings.distribution,productName:packagedProductName,
         applyScheduled,onQuit:()=>desktopExit.handoff()})})
   softwareUpdates = software
   if (installerSource) {
@@ -532,19 +548,9 @@ async function prepareDesktop() {
       return confirmQuit()
     },onPolicy:saveUpdatePolicy})
   if(portableUpdates)lifecycle.trackBridge(portableUpdates)
-  if (user.product.name) {
-    settings.productName = user.product.name
-    applyDesktopBrand(app, process.platform, settings)
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setTitle(user.product.name)
-      try { mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand()) } catch { /* BootPage only */ }
-    }
-    refreshTray()
-  }
   await writeMigrationHealth(migrationLaunch,'starting',startupLaunchMessage(migrationLaunch))
   await importLegacyData({root:paths.root,targetHome:paths.home,launch:migrationLaunch,onProgress:progress=>
     writeMigrationHealth(migrationLaunch,'importing',`正在复制历史文件 ${progress.copied}/${progress.total}`)})
-  if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend?.() === 'basic_text')) throw new Error('System credential encryption is unavailable')
   let launch = {}
   // A private development profile is optional and never copied into a release.
   // Explicitly opt in at launch; do not discover account files elsewhere.
@@ -854,7 +860,7 @@ export async function showDesktopFailure(error, nativeRecovery) {
         const requiredContent = contentUpdates.configurationFeed ?? contentUpdates
         await requiredContent.importOffline(bytes, { retryFailed: true })
         if (!isQuitting()) await restartDesktop()
-      } else if (failure.needsConfiguration && response === 3 && paths.logs) {
+      } else if (response === failure.logsButton && paths.logs) {
         const error = await shell.openPath(paths.logs)
         if (error) throw Error(error)
       } else if (failure.executable && response === 2) {

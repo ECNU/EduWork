@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { DesktopExit } from '../src/desktop-exit.mjs'
 import { DesktopLifecycle } from '../src/lifecycle.mjs'
-import { startupDiagnostic, startupFailureDialog, updaterStartupError } from '../src/startup-failure.mjs'
+import { requireCredentialStorage, startupDiagnostic, startupFailureDialog, updaterStartupError } from '../src/startup-failure.mjs'
 import { redactDiagnostic } from '../../dsh-host/diagnostics.mjs'
 import { ConfigurationFile } from '../../dsh-host/configuration-file.mjs'
 import { ContentUpdates } from '../../dsh-host/content-updates.mjs'
@@ -665,6 +665,34 @@ test('updater native recovery copies diagnostics and opens the component directo
   assert.deepEqual(f.events.find(event => Array.isArray(event) && event[0] === 'component'), ['component', dirname(executable)])
   assert.match(f.dialogs[1].message, /已复制/)
   assert.equal(f.events.includes('restart'), false)
+})
+
+test('the credential check runs before any content trial and still rejects plaintext storage', () => {
+  const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const check = source.indexOf('requireCredentialStorage(safeStorage)')
+  assert.ok(check > source.indexOf('async function prepareDesktop()') && check < source.indexOf('await preparePublisherContent('))
+  const storage = { isEncryptionAvailable: () => true, getSelectedStorageBackend: () => 'basic_text' }
+  requireCredentialStorage(storage, 'darwin')
+  assert.throws(() => requireCredentialStorage(storage, 'linux'), { code: 'EDUWORK_CREDENTIAL_STORAGE_UNAVAILABLE' })
+  assert.throws(() => requireCredentialStorage({ isEncryptionAvailable() { throw Error('unavailable') } }, 'darwin'),
+    { code: 'EDUWORK_CREDENTIAL_STORAGE_UNAVAILABLE' })
+})
+
+test('a locked keychain offers logs and a restart without a configuration download or import', async t => {
+  const f = recoveryHarness(t, 'special', { errorCode: null, responses: [2, 1], cleanupResolved: true })
+  let failure
+  try { requireCredentialStorage({ isEncryptionAvailable: () => false }, 'darwin') }
+  catch (error) { failure = error }
+  assert.equal(failure.code, 'EDUWORK_CREDENTIAL_STORAGE_UNAVAILABLE')
+  await f.begin(new Error('Startup failed', { cause: failure }))
+  assert.deepEqual(f.dialogs[0].buttons, ['退出', '重新启动', '打开日志目录'])
+  assert.match(f.dialogs[0].message, /钥匙串/)
+  assert.match(f.dialogs[0].detail, /拒绝.*允许/)
+  assert.match(f.dialogs[0].detail, /请勿删除或重设钥匙串/)
+  assert.doesNotMatch(f.dialogs[0].detail, /下载|发行配置/)
+  assert.ok(f.events.some(event => event[0] === 'component' && event[1].endsWith('logs')))
+  assert.ok(f.events.includes('relaunch'))
+  assert.ok(!f.events.includes('import') && !f.events.includes('window-show'))
 })
 
 test('bootstrap native recovery opens logs without restarting or importing', async t => {

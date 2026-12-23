@@ -99,9 +99,30 @@ export function updaterStartupError(executable, cause) {
   })
 }
 
+export function requireCredentialStorage(storage, platform = process.platform) {
+  let cause
+  try {
+    if (storage.isEncryptionAvailable() && !(platform === 'linux' && storage.getSelectedStorageBackend?.() === 'basic_text')) return
+  } catch (error) { cause = error }
+  throw Object.assign(new Error('System credential encryption is unavailable', { cause }),
+    { code: 'EDUWORK_CREDENTIAL_STORAGE_UNAVAILABLE', platform })
+}
+
 export function startupFailureDialog({ error, productName, version, config, logs }) {
   const causes = []
   for (let current = error; current && causes.length < 8; current = current.cause) causes.push(current)
+  const credential = causes.find(value => value.code === 'EDUWORK_CREDENTIAL_STORAGE_UNAVAILABLE')
+  if (credential) {
+    const mac = credential.platform === 'darwin'
+    const options = { type: 'error', title: `${productName} · 启动提示`,
+      message: mac ? '暂时无法访问 macOS 钥匙串' : '系统凭据加密暂不可用',
+      detail: mac
+        ? '请在“钥匙串访问”中确认“登录”钥匙串已解锁，然后重新启动应用。如果之前点了“拒绝”，系统再次询问时，请确认请求来自本应用，再选择“允许一次”或“始终允许”。请勿删除或重设钥匙串。'
+        : '为保护账号和密钥，应用已暂停启动。请在系统的凭据加密服务恢复后重新启动应用。',
+      buttons: ['退出', '重新启动', ...(logs ? ['打开日志目录'] : [])],
+      defaultId: 1, cancelId: 0, noLink: true }
+    return { options, logsButton: logs ? 2 : undefined }
+  }
   const updater = causes.find(value => value.code === 'EDUWORK_UPDATER_START_FAILED')
   const needsConfiguration = causes.some(value => value.code === 'EDUWORK_BOOTSTRAP_REQUIRED')
   if (!updater && !needsConfiguration) return
@@ -124,7 +145,7 @@ export function startupFailureDialog({ error, productName, version, config, logs
     diagnostics = scrubDiagnosticText(`产品：${productName}\n版本：${version ?? '未知'}\n故障组件：自动更新服务\n组件文件：${updater.executable}\n错误代码：${code}\n原始错误：${causes.filter(value => value !== updater).map(value => value.message || String(value)).join('\n原因：')}`)
     detail = `${reason}\n\n这是启动所需的组件。修复后才能启动，原有配置和历史数据不会被重置。\n\n${steps.join('\n')}\n\n组件文件：${updater.executable}\n错误代码：${code}\n\n若仍无法启动，请复制错误信息交给维护人员。`
   } else {
-    detail = `首次使用需要下载发行配置。请连接网络后重试，也可导入发行方提供的签名离线包。\n\n${scrubDiagnosticText(String(error.message || error))}\n\n配置文件：${config}`
+    detail = `${scrubDiagnosticText(String(error.message || error))}\n\n可重试下载发行配置，或导入发行方提供的签名离线包。\n\n配置文件：${config}`
   }
   // Match DSH fatal recovery's native presentation; only edition actions differ.
   if (needsConfiguration && logs) detail += `\n\n日志目录：${logs}`
@@ -133,5 +154,6 @@ export function startupFailureDialog({ error, productName, version, config, logs
     buttons: needsConfiguration ? ['退出', '重试下载', '导入离线配置包', ...(logs ? ['打开日志目录'] : [])]
       : ['退出', '修复后重试', '打开组件目录', '复制错误信息'],
     defaultId: 1, cancelId: 0, noLink: true }
-  return { options, needsConfiguration, diagnostics, executable: updater?.executable }
+  return { options, needsConfiguration, diagnostics, executable: updater?.executable,
+    logsButton: needsConfiguration && logs ? 3 : undefined }
 }

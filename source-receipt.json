@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "9cd2cd062ef7d39f992e81348a8af071b089c91fa35066183355f1a6120363e2",
+  "fileSetSHA256": "2dda23b272f9051249adb3b833c2254d09b1877a6b64ec11a267287d07837b3f",
   "files": [
     {
       "path": ".gitattributes",
@@ -1393,7 +1393,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "eba89523fd33361ca840e30ab5852520e19082c4e2d25835f384964fdb8a6657"
+      "sha256": "5486de915a48f1e5e08cf93dadcf7b02d083c78162901814276bbaa75a09c1a8"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1433,7 +1433,7 @@
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
-      "sha256": "7a8dfa5f65bb1cdc8d9c6b4fc58d6b1a95e770ba3dd2d0dbce1f2e9a3fe121d5"
+      "sha256": "a567bd24a4953fea85a3d16078b1c9f14e666ba6706c5cef15e60540fbe6ea25"
     },
     {
       "path": "dsh-electron/src/startup-files.mjs",
@@ -1689,7 +1689,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
-      "sha256": "d66e81163b3c892d35dfedf78091c25b1cb717edbf7bc94fa76c551287a1efa9"
+      "sha256": "9ea60184862fde52224bb52f5c1c041668fd65ebc10cc90516566cd618b60f80"
     },
     {
       "path": "dsh-electron/tests/portable-migrated-redirect.test.mjs",
@@ -1753,7 +1753,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-failure.test.mjs",
-      "sha256": "68d4655988863a66a66d5e12d1fa6a042ad7747808fec11162ccd434bc10fbc6"
+      "sha256": "70ce48d4ef778f68ece596bb75b1fc52a6a3144ba89de36af53388a520f0f1de"
     },
     {
       "path": "dsh-electron/tests/startup-files.test.mjs",
@@ -1765,7 +1765,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-presentation.test.mjs",
-      "sha256": "4a843bce9d45f82d07143e8d3bc7895eb2cc73cfefb22e1c3af497185a04c83d"
+      "sha256": "7351f7e214811b4177216daddb7ca3f922b7950df517b951dbe29429b1f25255"
     },
     {
       "path": "dsh-electron/tests/task-notifications.electron.mjs",
@@ -1869,7 +1869,7 @@
     },
     {
       "path": "dsh-host/content-updates.mjs",
-      "sha256": "b19a17ffca95d263dd04c3bc6019da34c5991dcb3e20836fe1e150f253749eae"
+      "sha256": "54034829ab66f69785ad76f3b04ba7b9b9dbb7ad44fe352d6634561cf4a24293"
     },
     {
       "path": "dsh-host/desktop-keep-alive.mjs",
@@ -1981,7 +1981,7 @@
     },
     {
       "path": "dsh-host/test/content-updates.test.mjs",
-      "sha256": "cb973714e9ad9ea07eb8ced7fab8b99ae5bdb867f8c5431fb2f71e67791fc17f"
+      "sha256": "d0c776d4264233c14855902b7be5f81ea46df798fc6ed4c4ba5969bb176c6023"
     },
     {
       "path": "dsh-host/test/desktop-keep-alive.test.mjs",
@@ -2069,7 +2069,7 @@
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
-      "sha256": "adc1219526a5209924a84f5875fe27029a633e09f1d6ecb43e8a6e5ab5514a58"
+      "sha256": "223e712e41b953e5143898c5cf6ae6f130d668492ea2b5265044f5538ceef9ec"
     },
     {
       "path": "dsh-host/test/quit-inspection.test.mjs",

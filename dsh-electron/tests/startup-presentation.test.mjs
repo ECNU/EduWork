@@ -31,7 +31,7 @@ function startupHarness({ root, settings = {}, argv = [], healthWrites = [] } = 
   const prepareStart = source.indexOf('async function prepareDesktop()')
   const prepareEnd = source.indexOf('  if (!isAbsolute(paths.config))', prepareStart)
   const importStart = source.indexOf("  await writeMigrationHealth(migrationLaunch,'starting'", prepareEnd)
-  const importEnd = source.indexOf('  if (!safeStorage.isEncryptionAvailable()', importStart)
+  const importEnd = source.indexOf('  let launch = {}', importStart)
   assert.ok(progressStart >= 0 && messageStart > progressStart && readyEnd > readyStart)
   assert.ok(prepareStart >= 0 && prepareEnd > prepareStart && importStart > prepareEnd && importEnd > importStart)
   class FakeWindow extends EventEmitter {

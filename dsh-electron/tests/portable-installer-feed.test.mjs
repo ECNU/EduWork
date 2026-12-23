@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { Readable } from 'node:stream'
@@ -63,6 +64,28 @@ test('GitHub accepts only the selected version and exact asset path', () => {
     { url: installer.url.replace('github.com', 'github.com.evil.test') }, { url: installer.url + '?x=1' }]) {
     assert.equal(portableInstallerTarget(githubSource, status({ ...installer, ...mutation })), undefined)
   }
+})
+
+test('a display name override cannot change the installer name used by either portable update path', async () => {
+  const product = await readFile(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const start = product.indexOf('  const installerSource =')
+  const end = product.indexOf('  softwareUpdates = software', start)
+  assert.ok(start > 0 && end > start)
+  const settings = { ...options.settings, productName: 'Custom display name', updates: staticFeed, productVersion: '0.4.15' }
+  // Execute the desktop wiring with an isolated static feed and no real updater process.
+  const { installerSource, software } = await runInNewContext(
+    `(async () => { ${product.slice(start, end)}; return { installerSource, software } })()`, {
+      process: { env: {}, platform: 'win32' }, settings, packagedProductName: 'EduWork',
+      paths: {}, contentUpdates: {}, user: { updates: {} }, priorUpdates: null, trustedUpdates: null,
+      updateSourceDefaults: staticFeed, updatesWhenEnabled: updates => updates, saveUpdatePolicy() {},
+      portableStartupUpdateConfiguration: args => args.defaults,
+      portableInstallerSource: args => portableInstallerSource({ ...args, platform: 'win32' }),
+      softwareUpdateControl: ({ start }) => start({}), startPortableUpdates: args => args,
+    })
+  const installer = target('static', staticURL)
+  assert.deepEqual(portableInstallerTarget(installerSource, status(installer)), installer)
+  assert.equal(software.productName, 'EduWork')
+  assert.equal(settings.productName, 'Custom display name')
 })
 
 test('static installer targets remain inside the winning channel directory', () => {

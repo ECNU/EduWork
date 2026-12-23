@@ -578,13 +578,14 @@ test('a first-run Host failure retains explicit retry and records the first caus
   assert.equal(manager.state.rejected.length,1)
   const later=await f.open();await later.prepare()
   assert.equal((await later.check({repair:true})).state,'error')
-  assert.match(later.snapshot().message,/首次失败原因：Host exited: plugin failed/)
+  assert.match(later.snapshot().message,/最近失败原因：Host exited: plugin failed/)
   assert.equal((await later.check({repair:true,retryFailed:true})).state,'available')
   await later.download()
   const retried=await f.open()
   assert.equal((await retried.prepare()).configurationRevision,1)
   await retried.rollback(new Error('Synthetic second failure'))
-  assert.match((await retried.check()).message,/首次失败原因：Host exited: plugin failed/)
+  assert.match((await retried.check()).message,/最近失败原因：Synthetic second failure/)
+  assert.equal(retried.state.rejection.reason,'Host exited: plugin failed')
 })
 
 test('a rejected update reports the original Host failure on later checks',async t=>{
@@ -598,7 +599,7 @@ test('a rejected update reports the original Host failure on later checks',async
   const later=await f.open();await later.prepare()
   const status=await later.check({repair:true})
   assert.equal(status.state,'error')
-  assert.match(status.message,/未通过启动检查.*首次失败原因：Host exited: plugin failed/)
+  assert.match(status.message,/未通过启动检查.*最近失败原因：Host exited: plugin failed/)
   assert.equal((await later.check({repair:true,retryFailed:true})).state,'available')
 })
 
