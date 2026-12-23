@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "6388126c8573cc85456894adf21b231ab81fb6b573956f4ff5b8964e7b304e03",
+  "fileSetSHA256": "215e3eb6a325abec954cce101ff64fda4423537e54ff5e22c1ec01e118242e4f",
   "files": [
     {
       "path": ".gitattributes",
@@ -26977,7 +26977,7 @@
     },
     {
       "path": "website/index.html",
-      "sha256": "1385a9174b2c6b780dfa376ba0d5321a27b1077eb0c28eb6511200df6317ef4d"
+      "sha256": "3e5896b419c8383d6390c4b6c9bb6f38b0c64bf18df8b91082c4a0b61abb4e3a"
     },
     {
       "path": "website/language.js",
