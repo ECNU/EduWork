@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-22T19:06:46.523Z",
-  "fileSetSHA256": "03cd8e639ebce95aa08cdd8c02fd5d1313cdd932b42e1e42db2bb721b06264df",
+  "createdAt": "2026-12-23T02:53:19.917Z",
+  "fileSetSHA256": "92c31a9e69ea1d00ddd86aeb7afae2abebe75a5f4ba832a7fd722726d28b15c6",
   "files": [
     {
       "path": ".gitattributes",
@@ -661,7 +661,7 @@
     },
     {
       "path": "docs/releases/0.5.0-dev.20261222.2.md",
-      "sha256": "1307fb1d68b0faf1471dea9a2b3b6632cb31a5c7fdc9e7e50339af4d9b55f4ea"
+      "sha256": "c6a099d1f6100b6a95171ce84775b519a871785e57313ebe16be6638ee96cb64"
     },
     {
       "path": "docs/SESSION-SEARCH-BACKPORT.md",
@@ -26709,7 +26709,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/academic-calendar.json",
-      "sha256": "9a8d33d9c571f1ab915a7054aa6d5fe482d80f5350bcea289782c217286991af"
+      "sha256": "416a98885dbcd7a6352869183c6715b4ef8dab050e4828b631958fefabd93fff"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/annotation.json",
@@ -26721,15 +26721,15 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/auto-approval.json",
-      "sha256": "37a73fca426296388e927b76019bba76bb43a1431dcedda83f3751009b1f7d22"
+      "sha256": "04e48a0f8c86958789c25905e9eb659b33f241c73f0f45acdb89d1f9467d7f6b"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/calendar-subscriptions.json",
-      "sha256": "b153dfc1c0f72c50944cd00e1b10aa794306f693ab1b4f17a27f6a8c29b5fef2"
+      "sha256": "2cb1a47aeb56cb857ea9436e98c86e073fcee2c3c33d02ec722248c2712f21fe"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/calendar.json",
-      "sha256": "df75277185a7fb13cdb73aa25586d39610e826106bdd7bf228d05138f2c3bce5"
+      "sha256": "a78f0fae9cf96efce7ff71cafacd0b4b11283318cdf7f9529b1134620c146d72"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/decision.json",
@@ -26809,7 +26809,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/remote-access.json",
-      "sha256": "8227b24daceac26ea9c60f03b426d9b25836b55fe549619a73a816e58efaa3f2"
+      "sha256": "e1f9def248d5cb4229c097eec8eb0308a3450519dbfe33e33ea53f7c09534955"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/side-chat.json",
@@ -26817,11 +26817,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/source-probe/package-lock.json",
-      "sha256": "d8e9b9043c90dbe35c55937b36f80849553270fea89ca2f9ddfea7bf0182a086"
+      "sha256": "6951d335a1a3df0ae001171010ac2e08c6863b53b22a9adf24771d1fc2044ed9"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/source-probe/package.json",
-      "sha256": "40fef17636e503defbcc9696c640034096bf08aef8b7f13fd9535c97516e86d2"
+      "sha256": "8fd17aa2a2261ab8c49ea30e3c43f739ea842e4279a78edaaf12b150f8e61463"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.4/upstream-electron.json",
