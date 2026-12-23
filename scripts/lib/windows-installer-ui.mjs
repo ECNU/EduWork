@@ -145,6 +145,7 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_CANCEL = '取消'
       strings.INSTALLER_FIXED_PATH_PREFIX = '安装位置：'
       strings.INSTALLER_VERSION_LINE = `版本 ${productVersion}`
+      strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} 更新已完成，但无法自动重新启动应用。请关闭此窗口后从开始菜单手动打开 ${productName}。`
     } else {
       strings.INSTALLER_PATH_INVALID = `Cannot use the fixed installation folder (%LOCALAPPDATA%\\Programs\\EduWork\\${distribution}): the path is invalid, too long, uses a link, or is not on a local fixed drive. Check the current user profile settings and try again.`
       strings.INSTALLER_PATH_OWNERSHIP = `The fixed installation folder is not empty and is not registered as an existing ${productName} installation. Installation stopped to avoid overwriting unrelated files; inspect and clear the folder, then try again.`
@@ -153,6 +154,7 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_CANCEL = 'Cancel'
       strings.INSTALLER_FIXED_PATH_PREFIX = 'Install location: '
       strings.INSTALLER_VERSION_LINE = `Version ${productVersion}`
+      strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} finished updating, but could not restart automatically. Close this window and open ${productName} from the Start menu.`
     }
     return { ...locale, strings }
   })
@@ -517,7 +519,7 @@ export function adaptLifecycleNsh(source) {
       '                System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_APPROVED_MIGRATION_SHA256", w R1) i.r0\'',
       '                ${If} $0 == 0',
       '                    ShowWindow $HWNDPARENT 5',
-      '                    MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LAUNCH_FAILED)" /SD IDOK',
+      '                    MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UPDATE_LAUNCH_FAILED)" /SD IDOK',
       '                    SetErrorLevel 2',
       '                    Return',
       '                ${EndIf}',
@@ -526,7 +528,7 @@ export function adaptLifecycleNsh(source) {
       '            Exec \'"$appExe" --updated\'',
       '            ${If} ${Errors}',
       '                ShowWindow $HWNDPARENT 5',
-      '                MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LAUNCH_FAILED)" /SD IDOK',
+      '                MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UPDATE_LAUNCH_FAILED)" /SD IDOK',
       '                SetErrorLevel 2',
       '            ${EndIf}',
       '        ${EndIf}',

@@ -352,11 +352,9 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   await runBundledCli('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: builderRoot })
   const builder = join(builderRoot, 'node_modules/electron-builder/cli.js')
   if ((await readJSON(join(builderRoot, 'node_modules/js-yaml/package.json'))).version !== '4.3.2') throw new Error('js-yaml version differs from its lockfile')
-  const { packWindowsInstaller, verifyElectronBuilderLock } = await import('../pack-windows-installer.mjs')
-  const upstream = workspace.resolvePath('upstream')
-  await verifyElectronBuilderLock(upstream, builder)
+  const { packWindowsInstaller } = await import('../pack-windows-installer.mjs')
   const packed = await packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli: builder,
-    icon: join(coreRoot, 'assets/eduwork/icon.ico'), upstream })
+    icon: join(coreRoot, 'assets/eduwork/icon.ico'), upstream: workspace.resolvePath('upstream') })
 
   const localAppData = process.env.LOCALAPPDATA
   if (!localAppData) throw new Error('LOCALAPPDATA is required for Windows installer acceptance')

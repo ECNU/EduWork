@@ -18,6 +18,20 @@ function replaceOnce(source, before, after = before) {
 }
 
 /**
+ * Keep .onInit from creating a caller-supplied /D= directory before welcome confirmation.
+ * @param {string} source - Pinned electron-builder installer.nsi contents.
+ * @returns {string} Installer script whose .onInit sets output to $PLUGINSDIR instead of $INSTDIR.
+ */
+export function directoryInstallerInit(source) {
+  const normalized = source.replaceAll('\r\n', '\n')
+  return replaceOnce(
+    normalized,
+    'Function .onInit\n  Call setInstallSectionSpaceRequired\n\n  SetOutPath $INSTDIR\n  ${LogSet} on',
+    'Function .onInit\n  Call setInstallSectionSpaceRequired\n\n  InitPluginsDir\n  SetOutPath $PLUGINSDIR\n  ${LogSet} on',
+  )
+}
+
+/**
  * Preserve upstream registration and uninstall UI while replacing payload installation.
  * @param {string} source - Pinned electron-builder installSection.nsh contents.
  * @returns {string} Section with staging before shutdown and directory promotion before registration.
@@ -144,6 +158,7 @@ export function installWindowsDirectoryInstaller({ builderCli, staging, uiDir = 
     await writeFile(uninstaller, directoryUninstaller(await readFile(join(templates, 'uninstaller.nsh'), 'utf8')))
     adapted = replaceOnce(adapted, '  !include "uninstaller.nsh"', `  !include "${uninstaller}"`)
     if (!isInstaller) return compute.call(this, adapted, isInstaller, ...args)
+    adapted = directoryInstallerInit(adapted)
 
     const sourceTool = await getPath7za()
     if (basename(sourceTool).toLowerCase() !== '7za.exe' || !await isFile(sourceTool)) {

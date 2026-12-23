@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { desktopAppPackage, installedUpdateFeed, installedUpdateYAML, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { installedToastActivatorClsid, installerInclude, installerProject, packWindowsInstaller, verifyElectronBuilderVersion, verifyInstalledCandidate } from '../pack-windows-installer.mjs'
 import { desktopBuildTargets } from '../desktop-build-targets.mjs'
-import { directoryInstallSection, directoryInstallerExits, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
+import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
 import {
   BRAND_SPECS, adaptDrawingNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh,
   escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
@@ -584,6 +584,14 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const readTemplate = name => readFile(new URL(`templates/nsis/${name}`, builder), 'utf8')
   assert.equal(JSON.parse(await readFile(new URL('package.json', builder), 'utf8')).version, '26.17.0')
 
+  const installerNsi = await readTemplate('installer.nsi')
+  const initAdapted = directoryInstallerInit(installerNsi)
+  assert.match(initAdapted, /Function \.onInit\n  Call setInstallSectionSpaceRequired\n\n  InitPluginsDir\n  SetOutPath \$PLUGINSDIR\n  \$\{LogSet\} on/)
+  assert.ok(initAdapted.indexOf('SetOutPath $PLUGINSDIR') < initAdapted.indexOf('!ifmacrodef preInit'))
+  assert.doesNotMatch(initAdapted.match(/Function \.onInit[\s\S]*?^FunctionEnd/m)[0], /SetOutPath \$INSTDIR/)
+  assert.throws(() => directoryInstallerInit(installerNsi.replace('SetOutPath $INSTDIR', 'SetOutPath $TEMP')), /template changed/)
+  assert.throws(() => directoryInstallerInit(`${installerNsi}\nFunction .onInit\n  Call setInstallSectionSpaceRequired\n\n  SetOutPath $INSTDIR\n  \${LogSet} on`), /template changed/)
+
   const install = await readTemplate('installSection.nsh')
   const section = directoryInstallSection(install)
   assert.ok(section.indexOf('!insertmacro dshStageApplication') < section.indexOf('!insertmacro CHECK_APP_RUNNING'))
@@ -739,11 +747,14 @@ test('the Node preloader signs window-frame.dll before NSIS embedding in install
       const uninst = await NsisTarget.prototype.computeFinalScript.call(target, template, false, new Map())
       assert.equal(signed.length, 0)
       assert.ok(!uninst.includes('EDUWORK_WINDOW_FRAME_DLL'))
+      assert.ok(uninst.includes('SetOutPath $INSTDIR'))
       const inst = await NsisTarget.prototype.computeFinalScript.call(target, template, true, new Map())
       assert.deepEqual(signed.map(f => basename(f)), ['7za.exe', 'window-frame.dll'])
       const expectedDll = join(process.env.EDUWORK_INSTALLER_STAGING, '.nsis-directory-installer', 'window-frame.dll')
       assert.equal(signed[1], expectedDll)
       assert.ok(inst.includes('!define EDUWORK_WINDOW_FRAME_DLL "' + expectedDll + '"'))
+      assert.ok(inst.includes('InitPluginsDir\\n  SetOutPath $PLUGINSDIR'))
+      assert.doesNotMatch(inst.match(/Function \\.onInit[\\s\\S]*?^FunctionEnd/m)[0], /SetOutPath \\$INSTDIR/)
       assert.equal(readFileSync(expectedDll, 'utf8'), 'mock-frame-dll')
     })().catch(err => { console.error(err); process.exit(1) })
   `], {
@@ -760,7 +771,7 @@ test('the Node preloader signs window-frame.dll before NSIS embedding in install
 
 test('windows-stages.mjs passes the pinned upstream checkout to packWindowsInstaller', async () => {
   const source = await readFile(new URL('../lib/windows-stages.mjs', import.meta.url), 'utf8')
-  assert.match(source, /const upstream = workspace\.resolvePath\('upstream'\)\s+await verifyElectronBuilderLock\(upstream, builder\)\s+const packed = await packWindowsInstaller\(\{[\s\S]+upstream \}\)/)
+  assert.match(source, /const \{ packWindowsInstaller \} = await import\('\.\.\/pack-windows-installer\.mjs'\)\s+const packed = await packWindowsInstaller\(\{[\s\S]+upstream: workspace\.resolvePath\('upstream'\) \}\)/)
 })
 
 test('installer UI C++ patching replaces all brand strings, unchecks launch by default, and rejects anchor drift', () => {
@@ -826,6 +837,7 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
     assert.ok(locale.strings.INSTALLER_VERSION_LINE.includes('0.5.0-dev.20261223.1'))
     assert.ok(locale.strings.INSTALLER_CANCEL)
     assert.ok(locale.strings.INSTALLER_FIXED_PATH_PREFIX)
+    assert.ok(locale.strings.INSTALLER_UPDATE_LAUNCH_FAILED.includes('EduWork@ECNU'))
   }
 
   const fakePagesSource = [
@@ -883,7 +895,7 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
   const lifecycle = adaptLifecycleNsh(fakeLifecycleSource)
   const leave = lifecycle.match(/Function InstallerProgressLeave\n([\s\S]*?)\nFunctionEnd/)[1]
   assert.ok(leave.indexOf('IfAbort failed') < leave.indexOf('${If} ${isUpdated}'))
-  assert.match(leave, /\$\{If\} \$\{isUpdated\}\n\s+\$\{If\} \$\{isForceRun\}[\s\S]+EDUWORK_APPROVED_MIGRATION_SHA256[\s\S]+\$\{If\} \$0 == 0[\s\S]+Exec '"\$appExe" --updated'[\s\S]+\$\{If\} \$\{Errors\}[\s\S]+\$\{EndIf\}\n\s+Return/)
+  assert.match(leave, /\$\{If\} \$\{isUpdated\}\n\s+\$\{If\} \$\{isForceRun\}[\s\S]+EDUWORK_APPROVED_MIGRATION_SHA256[\s\S]+\$\{If\} \$0 == 0[\s\S]+INSTALLER_UPDATE_LAUNCH_FAILED[\s\S]+Exec '"\$appExe" --updated'[\s\S]+\$\{If\} \$\{Errors\}[\s\S]+INSTALLER_UPDATE_LAUNCH_FAILED[\s\S]+\$\{EndIf\}\n\s+Return/)
   assert.match(leave, /InstallerFinishProgress[\s\S]+StrCpy \$InstallerPhase "success"\n\s+Abort[\s\S]+InstallerTakeFinishChoice[\s\S]+Call InstallerFinishLeave/)
 
   const drawing = adaptDrawingNsh('Var InstallerGdiToken\nVar InstallerEditFrameBitmap\n\nFunction InstallerDrawEditFrame\n  Nop\nFunctionEnd\n')
@@ -960,12 +972,62 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
     assert.deepEqual(info, { width: spec.width, height: spec.height, bitsPerPixel: 24 })
   }
 
-  // Isolated school edition (.ico only, no sibling icon-512.png)
+  // Isolated school edition (.ico only with synthetic crimson PNG frame, proving zero fallback to public icon)
   const schoolIconDir = join(root, 'school-assets')
   await mkdir(schoolIconDir, { recursive: true })
   const schoolIcon = join(schoolIconDir, 'ecnu.ico')
-  await writeFile(schoolIcon, await readFile(publicIcon))
-  assert.ok(extractLargestIconPng(await readFile(schoolIcon)) !== null || (await readFile(schoolIcon)).length > 0)
+  const { deflateSync } = await import('node:zlib')
+  const crc32 = buf => {
+    let c = 0xffffffff
+    for (const byte of buf) {
+      c ^= byte
+      for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1))
+    }
+    return (c ^ 0xffffffff) >>> 0
+  }
+  const pngChunk = (type, data) => {
+    const typeBuf = Buffer.from(type, 'ascii')
+    const len = Buffer.alloc(4)
+    len.writeUInt32BE(data.length, 0)
+    const crcBuf = Buffer.alloc(4)
+    crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0)
+    return Buffer.concat([len, typeBuf, data, crcBuf])
+  }
+  const size = 64
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(size, 0)
+  ihdr.writeUInt32BE(size, 4)
+  ihdr[8] = 8
+  ihdr[9] = 6
+  const raw = Buffer.alloc(size * (1 + size * 4))
+  for (let y = 0; y < size; y += 1) {
+    const row = y * (1 + size * 4)
+    raw[row] = 0
+    for (let x = 0; x < size; x += 1) {
+      raw[row + 1 + x * 4] = 0xcc
+      raw[row + 1 + x * 4 + 1] = 0x22
+      raw[row + 1 + x * 4 + 2] = 0x33
+      raw[row + 1 + x * 4 + 3] = 0xff
+    }
+  }
+  const crimsonPng = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
+  const icoHeader = Buffer.alloc(22)
+  icoHeader.writeUInt16LE(0, 0)
+  icoHeader.writeUInt16LE(1, 2)
+  icoHeader.writeUInt16LE(1, 4)
+  icoHeader[6] = size
+  icoHeader[7] = size
+  icoHeader.writeUInt16LE(1, 10)
+  icoHeader.writeUInt16LE(32, 12)
+  icoHeader.writeUInt32LE(crimsonPng.length, 14)
+  icoHeader.writeUInt32LE(22, 18)
+  await writeFile(schoolIcon, Buffer.concat([icoHeader, crimsonPng]))
+  assert.ok(extractLargestIconPng(await readFile(schoolIcon)) !== null)
   const schoolDesktop = {
     ...desktop,
     distribution: 'eduwork-chatecnu',
@@ -985,8 +1047,18 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   assert.ok(schoolStrings.includes('EduWork@ECNU'))
   assert.doesNotMatch(schoolStrings, /DeepSeek Harness/)
   for (const spec of BRAND_SPECS) {
-    const info = readBmpInfo(await readFile(join(schoolUi, `${spec.name}.bmp`)))
+    const bmpBytes = await readFile(join(schoolUi, `${spec.name}.bmp`))
+    const info = readBmpInfo(bmpBytes)
     assert.deepEqual(info, { width: spec.width, height: spec.height, bitsPerPixel: 24 })
+    if (spec.name === 'brand') {
+      const pixelOffset = bmpBytes.readUInt32LE(10)
+      const stride = Math.ceil((info.width * 3) / 4) * 4
+      // Icon sits centered at x=256..344, y=20..108 (top-down); BMP rows are bottom-up.
+      const bmpRow = info.height - 1 - 64
+      const idx = pixelOffset + bmpRow * stride + 300 * 3
+      const [b, g, r] = [bmpBytes[idx], bmpBytes[idx + 1], bmpBytes[idx + 2]]
+      assert.ok(r > 180 && g < 60 && b < 70, `expected crimson school icon pixel at (300,64), got rgb(${r},${g},${b})`)
+    }
   }
 
   // Explicit --brand-dir missing file validation
