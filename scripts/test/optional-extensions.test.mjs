@@ -19,8 +19,7 @@ test('published automatic approval stays off unless the edition explicitly enabl
   assert.deepEqual(productOptionalBundlePolicy([{ name: approval }], { [approval]: true }), { optionalBundles: [approval], disabledByDefaultBundles: [] })
 })
 
-test('VeryMath is opt-in only when its published package is in the product lock', () => {
-  const name = '@eduwork/dsh-verymath'
+for (const name of ['@eduwork/dsh-verymath', '@eduwork/dsh-diagram']) test(`${name} is opt-in only when its published package is in the product lock`, () => {
   assert.deepEqual(productOptionalBundlePolicy([]), { optionalBundles: [], disabledByDefaultBundles: [] })
   assert.deepEqual(productOptionalBundlePolicy([{ name }]), { optionalBundles: [name], disabledByDefaultBundles: [name] })
 })

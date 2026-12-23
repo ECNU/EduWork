@@ -146,9 +146,24 @@ try {
       assert.ok(plugins.some(row => row.patchId === id && row.enabled && row.fiberPhase === 'active'), `Literature plugin not active: ${id}`)
     }
     assert.ok(plugins.some(row => row.patchId === 'eduwork-annotation' && row.enabled && row.fiberPhase === 'active'), 'Published annotation plugin did not activate')
-    // A fresh product profile must offer the shipped package without activating
-    // it. Exercise the native switch and the panel's real HTTP selection API;
-    // the second boot must preserve both opt-out and individual skill choices.
+    // Verify optional bundles in a clean profile and after restart.
+    const diagram = '@eduwork/dsh-diagram'
+    const drawing = (await rpc('pluginManager/listBundles')).find(row => row.name === diagram)
+    assert.equal(drawing?.availability, 'installation')
+    assert.equal(drawing.enabled, false)
+    assert.ok(!plugins.some(row => row.patchId === 'dsh-diagram' && row.enabled))
+    if (round === 1) {
+      assert.equal((await rpc('pluginManager/setBundleEnabled', { name: diagram, enabled: true })).application, 'applied')
+      assert.ok((await rpc('pluginManager/listPlugins')).some(row =>
+        row.patchId === 'dsh-diagram' && row.enabled && row.fiberPhase === 'active'))
+      const canvas = await fetch(origin + '/dsh-diagram/runtime/index.html', { headers: { cookie } })
+      assert.equal(canvas.status, 200)
+      assert.equal(await canvas.text(), await readFile(join(product, 'd/node_modules', diagram, 'vendor/drawio/index.html'), 'utf8'))
+      assert.equal((await rpc('pluginManager/setBundleEnabled', { name: diagram, enabled: false })).application, 'applied')
+      assert.ok(!(await rpc('pluginManager/listPlugins')).some(row => row.patchId === 'dsh-diagram' && row.enabled))
+    }
+    report.diagram = ['shipped-installation', 'default-off', 'native-toggle', 'canvas-bytes', 'unload', ...(round === 2 ? ['restart-persistence'] : [])]
+
     const verymath = '@eduwork/dsh-verymath'
     const shipped = (await rpc('pluginManager/listBundles')).find(row => row.name === verymath)
     assert.equal(shipped?.availability, 'installation', 'VeryMath must come from the product, not a manual profile install')
