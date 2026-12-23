@@ -94,6 +94,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
     return result
   }
   return {
+    manualDownload,
     reserveIdle(expectedPolicy, contentIdle) {
       return enqueue(async () => {
         if (closed || reserved || !enabled || !supported) throw Error('软件更新当前不可用于迁移')

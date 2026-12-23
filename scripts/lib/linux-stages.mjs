@@ -34,7 +34,7 @@ export function linuxStages({ coreRoot, receiptBase }) {
         const packaged = await readJSON(workspace.resolvePath('desktop/package.json'))
         const output = workspace.resolvePath('acceptance')
         try {
-          await acceptLinuxAppImage({ appimage: packaged.output, product: workspace.resolvePath('desktop/candidate/resources/product'),
+          await acceptLinuxAppImage({ releaseChecks: Boolean(receiptBase.releaseNotes), appimage: packaged.output, product: workspace.resolvePath('desktop/candidate/resources/product'),
             output, coreRoot, sourceIdentity: receiptBase.sourceIdentity })
         } finally {
           const result = await readJSON(join(output, 'result.json')).catch(() => ({ passed: false, error: 'Acceptance environment failed before producing a report.' }))

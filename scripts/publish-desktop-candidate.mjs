@@ -171,6 +171,7 @@ async function validatedLinuxFiles(directory, context) {
   assert.equal(receipt.sourceIdentity.edition.commit, context.editionCommit)
   assert.equal(receipt.checks.appimage, 'passed')
   assert.equal(receipt.checks.linuxStartup, 'passed')
+  assert.ok(receipt.acceptance.checks.startupAndHost.checks.includes('linux-manual-update-panel'), 'Missing Linux update panel check')
   assert.equal(receipt.releaseNotes.approved, true)
   assert.equal(receipt.releaseNotes.file, context.releaseNotes)
   const files = await verifiedPackageFiles(directory, names, receipt)

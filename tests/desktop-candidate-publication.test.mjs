@@ -20,6 +20,7 @@ test('Linux publication requires the checked image, notes, source identity and e
   const asset = {name, bytes:5, sha256:hash('image')}
   const sourceIdentity = {core:{commit:c.coreCommit}, edition:{commit:c.editionCommit}}
   const checks = Object.fromEntries(['startupAndHost','firstConfiguration','rendererSandbox','restrictedUserNamespaces'].map(k=>[k,{passed:true}]))
+  checks.startupAndHost.checks = ['linux-manual-update-panel']
   const receipt = {schemaVersion:1, kind:'eduwork-linux-release', productName:c.product, edition:c.product,
     platform:'linux-x86_64', shell:'electron', passed:true, version:c.version, coreCommit:c.coreCommit, editionCommit:c.editionCommit,
     recipe:'pinned-source', automaticUpdates:false, softwareAutoUpdate:false, sourceSnapshotVerified:true,

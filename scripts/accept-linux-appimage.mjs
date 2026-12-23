@@ -155,7 +155,7 @@ async function verifyConfiguration(product, env, distribution) {
   return { passed: true, bundledConfigurationValuesPreserved: true, exampleHashesMatch: true, examples: count, isolatedUserDirectory: true }
 }
 
-async function sessionAcceptance({ appimage, product, output, coreRoot }) {
+async function sessionAcceptance({ appimage, product, output, coreRoot, releaseChecks }) {
   const checks = {}
   const report = { passed: false, checks }
   let alias
@@ -187,7 +187,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
       await page.getByRole('button', { name: /^(新建会话|New session)$/i }).first().waitFor({ timeout: 90000 })
     } finally { await readyBrowser.close() }
     await checked(process.execPath, [join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'), '--product', product, '--cdp', cdp,
-      '--evidence', join(output, 'desktop-smoke'), '--launch-only'], { env, log: join(output, 'desktop-smoke.log') }, 90000)
+      '--evidence', join(output, 'desktop-smoke'), '--launch-only', ...(releaseChecks ? ['--linux-release-checks'] : [])], { env, log: join(output, 'desktop-smoke.log') }, 90000)
     const smoke = await readJSON(join(output, 'desktop-smoke/result.json'))
     assert.equal(smoke.passed, true)
     assert.ok(smoke.checks.some(c => c.name === 'settings-over-official-pipe' && c.passed))
@@ -249,7 +249,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot }) {
   }
 }
 
-export async function acceptLinuxAppImage({ appimage, product, output, coreRoot, sourceIdentity }) {
+export async function acceptLinuxAppImage({ appimage, product, output, coreRoot, sourceIdentity, releaseChecks = false }) {
   appimage = resolve(appimage); product = resolve(product); output = resolve(output); coreRoot = resolve(coreRoot)
   await mkdir(output, { recursive: false })
   const result = { schemaVersion: 1, validationProfile: 'linux-appimage-startup-v1', passed: false,
@@ -261,7 +261,7 @@ export async function acceptLinuxAppImage({ appimage, product, output, coreRoot,
       display: 'Xvfb-X11', gpu: 'disabled',
       apparmorRestrictUnprivilegedUserns: await readFile('/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'utf8').then(v => v.trim()).catch(error => { if (error.code === 'ENOENT') return 'unavailable'; throw error }) }
     await checked('xvfb-run', ['-a', '-s', '-screen 0 1440x1000x24 -nolisten tcp', 'dbus-run-session', '--', process.execPath, script,
-      '--session', '--appimage', appimage, '--product', product, '--output', output, '--core-root', coreRoot],
+      '--session', '--appimage', appimage, '--product', product, '--output', output, '--core-root', coreRoot, ...(releaseChecks ? ['--linux-release-checks'] : [])],
     { log: join(output, 'environment.log'), cleanupGraceMs: 5000 }, 360000)
     Object.assign(result, await readJSON(join(output, 'session-result.json')))
     assert.equal(result.passed, true)
@@ -277,12 +277,12 @@ export async function acceptLinuxAppImage({ appimage, product, output, coreRoot,
 }
 
 if (isMainModule(import.meta.url)) {
-  const { values } = parseArgs({ options: { session: { type: 'boolean' }, ...Object.fromEntries(['appimage', 'product', 'output', 'core-root'].map(key => [key, { type: 'string' }])) } })
+  const { values } = parseArgs({ options: { session: { type: 'boolean' }, 'linux-release-checks': { type: 'boolean' }, ...Object.fromEntries(['appimage', 'product', 'output', 'core-root'].map(key => [key, { type: 'string' }])) } })
   if (!values.appimage || !values.product || !values.output || !values['core-root']) throw new Error('Use --appimage --product --output --core-root')
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
     Promise.allSettled([...running].map(stop)).finally(() => process.exit(1))
   })
-  const options = { appimage: values.appimage, product: values.product, output: values.output, coreRoot: values['core-root'] }
+  const options = { appimage: values.appimage, product: values.product, output: values.output, coreRoot: values['core-root'], releaseChecks: values['linux-release-checks'] }
   if (values.session) await sessionAcceptance(options)
   else await acceptLinuxAppImage(options)
 }
