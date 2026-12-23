@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-23T02:53:19.917Z",
-  "fileSetSHA256": "21f2c134aa707a976d44ccc2eee4cb836a47547af9803329082897ed00df9adb",
+  "createdAt": "2026-12-23T18:30:38.196Z",
+  "fileSetSHA256": "2cb173ac2085f7800fc6077fd9878d1f514db1523fbaa073b784d21a16037d63",
   "files": [
     {
       "path": ".gitattributes",
@@ -25177,7 +25177,7 @@
     },
     {
       "path": "scripts/desktop-build-plan.mjs",
-      "sha256": "40bcfef8f1270753f50b3f588dd97698ce15a5ec8ac3351271e8591606c59eff"
+      "sha256": "bf7bcd008af9850d7155b5b68e83cc3620f34fbcc4954b412869fdd47678bc8f"
     },
     {
       "path": "scripts/desktop-build-targets.mjs",
@@ -25961,7 +25961,7 @@
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
-      "sha256": "f5b647ee1d247998f74c81a2163d04ad63924b233b8fd1045f83a3355c19b5e2"
+      "sha256": "e5866cca31d90f66b33fcceae202b60395fff3e81659703b3bfa649cdaa9734e"
     },
     {
       "path": "tests/desktop-build-source.test.mjs",
