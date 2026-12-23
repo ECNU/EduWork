@@ -70,6 +70,8 @@ Download the appropriate desktop package from the [latest stable release](https:
 - **Windows**: download `setup.zip`, extract it, run the installer and choose a new writable directory. Alternatively, extract the complete Electron ZIP and run `EduWork-Electron.exe`, keeping all accompanying resources.
 - **macOS**: choose the arm64 or x64 DMG for your processor and drag the app into Applications. A matching ZIP is also available. See the [macOS guide](docs/MACOS.md) for first-launch security prompts.
 
+- **Linux x86_64 preview** — Pick a preview with an AppImage from [Releases](https://github.com/ECNU/EduWork/releases). Download the image and matching `.sha256` file. Run `sha256sum -c <checksum-file>`, then `chmod +x <AppImage-file>` and launch it. See [Linux requirements](docs/BUILD.md#linux-x64-appimage) for keyring and user namespace support. Check the selected channel under Settings → About. Quit the old version before running a new download. Conversations and settings stay in your user directory.
+
 The Source code downloads are source archives, not desktop installers. See the [build guide](docs/BUILD.md) to run from source.
 
 ### 2. Connect a model

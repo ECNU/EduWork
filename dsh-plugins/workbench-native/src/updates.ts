@@ -65,7 +65,7 @@ export function createUpdateController(service) {
    return
   }
   if(stopped||view.working)return
-  const started=Date.now(),working=action==='check-updates'?'checking':action==='download-update'&&!view.status?.update?.migrationMode?'downloading':action.startsWith('use-')?'switching':action.includes('software-updates')?'settings':''
+  const started=Date.now(),working=action==='check-updates'?'checking':action==='download-update'&&view.status?.update?.manualDownload?'opening':action==='download-update'&&!view.status?.update?.migrationMode?'downloading':action.startsWith('use-')?'switching':action.includes('software-updates')?'settings':''
   publish({error:'',working})
   try {
    const status=await service(action)
@@ -182,7 +182,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  const verifyingPackage=s?.state==='verifying',state=verifyingPackage?'verifying':working||s?.state||status?.phase
  const migrationReady=s?.migrationMode==='upgrade'&&s.state==='ready'
  const hint=settings&&!statusError&&!migration&&migrationHint(status?.portableMigrationHint,state==='checking')
- const busy=['checking','downloading','verifying','applying','switching','settings'].includes(state)
+ const busy=['checking','downloading','verifying','applying','switching','settings','opening'].includes(state)
  const enabled=status&&status.shell!=='web'&&(s?.enabled!==false||c?.enabled)
  const softwareEnabled=s?.userEnabled??s?.enabled
  const toggleLocked=Boolean(working||statusError||migration?.busy)||s?.busy||s?.installOnQuit||s?.installOnNextStart||['checking','downloading','verifying','applying'].includes(s?.state)||(s?.state==='ready'&&!migrationReady)
@@ -227,7 +227,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
   h('span',null,label,hint&&h('p',{style:note},hint)),
   h('input',{type:'checkbox',role:'switch','aria-label':label,checked:Boolean(checked),disabled,onChange:e=>controller.run((e.target.checked?'enable-':'disable-')+action)}))
  const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy,settings})
- const channelHint=policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。'
+ const channelHint=s?.manualDownload&&policy==='development'?'仅检查开发预览版，切换渠道不会降级。':policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。'
  return h('div',{'data-eduwork-update-panel':true},
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),
@@ -238,7 +238,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    :h(React.Fragment,null,
   h('div',{style:row},
    h('div',{style:{minWidth:0}},
-    h('div',{style:{fontSize:14}},(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
+    h('div',{style:{fontSize:14}},s?.manualDownload?'Linux 应用更新':(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
     h('p',{style:{...note,overflowWrap:'anywhere'}},status?.version?`当前版本 ${status.version}`:'读取当前版本…'),
     h('p',{style:note},!status?'正在读取更新状态…':s?.canToggle===false?status.message
      :softwareEnabled?'启动时在后台检查，发现新版本后提示。':c?.enabled?'软件更新已关闭，内容更新不受影响。':'软件更新已关闭。')),
@@ -261,10 +261,11 @@ export function UpdatePanel({controller, settings = false, header = false}) {
      style:settings?undefined:{...(policy===value?primary:{...button,background:'transparent'}),cursor:locked?'default':'pointer',opacity:locked?0.7:1},onClick:()=>setPolicy(value),
      onKeyDown:e=>{if(locked||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?1:1-index;e.currentTarget.parentElement.children[next].focus();void setPolicy(channels[next][0])},
     },label))),
-   !settings&&h('p',{style:{...note,marginTop:8}},channelHint)),
+   (!settings||s?.manualDownload)&&h('p',{style:{...note,marginTop:8}},channelHint)),
+  s?.manualDownload&&softwareEnabled&&h('p',{style:{...note,marginTop:8}},'请在 GitHub 下载新版 AppImage，赋予执行权限，退出旧版后运行新文件。会话和设置保存在用户目录中。'),
   !statusError&&message&&!(settings&&state==='up_to_date')&&s?.enabled!==false&&h('div',{style:{...row,alignItems:'center',marginTop:12}},
    h('span',{role:'status','aria-live':'polite',style:{fontSize:12,color:secondary}},message),
-   state==='available'&&s&&h('button',{type:'button',style:{...primary,...(s.busy||migration?.busy?disabledStyle:{})},disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},'下载更新')),
+   state==='available'&&s&&h('button',{type:'button',style:{...primary,...(s.busy||migration?.busy?disabledStyle:{})},disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},s.manualDownload?'前往 GitHub 下载':'下载更新')),
   !statusError&&s?.migrationMode==='upgrade'&&h('p',{style:note},'此次更新会切换到标准安装版，保留原便携目录。若安装版已有数据，需要选择如何处理，数据不会自动合并。'),
   showProgress&&h('div',null,
    h('style',null,progressAnimation),

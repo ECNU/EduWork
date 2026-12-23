@@ -1,0 +1,20 @@
+name: Prepare Linux AppImage acceptance
+description: Install test tools and allow user namespaces only under the temporary runner profile
+runs:
+  using: composite
+  steps:
+    - name: Prepare isolated Linux acceptance tools
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libfuse2t64 xvfb xauth dbus-x11 gnome-keyring libsecret-1-0 libglib2.0-bin bubblewrap apparmor-utils
+        # Ubuntu restricts unconfined userns. Grant it only to this explicitly
+        # selected test profile; do not change sysctls or disable AppArmor.
+        if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]] && [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" == 1 ]]; then
+          printf '%s\n' 'abi <abi/4.0>,' 'profile eduwork-linux-acceptance flags=(unconfined) {' '  userns,' '}' > "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"
+          sudo apparmor_parser -r "$RUNNER_TEMP/eduwork-linux-acceptance.apparmor"
+          echo 'EDUWORK_LINUX_CI_PROFILE=eduwork-linux-acceptance' >> "$GITHUB_ENV"
+        fi
+    - name: Verify Linux AppImage contracts
+      shell: bash
+      run: node --test core/tests/linux-appimage.test.mjs core/tests/linux-launcher.test.mjs

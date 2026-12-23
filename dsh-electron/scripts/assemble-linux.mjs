@@ -23,7 +23,7 @@ const payloadFilters = {
   excludeDir: name => name === '__pycache__',
 }
 
-export async function assembleLinux({ product, shellBuild, electronRuntime, output, version, node = process.execPath } = {}) {
+export async function assembleLinux({ product, shellBuild, electronRuntime, output, version, releaseChecks = false, node = process.execPath } = {}) {
   if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Linux AppImage assembly requires a Linux x64 host')
   if (!await isFile(join(electronRuntime, 'electron'))) {
     throw new Error('ElectronRuntime must point to the extracted Linux runtime containing electron')
@@ -85,6 +85,13 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   const bootstrap = JSON.parse(await capture(node, [join(scriptRoot, '../../scripts/check-publisher-bootstrap.mjs'), product, config.configurationOwnership])
     .catch(() => { throw new Error('Publisher bootstrap validation failed') }))
   if (bootstrap.enabled) config.updateChannel = 'disabled-candidate'
+  if (releaseChecks) {
+    if (bootstrap.enabled || identity.distribution !== 'eduwork' || config.configurationOwnership !== 'user')
+      throw Error('Only the public Linux release may check GitHub')
+    config.linuxReleaseChecks = true
+    config.updates = { ...config.updates, provider: 'github', repository: 'ECNU/EduWork' }
+    config.updateChannel = config.updates.defaultPolicy
+  }
   if (identity.sourceAlpha && identity.automaticUpdates !== true) { config.sourceAlpha = true; config.appId += '.alpha' }
   await writeJSON(join(app, 'eduwork.desktop.json'), config)
 
