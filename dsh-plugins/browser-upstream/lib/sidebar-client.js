@@ -21,6 +21,47 @@ const DESKTOP = 1280
 // The plugin's entry in the product's composition (config/distributions,
 // pinned-browser.mjs), whose setting the General settings row edits.
 export const SIDEBAR_SETTINGS = 'eduwork-browser'
+
+// DSH syncs the width value by package, but settings writes address the
+// profile entry (patchId), not the qualified Loader path (entryId).
+export function bindSidebarSettings(forms, listPlugins, register) {
+  if (!forms.describe) return forms.whileServed([SIDEBAR_SETTINGS], () => register(forms.get(SIDEBAR_SETTINGS)))
+  const mirror = forms.describe()
+  let previous, dispose, generation = 0
+  function sync() {
+    const rows = mirror.getSnapshot().view?.namespaces ?? []
+    const ids = rows.filter(row => Object.hasOwn(row.value ?? {}, 'sidebarWidth')).map(row => row.ns).sort()
+    const key = JSON.stringify(ids)
+    if (previous === key) return
+    previous = key
+    const current = ++generation
+    dispose?.()
+    dispose = undefined
+    if (!ids.length) return
+    // No inventory read for the normal deployment.
+    if (ids.length === 1 && ids[0] === SIDEBAR_SETTINGS) {
+      dispose = register(forms.get(SIDEBAR_SETTINGS))
+      return
+    }
+    // A field name alone cannot identify an alternate entry. Only bind
+    // when both the official plugin inventory and settings agree.
+    void Promise.resolve().then(listPlugins).then(plugins => {
+      if (current !== generation) return
+      const matching = plugins.filter(row => row.moduleName === '@eduwork/dsh-browser-upstream'
+        && row.enabled && row.fiberPhase === 'active' && ids.includes(row.patchId))
+      if (matching.length === 1) dispose = register(forms.get(matching[0].patchId))
+      else previous = undefined
+    }, () => {
+      // The next successful settings refresh may retry after a reconnect.
+      if (current === generation) previous = undefined
+    })
+  }
+  const off = mirror.subscribe(sync)
+  void mirror.ensure()
+  sync()
+  return () => { ++generation; off(); dispose?.() }
+}
+
 const FITTED = ['flex', 'width', 'height', 'transform', 'transformOrigin', 'marginRight', 'marginBottom']
 
 // A guest under a hidden ancestor, or in a collapsed Sidebar's docked cell
