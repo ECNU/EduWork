@@ -31,11 +31,16 @@ describe('DSH peer manifest', () => {
     }
   })
 
-  it('still excludes the pre-0.2.1 and 0.3 boundaries', () => {
+  it('supports the 0.3.0 series from rc.2 while excluding adjacent versions', () => {
     for (const name of dshPeers) {
       const range = manifest.peerDependencies[name]!
       expect(satisfies('0.2.0', range), `${name} @ 0.2.0`).toBe(false)
-      expect(satisfies('0.3.0', range), `${name} @ 0.3.0`).toBe(false)
+      for (const version of ['0.3.0-rc.2', '0.3.0-rc.5', '0.3.0']) {
+        expect(satisfies(version, range), name + ' @ ' + version).toBe(true)
+      }
+      for (const version of ['0.3.0-rc.1', '0.3.1-rc.1', '0.3.1']) {
+        expect(satisfies(version, range, { includePrerelease: true }), name + ' @ ' + version).toBe(false)
+      }
     }
   })
 })

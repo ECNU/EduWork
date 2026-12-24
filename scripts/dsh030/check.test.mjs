@@ -20,12 +20,17 @@ const runtime = process.env.EDUWORK_DSH030_RUNTIME
 const read = async path => JSON.parse(await readFile(path, 'utf8'))
 
 test('desktop production pins follow the plugin build locks without installing published peers', async () => {
-  const { dependencies, builds } = await pluginPlan()
+  const { dependencies, builds, nested } = await pluginPlan()
   const dir = join(candidate, 'desktop-plugins')
   const manifest = await read(join(dir, 'package.json'))
   const lock = await read(join(dir, 'package-lock.json'))
   checkLock(manifest, lock, dependencies)
   assert.equal(builds.length, new Set(productPackages.map(p => p.group)).size)
+  assert.deepEqual(nested.map(({ parent, name, version }) => [parent, name, version]), [
+    ['@eduwork/dsh-auto-approval', '@eduwork/dsh-decision', '0.1.3'],
+    ['@eduwork/dsh-calendar-subscriptions', '@eduwork/dsh-calendar', '0.1.3'],
+    ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar', '0.1.3'],
+  ])
   assert(!Object.keys(dependencies).some(name => name.startsWith('@eduwork/')))
   assert.throws(() => checkLock(manifest, lock, { ...dependencies, react: '0.0.0' }))
   const key = 'node_modules/react'
@@ -176,6 +181,25 @@ test('real app-boot rejects old declarations and accepts the target, without loa
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.3' } }), /incompatible.*engines.dsh/)
     const result = await check({ engines: { dsh: '0.3.0-rc.4' } })
     assert.equal(result.name, 'eduwork-compat-example')
+  })
+
+test('plugin declarations cover the 0.3.0 release line without opting into 0.3.1',
+  { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async () => {
+    const { satisfies } = createRequire(join(resolve(runtime), 'package.json'))('semver')
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    for (const { directory } of [...packages, { directory: 'dsh-plugins/browser-upstream' }]) {
+      const manifest = await read(join(root, directory, 'package.json'))
+      const ranges = Object.entries(manifest.peerDependencies ?? {})
+        .filter(([name]) => /^@deepseek-ai\/dsh(?:-|$)/.test(name))
+      if (manifest.engines?.dsh) ranges.push(['engines.dsh', manifest.engines.dsh])
+      assert.ok(ranges.length, manifest.name)
+      for (const [field, range] of ranges) {
+        for (const v of ['0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '0.3.1-rc.1', '0.3.1']) {
+          assert.equal(satisfies(v, range, { includePrerelease: true }), v.startsWith('0.3.0'),
+            [manifest.name, field, range, v].join(' '))
+        }
+      }
+    }
   })
 
 test('source packages targeting DSH 0.3 accept the installed development Host and renderer',
