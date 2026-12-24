@@ -178,6 +178,25 @@ test('real app-boot rejects old declarations and accepts the target, without loa
     assert.equal(result.name, 'eduwork-compat-example')
   })
 
+test('plugin declarations cover the 0.3.0 release line without opting into 0.3.1',
+  { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async () => {
+    const { satisfies } = createRequire(join(resolve(runtime), 'package.json'))('semver')
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    for (const { directory } of [...packages, { directory: 'dsh-plugins/browser-upstream' }]) {
+      const manifest = await read(join(root, directory, 'package.json'))
+      const ranges = Object.entries(manifest.peerDependencies ?? {})
+        .filter(([name]) => /^@deepseek-ai\/dsh(?:-|$)/.test(name))
+      if (manifest.engines?.dsh) ranges.push(['engines.dsh', manifest.engines.dsh])
+      assert.ok(ranges.length, manifest.name)
+      for (const [field, range] of ranges) {
+        for (const v of ['0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '0.3.1-rc.1', '0.3.1']) {
+          assert.equal(satisfies(v, range, { includePrerelease: true }), v.startsWith('0.3.0'),
+            [manifest.name, field, range, v].join(' '))
+        }
+      }
+    }
+  })
+
 test('source packages targeting DSH 0.3 accept the installed development Host and renderer',
   { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async () => {
     const host = resolve(runtime)
