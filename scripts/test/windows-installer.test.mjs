@@ -720,6 +720,13 @@ test('the Node preloader signs window-frame.dll before NSIS embedding in install
   const uiDir = join(root, 'installer-ui')
   await mkdir(uiDir, { recursive: true })
   await writeFile(join(uiDir, 'window-frame.dll'), 'mock-frame-dll')
+  // This test stages a Windows payload even on Linux. Use the builder's
+  // tool override in this child only, without downloading a host binary.
+  const toolRoot = join(root, '7zip')
+  const sevenZip = join(toolRoot, 'bin', '7za.exe')
+  await mkdir(join(toolRoot, 'bin'), { recursive: true })
+  await writeFile(sevenZip, 'mock-7za')
+  for (const name of ['LICENSE.txt', 'COPYING']) await writeFile(join(toolRoot, name), 'fixture')
   const builderCli = fileURLToPath(new URL('../electron-builder/node_modules/electron-builder/cli.js', import.meta.url))
   const preload = new URL('../lib/register-windows-directory-installer.mjs', import.meta.url).href
   const result = spawnSync(process.execPath, ['--import', preload, '--eval', `
@@ -750,6 +757,7 @@ test('the Node preloader signs window-frame.dll before NSIS embedding in install
       assert.ok(uninst.includes('SetOutPath $INSTDIR'))
       const inst = await NsisTarget.prototype.computeFinalScript.call(target, template, true, new Map())
       assert.deepEqual(signed.map(f => basename(f)), ['7za.exe', 'window-frame.dll'])
+      assert.equal(readFileSync(signed[0], 'utf8'), 'mock-7za')
       const expectedDll = join(process.env.EDUWORK_INSTALLER_STAGING, '.nsis-directory-installer', 'window-frame.dll')
       assert.equal(signed[1], expectedDll)
       assert.ok(inst.includes('!define EDUWORK_WINDOW_FRAME_DLL "' + expectedDll + '"'))
@@ -761,6 +769,7 @@ test('the Node preloader signs window-frame.dll before NSIS embedding in install
     encoding: 'utf8',
     env: {
       ...process.env,
+      ELECTRON_BUILDER_7ZIP_PATH: sevenZip,
       EDUWORK_ELECTRON_BUILDER_CLI: builderCli,
       EDUWORK_INSTALLER_STAGING: staging,
       EDUWORK_INSTALLER_UI_DIR: uiDir,
