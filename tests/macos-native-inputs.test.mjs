@@ -89,7 +89,7 @@ test('install is a re-entry: a second run replaces the resources instead of fail
     await installMacosReleaseInputs({ inputs, product })
     await writeFile(join(product, 'r/a/stale-file'), 'from an earlier product')
     await writeFile(join(product, 'assembly.json'), JSON.stringify({
-      dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3',
+      dshVersion: '0.3.0-rc.5', dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261',
     }))
     await installMacosReleaseInputs({ inputs, product })
 

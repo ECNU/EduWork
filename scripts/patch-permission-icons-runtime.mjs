@@ -8,7 +8,7 @@ import { join } from 'node:path'
 export const permissionIconsPatch = Object.freeze({
   id: 'auto-approval-permission-icon-v1',
   package: '@deepseek-ai/dsh-client-ui-permission-presets',
-  version: '0.3.0-rc.4', file: 'lib/client.js',
+  version: '0.3.0-rc.5', file: 'lib/client.js',
   beforeSHA256: '95969e6f447b45d0254f04fc30204bee85a79dee15a258ef48783c3a0a7b998a',
 })
 const sha256 = value => createHash('sha256').update(value).digest('hex')

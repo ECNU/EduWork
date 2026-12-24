@@ -47,7 +47,7 @@ const baselines = {
 export const dsh030Distribution = 'eduwork-rc2-dev'
 
 export function isDsh030Runtime(identity) {
-  return identity?.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
+  return identity?.dshVersion === '0.3.0-rc.5' && identity.dshCommit === '42235f1263a2e7bd2e07617d27f498dcbb77a261'
 }
 
 // Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
