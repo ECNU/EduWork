@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T05:43:19.614Z",
-  "fileSetSHA256": "b398cd4aa99a2f1cbd3aa5de2cf3a1b2903c8214aaed6eee5094d84d05b7ee67",
+  "createdAt": "2026-12-24T05:53:46.460Z",
+  "fileSetSHA256": "ad510c43bc3e869f5833d7a31ce816f7dedf081c55cc56dec2d8ac8d5ab47dd7",
   "files": [
     {
       "path": ".gitattributes",
@@ -521,11 +521,11 @@
     },
     {
       "path": "docs/proposals/institution-extension-seam/README_EN.md",
-      "sha256": "5d2a0f79cae32ddbadac98e5d98e32591c47477bfb76d649300fb993e980111d"
+      "sha256": "ca7824c9194a7713142657674b6ad9274524ad3bd59ae34cb93594d74dcbf28e"
     },
     {
       "path": "docs/proposals/institution-extension-seam/README.md",
-      "sha256": "7e6ee8f55f134feb19720496d810b8a9758dd6f5d0b189d4f1eb229ba8965410"
+      "sha256": "5fd4ada15b8d09c30bc18bc9eee515b31efebd6b9f44fa8ce12babac7fb0763f"
     },
     {
       "path": "docs/proposals/side-chat/README_EN.md",
