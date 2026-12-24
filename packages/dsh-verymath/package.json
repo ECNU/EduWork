@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-verymath",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "VeryMath math learning and research capabilities for DSH: bilingual glossary, paper reading and dependency graphs, writing, Beamer, optimization, computation, Lean formalization, research workflows, Sage documentation lookup and MATLAB.",
   "type": "module",
   "main": "lib/index.js",

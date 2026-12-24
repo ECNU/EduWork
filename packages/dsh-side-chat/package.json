@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-side-chat",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Side conversations using native DSH session forks",
   "type": "module",
   "license": "MulanPSL-2.0 AND MIT",
