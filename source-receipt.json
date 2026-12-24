@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T01:58:34.347Z",
-  "fileSetSHA256": "a946e93d335ef5b97af4b6a49345b71a7019b28618a874b71f200a0e7b8f00f4",
+  "createdAt": "2026-12-24T02:07:16.925Z",
+  "fileSetSHA256": "8ebc521523610d473371ca6fafdaea57f153b5c479e9a824f67c2c38da5539b0",
   "files": [
     {
       "path": ".gitattributes",
@@ -6509,7 +6509,7 @@
     },
     {
       "path": "packages/dsh-literature/tests/compatibility.spec.ts",
-      "sha256": "4d75b6c0735f931c2c4edb69edeaed2ce0c9b2d4a7d054a9ffbc13ce619aa95d"
+      "sha256": "f19aaa17c55685d79ec701cfdd6b1146c6f6fa7f6bb31a7f70614e65a9ba61ed"
     },
     {
       "path": "packages/dsh-literature/tests/core/bm25.spec.ts",
@@ -24969,7 +24969,7 @@
     },
     {
       "path": "packages/dsh-verymath/test/manifest.spec.ts",
-      "sha256": "3ab883e318dfc6a3efc439d961821332dc918874acb636c6af90e83dca379b66"
+      "sha256": "a557164b2d0f925f304d6666bb312c28873e9c6f633516865600e1411a8b2040"
     },
     {
       "path": "packages/dsh-verymath/test/paper.spec.ts",
