@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-annotation",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "93e7740d3b81d9c0aac56e625a0c8a6f3876d794",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
   "publicationStatus": "published",
-  "tarballSHA256": "9605450f2066bd59241cde22042f1ce91e14e0363e52c1989079ddb2c03382e8",
+  "tarballSHA256": "4a81650e9f03e8810d9aab7a5864e3ccf04d3c5443c756a4a0cafc34b571388c",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-annotation/-/dsh-annotation-0.1.7.tgz",
-    "integrity": "sha512-BFkPHDj5kzf4FNXpb4YvuVuUJYXUiHQfsJTAJ5RnSG7F0PzxGJudsGF1GNG/gZXKzsgppgMoOKmwkaLHos9OJQ==",
-    "shasum": "4eb8c6ff72dadc7528047a56da0d035a6f21d177"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-annotation/-/dsh-annotation-0.1.8.tgz",
+    "integrity": "sha512-bp2yj1mHcTV5Nt1ZBCmELUFy2IlDFGV+WgygKQNg0ThETO0GgFfzfo5uFWKE++HzHiUjHFg77evd4goXE4EN1w==",
+    "shasum": "22f01ee0e27178b79feb33f9fa25a1a4b6d2e719"
   },
-  "installedFilesSHA256": "65427c0188a9e068930755e4d79f9a6ba292ef3d4baa11e6e857ab00ebcfea23"
+  "installedFilesSHA256": "70aecfecd256280ffad476f2628242a5f135d517d4bed31afcc5dd524e45ee9d"
 }

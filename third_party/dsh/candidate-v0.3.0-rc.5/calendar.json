@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-calendar",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "80070e9dd116511d81f522aede2546e6bf0c5608",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
   "publicationStatus": "published",
-  "tarballSHA256": "0977df530683031d9268360e66d7d4ac4899e149cccb95d2824d1a9c0beea8bf",
+  "tarballSHA256": "6eed0f1b13c4885e912f30866e6d53bc0017dede57e11cdccb93102c28af2c60",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-0.1.3.tgz",
-    "integrity": "sha512-J/bYhYrtguzJzfdMxgoPuJcgzFB15c2V0o3tCjW/BZKNys5Azoq33aJq1Hxg4m+mG1wOmxgPQZWsFFhLaglmlQ==",
-    "shasum": "11da634ab2b4521cc71ccc04d1e03d858ea8dd23"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-0.1.4.tgz",
+    "integrity": "sha512-1bYAmq72uQEQEZqLxPr81xdq6PWt5Id1mghEHZhz34fped4xUSd5McDdGtkU2ZWtbhqn/a+wQ92koqQdxybvSQ==",
+    "shasum": "11a6db8b7768b5a3275d3808712d3dc3d6f6e505"
   },
-  "installedFilesSHA256": "f8e8ad2bbea92b03266bc81fac3f88a2e2b38ca28f27080dd3863bcf28893dbe"
+  "installedFilesSHA256": "c2df43b3348da3f795fc6c9727518ce2f13f46f5fb87fa74175987b5f0371763"
 }

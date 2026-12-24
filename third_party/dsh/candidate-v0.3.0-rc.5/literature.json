@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-literature",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "93e7740d3b81d9c0aac56e625a0c8a6f3876d794",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
   "publicationStatus": "published",
-  "tarballSHA256": "a330909e8c833d7dbc6b7fe1a4869c5ce16535b5e5466b50e50c521ad479cb5b",
+  "tarballSHA256": "d622b8367f8a695b8d39c90049588732399ec862621a0546c74a796e53a27a9f",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-literature/-/dsh-literature-0.1.8.tgz",
-    "integrity": "sha512-i0K04VzD24pDb+lEY8pLT0Zx4eUt10Vs99ufpEd41I7IMCsfjONopOBjV1EagTzKeBTrimzGRtzYX+qxKbmiiw==",
-    "shasum": "5e325984076ba2a06e0b853d65f4ebf807c57713"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-literature/-/dsh-literature-0.1.9.tgz",
+    "integrity": "sha512-sAYi/HNyRA6Q2c+WlrQk2hZLF0Q/H8cXHM1T5bWeZlu8K/tBAOV2J2UsMsrhZL8id20/OFDKEleYlTZ9LWrLzA==",
+    "shasum": "246c8faec44b67220726970f16f932032248c33a"
   },
-  "installedFilesSHA256": "8bee171e95bdade6f711c611a125977fc258e68c877ea20d1869df9a1f8c4611"
+  "installedFilesSHA256": "f7ec00942e7e9f80670ed5885b20c56c844572f50d5f6bb9a64086d267aa5afc"
 }
