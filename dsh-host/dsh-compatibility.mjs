@@ -13,10 +13,13 @@ export function isDsh020(version, minimum = '0.2.0-rc.1') {
   } catch { return false }
 }
 
-// Institution plugins come from the edition repository under their own scope;
-// the assembler marks them as distribution-owned explicitly.
+// Only the edition assembler can opt a different, non-upstream scope in.
+function editionPackage(name) {
+  return typeof name === 'string' && /^@[a-z0-9-]+\/[a-z0-9][a-z0-9._-]*$/.test(name) && !name.startsWith('@deepseek-ai/')
+}
+
 export function rebuiltDshPeers(manifest, version, { editionOwned = false } = {}) {
-  const owned = /^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '') || editionOwned && /^@[a-z0-9-]+\/[a-z0-9._-]+$/.test(manifest.name ?? '') && !/^@deepseek-ai\//.test(manifest.name)
+  const owned = /^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '') || editionOwned && editionPackage(manifest.name)
   if (!owned) throw Error('Only rebuilt distribution-owned plugins may project DSH peers')
   const [[major, minor]] = versionParts(version)
   const native020 = isDsh020(version, '0.2.0-rc.2')
@@ -58,8 +61,8 @@ export function mediaEnvironmentRelativePath(identity) {
 
 // The ordinary assembler verifies the complete npm inventory before installing
 // the Host. A development profile, even with npm plugins, cannot be promoted.
-export function isDsh030PublicInput(identity) {
-  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web' && identity.distribution === 'eduwork'
+function lockedNpmInput(identity) {
+  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web'
     && identity.developmentOnly === undefined && identity.published === false
     && identity.pluginMode === 'npm' && identity.runtimeMode === 'npm'
     && /^[0-9a-f]{64}$/.test(identity.pluginInstallLockSHA256)
@@ -67,12 +70,29 @@ export function isDsh030PublicInput(identity) {
     && identity.externalPackages.every(p => p?.source === 'npm')
 }
 
-export function isDsh030Public(identity) {
-  if (!isDsh030PublicInput(identity) || identity.automaticUpdates !== true) return false
+export function isDsh030PublicInput(identity) {
+  return lockedNpmInput(identity) && identity.distribution === 'eduwork' && identity.editionCommit === undefined
+}
+
+// Preparing an edition replaces the generic identifier and records the
+// separate source revision. This never opts an edition into public feeds.
+function editionInput(identity) {
+  return lockedNpmInput(identity) && typeof identity.distribution === 'string'
+    && /^[a-z0-9][a-z0-9-]*$/.test(identity.distribution)
+    && identity.distribution !== 'eduwork' && identity.distribution !== dsh030Distribution
+    && typeof identity.editionCommit === 'string' && /^[0-9a-f]{40}$/.test(identity.editionCommit)
+}
+
+export function isDsh030NpmDesktop(identity) {
+  if (!(isDsh030PublicInput(identity) || editionInput(identity)) || identity.automaticUpdates !== true) return false
   try { versionParts(identity.version) } catch { return false }
   const stable = !identity.version.includes('-')
   return identity.sourceRelease === stable && identity.sourceAlpha === !stable
     && identity.releaseChannel === (stable ? 'stable' : 'development')
+}
+
+export function isDsh030Public(identity) {
+  return identity?.distribution === 'eduwork' && isDsh030NpmDesktop(identity)
 }
 
 export function isDsh030Development(identity) {
@@ -96,6 +116,19 @@ export function privateDesktopPeers(manifest, identity) {
   if (!(compilerInput || isDsh030Development(identity) || isDsh030PublicInput(identity)) || !/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) {
     throw Error('Only rebuilt product plugins may use these desktop peers')
   }
+  return desktopPeers(manifest, identity)
+}
+
+export function editionPluginPeers(manifest, identity) {
+  if (!isDsh030Runtime(identity)) return rebuiltDshPeers(manifest, identity.dshVersion, { editionOwned: true })
+  if (!isDsh030PublicInput(identity) || !editionPackage(manifest.name)
+      || identity.externalPackages.some(pkg => pkg.name === manifest.name)) {
+    throw Error('Expected an edition-owned plugin on a locked npm input')
+  }
+  return desktopPeers(manifest, identity)
+}
+
+function desktopPeers(manifest, identity) {
   return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
     name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
       : name === '@deepseek-ai/cordis' ? '4.2.1' : name === '@deepseek-ai/schemastery' ? '3.20.1' : value,
@@ -103,7 +136,7 @@ export function privateDesktopPeers(manifest, identity) {
 }
 
 export function qualifiedDesktopBaseline(identity) {
-  if (isDsh030Development(identity) || isDsh030Public(identity)) {
+  if (isDsh030Development(identity) || isDsh030NpmDesktop(identity)) {
     return { commit: identity.dshCommit, native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true }
   }
   const baseline = Object.hasOwn(baselines, identity?.dshVersion) ? baselines[identity.dshVersion] : undefined

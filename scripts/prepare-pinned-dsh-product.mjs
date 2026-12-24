@@ -11,7 +11,7 @@ import { parseUserConfig } from '../dsh-host/user-config.mjs'
 import { documentConfiguration } from '../dsh-host/configuration-documentation.mjs'
 import { readPublisherBootstrap } from '../dsh-host/publisher-bootstrap.mjs'
 import { desktopVersion } from './desktop-build-plan.mjs'
-import { rebuiltDshPeers } from '../dsh-host/dsh-compatibility.mjs'
+import { editionPluginPeers, isDsh030NpmDesktop, isDsh030Runtime } from '../dsh-host/dsh-compatibility.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from './distribution-config-patches.mjs'
 import { pinnedDistribution } from './pinned-distribution.mjs'
 import { copyDshBundledSkills, resolveDshSkillChild } from './lib/dsh-skills.mjs'
@@ -48,9 +48,11 @@ if(values.edition){
   for(const plugin of distribution.plugins){
     const destination=join(product,'d/node_modules',plugin.name)
     assert.ok(!identity.externalPackages.some(item=>item.name===plugin.name), `Edition cannot overwrite a published package: ${plugin.name}`)
-    await cp(join(edition,plugin.source),destination,{recursive:true})
-    const manifest=await read(join(destination,'package.json'))
-    manifest.peerDependencies=rebuiltDshPeers(manifest,identity.dshVersion,{editionOwned:true})
+    const source=join(edition,plugin.source)
+    const manifest=await read(join(source,'package.json'))
+    assert.equal(manifest.name,plugin.name,'Edition package name must match its declared entry')
+    manifest.peerDependencies=editionPluginPeers(manifest,identity)
+    await cp(source,destination,{recursive:true})
     manifest.private=true
     await save(join(destination,'package.json'),manifest)
     runtime.dependencies[plugin.name]=manifest.version
@@ -126,5 +128,6 @@ for(const name of generic.packages) identity.managedPackages[name]={version:(awa
 await verifyPublishedPackageFiles(identity.publishedPackageFiles,join(product,'d/node_modules'))
 Object.assign(identity,{version:values.version,qualification:'Locked npm plugins with product and edition extensions; component receipts retained',automaticUpdates:release.automaticUpdates,
   sourceAlpha:!stable,sourceRelease:stable,releaseChannel:stable?'stable':'development',published:false})
+if(isDsh030Runtime(identity)) assert(isDsh030NpmDesktop(identity),'Invalid prepared npm product identity')
 await save(join(product,'assembly.json'),identity)
 console.log(JSON.stringify({distribution:identity.distribution,version:identity.version,dshVersion:identity.dshVersion,sourceAlpha:!stable,automaticUpdates:release.automaticUpdates}))
