@@ -6,7 +6,7 @@ import { join } from 'node:path'
 // Apply to copied, pinned Runtime bytes; retire when upstream offers this seat.
 export const chatUserContentPatch = Object.freeze({
   id: 'chat-user-content-decoration-v1', package: '@deepseek-ai/dsh-client-ui-chat',
-  version: '0.3.0-rc.4', file: 'lib/client.js',
+  version: '0.3.0-rc.5', file: 'lib/client.js',
   beforeSHA256: 'e5d7810390247698b94119560f46708b095d2c3901925c7118b583634f322e7a',
 })
 const sha256 = value => createHash('sha256').update(value).digest('hex')

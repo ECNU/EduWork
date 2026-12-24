@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-remote-access",
+  "version": "0.1.12",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "4c00e60ceeb7523fff66c5ffcd3ae94ebdd2cff7abce304dca98b9f22e0c7a5e",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-remote-access/-/dsh-remote-access-0.1.12.tgz",
+    "integrity": "sha512-OsfLCPGcAXYrhPmTG0nsgDQTAqBUQUe5dsJAvoTnSc+EhT1X8Lw9+qU7T4pisrXdp9tRMeDhwUF5mXUqF44j+Q==",
+    "shasum": "9443a3cfaa0a78cb12d123b71c76c7bee5a1440f"
+  },
+  "installedFilesSHA256": "11aaf3d67325dac1a450624240310ca37417bb2bccf9ea80ff99003e744e4baf"
+}

@@ -1,33 +1,33 @@
 [
   {
     "name": "@deepseek-ai/dsh-browser-use",
-    "version": "0.3.0-rc.4",
-    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-browser-use/-/dsh-browser-use-0.3.0-rc.4.tgz",
-    "integrity": "sha512-iapTOogcAkh9josKUCc5D4zVq+1y7cliFamncF1TW6bjDX11ukTqbWc2ckIm4W8o1BnjH5KOchucasu4Ssab5Q=="
+    "version": "0.3.0-rc.5",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-browser-use/-/dsh-browser-use-0.3.0-rc.5.tgz",
+    "integrity": "sha512-VsDFzaVT8Av5CMfvffpxtlE6vpYaZzCJ3C2drmxZB/GGFp/zvUVBRqnbDArGwNle690bpYM80MfAttcDTJxHRQ=="
   },
   {
     "name": "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp",
-    "version": "0.3.0-rc.4",
-    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-browser-use-playwright-mcp/-/dsh-experimental-browser-use-playwright-mcp-0.3.0-rc.4.tgz",
-    "integrity": "sha512-L31zkR58Mrisz97zEsJ9Y1/a2+gtICovT0TywxeZu16pPcQ93GB9NsXSJ3wYLyAI1I8IiG8Wc92MYH/Jpsps0w=="
+    "version": "0.3.0-rc.5",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-browser-use-playwright-mcp/-/dsh-experimental-browser-use-playwright-mcp-0.3.0-rc.5.tgz",
+    "integrity": "sha512-VRNzj55CD+7a2zcsnpbhgtcfCxzwVnTIhDqg7OmeoHNSmV8AG8MIW5NpIdPcKSk0sUUJ2h2xpPKegKikcYDU2Q=="
   },
   {
     "name": "@deepseek-ai/dsh-experimental-browser-use-runtime",
-    "version": "0.3.0-rc.4",
-    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-browser-use-runtime/-/dsh-experimental-browser-use-runtime-0.3.0-rc.4.tgz",
-    "integrity": "sha512-GLwtoBzVKVAfObdUp8LhNlQRZ3NIUOnhCnrt1yN+EeVdRMI2iHHdhU1SjKIV4ZlpljGLw+tdxKkYcRLU98cgMw=="
+    "version": "0.3.0-rc.5",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-browser-use-runtime/-/dsh-experimental-browser-use-runtime-0.3.0-rc.5.tgz",
+    "integrity": "sha512-pgcgIEwikJ+TgF2ZrYDv80ar+Z5gpN/zLswN2mx7HDE6BpV0IjOd2iC2037MGgwrUBWlBHq9jEjy4hL6ajdP7w=="
   },
   {
     "name": "@deepseek-ai/dsh-subagent-acp",
-    "version": "0.3.0-rc.4",
-    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-acp/-/dsh-subagent-acp-0.3.0-rc.4.tgz",
-    "integrity": "sha512-AOp3pxZIhJ55v7KPSS0VEEGQ2lFqMjvGnuuwfUkv4hZ/w+AQiUdRJlBxoX+AkQgN48NZexzIfuPWy3ZuNM9ZOQ=="
+    "version": "0.3.0-rc.5",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-acp/-/dsh-subagent-acp-0.3.0-rc.5.tgz",
+    "integrity": "sha512-IyDVrgVYZyikPiJ3xNkgiYBA0AwhXFQ1+1VSWsapfjV86t0NUfJzelvxV776tMr8562Hn3Uqzbx8v7XVO2HOvQ=="
   },
   {
     "name": "@deepseek-ai/dsh-subagent-codex",
-    "version": "0.3.0-rc.4",
-    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-codex/-/dsh-subagent-codex-0.3.0-rc.4.tgz",
-    "integrity": "sha512-pRY8IuVNhvzdg8Tav1AkR/pjULUfp5KxkHyJZeHdXUTFQxP/Hp52Tpx/1Lhu/5MhEw+66i7fLzM1nZ6HwpTmMg=="
+    "version": "0.3.0-rc.5",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-codex/-/dsh-subagent-codex-0.3.0-rc.5.tgz",
+    "integrity": "sha512-I/GcYrhmlf+uoJJwg+6pWs5vI3Po7SAxkS42Es5NztsKRPKIQzAgoL0x5xbGtv4nQ8xOW2FCkCCjzwOlr0nNXw=="
   },
   {
     "name": "@openai/codex",

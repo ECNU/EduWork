@@ -1,4 +1,4 @@
-// Development-only inputs for the Windows rc.4 assembly. Never augment the Web lock.
+// Development-only inputs for the Windows rc.5 assembly. Never augment the Web lock.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
@@ -28,7 +28,7 @@ export function checkExtras(rows, runtimeLock) {
   assert.deepEqual(rows.map(row => row.name).sort(), [...expected].sort(), 'Unexpected desktop dependencies')
   for (const { name, version, integrity, resolved } of rows) {
     assert(!Object.hasOwn(runtimeLock.packages, 'node_modules/' + name), 'Cannot replace a Runtime dependency')
-    if (name.startsWith('@deepseek-ai/')) assert.equal(version, '0.3.0-rc.4')
+    if (name.startsWith('@deepseek-ai/')) assert.equal(version, '0.3.0-rc.5')
     assert.match(version, /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/)
     assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
     assert.equal(resolved, 'https://registry.npmjs.org/' + name + '/-/' + name.split('/').at(-1) + '-' + version + '.tgz')
@@ -90,7 +90,7 @@ export async function developmentIdentity(runtime, version) {
     dshVersion: receipt.dshVersion, dshCommit: receipt.dshCommit, developmentOnly: true,
     published: false, sourceAlpha: true, automaticUpdates: false, pluginMode: 'development', runtimeMode: 'npm',
   }
-  assert(isDsh030Development(identity), 'Expected an isolated rc.4 development identity')
+  assert(isDsh030Development(identity), 'Expected an isolated rc.5 development identity')
   return identity
 }
 
@@ -185,7 +185,7 @@ export async function checkDevelopmentPlugins(runtime, dependencies) {
         assert.deepEqual(manifest[key], source[key], 'Unexpected ' + key + ' for ' + name)
       }
     }
-    assert(!evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.4'), 'Incompatible plugin ' + name)
+    assert(!evaluatePluginCompatibility(manifest, {}, '0.3.0-rc.5'), 'Incompatible plugin ' + name)
     if (manifest.main) assert((await stat(join(dir, manifest.main))).isFile(), 'Missing plugin entry ' + name)
     const manifestSHA256 = await digest(join(dir, 'package.json'))
     return lock ? { ...lock, source: 'npm', manifestSHA256 } : { name, version: manifest.version, source: 'development', manifestSHA256 }

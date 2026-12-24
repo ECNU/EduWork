@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
-  "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
-  "packageVersion": "0.3.0-rc.4",
+  "commit": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+  "packageVersion": "0.3.0-rc.5",
   "pnpmVersion": "11.28.5",
   "pnpmLockSHA256": "e2566702685d96e83685703a4f8e2fc0c28c812199432428169f238a97335f62",
   "node": {
@@ -18,8 +18,8 @@
       "manifest": "npm-runtime/package.json",
       "packageLock": "npm-runtime/package-lock.json",
       "registry": "https://registry.npmjs.org",
-      "packageLockSHA256": "d55a590a8c116c3a7ebf8e1840cdbd5f2772b962bc7fe931dd3572469f3fcafc",
-      "dshIntegrity": "sha512-oFCpk2UMNSwwVECCq7HIbOD7zwg7z9CXkaDKXhUd00AdsE7fG6WFd4P32AN+qmO+uwvloK5QqHMReu1823p37Q=="
+      "packageLockSHA256": "dddc189efa38f9c18b01aadf1384e17a295ce6c85166535a6f6e1257261d94b5",
+      "dshIntegrity": "sha512-EhmlJGikusfAdsk1JNXL6xZB56KL534ABYAzPFAX+/iRoiJuWrFE1ODtIp3goasOMCK6bVOShf0CNhHvO3K85g=="
     },
     "source": {
       "available": false
@@ -32,6 +32,6 @@
   },
   "sourceCheckout": {
     "type": "git",
-    "tag": "dsh-v0.3.0-rc.4"
+    "tag": "dsh-v0.3.0-rc.5"
   }
 }

@@ -50,7 +50,7 @@ test('release, institution and delta builds cannot request ZIP-only publication'
 
 test('Mac compositor relocation uses the plugin dependencies of the selected desktop', async () => {
   const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'desktop-plugins/package-lock.json'), 'utf8'))
-  const identity = { dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3' }
+  const identity = { dshVersion: '0.3.0-rc.5', dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261' }
   for (const arch of ['x64', 'arm64']) {
     const { platform } = macosArchitecture(arch)
     const entry = `node_modules/@remotion/compositor-${platform}`

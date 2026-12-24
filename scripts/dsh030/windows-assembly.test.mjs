@@ -32,7 +32,7 @@ test('the isolated Windows desktop does not gain migration or updates with the s
   ]) await assert.rejects(verifyWindowsNode({ ...args, ...change }))
 })
 
-test('normal rc.4 desktop requires a release identity, an ordinary shell and locked npm inputs', async () => {
+test('normal rc.5 desktop requires a release identity, an ordinary shell and locked npm inputs', async () => {
   const receipt = { host, dshVersion: lock.packageVersion, dshCommit: lock.commit,
     desktopToolsLockSHA256: await digest(join(candidate, 'desktop-probe/package-lock.json')) }
   const staged = { distribution: 'eduwork', kind: 'eduwork-web', pluginMode: 'npm', runtimeMode: 'npm',

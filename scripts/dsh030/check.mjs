@@ -6,19 +6,19 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { bootEntry, bundlePatch, verifyBundleSource } from './bundle-source.mjs'
-import { sessionSearchRc4 } from '../patch-session-search-runtime.mjs'
-import { entryCustomizationRc4 } from '../patch-entry-customization-runtime.mjs'
-import { clientModuleMetadataRc4 } from '../patch-client-module-metadata-runtime.mjs'
+import { sessionSearchRc5 } from '../patch-session-search-runtime.mjs'
+import { entryCustomizationRc5 } from '../patch-entry-customization-runtime.mjs'
+import { clientModuleMetadataRc5 } from '../patch-client-module-metadata-runtime.mjs'
 
 const desktopFixes = [
-  { ...sessionSearchRc4, afterSHA256: '990130346c22a79ea5dbab4249af006318411bb484b90f4215a5e9090f5c30cb' },
-  { ...clientModuleMetadataRc4, afterSHA256: '3bb5717a176e5902239cf3faae2468a00aaad7b62bb597d79225b848924dba41' },
-  { ...entryCustomizationRc4, afterSHA256: '0be5285212e61ea1a2a125b05bbeb352823cb4c6b90a0d04bb51e26e58c427f7' },
+  { ...sessionSearchRc5, afterSHA256: '990130346c22a79ea5dbab4249af006318411bb484b90f4215a5e9090f5c30cb' },
+  { ...clientModuleMetadataRc5, afterSHA256: '95603d480954b3f83161ef8e0dfeda1e86906e9af702800b6d9d1a6c07b0eba1' },
+  { ...entryCustomizationRc5, afterSHA256: '0be5285212e61ea1a2a125b05bbeb352823cb4c6b90a0d04bb51e26e58c427f7' },
 ]
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
-export const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4'
+export const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.5'
 export const candidate = fileURLToPath(new URL('../../' + candidatePath + '/', import.meta.url))
 
 export async function verifyRuntime(runtime, { desktop = false } = {}) {

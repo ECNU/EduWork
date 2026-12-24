@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-knowledge-studio",
+  "version": "0.6.11",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "9c67738101e54558952a0bebc6b8478ab137359046b2675a60caf6a57c8a9b8c",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-knowledge-studio/-/dsh-knowledge-studio-0.6.11.tgz",
+    "integrity": "sha512-Zdf5SDqAvXZLORCdUdwWB9WNkRXHYC/Zxie3EpSCRqDw0BCjaXbP096Bzm0J7GivHldm3cp0+Z0C/cAEFpmvpQ==",
+    "shasum": "1fa3e69fb844e2515c5c9e75a0ff911ab5e9654d"
+  },
+  "installedFilesSHA256": "f3471cc60612d57607e5aa6278d5ccfc7b15f3e99fc6506b8ce8ca339f5cfdca"
+}

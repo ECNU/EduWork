@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-literature",
+  "version": "0.1.9",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "d622b8367f8a695b8d39c90049588732399ec862621a0546c74a796e53a27a9f",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-literature/-/dsh-literature-0.1.9.tgz",
+    "integrity": "sha512-sAYi/HNyRA6Q2c+WlrQk2hZLF0Q/H8cXHM1T5bWeZlu8K/tBAOV2J2UsMsrhZL8id20/OFDKEleYlTZ9LWrLzA==",
+    "shasum": "246c8faec44b67220726970f16f932032248c33a"
+  },
+  "installedFilesSHA256": "f7ec00942e7e9f80670ed5885b20c56c844572f50d5f6bb9a64086d267aa5afc"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-desktop-pet",
+  "version": "0.1.9",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "4b0441553145e23153d05f6e348fd4eb78a861152ba773350b7f8ab812479e75",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-desktop-pet/-/dsh-desktop-pet-0.1.9.tgz",
+    "integrity": "sha512-IL5ODYW8cx8QM7gwBbZc5JzgMfmVwvs7rnjQzWYiW0erENb3fmosMajsLjVcdE4I82OX39Onqh1dOKz2KPTDEw==",
+    "shasum": "622a6b584d7e69bf7fa0d7d996d88d5ce12f74d3"
+  },
+  "installedFilesSHA256": "c5141a74389ac70f399a9f4110e05fd96a40cb77408c3a2ca330b85e1c8fde3b"
+}

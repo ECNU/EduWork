@@ -19,7 +19,7 @@ if (!values['desktop-tools']) throw new Error('The native shell requires --deskt
 const desktopTools = resolve(values['desktop-tools'])
 const desktopToolsManifest = join(desktopTools, 'package.json')
 const desktopRequire = createRequire(desktopToolsManifest)
-const dsh030 = values.dsh030 || pinnedDshContract.packageVersion === '0.3.0-rc.4'
+const dsh030 = values.dsh030 || pinnedDshContract.packageVersion === '0.3.0-rc.5'
 const lock = dsh030 ? JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8')) : pinnedDshContract
 const transport = dsh030 ? 'host-transport-030.mjs' : 'host-transport-022.mjs'
 if (dsh030) await verifyRuntime(resolve(values.runtime), { desktop: true })

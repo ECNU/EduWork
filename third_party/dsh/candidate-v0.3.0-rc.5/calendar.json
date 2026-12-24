@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-calendar",
+  "version": "0.1.4",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "6eed0f1b13c4885e912f30866e6d53bc0017dede57e11cdccb93102c28af2c60",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-0.1.4.tgz",
+    "integrity": "sha512-1bYAmq72uQEQEZqLxPr81xdq6PWt5Id1mghEHZhz34fped4xUSd5McDdGtkU2ZWtbhqn/a+wQ92koqQdxybvSQ==",
+    "shasum": "11a6db8b7768b5a3275d3808712d3dc3d6f6e505"
+  },
+  "installedFilesSHA256": "c2df43b3348da3f795fc6c9727518ce2f13f46f5fb87fa74175987b5f0371763"
+}
