@@ -18,6 +18,20 @@ function replaceOnce(source, before, after = before) {
 }
 
 /**
+ * Keep .onInit from creating a caller-supplied /D= directory before welcome confirmation.
+ * @param {string} source - Pinned electron-builder installer.nsi contents.
+ * @returns {string} Installer script whose .onInit sets output to $PLUGINSDIR instead of $INSTDIR.
+ */
+export function directoryInstallerInit(source) {
+  const normalized = source.replaceAll('\r\n', '\n')
+  return replaceOnce(
+    normalized,
+    'Function .onInit\n  Call setInstallSectionSpaceRequired\n\n  SetOutPath $INSTDIR\n  ${LogSet} on',
+    'Function .onInit\n  Call setInstallSectionSpaceRequired\n\n  InitPluginsDir\n  SetOutPath $PLUGINSDIR\n  ${LogSet} on',
+  )
+}
+
+/**
  * Preserve upstream registration and uninstall UI while replacing payload installation.
  * @param {string} source - Pinned electron-builder installSection.nsh contents.
  * @returns {string} Section with staging before shutdown and directory promotion before registration.
@@ -115,7 +129,7 @@ export function directoryInstallerExits(source) {
 }
 
 /** Install the build-only NSIS adapter without replacing electron-builder's signed bootstrap path. */
-export function installWindowsDirectoryInstaller({ builderCli, staging }) {
+export function installWindowsDirectoryInstaller({ builderCli, staging, uiDir = '' }) {
   const require = createRequire(builderCli)
   const builderManifest = require.resolve('app-builder-lib/package.json')
   if (require(builderManifest).version !== '26.17.0') throw new Error('Directory installer requires app-builder-lib@26.17.0')
@@ -144,6 +158,7 @@ export function installWindowsDirectoryInstaller({ builderCli, staging }) {
     await writeFile(uninstaller, directoryUninstaller(await readFile(join(templates, 'uninstaller.nsh'), 'utf8')))
     adapted = replaceOnce(adapted, '  !include "uninstaller.nsh"', `  !include "${uninstaller}"`)
     if (!isInstaller) return compute.call(this, adapted, isInstaller, ...args)
+    adapted = directoryInstallerInit(adapted)
 
     const sourceTool = await getPath7za()
     if (basename(sourceTool).toLowerCase() !== '7za.exe' || !await isFile(sourceTool)) {
@@ -156,7 +171,21 @@ export function installWindowsDirectoryInstaller({ builderCli, staging }) {
     const tool = join(directory, '7za.exe')
     await copyFile(sourceTool, tool)
     await this.packager.signIf(tool)
-    return `!define DSH_SEVENZIP_PATH "${tool}"\n!define DSH_SEVENZIP_LICENSE_DIR "${licenseDir}"\n${await compute.call(this, adapted, isInstaller, ...args)}`
+    const defines = [
+      `!define DSH_SEVENZIP_PATH "${tool}"`,
+      `!define DSH_SEVENZIP_LICENSE_DIR "${licenseDir}"`,
+    ]
+    if (uiDir) {
+      const sourceFrameDll = join(uiDir, 'window-frame.dll')
+      if (!await isFile(sourceFrameDll)) {
+        throw new Error(`Installer UI helper window-frame.dll is missing: ${sourceFrameDll}`)
+      }
+      const frameDll = join(directory, 'window-frame.dll')
+      await copyFile(sourceFrameDll, frameDll)
+      await this.packager.signIf(frameDll)
+      defines.push(`!define EDUWORK_WINDOW_FRAME_DLL "${frameDll}"`)
+    }
+    return `${defines.join('\n')}\n${await compute.call(this, adapted, isInstaller, ...args)}`
   }
 }
 

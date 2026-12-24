@@ -9,7 +9,12 @@ import { fileURLToPath } from 'node:url'
 import { desktopAppPackage, installedUpdateFeed, installedUpdateYAML, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { installedToastActivatorClsid, installerInclude, installerProject, packWindowsInstaller, verifyElectronBuilderVersion, verifyInstalledCandidate } from '../pack-windows-installer.mjs'
 import { desktopBuildTargets } from '../desktop-build-targets.mjs'
-import { directoryInstallSection, directoryInstallerExits, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
+import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
+import {
+  BRAND_SPECS, adaptDrawingNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh,
+  escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
+  readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, verifyX86PeDll,
+} from '../lib/windows-installer-ui.mjs'
 import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
 
 test('candidate release passes both installer switches only to the Windows entry point', async () => {
@@ -313,17 +318,16 @@ test('NSIS include checks the installer cache path per distribution', () => {
   ].join('\n')))
 })
 
-test('NSIS finish page relaunches a forced update but leaves manual installation unchanged', () => {
+test('NSIS include leaves customFinishPage empty and wires frameless welcome and instfiles callbacks', () => {
   const include = installerInclude(desktop)
   const finishPage = include.match(/!macro customFinishPage\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(finishPage, /\$\{if\} \$\{isUpdated\}\s+\$\{andIf\} \$\{isForceRun\}\s+HideWindow\s+\$\{if\} \$EduWorkMigrationDigest != ""\s+StrCpy \$R1 \$EduWorkMigrationDigest\s+System::Call .*EDUWORK_APPROVED_MIGRATION_SHA256.*\s+\$\{endif\}\s+Exec '"\$appExe" --updated'\s+Abort\s+\$\{endif\}/)
-  assert.match(finishPage, /!define MUI_PAGE_CUSTOMFUNCTION_PRE (\w+)\n\s+!insertmacro MUI_PAGE_FINISH/)
-  const [, callback] = finishPage.match(/!define MUI_PAGE_CUSTOMFUNCTION_PRE (\w+)/)
-  assert.ok(finishPage.includes(`Function ${callback}\n`))
-  assert.doesNotMatch(finishPage, /MUI_FINISHPAGE_RUN/)
+  assert.doesNotMatch(finishPage, /MUI_PAGE_FINISH|MUI_FINISHPAGE_RUN|Exec /)
+  assert.match(include, /!macro customWelcomePage\n\s+Page custom InstallerWelcome InstallerWelcomeLeave\n!macroend/)
+  assert.match(include, /!macro customPageAfterChangeDir\n\s+!define MUI_PAGE_CUSTOMFUNCTION_PRE InstallerBeforeInstall\n\s+!define MUI_PAGE_CUSTOMFUNCTION_SHOW InstallerProgressShow\n\s+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE InstallerProgressLeave\n!macroend/)
+  assert.match(include, /ManifestDPIAware true\n!define MUI_CUSTOMFUNCTION_GUIINIT InstallerGuiInit/)
 })
 
-test('NSIS migration guard proceeds only on an explicit no-process result and leaves ordinary operations on the stock guard', () => {
+test('NSIS migration guard proceeds only on an explicit no-process result and ordinary installs use InstallerFindProcess with rollback cleanup', () => {
   const guard = installerInclude(desktop).match(/!macro customCheckAppRunning\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   const [setup, branches] = guard.split('\n  ${ifNot} ${Errors}\n')
   assert.match(setup, /\$\{GetOptions\} .* "--eduwork-portable-migration"/)
@@ -349,10 +353,14 @@ test('NSIS migration guard proceeds only on an explicit no-process result and le
   assert.match(blocked, /\$\{if\} \$R0 == "timeout"\s+MessageBox[^\n]*timed out/)
   assert.match(blocked, /\$\{elseIf\} \$R0 == "0"\s+MessageBox[^\n]*A program is using/)
   assert.match(blocked, /\$\{else\}\s+MessageBox[^\n]*Could not verify/)
-  assert.match(blocked, /\$\{endif\}\n\s*!ifndef BUILD_UNINSTALLER\n\s*Call dshCleanupDirectories\n\s*!endif\n\s*Quit\n\s*\$\{endif\}$/)
+  assert.match(blocked, /\$\{endif\}\n\s*Call dshCleanupDirectories\n\s*SetErrorLevel 2\n\s*Quit\n\s*\$\{endif\}$/)
   assert.doesNotMatch(migration, /FIND_PROCESS/)
   assert.doesNotMatch(migration, /KILL_PROCESS|Stop-Process|taskkill|_CHECK_APP_RUNNING/)
-  assert.match(ordinary, /^    !insertmacro IS_POWERSHELL_AVAILABLE\n    !insertmacro _CHECK_APP_RUNNING\n  \$\{endif\}$/)
+  assert.match(ordinary, /^    ClearErrors\n    !insertmacro EduWorkCheckMainProcessRunning\n  \$\{endif\}$/)
+  const mainCheck = installerInclude(desktop).match(/!macro EduWorkCheckMainProcessRunning\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(mainCheck, /window-frame\.dll::InstallerFindProcess\(w "\$INSTDIR\\\$\{APP_EXECUTABLE_FILENAME\}"\)/)
+  assert.match(mainCheck, /\$\{If\} \$\{isUpdated\}[\s\S]+Sleep 250[\s\S]+\$R1 >= 40/)
+  assert.equal([...mainCheck.matchAll(/Call dshCleanupDirectories\n\s+SetErrorLevel 2\n\s+Quit/g)].length, 2)
 })
 
 test('NSIS migration probe rejects unreadable paths for matching installed executable names', { skip: process.platform !== 'win32' }, async t => {
@@ -423,7 +431,7 @@ test('NSIS binds install identity before stock removal and verifies it before da
 
 test('only an interactive portable migration may proceed past Setup initialization with consent', () => {
   const include = installerInclude(desktop, 'C:\\test path\\Updater.exe')
-  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration\s+StrCpy \$INSTDIR/)
+  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"\s+StrCpy \$InstallerPath \$INSTDIR/)
   const prompt = include.match(/!macro EduWorkConfirmPortableMigration\n([\s\S]*?)\n!macroend/)[1]
   assert.match(prompt, /\$\{GetOptions\} .* "--eduwork-portable-migration" .*\s+\$\{ifNot\} \$\{Errors\}/)
   assert.match(prompt, /\$\{Silent\}\s+\$\{orIf\} .*S!= "--updated --force-run --eduwork-portable-migration"\s+SetErrorLevel 1\s+Quit/)
@@ -496,13 +504,21 @@ test('installer packaging reads the version-specific channel artifact', async t 
   await writeFile(icon, 'icon')
   await writeFile(electronBuilderCli, '')
   let metadata
+  const stubPrepareUi = async ({ uiDir }) => {
+    await mkdir(uiDir, { recursive: true })
+    await writeFile(join(uiDir, 'window-frame.dll'), 'stub-dll')
+    return { uiDir, dllPath: join(uiDir, 'window-frame.dll'), commit: 'a'.repeat(40) }
+  }
   const runBuilder = async (node, args, { cwd, env }) => {
     assert.equal(node, process.execPath)
     assert.deepEqual(args.slice(0, 3), [
       '--import', new URL('../lib/register-windows-directory-installer.mjs', import.meta.url).href, electronBuilderCli,
     ])
     assert.deepEqual(env, {
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false', EDUWORK_ELECTRON_BUILDER_CLI: electronBuilderCli, EDUWORK_INSTALLER_STAGING: cwd,
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false',
+      EDUWORK_ELECTRON_BUILDER_CLI: electronBuilderCli,
+      EDUWORK_INSTALLER_STAGING: cwd,
+      EDUWORK_INSTALLER_UI_DIR: join(cwd, 'installer-ui'),
     })
     assert.equal(args[args.indexOf('--projectDir') + 1], cwd)
     const config = JSON.parse(await readFile(args[args.indexOf('--config') + 1], 'utf8'))
@@ -512,6 +528,7 @@ test('installer packaging reads the version-specific channel artifact', async t 
     await mkdir(staging)
     await writeFile(join(staging, 'installSection.nsh'), '')
     await writeFile(join(staging, '7za.exe'), '')
+    await writeFile(join(staging, 'window-frame.dll'), '')
     const artifacts = config.directories.output
     await writeFile(join(artifacts, installer), 'installer')
     const info = [
@@ -537,12 +554,15 @@ test('installer packaging reads the version-specific channel artifact', async t 
     const installerName = `EduWork-Setup-${releaseVersion}-x64.exe`
     const installerSHA512 = createHash('sha512').update('installer').digest('base64')
     metadata = { version: releaseVersion, files: [{ url: installerName, sha512: installerSHA512, size: 9 }], path: installerName, sha512: installerSHA512 }
-    const result = await packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon, runBuilder })
+    const result = await packWindowsInstaller({ candidate, output, installedReceipt, electronBuilderCli, icon, runBuilder, prepareInstallerUi: stubPrepareUi })
     assert.deepEqual(result.updateArtifacts.map(item => item.file), [
       `${channel}.yml`, `EduWork-Setup-${releaseVersion}-x64.exe.blockmap`,
     ])
     for (const artifact of result.updateArtifacts) assert.ok((await readFile(join(output, 'artifacts', artifact.file))).length > 0)
-    assert.ok(!(await readdir(join(output, 'artifacts'))).includes('.nsis-directory-installer'))
+    const artifactFiles = await readdir(join(output, 'artifacts'))
+    for (const forbidden of ['.nsis-directory-installer', 'installer-ui', 'installer-ui-build']) {
+      assert.ok(!artifactFiles.includes(forbidden), `staging leaked: ${forbidden}`)
+    }
   }
   const invalidInstaller = 'EduWork-Setup-0.4.13-x64.exe'
   const invalidSHA512 = createHash('sha512').update('installer').digest('base64')
@@ -553,15 +573,24 @@ test('installer packaging reads the version-specific channel artifact', async t 
     ['size', { ...validMetadata, files: [{ ...validMetadata.files[0], size: 10 }] }, /does not identify/],
   ]) {
     metadata = invalid
-    await assert.rejects(packWindowsInstaller({ candidate, output: join(root, `invalid-${kind}`), installedReceipt, electronBuilderCli, icon, runBuilder }), message)
+    await assert.rejects(packWindowsInstaller({ candidate, output: join(root, `invalid-${kind}`), installedReceipt, electronBuilderCli, icon, runBuilder, prepareInstallerUi: stubPrepareUi }), message)
   }
-  await assert.rejects(packWindowsInstaller({ candidate, output: join(root, 'unpatched'), installedReceipt, electronBuilderCli, icon, runBuilder: async () => {} }), /adapter did not run/)
+  await assert.rejects(packWindowsInstaller({ candidate, output: join(root, 'unpatched'), installedReceipt, electronBuilderCli, icon, runBuilder: async () => {}, prepareInstallerUi: stubPrepareUi }), /adapter did not run/)
+  await assert.rejects(packWindowsInstaller({ candidate, output: join(root, 'no-upstream'), installedReceipt, electronBuilderCli, icon, runBuilder }), /upstream DSH checkout is required/)
 })
 
 test('directory installation adapts the locked 26.17.0 templates and fails on anchor drift', async () => {
   const builder = new URL('../electron-builder/node_modules/app-builder-lib/', import.meta.url)
   const readTemplate = name => readFile(new URL(`templates/nsis/${name}`, builder), 'utf8')
   assert.equal(JSON.parse(await readFile(new URL('package.json', builder), 'utf8')).version, '26.17.0')
+
+  const installerNsi = await readTemplate('installer.nsi')
+  const initAdapted = directoryInstallerInit(installerNsi)
+  assert.match(initAdapted, /Function \.onInit\n  Call setInstallSectionSpaceRequired\n\n  InitPluginsDir\n  SetOutPath \$PLUGINSDIR\n  \$\{LogSet\} on/)
+  assert.ok(initAdapted.indexOf('SetOutPath $PLUGINSDIR') < initAdapted.indexOf('!ifmacrodef preInit'))
+  assert.doesNotMatch(initAdapted.match(/Function \.onInit[\s\S]*?^FunctionEnd/m)[0], /SetOutPath \$INSTDIR/)
+  assert.throws(() => directoryInstallerInit(installerNsi.replace('SetOutPath $INSTDIR', 'SetOutPath $TEMP')), /template changed/)
+  assert.throws(() => directoryInstallerInit(`${installerNsi}\nFunction .onInit\n  Call setInstallSectionSpaceRequired\n\n  SetOutPath $INSTDIR\n  \${LogSet} on`), /template changed/)
 
   const install = await readTemplate('installSection.nsh')
   const section = directoryInstallSection(install)
@@ -643,12 +672,20 @@ test('the Node preloader patches the builder CLI’s own NSIS module', async t =
   assert.equal(result.status, 0, result.stderr || result.error?.message)
 })
 
-test('NSIS finishes directory promotion before the custom registration and Toast updates', () => {
+test('NSIS wires 4-stage extraction and finishes directory promotion before custom registration and Toast updates', () => {
   const include = installerInclude(desktop)
-  assert.match(include, /!ifndef BUILD_UNINSTALLER\n!define DSH_UPDATER_CACHE_NAME .+\n!ifndef DSH_INSTALLER_LOG_DIR/)
-  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+CopyFiles \/SILENT[\s\S]+DetailPrint[\s\S]+MessageBox .*\/SD IDOK[\s\S]+!include ".*installer-directories\.nsh"\n!endif/)
+  const extractIdx = include.indexOf('!macro customInstallerExtract ')
+  const extractFailIdx = include.indexOf('!macro customInstallerExtractFailed ')
+  const dirFailIdx = include.indexOf('!macro customInstallerDirectoryFailed')
+  const dirIncludeIdx = include.indexOf('installer-directories.nsh"')
+  assert.ok(extractIdx > 0 && extractIdx < dirIncludeIdx)
+  assert.ok(extractFailIdx > 0 && extractFailIdx < dirIncludeIdx)
+  assert.ok(dirFailIdx > 0 && dirFailIdx < dirIncludeIdx)
+  assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
+  assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
+  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include ".*installer-directories\.nsh"/)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(install, /Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro dshFinishDirectories/)
+  assert.match(install, /Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
   assert.ok(install.includes(String.raw`GetFileAttributesW(w "\\?\$dshOldDirectory")i.r1 ?e`))
   assert.ok(install.includes('finish: previous installation directory remains: $dshOldDirectory'))
   assert.ok(install.includes('finish: could not verify removal of previous installation directory (Windows error $2): $dshOldDirectory'))
@@ -656,6 +693,395 @@ test('NSIS finishes directory promotion before the custom registration and Toast
   assert.ok(install.includes('FileWriteUTF16LE $1 "$3$\\r$\\n"'))
   assert.match(install, /GetFileAttributesW[\s\S]+\$\{if\} \$1 != -1[\s\S]+\$\{elseif\} \$2 != 2\n\s+\$\{andIf\} \$2 != 3[\s\S]+\$\{if\} \$3 != ""[\s\S]+\$\{if\} \$0 == 1[\s\S]+SetErrors[\s\S]+Pop \$0[\s\S]+WriteRegStr/)
   assert.doesNotMatch(include, /RMDir\s+\/r/i)
+})
+
+test('NSIS isolates installer and uninstaller passes with unique macros and zero UI leakage into uninstaller', () => {
+  const include = installerInclude(desktop)
+  const uninstIdx = include.indexOf('!ifdef BUILD_UNINSTALLER')
+  assert.ok(uninstIdx > 0)
+  const installerPart = include.slice(0, uninstIdx)
+  const uninstallerPart = include.slice(uninstIdx)
+  assert.equal([...installerPart.matchAll(/^!macro customHeader$/gm)].length, 1)
+  assert.equal([...uninstallerPart.matchAll(/^!macro customHeader$/gm)].length, 1)
+  assert.equal([...include.matchAll(/^!macro customInstallMode$/gm)].length, 1)
+  assert.doesNotMatch(include.match(/!macro customInstallMode\n([\s\S]*?)\n!macroend/)[1], /\$InstallerPath/)
+  for (const forbidden of ['window-frame.dll', 'EDUWORK_INSTALLER_UI_DIR', 'EDUWORK_WINDOW_FRAME_DLL', 'InstallerGuiInit', 'InstallerWelcome', 'InstallerPath', 'EduWorkMigrationDigest', 'dshCleanupDirectories', '!macro customCheckAppRunning']) {
+    assert.ok(!uninstallerPart.includes(forbidden), `uninstaller pass leaked installer symbol: ${forbidden}`)
+  }
+  assert.match(installerPart, /!ifndef EDUWORK_WINDOW_FRAME_DLL\n\s+!error /)
+  assert.match(installerPart, /File "\/oname=\$PLUGINSDIR\\window-frame\.dll" "\$\{EDUWORK_WINDOW_FRAME_DLL\}"/)
+  assert.match(installerPart, /\$\{If\} \$\{Silent\}\n\s+Call InstallerPreflight\n\s+\$\{If\} \$InstallerError != ""\n\s+SetErrorLevel 2\n\s+Quit/)
+})
+
+test('the Node preloader signs window-frame.dll before NSIS embedding in installer pass only', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-nsis-sign-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const staging = join(root, 'staging')
+  const uiDir = join(root, 'installer-ui')
+  await mkdir(uiDir, { recursive: true })
+  await writeFile(join(uiDir, 'window-frame.dll'), 'mock-frame-dll')
+  // This test stages a Windows payload even on Linux. Use the builder's
+  // tool override in this child only, without downloading a host binary.
+  const toolRoot = join(root, '7zip')
+  const sevenZip = join(toolRoot, 'bin', '7za.exe')
+  await mkdir(join(toolRoot, 'bin'), { recursive: true })
+  await writeFile(sevenZip, 'mock-7za')
+  for (const name of ['LICENSE.txt', 'COPYING']) await writeFile(join(toolRoot, name), 'fixture')
+  const builderCli = fileURLToPath(new URL('../electron-builder/node_modules/electron-builder/cli.js', import.meta.url))
+  const preload = new URL('../lib/register-windows-directory-installer.mjs', import.meta.url).href
+  const result = spawnSync(process.execPath, ['--import', preload, '--eval', `
+    const assert = require('node:assert/strict')
+    const { readFileSync } = require('node:fs')
+    const { createRequire } = require('node:module')
+    const { basename, dirname, join } = require('node:path')
+    const builderRequire = createRequire(process.env.EDUWORK_ELECTRON_BUILDER_CLI)
+    const { NsisTarget } = builderRequire('app-builder-lib/out/targets/nsis/NsisTarget.js')
+    const builder = dirname(builderRequire.resolve('app-builder-lib/package.json'))
+    const template = readFileSync(join(builder, 'templates/nsis/installer.nsi'), 'utf8')
+    const signed = []
+    const target = {
+      packager: {
+        info: { cancellationToken: { cancelled: false }, projectDir: process.env.EDUWORK_INSTALLER_STAGING },
+        fileAssociations: [],
+        resourceList: Promise.resolve([]),
+        getResource: async () => null,
+        signIf: async file => { signed.push(file) },
+      },
+      options: {},
+      getPreCompressedFileExtensions: () => null,
+    }
+    ;(async () => {
+      const uninst = await NsisTarget.prototype.computeFinalScript.call(target, template, false, new Map())
+      assert.equal(signed.length, 0)
+      assert.ok(!uninst.includes('EDUWORK_WINDOW_FRAME_DLL'))
+      assert.ok(uninst.includes('SetOutPath $INSTDIR'))
+      const inst = await NsisTarget.prototype.computeFinalScript.call(target, template, true, new Map())
+      assert.deepEqual(signed.map(f => basename(f)), ['7za.exe', 'window-frame.dll'])
+      assert.equal(readFileSync(signed[0], 'utf8'), 'mock-7za')
+      const expectedDll = join(process.env.EDUWORK_INSTALLER_STAGING, '.nsis-directory-installer', 'window-frame.dll')
+      assert.equal(signed[1], expectedDll)
+      assert.ok(inst.includes('!define EDUWORK_WINDOW_FRAME_DLL "' + expectedDll + '"'))
+      assert.ok(inst.includes('InitPluginsDir\\n  SetOutPath $PLUGINSDIR'))
+      assert.doesNotMatch(inst.match(/Function \\.onInit[\\s\\S]*?^FunctionEnd/m)[0], /SetOutPath \\$INSTDIR/)
+      assert.equal(readFileSync(expectedDll, 'utf8'), 'mock-frame-dll')
+    })().catch(err => { console.error(err); process.exit(1) })
+  `], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      ELECTRON_BUILDER_7ZIP_PATH: sevenZip,
+      EDUWORK_ELECTRON_BUILDER_CLI: builderCli,
+      EDUWORK_INSTALLER_STAGING: staging,
+      EDUWORK_INSTALLER_UI_DIR: uiDir,
+    },
+  })
+  assert.equal(result.status, 0, result.stderr || result.error?.message)
+})
+
+test('windows-stages.mjs passes the pinned upstream checkout to packWindowsInstaller', async () => {
+  const source = await readFile(new URL('../lib/windows-stages.mjs', import.meta.url), 'utf8')
+  assert.match(source, /const \{ packWindowsInstaller \} = await import\('\.\.\/pack-windows-installer\.mjs'\)\s+const packed = await packWindowsInstaller\(\{[\s\S]+upstream: workspace\.resolvePath\('upstream'\) \}\)/)
+})
+
+test('installer UI C++ patching replaces all brand strings, unchecks launch by default, and rejects anchor drift', () => {
+  assert.equal(escapeCppWideLiteral('EduWork@ECNU'), 'EduWork@ECNU')
+  assert.equal(escapeCppWideLiteral('A\\"B'), 'A\\\\\\"B')
+  assert.throws(() => escapeCppWideLiteral('bad\nname'), /control characters/)
+  assert.equal(safeAsciiFilenamePrefix('EduWork'), 'EduWork')
+  assert.equal(safeAsciiFilenamePrefix('EduWork@ECNU'), 'EduWork-ECNU')
+  assert.equal(safeAsciiFilenamePrefix('中文版'), 'EduWork')
+
+  const extractReport = patchUpstreamCppSource('extract-report.h', '    std::wstring report = L"DeepSeek Harness installer: extraction failed\\r\\n";\n', { productName: 'EduWork@ECNU' })
+  assert.ok(extractReport.includes('L"EduWork@ECNU installer: extraction failed\\r\\n"'))
+  assert.doesNotMatch(extractReport, /DeepSeek Harness/)
+
+  const banner = patchUpstreamCppSource('restart-banner.h', '    SetWindowTextW(title, L"DeepSeek Harness");\n', { productName: 'EduWork@ECNU' })
+  assert.ok(banner.includes('SetWindowTextW(title, L"EduWork@ECNU");'))
+
+  const status = patchUpstreamCppSource('restart-status.h', '    SetWindowTextW(window, L"DeepSeek Harness");\n', { productName: 'EduWork' })
+  assert.ok(status.includes('SetWindowTextW(window, L"EduWork");'))
+
+  const uninst = patchUpstreamCppSource('uninstall-report.h', '    std::wstring text = L"DeepSeek Harness uninstall report\\r\\n";\n        WCHAR filename[32768] = L"DeepSeek-Harness-uninstall-report.txt";\n', { productName: 'EduWork@ECNU' })
+  assert.ok(uninst.includes('L"EduWork@ECNU uninstall report\\r\\n"'))
+  assert.ok(uninst.includes('L"EduWork-ECNU-uninstall-report.txt"'))
+  assert.doesNotMatch(uninst, /DeepSeek/)
+
+  const frame = patchUpstreamCppSource('window-frame.cpp', '    SendMessageW(page->launch,BM_SETCHECK,BST_CHECKED,0);\n', { productName: 'EduWork' })
+  assert.ok(frame.includes('SendMessageW(page->launch,BM_SETCHECK,BST_UNCHECKED,0);'))
+  assert.throws(() => patchUpstreamCppSource('window-frame.cpp', 'missing anchor', { productName: 'EduWork' }), /anchor missing/)
+  assert.throws(() => patchUpstreamCppSource('window-frame.cpp', '    SendMessageW(page->launch,BM_SETCHECK,BST_CHECKED,0);\n    SendMessageW(page->launch,BM_SETCHECK,BST_CHECKED,0);\n', { productName: 'EduWork' }), /matched multiple times/)
+})
+
+test('installer UI locale, pages, lifecycle, drawing, and PE verification enforce Plan B contracts', async () => {
+  const sampleLocales = [
+    {
+      id: 'zh_CN', nsisLanguage: 'SIMPCHINESE',
+      strings: {
+        INSTALLER_LAUNCH_FAILED: '无法启动 DeepSeek Harness。',
+        INSTALLER_RUNNING: 'DeepSeek Harness 正在运行。',
+        INSTALLER_UNINSTALL_OWNER: '多个位置安装了 DeepSeek Harness',
+        INSTALLER_PATH_INVALID: 'old', INSTALLER_PATH_OWNERSHIP: 'old', INSTALLER_PATH_WRITABLE: 'old', INSTALLER_DISK_SPACE: 'old',
+      },
+      uninstaller: { welcome: 'w', finished: 'f' },
+    },
+    {
+      id: 'en_US', nsisLanguage: 'ENGLISH',
+      strings: {
+        INSTALLER_LAUNCH_FAILED: 'DeepSeek Harness could not be launched.',
+        INSTALLER_RUNNING: 'DeepSeek Harness is running.',
+        INSTALLER_UNINSTALL_OWNER: 'DeepSeek Harness is installed in multiple locations',
+        INSTALLER_PATH_INVALID: 'old', INSTALLER_PATH_OWNERSHIP: 'old', INSTALLER_PATH_WRITABLE: 'old', INSTALLER_DISK_SPACE: 'old',
+      },
+      uninstaller: { welcome: 'w', finished: 'f' },
+    },
+  ]
+  const adapted = adaptInstallerLocales(sampleLocales, { productName: 'EduWork@ECNU', productVersion: '0.5.0-dev.20261223.1', distribution: 'eduwork-chatecnu' })
+  assert.deepEqual(adapted.map(l => l.id), ['zh_CN', 'en_US'])
+  for (const locale of adapted) {
+    for (const text of Object.values(locale.strings)) {
+      assert.doesNotMatch(text, /DeepSeek Harness/)
+    }
+    assert.ok(locale.strings.INSTALLER_RUNNING.includes('EduWork@ECNU'))
+    assert.ok(locale.strings.INSTALLER_PATH_INVALID.includes('eduwork-chatecnu'))
+    assert.ok(locale.strings.INSTALLER_VERSION_LINE.includes('0.5.0-dev.20261223.1'))
+    assert.ok(locale.strings.INSTALLER_CANCEL)
+    assert.ok(locale.strings.INSTALLER_FIXED_PATH_PREFIX)
+    assert.ok(locale.strings.INSTALLER_UPDATE_LAUNCH_FAILED.includes('EduWork@ECNU'))
+  }
+
+  const fakePagesSource = [
+    '!define WM_NOTIFY_OUTER_NEXT 0x408',
+    'Function InstallerCreate',
+    '    nsDialogs::Create 1018',
+    'Function InstallerWelcomeLeave',
+    'Function InstallerFinishLeave',
+    'Function InstallerPaintButton',
+    'Function InstallerMinimize',
+    'Function InstallerClose',
+  ].join('\n')
+  const pages = adaptPagesNsh(fakePagesSource)
+  assert.match(pages, /\$\{If\} \$InstallerDialog == error\n\s+MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  assert.match(pages, /\$\(INSTALLER_VERSION_LINE\)/)
+  assert.match(pages, /\$\(INSTALLER_FIXED_PATH_PREFIX\)\$INSTDIR/)
+  assert.match(pages, /\$\(INSTALLER_CANCEL\)/)
+  assert.doesNotMatch(pages, /InstallerPreflight|InstallerValidatePath|SelectFolderDialog|InstallerBrowse|InstallerEdit/)
+  assert.throws(() => adaptPagesNsh('broken'), /anchor missing/)
+
+  const fakeLifecycleSource = [
+    'Function InstallerBeforeInstall',
+    '    SetAutoClose true',
+    '    Call InstallerPreflight',
+    '    ${If} $InstallerError != ""',
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError" /SD IDOK',
+    '        SetErrorLevel 2',
+    '        Quit',
+    '    ${EndIf}',
+    '    Call InstallerCheckAppRunning',
+    'FunctionEnd',
+    '',
+    'Function InstallerProgressLeave',
+    '    IfAbort failed',
+    '    ${If} $InstallerPhase == "installing"',
+    '        System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerFinishProgress(p $InstallerProgressWindow, w "$(INSTALLER_FINISH)", w "$(INSTALLER_LAUNCH)") i.r0 ?c\'',
+    '        ${If} $0 == 0',
+    '            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+    '            SetErrorLevel 2',
+    '            Quit',
+    '        ${EndIf}',
+    '        StrCpy $InstallerPhase "success"',
+    '        Abort',
+    '    ${EndIf}',
+    '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerTakeFinishChoice(p $InstallerProgressWindow) i.r0 ?c\'',
+    '    ${If} $0 < 0',
+    '        Abort',
+    '    ${EndIf}',
+    '    Call InstallerFinishLeave',
+    '    Return',
+    'failed:',
+    '    ; NSIS owns installation failure and its exit code.',
+    'FunctionEnd',
+  ].join('\n')
+  const lifecycle = adaptLifecycleNsh(fakeLifecycleSource)
+  const leave = lifecycle.match(/Function InstallerProgressLeave\n([\s\S]*?)\nFunctionEnd/)[1]
+  assert.ok(leave.indexOf('IfAbort failed') < leave.indexOf('${If} ${isUpdated}'))
+  assert.match(leave, /\$\{If\} \$\{isUpdated\}\n\s+\$\{If\} \$\{isForceRun\}[\s\S]+EDUWORK_APPROVED_MIGRATION_SHA256[\s\S]+\$\{If\} \$0 == 0[\s\S]+INSTALLER_UPDATE_LAUNCH_FAILED[\s\S]+Exec '"\$appExe" --updated'[\s\S]+\$\{If\} \$\{Errors\}[\s\S]+INSTALLER_UPDATE_LAUNCH_FAILED[\s\S]+\$\{EndIf\}\n\s+Return/)
+  assert.match(leave, /InstallerFinishProgress[\s\S]+StrCpy \$InstallerPhase "success"\n\s+Abort[\s\S]+InstallerTakeFinishChoice[\s\S]+Call InstallerFinishLeave/)
+
+  const drawing = adaptDrawingNsh('Var InstallerGdiToken\nVar InstallerEditFrameBitmap\n\nFunction InstallerDrawEditFrame\n  Nop\nFunctionEnd\n')
+  assert.ok(drawing.includes('Var InstallerGdiToken'))
+  assert.doesNotMatch(drawing, /InstallerEditFrameBitmap|InstallerDrawEditFrame/)
+
+  const makePe = (machine, characteristics) => {
+    const buf = Buffer.alloc(0x80)
+    buf.write('MZ', 0, 'ascii')
+    buf.writeUInt32LE(0x40, 0x3c)
+    buf.write('PE\0\0', 0x40, 'ascii')
+    buf.writeUInt16LE(machine, 0x44)
+    buf.writeUInt16LE(characteristics, 0x56)
+    return buf
+  }
+  assert.doesNotThrow(() => verifyX86PeDll(makePe(0x014c, 0x2102)))
+  assert.throws(() => verifyX86PeDll(makePe(0x8664, 0x2102)), /must target x86/)
+  assert.throws(() => verifyX86PeDll(makePe(0x014c, 0x0102)), /must be a DLL/)
+
+  const makePng = (w, h) => {
+    const b = Buffer.alloc(24)
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0)
+    b.write('IHDR', 12, 'ascii')
+    b.writeUInt32BE(w, 16)
+    b.writeUInt32BE(h, 20)
+    return b
+  }
+  assert.deepEqual(readPngDimensions(makePng(600, 196)), { width: 600, height: 196 })
+  assert.throws(() => readPngDimensions(Buffer.from('not-a-png')), /valid PNG/)
+})
+
+test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit brand bitmaps for both public and school editions', { skip: process.platform !== 'win32' }, async t => {
+  const upstreamCandidates = [
+    fileURLToPath(new URL('../../../upstream/dsh', import.meta.url)),
+    fileURLToPath(new URL('../../../../upstream/dsh', import.meta.url)),
+  ]
+  const upstreamCandidate = upstreamCandidates.find(candidate =>
+    spawnSync('git', ['-C', candidate, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).status === 0)
+  if (!upstreamCandidate) {
+    t.skip('Local upstream/dsh checkout is not present beside this worktree')
+    return
+  }
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-ui-prep-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const publicIcon = fileURLToPath(new URL('../../assets/eduwork/icon.ico', import.meta.url))
+  const stubCompile = async ({ cppDir, uiDir }) => {
+    const frame = await readFile(join(cppDir, 'window-frame.cpp'), 'utf8')
+    const extractReport = await readFile(join(cppDir, 'extract-report.h'), 'utf8')
+    const uninstallReport = await readFile(join(cppDir, 'uninstall-report.h'), 'utf8')
+    assert.ok(frame.includes('BST_UNCHECKED'))
+    assert.doesNotMatch(extractReport, /DeepSeek Harness/)
+    assert.doesNotMatch(uninstallReport, /DeepSeek/)
+    const dll = join(uiDir, 'window-frame.dll')
+    await writeFile(dll, 'stub-x86-dll')
+    return dll
+  }
+
+  // Public edition (uses sibling icon-512.png beside icon.ico)
+  const pubUi = join(root, 'pub-ui')
+  await prepareWindowsInstallerUi({
+    upstream: upstreamCandidate,
+    desktop,
+    icon: publicIcon,
+    uiDir: pubUi,
+    stagingDir: join(root, 'pub-stage'),
+    compileDll: stubCompile,
+  })
+  const pubStrings = await readFile(join(pubUi, 'strings.nsh'), 'utf8')
+  assert.match(pubStrings, /!ifdef LANG_SIMPCHINESE/)
+  assert.match(pubStrings, /!ifdef LANG_ENGLISH/)
+  assert.doesNotMatch(pubStrings, /DeepSeek Harness/)
+  for (const spec of BRAND_SPECS) {
+    const info = readBmpInfo(await readFile(join(pubUi, `${spec.name}.bmp`)))
+    assert.deepEqual(info, { width: spec.width, height: spec.height, bitsPerPixel: 24 })
+  }
+
+  // Isolated school edition (.ico only with synthetic crimson PNG frame, proving zero fallback to public icon)
+  const schoolIconDir = join(root, 'school-assets')
+  await mkdir(schoolIconDir, { recursive: true })
+  const schoolIcon = join(schoolIconDir, 'ecnu.ico')
+  const { deflateSync } = await import('node:zlib')
+  const crc32 = buf => {
+    let c = 0xffffffff
+    for (const byte of buf) {
+      c ^= byte
+      for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1))
+    }
+    return (c ^ 0xffffffff) >>> 0
+  }
+  const pngChunk = (type, data) => {
+    const typeBuf = Buffer.from(type, 'ascii')
+    const len = Buffer.alloc(4)
+    len.writeUInt32BE(data.length, 0)
+    const crcBuf = Buffer.alloc(4)
+    crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0)
+    return Buffer.concat([len, typeBuf, data, crcBuf])
+  }
+  const size = 64
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(size, 0)
+  ihdr.writeUInt32BE(size, 4)
+  ihdr[8] = 8
+  ihdr[9] = 6
+  const raw = Buffer.alloc(size * (1 + size * 4))
+  for (let y = 0; y < size; y += 1) {
+    const row = y * (1 + size * 4)
+    raw[row] = 0
+    for (let x = 0; x < size; x += 1) {
+      raw[row + 1 + x * 4] = 0xcc
+      raw[row + 1 + x * 4 + 1] = 0x22
+      raw[row + 1 + x * 4 + 2] = 0x33
+      raw[row + 1 + x * 4 + 3] = 0xff
+    }
+  }
+  const crimsonPng = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
+  const icoHeader = Buffer.alloc(22)
+  icoHeader.writeUInt16LE(0, 0)
+  icoHeader.writeUInt16LE(1, 2)
+  icoHeader.writeUInt16LE(1, 4)
+  icoHeader[6] = size
+  icoHeader[7] = size
+  icoHeader.writeUInt16LE(1, 10)
+  icoHeader.writeUInt16LE(32, 12)
+  icoHeader.writeUInt32LE(crimsonPng.length, 14)
+  icoHeader.writeUInt32LE(22, 18)
+  await writeFile(schoolIcon, Buffer.concat([icoHeader, crimsonPng]))
+  assert.ok(extractLargestIconPng(await readFile(schoolIcon)) !== null)
+  const schoolDesktop = {
+    ...desktop,
+    distribution: 'eduwork-chatecnu',
+    appId: 'org.eduwork.eduwork-chatecnu.electron',
+    productName: 'EduWork@ECNU',
+  }
+  const schoolUi = join(root, 'school-ui')
+  await prepareWindowsInstallerUi({
+    upstream: upstreamCandidate,
+    desktop: schoolDesktop,
+    icon: schoolIcon,
+    uiDir: schoolUi,
+    stagingDir: join(root, 'school-stage'),
+    compileDll: stubCompile,
+  })
+  const schoolStrings = await readFile(join(schoolUi, 'strings.nsh'), 'utf8')
+  assert.ok(schoolStrings.includes('EduWork@ECNU'))
+  assert.doesNotMatch(schoolStrings, /DeepSeek Harness/)
+  for (const spec of BRAND_SPECS) {
+    const bmpBytes = await readFile(join(schoolUi, `${spec.name}.bmp`))
+    const info = readBmpInfo(bmpBytes)
+    assert.deepEqual(info, { width: spec.width, height: spec.height, bitsPerPixel: 24 })
+    if (spec.name === 'brand') {
+      const pixelOffset = bmpBytes.readUInt32LE(10)
+      const stride = Math.ceil((info.width * 3) / 4) * 4
+      // Icon sits centered at x=256..344, y=20..108 (top-down); BMP rows are bottom-up.
+      const bmpRow = info.height - 1 - 64
+      const idx = pixelOffset + bmpRow * stride + 300 * 3
+      const [b, g, r] = [bmpBytes[idx], bmpBytes[idx + 1], bmpBytes[idx + 2]]
+      assert.ok(r > 180 && g < 60 && b < 70, `expected crimson school icon pixel at (300,64), got rgb(${r},${g},${b})`)
+    }
+  }
+
+  // Explicit --brand-dir missing file validation
+  const badBrandDir = join(root, 'bad-brand')
+  await mkdir(badBrandDir, { recursive: true })
+  await assert.rejects(prepareWindowsInstallerUi({
+    upstream: upstreamCandidate,
+    desktop,
+    icon: publicIcon,
+    uiDir: join(root, 'bad-ui'),
+    stagingDir: join(root, 'bad-stage'),
+    brandDir: badBrandDir,
+    compileDll: stubCompile,
+  }), /Missing brand image/)
 })
 
 test('installed payload requires every source file and exactly the four installer-added files', async t => {
