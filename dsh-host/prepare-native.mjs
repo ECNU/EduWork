@@ -118,7 +118,7 @@ export function adaptNativeWebDocument(input) {
   }`)
 }
 
-export async function prepareNative({ upstream, output, dsh030 = pinnedDshContract.packageVersion === '0.3.0-rc.4' }) {
+export async function prepareNative({ upstream, output, dsh030 = pinnedDshContract.packageVersion === '0.3.0-rc.5' }) {
   const contract = dsh030 ? await json(join(candidate, 'LOCK.json')) : pinnedDshContract
   const sources = await json(dsh030 ? join(candidate, 'upstream-host.json') : new URL('./upstream-inputs-pinned-source.json', import.meta.url))
   const input = {}, outputs = {}

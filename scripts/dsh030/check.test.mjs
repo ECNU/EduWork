@@ -135,7 +135,7 @@ test('empty plugin arguments fail and missing declarations are distinguishable',
 test('candidate is a pinned development Runtime, independent of the desktop', async () => {
   const lock = await read(join(candidate, 'LOCK.json'))
   assert.equal(lock.qualification.desktop, false)
-  assert.equal(lock.packageVersion, '0.3.0-rc.4')
+  assert.equal(lock.packageVersion, '0.3.0-rc.5')
   const desktop = await read(join(candidate, 'desktop-probe/package-lock.json'))
   assert.equal(desktop.packages['node_modules/@deepseek-ai/dsh-util-file-drag'].version, lock.packageVersion)
   assert.equal(lock.sourceCheckout.tag, 'dsh-v' + lock.packageVersion)
@@ -174,8 +174,28 @@ test('real app-boot rejects old declarations and accepts the target, without loa
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.1' } }), /incompatible.*engines.dsh/)
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.2' } }), /incompatible.*engines.dsh/)
     await assert.rejects(check({ engines: { dsh: '0.3.0-rc.3' } }), /incompatible.*engines.dsh/)
-    const result = await check({ engines: { dsh: '0.3.0-rc.4' } })
+    await assert.rejects(check({ engines: { dsh: '0.3.0-rc.4' } }), /incompatible.*engines.dsh/)
+    const result = await check({ engines: { dsh: '0.3.0-rc.5' } })
     assert.equal(result.name, 'eduwork-compat-example')
+  })
+
+test('plugin declarations cover the 0.3.0 release line without opting into 0.3.1',
+  { skip: !runtime && 'Set EDUWORK_DSH030_RUNTIME to the isolated npm output' }, async () => {
+    const { satisfies } = createRequire(join(resolve(runtime), 'package.json'))('semver')
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    for (const { directory } of [...packages, { directory: 'dsh-plugins/browser-upstream' }]) {
+      const manifest = await read(join(root, directory, 'package.json'))
+      const ranges = Object.entries(manifest.peerDependencies ?? {})
+        .filter(([name]) => /^@deepseek-ai\/dsh(?:-|$)/.test(name))
+      if (manifest.engines?.dsh) ranges.push(['engines.dsh', manifest.engines.dsh])
+      assert.ok(ranges.length, manifest.name)
+      for (const [field, range] of ranges) {
+        for (const v of ['0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '0.3.1-rc.1', '0.3.1']) {
+          assert.equal(satisfies(v, range, { includePrerelease: true }), v.startsWith('0.3.0'),
+            [manifest.name, field, range, v].join(' '))
+        }
+      }
+    }
   })
 
 test('source packages targeting DSH 0.3 accept the installed development Host and renderer',
@@ -209,7 +229,7 @@ test('Web loads a local bundle even when the parent has an identically named glo
     const name = 'eduwork-local-example'
     await writeFile(join(dir, 'package.json'), JSON.stringify({
       name, version: '1.0.0', type: 'module', main: './index.js',
-      engines: { dsh: '0.3.0-rc.4' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
+      engines: { dsh: '0.3.0-rc.5' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
     }))
     await writeFile(join(dir, 'index.js'), 'export function apply() {}')
     await writeFile(join(dir, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: name, name }] }]))

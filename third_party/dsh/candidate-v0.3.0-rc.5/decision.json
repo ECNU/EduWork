@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-decision",
+  "version": "0.1.4",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "69d0ae5313bfe0773c161c0395dc7589f039f67e9fca333afd846b8c912428ab",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-decision/-/dsh-decision-0.1.4.tgz",
+    "integrity": "sha512-/WY8Z4FAnMYrL4pOxZ1Xj63OXwCGUX2ziowf8oVG93K4QPQc80uBVr3IvzkhVo7K++mnWZRbZ4XQLB48MrAhMA==",
+    "shasum": "ffa6da5f026e8a4b1cf2e17ff85baa62980a0717"
+  },
+  "installedFilesSHA256": "4b3284cb0bacbea25537c573262e071f997f95d0bab10f2b34914e87d5b89c3f"
+}

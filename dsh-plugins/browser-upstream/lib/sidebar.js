@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SessionResources } from '@deepseek-ai/dsh-experimental-browser-use-runtime'
 import * as McpClient from '@deepseek-ai/dsh-mcp-client'
-import { createScope } from '@deepseek-ai/dsh-scope'
+import * as Scope from '@deepseek-ai/dsh-scope'
 
 // In the desktop app a conversation's own Agent drives the browser tabs in that
 // conversation's right Sidebar (dsh-electron/src/sidebar-browser.mjs); its
@@ -104,6 +104,26 @@ export function mountBrowser(ctx, browser, sidebar) {
   const provider = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-experimental-browser-use-playwright-mcp'))
   const cli = join(dirname(createRequire(provider).resolve('@playwright/mcp/package.json')), 'cli.js')
   const ready = new WeakSet()
+  const pending = new Map()
+  // A child can inherit a parent's tools while its own browser is still
+  // connecting. Block inherited names, including ones that arrive later.
+  // The child's own scoped MCP definitions take precedence over this mask.
+  let masking = false
+  function maskInherited() {
+    if (masking || !pending.size) return
+    masking = true
+    try {
+      for (const [agent, { names, masks }] of pending) {
+        if (agent.ctx.fiber.uid === null) continue
+        const deny = ctx.tools.registrations.getAll(agent).map(tool => tool.name)
+          .filter(name => name.startsWith(prefix) && !names.has(name))
+        if (deny.length) {
+          masks.push(agent.ctx.tools.restrict({ deny }))
+          for (const name of deny) names.add(name)
+        }
+      }
+    } finally { masking = false }
+  }
   let resources
   ctx.effect(function* () {
     // The provider name is only branded in types; DSH 0.3 no longer exports the helper.
@@ -112,7 +132,7 @@ export function mountBrowser(ctx, browser, sidebar) {
       label: server,
       exclusive: false,
       async open(agent, signal) {
-        const scope = createScope(ctx, agent)
+        const scope = Scope.createScope(ctx, agent)
         let cancellation
         const cancel = () => { cancellation = scope.dispose() }
         signal.addEventListener('abort', cancel, { once: true })
@@ -126,10 +146,12 @@ export function mountBrowser(ctx, browser, sidebar) {
           await scope.ctx.plugin(McpClient, McpClient.Config({
             transport: 'stdio', serverName: server, command: process.execPath, args, env,
             cwd: await workingDirectory.ensure(agent, signal),
-            toolCallTimeoutMs: browser.toolCallTimeoutMs, failOnStartupError: true, reconnect: { enabled: false },
+            startupTimeoutMs: 15_000, toolCallTimeoutMs: browser.toolCallTimeoutMs, failOnStartupError: true, reconnect: { enabled: false },
           }))
           signal.throwIfAborted()
-          return { value: scope, close: () => scope.dispose() }
+          clearMasks(agent)
+          ready.add(agent)
+          return { value: scope, close: () => { ready.delete(agent); return scope.dispose() } }
         } catch (error) {
           await (cancellation ?? scope.dispose())
           throw error
@@ -138,11 +160,31 @@ export function mountBrowser(ctx, browser, sidebar) {
         }
       },
     })
-    yield () => resources.dispose()
+    yield async () => {
+      for (const agent of pending.keys()) clearMasks(agent)
+      await resources.dispose()
+    }
   }, `${server}.sessions`)
-  ctx.on('agent/created', async ({ agent, signal }) => {
-    await resources.get(agent, signal)
-    ready.add(agent)
+  function clearMasks(agent) {
+    const state = pending.get(agent)
+    pending.delete(agent)
+    for (const remove of state?.masks ?? []) remove()
+  }
+  ctx.on('tools/change', maskInherited)
+  ctx.on('agent/created', ({ agent, signal }) => {
+    signal?.throwIfAborted()
+    if (typeof ctx.tools.setRoot === 'function' && Scope.scopeParentOf?.(agent) && !pending.has(agent)) {
+      pending.set(agent, { names: new Set(), masks: [] })
+      agent.ctx.effect(() => () => clearMasks(agent), `${server}.inherited`)
+      maskInherited()
+    }
+    // SessionResources owns the attempt, shares it with callers and rolls it
+    // back before allowing a retry. Never put the handshake on the chat path.
+    void resources.get(agent, signal).catch(() => {
+      if (!signal?.aborted && resources.available(agent)) {
+        ctx.logger.warn('playwright-mcp: browser unavailable; retry with browser_connect')
+      }
+    })
   }, { prepend: true })
   // Calls are serialized per Agent, and closing an Agent closes its server.
   ctx.on('tools/execute', async (exec, next) => {
@@ -157,6 +199,16 @@ export function mountBrowser(ctx, browser, sidebar) {
   if (sidebar !== undefined) ctx.systemPrompt.section({
     name: 'eduwork-browser:sidebar',
     order: ctx.systemPrompt.getSectionOrder('MCP_SERVERS') + 1,
-    text: ({ agent }) => agent !== undefined && usesSidebar(agent) ? sidebarGuidance : '',
+    text: ({ agent }) => ready.has(agent) && usesSidebar(agent) ? sidebarGuidance : '',
   })
+  return {
+    ready: agent => ready.has(agent),
+    connect: async (agent, signal) => {
+      try { await resources.get(agent, signal) } catch (error) {
+        signal.throwIfAborted()
+        if (!resources.available(agent)) throw error
+        throw new Error('浏览器连接失败，普通对话仍可继续。可再次调用 browser_connect 重试。')
+      }
+    },
+  }
 }

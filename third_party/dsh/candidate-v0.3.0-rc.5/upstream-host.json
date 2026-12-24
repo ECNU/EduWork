@@ -3,7 +3,7 @@
   "apps/desktop/src/host-process.ts": "7b07699286c3f67a64dc8b9242f10cfd3633d856c0b37315cee2839cdc7df305",
   "apps/desktop/src/node-environment.ts": "cd760fede0ea4838269b09f9d68fd95dde2956d3542f16ed2a6b9629b02339bf",
   "apps/desktop/src/web-document.ts": "c871236eb4d7bd9cd1b9a52a3152a0eae5ec530f9de9889790f62563bf9b15a7",
-  "apps/desktop-host/package.json": "c6a7eefec2198ff918824bc57760f8db3cdb4a06670e321f809f42d9be831f6c",
+  "apps/desktop-host/package.json": "9aa4202ac50751748926187dbc4cd8060b3b902766a2d83c9ad9aed57efa6fce",
   "apps/desktop-host/src/index.ts": "08f092e6fe33476b10ca28f0419579a4c0f91aec25e13ef24735fba0cca432f4",
   "apps/desktop-host/src/update-tasks.ts": "ace98160f307323fd04055dc990ab1d52faeb848a0a03ec9cf43c475fad9972b",
   "apps/desktop-host/src/quit-inspection.ts": "d732d8706a6fe5eb993c4dfd90fdec7203889507b0b13b957cfebebd80cd16e2",

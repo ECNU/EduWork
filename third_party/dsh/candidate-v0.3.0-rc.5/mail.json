@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-mail",
+  "version": "0.2.7",
+  "repository": "https://github.com/ECNU/EduWork",
+  "commit": "7abe92069c02b45d31f6687d3e8aa77af807fbc0",
+  "publicationStatus": "published",
+  "tarballSHA256": "2c08a7de5b21f6440cebdafd54c039b59d8df68200d7cf8ec972bc16bdc905df",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-mail/-/dsh-mail-0.2.7.tgz",
+    "integrity": "sha512-5g3eR+D5ZhFUrFr3sMqxOqG6ApPT5+FOAEL6YIL5iQb5NA8vxN6Xncb9H7Md7JAB2JBGETXpYV19G5CSYwQHaA==",
+    "shasum": "f7df0f71388107f097ef83cea99bca47219a7ab3"
+  },
+  "installedFilesSHA256": "7fc4d9e41fa2667a67020994e2771eed446cee22e3683935cdac52aa5c5718f4"
+}

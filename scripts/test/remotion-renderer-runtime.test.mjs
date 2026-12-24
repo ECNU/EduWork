@@ -16,7 +16,7 @@ const product = process.env.EDUWORK_TEST_PRODUCT
 async function rendererInput() {
   const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
   const { dshVersion, runtimePatches } = identity
-  const scoped = dshVersion === '0.3.0-rc.4'
+  const scoped = dshVersion === '0.3.0-rc.5'
   const anchor = scoped ? 'd/node_modules/@eduwork/dsh-artifact-services/lib/runtime.js' : 'd/package.json'
   const requireRenderer = createRequire(join(product, anchor))
   const modules = join(product, 'd/node_modules')
@@ -113,12 +113,12 @@ test('a port probe that never gets an answer gives up and releases its socket', 
   assert.ok(sockets.every(socket => socket.destroyed))
 })
 
-test('rc.4 assembly rejects a stale or incomplete Studio renderer receipt', {
+test('rc.5 assembly rejects a stale or incomplete Studio renderer receipt', {
   skip: !product && 'Set EDUWORK_TEST_PRODUCT to an assembled product',
 }, async t => {
   const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
   const { dshVersion, runtimePatches } = identity
-  if (dshVersion !== '0.3.0-rc.4') return t.skip('Scoped renderer only')
+  if (dshVersion !== '0.3.0-rc.5') return t.skip('Scoped renderer only')
   const { verifyDesktopPatches } = await import('../dsh030/desktop-payload.mjs')
   const modules = join(product, 'd/node_modules')
   const verify = rows => verifyDesktopPatches(modules, { ...identity, runtimePatches: rows })

@@ -1,11 +1,11 @@
-// rc.4 resolves bundle patches installation-first but can execute a different
+// rc.5 resolves bundle patches installation-first but can execute a different
 // profile copy. Remove this adaptation when upstream unifies both selections.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
 export const bootEntry = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
 export const bundlePatch = Object.freeze({
-  id: 'eduwork-optional-bundle-source-v2', package: '@deepseek-ai/dsh-app-boot', version: '0.3.0-rc.4',
+  id: 'eduwork-optional-bundle-source-v2', package: '@deepseek-ai/dsh-app-boot', version: '0.3.0-rc.5',
   file: 'lib/index.js', beforeSHA256: '97f6fdd5beb6eaa9765ed113c090ce3385f23e0891748ea167237cd9799efbfe',
   afterSHA256: '5aed488528198bff5e9bd0956a4c080be904cea07a306bd3f0a2cac2e9aa9e9f',
 })
@@ -32,7 +32,7 @@ ${signature}
     if (installedProfilePackageNames(profile, readOptionalProfileManifest(profile)).includes(packageName)) return local;
   }`
 
-// rc.4 binds dependencies inserted by a bundle, but not the bundle's own row.
+// rc.5 binds dependencies inserted by a bundle, but not the bundle's own row.
 // Boot imports from the profile directory and schema discovery from cordis.yml.
 // Reuse the upstream bundle route for both, leaving nested imports alone.
 const binding = `if (name === void 0 || layer.kind !== "profile") return void 0;

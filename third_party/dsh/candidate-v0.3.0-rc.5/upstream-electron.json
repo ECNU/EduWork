@@ -27,7 +27,7 @@
   "apps/desktop/src/preload-windows.ts": "776cf6acd3ab4286844913a9f94bf7d3979186d846cda9f53e25a072d2f7e218",
   "apps/desktop/src/preload-menu.ts": "b99ec1d4aa3640b1f7bfbf6b627f8b8354405896758dc5b93cedf4081b85a9f7",
   "apps/desktop/src/windows-layout.ts": "c032247c34d9794171aa3bd67534d511aca9f8963058d9976fb57f8c06a24628",
-  "apps/desktop/package.json": "6905bfe2d36434a5581df06c308f2e16e47cf0659cfb687396742ac3c6ac7386",
+  "apps/desktop/package.json": "6217452a0a5c4f78bf379ced3f78343bf003b7fa8f1d1637ce200d1038f8cc17",
   "apps/desktop/src/login-shell-environment.ts": "d8a6730a92c057ad70fb7fa163df72aca13eff9cfe54edb7a823594e8680e348",
   "apps/desktop/src/duration-env.ts": "f230ed09a0094871e30d3eac559b9674fc122b01539348b661df4b3dd1b534aa",
   "apps/desktop/src/file-actions.ts": "ab0e0de2a6fc302cf14df9ff4da8ee9dad3f17f1974cde940eadd8c64f0b466f",

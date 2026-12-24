@@ -15,7 +15,7 @@ test('every maintained npm package is selectable in the release workflow', async
 })
 
 test('changes to the Runtime version, installer or verifier recheck all native groups', () => {
-  const candidate = 'third_party/dsh/candidate-v0.3.0-rc.4/'
+  const candidate = 'third_party/dsh/candidate-v0.3.0-rc.5/'
   const native = changedGroups([candidate + 'npm-runtime/package-lock.json'])
   assert.equal(native.length, 8)
   for (const file of [candidate + 'LOCK.json', 'scripts/dsh030/check.mjs', 'dsh-desktop/scripts/prepare-dsh-runtime.mjs']) {
