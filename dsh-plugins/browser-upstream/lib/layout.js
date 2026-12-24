@@ -10,9 +10,9 @@ import { finish, page, within } from './read-act.js'
 import { postToSidebar, registerSidebarTool } from './sidebar.js'
 
 /** Register browser_layout; sidebar is the desktop app's Sidebar endpoint. */
-export function registerLayout(ctx, sidebar) {
+export function registerLayout(ctx, sidebar, register = tool => registerSidebarTool(ctx, tool)) {
   const endpoint = sidebar.replace(/^ws:/u, 'http:')
-  registerSidebarTool(ctx, defineTool({
+  register(defineTool({
     name: 'browser_layout',
     description: 'Lay the current tab\'s page out at desktop width or at the Sidebar\'s own width. At the Sidebar\'s width, which pages have unless the user chose otherwise, many websites show their phone layout, with menus, filters or sorting folded away or missing; mode desktop lays the page out at least 1280 px wide, as on a computer, scaled down when the tab is narrower. Use desktop when the phone layout hides or gets in the way of what you need, and sidebar to give the page the Sidebar\'s width back when the user asks. Only this tab changes, not the user\'s setting or other tabs, and the user can change it back from the page\'s right-click menu. The page does not reload; the result shows it as browser_read does.',
     parameters: {

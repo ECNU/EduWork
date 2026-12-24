@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | **English**
 
+The browser connects in the background when a session starts or resumes. Chat and other tools remain available while it connects or if startup fails. Ask the assistant to reconnect in the same conversation (`browser_connect`) when you need to browse. After a successful connection, the next model step can use page tools. Reconnecting does not navigate or change the permission rules.
+
 The current pinned DSH product uses official Playwright MCP tools. This adapter binds the bundled Chromium, adds `browser_read` and `browser_act` to read a page as text and run several actions in one call (and in the desktop app `browser_layout` to switch a sidebar page's width), asks only before risky steps and guards unsafe host code. Upstream owns navigation, JavaScript, session isolation and process cleanup.
 
 Public `eduwork-search` remains independent: DeepSeek search when its key is configured, otherwise Bing/Baidu. Neither the search provider nor the conversation model changes with this migration.

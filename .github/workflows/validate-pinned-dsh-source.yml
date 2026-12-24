@@ -270,6 +270,8 @@ jobs:
           $electron = if ($IsWindows) { "$env:RUNNER_TEMP/electron/runtime/electron.exe" } else { "$env:RUNNER_TEMP/electron/runtime/Electron.app/Contents/MacOS/Electron" }
           $env:EDUWORK_TEST_ELECTRON = $electron
           $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/source-product/d"
+          node --test core/dsh-plugins/browser-upstream/test/session-startup.test.mjs
+          if ($LASTEXITCODE) { throw 'Browser session startup isolation failed' }
           node --test core/dsh-electron/tests/automation-browser.test.mjs
           if ($LASTEXITCODE) { throw 'Desktop executable as the automation browser failed' }
           node --test core/dsh-electron/tests/sidebar-browser.test.mjs
