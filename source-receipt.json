@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T05:53:46.460Z",
-  "fileSetSHA256": "ad510c43bc3e869f5833d7a31ce816f7dedf081c55cc56dec2d8ac8d5ab47dd7",
+  "createdAt": "2026-12-24T07:29:58.946Z",
+  "fileSetSHA256": "5c740314d68449d4bef1693123d7ce4e35fff62cb6f5f4f86ad6413d9267785c",
   "files": [
     {
       "path": ".gitattributes",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "a3ff704fe3e75d760458ad81ff1e117fa5020646c618cf5a3387264c848335a8"
+      "sha256": "8c96adeae77288d8c1d9251db7a4c9f5e929cf0c5aa385c12e8d2f0fed2c73f2"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -2405,11 +2405,11 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/index.js",
-      "sha256": "05ea5232f612cfcf4b1c3387e9b04d155a478e7ea36d1ac6c0a5817dba1e95fc"
+      "sha256": "f586f4e1af48ed8e3d043ad4ac8a5b4d9844b805c678b84f4b7dbc3486ea5955"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/layout.js",
-      "sha256": "0acc42b0e2c50c5ee1e8385a038ce2bc12b5bc33d5c6c00ae0508f9fa4d79de4"
+      "sha256": "dc7508ebdc66ce54513f475d8aa34561cb566b9af02502269a9d10d8980fabdb"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/page.js",
@@ -2421,7 +2421,7 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/read-act.js",
-      "sha256": "a10a7d624a7f5f7d14b318c10a3eac4c4e876da0d0cfd616e0c1eacc74ae0aa2"
+      "sha256": "9d1733054b554771ed3c509659a5f543a001d794d3b0dbe4ce6a2964693aee3f"
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar-client.js",
@@ -2429,7 +2429,7 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/lib/sidebar.js",
-      "sha256": "5b87435a9af947caf2bced34b09d40a7bedc4c0c53c5fd847701abf1935daad5"
+      "sha256": "517d32e509e98da56cd68462e925722e91b8f480794799a4dd7e43ff88a3a6ce"
     },
     {
       "path": "dsh-plugins/browser-upstream/package.json",
@@ -2437,11 +2437,11 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/README_EN.md",
-      "sha256": "a943870ffb4f49a5204e247e316122a26529299fead94e2b4ce269c8b0d566a3"
+      "sha256": "58c8a3b410f5e9fc4310b838e001d8afca02f7f977afe67357f95e70c68f2c98"
     },
     {
       "path": "dsh-plugins/browser-upstream/README.md",
-      "sha256": "912198e561ec873faa7ce3cfc5b7be62a40dfbd257dcf4b9c7e3d56543106d36"
+      "sha256": "2ad3a4d1da161210b88fbc8eab54466948c348326f870ab700ad3cc2dd822897"
     },
     {
       "path": "dsh-plugins/browser-upstream/src/client.ts",
@@ -2458,6 +2458,10 @@
     {
       "path": "dsh-plugins/browser-upstream/test/read-act.test.mjs",
       "sha256": "89dd1f175924ca6bd42cac57ddb1d2e928dd5c65865b8a0f7e25b2b0589a03f5"
+    },
+    {
+      "path": "dsh-plugins/browser-upstream/test/session-startup.test.mjs",
+      "sha256": "81f016adc5dd44a25a9006139d3a87ba2161ee7c23cea8f0cf82f4e1572c85f0"
     },
     {
       "path": "dsh-plugins/browser-upstream/test/sidebar.test.mjs",
