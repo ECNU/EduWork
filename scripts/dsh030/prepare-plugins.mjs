@@ -22,7 +22,7 @@ const outside = (root, dir) => {
 }
 
 export async function pluginPlan() {
-  const dependencies = {}, nested = [], builds = []
+  const dependencies = {}, builds = []
   const manifests = new Map()
   for (const pkg of productPackages) {
     const manifest = await json(join(repository, pkg.directory, 'package.json'))
@@ -39,23 +39,7 @@ export async function pluginPlan() {
       assert(!manifest.optionalDependencies, 'Review optional plugin dependencies')
       for (const [name, range] of Object.entries(manifest.dependencies ?? {})) {
         if (name.startsWith('@eduwork/')) {
-          if (manifests.get(name)?.version === range) continue
-          // During the rc.5 rollout, consumers still build against their exact published dependencies.
-          const row = lock.packages['node_modules/' + name]
-          assert.equal(range, '0.1.3')
-          assert.equal(manifests.get(name)?.version, '0.1.4')
-          const published = (await json(join(candidate, 'source-probe/package-lock.json'))).packages['node_modules/' + name]
-          assert.equal(published.version, range)
-          assert.equal(row.integrity, published.integrity)
-          assert.equal(row.resolved, published.resolved)
-          assert.equal(row.version, range)
-          assert(!row.link && !row.dev && !row.optionalDependencies)
-          assert.equal(row.resolved, 'https://registry.npmjs.org/' + name + '/-/' + name.split('/')[1] + '-' + range + '.tgz')
-          assert.match(row.integrity, /^sha512-/)
-          for (const [child, pin] of Object.entries(row.dependencies ?? {})) {
-            assert.equal(manifest.dependencies[child], pin, 'Nested dependency needs its own reviewed pin')
-          }
-          nested.push({ parent: pkg.name, name, version: range })
+          assert.equal(manifests.get(name)?.version, range, 'Expected the matching internal plugin ' + name)
           continue
         }
         const row = lock.packages['node_modules/' + name]
@@ -65,7 +49,7 @@ export async function pluginPlan() {
       }
     }
   }
-  return { builds, dependencies, nested }
+  return { builds, dependencies }
 }
 
 export function checkLock(manifest, lock, dependencies) {
@@ -116,7 +100,7 @@ async function prepare(runtime, output, published) {
     console.log('Prepared', plugins.length, 'published npm plugins')
     return
   }
-  const { builds, dependencies, nested } = await pluginPlan()
+  const { builds, dependencies } = await pluginPlan()
   const lock = join(lockDir, 'package-lock.json')
   checkLock(await json(join(lockDir, 'package.json')), await json(lock), dependencies)
   const snapshot = await json(join(repository, 'source-receipt.json'))
@@ -142,13 +126,6 @@ async function prepare(runtime, output, published) {
         const destination = join(modules, pkg.name)
         await pacote.extract(archive, destination, { ignoreScripts: true, integrity: pack.integrity, cache: process.env.npm_config_cache })
         archives.push({ name: pkg.name, version: manifest.version, sha256: sha(bytes) })
-        for (const child of nested.filter(row => row.parent === pkg.name)) {
-          const from = join(cwd, 'node_modules', child.name)
-          const installed = await json(join(from, 'package.json'))
-          assert.equal(installed.name, child.name)
-          assert.equal(installed.version, child.version)
-          await cp(from, join(destination, 'node_modules', child.name), { recursive: true })
-        }
       }
     } finally {
       await rm(build, { recursive: true, force: true, maxRetries: 3 })
@@ -157,7 +134,7 @@ async function prepare(runtime, output, published) {
   await checkDevelopmentPlugins(runtime, output)
   await verifyMediaTemplate(join(modules, '@eduwork/dsh-artifact-services'))
   const receipt = { developmentOnly: true, dshVersion: info.dshVersion, sourceFileSetSHA256: snapshot.fileSetSHA256,
-    productionLockSHA256: await digest(lock), builds, archives, nested }
+    productionLockSHA256: await digest(lock), builds, archives }
   await writeFile(join(output, 'development-plugins.json'), JSON.stringify(receipt, null, 2) + '\n')
   console.log('Prepared', archives.length, 'source plugins from', builds.length, 'build roots')
 }
