@@ -12,7 +12,7 @@ registerHooks({ resolve(specifier, context, next) {
   return stubs[specifier] ? { url: `data:text/javascript,${stubs[specifier]}`, shortCircuit: true } : next(specifier, context)
 } })
 const { SIDEBAR_BROWSER_ENV, serverLaunch, takeSidebarEndpoint } = await import('../lib/sidebar.js')
-const { desktopWidthSetting, workspaceStorage } = await import('../lib/sidebar-client.js')
+const { bindSidebarSettings, desktopWidthSetting, workspaceStorage } = await import('../lib/sidebar-client.js')
 
 const endpoint = 'ws://127.0.0.1:4100/0123456789abcdef0123456789abcdef0123456789abcdef'
 const agent = (origin) => ({ session: { id: 'session-0001', header: origin === undefined ? {} : { origin } } })
@@ -80,4 +80,95 @@ test('pages follow the running entry\'s synced width on DSH 0.3, and the compose
   composed = 'desktop'
   form.notify()
   assert.deepEqual(seen, [['0.3', false], ['0.2', true]])
+})
+
+function widthForms() {
+  const listeners = new Set()
+  let namespaces = []
+  const writes = []
+  const forms = {
+    describe: () => ({
+      getSnapshot: () => ({ view: { namespaces } }),
+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
+      ensure() {},
+    }),
+    get: id => ({ set: (key, value) => writes.push([id, key, value]) }),
+  }
+  function show(...ids) {
+    namespaces = ids.map(ns => ({ ns, value: { sidebarWidth: 'sidebar' } }))
+    for (const listener of listeners) listener()
+  }
+  return { forms, show, writes, listeners }
+}
+
+const browserEntry = patchId => ({
+  moduleName: '@eduwork/dsh-browser-upstream', enabled: true, fiberPhase: 'active',
+  patchId, entryId: 'include:' + patchId,
+})
+
+test('width row follows the active browser patch and writes the same settings namespace', async () => {
+  const { forms, show, writes, listeners } = widthForms()
+  let active, reads = 0
+  const off = bindSidebarSettings(forms, async () => {
+    ++reads
+    return [{ ...browserEntry('eduwork-browser'), enabled: false }, browserEntry('browser-two')]
+  }, form => { active = form; return () => { active = undefined } })
+  show('eduwork-browser')
+  active.set('sidebarWidth', 'desktop')
+  assert.equal(reads, 0)
+  show('browser-two', 'unrelated')
+  assert.equal(active, undefined)
+  await new Promise(resolve => setImmediate(resolve))
+  active.set('sidebarWidth', 'sidebar')
+  show('unrelated', 'browser-two')
+  assert.equal(reads, 1)
+  assert.deepEqual(writes, [['eduwork-browser', 'sidebarWidth', 'desktop'], ['browser-two', 'sidebarWidth', 'sidebar']])
+  show()
+  assert.equal(active, undefined)
+  off()
+  assert.equal(listeners.size, 0)
+})
+
+test('width row ignores unrelated, stale, ambiguous and disposed lookups', async () => {
+  const { forms, show } = widthForms()
+  const pending = []
+  let mounted = 0
+  const off = bindSidebarSettings(forms, () => new Promise(resolve => pending.push(resolve)),
+    () => { ++mounted; return () => {} })
+  const settle = () => new Promise(resolve => setImmediate(resolve))
+  show('one')
+  await settle()
+  show('two')
+  await settle()
+  pending.shift()([browserEntry('one')])
+  pending.shift()([{ ...browserEntry('two'), moduleName: '@example/other' }])
+  await settle()
+  show('one', 'two')
+  await settle()
+  pending.shift()([browserEntry('one'), browserEntry('two')])
+  await settle()
+  show('three')
+  await settle()
+  off()
+  pending.shift()([browserEntry('three')])
+  await settle()
+  assert.equal(mounted, 0)
+})
+
+test('alternate width binding retries an unavailable plugin inventory on settings refresh', async () => {
+  const { forms, show, writes } = widthForms()
+  let form, reads = 0
+  const off = bindSidebarSettings(forms, async () => {
+    if (++reads === 1) throw new Error('disconnected')
+    return [browserEntry('alternate')]
+  }, value => { form = value; return () => { form = undefined } })
+  show('alternate')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(form, undefined)
+  show('alternate')
+  await new Promise(resolve => setImmediate(resolve))
+  form.set('sidebarWidth', 'desktop')
+  assert.deepEqual(writes, [['alternate', 'sidebarWidth', 'desktop']])
+  off()
+  assert.equal(form, undefined)
 })

@@ -1,9 +1,9 @@
 // The desktop application page's half of the Agent's Sidebar browser; see lib/sidebar-client.js.
 import { createElement as h, useRef, useState } from 'react'
 import { Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
-import { SIDEBAR_SETTINGS, connectSidebarBrowser, desktopWidthSetting, workspaceStorage } from '../lib/sidebar-client.js'
+import { SIDEBAR_SETTINGS, bindSidebarSettings, connectSidebarBrowser, desktopWidthSetting, workspaceStorage } from '../lib/sidebar-client.js'
 
-export const inject = ['sidebarRight', 'locale', 'sessions', 'workspaces', 'slots', 'configForms']
+export const inject = ['sidebarRight', 'locale', 'sessions', 'workspaces', 'slots', 'configForms', 'remote']
 
 const width = 'eduworkSidebarBrowserWidth'
 const widthWords = {
@@ -70,16 +70,16 @@ export function apply(ctx, config) {
   const namespace = 'eduworkSidebarBrowser'
   ctx.effect(() => ctx.locale.register(namespace, { zh: { acting: 'Agent 正在操作', stop: '停止' }, en: { acting: 'Agent is browsing', stop: 'Stop' } }))
   const t = ctx.locale.bind(namespace)
-  const form = ctx.configForms.get(SIDEBAR_SETTINGS)
+  const legacyForm = config?.sidebarWidth ? undefined : ctx.configForms.get(SIDEBAR_SETTINGS)
   ctx.effect(() => connectSidebarBrowser({
     bridge, desktop: globalThis.dshDesktop.browser, sidebar: ctx.sidebarRight, document,
     storage: (sessionId, signal) => workspaceStorage(ctx.workspaces.list, sessionId, signal),
     conversation: sessionId => ctx.sessions.binding(sessionId), text: t,
-    desktopWidth: desktopWidthSetting(config, form),
+    desktopWidth: desktopWidthSetting(config, legacyForm),
   }))
   ctx.effect(() => ctx.locale.register(width, widthWords))
   // In Settings → General, after DSH's row choosing where links open (order 17).
-  ctx.effect(() => ctx.configForms.whileServed([SIDEBAR_SETTINGS], () => ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+  ctx.effect(() => bindSidebarSettings(ctx.configForms, () => ctx.remote.pluginManager.listPlugins(), form => ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item', id: 'eduwork-sidebar-browser-width', order: 17.5, locale: width, inject: () => ({ hooks: { settings: form }, choose: value => form.set('sidebarWidth', value) }),
   }, WidthRow))))
   ctx.effect(() => ctx.locale.register(data, dataWords))
