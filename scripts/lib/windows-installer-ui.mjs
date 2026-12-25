@@ -157,7 +157,23 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
   return selected
 }
 
-export function adaptPagesNsh(source) {
+export function safeInstallerFolderName(productName) {
+  const isReserved = name => /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)
+  const trimmed = String(productName ?? '').trim()
+  if (
+    trimmed.length > 0
+    && !/[<>:"/\\|?*\u0000-\u001f]/.test(trimmed)
+    && !/[. ]$/.test(trimmed)
+    && !isReserved(trimmed)
+  ) {
+    return trimmed
+  }
+  const fallback = safeAsciiFilenamePrefix(productName)
+  return isReserved(fallback) ? 'EduWork' : fallback
+}
+
+export function adaptPagesNsh(source, { productName = 'EduWork' } = {}) {
+  const folderName = safeInstallerFolderName(productName).replaceAll('$', '$$$$')
   let result = source.replaceAll('\r\n', '\n')
   result = replaceOnce(
     result,
@@ -272,6 +288,58 @@ export function adaptPagesNsh(source) {
       '    ${NSD_SetText} $InstallerStatus "$InstallerError"',
     ].join('\n'),
     'pages.nsh edited path validation hook',
+  )
+  result = replaceOnce(
+    result,
+    [
+      'Function InstallerBrowsePath',
+      '    Pop $0',
+      '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
+      '    Pop $0',
+      '    ${If} $0 != "error"',
+      '        ${NSD_SetText} $InstallerEdit "$0"',
+      '        Call InstallerValidateEditedPath',
+      '    ${EndIf}',
+      'FunctionEnd',
+    ].join('\n'),
+    [
+      'Function InstallerBrowsePath',
+      '    Pop $0',
+      '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
+      '    Pop $0',
+      '    ${If} $0 != "error"',
+      '        StrLen $2 $0',
+      '        ${While} $2 > 3',
+      '            StrCpy $1 $0 1 -1',
+      '            ${If} $1 != "\\"',
+      '                ${ExitWhile}',
+      '            ${EndIf}',
+      '            StrCpy $0 $0 -1',
+      '            StrLen $2 $0',
+      '        ${EndWhile}',
+      '        ; Append product subfolder on Browse (e.g. D:\\Software -> D:\\Software\\EduWork) unless already',
+      '        ; ending with the product folder or equal to the active registered directory; manual typing stays verbatim.',
+      '        ${If} $EduWorkInitialRegisteredDir == ""',
+      '        ${OrIf} $0 != $EduWorkInitialRegisteredDir',
+      '            StrLen $2 $0',
+      '            ${If} $2 == 3',
+      '                StrCpy $1 $0 1 -1',
+      '                ${If} $1 == "\\"',
+      `                    StrCpy $0 "$0${folderName}"`,
+      '                ${EndIf}',
+      '            ${ElseIf} $2 > 3',
+      '                ${GetFileName} $0 $1',
+      `                \${If} $1 != "${folderName}"`,
+      `                    StrCpy $0 "$0\\${folderName}"`,
+      '                ${EndIf}',
+      '            ${EndIf}',
+      '        ${EndIf}',
+      '        ${NSD_SetText} $InstallerEdit "$0"',
+      '        Call InstallerValidateEditedPath',
+      '    ${EndIf}',
+      'FunctionEnd',
+    ].join('\n'),
+    'pages.nsh browse auto-append product subfolder',
   )
   result = replaceOnce(
     result,
@@ -802,7 +870,7 @@ export async function prepareWindowsInstallerUi({
   for (const name of UPSTREAM_NSIS_FILES) {
     const raw = await readLockedUpstreamFile(upstream, commit, `apps/desktop/installer/${name}`, gitCapture)
     let output = raw
-    if (name === 'pages.nsh') output = adaptPagesNsh(raw)
+    if (name === 'pages.nsh') output = adaptPagesNsh(raw, { productName: desktop.productName })
     else if (name === 'path.nsh') output = adaptPathNsh(raw)
     else if (name === 'lifecycle.nsh') output = adaptLifecycleNsh(raw)
     await writeFile(join(uiDir, name), output, 'utf8')

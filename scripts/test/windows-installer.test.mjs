@@ -13,7 +13,7 @@ import { directoryInstallSection, directoryInstallerExits, directoryInstallerIni
 import {
   BRAND_SPECS, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
   escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
-  readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, verifyX86PeDll,
+  readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, safeInstallerFolderName, verifyX86PeDll,
 } from '../lib/windows-installer-ui.mjs'
 import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
 
@@ -917,6 +917,15 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
     '    ${NSD_GetText} $InstallerEdit $InstallerPath',
     '    Call InstallerValidatePath',
     '    ${NSD_SetText} $InstallerStatus "$InstallerError"',
+    'Function InstallerBrowsePath',
+    '    Pop $0',
+    '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
+    '    Pop $0',
+    '    ${If} $0 != "error"',
+    '        ${NSD_SetText} $InstallerEdit "$0"',
+    '        Call InstallerValidateEditedPath',
+    '    ${EndIf}',
+    'FunctionEnd',
     '        ${If} $R0 == $InstallerMinimizeButton',
     '        ${OrIf} $R0 == $InstallerCloseButton',
     '    ${If} $R0 == $InstallerBrowse',
@@ -925,13 +934,17 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
     '        System::Call \'gdiplus::GdipDeletePen(p r2)\'',
     '    ${EndIf}',
   ].join('\n')
-  const pages = adaptPagesNsh(fakePagesSource)
+  assert.equal(safeInstallerFolderName('EduWork'), 'EduWork')
+  assert.equal(safeInstallerFolderName('EduWork@ECNU'), 'EduWork@ECNU')
+  assert.equal(safeInstallerFolderName('CON'), 'EduWork')
+  const pages = adaptPagesNsh(fakePagesSource, { productName: 'EduWork@ECNU' })
   assert.match(pages, /\$\{If\} \$InstallerDialog == error\n\s+MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   assert.match(pages, /\$\(INSTALLER_VERSION_LINE\)/)
   assert.match(pages, /\$\(INSTALLER_CANCEL\)/)
   assert.match(pages, /\$\{NSD_AddStyle\} \$InstallerStatus \$\{SS_CENTER\}\|\$\{SS_NOPREFIX\}\|\$\{SS_EDITCONTROL\}/)
   assert.doesNotMatch(pages, /SS_CENTERIMAGE/)
   assert.match(pages, /Call InstallerValidatePath\n\s+\$\{If\} \$InstallerError == ""\n\s+Call EduWorkValidateTargetPath/)
+  assert.match(pages, /Function InstallerBrowsePath[\s\S]+\$EduWorkInitialRegisteredDir[\s\S]+StrCpy \$0 "\$0EduWork@ECNU"[\s\S]+\$\{GetFileName\} \$0 \$1[\s\S]+\$\{If\} \$1 != "EduWork@ECNU"[\s\S]+StrCpy \$0 "\$0\\EduWork@ECNU"/)
   assert.throws(() => adaptPagesNsh('broken'), /anchor missing/)
 
   const fakeLifecycleSource = [
