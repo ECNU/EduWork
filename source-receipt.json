@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-25T17:21:49.001Z",
-  "fileSetSHA256": "43339f35354171bb7eb8869a7bdcdbef1c3dc6bc83c309fb3f1822f918809d9a",
+  "createdAt": "2026-12-25T18:04:31.051Z",
+  "fileSetSHA256": "c4bacf5117948be2fcdaf01fea4a2bf3cb345d11629e19f3df167964e6fae8f9",
   "files": [
     {
       "path": ".gitattributes",
@@ -678,6 +678,10 @@
     {
       "path": "docs/releases/0.5.0-dev.20261224.2.md",
       "sha256": "d6c71121e78a5cb33239a2b27f03bf56a35c8ad797c16ee600ba4de175a441fd"
+    },
+    {
+      "path": "docs/releases/0.5.0-dev.20261226.1.md",
+      "sha256": "c61bad41108aff51d88fc85633c5ef6958c4cf1a002c84dd8c5c5cb74b744fcb"
     },
     {
       "path": "docs/SESSION-SEARCH-BACKPORT.md",
