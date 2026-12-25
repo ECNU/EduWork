@@ -23,16 +23,17 @@ export function adaptNativeHostProcess(input, dsh030 = false) {
     : '    private readonly onPlatformSession?: (session: PlatformSession | null) => void,'
   if (dsh030) text = replace(text, "'./parent-authentication.ts'", "'./parent-authentication.mjs'")
   text = replace(text, lastParameter, `${lastParameter}
-    private readonly product: { bootstrap?: unknown; onLog?: (chunk: string) => void; hostEntry?: string } = {},`)
+    private readonly product: { bootstrap?: unknown; onLog?: (chunk: string) => void; hostEntry?: string; electronNode?: boolean } = {},`)
   text = replace(text, "const entry = join(this.runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')",
     `const entry = this.product.hostEntry ?? join(this.runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')
     const bootstrap = this.product.bootstrap === undefined ? '' : JSON.stringify(this.product.bootstrap) + '\\n'
     if (Buffer.byteLength(bootstrap) > 2048) throw new Error('Desktop bootstrap exceeds the maximum length')`)
-  // This distribution runs the Host with bundled Node, not Electron. Do not
-  // let Electron's Node-mode flag leak into external Electron editors.
+  // Use upstream desktopNodeEnvironment when running the Host in Electron's
+  // built-in Node mode (Windows); strip ELECTRON_RUN_AS_NODE when running with
+  // standalone bundled Node (macOS/Linux) so external Electron editors never enter Node mode.
   const environment = dsh030 ? 'environment' : 'this.environment'
   text = replace(text, `env: desktopNodeEnvironment(this.node, undefined, ${environment}),`,
-    `env: (() => { const env = { ...${environment} }; delete env.ELECTRON_RUN_AS_NODE; return env })(),`)
+    `env: this.product.electronNode ? desktopNodeEnvironment(this.node, undefined, ${environment}) : (() => { const env = { ...${environment} }; delete env.ELECTRON_RUN_AS_NODE; return env })(),`)
   text = replace(text, "stdio: ['ignore', 'pipe', 'pipe', 'ipc'],", "stdio: ['pipe', 'pipe', 'pipe', 'ipc'],\n      windowsHide: true,")
   text = replace(text, '    this.child = child', `    child.stdin?.once('error', error => this.fail(error))
     child.stdin?.end(bootstrap)
@@ -51,7 +52,7 @@ export function adaptNativeHostProcess(input, dsh030 = false) {
 export function adaptNativeHostEntry(input, dsh030 = false) {
   let text = input.replaceAll('\r\n', '\n')
   const legacyOffice = text.includes("import * as desktopOffice from './office.ts'")
-  const migrationImports = "import { parse } from 'yaml'\nimport { stageLegacySettings, importLegacySettings } from './settings-migration.mjs'"
+  const migrationImports = "import { resolve as resolvePath } from 'node:path'\nimport { parse } from 'yaml'\nimport { stageLegacySettings, importLegacySettings } from './settings-migration.mjs'"
   text = legacyOffice ? replace(text, "import * as desktopOffice from './office.ts'", migrationImports) : migrationImports + '\n' + text
   // rc.2 no longer needs this import for desktop Office. Our settings migration
   // still needs the same official user-home resolver.
@@ -90,6 +91,43 @@ export function adaptNativeHostEntry(input, dsh030 = false) {
   })`, `  // EduWork's selected composition owns Office authoring dependencies and
   // organization login. Do not install a second set of skills/account hooks.
   await ctx.loader.await()
+  if (process.versions.electron) {
+    // Strip ELECTRON_RUN_AS_NODE from user terminals and external subprocesses
+    // while preserving it for Host-internal Node invocations (process.execPath
+    // and subprocess-local's private runner) and explicit caller overrides.
+    // For Windows ACL confinement runners whose target is not built-in Node,
+    // preload a one-line import so the runner boots in Node mode and clears
+    // ELECTRON_RUN_AS_NODE before CreateProcessAsUserW inherits its environment.
+    const subprocess = ctx.get('subprocess')
+    if (subprocess) {
+      const hasRunAsNode = env => env && Object.keys(env).some(key => key.toUpperCase() === 'ELECTRON_RUN_AS_NODE')
+      const sameExec = value => {
+        if (typeof value !== 'string' || !value || !isAbsolute(value)) return false
+        const left = resolvePath(value), right = resolvePath(process.execPath)
+        return process.platform === 'win32' || process.platform === 'darwin' ? left.toLowerCase() === right.toLowerCase() : left === right
+      }
+      const clearNodeModeFlag = '--import=data:text/javascript,delete%20process.env.ELECTRON_RUN_AS_NODE'
+      const scrub = spec => (hasRunAsNode(spec?.env) ? spec : { ...spec, env: { ...spec?.env, ELECTRON_RUN_AS_NODE: undefined } })
+      const wrapAclRunner = spec => {
+        const argv = spec?.argv
+        if (!Array.isArray(argv) || argv.length < 4 || hasRunAsNode(spec?.env)) return spec
+        if (argv.includes(clearNodeModeFlag)) return spec
+        const sep = argv.indexOf('--')
+        if (sep < 2 || sep + 1 >= argv.length) return spec
+        if (!/(?:^|[\\\\/])dsh-sandbox-windows-acl[\\\\/]/i.test(String(argv[1] ?? ''))) return spec
+        if (sameExec(argv[sep + 1])) return spec
+        return { ...spec, argv: [argv[0], clearNodeModeFlag, ...argv.slice(1)] }
+      }
+      if (typeof subprocess.spawnTerminal === 'function') {
+        const spawnTerminal = subprocess.spawnTerminal.bind(subprocess)
+        subprocess.spawnTerminal = spec => spawnTerminal(scrub(spec))
+      }
+      if (typeof subprocess.spawn === 'function') {
+        const spawn = subprocess.spawn.bind(subprocess)
+        subprocess.spawn = spec => spawn(sameExec(spec?.argv?.[0]) ? wrapAclRunner(spec) : scrub(spec))
+      }
+    }
+  }
   await importLegacySettings(ctx, migration, parse)`)
   return text
 }

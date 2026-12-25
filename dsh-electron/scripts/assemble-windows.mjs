@@ -175,8 +175,12 @@ export async function assembleWindows({
   }
   const expectedPlugins = dsh030 || identity.dshVersion?.startsWith('0.3.')
     ? await verifyDesktopPlugins(product, identity, 'win32-x64') : undefined
-  const nodeLicense = join(dirname(node), 'LICENSE')
-  if (!await isFile(nodeLicense)) throw new Error('Use the extracted official Node distribution, including its LICENSE beside node.exe')
+  const electronNodeVersion = (await capture(join(electronRuntime, 'electron.exe'), ['--version'], {
+    env: { ELECTRON_RUN_AS_NODE: '1' },
+  })).trim()
+  if (electronNodeVersion !== nodeVersion) {
+    throw new Error(`Electron built-in Node.js (${electronNodeVersion}) differs from pinned ${nodeVersion}`)
+  }
 
   await copyTree(electronRuntime, output, payloadFilters)
   const electronLocales = await pruneElectronLocales(output, 'win32')
@@ -191,9 +195,8 @@ export async function assembleWindows({
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
   if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
-  await ensureDir(join(output, 'resources/runtime'))
-  await copyFileTo(node, join(output, 'resources/runtime/node.exe'))
-  await copyFileTo(nodeLicense, join(output, 'resources/runtime/LICENSE-Node'))
+  await ensureDir(join(output, 'resources/runtime/bin'))
+  await copyFileTo(join(scriptRoot, 'node-bin/node.cmd'), join(output, 'resources/runtime/bin/node.cmd'))
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
   const name = identity.brand.product.name
   await writeJSON(join(app, 'package.json'), desktopAppPackage({ identity, version, dataLayout }))
@@ -205,7 +208,9 @@ export async function assembleWindows({
     productName: name,
     productVersion: version,
     product: '../product',
-    node: '../runtime/node.exe',
+    node: '../../EduWork-Electron.exe',
+    nodeBin: '../runtime/bin',
+    browser: '../runtime/EduWork-Browser.exe',
     updateChannel: 'disabled-candidate',
     configurationOwnership: 'user',
     ...portableMigrationConfiguration({ dataLayout, portableMigration, identity }),
@@ -254,6 +259,10 @@ export async function assembleWindows({
   await run('go', ['build', '-buildvcs=false', '-trimpath', '-ldflags', '-s -w -H windowsgui', '-o', updaterPath, './cmd/eduwork-updater'], { cwd: join(scriptRoot, '../../dsh-desktop') })
     .catch(() => { throw new Error('Windows desktop helper build failed') })
   await setUpdaterManifest({ executable: updaterPath })
+  const browserPath = join(output, 'resources/runtime/EduWork-Browser.exe')
+  await ensureDir(dirname(browserPath))
+  await run('go', ['build', '-buildvcs=false', '-trimpath', '-ldflags', '-s -w -H windowsgui', '-o', browserPath, './cmd/eduwork-browser'], { cwd: join(scriptRoot, '../../dsh-desktop') })
+    .catch(() => { throw new Error('Windows desktop browser launcher build failed') })
   await rename(join(output, 'electron.exe'), join(output, 'EduWork-Electron.exe'))
   const executable = join(output, 'EduWork-Electron.exe')
   await setDesktopIcon({ executable, shell: 'electron' })
@@ -270,8 +279,9 @@ export async function assembleWindows({
     distribution: identity.distribution,
     productName: name,
     electronLocales,
-    nodeVersion,
-    nodeSHA256: await sha256File(node),
+    nodeVersion: electronNodeVersion,
+    nodeRuntime: 'electron',
+    nodeSHA256: await sha256File(executable),
     published: false,
     automaticUpdates: config.updateChannel !== 'disabled-candidate',
     pluginPolicy: 'frozen-candidate',

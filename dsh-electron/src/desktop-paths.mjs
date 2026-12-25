@@ -1,6 +1,13 @@
-import { join, resolve, relative, isAbsolute, sep, win32, posix } from 'node:path'
+import { join, resolve, relative, isAbsolute, sep, win32, posix, dirname } from 'node:path'
 import { desktopConfigurationPath } from './configuration-policy.mjs'
 import { existsSync } from 'node:fs'
+
+export function sameExecutable(left, right, platform = process.platform) {
+  if (typeof left !== 'string' || typeof right !== 'string' || !left || !right) return false
+  const path = platform === 'win32' ? win32 : posix
+  const a = path.resolve(left), b = path.resolve(right)
+  return platform === 'win32' || platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b
+}
 
 export function assertSeparateRoots(programRoot, userRoot, platform = process.platform) {
   const path = platform === 'win32' ? win32 : posix
@@ -44,13 +51,16 @@ export function desktopPaths({ appRoot, appData, settings, platform = process.pl
     const rel = relative(norm(root), norm(config))
     if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) throw new Error('Program and user data directories must be separate')
   }
+  const node = resolve(appRoot, settings.node)
   return {
     root,
     userRoot: writableRoot,
     updateDataRoot: testRoot && !installed ? join(dataRoot, 'updates') : join(writableRoot, 'data'),
     skillsManifestPath: mac ? join(appRoot, '../bundled-skills.json') : join(root, 'RELEASE-MANIFEST.json'),
     product: resolve(appRoot, settings.product),
-    node: resolve(appRoot, settings.node),
+    node,
+    nodeBin: settings.nodeBin ? resolve(appRoot, settings.nodeBin) : dirname(node),
+    ...(settings.browser ? { browser: resolve(appRoot, settings.browser) } : {}),
     home: join(dataRoot, 'dsh'),
     userData: join(dataRoot, 'browser'),
     logs: join(dataRoot, 'logs'),

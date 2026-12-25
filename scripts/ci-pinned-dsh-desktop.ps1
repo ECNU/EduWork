@@ -111,7 +111,8 @@ try {
     $result.checks.archiveManifest='passed'
     & $node (Join-Path $CoreRoot 'scripts/verify-media-template.mjs') $frozen
     $result.checks.mediaTemplate='passed'
-    & $node (Join-Path $CoreRoot 'scripts/check-desktop-runtimes.mjs') $desktop (Join-Path $public 'native-runtimes.json')
+    $runtimeCheckArgs = if ($IsWindows) { @('--node-runtime=standalone') } else { @() }
+    & $node (Join-Path $CoreRoot 'scripts/check-desktop-runtimes.mjs') $desktop (Join-Path $public 'native-runtimes.json') @runtimeCheckArgs
     $result.checks.nativeRuntimes='passed'
     # Synthetic profile only: downloaded publisher configuration never enters
     # the public payload or logs. Live bootstrap acceptance runs separately.

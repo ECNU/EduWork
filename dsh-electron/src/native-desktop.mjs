@@ -40,7 +40,7 @@ const loginShellRead = new AbortController()
 const locale = () => bridge?.locale() ?? brandDesktopLocale(resolveDesktopLocale(app.getLocale()), app.getName())
 const sidebarBrowser = createSidebarBrowser({ getWindow: () => mainWindow })
 const backend = new DesktopBackendController(onFailure => new DesktopHostProcess(product.node, product.profile, undefined,
-  { bootstrap: nativeBootstrap(), onLog: desktopHostLog, onFailure, environment: hostEnvironment }), state => {
+  { bootstrap: nativeBootstrap(), onLog: desktopHostLog, onFailure, environment: hostEnvironment, nodeBin: product.nodeBin }), state => {
   if (state.phase === 'error' && !isQuitting()) reportWindowFailure(state.failure, hostStarting ? 'host' : 'main')
 })
 async function closeBackend(requireGraceful = false) {
