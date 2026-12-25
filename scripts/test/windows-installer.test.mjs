@@ -242,16 +242,20 @@ test('installer candidate verification rejects Source Alpha and mismatched ident
   assert.throws(() => verifyInstalledCandidate({ ...valid, desktop: { ...desktop, distribution: '../escape' }, release: { ...release, distribution: '../escape' } }), /Distribution identifier/)
 })
 
-test('NSIS include pins the per-user program directory per distribution', () => {
+test('NSIS include pins per-user mode and resolves authoritative registered location with default fallback', () => {
   assert.throws(() => installerInclude({ distribution: '../escape' }), /Distribution identifier/)
   const include = installerInclude(desktop)
   assert.match(include, /!macro customInit/)
+  assert.match(include, /ReadRegStr \$0 HKCU "\$\{INSTALL_REGISTRY_KEY\}" InstallLocation/)
+  assert.match(include, /ReadRegStr \$1 HKCU "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation/)
   assert.match(include, /StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"/)
-  assert.match(include, /!macro customInstallMode/)
-  assert.match(include, /StrCpy \$installMode CurrentUser/)
-  assert.match(include, /StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"/)
+  const modeMacro = include.match(/!macro customInstallMode\n([\s\S]*?)\n!macroend/)[1]
+  assert.match(modeMacro, /StrCpy \$installMode CurrentUser/)
+  assert.doesNotMatch(modeMacro, /StrCpy \$INSTDIR/)
   assert.match(include, /!macro customInstall/)
   assert.match(include, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"/)
+  assert.match(include, /Unable to verify private InstallLocation registration/)
+  assert.match(include, /Unable to verify Uninstall InstallLocation registration/)
 })
 
 test('installed Toast CLSIDs are deterministic RFC 4122 UUIDv5 values per app ID', () => {
@@ -422,7 +426,9 @@ test('NSIS only accepts the edition-specific data deletion switch for a non-upgr
 test('NSIS binds install identity before stock removal and verifies it before data cleanup', () => {
   const include = installerInclude(desktop)
   assert.match(include, /!macro customUnInstall\n[\s\S]*Call un\.BindEduWorkInstall/)
-  assert.match(include, /Function un\.BindEduWorkInstall\n[\s\S]*\$installMode[\s\S]*InstallLocation[\s\S]*GetFileAttributesW[\s\S]*StrCpy \$EduWorkVerifiedInstDir \$INSTDIR/)
+  const bindFn = include.match(/Function un\.BindEduWorkInstall\n([\s\S]*?)\nFunctionEnd/)[1]
+  assert.match(bindFn, /\$installMode[\s\S]*INSTALL_REGISTRY_KEY[\s\S]*UNINSTALL_REGISTRY_KEY[\s\S]*GetFileAttributesW[\s\S]*eduwork\.desktop\.json[\s\S]*StrCpy \$EduWorkVerifiedInstDir \$INSTDIR/)
+  assert.doesNotMatch(bindFn, /\$LOCALAPPDATA\\Programs\\EduWork/)
   assert.match(include, /!macro unregisterFileAssociations\n[\s\S]*!insertmacro EduWorkIfDeleteRequested\s+Call un\.DeletePersonalData/)
   assert.match(include, /Function un\.DeletePersonalData\n[\s\S]*verify-install[\s\S]*\$EduWorkVerifiedInstDir[\s\S]*GetFileAttributesW[\s\S]*"cleanup"[\s\S]*Call un\.DeleteEduWorkTree/)
   assert.equal([...include.matchAll(/CompareStringOrdinal\(w "\$(?:INSTDIR|0|EduWorkVerifiedInstDir)", i -1, w "\$(?:INSTDIR|LOCALAPPDATA[^\n"]+)", i -1, i 1\)i\.r2'\n\s+\$\{if\} \$2 <> 2/g)].length, 3)
@@ -431,7 +437,7 @@ test('NSIS binds install identity before stock removal and verifies it before da
 
 test('only an interactive portable migration may proceed past Setup initialization with consent', () => {
   const include = installerInclude(desktop, 'C:\\test path\\Updater.exe')
-  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"\s+StrCpy \$InstallerPath \$INSTDIR/)
+  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"\s+\$\{EndIf\}\s+StrCpy \$InstallerPath \$INSTDIR/)
   const prompt = include.match(/!macro EduWorkConfirmPortableMigration\n([\s\S]*?)\n!macroend/)[1]
   assert.match(prompt, /\$\{GetOptions\} .* "--eduwork-portable-migration" .*\s+\$\{ifNot\} \$\{Errors\}/)
   assert.match(prompt, /\$\{Silent\}\s+\$\{orIf\} .*S!= "--updated --force-run --eduwork-portable-migration"\s+SetErrorLevel 1\s+Quit/)
@@ -620,6 +626,11 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const uninstall = (await readTemplate('uninstaller.nsh')).replaceAll('\r\n', '\n')
   const uninstaller = directoryUninstaller(uninstall)
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
+  assert.match(uninstaller, /Var dshUninstallDirectory\nFunction un\.onInit\n  StrCpy \$dshUninstallDirectory \$INSTDIR/)
+  assert.ok(uninstaller.indexOf('ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation') < uninstaller.indexOf('call un.checkAppRunning'))
+  assert.match(uninstaller, /!insertmacro initMultiUser\n  StrCpy \$INSTDIR \$dshUninstallDirectory/)
+  assert.throws(() => directoryUninstaller(uninstall.replace('Function un.onInit', 'Function un.other')), /template changed/)
+  assert.throws(() => directoryUninstaller(uninstall.replace('  !insertmacro initMultiUser', '  !insertmacro other')), /template changed/)
   const programRemoval = uninstaller.slice(uninstaller.indexOf('!ifmacrodef customRemoveFiles'))
   assert.match(programRemoval, /SetOutPath \$TEMP[\s\S]+GetFileAttributesW\(w "\$R1"\)i\.R0 \?e[\s\S]+IntOp \$R3 \$R0 & 0x410\n\s+\$\{if\} \$R3 != 16[\s\S]+Abort "The installation path is not a regular directory\."[\s\S]+MoveFileExW\(w "\$R1", w "\$R2", i 0\) i\.R0 \?e/)
   assert.match(programRemoval, /IntOp \$R3 \$R3 \+ 6[\s\S]+IntOp \$R3 \$R3 \+ 4[\s\S]+\$R3 >= \$\{NSIS_MAX_STRLEN\}[\s\S]+Abort "The extended installation path is too long to uninstall\."/)

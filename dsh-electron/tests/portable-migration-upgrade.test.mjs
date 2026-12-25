@@ -12,7 +12,7 @@ const semver = pathToFileURL(createRequire(new URL('../../scripts/electron-build
 const hook = registerHooks({ resolve(specifier, context, next) {
   return next(specifier === 'semver' && /\/(portable-migration-upgrade|portable-installer-feed)\.mjs$/.test(context.parentURL) ? semver : specifier, context)
 } })
-const { createPortableMigration } = await import('../src/portable-migration-upgrade.mjs')
+const { createPortableMigration, locateInstalledEduwork } = await import('../src/portable-migration-upgrade.mjs')
 hook.deregister()
 
 const version = '0.4.14'
@@ -220,4 +220,34 @@ test('migration blocks both download and handoff while content is busy, pending 
     delete owner[state]
   }
   await assert.rejects(coordinator.action('schedule-update'), /仅支持/)
+})
+
+test('locateInstalledEduwork invokes helper locate mode and validates status payload', async () => {
+  let captured
+  const found = await locateInstalledEduwork({
+    helper: 'C:\\Portable\\resources\\update\\EduWork-Updater.exe',
+    distribution: 'eduwork',
+    parentPid: 1234,
+    run: async (file, args) => {
+      captured = { file, args }
+      return { stdout: JSON.stringify({ status: 'found', root: 'D:\\Apps\\EduWork', executable: 'D:\\Apps\\EduWork\\EduWork-Electron.exe', version: '0.5.0' }) + '\n' }
+    },
+  })
+  assert.deepEqual(captured, {
+    file: 'C:\\Portable\\resources\\update\\EduWork-Updater.exe',
+    args: ['portable-migration', '--mode', 'locate', '--distribution', 'eduwork', '--parent-pid', '1234'],
+  })
+  assert.equal(found.status, 'found')
+  assert.equal(found.root, 'D:\\Apps\\EduWork')
+
+  const missing = await locateInstalledEduwork({
+    helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
+    run: async () => ({ stdout: '{"status":"not_installed"}\n' }),
+  })
+  assert.equal(missing.status, 'not_installed')
+
+  await assert.rejects(locateInstalledEduwork({
+    helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
+    run: async () => ({ stdout: '{"status":"unexpected"}' }),
+  }), /无法解析安装版位置查询结果/)
 })

@@ -157,29 +157,11 @@ func migrationInstallerPath(cache, installer, product, version string) bool {
 }
 
 func installedMigrationExecutable(local, distribution, minimum string) (string, error) {
-	root := filepath.Join(local, "Programs", "EduWork", distribution)
-	var installed migrationIdentity
-	if err := readMigrationJSON(filepath.Join(root, "resources", "app", "eduwork.desktop.json"), &installed); err != nil {
+	match, err := resolveInstalledMigrationWithReader(local, distribution, minimum, readHKCUInstalledRegistration)
+	if err != nil {
 		return "", err
 	}
-	if installed.SchemaVersion != 1 || installed.Shell != "electron" || installed.DataLayout != "installed" || installed.Distribution != distribution || installed.AppID != "org.eduwork."+distribution+".electron" {
-		return "", errors.New("installed EduWork identity does not match the portable edition")
-	}
-	if minimum == "" {
-		minimum = installed.ProductVersion
-	}
-	if comparison, err := CompareVersions(installed.ProductVersion, minimum); err != nil || comparison < 0 {
-		return "", errors.New("installed EduWork does not meet the migration version")
-	}
-	executable := filepath.Join(root, "EduWork-Electron.exe")
-	if err := requireMigrationPath(executable); err != nil {
-		return "", err
-	}
-	info, err := os.Lstat(executable)
-	if err != nil || !info.Mode().IsRegular() {
-		return "", errors.New("installed EduWork executable is missing or invalid")
-	}
-	return executable, nil
+	return match.Executable, nil
 }
 
 func startInstalledMigration(executable string) error {
@@ -222,9 +204,9 @@ func RunPortableMigration(args []string) (result error) {
 	if err := options.Parse(args); err != nil {
 		return err
 	}
-	needIntent := (*mode != "redirect" && *mode != "cleanup") || *intent != ""
+	needIntent := (*mode != "redirect" && *mode != "cleanup" && *mode != "locate") || *intent != ""
 	detached := *mode == "install" || *mode == "redirect"
-	if options.NArg() != 0 || (!detached && *mode != "probe" && *mode != "withdraw" && *mode != "cleanup") || (!detached && *worker) ||
+	if options.NArg() != 0 || (!detached && *mode != "probe" && *mode != "withdraw" && *mode != "cleanup" && *mode != "locate") || (!detached && *worker) ||
 		!migrationDistribution.MatchString(*distribution) || (needIntent && !migrationID.MatchString(*intent)) ||
 		*parent <= 0 || *parent > 1<<31-1 || os.Getenv("EDUWORK_DESKTOP_TEST_DATA_ROOT") != "" {
 		return errors.New("invalid portable migration arguments")
@@ -254,6 +236,9 @@ func RunPortableMigration(args []string) (result error) {
 	directory := filepath.Join(local, "EduWork")
 	cache := filepath.Join(directory, *distribution+".portable-installers")
 	intentPath := filepath.Join(directory, *distribution+".portable-migration.json")
+	if *mode == "locate" {
+		return writeLocateResult(resolveInstalledLocation(local, *distribution, readHKCUInstalledRegistration))
+	}
 	if *mode == "cleanup" {
 		return cleanMigrationInstallerCache(cache, intentPath)
 	}
@@ -410,8 +395,12 @@ func runMigrationInstaller(cache, intentPath, local, root string, desktop migrat
 		_ = os.Remove(installer)
 		_ = os.Remove(filepath.Dir(installer))
 	}()
-	if executable, err := installedMigrationExecutable(local, desktop.Distribution, intent.InstallerVersion); err == nil {
-		return startInstalledMigration(executable)
+	match, matchErr := resolveInstalledMigrationWithReader(local, desktop.Distribution, intent.InstallerVersion, readHKCUInstalledRegistration)
+	if matchErr == nil {
+		return startInstalledMigration(match.Executable)
+	}
+	if errors.Is(matchErr, errInstalledRegistrationCorrupt) {
+		return matchErr
 	}
 	file, err := verifyMigrationInstaller(installer, algorithm, digest, bytes)
 	if err != nil {

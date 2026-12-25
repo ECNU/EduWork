@@ -138,3 +138,13 @@ export async function launchPortableMigrationHelper({ helper, mode, distribution
   }
   await run(helper, args, { windowsHide: true, timeout: 15000 })
 }
+
+export async function locateInstalledEduwork({ helper, distribution, parentPid = process.pid, run = promisify(execFile) }) {
+  const args = ['portable-migration', '--mode', 'locate', '--distribution', distribution, '--parent-pid', String(parentPid)]
+  const { stdout } = await run(helper, args, { windowsHide: true, timeout: 15000, encoding: 'utf8' })
+  const result = JSON.parse(String(stdout ?? '').trim())
+  if (!result || !['found', 'not_installed', 'corrupt'].includes(result.status)) {
+    throw new Error('无法解析安装版位置查询结果')
+  }
+  return result
+}

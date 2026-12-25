@@ -196,6 +196,52 @@ export function installWindowsDirectoryInstaller({ builderCli, staging, uiDir = 
  */
 export function directoryUninstaller(source) {
   let result = source.replaceAll('\r\n', '\n')
+  result = replaceOnce(
+    result,
+    'Function un.onInit',
+    'Var dshUninstallDirectory\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR',
+  )
+  result = replaceOnce(
+    result,
+    [
+      '  ${IfNot} ${Errors}',
+      '    SetSilent silent',
+      '  ${EndIf}',
+    ].join('\n'),
+    [
+      '  ${IfNot} ${Errors}',
+      '    SetSilent silent',
+      '  ${EndIf}',
+      '  ${If} ${isUpdated}',
+      '    ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation',
+      '    ${If} $R0 == ""',
+      '      SetErrorLevel 2',
+      '      Quit',
+      '    ${EndIf}',
+      '    GetFullPathName $R0 "$R0\\."',
+      '    GetFullPathName $R1 "$dshUninstallDirectory\\."',
+      '    ${If} $R0 != $R1',
+      '      SetErrorLevel 2',
+      '      Quit',
+      '    ${EndIf}',
+      '  ${ElseIf} ${Silent}',
+      '    ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation',
+      '    ${If} $R0 != ""',
+      '      GetFullPathName $R0 "$R0\\."',
+      '      GetFullPathName $R1 "$dshUninstallDirectory\\."',
+      '      ${If} $R0 != $R1',
+      '        SetErrorLevel 2',
+      '        Quit',
+      '      ${EndIf}',
+      '    ${EndIf}',
+      '  ${EndIf}',
+    ].join('\n'),
+  )
+  result = replaceOnce(
+    result,
+    '  !insertmacro initMultiUser',
+    '  !insertmacro initMultiUser\n  StrCpy $INSTDIR $dshUninstallDirectory',
+  )
   result = replaceOnce(result, stockProgramRemoval, directoryProgramRemoval)
   result = replaceOnce(result, stockDataRemoval, '')
   for (const anchor of [
