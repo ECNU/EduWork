@@ -130,16 +130,78 @@ test('quit inspector sees official persisted schedules without a loaded Agent', 
 })
 
 
-test('bundled Node Host does not leak Electron Node mode to an external editor', {skip: !upstream}, async () => {
+test('Host env strips Electron Node mode for standalone Node and enables it for built-in Electron Node', {skip: !upstream}, async () => {
   const adapted = adaptNativeHostProcess(await source('apps/desktop/src/host-process.ts'), true)
-  const expression = adapted.match(/env: (\(\(\) => \{ const env = \{ \.\.\.environment \}; delete env.ELECTRON_RUN_AS_NODE; return env \}\)\(\)),/)?.[1]
+  const expression = adapted.match(/env: (this\.product\.electronNode \? desktopNodeEnvironment\(this\.node, undefined, environment\) : \(\(\) => \{ const env = \{ \.\.\.environment \}; delete env\.ELECTRON_RUN_AS_NODE; return env \}\)\(\)),/)?.[1]
   assert.ok(expression)
+  const nodeEnvCode = code(await source('apps/desktop/src/node-environment.ts')).replace(/^import .*$/gm, '').replace('export function', 'function')
+  const desktopNodeEnvironment = runInNewContext(nodeEnvCode + '\ndesktopNodeEnvironment', { delimiter: ';' })
   const original = {ELECTRON_RUN_AS_NODE: '1', PATH: '/synthetic/bin', LANG: 'zh_CN.UTF-8'}
-  const actual = runInNewContext(expression.replaceAll('environment', 'parent'), {parent: original})
-  assert.equal(actual.ELECTRON_RUN_AS_NODE, undefined)
-  assert.equal(actual.PATH, original.PATH)
-  assert.equal(actual.LANG, original.LANG)
+  const standalone = runInNewContext(expression.replaceAll('this.', 'self.').replaceAll('environment', 'parent'), {
+    self: { node: '/synthetic/node', product: { electronNode: false } },
+    desktopNodeEnvironment,
+    parent: original,
+  })
+  assert.equal(standalone.ELECTRON_RUN_AS_NODE, undefined)
+  assert.equal(standalone.PATH, original.PATH)
+  assert.equal(standalone.LANG, original.LANG)
   assert.equal(original.ELECTRON_RUN_AS_NODE, '1')
-  const child = execFileSync(process.execPath, ['-e', 'process.stdout.write(String(process.env.ELECTRON_RUN_AS_NODE))'], { env: actual, encoding: 'utf8' })
+  const child = execFileSync(process.execPath, ['-e', 'process.stdout.write(String(process.env.ELECTRON_RUN_AS_NODE))'], { env: standalone, encoding: 'utf8' })
+  assert.equal(child, 'undefined')
+
+  const builtin = runInNewContext(expression.replaceAll('this.', 'self.').replaceAll('environment', 'parent'), {
+    self: { node: '/synthetic/EduWork-Electron.exe', product: { electronNode: true } },
+    desktopNodeEnvironment,
+    parent: { PATH: '/synthetic/bin', LANG: 'zh_CN.UTF-8' },
+  })
+  assert.equal(builtin.ELECTRON_RUN_AS_NODE, '1')
+  assert.equal(builtin.PATH, '/synthetic/bin')
+  assert.equal(builtin.DSH_DESKTOP_NODE_EXECUTABLE, undefined)
+})
+
+test('Electron Node-mode Host strips ELECTRON_RUN_AS_NODE from terminals, external spawns, and Windows ACL runners', {skip: !upstream}, async () => {
+  const entry = adaptNativeHostEntry(await source('apps/desktop-host/src/index.ts'), true)
+  const block = entry.match(/if \(process\.versions\.electron\) \{\n([\s\S]*?)\n  \}\n  await importLegacySettings/)?.[1]
+  assert.ok(block, 'expected Electron subprocess isolation block in adapted Host entry')
+  const seen = { terminal: [], spawn: [] }
+  const subprocess = {
+    spawnTerminal(spec) { seen.terminal.push(spec); return 'terminal-ok' },
+    spawn(spec) { seen.spawn.push(spec); return 'spawn-ok' },
+  }
+  const install = runInNewContext(`(function(ctx, process, isAbsolute, resolvePath) {\n${block}\n})`)
+  install(
+    { get: name => (name === 'subprocess' ? subprocess : undefined) },
+    { versions: { electron: '44.11.5' }, execPath: process.execPath, platform: process.platform },
+    value => /^[A-Za-z]:[\\/]|^\//.test(value),
+    value => value,
+  )
+
+  const aclRunner = 'C:\\app\\node_modules\\@deepseek-ai\\dsh-sandbox-windows-acl\\lib\\runner.js'
+  subprocess.spawnTerminal({ argv: ['powershell.exe'], env: { FOO: '1' } })
+  subprocess.spawnTerminal({ argv: ['powershell.exe'], env: { ELECTRON_RUN_AS_NODE: '1' } })
+  subprocess.spawn({ argv: ['code.exe', '.'], env: { FOO: '1' } })
+  subprocess.spawn({ argv: [process.execPath, 'codex.js', 'login', 'status'], env: { FOO: '1' } })
+  subprocess.spawn({ argv: ['other.exe'], env: { electron_run_as_node: '1' } })
+  subprocess.spawn({ argv: [process.execPath, aclRunner, '--workspace', 'C:\\ws', '--', 'powershell.exe', '-NoProfile'], env: { FOO: '1' } })
+  subprocess.spawn({ argv: [process.execPath, aclRunner, '--workspace', 'C:\\ws', '--', process.execPath, 'worker.js'], env: { FOO: '1' } })
+
+  assert.equal('ELECTRON_RUN_AS_NODE' in seen.terminal[0].env, true)
+  assert.equal(seen.terminal[0].env.ELECTRON_RUN_AS_NODE, undefined)
+  assert.equal(seen.terminal[1].env.ELECTRON_RUN_AS_NODE, '1')
+  assert.equal('ELECTRON_RUN_AS_NODE' in seen.spawn[0].env, true)
+  assert.equal(seen.spawn[0].env.ELECTRON_RUN_AS_NODE, undefined)
+  assert.equal('ELECTRON_RUN_AS_NODE' in seen.spawn[1].env, false)
+  assert.equal(seen.spawn[2].env.electron_run_as_node, '1')
+  const flag = '--import=data:text/javascript,delete%20process.env.ELECTRON_RUN_AS_NODE'
+  assert.equal(seen.spawn[3].argv[1], flag)
+  assert.equal(seen.spawn[3].argv[2], aclRunner)
+  assert.equal(seen.spawn[4].argv[1], aclRunner)
+
+  // Verify the --import preload actually strips ELECTRON_RUN_AS_NODE before child spawns.
+  const child = execFileSync(process.execPath, [
+    flag,
+    '-e',
+    'import("node:child_process").then(({ execFileSync }) => process.stdout.write(execFileSync(process.execPath, ["-e", "process.stdout.write(String(process.env.ELECTRON_RUN_AS_NODE))"], { encoding: "utf8" })))',
+  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' })
   assert.equal(child, 'undefined')
 })

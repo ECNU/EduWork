@@ -1,11 +1,11 @@
-import { assertPinnedNodeVersion } from './lib/node-runtime-contract.mjs'
+import { assertPinnedNodeVersion, assertWindowsRuntimeLayout } from './lib/node-runtime-contract.mjs'
 import { detectMacosAppHardenedRuntime, verifyMacosDesktopRuntimeEntitlements } from './lib/macos-runtime-entitlements.mjs'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
 
@@ -13,6 +13,7 @@ import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
 const positional = []
 let cliRequireHardenedRuntime = false
 let cliArch
+let cliNodeRuntime
 for (let index = 2; index < process.argv.length; index += 1) {
   const arg = process.argv[index]
   if (arg === '--require-hardened-runtime') {
@@ -22,28 +23,71 @@ for (let index = 2; index < process.argv.length; index += 1) {
     assert.ok(cliArch, '--arch requires a value (arm64 or x64)')
   } else if (arg.startsWith('--arch=')) {
     cliArch = arg.slice('--arch='.length)
+  } else if (arg === '--node-runtime') {
+    cliNodeRuntime = process.argv[++index]
+    assert.ok(cliNodeRuntime, '--node-runtime requires a value (electron or standalone)')
+  } else if (arg.startsWith('--node-runtime=')) {
+    cliNodeRuntime = arg.slice('--node-runtime='.length)
   } else {
     positional.push(arg)
   }
 }
-assert.ok(positional[0], 'Usage: node scripts/check-desktop-runtimes.mjs <desktop-path> [output-json] [--require-hardened-runtime] [--arch arm64|x64]')
+assert.ok(positional[0], 'Usage: node scripts/check-desktop-runtimes.mjs <desktop-path> [output-json] [--require-hardened-runtime] [--arch arm64|x64] [--node-runtime electron|standalone]')
 const desktop = resolve(positional[0])
 const outputPath = positional[1]
 const mac = process.platform === 'darwin'
 const resources = join(desktop, mac ? 'Contents/Resources' : 'resources')
+const appRoot = join(resources, 'app')
+const desktopConfig = JSON.parse(await readFile(join(appRoot, 'eduwork.desktop.json'), 'utf8'))
 const product = join(resources, 'product')
 const native = await prepareNativeResources({ product })
 const { pluginConfig } = native
 assert.ok(native.environment.DSH_OFFICE_PYTHON, 'Offline native resources are required')
+const electronExecutable = join(desktop, mac ? 'Contents/MacOS/Electron' : 'EduWork-Electron.exe')
+let node = resolve(appRoot, desktopConfig.node ?? (mac ? '../runtime/node' : '../runtime/node.exe'))
+let nodeBin = desktopConfig.nodeBin ? resolve(appRoot, desktopConfig.nodeBin) : dirname(node)
+let electronNode = false
 // The desktop executable itself serves as Chromium (automation-browser.mjs).
-const environment = { ...native.environment, DSH_MEDIA_BROWSER: join(desktop, mac ? 'Contents/MacOS/Electron' : 'EduWork-Electron.exe') }
-const run = async (executable, args) => promisify(execFile)(executable, args, { windowsHide: true, timeout: 30_000, encoding: 'utf8' })
-const node = join(resources, mac ? 'runtime/node' : 'runtime/node.exe')
-const nodeVersion = (await run(node, ['--version'])).stdout.trim()
+// When Windows runs the Host in Electron's built-in Node mode, EduWork-Browser.exe
+// strips ELECTRON_RUN_AS_NODE before forwarding to EduWork-Electron.exe.
+let browserPath = desktopConfig.browser ? resolve(appRoot, desktopConfig.browser) : electronExecutable
+if (!mac) {
+  const layout = await assertWindowsRuntimeLayout({
+    desktop,
+    resources,
+    appRoot,
+    desktopConfig,
+    mode: cliNodeRuntime ?? 'electron',
+  })
+  electronNode = layout.electronNode
+  node = layout.node
+  nodeBin = layout.nodeBin
+  browserPath = layout.browserPath
+}
+const environment = {
+  ...native.environment,
+  DSH_MEDIA_BROWSER: browserPath,
+  ...(electronNode ? { DSH_OFFICE_NODE: join(nodeBin, 'node.cmd') } : {}),
+}
+const run = async (executable, args, extraEnv) => promisify(execFile)(executable, args, {
+  windowsHide: true,
+  timeout: 30_000,
+  encoding: 'utf8',
+  ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
+})
+const nodeEnv = electronNode ? { ELECTRON_RUN_AS_NODE: '1' } : undefined
+const nodeVersion = (await run(node, ['--version'], nodeEnv)).stdout.trim()
 assertPinnedNodeVersion(nodeVersion, 'Extracted desktop Node.js')
-const nodeArch = (await run(node, ['-p', 'process.arch'])).stdout.trim()
+const nodeArch = (await run(node, ['-p', 'process.arch'], nodeEnv)).stdout.trim()
 const targetArch = cliArch ?? nodeArch
 assert.equal(nodeArch, cliArch ?? process.arch, 'Bundled Node architecture')
+if (electronNode) {
+  const shim = join(nodeBin, 'node.cmd')
+  const shimVersion = (await run(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', shim, '--version'], {
+    DSH_DESKTOP_NODE_EXECUTABLE: node,
+  })).stdout.trim()
+  assert.equal(shimVersion, nodeVersion, 'Bundled node.cmd wrapper must forward to Electron Node mode')
+}
 
 // Do not let the CI machine's installed browser or a maintainer override mask
 // a missing connection between the product resource manifest and its tools.
@@ -82,7 +126,8 @@ const requireHardenedRuntime = mac
 const macosRuntimeEntitlements = mac
   ? await verifyMacosDesktopRuntimeEntitlements({ app: desktop, arch: targetArch, requireHardenedRuntime })
   : undefined
-const { convertOfficeFile } = await load('@eduwork/dsh-artifact-services/lib/official-office.js')
+const { convertOfficeFile, officialOfficeProvider } = await load('@eduwork/dsh-artifact-services/lib/official-office.js')
+assert.ok(officialOfficeProvider(environment), 'Official Office skill provider must register under the packaged Node runtime')
 const officeWork = await realpath(await mkdtemp(join(tmpdir(), 'eduwork-office-runtime-')))
 let office
 try {

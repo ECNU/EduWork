@@ -1,6 +1,7 @@
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createHost, authenticate } from './host-transport.mjs'
+import { sameExecutable } from './desktop-paths.mjs'
 import { forwardWebRequest, serveWebDocument } from './web-document.mjs'
 import { classifyDesktopRequest } from './desktop-web-paths.mjs'
 
@@ -23,8 +24,8 @@ export class DesktopHostProcess {
     this.#webRoot = join(this.#runtime, 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
     this.#host = createHost(node, this.#runtime, projectDir, {
       inspectPort, environment: options.environment ?? process.env, onFailure: options.onFailure,
-      packageManager: { pnpm: join(this.#runtime, 'node_modules/pnpm/bin/pnpm.mjs'), nodeBin: dirname(node) },
-    }, { bootstrap: options.bootstrap, onLog: options.onLog })
+      packageManager: { pnpm: join(this.#runtime, 'node_modules/pnpm/bin/pnpm.mjs'), nodeBin: options.nodeBin ?? dirname(node) },
+    }, { bootstrap: options.bootstrap, onLog: options.onLog, electronNode: sameExecutable(node, process.execPath) })
   }
   async start() {
     const ready = await this.#host.start()
