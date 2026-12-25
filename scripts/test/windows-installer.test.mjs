@@ -246,16 +246,16 @@ test('NSIS include pins per-user mode and resolves authoritative registered loca
   assert.throws(() => installerInclude({ distribution: '../escape' }), /Distribution identifier/)
   const include = installerInclude(desktop)
   assert.match(include, /!macro customInit/)
-  assert.match(include, /ReadRegStr \$0 HKCU "\$\{INSTALL_REGISTRY_KEY\}" InstallLocation/)
-  assert.match(include, /ReadRegStr \$1 HKCU "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation/)
+  assert.match(include, /inspect-install --mode installer --distribution eduwork/)
+  assert.match(include, /inspect-install --mode installer-pre-promote --distribution eduwork --target "\$INSTDIR"/)
   assert.match(include, /StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"/)
   const modeMacro = include.match(/!macro customInstallMode\n([\s\S]*?)\n!macroend/)[1]
   assert.match(modeMacro, /StrCpy \$installMode CurrentUser/)
   assert.doesNotMatch(modeMacro, /StrCpy \$INSTDIR/)
-  assert.match(include, /!macro customInstall/)
-  assert.match(include, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"/)
-  assert.match(include, /Unable to verify private InstallLocation registration/)
-  assert.match(include, /Unable to verify Uninstall InstallLocation registration/)
+  const customInstall = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)[1]
+  assert.match(customInstall, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"/)
+  assert.match(customInstall, /inspect-install --mode verify-registration --distribution eduwork --target "\$INSTDIR"/)
+  assert.ok(customInstall.indexOf('inspect-install --mode verify-registration') < customInstall.indexOf('!insertmacro dshFinishDirectories'))
 })
 
 test('installed Toast CLSIDs are deterministic RFC 4122 UUIDv5 values per app ID', () => {
@@ -437,7 +437,7 @@ test('NSIS binds install identity before stock removal and verifies it before da
 
 test('only an interactive portable migration may proceed past Setup initialization with consent', () => {
   const include = installerInclude(desktop, 'C:\\test path\\Updater.exe')
-  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"\s+\$\{EndIf\}\s+StrCpy \$InstallerPath \$INSTDIR/)
+  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+inspect-install --mode installer --distribution eduwork[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"[\s\S]+StrCpy \$InstallerPath \$INSTDIR/)
   const prompt = include.match(/!macro EduWorkConfirmPortableMigration\n([\s\S]*?)\n!macroend/)[1]
   assert.match(prompt, /\$\{GetOptions\} .* "--eduwork-portable-migration" .*\s+\$\{ifNot\} \$\{Errors\}/)
   assert.match(prompt, /\$\{Silent\}\s+\$\{orIf\} .*S!= "--updated --force-run --eduwork-portable-migration"\s+SetErrorLevel 1\s+Quit/)
@@ -627,7 +627,7 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const uninstaller = directoryUninstaller(uninstall)
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
   assert.match(uninstaller, /Var dshUninstallDirectory\nFunction un\.onInit\n  StrCpy \$dshUninstallDirectory \$INSTDIR/)
-  assert.ok(uninstaller.indexOf('ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation') < uninstaller.indexOf('call un.checkAppRunning'))
+  assert.ok(uninstaller.indexOf('!insertmacro EduWorkVerifyUninstallOwner') < uninstaller.indexOf('call un.checkAppRunning'))
   assert.match(uninstaller, /!insertmacro initMultiUser\n  StrCpy \$INSTDIR \$dshUninstallDirectory/)
   assert.throws(() => directoryUninstaller(uninstall.replace('Function un.onInit', 'Function un.other')), /template changed/)
   assert.throws(() => directoryUninstaller(uninstall.replace('  !insertmacro initMultiUser', '  !insertmacro other')), /template changed/)
@@ -683,7 +683,7 @@ test('the Node preloader patches the builder CLI’s own NSIS module', async t =
   assert.equal(result.status, 0, result.stderr || result.error?.message)
 })
 
-test('NSIS wires 4-stage extraction and finishes directory promotion before custom registration and Toast updates', () => {
+test('NSIS wires 4-stage extraction, verifies registration before releasing backup, and updates Toast shortcut', () => {
   const include = installerInclude(desktop)
   const extractIdx = include.indexOf('!macro customInstallerExtract ')
   const extractFailIdx = include.indexOf('!macro customInstallerExtractFailed ')
@@ -696,13 +696,13 @@ test('NSIS wires 4-stage extraction and finishes directory promotion before cust
   assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
   assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include ".*installer-directories\.nsh"/)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(install, /Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
+  assert.match(install, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"[\s\S]+inspect-install --mode verify-registration[\s\S]+Call dshCleanupDirectories[\s\S]+Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
   assert.ok(install.includes(String.raw`GetFileAttributesW(w "\\?\$dshOldDirectory")i.r1 ?e`))
   assert.ok(install.includes('finish: previous installation directory remains: $dshOldDirectory'))
   assert.ok(install.includes('finish: could not verify removal of previous installation directory (Windows error $2): $dshOldDirectory'))
   assert.ok(install.includes('FileOpen $1 "$dshDirectoryLogDirectory\\stale-old-directory.log" a'))
   assert.ok(install.includes('FileWriteUTF16LE $1 "$3$\\r$\\n"'))
-  assert.match(install, /GetFileAttributesW[\s\S]+\$\{if\} \$1 != -1[\s\S]+\$\{elseif\} \$2 != 2\n\s+\$\{andIf\} \$2 != 3[\s\S]+\$\{if\} \$3 != ""[\s\S]+\$\{if\} \$0 == 1[\s\S]+SetErrors[\s\S]+Pop \$0[\s\S]+WriteRegStr/)
+  assert.match(install, /GetFileAttributesW[\s\S]+\$\{if\} \$1 != -1[\s\S]+\$\{elseif\} \$2 != 2\n\s+\$\{andIf\} \$2 != 3[\s\S]+\$\{if\} \$3 != ""[\s\S]+\$\{if\} \$0 == 1[\s\S]+SetErrors[\s\S]+Pop \$0[\s\S]+installedToastNoShortcut/)
   assert.doesNotMatch(include, /RMDir\s+\/r/i)
 })
 

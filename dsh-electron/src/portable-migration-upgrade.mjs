@@ -1,6 +1,7 @@
 import semver from 'semver'
 import { portableInstallerTarget } from './portable-installer-feed.mjs'
 import { execFile } from 'node:child_process'
+import { win32 } from 'node:path'
 import { promisify } from 'node:util'
 
 export function createPortableMigration({ source, version, justUpdated, download, verify, reserve, preflight, inspectTasks,
@@ -139,12 +140,38 @@ export async function launchPortableMigrationHelper({ helper, mode, distribution
   await run(helper, args, { windowsHide: true, timeout: 15000 })
 }
 
+function isAbsoluteWindowsLocalPath(value) {
+  return typeof value === 'string' && /^[A-Za-z]:\\/.test(value) && win32.isAbsolute(value)
+}
+
 export async function locateInstalledEduwork({ helper, distribution, parentPid = process.pid, run = promisify(execFile) }) {
   const args = ['portable-migration', '--mode', 'locate', '--distribution', distribution, '--parent-pid', String(parentPid)]
   const { stdout } = await run(helper, args, { windowsHide: true, timeout: 15000, encoding: 'utf8' })
   const result = JSON.parse(String(stdout ?? '').trim())
   if (!result || !['found', 'not_installed', 'corrupt'].includes(result.status)) {
     throw new Error('无法解析安装版位置查询结果')
+  }
+  if (result.status === 'found') {
+    if (!isAbsoluteWindowsLocalPath(result.root) || !isAbsoluteWindowsLocalPath(result.executable) || typeof result.version !== 'string' || !result.version.trim()) {
+      throw new Error('安装版位置查询结果缺少必要字段或路径无效')
+    }
+    const expectedExe = win32.join(win32.normalize(result.root), 'EduWork-Electron.exe').toLowerCase()
+    if (win32.normalize(result.executable).toLowerCase() !== expectedExe) {
+      throw new Error('安装版位置查询结果中的主程序路径与根目录不一致')
+    }
+  }
+  if (result.status === 'corrupt' && result.root !== undefined && result.root !== '' && !isAbsoluteWindowsLocalPath(result.root)) {
+    throw new Error('安装版异常位置查询结果包含无效路径')
+  }
+  return result
+}
+
+export async function verifyInstalledSelfLocation({ helper, distribution, targetRoot, run = promisify(execFile) }) {
+  const args = ['inspect-install', '--mode', 'installed-self', '--distribution', distribution, '--target', targetRoot]
+  const { stdout } = await run(helper, args, { windowsHide: true, timeout: 15000, encoding: 'utf8' })
+  const result = JSON.parse(String(stdout ?? '').trim())
+  if (!result || result.status !== 'found' || !isAbsoluteWindowsLocalPath(result.root)) {
+    throw new Error('当前程序目录与已登记的安装位置不一致')
   }
   return result
 }

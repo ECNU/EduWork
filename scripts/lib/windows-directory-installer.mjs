@@ -46,6 +46,11 @@ export function directoryInstallSection(source) {
 !macroundef uninstallOldVersion
 !macro uninstallOldVersion ROOT_KEY
   !insertmacro readReg $R4 "\${ROOT_KEY}" "\${INSTALL_REGISTRY_KEY}" InstallLocation
+  StrCpy $R5 $R4 1 -1
+  \${While} $R5 == "\\"
+    StrCpy $R4 $R4 -1
+    StrCpy $R5 $R4 1 -1
+  \${EndWhile}
   \${If} $R4 == $INSTDIR
     StrCpy $R0 0
     ClearErrors
@@ -56,7 +61,7 @@ export function directoryInstallSection(source) {
 !macroend`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
 !insertmacro dshStageApplication`)
-  result = replaceOnce(result, '!insertmacro installApplicationFiles', 'Call dshPromoteDirectories\nIfErrors 0 +3\n  SetErrorLevel 2\n  Quit')
+  result = replaceOnce(result, '!insertmacro installApplicationFiles', '!ifmacrodef EduWorkVerifyBeforePromote\n  !insertmacro EduWorkVerifyBeforePromote\n!endif\nCall dshPromoteDirectories\nIfErrors 0 +3\n  SetErrorLevel 2\n  Quit')
   result = replaceOnce(result, '!ifdef UNINSTALLER_ICON\n  File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"\n!endif', '')
   // The staging macro uses the upstream installer macro, including its signed uninstaller.
   return result
@@ -212,29 +217,9 @@ export function directoryUninstaller(source) {
       '  ${IfNot} ${Errors}',
       '    SetSilent silent',
       '  ${EndIf}',
-      '  ${If} ${isUpdated}',
-      '    ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation',
-      '    ${If} $R0 == ""',
-      '      SetErrorLevel 2',
-      '      Quit',
-      '    ${EndIf}',
-      '    GetFullPathName $R0 "$R0\\."',
-      '    GetFullPathName $R1 "$dshUninstallDirectory\\."',
-      '    ${If} $R0 != $R1',
-      '      SetErrorLevel 2',
-      '      Quit',
-      '    ${EndIf}',
-      '  ${ElseIf} ${Silent}',
-      '    ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation',
-      '    ${If} $R0 != ""',
-      '      GetFullPathName $R0 "$R0\\."',
-      '      GetFullPathName $R1 "$dshUninstallDirectory\\."',
-      '      ${If} $R0 != $R1',
-      '        SetErrorLevel 2',
-      '        Quit',
-      '      ${EndIf}',
-      '    ${EndIf}',
-      '  ${EndIf}',
+      '  !ifmacrodef EduWorkVerifyUninstallOwner',
+      '    !insertmacro EduWorkVerifyUninstallOwner',
+      '  !endif',
     ].join('\n'),
   )
   result = replaceOnce(

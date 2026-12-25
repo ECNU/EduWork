@@ -12,7 +12,7 @@ const semver = pathToFileURL(createRequire(new URL('../../scripts/electron-build
 const hook = registerHooks({ resolve(specifier, context, next) {
   return next(specifier === 'semver' && /\/(portable-migration-upgrade|portable-installer-feed)\.mjs$/.test(context.parentURL) ? semver : specifier, context)
 } })
-const { createPortableMigration, locateInstalledEduwork } = await import('../src/portable-migration-upgrade.mjs')
+const { createPortableMigration, locateInstalledEduwork, verifyInstalledSelfLocation } = await import('../src/portable-migration-upgrade.mjs')
 hook.deregister()
 
 const version = '0.4.14'
@@ -250,4 +250,25 @@ test('locateInstalledEduwork invokes helper locate mode and validates status pay
     helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
     run: async () => ({ stdout: '{"status":"unexpected"}' }),
   }), /无法解析安装版位置查询结果/)
+
+  await assert.rejects(locateInstalledEduwork({
+    helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
+    run: async () => ({ stdout: '{"status":"found","root":"relative\\\\path","executable":"D:\\\\Apps\\\\EduWork\\\\EduWork-Electron.exe","version":"0.5.0"}' }),
+  }), /缺少必要字段或路径无效/)
+
+  await assert.rejects(locateInstalledEduwork({
+    helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
+    run: async () => ({ stdout: '{"status":"found","root":"D:\\\\Apps\\\\EduWork","executable":"C:\\\\Other\\\\EduWork-Electron.exe","version":"0.5.0"}' }),
+  }), /主程序路径与根目录不一致/)
+
+  const selfVerified = await verifyInstalledSelfLocation({
+    helper: 'D:\\Apps\\EduWork\\resources\\update\\EduWork-Updater.exe',
+    distribution: 'eduwork',
+    targetRoot: 'D:\\Apps\\EduWork',
+    run: async (file, args) => {
+      assert.deepEqual(args, ['inspect-install', '--mode', 'installed-self', '--distribution', 'eduwork', '--target', 'D:\\Apps\\EduWork'])
+      return { stdout: JSON.stringify({ status: 'found', root: 'D:\\Apps\\EduWork', executable: 'D:\\Apps\\EduWork\\EduWork-Electron.exe', version: '0.5.0' }) }
+    },
+  })
+  assert.equal(selfVerified.root, 'D:\\Apps\\EduWork')
 })

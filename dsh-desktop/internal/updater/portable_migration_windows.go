@@ -376,6 +376,29 @@ func cleanMigrationInstallerCache(cache, intentPath string) error {
 }
 
 func runMigrationInstaller(cache, intentPath, local, root string, desktop migrationIdentity, intentID, installer, algorithm, digest string, bytes int64) error {
+	return runMigrationInstallerWithDeps(cache, intentPath, local, root, desktop, intentID, installer, algorithm, digest, bytes,
+		readHKCUInstalledRegistration, startInstalledMigration, func(installerPath string, file *os.File) error {
+			command := exec.Command(installerPath, "--updated", "--force-run", "--eduwork-portable-migration")
+			command.Dir = filepath.Dir(installerPath)
+			configureMigrationAppCommand(command)
+			err := command.Start()
+			file.Close()
+			if err != nil {
+				return err
+			}
+			return command.Wait()
+		})
+}
+
+func runMigrationInstallerWithDeps(
+	cache, intentPath, local, root string,
+	desktop migrationIdentity,
+	intentID, installer, algorithm, digest string,
+	bytes int64,
+	reader installedRegistryReader,
+	startInstalled func(string) error,
+	runSetup func(string, *os.File) error,
+) error {
 	release, err := installguard.Acquire(cache)
 	if err != nil {
 		return err
@@ -395,26 +418,25 @@ func runMigrationInstaller(cache, intentPath, local, root string, desktop migrat
 		_ = os.Remove(installer)
 		_ = os.Remove(filepath.Dir(installer))
 	}()
-	match, matchErr := resolveInstalledMigrationWithReader(local, desktop.Distribution, intent.InstallerVersion, readHKCUInstalledRegistration)
-	if matchErr == nil {
-		return startInstalledMigration(match.Executable)
+	match, matchErr := resolveInstalledMigrationWithReader(local, desktop.Distribution, intent.InstallerVersion, reader)
+	switch match.Status {
+	case installedStatusFound:
+		if matchErr != nil {
+			return matchErr
+		}
+		return startInstalled(match.Executable)
+	case installedStatusNotInstalled, installedStatusNeedsUpdate:
+		file, err := verifyMigrationInstaller(installer, algorithm, digest, bytes)
+		if err != nil {
+			return err
+		}
+		return runSetup(installer, file)
+	default:
+		if matchErr != nil {
+			return matchErr
+		}
+		return errInstalledRegistrationCorrupt
 	}
-	if errors.Is(matchErr, errInstalledRegistrationCorrupt) {
-		return matchErr
-	}
-	file, err := verifyMigrationInstaller(installer, algorithm, digest, bytes)
-	if err != nil {
-		return err
-	}
-	command := exec.Command(installer, "--updated", "--force-run", "--eduwork-portable-migration")
-	command.Dir = filepath.Dir(installer)
-	configureMigrationAppCommand(command)
-	err = command.Start()
-	file.Close()
-	if err != nil {
-		return err
-	}
-	return command.Wait()
 }
 
 func configureMigrationAppCommand(command *exec.Cmd) {

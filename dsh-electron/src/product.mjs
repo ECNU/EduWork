@@ -24,7 +24,7 @@ import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunD
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
 import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } from './portable-installer-feed.mjs'
-import { createPortableMigration, launchPortableMigrationHelper, locateInstalledEduwork } from './portable-migration-upgrade.mjs'
+import { createPortableMigration, launchPortableMigrationHelper, locateInstalledEduwork, verifyInstalledSelfLocation } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
 import { desktopMigrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { migrationIntentStore } from './first-run-migration-intent.mjs'
@@ -255,15 +255,15 @@ function portableMigrationHelper(options) {
     helper: join(paths.root, 'resources/update/EduWork-Updater.exe'), ...options })
 }
 
-async function resolveRegisteredInstalledRoot() {
+async function locateRegisteredInstalled({ allowCorrupt = false } = {}) {
   const located = await locateInstalledEduwork({
     helper: join(paths.root, 'resources/update/EduWork-Updater.exe'),
     distribution: settings.distribution,
   })
-  if (located.status === 'corrupt') {
+  if (located.status === 'corrupt' && !allowCorrupt) {
     throw Error(located.error || '现有安装版登记异常，请先修复或重新安装后再试')
   }
-  return located.status === 'found' ? located.root : null
+  return located
 }
 
 export async function resolvePortableRedirect() {
@@ -280,8 +280,13 @@ export async function resolvePortableRedirect() {
       const { store, intent } = gate
       const release = await store.claim(intent.id)
       try {
-        const installed = await resolveRegisteredInstalledRoot()
-        if (installed && (await windowsSourceProcessLister(installed)()).length) throw Error('请先正常退出安装版，再撤销待迁移')
+        // For an unmigrated pending intent, a broken or offline registration must not trap withdrawal,
+        // while any reachable registered directory is still checked for running installed processes.
+        const located = await locateRegisteredInstalled({ allowCorrupt: true })
+        const checkRoot = located.status === 'found'
+          ? located.root
+          : located.status === 'corrupt' && located.root && existsSync(located.root) ? located.root : null
+        if (checkRoot && (await windowsSourceProcessLister(checkRoot)()).length) throw Error('请先正常退出安装版，再撤销待迁移')
         await portableMigrationHelper({ mode: 'withdraw', intentId: intent.id })
       } finally { await release() }
     }, ...portableRedirectDialogs(options => dialog.showMessageBox(options)) })
@@ -298,10 +303,12 @@ export async function recordPortableSource() {
 async function finishPortableImport(receipt) {
   if (process.platform !== 'win32' || process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT || settings.dataLayout !== 'installed') return
   const executable = join(paths.root, 'EduWork-Electron.exe')
-  if (!existsSync(executable)) return
+  const helper = join(paths.root, 'resources/update/EduWork-Updater.exe')
+  if (!existsSync(executable) || !existsSync(helper)) return
   const warnings = []
   const warn = error => warnings.push(error.message)
   try {
+    await verifyInstalledSelfLocation({ helper, distribution: settings.distribution, targetRoot: paths.root })
     await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
       executable, productName: packagedProductName, appId: settings.appId,
       read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
@@ -533,8 +540,8 @@ async function prepareDesktop() {
       reserve: (policy, contentIdle) => software.reserveIdle(policy, contentIdle),
       preflight: async () => {
         if (intents.read()) throw Error('已有待处理的迁移，请重新打开旧客户端继续或撤销')
-        const installedRoot = await resolveRegisteredInstalledRoot()
-        if (installedRoot && (await windowsSourceProcessLister(installedRoot)()).length) throw Error('安装版正在运行，请先正常退出安装版')
+        const located = await locateRegisteredInstalled()
+        if (located.status === 'found' && (await windowsSourceProcessLister(located.root)()).length) throw Error('安装版正在运行，请先正常退出安装版')
         return inspectPortableSource({ sourceRoot: paths.root, distribution })
       },
       inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
