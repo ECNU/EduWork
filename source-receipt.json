@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "f28fc11636b921990cd13e121f98b2ab13e7186f8ec2ce9de55dc107c50bfd39",
+  "fileSetSHA256": "fa8b5f17925b53a9c940f9b476971cb5192bd75f1832cb7d49b0de2541153dda",
   "files": [
     {
       "path": ".gitattributes",
@@ -25109,7 +25109,7 @@
     },
     {
       "path": "scripts/check-desktop-runtimes.mjs",
-      "sha256": "77e940650d1fe2c78f14126fd94a79ecc6d92d88e6b9921d1264230650a01a20"
+      "sha256": "b9c5fad2a4816aaff51759208987d54dc91bddc1021f22772dc0176cc21e0552"
     },
     {
       "path": "scripts/check-publisher-bootstrap.mjs",
