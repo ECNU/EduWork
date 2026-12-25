@@ -179,8 +179,11 @@ func TestPortableMigrationInstalledIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	executable := filepath.Join(root, "EduWork-Electron.exe")
-	if err := os.WriteFile(executable, []byte("synthetic"), 0o600); err != nil {
-		t.Fatal(err)
+	uninstaller := filepath.Join(root, "Uninstall EduWork-Electron.exe")
+	for _, path := range []string{executable, uninstaller} {
+		if err := os.WriteFile(path, []byte("synthetic"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	identity := migrationIdentity{SchemaVersion: 1, Shell: "electron", DataLayout: "installed", Distribution: "eduwork", AppID: "org.eduwork.eduwork.electron", ProductVersion: "0.4.15"}
 	writeIdentity := func() {
@@ -193,17 +196,26 @@ func TestPortableMigrationInstalledIdentity(t *testing.T) {
 		}
 	}
 	writeIdentity()
+	registeredReader := func(string) (installedRegistration, error) {
+		return installedRegistration{
+			privateKeyExists: true,
+			privateLocation:  root,
+			uninstallExists:  true,
+			uninstallLoc:     root,
+			uninstallString:  `"` + uninstaller + `" /currentuser`,
+		}, nil
+	}
 	for _, minimum := range []string{"", "0.4.14", "0.4.15"} {
-		if resolved, err := installedMigrationExecutable(local, "eduwork", minimum); err != nil || resolved != executable {
-			t.Fatalf("unexpected installed executable %q: %v", resolved, err)
+		if match, err := resolveInstalledMigrationWithReader(local, "eduwork", minimum, registeredReader); err != nil || match.Executable != executable {
+			t.Fatalf("unexpected installed executable %+v: %v", match, err)
 		}
 	}
-	if _, err := installedMigrationExecutable(local, "eduwork", "0.4.16"); err == nil {
+	if _, err := resolveInstalledMigrationWithReader(local, "eduwork", "0.4.16", registeredReader); err == nil {
 		t.Fatal("accepted an older installed version")
 	}
 	identity.AppID = "org.eduwork.other.electron"
 	writeIdentity()
-	if _, err := installedMigrationExecutable(local, "eduwork", ""); err == nil {
+	if _, err := resolveInstalledMigrationWithReader(local, "eduwork", "", registeredReader); err == nil {
 		t.Fatal("accepted another installed identity")
 	}
 	identity.AppID = "org.eduwork.eduwork.electron"
@@ -211,7 +223,7 @@ func TestPortableMigrationInstalledIdentity(t *testing.T) {
 	if err := os.Remove(executable); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := installedMigrationExecutable(local, "eduwork", ""); err == nil {
+	if _, err := resolveInstalledMigrationWithReader(local, "eduwork", "", registeredReader); err == nil {
 		t.Fatal("accepted a missing installed executable")
 	}
 }

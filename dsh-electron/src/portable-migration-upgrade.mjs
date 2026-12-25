@@ -1,6 +1,7 @@
 import semver from 'semver'
 import { portableInstallerTarget } from './portable-installer-feed.mjs'
 import { execFile } from 'node:child_process'
+import { win32 } from 'node:path'
 import { promisify } from 'node:util'
 
 export function createPortableMigration({ source, version, justUpdated, download, verify, reserve, preflight, inspectTasks,
@@ -137,4 +138,87 @@ export async function launchPortableMigrationHelper({ helper, mode, distribution
     args.push('--installer', installerPath, '--bytes', String(installer.bytes), '--algorithm', 'sha256', '--digest', installer.sha256)
   }
   await run(helper, args, { windowsHide: true, timeout: 15000 })
+}
+
+function isAbsoluteWindowsLocalPath(value) {
+  return typeof value === 'string' && /^[A-Za-z]:\\/.test(value) && win32.isAbsolute(value)
+}
+
+export async function locateInstalledEduwork({ helper, distribution, parentPid = process.pid, run = promisify(execFile) }) {
+  const args = ['portable-migration', '--mode', 'locate', '--distribution', distribution, '--parent-pid', String(parentPid)]
+  const { stdout } = await run(helper, args, { windowsHide: true, timeout: 15000, encoding: 'utf8' })
+  const result = JSON.parse(String(stdout ?? '').trim())
+  if (!result || !['found', 'not_installed', 'corrupt'].includes(result.status)) {
+    throw new Error('无法解析安装版位置查询结果')
+  }
+  if (result.candidateRoots !== undefined) {
+    if (!Array.isArray(result.candidateRoots) || result.candidateRoots.some(item => !isAbsoluteWindowsLocalPath(item))) {
+      throw new Error('安装版位置查询结果包含无效候选目录')
+    }
+  }
+  if (result.status === 'found') {
+    if (!isAbsoluteWindowsLocalPath(result.root) || !isAbsoluteWindowsLocalPath(result.executable) || typeof result.version !== 'string' || !result.version.trim()) {
+      throw new Error('安装版位置查询结果缺少必要字段或路径无效')
+    }
+    const expectedExe = win32.join(win32.normalize(result.root), 'EduWork-Electron.exe').toLowerCase()
+    if (win32.normalize(result.executable).toLowerCase() !== expectedExe) {
+      throw new Error('安装版位置查询结果中的主程序路径与根目录不一致')
+    }
+  }
+  return result
+}
+
+export async function verifyInstalledSelfLocation({ helper, distribution, targetRoot, run = promisify(execFile) }) {
+  const args = ['inspect-install', '--mode', 'installed-self', '--distribution', distribution, '--target', targetRoot]
+  const { stdout } = await run(helper, args, { windowsHide: true, timeout: 15000, encoding: 'utf8' })
+  const result = JSON.parse(String(stdout ?? '').trim())
+  if (!result || result.status !== 'found' || !isAbsoluteWindowsLocalPath(result.root)) {
+    throw new Error('当前程序目录与已登记的安装位置不一致')
+  }
+  const normReturned = win32.normalize(result.root).replace(/\\+$/, '').toLowerCase()
+  const normTarget = win32.normalize(targetRoot).replace(/\\+$/, '').toLowerCase()
+  if (normReturned !== normTarget) {
+    throw new Error('当前程序目录与已登记的安装位置不一致')
+  }
+  return result
+}
+
+export async function withdrawPendingMigration({
+  claim,
+  readReceipt,
+  locate,
+  statPath,
+  listProcesses,
+  runWithdraw,
+}) {
+  const release = await claim()
+  try {
+    if (readReceipt()) {
+      throw new Error('数据已迁移到安装版，请打开安装版继续使用')
+    }
+    const located = await locate()
+    if (located.registryUnreadable || located.unverifiable) {
+      throw new Error(located.error || '无法安全核实安装版状态，请检查磁盘与权限后重试')
+    }
+    const candidates = located.status === 'found'
+      ? [located.root]
+      : (located.candidateRoots ?? [])
+    for (const candidate of candidates) {
+      let accessible = false
+      try {
+        await statPath(candidate)
+        accessible = true
+      } catch (error) {
+        if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') {
+          throw new Error(`无法检查安装目录 ${candidate}（${error?.code || error?.message}），请确认磁盘可用后重试`)
+        }
+      }
+      if (accessible && (await listProcesses(candidate)).length) {
+        throw new Error('请先正常退出安装版，再撤销待迁移')
+      }
+    }
+    await runWithdraw()
+  } finally {
+    await release()
+  }
 }
