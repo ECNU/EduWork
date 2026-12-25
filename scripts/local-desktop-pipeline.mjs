@@ -162,8 +162,9 @@ export async function localDesktopPipeline({
     await removeTree(staging)
     if (isWindows) {
       await runNode(join(coreRoot, 'scripts/verify-windows-release.mjs'), [installTarget])
-      await run(join(installTarget, 'resources/runtime/node.exe'),
-        [join(coreRoot, 'scripts/check-desktop-runtimes.mjs'), installTarget, join(output, 'installed-native-runtimes.json')])
+      await run(join(installTarget, 'EduWork-Electron.exe'),
+        [join(coreRoot, 'scripts/check-desktop-runtimes.mjs'), installTarget, join(output, 'installed-native-runtimes.json')],
+        { env: { ELECTRON_RUN_AS_NODE: '1' } })
     } else {
       await run('codesign', ['--verify', '--deep', '--strict', installTarget])
       await run(join(installTarget, 'Contents/Resources/runtime/node'),

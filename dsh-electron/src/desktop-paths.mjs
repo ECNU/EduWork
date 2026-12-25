@@ -1,4 +1,4 @@
-import { join, resolve, relative, isAbsolute, sep, win32, posix } from 'node:path'
+import { join, resolve, relative, isAbsolute, sep, win32, posix, dirname } from 'node:path'
 import { desktopConfigurationPath } from './configuration-policy.mjs'
 import { existsSync } from 'node:fs'
 
@@ -44,13 +44,16 @@ export function desktopPaths({ appRoot, appData, settings, platform = process.pl
     const rel = relative(norm(root), norm(config))
     if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) throw new Error('Program and user data directories must be separate')
   }
+  const node = resolve(appRoot, settings.node)
   return {
     root,
     userRoot: writableRoot,
     updateDataRoot: testRoot && !installed ? join(dataRoot, 'updates') : join(writableRoot, 'data'),
     skillsManifestPath: mac ? join(appRoot, '../bundled-skills.json') : join(root, 'RELEASE-MANIFEST.json'),
     product: resolve(appRoot, settings.product),
-    node: resolve(appRoot, settings.node),
+    node,
+    nodeBin: settings.nodeBin ? resolve(appRoot, settings.nodeBin) : dirname(node),
+    ...(settings.browser ? { browser: resolve(appRoot, settings.browser) } : {}),
     home: join(dataRoot, 'dsh'),
     userData: join(dataRoot, 'browser'),
     logs: join(dataRoot, 'logs'),

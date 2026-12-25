@@ -572,8 +572,17 @@ async function prepareDesktop() {
   // Reassert the edition's immutable ownership after optional test settings.
   Object.assign(process.env, prepared.environment)
   // Search, the browser tool, Studio exports and video rendering all launch
-  // this executable as their Chromium (automation-browser.mjs).
-  process.env.DSH_MEDIA_BROWSER = process.execPath
+  // this executable as their Chromium (automation-browser.mjs). When Windows
+  // runs the Host in Electron's built-in Node mode, DSH_MEDIA_BROWSER points
+  // to EduWork-Browser.exe so Chromium spawns never inherit ELECTRON_RUN_AS_NODE.
+  process.env.DSH_MEDIA_BROWSER = paths.browser ?? process.execPath
+  const sameExecutable = (left, right) => {
+    const a = resolve(left), b = resolve(right)
+    return process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b
+  }
+  if (sameExecutable(paths.node, process.execPath)) {
+    process.env.DSH_OFFICE_NODE = join(paths.nodeBin, process.platform === 'win32' ? 'node.cmd' : 'node')
+  }
   const gitIdentity = applyHostGitIdentity(process.env)
   desktopHostLog(`[git] host identity ssh=${gitIdentity.ssh} home=${gitIdentity.home} systemGit=${gitIdentity.systemGitOnPath ? 'on-path' : 'missing'}\n`)
   // The Host runs in the bundled Node process, so it cannot read Electron's
@@ -638,7 +647,7 @@ async function prepareDesktop() {
   bootstrap = bridge.bootstrap
   await writeFile(join(paths.logs, 'desktop-start.json'), JSON.stringify({ shell: 'electron', productVersion: settings.productVersion, dshVersion: prepared.identity.dshVersion, configurationRevision:managedContent.configurationRevision??0, skillsRevision:managedContent.skillsRevision??0, pid: process.pid, startedAt: new Date().toISOString() }, null, 2))
   check()
-  return { profile: prepared.profile, node: paths.node }
+  return { profile: prepared.profile, node: paths.node, nodeBin: paths.nodeBin }
 }
 export function nativeBootstrap() { if (!bootstrap) throw new Error('Native desktop bridge is not ready'); return bootstrap }
 export async function desktopReady(shouldContinue = () => true) {

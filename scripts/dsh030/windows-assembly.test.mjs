@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, mkdtemp, mkdir, copyFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
 import { developmentPluginPeers, editionPluginPeers, qualifiedDesktopBaseline, rebuiltDshPeers, isDsh030Public } from '../../dsh-host/dsh-compatibility.mjs'
 import { verifyWindowsNode, effectiveSourceAlpha, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { pinnedNodeVersion } from '../lib/node-runtime-contract.mjs'
@@ -126,5 +128,33 @@ test('file cards resolve the exact primitives import on both browser clients', (
   assert.equal(fileCardPrimitivesBinding(candidate), '_deepseek_ai_dsh_client_ui_primitives_client')
   for (const bad of ['', legacy + candidate, candidate.replace('/client"', '"'), candidate.replace('_primitives_client', '_renamed')]) {
     assert.throws(() => fileCardPrimitivesBinding(bad), /primitives import changed/)
+  }
+})
+
+test('Windows node.cmd wrapper forwards Electron Node mode across spaced install paths', { skip: process.platform !== 'win32' }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork node bin '))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const binDir = join(root, 'resources', 'runtime', 'bin')
+  await mkdir(binDir, { recursive: true })
+  const shim = join(binDir, 'node.cmd')
+  await copyFile(join(candidate, '../../../dsh-electron/scripts/node-bin/node.cmd'), shim)
+  await copyFile(process.execPath, join(root, 'EduWork-Electron.exe'))
+  const probe = 'process.stdout.write(JSON.stringify({ runAsNode: process.env.ELECTRON_RUN_AS_NODE, args: process.argv.slice(1) }))'
+  for (const [label, extraEnv] of [
+    ['explicit DSH_DESKTOP_NODE_EXECUTABLE', { DSH_DESKTOP_NODE_EXECUTABLE: join(root, 'EduWork-Electron.exe') }],
+    ['relative fallback without DSH_DESKTOP_NODE_EXECUTABLE', { DSH_DESKTOP_NODE_EXECUTABLE: undefined }],
+  ]) {
+    const env = { ...process.env, ...extraEnv }
+    if (extraEnv.DSH_DESKTOP_NODE_EXECUTABLE === undefined) delete env.DSH_DESKTOP_NODE_EXECUTABLE
+    delete env.ELECTRON_RUN_AS_NODE
+    const result = spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', shim, '-e', probe, 'hello world'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      env,
+    })
+    assert.equal(result.status, 0, `${label}: ${result.stderr}`)
+    const parsed = JSON.parse(result.stdout)
+    assert.equal(parsed.runAsNode, '1', label)
+    assert.deepEqual(parsed.args, ['hello world'], label)
   }
 })

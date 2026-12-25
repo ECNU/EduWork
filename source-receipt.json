@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "7b360ce7dc65dc314f2091f47a9409c5ee36eaddbafa5ebccd968c90aff553d2",
+  "fileSetSHA256": "64273c60f3b5510be404c0086b3defd42fdecc28fe4117d825409d43bf965baf",
   "files": [
     {
       "path": ".gitattributes",
@@ -696,6 +696,14 @@
       "sha256": "1e19b89a4c769298bf1940074a56836c7f20e3fccbd35464f8fb9f0cfa909794"
     },
     {
+      "path": "dsh-desktop/cmd/eduwork-browser/main_windows_test.go",
+      "sha256": "6b4a80469e8a94846ddf65b391e6b7995521deb965f25d1c7b25d6e57449e341"
+    },
+    {
+      "path": "dsh-desktop/cmd/eduwork-browser/main_windows.go",
+      "sha256": "a63557f202bd99389ac3f0e78fdb1d413a17364e68de152fc64329abe0b8ed25"
+    },
+    {
       "path": "dsh-desktop/cmd/eduwork-extract/main_windows.go",
       "sha256": "21a0a055f0c6f10ae8cfa8bacaf5e40c7242b0b0e4d358fc8c37bf33c29afde2"
     },
@@ -1121,7 +1129,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "5a7d055375ce4a7c946993eddb53b6706524e838fc8af9c21cc821efa0248133"
+      "sha256": "6c1124137ec64f99e205038975f10ad856687ac1fa7358ba10772c179dc047eb"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1154,6 +1162,10 @@
     {
       "path": "dsh-electron/scripts/native-desktop-source.mjs",
       "sha256": "4cdc1399fcf47488ed738d003b54d62e9efb23b4f761b2c70cd1bde423c00a3b"
+    },
+    {
+      "path": "dsh-electron/scripts/node-bin/node.cmd",
+      "sha256": "c5a6e4d73681edb5a6331d399726966da033129f32a053999a814c34bd4278f7"
     },
     {
       "path": "dsh-electron/scripts/pack-migration-release.ps1",
@@ -1249,7 +1261,7 @@
     },
     {
       "path": "dsh-electron/src/desktop-paths.mjs",
-      "sha256": "32f1a8a5b5f9a93d16e46db999800a3882dc2e1c408f8d26904c94edef2b4de4"
+      "sha256": "73ecdeb5a83b9d1734798b75af8db30adc7ca15384fd3b7ec036026d167cb48e"
     },
     {
       "path": "dsh-electron/src/desktop-pet-core.mjs",
@@ -1361,7 +1373,7 @@
     },
     {
       "path": "dsh-electron/src/native-desktop.mjs",
-      "sha256": "5cf77630d46da4847c402a3c5efe58741a8464d4667663b29ef81b4058065986"
+      "sha256": "97ca9cacce25fb746b75bed8f5db6ed2441f784ebb77d68cc6794b34641165ce"
     },
     {
       "path": "dsh-electron/src/native-vault.mjs",
@@ -1369,7 +1381,7 @@
     },
     {
       "path": "dsh-electron/src/native-web-host.mjs",
-      "sha256": "5bf54074b85a8f80d2ebf06d598189375b9d54ee87de29f84b69a0d88cc1c99a"
+      "sha256": "a51d444dae12440e7fbd42c3c6585dd4ca51aa058b817bcf4b052259a6cb3655"
     },
     {
       "path": "dsh-electron/src/portable-import-shortcuts.mjs",
@@ -1409,7 +1421,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "73a3088dc06a6e5b698060b627a47b691a414ac0d9522a18cf775587daa2c47c"
+      "sha256": "d2f3e3cb5f89a829668202a3d01b4c3d5149c1686a396011398ae2a3a728eb5c"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1537,7 +1549,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-paths.test.mjs",
-      "sha256": "3c5b4af4dd6c6814a135ea3ca126a9b87bc9332a37a3082f047cd7e9559d5dc2"
+      "sha256": "02eaab0a4c266459e6d9b2dab7c685a542232e3ff5d2cc409e3cffbfe9081905"
     },
     {
       "path": "dsh-electron/tests/desktop-pet-core.test.mjs",
@@ -1941,7 +1953,7 @@
     },
     {
       "path": "dsh-host/prepare-native.mjs",
-      "sha256": "868840de36739b47bdf7d6a79dce6f5a3c513d9369440dd5430c515555a7066d"
+      "sha256": "063461322785f47d933fc61ffbcabac1735f5c9a309bd867446dc87ad4b20373"
     },
     {
       "path": "dsh-host/prepare.mjs",
@@ -2033,7 +2045,7 @@
     },
     {
       "path": "dsh-host/test/native-020.test.mjs",
-      "sha256": "7cf15a77829e83421e235bfa542ac6216312224e52a6c498a010280cde7f09dd"
+      "sha256": "2e82ac4dc7c22677c114f1f9b15d30cec0b7925a59e6de0aafa7b264f6beb325"
     },
     {
       "path": "dsh-host/test/native-021.test.mjs",
@@ -25097,7 +25109,7 @@
     },
     {
       "path": "scripts/check-desktop-runtimes.mjs",
-      "sha256": "296fb2170cb15b053c704a57c2c3afc8c399ce31f83ece707b4d8e90386481e7"
+      "sha256": "4c223565f0c645167f472401a3c0cb495a66109b295d5e08990f4fb505fbdc59"
     },
     {
       "path": "scripts/check-publisher-bootstrap.mjs",
@@ -25265,7 +25277,7 @@
     },
     {
       "path": "scripts/dsh030/windows-assembly.test.mjs",
-      "sha256": "bafb9be4b34d8259ca434e37f61055607c7e75781a8b6789f982e3d9bd6019f0"
+      "sha256": "c71b3debb8868472e8042c93c38aacd763dd4d0e92d32abdb9632aa60a9728d7"
     },
     {
       "path": "scripts/dsh030/windows-feeds.mjs",
@@ -25429,7 +25441,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "30e39c5c7bee647b28ebe18511c7f5b156cedc0c5b74f2b8964836617a01abe2"
+      "sha256": "cd8affe86c8169ef687c9d57bc6f988d6ead12826823aab7c325e80f6ce33a98"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -25449,7 +25461,7 @@
     },
     {
       "path": "scripts/local-desktop-pipeline.mjs",
-      "sha256": "84e48233161a58cd6146d6168f02287830146c256af65c1c7edcfadbad112b5d"
+      "sha256": "d9ab6f502de311bb2d076baf40b28968ce2907fa781d832d45234bbf3e0a3894"
     },
     {
       "path": "scripts/macos-dmg/background.swift",

@@ -144,3 +144,20 @@ test('macOS source Alpha isolates all writable state without moving the read-onl
   const windows = { appRoot: resolve('synthetic-portable/resources/app'), settings, platform: 'win32' }
   assert.deepEqual(desktopPaths({ ...windows, settings: { ...settings, sourceAlpha: true } }), desktopPaths(windows))
 })
+
+test('Windows Electron built-in Node resolves node, nodeBin and browser wrapper paths', () => {
+  const root = resolve('synthetic-builtin-node'), appRoot = join(root, 'resources/app')
+  const builtinSettings = {
+    ...settings,
+    node: '../../EduWork-Electron.exe',
+    nodeBin: '../runtime/bin',
+    browser: '../runtime/EduWork-Browser.exe',
+  }
+  const paths = desktopPaths({ appRoot, settings: builtinSettings, platform: 'win32' })
+  assert.equal(paths.node, join(root, 'EduWork-Electron.exe'))
+  assert.equal(paths.nodeBin, join(root, 'resources/runtime/bin'))
+  assert.equal(paths.browser, join(root, 'resources/runtime/EduWork-Browser.exe'))
+  const legacy = desktopPaths({ appRoot, settings, platform: 'win32' })
+  assert.equal(legacy.nodeBin, join(root, 'resources/runtime'))
+  assert.equal(legacy.browser, undefined)
+})

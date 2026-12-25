@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
 
@@ -31,19 +31,47 @@ const desktop = resolve(positional[0])
 const outputPath = positional[1]
 const mac = process.platform === 'darwin'
 const resources = join(desktop, mac ? 'Contents/Resources' : 'resources')
+const appRoot = join(resources, 'app')
+const desktopConfig = JSON.parse(await readFile(join(appRoot, 'eduwork.desktop.json'), 'utf8'))
 const product = join(resources, 'product')
 const native = await prepareNativeResources({ product })
 const { pluginConfig } = native
 assert.ok(native.environment.DSH_OFFICE_PYTHON, 'Offline native resources are required')
+const electronExecutable = join(desktop, mac ? 'Contents/MacOS/Electron' : 'EduWork-Electron.exe')
+const node = resolve(appRoot, desktopConfig.node ?? (mac ? '../runtime/node' : '../runtime/node.exe'))
+const nodeBin = desktopConfig.nodeBin ? resolve(appRoot, desktopConfig.nodeBin) : dirname(node)
+const electronNode = !mac && resolve(node).toLowerCase() === resolve(electronExecutable).toLowerCase()
 // The desktop executable itself serves as Chromium (automation-browser.mjs).
-const environment = { ...native.environment, DSH_MEDIA_BROWSER: join(desktop, mac ? 'Contents/MacOS/Electron' : 'EduWork-Electron.exe') }
-const run = async (executable, args) => promisify(execFile)(executable, args, { windowsHide: true, timeout: 30_000, encoding: 'utf8' })
-const node = join(resources, mac ? 'runtime/node' : 'runtime/node.exe')
-const nodeVersion = (await run(node, ['--version'])).stdout.trim()
+// When Windows runs the Host in Electron's built-in Node mode, EduWork-Browser.exe
+// strips ELECTRON_RUN_AS_NODE before forwarding to EduWork-Electron.exe.
+const browser = desktopConfig.browser ? resolve(appRoot, desktopConfig.browser) : electronExecutable
+const environment = {
+  ...native.environment,
+  DSH_MEDIA_BROWSER: browser,
+  ...(electronNode ? { DSH_OFFICE_NODE: join(nodeBin, 'node.cmd') } : {}),
+}
+const run = async (executable, args, extraEnv) => promisify(execFile)(executable, args, {
+  windowsHide: true,
+  timeout: 30_000,
+  encoding: 'utf8',
+  ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
+})
+if (electronNode) {
+  await assert.rejects(stat(join(resources, 'runtime/node.exe')), { code: 'ENOENT' }, 'Windows Electron built-in Node build must not ship standalone runtime/node.exe')
+}
+const nodeEnv = electronNode ? { ELECTRON_RUN_AS_NODE: '1' } : undefined
+const nodeVersion = (await run(node, ['--version'], nodeEnv)).stdout.trim()
 assertPinnedNodeVersion(nodeVersion, 'Extracted desktop Node.js')
-const nodeArch = (await run(node, ['-p', 'process.arch'])).stdout.trim()
+const nodeArch = (await run(node, ['-p', 'process.arch'], nodeEnv)).stdout.trim()
 const targetArch = cliArch ?? nodeArch
 assert.equal(nodeArch, cliArch ?? process.arch, 'Bundled Node architecture')
+if (electronNode) {
+  const shim = join(nodeBin, 'node.cmd')
+  const shimVersion = (await run(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', shim, '--version'], {
+    DSH_DESKTOP_NODE_EXECUTABLE: node,
+  })).stdout.trim()
+  assert.equal(shimVersion, nodeVersion, 'Bundled node.cmd wrapper must forward to Electron Node mode')
+}
 
 // Do not let the CI machine's installed browser or a maintainer override mask
 // a missing connection between the product resource manifest and its tools.
@@ -82,7 +110,8 @@ const requireHardenedRuntime = mac
 const macosRuntimeEntitlements = mac
   ? await verifyMacosDesktopRuntimeEntitlements({ app: desktop, arch: targetArch, requireHardenedRuntime })
   : undefined
-const { convertOfficeFile } = await load('@eduwork/dsh-artifact-services/lib/official-office.js')
+const { convertOfficeFile, officialOfficeProvider } = await load('@eduwork/dsh-artifact-services/lib/official-office.js')
+assert.ok(officialOfficeProvider(environment), 'Official Office skill provider must register under the packaged Node runtime')
 const officeWork = await realpath(await mkdtemp(join(tmpdir(), 'eduwork-office-runtime-')))
 let office
 try {
