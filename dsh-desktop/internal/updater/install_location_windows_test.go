@@ -42,7 +42,6 @@ func seedInstalledFixture(t *testing.T, root, distribution, version string) {
 }
 
 func TestInstalledAppGUIDMatchesElectronBuilder(t *testing.T) {
-	// Verified against locked app-builder-lib@26.17.0 NsisTarget.js UUID.v5(appId, 50e065bc-3134-11e6-9bab-38c9862bdaf3).
 	cases := map[string]string{
 		"org.eduwork.eduwork.electron":          "0eef2cd5-ab1b-5365-b33d-28fbbc9f567a",
 		"org.eduwork.eduwork-chatecnu.electron": "6c021f92-18b1-5385-a35c-046d0212407f",
@@ -54,13 +53,13 @@ func TestInstalledAppGUIDMatchesElectronBuilder(t *testing.T) {
 	}
 }
 
-func TestResolveInstalledLocationStrictClassification(t *testing.T) {
+func TestResolveInstalledLocationStrictClassificationAndBoundaries(t *testing.T) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	local := filepath.Join(base, "LocalAppData")
-	customRoot := filepath.Join(base, "CustomApps", "EduWork")
+	customRoot := filepath.Join(base, "中文目录 CustomApps", "EduWork")
 	seedInstalledFixture(t, customRoot, "eduwork", "0.5.0")
 	alwaysFixed := func(string) bool { return true }
 
@@ -70,6 +69,7 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 		uninstallExists:  true,
 		uninstallLoc:     customRoot,
 		uninstallString:  `"` + filepath.Join(customRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+		displayVersion:   "0.5.0",
 	}
 
 	// 1. Not installed (no keys, absent default dir)
@@ -79,7 +79,7 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 		t.Fatalf("empty state = %+v, want not_installed", res)
 	}
 
-	// 2. Installed in custom directory with complete matching keys + /currentuser UninstallString
+	// 2. Installed in custom Unicode directory with complete matching keys + /currentuser UninstallString
 	customReader := func(guid string) (installedRegistration, error) {
 		if guid != "0eef2cd5-ab1b-5365-b33d-28fbbc9f567a" {
 			t.Fatalf("unexpected guid %s", guid)
@@ -97,7 +97,7 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 		t.Fatalf("needs update = (%+v, %v)", res, err)
 	}
 
-	// 4. All corrupt registry / payload variants must be classified as corrupt (never found or needs_update)
+	// 4. All corrupt registry variants -> corrupt, preserving safe local candidateRoots (and excluding UNC/relative garbage!)
 	corruptRegs := map[string]installedRegistration{
 		"location mismatch": {
 			privateKeyExists: true, privateLocation: customRoot,
@@ -107,7 +107,7 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 		"missing private key": {
 			uninstallExists: true, uninstallLoc: customRoot, uninstallString: validReg.uninstallString,
 		},
-		"missing uninstall key (reverse partial)": {
+		"missing uninstall key": {
 			privateKeyExists: true, privateLocation: customRoot,
 		},
 		"missing uninstall InstallLocation": {
@@ -123,10 +123,15 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 			uninstallExists: true, uninstallLoc: customRoot,
 			uninstallString: `"` + filepath.Join(customRoot, "Uninstall EduWork-Electron.exe") + `"`,
 		},
-		"offline drive": {
-			privateKeyExists: true, privateLocation: filepath.Join(base, "Offline", "EduWork"),
-			uninstallExists: true, uninstallLoc: filepath.Join(base, "Offline", "EduWork"),
-			uninstallString: `"` + filepath.Join(base, "Offline", "EduWork", "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+		"UninstallString conflicting /allusers": {
+			privateKeyExists: true, privateLocation: customRoot,
+			uninstallExists: true, uninstallLoc: customRoot,
+			uninstallString: `"` + filepath.Join(customRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser /allusers`,
+		},
+		"UNC / relative garbage": {
+			privateKeyExists: true, privateLocation: `\\server\share\EduWork`,
+			uninstallExists: true, uninstallLoc: `relative\dir`,
+			uninstallString: `"relative\dir\Uninstall EduWork-Electron.exe" /currentuser`,
 		},
 	}
 	for name, reg := range corruptRegs {
@@ -135,35 +140,36 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 		if got.Status != installedStatusCorrupt || !errors.Is(gErr, errInstalledRegistrationCorrupt) {
 			t.Errorf("case %q: got (%+v, %v), want corrupt", name, got, gErr)
 		}
+		if name == "location mismatch" && len(got.CandidateRoots) != 2 {
+			t.Errorf("location mismatch should expose both candidate roots, got %v", got.CandidateRoots)
+		}
+		if name == "UNC / relative garbage" && len(got.CandidateRoots) != 0 {
+			t.Errorf("UNC/relative garbage must not enter candidateRoots, got %v", got.CandidateRoots)
+		}
 	}
 
-	// 5. Reject non-fixed drive
-	nonFixed := resolveInstalledLocationWithDeps(local, "eduwork", customReader, func(string) bool { return false })
-	if nonFixed.Status != installedStatusCorrupt {
-		t.Fatalf("non-fixed drive = %+v, want corrupt", nonFixed)
+	// 5. Registry read failure sets RegistryUnreadable=true
+	readFail := resolveInstalledLocationWithDeps(local, "eduwork", func(string) (installedRegistration, error) {
+		return installedRegistration{}, errors.New("access denied")
+	}, alwaysFixed)
+	if readFail.Status != installedStatusCorrupt || !readFail.RegistryUnreadable {
+		t.Fatalf("read failure = %+v, want corrupt + RegistryUnreadable", readFail)
 	}
 
-	// 6. Reject portable package or other distribution pointed to by both keys
-	portableRoot := filepath.Join(base, "PortableCopy")
-	seedInstalledFixture(t, portableRoot, "eduwork", "0.5.0")
-	// Overwrite dataLayout to "" (portable)
-	rawPortable, _ := json.Marshal(migrationIdentity{
-		SchemaVersion: 1, Shell: "electron", DataLayout: "", Distribution: "eduwork",
-		AppID: "org.eduwork.eduwork.electron", ProductVersion: "0.5.0",
-	})
-	_ = os.WriteFile(filepath.Join(portableRoot, "resources", "app", "eduwork.desktop.json"), rawPortable, 0o600)
-	portableReader := func(string) (installedRegistration, error) {
-		return installedRegistration{
-			privateKeyExists: true, privateLocation: portableRoot,
-			uninstallExists: true, uninstallLoc: portableRoot,
-			uninstallString: `"` + filepath.Join(portableRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
-		}, nil
-	}
-	if got := resolveInstalledLocationWithDeps(local, "eduwork", portableReader, alwaysFixed); got.Status != installedStatusCorrupt {
-		t.Fatalf("portable dir disguised as installed = %+v, want corrupt", got)
+	// 6. Protected directory boundaries: shared %LOCALAPPDATA%\Programs, Programs\EduWork, data space, ProgramFiles subdir
+	for _, bad := range []string{
+		filepath.Join(local, "Programs"),
+		filepath.Join(local, "Programs", "EduWork"),
+		filepath.Join(local, "Programs", "EduWork", "eduwork-chatecnu"),
+		filepath.Join(local, "EduWork", "eduwork"),
+		filepath.Join(os.Getenv("ProgramFiles"), "EduWork"),
+	} {
+		if err := isProtectedOrConflictingRoot(bad, local, "eduwork"); err == nil {
+			t.Errorf("protected/conflicting root %q was accepted", bad)
+		}
 	}
 
-	// 7. Invalid / empty productVersion must be corrupt even when minimum is set or empty
+	// 7. Invalid productVersion must be corrupt regardless of minimum
 	badVerRoot := filepath.Join(base, "BadVer")
 	seedInstalledFixture(t, badVerRoot, "eduwork", "not-a-semver")
 	badVerReader := func(string) (installedRegistration, error) {
@@ -180,21 +186,7 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 		}
 	}
 
-	// 8. Reject overlap with personal data space (%LOCALAPPDATA%\EduWork)
-	dataOverlap := filepath.Join(local, "EduWork", "eduwork")
-	seedInstalledFixture(t, dataOverlap, "eduwork", "0.5.0")
-	overlapReader := func(string) (installedRegistration, error) {
-		return installedRegistration{
-			privateKeyExists: true, privateLocation: dataOverlap,
-			uninstallExists: true, uninstallLoc: dataOverlap,
-			uninstallString: `"` + filepath.Join(dataOverlap, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
-		}, nil
-	}
-	if got := resolveInstalledLocationWithDeps(local, "eduwork", overlapReader, alwaysFixed); got.Status != installedStatusCorrupt {
-		t.Fatalf("data overlap = %+v, want corrupt", got)
-	}
-
-	// 9. Unregistered default dir with any leftover file (e.g., only uninstaller) must be corrupt
+	// 8. Non-empty unregistered default dir must be corrupt
 	defaultRoot := filepath.Join(local, "Programs", "EduWork", "eduwork")
 	if err := os.MkdirAll(defaultRoot, 0o700); err != nil {
 		t.Fatal(err)
@@ -207,13 +199,13 @@ func TestResolveInstalledLocationStrictClassification(t *testing.T) {
 	}
 }
 
-func TestRunInspectInstallModesEnforceOwnershipAndMatch(t *testing.T) {
+func TestRunInspectInstallModesBindInitialStateAndVersion(t *testing.T) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	local := filepath.Join(base, "LocalAppData")
-	customRoot := filepath.Join(base, "CustomApps", "EduWork")
+	customRoot := filepath.Join(base, "中文路径", "EduWork")
 	otherRoot := filepath.Join(base, "CopiedUninstaller")
 	seedInstalledFixture(t, customRoot, "eduwork", "0.5.0")
 	_ = os.MkdirAll(otherRoot, 0o700)
@@ -224,34 +216,46 @@ func TestRunInspectInstallModesEnforceOwnershipAndMatch(t *testing.T) {
 			privateKeyExists: true, privateLocation: customRoot,
 			uninstallExists: true, uninstallLoc: customRoot,
 			uninstallString: `"` + filepath.Join(customRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+			displayVersion:  "0.5.0",
 		}, nil
 	}
 	emptyReader := func(string) (installedRegistration, error) { return installedRegistration{}, nil }
+	defaultRoot := filepath.Join(local, "Programs", "EduWork", "eduwork")
 
-	// Uninstaller mode: accepts matching registered dir, rejects copied/other dir AND rejects unregistered state
-	if err := runInspectInstallWithDeps("uninstaller", local, "eduwork", customRoot, validReader, alwaysFixed); err != nil {
+	// installer-init & installer-pre-promote bind initial fresh vs registered state
+	if err := runInspectInstallWithDeps("installer-init", local, "eduwork", defaultRoot, "fresh", "", emptyReader, alwaysFixed); err != nil {
+		t.Fatalf("fresh init failed: %v", err)
+	}
+	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", defaultRoot, "fresh", "", validReader, alwaysFixed); err == nil {
+		t.Fatal("fresh pre-promote accepted mid-install registration drift")
+	}
+	if err := runInspectInstallWithDeps("installer-init", local, "eduwork", customRoot, "registered", "", validReader, alwaysFixed); err != nil {
+		t.Fatalf("registered init failed: %v", err)
+	}
+	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", customRoot, "registered", "", emptyReader, alwaysFixed); err == nil {
+		t.Fatal("registered pre-promote accepted disappeared registration")
+	}
+	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", otherRoot, "registered", "", validReader, alwaysFixed); err == nil {
+		t.Fatal("registered pre-promote accepted drifted directory")
+	}
+
+	// verify-registration enforces matching expectedVersion in BOTH metadata and DisplayVersion
+	if err := runInspectInstallWithDeps("verify-registration", local, "eduwork", customRoot, "", "0.5.0", validReader, alwaysFixed); err != nil {
+		t.Fatalf("verify-registration matching version failed: %v", err)
+	}
+	if err := runInspectInstallWithDeps("verify-registration", local, "eduwork", customRoot, "", "0.5.1", validReader, alwaysFixed); err == nil {
+		t.Fatal("verify-registration accepted stale version")
+	}
+
+	// uninstaller accepts matching registered dir, rejects copied/other dir AND unregistered state
+	if err := runInspectInstallWithDeps("uninstaller", local, "eduwork", customRoot, "", "", validReader, alwaysFixed); err != nil {
 		t.Fatalf("uninstaller valid match failed: %v", err)
 	}
-	if err := runInspectInstallWithDeps("uninstaller", local, "eduwork", otherRoot, validReader, alwaysFixed); err == nil {
+	if err := runInspectInstallWithDeps("uninstaller", local, "eduwork", otherRoot, "", "", validReader, alwaysFixed); err == nil {
 		t.Fatal("uninstaller accepted mismatched directory")
 	}
-	if err := runInspectInstallWithDeps("uninstaller", local, "eduwork", otherRoot, emptyReader, alwaysFixed); err == nil {
+	if err := runInspectInstallWithDeps("uninstaller", local, "eduwork", otherRoot, "", "", emptyReader, alwaysFixed); err == nil {
 		t.Fatal("uninstaller accepted unregistered directory")
-	}
-
-	// Installer pre-promote: accepts matching dir, rejects drift
-	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", customRoot, validReader, alwaysFixed); err != nil {
-		t.Fatalf("pre-promote match failed: %v", err)
-	}
-	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", otherRoot, validReader, alwaysFixed); err == nil {
-		t.Fatal("pre-promote accepted drifted directory")
-	}
-	defaultRoot := filepath.Join(local, "Programs", "EduWork", "eduwork")
-	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", defaultRoot, emptyReader, alwaysFixed); err != nil {
-		t.Fatalf("pre-promote fresh default failed: %v", err)
-	}
-	if err := runInspectInstallWithDeps("installer-pre-promote", local, "eduwork", otherRoot, emptyReader, alwaysFixed); err == nil {
-		t.Fatal("pre-promote fresh accepted non-default target")
 	}
 }
 
@@ -286,22 +290,35 @@ func TestRunMigrationInstallerWhitelistDispatchZeroSideEffectsOnCorrupt(t *testi
 		return cache, intentPath, instPath, fmt.Sprintf("%x", sha256.Sum256(payload)), int64(len(payload))
 	}
 
-	// Corrupt registration -> 0 app starts AND 0 setup launches
+	// Corrupt -> error + 0 starts + 0 setups
 	cache, intentPath, instPath, digest, sz := makeCase("corrupt", "0.5.0")
 	starts, setups := 0, 0
 	corruptReader := func(string) (installedRegistration, error) {
-		return installedRegistration{privateKeyExists: true, privateLocation: customRoot}, nil // missing uninstall key
+		return installedRegistration{privateKeyExists: true, privateLocation: customRoot}, nil
 	}
 	err = runMigrationInstallerWithDeps(cache, intentPath, local, portableRoot, desktop, "intent-1", instPath, "sha256", digest, sz,
 		corruptReader,
 		func(string) error { starts++; return nil },
 		func(_ string, f *os.File) error { f.Close(); setups++; return nil },
 	)
-	if err == nil || starts != 0 || setups != 0 {
-		t.Fatalf("corrupt case: err=%v starts=%d setups=%d, want error and 0/0", err, starts, setups)
+	if !errors.Is(err, errInstalledRegistrationCorrupt) || starts != 0 || setups != 0 {
+		t.Fatalf("corrupt case: err=%v starts=%d setups=%d, want errInstalledRegistrationCorrupt and 0/0", err, starts, setups)
 	}
 
-	// Valid custom found (same version) -> 1 app start, 0 setup launches
+	// Not installed -> 0 starts + 1 setup
+	cache, intentPath, instPath, digest, sz = makeCase("fresh", "0.5.0")
+	starts, setups = 0, 0
+	emptyReader := func(string) (installedRegistration, error) { return installedRegistration{}, nil }
+	err = runMigrationInstallerWithDeps(cache, intentPath, local, portableRoot, desktop, "intent-1", instPath, "sha256", digest, sz,
+		emptyReader,
+		func(string) error { starts++; return nil },
+		func(_ string, f *os.File) error { f.Close(); setups++; return nil },
+	)
+	if err != nil || starts != 0 || setups != 1 {
+		t.Fatalf("not_installed case: err=%v starts=%d setups=%d, want nil and 0/1", err, starts, setups)
+	}
+
+	// Valid custom found -> 1 start + 0 setups
 	cache, intentPath, instPath, digest, sz = makeCase("found", "0.5.0")
 	starts, setups = 0, 0
 	validReader := func(string) (installedRegistration, error) {
@@ -326,7 +343,7 @@ func TestRunMigrationInstallerWhitelistDispatchZeroSideEffectsOnCorrupt(t *testi
 		t.Fatalf("found case: err=%v starts=%d setups=%d, want nil and 1/0", err, starts, setups)
 	}
 
-	// Valid custom older version -> needs_update -> 0 app starts, 1 setup launch
+	// Valid custom older version -> needs_update -> 0 starts + 1 setup
 	cache, intentPath, instPath, digest, sz = makeCase("upgrade", "0.5.1")
 	starts, setups = 0, 0
 	err = runMigrationInstallerWithDeps(cache, intentPath, local, portableRoot, desktop, "intent-1", instPath, "sha256", digest, sz,

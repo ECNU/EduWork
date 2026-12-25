@@ -27,7 +27,7 @@ import { portableInstallerSource, downloadPortableInstaller, verifyPortableInsta
 import { createPortableMigration, launchPortableMigrationHelper, locateInstalledEduwork, verifyInstalledSelfLocation } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
 import { desktopMigrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
-import { migrationIntentStore } from './first-run-migration-intent.mjs'
+import { migrationIntentStore, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
 import { portableMigrationEnabled, portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from './portable-migrated-redirect.mjs'
@@ -280,13 +280,37 @@ export async function resolvePortableRedirect() {
       const { store, intent } = gate
       const release = await store.claim(intent.id)
       try {
-        // For an unmigrated pending intent, a broken or offline registration must not trap withdrawal,
-        // while any reachable registered directory is still checked for running installed processes.
+        // Re-check migration receipt under the claim lock so a migration that completed
+        // while the dialog was open is never withdrawn.
+        const receipt = readPortableMigrationReceipt(join(store.directory, settings.distribution), {
+          distribution: settings.distribution,
+          sourceRoot: paths.root,
+          strict: true,
+        })
+        if (receipt) throw Error('数据已迁移到安装版，请打开安装版继续使用')
+        // For an unmigrated pending intent, check every reachable registered candidate root
+        // for running processes, while allowing withdrawal when broken registration is offline.
         const located = await locateRegisteredInstalled({ allowCorrupt: true })
-        const checkRoot = located.status === 'found'
-          ? located.root
-          : located.status === 'corrupt' && located.root && existsSync(located.root) ? located.root : null
-        if (checkRoot && (await windowsSourceProcessLister(checkRoot)()).length) throw Error('请先正常退出安装版，再撤销待迁移')
+        if (located.registryUnreadable) {
+          throw Error(located.error || '无法读取安装版登记，请检查系统权限后重试')
+        }
+        const candidates = located.status === 'found'
+          ? [located.root]
+          : (located.candidateRoots ?? [])
+        for (const candidate of candidates) {
+          let accessible = false
+          try {
+            await stat(candidate)
+            accessible = true
+          } catch (error) {
+            if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') {
+              throw Error(`无法检查安装目录 ${candidate}（${error?.code || error?.message}），请确认磁盘可用后重试`)
+            }
+          }
+          if (accessible && (await windowsSourceProcessLister(candidate)()).length) {
+            throw Error('请先正常退出安装版，再撤销待迁移')
+          }
+        }
         await portableMigrationHelper({ mode: 'withdraw', intentId: intent.id })
       } finally { await release() }
     }, ...portableRedirectDialogs(options => dialog.showMessageBox(options)) })

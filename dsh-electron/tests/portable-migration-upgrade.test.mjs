@@ -261,6 +261,18 @@ test('locateInstalledEduwork invokes helper locate mode and validates status pay
     run: async () => ({ stdout: '{"status":"found","root":"D:\\\\Apps\\\\EduWork","executable":"C:\\\\Other\\\\EduWork-Electron.exe","version":"0.5.0"}' }),
   }), /主程序路径与根目录不一致/)
 
+  const corruptWithCandidates = await locateInstalledEduwork({
+    helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
+    run: async () => ({ stdout: '{"status":"corrupt","candidateRoots":["C:\\\\Apps\\\\EduWork","D:\\\\Apps\\\\EduWork"],"error":"mismatch"}\n' }),
+  })
+  assert.equal(corruptWithCandidates.status, 'corrupt')
+  assert.deepEqual(corruptWithCandidates.candidateRoots, ['C:\\Apps\\EduWork', 'D:\\Apps\\EduWork'])
+
+  await assert.rejects(locateInstalledEduwork({
+    helper: 'helper.exe', distribution: 'eduwork', parentPid: 1234,
+    run: async () => ({ stdout: '{"status":"corrupt","candidateRoots":["relative\\\\bad"]}' }),
+  }), /无效候选目录/)
+
   const selfVerified = await verifyInstalledSelfLocation({
     helper: 'D:\\Apps\\EduWork\\resources\\update\\EduWork-Updater.exe',
     distribution: 'eduwork',
@@ -271,4 +283,9 @@ test('locateInstalledEduwork invokes helper locate mode and validates status pay
     },
   })
   assert.equal(selfVerified.root, 'D:\\Apps\\EduWork')
+
+  await assert.rejects(verifyInstalledSelfLocation({
+    helper: 'helper.exe', distribution: 'eduwork', targetRoot: 'C:\\Copy\\EduWork',
+    run: async () => ({ stdout: JSON.stringify({ status: 'found', root: 'D:\\Apps\\EduWork', executable: 'D:\\Apps\\EduWork\\EduWork-Electron.exe', version: '0.5.0' }) }),
+  }), /不一致/)
 })

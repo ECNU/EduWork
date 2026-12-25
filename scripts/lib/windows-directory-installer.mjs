@@ -45,6 +45,9 @@ export function directoryInstallSection(source) {
 !macroend
 !macroundef uninstallOldVersion
 !macro uninstallOldVersion ROOT_KEY
+  !ifmacrodef EduWorkVerifyBeforeSideEffects
+    !insertmacro EduWorkVerifyBeforeSideEffects
+  !endif
   !insertmacro readReg $R4 "\${ROOT_KEY}" "\${INSTALL_REGISTRY_KEY}" InstallLocation
   StrCpy $R5 $R4 1 -1
   \${While} $R5 == "\\"
@@ -52,16 +55,19 @@ export function directoryInstallSection(source) {
     StrCpy $R5 $R4 1 -1
   \${EndWhile}
   \${If} $R4 == $INSTDIR
+  \${OrIf} $R4 == ""
     StrCpy $R0 0
     ClearErrors
   \${Else}
-    Push "\${ROOT_KEY}"
-    Call uninstallOldVersion
+    DetailPrint "Aborting installation: registered InstallLocation ($R4) differs from target ($INSTDIR)."
+    Call dshCleanupDirectories
+    SetErrorLevel 2
+    Quit
   \${EndIf}
 !macroend`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
 !insertmacro dshStageApplication`)
-  result = replaceOnce(result, '!insertmacro installApplicationFiles', '!ifmacrodef EduWorkVerifyBeforePromote\n  !insertmacro EduWorkVerifyBeforePromote\n!endif\nCall dshPromoteDirectories\nIfErrors 0 +3\n  SetErrorLevel 2\n  Quit')
+  result = replaceOnce(result, '!insertmacro installApplicationFiles', '!ifmacrodef EduWorkSnapshotRegistration\n  !insertmacro EduWorkSnapshotRegistration\n!endif\n!ifmacrodef EduWorkVerifyBeforePromote\n  !insertmacro EduWorkVerifyBeforePromote\n!endif\nCall dshPromoteDirectories\nIfErrors 0 +3\n  SetErrorLevel 2\n  Quit')
   result = replaceOnce(result, '!ifdef UNINSTALLER_ICON\n  File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"\n!endif', '')
   // The staging macro uses the upstream installer macro, including its signed uninstaller.
   return result
@@ -203,8 +209,8 @@ export function directoryUninstaller(source) {
   let result = source.replaceAll('\r\n', '\n')
   result = replaceOnce(
     result,
-    'Function un.onInit',
-    'Var dshUninstallDirectory\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR',
+    'Function un.onInit\n  SetOutPath $INSTDIR',
+    'Var dshUninstallDirectory\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR\n  InitPluginsDir\n  SetOutPath $PLUGINSDIR',
   )
   result = replaceOnce(
     result,
@@ -217,6 +223,13 @@ export function directoryUninstaller(source) {
       '  ${IfNot} ${Errors}',
       '    SetSilent silent',
       '  ${EndIf}',
+      '  ClearErrors',
+      '  ${GetOptions} $R0 "/allusers" $R1',
+      '  ${IfNot} ${Errors}',
+      '    SetErrorLevel 2',
+      '    Quit',
+      '  ${EndIf}',
+      '  ClearErrors',
       '  !ifmacrodef EduWorkVerifyUninstallOwner',
       '    !insertmacro EduWorkVerifyUninstallOwner',
       '  !endif',
@@ -225,7 +238,12 @@ export function directoryUninstaller(source) {
   result = replaceOnce(
     result,
     '  !insertmacro initMultiUser',
-    '  !insertmacro initMultiUser\n  StrCpy $INSTDIR $dshUninstallDirectory',
+    '  !insertmacro initMultiUser\n  StrCpy $installMode CurrentUser\n  SetShellVarContext current\n  StrCpy $INSTDIR $dshUninstallDirectory',
+  )
+  result = replaceOnce(
+    result,
+    '  SectionIn RO',
+    '  SectionIn RO\n  !ifmacrodef EduWorkVerifyUninstallOwner\n    !insertmacro EduWorkVerifyUninstallOwner\n  !endif',
   )
   result = replaceOnce(result, stockProgramRemoval, directoryProgramRemoval)
   result = replaceOnce(result, stockDataRemoval, '')

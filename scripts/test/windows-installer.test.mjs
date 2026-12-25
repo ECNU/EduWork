@@ -246,15 +246,17 @@ test('NSIS include pins per-user mode and resolves authoritative registered loca
   assert.throws(() => installerInclude({ distribution: '../escape' }), /Distribution identifier/)
   const include = installerInclude(desktop)
   assert.match(include, /!macro customInit/)
-  assert.match(include, /inspect-install --mode installer --distribution eduwork/)
-  assert.match(include, /inspect-install --mode installer-pre-promote --distribution eduwork --target "\$INSTDIR"/)
+  assert.match(include, /ReadRegStr \$0 HKCU "\$\{INSTALL_REGISTRY_KEY\}" InstallLocation/)
+  assert.match(include, /inspect-install --mode installer-init --distribution eduwork --target "\$INSTDIR" --initial-mode "\$EduWorkInitialInstallMode"/)
+  assert.match(include, /inspect-install --mode installer-pre-promote --distribution eduwork --target "\$INSTDIR" --initial-mode "\$EduWorkInitialInstallMode"/)
   assert.match(include, /StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"/)
   const modeMacro = include.match(/!macro customInstallMode\n([\s\S]*?)\n!macroend/)[1]
   assert.match(modeMacro, /StrCpy \$installMode CurrentUser/)
   assert.doesNotMatch(modeMacro, /StrCpy \$INSTDIR/)
   const customInstall = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)[1]
   assert.match(customInstall, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"/)
-  assert.match(customInstall, /inspect-install --mode verify-registration --distribution eduwork --target "\$INSTDIR"/)
+  assert.ok(customInstall.includes(`inspect-install --mode verify-registration --distribution eduwork --target "$INSTDIR" --expected-version ${desktop.productVersion}`))
+  assert.match(customInstall, /DeleteRegKey SHELL_CONTEXT "\$\{INSTALL_REGISTRY_KEY\}"[\s\S]+WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" DisplayVersion "\$EduWorkPrevArpVer"/)
   assert.ok(customInstall.indexOf('inspect-install --mode verify-registration') < customInstall.indexOf('!insertmacro dshFinishDirectories'))
 })
 
@@ -437,7 +439,7 @@ test('NSIS binds install identity before stock removal and verifies it before da
 
 test('only an interactive portable migration may proceed past Setup initialization with consent', () => {
   const include = installerInclude(desktop, 'C:\\test path\\Updater.exe')
-  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+inspect-install --mode installer --distribution eduwork[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"[\s\S]+StrCpy \$InstallerPath \$INSTDIR/)
+  assert.match(include, /!macro customInit\s+!insertmacro EduWorkConfirmPortableMigration[\s\S]+StrCpy \$INSTDIR "\$LOCALAPPDATA\\Programs\\EduWork\\eduwork"[\s\S]+inspect-install --mode installer-init --distribution eduwork[\s\S]+StrCpy \$InstallerPath \$INSTDIR/)
   const prompt = include.match(/!macro EduWorkConfirmPortableMigration\n([\s\S]*?)\n!macroend/)[1]
   assert.match(prompt, /\$\{GetOptions\} .* "--eduwork-portable-migration" .*\s+\$\{ifNot\} \$\{Errors\}/)
   assert.match(prompt, /\$\{Silent\}\s+\$\{orIf\} .*S!= "--updated --force-run --eduwork-portable-migration"\s+SetErrorLevel 1\s+Quit/)
@@ -601,8 +603,11 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const install = await readTemplate('installSection.nsh')
   const section = directoryInstallSection(install)
   assert.ok(section.indexOf('!insertmacro dshStageApplication') < section.indexOf('!insertmacro CHECK_APP_RUNNING'))
+  assert.ok(section.indexOf('!insertmacro EduWorkVerifyBeforeSideEffects') < section.indexOf('SetOutPath $INSTDIR'))
+  assert.ok(section.indexOf('!insertmacro EduWorkSnapshotRegistration') < section.indexOf('Call dshPromoteDirectories'))
   assert.ok(section.indexOf('Call dshPromoteDirectories') < section.indexOf('!insertmacro registryAddInstallInfo'))
-  assert.match(section, /\$R4 == \$INSTDIR[\s\S]+Call uninstallOldVersion/)
+  assert.doesNotMatch(section, /Call uninstallOldVersion/)
+  assert.match(section, /\$R4 == \$INSTDIR[\s\S]+Aborting installation: registered InstallLocation[\s\S]+Call dshCleanupDirectories[\s\S]+SetErrorLevel 2[\s\S]+Quit/)
   assert.doesNotMatch(section, /!insertmacro installApplicationFiles|File \/oname=uninstallerIcon\.ico/)
   for (const anchor of ['!include installer.nsh', '!insertmacro installApplicationFiles', '!insertmacro setLinkVars']) {
     assert.throws(() => directoryInstallSection(install.replace(anchor, '')), /template changed/)
@@ -626,9 +631,12 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const uninstall = (await readTemplate('uninstaller.nsh')).replaceAll('\r\n', '\n')
   const uninstaller = directoryUninstaller(uninstall)
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
-  assert.match(uninstaller, /Var dshUninstallDirectory\nFunction un\.onInit\n  StrCpy \$dshUninstallDirectory \$INSTDIR/)
+  assert.match(uninstaller, /Var dshUninstallDirectory\nFunction un\.onInit\n  StrCpy \$dshUninstallDirectory \$INSTDIR\n  InitPluginsDir\n  SetOutPath \$PLUGINSDIR/)
+  assert.ok(uninstaller.indexOf('"/allusers"') < uninstaller.indexOf('call un.checkAppRunning'))
   assert.ok(uninstaller.indexOf('!insertmacro EduWorkVerifyUninstallOwner') < uninstaller.indexOf('call un.checkAppRunning'))
-  assert.match(uninstaller, /!insertmacro initMultiUser\n  StrCpy \$INSTDIR \$dshUninstallDirectory/)
+  assert.match(uninstaller, /!insertmacro initMultiUser\n  StrCpy \$installMode CurrentUser\n  SetShellVarContext current\n  StrCpy \$INSTDIR \$dshUninstallDirectory/)
+  const unSection = uninstaller.slice(uninstaller.indexOf('Section "un.'))
+  assert.ok(unSection.indexOf('!insertmacro EduWorkVerifyUninstallOwner') < unSection.indexOf('call un.checkAppRunning'))
   assert.throws(() => directoryUninstaller(uninstall.replace('Function un.onInit', 'Function un.other')), /template changed/)
   assert.throws(() => directoryUninstaller(uninstall.replace('  !insertmacro initMultiUser', '  !insertmacro other')), /template changed/)
   const programRemoval = uninstaller.slice(uninstaller.indexOf('!ifmacrodef customRemoveFiles'))

@@ -41,14 +41,18 @@ type installedRegistration struct {
 	uninstallExists  bool
 	uninstallLoc     string
 	uninstallString  string
+	displayVersion   string
 }
 
 type installedLocationResult struct {
-	Status     installedLocationStatus `json:"status"`
-	Root       string                  `json:"root,omitempty"`
-	Executable string                  `json:"executable,omitempty"`
-	Version    string                  `json:"version,omitempty"`
-	Error      string                  `json:"error,omitempty"`
+	Status             installedLocationStatus `json:"status"`
+	Root               string                  `json:"root,omitempty"`
+	Executable         string                  `json:"executable,omitempty"`
+	Version            string                  `json:"version,omitempty"`
+	DisplayVersion     string                  `json:"displayVersion,omitempty"`
+	CandidateRoots     []string                `json:"candidateRoots,omitempty"`
+	RegistryUnreadable bool                    `json:"registryUnreadable,omitempty"`
+	Error              string                  `json:"error,omitempty"`
 }
 
 type installedRegistryReader func(appGUID string) (installedRegistration, error)
@@ -110,6 +114,17 @@ func readHKCUInstalledRegistration(appGUID string) (installedRegistration, error
 			uninstallKey.Close()
 			return reg, uErr
 		}
+		dVer, dType, dErr := uninstallKey.GetStringValue("DisplayVersion")
+		if dErr == nil {
+			if dType != registry.SZ {
+				uninstallKey.Close()
+				return reg, errors.New("DisplayVersion is not REG_SZ")
+			}
+			reg.displayVersion = dVer
+		} else if !errors.Is(dErr, registry.ErrNotExist) {
+			uninstallKey.Close()
+			return reg, dErr
+		}
 		uninstallKey.Close()
 	} else if !errors.Is(err, registry.ErrNotExist) {
 		return reg, err
@@ -127,6 +142,35 @@ func normalizeInstallPath(raw string) string {
 		cleaned = strings.TrimRight(cleaned, `\/`)
 	}
 	return cleaned
+}
+
+func isValidLocalCandidatePath(raw string) (string, bool) {
+	norm := normalizeInstallPath(raw)
+	if len(norm) <= 3 || strings.HasPrefix(norm, `\\`) || !filepath.IsAbs(norm) {
+		return "", false
+	}
+	vol := filepath.VolumeName(norm)
+	if len(vol) != 2 || vol[1] != ':' {
+		return "", false
+	}
+	return norm, true
+}
+
+func collectSafeCandidateRoots(paths ...string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, raw := range paths {
+		norm, ok := isValidLocalCandidatePath(raw)
+		if !ok {
+			continue
+		}
+		key := strings.ToLower(norm)
+		if !seen[key] {
+			seen[key] = true
+			out = append(out, norm)
+		}
+	}
+	return out
 }
 
 func isFixedLocalDrive(root string) bool {
@@ -153,32 +197,82 @@ func pathsOverlap(a, b string) bool {
 	return strings.HasPrefix(na, nb+`\`) || strings.HasPrefix(nb, na+`\`)
 }
 
+// assertNoReparseAncestors walks every existing path component from the drive root
+// down to target and rejects any Win32 FILE_ATTRIBUTE_REPARSE_POINT (junctions,
+// mount points, symlinks, cloud/appexec links) or unreadable ancestor.
+// When requireTargetExist is false, non-existent trailing components are allowed
+// while all existing ancestors must still be clean regular directories.
+func assertNoReparseAncestors(target string, requireTargetExist bool) error {
+	norm, ok := isValidLocalCandidatePath(target)
+	if !ok {
+		return errors.New("path is not a valid local directory below drive root")
+	}
+	vol := filepath.VolumeName(norm)
+	rest := strings.TrimPrefix(norm, vol+`\`)
+	parts := strings.Split(rest, `\`)
+	current := vol + `\`
+	for i, part := range parts {
+		if part == "" || part == "." || part == ".." {
+			return errors.New("path contains invalid traversal segment")
+		}
+		if i == 0 {
+			current = vol + `\` + part
+		} else {
+			current = current + `\` + part
+		}
+		ptr, err := windows.UTF16PtrFromString(current)
+		if err != nil {
+			return err
+		}
+		attrs, err := windows.GetFileAttributes(ptr)
+		if err != nil {
+			if !requireTargetExist && (errors.Is(err, windows.ERROR_FILE_NOT_FOUND) || errors.Is(err, windows.ERROR_PATH_NOT_FOUND)) {
+				return nil
+			}
+			return fmt.Errorf("cannot inspect path component %q: %w", current, err)
+		}
+		if attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+			return fmt.Errorf("path component %q is a Windows reparse point", current)
+		}
+		isLast := i == len(parts)-1
+		if !isLast && attrs&windows.FILE_ATTRIBUTE_DIRECTORY == 0 {
+			return fmt.Errorf("ancestor path component %q is not a directory", current)
+		}
+	}
+	return nil
+}
+
 func isProtectedOrConflictingRoot(root, local, distribution string) error {
-	norm := normalizeInstallPath(root)
-	if !filepath.IsAbs(norm) || len(norm) <= 3 || strings.HasPrefix(norm, `\\`) {
+	norm, ok := isValidLocalCandidatePath(root)
+	if !ok {
 		return errors.New("installed EduWork root must be a local directory below drive root")
 	}
-	// Reject exact matches with well-known Windows system/profile roots.
-	for _, envName := range []string{"LOCALAPPDATA", "APPDATA", "USERPROFILE", "WINDIR", "SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"} {
+	// Reject exact matches with well-known Windows profile/data roots.
+	for _, envName := range []string{"LOCALAPPDATA", "APPDATA", "USERPROFILE", "ProgramData"} {
 		val := normalizeInstallPath(os.Getenv(envName))
 		if val != "" && strings.EqualFold(norm, val) {
 			return fmt.Errorf("installed EduWork root cannot be protected directory %s", envName)
 		}
 	}
-	// Reject anything inside %WINDIR% / %SystemRoot%.
-	for _, sysEnv := range []string{"WINDIR", "SystemRoot"} {
+	// Reject any overlap with Windows system or Program Files trees (aligning with upstream DSH path.nsh).
+	for _, sysEnv := range []string{"WINDIR", "SystemRoot", "ProgramFiles", "ProgramFiles(x86)"} {
 		val := normalizeInstallPath(os.Getenv(sysEnv))
 		if val != "" && pathsOverlap(norm, val) {
-			return errors.New("installed EduWork root cannot overlap Windows system directory")
+			return fmt.Errorf("installed EduWork root cannot overlap protected directory %s", sysEnv)
 		}
 	}
-	// Reject overlap with personal data / migration space (%LOCALAPPDATA%\EduWork).
 	if local != "" {
+		// Reject overlap with personal data / migration space (%LOCALAPPDATA%\EduWork).
 		dataSpace := filepath.Join(local, "EduWork")
 		if pathsOverlap(norm, dataSpace) {
 			return errors.New("installed EduWork root cannot overlap personal data directory")
 		}
-		// Reject default program directories belonging to another EduWork distribution.
+		// Reject shared %LOCALAPPDATA%\Programs and %LOCALAPPDATA%\Programs\EduWork parents,
+		// as well as default directories belonging to another EduWork distribution.
+		localPrograms := normalizeInstallPath(filepath.Join(local, "Programs"))
+		if strings.EqualFold(norm, localPrograms) {
+			return errors.New("installed EduWork root cannot be shared Programs parent directory")
+		}
 		programsRoot := normalizeInstallPath(filepath.Join(local, "Programs", "EduWork"))
 		if strings.EqualFold(norm, programsRoot) {
 			return errors.New("installed EduWork root cannot be shared Programs\\EduWork parent")
@@ -196,7 +290,7 @@ func isProtectedOrConflictingRoot(root, local, distribution string) error {
 	return nil
 }
 
-func parseUninstallString(uninstallString string) (exe string, hasCurrentUser bool) {
+func parseUninstallString(uninstallString string) (exe string, perUserOnly bool) {
 	s := strings.TrimSpace(uninstallString)
 	if s == "" {
 		return "", false
@@ -215,10 +309,12 @@ func parseUninstallString(uninstallString string) (exe string, hasCurrentUser bo
 	} else {
 		exe = normalizeInstallPath(s)
 	}
+	hasCurrentUser := false
 	for _, field := range strings.Fields(rest) {
 		if strings.EqualFold(field, "/currentuser") {
 			hasCurrentUser = true
-			break
+		} else if strings.EqualFold(field, "/allusers") {
+			return "", false
 		}
 	}
 	return exe, hasCurrentUser
@@ -231,6 +327,9 @@ func verifyInstalledRootPayload(root, local, distribution string, fixedDrive fix
 	}
 	if !fixedDrive(root) {
 		return installed, "", errors.New("installed EduWork root is not on a fixed local drive")
+	}
+	if err := assertNoReparseAncestors(root, true); err != nil {
+		return installed, "", err
 	}
 	if err := requireMigrationPath(root); err != nil {
 		return installed, "", fmt.Errorf("installed EduWork directory is unavailable: %w", err)
@@ -253,6 +352,9 @@ func verifyInstalledRootPayload(root, local, distribution string, fixedDrive fix
 		return installed, "", fmt.Errorf("installed EduWork productVersion is invalid: %w", err)
 	}
 	executable := filepath.Join(root, "EduWork-Electron.exe")
+	if err := assertNoReparseAncestors(executable, true); err != nil {
+		return installed, "", err
+	}
 	if err := requireMigrationPath(executable); err != nil {
 		return installed, "", err
 	}
@@ -261,6 +363,9 @@ func verifyInstalledRootPayload(root, local, distribution string, fixedDrive fix
 		return installed, "", errors.New("installed EduWork executable is missing or invalid")
 	}
 	uninstaller := filepath.Join(root, "Uninstall EduWork-Electron.exe")
+	if err := assertNoReparseAncestors(uninstaller, true); err != nil {
+		return installed, "", err
+	}
 	if err := requireMigrationPath(uninstaller); err != nil {
 		return installed, "", fmt.Errorf("installed EduWork uninstaller is unavailable: %w", err)
 	}
@@ -277,24 +382,38 @@ func resolveInstalledLocationWithDeps(local, distribution string, reader install
 	reg, err := reader(guid)
 	if err != nil {
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Error:  fmt.Sprintf("failed to read EduWork installation registration: %v", err),
+			Status:             installedStatusCorrupt,
+			RegistryUnreadable: true,
+			Error:              fmt.Sprintf("failed to read EduWork installation registration: %v", err),
 		}
 	}
 
 	privateLoc := normalizeInstallPath(reg.privateLocation)
 	uninstallLoc := normalizeInstallPath(reg.uninstallLoc)
+	candidates := collectSafeCandidateRoots(privateLoc, uninstallLoc)
 
 	if !reg.privateKeyExists && !reg.uninstallExists {
-		// Unregistered: confirm default directory is either absent or completely empty.
 		defaultRoot := filepath.Join(local, "Programs", "EduWork", distribution)
+		if !fixedDrive(defaultRoot) {
+			return installedLocationResult{
+				Status: installedStatusCorrupt,
+				Error:  "default EduWork directory is not on a fixed local drive",
+			}
+		}
+		if ancErr := assertNoReparseAncestors(defaultRoot, false); ancErr != nil {
+			return installedLocationResult{
+				Status: installedStatusCorrupt,
+				Error:  fmt.Sprintf("default EduWork directory has unsafe ancestor: %v", ancErr),
+			}
+		}
 		entries, readErr := os.ReadDir(defaultRoot)
 		if readErr == nil {
 			if len(entries) > 0 {
 				return installedLocationResult{
-					Status: installedStatusCorrupt,
-					Root:   defaultRoot,
-					Error:  "found files at the default EduWork directory without registry registration; repair or clean up first",
+					Status:         installedStatusCorrupt,
+					Root:           defaultRoot,
+					CandidateRoots: collectSafeCandidateRoots(defaultRoot),
+					Error:          "found files at the default EduWork directory without registry registration; repair or clean up first",
 				}
 			}
 			return installedLocationResult{Status: installedStatusNotInstalled}
@@ -303,57 +422,60 @@ func resolveInstalledLocationWithDeps(local, distribution string, reader install
 			return installedLocationResult{Status: installedStatusNotInstalled}
 		}
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Root:   defaultRoot,
-			Error:  fmt.Sprintf("cannot inspect default EduWork directory: %v", readErr),
+			Status:         installedStatusCorrupt,
+			Root:           defaultRoot,
+			CandidateRoots: collectSafeCandidateRoots(defaultRoot),
+			Error:          fmt.Sprintf("cannot inspect default EduWork directory: %v", readErr),
 		}
 	}
 
 	// Both keys and values must exist and agree when registered.
 	if !reg.privateKeyExists || privateLoc == "" {
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Root:   uninstallLoc,
-			Error:  "EduWork installation registration is missing private InstallLocation; repair or reinstall first",
+			Status:         installedStatusCorrupt,
+			CandidateRoots: candidates,
+			Error:          "EduWork installation registration is missing private InstallLocation; repair or reinstall first",
 		}
 	}
 	if !reg.uninstallExists || uninstallLoc == "" {
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Root:   privateLoc,
-			Error:  "EduWork uninstall registration is missing InstallLocation; repair or reinstall first",
+			Status:         installedStatusCorrupt,
+			CandidateRoots: candidates,
+			Error:          "EduWork uninstall registration is missing InstallLocation; repair or reinstall first",
 		}
 	}
 	if !strings.EqualFold(privateLoc, uninstallLoc) {
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Root:   privateLoc,
-			Error:  "EduWork installation and uninstall registry locations do not match; repair or reinstall first",
+			Status:         installedStatusCorrupt,
+			CandidateRoots: candidates,
+			Error:          "EduWork installation and uninstall registry locations do not match; repair or reinstall first",
 		}
 	}
 	expectedUninstaller := normalizeInstallPath(filepath.Join(privateLoc, "Uninstall EduWork-Electron.exe"))
-	actualUninstaller, hasCurrentUser := parseUninstallString(reg.uninstallString)
-	if actualUninstaller == "" || !strings.EqualFold(actualUninstaller, expectedUninstaller) || !hasCurrentUser {
+	actualUninstaller, perUserOnly := parseUninstallString(reg.uninstallString)
+	if actualUninstaller == "" || !strings.EqualFold(actualUninstaller, expectedUninstaller) || !perUserOnly {
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Root:   privateLoc,
-			Error:  "EduWork UninstallString is missing, not per-user, or points to a different executable; repair or reinstall first",
+			Status:         installedStatusCorrupt,
+			CandidateRoots: candidates,
+			Error:          "EduWork UninstallString is missing, not per-user, or points to a different executable; repair or reinstall first",
 		}
 	}
 
 	installed, executable, verifyErr := verifyInstalledRootPayload(privateLoc, local, distribution, fixedDrive)
 	if verifyErr != nil {
 		return installedLocationResult{
-			Status: installedStatusCorrupt,
-			Root:   privateLoc,
-			Error:  verifyErr.Error(),
+			Status:         installedStatusCorrupt,
+			CandidateRoots: candidates,
+			Error:          verifyErr.Error(),
 		}
 	}
 	return installedLocationResult{
-		Status:     installedStatusFound,
-		Root:       privateLoc,
-		Executable: executable,
-		Version:    installed.ProductVersion,
+		Status:         installedStatusFound,
+		Root:           privateLoc,
+		Executable:     executable,
+		Version:        installed.ProductVersion,
+		DisplayVersion: strings.TrimSpace(reg.displayVersion),
+		CandidateRoots: candidates,
 	}
 }
 
@@ -399,12 +521,15 @@ func writeLocateResult(result installedLocationResult) error {
 }
 
 // RunInspectInstall provides a single authoritative Windows installation-location
-// verifier shared by NSIS (installer & uninstaller) and Electron (installed-self).
+// verifier shared by NSIS (installer & uninstaller, receiving native UTF-16LE argv
+// via CreateProcessW) and Electron (installed-self).
 func RunInspectInstall(args []string) error {
 	options := flag.NewFlagSet("inspect-install", flag.ContinueOnError)
 	mode := options.String("mode", "", "")
 	distribution := options.String("distribution", "", "")
 	target := options.String("target", "", "")
+	initialMode := options.String("initial-mode", "", "")
+	expectedVersion := options.String("expected-version", "", "")
 	if err := options.Parse(args); err != nil {
 		return err
 	}
@@ -415,44 +540,66 @@ func RunInspectInstall(args []string) error {
 	if !filepath.IsAbs(local) {
 		return errors.New("LOCALAPPDATA is unavailable")
 	}
-	return runInspectInstallWithDeps(*mode, local, *distribution, *target, readHKCUInstalledRegistration, isFixedLocalDrive)
+	return runInspectInstallWithDeps(*mode, local, *distribution, *target, *initialMode, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive)
 }
 
-func runInspectInstallWithDeps(mode, local, distribution, target string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
+func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
 	loc := resolveInstalledLocationWithDeps(local, distribution, reader, fixedDrive)
 	normTarget := normalizeInstallPath(target)
+	defaultRoot := normalizeInstallPath(filepath.Join(local, "Programs", "EduWork", distribution))
+
 	switch mode {
-	case "installer":
-		switch loc.Status {
-		case installedStatusNotInstalled:
-			fmt.Fprint(os.Stdout, "not_installed")
-			return nil
-		case installedStatusFound:
-			fmt.Fprintf(os.Stdout, "found=%s", loc.Root)
-			return nil
-		default:
-			return fmt.Errorf("%s", loc.Error)
-		}
-	case "installer-pre-promote":
+	case "installer-init", "installer-pre-promote":
 		if normTarget == "" {
 			return errors.New("target directory is required")
 		}
-		switch loc.Status {
-		case installedStatusNotInstalled:
-			defaultRoot := normalizeInstallPath(filepath.Join(local, "Programs", "EduWork", distribution))
+		switch initialMode {
+		case "fresh":
+			if loc.Status != installedStatusNotInstalled {
+				if loc.Error != "" {
+					return errors.New(loc.Error)
+				}
+				return errors.New("expected unregistered fresh installation state")
+			}
 			if !strings.EqualFold(normTarget, defaultRoot) {
-				return errors.New("unregistered installation target does not match default directory")
+				return errors.New("fresh installation target does not match default directory")
 			}
 			return nil
-		case installedStatusFound:
+		case "registered":
+			if loc.Status != installedStatusFound {
+				if loc.Error != "" {
+					return errors.New(loc.Error)
+				}
+				return errors.New("expected verified registered installation")
+			}
 			if !strings.EqualFold(normTarget, loc.Root) {
-				return errors.New("registered installation directory changed before promotion")
+				return errors.New("installation target does not match the active registered directory")
 			}
 			return nil
 		default:
-			return fmt.Errorf("%s", loc.Error)
+			return errors.New("initial-mode must be fresh or registered")
 		}
-	case "verify-registration", "uninstaller", "installed-self":
+	case "verify-registration":
+		if normTarget == "" || strings.TrimSpace(expectedVersion) == "" {
+			return errors.New("target directory and expected-version are required")
+		}
+		if loc.Status != installedStatusFound {
+			if loc.Error != "" {
+				return errors.New(loc.Error)
+			}
+			return errors.New("no verified EduWork installation matches this directory")
+		}
+		if !strings.EqualFold(normTarget, loc.Root) {
+			return errors.New("target directory does not match the active registered EduWork installation")
+		}
+		if loc.Version != expectedVersion {
+			return fmt.Errorf("installed metadata version %q does not match expected %q", loc.Version, expectedVersion)
+		}
+		if loc.DisplayVersion != "" && loc.DisplayVersion != expectedVersion {
+			return fmt.Errorf("uninstall DisplayVersion %q does not match expected %q", loc.DisplayVersion, expectedVersion)
+		}
+		return nil
+	case "uninstaller", "installed-self":
 		if normTarget == "" {
 			return errors.New("target directory is required")
 		}
