@@ -24,10 +24,10 @@ import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunD
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
 import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } from './portable-installer-feed.mjs'
-import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
+import { createPortableMigration, launchPortableMigrationHelper, locateInstalledEduwork, verifyInstalledSelfLocation, withdrawPendingMigration } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
 import { desktopMigrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
-import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
+import { migrationIntentStore, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
 import { portableMigrationEnabled, portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from './portable-migrated-redirect.mjs'
@@ -255,6 +255,17 @@ function portableMigrationHelper(options) {
     helper: join(paths.root, 'resources/update/EduWork-Updater.exe'), ...options })
 }
 
+async function locateRegisteredInstalled({ allowCorrupt = false } = {}) {
+  const located = await locateInstalledEduwork({
+    helper: join(paths.root, 'resources/update/EduWork-Updater.exe'),
+    distribution: settings.distribution,
+  })
+  if (located.status === 'corrupt' && !allowCorrupt) {
+    throw Error(located.error || '现有安装版登记异常，请先修复或重新安装后再试')
+  }
+  return located
+}
+
 export async function resolvePortableRedirect() {
   const gate = readPortableRedirect()
   if (!gate) return earlyPortableRedirect ? 'relaunch' : 'normal'
@@ -267,12 +278,18 @@ export async function resolvePortableRedirect() {
     canResume: intentId => portableMigrationHelper({ mode: 'probe', intentId }).then(() => true, () => false),
     withdraw: async () => {
       const { store, intent } = gate
-      const release = await store.claim(intent.id)
-      try {
-        const installed = join(process.env.LOCALAPPDATA, 'Programs', 'EduWork', settings.distribution)
-        if ((await windowsSourceProcessLister(installed)()).length) throw Error('请先正常退出安装版，再撤销待迁移')
-        await portableMigrationHelper({ mode: 'withdraw', intentId: intent.id })
-      } finally { await release() }
+      await withdrawPendingMigration({
+        claim: () => store.claim(intent.id),
+        readReceipt: () => readPortableMigrationReceipt(join(store.directory, settings.distribution), {
+          distribution: settings.distribution,
+          sourceRoot: paths.root,
+          strict: true,
+        }),
+        locate: () => locateRegisteredInstalled({ allowCorrupt: true }),
+        statPath: candidate => stat(candidate),
+        listProcesses: candidate => windowsSourceProcessLister(candidate)(),
+        runWithdraw: () => portableMigrationHelper({ mode: 'withdraw', intentId: intent.id }),
+      })
     }, ...portableRedirectDialogs(options => dialog.showMessageBox(options)) })
 }
 
@@ -285,14 +302,16 @@ export async function recordPortableSource() {
 }
 
 async function finishPortableImport(receipt) {
-  if (process.platform !== 'win32' || process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT) return
-  const installed = join(process.env.LOCALAPPDATA, 'Programs', 'EduWork', settings.distribution)
-  if (!sameMigrationPath(paths.root, installed)) return
+  if (process.platform !== 'win32' || process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT || settings.dataLayout !== 'installed') return
+  const executable = join(paths.root, 'EduWork-Electron.exe')
+  const helper = join(paths.root, 'resources/update/EduWork-Updater.exe')
+  if (!existsSync(executable) || !existsSync(helper)) return
   const warnings = []
   const warn = error => warnings.push(error.message)
   try {
+    await verifyInstalledSelfLocation({ helper, distribution: settings.distribution, targetRoot: paths.root })
     await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
-      executable: join(installed, 'EduWork-Electron.exe'), productName: packagedProductName, appId: settings.appId,
+      executable, productName: packagedProductName, appId: settings.appId,
       read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
   } catch (error) { warn(error) }
   if (warnings.length) await dialog.showMessageBox({ type: 'warning', title: '数据已导入',
@@ -509,7 +528,6 @@ async function prepareDesktop() {
     const localAppData = process.env.LOCALAPPDATA, distribution = settings.distribution
     const intents = migrationIntentStore({ localAppData, distribution })
     const cache = join(intents.directory, `${distribution}.portable-installers`)
-    const installedRoot = join(localAppData, 'Programs', 'EduWork', distribution)
     const requireOpenDesktop = () => {
       if (desktopExit.pending || desktopExit.closing || desktopExit.complete) throw Error('客户端已在退出')
     }
@@ -523,7 +541,8 @@ async function prepareDesktop() {
       reserve: (policy, contentIdle) => software.reserveIdle(policy, contentIdle),
       preflight: async () => {
         if (intents.read()) throw Error('已有待处理的迁移，请重新打开旧客户端继续或撤销')
-        if ((await windowsSourceProcessLister(installedRoot)()).length) throw Error('安装版正在运行，请先正常退出安装版')
+        const located = await locateRegisteredInstalled()
+        if (located.status === 'found' && (await windowsSourceProcessLister(located.root)()).length) throw Error('安装版正在运行，请先正常退出安装版')
         return inspectPortableSource({ sourceRoot: paths.root, distribution })
       },
       inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
