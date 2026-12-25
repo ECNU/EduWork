@@ -19,7 +19,8 @@ export class ExtensionsController {
     const sequence = ++this.sequence
     this.patch({ loading: true })
     try {
-      const result = await this.manager.listBundles()
+      // RC5 Remote checks positional arity even for optional parameters.
+      const result = await this.manager.listBundles({})
       if (!result.ok) throw Error('list failed')
       if (sequence !== this.sequence || this.disposed) return
       const rows = this.catalog.flatMap(entry => {
