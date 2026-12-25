@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { brotliCompressSync } from 'node:zlib'
-import { assertPinnedNodeVersion, assertPreparedNode, pinnedNodeVersion } from '../scripts/lib/node-runtime-contract.mjs'
+import { assertPinnedNodeVersion, assertPreparedNode, assertWindowsRuntimeLayout, pinnedNodeVersion } from '../scripts/lib/node-runtime-contract.mjs'
 import { assembleWindows } from '../dsh-electron/scripts/assemble-windows.mjs'
 import { releaseIdentity } from '../dsh-host/release-policy.mjs'
 import { macosStages } from '../scripts/lib/macos-stages.mjs'
@@ -89,6 +89,81 @@ test('pinned Node fetch decodes valid Brotli responses and rejects invalid compr
   assert.equal(await (await fetch(origin)).text(), 'synthetic fetched content')
   await assert.rejects((await fetch(`${origin}/invalid`)).text())
   assert.equal(await (await fetch(origin)).text(), 'synthetic fetched content')
+})
+
+test('Windows runtime layout check enforces electron vs standalone recipes and mutually rejects mismatches', async t => {
+  const temporary = await mkdtemp(join(tmpdir(), 'eduwork-win-layout-'))
+  t.after(() => rm(temporary, { recursive: true, force: true }))
+  const save = async (path, text = 'synthetic') => { await mkdir(join(path, '..'), { recursive: true }); await writeFile(path, text) }
+
+  // 1. Valid built-in Electron Node layout (default Windows Node recipe)
+  const builtin = join(temporary, 'builtin')
+  const builtinResources = join(builtin, 'resources')
+  const builtinApp = join(builtinResources, 'app')
+  await save(join(builtin, 'EduWork-Electron.exe'))
+  await save(join(builtinResources, 'runtime/bin/node.cmd'))
+  await save(join(builtinResources, 'runtime/EduWork-Browser.exe'))
+  const builtinConfig = { node: '../../EduWork-Electron.exe', nodeBin: '../runtime/bin', browser: '../runtime/EduWork-Browser.exe' }
+
+  const resolvedBuiltin = await assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp, desktopConfig: builtinConfig, mode: 'electron',
+  })
+  assert.equal(resolvedBuiltin.electronNode, true)
+  assert.equal(resolvedBuiltin.node, join(builtin, 'EduWork-Electron.exe'))
+  assert.equal(resolvedBuiltin.nodeBin, join(builtinResources, 'runtime/bin'))
+  assert.equal(resolvedBuiltin.browserPath, join(builtinResources, 'runtime/EduWork-Browser.exe'))
+
+  // Electron mode must reject missing browser/nodeBin configs (cannot silently fall back to Electron executable)
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp,
+    desktopConfig: { node: '../../EduWork-Electron.exe', nodeBin: '../runtime/bin' }, mode: 'electron',
+  }), /browser to \.\.\/runtime\/EduWork-Browser\.exe/)
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp,
+    desktopConfig: { node: '../../EduWork-Electron.exe', browser: '../runtime/EduWork-Browser.exe' }, mode: 'electron',
+  }), /nodeBin to \.\.\/runtime\/bin/)
+
+  // Standalone mode must reject built-in Electron Node layout
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp, desktopConfig: builtinConfig, mode: 'standalone',
+  }), /standalone Node build must point/)
+
+  // 2. Valid standalone Node layout (legacy Windows PowerShell recipe)
+  const legacy = join(temporary, 'legacy')
+  const legacyResources = join(legacy, 'resources')
+  const legacyApp = join(legacyResources, 'app')
+  await save(join(legacy, 'EduWork-Electron.exe'))
+  await save(join(legacyResources, 'runtime/node.exe'))
+  await save(join(legacyResources, 'runtime/LICENSE-Node'))
+  const legacyConfig = { node: '../runtime/node.exe' }
+
+  const resolvedLegacy = await assertWindowsRuntimeLayout({
+    desktop: legacy, resources: legacyResources, appRoot: legacyApp, desktopConfig: legacyConfig, mode: 'standalone',
+  })
+  assert.equal(resolvedLegacy.electronNode, false)
+  assert.equal(resolvedLegacy.node, join(legacyResources, 'runtime/node.exe'))
+  assert.equal(resolvedLegacy.browserPath, join(legacy, 'EduWork-Electron.exe'))
+
+  // Electron mode must reject standalone layout
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: legacy, resources: legacyResources, appRoot: legacyApp, desktopConfig: legacyConfig, mode: 'electron',
+  }), /must point eduwork\.desktop\.json node to EduWork-Electron\.exe/)
+
+  // Electron mode must reject leftover standalone node.exe or LICENSE-Node even if desktopConfig matches
+  await save(join(builtinResources, 'runtime/node.exe'))
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp, desktopConfig: builtinConfig, mode: 'electron',
+  }), /must not ship standalone runtime\/node\.exe/)
+  await rm(join(builtinResources, 'runtime/node.exe'))
+  await save(join(builtinResources, 'runtime/LICENSE-Node'))
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp, desktopConfig: builtinConfig, mode: 'electron',
+  }), /must not ship standalone runtime\/LICENSE-Node/)
+
+  // Reject unsupported mode values
+  await assert.rejects(assertWindowsRuntimeLayout({
+    desktop: builtin, resources: builtinResources, appRoot: builtinApp, desktopConfig: builtinConfig, mode: 'other',
+  }), /Unsupported Windows --node-runtime mode/)
 })
 
 test('official DSH web-fetch provider reads Brotli using the upgraded Node', { skip: !process.env.EDUWORK_TEST_RUNTIME }, async t => {

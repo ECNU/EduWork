@@ -1,9 +1,9 @@
-import { assertPinnedNodeVersion } from './lib/node-runtime-contract.mjs'
+import { assertPinnedNodeVersion, assertWindowsRuntimeLayout } from './lib/node-runtime-contract.mjs'
 import { detectMacosAppHardenedRuntime, verifyMacosDesktopRuntimeEntitlements } from './lib/macos-runtime-entitlements.mjs'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -13,6 +13,7 @@ import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
 const positional = []
 let cliRequireHardenedRuntime = false
 let cliArch
+let cliNodeRuntime
 for (let index = 2; index < process.argv.length; index += 1) {
   const arg = process.argv[index]
   if (arg === '--require-hardened-runtime') {
@@ -22,11 +23,16 @@ for (let index = 2; index < process.argv.length; index += 1) {
     assert.ok(cliArch, '--arch requires a value (arm64 or x64)')
   } else if (arg.startsWith('--arch=')) {
     cliArch = arg.slice('--arch='.length)
+  } else if (arg === '--node-runtime') {
+    cliNodeRuntime = process.argv[++index]
+    assert.ok(cliNodeRuntime, '--node-runtime requires a value (electron or standalone)')
+  } else if (arg.startsWith('--node-runtime=')) {
+    cliNodeRuntime = arg.slice('--node-runtime='.length)
   } else {
     positional.push(arg)
   }
 }
-assert.ok(positional[0], 'Usage: node scripts/check-desktop-runtimes.mjs <desktop-path> [output-json] [--require-hardened-runtime] [--arch arm64|x64]')
+assert.ok(positional[0], 'Usage: node scripts/check-desktop-runtimes.mjs <desktop-path> [output-json] [--require-hardened-runtime] [--arch arm64|x64] [--node-runtime electron|standalone]')
 const desktop = resolve(positional[0])
 const outputPath = positional[1]
 const mac = process.platform === 'darwin'
@@ -38,13 +44,26 @@ const native = await prepareNativeResources({ product })
 const { pluginConfig } = native
 assert.ok(native.environment.DSH_OFFICE_PYTHON, 'Offline native resources are required')
 const electronExecutable = join(desktop, mac ? 'Contents/MacOS/Electron' : 'EduWork-Electron.exe')
-const node = resolve(appRoot, desktopConfig.node ?? (mac ? '../runtime/node' : '../runtime/node.exe'))
-const nodeBin = desktopConfig.nodeBin ? resolve(appRoot, desktopConfig.nodeBin) : dirname(node)
-const electronNode = !mac && resolve(node).toLowerCase() === resolve(electronExecutable).toLowerCase()
+let node = resolve(appRoot, desktopConfig.node ?? (mac ? '../runtime/node' : '../runtime/node.exe'))
+let nodeBin = desktopConfig.nodeBin ? resolve(appRoot, desktopConfig.nodeBin) : dirname(node)
+let electronNode = false
 // The desktop executable itself serves as Chromium (automation-browser.mjs).
 // When Windows runs the Host in Electron's built-in Node mode, EduWork-Browser.exe
 // strips ELECTRON_RUN_AS_NODE before forwarding to EduWork-Electron.exe.
-const browserPath = desktopConfig.browser ? resolve(appRoot, desktopConfig.browser) : electronExecutable
+let browserPath = desktopConfig.browser ? resolve(appRoot, desktopConfig.browser) : electronExecutable
+if (!mac) {
+  const layout = await assertWindowsRuntimeLayout({
+    desktop,
+    resources,
+    appRoot,
+    desktopConfig,
+    mode: cliNodeRuntime ?? 'electron',
+  })
+  electronNode = layout.electronNode
+  node = layout.node
+  nodeBin = layout.nodeBin
+  browserPath = layout.browserPath
+}
 const environment = {
   ...native.environment,
   DSH_MEDIA_BROWSER: browserPath,
@@ -56,12 +75,6 @@ const run = async (executable, args, extraEnv) => promisify(execFile)(executable
   encoding: 'utf8',
   ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
 })
-if (!mac) {
-  assert.equal(electronNode, true, 'Windows desktop must use Electron built-in Node mode')
-  await assert.rejects(stat(join(resources, 'runtime/node.exe')), { code: 'ENOENT' }, 'Windows Electron built-in Node build must not ship standalone runtime/node.exe')
-  await assert.rejects(stat(join(resources, 'runtime/LICENSE-Node')), { code: 'ENOENT' }, 'Windows Electron built-in Node build must not ship standalone runtime/LICENSE-Node')
-  assert.ok((await stat(browserPath)).isFile(), 'Windows Electron built-in Node build must ship EduWork-Browser.exe')
-}
 const nodeEnv = electronNode ? { ELECTRON_RUN_AS_NODE: '1' } : undefined
 const nodeVersion = (await run(node, ['--version'], nodeEnv)).stdout.trim()
 assertPinnedNodeVersion(nodeVersion, 'Extracted desktop Node.js')

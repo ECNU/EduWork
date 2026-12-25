@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "ed448477fa2ec18c006e33e81b01211851a45340ac3ef23d45ea8145728eb99d",
+  "fileSetSHA256": "f28fc11636b921990cd13e121f98b2ab13e7186f8ec2ce9de55dc107c50bfd39",
   "files": [
     {
       "path": ".gitattributes",
@@ -25109,7 +25109,7 @@
     },
     {
       "path": "scripts/check-desktop-runtimes.mjs",
-      "sha256": "c3904378cc87c8935da81ac0a0adc4e0fd9fa19314a3319995359c80c5047aff"
+      "sha256": "77e940650d1fe2c78f14126fd94a79ecc6d92d88e6b9921d1264230650a01a20"
     },
     {
       "path": "scripts/check-publisher-bootstrap.mjs",
@@ -25157,7 +25157,7 @@
     },
     {
       "path": "scripts/ci-pinned-dsh-desktop.ps1",
-      "sha256": "1144e612953ea14049b4210b87e4ff29af1a38f83ec0f05d6e2d971b0213fbaf"
+      "sha256": "cdc32f85a35ffdaf30dfd28baeb14f500022e12a76750f31684a11bfd7087e18"
     },
     {
       "path": "scripts/ci-result.mjs",
@@ -25393,7 +25393,7 @@
     },
     {
       "path": "scripts/lib/node-runtime-contract.mjs",
-      "sha256": "7c0f13aa894281de5790d08be52ffeffd1823ebb955dbc8cdeded9cfd9c7d8e2"
+      "sha256": "b32afaad38f0afa46ede00cc4f123a7b280f2542e8cde7b3a4e2351cc454c475"
     },
     {
       "path": "scripts/lib/pinned-source-stages.mjs",
@@ -25441,7 +25441,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "cd8affe86c8169ef687c9d57bc6f988d6ead12826823aab7c325e80f6ce33a98"
+      "sha256": "eae642648c196e862271f6489e6c0a5cb8667c4b8382fa9b572c92f9e0c83e79"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -25461,7 +25461,7 @@
     },
     {
       "path": "scripts/local-desktop-pipeline.mjs",
-      "sha256": "d9ab6f502de311bb2d076baf40b28968ce2907fa781d832d45234bbf3e0a3894"
+      "sha256": "2516e30e995527fe67ce45d57327ca222fd9fec8030c3389c3b40ce6b2148119"
     },
     {
       "path": "scripts/macos-dmg/background.swift",
@@ -26129,7 +26129,7 @@
     },
     {
       "path": "tests/node-runtime-contract.test.mjs",
-      "sha256": "64ceae74cafeae9f8828ff0f0a9431d5022458bb0b5434390290827a0547a664"
+      "sha256": "208f810cc1032d9cdbce51f4846a118188433b564446e4610adc866d24c9e1d8"
     },
     {
       "path": "tests/official-preview-resize.mjs",

@@ -203,7 +203,7 @@ async function acceptWindows({ workspace, coreRoot }) {
   }
   await runNode(join(coreRoot, 'scripts/verify-windows-release.mjs'), [desktop, ...(workspace.parameters.forUpdate ? ['--for-update'] : [])])
   await run(join(desktop, 'EduWork-Electron.exe'), [
-    join(coreRoot, 'scripts/check-desktop-runtimes.mjs'), desktop, join(evidence, 'native-runtimes.json'),
+    join(coreRoot, 'scripts/check-desktop-runtimes.mjs'), desktop, join(evidence, 'native-runtimes.json'), '--node-runtime=electron',
   ], { env: { ELECTRON_RUN_AS_NODE: '1' } }).catch(() => { throw new Error('Packaged native runtime smoke check failed') })
 
   const frozenProduct = join(desktop, 'resources/product')
