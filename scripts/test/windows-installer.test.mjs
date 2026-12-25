@@ -711,7 +711,8 @@ test('NSIS wires 4-stage extraction, verifies registration before releasing back
   assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
   assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
   assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include "\$\{EDUWORK_INSTALLER_UI_DIR\}\\installer-directories\.nsh"/)
-  assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "--delete-app-data"/)
+  assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "delete-app-data"/)
+  assert.match(include, /\$\{StdUtils\.TestParameter\} \$R2 "eduwork-portable-migration"/)
   assert.match(include, /Function EduWorkValidateTargetPath[\s\S]+inspect-install --mode validate-target/)
   const promoteEmpty = include.match(/Function EduWorkPromoteEmptyTarget\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
   assert.match(promoteEmpty, /remove-empty[\s\S]+promote[\s\S]+StrCpy \$dshNewMoved "1"/)

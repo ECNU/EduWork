@@ -142,15 +142,15 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_VERSION_LINE = `版本 ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} 更新已完成，但无法自动重新启动应用。请关闭此窗口后从开始菜单手动打开 ${productName}。`
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `检测到其他 ${productName} 或同系列应用正在运行。移动安装位置前请先全部退出，然后重试。`
-      strings.INSTALLER_RELOCATION_OLD_FAILED = '旧版本卸载未完整结束，新版本文件已保留在所选位置且个人数据未受影响。请先清理旧安装目录（或从系统设置卸载旧项），再重新运行安装程序安装到空文件夹以完成登记。'
-      strings.INSTALLER_RELOCATION_REG_FAILED = '旧版本已移除且新版本文件已保留在所选位置（个人数据未受影响），但系统登记未完成。可直接打开所选目录中的程序，或删除该目录后重新运行安装程序安装到空文件夹。'
+      strings.INSTALLER_RELOCATION_OLD_FAILED = '旧版本卸载未完整结束，新版本文件已保留在所选位置且个人数据未受影响。请保留所选位置的文件，可直接运行其中的程序；如需重新登记，请先确认旧安装状态后再安装到新的空文件夹。'
+      strings.INSTALLER_RELOCATION_REG_FAILED = '旧版本已移除且新版本文件已保留在所选位置（个人数据未受影响），但系统登记未能完成，本次不完整登记项已清理。请保留所选位置的文件，可直接运行其中的程序，或重新运行安装程序安装到新的空文件夹以恢复系统登记。'
     } else {
       strings.INSTALLER_CANCEL = 'Cancel'
       strings.INSTALLER_VERSION_LINE = `Version ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} finished updating, but could not restart automatically. Close this window and open ${productName} from the Start menu.`
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `Another ${productName} or sibling app instance is running. Quit all running instances before moving the installation folder, then try again.`
-      strings.INSTALLER_RELOCATION_OLD_FAILED = 'Removing the previous installation did not finish cleanly. The new files were kept in the selected folder and your personal data is untouched. Clean up the previous folder (or uninstall it from Settings if listed), then run the installer again into an empty folder to finish registration.'
-      strings.INSTALLER_RELOCATION_REG_FAILED = 'The previous installation was removed and the new files were kept in the selected folder (your personal data is untouched), but Windows registration did not finish. You can launch the app from the selected folder, or remove it and run the installer again into an empty folder.'
+      strings.INSTALLER_RELOCATION_OLD_FAILED = 'Removing the previous installation did not finish cleanly. The new files were kept in the selected folder and your personal data is untouched. Keep the files in the selected folder—you can launch the app from there directly, or check the previous folder before reinstalling into a new empty folder.'
+      strings.INSTALLER_RELOCATION_REG_FAILED = 'The previous installation was removed and the new files were kept in the selected folder (your personal data is untouched), but Windows registration did not finish and partial entries from this run were cleared. Keep the files in the selected folder—you can launch the app from there directly, or run the installer again into a new empty folder to restore registration.'
     }
     return { ...locale, strings }
   })

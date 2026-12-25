@@ -586,6 +586,28 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	// Old EXE removed + foreign registration E -> still partial (21)!
 	_ = os.Remove(filepath.Join(oldRoot, "EduWork-Electron.exe"))
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", driftedReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Old EXE removed + ARP key has ONLY UninstallString pointing to E -> partial (21)!
+	foreignUninstOnlyReader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return installedRegistration{
+				uninstallExists: true,
+				uninstallString: `"` + filepath.Join(foreignE, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+			}, nil
+		}
+		return installedRegistration{}, nil
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", foreignUninstOnlyReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Old EXE removed + registry formatErrors -> partial (21)!
+	formatErrReader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return installedRegistration{
+				privateKeyExists: true,
+				formatErrors:     []string{"private InstallLocation is not REG_SZ"},
+			}, nil
+		}
+		return installedRegistration{}, nil
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", formatErrReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
 	// Old EXE removed + clean registry -> cleanly uninstalled (0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", emptyReader, alwaysFixed, noProcs), 0)
 

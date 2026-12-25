@@ -772,10 +772,20 @@ func checkPostOldUninstallWithDeps(local, distribution, previousRoot string, rea
 	if regErr != nil {
 		return &InspectExitError{Code: InspectExitOldInstallPartial, Err: fmt.Errorf("cannot verify registry state after old uninstaller: %w", regErr)}
 	}
-	// Never overwrite or ignore a foreign registration root E that appeared during relocation.
+	if len(reg.formatErrors) > 0 {
+		return &InspectExitError{Code: InspectExitOldInstallPartial, Err: errors.New("unexpected registry value types after old uninstaller: " + strings.Join(reg.formatErrors, "; "))}
+	}
+	// Never overwrite or ignore a foreign registration root E (in InstallLocation OR UninstallString).
 	for _, regLoc := range []string{normalizeInstallPath(reg.privateLocation), normalizeInstallPath(reg.uninstallLoc)} {
 		if regLoc != "" && !strings.EqualFold(regLoc, normPrev) {
 			return &InspectExitError{Code: InspectExitOldInstallPartial, Err: fmt.Errorf("unexpected foreign installation registration %q appeared during relocation", regLoc)}
+		}
+	}
+	if strings.TrimSpace(reg.uninstallString) != "" {
+		expectedUninst := normalizeInstallPath(filepath.Join(normPrev, "Uninstall EduWork-Electron.exe"))
+		actualUninst, perUserOnly := parseUninstallString(reg.uninstallString)
+		if actualUninst == "" || !perUserOnly || !strings.EqualFold(actualUninst, expectedUninst) {
+			return &InspectExitError{Code: InspectExitOldInstallPartial, Err: errors.New("unexpected foreign or invalid UninstallString remained after old uninstaller")}
 		}
 	}
 
