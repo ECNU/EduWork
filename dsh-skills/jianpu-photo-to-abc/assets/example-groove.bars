@@ -1,0 +1,15 @@
+@title       手碟律动示例
+@en          Handpan Groove Demo
+@composer    示例
+@instrument  D Kurd 17 音手碟
+@key         Dm
+@meter       4/4
+@tempo       76
+@scale       D E F G A _B c
+@rows        上行=右手(Vocal) 下行=左手(Ins)
+---
+U1+/L6- L3~U1+ S U1+ | U1+/L6- L3 0 U1+
+U7/L5- L5~L7 S L7 | U7/L5- L5 0 L7
+!U2+/L5- U2+/L5- 0 U2+ | U6/L4- L4~U6 S U6
+U7/L5- L5~L7 S L7 | U1+/L6- U1+ U2+ U1+
+U6/L3/L6-
