@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T15:21:30.082Z",
-  "fileSetSHA256": "06ca9a7179c0d9e58464dc90c3df06519debbc25517d3a54d2f8553de549cc75",
+  "createdAt": "2026-12-24T17:13:50.525Z",
+  "fileSetSHA256": "7b360ce7dc65dc314f2091f47a9409c5ee36eaddbafa5ebccd968c90aff553d2",
   "files": [
     {
       "path": ".gitattributes",
@@ -1913,7 +1913,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "8abd07f359bb3a649d1b0cd5723de5e45418f03e2f46a391feeece97e25c5996"
+      "sha256": "5dc298d723b8d39dae0baca02cc360ef355e0797038429d96611e8118c8cbebb"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -25225,7 +25225,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-payload.mjs",
-      "sha256": "6e548e4d2eb5a8e8a295dd9a3a4bbdbedf6a1406bd6a1aa591dc29500a0c1124"
+      "sha256": "65a648264fa55469f10cfbf580185180fcc12c66539c14cab808c35de9737ae7"
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
@@ -25265,7 +25265,7 @@
     },
     {
       "path": "scripts/dsh030/windows-assembly.test.mjs",
-      "sha256": "dfea19b0cfb3cdf7c4583b2db50385172d8c0ed866c9d3646e7a474aa1a6e9e1"
+      "sha256": "bafb9be4b34d8259ca434e37f61055607c7e75781a8b6789f982e3d9bd6019f0"
     },
     {
       "path": "scripts/dsh030/windows-feeds.mjs",
@@ -25689,7 +25689,7 @@
     },
     {
       "path": "scripts/prepare-pinned-dsh-product.mjs",
-      "sha256": "802a021f46e6bd10300064a2f464a7f171ab08468e32a7e73edb52f065713b62"
+      "sha256": "f93d2a7cfb76cb09968b3fee637a5e0abf6cb8a7de4d1d377c77365aa65641f5"
     },
     {
       "path": "scripts/prepare-windows-portable-extractor.ps1",
@@ -25809,7 +25809,7 @@
     },
     {
       "path": "scripts/test/distribution-config-patches.test.mjs",
-      "sha256": "4175f2b3018be46874346b8a39c78640a5c22bceec06e59eb86f3aa6277f37c8"
+      "sha256": "c57035d115e0c6891c0cc167fbfeaa0468a63809b4923ad83e8889ce599301c6"
     },
     {
       "path": "scripts/test/edition-client.test.mjs",

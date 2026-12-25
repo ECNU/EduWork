@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { isDsh030Public, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
+import { isDsh030NpmDesktop, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
 import { verifyPublishedPackageFiles } from '../published-package-inputs.mjs'
 import { chatUserContentPatch } from '../patch-chat-user-content-runtime.mjs'
 import { permissionIconsPatch } from '../patch-permission-icons-runtime.mjs'
@@ -11,7 +11,7 @@ import { candidate, verifyRuntime } from './check.mjs'
 import { digest, expectedWindowsPlugins, verifyDevelopmentRenderer } from './product-inputs.mjs'
 
 export async function verifyPublicShell(identity, receipt) {
-  assert(isDsh030Public(identity), 'Expected a prepared public desktop with npm plugins')
+  assert(isDsh030NpmDesktop(identity), 'Expected a prepared desktop with locked npm plugins')
   assert(isDsh030Runtime(receipt) && receipt.developmentOnly === undefined, 'Expected a public desktop shell')
   assert.equal(receipt.host.upstreamCommit, identity.dshCommit, 'Unexpected Host revision')
   assert.equal(receipt.host.upstreamVersion, identity.dshVersion, 'Unexpected Host version')
@@ -22,7 +22,7 @@ export async function verifyPublicShell(identity, receipt) {
 // Verify each copied file using the reviewed patch list, never paths from the receipt.
 export async function verifyDesktopPatches(modules, identity) {
   const receipts = identity.runtimePatches
-  if (!isDsh030Public(identity)) return verifyDevelopmentRenderer(modules, receipts)
+  if (!isDsh030NpmDesktop(identity)) return verifyDevelopmentRenderer(modules, receipts)
   const split = Object.keys(remotionRendererPatch.files).length
   await verifyDevelopmentRenderer(modules, receipts.slice(0, split))
   const { id, package: name, version, files } = remotionBundlerPatch

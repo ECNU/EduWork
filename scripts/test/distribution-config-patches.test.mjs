@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
 import { prepareProductProfile } from '../../dsh-host/product-profile.mjs'
+import { verifyDesktopPatches } from '../dsh030/desktop-payload.mjs'
 
 const runtime = process.env.EDUWORK_TEST_RUNTIME
 const composeEntries = runtime && (await import(pathToFileURL(createRequire(join(runtime, 'package.json')).resolve('@deepseek-ai/dsh-app-boot')).href)).composeEntries
@@ -41,7 +42,7 @@ test('real edition preparation replaces the bundled Studio skill and retains edi
   await writeFile(join(product, 'assembly.json'), JSON.stringify(identity))
   await mkdir(join(edition, 'edition'), { recursive: true })
   await writeFile(join(edition, 'edition/distribution.json'), JSON.stringify({
-    id: identity.distribution, brand: identity.brand, capabilities: identity.capabilities,
+    id: 'demo-campus', brand: identity.brand, capabilities: identity.capabilities,
     plugins: [], resources: [], skills: [{ name: 'knowledge-studio', replace: true,
       sourcePackage: '@eduwork/dsh-knowledge-studio', sourcePath: 'skills/knowledge-studio',
       references: [{ title: 'Synthetic Studio guide', path: '../../resources/studio/guide.md' }],
@@ -206,10 +207,16 @@ test('real edition preparation preserves user organizations through product prof
   delete identity.sourceAlpha
   delete identity.sourceRelease
   await writeFile(join(product, 'assembly.json'), JSON.stringify(identity))
-  await mkdir(join(edition, 'edition'), { recursive: true })
+  const plugin = { name: '@demo-campus/example', source: 'edition/example', id: 'demo-campus-example' }
+  await mkdir(join(edition, plugin.source), { recursive: true })
+  await writeFile(join(edition, plugin.source, 'package.json'), JSON.stringify({
+    name: plugin.name, version: '1.0.0',
+    peerDependencies: { '@deepseek-ai/dsh-tools': '0.2.2-rc.3', '@deepseek-ai/cordis': '^4', zod: '^4' },
+  }))
+  await writeFile(join(edition, plugin.source, 'index.js'), 'module.exports = {}')
   await writeFile(join(edition, 'edition/distribution.json'), JSON.stringify({
-    id: identity.distribution, brand: identity.brand, capabilities: identity.capabilities,
-    plugins: [], skills: [], resources: [],
+    id: 'demo-campus', brand: identity.brand, capabilities: identity.capabilities,
+    plugins: [plugin], skills: [], resources: [],
     patches: [
       { id: 'enterprise-oidc', config: { backend: 'desktop' }, disabled: true },
       { id: 'agent-default-model', config: { provider: 'synthetic-provider' } },
@@ -218,7 +225,7 @@ test('real edition preparation preserves user organizations through product prof
   }))
   const git = args => execFileSync('git', ['-C', edition, ...args], { stdio: 'pipe', windowsHide: true })
   git(['init'])
-  git(['add', 'edition/distribution.json'])
+  git(['add', 'edition'])
   git(['-c', 'user.name=Synthetic Fixture', '-c', 'user.email=synthetic@example.invalid', 'commit', '-m', 'Synthetic edition configuration'])
   const editionFile = join(edition, 'edition/distribution.json')
   const originalEdition = await readFile(editionFile, 'utf8')
@@ -230,6 +237,20 @@ test('real edition preparation preserves user organizations through product prof
   await writeFile(editionFile, originalEdition)
   execFileSync(process.execPath, [fileURLToPath(new URL('../prepare-pinned-dsh-product.mjs', import.meta.url)),
     '--product', product, '--edition', edition, '--version', '0.0.0-alpha.1'], { stdio: 'pipe', windowsHide: true })
+  const assembled = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+  assert.equal(assembled.distribution, 'demo-campus')
+  assert.equal(assembled.editionCommit, git(['rev-parse', 'HEAD']).toString().trim())
+  const modules = join(product, 'd/node_modules')
+  const fromPlugin = createRequire(join(modules, plugin.name, 'index.js'))
+  const fromRuntime = createRequire(join(product, 'd/package.json'))
+  const manifest = fromPlugin('./package.json')
+  assert.equal(manifest.private, true)
+  assert.deepEqual(manifest.peerDependencies, { '@deepseek-ai/dsh-tools': identity.dshVersion, '@deepseek-ai/cordis': '4.2.1', zod: '^4' })
+  for (const dep of ['@deepseek-ai/dsh-tools', '@eduwork/dsh-oidc/profile', 'zod']) {
+    assert.equal(fromPlugin.resolve(dep), fromRuntime.resolve(dep))
+  }
+  assert(!fromPlugin.resolve.paths('zod').includes(join(modules, '@eduwork/node_modules')))
+  await verifyDesktopPatches(modules, assembled)
   await writeFile(config, JSON.stringify({ schemaVersion: 1, product: { name: 'Synthetic user product' },
     organizations: [{ schemaVersion: 'dsh-oidc/v1alpha1', id: 'synthetic-org', displayName: 'Synthetic organization',
       oidc: { issuer: 'https://identity.example.invalid', clientId: 'synthetic-test-client', scopes: ['openid', 'profile'] } }],
