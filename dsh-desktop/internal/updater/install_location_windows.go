@@ -10,8 +10,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"unsafe"
 
+	"github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
@@ -279,6 +283,15 @@ func isProtectedOrConflictingRoot(root, local, distribution string) error {
 		if pathsOverlap(norm, dataSpace) {
 			return errors.New("installed EduWork root cannot overlap personal data directory")
 		}
+		// Reject overlap with any EduWork updater cache (%LOCALAPPDATA%\eduwork-installer-*-updater).
+		localPrefix := strings.ToLower(normalizeInstallPath(local) + `\`)
+		lowerNorm := strings.ToLower(norm)
+		if strings.HasPrefix(lowerNorm, localPrefix) {
+			firstLocalSeg, _, _ := strings.Cut(lowerNorm[len(localPrefix):], `\`)
+			if strings.HasPrefix(firstLocalSeg, "eduwork-installer-") && strings.HasSuffix(firstLocalSeg, "-updater") {
+				return errors.New("installed EduWork root cannot overlap an updater cache directory")
+			}
+		}
 		// Reject shared %LOCALAPPDATA%\Programs and %LOCALAPPDATA%\Programs\EduWork parents,
 		// as well as default directories belonging to another EduWork distribution.
 		localPrograms := normalizeInstallPath(filepath.Join(local, "Programs"))
@@ -290,7 +303,6 @@ func isProtectedOrConflictingRoot(root, local, distribution string) error {
 			return errors.New("installed EduWork root cannot be shared Programs\\EduWork parent")
 		}
 		prefix := strings.ToLower(programsRoot + `\`)
-		lowerNorm := strings.ToLower(norm)
 		if strings.HasPrefix(lowerNorm, prefix) {
 			rest := lowerNorm[len(prefix):]
 			firstSeg, _, _ := strings.Cut(rest, `\`)
@@ -299,6 +311,370 @@ func isProtectedOrConflictingRoot(root, local, distribution string) error {
 			}
 		}
 	}
+	return nil
+}
+
+func knownPortableSourceRoots(local, distribution string) []string {
+	if local == "" {
+		return nil
+	}
+	var roots []string
+	var intent migrationIntent
+	intentPath := filepath.Join(local, "EduWork", distribution+".portable-migration.json")
+	if err := readMigrationJSON(intentPath, &intent); err == nil && strings.TrimSpace(intent.SourceRoot) != "" {
+		if norm, ok := isValidLocalCandidatePath(intent.SourceRoot); ok {
+			roots = append(roots, norm)
+		}
+	}
+	var receipt struct {
+		SchemaVersion int    `json:"schemaVersion"`
+		Distribution  string `json:"distribution"`
+		SourceRoot    string `json:"sourceRoot"`
+	}
+	receiptPath := filepath.Join(local, "EduWork", distribution, ".eduwork-migration.json")
+	if err := readMigrationJSON(receiptPath, &receipt); err == nil && strings.TrimSpace(receipt.SourceRoot) != "" {
+		if norm, ok := isValidLocalCandidatePath(receipt.SourceRoot); ok {
+			roots = append(roots, norm)
+		}
+	}
+	return roots
+}
+
+// ancestorContainsEduWorkInstall rejects nesting a new installation directory inside
+// any existing EduWork installation (public, school, or portable) on any drive.
+func ancestorContainsEduWorkInstall(normTarget string) bool {
+	cur := filepath.Dir(normTarget)
+	for len(cur) > 3 {
+		marker := filepath.Join(cur, "resources", "app", "eduwork.desktop.json")
+		if info, err := os.Lstat(marker); err == nil && info.Mode().IsRegular() {
+			return true
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			break
+		}
+		cur = parent
+	}
+	return false
+}
+
+func validateCustomTarget(local, distribution, target, initialMode, previousRoot string, loc installedLocationResult, fixedDrive fixedDriveChecker) error {
+	normTarget, ok := isValidLocalCandidatePath(target)
+	if !ok {
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("target directory must be a valid local path below drive root")}
+	}
+	if len(normTarget) > 180 {
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("target directory path exceeds 180 characters")}
+	}
+	if !fixedDrive(normTarget) {
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("target directory must be on a local fixed drive")}
+	}
+	if err := isProtectedOrConflictingRoot(normTarget, local, distribution); err != nil {
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: err}
+	}
+	if err := assertNoReparseAncestors(normTarget, false); err != nil {
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+			return &InspectExitError{Code: InspectExitPathWritable, Err: err}
+		}
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: err}
+	}
+
+	normPrev := normalizeInstallPath(previousRoot)
+	switch initialMode {
+	case "registered":
+		if loc.Status != installedStatusFound {
+			msg := loc.Error
+			if msg == "" {
+				msg = "expected verified registered installation"
+			}
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New(msg)}
+		}
+		if normPrev != "" && !strings.EqualFold(normPrev, loc.Root) {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("registered installation changed since installer started")}
+		}
+		normPrev = loc.Root
+		// Exact same registered directory is an in-place upgrade, always valid once active install is verified.
+		if strings.EqualFold(normTarget, normPrev) {
+			return nil
+		}
+		// Relocation target must not nest inside or enclose the old installation root.
+		if pathsOverlap(normTarget, normPrev) {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("new installation directory cannot overlap the current installation directory")}
+		}
+	case "fresh":
+		if loc.Status != installedStatusNotInstalled {
+			msg := loc.Error
+			if msg == "" {
+				msg = "expected unregistered fresh installation state"
+			}
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New(msg)}
+		}
+	default:
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("initial-mode must be fresh or registered")}
+	}
+
+	for _, portableRoot := range knownPortableSourceRoots(local, distribution) {
+		if pathsOverlap(normTarget, portableRoot) {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("installation directory cannot overlap a portable EduWork directory")}
+		}
+	}
+	if ancestorContainsEduWorkInstall(normTarget) {
+		return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("installation directory cannot be nested inside another EduWork installation")}
+	}
+
+	info, statErr := os.Lstat(normTarget)
+	if statErr == nil {
+		if !info.IsDir() {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("target path already exists and is not a directory")}
+		}
+		entries, readErr := os.ReadDir(normTarget)
+		if readErr != nil {
+			if errors.Is(readErr, os.ErrPermission) || errors.Is(readErr, windows.ERROR_ACCESS_DENIED) {
+				return &InspectExitError{Code: InspectExitPathWritable, Err: fmt.Errorf("cannot enumerate target directory: %w", readErr)}
+			}
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: fmt.Errorf("cannot inspect target directory: %w", readErr)}
+		}
+		if len(entries) > 0 {
+			return &InspectExitError{Code: InspectExitPathOwnership, Err: errors.New("target directory is not empty")}
+		}
+		return nil
+	}
+	if errors.Is(statErr, os.ErrNotExist) {
+		return nil
+	}
+	if errors.Is(statErr, os.ErrPermission) || errors.Is(statErr, windows.ERROR_ACCESS_DENIED) {
+		return &InspectExitError{Code: InspectExitPathWritable, Err: fmt.Errorf("cannot access target directory: %w", statErr)}
+	}
+	return &InspectExitError{Code: InspectExitPathInvalid, Err: fmt.Errorf("cannot inspect target directory: %w", statErr)}
+}
+
+type runningProcessEntry struct {
+	pid        uint32
+	exeName    string
+	fullPath   string
+	pathErr    error
+}
+
+type processEnumerator func() ([]runningProcessEntry, error)
+
+func enumerateWindowsProcesses() ([]runningProcessEntry, error) {
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer windows.CloseHandle(snapshot)
+
+	var entry windows.ProcessEntry32
+	entry.Size = uint32(unsafe.Sizeof(entry))
+	if err := windows.Process32First(snapshot, &entry); err != nil {
+		return nil, err
+	}
+
+	selfPID := uint32(os.Getpid())
+	var out []runningProcessEntry
+	for {
+		pid := entry.ProcessID
+		exeName := windows.UTF16ToString(entry.ExeFile[:])
+		if pid != 0 && pid != selfPID {
+			item := runningProcessEntry{pid: pid, exeName: exeName}
+			h, openErr := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+			if openErr != nil {
+				item.pathErr = openErr
+			} else {
+				buf := make([]uint16, 1024)
+				size := uint32(len(buf))
+				qErr := windows.QueryFullProcessImageName(h, 0, &buf[0], &size)
+				_ = windows.CloseHandle(h)
+				if qErr != nil {
+					item.pathErr = qErr
+				} else {
+					item.fullPath = normalizeInstallPath(windows.UTF16ToString(buf[:size]))
+				}
+			}
+			out = append(out, item)
+		}
+		if err := windows.Process32Next(snapshot, &entry); err != nil {
+			if errors.Is(err, windows.ERROR_NO_MORE_FILES) {
+				break
+			}
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func pathIsInsideRoot(candidatePath, root string) bool {
+	nc := strings.ToLower(normalizeInstallPath(candidatePath))
+	nr := strings.ToLower(normalizeInstallPath(root))
+	if nc == "" || nr == "" {
+		return false
+	}
+	return strings.HasPrefix(nc, nr+`\`)
+}
+
+// checkRelocationProcessesWithEnum guards against old silent uninstallers force-killing
+// running processes from the old root, new target, or other EduWork-Electron.exe instances
+// (such as another distribution or portable copy) when fallback name matching runs.
+func checkRelocationProcessesWithEnum(previousRoot, target string, enum processEnumerator) error {
+	processes, err := enum()
+	if err != nil {
+		return &InspectExitError{Code: InspectExitRelocationConflict, Err: fmt.Errorf("cannot inspect running processes before relocation: %w", err)}
+	}
+	hasConflict := false
+	for _, proc := range processes {
+		if proc.fullPath != "" {
+			if pathIsInsideRoot(proc.fullPath, previousRoot) || pathIsInsideRoot(proc.fullPath, target) {
+				return &InspectExitError{Code: InspectExitAppRunning, Err: fmt.Errorf("process %q (pid %d) is running inside the installation directory", proc.exeName, proc.pid)}
+			}
+		}
+		if strings.EqualFold(proc.exeName, "EduWork-Electron.exe") {
+			hasConflict = true
+		}
+	}
+	if hasConflict {
+		return &InspectExitError{Code: InspectExitRelocationConflict, Err: errors.New("another EduWork-Electron.exe process is running and could be interrupted while removing the previous installation")}
+	}
+	return nil
+}
+
+func checkPostOldUninstallWithDeps(local, distribution, previousRoot string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
+	normPrev, ok := isValidLocalCandidatePath(previousRoot)
+	if !ok {
+		return &InspectExitError{Code: InspectExitOldInstallPartial, Err: errors.New("previous installation directory is invalid")}
+	}
+	oldExe := filepath.Join(normPrev, "EduWork-Electron.exe")
+	_, exeErr := os.Lstat(oldExe)
+	if errors.Is(exeErr, os.ErrNotExist) {
+		return nil
+	}
+	// Old executable still exists (or could not be lstat'd); determine whether old installation is still intact.
+	loc := resolveInstalledLocationWithDeps(local, distribution, reader, fixedDrive)
+	if loc.Status == installedStatusFound && strings.EqualFold(loc.Root, normPrev) {
+		return &InspectExitError{Code: InspectExitOldInstallStillAlive, Err: errors.New("previous installation is still intact")}
+	}
+	return &InspectExitError{Code: InspectExitOldInstallPartial, Err: errors.New("previous installation is in a partial state after uninstallation")}
+}
+
+func getSingleHardLinkRegularFile(path string) bool {
+	ptr, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return false
+	}
+	attrs, err := windows.GetFileAttributes(ptr)
+	if err != nil {
+		return false
+	}
+	if attrs&(windows.FILE_ATTRIBUTE_DIRECTORY|windows.FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+		return false
+	}
+	h, err := windows.CreateFile(ptr, windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
+	var info windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(h, &info); err != nil {
+		return false
+	}
+	if info.FileAttributes&(windows.FILE_ATTRIBUTE_DIRECTORY|windows.FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+		return false
+	}
+	return info.NumberOfLinks == 1
+}
+
+// refreshShortcutsInDir updates existing single-link regular .lnk files in dir whose
+// target points to <previousRoot>\EduWork-Electron.exe so they point to <target>\EduWork-Electron.exe.
+// It never creates new shortcuts.
+func refreshShortcutsInDir(dir, previousRoot, target string) (int, error) {
+	normPrev, okPrev := isValidLocalCandidatePath(previousRoot)
+	normTarget, okTarget := isValidLocalCandidatePath(target)
+	if !okPrev || !okTarget || strings.EqualFold(normPrev, normTarget) {
+		return 0, nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	oldExe := normalizeInstallPath(filepath.Join(normPrev, "EduWork-Electron.exe"))
+	newExe := normalizeInstallPath(filepath.Join(normTarget, "EduWork-Electron.exe"))
+
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil {
+		// S_FALSE (1) or RPC_E_CHANGED_MODE can happen if COM is already initialized on the thread.
+		var oleErr *ole.OleError
+		if !errors.As(err, &oleErr) || (oleErr.Code() != 1 && oleErr.Code() != 0x80010106) {
+			return 0, err
+		}
+	} else {
+		defer ole.CoUninitialize()
+	}
+
+	unknown, err := oleutil.CreateObject("WScript.Shell")
+	if err != nil {
+		return 0, err
+	}
+	defer unknown.Release()
+	shell, err := unknown.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		return 0, err
+	}
+	defer shell.Release()
+
+	updated := 0
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".lnk") {
+			continue
+		}
+		lnkPath := filepath.Join(dir, entry.Name())
+		if !getSingleHardLinkRegularFile(lnkPath) {
+			continue
+		}
+		res, err := oleutil.CallMethod(shell, "CreateShortcut", lnkPath)
+		if err != nil {
+			continue
+		}
+		shortcut := res.ToIDispatch()
+		if shortcut == nil {
+			continue
+		}
+		func() {
+			defer shortcut.Release()
+			tp, err := oleutil.GetProperty(shortcut, "TargetPath")
+			if err != nil {
+				return
+			}
+			currentTarget := normalizeInstallPath(tp.ToString())
+			if !strings.EqualFold(currentTarget, oldExe) {
+				return
+			}
+			if _, err := oleutil.PutProperty(shortcut, "TargetPath", newExe); err != nil {
+				return
+			}
+			if _, err := oleutil.PutProperty(shortcut, "WorkingDirectory", normTarget); err != nil {
+				return
+			}
+			if _, err := oleutil.PutProperty(shortcut, "IconLocation", newExe+",0"); err != nil {
+				return
+			}
+			if _, err := oleutil.CallMethod(shortcut, "Save"); err != nil {
+				return
+			}
+			updated++
+		}()
+	}
+	return updated, nil
+}
+
+func refreshRelocatedDesktopShortcuts(previousRoot, target string) error {
+	desktopDir, err := windows.KnownFolderPath(windows.FOLDERID_Desktop, 0)
+	if err != nil || !filepath.IsAbs(desktopDir) {
+		return nil
+	}
+	_, _ = refreshShortcutsInDir(desktopDir, previousRoot, target)
 	return nil
 }
 
@@ -553,6 +929,7 @@ func RunInspectInstall(args []string) error {
 	distribution := options.String("distribution", "", "")
 	target := options.String("target", "", "")
 	initialMode := options.String("initial-mode", "", "")
+	previousRoot := options.String("previous-root", "", "")
 	expectedVersion := options.String("expected-version", "", "")
 	if err := options.Parse(args); err != nil {
 		return err
@@ -564,16 +941,45 @@ func RunInspectInstall(args []string) error {
 	if !filepath.IsAbs(local) {
 		return errors.New("LOCALAPPDATA is unavailable")
 	}
-	return runInspectInstallWithDeps(*mode, local, *distribution, *target, *initialMode, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive)
+	return runInspectInstallWithAllDeps(*mode, local, *distribution, *target, *initialMode, *previousRoot, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive, enumerateWindowsProcesses)
 }
 
 func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
+	return runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, "", expectedVersion, reader, fixedDrive, enumerateWindowsProcesses)
+}
+
+func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, previousRoot, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker, procEnum processEnumerator) error {
+	switch mode {
+	case "check-relocation-processes":
+		if normalizeInstallPath(previousRoot) == "" || normalizeInstallPath(target) == "" {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("previous-root and target are required")}
+		}
+		return checkRelocationProcessesWithEnum(previousRoot, target, procEnum)
+	case "verify-payload":
+		normTarget := normalizeInstallPath(target)
+		if normTarget == "" || strings.TrimSpace(expectedVersion) == "" {
+			return errors.New("target directory and expected-version are required")
+		}
+		installed, _, err := verifyInstalledRootPayload(normTarget, local, distribution, fixedDrive)
+		if err != nil {
+			return err
+		}
+		if installed.ProductVersion != expectedVersion {
+			return fmt.Errorf("staged metadata version %q does not match expected %q", installed.ProductVersion, expectedVersion)
+		}
+		return nil
+	case "post-old-uninstall":
+		return checkPostOldUninstallWithDeps(local, distribution, previousRoot, reader, fixedDrive)
+	case "refresh-relocated-shortcuts":
+		return refreshRelocatedDesktopShortcuts(previousRoot, target)
+	}
+
 	loc := resolveInstalledLocationWithDeps(local, distribution, reader, fixedDrive)
 	normTarget := normalizeInstallPath(target)
 	defaultRoot := normalizeInstallPath(filepath.Join(local, "Programs", "EduWork", distribution))
 
 	switch mode {
-	case "installer-init", "installer-pre-promote":
+	case "installer-init":
 		if normTarget == "" {
 			return errors.New("target directory is required")
 		}
@@ -603,6 +1009,41 @@ func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, e
 		default:
 			return errors.New("initial-mode must be fresh or registered")
 		}
+	case "validate-target":
+		return validateCustomTarget(local, distribution, target, initialMode, previousRoot, loc, fixedDrive)
+	case "installer-pre-promote":
+		if normTarget == "" {
+			return errors.New("target directory is required")
+		}
+		switch initialMode {
+		case "fresh":
+			return validateCustomTarget(local, distribution, target, "fresh", "", loc, fixedDrive)
+		case "registered":
+			if loc.Status != installedStatusFound {
+				if loc.Error != "" {
+					return errors.New(loc.Error)
+				}
+				return errors.New("expected verified registered installation")
+			}
+			if !strings.EqualFold(normTarget, loc.Root) {
+				return errors.New("installation target does not match the active registered directory")
+			}
+			return nil
+		default:
+			return errors.New("initial-mode must be fresh or registered")
+		}
+	case "installer-pre-relocate":
+		normPrev := normalizeInstallPath(previousRoot)
+		if normPrev == "" || normTarget == "" {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("previous-root and target are required for relocation")}
+		}
+		if strings.EqualFold(normPrev, normTarget) {
+			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("relocation target must differ from previous root")}
+		}
+		if err := validateCustomTarget(local, distribution, target, "registered", normPrev, loc, fixedDrive); err != nil {
+			return err
+		}
+		return checkRelocationProcessesWithEnum(normPrev, normTarget, procEnum)
 	case "verify-registration":
 		if normTarget == "" || strings.TrimSpace(expectedVersion) == "" {
 			return errors.New("target directory and expected-version are required")
