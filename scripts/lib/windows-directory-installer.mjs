@@ -67,16 +67,16 @@ export function directoryInstallSection(source) {
     StrCpy $R0 0
     ClearErrors
   \${Else}
-    !ifmacrodef EduWorkPrepareRelocation
-      !insertmacro EduWorkPrepareRelocation
+    !ifmacrodef EduWorkExecuteRelocation
+      !insertmacro EduWorkExecuteRelocation
     !else
       DetailPrint "Aborting installation: registered InstallLocation ($R4) differs from target ($INSTDIR)."
       Call dshCleanupDirectories
       SetErrorLevel 2
       Quit
     !endif
-    Push "\${ROOT_KEY}"
-    Call uninstallOldVersion
+    StrCpy $R0 0
+    ClearErrors
   \${EndIf}
 !macroend`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
@@ -95,7 +95,11 @@ export function directoryInstallSection(source) {
     '  !ifmacrodef EduWorkVerifyBeforePromote',
     '    !insertmacro EduWorkVerifyBeforePromote',
     '  !endif',
-    '  Call dshPromoteDirectories',
+    '  ${If} $EduWorkInitialInstallMode == "fresh"',
+    '    Call EduWorkPromoteEmptyTarget',
+    '  ${Else}',
+    '    Call dshPromoteDirectories',
+    '  ${EndIf}',
     '  ${If} ${Errors}',
     '    SetErrorLevel 2',
     '    Quit',
@@ -105,63 +109,6 @@ export function directoryInstallSection(source) {
   result = replaceOnce(result, '!ifdef UNINSTALLER_ICON\n  File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"\n!endif', '')
   // The staging macro uses the upstream installer macro, including its signed uninstaller.
   return result
-}
-
-/**
- * Preserve data but clean old registrations when replacing another installation directory,
- * and never keep old shortcuts when relocating (even when the new target is promoted first).
- * @param {string} source - Pinned NSIS installUtil.nsh contents.
- * @returns {string} Helper reserving --updated and --keep-shortcuts for same-path replacement.
- */
-export function directoryInstallUtil(source) {
-  let result = source.replaceAll('\r\n', '\n')
-  result = replaceOnce(
-    result,
-    [
-      '  ${if} $installationDir == ""',
-      '  ${andIf} $uninstallerFileName == ""',
-      '    ClearErrors',
-      '    Return',
-      '  ${endif}',
-    ].join('\n'),
-    [
-      '  ${if} $installationDir == ""',
-      '  ${andIf} $uninstallerFileName == ""',
-      '    ClearErrors',
-      '    Return',
-      '  ${endif}',
-      '  StrLen $R5 $installationDir',
-      '  ${While} $R5 > 3',
-      '    StrCpy $0 $installationDir 1 -1',
-      '    ${If} $0 != "\\"',
-      '      ${ExitWhile}',
-      '    ${EndIf}',
-      '    StrCpy $installationDir $installationDir -1',
-      '    StrLen $R5 $installationDir',
-      '  ${EndWhile}',
-    ].join('\n'),
-  )
-  result = replaceOnce(
-    result,
-    [
-      '    ${if} $R5 == "true"',
-      '    ${andIf} ${FileExists} "$appExe"',
-      '      StrCpy $0 "$0 --keep-shortcuts"',
-      '    ${endIf}',
-    ].join('\n'),
-    [
-      '    ${if} $R5 == "true"',
-      '    ${andIf} $installationDir == $INSTDIR',
-      '    ${andIf} ${FileExists} "$appExe"',
-      '      StrCpy $0 "$0 --keep-shortcuts"',
-      '    ${endIf}',
-    ].join('\n'),
-  )
-  return replaceOnce(
-    result,
-    '    # always pass --updated flag - to ensure that if DELETE_APP_DATA_ON_UNINSTALL is defined, user data will be not removed\n    StrCpy $0 "$0 --updated"',
-    '    # /KEEP_APP_DATA retains data during relocation; old path registrations must be removed.\n    ${if} $installationDir == $INSTDIR\n      StrCpy $0 "$0 --updated"\n    ${endif}',
-  )
 }
 
 /**
@@ -176,7 +123,24 @@ export function directoryInstallerExits(source) {
     if (exits.length !== 1) {
       throw new Error('Desktop NSIS template changed: unexpected number of Quit instructions')
     }
-    result = directoryInstallUtil(result)
+    // Cross-directory relocation uses EduWorkExecuteRelocation with single-shot pinned execution
+    // and never forwards --delete-app-data or re-reads registry keys via EB uninstallOldVersion.
+    // Strip the unreferenced EB helper functions so makensis -WX never fails with warning 6010.
+    const getInQuotesStart = result.indexOf('\nFunction GetInQuotes\n')
+    const getFileParentEnd = result.indexOf('\nVar /GLOBAL isTryToKeepShortcuts\n')
+    if (getInQuotesStart < 0 || getFileParentEnd < 0 || getFileParentEnd <= getInQuotesStart) {
+      throw new Error('Desktop NSIS template changed: GetInQuotes/GetFileParent block missing in installUtil.nsh')
+    }
+    result = result.slice(0, getInQuotesStart) + result.slice(getFileParentEnd)
+
+    const uninstallOldStart = result.indexOf('\n# http://stackoverflow.com/questions/24595887/')
+    const uninstallOldFallbackStart = uninstallOldStart >= 0 ? uninstallOldStart : result.indexOf('\nFunction uninstallOldVersion\n')
+    const uninstallOldMacroEnd = result.indexOf('\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend')
+    if (uninstallOldFallbackStart < 0 || uninstallOldMacroEnd < 0 || uninstallOldMacroEnd <= uninstallOldFallbackStart) {
+      throw new Error('Desktop NSIS template changed: uninstallOldVersion block missing in installUtil.nsh')
+    }
+    const blockTail = '\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend'
+    result = result.slice(0, uninstallOldFallbackStart) + result.slice(uninstallOldMacroEnd + blockTail.length)
     result = replaceOnce(
       result,
       [

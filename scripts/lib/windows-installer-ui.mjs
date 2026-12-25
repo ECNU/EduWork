@@ -142,13 +142,15 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_VERSION_LINE = `版本 ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} 更新已完成，但无法自动重新启动应用。请关闭此窗口后从开始菜单手动打开 ${productName}。`
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `检测到其他 ${productName} 或同系列应用正在运行。移动安装位置前请先全部退出，然后重试。`
-      strings.INSTALLER_RELOCATION_PARTIAL = '旧版本卸载未完整结束，新版本文件已保留在所选位置且个人数据未受影响。请检查旧安装目录后重新运行安装程序完成登记。'
+      strings.INSTALLER_RELOCATION_OLD_FAILED = '旧版本卸载未完整结束，新版本文件已保留在所选位置且个人数据未受影响。请先清理旧安装目录（或从系统设置卸载旧项），再重新运行安装程序安装到空文件夹以完成登记。'
+      strings.INSTALLER_RELOCATION_REG_FAILED = '旧版本已移除且新版本文件已保留在所选位置（个人数据未受影响），但系统登记未完成。可直接打开所选目录中的程序，或删除该目录后重新运行安装程序安装到空文件夹。'
     } else {
       strings.INSTALLER_CANCEL = 'Cancel'
       strings.INSTALLER_VERSION_LINE = `Version ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} finished updating, but could not restart automatically. Close this window and open ${productName} from the Start menu.`
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `Another ${productName} or sibling app instance is running. Quit all running instances before moving the installation folder, then try again.`
-      strings.INSTALLER_RELOCATION_PARTIAL = 'Removing the previous installation did not finish cleanly. The new files were kept in the selected folder and your personal data is untouched. Check the previous folder and run the installer again to finish registration.'
+      strings.INSTALLER_RELOCATION_OLD_FAILED = 'Removing the previous installation did not finish cleanly. The new files were kept in the selected folder and your personal data is untouched. Clean up the previous folder (or uninstall it from Settings if listed), then run the installer again into an empty folder to finish registration.'
+      strings.INSTALLER_RELOCATION_REG_FAILED = 'The previous installation was removed and the new files were kept in the selected folder (your personal data is untouched), but Windows registration did not finish. You can launch the app from the selected folder, or remove it and run the installer again into an empty folder.'
     }
     return { ...locale, strings }
   })
@@ -326,7 +328,7 @@ export function adaptPathNsh(source) {
     ].join('\n'),
     'path.nsh product validation hook',
   )
-  return replaceOnce(
+  result = replaceOnce(
     result,
     '    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"\n    ${If} $0 != $INSTDIR',
     [
@@ -344,12 +346,70 @@ export function adaptPathNsh(source) {
     ].join('\n'),
     'path.nsh InstallLocation normalization',
   )
+  return replaceOnce(
+    result,
+    [
+      '    System::Call \'kernel32::GetTempFileNameW(w r2, w "HIL", i 0, w .r3) i.r0\'',
+      '    ${If} $0 == 0',
+      '        StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
+      '        Return',
+      '    ${EndIf}',
+      '    System::Call \'kernel32::DeleteFileW(w r3)\'',
+    ].join('\n'),
+    [
+      '    System::Call \'kernel32::GetTempFileNameW(w r2, w "HIL", i 0, w .r3) i.r0\'',
+      '    ${If} $0 == 0',
+      '        StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
+      '        Return',
+      '    ${EndIf}',
+      '    System::Call \'kernel32::DeleteFileW(w r3)\'',
+      '    ; Staging creates sibling "$INSTDIR.new-GUID", so parent directory must also be writable when $INSTDIR exists.',
+      '    ${If} $2 == $INSTDIR',
+      '        ${GetParent} $INSTDIR $1',
+      '        System::Call \'kernel32::GetTempFileNameW(w r1, w "HIL", i 0, w .r3) i.r0\'',
+      '        ${If} $0 == 0',
+      '            StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
+      '            Return',
+      '        ${EndIf}',
+      '        System::Call \'kernel32::DeleteFileW(w r3)\'',
+      '    ${EndIf}',
+    ].join('\n'),
+    'path.nsh parent staging writability check',
+  )
 }
 
 export function adaptLifecycleNsh(source) {
   const normalized = source.replaceAll('\r\n', '\n')
   let result = replaceOnce(
     normalized,
+    [
+      '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c\'',
+      '    ${If} $0 < 0',
+      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+    ].join('\n'),
+    [
+      '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c\'',
+      '    ${If} $0 < 0',
+      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)" /SD IDOK',
+    ].join('\n'),
+    'lifecycle.nsh InstallerGuiInit UI error',
+  )
+  result = replaceOnce(
+    result,
+    [
+      '    Pop $InstallerProgressWindow',
+      '    ${If} $InstallerProgressWindow == 0',
+      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+    ].join('\n'),
+    [
+      '    Pop $InstallerProgressWindow',
+      '    ${If} $InstallerProgressWindow == 0',
+      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)" /SD IDOK',
+    ].join('\n'),
+    'lifecycle.nsh InstallerProgressShow UI error',
+  )
+  result = replaceOnce(
+    result,
     [
       'Function InstallerBeforeInstall',
       '    SetAutoClose true',
