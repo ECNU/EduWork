@@ -214,6 +214,12 @@ export function adaptPagesNsh(source) {
   )
   result = replaceOnce(
     result,
+    '    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_CENTERIMAGE}\n',
+    '    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_NOPREFIX}|${SS_EDITCONTROL}\n',
+    'pages.nsh multiline status wrap',
+  )
+  result = replaceOnce(
+    result,
     [
       '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_INSTALL)"',
       '    Pop $InstallerButton',

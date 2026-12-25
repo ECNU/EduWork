@@ -905,6 +905,7 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
     '    ${Else}',
     '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5-2x.bmp" $InstallerImage',
     '    ${EndIf}',
+    '    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_CENTERIMAGE}',
     '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_INSTALL)"',
     '    Pop $InstallerButton',
     '    !insertmacro InstallerPlace $InstallerButton ${INSTALLER_BUTTON_X} ${INSTALLER_BUTTON_Y} ${INSTALLER_BUTTON_WIDTH} ${INSTALLER_BUTTON_HEIGHT}',
@@ -928,6 +929,8 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
   assert.match(pages, /\$\{If\} \$InstallerDialog == error\n\s+MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   assert.match(pages, /\$\(INSTALLER_VERSION_LINE\)/)
   assert.match(pages, /\$\(INSTALLER_CANCEL\)/)
+  assert.match(pages, /\$\{NSD_AddStyle\} \$InstallerStatus \$\{SS_CENTER\}\|\$\{SS_NOPREFIX\}\|\$\{SS_EDITCONTROL\}/)
+  assert.doesNotMatch(pages, /SS_CENTERIMAGE/)
   assert.match(pages, /Call InstallerValidatePath\n\s+\$\{If\} \$InstallerError == ""\n\s+Call EduWorkValidateTargetPath/)
   assert.throws(() => adaptPagesNsh('broken'), /anchor missing/)
 
