@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "fa8b5f17925b53a9c940f9b476971cb5192bd75f1832cb7d49b0de2541153dda",
+  "createdAt": "2026-12-25T16:56:14.444Z",
+  "fileSetSHA256": "276d697d598c1f150e7a87c44515a298b962bf077526f8a59da66e747d62851d",
   "files": [
     {
       "path": ".gitattributes",
@@ -3057,7 +3057,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/controller.js",
-      "sha256": "757e3df7e6ad243eefefe38a5dc0a717573415e45dd63a7305c5818aa0925cdb"
+      "sha256": "28a11b91318a18c4620011e401707f4f2fb2f4dd5b7a0f275d7152c0daf10b9d"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/build-client.mjs",
@@ -25857,7 +25857,7 @@
     },
     {
       "path": "scripts/test/optional-extensions.test.mjs",
-      "sha256": "3131ab81121e3e5e3451a44c65e4137218c29a15ff35efe3f58f25734de05a2f"
+      "sha256": "6caf34929e7847c3000b5f1198b4616f7593fab7df7f54634a23e369dd54b6c9"
     },
     {
       "path": "scripts/test/optional-product-bundles.test.mjs",

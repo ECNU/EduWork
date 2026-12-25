@@ -42,6 +42,21 @@ test('edition policy changes initial enablement without admitting unknown, unpub
     assert.throws(() => productOptionalBundlePolicy(locks, defaults))
   }
 })
+test('passes the options argument required by the RC5 Remote on initial read and retry', async () => {
+  const calls = []
+  const controller = new ExtensionsController({
+    async listBundles(...args) {
+      calls.push(args)
+      return calls.length === 1 ? { ok: false } : ok([bundle()])
+    },
+  })
+  await controller.refresh()
+  assert.equal(controller.state.error, 'loadFailed')
+  await controller.refresh()
+  assert.deepEqual(calls, [[{}], [{}]])
+  assert.equal(controller.state.error, '')
+  assert.equal(controller.state.rows[0].name, name)
+})
 test('lists available custom installation bundles; absent packages and unrelated packages stay out', async () => {
   const controller = new ExtensionsController({ listBundles: async () => ok([bundle(), { name: 'unrelated', availability: 'profile' }]) })
   await controller.refresh()
