@@ -1,6 +1,7 @@
-import { join, dirname, resolve } from 'node:path'
+import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createHost, authenticate } from './host-transport.mjs'
+import { sameExecutable } from './desktop-paths.mjs'
 import { forwardWebRequest, serveWebDocument } from './web-document.mjs'
 import { classifyDesktopRequest } from './desktop-web-paths.mjs'
 
@@ -21,10 +22,6 @@ export class DesktopHostProcess {
     if (!process.env.EDUWORK_PRODUCT_ROOT) throw new Error('Product Runtime location is unavailable')
     this.#runtime = join(process.env.EDUWORK_PRODUCT_ROOT, 'd')
     this.#webRoot = join(this.#runtime, 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
-    const sameExecutable = (left, right) => {
-      const a = resolve(left), b = resolve(right)
-      return process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b
-    }
     this.#host = createHost(node, this.#runtime, projectDir, {
       inspectPort, environment: options.environment ?? process.env, onFailure: options.onFailure,
       packageManager: { pnpm: join(this.#runtime, 'node_modules/pnpm/bin/pnpm.mjs'), nodeBin: options.nodeBin ?? dirname(node) },

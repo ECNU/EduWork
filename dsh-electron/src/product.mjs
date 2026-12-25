@@ -19,7 +19,7 @@ import { loadUserConfig } from './user-config.mjs'
 import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
-import { desktopPaths } from './desktop-paths.mjs'
+import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
@@ -576,10 +576,6 @@ async function prepareDesktop() {
   // runs the Host in Electron's built-in Node mode, DSH_MEDIA_BROWSER points
   // to EduWork-Browser.exe so Chromium spawns never inherit ELECTRON_RUN_AS_NODE.
   process.env.DSH_MEDIA_BROWSER = paths.browser ?? process.execPath
-  const sameExecutable = (left, right) => {
-    const a = resolve(left), b = resolve(right)
-    return process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b
-  }
   if (sameExecutable(paths.node, process.execPath)) {
     process.env.DSH_OFFICE_NODE = join(paths.nodeBin, process.platform === 'win32' ? 'node.cmd' : 'node')
   }

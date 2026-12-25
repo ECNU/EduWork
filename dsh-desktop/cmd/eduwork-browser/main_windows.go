@@ -6,6 +6,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -133,14 +134,19 @@ func resolveTarget(self string) (string, error) {
 	return target, nil
 }
 
+func fail(stage string, err error) {
+	_, _ = fmt.Fprintf(os.Stderr, "EduWork-Browser: %s: %v\n", stage, err)
+	os.Exit(1)
+}
+
 func main() {
 	self, err := os.Executable()
 	if err != nil {
-		os.Exit(1)
+		fail("resolve executable", err)
 	}
 	target, err := resolveTarget(self)
 	if err != nil {
-		os.Exit(1)
+		fail("resolve target", err)
 	}
 	var ownSI startupInfoW
 	ownSI.Cb = uint32(unsafe.Sizeof(ownSI))
@@ -148,29 +154,31 @@ func main() {
 
 	childSI := startupInfoW{
 		Cb:          uint32(unsafe.Sizeof(ownSI)),
-		Flags:       ownSI.Flags,
+		Flags:       ownSI.Flags & (windows.STARTF_USESHOWWINDOW | windows.STARTF_USESTDHANDLES),
 		ShowWindow:  ownSI.ShowWindow,
 		CbReserved2: ownSI.CbReserved2,
 		LpReserved2: ownSI.LpReserved2,
-		StdInput:    ownSI.StdInput,
-		StdOutput:   ownSI.StdOutput,
-		StdError:    ownSI.StdError,
+	}
+	if ownSI.Flags&windows.STARTF_USESTDHANDLES != 0 {
+		childSI.StdInput = ownSI.StdInput
+		childSI.StdOutput = ownSI.StdOutput
+		childSI.StdError = ownSI.StdError
 	}
 
 	rawCmdLine := windows.UTF16PtrToString(windows.GetCommandLine())
 	cmdLinePtr, err := windows.UTF16PtrFromString(buildCommandLine(target, rawCmdLine))
 	if err != nil {
-		os.Exit(1)
+		fail("encode command line", err)
 	}
 	targetPtr, err := windows.UTF16PtrFromString(target)
 	if err != nil {
-		os.Exit(1)
+		fail("encode target path", err)
 	}
 	envBlock := encodeEnvBlock(filterEnvironment(os.Environ()))
 
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
-		os.Exit(1)
+		fail("create job object", err)
 	}
 	defer windows.CloseHandle(job)
 	var limits windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION
@@ -181,12 +189,12 @@ func main() {
 		uintptr(unsafe.Pointer(&limits)),
 		uint32(unsafe.Sizeof(limits)),
 	); err != nil {
-		os.Exit(1)
+		fail("configure job object", err)
 	}
 
 	var pi windows.ProcessInformation
 	flags := uint32(windows.CREATE_UNICODE_ENVIRONMENT | windows.CREATE_SUSPENDED)
-	r1, _, _ := procCreateProcessW.Call(
+	r1, _, callErr := procCreateProcessW.Call(
 		uintptr(unsafe.Pointer(targetPtr)),
 		uintptr(unsafe.Pointer(cmdLinePtr)),
 		0,
@@ -199,28 +207,28 @@ func main() {
 		uintptr(unsafe.Pointer(&pi)),
 	)
 	if r1 == 0 {
-		os.Exit(1)
+		fail("CreateProcessW", callErr)
 	}
 	defer windows.CloseHandle(pi.Process)
 
 	if err = windows.AssignProcessToJobObject(job, pi.Process); err != nil {
 		_ = windows.TerminateProcess(pi.Process, 1)
 		_ = windows.CloseHandle(pi.Thread)
-		os.Exit(1)
+		fail("AssignProcessToJobObject", err)
 	}
 	if _, err = windows.ResumeThread(pi.Thread); err != nil {
 		_ = windows.TerminateProcess(pi.Process, 1)
 		_ = windows.CloseHandle(pi.Thread)
-		os.Exit(1)
+		fail("ResumeThread", err)
 	}
 	_ = windows.CloseHandle(pi.Thread)
 
 	if _, err = windows.WaitForSingleObject(pi.Process, windows.INFINITE); err != nil {
-		os.Exit(1)
+		fail("WaitForSingleObject", err)
 	}
 	var exitCode uint32
 	if err = windows.GetExitCodeProcess(pi.Process, &exitCode); err != nil {
-		os.Exit(1)
+		fail("GetExitCodeProcess", err)
 	}
 	os.Exit(int(exitCode))
 }

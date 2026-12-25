@@ -212,7 +212,9 @@ test('auto-detects outer Contents/MacOS/Electron Hardened Runtime and enforces n
 })
 
 test('check-desktop-runtimes enforces Office docx/xlsx/pptx conversion and macOS JIT entitlements', async () => {
-  const script = await readFile(join(repoRoot, 'scripts/check-desktop-runtimes.mjs'), 'utf8')
+  const scriptPath = join(repoRoot, 'scripts/check-desktop-runtimes.mjs')
+  await run(process.execPath, ['--check', scriptPath])
+  const script = await readFile(scriptPath, 'utf8')
   assert.match(script, /detectMacosAppHardenedRuntime/)
   assert.match(script, /verifyMacosDesktopRuntimeEntitlements/)
   assert.match(script, /EDUWORK_REQUIRE_HARDENED_RUNTIME/)

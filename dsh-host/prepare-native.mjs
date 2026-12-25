@@ -95,22 +95,36 @@ export function adaptNativeHostEntry(input, dsh030 = false) {
     // Strip ELECTRON_RUN_AS_NODE from user terminals and external subprocesses
     // while preserving it for Host-internal Node invocations (process.execPath
     // and subprocess-local's private runner) and explicit caller overrides.
+    // For Windows ACL confinement runners whose target is not built-in Node,
+    // preload a one-line import so the runner boots in Node mode and clears
+    // ELECTRON_RUN_AS_NODE before CreateProcessAsUserW inherits its environment.
     const subprocess = ctx.get('subprocess')
     if (subprocess) {
       const hasRunAsNode = env => env && Object.keys(env).some(key => key.toUpperCase() === 'ELECTRON_RUN_AS_NODE')
       const sameExec = value => {
-        if (typeof value !== 'string' || !value) return false
+        if (typeof value !== 'string' || !value || !isAbsolute(value)) return false
         const left = resolvePath(value), right = resolvePath(process.execPath)
         return process.platform === 'win32' || process.platform === 'darwin' ? left.toLowerCase() === right.toLowerCase() : left === right
       }
+      const clearNodeModeFlag = '--import=data:text/javascript,delete%20process.env.ELECTRON_RUN_AS_NODE'
       const scrub = spec => (hasRunAsNode(spec?.env) ? spec : { ...spec, env: { ...spec?.env, ELECTRON_RUN_AS_NODE: undefined } })
+      const wrapAclRunner = spec => {
+        const argv = spec?.argv
+        if (!Array.isArray(argv) || argv.length < 4 || hasRunAsNode(spec?.env)) return spec
+        if (argv.includes(clearNodeModeFlag)) return spec
+        const sep = argv.indexOf('--')
+        if (sep < 2 || sep + 1 >= argv.length) return spec
+        if (!/(?:^|[\\\\/])dsh-sandbox-windows-acl[\\\\/]/i.test(String(argv[1] ?? ''))) return spec
+        if (sameExec(argv[sep + 1])) return spec
+        return { ...spec, argv: [argv[0], clearNodeModeFlag, ...argv.slice(1)] }
+      }
       if (typeof subprocess.spawnTerminal === 'function') {
         const spawnTerminal = subprocess.spawnTerminal.bind(subprocess)
         subprocess.spawnTerminal = spec => spawnTerminal(scrub(spec))
       }
       if (typeof subprocess.spawn === 'function') {
         const spawn = subprocess.spawn.bind(subprocess)
-        subprocess.spawn = spec => spawn(sameExec(spec?.argv?.[0]) ? spec : scrub(spec))
+        subprocess.spawn = spec => spawn(sameExec(spec?.argv?.[0]) ? wrapAclRunner(spec) : scrub(spec))
       }
     }
   }

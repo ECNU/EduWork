@@ -2,6 +2,13 @@ import { join, resolve, relative, isAbsolute, sep, win32, posix, dirname } from 
 import { desktopConfigurationPath } from './configuration-policy.mjs'
 import { existsSync } from 'node:fs'
 
+export function sameExecutable(left, right, platform = process.platform) {
+  if (typeof left !== 'string' || typeof right !== 'string' || !left || !right) return false
+  const path = platform === 'win32' ? win32 : posix
+  const a = path.resolve(left), b = path.resolve(right)
+  return platform === 'win32' || platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b
+}
+
 export function assertSeparateRoots(programRoot, userRoot, platform = process.platform) {
   const path = platform === 'win32' ? win32 : posix
   const normalize = value => { const resolved = path.resolve(value); return platform === 'win32' ? resolved.toLowerCase() : resolved }

@@ -44,10 +44,10 @@ const electronNode = !mac && resolve(node).toLowerCase() === resolve(electronExe
 // The desktop executable itself serves as Chromium (automation-browser.mjs).
 // When Windows runs the Host in Electron's built-in Node mode, EduWork-Browser.exe
 // strips ELECTRON_RUN_AS_NODE before forwarding to EduWork-Electron.exe.
-const browser = desktopConfig.browser ? resolve(appRoot, desktopConfig.browser) : electronExecutable
+const browserPath = desktopConfig.browser ? resolve(appRoot, desktopConfig.browser) : electronExecutable
 const environment = {
   ...native.environment,
-  DSH_MEDIA_BROWSER: browser,
+  DSH_MEDIA_BROWSER: browserPath,
   ...(electronNode ? { DSH_OFFICE_NODE: join(nodeBin, 'node.cmd') } : {}),
 }
 const run = async (executable, args, extraEnv) => promisify(execFile)(executable, args, {
@@ -56,8 +56,11 @@ const run = async (executable, args, extraEnv) => promisify(execFile)(executable
   encoding: 'utf8',
   ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
 })
-if (electronNode) {
+if (!mac) {
+  assert.equal(electronNode, true, 'Windows desktop must use Electron built-in Node mode')
   await assert.rejects(stat(join(resources, 'runtime/node.exe')), { code: 'ENOENT' }, 'Windows Electron built-in Node build must not ship standalone runtime/node.exe')
+  await assert.rejects(stat(join(resources, 'runtime/LICENSE-Node')), { code: 'ENOENT' }, 'Windows Electron built-in Node build must not ship standalone runtime/LICENSE-Node')
+  assert.ok((await stat(browserPath)).isFile(), 'Windows Electron built-in Node build must ship EduWork-Browser.exe')
 }
 const nodeEnv = electronNode ? { ELECTRON_RUN_AS_NODE: '1' } : undefined
 const nodeVersion = (await run(node, ['--version'], nodeEnv)).stdout.trim()
