@@ -11,7 +11,7 @@ import { installedToastActivatorClsid, installerInclude, installerProject, packW
 import { desktopBuildTargets } from '../desktop-build-targets.mjs'
 import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
 import {
-  BRAND_SPECS, adaptDrawingNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh,
+  BRAND_SPECS, adaptDrawingNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
   escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
   readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, verifyX86PeDll,
 } from '../lib/windows-installer-ui.mjs'
@@ -256,7 +256,7 @@ test('NSIS include pins per-user mode and resolves authoritative registered loca
   const customInstall = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)[1]
   assert.match(customInstall, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"/)
   assert.ok(customInstall.includes(`inspect-install --mode verify-registration --distribution eduwork --target "$INSTDIR" --expected-version ${desktop.productVersion}`))
-  assert.match(customInstall, /DeleteRegKey SHELL_CONTEXT "\$\{INSTALL_REGISTRY_KEY\}"[\s\S]+WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" DisplayVersion "\$EduWorkPrevArpVer"/)
+  assert.match(customInstall, /DeleteRegKey SHELL_CONTEXT "\$\{INSTALL_REGISTRY_KEY\}"[\s\S]+UninstallString[\s\S]+DeleteRegKey SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}"[\s\S]+WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" DisplayVersion "\$EduWorkPrevArpVer"/)
   assert.ok(customInstall.indexOf('inspect-install --mode verify-registration') < customInstall.indexOf('!insertmacro dshFinishDirectories'))
 })
 
@@ -996,6 +996,9 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
     compileDll: stubCompile,
   })
   const pubStrings = await readFile(join(pubUi, 'strings.nsh'), 'utf8')
+  const pubPath = await readFile(join(pubUi, 'path.nsh'), 'utf8')
+  assert.match(pubPath, /StrLen \$2 \$0[\s\S]+\$\{While\} \$2 > 3[\s\S]+StrCpy \$0 \$0 -1[\s\S]+\$\{If\} \$0 != \$INSTDIR/)
+  assert.throws(() => adaptPathNsh('Function InstallerPreflight\nFunctionEnd'), /path\.nsh InstallLocation normalization/)
   assert.match(pubStrings, /!ifdef LANG_SIMPCHINESE/)
   assert.match(pubStrings, /!ifdef LANG_ENGLISH/)
   assert.doesNotMatch(pubStrings, /DeepSeek Harness/)

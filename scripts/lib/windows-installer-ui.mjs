@@ -452,6 +452,28 @@ export function adaptPagesNsh(source) {
   ].join('\n')
 }
 
+export function adaptPathNsh(source) {
+  const normalized = source.replaceAll('\r\n', '\n')
+  return replaceOnce(
+    normalized,
+    '    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"\n    ${If} $0 != $INSTDIR',
+    [
+      '    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"',
+      '    StrLen $2 $0',
+      '    ${While} $2 > 3',
+      '        StrCpy $1 $0 1 -1',
+      '        ${If} $1 != "\\"',
+      '            ${ExitWhile}',
+      '        ${EndIf}',
+      '        StrCpy $0 $0 -1',
+      '        StrLen $2 $0',
+      '    ${EndWhile}',
+      '    ${If} $0 != $INSTDIR',
+    ].join('\n'),
+    'path.nsh InstallLocation normalization',
+  )
+}
+
 export function adaptLifecycleNsh(source) {
   const normalized = source.replaceAll('\r\n', '\n')
   let result = replaceOnce(
@@ -841,6 +863,7 @@ export async function prepareWindowsInstallerUi({
     let output = raw
     if (name === 'drawing.nsh') output = adaptDrawingNsh(raw)
     else if (name === 'pages.nsh') output = adaptPagesNsh(raw)
+    else if (name === 'path.nsh') output = adaptPathNsh(raw)
     else if (name === 'lifecycle.nsh') output = adaptLifecycleNsh(raw)
     await writeFile(join(uiDir, name), output, 'utf8')
   }
