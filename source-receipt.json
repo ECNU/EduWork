@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "64b503f9101b346403221c0d1aa1fd97e8d0678e29163bc28c3977efb4866c4c",
+  "createdAt": "2026-12-25T17:27:54.686Z",
+  "fileSetSHA256": "1f1903c2d2adda117eaefc5a421816d214b314c8ca4f11d86515d52253e36976",
   "files": [
     {
       "path": ".gitattributes",
@@ -25429,7 +25429,7 @@
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "26aacfe931a4761e49347fc697a5989e25321c0975a33bf128e250a2d952d12c"
+      "sha256": "5ee32bcac34bc6d1738c00b121eef889c59573790d24691258f4fc4e1040bbf9"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
@@ -25529,7 +25529,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "f298a35d493566c01d45ff4191e1d34c00f83f4ee445411bb12b39f8a79e7a5d"
+      "sha256": "49e189d8687aa8950e7bcc65cd17e8fe5aa628ba02f1c37182fb0994b0034467"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25917,7 +25917,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "b9c2e0f0319eb8ab843dc00b6d9e1a8413ad31c68c663f4fbc3e13bf481e7771"
+      "sha256": "73b4f787f1498d475def8083ad67dd97b50bffc9d98d875a018992b8608f5eb3"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

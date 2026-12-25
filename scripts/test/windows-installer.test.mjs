@@ -273,6 +273,8 @@ test('NSIS writes the Toast CLSID after creating the AUMID shortcut and removes 
   const clsid = installedToastActivatorClsid(desktop.appId)
   const include = installerInclude(desktop)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(install, /INSTALLER_RELOCATION_REG_FAILED[^\n]*\n\s+SetErrorLevel 2\n\s+Quit/)
+  assert.match(install, /Call dshCleanupDirectories\n\s+MessageBox [^\n]*INSTALLER_FAILED[^\n]*\n\s+SetErrorLevel 2\n\s+Quit/)
   const uninstall = include.match(/!macro customUnInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   const unregister = include.match(/!macro unregisterFileAssociations\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.ok(install.indexOf('WriteRegStr SHELL_CONTEXT') < install.indexOf('ole32::CoInitializeEx'))
