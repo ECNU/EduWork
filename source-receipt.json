@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "6721f6229ae23f33178675a4a187a0364c5c83576bfc0bbc40910a2cc2da3726",
+  "fileSetSHA256": "64b503f9101b346403221c0d1aa1fd97e8d0678e29163bc28c3977efb4866c4c",
   "files": [
     {
       "path": ".gitattributes",
@@ -25429,7 +25429,7 @@
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "2d094764bc39e26a29bd6494b0df37c2b81e35bf7e8ff0750413136aea1b4d3c"
+      "sha256": "26aacfe931a4761e49347fc697a5989e25321c0975a33bf128e250a2d952d12c"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
