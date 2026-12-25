@@ -607,6 +607,7 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   assert.ok(section.indexOf('!insertmacro EduWorkSnapshotRegistration') < section.indexOf('Call dshPromoteDirectories'))
   assert.ok(section.indexOf('Call dshPromoteDirectories') < section.indexOf('!insertmacro registryAddInstallInfo'))
   assert.doesNotMatch(section, /Call uninstallOldVersion/)
+  assert.match(section, /!ifmacrodef uninstallOldVersion\n  !macroundef uninstallOldVersion\n!endif\n!macro uninstallOldVersion ROOT_KEY/)
   assert.match(section, /\$R4 == \$INSTDIR[\s\S]+Aborting installation: registered InstallLocation[\s\S]+Call dshCleanupDirectories[\s\S]+SetErrorLevel 2[\s\S]+Quit/)
   assert.doesNotMatch(section, /!insertmacro installApplicationFiles|File \/oname=uninstallerIcon\.ico/)
   for (const anchor of ['!include installer.nsh', '!insertmacro installApplicationFiles', '!insertmacro setLinkVars']) {

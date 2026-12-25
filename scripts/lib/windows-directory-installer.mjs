@@ -43,7 +43,9 @@ export function directoryInstallSection(source) {
 !macro extractUsing7za FILE
   !insertmacro dshExtractPayload "\${FILE}"
 !macroend
-!macroundef uninstallOldVersion
+!ifmacrodef uninstallOldVersion
+  !macroundef uninstallOldVersion
+!endif
 !macro uninstallOldVersion ROOT_KEY
   !ifmacrodef EduWorkVerifyBeforeSideEffects
     !insertmacro EduWorkVerifyBeforeSideEffects

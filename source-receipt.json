@@ -5,7 +5,7 @@
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
   "createdAt": "2026-12-24T17:13:50.525Z",
-  "fileSetSHA256": "f18e2b957903eaa3616a6343337beedc204e8bbf8ce01991242e4ba136db1a1d",
+  "fileSetSHA256": "cba6e6fe199ff5ce4b711771f0e9cd1d7b61746a05bf7c793f70d018c72f8c9f",
   "files": [
     {
       "path": ".gitattributes",
@@ -25425,7 +25425,7 @@
     },
     {
       "path": "scripts/lib/windows-directory-installer.mjs",
-      "sha256": "16c0ecfb8d43151052a46f36133b15d817dda2a202fde6ebd920e1dda6cbce2b"
+      "sha256": "84265031eb52db6934b40f9bc70748460dd03bdcb4d63fe8531fd1c86dedf2d1"
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
@@ -25917,7 +25917,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "60361c24459fec9ed31c5c3c380a37aad3ccad795120483b1bbf9bea2a7fe9ae"
+      "sha256": "f4fa5a3edd2975a948930a5f20d98e284e457a278762eada9ffe9935168707b1"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
