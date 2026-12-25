@@ -12,7 +12,7 @@ const semver = pathToFileURL(createRequire(new URL('../../scripts/electron-build
 const hook = registerHooks({ resolve(specifier, context, next) {
   return next(specifier === 'semver' && /\/(portable-migration-upgrade|portable-installer-feed)\.mjs$/.test(context.parentURL) ? semver : specifier, context)
 } })
-const { createPortableMigration, locateInstalledEduwork, verifyInstalledSelfLocation } = await import('../src/portable-migration-upgrade.mjs')
+const { createPortableMigration, locateInstalledEduwork, verifyInstalledSelfLocation, withdrawPendingMigration } = await import('../src/portable-migration-upgrade.mjs')
 hook.deregister()
 
 const version = '0.4.14'
@@ -288,4 +288,52 @@ test('locateInstalledEduwork invokes helper locate mode and validates status pay
     helper: 'helper.exe', distribution: 'eduwork', targetRoot: 'C:\\Copy\\EduWork',
     run: async () => ({ stdout: JSON.stringify({ status: 'found', root: 'D:\\Apps\\EduWork', executable: 'D:\\Apps\\EduWork\\EduWork-Electron.exe', version: '0.5.0' }) }),
   }), /不一致/)
+})
+
+test('withdrawPendingMigration guards receipt race, unverifiable state, and secondary busy root while allowing confirmed offline withdrawal', async () => {
+  const runCase = async overrides => {
+    let released = 0, withdraws = 0
+    const err = await withdrawPendingMigration({
+      claim: async () => () => { released += 1 },
+      readReceipt: () => null,
+      locate: async () => ({ status: 'not_installed' }),
+      statPath: async () => { const e = new Error('missing'); e.code = 'ENOENT'; throw e },
+      listProcesses: async () => [],
+      runWithdraw: async () => { withdraws += 1 },
+      ...overrides,
+    }).then(() => null, e => e)
+    return { err, released, withdraws }
+  }
+
+  // 1. Receipt appeared while user sat on dialog -> 0 withdraws, claim released
+  const r1 = await runCase({ readReceipt: () => ({ sourceRoot: 'C:\\Portable' }) })
+  assert.match(r1.err?.message ?? '', /数据已迁移/)
+  assert.deepEqual([r1.withdraws, r1.released], [0, 1])
+
+  // 2. Unverifiable default ancestor (permission denied / non-fixed drive) -> 0 withdraws, claim released
+  const r2 = await runCase({
+    locate: async () => ({ status: 'corrupt', unverifiable: true, error: 'ancestor unreadable' }),
+  })
+  assert.match(r2.err?.message ?? '', /ancestor unreadable/)
+  assert.deepEqual([r2.withdraws, r2.released], [0, 1])
+
+  // 3. Mismatched dual keys: first candidate offline (ENOENT), second candidate has running process -> 0 withdraws, claim released
+  const r3 = await runCase({
+    locate: async () => ({ status: 'corrupt', candidateRoots: ['X:\\Offline\\EduWork', 'D:\\Live\\EduWork'] }),
+    statPath: async p => {
+      if (p.startsWith('X:')) { const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e }
+      return {}
+    },
+    listProcesses: async p => p.startsWith('D:') ? [{ pid: 42 }] : [],
+  })
+  assert.match(r3.err?.message ?? '', /请先正常退出安装版/)
+  assert.deepEqual([r3.withdraws, r3.released], [0, 1])
+
+  // 4. Confirmed offline corrupt registration (even with format error on DisplayVersion) -> 1 withdraw, claim released
+  const r4 = await runCase({
+    locate: async () => ({ status: 'corrupt', candidateRoots: ['X:\\Offline\\EduWork'], error: 'invalid DisplayVersion type' }),
+    statPath: async () => { const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e },
+  })
+  assert.equal(r4.err, null)
+  assert.deepEqual([r4.withdraws, r4.released], [1, 1])
 })

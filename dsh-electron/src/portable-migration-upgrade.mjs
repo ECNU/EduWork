@@ -182,3 +182,43 @@ export async function verifyInstalledSelfLocation({ helper, distribution, target
   }
   return result
 }
+
+export async function withdrawPendingMigration({
+  claim,
+  readReceipt,
+  locate,
+  statPath,
+  listProcesses,
+  runWithdraw,
+}) {
+  const release = await claim()
+  try {
+    if (readReceipt()) {
+      throw new Error('数据已迁移到安装版，请打开安装版继续使用')
+    }
+    const located = await locate()
+    if (located.registryUnreadable || located.unverifiable) {
+      throw new Error(located.error || '无法安全核实安装版状态，请检查磁盘与权限后重试')
+    }
+    const candidates = located.status === 'found'
+      ? [located.root]
+      : (located.candidateRoots ?? [])
+    for (const candidate of candidates) {
+      let accessible = false
+      try {
+        await statPath(candidate)
+        accessible = true
+      } catch (error) {
+        if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') {
+          throw new Error(`无法检查安装目录 ${candidate}（${error?.code || error?.message}），请确认磁盘可用后重试`)
+        }
+      }
+      if (accessible && (await listProcesses(candidate)).length) {
+        throw new Error('请先正常退出安装版，再撤销待迁移')
+      }
+    }
+    await runWithdraw()
+  } finally {
+    await release()
+  }
+}

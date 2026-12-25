@@ -85,6 +85,24 @@ export function directoryInstallerExits(source) {
     if (exits.length !== 1) {
       throw new Error('Desktop NSIS template changed: unexpected number of Quit instructions')
     }
+    // PR 1 enforces same-root installation and removes cross-directory uninstallOldVersion calls.
+    // Strip the now-unreferenced helper functions so makensis -WX never fails with warning 6010.
+    const getInQuotesStart = result.indexOf('\nFunction GetInQuotes\n')
+    const getFileParentEnd = result.indexOf('\nVar /GLOBAL isTryToKeepShortcuts\n')
+    if (getInQuotesStart < 0 || getFileParentEnd < 0 || getFileParentEnd <= getInQuotesStart) {
+      throw new Error('Desktop NSIS template changed: GetInQuotes/GetFileParent block missing in installUtil.nsh')
+    }
+    result = result.slice(0, getInQuotesStart) + result.slice(getFileParentEnd)
+
+    const uninstallOldStart = result.indexOf('\n# http://stackoverflow.com/questions/24595887/')
+    const uninstallOldFallbackStart = uninstallOldStart >= 0 ? uninstallOldStart : result.indexOf('\nFunction uninstallOldVersion\n')
+    const uninstallOldMacroEnd = result.indexOf('\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend')
+    if (uninstallOldFallbackStart < 0 || uninstallOldMacroEnd < 0 || uninstallOldMacroEnd <= uninstallOldFallbackStart) {
+      throw new Error('Desktop NSIS template changed: uninstallOldVersion block missing in installUtil.nsh')
+    }
+    const blockTail = '\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend'
+    result = result.slice(0, uninstallOldFallbackStart) + result.slice(uninstallOldMacroEnd + blockTail.length)
+
     result = replaceOnce(
       result,
       [

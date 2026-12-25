@@ -622,6 +622,9 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
       assert.match(patched, /\$\{if\} \$\{Errors\}[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\)" \/SD IDOK[\s\S]+SetErrorLevel 2[\s\S]+Call dshCleanupDirectories[\s\S]+Quit/)
       assert.match(patched, /MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\): \$R0" \/SD IDOK/)
       assert.doesNotMatch(patched, /IfErrors 0 \+3/)
+      // Ensure dead functions from cross-directory uninstall are stripped so makensis -WX never hits warning 6010.
+      assert.doesNotMatch(patched, /Function\s+(?:GetInQuotes|GetFileParent|uninstallOldVersion)\b/)
+      assert.match(patched, /Function\s+handleUninstallResult\b/)
     }
     assert.throws(() => directoryInstallerExits(helper.replace(/^ +Quit$/m, '')), /template changed/)
     assert.throws(() => directoryInstallerExits(`${helper}\n    Quit`), /template changed/)

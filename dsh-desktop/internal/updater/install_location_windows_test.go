@@ -128,10 +128,16 @@ func TestResolveInstalledLocationStrictClassificationAndBoundaries(t *testing.T)
 			uninstallExists: true, uninstallLoc: customRoot,
 			uninstallString: `"` + filepath.Join(customRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser /allusers`,
 		},
-		"UNC / relative garbage": {
+		"UNC / relative / non-letter drive garbage": {
 			privateKeyExists: true, privateLocation: `\\server\share\EduWork`,
-			uninstallExists: true, uninstallLoc: `relative\dir`,
-			uninstallString: `"relative\dir\Uninstall EduWork-Electron.exe" /currentuser`,
+			uninstallExists: true, uninstallLoc: `1:\Apps\EduWork`,
+			uninstallString: `"1:\Apps\EduWork\Uninstall EduWork-Electron.exe" /currentuser`,
+		},
+		"wrong value type preserves readable candidates": {
+			privateKeyExists: true, privateLocation: customRoot,
+			uninstallExists: true, uninstallLoc: customRoot,
+			uninstallString: validReg.uninstallString,
+			formatErrors:    []string{"uninstall DisplayVersion is not REG_SZ"},
 		},
 	}
 	for name, reg := range corruptRegs {
@@ -143,17 +149,25 @@ func TestResolveInstalledLocationStrictClassificationAndBoundaries(t *testing.T)
 		if name == "location mismatch" && len(got.CandidateRoots) != 2 {
 			t.Errorf("location mismatch should expose both candidate roots, got %v", got.CandidateRoots)
 		}
-		if name == "UNC / relative garbage" && len(got.CandidateRoots) != 0 {
-			t.Errorf("UNC/relative garbage must not enter candidateRoots, got %v", got.CandidateRoots)
+		if name == "UNC / relative / non-letter drive garbage" && len(got.CandidateRoots) != 0 {
+			t.Errorf("invalid paths must not enter candidateRoots, got %v", got.CandidateRoots)
+		}
+		if name == "wrong value type preserves readable candidates" && (got.RegistryUnreadable || got.Unverifiable || len(got.CandidateRoots) != 1) {
+			t.Errorf("format error must not mark unreadable/unverifiable and must keep candidateRoots: %+v", got)
 		}
 	}
 
-	// 5. Registry read failure sets RegistryUnreadable=true
+	// 5. Registry read failure sets RegistryUnreadable=true & Unverifiable=true
 	readFail := resolveInstalledLocationWithDeps(local, "eduwork", func(string) (installedRegistration, error) {
 		return installedRegistration{}, errors.New("access denied")
 	}, alwaysFixed)
-	if readFail.Status != installedStatusCorrupt || !readFail.RegistryUnreadable {
-		t.Fatalf("read failure = %+v, want corrupt + RegistryUnreadable", readFail)
+	if readFail.Status != installedStatusCorrupt || !readFail.RegistryUnreadable || !readFail.Unverifiable {
+		t.Fatalf("read failure = %+v, want corrupt + RegistryUnreadable + Unverifiable", readFail)
+	}
+	// Non-fixed drive on unregistered default dir must also set Unverifiable=true
+	nonFixedDefault := resolveInstalledLocationWithDeps(local, "eduwork", emptyReader, func(string) bool { return false })
+	if nonFixedDefault.Status != installedStatusCorrupt || !nonFixedDefault.Unverifiable {
+		t.Fatalf("non-fixed default dir = %+v, want corrupt + Unverifiable", nonFixedDefault)
 	}
 
 	// 6. Protected directory boundaries: shared %LOCALAPPDATA%\Programs, Programs\EduWork, data space, ProgramFiles subdir
@@ -239,12 +253,29 @@ func TestRunInspectInstallModesBindInitialStateAndVersion(t *testing.T) {
 		t.Fatal("registered pre-promote accepted drifted directory")
 	}
 
-	// verify-registration enforces matching expectedVersion in BOTH metadata and DisplayVersion
+	// verify-registration enforces matching expectedVersion in BOTH metadata and ARP DisplayVersion (missing/whitespace/stale all rejected!)
 	if err := runInspectInstallWithDeps("verify-registration", local, "eduwork", customRoot, "", "0.5.0", validReader, alwaysFixed); err != nil {
 		t.Fatalf("verify-registration matching version failed: %v", err)
 	}
 	if err := runInspectInstallWithDeps("verify-registration", local, "eduwork", customRoot, "", "0.5.1", validReader, alwaysFixed); err == nil {
-		t.Fatal("verify-registration accepted stale version")
+		t.Fatal("verify-registration accepted stale metadata version")
+	}
+	for name, badDisplay := range map[string]string{
+		"missing DisplayVersion":    "",
+		"whitespace DisplayVersion": "   ",
+		"stale DisplayVersion":      "0.4.16",
+	} {
+		arpReader := func(string) (installedRegistration, error) {
+			return installedRegistration{
+				privateKeyExists: true, privateLocation: customRoot,
+				uninstallExists: true, uninstallLoc: customRoot,
+				uninstallString: `"` + filepath.Join(customRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+				displayVersion:  badDisplay,
+			}, nil
+		}
+		if err := runInspectInstallWithDeps("verify-registration", local, "eduwork", customRoot, "", "0.5.0", arpReader, alwaysFixed); err == nil {
+			t.Errorf("verify-registration accepted %s (metadata=0.5.0, DisplayVersion=%q)", name, badDisplay)
+		}
 	}
 
 	// uninstaller accepts matching registered dir, rejects copied/other dir AND unregistered state

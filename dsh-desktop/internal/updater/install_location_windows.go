@@ -42,6 +42,7 @@ type installedRegistration struct {
 	uninstallLoc     string
 	uninstallString  string
 	displayVersion   string
+	formatErrors     []string
 }
 
 type installedLocationResult struct {
@@ -52,6 +53,7 @@ type installedLocationResult struct {
 	DisplayVersion     string                  `json:"displayVersion,omitempty"`
 	CandidateRoots     []string                `json:"candidateRoots,omitempty"`
 	RegistryUnreadable bool                    `json:"registryUnreadable,omitempty"`
+	Unverifiable       bool                    `json:"unverifiable,omitempty"`
 	Error              string                  `json:"error,omitempty"`
 }
 
@@ -68,6 +70,24 @@ func installedAppGUID(appID string) string {
 	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", sum[0:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
 }
 
+func readRegSZValue(key registry.Key, name string) (value string, formatErr string, readErr error) {
+	val, valType, err := key.GetStringValue(name)
+	if err == nil {
+		if valType != registry.SZ {
+			return "", name + " is not REG_SZ", nil
+		}
+		return val, "", nil
+	}
+	if errors.Is(err, registry.ErrNotExist) {
+		return "", "", nil
+	}
+	// ErrUnexpectedType means the value exists and is readable, just not a string type.
+	if errors.Is(err, registry.ErrUnexpectedType) {
+		return "", name + " is not REG_SZ", nil
+	}
+	return "", "", err
+}
+
 func readHKCUInstalledRegistration(appGUID string) (installedRegistration, error) {
 	var reg installedRegistration
 	const access = registry.QUERY_VALUE | registry.WOW64_64KEY
@@ -75,15 +95,15 @@ func readHKCUInstalledRegistration(appGUID string) (installedRegistration, error
 	privateKey, err := registry.OpenKey(registry.CURRENT_USER, `Software\`+appGUID, access)
 	if err == nil {
 		reg.privateKeyExists = true
-		val, valType, valErr := privateKey.GetStringValue("InstallLocation")
+		val, fmtErr, readErr := readRegSZValue(privateKey, "InstallLocation")
 		privateKey.Close()
-		if valErr == nil {
-			if valType != registry.SZ {
-				return reg, errors.New("private InstallLocation is not REG_SZ")
-			}
+		if readErr != nil {
+			return reg, readErr
+		}
+		if fmtErr != "" {
+			reg.formatErrors = append(reg.formatErrors, "private "+fmtErr)
+		} else {
 			reg.privateLocation = val
-		} else if !errors.Is(valErr, registry.ErrNotExist) {
-			return reg, valErr
 		}
 	} else if !errors.Is(err, registry.ErrNotExist) {
 		return reg, err
@@ -92,40 +112,28 @@ func readHKCUInstalledRegistration(appGUID string) (installedRegistration, error
 	uninstallKey, err := registry.OpenKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\`+appGUID, access)
 	if err == nil {
 		reg.uninstallExists = true
-		val, valType, valErr := uninstallKey.GetStringValue("InstallLocation")
-		if valErr == nil {
-			if valType != registry.SZ {
-				uninstallKey.Close()
-				return reg, errors.New("uninstall InstallLocation is not REG_SZ")
-			}
+		defer uninstallKey.Close()
+		if val, fmtErr, readErr := readRegSZValue(uninstallKey, "InstallLocation"); readErr != nil {
+			return reg, readErr
+		} else if fmtErr != "" {
+			reg.formatErrors = append(reg.formatErrors, "uninstall "+fmtErr)
+		} else {
 			reg.uninstallLoc = val
-		} else if !errors.Is(valErr, registry.ErrNotExist) {
-			uninstallKey.Close()
-			return reg, valErr
 		}
-		uStr, uType, uErr := uninstallKey.GetStringValue("UninstallString")
-		if uErr == nil {
-			if uType != registry.SZ {
-				uninstallKey.Close()
-				return reg, errors.New("UninstallString is not REG_SZ")
-			}
-			reg.uninstallString = uStr
-		} else if !errors.Is(uErr, registry.ErrNotExist) {
-			uninstallKey.Close()
-			return reg, uErr
+		if val, fmtErr, readErr := readRegSZValue(uninstallKey, "UninstallString"); readErr != nil {
+			return reg, readErr
+		} else if fmtErr != "" {
+			reg.formatErrors = append(reg.formatErrors, "uninstall "+fmtErr)
+		} else {
+			reg.uninstallString = val
 		}
-		dVer, dType, dErr := uninstallKey.GetStringValue("DisplayVersion")
-		if dErr == nil {
-			if dType != registry.SZ {
-				uninstallKey.Close()
-				return reg, errors.New("DisplayVersion is not REG_SZ")
-			}
-			reg.displayVersion = dVer
-		} else if !errors.Is(dErr, registry.ErrNotExist) {
-			uninstallKey.Close()
-			return reg, dErr
+		if val, fmtErr, readErr := readRegSZValue(uninstallKey, "DisplayVersion"); readErr != nil {
+			return reg, readErr
+		} else if fmtErr != "" {
+			reg.formatErrors = append(reg.formatErrors, "uninstall "+fmtErr)
+		} else {
+			reg.displayVersion = val
 		}
-		uninstallKey.Close()
 	} else if !errors.Is(err, registry.ErrNotExist) {
 		return reg, err
 	}
@@ -151,6 +159,10 @@ func isValidLocalCandidatePath(raw string) (string, bool) {
 	}
 	vol := filepath.VolumeName(norm)
 	if len(vol) != 2 || vol[1] != ':' {
+		return "", false
+	}
+	drive := vol[0]
+	if !((drive >= 'A' && drive <= 'Z') || (drive >= 'a' && drive <= 'z')) {
 		return "", false
 	}
 	return norm, true
@@ -384,6 +396,7 @@ func resolveInstalledLocationWithDeps(local, distribution string, reader install
 		return installedLocationResult{
 			Status:             installedStatusCorrupt,
 			RegistryUnreadable: true,
+			Unverifiable:       true,
 			Error:              fmt.Sprintf("failed to read EduWork installation registration: %v", err),
 		}
 	}
@@ -396,14 +409,16 @@ func resolveInstalledLocationWithDeps(local, distribution string, reader install
 		defaultRoot := filepath.Join(local, "Programs", "EduWork", distribution)
 		if !fixedDrive(defaultRoot) {
 			return installedLocationResult{
-				Status: installedStatusCorrupt,
-				Error:  "default EduWork directory is not on a fixed local drive",
+				Status:       installedStatusCorrupt,
+				Unverifiable: true,
+				Error:        "default EduWork directory is not on a fixed local drive",
 			}
 		}
 		if ancErr := assertNoReparseAncestors(defaultRoot, false); ancErr != nil {
 			return installedLocationResult{
-				Status: installedStatusCorrupt,
-				Error:  fmt.Sprintf("default EduWork directory has unsafe ancestor: %v", ancErr),
+				Status:       installedStatusCorrupt,
+				Unverifiable: true,
+				Error:        fmt.Sprintf("default EduWork directory has unsafe or unreadable ancestor: %v", ancErr),
 			}
 		}
 		entries, readErr := os.ReadDir(defaultRoot)
@@ -425,7 +440,16 @@ func resolveInstalledLocationWithDeps(local, distribution string, reader install
 			Status:         installedStatusCorrupt,
 			Root:           defaultRoot,
 			CandidateRoots: collectSafeCandidateRoots(defaultRoot),
+			Unverifiable:   true,
 			Error:          fmt.Sprintf("cannot inspect default EduWork directory: %v", readErr),
+		}
+	}
+
+	if len(reg.formatErrors) > 0 {
+		return installedLocationResult{
+			Status:         installedStatusCorrupt,
+			CandidateRoots: candidates,
+			Error:          "EduWork registration has invalid value types: " + strings.Join(reg.formatErrors, "; "),
 		}
 	}
 
@@ -595,7 +619,7 @@ func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, e
 		if loc.Version != expectedVersion {
 			return fmt.Errorf("installed metadata version %q does not match expected %q", loc.Version, expectedVersion)
 		}
-		if loc.DisplayVersion != "" && loc.DisplayVersion != expectedVersion {
+		if loc.DisplayVersion == "" || loc.DisplayVersion != expectedVersion {
 			return fmt.Errorf("uninstall DisplayVersion %q does not match expected %q", loc.DisplayVersion, expectedVersion)
 		}
 		return nil
