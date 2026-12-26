@@ -722,7 +722,7 @@ test('NSIS wires 4-stage extraction, verifies registration before releasing back
   const execReloc = include.match(/!macro EduWorkExecuteRelocation\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(execReloc, /installer-pre-relocate[\s\S]+Call EduWorkPromoteEmptyTarget[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$EduWorkRelocatedPromoted "1"\n\s+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   const afterProtection = execReloc.slice(execReloc.indexOf('StrCpy $dshRecoveryStopped "1"'))
-  assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload/)
+  assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|StrCpy \$dshNewMoved "1"|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload|WriteRegStr|CreateShortCut/)
   assert.equal([...execReloc.matchAll(/ExecWait /g)].length, 1)
   assert.doesNotMatch(execReloc, /--updated|--keep-shortcuts|--delete-app-data/)
   const customInit = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
@@ -901,8 +901,12 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
     assert.ok(locale.strings.INSTALLER_INIT_VERIFY_FAILED)
     assert.ok(locale.strings.INSTALLER_RELOCATION_CONFLICT_RUNNING.includes('EduWork@ECNU'))
     assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.includes('EduWork@ECNU'))
-    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.length < 450)
     assert.ok(locale.strings.INSTALLER_RELOCATION_REG_FAILED.includes('EduWork@ECNU'))
+    // Worst-case expanded NSIS MessageBox lengths (max 180 UTF-16 chars per path) must stay safely below NSIS_MAX_STRLEN (1024).
+    const maxPath = 180
+    assert.ok(locale.strings.INSTALLER_INIT_VERIFY_FAILED.length + 4 + maxPath < 1024)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.length + 6 + maxPath * 2 + '\\EduWork-Electron.exe'.length < 1024)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_REG_FAILED.length + 4 + maxPath < 1024)
   }
 
   const fakePagesSource = [

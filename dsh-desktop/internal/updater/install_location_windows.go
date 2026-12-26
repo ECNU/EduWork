@@ -743,6 +743,8 @@ func checkRelocationProcessesWithEnum(previousRoot, target string, enum processE
 func verifyInstalledRuntimeCore(root string) error {
 	pkgPath := filepath.Join(root, "resources", "app", "package.json")
 	required := []string{
+		filepath.Join(root, "EduWork-Electron.exe"),
+		filepath.Join(root, "Uninstall EduWork-Electron.exe"),
 		filepath.Join(root, "resources", "update", "EduWork-Updater.exe"),
 		pkgPath,
 		filepath.Join(root, "release.json"),
@@ -760,13 +762,18 @@ func verifyInstalledRuntimeCore(root string) error {
 			return fmt.Errorf("required runtime file %q is missing, empty, or invalid", filepath.Base(p))
 		}
 	}
-	var appPkg struct {
-		Main string `json:"main"`
-	}
+	var appPkg map[string]json.RawMessage
 	if err := readMigrationJSON(pkgPath, &appPkg); err != nil {
 		return fmt.Errorf("app package.json is unreadable or invalid: %w", err)
 	}
-	mainEntry := strings.TrimSpace(appPkg.Main)
+	rawMain, ok := appPkg["main"]
+	if !ok {
+		return errors.New("app package.json is missing main entry")
+	}
+	var mainEntry string
+	if err := json.Unmarshal(rawMain, &mainEntry); err != nil {
+		return fmt.Errorf("app package.json has invalid main entry: %w", err)
+	}
 	if mainEntry != "lib/main.js" {
 		return fmt.Errorf("app package.json declares unsupported main entry %q", mainEntry)
 	}

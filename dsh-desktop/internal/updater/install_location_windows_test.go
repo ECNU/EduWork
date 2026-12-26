@@ -574,7 +574,8 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
 		t.Fatal("verify-payload accepted mismatched version")
 	}
-	// Missing/empty/unsupported main entry in promoted D must stop BEFORE launching old uninstaller.
+	// Missing/empty/unsupported main entry, invalid/oversized package.json, and empty executables in promoted D
+	// must stop BEFORE launching old uninstaller.
 	dMain := filepath.Join(promotedD, "resources", "app", "lib", "main.js")
 	dPkg := filepath.Join(promotedD, "resources", "app", "package.json")
 	if err := os.Remove(dMain); err != nil {
@@ -586,22 +587,51 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	if err := os.WriteFile(dMain, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-pre-old-uninstall accepted empty lib/main.js")
+	}
 	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
 		t.Fatal("verify-payload accepted empty lib/main.js")
 	}
 	if err := os.WriteFile(dMain, []byte("export {}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, badMain := range []string{`{"version":"0.5.0"}`, `{"version":"0.5.0","main":"../evil.js"}`, `{"version":"0.5.0","main":"other.js"}`, `{"version":"0.5.0","main":"C:\\evil.js"}`} {
+	oversizedPkg := `{"version":"0.5.0","main":"lib/main.js","pad":"` + strings.Repeat("x", 9000) + `"}`
+	for _, badMain := range []string{
+		`{"version":"0.5.0"}`,
+		`{"version":"0.5.0","MAIN":"lib/main.js"}`,
+		`{"version":"0.5.0","main":" lib/main.js"}`,
+		`{"version":"0.5.0","main":"../evil.js"}`,
+		`{"version":"0.5.0","main":"other.js"}`,
+		`{"version":"0.5.0","main":"C:\\evil.js"}`,
+		`{invalid`,
+		oversizedPkg,
+	} {
 		if err := os.WriteFile(dPkg, []byte(badMain), 0o600); err != nil {
 			t.Fatal(err)
 		}
+		if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+			t.Fatalf("installer-pre-old-uninstall accepted invalid package.json (len=%d)", len(badMain))
+		}
 		if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
-			t.Fatalf("verify-payload accepted invalid package.json %s", badMain)
+			t.Fatalf("verify-payload accepted invalid package.json (len=%d)", len(badMain))
 		}
 	}
 	if err := os.WriteFile(dPkg, []byte(`{"version":"0.5.0","type":"module","main":"lib/main.js"}`), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	// Empty main executable or uninstaller in promoted D must also be rejected by verifyInstalledRuntimeCore.
+	for _, exeName := range []string{"EduWork-Electron.exe", "Uninstall EduWork-Electron.exe"} {
+		exePath := filepath.Join(promotedD, exeName)
+		if err := os.WriteFile(exePath, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+			t.Fatalf("installer-pre-old-uninstall accepted zero-byte %s", exeName)
+		}
+		if err := os.WriteFile(exePath, []byte("synthetic"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	// Registry drifted to E -> installer-pre-old-uninstall rejects!
 	foreignE := filepath.Join(base, "ForeignE")

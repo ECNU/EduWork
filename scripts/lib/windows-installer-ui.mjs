@@ -141,18 +141,18 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_CANCEL = '取消'
       strings.INSTALLER_VERSION_LINE = `版本 ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} 更新已完成，但无法自动重新启动应用。请关闭此窗口后从开始菜单手动打开 ${productName}。`
-      strings.INSTALLER_INIT_VERIFY_FAILED = '无法核实当前的安装位置或系统登记状态，安装已停止且未改动现有文件。请保留现有目录和备份文件，记录下方路径并联系支持协助排查。'
+      strings.INSTALLER_INIT_VERIFY_FAILED = '无法核实当前的安装位置或系统登记状态，安装已停止且尚未替换现有程序。请保留现有目录和备份文件，记录下方路径并联系支持协助排查。'
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `检测到其他 ${productName} 或同系列应用正在运行。移动安装位置前请先全部退出，然后重试。`
-      strings.INSTALLER_RELOCATION_OLD_FAILED = `更换安装位置未完成，系统登记未切换，个人数据已保留。请保留新旧目录及备份中的文件。退出所有 ${productName} 后，可尝试运行下方新版程序，修复前请勿发起自动更新。若安装页仍显示原位置，请在原位置覆盖重装；若无法进入安装页，请记录下方两处路径并联系支持。`
-      strings.INSTALLER_RELOCATION_REG_FAILED = `旧版本已移除，但新版未能完成系统登记，个人数据已保留。退出所有 ${productName} 后，可尝试运行下方目录中的程序，修复前请勿发起自动更新。请保留该目录，确认系统登记状态后，选择另一个空文件夹重新安装。`
+      strings.INSTALLER_RELOCATION_OLD_FAILED = `更换安装位置未完成，未完成新版登记，个人数据已保留。请保留新旧目录及备份中的文件。退出所有 ${productName} 后，可尝试运行下方新版程序，修复前请勿发起自动更新。若安装页仍显示原位置，请在原位置覆盖重装；若无法进入安装页，请记录下方两处路径并联系支持。`
+      strings.INSTALLER_RELOCATION_REG_FAILED = `旧版本已移除，但新版未能完成系统登记，个人数据已保留。退出所有 ${productName} 后，可尝试运行下方目录中的程序，修复前请勿发起自动更新。若重跑安装器可进入选目录页，请选择另一个空文件夹重新安装；若无法进入安装页，请保留该目录、记录路径并联系支持。`
     } else {
       strings.INSTALLER_CANCEL = 'Cancel'
       strings.INSTALLER_VERSION_LINE = `Version ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} finished updating, but could not restart automatically. Close this window and open ${productName} from the Start menu.`
-      strings.INSTALLER_INIT_VERIFY_FAILED = 'Could not verify the current installation location or Windows registration. Setup stopped without changing existing files. Keep existing folders and backups, note the path below, and contact support.'
+      strings.INSTALLER_INIT_VERIFY_FAILED = 'Could not verify the current installation location or Windows registration. Setup stopped before replacing the installed app. Keep existing folders and backups, note the path below, and contact support.'
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `Another ${productName} or sibling app instance is running. Quit all running instances before moving the installation folder, then try again.`
-      strings.INSTALLER_RELOCATION_OLD_FAILED = `Moving the install folder did not finish; registration was not switched and personal data is safe. Keep both folders and any backups. Quit all ${productName} instances to run the new app below (do not auto-update before repair). If Setup still opens at the old folder, reinstall in place; if Setup cannot open, record both paths and contact support.`
-      strings.INSTALLER_RELOCATION_REG_FAILED = `The previous version was removed, but Windows registration failed. Your personal data is safe. Quit all ${productName} instances to run the app from the folder below (do not auto-update before repair). Keep that folder, check the registration, then reinstall into a different empty folder.`
+      strings.INSTALLER_RELOCATION_OLD_FAILED = `Moving the install folder did not finish; Setup did not finish registering the new version and personal data is safe. Keep both folders and any backups. Quit all ${productName} instances to run the new app below (do not auto-update before repair). If Setup opens at the old folder, reinstall in place; otherwise record both paths and contact support.`
+      strings.INSTALLER_RELOCATION_REG_FAILED = `The previous version was removed, but Windows registration failed. Your personal data is safe. Quit all ${productName} instances to run the app below (do not auto-update before repair). If Setup can open the folder step, reinstall into another empty folder; otherwise keep this folder, record its path, and contact support.`
     }
     return { ...locale, strings }
   })
