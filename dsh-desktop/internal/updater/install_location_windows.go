@@ -741,9 +741,10 @@ func checkRelocationProcessesWithEnum(previousRoot, target string, enum processE
 }
 
 func verifyInstalledRuntimeCore(root string) error {
+	pkgPath := filepath.Join(root, "resources", "app", "package.json")
 	required := []string{
 		filepath.Join(root, "resources", "update", "EduWork-Updater.exe"),
-		filepath.Join(root, "resources", "app", "package.json"),
+		pkgPath,
 		filepath.Join(root, "release.json"),
 		filepath.Join(root, "version"),
 	}
@@ -755,9 +756,34 @@ func verifyInstalledRuntimeCore(root string) error {
 			return fmt.Errorf("required runtime file %q is unavailable: %w", filepath.Base(p), err)
 		}
 		info, err := os.Lstat(p)
-		if err != nil || !info.Mode().IsRegular() {
-			return fmt.Errorf("required runtime file %q is missing or invalid", filepath.Base(p))
+		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+			return fmt.Errorf("required runtime file %q is missing, empty, or invalid", filepath.Base(p))
 		}
+	}
+	var appPkg struct {
+		Main string `json:"main"`
+	}
+	if err := readMigrationJSON(pkgPath, &appPkg); err != nil {
+		return fmt.Errorf("app package.json is unreadable or invalid: %w", err)
+	}
+	mainEntry := strings.TrimSpace(appPkg.Main)
+	if mainEntry != "lib/main.js" {
+		return fmt.Errorf("app package.json declares unsupported main entry %q", mainEntry)
+	}
+	appDir := filepath.Join(root, "resources", "app")
+	entryPath := filepath.Join(appDir, filepath.FromSlash(mainEntry))
+	if !pathIsInsideRoot(entryPath, appDir) {
+		return errors.New("app entry path escapes resources/app")
+	}
+	if err := assertNoReparseAncestors(entryPath, true); err != nil {
+		return fmt.Errorf("app entry %q failed reparse check: %w", mainEntry, err)
+	}
+	if err := requireMigrationPath(entryPath); err != nil {
+		return fmt.Errorf("app entry %q is unavailable: %w", mainEntry, err)
+	}
+	entryInfo, err := os.Lstat(entryPath)
+	if err != nil || !entryInfo.Mode().IsRegular() || entryInfo.Size() == 0 {
+		return fmt.Errorf("app entry %q is missing, empty, or invalid", mainEntry)
 	}
 	return nil
 }
@@ -794,11 +820,11 @@ func checkPostOldUninstallWithDeps(local, distribution, previousRoot string, rea
 	if errors.Is(exeErr, os.ErrNotExist) {
 		return nil
 	}
-	// Old executable still exists (or could not be lstat'd); return 20 ONLY when C is positively
-	// verified as fully intact, complete, and still registered at previousRoot.
+	// Old executable still exists (or could not be lstat'd); return 20 when C is still registered at
+	// previousRoot and all checked runtime core files pass (diagnostic only; never authorizes deleting D).
 	loc := resolveInstalledLocationWithDeps(local, distribution, reader, fixedDrive)
 	if loc.Status == installedStatusFound && strings.EqualFold(loc.Root, normPrev) && verifyInstalledRuntimeCore(normPrev) == nil {
-		return &InspectExitError{Code: InspectExitOldInstallStillAlive, Err: errors.New("previous installation is still intact")}
+		return &InspectExitError{Code: InspectExitOldInstallStillAlive, Err: errors.New("previous installation is still registered and checked runtime core files are present")}
 	}
 	return &InspectExitError{Code: InspectExitOldInstallPartial, Err: errors.New("previous installation is in a partial state after uninstallation")}
 }

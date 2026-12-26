@@ -720,8 +720,15 @@ test('NSIS wires 4-stage extraction, verifies registration before releasing back
   assert.match(promoteEmpty, /remove-empty[\s\S]+promote[\s\S]+StrCpy \$dshNewMoved "1"/)
   assert.doesNotMatch(promoteEmpty, /\$dshOldDirectory|\$dshOldMoved/)
   const execReloc = include.match(/!macro EduWorkExecuteRelocation\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call EduWorkPromoteEmptyTarget[\s\S]+installer-pre-old-uninstall[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$R2 S== "20"[\s\S]+verify-payload[\s\S]+Call dshRollbackDirectories[\s\S]+INSTALLER_RELOCATION_OLD_FAILED/)
+  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call EduWorkPromoteEmptyTarget[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$EduWorkRelocatedPromoted "1"\n\s+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  const afterProtection = execReloc.slice(execReloc.indexOf('StrCpy $dshRecoveryStopped "1"'))
+  assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload/)
+  assert.equal([...execReloc.matchAll(/ExecWait /g)].length, 1)
   assert.doesNotMatch(execReloc, /--updated|--keep-shortcuts|--delete-app-data/)
+  const customInit = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(customInit, /inspect-install --mode installer-init[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  const verifySideEffects = include.match(/!macro EduWorkVerifyBeforeSideEffects\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(verifySideEffects, /inspect-install --mode installer-pre-promote[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+Call dshCleanupDirectories\n\s+SetErrorLevel 2\n\s+Quit/)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(install, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"[\s\S]+inspect-install --mode verify-registration[\s\S]+\$EduWorkOldUninstallCommitted == "1"[\s\S]+INSTALLER_RELOCATION_REG_FAILED[\s\S]+Call dshCleanupDirectories[\s\S]+Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
   assert.match(install, /installedToastShortcutDone:\n\s+\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+refresh-relocated-shortcuts/)
@@ -891,9 +898,11 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
     assert.ok(locale.strings.INSTALLER_VERSION_LINE.includes('0.5.0-dev.20261223.1'))
     assert.ok(locale.strings.INSTALLER_CANCEL)
     assert.ok(locale.strings.INSTALLER_UPDATE_LAUNCH_FAILED.includes('EduWork@ECNU'))
+    assert.ok(locale.strings.INSTALLER_INIT_VERIFY_FAILED)
     assert.ok(locale.strings.INSTALLER_RELOCATION_CONFLICT_RUNNING.includes('EduWork@ECNU'))
-    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED)
-    assert.ok(locale.strings.INSTALLER_RELOCATION_REG_FAILED)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.includes('EduWork@ECNU'))
+    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.length < 450)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_REG_FAILED.includes('EduWork@ECNU'))
   }
 
   const fakePagesSource = [

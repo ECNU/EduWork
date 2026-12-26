@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -16,6 +17,14 @@ import (
 	"github.com/go-ole/go-ole"
 	"github.com/go-ole/go-ole/oleutil"
 )
+
+func createDirJunctionForTest(link, target string) error {
+	out, err := exec.Command("cmd.exe", "/c", "mklink", "/J", link, target).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("mklink /J failed: %w (%s)", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
 
 func seedInstalledFixture(t *testing.T, root, distribution, version string) {
 	t.Helper()
@@ -44,7 +53,14 @@ func seedInstalledFixture(t *testing.T, root, distribution, version string) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(appDir, "package.json"), []byte(`{"version":"`+version+`"}`), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(appDir, "package.json"), []byte(`{"version":"`+version+`","type":"module","main":"lib/main.js"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	libDir := filepath.Join(appDir, "lib")
+	if err := os.MkdirAll(libDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(libDir, "main.js"), []byte("export {}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	updateDir := filepath.Join(root, "resources", "update")
@@ -550,13 +566,42 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe", pathErr: errors.New("access denied")}}, nil
 	}), InspectExitRelocationConflict)
 
-	// 6. verify-payload and installer-pre-old-uninstall enforce full runtime core and reject E drift.
+	// 6. verify-payload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
 	promotedD := filepath.Join(base, "Apps", "PromotedD")
 	seedInstalledFixture(t, promotedD, "eduwork", "0.5.0")
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs), 0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs), 0)
 	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
 		t.Fatal("verify-payload accepted mismatched version")
+	}
+	// Missing/empty/unsupported main entry in promoted D must stop BEFORE launching old uninstaller.
+	dMain := filepath.Join(promotedD, "resources", "app", "lib", "main.js")
+	dPkg := filepath.Join(promotedD, "resources", "app", "package.json")
+	if err := os.Remove(dMain); err != nil {
+		t.Fatal(err)
+	}
+	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-pre-old-uninstall accepted promoted D missing lib/main.js")
+	}
+	if err := os.WriteFile(dMain, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("verify-payload accepted empty lib/main.js")
+	}
+	if err := os.WriteFile(dMain, []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, badMain := range []string{`{"version":"0.5.0"}`, `{"version":"0.5.0","main":"../evil.js"}`, `{"version":"0.5.0","main":"other.js"}`, `{"version":"0.5.0","main":"C:\\evil.js"}`} {
+		if err := os.WriteFile(dPkg, []byte(badMain), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+			t.Fatalf("verify-payload accepted invalid package.json %s", badMain)
+		}
+	}
+	if err := os.WriteFile(dPkg, []byte(`{"version":"0.5.0","type":"module","main":"lib/main.js"}`), 0o600); err != nil {
+		t.Fatal(err)
 	}
 	// Registry drifted to E -> installer-pre-old-uninstall rejects!
 	foreignE := filepath.Join(base, "ForeignE")
@@ -574,17 +619,42 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	}
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", driftedReader, alwaysFixed, noProcs), InspectExitPathInvalid)
 
-	// 7. post-old-uninstall distinguishes: intact (20), partial/damaged/foreign-E (21), and cleanly removed (0).
+	// 7. post-old-uninstall distinguishes: checked-core-present (20), partial/damaged/foreign-E (21), and old EXE absent (0).
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallStillAlive)
 	// Foreign registration E appeared while C is still present -> partial (21)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", driftedReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
-	// Core file removed from C while EXE and registry remain -> partial (21), NOT 20!
+	// Missing resources/app/lib/main.js in C -> partial (21), while in-place reinstall at C still passes init/validate/pre-promote and non-empty preserved D stays rejected with 11!
+	oldMain := filepath.Join(oldRoot, "resources", "app", "lib", "main.js")
+	if err := os.Remove(oldMain); err != nil {
+		t.Fatal(err)
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-init", local, "eduwork", oldRoot, "registered", "", "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", oldRoot, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-promote", local, "eduwork", oldRoot, "registered", "", "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", promotedD, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitPathOwnership)
+	// Empty resources/app/lib/main.js in C -> partial (21)
+	if err := os.WriteFile(oldMain, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Restore entry, then remove EduWork-Updater.exe -> partial (21)
+	if err := os.WriteFile(oldMain, []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallStillAlive)
 	_ = os.Remove(filepath.Join(oldRoot, "resources", "update", "EduWork-Updater.exe"))
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
 	// Registry gone while old EXE still exists -> partial (21)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", emptyReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
-	// Old EXE removed + foreign registration E -> still partial (21)!
+	// Old EXE removed while dual registry keys still point to C -> post-old-uninstall returns 0,
+	// AND rerunning installer-init for registered C fails closed (corrupt) so recovery is not silently bypassed.
 	_ = os.Remove(filepath.Join(oldRoot, "EduWork-Electron.exe"))
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	if err := runInspectInstallWithAllDeps("installer-init", local, "eduwork", oldRoot, "registered", "", "", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-init accepted registered C after old executable disappeared")
+	}
+	// Old EXE removed + foreign registration E -> still partial (21)!
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", driftedReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
 	// Old EXE removed + ARP key has ONLY UninstallString pointing to E -> partial (21)!
 	foreignUninstOnlyReader := func(guid string) (installedRegistration, error) {
@@ -608,10 +678,43 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		return installedRegistration{}, nil
 	}
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", formatErrReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
-	// Old EXE removed + clean registry -> cleanly uninstalled (0)
+	// Old EXE removed + clean registry -> cleanly uninstalled (0); fresh init succeeds when default root is absent,
+	// and fails closed when default root has leftover unregistered files.
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", emptyReader, alwaysFixed, noProcs), 0)
+	defaultRoot := filepath.Join(local, "Programs", "EduWork", "eduwork")
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-init", local, "eduwork", defaultRoot, "fresh", "", "", emptyReader, alwaysFixed, noProcs), 0)
+	if err := os.MkdirAll(defaultRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(defaultRoot, "leftover.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runInspectInstallWithAllDeps("installer-init", local, "eduwork", defaultRoot, "fresh", "", "", emptyReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-init fresh accepted non-empty default root")
+	}
 
-	// 8. refresh-relocated-shortcuts refuses when target is not the active registered installation.
+	// 8. Reparse point on resources/app/lib must be rejected by verifyInstalledRuntimeCore.
+	reparseRoot := filepath.Join(base, "Apps", "ReparseEntry")
+	seedInstalledFixture(t, reparseRoot, "eduwork", "0.5.0")
+	realLib := filepath.Join(base, "Apps", "ExternalLib")
+	if err := os.MkdirAll(realLib, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(realLib, "main.js"), []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reparseLib := filepath.Join(reparseRoot, "resources", "app", "lib")
+	if err := os.RemoveAll(reparseLib); err != nil {
+		t.Fatal(err)
+	}
+	if err := createDirJunctionForTest(reparseLib, realLib); err != nil {
+		t.Fatalf("createDirJunctionForTest failed: %v", err)
+	}
+	if err := verifyInstalledRuntimeCore(reparseRoot); err == nil {
+		t.Fatal("verifyInstalledRuntimeCore accepted directory junction at resources/app/lib")
+	}
+
+	// 9. refresh-relocated-shortcuts refuses when target is not the active registered installation.
 	if err := runInspectInstallWithAllDeps("refresh-relocated-shortcuts", local, "eduwork", promotedD, "", oldRoot, "", emptyReader, alwaysFixed, noProcs); err == nil {
 		t.Fatal("refresh-relocated-shortcuts accepted unregistered target")
 	}
