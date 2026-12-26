@@ -23,12 +23,13 @@ import {fileURLToPath} from 'node:url';
 import {voiceTiming} from './timeline.js';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {prepareComposition,renderComposition,renderFrame} from './remotion.js';
+import {asarUnpackedPath} from './asar-path.js';
 const commandContext=new AsyncLocalStorage();
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(scriptDir, '..');
-const templateRoot = path.join(skillRoot, 'templates', 'editable');
-const pinnedEnvironmentRoot = path.join(skillRoot, 'templates', 'node-environment');
+const templateRoot = asarUnpackedPath(path.join(skillRoot, 'templates', 'editable'));
+const pinnedEnvironmentRoot = asarUnpackedPath(path.join(skillRoot, 'templates', 'node-environment'));
 const slugPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const assetPattern = /\.(?:png|jpe?g|webp|gif|mp3|wav|aac|m4a|ogg|opus|flac)$/i;
 const imagePattern = /\.(?:png|jpe?g|webp|gif)$/i;

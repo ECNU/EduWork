@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process'
 import { isAbsolute, resolve } from 'node:path'
 import { recordGlossaryChanges } from '../core/glossary-journal.ts'
 import { VeryMathError, isVeryMathError } from '../core/index.ts'
-import { officialResource, checkGate, computeTopology, dependencySummary, executableSearchDirs, findExcerpt, focusClosure, loadManifest, mergeBatches, mergeStructures, parsePaperBatch, parsePaperStructure, readCorpusDoc, renderMermaid, resolveCorpusRoot, resolveExecutable, resolveSageExecutable, sageSearchDirs, searchSageRefs, termsFor, upsertTerms, type GateResult, type TermUpsert } from '../core/index.ts'
+import { unpackedOfficialResource, checkGate, computeTopology, dependencySummary, executableSearchDirs, findExcerpt, focusClosure, loadManifest, mergeBatches, mergeStructures, parsePaperBatch, parsePaperStructure, readCorpusDoc, renderMermaid, resolveCorpusRoot, resolveExecutable, resolveSageExecutable, sageSearchDirs, searchSageRefs, termsFor, upsertTerms, type GateResult, type TermUpsert } from '../core/index.ts'
 
 
 // Re-exported for the tool-level tests and for callers that imported these from
@@ -591,7 +591,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
           hint: 'Install Python 3 first (see verymath_python_check), then: python3 -m pip install \'osqp>=1,<2\'',
         }
       }
-      const scriptPath = officialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/check_osqp_environment.py')
+      const scriptPath = unpackedOfficialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/check_osqp_environment.py')
       const result = await ctx.verymath.runPythonCommand(python, [scriptPath, '--json'], 30_000)
       let parsed: { ready?: boolean, packages?: Array<{ name?: string, available?: boolean, version?: string }>, install_hint?: string, hint?: string }
       try {
@@ -675,7 +675,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       const problemPath = toWorkspacePath(args.problem, exec.agent?.session.header.cwd)
       const problemTarget = await fs.resolve(problemPath, { signal: exec.signal })
       const problemProcessPath = fs.processPath(problemTarget)
-      const scriptPath = officialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/solve_qp.py')
+      const scriptPath = unpackedOfficialResource('AI4Math-Optimization', 'skills/osqp-solver/scripts/solve_qp.py')
       const scriptArgs = [scriptPath, problemProcessPath]
       let outputPath: string | undefined
       let outputTarget: Awaited<ReturnType<typeof fs.resolve>> | undefined
@@ -770,7 +770,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
         throw new VeryMathError('verymath_lean_detect_sorry requires the fs service', 'VERYMATH_IO')
       }
       const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
-      const scriptPath = officialResource('AI4Math-Lean-Agents', 'skills/lean-runtime/scripts/ai4m_lean.py')
+      const scriptPath = unpackedOfficialResource('AI4Math-Lean-Agents', 'skills/lean-runtime/scripts/ai4m_lean.py')
       const result = await ctx.verymath.runPythonCommand(
         python,
         [scriptPath, 'detect-sorry', '--file', fs.processPath(await fs.resolve(absolute, { signal: exec.signal }))],
@@ -1061,7 +1061,7 @@ export const apply = (ctx: Context, config: Config = {}): void => {
       const absolute = toWorkspacePath(args.path, exec.agent?.session.header.cwd)
       // The scan script reads host paths: map the workspace path into the fs execution world.
       const processPath = fs.processPath(await fs.resolve(absolute, { signal: exec.signal }))
-      const scriptPath = officialResource('AI4Math-Paper-Reading', 'skills/after-ocr/scripts/scan_markdown_ocr.py')
+      const scriptPath = unpackedOfficialResource('AI4Math-Paper-Reading', 'skills/after-ocr/scripts/scan_markdown_ocr.py')
       const scriptArgs = [scriptPath, '--format', 'json', processPath]
       if (args.startLine !== undefined) scriptArgs.push('--start-line', String(args.startLine))
       if (args.endLine !== undefined) scriptArgs.push('--end-line', String(args.endLine))
