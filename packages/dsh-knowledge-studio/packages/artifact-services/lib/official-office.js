@@ -4,8 +4,19 @@ import {mkdir,realpath,stat} from 'node:fs/promises'
 import {basename,dirname,extname,isAbsolute,join,relative,resolve} from 'node:path'
 import {isSea} from 'node:sea'
 import {pathToFileURL} from 'node:url'
+import {asarUnpackedPath} from './asar-path.js'
 
 const workflows=Object.freeze({'artifact-documents':'office-docx','artifact-spreadsheets':'office-xlsx','artifact-presentations':'office-pptx'})
+const ENGINE_PACKAGE=/^@deepseek-ai\/libreoffice-kit-[a-z0-9-]+$/u
+
+function createEnginePackageResolver(entry) {
+  const kitRequire=createRequire(entry)
+  return name => {
+    if(typeof name!=='string'||!ENGINE_PACKAGE.test(name))throw new Error(`Unsupported Office engine package: ${String(name)}`)
+    const manifest=kitRequire.resolve(`${name}/package.json`)
+    return name==='@deepseek-ai/libreoffice-kit-wasm'?manifest:asarUnpackedPath(manifest)
+  }
+}
 
 // Resolve only the installed host packages. No PATH search, downloads or system
 // LibreOffice fallback. Older standalone hosts can keep their existing writer.
@@ -20,9 +31,11 @@ export function officialOfficeRuntime(environment=process.env,{required=false}={
     if(required)throw new Error('The host must provide @deepseek-ai/dsh-skill-office and @deepseek-ai/libreoffice-kit for this Office operation')
     return null
   }
-  const cli=join(kit,'lib/cli.js')
+  const physicalKit=asarUnpackedPath(kit)
+  const cli=join(physicalKit,'lib/cli.js')
   for(const file of [cli])if(!statSync(file).isFile())throw new Error('The installed official Office runtime is incomplete')
-  return {office,kit,cli,entry:require.resolve('@deepseek-ai/libreoffice-kit'),skills:require('@deepseek-ai/dsh-skill-office')}
+  const entry=asarUnpackedPath(require.resolve('@deepseek-ai/libreoffice-kit'))
+  return {office,kit:physicalKit,cli,entry,skills:require('@deepseek-ai/dsh-skill-office')}
 }
 
 /** Use the official public plugin to obtain its provider, without registering a
@@ -135,7 +148,7 @@ export async function convertOfficeFile({inputPath,outputPath,signal,environment
   if(!isAbsolute(inputPath)||!isAbsolute(outputPath))throw new Error('Office conversion requires absolute paths')
   const runtime=officialOfficeRuntime(environment,{required:true})
   const {createConverter}=await import(pathToFileURL(runtime.entry).href)
-  const converter=await createConverter({timeoutMs:120_000})
+  const converter=await createConverter({timeoutMs:120_000,resolveEnginePackage:createEnginePackageResolver(runtime.entry)})
   try {
     const options={inputPath,outputPath}
     const result=await (recalculate?converter.recalculate(options,signal):converter.convert(options,signal))

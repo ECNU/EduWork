@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {readFile,open,mkdtemp,writeFile,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join,extname,dirname,resolve} from 'node:path'
+import {asarUnpackedPath} from './asar-path.js'
 import {privatePython} from './office.js'
 
 const MAX_OFFICE_SOURCE_BYTES = 64 * 1024 * 1024
@@ -63,7 +64,7 @@ export async function renderOfficePreview(filePath, signal, runtime = { execFile
     const snapshot=join(directory,'source'+extension)
     await writeFile(snapshot,source)
     signal?.throwIfAborted()
-    const args = ['-I', '-X', 'utf8', fileURLToPath(new URL('../python/runner.py',import.meta.url)), 'documents.render_preview', '--input', snapshot]
+    const args = ['-I', '-X', 'utf8', asarUnpackedPath(fileURLToPath(new URL('../python/runner.py',import.meta.url))), 'documents.render_preview', '--input', snapshot]
     const value=await new Promise((resolve, reject) => {
     ;(runtime.execFile||execFile)(python, args, {
       encoding: 'utf8', windowsHide: true, timeout: 45_000,
