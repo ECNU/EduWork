@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-26T15:59:07.727Z",
-  "fileSetSHA256": "80a85771a6c2590caae97b99a7103508fab2330e5aaecf12552ec70a9380aeea",
+  "createdAt": "2026-12-26T16:50:31.346Z",
+  "fileSetSHA256": "0196370095d919f34ed5448aed56d655195d7d36a08ae9601fb220cf53dbcccd",
   "files": [
     {
       "path": ".gitattributes",
@@ -57,7 +57,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "437795fa3a4e99d3f600a56c00fb8c862f9d6cb1af8315ae3a9e2363ef78965f"
+      "sha256": "26f8895b854c9ef1bcf3d707c24a7201e284ab0881821a0b25ffa2180a3c182d"
     },
     {
       "path": ".github/workflows/validate-dsh030.yml",
@@ -745,7 +745,7 @@
     },
     {
       "path": "dsh-desktop/cmd/eduwork-updater/main.go",
-      "sha256": "7f346dc530aab557744aa82bb756995346f247e80e0bf9b8c89c32ccb84159b7"
+      "sha256": "d56a21da8b8c5f124737ecad67ecfcbb10d22945142ed246841a26f84da63d86"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-updater/runtime_access_test.go",
@@ -972,16 +972,20 @@
       "sha256": "abf4a22422fc5586e584a97bdf827a2830f5217f80ffecd9e1a23f66011c8730"
     },
     {
+      "path": "dsh-desktop/internal/updater/install_location_error.go",
+      "sha256": "2d213697624a6a93dfddc001c11e22ab40a7fbdaa1af367bc563bc6d72c77842"
+    },
+    {
       "path": "dsh-desktop/internal/updater/install_location_other.go",
       "sha256": "fec0e8c34efd4f0a8e12026fa7d9ec7857f89aa994d4eb39674453b8fe16226f"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows_test.go",
-      "sha256": "68627b1ca414854c51761af7cf1a2cf20c7d8ceaa7d7d8654bc816d815b92532"
+      "sha256": "8a98697a46dc1eee0c148eb210b1bda274b64fb85d94c2d2e0eac6a7b21bf9c7"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows.go",
-      "sha256": "5df0c64e5652713c8f883b02b402d398453dc1a55e4c2614a0ba633d01e54cde"
+      "sha256": "b598057ce211d6abf4bed0d0a7000f80c75c520f616a4cbd913458bfc9b0185f"
     },
     {
       "path": "dsh-desktop/internal/updater/manual_migration_test.go",
@@ -25392,10 +25396,6 @@
       "sha256": "eff034f2169812e6e135db88e1a80fd2d05d5e4832b9d540edc59586788f9ef0"
     },
     {
-      "path": "scripts/lib/installer-directories.nsh",
-      "sha256": "1c77168ed7abe7465f05c0e5d65f53f09a30decd0e4bb4147555577e06809cef"
-    },
-    {
       "path": "scripts/lib/linux-stages.mjs",
       "sha256": "1fd1c1bf7e18edd99f73cf9b0e8aacf18bfcae2a29b801a9bc6e89dd4f5e781a"
     },
@@ -25453,11 +25453,11 @@
     },
     {
       "path": "scripts/lib/windows-directory-installer.mjs",
-      "sha256": "84265031eb52db6934b40f9bc70748460dd03bdcb4d63fe8531fd1c86dedf2d1"
+      "sha256": "2dc76c38bded34d9e024fdb30ebb1fe1689d61fa452be88cd626226a9c6df735"
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "c158d3abaf9c8a44e36e0f1bb5771c90d68fadf54a5212d1d72c624842e9da90"
+      "sha256": "30bcd1da9edd05fb13f057feb4bb8e62d4b1326963199f1ad7cea3f9dfddb041"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
@@ -25557,7 +25557,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "873077fa20c934c0eb05ee0d549cddaf087626ec1fe670b698f32a6052192ed6"
+      "sha256": "e449c198a824fc0ef034920a7d4e42a01b4c570f6ae5fde2ccb7edbb35ddbe27"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25945,7 +25945,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "120fc07e2bc237b0479e70a8b10c76c09d6947f3475ac67341333d5f2a333eed"
+      "sha256": "bf646a28e65590b7e4a211cc9a7922118f3c3c341c3d11d1c8fd4dd0b68faad7"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

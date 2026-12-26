@@ -17,7 +17,6 @@ on:
       - 'scripts/lib/windows-directory-installer.mjs'
       - 'scripts/lib/register-windows-directory-installer.mjs'
       - 'scripts/lib/windows-installer-ui.mjs'
-      - 'scripts/lib/installer-directories.nsh'
       - 'scripts/portable-extractor.mjs'
       - 'scripts/lib/zip-entry.mjs'
       - 'scripts/lib/zip.mjs'

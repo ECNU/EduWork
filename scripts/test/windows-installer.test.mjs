@@ -11,9 +11,9 @@ import { installedToastActivatorClsid, installerInclude, installerProject, packW
 import { desktopBuildTargets } from '../desktop-build-targets.mjs'
 import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
 import {
-  BRAND_SPECS, adaptDrawingNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
+  BRAND_SPECS, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
   escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
-  readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, verifyX86PeDll,
+  readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, safeInstallerFolderName, verifyX86PeDll,
 } from '../lib/windows-installer-ui.mjs'
 import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
 
@@ -273,6 +273,8 @@ test('NSIS writes the Toast CLSID after creating the AUMID shortcut and removes 
   const clsid = installedToastActivatorClsid(desktop.appId)
   const include = installerInclude(desktop)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(install, /INSTALLER_RELOCATION_REG_FAILED[^\n]*\n\s+SetErrorLevel 2\n\s+Quit/)
+  assert.match(install, /Call dshCleanupDirectories\n\s+MessageBox [^\n]*INSTALLER_FAILED[^\n]*\n\s+SetErrorLevel 2\n\s+Quit/)
   const uninstall = include.match(/!macro customUnInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   const unregister = include.match(/!macro unregisterFileAssociations\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.ok(install.indexOf('WriteRegStr SHELL_CONTEXT') < install.indexOf('ole32::CoInitializeEx'))
@@ -365,8 +367,9 @@ test('NSIS migration guard proceeds only on an explicit no-process result and or
   assert.match(ordinary, /^    ClearErrors\n    !insertmacro EduWorkCheckMainProcessRunning\n  \$\{endif\}$/)
   const mainCheck = installerInclude(desktop).match(/!macro EduWorkCheckMainProcessRunning\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(mainCheck, /window-frame\.dll::InstallerFindProcess\(w "\$INSTDIR\\\$\{APP_EXECUTABLE_FILENAME\}"\)/)
+  assert.match(mainCheck, /window-frame\.dll::InstallerFindProcess\(w "\$EduWorkInitialRegisteredDir\\\$\{APP_EXECUTABLE_FILENAME\}"\)/)
   assert.match(mainCheck, /\$\{If\} \$\{isUpdated\}[\s\S]+Sleep 250[\s\S]+\$R1 >= 40/)
-  assert.equal([...mainCheck.matchAll(/Call dshCleanupDirectories\n\s+SetErrorLevel 2\n\s+Quit/g)].length, 2)
+  assert.equal([...mainCheck.matchAll(/Call dshCleanupDirectories\n\s+SetErrorLevel 2\n\s+Quit/g)].length, 4)
 })
 
 test('NSIS migration probe rejects unreadable paths for matching installed executable names', { skip: process.platform !== 'win32' }, async t => {
@@ -604,11 +607,13 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   const section = directoryInstallSection(install)
   assert.ok(section.indexOf('!insertmacro dshStageApplication') < section.indexOf('!insertmacro CHECK_APP_RUNNING'))
   assert.ok(section.indexOf('!insertmacro EduWorkVerifyBeforeSideEffects') < section.indexOf('SetOutPath $INSTDIR'))
+  assert.ok(section.indexOf('!insertmacro EduWorkExecuteRelocation') < section.indexOf('SetOutPath $INSTDIR'))
   assert.ok(section.indexOf('!insertmacro EduWorkSnapshotRegistration') < section.indexOf('Call dshPromoteDirectories'))
   assert.ok(section.indexOf('Call dshPromoteDirectories') < section.indexOf('!insertmacro registryAddInstallInfo'))
   assert.doesNotMatch(section, /Call uninstallOldVersion/)
   assert.match(section, /!ifmacrodef uninstallOldVersion\n  !macroundef uninstallOldVersion\n!endif\n!macro uninstallOldVersion ROOT_KEY/)
-  assert.match(section, /\$R4 == \$INSTDIR[\s\S]+Aborting installation: registered InstallLocation[\s\S]+Call dshCleanupDirectories[\s\S]+SetErrorLevel 2[\s\S]+Quit/)
+  assert.match(section, /\$R4 == \$INSTDIR[\s\S]+!insertmacro EduWorkExecuteRelocation[\s\S]+StrCpy \$R0 0/)
+  assert.match(section, /\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+!insertmacro InstallerPublishStage 3[\s\S]+\$\{Else\}[\s\S]+\$\{If\} \$EduWorkInitialInstallMode == "fresh"\n\s+Call EduWorkPromoteEmptyTarget\n\s+\$\{Else\}\n\s+Call dshPromoteDirectories/)
   assert.doesNotMatch(section, /!insertmacro installApplicationFiles|File \/oname=uninstallerIcon\.ico/)
   for (const anchor of ['!include installer.nsh', '!insertmacro installApplicationFiles', '!insertmacro setLinkVars']) {
     assert.throws(() => directoryInstallSection(install.replace(anchor, '')), /template changed/)
@@ -623,8 +628,9 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
       assert.match(patched, /\$\{if\} \$\{Errors\}[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\)" \/SD IDOK[\s\S]+SetErrorLevel 2[\s\S]+Call dshCleanupDirectories[\s\S]+Quit/)
       assert.match(patched, /MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\): \$R0" \/SD IDOK/)
       assert.doesNotMatch(patched, /IfErrors 0 \+3/)
-      // Ensure dead functions from cross-directory uninstall are stripped so makensis -WX never hits warning 6010.
+      // Dead EB uninstallOldVersion helpers and --delete-app-data forwarding are stripped cleanly so makensis -WX never hits warning 6010.
       assert.doesNotMatch(patched, /Function\s+(?:GetInQuotes|GetFileParent|uninstallOldVersion)\b/)
+      assert.doesNotMatch(patched, /--delete-app-data/)
       assert.match(patched, /Function\s+handleUninstallResult\b/)
     }
     assert.throws(() => directoryInstallerExits(helper.replace(/^ +Quit$/m, '')), /template changed/)
@@ -706,9 +712,26 @@ test('NSIS wires 4-stage extraction, verifies registration before releasing back
   assert.ok(dirFailIdx > 0 && dirFailIdx < dirIncludeIdx)
   assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
   assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
-  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include ".*installer-directories\.nsh"/)
+  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include "\$\{EDUWORK_INSTALLER_UI_DIR\}\\installer-directories\.nsh"/)
+  assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "delete-app-data"/)
+  assert.match(include, /\$\{StdUtils\.TestParameter\} \$R2 "eduwork-portable-migration"/)
+  assert.match(include, /Function EduWorkValidateTargetPath[\s\S]+inspect-install --mode validate-target/)
+  const promoteEmpty = include.match(/Function EduWorkPromoteEmptyTarget\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
+  assert.match(promoteEmpty, /remove-empty[\s\S]+promote[\s\S]+StrCpy \$dshNewMoved "1"/)
+  assert.doesNotMatch(promoteEmpty, /\$dshOldDirectory|\$dshOldMoved/)
+  const execReloc = include.match(/!macro EduWorkExecuteRelocation\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call EduWorkPromoteEmptyTarget[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$EduWorkRelocatedPromoted "1"\n\s+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  const afterProtection = execReloc.slice(execReloc.indexOf('StrCpy $dshRecoveryStopped "1"'))
+  assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|StrCpy \$dshNewMoved "1"|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload|WriteRegStr|CreateShortCut/)
+  assert.equal([...execReloc.matchAll(/ExecWait /g)].length, 1)
+  assert.doesNotMatch(execReloc, /--updated|--keep-shortcuts|--delete-app-data/)
+  const customInit = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(customInit, /inspect-install --mode installer-init[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  const verifySideEffects = include.match(/!macro EduWorkVerifyBeforeSideEffects\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.match(verifySideEffects, /inspect-install --mode installer-pre-promote[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+Call dshCleanupDirectories\n\s+SetErrorLevel 2\n\s+Quit/)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(install, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"[\s\S]+inspect-install --mode verify-registration[\s\S]+Call dshCleanupDirectories[\s\S]+Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
+  assert.match(install, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"[\s\S]+inspect-install --mode verify-registration[\s\S]+\$EduWorkOldUninstallCommitted == "1"[\s\S]+INSTALLER_RELOCATION_REG_FAILED[\s\S]+Call dshCleanupDirectories[\s\S]+Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
+  assert.match(install, /installedToastShortcutDone:\n\s+\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+refresh-relocated-shortcuts/)
   assert.ok(install.includes(String.raw`GetFileAttributesW(w "\\?\$dshOldDirectory")i.r1 ?e`))
   assert.ok(install.includes('finish: previous installation directory remains: $dshOldDirectory'))
   assert.ok(install.includes('finish: could not verify removal of previous installation directory (Windows error $2): $dshOldDirectory'))
@@ -835,7 +858,7 @@ test('installer UI C++ patching replaces all brand strings, unchecks launch by d
   assert.throws(() => patchUpstreamCppSource('window-frame.cpp', '    SendMessageW(page->launch,BM_SETCHECK,BST_CHECKED,0);\n    SendMessageW(page->launch,BM_SETCHECK,BST_CHECKED,0);\n', { productName: 'EduWork' }), /matched multiple times/)
 })
 
-test('installer UI locale, pages, lifecycle, drawing, and PE verification enforce Plan B contracts', async () => {
+test('installer UI locale, pages, lifecycle, and PE verification enforce upstream reuse contracts', async () => {
   const sampleLocales = [
     {
       id: 'zh_CN', nsisLanguage: 'SIMPCHINESE',
@@ -843,7 +866,10 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
         INSTALLER_LAUNCH_FAILED: '无法启动 DeepSeek Harness。',
         INSTALLER_RUNNING: 'DeepSeek Harness 正在运行。',
         INSTALLER_UNINSTALL_OWNER: '多个位置安装了 DeepSeek Harness',
-        INSTALLER_PATH_INVALID: 'old', INSTALLER_PATH_OWNERSHIP: 'old', INSTALLER_PATH_WRITABLE: 'old', INSTALLER_DISK_SPACE: 'old',
+        INSTALLER_PATH_INVALID: '请选择本地磁盘上的完整文件夹路径。',
+        INSTALLER_PATH_OWNERSHIP: '请选择空文件夹，或 DeepSeek Harness 原来的安装目录。',
+        INSTALLER_PATH_WRITABLE: '无法写入此位置。',
+        INSTALLER_DISK_SPACE: '此磁盘的可用空间不足。',
       },
       uninstaller: { welcome: 'w', finished: 'f' },
     },
@@ -853,7 +879,10 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
         INSTALLER_LAUNCH_FAILED: 'DeepSeek Harness could not be launched.',
         INSTALLER_RUNNING: 'DeepSeek Harness is running.',
         INSTALLER_UNINSTALL_OWNER: 'DeepSeek Harness is installed in multiple locations',
-        INSTALLER_PATH_INVALID: 'old', INSTALLER_PATH_OWNERSHIP: 'old', INSTALLER_PATH_WRITABLE: 'old', INSTALLER_DISK_SPACE: 'old',
+        INSTALLER_PATH_INVALID: 'Choose a full local folder path.',
+        INSTALLER_PATH_OWNERSHIP: 'Choose an empty folder or the registered DeepSeek Harness installation folder.',
+        INSTALLER_PATH_WRITABLE: 'This location is not writable.',
+        INSTALLER_DISK_SPACE: 'There is not enough free disk space.',
       },
       uninstaller: { welcome: 'w', finished: 'f' },
     },
@@ -865,32 +894,84 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
       assert.doesNotMatch(text, /DeepSeek Harness/)
     }
     assert.ok(locale.strings.INSTALLER_RUNNING.includes('EduWork@ECNU'))
-    assert.ok(locale.strings.INSTALLER_PATH_INVALID.includes('eduwork-chatecnu'))
+    assert.ok(locale.strings.INSTALLER_PATH_OWNERSHIP.includes('EduWork@ECNU'))
     assert.ok(locale.strings.INSTALLER_VERSION_LINE.includes('0.5.0-dev.20261223.1'))
     assert.ok(locale.strings.INSTALLER_CANCEL)
-    assert.ok(locale.strings.INSTALLER_FIXED_PATH_PREFIX)
     assert.ok(locale.strings.INSTALLER_UPDATE_LAUNCH_FAILED.includes('EduWork@ECNU'))
+    assert.ok(locale.strings.INSTALLER_INIT_VERIFY_FAILED)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_CONFLICT_RUNNING.includes('EduWork@ECNU'))
+    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.includes('EduWork@ECNU'))
+    assert.ok(locale.strings.INSTALLER_RELOCATION_REG_FAILED.includes('EduWork@ECNU'))
+    // Worst-case expanded NSIS MessageBox lengths (max 180 UTF-16 chars per path) must stay safely below NSIS_MAX_STRLEN (1024).
+    const maxPath = 180
+    assert.ok(locale.strings.INSTALLER_INIT_VERIFY_FAILED.length + 4 + maxPath < 1024)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_OLD_FAILED.length + 6 + maxPath * 2 + '\\EduWork-Electron.exe'.length < 1024)
+    assert.ok(locale.strings.INSTALLER_RELOCATION_REG_FAILED.length + 4 + maxPath < 1024)
   }
 
   const fakePagesSource = [
-    '!define WM_NOTIFY_OUTER_NEXT 0x408',
-    'Function InstallerCreate',
-    '    nsDialogs::Create 1018',
-    'Function InstallerWelcomeLeave',
-    'Function InstallerFinishLeave',
-    'Function InstallerPaintButton',
-    'Function InstallerMinimize',
-    'Function InstallerClose',
+    'Var InstallerButton',
+    '    ${If} $InstallerDialog == error',
+    '        Abort',
+    '    ${EndIf}',
+    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+    '    ${If} $InstallerDpi <= 96',
+    '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5.bmp" $InstallerImage',
+    '    ${Else}',
+    '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5-2x.bmp" $InstallerImage',
+    '    ${EndIf}',
+    '    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_CENTERIMAGE}',
+    '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_INSTALL)"',
+    '    Pop $InstallerButton',
+    '    !insertmacro InstallerPlace $InstallerButton ${INSTALLER_BUTTON_X} ${INSTALLER_BUTTON_Y} ${INSTALLER_BUTTON_WIDTH} ${INSTALLER_BUTTON_HEIGHT}',
+    '    SendMessage $InstallerButton ${WM_SETFONT} $InstallerFont 1',
+    '    ${NSD_OnClick} $InstallerButton InstallerStart',
+    '    ${NSD_OnNotify} $InstallerButton InstallerPaintButton',
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError"',
+    '            MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LAUNCH_FAILED)"',
+    '    ${NSD_GetText} $InstallerEdit $InstallerPath',
+    '    Call InstallerValidatePath',
+    '    ${NSD_SetText} $InstallerStatus "$InstallerError"',
+    'Function InstallerBrowsePath',
+    '    Pop $0',
+    '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
+    '    Pop $0',
+    '    ${If} $0 != "error"',
+    '        ${NSD_SetText} $InstallerEdit "$0"',
+    '        Call InstallerValidateEditedPath',
+    '    ${EndIf}',
+    'FunctionEnd',
+    '        ${If} $R0 == $InstallerMinimizeButton',
+    '        ${OrIf} $R0 == $InstallerCloseButton',
+    '    ${If} $R0 == $InstallerBrowse',
+    '        System::Call \'gdiplus::GdipCreatePen1(i $InstallerBorder, i 0x40000000, i 2, *p .r2)\'',
+    '        System::Call \'gdiplus::GdipDrawPath(p R5, p r2, p R6)\'',
+    '        System::Call \'gdiplus::GdipDeletePen(p r2)\'',
+    '    ${EndIf}',
   ].join('\n')
-  const pages = adaptPagesNsh(fakePagesSource)
+  assert.equal(safeInstallerFolderName('EduWork'), 'EduWork')
+  assert.equal(safeInstallerFolderName('EduWork@ECNU'), 'EduWork@ECNU')
+  assert.equal(safeInstallerFolderName('CON'), 'EduWork')
+  const pages = adaptPagesNsh(fakePagesSource, { productName: 'EduWork@ECNU' })
   assert.match(pages, /\$\{If\} \$InstallerDialog == error\n\s+MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   assert.match(pages, /\$\(INSTALLER_VERSION_LINE\)/)
-  assert.match(pages, /\$\(INSTALLER_FIXED_PATH_PREFIX\)\$INSTDIR/)
   assert.match(pages, /\$\(INSTALLER_CANCEL\)/)
-  assert.doesNotMatch(pages, /InstallerPreflight|InstallerValidatePath|SelectFolderDialog|InstallerBrowse|InstallerEdit/)
+  assert.match(pages, /\$\{NSD_AddStyle\} \$InstallerStatus \$\{SS_CENTER\}\|\$\{SS_NOPREFIX\}\|\$\{SS_EDITCONTROL\}/)
+  assert.doesNotMatch(pages, /SS_CENTERIMAGE/)
+  assert.match(pages, /Call InstallerValidatePath\n\s+\$\{If\} \$InstallerError == ""\n\s+Call EduWorkValidateTargetPath/)
+  assert.match(pages, /Function InstallerBrowsePath[\s\S]+\$EduWorkInitialRegisteredDir[\s\S]+StrCpy \$0 "\$0EduWork@ECNU"[\s\S]+\$\{GetFileName\} \$0 \$1[\s\S]+\$\{If\} \$1 != "EduWork@ECNU"[\s\S]+StrCpy \$0 "\$0\\EduWork@ECNU"/)
   assert.throws(() => adaptPagesNsh('broken'), /anchor missing/)
 
   const fakeLifecycleSource = [
+    'Function InstallerGuiInit',
+    '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c\'',
+    '    ${If} $0 < 0',
+    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+    '        SetErrorLevel 2',
+    '        Quit',
+    '    ${EndIf}',
+    'FunctionEnd',
+    '',
     'Function InstallerBeforeInstall',
     '    SetAutoClose true',
     '    Call InstallerPreflight',
@@ -900,6 +981,15 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
     '        Quit',
     '    ${EndIf}',
     '    Call InstallerCheckAppRunning',
+    'FunctionEnd',
+    '',
+    'Function InstallerProgressShow',
+    '    Pop $InstallerProgressWindow',
+    '    ${If} $InstallerProgressWindow == 0',
+    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+    '        SetErrorLevel 2',
+    '        Quit',
+    '    ${EndIf}',
     'FunctionEnd',
     '',
     'Function InstallerProgressLeave',
@@ -925,14 +1015,13 @@ test('installer UI locale, pages, lifecycle, drawing, and PE verification enforc
     'FunctionEnd',
   ].join('\n')
   const lifecycle = adaptLifecycleNsh(fakeLifecycleSource)
+  assert.equal([...lifecycle.matchAll(/MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK/g)].length, 3)
+  const beforeInstall = lifecycle.match(/Function InstallerBeforeInstall\n([\s\S]*?)\nFunctionEnd/)[1]
+  assert.match(beforeInstall, /\$\{If\} \$\{Silent\}\n\s+\$\{OrIf\} \$\{isUpdated\}\n\s+StrCpy \$InstallerPath \$INSTDIR\n\s+\$\{EndIf\}/)
   const leave = lifecycle.match(/Function InstallerProgressLeave\n([\s\S]*?)\nFunctionEnd/)[1]
   assert.ok(leave.indexOf('IfAbort failed') < leave.indexOf('${If} ${isUpdated}'))
   assert.match(leave, /\$\{If\} \$\{isUpdated\}\n\s+\$\{If\} \$\{isForceRun\}[\s\S]+EDUWORK_APPROVED_MIGRATION_SHA256[\s\S]+\$\{If\} \$0 == 0[\s\S]+INSTALLER_UPDATE_LAUNCH_FAILED[\s\S]+Exec '"\$appExe" --updated'[\s\S]+\$\{If\} \$\{Errors\}[\s\S]+INSTALLER_UPDATE_LAUNCH_FAILED[\s\S]+\$\{EndIf\}\n\s+Return/)
   assert.match(leave, /InstallerFinishProgress[\s\S]+StrCpy \$InstallerPhase "success"\n\s+Abort[\s\S]+InstallerTakeFinishChoice[\s\S]+Call InstallerFinishLeave/)
-
-  const drawing = adaptDrawingNsh('Var InstallerGdiToken\nVar InstallerEditFrameBitmap\n\nFunction InstallerDrawEditFrame\n  Nop\nFunctionEnd\n')
-  assert.ok(drawing.includes('Var InstallerGdiToken'))
-  assert.doesNotMatch(drawing, /InstallerEditFrameBitmap|InstallerDrawEditFrame/)
 
   const makePe = (machine, characteristics) => {
     const buf = Buffer.alloc(0x80)
@@ -997,8 +1086,14 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   })
   const pubStrings = await readFile(join(pubUi, 'strings.nsh'), 'utf8')
   const pubPath = await readFile(join(pubUi, 'path.nsh'), 'utf8')
-  assert.match(pubPath, /StrLen \$2 \$0[\s\S]+\$\{While\} \$2 > 3[\s\S]+StrCpy \$0 \$0 -1[\s\S]+\$\{If\} \$0 != \$INSTDIR/)
-  assert.throws(() => adaptPathNsh('Function InstallerPreflight\nFunctionEnd'), /path\.nsh InstallLocation normalization/)
+  const pubPages = await readFile(join(pubUi, 'pages.nsh'), 'utf8')
+  const pubDrawing = await readFile(join(pubUi, 'drawing.nsh'), 'utf8')
+  const pubDirs = await readFile(join(pubUi, 'installer-directories.nsh'), 'utf8')
+  assert.match(pubPath, /Call EduWorkValidateTargetPath[\s\S]+StrLen \$2 \$0[\s\S]+\$\{While\} \$2 > 3[\s\S]+StrCpy \$0 \$0 -1[\s\S]+\$\{If\} \$0 != \$INSTDIR[\s\S]+\$\{If\} \$2 == \$INSTDIR[\s\S]+\$\{GetParent\} \$INSTDIR \$1[\s\S]+GetTempFileNameW\(w r1/)
+  assert.match(pubPages, /InstallerEdit[\s\S]+InstallerBrowse[\s\S]+EduWorkValidateTargetPath[\s\S]+SelectFolderDialog/)
+  assert.match(pubDrawing, /Function InstallerDrawEditFrame/)
+  assert.match(pubDirs, /!macro dshStageApplication[\s\S]+Function dshPromoteDirectories/)
+  assert.throws(() => adaptPathNsh('Function InstallerPreflight\nFunctionEnd'), /path\.nsh product validation hook/)
   assert.match(pubStrings, /!ifdef LANG_SIMPCHINESE/)
   assert.match(pubStrings, /!ifdef LANG_ENGLISH/)
   assert.doesNotMatch(pubStrings, /DeepSeek Harness/)
