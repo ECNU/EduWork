@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-26T10:41:20.507Z",
-  "fileSetSHA256": "d381d5a04b483e261a3a041b0866da69520982ecdc1aafa9b3cd30f78bde6c62",
+  "createdAt": "2026-12-26T15:59:07.727Z",
+  "fileSetSHA256": "80a85771a6c2590caae97b99a7103508fab2330e5aaecf12552ec70a9380aeea",
   "files": [
     {
       "path": ".gitattributes",
@@ -1125,11 +1125,11 @@
     },
     {
       "path": "dsh-electron/README_EN.md",
-      "sha256": "ef6d152600c26e7d2815cbd8591ea35ba351c85977506295185fc2bc152ff78b"
+      "sha256": "f3cc7e6062c64a88c709d63601db94dea8fa4f493dea7f46f86a3a84dd764966"
     },
     {
       "path": "dsh-electron/README.md",
-      "sha256": "cf7a3b77c81658e779f24f34cb922b7c27d2380227515a1efea0f3ad5b099b3b"
+      "sha256": "d5dc8d9e30dd74daffd6b1f3fcab07aee9cbe27a5c5005176330702374b60e03"
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
@@ -1997,11 +1997,11 @@
     },
     {
       "path": "dsh-host/README_EN.md",
-      "sha256": "bebb8e0400e08df73456a429e216c32261a5d293703bbf58c3c5e8772625a388"
+      "sha256": "c85e15c6c66e973d1d8e3f66ad4c570622516cab32af0cd9856c5ead900f3d74"
     },
     {
       "path": "dsh-host/README.md",
-      "sha256": "39562861a6e0846ba114e653254830f75c64bf744b71d1c2bc86867a3b367159"
+      "sha256": "fb10cf803fd908eedffbcc94499054211afc2382c9252bffa0936fbf91e80230"
     },
     {
       "path": "dsh-host/redacted-log.mjs",
