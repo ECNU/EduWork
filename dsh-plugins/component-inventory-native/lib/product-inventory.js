@@ -32,10 +32,13 @@ export function productInventory(environment = process.env) {
       ? { dataLayout: environment.EDUWORK_DATA_LAYOUT } : {}),
     distributionMode: desktop ? 'desktop-release' : 'web-or-source',
   }
+  const layout = identity.runtimeLayout ?? 'loose'
+  if (layout !== 'loose' && layout !== 'asar-dsh') return null
+  const runtimeRel = layout === 'asar-dsh' ? 'app.asar/dsh' : 'd'
   const components = [
     ...(desktop ? [row('desktop-shell', 'platform', identity.version, 'ready', source, null, [], ['desktop-ui'], { framework: shell === 'electron' ? 'Electron' : 'Go / Wails' })] : []),
     ...(shell === 'electron' ? [row('electron', 'runtime', environment.EDUWORK_ELECTRON_VERSION, environment.EDUWORK_ELECTRON_VERSION ? 'ready' : 'unavailable', source, null, [], ['desktop-ui'])] : []),
-    row('dsh-core', 'platform', identity.dshVersion, available('d/node_modules/@deepseek-ai/dsh/package.json') ? 'ready' : 'missing', source, 'd', ['nodejs'], ['agent-loop'], { commit: identity.dshCommit }),
+    row('dsh-core', 'platform', identity.dshVersion, available(`${runtimeRel}/node_modules/@deepseek-ai/dsh/package.json`) ? 'ready' : 'missing', source, runtimeRel, ['nodejs'], ['agent-loop'], { commit: identity.dshCommit, ...(layout === 'asar-dsh' ? { runtimeLayout: layout } : {}) }),
     row('nodejs', 'runtime', process.versions.node, 'ready', source, null, [], ['dsh-core', 'video-production']),
   ]
   if (!native) return { release, components }
@@ -48,11 +51,12 @@ export function productInventory(environment = process.env) {
   const browser = electron ? null : native.environment?.DSH_MEDIA_BROWSER
   const browserReady = electron ? file(environment.DSH_MEDIA_BROWSER ?? '') : available(browser)
   const asr = native.pluginConfig?.['eduwork-artifact-services']?.transcription?.local
-  const media = native.environment?.DSH_MEDIA_NODE_ENV ?? 'd'
+  const media = native.environment?.DSH_MEDIA_NODE_ENV ?? runtimeRel
+  const mediaUnpacked = media.replace(/^app\.asar(?=[\\/])/u, 'app.asar.unpacked')
   const remotionPath = `${media}/node_modules/remotion`
   const manifest = resource(remotionPath + '/package.json')
   const remotion = manifest && json(manifest)
-  const ffmpeg = `${media}/node_modules/@remotion/compositor-${native.platform}${mac ? '' : '-msvc'}/ffmpeg${mac ? '' : '.exe'}`
+  const ffmpeg = `${mediaUnpacked}/node_modules/@remotion/compositor-${native.platform}${mac ? '' : '-msvc'}/ffmpeg${mac ? '' : '.exe'}`
   components.push(
     row('python', 'runtime', native.python?.version, available(python) ? 'ready' : 'missing', source, python, [], ['office-suite']),
     row('office-suite', 'capability', native.python?.version, available(office) ? 'ready' : 'missing', source, office, ['python'], ['documents', 'pdfs', 'presentations', 'spreadsheets'], { environmentLockSHA256: native.python?.environmentLockSHA256 }),

@@ -194,6 +194,10 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+      - name: Install the locked electron-builder
+        if: matrix.script == 'windows' && (inputs.windows_installed_candidate || inputs.windows_installer_candidate)
+        shell: bash
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix core/scripts/electron-builder
       - name: Assemble Windows installed-layout candidate
         if: matrix.script == 'windows' && (inputs.windows_installed_candidate || inputs.windows_installer_candidate)
         shell: bash
@@ -254,10 +258,6 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
-      - name: Install the locked electron-builder
-        if: matrix.script == 'windows' && inputs.windows_installer_candidate
-        shell: bash
-        run: npm ci --ignore-scripts --no-audit --no-fund --prefix core/scripts/electron-builder
       - name: Test installer packaging contracts
         if: matrix.script == 'windows' && inputs.windows_installer_candidate
         shell: bash

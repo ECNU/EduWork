@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
+import { productRuntimeRelativePath } from '../dsh-host/dsh-compatibility.mjs'
 
 // Run against an extracted release, without downloads, model calls or user data.
 const positional = []
@@ -40,6 +41,8 @@ const resources = join(desktop, mac ? 'Contents/Resources' : 'resources')
 const appRoot = join(resources, 'app')
 const desktopConfig = JSON.parse(await readFile(join(appRoot, 'eduwork.desktop.json'), 'utf8'))
 const product = join(resources, 'product')
+const productIdentity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
+const runtimeRel = productRuntimeRelativePath(productIdentity)
 const native = await prepareNativeResources({ product })
 const { pluginConfig } = native
 assert.ok(native.environment.DSH_OFFICE_PYTHON, 'Offline native resources are required')
@@ -95,7 +98,7 @@ for (const key of Object.keys(process.env)) {
   if (/^(EDUWORK_BROWSER_EXECUTABLE|CHATECNU_WORK_BROWSER_EXECUTABLE|ECNU_AGENT_REMOTION_BROWSER|DSH_MEDIA_BROWSER|ProgramFiles|ProgramFiles\(x86\)|LOCALAPPDATA)$/i.test(key)) delete process.env[key]
 }
 Object.assign(process.env, environment)
-const modules = join(product, 'd/node_modules')
+const modules = join(product, runtimeRel, 'node_modules')
 const load = path => import(pathToFileURL(join(modules, path)))
 // Verify Studio source locations from the extracted package, without a user workspace.
 const { parseDocument } = await load('@eduwork/dsh-knowledge-studio/lib/parser.js')

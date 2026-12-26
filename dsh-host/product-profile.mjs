@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { bundledConfigurationPlugins } from './configuration-plugin-options.mjs'
 import { writeNativeProfile, legacyPresetPatches, nativePresetPatches } from './native-profile.mjs'
-import { mediaEnvironmentRelativePath, qualifiedDesktopBaseline } from './dsh-compatibility.mjs'
+import { mediaEnvironmentRelativePath, productRuntimeLayout, productRuntimeRelativePath, qualifiedDesktopBaseline, RUNTIME_LAYOUT_ASAR_DSH } from './dsh-compatibility.mjs'
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const same = (a, b) => process.platform === 'win32' ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b)
@@ -68,13 +68,17 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
   if (!baseline) throw new Error('Desktop product does not match the qualified DSH baseline')
   const { native } = baseline
   if (native && shell !== 'electron') throw new Error('The native DSH product supports Electron only')
+  const runtimeLayout = productRuntimeLayout(identity)
+  if (!native && runtimeLayout === RUNTIME_LAYOUT_ASAR_DSH) throw new Error('ASAR runtime layout requires native DSH profile mode')
+  const runtimeRel = productRuntimeRelativePath(identity)
+  const runtimeDir = join(product, runtimeRel)
   if (!/^[a-z0-9-]+$/u.test(identity.distribution)) throw new Error('Invalid distribution identity')
   const user = userConfig ? loadUserConfig(userConfig) : undefined
   if (user) {
     pluginConfig = mergeConfig(pluginConfig, user.pluginConfig)
     if (user.organizations.length) {
       try {
-        const req = createRequire(join(product, 'd/package.json'))
+        const req = createRequire(join(runtimeDir, 'package.json'))
         const { loadEnterpriseProfiles } = await import(pathToFileURL(req.resolve('@eduwork/dsh-oidc/profile')).href)
         // Validate profiles before starting the Host. No credentials are read.
         loadEnterpriseProfiles({ profiles: user.organizations }, {})
@@ -98,7 +102,7 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
   await mkdir(home, { recursive: true })
   if (owner === undefined) await atomicJSON(join(home, '.eduwork-desktop-home.json'), { schemaVersion: 1, shell, distribution: identity.distribution })
   const profile = await canonical(join(home, 'profiles', native ? 'desktop-017' : 'desktop'))
-  const target = await canonical(join(product, 'd', 'node_modules'))
+  const target = await canonical(join(runtimeDir, 'node_modules'))
   if (!inside(home, profile) || !inside(product, target)) throw new Error('Desktop profile or modules link escapes its owned directory')
   const link = join(profile, 'node_modules')
   const receiptFile = join(profile, '.eduwork-module-link.json')
@@ -179,17 +183,17 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     ...native ? [{ insert: [{ id: 'eduwork-desktop-pet', name: '@eduwork/dsh-desktop-pet', config: user?.pet ?? {} }] }] : [],
   ]
   if (native) {
-    const yaml = await import(pathToFileURL(createRequire(join(product, 'd/package.json')).resolve('yaml')).href)
+    const yaml = await import(pathToFileURL(createRequire(join(runtimeDir, 'package.json')).resolve('yaml')).href)
     const parse = text => yaml.parse(text, { customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: value => ({ __jsExpr: value }) }] })
     const legacyPresets = await legacyPresetPatches(home, parse)
-    const nativePresets = await nativePresetPatches(join(product, 'd'), parse)
+    const nativePresets = await nativePresetPatches(runtimeDir, parse)
     // Upstream now owns both the SessionController opener and its platform fixes.
     if (baseline.upstreamReveal) desktop.push({ id: 'eduwork-native-reveal', disabled: true })
     // Native volatile settings read plugin configuration, not the legacy env.
     // These deployment defaults remain below preferences saved by the UI.
     const limits = [{ id: 'eduwork-concurrency', config: { maxConcurrentRequests: user?.features?.maxConcurrentRequests ?? 3 } }]
     if (baseline.configurableSubagents) limits.push({ id: 'subagent', config: { maxActiveSubagents: user?.features?.maxActiveSubagents ?? 2 } })
-    await writeNativeProfile({ profile, home, installation: join(product, 'd'), bundles: identity.bundles, optionalBundles: identity.optionalBundles, disabledByDefaultBundles: identity.disabledByDefaultBundles, patches: [...nativePresets, ...composition, ...bundleRows, ...desktop, ...limits, ...legacyPresets, ...patches], parse, yaml, migrateSchedule: baseline.migrateSchedule === true, builtinSchedule: baseline.builtinSchedule === true })
+    await writeNativeProfile({ profile, home, installation: runtimeDir, bundles: identity.bundles, optionalBundles: identity.optionalBundles, disabledByDefaultBundles: identity.disabledByDefaultBundles, patches: [...nativePresets, ...composition, ...bundleRows, ...desktop, ...limits, ...legacyPresets, ...patches], parse, yaml, migrateSchedule: baseline.migrateSchedule === true, builtinSchedule: baseline.builtinSchedule === true })
   } else {
     await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-profile', private: true, type: 'module', dsh: { profile: { bundles: identity.bundles } } }, null, 2) + '\n')
     await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([...composition, ...bundleRows, ...desktop, ...patches], null, 2) + '\n')

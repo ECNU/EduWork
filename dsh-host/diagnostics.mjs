@@ -3,6 +3,7 @@ import { join, resolve, relative, isAbsolute, sep } from 'node:path'
 import { arch, platform, release, homedir } from 'node:os'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { loadUserConfig } from './user-config.mjs'
+import { productRuntimeRelativePath } from './dsh-compatibility.mjs'
 
 const MAX_FILE = 512 * 1024, MAX_TOTAL = 3 * 1024 * 1024
 const secretKey = /^(?:authorization|proxy-authorization|cookie|set-cookie|password|passwd|secret|client.?secret|.*(?:api.?key|token|credential|nonce)|code|state)$/iu
@@ -126,18 +127,21 @@ export async function exportDiagnostics({ config, version, shell, logs, root, up
   await collect(root, 'release.json', 'metadata/release.json', true, value => select(value, ['schemaVersion', 'version', 'channel', 'shell', 'product', 'distribution', 'builtAt', 'dshVersion']))
   await collect(updateRoot, 'state/update-preferences.json', 'metadata/update-preferences.json', true, value => select(value, ['schemaVersion', 'policy', 'channel']))
   await collect(updateRoot, 'state/updates/update-preferences.json', 'metadata/electron-update-preferences.json', true, value => select(value, ['schemaVersion', 'policy', 'channel']))
-  await collect(product, 'assembly.json', 'metadata/assembly.json', true, value => select(value, ['schemaVersion', 'version', 'distribution', 'dshVersion', 'dshCommit', 'runtimeSource', 'runtimeMode', 'pluginMode', 'managedPackages', 'localPlugins']))
+  await collect(product, 'assembly.json', 'metadata/assembly.json', true, value => select(value, ['schemaVersion', 'version', 'distribution', 'dshVersion', 'dshCommit', 'runtimeLayout', 'runtimeSource', 'runtimeMode', 'pluginMode', 'managedPackages', 'localPlugins']))
   await collect(product, 'desktop-resources.json', 'metadata/resources.json', true, value => ({ schemaVersion: value.schemaVersion, platform: value.platform,
     python: select(value.python, ['version', 'environmentLockSHA256']), resources: Object.keys(value.environment ?? {}) }))
   const packages = []
   // Only package manifests, never a user profile's settings or environment.
   if (product) {
-    const manifest = await boundedFile(product, 'd/package.json', 128 * 1024, false)
+    let runtimeRel = 'd'
+    const assemblyFile = await boundedFile(product, 'assembly.json', 128 * 1024, false)
+    if (assemblyFile.body) try { runtimeRel = productRuntimeRelativePath(JSON.parse(assemblyFile.body)) } catch { /* Fall back to loose layout for diagnostic reporting. */ }
+    const manifest = await boundedFile(product, `${runtimeRel}/package.json`, 128 * 1024, false)
     if (manifest.body) try {
       const dependencies = JSON.parse(manifest.body).dependencies ?? {}
       for (const name of Object.keys(dependencies).sort().slice(0, 200)) {
         if (!/^(?:@[\w.-]+\/)?[\w.-]+$/u.test(name)) continue
-        const info = await boundedFile(product, `d/node_modules/${name}/package.json`, 128 * 1024, false)
+        const info = await boundedFile(product, `${runtimeRel}/node_modules/${name}/package.json`, 128 * 1024, false)
         try { packages.push({ name, version: JSON.parse(info.body).version }) }
         catch { packages.push({ name, status: info.status }) }
       }

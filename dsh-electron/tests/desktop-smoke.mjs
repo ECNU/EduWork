@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { selectSidebarBrowser, assertSidebarBrowserSettings, launchWaitOptions } from './desktop-smoke-config.mjs'
+import { productRuntimeRelativePath } from '../../dsh-host/dsh-compatibility.mjs'
 
 const { values } = parseArgs({ options: {
   product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' },
@@ -19,7 +20,7 @@ assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname))
 const product = resolve(values.product), evidence = resolve(values.evidence)
 const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
 const composition = JSON.parse(await readFile(join(product, 'composition.json'), 'utf8'))
-const runtimeRequire = createRequire(join(product, 'd/package.json'))
+const runtimeRequire = createRequire(join(product, productRuntimeRelativePath(identity), 'package.json'))
 const { composeEntries } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href)
 const sidebarBrowser = selectSidebarBrowser(composition, composeEntries)
 assert.ok(['electron', 'wails'].includes(values.shell))

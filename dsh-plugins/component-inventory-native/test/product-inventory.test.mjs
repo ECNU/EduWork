@@ -100,3 +100,37 @@ test('macOS receipts resolve native executables and preserve older receipts with
   await rm(join(root, 'd/node_modules/@remotion/compositor-darwin-arm64/ffmpeg'))
   assert.equal(productInventory(env).components.find(row => row.id === 'video-production').status, 'missing')
 })
+
+test('asar-dsh layout reads dsh-core from app.asar/dsh and checks ffmpeg under app.asar.unpacked/dsh', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-inventory-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const put = async (path, value = {}) => {
+    await mkdir(dirname(join(root, path)), { recursive: true })
+    await writeFile(join(root, path), JSON.stringify(value))
+  }
+  await put('assembly.json', { version: '0.5.0-dev.fixture', dshVersion: '0.3.0-rc.5', dshCommit: 'fixture', runtimeLayout: 'asar-dsh' })
+  await put('desktop-resources.json', {
+    platform: 'win32-x64',
+    environment: { DSH_OFFICE_PYTHON: 'r/v/Scripts/python.exe', DSH_MEDIA_NODE_ENV: 'app.asar/dsh/node_modules/@eduwork' },
+    python: { baseRoot: 'r/p', version: '3.12.13' },
+  })
+  for (const path of [
+    'r/p/python.exe',
+    'r/v/Scripts/python.exe',
+    'app.asar/dsh/node_modules/@deepseek-ai/dsh/package.json',
+    'app.asar/dsh/node_modules/@eduwork/node_modules/remotion/package.json',
+    'app.asar.unpacked/dsh/node_modules/@eduwork/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe',
+    'EduWork-Electron.exe',
+  ]) await put(path, path.endsWith('remotion/package.json') ? { version: '4.0.520' } : {})
+  const snapshot = productInventory({
+    EDUWORK_PRODUCT_ROOT: root,
+    EDUWORK_DESKTOP_SHELL: 'electron',
+    DSH_MEDIA_BROWSER: join(root, 'EduWork-Electron.exe'),
+    EDUWORK_CHROMIUM_VERSION: '144.0.0.0',
+  })
+  assert.equal(snapshot.components.find(row => row.id === 'dsh-core').status, 'ready')
+  assert.equal(snapshot.components.find(row => row.id === 'dsh-core').path, 'app.asar/dsh')
+  const video = snapshot.components.find(row => row.id === 'video-production')
+  assert.equal(video.status, 'ready')
+  assert.equal(video.version, '4.0.520')
+})

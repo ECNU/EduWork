@@ -560,6 +560,8 @@ test('installer packaging reads the version-specific channel artifact', async t 
     await writeFile(join(resources, 'app/eduwork.desktop.json'), JSON.stringify({ ...desktop, updates,
       productVersion: releaseVersion, dataLayout: 'installed' }))
     await writeFile(join(resources, 'app/package.json'), JSON.stringify({ version: releaseVersion }))
+    await mkdir(join(resources, 'product/d'), { recursive: true })
+    await writeFile(join(resources, 'product/assembly.json'), JSON.stringify({ distribution: desktop.distribution, runtimeLayout: 'loose' }))
     await writeFile(join(candidate, 'release.json'), JSON.stringify(candidateRelease))
     const output = join(root, channel)
     const installerName = `EduWork-Setup-${releaseVersion}-x64.exe`

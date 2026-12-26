@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createHost, authenticate } from './host-transport.mjs'
 import { sameExecutable } from './desktop-paths.mjs'
+import { productRuntimeRelativePath } from './dsh-compatibility.mjs'
 import { forwardWebRequest, serveWebDocument } from './web-document.mjs'
 import { classifyDesktopRequest } from './desktop-web-paths.mjs'
 
@@ -20,7 +22,10 @@ export class DesktopHostProcess {
   #host; #ready; #cookie; #runtime; #webRoot
   constructor(node, projectDir, inspectPort, options = {}) {
     if (!process.env.EDUWORK_PRODUCT_ROOT) throw new Error('Product Runtime location is unavailable')
-    this.#runtime = join(process.env.EDUWORK_PRODUCT_ROOT, 'd')
+    let identity = null
+    try { identity = JSON.parse(readFileSync(join(process.env.EDUWORK_PRODUCT_ROOT, 'assembly.json'), 'utf8')) }
+    catch (error) { if (error?.code !== 'ENOENT') throw error }
+    this.#runtime = join(process.env.EDUWORK_PRODUCT_ROOT, productRuntimeRelativePath(identity))
     this.#webRoot = join(this.#runtime, 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
     this.#host = createHost(node, this.#runtime, projectDir, {
       inspectPort, environment: options.environment ?? process.env, onFailure: options.onFailure,

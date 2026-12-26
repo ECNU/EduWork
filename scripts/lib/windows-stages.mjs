@@ -32,6 +32,7 @@ import { createWindowsDeltas } from '../windows-update-delta.mjs'
 import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
 import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
+import { productRuntimeLayout, RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/dsh-compatibility.mjs'
 
 function freeLoopbackPort() {
   return new Promise((resolve, reject) => {
@@ -296,10 +297,17 @@ async function smokeWindowsDesktop({ desktop, gui, coreRoot, environment }) {
       await sleep(500)
     }
     if (!ready) throw new Error('Packaged desktop failed to start within acceptance limit')
-    await runNode(join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'), [
+    const frozenIdentity = await readJSON(join(frozenProduct, 'assembly.json'))
+    const smokeArgs = [
+      join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'),
       '--shell', 'electron', '--product', frozenProduct, '--cdp', `http://127.0.0.1:${port}`,
       '--data-root', join(gui, 'data'), '--evidence', gui, '--launch-only',
-    ])
+    ]
+    if (productRuntimeLayout(frozenIdentity) === RUNTIME_LAYOUT_ASAR_DSH) {
+      await run(join(desktop, 'EduWork-Electron.exe'), smokeArgs, { env: { ELECTRON_RUN_AS_NODE: '1' } })
+    } else {
+      await runNode(smokeArgs[0], smokeArgs.slice(1))
+    }
   } finally {
     if (!exited) {
       await runNode(join(coreRoot, 'scripts/close-release-test-desktop.mjs'), [frozenProduct, `http://127.0.0.1:${port}`])
@@ -327,6 +335,8 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   const identity = await readJSON(workspace.resolvePath('product/assembly.json'))
   if (identity.distribution !== 'eduwork') throw new Error('Public installer requires the eduwork distribution')
   const source = await publicInstallerSource(version, await readJSON(join(coreRoot, 'website/windows-channels.json')))
+  const builderRoot = join(coreRoot, 'scripts/electron-builder')
+  await runBundledCli('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: builderRoot })
   await assembleWindows({
     product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'),
     electronRuntime: workspace.resolvePath('electron/runtime'), node: inputs.node,
@@ -342,14 +352,14 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   } else if (feed?.provider !== 'github' || feed.repository?.toLowerCase() !== 'ecnu/eduwork' || installedDesktop.installedFeedLayout) {
     throw new Error('Public Windows installer requires the public GitHub update source')
   }
+  const installedAssembly = await readJSON(join(candidate, 'resources/product/assembly.json'))
   const installedReceipt = join(root, 'installed-candidate-receipt.json')
   await writeJSON(installedReceipt, {
     schemaVersion: 1, kind: 'eduwork-windows-installed-candidate', version,
     coreCommit: sourceIdentity.core.commit, distribution: identity.distribution,
+    runtimeLayout: productRuntimeLayout(installedAssembly),
     checks: { installedAssembly: 'passed' },
   })
-  const builderRoot = join(coreRoot, 'scripts/electron-builder')
-  await runBundledCli('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: builderRoot })
   const builder = join(builderRoot, 'node_modules/electron-builder/cli.js')
   if ((await readJSON(join(builderRoot, 'node_modules/js-yaml/package.json'))).version !== '4.3.2') throw new Error('js-yaml version differs from its lockfile')
   const { packWindowsInstaller } = await import('../pack-windows-installer.mjs')
@@ -366,6 +376,9 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
     await runSilentInstaller(executable)
     const verified = await verifyInstalledPayload({ source: candidate, installDir })
     console.log(`Installed payload verified: ${verified.files} candidate files and ${verified.installerFiles} installer files`)
+    await run(join(installDir, 'EduWork-Electron.exe'), [
+      join(coreRoot, 'scripts/check-desktop-runtimes.mjs'), installDir, join(root, 'installed-native-runtimes.json'), '--node-runtime=electron',
+    ], { env: { ELECTRON_RUN_AS_NODE: '1' } }).catch(() => { throw new Error('Installed native runtime smoke check failed') })
     const gui = join(root, 'acceptance')
     const data = join(gui, 'data')
     const appData = join(gui, 'app-data')

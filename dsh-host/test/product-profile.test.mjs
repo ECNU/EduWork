@@ -385,3 +385,45 @@ test('an organization relay for remote access reaches the plugin its npm bundle 
   assert.deepEqual(await rows({ remoteAccess: organization }), [{ id: 'eduwork-remote-access', name: '@eduwork/dsh-remote-access', config: { organization } }])
   assert.deepEqual(await rows({}), [])
 })
+
+test('asar-dsh layout resolves runtime under app.asar/dsh for native profiles and rejects legacy profiles', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-profile-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const product = join(root, 'product'), home = join(root, 'home')
+  await mkdir(join(product, 'app.asar/dsh/node_modules/yaml'), { recursive: true })
+  await writeFile(join(product, 'app.asar/dsh/node_modules/yaml/package.json'), '{"type":"module","exports":"./index.js"}')
+  await writeFile(join(product, 'app.asar/dsh/node_modules/yaml/index.js'), 'export const parse = JSON.parse')
+  const presets = join(product, 'app.asar/dsh/node_modules/@deepseek-ai/dsh-web-app/presets')
+  await mkdir(presets, { recursive: true })
+  for (const id of ['standard', 'ptc', 'minimal', 'cordis']) await writeFile(join(presets, id + '.patch.yml'), JSON.stringify([{ insert: [{ id: 'preset-' + id, config: { plugins: [] } }] }]))
+  await writeFile(join(product, 'composition.json'), '[]')
+  await writeFile(join(product, 'assembly.json'), JSON.stringify({
+    kind: 'eduwork-web',
+    version: '0.5.0-dev.20261226.1',
+    distribution: 'eduwork',
+    dshVersion: '0.3.0-rc.5',
+    dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261',
+    runtimeLayout: 'asar-dsh',
+    published: false,
+    pluginMode: 'npm',
+    runtimeMode: 'npm',
+    pluginInstallLockSHA256: 'a'.repeat(64),
+    externalPackages: [{ name: '@eduwork/test', source: 'npm' }],
+    automaticUpdates: true,
+    sourceRelease: false,
+    sourceAlpha: true,
+    releaseChannel: 'development',
+    bundles: ['@deepseek-ai/dsh-base'],
+  }))
+  const prepared = await prepareProductProfile({ product, home, shell: 'electron' })
+  assert.equal(prepared.environment.DSH_MEDIA_NODE_ENV, join(product, 'app.asar/dsh/node_modules/@eduwork'))
+  // Legacy non-native profile mode cannot symlink into an ASAR archive.
+  await writeFile(join(product, 'assembly.json'), JSON.stringify({
+    distribution: 'eduwork',
+    dshVersion: '0.1.5-rc.2',
+    dshCommit: 'fb2c4b9e698e30edb738bca4cf0618587db7d203',
+    runtimeLayout: 'asar-dsh',
+    bundles: ['@deepseek-ai/dsh-bundle-base'],
+  }))
+  await assert.rejects(prepareProductProfile({ product, home: join(root, 'legacy-home'), shell: 'electron' }), /ASAR runtime layout/)
+})

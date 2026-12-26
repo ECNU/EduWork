@@ -53,10 +53,25 @@ export function isDsh030Runtime(identity) {
   return identity?.dshVersion === '0.3.0-rc.5' && identity.dshCommit === '42235f1263a2e7bd2e07617d27f498dcbb77a261'
 }
 
+export const RUNTIME_LAYOUT_LOOSE = 'loose'
+export const RUNTIME_LAYOUT_ASAR_DSH = 'asar-dsh'
+
+export function productRuntimeLayout(identity) {
+  const layout = identity?.runtimeLayout
+  if (layout === undefined || layout === RUNTIME_LAYOUT_LOOSE) return RUNTIME_LAYOUT_LOOSE
+  if (layout === RUNTIME_LAYOUT_ASAR_DSH) return RUNTIME_LAYOUT_ASAR_DSH
+  throw new Error(`Unsupported product runtime layout: ${String(layout)}`)
+}
+
+export function productRuntimeRelativePath(identity) {
+  return productRuntimeLayout(identity) === RUNTIME_LAYOUT_ASAR_DSH ? 'app.asar/dsh' : 'd'
+}
+
 // Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
 // The media service receives the directory that owns node_modules.
 export function mediaEnvironmentRelativePath(identity) {
-  return isDsh030Runtime(identity) ? 'd/node_modules/@eduwork' : 'd'
+  const runtimeRel = productRuntimeRelativePath(identity)
+  return isDsh030Runtime(identity) ? `${runtimeRel}/node_modules/@eduwork` : runtimeRel
 }
 
 // The ordinary assembler verifies the complete npm inventory before installing

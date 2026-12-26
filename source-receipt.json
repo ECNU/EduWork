@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T06:28:21.464Z",
-  "fileSetSHA256": "6dd6e775660c6a958f671edce69e7743247dbbf01c22907e4b72d81e0b9521b1",
+  "createdAt": "2026-12-27T07:34:21.983Z",
+  "fileSetSHA256": "fd210ef7769d9eb026755e77a9bcd1461bea8856bed218dee08482c54461c26d",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "1ff2239f3e5fc7d8ec438e1b16771f8a86ec101261bf99efb6b291910b1c84e9"
+      "sha256": "6322d1bf850878d154e8fe48f059a0f997792c4d8c45c573b76eb2064db2c9df"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "8c96adeae77288d8c1d9251db7a4c9f5e929cf0c5aa385c12e8d2f0fed2c73f2"
+      "sha256": "2ea62b8ae08f788407235fff07c14618f004a65326be3ea99c673b65e79bf1cd"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -1149,7 +1149,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "6c1124137ec64f99e205038975f10ad856687ac1fa7358ba10772c179dc047eb"
+      "sha256": "9af361b59ae25fdb719563138250683eaa0d484c0de3a0297262e7f6f471c4f2"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1401,7 +1401,7 @@
     },
     {
       "path": "dsh-electron/src/native-web-host.mjs",
-      "sha256": "499d74d85b3a551f69c04f169bedad08c643d5d495b214d8133381ce76858ae7"
+      "sha256": "0ee073c66f4cd27b80e6b1457a5f568d8919c9898739d6bed5d02feedba2be15"
     },
     {
       "path": "dsh-electron/src/portable-import-shortcuts.mjs",
@@ -1441,7 +1441,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "198224c6f604c17532e2a940bfb6ea0abc6613ff448e939b7330d6abecbfb638"
+      "sha256": "01d6c5cb6c5df734b7eb6502994026057aec6a5e9db07efbb8eb8cef04e2ec69"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1593,7 +1593,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "29f828ca91d1d0741a009bc4c0a5be8512792623fe7f37eaee73562f6de03a72"
+      "sha256": "26b82a255201b98e1cc3ab7569063b8bfaae2ccddca90789e27d1d98f025eadc"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
@@ -1937,7 +1937,7 @@
     },
     {
       "path": "dsh-host/diagnostics.mjs",
-      "sha256": "9e8a151037699a192d1cebd9729f53f329f5b52251f28d174e2306d2fcc0265f"
+      "sha256": "6dd84150dfe24f9f7dbc1aef4773fc066c046782aa43a70ad710d4c7b6fcfbeb"
     },
     {
       "path": "dsh-host/distribution-policy.mjs",
@@ -1945,7 +1945,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "5dc298d723b8d39dae0baca02cc360ef355e0797038429d96611e8118c8cbebb"
+      "sha256": "321ac5981126fd76cc9b5f791292b85ee6e6cfe7c7715ca9ee2f9ce5b875160a"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -1989,7 +1989,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "4cce15b7f28855c8b43143db6fb672bc491f794cfb70d75873ba3b591dd624a6"
+      "sha256": "5fffa98e44617ce33721ca35693ae50ac027d74cdef24f2c8fbefa4bcfd1639b"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -2045,7 +2045,7 @@
     },
     {
       "path": "dsh-host/test/diagnostics.test.mjs",
-      "sha256": "f8c8a50370a235e18cc844a85820335e214b6939f8738a6cb6b063530eae9f04"
+      "sha256": "abcff159ba45d4e5a96a44b896fa71e5a32153a2f6b5812d3dfba2dd166340b2"
     },
     {
       "path": "dsh-host/test/dsh-compatibility.test.mjs",
@@ -2117,7 +2117,7 @@
     },
     {
       "path": "dsh-host/test/product-profile.test.mjs",
-      "sha256": "0aba096c497e07f992b064720e9b6b69b2500cff93b91a7fb466e437d6bfa95f"
+      "sha256": "562464fb0572c1a34b14fa9670bf61fd24a094ed031653472791459875fb4e08"
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
@@ -3225,7 +3225,7 @@
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/product-inventory.js",
-      "sha256": "5f4ef5e61c9e27a9151a9233c73b26e0cc2f59cc73643ebfb110175fa8cc6db5"
+      "sha256": "6de46f77cc2886840527ac41e6253299f01404671ea1193dcbb4a27204de224c"
     },
     {
       "path": "dsh-plugins/component-inventory-native/lib/typert-schemas.js",
@@ -3253,7 +3253,7 @@
     },
     {
       "path": "dsh-plugins/component-inventory-native/test/product-inventory.test.mjs",
-      "sha256": "b1b3b6995699a4df862cbb0428ee422397babceb926f67f25181ae7a24995b16"
+      "sha256": "e7c0fca17d49057c4dee89b1683178aeb4160b4df8025846bdca5bb7ec544355"
     },
     {
       "path": "dsh-plugins/credentials-native/lib/client.js",
@@ -3357,7 +3357,7 @@
     },
     {
       "path": "dsh-plugins/media-openai/lib/image-output.js",
-      "sha256": "1767aabb35fc130e2c8727b68de98039688e6a2dbe530b72521fb9e48a4c30f4"
+      "sha256": "e5f2c9409c6c18fdaaf564122bcdd9f899a81c932f29b37918c5c52e714451da"
     },
     {
       "path": "dsh-plugins/media-openai/lib/index.js",
@@ -25113,7 +25113,7 @@
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
-      "sha256": "b10d3d9cd82b936d24719f9dc1067ee02f5c7a694cbce23ef33539fdf82de370"
+      "sha256": "253f7d966f6a17a7a9e840570a5ede6d5417d4300e0e8e43d01aec474274a79f"
     },
     {
       "path": "scripts/audit-eduwork-distribution.mjs",
@@ -25141,7 +25141,7 @@
     },
     {
       "path": "scripts/check-desktop-runtimes.mjs",
-      "sha256": "b9c5fad2a4816aaff51759208987d54dc91bddc1021f22772dc0176cc21e0552"
+      "sha256": "c98cd280da114a60d137c5750433768541049be29cff3f51359514c38d54b31a"
     },
     {
       "path": "scripts/check-publisher-bootstrap.mjs",
@@ -25452,6 +25452,10 @@
       "sha256": "ac628ad9e2b242681fec6262bfed924a3f9fd74950bb279f2de6688405320a5c"
     },
     {
+      "path": "scripts/lib/windows-asar-runtime.mjs",
+      "sha256": "656a1dd58dad9d1189df894e6738c7b0534058120fdca13dcd1e2eaf35c541cb"
+    },
+    {
       "path": "scripts/lib/windows-directory-installer.mjs",
       "sha256": "2dc76c38bded34d9e024fdb30ebb1fe1689d61fa452be88cd626226a9c6df735"
     },
@@ -25469,7 +25473,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "eae642648c196e862271f6489e6c0a5cb8667c4b8382fa9b572c92f9e0c83e79"
+      "sha256": "5bbde3be8a32d1656e9427bdca80bd18cd470504bacca7a989d4e8748b21c0d1"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -25557,7 +25561,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "e449c198a824fc0ef034920a7d4e42a01b4c570f6ae5fde2ccb7edbb35ddbe27"
+      "sha256": "e99ddc0bb6e65af965a14d1c6de26cfe3ae4920e318f95f4ef08f2957489b541"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25944,8 +25948,12 @@
       "sha256": "7c719fe818d063c21fb1dcc0e3e232ca2cd3429896ae788203c81cdfe4607838"
     },
     {
+      "path": "scripts/test/windows-asar-runtime.test.mjs",
+      "sha256": "8e5ae9bf8f29bc0967ae187fe6741314a51b62ee4cc8ebaf6b0758ed7706a3ff"
+    },
+    {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "bf646a28e65590b7e4a211cc9a7922118f3c3c341c3d11d1c8fd4dd0b68faad7"
+      "sha256": "abed97642f071d461322bf30616fe01fc2afabcfa802a36f80bdf496464b0b8b"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
@@ -26125,7 +26133,7 @@
     },
     {
       "path": "tests/installed-candidate.test.mjs",
-      "sha256": "8f5970500758d20e8a9b62d82566cb4311413a7cf54784f4965f33d6a49f0265"
+      "sha256": "69268421d7bb8b6264efaba63bef9b8bad3b084994993622bb40b7f69f74fa88"
     },
     {
       "path": "tests/institution-extension-seam.test.mjs",

@@ -3,7 +3,9 @@ import { isAbsolute, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { detectImage, detectImageDimensions, revalidateManagedOutput, writeUniqueFile, projectRelative } from './core.js'
 
-const runner = fileURLToPath(new URL('./resize-image.py', import.meta.url))
+const INNERMOST_ASAR_ROOT = /([\\/])app\.asar(\.unpacked)?(?=[\\/](?:dsh(?:[\\/]|$)|node_modules[\\/]))(?!.*[\\/]app\.asar(?:\.unpacked)?(?=[\\/](?:dsh(?:[\\/]|$)|node_modules[\\/])))/u
+const rawRunner = fileURLToPath(new URL('./resize-image.py', import.meta.url))
+const runner = rawRunner.replace(INNERMOST_ASAR_ROOT, (match, sep, unpacked) => (unpacked ? match : `${sep}app.asar.unpacked`))
 
 export async function resizeImage(bytes, size, fit, { environment = process.env, signal } = {}) {
   const python = String(environment.DSH_OFFICE_PYTHON ?? '').trim()

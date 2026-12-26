@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { installedUpdateCacheDirName, installedUpdateFeed, installedUpdateYAML, installerPackageName } from '../dsh-electron/scripts/assemble-windows.mjs'
+import { productRuntimeLayout, RUNTIME_LAYOUT_ASAR_DSH } from '../dsh-host/dsh-compatibility.mjs'
 import { capture, ensureDir, fullPath, isFile, isMainModule, pathExists, readJSON, run, runNode, writeJSON } from './lib/build-util.mjs'
 import { directoryInstallerStagingName } from './lib/windows-directory-installer.mjs'
 import { prepareWindowsInstallerUi } from './lib/windows-installer-ui.mjs'
@@ -1684,6 +1685,26 @@ export async function packWindowsInstaller({
   const electronVersion = (await readFile(join(candidate, 'version'), 'utf8')).trim()
   const receipt = await readJSON(fullPath(installedReceipt))
   verifyInstalledCandidate({ desktop, release, receipt, appPackage, executableExists: await isFile(join(candidate, EXECUTABLE)) })
+  const productDir = join(candidate, 'resources/product')
+  const assemblyPath = join(productDir, 'assembly.json')
+  requireMatch(await isFile(assemblyPath), 'Installed candidate is missing resources/product/assembly.json')
+  const productAssembly = await readJSON(assemblyPath)
+  const runtimeLayout = productRuntimeLayout(productAssembly)
+  if (release.runtimeLayout !== undefined) {
+    requireMatch(release.runtimeLayout === runtimeLayout, `Candidate release.json runtimeLayout (${release.runtimeLayout}) differs from assembly.json (${runtimeLayout})`)
+  }
+  if (receipt.runtimeLayout !== undefined) {
+    requireMatch(receipt.runtimeLayout === runtimeLayout, `Installed receipt runtimeLayout (${receipt.runtimeLayout}) differs from assembly.json (${runtimeLayout})`)
+  }
+  if (runtimeLayout === RUNTIME_LAYOUT_ASAR_DSH) {
+    requireMatch(await isFile(join(productDir, 'app.asar')), 'Installed ASAR candidate is missing resources/product/app.asar')
+    requireMatch(await pathExists(join(productDir, 'app.asar.unpacked/dsh')), 'Installed ASAR candidate is missing resources/product/app.asar.unpacked/dsh')
+    requireMatch(!await pathExists(join(productDir, 'd')), 'Installed ASAR candidate must not retain loose resources/product/d')
+  } else {
+    requireMatch(await pathExists(join(productDir, 'd')), 'Loose installed candidate is missing resources/product/d')
+    requireMatch(!await pathExists(join(productDir, 'app.asar')), 'Loose installed candidate must not contain resources/product/app.asar')
+    requireMatch(!await pathExists(join(productDir, 'app.asar.unpacked')), 'Loose installed candidate must not contain resources/product/app.asar.unpacked')
+  }
   requireMatch(await isFile(icon), 'Installer icon is missing')
   requireMatch(await isFile(electronBuilderCli), 'electron-builder CLI is missing')
   if (prepareInstallerUi === prepareWindowsInstallerUi) {

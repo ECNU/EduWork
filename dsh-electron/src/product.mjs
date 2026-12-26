@@ -16,7 +16,7 @@ import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
-import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { isDsh020, isDsh030Development, productRuntimeRelativePath } from './dsh-compatibility.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
@@ -349,7 +349,10 @@ export function installEduworkFromDmg() {
 }
 export function prepareEduworkDesktop() { return lifecycle.prepare(prepareDesktop) }
 export function desktopWebRoot() {
-  return join(paths.product, 'd/node_modules/@deepseek-ai/dsh-web-frontend/dist')
+  let identity = null
+  try { identity = JSON.parse(readFileSync(join(paths.product, 'assembly.json'), 'utf8')) }
+  catch (error) { if (error?.code !== 'ENOENT') throw error }
+  return join(paths.product, productRuntimeRelativePath(identity), 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
 }
 export function desktopStartupWindowPresent() {
   return desktopFailureShown
@@ -628,7 +631,7 @@ async function prepareDesktop() {
     changed: status => { taskbar.update(status); refreshTray(); desktopPet.update(taskNotifications) } })
   // The pet page comes from the product's pet plugin; it never loads from a user plugin directory.
   let activation
-  desktopPet = createDesktopPet({ packageRoot: join(paths.product, 'd/node_modules/@eduwork/dsh-desktop-pet'),
+  desktopPet = createDesktopPet({ packageRoot: join(paths.product, productRuntimeRelativePath(prepared.identity), 'node_modules/@eduwork/dsh-desktop-pet'),
     preload: fileURLToPath(new URL('./preload-pet.cjs', import.meta.url)), stateFile: join(paths.userData, 'desktop-pet.json'),
     locale: app.getLocale().toLowerCase().startsWith('zh') ? 'zh-CN' : 'en',
     // electron#53889: clicking a panel activates the app on macOS 27 with Electron 44.
