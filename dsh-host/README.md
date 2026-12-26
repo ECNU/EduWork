@@ -2,42 +2,45 @@
 
 [English](README_EN.md)
 
-将锁定的 DSH `0.1.5-rc.2` 桌面 Host 适配到 Electron，运行本机单用户 Host。
+这里负责把[`config/desktop-build.json`](../config/desktop-build.json)所锁定 DSH 源码提交中的桌面 Host 适配到 Electron，供本机单用户桌面客户端使用。完整桌面构建和联调步骤见[构建指南](../docs/BUILD.md)与[DSH 0.3 联调指南](../docs/DSH-0.3.md)。
 
 ## 准备适配器
 
-使用 Node 24 执行：
+常规桌面流水线通过[`scripts/lib/pinned-source-stages.mjs`](../scripts/lib/pinned-source-stages.mjs)调用 `prepare-native.mjs`；单独准备 Host 适配器时，使用 Node 24 在仓库根目录执行：
+
 ```powershell
-node dsh-host/prepare.mjs --upstream <verified-source-directory> --output <candidate-host-directory>
+node dsh-host/prepare-native.mjs --upstream <pinned-source-directory> --output <new-host-directory>
 ```
 
-准备脚本逐一校验导入源码的固定 SHA-256，使用 Node 的 TypeScript 转换器，无需安装 Electron 或编译器。产物包括 `host-process.mjs`、`host-protocol.mjs`、`desktop-host` 覆盖包、上游 MIT 许可证及输入输出哈希回执。
+脚本按当前锁文件校验每个导入上游源码文件的 SHA-256，使用 Node 内置 TypeScript 剥离/转换能力输出产物，无需安装 Electron 或额外编译器。输出目录必须尚不存在，产物包括：
 
-覆盖包安装到产品 Profile 的 `node_modules/@deepseek-ai/dsh-desktop-host`。`lib/wire.js` 必须与 `lib/index.js` 一起保留；不捆绑无关的 Electron 应用代码。
+- 桌面主进程侧模块：`host-process.mjs`、`node-environment.mjs`、`web-document.mjs`、`redacted-log.mjs`，以及 0.3 锁定基线下的 `parent-authentication.mjs`；
+- 私有 `desktop-host/` 覆盖包（`lib/index.js`、`distribution-policy.patch.json`、`settings-migration.mjs`、`update-tasks.js`、`quit-inspection.js` 等）；
+- 上游 MIT 许可证及记录全部输入/输出哈希与适配清单的 `receipt.json`。
 
-适配范围包括：
+核心适配范围包括：
 
-- 保留产品提供的 Agent 预设根目录；没有配置时才使用官方默认目录。
-- 独立开发构建可显式设置 `allowLinkedProfile: true`，不因此开启 Node Inspector；默认仍执行官方路径检查。
-- 通过 stdin 的单行 JSON 传递可选桌面 bootstrap，凭据不进入参数、环境变量、回执或浏览器状态。
-- Host 日志写入 stderr，保证 stdout 是二进制协议；限制保留的日志尾部并向宿主报告生命周期错误。
-- 关闭时由 Node 流持有并释放管道描述符，移除 `destroy()` 后的两处手动 `closeSync`，避免 Windows 未完成 I/O 导致重复关闭。派生源码仍受哈希校验约束。
-
-Electron 可直接使用生成的 `DesktopHostProcess`：
-```js
-const host = new DesktopHostProcess(nodePath, profilePath, undefined, {
-  bootstrap, allowLinkedProfile: true, onFailure,
-})
-await host.start()
-const response = await host.fetch(request)
-await host.stop()
-```
+- **父进程认证与启动缓冲**：复用上游桌面父进程认证（桌面端关闭浏览器令牌登录和自动开浏览器），在 0.3 下保留启动期保活缓冲（`desktop-keep-alive.mjs`）。
+- **私有启动引导（bootstrap）**：通过 stdin 的单行 JSON（上限 2,048 字节）向 Host 传递可选桌面引导信息，凭据不进入命令行参数、环境变量、回执或浏览器状态。
+- **Node 运行环境隔离**：内置 Node 模式（`electronNode: true`）复用上游 `desktopNodeEnvironment`；独立随包 Node 模式显式清除 `ELECTRON_RUN_AS_NODE`，避免外部 Electron 工具误入 Node 模式。
+- **脱敏日志与错误诊断**：对 Host 的 stdout/stderr 与 IPC 致命错误做脱敏与有界缓冲（`redacted-log.mjs`），向桌面主进程汇报生命周期故障。
+- **产品配置与退出边界**：保留产品配置迁移（`settings-migration.mjs`）、发行版隐私策略覆盖（`distribution-policy.patch.json`）、前置更新准入钩子与冷会话定时任务退出检查。
 
 ## 验证
+
+不依赖上游源码检出的基础单测：
+
 ```powershell
-$env:DSH_HOST_SOURCE = '<verified-source-directory>'
-$env:EDUWORK_TEST_RUNTIME = '<pinned-legacy-runtime-directory>'
-node --test dsh-host/test/prepare.test.mjs
+node --test dsh-host/test/native-030.test.mjs dsh-host/test/product-profile.test.mjs dsh-host/test/quit-inspection.test.mjs
 ```
 
-产品 Profile、登录、预览和原生窗口需要在装配结果上另行验收。生成适配器、日志、Profile 和用户凭据只放入被忽略的构建目录。
+如需在本地校验上游源码哈希与生成产物，按[DSH 0.3 联调指南](../docs/DSH-0.3.md#windows-桌面联调)准备锁定提交源码后设置环境变量再运行：
+
+```powershell
+$env:EDUWORK_TEST_DSH030_UPSTREAM = '<pinned-source-directory>'
+node --test dsh-host/test/native-030.test.mjs
+```
+
+> 历史兼容说明：目录内保留的 `prepare.mjs` 与 `test/prepare.test.mjs` 仅用于历史 DSH `0.1.5-rc.2` 兼容测试，不再用于当前桌面构建流水线。
+
+产品 Profile、机构登录、预览与原生窗口需在装配后的完整候选包上另行验收。生成的适配器、日志、Profile 与用户凭据仅放入被忽略的构建或测试目录。
