@@ -2,55 +2,45 @@
 
 [简体中文](README.md)
 
-This directory adapts the pinned DSH `0.1.5-rc.2` desktop Host for Electron as a local, single-user Host.
+This directory adapts the desktop Host from the DSH commit pinned in [`config/desktop-build.json`](../config/desktop-build.json) for EduWork's local, single-user Electron client. For full desktop builds and end-to-end debugging flows, see [BUILD.md](../docs/BUILD.md) and [DSH-0.3.md](../docs/DSH-0.3.md).
 
-Prepare the shared adapter with Node 24:
+## Preparing the adapter
+
+Standard desktop pipelines invoke `prepare-native.mjs` via [`scripts/lib/pinned-source-stages.mjs`](../scripts/lib/pinned-source-stages.mjs). To prepare the Host adapter standalone with Node 24 from the repository root:
 
 ```powershell
-node dsh-host/prepare.mjs --upstream <verified-source-directory> --output <candidate-host-directory>
+node dsh-host/prepare-native.mjs --upstream <pinned-source-directory> --output <new-host-directory>
 ```
 
-The preparer checks every imported source file against its fixed SHA-256. It uses
-Node's TypeScript transformer without installing Electron or a compiler. The output
-includes `host-process.mjs`, `host-protocol.mjs`, a `desktop-host` package overlay,
-the upstream MIT license, and a receipt with source and output hashes. Install the
-overlay at the product profile's `node_modules/@deepseek-ai/dsh-desktop-host`.
-Keep `lib/wire.js` with `lib/index.js`; this adapter deliberately does not bundle
-unrelated Electron application code.
+The script verifies every imported upstream source file against its pinned SHA-256 manifest and transforms TypeScript using Node's built-in type stripping without installing Electron or a separate compiler. The output directory must not exist. Outputs include:
 
-The source changes are narrowly scoped:
+- Main-process transport and helper modules: `host-process.mjs`, `node-environment.mjs`, `web-document.mjs`, `redacted-log.mjs`, plus `parent-authentication.mjs` on the 0.3 baseline.
+- Private `desktop-host/` overlay package (`lib/index.js`, `distribution-policy.patch.json`, `settings-migration.mjs`, `update-tasks.js`, `quit-inspection.js`, etc.).
+- Upstream MIT licenses and `receipt.json` recording all input/output SHA-256 digests and applied adaptations.
 
-- Preserve agent preset roots supplied by the product profile. Use the official
-  preset root only when the selected composition supplies no roots.
-- Accept `allowLinkedProfile: true` explicitly for an isolated local development build;
-  this does not open a Node inspector. The default retains official path checks.
-- Pass the optional desktop bootstrap through one stdin JSON line. Credentials do
-  not appear in arguments, environment variables, receipts, or browser state.
-- Redirect Host logs to stderr so bridge stdout remains binary, bound the retained
-  stderr tail, and report lifecycle failure to the owner.
-- Keep pipe descriptors owned by their Node streams during shutdown. Calling
-  `closeSync` after `destroy()` races pending Windows I/O and can close an fd twice;
-  the derived Host removes those two manual closes. Source hashes remain pinned.
+The adaptations stay narrowly scoped:
 
-Electron can import the generated `DesktopHostProcess` directly:
-
-```js
-const host = new DesktopHostProcess(nodePath, profilePath, undefined, {
-  bootstrap, allowLinkedProfile: true, onFailure,
-})
-await host.start()
-const response = await host.fetch(request)
-await host.stop()
-```
+- **Parent authentication and startup buffering**: reuses upstream desktop parent authentication (disabling browser token login and browser auto-open on desktop) and adds the startup keep-alive buffer (`desktop-keep-alive.mjs`) on 0.3.
+- **Private stdin bootstrap**: delivers optional desktop bootstrap data over one stdin JSON line (up to 2,048 bytes) so credentials never appear in CLI arguments, environment variables, receipts, or browser state.
+- **Node environment isolation**: uses upstream `desktopNodeEnvironment` when running with Electron's built-in Node (`electronNode: true`), and strips `ELECTRON_RUN_AS_NODE` in standalone Node mode so external Electron tools do not enter Node mode.
+- **Redacted logging and diagnostics**: applies bounded, redacted logging to stdout/stderr and redacts IPC fatal diagnostics (`redacted-log.mjs`) while reporting lifecycle failures to the host owner.
+- **Product settings and quit boundaries**: installs product settings migration (`settings-migration.mjs`), the distribution privacy overlay (`distribution-policy.patch.json`), the prepended update admission hook, and cold-session schedule quit inspection.
 
 ## Validation
 
+Unit tests that do not require an upstream checkout:
+
 ```powershell
-$env:DSH_HOST_SOURCE = '<verified-source-directory>'
-$env:EDUWORK_TEST_RUNTIME = '<pinned-legacy-runtime-directory>'
-node --test dsh-host/test/prepare.test.mjs
+node --test dsh-host/test/native-030.test.mjs dsh-host/test/product-profile.test.mjs dsh-host/test/quit-inspection.test.mjs
 ```
 
-Product profiles, sign-in, previews and native windows require separate acceptance
-on assembled candidates. Generated adapters, logs, profiles and user credentials
-belong in ignored build directories.
+To verify pinned upstream source hashes and emitted outputs locally, prepare the pinned source checkout per [DSH-0.3.md](../docs/DSH-0.3.md) and run:
+
+```powershell
+$env:EDUWORK_TEST_DSH030_UPSTREAM = '<pinned-source-directory>'
+node --test dsh-host/test/native-030.test.mjs
+```
+
+> Legacy note: `prepare.mjs` and `test/prepare.test.mjs` remain only for historical DSH `0.1.5-rc.2` compatibility tests and are not part of the active desktop build pipeline.
+
+Product profiles, organization sign-in, previews, and native windows require separate acceptance on assembled candidates. Generated adapters, logs, profiles, and user credentials belong in ignored build or test directories.
