@@ -3,11 +3,12 @@ import { extname, isAbsolute, join, posix, win32 } from 'node:path'
 import {mkdtemp,rm,stat} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
+import {asarUnpackedPath} from './asar-path.js'
 import {structuredSpec} from './structured-spec.js'
 import {convertOfficeFile,officialOfficeRuntime,officeInputPath,officeOutputPath} from './official-office.js'
 
 export const PYTHON_ENV = 'DSH_OFFICE_PYTHON'
-const runner = fileURLToPath(new URL('../python/runner.py', import.meta.url))
+const runner = asarUnpackedPath(fileURLToPath(new URL('../python/runner.py', import.meta.url)))
 export const MAX_SPEC_CHARACTERS = 1024 * 1024
 
 const MIME = Object.freeze({

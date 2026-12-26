@@ -17,11 +17,11 @@ import { normalize } from 'node:path'
 import { isErrnoCode, VeryMathError } from './error.ts'
 import { resolveExecutable, resolvePythonExecutable } from './exec.ts'
 import { parseGlossary, queryGlossary, validateGlossaryInvariants, type GlossaryHit, type GlossaryQueryOptions, type GlossaryTerm } from './glossary.ts'
-import { officialResource } from './paths.ts'
+import { unpackedOfficialResource } from './paths.ts'
 import { VeryMathSkillProvider, listBundledSkills } from './skills.ts'
 
 export { VeryMathError, isVeryMathError, isErrnoCode } from './error.ts'
-export { bundledSkillsDir, officialResource } from './paths.ts'
+export { bundledSkillsDir, officialResource, unpackedOfficialResource } from './paths.ts'
 export {
   executableSearchDirs, sageSearchDirs, resolveExecutable, resolveSageExecutable, resolvePythonExecutable,
 } from './exec.ts'
@@ -342,7 +342,7 @@ export class VeryMathRuntime extends Service {
         'VERYMATH_IO',
       )
     }
-    const scriptPath = officialResource('AI4Math-MathTool', 'skills/math-glossary/scripts', script)
+    const scriptPath = unpackedOfficialResource('AI4Math-MathTool', 'skills/math-glossary/scripts', script)
     let argv = [python, scriptPath, ...args]
     let confined: ConfinedArgv | undefined
     if (policy && policy.mode !== 'danger-full-access') {
