@@ -1,8 +1,9 @@
 import {readFile,realpath} from 'node:fs/promises'
 import {join,relative,isAbsolute} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {asarUnpackedPath} from './asar-path.js'
 
-export const defaultMusicRoot=fileURLToPath(new URL('../media/bgm/',import.meta.url))
+export const defaultMusicRoot=asarUnpackedPath(fileURLToPath(new URL('../media/bgm/',import.meta.url)))
 export async function loadMusicCatalog(providers,directory=defaultMusicRoot) {
   const root=await realpath(directory)
   const catalog=JSON.parse(await readFile(join(root,'catalog.json'),'utf8'))

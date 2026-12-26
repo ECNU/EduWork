@@ -2,6 +2,7 @@ import {spawn} from 'node:child_process'
 import {mkdir, writeFile, readFile, appendFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {asarUnpackedPath} from './asar-path.js'
 import {createMacOSSpeechProvider} from './speech-macos.js'
 import {waveDuration} from './speech-wave.js'
 export {waveDuration} from './speech-wave.js'
@@ -50,7 +51,7 @@ export class SpeechService {
 
 export function createSystemSpeechProvider() {
   if(process.platform==='darwin')return createMacOSSpeechProvider()
-  const script=fileURLToPath(new URL('./speech.ps1',import.meta.url))
+  const script=asarUnpackedPath(fileURLToPath(new URL('./speech.ps1',import.meta.url)))
   let cache, cacheAt=0
   return {id:'system',title:'Windows 本地语音',local:true,
     async voices() {
