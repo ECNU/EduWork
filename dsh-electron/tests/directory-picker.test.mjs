@@ -1,11 +1,54 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { readFile } from 'node:fs/promises'
+import { runInNewContext } from 'node:vm'
 import { DesktopDirectoryPicker } from '../src/directory-picker.mjs'
 import { startNativeBridge } from '../src/native-vault.mjs'
 import { pickDesktopDirectory } from '../../dsh-plugins/desktop-services/lib/directory-request.js'
 
 const tick = () => new Promise(resolve => setImmediate(resolve))
+
+test('workspace entries follow picker permission and delegate to the native DSH factory', async () => {
+  const source = await readFile(new URL('../../dsh-plugins/desktop-directory-flow/lib/client.js', import.meta.url), 'utf8')
+  let grant
+  const entries = new Map()
+  const slots = {
+    inject: (name, install) => install(),
+    register({ name }, render) {
+      assert.ok(!entries.has(name))
+      entries.set(name, render)
+      return () => entries.delete(name)
+    },
+  }
+  const remoteAccess = { whenAccess(method, callback) {
+    assert.equal(method, 'directoryPicker/pick')
+    grant = callback
+  } }
+  const loader = { load({ id, factory }) {
+    assert.equal(id, '@eduwork/desktop-directory-flow')
+    factory().apply({ slots, remoteAccess })
+  } }
+  runInNewContext(source, { window: { __ModuleLoader__: loader } })
+  for (let i = 0; i < 2; i++) {
+    assert.equal(entries.size, 0)
+    const disposers = [...grant()]
+    assert.equal(entries.size, 3)
+    for (const key of ['sidebar.workspaces', 'conversation.hero.workspace', 'workspace.picker']) {
+      const owner = { open: true, busy: false, onPicked() {}, onCancel() {}, onError() {} }
+      const result = entries.get(key + '.directoryFlow')({ ...owner, renderFactorySlot(name, props, options) {
+        assert.equal(name, 'directory.browser.native')
+        assert.deepEqual({ ...props }, owner)
+        assert.equal(options.fallback, null)
+        return 'native'
+      } })
+      assert.equal(result, 'native')
+    }
+    for (const dispose of disposers) dispose()
+    assert.equal(entries.size, 0)
+  }
+})
+
 function fixture() {
   const window = Object.assign(new EventEmitter(), {
     webContents: new EventEmitter(), isDestroyed: () => false, isMinimized: () => true,

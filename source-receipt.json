@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T12:15:07.237Z",
-  "fileSetSHA256": "8a66b146b39b9d3ef9ac0ac72181ab3fbb56c88947967e5713f37fc381b8e669",
+  "createdAt": "2026-12-27T15:00:03.267Z",
+  "fileSetSHA256": "83aa0b98f9f9928249f7bc27ffab7f2e53878cf6bc78f77e84880a5b378d0c47",
   "files": [
     {
       "path": ".gitattributes",
@@ -1593,7 +1593,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "29f828ca91d1d0741a009bc4c0a5be8512792623fe7f37eaee73562f6de03a72"
+      "sha256": "12eb73985b1d8ab21d71deab598f022a4a5c977667a5afdcb4856e1a969090a2"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
@@ -1605,7 +1605,7 @@
     },
     {
       "path": "dsh-electron/tests/directory-picker.test.mjs",
-      "sha256": "5181284ed3c124b7f6467a526a54011b337ae1a859856db5d7a55736fb2decae"
+      "sha256": "27919e0899f065af449b8ab136c3487e80d752730696b3ca92bde5d9afc1a60f"
     },
     {
       "path": "dsh-electron/tests/dock-plugin-native.m",
@@ -1953,7 +1953,7 @@
     },
     {
       "path": "dsh-host/install-product-host.mjs",
-      "sha256": "33af3234f448eea797ca90e33e4ff31526b06e307ec9cc31bd45d5129c05a39a"
+      "sha256": "1b9be486ebbe61f2e1926925a6d0e67799ead5e7d18339a92b8a888dd9c0cf62"
     },
     {
       "path": "dsh-host/legacy-migration.mjs",
@@ -1989,7 +1989,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "4cce15b7f28855c8b43143db6fb672bc491f794cfb70d75873ba3b591dd624a6"
+      "sha256": "eb987cf1638a17b35c260f1dde801f2c312faf68bba7e1b121bb4905fe4cecd5"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -2117,7 +2117,7 @@
     },
     {
       "path": "dsh-host/test/product-profile.test.mjs",
-      "sha256": "0aba096c497e07f992b064720e9b6b69b2500cff93b91a7fb466e437d6bfa95f"
+      "sha256": "c6495b1021df22ce34d54fe95513f9e613e14f031ec7808ccc2d1a7e561ad61a"
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
@@ -3310,6 +3310,18 @@
     {
       "path": "dsh-plugins/desktop-boundary/test/bootstrap.test.mjs",
       "sha256": "603239d2e1cd3407d5142be7cc5116d8d5c77116fac0674b702a8f2ec6c0db53"
+    },
+    {
+      "path": "dsh-plugins/desktop-directory-flow/lib/client.js",
+      "sha256": "c7d8f2b8f9b54590eda48b7a9f73796e9a47b33e0fe0562031ac790f449b0a74"
+    },
+    {
+      "path": "dsh-plugins/desktop-directory-flow/lib/index.js",
+      "sha256": "9914a7e176b8d2694bf24d67daa806eef4e567c2b9f60fa880265f5ba8873269"
+    },
+    {
+      "path": "dsh-plugins/desktop-directory-flow/package.json",
+      "sha256": "ae74917d98f7e6fbac51aedc3440342f9980f72b662d992b7561c536dde8afa0"
     },
     {
       "path": "dsh-plugins/desktop-services/lib/attention.js",
@@ -25773,7 +25785,7 @@
     },
     {
       "path": "scripts/probe-pinned-dsh-source-product.mjs",
-      "sha256": "bfadbd3b47d84635def5aab73aa77934f18f50973a4763059bfb4a0ea2bab954"
+      "sha256": "55cd974bc764c041736f8822bdd77b767753bdbab8db7defbafb5775bdb4641c"
     },
     {
       "path": "scripts/project-eduwork-runtime.mjs",
