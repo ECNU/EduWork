@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-26T15:59:07.727Z",
-  "fileSetSHA256": "80a85771a6c2590caae97b99a7103508fab2330e5aaecf12552ec70a9380aeea",
+  "createdAt": "2026-12-27T05:18:35.301Z",
+  "fileSetSHA256": "4ec6bc25018ecaa217c68babe820ef05756766ae0d14b4d7b6aa149e43bce3a1",
   "files": [
     {
       "path": ".gitattributes",
@@ -5401,11 +5401,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/package-lock.json",
-      "sha256": "3a6f162788c76a629f9a0324543786d156623dfd72349e18675519b36b80ff57"
+      "sha256": "78a39733b2a4fe9993759bde563c4fbafe6170020efee5d7690b8f1ad8d84faf"
     },
     {
       "path": "packages/dsh-knowledge-studio/package.json",
-      "sha256": "8edc7625887d4e1375745ab08c8ce6b63d41e5ba243a829dcdd84c000285c863"
+      "sha256": "17b376a3965bf6ac71bbe1b4e1eab825c92e3ec3e11f7af3365f30a4b78162a5"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/contracts/presentation-metrics.json",
@@ -5665,7 +5665,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/package.json",
-      "sha256": "a61de87d731048fb50258d1c8bc3862df9bfc5cdd325fec576392e806a36b44a"
+      "sha256": "b14232e16e7f55d699d000fbf22352fdd5f582af2b471de746ca0f5725d27067"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/python/dsh_office/__init__.py",
@@ -8545,11 +8545,11 @@
     },
     {
       "path": "packages/dsh-verymath/package-lock.json",
-      "sha256": "48719a98d387f95ebf75b9536a5fd0bece7a0937d31cf2b89e971642ea1e1923"
+      "sha256": "be710d7ca3d2ee53227c958adfc066adaf91701afbafd65e50e3bc4492bd50ab"
     },
     {
       "path": "packages/dsh-verymath/package.json",
-      "sha256": "8abac66afb3f98ab0cd5174487203a42f10eb85834e8a17a7a8e6f81f69d1bda"
+      "sha256": "7788059df872e7c4e915b91acfd2bb6b0016fae488dc75ab47f55823008fac0d"
     },
     {
       "path": "packages/dsh-verymath/patches/lean-deleted-declaration.patch",
