@@ -416,7 +416,7 @@ test('asar-dsh layout resolves runtime under app.asar/dsh for native profiles an
     bundles: ['@deepseek-ai/dsh-base'],
   }))
   const prepared = await prepareProductProfile({ product, home, shell: 'electron' })
-  assert.equal(prepared.environment.DSH_MEDIA_NODE_ENV, join(product, 'app.asar/dsh/node_modules/@eduwork'))
+  assert.equal(prepared.environment.DSH_MEDIA_NODE_ENV, join(await realpath(product), 'app.asar/dsh/node_modules/@eduwork'))
   // Legacy non-native profile mode cannot symlink into an ASAR archive.
   await writeFile(join(product, 'assembly.json'), JSON.stringify({
     distribution: 'eduwork',
