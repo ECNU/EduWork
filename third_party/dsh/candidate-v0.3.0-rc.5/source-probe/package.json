@@ -18,7 +18,7 @@
     "@eduwork/dsh-mail": "0.2.7",
     "@eduwork/dsh-memory": "0.2.5",
     "@eduwork/dsh-message-edit": "0.1.1",
-    "@eduwork/dsh-oidc": "0.3.7",
+    "@eduwork/dsh-oidc": "0.3.8",
     "@eduwork/dsh-remote-access": "0.1.12",
     "@eduwork/dsh-side-chat": "0.1.5",
     "@eduwork/dsh-verymath": "0.1.3",
