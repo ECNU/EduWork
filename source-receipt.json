@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T15:00:03.267Z",
-  "fileSetSHA256": "83aa0b98f9f9928249f7bc27ffab7f2e53878cf6bc78f77e84880a5b378d0c47",
+  "createdAt": "2026-12-27T15:18:21.376Z",
+  "fileSetSHA256": "f078c67a86cf0ce30ef43400d621c6a06224ccb2124b858f7b0115238d179029",
   "files": [
     {
       "path": ".gitattributes",
@@ -245,7 +245,7 @@
     },
     {
       "path": "config/distributions/generic.json",
-      "sha256": "10eb078ffc24bcebe527a0922d5de5f61acd06b4ee2951d6b0c9ea013870862b"
+      "sha256": "7c33cd3b72febff93a75fd2efeabe3c92e977e2f7c1e6749b5bc128c48600cf7"
     },
     {
       "path": "config/macos-native.lock.json",
@@ -2933,7 +2933,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/identity.test.mjs",
-      "sha256": "f6a0a55e787763bc952abdba2b9495c6ce549ba4edbd5c51d35693928fb83b90"
+      "sha256": "2f6bc017e809c8d449434db0b6c2b1effc651878739efbfd59b73e7a53427d7f"
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/product-identity.test.mjs",
