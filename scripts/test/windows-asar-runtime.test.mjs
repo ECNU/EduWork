@@ -4,13 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import {
-  mediaEnvironmentRelativePath,
-  productRuntimeLayout,
-  productRuntimeRelativePath,
-  RUNTIME_LAYOUT_ASAR_DSH,
-  RUNTIME_LAYOUT_LOOSE,
-} from '../../dsh-host/dsh-compatibility.mjs'
+import { mediaEnvironmentRelativePath } from '../../dsh-host/dsh-compatibility.mjs'
+import { productRuntimeLayout, productRuntimeRelativePath, RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/runtime-layout.mjs'
 import { asarUnpackedPath as artifactAsarUnpackedPath } from '../../packages/dsh-knowledge-studio/packages/artifact-services/lib/asar-path.js'
 import {
   collectWindowsAsarUnpackSet,

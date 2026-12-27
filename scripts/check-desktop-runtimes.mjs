@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { prepareNativeResources } from '../dsh-host/native-resources.mjs'
-import { productRuntimeRelativePath } from '../dsh-host/dsh-compatibility.mjs'
+import { productRuntimeRelativePath } from '../dsh-host/runtime-layout.mjs'
 
 // Run against an extracted release, without downloads, model calls or user data.
 const positional = []

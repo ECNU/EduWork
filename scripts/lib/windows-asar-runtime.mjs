@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { finished } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
-import { RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/dsh-compatibility.mjs'
+import { RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/runtime-layout.mjs'
 
 const BUILDER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../electron-builder')
 

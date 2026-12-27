@@ -32,7 +32,7 @@ import { createWindowsDeltas } from '../windows-update-delta.mjs'
 import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
 import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
-import { productRuntimeLayout, RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/dsh-compatibility.mjs'
+import { productRuntimeLayout, RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/runtime-layout.mjs'
 
 function freeLoopbackPort() {
   return new Promise((resolve, reject) => {

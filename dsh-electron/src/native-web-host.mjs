@@ -3,7 +3,7 @@ import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { createHost, authenticate } from './host-transport.mjs'
 import { sameExecutable } from './desktop-paths.mjs'
-import { productRuntimeRelativePath } from './dsh-compatibility.mjs'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { forwardWebRequest, serveWebDocument } from './web-document.mjs'
 import { classifyDesktopRequest } from './desktop-web-paths.mjs'
 

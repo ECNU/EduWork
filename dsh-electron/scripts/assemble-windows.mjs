@@ -1,4 +1,5 @@
-import { isDsh030Development, isDsh030Public, isDsh030Runtime, RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/dsh-compatibility.mjs'
+import { isDsh030Development, isDsh030Public, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
+import { RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/runtime-layout.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 import { packWindowsProductAsar } from '../../scripts/lib/windows-asar-runtime.mjs'
 // Assembles the independent Windows Electron candidate from the frozen desktop

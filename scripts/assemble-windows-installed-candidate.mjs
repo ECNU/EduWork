@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assembleWindows, installedUpdateFeed } from '../dsh-electron/scripts/assemble-windows.mjs'
-import { productRuntimeLayout } from '../dsh-host/dsh-compatibility.mjs'
+import { productRuntimeLayout } from '../dsh-host/runtime-layout.mjs'
 import { ensureDir, fullPath, isMainModule, pathExists, readJSON, writeJSON } from './lib/build-util.mjs'
 
 function verifySource(source) {

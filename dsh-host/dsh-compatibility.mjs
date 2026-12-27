@@ -2,6 +2,7 @@ import { compareVersions } from './content-update-protocol.mjs'
 import { versionParts } from './release-policy.mjs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 
 // API compatibility is independent of the exact artifacts selected by a build.
 export const rebuiltDshPeerRange = '>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0'
@@ -51,20 +52,6 @@ export const dsh030Distribution = 'eduwork-rc2-dev'
 
 export function isDsh030Runtime(identity) {
   return identity?.dshVersion === '0.3.0-rc.5' && identity.dshCommit === '42235f1263a2e7bd2e07617d27f498dcbb77a261'
-}
-
-export const RUNTIME_LAYOUT_LOOSE = 'loose'
-export const RUNTIME_LAYOUT_ASAR_DSH = 'asar-dsh'
-
-export function productRuntimeLayout(identity) {
-  const layout = identity?.runtimeLayout
-  if (layout === undefined || layout === RUNTIME_LAYOUT_LOOSE) return RUNTIME_LAYOUT_LOOSE
-  if (layout === RUNTIME_LAYOUT_ASAR_DSH) return RUNTIME_LAYOUT_ASAR_DSH
-  throw new Error(`Unsupported product runtime layout: ${String(layout)}`)
-}
-
-export function productRuntimeRelativePath(identity) {
-  return productRuntimeLayout(identity) === RUNTIME_LAYOUT_ASAR_DSH ? 'app.asar/dsh' : 'd'
 }
 
 // Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.

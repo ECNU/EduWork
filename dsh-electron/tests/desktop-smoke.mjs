@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { selectSidebarBrowser, assertSidebarBrowserSettings, launchWaitOptions } from './desktop-smoke-config.mjs'
-import { productRuntimeRelativePath } from '../../dsh-host/dsh-compatibility.mjs'
+import { productRuntimeRelativePath } from '../../dsh-host/runtime-layout.mjs'
 
 const { values } = parseArgs({ options: {
   product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' },

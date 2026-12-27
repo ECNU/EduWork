@@ -3,7 +3,7 @@ import { join, resolve, relative, isAbsolute, sep } from 'node:path'
 import { arch, platform, release, homedir } from 'node:os'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { loadUserConfig } from './user-config.mjs'
-import { productRuntimeRelativePath } from './dsh-compatibility.mjs'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 
 const MAX_FILE = 512 * 1024, MAX_TOTAL = 3 * 1024 * 1024
 const secretKey = /^(?:authorization|proxy-authorization|cookie|set-cookie|password|passwd|secret|client.?secret|.*(?:api.?key|token|credential|nonce)|code|state)$/iu
