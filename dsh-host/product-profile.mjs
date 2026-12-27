@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { bundledConfigurationPlugins } from './configuration-plugin-options.mjs'
 import { writeNativeProfile, legacyPresetPatches, nativePresetPatches } from './native-profile.mjs'
-import { mediaEnvironmentRelativePath, qualifiedDesktopBaseline } from './dsh-compatibility.mjs'
+import { isDsh030Runtime, mediaEnvironmentRelativePath, qualifiedDesktopBaseline } from './dsh-compatibility.mjs'
 import { productRuntimeLayout, productRuntimeRelativePath, RUNTIME_LAYOUT_ASAR_DSH } from './runtime-layout.mjs'
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -169,6 +169,8 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
       { insert: [
         { id: 'eduwork-directory-picker', name: '@eduwork/desktop-services/lib/directory-picker.js' },
         { id: 'eduwork-directory-flow', name: '@deepseek-ai/dsh-client-ui-directory-picker-native' },
+        // In 0.3 the disabled auto backend also owns the workspace entry points.
+        ...isDsh030Runtime(identity) ? [{ id: 'eduwork-directory-outlets', name: '@eduwork/desktop-directory-flow' }] : [],
         // Diagnoses actual Windows sandbox grant failures without scanning workspaces.
         ...platform === 'win32' ? [{ id: 'eduwork-workspace-access', name: '@eduwork/desktop-services/lib/workspace-access.js' }] : [],
       ] },

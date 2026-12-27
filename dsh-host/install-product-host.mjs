@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { resolve, join, dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs, isDeepStrictEqual } from 'node:util'
-import { privateDesktopPeers, isDsh030Development, isDsh030PublicInput, rebuiltDshPeers } from './dsh-compatibility.mjs'
+import { privateDesktopPeers, isDsh030Development, isDsh030PublicInput, isDsh030Runtime, rebuiltDshPeers } from './dsh-compatibility.mjs'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export async function installProductHost({ product, adapter }) {
@@ -29,7 +29,9 @@ export async function installProductHost({ product, adapter }) {
   }
   const nativePlugins = {}
   const repository = resolve(import.meta.dirname, '..')
-  for (const folder of ['credentials-native', 'desktop-boundary', 'desktop-services']) {
+  const folders = ['credentials-native', 'desktop-boundary', 'desktop-services']
+  if (isDsh030Runtime(identity)) folders.push('desktop-directory-flow')
+  for (const folder of folders) {
     const source = join(repository, 'dsh-plugins', folder)
     const manifest = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'))
     // Keep the same API declaration as the Web-to-desktop preparation step;

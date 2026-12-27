@@ -261,6 +261,8 @@ jobs:
       - name: Test installer packaging contracts
         if: matrix.script == 'windows' && inputs.windows_installer_candidate
         shell: bash
+        env:
+          EDUWORK_TEST_UPSTREAM: ${{ runner.temp }}/ew-development/upstream
         run: node --test core/scripts/test/windows-installer.test.mjs
       - name: Assemble Windows installer candidate
         if: matrix.script == 'windows' && inputs.windows_installer_candidate

@@ -334,6 +334,7 @@ test('only Electron profiles replace auto and legacy desktop picker entries with
     }
     assert.equal(plugins.filter(row => row.id === 'eduwork-directory-picker').length, shell === 'electron' ? 1 : 0)
     assert.equal(plugins.filter(row => row.id === 'eduwork-directory-flow').length, shell === 'electron' ? 1 : 0)
+    assert.ok(!plugins.some(row => row.id === 'eduwork-directory-outlets'), 'legacy native UI already owns the entries')
   }
 })
 
@@ -417,6 +418,9 @@ test('asar-dsh layout resolves runtime under app.asar/dsh for native profiles an
   }))
   const prepared = await prepareProductProfile({ product, home, shell: 'electron' })
   assert.equal(prepared.environment.DSH_MEDIA_NODE_ENV, join(await realpath(product), 'app.asar/dsh/node_modules/@eduwork'))
+  const patches = JSON.parse(await readFile(join(prepared.profile, 'node_modules/@eduwork/generated-profile/cordis.patch.yml')))
+  const outlets = patches.flatMap(row => row.insert ?? []).filter(plugin => plugin.id === 'eduwork-directory-outlets')
+  assert.deepEqual(outlets.map(plugin => plugin.name), ['@eduwork/desktop-directory-flow'])
   // Legacy non-native profile mode cannot symlink into an ASAR archive.
   await writeFile(join(product, 'assembly.json'), JSON.stringify({
     distribution: 'eduwork',

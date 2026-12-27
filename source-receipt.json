@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T10:13:16.217Z",
-  "fileSetSHA256": "9ac8759d89a980428aadc73aff8b3b25a8856f9427c98e78a67700a8ef38b482",
+  "createdAt": "2026-12-27T15:22:55.653Z",
+  "fileSetSHA256": "14985a6bbaebc6af6cdd2c5e41f239cfb920608bbf5f5568390f1b2ca18c6e86",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "6322d1bf850878d154e8fe48f059a0f997792c4d8c45c573b76eb2064db2c9df"
+      "sha256": "91cab37387c22b8948ab4c636170c273aac7365d381e773f0af9e05adf26cfa4"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -65,7 +65,7 @@
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
-      "sha256": "4eea8ac4504c93cc24b5aecfc8bbd87e871dd320c4873dd6acbfebc1d34c4289"
+      "sha256": "38cddbe32190cc914822772c74f3e2fd51fe08cde0bf0f54c41c20d15dbeb352"
     },
     {
       "path": ".github/workflows/validate-macos-speech.yml",
@@ -345,7 +345,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "481142fb15cc07307cdf4366377d2a9df5d8270308a0b87c47c20459520a7682"
+      "sha256": "0aee1d9475aa87b9257c87e963472b141a176145178d1d39bf26d0b24e6e826a"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -1593,7 +1593,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "e88f799d06b06764e5a79a0d5c6e641f90e05701acc9254dedb126b8de01da86"
+      "sha256": "79919ca64e6c4d7b53c5f3f37e1ff63b97ccbb6d2c1c9e7d3fb260cea22387ea"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
@@ -1605,7 +1605,7 @@
     },
     {
       "path": "dsh-electron/tests/directory-picker.test.mjs",
-      "sha256": "5181284ed3c124b7f6467a526a54011b337ae1a859856db5d7a55736fb2decae"
+      "sha256": "27919e0899f065af449b8ab136c3487e80d752730696b3ca92bde5d9afc1a60f"
     },
     {
       "path": "dsh-electron/tests/dock-plugin-native.m",
@@ -1953,7 +1953,7 @@
     },
     {
       "path": "dsh-host/install-product-host.mjs",
-      "sha256": "33af3234f448eea797ca90e33e4ff31526b06e307ec9cc31bd45d5129c05a39a"
+      "sha256": "1b9be486ebbe61f2e1926925a6d0e67799ead5e7d18339a92b8a888dd9c0cf62"
     },
     {
       "path": "dsh-host/legacy-migration.mjs",
@@ -1989,7 +1989,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "6efe309102f90f4c8c4fcab93dc80db72ec7afb357a70d6891f1e64d6a0fcb9e"
+      "sha256": "b46bf3a47c53e9b9ab4d48786602c0ae8242b26abb31a0c7199f6d71cbfa1e94"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -2121,7 +2121,7 @@
     },
     {
       "path": "dsh-host/test/product-profile.test.mjs",
-      "sha256": "de2baacca5a01d3cdfb7d953a8c2c9071440803a99878f6b2415617557a27e8b"
+      "sha256": "097f2111cfd8fc5e10b2c6f2fff0db9313786669b0e094af2c5c6eadde23dafe"
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
@@ -3314,6 +3314,18 @@
     {
       "path": "dsh-plugins/desktop-boundary/test/bootstrap.test.mjs",
       "sha256": "603239d2e1cd3407d5142be7cc5116d8d5c77116fac0674b702a8f2ec6c0db53"
+    },
+    {
+      "path": "dsh-plugins/desktop-directory-flow/lib/client.js",
+      "sha256": "c7d8f2b8f9b54590eda48b7a9f73796e9a47b33e0fe0562031ac790f449b0a74"
+    },
+    {
+      "path": "dsh-plugins/desktop-directory-flow/lib/index.js",
+      "sha256": "9914a7e176b8d2694bf24d67daa806eef4e567c2b9f60fa880265f5ba8873269"
+    },
+    {
+      "path": "dsh-plugins/desktop-directory-flow/package.json",
+      "sha256": "ae74917d98f7e6fbac51aedc3440342f9980f72b662d992b7561c536dde8afa0"
     },
     {
       "path": "dsh-plugins/desktop-services/lib/attention.js",
@@ -25781,7 +25793,7 @@
     },
     {
       "path": "scripts/probe-pinned-dsh-source-product.mjs",
-      "sha256": "ff5f325998c6af16e15655b8c976d53e2d4ce4cdb651e57ae6a9b9d86f171274"
+      "sha256": "55cd974bc764c041736f8822bdd77b767753bdbab8db7defbafb5775bdb4641c"
     },
     {
       "path": "scripts/project-eduwork-runtime.mjs",
@@ -25957,7 +25969,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "abed97642f071d461322bf30616fe01fc2afabcfa802a36f80bdf496464b0b8b"
+      "sha256": "d6ca68934b8a79c3fe70354fb608d29b4004609e91bdb35f57b45195522e2d4d"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

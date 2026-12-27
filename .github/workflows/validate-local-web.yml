@@ -73,12 +73,17 @@ jobs:
           if ($LASTEXITCODE) { throw 'Desktop pet checks failed' }
           node --test core/dsh-electron/tests/host-git-identity.test.mjs
           if ($LASTEXITCODE) { throw 'Host Git identity checks failed' }
-      - name: Verify Windows updater manifests and archives
+      - name: Verify release identity, startup and Windows updates
         if: steps.changes.outputs.build == 'true'
         shell: pwsh
-        run: |
-          node --test core/dsh-electron/tests/updater-manifest.test.mjs core/tests/github-update-package.test.mjs
-          if ($LASTEXITCODE) { throw 'Updater manifest and archive checks failed' }
+        run: >-
+          node --test
+          core/tests/product-release-identity.test.mjs core/tests/publisher-acceptance.test.mjs
+          core/dsh-host/test/release-policy.test.mjs core/dsh-host/test/desktop-updates.test.mjs
+          core/dsh-electron/tests/startup-hint.test.mjs core/dsh-electron/tests/update-observer.test.mjs
+          core/dsh-electron/tests/update-presentation.test.mjs core/dsh-electron/tests/update-workbench.test.mjs
+          core/dsh-electron/tests/installed-manifest.test.mjs core/dsh-electron/tests/updater-manifest.test.mjs
+          core/tests/github-update-package.test.mjs
       - name: Build and verify the generic local Runtime
         if: steps.changes.outputs.build == 'true'
         timeout-minutes: 15
