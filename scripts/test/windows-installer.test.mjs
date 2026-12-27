@@ -1053,9 +1053,12 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
     fileURLToPath(new URL('../../../upstream/dsh', import.meta.url)),
     fileURLToPath(new URL('../../../../upstream/dsh', import.meta.url)),
   ]
-  const upstreamCandidate = upstreamCandidates.find(candidate =>
+  // CI already checked out the pinned source. Only local runs may omit it.
+  const pinned = process.env.EDUWORK_TEST_UPSTREAM
+  if (process.env.GITHUB_ACTIONS === 'true') assert.ok(pinned, 'Windows CI requires EDUWORK_TEST_UPSTREAM')
+  const upstreamCandidate = pinned ?? upstreamCandidates.find(candidate =>
     spawnSync('git', ['-C', candidate, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).status === 0)
-  if (!upstreamCandidate) {
+  if (upstreamCandidate === undefined) {
     t.skip('Local upstream/dsh checkout is not present beside this worktree')
     return
   }

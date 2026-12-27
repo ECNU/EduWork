@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T11:30:44.952Z",
-  "fileSetSHA256": "df86817c4bba9a868379ddb69950462e52f439764e941bfff7fbf4b20a1b3de5",
+  "createdAt": "2026-12-27T12:06:54.216Z",
+  "fileSetSHA256": "3392d9caf8c81f19d18c277447144413c0a353499651b65c36a0d1a9ea8a8b87",
   "files": [
     {
       "path": ".gitattributes",
@@ -65,7 +65,7 @@
     },
     {
       "path": ".github/workflows/validate-local-web.yml",
-      "sha256": "4eea8ac4504c93cc24b5aecfc8bbd87e871dd320c4873dd6acbfebc1d34c4289"
+      "sha256": "38cddbe32190cc914822772c74f3e2fd51fe08cde0bf0f54c41c20d15dbeb352"
     },
     {
       "path": ".github/workflows/validate-macos-speech.yml",
@@ -25945,7 +25945,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "bf646a28e65590b7e4a211cc9a7922118f3c3c341c3d11d1c8fd4dd0b68faad7"
+      "sha256": "2e350746825a200877e5b86ffc89327be4cd661d75f224b9bfa48b2c7684c420"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
