@@ -47,29 +47,65 @@ export function directoryInstallSection(source) {
   !macroundef uninstallOldVersion
 !endif
 !macro uninstallOldVersion ROOT_KEY
-  !ifmacrodef EduWorkVerifyBeforeSideEffects
-    !insertmacro EduWorkVerifyBeforeSideEffects
-  !endif
+  StrCpy $EduWorkRelocatedPromoted "0"
+  StrCpy $EduWorkOldUninstallCommitted "0"
   !insertmacro readReg $R4 "\${ROOT_KEY}" "\${INSTALL_REGISTRY_KEY}" InstallLocation
-  StrCpy $R5 $R4 1 -1
-  \${While} $R5 == "\\"
+  StrLen $R5 $R4
+  \${While} $R5 > 3
+    StrCpy $R6 $R4 1 -1
+    \${If} $R6 != "\\"
+      \${ExitWhile}
+    \${EndIf}
     StrCpy $R4 $R4 -1
-    StrCpy $R5 $R4 1 -1
+    StrLen $R5 $R4
   \${EndWhile}
   \${If} $R4 == $INSTDIR
   \${OrIf} $R4 == ""
+    !ifmacrodef EduWorkVerifyBeforeSideEffects
+      !insertmacro EduWorkVerifyBeforeSideEffects
+    !endif
     StrCpy $R0 0
     ClearErrors
   \${Else}
-    DetailPrint "Aborting installation: registered InstallLocation ($R4) differs from target ($INSTDIR)."
-    Call dshCleanupDirectories
-    SetErrorLevel 2
-    Quit
+    !ifmacrodef EduWorkExecuteRelocation
+      !insertmacro EduWorkExecuteRelocation
+    !else
+      DetailPrint "Aborting installation: registered InstallLocation ($R4) differs from target ($INSTDIR)."
+      Call dshCleanupDirectories
+      SetErrorLevel 2
+      Quit
+    !endif
+    StrCpy $R0 0
+    ClearErrors
   \${EndIf}
 !macroend`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
 !insertmacro dshStageApplication`)
-  result = replaceOnce(result, '!insertmacro installApplicationFiles', '!ifmacrodef EduWorkSnapshotRegistration\n  !insertmacro EduWorkSnapshotRegistration\n!endif\n!ifmacrodef EduWorkVerifyBeforePromote\n  !insertmacro EduWorkVerifyBeforePromote\n!endif\nCall dshPromoteDirectories\nIfErrors 0 +3\n  SetErrorLevel 2\n  Quit')
+  result = replaceOnce(result, '!insertmacro installApplicationFiles', [
+    '${If} $EduWorkRelocatedPromoted == "1"',
+    '  SetOutPath $INSTDIR',
+    '  !ifmacrodef InstallerPublishStage',
+    '    !insertmacro InstallerPublishStage 3',
+    '  !endif',
+    '  ClearErrors',
+    '${Else}',
+    '  !ifmacrodef EduWorkSnapshotRegistration',
+    '    !insertmacro EduWorkSnapshotRegistration',
+    '  !endif',
+    '  !ifmacrodef EduWorkVerifyBeforePromote',
+    '    !insertmacro EduWorkVerifyBeforePromote',
+    '  !endif',
+    '  ${If} $EduWorkInitialInstallMode == "fresh"',
+    '    Call EduWorkPromoteEmptyTarget',
+    '  ${Else}',
+    '    Call dshPromoteDirectories',
+    '  ${EndIf}',
+    '  ${If} ${Errors}',
+    '    SetErrorLevel 2',
+    '    Quit',
+    '  ${EndIf}',
+    '${EndIf}',
+  ].join('\n'))
   result = replaceOnce(result, '!ifdef UNINSTALLER_ICON\n  File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"\n!endif', '')
   // The staging macro uses the upstream installer macro, including its signed uninstaller.
   return result
@@ -87,8 +123,9 @@ export function directoryInstallerExits(source) {
     if (exits.length !== 1) {
       throw new Error('Desktop NSIS template changed: unexpected number of Quit instructions')
     }
-    // PR 1 enforces same-root installation and removes cross-directory uninstallOldVersion calls.
-    // Strip the now-unreferenced helper functions so makensis -WX never fails with warning 6010.
+    // Cross-directory relocation uses EduWorkExecuteRelocation with single-shot pinned execution
+    // and never forwards --delete-app-data or re-reads registry keys via EB uninstallOldVersion.
+    // Strip the unreferenced EB helper functions so makensis -WX never fails with warning 6010.
     const getInQuotesStart = result.indexOf('\nFunction GetInQuotes\n')
     const getFileParentEnd = result.indexOf('\nVar /GLOBAL isTryToKeepShortcuts\n')
     if (getInQuotesStart < 0 || getFileParentEnd < 0 || getFileParentEnd <= getInQuotesStart) {
@@ -104,7 +141,6 @@ export function directoryInstallerExits(source) {
     }
     const blockTail = '\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend'
     result = result.slice(0, uninstallOldFallbackStart) + result.slice(uninstallOldMacroEnd + blockTail.length)
-
     result = replaceOnce(
       result,
       [

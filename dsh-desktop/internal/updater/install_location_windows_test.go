@@ -8,9 +8,23 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
+
+	"github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
 )
+
+func createDirJunctionForTest(link, target string) error {
+	out, err := exec.Command("cmd.exe", "/c", "mklink", "/J", link, target).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("mklink /J failed: %w (%s)", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
 
 func seedInstalledFixture(t *testing.T, root, distribution, version string) {
 	t.Helper()
@@ -34,10 +48,27 @@ func seedInstalledFixture(t *testing.T, root, distribution, version string) {
 	if err := os.WriteFile(filepath.Join(appDir, "eduwork.desktop.json"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"EduWork-Electron.exe", "Uninstall EduWork-Electron.exe"} {
+	for _, name := range []string{"EduWork-Electron.exe", "Uninstall EduWork-Electron.exe", "release.json", "version"} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte("synthetic"), 0o600); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "package.json"), []byte(`{"version":"`+version+`","type":"module","main":"lib/main.js"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	libDir := filepath.Join(appDir, "lib")
+	if err := os.MkdirAll(libDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(libDir, "main.js"), []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	updateDir := filepath.Join(root, "resources", "update")
+	if err := os.MkdirAll(updateDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(updateDir, "EduWork-Updater.exe"), []byte("synthetic"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -384,5 +415,458 @@ func TestRunMigrationInstallerWhitelistDispatchZeroSideEffectsOnCorrupt(t *testi
 	)
 	if err != nil || starts != 0 || setups != 1 {
 		t.Fatalf("upgrade case: err=%v starts=%d setups=%d, want nil and 0/1", err, starts, setups)
+	}
+}
+
+func assertInspectExitCode(t *testing.T, err error, wantCode int) {
+	t.Helper()
+	if wantCode == 0 {
+		if err != nil {
+			t.Fatalf("expected nil error, got: %v", err)
+		}
+		return
+	}
+	var exitErr *InspectExitError
+	if !errors.As(err, &exitErr) || exitErr.Code != wantCode {
+		t.Fatalf("expected InspectExitError code %d, got: %v", wantCode, err)
+	}
+}
+
+func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := filepath.Join(base, "LocalAppData")
+	_ = os.MkdirAll(filepath.Join(local, "EduWork", "eduwork"), 0o700)
+	_ = os.MkdirAll(filepath.Join(local, "Programs", "EduWork"), 0o700)
+
+	oldRoot := filepath.Join(base, "OldC", "EduWork")
+	seedInstalledFixture(t, oldRoot, "eduwork", "0.4.16")
+
+	portableRoot := filepath.Join(base, "PortableCopy")
+	_ = os.MkdirAll(portableRoot, 0o700)
+	rawIntent, _ := json.Marshal(migrationIntent{
+		SchemaVersion: 1, ID: "12345678-1234-4234-8234-123456789abc",
+		Distribution: "eduwork", SourceRoot: portableRoot,
+		SourceVersion: "0.4.16", InstallerVersion: "0.5.0",
+	})
+	_ = os.WriteFile(filepath.Join(local, "EduWork", "eduwork.portable-migration.json"), rawIntent, 0o600)
+
+	schoolRoot := filepath.Join(base, "SchoolApp")
+	seedInstalledFixture(t, schoolRoot, "eduwork-chatecnu", "0.5.0")
+
+	validReader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return installedRegistration{
+				privateKeyExists: true, privateLocation: oldRoot,
+				uninstallExists: true, uninstallLoc: oldRoot,
+				uninstallString: `"` + filepath.Join(oldRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+				displayVersion:  "0.4.16",
+			}, nil
+		}
+		if guid == installedAppGUID("org.eduwork.eduwork-chatecnu.electron") {
+			return installedRegistration{
+				privateKeyExists: true, privateLocation: schoolRoot,
+				uninstallExists: true, uninstallLoc: schoolRoot,
+				uninstallString: `"` + filepath.Join(schoolRoot, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+				displayVersion:  "0.5.0",
+			}, nil
+		}
+		return installedRegistration{}, nil
+	}
+	emptyReader := func(string) (installedRegistration, error) { return installedRegistration{}, nil }
+	alwaysFixed := func(string) bool { return true }
+	noProcs := func() ([]runningProcessEntry, error) { return nil, nil }
+
+	// 1. Empty existing dir, non-existent dir, and >180-UTF8-byte (<=180 UTF-16) Chinese path are accepted.
+	emptyD := filepath.Join(base, "Apps", "EduWorkEmpty")
+	_ = os.MkdirAll(emptyD, 0o700)
+	newD := filepath.Join(base, "Apps", "EduWorkNew")
+	chineseSeg := strings.Repeat("华", 65) // 195 UTF-8 bytes, 65 UTF-16 units
+	chineseD := filepath.Join(base, chineseSeg)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", emptyD, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", chineseD, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", newD, "fresh", "", "", emptyReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-promote", local, "eduwork", newD, "fresh", "", "", emptyReader, alwaysFixed, noProcs), 0)
+
+	// >180 UTF-16 units rejected
+	tooLongD := filepath.Join(base, strings.Repeat("a", 185))
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", tooLongD, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitPathInvalid)
+
+	// 2. Exact same registered root is accepted as in-place upgrade.
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", oldRoot, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+
+	// 2b. Large (200 KiB) inline .eduwork-migration.json receipt is still enforced.
+	largePortable := filepath.Join(base, "LargeReceiptPortable")
+	_ = os.MkdirAll(largePortable, 0o700)
+	largeReceipt := fmt.Sprintf(`{"schemaVersion":2,"state":"imported","distribution":"eduwork","sourceRoot":%q,"padding":%q}`, largePortable, strings.Repeat("x", 180*1024))
+	_ = os.WriteFile(filepath.Join(local, "EduWork", "eduwork", ".eduwork-migration.json"), []byte(largeReceipt), 0o600)
+
+	// 3. Bidirectional overlap with old root, data dir, updater cache, other distribution (default & custom),
+	// portable source (intent & 200 KiB receipt), and school install ancestor are rejected with exit 10.
+	nestedInsideOld := filepath.Join(oldRoot, "SubEmpty")
+	parentOfOld := filepath.Dir(oldRoot)
+	dataSub := filepath.Join(local, "EduWork", "eduwork", "sub")
+	updaterCache := filepath.Join(local, "eduwork-installer-eduwork-updater", "sub")
+	otherCache := filepath.Join(local, "eduwork-installer-eduwork-chatecnu-updater")
+	otherDistDefault := filepath.Join(local, "Programs", "EduWork", "eduwork-chatecnu")
+	insidePortable := filepath.Join(portableRoot, "sub")
+	insideLargePortable := filepath.Join(largePortable, "sub")
+	insideSchool := filepath.Join(schoolRoot, "sub")
+	existingFile := filepath.Join(base, "Apps", "afile.txt")
+	_ = os.WriteFile(existingFile, []byte("x"), 0o600)
+
+	for name, bad := range map[string]string{
+		"nested inside old root":     nestedInsideOld,
+		"parent of old root":         parentOfOld,
+		"inside data space":          dataSub,
+		"own updater cache":          updaterCache,
+		"other updater cache":        otherCache,
+		"other dist default":         otherDistDefault,
+		"inside portable root":       insidePortable,
+		"inside 200KiB receipt root": insideLargePortable,
+		"inside school install":      insideSchool,
+		"existing file":              existingFile,
+		"shared Programs":            filepath.Join(local, "Programs"),
+		"shared Programs\\EduWork":   filepath.Join(local, "Programs", "EduWork"),
+	} {
+		err := runInspectInstallWithAllDeps("validate-target", local, "eduwork", bad, "registered", oldRoot, "", validReader, alwaysFixed, noProcs)
+		var exitErr *InspectExitError
+		if !errors.As(err, &exitErr) || exitErr.Code != InspectExitPathInvalid {
+			t.Errorf("%s (%s): expected exit %d, got %v", name, bad, InspectExitPathInvalid, err)
+		}
+	}
+
+	// 4. Non-empty unrelated directory is rejected with exit 11 (ownership).
+	nonEmpty := filepath.Join(base, "Apps", "SharedNonEmpty")
+	_ = os.MkdirAll(nonEmpty, 0o700)
+	_ = os.WriteFile(filepath.Join(nonEmpty, "unrelated.txt"), []byte("keep"), 0o600)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", nonEmpty, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitPathOwnership)
+
+	// 5. Relocation process checks:
+	// - running inside oldRoot/target -> 13
+	// - sibling-prefix path (e.g. OldC\EduWork-Tools\helper.exe matching legacy StartsWith) -> 14
+	// - other EduWork-Electron.exe or unreadable matching installed exe name -> 14
+	// - unrelated SYSTEM process with unreadable path (svchost.exe) -> allowed (0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
+		return []runningProcessEntry{{pid: 4, exeName: "svchost.exe", pathErr: errors.New("access denied")}}, nil
+	}), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
+		return []runningProcessEntry{{pid: 42, exeName: "EduWork-Host.exe", fullPath: filepath.Join(oldRoot, "resources", "EduWork-Host.exe")}}, nil
+	}), InspectExitAppRunning)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
+		return []runningProcessEntry{{pid: 45, exeName: "helper.exe", fullPath: oldRoot + `-Tools\helper.exe`}}, nil
+	}), InspectExitRelocationConflict)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
+		return []runningProcessEntry{{pid: 43, exeName: "EduWork-Electron.exe", fullPath: filepath.Join(schoolRoot, "EduWork-Electron.exe")}}, nil
+	}), InspectExitRelocationConflict)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
+		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe", pathErr: errors.New("access denied")}}, nil
+	}), InspectExitRelocationConflict)
+
+	// 6. verify-payload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
+	promotedD := filepath.Join(base, "Apps", "PromotedD")
+	seedInstalledFixture(t, promotedD, "eduwork", "0.5.0")
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs), 0)
+	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("verify-payload accepted mismatched version")
+	}
+	// Missing/empty/unsupported main entry, invalid/oversized package.json, and empty executables in promoted D
+	// must stop BEFORE launching old uninstaller.
+	dMain := filepath.Join(promotedD, "resources", "app", "lib", "main.js")
+	dPkg := filepath.Join(promotedD, "resources", "app", "package.json")
+	if err := os.Remove(dMain); err != nil {
+		t.Fatal(err)
+	}
+	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-pre-old-uninstall accepted promoted D missing lib/main.js")
+	}
+	if err := os.WriteFile(dMain, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-pre-old-uninstall accepted empty lib/main.js")
+	}
+	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("verify-payload accepted empty lib/main.js")
+	}
+	if err := os.WriteFile(dMain, []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	oversizedPkg := `{"version":"0.5.0","main":"lib/main.js","pad":"` + strings.Repeat("x", 9000) + `"}`
+	for _, badMain := range []string{
+		`{"version":"0.5.0"}`,
+		`{"version":"0.5.0","MAIN":"lib/main.js"}`,
+		`{"version":"0.5.0","main":" lib/main.js"}`,
+		`{"version":"0.5.0","main":"../evil.js"}`,
+		`{"version":"0.5.0","main":"other.js"}`,
+		`{"version":"0.5.0","main":"C:\\evil.js"}`,
+		`{invalid`,
+		oversizedPkg,
+	} {
+		if err := os.WriteFile(dPkg, []byte(badMain), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+			t.Fatalf("installer-pre-old-uninstall accepted invalid package.json (len=%d)", len(badMain))
+		}
+		if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+			t.Fatalf("verify-payload accepted invalid package.json (len=%d)", len(badMain))
+		}
+	}
+	if err := os.WriteFile(dPkg, []byte(`{"version":"0.5.0","type":"module","main":"lib/main.js"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Empty main executable or uninstaller in promoted D must also be rejected by verifyInstalledRuntimeCore.
+	for _, exeName := range []string{"EduWork-Electron.exe", "Uninstall EduWork-Electron.exe"} {
+		exePath := filepath.Join(promotedD, exeName)
+		if err := os.WriteFile(exePath, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
+			t.Fatalf("installer-pre-old-uninstall accepted zero-byte %s", exeName)
+		}
+		if err := os.WriteFile(exePath, []byte("synthetic"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Registry drifted to E -> installer-pre-old-uninstall rejects!
+	foreignE := filepath.Join(base, "ForeignE")
+	seedInstalledFixture(t, foreignE, "eduwork", "0.5.0")
+	driftedReader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return installedRegistration{
+				privateKeyExists: true, privateLocation: foreignE,
+				uninstallExists: true, uninstallLoc: foreignE,
+				uninstallString: `"` + filepath.Join(foreignE, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+				displayVersion:  "0.5.0",
+			}, nil
+		}
+		return installedRegistration{}, nil
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", driftedReader, alwaysFixed, noProcs), InspectExitPathInvalid)
+
+	// 7. post-old-uninstall distinguishes: checked-core-present (20), partial/damaged/foreign-E (21), and old EXE absent (0).
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallStillAlive)
+	// Foreign registration E appeared while C is still present -> partial (21)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", driftedReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Missing resources/app/lib/main.js in C -> partial (21), while in-place reinstall at C still passes init/validate/pre-promote and non-empty preserved D stays rejected with 11!
+	oldMain := filepath.Join(oldRoot, "resources", "app", "lib", "main.js")
+	if err := os.Remove(oldMain); err != nil {
+		t.Fatal(err)
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-init", local, "eduwork", oldRoot, "registered", "", "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", oldRoot, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-promote", local, "eduwork", oldRoot, "registered", "", "", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("validate-target", local, "eduwork", promotedD, "registered", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitPathOwnership)
+	// Empty resources/app/lib/main.js in C -> partial (21)
+	if err := os.WriteFile(oldMain, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Restore entry, then remove EduWork-Updater.exe -> partial (21)
+	if err := os.WriteFile(oldMain, []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallStillAlive)
+	_ = os.Remove(filepath.Join(oldRoot, "resources", "update", "EduWork-Updater.exe"))
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Registry gone while old EXE still exists -> partial (21)
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", emptyReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Old EXE removed while dual registry keys still point to C -> post-old-uninstall returns 0,
+	// AND rerunning installer-init for registered C fails closed (corrupt) so recovery is not silently bypassed.
+	_ = os.Remove(filepath.Join(oldRoot, "EduWork-Electron.exe"))
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", validReader, alwaysFixed, noProcs), 0)
+	if err := runInspectInstallWithAllDeps("installer-init", local, "eduwork", oldRoot, "registered", "", "", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-init accepted registered C after old executable disappeared")
+	}
+	// Old EXE removed + foreign registration E -> still partial (21)!
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", driftedReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Old EXE removed + ARP key has ONLY UninstallString pointing to E -> partial (21)!
+	foreignUninstOnlyReader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return installedRegistration{
+				uninstallExists: true,
+				uninstallString: `"` + filepath.Join(foreignE, "Uninstall EduWork-Electron.exe") + `" /currentuser`,
+			}, nil
+		}
+		return installedRegistration{}, nil
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", foreignUninstOnlyReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Old EXE removed + registry formatErrors -> partial (21)!
+	formatErrReader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return installedRegistration{
+				privateKeyExists: true,
+				formatErrors:     []string{"private InstallLocation is not REG_SZ"},
+			}, nil
+		}
+		return installedRegistration{}, nil
+	}
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", formatErrReader, alwaysFixed, noProcs), InspectExitOldInstallPartial)
+	// Old EXE removed + clean registry -> cleanly uninstalled (0); fresh init succeeds when default root is absent,
+	// and fails closed when default root has leftover unregistered files.
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("post-old-uninstall", local, "eduwork", "", "", oldRoot, "", emptyReader, alwaysFixed, noProcs), 0)
+	defaultRoot := filepath.Join(local, "Programs", "EduWork", "eduwork")
+	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-init", local, "eduwork", defaultRoot, "fresh", "", "", emptyReader, alwaysFixed, noProcs), 0)
+	if err := os.MkdirAll(defaultRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(defaultRoot, "leftover.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runInspectInstallWithAllDeps("installer-init", local, "eduwork", defaultRoot, "fresh", "", "", emptyReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-init fresh accepted non-empty default root")
+	}
+
+	// 8. Reparse point on resources/app/lib must be rejected by verifyInstalledRuntimeCore.
+	reparseRoot := filepath.Join(base, "Apps", "ReparseEntry")
+	seedInstalledFixture(t, reparseRoot, "eduwork", "0.5.0")
+	realLib := filepath.Join(base, "Apps", "ExternalLib")
+	if err := os.MkdirAll(realLib, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(realLib, "main.js"), []byte("export {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reparseLib := filepath.Join(reparseRoot, "resources", "app", "lib")
+	if err := os.RemoveAll(reparseLib); err != nil {
+		t.Fatal(err)
+	}
+	if err := createDirJunctionForTest(reparseLib, realLib); err != nil {
+		t.Fatalf("createDirJunctionForTest failed: %v", err)
+	}
+	if err := verifyInstalledRuntimeCore(reparseRoot); err == nil {
+		t.Fatal("verifyInstalledRuntimeCore accepted directory junction at resources/app/lib")
+	}
+
+	// 9. refresh-relocated-shortcuts refuses when target is not the active registered installation.
+	if err := runInspectInstallWithAllDeps("refresh-relocated-shortcuts", local, "eduwork", promotedD, "", oldRoot, "", emptyReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("refresh-relocated-shortcuts accepted unregistered target")
+	}
+}
+
+func TestRefreshShortcutsInDirUpdatesOnlyMatchingSingleLinkShortcuts(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktopDir := filepath.Join(base, "Desktop")
+	_ = os.MkdirAll(desktopDir, 0o700)
+	oldRoot := filepath.Join(base, "OldC")
+	newRoot := filepath.Join(base, "NewD")
+	otherRoot := filepath.Join(base, "OtherApp")
+	for _, dir := range []string{oldRoot, newRoot, otherRoot} {
+		_ = os.MkdirAll(dir, 0o700)
+	}
+	oldExe := filepath.Join(oldRoot, "EduWork-Electron.exe")
+	newExe := filepath.Join(newRoot, "EduWork-Electron.exe")
+	otherExe := filepath.Join(otherRoot, "Other.exe")
+	for _, f := range []string{oldExe, newExe, otherExe} {
+		_ = os.WriteFile(f, []byte("exe"), 0o600)
+	}
+
+	// Empty desktop must NOT create any new shortcut.
+	if n, err := refreshShortcutsInDir(desktopDir, oldRoot, newRoot); err != nil || n != 0 {
+		t.Fatalf("empty desktop: n=%d err=%v, want 0/nil", n, err)
+	}
+	entries, _ := os.ReadDir(desktopDir)
+	if len(entries) != 0 {
+		t.Fatalf("refreshShortcutsInDir created unexpected shortcut on empty desktop: %v", entries)
+	}
+
+	// Create 3 real .lnk files using WScript.Shell via helper logic:
+	// 1. matching.lnk -> oldExe (should update to newExe)
+	// 2. other.lnk -> otherExe (should remain untouched)
+	// 3. hardlinked.lnk + hardlink-peer.lnk -> oldExe with nlink=2 (should remain untouched)
+	createLnk := func(path, target, cwd string) {
+		t.Helper()
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err == nil {
+			defer ole.CoUninitialize()
+		}
+		unk, err := oleutil.CreateObject("WScript.Shell")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer unk.Release()
+		sh, err := unk.QueryInterface(ole.IID_IDispatch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer sh.Release()
+		res, err := oleutil.CallMethod(sh, "CreateShortcut", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sc := res.ToIDispatch()
+		defer sc.Release()
+		_, _ = oleutil.PutProperty(sc, "TargetPath", target)
+		_, _ = oleutil.PutProperty(sc, "WorkingDirectory", cwd)
+		_, _ = oleutil.PutProperty(sc, "IconLocation", target+",0")
+		if _, err := oleutil.CallMethod(sc, "Save"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	readLnk := func(path string) (string, string, string) {
+		t.Helper()
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err == nil {
+			defer ole.CoUninitialize()
+		}
+		unk, err := oleutil.CreateObject("WScript.Shell")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer unk.Release()
+		sh, err := unk.QueryInterface(ole.IID_IDispatch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer sh.Release()
+		res, err := oleutil.CallMethod(sh, "CreateShortcut", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sc := res.ToIDispatch()
+		defer sc.Release()
+		tp, _ := oleutil.GetProperty(sc, "TargetPath")
+		wd, _ := oleutil.GetProperty(sc, "WorkingDirectory")
+		ic, _ := oleutil.GetProperty(sc, "IconLocation")
+		return tp.ToString(), wd.ToString(), ic.ToString()
+	}
+
+	matchingLnk := filepath.Join(desktopDir, "EduWork.lnk")
+	otherLnk := filepath.Join(desktopDir, "Other.lnk")
+	hardLnk := filepath.Join(desktopDir, "HardLinked.lnk")
+	hardPeer := filepath.Join(base, "HardPeer.lnk")
+	createLnk(matchingLnk, oldExe, oldRoot)
+	createLnk(otherLnk, otherExe, otherRoot)
+	createLnk(hardLnk, oldExe, oldRoot)
+	if err := os.Link(hardLnk, hardPeer); err != nil {
+		t.Fatal(err)
+	}
+
+	updated, err := refreshShortcutsInDir(desktopDir, oldRoot, newRoot)
+	if err != nil || updated != 1 {
+		t.Fatalf("refreshShortcutsInDir: updated=%d err=%v, want 1/nil", updated, err)
+	}
+	gotTarget, gotCwd, gotIcon := readLnk(matchingLnk)
+	if !strings.EqualFold(gotTarget, newExe) || !strings.EqualFold(gotCwd, newRoot) || !strings.EqualFold(gotIcon, newExe+",0") {
+		t.Fatalf("matching.lnk not updated properly: target=%q cwd=%q icon=%q", gotTarget, gotCwd, gotIcon)
+	}
+	gotOther, _, _ := readLnk(otherLnk)
+	if !strings.EqualFold(gotOther, otherExe) {
+		t.Fatalf("other.lnk unexpectedly modified: %q", gotOther)
+	}
+	gotHard, _, _ := readLnk(hardLnk)
+	if !strings.EqualFold(gotHard, oldExe) {
+		t.Fatalf("hardlinked.lnk (nlink=2) unexpectedly modified: %q", gotHard)
 	}
 }
