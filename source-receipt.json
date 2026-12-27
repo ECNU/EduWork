@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T07:34:21.983Z",
-  "fileSetSHA256": "fd210ef7769d9eb026755e77a9bcd1461bea8856bed218dee08482c54461c26d",
+  "createdAt": "2026-12-27T09:51:01.563Z",
+  "fileSetSHA256": "e4f3e3bfd96454feb23422034a97b90f1dd1e79e0a61b88f08caead13e3e8048",
   "files": [
     {
       "path": ".gitattributes",
@@ -7549,11 +7549,11 @@
     },
     {
       "path": "packages/dsh-oidc/package-lock.json",
-      "sha256": "a2619a4131211edfc487b8981c23c472de1a09f4c31f55b6c38683fa7165fc94"
+      "sha256": "bee702fb3cb2190889ee5512633fbc72d5d37f58d9b32f3655262c30c566216a"
     },
     {
       "path": "packages/dsh-oidc/package.json",
-      "sha256": "7439130ce76861c1ab05253bbda3616b9052d1ba94a4a174920bee9897e13b49"
+      "sha256": "94fced768492e990344153921c455f490616d973ac08d10d3704c8fc4084151a"
     },
     {
       "path": "packages/dsh-oidc/protocol/openapi.yaml",
@@ -7721,7 +7721,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/index.js",
-      "sha256": "a751f48a5c93216354c3a5f12333663f973c76619d353a77dd91dc13ed0de615"
+      "sha256": "9e536064488689e72fd78d74dc230c7627b4aa94c82a1aba4b06ad8e937c67eb"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/transform-adapter.js",
@@ -7821,7 +7821,7 @@
     },
     {
       "path": "packages/dsh-oidc/test/provider.test.js",
-      "sha256": "c3dcac82524bb2079be9e11a7e5e4b45a8a663b2452422ffad69b65e7804f41c"
+      "sha256": "74bd121bca225217c0146713cb9057551a2c2f6a155397753b1a553a4204a6a8"
     },
     {
       "path": "packages/dsh-oidc/test/resource-host.test.js",
