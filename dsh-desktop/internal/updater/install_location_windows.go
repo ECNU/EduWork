@@ -1138,53 +1138,32 @@ func resolveInstalledLocationWithDeps(local, distribution string, reader install
 		}
 	}
 
+	corrupt := func(message string) installedLocationResult {
+		return installedLocationResult{Status: installedStatusCorrupt, CandidateRoots: candidates, Error: message}
+	}
 	if len(reg.formatErrors) > 0 {
-		return installedLocationResult{
-			Status:         installedStatusCorrupt,
-			CandidateRoots: candidates,
-			Error:          "EduWork registration has invalid value types: " + strings.Join(reg.formatErrors, "; "),
-		}
+		return corrupt("EduWork registration has invalid value types: " + strings.Join(reg.formatErrors, "; "))
 	}
 
 	// Both keys and values must exist and agree when registered.
 	if !reg.privateKeyExists || privateLoc == "" {
-		return installedLocationResult{
-			Status:         installedStatusCorrupt,
-			CandidateRoots: candidates,
-			Error:          "EduWork installation registration is missing private InstallLocation; repair or reinstall first",
-		}
+		return corrupt("EduWork installation registration is missing private InstallLocation; repair or reinstall first")
 	}
 	if !reg.uninstallExists || uninstallLoc == "" {
-		return installedLocationResult{
-			Status:         installedStatusCorrupt,
-			CandidateRoots: candidates,
-			Error:          "EduWork uninstall registration is missing InstallLocation; repair or reinstall first",
-		}
+		return corrupt("EduWork uninstall registration is missing InstallLocation; repair or reinstall first")
 	}
 	if !strings.EqualFold(privateLoc, uninstallLoc) {
-		return installedLocationResult{
-			Status:         installedStatusCorrupt,
-			CandidateRoots: candidates,
-			Error:          "EduWork installation and uninstall registry locations do not match; repair or reinstall first",
-		}
+		return corrupt("EduWork installation and uninstall registry locations do not match; repair or reinstall first")
 	}
 	expectedUninstaller := normalizeInstallPath(filepath.Join(privateLoc, "Uninstall EduWork-Electron.exe"))
 	actualUninstaller, perUserOnly := parseUninstallString(reg.uninstallString)
 	if actualUninstaller == "" || !strings.EqualFold(actualUninstaller, expectedUninstaller) || !perUserOnly {
-		return installedLocationResult{
-			Status:         installedStatusCorrupt,
-			CandidateRoots: candidates,
-			Error:          "EduWork UninstallString is missing, not per-user, or points to a different executable; repair or reinstall first",
-		}
+		return corrupt("EduWork UninstallString is missing, not per-user, or points to a different executable; repair or reinstall first")
 	}
 
 	installed, executable, verifyErr := verifyInstalledRootPayload(privateLoc, local, distribution, fixedDrive)
 	if verifyErr != nil {
-		return installedLocationResult{
-			Status:         installedStatusCorrupt,
-			CandidateRoots: candidates,
-			Error:          verifyErr.Error(),
-		}
+		return corrupt(verifyErr.Error())
 	}
 	return installedLocationResult{
 		Status:         installedStatusFound,

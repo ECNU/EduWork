@@ -348,6 +348,20 @@ export function adaptPathNsh(source) {
   ], 'path.nsh parent staging writability check')
 }
 
+// Only an in-place update may move the current tree aside. For a fresh install
+// or relocation, DSH must take its remove-empty branch even if files appeared
+// after preflight. RemoveDirectoryW and MoveFileExW(..., 0) both fail closed.
+export function adaptDirectoriesNsh(source) {
+  const exists = '${FileExists} "$dshFinalDirectory\\*.*"'
+  return replaceOnce(source.replaceAll('\r\n', '\n'), '  ${If} ' + exists + '\n', [
+    '  ${If} $EduWorkInitialInstallMode == "registered"',
+    '  ${AndIf} $EduWorkInitialRegisteredDir != ""',
+    '  ${AndIf} $EduWorkInitialRegisteredDir == $dshFinalDirectory',
+    '  ${AndIf} ' + exists,
+    '',
+  ].join('\n'), 'installer-directories.nsh backup eligibility')
+}
+
 export function adaptLifecycleNsh(source) {
   let result = source.replaceAll('\r\n', '\n')
   result = silentMessage(result, [
@@ -713,7 +727,7 @@ export async function prepareWindowsInstallerUi({
   const installer = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer.nsh', gitCapture)
   await writeFile(join(uiDir, 'installer-macros.nsh'), installerMacros(installer), 'utf8')
   const directoriesNsh = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer-directories.nsh', gitCapture)
-  await writeFile(join(uiDir, 'installer-directories.nsh'), directoriesNsh, 'utf8')
+  await writeFile(join(uiDir, 'installer-directories.nsh'), adaptDirectoriesNsh(directoriesNsh), 'utf8')
 
   // Extract locked upstream C++ sources, patch brand strings and unchecked default launch, then compile x86 DLL.
   for (const name of UPSTREAM_CPP_FILES) {

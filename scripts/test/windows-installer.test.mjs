@@ -11,7 +11,7 @@ import { installedToastActivatorClsid, installerInclude, installerProject, packW
 import { desktopBuildTargets } from '../desktop-build-targets.mjs'
 import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
 import {
-  BRAND_SPECS, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
+  BRAND_SPECS, adaptDirectoriesNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
   escapeCppWideLiteral, extractLargestIconPng, installerMacros, patchUpstreamCppSource, prepareWindowsInstallerUi,
   readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, safeInstallerFolderName, verifyX86PeDll,
 } from '../lib/windows-installer-ui.mjs'
@@ -639,7 +639,9 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   assert.doesNotMatch(section, /Call uninstallOldVersion/)
   assert.match(section, /!ifmacrodef uninstallOldVersion\n  !macroundef uninstallOldVersion\n!endif\n!macro uninstallOldVersion ROOT_KEY/)
   assert.match(section, /\$R4 == \$INSTDIR[\s\S]+!insertmacro EduWorkExecuteRelocation[\s\S]+StrCpy \$R0 0/)
-  assert.match(section, /\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+!insertmacro InstallerPublishStage 3[\s\S]+\$\{Else\}[\s\S]+\$\{If\} \$EduWorkInitialInstallMode == "fresh"\n\s+Call EduWorkPromoteEmptyTarget\n\s+\$\{Else\}\n\s+Call dshPromoteDirectories/)
+  assert.match(section, /\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+!insertmacro InstallerPublishStage 3[\s\S]+\$\{Else\}\s+!insertmacro EduWorkSnapshotRegistration\s+!insertmacro EduWorkVerifyBeforeSideEffects\s+Call dshPromoteDirectories/)
+  assert.equal(section.match(/!insertmacro EduWorkVerifyBeforeSideEffects/g).length, 2)
+  assert.doesNotMatch(section, /!ifmacrodef EduWork/)
   assert.doesNotMatch(section, /!insertmacro installApplicationFiles|File \/oname=uninstallerIcon\.ico/)
   for (const anchor of ['!include installer.nsh', '!insertmacro installApplicationFiles', '!insertmacro setLinkVars']) {
     assert.throws(() => directoryInstallSection(install.replace(anchor, '')), /template changed/)
@@ -669,6 +671,8 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
   assert.match(uninstaller, /Var dshUninstallDirectory\nFunction un\.onInit\n  StrCpy \$dshUninstallDirectory \$INSTDIR\n  InitPluginsDir\n  SetOutPath \$PLUGINSDIR/)
   assert.ok(uninstaller.indexOf('"/allusers"') < uninstaller.indexOf('call un.checkAppRunning'))
+  assert.equal(uninstaller.match(/!insertmacro EduWorkVerifyUninstallOwner/g).length, 2)
+  assert.doesNotMatch(uninstaller, /!ifmacrodef EduWorkVerifyUninstallOwner/)
   assert.ok(uninstaller.indexOf('!insertmacro EduWorkVerifyUninstallOwner') < uninstaller.indexOf('call un.checkAppRunning'))
   assert.match(uninstaller, /!insertmacro initMultiUser\n  StrCpy \$installMode CurrentUser\n  SetShellVarContext current\n  StrCpy \$INSTDIR \$dshUninstallDirectory/)
   const unSection = uninstaller.slice(uninstaller.indexOf('Section "un.'))
@@ -727,16 +731,26 @@ test('the Node preloader patches the builder CLI’s own NSIS module', async t =
   assert.equal(result.status, 0, result.stderr || result.error?.message)
 })
 
+test('only the registered installation can enter the DSH backup branch', () => {
+  const exists = '  ${If} ${FileExists} "$dshFinalDirectory\\*.*"\n'
+  assert.throws(() => adaptDirectoriesNsh(''), /backup eligibility/)
+  assert.throws(() => adaptDirectoriesNsh(exists.repeat(2)), /multiple times/)
+  assert.equal(adaptDirectoriesNsh(exists.replace('\n', '\r\n')), [
+    '  ${If} $EduWorkInitialInstallMode == "registered"',
+    '  ${AndIf} $EduWorkInitialRegisteredDir != ""',
+    '  ${AndIf} $EduWorkInitialRegisteredDir == $dshFinalDirectory',
+    '  ${AndIf} ${FileExists} "$dshFinalDirectory\\*.*"',
+    '',
+  ].join('\n'))
+})
+
 test('NSIS wires 4-stage extraction, verifies registration before releasing backup, and updates Toast shortcut', () => {
   const include = installerInclude(desktop)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "delete-app-data"/)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$R2 "eduwork-portable-migration"/)
   assert.match(include, /Function EduWorkValidateTargetPath[\s\S]+inspect-install --mode validate-target/)
-  const promoteEmpty = include.match(/Function EduWorkPromoteEmptyTarget\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
-  assert.match(promoteEmpty, /remove-empty[\s\S]+promote[\s\S]+StrCpy \$dshNewMoved "1"/)
-  assert.doesNotMatch(promoteEmpty, /\$dshOldDirectory|\$dshOldMoved/)
   const execReloc = include.match(/!macro EduWorkExecuteRelocation\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call EduWorkPromoteEmptyTarget[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$EduWorkRelocatedPromoted "1"\n\s+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call dshPromoteDirectories[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$EduWorkRelocatedPromoted "1"\n\s+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   const afterProtection = execReloc.slice(execReloc.indexOf('StrCpy $dshRecoveryStopped "1"'))
   assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|StrCpy \$dshNewMoved "1"|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload|WriteRegStr|CreateShortCut/)
   assert.equal([...execReloc.matchAll(/ExecWait /g)].length, 1)
@@ -1115,6 +1129,13 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   assert.match(pubPages, /InstallerEdit[\s\S]+InstallerBrowse[\s\S]+EduWorkValidateTargetPath[\s\S]+SelectFolderDialog/)
   assert.match(pubDrawing, /Function InstallerDrawEditFrame/)
   assert.match(pubDirs, /!macro dshStageApplication[\s\S]+Function dshPromoteDirectories/)
+  const promote = pubDirs.match(/Function dshPromoteDirectories\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
+  assert.match(promote, /\$\{If\} \$EduWorkInitialInstallMode == "registered"\n  \$\{AndIf\} \$EduWorkInitialRegisteredDir != ""\n  \$\{AndIf\} \$EduWorkInitialRegisteredDir == \$dshFinalDirectory\n  \$\{AndIf\} \$\{FileExists\} "\$dshFinalDirectory\\\*\.\*"[\s\S]+"backup"[\s\S]+StrCpy \$dshOldMoved "1"/)
+  const promoteEmpty = promote.split('\n  ${Else}\n')[1] ?? ''
+  assert.match(promoteEmpty, /"remove-empty"[\s\S]+Call dshRollbackDirectories[\s\S]+SetErrors\s+Return[\s\S]+"promote"[\s\S]+StrCpy \$dshNewMoved "1"/)
+  assert.doesNotMatch(promoteEmpty, /\$dshOldDirectory|\$dshOldMoved|"backup"/)
+  assert.match(pubDirs, /StrCpy \$dshFinalDirectory \$INSTDIR/)
+  assert.match(pubDirs, /kernel32::RemoveDirectoryW[\s\S]+kernel32::MoveFileExW\(w "\$\{SOURCE\}", w "\$\{DESTINATION\}", i 0\)/)
   assert.throws(() => adaptPathNsh('Function InstallerPreflight\nFunctionEnd'), /path\.nsh product validation hook/)
   assert.match(pubStrings, /!ifdef LANG_SIMPCHINESE/)
   assert.match(pubStrings, /!ifdef LANG_ENGLISH/)

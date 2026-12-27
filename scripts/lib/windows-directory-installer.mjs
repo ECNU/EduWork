@@ -61,23 +61,12 @@ export function directoryInstallSection(source) {
   \${EndWhile}
   \${If} $R4 == $INSTDIR
   \${OrIf} $R4 == ""
-    !ifmacrodef EduWorkVerifyBeforeSideEffects
-      !insertmacro EduWorkVerifyBeforeSideEffects
-    !endif
-    StrCpy $R0 0
-    ClearErrors
+    !insertmacro EduWorkVerifyBeforeSideEffects
   \${Else}
-    !ifmacrodef EduWorkExecuteRelocation
-      !insertmacro EduWorkExecuteRelocation
-    !else
-      DetailPrint "Aborting installation: registered InstallLocation ($R4) differs from target ($INSTDIR)."
-      Call dshCleanupDirectories
-      SetErrorLevel 2
-      Quit
-    !endif
-    StrCpy $R0 0
-    ClearErrors
+    !insertmacro EduWorkExecuteRelocation
   \${EndIf}
+  StrCpy $R0 0
+  ClearErrors
 !macroend`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
 !insertmacro dshStageApplication`)
@@ -89,17 +78,9 @@ export function directoryInstallSection(source) {
     '  !endif',
     '  ClearErrors',
     '${Else}',
-    '  !ifmacrodef EduWorkSnapshotRegistration',
-    '    !insertmacro EduWorkSnapshotRegistration',
-    '  !endif',
-    '  !ifmacrodef EduWorkVerifyBeforePromote',
-    '    !insertmacro EduWorkVerifyBeforePromote',
-    '  !endif',
-    '  ${If} $EduWorkInitialInstallMode == "fresh"',
-    '    Call EduWorkPromoteEmptyTarget',
-    '  ${Else}',
-    '    Call dshPromoteDirectories',
-    '  ${EndIf}',
+    '  !insertmacro EduWorkSnapshotRegistration',
+    '  !insertmacro EduWorkVerifyBeforeSideEffects',
+    '  Call dshPromoteDirectories',
     '  ${If} ${Errors}',
     '    SetErrorLevel 2',
     '    Quit',
@@ -286,9 +267,7 @@ export function directoryUninstaller(source) {
       '    Quit',
       '  ${EndIf}',
       '  ClearErrors',
-      '  !ifmacrodef EduWorkVerifyUninstallOwner',
-      '    !insertmacro EduWorkVerifyUninstallOwner',
-      '  !endif',
+      '  !insertmacro EduWorkVerifyUninstallOwner',
     ].join('\n'),
   )
   result = replaceOnce(
@@ -299,7 +278,7 @@ export function directoryUninstaller(source) {
   result = replaceOnce(
     result,
     '  SectionIn RO',
-    '  SectionIn RO\n  !ifmacrodef EduWorkVerifyUninstallOwner\n    !insertmacro EduWorkVerifyUninstallOwner\n  !endif',
+    '  SectionIn RO\n  !insertmacro EduWorkVerifyUninstallOwner',
   )
   result = replaceOnce(result, stockProgramRemoval, directoryProgramRemoval)
   result = replaceOnce(result, stockDataRemoval, '')
