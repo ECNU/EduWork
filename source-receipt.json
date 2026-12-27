@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T14:39:43.714Z",
-  "fileSetSHA256": "c840711455845991ac8c1c148fad5d6c8df1d90f6aaa9818c57965f69957b9bf",
+  "createdAt": "2026-12-27T15:03:34.055Z",
+  "fileSetSHA256": "a28128448bd3129b9e792246e241fdf6534c81c4dad34c60425651b537c48643",
   "files": [
     {
       "path": ".gitattributes",
@@ -5517,7 +5517,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/remotion.js",
-      "sha256": "14fa1e5c99d8becb6287ebb11c80d0a7c8c115b12208d3b8e6a00057889218c7"
+      "sha256": "f11fe3900111839d113b38bfb0880ebc011c7c55c738d5c233e82c72393c8388"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/runtime.js",
@@ -5589,7 +5589,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/video-runner.js",
-      "sha256": "169b7d228812b015b27a6f2088990696461f2a4402a1635d832e324257685775"
+      "sha256": "0dc90d5ba767ebfad5ec2527e379b1ae6994c09202c3f9a0d073485ffc3e4ea8"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/LICENSE",
@@ -6289,7 +6289,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/media-runtime.test.mjs",
-      "sha256": "6b7c8dc9473be21c39cba31b5785009378065097485ea5be9f8f43b759d7c970"
+      "sha256": "fde100f822358385c5c506d82a55e4d34e82d0ab90f1a47575575810e20a18f7"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/media-timeline.test.mjs",

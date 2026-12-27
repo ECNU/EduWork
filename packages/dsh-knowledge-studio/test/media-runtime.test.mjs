@@ -1,12 +1,12 @@
 import test from 'node:test'
 import {makeCancelSignal} from '@remotion/renderer'
 import assert from 'node:assert/strict'
-import {mkdtemp,mkdir,writeFile,rm,realpath} from 'node:fs/promises'
+import {mkdtemp,mkdir,readFile,writeFile,rm,realpath} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createMediaRuntime,inspectMediaRuntime} from '../packages/artifact-services/lib/runtime.js'
 import {renderMedia} from '../packages/artifact-services/lib/media.js'
-import {prepareComposition,renderFrame} from '../packages/artifact-services/lib/remotion.js'
+import {prepareComposition,renderFrame,renderReviewFrames} from '../packages/artifact-services/lib/remotion.js'
 import {mediaParameters} from '../lib/capabilities.js'
 
 test('capability discovery does not download a browser and silent video is an explicit selection',async()=>{
@@ -104,4 +104,29 @@ test('failed selection and cancelled still release only their own browser', asyn
   assert.equal(closed.length, 2)
   assert.equal(closed[1], active)
   assert.deepEqual(cleanup, ['page', 'browser', 'page', 'browser'])
+})
+
+test('review frames share one render and route out-of-order results by frame number', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'review-'))
+  t.after(() => rm(dir, {recursive: true, force: true}))
+  const outputs = [15, 59, 119, 15].map((frame, i) => ({frame, output: join(dir, i + '.png')}))
+  const progress = []
+  const browser = {}
+  const renderer = {
+    makeCancelSignal,
+    async renderFrames({frames, puppeteerInstance, onStart, onFrameBuffer, onFrameUpdate}) {
+      assert.equal(puppeteerInstance, browser)
+      assert.deepEqual(frames, [15, 59, 119])
+      onStart()
+      for (const [i, frame] of [59, 119, 15].entries()) {
+        await onFrameBuffer(Buffer.from([frame]), frame)
+        onFrameUpdate(i + 1)
+      }
+    },
+  }
+  await renderReviewFrames({renderer, puppeteerInstance: browser}, {
+    outputs, onProgress: percent => progress.push(percent),
+  })
+  assert.deepEqual(progress, [0, 33, 67, 100])
+  for (const {frame, output} of outputs) assert.deepEqual(await readFile(output), Buffer.from([frame]))
 })

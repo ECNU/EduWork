@@ -1,5 +1,5 @@
 /** Shared rendering backend for structured templates and editable projects. */
-import { lstatSync, readdirSync } from 'node:fs'
+import { lstatSync, readdirSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
 let bundleTail = Promise.resolve()
@@ -119,4 +119,20 @@ export async function renderComposition(prepared,{output,format='mp4',signal,onP
 
 export async function renderFrame(prepared,{output,frame,signal}) {
   await renderWithSignal(prepared, signal, options => prepared.renderer.renderStill({...options,output,frame,imageFormat:'png'}))
+}
+
+export async function renderReviewFrames(prepared, {outputs, signal, onProgress}) {
+  // A short timeline or a custom cover can put multiple outputs on the same frame.
+  const frames = [...new Set(outputs.map(({frame}) => frame))]
+  await renderWithSignal(prepared, signal, options => prepared.renderer.renderFrames({
+    ...options, frames, muted: true, imageFormat: 'png', outputDir: null, concurrency: 1,
+    onStart: () => onProgress(0),
+    onFrameUpdate: count => onProgress(Math.round(count * 100 / frames.length)),
+    onFrameBuffer: (buffer, frame) => {
+      signal?.throwIfAborted()
+      for (const target of outputs) {
+        if (target.frame === frame) writeFileSync(target.output, buffer, {flag: 'wx'})
+      }
+    },
+  }))
 }
