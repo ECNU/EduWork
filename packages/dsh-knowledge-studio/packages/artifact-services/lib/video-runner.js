@@ -1252,21 +1252,23 @@ const render = async (options, runtime) => {
   ensurePlainDirectoryWithin(stagingRoot, stagedArtifacts.checks, 'render checks directory');
   try {
     const entryPoint=plainExistingPathWithin(workspace,path.join(workspace,'src','index.ts'),'file','Remotion entry point');
-    const prepared=await prepareComposition({entryPoint,publicDir:publicRoot,inputProps:plan,id:'EcnuVideo',runtime,onProgress:(stage,percent)=>progress(stage,Math.round(percent),'准备视频')});
-    const {composition}=prepared;
-    const frames = {
-      first: Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(plan.fps * 0.5))),
-      middle: Math.floor((composition.durationInFrames - 1) / 2),
-      last: composition.durationInFrames - 1,
-    };
-    for (const [name, frame] of Object.entries(frames)) {
-      progress('stills', Math.round(((Object.keys(frames).indexOf(name) + 1) / 4) * 100), `正在渲染${name}质检帧`);
-      await renderFrame(prepared,{frame,output:stagedArtifacts[name]});
-    }
-    progress('stills', 100, '正在渲染封面');
-    await renderFrame(prepared,{frame:plan.coverFrame,output:stagedArtifacts.cover});
-    progress('video', 0, '正在渲染 MP4');
-    await renderComposition(prepared,{output:stagedArtifacts.video,signal:runtime.signal,onProgress:(_,value)=>progress('video',Math.round(value),'渲染视频')});
+    await prepareComposition({entryPoint,publicDir:publicRoot,inputProps:plan,id:'EcnuVideo',runtime,onProgress:(stage,percent)=>progress(stage,Math.round(percent),'准备视频')}, async prepared => {
+      const {composition}=prepared;
+      const frames = {
+        first: Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(plan.fps * 0.5))),
+        middle: Math.floor((composition.durationInFrames - 1) / 2),
+        last: composition.durationInFrames - 1,
+      };
+      for (const [name, frame] of Object.entries(frames)) {
+        progress('stills', Math.round(((Object.keys(frames).indexOf(name) + 1) / 4) * 100), `正在渲染${name}质检帧`);
+        await renderFrame(prepared,{signal:runtime.signal,frame,output:stagedArtifacts[name]});
+      }
+      progress('stills', 100, '正在渲染封面');
+      await renderFrame(prepared,{signal:runtime.signal,frame:plan.coverFrame,output:stagedArtifacts.cover});
+      progress('video', 0, '正在渲染 MP4');
+      await renderComposition(prepared,{output:stagedArtifacts.video,signal:runtime.signal,onProgress:(_,value)=>progress('video',Math.round(value),'渲染视频')});
+    });
+    runtime.signal?.throwIfAborted();
     validateRenderedArtifacts(stagedArtifacts);
     commitRenderedArtifacts(stagedArtifacts, finalArtifacts);
     emit({ok: true, command: 'render', plan: summarizePlan(plan), outputs: finalArtifacts, validation: validateRenderedArtifacts(finalArtifacts)});

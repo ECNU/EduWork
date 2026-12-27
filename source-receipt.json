@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T12:15:07.237Z",
-  "fileSetSHA256": "8a66b146b39b9d3ef9ac0ac72181ab3fbb56c88947967e5713f37fc381b8e669",
+  "createdAt": "2026-12-27T14:39:43.714Z",
+  "fileSetSHA256": "c840711455845991ac8c1c148fad5d6c8df1d90f6aaa9818c57965f69957b9bf",
   "files": [
     {
       "path": ".gitattributes",
@@ -5469,7 +5469,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/media.js",
-      "sha256": "c11f76ce3a1eedceb9eb696970f7523ef35ec549884f50a7507e1c947a6bdfd6"
+      "sha256": "351f780ca5b65238e0ac87ee5ccc544da782d0f64c293ba3758d905cb0021792"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/music.js",
@@ -5517,7 +5517,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/remotion.js",
-      "sha256": "c61000aa906169995eca2a2606cedb065893086ac99a88596744ced2cfb7248e"
+      "sha256": "14fa1e5c99d8becb6287ebb11c80d0a7c8c115b12208d3b8e6a00057889218c7"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/runtime.js",
@@ -5589,7 +5589,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/lib/video-runner.js",
-      "sha256": "13893994ab13e5a0bf1ec26f1b450b29f2d1d0beb608abf2d95a93c693758ca4"
+      "sha256": "169b7d228812b015b27a6f2088990696461f2a4402a1635d832e324257685775"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/LICENSE",
@@ -6017,7 +6017,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/media-capacity-smoke.mjs",
-      "sha256": "5915108e8e97a5110b406de0d129bfc39d50d1df0147f5f3af75d154b6a15c3a"
+      "sha256": "6d08270dcf71fa5ae9819fe44108ce5a17e7b63d34ac96bb1575090c2ebc91d4"
     },
     {
       "path": "packages/dsh-knowledge-studio/scripts/media-playback-smoke.mjs",
@@ -6205,7 +6205,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/asar-path.test.mjs",
-      "sha256": "224fe7a42edd5c37b8cd9add700f572caf38ebdfcab4c7768f2f150f7fe93ab8"
+      "sha256": "14e8e0fdbfe315c0af6f63e5529d61469fa724012b4f7b96b8d6a0052c28ed78"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/client-surface.test.mjs",
@@ -6289,7 +6289,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/test/media-runtime.test.mjs",
-      "sha256": "fd483969e469d1246a48f11da99b920e00ef99f50890f9838f9216ba6f1f4104"
+      "sha256": "6b7c8dc9473be21c39cba31b5785009378065097485ea5be9f8f43b759d7c970"
     },
     {
       "path": "packages/dsh-knowledge-studio/test/media-timeline.test.mjs",

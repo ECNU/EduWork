@@ -106,6 +106,7 @@ test('renderMedia passes a physical rootDir inside the render output directory t
   t.after(() => rm(directory, { recursive: true, force: true }))
   const bundleCalls = []
   const renderer = {
+    openBrowser: async () => ({close: async () => {}}),
     selectComposition: async () => ({}),
     makeCancelSignal: () => ({ cancelSignal: () => {}, cancel: () => {} }),
     renderMedia: async () => {},

@@ -49,8 +49,10 @@ export function managedModuleRoots(nodeModules) {
   return roots
 }
 
-export async function prepareComposition({entryPoint, outDir, publicDir, rootDir, inputProps, id, runtime, enableCaching=true, onProgress=()=>{}}) {
+// Without a callback, selection keeps the public one-shot API and owns no browser.
+export async function prepareComposition({entryPoint, outDir, publicDir, rootDir, inputProps, id, runtime, enableCaching=true, onProgress=()=>{}, signal=runtime?.signal}, render) {
   const serveUrl = await serializeBundle(async () => {
+    signal?.throwIfAborted()
     const previousCwd = process.cwd()
     const previousEsbuild = process.env.ESBUILD_BINARY_PATH
     const setEsbuild = Boolean(runtime?.esbuildBinaryPath && previousEsbuild === undefined)
@@ -72,24 +74,49 @@ export async function prepareComposition({entryPoint, outDir, publicDir, rootDir
     }
   })
   const renderer = runtime?.managedRequire ? runtime.managedRequire('@remotion/renderer') : await import('@remotion/renderer')
-  const binaries = runtime?.binariesDirectory ? {binariesDirectory: runtime.binariesDirectory} : {}
-  const composition = await renderer.selectComposition({serveUrl,id,inputProps,...(runtime?.browserExecutable?{browserExecutable:runtime.browserExecutable}: {}),...binaries})
-  return {renderer,serveUrl,composition,inputProps,...(runtime?.browserExecutable?{browserExecutable:runtime.browserExecutable}:{}),...binaries}
+  const options = {serveUrl, inputProps}
+  if (runtime?.browserExecutable) options.browserExecutable = runtime.browserExecutable
+  if (runtime?.binariesDirectory) options.binariesDirectory = runtime.binariesDirectory
+  signal?.throwIfAborted()
+  // Match Remotion's default still and video scale even on high-DPI desktops.
+  const browser = render ? await renderer.openBrowser('chrome', {
+    browserExecutable: options.browserExecutable, forceDeviceScaleFactor: 1,
+  }) : undefined
+  try {
+    if (browser) options.puppeteerInstance = browser
+    signal?.throwIfAborted()
+    const composition = await renderer.selectComposition({...options, id})
+    const prepared = {renderer, ...options, composition}
+    signal?.throwIfAborted()
+    return render ? await render(prepared) : prepared
+  } catch (error) {
+    // Remotion 4.0.520 can still be closing a failed page when selection rejects.
+    if (browser) await Promise.allSettled((await browser.pages()).map(page => page.close()))
+    throw error
+  } finally {
+    await browser?.close({silent: true})
+  }
+}
+
+async function renderWithSignal({renderer, ...options}, signal, render) {
+  signal?.throwIfAborted()
+  const {cancelSignal, cancel} = renderer.makeCancelSignal()
+  signal?.addEventListener('abort', cancel, {once: true})
+  try {
+    await render({...options, cancelSignal})
+    signal?.throwIfAborted()
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+  }
 }
 
 export async function renderComposition(prepared,{output,format='mp4',signal,onProgress=()=>{},concurrency=2}) {
-  signal?.throwIfAborted()
-  const {renderer,...options}=prepared
-  const {cancelSignal,cancel}=renderer.makeCancelSignal()
-  const abort=()=>cancel();signal?.addEventListener('abort',abort,{once:true})
-  try {
-    if(signal?.aborted)cancel()
-    await renderer.renderMedia({...options,outputLocation:output,codec:format==='wav'?'wav':'h264',
-      ...(format==='mp4'?{audioCodec:'aac'}:{}),concurrency,cancelSignal,onProgress:({progress})=>onProgress('render',progress*100)})
-  } finally {signal?.removeEventListener('abort',abort)}
+  await renderWithSignal(prepared, signal, options => prepared.renderer.renderMedia({
+    ...options,outputLocation:output,codec:format==='wav'?'wav':'h264',
+    ...(format==='mp4'?{audioCodec:'aac'}:{}),concurrency,onProgress:({progress})=>onProgress('render',progress*100)
+  }))
 }
 
-export async function renderFrame(prepared,{output,frame}) {
-  const {renderer,...options}=prepared
-  await renderer.renderStill({...options,output,frame,imageFormat:'png'})
+export async function renderFrame(prepared,{output,frame,signal}) {
+  await renderWithSignal(prepared, signal, options => prepared.renderer.renderStill({...options,output,frame,imageFormat:'png'}))
 }
