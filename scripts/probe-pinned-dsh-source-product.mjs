@@ -166,6 +166,7 @@ try {
     const plugins = await rpc('pluginManager/listPlugins')
     assert.ok(plugins.some(row => row.patchId === 'eduwork-directory-picker' && row.fiberPhase === 'active'))
     assert.ok(plugins.some(row => row.patchId === 'eduwork-directory-flow' && row.fiberPhase === 'active'))
+    assert.equal(plugins.filter(row => row.patchId === 'eduwork-directory-outlets' && row.fiberPhase === 'active').length, 1)
     assert.ok(!plugins.some(row => row.patchId === 'directory-picker' && row.enabled))
     const failed = plugins.filter(row => row.enabled && row.fiberPhase === 'failed')
     assert.equal(failed.length, 0, JSON.stringify(failed))

@@ -334,6 +334,7 @@ test('only Electron profiles replace auto and legacy desktop picker entries with
     }
     assert.equal(plugins.filter(row => row.id === 'eduwork-directory-picker').length, shell === 'electron' ? 1 : 0)
     assert.equal(plugins.filter(row => row.id === 'eduwork-directory-flow').length, shell === 'electron' ? 1 : 0)
+    assert.ok(!plugins.some(row => row.id === 'eduwork-directory-outlets'), 'legacy native UI already owns the entries')
   }
 })
 
