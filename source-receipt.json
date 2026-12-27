@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T05:43:08.474Z",
-  "fileSetSHA256": "9c6c92aebb8d778425c573e813c8e57f6bfa9aec8e0c5c24e2cdb64b03fba19a",
+  "createdAt": "2026-12-27T06:28:21.464Z",
+  "fileSetSHA256": "6dd6e775660c6a958f671edce69e7743247dbbf01c22907e4b72d81e0b9521b1",
   "files": [
     {
       "path": ".gitattributes",
@@ -26789,7 +26789,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/artifact-services.json",
-      "sha256": "5a688ccd2e03ac5034dad3941cc79c1e72641e4deefbc6fc59b183e3fd64a433"
+      "sha256": "c776a078ed05b579bbac8fdae6bb25051983bc4a9f6360759be0bcc2fce49097"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/auto-approval.json",
@@ -26849,7 +26849,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/knowledge-studio.json",
-      "sha256": "bccba975b2d1ba7dfd2a00aea1758a2d1b4eeeb17e7e12b5af7b22ff3734cbd8"
+      "sha256": "8bda1d38721aefba77e149628a18969d2ed45743662f267a87fa8aac5243aa08"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/literature.json",
@@ -26893,11 +26893,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package-lock.json",
-      "sha256": "62d3d89c91d27ae2924ca7a4e18f432b5adb013e28dc804869593340b5fe2d02"
+      "sha256": "83efca2c2c73b73b767c67af2f7fa86a8c38add04d668312423795709de84d99"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json",
-      "sha256": "faa6117db2b712dd57b3577a24147b9067a8f52e4b0b352862c949051ee6f999"
+      "sha256": "f808894b4c109133b07f83c9e2ada6f62e734b8286c2e32ee0fd97c19ff65cd5"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",
@@ -26909,7 +26909,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/verymath.json",
-      "sha256": "04000bdba0dbce07ca7634955dc6960956f3f5d6ef682c06fb848e59f31d22db"
+      "sha256": "f2e6b48de781edba86ca95f00013e376a9bc85e425eb97d90fff5780327755ff"
     },
     {
       "path": "third_party/dsh/development-v0.1.5-rc.1/DSH-CONTRACT-SNAPSHOT.json",
