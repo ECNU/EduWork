@@ -1,6 +1,7 @@
 // Whole assembled candidate, without source resolution hooks or user data.
 import assert from 'node:assert/strict'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
@@ -21,6 +22,7 @@ await writeFile(join(home, 'settings.yaml'), '{"eduwork-notifications":{"preview
 const workspace = join(output, '中文 workspace')
 await mkdir(workspace)
 await writeFile(join(workspace, 'history.md'), '# Persistent preview')
+await writeFile(join(workspace, 'media.mp4'), '0123456789')
 await writeFile(join(output, 'outside.md'), 'Not authorized by the session workspace')
 const secrets = new Map()
 // Only the credential storage implementation is synthetic. Exercise the actual
@@ -40,6 +42,22 @@ const logs = []
 const report = { success: false, scope: 'assembled source product; synthetic credentials; no source import hooks', boots: [], rpc: [] }
 let memoryId, previewSessionId
 try {
+  // Use the shipped provider and its actual peer. A successful OIDC status RPC
+  // alone cannot detect a missing image budget in a resolved model profile.
+  const provider = createRequire(join(product, 'd/package.json')).resolve('@eduwork/dsh-oidc/provider')
+  const { profilesFrom } = await import(pathToFileURL(provider))
+  const { PiAiAdapter } = await import(pathToFileURL(createRequire(provider).resolve('@deepseek-ai/dsh-llm-pi-ai')))
+  const profiles = profilesFrom({ providers: { synthetic: {
+    baseURL: 'https://provider.invalid/v1', apiKeyEnv: 'SYNTHETIC_API_KEY',
+    models: [{ id: 'vision', input: ['text', 'image'] }],
+  } } })
+  const adapter = new PiAiAdapter({ profiles: () => profiles })
+  const target = adapter.imageRequestTarget('synthetic', 'vision', { width: 1024, height: 768, bytes: 524288 })
+  for (const field of ['maxImageBytes', 'imageTargetBytes']) {
+    assert.ok(Number.isSafeInteger(target[field]) && target[field] > 0, 'Invalid OIDC image budget: ' + field)
+  }
+  report.oidc = ['image-budget']
+
   // Exercise the actual import-store factory, including its upstream plugin
   // resolution, rather than the injected stores used by migration unit tests.
   const { openImportStore } = await import(pathToFileURL(join(product, 'd/node_modules/@eduwork/workbench-native/lib/data-import.js')).href)
@@ -113,9 +131,19 @@ try {
       const preview = await rpc('artifactPreview/read', { sessionId: previewSessionId, relativePath: 'history.md' })
       assert.equal(preview.data, '# Persistent preview')
       assert.equal(await (await fetch(origin + preview.downloadUrl, { headers: { cookie } })).text(), preview.data)
+      const media = await rpc('artifactPreview/read', { sessionId: previewSessionId, relativePath: 'media.mp4' })
+      const url = new URL(media.data, origin)
+      assert.equal(url.origin, origin)
+      const part = await fetch(url, { headers: { cookie, range: 'bytes=2-5' } })
+      assert.equal(part.status, 206)
+      assert.equal(part.headers.get('content-range'), 'bytes 2-5/10')
+      assert.equal(await part.text(), '2345')
+      const invalid = await fetch(url, { headers: { cookie, range: 'bytes=25-35' } })
+      assert.equal(invalid.status, 416)
+      await invalid.body?.cancel()
       await assert.rejects(rpc('artifactPreview/read', { sessionId: previewSessionId, relativePath: '../outside.md' }), /inside the current workspace/)
       await assert.rejects(rpc('artifactPreview/read', { sessionId: 'unknown-synthetic-session', relativePath: 'history.md' }), /workspace is unavailable/)
-      report.preview = ['live-session', 'cold-session-after-restart', 'download-bytes', 'workspace-escape-rejected', 'unknown-session-rejected']
+      report.preview = ['live-session', 'cold-session-after-restart', 'download-bytes', 'media-range', 'invalid-range-rejected', 'workspace-escape-rejected', 'unknown-session-rejected']
       const saved = await rpc('localMemories/listRecords', memoryRequest({ query: 'amber' }))
       assert.equal(saved.total, 1)
       assert.equal(saved.items[0].id, memoryId)

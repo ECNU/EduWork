@@ -2,7 +2,12 @@
 
 公版桌面构建锁定 [DSH 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。后续适配和日常修复均按[贡献指南](../CONTRIBUTING.md)从 `main` 创建主题分支，PR 目标选择 `main`。请在[专题任务](https://github.com/ECNU/EduWork/issues?q=is%3Aissue+label%3A%22DSH+0.3.0+%E9%80%82%E9%85%8D%22)中留言认领。
 
-这里运行独立的官方 Web 与本地插件。需要 Runtime 的[插件检查及发包前检查](PACKAGES.md)使用这份官方 npm 锁。公版桌面从同一份锁构建独立的 Runtime 副本，使用正式 npm 插件、独立的客户端编译器和桌面扩展依赖。机构登录、远控及真实升级需另做验收。
+这里运行独立的官方 Web 与本地插件。[插件检查及发包前检查](PACKAGES.md)按各包声明的开发依赖或 Runtime 执行，部分包保留旧版兼容测试。公版桌面使用上面的官方 npm 锁、正式 npm 插件、独立的客户端编译器和桌面扩展依赖。机构登录、远控及真实升级需另做验收。
+
+验证当前桌面时，按 [CI 装配流程](../.github/workflows/validate-pinned-dsh-source.yml)运行两项检查。不要把旧测试的 Runtime 路径统一改指向新版，部分用例依赖旧版的设置接口、鉴权方式或版本号。
+
+- [设置检查](../scripts/probe-pinned-dsh-settings.mjs)验证并发限制、排队与取消、账号状态变化时的技能可用性。
+- [整包装配检查](../scripts/probe-pinned-dsh-source-product.mjs)用随包的 OIDC 插件和 Pi 适配器计算图片大小限制，并在 Host 重启后验证历史会话的附件下载、媒体分段读取与越界拒绝。检查使用合成数据，不调用外部模型。
 
 常规装配先执行 `scripts/dsh030/prepare-desktop-runtime.mjs`，再按 [CI 中的装配步骤](../.github/workflows/validate-pinned-dsh-source.yml) 编译客户端和 Host、核对插件输入、准备产品身份。Windows、macOS 和 Linux 分别在复制前后核对插件文件。设置导航图标由官方插槽提供。桌面保留消息正文交互和自动审批图标适配，Studio 使用 webpack 打包，按锁保留解析视频项目配置所需的 TypeScript。以下独立开发包继续禁用更新，不能直接转换为发行包。
 

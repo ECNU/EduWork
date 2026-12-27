@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T09:31:51.665Z",
-  "fileSetSHA256": "a0598e010ba92fad84862bf6c940b4bbfc6e341d96b360be9351e55e4e1e308f",
+  "createdAt": "2026-12-27T11:30:44.952Z",
+  "fileSetSHA256": "df86817c4bba9a868379ddb69950462e52f439764e941bfff7fbf4b20a1b3de5",
   "files": [
     {
       "path": ".gitattributes",
@@ -345,7 +345,7 @@
     },
     {
       "path": "docs/DSH-0.3.md",
-      "sha256": "481142fb15cc07307cdf4366377d2a9df5d8270308a0b87c47c20459520a7682"
+      "sha256": "0aee1d9475aa87b9257c87e963472b141a176145178d1d39bf26d0b24e6e826a"
     },
     {
       "path": "docs/EDITIONS.md",
@@ -25773,7 +25773,7 @@
     },
     {
       "path": "scripts/probe-pinned-dsh-source-product.mjs",
-      "sha256": "ff5f325998c6af16e15655b8c976d53e2d4ce4cdb651e57ae6a9b9d86f171274"
+      "sha256": "bfadbd3b47d84635def5aab73aa77934f18f50973a4763059bfb4a0ea2bab954"
     },
     {
       "path": "scripts/project-eduwork-runtime.mjs",
