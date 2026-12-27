@@ -306,6 +306,58 @@ test('real pi-ai wire preserves thinking-only defaults and removes historical us
   assert.equal(server.requests.length, 19)
 })
 
+test('enterprise image budgets cover both pi-ai profile formats and preserve a stricter per-image cap', () => {
+  const profiles = profilesFrom({ providers: { campus: {
+    baseURL: 'https://ai.example.edu/v1', apiKeyEnv: 'CAMPUS_API_KEY',
+    requestImageMaxBytes: 262144, models: [{ id: 'vision', input: ['text', 'image'] }],
+  } } })
+  const route = profiles.get('campus')
+  assert.equal(route.requestImageMaxBytes, 262144)
+  assert.equal(route.maxImageBytes, 262144)
+  assert.equal(route.requestImageBudgetCount, 20)
+  assert.equal(route.maxRequestImages, 50)
+  assert.equal(route.imageOffloadCountQuantum, 10)
+  const adapter = new PiAiAdapter({ profiles: () => profiles, auth: memoryAuth() })
+  const target = adapter.imageRequestTarget('campus', 'vision', { width: 1024, height: 768, bytes: 524288 })
+  assert.equal(target.maxImageBytes ?? target.maxBytes, 262144)
+})
+
+test('pi-ai sends read_image results and can replay them on a text follow-up', async t => {
+  const server = await captureServer(t)
+  const profiles = profilesFrom({ providers: { campus: {
+    baseURL: server.baseURL, allowInsecureDevelopment: true, apiKeyEnv: 'CAMPUS_API_KEY',
+    models: [{ id: 'vision', input: ['text', 'image'], reasoning: false }],
+  } } })
+  const data = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const attachment = { attachmentId: 'image-1', mediaType: 'image/png', bytes: data.length, width: 1, height: 1 }
+  const adapter = new PiAiAdapter({
+    profiles: () => profiles, auth: memoryAuth(), resolveApiKey: async () => 'test-key',
+    resolveAttachments: () => ({
+      async readImageRequest(ref, target) {
+        if ('maxImageBytes' in target) {
+          assert.equal(target.maxImageBytes, 786432)
+          assert.equal(target.imageTargetBytes, target.maxImageBytes)
+        } else assert.equal(target.maxBytes, 1048576)
+        return { ...ref, attachment: ref, data }
+      },
+    }),
+  })
+  const text = { role: 'user', content: [{ type: 'text', text: 'describe' }] }
+  const history = [
+    text,
+    { role: 'assistant', source: { kind: 'model', provider: 'campus', model: 'vision' },
+      content: [{ type: 'toolCall', id: 'id1', name: 'read_image', arguments: '{}' }] },
+    { role: 'tool', toolCallId: 'id1', content: [{ type: 'image', attachment }], isError: false },
+  ]
+  for (const messages of [history, [...history, text]]) {
+    for await (const chunk of adapter.stream({ provider: 'campus', model: 'vision', messages })) {
+      assert.notEqual(chunk.reason?.kind, 'error', chunk.reason?.failure?.message)
+    }
+    assert.ok(JSON.stringify(server.requests.at(-1).messages).includes('data:image/png;base64,' + data.toString('base64')))
+  }
+  assert.equal(server.requests.length, 2)
+})
+
 test('image request pricing is delegated to the wrapped DSH adapter', () => {
   const { adapter } = harness(() => ({}))
   assert.deepEqual(adapter.imageRequestPricing('campus', 'vision'), { provider: 'campus', model: 'vision', currency: 'USD' })

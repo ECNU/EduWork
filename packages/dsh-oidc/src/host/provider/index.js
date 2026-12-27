@@ -84,7 +84,13 @@ export function profilesFrom(rawConfig) {
       apiKeyEnv: route.credentialRef,
       maxRequestImageBytes: route.maxRequestImageBytes,
       requestImagePixelBudget: route.requestImagePixelBudget,
+      // We pass resolved profiles directly to PiAiAdapter. Keep the 0.2 cap
+      // and supply the 0.3 cap and defaults normally set by pi-ai's resolver.
       requestImageMaxBytes: route.requestImageMaxBytes,
+      maxImageBytes: route.requestImageMaxBytes,
+      requestImageBudgetCount: 20,
+      maxRequestImages: 50,
+      imageOffloadCountQuantum: 10,
       streamIdleTimeoutMs: route.streamIdleTimeoutMs,
       retryPolicy: resolveRetryPolicy(route.retryPolicy, `${name}: ${route.provider}.retryPolicy`),
       configuredMaxTokens: route.configuredMaxTokens,
