@@ -12,7 +12,7 @@ import { desktopBuildTargets } from '../desktop-build-targets.mjs'
 import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
 import {
   BRAND_SPECS, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
-  escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
+  escapeCppWideLiteral, extractLargestIconPng, installerMacros, patchUpstreamCppSource, prepareWindowsInstallerUi,
   readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, safeInstallerFolderName, verifyX86PeDll,
 } from '../lib/windows-installer-ui.mjs'
 import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
@@ -326,14 +326,40 @@ test('NSIS include checks the installer cache path per distribution', () => {
   ].join('\n')))
 })
 
-test('NSIS include leaves customFinishPage empty and wires frameless welcome and instfiles callbacks', () => {
+test('installer callbacks are included before staging and only on the install pass', () => {
   const include = installerInclude(desktop)
+  const macros = '!include "${EDUWORK_INSTALLER_UI_DIR}\\installer-macros.nsh"'
+  assert.equal(include.split(macros).length, 2)
+  assert.ok(include.includes('!define DSH_INSTALLER_LOG_DIR'))
+  assert.ok(include.indexOf('!define DSH_INSTALLER_LOG_DIR') < include.indexOf(macros))
+  assert.ok(include.indexOf(macros) < include.indexOf('installer-directories.nsh"'))
+  assert.ok(include.indexOf(macros) < include.indexOf('!ifdef BUILD_UNINSTALLER'))
+  assert.throws(() => installerMacros(''), /customWelcomePage/)
+  assert.throws(() => installerMacros('!macro customWelcomePage\n!macroend\n!macro customWelcomePage\n!macroend'), /customWelcomePage/)
+  assert.throws(() => installerMacros('!macro customWelcomePage\n!macro other\n!macroend'), /customWelcomePage/)
+  assert.match(include, /ManifestDPIAware true\n!define MUI_CUSTOMFUNCTION_GUIINIT InstallerGuiInit/)
+})
+
+function verifyInstallerCallbacks(macros) {
+  const include = installerInclude(desktop).replace('!include "${EDUWORK_INSTALLER_UI_DIR}\\installer-macros.nsh"', () => macros)
+  assert.equal([...macros.matchAll(/^!macro /gm)].length, 7)
+  assert.match(macros, /^!macro InstallerPublishStage Stage$/m)
+  assert.match(macros, /^!macro customFinishPage$/m)
   const finishPage = include.match(/!macro customFinishPage\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.doesNotMatch(finishPage, /MUI_PAGE_FINISH|MUI_FINISHPAGE_RUN|Exec /)
   assert.match(include, /!macro customWelcomePage\n\s+Page custom InstallerWelcome InstallerWelcomeLeave\n!macroend/)
   assert.match(include, /!macro customPageAfterChangeDir\n\s+!define MUI_PAGE_CUSTOMFUNCTION_PRE InstallerBeforeInstall\n\s+!define MUI_PAGE_CUSTOMFUNCTION_SHOW InstallerProgressShow\n\s+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE InstallerProgressLeave\n!macroend/)
-  assert.match(include, /ManifestDPIAware true\n!define MUI_CUSTOMFUNCTION_GUIINIT InstallerGuiInit/)
-})
+  const extractIdx = include.indexOf('!macro customInstallerExtract ')
+  const extractFailIdx = include.indexOf('!macro customInstallerExtractFailed ')
+  const dirFailIdx = include.indexOf('!macro customInstallerDirectoryFailed')
+  const dirIncludeIdx = include.indexOf('installer-directories.nsh"')
+  assert.ok(extractIdx > 0 && extractIdx < dirIncludeIdx)
+  assert.ok(extractFailIdx > 0 && extractFailIdx < dirIncludeIdx)
+  assert.ok(dirFailIdx > 0 && dirFailIdx < dirIncludeIdx)
+  assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
+  assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
+  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include "\$\{EDUWORK_INSTALLER_UI_DIR\}\\installer-directories\.nsh"/)
+}
 
 test('NSIS migration guard proceeds only on an explicit no-process result and ordinary installs use InstallerFindProcess with rollback cleanup', () => {
   const guard = installerInclude(desktop).match(/!macro customCheckAppRunning\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
@@ -703,16 +729,6 @@ test('the Node preloader patches the builder CLI’s own NSIS module', async t =
 
 test('NSIS wires 4-stage extraction, verifies registration before releasing backup, and updates Toast shortcut', () => {
   const include = installerInclude(desktop)
-  const extractIdx = include.indexOf('!macro customInstallerExtract ')
-  const extractFailIdx = include.indexOf('!macro customInstallerExtractFailed ')
-  const dirFailIdx = include.indexOf('!macro customInstallerDirectoryFailed')
-  const dirIncludeIdx = include.indexOf('installer-directories.nsh"')
-  assert.ok(extractIdx > 0 && extractIdx < dirIncludeIdx)
-  assert.ok(extractFailIdx > 0 && extractFailIdx < dirIncludeIdx)
-  assert.ok(dirFailIdx > 0 && dirFailIdx < dirIncludeIdx)
-  assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
-  assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
-  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include "\$\{EDUWORK_INSTALLER_UI_DIR\}\\installer-directories\.nsh"/)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "delete-app-data"/)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$R2 "eduwork-portable-migration"/)
   assert.match(include, /Function EduWorkValidateTargetPath[\s\S]+inspect-install --mode validate-target/)
@@ -1090,8 +1106,11 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   const pubStrings = await readFile(join(pubUi, 'strings.nsh'), 'utf8')
   const pubPath = await readFile(join(pubUi, 'path.nsh'), 'utf8')
   const pubPages = await readFile(join(pubUi, 'pages.nsh'), 'utf8')
+  const pubLifecycle = await readFile(join(pubUi, 'lifecycle.nsh'), 'utf8')
   const pubDrawing = await readFile(join(pubUi, 'drawing.nsh'), 'utf8')
   const pubDirs = await readFile(join(pubUi, 'installer-directories.nsh'), 'utf8')
+  verifyInstallerCallbacks(await readFile(join(pubUi, 'installer-macros.nsh'), 'utf8'))
+  assert.equal([...pubLifecycle.matchAll(/MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK/g)].length, 3)
   assert.match(pubPath, /Call EduWorkValidateTargetPath[\s\S]+StrLen \$2 \$0[\s\S]+\$\{While\} \$2 > 3[\s\S]+StrCpy \$0 \$0 -1[\s\S]+\$\{If\} \$0 != \$INSTDIR[\s\S]+\$\{If\} \$2 == \$INSTDIR[\s\S]+\$\{GetParent\} \$INSTDIR \$1[\s\S]+GetTempFileNameW\(w r1/)
   assert.match(pubPages, /InstallerEdit[\s\S]+InstallerBrowse[\s\S]+EduWorkValidateTargetPath[\s\S]+SelectFolderDialog/)
   assert.match(pubDrawing, /Function InstallerDrawEditFrame/)

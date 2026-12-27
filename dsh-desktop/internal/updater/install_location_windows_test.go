@@ -244,6 +244,10 @@ func TestResolveInstalledLocationStrictClassificationAndBoundaries(t *testing.T)
 	}
 }
 
+func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
+	return runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, "", expectedVersion, reader, fixedDrive, enumerateWindowsProcesses)
+}
+
 func TestRunInspectInstallModesBindInitialStateAndVersion(t *testing.T) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -566,13 +570,16 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe", pathErr: errors.New("access denied")}}, nil
 	}), InspectExitRelocationConflict)
 
-	// 6. verify-payload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
+	// 6. verifyPromotedPayload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
 	promotedD := filepath.Join(base, "Apps", "PromotedD")
 	seedInstalledFixture(t, promotedD, "eduwork", "0.5.0")
-	assertInspectExitCode(t, runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, verifyPromotedPayload(promotedD, local, "eduwork", "0.5.0", alwaysFixed), 0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs), 0)
-	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
-		t.Fatal("verify-payload accepted mismatched version")
+	if err := verifyPromotedPayload(promotedD, local, "eduwork", "0.5.1", alwaysFixed); err == nil {
+		t.Fatal("verifyPromotedPayload accepted mismatched version")
+	}
+	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-pre-old-uninstall accepted mismatched version")
 	}
 	// Missing/empty/unsupported main entry, invalid/oversized package.json, and empty executables in promoted D
 	// must stop BEFORE launching old uninstaller.
@@ -590,8 +597,8 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
 		t.Fatal("installer-pre-old-uninstall accepted empty lib/main.js")
 	}
-	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
-		t.Fatal("verify-payload accepted empty lib/main.js")
+	if err := verifyPromotedPayload(promotedD, local, "eduwork", "0.5.0", alwaysFixed); err == nil {
+		t.Fatal("verifyPromotedPayload accepted empty lib/main.js")
 	}
 	if err := os.WriteFile(dMain, []byte("export {}\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -613,8 +620,8 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
 			t.Fatalf("installer-pre-old-uninstall accepted invalid package.json (len=%d)", len(badMain))
 		}
-		if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
-			t.Fatalf("verify-payload accepted invalid package.json (len=%d)", len(badMain))
+		if err := verifyPromotedPayload(promotedD, local, "eduwork", "0.5.0", alwaysFixed); err == nil {
+			t.Fatalf("verifyPromotedPayload accepted invalid package.json (len=%d)", len(badMain))
 		}
 	}
 	if err := os.WriteFile(dPkg, []byte(`{"version":"0.5.0","type":"module","main":"lib/main.js"}`), 0o600); err != nil {

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T15:18:21.376Z",
-  "fileSetSHA256": "f078c67a86cf0ce30ef43400d621c6a06224ccb2124b858f7b0115238d179029",
+  "createdAt": "2026-12-27T19:14:59.612Z",
+  "fileSetSHA256": "ccf000343739c75be2d035b452ae5821759b924fcda05e835bcec3ec639cd783",
   "files": [
     {
       "path": ".gitattributes",
@@ -981,11 +981,11 @@
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows_test.go",
-      "sha256": "8a98697a46dc1eee0c148eb210b1bda274b64fb85d94c2d2e0eac6a7b21bf9c7"
+      "sha256": "d83702b8d56895e6e99215383a3cdc7e6c3cdcacd52ffb115d27361912fdb806"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows.go",
-      "sha256": "b598057ce211d6abf4bed0d0a7000f80c75c520f616a4cbd913458bfc9b0185f"
+      "sha256": "a22df2cf2cd900e85fa8bb5743f0fd90a124cba12e56ed7fea5bfa5bd1093c2d"
     },
     {
       "path": "dsh-desktop/internal/updater/manual_migration_test.go",
@@ -25469,7 +25469,7 @@
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "30bcd1da9edd05fb13f057feb4bb8e62d4b1326963199f1ad7cea3f9dfddb041"
+      "sha256": "29621fa83f48d9340a05643399f93f04dc8fa140275ccbb7db11dc6f5b245458"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
@@ -25569,7 +25569,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "e449c198a824fc0ef034920a7d4e42a01b4c570f6ae5fde2ccb7edbb35ddbe27"
+      "sha256": "4dbd0f9137c79b538c5f85a28bea659a7fdcbb1c0f71491fbbf884f03395ed1f"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25957,7 +25957,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "2e350746825a200877e5b86ffc89327be4cd661d75f224b9bfa48b2c7684c420"
+      "sha256": "6abb4fb919a4ad19a47342a77273c93c31c96dd5ae9ad36434608dd4c2a13f7b"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

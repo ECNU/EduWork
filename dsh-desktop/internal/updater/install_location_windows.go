@@ -1237,6 +1237,20 @@ func writeLocateResult(result installedLocationResult) error {
 	return err
 }
 
+func verifyPromotedPayload(root, local, distribution, expectedVersion string, fixedDrive fixedDriveChecker) error {
+	installed, _, err := verifyInstalledRootPayload(root, local, distribution, fixedDrive)
+	if err != nil {
+		return err
+	}
+	if err := verifyInstalledRuntimeCore(root); err != nil {
+		return err
+	}
+	if installed.ProductVersion != expectedVersion {
+		return fmt.Errorf("promoted payload version %q does not match expected %q", installed.ProductVersion, expectedVersion)
+	}
+	return nil
+}
+
 // RunInspectInstall provides a single authoritative Windows installation-location
 // verifier shared by NSIS (installer & uninstaller, receiving native UTF-16LE argv
 // via CreateProcessW) and Electron (installed-self).
@@ -1261,33 +1275,8 @@ func RunInspectInstall(args []string) error {
 	return runInspectInstallWithAllDeps(*mode, local, *distribution, *target, *initialMode, *previousRoot, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive, enumerateWindowsProcesses)
 }
 
-func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
-	return runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, "", expectedVersion, reader, fixedDrive, enumerateWindowsProcesses)
-}
-
 func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, previousRoot, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker, procEnum processEnumerator) error {
 	switch mode {
-	case "check-relocation-processes":
-		if normalizeInstallPath(previousRoot) == "" || normalizeInstallPath(target) == "" {
-			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("previous-root and target are required")}
-		}
-		return checkRelocationProcessesWithEnum(previousRoot, target, procEnum)
-	case "verify-payload":
-		normTarget := normalizeInstallPath(target)
-		if normTarget == "" || strings.TrimSpace(expectedVersion) == "" {
-			return errors.New("target directory and expected-version are required")
-		}
-		installed, _, err := verifyInstalledRootPayload(normTarget, local, distribution, fixedDrive)
-		if err != nil {
-			return err
-		}
-		if err := verifyInstalledRuntimeCore(normTarget); err != nil {
-			return err
-		}
-		if installed.ProductVersion != expectedVersion {
-			return fmt.Errorf("staged metadata version %q does not match expected %q", installed.ProductVersion, expectedVersion)
-		}
-		return nil
 	case "post-old-uninstall":
 		return checkPostOldUninstallWithDeps(local, distribution, previousRoot, reader, fixedDrive)
 	case "refresh-relocated-shortcuts":
@@ -1296,21 +1285,24 @@ func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode
 
 	loc := resolveInstalledLocationWithDeps(local, distribution, reader, fixedDrive)
 	normTarget := normalizeInstallPath(target)
-	defaultRoot := normalizeInstallPath(filepath.Join(local, "Programs", "EduWork", distribution))
 
 	switch mode {
-	case "installer-init":
+	case "installer-init", "installer-pre-promote":
 		if normTarget == "" {
 			return errors.New("target directory is required")
 		}
 		switch initialMode {
 		case "fresh":
+			if mode == "installer-pre-promote" {
+				return validateCustomTarget(local, distribution, target, initialMode, "", loc, reader, fixedDrive)
+			}
 			if loc.Status != installedStatusNotInstalled {
 				if loc.Error != "" {
 					return errors.New(loc.Error)
 				}
 				return errors.New("expected unregistered fresh installation state")
 			}
+			defaultRoot := normalizeInstallPath(filepath.Join(local, "Programs", "EduWork", distribution))
 			if !strings.EqualFold(normTarget, defaultRoot) {
 				return errors.New("fresh installation target does not match default directory")
 			}
@@ -1331,27 +1323,6 @@ func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode
 		}
 	case "validate-target":
 		return validateCustomTarget(local, distribution, target, initialMode, previousRoot, loc, reader, fixedDrive)
-	case "installer-pre-promote":
-		if normTarget == "" {
-			return errors.New("target directory is required")
-		}
-		switch initialMode {
-		case "fresh":
-			return validateCustomTarget(local, distribution, target, "fresh", "", loc, reader, fixedDrive)
-		case "registered":
-			if loc.Status != installedStatusFound {
-				if loc.Error != "" {
-					return errors.New(loc.Error)
-				}
-				return errors.New("expected verified registered installation")
-			}
-			if !strings.EqualFold(normTarget, loc.Root) {
-				return errors.New("installation target does not match the active registered directory")
-			}
-			return nil
-		default:
-			return errors.New("initial-mode must be fresh or registered")
-		}
 	case "installer-pre-relocate":
 		normPrev := normalizeInstallPath(previousRoot)
 		if normPrev == "" || normTarget == "" {
@@ -1374,38 +1345,14 @@ func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode
 		if loc.Status != installedStatusFound || !strings.EqualFold(loc.Root, normPrev) {
 			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("registered installation changed before running previous uninstaller")}
 		}
-		installedD, _, err := verifyInstalledRootPayload(normTarget, local, distribution, fixedDrive)
-		if err != nil {
+		if err := verifyPromotedPayload(normTarget, local, distribution, expectedVersion, fixedDrive); err != nil {
 			return err
-		}
-		if err := verifyInstalledRuntimeCore(normTarget); err != nil {
-			return err
-		}
-		if installedD.ProductVersion != expectedVersion {
-			return fmt.Errorf("promoted payload version %q does not match expected %q", installedD.ProductVersion, expectedVersion)
 		}
 		return checkRelocationProcessesWithEnum(normPrev, normTarget, procEnum)
-	case "verify-registration":
-		if normTarget == "" || strings.TrimSpace(expectedVersion) == "" {
+	case "verify-registration", "uninstaller", "installed-self":
+		if mode == "verify-registration" && (normTarget == "" || strings.TrimSpace(expectedVersion) == "") {
 			return errors.New("target directory and expected-version are required")
 		}
-		if loc.Status != installedStatusFound {
-			if loc.Error != "" {
-				return errors.New(loc.Error)
-			}
-			return errors.New("no verified EduWork installation matches this directory")
-		}
-		if !strings.EqualFold(normTarget, loc.Root) {
-			return errors.New("target directory does not match the active registered EduWork installation")
-		}
-		if loc.Version != expectedVersion {
-			return fmt.Errorf("installed metadata version %q does not match expected %q", loc.Version, expectedVersion)
-		}
-		if loc.DisplayVersion == "" || loc.DisplayVersion != expectedVersion {
-			return fmt.Errorf("uninstall DisplayVersion %q does not match expected %q", loc.DisplayVersion, expectedVersion)
-		}
-		return nil
-	case "uninstaller", "installed-self":
 		if normTarget == "" {
 			return errors.New("target directory is required")
 		}
@@ -1420,6 +1367,15 @@ func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode
 		}
 		if mode == "installed-self" {
 			return writeLocateResult(loc)
+		}
+		if mode == "uninstaller" {
+			return nil
+		}
+		if loc.Version != expectedVersion {
+			return fmt.Errorf("installed metadata version %q does not match expected %q", loc.Version, expectedVersion)
+		}
+		if loc.DisplayVersion == "" || loc.DisplayVersion != expectedVersion {
+			return fmt.Errorf("uninstall DisplayVersion %q does not match expected %q", loc.DisplayVersion, expectedVersion)
 		}
 		return nil
 	default:

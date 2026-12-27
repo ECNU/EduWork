@@ -174,15 +174,34 @@ export function safeInstallerFolderName(productName) {
   return isReserved(fallback) ? 'EduWork' : fallback
 }
 
+function insertAfter(source, anchor, lines, label) {
+  return replaceOnce(source, anchor + '\n', [anchor, ...lines, ''].join('\n'), label)
+}
+
+function silentMessage(source, anchor) {
+  return replaceOnce(source, anchor + '\n', anchor + ' /SD IDOK\n')
+}
+
+// Preserve drive roots when comparing a folder selection or InstallLocation.
+const trimTrailingSeparators = [
+  '    StrLen $2 $0',
+  '    ${While} $2 > 3',
+  '        StrCpy $1 $0 1 -1',
+  '        ${If} $1 != "\\"',
+  '            ${ExitWhile}',
+  '        ${EndIf}',
+  '        StrCpy $0 $0 -1',
+  '        StrLen $2 $0',
+  '    ${EndWhile}',
+]
+
 export function adaptPagesNsh(source, { productName = 'EduWork' } = {}) {
   const folderName = safeInstallerFolderName(productName).replaceAll('$', '$$$$')
   let result = source.replaceAll('\r\n', '\n')
-  result = replaceOnce(
-    result,
-    'Var InstallerButton\n',
-    'Var InstallerButton\nVar InstallerCancelButton\nVar InstallerVersionLabel\n',
-    'pages.nsh InstallerButton var',
-  )
+  result = insertAfter(result, 'Var InstallerButton', [
+    'Var InstallerCancelButton',
+    'Var InstallerVersionLabel',
+  ], 'pages.nsh InstallerButton var')
   result = replaceOnce(
     result,
     [
@@ -199,396 +218,189 @@ export function adaptPagesNsh(source, { productName = 'EduWork' } = {}) {
     ].join('\n'),
     'pages.nsh dialog creation error',
   )
-  result = replaceOnce(
-    result,
-    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"\n',
-    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)" /SD IDOK\n',
-    'pages.nsh GDI+ startup error',
-  )
-  result = replaceOnce(
-    result,
-    [
-      '    ${If} $InstallerDpi <= 96',
-      '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5.bmp" $InstallerImage',
-      '    ${Else}',
-      '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5-2x.bmp" $InstallerImage',
-      '    ${EndIf}',
-    ].join('\n'),
-    [
-      '    ${If} $InstallerDpi <= 96',
-      '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5.bmp" $InstallerImage',
-      '    ${Else}',
-      '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5-2x.bmp" $InstallerImage',
-      '    ${EndIf}',
-      '',
-      '    ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_VERSION_LINE)"',
-      '    Pop $InstallerVersionLabel',
-      '    !insertmacro InstallerPlace $InstallerVersionLabel 48 382 504 24',
-      '    ${NSD_AddStyle} $InstallerVersionLabel ${SS_CENTER}|${SS_NOPREFIX}',
-      '    SendMessage $InstallerVersionLabel ${WM_SETFONT} $InstallerSmallFont 1',
-      '    !insertmacro InstallerControlColors $InstallerVersionLabel',
-    ].join('\n'),
-    'pages.nsh version label',
-  )
+  result = silentMessage(result, '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"')
+  const brand = [
+    '    ${If} $InstallerDpi <= 96',
+    '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5.bmp" $InstallerImage',
+    '    ${Else}',
+    '        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\\$5-2x.bmp" $InstallerImage',
+    '    ${EndIf}',
+  ].join('\n')
+  result = insertAfter(result, brand, [
+    '',
+    '    ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_VERSION_LINE)"',
+    '    Pop $InstallerVersionLabel',
+    '    !insertmacro InstallerPlace $InstallerVersionLabel 48 382 504 24',
+    '    ${NSD_AddStyle} $InstallerVersionLabel ${SS_CENTER}|${SS_NOPREFIX}',
+    '    SendMessage $InstallerVersionLabel ${WM_SETFONT} $InstallerSmallFont 1',
+    '    !insertmacro InstallerControlColors $InstallerVersionLabel',
+  ], 'pages.nsh version label')
   result = replaceOnce(
     result,
     '    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_CENTERIMAGE}\n',
     '    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_NOPREFIX}|${SS_EDITCONTROL}\n',
     'pages.nsh multiline status wrap',
   )
-  result = replaceOnce(
-    result,
-    [
-      '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_INSTALL)"',
-      '    Pop $InstallerButton',
-      '    !insertmacro InstallerPlace $InstallerButton ${INSTALLER_BUTTON_X} ${INSTALLER_BUTTON_Y} ${INSTALLER_BUTTON_WIDTH} ${INSTALLER_BUTTON_HEIGHT}',
-      '    SendMessage $InstallerButton ${WM_SETFONT} $InstallerFont 1',
-      '    ${NSD_OnClick} $InstallerButton InstallerStart',
-      '    ${NSD_OnNotify} $InstallerButton InstallerPaintButton',
-    ].join('\n'),
-    [
-      '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_INSTALL)"',
-      '    Pop $InstallerButton',
-      '    !insertmacro InstallerPlace $InstallerButton 168 ${INSTALLER_BUTTON_Y} 132 ${INSTALLER_BUTTON_HEIGHT}',
-      '    SendMessage $InstallerButton ${WM_SETFONT} $InstallerFont 1',
-      '    ${NSD_OnClick} $InstallerButton InstallerStart',
-      '    ${NSD_OnNotify} $InstallerButton InstallerPaintButton',
-      '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CANCEL)"',
-      '    Pop $InstallerCancelButton',
-      '    !insertmacro InstallerPlace $InstallerCancelButton 316 ${INSTALLER_BUTTON_Y} 116 ${INSTALLER_BUTTON_HEIGHT}',
-      '    SendMessage $InstallerCancelButton ${WM_SETFONT} $InstallerFont 1',
-      '    ${NSD_OnClick} $InstallerCancelButton InstallerClose',
-      '    ${NSD_OnNotify} $InstallerCancelButton InstallerPaintButton',
-    ].join('\n'),
-    'pages.nsh install and cancel buttons',
+  result = replaceOnce(result,
+    '    !insertmacro InstallerPlace $InstallerButton ${INSTALLER_BUTTON_X} ${INSTALLER_BUTTON_Y} ${INSTALLER_BUTTON_WIDTH} ${INSTALLER_BUTTON_HEIGHT}',
+    '    !insertmacro InstallerPlace $InstallerButton 168 ${INSTALLER_BUTTON_Y} 132 ${INSTALLER_BUTTON_HEIGHT}',
+    'pages.nsh install button placement',
   )
-  result = replaceOnce(
-    result,
-    '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError"\n',
-    '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError" /SD IDOK\n',
-    'pages.nsh welcome leave error',
-  )
-  result = replaceOnce(
-    result,
-    '            MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LAUNCH_FAILED)"\n',
-    '            MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LAUNCH_FAILED)" /SD IDOK\n',
-    'pages.nsh finish launch error',
-  )
-  result = replaceOnce(
-    result,
-    [
-      '    ${NSD_GetText} $InstallerEdit $InstallerPath',
-      '    Call InstallerValidatePath',
-      '    ${NSD_SetText} $InstallerStatus "$InstallerError"',
-    ].join('\n'),
-    [
-      '    ${NSD_GetText} $InstallerEdit $InstallerPath',
-      '    Call InstallerValidatePath',
-      '    ${If} $InstallerError == ""',
-      '        Call EduWorkValidateTargetPath',
-      '    ${EndIf}',
-      '    ${NSD_SetText} $InstallerStatus "$InstallerError"',
-    ].join('\n'),
-    'pages.nsh edited path validation hook',
-  )
-  result = replaceOnce(
-    result,
-    [
-      'Function InstallerBrowsePath',
-      '    Pop $0',
-      '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
-      '    Pop $0',
-      '    ${If} $0 != "error"',
-      '        ${NSD_SetText} $InstallerEdit "$0"',
-      '        Call InstallerValidateEditedPath',
-      '    ${EndIf}',
-      'FunctionEnd',
-    ].join('\n'),
-    [
-      'Function InstallerBrowsePath',
-      '    Pop $0',
-      '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
-      '    Pop $0',
-      '    ${If} $0 != "error"',
-      '        StrLen $2 $0',
-      '        ${While} $2 > 3',
-      '            StrCpy $1 $0 1 -1',
-      '            ${If} $1 != "\\"',
-      '                ${ExitWhile}',
-      '            ${EndIf}',
-      '            StrCpy $0 $0 -1',
-      '            StrLen $2 $0',
-      '        ${EndWhile}',
-      '        ; Append product subfolder on Browse (e.g. D:\\Software -> D:\\Software\\EduWork) unless already',
-      '        ; ending with the product folder or equal to the active registered directory; manual typing stays verbatim.',
-      '        ${If} $EduWorkInitialRegisteredDir == ""',
-      '        ${OrIf} $0 != $EduWorkInitialRegisteredDir',
-      '            StrLen $2 $0',
-      '            ${If} $2 == 3',
-      '                StrCpy $1 $0 1 -1',
-      '                ${If} $1 == "\\"',
-      `                    StrCpy $0 "$0${folderName}"`,
-      '                ${EndIf}',
-      '            ${ElseIf} $2 > 3',
-      '                ${GetFileName} $0 $1',
-      `                \${If} $1 != "${folderName}"`,
-      `                    StrCpy $0 "$0\\${folderName}"`,
-      '                ${EndIf}',
-      '            ${EndIf}',
-      '        ${EndIf}',
-      '        ${NSD_SetText} $InstallerEdit "$0"',
-      '        Call InstallerValidateEditedPath',
-      '    ${EndIf}',
-      'FunctionEnd',
-    ].join('\n'),
-    'pages.nsh browse auto-append product subfolder',
-  )
-  result = replaceOnce(
-    result,
-    [
-      '        ${If} $R0 == $InstallerMinimizeButton',
-      '        ${OrIf} $R0 == $InstallerCloseButton',
-    ].join('\n'),
-    [
-      '        ${If} $R0 == $InstallerMinimizeButton',
-      '        ${OrIf} $R0 == $InstallerCloseButton',
-      '        ${OrIf} $R0 == $InstallerCancelButton',
-    ].join('\n'),
-    'pages.nsh cancel button pressed state',
-  )
-  result = replaceOnce(
-    result,
-    [
-      '    ${If} $R0 == $InstallerBrowse',
-      '        System::Call \'gdiplus::GdipCreatePen1(i $InstallerBorder, i 0x40000000, i 2, *p .r2)\'',
-      '        System::Call \'gdiplus::GdipDrawPath(p R5, p r2, p R6)\'',
-      '        System::Call \'gdiplus::GdipDeletePen(p r2)\'',
-      '    ${EndIf}',
-    ].join('\n'),
-    [
-      '    ${If} $R0 == $InstallerBrowse',
-      '    ${OrIf} $R0 == $InstallerCancelButton',
-      '        System::Call \'gdiplus::GdipCreatePen1(i $InstallerBorder, i 0x40000000, i 2, *p .r2)\'',
-      '        System::Call \'gdiplus::GdipDrawPath(p R5, p r2, p R6)\'',
-      '        System::Call \'gdiplus::GdipDeletePen(p r2)\'',
-      '    ${EndIf}',
-    ].join('\n'),
-    'pages.nsh cancel button border',
-  )
+  result = insertAfter(result, '    ${NSD_OnNotify} $InstallerButton InstallerPaintButton', [
+    '    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CANCEL)"',
+    '    Pop $InstallerCancelButton',
+    '    !insertmacro InstallerPlace $InstallerCancelButton 316 ${INSTALLER_BUTTON_Y} 116 ${INSTALLER_BUTTON_HEIGHT}',
+    '    SendMessage $InstallerCancelButton ${WM_SETFONT} $InstallerFont 1',
+    '    ${NSD_OnClick} $InstallerCancelButton InstallerClose',
+    '    ${NSD_OnNotify} $InstallerCancelButton InstallerPaintButton',
+  ], 'pages.nsh cancel button')
+  result = silentMessage(result, '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError"')
+  result = silentMessage(result, '            MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_LAUNCH_FAILED)"')
+  result = insertAfter(result, '    ${NSD_GetText} $InstallerEdit $InstallerPath\n    Call InstallerValidatePath', [
+    '    ${If} $InstallerError == ""',
+    '        Call EduWorkValidateTargetPath',
+    '    ${EndIf}',
+  ], 'pages.nsh edited path validation hook')
+
+  const browse = [
+    'Function InstallerBrowsePath',
+    '    Pop $0',
+    '    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"',
+    '    Pop $0',
+    '    ${If} $0 != "error"',
+  ].join('\n')
+  result = insertAfter(result, browse, [
+    ...trimTrailingSeparators.map(line => '    ' + line),
+    '        ; Append product subfolder on Browse (e.g. D:\\Software -> D:\\Software\\EduWork) unless already',
+    '        ; ending with the product folder or equal to the active registered directory; manual typing stays verbatim.',
+    '        ${If} $EduWorkInitialRegisteredDir == ""',
+    '        ${OrIf} $0 != $EduWorkInitialRegisteredDir',
+    '            StrLen $2 $0',
+    '            ${If} $2 == 3',
+    '                StrCpy $1 $0 1 -1',
+    '                ${If} $1 == "\\"',
+    `                    StrCpy $0 "$0${folderName}"`,
+    '                ${EndIf}',
+    '            ${ElseIf} $2 > 3',
+    '                ${GetFileName} $0 $1',
+    `                \${If} $1 != "${folderName}"`,
+    `                    StrCpy $0 "$0\\${folderName}"`,
+    '                ${EndIf}',
+    '            ${EndIf}',
+    '        ${EndIf}',
+  ], 'pages.nsh browse auto-append product subfolder')
+  result = insertAfter(result, '        ${OrIf} $R0 == $InstallerCloseButton', [
+    '        ${OrIf} $R0 == $InstallerCancelButton',
+  ], 'pages.nsh cancel button pressed state')
+  const border = '    ${If} $R0 == $InstallerBrowse'
+  const drawPen = '        System::Call \'gdiplus::GdipCreatePen1(i $InstallerBorder, i 0x40000000, i 2, *p .r2)\''
+  result = replaceOnce(result, border + '\n' + drawPen, [
+    border,
+    '    ${OrIf} $R0 == $InstallerCancelButton',
+    drawPen,
+  ].join('\n'), 'pages.nsh cancel button border')
   return result.trimEnd() + '\n'
 }
 
 export function adaptPathNsh(source) {
   let result = source.replaceAll('\r\n', '\n')
-  result = replaceOnce(
-    result,
-    [
-      'Function InstallerPreflight',
-      '    Call InstallerValidatePath',
-      '    ${If} $InstallerError != ""',
-      '        Return',
-      '    ${EndIf}',
-      '    StrCpy $INSTDIR $InstallerPath',
-    ].join('\n'),
-    [
-      'Function InstallerPreflight',
-      '    Call InstallerValidatePath',
-      '    ${If} $InstallerError != ""',
-      '        Return',
-      '    ${EndIf}',
-      '    Call EduWorkValidateTargetPath',
-      '    ${If} $InstallerError != ""',
-      '        Return',
-      '    ${EndIf}',
-      '    StrCpy $INSTDIR $InstallerPath',
-    ].join('\n'),
-    'path.nsh product validation hook',
-  )
-  result = replaceOnce(
-    result,
-    '    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"\n    ${If} $0 != $INSTDIR',
-    [
-      '    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"',
-      '    StrLen $2 $0',
-      '    ${While} $2 > 3',
-      '        StrCpy $1 $0 1 -1',
-      '        ${If} $1 != "\\"',
-      '            ${ExitWhile}',
-      '        ${EndIf}',
-      '        StrCpy $0 $0 -1',
-      '        StrLen $2 $0',
-      '    ${EndWhile}',
-      '    ${If} $0 != $INSTDIR',
-    ].join('\n'),
-    'path.nsh InstallLocation normalization',
-  )
-  return replaceOnce(
-    result,
-    [
-      '    System::Call \'kernel32::GetTempFileNameW(w r2, w "HIL", i 0, w .r3) i.r0\'',
-      '    ${If} $0 == 0',
-      '        StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
-      '        Return',
-      '    ${EndIf}',
-      '    System::Call \'kernel32::DeleteFileW(w r3)\'',
-    ].join('\n'),
-    [
-      '    System::Call \'kernel32::GetTempFileNameW(w r2, w "HIL", i 0, w .r3) i.r0\'',
-      '    ${If} $0 == 0',
-      '        StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
-      '        Return',
-      '    ${EndIf}',
-      '    System::Call \'kernel32::DeleteFileW(w r3)\'',
-      '    ; Staging creates sibling "$INSTDIR.new-GUID", so parent directory must also be writable when $INSTDIR exists.',
-      '    ${If} $2 == $INSTDIR',
-      '        ${GetParent} $INSTDIR $1',
-      '        System::Call \'kernel32::GetTempFileNameW(w r1, w "HIL", i 0, w .r3) i.r0\'',
-      '        ${If} $0 == 0',
-      '            StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
-      '            Return',
-      '        ${EndIf}',
-      '        System::Call \'kernel32::DeleteFileW(w r3)\'',
-      '    ${EndIf}',
-    ].join('\n'),
-    'path.nsh parent staging writability check',
-  )
+  const preflight = [
+    'Function InstallerPreflight',
+    '    Call InstallerValidatePath',
+    '    ${If} $InstallerError != ""',
+    '        Return',
+    '    ${EndIf}',
+  ].join('\n')
+  const setTarget = '    StrCpy $INSTDIR $InstallerPath'
+  result = replaceOnce(result, preflight + '\n' + setTarget, [
+    preflight,
+    '    Call EduWorkValidateTargetPath',
+    '    ${If} $InstallerError != ""',
+    '        Return',
+    '    ${EndIf}',
+    setTarget,
+  ].join('\n'), 'path.nsh product validation hook')
+  const location = '    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" "InstallLocation"'
+  const compare = '    ${If} $0 != $INSTDIR'
+  result = replaceOnce(result, location + '\n' + compare, [
+    location, ...trimTrailingSeparators, compare,
+  ].join('\n'), 'path.nsh InstallLocation normalization')
+
+  const writable = [
+    '    System::Call \'kernel32::GetTempFileNameW(w r2, w "HIL", i 0, w .r3) i.r0\'',
+    '    ${If} $0 == 0',
+    '        StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
+    '        Return',
+    '    ${EndIf}',
+    '    System::Call \'kernel32::DeleteFileW(w r3)\'',
+  ].join('\n')
+  return insertAfter(result, writable, [
+    '    ; Staging creates sibling "$INSTDIR.new-GUID", so parent directory must also be writable when $INSTDIR exists.',
+    '    ${If} $2 == $INSTDIR',
+    '        ${GetParent} $INSTDIR $1',
+    '        System::Call \'kernel32::GetTempFileNameW(w r1, w "HIL", i 0, w .r3) i.r0\'',
+    '        ${If} $0 == 0',
+    '            StrCpy $InstallerError "$(INSTALLER_PATH_WRITABLE)"',
+    '            Return',
+    '        ${EndIf}',
+    '        System::Call \'kernel32::DeleteFileW(w r3)\'',
+    '    ${EndIf}',
+  ], 'path.nsh parent staging writability check')
 }
 
 export function adaptLifecycleNsh(source) {
-  const normalized = source.replaceAll('\r\n', '\n')
-  let result = replaceOnce(
-    normalized,
-    [
-      '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c\'',
-      '    ${If} $0 < 0',
-      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
-    ].join('\n'),
-    [
-      '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c\'',
-      '    ${If} $0 < 0',
-      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)" /SD IDOK',
-    ].join('\n'),
-    'lifecycle.nsh InstallerGuiInit UI error',
+  let result = source.replaceAll('\r\n', '\n')
+  result = silentMessage(result, [
+    '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c\'',
+    '    ${If} $0 < 0',
+    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+  ].join('\n'))
+  result = silentMessage(result, [
+    '    Pop $InstallerProgressWindow',
+    '    ${If} $InstallerProgressWindow == 0',
+    '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
+  ].join('\n'))
+
+  result = insertAfter(result, 'Function InstallerBeforeInstall\n    SetAutoClose true', [
+    '    ${If} ${Silent}',
+    '    ${OrIf} ${isUpdated}',
+    '        StrCpy $InstallerPath $INSTDIR',
+    '    ${EndIf}',
+  ], 'lifecycle.nsh InstallerBeforeInstall')
+  result = replaceOnce(result,
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError" /SD IDOK',
+    '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError$\\r$\\n$\\r$\\n$InstallerPath" /SD IDOK',
+    'lifecycle.nsh preflight failure path',
   )
-  result = replaceOnce(
-    result,
-    [
-      '    Pop $InstallerProgressWindow',
-      '    ${If} $InstallerProgressWindow == 0',
-      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
-    ].join('\n'),
-    [
-      '    Pop $InstallerProgressWindow',
-      '    ${If} $InstallerProgressWindow == 0',
-      '        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)" /SD IDOK',
-    ].join('\n'),
-    'lifecycle.nsh InstallerProgressShow UI error',
-  )
-  result = replaceOnce(
-    result,
-    [
-      'Function InstallerBeforeInstall',
-      '    SetAutoClose true',
-      '    Call InstallerPreflight',
-      '    ${If} $InstallerError != ""',
-      '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError" /SD IDOK',
-      '        SetErrorLevel 2',
-      '        Quit',
-      '    ${EndIf}',
-      '    Call InstallerCheckAppRunning',
-      'FunctionEnd',
-    ].join('\n'),
-    [
-      'Function InstallerBeforeInstall',
-      '    SetAutoClose true',
-      '    ${If} ${Silent}',
-      '    ${OrIf} ${isUpdated}',
-      '        StrCpy $InstallerPath $INSTDIR',
-      '    ${EndIf}',
-      '    Call InstallerPreflight',
-      '    ${If} $InstallerError != ""',
-      '        MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError$\\r$\\n$\\r$\\n$InstallerPath" /SD IDOK',
-      '        SetErrorLevel 2',
-      '        Quit',
-      '    ${EndIf}',
-      '    Call InstallerCheckAppRunning',
-      'FunctionEnd',
-    ].join('\n'),
-    'lifecycle.nsh InstallerBeforeInstall',
-  )
-  result = replaceOnce(
-    result,
-    [
-      'Function InstallerProgressLeave',
-      '    IfAbort failed',
-      '    ${If} $InstallerPhase == "installing"',
-      '        System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerFinishProgress(p $InstallerProgressWindow, w "$(INSTALLER_FINISH)", w "$(INSTALLER_LAUNCH)") i.r0 ?c\'',
-      '        ${If} $0 == 0',
-      '            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"',
-      '            SetErrorLevel 2',
-      '            Quit',
-      '        ${EndIf}',
-      '        StrCpy $InstallerPhase "success"',
-      '        Abort',
-      '    ${EndIf}',
-      '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerTakeFinishChoice(p $InstallerProgressWindow) i.r0 ?c\'',
-      '    ${If} $0 < 0',
-      '        Abort',
-      '    ${EndIf}',
-      '    Call InstallerFinishLeave',
-      '    Return',
-      'failed:',
-      '    ; NSIS owns installation failure and its exit code.',
-      'FunctionEnd',
-    ].join('\n'),
-    [
-      'Function InstallerProgressLeave',
-      '    IfAbort failed',
-      '    ${If} ${isUpdated}',
-      '        ${If} ${isForceRun}',
-      '            HideWindow',
-      '            ${If} $EduWorkMigrationDigest != ""',
-      '                StrCpy $R1 $EduWorkMigrationDigest',
-      '                System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_APPROVED_MIGRATION_SHA256", w R1) i.r0\'',
-      '                ${If} $0 == 0',
-      '                    ShowWindow $HWNDPARENT 5',
-      '                    MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UPDATE_LAUNCH_FAILED)" /SD IDOK',
-      '                    SetErrorLevel 2',
-      '                    Return',
-      '                ${EndIf}',
-      '            ${EndIf}',
-      '            ClearErrors',
-      '            Exec \'"$appExe" --updated\'',
-      '            ${If} ${Errors}',
-      '                ShowWindow $HWNDPARENT 5',
-      '                MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UPDATE_LAUNCH_FAILED)" /SD IDOK',
-      '                SetErrorLevel 2',
-      '            ${EndIf}',
-      '        ${EndIf}',
-      '        Return',
-      '    ${EndIf}',
-      '    ${If} $InstallerPhase == "installing"',
-      '        System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerFinishProgress(p $InstallerProgressWindow, w "$(INSTALLER_FINISH)", w "$(INSTALLER_LAUNCH)") i.r0 ?c\'',
-      '        ${If} $0 == 0',
-      '            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)" /SD IDOK',
-      '            SetErrorLevel 2',
-      '            Quit',
-      '        ${EndIf}',
-      '        StrCpy $InstallerPhase "success"',
-      '        Abort',
-      '    ${EndIf}',
-      '    System::Call \'$PLUGINSDIR\\window-frame.dll::InstallerTakeFinishChoice(p $InstallerProgressWindow) i.r0 ?c\'',
-      '    ${If} $0 < 0',
-      '        Abort',
-      '    ${EndIf}',
-      '    Call InstallerFinishLeave',
-      '    Return',
-      'failed:',
-      '    ; NSIS owns installation failure and its exit code.',
-      'FunctionEnd',
-    ].join('\n'),
-    'lifecycle.nsh InstallerProgressLeave',
-  )
+
+  result = silentMessage(result, '            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"')
+
+  // Updates skip the finish page. A forced relaunch carries any migration digest.
+  result = insertAfter(result, 'Function InstallerProgressLeave\n    IfAbort failed', [
+    '    ${If} ${isUpdated}',
+    '        ${If} ${isForceRun}',
+    '            HideWindow',
+    '            ${If} $EduWorkMigrationDigest != ""',
+    '                StrCpy $R1 $EduWorkMigrationDigest',
+    '                System::Call \'kernel32::SetEnvironmentVariableW(w "EDUWORK_APPROVED_MIGRATION_SHA256", w R1) i.r0\'',
+    '                ${If} $0 == 0',
+    '                    ShowWindow $HWNDPARENT 5',
+    '                    MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UPDATE_LAUNCH_FAILED)" /SD IDOK',
+    '                    SetErrorLevel 2',
+    '                    Return',
+    '                ${EndIf}',
+    '            ${EndIf}',
+    '            ClearErrors',
+    '            Exec \'"$appExe" --updated\'',
+    '            ${If} ${Errors}',
+    '                ShowWindow $HWNDPARENT 5',
+    '                MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UPDATE_LAUNCH_FAILED)" /SD IDOK',
+    '                SetErrorLevel 2',
+    '            ${EndIf}',
+    '        ${EndIf}',
+    '        Return',
+    '    ${EndIf}',
+  ], 'lifecycle.nsh InstallerProgressLeave')
   return result.trimEnd() + '\n'
 }
 
@@ -819,6 +631,27 @@ async function compileWindowFrameDll({ cppDir, uiDir, stagingDir, runTool = run 
   return dll
 }
 
+// Only reuse the installer callbacks. EduWork owns initialization, process checks,
+// registration and uninstall, which also run on the portable migration path.
+export function installerMacros(source) {
+  const lines = source.replaceAll('\r\n', '\n').split('\n')
+  return [
+    'customWelcomePage', 'customPageAfterChangeDir', 'customFinishPage',
+    'InstallerPublishStage Stage', 'customInstallerExtract Archive',
+    'customInstallerExtractFailed Archive', 'customInstallerDirectoryFailed',
+  ].map(signature => {
+    const header = `!macro ${signature}`
+    const start = lines.indexOf(header)
+    const end = lines.indexOf('!macroend', start + 1)
+    requireMatch(start >= 0 && start === lines.lastIndexOf(header) && end > start,
+      `Unexpected upstream installer macro: ${signature}`)
+    const body = lines.slice(start + 1, end)
+    requireMatch(!body.some(line => line.trimStart().startsWith('!macro ')),
+      `Nested upstream installer macro: ${signature}`)
+    return lines.slice(start, end + 1).join('\n')
+  }).join('\n\n')
+}
+
 async function readLockedUpstreamFile(upstream, commit, relativePath, gitCapture = capture) {
   return gitCapture('git', ['-C', fullPath(upstream), 'show', `${commit}:${relativePath}`])
 }
@@ -877,6 +710,8 @@ export async function prepareWindowsInstallerUi({
     else if (name === 'lifecycle.nsh') output = adaptLifecycleNsh(raw)
     await writeFile(join(uiDir, name), output, 'utf8')
   }
+  const installer = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer.nsh', gitCapture)
+  await writeFile(join(uiDir, 'installer-macros.nsh'), installerMacros(installer), 'utf8')
   const directoriesNsh = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer-directories.nsh', gitCapture)
   await writeFile(join(uiDir, 'installer-directories.nsh'), directoriesNsh, 'utf8')
 
