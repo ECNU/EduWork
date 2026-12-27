@@ -1,7 +1,7 @@
 // Prepare the locked upstream DSH frameless Windows installer UI resources
 // (adapted NSIS scripts, localized strings, brand bitmaps, and x86 window-frame.dll)
 // for EduWork's per-user installer with controlled custom directory selection.
-import { readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { capture, ensureDir, fullPath, isFile, isWindows, readJSON, run } from './build-util.mjs'
@@ -482,9 +482,11 @@ async function resolveIconArtSource(icon, stagingDir) {
   return { path: icon, isIcon: true }
 }
 
-async function generateBrandBitmaps({ uiDir, stagingDir, icon, brandDir, productName, runTool = run }) {
+async function generateBrandBitmaps({ uiDir, stagingDir, icon, brandDir, productName, raster }) {
   requireMatch(isWindows, 'Generating Windows installer brand bitmaps requires Windows')
   const scriptPath = join(stagingDir, 'render-brand.ps1')
+  const env = { EDUWORK_UI_DIR: uiDir }
+  let script
   if (brandDir) {
     const resolvedBrandDir = fullPath(brandDir)
     for (const spec of BRAND_SPECS) {
@@ -494,40 +496,19 @@ async function generateBrandBitmaps({ uiDir, stagingDir, icon, brandDir, product
       requireMatch(dims.width === spec.width && dims.height === spec.height,
         `Brand image ${spec.name}.png must be ${spec.width}x${spec.height}, got ${dims.width}x${dims.height}`)
     }
-    const script = [
-      '$ErrorActionPreference = "Stop"',
-      'Add-Type -AssemblyName System.Drawing',
-      '$brandDir = $env:EDUWORK_BRAND_DIR',
-      '$uiDir = $env:EDUWORK_UI_DIR',
-      'foreach ($asset in @("brand", "brand-2x", "brand-dark", "brand-dark-2x")) {',
-      '  $image = [Drawing.Image]::FromFile((Join-Path $brandDir "$asset.png"))',
-      '  try {',
-      '    $bitmap = [Drawing.Bitmap]::new($image.Width, $image.Height, [Drawing.Imaging.PixelFormat]::Format24bppRgb)',
-      '    try {',
-      '      $graphics = [Drawing.Graphics]::FromImage($bitmap)',
-      '      try {',
-      '        $background = if ($asset -like "*dark*") { [Drawing.Color]::FromArgb(21, 21, 23) } else { [Drawing.Color]::White }',
-      '        $graphics.Clear($background)',
-      '        $graphics.DrawImage($image, 0, 0, $image.Width, $image.Height)',
-      '      } finally { $graphics.Dispose() }',
-      '      $bitmap.Save((Join-Path $uiDir "$asset.bmp"), [Drawing.Imaging.ImageFormat]::Bmp)',
-      '    } finally { $bitmap.Dispose() }',
-      '  } finally { $image.Dispose() }',
-      '}',
-    ].join('\r\n') + '\r\n'
-    await writeFile(scriptPath, '\ufeff' + script, 'utf8')
-    await runTool('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], {
-      env: { EDUWORK_BRAND_DIR: resolvedBrandDir, EDUWORK_UI_DIR: uiDir },
-    })
+    env.EDUWORK_BRAND_DIR = resolvedBrandDir
+    // The uninstaller uses EduWork's data page, without a sidebar bitmap.
+    script = replaceOnce(raster, ", 'uninstaller-sidebar'", '')
+    script = replaceOnce(script, '$installerRoot "assets/$asset.png"', '$env:EDUWORK_BRAND_DIR "$asset.png"')
   } else {
     const art = await resolveIconArtSource(icon, stagingDir)
-    const script = [
-      '$ErrorActionPreference = "Stop"',
-      'Add-Type -AssemblyName System.Drawing',
+    env.EDUWORK_ART_PATH = art.path
+    env.EDUWORK_ART_IS_ICON = art.isIcon ? '1' : '0'
+    env.EDUWORK_PRODUCT_NAME = productName
+    script = [
       '$artPath = $env:EDUWORK_ART_PATH',
       '$artIsIcon = $env:EDUWORK_ART_IS_ICON -eq "1"',
       '$productName = $env:EDUWORK_PRODUCT_NAME',
-      '$uiDir = $env:EDUWORK_UI_DIR',
       'if ($artIsIcon) {',
       '  $iconObj = [Drawing.Icon]::new($artPath, 256, 256)',
       '  try { $sourceImage = $iconObj.ToBitmap() } finally { $iconObj.Dispose() }',
@@ -587,21 +568,15 @@ async function generateBrandBitmaps({ uiDir, stagingDir, icon, brandDir, product
       '          }',
       '        } finally { $font.Dispose() }',
       '      } finally { $g.Dispose() }',
-      '      $bitmap.Save((Join-Path $uiDir "$($spec.name).bmp"), [Drawing.Imaging.ImageFormat]::Bmp)',
+      '      $bitmap.Save((Join-Path $output "$($spec.name).bmp"), [Drawing.Imaging.ImageFormat]::Bmp)',
       '    } finally { $bitmap.Dispose() }',
       '  }',
       '} finally { $sourceImage.Dispose() }',
     ].join('\r\n') + '\r\n'
-    await writeFile(scriptPath, '\ufeff' + script, 'utf8')
-    await runTool('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], {
-      env: {
-        EDUWORK_ART_PATH: art.path,
-        EDUWORK_ART_IS_ICON: art.isIcon ? '1' : '0',
-        EDUWORK_PRODUCT_NAME: productName,
-        EDUWORK_UI_DIR: uiDir,
-      },
-    })
   }
+  const prelude = '$ErrorActionPreference = "Stop"\r\nAdd-Type -AssemblyName System.Drawing\r\n$output = $env:EDUWORK_UI_DIR\r\n'
+  await writeFile(scriptPath, '\ufeff' + prelude + script, 'utf8')
+  await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], { env })
   for (const spec of BRAND_SPECS) {
     const bmpPath = join(uiDir, `${spec.name}.bmp`)
     requireMatch(await isFile(bmpPath), `Generated brand bitmap is missing: ${bmpPath}`)
@@ -611,38 +586,16 @@ async function generateBrandBitmaps({ uiDir, stagingDir, icon, brandDir, product
   }
 }
 
-async function compileWindowFrameDll({ cppDir, uiDir, stagingDir, runTool = run }) {
+async function compileWindowFrameDll({ scriptPath, uiDir, stagingDir }) {
   requireMatch(isWindows, 'Compiling window-frame.dll requires Windows MSVC Build Tools')
-  const programFilesX86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'
-  const vswhere = join(programFilesX86, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe')
-  requireMatch(await isFile(vswhere), 'Windows installer preparation requires Visual Studio C++ Build Tools and a Windows SDK.')
-  const visualStudio = (await runTool(vswhere, [
-    '-latest', '-products', '*',
-    '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
-    '-property', 'installationPath',
-  ], { capture: true })).stdout.trim()
-  requireMatch(visualStudio.length > 0, 'Visual Studio C++ Build Tools (VC.Tools.x86.x64) are missing.')
-  const vcvars = join(visualStudio, 'VC', 'Auxiliary', 'Build', 'vcvars32.bat')
-  requireMatch(await isFile(vcvars), `Visual Studio x86 toolchain script is missing: ${vcvars}`)
-
-  const source = join(cppDir, 'window-frame.cpp')
-  const obj = join(stagingDir, 'window-frame.obj')
-  const dll = join(uiDir, 'window-frame.dll')
-  const lib = join(stagingDir, 'window-frame.lib')
-  const compileCmd = join(stagingDir, 'compile-window-frame.cmd')
-  const libs = 'user32.lib gdi32.lib comdlg32.lib comctl32.lib dwmapi.lib gdiplus.lib ole32.lib shell32.lib uuid.lib advapi32.lib'
-  const lines = [
-    '@echo off',
-    `call "${vcvars}" >nul`,
-    'if errorlevel 1 exit /b %errorlevel%',
-    `cl /nologo /LD /MT /O1 /W4 /WX /EHsc /utf-8 "${source}" /Fo"${obj}" /link /OUT:"${dll}" /IMPLIB:"${lib}" ${libs}`,
-  ]
-  await writeFile(compileCmd, lines.join('\r\n') + '\r\n', 'utf8')
-  const comspec = process.env.ComSpec || 'cmd.exe'
-  await runTool(comspec, ['/d', '/c', compileCmd], { cwd: stagingDir })
+  await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+    '-File', scriptPath, '-OutputDirectory', stagingDir], { cwd: stagingDir })
+  const dll = join(stagingDir, 'window-frame.dll')
   requireMatch(await isFile(dll), `Compiled native installer helper is missing: ${dll}`)
   verifyX86PeDll(await readFile(dll))
-  return dll
+  const target = join(uiDir, 'window-frame.dll')
+  await copyFile(dll, target)
+  return target
 }
 
 // Only reuse the installer callbacks. EduWork owns initialization, process checks,
@@ -666,10 +619,6 @@ export function installerMacros(source) {
   }).join('\n\n')
 }
 
-async function readLockedUpstreamFile(upstream, commit, relativePath, gitCapture = capture) {
-  return gitCapture('git', ['-C', fullPath(upstream), 'show', `${commit}:${relativePath}`])
-}
-
 export async function prepareWindowsInstallerUi({
   upstream,
   desktop,
@@ -678,32 +627,28 @@ export async function prepareWindowsInstallerUi({
   stagingDir,
   brandDir,
   coreRoot = CORE_ROOT,
-  gitCapture = capture,
-  runTool = run,
   compileDll = compileWindowFrameDll,
-  renderBitmaps = generateBrandBitmaps,
 }) {
   requireMatch(typeof upstream === 'string' && upstream.length > 0, 'Pinned upstream DSH repository path is required for installer UI')
   uiDir = fullPath(uiDir)
   stagingDir = fullPath(stagingDir)
   icon = fullPath(icon)
-  const cppDir = join(stagingDir, 'cpp')
-  const localesRoot = join(stagingDir, 'upstream-locales')
-  const localesDir = join(localesRoot, 'installer', 'locales')
-  const scriptsDir = join(localesRoot, 'scripts')
+  const cppDir = join(stagingDir, 'installer')
+  const localesDir = join(cppDir, 'locales')
+  const scriptsDir = join(stagingDir, 'scripts')
   await ensureDir(uiDir)
-  await ensureDir(cppDir)
   await ensureDir(localesDir)
   await ensureDir(scriptsDir)
 
   const commit = await resolveLockedUpstreamCommit(coreRoot)
+  const readUpstream = path => capture('git', ['-C', fullPath(upstream), 'show', `${commit}:apps/desktop/${path}`])
 
   // Extract and validate all 8 locked upstream locales with upstream's own validator.
-  const localesModuleSource = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer-locales.mjs', gitCapture)
+  const localesModuleSource = await readUpstream('scripts/installer-locales.mjs')
   const localesModulePath = join(scriptsDir, 'installer-locales.mjs')
   await writeFile(localesModulePath, localesModuleSource, 'utf8')
   for (const id of UPSTREAM_LOCALE_IDS) {
-    const json = await readLockedUpstreamFile(upstream, commit, `apps/desktop/installer/locales/${id}.json`, gitCapture)
+    const json = await readUpstream(`installer/locales/${id}.json`)
     await writeFile(join(localesDir, `${id}.json`), json, 'utf8')
   }
   const { readInstallerLocales, renderInstallerStrings } = await import(pathToFileURL(localesModulePath).href)
@@ -717,28 +662,34 @@ export async function prepareWindowsInstallerUi({
 
   // Extract locked upstream NSIS files; drawing.nsh and theme.nsh are reused verbatim.
   for (const name of UPSTREAM_NSIS_FILES) {
-    const raw = await readLockedUpstreamFile(upstream, commit, `apps/desktop/installer/${name}`, gitCapture)
+    const raw = await readUpstream(`installer/${name}`)
     let output = raw
     if (name === 'pages.nsh') output = adaptPagesNsh(raw, { productName: desktop.productName })
     else if (name === 'path.nsh') output = adaptPathNsh(raw)
     else if (name === 'lifecycle.nsh') output = adaptLifecycleNsh(raw)
     await writeFile(join(uiDir, name), output, 'utf8')
   }
-  const installer = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer.nsh', gitCapture)
+  const installer = await readUpstream('scripts/installer.nsh')
   await writeFile(join(uiDir, 'installer-macros.nsh'), installerMacros(installer), 'utf8')
-  const directoriesNsh = await readLockedUpstreamFile(upstream, commit, 'apps/desktop/scripts/installer-directories.nsh', gitCapture)
+  const directoriesNsh = await readUpstream('scripts/installer-directories.nsh')
   await writeFile(join(uiDir, 'installer-directories.nsh'), adaptDirectoriesNsh(directoriesNsh), 'utf8')
 
   // Extract locked upstream C++ sources, patch brand strings and unchecked default launch, then compile x86 DLL.
   for (const name of UPSTREAM_CPP_FILES) {
-    const raw = await readLockedUpstreamFile(upstream, commit, `apps/desktop/installer/${name}`, gitCapture)
+    const raw = await readUpstream(`installer/${name}`)
     const patched = patchUpstreamCppSource(name, raw, { productName: desktop.productName })
     await writeFile(join(cppDir, name), patched, 'utf8')
   }
-  const dllPath = await compileDll({ cppDir, uiDir, stagingDir, runTool })
-
-  // Generate 24-bit brand bitmaps for light/dark at 1x and 2x.
-  await renderBitmaps({ uiDir, stagingDir, icon, brandDir, productName: desktop.productName, runTool })
-
+  // Use the locked x86 toolchain and PNG conversion independently. The default
+  // edition artwork comes from the caller's own icon and product name.
+  const scriptName = 'prepare-windows-installer.ps1'
+  const source = await readUpstream(`scripts/${scriptName}`)
+  const parts = source.split('Add-Type -AssemblyName System.Drawing')
+  requireMatch(parts.length === 2, 'Unexpected upstream installer resource script')
+  const scriptPath = join(scriptsDir, scriptName)
+  const compiler = replaceOnce(parts[0], 'cl /nologo /LD ', 'cl /nologo /LD /utf-8 ')
+  await writeFile(scriptPath, '\ufeff' + compiler, 'utf8')
+  const dllPath = await compileDll({ cppDir, uiDir, stagingDir, scriptPath })
+  await generateBrandBitmaps({ uiDir, stagingDir, icon, brandDir, productName: desktop.productName, raster: parts[1] })
   return { uiDir, dllPath, commit }
 }
