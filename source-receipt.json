@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T15:54:59.772Z",
-  "fileSetSHA256": "e07a83122173cd2b4b9fddcd891db4bfb6ba0e70d2499cce1a4376678ff6ed4f",
+  "createdAt": "2026-12-28T07:06:20.291Z",
+  "fileSetSHA256": "203da1ae56ea5fac7dbd30fbc6547b3f2b62026a71ca1b01cd9f4cf66589f1e9",
   "files": [
     {
       "path": ".gitattributes",
@@ -81,7 +81,7 @@
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
-      "sha256": "ba53321d474bf0657650030f525bfb8dfe4a5cbf2d2b6fff99a78a081550dd6b"
+      "sha256": "7e8dc69266c0ddb320f3f815b06763987f0f251de3e67a443166f07f1b00b656"
     },
     {
       "path": ".github/workflows/website.yml",
@@ -712,20 +712,12 @@
       "sha256": "21a0a055f0c6f10ae8cfa8bacaf5e40c7242b0b0e4d358fc8c37bf33c29afde2"
     },
     {
-      "path": "dsh-desktop/cmd/eduwork-extract/shortcut_windows_test.go",
-      "sha256": "064ddf8b8e94f2d736699c5fa6ffd7c91e49295044b92ea4cdb467da82f2b326"
-    },
-    {
-      "path": "dsh-desktop/cmd/eduwork-extract/shortcut_windows.go",
-      "sha256": "93b29357318e06c8d12ded84223ca16dca468d6116e8f887eaa092745007aa46"
-    },
-    {
       "path": "dsh-desktop/cmd/eduwork-extract/ui_windows_test.go",
       "sha256": "b8001ddccbb7603496bf12899568f5f63fb1fa27645ddae4b9b762f356dcd975"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-extract/ui_windows.go",
-      "sha256": "0790c2cd73f8d6835171b737dae7442256b63264be3a5dbee550f9acbbc54fbc"
+      "sha256": "a66c990abb6eff6a7c9a0151341c5aac75a6e382684f4708b25b6deec79fb449"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-launch/child_windows_test.go",
@@ -888,6 +880,14 @@
       "sha256": "356fd41ba61e309f21ac05fb19624a2ad599e49524c82fc50bcac129100fa21f"
     },
     {
+      "path": "dsh-desktop/internal/shortcut/shortcut_windows_test.go",
+      "sha256": "af2f296b87d2d70cdc6d8f8099feb4b4126b10b968aacb37f535ce896aa9f5d8"
+    },
+    {
+      "path": "dsh-desktop/internal/shortcut/shortcut_windows.go",
+      "sha256": "f2b66dad8afe6c706748fb073f4a78a00b8cefc521e3b54c53643b7542a00fca"
+    },
+    {
       "path": "dsh-desktop/internal/updatecontrol/manager_test.go",
       "sha256": "b867c2e54f76fe62463071d08813184dcd5898c2c243e84e2e4efe5d12a84a22"
     },
@@ -941,11 +941,11 @@
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows_test.go",
-      "sha256": "8a98697a46dc1eee0c148eb210b1bda274b64fb85d94c2d2e0eac6a7b21bf9c7"
+      "sha256": "08e42836f5d8ab01cf5641ef04fe33b9cb95124c24b39f089ee6a52997751506"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows.go",
-      "sha256": "b598057ce211d6abf4bed0d0a7000f80c75c520f616a4cbd913458bfc9b0185f"
+      "sha256": "0428e2cabc08a3bf13ada051d6018ec509e8f5b0a80714240d7b39ab8f8fc131"
     },
     {
       "path": "dsh-desktop/internal/updater/manual_migration_test.go",
@@ -25425,11 +25425,11 @@
     },
     {
       "path": "scripts/lib/windows-directory-installer.mjs",
-      "sha256": "2dc76c38bded34d9e024fdb30ebb1fe1689d61fa452be88cd626226a9c6df735"
+      "sha256": "94f20c909c69f72aa27dc5e3b697391a6755c4657d1a21cff8ec014adff66055"
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "30bcd1da9edd05fb13f057feb4bb8e62d4b1326963199f1ad7cea3f9dfddb041"
+      "sha256": "78477788898ff30fb3e0d1cebc1955dc8f86a33b7f18b7f6f9388522d934b624"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
@@ -25529,7 +25529,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "e449c198a824fc0ef034920a7d4e42a01b4c570f6ae5fde2ccb7edbb35ddbe27"
+      "sha256": "2f565234c7c1aa70550533d3f16888a5a0180e09231f40c52447e2b362d17dc9"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25917,7 +25917,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "2e350746825a200877e5b86ffc89327be4cd661d75f224b9bfa48b2c7684c420"
+      "sha256": "9fc9f80a34c244966cfa74bc1a97e64f63b1aef0d7599a4cd0f37472bb1125a8"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
