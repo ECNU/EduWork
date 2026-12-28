@@ -321,14 +321,6 @@ func CheckBest(ctx context.Context, config Config, channels []string) (Status, e
 	return best, nil
 }
 
-func ValidateArtifactURL(manifestBaseURL, channel, target string) error {
-	base, err := url.Parse(strings.TrimRight(strings.TrimSpace(manifestBaseURL), "/"))
-	if err != nil || base.Scheme != "https" || base.Host == "" || base.User != nil {
-		return errors.New("update manifest base must be an absolute HTTPS URL")
-	}
-	return validateArtifactURL(base, channel, target)
-}
-
 func validateConfig(config Config) (*url.URL, error) {
 	base, err := url.Parse(strings.TrimRight(strings.TrimSpace(config.ManifestBaseURL), "/"))
 	if err != nil || base.Scheme != "https" || base.Host == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {

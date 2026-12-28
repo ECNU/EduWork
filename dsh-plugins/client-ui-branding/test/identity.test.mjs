@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import test from 'node:test'
+import { pathToFileURL } from 'node:url'
+import { nativeEntryIds } from '../../../dsh-host/native-profile.mjs'
 import { genericMarkSVG, productDocumentTitle, productIdentity } from '../src/identity.js'
+
+const upstream = process.env.EDUWORK_TEST_UPSTREAM
+
+test('the desktop profile covers only the reviewed upstream welcome notice', { skip: !upstream }, async () => {
+  const { brand } = JSON.parse(await readFile(new URL('../../../config/distributions/generic.json', import.meta.url), 'utf8'))
+  const notice = await import(pathToFileURL(join(upstream, 'packages/client/ui-settings-models/src/onboarding-copy.ts')))
+  const entries = nativeEntryIds([{ id: 'eduwork-brand-settings', config: brand }])
+  const settings = entries.find(entry => entry.id === notice.WELCOME_NOTICE_SETTINGS_NAMESPACE)
+  assert.ok(brand.upstreamWelcomeNoticeVersion)
+  assert.equal(settings?.config?.[notice.WELCOME_NOTICE_ACK_FIELD], notice.WELCOME_NOTICE_VERSION,
+    'Review the pinned upstream welcome text before changing the distribution notice version')
+})
 
 test('official navigation restores the product title and preserves session names', () => {
   assert.equal(productDocumentTitle('DeepSeek Harness', 'EduWork@Example'), 'EduWork@Example')

@@ -338,6 +338,7 @@ async function buildAndAcceptPublicInstaller({ workspace, coreRoot }) {
   const builderRoot = join(coreRoot, 'scripts/electron-builder')
   await runBundledCli('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: builderRoot })
   await assembleWindows({
+    upstream: workspace.resolvePath('upstream'),
     product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'),
     electronRuntime: workspace.resolvePath('electron/runtime'), node: inputs.node,
     output: candidate, version, dataLayout: 'installed', ...source,

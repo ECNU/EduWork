@@ -135,6 +135,7 @@ export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt
 
 export async function assembleWindows({
   dsh030 = false,
+  upstream,
   product,
   shellBuild,
   electronRuntime,
@@ -198,7 +199,7 @@ export async function assembleWindows({
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
   if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
-  const asarSummary = useAsar ? await packWindowsProductAsar({ product: join(output, 'resources/product'), requireOfficeKit: true }) : null
+  const asarSummary = useAsar ? await packWindowsProductAsar({ upstream, product: join(output, 'resources/product'), requireOfficeKit: true }) : null
   await ensureDir(join(output, 'resources/runtime/bin'))
   await copyFileTo(join(scriptRoot, 'node-bin/node.cmd'), join(output, 'resources/runtime/bin/node.cmd'))
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
@@ -322,6 +323,7 @@ export async function assembleWindows({
 if (isMainModule(import.meta.url)) {
   const { values } = parseArgs({
     options: {
+      upstream: { type: 'string' },
       product: { type: 'string' },
       'shell-build': { type: 'string' },
       'electron-runtime': { type: 'string' },
@@ -341,6 +343,7 @@ if (isMainModule(import.meta.url)) {
     throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> --version <x.y.z> [--node <node.exe>] [--update-manifest-url <url>] [--update-default-policy stable|development] [--data-layout portable|installed] [--portable-migration | --no-portable-migration]')
   }
   await assembleWindows({
+    upstream: values.upstream,
     product: values.product,
     shellBuild: values['shell-build'],
     electronRuntime: values['electron-runtime'],

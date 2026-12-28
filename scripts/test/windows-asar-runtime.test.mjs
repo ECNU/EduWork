@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -9,10 +10,10 @@ import { productRuntimeLayout, productRuntimeRelativePath, RUNTIME_LAYOUT_ASAR_D
 import { asarUnpackedPath as artifactAsarUnpackedPath } from '../../packages/dsh-knowledge-studio/packages/artifact-services/lib/asar-path.js'
 import {
   collectWindowsAsarUnpackSet,
-  discoverOfficePackagePrefixes,
   packWindowsProductAsar,
-  scanWindowsPortableExecutables,
 } from '../lib/windows-asar-runtime.mjs'
+
+const upstream = process.env.EDUWORK_TEST_UPSTREAM
 
 function syntheticPeBuffer() {
   const buf = Buffer.alloc(128)
@@ -51,7 +52,7 @@ test('asarUnpackedPath handles user parent directories containing app.asar witho
   assert.equal(artifactAsarUnpackedPath(looseUnderAsarParent), looseUnderAsarParent)
 })
 
-test('scanWindowsPortableExecutables detects valid PE headers and rejects corrupt .exe files', async t => {
+test('DSH windowsRuntimeCode detects valid PE headers and rejects corrupt .exe files', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-pe-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   await writeTree(root, {
@@ -60,17 +61,17 @@ test('scanWindowsPortableExecutables detects valid PE headers and rejects corrup
     'lib/script.js': 'export const ok = true\n',
     'native/darwin.node': Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0]),
   })
-  const found = await scanWindowsPortableExecutables(root, ['bin/real.exe', 'bin/extensionless', 'lib/script.js', 'native/darwin.node'])
+  const { peFiles: found } = await collectWindowsAsarUnpackSet(root, ['bin/real.exe', 'bin/extensionless', 'lib/script.js', 'native/darwin.node'], { upstream })
   assert.deepEqual(found, ['bin/extensionless', 'bin/real.exe'])
 
   await writeTree(root, { 'bin/broken.exe': 'not a pe binary' })
   await assert.rejects(
-    () => scanWindowsPortableExecutables(root, ['bin/broken.exe']),
-    /invalid PE file: bin\/broken\.exe/,
+    () => collectWindowsAsarUnpackSet(root, ['bin/broken.exe'], { upstream }),
+    /invalid PE file: .*[/\\]bin[/\\]broken\.exe/,
   )
 })
 
-test('discoverOfficePackagePrefixes collects recursive dependencies, peers, and target engine only', async t => {
+test('DSH officePackageDirectories collects recursive dependencies, peers, and target engine only', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-office-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   await writeTree(root, {
@@ -95,7 +96,7 @@ test('discoverOfficePackagePrefixes collects recursive dependencies, peers, and 
     'node_modules/sub-dep/package.json': JSON.stringify({ name: 'sub-dep' }),
     'node_modules/unrelated/package.json': JSON.stringify({ name: 'unrelated' }),
   })
-  const prefixes = await discoverOfficePackagePrefixes(root, { platform: 'win32', arch: 'x64' })
+  const { officePrefixes: prefixes } = await collectWindowsAsarUnpackSet(root, [], { upstream, requireOfficeKit: true })
   assert.deepEqual(prefixes, [
     'node_modules/@deepseek-ai/libreoffice-kit-win32-x64/',
     'node_modules/@deepseek-ai/libreoffice-kit/',
@@ -155,7 +156,7 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
     'node_modules/@eduwork/dsh-verymath/skills/AI4Math-Sagemath-skill/sagemath-skill/references/doc.txt',
     'node_modules/@eduwork/dsh-verymath/skills/AI4Math-Optimization/skills/osqp-solver/scripts/solve_qp.py',
     'node_modules/@eduwork/dsh-diagram/vendor/drawio/index.html',
-  ])
+  ], { upstream })
   assert.equal(peFiles.length, 3)
   assert.equal(unpacked.has('node_modules/@eduwork/node_modules/@remotion/bundler/dist/bundle.js'), false)
   assert.equal(unpacked.has('node_modules/@eduwork/dsh-diagram/vendor/drawio/index.html'), false)
@@ -163,7 +164,9 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
   assert.equal(unpacked.has('node_modules/@eduwork/dsh-verymath/skills/AI4Math-Optimization/skills/osqp-solver/scripts/solve_qp.py'), true)
   assert.equal(unpacked.has('node_modules/@eduwork/dsh-artifact-services/lib/speech.ps1'), true)
 
-  const summary = await packWindowsProductAsar({ product })
+  const summary = await packWindowsProductAsar({ upstream, product })
+  assert.equal(unpacked.has('package.json'), false)
+  assert.equal(unpacked.has('node_modules/@eduwork/dsh-artifact-services/lib/runtime.js'), false)
   assert.equal(summary.totalFiles, 14)
   assert.equal(summary.unpackedFiles, 8)
   assert.equal(summary.packedFiles, 6)
@@ -188,7 +191,7 @@ test('packWindowsProductAsar rejects malformed manifests or missing Office kit b
     'desktop-resources.json': '{not-json',
     'd/package.json': '{}',
   })
-  await assert.rejects(() => packWindowsProductAsar({ product: badResources }), SyntaxError)
+  await assert.rejects(() => packWindowsProductAsar({ upstream, product: badResources }), SyntaxError)
   assert.equal(existsSync(join(badResources, 'app.asar')), false)
   assert.equal(existsSync(join(badResources, 'd/package.json')), true)
   assert.equal(JSON.parse(await readFile(join(badResources, 'assembly.json'), 'utf8')).runtimeLayout, undefined)
@@ -199,9 +202,48 @@ test('packWindowsProductAsar rejects malformed manifests or missing Office kit b
     'd/package.json': '{}',
   })
   await assert.rejects(
-    () => packWindowsProductAsar({ product: missingOffice, requireOfficeKit: true }),
+    () => packWindowsProductAsar({ upstream, product: missingOffice, requireOfficeKit: true }),
     /libreoffice-kit is missing/,
   )
   assert.equal(existsSync(join(missingOffice, 'app.asar')), false)
   assert.equal(existsSync(join(missingOffice, 'd/package.json')), true)
+})
+
+test('updating DSH and a product plugin leaves the packed dependency bytes in place', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-delta-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const asar = createRequire(new URL('../electron-builder/package.json', import.meta.url))('@electron/asar')
+  const images = []
+  const dependency = 'export const value = 17'
+  for (const version of ['one', 'two']) {
+    const product = join(root, version)
+    const plugin = 'node_modules/@eduwork/new-entry/lib/模块.js'
+    await writeTree(product, {
+      'assembly.json': '{}',
+      'd/package.json': JSON.stringify({ version }),
+      'd/node_modules/immutable/index.js': dependency,
+      'd/node_modules/@deepseek-ai/core/lib/index.js': version === 'one' ? 'v1' : 'v2 updated',
+      'd/node_modules/@deepseek-ai/core/package.json': JSON.stringify({ version }),
+      'd/node_modules/@eduwork/node_modules/vendor/index.js': version === 'one' ? 'small' : 'larger',
+      ...(version === 'two' ? { ['d/' + plugin]: 'export default 42' } : {}),
+    })
+    await packWindowsProductAsar({ upstream, product })
+    const archive = join(product, 'app.asar')
+    const start = 8 + asar.getRawHeader(archive).headerSize
+    const vendor = asar.statFile(archive, join('dsh', 'node_modules/@eduwork/node_modules/vendor/index.js'))
+    assert.equal(start, 8 * 1024 * 1024)
+    if (version === 'two') {
+      assert.ok(Number(asar.statFile(archive, join('dsh', plugin)).offset) > Number(vendor.offset))
+      assert.equal(asar.extractFile(archive, join('dsh', plugin)).toString(), 'export default 42')
+      assert.equal(asar.statFile(archive, join('dsh', plugin)).unpacked, undefined)
+    }
+    const offset = start + Number(asar.statFile(archive, join('dsh', 'node_modules/immutable/index.js')).offset)
+    const kernel = asar.statFile(archive, join('dsh', 'node_modules/@deepseek-ai/core/lib/index.js'))
+    assert.ok(start + Number(kernel.offset) > offset)
+    assert.ok(Number(vendor.offset) > Number(kernel.offset))
+    assert.ok(Number(asar.statFile(archive, join('dsh', 'node_modules/@deepseek-ai/core/package.json')).offset) > Number(vendor.offset))
+    images.push({ offset, data: (await readFile(archive)).subarray(offset, offset + Buffer.byteLength(dependency)).toString() })
+  }
+  assert.deepEqual(images[0], images[1])
+  assert.equal(images[0].data, dependency)
 })

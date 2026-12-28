@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -244,6 +245,10 @@ func TestResolveInstalledLocationStrictClassificationAndBoundaries(t *testing.T)
 	}
 }
 
+func runInspectInstallWithDeps(mode, local, distribution, target, initialMode, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
+	return runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, "", expectedVersion, reader, fixedDrive, enumerateWindowsProcesses)
+}
+
 func TestRunInspectInstallModesBindInitialStateAndVersion(t *testing.T) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -432,6 +437,31 @@ func assertInspectExitCode(t *testing.T, err error, wantCode int) {
 	}
 }
 
+func TestCollectInstalledExeNamesSkipsJunctions(t *testing.T) {
+	root, other := t.TempDir(), t.TempDir()
+	// A directory ending in .exe is a container, not a process name.
+	dir := filepath.Join(root, "工具.exe")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{filepath.Join(dir, "Helper.EXE"), filepath.Join(root, "notes.exe.txt"), filepath.Join(other, "foreign.exe")} {
+		if err := os.WriteFile(file, []byte("test"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	junction := filepath.Join(root, "other")
+	if err := createDirJunctionForTest(junction, other); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"helper.exe": true, "eduwork-electron.exe": true}
+	if got := collectInstalledExeNames(root); !maps.Equal(got, want) {
+		t.Fatalf("executable names = %v, want %v", got, want)
+	}
+	if collectInstalledExeNames(junction)["foreign.exe"] {
+		t.Fatal("followed a redirected root")
+	}
+}
+
 func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -551,7 +581,7 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	// - other EduWork-Electron.exe or unreadable matching installed exe name -> 14
 	// - unrelated SYSTEM process with unreadable path (svchost.exe) -> allowed (0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
-		return []runningProcessEntry{{pid: 4, exeName: "svchost.exe", pathErr: errors.New("access denied")}}, nil
+		return []runningProcessEntry{{pid: 4, exeName: "svchost.exe"}}, nil
 	}), 0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
 		return []runningProcessEntry{{pid: 42, exeName: "EduWork-Host.exe", fullPath: filepath.Join(oldRoot, "resources", "EduWork-Host.exe")}}, nil
@@ -563,16 +593,19 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		return []runningProcessEntry{{pid: 43, exeName: "EduWork-Electron.exe", fullPath: filepath.Join(schoolRoot, "EduWork-Electron.exe")}}, nil
 	}), InspectExitRelocationConflict)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
-		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe", pathErr: errors.New("access denied")}}, nil
+		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe"}}, nil
 	}), InspectExitRelocationConflict)
 
-	// 6. verify-payload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
+	// 6. verifyPromotedPayload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
 	promotedD := filepath.Join(base, "Apps", "PromotedD")
 	seedInstalledFixture(t, promotedD, "eduwork", "0.5.0")
-	assertInspectExitCode(t, runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs), 0)
+	assertInspectExitCode(t, verifyPromotedPayload(promotedD, local, "eduwork", "0.5.0", alwaysFixed), 0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs), 0)
-	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
-		t.Fatal("verify-payload accepted mismatched version")
+	if err := verifyPromotedPayload(promotedD, local, "eduwork", "0.5.1", alwaysFixed); err == nil {
+		t.Fatal("verifyPromotedPayload accepted mismatched version")
+	}
+	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.1", validReader, alwaysFixed, noProcs); err == nil {
+		t.Fatal("installer-pre-old-uninstall accepted mismatched version")
 	}
 	// Missing/empty/unsupported main entry, invalid/oversized package.json, and empty executables in promoted D
 	// must stop BEFORE launching old uninstaller.
@@ -590,8 +623,8 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
 		t.Fatal("installer-pre-old-uninstall accepted empty lib/main.js")
 	}
-	if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
-		t.Fatal("verify-payload accepted empty lib/main.js")
+	if err := verifyPromotedPayload(promotedD, local, "eduwork", "0.5.0", alwaysFixed); err == nil {
+		t.Fatal("verifyPromotedPayload accepted empty lib/main.js")
 	}
 	if err := os.WriteFile(dMain, []byte("export {}\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -613,8 +646,8 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		if err := runInspectInstallWithAllDeps("installer-pre-old-uninstall", local, "eduwork", promotedD, "registered", oldRoot, "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
 			t.Fatalf("installer-pre-old-uninstall accepted invalid package.json (len=%d)", len(badMain))
 		}
-		if err := runInspectInstallWithAllDeps("verify-payload", local, "eduwork", promotedD, "", "", "0.5.0", validReader, alwaysFixed, noProcs); err == nil {
-			t.Fatalf("verify-payload accepted invalid package.json (len=%d)", len(badMain))
+		if err := verifyPromotedPayload(promotedD, local, "eduwork", "0.5.0", alwaysFixed); err == nil {
+			t.Fatalf("verifyPromotedPayload accepted invalid package.json (len=%d)", len(badMain))
 		}
 	}
 	if err := os.WriteFile(dPkg, []byte(`{"version":"0.5.0","type":"module","main":"lib/main.js"}`), 0o600); err != nil {
@@ -779,67 +812,60 @@ func TestRefreshShortcutsInDirUpdatesOnlyMatchingSingleLinkShortcuts(t *testing.
 		t.Fatalf("refreshShortcutsInDir created unexpected shortcut on empty desktop: %v", entries)
 	}
 
-	// Create 3 real .lnk files using WScript.Shell via helper logic:
-	// 1. matching.lnk -> oldExe (should update to newExe)
-	// 2. other.lnk -> otherExe (should remain untouched)
-	// 3. hardlinked.lnk + hardlink-peer.lnk -> oldExe with nlink=2 (should remain untouched)
+	// WScript supplies independent, ASCII-only fixtures. The native Unicode
+	// round trip and the 8.3 alias are covered by the shortcut package.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil {
+		t.Fatal(err)
+	}
+	defer ole.CoUninitialize()
+	unk, err := oleutil.CreateObject("WScript.Shell")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unk.Release()
+	shell, err := unk.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shell.Release()
+	open := func(path string) *ole.IDispatch {
+		t.Helper()
+		res, err := oleutil.CallMethod(shell, "CreateShortcut", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.ToIDispatch()
+	}
 	createLnk := func(path, target, cwd string) {
 		t.Helper()
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err == nil {
-			defer ole.CoUninitialize()
-		}
-		unk, err := oleutil.CreateObject("WScript.Shell")
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer unk.Release()
-		sh, err := unk.QueryInterface(ole.IID_IDispatch)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer sh.Release()
-		res, err := oleutil.CallMethod(sh, "CreateShortcut", path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sc := res.ToIDispatch()
+		sc := open(path)
 		defer sc.Release()
-		_, _ = oleutil.PutProperty(sc, "TargetPath", target)
-		_, _ = oleutil.PutProperty(sc, "WorkingDirectory", cwd)
-		_, _ = oleutil.PutProperty(sc, "IconLocation", target+",0")
+		for key, value := range map[string]string{
+			"TargetPath": target, "WorkingDirectory": cwd, "IconLocation": target + ",0",
+			"Description": "My shortcut", "Arguments": "--user-flag",
+		} {
+			if _, err := oleutil.PutProperty(sc, key, value); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if _, err := oleutil.CallMethod(sc, "Save"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	readLnk := func(path string) (string, string, string) {
+	check := func(path, key, want string) {
 		t.Helper()
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err == nil {
-			defer ole.CoUninitialize()
-		}
-		unk, err := oleutil.CreateObject("WScript.Shell")
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer unk.Release()
-		sh, err := unk.QueryInterface(ole.IID_IDispatch)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer sh.Release()
-		res, err := oleutil.CallMethod(sh, "CreateShortcut", path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sc := res.ToIDispatch()
+		sc := open(path)
 		defer sc.Release()
-		tp, _ := oleutil.GetProperty(sc, "TargetPath")
-		wd, _ := oleutil.GetProperty(sc, "WorkingDirectory")
-		ic, _ := oleutil.GetProperty(sc, "IconLocation")
-		return tp.ToString(), wd.ToString(), ic.ToString()
+		value, err := oleutil.GetProperty(sc, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer value.Clear()
+		if !strings.EqualFold(value.ToString(), want) {
+			t.Fatalf("%s: %s=%q want %q", path, key, value.ToString(), want)
+		}
 	}
 
 	matchingLnk := filepath.Join(desktopDir, "EduWork.lnk")
@@ -853,20 +879,53 @@ func TestRefreshShortcutsInDirUpdatesOnlyMatchingSingleLinkShortcuts(t *testing.
 		t.Fatal(err)
 	}
 
+	if err := os.Remove(oldExe); err != nil {
+		t.Fatal(err)
+	}
 	updated, err := refreshShortcutsInDir(desktopDir, oldRoot, newRoot)
 	if err != nil || updated != 1 {
 		t.Fatalf("refreshShortcutsInDir: updated=%d err=%v, want 1/nil", updated, err)
 	}
-	gotTarget, gotCwd, gotIcon := readLnk(matchingLnk)
-	if !strings.EqualFold(gotTarget, newExe) || !strings.EqualFold(gotCwd, newRoot) || !strings.EqualFold(gotIcon, newExe+",0") {
-		t.Fatalf("matching.lnk not updated properly: target=%q cwd=%q icon=%q", gotTarget, gotCwd, gotIcon)
+	check(matchingLnk, "TargetPath", newExe)
+	check(matchingLnk, "WorkingDirectory", newRoot)
+	check(matchingLnk, "IconLocation", newExe+",0")
+	check(matchingLnk, "Description", "My shortcut")
+	check(matchingLnk, "Arguments", "--user-flag")
+	check(otherLnk, "TargetPath", otherExe)
+	check(hardLnk, "TargetPath", oldExe)
+	check(hardPeer, "TargetPath", oldExe)
+}
+
+func TestRepairRequiresMissingRegisteredTarget(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
 	}
-	gotOther, _, _ := readLnk(otherLnk)
-	if !strings.EqualFold(gotOther, otherExe) {
-		t.Fatalf("other.lnk unexpectedly modified: %q", gotOther)
+	old := filepath.Join(base, "原位置")
+	reg := installedRegistration{privateKeyExists: true, privateLocation: old, uninstallExists: true, uninstallLoc: old, displayVersion: "0.4.16", uninstallString: "\"" + filepath.Join(old, "Uninstall EduWork-Electron.exe") + "\" /currentuser"}
+	reader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return reg, nil
+		}
+		return installedRegistration{}, nil
 	}
-	gotHard, _, _ := readLnk(hardLnk)
-	if !strings.EqualFold(gotHard, oldExe) {
-		t.Fatalf("hardlinked.lnk (nlink=2) unexpectedly modified: %q", gotHard)
+	check := func(mode string, want bool) {
+		t.Helper()
+		err := inspectRepair(mode, filepath.Join(base, "Local"), "eduwork", old, old, "0.4.16", "0.5.0", reader, isFixedLocalDrive, func() ([]runningProcessEntry, error) { return nil, nil })
+		if (err == nil) != want {
+			t.Fatalf("%s allowed = %v, want %v (%v)", mode, err == nil, want, err)
+		}
 	}
+	check("installer-init", true)
+	check("installer-pre-promote", true)
+	check("installer-pre-register", false)
+	reg.uninstallExists = false
+	check("installer-init", false)
+	reg.uninstallExists = true
+	seedInstalledFixture(t, old, "eduwork", "0.5.0")
+	check("installer-init", false)
+	check("installer-pre-promote", false)
+	check("installer-pre-register", true)
+	reg.displayVersion = "0.4.17"
+	check("installer-pre-register", false)
 }

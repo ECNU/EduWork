@@ -5,11 +5,13 @@
 // while keeping `resources/app/` and Go updater identity checks intact.
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, existsSync } from 'node:fs'
-import { lstat, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { finished } from 'node:stream/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { run } from './build-util.mjs'
+import { resolveLockedUpstreamCommit } from './windows-installer-ui.mjs'
 import { RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/runtime-layout.mjs'
 
 const BUILDER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../electron-builder')
@@ -38,121 +40,31 @@ const STATIC_UNPACK_EXACT_FILES = new Set([
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const toPosix = path => path.split(sep).join('/')
 
-function supportsPlatformSelector(values, value) {
-  return values === undefined || (!values.includes(`!${value}`)
-    && (values.every(item => item.startsWith('!')) || values.includes(value) || values.includes('any')))
+// Load the exact release scripts beside the already-installed builder dependencies.
+// The build checkout may be sparse or patched, so read the locked Git objects.
+async function windowsScanners(upstream, builderRoot) {
+  if (!upstream) throw new Error('Windows ASAR: pinned DSH checkout is required')
+  const commit = await resolveLockedUpstreamCommit()
+  const dir = await mkdtemp(join(builderRoot, 'node_modules', '.dsh-asar-'))
+  try {
+    const archive = join(dir, 'scripts.tar')
+    await run('git', ['-C', upstream, 'archive', '--output', archive, commit,
+      'scripts/libreoffice-packages.mjs', 'apps/desktop/scripts/*.mjs'])
+    await run('tar', ['-xf', archive, '-C', dir])
+    const load = path => import(pathToFileURL(join(dir, path)).href)
+    const { windowsRuntimeCode } = await load('apps/desktop/scripts/windows-runtime-signature.mjs')
+    const { officePackageDirectories } = await load('scripts/libreoffice-packages.mjs')
+    return { windowsRuntimeCode, officePackageDirectories }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 }
 
-/**
- * Upstream-aligned Office closure discovery (`scripts/libreoffice-packages.mjs`).
- * Returns sorted POSIX relative directory paths (e.g. `node_modules/@deepseek-ai/libreoffice-kit`).
- */
-export async function discoverOfficePackagePrefixes(dRoot, target = { platform: 'win32', arch: 'x64' }, { requireOfficeKit = false } = {}) {
-  const entry = join(dRoot, 'node_modules', '@deepseek-ai', 'libreoffice-kit')
-  if (!existsSync(join(entry, 'package.json'))) {
-    if (requireOfficeKit) throw new Error('Windows ASAR: @deepseek-ai/libreoffice-kit is missing')
-    return []
-  }
-  const entryManifest = JSON.parse(await readFile(join(entry, 'package.json'), 'utf8'))
-  const nativeSuffix = target.platform === 'linux' ? `linux-${target.arch}-glibc` : `${target.platform}-${target.arch}`
-  const engineName = `@deepseek-ai/libreoffice-kit-${nativeSuffix}`
-  if (!Object.hasOwn(entryManifest.optionalDependencies ?? {}, engineName)) {
-    throw new Error(`Windows ASAR: Office engine ${engineName} is not declared for ${target.platform}/${target.arch}`)
-  }
-  const visited = new Set()
-  const prefixes = new Set()
-
-  async function visit(packageDirectory) {
-    const normalized = resolve(packageDirectory)
-    if (visited.has(normalized)) return
-    const rel = relative(dRoot, normalized)
-    if (isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) {
-      throw new Error(`Windows ASAR: Office dependency escapes product runtime: ${packageDirectory}`)
-    }
-    const manifestPath = join(normalized, 'package.json')
-    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-    visited.add(normalized)
-    prefixes.add(`${toPosix(rel)}/`)
-    const req = createRequire(manifestPath)
-    const dependencies = new Set([
-      ...Object.keys(manifest.dependencies ?? {}),
-      ...Object.keys(manifest.optionalDependencies ?? {}),
-      ...Object.keys(manifest.peerDependencies ?? {}),
-    ])
-    for (const name of dependencies) {
-      if (name.startsWith('@deepseek-ai/libreoffice-kit-')) continue
-      const optional = manifest.optionalDependencies?.[name] !== undefined
-        || manifest.peerDependenciesMeta?.[name]?.optional === true
-      const dependencyDirectory = (req.resolve.paths(name) ?? [])
-        .map(directory => join(directory, name))
-        .find(directory => existsSync(join(directory, 'package.json')))
-      if (dependencyDirectory === undefined) {
-        if (optional) continue
-        throw new Error(`Windows ASAR: Office dependency ${name} required by ${manifest.name} is missing`)
-      }
-      if (optional) {
-        const dependency = JSON.parse(await readFile(join(dependencyDirectory, 'package.json'), 'utf8'))
-        if (!supportsPlatformSelector(dependency.os, target.platform)
-          || !supportsPlatformSelector(dependency.cpu, target.arch)) continue
-      }
-      await visit(dependencyDirectory)
-    }
-  }
-
-  await visit(entry)
-  const entryRequire = createRequire(join(entry, 'package.json'))
-  const engineDirectory = (entryRequire.resolve.paths(engineName) ?? [])
-    .map(directory => join(directory, engineName))
-    .find(directory => existsSync(join(directory, 'package.json')))
-  if (!engineDirectory) {
-    throw new Error(`Windows ASAR: Office engine ${engineName} is missing`)
-  }
-  await visit(engineDirectory)
-  return [...prefixes].sort((a, b) => a.localeCompare(b, 'en'))
-}
-
-/**
- * Upstream-aligned PE header scanner (`apps/desktop/scripts/windows-runtime-signature.mjs`).
- * Inspects actual MZ + PE\0\0 headers rather than trusting file extensions.
- */
-export async function scanWindowsPortableExecutables(dRoot, relativeFiles) {
-  const peFiles = []
-  let next = 0
-  let failure
-  async function inspect(rel) {
-    const abs = join(dRoot, rel)
-    const handle = await open(abs, 'r')
-    let portableExecutable = false
-    let windowsCandidate = false
-    try {
-      const header = Buffer.alloc(64)
-      const { bytesRead } = await handle.read(header, 0, header.length, 0)
-      windowsCandidate = bytesRead >= 2 && header.readUInt16LE(0) === 0x5a4d
-      if (bytesRead === 64 && windowsCandidate) {
-        const signature = Buffer.alloc(4)
-        const offset = header.readUInt32LE(0x3c)
-        if (offset >= 64) {
-          const read = await handle.read(signature, 0, 4, offset)
-          portableExecutable = read.bytesRead === 4 && signature.readUInt32LE(0) === 0x4550
-        }
-      }
-    } finally {
-      await handle.close()
-    }
-    if (portableExecutable) peFiles.push(rel)
-    else if (windowsCandidate || ['.exe', '.dll', '.pyd'].includes(extname(rel).toLowerCase())) {
-      throw new Error(`Windows ASAR: invalid PE file: ${rel}`)
-    }
-  }
-  async function worker() {
-    while (failure === undefined && next < relativeFiles.length) {
-      const rel = relativeFiles[next++]
-      try { await inspect(rel) } catch (error) { failure ??= { error } }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(8, relativeFiles.length) }, worker))
-  if (failure !== undefined) throw failure.error
-  return peFiles.sort((a, b) => a.localeCompare(b, 'en'))
+// Keep third-party files ahead of DSH, product dependencies and plugin entry points.
+function archiveGroup({ rel }) {
+  if (!rel.includes('/') || rel.endsWith('/package.json') || /^node_modules\/@(eduwork|chatecnu-work)\/[^/]+\/lib\//.test(rel)) return 3
+  if (rel.startsWith('node_modules/@eduwork/node_modules/')) return 2
+  return Number(rel.startsWith('node_modules/@deepseek-ai/'))
 }
 
 export function matchesStaticUnpackRule(rel) {
@@ -165,11 +77,19 @@ export function matchesStaticUnpackRule(rel) {
   return false
 }
 
-export async function collectWindowsAsarUnpackSet(dRoot, relativeFiles, { target = { platform: 'win32', arch: 'x64' }, requireOfficeKit = false } = {}) {
-  const [officePrefixes, peFiles] = await Promise.all([
-    discoverOfficePackagePrefixes(dRoot, target, { requireOfficeKit }),
-    scanWindowsPortableExecutables(dRoot, relativeFiles),
+export async function collectWindowsAsarUnpackSet(dRoot, relativeFiles, {
+  upstream, builderRoot = BUILDER_ROOT, target = { platform: 'win32', arch: 'x64' }, requireOfficeKit = false,
+}) {
+  const hasOffice = existsSync(join(dRoot, 'node_modules/@deepseek-ai/libreoffice-kit/package.json'))
+  if (requireOfficeKit && !hasOffice) throw new Error('Windows ASAR: @deepseek-ai/libreoffice-kit is missing')
+  const { windowsRuntimeCode, officePackageDirectories } = await windowsScanners(upstream, builderRoot)
+  const [office, code] = await Promise.all([
+    hasOffice ? officePackageDirectories(dRoot, target) : [],
+    windowsRuntimeCode(dRoot),
   ])
+  const relativeName = path => toPosix(relative(dRoot, path))
+  const peFiles = code.map(relativeName)
+  const officePrefixes = office.map(path => relativeName(path) + '/').sort((a, b) => a.localeCompare(b, 'en'))
   const unpacked = new Set(peFiles)
   for (const rel of relativeFiles) {
     if (unpacked.has(rel)) continue
@@ -351,6 +271,27 @@ export async function verifyWindowsProductAsar({ product, expectedFiles, unpacke
   }
 }
 
+// Keep the dependency bytes at the same file offset when a plugin changes the index.
+// Use the public Pickle codec already used by electron-builder. File offsets stay relative to the body.
+async function alignAsarIndex(asarPath, asar, builderRoot) {
+  const { headerString, headerSize } = asar.getRawHeader(asarPath)
+  const start = 8 + headerSize
+  // The current ~10 MiB index can grow to 16 MiB without shifting the compressed payload.
+  const boundary = 8 * 1024 * 1024
+  const padding = Math.ceil(start / boundary) * boundary - start
+  if (!padding) return
+  const pickle = createRequire(join(builderRoot, 'package.json'))('chromium-pickle-js')
+  const header = pickle.createEmpty(), size = pickle.createEmpty()
+  header.writeString(headerString + ' '.repeat(padding))
+  size.writeUInt32(header.toBuffer().length)
+  async function* aligned() {
+    yield size.toBuffer()
+    yield header.toBuffer()
+    yield* createReadStream(asarPath, { start })
+  }
+  await atomicWriteFile(asarPath, aligned())
+}
+
 async function atomicWriteFile(filePath, content) {
   const temporary = `${filePath}.${randomUUID()}.tmp`
   try {
@@ -368,6 +309,7 @@ async function atomicWriteFile(filePath, content) {
  */
 export async function packWindowsProductAsar({
   product,
+  upstream,
   asarModule,
   builderRoot = BUILDER_ROOT,
   target = { platform: 'win32', arch: 'x64' },
@@ -410,9 +352,10 @@ export async function packWindowsProductAsar({
   const relativeFiles = files.map(f => f.rel)
   const [expectedFiles, { unpacked: unpackedFiles, peFiles, officePrefixes }] = await Promise.all([
     digestFilesConcurrently(files),
-    collectWindowsAsarUnpackSet(dRoot, relativeFiles, { target, requireOfficeKit }),
+    collectWindowsAsarUnpackSet(dRoot, relativeFiles, { upstream, builderRoot, target, requireOfficeKit }),
   ])
 
+  files.sort((a, b) => archiveGroup(a) - archiveGroup(b))
   const streams = [
     { type: 'directory', path: 'dsh', unpacked: false },
     ...directories.map(dir => ({
@@ -435,6 +378,7 @@ export async function packWindowsProductAsar({
   try {
     const out = await asar.createPackageFromStreams(asarPath, streams)
     await finished(out)
+    await alignAsarIndex(asarPath, asar, builderRoot)
     const summary = await verifyWindowsProductAsar({
       product,
       expectedFiles,

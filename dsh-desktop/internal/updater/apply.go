@@ -126,20 +126,6 @@ func LaunchPendingHelperFor(stateDir, current string, parentPID int) error {
 	return command.Process.Release()
 }
 
-func LaunchScheduledIfNeeded(stateDir string) (bool, error) {
-	pending, err := LoadPending(stateDir)
-	if errors.Is(err, os.ErrNotExist) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if pending.State != "ready" || !pending.InstallOnNextStart {
-		return false, nil
-	}
-	return true, LaunchPendingHelper(stateDir)
-}
-
 // A manually installed newer build must never apply an older cached download.
 // Leave active transactions alone; their installer still owns the receipt.
 func DiscardSupersededPending(stateDir, currentVersion string) error {

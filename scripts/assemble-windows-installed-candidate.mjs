@@ -62,6 +62,7 @@ if (isMainModule(import.meta.url)) {
   const candidate = join(output, 'electron-candidate')
   await ensureDir(output)
   await assembleWindows({
+    upstream: join(workspace, 'upstream'),
     product: join(workspace, 'product'), shellBuild: join(workspace, 'shell'),
     electronRuntime: join(workspace, 'electron/runtime'), node: inputs.node,
     output: candidate, version: source.version, dataLayout: 'installed',

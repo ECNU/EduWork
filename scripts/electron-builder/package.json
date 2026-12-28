@@ -3,6 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "dependencies": {
+    "@electron/asar": "3.4.1",
+    "chromium-pickle-js": "0.2.0",
     "electron-builder": "26.17.0"
   }
 }

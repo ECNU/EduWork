@@ -11,8 +11,8 @@ import { installedToastActivatorClsid, installerInclude, installerProject, packW
 import { desktopBuildTargets } from '../desktop-build-targets.mjs'
 import { directoryInstallSection, directoryInstallerExits, directoryInstallerInit, directoryUninstaller } from '../lib/windows-directory-installer.mjs'
 import {
-  BRAND_SPECS, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
-  escapeCppWideLiteral, extractLargestIconPng, patchUpstreamCppSource, prepareWindowsInstallerUi,
+  BRAND_SPECS, adaptDirectoriesNsh, adaptInstallerLocales, adaptLifecycleNsh, adaptPagesNsh, adaptPathNsh,
+  escapeCppWideLiteral, extractLargestIconPng, installerMacros, patchUpstreamCppSource, prepareWindowsInstallerUi,
   readBmpInfo, readPngDimensions, safeAsciiFilenamePrefix, safeInstallerFolderName, verifyX86PeDll,
 } from '../lib/windows-installer-ui.mjs'
 import { verifyInstalledPayload } from '../lib/installed-payload-verify.mjs'
@@ -326,14 +326,40 @@ test('NSIS include checks the installer cache path per distribution', () => {
   ].join('\n')))
 })
 
-test('NSIS include leaves customFinishPage empty and wires frameless welcome and instfiles callbacks', () => {
+test('installer callbacks are included before staging and only on the install pass', () => {
   const include = installerInclude(desktop)
+  const macros = '!include "${EDUWORK_INSTALLER_UI_DIR}\\installer-macros.nsh"'
+  assert.equal(include.split(macros).length, 2)
+  assert.ok(include.includes('!define DSH_INSTALLER_LOG_DIR'))
+  assert.ok(include.indexOf('!define DSH_INSTALLER_LOG_DIR') < include.indexOf(macros))
+  assert.ok(include.indexOf(macros) < include.indexOf('installer-directories.nsh"'))
+  assert.ok(include.indexOf(macros) < include.indexOf('!ifdef BUILD_UNINSTALLER'))
+  assert.throws(() => installerMacros(''), /customWelcomePage/)
+  assert.throws(() => installerMacros('!macro customWelcomePage\n!macroend\n!macro customWelcomePage\n!macroend'), /customWelcomePage/)
+  assert.throws(() => installerMacros('!macro customWelcomePage\n!macro other\n!macroend'), /customWelcomePage/)
+  assert.match(include, /ManifestDPIAware true\n!define MUI_CUSTOMFUNCTION_GUIINIT InstallerGuiInit/)
+})
+
+function verifyInstallerCallbacks(macros) {
+  const include = installerInclude(desktop).replace('!include "${EDUWORK_INSTALLER_UI_DIR}\\installer-macros.nsh"', () => macros)
+  assert.equal([...macros.matchAll(/^!macro /gm)].length, 7)
+  assert.match(macros, /^!macro InstallerPublishStage Stage$/m)
+  assert.match(macros, /^!macro customFinishPage$/m)
   const finishPage = include.match(/!macro customFinishPage\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.doesNotMatch(finishPage, /MUI_PAGE_FINISH|MUI_FINISHPAGE_RUN|Exec /)
   assert.match(include, /!macro customWelcomePage\n\s+Page custom InstallerWelcome InstallerWelcomeLeave\n!macroend/)
   assert.match(include, /!macro customPageAfterChangeDir\n\s+!define MUI_PAGE_CUSTOMFUNCTION_PRE InstallerBeforeInstall\n\s+!define MUI_PAGE_CUSTOMFUNCTION_SHOW InstallerProgressShow\n\s+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE InstallerProgressLeave\n!macroend/)
-  assert.match(include, /ManifestDPIAware true\n!define MUI_CUSTOMFUNCTION_GUIINIT InstallerGuiInit/)
-})
+  const extractIdx = include.indexOf('!macro customInstallerExtract ')
+  const extractFailIdx = include.indexOf('!macro customInstallerExtractFailed ')
+  const dirFailIdx = include.indexOf('!macro customInstallerDirectoryFailed')
+  const dirIncludeIdx = include.indexOf('installer-directories.nsh"')
+  assert.ok(extractIdx > 0 && extractIdx < dirIncludeIdx)
+  assert.ok(extractFailIdx > 0 && extractFailIdx < dirIncludeIdx)
+  assert.ok(dirFailIdx > 0 && dirFailIdx < dirIncludeIdx)
+  assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
+  assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
+  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include "\$\{EDUWORK_INSTALLER_UI_DIR\}\\installer-directories\.nsh"/)
+}
 
 test('NSIS migration guard proceeds only on an explicit no-process result and ordinary installs use InstallerFindProcess with rollback cleanup', () => {
   const guard = installerInclude(desktop).match(/!macro customCheckAppRunning\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
@@ -612,28 +638,34 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   assert.ok(section.indexOf('!insertmacro EduWorkExecuteRelocation') < section.indexOf('SetOutPath $INSTDIR'))
   assert.ok(section.indexOf('!insertmacro EduWorkSnapshotRegistration') < section.indexOf('Call dshPromoteDirectories'))
   assert.ok(section.indexOf('Call dshPromoteDirectories') < section.indexOf('!insertmacro registryAddInstallInfo'))
-  assert.doesNotMatch(section, /Call uninstallOldVersion/)
-  assert.match(section, /!ifmacrodef uninstallOldVersion\n  !macroundef uninstallOldVersion\n!endif\n!macro uninstallOldVersion ROOT_KEY/)
-  assert.match(section, /\$R4 == \$INSTDIR[\s\S]+!insertmacro EduWorkExecuteRelocation[\s\S]+StrCpy \$R0 0/)
-  assert.match(section, /\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+!insertmacro InstallerPublishStage 3[\s\S]+\$\{Else\}[\s\S]+\$\{If\} \$EduWorkInitialInstallMode == "fresh"\n\s+Call EduWorkPromoteEmptyTarget\n\s+\$\{Else\}\n\s+Call dshPromoteDirectories/)
+  assert.doesNotMatch(section, /(?:!macro|!insertmacro|Call) (?:uninstallOldVersion|handleUninstallResult)|StrCpy \$R0 0/)
+  assert.equal(section.match(/!insertmacro EduWorkExecuteRelocation/g)?.length, 1)
+  assert.match(section, /!insertMacro setIsTryToKeepShortcuts[\s\S]+ReadRegStr \$R4 HKCU "\$\{INSTALL_REGISTRY_KEY\}" InstallLocation[\s\S]+\$\{While\} \$R5 > 3[\s\S]+StrCpy \$R4 \$R4 -1[\s\S]+\$\{If\} \$R4 == \$INSTDIR\s+\$\{OrIf\} \$R4 == ""\s+!insertmacro EduWorkVerifyBeforeSideEffects\s+\$\{Else\}\s+!insertmacro EduWorkExecuteRelocation\s+\$\{EndIf\}\s+ClearErrors/)
+  assert.equal(directoryInstallSection(install.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n')), section)
+  for (const anchor of ['!insertmacro uninstallOldVersion SHELL_CONTEXT', '!insertmacro handleUninstallResult HKEY_CURRENT_USER']) {
+    assert.throws(() => directoryInstallSection(install.replace(anchor, '')), /template changed/)
+  }
+  assert.match(section, /\$\{If\} \$EduWorkOldUninstallCommitted == "1"[\s\S]+!insertmacro InstallerPublishStage 3[\s\S]+\$\{Else\}\s+!insertmacro EduWorkSnapshotRegistration\s+!insertmacro EduWorkVerifyBeforeSideEffects\s+Call dshPromoteDirectories/)
+  assert.equal(section.match(/!insertmacro EduWorkVerifyBeforeSideEffects/g).length, 2)
+  assert.doesNotMatch(section, /!ifmacrodef EduWork/)
   assert.doesNotMatch(section, /!insertmacro installApplicationFiles|File \/oname=uninstallerIcon\.ico/)
   for (const anchor of ['!include installer.nsh', '!insertmacro installApplicationFiles', '!insertmacro setLinkVars']) {
     assert.throws(() => directoryInstallSection(install.replace(anchor, '')), /template changed/)
     assert.throws(() => directoryInstallSection(`${install}\n${anchor}`), /template changed/)
   }
 
-  for (const [name, count] of [['allowOnlyOneInstallerInstance.nsh', 2], ['installUtil.nsh', 2]]) {
+  for (const [name, count] of [['allowOnlyOneInstallerInstance.nsh', 2], ['installUtil.nsh', 0]]) {
     const helper = await readTemplate(`include/${name}`)
     const patched = directoryInstallerExits(helper)
     assert.equal([...patched.matchAll(/!ifndef BUILD_UNINSTALLER\n +Call dshCleanupDirectories\n +!endif\n +Quit/g)].length, count)
     if (name === 'installUtil.nsh') {
-      assert.match(patched, /\$\{if\} \$\{Errors\}[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\)" \/SD IDOK[\s\S]+SetErrorLevel 2[\s\S]+Call dshCleanupDirectories[\s\S]+Quit/)
-      assert.match(patched, /MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(uninstallFailed\): \$R0" \/SD IDOK/)
-      assert.doesNotMatch(patched, /IfErrors 0 \+3/)
-      // Dead EB uninstallOldVersion helpers and --delete-app-data forwarding are stripped cleanly so makensis -WX never hits warning 6010.
-      assert.doesNotMatch(patched, /Function\s+(?:GetInQuotes|GetFileParent|uninstallOldVersion)\b/)
-      assert.doesNotMatch(patched, /--delete-app-data/)
-      assert.match(patched, /Function\s+handleUninstallResult\b/)
+      // The pinned relocation path checks launch, exit and postconditions directly.
+      assert.doesNotMatch(patched, /GetInQuotes|GetFileParent|uninstallOldVersion|handleUninstallResult|--delete-app-data|uninstallFailed|\bQuit\b/)
+      assert.match(patched, /!macro moveFile FROM TO[\s\S]+!macro copyFile FROM TO[\s\S]+!macro setIsTryToKeepShortcuts/)
+      for (const anchor of ['Function handleUninstallResult', 'Function uninstallOldVersion', 'Call uninstallOldVersion']) {
+        assert.throws(() => directoryInstallerExits(helper.replace(anchor, '')), /template changed/)
+      }
+      assert.throws(() => directoryInstallerExits(helper + '\nUnexpected'), /template changed/)
     }
     assert.throws(() => directoryInstallerExits(helper.replace(/^ +Quit$/m, '')), /template changed/)
     assert.throws(() => directoryInstallerExits(`${helper}\n    Quit`), /template changed/)
@@ -645,6 +677,8 @@ test('directory installation adapts the locked 26.17.0 templates and fails on an
   assert.equal(directoryUninstaller(uninstall.replaceAll('\n', '\r\n')), uninstaller)
   assert.match(uninstaller, /Var dshUninstallDirectory\nFunction un\.onInit\n  StrCpy \$dshUninstallDirectory \$INSTDIR\n  InitPluginsDir\n  SetOutPath \$PLUGINSDIR/)
   assert.ok(uninstaller.indexOf('"/allusers"') < uninstaller.indexOf('call un.checkAppRunning'))
+  assert.equal(uninstaller.match(/!insertmacro EduWorkVerifyUninstallOwner/g).length, 2)
+  assert.doesNotMatch(uninstaller, /!ifmacrodef EduWorkVerifyUninstallOwner/)
   assert.ok(uninstaller.indexOf('!insertmacro EduWorkVerifyUninstallOwner') < uninstaller.indexOf('call un.checkAppRunning'))
   assert.match(uninstaller, /!insertmacro initMultiUser\n  StrCpy \$installMode CurrentUser\n  SetShellVarContext current\n  StrCpy \$INSTDIR \$dshUninstallDirectory/)
   const unSection = uninstaller.slice(uninstaller.indexOf('Section "un.'))
@@ -703,29 +737,40 @@ test('the Node preloader patches the builder CLI’s own NSIS module', async t =
   assert.equal(result.status, 0, result.stderr || result.error?.message)
 })
 
+test('only the registered installation can enter the DSH backup branch', () => {
+  const exists = '  ${If} ${FileExists} "$dshFinalDirectory\\*.*"\n'
+  assert.throws(() => adaptDirectoriesNsh(''), /backup eligibility/)
+  assert.throws(() => adaptDirectoriesNsh(exists.repeat(2)), /multiple times/)
+  assert.equal(adaptDirectoriesNsh(exists.replace('\n', '\r\n')), [
+    '  ${If} $EduWorkInitialInstallMode == "registered"',
+    '  ${AndIf} $EduWorkInitialRegisteredDir != ""',
+    '  ${AndIf} $EduWorkInitialRegisteredDir == $dshFinalDirectory',
+    '  ${AndIf} ${FileExists} "$dshFinalDirectory\\*.*"',
+    '',
+  ].join('\n'))
+})
+
+test('only interactive retries can repair the missing original location', () => {
+  const include = installerInclude(desktop)
+  const init = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)[1]
+  assert.match(init, /installer-init[\s\S]+\$\{AndIfNot\} \$\{Silent\}\s+\$\{AndIfNot\} \$\{isUpdated\}[\s\S]+StrCpy \$EduWorkInitialInstallMode "repair"[\s\S]+MB_DEFBUTTON2 .*INSTALLER_REPAIR_ORIGINAL.*\/SD IDNO/)
+  assert.match(include, /!macro EduWorkSnapshotRegistration[\s\S]+If\} \$EduWorkInitialInstallMode != "fresh"[\s\S]+ReadRegStr \$EduWorkPrevPrivateLoc/)
+  assert.match(include, /!macro EduWorkVerifyRepairPayload[\s\S]+--mode installer-pre-register .*--previous-version "\$EduWorkRepairVersion"/)
+})
+
 test('NSIS wires 4-stage extraction, verifies registration before releasing backup, and updates Toast shortcut', () => {
   const include = installerInclude(desktop)
-  const extractIdx = include.indexOf('!macro customInstallerExtract ')
-  const extractFailIdx = include.indexOf('!macro customInstallerExtractFailed ')
-  const dirFailIdx = include.indexOf('!macro customInstallerDirectoryFailed')
-  const dirIncludeIdx = include.indexOf('installer-directories.nsh"')
-  assert.ok(extractIdx > 0 && extractIdx < dirIncludeIdx)
-  assert.ok(extractFailIdx > 0 && extractFailIdx < dirIncludeIdx)
-  assert.ok(dirFailIdx > 0 && dirFailIdx < dirIncludeIdx)
-  assert.match(include, /!macro customInstallerExtract Archive\n\s+!insertmacro InstallerPublishStage 1[\s\S]+window-frame\.dll::InstallerExtract/)
-  assert.match(include, /!macro customInstallerExtractFailed Archive[\s\S]+window-frame\.dll::InstallerReportExtractFailure/)
-  assert.match(include, /!macro customInstallerDirectoryFailed[\s\S]+window-frame\.dll::InstallerReportDirectoryFailure[\s\S]+!include "\$\{EDUWORK_INSTALLER_UI_DIR\}\\installer-directories\.nsh"/)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "delete-app-data"/)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$R2 "eduwork-portable-migration"/)
   assert.match(include, /Function EduWorkValidateTargetPath[\s\S]+inspect-install --mode validate-target/)
-  const promoteEmpty = include.match(/Function EduWorkPromoteEmptyTarget\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
-  assert.match(promoteEmpty, /remove-empty[\s\S]+promote[\s\S]+StrCpy \$dshNewMoved "1"/)
-  assert.doesNotMatch(promoteEmpty, /\$dshOldDirectory|\$dshOldMoved/)
   const execReloc = include.match(/!macro EduWorkExecuteRelocation\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call EduWorkPromoteEmptyTarget[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$EduWorkRelocatedPromoted "1"\n\s+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call dshPromoteDirectories[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   const afterProtection = execReloc.slice(execReloc.indexOf('StrCpy $dshRecoveryStopped "1"'))
   assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|StrCpy \$dshNewMoved "1"|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload|WriteRegStr|CreateShortCut/)
   assert.equal([...execReloc.matchAll(/ExecWait /g)].length, 1)
+  assert.doesNotMatch(include, /EduWorkRelocatedPromoted|customUnInstallCheck/)
+  assert.equal(include.match(/StrCpy \$EduWorkOldUninstallCommitted "1"/g)?.length, 1)
+  assert.match(execReloc, /ExecWait [^\n]+ \$R0\n\s+StrCpy \$R1 0\n\s+\$\{If\} \$\{Errors\}\n\s+StrCpy \$R1 1\n\s+\$\{EndIf\}[\s\S]+post-old-uninstall[\s\S]+Pop \$R2/)
   assert.doesNotMatch(execReloc, /--updated|--keep-shortcuts|--delete-app-data/)
   const customInit = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(customInit, /inspect-install --mode installer-init[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
@@ -733,7 +778,7 @@ test('NSIS wires 4-stage extraction, verifies registration before releasing back
   assert.match(verifySideEffects, /inspect-install --mode installer-pre-promote[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+Call dshCleanupDirectories\n\s+SetErrorLevel 2\n\s+Quit/)
   const install = include.match(/!macro customInstall\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(install, /WriteRegStr SHELL_CONTEXT "\$\{UNINSTALL_REGISTRY_KEY\}" InstallLocation "\$INSTDIR"[\s\S]+inspect-install --mode verify-registration[\s\S]+\$EduWorkOldUninstallCommitted == "1"[\s\S]+INSTALLER_RELOCATION_REG_FAILED[\s\S]+Call dshCleanupDirectories[\s\S]+Push \$0[\s\S]+\$\{if\} \$\{Errors\}[\s\S]+!insertmacro InstallerPublishStage 4\n\s+!insertmacro dshFinishDirectories/)
-  assert.match(install, /installedToastShortcutDone:\n\s+\$\{If\} \$EduWorkRelocatedPromoted == "1"[\s\S]+refresh-relocated-shortcuts/)
+  assert.match(install, /installedToastShortcutDone:\n\s+\$\{If\} \$EduWorkOldUninstallCommitted == "1"[\s\S]+refresh-relocated-shortcuts/)
   assert.ok(install.includes(String.raw`GetFileAttributesW(w "\\?\$dshOldDirectory")i.r1 ?e`))
   assert.ok(install.includes('finish: previous installation directory remains: $dshOldDirectory'))
   assert.ok(install.includes('finish: could not verify removal of previous installation directory (Windows error $2): $dshOldDirectory'))
@@ -1067,7 +1112,10 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   const root = await mkdtemp(join(tmpdir(), 'eduwork-ui-prep-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const publicIcon = fileURLToPath(new URL('../../assets/eduwork/icon.ico', import.meta.url))
-  const stubCompile = async ({ cppDir, uiDir }) => {
+  const stubCompile = async ({ cppDir, uiDir, scriptPath }) => {
+    const compiler = await readFile(scriptPath, 'utf8')
+    assert.match(compiler, /vcvars32\.bat[\s\S]+cl \/nologo \/LD \/utf-8 [^\n]+\/WX [^\n]+\/link/)
+    assert.doesNotMatch(compiler, /Add-Type -AssemblyName System\.Drawing/)
     const frame = await readFile(join(cppDir, 'window-frame.cpp'), 'utf8')
     const extractReport = await readFile(join(cppDir, 'extract-report.h'), 'utf8')
     const uninstallReport = await readFile(join(cppDir, 'uninstall-report.h'), 'utf8')
@@ -1081,7 +1129,7 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
 
   // Public edition (uses sibling icon-512.png beside icon.ico)
   const pubUi = join(root, 'pub-ui')
-  await prepareWindowsInstallerUi({
+  const { commit } = await prepareWindowsInstallerUi({
     upstream: upstreamCandidate,
     desktop,
     icon: publicIcon,
@@ -1092,12 +1140,22 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   const pubStrings = await readFile(join(pubUi, 'strings.nsh'), 'utf8')
   const pubPath = await readFile(join(pubUi, 'path.nsh'), 'utf8')
   const pubPages = await readFile(join(pubUi, 'pages.nsh'), 'utf8')
+  const pubLifecycle = await readFile(join(pubUi, 'lifecycle.nsh'), 'utf8')
   const pubDrawing = await readFile(join(pubUi, 'drawing.nsh'), 'utf8')
   const pubDirs = await readFile(join(pubUi, 'installer-directories.nsh'), 'utf8')
+  verifyInstallerCallbacks(await readFile(join(pubUi, 'installer-macros.nsh'), 'utf8'))
+  assert.equal([...pubLifecycle.matchAll(/MessageBox MB_OK\|MB_ICONSTOP "\$\(INSTALLER_UI_ERROR\)" \/SD IDOK/g)].length, 3)
   assert.match(pubPath, /Call EduWorkValidateTargetPath[\s\S]+StrLen \$2 \$0[\s\S]+\$\{While\} \$2 > 3[\s\S]+StrCpy \$0 \$0 -1[\s\S]+\$\{If\} \$0 != \$INSTDIR[\s\S]+\$\{If\} \$2 == \$INSTDIR[\s\S]+\$\{GetParent\} \$INSTDIR \$1[\s\S]+GetTempFileNameW\(w r1/)
   assert.match(pubPages, /InstallerEdit[\s\S]+InstallerBrowse[\s\S]+EduWorkValidateTargetPath[\s\S]+SelectFolderDialog/)
   assert.match(pubDrawing, /Function InstallerDrawEditFrame/)
   assert.match(pubDirs, /!macro dshStageApplication[\s\S]+Function dshPromoteDirectories/)
+  const promote = pubDirs.match(/Function dshPromoteDirectories\n([\s\S]*?)\nFunctionEnd/)?.[1] ?? ''
+  assert.match(promote, /\$\{If\} \$EduWorkInitialInstallMode == "registered"\n  \$\{AndIf\} \$EduWorkInitialRegisteredDir != ""\n  \$\{AndIf\} \$EduWorkInitialRegisteredDir == \$dshFinalDirectory\n  \$\{AndIf\} \$\{FileExists\} "\$dshFinalDirectory\\\*\.\*"[\s\S]+"backup"[\s\S]+StrCpy \$dshOldMoved "1"/)
+  const promoteEmpty = promote.split('\n  ${Else}\n')[1] ?? ''
+  assert.match(promoteEmpty, /"remove-empty"[\s\S]+Call dshRollbackDirectories[\s\S]+SetErrors\s+Return[\s\S]+"promote"[\s\S]+StrCpy \$dshNewMoved "1"/)
+  assert.doesNotMatch(promoteEmpty, /\$dshOldDirectory|\$dshOldMoved|"backup"/)
+  assert.match(pubDirs, /StrCpy \$dshFinalDirectory \$INSTDIR/)
+  assert.match(pubDirs, /kernel32::RemoveDirectoryW[\s\S]+kernel32::MoveFileExW\(w "\$\{SOURCE\}", w "\$\{DESTINATION\}", i 0\)/)
   assert.throws(() => adaptPathNsh('Function InstallerPreflight\nFunctionEnd'), /path\.nsh product validation hook/)
   assert.match(pubStrings, /!ifdef LANG_SIMPCHINESE/)
   assert.match(pubStrings, /!ifdef LANG_ENGLISH/)
@@ -1111,15 +1169,7 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
   const schoolIconDir = join(root, 'school-assets')
   await mkdir(schoolIconDir, { recursive: true })
   const schoolIcon = join(schoolIconDir, 'ecnu.ico')
-  const { deflateSync } = await import('node:zlib')
-  const crc32 = buf => {
-    let c = 0xffffffff
-    for (const byte of buf) {
-      c ^= byte
-      for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1))
-    }
-    return (c ^ 0xffffffff) >>> 0
-  }
+  const { crc32, deflateSync } = await import('node:zlib')
   const pngChunk = (type, data) => {
     const typeBuf = Buffer.from(type, 'ascii')
     const len = Buffer.alloc(4)
@@ -1195,6 +1245,25 @@ test('prepareWindowsInstallerUi stages locked upstream files and renders 24-bit 
       assert.ok(r > 180 && g < 60 && b < 70, `expected crimson school icon pixel at (300,64), got rgb(${r},${g},${b})`)
     }
   }
+
+  // Exercise the upstream rasterizer with its four original PNGs, without the DSH sidebar.
+  const brandDir = join(root, 'custom brand')
+  const brandedUi = join(root, 'custom-ui')
+  await mkdir(brandDir)
+  for (const { name } of BRAND_SPECS) {
+    const png = spawnSync('git', ['-C', upstreamCandidate, 'show', `${commit}:apps/desktop/installer/assets/${name}.png`])
+    assert.equal(png.status, 0)
+    await writeFile(join(brandDir, `${name}.png`), png.stdout)
+  }
+  await prepareWindowsInstallerUi({
+    upstream: upstreamCandidate, desktop, icon: publicIcon, brandDir, uiDir: brandedUi,
+    stagingDir: join(root, 'custom-stage'), compileDll: stubCompile,
+  })
+  for (const { name, width, height } of BRAND_SPECS) {
+    const bmp = await readFile(join(brandedUi, `${name}.bmp`))
+    assert.deepEqual(readBmpInfo(bmp), { width, height, bitsPerPixel: 24 })
+  }
+  assert.ok(!(await readdir(brandedUi)).includes('uninstaller-sidebar.bmp'))
 
   // Explicit --brand-dir missing file validation
   const badBrandDir = join(root, 'bad-brand')

@@ -14,6 +14,7 @@ import (
 	"unsafe"
 
 	"github.com/ecnu/chatecnu-work-dsh-desktop/internal/portable"
+	"github.com/ecnu/chatecnu-work-dsh-desktop/internal/shortcut"
 	"golang.org/x/sys/windows"
 )
 
@@ -324,7 +325,7 @@ func tick() {
 		finished = true
 		installed = r.path
 		if call("SendMessageW", desktopOption, 0xf0, 0, 0) == 1 {
-			if err := createDesktopShortcut(installed); err != nil {
+			if err := shortcut.CreateDesktop(installed, identity.Product); err != nil {
 				message(window, fmt.Sprintf("应用已安装，但桌面快捷方式创建失败。\n\n%s", err))
 			}
 		}
