@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { buildCandidateDeltas } from '../lib/candidate-deltas.mjs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ZipReader, ZipWriter } from '../lib/zip.mjs'
@@ -31,6 +32,18 @@ async function fixture(t, previousRuntime) {
   await mkdir(output)
   return { base, archive, baseManifest, output }
 }
+
+test('public Windows candidates promote the patch and checksum together or leave neither', async t => {
+  const { archive, base, output } = await fixture(t)
+  const options = { archive, bases: [base], product: 'EduWork', version: '0.4.4', output }
+  const [patch] = await buildCandidateDeltas(createWindowsDeltas, options)
+  assert.deepEqual((await readdir(output)).sort(), [patch.name, patch.name + '.sha256'])
+  const retry = join(output, 'retry')
+  await mkdir(retry)
+  await writeFile(base, 'broken')
+  assert.deepEqual(await buildCandidateDeltas(createWindowsDeltas, { ...options, output: retry }), [])
+  assert.deepEqual(await readdir(retry), [])
+})
 
 test('a delta carries the manifest, changed files, user-managed roots and the venv configuration', async t => {
   const { base, archive, baseManifest, output } = await fixture(t)

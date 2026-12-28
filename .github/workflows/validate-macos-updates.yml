@@ -48,6 +48,7 @@ on:
       - 'scripts/macos-update-feed.mjs'
       - 'scripts/test/macos-update-feed.test.mjs'
       - 'scripts/macos-update-delta.mjs'
+      - 'scripts/lib/candidate-deltas.mjs'
       - 'scripts/test/macos-update-delta.test.mjs'
       - 'scripts/update-delta-bases.mjs'
       - 'scripts/test/update-delta-bases.test.mjs'
