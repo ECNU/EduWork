@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T08:57:00.509Z",
-  "fileSetSHA256": "8e629dd133b1d066a9d241ce3b2d19877c668b249ad0b26ceab6434d60a988dd",
+  "createdAt": "2026-12-28T15:02:33.776Z",
+  "fileSetSHA256": "db1d164f91811d68c3dfa2c64218b8698cc5d1b222ee4ac8b5885757642220d3",
   "files": [
     {
       "path": ".gitattributes",
@@ -37,7 +37,7 @@
     },
     {
       "path": ".github/workflows/desktop-candidates.yml",
-      "sha256": "14a659e095e312b5895e54dca1747b92c7016d09c5470d996c993016627c9e2a"
+      "sha256": "466982998cd4d1cd736d10038a421c7787f427579153e4baaa23b4fb8774f832"
     },
     {
       "path": ".github/workflows/development-desktop.yml",
