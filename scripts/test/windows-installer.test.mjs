@@ -748,6 +748,14 @@ test('only the registered installation can enter the DSH backup branch', () => {
   ].join('\n'))
 })
 
+test('only interactive retries can repair the missing original location', () => {
+  const include = installerInclude(desktop)
+  const init = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)[1]
+  assert.match(init, /installer-init[\s\S]+\$\{AndIfNot\} \$\{Silent\}\s+\$\{AndIfNot\} \$\{isUpdated\}[\s\S]+StrCpy \$EduWorkInitialInstallMode "repair"[\s\S]+MB_DEFBUTTON2 .*INSTALLER_REPAIR_ORIGINAL.*\/SD IDNO/)
+  assert.match(include, /!macro EduWorkSnapshotRegistration[\s\S]+If\} \$EduWorkInitialInstallMode != "fresh"[\s\S]+ReadRegStr \$EduWorkPrevPrivateLoc/)
+  assert.match(include, /!macro EduWorkVerifyRepairPayload[\s\S]+--mode installer-pre-register .*--previous-version "\$EduWorkRepairVersion"/)
+})
+
 test('NSIS wires 4-stage extraction, verifies registration before releasing backup, and updates Toast shortcut', () => {
   const include = installerInclude(desktop)
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$0 "delete-app-data"/)
