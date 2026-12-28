@@ -80,6 +80,7 @@ on:
       - 'scripts/prepare-pinned-dsh-product.mjs'
       - 'scripts/macos-update-feed.mjs'
       - 'scripts/macos-update-delta.mjs'
+      - 'scripts/lib/candidate-deltas.mjs'
       - 'scripts/windows-update-delta.mjs'
       - 'scripts/update-delta-bases.mjs'
       - 'scripts/github-update-manifest.mjs'

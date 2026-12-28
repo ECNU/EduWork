@@ -116,7 +116,7 @@ jobs:
           echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
   build:
     name: Build (${{ matrix.platform }})
-    timeout-minutes: ${{ matrix.script == 'windows' && 50 || matrix.platform == 'macos-x64' && 120 || 60 }}
+    timeout-minutes: ${{ matrix.script == 'windows' && 50 || matrix.script == 'macos' && 120 || 60 }}
     needs: policy
     strategy:
       fail-fast: false
@@ -175,7 +175,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.policy.outputs.version }}
         run: node core/scripts/update-delta-bases.mjs "$GITHUB_REPOSITORY" EduWork "$RELEASE_VERSION" ${{ matrix.platform }} "$RUNNER_TEMP/delta-bases"
       - name: Build and validate the Node stage desktop archive
-        timeout-minutes: ${{ matrix.script == 'windows' && 38 || matrix.platform == 'macos-x64' && 105 || 48 }}
+        timeout-minutes: ${{ matrix.script == 'windows' && 38 || matrix.script == 'macos' && 105 || 48 }}
         if: inputs.build_mode == 'node'
         shell: bash
         env:

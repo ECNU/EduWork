@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T08:57:00.509Z",
-  "fileSetSHA256": "8e629dd133b1d066a9d241ce3b2d19877c668b249ad0b26ceab6434d60a988dd",
+  "createdAt": "2026-12-28T16:06:46.786Z",
+  "fileSetSHA256": "ed4bcf30d61b5bebb6f49cfb340097582a580e54da35e4fcf64f1782fe7e2b42",
   "files": [
     {
       "path": ".gitattributes",
@@ -37,7 +37,7 @@
     },
     {
       "path": ".github/workflows/desktop-candidates.yml",
-      "sha256": "14a659e095e312b5895e54dca1747b92c7016d09c5470d996c993016627c9e2a"
+      "sha256": "466982998cd4d1cd736d10038a421c7787f427579153e4baaa23b4fb8774f832"
     },
     {
       "path": ".github/workflows/development-desktop.yml",
@@ -57,7 +57,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "26f8895b854c9ef1bcf3d707c24a7201e284ab0881821a0b25ffa2180a3c182d"
+      "sha256": "a379cd23605992860b7133c93e26d2b00b6d356922a800effe5d74e55d657161"
     },
     {
       "path": ".github/workflows/validate-dsh030.yml",
@@ -73,7 +73,7 @@
     },
     {
       "path": ".github/workflows/validate-macos-updates.yml",
-      "sha256": "0da9c9bd5814552a796c3c89bfea80162a1d10fc6e83225655a6fb97f3692cf9"
+      "sha256": "d09ce3b968aef1c8b686021ef1237ac56574f821602454e4756be63fe56ca4c3"
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
@@ -441,11 +441,11 @@
     },
     {
       "path": "docs/MACOS_UPDATES_EN.md",
-      "sha256": "d0ed490496cfbe4fec7f0b2d9e891e4fdc25561440621e2e4b2ab0e4a2e1ccc1"
+      "sha256": "f7526ec49ceda6265a88e216fdf450daf9a5a30907523bea0c63ee2ee442d5f1"
     },
     {
       "path": "docs/MACOS_UPDATES.md",
-      "sha256": "618bd64297165bcac6d8f459ac6df02b319afeec57307b5f92f1c79ae9daae26"
+      "sha256": "875d63caf2e3ea02acffb16b650a47f6f936abc850d7f5a3afd31b0711df645c"
     },
     {
       "path": "docs/MACOS.md",
@@ -693,7 +693,7 @@
     },
     {
       "path": "docs/UPDATES.md",
-      "sha256": "2f6ad4ce97de519a106b61f442f682a318595d091aadb533e991f343abefe2fa"
+      "sha256": "7ead4f5f462af14139523ce0d1bd01181d38115924addae6b38fb833d853225c"
     },
     {
       "path": "docs/USER_GUIDE.md",
@@ -25345,7 +25345,11 @@
     },
     {
       "path": "scripts/lib/build-util.mjs",
-      "sha256": "8e55b5f5def7b51ef6f18ec7ddf83c80e7a2bdefd37185b4397d6f1ccfed24ce"
+      "sha256": "895eb650fb6b4e6a32aa63ff4f3edcedb2c1881ae55996fb38d163f8855d5b39"
+    },
+    {
+      "path": "scripts/lib/candidate-deltas.mjs",
+      "sha256": "9e28b762953690fe97732ef279c9bf9c7485053413eb4888ae2acef3589f55ac"
     },
     {
       "path": "scripts/lib/client-build.mjs",
@@ -25389,7 +25393,7 @@
     },
     {
       "path": "scripts/lib/macos-stages.mjs",
-      "sha256": "b0463f50602ff9b878ca33fc3b176dfc1659d77f78527b8e939d749d56f317ac"
+      "sha256": "e5425e806260f1e7a41b4a46e3d5e88b040f2fb800869a05290c7ec137eeb779"
     },
     {
       "path": "scripts/lib/native-compile-cache.mjs",
@@ -25445,7 +25449,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "eae642648c196e862271f6489e6c0a5cb8667c4b8382fa9b572c92f9e0c83e79"
+      "sha256": "77749d1810b832c80a022a41649087d692a47b1876034d10011817e923b23ab2"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -25497,7 +25501,7 @@
     },
     {
       "path": "scripts/macos-update-delta.mjs",
-      "sha256": "aa1c55b9e85af307e9dc44ce0a81b7420e0e5541e221709aa5323c08839549d6"
+      "sha256": "9ab42243d666edd89bb06dd8f4d874d0a3157d15b702dc378c606dbf81441379"
     },
     {
       "path": "scripts/macos-update-feed.mjs",
@@ -25841,7 +25845,7 @@
     },
     {
       "path": "scripts/test/macos-update-delta.test.mjs",
-      "sha256": "2e915fac8612f72c7d1f269cf489efc69e1b8ce0642166b7f30ee0d148d38650"
+      "sha256": "3302a4b0157a408fe8a1f986c3c98991a870759bafeba34415aac1690e65c772"
     },
     {
       "path": "scripts/test/macos-update-feed.test.mjs",
@@ -25913,7 +25917,7 @@
     },
     {
       "path": "scripts/test/update-delta-bases.test.mjs",
-      "sha256": "4b34bb1405e9ea84b594751a50e310f0628412cb7e8bc8bdcce1e102235d9138"
+      "sha256": "ddd1a1beed37a0818b6100a0cfedf86fbd482ce8bec7b4015c94dfd81f338488"
     },
     {
       "path": "scripts/test/verymath-assembly.test.mjs",
@@ -25925,7 +25929,7 @@
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
-      "sha256": "b9de0bd2108646acecf4aa6a3a8481fd15887104827f2b69d4e84420feb6a241"
+      "sha256": "3af3712a268c28d49b6b541f86a32e4af0809a2f99796631cf1cd63b88d69de9"
     },
     {
       "path": "scripts/test/zip-entry.test.mjs",
@@ -25933,7 +25937,7 @@
     },
     {
       "path": "scripts/update-delta-bases.mjs",
-      "sha256": "6ba1be0ad43646cdab8304b117415c8981f9aa498fb0e3cbdcabb4150b180c0b"
+      "sha256": "0df00da14701452a1a9f7b9341d7d2ff3f695530e2059c681d71265f3ace95cc"
     },
     {
       "path": "scripts/validate-distribution-config.mjs",
