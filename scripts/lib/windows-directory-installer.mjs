@@ -42,64 +42,45 @@ export function directoryInstallSection(source) {
 !macroundef extractUsing7za
 !macro extractUsing7za FILE
   !insertmacro dshExtractPayload "\${FILE}"
-!macroend
-!ifmacrodef uninstallOldVersion
-  !macroundef uninstallOldVersion
-!endif
-!macro uninstallOldVersion ROOT_KEY
-  StrCpy $EduWorkRelocatedPromoted "0"
-  StrCpy $EduWorkOldUninstallCommitted "0"
-  !insertmacro readReg $R4 "\${ROOT_KEY}" "\${INSTALL_REGISTRY_KEY}" InstallLocation
-  StrLen $R5 $R4
-  \${While} $R5 > 3
-    StrCpy $R6 $R4 1 -1
-    \${If} $R6 != "\\"
-      \${ExitWhile}
-    \${EndIf}
-    StrCpy $R4 $R4 -1
-    StrLen $R5 $R4
-  \${EndWhile}
-  \${If} $R4 == $INSTDIR
-  \${OrIf} $R4 == ""
-    !ifmacrodef EduWorkVerifyBeforeSideEffects
-      !insertmacro EduWorkVerifyBeforeSideEffects
-    !endif
-    StrCpy $R0 0
-    ClearErrors
-  \${Else}
-    !ifmacrodef EduWorkExecuteRelocation
-      !insertmacro EduWorkExecuteRelocation
-    !else
-      DetailPrint "Aborting installation: registered InstallLocation ($R4) differs from target ($INSTDIR)."
-      Call dshCleanupDirectories
-      SetErrorLevel 2
-      Quit
-    !endif
-    StrCpy $R0 0
-    ClearErrors
-  \${EndIf}
 !macroend`)
+  // Per-user relocation checks launch, exit code and registration itself.
+  // Remove both stock uninstall calls so only the verified uninstaller can run.
+  result = replaceOnce(result, `!insertmacro uninstallOldVersion SHELL_CONTEXT
+!insertmacro handleUninstallResult SHELL_CONTEXT
+
+\${if} $installMode == "all"
+  !insertmacro uninstallOldVersion HKEY_CURRENT_USER
+  !insertmacro handleUninstallResult HKEY_CURRENT_USER
+\${endIf}`, `ReadRegStr $R4 HKCU "\${INSTALL_REGISTRY_KEY}" InstallLocation
+StrLen $R5 $R4
+\${While} $R5 > 3
+  StrCpy $R6 $R4 1 -1
+  \${If} $R6 != "\\"
+    \${ExitWhile}
+  \${EndIf}
+  StrCpy $R4 $R4 -1
+  StrLen $R5 $R4
+\${EndWhile}
+\${If} $R4 == $INSTDIR
+\${OrIf} $R4 == ""
+  !insertmacro EduWorkVerifyBeforeSideEffects
+\${Else}
+  !insertmacro EduWorkExecuteRelocation
+\${EndIf}
+ClearErrors`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
 !insertmacro dshStageApplication`)
   result = replaceOnce(result, '!insertmacro installApplicationFiles', [
-    '${If} $EduWorkRelocatedPromoted == "1"',
+    '${If} $EduWorkOldUninstallCommitted == "1"',
     '  SetOutPath $INSTDIR',
     '  !ifmacrodef InstallerPublishStage',
     '    !insertmacro InstallerPublishStage 3',
     '  !endif',
     '  ClearErrors',
     '${Else}',
-    '  !ifmacrodef EduWorkSnapshotRegistration',
-    '    !insertmacro EduWorkSnapshotRegistration',
-    '  !endif',
-    '  !ifmacrodef EduWorkVerifyBeforePromote',
-    '    !insertmacro EduWorkVerifyBeforePromote',
-    '  !endif',
-    '  ${If} $EduWorkInitialInstallMode == "fresh"',
-    '    Call EduWorkPromoteEmptyTarget',
-    '  ${Else}',
-    '    Call dshPromoteDirectories',
-    '  ${EndIf}',
+    '  !insertmacro EduWorkSnapshotRegistration',
+    '  !insertmacro EduWorkVerifyBeforeSideEffects',
+    '  Call dshPromoteDirectories',
     '  ${If} ${Errors}',
     '    SetErrorLevel 2',
     '    Quit',
@@ -123,61 +104,17 @@ export function directoryInstallerExits(source) {
     if (exits.length !== 1) {
       throw new Error('Desktop NSIS template changed: unexpected number of Quit instructions')
     }
-    // Cross-directory relocation uses EduWorkExecuteRelocation with single-shot pinned execution
-    // and never forwards --delete-app-data or re-reads registry keys via EB uninstallOldVersion.
-    // Strip the unreferenced EB helper functions so makensis -WX never fails with warning 6010.
-    const getInQuotesStart = result.indexOf('\nFunction GetInQuotes\n')
-    const getFileParentEnd = result.indexOf('\nVar /GLOBAL isTryToKeepShortcuts\n')
-    if (getInQuotesStart < 0 || getFileParentEnd < 0 || getFileParentEnd <= getInQuotesStart) {
-      throw new Error('Desktop NSIS template changed: GetInQuotes/GetFileParent block missing in installUtil.nsh')
+    // Keep file and shortcut macros. Their unused old-version helpers would
+    // otherwise leave unreferenced NSIS functions in the installer.
+    const paths = result.indexOf('\nFunction GetInQuotes\n')
+    const shortcuts = result.indexOf('\nVar /GLOBAL isTryToKeepShortcuts\n')
+    const handler = result.indexOf('\nFunction handleUninstallResult\n')
+    const uninstall = result.indexOf('\nFunction uninstallOldVersion\n')
+    const tail = '\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend'
+    if (paths < 0 || shortcuts <= paths || handler <= shortcuts || uninstall <= handler || !result.trimEnd().endsWith(tail)) {
+      throw new Error('Desktop NSIS template changed: unexpected installUtil.nsh helpers')
     }
-    result = result.slice(0, getInQuotesStart) + result.slice(getFileParentEnd)
-
-    const uninstallOldStart = result.indexOf('\n# http://stackoverflow.com/questions/24595887/')
-    const uninstallOldFallbackStart = uninstallOldStart >= 0 ? uninstallOldStart : result.indexOf('\nFunction uninstallOldVersion\n')
-    const uninstallOldMacroEnd = result.indexOf('\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend')
-    if (uninstallOldFallbackStart < 0 || uninstallOldMacroEnd < 0 || uninstallOldMacroEnd <= uninstallOldFallbackStart) {
-      throw new Error('Desktop NSIS template changed: uninstallOldVersion block missing in installUtil.nsh')
-    }
-    const blockTail = '\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend'
-    result = result.slice(0, uninstallOldFallbackStart) + result.slice(uninstallOldMacroEnd + blockTail.length)
-    result = replaceOnce(
-      result,
-      [
-        '  IfErrors 0 +3',
-        '  DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`',
-        '  Return',
-      ].join('\n'),
-      [
-        '  ${if} ${Errors}',
-        '    DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`',
-        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed)" /SD IDOK',
-        '    SetErrorLevel 2',
-        '    !ifndef BUILD_UNINSTALLER',
-        '    Call dshCleanupDirectories',
-        '    !endif',
-        '    Quit',
-        '  ${endif}',
-      ].join('\n'),
-    )
-    return replaceOnce(
-      result,
-      [
-        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0"',
-        '    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`',
-        '    SetErrorLevel 2',
-        '    Quit',
-      ].join('\n'),
-      [
-        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK',
-        '    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`',
-        '    SetErrorLevel 2',
-        '    !ifndef BUILD_UNINSTALLER',
-        '    Call dshCleanupDirectories',
-        '    !endif',
-        '    Quit',
-      ].join('\n'),
-    )
+    return result.slice(0, paths) + result.slice(shortcuts, handler)
   }
   const anchors = [
     '      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDOK doStopProcess\n      Quit',
@@ -286,9 +223,7 @@ export function directoryUninstaller(source) {
       '    Quit',
       '  ${EndIf}',
       '  ClearErrors',
-      '  !ifmacrodef EduWorkVerifyUninstallOwner',
-      '    !insertmacro EduWorkVerifyUninstallOwner',
-      '  !endif',
+      '  !insertmacro EduWorkVerifyUninstallOwner',
     ].join('\n'),
   )
   result = replaceOnce(
@@ -299,7 +234,7 @@ export function directoryUninstaller(source) {
   result = replaceOnce(
     result,
     '  SectionIn RO',
-    '  SectionIn RO\n  !ifmacrodef EduWorkVerifyUninstallOwner\n    !insertmacro EduWorkVerifyUninstallOwner\n  !endif',
+    '  SectionIn RO\n  !insertmacro EduWorkVerifyUninstallOwner',
   )
   result = replaceOnce(result, stockProgramRemoval, directoryProgramRemoval)
   result = replaceOnce(result, stockDataRemoval, '')

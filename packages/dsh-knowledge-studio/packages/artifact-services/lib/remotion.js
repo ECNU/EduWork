@@ -82,19 +82,28 @@ export async function prepareComposition({entryPoint, outDir, publicDir, rootDir
   const browser = render ? await renderer.openBrowser('chrome', {
     browserExecutable: options.browserExecutable, forceDeviceScaleFactor: 1,
   }) : undefined
+  let completed = false
   try {
     if (browser) options.puppeteerInstance = browser
     signal?.throwIfAborted()
     const composition = await renderer.selectComposition({...options, id})
     const prepared = {renderer, ...options, composition}
     signal?.throwIfAborted()
-    return render ? await render(prepared) : prepared
-  } catch (error) {
-    // Remotion 4.0.520 can still be closing a failed page when selection rejects.
-    if (browser) await Promise.allSettled((await browser.pages()).map(page => page.close()))
-    throw error
+    const result = render ? await render(prepared) : prepared
+    completed = true
+    return result
   } finally {
-    await browser?.close({silent: true})
+    if (browser && !completed) {
+      // Remotion 4.0.520 can still be closing a failed page when selection rejects.
+      try {
+        await Promise.allSettled((await browser.pages()).map(page => page.close()))
+      } catch { /* Still close the browser if page enumeration failed. */ }
+    }
+    try {
+      await browser?.close({silent: true})
+    } catch (error) {
+      if (completed) throw error
+    }
   }
 }
 

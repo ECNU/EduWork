@@ -95,6 +95,13 @@ try {
     const transport = await page.evaluate(() => ({ ownsHost: globalThis.__DSH_TRANSPORT__?.ownsHost,
       scheme: location.protocol, nodeExposed: typeof globalThis.require !== 'undefined' || typeof globalThis.process !== 'undefined' }))
     assert.equal(transport.ownsHost, true); assert.equal(transport.scheme, values.shell === 'electron' ? 'dsh-app:' : 'http:'); assert.equal(transport.nodeExposed, false)
+    if (values.shell === 'electron') {
+      // A working directoryPicker/pick RPC alone does not put the button on screen.
+      // The native dialog is interactive, so stop at the actual entry and preload.
+      phase = 'workspace-directory-picker'
+      await page.locator('button[aria-label="添加工作区"], button[aria-label="Add workspace"]').waitFor(launchWaitOptions(launchDeadline))
+      assert.equal(await page.evaluate(() => typeof window.__DSH_DIRECTORY_PICKER__?.pick), 'function')
+    }
     return { ...transport, titles }
   })
   await check('settings-over-official-pipe', async () => {

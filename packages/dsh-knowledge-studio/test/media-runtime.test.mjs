@@ -106,6 +106,34 @@ test('failed selection and cancelled still release only their own browser', asyn
   assert.deepEqual(cleanup, ['page', 'browser', 'page', 'browser'])
 })
 
+for (const [stage, cleanup] of [['selection', 'pages'], ['selection', 'close'], ['render', 'both'], ['success', 'close']]) {
+  test(`browser cleanup preserves the first error (export: ${stage}, cleanup: ${cleanup})`, async () => {
+    const original = new Error(stage === 'selection' ? 'Unknown composition' : 'Render failed')
+    const closeError = new Error('Close failed')
+    let closes = 0
+    const browser = {
+      async pages() {
+        if (cleanup !== 'close') throw new Error('Pages failed')
+        return []
+      },
+      async close() {
+        closes++
+        if (cleanup !== 'pages') throw closeError
+      },
+    }
+    const renderer = {
+      openBrowser: async () => browser,
+      async selectComposition() { if (stage === 'selection') throw original },
+    }
+    const runtime = {managedRequire: name => name === '@remotion/bundler' ? {bundle: async () => 'url'} : renderer}
+    const expected = stage === 'success' ? closeError : original
+    await assert.rejects(prepareComposition({runtime}, async () => {
+      if (stage === 'render') throw original
+    }), error => error === expected)
+    assert.equal(closes, 1)
+  })
+}
+
 test('review frames share one render and route out-of-order results by frame number', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'review-'))
   t.after(() => rm(dir, {recursive: true, force: true}))
