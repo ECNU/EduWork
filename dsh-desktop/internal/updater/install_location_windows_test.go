@@ -786,67 +786,60 @@ func TestRefreshShortcutsInDirUpdatesOnlyMatchingSingleLinkShortcuts(t *testing.
 		t.Fatalf("refreshShortcutsInDir created unexpected shortcut on empty desktop: %v", entries)
 	}
 
-	// Create 3 real .lnk files using WScript.Shell via helper logic:
-	// 1. matching.lnk -> oldExe (should update to newExe)
-	// 2. other.lnk -> otherExe (should remain untouched)
-	// 3. hardlinked.lnk + hardlink-peer.lnk -> oldExe with nlink=2 (should remain untouched)
+	// WScript supplies independent, ASCII-only fixtures. The native Unicode
+	// round trip and the 8.3 alias are covered by the shortcut package.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil {
+		t.Fatal(err)
+	}
+	defer ole.CoUninitialize()
+	unk, err := oleutil.CreateObject("WScript.Shell")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unk.Release()
+	shell, err := unk.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shell.Release()
+	open := func(path string) *ole.IDispatch {
+		t.Helper()
+		res, err := oleutil.CallMethod(shell, "CreateShortcut", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.ToIDispatch()
+	}
 	createLnk := func(path, target, cwd string) {
 		t.Helper()
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err == nil {
-			defer ole.CoUninitialize()
-		}
-		unk, err := oleutil.CreateObject("WScript.Shell")
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer unk.Release()
-		sh, err := unk.QueryInterface(ole.IID_IDispatch)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer sh.Release()
-		res, err := oleutil.CallMethod(sh, "CreateShortcut", path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sc := res.ToIDispatch()
+		sc := open(path)
 		defer sc.Release()
-		_, _ = oleutil.PutProperty(sc, "TargetPath", target)
-		_, _ = oleutil.PutProperty(sc, "WorkingDirectory", cwd)
-		_, _ = oleutil.PutProperty(sc, "IconLocation", target+",0")
+		for key, value := range map[string]string{
+			"TargetPath": target, "WorkingDirectory": cwd, "IconLocation": target + ",0",
+			"Description": "My shortcut", "Arguments": "--user-flag",
+		} {
+			if _, err := oleutil.PutProperty(sc, key, value); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if _, err := oleutil.CallMethod(sc, "Save"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	readLnk := func(path string) (string, string, string) {
+	check := func(path, key, want string) {
 		t.Helper()
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err == nil {
-			defer ole.CoUninitialize()
-		}
-		unk, err := oleutil.CreateObject("WScript.Shell")
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer unk.Release()
-		sh, err := unk.QueryInterface(ole.IID_IDispatch)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer sh.Release()
-		res, err := oleutil.CallMethod(sh, "CreateShortcut", path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sc := res.ToIDispatch()
+		sc := open(path)
 		defer sc.Release()
-		tp, _ := oleutil.GetProperty(sc, "TargetPath")
-		wd, _ := oleutil.GetProperty(sc, "WorkingDirectory")
-		ic, _ := oleutil.GetProperty(sc, "IconLocation")
-		return tp.ToString(), wd.ToString(), ic.ToString()
+		value, err := oleutil.GetProperty(sc, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer value.Clear()
+		if !strings.EqualFold(value.ToString(), want) {
+			t.Fatalf("%s: %s=%q want %q", path, key, value.ToString(), want)
+		}
 	}
 
 	matchingLnk := filepath.Join(desktopDir, "EduWork.lnk")
@@ -860,20 +853,19 @@ func TestRefreshShortcutsInDirUpdatesOnlyMatchingSingleLinkShortcuts(t *testing.
 		t.Fatal(err)
 	}
 
+	if err := os.Remove(oldExe); err != nil {
+		t.Fatal(err)
+	}
 	updated, err := refreshShortcutsInDir(desktopDir, oldRoot, newRoot)
 	if err != nil || updated != 1 {
 		t.Fatalf("refreshShortcutsInDir: updated=%d err=%v, want 1/nil", updated, err)
 	}
-	gotTarget, gotCwd, gotIcon := readLnk(matchingLnk)
-	if !strings.EqualFold(gotTarget, newExe) || !strings.EqualFold(gotCwd, newRoot) || !strings.EqualFold(gotIcon, newExe+",0") {
-		t.Fatalf("matching.lnk not updated properly: target=%q cwd=%q icon=%q", gotTarget, gotCwd, gotIcon)
-	}
-	gotOther, _, _ := readLnk(otherLnk)
-	if !strings.EqualFold(gotOther, otherExe) {
-		t.Fatalf("other.lnk unexpectedly modified: %q", gotOther)
-	}
-	gotHard, _, _ := readLnk(hardLnk)
-	if !strings.EqualFold(gotHard, oldExe) {
-		t.Fatalf("hardlinked.lnk (nlink=2) unexpectedly modified: %q", gotHard)
-	}
+	check(matchingLnk, "TargetPath", newExe)
+	check(matchingLnk, "WorkingDirectory", newRoot)
+	check(matchingLnk, "IconLocation", newExe+",0")
+	check(matchingLnk, "Description", "My shortcut")
+	check(matchingLnk, "Arguments", "--user-flag")
+	check(otherLnk, "TargetPath", otherExe)
+	check(hardLnk, "TargetPath", oldExe)
+	check(hardPeer, "TargetPath", oldExe)
 }

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T19:52:41.510Z",
-  "fileSetSHA256": "91985b17bf50c5198abb35e40df0cf1e8948ba69ecdc285db4a9666d2b2c58a5",
+  "createdAt": "2026-12-28T01:30:43.876Z",
+  "fileSetSHA256": "528d50be36178a4879c10360b687dcb4a3ac4d74282bc8042322d75afa1d9126",
   "files": [
     {
       "path": ".gitattributes",
@@ -81,7 +81,7 @@
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
-      "sha256": "ba53321d474bf0657650030f525bfb8dfe4a5cbf2d2b6fff99a78a081550dd6b"
+      "sha256": "7e8dc69266c0ddb320f3f815b06763987f0f251de3e67a443166f07f1b00b656"
     },
     {
       "path": ".github/workflows/website.yml",
@@ -712,20 +712,12 @@
       "sha256": "21a0a055f0c6f10ae8cfa8bacaf5e40c7242b0b0e4d358fc8c37bf33c29afde2"
     },
     {
-      "path": "dsh-desktop/cmd/eduwork-extract/shortcut_windows_test.go",
-      "sha256": "064ddf8b8e94f2d736699c5fa6ffd7c91e49295044b92ea4cdb467da82f2b326"
-    },
-    {
-      "path": "dsh-desktop/cmd/eduwork-extract/shortcut_windows.go",
-      "sha256": "93b29357318e06c8d12ded84223ca16dca468d6116e8f887eaa092745007aa46"
-    },
-    {
       "path": "dsh-desktop/cmd/eduwork-extract/ui_windows_test.go",
       "sha256": "b8001ddccbb7603496bf12899568f5f63fb1fa27645ddae4b9b762f356dcd975"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-extract/ui_windows.go",
-      "sha256": "0790c2cd73f8d6835171b737dae7442256b63264be3a5dbee550f9acbbc54fbc"
+      "sha256": "a66c990abb6eff6a7c9a0151341c5aac75a6e382684f4708b25b6deec79fb449"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-launch/child_windows_test.go",
@@ -928,6 +920,14 @@
       "sha256": "4214d2ff972617202607b391580c56a803563cad13ef6907c14ddc32a99b3a2d"
     },
     {
+      "path": "dsh-desktop/internal/shortcut/shortcut_windows_test.go",
+      "sha256": "af2f296b87d2d70cdc6d8f8099feb4b4126b10b968aacb37f535ce896aa9f5d8"
+    },
+    {
+      "path": "dsh-desktop/internal/shortcut/shortcut_windows.go",
+      "sha256": "f2b66dad8afe6c706748fb073f4a78a00b8cefc521e3b54c53643b7542a00fca"
+    },
+    {
       "path": "dsh-desktop/internal/updatecontrol/manager_test.go",
       "sha256": "b867c2e54f76fe62463071d08813184dcd5898c2c243e84e2e4efe5d12a84a22"
     },
@@ -981,11 +981,11 @@
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows_test.go",
-      "sha256": "d83702b8d56895e6e99215383a3cdc7e6c3cdcacd52ffb115d27361912fdb806"
+      "sha256": "7bd5605ecb97cabd752e9b935c2dc372df379ea97781f4e5bbdebbcfa40efc66"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows.go",
-      "sha256": "2d1fb68b031523321c04a3ae6d586f447200abae37d3b57dc3650428aeafccf8"
+      "sha256": "95a3a42dcfe0ca44679fd1ac6d24e5e1e499f0a8f96140d8d92c579f98109cef"
     },
     {
       "path": "dsh-desktop/internal/updater/manual_migration_test.go",

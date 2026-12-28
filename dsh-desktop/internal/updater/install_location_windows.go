@@ -16,8 +16,8 @@ import (
 	"unicode/utf16"
 	"unsafe"
 
+	"github.com/ecnu/chatecnu-work-dsh-desktop/internal/shortcut"
 	"github.com/go-ole/go-ole"
-	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
@@ -836,47 +836,7 @@ func checkPostOldUninstallWithDeps(local, distribution, previousRoot string, rea
 	return &InspectExitError{Code: InspectExitOldInstallPartial, Err: errors.New("previous installation is in a partial state after uninstallation")}
 }
 
-type regularFileIdentity struct {
-	volumeSerial uint32
-	indexHigh    uint32
-	indexLow     uint32
-}
-
-func inspectSingleLinkRegularFile(path string) (regularFileIdentity, bool) {
-	var id regularFileIdentity
-	ptr, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		return id, false
-	}
-	attrs, err := windows.GetFileAttributes(ptr)
-	if err != nil {
-		return id, false
-	}
-	if attrs&(windows.FILE_ATTRIBUTE_DIRECTORY|windows.FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
-		return id, false
-	}
-	h, err := windows.CreateFile(ptr, windows.FILE_READ_ATTRIBUTES, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
-	if err != nil {
-		return id, false
-	}
-	defer windows.CloseHandle(h)
-	var info windows.ByHandleFileInformation
-	if err := windows.GetFileInformationByHandle(h, &info); err != nil {
-		return id, false
-	}
-	if info.FileAttributes&(windows.FILE_ATTRIBUTE_DIRECTORY|windows.FILE_ATTRIBUTE_REPARSE_POINT) != 0 || info.NumberOfLinks != 1 {
-		return id, false
-	}
-	return regularFileIdentity{
-		volumeSerial: info.VolumeSerialNumber,
-		indexHigh:    info.FileIndexHigh,
-		indexLow:     info.FileIndexLow,
-	}, true
-}
-
-// refreshShortcutsInDir updates existing single-link regular .lnk files in dir whose
-// target points to <previousRoot>\EduWork-Electron.exe so they point to <target>\EduWork-Electron.exe.
-// It never creates new shortcuts and re-verifies file identity & nlink==1 right before Save.
+// Refresh existing desktop links only. Users who removed their shortcut should not get a new one.
 func refreshShortcutsInDir(dir, previousRoot, target string) (int, error) {
 	normPrev, okPrev := isValidLocalCandidatePath(previousRoot)
 	normTarget, okTarget := isValidLocalCandidatePath(target)
@@ -893,8 +853,7 @@ func refreshShortcutsInDir(dir, previousRoot, target string) (int, error) {
 		}
 		return 0, err
 	}
-	oldExe := normalizeInstallPath(filepath.Join(normPrev, "EduWork-Electron.exe"))
-	newExe := normalizeInstallPath(filepath.Join(normTarget, "EduWork-Electron.exe"))
+	oldExe := filepath.Join(normPrev, "EduWork-Electron.exe")
 
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -908,77 +867,20 @@ func refreshShortcutsInDir(dir, previousRoot, target string) (int, error) {
 	}
 	defer ole.CoUninitialize()
 
-	unknown, err := oleutil.CreateObject("WScript.Shell")
-	if err != nil {
-		return 0, err
-	}
-	defer unknown.Release()
-	shell, err := unknown.QueryInterface(ole.IID_IDispatch)
-	if err != nil {
-		return 0, err
-	}
-	defer shell.Release()
-
 	updated := 0
-	var failures []string
+	var failures []error
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(strings.ToLower(entry.Name()), ".lnk") {
 			continue
 		}
-		lnkPath := filepath.Join(dir, entry.Name())
-		beforeID, ok := inspectSingleLinkRegularFile(lnkPath)
-		if !ok {
-			continue
-		}
-		res, err := oleutil.CallMethod(shell, "CreateShortcut", lnkPath)
+		changed, err := shortcut.Relocate(filepath.Join(dir, entry.Name()), oldExe, normTarget)
 		if err != nil {
-			failures = append(failures, fmt.Sprintf("%s: open failed: %v", entry.Name(), err))
-			continue
-		}
-		shortcut := res.ToIDispatch()
-		if shortcut == nil {
-			continue
-		}
-		func() {
-			defer shortcut.Release()
-			tp, err := oleutil.GetProperty(shortcut, "TargetPath")
-			if err != nil {
-				failures = append(failures, fmt.Sprintf("%s: read target failed: %v", entry.Name(), err))
-				return
-			}
-			defer tp.Clear()
-			currentTarget := normalizeInstallPath(tp.ToString())
-			if !strings.EqualFold(currentTarget, oldExe) {
-				return
-			}
-			if _, err := oleutil.PutProperty(shortcut, "TargetPath", newExe); err != nil {
-				failures = append(failures, fmt.Sprintf("%s: set target failed: %v", entry.Name(), err))
-				return
-			}
-			if _, err := oleutil.PutProperty(shortcut, "WorkingDirectory", normTarget); err != nil {
-				failures = append(failures, fmt.Sprintf("%s: set cwd failed: %v", entry.Name(), err))
-				return
-			}
-			if _, err := oleutil.PutProperty(shortcut, "IconLocation", newExe+",0"); err != nil {
-				failures = append(failures, fmt.Sprintf("%s: set icon failed: %v", entry.Name(), err))
-				return
-			}
-			afterID, stillOK := inspectSingleLinkRegularFile(lnkPath)
-			if !stillOK || afterID != beforeID {
-				failures = append(failures, fmt.Sprintf("%s: file identity changed before save", entry.Name()))
-				return
-			}
-			if _, err := oleutil.CallMethod(shortcut, "Save"); err != nil {
-				failures = append(failures, fmt.Sprintf("%s: save failed: %v", entry.Name(), err))
-				return
-			}
+			failures = append(failures, fmt.Errorf("%s: %w", entry.Name(), err))
+		} else if changed {
 			updated++
-		}()
+		}
 	}
-	if len(failures) > 0 {
-		return updated, errors.New(strings.Join(failures, "; "))
-	}
-	return updated, nil
+	return updated, errors.Join(failures...)
 }
 
 func refreshRelocatedDesktopShortcuts(local, distribution, previousRoot, target string, reader installedRegistryReader, fixedDrive fixedDriveChecker) error {
