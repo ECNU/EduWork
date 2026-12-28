@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T07:06:20.291Z",
-  "fileSetSHA256": "203da1ae56ea5fac7dbd30fbc6547b3f2b62026a71ca1b01cd9f4cf66589f1e9",
+  "createdAt": "2026-12-28T07:38:28.401Z",
+  "fileSetSHA256": "19e2d057f03c2c2067ff5beb51a39b1901929744427c9d6b1fc977d8d14af2cb",
   "files": [
     {
       "path": ".gitattributes",
@@ -941,11 +941,11 @@
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows_test.go",
-      "sha256": "08e42836f5d8ab01cf5641ef04fe33b9cb95124c24b39f089ee6a52997751506"
+      "sha256": "a8ad8efc85326b2d7e2a4940aaf46a212f39a99c86ff90ef55a113df6cf186b1"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows.go",
-      "sha256": "0428e2cabc08a3bf13ada051d6018ec509e8f5b0a80714240d7b39ab8f8fc131"
+      "sha256": "d75055d25996986494c205d6877e5e2bfc3bf774432749da29d0e4ff6e967988"
     },
     {
       "path": "dsh-desktop/internal/updater/manual_migration_test.go",
@@ -25425,11 +25425,11 @@
     },
     {
       "path": "scripts/lib/windows-directory-installer.mjs",
-      "sha256": "94f20c909c69f72aa27dc5e3b697391a6755c4657d1a21cff8ec014adff66055"
+      "sha256": "af82a6064b830af919bcf2a202979c897dc6bbe8b5c770e0e1fd1abf12ab85d1"
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "78477788898ff30fb3e0d1cebc1955dc8f86a33b7f18b7f6f9388522d934b624"
+      "sha256": "b2e1c142e9b7a9c03124c71890723bdc539b397fcea62e3c26400156d88984ee"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
@@ -25529,7 +25529,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "2f565234c7c1aa70550533d3f16888a5a0180e09231f40c52447e2b362d17dc9"
+      "sha256": "c62ec9b962d363ec7e5e898dfade866942d4fbd06bcdcb2614d0bad4914d7a26"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25917,7 +25917,7 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "9fc9f80a34c244966cfa74bc1a97e64f63b1aef0d7599a4cd0f37472bb1125a8"
+      "sha256": "53208980d4f87b9ed7b7b229e6283093fe26976a76489cf84753f2a61f2e2ff1"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",

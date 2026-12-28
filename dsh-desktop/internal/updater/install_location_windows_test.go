@@ -895,3 +895,37 @@ func TestRefreshShortcutsInDirUpdatesOnlyMatchingSingleLinkShortcuts(t *testing.
 	check(hardLnk, "TargetPath", oldExe)
 	check(hardPeer, "TargetPath", oldExe)
 }
+
+func TestRepairRequiresMissingRegisteredTarget(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(base, "原位置")
+	reg := installedRegistration{privateKeyExists: true, privateLocation: old, uninstallExists: true, uninstallLoc: old, displayVersion: "0.4.16", uninstallString: "\"" + filepath.Join(old, "Uninstall EduWork-Electron.exe") + "\" /currentuser"}
+	reader := func(guid string) (installedRegistration, error) {
+		if guid == installedAppGUID("org.eduwork.eduwork.electron") {
+			return reg, nil
+		}
+		return installedRegistration{}, nil
+	}
+	check := func(mode string, want bool) {
+		t.Helper()
+		err := inspectRepair(mode, filepath.Join(base, "Local"), "eduwork", old, old, "0.4.16", "0.5.0", reader, isFixedLocalDrive, func() ([]runningProcessEntry, error) { return nil, nil })
+		if (err == nil) != want {
+			t.Fatalf("%s allowed = %v, want %v (%v)", mode, err == nil, want, err)
+		}
+	}
+	check("installer-init", true)
+	check("installer-pre-promote", true)
+	check("installer-pre-register", false)
+	reg.uninstallExists = false
+	check("installer-init", false)
+	reg.uninstallExists = true
+	seedInstalledFixture(t, old, "eduwork", "0.5.0")
+	check("installer-init", false)
+	check("installer-pre-promote", false)
+	check("installer-pre-register", true)
+	reg.displayVersion = "0.4.17"
+	check("installer-pre-register", false)
+}
