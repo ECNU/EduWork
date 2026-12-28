@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T01:39:47.840Z",
-  "fileSetSHA256": "4104bf5bdd64c6839c9d170c841ff97f9b58e8afa4f49633ef7901fe681535c8",
+  "createdAt": "2026-12-28T07:06:20.291Z",
+  "fileSetSHA256": "203da1ae56ea5fac7dbd30fbc6547b3f2b62026a71ca1b01cd9f4cf66589f1e9",
   "files": [
     {
       "path": ".gitattributes",
@@ -804,34 +804,6 @@
       "sha256": "f75254b17fed6568a6c39de257a7ce43cace2a4bd4193b6f0109886297ebb27c"
     },
     {
-      "path": "dsh-desktop/internal/nativevault/bridge_core_test.go",
-      "sha256": "9d8881a595aaccad8954d2a96033aadf868308322a8204b0c647c46996cf67bb"
-    },
-    {
-      "path": "dsh-desktop/internal/nativevault/bridge_core.go",
-      "sha256": "35130957be99fa1dc94c1733c2e3d4596b075c7f2313272be4e7c802e3160c8c"
-    },
-    {
-      "path": "dsh-desktop/internal/nativevault/open_external_test.go",
-      "sha256": "1a793357c119c4ea2d3abb5821494a338decda878fc5bca1cfd81f976a7ec47a"
-    },
-    {
-      "path": "dsh-desktop/internal/nativevault/open_external.go",
-      "sha256": "941afcd490e2d059ed5ade923660effec3908e671f4be69d06e7a4a2277343a3"
-    },
-    {
-      "path": "dsh-desktop/internal/nativevault/store_other.go",
-      "sha256": "796dd7f98fc2508eb2bd2f806e772c288ec47efc8a61907a6a24ccdf9078a1ed"
-    },
-    {
-      "path": "dsh-desktop/internal/nativevault/store_windows.go",
-      "sha256": "96e787e706d013302971d8f7ecfa856fc4ace1a6104649cca704ed1458e0f5c1"
-    },
-    {
-      "path": "dsh-desktop/internal/nativevault/store.go",
-      "sha256": "31286dc953fab02c34a9951e4924ec93249778af5c698f06251a881bfbf02249"
-    },
-    {
       "path": "dsh-desktop/internal/portable/archive_test.go",
       "sha256": "a9e61e27297b485359ed6999badbd6fb04fa3465de4cf118a689963e2e6f042f"
     },
@@ -900,24 +872,12 @@
       "sha256": "adc64ceb7878467a7a4539878d5b0b259e79bac2c49d6d3948bd74498932b9af"
     },
     {
-      "path": "dsh-desktop/internal/productruntime/builtin/builtin.go",
-      "sha256": "be61bd16254aad80b9fda8a9378fd8841789343b3a4d0a2b0ef9484d28da7325"
-    },
-    {
       "path": "dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json",
       "sha256": "1d89fc2042a0847197b9d04460f2002cd20c7cb4c0235b4d5adb06fcc9b07618"
     },
     {
       "path": "dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json",
       "sha256": "356fd41ba61e309f21ac05fb19624a2ad599e49524c82fc50bcac129100fa21f"
-    },
-    {
-      "path": "dsh-desktop/internal/productruntime/builtin/resources-manifest.json",
-      "sha256": "79af3f72b50026869db519119b9e427b1d2b62a565eb0d5e84656f6af8e609d0"
-    },
-    {
-      "path": "dsh-desktop/internal/productruntime/builtin/resources.go",
-      "sha256": "4214d2ff972617202607b391580c56a803563cad13ef6907c14ddc32a99b3a2d"
     },
     {
       "path": "dsh-desktop/internal/shortcut/shortcut_windows_test.go",
@@ -937,7 +897,7 @@
     },
     {
       "path": "dsh-desktop/internal/updater/apply.go",
-      "sha256": "51dbc5fb80ea51cc48200de2761529fee787085944206e53228a3e5ae1297fc6"
+      "sha256": "c98632c831f8cc66c93508796f33ca86b1b7b36d54640910d4af01a82f2d985a"
     },
     {
       "path": "dsh-desktop/internal/updater/delta_test.go",
@@ -1045,7 +1005,7 @@
     },
     {
       "path": "dsh-desktop/internal/updater/updater.go",
-      "sha256": "b2f9bc301311adc5574ce99e928034c62956819fda1159fb762a6102aac9a173"
+      "sha256": "ec65d2cf61811ff8f4b05caebffa458f0b9f1bd09f0293fec26982477c86c85f"
     },
     {
       "path": "dsh-desktop/internal/winacl/object_windows.go",
