@@ -595,8 +595,7 @@ func validateCustomTarget(local, distribution, target, initialMode, previousRoot
 type runningProcessEntry struct {
 	pid      uint32
 	exeName  string
-	fullPath string
-	pathErr  error
+	fullPath string // Empty if the process image could not be queried.
 }
 
 type processEnumerator func() ([]runningProcessEntry, error)
@@ -616,24 +615,16 @@ func enumerateWindowsProcesses() ([]runningProcessEntry, error) {
 
 	selfPID := uint32(os.Getpid())
 	var out []runningProcessEntry
+	buf := make([]uint16, 1024)
 	for {
-		pid := entry.ProcessID
-		exeName := windows.UTF16ToString(entry.ExeFile[:])
-		if pid != 0 && pid != selfPID {
-			item := runningProcessEntry{pid: pid, exeName: exeName}
-			h, openErr := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-			if openErr != nil {
-				item.pathErr = openErr
-			} else {
-				buf := make([]uint16, 1024)
+		if pid := entry.ProcessID; pid != 0 && pid != selfPID {
+			item := runningProcessEntry{pid: pid, exeName: windows.UTF16ToString(entry.ExeFile[:])}
+			if h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid); err == nil {
 				size := uint32(len(buf))
-				qErr := windows.QueryFullProcessImageName(h, 0, &buf[0], &size)
-				_ = windows.CloseHandle(h)
-				if qErr != nil {
-					item.pathErr = qErr
-				} else {
+				if err := windows.QueryFullProcessImageName(h, 0, &buf[0], &size); err == nil {
 					item.fullPath = normalizeInstallPath(windows.UTF16ToString(buf[:size]))
 				}
+				windows.CloseHandle(h)
 			}
 			out = append(out, item)
 		}
@@ -659,44 +650,33 @@ func pathIsInsideRoot(candidatePath, root string) bool {
 // collectInstalledExeNames walks root (without following reparse points) to collect
 // executable names that a legacy uninstaller's fallback process check might match.
 func collectInstalledExeNames(root string) map[string]bool {
-	names := map[string]bool{
-		"eduwork-electron.exe": true,
-	}
+	names := map[string]bool{"eduwork-electron.exe": true}
 	norm, ok := isValidLocalCandidatePath(root)
 	if !ok {
 		return names
 	}
-	stack := []string{norm}
-	for len(stack) > 0 {
-		dir := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		entries, err := os.ReadDir(dir)
+	// ReadDir supplies the file types. Recheck each directory immediately before
+	// descending so a reparse point cannot redirect the scan outside this tree.
+	_ = filepath.WalkDir(norm, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
-			continue
+			return nil
 		}
-		for _, entry := range entries {
-			if entry.Type()&os.ModeSymlink != 0 {
-				continue
+		if !entry.IsDir() {
+			if path != norm && entry.Type()&os.ModeSymlink == 0 && strings.EqualFold(filepath.Ext(entry.Name()), ".exe") {
+				names[strings.ToLower(entry.Name())] = true
 			}
-			full := filepath.Join(dir, entry.Name())
-			info, err := os.Lstat(full)
-			if err != nil || info.Mode()&os.ModeSymlink != 0 {
-				continue
-			}
-			if info.IsDir() {
-				if ptr, pErr := windows.UTF16PtrFromString(full); pErr == nil {
-					if attrs, aErr := windows.GetFileAttributes(ptr); aErr == nil && attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT == 0 {
-						stack = append(stack, full)
-					}
-				}
-				continue
-			}
-			lower := strings.ToLower(entry.Name())
-			if strings.HasSuffix(lower, ".exe") {
-				names[lower] = true
-			}
+			return nil
 		}
-	}
+		ptr, err := windows.UTF16PtrFromString(path)
+		if err != nil {
+			return filepath.SkipDir
+		}
+		attrs, err := windows.GetFileAttributes(ptr)
+		if err != nil || attrs&(windows.FILE_ATTRIBUTE_REPARSE_POINT|windows.FILE_ATTRIBUTE_DIRECTORY) != windows.FILE_ATTRIBUTE_DIRECTORY {
+			return filepath.SkipDir
+		}
+		return nil
+	})
 	return names
 }
 

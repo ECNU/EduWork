@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -436,6 +437,31 @@ func assertInspectExitCode(t *testing.T, err error, wantCode int) {
 	}
 }
 
+func TestCollectInstalledExeNamesSkipsJunctions(t *testing.T) {
+	root, other := t.TempDir(), t.TempDir()
+	// A directory ending in .exe is a container, not a process name.
+	dir := filepath.Join(root, "工具.exe")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{filepath.Join(dir, "Helper.EXE"), filepath.Join(root, "notes.exe.txt"), filepath.Join(other, "foreign.exe")} {
+		if err := os.WriteFile(file, []byte("test"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	junction := filepath.Join(root, "other")
+	if err := createDirJunctionForTest(junction, other); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"helper.exe": true, "eduwork-electron.exe": true}
+	if got := collectInstalledExeNames(root); !maps.Equal(got, want) {
+		t.Fatalf("executable names = %v, want %v", got, want)
+	}
+	if collectInstalledExeNames(junction)["foreign.exe"] {
+		t.Fatal("followed a redirected root")
+	}
+}
+
 func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -555,7 +581,7 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 	// - other EduWork-Electron.exe or unreadable matching installed exe name -> 14
 	// - unrelated SYSTEM process with unreadable path (svchost.exe) -> allowed (0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
-		return []runningProcessEntry{{pid: 4, exeName: "svchost.exe", pathErr: errors.New("access denied")}}, nil
+		return []runningProcessEntry{{pid: 4, exeName: "svchost.exe"}}, nil
 	}), 0)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
 		return []runningProcessEntry{{pid: 42, exeName: "EduWork-Host.exe", fullPath: filepath.Join(oldRoot, "resources", "EduWork-Host.exe")}}, nil
@@ -567,7 +593,7 @@ func TestValidateCustomTargetAndRelocationSafety(t *testing.T) {
 		return []runningProcessEntry{{pid: 43, exeName: "EduWork-Electron.exe", fullPath: filepath.Join(schoolRoot, "EduWork-Electron.exe")}}, nil
 	}), InspectExitRelocationConflict)
 	assertInspectExitCode(t, runInspectInstallWithAllDeps("installer-pre-relocate", local, "eduwork", newD, "registered", oldRoot, "", validReader, alwaysFixed, func() ([]runningProcessEntry, error) {
-		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe", pathErr: errors.New("access denied")}}, nil
+		return []runningProcessEntry{{pid: 44, exeName: "EduWork-Updater.exe"}}, nil
 	}), InspectExitRelocationConflict)
 
 	// 6. verifyPromotedPayload and installer-pre-old-uninstall enforce full runtime core (including declared main entry) and reject E drift.
