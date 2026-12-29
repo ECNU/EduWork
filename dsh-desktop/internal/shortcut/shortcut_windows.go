@@ -71,6 +71,35 @@ func create(path, target, product string) error {
 	return link.save()
 }
 
+// IsImported recognizes only links created by addShortcut, not links retargeted
+// during import. The uninstaller calls this after the executable is gone.
+func IsImported(path, exe string) bool {
+	link, err := newLink(path)
+	if err != nil {
+		return false
+	}
+	defer link.close()
+	before, ok := singleLinkID(link.name)
+	if !ok {
+		return false
+	}
+	target, err := link.loadTarget()
+	if err != nil || !strings.EqualFold(target, exe) {
+		return false
+	}
+	product := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(path), ".lnk"), "（标准安装版）")
+	methods := (*shellLinkVTable)(unsafe.Pointer(link.object.RawVTable))
+	for method, want := range map[uintptr]string{methods.GetDescription: "打开 " + product + "（标准安装版）", methods.GetArguments: ""} {
+		var buf [1024]uint16
+		result, _, _ := syscall.SyscallN(method, uintptr(unsafe.Pointer(link.object)), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+		if result != 0 || windows.UTF16ToString(buf[:]) != want {
+			return false
+		}
+	}
+	after, ok := singleLinkID(link.name)
+	return ok && before == after
+}
+
 // Relocate updates only regular, unshared links pointing at previousExe.
 // Load the original link to retain its arguments, description and other user settings.
 func Relocate(path, previousExe, target string) (bool, error) {

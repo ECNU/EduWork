@@ -14,7 +14,8 @@ async function addShortcut(desktop, productName, options, write) {
   const stage = await mkdtemp(join(tmpdir(), 'eduwork-shortcut-'))
   const file = join(stage, 'installed.lnk')
   try {
-    if (!write(file, 'create', options)) throw Error('无法创建桌面快捷方式')
+    // Only links we create carry the uninstall marker. Preserve user links on refresh.
+    if (!write(file, 'create', { ...options, description: `打开 ${productName}（标准安装版）` })) throw Error('无法创建桌面快捷方式')
     try { await copyFile(file, join(desktop, productName + '.lnk'), constants.COPYFILE_EXCL) }
     catch (error) {
       if (error.code !== 'EEXIST') throw error

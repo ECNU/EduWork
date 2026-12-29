@@ -1,4 +1,4 @@
-import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
+import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, nativeTheme, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
 import { TaskNotifications, nativeNotificationAdapter } from './task-notifications.mjs'
 import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
@@ -17,6 +17,7 @@ import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
 import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
@@ -323,15 +324,18 @@ async function finishPortableImport(receipt) {
 }
 
 export async function resolveInstalledFirstRun() {
+  // Closing the progress window must not quit Electron before the profile handoff.
+  const useProgress = run => withMigrationProgress(BrowserWindow, run, nativeTheme.shouldUseDarkColors)
+  firstRunInProgress = true
+  try { return await chooseInstalledData(useProgress) }
+  finally { firstRunInProgress = false }
+}
+async function chooseInstalledData(useProgress) {
   if (pendingInstalledMigration) {
-    firstRunInProgress = true
-    try {
-      return await resolveInstalledMigration({ ...pendingInstalledMigration,
-        targetRoot: paths.userRoot, version: settings.productVersion,
-        ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run),
-        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
-    } finally { firstRunInProgress = false }
+    return resolveInstalledMigration({ ...pendingInstalledMigration, useProgress,
+      targetRoot: paths.userRoot, version: settings.productVersion,
+      ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
+      createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
@@ -341,7 +345,8 @@ export async function resolveInstalledFirstRun() {
       suggestedSource,
       showMessageBox: options => dialog.showMessageBox(options),
       showOpenDialog: options => dialog.showOpenDialog(options) }),
-    importSource: sourceRoot => importPortableData({ sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution }),
+    importSource: sourceRoot => useProgress(onProgress => importPortableData({
+      sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution, onProgress })),
     // Materialize the fresh root for the successor while Chromium still uses the bootstrap profile.
     createTarget: () => mkdirSync(paths.userData, { recursive: true }),
   })
@@ -353,7 +358,10 @@ export function installEduworkFromDmg() {
 }
 export function prepareEduworkDesktop() { return lifecycle.prepare(prepareDesktop) }
 export function desktopWebRoot() {
-  return join(paths.product, 'd/node_modules/@deepseek-ai/dsh-web-frontend/dist')
+  let identity = null
+  try { identity = JSON.parse(readFileSync(join(paths.product, 'assembly.json'), 'utf8')) }
+  catch (error) { if (error?.code !== 'ENOENT') throw error }
+  return join(paths.product, productRuntimeRelativePath(identity), 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
 }
 export function desktopStartupWindowPresent() {
   return desktopFailureShown
@@ -655,7 +663,7 @@ async function prepareDesktop() {
     changed: status => { taskbar.update(status); refreshTray(); desktopPet.update(taskNotifications) } })
   // The pet page comes from the product's pet plugin; it never loads from a user plugin directory.
   let activation
-  desktopPet = createDesktopPet({ packageRoot: join(paths.product, 'd/node_modules/@eduwork/dsh-desktop-pet'),
+  desktopPet = createDesktopPet({ packageRoot: join(paths.product, productRuntimeRelativePath(prepared.identity), 'node_modules/@eduwork/dsh-desktop-pet'),
     preload: fileURLToPath(new URL('./preload-pet.cjs', import.meta.url)), stateFile: join(paths.userData, 'desktop-pet.json'),
     locale: app.getLocale().toLowerCase().startsWith('zh') ? 'zh-CN' : 'en',
     // electron#53889: clicking a panel activates the app on macOS 27 with Electron 44.

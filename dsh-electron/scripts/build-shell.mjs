@@ -58,9 +58,16 @@ if (installedUpdater !== lockedUpdater || !desktopRequire('semver').satisfies(lo
 }
 await mkdir(output, { recursive: false })
 const rows = []
+const migrationStyles = []
 for (const file of files) {
   const before = await source(file)
   let text = before.toString('utf8')
+  // The bootstrap profile has no workbench or renderer asset server yet.
+  if (file.endsWith('.css')) {
+    migrationStyles.push(text)
+    rows.push({ path: file, originalSHA256: inputs[file], derivedSHA256: inputs[file], changed: false })
+    continue
+  }
   text = adaptNativeDesktopSource(file, text)
   if (file === 'apps/desktop/src/preload-app.ts') { text += '\n' + await readFile(join(repository, 'dsh-electron/src/dock-theme-preload.cjs'), 'utf8') + '\n' + await readFile(join(repository, 'dsh-electron/src/boot-motion-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-brand-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-hint-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/sidebar-browser-preload.cjs'), 'utf8') }
   const target = join(output, file.slice('apps/desktop/'.length))
@@ -90,7 +97,7 @@ for (const [name, rewrites] of [['alpha-update-migration.mjs', [['../../dsh-host
 for (const name of ['native-profile.mjs', 'settings-migration.mjs']) await copyFile(join(repository, 'dsh-host', name), join(output, 'src', name))
 await copyFile(join(repository, 'dsh-host/product-presets.mjs'), join(output, 'src/product-presets.mjs'))
 await copyFile(join(repository, 'dsh-host/native-resources.mjs'), join(output, 'src/native-resources.mjs'))
-for (const name of ['user-config.mjs', 'configuration-file.mjs', 'configuration-documentation.mjs', 'configuration-reference.mjs', 'configuration-plugin-options.mjs', 'content-updates.mjs', 'content-update-protocol.mjs', 'publisher-bootstrap.mjs', 'dsh-compatibility.mjs']) await copyFile(join(repository, 'dsh-host', name), join(output, 'src', name))
+for (const name of ['user-config.mjs', 'configuration-file.mjs', 'configuration-documentation.mjs', 'configuration-reference.mjs', 'configuration-plugin-options.mjs', 'content-updates.mjs', 'content-update-protocol.mjs', 'publisher-bootstrap.mjs', 'dsh-compatibility.mjs', 'runtime-layout.mjs']) await copyFile(join(repository, 'dsh-host', name), join(output, 'src', name))
 await copyFile(join(repository, 'dsh-plugins/media-openai/lib/config.js'), join(output, 'src/media-config.mjs'))
 await copyFile(join(repository, 'packages/dsh-academic-calendar/lib/model.js'), join(output, 'src/academic-calendar-model.mjs'))
 await copyFile(join(repository, 'dsh-host/enterprise-model-updates.mjs'), join(output, 'src/enterprise-model-updates.mjs'))
@@ -120,7 +127,8 @@ await writeFile(join(output, 'package.json'), JSON.stringify({ ...manifest, name
   const runtimeRequire = createRequire(join(runtime, 'package.json'))
   const { build } = (dsh030 ? desktopRequire : runtimeRequire)('esbuild')
   const common = { bundle: true, platform: 'node', target: 'es2024', nodePaths: [join(desktopTools, 'node_modules'), join(runtime, 'node_modules')], external: ['electron'], logLevel: 'warning' }
-  await build({ ...common, entryPoints: [join(output, 'src/desktop-main.mjs')], outfile: join(output, 'lib/main.js'), format: 'esm', banner: { js: "import { createRequire as __eduworkRequire } from 'node:module'; const require = __eduworkRequire(import.meta.url);" } })
+  await build({ ...common, define: { 'import.meta.migrationStyles': JSON.stringify(migrationStyles.join('\n')) },
+    entryPoints: [join(output, 'src/desktop-main.mjs')], outfile: join(output, 'lib/main.js'), format: 'esm', banner: { js: "import { createRequire as __eduworkRequire } from 'node:module'; const require = __eduworkRequire(import.meta.url);" } })
   await build({ ...common, entryPoints: [join(output, 'src/preload-app.ts')], outfile: join(output, 'lib/preload-app.cjs'), format: 'cjs' })
 }
 // The pet preload requires only electron; the sandbox loads it as written.
@@ -139,7 +147,7 @@ for (const name of ['native-profile.mjs', 'settings-migration.mjs']) adapters['d
   adapters['dsh-electron/scripts/native-desktop-source.mjs'] = digest(await readFile(join(repository, 'dsh-electron/scripts/native-desktop-source.mjs')))
 }
 adapters['dsh-host/publisher-bootstrap.mjs'] = digest(await readFile(join(repository, 'dsh-host/publisher-bootstrap.mjs')))
-for (const name of ['configuration-documentation.mjs', 'configuration-reference.mjs', 'configuration-plugin-options.mjs', 'dsh-compatibility.mjs']) adapters['dsh-host/' + name] = digest(await readFile(join(repository, 'dsh-host', name)))
+for (const name of ['configuration-documentation.mjs', 'configuration-reference.mjs', 'configuration-plugin-options.mjs', 'dsh-compatibility.mjs', 'runtime-layout.mjs']) adapters['dsh-host/' + name] = digest(await readFile(join(repository, 'dsh-host', name)))
 adapters['dsh-host/configuration-file.mjs'] = digest(await readFile(join(repository, 'dsh-host/configuration-file.mjs')))
 for (const name of electronAdapters) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
 adapters['dsh-electron/src/installed-updates.mjs'] = digest(await readFile(join(repository, 'dsh-electron/src/installed-updates.mjs')))

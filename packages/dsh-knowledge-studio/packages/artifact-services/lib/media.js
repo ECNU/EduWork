@@ -46,13 +46,13 @@ export async function renderMedia(request,directory,signal,onProgress=()=>{},pro
   // The template ships inside the installed package. Remotion keeps its webpack
   // cache beside the nearest package.json, which would modify a signed or
   // read-only installation, so this bundle is never cached.
-  const prepared=await prepareComposition({entryPoint:join(here,'video-template.js'),outDir:join(directory,'bundle'),rootDir:directory,id:'StudioVideo',inputProps,runtime,enableCaching:false})
   const format=request.kind==='audio'?'wav':'mp4',output=join(directory,request.id+'.'+format)
   let previous=-1
-  await renderComposition(prepared,{output,format,signal,onProgress:(_,progress)=>{
-    const percent=Math.floor(progress/10)*10
-    if(percent!==previous){previous=percent;onProgress('渲染 '+percent+'%');void appendFile(join(directory,'render.log'),new Date().toISOString()+' render '+percent+'%\n')}
-  }})
+  await prepareComposition({entryPoint:join(here,'video-template.js'),outDir:join(directory,'bundle'),rootDir:directory,id:'StudioVideo',inputProps,runtime,enableCaching:false,signal}, prepared =>
+    renderComposition(prepared,{output,format,signal,onProgress:(_,progress)=>{
+      const percent=Math.floor(progress/10)*10
+      if(percent!==previous){previous=percent;onProgress('渲染 '+percent+'%');void appendFile(join(directory,'render.log'),new Date().toISOString()+' render '+percent+'%\n')}
+    }}))
   return {format,path:output,fileName:request.id+'.'+format,attachments,duration:scenes.at(-1).endFrame/fps}
 }
 export {waveDuration}
