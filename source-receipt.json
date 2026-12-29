@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T14:18:30.950Z",
-  "fileSetSHA256": "e9c658bc2b14c5fb55a5f96c5aa58591072a7ae234747045477d7c8e6b0465d1",
+  "createdAt": "2026-12-29T17:30:55.796Z",
+  "fileSetSHA256": "2b36fdcf2fd363df8df5e6dff5b65e63e03b5fe1dfdb365b31644601841f6681",
   "files": [
     {
       "path": ".gitattributes",
@@ -4201,7 +4201,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/src/review.js",
-      "sha256": "584743002bcf646b34dca576dd520b4d0fe337b63d0817e6aead1d3c2f79f6de"
+      "sha256": "4fecfa59ffea5b40c95bd5b31527805d89646a72646cb196b1f4f8e72576c5b2"
     },
     {
       "path": "packages/dsh-auto-approval/src/rules.js",
@@ -4213,7 +4213,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/test/review.test.mjs",
-      "sha256": "b474345eb3086f0f638a92611aa2dc182ed6e8676be45bd5ca3dfd3209a99b72"
+      "sha256": "0c35444de1b09c14ed7afd626e221f2c454883b56e84f7f827327417e0e8d91b"
     },
     {
       "path": "packages/dsh-auto-approval/test/rules.test.mjs",
