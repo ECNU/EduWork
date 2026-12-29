@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T08:06:04.959Z",
-  "fileSetSHA256": "b0f105a5b77841d33d7809d9cfb6938f3017d1d61c8cbd481b402aded9805709",
+  "createdAt": "2026-12-29T08:19:13.139Z",
+  "fileSetSHA256": "6e33949531d9e5f3bc635425b6fbea1e8f43d20c1da55135cdb1c5045a245705",
   "files": [
     {
       "path": ".gitattributes",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "0dc241bed872ca0e723d8519853b79cfc30728c651c8bb8dcb2548e71ad9f579"
+      "sha256": "b68387164b2d551e56a8ea30463bd7a06617490381753cf40b5380c7d043d909"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1413,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "4448a5db1dfc82aced2c7cecdd462f8da3415879cb3168da95acb67360c28f53"
+      "sha256": "1f555907544fa0b4fdda9a0fcbb4e3340b7bc88a9412cb9a05a3e9258b384ee3"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -25073,7 +25073,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "de01222895c53863b724deb9e0066542968ab1e9e17c8e21e290313fa5fa0b68"
+      "sha256": "ff7789e08ff83df799ce7232d15c5d76860f7d0212a513cd89aad7521dbba32f"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -25777,7 +25777,7 @@
     },
     {
       "path": "scripts/publish-desktop-candidate.mjs",
-      "sha256": "450717f3e8e19e13cc7a3923330a6f9ac5ea02b09a3d9bb8acebf643d8dcd35a"
+      "sha256": "00a076c9df741fafc0564423cd6b08c5443f390526c23dd2e37334715e880bfb"
     },
     {
       "path": "scripts/publish-windows-release.mjs",
@@ -26009,7 +26009,7 @@
     },
     {
       "path": "tests/desktop-candidate-publication.test.mjs",
-      "sha256": "de4d64acd24e3dbf518f5520dae40dc8645a6ab017d808dd85584f8b35df5b3e"
+      "sha256": "51ddd2e62e4f01b30beb265ae8b0a5db515153187bcf49c414fe7df695bdad22"
     },
     {
       "path": "tests/desktop-enterprise-ui-acceptance.mjs",

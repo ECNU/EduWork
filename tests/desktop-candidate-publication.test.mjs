@@ -21,6 +21,7 @@ test('Linux publication requires the checked image, notes, source identity and e
   const sourceIdentity = {core:{commit:c.coreCommit}, edition:{commit:c.editionCommit}}
   const checks = Object.fromEntries(['startupAndHost','firstConfiguration','rendererSandbox','restrictedUserNamespaces'].map(k=>[k,{passed:true}]))
   checks.startupAndHost.checks = ['linux-appimage-update-panel']
+  checks.applicationMenu = { passed: true }
   const receipt = {schemaVersion:1, kind:'eduwork-linux-release', productName:c.product, edition:c.product,
     platform:'linux-x86_64', shell:'electron', passed:true, version:c.version, coreCommit:c.coreCommit, editionCommit:c.editionCommit,
     recipe:'pinned-source', automaticUpdates:true, softwareAutoUpdate:true, appImageProvider:'github', sourceSnapshotVerified:true,

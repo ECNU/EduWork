@@ -504,8 +504,23 @@ async function prepareDesktop() {
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
   const publicLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
-  const image = process.platform === 'linux' && (!settings.linuxReleaseChecks || publicLinux) &&
+  let image = process.platform === 'linux' && (!settings.linuxReleaseChecks || publicLinux) &&
     runningAppImage({ settings, app, resources: process.resourcesPath })
+  // The optional Linux updater must not prevent the workbench from opening.
+  // Keep the public manual download path when the native integration is absent.
+  let appImageUpdater
+  if (image) {
+    try {
+      const lib = await import('electron-updater')
+      const { autoUpdater, AppImageUpdater } = lib.default ?? lib
+      if (!(autoUpdater instanceof AppImageUpdater)) throw Error('Unexpected Linux installer')
+      appImageUpdater = autoUpdater
+    } catch (error) {
+      console.warn('AppImage updater initialization failed', error.name)
+      image = undefined
+    }
+  }
+  if (settings.linuxAppImageUpdates && !image) console.warn('AppImage update handoff unavailable')
   const manualLinux = !image && publicLinux
   const nativeInstaller = !!image || settings.dataLayout === 'installed'
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
@@ -519,7 +534,7 @@ async function prepareDesktop() {
         feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
       : nativeInstaller
         ? import('./update-coordinator.ts').then(async ({ DesktopUpdateCoordinator }) => startInstalledUpdates({
-          image, appImageUpdater: image ? (await import('electron-updater')).default.autoUpdater : undefined,
+          image, appImageUpdater,
           appImageProvider: publicLinux ? githubAppImageProvider((url, options) => net.fetch(url, options), settings.productVersion) : undefined,
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
           previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',

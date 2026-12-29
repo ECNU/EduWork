@@ -158,6 +158,7 @@ async function verifyConfiguration(product, env, distribution) {
 async function sessionAcceptance({ appimage, product, output, coreRoot, releaseChecks }) {
   const checks = {}
   const report = { passed: false, checks }
+  let step = 'secret-service'
   let alias
   try {
     alias = await linuxRuntimeAlias(output)
@@ -168,6 +169,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     // Wait for the actual Secret Service, not a successful daemon spawn.
     await checked('gdbus', ['wait', '--session', '--timeout', '15', 'org.freedesktop.secrets'], { env, log: join(output, 'secret-service.log') }, 20000)
     assert.equal(keyring.exitCode, null, 'Temporary keyring exited')
+    step = 'desktop-launch'
     const port = await freePort()
     const app = launch(appimage, ['--ozone-platform=x11', '--disable-gpu', `--remote-debugging-port=${port}`], { env, log: join(output, 'desktop.log') })
     const cdp = `http://127.0.0.1:${port}`
@@ -181,18 +183,31 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     assert.ok(ready, 'Final AppImage debugger did not become ready')
     // CDP is available while the boot screen is still preparing the Host.
     const { chromium } = createRequire(join(product, 'd/package.json'))('playwright-core')
+    step = 'workbench-ready'
     const readyBrowser = await chromium.connectOverCDP(cdp)
     try {
       const page = readyBrowser.contexts().flatMap(c => c.pages()).find(p => p.url().startsWith('dsh-app://app/'))
       await page.getByRole('button', { name: /^(新建会话|New session)$/i }).first().waitFor({ timeout: 90000 })
     } finally { await readyBrowser.close() }
+    step = 'desktop-smoke'
     await checked(process.execPath, [join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'), '--product', product, '--cdp', cdp,
       '--evidence', join(output, 'desktop-smoke'), '--launch-only', ...(releaseChecks ? ['--linux-release-checks'] : [])], { env, log: join(output, 'desktop-smoke.log') }, 90000)
     const smoke = await readJSON(join(output, 'desktop-smoke/result.json'))
     assert.equal(smoke.passed, true)
     assert.ok(smoke.checks.some(c => c.name === 'settings-over-official-pipe' && c.passed))
+    if (releaseChecks) {
+      assert.ok(smoke.checks.some(c => c.name === 'linux-appimage-update-panel' && c.passed))
+      const id = 'org.eduwork.' + identity.distribution + '.electron'
+      const link = join(env.XDG_DATA_HOME, id, 'launch')
+      assert.equal(await realpath(link), await realpath(appimage))
+      const entry = await readFile(join(env.XDG_DATA_HOME, 'applications', id + '.desktop'), 'utf8')
+      assert.match(entry, /^X-EduWork-Managed=true$/m)
+      checks.applicationMenu = { passed: true }
+    }
     checks.startupAndHost = { passed: true, launchMode: 'AppImage-FUSE', checks: smoke.checks.map(c => c.name) }
+    step = 'configuration'
     checks.firstConfiguration = await verifyConfiguration(product, env, identity.distribution)
+    step = 'renderer-sandbox'
 
     const browser = await chromium.connectOverCDP(cdp)
     try {
@@ -213,6 +228,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     // Bind a synthetic sysctl only inside the test namespace. --disable-userns
     // also denies real nested user namespaces: this is not just a mocked flag.
     // Bubblewrap needs a real bind destination. Only the running desktop needs the short socket alias.
+    step = 'restricted-userns'
     const restricted = join(await realpath(output), 'restricted')
     const restrictedEnv = await isolatedEnvironment(restricted)
     const flag = join(restricted, 'apparmor_restrict_unprivileged_userns')
@@ -240,6 +256,17 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     checks.restrictedUserNamespaces = { passed: true, sysctl: 1, kernelDenial: 'bubblewrap-disable-userns', launchMode: 'AppImage-extract-and-run', exitCode: deniedExit.code, compatibilityMessage: true, configurationNotCreated: true }
     report.passed = true
   } catch (error) {
+    // Raw errors may include paths, profile contents or request data. Export
+    // only the checkpoint and fixed classifications for ephemeral runners.
+    const log = await readFile(join(output, 'desktop.log'), 'utf8').catch(() => '')
+    const smoke = await readJSON(join(output, 'desktop-smoke/result.json')).catch(() => null)
+    report.failure = { step, completed: smoke?.checks?.filter(row => row.passed).length ?? 0,
+      signals: Object.entries({
+        updateInit: /AppImage updater initialization failed/, updateUnavailable: /AppImage update handoff unavailable/,
+        updater: /AppImageUpdater|DesktopUpdateCoordinator|electron-updater/, module: /Cannot find module|ERR_MODULE_NOT_FOUND/,
+        runtime: /TypeError|ReferenceError|SyntaxError/, keyring: /safeStorage|credential encryption|keyring/i,
+        sandbox: /No usable sandbox|zygote_host_impl_linux/, appimageMount: /Cannot mount AppImage|failed to open fuse/,
+      }).filter(([, pattern]) => pattern.test(log)).map(([name]) => name) }
     report.error = error.message
     throw error
   } finally {
@@ -271,6 +298,10 @@ export async function acceptLinuxAppImage({ appimage, product, output, coreRoot,
     result.passed = false
     const partial = await readJSON(join(output, 'session-result.json')).catch(() => null)
     result.checks = partial?.checks ?? {}
+    if (partial?.failure) {
+      result.failure = partial.failure
+      console.error('Linux acceptance checkpoint', JSON.stringify(result.failure))
+    }
     result.error = 'Linux AppImage acceptance failed; inspect the private workspace acceptance logs.'
     throw error
   } finally { await writeJSON(join(output, 'result.json'), result) }
