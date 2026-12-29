@@ -85,10 +85,11 @@ export function sessionFacts(events, callId) {
 // no syntax check (`bash -n`) and read no profile first (`bash -l`), with plain arguments. Sequences, `cd`, variables (including assignments before the
 // command, such as BASH_ENV), globs, redirections (which can empty the script first), `..` in the path (interpreters
 // resolve it differently) and every other form attach no script; the command itself is still reviewed. A path may start
-// with a drive letter (`D:/…`), which bash on Windows reads as that drive. Groups: interpreter, quote, file; a file
-// starting with - or + would be read as an option.
+// with a drive letter (`D:/…`). Separate shell tokenization from the filename
+// allowlist so spaces only belong to a filename inside a single quoted word.
 const ARG = String.raw`(?:[\w./:,@%+=-]+|'[^']*'|"[^"$\x60\\!]*")`
-const RUNS = new RegExp(String.raw`^(?:(python3?(?:[ \t]+-[BEIOSsu]+)*|node|(?:bash|sh|zsh)(?:[ \t]+-[euvx]+)*)[ \t]+)?(["']?)((?:[A-Za-z]:/|~/)?(?![-+])[\w./@+-]+\.(?:py|mjs|js|sh))\2(?:[ \t]+${ARG})*[ \t]*$`)
+const RUNS = new RegExp(String.raw`^(?:(python3?(?:[ \t]+-[BEIOSsu]+)*|node|(?:bash|sh|zsh)(?:[ \t]+-[euvx]+)*)[ \t]+)?(?:(["'])([^"'\r\n]+)\2|([^ \t"'\r\n]+))(?:[ \t]+${ARG})*[ \t]*$`)
+const SCRIPT = /^(?:[A-Za-z]:\/|~\/)?(?![-+])[\p{L}\p{M}\p{N}_ .\/@+-]+\.(?:py|mjs|js|sh)$/u
 
 /**
  * The content of the script a bash command runs, read from disk, so the rules and the model see what it does. Missing,
@@ -97,9 +98,16 @@ const RUNS = new RegExp(String.raw`^(?:(python3?(?:[ \t]+-[BEIOSsu]+)*|node|(?:b
  */
 export async function scriptOf(command, cwd) {
   // Only the separators bash itself skips are trimmed: a carriage return or a Unicode space is part of the name.
-  const [, interpreter, quote, path] = command.replace(/^[ \t\n]+|[ \t\n]+$/g, '').match(RUNS) ?? []
+  const [, interpreter, quote, quoted, bare] = command.replace(/^[ \t\n]+|[ \t\n]+$/g, '').match(RUNS) ?? []
+  const path = quoted ?? bare
+  if (!cwd || !path) return undefined
+  // Backslashes escape characters in unquoted shell words. Accept them only
+  // in quoted Windows drive paths, never UNC, escaped slashes or relative names.
+  const windows = process.platform === 'win32' && quote && /^[A-Za-z]:[\\/]/.test(path)
+  if (windows && path.includes('\\\\')) return undefined
+  const literal = windows ? path.replaceAll('\\', '/') : path
   // A bare name run without an interpreter is looked up on PATH, not in the current directory.
-  if (!cwd || !path || (!interpreter && !path.includes('/')) || path.split('/').includes('..')) return undefined
+  if (!SCRIPT.test(literal) || (!interpreter && !literal.includes('/')) || literal.split('/').includes('..')) return undefined
   // On Windows the bash found on PATH decides where `/` and `~` lead: Git Bash's own root and home, or WSL's.
   if (process.platform === 'win32' && (path.startsWith('/') || !quote && path.startsWith('~/'))) return undefined
   // Quotes keep `~` literal.

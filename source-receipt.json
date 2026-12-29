@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T10:13:45.395Z",
-  "fileSetSHA256": "dcafe1026d988ec3064d5596c1abad3166d57921e09fdc31fc3eaa097c7425bd",
+  "createdAt": "2026-12-29T14:02:33.419Z",
+  "fileSetSHA256": "77582a8db8723ebb4a4d2cb6abc5a35c2fcaf0b8a1ee25383ca83781c923eefd",
   "files": [
     {
       "path": ".gitattributes",
@@ -4168,6 +4168,22 @@
       "sha256": "35456b64e823b9c10009b1b024235be4721b86f1c8587ae190e334b22b9520c2"
     },
     {
+      "path": "packages/dsh-auto-approval/lib/index.js",
+      "sha256": "c02c7687c58effed4bc24e74de8324701e4a1574588ff9bb948b2bf269387d86"
+    },
+    {
+      "path": "packages/dsh-auto-approval/lib/questions.js",
+      "sha256": "4bf77678708a64614a9181908c12bee2f678a1ae5d5796226270374675ff4b93"
+    },
+    {
+      "path": "packages/dsh-auto-approval/lib/review.js",
+      "sha256": "4fecfa59ffea5b40c95bd5b31527805d89646a72646cb196b1f4f8e72576c5b2"
+    },
+    {
+      "path": "packages/dsh-auto-approval/lib/rules.js",
+      "sha256": "7855745b8f042bd263b9cd6b24b9f3fe5c5fbd8cc2585059118da15535094625"
+    },
+    {
       "path": "packages/dsh-auto-approval/LICENSE",
       "sha256": "eb7a1d713eb919b146787629e22e4c975cb701f529a65d4d7e0fcd417558bf1c"
     },
@@ -4201,7 +4217,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/src/review.js",
-      "sha256": "584743002bcf646b34dca576dd520b4d0fe337b63d0817e6aead1d3c2f79f6de"
+      "sha256": "4fecfa59ffea5b40c95bd5b31527805d89646a72646cb196b1f4f8e72576c5b2"
     },
     {
       "path": "packages/dsh-auto-approval/src/rules.js",
@@ -4213,7 +4229,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/test/review.test.mjs",
-      "sha256": "b474345eb3086f0f638a92611aa2dc182ed6e8676be45bd5ca3dfd3209a99b72"
+      "sha256": "0c35444de1b09c14ed7afd626e221f2c454883b56e84f7f827327417e0e8d91b"
     },
     {
       "path": "packages/dsh-auto-approval/test/rules.test.mjs",
