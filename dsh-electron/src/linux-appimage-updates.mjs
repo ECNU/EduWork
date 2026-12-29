@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { accessSync, constants, createReadStream, linkSync, lstatSync, unlinkSync } from 'node:fs'
+import { accessSync, constants, createReadStream, linkSync, lstatSync, realpathSync, unlinkSync } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 
@@ -15,16 +15,27 @@ function regularFile(path) {
   if (stat?.isFile()) return stat
 }
 
-export function runningAppImage({ settings, resources, app, env = process.env, uid = process.getuid?.() }) {
+// The AppImage runtime may retain a TMPDIR symlink in APPDIR while Electron
+// derives its resource directory from the resolved executable location.
+export function isAppImageMount(mount, resources) {
+  if (!mount || !isAbsolute(mount) || !isAbsolute(resources)) return false
+  try { return realpathSync.native(resources) === join(realpathSync.native(mount), 'usr/lib/eduwork/resources') }
+  catch { return false }
+}
+
+export function runningAppImage({ settings, resources, app, env = process.env, uid = process.getuid?.(), diagnose = () => {} }) {
   if (settings.linuxAppImageUpdates !== true || settings.sourceAlpha || !app.isPackaged || !uid ||
-    !env.APPDIR || !isAbsolute(env.APPDIR) || env.EDUWORK_DESKTOP_TEST_DATA_ROOT ||
-    resources !== join(env.APPDIR, 'usr/lib/eduwork/resources') || app.getVersion() !== settings.productVersion ||
-    !regularFile(join(resources, 'app-update.yml'))) return
+    env.EDUWORK_DESKTOP_TEST_DATA_ROOT) return void diagnose('disabled')
+  if (!isAppImageMount(env.APPDIR, resources)) return void diagnose('mount')
+  if (app.getVersion() !== settings.productVersion) return void diagnose('version')
   const path = env.APPIMAGE
-  const stat = regularFile(path)
-  if (!stat || stat.uid !== uid) return
-  try { accessSync(dirname(path), constants.W_OK | constants.X_OK) } catch { return }
-  return { path, stat }
+  try {
+    if (!regularFile(join(resources, 'app-update.yml'))) return void diagnose('metadata')
+    const stat = regularFile(path)
+    if (!stat || stat.uid !== uid) return void diagnose('ownership')
+    accessSync(dirname(path), constants.W_OK | constants.X_OK)
+    return { path, stat }
+  } catch { return void diagnose('permissions') }
 }
 
 function unchanged(path, previous) {

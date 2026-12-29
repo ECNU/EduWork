@@ -505,7 +505,8 @@ async function prepareDesktop() {
   let migration
   const publicLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
   let image = process.platform === 'linux' && (!settings.linuxReleaseChecks || publicLinux) &&
-    runningAppImage({ settings, app, resources: process.resourcesPath })
+    runningAppImage({ settings, app, resources: process.resourcesPath,
+      diagnose: reason => { if (settings.linuxAppImageUpdates) console.warn('AppImage eligibility:', reason) } })
   // The optional Linux updater must not prevent the workbench from opening.
   // Keep the public manual download path when the native integration is absent.
   let appImageUpdater

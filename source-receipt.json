@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T08:19:13.139Z",
-  "fileSetSHA256": "6e33949531d9e5f3bc635425b6fbea1e8f43d20c1da55135cdb1c5045a245705",
+  "createdAt": "2026-12-29T08:28:21.398Z",
+  "fileSetSHA256": "7e023ca6d92d8060bb18c516a0a6dc0b54068a5e2c22af08db2382b0bc23d473",
   "files": [
     {
       "path": ".gitattributes",
@@ -1337,11 +1337,11 @@
     },
     {
       "path": "dsh-electron/src/linux-appimage-entry.mjs",
-      "sha256": "b9de87dd8d1cab87eea5559137d25bade74c6ac4aeb0cd3e602ac65475f152a3"
+      "sha256": "09535c76ddd8c3227a97d4cd8dcbaa16706d05d470929e485012cab69ae7b7d7"
     },
     {
       "path": "dsh-electron/src/linux-appimage-updates.mjs",
-      "sha256": "5a16f38f027d4fd69e773cc6e755f68b913aa4b06e1d1eeb9264cb57bac75660"
+      "sha256": "1839bbbcec9da1c4dab7da213058ce6f78497605d4bef2f47d489e79e9e239c8"
     },
     {
       "path": "dsh-electron/src/linux-updates.mjs",
@@ -1413,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "1f555907544fa0b4fdda9a0fcbb4e3340b7bc88a9412cb9a05a3e9258b384ee3"
+      "sha256": "23d318d1dfc39c41481e3f3cc952c78b00bf7971b793f28f00c35259e9fd6ebb"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -25073,7 +25073,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "ff7789e08ff83df799ce7232d15c5d76860f7d0212a513cd89aad7521dbba32f"
+      "sha256": "2cea2fa938466ec0e98a585d767f06cc2538b389d311609ffa0471bd863b6d43"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -26121,7 +26121,7 @@
     },
     {
       "path": "tests/linux-appimage.test.mjs",
-      "sha256": "a9879b6aebf3431e749cc20b0ec876d8554265f935f53e773d624a2a22b9ab4d"
+      "sha256": "da3990d93c3584f31bcb35f032cdaec539214c334071a9fc8414a0045a890549"
     },
     {
       "path": "tests/linux-launcher.test.mjs",

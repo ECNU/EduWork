@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readFile, readlink, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readlink, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { desktopBuildTargets } from '../scripts/desktop-build-targets.mjs'
@@ -44,6 +44,8 @@ test('Linux launcher follows a moved AppImage and respects other editions and us
   for (const options of [{ uid: 0 }, { settings: { appId, sourceAlpha: true } }, { env: { ...env, APPIMAGE: 'relative' } },
     { env: { ...env, EDUWORK_DESKTOP_TEST_DATA_ROOT: root } }, { resources: root }]) await run(options)
   await assert.rejects(readFile(entry), { code: 'ENOENT' })
+  env.APPDIR = join(root, 'mount-alias')
+  await symlink(mount, env.APPDIR)
   await run()
   const generated = await readFile(entry, 'utf8')
   assert.ok(generated.includes('%%f') && !generated.includes(mount))
@@ -101,6 +103,8 @@ test('Linux guards stale downloads, name collisions and failure after unlink', {
   assert.equal(running(), undefined)
   await writeFile(join(resources, 'app-update.yml'), 'test')
   if (process.getuid() === 0) { assert.equal(running(), undefined); return }
+  env.APPDIR = join(root, 'tmp-alias')
+  await symlink(root, env.APPDIR)
   const image = running()
   assert.equal(image.path, path)
   const updater = { installerPath: join(root, 'pending', basename(target)) }

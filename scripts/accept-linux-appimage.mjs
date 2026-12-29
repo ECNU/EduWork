@@ -261,6 +261,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     const log = await readFile(join(output, 'desktop.log'), 'utf8').catch(() => '')
     const smoke = await readJSON(join(output, 'desktop-smoke/result.json')).catch(() => null)
     report.failure = { step, completed: smoke?.checks?.filter(row => row.passed).length ?? 0,
+      eligibility: log.match(/AppImage eligibility: (disabled|mount|version|metadata|ownership|permissions)\b/)?.[1],
       signals: Object.entries({
         updateInit: /AppImage updater initialization failed/, updateUnavailable: /AppImage update handoff unavailable/,
         updater: /AppImageUpdater|DesktopUpdateCoordinator|electron-updater/, module: /Cannot find module|ERR_MODULE_NOT_FOUND/,

@@ -5,6 +5,7 @@ import { constants } from 'node:fs'
 import { access, lstat, mkdir, readFile, readlink, rename, symlink, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join } from 'node:path'
+import { isAppImageMount } from './linux-appimage-updates.mjs'
 
 const managed = 'X-EduWork-Managed=true'
 const validPath = path => typeof path === 'string' && isAbsolute(path) && !/[\r\n\0]/u.test(path)
@@ -31,7 +32,7 @@ export async function installLinuxAppImageEntry({ settings, resources, env = pro
   const mount = env.APPDIR
   const id = settings.appId
   if (!uid || settings.sourceAlpha || env.EDUWORK_DESKTOP_TEST_DATA_ROOT || !validPath(image) ||
-    !validPath(mount) || resources !== join(mount, 'usr/lib/eduwork/resources') ||
+    !validPath(mount) || !isAppImageMount(mount, resources) ||
     !/^org\.eduwork\.[a-z0-9-]+\.electron$/.test(id)) return
   const home = env.XDG_DATA_HOME || join(homedir(), '.local/share')
   if (!validPath(home) || !(await previous(image))?.isFile()) return
