@@ -160,6 +160,79 @@ test('normal import copies the allowlist, remaps the internal workspace and neve
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 
+test('portable import shares environment directories without merging workspace identities', async () => {
+  const { base, source, target, registry, internalPath, externalPath } = await fixture()
+  try {
+    const path = 'data/eduwork-electron/dsh/storages/workspace.json'
+    const other = join(source, 'other', basename(internalPath)), missing = join(source, 'missing')
+    await mkdir(other, { recursive: true })
+    await writeFile(join(other, 'README.md'), 'other')
+    const env = (...paths) => ({ resources: paths.map(path => ({ kind: 'dir', path })) })
+    registry.unit.version = 3
+    registry.tables.environments = { a: env(internalPath, externalPath), b: env(internalPath, other, missing) }
+    for (const [i, ws] of Object.values(registry.tables.workspaces).entries()) {
+      delete ws.path
+      ws.defaultEnvironmentId = i ? 'b' : 'a'
+    }
+    await writeFile(join(source, path), JSON.stringify(registry))
+    const options = { sourceRoot: source, targetRoot: target }
+    const receipt = await run(options)
+    assert.deepEqual(await run(options), receipt)
+    assert.deepEqual(receipt.workspacesMissing, [{ id: 'ws-external', path: missing }])
+    assert.equal(receipt.workspacesMoved.length, 2)
+    await rename(source, join(base, 'offline'))
+    const shared = join(target, 'workspaces', basename(internalPath))
+    const extra = shared + '-2'
+    assert.equal(await readFile(join(shared, 'README.md'), 'utf8'), '# internal workspace\n')
+    assert.equal(await readFile(join(extra, 'README.md'), 'utf8'), 'other')
+    registry.tables.environments = { a: env(shared, externalPath), b: env(shared, extra, missing) }
+    assert.deepEqual(JSON.parse(await readFile(join(target, path), 'utf8')), registry)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('an interrupted workspace upgrade keeps aliases together and ignores unowned environments', async () => {
+  const { base, source, target, home, registry, internalPath, externalPath } = await fixture()
+  try {
+    const alias = join(source, 'alias')
+    await symlink(internalPath, alias, 'junction')
+    registry.unit.version = 3
+    registry.tables.workspaces['ws-external'] = { defaultEnvironmentId: 'env', sessionIds: ['session-external'] }
+    const path = 'storages/workspace.json'
+    await writeFile(join(home, path), JSON.stringify(registry))
+    const options = { sourceRoot: source, targetRoot: target }
+    await assert.rejects(run(options), /无法核实工作区/)
+    registry.tables.environments = {
+      env: { resources: [{ kind: 'dir', path: externalPath }, { kind: 'dir', path: alias }] },
+      orphan: { resources: [{ kind: 'dir', path: join(source, 'resources') }] },
+    }
+    await writeFile(join(home, path), JSON.stringify(registry))
+    await run(options)
+    assert.deepEqual(await readdir(join(target, 'workspaces')), [basename(internalPath)])
+    const { tables } = JSON.parse(await readFile(join(target, 'data/eduwork-electron/dsh', path), 'utf8'))
+    assert.equal(tables.workspaces['ws-internal'].path, join(target, 'workspaces', basename(internalPath)))
+    assert.equal(tables.environments.env.resources[1].path, tables.workspaces['ws-internal'].path)
+    assert.deepEqual(tables.environments.orphan, registry.tables.environments.orphan)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('explicit directory tasks follow a relocated environment resource without becoming workspace tasks', async () => {
+  const { base, source, target, home, registry, internalPath, externalPath } = await fixture()
+  try {
+    registry.unit.version = 3
+    registry.tables.workspaces['ws-internal'] = { defaultEnvironmentId: 'env', sessionIds: ['session-internal'] }
+    registry.tables.environments = { env: { resources: [externalPath, internalPath].map(path => ({ kind: 'dir', path })) } }
+    await writeFile(join(home, 'storages/workspace.json'), JSON.stringify(registry))
+    const path = 'data/eduwork-electron/dsh/storages/schedule.json'
+    const task = cwd => ({ target: { kind: 'new_once', sessionId: 'reserved', create: { destination: { kind: 'directory', cwd } } } })
+    const tasks = { move: task(internalPath), stay: task(externalPath) }
+    const schedule = { unit: { name: 'schedule', version: 3 }, tables: { tasks } }
+    await writeFile(join(source, path), JSON.stringify(schedule))
+    await run({ sourceRoot: source, targetRoot: target })
+    tasks.move = task(join(target, 'workspaces', basename(internalPath)))
+    assert.deepEqual(JSON.parse(await readFile(join(target, path), 'utf8')), schedule)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
 test('only legacy task creation directories follow a moved workspace, without retargeting deliveries', async () => {
   const { base, source, target, internalPath, externalPath } = await fixture()
   try {

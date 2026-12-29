@@ -170,13 +170,29 @@ async function readRegistry(source) {
   return JSON.parse(await readFile(path, 'utf8'))
 }
 
+// DSH rewrites v2 rows one at a time. Only follow owned environments: a
+// stopped upgrade may contain both row shapes and unreferenced environments.
+function* workspaceDirectories(registry) {
+  const { workspaces, environments } = registry?.tables ?? {}
+  for (const [id, workspace] of Object.entries(workspaces ?? {})) {
+    if (workspace?.defaultEnvironmentId === undefined) {
+      if (typeof workspace?.path === 'string' && isAbsolute(workspace.path)) yield [id, workspace]
+      continue
+    }
+    const resources = environments?.[workspace.defaultEnvironmentId]?.resources
+    if (!Array.isArray(resources) || !resources.length || resources.some(r => r?.kind !== 'dir' || typeof r.path !== 'string' || !isAbsolute(r.path))) {
+      throw Error('无法核实工作区的环境目录，请保留旧目录')
+    }
+    for (const resource of resources) yield [id, resource]
+  }
+}
+
 // A workspace may have been opened inside the portable tree since import.
 // Protect both registry spellings and local aliases, without probing network shares.
 export async function currentWorkspaceRoots(root, home) {
   const registry = await readRegistry({ root, home })
   const paths = new Set()
-  for (const row of Object.values(registry?.tables?.workspaces ?? {})) {
-    if (typeof row?.path !== 'string' || !isAbsolute(row.path)) continue
+  for (const [, row] of workspaceDirectories(registry)) {
     // A namespaced local drive is not a network share. Compare it with the
     // ordinary absolute paths in the portable inventory, even if now missing.
     const path = row.path.replace(/^\\\\[?.]\\(?=[a-z]:\\)/i, '')
@@ -192,21 +208,36 @@ export async function currentWorkspaceRoots(root, home) {
 
 // Workspaces registered inside the source program directory move to
 // <target>/workspaces; external workspaces keep their original paths.
-async function planWorkspaceMoves({ registry, source, target }) {
-  const moves = [], used = new Set()
-  for (const [id, workspace] of Object.entries(registry?.tables?.workspaces ?? {})) {
-    if (typeof workspace.path !== 'string' || !isAbsolute(workspace.path)) continue
+async function planWorkspaceMoves({ registry, source, target, addTree, originalRoots }) {
+  const moves = new Map(), destinations = new Map(), used = new Set()
+  // Keep the v2 plan digest stable for retries. In v3 a directory can belong
+  // to several environments and a workspace can move several directories.
+  const shared = !!registry?.tables?.environments
+  for (const [id, { path: oldPath }] of workspaceDirectories(registry)) {
+    const key = shared ? oldPath : id
+    if (moves.has(key)) continue
     // Canonicalize so 8.3/junction spellings still count as internal; the
     // registry spelling is kept for session-dir and projcache matching.
     // Disconnected drives/UNC paths cannot resolve and stay external.
-    const real = await canonical(workspace.path).catch(() => resolve(workspace.path))
+    const real = await canonical(oldPath).catch(() => resolve(oldPath))
     if (!within(source.root, real)) continue
-    let candidate = basename(real), index = 2
-    while (used.has(candidate.toLowerCase())) candidate = `${basename(real)}-${index++}`
-    used.add(candidate.toLowerCase())
-    moves.push({ id, oldPath: workspace.path, newPath: join(target, 'workspaces', candidate), sessionIds: workspace.sessionIds ?? [] })
+    const move = { id, oldPath, newPath: destinations.get(real) }
+    if (!shared) move.sessionIds = registry.tables.workspaces[id].sessionIds ?? []
+    if (!move.newPath) {
+      let candidate = basename(real), index = 2
+      while (used.has(candidate.toLowerCase())) candidate = `${basename(real)}-${index++}`
+      used.add(candidate.toLowerCase())
+      move.newPath = join(target, 'workspaces', candidate)
+      if (!(await sourceEntry(source.root, real))?.isDirectory()) move.missing = true
+      else {
+        await addTree(real, join('workspaces', candidate))
+        if (shared) destinations.set(real, move.newPath)
+      }
+    }
+    if (real !== oldPath) originalRoots?.set(oldPath, real)
+    moves.set(key, move)
   }
-  return moves
+  return [...moves.values()]
 }
 
 // Explicit allowlist: user data crosses, program-generated runtime state and
@@ -268,14 +299,7 @@ export async function buildCopyPlan(source, target, originalRoots) {
   for (const rel of ['configuration/state.json', 'configuration/eduwork.previous.jsonc', 'state/update-preferences.json', 'state/update-channel-040.json', 'state/software-update-preferences.json']) {
     await addFile(join(dataDir, rel), join('data', rel))
   }
-  const moves = await planWorkspaceMoves({ registry: await readRegistry(source), source, target })
-  for (const move of moves) {
-    const real = await canonical(move.oldPath)
-    if (!(await sourceEntry(source.root, real))?.isDirectory()) { move.missing = true; continue }
-    // Keep canonical spellings out of the existing, retry-sensitive plan digest.
-    if (real !== move.oldPath) originalRoots?.set(move.id, real)
-    await addTree(real, join('workspaces', basename(move.newPath)))
-  }
+  const moves = await planWorkspaceMoves({ registry: await readRegistry(source), source, target, addTree, originalRoots })
   files.sort((a, b) => a.target < b.target ? -1 : a.target > b.target ? 1 : 0)
   return { files, directories: directories.sort(), moves }
 }
@@ -304,7 +328,7 @@ async function directoryDigest(root) {
 
 // Only legacy creation targets name a workspace by cwd. DSH resolves these
 // to workspace IDs on upgrade; explicit directory destinations stay ungrouped.
-async function remapSchedule(path, applied) {
+async function remapSchedule(path, applied, hasEnvironments) {
   if (!applied.length || !await exists(path)) return
   const destinations = new Map()
   for (const { from, to } of applied) {
@@ -315,9 +339,11 @@ async function remapSchedule(path, applied) {
   let changed = false
   for (const { target } of Object.values(schedule.tables?.tasks ?? {})) {
     if (target?.kind !== 'new' && target?.kind !== 'new_once') continue
-    const to = destinations.get(target.create?.cwd)
-    if (!to || 'destination' in target.create) continue
-    target.create.cwd = to
+    const { create } = target
+    const location = hasEnvironments && create?.destination?.kind === 'directory' ? create.destination : create
+    const to = destinations.get(location?.cwd)
+    if (!to || 'destination' in location) continue
+    location.cwd = to
     changed = true
   }
   if (changed) await writeFile(path, JSON.stringify(schedule, null, 2) + '\n')
@@ -343,18 +369,19 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
   }
   // External workspaces (and internal ones whose directory is missing) keep
   // their original path and key; a mover must not take their sessions away.
-  const movingIds = new Set(moves.filter(move => !move.missing).map(move => move.id))
+  const sharedDirectories = !!registry?.tables?.environments
+  const destinations = new Map(moves.filter(move => !move.missing).map(move => [sharedDirectories ? move.oldPath : move.id, move.newPath]))
   const stayKeys = new Set()
-  for (const [id, workspace] of Object.entries(registry?.tables?.workspaces ?? {})) {
-    if (movingIds.has(id) || typeof workspace.path !== 'string' || workspace.path.length === 0) continue
-    stayKeys.add(sessionProjectKey(workspace.path))
+  for (const [id, directory] of workspaceDirectories(registry)) {
+    const to = destinations.get(sharedDirectories ? directory.path : id)
+    if (to) directory.path = to
+    else stayKeys.add(sessionProjectKey(directory.path))
   }
   for (const move of moves) {
     if (move.missing) continue
-    if (registry?.tables?.workspaces?.[move.id]) registry.tables.workspaces[move.id].path = move.newPath
     const oldDir = join(sessionsRoot, sessionProjectKey(move.oldPath)), newDir = join(sessionsRoot, sessionProjectKey(move.newPath))
     const shared = byOldKey.get(sessionProjectKey(move.oldPath))
-    if (shared.length > 1 || stayKeys.has(sessionProjectKey(move.oldPath))) {
+    if (shared.length > 1 || stayKeys.has(sessionProjectKey(move.oldPath)) || await exists(newDir)) {
       if (await exists(oldDir)) {
         for (const name of await readdir(oldDir)) {
           const sessionDir = join(oldDir, name)
@@ -397,7 +424,7 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
     applied.push({ id: move.id, from: move.oldPath, to: move.newPath })
   }
   if (registry) await writeFile(registryPath, JSON.stringify(registry, null, 2) + '\n')
-  await remapSchedule(join(dirname(registryPath), 'schedule.json'), applied)
+  await remapSchedule(join(dirname(registryPath), 'schedule.json'), applied, sharedDirectories)
   return applied
 }
 
@@ -502,7 +529,7 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     await requireWorkspaceDirectories(stage, plan.moves)
     const moved = await applyWorkspaceRemap({ stage, namespace: basename(source.dataRoot), moves: plan.moves })
     if (legacyProgram) for (const row of moved) {
-      if (originalRoots.has(row.id)) row.originalRoot = originalRoots.get(row.id)
+      if (originalRoots.has(row.from)) row.originalRoot = originalRoots.get(row.from)
     }
     const receipt = { schemaVersion: 2, state: 'imported', sourceRoot: source.root, sourceVersion: source.version, distribution,
       ...(legacyProgram ? { legacyProgram } : {}),
