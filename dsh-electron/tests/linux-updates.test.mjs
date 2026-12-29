@@ -15,7 +15,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
     return next(pathToFileURL(resolve(specifier)).href, context)
   return next(specifier, context)
 } })
-const { newestAppImage, linuxReleaseChecks, startLinuxUpdates } = await import('../src/linux-updates.mjs')
+const { githubAppImageProvider, newestAppImage, linuxReleaseChecks, startLinuxUpdates } = await import('../src/linux-updates.mjs')
 hook.deregister()
 
 const version = '0.5.0-dev.20261224.1'
@@ -46,6 +46,36 @@ test('independent channels require an uploaded image and checksum, use SemVer an
   assert.equal(newestAppImage(list, 'development', '0.5.0'), '0.5.0')
   assert.equal(newestAppImage(list, 'stable', '0.6.0'), '0.6.0')
   assert.equal(newestAppImage([release('0.6.0')], 'development', version), version)
+})
+
+test('AppImage provider pins the repository and requires a digest from the selected channel', async () => {
+  const stable = release('0.5.0'), dev = release(next)
+  const hash = 'a'.repeat(64)
+  Object.assign(stable.assets[0], { digest:'sha256:' + hash, browser_download_url:'https://example.invalid/bad' })
+  const updater = { channel:'stable' }
+  let list = [dev, stable]
+  const Provider = githubAppImageProvider(async (url, options) => {
+    assert.equal(options.credentials, 'omit')
+    assert.deepEqual(options.headers, { Accept:'application/vnd.github+json' })
+    assert.ok(url.startsWith('https://api.github.com/repos/ECNU/EduWork/releases?'))
+    return Response.json(list)
+  }, version)
+  const provider = new Provider({}, updater)
+  provider.setRequestHeaders({ 'x-user-staging-id': 'discard' })
+  const result = await provider.getLatestVersion()
+  assert.equal(result.version, '0.5.0')
+  assert.equal(result.files[0].sha2, hash)
+  assert.equal(provider.resolveFiles(result)[0].url.href, 'https://github.com/ECNU/EduWork/releases/download/v0.5.0/EduWork-0.5.0-linux-x86_64.AppImage')
+  result.files[0].url = '../other.AppImage'
+  assert.throws(() => provider.resolveFiles(result))
+  updater.channel = 'develop'
+  await assert.rejects(provider.getLatestVersion(), /校验值/)
+  dev.assets[0].digest = 'sha256:' + hash
+  assert.equal((await provider.getLatestVersion()).version, next)
+  list = [stable]
+  assert.deepEqual(await provider.getLatestVersion(), {version, files:[]})
+  updater.channel = 'nightly'
+  await assert.rejects(provider.getLatestVersion(), /渠道/)
 })
 
 test('About checks and guides a manual download, never installing or downloading unrelated content', async t => {

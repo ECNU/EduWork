@@ -263,10 +263,11 @@ export function windowsTarExecutable() {
   return join(root, "System32", "tar.exe")
 }
 
-export function run(command, args = [], { cwd, env, capture = false, echo = !capture, allowFailure = false, logStream, replaceEnv = false } = {}) {
+export function run(command, args = [], { cwd, env, capture = false, echo = !capture, allowFailure = false, logStream, replaceEnv = false, timeout = 0 } = {}) {
   return new Promise((resolvePromise, rejectPromise) => {
     const executable = isWindows && /^tar(?:\.exe)?$/i.test(command) ? windowsTarExecutable() : command
     const child = spawn(executable, args, {
+      ...(timeout > 0 ? { timeout, killSignal: 'SIGKILL' } : {}),
       cwd,
       env: env ? (replaceEnv ? env : { ...process.env, ...env }) : process.env,
       stdio: ['ignore', capture || logStream ? 'pipe' : echo ? 'inherit' : 'ignore', capture || logStream ? 'pipe' : echo ? 'inherit' : 'ignore'],
@@ -286,6 +287,10 @@ export function run(command, args = [], { cwd, env, capture = false, echo = !cap
     })
     child.on('error', rejectPromise)
     child.on('close', code => {
+      if (timeout > 0 && child.killed && code !== 0) {
+        rejectPromise(new Error(`${command} timed out after ${timeout}ms`))
+        return
+      }
       if (code === 0 || allowFailure) {
         resolvePromise({ code, stdout: stdout.trim(), stderr: stderr.trim() })
       } else {

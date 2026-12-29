@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { appImageChannels, guardAppImageInstall } from './linux-appimage-updates.mjs'
 
 // The packaged desktop descriptor selects the layout. Keep operator paths out
 // of preferences and preserve the DSH stable/develop state across upgrades.
@@ -19,7 +20,7 @@ export function installedChannels(layout) {
 }
 
 export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator,
-  previewChannel = 'develop', feedLayout }) {
+  previewChannel = 'develop', feedLayout, image, appImageUpdater, appImageProvider }) {
   const enabled = () => app.isPackaged && existsSync(join(resourcesPath, 'app-update.yml'))
   if (!enabled()) return {
     async action() {
@@ -29,15 +30,30 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
     async close() {},
   }
   const channelFor = value => value === 'development' ? previewChannel : 'stable'
-  const coordinator = new Coordinator(() => {}, async () => {
+  let downloaded, guard
+  const onDownloaded = info => { downloaded = info }
+  // DSH starts idle, but only publishes idle after a successful check with no offer.
+  let idle = 'idle'
+  const coordinator = new Coordinator(state => {
+    if (state.phase === 'idle') idle = 'up_to_date'
+    return state
+  }, async () => {
     if (!enabled()) return false
+    if (image) guard = await guardAppImageInstall(image, appImageUpdater, downloaded, coordinator.state.version)
     await stopBeforeInstall()
+    guard?.verify()
     return true
-  }, undefined, enabled, () => version, undefined, channelFor(policy), undefined, undefined, installedChannels(feedLayout))
+  }, undefined, enabled, () => version, undefined, channelFor(policy), undefined, undefined, image ? appImageChannels : installedChannels(feedLayout))
+  if (image) {
+    // appimagetool does not append electron-builder's differential block map.
+    appImageUpdater.disableDifferentialDownload = true
+    if (appImageProvider) appImageUpdater.setFeedURL({ provider: 'custom', updateProvider: appImageProvider })
+    appImageUpdater.on('update-downloaded', onDownloaded)
+  }
   let downloadOperation
   const status = () => {
     const state = coordinator.state
-    const mapped = { idle: 'idle', checking: 'checking', available: 'available', downloading: 'downloading',
+    const mapped = { idle, checking: 'checking', available: 'available', downloading: 'downloading',
       verifying: 'verifying', installing: 'applying', ready: 'ready', error: 'error' }[state.phase]
     return { shell: 'electron', version, phase: state.phase, message: state.message ?? `软件更新：${mapped ?? state.phase}`,
       update: { enabled: enabled(), state: mapped, policy, latestVersion: state.version, percent: state.percent,
@@ -61,15 +77,21 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
       } else if (action === 'schedule-update') {
         throw new Error('此安装版不支持预约软件更新')
       } else if (action === 'install-update') {
-        await coordinator.install(coordinator.state.version)
+        try { await coordinator.install(coordinator.state.version) }
+        finally {
+          const pending = guard
+          guard = undefined
+          pending?.finish(coordinator.state.phase === 'installing')
+        }
       } else if (action === 'use-stable-updates' || action === 'use-development-updates') {
         const next = action === 'use-development-updates' ? 'development' : 'stable'
         await coordinator.switchChannel(channelFor(next), () => onPolicy(next))
         policy = next
-      } else throw new Error('不支持此 Windows 安装版更新操作')
+      } else throw new Error('不支持此软件更新操作')
       return status()
     },
     async close() {
+      if (image) appImageUpdater.off('update-downloaded', onDownloaded)
       coordinator.dispose()
       if (downloadOperation) {
         let timer

@@ -164,14 +164,15 @@ async function validatedLinuxFiles(directory, context) {
   for (const [key, value] of Object.entries({
     schemaVersion: 1, kind: 'eduwork-linux-release', version: context.version,
     edition: 'EduWork', productName: 'EduWork', platform: 'linux-x86_64', shell: 'electron', passed: true,
-    automaticUpdates: false, softwareAutoUpdate: false, sourceSnapshotVerified: true, recipe: 'pinned-source',
+    automaticUpdates: true, softwareAutoUpdate: true, appImageProvider: 'github', sourceSnapshotVerified: true, recipe: 'pinned-source',
     coreCommit: context.coreCommit, editionCommit: context.editionCommit,
   })) assert.equal(receipt[key], value, 'Linux candidate identity mismatch: ' + key)
   assert.equal(receipt.sourceIdentity.core.commit, context.coreCommit)
   assert.equal(receipt.sourceIdentity.edition.commit, context.editionCommit)
   assert.equal(receipt.checks.appimage, 'passed')
   assert.equal(receipt.checks.linuxStartup, 'passed')
-  assert.ok(receipt.acceptance.checks.startupAndHost.checks.includes('linux-manual-update-panel'), 'Missing Linux update panel check')
+  assert.ok(receipt.acceptance.checks.startupAndHost.checks.includes('linux-appimage-update-panel'), 'Missing Linux update panel check')
+  assert.equal(receipt.acceptance.checks.applicationMenu?.passed, true, 'Missing Linux desktop entry check')
   assert.equal(receipt.releaseNotes.approved, true)
   assert.equal(receipt.releaseNotes.file, context.releaseNotes)
   const files = await verifiedPackageFiles(directory, names, receipt)

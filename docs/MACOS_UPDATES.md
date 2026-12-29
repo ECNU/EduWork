@@ -29,7 +29,7 @@ CI 按 `dsh-electron/sparkle.lock.json` 下载并校验框架，编译主进程�
 
 ## 增量更新
 
-公测版发布时，macOS 构建在整包验收之后为前 3 个公测版各生成一个 Sparkle 补丁 `EduWork-<版本>-macos-arm64-electron-from-<旧版本>.delta`，随 Release 发布。CI 从 Release 下载旧版 ZIP 并按 GitHub 记录的 SHA-256 校验，用锁定 Sparkle 自带的 `BinaryDelta` 生成补丁，再把补丁打到旧版上，与验收过的新版应用逐文件比对。补丁超过完整 ZIP 一半时不生成；开发版不生成补丁。本地构建可用 `--delta-bases <目录>` 指定旧版 ZIP 所在目录，构建回执的 `deltas` 记录生成的补丁。
+公版 macOS 稳定版只为上一稳定版生成同架构的 Sparkle 差分。开发预览版跳过旧包下载和差分。CI 按 GitHub 记录的 SHA-256 校验旧 ZIP，摘要缺失或不符时停止构建。整包验收通过后，DMG 制作和差分在同一台运行机并行执行。差分用锁定的 Sparkle `BinaryDelta` 生成，应用到旧版并与新版逐文件比对。每份差分的处理预算为 30 分钟。旧包下载中断、差分超时、生成或复验失败、体积超过完整 ZIP 一半时，仅提供完整更新。整包或 DMG 失败仍会阻止发布。本地可用 `--delta-bases <目录>` 指定旧版 ZIP，构建回执的 `deltas` 只记录通过验证的补丁。
 
 Sparkle 按已安装的版本选择补丁，客户端无需额外配置。没有对应补丁，或应用包被改过、补丁不再适用时，Sparkle 自动改下完整 ZIP。
 
@@ -49,4 +49,4 @@ EdDSA 负责验证更新来源，不能代替 Apple Developer ID 和公证。ad-
 
 从 0.4.8 起，Node.js 配方按本机架构装配独立的 ZIP/DMG。公版 ARM 更新地址保持不变；Intel 从 `config/desktop/mac-updates.json` 的 `feedsByArch.x64` 读取独立 stable/development 地址。机构版增加 Intel 时也须显式提供这两个地址；缺少配置会停止构建，不回退到 ARM 更新源。
 
-发布时两种架构分别签名 ZIP 和差分，并同时更新各自的 appcast。Intel 首版没有旧包差分，后续只使用同架构的最多三个历史稳定版本；未找到匹配版本时下载完整包。禁止把 ARM ZIP 或差分写入 Intel 清单，反之亦然。Mac 15 兼容验收运行的是 macOS 26 构建的最终 ZIP，验收通过前不发布。
+发布时两种架构分别签名 ZIP 和差分，并同时更新各自的 appcast。未找到匹配版本时下载完整包。禁止把 ARM ZIP 或差分写入 Intel 清单，反之亦然。Mac 15 兼容验收运行的是 macOS 26 构建的最终 ZIP，验收通过前不发布。

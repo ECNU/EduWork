@@ -1,4 +1,4 @@
-import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
+import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, nativeTheme, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
 import { TaskNotifications, nativeNotificationAdapter } from './task-notifications.mjs'
 import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
@@ -40,7 +40,9 @@ import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
-import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { githubAppImageProvider, linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { installLinuxAppImageEntry } from './linux-appimage-entry.mjs'
+import { runningAppImage } from './linux-appimage-updates.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
 import { workbenchAction } from './workbench-support.mjs'
 import { desktopLogger } from './desktop-log.mjs'
@@ -50,6 +52,8 @@ import { ContentUpdates } from './content-updates.mjs'
 import { updateCoordinator } from './update-coordinator.mjs'
 import { createProductUpdateObserver } from './update-observer.mjs'
 import { createWorkbenchUpdateHandler } from './update-workbench.mjs'
+import { desktopUpdateErrorSummary } from './update-presentation.ts'
+import { resolveDesktopLocale } from './locale.ts'
 import { publisherBootstrap, readPublisherBootstrap, preparePublisherContent, retryPublisherContent } from './publisher-bootstrap.mjs'
 import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
@@ -320,15 +324,18 @@ async function finishPortableImport(receipt) {
 }
 
 export async function resolveInstalledFirstRun() {
+  // Closing the progress window must not quit Electron before the profile handoff.
+  const useProgress = run => withMigrationProgress(BrowserWindow, run, nativeTheme.shouldUseDarkColors)
+  firstRunInProgress = true
+  try { return await chooseInstalledData(useProgress) }
+  finally { firstRunInProgress = false }
+}
+async function chooseInstalledData(useProgress) {
   if (pendingInstalledMigration) {
-    firstRunInProgress = true
-    try {
-      return await resolveInstalledMigration({ ...pendingInstalledMigration,
-        targetRoot: paths.userRoot, version: settings.productVersion,
-        ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run),
-        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
-    } finally { firstRunInProgress = false }
+    return resolveInstalledMigration({ ...pendingInstalledMigration, useProgress,
+      targetRoot: paths.userRoot, version: settings.productVersion,
+      ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
+      createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
@@ -338,7 +345,8 @@ export async function resolveInstalledFirstRun() {
       suggestedSource,
       showMessageBox: options => dialog.showMessageBox(options),
       showOpenDialog: options => dialog.showOpenDialog(options) }),
-    importSource: sourceRoot => importPortableData({ sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution }),
+    importSource: sourceRoot => useProgress(onProgress => importPortableData({
+      sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution, onProgress })),
     // Materialize the fresh root for the successor while Chromium still uses the bootstrap profile.
     createTarget: () => mkdirSync(paths.userData, { recursive: true }),
   })
@@ -505,18 +513,40 @@ async function prepareDesktop() {
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
-  const manualLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
-  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,
+  const publicLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  let image = process.platform === 'linux' && (!settings.linuxReleaseChecks || publicLinux) &&
+    runningAppImage({ settings, app, resources: process.resourcesPath,
+      diagnose: reason => { if (settings.linuxAppImageUpdates) console.warn('AppImage eligibility:', reason) } })
+  // The optional Linux updater must not prevent the workbench from opening.
+  // Keep the public manual download path when the native integration is absent.
+  let appImageUpdater
+  if (image) {
+    try {
+      const lib = await import('electron-updater')
+      const { autoUpdater, AppImageUpdater } = lib.default ?? lib
+      if (!(autoUpdater instanceof AppImageUpdater)) throw Error('Unexpected Linux installer')
+      appImageUpdater = autoUpdater
+    } catch (error) {
+      console.warn('AppImage updater initialization failed', error.name)
+      image = undefined
+    }
+  }
+  if (settings.linuxAppImageUpdates && !image) console.warn('AppImage update handoff unavailable')
+  const manualLinux = !image && publicLinux
+  const nativeInstaller = !!image || settings.dataLayout === 'installed'
+  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
-    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
+    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || !!image || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
     start:({policy,applyScheduled})=>manualLinux
       ? startLinuxUpdates({ version: settings.productVersion, policy, onPolicy: saveUpdatePolicy,
         fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
       : process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
         feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
-      : settings.dataLayout==='installed'
-        ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
+      : nativeInstaller
+        ? import('./update-coordinator.ts').then(async ({ DesktopUpdateCoordinator }) => startInstalledUpdates({
+          image, appImageUpdater,
+          appImageProvider: publicLinux ? githubAppImageProvider((url, options) => net.fetch(url, options), settings.productVersion) : undefined,
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
           previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
           feedLayout: settings.installedFeedLayout,
@@ -569,10 +599,10 @@ async function prepareDesktop() {
   }
   portableUpdates = updateCoordinator({software,content:contentUpdates,version:settings.productVersion,onRestart:restartDesktop,
     migration,
-    deferInstallResponse:settings.dataLayout==='installed',
+    deferInstallResponse:nativeInstaller,
     beforeInstall:async()=>{
       if(process.platform==='darwin')return true
-      if(settings.dataLayout==='installed')installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
+      if(nativeInstaller)installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
       return confirmQuit()
     },onPolicy:saveUpdatePolicy})
   if(portableUpdates)lifecycle.trackBridge(portableUpdates)
@@ -647,6 +677,7 @@ async function prepareDesktop() {
   const workbench = createWorkbenchUpdateHandler({
     getCoordinator: () => portableUpdates,
     observer: productUpdateObserver,
+    summarizeCheckError: nativeInstaller ? state => desktopUpdateErrorSummary(state, resolveDesktopLocale(app.getLocale()).messages) : undefined,
     runWorkbench,
   })
   embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })
@@ -683,6 +714,10 @@ export async function desktopReady(shouldContinue = () => true) {
   flushPendingSettings()
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand())
   desktopPet?.start()
+  if (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) {
+    void installLinuxAppImageEntry({ settings, resources: process.resourcesPath })
+      .catch(error => console.warn('Could not register the AppImage desktop entry:', error.code ?? error.name))
+  }
   softwareUpdates?.startBackground({ online: () => net.isOnline(), quitting: isQuitting, powerMonitor,
     diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`) })
   if (portableUpdates) void portableUpdates.action('check-updates-background')
