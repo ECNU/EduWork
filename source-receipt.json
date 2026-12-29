@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T08:36:53.717Z",
-  "fileSetSHA256": "9bf5139421c0e80eea7ba1c791c1bf25748517f1f4460f5195cccc556028d8d3",
+  "createdAt": "2026-12-29T08:46:38.284Z",
+  "fileSetSHA256": "0021b38e151bc6935045f71eccb19e29793c024d40e910ec6e1ec6bd40c9b633",
   "files": [
     {
       "path": ".gitattributes",
@@ -25073,7 +25073,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "a6c6e67c7b95ff44d5088dbf1ffe812f9ad368b317eaa8f0325505a108c0f856"
+      "sha256": "82dcd255183ba50114a9a207575bc6ca39f01c9290ca523cb1d93f31ff0ea8ad"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",

@@ -249,7 +249,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
         const start = join(profile, 'logs/desktop-start.json')
         const before = await readJSON(start)
         const config = join(profile, 'config/eduwork.jsonc')
-        const original = await sha256File(config)
+        const original = await readFile(config, 'utf8')
         step = 'upgrade-download'
         await download.click()
         const install = panel.getByRole('button', { name: '立即重启更新', exact: true })
@@ -266,12 +266,27 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
         for (const deadline = Date.now() + 75000; Date.now() < deadline;) {
           const next = await readJSON(start).catch(() => null)
           if (next?.productVersion === version && next.pid !== before.pid && Number.isSafeInteger(next.pid) && next.pid > 1) {
-            const vars = (await readFile('/proc/' + next.pid + '/environ', 'utf8')).split('\0')
-            assert.ok(vars.includes('APPIMAGE=' + target) && vars.includes('XDG_CONFIG_HOME=' + env.XDG_CONFIG_HOME))
+            // The isolated profile records its main PID only after the native
+            // bridge has started. Match the live mounted image without reading
+            // another process's environment (restricted on some kernels).
+            step = 'upgrade-process'
+            const [exe] = (await readFile('/proc/' + next.pid + '/cmdline', 'utf8')).split('\0')
+            assert.ok(exe.endsWith('/usr/lib/eduwork/eduwork.bin'))
+            step = 'upgrade-mount'
+            const descriptor = await readJSON(resolve(exe, '../resources/app/eduwork.desktop.json'))
+            assert.equal(descriptor.productVersion, version)
+            assert.equal(descriptor.distribution, identity.distribution)
+            const shell = await readJSON(resolve(exe, '../resources/app/source-receipt.json'))
+            assert.equal(next.dshVersion, shell.dshVersion)
             try {
-              assert.equal(await sha256File(config), original)
+              step = 'upgrade-configuration'
+              const after = await readFile(config, 'utf8')
+              assertInitializedConfiguration(after, original)
+              assert.deepEqual(parse(after), parse(original))
+              step = 'upgrade-preferences'
               assert.equal((await readJSON(preferences)).policy, 'stable')
-              checks.fullUpgrade = { passed: true, version, sha256: upgradeHash, newProcess: true, configurationPreserved: true }
+              checks.fullUpgrade = { passed: true, version, sha256: upgradeHash, newProcess: true,
+                configurationPreserved: true, configurationBytesUnchanged: original === after, stableSubscription: true }
             } finally { process.kill(next.pid, 'SIGTERM') }
             break
           }
@@ -319,6 +334,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     const smoke = await readJSON(join(output, 'desktop-smoke/result.json')).catch(() => null)
     report.failure = { step, completed: smoke?.checks?.filter(row => row.passed).length ?? 0,
       eligibility: log.match(/AppImage eligibility: (disabled|mount|version|metadata|ownership|permissions)\b/)?.[1],
+      code: /^(?:EACCES|EPERM|ENOENT|ESRCH|ERR_ASSERTION)$/.test(error.code) ? error.code : undefined,
       signals: Object.entries({
         updateInit: /AppImage updater initialization failed/, updateUnavailable: /AppImage update handoff unavailable/,
         updater: /AppImageUpdater|DesktopUpdateCoordinator|electron-updater/, module: /Cannot find module|ERR_MODULE_NOT_FOUND/,
