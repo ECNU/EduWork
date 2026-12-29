@@ -22,6 +22,14 @@ const composition = JSON.parse(await readFile(join(product, 'composition.json'),
 const runtimeRequire = createRequire(join(product, 'd/package.json'))
 const { composeEntries } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href)
 const sidebarBrowser = selectSidebarBrowser(composition, composeEntries)
+// Packaging may prune files after the Host installation probe. Resolve only
+// inside the shipped Runtime, never a pnpm from the build machine.
+const installer = identity.extraRuntimePackages?.find(row => row.name === 'pnpm')
+if (installer) {
+  assert.equal(runtimeRequire('./node_modules/pnpm/package.json').version, installer.version)
+  runtimeRequire.resolve('./node_modules/pnpm/bin/pnpm.mjs')
+  runtimeRequire.resolve('./node_modules/pnpm/dist/pnpm.mjs')
+}
 assert.ok(['electron', 'wails'].includes(values.shell))
 await mkdir(evidence, { recursive: true })
 const { chromium } = runtimeRequire('playwright-core')
