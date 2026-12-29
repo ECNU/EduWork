@@ -46,6 +46,11 @@ export function adaptNativeHostProcess(input, dsh030 = false) {
     })`)
   text = replace(text, 'new DesktopHostFatalError(message.message, message.diagnostic)',
     'new DesktopHostFatalError(redactHostDiagnostic(message.message), message.diagnostic === undefined ? undefined : redactHostDiagnostic(message.diagnostic))')
+  if (dsh030) {
+    text = "import { watchHost } from './host-health.mjs'\n" + text
+    text = replace(text, 'const receivers = channels.map(', `const health = { attach: () => watchHost(child, this.product, () => this.stopping, () => this.stderr) }
+    const receivers = [health, ...channels].map(`)
+  }
   return "import { bindRedactedLog, redactHostDiagnostic } from './redacted-log.mjs'\n" + text
 }
 
@@ -62,7 +67,7 @@ export function adaptNativeHostEntry(input, dsh030 = false) {
   // the CLI manifest here makes profile resolution omit all product packages.
   text = replace(text, "const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')", "const installAnchor = join(runtimeDir, 'package.json')")
   if (dsh030) {
-    text = "import { bufferDesktopStartup } from './desktop-keep-alive.mjs'\n" + text
+    text = "import { bufferDesktopStartup } from './desktop-keep-alive.mjs'\nimport { startHostHealth } from './host-health.mjs'\n" + text
     text = replace(text, '  const injections = ctx.webServer.collectIndexInjections(admission.peer)',
       `  ctx.effect(() => bufferDesktopStartup(ctx.webServer.port))
   const injections = ctx.webServer.collectIndexInjections(admission.peer)`)
@@ -76,7 +81,8 @@ export function adaptNativeHostEntry(input, dsh030 = false) {
   for (const module of ['update-tasks', 'quit-inspection', 'fatal-diagnostic', 'operation-diagnostics', 'file-drag', 'office-engine']) {
     text = text.replaceAll(`'./${module}.ts'`, `'./${module}.js'`)
   }
-  text = replace(text, '  const application = runProfile({', '  const migration = await stageLegacySettings(resolveDshHome())\n  const application = runProfile({')
+  text = replace(text, '  const application = runProfile({', (dsh030 ? '  startHostHealth()\n' : '') +
+    '  const migration = await stageLegacySettings(resolveDshHome())\n  const application = runProfile({')
   text = replace(text, 'patchFiles: [],', "patchFiles: [join(import.meta.dirname, 'distribution-policy.patch.json')],")
   // Upstream now owns loopback binding and ephemeral port selection.
   if (legacyOffice) text = replace(text, `  await ctx.plugin(desktopOffice, {
@@ -174,6 +180,9 @@ export async function prepareNative({ upstream, output, dsh030 = pinnedDshContra
   const transform = text => stripTypeScriptTypes(text, { mode: 'transform' })
   await emit('host-process.mjs', transform(adaptNativeHostProcess(input['apps/desktop/src/host-process.ts'], dsh030)))
   await emit('redacted-log.mjs', await readFile(new URL('./redacted-log.mjs', import.meta.url), 'utf8'))
+  const health = await readFile(new URL('./host-health.mjs', import.meta.url), 'utf8')
+  await emit('host-health.mjs', health)
+  if (dsh030) await emit('desktop-host/lib/host-health.mjs', health)
   await emit('node-environment.mjs', transform(input['apps/desktop/src/node-environment.ts']))
   await emit('web-document.mjs', transform(adaptNativeWebDocument(input['apps/desktop/src/web-document.ts'])))
   await emit('desktop-host/lib/index.js', transform(adaptNativeHostEntry(input['apps/desktop-host/src/index.ts'], dsh030)))
@@ -217,7 +226,7 @@ export async function prepareNative({ upstream, output, dsh030 = pinnedDshContra
   await emit('LICENSE-DeepSeek', input.LICENSE)
   await emit('desktop-host/LICENSE', input.LICENSE)
   const receipt = { schemaVersion: 1, upstreamCommit: contract.commit, upstreamVersion: contract.packageVersion, protocolVersion: 4,
-    sources, outputs, nodeVersion: process.version, adaptations: [...(dsh030 ? ['upstream-parent-authentication', 'desktop-startup-keep-alive-buffer'] : []), 'private-stdin-bootstrap', 'bounded-redacted-log-callback',
+    sources, outputs, nodeVersion: process.version, adaptations: [...(dsh030 ? ['upstream-parent-authentication', 'desktop-startup-keep-alive-buffer', 'bounded-host-exit-diagnostics'] : []), 'private-stdin-bootstrap', 'bounded-redacted-log-callback',
       'recoverable-product-settings-migration', 'composition-owned-office-and-accounts', 'prepend-update-admission',
       'preserve-unencoded-response-length', 'distribution-privacy-overlay', 'cold-session-schedule-quit-inspection'] }
   await emit('receipt.json', JSON.stringify(receipt, null, 2) + '\n')

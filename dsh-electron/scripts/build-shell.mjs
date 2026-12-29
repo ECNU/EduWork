@@ -28,7 +28,7 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 const inputs = JSON.parse(await readFile(dsh030 ? join(candidate, 'upstream-electron.json') : join(repository, 'dsh-electron/upstream-inputs-pinned-source.json'), 'utf8'))
 const hostReceipt = JSON.parse(await readFile(join(host, 'receipt.json'), 'utf8'))
 if (hostReceipt.upstreamCommit !== coreLock.commit) throw new Error('Host and selected core commits differ')
-const hostModules = ['node-environment.mjs', 'web-document.mjs', 'redacted-log.mjs']
+const hostModules = ['node-environment.mjs', 'web-document.mjs', 'redacted-log.mjs', 'host-health.mjs']
 if (dsh030) hostModules.push('parent-authentication.mjs')
 for (const name of ['host-process.mjs', ...hostModules]) {
   if (digest(await readFile(join(host, name))) !== hostReceipt.outputs[name]) throw new Error('Prepared Host bytes differ from receipt')
