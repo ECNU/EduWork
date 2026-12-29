@@ -5,7 +5,7 @@ import { createSoftwareUpdateScheduler, mayCheckSoftware } from './software-upda
 
 // Separate from channel preferences, which the Windows helper also writes.
 export async function softwareUpdateControl({ dataRoot, version, policy = 'stable', defaultEnabled = true,
-  supported = true, manualDownload = false, start, onPolicy = async () => {} }) {
+  supported = true, manualDownload = false, appImage = false, start, onPolicy = async () => {} }) {
   const path = join(dataRoot, 'state/software-update-preferences.json')
   const saved = await readFile(path, 'utf8').then(JSON.parse).catch(error => {
     if (error.code !== 'ENOENT') throw error
@@ -38,7 +38,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
       status.phase = 'error'; status.message = startFailure
       status.update.state = 'error'; status.update.error = startFailure
     }
-    return { ...status, update: { ...status.update, userEnabled: enabled, canToggle: supported } }
+    return { ...status, update: { ...status.update, ...(appImage && { appImage }), userEnabled: enabled, canToggle: supported } }
   }
   // Only a normal enabled application launch may resume an already scheduled
   // installation. Turning the switch on must not unexpectedly quit the app.

@@ -116,6 +116,10 @@ test('Linux guards stale downloads, name collisions and failure after unlink', {
   await writeFile(target, 'mine')
   assert.throws(first.verify, /已取消/)
   first.finish(false)
+  delete downloaded.files[0].sha512
+  downloaded.files[0].sha2 = 'a'.repeat(64)
+  await assert.rejects(guard, /校验/)
+  downloaded.files[0].sha2 = createHash('sha256').update('new').digest('hex')
   await assert.rejects(guard, /已取消/)
   assert.equal(await readFile(target, 'utf8'), 'mine')
   await rm(target)

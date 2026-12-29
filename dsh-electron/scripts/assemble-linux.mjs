@@ -24,7 +24,7 @@ const payloadFilters = {
   excludeDir: name => name === '__pycache__',
 }
 
-// Explicit build input only. The regular release pipeline still uses manual downloads.
+// A publisher can supply an independent, immutable build-time HTTPS base.
 export function linuxAppImageFeed(url, distribution) {
   const parsed = new URL(url)
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash ||
@@ -45,8 +45,10 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   if (!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(version ?? '')) throw new Error('An explicit product version is required')
 
   const identity = await readJSON(join(product, 'assembly.json'))
-  if (appImageUpdateURL && (releaseChecks || !isDsh030NpmDesktop(identity))) throw Error('Unexpected Linux update feed for this build')
+  if ((appImageUpdateURL && releaseChecks) || ((releaseChecks || appImageUpdateURL) && !isDsh030NpmDesktop(identity)))
+    throw Error('Unexpected Linux update feed for this build')
   const feed = appImageUpdateURL && linuxAppImageFeed(appImageUpdateURL, identity.distribution)
+  const appImageUpdates = Boolean(feed || releaseChecks)
   await runNode(join(scriptRoot, '../../scripts/verify-product-release-identity.mjs'), [product, version])
     .catch(() => { throw new Error('Product release identity verification failed') })
   const receipt = await readJSON(join(shellBuild, 'source-receipt.json'))
@@ -82,8 +84,8 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   const appId = `org.eduwork.${identity.distribution}.electron`
   await writeJSON(join(app, 'package.json'), {
     desktopName: appId + '.desktop',
-    name: 'eduwork-desktop-electron', version: feed ? version : identity.dshVersion,
-    ...(feed ? { dshVersion: identity.dshVersion } : {}), private: true, type: 'module',
+    name: 'eduwork-desktop-electron', version: appImageUpdates ? version : identity.dshVersion,
+    ...(appImageUpdates ? { dshVersion: identity.dshVersion } : {}), private: true, type: 'module',
     main: 'lib/main.js', description: 'EduWork official DSH Electron integration', license: 'MulanPSL-2.0 AND MIT',
   })
   const config = {
@@ -101,16 +103,17 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   const bootstrap = JSON.parse(await capture(node, [join(scriptRoot, '../../scripts/check-publisher-bootstrap.mjs'), product, config.configurationOwnership])
     .catch(() => { throw new Error('Publisher bootstrap validation failed') }))
   if (bootstrap.enabled) config.updateChannel = 'disabled-candidate'
-  if (feed) {
-    await writeJSON(join(output, 'resources/app-update.yml'), feed)
-    config.linuxAppImageUpdates = true
-    config.updateChannel = config.updates.defaultPolicy
-  }
   if (releaseChecks) {
     if (bootstrap.enabled || identity.distribution !== 'eduwork' || config.configurationOwnership !== 'user')
       throw Error('Only the public Linux release may check GitHub')
     config.linuxReleaseChecks = true
     config.updates = { ...config.updates, provider: 'github', repository: 'ECNU/EduWork' }
+  }
+  if (appImageUpdates) {
+    await writeJSON(join(output, 'resources/app-update.yml'), feed || {
+      provider: 'custom', updaterCacheDirName: 'eduwork-appimage-eduwork-updater',
+    })
+    config.linuxAppImageUpdates = true
     config.updateChannel = config.updates.defaultPolicy
   }
   if (identity.sourceAlpha && identity.automaticUpdates !== true) { config.sourceAlpha = true; config.appId += '.alpha' }
@@ -126,14 +129,14 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await writeJSON(join(output, 'release.json'), {
     schemaVersion: 1, shell: 'electron', version, dshVersion: identity.dshVersion, dshCommit: identity.dshCommit,
     distribution: identity.distribution, productName: name, platform: 'linux-x64', electronLocales, nodeVersion,
-    nodeSHA256: await sha256File(node), published: false, automaticUpdates: Boolean(feed), pluginPolicy: 'frozen-candidate',
+    nodeSHA256: await sha256File(node), published: false, automaticUpdates: appImageUpdates,
+    ...(appImageUpdates && { appImageProvider: feed ? 'generic' : 'github' }), pluginPolicy: 'frozen-candidate',
     assembledAt: new Date().toISOString(), runtimeFiles,
   })
   await writeText(join(output, 'README.txt'), [
     `${name} — Linux x64 Electron candidate ${version}`, '',
     'Run ./eduwork from this directory. AppImage packages keep application files read-only and store user data under ~/.config/eduwork-electron.',
-    feed ? 'In-app AppImage updates use the packaged update feed.' :
-      releaseChecks ? 'Check for new releases and download them manually.' : 'Application updates are disabled.',
+    appImageUpdates ? 'Use Settings > About to check for updates and confirm download and restart.' : 'Application updates are disabled.',
     'Electron sandboxing stays enabled. User namespaces and a working Secret Service are required.',
     'If sandbox startup is denied, ask your administrator for an application-specific AppArmor userns policy. Do not disable the sandbox or global host protections.',
   ].join('\n'))

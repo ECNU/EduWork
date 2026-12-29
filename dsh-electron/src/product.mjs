@@ -39,7 +39,7 @@ import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
-import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { githubAppImageProvider, linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
 import { installLinuxAppImageEntry } from './linux-appimage-entry.mjs'
 import { runningAppImage } from './linux-appimage-updates.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
@@ -503,10 +503,12 @@ async function prepareDesktop() {
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
-  const image = process.platform === 'linux' && runningAppImage({ settings, app, resources: process.resourcesPath })
-  const manualLinux = !image && process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const publicLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const image = process.platform === 'linux' && (!settings.linuxReleaseChecks || publicLinux) &&
+    runningAppImage({ settings, app, resources: process.resourcesPath })
+  const manualLinux = !image && publicLinux
   const nativeInstaller = !!image || settings.dataLayout === 'installed'
-  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,
+  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
     supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || !!image || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
     start:({policy,applyScheduled})=>manualLinux
@@ -518,6 +520,7 @@ async function prepareDesktop() {
       : nativeInstaller
         ? import('./update-coordinator.ts').then(async ({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           image, appImageUpdater: image ? (await import('electron-updater')).default.autoUpdater : undefined,
+          appImageProvider: publicLinux ? githubAppImageProvider((url, options) => net.fetch(url, options), settings.productVersion) : undefined,
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
           previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
           feedLayout: settings.installedFeedLayout,

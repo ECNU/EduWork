@@ -111,14 +111,15 @@ try {
     const sidebar = sidebarBrowser ? assertSidebarBrowserSettings(sidebarBrowser, result.namespaces) : null
     return { namespaces: result.namespaces.map(row => row.ns), sidebarBrowser: sidebar }
   })
-  if (values['linux-release-checks']) await check('linux-manual-update-panel', async () => {
+  if (values['linux-release-checks']) await check('linux-appimage-update-panel', async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('eduwork:open-updates')))
-    const panel = page.locator('[data-eduwork-update-panel]').filter({hasText: 'AppImage'})
+    const panel = page.locator('[data-eduwork-update-panel][data-appimage-updates="true"]').filter({hasText: 'AppImage'})
     await panel.waitFor({state: 'visible'})
     assert.equal(await panel.getByRole('radio').count(), 2)
-    assert.match(await panel.innerText(), /GitHub/)
+    assert.match(await panel.innerText(), /替换当前 AppImage/)
+    assert.doesNotMatch(await panel.innerText(), /前往 GitHub|请在 GitHub 下载/)
     await page.locator('[data-update-close]').click()
-    return { manualDownload: true, channels: 2 }
+    return { appImage: true, channels: 2 }
   })
   if (!values['launch-only']) {
   await check('isolated-native-credentials', async () => {

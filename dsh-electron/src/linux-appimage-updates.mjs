@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { constants, createReadStream, linkSync, lstatSync, unlinkSync } from 'node:fs'
+import { accessSync, constants, createReadStream, linkSync, lstatSync, unlinkSync } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 
@@ -22,7 +22,9 @@ export function runningAppImage({ settings, resources, app, env = process.env, u
     !regularFile(join(resources, 'app-update.yml'))) return
   const path = env.APPIMAGE
   const stat = regularFile(path)
-  if (stat && stat.uid === uid) return { path, stat }
+  if (!stat || stat.uid !== uid) return
+  try { accessSync(dirname(path), constants.W_OK | constants.X_OK) } catch { return }
+  return { path, stat }
 }
 
 function unchanged(path, previous) {
@@ -40,11 +42,13 @@ export async function guardAppImageInstall(image, updater, downloaded, version) 
   const files = downloaded?.files
   const staged = regularFile(installer)
   if (!staged || !downloaded || downloaded.version !== version || downloaded.downloadedFile !== installer ||
-    files?.length !== 1 || !files[0].sha512 || staged.size !== files[0].size || !installer.endsWith('.AppImage'))
+    files?.length !== 1 || (!files[0].sha512 && !/^[0-9a-f]{64}$/.test(files[0].sha2)) ||
+    staged.size !== files[0].size || !installer.endsWith('.AppImage'))
     throw Error('新版 AppImage 不完整，请重新下载')
-  const hash = createHash('sha512')
+  const hash = createHash(files[0].sha512 ? 'sha512' : 'sha256')
   for await (const chunk of createReadStream(installer)) hash.update(chunk)
-  if (hash.digest('base64') !== files[0].sha512) throw Error('新版 AppImage 校验失败，请重新下载')
+  if (hash.digest(files[0].sha512 ? 'base64' : 'hex') !== (files[0].sha512 || files[0].sha2))
+    throw Error('新版 AppImage 校验失败，请重新下载')
   await access(installer, constants.X_OK)
   const target = join(dirname(path), basename(installer))
   function verify() {

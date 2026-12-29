@@ -20,7 +20,7 @@ export function installedChannels(layout) {
 }
 
 export function startInstalledUpdates({ app, resourcesPath, version, policy, onPolicy, stopBeforeInstall, Coordinator,
-  previewChannel = 'develop', feedLayout, image, appImageUpdater }) {
+  previewChannel = 'develop', feedLayout, image, appImageUpdater, appImageProvider }) {
   const enabled = () => app.isPackaged && existsSync(join(resourcesPath, 'app-update.yml'))
   if (!enabled()) return {
     async action() {
@@ -42,6 +42,7 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
   if (image) {
     // appimagetool does not append electron-builder's differential block map.
     appImageUpdater.disableDifferentialDownload = true
+    if (appImageProvider) appImageUpdater.setFeedURL({ provider: 'custom', updateProvider: appImageProvider })
     appImageUpdater.on('update-downloaded', onDownloaded)
   }
   let downloadOperation

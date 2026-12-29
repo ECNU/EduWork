@@ -89,7 +89,7 @@ export async function packageLinuxAppImage({ candidate, output, appimagetool = '
     await chmod(output, 0o755)
     const sha256 = await sha256File(output)
     await writeText(`${output}.sha256`, `${sha256}  ${basename(output)}`)
-    const manifest = release.automaticUpdates === true ? await stageAppImageFeed(output, version, info.size) : undefined
+    const manifest = release.appImageProvider === 'generic' ? await stageAppImageFeed(output, version, info.size) : undefined
     return { output, sha256, bytes: info.size, tool: tools.tool, runtime: tools.runtime, ...(manifest && { manifest }) }
   } finally {
     await rm(appDir, { recursive: true, force: true })
