@@ -125,15 +125,15 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
     },
       statusDot(danger),
       h('span', null, status.workspacesMissingTotal > 0
-        ? `有 ${status.workspacesMissingTotal} 个工作区未找到，请先核对并保留旧目录。`
+        ? `有 ${status.workspacesMissingTotal} 个工作目录未找到，请先核对并保留旧目录。`
         : '未能读取完整工作区迁移明细，请先核对并保留旧目录。')),
     locations,
     status.workspacesMoved.length > 0 && h(React.Fragment, null,
-      h('p', { style: { margin: '10px 0 4px', fontSize: 12, fontWeight: 500 } }, shown('已复制到当前数据目录 workspaces/ 的工作区', status.workspacesMoved, status.workspacesMovedTotal)),
-      h('ul', { style: { margin: '0 0 8px', paddingLeft: 18, fontSize: 12, fontFamily: mono } }, status.workspacesMoved.map(row => h('li', { key: row.id }, `${row.from} → ${row.to}`)))),
+      h('p', { style: { margin: '10px 0 4px', fontSize: 12, fontWeight: 500 } }, shown('已复制到当前数据目录 workspaces/ 的工作目录', status.workspacesMoved, status.workspacesMovedTotal)),
+      h('ul', { style: { margin: '0 0 8px', paddingLeft: 18, fontSize: 12, fontFamily: mono } }, status.workspacesMoved.map(row => h('li', { key: JSON.stringify([row.id, row.from]) }, `${row.from} → ${row.to}`)))),
     status.workspacesMissing.length > 0 && h(React.Fragment, null,
-      h('p', { style: { margin: '10px 0 4px', fontSize: 12, fontWeight: 500, color: danger } }, shown('请核对以下未找到的工作区', status.workspacesMissing, status.workspacesMissingTotal)),
-      h('ul', { style: { margin: '0 0 8px', paddingLeft: 18, fontSize: 12, fontFamily: mono } }, status.workspacesMissing.map(row => h('li', { key: row.id }, row.path)))),
+      h('p', { style: { margin: '10px 0 4px', fontSize: 12, fontWeight: 500, color: danger } }, shown('请核对以下未找到的工作目录', status.workspacesMissing, status.workspacesMissingTotal)),
+      h('ul', { style: { margin: '0 0 8px', paddingLeft: 18, fontSize: 12, fontFamily: mono } }, status.workspacesMissing.map(row => h('li', { key: JSON.stringify([row.id, row.path]) }, row.path)))),
     status.workspacesDetailUnavailable ? h('p', { style: { margin: '6px 0', fontSize: 12, color: secondary } }, '完整工作区迁移明细文件：', h('span', { style: { fontFamily: mono } }, status.workspacesDetailFile))
       : truncated && h('p', { style: { margin: '6px 0', fontSize: 12, color: secondary } }, '完整工作区迁移明细：', h('span', { style: { fontFamily: mono } }, status.workspacesDetailFile)),
     settings && !warning && status.dataLayout === 'installed' && ((!error && status.cleanup?.completed) || (status.canCleanLegacy === true && status.legacyExists)) &&
@@ -156,7 +156,7 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
     h('summary', null,
       h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', 'aria-hidden': true },
         h('path', { d: 'M2 7V5a1 1 0 0 1 1-1h6l2 3h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Zm0 3h20' })),
-      status.available ? '安装位置与迁移记录' : '当前安装位置', warning && h('small', { style: { color: danger, display: 'inline-flex', alignItems: 'center', gap: 4 } }, statusDot(danger), '请核对工作区')),
+      status.available ? '安装位置与迁移记录' : '当前安装位置', warning && h('small', { style: { color: danger, display: 'inline-flex', alignItems: 'center', gap: 4 } }, statusDot(danger), '请核对工作目录')),
     h('div', { style: card }, status.available ? details : locations,
       error && h('p', { role: 'alert', style: { margin: '8px 0 0', fontSize: 12, color: danger } }, error)))
   const title = status.sameVersion ? '已切换到标准安装版' : '已升级至标准安装版'
@@ -166,9 +166,9 @@ export function MigrationNotice({ service, settings = false, renderIntro = null,
     h('div', { role: warning ? 'alert' : 'status' },
       h('strong', { style: { fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 } },
         warning && statusDot(danger),
-        warning ? '请核对迁移的工作区' : title),
+        warning ? '请核对迁移的工作目录' : title),
       h('p', { style: { margin: '6px 0 12px', color: secondary } },
-        status.workspacesMissingTotal ? '有 ' + status.workspacesMissingTotal + ' 个工作区未找到，请先保留旧目录。'
+        status.workspacesMissingTotal ? '有 ' + status.workspacesMissingTotal + ' 个工作目录未找到，请先保留旧目录。'
           : status.workspacesDetailUnavailable ? '暂时无法读取迁移明细，请先保留旧目录。'
           : '今后请从桌面或开始菜单打开应用。' + (status.legacyExists ? '旧版目录已保留，可在「设置 → 关于」查看。' : ''))),
     h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } },

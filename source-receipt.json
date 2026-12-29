@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T15:08:44.288Z",
-  "fileSetSHA256": "bcc801aa56650a2b273c95f4f673f235e9c182fb7016eb66b858b2d20dde4318",
+  "createdAt": "2026-12-29T15:51:26.523Z",
+  "fileSetSHA256": "8c4fde75405e01a58c2df2e4ddfa293194c7869a749f508ad0f09395a6d3aa2d",
   "files": [
     {
       "path": ".gitattributes",
@@ -3737,11 +3737,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "f7ebe3b902a02cd94e177a5ab80be773bcb9b04044184b35303a1de39b593f25"
+      "sha256": "9bc5e83da51e592a2a363fb082dbd50a2f6f38d3dc5e8a37c4f4781c7a6f17a7"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
-      "sha256": "564e97836ddceb7843bae45ac78fb935ff7c1fe77f9ca380d4fa7b25656d32db"
+      "sha256": "0f0588cac293592766ffe8e6b8d661a33a9e05f956aa4b1d2a2a7187035fa0bc"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/diagnostic-download.js",
@@ -3765,7 +3765,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/index.js",
-      "sha256": "87dd6ef2da7c169b293569cb5dc31af5c6d2b62e00a86201a734f4cf59680aae"
+      "sha256": "6b1876e75e6f4637de410c9fbd0247297810b08cfc236cfc852180bc1fc9aace"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/skill-display.js",
@@ -3805,7 +3805,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/package.json",
-      "sha256": "2eb8c303c6f5eca55ebf892ee2334396245c022104777bb0bce4290e3d3f8ba1"
+      "sha256": "5002b9c0e58898c74d4f098a870358423f2ad249e153df68ea89d684ec4bd9e1"
     },
     {
       "path": "dsh-plugins/workbench-native/README_EN.md",
@@ -3829,7 +3829,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/migration-notice.ts",
-      "sha256": "210da3691d5996e1c7a667dae4c8c6b9882ca95d3010e168a654879d7a009c74"
+      "sha256": "6503c3167e83d3f634b06062a79e00ff18f026024fb7e98332b42277509bf2d9"
     },
     {
       "path": "dsh-plugins/workbench-native/src/notifications.ts",
@@ -3845,7 +3845,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
-      "sha256": "ebf0bf5dff171e5e2654f40d776e4a55ac78c3ecb73f58da083c41b62b6cbb1f"
+      "sha256": "ffb2476255b1454f2e3e68d6fac905f582ac66bb2773f43160ab2daa4694fa6e"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
@@ -3873,7 +3873,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/import-store.test.mjs",
-      "sha256": "a7cfbd7715201fac039b28ddd6ff8f8d14fbffb121409209a305959b29f59346"
+      "sha256": "3e429cc14087f7aa5c28c4e847d514be6c178cbc6e15ca4d598f7f4e14b034c1"
     },
     {
       "path": "dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs",
