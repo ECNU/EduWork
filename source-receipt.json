@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T21:55:50.003Z",
-  "fileSetSHA256": "9dcafd8a4af18d8c2102ed5a941bbe98c8581dc974977c95ddd230debe372a06",
+  "createdAt": "2026-12-29T07:32:30.939Z",
+  "fileSetSHA256": "31cd2278641fbf4b71af52939fb5f970e703572fd8ba4450be625e137eb25240",
   "files": [
     {
       "path": ".gitattributes",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "e55f1b9d03f901988e30d40116a4af680bb3033497e745be73b3cd8e0ff8aca8"
+      "sha256": "80c19f0b834c59a74322980a7ab7985eb5adc603d926c5fd12789c2939c5df76"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -1101,7 +1101,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
-      "sha256": "7b45f2c85599717ddb37f995b6ceb26fd97b249419a9d5dd7d2a8b856062fc87"
+      "sha256": "c02e4a35921d5bd4ff1a6855ff5e29d49c4e739f12ff03b392452a5ebdabf911"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "35b1e9486e976adb98c9e0d8a8b1f0ebd4f9fd2e058e89a40037bf42385cbb0b"
+      "sha256": "0dc241bed872ca0e723d8519853b79cfc30728c651c8bb8dcb2548e71ad9f579"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1317,7 +1317,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "78929ada39b6c583cc2caf0a7c66ae11bd4d0347716d470f7e0b5182ece2a2ae"
+      "sha256": "483be2ba3e57bec5d99f2f94e50c08f148cb58bec103577ee4fc09f3768b8a02"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1334,6 +1334,14 @@
     {
       "path": "dsh-electron/src/lifecycle.mjs",
       "sha256": "7df6f90757a0e498773f997c8e9823957dfb24aaf5ba9002dd3cf8c0f53e405a"
+    },
+    {
+      "path": "dsh-electron/src/linux-appimage-entry.mjs",
+      "sha256": "b9de87dd8d1cab87eea5559137d25bade74c6ac4aeb0cd3e602ac65475f152a3"
+    },
+    {
+      "path": "dsh-electron/src/linux-appimage-updates.mjs",
+      "sha256": "87b9682d7f04cf318412592a4de826489e069c35028a0abdf3f5360221f307d8"
     },
     {
       "path": "dsh-electron/src/linux-updates.mjs",
@@ -1405,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "198224c6f604c17532e2a940bfb6ea0abc6613ff448e939b7330d6abecbfb638"
+      "sha256": "edf908347387eb588e530eccabc34adf18a596cf70a794fe8a3d1ec746cc6621"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1525,7 +1533,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-exit.test.mjs",
-      "sha256": "5cbfcdea9446ec802e09f03c24b670406a76035ddeec798d077ea95a3f4df583"
+      "sha256": "870fda0489db20f977c15c4023f67458cbac46aa3f180dff25e4d7ccc85d6448"
     },
     {
       "path": "dsh-electron/tests/desktop-locale.test.mjs",
@@ -25549,7 +25557,7 @@
     },
     {
       "path": "scripts/package-linux-appimage.mjs",
-      "sha256": "8eac99b6dbd470bc07889563d48a520926d3f3df79883e171186f109bb856b15"
+      "sha256": "5a515f1ddb1a7630360808213e2e07445f1c6df17a4c6df8c15ec9ec75bdd5fc"
     },
     {
       "path": "scripts/package-macos-external-config.mjs",
@@ -26113,7 +26121,7 @@
     },
     {
       "path": "tests/linux-appimage.test.mjs",
-      "sha256": "ca9583f0df7a1aaad08e209b3262bcc78897c7c8bef9eb3a82ac2b3e3c28d6fe"
+      "sha256": "9102db007f9303aed854ad83a8090fb19d1255aeb95fb8414687cbe3bf26e1eb"
     },
     {
       "path": "tests/linux-launcher.test.mjs",

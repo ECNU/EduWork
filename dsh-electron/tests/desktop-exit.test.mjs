@@ -155,20 +155,25 @@ test('an unavailable Host task inspection cannot authorize installer handoff', a
   await assert.rejects(lifecycle.updateTasks('inspect'), /Host unavailable/)
 })
 
-test('only installed updates require a successful Host preflight before quit confirmation', async () => {
+test('Windows installed and Linux AppImage installs require a successful Host preflight before quit confirmation', async () => {
   const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
   const hook = source.match(/beforeInstall:\s*(async\s*\(\)\s*=>\s*\{[\s\S]*?\n\s*\}),onPolicy:/)?.[1]
   assert.ok(hook)
-  const beforeInstall = new Function('process', 'settings', 'lifecycle', 'confirmQuit',
-    `let installTasksBeforeConfirmation; return ${hook}`)
+  const installer = source.match(/const nativeInstaller = .+/)?.[0]
+  assert.ok(installer)
+  const beforeInstall = new Function('process', 'settings', 'image', 'lifecycle', 'confirmQuit',
+    `let installTasksBeforeConfirmation; ${installer}; return ${hook}`)
   for (const message of ['Host inspection unavailable', 'Host inspection timed out']) {
     const calls = []
     const lifecycle = new DesktopLifecycle()
     lifecycle.trackHost({ async updateTasks(action) { calls.push(action); throw Error(message) }, stop: assert.fail })
     const coordinator = (dataLayout, approved) => updateCoordinator({ content: { snapshot: () => ({}) },
-      beforeInstall: beforeInstall({ platform: 'win32' }, { dataLayout }, lifecycle, async () => { calls.push('confirm'); return approved }),
+      beforeInstall: beforeInstall({ platform: dataLayout ? 'win32' : 'linux' }, { dataLayout },
+        dataLayout ? undefined : { path: '/tmp/test.AppImage' }, lifecycle, async () => { calls.push('confirm'); return approved }),
       software: { async action(action) { calls.push(action); return {} } } })
     await assert.rejects(coordinator('installed', true).action('install-update'), { message })
+    assert.deepEqual(calls.splice(0), ['inspect'])
+    await assert.rejects(coordinator(undefined, true).action('install-update'), { message })
     assert.deepEqual(calls.splice(0), ['inspect'])
     await coordinator('portable', false).action('install-update')
     assert.deepEqual(calls.splice(0), ['confirm', 'status'])

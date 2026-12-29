@@ -62,6 +62,12 @@ node scripts/local-desktop-pipeline.mjs
 
 ### Linux x64 AppImage
 
+正常用户首次成功运行打包后的 AppImage 时，会在用户的应用菜单里登记桌面入口。移动或重命名文件后，退出原程序，从新位置再启动一次即可更新入口。已有自定义菜单项会保留。应用菜单、图标和启动链接按发行标识分开存放，不占用系统的 `dsh` 命令。
+
+**应用内更新联测**　常规发布流程仍走下述手动下载。单独调用 `dsh-electron/scripts/assemble-linux.mjs` 时，可通过 `--appimage-update-url` 指定发行方控制的 HTTPS 目录。只接受已通过身份核验的 npm 装配，不能同时启用 GitHub 手动检查。公版和各机构须使用独立目录。仅用隔离账号和测试目录验证，尚未完成整包升级验收。
+
+启用后，`scripts/package-linux-appimage.mjs` 在新输出目录生成 `stable-linux.yml` 或 `develop-linux.yml`，包含同目录 AppImage 的版本、大小和 SHA-512。打包不会上传文件。两个渠道独立，更新需分别确认下载和重启。当前提供整包更新，不提供差分。旧文件所在目录须可写且支持硬链接。安装交接失败时保留旧程序，此保护不覆盖新版首次启动后的故障。
+
 公版候选工作流选择 `with-linux` 时，在原有 Windows 和两种 macOS 架构之外构建 Linux x64。默认 `both` 范围不变。单选 `linux` 可独立诊断，不能单独发布。选择 Linux 后必须通过 Ubuntu 24.04 实机首启及沙箱验收，发布任务核对同一提交、版本、DSH、说明、校验和和验收记录。未发布的隔离开发构建不启用版本查询。
 
 公版 Linux 发布包通过 GitHub 公开 API 匿名查询所选渠道。稳定版只检查正式标签，开发预览只检查 `dev.YYYYMMDD.N` 预发布。只提示版本号更高且有完整 AppImage 和校验文件的版本，用户点击后打开对应的 GitHub 发行页。关闭软件检查不会停用配置或技能更新。

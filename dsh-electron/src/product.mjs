@@ -40,6 +40,8 @@ import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdate
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
 import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { installLinuxAppImageEntry } from './linux-appimage-entry.mjs'
+import { runningAppImage } from './linux-appimage-updates.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
 import { workbenchAction } from './workbench-support.mjs'
 import { desktopLogger } from './desktop-log.mjs'
@@ -501,18 +503,21 @@ async function prepareDesktop() {
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
-  const manualLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const image = process.platform === 'linux' && runningAppImage({ settings, app, resources: process.resourcesPath })
+  const manualLinux = !image && process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const nativeInstaller = !!image || settings.dataLayout === 'installed'
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
-    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
+    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || !!image || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
     start:({policy,applyScheduled})=>manualLinux
       ? startLinuxUpdates({ version: settings.productVersion, policy, onPolicy: saveUpdatePolicy,
         fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
       : process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
         feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
-      : settings.dataLayout==='installed'
-        ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
+      : nativeInstaller
+        ? import('./update-coordinator.ts').then(async ({ DesktopUpdateCoordinator }) => startInstalledUpdates({
+          image, appImageUpdater: image ? (await import('electron-updater')).default.autoUpdater : undefined,
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
           previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
           feedLayout: settings.installedFeedLayout,
@@ -565,10 +570,10 @@ async function prepareDesktop() {
   }
   portableUpdates = updateCoordinator({software,content:contentUpdates,version:settings.productVersion,onRestart:restartDesktop,
     migration,
-    deferInstallResponse:settings.dataLayout==='installed',
+    deferInstallResponse:nativeInstaller,
     beforeInstall:async()=>{
       if(process.platform==='darwin')return true
-      if(settings.dataLayout==='installed')installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
+      if(nativeInstaller)installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
       return confirmQuit()
     },onPolicy:saveUpdatePolicy})
   if(portableUpdates)lifecycle.trackBridge(portableUpdates)
@@ -679,6 +684,10 @@ export async function desktopReady(shouldContinue = () => true) {
   flushPendingSettings()
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand())
   desktopPet?.start()
+  if (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) {
+    void installLinuxAppImageEntry({ settings, resources: process.resourcesPath })
+      .catch(error => console.warn('Could not register the AppImage desktop entry:', error.code ?? error.name))
+  }
   softwareUpdates?.startBackground({ online: () => net.isOnline(), quitting: isQuitting, powerMonitor,
     diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`) })
   if (portableUpdates) void portableUpdates.action('check-updates-background')
