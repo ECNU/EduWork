@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T09:03:01.809Z",
-  "fileSetSHA256": "7096f67d1a4fd2b81fe392834fd2a67273abfb3460e9ee902b490c42e91ad17c",
+  "createdAt": "2026-12-29T10:13:45.395Z",
+  "fileSetSHA256": "dcafe1026d988ec3064d5596c1abad3166d57921e09fdc31fc3eaa097c7425bd",
   "files": [
     {
       "path": ".gitattributes",
@@ -1317,7 +1317,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "430ba52ae8b24935bf9513dc0e2088128663afcf72a3963bb65dd179c6f7bf12"
+      "sha256": "7dcc474fe39c26edb21d03b97e17952858c6edcd847614c599063dc3d8449db5"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1413,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "23d318d1dfc39c41481e3f3cc952c78b00bf7971b793f28f00c35259e9fd6ebb"
+      "sha256": "8213ed8af4dc0224200a17ff0ddb501462b117e76b0df4fce841b0b310abb318"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1497,7 +1497,7 @@
     },
     {
       "path": "dsh-electron/src/update-workbench.mjs",
-      "sha256": "aab20e2b5353dd58513f4a55591211b78ce94a2ef8b13d0ac06d143b1e3903f3"
+      "sha256": "6d43f55877a51c924cc1b42476196255e4ddc06761ac588c3a9b792a679f5352"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1809,7 +1809,7 @@
     },
     {
       "path": "dsh-electron/tests/update-channel-adaptation.test.mjs",
-      "sha256": "08d402abe073608ed8d0ce1ae642dca60d22fc2363e14e8695d0dd32af7f695d"
+      "sha256": "18d08e3f68b62e9eb0ee0cd61bbf6b20a70bb513bbf84e1aee32bae44e50b890"
     },
     {
       "path": "dsh-electron/tests/update-channel-migration.test.mjs",
@@ -25305,7 +25305,7 @@
     },
     {
       "path": "scripts/dsh030/windows-updates.electron.mjs",
-      "sha256": "d5ac088167b8ad58840a994b6c0656b306ed3c7085b68ccbec733fd902102fb4"
+      "sha256": "7621b804f6ccec3c00ec9fae568c23b509e3ebcaf58ac18912f67cb919eef1c6"
     },
     {
       "path": "scripts/dsh030/windows-updates.mjs",
@@ -26889,7 +26889,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",
-      "sha256": "09fc02e2aa0a9707f89bd151a58ec9e91c40db320430038dcff86a2061e3164e"
+      "sha256": "6a3a5999575085dab34170aadccb96d24ebca4fa2f6f95f365bb1df135be5c9f"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-host.json",
