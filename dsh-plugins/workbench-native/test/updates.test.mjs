@@ -56,6 +56,21 @@ const render = { createElement: (type, props, ...children) => typeof type === 'f
   ? type({ ...props, children }) : { type, props, children } }
 const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
 
+test('Linux in-app downloads require a click and describe only the subscribed channel', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const update = { enabled:true, canToggle:true, appImage:true, policy:'development', state:'available', latestVersion:'0.6.0-dev.20261224.1' }
+  const actions = []
+  const controller = {getSnapshot: () => ({ status: { shell:'electron', update } }), run: action => actions.push(action)}
+  for (const settings of [true, false]) {
+    const panel = UpdatePanel({controller, settings})
+    assert.equal(panel.props['data-appimage-updates'], true)
+    assert.ok(find(panel, node => node.children?.includes('仅检查开发预览版，切换渠道不会降级。')))
+    assert.equal(updateButton(panel, '前往 GitHub 下载'), undefined)
+    updateButton(panel, '下载更新').props.onClick()
+  }
+  assert.deepEqual(actions, ['download-update','download-update'])
+})
+
 test('Linux About and the update dialog open the release page without promising installation', () => {
   const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
   const update = { enabled: true, canToggle: true, manualDownload: true, policy:'development', state:'available', latestVersion:'0.6.0-dev.20261224.1' }

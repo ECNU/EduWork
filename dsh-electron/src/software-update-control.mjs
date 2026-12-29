@@ -5,7 +5,7 @@ import { createSoftwareUpdateScheduler, mayCheckSoftware } from './software-upda
 
 // Separate from channel preferences, which the Windows helper also writes.
 export async function softwareUpdateControl({ dataRoot, version, policy = 'stable', defaultEnabled = true,
-  supported = true, manualDownload = false, start, onPolicy = async () => {} }) {
+  supported = true, manualDownload = false, appImage = false, start, onPolicy = async () => {} }) {
   const path = join(dataRoot, 'state/software-update-preferences.json')
   const saved = await readFile(path, 'utf8').then(JSON.parse).catch(error => {
     if (error.code !== 'ENOENT') throw error
@@ -29,6 +29,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
     } catch (error) { startFailure = error.message; throw error }
     return backend
   }
+  const expose = status => ({ ...status, update: { ...status.update, ...(appImage && { appImage }), userEnabled: enabled, canToggle: supported } })
   const snapshot = async () => {
     const status = enabled && backend ? await backend.action('status') : {
       shell: 'electron', version, phase: 'disabled', message: supported ? '软件更新已关闭' : '当前安装包未配置软件更新',
@@ -38,7 +39,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
       status.phase = 'error'; status.message = startFailure
       status.update.state = 'error'; status.update.error = startFailure
     }
-    return { ...status, update: { ...status.update, userEnabled: enabled, canToggle: supported } }
+    return expose(status)
   }
   // Only a normal enabled application launch may resume an already scheduled
   // installation. Turning the switch on must not unexpectedly quit the app.
@@ -86,8 +87,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
       if (action === 'check-updates' || action === 'check-updates-background') return snapshot()
       throw Error(supported ? '软件更新已关闭，请先在设置中开启' : '当前安装包未配置软件更新')
     }
-    const result = await (await open(false)).action(action)
-    return { ...result, update: { ...result.update, userEnabled: enabled, canToggle: supported } }
+    return expose(await (await open(false)).action(action))
   }
   const enqueue = task => {
     const result = queue.then(task); queue = result.catch(() => {})
