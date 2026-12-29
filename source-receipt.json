@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T14:02:33.419Z",
-  "fileSetSHA256": "77582a8db8723ebb4a4d2cb6abc5a35c2fcaf0b8a1ee25383ca83781c923eefd",
+  "createdAt": "2026-12-29T14:03:27.044Z",
+  "fileSetSHA256": "5e2b3b9814171e08bf833c34775c527eec3020ef35e34fc8d23e4c5e65964433",
   "files": [
     {
       "path": ".gitattributes",
@@ -4166,22 +4166,6 @@
     {
       "path": "packages/dsh-auto-approval/cordis.patch.yml",
       "sha256": "35456b64e823b9c10009b1b024235be4721b86f1c8587ae190e334b22b9520c2"
-    },
-    {
-      "path": "packages/dsh-auto-approval/lib/index.js",
-      "sha256": "c02c7687c58effed4bc24e74de8324701e4a1574588ff9bb948b2bf269387d86"
-    },
-    {
-      "path": "packages/dsh-auto-approval/lib/questions.js",
-      "sha256": "4bf77678708a64614a9181908c12bee2f678a1ae5d5796226270374675ff4b93"
-    },
-    {
-      "path": "packages/dsh-auto-approval/lib/review.js",
-      "sha256": "4fecfa59ffea5b40c95bd5b31527805d89646a72646cb196b1f4f8e72576c5b2"
-    },
-    {
-      "path": "packages/dsh-auto-approval/lib/rules.js",
-      "sha256": "7855745b8f042bd263b9cd6b24b9f3fe5c5fbd8cc2585059118da15535094625"
     },
     {
       "path": "packages/dsh-auto-approval/LICENSE",
