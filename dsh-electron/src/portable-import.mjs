@@ -302,6 +302,27 @@ async function directoryDigest(root) {
   return digest(JSON.stringify(directories.sort()))
 }
 
+// Only legacy creation targets name a workspace by cwd. DSH resolves these
+// to workspace IDs on upgrade; explicit directory destinations stay ungrouped.
+async function remapSchedule(path, applied) {
+  if (!applied.length || !await exists(path)) return
+  const destinations = new Map()
+  for (const { from, to } of applied) {
+    // A path shared by several workspaces cannot identify which one owns a task.
+    destinations.set(from, destinations.has(from) ? null : to)
+  }
+  const schedule = JSON.parse(await readFile(path, 'utf8'))
+  let changed = false
+  for (const { target } of Object.values(schedule.tables?.tasks ?? {})) {
+    if (target?.kind !== 'new' && target?.kind !== 'new_once') continue
+    const to = destinations.get(target.create?.cwd)
+    if (!to || 'destination' in target.create) continue
+    target.create.cwd = to
+    changed = true
+  }
+  if (changed) await writeFile(path, JSON.stringify(schedule, null, 2) + '\n')
+}
+
 // Applied to the staged copy only: registry paths, session directory names, the
 // session header cwd and the cached working-directory fields. Session event
 // content stays untouched.
@@ -376,6 +397,7 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
     applied.push({ id: move.id, from: move.oldPath, to: move.newPath })
   }
   if (registry) await writeFile(registryPath, JSON.stringify(registry, null, 2) + '\n')
+  await remapSchedule(join(dirname(registryPath), 'schedule.json'), applied)
   return applied
 }
 

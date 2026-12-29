@@ -318,6 +318,26 @@ test('NSIS keeps customUnInstall read-only and performs destructive cleanup in u
   assert.ok(unregister.indexOf('DeleteRegKey HKCU') < unregister.indexOf('Call un.DeletePersonalData'))
 })
 
+test('NSIS only removes verified imported desktop links after detach, outside updates and relocation', () => {
+  const include = installerInclude(desktop)
+  const cleanup = include.match(/!macro unregisterFileAssociations\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
+  assert.ok(cleanup.startsWith([
+    '  ${ifNot} ${isUpdated}',
+    '  ${andIfNot} ${isKeepShortcuts}',
+    '  ${andIf} $installMode == "CurrentUser"',
+  ].join('\n')))
+  for (const link of ['$newDesktopLink', '$DESKTOP\\${SHORTCUT_NAME}（标准安装版）.lnk']) {
+    assert.ok(cleanup.includes([
+      `inspect-install --mode imported-shortcut --distribution eduwork --target "$INSTDIR" --shortcut "${link}"'`,
+      '      Pop $R0',
+      '      ${if} $R0 S== "0"',
+      `        WinShell::UninstShortcut "${link}"`,
+      `        Delete "${link}"`,
+    ].join('\n')))
+  }
+  assert.equal(include.match(/--mode imported-shortcut/g)?.length, 2)
+})
+
 test('NSIS include checks the installer cache path per distribution', () => {
   assert.ok(installerInclude({ ...desktop, distribution: 'test-edition', appId: 'org.eduwork.test-edition.electron' }).includes([
     '!if "${APP_INSTALLER_STORE_FILE}" S!= "eduwork-installer-test-edition-updater\\installer.exe"',
@@ -586,6 +606,8 @@ test('installer packaging reads the version-specific channel artifact', async t 
     await writeFile(join(resources, 'app/eduwork.desktop.json'), JSON.stringify({ ...desktop, updates,
       productVersion: releaseVersion, dataLayout: 'installed' }))
     await writeFile(join(resources, 'app/package.json'), JSON.stringify({ version: releaseVersion }))
+    await mkdir(join(resources, 'product/d'), { recursive: true })
+    await writeFile(join(resources, 'product/assembly.json'), JSON.stringify({ distribution: desktop.distribution, runtimeLayout: 'loose' }))
     await writeFile(join(candidate, 'release.json'), JSON.stringify(candidateRelease))
     const output = join(root, channel)
     const installerName = `EduWork-Setup-${releaseVersion}-x64.exe`
@@ -762,14 +784,15 @@ test('NSIS wires 4-stage extraction, verifies registration before releasing back
   assert.match(include, /\$\{StdUtils\.TestParameter\} \$R2 "eduwork-portable-migration"/)
   assert.match(include, /Function EduWorkValidateTargetPath[\s\S]+inspect-install --mode validate-target/)
   const execReloc = include.match(/!macro EduWorkExecuteRelocation\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
-  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call dshPromoteDirectories[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
+  assert.match(execReloc, /installer-pre-relocate[\s\S]+Call dshPromoteDirectories[\s\S]+installer-pre-old-uninstall[\s\S]+StrCpy \$dshRecoveryStopped "1"\n\s+StrCpy \$dshNewMoved ""[\s\S]+CopyFiles \/SILENT "\$R4\\\$\{UNINSTALL_FILENAME\}" "\$PLUGINSDIR\\old-uninstaller\.exe"[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit[\s\S]+ExecWait '"\$PLUGINSDIR\\old-uninstaller\.exe" \/S \/KEEP_APP_DATA --keep-shortcuts \/currentuser _\?=\$R4' \$R0[\s\S]+post-old-uninstall[\s\S]+\$\{If\} \$R1 == 0\n\s+\$\{AndIf\} \$R0 == 0\n\s+\$\{AndIf\} \$R2 S== "0"\n\s+StrCpy \$EduWorkOldUninstallCommitted "1"[\s\S]+\$\{Else\}[\s\S]+INSTALLER_RELOCATION_OLD_FAILED\)\$\\r\$\\n\$\\r\$\\n\$R4\$\\r\$\\n\$INSTDIR\\EduWork-Electron\.exe" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   const afterProtection = execReloc.slice(execReloc.indexOf('StrCpy $dshRecoveryStopped "1"'))
   assert.doesNotMatch(afterProtection, /StrCpy \$dshRecoveryStopped ""|StrCpy \$dshNewMoved "1"|dshRollbackDirectories|dshCleanupDirectories|\$R2 S== "20"|verify-payload|WriteRegStr|CreateShortCut/)
   assert.equal([...execReloc.matchAll(/ExecWait /g)].length, 1)
   assert.doesNotMatch(include, /EduWorkRelocatedPromoted|customUnInstallCheck/)
   assert.equal(include.match(/StrCpy \$EduWorkOldUninstallCommitted "1"/g)?.length, 1)
   assert.match(execReloc, /ExecWait [^\n]+ \$R0\n\s+StrCpy \$R1 0\n\s+\$\{If\} \$\{Errors\}\n\s+StrCpy \$R1 1\n\s+\$\{EndIf\}[\s\S]+post-old-uninstall[\s\S]+Pop \$R2/)
-  assert.doesNotMatch(execReloc, /--updated|--keep-shortcuts|--delete-app-data/)
+  assert.equal(execReloc.match(/--keep-shortcuts/g)?.length, 1)
+  assert.doesNotMatch(execReloc, /--updated|--delete-app-data/)
   const customInit = include.match(/!macro customInit\n([\s\S]*?)\n!macroend/)?.[1] ?? ''
   assert.match(customInit, /inspect-install --mode installer-init[\s\S]+MessageBox MB_OK\|MB_ICONEXCLAMATION "\$\(INSTALLER_INIT_VERIFY_FAILED\)\$\\r\$\\n\$\\r\$\\n\$INSTDIR" \/SD IDOK\n\s+SetErrorLevel 2\n\s+Quit/)
   const verifySideEffects = include.match(/!macro EduWorkVerifyBeforeSideEffects\n([\s\S]*?)\n!macroend/)?.[1] ?? ''

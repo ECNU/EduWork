@@ -1,5 +1,7 @@
-import { isDsh030Development, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
+import { isDsh030Development, isDsh030Public, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
+import { RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/runtime-layout.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
+import { packWindowsProductAsar } from '../../scripts/lib/windows-asar-runtime.mjs'
 // Assembles the independent Windows Electron candidate from the frozen desktop
 // product, the shell build and the verified Electron runtime. Node.js port of
 // assemble-windows.ps1.
@@ -133,6 +135,7 @@ export async function verifyWindowsNode({ dsh030, identity, nodeVersion, receipt
 
 export async function assembleWindows({
   dsh030 = false,
+  upstream,
   product,
   shellBuild,
   electronRuntime,
@@ -182,6 +185,7 @@ export async function assembleWindows({
     throw new Error(`Electron built-in Node.js (${electronNodeVersion}) differs from pinned ${nodeVersion}`)
   }
 
+  const useAsar = dataLayout === 'installed' && isDsh030Public(identity)
   await copyTree(electronRuntime, output, payloadFilters)
   const electronLocales = await pruneElectronLocales(output, 'win32')
   const app = join(output, 'resources/app')
@@ -195,6 +199,7 @@ export async function assembleWindows({
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
   if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
+  const asarSummary = useAsar ? await packWindowsProductAsar({ upstream, product: join(output, 'resources/product'), requireOfficeKit: true }) : null
   await ensureDir(join(output, 'resources/runtime/bin'))
   await copyFileTo(join(scriptRoot, 'node-bin/node.cmd'), join(output, 'resources/runtime/bin/node.cmd'))
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
@@ -282,6 +287,8 @@ export async function assembleWindows({
     nodeVersion: electronNodeVersion,
     nodeRuntime: 'electron',
     nodeSHA256: await sha256File(executable),
+    runtimeLayout: asarSummary ? RUNTIME_LAYOUT_ASAR_DSH : RUNTIME_LAYOUT_LOOSE,
+    ...(asarSummary ? { asar: asarSummary } : {}),
     published: false,
     automaticUpdates: config.updateChannel !== 'disabled-candidate',
     pluginPolicy: 'frozen-candidate',
@@ -316,6 +323,7 @@ export async function assembleWindows({
 if (isMainModule(import.meta.url)) {
   const { values } = parseArgs({
     options: {
+      upstream: { type: 'string' },
       product: { type: 'string' },
       'shell-build': { type: 'string' },
       'electron-runtime': { type: 'string' },
@@ -335,6 +343,7 @@ if (isMainModule(import.meta.url)) {
     throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> --version <x.y.z> [--node <node.exe>] [--update-manifest-url <url>] [--update-default-policy stable|development] [--data-layout portable|installed] [--portable-migration | --no-portable-migration]')
   }
   await assembleWindows({
+    upstream: values.upstream,
     product: values.product,
     shellBuild: values['shell-build'],
     electronRuntime: values['electron-runtime'],

@@ -181,11 +181,14 @@ test('activation receipt resumes only the same intent and removes its interrupte
 test('progress is a labeled native control without a value before copy and after final verification starts', () => {
   const initial = migrationProgressPage(), copying = migrationProgressPage({ copied: 3, total: 4 }), verifying = migrationProgressPage({ copied: 4, total: 4 })
   assert.match(initial, /default-src 'none'; style-src 'unsafe-inline'/)
-  assert.match(initial, /<label for="progress">正在检查原有数据…<\/label><progress id="progress"><\/progress>/)
-  assert.match(initial, /完成后将自动打开工作台，原便携目录不会被修改，请稍候。/)
-  assert.match(copying, /正在迁移数据（3 \/ 4 个文件）…<\/label><progress id="progress" max="4" value="3">/)
+  assert.match(initial, /<label id="status" for="progress"><span aria-live="polite">正在检查原有数据…<\/span><span><\/span><\/label>\s*<progress id="progress"><\/progress>/)
+  assert.match(initial, /原便携目录保持不变，完成后将自动打开工作台。/)
+  assert.match(migrationProgressPage(undefined, true), /<body data-ds-dark-theme>/)
+  assert.match(initial, /<body>/)
+  assert.match(copying, /正在复制文件<\/span><span>3 \/ 4<\/span><\/label>\s*<progress id="progress" max="4" value="3">/)
   assert.match(verifying, /正在校验迁移完整性…/)
   assert.doesNotMatch(verifying, /value=/)
+  assert.doesNotMatch(verifying, /4 \/ 4/)
 })
 
 test('an occupied target defaults to exiting for review, with keeping existing data opt-in', async () => {

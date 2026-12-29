@@ -55,9 +55,9 @@ const silent=Buffer.alloc(44+32000*2*2*2)
 silent.write('RIFF');silent.writeUInt32LE(silent.length-8,4);silent.write('WAVEfmt ',8);silent.writeUInt32LE(16,16);silent.writeUInt16LE(1,20);silent.writeUInt16LE(2,22);silent.writeUInt32LE(32000,24);silent.writeUInt32LE(128000,28);silent.writeUInt16LE(4,32);silent.writeUInt16LE(16,34);silent.write('data',36);silent.writeUInt32LE(silent.length-44,40)
 const bgm={audio:'data:audio/mpeg;base64,'+(await readFile(providers.music(track.id).path)).toString('base64'),volume:.16,duckVolume:.06}
 const inputProps={fps:30,aspect:'16:9',subtitles:false,bgm,scenes:[{heading:'MP3 loop and ducking',bullets:[],text:'',startFrame:0,frames:61*30,fromFrame:3*30,audioFrames:2*30,audio:'data:audio/wav;base64,'+silent.toString('base64')}]}
-const prepared=await prepareComposition({entryPoint:resolve('packages/artifact-services/lib/video-template.js'),outDir:join(directory,'bundle'),id:'StudioVideo',inputProps,runtime})
 const output=join(directory,'loop-ducking.wav')
-await renderComposition(prepared,{output,format:'wav',onProgress:(_,p)=>console.log('mix',Math.floor(p))})
+await prepareComposition({entryPoint:resolve('packages/artifact-services/lib/video-template.js'),outDir:join(directory,'bundle'),id:'StudioVideo',inputProps,runtime}, prepared =>
+  renderComposition(prepared,{output,format:'wav',onProgress:(_,p)=>console.log('mix',Math.floor(p))}))
 const pcm=decode(output)
 assert.ok(Math.abs(pcm.length/128000-61)<0.05)
 function ratio(start,end){let actual=0,original=0;for(let frame=Math.round(start*32000);frame<Math.round(end*32000);frame++){for(let c=0;c<2;c++){const value=pcm.readInt16LE(frame*4+c*2),reference=source.readInt16LE((frame%(source.length/4))*4+c*2);actual+=value*value;original+=reference*reference}}return Math.sqrt(actual/original)}

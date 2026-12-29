@@ -175,6 +175,33 @@ test('scriptOf on Windows reads no path whose meaning depends on the bash found 
   assert.equal(await scriptOf('bash ~/task.sh', dir), undefined)
 })
 
+test('scriptOf keeps literal Unicode and quoted spaces separate from shell syntax', async () => {
+  const root = fileURLToPath(new URL('../../../dist/dev-checks/auto-approval/', import.meta.url))
+  await mkdir(root, { recursive: true })
+  const dir = await mkdtemp(join(root, 'paths-'))
+  for (const folder of ['english', '中文路径', 'lab notes']) {
+    await mkdir(join(dir, folder))
+    const file = join(dir, folder, '脚本.sh')
+    await writeFile(file, '# example')
+    const forward = file.replaceAll(sep, '/')
+    for (const path of new Set([forward, folder + '/脚本.sh', file])) {
+      for (const q of ['"', "'"]) {
+        assert.deepEqual(await scriptOf(`bash ${q}${path}${q} arg`, dir), { [path]: '# example' })
+      }
+    }
+    if (sep === '\\') {
+      assert.equal(await scriptOf(`bash ${file}`, dir), undefined)
+      assert.equal(await scriptOf(`bash "${dir}\\english\\..\\${folder}\\脚本.sh"`, dir), undefined)
+      assert.equal(await scriptOf(`bash "${file.replaceAll('\\', '\\\\')}"`, dir), undefined)
+    }
+  }
+  assert.deepEqual(await scriptOf('bash 中文路径/脚本.sh', dir), { '中文路径/脚本.sh': '# example' })
+  for (const command of ['bash lab notes/脚本.sh', 'bash "lab notes/脚本.sh" > x', 'bash "lab notes/脚本.sh" && true',
+    'bash "lab notes/../english/脚本.sh"', 'bash "lab notes/脚本.sh', 'bash "lab notes"/脚本.sh']) {
+    assert.equal(await scriptOf(command, dir), undefined, command)
+  }
+})
+
 test('scriptOf attaches nothing when the text alone does not say which file runs', async () => {
   const root = fileURLToPath(new URL('../../../dist/dev-checks/auto-approval/', import.meta.url))
   await mkdir(root, { recursive: true })
@@ -182,11 +209,12 @@ test('scriptOf attaches nothing when the text alone does not say which file runs
   for (const path of ['tools', 'tools extra', '$DIR']) await mkdir(join(dir, path))
   for (const path of ['task.sh', 'tools/task.sh', 'tools extra/task.sh', '$DIR/task.sh', 'quoted.sh', 'quoted.sh extra.sh', 'run.ps1', '+task.sh']) await writeFile(join(dir, path), 'echo x')
   assert.deepEqual(await scriptOf('bash ./+task.sh', dir), { './+task.sh': 'echo x' })
+  assert.deepEqual(await scriptOf('bash "quoted.sh extra.sh"', dir), { 'quoted.sh extra.sh': 'echo x' })
   for (const command of [
     // A bare name runs from PATH; inline code and syntax checks do not run the file they name.
     'task.sh --all', 'bash +task.sh', "bash '+task.sh'", 'sh +task.sh', 'node -e "task.sh"', 'node -p task.sh', 'python3 -c task.sh', 'bash -c tools/task.sh', 'bash -n tools/task.sh', 'bash -l tools/task.sh', 'pwsh -File run.ps1',
     // Sequences, cd, variables, globs, quoting and comments.
-    'cd tools && bash task.sh', 'cd tools | cat; bash task.sh', 'DIR=tools; bash $DIR/task.sh', 'BASH_ENV=./startup.sh bash task.sh', 'NODE_ENV=production node task.sh', 'bash $DIR/task.sh', 'bash t*.sh', 'bash "quoted.sh extra.sh"',
+    'cd tools && bash task.sh', 'cd tools | cat; bash task.sh', 'DIR=tools; bash $DIR/task.sh', 'BASH_ENV=./startup.sh bash task.sh', 'NODE_ENV=production node task.sh', 'bash $DIR/task.sh', 'bash t*.sh', 'bash "$DIR/task.sh"',
     'exit 0; bash task.sh', 'false && bash task.sh', 'bash task.sh > task.sh', 'bash task.sh\r', 'bash task.sh\u00a0', 'bash task.sh\u2028', './tools/../task.sh', 'node tools/../task.sh', 'printf done # ; cd tools\nbash task.sh', "node <<'JS'\n// ; bash task.sh\nJS", 'bash task.sh | tee log',
     // A backslash is no separator: unquoted it escapes the next character, quoted it stays in the name.
     String.raw`bash tools\task.sh`, String.raw`bash 'tools\task.sh'`, String.raw`bash tools\ extra/task.sh`,

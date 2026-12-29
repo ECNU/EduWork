@@ -44,14 +44,35 @@ test('installed artifact records its source and leaves runtime acceptance pendin
     await writeFile(join(root, 'release.json'), JSON.stringify(release))
   }
   await mkdir(join(root, 'resources/app'), { recursive: true })
+  await mkdir(join(root, 'resources/product'), { recursive: true })
+  const assembly = join(root, 'resources/product/assembly.json')
+  await writeFile(assembly, '{}')
   await save()
   const receipt = await installedCandidateReceipt(root, source)
+  assert.equal(receipt.runtimeLayout, 'loose')
   assert.equal(receipt.coreCommit, source.coreCommit)
   assert.equal(receipt.dataLayout, 'installed')
   assert.equal(receipt.publication, 'artifact-only')
   assert.equal(receipt.checks.installedAssembly, 'passed')
   assert.equal(receipt.checks.installedLaunch, 'not-run')
   assert.equal(receipt.checks.migration, 'not-run')
+
+  await writeFile(assembly, JSON.stringify({ runtimeLayout: 'asar-dsh' }))
+  await assert.rejects(installedCandidateReceipt(root, source), /asar-dsh/)
+  release.runtimeLayout = 'asar-dsh'
+  release.asar = { packedFiles: 17, unpackedFiles: 3 }
+  await save()
+  const packed = await installedCandidateReceipt(root, source)
+  assert.equal(packed.runtimeLayout, 'asar-dsh')
+  assert.deepEqual(packed.asar, release.asar)
+  release.runtimeLayout = 'unknown'
+  await writeFile(assembly, JSON.stringify({ runtimeLayout: release.runtimeLayout }))
+  await save()
+  await assert.rejects(installedCandidateReceipt(root, source), /Unsupported product runtime layout/)
+  delete release.runtimeLayout
+  delete release.asar
+  await writeFile(assembly, '{}')
+  await save()
 
   for (const change of [{ passed: false }, { sourceSnapshotVerified: false }, { version: '0.4.13' },
     { checks: { ...source.checks, desktopLaunch: 'not-run' } }]) {
