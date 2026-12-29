@@ -58,9 +58,16 @@ if (installedUpdater !== lockedUpdater || !desktopRequire('semver').satisfies(lo
 }
 await mkdir(output, { recursive: false })
 const rows = []
+const migrationStyles = []
 for (const file of files) {
   const before = await source(file)
   let text = before.toString('utf8')
+  // The bootstrap profile has no workbench or renderer asset server yet.
+  if (file.endsWith('.css')) {
+    migrationStyles.push(text)
+    rows.push({ path: file, originalSHA256: inputs[file], derivedSHA256: inputs[file], changed: false })
+    continue
+  }
   text = adaptNativeDesktopSource(file, text)
   if (file === 'apps/desktop/src/preload-app.ts') { text += '\n' + await readFile(join(repository, 'dsh-electron/src/dock-theme-preload.cjs'), 'utf8') + '\n' + await readFile(join(repository, 'dsh-electron/src/boot-motion-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-brand-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/boot-hint-preload.cjs'), 'utf8'); text += '\n' + await readFile(join(repository, 'dsh-electron/src/sidebar-browser-preload.cjs'), 'utf8') }
   const target = join(output, file.slice('apps/desktop/'.length))
@@ -120,7 +127,8 @@ await writeFile(join(output, 'package.json'), JSON.stringify({ ...manifest, name
   const runtimeRequire = createRequire(join(runtime, 'package.json'))
   const { build } = (dsh030 ? desktopRequire : runtimeRequire)('esbuild')
   const common = { bundle: true, platform: 'node', target: 'es2024', nodePaths: [join(desktopTools, 'node_modules'), join(runtime, 'node_modules')], external: ['electron'], logLevel: 'warning' }
-  await build({ ...common, entryPoints: [join(output, 'src/desktop-main.mjs')], outfile: join(output, 'lib/main.js'), format: 'esm', banner: { js: "import { createRequire as __eduworkRequire } from 'node:module'; const require = __eduworkRequire(import.meta.url);" } })
+  await build({ ...common, define: { 'import.meta.migrationStyles': JSON.stringify(migrationStyles.join('\n')) },
+    entryPoints: [join(output, 'src/desktop-main.mjs')], outfile: join(output, 'lib/main.js'), format: 'esm', banner: { js: "import { createRequire as __eduworkRequire } from 'node:module'; const require = __eduworkRequire(import.meta.url);" } })
   await build({ ...common, entryPoints: [join(output, 'src/preload-app.ts')], outfile: join(output, 'lib/preload-app.cjs'), format: 'cjs' })
 }
 // The pet preload requires only electron; the sandbox loads it as written.
