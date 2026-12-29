@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T05:34:24.523Z",
-  "fileSetSHA256": "03efe48be0fd2e1ce32545d02a5894a490a5e84a89e7dd619bb8b1c1007be7c0",
+  "createdAt": "2026-12-29T07:08:14.325Z",
+  "fileSetSHA256": "9d640d5474126b43955bc6fa59195421012812ab84b183ff9322527e50033341",
   "files": [
     {
       "path": ".gitattributes",
@@ -885,7 +885,7 @@
     },
     {
       "path": "dsh-desktop/internal/shortcut/shortcut_windows_test.go",
-      "sha256": "d08b82bd4056aa4b4c3296592140a48bbeef346cf0eaaa8d984b39f9cb28325f"
+      "sha256": "acd088e4534fc55c088fea622ada55f4392c8fc89cd9d3a434eecf8c79311b8b"
     },
     {
       "path": "dsh-desktop/internal/shortcut/shortcut_windows.go",

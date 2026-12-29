@@ -69,7 +69,11 @@ func TestImportedShortcutOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer goole.CoUninitialize()
-	root := t.TempDir()
+	// create stores a canonical target even when TEMP uses an 8.3 alias.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	old, next := filepath.Join(root, "旧目录"), filepath.Join(root, "新 位置")
 	for _, dir := range []string{old, next} {
 		if err := os.Mkdir(dir, 0700); err != nil {
