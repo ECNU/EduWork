@@ -836,18 +836,6 @@ func refreshShortcutsInDir(dir, previousRoot, target string) (int, error) {
 	}
 	oldExe := filepath.Join(normPrev, "EduWork-Electron.exe")
 
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-	comInitErr := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED)
-	if comInitErr != nil {
-		var oleErr *ole.OleError
-		// S_FALSE (1) still increments the COM init refcount and must be paired with CoUninitialize.
-		if !errors.As(comInitErr, &oleErr) || oleErr.Code() != 1 {
-			return 0, comInitErr
-		}
-	}
-	defer ole.CoUninitialize()
-
 	updated := 0
 	var failures []error
 	for _, entry := range entries {
@@ -1121,6 +1109,7 @@ func RunInspectInstall(args []string) error {
 	mode := options.String("mode", "", "")
 	distribution := options.String("distribution", "", "")
 	target := options.String("target", "", "")
+	link := options.String("shortcut", "", "")
 	initialMode := options.String("initial-mode", "", "")
 	previousRoot := options.String("previous-root", "", "")
 	previousVersion := options.String("previous-version", "", "")
@@ -1137,6 +1126,22 @@ func RunInspectInstall(args []string) error {
 	}
 	if *initialMode == "repair" {
 		return inspectRepair(*mode, local, *distribution, *target, *previousRoot, *previousVersion, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive, enumerateWindowsProcesses)
+	}
+	if *mode == "refresh-relocated-shortcuts" || *mode == "imported-shortcut" {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		var oleErr *ole.OleError
+		// S_FALSE (1) still increments the COM init refcount.
+		if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil && (!errors.As(err, &oleErr) || oleErr.Code() != 1) {
+			return err
+		}
+		defer ole.CoUninitialize()
+		if *mode == "imported-shortcut" {
+			if assertNoReparseAncestors(*link, true) != nil || !shortcut.IsImported(*link, filepath.Join(*target, "EduWork-Electron.exe")) {
+				return errors.New("not an imported desktop shortcut for this installation")
+			}
+			return nil
+		}
 	}
 	return runInspectInstallWithAllDeps(*mode, local, *distribution, *target, *initialMode, *previousRoot, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive, enumerateWindowsProcesses)
 }
