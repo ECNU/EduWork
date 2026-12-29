@@ -32,7 +32,12 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
   const channelFor = value => value === 'development' ? previewChannel : 'stable'
   let downloaded, guard
   const onDownloaded = info => { downloaded = info }
-  const coordinator = new Coordinator(() => {}, async () => {
+  // DSH starts idle, but only publishes idle after a successful check with no offer.
+  let idle = 'idle'
+  const coordinator = new Coordinator(state => {
+    if (state.phase === 'idle') idle = 'up_to_date'
+    return state
+  }, async () => {
     if (!enabled()) return false
     if (image) guard = await guardAppImageInstall(image, appImageUpdater, downloaded, coordinator.state.version)
     await stopBeforeInstall()
@@ -48,7 +53,7 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
   let downloadOperation
   const status = () => {
     const state = coordinator.state
-    const mapped = { idle: 'idle', checking: 'checking', available: 'available', downloading: 'downloading',
+    const mapped = { idle, checking: 'checking', available: 'available', downloading: 'downloading',
       verifying: 'verifying', installing: 'applying', ready: 'ready', error: 'error' }[state.phase]
     return { shell: 'electron', version, phase: state.phase, message: state.message ?? `软件更新：${mapped ?? state.phase}`,
       update: { enabled: enabled(), state: mapped, policy, latestVersion: state.version, percent: state.percent,

@@ -13,6 +13,7 @@
   "apps/desktop/src/crash-report.ts": "425ba3422d76b4696ab41e9033f3d3da89bad7de38bcf0329daced90c919d94e",
   "apps/desktop/src/quit-confirmation.ts": "5dfd6db2073a0cf43204af8138ccd000d0b8e04bff43ea773406afb4c3c3d5f9",
   "apps/desktop/src/update-coordinator.ts": "44bec2ad7cbc50d88ddb7f2909e7ace0368032e7dbbc5e19ba66df9fd4a40359",
+  "apps/desktop/src/update-presentation.ts": "a2c366256f087fce7ecd775e2cbf5037286885256ece6e9e73301654798dc4a9",
   "apps/desktop/src/update-error.ts": "a3123399e4703bc455acf5ee9827e9864cb5d3e3d2024c0f8ff4b18d808bca49",
   "apps/desktop/src/update-cleanup-log.ts": "7eb26168873698081de01fcbdf2b5f6533fd7be7e2d5789e44ab3a11c59a4657",
   "apps/desktop/src/updates/electron-updater/channel.ts": "486eadbf13c6ba775225d3cb2173ddb6d39c102ecf2b215965d50f0f323eca88",

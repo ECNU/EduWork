@@ -54,6 +54,12 @@
     "integrity": "sha512-1ek0Lyr12h6jcs/WTcNoVtzZkQp7D/90PsMuBW/Rm6h3AsWAbzpqj0geMv8+8Tzzr9CSUYvg9kznrVZINQMXXw=="
   },
   {
+    "name": "pnpm",
+    "version": "11.28.5",
+    "resolved": "https://registry.npmjs.org/pnpm/-/pnpm-11.28.5.tgz",
+    "integrity": "sha512-SEVj0wtMKtJ8tIqpT/KzAtvOvI/2vyiBbCWJiG4UbOf3bzVPO8GkOOb16XaMMCqgpvet2CMpA81M+BQmy8FNng=="
+  },
+  {
     "name": "typescript",
     "version": "6.0.3",
     "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",

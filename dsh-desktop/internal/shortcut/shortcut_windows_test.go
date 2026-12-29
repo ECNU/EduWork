@@ -62,6 +62,55 @@ func TestShortcutUnicodeTarget(t *testing.T) {
 	}
 }
 
+func TestImportedShortcutOwnership(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := goole.CoInitializeEx(0, goole.COINIT_APARTMENTTHREADED); err != nil {
+		t.Fatal(err)
+	}
+	defer goole.CoUninitialize()
+	// create stores a canonical target even when TEMP uses an 8.3 alias.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, next := filepath.Join(root, "旧目录"), filepath.Join(root, "新 位置")
+	for _, dir := range []string{old, next} {
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exe := filepath.Join(old, "EduWork-Electron.exe")
+	for _, name := range []string{"EduWork.lnk", "EduWork（标准安装版）.lnk"} {
+		path := filepath.Join(root, name)
+		if err := create(path, old, "EduWork"); err != nil {
+			t.Fatal(err)
+		}
+		if IsImported(path, exe) {
+			t.Fatal("user shortcut accepted")
+		}
+		if err := create(path, old, "打开 EduWork（标准安装版）"); err != nil {
+			t.Fatal(err)
+		}
+		if !IsImported(path, exe) {
+			t.Fatal("imported shortcut not recognized")
+		}
+		if ok, err := Relocate(path, exe, next); err != nil || !ok {
+			t.Fatalf("relocation: %t %v", ok, err)
+		}
+		moved := filepath.Join(next, "EduWork-Electron.exe")
+		if IsImported(path, exe) || !IsImported(path, moved) {
+			t.Fatal("shortcut ownership did not follow relocation")
+		}
+		if err := os.Link(path, path+".copy"); err != nil {
+			t.Fatal(err)
+		}
+		if IsImported(path, moved) {
+			t.Fatal("shared shortcut accepted")
+		}
+	}
+}
+
 func checkShortcut(t *testing.T, path, root string) {
 	t.Helper()
 	link, err := newLink(path)

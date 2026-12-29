@@ -3,11 +3,38 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { createProductUpdateObserver } from '../src/update-observer.mjs'
+import { createWorkbenchUpdateHandler } from '../src/update-workbench.mjs'
 import { pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
 import test from 'node:test'
 import { adaptNativeDesktopSource } from '../scripts/native-desktop-source.mjs'
 
 const upstreamRoot = process.env.EDUWORK_TEST_UPSTREAM ?? 'D:/Workspace/EduWork/upstream/dsh'
+
+test('installed checks use DSH summaries for actions and polling but keep the diagnostic snapshot', async () => {
+  const upstream = file => import(pathToFileURL(join(upstreamRoot, 'apps/desktop/src', file)))
+  const { desktopUpdateErrorSummary } = await upstream('update-presentation.ts')
+  const { resolveDesktopLocale } = await upstream('locale.ts')
+  const { messages } = resolveDesktopLocale('zh-CN')
+  for (const [error, summary] of [
+    ['Cannot find channel "dev.yml" update info: HttpError: 404 Not Found\n    at check', messages.updateCheckFailed],
+    ['net::ERR_CONNECTION_RESET', messages.updateCheckNetworkFailed],
+  ]) {
+    const status = { message: error, update: { state: 'error', error, failedOperation: 'check', latestVersion: '0.5.1' } }
+    const getCoordinator = () => ({ action: async () => status })
+    const handler = createWorkbenchUpdateHandler({
+      getCoordinator, observer: createProductUpdateObserver({ getCoordinator }),
+      summarizeCheckError: state => desktopUpdateErrorSummary(state, messages),
+      runWorkbench: (_, snapshot) => snapshot,
+    })
+    for (const action of ['check-updates', 'status']) {
+      const result = await handler(action)
+      assert.deepEqual(result, { message: summary, update: { ...status.update, error: summary } })
+    }
+    assert.equal((await handler('diagnostics')).update.error, error)
+  }
+})
 
 test('Windows channel adaptation uses the release metadata names without permitting downgrades', async () => {
   const file = 'apps/desktop/src/updates/electron-updater/channel.ts'
