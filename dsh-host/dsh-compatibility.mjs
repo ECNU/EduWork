@@ -2,6 +2,7 @@ import { compareVersions } from './content-update-protocol.mjs'
 import { versionParts } from './release-policy.mjs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 
 // API compatibility is independent of the exact artifacts selected by a build.
 export const rebuiltDshPeerRange = '>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0'
@@ -56,7 +57,8 @@ export function isDsh030Runtime(identity) {
 // Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
 // The media service receives the directory that owns node_modules.
 export function mediaEnvironmentRelativePath(identity) {
-  return isDsh030Runtime(identity) ? 'd/node_modules/@eduwork' : 'd'
+  const runtimeRel = productRuntimeRelativePath(identity)
+  return isDsh030Runtime(identity) ? `${runtimeRel}/node_modules/@eduwork` : runtimeRel
 }
 
 // The ordinary assembler verifies the complete npm inventory before installing

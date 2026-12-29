@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assembleWindows, installedUpdateFeed } from '../dsh-electron/scripts/assemble-windows.mjs'
+import { productRuntimeLayout } from '../dsh-host/runtime-layout.mjs'
 import { ensureDir, fullPath, isMainModule, pathExists, readJSON, writeJSON } from './lib/build-util.mjs'
 
 function verifySource(source) {
@@ -18,6 +19,7 @@ export async function installedCandidateReceipt(candidate, source) {
   verifySource(source)
   const config = await readJSON(join(candidate, 'resources/app/eduwork.desktop.json'))
   const release = await readJSON(join(candidate, 'release.json'))
+  const assembly = await readJSON(join(candidate, 'resources/product/assembly.json'))
   assert.equal(config.dataLayout, 'installed')
   assert.equal(config.shell, 'electron')
   assert.equal(config.productVersion, source.version)
@@ -29,6 +31,8 @@ export async function installedCandidateReceipt(candidate, source) {
   assert.equal(release.distribution, source.distribution)
   assert.equal(release.automaticUpdates, automaticUpdates)
   assert.equal(release.published, false)
+  const runtimeLayout = productRuntimeLayout(assembly)
+  assert.equal(productRuntimeLayout(release), runtimeLayout)
   return {
     schemaVersion: 1,
     kind: 'eduwork-windows-installed-candidate',
@@ -39,6 +43,8 @@ export async function installedCandidateReceipt(candidate, source) {
     distribution: source.distribution,
     dshVersion: source.dshVersion,
     dataLayout: 'installed',
+    runtimeLayout,
+    ...(release.asar ? { asar: release.asar } : {}),
     automaticUpdates,
     publication: 'artifact-only',
     checks: { portableBuildAndLaunch: 'passed', installedAssembly: 'passed', installedLaunch: 'not-run', migration: 'not-run' },
@@ -56,6 +62,7 @@ if (isMainModule(import.meta.url)) {
   const candidate = join(output, 'electron-candidate')
   await ensureDir(output)
   await assembleWindows({
+    upstream: join(workspace, 'upstream'),
     product: join(workspace, 'product'), shellBuild: join(workspace, 'shell'),
     electronRuntime: join(workspace, 'electron/runtime'), node: inputs.node,
     output: candidate, version: source.version, dataLayout: 'installed',
