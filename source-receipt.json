@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T21:55:50.003Z",
-  "fileSetSHA256": "9dcafd8a4af18d8c2102ed5a941bbe98c8581dc974977c95ddd230debe372a06",
+  "createdAt": "2026-12-29T08:00:55.582Z",
+  "fileSetSHA256": "0507762e03bce1c73b1e4c84b93b120839e6aaa2e2ab6797230749a42e757ad9",
   "files": [
     {
       "path": ".gitattributes",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "35b1e9486e976adb98c9e0d8a8b1f0ebd4f9fd2e058e89a40037bf42385cbb0b"
+      "sha256": "cc4fcf1e19be748e26289796be569d7a59c6bc7391f78848a21055207e888ef3"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1293,7 +1293,7 @@
     },
     {
       "path": "dsh-electron/src/first-run-progress.mjs",
-      "sha256": "04e2efa8fbea15aa52d29912c154c4cca1e14e0e464663a622a9ba24d24b5312"
+      "sha256": "33cb1c4c972d2c4e3f9ce0e33b775364956b27ffda5c98dbc4d1e9aecd2cb4ec"
     },
     {
       "path": "dsh-electron/src/first-run.mjs",
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "198224c6f604c17532e2a940bfb6ea0abc6613ff448e939b7330d6abecbfb638"
+      "sha256": "1fa76606fa0d053e62ec4bfc60ba4acf2bf453e2e236e0baeaedd9515193b917"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1613,7 +1613,7 @@
     },
     {
       "path": "dsh-electron/tests/first-run-migration.test.mjs",
-      "sha256": "6ea353ebeedab0dc1b145ec050db5aaedbfa3cb5e37f9537383359ff3cae3b71"
+      "sha256": "90795d8324f2b1f90ac537754aa308c436d88567d7011515fec9d3973527a473"
     },
     {
       "path": "dsh-electron/tests/first-run.test.mjs",
@@ -26881,7 +26881,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",
-      "sha256": "09fc02e2aa0a9707f89bd151a58ec9e91c40db320430038dcff86a2061e3164e"
+      "sha256": "9661bce84955f149c428b13ebd8341a4eeb7bff6e1e43ab2d6af808d86760bb3"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-host.json",

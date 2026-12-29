@@ -1,4 +1,4 @@
-import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
+import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, nativeTheme, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
 import { TaskNotifications, nativeNotificationAdapter } from './task-notifications.mjs'
 import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
@@ -319,15 +319,18 @@ async function finishPortableImport(receipt) {
 }
 
 export async function resolveInstalledFirstRun() {
+  // Closing the progress window must not quit Electron before the profile handoff.
+  const useProgress = run => withMigrationProgress(BrowserWindow, run, nativeTheme.shouldUseDarkColors)
+  firstRunInProgress = true
+  try { return await chooseInstalledData(useProgress) }
+  finally { firstRunInProgress = false }
+}
+async function chooseInstalledData(useProgress) {
   if (pendingInstalledMigration) {
-    firstRunInProgress = true
-    try {
-      return await resolveInstalledMigration({ ...pendingInstalledMigration,
-        targetRoot: paths.userRoot, version: settings.productVersion,
-        ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run),
-        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
-    } finally { firstRunInProgress = false }
+    return resolveInstalledMigration({ ...pendingInstalledMigration, useProgress,
+      targetRoot: paths.userRoot, version: settings.productVersion,
+      ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
+      createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
@@ -337,7 +340,8 @@ export async function resolveInstalledFirstRun() {
       suggestedSource,
       showMessageBox: options => dialog.showMessageBox(options),
       showOpenDialog: options => dialog.showOpenDialog(options) }),
-    importSource: sourceRoot => importPortableData({ sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution }),
+    importSource: sourceRoot => useProgress(onProgress => importPortableData({
+      sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution, onProgress })),
     // Materialize the fresh root for the successor while Chromium still uses the bootstrap profile.
     createTarget: () => mkdirSync(paths.userData, { recursive: true }),
   })
