@@ -1,8 +1,8 @@
 // Whole assembled candidate, without source resolution hooks or user data.
 import assert from 'node:assert/strict'
-import { mkdir, writeFile, readFile } from 'node:fs/promises'
+import { appendFile, mkdir, writeFile, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
@@ -41,7 +41,25 @@ let host
 const logs = []
 const report = { success: false, scope: 'assembled source product; synthetic credentials; no source import hooks', boots: [], rpc: [] }
 let memoryId, previewSessionId
+// Exercise the desktop Host's bundled package manager, even on machines with
+// a global pnpm. Keep all profile mutations and package caches in the probe.
+const addonName = 'eduwork-smoke-addon'
+const addon = join(output, addonName)
+const packageManager = { pnpm: join(product, 'd/node_modules/pnpm/bin/pnpm.mjs'), nodeBin: dirname(process.execPath) }
+const probeEnv = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(npm|pnpm|corepack)_/i.test(key))),
+  HOME: home, USERPROFILE: home, APPDATA: home, LOCALAPPDATA: home,
+  XDG_CONFIG_HOME: home, XDG_CACHE_HOME: home, XDG_STATE_HOME: home,
+  npm_config_userconfig: join(home, 'npmrc'), npm_config_store_dir: join(home, 'store'),
+}
 try {
+  await writeFile(probeEnv.npm_config_userconfig, '')
+  await mkdir(addon)
+  await writeFile(join(addon, 'package.json'), JSON.stringify({
+    name: addonName, version: '1.0.0', type: 'module', exports: './index.js', dsh: { bundle: { patch: './bundle.yml' } },
+  }))
+  await writeFile(join(addon, 'index.js'), 'export function apply() {}\n')
+  await writeFile(join(addon, 'bundle.yml'), `- insert:\n    - id: ${addonName}\n      name: ${addonName}\n`)
   // Use the shipped provider and its actual peer. A successful OIDC status RPC
   // alone cannot detect a missing image budget in a resolved model profile.
   const provider = createRequire(join(product, 'd/package.json')).resolve('@eduwork/dsh-oidc/provider')
@@ -72,8 +90,9 @@ try {
   } finally { await store.close() }
   for (const round of [1, 2]) {
     const prepared = await prepareProductProfile({ product, home, shell: 'electron', userConfig: config })
+    if (round === 1) await appendFile(join(prepared.profile, 'pnpm-workspace.yaml'), '\noffline: true\nupdateNotifier: false\n')
     host = new DesktopHostProcess(process.execPath, join(product, 'd'), prepared.profile,
-      { environment: { ...process.env, ...prepared.environment } },
+      { packageManager, environment: { ...probeEnv, ...prepared.environment } },
       { bootstrap: bridge.bootstrap, onLog: line => logs.push(line) })
     const ready = await host.start(), origin = new URL(ready.url).origin
     const cookie = ready.authenticationCookie
@@ -220,6 +239,19 @@ try {
     assert.equal((await rpc('pluginManager/setBundleEnabled', { name: verymath, enabled: false })).application, 'applied')
     assert.ok(!(await rpc('pluginManager/listPlugins')).some(row => verymathIds.includes(row.patchId) && row.enabled))
     report.verymath = ['shipped-installation', 'default-off', 'native-toggle', 'three-active-entries', '30-official-skills', 'panel-selection', 'unload', ...(round === 2 ? ['restart-persistence'] : [])]
+    const installed = async () => (await rpc('pluginManager/listBundles')).find(row => row.name === addonName)
+    if (round === 1) {
+      assert.equal(await installed(), undefined)
+      const result = await rpc('pluginManager/installBundle', { spec: `file:${addon}`, options: { enabled: false } })
+      assert.equal(result.application, 'applied', JSON.stringify(result))
+    }
+    assert.equal((await installed())?.enabled, false)
+    if (round === 2) {
+      const result = await rpc('pluginManager/removeBundle', { name: addonName })
+      assert.equal(result.application, 'applied', JSON.stringify(result))
+      assert.equal(await installed(), undefined)
+      report.pluginManager = ['offline-install', 'restart-disabled', 'remove']
+    }
     report.boots.push({ round, plugins: plugins.length, authenticated: true, annotation: 'active' })
     await host.stop(); host = undefined
   }

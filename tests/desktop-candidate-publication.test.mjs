@@ -20,10 +20,11 @@ test('Linux publication requires the checked image, notes, source identity and e
   const asset = {name, bytes:5, sha256:hash('image')}
   const sourceIdentity = {core:{commit:c.coreCommit}, edition:{commit:c.editionCommit}}
   const checks = Object.fromEntries(['startupAndHost','firstConfiguration','rendererSandbox','restrictedUserNamespaces'].map(k=>[k,{passed:true}]))
-  checks.startupAndHost.checks = ['linux-manual-update-panel']
+  checks.startupAndHost.checks = ['linux-appimage-update-panel']
+  checks.applicationMenu = { passed: true }
   const receipt = {schemaVersion:1, kind:'eduwork-linux-release', productName:c.product, edition:c.product,
     platform:'linux-x86_64', shell:'electron', passed:true, version:c.version, coreCommit:c.coreCommit, editionCommit:c.editionCommit,
-    recipe:'pinned-source', automaticUpdates:false, softwareAutoUpdate:false, sourceSnapshotVerified:true,
+    recipe:'pinned-source', automaticUpdates:true, softwareAutoUpdate:true, appImageProvider:'github', sourceSnapshotVerified:true,
     checks:{appimage:'passed',linuxStartup:'passed'}, asset, sourceIdentity,
     releaseNotes:{approved:true,file:c.releaseNotes,sha256:hash('notes')},
     acceptance:{validationProfile:'linux-appimage-startup-v1', passed:true, asset, sourceIdentity, checks}}
@@ -33,6 +34,15 @@ test('Linux publication requires the checked image, notes, source identity and e
   await writeFile(join(directory,name+'.sha256'),asset.sha256+'  '+name+'\n')
   await writeFile(join(directory,'RELEASE-NOTES.md'),'notes')
   assert.equal((await validatedNodeNpmFiles(directory,c)).files.length,4)
+  checks.startupAndHost.checks = ['linux-manual-update-panel']
+  await save()
+  await assert.rejects(validatedNodeNpmFiles(directory,c), /Linux update panel/)
+  checks.startupAndHost.checks = ['linux-appimage-update-panel']
+  receipt.appImageProvider = 'generic'
+  await save()
+  await assert.rejects(validatedNodeNpmFiles(directory,c), /appImageProvider/)
+  receipt.appImageProvider = 'github'
+  await save()
   await assert.rejects(validatedNodeNpmFiles(directory,{...c,coreCommit:'d'.repeat(40)}))
   checks.rendererSandbox.passed = false
   await save()
