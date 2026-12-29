@@ -67,12 +67,13 @@ async function check() {
   }
   let preview
   if (mode !== 'named') {
+    assert.equal((await control.action('status')).update.state, 'idle')
     const older = await control.action('check-updates')
-    assert.equal(older.update.state, 'idle', older.message)
+    assert.equal(older.update.state, 'up_to_date', older.message)
     assert.equal(older.update.latestVersion, undefined)
     // The same client is outside the 10% rollout and inside the 50% rollout.
     const withheld = await control.action('check-updates')
-    assert.equal(withheld.update.state, 'idle', withheld.message)
+    assert.equal(withheld.update.state, 'up_to_date', withheld.message)
     assert.equal(withheld.update.latestVersion, undefined)
     const stable = await control.action('check-updates')
     assert.equal(stable.update.latestVersion, '0.5.1', stable.message)
@@ -90,7 +91,7 @@ async function check() {
     assert.equal(saved.update.policy, 'development')
     await control.action('enable-software-updates')
     const experiment = await control.action('check-updates')
-    assert.equal(experiment.update.state, 'idle')
+    assert.equal(experiment.update.state, 'up_to_date')
     assert.equal(experiment.update.latestVersion, undefined)
     const promoted = await control.action('check-updates')
     assert.equal(promoted.update.latestVersion, '0.5.1', promoted.message)
@@ -108,7 +109,7 @@ async function check() {
     assert.equal(fallback.update.latestVersion, '0.5.1')
     assert.equal(fallback.update.policy, 'development')
     const withdrawn = await control.action('check-updates')
-    assert.equal(withdrawn.update.state, 'idle')
+    assert.equal(withdrawn.update.state, 'up_to_date')
     assert.equal(withdrawn.update.latestVersion, undefined)
     await assert.rejects(control.action('download-update'), /尚无可下载/)
     preview = await control.action('check-updates')
@@ -120,7 +121,7 @@ async function check() {
   let restored = await control.action('use-stable-updates')
   if (mode === 'named') {
     // A preview version in a stable file must not become downloadable.
-    assert.equal(restored.update.state, 'idle')
+    assert.equal(restored.update.state, 'up_to_date')
     assert.equal(restored.update.latestVersion, undefined)
     await assert.rejects(control.action('download-update'), /尚无可下载/)
     restored = await control.action('check-updates')
