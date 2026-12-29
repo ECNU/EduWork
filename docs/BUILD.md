@@ -70,7 +70,9 @@ node scripts/local-desktop-pipeline.mjs
 
 两个渠道独立。用户分别确认下载和重启，当前使用整包。旧文件所在目录须可写且支持硬链接。安装交接失败时保留旧程序，此保护不覆盖新版首次启动后的故障。
 
-公版候选工作流选择 `with-linux` 时，在原有 Windows 和两种 macOS 架构之外构建 Linux x64。默认 `both` 范围不变。单选 `linux` 可独立诊断，不能单独发布。选择 Linux 后必须通过 Ubuntu 24.04 实机首启及沙箱验收，发布任务核对同一提交、版本、DSH、说明、校验和和验收记录。未发布的隔离开发构建不启用版本查询。
+公版候选工作流选择 `with-linux` 时，在原有 Windows 和两种 macOS 架构之外构建 Linux x64。默认 `both` 范围不变。单选 `linux` 可独立诊断，不能单独发布。选择 Linux 后必须通过 Ubuntu 24.04 实机首启及沙箱验收，发布任务核对同一提交、版本、DSH、说明、校验和和验收记录。
+
+开发构建默认关闭版本查询。手动运行 Build desktop apps，选 `linux` 并勾选 `linux_update_candidate` 可验证公版的应用菜单和更新面板。要演练完整升级，请用低于当前稳定版的开发版本号，并填写已核验的稳定版 AppImage 摘要 `linux_upgrade_sha256`。验收在隔离副本中下载整包、复核摘要、确认重启并检查新进程和原配置。原构建产物保持不变。
 
 在 Build desktop apps 手工选择 Linux 并勾选 `linux_update_candidate` 可验收公版更新面板。此测试包不能用于发布。常规隔离开发构建关闭更新。
 

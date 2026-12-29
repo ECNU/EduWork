@@ -35,7 +35,8 @@ export function linuxStages({ coreRoot, receiptBase }) {
         const output = workspace.resolvePath('acceptance')
         try {
           await acceptLinuxAppImage({ releaseChecks: Boolean(receiptBase.releaseNotes || workspace.parameters.linuxUpdateCandidate), appimage: packaged.output, product: workspace.resolvePath('desktop/candidate/resources/product'),
-            output, coreRoot, sourceIdentity: receiptBase.sourceIdentity })
+            output, coreRoot, sourceIdentity: receiptBase.sourceIdentity,
+            upgradeHash: workspace.parameters.linuxUpdateCandidate ? process.env.EDUWORK_LINUX_UPGRADE_SHA256 : undefined })
         } finally {
           const result = await readJSON(join(output, 'result.json')).catch(() => ({ passed: false, error: 'Acceptance environment failed before producing a report.' }))
           await ensureDir(workspace.resolvePath('evidence-public'))

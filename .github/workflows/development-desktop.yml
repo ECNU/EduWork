@@ -19,6 +19,10 @@ on:
         required: false
         default: false
         type: boolean
+      linux_upgrade_sha256:
+        description: 'Optional SHA-256 of a newer public stable AppImage to download and relaunch on a disposable copy'
+        required: false
+        type: string
       macos_dmg:
         description: 'Also build and verify a macOS DMG from the accepted ZIP'
         required: false
@@ -135,12 +139,13 @@ jobs:
           MACOS_ZIP_ONLY: ${{ matrix.script == 'macos' && !inputs.macos_dmg }}
           WINDOWS_INSTALLER_CANDIDATE: ${{ matrix.script == 'windows' && inputs.windows_installer_candidate || false }}
           LINUX_UPDATE_CANDIDATE: ${{ matrix.script == 'linux' && inputs.linux_update_candidate || false }}
+          EDUWORK_LINUX_UPGRADE_SHA256: ${{ matrix.script == 'linux' && inputs.linux_upgrade_sha256 || '' }}
         run: |
           options=()
           runner=()
           if [[ "${{ matrix.script }}" == linux && -n "${EDUWORK_LINUX_CI_PROFILE:-}" ]]; then runner=(aa-exec -p "$EDUWORK_LINUX_CI_PROFILE" --); fi
           if [[ "$WINDOWS_INSTALLER_CANDIDATE" == true ]]; then options+=(--windows-installer); fi
-          if [[ "$LINUX_UPDATE_CANDIDATE" == true ]]; then options+=(--linux-update-candidate); fi
+          if [[ "$LINUX_UPDATE_CANDIDATE" == true || -n "$EDUWORK_LINUX_UPGRADE_SHA256" ]]; then options+=(--linux-update-candidate); fi
           if [[ "$MACOS_ZIP_ONLY" == true ]]; then options+=(--zip-only); fi
           "${runner[@]}" node core/scripts/ci-eduwork-${{ matrix.script }}-release.mjs \
             --core-root ./core --edition-root ./core \

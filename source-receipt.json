@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T08:28:21.398Z",
-  "fileSetSHA256": "7e023ca6d92d8060bb18c516a0a6dc0b54068a5e2c22af08db2382b0bc23d473",
+  "createdAt": "2026-12-29T08:36:53.717Z",
+  "fileSetSHA256": "9bf5139421c0e80eea7ba1c791c1bf25748517f1f4460f5195cccc556028d8d3",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "4e8f630faaf8434bb938f5b56f8307c9378970be686aef88509cbbfe806c6232"
+      "sha256": "28fe6103538991c4800fb5f24f0ae8ea26f3d609aceaa0277ae16c841b580925"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "d124a0ef701550ca81767d13bf2b7ab5e38100c737a2c152d771b1919c4b95ed"
+      "sha256": "74f5ed7530bfbb434a358c22394c2f7214ab51fcff0b6e285efaebbb508bab6b"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -1445,7 +1445,7 @@
     },
     {
       "path": "dsh-electron/src/software-update-control.mjs",
-      "sha256": "74305b190c8515b2f4fd0b6345ca2884ba29794f26a2a327fe7c0de72f42180c"
+      "sha256": "9542d77d4c00b4a64bdb4f14d65f6a363e445420812a312dc45f77b1b57749b7"
     },
     {
       "path": "dsh-electron/src/software-update-scheduler.mjs",
@@ -1757,7 +1757,7 @@
     },
     {
       "path": "dsh-electron/tests/software-update-control.test.mjs",
-      "sha256": "cb809da0d2e88392ad2aee002a7c885d03829bd4b79af065a687ed260e577b02"
+      "sha256": "c318f6c53904f4f01019ea74ed0cb2707f65a8f74769f6f57cf22e012cb2284d"
     },
     {
       "path": "dsh-electron/tests/software-update-scheduler.test.mjs",
@@ -25073,7 +25073,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "2cea2fa938466ec0e98a585d767f06cc2538b389d311609ffa0471bd863b6d43"
+      "sha256": "a6c6e67c7b95ff44d5088dbf1ffe812f9ad368b317eaa8f0325505a108c0f856"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -25385,7 +25385,7 @@
     },
     {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "b4c8efef5b7d2fe18a76723f49c54896e1c663540bae31ac286e45083eee5768"
+      "sha256": "c103d96f79b623ba2ef32efda4da3db3f2d40fb0e464cd2aa07bf954d7b41d51"
     },
     {
       "path": "scripts/lib/local-install.mjs",

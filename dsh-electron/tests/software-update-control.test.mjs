@@ -20,6 +20,15 @@ async function fixture(t, changes={}) {
   return {options,calls,starts,state,prefs:join(dataRoot,'state/software-update-preferences.json')}
 }
 
+test('AppImage download response keeps the same Linux channel and install hints as polling', async t => {
+  const f = await fixture(t, { appImage: true })
+  const control = await softwareUpdateControl(f.options)
+  t.after(() => control.close())
+  for (const action of ['status', 'download-update', 'status']) {
+    assert.equal((await control.action(action)).update.appImage, true)
+  }
+})
+
 test('migration admission cannot take over queued updates or admit a later software action', async t => {
   const f=await fixture(t), control=await softwareUpdateControl(f.options)
   f.state.installOnQuit=true
