@@ -266,16 +266,17 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
         for (const deadline = Date.now() + 75000; Date.now() < deadline;) {
           const next = await readJSON(start).catch(() => null)
           if (next?.productVersion === version && next.pid !== before.pid && Number.isSafeInteger(next.pid) && next.pid > 1) {
-            // The isolated profile records its main PID only after the native
-            // bridge has started. Match the live mounted image without reading
-            // another process's environment (restricted on some kernels).
-            step = 'upgrade-process'
-            const [exe] = (await readFile('/proc/' + next.pid + '/cmdline', 'utf8')).split('\0')
+            // This PID is recorded by the new native bridge in our isolated
+            // profile. argv[0] is mutable, so use the kernel's executable link.
+            step = 'upgrade-executable'
+            const exe = await realpath('/proc/' + next.pid + '/exe')
+            step = 'upgrade-layout'
             assert.ok(exe.endsWith('/usr/lib/eduwork/eduwork.bin'))
             step = 'upgrade-mount'
             const descriptor = await readJSON(resolve(exe, '../resources/app/eduwork.desktop.json'))
             assert.equal(descriptor.productVersion, version)
             assert.equal(descriptor.distribution, identity.distribution)
+            step = 'upgrade-runtime'
             const shell = await readJSON(resolve(exe, '../resources/app/source-receipt.json'))
             assert.equal(next.dshVersion, shell.dshVersion)
             try {
@@ -285,9 +286,14 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
               assert.deepEqual(parse(after), parse(original))
               step = 'upgrade-preferences'
               assert.equal((await readJSON(preferences)).policy, 'stable')
+              step = 'upgrade-live'
+              await sleep(2000)
+              assert.equal(await realpath('/proc/' + next.pid + '/exe'), exe)
               checks.fullUpgrade = { passed: true, version, sha256: upgradeHash, newProcess: true,
                 configurationPreserved: true, configurationBytesUnchanged: original === after, stableSubscription: true }
-            } finally { process.kill(next.pid, 'SIGTERM') }
+            } finally {
+              if (await realpath('/proc/' + next.pid + '/exe').catch(() => null) === exe) process.kill(next.pid, 'SIGTERM')
+            }
             break
           }
           await sleep(500)
