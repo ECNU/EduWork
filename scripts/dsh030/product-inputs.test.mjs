@@ -44,6 +44,8 @@ test('a published assembly cannot bypass file verification by switching to sourc
 test('desktop extras are additive, pinned and include the actual browser provider', () => {
   checkExtras(extras, lock)
   assert.equal(extras.find(row => row.name === '@playwright/mcp').version, '0.0.80')
+  assert.equal(extras.find(row => row.name === 'pnpm').version, baseline.pnpmVersion)
+  assert.throws(() => checkExtras(extras.filter(row => row.name !== 'pnpm'), lock))
   for (const key of ['version', 'integrity', 'resolved', 'name']) {
     const changed = structuredClone(extras)
     changed[0][key] += 'x'

@@ -21,7 +21,7 @@ export const pluginNames = productPackages.map(row => row.name)
 const expected = [
   '@deepseek-ai/dsh-browser-use', '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp',
   '@deepseek-ai/dsh-experimental-browser-use-runtime', '@deepseek-ai/dsh-subagent-acp',
-  '@deepseek-ai/dsh-subagent-codex', '@openai/codex', '@playwright/mcp', 'playwright', 'playwright-core', 'typescript',
+  '@deepseek-ai/dsh-subagent-codex', '@openai/codex', '@playwright/mcp', 'playwright', 'playwright-core', 'pnpm', 'typescript',
 ]
 
 export function checkExtras(rows, runtimeLock) {
@@ -56,6 +56,10 @@ export async function installExtras(runtime) {
     const manifest = await json(join(path, 'package.json'))
     assert.equal(manifest.name, name)
     assert.equal(manifest.version, version)
+    if (name === 'pnpm') {
+      assert.equal(manifest.bin.pnpm, 'bin/pnpm.mjs')
+      assert((await lstat(join(path, manifest.bin.pnpm))).isFile(), 'Missing desktop plugin installer')
+    }
   }
   const { satisfies } = createRequire(join(runtime, 'package.json'))('semver')
   for (const { name } of extras) {

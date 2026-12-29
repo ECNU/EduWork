@@ -29,6 +29,7 @@ import { prepareWindowsReleaseInputs, installWindowsReleaseInputs } from '../pre
 import { prepareWindowsPortableExtractor } from '../portable-extractor.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
+import { buildCandidateDeltas } from './candidate-deltas.mjs'
 import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
 import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
@@ -423,7 +424,9 @@ async function publishWindows({ workspace, coreRoot, receiptBase }) {
   if (await isFile(`${packed.output}.sha256`)) {
     await copyFileTo(`${packed.output}.sha256`, join(publish, `${basename(packed.output)}.sha256`))
   }
-  const deltas = await createWindowsDeltas({ archive: packed.output, bases: deltaBases, product: name, version, output: publish })
+  const deltas = await buildCandidateDeltas(createWindowsDeltas, {
+    archive: packed.output, bases: deltaBases, product: name, version, output: publish,
+  })
   if (!development) {
     const extractorPublish = join(gui, 'extractor-publish')
     for (const name of [checks.portableExtractorAssets.asset.name, `${checks.portableExtractorAssets.asset.name}.sha256`, checks.portableExtractorAssets.receipt.name]) {

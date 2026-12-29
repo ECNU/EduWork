@@ -139,6 +139,7 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
     }
     if (id === 'zh_CN') {
       strings.INSTALLER_CANCEL = '取消'
+      strings.INSTALLER_REPAIR_ORIGINAL = '找不到原安装目录。是否用此安装包在以下原位置重新安装？请先退出所有应用实例。个人数据和其他位置的程序副本会保留。'
       strings.INSTALLER_VERSION_LINE = `版本 ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} 更新已完成，但无法自动重新启动应用。请关闭此窗口后从开始菜单手动打开 ${productName}。`
       strings.INSTALLER_INIT_VERIFY_FAILED = '无法核实当前的安装位置或系统登记状态，安装已停止且尚未替换现有程序。请保留现有目录和备份文件，记录下方路径并联系支持协助排查。'
@@ -147,6 +148,7 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_RELOCATION_REG_FAILED = `旧版本已移除，但新版未能完成系统登记，个人数据已保留。退出所有 ${productName} 后，可尝试运行下方目录中的程序，修复前请勿发起自动更新。若重跑安装器可进入选目录页，请选择另一个空文件夹重新安装；若无法进入安装页，请保留该目录、记录路径并联系支持。`
     } else {
       strings.INSTALLER_CANCEL = 'Cancel'
+      strings.INSTALLER_REPAIR_ORIGINAL = 'The original installation folder is missing. Reinstall at the location below? Quit all app instances first. Personal data and copies in other locations will be kept.'
       strings.INSTALLER_VERSION_LINE = `Version ${productVersion}`
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} finished updating, but could not restart automatically. Close this window and open ${productName} from the Start menu.`
       strings.INSTALLER_INIT_VERIFY_FAILED = 'Could not verify the current installation location or Windows registration. Setup stopped before replacing the installed app. Keep existing folders and backups, note the path below, and contact support.'

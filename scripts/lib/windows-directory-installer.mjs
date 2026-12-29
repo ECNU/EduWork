@@ -85,6 +85,9 @@ ClearErrors`)
     '    SetErrorLevel 2',
     '    Quit',
     '  ${EndIf}',
+    '  ${If} $EduWorkInitialInstallMode == "repair"',
+    '    !insertmacro EduWorkVerifyRepairPayload',
+    '  ${EndIf}',
     '${EndIf}',
   ].join('\n'))
   result = replaceOnce(result, '!ifdef UNINSTALLER_ICON\n  File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"\n!endif', '')

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { openSync, closeSync } from 'node:fs'
-import { mkdir, mkdtemp, symlink, rm, readFile, readdir, realpath, writeFile, access } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, symlink, rm, readFile, readdir, realpath, writeFile, access } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
@@ -155,19 +155,34 @@ async function verifyConfiguration(product, env, distribution) {
   return { passed: true, bundledConfigurationValuesPreserved: true, exampleHashesMatch: true, examples: count, isolatedUserDirectory: true }
 }
 
-async function sessionAcceptance({ appimage, product, output, coreRoot, releaseChecks }) {
+async function sessionAcceptance({ appimage, product, output, coreRoot, releaseChecks, upgradeHash }) {
+  const originalAppImage = appimage
   const checks = {}
   const report = { passed: false, checks }
+  let step = 'secret-service'
   let alias
   try {
     alias = await linuxRuntimeAlias(output)
     const identity = await readJSON(join(product, 'assembly.json'))
     const env = await isolatedEnvironment(join(alias.root, 'normal'))
+    const profile = join(env.XDG_CONFIG_HOME, identity.distribution + '-electron')
+    const preferences = join(profile, 'data/state/update-preferences.json')
+    if (upgradeHash) {
+      assert.ok(releaseChecks && identity.distribution === 'eduwork' && /^[0-9a-f]{64}$/.test(upgradeHash))
+      const dir = await mkdtemp(join(output, 'upgrade-'))
+      const copy = join(dir, basename(appimage))
+      await copyFile(appimage, copy)
+      assert.equal(await sha256File(copy), await sha256File(appimage))
+      appimage = copy
+      await mkdir(join(profile, 'data/state'), { recursive: true })
+      await writeJSON(preferences, { schemaVersion: 1, policy: 'stable', source: 'user' })
+    }
     const keyring = launch('gnome-keyring-daemon', ['--foreground', '--unlock', '--components=secrets', `--control-directory=${join(env.XDG_RUNTIME_DIR, 'keyring')}`],
       { env, log: join(output, 'keyring.log'), input: randomBytes(24).toString('hex') + '\n' })
     // Wait for the actual Secret Service, not a successful daemon spawn.
     await checked('gdbus', ['wait', '--session', '--timeout', '15', 'org.freedesktop.secrets'], { env, log: join(output, 'secret-service.log') }, 20000)
     assert.equal(keyring.exitCode, null, 'Temporary keyring exited')
+    step = 'desktop-launch'
     const port = await freePort()
     const app = launch(appimage, ['--ozone-platform=x11', '--disable-gpu', `--remote-debugging-port=${port}`], { env, log: join(output, 'desktop.log') })
     const cdp = `http://127.0.0.1:${port}`
@@ -181,18 +196,31 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     assert.ok(ready, 'Final AppImage debugger did not become ready')
     // CDP is available while the boot screen is still preparing the Host.
     const { chromium } = createRequire(join(product, 'd/package.json'))('playwright-core')
+    step = 'workbench-ready'
     const readyBrowser = await chromium.connectOverCDP(cdp)
     try {
       const page = readyBrowser.contexts().flatMap(c => c.pages()).find(p => p.url().startsWith('dsh-app://app/'))
       await page.getByRole('button', { name: /^(新建会话|New session)$/i }).first().waitFor({ timeout: 90000 })
     } finally { await readyBrowser.close() }
+    step = 'desktop-smoke'
     await checked(process.execPath, [join(coreRoot, 'dsh-electron/tests/desktop-smoke.mjs'), '--product', product, '--cdp', cdp,
       '--evidence', join(output, 'desktop-smoke'), '--launch-only', ...(releaseChecks ? ['--linux-release-checks'] : [])], { env, log: join(output, 'desktop-smoke.log') }, 90000)
     const smoke = await readJSON(join(output, 'desktop-smoke/result.json'))
     assert.equal(smoke.passed, true)
     assert.ok(smoke.checks.some(c => c.name === 'settings-over-official-pipe' && c.passed))
+    if (releaseChecks) {
+      assert.ok(smoke.checks.some(c => c.name === 'linux-appimage-update-panel' && c.passed))
+      const id = 'org.eduwork.' + identity.distribution + '.electron'
+      const link = join(env.XDG_DATA_HOME, id, 'launch')
+      assert.equal(await realpath(link), await realpath(appimage))
+      const entry = await readFile(join(env.XDG_DATA_HOME, 'applications', id + '.desktop'), 'utf8')
+      assert.match(entry, /^X-EduWork-Managed=true$/m)
+      checks.applicationMenu = { passed: true }
+    }
     checks.startupAndHost = { passed: true, launchMode: 'AppImage-FUSE', checks: smoke.checks.map(c => c.name) }
+    step = 'configuration'
     checks.firstConfiguration = await verifyConfiguration(product, env, identity.distribution)
+    step = 'renderer-sandbox'
 
     const browser = await chromium.connectOverCDP(cdp)
     try {
@@ -207,12 +235,78 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
       }
       checks.rendererSandbox = { passed: true, renderers: renderers.length, kernelSeccomp: true, noNewPrivileges: true, nestedPIDNamespace: true }
       await session.detach()
-    } finally { await browser.close() }
+      if (upgradeHash) {
+        step = 'upgrade-discovery'
+        const page = browser.contexts().flatMap(c => c.pages()).find(p => p.url().startsWith('dsh-app://app/'))
+        await page.evaluate(() => window.dispatchEvent(new Event('eduwork:open-updates')))
+        const panel = page.locator('[data-eduwork-update-panel][data-appimage-updates="true"]')
+        const download = panel.getByRole('button', { name: '下载更新', exact: true })
+        await download.waitFor({ timeout: 40000 })
+        const version = (await panel.innerText()).match(/发现新版本 (\d+\.\d+\.\d+)\b/)?.[1]
+        assert.ok(version)
+        const name = 'EduWork-' + version + '-linux-x86_64.AppImage'
+        const target = resolve(appimage, '..', name)
+        const start = join(profile, 'logs/desktop-start.json')
+        const before = await readJSON(start)
+        const config = join(profile, 'config/eduwork.jsonc')
+        const original = await readFile(config, 'utf8')
+        step = 'upgrade-download'
+        await download.click()
+        const install = panel.getByRole('button', { name: '立即重启更新', exact: true })
+        await install.waitFor({ timeout: 120000 })
+        step = 'upgrade-digest'
+        const pending = join(env.XDG_CACHE_HOME, 'eduwork-appimage-eduwork-updater/pending', name)
+        assert.equal(await sha256File(pending), upgradeHash)
+        await access(appimage)
+        step = 'upgrade-install'
+        await install.click()
+        assert.equal((await finish(app, 45000)).code, 0)
+        assert.equal(await sha256File(target), upgradeHash)
+        step = 'upgrade-relaunch'
+        for (const deadline = Date.now() + 75000; Date.now() < deadline;) {
+          const next = await readJSON(start).catch(() => null)
+          if (next?.productVersion === version && next.pid !== before.pid && Number.isSafeInteger(next.pid) && next.pid > 1) {
+            // This PID is recorded by the new native bridge in our isolated
+            // profile. argv[0] is mutable, so use the kernel's executable link.
+            step = 'upgrade-executable'
+            const exe = await realpath('/proc/' + next.pid + '/exe')
+            step = 'upgrade-layout'
+            assert.ok(exe.endsWith('/usr/lib/eduwork/eduwork.bin'))
+            step = 'upgrade-mount'
+            const descriptor = await readJSON(resolve(exe, '../resources/app/eduwork.desktop.json'))
+            assert.equal(descriptor.productVersion, version)
+            assert.equal(descriptor.distribution, identity.distribution)
+            step = 'upgrade-runtime'
+            const shell = await readJSON(resolve(exe, '../resources/app/source-receipt.json'))
+            assert.equal(next.dshVersion, shell.dshVersion)
+            try {
+              step = 'upgrade-configuration'
+              const after = await readFile(config, 'utf8')
+              assertInitializedConfiguration(after, original)
+              assert.deepEqual(parse(after), parse(original))
+              step = 'upgrade-preferences'
+              assert.equal((await readJSON(preferences)).policy, 'stable')
+              step = 'upgrade-live'
+              await sleep(2000)
+              assert.equal(await realpath('/proc/' + next.pid + '/exe'), exe)
+              checks.fullUpgrade = { passed: true, version, sha256: upgradeHash, newProcess: true,
+                configurationPreserved: true, configurationBytesUnchanged: original === after, stableSubscription: true }
+            } finally {
+              if (await realpath('/proc/' + next.pid + '/exe').catch(() => null) === exe) process.kill(next.pid, 'SIGTERM')
+            }
+            break
+          }
+          await sleep(500)
+        }
+        assert.ok(checks.fullUpgrade)
+      }
+    } finally { if (browser.isConnected()) await browser.close() }
     await stop(app)
 
     // Bind a synthetic sysctl only inside the test namespace. --disable-userns
     // also denies real nested user namespaces: this is not just a mocked flag.
     // Bubblewrap needs a real bind destination. Only the running desktop needs the short socket alias.
+    step = 'restricted-userns'
     const restricted = join(await realpath(output), 'restricted')
     const restrictedEnv = await isolatedEnvironment(restricted)
     const flag = join(restricted, 'apparmor_restrict_unprivileged_userns')
@@ -225,7 +319,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     { env: restrictedEnv, log: join(output, 'restricted-probe.log') })
     try { assert.equal((await finish(probe, 15000)).code, 0) } finally { await stop(probe) }
     assert.match(await readFile(join(output, 'restricted-probe.log'), 'utf8'), /userns-denied/)
-    const denied = launch('bwrap', [...namespaceArgs, appimage, '--appimage-extract-and-run', '--ozone-platform=x11', '--disable-gpu'],
+    const denied = launch('bwrap', [...namespaceArgs, originalAppImage, '--appimage-extract-and-run', '--ozone-platform=x11', '--disable-gpu'],
       { env: restrictedEnv, log: join(output, 'restricted-desktop.log') })
     let deniedExit
     try { deniedExit = await finish(denied, 45000) } finally { await stop(denied) }
@@ -240,6 +334,19 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     checks.restrictedUserNamespaces = { passed: true, sysctl: 1, kernelDenial: 'bubblewrap-disable-userns', launchMode: 'AppImage-extract-and-run', exitCode: deniedExit.code, compatibilityMessage: true, configurationNotCreated: true }
     report.passed = true
   } catch (error) {
+    // Raw errors may include paths, profile contents or request data. Export
+    // only the checkpoint and fixed classifications for ephemeral runners.
+    const log = await readFile(join(output, 'desktop.log'), 'utf8').catch(() => '')
+    const smoke = await readJSON(join(output, 'desktop-smoke/result.json')).catch(() => null)
+    report.failure = { step, completed: smoke?.checks?.filter(row => row.passed).length ?? 0,
+      eligibility: log.match(/AppImage eligibility: (disabled|mount|version|metadata|ownership|permissions)\b/)?.[1],
+      code: /^(?:EACCES|EPERM|ENOENT|ESRCH|ERR_ASSERTION)$/.test(error.code) ? error.code : undefined,
+      signals: Object.entries({
+        updateInit: /AppImage updater initialization failed/, updateUnavailable: /AppImage update handoff unavailable/,
+        updater: /AppImageUpdater|DesktopUpdateCoordinator|electron-updater/, module: /Cannot find module|ERR_MODULE_NOT_FOUND/,
+        runtime: /TypeError|ReferenceError|SyntaxError/, keyring: /safeStorage|credential encryption|keyring/i,
+        sandbox: /No usable sandbox|zygote_host_impl_linux/, appimageMount: /Cannot mount AppImage|failed to open fuse/,
+      }).filter(([, pattern]) => pattern.test(log)).map(([name]) => name) }
     report.error = error.message
     throw error
   } finally {
@@ -249,7 +356,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
   }
 }
 
-export async function acceptLinuxAppImage({ appimage, product, output, coreRoot, sourceIdentity, releaseChecks = false }) {
+export async function acceptLinuxAppImage({ appimage, product, output, coreRoot, sourceIdentity, releaseChecks = false, upgradeHash }) {
   appimage = resolve(appimage); product = resolve(product); output = resolve(output); coreRoot = resolve(coreRoot)
   await mkdir(output, { recursive: false })
   const result = { schemaVersion: 1, validationProfile: 'linux-appimage-startup-v1', passed: false,
@@ -261,9 +368,11 @@ export async function acceptLinuxAppImage({ appimage, product, output, coreRoot,
       display: 'Xvfb-X11', gpu: 'disabled',
       apparmorRestrictUnprivilegedUserns: await readFile('/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'utf8').then(v => v.trim()).catch(error => { if (error.code === 'ENOENT') return 'unavailable'; throw error }) }
     await checked('xvfb-run', ['-a', '-s', '-screen 0 1440x1000x24 -nolisten tcp', 'dbus-run-session', '--', process.execPath, script,
-      '--session', '--appimage', appimage, '--product', product, '--output', output, '--core-root', coreRoot, ...(releaseChecks ? ['--linux-release-checks'] : [])],
-    { log: join(output, 'environment.log'), cleanupGraceMs: 5000 }, 360000)
+      '--session', '--appimage', appimage, '--product', product, '--output', output, '--core-root', coreRoot, ...(releaseChecks ? ['--linux-release-checks'] : []),
+      ...(upgradeHash ? ['--upgrade-sha256', upgradeHash] : [])],
+    { log: join(output, 'environment.log'), cleanupGraceMs: 5000 }, upgradeHash ? 660000 : 360000)
     Object.assign(result, await readJSON(join(output, 'session-result.json')))
+    if (upgradeHash) assert.equal(result.checks.fullUpgrade?.sha256, upgradeHash)
     assert.equal(result.passed, true)
     assert.equal(await sha256File(appimage), result.asset.sha256, 'AppImage changed during acceptance')
     return result
@@ -271,18 +380,22 @@ export async function acceptLinuxAppImage({ appimage, product, output, coreRoot,
     result.passed = false
     const partial = await readJSON(join(output, 'session-result.json')).catch(() => null)
     result.checks = partial?.checks ?? {}
+    if (partial?.failure) {
+      result.failure = partial.failure
+      console.error('Linux acceptance checkpoint', JSON.stringify(result.failure))
+    }
     result.error = 'Linux AppImage acceptance failed; inspect the private workspace acceptance logs.'
     throw error
   } finally { await writeJSON(join(output, 'result.json'), result) }
 }
 
 if (isMainModule(import.meta.url)) {
-  const { values } = parseArgs({ options: { session: { type: 'boolean' }, 'linux-release-checks': { type: 'boolean' }, ...Object.fromEntries(['appimage', 'product', 'output', 'core-root'].map(key => [key, { type: 'string' }])) } })
+  const { values } = parseArgs({ options: { session: { type: 'boolean' }, 'linux-release-checks': { type: 'boolean' }, ...Object.fromEntries(['appimage', 'product', 'output', 'core-root', 'upgrade-sha256'].map(key => [key, { type: 'string' }])) } })
   if (!values.appimage || !values.product || !values.output || !values['core-root']) throw new Error('Use --appimage --product --output --core-root')
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
     Promise.allSettled([...running].map(stop)).finally(() => process.exit(1))
   })
   const options = { appimage: values.appimage, product: values.product, output: values.output, coreRoot: values['core-root'], releaseChecks: values['linux-release-checks'] }
-  if (values.session) await sessionAcceptance(options)
+  if (values.session) await sessionAcceptance({ ...options, upgradeHash: values['upgrade-sha256'] })
   else await acceptLinuxAppImage(options)
 }

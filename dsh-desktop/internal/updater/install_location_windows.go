@@ -525,6 +525,7 @@ func validateCustomTarget(local, distribution, target, initialMode, previousRoot
 		if pathsOverlap(canonTarget, canonPrev) {
 			return &InspectExitError{Code: InspectExitPathInvalid, Err: errors.New("new installation directory cannot overlap the current installation directory")}
 		}
+	case "repair": // inspectRepair already checked ownership. Require a vacant target below.
 	case "fresh":
 		if loc.Status != installedStatusNotInstalled {
 			msg := loc.Error
@@ -1122,6 +1123,7 @@ func RunInspectInstall(args []string) error {
 	target := options.String("target", "", "")
 	initialMode := options.String("initial-mode", "", "")
 	previousRoot := options.String("previous-root", "", "")
+	previousVersion := options.String("previous-version", "", "")
 	expectedVersion := options.String("expected-version", "", "")
 	if err := options.Parse(args); err != nil {
 		return err
@@ -1133,7 +1135,45 @@ func RunInspectInstall(args []string) error {
 	if !filepath.IsAbs(local) {
 		return errors.New("LOCALAPPDATA is unavailable")
 	}
+	if *initialMode == "repair" {
+		return inspectRepair(*mode, local, *distribution, *target, *previousRoot, *previousVersion, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive, enumerateWindowsProcesses)
+	}
 	return runInspectInstallWithAllDeps(*mode, local, *distribution, *target, *initialMode, *previousRoot, *expectedVersion, readHKCUInstalledRegistration, isFixedLocalDrive, enumerateWindowsProcesses)
+}
+
+// Reinstall only at the missing registered path. Never adopt the retained copy.
+func inspectRepair(mode, local, distribution, target, previousRoot, previousVersion, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker, procEnum processEnumerator) error {
+	r, err := reader(installedAppGUID("org.eduwork." + distribution + ".electron"))
+	if err != nil || len(r.formatErrors) != 0 || !r.privateKeyExists || !r.uninstallExists ||
+		!strings.EqualFold(target, previousRoot) || !strings.EqualFold(target, filepath.Clean(target)) ||
+		!strings.EqualFold(target, r.privateLocation) || !strings.EqualFold(target, r.uninstallLoc) ||
+		!strings.EqualFold(r.uninstallString, "\""+filepath.Join(target, "Uninstall EduWork-Electron.exe")+"\" /currentuser") ||
+		r.displayVersion != previousVersion {
+		return errors.New("inconsistent repair registration")
+	}
+	if order, err := CompareVersions(expectedVersion, previousVersion); err != nil || order < 0 {
+		return errors.New("invalid repair version or downgrade")
+	}
+	switch mode {
+	case "installer-pre-register":
+		return verifyPromotedPayload(target, local, distribution, expectedVersion, fixedDrive)
+	case "installer-init", "validate-target", "installer-pre-promote":
+	default:
+		return errors.New("unsupported repair phase")
+	}
+	if p, err := os.Lstat(filepath.Dir(target)); err != nil || !p.IsDir() {
+		return errors.New("unavailable parent")
+	}
+	if _, err := os.Lstat(target); mode != "installer-pre-promote" && !errors.Is(err, os.ErrNotExist) {
+		return errors.New("old location is not missing")
+	}
+	if err := validateCustomTarget(local, distribution, target, "repair", previousRoot, installedLocationResult{}, reader, fixedDrive); err != nil {
+		return err
+	}
+	if mode == "installer-pre-promote" {
+		return checkRelocationProcessesWithEnum(target, target, procEnum)
+	}
+	return nil
 }
 
 func runInspectInstallWithAllDeps(mode, local, distribution, target, initialMode, previousRoot, expectedVersion string, reader installedRegistryReader, fixedDrive fixedDriveChecker, procEnum processEnumerator) error {

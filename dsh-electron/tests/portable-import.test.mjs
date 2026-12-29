@@ -160,6 +160,50 @@ test('normal import copies the allowlist, remaps the internal workspace and neve
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 
+test('only legacy task creation directories follow a moved workspace, without retargeting deliveries', async () => {
+  const { base, source, target, internalPath, externalPath } = await fixture()
+  try {
+    const path = 'data/eduwork-electron/dsh/storages/schedule.json'
+    const tasks = {
+      each: { target: { kind: 'new', create: { cwd: internalPath, agentPreset: 'custom' } },
+        pendingDelivery: { targetSessionId: 'reserved' }, record: { prompt: internalPath } },
+      once: { target: { kind: 'new_once', sessionId: 'first', create: { cwd: internalPath } } },
+      bound: { target: { kind: 'session', sessionId: 'session-internal' } },
+      external: { target: { kind: 'new', create: { cwd: externalPath } } },
+      nested: { target: { kind: 'new', create: { cwd: join(internalPath, 'child') } } },
+      directory: { target: { kind: 'new', create: { destination: { kind: 'directory', cwd: internalPath } } } },
+      workspace: { target: { kind: 'new', create: { destination: { kind: 'workspace', workspaceId: 'ws-internal' } } } }
+    }
+    const schedule = { unit: { name: 'schedule', version: 3 }, global: null, tables: { tasks } }
+    const original = JSON.stringify(schedule)
+    await writeFile(join(source, path), original)
+    const receipt = await run({ sourceRoot: source, targetRoot: target })
+    tasks.each.target.create.cwd = tasks.once.target.create.cwd = receipt.workspacesMoved[0].to
+    assert.deepEqual(JSON.parse(await readFile(join(target, path), 'utf8')), schedule)
+    assert.equal(await readFile(join(source, path), 'utf8'), original)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('a broken schedule aborts staging and retry leaves ambiguous and missing task paths untouched', async () => {
+  const { base, source, target, home, internalPath, registry } = await fixture()
+  try {
+    const missing = join(source, 'missing')
+    registry.tables.workspaces.shared = { path: internalPath }
+    registry.tables.workspaces.missing = { path: missing }
+    await writeFile(join(home, 'storages/workspace.json'), JSON.stringify(registry))
+    const path = 'data/eduwork-electron/dsh/storages/schedule.json'
+    await writeFile(join(source, path), '{')
+    await assert.rejects(run({ sourceRoot: source, targetRoot: target }), SyntaxError)
+    await assert.rejects(lstat(target), { code: 'ENOENT' })
+    const task = cwd => ({ target: { kind: 'new', create: { cwd } } })
+    const original = JSON.stringify({ unit: { name: 'schedule', version: 2 }, global: null,
+      tables: { tasks: { shared: task(internalPath), missing: task(missing) } } })
+    await writeFile(join(source, path), original)
+    await run({ sourceRoot: source, targetRoot: target })
+    assert.equal(await readFile(join(target, path), 'utf8'), original)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
 test('import carries the logo the config references', async () => {
   const { base, source, target } = await fixture()
   try {

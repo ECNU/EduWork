@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T08:00:14.851Z",
-  "fileSetSHA256": "ff71b9cf993347de4735374c3f93501e2f9f4524db190ef8a67deebc5e740cdb",
+  "createdAt": "2026-12-29T17:40:01.702Z",
+  "fileSetSHA256": "385de0713d88c9379d7241fca55d6f9cba8292e95e227a1266b3c48662c3e3db",
   "files": [
     {
       "path": ".gitattributes",
@@ -37,11 +37,11 @@
     },
     {
       "path": ".github/workflows/desktop-candidates.yml",
-      "sha256": "14a659e095e312b5895e54dca1747b92c7016d09c5470d996c993016627c9e2a"
+      "sha256": "466982998cd4d1cd736d10038a421c7787f427579153e4baaa23b4fb8774f832"
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "d07ef265746d3ad13e104abdd1377bb70fd0f4e0e32492216319998a7f9c27f1"
+      "sha256": "28fe6103538991c4800fb5f24f0ae8ea26f3d609aceaa0277ae16c841b580925"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -57,7 +57,7 @@
     },
     {
       "path": ".github/workflows/validate-desktop-publisher.yml",
-      "sha256": "26f8895b854c9ef1bcf3d707c24a7201e284ab0881821a0b25ffa2180a3c182d"
+      "sha256": "a379cd23605992860b7133c93e26d2b00b6d356922a800effe5d74e55d657161"
     },
     {
       "path": ".github/workflows/validate-dsh030.yml",
@@ -73,7 +73,7 @@
     },
     {
       "path": ".github/workflows/validate-macos-updates.yml",
-      "sha256": "0da9c9bd5814552a796c3c89bfea80162a1d10fc6e83225655a6fb97f3692cf9"
+      "sha256": "d09ce3b968aef1c8b686021ef1237ac56574f821602454e4756be63fe56ca4c3"
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "e55f1b9d03f901988e30d40116a4af680bb3033497e745be73b3cd8e0ff8aca8"
+      "sha256": "74f5ed7530bfbb434a358c22394c2f7214ab51fcff0b6e285efaebbb508bab6b"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -441,11 +441,11 @@
     },
     {
       "path": "docs/MACOS_UPDATES_EN.md",
-      "sha256": "d0ed490496cfbe4fec7f0b2d9e891e4fdc25561440621e2e4b2ab0e4a2e1ccc1"
+      "sha256": "f7526ec49ceda6265a88e216fdf450daf9a5a30907523bea0c63ee2ee442d5f1"
     },
     {
       "path": "docs/MACOS_UPDATES.md",
-      "sha256": "618bd64297165bcac6d8f459ac6df02b319afeec57307b5f92f1c79ae9daae26"
+      "sha256": "875d63caf2e3ea02acffb16b650a47f6f936abc850d7f5a3afd31b0711df645c"
     },
     {
       "path": "docs/MACOS.md",
@@ -684,12 +684,16 @@
       "sha256": "c61bad41108aff51d88fc85633c5ef6958c4cf1a002c84dd8c5c5cb74b744fcb"
     },
     {
+      "path": "docs/releases/0.5.0.md",
+      "sha256": "9f9079df524a078d3f9ffba3910de7ef765d4c24c03cc6465f500157ffddf46c"
+    },
+    {
       "path": "docs/SESSION-SEARCH-BACKPORT.md",
       "sha256": "a795f4367c5ad87570cab41d1d00ab3c04b6782e3dd4ff8f882d4ddddde1439e"
     },
     {
       "path": "docs/UPDATES.md",
-      "sha256": "2f6ad4ce97de519a106b61f442f682a318595d091aadb533e991f343abefe2fa"
+      "sha256": "7ead4f5f462af14139523ce0d1bd01181d38115924addae6b38fb833d853225c"
     },
     {
       "path": "docs/USER_GUIDE.md",
@@ -941,11 +945,11 @@
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows_test.go",
-      "sha256": "08e42836f5d8ab01cf5641ef04fe33b9cb95124c24b39f089ee6a52997751506"
+      "sha256": "a8ad8efc85326b2d7e2a4940aaf46a212f39a99c86ff90ef55a113df6cf186b1"
     },
     {
       "path": "dsh-desktop/internal/updater/install_location_windows.go",
-      "sha256": "0428e2cabc08a3bf13ada051d6018ec509e8f5b0a80714240d7b39ab8f8fc131"
+      "sha256": "d75055d25996986494c205d6877e5e2bfc3bf774432749da29d0e4ff6e967988"
     },
     {
       "path": "dsh-desktop/internal/updater/manual_migration_test.go",
@@ -1097,7 +1101,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
-      "sha256": "7b45f2c85599717ddb37f995b6ceb26fd97b249419a9d5dd7d2a8b856062fc87"
+      "sha256": "2035f7d3e0ffdeca227e17ab9538ea8e436260f0ffd9883bddb8ecb6d268c9bb"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
@@ -1121,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "35b1e9486e976adb98c9e0d8a8b1f0ebd4f9fd2e058e89a40037bf42385cbb0b"
+      "sha256": "b68387164b2d551e56a8ea30463bd7a06617490381753cf40b5380c7d043d909"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1313,7 +1317,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "78929ada39b6c583cc2caf0a7c66ae11bd4d0347716d470f7e0b5182ece2a2ae"
+      "sha256": "7dcc474fe39c26edb21d03b97e17952858c6edcd847614c599063dc3d8449db5"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1332,8 +1336,16 @@
       "sha256": "7df6f90757a0e498773f997c8e9823957dfb24aaf5ba9002dd3cf8c0f53e405a"
     },
     {
+      "path": "dsh-electron/src/linux-appimage-entry.mjs",
+      "sha256": "09535c76ddd8c3227a97d4cd8dcbaa16706d05d470929e485012cab69ae7b7d7"
+    },
+    {
+      "path": "dsh-electron/src/linux-appimage-updates.mjs",
+      "sha256": "1839bbbcec9da1c4dab7da213058ce6f78497605d4bef2f47d489e79e9e239c8"
+    },
+    {
       "path": "dsh-electron/src/linux-updates.mjs",
-      "sha256": "1bee0a96749a8f2d1e237e063cccf47c77a6ac9e9679a41fbf6f797587f3a659"
+      "sha256": "b9eef6f184693385d0c99d4a4d0a48fdfb75601621baf2e493afa4118bc1779e"
     },
     {
       "path": "dsh-electron/src/mac-sparkle-updates.mjs",
@@ -1369,7 +1381,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "0a1a5498f30717fa6b884a7a8adb08c01ac947bf93cae19af3e1dc54d4eedb3a"
+      "sha256": "fdb3a7b98d5c247af65b1e58f4adca3c0ae536e853b197cc481fccc707c23f56"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1401,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "198224c6f604c17532e2a940bfb6ea0abc6613ff448e939b7330d6abecbfb638"
+      "sha256": "8213ed8af4dc0224200a17ff0ddb501462b117e76b0df4fce841b0b310abb318"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1433,7 +1445,7 @@
     },
     {
       "path": "dsh-electron/src/software-update-control.mjs",
-      "sha256": "1bdcae3e51ea6cbb62394f7bf0c7f11b17142a969f4b6e32df0010dcccef69db"
+      "sha256": "9542d77d4c00b4a64bdb4f14d65f6a363e445420812a312dc45f77b1b57749b7"
     },
     {
       "path": "dsh-electron/src/software-update-scheduler.mjs",
@@ -1485,7 +1497,7 @@
     },
     {
       "path": "dsh-electron/src/update-workbench.mjs",
-      "sha256": "aab20e2b5353dd58513f4a55591211b78ce94a2ef8b13d0ac06d143b1e3903f3"
+      "sha256": "6d43f55877a51c924cc1b42476196255e4ddc06761ac588c3a9b792a679f5352"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1521,7 +1533,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-exit.test.mjs",
-      "sha256": "5cbfcdea9446ec802e09f03c24b670406a76035ddeec798d077ea95a3f4df583"
+      "sha256": "870fda0489db20f977c15c4023f67458cbac46aa3f180dff25e4d7ccc85d6448"
     },
     {
       "path": "dsh-electron/tests/desktop-locale.test.mjs",
@@ -1553,7 +1565,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-smoke.mjs",
-      "sha256": "12eb73985b1d8ab21d71deab598f022a4a5c977667a5afdcb4856e1a969090a2"
+      "sha256": "482245dd544e76a63e0c9c0596fa34b83a43c147d57b942c9a748df4ed027069"
     },
     {
       "path": "dsh-electron/tests/desktop-web-paths.test.mjs",
@@ -1665,7 +1677,7 @@
     },
     {
       "path": "dsh-electron/tests/linux-updates.test.mjs",
-      "sha256": "5b00e25f4f8a27d467d7a88f29fcfc3bd8f2a981532ae773c05b8ce39e45f1ac"
+      "sha256": "517684758ee2af0fd63c7ced3237cd3d641d3798b50a5a17d9c5656e88460cf2"
     },
     {
       "path": "dsh-electron/tests/mac-sparkle-updates.test.mjs",
@@ -1697,7 +1709,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-import.test.mjs",
-      "sha256": "259aee0b2f584f2df65eb25e384144c20d9fda3f6d8c4a2b194c9092e1479a65"
+      "sha256": "7b2dab11d048b2039a9e36fcf176cfbf1818ba0fc51b42c7c5be94c2a33098a9"
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
@@ -1745,7 +1757,7 @@
     },
     {
       "path": "dsh-electron/tests/software-update-control.test.mjs",
-      "sha256": "cb809da0d2e88392ad2aee002a7c885d03829bd4b79af065a687ed260e577b02"
+      "sha256": "c318f6c53904f4f01019ea74ed0cb2707f65a8f74769f6f57cf22e012cb2284d"
     },
     {
       "path": "dsh-electron/tests/software-update-scheduler.test.mjs",
@@ -1797,7 +1809,7 @@
     },
     {
       "path": "dsh-electron/tests/update-channel-adaptation.test.mjs",
-      "sha256": "08d402abe073608ed8d0ce1ae642dca60d22fc2363e14e8695d0dd32af7f695d"
+      "sha256": "18d08e3f68b62e9eb0ee0cd61bbf6b20a70bb513bbf84e1aee32bae44e50b890"
     },
     {
       "path": "dsh-electron/tests/update-channel-migration.test.mjs",
@@ -3829,7 +3841,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "2fe0327659f1c5c1730b1913143c32584a345019654f156c00a039fee906a1c3"
+      "sha256": "003df9f4cd6a03810ae11ae5a299ef6cbe04652dd78b1dcef85a6b6e4e1e8995"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
@@ -3893,7 +3905,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "1075104f66f5272f51b9b50a22b59d270be74b3f6e811c9addaabe36ff4cf48b"
+      "sha256": "53a8bc69a010c992fbffc271d2d28313d53d44059b13f5f90d90f079d74e8637"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
@@ -4189,7 +4201,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/src/review.js",
-      "sha256": "584743002bcf646b34dca576dd520b4d0fe337b63d0817e6aead1d3c2f79f6de"
+      "sha256": "4fecfa59ffea5b40c95bd5b31527805d89646a72646cb196b1f4f8e72576c5b2"
     },
     {
       "path": "packages/dsh-auto-approval/src/rules.js",
@@ -4201,7 +4213,7 @@
     },
     {
       "path": "packages/dsh-auto-approval/test/review.test.mjs",
-      "sha256": "b474345eb3086f0f638a92611aa2dc182ed6e8676be45bd5ca3dfd3209a99b72"
+      "sha256": "0c35444de1b09c14ed7afd626e221f2c454883b56e84f7f827327417e0e8d91b"
     },
     {
       "path": "packages/dsh-auto-approval/test/rules.test.mjs",
@@ -25045,11 +25057,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "2a23c7d236a845e070b57b36fde7ab9c3143bf0808dc4b9609d305e507f1a89f"
+      "sha256": "88ac1753e08eeed807b85eeb7bd5a3290f562060e77ec445477bdd81b07e070b"
     },
     {
       "path": "README.md",
-      "sha256": "b823497663a51509434957cfb7db1e39b1ecc9295453682895ac560b8c4e0ef5"
+      "sha256": "25f585d3c70fb445f870129e0fc454a32dd0aa94ded61a5c885ea754b3b0dad5"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
@@ -25061,7 +25073,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "de01222895c53863b724deb9e0066542968ab1e9e17c8e21e290313fa5fa0b68"
+      "sha256": "cb0575c01590745393208a0010a18f26dda2b7d30fcefe0fa3c0f6c7e5e275f2"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -25133,7 +25145,7 @@
     },
     {
       "path": "scripts/ci-eduwork-linux-release.mjs",
-      "sha256": "f0eb1924c29c4ebcf8ce58901b17dea0eea8cd12e000be027d31e258e05673aa"
+      "sha256": "1dfdcd2b7d062379e77592d31b13d77825f06396a6ee0291877b475349d8e2fe"
     },
     {
       "path": "scripts/ci-eduwork-macos-release.mjs",
@@ -25269,11 +25281,11 @@
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "df6647536c86ff5c70fbfa1fafc1d930e5099242493a94e81681ef5cd4057e5e"
+      "sha256": "333a9dd5d4b9f556d5bcad7002faf922101f164b74fc17eb4a64e9fb19586c53"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
-      "sha256": "504e35057c1f2c7641e19e7e2a839341087c2bd5384c92e4f7e239fa8ccf057b"
+      "sha256": "ece5b63f0af75936f1a561c8c5c2ed7bbcfa9dd76e89374508e524700a609142"
     },
     {
       "path": "scripts/dsh030/web-smoke.mjs",
@@ -25293,7 +25305,7 @@
     },
     {
       "path": "scripts/dsh030/windows-updates.electron.mjs",
-      "sha256": "d5ac088167b8ad58840a994b6c0656b306ed3c7085b68ccbec733fd902102fb4"
+      "sha256": "7621b804f6ccec3c00ec9fae568c23b509e3ebcaf58ac18912f67cb919eef1c6"
     },
     {
       "path": "scripts/dsh030/windows-updates.mjs",
@@ -25341,7 +25353,11 @@
     },
     {
       "path": "scripts/lib/build-util.mjs",
-      "sha256": "8e55b5f5def7b51ef6f18ec7ddf83c80e7a2bdefd37185b4397d6f1ccfed24ce"
+      "sha256": "895eb650fb6b4e6a32aa63ff4f3edcedb2c1881ae55996fb38d163f8855d5b39"
+    },
+    {
+      "path": "scripts/lib/candidate-deltas.mjs",
+      "sha256": "9e28b762953690fe97732ef279c9bf9c7485053413eb4888ae2acef3589f55ac"
     },
     {
       "path": "scripts/lib/client-build.mjs",
@@ -25369,7 +25385,7 @@
     },
     {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "1fd1c1bf7e18edd99f73cf9b0e8aacf18bfcae2a29b801a9bc6e89dd4f5e781a"
+      "sha256": "c103d96f79b623ba2ef32efda4da3db3f2d40fb0e464cd2aa07bf954d7b41d51"
     },
     {
       "path": "scripts/lib/local-install.mjs",
@@ -25385,7 +25401,7 @@
     },
     {
       "path": "scripts/lib/macos-stages.mjs",
-      "sha256": "b0463f50602ff9b878ca33fc3b176dfc1659d77f78527b8e939d749d56f317ac"
+      "sha256": "e5425e806260f1e7a41b4a46e3d5e88b040f2fb800869a05290c7ec137eeb779"
     },
     {
       "path": "scripts/lib/native-compile-cache.mjs",
@@ -25425,11 +25441,11 @@
     },
     {
       "path": "scripts/lib/windows-directory-installer.mjs",
-      "sha256": "94f20c909c69f72aa27dc5e3b697391a6755c4657d1a21cff8ec014adff66055"
+      "sha256": "af82a6064b830af919bcf2a202979c897dc6bbe8b5c770e0e1fd1abf12ab85d1"
     },
     {
       "path": "scripts/lib/windows-installer-ui.mjs",
-      "sha256": "78477788898ff30fb3e0d1cebc1955dc8f86a33b7f18b7f6f9388522d934b624"
+      "sha256": "b2e1c142e9b7a9c03124c71890723bdc539b397fcea62e3c26400156d88984ee"
     },
     {
       "path": "scripts/lib/windows-migration-cleanup.mjs",
@@ -25441,7 +25457,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "eae642648c196e862271f6489e6c0a5cb8667c4b8382fa9b572c92f9e0c83e79"
+      "sha256": "77749d1810b832c80a022a41649087d692a47b1876034d10011817e923b23ab2"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -25493,7 +25509,7 @@
     },
     {
       "path": "scripts/macos-update-delta.mjs",
-      "sha256": "aa1c55b9e85af307e9dc44ce0a81b7420e0e5541e221709aa5323c08839549d6"
+      "sha256": "9ab42243d666edd89bb06dd8f4d874d0a3157d15b702dc378c606dbf81441379"
     },
     {
       "path": "scripts/macos-update-feed.mjs",
@@ -25529,7 +25545,7 @@
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
-      "sha256": "2f565234c7c1aa70550533d3f16888a5a0180e09231f40c52447e2b362d17dc9"
+      "sha256": "c62ec9b962d363ec7e5e898dfade866942d4fbd06bcdcb2614d0bad4914d7a26"
     },
     {
       "path": "scripts/pack-windows-release.mjs",
@@ -25541,7 +25557,7 @@
     },
     {
       "path": "scripts/package-linux-appimage.mjs",
-      "sha256": "8eac99b6dbd470bc07889563d48a520926d3f3df79883e171186f109bb856b15"
+      "sha256": "35cf6179d43be252ed36794ea396968a034ac69481462b44e3d43695b2bc39b9"
     },
     {
       "path": "scripts/package-macos-external-config.mjs",
@@ -25745,7 +25761,7 @@
     },
     {
       "path": "scripts/probe-pinned-dsh-source-product.mjs",
-      "sha256": "55cd974bc764c041736f8822bdd77b767753bdbab8db7defbafb5775bdb4641c"
+      "sha256": "ac9da0cdf8481305d5b953b5e55bb6d70a50341bcb042bed948c8162bf34a0ec"
     },
     {
       "path": "scripts/project-eduwork-runtime.mjs",
@@ -25761,7 +25777,7 @@
     },
     {
       "path": "scripts/publish-desktop-candidate.mjs",
-      "sha256": "b7e9f41d921764a4bdf6d140ede0bce092cee793d223213545cb1bcf93e668bd"
+      "sha256": "00a076c9df741fafc0564423cd6b08c5443f390526c23dd2e37334715e880bfb"
     },
     {
       "path": "scripts/publish-windows-release.mjs",
@@ -25837,7 +25853,7 @@
     },
     {
       "path": "scripts/test/macos-update-delta.test.mjs",
-      "sha256": "2e915fac8612f72c7d1f269cf489efc69e1b8ce0642166b7f30ee0d148d38650"
+      "sha256": "3302a4b0157a408fe8a1f986c3c98991a870759bafeba34415aac1690e65c772"
     },
     {
       "path": "scripts/test/macos-update-feed.test.mjs",
@@ -25909,7 +25925,7 @@
     },
     {
       "path": "scripts/test/update-delta-bases.test.mjs",
-      "sha256": "4b34bb1405e9ea84b594751a50e310f0628412cb7e8bc8bdcce1e102235d9138"
+      "sha256": "ddd1a1beed37a0818b6100a0cfedf86fbd482ce8bec7b4015c94dfd81f338488"
     },
     {
       "path": "scripts/test/verymath-assembly.test.mjs",
@@ -25917,11 +25933,11 @@
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
-      "sha256": "9fc9f80a34c244966cfa74bc1a97e64f63b1aef0d7599a4cd0f37472bb1125a8"
+      "sha256": "53208980d4f87b9ed7b7b229e6283093fe26976a76489cf84753f2a61f2e2ff1"
     },
     {
       "path": "scripts/test/windows-update-delta.test.mjs",
-      "sha256": "b9de0bd2108646acecf4aa6a3a8481fd15887104827f2b69d4e84420feb6a241"
+      "sha256": "3af3712a268c28d49b6b541f86a32e4af0809a2f99796631cf1cd63b88d69de9"
     },
     {
       "path": "scripts/test/zip-entry.test.mjs",
@@ -25929,7 +25945,7 @@
     },
     {
       "path": "scripts/update-delta-bases.mjs",
-      "sha256": "6ba1be0ad43646cdab8304b117415c8981f9aa498fb0e3cbdcabb4150b180c0b"
+      "sha256": "0df00da14701452a1a9f7b9341d7d2ff3f695530e2059c681d71265f3ace95cc"
     },
     {
       "path": "scripts/validate-distribution-config.mjs",
@@ -25993,7 +26009,7 @@
     },
     {
       "path": "tests/desktop-candidate-publication.test.mjs",
-      "sha256": "1a49b4c5a54f311103acb31cf2cdf8782077b60cfa953f10933f3808250766be"
+      "sha256": "51ddd2e62e4f01b30beb265ae8b0a5db515153187bcf49c414fe7df695bdad22"
     },
     {
       "path": "tests/desktop-enterprise-ui-acceptance.mjs",
@@ -26105,7 +26121,7 @@
     },
     {
       "path": "tests/linux-appimage.test.mjs",
-      "sha256": "ca9583f0df7a1aaad08e209b3262bcc78897c7c8bef9eb3a82ac2b3e3c28d6fe"
+      "sha256": "da3990d93c3584f31bcb35f032cdaec539214c334071a9fc8414a0045a890549"
     },
     {
       "path": "tests/linux-launcher.test.mjs",
@@ -26789,7 +26805,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/desktop-extras.json",
-      "sha256": "7551b5a954af12677219bffe45ae183d4e8d1f66de11cd49cff673707ecde2a8"
+      "sha256": "a6bfab86a72aa4fa6c9b3912799d68422c8e525f1e75073c0dcca4a4c0cb4359"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/desktop-pet.json",
@@ -26873,7 +26889,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",
-      "sha256": "09fc02e2aa0a9707f89bd151a58ec9e91c40db320430038dcff86a2061e3164e"
+      "sha256": "6a3a5999575085dab34170aadccb96d24ebca4fa2f6f95f365bb1df135be5c9f"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-host.json",
@@ -26969,19 +26985,19 @@
     },
     {
       "path": "updates/macos/development.xml",
-      "sha256": "66be46a3e55bab2b96f25bc1ce9e37a9e5ce49ae46a6d802ce526eaf9c5d2ab3"
+      "sha256": "9b463cfdf115cdde972e031c6d5a79a4866e2e249276a899e0ec021d33967426"
     },
     {
       "path": "updates/macos/stable.xml",
-      "sha256": "dac7167d145367498d69b126e1fe3c4641a0fb580c5c962979ece4a13c2a4aa0"
+      "sha256": "a832dfa7c0bd2abff60cdcf65ee12cfd1f464b3dbf49335abc3119e8d6e84ba7"
     },
     {
       "path": "updates/macos/x64/development.xml",
-      "sha256": "7814a88f1efdf218ebb34feddbd918442e8639e5f501a864f7b034c05c94d8ae"
+      "sha256": "a862152fd8c1524807fcbb7191cea2fc940cd6cdb42b5e8358aeb0b90ef9ab51"
     },
     {
       "path": "updates/macos/x64/stable.xml",
-      "sha256": "2daea5cef26fa403cea9f64d13334c35b52563af208ae86ed754ee7294ed0c62"
+      "sha256": "6db9ba4ff154c78a47dbbb4f4c786af50a610ffe116f80f5e98ca84abde75fc3"
     },
     {
       "path": "website/assets/data/community.json",

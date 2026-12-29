@@ -19,6 +19,7 @@ import { verifyMacOSAppArchive } from '../../dsh-electron/scripts/create-macos-a
 import { prepareMacosReleaseInputs, installMacosReleaseInputs } from '../prepare-macos-release-inputs.mjs'
 import { prepareMacosDmg } from '../prepare-macos-dmg.mjs'
 import { createMacDeltas } from '../macos-update-delta.mjs'
+import { buildCandidateDeltas } from './candidate-deltas.mjs'
 import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 
 function freeLoopbackPort() {
@@ -30,6 +31,13 @@ function freeLoopbackPort() {
       server.close(() => resolve(port))
     })
   })
+}
+
+export async function prepareMacArtifacts(name, dmg, patches) {
+  if (name !== 'EduWork') return [await dmg(), await patches()]
+  const results = await Promise.allSettled([dmg(), patches()])
+  for (const result of results) if (result.status === 'rejected') throw result.reason
+  return results.map(result => result.value)
 }
 
 export function macosStages({
@@ -145,13 +153,15 @@ export function macosStages({
         await copyFileTo(`${archive}.sha256`, join(publish, `${basename(archive)}.sha256`))
         const identity = await readJSON(workspace.resolvePath('product/assembly.json'))
         const appName = receipt.applicationName
-        const installer = zipOnly ? undefined : await prepareMacosDmg({
+        // Both read the same accepted app and write to separate working
+        // directories. Join both jobs before recording or cleaning this stage.
+        const dmg = () => zipOnly ? undefined : prepareMacosDmg({
           app: join(workspace.resolvePath('unpacked'), appName),
           output: join(publish, `${name}-${version}-${target.archivePlatform}-electron.dmg`),
           workDirectory: workspace.resolvePath('dmg-work'),
           coreRoot,
         })
-        const deltas = await createMacDeltas({
+        const patches = () => buildCandidateDeltas(createMacDeltas, {
           arch: target.arch,
           binaryDelta: workspace.resolvePath('sparkle/bin/BinaryDelta'),
           app: join(workspace.resolvePath('unpacked'), appName),
@@ -161,7 +171,9 @@ export function macosStages({
           version,
           output: publish,
           work: workspace.resolvePath('delta-work'),
+          timeoutMs: name === 'EduWork' ? 30 * 60_000 : 0,
         })
+        const [installer, deltas] = await prepareMacArtifacts(name, dmg, patches)
         if (!development && releaseNotesFile) {
           await copyFileTo(join(workspace.parameters.editionRoot, releaseNotesFile), join(publish, 'RELEASE-NOTES.md'))
         }
