@@ -61,7 +61,8 @@ test('sources preserve the 0.3 peer baseline, admit only the tested 0.4 candidat
   for (const relative of ['dsh-plugins/calendar', 'dsh-plugins/calendar-subscriptions',
     'packages/dsh-academic-calendar', 'packages/dsh-desktop-pet', 'packages/dsh-auto-approval',
     'packages/dsh-verymath', 'packages/dsh-diagram', 'packages/dsh-external-agents',
-    'packages/dsh-annotation', 'packages/dsh-message-edit', 'packages/dsh-oidc', 'packages/dsh-mail']) {
+    'packages/dsh-annotation', 'packages/dsh-message-edit', 'packages/dsh-oidc', 'packages/dsh-mail',
+    'packages/dsh-memory']) {
     const dir = new URL('../../' + relative + '/', import.meta.url)
     const manifest = await json(new URL('package.json', dir))
     const pkgLock = await json(new URL('package-lock.json', dir))
