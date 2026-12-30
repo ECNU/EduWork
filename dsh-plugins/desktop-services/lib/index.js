@@ -1,6 +1,29 @@
 import { Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import { realpath } from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { DesktopAttention, notificationDefaults, observeDesktopAttention } from './attention.js'
+
+// Only the last pre-import move can override a migrated header. Later moves,
+// even back into the portable tree, belong to the user.
+async function migratedDirectory(session, current, { importedAt, moves }) {
+  if (!(session.header.createdAt < importedAt)) return
+  for (const { from, to } of moves) {
+    if (to !== session.header.cwd) continue
+    const sub = relative(from, current)
+    if (isAbsolute(sub) || sub === '..' || sub.startsWith('..' + sep)) continue
+    const change = (await session.readEvents()).findLast(event => event.type === 'workspace-root/change')
+    if (!change || change.time >= importedAt || change.data.cwd !== current) return
+    let path = join(to, sub)
+    const actual = await realpath(path).catch(error => {
+      if (!sub || error.code !== 'ENOENT') throw error
+      path = to
+      return realpath(to)
+    })
+    if (relative(path, actual)) throw Error('迁入后的工作目录包含链接')
+    return actual
+  }
+}
 
 // Host-only seam. No Remote decorator: the renderer cannot choose an arbitrary
 // external URL or obtain the native bridge credential through this service.
@@ -26,6 +49,18 @@ export default class DesktopServices extends Service {
       try { ctx.emit('desktop-services/notices', items, preferences) } catch (error) { logger.warn(error) }
     } })
     observeDesktopAttention(ctx, this.attention)
+    let migration
+    ctx.on('agent/created', async ({ agent, source, signal }) => {
+      if (source !== 'resume') return
+      const { session } = agent, wd = ctx.get('workingDirectory')
+      if (!wd) return
+      const project = session.header.cwd, current = wd.get(session)
+      if (!project || project === current || basename(dirname(project)) !== 'workspaces') return
+      migration ??= await this.requestMigration('migration-workspaces')
+      const path = await migratedDirectory(session, current, migration)
+      // DSH 0.4 selects the local machine on a move unless the current host is supplied.
+      if (path) await wd.set(agent, path, signal, wd.host?.(session))
+    }, { prepend: true })
     // Plugin notification availability must never gate Agent notifications.
     ctx.inject(['notifications'], inner => {
       const registry = inner.notifications.registry
@@ -104,6 +139,9 @@ export default class DesktopServices extends Service {
     const open = action === 'open-migration-directory'
     const cleanup = action === 'preview-legacy-cleanup' || action === 'confirm-legacy-cleanup'
     if (open ? !['program','data','legacy'].includes(target) : target !== undefined || !(cleanup || ['migration-notice-status','dismiss-migration-notice'].includes(action))) throw new Error('Unsupported migration notice action')
+    return this.requestMigration(action, target, cleanup)
+  }
+  async requestMigration(action, target, cleanup = false) {
     const { nativeBridge } = await this.ctx.desktopBoundary.ready
     const response = await fetch(nativeBridge.baseURL + '/v1/extensions/migration-notice', {
       method: 'POST', headers: { authorization: 'Bearer ' + nativeBridge.token, 'content-type': 'application/json' },
