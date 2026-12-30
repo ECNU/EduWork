@@ -175,7 +175,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Chat message decoration checks failed' }
           node --test core/scripts/test/permission-icons-runtime.test.mjs
           if ($LASTEXITCODE) { throw 'Permission icon adapter checks failed' }
-          node --test core/dsh-host/test/native-020.test.mjs core/dsh-host/test/native-host-output.test.mjs core/dsh-electron/tests/update-channel-migration.test.mjs core/dsh-electron/tests/alpha-update-migration.test.mjs core/dsh-electron/tests/software-update-control.test.mjs
+          node --test core/dsh-host/test/native-020.test.mjs core/dsh-host/test/native-host-output.test.mjs core/dsh-host/test/diagnostics.test.mjs core/dsh-electron/tests/update-channel-migration.test.mjs core/dsh-electron/tests/alpha-update-migration.test.mjs core/dsh-electron/tests/software-update-control.test.mjs
           if ($LASTEXITCODE) { throw 'Distribution policy, desktop and channel migration checks failed' }
           node --test core/scripts/test/media-template.test.mjs
           if ($LASTEXITCODE) { throw 'Shared media template build and assembly checks failed' }

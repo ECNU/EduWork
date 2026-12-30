@@ -115,7 +115,7 @@ function reportFatal(error, source, rollbackRestartFailure) {
       automaticRestartFailure: startupDiagnostic(rollbackRestartFailure, redactDiagnostic),
     }
   }
-  desktopHostLog(`[desktop:${source}] ${safe.message}\n`)
+  desktopHostLog(`${new Date().toISOString()} [desktop:${source}] ${safe.message}\n`)
   void recovery.report(safe, source).catch(failure => {
     desktopHostLog(`[desktop:recovery] ${startupDiagnostic(failure, redactDiagnostic).message}\n`)
     recoveryExit = true; app.quit()
