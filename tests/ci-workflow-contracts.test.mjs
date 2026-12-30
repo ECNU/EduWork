@@ -361,12 +361,16 @@ test('desktop integration installs the calendar test tools before running the su
   assert.ok(install >= 0 && install < source.indexOf('npm --prefix core/dsh-plugins/calendar test'))
 })
 
-function workflowDispatchInputFrom(source, inputName) {
+function workflowTriggersFrom(source) {
   const lines = source.split(/\r?\n/)
   const onStart = lines.findIndex(line => /^on:\s*(?:#.*)?$/.test(line))
   assert.notEqual(onStart, -1, 'workflow must declare on')
   const onEnd = lines.findIndex((line, index) => index > onStart && /^\S/.test(line) && !line.startsWith('#'))
-  const onLines = lines.slice(onStart + 1, onEnd === -1 ? lines.length : onEnd)
+  return lines.slice(onStart + 1, onEnd === -1 ? lines.length : onEnd)
+}
+
+function workflowDispatchInputFrom(source, inputName) {
+  const onLines = workflowTriggersFrom(source)
   const dispatchStart = onLines.findIndex(line => /^  workflow_dispatch:\s*(?:#.*)?$/.test(line))
   assert.notEqual(dispatchStart, -1, 'workflow must declare workflow_dispatch')
   const inputsStart = onLines.findIndex((line, index) => index > dispatchStart && /^    inputs:\s*(?:#.*)?$/.test(line))
@@ -396,11 +400,7 @@ function evaluateMacosZipOnlyExpression(expression, { matrix, inputs }) {
 }
 
 function pullRequestPathsFrom(source) {
-  const lines = source.split(/\r?\n/)
-  const onStart = lines.findIndex(line => /^on:\s*(?:#.*)?$/.test(line))
-  assert.notEqual(onStart, -1, 'workflow must declare on')
-  const onEnd = lines.findIndex((line, index) => index > onStart && /^\S/.test(line) && !line.startsWith('#'))
-  const onLines = lines.slice(onStart + 1, onEnd === -1 ? lines.length : onEnd)
+  const onLines = workflowTriggersFrom(source)
   const prStart = onLines.findIndex(line => /^  pull_request:\s*(?:#.*)?$/.test(line))
   assert.notEqual(prStart, -1, 'workflow must declare pull_request')
   const prEnd = onLines.findIndex((line, index) => index > prStart && /^  [a-z0-9_-]+:/.test(line))
@@ -445,7 +445,22 @@ function assertDmgPublisherContract(source) {
   assert.doesNotMatch(dmgSteps[0], /^\s+if:/m, 'DMG fixture step must not have a conditional if guard that skips execution')
 }
 
-test('development desktop zip-only flag covers push, manual default, opt-in DMG, and non-macOS targets', async () => {
+test('desktop builds are manual while PR integration and main source and package checks stay automatic', async () => {
+  const [dev, dsh, web, npm] = await workflows([
+    'development-desktop.yml', 'validate-pinned-dsh-source.yml', 'validate-local-web.yml', 'packages.yml',
+  ])
+  const events = workflowTriggersFrom(dev.source).map(line => /^  ([a-z_]+):/.exec(line)?.[1]).filter(Boolean)
+  assert.deepEqual(events, ['workflow_dispatch'])
+  assert.equal(workflowDispatchInputFrom(dev.source, 'platform').default, 'both')
+  assert.match(workflowTriggersFrom(dsh.source).join('\n'), /^  pull_request:/m, dsh.name)
+  for (const workflow of [web, npm]) {
+    const triggers = workflowTriggersFrom(workflow.source).join('\n')
+    assert.match(triggers, /^  pull_request:/m, workflow.name)
+    assert.match(triggers, /^  push:\s*\n    branches: \[main\]/m, workflow.name)
+  }
+})
+
+test('development desktop zip-only flag covers manual default, opt-in DMG, and non-macOS targets', async () => {
   const all = await workflows(['development-desktop.yml', 'desktop-candidates.yml'])
   const devSource = all.find(entry => entry.name === 'development-desktop.yml').source
   const candidateSource = all.find(entry => entry.name === 'desktop-candidates.yml').source
@@ -459,7 +474,6 @@ test('development desktop zip-only flag covers push, manual default, opt-in DMG,
   const exprMatch = /^\s+MACOS_ZIP_ONLY:\s*\$\{\{\s*(.+?)\s*\}\}\s*(?:#.*)?$/m.exec(buildStep)
   assert.ok(exprMatch, 'development-desktop.yml defines MACOS_ZIP_ONLY')
   assert.match(buildStep, /if \[\[ "\$MACOS_ZIP_ONLY" == true \]\]; then options\+=\(--zip-only\); fi/)
-  assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'macos' }, inputs: {} }), true, 'push event defaults to zip-only on macOS')
   assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'macos' }, inputs: { macos_dmg: manualDefault } }), true, 'manual default uses zip-only on macOS')
   assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'macos' }, inputs: { macos_dmg: true } }), false, 'manual macos_dmg=true builds full DMG')
   assert.equal(evaluateMacosZipOnlyExpression(exprMatch[1], { matrix: { script: 'windows' }, inputs: { macos_dmg: manualDefault } }), false, 'Windows never sets zip-only')
