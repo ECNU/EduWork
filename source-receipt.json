@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T07:13:05.521Z",
-  "fileSetSHA256": "82121317e895e4be362f08214a05b18899961272b54ef1ab055bf105bf86d4b4",
+  "createdAt": "2026-12-30T10:11:11.823Z",
+  "fileSetSHA256": "d592c6dc077edad5dec54036a4e69394f11e6b1976ac1660c1b6963d009de05f",
   "files": [
     {
       "path": ".gitattributes",
@@ -1357,7 +1357,7 @@
     },
     {
       "path": "dsh-electron/src/migration-files.mjs",
-      "sha256": "ea4ec668bd85a1e59406e58576cb504bcf9df638ff0aaa00280b2e3c9ce10786"
+      "sha256": "5e5c36e8b0e4cf45b6f32c4a7b153ab1b09cbeed4d4a7793b49c97b70b4c2343"
     },
     {
       "path": "dsh-electron/src/migration-notice.mjs",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "dsh-electron/src/upgrade-recovery.mjs",
-      "sha256": "c8ecc8ca3fb3410c6d031c5388ec072a819ecff2373cb796a79c0c14c2ea5a54"
+      "sha256": "d99f2e405b77a20730c99a4097a601373ad9f4a1bbcee3d65b606193b29eda59"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-electron/tests/upgrade-recovery.test.mjs",
-      "sha256": "457c8dd827201f2e664f002c3dbd1438fb73fabb8dc8a4b5b596169cf9c65e6f"
+      "sha256": "154fdffd21f193b4472ea76fcc7dad12ce8252c30263a66af0540cce28680ac1"
     },
     {
       "path": "dsh-electron/tests/user-config-electron-smoke.mjs",

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, statfs, writeFile } from 'node:fs/promises'
+import { copyFile, link, lstat, mkdir, readdir, readFile, realpath, rename, rm, statfs, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
 async function fileDigest(path) { const hash = createHash('sha256'); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest('hex') }
@@ -36,7 +36,7 @@ export function requireSourceFile(info) {
 
 async function walkTree(base, rel, visit) {
   const path = rel ? join(base, rel) : base
-  const info = await lstat(path)
+  const info = await lstat(path, { bigint: true })
   if (info.isSymbolicLink()) throw Error('旧数据包含链接，拒绝复制；请改用真实目录')
   if (info.isDirectory()) {
     await visit({ rel, directory: true })
@@ -44,15 +44,23 @@ async function walkTree(base, rel, visit) {
     return
   }
   if (!info.isFile()) throw Error('旧数据包含非常规文件条目')
-  await visit({ rel, bytes: info.size, sha256: await fileDigest(path) })
+  const identity = info.nlink > 1n && info.ino !== 0n ? `${info.dev}:${info.ino}` : undefined
+  await visit({ rel, bytes: Number(info.size), sha256: await fileDigest(path), identity })
 }
 
 export function copyPlan(root) {
   const files = [], directories = []
-  const addTree = (base, targetPrefix, rel = '') => walkTree(base, rel, entry => {
+  const addTree = (base, targetPrefix, rel = '', aliases) => walkTree(base, rel, entry => {
     const target = join(targetPrefix, entry.rel)
     if (entry.directory) directories.push(target)
-    else files.push({ sourcePath: join(base, entry.rel), target, bytes: entry.bytes, sha256: entry.sha256 })
+    else {
+      const file = { sourcePath: join(base, entry.rel), target, bytes: entry.bytes, sha256: entry.sha256 }
+      if (aliases && entry.identity) {
+        if (aliases.has(entry.identity)) file.linkTo = aliases.get(entry.identity)
+        else aliases.set(entry.identity, target)
+      }
+      files.push(file)
+    }
   })
   const addFile = async (path, target) => {
     const info = await sourceEntry(root, path)
@@ -61,9 +69,12 @@ export function copyPlan(root) {
   return { files, directories, addTree, addFile }
 }
 
+export const copyBytes = plan => plan.files.reduce((sum, file) => sum + (file.linkTo ? 0 : file.bytes), 0)
+export const requiredSpace = bytes => Math.ceil(bytes * 1.1)
+
 async function requireSpace(parent, totalBytes, freeSpace = statfs) {
   const volume = await freeSpace(parent)
-  if (volume.bavail * volume.bsize < totalBytes * 1.1) throw Error('目标磁盘空间不足，未开始复制；旧目录保持原样')
+  if (volume.bavail * volume.bsize < requiredSpace(totalBytes)) throw Error('目标磁盘空间不足，未开始复制；旧目录保持原样')
 }
 
 async function copyVerified(root, stage, plan, totalBytes, onProgress = () => {}) {
@@ -74,7 +85,9 @@ async function copyVerified(root, stage, plan, totalBytes, onProgress = () => {}
     const info = await sourceEntry(root, file.sourcePath)
     if (!info) throw Error('旧数据仍在被写入，已放弃启用目标；旧目录保持原样')
     requireSourceFile(info)
-    await copyFile(file.sourcePath, destination)
+    // Preserve aliases within the new tree only. Never link back to live data.
+    if (file.linkTo) await link(join(stage, file.linkTo), destination)
+    else await copyFile(file.sourcePath, destination)
     if (await fileDigest(destination) !== file.sha256) throw Error('复制校验失败：旧数据可能仍在被写入；旧目录保持原样')
     if (i % 32 === 0 || i === plan.files.length - 1) {
       await onProgress({ copied: i + 1, total: plan.files.length, bytes: totalBytes })
@@ -113,7 +126,7 @@ async function reclaimImportStages(target, distribution, hash) {
 
 export async function stageVerifiedCopy({ source, target, distribution, plan, freeSpace, onProgress, folder = '' }) {
   if (typeof distribution !== 'string' || !/^[\w.-]+$/.test(distribution)) throw Error('无效的发行标识')
-  const totalBytes = plan.files.reduce((sum, file) => sum + file.bytes, 0)
+  const totalBytes = copyBytes(plan)
   const parent = dirname(target)
   await mkdir(parent, { recursive: true, mode: 0o700 })
   const stageKey = createHash('sha256').update(JSON.stringify([distribution, target])).digest('hex').slice(0, 16)
