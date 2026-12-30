@@ -13,7 +13,7 @@ const evidence={...citation,heading:'参考资料',fresh:false,content:'# 引用
 const artifact={id:'source-report',kind:'report',title:'合成报告',status:'completed',updatedAt:new Date().toISOString(),citations:[{...citation,heading:evidence.heading,fresh:false,excerpt:evidence.content}],content:{sections:[{id:'section',heading:'可阅读报告',body:'成果正文仍可阅读。',evidenceIds:['source-one']}]}}
 const workspace:any={id:'source-workspace',title:'合成果引用验收',path:'/synthetic-artifacts',capabilities:BUILTIN_CAPABILITIES,artifacts:[artifact]}
 const ok=(value:any)=>Promise.resolve({ok:true,value})
-const service=new Proxy({workspaceForPath:()=>ok({...workspace}),readArtifact:()=>ok({artifact}),manageArtifact:(_:string,action:string,title:string)=>{
+const service=new Proxy({workspaceForSession:()=>ok({...workspace}),readArtifact:()=>ok({artifact}),manageArtifact:(_:string,action:string,title:string)=>{
  if(action!=='rename')throw new Error(action)
  artifact.title=title
  return ok({artifact:{...artifact,citations:artifact.citations.map(({fresh,...source})=>source)}})

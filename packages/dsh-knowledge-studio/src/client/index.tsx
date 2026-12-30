@@ -21,16 +21,17 @@ function unwrap<T = any>(operation: Promise<any>): Promise<T> {
   return unwrapStudioResult<T>(operation)
 }
 
-// One outstanding snapshot per service/path, even if several surfaces subscribe.
+// Sessions with the same cwd can belong to different workspaces.
 const workspaceRequests = new WeakMap<object, Map<string, Promise<any>>>()
-function workspaceRequest(service: any, cwd: string) {
+function workspaceRequest(service: any, sessionId: string, cwd: string) {
+  const key = JSON.stringify([sessionId, cwd])
   let requests = workspaceRequests.get(service)
   if (!requests) workspaceRequests.set(service, requests = new Map())
-  let request = requests.get(cwd)
+  let request = requests.get(key)
   if (!request) {
-    request = unwrap(service.workspaceForPath(cwd))
-    requests.set(cwd, request)
-    void request.finally(() => requests!.delete(cwd)).catch(() => {})
+    request = unwrap(service.workspaceForSession(sessionId, cwd))
+    requests.set(key, request)
+    void request.finally(() => requests!.delete(key)).catch(() => {})
   }
   return request
 }
@@ -38,7 +39,7 @@ function pendingWorkspace(cwd: string) {
   return { id: '', path: cwd, title: cwd.split(/[\\/]/).filter(Boolean).at(-1), unknown: true,
     capabilities: BUILTIN_CAPABILITIES, artifacts: [] }
 }
-function useWorkspace(service: any, cwd: string) {
+function useWorkspace(service: any, sessionId: string, cwd: string) {
   const t = useStudioLocale()
   const [value, setValue] = useState<any>(null)
   const [error, setError] = useState('')
@@ -53,19 +54,19 @@ function useWorkspace(service: any, cwd: string) {
         if (!disposed) setError('workspaceSlow')
       }, 8000)
       try {
-        const result = await workspaceRequest(service, cwd)
-        if (!disposed) { setValue(result ? { ...result, requestedCwd: cwd } : result); setError(result ? '' : 'noWorkspace') }
+        const result = await workspaceRequest(service, sessionId, cwd)
+        if (!disposed) { setValue(result ? { ...result, requestedSession: sessionId, requestedCwd: cwd } : result); setError(result ? '' : 'noWorkspace') }
       } catch {
-        if (!disposed) setError('workspaceUnavailable')
+        if (!disposed) { setValue(null); setError('workspaceUnavailable') }
       } finally {
         clearTimeout(warning)
         if (!disposed) timer = setTimeout(load, 2000)
       }
     }
-    if (cwd) void load()
+    if (sessionId) void load()
     return () => { disposed = true; clearTimeout(timer) }
-  }, [service, cwd, retry])
-  return { workspace: value?.requestedCwd === cwd ? value : pendingWorkspace(cwd),
+  }, [service, sessionId, cwd, retry])
+  return { workspace: value?.requestedSession === sessionId && value?.requestedCwd === cwd ? value : pendingWorkspace(cwd),
     error: error ? t(error) : '', refresh: () => setRetry(value => value + 1) }
 }
 
@@ -653,7 +654,7 @@ function DetailsPanel({
   const draft = useInput((snapshot:any)=>snapshot.draft)
   const meta = sessionMeta(sessionId)
   const remembered = surface.sessionState(sessionId)
-  const { workspace, error: workspaceError, refresh } = useWorkspace(service, meta.cwd)
+  const { workspace, error: workspaceError, refresh } = useWorkspace(service, sessionId, meta.cwd)
   const [evidence, setEvidenceState] = useState<any>(
     remembered.artifactId ? remembered.evidence || null : null,
   )
@@ -706,9 +707,10 @@ function DetailsPanel({
     return () => { report(false) }
   }, [sessionId, artifactId, notificationVisible])
 
+  const ownsArtifact = !!artifactId && workspace.artifacts?.some((item: any) => item.id === artifactId)
   useEffect(() => {
     let disposed = false
-    if (!artifactId) {
+    if (!ownsArtifact) {
       setArtifact(null)
       return () => {
         disposed = true
@@ -730,7 +732,7 @@ function DetailsPanel({
       disposed = true
       clearTimeout(timer)
     }
-  }, [artifactId])
+  }, [artifactId, ownsArtifact])
 
   useEffect(() => {
     const since = surface.sessionState(sessionId).awaitingArtifactSince
@@ -785,7 +787,7 @@ function DetailsPanel({
         inputActions.submit()
         return
       }
-      const target = workspace.id ? workspace : await workspaceRequest(service, meta.cwd)
+      const target = workspace.id ? workspace : await workspaceRequest(service, sessionId, meta.cwd)
       if (!target?.id) throw new Error(t('noWorkspace'))
       const result = await unwrap<any>(
         service.invokeStudio(
@@ -815,7 +817,7 @@ function DetailsPanel({
     if (!next.citations?.length) return next
     // File evidence IDs bind the workspace, path, revision, position and excerpt.
     const checks = new Map((current.citations ?? []).map((source: any) => [source.evidenceId, source.fresh]))
-    return { ...next, citations: next.citations.map((source: any) => ({
+    return { ...next, sourceRoot: current.sourceRoot, citations: next.citations.map((source: any) => ({
       ...source, fresh: source.fresh ?? checks.get(source.evidenceId) ?? false,
     })) }
   })
@@ -836,12 +838,13 @@ function DetailsPanel({
 
   const close = () =>
     closePanel ? closePanel() : surface.dismiss(meta)
-  if (!meta.cwd)
+  if (!meta.cwd && !workspace.id)
     return (
       <div style={{ padding: 20, color: colors.muted }}>{t('noWorkspace')}</div>
     )
-  if (evidence) {
-    const evidenceActionBusy = busy || evidenceBusy !== null
+  if (evidence && ownsArtifact) {
+    const sourceRoot = artifact?.parameters?.sourceDirectory ? artifact.sourceRoot : workspace.path
+    const evidenceActionBusy = busy || evidenceBusy !== null || !sourceRoot || artifact?.id !== artifactId
     return (
       <section
         aria-busy={evidenceActionBusy}
@@ -887,7 +890,7 @@ function DetailsPanel({
         </header>
         <div style={{ padding: 18, overflow: 'auto' }}>
           <div style={{ color: colors.muted, fontSize: 11 }}>
-            {evidence.path} · {location(evidence)}
+            {artifact?.sourceRoot && <>{artifact.sourceRoot} · </>}{evidence.path} · {location(evidence)}
           </div>
           {evidence.fresh === false && <p role="alert">当前无法核对原文，显示生成时保存的摘录。</p>}
           <div data-studio-evidence-content style={{fontSize:14,margin:'16px 0'}}><Markdown page={{content:evidence.content}}/></div>
@@ -897,7 +900,7 @@ function DetailsPanel({
               type="button"
               style={button}
               disabled={evidenceActionBusy}
-              onClick={() => void runEvidenceAction('open', () => openFile(workspace.path, evidence.path))}
+              onClick={() => void runEvidenceAction('open', () => openFile(sourceRoot, evidence.path))}
             >
               {evidenceBusy === 'open' ? t('openingApp') : t('openSource')}
             </button>
@@ -906,7 +909,7 @@ function DetailsPanel({
                 type="button"
                 style={button}
                 disabled={evidenceActionBusy}
-                onClick={() => void runEvidenceAction('reveal', () => revealFile(workspace.path, evidence.path))}
+                onClick={() => void runEvidenceAction('reveal', () => revealFile(sourceRoot, evidence.path))}
               >
                 {evidenceBusy === 'reveal' ? t('revealingFolder') : t('revealInFolder')}
               </button>
@@ -917,7 +920,7 @@ function DetailsPanel({
     )
   }
 
-  if (artifactId)
+  if (ownsArtifact)
     return (
       <StudioArtifact artifact={artifact?.id===artifactId?artifact:null} back={()=>setArtifactId('')} close={close}
         expanded={!officialSidebar&&surface.getSnapshot().reading} expand={officialSidebar?undefined:()=>surface.setReading(true)}

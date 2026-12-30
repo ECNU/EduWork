@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
             'sidebar.workspaces.directoryFlow',
             'conversation.hero.workspace.directoryFlow',
             'workspace.picker.directoryFlow',
+            'workspace.dialogs.directoryFlow',
           ]) {
             yield ctx.slots.inject(name, () => ctx.slots.register({ name }, DirectoryFlow))
           }

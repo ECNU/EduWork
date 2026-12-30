@@ -12,7 +12,7 @@ let draft='未发送草稿'
 const workspace:any={id:'workspace',title:'测试工作区',path:'/synthetic-workspace',capabilities:BUILTIN_CAPABILITIES,artifacts:[]}
 const ok=(value:any)=>Promise.resolve({ok:true,value})
 let preferredOpen=false
-const service={workspaceForPath:()=>ok({...workspace})}
+const service={workspaceForSession:()=>ok({...workspace})}
 const t=(key:string)=>(dictionaries.zh as Record<string,string>)[key]??key
 const ctx:any={locale:{register:()=>()=>{},bind:()=>t},sessions:{list},layout:{openDetails(){},closeDetails(){}},remote:{$mount:async()=>()=>{},knowledgeStudio:service,session:{openWorkspacePath:()=>ok({})}},
  inject:(keys:string[],fn:any)=>{if(!keys.includes('notificationActions'))return fn(ctx)},effect:(fn:any)=>fn(),

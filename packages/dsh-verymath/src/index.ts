@@ -18,6 +18,7 @@
  * @module @eduwork/dsh-verymath
  */
 import type { Context } from '@deepseek-ai/cordis'
+import { createHash } from 'node:crypto'
 import { registerHttp, type ConnectionLike } from './http.ts'
 
 export * as core from './core/index.ts'
@@ -28,11 +29,18 @@ export const name = 'verymath-client'
 /** `connection` is optional on purpose: see the apply comment. */
 export const inject: string[] = []
 
-/**
- * Shape of the workspace registry as far as this module reads it: a map of
- * records that each carry the canonical directory.
- */
+interface WorkspaceRow {
+  id: string
+  title?: string
+  path: string
+  directories?: Array<{ id: string; path: string }>
+}
 interface WorkspaceRegistryLike {
+  list?(): Array<{ id: string; title: string; defaultEnvironmentId?: string; path?: string }>
+  environments?: {
+    mainDirectory(id: string): string
+    get(id: string): { resources: Array<{ kind: string; path: string }> } | undefined
+  }
   readonly entities?: Map<string, { readonly path?: unknown }>
 }
 
@@ -53,17 +61,35 @@ function optionalService<T>(ctx: Context, service: string): T | undefined {
  * Read only a registered workspace explicitly selected by the panel. A single
  * registered workspace can be selected automatically; there is no cwd fallback.
  */
-export function registeredWorkspaces(ctx: Context): Array<{ id: string; path: string }> {
-  const entities = optionalService<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')?.entities
+export function registeredWorkspaces(ctx: Context): WorkspaceRow[] {
+  const registry = optionalService<WorkspaceRegistryLike>(ctx, 'workspaceRegistry')
+  if (registry?.list) return registry.list().flatMap<WorkspaceRow>(({ id, title, defaultEnvironmentId, path }) => {
+    if (!defaultEnvironmentId) return path ? [{ id, title, path }] : []
+    const store = registry.environments
+    const env = store?.get(defaultEnvironmentId)
+    if (!store || !env) return []
+    const directories = env.resources.filter(item => item.kind === 'dir').map(item => ({
+      id: createHash('sha256').update(id).update('\0').update(item.path).digest('hex').slice(0, 24),
+      path: item.path,
+    }))
+    return [{ id, title, path: store.mainDirectory(defaultEnvironmentId), directories }]
+  })
+  const entities = registry?.entities
   if (!(entities instanceof Map)) return []
   return [...entities].flatMap(([id, entity]) => typeof entity.path === 'string' && entity.path ? [{ id, path: entity.path }] : [])
 }
 
 export function resolveWorkspace(ctx: Context, request: Request): string {
   const rows = registeredWorkspaces(ctx)
-  const id = new URL(request.url).searchParams.get('workspace')
+  const params = new URL(request.url).searchParams
+  const id = params.get('workspace')
   const selected = id ? rows.find(row => row.id === id) : rows.length === 1 ? rows[0] : undefined
   if (!selected) throw new Error('请先选择已打开的工作区；VeryMath 不会默认读写其他目录。')
+  if (params.has('directory')) {
+    const item = selected.directories?.find(row => row.id === params.get('directory'))
+    if (!item) throw new Error('资料目录已失效，请重新选择工作区和目录。')
+    return item.path
+  }
   return selected.path
 }
 

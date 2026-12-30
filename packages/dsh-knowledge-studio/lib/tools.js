@@ -1,4 +1,5 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { sessionWorkspace, studioWorkspace } from './workspace.js'
 
 function renderJSON(tag, value) {
   return [{ type: 'text', text: `<${tag}>\n${JSON.stringify(value, null, 2)}\n</${tag}>` }]
@@ -16,6 +17,7 @@ export function installKnowledgeStudioTools(ctx, artifacts) {
       count: { type: 'integer' },
       difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] },
       focus: { type: 'string' },
+      sourceDirectory: { type: 'string', description: 'Copy the sourceDirectory identifier supplied by Studio exactly. Omit for the main directory. Never supply a filesystem path.' },
       pathPrefix: { type:'string',description:'Optional existing INPUT source file or directory relative to the workspace root. Omit or use an empty string to read workspace sources. This is NOT an output destination: saving to Studio does not mean pathPrefix="studio". Never invent a directory.' },
       template: { type:'string' },
       columns: { type:'string' },
@@ -42,10 +44,10 @@ export function installKnowledgeStudioTools(ctx, artifacts) {
       render: (_args, value) => renderJSON('studio_artifact', value),
     },
     async execute(args, exec) {
-      const cwd = exec.agent?.session?.header?.cwd
-      if (!cwd) throw new Error('This tool requires a DSH session attached to a workspace')
-      const workspace = await ctx.workspaceRegistry.resolveByPath(cwd)
-      if (!workspace) throw new Error(`No DSH workspace owns the current session directory: ${cwd}`)
+      const session = exec.agent?.session
+      const owner = await sessionWorkspace(ctx.workspaceRegistry, session?.id, session?.header?.cwd)
+      const workspace = studioWorkspace(ctx.workspaceRegistry, owner)
+      if (!workspace) throw new Error('This tool requires a DSH session attached to a workspace')
       const artifact = await artifacts.start(workspace, args.kind, args, exec.agent?.session?.id, exec.signal, exec)
       const result = await artifacts.wait(artifact.id)
       const retry=result.lifecycle?.state==='open'?` 本轮继续修正或完善同一成果（包括已生成的文件）时，保留 kind=${result.kind}，传 retryArtifactId="${result.id}" 或沿用原 targetKey；不要给修订版本另起 targetKey。中间版本会保留在历史中，成果区在轮末仅展示最终版本。`:''
