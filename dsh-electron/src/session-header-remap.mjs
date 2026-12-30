@@ -34,7 +34,6 @@ export function rewriteSessionHeaderCwd(bytes, { compressed, oldPath, newPath })
 // log whose header still names the old workspace path. Unparsable artifacts are
 // left untouched so a corrupt source session cannot block the whole import.
 export async function remapSessionLogCwd(projectDir, oldPath, newPath) {
-  const rewritten = []
   for (const sessionName of await readdir(projectDir)) {
     const sessionDir = join(projectDir, sessionName)
     for (const name of await readdir(sessionDir).catch(() => [])) {
@@ -44,10 +43,8 @@ export async function remapSessionLogCwd(projectDir, oldPath, newPath) {
       const next = rewriteSessionHeaderCwd(bytes, { compressed: name.endsWith('.zstd'), oldPath, newPath })
       if (next === null) continue
       await writeFile(path, next)
-      rewritten.push(`${sessionName}/${name}`)
     }
   }
-  return rewritten
 }
 
 // Classify a session subdirectory by its first readable header. Lossy project

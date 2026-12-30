@@ -42,22 +42,19 @@ function workspaceDetails(dataDir, receipt, workspaceRoots) {
   if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
     || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
     || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return external ? unreadable : undefined
-  // The Host needs all moves, including aliases beyond the notice's 100-row preview.
-  if (!workspaceRoots) {
-    const moves = []
-    for (const { from, originalRoot, to } of workspacesMoved) {
-      if (dirname(to) !== join(dataDir, 'workspaces') || resolve(to) !== to) continue
-      for (const path of [originalRoot, from]) {
-        if (typeof path === 'string' && isAbsolute(path) && within(receipt.sourceRoot, resolve(path))) moves.push({ from: path, to })
-      }
+  // Both consumers need every spelling, including those beyond the 100-row preview.
+  // Old Windows receipts may only have the registry spelling, with different casing.
+  const key = path => process.platform === 'win32' ? resolve(path).toLowerCase() : resolve(path)
+  const source = key(receipt.sourceRoot), moves = []
+  for (const { from, originalRoot, to } of workspacesMoved) {
+    if (!workspaceRoots && (dirname(to) !== join(dataDir, 'workspaces') || resolve(to) !== to)) continue
+    for (const path of [originalRoot, from]) {
+      if (path === undefined) continue
+      if (workspaceRoots) workspaceRoots.push(path)
+      else if (typeof path === 'string' && isAbsolute(path) && within(source, key(path))) moves.push({ from: path, to })
     }
-    return { importedAt: Date.parse(receipt.createdAt), moves }
   }
-  // Cleanup must protect all original workspaces, even the ones not displayed.
-  for (const row of workspacesMoved) {
-    workspaceRoots.push(row.from)
-    if (row.originalRoot !== undefined) workspaceRoots.push(row.originalRoot)
-  }
+  if (!workspaceRoots) return { importedAt: Date.parse(receipt.createdAt), moves }
   return {
     workspacesDetailFile, workspacesDetailUnavailable: false,
     workspacesMoved: (external ? workspacesMoved.slice(0, 100) : workspacesMoved).map(({ id, from, to }) => ({ id, from, to })),

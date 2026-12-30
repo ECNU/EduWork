@@ -418,9 +418,7 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     if (JSON.stringify(after) !== JSON.stringify(plan)) throw Error('旧数据仍在被写入，已放弃启用目标；旧目录保持原样')
     await requireWorkspaceDirectories(stage, plan.moves)
     const moved = await applyWorkspaceRemap({ stage, namespace: basename(source.dataRoot), moves: plan.moves })
-    if (legacyProgram) for (const row of moved) {
-      if (originalRoots.has(row.from)) row.originalRoot = originalRoots.get(row.from)
-    }
+    for (const row of moved) if (originalRoots.has(row.from)) row.originalRoot = originalRoots.get(row.from)
     const receipt = { schemaVersion: 2, state: 'imported', sourceRoot: source.root, sourceVersion: source.version, distribution,
       ...(legacyProgram ? { legacyProgram } : {}),
       files: plan.files.length, bytes: totalBytes, planDigest: digest(JSON.stringify(plan)), targetDirectoryDigest: await directoryDigest(stage), workspacesMoved: moved,

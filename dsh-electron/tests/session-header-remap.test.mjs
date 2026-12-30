@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { constants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
@@ -62,16 +62,18 @@ test('skips torn, non-zstd and non-session artifacts without throwing', () => {
   assert.equal(rewriteSessionHeaderCwd(Buffer.concat([frame('{"type":"other"}\n')]), { compressed: true, oldPath, newPath }), null)
 })
 
-test('remapSessionLogCwd rewrites every session log under a project directory', async () => {
+test('remapSessionLogCwd rewrites every session log under a project directory', async t => {
   const base = await mkdtemp(join(tmpdir(), 'eduwork-session-remap-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
   const project = join(base, 'project')
   await mkdir(join(project, 'session-a'), { recursive: true })
   await mkdir(join(project, 'session-b'), { recursive: true })
   await writeFile(join(project, 'session-a', 'session.v4.jsonl.zstd'), artifact(oldPath))
   await writeFile(join(project, 'session-b', 'session.v4.jsonl.zstd'), artifact(oldPath))
   await writeFile(join(project, 'session-b', 'notes.txt'), 'leave me alone')
-  const rewritten = await remapSessionLogCwd(project, oldPath, newPath)
-  assert.deepEqual(rewritten.sort(), ['session-a/session.v4.jsonl.zstd', 'session-b/session.v4.jsonl.zstd'])
+  await remapSessionLogCwd(project, oldPath, newPath)
+  assert.deepEqual(await readdir(join(project, 'session-a')), ['session.v4.jsonl.zstd'])
+  assert.deepEqual((await readdir(join(project, 'session-b'))).sort(), ['notes.txt', 'session.v4.jsonl.zstd'])
   for (const name of ['session-a', 'session-b']) {
     assert.deepEqual(await readFile(join(project, name, 'session.v4.jsonl.zstd')), artifact(newPath))
   }

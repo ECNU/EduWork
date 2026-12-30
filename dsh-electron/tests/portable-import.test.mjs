@@ -779,6 +779,22 @@ test('a disconnected network workspace stays external instead of failing the imp
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 
+test('resume recognizes a Windows case alias in a legacy receipt without a release manifest', { skip: process.platform !== 'win32' }, async t => {
+  const { base, source, target, internalPath } = await fixture()
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const sourceRoot = join(base, 'OLD-APP')
+  await rename(source, join(base, 'staging'))
+  await rename(join(base, 'staging'), sourceRoot)
+  const receipt = await run({ sourceRoot, targetRoot: target })
+  assert.equal(receipt.legacyProgram, undefined)
+  const [{ to, originalRoot }] = receipt.workspacesMoved
+  assert.equal(originalRoot, await realpath(internalPath))
+  const notice = migrationNotice({ dataLayout: 'installed', distribution, programDir: join(base, 'program'), dataDir: target })
+  delete receipt.workspacesMoved[0].originalRoot
+  await writeFile(join(target, '.eduwork-migration.json'), JSON.stringify(receipt))
+  assert.deepEqual((await notice('migration-workspaces')).moves, [{ from: internalPath, to }])
+})
+
 test('a workspace registered through a junction spelling inside the source is still internal', async t => {
   const { base, source, target, internalPath } = await fixture()
   try {
@@ -798,6 +814,7 @@ test('a workspace registered through a junction spelling inside the source is st
     const receipt = await run({ sourceRoot: source, targetRoot: target })
     assert.equal(receipt.workspacesMoved.length, 1)
     assert.equal(receipt.workspacesMoved[0].from, alias)
+    assert.equal(receipt.workspacesMoved[0].originalRoot, internalPath)
     const newPath = receipt.workspacesMoved[0].to
     assert.equal(newPath, join(target, 'workspaces', 'sample-workspace-internal'))
     const sessions = await readdir(join(target, 'data/eduwork-electron/dsh/sessions'))
