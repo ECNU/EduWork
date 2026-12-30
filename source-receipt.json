@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T10:11:11.823Z",
-  "fileSetSHA256": "d592c6dc077edad5dec54036a4e69394f11e6b1976ac1660c1b6963d009de05f",
+  "createdAt": "2026-12-30T10:43:02.544Z",
+  "fileSetSHA256": "fef1cb13f0f87bc08cb1245aad2c0ec109352b1d0b9e9af4d9942daa82a5d7a1",
   "files": [
     {
       "path": ".gitattributes",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "dsh-electron/src/upgrade-recovery.mjs",
-      "sha256": "d99f2e405b77a20730c99a4097a601373ad9f4a1bbcee3d65b606193b29eda59"
+      "sha256": "2832ec2ce653dfa7808ecf20ee77e782c70b9c6cdf420f98440e2abda09a2a93"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-electron/tests/upgrade-recovery.test.mjs",
-      "sha256": "154fdffd21f193b4472ea76fcc7dad12ce8252c30263a66af0540cce28680ac1"
+      "sha256": "5f3a339d77fbd33ed4015ab18b1079f89db4352aedac4757329f4d9b2de24c7d"
     },
     {
       "path": "dsh-electron/tests/user-config-electron-smoke.mjs",

@@ -1,10 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { lstatSync, readFileSync, readdirSync, renameSync } from 'node:fs'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
 import { activateStage, assertNoLinks, copyBytes, copyPlan, exists, requiredSpace, sourceEntry, stageVerifiedCopy } from './migration-files.mjs'
 import { checkDesktopHomeOwner } from '../../dsh-host/product-profile.mjs'
+import { readMigrationJSON } from './first-run-migration-intent.mjs'
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+const generationId = (key, parent, hash) => digest([key, parent, hash]).slice(0, 16)
+const validId = id => typeof id === 'string' && /^[0-9a-f]{16}$/.test(id)
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 
 // The desktop owns the lifecycle. A drained request queue is not proof that
@@ -13,9 +17,7 @@ async function offline({ isOffline }) {
   if (await isOffline?.() !== true) throw Error('请先完全退出旧版和新版客户端。')
 }
 
-async function layout(options) {
-  await offline(options)
-  const { paths, distribution } = options
+function locations({ paths, distribution }) {
   const root = paths.userRoot
   // Keep only the state consumed by the old client. Never rewind a user's
   // working directories, credentials or the entire Chromium profile.
@@ -29,16 +31,62 @@ async function layout(options) {
       .map(name => ['state/' + name + '.json', join(paths.updateDataRoot, 'state', name + '.json')])),
   }
   if (paths.config !== join(root, 'config/eduwork.jsonc')) throw Error('升级保护不支持自定义配置路径。')
-  await assertNoLinks(history)
-  await sourceEntry(root, join(paths.home, '.eduwork-desktop-home.json'))
-  await checkDesktopHomeOwner({ home: paths.home, distribution, shell: 'electron' })
   const pointer = join(history, 'current.json'), pending = join(history, 'restoring')
-  const id = await sourceEntry(history, pointer) ? await json(pointer) : undefined
-  if (id !== undefined && (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id))) throw Error('升级记录校验失败。')
+  directory(history)
+  const id = entry(pointer) ? readMigrationJSON(pointer, 128) : undefined
+  if (id !== undefined && !validId(id)) throw Error('升级记录校验失败。')
   const before = id && join(history, id)
-  if (before && !(await sourceEntry(history, before))?.isDirectory()) throw Error('升级副本缺失。')
+  if (before && !directory(before)) throw Error('升级副本缺失。')
   const after = before && join(before, 'after')
   return { root, live, pending, history, pointer, id, before, after, key: digest([distribution, root, live]) }
+}
+
+function entry(path, directory = false) {
+  const info = lstatSync(path, { throwIfNoEntry: false })
+  if (info && !(directory ? info.isDirectory() : info.isFile())) throw Error('升级记录校验失败。')
+  return info
+}
+const directory = path => entry(path, true)
+
+async function layout(options) {
+  await offline(options)
+  const { paths, distribution } = options
+  await assertNoLinks(join(dirname(paths.home), 'upgrade-0.4'))
+  await sourceEntry(paths.userRoot, join(paths.home, '.eduwork-desktop-home.json'))
+  await checkDesktopHomeOwner({ home: paths.home, distribution, shell: 'electron' })
+  return locations(options)
+}
+
+function generation({ before, key, id }) {
+  const receipt = readMigrationJSON(join(before, 'receipt.json'))
+  if (receipt?.key !== key || !/^[0-9a-f]{64}$/.test(receipt.hash)
+    || (receipt.parent != null && !validId(receipt.parent))
+    || (receipt.parent !== undefined && generationId(key, receipt.parent, receipt.hash) !== id)) throw Error('升级记录校验失败。')
+  return receipt
+}
+
+// Synchronous, before Chromium selects its profile. A ready generation still
+// needs the desktop's normal owner and live storage version checks.
+function phaseOf(state, receipt = state.before && generation(state)) {
+  const { history, before, pending, after } = state
+  if (!before) return directory(history) && readdirSync(history).length ? 'unknown' : 'none'
+  if (directory(pending)) return 'restoring'
+  if (directory(after)) {
+    restoreReceipt(state, receipt, after)
+    return 'restored'
+  }
+  if (!directory(join(before, 'data'))) throw Error('升级副本缺失。')
+  for (const phase of ['started', 'ready']) {
+    const path = join(before, phase), info = entry(path)
+    if (!info) continue
+    if (info.size !== 64 || readFileSync(path, 'utf8') !== receipt.hash) throw Error('升级记录校验失败。')
+    return phase
+  }
+  return 'protected'
+}
+
+export function readUpgradeState(options) {
+  return phaseOf(locations(options))
 }
 
 const isSchedule = target => target.toLowerCase() === join('dsh/storages/schedule.json')
@@ -63,26 +111,26 @@ async function inventory(root, locations) {
 
 const inFolder = (live, folder) => Object.fromEntries(Object.keys(live).map(name => [name, join(folder, name)]))
 
-async function original({ before, key, live }, interrupted = false) {
+async function original(state, interrupted = false, receipt = state.before && generation(state)) {
+  const { before, live } = state
   if (!before) throw Error('升级副本缺失。')
-  await sourceEntry(before, join(before, 'receipt.json'))
-  const receipt = await json(join(before, 'receipt.json'))
   const backup = join(before, 'data')
   const saved = await inventory(backup, inFolder(live, backup))
   // A resumed swap may already have moved the attachment tree into place.
   // The move check below must then find its exact fingerprint in the live home.
   const ready = saved.marks[attachments]
   if (interrupted && !ready) saved.marks[attachments] = receipt.attachments
-  if (receipt.key !== key || digest(saved.marks) !== receipt.hash) throw Error('升级副本与当前数据目录不匹配或校验失败。')
+  if (digest(saved.marks) !== receipt.hash) throw Error('升级副本与当前数据目录不匹配或校验失败。')
   return { backup, ...saved, hash: receipt.hash, ready }
 }
 
 async function protectionPlan(options) {
   const state = await layout(options)
-  const { root, live, before, after } = state
-  if (await exists(state.pending)) throw Error('恢复尚未完成，请先继续恢复。')
-  const saved = before && !await sourceEntry(before, after) ? await original(state) : null
-  if (saved && await exists(join(before, 'started'))) return { saved }
+  const { root, live, before } = state
+  if (directory(state.pending)) throw Error('恢复尚未完成，请先继续恢复。')
+  const phase = phaseOf(state)
+  const saved = before && phase !== 'restored' ? await original(state) : null
+  if (saved && phase !== 'protected') return { saved }
   const current = await inventory(root, live)
   if (saved?.hash === current.hash) return { saved }
   if (!current.plan.files.length) return null
@@ -114,13 +162,13 @@ export async function protectUpgrade(options) {
   // stable paths even when two successive upgrades have identical inputs.
   const { key, history, pointer } = state
   const { plan, hash, marks } = current
-  const id = digest([key, state.id, hash]).slice(0, 16)
+  const id = generationId(key, state.id, hash)
   const before = join(history, id)
   if (!await sourceEntry(history, before)) {
     await stageCopy(options, state, { source: state.root, target: before, plan,
-      receipt: { key, hash, attachments: marks[attachments] } })
+      receipt: { key, hash, parent: state.id ?? null, attachments: marks[attachments] } })
   }
-  const verified = await original({ ...state, before })
+  const verified = await original({ ...state, before, id })
   if (verified.hash !== hash) throw Error('升级记录校验失败。')
   await offline(options)
   const temp = pointer + '.' + randomUUID()
@@ -137,11 +185,17 @@ export async function beginUpgrade(options) {
   const { before, pending, after, root, live } = state
   if (!before || await exists(pending) || await exists(after)) throw Error('请先完成升级保护或恢复。')
   const started = join(before, 'started')
-  if (await exists(started)) throw Error('升级已开始，请检查升级状态。')
+  if (phaseOf(state) !== 'protected') throw Error('升级已开始，请检查升级状态。')
   const saved = await original(state)
   if ((await inventory(root, live)).hash !== saved.hash) throw Error('旧版数据已变化，请重新备份。')
   await offline(options)
   await writeFile(started, saved.hash, { flag: 'wx', mode: 0o600, flush: true })
+  // Only this launch can acknowledge readiness, from desktopReady after Host startup.
+  return async () => {
+    const current = locations(options)
+    if (current.before !== before || phaseOf(current) !== 'started') throw Error('升级状态已变化。')
+    renameSync(started, join(before, 'ready'))
+  }
 }
 
 async function stageCopy(options, { root, live }, { source, target, plan, receipt }) {
@@ -161,6 +215,68 @@ async function stageCopy(options, { root, live }, { source, target, plan, receip
 
 const tokenFor = (state, saved, hash) => digest([state.key, state.id, saved.hash, hash])
 
+function restoreReceipt(state, saved, folder) {
+  const receipt = readMigrationJSON(join(folder, 'receipt.json'))
+  if (typeof receipt?.tasksHeld !== 'boolean' || receipt.hash !== digest(receipt.previous)
+    || receipt.token !== tokenFor(state, saved, receipt.hash)) throw Error('中断恢复记录校验失败。')
+  return receipt
+}
+
+// inventory() hashes managed trees, but a user may also have put a file
+// beside them. Check their parent directories before trashing the data root.
+async function checkContents(backup, live, dir = '') {
+  for (const item of await readdir(join(backup, dir), { withFileTypes: true })) {
+    const name = dir + item.name
+    if (Object.hasOwn(live, name)) continue
+    if (!item.isDirectory() || !Object.keys(live).some(key => key.startsWith(name + '/'))) throw Error('副本内容已变化。')
+    await checkContents(backup, live, name + '/')
+  }
+}
+
+// Follow published predecessors only. A staged or unrelated directory is
+// never a cleanup candidate, even if its name looks like a generation ID.
+async function cleanupCandidates(options, selected) {
+  const state = await layout(options)
+  if (directory(state.pending)) throw Error('恢复尚未完成，请先继续恢复。')
+  const candidates = []
+  for (let id = state.id; id;) {
+    const before = join(state.history, id), after = join(before, 'after')
+    if (!directory(before)) throw Error('升级副本缺失。')
+    const cycle = { ...state, id, before, after }
+    const receipt = generation(cycle)
+    const current = id === state.id
+    const token = digest([state.id, id, receipt.hash])
+    id = receipt.parent
+    if (!current && (!directory(join(before, 'data')) || (selected && token !== selected))) continue
+    const phase = phaseOf(cycle, receipt)
+    const restored = phase === 'restored'
+    if (current && !restored) {
+      if (id) await original(cycle, false, receipt)
+      continue
+    }
+    if ((!restored && phase !== 'protected') || !directory(join(before, 'data'))) continue
+    const saved = await original(cycle, restored, receipt)
+    if (restored && saved.ready) throw Error('副本内容已变化。')
+    if (restored && saved.withoutTasks) continue
+    await checkContents(saved.backup, state.live)
+    candidates.push({ backup: saved.backup, bytes: copyBytes(saved.plan), token })
+    if (token === selected) break
+  }
+  await offline(options)
+  if (locations(options).id !== state.id || directory(state.pending)) throw Error('升级记录已变化，请重新确认。')
+  return candidates
+}
+
+export const previewUpgradeCleanup = options => cleanupCandidates(options)
+
+// The main process supplies shell.trashItem. Never accept a renderer path.
+export async function cleanupUpgradeBackup(options) {
+  const items = await cleanupCandidates(options, options.token)
+  const selected = items.find(item => item.token === options.token)
+  if (!selected) throw Error('可清理副本已变化，请重新确认。')
+  await options.trash(selected.backup)
+}
+
 async function restorePlan(options) {
   const state = await layout(options)
   const { root, live, pending, after } = state
@@ -171,12 +287,8 @@ async function restorePlan(options) {
   const tasksHeld = !!saved.withoutTasks
   let receipt
   if (interrupted) {
-    const path = join(pending, 'receipt.json')
-    await sourceEntry(pending, path)
-    receipt = await json(path)
-    if (receipt.tasksHeld !== tasksHeld || receipt.hash !== digest(receipt.previous) || receipt.token !== tokenFor(state, saved, receipt.hash)) {
-      throw Error('中断恢复记录校验失败。')
-    }
+    receipt = restoreReceipt(state, saved, pending)
+    if (receipt.tasksHeld !== tasksHeld) throw Error('中断恢复记录校验失败。')
   } else {
     // Replaying pendingDelivery can duplicate a real-world side effect.
     receipt = { hash: current.hash, previous: current.marks, token: tokenFor(state, saved, current.hash), tasksHeld }

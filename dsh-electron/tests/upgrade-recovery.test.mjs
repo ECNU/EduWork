@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { link, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { desktopPaths } from '../src/desktop-paths.mjs'
-import { beginUpgrade, previewUpgradeProtection, previewUpgradeRestore, protectUpgrade, restoreUpgrade } from '../src/upgrade-recovery.mjs'
+import {
+  beginUpgrade, cleanupUpgradeBackup, previewUpgradeCleanup, previewUpgradeProtection,
+  previewUpgradeRestore, protectUpgrade, readUpgradeState, restoreUpgrade,
+} from '../src/upgrade-recovery.mjs'
 
 const put = async (path, data) => { await mkdir(dirname(path), { recursive: true }); await writeFile(path, data) }
 const read = path => readFile(path, 'utf8')
@@ -22,6 +25,53 @@ async function fixture(t, platform = 'win32', dataLayout = 'installed') {
   await put(session, 'old')
   return { paths, workspace, session, options: { paths, distribution, isOffline: async () => true } }
 }
+
+test('synchronous preflight distinguishes a verified backup, a failed start and a ready desktop', async t => {
+  const { paths, options, workspace } = await fixture(t)
+  const status = () => readUpgradeState({ paths, distribution: options.distribution })
+  assert.equal(status(), 'none')
+  await assert.rejects(readdir(join(dirname(paths.home), 'upgrade-0.4')), { code: 'ENOENT' })
+  await protectUpgrade(options)
+  assert.equal(status(), 'protected')
+  const markReady = await beginUpgrade(options)
+  await put(workspace, table('workspace', 3))
+  await put(join(paths.logs, 'desktop-start.json'), JSON.stringify({ shell: 'electron', dshVersion: '0.4.0-rc.2' }))
+  assert.equal(status(), 'started')
+  await markReady()
+  assert.equal(status(), 'ready')
+  await assert.rejects(beginUpgrade(options), /已开始/)
+  const { token } = await previewUpgradeRestore(options)
+  await restoreUpgrade({ ...options, token })
+  assert.equal(status(), 'restored')
+  await protectUpgrade(options)
+  assert.equal(status(), 'protected')
+  await assert.rejects(markReady(), /变化|结束/)
+  assert.equal(status(), 'protected')
+})
+
+test('a missing or linked pointer and damaged lifecycle records cannot authorize startup', async t => {
+  const { options, paths } = await fixture(t)
+  const { backup } = await protectUpgrade(options)
+  const folder = dirname(backup), pointer = join(dirname(paths.home), 'upgrade-0.4/current.json')
+  const markReady = await beginUpgrade(options)
+  const record = join(folder, 'receipt.json'), receipt = await read(record)
+  await put(record, '{}')
+  assert.throws(() => readUpgradeState(options), /校验/)
+  await put(record, receipt)
+  await markReady()
+  assert.throws(() => readUpgradeState({ ...options, distribution: 'other' }), /校验/)
+  await rename(backup, join(folder, 'moved'))
+  assert.throws(() => readUpgradeState(options), /缺失/)
+  await rename(join(folder, 'moved'), backup)
+  const ready = join(folder, 'ready')
+  await put(ready, 'broken')
+  assert.throws(() => readUpgradeState(options), /校验/)
+  await rm(pointer)
+  assert.equal(readUpgradeState(options), 'unknown')
+  await symlink(folder, pointer, 'junction')
+  assert.throws(() => readUpgradeState(options), /校验|链接/)
+  await assert.rejects(protectUpgrade(options), /校验|链接/)
+})
 
 test('the first verified copy survives a partially upgraded registry and never follows later writes', async t => {
   const { session, workspace, options } = await fixture(t)
@@ -127,9 +177,11 @@ test('interrupted swaps resume from disk, refuse changed data and keep the origi
   const isOffline = async () => read(workspace).then(() => true, () => false)
   await assert.rejects(restoreUpgrade({ ...options, token, isOffline }), /退出/)
   await assert.rejects(protectUpgrade(options), /恢复尚未完成/)
+  assert.equal(readUpgradeState(options), 'restoring')
   const pending = join(dirname(options.paths.home), 'upgrade-0.4/restoring/receipt.json')
   const receipt = JSON.parse(await read(pending))
   await put(pending, JSON.stringify({ ...receipt, tasksHeld: false }))
+  assert.equal(readUpgradeState(options), 'restoring')
   await assert.rejects(restoreUpgrade({ ...options, token }), /校验/)
   await put(pending, JSON.stringify(receipt))
   const resume = await previewUpgradeRestore(options)
@@ -200,6 +252,79 @@ test('a second upgrade with identical inputs cannot reuse confirmation or overwr
   for (const { archived } of [first, result]) assert.equal(await read(join(archived, 'dsh/sessions/thread/log.zstd')), 'new')
 })
 
+test('cleanup follows published generations across restarts, preserving archives, current data and held tasks', async t => {
+  const { options, session, workspace } = await fixture(t)
+  const first = await protectUpgrade(options)
+  await put(session, 'edited')
+  const second = await protectUpgrade(options)
+  const { token } = await previewUpgradeRestore(options)
+  const { archived } = await restoreUpgrade({ ...options, token })
+  const task = join(dirname(workspace), 'schedule.json')
+  await put(task, table('schedule', 2))
+  const held = await protectUpgrade(options)
+  await restoreUpgrade({ ...options, token: (await previewUpgradeRestore(options)).token })
+  const current = await protectUpgrade(options)
+  const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { previewUpgradeCleanup } from ${JSON.stringify(module)}
+    console.log(JSON.stringify(await previewUpgradeCleanup({ ...${JSON.stringify(options)}, isOffline: () => true })))
+  `], { encoding: 'utf8', windowsHide: true })
+  assert.equal(child.status, 0, child.stderr)
+  const candidates = JSON.parse(child.stdout)
+  assert.deepEqual(candidates.map(item => item.backup), [second.backup, first.backup])
+  assert.deepEqual(candidates.map(item => item.bytes), [second.bytes, first.bytes])
+  assert.equal(await read(join(held.backup, 'dsh/storages/schedule.json')), table('schedule', 2))
+  for (const dir of [archived, current.backup]) assert.equal(await read(join(dir, 'dsh/sessions/thread/log.zstd')), 'edited')
+})
+
+test('an empty archive directory cannot turn the only rollback copy into a cleanup candidate', async t => {
+  const { options } = await fixture(t)
+  const { backup } = await protectUpgrade(options)
+  await beginUpgrade(options)
+  await mkdir(join(dirname(backup), 'after'))
+  assert.throws(() => readUpgradeState(options))
+  await assert.rejects(previewUpgradeCleanup(options))
+  await assert.rejects(protectUpgrade(options))
+  assert.equal(await read(join(backup, 'dsh/sessions/thread/log.zstd')), 'old')
+})
+
+test('cleanup rechecks confirmation, replacement and contents before moving just the selected copy to trash', async t => {
+  const { options, paths, session } = await fixture(t)
+  const first = await protectUpgrade(options)
+  await put(session, 'edited')
+  const second = await protectUpgrade(options)
+  const [candidate] = await previewUpgradeCleanup(options)
+  const bin = join(paths.userRoot, 'bin')
+  const trash = path => rename(path, bin)
+  const clean = token => cleanupUpgradeBackup({ ...options, trash, token })
+  await assert.rejects(clean(second.backup), /确认/)
+  const extra = join(first.backup, 'personal.txt')
+  await put(extra, 'mine')
+  await assert.rejects(clean(candidate.token), /校验|变化/)
+  assert.equal(await read(extra), 'mine')
+  await rm(extra)
+  const replacement = join(second.backup, 'dsh/sessions/thread/log.zstd')
+  await put(replacement, 'damaged')
+  await assert.rejects(clean(candidate.token), /校验/)
+  await put(replacement, 'edited')
+  await put(session, 'latest')
+  await protectUpgrade(options)
+  await assert.rejects(clean(candidate.token), /确认/)
+  const [, fresh] = await previewUpgradeCleanup(options)
+  await assert.rejects(cleanupUpgradeBackup({ ...options, token: fresh.token, trash, isOffline: () => false }), /退出/)
+  await mkdir(bin)
+  await put(join(bin, 'keep'), 'mine')
+  await assert.rejects(clean(fresh.token))
+  assert.equal(await read(join(bin, 'keep')), 'mine')
+  await rename(bin, join(paths.userRoot, 'occupied'))
+  await clean(fresh.token)
+  assert.equal(await read(join(bin, 'dsh/sessions/thread/log.zstd')), 'old')
+  assert.equal(await read(replacement), 'edited')
+  assert.equal(await read(session), 'latest')
+  assert.deepEqual((await previewUpgradeCleanup(options)).map(item => item.backup), [second.backup])
+  await assert.rejects(clean(fresh.token), /确认/)
+})
+
 test('only existing attachment aliases share space inside a backup, and recovery moves them without a third copy', async t => {
   const { paths, options, workspace } = await fixture(t)
   const dir = join(paths.home, 'attachments'), image = join(dir, 'object')
@@ -254,11 +379,19 @@ test('a process exit after the attachment swap requires intact live files before
   assert.equal(child.status, 85, child.stderr)
   assert.equal(await read(file), 'original')
   assert.equal((await previewUpgradeRestore(options)).restoreBytes, 0)
+  await assert.rejects(previewUpgradeCleanup(options), /恢复尚未完成/)
   await put(file, 'unexpected')
   await assert.rejects(restoreUpgrade({ ...options, token }), /变化/)
   await put(file, 'original')
   const { archived } = await restoreUpgrade({ ...options, token })
   assert.equal(await read(join(archived, 'dsh/attachments/old')), 'new')
+  const [candidate] = await previewUpgradeCleanup(options)
+  await cleanupUpgradeBackup({ ...options, token: candidate.token, trash: path => rename(path, join(paths.userRoot, 'bin')) })
+  assert.equal(readUpgradeState(options), 'restored')
+  assert.equal(await read(join(archived, 'dsh/attachments/old')), 'new')
+  assert.deepEqual(await previewUpgradeCleanup(options), [])
+  await protectUpgrade(options)
+  assert.equal(readUpgradeState(options), 'protected')
 })
 
 test('a corrupt generation pointer never authorizes a fresh backup or launch', async t => {
