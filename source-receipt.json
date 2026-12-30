@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "kind": "eduwork-public-source-snapshot",
   "edition": "generic",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T04:19:51.405Z",
-  "fileSetSHA256": "d226aa8026b915b9519b1c2f5a4872c5693c113665540537e5bb8df92efeadd4",
+  "createdAt": "2026-12-30T04:25:13.390Z",
+  "fileSetSHA256": "78ce3d9850bb1648a0a7cf264f3bdeba2abd6a5d66e65eb0ed9301c634188aef",
   "files": [
     {
       "path": ".gitattributes",
@@ -26793,11 +26793,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/artifact-services.json",
-      "sha256": "c776a078ed05b579bbac8fdae6bb25051983bc4a9f6360759be0bcc2fce49097"
+      "sha256": "c543e6cec3ba94d6e649f002c3e8727f5009a3b3cad043a252459b21f19f09f2"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/auto-approval.json",
-      "sha256": "a8b81ea7a778805b44a3724d83eccb2b2f7c13c7fe5301ef5af5400a0b02d27c"
+      "sha256": "5f37b09b93a086c51d3f36ded9d8cbf06f3a75e235f17e391bd5e2f359b3940d"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/calendar-subscriptions.json",
@@ -26853,7 +26853,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/knowledge-studio.json",
-      "sha256": "8bda1d38721aefba77e149628a18969d2ed45743662f267a87fa8aac5243aa08"
+      "sha256": "4a1f02017c11c840332a41489f60a06c3226e332dbb84e39b4113f6f9dbe136a"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/literature.json",
@@ -26897,11 +26897,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package-lock.json",
-      "sha256": "a1c565f82cfa109158390287d5e41349bf233c624c6c8ff9ea743cf87d97ff1d"
+      "sha256": "f354974c50d645cb37a152019dc2cfa81b004a9294e8711b9d0cf16efb153d1b"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json",
-      "sha256": "556bd74cda9e3f8806858afda3c822eb7d4986cd745b4eb69ca8d03e8130cf1e"
+      "sha256": "83c1c25215962650a85b8912b7e7c53bd677dd782101c07bda4468a37c2b1b8b"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",
