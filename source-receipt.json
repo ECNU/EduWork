@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T20:42:49.927Z",
-  "fileSetSHA256": "87ad4221f3fb84e5f7b399a13d496b564a92598e31426e0c617c4e05a0237464",
+  "createdAt": "2026-12-30T02:42:26.241Z",
+  "fileSetSHA256": "41fcd639464393eb719f173537cf8fe781aa39737d18f9d0137a7fa418a12630",
   "files": [
     {
       "path": ".gitattributes",
@@ -4177,11 +4177,11 @@
     },
     {
       "path": "packages/dsh-auto-approval/package-lock.json",
-      "sha256": "8b7941d3031dca57db7722d68120d5a53e9a89260b36abb75278f6436fee3242"
+      "sha256": "62022d0afb4d59de4b38fed6b52085cd18c79136c117aa0e9808538cf3cadf0b"
     },
     {
       "path": "packages/dsh-auto-approval/package.json",
-      "sha256": "83d15c680058268fde5259196022af6ac9687335212578e195dee5d3b4a11bbd"
+      "sha256": "8165e8a58a9a81a7251c6ee97bcd5bd1d8a8fd13b249b2756bc984e70a7d1a63"
     },
     {
       "path": "packages/dsh-auto-approval/README_EN.md",
@@ -5393,11 +5393,11 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/package-lock.json",
-      "sha256": "78a39733b2a4fe9993759bde563c4fbafe6170020efee5d7690b8f1ad8d84faf"
+      "sha256": "64f9941636dd797f9696f42a3b2ab6d81fd08a0e3fe25b2ec1158cf950072abd"
     },
     {
       "path": "packages/dsh-knowledge-studio/package.json",
-      "sha256": "17b376a3965bf6ac71bbe1b4e1eab825c92e3ec3e11f7af3365f30a4b78162a5"
+      "sha256": "6aa85d8305f0751339ce6d15a976ad3defb97bb85e8940f7c3345d4aa737c2d7"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/contracts/presentation-metrics.json",
@@ -5657,7 +5657,7 @@
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/package.json",
-      "sha256": "b14232e16e7f55d699d000fbf22352fdd5f582af2b471de746ca0f5725d27067"
+      "sha256": "2f241d017f92f2a84038047ef732f0d50eba09cb4903829fb037294a8a979f96"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/python/dsh_office/__init__.py",
