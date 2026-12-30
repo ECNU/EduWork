@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T03:08:33.436Z",
-  "fileSetSHA256": "1524c556dcc5df1232f4287cbccbe9ed987fe5a081913c87b5955d5d49211ce6",
+  "createdAt": "2026-12-30T03:44:59.781Z",
+  "fileSetSHA256": "36a65c352069174d6260f5e399f25a40d1c64281d5a8625904c194bfc4a374ac",
   "files": [
     {
       "path": ".gitattributes",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "2ea62b8ae08f788407235fff07c14618f004a65326be3ea99c673b65e79bf1cd"
+      "sha256": "2aa851fbb8b69fa29a7b51f60e73d9230a27dd90447c8f4dc52619b5d30bf29b"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -697,7 +697,7 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "sha256": "80c9a3c9e56f5f6af4e5585ff42d186ab9cbfd925f72c6a1213a35b49587b9a4"
+      "sha256": "d0aad5a5200cbb41d3090d6ef166d94a7dc7d93cc14a880f829adfdbabdff7ad"
     },
     {
       "path": "docs/数据导入.md",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "36e442830900d543a6a55999610cc8f7fd212c851da8d7fc59a0112701af8384"
+      "sha256": "d54dba10c94607df6f5f6858f5ce4a6c1d92a3e3c9edac2a5eccd40fb79b5db0"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1365,7 +1365,7 @@
     },
     {
       "path": "dsh-electron/src/native-desktop.mjs",
-      "sha256": "97ca9cacce25fb746b75bed8f5db6ed2441f784ebb77d68cc6794b34641165ce"
+      "sha256": "23631f89476c4e7ec30ba3d208923288e10bcec905f04777d7c330b27b3cd241"
     },
     {
       "path": "dsh-electron/src/native-vault.mjs",
@@ -1909,7 +1909,7 @@
     },
     {
       "path": "dsh-host/diagnostics.mjs",
-      "sha256": "9b22586deeb902e329dec0945554fe32d4282c4e7bebedac822a62beda660192"
+      "sha256": "1c9c7cd2cfc81cb62f861621cca3494e9b43362c6fd8de534b9142c5033c9e25"
     },
     {
       "path": "dsh-host/distribution-policy.mjs",
@@ -1922,6 +1922,10 @@
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
       "sha256": "1d7ec7c5bda858297f93a98f06bbc06061d5be174ab22cbbc0361b12a8af6169"
+    },
+    {
+      "path": "dsh-host/host-health.mjs",
+      "sha256": "2b79a11f3b10d653da7a637d6690cdee35b0a4d68cec35e4fce946c960c08606"
     },
     {
       "path": "dsh-host/install-product-host.mjs",
@@ -1945,7 +1949,7 @@
     },
     {
       "path": "dsh-host/prepare-native.mjs",
-      "sha256": "ce2abfa61442c89c87c3998425e3798f22e6cdce2fe5644ce386468ae3d1613d"
+      "sha256": "d887654e5b6b970978ed59605513c28f8ddfba4ae330c7c4be67ee152c8ac2b1"
     },
     {
       "path": "dsh-host/prepare.mjs",
@@ -2021,7 +2025,7 @@
     },
     {
       "path": "dsh-host/test/diagnostics.test.mjs",
-      "sha256": "abcff159ba45d4e5a96a44b896fa71e5a32153a2f6b5812d3dfba2dd166340b2"
+      "sha256": "f761beff380791cef9cea8cdc4a1a7b7b6394d4d716191cd66ec7a30eba8cb2a"
     },
     {
       "path": "dsh-host/test/dsh-compatibility.test.mjs",
