@@ -128,6 +128,7 @@ async function protectionPlan(options) {
   const state = await layout(options)
   const { live, before } = state
   const phase = phaseOf(state)
+  if (phase === 'unknown') throw Error('无法确认升级记录，请保留原目录和副本。')
   if (phase === 'restoring') throw Error('恢复尚未完成，请先继续恢复。')
   const saved = before && phase !== 'restored' ? await original(state) : null
   if (saved && phase !== 'protected') return { saved }
@@ -144,7 +145,7 @@ async function protectionPlan(options) {
       throw Error('未找到可验证的旧版数据，不能将升级后的存储用作原始副本。')
     }
   }
-  return { state, current, saved, first: phase === 'none' }
+  return { state, current }
 }
 
 export async function previewUpgradeProtection(options) {
@@ -156,7 +157,7 @@ export async function previewUpgradeProtection(options) {
 export async function protectUpgrade(options) {
   const result = await protectionPlan(options)
   if (!result) return null
-  const { state, current, saved, first } = result
+  const { state, current, saved } = result
   if (!current) return { backup: saved.backup, bytes: copyBytes(saved.plan) }
   const { key, history } = state
   const { plan, hash, marks } = current
@@ -170,7 +171,7 @@ export async function protectUpgrade(options) {
     await offline(options)
     await atomicJSON(join(root, 'current.json'), id, 0o600)
   }
-  if (first) {
+  if (!state.id) {
     // Publish the first pointer with its generation. A missing pointer in a
     // nonempty history must remain indistinguishable from a damaged upgrade.
     if (directory(history)) await rmdir(history) // Windows cannot rename over an empty directory.
@@ -179,7 +180,7 @@ export async function protectUpgrade(options) {
     if (!await sourceEntry(history, before)) await stageCopy(options, state, { ...copy, target: before })
     await commit(history)
   }
-  return { backup: join(before, 'data'), bytes: copyBytes(plan), superseded: saved?.backup }
+  return { backup: join(before, 'data'), bytes: copyBytes(plan) }
 }
 
 // Called at the last cancellable boundary, before Chromium or Host can write.
@@ -336,7 +337,5 @@ export async function restoreUpgrade(options) {
   if ((await inventory(state)).hash !== digest(saved.marks)
     || (await inventory(state, archive)).hash !== receipt.hash) throw Error('恢复结果校验失败。')
   await rename(pending, after)
-  // Only the redundant data tree is eligible for cleanup, never its parent
-  // (which owns the new archive) or the only copy of a quarantined task table.
-  return { archived: join(after, 'data'), tasksHeld, superseded: tasksHeld ? undefined : saved.backup }
+  return { archived: join(after, 'data'), tasksHeld }
 }

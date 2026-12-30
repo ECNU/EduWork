@@ -156,9 +156,9 @@ test('restore keeps new work separate and holds scheduled tasks until delivery i
   await assert.rejects(restoreUpgrade({ ...options, token: first.token }), /变化/)
   assert.equal(await read(session), 'new')
   const { token } = await previewUpgradeRestore(options)
-  const { archived, tasksHeld, superseded } = await restoreUpgrade({ ...options, token })
+  const { archived, tasksHeld } = await restoreUpgrade({ ...options, token })
   assert.equal(tasksHeld, true)
-  assert.equal(superseded, undefined)
+  assert.deepEqual(await previewUpgradeCleanup(options), [])
   for (const path of [draft, image, session, paths.config]) assert.equal(await read(path), 'old')
   for (const path of [document, vault]) assert.equal(await read(path), 'new')
   for (const path of [extra, task]) await assert.rejects(read(path), { code: 'ENOENT' })
@@ -240,7 +240,7 @@ test('cancel, edit and retry refreshes only an unstarted backup and preserves th
   assert.equal(await read(join(first.backup, 'dsh/sessions/thread/log.zstd')), 'old')
   const second = await protectUpgrade(options)
   assert.equal(await read(join(second.backup, 'browser/Local Storage/leveldb/000001.log')), 'after cancel')
-  assert.equal(second.superseded, first.backup)
+  assert.deepEqual((await previewUpgradeCleanup(options)).map(item => item.backup), [first.backup])
   await put(session, 'before launch')
   await assert.rejects(beginUpgrade(options), /变化/)
   const latest = await protectUpgrade(options)
@@ -259,9 +259,10 @@ test('a second upgrade with identical inputs cannot reuse confirmation or overwr
   await put(session, 'new')
   const { token } = await previewUpgradeRestore(options)
   const first = await restoreUpgrade({ ...options, token })
-  assert.equal(first.superseded, backup)
+  assert.deepEqual((await previewUpgradeCleanup(options)).map(item => item.backup), [backup])
   const second = await protectUpgrade(options)
-  assert.equal(second.superseded, undefined)
+  assert.notEqual(second.backup, backup)
+  assert.deepEqual((await previewUpgradeCleanup(options)).map(item => item.backup), [backup])
   await put(session, 'new')
   await assert.rejects(restoreUpgrade({ ...options, token }), /变化/)
   const preview = await previewUpgradeRestore(options)
@@ -416,6 +417,25 @@ test('a process exit after the attachment swap requires intact live files before
   assert.equal(readUpgradeState(options), 'protected')
 })
 
+for (const layout of ['installed', 'portable']) {
+  test(`missing current pointer cannot reclassify new ${layout} data as the original`, async t => {
+    const { options, paths, session } = await fixture(t, 'win32', layout)
+    const { backup } = await protectUpgrade(options)
+    await (await beginUpgrade(options))()
+    const history = join(dirname(paths.home), 'upgrade-0.4')
+    await rm(join(history, 'current.json'))
+    await put(session, 'after upgrade')
+    const entries = await readdir(history)
+    for (const action of [previewUpgradeProtection, protectUpgrade]) {
+      await assert.rejects(action(options), /升级记录/)
+      assert.equal(readUpgradeState(options), 'unknown')
+      assert.deepEqual(await readdir(history), entries)
+    }
+    assert.equal(await read(join(backup, 'dsh/sessions/thread/log.zstd')), 'old')
+    assert.equal(await read(session), 'after upgrade')
+  })
+}
+
 test('a corrupt generation pointer never authorizes a fresh backup or launch', async t => {
   const { options, paths } = await fixture(t)
   await protectUpgrade(options)
@@ -456,20 +476,24 @@ for (const layout of ['installed', 'portable']) for (const cut of ['copy', 'rece
 }
 
 test('retry after process exit reclaims only the abandoned copy before checking space', async t => {
-  const { options, paths } = await fixture(t)
+  const { options, paths, session } = await fixture(t)
+  const { backup } = await protectUpgrade(options)
+  await put(session, 'edited')
   const history = join(dirname(paths.home), 'upgrade-0.4')
   const foreign = join(history, 'keep/document')
   await put(foreign, 'mine')
+  const original = (await readdir(history)).sort()
   const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
     import { protectUpgrade } from ${JSON.stringify(module)}
     await protectUpgrade({ ...${JSON.stringify(options)}, isOffline: () => true, onProgress: () => process.exit(84) })
   `], { encoding: 'utf8', windowsHide: true })
   assert.equal(child.status, 84, child.stderr)
-  assert.equal((await readdir(history)).length, 2)
+  assert.equal((await readdir(history)).length, original.length + 1)
   await protectUpgrade({ ...options, freeSpace: async () => {
-    assert.deepEqual(await readdir(history), ['keep'])
+    assert.deepEqual((await readdir(history)).sort(), original)
     return { bavail: 1000, bsize: 4096 }
   } })
   assert.equal(await read(foreign), 'mine')
+  assert.equal(await read(join(backup, 'dsh/sessions/thread/log.zstd')), 'old')
 })
