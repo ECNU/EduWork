@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { assertNoLinks, copyPlan, copyVerified, exists, requireSpace, sourceEntry } from './migration-files.mjs'
+import { activateStage, assertNoLinks, copyPlan, exists, sourceEntry, stageVerifiedCopy } from './migration-files.mjs'
 import { checkDesktopHomeOwner } from '../../dsh-host/product-profile.mjs'
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -34,7 +34,7 @@ async function layout(options) {
   await checkDesktopHomeOwner({ home: paths.home, distribution, shell: 'electron' })
   const pending = join(history, 'restoring'), after = join(history, 'after')
   if (await exists(after)) throw Error('旧版已恢复，请先确认并保留两份数据。')
-  return { root, live, history, pending, after, before: join(history, 'before'), key: digest([distribution, root, live]) }
+  return { root, live, pending, after, before: join(history, 'before'), key: digest([distribution, root, live]) }
 }
 
 const schedule = join('dsh/storages/schedule.json')
@@ -72,7 +72,7 @@ export async function protectUpgrade(options) {
   const { root, live, before, key } = state
   if (await exists(state.pending)) throw Error('恢复尚未完成，请先继续恢复。')
   if (!await exists(before)) {
-    const { plan, hash, bytes } = await inventory(root, live)
+    const { plan, hash } = await inventory(root, live)
     if (!plan.files.length) return null
     for (const name of ['workspace', 'schedule']) {
       const path = join(live['dsh/storages'], name + '.json')
@@ -83,22 +83,21 @@ export async function protectUpgrade(options) {
         throw Error('未找到可验证的旧版数据，不能将升级后的存储用作原始副本。')
       }
     }
-    await stageCopy(options, state, { source: root, target: before, plan, bytes, receipt: { key, hash } })
+    await stageCopy(options, state, { source: root, target: before, plan, receipt: { key, hash } })
   }
   const { backup, bytes } = await original(state)
   return { backup, bytes }
 }
 
-async function stageCopy(options, { root, history, live }, { source, target, plan, bytes, receipt }) {
-  await mkdir(history, { recursive: true, mode: 0o700 })
-  await requireSpace(history, bytes, options.freeSpace)
-  const stage = await mkdtemp(join(history, 'copy-'))
+async function stageCopy(options, { root, live }, { source, target, plan, receipt }) {
+  const { distribution, freeSpace, onProgress } = options
+  const { stage } = await stageVerifiedCopy({ source, target, plan, distribution, freeSpace, onProgress,
+    folder: receipt.previous ? 'restore' : 'data' })
   try {
-    await copyVerified(source, join(stage, receipt.previous ? 'restore' : 'data'), plan, options.onProgress)
     await offline(options)
     if ((await inventory(root, live)).hash !== receipt.hash) throw Error('数据仍在被写入，已停止复制。')
     await writeFile(join(stage, 'receipt.json'), JSON.stringify(receipt), { flag: 'wx', mode: 0o600, flush: true })
-    await rename(stage, target)
+    await activateStage(stage, target)
   } catch (error) {
     await rm(stage, { recursive: true, force: true })
     throw error

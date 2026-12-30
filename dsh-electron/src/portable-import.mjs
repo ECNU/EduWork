@@ -1,6 +1,6 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, readdir, lstat, realpath, rename, rm, rmdir, statfs, writeFile } from 'node:fs/promises'
-import { assertNoLinks, copyPlan, copyVerified, exists, requireSourceFile, requireSpace, sourceEntry, within } from './migration-files.mjs'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, readdir, lstat, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
+import { activateStage, assertNoLinks, copyPlan, exists, requireSourceFile, sourceEntry, stageVerifiedCopy, within } from './migration-files.mjs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { remapSessionLogCwd, sessionDirectoryCwd } from './session-header-remap.mjs'
 import { migrationWorkspacesFile, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
@@ -16,7 +16,6 @@ const dshRetained = new Set(['sessions', 'attachments', 'storages', 'skills', 'p
 const browserSkipped = new Set(['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'ShaderCache', 'GrShaderCache', 'DIPS', 'DIPS-wal', 'Shared Dictionary', 'blob_storage', 'optimization_guide_prediction_model_store', 'component_crx_cache', 'extensions_cache', 'Safe Browsing', 'Segmentation Platform', 'Trust Tokens', 'trust_tokens.db', 'trust_tokens.db-journal'])
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const MAX_INLINE_RECEIPT_BYTES = 256 * 1024
-const importStageSuffix = /^[0-9a-f]{16}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 // Resolve existing ancestors too: the target need not exist yet, and Windows
 // may spell a parent with an 8.3 alias or a junction.
 async function canonical(path) {
@@ -375,34 +374,9 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
   return applied
 }
 
-export function importOwnerExited(pid) {
-  if (!Number.isInteger(pid) || pid <= 0 || pid > 0x7fffffff) return false
-  try { process.kill(pid, 0); return false }
-  catch (error) { return error.code === 'ESRCH' }
-}
+export { importOwnerExited } from './migration-files.mjs'
 
-async function reclaimImportStages(target, distribution, hash) {
-  const parent = dirname(target)
-  const prefixes = [`.eduwork-import-${distribution}-`, '.eduwork-import-']
-  for (const entry of await readdir(parent, { withFileTypes: true }).catch(() => [])) {
-    const { name } = entry
-    if (!entry.isDirectory() || !prefixes.some(prefix => {
-      const suffix = name.slice(prefix.length)
-      return name.startsWith(prefix) && suffix.startsWith(`${hash}-`) && importStageSuffix.test(suffix)
-    })) continue
-    const stage = join(parent, name), progress = join(stage, '.eduwork-import-progress.json')
-    try {
-      const info = await lstat(progress)
-      if (!info.isFile() || info.size > 4096) continue
-      const marker = JSON.parse(await readFile(progress, 'utf8'))
-      if (marker?.schemaVersion === 1 && marker.state === 'copying' && marker.stage === name
-        && marker.distribution === distribution && marker.target === target
-        && importOwnerExited(marker.ownerPid)) await rm(stage, { recursive: true, force: true })
-    } catch { /* Unreadable or unconfirmed stages do not block this import. */ }
-  }
-}
-
-export async function importPortableData({ sourceRoot, targetRoot, distribution, listProcesses, onProgress = () => {}, freeSpace = statfs, intentId, sourceVersion }) {
+export async function importPortableData({ sourceRoot, targetRoot, distribution, listProcesses, onProgress = () => {}, freeSpace, intentId, sourceVersion }) {
   const source = await inspectPortableSource({ sourceRoot, distribution })
   if (intentId && source.version !== sourceVersion) throw Error('旧客户端版本与迁移意图不符')
   if (!targetRoot || !isAbsolute(targetRoot)) throw Error('目标用户目录必须是绝对路径')
@@ -438,25 +412,8 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
   const plan = await buildCopyPlan(source, target)
   // Older, unpacked or incomplete distributions can still import normally.
   const legacyProgram = await portableInventory(source.root).then(x => x.identity, () => undefined)
-  const totalBytes = plan.files.reduce((sum, file) => sum + file.bytes, 0)
-  const parent = dirname(target)
-  await mkdir(parent, { recursive: true })
-  const stageKey = digest(JSON.stringify([distribution, target])).slice(0, 16)
-  await reclaimImportStages(target, distribution, stageKey)
-  await requireSpace(parent, totalBytes, freeSpace)
-  const stageName = `.eduwork-import-${distribution}-${stageKey}-${randomUUID()}`, stage = join(parent, stageName)
-  await mkdir(stage)
-  const progressFile = join(stage, '.eduwork-import-progress.json')
-  const progressTemp = join(stage, `.eduwork-import-progress.${randomUUID()}.tmp`)
-  const progress = { schemaVersion: 1, state: 'copying', target, distribution, stage: stageName,
-    ownerPid: process.pid, total: plan.files.length, bytes: totalBytes, copied: 0 }
+  const { stage, totalBytes } = await stageVerifiedCopy({ source: source.root, target, distribution, plan, freeSpace, onProgress })
   try {
-    // Publish the stage ownership record once before copying any user data and
-    // never reopen it for write during the copy loop, so an abrupt exit cannot
-    // truncate it to 0 bytes while sessions are already staged.
-    await writeFile(progressTemp, JSON.stringify(progress) + '\n', { flag: 'wx', mode: 0o600, flush: true })
-    await rename(progressTemp, progressFile)
-    await copyVerified(source.root, stage, plan, onProgress)
     const originalRoots = new Map()
     const after = await buildCopyPlan(source, target, originalRoots)
     if (JSON.stringify(after) !== JSON.stringify(plan)) throw Error('旧数据仍在被写入，已放弃启用目标；旧目录保持原样')
@@ -485,8 +442,7 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     // Keep the progress marker until activation succeeds so an interrupted
     // stage stays recognizable as an import leftover on retry.
     await assertStopped()
-    await rename(stage, target)
-    await rm(join(target, '.eduwork-import-progress.json'), { force: true }).catch(() => {})
+    await activateStage(stage, target)
     return receipt
   } catch (error) {
     await rm(stage, { recursive: true, force: true }).catch(() => {})

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T02:06:55.020Z",
-  "fileSetSHA256": "e7beb22f65ac1ebfbf89fa1a3a92e4e40d2f7de33d14737429a1295eae3b7ac8",
+  "createdAt": "2026-12-30T02:15:58.706Z",
+  "fileSetSHA256": "9a4e57b30a7982c1fd8ef8eb61d44db22bc4eaecbaded76d82dd24c1c86cf7b7",
   "files": [
     {
       "path": ".gitattributes",
@@ -1357,7 +1357,7 @@
     },
     {
       "path": "dsh-electron/src/migration-files.mjs",
-      "sha256": "bc4c27823d02a7e4c33ae70b070e77aaf9805ef348d668d8a70a23fb2cbaeecf"
+      "sha256": "ea4ec668bd85a1e59406e58576cb504bcf9df638ff0aaa00280b2e3c9ce10786"
     },
     {
       "path": "dsh-electron/src/migration-notice.mjs",
@@ -1385,7 +1385,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "dad3846a255448f3684e57600578ca8243714c21f878fd02f3fa41db01ad0c51"
+      "sha256": "6e13598108390e680f3c379c1ac2c3ab2d2461a7a94eb3edd5ee5641e10ff1fc"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "dsh-electron/src/upgrade-recovery.mjs",
-      "sha256": "aea5c9758fe4af0894b40a335b7bfef47528f872fb47ae93fc814fb4bddac583"
+      "sha256": "c8ecc8ca3fb3410c6d031c5388ec072a819ecff2373cb796a79c0c14c2ea5a54"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-electron/tests/upgrade-recovery.test.mjs",
-      "sha256": "91736023697adff76d9c8c8e0e0418917a5c27d2a8812af87ee979db3af18710"
+      "sha256": "457c8dd827201f2e664f002c3dbd1438fb73fabb8dc8a4b5b596169cf9c65e6f"
     },
     {
       "path": "dsh-electron/tests/user-config-electron-smoke.mjs",

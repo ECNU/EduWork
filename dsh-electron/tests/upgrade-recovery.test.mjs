@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -151,4 +152,23 @@ test('a changed offline profile and an unconfirmed restore both leave the new se
   await assert.rejects(restoreUpgrade({ ...options, token, onProgress: () => put(session, 'latest') }), /写入/)
   assert.equal(await read(session), 'latest')
   assert.equal((await previewUpgradeRestore(options)).interrupted, false)
+})
+
+test('retry after process exit reclaims only the abandoned copy before checking space', async t => {
+  const { options, paths } = await fixture(t)
+  const history = join(dirname(paths.home), 'upgrade-0.4')
+  const foreign = join(history, 'keep/document')
+  await put(foreign, 'mine')
+  const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { protectUpgrade } from ${JSON.stringify(module)}
+    await protectUpgrade({ ...${JSON.stringify(options)}, isOffline: () => true, onProgress: () => process.exit(84) })
+  `], { encoding: 'utf8', windowsHide: true })
+  assert.equal(child.status, 84, child.stderr)
+  assert.equal((await readdir(history)).length, 2)
+  await protectUpgrade({ ...options, freeSpace: async () => {
+    assert.deepEqual(await readdir(history), ['keep'])
+    return { bavail: 1000, bsize: 4096 }
+  } })
+  assert.equal(await read(foreign), 'mine')
 })
