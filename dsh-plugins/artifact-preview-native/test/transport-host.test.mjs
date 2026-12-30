@@ -19,6 +19,33 @@ const [{ Context, Service }, connectionPlugin, { LocalFileSystem }, { WebServer 
 ])
 test.after(() => hooks.deregister())
 const tick = () => new Promise(resolve => setImmediate(resolve))
+const separateAuth = typeof connectionPlugin.ConnectionAuthentication === 'function'
+
+async function installTokenAuth(ctx, origin) {
+  class Credentials extends Service {
+    constructor(ctx) { super(ctx, 'credentials'); this.records = new Map() }
+    async readRecord(key) { return this.records.get(key) }
+    async modifyRecord(key, modify) {
+      const record = await modify(this.records.get(key))
+      if (record !== undefined) this.records.set(key, record)
+      return this.records.get(key)
+    }
+  }
+  await ctx.plugin(Credentials)
+  const fiber = await ctx.plugin(connectionPlugin)
+  if (separateAuth) await ctx.plugin(await import('@deepseek-ai/dsh-host-authentication-token'))
+  await tick()
+  ctx.webServer.register({ kind: 'exact', path: '/', auth: 'anonymous', handler: (req, res) => {
+    if (separateAuth || ctx.connection.authorizeIndex(req, res)) { res.writeHead(200); res.end('fixture') }
+  } })
+  const entries = []
+  if (separateAuth) ctx.emit('webserver/entry-url', origin, entries)
+  const url = separateAuth ? entries.find(item => item.open)?.url : ctx.connection.authenticatedUrl(origin)
+  assert.ok(url)
+  const exchange = await fetch(url, { redirect: 'manual' })
+  const cookie = exchange.headers.get('set-cookie').split(';')[0]
+  return { fiber, cookie }
+}
 
 async function host(t) {
   const directory = await mkdtemp(join(tmpdir(), 'eduwork-preview-host-'))
@@ -38,6 +65,7 @@ async function host(t) {
   return { ctx, workspace, outside }
 }
 async function nativeConnection(ctx) {
+  if (separateAuth) return ctx.plugin(connectionPlugin)
   return ctx.plugin(connectionCtx => {
     new connectionPlugin.HostConnectionService(connectionCtx, [], {})
   })
@@ -56,21 +84,23 @@ test('real Connection + scoped plugin streams without webServer and cleans route
   assert.match(preview.downloadUrl, /^\/api\/artifactPreview\/file\?token=[A-Za-z0-9_-]{32}&download=1$/)
   assert.doesNotMatch(preview.downloadUrl, /workspace|media\.mp4|credential|access_token/)
   const carrier = ctx.connection.createSharedFetchHandler('/api')
+  const peer = separateAuth ? ctx.connection.createPeer({ principal: { kind: 'owner' } }) : undefined
+  const requestFile = request => carrier.fetch(request, peer)
   const request = new Request(`dsh-app://app${preview.downloadUrl}`, { headers: { range: 'bytes=2-5' } })
-  const response = await carrier.fetch(request)
+  const response = await requestFile(request)
   assert.equal(response.status, 206); assert.equal(await response.text(), '2345')
   assert.match(response.headers.get('content-disposition'), /^attachment;/)
-  const embedded = await carrier.fetch(new Request(`dsh-app://app${preview.data}`))
+  const embedded = await requestFile(new Request(`dsh-app://app${preview.data}`))
   assert.match(embedded.headers.get('content-disposition'), /^inline;/)
   await embedded.body.cancel()
   assert.equal(carrier.requestBodyMode({ method: 'GET', url: new URL(request.url) }), 'buffered')
-  const head = await carrier.fetch(new Request(request.url, { method: 'HEAD' }))
+  const head = await requestFile(new Request(request.url, { method: 'HEAD' }))
   assert.equal(head.status, 200); assert.equal(head.body, null)
   const file = await service.read('session', 'notes.md')
   assert.equal(file.data, '# same workspace file')
-  assert.equal(await (await carrier.fetch(new Request(`dsh-app://app${file.downloadUrl}`))).text(), file.data)
+  assert.equal(await (await requestFile(new Request(`dsh-app://app${file.downloadUrl}`))).text(), file.data)
   await plugin.dispose()
-  assert.equal((await carrier.fetch(request)).status, 404)
+  assert.equal((await requestFile(request)).status, 404)
   assert.equal(service.streams.size, 0)
 })
 
@@ -108,43 +138,39 @@ test('legacy HTTP works with no Fetch registry; transport attach/detach preserve
   const service = ctx.artifactPreview, origin = `http://127.0.0.1:${ctx.webServer.port}`
   const legacy = await service.read('session', 'media.mp4')
   assert.match(legacy.downloadUrl, /^\/chatecnu-work\/artifacts\/[A-Za-z0-9_-]{32}\?download=1$/)
-  const full = await fetch(`${origin}${legacy.downloadUrl}`)
+  // On 0.4 even legacy paths fail closed until an authentication provider exists.
+  const url = origin + legacy.downloadUrl
+  if (separateAuth) assert.equal((await fetch(url)).status, 503)
+  const auth = separateAuth ? await installTokenAuth(ctx, origin) : undefined
+  if (separateAuth) assert.equal((await fetch(url)).status, 401)
+  const headers = auth ? { cookie: auth.cookie } : {}
+  const full = await fetch(url, { headers })
   assert.equal(full.status, 200); assert.equal(await full.text(), '0123456789')
   assert.match(full.headers.get('content-disposition'), /^attachment;/)
-  const range = await fetch(`${origin}${legacy.downloadUrl}`, { headers: { range: 'bytes=-3' } })
+  const range = await fetch(url, { headers: { ...headers, range: 'bytes=-3' } })
   assert.equal(range.status, 206); assert.equal(await range.text(), '789')
-  const head = await fetch(`${origin}${legacy.downloadUrl}`, { method: 'HEAD' })
+  const head = await fetch(url, { method: 'HEAD', headers })
   assert.equal(head.status, 200); assert.equal(await head.text(), '')
-  const fiber = await nativeConnection(ctx); await tick()
+  const fiber = auth?.fiber ?? await nativeConnection(ctx); await tick()
   assert.match((await service.read('session', 'media.mp4')).downloadUrl, /^\/api\//)
-  assert.equal((await fetch(`${origin}${legacy.downloadUrl}`)).status, 200)
+  assert.equal((await fetch(url, { headers })).status, 200)
   await fiber.dispose(); await tick()
   assert.match((await service.read('session', 'media.mp4')).downloadUrl, /^\/chatecnu-work\//)
 })
 
 test('official HTTP Connection still applies browser authentication and Host/Origin checks', async t => {
   const { ctx } = await host(t)
-  class Credentials extends Service {
-    constructor(ctx) { super(ctx, 'credentials'); this.records = new Map() }
-    async modifyRecord(key, modify) {
-      const record = await modify(this.records.get(key)); this.records.set(key, record); return record
-    }
-  }
-  await ctx.plugin(Credentials)
   await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 })
-  await ctx.plugin(connectionPlugin); await ctx.plugin(Preview); await tick()
   const origin = `http://127.0.0.1:${ctx.webServer.port}`
-  ctx.webServer.register({ kind: 'exact', path: '/', handler: (req, res) => {
-    if (ctx.connection.authorizeIndex(req, res)) { res.writeHead(200); res.end('fixture') }
-  } })
+  const { cookie } = await installTokenAuth(ctx, origin)
+  await ctx.plugin(Preview); await tick()
   const preview = await ctx.artifactPreview.read('session', 'media.mp4')
   assert.equal((await fetch(`${origin}${preview.downloadUrl}`)).status, 401)
-  const exchange = await fetch(ctx.connection.authenticatedUrl(origin), { redirect: 'manual' })
-  const cookie = exchange.headers.get('set-cookie').split(';')[0]
   const response = await fetch(`${origin}${preview.downloadUrl}`, { headers: { cookie } })
   assert.equal(response.status, 200); assert.equal(await response.text(), '0123456789')
   const foreign = await fetch(`${origin}${preview.downloadUrl}`, { headers: { cookie, origin: 'https://foreign.example' } })
   assert.equal(foreign.status, 403)
   const manifest = JSON.parse(await readFile(join(runtime, 'node_modules/@deepseek-ai/dsh-client-connection/package.json'), 'utf8'))
-  assert.match(manifest.version, /^0\.1\.[35]-alpha\./)
+  if (separateAuth) assert.equal(manifest.version, '0.4.0-rc.2')
+  else assert.match(manifest.version, /^0\.1\.[35]-alpha\./)
 })
