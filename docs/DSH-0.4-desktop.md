@@ -23,3 +23,13 @@ node scripts/dsh030/desktop-smoke.mjs --dsh040 --runtime dist/desktop040 --upstr
 第二步只对副本应用可选插件的配置和代码来源修正。在包含 [#582](https://github.com/ECNU/EduWork/issues/582) 浏览器适配的检出中，可在第二步追加 `--workspace-browser`，按工作区身份隔离侧栏页面。两项改动均核对修改前后的文件摘要并写入副本回执。
 
 第三步复用桌面测试程序，启动三个独立 Electron 进程。检查 Host 授权、工作台、草稿恢复、可选插件停用、同名手装覆盖及移除安装记录后残留链接的处理，最后重新打开 SQLite 检查写入。结果见输出目录下的 `report.json`、`shell/source-receipt.json` 和分阶段截图。测试使用合成插件及独立配置，不执行自动更新、迁移正式用户目录或生成发行包。
+
+## 更新和退出
+
+将 `EDUWORK_DSH040_UPSTREAM` 指向上述固定源码，将 `EDUWORK_DSH040_RUNTIME` 指向原始 npm Runtime，再执行以下命令。
+
+```sh
+node --test dsh-host/test/desktop-tasks040.test.mjs dsh-electron/tests/update-channel-adaptation.test.mjs dsh-electron/tests/desktop-exit.test.mjs
+```
+
+测试使用实际编译的 Host 和 Cordis，注入模拟任务、定时提醒和长连接，检查更新确认后到达的任务、请求拦截、取消解锁及旧锁失效。另用 0.4 源码锁检查更新进度字段和取消下载。没有设置 0.4 环境变量时，原有更新通道测试继续使用默认版本的源码和锁。
