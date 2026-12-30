@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Web app pool",
+    "description": "Adds an \"Apps\" page to the sidebar for managing local web apps: add a command and port, then start, stop, restart or open each app and read its recent logs. When adding an app, scan local running web apps and prefill their details. After saving, the plugin uses the registered port, project directory or startup command to recognize the same app started by a session or outside the pool read-only: it can still be opened, but is never started again, stopped, restarted or taken over. Apps marked Start with EduWork start when EduWork opens; auto-start skips ports that are already listening. Apps launched here stop when the plugin is turned off. The app list is stored in webapp-pool/apps.json under the DSH home directory. Commands run through the local system shell, so only trusted apps should be added."
+  }
+}

@@ -22,12 +22,13 @@ export const packages = [
   { id: 'dsh-academic-calendar', name: '@eduwork/dsh-academic-calendar', directory: 'packages/dsh-academic-calendar', group: 'dsh-academic-calendar' },
   { id: 'dsh-verymath', name: '@eduwork/dsh-verymath', directory: 'packages/dsh-verymath', group: 'dsh-verymath' },
   { id: 'dsh-diagram', name: '@eduwork/dsh-diagram', directory: 'packages/dsh-diagram', group: 'dsh-diagram' },
+  { id: 'dsh-webapp-pool', name: '@eduwork/dsh-webapp-pool', directory: 'packages/dsh-webapp-pool', group: 'dsh-webapp-pool', inProduct: false },
 ]
 // The desktop installs these from npm, each with a receipt in the DSH candidate.
 export const productPackages = packages.filter(p => p.inProduct !== false)
 export const groups = [...new Set(packages.map(p => p.group))]
 // Also checked on Windows: these plugins handle the host's own paths, which differ there.
-export const windowsGroups = ['dsh-auto-approval', 'dsh-diagram']
+export const windowsGroups = ['dsh-auto-approval', 'dsh-diagram', 'dsh-webapp-pool']
 
 // Native package checks consume a prepared DSH Runtime via each package's existing entry point.
 export const runtimeChecks = new Map([

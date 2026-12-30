@@ -45,6 +45,7 @@ if (action === 'list') {
       'dsh-remote-access': ['check'],
       'dsh-verymath': ['check'],
       'dsh-diagram': ['check'],
+      'dsh-webapp-pool': ['check'],
     }
     if (argument && argument !== '--prepare-runtime') throw new Error('Use check <package> [--prepare-runtime]')
     const variable = runtimeChecks.get(selected.group)
