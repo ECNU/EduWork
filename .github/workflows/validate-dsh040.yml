@@ -33,7 +33,7 @@ jobs:
       - name: Verify Runtime, plugin requirements and shared dependencies
         env:
           EDUWORK_DSH040_RUNTIME: dist/dsh040
-        run: node --test scripts/dsh040/check.test.mjs scripts/dsh040/peers.test.mjs scripts/dsh040/bundle-source.test.mjs
+        run: node --test scripts/dsh040/check.test.mjs scripts/dsh040/peers.test.mjs scripts/dsh040/bundle-source.test.mjs scripts/dsh040/prepare-agent-runtime.test.mjs
       - name: Build and test the Decision source plugin
         working-directory: packages/dsh-decision
         env:
@@ -46,3 +46,13 @@ jobs:
           EDUWORK_DSH040_RUNTIME: dist/dsh040
           EDUWORK_TEST_RUNTIME: ${{ github.workspace }}/dist/dsh040
         run: node --test scripts/dsh040/calendar.test.mjs packages/dsh-desktop-pet/test/host.test.mjs
+      - name: Prepare separate ACP and Codex providers without CLI binaries
+        run: node scripts/dsh040/prepare-agent-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-agents
+      - name: Build approval and external agent bundles
+        run: |
+          npm --prefix packages/dsh-auto-approval ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          npm --prefix packages/dsh-auto-approval run build
+          npm --prefix packages/dsh-external-agents ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          npm --prefix packages/dsh-external-agents run build
+      - name: Verify opt-in state and active entries over three Web launches
+        run: node scripts/dsh040/optional-smoke.mjs --runtime dist/dsh040-agents --plugin packages/dsh-auto-approval --plugin packages/dsh-external-agents

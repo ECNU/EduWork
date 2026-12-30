@@ -238,6 +238,8 @@ test('workflows pin the Node version for the Runtime each job uses', async () =>
       assert.ok(source.includes('--source npm --lock ' + developmentPath + ' --output dist/dsh040'))
       assert.ok(source.includes('node scripts/dsh040/web-smoke.mjs --runtime dist/dsh040 --plugin packages/dsh-decision'))
       assert.ok(source.includes('node --test scripts/dsh040/calendar.test.mjs packages/dsh-desktop-pet/test/host.test.mjs'))
+      assert.ok(source.includes('node scripts/dsh040/prepare-agent-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-agents'))
+      assert.ok(source.includes('node scripts/dsh040/optional-smoke.mjs --runtime dist/dsh040-agents --plugin packages/dsh-auto-approval --plugin packages/dsh-external-agents'))
     }
     let fileNodes = 0
     for (const job of jobsFrom(source)) {

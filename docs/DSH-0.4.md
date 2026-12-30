@@ -40,6 +40,23 @@ node --test scripts/dsh040/check.test.mjs scripts/dsh040/calendar.test.mjs packa
 
 桌宠测试加载实际 Runtime 的 Host 插件，用测试桥接记录桌面配置与关闭请求。窗口显示、交互和随桌面启动需另行验证。
 
+## 验证默认关闭的插件
+
+纯 Web Runtime 缺少外部智能体需要的 ACP 和 Codex 两个适配包。使用官方 Node.js 发行包随附的 npm，按[附加依赖锁](../third_party/dsh/candidate-v0.4.0-rc.2/agent-extras.json)把它们和 Codex 的 JS 包装器装入独立副本。输出目录不能已存在，父目录须已存在。脚本不安装平台可执行文件，不需要账号，也不会启动外部智能体。
+
+```sh
+node scripts/dsh040/prepare-agent-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-agents
+npm --prefix packages/dsh-auto-approval ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+npm --prefix packages/dsh-auto-approval run build
+npm --prefix packages/dsh-external-agents ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+npm --prefix packages/dsh-external-agents run build
+node scripts/dsh040/optional-smoke.mjs --runtime dist/dsh040-agents --plugin packages/dsh-auto-approval --plugin packages/dsh-external-agents
+```
+
+也可以传入按各自说明安装依赖并完成构建的 `--plugin packages/dsh-verymath` 和 `--plugin packages/dsh-diagram`。画图需要完整的 draw.io 资源。只传入可信的源码目录，脚本会执行其中的代码。未测试外部智能体时可直接使用 `--runtime dist/dsh040`。
+
+脚本按包锁复制运行依赖，避免旧版开发依赖替代待测 Host。它核对公版默认开关，在同一临时 Web 配置中依次验证初始关闭、启用后重启和再次关闭后重启，检查入口来源、工具和服务状态。CI 运行自动审批和外部智能体两包。实际执行外部命令、模型请求和图形界面另行验收。
+
 ## 对照已发布的插件
 
 将[公版插件清单](../third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json)及其同目录下的 `package-lock.json` 原样复制到一个新目录，例如 `dist/plugins-baseline`。不要复制已有的 `node_modules`。与产品装配一样，peer 由 Runtime 供应。

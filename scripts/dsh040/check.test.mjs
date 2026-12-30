@@ -55,22 +55,27 @@ test('the published Decision baseline and source candidate have separate compati
   assert.equal(satisfies('3.21.1', manifest.peerDependencies['@deepseek-ai/schemastery']), false)
 })
 
-test('calendar and desktop pet sources keep the 0.3 peer baseline and admit only the tested 0.4 candidate', options, async () => {
+test('sources preserve the 0.3 peer baseline, admit only the tested 0.4 candidate and identify missing Web providers', options, async () => {
   const { satisfies } = createRequire(import.meta.url)(resolve(runtime, 'node_modules/semver'))
   const installed = await json(join(baseline, 'source-probe/package-lock.json'))
   for (const relative of ['dsh-plugins/calendar', 'dsh-plugins/calendar-subscriptions',
-    'packages/dsh-academic-calendar', 'packages/dsh-desktop-pet']) {
+    'packages/dsh-academic-calendar', 'packages/dsh-desktop-pet', 'packages/dsh-auto-approval',
+    'packages/dsh-verymath', 'packages/dsh-diagram', 'packages/dsh-external-agents']) {
     const dir = new URL('../../' + relative + '/', import.meta.url)
     const manifest = await json(new URL('package.json', dir))
     const pkgLock = await json(new URL('package-lock.json', dir))
     assert.deepEqual(pkgLock.packages[''].peerDependencies, manifest.peerDependencies)
+    assert.equal(pkgLock.packages[''].engines?.dsh, manifest.engines?.dsh)
     const published = installed.packages['node_modules/' + manifest.name]
     assert.equal((await inspectPlugin(runtime, { ...published, name: manifest.name })).admission, 'incompatible')
     const candidate = await inspectPlugin(runtime, manifest)
     assert.equal(candidate.admission, 'satisfied')
+    const missing = manifest.name === '@eduwork/dsh-external-agents'
+      ? ['@deepseek-ai/dsh-subagent-acp', '@deepseek-ai/dsh-subagent-codex'] : []
+    assert.deepEqual(candidate.peers.filter(p => p.status === 'missing').map(p => p.name).sort(), missing)
     for (const peer of candidate.peers) {
       const label = manifest.name + ' → ' + peer.name
-      assert.equal(peer.status, 'satisfied', label)
+      assert.equal(peer.status, missing.includes(peer.name) ? 'missing' : 'satisfied', label)
       if (!peer.name.startsWith('@deepseek-ai/dsh-')) continue
       for (const v of ['0.3.0-rc.5', '0.4.0-rc.1', version, '0.4.0-rc.3', '0.4.0', '0.4.1-alpha.1']) {
         assert.equal(satisfies(v, peer.range, { includePrerelease: true }), v === version || v === '0.3.0-rc.5', label + '@' + v)
