@@ -442,6 +442,7 @@ async function prepareDesktop() {
       cancelled: () => startupCancelled || isQuitting() }).catch(() => {})
   }
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,
+    logs: paths.logs, launch: migrationLaunch,
     distribution: settings.distribution, version: settings.productVersion, configPath: paths.config, dataRoot: paths.updateDataRoot, identity,
     deferSkillsSource: Boolean(migrationLaunch?.healthFile),
     legacyConfigPath: paths.legacyConfig, migrateLegacy: !process.env.EDUWORK_CONFIG_FILE })
@@ -695,7 +696,11 @@ async function prepareDesktop() {
   lifecycle.trackBridge(bridge)
   nativeBridge = bridge
   bootstrap = bridge.bootstrap
-  await writeFile(join(paths.logs, 'desktop-start.json'), JSON.stringify({ shell: 'electron', productVersion: settings.productVersion, dshVersion: prepared.identity.dshVersion, configurationRevision:managedContent.configurationRevision??0, skillsRevision:managedContent.skillsRevision??0, pid: process.pid, startedAt: new Date().toISOString() }, null, 2))
+  await writeFile(join(paths.logs, 'desktop-start.json'), JSON.stringify({
+    shell: 'electron', productVersion: settings.productVersion, dshVersion: prepared.identity.dshVersion,
+    configurationRevision: managedContent.configurationRevision ?? 0, skillsRevision: managedContent.skillsRevision ?? 0,
+    contentRetry: publisher?.contentRetry, pid: process.pid, startedAt: new Date().toISOString(),
+  }, null, 2))
   check()
   return { profile: prepared.profile, node: paths.node, nodeBin: paths.nodeBin }
 }

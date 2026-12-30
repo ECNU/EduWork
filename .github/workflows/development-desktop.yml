@@ -1,7 +1,5 @@
 name: Build desktop apps
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -9,7 +7,7 @@ on:
         required: false
         type: string
       platform:
-        description: 'Platforms to validate; affected main pushes build all three targets'
+        description: 'Platforms to validate (both = Windows and both macOS architectures)'
         required: true
         default: both
         type: choice
@@ -51,26 +49,21 @@ concurrency:
 jobs:
   version:
     timeout-minutes: 10
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      build: ${{ steps.changes.outputs.build }}
       development_version: ${{ steps.resolve.outputs.development_version }}
       targets: ${{ steps.resolve.outputs.targets }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Select product assembly changes
-        id: changes
+      - name: Validate source receipt
         run: node scripts/ci-changes.mjs
       - name: Resolve development version
-        if: steps.changes.outputs.build == 'true'
         id: resolve
         shell: bash
         env:
@@ -93,7 +86,6 @@ jobs:
     name: Build (${{ matrix.platform }})
     timeout-minutes: ${{ matrix.script == 'windows' && 35 || matrix.platform == 'macos-x64' && 90 || matrix.script == 'linux' && 30 || 45 }}
     needs: version
-    if: needs.version.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -312,5 +304,5 @@ jobs:
       - run: node scripts/ci-result.mjs
         env:
           SELECTION_RESULT: ${{ needs.version.result }}
-          REQUIRED: ${{ needs.version.outputs.build }}
+          REQUIRED: 'true'
           RESULTS: ${{ format('["{0}"]', needs.build.result) }}

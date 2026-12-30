@@ -1,11 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink, link } from 'node:fs/promises'
+import { EventEmitter } from 'node:events'
+import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { inflateRawSync, crc32 } from 'node:zlib'
 import { exportDiagnostics, redactDiagnostic } from '../diagnostics.mjs'
 import { desktopLogger } from '../desktop-log.mjs'
+import { EXIT, watchHost } from '../host-health.mjs'
 
 function unzip(base64) {
   const archive = Buffer.from(base64,'base64'), result = new Map(); let offset = 0
@@ -108,4 +111,107 @@ test('diagnostics records runtimeLayout and reads package manifests from app.asa
   const files=unzip((await exportDiagnostics({root,product,home,logs,config:join(root,'config/eduwork.jsonc')})).archive)
   assert.equal(JSON.parse(files.get('metadata/assembly.json')).runtimeLayout,'asar-dsh')
   assert.deepEqual(JSON.parse(files.get('components.json')),[{name:'@eduwork/example',version:'1.2.3'}])
+})
+
+function crashName(ms, source = 'host') {
+  return 'crash-' + new Date(ms).toISOString().replace(/[:.]/gu, '-') + '-' + source + '.log'
+}
+function report(ms, source = 'host', error = 'Error: dsh desktop host exited with 5') {
+  return ['time: ' + new Date(ms).toISOString(), 'source: ' + source, 'phase: running', 'app: private-app 0.4.16',
+    'platform: win32 x64', 'electron: 41.0.0', 'node: 24.0.0', 'locale: zh-CN', 'shell pid: 5678',
+    '', '--- error ---', error, 'at private-path', '', '--- renderer console (error level, oldest first) ---',
+    'private-content FATAL ERROR: heap out of memory', ''].join('\r\n')
+}
+const failures = files => JSON.parse(files.get('metadata/crashes.json'))
+
+test('recovery reports export typed facts only, separate from legacy exit lines without timestamps', async t => {
+  const args = await fixture(t)
+  await writeFile(join(args.logs, crashName(1)), report(1))
+  await writeFile(join(args.logs, crashName(2, 'renderer')), report(2, 'renderer', 'Error: private-title'))
+  await writeFile(join(args.logs, crashName(3)), report(3, 'host',
+    'Error: dsh desktop host exited with -1073741819: FATAL ERROR: JavaScript heap out of memory\nprivate-prompt Bearer private-token'))
+  await writeFile(join(args.logs, 'desktop-host.log.1'), '[desktop] Starting 0.4.15 (electron) 2026-12-01T11:00:00.000Z\n[desktop:host] dsh desktop host exited with 1073741845: tail\n')
+  await writeFile(join(args.logs, 'desktop-host.log'), '[desktop:host] dsh desktop host exited with 5\n')
+  const output = await exportDiagnostics(args), files = unzip(output.archive)
+  const { reports, legacyHostExits } = failures(files)
+  assert.deepEqual(reports[2], { time: new Date(1).toISOString(), source: 'host', phase: 'running', version: '0.4.16',
+    electron: '41.0.0', shellNode: '24.0.0', shellPid: 5678, code: 5, hex: '0x00000005', indicators: [] })
+  assert.equal(reports[1].source, 'renderer')
+  assert.equal(reports[0].hex, '0xC0000005')
+  assert.deepEqual(reports[0].indicators, ['fatal-error', 'heap-out-of-memory'])
+  assert.deepEqual(legacyHostExits, [
+    { version: '0.4.15', startedAt: '2026-12-01T11:00:00.000Z', code: 1073741845, hex: '0x40000015' },
+    { code: 5, hex: '0x00000005' },
+  ])
+  assert.equal(JSON.parse(output.report).crashes.reports, 3)
+  assert.doesNotMatch([...files].flat().join('\n'), /private-|crash-1970/)
+})
+
+test('only recent regular exact-name reports qualify, invalid and oversized files are isolated', async t => {
+  const args = await fixture(t)
+  for (let i = 0; i < 12; i++) await writeFile(join(args.logs, crashName(i)), report(i))
+  await writeFile(join(args.logs, 'crash-random.log'), 'private-data')
+  await writeFile(join(args.logs, crashName(12)), 'private-data'.repeat(12000))
+  await writeFile(join(args.logs, crashName(13)), report(0))
+  await link(join(args.logs, crashName(1)), join(args.logs, crashName(14)))
+  await mkdir(join(args.logs, crashName(15)))
+  const files = unzip((await exportDiagnostics(args)).archive)
+  const { reports, omitted, skipped } = failures(files)
+  assert.equal(omitted, 6)
+  assert.deepEqual(reports.map(row => Date.parse(row.time)), [11, 10, 9, 8, 7, 6])
+  assert.deepEqual(skipped.map(row => row.status), ['not-regular', 'not-regular', 'invalid-report', 'too-large'])
+  assert.doesNotMatch([...files.values()].join('\n'), /private-|crash-random/)
+  assert.equal(failures(unzip((await exportDiagnostics({ ...args, logs: undefined })).archive)).status, 'unavailable')
+})
+
+test('child signals survive export, expected stops and untyped sample values do not', async t => {
+  const args = await fixture(t)
+  const onLog = desktopLogger(join(args.logs, 'desktop-host.log'))
+  for (const stopping of [true, false]) {
+    const child = Object.assign(new EventEmitter(), { pid: 51 })
+    const receive = watchHost(child, { onLog, electronNode: true }, () => stopping, () => 'private-token FATAL ERROR: allocation failed')
+    for (const type of ['ready', 'fatal', 'shutdown-complete', 'unknown']) assert.equal(receive({ type }), false)
+    assert.equal(receive({ type: 'eduwork-host-health', sample: { at: 42, node: 'private-unknown' } }), true)
+    receive({ type: 'eduwork-host-health', sample: { at: 45, node: '24.1.1', rss: 8, heapTotal: 7,
+      heapUsed: 6, external: 5, arrayBuffers: 4, heapLimit: 9, secret: 'private-token' } })
+    child.emit('exit', null, 'SIGTERM')
+  }
+  const files = unzip((await exportDiagnostics(args)).archive)
+  const { hostExits } = failures(files)
+  assert.equal(hostExits.length, 1)
+  assert.equal(hostExits[0].signal, 'SIGTERM')
+  assert.equal(hostExits[0].code, null)
+  assert.equal(hostExits[0].sample.heapUsed, 6)
+  assert.equal(hostExits[0].pid, 51)
+  assert.deepEqual(hostExits[0].stderrIndicators, ['fatal-error', 'allocation-failed'])
+  assert.doesNotMatch([...files.values()].join('\n'), /private-|eduwork-host-health/)
+  onLog(EXIT + JSON.stringify({ ...hostExits[0], signal: 'private-signal' }) + '\n')
+  assert.equal(failures(unzip((await exportDiagnostics(args)).archive)).hostExits.length, 1)
+})
+
+const upstream = process.env.EDUWORK_TEST_UPSTREAM || process.env.EDUWORK_TEST_DSH030_UPSTREAM
+test('pinned DesktopHostProcess records a real unexpected child exit and still reports the original failure', {
+  skip: !upstream || !process.env.EDUWORK_TEST_RUNTIME,
+}, async t => {
+  const args = await fixture(t), output = join(args.root, 'native')
+  const { prepareNative } = await import('../prepare-native.mjs')
+  await prepareNative({ upstream, output })
+  await symlink(join(process.env.EDUWORK_TEST_RUNTIME, 'node_modules'), join(output, 'node_modules'), 'junction')
+  const { DesktopHostProcess } = await import(pathToFileURL(join(output, 'host-process.mjs')))
+  const hostEntry = join(output, 'desktop-host/lib/synthetic.mjs')
+  await writeFile(hostEntry, "import { startHostHealth } from './host-health.mjs'\nstartHostHealth()\nprocess.stdout.write('ready\\n', () => process.exit(5))")
+  const host = new DesktopHostProcess(process.execPath, args.root, args.root, {}, {
+    hostEntry, onLog: desktopLogger(join(args.logs, 'desktop-host.log')),
+  })
+  t.after(() => host.stop())
+  await assert.rejects(host.start(), /host exited with 5/)
+  const files = unzip((await exportDiagnostics(args)).archive)
+  const { hostExits } = failures(files)
+  assert.equal(hostExits.length, 1)
+  const [event] = hostExits
+  assert.equal(event.code, 5)
+  assert.ok(event.durationMs >= 0 && event.totalBytes >= event.freeBytes && event.pid !== process.pid)
+  assert.equal(event.sample.node, process.versions.node)
+  assert.ok(event.sample.rss > 0 && event.sample.heapLimit >= event.sample.heapUsed)
+  assert.match(files.get('logs/desktop-host.log'), /ready/)
 })

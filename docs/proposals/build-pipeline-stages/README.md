@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README_EN.md)
 
-状态：本 PR 已实现 Node.js 构建脚本、Windows/macOS 阶段目录、本地入口、缓存与预检。main 更新后自动构建并保留双平台开发包；手动候选工作流可选择 Node 流程构建和发布双平台候选。
+状态：本 PR 已实现 Node.js 构建脚本、Windows/macOS 阶段目录、本地入口、缓存与预检。开发包工作流按需手动运行。手动候选工作流可选择 Node 流程构建和发布双平台候选。
 
 ## 目标与边界
 
@@ -27,7 +27,7 @@
 | 场景 | 入口 | 状态 |
 | --- | --- | --- |
 | 本地 Windows x64 / macOS arm64 开发构建 | `node scripts/local-desktop-pipeline.mjs` | 已接入阶段流水线 |
-| 双平台开发包工作流 | `development-desktop.yml` → 两平台 Node 阶段入口 | main 更新后自动构建并保留已验收的 artifact |
+| 开发包工作流 | `development-desktop.yml` → 所选平台的 Node 阶段入口 | 手动选择分支和目标平台，保留已验收的 artifact |
 | 手动双平台候选与发布 | `desktop-candidates.yml` → `node` | Node 编排与锁定的 DSH `0.2.2-rc.1` 候选配方，支持 alpha/beta/rc/dev/stable |
 | 旧版源码候选 | `desktop-candidates.yml` → `ps1` | 暂留作锁定源码配方的对照入口 |
 
