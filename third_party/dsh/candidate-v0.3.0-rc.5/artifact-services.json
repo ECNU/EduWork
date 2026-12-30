@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "name": "@eduwork/dsh-artifact-services",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "repository": "https://github.com/ECNU/EduWork",
-  "commit": "b9e697ecfa797397e32200d89c62dfb549a82145",
+  "commit": "fde7c48107b0a4a3e5e41fd3f964cc449b8952bf",
   "publicationStatus": "published",
-  "tarballSHA256": "bc6dbacc34a5d5bf7b750acdbcff9d20ef6e4fc28815d295a449c5cd33b7de14",
+  "tarballSHA256": "a8f6938587d197c15c076a6c55189cfb9823c455691ab38046c5211c867df99c",
   "npm": {
-    "tarball": "https://registry.npmjs.org/@eduwork/dsh-artifact-services/-/dsh-artifact-services-0.3.7.tgz",
-    "integrity": "sha512-tOXOZQLut+xZeExk2CjaV0sT4hMUxf2Sb+c6L399qKChXlR+X86f334t1TVcyHNbRkozdnZK/KuYuRKifXAOZg==",
-    "shasum": "b949e443f62d68b210155a70cf886fb8ee4849f6"
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-artifact-services/-/dsh-artifact-services-0.3.8.tgz",
+    "integrity": "sha512-AemCJkItwg04iiZo5aY6cp1ILhKLvWvP2rFqtJstzCxKMSK9aJSnAngfAqlCeq/bWhdifNRyoYUdtNMo0zLz7g==",
+    "shasum": "8dbbe888c2626030f144a73e8b943e5a3d6e57b9"
   },
-  "installedFilesSHA256": "9bec31d1e1aef29af557b6e0a8e577a1ca474ff952617cbf595c0a58fe92a07b"
+  "installedFilesSHA256": "6ab5442a684af50c921f963ef74b187277f551dc2df18d3391c3b94e71ffb5c4"
 }
