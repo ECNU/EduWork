@@ -11,7 +11,7 @@ import { importLegacySettings, stageLegacySettings } from '../../../dsh-host/set
 const [runtime, phase, series] = process.argv.slice(2)
 const home = resolve('dsh'), profile = join(home, 'profiles/web')
 assert.equal(process.env.DSH_HOME, home)
-assert.ok(['initial', 'reopen', 'upgrade'].includes(phase))
+assert.ok(['initial', 'reopen', 'upgrade', 'delegation'].includes(phase))
 const installAnchor = join(runtime, 'node_modules/@deepseek-ai/dsh/package.json')
 const manifest = JSON.parse(await readFile(installAnchor, 'utf8'))
 assert.ok(manifest.version.startsWith(series + '.'), 'Unexpected DSH runtime: ' + manifest.version)
@@ -49,7 +49,7 @@ registerHooks({
 const documents = resolve('documents')
 await mkdir(documents, { recursive: true })
 await mkdir(profile, { recursive: true })
-const initial = phase === 'initial'
+const initial = phase === 'initial' || phase === 'delegation'
 if (initial) {
   const legacy = { [namespace]: { maxParallelSubagents: 1 } }
   await writeFile(join(home, 'settings.yaml'), JSON.stringify(legacy), { flag: 'wx' })
@@ -61,6 +61,9 @@ await writeNativeProfile({
     { id: 'workspace-controller', config: { documentsDirectory: documents } },
     { id: 'webserver', config: { host: '127.0.0.1', port: 0 } },
     { id: 'web-runtime', config: { openBrowser: false, printUrl: false } },
+    ...phase === 'delegation' ? [{
+      id: 'auxiliary-model-session-title', config: { model: { provider: 'local', model: 'title' } },
+    }] : [],
     { insert: [{
       id: 'eduwork-request-concurrency', name: '@eduwork/dsh-request-concurrency',
       config: { maxConcurrentRequests: initial ? 3 : 9 },
@@ -158,7 +161,13 @@ try {
   await assert.rejects(setLimit(0))
   await assert.rejects(setLimit(65))
   assert.equal(limit(), 1)
-  await exerciseQueue(setLimit)
+  if (phase === 'delegation') {
+    const { verifyDelegation } = await import('./delegation.mjs')
+    const { defineTool } = await load('@deepseek-ai/dsh-tools')
+    await verifyDelegation(ctx, LlmAdapter, defineTool, documents)
+  } else {
+    await exerciseQueue(setLimit)
+  }
   assert.equal(descriptor().user.maxConcurrentRequests, 1)
   assert.equal(descriptor().user.maxParallelSubagents, undefined)
   console.log('verified ' + phase)
