@@ -86,6 +86,7 @@ function remap(value, mappings) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, remap(v, mappings)]))
   return value
 }
+const localChild = (event, inherited) => event.type === 'subagent/catalog' && event.seq >= inherited && event.data.mode !== 'external'
 const prefix = (a, b) => a.length <= b.length && a.every((row, i) => JSON.stringify(row) === JSON.stringify(b[i]))
 const inventoryKey = ({ groups, unknown }) => JSON.stringify([
   ...groups.flat().map(row => row.path), ...unknown.map(row => row.path),
@@ -202,6 +203,81 @@ export class DataImporter {
     this.running = this.run().catch(error => { this.job.state = 'error'; this.job.message = error.message }).finally(() => this.cleanup())
     return this.status()
   }
+  async readStaged(record) {
+    const store = await this.openStore(record.staged)
+    let log
+    try {
+      log = await store.persistence.open(record.header.id, 'read')
+      const { header, inheritedEventCount } = log, { events } = await log.read()
+      record.key ??= header.id + ':' + digest(JSON.stringify({ header, events }))
+      return { header, inheritedEventCount, events }
+    } finally { await log?.close(); await store.close() }
+  }
+
+  async matchSession(row, ledger, existing) {
+    const { id } = row.header
+    const { header, events, inheritedEventCount } = await this.readStaged(row)
+    const scopedKey = id + ':' + digest(JSON.stringify([row.sourceHome, row.key]))
+    if (ledger[scopedKey]) row.key = scopedKey
+    const saved = ledger[row.key]
+    const known = saved === id ? existing : saved && await this.persistence.stat(saved)
+    if (!known && !existing) return
+    // Keep the original receipt if this home needs a separate copy of an
+    // otherwise identical child under a different parent.
+    if (known) row.scopedKey = scopedKey
+    const children = events.filter(event => localChild(event, inheritedEventCount))
+    let current
+    try {
+      if (!known || children.length) current = await this.persistence.open(known ? saved : id, 'read')
+      const target = current && (await current.read()).events
+      if (!known && (header.origin !== current.header.origin
+        || inheritedEventCount !== current.inheritedEventCount || !prefix(events, target))) return
+      row.refs = [[header.parentSession, (known ?? current).header.parentSession]]
+      for (const event of children) row.refs.push([event.data.childId, target[event.seq]?.data?.childId])
+      return known ? saved : id
+    } finally { await current?.close() }
+  }
+
+  // A child may sort before its parent. Resolve both directions within one
+  // source home before writing any log, without retaining the event corpus.
+  async *planImports(records, ledger) {
+    for (const batch of Map.groupBy(records, row => row.sourceHome).values()) {
+      const ids = new Map(batch.map(row => [row.header.id, row.header.id]))
+      const prior = new Set(Object.keys(ledger).map(key => key.slice(0, key.lastIndexOf(':'))))
+      const copy = async row => {
+        if (row.scopedKey) row.key = row.scopedKey
+        let id = 'session-import-' + row.key.split(':').at(-1).slice(0, 32)
+        // A log without a committed receipt may be incomplete.
+        if (ids.has(id) || await this.persistence.stat(id)) id += '-' + randomUUID().slice(0, 8)
+        ids.set(row.header.id, id)
+        row.skip = false
+        this.job.conflicts++
+      }
+      for (const row of batch) {
+        const { id } = row.header
+        try {
+          const existing = await this.persistence.stat(id)
+          if (!existing && !prior.has(id)) continue
+          const match = await this.matchSession(row, ledger, existing)
+          if (match) { ids.set(id, match); row.skip = true }
+          else if (existing) await copy(row)
+        } catch (error) { row.error = error; ids.delete(id) }
+      }
+      // A new copy can invalidate an otherwise matching parent or child.
+      let changed
+      do {
+        changed = false
+        for (const row of batch) {
+          if (row.skip && row.refs.some(([from, to]) => (ids.get(from) ?? from) !== to)) {
+            await copy(row)
+            changed = true
+          }
+        }
+      } while (changed)
+      for (const row of batch) yield { row, ids }
+    }
+  }
+
   async run() {
     const job = this.job, home = await realpath(this.home)
     const { root, homes, records } = this.prepared
@@ -266,28 +342,18 @@ export class DataImporter {
       catch (error) { job.warnings.push(`会话 ${id} 已保留，工作区登记未完成：${error.message}`) }
     }
     try {
-      for (const { staged, header, sourceHome, workspaces } of records) {
-        let read, write, store
+      for await (const { row, ids } of this.planImports(records, ledger)) {
+        const { staged, header, sourceHome, workspaces } = row
+        const id = ids.get(header.id), owner = workspaces?.owners.get(header.id)
+        let write
         try {
           job.message = `正在合并会话 ${job.completed + 1} / ${job.total}`
-          store = await this.openStore(staged)
-          read = await store.persistence.open(header.id, 'read'); const { events } = await read.read()
-          const fingerprint = digest(JSON.stringify({ header: read.header, events })), key = `${header.id}:${fingerprint}`
-          const owner = workspaces?.owners.get(header.id)
-          if (ledger[key] && await this.persistence.stat(ledger[key])) { await skipped(ledger[key], workspaces, owner); continue }
-          const existing = await this.persistence.stat(header.id)
-          let id = header.id
-          if (existing) {
-            const current = await this.persistence.open(id, 'read')
-            try { if (prefix(events, (await current.read()).events)) { ledger[key] = id; await skipped(id, workspaces, owner); continue } } finally { await current.close() }
-            id = `session-import-${fingerprint.slice(0, 32)}`
-            if (await this.persistence.stat(id)) {
-              // Without a committed receipt, do not guess whether a previous
-              // interrupted import is complete. Preserve both copies.
-              id = `${id}-${randomUUID().slice(0, 8)}`
-            }
-            job.conflicts++
+          if (row.error) throw row.error
+          if (header.parentSession && !ids.has(header.parentSession) && await this.persistence.stat(header.parentSession)) {
+            throw Error('来源父会话缺失且标识与当前会话冲突，请补齐父会话后重试。')
           }
+          if (row.skip) { ledger[row.key] = id; await skipped(id, workspaces, owner); continue }
+          const read = await this.readStaged(row), { events } = read
           const mappings = [], sourceKey = digest(sourceHome).slice(0, 16)
           const attachments = join(home, 'attachments', 'imports', sourceKey)
           if (!workspaceCopies.has(sourceHome)) {
@@ -304,23 +370,28 @@ export class DataImporter {
             return bindings.get(project)
           }
           const rebound = events.slice()
-          if (workspaces) for (const [i, event] of events.entries()) {
-            if (event.type !== 'environment/change') continue
+          for (const [i, event] of events.entries()) {
+            if (localChild(event, read.inheritedEventCount) && ids.has(event.data.childId)) {
+              rebound[i] = { ...event, data: { ...event.data, childId: ids.get(event.data.childId) } }
+            }
+            if (!workspaces || event.type !== 'environment/change') continue
             const project = workspaces.environments.get(event.data.id)
             if (project) rebound[i] = { ...event, data: { ...event.data, id: (await bind(project)).defaultEnvironmentId } }
             else if (registry.environments.get(event.data.id)) throw Error('来源环境缺失且标识与当前环境冲突，请先在原客户端核对。')
           }
           if (owner) await bind(owner)
           const mapped = remap(rebound, mappings.sort((a, b) => b[0].length - a[0].length))
-          write = await this.persistence.create({ ...read.header, id, cwd }, { inheritedEventCount: read.inheritedEventCount })
+          const target = { ...read.header, id, cwd }
+          if (ids.has(target.parentSession)) target.parentSession = ids.get(target.parentSession)
+          write = await this.persistence.create(target, { inheritedEventCount: read.inheritedEventCount })
           await write.append(mapped); await write.flush(); await write.close(); write = null
-          ledger[key] = id; job.imported++
+          ledger[row.key] = id; job.imported++
           // Durable receipt after each session makes repeat imports safe even
           // if the application is closed halfway through a large migration.
           await saveLedger(ledgerPath, ledger)
           try { await register(id, cwd, workspaces, owner) } catch (error) { job.warnings.push(`会话 ${id} 已保存，工作区登记未完成：${error.message}`) }
         } catch (error) { job.warnings.push(`会话 ${header.id} 未导入：${error.message}`) }
-        finally { await read?.close(); await write?.close(); await store?.close(); job.completed++ }
+        finally { await write?.close(); job.completed++ }
       }
       const failed = job.total - job.imported - job.skipped
       job.failed = failed

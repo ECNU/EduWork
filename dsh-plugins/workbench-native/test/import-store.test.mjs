@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import fs, { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { registerHooks } from 'node:module'
+import { basename, join } from 'node:path'
+import { registerHooks, syncBuiltinESMExports } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { DataImporter, openImportStore } from '../lib/data-import.js'
 
@@ -25,7 +25,7 @@ test('the actual import store opens the selected official JSONL backend', { skip
   finally { await store.close() }
 })
 
-test('import keeps distinct workspace environments even with identical titles and main directories', { skip: !runtime }, async t => {
+async function withRegistry(t, run) {
   const root = await fixture(t), home = join(root, 'new'), source = join(root, 'old')
   const legacy = join(source, 'data/dsh'), shared = join(root, 'shared')
   const { Context } = await import('@deepseek-ai/cordis')
@@ -42,6 +42,12 @@ test('import keeps distinct workspace environments even with identical titles an
     await ctx.plugin(await import('@deepseek-ai/dsh-session-persistence-jsonl'), { root: join(home, 'sessions'), compression: 'zstd' })
     await ctx.plugin((await import('@deepseek-ai/dsh-workspace')).default)
     const registry = ctx.workspaceRegistry, persistence = ctx.sessionPersistence
+    await run({ ctx, home, source, legacy, shared, store, registry, persistence })
+  } finally { await store.close(); await ctx.fiber.dispose() }
+}
+
+test('import keeps distinct workspace environments even with identical titles and main directories', { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ home, source, legacy, shared, store, registry, persistence }) => {
     const existing = await registry.create(shared, 'project')
     const tables = { workspaces: {}, environments: {} }, now = new Date().toISOString()
     for (const id of ['a', 'b']) {
@@ -86,5 +92,67 @@ test('import keeps distinct workspace environments even with identical titles an
       try { assert.equal((await log.read()).events[0].data.id, env.id) }
       finally { await log.close() }
     }
-  } finally { await store.close(); await ctx.fiber.dispose() }
+  })
+})
+
+async function writeSession(persistence, cwd, id, data = {}, title = id) {
+  const log = await persistence.create({ id, version: 4, createdAt: 100, isSeeded: false, cwd, ...data })
+  try {
+    await log.append([{ type: 'session/title', seq: 0, time: 100, data: { title, messageSeqs: [], source: { kind: 'user' } } }])
+    await log.flush()
+  } finally { await log.close() }
+}
+
+test('deleting a local parent never deletes the imported branch with a conflicting parent id', { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ home, source, store, shared, registry, persistence }) => {
+    await writeSession(persistence, shared, 'parent', {}, 'Local')
+    await writeSession(store.persistence, shared, 'parent', {}, 'Imported')
+    // A child may sort ahead of its parent in the source tree.
+    await writeSession(store.persistence, shared, 'aside', { parentSession: 'parent', origin: 'side' })
+    await writeSession(store.persistence, shared, 'nested', { parentSession: 'aside', origin: 'subagent' })
+    await writeSession(store.persistence, shared, 'fork', { parentSession: 'parent' })
+    await writeSession(store.persistence, shared, 'rewind', { parentSession: 'parent', origin: 'rewind' })
+    const importer = new DataImporter({ home, persistence, registry })
+    try {
+      importer.preview(source); await importer.running
+      importer.start(importer.status().id); await importer.running
+      assert.equal(importer.status().imported, 5, JSON.stringify(importer.status()))
+    } finally { await importer.close() }
+    const rows = (await persistence.list()).map(row => row.header)
+    const copy = rows.find(h => h.id.startsWith('session-import-')).id
+    if (registry.deleteSession) assert.deepEqual(await registry.deleteSession('parent'), ['parent'])
+    for (const id of ['aside', 'fork', 'rewind']) assert.equal((await persistence.stat(id)).header.parentSession, copy)
+    if (registry.deleteSession) {
+      assert.deepEqual(new Set(await registry.deleteSession(copy)), new Set([copy, 'aside', 'nested']))
+      for (const id of ['fork', 'rewind']) assert.ok(await persistence.stat(id))
+    }
+  })
+})
+
+test('a partial permanent deletion reports only survivors and can be retried from the root', { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ ctx, registry, persistence, shared }) => {
+    if (!registry.deleteSession) return t.skip('permanent deletion requires DSH 0.4')
+    await writeSession(persistence, shared, 'parent')
+    await writeSession(persistence, shared, 'aside', { parentSession: 'parent', origin: 'side' })
+    await writeSession(persistence, shared, 'nested', { parentSession: 'aside', origin: 'subagent' })
+    const gone = []
+    ctx.on('workspace/session-deleted', ({ sessionIds }) => { gone.push(...sessionIds) })
+    // Fail only the middle directory rename. DSH still locks, deletes and reconciles the real logs.
+    const rename = fs.rename
+    const busy = t.mock.method(fs, 'rename', async (from, to) => {
+      if (basename(from) === 'aside' && to.includes('~deleting-')) throw Object.assign(Error('busy'), { code: 'EBUSY' })
+      return rename(from, to)
+    })
+    syncBuiltinESMExports()
+    try {
+      await assert.rejects(registry.deleteSession('parent'), {
+        name: 'WorkspaceSessionDeleteFailedError', remainingSessionIds: ['parent', 'aside'],
+      })
+    } finally { busy.mock.restore(); syncBuiltinESMExports() }
+    assert.deepEqual(gone, ['nested'])
+    assert.ok(!await persistence.stat('nested'))
+    assert.deepEqual(await registry.deleteSession('parent'), ['parent', 'aside'])
+    assert.deepEqual(gone, ['nested', 'parent', 'aside'])
+    assert.deepEqual(await persistence.list(), [])
+  })
 })

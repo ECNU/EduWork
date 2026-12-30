@@ -33,7 +33,7 @@ async function fixture(t) {
     let header = { type: 'session', version, id, createdAt: at, cwd, delegationDepth: parent ? 1 : 0, agentPreset: 'standard',
       ...(parent ? { parentSession: parent, origin: 'subagent' } : {}) }
     if (version >= 2) header.isSeeded = seeded
-    if (version === 4) { const { type, ...logical } = header; header = formats.encodeCurrentHeader(logical, 0) }
+    if (version === 4) { const { type, ...logical } = header; header = formats.encodeCurrentHeader(logical, seeded ? 1 : 0) }
     const bytes = zstdCompressSync(Buffer.from([header, ...events].map(row => JSON.stringify(row)).join('\n') + '\n'))
     const dir = join(otherHome, 'sessions', 'project', id); await mkdir(dir, { recursive: true })
     const path = join(dir, version ? `session.v${version}.jsonl.zstd` : 'session.jsonl.zstd')
@@ -74,6 +74,85 @@ test('imports V0–V4 with direct children, nested/forked subagents and repeat-s
   for (const version of [0, 1, 2, 3, 4]) assert.deepEqual(catalog(await f.read(`standalone-${version}`)), [])
   const repeated = await f.run(); assert.equal(repeated.imported, 0); assert.equal(repeated.skipped, 9, JSON.stringify(repeated))
   for (const [path, bytes] of f.originals) assert.deepEqual(await readFile(path), bytes)
+})
+
+test('an imported family with conflicting ids keeps both directions of the relationship on repeat', { skip: !runtime }, async t => {
+  const f = await fixture(t); if (!f) return
+  for (const label of ['Local', 'Imported']) {
+    await f.write('parent')
+    await f.write('child', { parent: 'parent', events: [descriptor(0, label)] })
+    const job = await f.run()
+    assert.equal(job.imported, 2, JSON.stringify(job))
+  }
+  const check = async () => {
+    const headers = (await f.target.persistence.list()).map(row => row.header)
+    assert.equal(headers.length, 4)
+    const copies = headers.filter(h => h.id.startsWith('session-import-'))
+    assert.equal(copies.length, 2)
+    const parent = copies.find(h => !h.parentSession), child = copies.find(h => h.parentSession)
+    assert.equal(child.parentSession, parent.id)
+    assert.equal((await f.read('child')).header.parentSession, 'parent')
+    for (const [id, childId, label] of [['parent', 'child', 'Local'], [parent.id, child.id, 'Imported']]) {
+      assert.deepEqual(catalog(await f.read(id)).map(row => [row.childId, row.label]), [[childId, label]])
+    }
+  }
+  await check()
+  assert.equal((await f.run()).skipped, 2)
+  await check()
+})
+
+test('only local catalog entries owned by the parent follow a renamed child', { skip: !runtime }, async t => {
+  const f = await fixture(t); if (!f) return
+  const fact = (seq, mode) => ({ type: 'subagent/catalog', seq, time: 100 + seq,
+    data: { version: mode === 'external' ? 2 : 1, mode, childId: mode === 'external' ? 'other' : 'child', childCreatedAt: 100, label: 'child' } })
+  for (const label of ['Local', 'Imported']) {
+    await f.write('parent', { version: 4, seeded: true, events: [
+      fact(0, 'continuable'), { type: 'session/end-seed', seq: 1, time: 101, data: { inherited: true } },
+      fact(2, 'external'), fact(3, 'continuable'),
+    ] })
+    await f.write('child', { version: 4, parent: 'parent', events: [descriptor(0, label)] })
+    await f.write('other', { version: 4, events: [descriptor(0, label)] })
+    const job = await f.run()
+    assert.equal(job.imported, 3, JSON.stringify(job))
+  }
+  const child = (await f.target.persistence.list()).map(row => row.header).find(h => h.parentSession && h.id !== 'child')
+  const parent = await f.read(child.parentSession)
+  assert.equal(parent.inheritedEventCount, 1)
+  assert.deepEqual(catalog(parent).map(row => [row.childId, row.label]), [['child', 'child'], ['other', 'child'], [child.id, 'child']])
+  assert.equal((await f.run()).skipped, 3)
+})
+
+test('two source homes can share an identical child without sharing a conflicting parent', { skip: !runtime }, async t => {
+  const f = await fixture(t); if (!f) return
+  for (const otherHome of [f.sourceHome, join(f.source, 'data/other-electron/dsh')]) {
+    await f.write('child', { otherHome, parent: 'parent', events: [descriptor(0, 'Same')] })
+    await f.write('parent', { otherHome, events: [{ type: 'session/title', seq: 0, time: 100,
+      data: { title: otherHome === f.sourceHome ? 'First' : 'Second', messageSeqs: [], source: { kind: 'user' } } }] })
+  }
+  assert.equal((await f.run()).imported, 4)
+  assert.equal((await f.run()).skipped, 4)
+  const rows = (await f.target.persistence.list()).map(row => row.header)
+  assert.equal(rows.length, 4)
+  for (const row of rows.filter(h => h.parentSession)) {
+    assert.equal(catalog(await f.read(row.parentSession))[0].childId, row.id)
+    assert.equal(row.parentSession === 'parent', row.id === 'child')
+  }
+})
+
+test('a missing source parent cannot bind an orphan to a local session with the same id', { skip: !runtime }, async t => {
+  const f = await fixture(t); if (!f) return
+  const path = await f.write('parent')
+  assert.equal((await f.run()).imported, 1)
+  await rm(path)
+  await f.write('child', { parent: 'parent', events: [descriptor(0, 'Child')] })
+  await f.write('unrelated')
+  const result = await f.run()
+  assert.equal(result.imported, 1)
+  assert.equal(result.failed, 1)
+  assert.ok(!await f.target.persistence.stat('child'))
+  await f.write('parent')
+  assert.equal((await f.run()).imported, 2)
+  assert.notEqual((await f.read('child')).header.parentSession, 'parent')
 })
 
 test('unreadable child remains explicit unknown evidence without blocking its healthy parent and sibling', { skip: !runtime }, async t => {
