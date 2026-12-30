@@ -129,6 +129,63 @@ test('deleting a local parent never deletes the imported branch with a conflicti
   })
 })
 
+test('reimport avoids missing logs still owned, pinned or archived in the registry', { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ home, source, store, shared, registry, persistence }) => {
+    if (!registry.deleteSession) return t.skip('permanent deletion requires DSH 0.4')
+    // Stop between the two durable steps of deleteSession, before registry cleanup.
+    const removeLog = async id => {
+      const reservation = await persistence.reserveDeletion(id)
+      try { await reservation.delete() } finally { await reservation.release() }
+    }
+    const old = await registry.create(home)
+    const reserved = ['parent', 'pinned', 'archived']
+    for (const id of reserved) {
+      await writeSession(persistence, home, id)
+      if (id === 'parent') await old.attachSession(id)
+      if (id === 'pinned') await registry.pinSession(id)
+      if (id === 'archived') await registry.archiveSession(id)
+      await removeLog(id)
+    }
+    await writeSession(store.persistence, shared, 'aside', { parentSession: 'parent', origin: 'side' })
+    const importer = new DataImporter({ home, persistence, registry })
+    const importAll = async () => {
+      importer.preview(source); await importer.running
+      importer.start(importer.status().id); await importer.running
+      return importer.status()
+    }
+    const run = async (imported, conflicts) => {
+      const job = await importAll()
+      assert.deepEqual(job.warnings, [])
+      assert.deepEqual([job.imported, job.conflicts, job.skipped], [imported, conflicts, 4 - imported])
+      for (const id of reserved) assert.equal(await persistence.stat(id), undefined)
+      assert.equal(registry.resolveBySession('parent'), old)
+      assert.deepEqual(registry.archivedSessionIds, ['archived'])
+      const rows = (await persistence.list()).map(row => row.header)
+      const pairs = rows.filter(h => rows.some(p => p.id === h.parentSession))
+      assert.equal(pairs.length, 1)
+      const [{ id, parentSession }] = pairs
+      const project = registry.resolveBySession(id)
+      assert.ok(project && project !== old)
+      assert.equal(registry.resolveBySession(parentSession), project)
+      return parentSession
+    }
+    try {
+      assert.equal((await importAll()).failed, 1)
+      assert.equal(await persistence.stat('aside'), undefined)
+      for (const id of reserved) await writeSession(store.persistence, shared, id)
+      const parent = await run(4, 3)
+      assert.equal(await run(0, 0), parent)
+      await registry.pinSession(parent)
+      await removeLog(parent)
+      const replacement = await run(2, 2)
+      assert.notEqual(replacement, parent)
+      assert.equal(await persistence.stat(parent), undefined)
+      assert.equal(await run(0, 0), replacement)
+      assert.deepEqual(new Set(registry.pinnedSessionIds), new Set(['pinned', parent]))
+    } finally { await importer.close() }
+  })
+})
+
 test('a partial permanent deletion reports only survivors and can be retried from the root', { skip: !runtime }, async t => {
   await withRegistry(t, async ({ ctx, registry, persistence, shared }) => {
     if (!registry.deleteSession) return t.skip('permanent deletion requires DSH 0.4')

@@ -238,6 +238,12 @@ export class DataImporter {
     } finally { await current?.close() }
   }
 
+  // DSH can remove a log before it succeeds in removing its registry entries.
+  registered(id) {
+    const r = this.registry
+    return r?.resolveBySession?.(id) || r?.pinnedSessionIds?.includes(id) || r?.archivedSessionIds?.includes(id)
+  }
+
   // A child may sort before its parent. Resolve both directions within one
   // source home before writing any log, without retaining the event corpus.
   async *planImports(records, ledger) {
@@ -248,7 +254,7 @@ export class DataImporter {
         if (row.scopedKey) row.key = row.scopedKey
         let id = 'session-import-' + row.key.split(':').at(-1).slice(0, 32)
         // A log without a committed receipt may be incomplete.
-        if (ids.has(id) || await this.persistence.stat(id)) id += '-' + randomUUID().slice(0, 8)
+        while (ids.has(id) || this.registered(id) || await this.persistence.stat(id)) id += '-' + randomUUID().slice(0, 8)
         ids.set(row.header.id, id)
         row.skip = false
         this.job.conflicts++
@@ -257,10 +263,11 @@ export class DataImporter {
         const { id } = row.header
         try {
           const existing = await this.persistence.stat(id)
-          if (!existing && !prior.has(id)) continue
+          const occupied = existing || this.registered(id)
+          if (!occupied && !prior.has(id)) continue
           const match = await this.matchSession(row, ledger, existing)
           if (match) { ids.set(id, match); row.skip = true }
-          else if (existing) await copy(row)
+          else if (occupied) await copy(row)
         } catch (error) { row.error = error; ids.delete(id) }
       }
       // A new copy can invalidate an otherwise matching parent or child.
@@ -349,7 +356,8 @@ export class DataImporter {
         try {
           job.message = `正在合并会话 ${job.completed + 1} / ${job.total}`
           if (row.error) throw row.error
-          if (header.parentSession && !ids.has(header.parentSession) && await this.persistence.stat(header.parentSession)) {
+          const parent = header.parentSession
+          if (parent && !ids.has(parent) && (this.registered(parent) || await this.persistence.stat(parent))) {
             throw Error('来源父会话缺失且标识与当前会话冲突，请补齐父会话后重试。')
           }
           if (row.skip) { ledger[row.key] = id; await skipped(id, workspaces, owner); continue }
@@ -382,7 +390,7 @@ export class DataImporter {
           if (owner) await bind(owner)
           const mapped = remap(rebound, mappings.sort((a, b) => b[0].length - a[0].length))
           const target = { ...read.header, id, cwd }
-          if (ids.has(target.parentSession)) target.parentSession = ids.get(target.parentSession)
+          if (ids.has(parent)) target.parentSession = ids.get(parent)
           write = await this.persistence.create(target, { inheritedEventCount: read.inheritedEventCount })
           await write.append(mapped); await write.flush(); await write.close(); write = null
           ledger[row.key] = id; job.imported++
