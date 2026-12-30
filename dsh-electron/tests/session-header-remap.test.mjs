@@ -38,6 +38,18 @@ test('handles a plaintext .jsonl header', () => {
   assert.deepEqual(after, Buffer.from(headerLine(newPath) + events.join(''), 'utf8'))
 })
 
+test('preserves undecodable bytes after the plaintext header', () => {
+  const tail = Buffer.from([0xff, 0x80])
+  const log = cwd => Buffer.concat([Buffer.from(headerLine(cwd)), tail])
+  assert.deepEqual(rewriteSessionHeaderCwd(log(oldPath), { compressed: false, oldPath, newPath }), log(newPath))
+})
+
+test('reads only the first frame and keeps a torn event frame for DSH recovery', () => {
+  const tail = frame(events[1]).subarray(0, 9)
+  const log = cwd => Buffer.concat([frame(headerLine(cwd) + events[0]), tail])
+  assert.deepEqual(rewriteSessionHeaderCwd(log(oldPath), { compressed: true, oldPath, newPath }), log(newPath))
+})
+
 test('supports Chinese workspace paths', () => {
   const cnOld = 'C:\\Users\\测试\\项目', cnNew = 'D:\\数据\\工作区\\项目'
   const after = rewriteSessionHeaderCwd(artifact(cnOld), { compressed: true, oldPath: cnOld, newPath: cnNew })

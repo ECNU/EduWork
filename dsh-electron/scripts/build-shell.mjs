@@ -85,8 +85,15 @@ for (const name of ['embedded-views.mjs', 'embedded-policy.mjs']) {
 }
 await copyFile(join(repository, 'dsh-electron/src/installed-updates.mjs'), join(output, 'src/installed-updates.mjs'))
 await copyFile(join(repository, 'dsh-host/product-profile.mjs'), join(output, 'src/product-profile.mjs'))
-// Copied adapters sit flat in src/, so repo-relative host imports must be rewritten before esbuild.
-for (const [name, rewrites] of [['alpha-update-migration.mjs', [['../../dsh-host/configuration-file.mjs','./configuration-file.mjs'], ['../../dsh-host/dsh-compatibility.mjs','./dsh-compatibility.mjs']]], ['upgrade-recovery.mjs', [['../../dsh-host/product-profile.mjs','./product-profile.mjs']]], ['portable-import.mjs', [['../../dsh-host/vendor/jsonc-parser/parser.js','./vendor/jsonc-parser/parser.js']]]]) {
+const sessionFramesSource = 'dsh-plugins/workbench-native/lib/import-zstd.js'
+await copyFile(join(repository, sessionFramesSource), join(output, 'src/import-zstd.mjs'))
+// Copied adapters sit flat in src/, so repo-relative imports must be rewritten before esbuild.
+for (const [name, rewrites] of [
+  ['session-header-remap.mjs', [['../../' + sessionFramesSource, './import-zstd.mjs']]],
+  ['alpha-update-migration.mjs', [['../../dsh-host/configuration-file.mjs','./configuration-file.mjs'], ['../../dsh-host/dsh-compatibility.mjs','./dsh-compatibility.mjs']]],
+  ['upgrade-recovery.mjs', [['../../dsh-host/product-profile.mjs','./product-profile.mjs']]],
+  ['portable-import.mjs', [['../../dsh-host/vendor/jsonc-parser/parser.js','./vendor/jsonc-parser/parser.js']]],
+]) {
   let text = await readFile(join(output, 'src', name), 'utf8')
   for (const [from, to] of rewrites) {
     if (!text.includes(from)) throw new Error(`Native shell rewrite target missing in ${name}: ${from}`)
@@ -148,6 +155,7 @@ for (const name of ['native-profile.mjs', 'settings-migration.mjs']) adapters['d
 }
 adapters['dsh-host/publisher-bootstrap.mjs'] = digest(await readFile(join(repository, 'dsh-host/publisher-bootstrap.mjs')))
 for (const name of ['configuration-documentation.mjs', 'configuration-reference.mjs', 'configuration-plugin-options.mjs', 'dsh-compatibility.mjs', 'runtime-layout.mjs']) adapters['dsh-host/' + name] = digest(await readFile(join(repository, 'dsh-host', name)))
+adapters[sessionFramesSource] = digest(await readFile(join(repository, sessionFramesSource)))
 adapters['dsh-host/configuration-file.mjs'] = digest(await readFile(join(repository, 'dsh-host/configuration-file.mjs')))
 for (const name of electronAdapters) adapters['dsh-electron/src/' + name] = digest(await readFile(join(repository, 'dsh-electron/src', name)))
 adapters['dsh-electron/src/installed-updates.mjs'] = digest(await readFile(join(repository, 'dsh-electron/src/installed-updates.mjs')))
