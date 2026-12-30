@@ -129,3 +129,37 @@ test('recheck the lease and phase after user confirmation, before any changes', 
   await assert.rejects(open().restore(() => { state.phase = 'ready'; return true }), /当前升级状态/)
   assert.deepEqual(state.calls, [])
 })
+
+test('backup cleanup binds a single main-process selection without accepting a path or a token', async t => {
+  const { open, recovery, state } = await fixture(t, 'restored')
+  const id = 'ab'.repeat(8), token = 'cd'.repeat(32)
+  const moved = []
+  const trash = async path => { moved.push(path) }
+  const backup = ({ paths }) => join(paths.home, '..', 'upgrade-0.4', id, 'data')
+  recovery.previewUpgradeCleanup = async options => [{ backup: backup(options), token, bytes: 42 }]
+  recovery.cleanupUpgradeBackup = async options => {
+    assert.equal(options.token, token)
+    await options.trash(backup(options))
+  }
+  assert.equal(await open().cleanup(() => undefined, trash), false)
+  for (const bad of [true, token, '../data', -1, 1]) {
+    await assert.rejects(open().cleanup(() => bad, trash), /重新选择/)
+  }
+  await assert.rejects(open().cleanup(() => { state.offline = false; return 0 }, trash), /完全退出/)
+  state.offline = true
+  assert.deepEqual(moved, [])
+  assert.equal(await open().cleanup(items => {
+    assert.deepEqual(items, [{ id, bytes: 42 }])
+    return 0
+  }, trash), true)
+  assert.equal(moved.length, 1)
+  recovery.cleanupUpgradeBackup = options => options.trash(options.paths.home)
+  await assert.rejects(open().cleanup(() => 0, trash), /副本已变化/)
+  recovery.previewUpgradeCleanup = async options => [{ backup: options.paths.home, token, bytes: 42 }]
+  await assert.rejects(open().cleanup(() => 0, trash), /无法核对/)
+  for (const phase of ['started', 'restoring', 'unknown']) {
+    state.phase = phase
+    await assert.rejects(open().cleanup(() => 0, trash), /当前升级状态/)
+  }
+  assert.equal(moved.length, 1)
+})

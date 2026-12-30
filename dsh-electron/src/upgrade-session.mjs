@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { readMigrationJSON } from './first-run-migration-intent.mjs'
 
 // Main process only. The caller owns exclusive access for the whole operation,
@@ -53,6 +53,39 @@ export function desktopUpgradeSession({ recovery, paths, distribution, isOffline
         if (phase() !== 'ready') throw Error('升级就绪记录未生效。')
         return true
       }
+    },
+
+    // The recovery provider owns the list and revalidates the token. The
+    // caller supplies a main-process trash function, never an IPC path.
+    async cleanup(select, trash) {
+      const state = await check('protected', 'ready', 'restored')
+      if (typeof trash !== 'function') throw Error('当前无法移入回收站。')
+      const previews = await recovery.previewUpgradeCleanup(options)
+      if (!Array.isArray(previews)) throw Error('无法核对可清理副本。')
+      const history = join(dirname(paths.home), 'upgrade-0.4')
+      const seen = new Set()
+      const items = previews.map(({ backup, token, bytes }) => {
+        const id = typeof backup === 'string' && basename(dirname(backup))
+        if (!id || !/^[a-f0-9]{16}$/.test(id) || backup !== join(history, id, 'data') ||
+          typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) || seen.has(token)) throw Error('无法核对可清理副本。')
+        seen.add(token)
+        return { id, backup, token, bytes: estimate(bytes) }
+      })
+      if (!items.length) return false
+      const index = await select(items.map(({ id, bytes }) => ({ id, bytes })))
+      if (index === undefined || index === null) return false
+      if (!Number.isSafeInteger(index) || !items[index]) throw Error('请重新选择可清理副本。')
+      const { token, backup } = items[index]
+      await check(state)
+      let moved = false
+      await recovery.cleanupUpgradeBackup({ ...options, token, trash: async path => {
+        if (moved || path !== backup) throw Error('可清理副本已变化。')
+        await check(state)
+        moved = true
+        await trash(backup)
+      } })
+      if (!moved) throw Error('副本未移入回收站。')
+      return true
     },
 
     // Never roll back a merely protected profile: the old client may have
