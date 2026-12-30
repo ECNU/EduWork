@@ -8,25 +8,27 @@
 | --- | --- | --- |
 | 本机开发 | `node scripts/local-desktop-pipeline.mjs` | 当前平台的开发包，可选择安装 |
 | Linux x64 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
-| main 产品输入更新后的 CI | `development-desktop.yml` | 双平台开发包 artifact |
-| feature 分支验证 | 手动运行 `development-desktop.yml`，选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
+| PR 与 `main` 更新 | `validate-local-web.yml` 和 `packages.yml` | 源码检查、按变更范围执行的 Web 装配和 npm 包检查 |
+| 桌面开发包 | 在 Actions 中手动运行 **Build desktop apps**（`development-desktop.yml`），选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
 | 手动候选 | `desktop-candidates.yml`，选择 `node` | 双平台候选 artifact；经授权可发布 GitHub Release |
 
 手动候选使用 Product SemVer：`X.Y.Z` 为 stable，`X.Y.Z-alpha.N`、`-beta.N`、`-rc.N` 和 `-dev.YYYYMMDD.N` 为预发布。本 PR 不修改产品版本。发布说明须先经项目负责人确认并保存为 `docs/releases/<版本>.md`；CI 只读取该文件。发布须从 main 构建，两个平台都完成验收。[发行指南](RELEASE.md)说明后续人工验收和发布授权。
 
-手动开发包验证不需要发行说明，也不会创建 Release。新 workflow 文件尚未进入仓库默认分支时，可运行已注册的 `desktop-candidates.yml`：选择 feature 分支、`build_mode=node`、`development=true`、开发版本及目标平台，并保持发布关闭、发行说明为空、审批未勾选。
+合入 `main` 后不会自动生成桌面开发包。需要实测时，在工作流中选择 `main` 或开发分支。默认 `platform=both` 构建 Windows x64 和 macOS 双架构，也可单选 `windows`、`linux`、`macos`、`macos-arm64` 或 `macos-x64`。开发包无需发行说明，也不会创建 Release。
 
 Windows 迁移开发可手动运行 `development-desktop.yml`，选择实现分支、`platform=windows` 并勾选 `windows_installed_candidate` 或 `windows_installer_candidate`。流水线先构建并检查便携包启动，再复用同一批输入组装 `installed` 布局。勾选 `windows_installed_candidate` 时，程序与源码身份回执上传为 `windows-installed-candidate` artifact（保留 7 天）。下载后运行 `electron-candidate/EduWork-Electron.exe`，验收旧数据迁入、凭据解密和冷启动。回执将这些安装版运行验收标为未执行。
 
 勾选 `windows_installer_candidate` 时，流水线用锁定的 electron-builder 和 NSIS 生成按用户安装的安装器，上传为 `windows-installer-candidate` artifact（保留 7 天）。开发和正式安装器打包前均检查 electron-builder 的实装版本、本地锁定版本和锁定 DSH 提交的 `pnpm-lock.yaml` 桌面条目一致。安装器默认装到 `%LOCALAPPDATA%\Programs\EduWork\<发行标识>`，数据存于 `%LOCALAPPDATA%\EduWork\<发行标识>`，默认卸载保留数据。验收可用 `installed_update_url` 指定 HTTPS 静态源；配置更新源后，artifact 另含通道文件和 `.blockmap`。
 
-Windows 安装版使用 `electron-updater`。正式公版 Windows 构建在便携启动验收后，用同一批输入生成安装器，再在同一 Windows runner 静默按用户安装、用隔离数据目录启动并卸载。构建校验对应的通道文件（稳定版为 `latest.yml`，`-dev` 版为 `dev.yml`）是否与实际安装器一致。学校版、Mac 和日常开发构建不变。
+Windows 安装版使用 `electron-updater`。正式公版 Windows 构建在便携启动验收后，用同一批输入生成安装器，再在同一 Windows runner 静默按用户安装、用隔离数据目录启动并卸载。构建校验对应的通道文件（稳定版为 `latest.yml`，`-dev` 版为 `dev.yml`）是否与实际安装器一致。
+
+公版和机构版的 Windows 安装版使用相同的 DSH 0.3 npm 装配校验和 ASAR 封装流程。机构从已签名便携包派生安装版时，应在独立副本中写入安装版配置，然后调用 `dsh-electron/scripts/assemble-windows.mjs` 的 `finalizeWindowsInstalledLayout({ output, upstream, version, distribution })`。其中 `output` 指向安装版副本，`upstream` 指向锁定的 DSH 源码检出。该步骤将运行时封装到 `resources/product/app.asar`，逐字节核对保留在 `app.asar.unpacked/dsh/` 下的原生文件，再更新 `release.json` 并生成安装清单。独立验收副本也要执行相同步骤。便携包继续保留 `resources/product/d/`。
 
 Windows 便携版继续使用 Go 更新器，不会请求安装器通道文件或 `.blockmap`。公版 Windows 正式 Release 同时附带便携版和安装版更新资产；发布任务在无 npm 依赖的发布 job 校验固定文件名、回执字节数及 SHA-256。`ps1` 路径不能发布公版 Windows 候选。渠道和发布要求见[更新指南](UPDATES.md)。
 
 ## CI 检查范围
 
-PR 和 main push 共用 `scripts/ci-changes.mjs` 判断变更范围。普通文档、网站、更新清单、独立 npm 包源码，以及只刷新时间和源码哈希的 `source-receipt.json`，不会触发产品装配。产品锁、Host、桌面外壳、Skill、资源、构建脚本和 CI 配置变化仍执行构建；未知路径或无法取得比较基准时执行完整检查。
+PR 和 `main` 更新共用 `scripts/ci-changes.mjs` 判断变更范围。普通文档、网站、更新清单、独立 npm 包源码，以及只刷新时间和源码哈希的 `source-receipt.json`，不会触发产品装配。产品锁、Host、桌面外壳、Skill、资源、构建脚本和 CI 配置变化仍执行 Web 装配，PR 另按范围执行 DSH 集成检查。未知路径或无法取得比较基准时执行完整检查。
 
 源码、收据格式和版本、文档检查始终保留。独立包执行对应的检查与打包；DSH 集成还覆盖直接读取源码的桌宠、memory、Studio、OIDC、mail、文献探针和各包 manifest。Windows 打包直接读取的语音模型清单变化也会触发装配。判断、必要任务失败或异常取消都会使结果检查失败。手动验证和正式候选继续执行完整检查，平台矩阵与发布流程保持一致。
 
@@ -119,7 +121,7 @@ macOS 启动验收从启动应用到显示「新建会话」和产品标题共�
 
 当前内核、迁移规则及保留的适配见 [DSH 0.2.2 集成说明](CORE-022.md)。
 
-本机开发包、自动开发包和手动候选的 Node 入口都按 `config/desktop-build.json` 选择同一锁定组合：从已校验的 npm 包准备 DSH `0.3.0-rc.5` Runtime 和 18 个独立插件包，从锁定的上游提交构建 Host、Electron 壳，并构建产品专属扩展，然后安装平台原生资源、打包并启动归档中的应用。独立插件不在产品装配时重建或覆盖；其版本、来源与内容校验见[包维护与发布](PACKAGES.md#客户端装配)。保留的 PowerShell 候选也使用该组合；Node 负责阶段依赖、缓存和回执，不调用 PowerShell 脚本。[流程图](assets/build-pipeline.svg)和[流水线提案](proposals/build-pipeline-stages/README.md)给出阶段关系。
+本机开发包、手动开发包和手动候选的 Node 入口都按 `config/desktop-build.json` 选择同一锁定组合：从已校验的 npm 包准备 DSH `0.3.0-rc.5` Runtime 和 18 个独立插件包，从锁定的上游提交构建 Host、Electron 壳，并构建产品专属扩展，然后安装平台原生资源、打包并启动归档中的应用。独立插件不在产品装配时重建或覆盖；其版本、来源与内容校验见[包维护与发布](PACKAGES.md#客户端装配)。保留的 PowerShell 候选也使用该组合；Node 负责阶段依赖、缓存和回执，不调用 PowerShell 脚本。[流程图](assets/build-pipeline.svg)和[流水线提案](proposals/build-pipeline-stages/README.md)给出阶段关系。
 
 稳定版要求 Windows 更新契约及 macOS Sparkle 配置；用户可在设置中控制软件更新，预发布沿用用户选择。候选的 Windows ZIP 与安装包、macOS ZIP 与 DMG 都会校验哈希、归档内容和启动结果。macOS DMG 从通过 ZIP 验收的同一应用生成，挂载只读镜像后核对应用签名与内容。签名仍是 ad-hoc；系统权限、机构登录、升级体验等人工验收见 [发行指南](RELEASE.md)。
 

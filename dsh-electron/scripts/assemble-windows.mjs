@@ -1,5 +1,5 @@
-import { isDsh030Development, isDsh030Public, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
-import { RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/runtime-layout.mjs'
+import { isDsh030Development, isDsh030NpmDesktop, isDsh030Runtime } from '../../dsh-host/dsh-compatibility.mjs'
+import { productRuntimeLayout, RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/runtime-layout.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 import { packWindowsProductAsar } from '../../scripts/lib/windows-asar-runtime.mjs'
 // Assembles the independent Windows Electron candidate from the frozen desktop
@@ -62,6 +62,31 @@ export async function writeInstalledManifest({ output, version, distribution }) 
     },
     files,
   })
+}
+
+// Also used when deriving an installer from a copy of a signed portable
+// payload. Seal only the installed copy, then inventory its final bytes.
+export async function finalizeWindowsInstalledLayout({ output, upstream, version, distribution }) {
+  const product = join(output, 'resources/product')
+  const desktop = await readJSON(join(output, 'resources/app/eduwork.desktop.json'))
+  const identity = await readJSON(join(product, 'assembly.json'))
+  const releasePath = join(output, 'release.json')
+  const release = await readJSON(releasePath)
+  if (desktop.dataLayout !== 'installed' || desktop.productVersion !== version || desktop.distribution !== distribution ||
+      release.version !== version || release.distribution !== distribution ||
+      identity.version !== version || identity.distribution !== distribution ||
+      identity.dshVersion !== release.dshVersion || identity.dshCommit !== release.dshCommit) {
+    throw new Error('Windows installed candidate identity or layout mismatch')
+  }
+  if (productRuntimeLayout(identity) !== RUNTIME_LAYOUT_LOOSE || productRuntimeLayout(release) !== RUNTIME_LAYOUT_LOOSE) {
+    throw new Error('Windows installed candidate requires an unpacked input')
+  }
+  if (identity.dshVersion.startsWith('0.3.')) {
+    if (!isDsh030NpmDesktop(identity)) throw new Error('Expected a prepared desktop with locked npm plugins')
+    const asar = await packWindowsProductAsar({ upstream, product, requireOfficeKit: true })
+    await writeJSON(releasePath, { ...release, runtimeLayout: RUNTIME_LAYOUT_ASAR_DSH, asar })
+  }
+  await writeInstalledManifest({ output, version, distribution })
 }
 
 export function desktopAppPackage({ identity, version, dataLayout = 'portable' }) {
@@ -185,7 +210,6 @@ export async function assembleWindows({
     throw new Error(`Electron built-in Node.js (${electronNodeVersion}) differs from pinned ${nodeVersion}`)
   }
 
-  const useAsar = dataLayout === 'installed' && isDsh030Public(identity)
   await copyTree(electronRuntime, output, payloadFilters)
   const electronLocales = await pruneElectronLocales(output, 'win32')
   const app = join(output, 'resources/app')
@@ -199,7 +223,6 @@ export async function assembleWindows({
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
   if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
-  const asarSummary = useAsar ? await packWindowsProductAsar({ upstream, product: join(output, 'resources/product'), requireOfficeKit: true }) : null
   await ensureDir(join(output, 'resources/runtime/bin'))
   await copyFileTo(join(scriptRoot, 'node-bin/node.cmd'), join(output, 'resources/runtime/bin/node.cmd'))
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
@@ -287,8 +310,7 @@ export async function assembleWindows({
     nodeVersion: electronNodeVersion,
     nodeRuntime: 'electron',
     nodeSHA256: await sha256File(executable),
-    runtimeLayout: asarSummary ? RUNTIME_LAYOUT_ASAR_DSH : RUNTIME_LAYOUT_LOOSE,
-    ...(asarSummary ? { asar: asarSummary } : {}),
+    runtimeLayout: RUNTIME_LAYOUT_LOOSE,
     published: false,
     automaticUpdates: config.updateChannel !== 'disabled-candidate',
     pluginPolicy: 'frozen-candidate',
@@ -315,7 +337,7 @@ export async function assembleWindows({
       'Settings > Import history. Existing credentials and settings remain unchanged.',
     ]),
   ].join('\n'))
-  if (dataLayout === 'installed') await writeInstalledManifest({ output, version, distribution: identity.distribution })
+  if (dataLayout === 'installed') await finalizeWindowsInstalledLayout({ output, upstream, version, distribution: identity.distribution })
   console.log(`Independent Electron candidate assembled: ${output}`)
   return output
 }

@@ -35,7 +35,24 @@ export async function readPublisherBootstrap({ ownership, product, platform = pr
   return { ...trusted, migrateFrom, configurationOnlySources }
 }
 
-export async function publisherBootstrap({ ownership, product, distribution, version, configPath, dataRoot, identity = {}, legacyConfigPath, migrateLegacy = true, deferSkillsSource = false }) {
+// The record can trigger a check, never select a source or authorize content.
+async function upgradeRefresh(logs, version, launch) {
+  if (!logs || (launch && (launch.kind !== 'electron-update-v1' || launch.version !== version))) return
+  try {
+    const path = join(logs, 'desktop-start.json')
+    const info = await lstat(path)
+    if (!info.isFile() || info.size > 16384) return
+    const prior = JSON.parse(await readFile(path, 'utf8'))
+    if (prior?.shell !== 'electron' || typeof prior.productVersion !== 'string') return
+    if (compareVersions(version, prior.productVersion) > 0) return { upgrade: true }
+    if (version === prior.productVersion && prior.contentRetry) return { retry: prior.contentRetry }
+  } catch (error) {
+    // A portable update can have a verified handoff but no old log.
+    if (error.code === 'ENOENT' && launch) return { upgrade: true }
+  }
+}
+
+export async function publisherBootstrap({ ownership, product, distribution, version, configPath, dataRoot, logs, launch, identity = {}, legacyConfigPath, migrateLegacy = true, deferSkillsSource = false }) {
   if (ownership !== 'publisher') return null
   const trusted = await readPublisherBootstrap({ ownership, product })
   const file = await new ConfigurationFile(configPath, dataRoot).open()
@@ -148,7 +165,12 @@ export async function publisherBootstrap({ ownership, product, distribution, ver
   }
   const config = loadUserConfig(configPath)
   const effectiveSource = defer && (adopt || retiring) ? source : config.contentUpdates
-  return { configPath, source: effectiveSource, adoptingSkills: Boolean(adopt || split && retiring), updates: config.updates, migratedFrom, file,
+  // Only the bundled publisher's feeds. Defer writing the new source during
+  // portable rollback protection, but do not skip an ordinary updater launch.
+  const refreshOnUpgrade = source && effectiveSource && migrateLegacy && (!deferSkillsSource || launch) &&
+    effectiveSource.skillsBaseURL === source.skillsBaseURL && scopeOf(effectiveSource) === targetScope &&
+    await upgradeRefresh(logs, version, launch)
+  return { configPath, source: effectiveSource, adoptingSkills: Boolean(adopt || split && retiring), refreshOnUpgrade, updates: config.updates, migratedFrom, file,
     requiresConfiguration: Boolean(targetScope && file.state.requiredConfigurationScope === targetScope && effectiveSource?.configuration &&
       scopeOf(effectiveSource) === targetScope && file.state.defaults?.scope !== targetScope),
     hasBaseline: config.organizations.length > 0 }
@@ -169,8 +191,37 @@ export function startupCancelledError() {
   return Object.assign(new Error('Desktop preparation was cancelled'), { code: 'EDUWORK_STARTUP_CANCELLED' })
 }
 
+async function stageUpgradeContent(manager, bootstrap, cancelled) {
+  // Share a network budget, not a transaction. Existing pending content takes
+  // precedence. Normal prepare / Host ready / rollback still own activation.
+  const signal = AbortSignal.timeout(4000)
+  const { upgrade, retry } = bootstrap.refreshOnUpgrade
+  const feeds = { configuration: manager.configurationFeed ?? manager }
+  // Enrollment already has its own first-download attempt.
+  if (manager.skillsFeed && !manager.skillsBlocked && !bootstrap.adoptingSkills) feeds.skills = manager.skillsFeed
+  await Promise.all(Object.entries(feeds).map(async ([name, feed]) => {
+    if (!upgrade && (retry?.policy !== manager.policy || retry[name] !== true)) return
+    if (!feed.snapshot().enabled || feed.state.pending || cancelled()) return
+    // Retry a transport failure on the next ordinary launch only. Never opt
+    // into retrying rejected trials, or schedule retries for invalid content.
+    const onUnavailable = () => {
+      if (upgrade && !cancelled()) {
+        bootstrap.contentRetry ??= { policy: manager.policy }
+        bootstrap.contentRetry[name] = true
+      }
+    }
+    const offer = await feed.check({ signal, onUnavailable })
+    if (offer.state !== 'available' || cancelled()) return
+    if (signal.aborted) return onUnavailable()
+    await feed.download({ signal, onUnavailable })
+  }))
+  if (cancelled()) throw startupCancelledError()
+}
+
 export async function preparePublisherContent(manager, bootstrap, { onDownload = () => {}, cancelled = () => false } = {}) {
   try {
+    if (bootstrap?.refreshOnUpgrade && bootstrap.hasBaseline && !bootstrap.requiresConfiguration)
+      await stageUpgradeContent(manager, bootstrap, cancelled)
     let firstDownload = bootstrap?.adoptingSkills ?? false
     const managed = await preparePublisherContentTrial(manager.configurationFeed ?? manager, bootstrap, () => {
       firstDownload = true

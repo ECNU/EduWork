@@ -110,4 +110,4 @@ GitHub 托管的构建产物由 GitHub 托管的发布任务读取、校验和�
 
 Release notes 必须先与项目负责人讨论确认，不由代理自行编写或由构建脚本生成。确认后将原文保存为 `docs/releases/<版本>.md`，填写路径并勾选 `notes_approved`。发行包含社区贡献时，在说明中列出贡献者的 GitHub 用户名、改动和 PR 链接。真实登录、模型对话、系统权限和升级行为由维护者在目标平台另行验收；CI 回执只记录实际执行的检查。
 
-日常 `main` 更新由 [双平台开发包工作流](../.github/workflows/development-desktop.yml)自动构建并保留 artifact，不创建 GitHub Release。GitHub 只发布 Electron；Go 过渡包仍走旧 OSS 渠道。构建命令与平台输入见[构建指南](BUILD.md)，macOS 签名和安装要求见[macOS 支持](MACOS.md)。
+日常 `main` 更新保留源码、Web 和 npm 检查。需要桌面开发包时，手动运行 [Build desktop apps](../.github/workflows/development-desktop.yml) 并选择目标平台。该工作流只保留 artifact，不创建 GitHub Release。GitHub 只发布 Electron；Go 过渡包仍走旧 OSS 渠道。构建命令与平台输入见[构建指南](BUILD.md)，macOS 签名和安装要求见[macOS 支持](MACOS.md)。

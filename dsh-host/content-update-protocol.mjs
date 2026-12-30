@@ -185,11 +185,21 @@ export function historicalConfiguration(bytes, manifest) {
   return configuration
 }
 
-export async function fetchContent(url, limit, {fetchImpl=fetch,signal,onProgress}={}) {
-  const response=await fetchImpl(url,{redirect:'error',signal,headers:{'Cache-Control':'no-cache'}})
-  if(!response.ok)throw Error(`内容更新服务返回 ${response.status}`)
+export async function fetchContent(url, limit, {fetchImpl=fetch,signal,onProgress,onUnavailable}={}) {
+  let response
+  try { response=await fetchImpl(url,{redirect:'error',signal,headers:{'Cache-Control':'no-cache'}}) }
+  catch(error) { onUnavailable?.();throw error }
+  if(!response.ok) {
+    if(response.status===408||response.status===429||response.status>=500)onUnavailable?.()
+    throw Error(`内容更新服务返回 ${response.status}`)
+  }
   if(Number(response.headers.get('content-length'))>limit)throw Error('内容下载超出大小限制')
   const chunks=[];let size=0
-  for await(const part of response.body) { size+=part.length;if(size>limit)throw Error('内容下载超出大小限制');chunks.push(Buffer.from(part));onProgress?.(size) }
+  try {
+    for await(const part of response.body) { size+=part.length;if(size>limit)throw Error('内容下载超出大小限制');chunks.push(Buffer.from(part));onProgress?.(size) }
+  } catch(error) {
+    if(size<=limit)onUnavailable?.()
+    throw error
+  }
   return Buffer.concat(chunks)
 }
