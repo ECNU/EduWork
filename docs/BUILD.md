@@ -7,6 +7,7 @@
 | 场景 | 入口 | 产物 |
 | --- | --- | --- |
 | 本机开发 | `node scripts/local-desktop-pipeline.mjs` | 当前平台的开发包，可选择安装 |
+| DSH 0.4 插件联调 | [独立 npm Runtime 和 Web 验证](DSH-0.4.md) | 临时 Web 环境和插件兼容性报告 |
 | Linux x64 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
 | PR 与 `main` 更新 | `validate-local-web.yml` 和 `packages.yml` | 源码检查、按变更范围执行的 Web 装配和 npm 包检查 |
 | 桌面开发包 | 在 Actions 中手动运行 **Build desktop apps**（`development-desktop.yml`），选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
