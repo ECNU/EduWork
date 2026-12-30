@@ -40,7 +40,9 @@ The model decides when to save or search. This version has no separate backgroun
 
 Semantic records use the official storage-domain SQLite backend: domain `local_memory`, version 1, tables `records`, `session_policies`, `tombstones`. The bundle uses `$DSH_HOME/memory.sqlite3`. Default capacity is 400 records (configurable 16–10,000); ordinary unused records may be pruned after 30 days when a new record is written. User-retained and importance-3 records are protected. If every record is protected, new writes fail rather than evict protected data.
 
-Semantic recall uses CJK-aware lexical matching and recency/importance/use signals. Historical conversation retrieval uses DSH's official Session Query service and its FTS5 derived index at `$DSH_HOME/session-query-memory.sqlite3`; original sessions remain in DSH's JSONL persistence. It returns bounded excerpts with `dsh-session:` references, not the entire archive.
+Semantic recall uses CJK-aware lexical matching and recency, importance and use signals. On hosts with multi-directory workspaces, the model uses DSH Session Search to retrieve unarchived chats in the current workspace. Retry incomplete searches later. You can still search globally from the sidebar with model retrieval off. DSH retains the original sessions.
+
+New project memories use workspace IDs. Several workspaces can share one directory. Older records with only a directory remain available for viewing, editing and export in Settings without automatic assignment. Suppression markers for the old directory still block automatic relearning. User memories remain global. Session sources follow workspace membership and the retrieval setting.
 
 Forget markers contain hashes, not prose. Matching is lexical and approximate: materially reworded facts may evade suppression. Markers currently have no count limit. Clearing memories does not delete original conversations.
 

@@ -217,7 +217,7 @@ function attachMemoryStyles() {
 const zh = {
   nav: '个性化', title: '记忆', intro: '让应用在不同对话之间记住有用的信息。记忆仅保存在这台设备上。',
   enable: '启用本地记忆', enableHint: '允许应用使用和生成本地记忆。默认开启，可随时关闭。',
-  search: '允许检索过往对话', searchHint: '需要连续上下文或原始依据时，在本机搜索相关对话，并保留可追溯的会话引用。不会把全部历史对话注入当前上下文。',
+  search: '允许检索过往对话', searchHint: '在支持多目录的工作区，模型只能检索本工作区未归档的对话。关闭后仍可自行在侧栏搜索。',
   external: '允许从使用工具的聊天生成记忆', externalHint: '开启后，Web、邮件、文件和其他工具参与的聊天可以自动产生记忆；保存的记忆仍会保留来源引用。',
   chat: '对话控制', chatHint: '在任一对话输入 /memories，可单独控制该对话是否使用记忆、检索过往对话以及参与后续生成。',
   data: '本地数据', count: '已保存 {count} 条记忆，另有 {suppressed} 条遗忘标记。', export: '导出', import: '导入', manage: '管理记忆', closeManager: '关闭记忆管理',
@@ -240,7 +240,7 @@ const zh = {
 const en = {
   nav: 'Personalization', title: 'Memory', intro: 'Let the app remember useful details across chats. Memory stays on this device.',
   enable: 'Enable local memories', enableHint: 'Allow the app to use and generate local memories. On by default and always under your control.',
-  search: 'Reference prior chats', searchHint: 'When continuity or primary evidence matters, search relevant chats on this device and retain a traceable conversation citation. Full history is never injected wholesale.',
+  search: 'Reference prior chats', searchHint: 'On hosts with multi-directory workspaces, the model can only search unarchived chats in this workspace. You can still search the sidebar when this is off.',
   external: 'Allow local memory generation from tool-assisted chats', externalHint: 'When enabled, chats using web, mail, files, and other tools may generate memories automatically. Saved memories retain source citations.',
   chat: 'Chat controls', chatHint: 'Type /memories in any chat to control memory use, prior-chat retrieval, and whether that chat contributes to future memory generation.',
   data: 'Local data', count: '{count} memories saved, plus {suppressed} forget markers.', export: 'Export', import: 'Import', manage: 'Manage memories', closeManager: 'Close memory manager',
