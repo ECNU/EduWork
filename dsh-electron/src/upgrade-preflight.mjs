@@ -58,7 +58,7 @@ function currentWorkspaces({ global, tables }) {
   return true
 }
 
-function storageVersion(folder, name) {
+function readStorage(folder, name) {
   const data = read(join(folder, name + '.json'))
   if (!data) return
   if (data.unit?.name !== name || !Number.isInteger(data.unit.version) || !record(data.tables)
@@ -69,15 +69,29 @@ function storageVersion(folder, name) {
       !record(task) || !record(task.record) || Object.hasOwn(task, 'sessionId') ||
       !['session', 'new', 'new_once'].includes(task.target?.kind)))) throw Error('Unverified schedule task')
   }
-  return data.unit.version
+  return data
+}
+
+// rc.2 leaves a v2 schedule on disk until an edit or delivery. Only accept
+// the verified upgrade case with unambiguous, existing Session targets.
+function retainedSchedule(workspace, schedule) {
+  if (workspace?.unit.version !== 3 || !record(schedule.tables.tasks)) return false
+  const members = new Set(Object.values(workspace.tables.workspaces).flatMap(row => row.sessionIds))
+  return Object.entries(schedule.tables.tasks).every(([id, task]) =>
+    record(task) && task.record?.id === id && !Object.hasOwn(task, 'pendingDelivery') &&
+    !Object.hasOwn(task, 'sessionId') && task.target?.kind === 'session' && members.has(task.target.sessionId))
 }
 
 // Run before Chromium selects userData. The build supplies the *engine* version,
 // not the independently versioned desktop release. This is a read-only stop
 // condition, never evidence that writers have stopped or a backup is valid.
-export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migrationPending, dshVersion = import.meta.eduworkDshVersion }) {
+export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migrationPending, readUpgradeState,
+  dshVersion = import.meta.eduworkDshVersion }) {
   if (legacyDesktopEngine(dshVersion)) return
   if (!dsh04.test(dshVersion)) return unknown
+  // The deployed portable helper rolls back binaries and relaunches the old
+  // executable on a failed handshake. It cannot roll back 0.4 data.
+  if (argv.includes('--update-health-file')) return '当前测试版不支持通过旧版便携更新器启动。'
   try {
     const { home, userData, logs } = paths
     // Non-installed smoke runs override the data directory, not paths.userRoot.
@@ -92,10 +106,16 @@ export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migra
       entry(current)
     }
     const history = join(dataRoot, 'upgrade-0.4')
-    if (entry(history)) {
-      if (entry(join(history, 'restoring'))) return '上次恢复尚未完成。请保留原目录和副本，继续恢复后再启动。'
-      if (entry(join(history, 'after'))) return '检测到回退相关数据。请先检查恢复进度并保留升级前后的数据，再安排升级。'
-      if (readdirSync(history).length) return '已发现升级记录，尚未确认迁移完成。请保留原目录和副本，检查升级状态后再启动。'
+    const hasHistory = entry(history) && readdirSync(history).length > 0
+    if (hasHistory) {
+      // Only the recovery provider can interpret generations. Until it is
+      // bundled, a nonempty history cannot authorize an ordinary launch.
+      const phase = readUpgradeState?.({ paths, distribution })
+      if (phase === 'restoring') return '上次恢复尚未完成。请保留原目录和副本，继续恢复后再启动。'
+      if (phase === 'restored') return '已回退到旧版，请保留新版归档并重新确认升级。'
+      if (phase === 'started') return '上次升级未完成，请先检查恢复选项。'
+      if (phase === 'protected') return '旧版数据已备份，请确认是否继续升级。'
+      if (phase !== 'ready') return '无法确认升级记录，请保留原目录和副本，检查升级状态后再启动。'
     }
     // Legacy Wails imports happen later in startup, even for an empty target.
     if (migrationPending) return '检测到待处理的迁移记录。请保留原目录和迁移记录，确认迁移状态后再启动。'
@@ -104,6 +124,7 @@ export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migra
     const hasBrowser = entry(userData) && readdirSync(userData).length > 0
     const previous = entry(logs) ? read(join(logs, 'desktop-start.json')) : undefined
     if (!hasHome && !hasBrowser && !previous) {
+      if (hasHistory) return unknown
       if (entry(join(userRoot, '.eduwork-migration.json'), false)) return unknown
       return
     }
@@ -111,12 +132,14 @@ export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migra
     if (owner && (owner.schemaVersion !== 1 || owner.shell !== 'electron' || owner.distribution !== distribution)) return unknown
     const storage = join(home, 'storages')
     entry(storage)
-    const workspace = storageVersion(storage, 'workspace')
-    const schedule = storageVersion(storage, 'schedule')
-    if (workspace === 2 || schedule === 1 || schedule === 2 || /^0\.[123]\./u.test(previous?.dshVersion)) return legacy
+    const workspace = readStorage(storage, 'workspace')
+    const schedule = readStorage(storage, 'schedule')
+    const version = schedule?.unit.version
+    if (workspace?.unit.version === 2 || version === 1 || /^0\.[123]\./u.test(previous?.dshVersion)) return legacy
+    if (version === 2 && (!hasHistory || !retainedSchedule(workspace, schedule))) return legacy
     // desktop-start.json is written *before* Host readiness. A log alone
     // cannot authorize a partially converted or unowned profile.
     if (!owner || previous?.shell !== 'electron' || !dsh04.test(previous.dshVersion)
-      || workspace !== 3 || (schedule !== undefined && schedule !== 3)) return unknown
+      || workspace?.unit.version !== 3 || (schedule && version !== 2 && version !== 3)) return unknown
   } catch { return unknown }
 }

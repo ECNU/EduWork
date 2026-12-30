@@ -61,7 +61,7 @@ for (const [platform, layout] of [['win32', 'installed'], ['win32', 'portable'],
 }
 
 test('same-directory environments remain independent and a v3 envelope cannot hide migration work', t => {
-  const { current, storage, put, block, root } = fixture(t)
+  const { current, storage, put, block, root, history } = fixture(t)
   current()
   const file = join(storage, 'workspace.json')
   const data = JSON.parse(readFileSync(file))
@@ -95,6 +95,25 @@ test('same-directory environments remain independent and a v3 envelope cannot hi
   const task = { record: {}, sessionId: 'a' }
   put(join(storage, 'schedule.json'), { unit: { name: 'schedule', version: 3 }, tables: { tasks: { task } } })
   assert.match(block(), /无法确认/)
+  const check = () => block({ readUpgradeState: () => 'ready' })
+  const schedule = row => put(join(storage, 'schedule.json'), {
+    unit: { name: 'schedule', version: 2 }, tables: { tasks: { task: row } },
+  })
+  const retained = { record: { id: 'task' }, target: { kind: 'session', sessionId: 'a' } }
+  schedule(retained)
+  assert.match(check(), /旧版/)
+  put(join(history, 'current.json'), 'synthetic')
+  assert.equal(check(), undefined)
+  for (const invalid of [
+    { ...retained, target: { kind: 'session', sessionId: 'orphan' } },
+    { ...retained, target: { kind: 'new' } },
+    { ...retained, record: { id: 'other' } },
+    { ...retained, sessionId: 'b' },
+    { ...retained, pendingDelivery: { targetSessionId: 'a' } },
+  ]) {
+    schedule(invalid)
+    assert.match(check(), /旧版/)
+  }
 })
 
 test('an empty linked root or a pending migration cannot take the fresh-install path', t => {
@@ -172,15 +191,42 @@ test('unknown, damaged, incomplete and foreign profiles stop without exposing pa
   assert.match(block(), /无法确认/)
 })
 
-test('a pending restore takes priority, a retained copy alone never authorizes startup', t => {
-  const { block, history, current, put } = fixture(t)
+test('only a ready generation with verified live data can authorize ordinary startup', t => {
+  const { block, history, current, put, store, paths } = fixture(t)
+  put(join(history, 'current.json'), 'synthetic')
+  const check = phase => block({ readUpgradeState: options => {
+    assert.equal(options.paths, paths)
+    assert.equal(options.distribution, distribution)
+    return phase
+  } })
+  assert.match(check('ready'), /无法确认/)
   current()
-  put(join(history, 'before', 'receipt.json'), {})
   assert.match(block(), /升级记录/)
-  mkdirSync(join(history, 'after'))
-  assert.match(block(), /回退相关数据/)
-  mkdirSync(join(history, 'restoring'))
-  assert.match(block(), /恢复尚未完成/)
+  assert.match(check('restoring'), /恢复尚未完成/)
+  assert.match(check('restored'), /已回退/)
+  assert.match(check('started'), /未完成/)
+  assert.match(check('protected'), /是否继续升级/)
+  for (const phase of ['unknown', 'none', 'future']) assert.match(check(phase), /升级记录/)
+  assert.match(block({ readUpgradeState: () => { throw Error('bad receipt') } }), /无法确认/)
+  assert.equal(check('ready'), undefined)
+  store('workspace', 2)
+  assert.match(check('ready'), /旧版/)
+})
+
+test('the legacy portable helper cannot open a 0.4 profile even on a normal update', async t => {
+  const { block, current, paths } = fixture(t, 'win32', 'portable')
+  const argv = ['EduWork.exe', '--update-health-file', join(paths.root, 'health.ok')]
+  assert.match(block({ argv }), /便携更新器/)
+  assert.equal(block({ argv, dshVersion: '0.3.0-rc.5' }), undefined)
+  current()
+  const upgradeBlock = block({ argv })
+  assert.match(upgradeBlock, /便携更新器/)
+  const product = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const choose = product.slice(product.indexOf('async function chooseInstalledData('), product.indexOf('export function installEduworkFromDmg('))
+  const result = await runInNewContext(choose + '\nchooseInstalledData()', { process: { argv }, upgradeBlock })
+  assert.equal(result.action, 'cancel')
+  assert.equal(existsSync(argv[2]), false)
+  assert.equal(existsSync(paths.userData), false)
 })
 
 test('a linked data directory is not considered an empty target', t => {
@@ -217,7 +263,7 @@ test('temporary startup exits after a single warning without activating a profil
   const choose = product.slice(product.indexOf('async function chooseInstalledData('), product.indexOf('export function installEduworkFromDmg('))
   const dialogs = []
   const result = await runInNewContext(choose + '\nchooseInstalledData()', {
-    upgradeBlock: 'synthetic', dialog: { showMessageBox: async options => dialogs.push(options) },
+    upgradeBlock: 'synthetic', process: { argv: [] }, dialog: { showMessageBox: async options => dialogs.push(options) },
   })
   assert.equal(result.action, 'cancel')
   assert.equal(dialogs.length, 1)

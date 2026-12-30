@@ -341,6 +341,9 @@ export async function resolveInstalledFirstRun() {
 }
 async function chooseInstalledData(useProgress) {
   if (upgradeBlock) {
+    // Exit before the old helper's health timeout. No profile handoff or
+    // ready acknowledgement is safe on this path.
+    if (process.argv.includes('--update-health-file')) return { action: 'cancel' }
     await dialog.showMessageBox({ type: 'warning', title: '启动已暂停', message: upgradeBlock,
       buttons: ['退出'], defaultId: 0, cancelId: 0, noLink: true })
     return { action: 'cancel' }
