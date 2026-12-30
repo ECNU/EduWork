@@ -41,3 +41,8 @@ jobs:
         run: npm run check
       - name: Verify the official Web profile and active local Decision entry
         run: node scripts/dsh040/web-smoke.mjs --runtime dist/dsh040 --plugin packages/dsh-decision
+      - name: Check the six calendar entries across restarts and the pet Host with a test desktop bridge
+        env:
+          EDUWORK_DSH040_RUNTIME: dist/dsh040
+          EDUWORK_TEST_RUNTIME: ${{ github.workspace }}/dist/dsh040
+        run: node --test scripts/dsh040/calendar.test.mjs packages/dsh-desktop-pet/test/host.test.mjs

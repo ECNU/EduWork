@@ -28,6 +28,18 @@ node scripts/dsh040/web-smoke.mjs --runtime dist/dsh040 --plugin packages/dsh-de
 
 `web-smoke.mjs` 会执行插件代码，只传入可信且已构建的 Web bundle。脚本使用临时主目录，在回环地址启动官方 Web，检查前端响应、插件来源和 Loader 活跃状态，退出后清理临时配置。CI 在 Ubuntu、Windows 上运行[同一套冒烟检查](../.github/workflows/validate-dsh040.yml)。插件入口活跃只代表已加载，业务操作和桌面窗口需要另测。
 
+## 联调日历三包和桌宠
+
+将 `EDUWORK_DSH040_RUNTIME` 和 `EDUWORK_TEST_RUNTIME` 都设置为已准备好的 `dist/dsh040` 的绝对路径，然后运行以下命令。
+
+```sh
+node --test scripts/dsh040/check.test.mjs scripts/dsh040/calendar.test.mjs packages/dsh-desktop-pet/test/host.test.mjs
+```
+
+日历测试把当前源码的三个包放入同一个临时 Web 配置，只启用校历 bundle。三次启动分别核对六个入口的加载来源、停用状态和重新启用后的日程读回。测试通过官方工具接口读取日程、订阅和课表，并检查缺少智能体会话时能否拒绝写入。此处不渲染日历面板。
+
+桌宠测试加载实际 Runtime 的 Host 插件，用测试桥接记录桌面配置与关闭请求。窗口显示、交互和随桌面启动需另行验证。
+
 ## 对照已发布的插件
 
 将[公版插件清单](../third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json)及其同目录下的 `package-lock.json` 原样复制到一个新目录，例如 `dist/plugins-baseline`。不要复制已有的 `node_modules`。与产品装配一样，peer 由 Runtime 供应。

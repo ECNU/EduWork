@@ -71,7 +71,7 @@ async function prepare(home, documents, config, { target, plugin, dshVersion, PR
   return bundles
 }
 
-function isolatedEnvironment(root, home) {
+export function isolatedEnvironment(root, home) {
   // Inherit no API keys, NODE_OPTIONS, proxy settings, user config or .env.
   const env = Object.fromEntries(['PATH', 'SystemRoot', 'WINDIR', 'PATHEXT', 'ComSpec', 'LANG']
     .filter(key => process.env[key]).map(key => [key, process.env[key]]))
