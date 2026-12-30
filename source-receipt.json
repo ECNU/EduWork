@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T03:44:59.781Z",
-  "fileSetSHA256": "36a65c352069174d6260f5e399f25a40d1c64281d5a8625904c194bfc4a374ac",
+  "createdAt": "2026-12-30T04:01:58.372Z",
+  "fileSetSHA256": "ae62abc4155b14e9d12bf0f8d22c1d8191ab420318a48f7173ed7e58ed7336cc",
   "files": [
     {
       "path": ".gitattributes",
@@ -541,7 +541,7 @@
     },
     {
       "path": "docs/PUBLISHER_BOOTSTRAP.md",
-      "sha256": "6fd5794e566fb0ae03078b06b49765c2cb504fecf605c70c4785b8c0138e62f9"
+      "sha256": "98ec08abf85c1096695beb6d526978f69a4ccb9cd2146b233a0411126962e21d"
     },
     {
       "path": "docs/RELEASE.md",
@@ -1413,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "e50b311a255e590e935abbb3bdb2dff230b3f88415f9454c0c17f22421bd692e"
+      "sha256": "db4412cf205e4b8f909b861cd3b30ed8f8048ceba608fe37bb90d0c86f533389"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1889,11 +1889,11 @@
     },
     {
       "path": "dsh-host/content-update-protocol.mjs",
-      "sha256": "b278ec7c60539214501fb0d5a4ddd17d683c9491d92cb2336687add878d80f83"
+      "sha256": "4ce3263647bdeda4d38b147c70a5f7acdc0f7b5c192d36948b3da03309c1a7c7"
     },
     {
       "path": "dsh-host/content-updates.mjs",
-      "sha256": "54034829ab66f69785ad76f3b04ba7b9b9dbb7ad44fe352d6634561cf4a24293"
+      "sha256": "a0ce7691f8262c95d3c03edeec8752b981f60584125f8e9a05a31a22b5b9f5e0"
     },
     {
       "path": "dsh-host/desktop-keep-alive.mjs",
@@ -1969,7 +1969,7 @@
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
-      "sha256": "1a6ebb87c5a0955d36877e76a787a64440af053d920fbafe9de166d4c9ff5a04"
+      "sha256": "238a94091a00cab657f458b93e33237a60794250ce2b2fd73d2213b16e3702fe"
     },
     {
       "path": "dsh-host/quit-inspection.mjs",
@@ -2101,7 +2101,7 @@
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
-      "sha256": "223e712e41b953e5143898c5cf6ae6f130d668492ea2b5265044f5538ceef9ec"
+      "sha256": "8ede7bd88a0ecb95a5841e9009ae9fcb368ec1162dffb23ccfc1587f20eb424f"
     },
     {
       "path": "dsh-host/test/quit-inspection.test.mjs",

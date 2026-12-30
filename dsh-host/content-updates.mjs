@@ -272,6 +272,9 @@ export class ContentUpdates {
   }
   async prepare() {
     if(!this.source||!this.view.enabled)return {}
+    // A successful local fallback is not a successful update check.
+    const previousCheck = ['error','requires_software','available'].includes(this.view.state)?this.view.state:'current'
+    if(this.view.state==='ready'&&this.state.pending)this.view.message=''
     const selected={...this.state.active}
     for(const name of Object.keys(selected))if(!this.source[name])delete selected[name]
     // A newer whole-application package supersedes older cached components.
@@ -282,7 +285,7 @@ export class ContentUpdates {
       } catch(error) {
         if(isContentFileError(error))throw contentFileError(error)
         for(const name of Object.keys(selected))if(selected[name]===key)delete selected[name]
-        this.view.message='缓存内容不可用，已恢复软件内置内容'
+        if(!this.state.pending&&previousCheck==='current')this.view.message='缓存内容不可用，已恢复软件内置内容'
       }
     }
     if(!this.state.pending)await this.recoverCredentialTrial()
@@ -330,7 +333,7 @@ export class ContentUpdates {
       if(!result.configurationRevision&&this.source.configuration&&local?.scope===this.scope&&local.revision>(this.source.bundled.configuration??0))result.configurationRevision=local.revision
       if(this.state.trial) {this.state.trialPhase='starting';await this.save()}
       this.selected=selected
-      Object.assign(this.view,{configurationRevision:result.configurationRevision??this.source.bundled.configuration??0,skillsRevision:result.skillsRevision??this.source.bundled.skills??0,state:'current'})
+      Object.assign(this.view,{configurationRevision:result.configurationRevision??this.source.bundled.configuration??0,skillsRevision:result.skillsRevision??this.source.bundled.skills??0,state:this.state.trial?'current':previousCheck})
       return result
     } catch(error) {
       if(isContentFileError(error)) {
@@ -401,11 +404,11 @@ export class ContentUpdates {
     if((repair||retryFailed)&&this.source.component==='skills'&&this.state.active.skills===key&&!this.selected?.skills)return true
     return this.state.calendarReceipt?.key===key && await this.deferredTrial(manifest)===key
   }
-  async check({repair=false,retryFailed=false,signal}={}) {
+  async check({repair=false,retryFailed=false,signal,onUnavailable}={}) {
     if(!this.view.enabled||this.busy||this.state.pending)return this.snapshot()
     this.busy=true;this.abort=new AbortController();this.view={...this.view,state:'checking',message:''}
     try {
-      const bytes=await fetchContent(`${this.source.baseURL}/${this.policy}/latest.json`,100000,{fetchImpl:this.fetchImpl,signal:requestSignal(this.abort,20000,signal)})
+      const bytes=await fetchContent(`${this.source.baseURL}/${this.policy}/latest.json`,100000,{fetchImpl:this.fetchImpl,signal:requestSignal(this.abort,20000,signal),onUnavailable})
       const envelope=JSON.parse(bytes.toString('utf8')),manifest=verifiedManifest(envelope,this.source,this.policy)
       const key=`${manifest.revision}-${manifest.bundle.sha256}`
       const restore=await this.canRepair(key,manifest,{repair,retryFailed})
@@ -419,12 +422,12 @@ export class ContentUpdates {
     finally {this.busy=false}
     return this.snapshot()
   }
-  async download({signal}={}) {
+  async download({signal,onUnavailable}={}) {
     if(this.busy||this.view.state!=='available'||!this.offer)return this.snapshot()
     this.busy=true;this.abort=new AbortController();this.view={...this.view,state:'downloading',message:'',downloadedBytes:0}
     const {envelope,manifest,retryFailed}=this.offer
     try {
-      const bytes=await fetchContent(manifest.bundle.url,manifest.bundle.bytes,{fetchImpl:this.fetchImpl,signal:requestSignal(this.abort,60000,signal),onProgress:n=>{this.view.downloadedBytes=n}})
+      const bytes=await fetchContent(manifest.bundle.url,manifest.bundle.bytes,{fetchImpl:this.fetchImpl,signal:requestSignal(this.abort,60000,signal),onUnavailable,onProgress:n=>{this.view.downloadedBytes=n}})
       await this.installContent(envelope,bytes,{retryFailed})
     } catch(error) {this.view={...this.view,state:'error',message:networkErrorMessage(error)}}
     finally {this.busy=false}

@@ -678,8 +678,215 @@ async function launch(f) {
   const { manager, bootstrap } = await f.open()
   const result = await preparePublisherContent(manager, bootstrap)
   await manager.ready()
-  return { manager, result }
+  return { manager, result, bootstrap }
 }
+
+async function upgradeFixture(t) {
+  const f = await fixture(t)
+  await enableSplit(f)
+  f.release(1)
+  f.offerSkills(1)
+  await launch(f)
+  f.options.logs = join(f.root, 'logs')
+  await save(join(f.options.logs, 'desktop-start.json'), { shell: 'electron', productVersion: version })
+  f.options.version = '0.4.0'
+  f.requests.length = 0
+  return f
+}
+
+test('portable updates refresh both feeds even when the on-disk Skills migration is deferred', async t => {
+  const f = await upgradeFixture(t)
+  f.options.deferSkillsSource = true
+  f.options.launch = { kind: 'electron-update-v1', version: f.options.version, healthFile: 'isolated' }
+  for (const n of [2, 3]) {
+    if (n === 3) await rm(join(f.options.logs, 'desktop-start.json'))
+    f.release(n)
+    f.offerSkills(n)
+    const { result } = await launch(f)
+    assert.deepEqual([result.configurationRevision, result.skillsRevision], [n, n])
+  }
+  await save(join(f.options.logs, 'desktop-start.json'), { shell: 'electron', productVersion: f.options.version })
+  f.requests.length = 0
+  await launch(f)
+  assert.deepEqual(f.requests, [])
+})
+
+test('a trusted configuration-only publisher can update before startup without a Skills feed', async t => {
+  const f = await fixture(t)
+  f.release(1)
+  await launch(f)
+  f.options.logs = join(f.root, 'logs')
+  await save(join(f.options.logs, 'desktop-start.json'), { shell: 'electron', productVersion: version })
+  f.options.version = '0.4.0'
+  f.release(2, { requires: { minClient: f.options.version, capabilities: [] } })
+  assert.equal((await launch(f)).result.configurationRevision, 2)
+})
+
+test('upgrading refreshes both signed feeds before the first Host, preserving local edits and gating commit on ready', async t => {
+  const f = await upgradeFixture(t)
+  const local = (await readConfiguration(f.paths.config)).value
+  local.features.maxConcurrentRequests = 7
+  await save(f.paths.config, local)
+  f.release(2, {}, { organizations: [{ id: 'example' }], features: { maxConcurrentRequests: 3 } })
+  f.offerSkills(2)
+  const { manager, bootstrap } = await f.open()
+  const result = await preparePublisherContent(manager, bootstrap)
+  assert.deepEqual([result.configurationRevision, result.skillsRevision], [2, 2])
+  assert.equal(f.requests.length, 4)
+  assert.equal(loadUserConfig(f.paths.config).features.maxConcurrentRequests, 7)
+  for (const feed of [manager.configurationFeed, manager.skillsFeed]) {
+    assert.match(feed.state.trial, /^2-/)
+    assert.notEqual(feed.state.active[feed.source.component], feed.state.trial)
+  }
+  await manager.ready()
+  assert.doesNotMatch(manager.snapshot().message, /下次启动/)
+  await save(join(f.options.logs, 'desktop-start.json'), { shell: 'electron', productVersion: f.options.version })
+  f.requests.length = 0
+  const restart = await launch(f)
+  assert.deepEqual([restart.result.configurationRevision, restart.result.skillsRevision], [2, 2])
+  assert.deepEqual(f.requests, [])
+})
+
+test('upgrade keeps working offline, ignores a corrupt package and independently updates the other feed', async t => {
+  const f = await upgradeFixture(t)
+  f.responses.clear()
+  const offline = await launch(f)
+  assert.deepEqual([offline.result.configurationRevision, offline.result.skillsRevision], [1, 1])
+  assert.equal(offline.manager.snapshot().state, 'error')
+  assert.equal(f.requests.length, 2)
+  const bad = f.release(2)
+  f.responses.set(bad.manifest.bundle.url, 'bad')
+  f.offerSkills(2)
+  const partial = await launch(f)
+  assert.equal(partial.bootstrap.contentRetry, undefined)
+  assert.deepEqual([partial.result.configurationRevision, partial.result.skillsRevision], [1, 2])
+  assert.equal(partial.manager.snapshot().components.configuration.state, 'error')
+  assert.equal(partial.manager.snapshot().components.skills.state, 'current')
+  assert.equal(partial.manager.configurationFeed.state.highest, 1)
+  f.release(2)
+  f.requests.length = 0
+  const refreshed = await launch(f)
+  assert.deepEqual([refreshed.result.configurationRevision, refreshed.result.skillsRevision], [2, 2])
+  assert.equal(f.requests.filter(url => url.includes('/bundles/')).length, 1)
+})
+
+test('one extra launch retries only the unreachable feed and only on the same channel', async t => {
+  const f = await upgradeFixture(t)
+  const { manifest } = f.release(2)
+  f.responses.delete(manifest.bundle.url)
+  f.offerSkills(2)
+  const start = async () => {
+    const { result, bootstrap } = await launch(f)
+    return { result, record: { shell: 'electron', productVersion: f.options.version, contentRetry: bootstrap.contentRetry } }
+  }
+  const { result, record } = await start()
+  assert.deepEqual([result.configurationRevision, result.skillsRevision], [1, 2])
+  assert.deepEqual(record.contentRetry, { policy: 'development', configuration: true })
+  const log = join(f.options.logs, 'desktop-start.json')
+  await save(log, { ...record, contentRetry: { ...record.contentRetry, policy: 'stable' } })
+  f.requests.length = 0
+  await start()
+  assert.deepEqual(f.requests, [])
+  await save(log, record)
+  const failed = await start()
+  assert.equal(failed.record.contentRetry, undefined)
+  assert.deepEqual(f.requests, [f.descriptor.contentUpdates.baseURL + '/development/latest.json', manifest.bundle.url])
+  await save(log, failed.record)
+  f.requests.length = 0
+  f.release(2)
+  await start()
+  assert.deepEqual(f.requests, [])
+  await save(log, record)
+  assert.equal((await start()).result.configurationRevision, 2)
+  assert.equal(f.requests.length, 2)
+})
+
+test('using local defaults after an incompatible upgrade offer keeps the software update hint', async t => {
+  const f = await upgradeFixture(t)
+  f.release(2, { requires: { minClient: '0.5.0', capabilities: [] } })
+  const { result, manager } = await launch(f)
+  assert.deepEqual([result.configurationRevision, result.skillsRevision], [1, 1])
+  assert.equal(manager.snapshot().components.configuration.state, 'requires_software')
+  assert.equal(f.requests.length, 2)
+})
+
+test('automatic upgrade refresh respects channel, existing pending data and local switches', async t => {
+  const f = await upgradeFixture(t)
+  const prepared = f.release(2)
+  const { manager } = await f.open()
+  await manager.configurationFeed.importOffline(prepared.offline)
+  f.release(3)
+  f.offerSkills(2)
+  const local = (await readConfiguration(f.paths.config)).value
+  local.contentUpdates.skills = false
+  await save(f.paths.config, local)
+  const pending = await launch(f)
+  assert.equal(pending.result.configurationRevision, 2)
+  assert.equal(pending.result.skillsRevision, undefined)
+  assert.deepEqual(f.requests, [])
+  const next = await launch(f)
+  assert.equal(next.result.configurationRevision, 3)
+  assert.equal(f.requests.length, 2)
+  assert.ok(f.requests[0].endsWith('/development/latest.json'))
+})
+
+test('a failed upgrade Host rolls both trials back and does not retry rejected content', async t => {
+  const f = await upgradeFixture(t)
+  f.release(2)
+  f.offerSkills(2)
+  const { manager, bootstrap } = await f.open()
+  const change = await preparePublisherContent(manager, bootstrap)
+  assert.deepEqual([change.configurationRevision, change.skillsRevision], [2, 2])
+  assert.equal(await manager.rollback(new Error('synthetic startup failure')), true)
+  f.requests.length = 0
+  const again = await launch(f)
+  assert.deepEqual([again.result.configurationRevision, again.result.skillsRevision], [1, 1])
+  assert.equal(f.requests.length, 2)
+  assert.ok(f.requests.every(url => url.endsWith('/latest.json')))
+})
+
+test('cancelling an upgrade before preparation leaves both feeds untouched', async t => {
+  const f = await upgradeFixture(t)
+  f.release(2)
+  f.offerSkills(2)
+  const { manager, bootstrap } = await f.open()
+  await assert.rejects(preparePublisherContent(manager, bootstrap, { cancelled: () => true }), { code: 'EDUWORK_STARTUP_CANCELLED' })
+  assert.deepEqual(f.requests, [])
+  assert.deepEqual([manager.configurationFeed.state.highest, manager.skillsFeed.state.highest], [1, 1])
+  await assert.rejects(preparePublisherContent(manager, bootstrap, { cancelled: () => f.requests.length === 2 }),
+    { code: 'EDUWORK_STARTUP_CANCELLED' })
+  assert.equal(f.requests.length, 2)
+  assert.ok(f.requests.every(url => url.endsWith('/latest.json')))
+  assert.equal(manager.state.pending, null)
+})
+
+test('custom feeds, pending desktop migrations, external configs, invalid startup records and downgrades opt out of startup refresh', async t => {
+  const f = await upgradeFixture(t)
+  const record = join(f.options.logs, 'desktop-start.json')
+  for (const prior of ['0.5.0', '0.4.0', 'not a version']) {
+    await save(record, { shell: 'electron', productVersion: prior })
+    await launch(f)
+  }
+  await writeFile(record, '{')
+  await launch(f)
+  await save(record, { shell: 'electron', productVersion: version })
+  f.options.migrateLegacy = false
+  await launch(f)
+  f.options.migrateLegacy = true
+  f.options.deferSkillsSource = true
+  await launch(f)
+  f.options.launch = { kind: 'legacy-wails-v1', version: f.options.version }
+  await launch(f)
+  f.options.launch = { kind: 'electron-update-v1', version: '0.5.0' }
+  await launch(f)
+  delete f.options.launch
+  f.options.deferSkillsSource = false
+  const local = (await readConfiguration(f.paths.config)).value
+  local.contentUpdates.skillsBaseURL = 'https://other.example.test/skills'
+  await save(f.paths.config, local)
+  await launch(f)
+  assert.deepEqual(f.requests, [])
+})
 
 test('an upgrade uses both publisher defaults without changing rollback files, then saves the split on a normal restart', async t => {
   const f = await fixture(t)
