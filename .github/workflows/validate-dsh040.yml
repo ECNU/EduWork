@@ -33,7 +33,7 @@ jobs:
       - name: Verify Runtime, plugin requirements and shared dependencies
         env:
           EDUWORK_DSH040_RUNTIME: dist/dsh040
-        run: node --test scripts/dsh040/check.test.mjs scripts/dsh040/peers.test.mjs scripts/dsh040/bundle-source.test.mjs scripts/dsh040/prepare-agent-runtime.test.mjs
+        run: node --test scripts/dsh040/check.test.mjs scripts/dsh040/peers.test.mjs scripts/dsh040/bundle-source.test.mjs scripts/dsh040/prepare-agent-runtime.test.mjs scripts/dsh040/prepare-browser-runtime.test.mjs
       - name: Build and test the Decision source plugin
         working-directory: packages/dsh-decision
         env:
@@ -46,6 +46,8 @@ jobs:
           EDUWORK_DSH040_RUNTIME: dist/dsh040
           EDUWORK_TEST_RUNTIME: ${{ github.workspace }}/dist/dsh040
         run: node --test scripts/dsh040/calendar.test.mjs packages/dsh-desktop-pet/test/host.test.mjs
+      - name: Check optional browser dependencies in a separate npm tree
+        run: node scripts/dsh040/prepare-browser-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-browser
       - name: Prepare separate ACP and Codex providers without CLI binaries
         run: node scripts/dsh040/prepare-agent-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-agents
       - name: Build approval and external agent bundles

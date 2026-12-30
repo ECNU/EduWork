@@ -57,6 +57,22 @@ node scripts/dsh040/optional-smoke.mjs --runtime dist/dsh040-agents --plugin pac
 
 脚本按包锁复制运行依赖，避免旧版开发依赖替代待测 Host。它核对公版默认开关，在同一临时 Web 配置中依次验证初始关闭、启用后重启和再次关闭后重启，检查入口来源、工具和服务状态。CI 运行自动审批和外部智能体两包。实际执行外部命令、模型请求和图形界面另行验收。
 
+## 选装浏览器
+
+浏览器工具需要单独准备的依赖。以原始 Web Runtime 为输入，在同级新目录中执行以下命令。
+
+```sh
+node scripts/dsh040/prepare-browser-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-browser
+```
+
+脚本按 [browser-extras.json](../third_party/dsh/candidate-v0.4.0-rc.2/browser-extras.json) 校验三个官方选装包、Playwright MCP、Playwright 和 Playwright Core。它只准备 npm 模块，未安装浏览器程序，也未启用工具。桌面分区、PTC 和断线重连的行为由 [#582](https://github.com/ECNU/EduWork/issues/582) 验证。
+
+## 源码与功能的配套要求
+
+- Studio 和 Artifact Services 需结合 [#580](https://github.com/ECNU/EduWork/issues/580) 验证工作区身份、附加目录、预览和成果。
+- Memory 需结合 [#581](https://github.com/ECNU/EduWork/issues/581) 验证历史检索开关及同主目录的访问范围。请勿在真实数据上仅放开旧插件版本声明。
+- 本分支的测试检查源码与开发锁。旧的 npm 发布内容和发行装配不会随源码自动改变。
+
 ## 对照已发布的插件
 
 将[公版插件清单](../third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json)及其同目录下的 `package-lock.json` 原样复制到一个新目录，例如 `dist/plugins-baseline`。不要复制已有的 `node_modules`。与产品装配一样，peer 由 Runtime 供应。
