@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T20:42:49.927Z",
-  "fileSetSHA256": "87ad4221f3fb84e5f7b399a13d496b564a92598e31426e0c617c4e05a0237464",
+  "createdAt": "2026-12-30T02:06:55.020Z",
+  "fileSetSHA256": "e7beb22f65ac1ebfbf89fa1a3a92e4e40d2f7de33d14737429a1295eae3b7ac8",
   "files": [
     {
       "path": ".gitattributes",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "2ea62b8ae08f788407235fff07c14618f004a65326be3ea99c673b65e79bf1cd"
+      "sha256": "7b04c81bdd12c77a722cac4973e118b9e943e45b39e949239e7593461589985a"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "36e442830900d543a6a55999610cc8f7fd212c851da8d7fc59a0112701af8384"
+      "sha256": "63e6d1e8811826d16a292f6748db82267ab0b6ef4c180e3d2aac69f22fc59040"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1356,6 +1356,10 @@
       "sha256": "8edd5afdcf07f247117040f8d95e26068191ffd8e54eebf7e4c2d37fc6005efe"
     },
     {
+      "path": "dsh-electron/src/migration-files.mjs",
+      "sha256": "bc4c27823d02a7e4c33ae70b070e77aaf9805ef348d668d8a70a23fb2cbaeecf"
+    },
+    {
       "path": "dsh-electron/src/migration-notice.mjs",
       "sha256": "8db0f436fa6916913562df4dbe4e2891fa079d984dbba1fbf0768a83fd9bd822"
     },
@@ -1381,7 +1385,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "fdb3a7b98d5c247af65b1e58f4adca3c0ae536e853b197cc481fccc707c23f56"
+      "sha256": "dad3846a255448f3684e57600578ca8243714c21f878fd02f3fa41db01ad0c51"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1498,6 +1502,10 @@
     {
       "path": "dsh-electron/src/update-workbench.mjs",
       "sha256": "6d43f55877a51c924cc1b42476196255e4ddc06761ac588c3a9b792a679f5352"
+    },
+    {
+      "path": "dsh-electron/src/upgrade-recovery.mjs",
+      "sha256": "aea5c9758fe4af0894b40a335b7bfef47528f872fb47ae93fc814fb4bddac583"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1669,7 +1677,7 @@
     },
     {
       "path": "dsh-electron/tests/legacy-program-cleanup.test.mjs",
-      "sha256": "8855867dfd90e75dee886546b0bd2216e8a3f9e9c151f1c3a706c267034b8ef6"
+      "sha256": "09bfa36b701c7d814e1d1eb9b19c9202312e2db1059dee66696612295b4d3576"
     },
     {
       "path": "dsh-electron/tests/lifecycle.test.mjs",
@@ -1709,7 +1717,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-import.test.mjs",
-      "sha256": "7b2dab11d048b2039a9e36fcf176cfbf1818ba0fc51b42c7c5be94c2a33098a9"
+      "sha256": "8e1c7ba9760a3cb9d4ae756b77522d8dae382dd0bda04867deed9c22275af53a"
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
@@ -1834,6 +1842,10 @@
     {
       "path": "dsh-electron/tests/updater-manifest.test.mjs",
       "sha256": "cea63d2974445474bb9ca8a75a6311b2bf54e9b58e4629116f4c1bef9fc290ea"
+    },
+    {
+      "path": "dsh-electron/tests/upgrade-recovery.test.mjs",
+      "sha256": "91736023697adff76d9c8c8e0e0418917a5c27d2a8812af87ee979db3af18710"
     },
     {
       "path": "dsh-electron/tests/user-config-electron-smoke.mjs",
@@ -3741,11 +3753,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/client.js",
-      "sha256": "f7ebe3b902a02cd94e177a5ab80be773bcb9b04044184b35303a1de39b593f25"
+      "sha256": "9bc5e83da51e592a2a363fb082dbd50a2f6f38d3dc5e8a37c4f4781c7a6f17a7"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
-      "sha256": "564e97836ddceb7843bae45ac78fb935ff7c1fe77f9ca380d4fa7b25656d32db"
+      "sha256": "0f0588cac293592766ffe8e6b8d661a33a9e05f956aa4b1d2a2a7187035fa0bc"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/diagnostic-download.js",
@@ -3769,7 +3781,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/index.js",
-      "sha256": "87dd6ef2da7c169b293569cb5dc31af5c6d2b62e00a86201a734f4cf59680aae"
+      "sha256": "6b1876e75e6f4637de410c9fbd0247297810b08cfc236cfc852180bc1fc9aace"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/skill-display.js",
@@ -3809,7 +3821,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/package.json",
-      "sha256": "2eb8c303c6f5eca55ebf892ee2334396245c022104777bb0bce4290e3d3f8ba1"
+      "sha256": "5002b9c0e58898c74d4f098a870358423f2ad249e153df68ea89d684ec4bd9e1"
     },
     {
       "path": "dsh-plugins/workbench-native/README_EN.md",
@@ -3833,7 +3845,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/migration-notice.ts",
-      "sha256": "210da3691d5996e1c7a667dae4c8c6b9882ca95d3010e168a654879d7a009c74"
+      "sha256": "6503c3167e83d3f634b06062a79e00ff18f026024fb7e98332b42277509bf2d9"
     },
     {
       "path": "dsh-plugins/workbench-native/src/notifications.ts",
@@ -3849,7 +3861,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
-      "sha256": "ebf0bf5dff171e5e2654f40d776e4a55ac78c3ecb73f58da083c41b62b6cbb1f"
+      "sha256": "ffb2476255b1454f2e3e68d6fac905f582ac66bb2773f43160ab2daa4694fa6e"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
@@ -3877,7 +3889,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/import-store.test.mjs",
-      "sha256": "a7cfbd7715201fac039b28ddd6ff8f8d14fbffb121409209a305959b29f59346"
+      "sha256": "3e429cc14087f7aa5c28c4e847d514be6c178cbc6e15ca4d598f7f4e14b034c1"
     },
     {
       "path": "dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs",
