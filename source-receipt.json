@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T14:08:55.295Z",
-  "fileSetSHA256": "04cbf920147459bd65cafe921a3f4ba21e4f792e17f4c7b7f816c49eb426b3ab",
+  "createdAt": "2026-12-30T14:16:26.050Z",
+  "fileSetSHA256": "6e9ae7335ce15ed3dbb10af4b016ea1e77649c0318bdcf17105de0c58ba94c06",
   "files": [
     {
       "path": ".gitattributes",
@@ -3761,7 +3761,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
-      "sha256": "126a1aa426f0d3d8f556a3d4520eef7ea723a2df958b2ae6215820c98286ecb2"
+      "sha256": "723333ca08c323dae7155aa1da88738c798a96eaf873ffa9a2581398725e9475"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/diagnostic-download.js",
@@ -3893,7 +3893,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/import-store.test.mjs",
-      "sha256": "7a21744c3d1e265c0b488141236ffd7ac5a356b347653da05ba60643c03f1c1d"
+      "sha256": "f8f613a492fd6b29b6ad33e1ab67e2548d98f41050ab7149d37e676acf30b4c9"
     },
     {
       "path": "dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs",

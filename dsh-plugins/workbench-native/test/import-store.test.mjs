@@ -146,7 +146,9 @@ test('import preserves DSH attachment references, file aliases and legacy paths 
     const data = Buffer.from('shared bytes')
     const file = await src.saveFile({ data, name: '音频.wav' })
     const existing = await dst.saveFile({ data, name: 'local.wav' })
-    const path = join(legacy, 'attachments', 'old.txt')
+    // The selected path can differ from realpath (Windows short names, macOS /var).
+    const selected = process.platform === 'win32' ? source.toLowerCase() : source
+    const path = join(selected, 'data/dsh/attachments/old.txt')
     await writeFile(path, 'old')
     const content = [{ type: 'image', attachment: image }, { type: 'file', attachment: file }, { type: 'text', text: path }]
     const log = await store.persistence.create({ id: 'media', version: 4, createdAt: 100, isSeeded: false, cwd: shared })
@@ -158,7 +160,7 @@ test('import preserves DSH attachment references, file aliases and legacy paths 
     const importer = new DataImporter({ home, persistence })
     t.after(() => importer.close())
     const run = async () => {
-      importer.preview(source); await importer.running
+      importer.preview(selected); await importer.running
       importer.start(importer.status().id); await importer.running
       return importer.status()
     }

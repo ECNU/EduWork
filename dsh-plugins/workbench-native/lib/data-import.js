@@ -428,6 +428,8 @@ export class DataImporter {
             await copyTree(source, attachments, { mappings, warnings: job.warnings, progress, exclude })
             if (exclude) mappings.push([exclude, join(home, 'attachments', 'v1')])
             mappings.push([source, attachments])
+            // Historical logs can use the selected spelling (e.g. a Windows short path).
+            if (resolve(job.source) !== root) mappings.push(...mappings.map(([from, to]) => [resolve(job.source, relative(root, from)), to]))
             workspaceCopies.set(sourceHome, mappings.slice())
           } else mappings.push(...workspaceCopies.get(sourceHome))
           const cwd = await directory(header.cwd, mappings)
