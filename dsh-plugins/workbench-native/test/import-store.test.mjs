@@ -133,6 +133,73 @@ async function writeSession(persistence, cwd, id, data = {}, title = id) {
   } finally { await log.close() }
 }
 
+test('import preserves DSH attachment references, file aliases and legacy paths after removing the source', { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ ctx, home, source, legacy, shared, store, persistence }) => {
+    const { LocalAttachmentStore } = await import('@deepseek-ai/dsh-attachment-local')
+    const { Context } = await import('@deepseek-ai/cordis')
+    const old = new Context()
+    t.after(() => old.fiber.dispose())
+    const src = new LocalAttachmentStore(old, { dshHome: legacy })
+    const dst = new LocalAttachmentStore(ctx, { dshHome: home })
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAD0lEQVQImWNgYPgPRmAKABf2A/38FIMyAAAAAElFTkSuQmCC', 'base64')
+    const image = await src.saveImage({ data: png, mediaType: 'image/png' })
+    const data = Buffer.from('shared bytes')
+    const file = await src.saveFile({ data, name: '音频.wav' })
+    const existing = await dst.saveFile({ data, name: 'local.wav' })
+    const path = join(legacy, 'attachments', 'old.txt')
+    await writeFile(path, 'old')
+    const content = [{ type: 'image', attachment: image }, { type: 'file', attachment: file }, { type: 'text', text: path }]
+    const log = await store.persistence.create({ id: 'media', version: 4, createdAt: 100, isSeeded: false, cwd: shared })
+    try {
+      await log.append([{ type: 'user/message', seq: 0, time: 100, surfaceOp: 'append',
+        data: { role: 'user', id: 'history', source: { kind: 'user' }, content } }])
+      await log.flush()
+    } finally { await log.close() }
+    const importer = new DataImporter({ home, persistence })
+    t.after(() => importer.close())
+    const run = async () => {
+      importer.preview(source); await importer.running
+      importer.start(importer.status().id); await importer.running
+      return importer.status()
+    }
+    // An untrusted directory must not redirect a write into another profile.
+    const outside = join(shared, 'outside')
+    await mkdir(outside)
+    const images = join(dst.root, 'objects')
+    await fs.symlink(outside, images, 'junction')
+    assert.equal((await run()).failed, 1)
+    assert.deepEqual(await fs.readdir(outside), [])
+    assert.equal(await persistence.stat('media'), undefined)
+    await fs.unlink(images)
+    const target = dst.imageHostPath(image)
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, 'conflict')
+    assert.equal((await run()).failed, 1)
+    assert.equal(await readFile(target, 'utf8'), 'conflict')
+    await fs.unlink(target)
+    assert.equal((await run()).imported, 1)
+    assert.deepEqual(Buffer.from((await dst.readImage(image)).data), png)
+    const copies = await fs.readdir(join(home, 'attachments', 'imports'), { recursive: true })
+    assert.ok(!copies.some(path => basename(path) === 'v1'))
+    // Simulate a pre-fix receipt with the image missing from the live store.
+    await fs.rename(images, join(home, 'old-images'))
+    assert.equal((await run()).skipped, 1)
+    await fs.rename(src.root, src.root + '-offline')
+    const repeat = await run()
+    assert.deepEqual([repeat.imported, repeat.skipped, repeat.files], [0, 1, 0])
+    await fs.rename(source, source + '-offline')
+    const saved = await persistence.open('media', 'read')
+    try {
+      const [picture, audio, legacyPath] = (await saved.read()).events[0].data.content
+      assert.deepEqual([picture, audio], content.slice(0, 2))
+      assert.deepEqual(Buffer.from((await dst.readImage(picture.attachment)).data), png)
+      assert.deepEqual(Buffer.concat(await Array.fromAsync(dst.readFileStream(audio.attachment))), data)
+      assert.equal((await fs.stat(dst.fileHostPath(file))).ino, (await fs.stat(dst.fileHostPath(existing))).ino)
+      assert.equal(await readFile(legacyPath.text, 'utf8'), 'old')
+    } finally { await saved.close() }
+  })
+})
+
 test('deleting a local parent never deletes the imported branch with a conflicting parent id', { skip: !runtime }, async t => {
   await withRegistry(t, async ({ home, source, store, shared, registry, persistence }) => {
     await writeSession(persistence, shared, 'parent', {}, 'Local')

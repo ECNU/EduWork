@@ -27,27 +27,50 @@ async function saveLedger(path, value) {
 
 // Directory links are never followed; an imported tree cannot redirect writes
 // out of the current data directory or read files outside the selected source.
-async function copyTree(source, target, { mappings = [], warnings = [], progress = () => {}, replace = false, filter = () => true } = {}) {
+async function copyTree(source, target, options) {
+  const { mappings, warnings, progress, exclude } = options
+  if (source === exclude) return
   const item = await exists(source)
   if (!item) return
   if (item.isSymbolicLink()) { warnings.push(`未复制目录链接：${source}`); return }
   if ((await exists(target))?.isSymbolicLink()) throw Error(`目标位置是目录链接：${target}`)
   if (item.isDirectory()) {
     await mkdir(target, { recursive: true })
-    for (const row of await readdir(source)) if (!ignored.has(row)) await copyTree(join(source, row), join(target, row), { mappings, warnings, progress, replace, filter })
+    for (const row of await readdir(source)) if (!ignored.has(row)) await copyTree(join(source, row), join(target, row), options)
   } else if (item.isFile()) {
-    if (!filter(source)) return
     const old = await exists(target)
-    if (old && !replace) {
+    if (old) {
       if (old.isFile() && await hashFile(source) === await hashFile(target)) return
       const alternate = `${target}.import-${(await hashFile(source)).slice(0, 12)}`
       mappings.unshift([source, alternate]); warnings.push(`同名文件保留为：${alternate}`)
-      return copyTree(source, alternate, { mappings, warnings, progress })
+      return copyTree(source, alternate, options)
     }
     await mkdir(dirname(target), { recursive: true })
-    await copyFile(source, target, replace ? 0 : constants.COPYFILE_EXCL)
+    await copyFile(source, target, constants.COPYFILE_EXCL)
     progress()
   }
+}
+
+// Match DSH session-log-export's content fields. Never interpret tool arguments
+// or arbitrary extension payloads as requests to read local files.
+function attachmentBlocks(events) {
+  const blocks = []
+  const add = content => {
+    if (!Array.isArray(content)) return
+    for (const block of content) {
+      if ((block?.type === 'image' || block?.type === 'file') && block.attachment) blocks.push(block)
+    }
+  }
+  for (const { type, data } of events) {
+    if (type === 'user/message' || type === 'tool/ptc-dispatch') add(data.content)
+    if (['system/message', 'developer/message', 'tool/result', 'team/message/queued', 'assistant/message'].includes(type)) add(data.message?.content)
+    if (type === 'agent/inbox/spliced') for (const message of data.inserted ?? []) add(message.content)
+    if (type === 'compaction/summary') { add(data.summary); add(data.rawOutput) }
+    if (type === 'assistant/message' || type === 'assistant/attempt') for (const record of data.stream ?? []) {
+      if (record.type === 'chunk' && record.chunk?.type === 'block-end') add([record.chunk.block])
+    }
+  }
+  return blocks
 }
 
 export async function openImportStore(root, compression = 'zstd') {
@@ -181,7 +204,7 @@ export class DataImporter {
           write = await store.persistence.create(artifact.header, { inheritedEventCount: artifact.inheritedEventCount })
           await write.append(artifact.events); await write.flush(); await write.close(); write = null
           legacyDescriptors += artifact.legacyDescriptors
-          records.push({ staged, header: artifact.header, sourceHome, workspaces }); job.total++; job.scanned++
+          records.push({ staged, header: artifact.header, sourceHome, workspaces, media: attachmentBlocks(artifact.events) }); job.total++; job.scanned++
         } catch (error) { issue(candidate.path, error.category ?? 'invalid', error.message) }
         finally { await write?.close(); await store?.close() }
       }
@@ -296,6 +319,40 @@ export class DataImporter {
     const ledger = JSON.parse(await readFile(ledgerPath, 'utf8').catch(e => { if (e.code === 'ENOENT') return '{}'; throw e }))
     const workspaceCopies = new Map()
     const progress = () => { job.files++; job.message = `正在复制文件… ${job.files} 个` }
+    const stores = new Map(), verified = new Set()
+    const importMedia = async ({ sourceHome, media }) => {
+      if (!media.length) return
+      const { Context } = await import('@deepseek-ai/cordis')
+      const { LocalAttachmentStore, commitPreparedImageFile } = await import('@deepseek-ai/dsh-attachment-local')
+      for (const dshHome of [sourceHome, home]) {
+        if (!stores.has(dshHome)) stores.set(dshHome, new LocalAttachmentStore(new Context(), { dshHome }))
+      }
+      const src = stores.get(sourceHome), dst = stores.get(home)
+      await noLinks(join(dst.root, 'tmp'))
+      for (const { type, attachment: ref } of media) {
+        const key = JSON.stringify([type, ref])
+        if (verified.has(key)) continue
+        const path = store => type === 'image' ? store.imageHostPath(ref) : store.fileHostPath(ref)
+        const target = path(dst)
+        await noLinks(target)
+        if (await exists(target)) {
+          if (type === 'image') await dst.readImage(ref)
+          else for await (const _ of dst.readFileStream(ref)) { /* DSH verifies the digest at EOF. */ }
+        } else {
+          await noLinks(path(src))
+          if (type === 'image') {
+            // Re-encoding an already normalized image can change its ID.
+            await commitPreparedImageFile(dst.root, await src.readImage(ref))
+          } else {
+            const hash = ref.attachmentId.slice('sha256:'.length)
+            await noLinks(join(dst.root, 'file-objects', hash.slice(0, 2), hash))
+            await dst.saveFileStream({ name: ref.name, data: src.readFileStream(ref) })
+          }
+          progress()
+        }
+        verified.add(key)
+      }
+    }
     const directory = async (original, mappings) => {
       let path = typeof original === 'string' && original ? original : join(root, 'restored-workspace')
       if (isAbsolute(path)) {
@@ -359,15 +416,20 @@ export class DataImporter {
           if (parent && !ids.has(parent) && (this.registered(parent) || await this.persistence.stat(parent))) {
             throw Error('来源父会话缺失且标识与当前会话冲突，请补齐父会话后重试。')
           }
+          // Older imports can have a valid session receipt but no readable media.
+          await importMedia(row)
           if (row.skip) { ledger[row.key] = id; await skipped(id, workspaces, owner); continue }
           const read = await this.readStaged(row), { events } = read
           const mappings = [], sourceKey = digest(sourceHome).slice(0, 16)
-          const attachments = join(home, 'attachments', 'imports', sourceKey)
+          const source = join(sourceHome, 'attachments'), attachments = join(home, 'attachments', 'imports', sourceKey)
           if (!workspaceCopies.has(sourceHome)) {
-            await copyTree(join(sourceHome, 'attachments'), attachments, { mappings, warnings: job.warnings, progress })
+            await noLinks(attachments)
+            const exclude = records.some(r => r.sourceHome === sourceHome && r.media.length) ? join(source, 'v1') : undefined
+            await copyTree(source, attachments, { mappings, warnings: job.warnings, progress, exclude })
+            if (exclude) mappings.push([exclude, join(home, 'attachments', 'v1')])
+            mappings.push([source, attachments])
             workspaceCopies.set(sourceHome, mappings.slice())
           } else mappings.push(...workspaceCopies.get(sourceHome))
-          mappings.push([join(sourceHome, 'attachments'), attachments])
           const cwd = await directory(header.cwd, mappings)
           // A recorded environment takes precedence over session membership.
           // Rewrite only its typed reference, never matching text in messages.
@@ -407,6 +469,7 @@ export class DataImporter {
       job.report = join(reportRoot, `${job.id}.json`)
       await writeFile(job.report, JSON.stringify({ ...job, source: root }, null, 2), 'utf8')
     } finally {
+      for (const store of stores.values()) await store.ctx.fiber.dispose()
       await this.cleanup()
     }
   }
