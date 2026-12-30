@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync, renameSync } from 'node:fs'
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
 import { assertNoLinks, copyBytes, copyPlan, exists, publishVerifiedCopy, requiredSpace, sourceEntry } from './migration-files.mjs'
 import { atomicJSON, checkDesktopHomeOwner } from '../../dsh-host/product-profile.mjs'
@@ -35,7 +35,7 @@ function locations({ paths, distribution }) {
   directory(history)
   const id = entry(pointer) ? readMigrationJSON(pointer, 128) : undefined
   if (id !== undefined && !validId(id)) throw Error('升级记录校验失败。')
-  const state = { root, live, pending, history, pointer, key: digest([distribution, root, live]) }
+  const state = { root, live, pending, history, key: digest([distribution, root, live]) }
   return id ? generation(state, id) : state
 }
 
@@ -144,7 +144,7 @@ async function protectionPlan(options) {
       throw Error('未找到可验证的旧版数据，不能将升级后的存储用作原始副本。')
     }
   }
-  return { state, current, saved }
+  return { state, current, saved, first: phase === 'none' }
 }
 
 export async function previewUpgradeProtection(options) {
@@ -156,23 +156,30 @@ export async function previewUpgradeProtection(options) {
 export async function protectUpgrade(options) {
   const result = await protectionPlan(options)
   if (!result) return null
-  const { state, current, saved } = result
+  const { state, current, saved, first } = result
   if (!current) return { backup: saved.backup, bytes: copyBytes(saved.plan) }
-  // Publish a new generation only after verification. Prior archives retain
-  // stable paths even when two successive upgrades have identical inputs.
-  const { key, history, pointer } = state
+  const { key, history } = state
   const { plan, hash, marks } = current
   const id = generationId(key, state.id, hash)
   const before = join(history, id)
-  if (!await sourceEntry(history, before)) {
-    await stageCopy(options, state, { source: state.root, target: before, plan,
-      receipt: { key, hash, parent: state.id ?? null, attachments: marks[attachments] } })
+  const receipt = { key, hash, parent: state.id ?? null, attachments: marks[attachments] }
+  const copy = { source: state.root, plan, receipt }
+  async function commit(root) {
+    const verified = await original(generation({ ...state, history: root }, id))
+    if (verified.hash !== hash) throw Error('升级记录校验失败。')
+    await offline(options)
+    await atomicJSON(join(root, 'current.json'), id, 0o600)
   }
-  const verified = await original(generation(state, id))
-  if (verified.hash !== hash) throw Error('升级记录校验失败。')
-  await offline(options)
-  await atomicJSON(pointer, id, 0o600)
-  return { backup: verified.backup, bytes: copyBytes(plan), superseded: saved?.backup }
+  if (first) {
+    // Publish the first pointer with its generation. A missing pointer in a
+    // nonempty history must remain indistinguishable from a damaged upgrade.
+    if (directory(history)) await rmdir(history) // Windows cannot rename over an empty directory.
+    await stageCopy(options, state, { ...copy, target: history, prefix: id, prepare: commit })
+  } else {
+    if (!await sourceEntry(history, before)) await stageCopy(options, state, { ...copy, target: before })
+    await commit(history)
+  }
+  return { backup: join(before, 'data'), bytes: copyBytes(plan), superseded: saved?.backup }
 }
 
 // Called at the last cancellable boundary, before Chromium or Host can write.
@@ -193,13 +200,14 @@ export async function beginUpgrade(options) {
   }
 }
 
-async function stageCopy(options, state, { source, target, plan, receipt }) {
+async function stageCopy(options, state, { source, target, plan, receipt, prefix = '', prepare }) {
   const { distribution, freeSpace, onProgress } = options
-  const folder = receipt.previous ? 'restore' : 'data'
+  const folder = join(prefix, receipt.previous ? 'restore' : 'data')
   await publishVerifiedCopy({ source, target, plan, distribution, freeSpace, onProgress, folder }, async stage => {
     await offline(options)
     if ((await inventory(state)).hash !== receipt.hash) throw Error('数据仍在被写入，已停止复制。')
-    await writeFile(join(stage, 'receipt.json'), JSON.stringify(receipt), { flag: 'wx', mode: 0o600, flush: true })
+    await writeFile(join(stage, prefix, 'receipt.json'), JSON.stringify(receipt), { flag: 'wx', mode: 0o600, flush: true })
+    await prepare?.(stage)
   })
 }
 

@@ -427,6 +427,34 @@ test('a corrupt generation pointer never authorizes a fresh backup or launch', a
   }
 })
 
+for (const layout of ['installed', 'portable']) for (const cut of ['copy', 'receipt']) {
+  test(`first backup interrupted at ${cut} can restart after editing the old ${layout} profile`, async t => {
+    const { options, paths, session } = await fixture(t, 'win32', layout)
+    const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
+    const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import { readdirSync } from 'node:fs'
+      import { protectUpgrade } from ${JSON.stringify(module)}
+      await protectUpgrade({ ...${JSON.stringify(options)},
+        onProgress() { if ('${cut}' === 'copy') process.exit(86) },
+        isOffline() {
+          const files = readdirSync(${JSON.stringify(dirname(paths.home))}, { recursive: true })
+          if (files.some(name => name.endsWith('receipt.json'))) process.exit(87)
+          return true
+        },
+      })
+    `], { encoding: 'utf8', windowsHide: true })
+    assert.equal(child.status, cut === 'copy' ? 86 : 87, child.stderr)
+    assert.equal(readUpgradeState(options), 'none')
+    assert.equal(await read(session), 'old')
+    await put(session, 'edited')
+    const { backup } = await protectUpgrade(options)
+    assert.equal(await read(join(backup, 'dsh/sessions/thread/log.zstd')), 'edited')
+    assert.equal(readUpgradeState(options), 'protected')
+    assert.deepEqual((await readdir(dirname(paths.home))).filter(name => name.startsWith('.eduwork-import-')), [])
+    await beginUpgrade(options)
+  })
+}
+
 test('retry after process exit reclaims only the abandoned copy before checking space', async t => {
   const { options, paths } = await fixture(t)
   const history = join(dirname(paths.home), 'upgrade-0.4')
