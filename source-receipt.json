@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T20:42:49.927Z",
-  "fileSetSHA256": "87ad4221f3fb84e5f7b399a13d496b564a92598e31426e0c617c4e05a0237464",
+  "createdAt": "2026-12-30T02:42:13.112Z",
+  "fileSetSHA256": "d5a158b432f0e62c5088a1743ba0a362e311f3bc5aff03c91344567dc94880f5",
   "files": [
     {
       "path": ".gitattributes",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "74f5ed7530bfbb434a358c22394c2f7214ab51fcff0b6e285efaebbb508bab6b"
+      "sha256": "08dcad33028f93b53464a456201082c4ceb6587d10b0309d2294abb2c6274b32"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -1113,7 +1113,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "65fc496ef4b55adafb79a452f1cd36a202df1b2e8493785bf6600e82f79039e4"
+      "sha256": "f210e78134cfd04c2f9f552c2e735d6ff883cdcd284c2d05bc0566cd7db3f553"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1917,7 +1917,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "18a4bd3f31970bfce6948b67beb7a6a46d0cc849058d710cc96a921a54b011c1"
+      "sha256": "cb921543bf5037a17dae4a80cf5b871749ddb5e204f22e6e967f59dce4a4d58a"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -25297,7 +25297,7 @@
     },
     {
       "path": "scripts/dsh030/windows-assembly.test.mjs",
-      "sha256": "c71b3debb8868472e8042c93c38aacd763dd4d0e92d32abdb9632aa60a9728d7"
+      "sha256": "ee51f27eca8383b1bd3df78c60b54409340fd08bc35b100fabed18bfdb9a6d74"
     },
     {
       "path": "scripts/dsh030/windows-feeds.mjs",
@@ -25941,7 +25941,7 @@
     },
     {
       "path": "scripts/test/windows-asar-runtime.test.mjs",
-      "sha256": "fce461b8aad933350c2ad8ed0ac820fa08a344aee71e7735d73d07024e0bc8f3"
+      "sha256": "650963bdca5632a6f4cce4e2781a22e3c56960d4193fc6ba787ff50a154ecb91"
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",

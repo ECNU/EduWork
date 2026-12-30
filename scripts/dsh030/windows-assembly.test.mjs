@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, mkdtemp, mkdir, copyFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
-import { developmentPluginPeers, editionPluginPeers, qualifiedDesktopBaseline, rebuiltDshPeers, isDsh030Public } from '../../dsh-host/dsh-compatibility.mjs'
+import { developmentPluginPeers, editionPluginPeers, qualifiedDesktopBaseline, rebuiltDshPeers, isDsh030NpmDesktop } from '../../dsh-host/dsh-compatibility.mjs'
 import { verifyWindowsNode, effectiveSourceAlpha, portableMigrationConfiguration } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { pinnedNodeVersion } from '../lib/node-runtime-contract.mjs'
 import { fileCardPrimitivesBinding } from '../native-file-reference-ui.mjs'
@@ -46,10 +46,10 @@ test('normal rc.5 desktop requires a release identity, an ordinary shell and loc
     const release = { ...staged, version: stable ? '0.5.0' : '0.5.0-dev.20261221.1', automaticUpdates: true,
       sourceAlpha: !stable, sourceRelease: stable, releaseChannel: stable ? 'stable' : 'development' }
     assert.equal(qualifiedDesktopBaseline(release).commit, lock.commit)
-    assert.equal(isDsh030Public(release), true)
+    assert.equal(isDsh030NpmDesktop(release), true)
     await verify(release)
     const edition = { ...release, distribution: 'demo-campus', editionCommit: 'e'.repeat(40) }
-    assert.equal(isDsh030Public(edition), false)
+    assert.equal(isDsh030NpmDesktop(edition), true)
     assert.equal(qualifiedDesktopBaseline(edition)?.commit, lock.commit)
     await verify(edition)
     assert.deepEqual(portableMigrationConfiguration({ identity: edition, dataLayout: 'portable' }), {})

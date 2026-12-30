@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { mediaEnvironmentRelativePath } from '../../dsh-host/dsh-compatibility.mjs'
+import { finalizeWindowsInstalledLayout, installedManifestRows } from '../../dsh-electron/scripts/assemble-windows.mjs'
 import { productRuntimeLayout, productRuntimeRelativePath, RUNTIME_LAYOUT_ASAR_DSH, RUNTIME_LAYOUT_LOOSE } from '../../dsh-host/runtime-layout.mjs'
 import { asarUnpackedPath as artifactAsarUnpackedPath } from '../../packages/dsh-knowledge-studio/packages/artifact-services/lib/asar-path.js'
 import {
@@ -180,6 +181,66 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
   assert.equal(assembly.runtimeLayout, RUNTIME_LAYOUT_ASAR_DSH)
   const resources = JSON.parse(await readFile(join(product, 'desktop-resources.json'), 'utf8'))
   assert.equal(resources.environment.DSH_MEDIA_NODE_ENV, 'app.asar/dsh/node_modules/@eduwork')
+})
+
+test('public and institution installers seal the same way and reproduce an independent reference from portable bytes', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-asar-edition-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const version = '0.5.1'
+  const dsh = { dshVersion: '0.3.0-rc.5', dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261' }
+  const binary = Buffer.concat([syntheticPeBuffer(), Buffer.from('unchanged trailer')])
+  const native = 'node_modules/@example/plugin/worker.exe'
+  const json = async file => JSON.parse(await readFile(file, 'utf8'))
+  for (const distribution of ['eduwork', 'demo-campus']) {
+    const portable = join(root, distribution)
+    const desktop = { distribution, productVersion: version }
+    const identity = { ...dsh, distribution, version, kind: 'eduwork-web', pluginMode: 'npm', runtimeMode: 'npm',
+      pluginInstallLockSHA256: 'a'.repeat(64), externalPackages: [{ source: 'npm' }], automaticUpdates: true,
+      sourceAlpha: false, sourceRelease: true, releaseChannel: 'stable', published: false }
+    if (distribution === 'demo-campus') identity.editionCommit = 'e'.repeat(40)
+    await writeTree(portable, {
+      'release.json': JSON.stringify({ ...dsh, distribution, version, runtimeLayout: 'loose' }),
+      'resources/app/eduwork.desktop.json': JSON.stringify(desktop),
+      'resources/product/assembly.json': JSON.stringify(identity),
+      'resources/product/d/main.js': 'export {}',
+      ['resources/product/d/' + native]: binary,
+      'resources/product/d/node_modules/@deepseek-ai/libreoffice-kit/package.json': JSON.stringify({
+        name: '@deepseek-ai/libreoffice-kit', optionalDependencies: { '@deepseek-ai/libreoffice-kit-win32-x64': '0.2.4' },
+      }),
+      'resources/product/d/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/package.json': JSON.stringify({
+        name: '@deepseek-ai/libreoffice-kit-win32-x64',
+      }),
+    })
+    const before = await installedManifestRows(portable)
+    const finalize = output => finalizeWindowsInstalledLayout({ output, upstream, distribution, version })
+    await assert.rejects(finalize(portable), /identity or layout mismatch/)
+    const installed = { 'resources/app/eduwork.desktop.json': JSON.stringify({ ...desktop, dataLayout: 'installed' }) }
+    const invalid = portable + '-invalid'
+    await cp(portable, invalid, { recursive: true })
+    await writeTree(invalid, { ...installed, 'resources/product/assembly.json': JSON.stringify({
+      ...identity, ...(distribution === 'demo-campus' ? { editionCommit: undefined } : { developmentOnly: true }),
+    }) })
+    await assert.rejects(finalize(invalid), /locked npm plugins/)
+    assert.equal(existsSync(join(invalid, 'RELEASE-MANIFEST.json')), false)
+    const derive = async output => {
+      await cp(portable, output, { recursive: true })
+      await writeTree(output, installed)
+      await finalize(output)
+      assert.deepEqual(await readFile(join(output, 'resources/product/app.asar.unpacked/dsh', native)), binary)
+      assert.equal(existsSync(join(output, 'resources/product/d')), false)
+      const release = await json(join(output, 'release.json'))
+      assert.equal(release.runtimeLayout, RUNTIME_LAYOUT_ASAR_DSH)
+      assert.equal(release.asar.peFiles, 1)
+      assert.deepEqual(await json(join(output, 'resources/product/assembly.json')), { ...identity, runtimeLayout: RUNTIME_LAYOUT_ASAR_DSH })
+      const manifest = await json(join(output, 'RELEASE-MANIFEST.json'))
+      assert.deepEqual(manifest.files, await installedManifestRows(output))
+      await assert.rejects(finalize(output), /requires an unpacked input/)
+      return manifest
+    }
+    const manifest = await derive(portable + '-candidate')
+    if (distribution === 'demo-campus') assert.deepEqual(await derive(portable + '-reference'), manifest)
+    assert.deepEqual(await installedManifestRows(portable), before)
+  }
 })
 
 test('packWindowsProductAsar rejects malformed manifests or missing Office kit before writing archives', async t => {
