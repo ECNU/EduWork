@@ -1,0 +1,25 @@
+# DSH 0.4 桌面开发验证
+
+[适配总单](https://github.com/ECNU/EduWork/issues/574) · [正式构建流程](BUILD.md)
+
+此入口只在独立目录编译和测试 Electron 与 Host。默认构建仍使用原有发行锁。请保持用户数据目录与测试目录分离，不要用测试壳打开实际旧库。
+
+## 输入
+
+- Node.js 24.22.3，DSH 源码提交 `29eacede0b60be1d4943f53ab40854d55a207ffd`，对应 0.4.0-rc.2。
+- 通过 [#575](https://github.com/ECNU/EduWork/issues/575) 的 0.4 开发锁准备的原始 npm Runtime。Web 和桌面使用两个不同目录。原始 Runtime 的安装锁、版本和 app-boot 摘要均会核对。
+- 使用本仓库 [桌面工具锁](../third_party/dsh/candidate-v0.4.0-rc.2/desktop-probe/package-lock.json) 安装构建工具。另备与平台、架构匹配的 Electron 44.11.5 可执行文件，解压前应对照 electron 包提供的 checksums.json 校验归档。
+
+## 编译与启动
+
+在仓库根目录执行。下面使用 `dist/tools040` 作为桌面工具目录，请先将 desktop-probe 的 package.json 和 package-lock.json 复制到这个新目录。将 `upstream` 和 `path/to/electron` 替换为源码和可执行文件的实际路径。其余输出目录应为新路径。
+
+```sh
+npm --prefix dist/tools040 ci --ignore-scripts --no-audit --no-fund
+node scripts/dsh040/prepare-desktop-runtime.mjs --runtime dist/dsh040 --output dist/desktop040
+node scripts/dsh030/desktop-smoke.mjs --dsh040 --runtime dist/desktop040 --upstream upstream --desktop-tools dist/tools040 --electron path/to/electron --output dist/check040
+```
+
+第二步只对副本应用可选插件的配置和代码来源修正。在包含 [#582](https://github.com/ECNU/EduWork/issues/582) 浏览器适配的检出中，可在第二步追加 `--workspace-browser`，按工作区身份隔离侧栏页面。两项改动均核对修改前后的文件摘要并写入副本回执。
+
+第三步复用桌面测试程序，启动三个独立 Electron 进程。检查 Host 授权、工作台、草稿恢复、可选插件停用、同名手装覆盖及移除安装记录后残留链接的处理，最后重新打开 SQLite 检查写入。结果见输出目录下的 `report.json`、`shell/source-receipt.json` 和分阶段截图。测试使用合成插件及独立配置，不执行自动更新、迁移正式用户目录或生成发行包。

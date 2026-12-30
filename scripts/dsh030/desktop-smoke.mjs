@@ -10,14 +10,19 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { writeNativeProfile } from '../../dsh-host/native-profile.mjs'
 import { prepareNative } from '../../dsh-host/prepare-native.mjs'
-import { candidate, verifyRuntime } from './check.mjs'
+import { candidate as candidate030, verifyRuntime } from './check.mjs'
+import { candidate040, verifyDesktopRuntime040 } from '../dsh040/desktop-inputs.mjs'
 
 const keys = ['runtime', 'upstream', 'desktop-tools', 'electron', 'output']
-const { values } = parseArgs({ options: Object.fromEntries(keys.map(key => [key, { type: 'string' }])) })
+const { values } = parseArgs({ options: {
+  ...Object.fromEntries(keys.map(key => [key, { type: 'string' }])), dsh040: { type: 'boolean' },
+} })
+const candidate = values.dsh040 ? candidate040 : candidate030
 for (const key of keys) assert.ok(values[key]?.trim(), 'Missing --' + key)
 const root = resolve(values.output), runtime = resolve(values.runtime), tools = resolve(values['desktop-tools'])
 const electron = resolve(values.electron), upstream = resolve(values.upstream)
-const { dshVersion, dshCommit, packageLockSHA256, compatibilityPatches } = await verifyRuntime(runtime, { desktop: true })
+const { dshVersion, dshCommit, packageLockSHA256, compatibilityPatches } = values.dsh040
+  ? await verifyDesktopRuntime040(runtime) : await verifyRuntime(runtime, { desktop: true })
 const lock = JSON.parse(await readFile(join(candidate, 'desktop-probe/package-lock.json'), 'utf8'))
 const version = lock.packages['node_modules/electron'].version
 const repository = fileURLToPath(new URL('../../', import.meta.url))
@@ -28,11 +33,11 @@ const documents = join(root, 'documents')
 const link = (from, to) => symlink(from, to, process.platform === 'win32' ? 'junction' : 'dir')
 
 await mkdir(root)
-const receipt = await prepareNative({ upstream, output: host, dsh030: true })
+const receipt = await prepareNative({ upstream, output: host, dsh030: !values.dsh040, dsh040: values.dsh040 })
 assert.equal(receipt.upstreamCommit, dshCommit)
 assert.equal(receipt.upstreamVersion, dshVersion)
 execFileSync(process.execPath, [join(repository, 'dsh-electron/scripts/build-shell.mjs'),
-  '--pinned-dsh-source', '--dsh030', '--runtime', runtime, '--desktop-tools', tools,
+  '--pinned-dsh-source', values.dsh040 ? '--dsh040' : '--dsh030', '--runtime', runtime, '--desktop-tools', tools,
   '--upstream', upstream, '--host', host, '--output', shell], { stdio: 'inherit' })
 
 // Reuse the immutable npm tree as a parent search path. The synthetic product

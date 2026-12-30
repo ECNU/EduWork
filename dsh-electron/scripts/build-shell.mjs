@@ -7,9 +7,10 @@ import { parseArgs } from 'node:util'
 import { adaptNativeDesktopSource } from './native-desktop-source.mjs'
 import { adaptHostExit } from './host-quit-adaptation.mjs'
 import { pinnedDshContract, pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
-import { candidate, verifyRuntime } from '../../scripts/dsh030/check.mjs'
+import { candidate as candidate030, verifyRuntime } from '../../scripts/dsh030/check.mjs'
+import { candidate040, desktop040, verifyDesktopRuntime040 } from '../../scripts/dsh040/desktop-inputs.mjs'
 
-const { values } = parseArgs({ options: { dsh030: { type: 'boolean' }, upstream: { type: 'string' }, host: { type: 'string' }, output: { type: 'string' }, runtime: { type: 'string' }, 'desktop-tools': { type: 'string' }, 'pinned-dsh-source': { type: 'boolean' } } })
+const { values } = parseArgs({ options: { dsh030: { type: 'boolean' }, dsh040: { type: 'boolean' }, upstream: { type: 'string' }, host: { type: 'string' }, output: { type: 'string' }, runtime: { type: 'string' }, 'desktop-tools': { type: 'string' }, 'pinned-dsh-source': { type: 'boolean' } } })
 if (!values['pinned-dsh-source']) throw new Error('The legacy Electron shell build is retired. Use --pinned-dsh-source with --runtime, or scripts/local-desktop-pipeline.mjs. See docs/BUILD.md.')
 if (!values.upstream || !values.host || !values.output) throw new Error('Use --upstream <pinned source> --host <prepared host> --output <new directory> --pinned-dsh-source --runtime <pinned npm Runtime>')
 const upstream = resolve(values.upstream), output = resolve(values.output), host = resolve(values.host)
@@ -19,17 +20,20 @@ if (!values['desktop-tools']) throw new Error('The native shell requires --deskt
 const desktopTools = resolve(values['desktop-tools'])
 const desktopToolsManifest = join(desktopTools, 'package.json')
 const desktopRequire = createRequire(desktopToolsManifest)
-const dsh030 = values.dsh030 || pinnedDshContract.packageVersion === '0.3.0-rc.5'
-const lock = dsh030 ? JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8')) : pinnedDshContract
-const transport = dsh030 ? 'host-transport-030.mjs' : 'host-transport-022.mjs'
-if (dsh030) await verifyRuntime(resolve(values.runtime), { desktop: true })
+if (values.dsh040 && values.dsh030) throw new Error('Select a single DSH desktop version')
+const candidate = values.dsh040 ? candidate040 : candidate030
+const parentAuth = values.dsh040 || values.dsh030 || pinnedDshContract.packageVersion === '0.3.0-rc.5'
+const lock = values.dsh040 ? desktop040 : parentAuth ? JSON.parse(await readFile(join(candidate, 'LOCK.json'), 'utf8')) : pinnedDshContract
+const transport = parentAuth ? 'host-transport-030.mjs' : 'host-transport-022.mjs'
+if (values.dsh040) await verifyDesktopRuntime040(resolve(values.runtime))
+else if (parentAuth) await verifyRuntime(resolve(values.runtime), { desktop: true })
 const coreLock = lock
 const digest = data => createHash('sha256').update(data).digest('hex')
-const inputs = JSON.parse(await readFile(dsh030 ? join(candidate, 'upstream-electron.json') : join(repository, 'dsh-electron/upstream-inputs-pinned-source.json'), 'utf8'))
+const inputs = JSON.parse(await readFile(parentAuth ? join(candidate, 'upstream-electron.json') : join(repository, 'dsh-electron/upstream-inputs-pinned-source.json'), 'utf8'))
 const hostReceipt = JSON.parse(await readFile(join(host, 'receipt.json'), 'utf8'))
-if (hostReceipt.upstreamCommit !== coreLock.commit) throw new Error('Host and selected core commits differ')
+if (hostReceipt.upstreamCommit !== coreLock.commit || hostReceipt.upstreamVersion !== coreLock.packageVersion) throw new Error('Host and selected core commits differ')
 const hostModules = ['node-environment.mjs', 'web-document.mjs', 'redacted-log.mjs', 'host-health.mjs']
-if (dsh030) hostModules.push('parent-authentication.mjs')
+if (parentAuth) hostModules.push('parent-authentication.mjs')
 for (const name of ['host-process.mjs', ...hostModules]) {
   if (digest(await readFile(join(host, name))) !== hostReceipt.outputs[name]) throw new Error('Prepared Host bytes differ from receipt')
 }
@@ -40,9 +44,9 @@ const source = async path => {
 }
 const files = Object.keys(inputs).filter(path => path !== 'apps/desktop/package.json')
 const manifest = JSON.parse(await source('apps/desktop/package.json'))
-const desktopLockBytes = await readFile(join(dsh030 ? candidate : pinnedDshDirectory, 'desktop-probe/package-lock.json'))
+const desktopLockBytes = await readFile(join(parentAuth ? candidate : pinnedDshDirectory, 'desktop-probe/package-lock.json'))
 const desktopLock = JSON.parse(desktopLockBytes)
-if (dsh030) {
+if (parentAuth) {
   if (digest(await readFile(join(desktopTools, 'package-lock.json'))) !== digest(desktopLockBytes)) {
     throw new Error('Desktop tools lock differs from the candidate')
   }
@@ -77,6 +81,7 @@ for (const file of files) {
 const electronAdapters = ['runtime-access.mjs', 'workspace-access.mjs', 'update-channel-migration.mjs', 'alpha-update-migration.mjs', 'desktop-brand.mjs', 'desktop-locale.mjs', 'desktop-exit.mjs', 'task-notifications.mjs', 'taskbar-indicator.mjs', 'update-coordinator.mjs', 'update-presentation.mjs', 'update-observer.mjs', 'update-workbench.mjs', 'mac-sparkle-updates.mjs', 'portable-updates.mjs', 'portable-source-hint.mjs', 'software-update-control.mjs', 'linux-updates.mjs', 'software-update-scheduler.mjs', 'startup-failure.mjs', 'desktop-web-paths.mjs', 'startup-presentation.mjs', 'native-vault.mjs', 'product.mjs', 'window-visibility.mjs', 'desktop-menu.mjs', 'installer-cleanup.mjs', 'desktop-restart.mjs', 'settings-open-request.mjs', 'lifecycle.mjs', 'media-transport.mjs', 'configuration-files.mjs', 'configuration-policy.mjs', 'desktop-paths.mjs', 'initialize-user-config.mjs', 'legacy-migration.mjs', 'external-navigation.mjs', 'directory-picker.mjs', 'host-git-identity.mjs', 'desktop-pet.mjs', 'desktop-pet-core.mjs', 'startup-hint.mjs', 'startup-files.mjs', 'first-run.mjs', 'portable-import.mjs', 'session-header-remap.mjs']
 const migrationAdapters = ['portable-installer-feed.mjs', 'portable-migration-upgrade.mjs', 'portable-migrated-redirect.mjs', 'first-run-migration-intent.mjs', 'first-run-migration.mjs', 'first-run-progress.mjs', 'portable-import-shortcuts.mjs', 'migration-notice.mjs', 'legacy-program-cleanup.mjs', 'bootstrap-profile.mjs']
 electronAdapters.push('linux-appimage-entry.mjs', 'linux-appimage-updates.mjs', 'upgrade-preflight.mjs')
+if (values.dsh040) electronAdapters.push('upgrade-session.mjs')
 electronAdapters.push(...migrationAdapters)
 for (const name of electronAdapters) await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
 for (const name of ['embedded-views.mjs', 'embedded-policy.mjs']) {
@@ -125,7 +130,7 @@ await writeFile(join(output, 'package.json'), JSON.stringify({ ...manifest, name
   const runtimeReceipt = JSON.parse(await readFile(join(runtime, '.chatecnu-dsh-runtime.json'), 'utf8'))
   if (runtimeReceipt.dshCommit !== lock.commit || runtimeReceipt.dshVersion !== lock.packageVersion) throw new Error('Native shell compiler Runtime differs from the core lock')
   const runtimeRequire = createRequire(join(runtime, 'package.json'))
-  const { build } = (dsh030 ? desktopRequire : runtimeRequire)('esbuild')
+  const { build } = (parentAuth ? desktopRequire : runtimeRequire)('esbuild')
   const common = { bundle: true, platform: 'node', target: 'es2024', nodePaths: [join(desktopTools, 'node_modules'), join(runtime, 'node_modules')], external: ['electron'], logLevel: 'warning' }
   await build({ ...common, define: { 'import.meta.migrationStyles': JSON.stringify(migrationStyles.join('\n')),
     'import.meta.eduworkDshVersion': JSON.stringify(coreLock.packageVersion) },
@@ -187,7 +192,7 @@ async function collectNotice(name, from) {
 }
 for (const name of ['@deepseek-ai/dsh-client-shortcuts', '@deepseek-ai/dsh-atomic-write', 'ws']) await collectNotice(name, join(resolve(values.runtime), 'package.json'))
 for (const name of ['electron-updater', 'semver']) await collectNotice(name, desktopToolsManifest)
-if (dsh030) await collectNotice('@deepseek-ai/dsh-util-file-drag', desktopToolsManifest)
+if (parentAuth) await collectNotice('@deepseek-ai/dsh-util-file-drag', desktopToolsManifest)
 await mkdir(join(output, 'third-party/jsonc-parser@3.3.1'), { recursive: true })
 await copyFile(join(repository, 'dsh-host', vendor, 'LICENSE.md'), join(output, 'third-party/jsonc-parser@3.3.1/LICENSE.md'))
 notices.push({ name: 'jsonc-parser', version: '3.3.1', license: 'MIT', source: 'dsh-host/vendor/jsonc-parser' })
@@ -196,6 +201,6 @@ await writeFile(join(output, 'third-party/notices.json'), JSON.stringify(notices
 adapters['packages/dsh-academic-calendar/lib/model.js'] = digest(await readFile(join(repository, 'packages/dsh-academic-calendar/lib/model.js')))
 await writeFile(join(output, 'source-receipt.json'), JSON.stringify({ schemaVersion: 1, dshCommit: coreLock.commit,
   dshVersion: coreLock.packageVersion, shellCommit: lock.commit, kind: 'official-desktop-with-product-adapters',
-  ...(dsh030 ? { ...(values.dsh030 ? { developmentOnly: true } : {}), desktopToolsLockSHA256: digest(desktopLockBytes) } : {}),
+  ...(parentAuth ? { ...(values.dsh030 || values.dsh040 ? { developmentOnly: true } : {}), desktopToolsLockSHA256: digest(desktopLockBytes) } : {}),
   files: rows, adapters, host: hostReceipt }, null, 2) + '\n')
 console.log('Built official Electron shell with recorded product adapters: ' + output)
