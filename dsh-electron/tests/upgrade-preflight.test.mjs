@@ -1,0 +1,228 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { runInNewContext } from 'node:vm'
+import { desktopUpgradeBlock } from '../src/upgrade-preflight.mjs'
+import { desktopPaths } from '../src/desktop-paths.mjs'
+
+const dshVersion = '0.4.0-rc.2'
+const distribution = 'example'
+function fixture(t, platform = 'win32', dataLayout = 'installed', isolated = false) {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'eduwork-preflight-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const settings = { distribution, dataLayout, product: '../product', node: '../runtime/node', configurationOwnership: 'user' }
+  const testRoot = isolated ? join(root, 'isolated') : undefined
+  const paths = desktopPaths({ platform, settings, testRoot, appRoot: join(root, 'program/resources/app'), appData: join(root, 'data') })
+  const history = join(dirname(paths.home), 'upgrade-0.4')
+  const owner = join(paths.home, '.eduwork-desktop-home.json')
+  const start = join(paths.logs, 'desktop-start.json')
+  const storage = join(paths.home, 'storages')
+  function put(file, value) {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value))
+  }
+  function store(name, version, initialized = true) {
+    const tables = name === 'workspace' ? { workspaces: {}, environments: {} } : { tasks: {} }
+    put(join(storage, name + '.json'), { unit: { name, version }, global: { initialized, workspaceIds: [] }, tables })
+  }
+  function current() {
+    put(owner, { schemaVersion: 1, shell: 'electron', distribution })
+    put(start, { shell: 'electron', productVersion: '0.5.1', dshVersion })
+    store('workspace', 3)
+  }
+  const block = (options = {}) => desktopUpgradeBlock({ paths, distribution, argv: [], dshVersion, testRoot, ...options })
+  return { root, paths, history, owner, start, storage, put, store, current, block }
+}
+
+test('the bundled engine version selects the guard, never the desktop version', () => {
+  const build = readFileSync(new URL('../scripts/build-shell.mjs', import.meta.url), 'utf8')
+  assert.match(build, /electronAdapters\.push\([^)]*'upgrade-preflight\.mjs'/)
+  assert.match(build, /'import\.meta\.eduworkDshVersion': JSON\.stringify\(coreLock\.packageVersion\)/)
+  const paths = new Proxy({}, { get: () => assert.fail('0.3 must keep its original startup path') })
+  assert.equal(desktopUpgradeBlock({ paths, dshVersion: '0.3.0-rc.5' }), undefined)
+  assert.match(desktopUpgradeBlock({ paths, dshVersion: '0.4.broken' }), /无法确认/)
+})
+
+for (const [platform, layout] of [['win32', 'installed'], ['win32', 'portable'], ['linux'], ['darwin']]) {
+  test(`empty and initialized 0.4 profiles on ${platform} ${layout ?? ''}`, t => {
+    const { paths, block, current, store } = fixture(t, platform, layout)
+    assert.equal(block(), undefined)
+    for (const path of [paths.home, paths.userData, paths.logs]) assert.equal(existsSync(path), false)
+    mkdirSync(paths.userData, { recursive: true }) // Fresh install choice before relaunched Chromium
+    assert.equal(block(), undefined)
+    current()
+    assert.equal(block(), undefined)
+    store('schedule', 3)
+    assert.equal(block(), undefined)
+    assert.equal(existsSync(join(paths.logs, 'desktop-host.log')), false)
+  })
+}
+
+test('same-directory environments remain independent and a v3 envelope cannot hide migration work', t => {
+  const { current, storage, put, block, root } = fixture(t)
+  current()
+  const file = join(storage, 'workspace.json')
+  const data = JSON.parse(readFileSync(file))
+  const time = { createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }
+  for (const id of ['a', 'b']) {
+    data.global.workspaceIds.push(id)
+    data.tables.workspaces[id] = { ...time, title: 'same', sessionIds: [id], defaultEnvironmentId: 'env' + id }
+    data.tables.environments['env' + id] = { ...time, resources: [{ kind: 'dir', path: root }] }
+  }
+  put(file, data)
+  assert.equal(block(), undefined)
+  for (const change of [
+    d => { d.tables.workspaces.a.path = root },
+    d => { delete d.tables.workspaces.a.defaultEnvironmentId },
+    d => { d.tables.workspaces.b.defaultEnvironmentId = 'enva' },
+    d => { d.tables.workspaces.b.sessionIds = ['a'] },
+    d => { d.global.workspaceIds = ['a', 'a'] },
+    d => { d.global.pendingMutation = { operation: 'delete', workspaceId: 'a' } },
+    d => { delete d.tables.environments.envb },
+    d => { d.tables.environments.envb.resources = [] },
+    d => { d.tables.environments.orphan = d.tables.environments.enva },
+    d => { d.tables = {} },
+  ]) {
+    const mixed = structuredClone(data)
+    change(mixed)
+    put(file, mixed)
+    assert.match(block(), /无法确认/)
+    assert.deepEqual(JSON.parse(readFileSync(file)), mixed)
+  }
+  put(file, data)
+  const task = { record: {}, sessionId: 'a' }
+  put(join(storage, 'schedule.json'), { unit: { name: 'schedule', version: 3 }, tables: { tasks: { task } } })
+  assert.match(block(), /无法确认/)
+})
+
+test('an empty linked root or a pending migration cannot take the fresh-install path', t => {
+  const { root, paths, block } = fixture(t)
+  assert.match(block({ migrationPending: true }), /待处理的迁移记录/)
+  const other = join(root, 'external')
+  mkdirSync(other)
+  mkdirSync(dirname(paths.userRoot), { recursive: true })
+  symlinkSync(other, paths.userRoot, process.platform === 'win32' ? 'junction' : 'dir')
+  assert.match(block(), /无法确认/)
+  assert.equal(existsSync(paths.userData), false)
+})
+
+test('an isolated test data root neither reads nor uses receipts outside that root', t => {
+  const { paths, block, current, put, store } = fixture(t, 'win32', 'portable', true)
+  put(join(paths.userRoot, '.eduwork-migration.json'), {})
+  assert.equal(block(), undefined)
+  current()
+  assert.equal(block(), undefined)
+  store('workspace', 2)
+  assert.match(block(), /旧版/)
+})
+
+test('old and partially converted tables stop even when a new launch log already exists', t => {
+  const { current, store, block, put, start } = fixture(t)
+  current()
+  store('workspace', 2)
+  assert.match(block(), /旧版/)
+  store('workspace', 3)
+  for (const old of [1, 2]) {
+    store('schedule', old)
+    assert.match(block(), /旧版/)
+  }
+  store('schedule', 3)
+  put(start, { shell: 'electron', dshVersion: '0.3.0-rc.5' })
+  assert.match(block(), /旧版/)
+})
+
+test('browser-only, session-only and imported data without version evidence cannot count as fresh', t => {
+  const { paths, block, put } = fixture(t)
+  const draft = join(paths.userData, 'Local Storage', 'draft')
+  put(draft, 'synthetic')
+  assert.match(block(), /无法确认/)
+  assert.equal(readFileSync(draft, 'utf8'), 'synthetic')
+  rmSync(paths.userData, { recursive: true })
+  put(join(paths.home, 'sessions', 'entry'), 'synthetic')
+  assert.match(block(), /无法确认/)
+  rmSync(paths.home, { recursive: true })
+  assert.match(block({ argv: ['--eduwork-migration', 'synthetic'] }), /旧版/)
+  put(join(paths.userRoot, '.eduwork-migration.json'), {})
+  assert.match(block(), /无法确认/)
+})
+
+test('unknown, damaged, incomplete and foreign profiles stop without exposing paths or contents', t => {
+  const { current, store, put, block, start, owner, storage } = fixture(t)
+  current()
+  for (const [path, value] of [
+    [owner, '{secret'], [owner, { schemaVersion: 1, shell: 'electron', distribution: 'other' }],
+    [start, { shell: 'electron', dshVersion: '0.4.bad' }],
+    [join(storage, 'workspace.json'), { unit: { name: 'schedule', version: 3 }, tables: {} }],
+    [join(storage, 'workspace.json'), { unit: { name: 'workspace', version: 3 }, tables: [] }],
+    [start, '{secret'],
+  ]) {
+    put(path, value)
+    const message = block()
+    assert.match(message, /无法确认/)
+    assert.doesNotMatch(message, /secret|\.json/)
+    current()
+  }
+  store('workspace', 3, false)
+  assert.match(block(), /无法确认/)
+  store('workspace', 4)
+  assert.match(block(), /无法确认/)
+  rmSync(join(storage, 'workspace.json'))
+  assert.match(block(), /无法确认/)
+})
+
+test('a pending restore takes priority, a retained copy alone never authorizes startup', t => {
+  const { block, history, current, put } = fixture(t)
+  current()
+  put(join(history, 'before', 'receipt.json'), {})
+  assert.match(block(), /升级记录/)
+  mkdirSync(join(history, 'after'))
+  assert.match(block(), /回退相关数据/)
+  mkdirSync(join(history, 'restoring'))
+  assert.match(block(), /恢复尚未完成/)
+})
+
+test('a linked data directory is not considered an empty target', t => {
+  const { block, paths, root } = fixture(t)
+  const other = join(root, 'other')
+  mkdirSync(other)
+  mkdirSync(dirname(paths.home), { recursive: true })
+  symlinkSync(other, paths.home, process.platform === 'win32' ? 'junction' : 'dir')
+  assert.match(block(), /无法确认/)
+})
+
+test('0.4 first run offers no import and checks the target again after confirmation', async () => {
+  const product = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const choose = product.slice(product.indexOf('async function chooseInstalledData('), product.indexOf('export function installEduworkFromDmg('))
+  for (const [response, changed, expected] of [[1, false, 'cancel'], [0, true, 'cancel'], [0, false, 'fresh']]) {
+    let writes = 0
+    const result = await runInNewContext(choose + '\nchooseInstalledData()', {
+      upgradeBlock: undefined, pendingInstalledMigration: undefined, legacyDesktopEngine: () => false,
+      paths: {}, settings: {}, process: { argv: [], env: {} }, firstRunPending: async () => true,
+      desktopUpgradeBlock: () => changed ? '目录已变更' : undefined, mkdirSync: () => { writes++ },
+      dialog: { showMessageBox: async options => {
+        assert.deepEqual([...options.buttons], ['全新开始', '退出'])
+        assert.equal(options.defaultId, 1)
+        return { response }
+      } },
+    })
+    assert.equal(result.action, expected)
+    assert.equal(writes, expected === 'fresh' ? 1 : 0)
+  }
+})
+
+test('temporary startup exits after a single warning without activating a profile or relaunching', async () => {
+  const product = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const choose = product.slice(product.indexOf('async function chooseInstalledData('), product.indexOf('export function installEduworkFromDmg('))
+  const dialogs = []
+  const result = await runInNewContext(choose + '\nchooseInstalledData()', {
+    upgradeBlock: 'synthetic', dialog: { showMessageBox: async options => dialogs.push(options) },
+  })
+  assert.equal(result.action, 'cancel')
+  assert.equal(dialogs.length, 1)
+  assert.equal(dialogs[0].message, 'synthetic')
+  assert.equal(dialogs[0].buttons.length, 1)
+  const native = readFileSync(new URL('../src/native-desktop.mjs', import.meta.url), 'utf8')
+  assert.match(native, /if \(firstRunAction === 'cancel'\) \{ app\.quit\(\); return \}/)
+})

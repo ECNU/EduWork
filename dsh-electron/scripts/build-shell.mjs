@@ -76,7 +76,7 @@ for (const file of files) {
 }
 const electronAdapters = ['runtime-access.mjs', 'workspace-access.mjs', 'update-channel-migration.mjs', 'alpha-update-migration.mjs', 'desktop-brand.mjs', 'desktop-locale.mjs', 'desktop-exit.mjs', 'task-notifications.mjs', 'taskbar-indicator.mjs', 'update-coordinator.mjs', 'update-presentation.mjs', 'update-observer.mjs', 'update-workbench.mjs', 'mac-sparkle-updates.mjs', 'portable-updates.mjs', 'portable-source-hint.mjs', 'software-update-control.mjs', 'linux-updates.mjs', 'software-update-scheduler.mjs', 'startup-failure.mjs', 'desktop-web-paths.mjs', 'startup-presentation.mjs', 'native-vault.mjs', 'product.mjs', 'window-visibility.mjs', 'desktop-menu.mjs', 'installer-cleanup.mjs', 'desktop-restart.mjs', 'settings-open-request.mjs', 'lifecycle.mjs', 'media-transport.mjs', 'configuration-files.mjs', 'configuration-policy.mjs', 'desktop-paths.mjs', 'initialize-user-config.mjs', 'legacy-migration.mjs', 'external-navigation.mjs', 'directory-picker.mjs', 'host-git-identity.mjs', 'desktop-pet.mjs', 'desktop-pet-core.mjs', 'startup-hint.mjs', 'startup-files.mjs', 'first-run.mjs', 'portable-import.mjs', 'session-header-remap.mjs']
 const migrationAdapters = ['portable-installer-feed.mjs', 'portable-migration-upgrade.mjs', 'portable-migrated-redirect.mjs', 'first-run-migration-intent.mjs', 'first-run-migration.mjs', 'first-run-progress.mjs', 'portable-import-shortcuts.mjs', 'migration-notice.mjs', 'legacy-program-cleanup.mjs', 'bootstrap-profile.mjs']
-electronAdapters.push('linux-appimage-entry.mjs', 'linux-appimage-updates.mjs')
+electronAdapters.push('linux-appimage-entry.mjs', 'linux-appimage-updates.mjs', 'upgrade-preflight.mjs')
 electronAdapters.push(...migrationAdapters)
 for (const name of electronAdapters) await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
 for (const name of ['embedded-views.mjs', 'embedded-policy.mjs']) {
@@ -127,7 +127,8 @@ await writeFile(join(output, 'package.json'), JSON.stringify({ ...manifest, name
   const runtimeRequire = createRequire(join(runtime, 'package.json'))
   const { build } = (dsh030 ? desktopRequire : runtimeRequire)('esbuild')
   const common = { bundle: true, platform: 'node', target: 'es2024', nodePaths: [join(desktopTools, 'node_modules'), join(runtime, 'node_modules')], external: ['electron'], logLevel: 'warning' }
-  await build({ ...common, define: { 'import.meta.migrationStyles': JSON.stringify(migrationStyles.join('\n')) },
+  await build({ ...common, define: { 'import.meta.migrationStyles': JSON.stringify(migrationStyles.join('\n')),
+    'import.meta.eduworkDshVersion': JSON.stringify(coreLock.packageVersion) },
     entryPoints: [join(output, 'src/desktop-main.mjs')], outfile: join(output, 'lib/main.js'), format: 'esm', banner: { js: "import { createRequire as __eduworkRequire } from 'node:module'; const require = __eduworkRequire(import.meta.url);" } })
   await build({ ...common, entryPoints: [join(output, 'src/preload-app.ts')], outfile: join(output, 'lib/preload-app.cjs'), format: 'cjs' })
 }
