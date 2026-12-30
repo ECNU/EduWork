@@ -22,7 +22,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {voiceTiming} from './timeline.js';
 import {AsyncLocalStorage} from 'node:async_hooks';
-import {prepareComposition,renderComposition,renderFrame} from './remotion.js';
+import {prepareComposition,renderComposition,renderReviewFrames} from './remotion.js';
 import {asarUnpackedPath} from './asar-path.js';
 const commandContext=new AsyncLocalStorage();
 
@@ -1252,21 +1252,26 @@ const render = async (options, runtime) => {
   ensurePlainDirectoryWithin(stagingRoot, stagedArtifacts.checks, 'render checks directory');
   try {
     const entryPoint=plainExistingPathWithin(workspace,path.join(workspace,'src','index.ts'),'file','Remotion entry point');
-    const prepared=await prepareComposition({entryPoint,publicDir:publicRoot,inputProps:plan,id:'EcnuVideo',runtime,onProgress:(stage,percent)=>progress(stage,Math.round(percent),'准备视频')});
-    const {composition}=prepared;
-    const frames = {
-      first: Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(plan.fps * 0.5))),
-      middle: Math.floor((composition.durationInFrames - 1) / 2),
-      last: composition.durationInFrames - 1,
-    };
-    for (const [name, frame] of Object.entries(frames)) {
-      progress('stills', Math.round(((Object.keys(frames).indexOf(name) + 1) / 4) * 100), `正在渲染${name}质检帧`);
-      await renderFrame(prepared,{frame,output:stagedArtifacts[name]});
-    }
-    progress('stills', 100, '正在渲染封面');
-    await renderFrame(prepared,{frame:plan.coverFrame,output:stagedArtifacts.cover});
-    progress('video', 0, '正在渲染 MP4');
-    await renderComposition(prepared,{output:stagedArtifacts.video,signal:runtime.signal,onProgress:(_,value)=>progress('video',Math.round(value),'渲染视频')});
+    await prepareComposition({
+      entryPoint, publicDir: publicRoot, inputProps: plan, id: 'EcnuVideo', runtime,
+      outDir: path.join(stagingRoot, 'bundle'),
+      onProgress: (stage, percent) => progress(stage, Math.round(percent), '准备视频'),
+    }, async prepared => {
+      const last = prepared.composition.durationInFrames - 1;
+      await renderReviewFrames(prepared, {
+        signal: runtime.signal,
+        outputs: [
+          {frame: Math.min(last, Math.max(0, Math.round(plan.fps * 0.5))), output: stagedArtifacts.first},
+          {frame: Math.floor(last / 2), output: stagedArtifacts.middle},
+          {frame: last, output: stagedArtifacts.last},
+          {frame: plan.coverFrame, output: stagedArtifacts.cover},
+        ],
+        onProgress: percent => progress('stills', percent, '渲染质检帧和封面'),
+      });
+      progress('video', 0, '正在渲染 MP4');
+      await renderComposition(prepared,{output:stagedArtifacts.video,signal:runtime.signal,onProgress:(_,value)=>progress('video',Math.round(value),'渲染视频')});
+    });
+    runtime.signal?.throwIfAborted();
     validateRenderedArtifacts(stagedArtifacts);
     commitRenderedArtifacts(stagedArtifacts, finalArtifacts);
     emit({ok: true, command: 'render', plan: summarizePlan(plan), outputs: finalArtifacts, validation: validateRenderedArtifacts(finalArtifacts)});
