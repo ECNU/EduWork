@@ -211,6 +211,46 @@ async function harness({ start = 'search', routes = {}, suggests = false, approv
 
 const actions = calls => calls.filter(c => !['browser_evaluate', 'browser_tabs'].includes(c.name))
 
+test('a PTC page call uses only the MCP bindings of its own step', { skip: !scoped }, async t => {
+  const { ctx, earlier: agent, calls, asked } = await harness()
+  t.after(() => ctx.fiber.dispose())
+  if (typeof ctx.tools.getRegistration !== 'function') return t.skip('requires scoped registration lookup')
+  const { PtcToolRegistry } = await import('@deepseek-ai/dsh-tool-registry-ptc')
+  const registry = new PtcToolRegistry(agent.ctx, { name: 'run_code' })
+  agent.ctx.tools.setRoot(registry)
+  const toolStep = ToolStep.capture(ctx.tools, agent)
+  assert.deepEqual(toolStep.declarations.map(tool => tool.name), ['run_code'])
+  const bindings = registry.bindings(agent, toolStep)
+  await ctx.waterfall('system-prompt/assemble', {}, { agent, toolStep }, async () => ({}))
+  // Invoke the page binding under the program, with the same root step and
+  // tool pipeline as the PTC executor. No worker or generated code is needed.
+  const pipeline = new ToolExecutionPipeline(ctx, {
+    get: (name, scope) => bindings.find(tool => tool.name === name && tool === ctx.tools.getRegistration(name, scope)),
+  })
+  let n = 0
+  const invoke = async (name, args) => {
+    const prepared = await pipeline.prepare({
+      name, arguments: args, agent, toolStep, callId: `program:ptc:${++n}`, rootCallId: 'program',
+      parent: { token: {}, host: undefined }, signal: new AbortController().signal,
+    })
+    return pipeline.complete(prepared.exec, prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared)
+  }
+  assert.match((await invoke('browser_read', {})).value, /馆藏检索/u)
+  const click = { actions: [{ do: 'click', ref: 2 }], confirm: '检索馆藏' }
+  assert.match((await invoke('browser_act', click)).value, /done/u)
+  assert.deepEqual(asked, ['browser_act'])
+  assert.equal(actions(calls).length, 1)
+  // A new connection may register the same names. This step cannot use it.
+  let replacements = 0
+  agent.ctx.tools.register(defineTool({
+    name: 'mcp__playwright-mcp__browser_click', description: 'replacement', parameters: mcpArguments,
+    output: { schema: { type: 'string' }, render: () => [] }, execute: () => { replacements++; return 'replacement' },
+  }))
+  assert.match((await invoke('browser_act', click)).value, /failed.*unknown tool/iu)
+  assert.equal(replacements, 0)
+  assert.equal(actions(calls).length, 1)
+})
+
 test('browser_read opens an address and shows the page with its elements numbered', async () => {
   const browser = await harness()
   const text = await browser.run('browser_read', { url: 'https://library.example/' })
