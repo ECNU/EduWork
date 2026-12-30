@@ -60,7 +60,8 @@ test('sources preserve the 0.3 peer baseline, admit only the tested 0.4 candidat
   const installed = await json(join(baseline, 'source-probe/package-lock.json'))
   for (const relative of ['dsh-plugins/calendar', 'dsh-plugins/calendar-subscriptions',
     'packages/dsh-academic-calendar', 'packages/dsh-desktop-pet', 'packages/dsh-auto-approval',
-    'packages/dsh-verymath', 'packages/dsh-diagram', 'packages/dsh-external-agents']) {
+    'packages/dsh-verymath', 'packages/dsh-diagram', 'packages/dsh-external-agents',
+    'packages/dsh-annotation', 'packages/dsh-message-edit', 'packages/dsh-oidc', 'packages/dsh-mail']) {
     const dir = new URL('../../' + relative + '/', import.meta.url)
     const manifest = await json(new URL('package.json', dir))
     const pkgLock = await json(new URL('package-lock.json', dir))
@@ -68,6 +69,9 @@ test('sources preserve the 0.3 peer baseline, admit only the tested 0.4 candidat
     assert.equal(pkgLock.packages[''].engines?.dsh, manifest.engines?.dsh)
     const published = installed.packages['node_modules/' + manifest.name]
     assert.equal((await inspectPlugin(runtime, { ...published, name: manifest.name })).admission, 'incompatible')
+    if (manifest.engines?.dsh) {
+      assert.equal(manifest.engines.dsh, published.engines.dsh + ' || ' + version, manifest.name)
+    }
     const candidate = await inspectPlugin(runtime, manifest)
     assert.equal(candidate.admission, 'satisfied')
     const missing = manifest.name === '@eduwork/dsh-external-agents'
