@@ -179,7 +179,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Distribution policy, desktop and channel migration checks failed' }
           node --test core/scripts/test/media-template.test.mjs
           if ($LASTEXITCODE) { throw 'Shared media template build and assembly checks failed' }
-          node --test core/dsh-plugins/workbench-native/test/data-import.test.mjs core/dsh-plugins/workbench-native/test/import-catalog.test.mjs
+          node --test core/dsh-plugins/workbench-native/test/data-import.test.mjs core/dsh-plugins/workbench-native/test/import-catalog.test.mjs core/dsh-plugins/workbench-native/test/import-store.test.mjs
           if ($LASTEXITCODE) { throw 'Historical directory import qualification failed' }
       - name: Qualify authenticated Host transport and update admission
         timeout-minutes: 15

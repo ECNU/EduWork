@@ -45,22 +45,20 @@ async function walkTree(base, rel, visit) {
   }
   if (!info.isFile()) throw Error('旧数据包含非常规文件条目')
   const identity = info.nlink > 1n && info.ino !== 0n ? `${info.dev}:${info.ino}` : undefined
-  await visit({ rel, bytes: Number(info.size), sha256: await fileDigest(path), identity })
+  await visit({ rel, bytes: Number(info.size), identity })
 }
 
 export function copyPlan(root) {
   const files = [], directories = []
-  const addTree = (base, targetPrefix, rel = '', aliases) => walkTree(base, rel, entry => {
+  const addTree = (base, targetPrefix, rel = '', aliases) => walkTree(base, rel, async entry => {
     const target = join(targetPrefix, entry.rel)
-    if (entry.directory) directories.push(target)
-    else {
-      const file = { sourcePath: join(base, entry.rel), target, bytes: entry.bytes, sha256: entry.sha256 }
-      if (aliases && entry.identity) {
-        if (aliases.has(entry.identity)) file.linkTo = aliases.get(entry.identity)
-        else aliases.set(entry.identity, target)
-      }
-      files.push(file)
-    }
+    if (entry.directory) return directories.push(target)
+    const sourcePath = join(base, entry.rel)
+    const alias = entry.identity && aliases?.get(entry.identity)
+    const file = { sourcePath, target, bytes: entry.bytes, sha256: alias?.sha256 ?? await fileDigest(sourcePath) }
+    if (alias) file.linkTo = alias.target
+    else if (entry.identity) aliases?.set(entry.identity, file)
+    files.push(file)
   })
   const addFile = async (path, target) => {
     const info = await sourceEntry(root, path)
@@ -124,7 +122,7 @@ async function reclaimImportStages(target, distribution, hash) {
   }
 }
 
-export async function stageVerifiedCopy({ source, target, distribution, plan, freeSpace, onProgress, folder = '' }) {
+export async function publishVerifiedCopy({ source, target, distribution, plan, freeSpace, onProgress, folder = '' }, prepare) {
   if (typeof distribution !== 'string' || !/^[\w.-]+$/.test(distribution)) throw Error('无效的发行标识')
   const totalBytes = copyBytes(plan)
   const parent = dirname(target)
@@ -145,14 +143,13 @@ export async function stageVerifiedCopy({ source, target, distribution, plan, fr
     await writeFile(progressTemp, JSON.stringify(progress) + '\n', { flag: 'wx', mode: 0o600, flush: true })
     await rename(progressTemp, progressFile)
     await copyVerified(source, join(stage, folder), plan, totalBytes, onProgress)
-    return { stage, totalBytes }
+    const result = await prepare(stage, totalBytes)
+    // Keep the ownership marker until the rename succeeds so a retry can reclaim an interrupted copy.
+    await rename(stage, target)
+    await rm(join(target, '.eduwork-import-progress.json'), { force: true }).catch(() => {})
+    return result
   } catch (error) {
     await rm(stage, { recursive: true, force: true }).catch(() => {})
     throw error
   }
-}
-
-export async function activateStage(stage, target) {
-  await rename(stage, target)
-  await rm(join(target, '.eduwork-import-progress.json'), { force: true }).catch(() => {})
 }

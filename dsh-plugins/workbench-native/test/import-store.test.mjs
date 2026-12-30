@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs, { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { registerHooks, syncBuiltinESMExports } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { DataImporter, openImportStore } from '../lib/data-import.js'
@@ -45,6 +45,36 @@ async function withRegistry(t, run) {
     await run({ ctx, home, source, legacy, shared, store, registry, persistence })
   } finally { await store.close(); await ctx.fiber.dispose() }
 }
+
+for (const location of ['external', 'inside-program']) test(`missing ${location} workspace preserves and registers the conversation in a new empty directory`, { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ home, source, store, registry, persistence }) => {
+    const missing = join(location === 'external' ? dirname(source) : source, 'not-on-this-machine', 'project')
+    const id = 'cross-machine-fixture'
+    const { sessionFormatCatalog } = await import('@deepseek-ai/dsh-session-format-catalog')
+    await writeSession(store.persistence, missing, id, { version: sessionFormatCatalog.currentVersion, delegationDepth: 0, agentPreset: 'standard' }, 'Retained history')
+    const importer = new DataImporter({ home, persistence, registry })
+    try {
+      importer.preview(source); await importer.running
+      assert.equal(importer.status().total, 1)
+      importer.start(importer.status().id); await importer.running
+      assert.equal(importer.status().imported, 1, JSON.stringify(importer.status()))
+      assert.ok(importer.status().warnings.some(w => w.includes('原工作区不在此机器上')))
+      const log = await persistence.open(id, 'read')
+      try {
+        const { cwd } = log.header
+        assert.notEqual(cwd, missing)
+        assert.equal((await fs.stat(cwd)).isDirectory(), true)
+        assert.deepEqual(await fs.readdir(cwd), [])
+        assert.equal((await log.read()).events[0].data.title, 'Retained history')
+        const projects = registry.list()
+        assert.equal(projects.length, 1)
+        const [project] = projects
+        assert.deepEqual(project.sessionIds, [id])
+        assert.equal(registry.environments ? registry.environments.get(project.defaultEnvironmentId).resources[0].path : project.path, cwd)
+      } finally { await log.close() }
+    } finally { await importer.close() }
+  })
+})
 
 test('import keeps distinct workspace environments even with identical titles and main directories', { skip: !runtime }, async t => {
   await withRegistry(t, async ({ home, source, legacy, shared, store, registry, persistence }) => {

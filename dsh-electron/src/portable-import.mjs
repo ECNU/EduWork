@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, lstat, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
-import { activateStage, assertNoLinks, copyPlan, exists, requireSourceFile, sourceEntry, stageVerifiedCopy, within } from './migration-files.mjs'
+import { assertNoLinks, copyPlan, exists, publishVerifiedCopy, requireSourceFile, sourceEntry, within } from './migration-files.mjs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { remapSessionLogCwd, sessionDirectoryCwd } from './session-header-remap.mjs'
 import { migrationWorkspacesFile, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
@@ -412,8 +412,7 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
   const plan = await buildCopyPlan(source, target)
   // Older, unpacked or incomplete distributions can still import normally.
   const legacyProgram = await portableInventory(source.root).then(x => x.identity, () => undefined)
-  const { stage, totalBytes } = await stageVerifiedCopy({ source: source.root, target, distribution, plan, freeSpace, onProgress })
-  try {
+  return publishVerifiedCopy({ source: source.root, target, distribution, plan, freeSpace, onProgress }, async (stage, totalBytes) => {
     const originalRoots = new Map()
     const after = await buildCopyPlan(source, target, originalRoots)
     if (JSON.stringify(after) !== JSON.stringify(plan)) throw Error('旧数据仍在被写入，已放弃启用目标；旧目录保持原样')
@@ -439,13 +438,7 @@ export async function importPortableData({ sourceRoot, targetRoot, distribution,
     await writeFile(join(stage, '.eduwork-migration.json'), receiptText, { flag: 'wx', mode: 0o600 })
     const persisted = readPortableMigrationReceipt(stage, { distribution, sourceRoot: source.root, intentId, strict: true })
     if (JSON.stringify(persisted) !== JSON.stringify(receipt)) throw Error('迁移回执落盘校验失败')
-    // Keep the progress marker until activation succeeds so an interrupted
-    // stage stays recognizable as an import leftover on retry.
     await assertStopped()
-    await activateStage(stage, target)
     return receipt
-  } catch (error) {
-    await rm(stage, { recursive: true, force: true }).catch(() => {})
-    throw error
-  }
+  })
 }

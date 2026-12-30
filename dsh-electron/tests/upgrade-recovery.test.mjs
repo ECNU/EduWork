@@ -68,9 +68,27 @@ test('a missing or linked pointer and damaged lifecycle records cannot authorize
   assert.throws(() => readUpgradeState(options), /校验/)
   await rm(pointer)
   assert.equal(readUpgradeState(options), 'unknown')
+  await mkdir(join(dirname(pointer), 'restoring'))
+  assert.equal(readUpgradeState(options), 'restoring')
+  await assert.rejects(previewUpgradeRestore(options), /缺失/)
   await symlink(folder, pointer, 'junction')
   assert.throws(() => readUpgradeState(options), /校验|链接/)
   await assert.rejects(protectUpgrade(options), /校验|链接/)
+})
+
+test('a missing predecessor cannot turn a later backup into a first generation', async t => {
+  const { options, session } = await fixture(t)
+  await protectUpgrade(options)
+  await put(session, 'edited')
+  const { backup } = await protectUpgrade(options)
+  await (await beginUpgrade(options))()
+  const path = join(dirname(backup), 'receipt.json')
+  const receipt = JSON.parse(await read(path))
+  for (const parent of [undefined, null]) {
+    await put(path, JSON.stringify({ ...receipt, parent }))
+    assert.throws(() => readUpgradeState(options), /校验/)
+    await assert.rejects(previewUpgradeCleanup(options), /校验/)
+  }
 })
 
 test('the first verified copy survives a partially upgraded registry and never follows later writes', async t => {
@@ -343,6 +361,10 @@ test('only existing attachment aliases share space inside a backup, and recovery
   assert.equal((await previewUpgradeProtection(options)).requiredBytes, 0)
   assert.ok(copied >= 2 * bytes && copied < 2.1 * bytes)
   const saved = join(backup, 'dsh/attachments/object'), object = await inode(saved)
+  const record = join(dirname(backup), 'receipt.json'), receipt = await read(record)
+  await put(record, JSON.stringify({ ...JSON.parse(receipt), attachments: null }))
+  await assert.rejects(previewUpgradeRestore(options), /校验/)
+  await put(record, receipt)
   assert.notEqual(object, await inode(image))
   assert.equal(object, await inode(join(dirname(saved), 'alias')))
   assert.notEqual(object, await inode(join(dirname(saved), 'independent')))

@@ -122,8 +122,8 @@ async function workspaceIndex(home, registry) {
 }
 
 export class DataImporter {
-  constructor({ home, persistence, openStore = openImportStore, loadFormats = loadImportFormats, registry, register }) {
-    Object.assign(this, { home, persistence, openStore, loadFormats, registry, register })
+  constructor({ home, persistence, openStore = openImportStore, loadFormats = loadImportFormats, registry }) {
+    Object.assign(this, { home, persistence, openStore, loadFormats, registry })
   }
   empty() { return { id: '', state: 'idle', message: '', total: 0, completed: 0, imported: 0, skipped: 0, conflicts: 0, files: 0, warnings: [], report: '', source: '', sourceVersion: '', targetFormat: 0, formats: [], scanned: 0, found: 0, excluded: 0, olderCopies: 0, issues: [], failed: 0 } }
   status() { return structuredClone(this.job ?? this.empty()) }
@@ -339,8 +339,7 @@ export class DataImporter {
     const register = async (id, cwd, workspaces, owner) => {
       if (workspaces) {
         if (owner && ledger[owner.key] && !registry.resolveBySession(id)) await registry.get(ledger[owner.key])?.attachSession(id)
-      } else if (this.register) await this.register(cwd, id)
-      else if (registry) await (await registry.create(cwd)).attachSession(id)
+      } else if (registry) await (await registry.create(cwd)).attachSession(id)
     }
     const skipped = async (id, workspaces, owner) => {
       job.skipped++
