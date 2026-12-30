@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T14:16:26.050Z",
-  "fileSetSHA256": "6e9ae7335ce15ed3dbb10af4b016ea1e77649c0318bdcf17105de0c58ba94c06",
+  "createdAt": "2026-12-30T18:00:47.838Z",
+  "fileSetSHA256": "885fb53fca50d5c6891b1d80ee18c016cb1e308d6248813e799a48806472e6fa",
   "files": [
     {
       "path": ".gitattributes",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".github/workflows/validate-pinned-dsh-source.yml",
-      "sha256": "a57c22fd0a23edef98addf66c60f3d11170e3763412b3b938e32a3772d8dd260"
+      "sha256": "02b943a9a40e8bb67f9a81341b89b1d0e30095d66614e08b52fe26c711c059cb"
     },
     {
       "path": ".github/workflows/validate-portable-extractor.yml",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "38f32bd7cc4f9ab31b5a857761e30ceedf9679015f059d05d040dd242ed6ed9d"
+      "sha256": "a0d765dd4aaae939ded44aeb18e26ac88718155cf8f40923c3be23ab361dbaba"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1361,7 +1361,7 @@
     },
     {
       "path": "dsh-electron/src/migration-notice.mjs",
-      "sha256": "8db0f436fa6916913562df4dbe4e2891fa079d984dbba1fbf0768a83fd9bd822"
+      "sha256": "c7086ee1b23806d1c1485a64cd7571add1d0089f98b67b818b339cd00a43a52d"
     },
     {
       "path": "dsh-electron/src/native-desktop-bridge.mjs",
@@ -1373,7 +1373,7 @@
     },
     {
       "path": "dsh-electron/src/native-vault.mjs",
-      "sha256": "02c69e04c04e04e75ba5cd4fe0c808ca6a34882aa122dcc7b2d33a1d65348484"
+      "sha256": "fb1f394c13da3a06310f981f1ee8fb04cb4dde690721632276d0ebd44fcdd2b0"
     },
     {
       "path": "dsh-electron/src/native-web-host.mjs",
@@ -1385,7 +1385,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "ed775833e733b025e8982e53dbeecb5e8b8bf15e0671ab2539be398719171896"
+      "sha256": "c0417fffe2d2823f57c4430f884313dc2731e888fef52b93b2113ebfa2079819"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "dsh-electron/src/session-header-remap.mjs",
-      "sha256": "5a4182076c3bfa883e926d1533730641ca403e459e52a3a3ee38b54636b7bdf3"
+      "sha256": "4910153869a2b4da941fe83802745d11236e8dd4d33172e657dcb0c69d9f7306"
     },
     {
       "path": "dsh-electron/src/settings-open-request.mjs",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "dsh-electron/src/upgrade-recovery.mjs",
-      "sha256": "2a249383cbbb471779a7f25afdb2b7d6f473d62057f9257bdaf88cd6bbf1b13e"
+      "sha256": "82bdb800819528f87eb3b7733e0b7e4bb9ebf015d3f115d1ecd334556dfd9a8a"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1717,7 +1717,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-import.test.mjs",
-      "sha256": "8e1c7ba9760a3cb9d4ae756b77522d8dae382dd0bda04867deed9c22275af53a"
+      "sha256": "25223aa958deff7d241f3216ccbe1240d9f7ef4aae578356f01ac4ac6b310ddc"
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
@@ -1753,7 +1753,7 @@
     },
     {
       "path": "dsh-electron/tests/session-header-remap.test.mjs",
-      "sha256": "39201151964486fb4dcdd6bcd596fea86084dbea22b51f279488c46801ece243"
+      "sha256": "753143c44cd32323d213cbd73a1c4a205c70e37be3a097b0763cbbb12be24c9d"
     },
     {
       "path": "dsh-electron/tests/settings-open-request.test.mjs",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-electron/tests/upgrade-recovery.test.mjs",
-      "sha256": "3ee91aab2770fd67509ac5f916d506e0e58006a3d8b5350a0861de383a1fd62d"
+      "sha256": "2be64b2dc09d97e7df9b5b10d76aec4a4e36a718c4400dc34a19d295f3658e86"
     },
     {
       "path": "dsh-electron/tests/user-config-electron-smoke.mjs",
@@ -3329,7 +3329,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/lib/index.js",
-      "sha256": "4e8fbcd56cb7b141cda79759a886ace271ace316a82bd45fa6b528440ae59673"
+      "sha256": "59445f47fe535743bff8626b54b80fa59aca48dc7cf077b0e77c44a2c7f58df8"
     },
     {
       "path": "dsh-plugins/desktop-services/lib/workspace-access.js",
@@ -3342,6 +3342,10 @@
     {
       "path": "dsh-plugins/desktop-services/test/attention-host.test.mjs",
       "sha256": "2ed801682a16b84368e0b13f34b3daae982dacbab87b5c236146a83a1f058a0f"
+    },
+    {
+      "path": "dsh-plugins/desktop-services/test/portable-resume.test.mjs",
+      "sha256": "182a3deccbed8b1ad9f290b9b7cb1f53430c9ba522a28f36439aae0c17f6d81c"
     },
     {
       "path": "dsh-plugins/desktop-services/test/workspace-access.test.mjs",
