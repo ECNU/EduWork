@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English**
 
-Status: this PR implements the Node.js build scripts, Windows/macOS stage catalogs, local entry point, caches, and preflight. Main changes automatically build and retain both development apps. The manual candidate workflow can build and publish dual-platform candidates through the Node pipeline.
+Status: this PR implements the Node.js build scripts, Windows/macOS stage catalogs, local entry point, caches, and preflight. Maintainers run development builds on demand. The manual candidate workflow can build and publish dual-platform candidates through the Node pipeline.
 
 ## Goal and scope
 
@@ -27,7 +27,7 @@ The diagram summarizes the shared product, Host, and native-input preparation th
 | Scenario | Entry point | Status |
 | --- | --- | --- |
 | Local Windows x64 / macOS arm64 development build | `node scripts/local-desktop-pipeline.mjs` | Uses the staged pipeline |
-| Dual-platform development workflow | `development-desktop.yml` → both Node stage entries | Automatically builds and retains accepted artifacts after main changes |
+| Development workflow | `development-desktop.yml` → selected Node stage entries | Run manually for the selected branch and platforms to retain accepted artifacts |
 | Manual dual-platform candidate and publication | `desktop-candidates.yml` → `node` | Node stages and the pinned DSH `0.2.2-rc.1` candidate recipe; supports alpha/beta/rc/dev/stable |
 | Legacy source candidate | `desktop-candidates.yml` → `ps1` | Retained for comparison with the pinned source recipe |
 

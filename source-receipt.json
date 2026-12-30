@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T02:42:26.241Z",
-  "fileSetSHA256": "41fcd639464393eb719f173537cf8fe781aa39737d18f9d0137a7fa418a12630",
+  "createdAt": "2026-12-30T03:08:33.436Z",
+  "fileSetSHA256": "1524c556dcc5df1232f4287cbccbe9ed987fe5a081913c87b5955d5d49211ce6",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "35a13917fb87a4836665f899ca9525dfd123d38ab03ef117e219e10093e1324d"
+      "sha256": "00e046ff3627db7066a3ae446047f791b4f244d20021e7d7267912cb2a4aeab2"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "74f5ed7530bfbb434a358c22394c2f7214ab51fcff0b6e285efaebbb508bab6b"
+      "sha256": "5af6e468519a28de727f0551dd4bcea211c41f552a9fae34988dd1b879e797cd"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -481,11 +481,11 @@
     },
     {
       "path": "docs/proposals/build-pipeline-stages/README_EN.md",
-      "sha256": "8f4a5994bf11d234615fdb3d2f33b483791abd22b58516689b10509c4eb919ec"
+      "sha256": "cdbaed6bec77be5356e9868caecb3748538e3ef1d834e9742e5d181307467222"
     },
     {
       "path": "docs/proposals/build-pipeline-stages/README.md",
-      "sha256": "7cf3f5bb18b06203aa05856e94c3b73d2ba9a3d3119dc717e130338722860811"
+      "sha256": "37b7bba30ce3ce6f85aa3cbacde2ec635fcbf452d5655fb108381915fe690e40"
     },
     {
       "path": "docs/proposals/calendar/INTEGRATION_EN.md",
@@ -545,7 +545,7 @@
     },
     {
       "path": "docs/RELEASE.md",
-      "sha256": "824a2b9cd64e86e724c44dbd6a886dcfd316ed906732c5ec27837eceddd7e186"
+      "sha256": "4b180bd05d064e924f1313dcf295db03939954bddb92d4ac1e99681c6b265fe1"
     },
     {
       "path": "docs/releases/0.3.5.md",
@@ -26009,7 +26009,7 @@
     },
     {
       "path": "tests/ci-workflow-contracts.test.mjs",
-      "sha256": "abe5fefc84c99157056ea061aa735d785298e9a81c701a03ba33c9f43103458b"
+      "sha256": "a5990ee342ebbd7307c5a718a96de66d11b06fe478d82ef1ed72d47619b411b5"
     },
     {
       "path": "tests/desktop-build-plan.test.mjs",
