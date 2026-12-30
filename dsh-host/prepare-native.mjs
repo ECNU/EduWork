@@ -206,7 +206,7 @@ export async function prepareNative({ upstream, output, dsh030 = pinnedDshContra
   // This hook is installed after profile plugins. Prepend it so a plugin's
   // handled media/API response cannot bypass update admission.
   const admission = replace(input['apps/desktop-host/src/update-tasks.ts'].replaceAll('\r\n', '\n'),
-    '  })\n  return async (action) => {', '  }, true)\n  return async (action) => {')
+    '  })\n  return async (action) => {', '  }, { prepend: true })\n  return async (action) => {')
   await emit('desktop-host/lib/update-tasks.js', transform(admission))
   await emit('desktop-host/lib/quit-inspection.js', transform(adaptNativeQuitInspection(input['apps/desktop-host/src/quit-inspection.ts'])))
   for (const name of ['fatal-diagnostic', 'operation-diagnostics', 'file-drag']) {
