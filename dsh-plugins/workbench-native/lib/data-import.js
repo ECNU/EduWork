@@ -410,17 +410,37 @@ export class DataImporter {
       ledger[project.key] = workspace.id
       return workspace
     }
-    const pins = new Map()
-    const register = async ({ header, owner, workspaces, skip }, id, cwd) => {
-      if (!registry) return
+    const pins = []
+    const register = async ({ header, owner, workspaces, skip, sourceHome, key }, id, cwd) => {
+      // A receipt alone cannot distinguish an interrupted import from a later
+      // detach. Persist outstanding work with the log receipt, never infer it.
+      const indexed = workspaces && registry?.environments
+      const projectId = indexed && owner ? ledger[owner.key] ?? owner.id : undefined
+      const pending = 'pending/' + digest(JSON.stringify([owner?.key ?? sourceHome, key, id, projectId]))
+      if (!skip) {
+        if (registry) ledger[pending] = 'register'
+        await saveLedger(ledgerPath, ledger)
+      }
+      const stage = ledger[pending]
+      if (!registry || (stage !== 'register' && stage !== 'pin')) return
       try {
-        // Keep local changes on reimport. Archive before exposing membership to history search.
-        if (skip && (registry.resolveBySession ? registry.resolveBySession(id) : registry.list().some(p => p.sessionIds.includes(id)))) return
-        if (workspaces?.archived.has(header.id)) await registry.archiveSession(id)
-        if (workspaces && registry.environments) {
-          if (owner) await registry.get(ledger[owner.key] ?? owner.id)?.attachSession(id)
-        } else if (cwd) await (await registry.create(cwd)).attachSession(id)
-        if (workspaces?.pins.has(header.id)) pins.set(id, workspaces.pins.get(header.id))
+        const project = projectId && registry.get(projectId)
+        const attached = skip && (registry.resolveBySession ? registry.resolveBySession(id) : registry.list().some(p => p.sessionIds.includes(id)))
+        if ((projectId && !project) || (stage === 'pin' && !attached)) {
+          delete ledger[pending]
+          return
+        }
+        if (!attached) {
+          // Archive before exposing membership to history search.
+          if (workspaces?.archived.has(header.id)) await registry.archiveSession(id)
+          if (project) await project.attachSession(id)
+          else if (!indexed && cwd) await (await registry.create(cwd)).attachSession(id)
+        }
+        const order = workspaces?.pins.get(header.id)
+        if (order !== undefined) {
+          ledger[pending] = 'pin'
+          pins.push({ id, pending, order })
+        } else delete ledger[pending]
       } catch (error) { job.warnings.push(`会话 ${id} 已保存，工作区登记未完成：${error.message}`) }
     }
     try {
@@ -487,15 +507,12 @@ export class DataImporter {
           write = await this.persistence.create(target, { inheritedEventCount: read.inheritedEventCount })
           await write.append(mapped); await write.flush(); await write.close(); write = null
           ledger[row.key] = id; job.imported++
-          // Durable receipt after each session makes repeat imports safe even
-          // if the application is closed halfway through a large migration.
-          await saveLedger(ledgerPath, ledger)
           await register(row, id, cwd)
         } catch (error) { job.warnings.push(`会话 ${header.id} 未导入：${error.message}`) }
         finally { await write?.close(); job.completed++ }
       }
-      for (const [id] of [...pins].sort((a, b) => b[1] - a[1])) {
-        try { await registry.pinSession(id) }
+      for (const { id, pending } of pins.sort((a, b) => b.order - a.order)) {
+        try { await registry.pinSession(id); delete ledger[pending] }
         catch (error) { job.warnings.push(`会话 ${id} 未能置顶：${error.message}`) }
       }
       const failed = job.total - job.imported - job.skipped

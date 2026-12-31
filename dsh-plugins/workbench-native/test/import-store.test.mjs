@@ -133,16 +133,21 @@ async function writeSession(persistence, cwd, id, data = {}, title = id) {
   } finally { await log.close() }
 }
 
-async function importHistory({ home, source, persistence, registry }) {
+async function runHistory({ home, source, persistence, registry }) {
   const importer = new DataImporter({ home, persistence, registry })
   try {
     importer.preview(source); await importer.running
     importer.start(importer.status().id); await importer.running
     const job = importer.status()
     assert.equal(job.state, 'complete', job.message)
-    assert.deepEqual(job.warnings, [])
-    return [job.imported, job.skipped, job.conflicts]
+    return job
   } finally { await importer.close() }
+}
+
+async function importHistory(f) {
+  const job = await runHistory(f)
+  assert.deepEqual(job.warnings, [])
+  return [job.imported, job.skipped, job.conflicts]
 }
 
 async function sourceProject({ legacy, shared, store }, version, sessionIds, global = {}) {
@@ -199,6 +204,79 @@ test('archive, pin and display order follow imported ids without changing local 
     assert.deepEqual(await importHistory(f), [0, 3, 0])
     assert.deepEqual(registry.archivedSessionIds, [])
     assert.deepEqual(registry.pinnedSessionIds, ['reader', 'hidden'])
+  })
+})
+
+for (const action of ['remove', 'detach', 'move']) test(`reimport respects a user's ${action} operation and local archive and pin choices`, { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, home } = f
+    if (action === 'move' && !registry.environments) return t.skip('cross-directory moves require DSH 0.4')
+    await sourceProject(f, 2, ['hidden', 'pin'], { archivedSessionIds: ['hidden'], pinnedSessionIds: ['pin'] })
+    assert.deepEqual(await importHistory(f), [2, 0, 0])
+    const [project] = registry.list()
+    await registry.unarchiveSession('hidden')
+    await registry.unpinSession('pin')
+    if (action === 'remove') await registry.delete(project.id)
+    else for (const id of ['hidden', 'pin']) await project.detachSession(id)
+    const moved = action === 'move' && await registry.create(home)
+    if (moved) for (const id of ['hidden', 'pin']) await moved.attachSession(id)
+
+    assert.deepEqual(await importHistory(f), moved ? [2, 0, 2] : [0, 2, 0])
+    assert.deepEqual(await importHistory(f), [0, 2, 0])
+    assert.equal(registry.list().length, moved ? 2 : action === 'remove' ? 0 : 1)
+    for (const id of ['hidden', 'pin']) {
+      assert.deepEqual(registry.list().filter(p => p.sessionIds.includes(id)).map(p => p.id), moved ? [moved.id] : [])
+      assert.ok(await f.persistence.stat(id))
+    }
+    const copies = moved ? project.sessionIds : []
+    if (moved) assert.equal(copies.length, 2)
+    assert.deepEqual(registry.archivedSessionIds, copies.slice(0, 1))
+    assert.deepEqual(registry.pinnedSessionIds, copies.slice(1))
+  })
+})
+
+test('reimport finishes an interrupted registration once, without exposing archived history', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, ctx } = f
+    await sourceProject(f, 2, ['hidden'], { archivedSessionIds: ['hidden'] })
+    const release = ctx.on('workspace/session-activity', () => [{ kind: 'busy' }])
+    const job = await runHistory(f)
+    release()
+    assert.equal(job.imported, 1)
+    assert.match(job.warnings[0], /登记未完成/)
+    assert.ok(await f.persistence.stat('hidden'))
+    assert.ok(!registry.list().some(p => p.sessionIds.includes('hidden')))
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    const [project] = registry.list()
+    assert.deepEqual(project.sessionIds, ['hidden'])
+    assert.deepEqual(registry.archivedSessionIds, ['hidden'])
+    await registry.unarchiveSession('hidden')
+    await project.detachSession('hidden')
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    assert.deepEqual(project.sessionIds, [])
+    assert.deepEqual(registry.archivedSessionIds, [])
+  })
+})
+
+test('reimport retries an interrupted pin after attachment, but never a later unpin', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    await sourceProject(f, 2, ['pin'], { pinnedSessionIds: ['pin'] })
+    const rename = fs.rename
+    const busy = t.mock.method(fs, 'rename', async (from, to) => {
+      if (basename(to) === 'workspace.json' && JSON.parse(await readFile(from, 'utf8')).global?.pinnedSessionIds?.includes('pin'))
+        throw Object.assign(Error('busy'), { code: 'EBUSY' })
+      return rename(from, to)
+    })
+    syncBuiltinESMExports()
+    try { assert.match((await runHistory(f)).warnings[0], /未能置顶/) }
+    finally { busy.mock.restore(); syncBuiltinESMExports() }
+    assert.deepEqual(f.registry.list()[0].sessionIds, ['pin'])
+    assert.deepEqual(f.registry.pinnedSessionIds, [])
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    assert.deepEqual(f.registry.pinnedSessionIds, ['pin'])
+    await f.registry.unpinSession('pin')
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    assert.deepEqual(f.registry.pinnedSessionIds, [])
   })
 })
 
