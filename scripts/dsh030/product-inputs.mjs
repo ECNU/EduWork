@@ -1,4 +1,4 @@
-// Development-only inputs for the Windows rc.5 assembly. Never augment the Web lock.
+// Shared inputs for the rc.5 desktop assemblies. Never augment the Web lock.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
@@ -18,6 +18,30 @@ export const json = async path => JSON.parse(await readFile(path, 'utf8'))
 export const digest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
 export const extrasFile = join(candidate, 'desktop-extras.json')
 export const pluginNames = productPackages.map(row => row.name)
+
+// Desktop uses the product manifest as its installation anchor. DSH discovers
+// shipped options from direct dependencies, independently of the enabled profile.
+export async function productRuntimeManifest(runtime, productNames) {
+  const anchor = join(runtime, 'package.json')
+  const manifest = await json(anchor)
+  const modules = join(runtime, 'node_modules')
+  const cli = await json(join(modules, '@deepseek-ai/dsh/package.json'))
+  const { OPTIONAL_BUNDLES } = await import(pathToFileURL(createRequire(anchor).resolve('@deepseek-ai/dsh-official-bundles')))
+  assert(OPTIONAL_BUNDLES.length > 0, 'Missing official DSH optional bundles')
+  for (const name of OPTIONAL_BUNDLES) {
+    const pkg = await json(join(modules, name, 'package.json'))
+    assert.equal(pkg.name, name)
+    assert.equal(cli.dependencies[name], cli.version, 'Expected a pinned DSH dependency: ' + name)
+    assert.equal(pkg.version, cli.version, 'Unexpected official bundle version: ' + name)
+    assert(pkg.dsh?.bundle?.patch, 'Missing official bundle patch: ' + name)
+    manifest.dependencies[name] = pkg.version
+  }
+  for (const name of productNames) {
+    manifest.dependencies[name] = (await json(join(modules, name, 'package.json'))).version
+  }
+  return { ...manifest, name: 'eduwork-product-runtime', private: true }
+}
+
 const expected = [
   '@deepseek-ai/dsh-browser-use', '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp',
   '@deepseek-ai/dsh-experimental-browser-use-runtime', '@deepseek-ai/dsh-subagent-acp',

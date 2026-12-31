@@ -15,7 +15,7 @@ import { patchPermissionIconsRuntime } from './patch-permission-icons-runtime.mj
 import { patchChatUserContentRuntime } from './patch-chat-user-content-runtime.mjs'
 import { verifyRuntime } from './dsh030/check.mjs'
 import { copyPlugins } from './dsh030/prepare-product.mjs'
-import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
+import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, productRuntimeManifest, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
 import { readPublishedPackageLocks, verifyPublishedPackageFiles } from './published-package-inputs.mjs'
 import { pinnedDshDirectory, verifyPinnedDshReceipt } from './pinned-dsh-contract.mjs'
 import { selectOptionalProductBundles, productOptionalBundlePolicy } from './optional-product-bundles.mjs'
@@ -118,14 +118,11 @@ await writeFile(join(paths.output, 'assembly.json'), JSON.stringify(identity, nu
 await writeFile(join(paths.output, 'composition.json'), JSON.stringify(composition, null, 2) + '\n')
 await installProductHost({ product: paths.output, adapter: paths.host })
 const runtimeManifestPath = join(paths.output, 'd/package.json')
-const runtimeManifest = await json(runtimeManifestPath)
 const installed = await json(join(paths.output, 'assembly.json'))
-for (const name of [...sourcePackages, ...extraRuntimePackages.map(p => p.name), ...publishedLocks.map(lock => lock.name), ...Object.keys(installed.desktopHost.nativePlugins)]) {
-  const manifest = await json(join(modules, name, 'package.json'))
-  runtimeManifest.dependencies[name] = manifest.version
-}
-runtimeManifest.name = 'eduwork-product-runtime'
-runtimeManifest.private = true
+const runtimeManifest = await productRuntimeManifest(join(paths.output, 'd'), [
+  ...sourcePackages, ...extraRuntimePackages.map(p => p.name), ...publishedLocks.map(lock => lock.name),
+  ...Object.keys(installed.desktopHost.nativePlugins),
+])
 await writeFile(runtimeManifestPath, JSON.stringify(runtimeManifest, null, 2) + '\n')
 await verifyPublishedPackageFiles(publishedFiles, modules)
 console.log('Product prepared from locked npm plugins and product extensions. No release was published.')
