@@ -81,7 +81,9 @@ function crashReport(name, body) {
       name !== 'crash-' + time.replace(/[:.]/gu, '-') + '-' + source + '.log') return
   const error = section.split('\n\n--- ', 1)[0]
   const facts = { time, source, phase, indicators: indicators(error) }
-  for (const [key, value] of [['version', app?.match(/^app: .+ (\S+)$/u)?.[1]],
+  // Older reports only contain the product version. The app name can have spaces.
+  const versions = app?.match(/^app: .+? (\S+)(?: \(DSH (\S+)\))?$/u)
+  for (const [key, value] of [['version', versions?.[1]], ['dshVersion', versions?.[2]],
     ['electron', electron?.match(/^electron: (\S+)$/u)?.[1]], ['shellNode', node?.match(/^node: (\S+)$/u)?.[1]]]) {
     if (VERSION.test(value)) facts[key] = value
   }
