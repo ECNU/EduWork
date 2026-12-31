@@ -52,7 +52,7 @@ import { ContentUpdates } from './content-updates.mjs'
 import { updateCoordinator } from './update-coordinator.mjs'
 import { createProductUpdateObserver } from './update-observer.mjs'
 import { createWorkbenchUpdateHandler } from './update-workbench.mjs'
-import { desktopUpdateErrorSummary } from './update-presentation.ts'
+import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
 import { resolveDesktopLocale } from './locale.ts'
 import { publisherBootstrap, readPublisherBootstrap, preparePublisherContent, retryPublisherContent } from './publisher-bootstrap.mjs'
 import { configureDesktopRelaunch } from './desktop-restart.mjs'
@@ -87,6 +87,7 @@ let flushPendingSettings = () => {}
 let contentUpdates, managedContent = {}
 export const productUpdateObserver = createProductUpdateObserver({
   getCoordinator: () => portableUpdates,
+  presentError: presentDesktopUpdate,
   diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`),
 })
 let publisher
@@ -678,7 +679,10 @@ async function prepareDesktop() {
   const workbench = createWorkbenchUpdateHandler({
     getCoordinator: () => portableUpdates,
     observer: productUpdateObserver,
-    summarizeCheckError: nativeInstaller ? state => desktopUpdateErrorSummary(state, resolveDesktopLocale(app.getLocale()).messages) : undefined,
+    summarizeError: nativeInstaller ? state => {
+      const { messages } = resolveDesktopLocale(app.getLocale())
+      return state ? desktopUpdateErrorSummary(state, messages) : messages.updateFailedTitle
+    } : undefined,
     runWorkbench,
   })
   embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })
