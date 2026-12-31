@@ -73,6 +73,33 @@ node scripts/dsh040/prepare-browser-runtime.mjs --runtime dist/dsh040 --output d
 - Memory 需结合 [#581](https://github.com/ECNU/EduWork/issues/581) 验证历史检索开关及同主目录的访问范围。请勿在真实数据上仅放开旧插件版本声明。
 - 本分支的测试检查源码与开发锁。旧的 npm 发布内容和发行装配不会随源码自动改变。
 
+## 编译桌面自有插件
+
+清单转换测试可单独运行。实际编译还需 [#576](https://github.com/ECNU/EduWork/issues/576) 的 `scripts/dsh040/prepare-desktop-runtime.mjs` 和桌面校验模块。先从上面的原始 Runtime 准备新的桌面副本，保留两个目录。将[编译器锁](../third_party/dsh/candidate-v0.3.0-rc.5/desktop-compiler/package-lock.json)和同目录的 `package.json` 复制到 `dist/compiler040`。这个目录只提供 esbuild 和 Lightning CSS，Runtime 仍从 0.4 开发锁读取。
+
+`dist/plugins040/node_modules/@eduwork/dsh-artifact-services` 需事先放入本次源码构建的共享服务 0.3.8，包含导出的 `lib/video-template.js`。本步骤只检查该编译输入，不会安装或修改独立插件。请使用新的输出目录和开发版本号。
+
+```sh
+node --test scripts/dsh040/private-inputs.test.mjs
+npm --prefix dist/compiler040 ci --ignore-scripts --no-audit --no-fund
+node scripts/dsh040/prepare-desktop-runtime.mjs --runtime dist/dsh040 --output dist/desktop040
+node scripts/build-pinned-dsh-plugin-clients.mjs --dsh040-compiler dist/compiler040 --runtime dist/desktop040 --dependencies dist/plugins040 --version 0.0.0-dev.dsh040.1 --output dist/private040 --report dist/private040.json
+```
+
+把环境变量 `EDUWORK_DSH040_PRIVATE_STAGE` 设为 `dist/private040` 后重新执行第一条测试命令，即可核对 22 份清单和 12 个客户端的注册信息。三个派生界面从锁定的 RC2 原包生成。完整装配仍需核对独立插件、浏览器附加包、服务实际加载及桌面交互。此入口不生成发行版本。
+
+## 复核已装配的开发目录
+
+在独立开发目录中，公开插件使用源码构建，用户配置与现用桌面版分开。开发装配须先调用 `verifyDesktopRuntime040` 核对运行时补丁和安装锁，再调用 `composeTrial040` 读取实际安装的包和底层配置。旧版本的安装清单只用来核对插件名和源码版本。远程访问暂不装入，自动审批、画图、VeryMath 和外部智能体保持默认关闭。
+
+设置 `EDUWORK_DSH040_TRIAL` 为装配根目录，保留上一步的 `EDUWORK_DSH040_PRIVATE_STAGE`，执行以下检查。
+
+```sh
+node --test scripts/dsh040/desktop-adapters.test.mjs scripts/dsh040/private-inputs.test.mjs scripts/dsh040/source-composition.test.mjs
+```
+
+核对测试统计，缺少目录时相应检查会跳过。覆盖范围包括 18 个源码插件、22 个内置插件、4 个原生适配器的声明和客户端依赖，以及根据安装内容重新计算的加载顺序。桌面窗口、重启和会话行为仍须实际启动验证。试用凭据桥仅保留进程内数据，并在试用副本中停用环境变量回退。请勿将开发目录用作发行输入。
+
 ## 对照已发布的插件
 
 将[公版插件清单](../third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json)及其同目录下的 `package-lock.json` 原样复制到一个新目录，例如 `dist/plugins-baseline`。不要复制已有的 `node_modules`。与产品装配一样，peer 由 Runtime 供应。
