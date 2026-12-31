@@ -24,7 +24,7 @@ import { migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { configureEduworkPaths, activateEduworkPaths, resolveInstalledFirstRun, resolvePortableRedirect, recordPortableSource, installEduworkFromDmg, prepareEduworkDesktop, nativeBootstrap, desktopReady, desktopWebRoot,
   desktopStartupWindowPresent, trackHost, desktopHostLog, isQuitting, attachDesktopWindow, configureWindowNavigation,
   showDesktopFailure, prepareDesktopRecovery, cancelDesktopStartup, isShutdownFailed, recordStartupStopFailureHealth, showDesktop, checkProductUpdates, setDesktopQuitGuard, restartDesktop, stopDesktopServices, pickDesktopDirectory, desktopBootBrand, desktopStartupHint,
-  showHostStartupProgress, readInitialCloseAction, productUpdateObserver } from './product.mjs'
+  showHostStartupProgress, readInitialCloseAction, productUpdateObserver, desktopCrashVersion } from './product.mjs'
 
 const bootstrapLock = configureEduworkPaths()
 // Electron accepts one privileged-scheme registration; the pet page scheme is
@@ -99,7 +99,7 @@ const recovery = new DesktopFatalRecovery({
   revealReport: async path => { await access(path); shell.showItemInFolder(path) },
   writeReport: (error, source) => writeCrashReport(app.getPath('logs'), {
     source, phase: started ? 'running' : 'startup', error, rendererConsole: [], time: new Date(),
-    app: { name: app.getName(), version: app.getVersion(), platform: process.platform, arch: process.arch,
+    app: { name: app.getName(), version: desktopCrashVersion(), platform: process.platform, arch: process.arch,
       electron: process.versions.electron, node: process.versions.node, locale: locale().id },
   }),
 })

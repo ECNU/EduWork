@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T17:47:36.253Z",
-  "fileSetSHA256": "f04d46afe3c8f90e91e3196378d0f37cbdf4d904f06fa0efc0efb4ec5826bf18",
+  "createdAt": "2026-12-31T18:14:17.402Z",
+  "fileSetSHA256": "1238e2424d0c955ac74a785e0496619fb547d2151bcfdaf9d674020d5ad96922",
   "files": [
     {
       "path": ".gitattributes",
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
-      "sha256": "7dcc474fe39c26edb21d03b97e17952858c6edcd847614c599063dc3d8449db5"
+      "sha256": "5bba05461c4aa3384013ed067d2c2877171803cbbe16f7c065cef87aa22c73e2"
     },
     {
       "path": "dsh-electron/src/installer-cleanup.mjs",
@@ -1373,7 +1373,7 @@
     },
     {
       "path": "dsh-electron/src/native-desktop.mjs",
-      "sha256": "0b9224c37cc1d87b39fce324411e291b274e7f052770bbfdba34b93e468f824d"
+      "sha256": "1176851d02b5f750ec8177a35eda2c85e49f5470552eca6ab667676a844a8e09"
     },
     {
       "path": "dsh-electron/src/native-vault.mjs",
@@ -1421,7 +1421,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "db4412cf205e4b8f909b861cd3b30ed8f8048ceba608fe37bb90d0c86f533389"
+      "sha256": "3b5ba5cb56733ed2f0095d3e797883ba17fc92780570165bad881cdcca8f73ba"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1461,7 +1461,7 @@
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
-      "sha256": "a567bd24a4953fea85a3d16078b1c9f14e666ba6706c5cef15e60540fbe6ea25"
+      "sha256": "0e2a237b94459016c18a47049cb1ddbab7df0471cca453eca77df22a53804073"
     },
     {
       "path": "dsh-electron/src/startup-files.mjs",
@@ -1497,15 +1497,15 @@
     },
     {
       "path": "dsh-electron/src/update-observer.mjs",
-      "sha256": "e9cb95e078981b302176e50609c4f7387990e6d0d399b731b705117796e65133"
+      "sha256": "a869204353a27790614e816ade62e4390a7c260afada91193d8073c7e4e75eca"
     },
     {
       "path": "dsh-electron/src/update-presentation.mjs",
-      "sha256": "410b7484d3a866af038aa9d30ab8c92868cf09792b365625c5ec0e6eabff3336"
+      "sha256": "1a5f2c158019b07fa0d9e815ac08c27ef73dddf11bc7e3f14a2b62012679cfda"
     },
     {
       "path": "dsh-electron/src/update-workbench.mjs",
-      "sha256": "6d43f55877a51c924cc1b42476196255e4ddc06761ac588c3a9b792a679f5352"
+      "sha256": "c61da55df07aa601a968d4a5405ed869f50286a92c754b54982df4df49a74ef5"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1677,7 +1677,7 @@
     },
     {
       "path": "dsh-electron/tests/installer-cleanup.test.mjs",
-      "sha256": "128cc854754acd0f36455ced1c1bb029a73b7b9b45b987edf0fb78ea6f6a5e9a"
+      "sha256": "89c71a6c232f35c18609c4fdeffe8bdf6319d4b09a773993eb7c03ac2e3002ad"
     },
     {
       "path": "dsh-electron/tests/legacy-migration.test.mjs",
@@ -1793,7 +1793,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-failure.test.mjs",
-      "sha256": "70ce48d4ef778f68ece596bb75b1fc52a6a3144ba89de36af53388a520f0f1de"
+      "sha256": "181a1157574626e5715b1e296d6629a46825c04b861617347919c7d643aeb113"
     },
     {
       "path": "dsh-electron/tests/startup-files.test.mjs",
@@ -1825,7 +1825,7 @@
     },
     {
       "path": "dsh-electron/tests/update-channel-adaptation.test.mjs",
-      "sha256": "18d08e3f68b62e9eb0ee0cd61bbf6b20a70bb513bbf84e1aee32bae44e50b890"
+      "sha256": "67df197684bc915288a6cd81af6995eb03bc7f901f6757e103b9df839ecb1daf"
     },
     {
       "path": "dsh-electron/tests/update-channel-migration.test.mjs",
@@ -1841,7 +1841,7 @@
     },
     {
       "path": "dsh-electron/tests/update-presentation.test.mjs",
-      "sha256": "d84d3dd200099c6b5f0a0406e3908787a78b645e64d54ae7ced3d66731bd00ff"
+      "sha256": "d2f3af78ddbd59aa20f474e31df2d45b3963a34c05b1daa0806000cea988dc62"
     },
     {
       "path": "dsh-electron/tests/update-workbench.test.mjs",
@@ -1925,7 +1925,7 @@
     },
     {
       "path": "dsh-host/diagnostics.mjs",
-      "sha256": "1c9c7cd2cfc81cb62f861621cca3494e9b43362c6fd8de534b9142c5033c9e25"
+      "sha256": "63002f94f7f7d8e0bbc364daebb001b220c3016932c7637727cd9b951884d909"
     },
     {
       "path": "dsh-host/distribution-policy.mjs",
@@ -2041,7 +2041,7 @@
     },
     {
       "path": "dsh-host/test/diagnostics.test.mjs",
-      "sha256": "f761beff380791cef9cea8cdc4a1a7b7b6394d4d716191cd66ec7a30eba8cb2a"
+      "sha256": "f9fd7841ed04263ee94979eca8c73255b176eb1692a927b069d55fd0b09ed5c7"
     },
     {
       "path": "dsh-host/test/dsh-compatibility.test.mjs",
@@ -2373,7 +2373,7 @@
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/transport-host.test.mjs",
-      "sha256": "1ec1dba08892085306bb588dfde83f74f78ed675c9d9d94cfc31d1a587c1032a"
+      "sha256": "ca6f560ca1e07706e83866085bf2c027e6c33ec565973db4f22ee8dfeb44b98a"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/workspace-import.test.mjs",
@@ -3141,7 +3141,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/sidebar-preview.js",
-      "sha256": "260bcd116cc2d21aa8de5658c39cbdbdb459d91453d5afeed98c95a136ec22a7"
+      "sha256": "9f6fe24757e4ce85976a4bf392993a1b7c251cbe0e842904a8139e8f0e8089f3"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/index.js",
@@ -3169,7 +3169,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/test/sidebar-preview.test.mjs",
-      "sha256": "2398cfdb022bf47764d4b51e1976427cce9a39567d9cc3900a4b0ada5283a300"
+      "sha256": "0618c5d8a8b205be4a80863d8f33b870e746daae1b9d9ee0c8a21d7bd713186e"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/tsdown.config.ts",

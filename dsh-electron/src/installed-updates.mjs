@@ -58,7 +58,10 @@ export function startInstalledUpdates({ app, resourcesPath, version, policy, onP
     return { shell: 'electron', version, phase: state.phase, message: state.message ?? `软件更新：${mapped ?? state.phase}`,
       update: { enabled: enabled(), state: mapped, policy, latestVersion: state.version, percent: state.percent,
         downloadedBytes: state.downloadedBytes, totalBytes: state.totalBytes, canSchedule: false,
-        failedOperation: state.failedOperation, error: state.phase === 'error' ? state.message : undefined } }
+        failedOperation: state.failedOperation, error: state.phase === 'error' ? state.message : undefined,
+        ...(state.phase === 'error' && { installedFailure: {
+          downloadFailure: state.downloadFailure, preparationFailure: state.preparationFailure,
+        } }) } }
   }
   return {
     // DSH checks the new feed before switchChannel resolves.
