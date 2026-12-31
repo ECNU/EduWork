@@ -1,4 +1,4 @@
-import React, { useSyncExternalStore } from 'react'
+import React, { useEffect, useSyncExternalStore } from 'react'
 import { ExtensionsController } from './controller.js'
 import { icon, sectionManager, sectionSource } from './section.js'
 import { preview } from './preview.js'
@@ -25,13 +25,19 @@ const messages = {
   },
 }
 
-function ExtensionDetail({ entryId, controller, resolveText, renderFactorySlot, renderSlot, t, nativeText }) {
+function ExtensionDetail({ entryId, clearSelection, controller, resolveText, renderFactorySlot, renderSlot, t, nativeText }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
+  const row = state.rows.find(entry => entry.name === entryId && entry.availability === 'installation')
+  const missing = !row && state.error !== 'loadFailed' && !state.loading
+  useEffect(() => {
+    // DSH retains the last selected key when a retry entry or package disappears.
+    if (missing) clearSelection()
+  }, [missing, clearSelection])
+  if (missing) return null
   if (entryId === 'retry') return renderFactorySlot('plugins.detail.shell', {
     title: 'EduWork', notice: { message: t('loadFailed'), actionLabel: t('retry'), retryBusy: state.loading,
       onAction: () => controller.refresh() },
   })
-  const row = state.rows.find(entry => entry.name === entryId && entry.availability === 'installation')
   if (!row) return null
   const current = state.changedName === entryId
   const error = (state.error === 'loadFailed' || current) && state.error

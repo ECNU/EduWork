@@ -116,6 +116,31 @@ test('a failed first read keeps a retry entry and a later successful read clears
   controller.dispose()
 })
 
+test('losing both the write and inventory response locks every stale switch until a fresh read', async () => {
+  let writes = 0, offline = false
+  const controller = new ExtensionsController({
+    listBundles: async () => offline ? { ok: false } : { ok: true, value: shipped },
+    setBundleEnabled: async () => {
+      writes++
+      if (offline) throw Error('disconnected')
+      return { ok: true, value: { application: 'applied' } }
+    },
+  })
+  await controller.refresh()
+  offline = true
+  await controller.setEnabled(diagram, true)
+  assert.equal(controller.state.error, 'loadFailed')
+  await controller.setEnabled('@eduwork/dsh-side-chat', false)
+  assert.equal(writes, 1)
+  offline = false
+  const pending = controller.refresh()
+  await controller.setEnabled(diagram, true)
+  await pending
+  assert.equal(writes, 1)
+  await controller.setEnabled(diagram, true)
+  assert.equal(writes, 2)
+})
+
 test('changing a second plugin does not clear a pending restart for the first', async () => {
   const controller = new ExtensionsController({
     listBundles: async () => ({ ok: true, value: shipped }),

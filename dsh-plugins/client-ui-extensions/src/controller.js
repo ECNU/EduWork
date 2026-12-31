@@ -35,7 +35,8 @@ export class ExtensionsController {
   }
   async setEnabled(name, enabled) {
     const row = this.state.rows.find(row => row.name === name)
-    if (this.disposed || this.state.busy || !row || row.readOnlyReason || (enabled && row.error)) return
+    if (this.disposed || this.state.busy || this.state.loading || this.state.error === 'loadFailed') return
+    if (!row || row.readOnlyReason || (enabled && row.error)) return
     this.patch({ busy: true, error: '', notice: '', changedName: name })
     let error = '', notice = ''
     try {
@@ -51,7 +52,8 @@ export class ExtensionsController {
     const notices = { ...this.state.notices }
     if (notice) notices[name] = notice
     else if (!error) delete notices[name]
-    this.patch({ busy: false, notice, notices, error: error || this.state.error })
+    // A failed read invalidates every switch, even if this write also failed.
+    this.patch({ busy: false, notice, notices, error: this.state.error || error })
   }
   dispose() { this.disposed = true; ++this.sequence; this.listeners.clear() }
 }
