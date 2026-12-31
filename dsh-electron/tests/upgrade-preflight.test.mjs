@@ -116,6 +116,96 @@ test('same-directory environments remain independent and a v3 envelope cannot hi
   }
 })
 
+for (const layout of ['installed', 'portable']) {
+  test(`ready ${layout} upgrades check task targets independently of the schedule table version`, t => {
+    const { current, storage, put, block, root, history } = fixture(t, 'win32', layout)
+    current()
+    const file = join(storage, 'schedule.json')
+    const time = { createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }
+    put(join(storage, 'workspace.json'), {
+      unit: { name: 'workspace', version: 3 }, global: { initialized: true, workspaceIds: ['w'] },
+      tables: {
+        workspaces: { w: { ...time, title: 'one', sessionIds: ['existing'], defaultEnvironmentId: 'env' } },
+        environments: { env: { ...time, resources: [{ kind: 'dir', path: root }] } },
+      },
+    })
+    const check = () => block({ readUpgradeState: () => 'ready' })
+    const cwd = join(root, 'unregistered')
+    const fresh = { kind: 'new', create: { cwd } }
+    const once = { kind: 'new_once', sessionId: 'reserved', create: {} }
+    const task = target => ({ record: { id: 'a' }, target })
+    const save = (version, a, other = {}) => put(file, {
+      unit: { name: 'schedule', version }, tables: { tasks: { a, ...other } },
+    })
+    save(2, task(fresh))
+    assert.match(check(), /旧版/)
+    put(join(history, 'current.json'), 'synthetic')
+    assert.match(block({ readUpgradeState: () => 'started' }), /升级未完成/)
+    for (const version of [2, 3]) {
+      for (const target of [
+        fresh, once, { ...once, create: { cwd, agentPreset: 'default' } },
+        { kind: 'new', create: {} }, { kind: 'session', sessionId: 'existing' },
+      ]) {
+        save(version, task(target))
+        const original = readFileSync(file)
+        assert.equal(check(), undefined)
+        assert.deepEqual(readFileSync(file), original)
+      }
+      for (const invalid of [
+        { ...task(fresh), sessionId: 'legacy' },
+        { ...task(fresh), record: { id: 'other' } },
+        { ...task(fresh), pendingDelivery: { targetSessionId: 'reserved' } },
+        task({ kind: 'session', sessionId: 'orphan' }),
+        task({ ...once, sessionId: 'existing' }), task({ ...once, sessionId: '' }),
+        task({ ...fresh, sessionId: 'unexpected' }), task({ kind: 'new' }),
+        task({ ...fresh, create: { cwd: 'relative' } }),
+        task({ ...fresh, create: { cwd, destination: { kind: 'default' } } }),
+        task({ ...fresh, create: { destination: { kind: 'workspace', workspaceId: 'missing' } } }),
+        task({ ...fresh, create: { destination: { kind: 'unknown' } } }),
+      ]) {
+        save(version, invalid)
+        assert.match(check(), /旧版|无法确认/)
+      }
+      save(version, task(once), { b: { record: { id: 'b' }, target: once } })
+      assert.match(check(), /旧版|无法确认/)
+    }
+    const receipt = {
+      targetSessionId: 'standalone', messageId: 'delivered',
+      scheduledAt: '2026-01-01T00:00:00.000Z', deliveredAt: '2026-01-01T00:00:01.000Z',
+    }
+    const delivered = {
+      ...task({ kind: 'session', sessionId: 'standalone' }), status: 'ended',
+      involvedSessionIds: ['standalone'], lastDelivery: receipt,
+      deliveryHistory: { records: [{ ...receipt, prompt: 'reminder' }] },
+    }
+    save(3, delivered)
+    assert.equal(check(), undefined)
+    const duplicate = { record: { id: 'b' }, target: { ...once, sessionId: 'standalone' } }
+    save(3, delivered, { b: duplicate })
+    assert.match(check(), /无法确认/)
+    save(3, task(duplicate.target), { b: { ...delivered, record: { id: 'b' } } })
+    assert.match(check(), /无法确认/)
+    for (const change of [
+      { involvedSessionIds: [] }, { lastDelivery: null }, { deliveryHistory: { records: [] } },
+      { lastDelivery: { ...receipt, messageId: 'different' } },
+      { lastDelivery: { ...receipt, targetSessionId: 'existing' } },
+      { pendingDelivery: { targetSessionId: 'standalone' } },
+    ]) {
+      save(3, { ...delivered, ...change })
+      assert.match(check(), /无法确认/)
+    }
+    for (const destination of [
+      { kind: 'workspace', workspaceId: 'w' }, { kind: 'directory', cwd }, { kind: 'default' },
+    ]) {
+      const b = { record: { id: 'b' }, target: { ...once, create: { destination } } }
+      save(3, task(fresh), { b })
+      assert.equal(check(), undefined)
+      save(3, { ...task(fresh), pendingDelivery: { targetSessionId: 'pending' } }, { b })
+      assert.match(check(), /无法确认/)
+    }
+  })
+}
+
 test('an empty linked root or a pending migration cannot take the fresh-install path', t => {
   const { root, paths, block } = fixture(t)
   assert.match(block({ migrationPending: true }), /待处理的迁移记录/)

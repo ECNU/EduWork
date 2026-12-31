@@ -72,14 +72,68 @@ function readStorage(folder, name) {
   return data
 }
 
-// rc.2 leaves a v2 schedule on disk until an edit or delivery. Only accept
-// the verified upgrade case with unambiguous, existing Session targets.
+const nonempty = value => typeof value === 'string' && value.length > 0
+const only = (value, ...keys) => Object.keys(value).every(key => keys.includes(key))
+const directory = value => nonempty(value) && !value.includes('\0') && isAbsolute(value)
+
+function creationTarget(create, workspaces) {
+  if (!record(create) || (Object.hasOwn(create, 'agentPreset') && !nonempty(create.agentPreset))) return false
+  // rc.2 retains the old directory when it cannot identify a unique workspace.
+  // Leave that decision to the registry. Preflight must not open or rebind it.
+  if (!Object.hasOwn(create, 'destination')) {
+    return only(create, 'cwd', 'agentPreset') && (!Object.hasOwn(create, 'cwd') || directory(create.cwd))
+  }
+  const dest = create.destination
+  if (!only(create, 'destination', 'agentPreset') || !record(dest)) return false
+  switch (dest.kind) {
+    case 'workspace': return only(dest, 'kind', 'workspaceId') && nonempty(dest.workspaceId) && Object.hasOwn(workspaces, dest.workspaceId)
+    case 'directory': return only(dest, 'kind', 'cwd') && directory(dest.cwd)
+    case 'default': return only(dest, 'kind')
+    default: return false
+  }
+}
+
+// After its first delivery, new_once becomes a session target. A session
+// created in the default or an unregistered directory may have no workspace.
+// Require the persisted target and the latest delivery to corroborate it.
+function deliveredToSession({ involvedSessionIds, lastDelivery, deliveryHistory }, id) {
+  const records = deliveryHistory?.records
+  if (!Array.isArray(records) || !records.length) return false
+  const latest = records.at(-1)
+  return nonempty(id) && Array.isArray(involvedSessionIds) && involvedSessionIds.includes(id) &&
+    lastDelivery?.targetSessionId === id && nonempty(lastDelivery.messageId) &&
+    [lastDelivery.scheduledAt, lastDelivery.deliveredAt].every(time => nonempty(time) && Number.isFinite(Date.parse(time))) &&
+    ['targetSessionId', 'messageId', 'scheduledAt', 'deliveredAt'].every(key => latest?.[key] === lastDelivery[key])
+}
+
+// A single adopted target upgrades the whole table. Other rows can stay
+// unchanged, so a ready migration must apply the same checks to v2 and v3.
 function retainedSchedule(workspace, schedule) {
   if (workspace?.unit.version !== 3 || !record(schedule.tables.tasks)) return false
-  const members = new Set(Object.values(workspace.tables.workspaces).flatMap(row => row.sessionIds))
-  return Object.entries(schedule.tables.tasks).every(([id, task]) =>
-    record(task) && task.record?.id === id && !Object.hasOwn(task, 'pendingDelivery') &&
-    !Object.hasOwn(task, 'sessionId') && task.target?.kind === 'session' && members.has(task.target.sessionId))
+  const { workspaces } = workspace.tables
+  const members = new Set(Object.values(workspaces).flatMap(row => row.sessionIds))
+  const delivered = new Set()
+  const reserved = new Set()
+  return Object.entries(schedule.tables.tasks).every(([id, task]) => {
+    if (!id || !record(task) || task.record?.id !== id || Object.hasOwn(task, 'pendingDelivery') ||
+      Object.hasOwn(task, 'sessionId') || !record(task.target)) return false
+    const { target } = task
+    if (target.kind === 'session') {
+      const { sessionId } = target
+      if (!only(target, 'kind', 'sessionId') || reserved.has(sessionId)) return false
+      if (members.has(sessionId)) return true
+      if (!deliveredToSession(task, sessionId)) return false
+      delivered.add(sessionId)
+      return true
+    }
+    if (!creationTarget(target.create, workspaces)) return false
+    if (target.kind === 'new') return only(target, 'kind', 'create')
+    if (target.kind !== 'new_once' || !only(target, 'kind', 'create', 'sessionId') ||
+      !nonempty(target.sessionId) || members.has(target.sessionId) || delivered.has(target.sessionId) ||
+      reserved.has(target.sessionId)) return false
+    reserved.add(target.sessionId)
+    return true
+  })
 }
 
 // Run before Chromium selects userData. The build supplies the *engine* version,
@@ -136,7 +190,10 @@ export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migra
     const schedule = readStorage(storage, 'schedule')
     const version = schedule?.unit.version
     if (workspace?.unit.version === 2 || version === 1 || /^0\.[123]\./u.test(previous?.dshVersion)) return legacy
-    if (version === 2 && (!hasHistory || !retainedSchedule(workspace, schedule))) return legacy
+    if (version === 2 && !hasHistory) return legacy
+    if (hasHistory && (version === 2 || version === 3) && !retainedSchedule(workspace, schedule)) {
+      return version === 2 ? legacy : unknown
+    }
     // desktop-start.json is written *before* Host readiness. A log alone
     // cannot authorize a partially converted or unowned profile.
     if (!owner || previous?.shell !== 'electron' || !dsh04.test(previous.dshVersion)
