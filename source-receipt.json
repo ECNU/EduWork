@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T08:22:52.323Z",
-  "fileSetSHA256": "27042dd1ce37657da6ef9f4dd54102a3a9926162d929588842caf3bf73aaf180",
+  "createdAt": "2026-12-31T16:37:20.047Z",
+  "fileSetSHA256": "c64315f90febcdf05f3ef8dc981471d18fd2013ea6cd02a8adcf04125fd47839",
   "files": [
     {
       "path": ".gitattributes",
@@ -1365,7 +1365,7 @@
     },
     {
       "path": "dsh-electron/src/native-desktop.mjs",
-      "sha256": "23631f89476c4e7ec30ba3d208923288e10bcec905f04777d7c330b27b3cd241"
+      "sha256": "7a34c93368343f9ead8d411dacebfb4e6b834b062cda392dba2deba501a2cb93"
     },
     {
       "path": "dsh-electron/src/native-vault.mjs",
@@ -1413,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "db4412cf205e4b8f909b861cd3b30ed8f8048ceba608fe37bb90d0c86f533389"
+      "sha256": "50bf11659a5571bc7aa56c9f9c5e44f559405ee92379e41ad5e0ec6ed0e76392"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1453,7 +1453,7 @@
     },
     {
       "path": "dsh-electron/src/startup-failure.mjs",
-      "sha256": "a567bd24a4953fea85a3d16078b1c9f14e666ba6706c5cef15e60540fbe6ea25"
+      "sha256": "0e2a237b94459016c18a47049cb1ddbab7df0471cca453eca77df22a53804073"
     },
     {
       "path": "dsh-electron/src/startup-files.mjs",
@@ -1661,7 +1661,7 @@
     },
     {
       "path": "dsh-electron/tests/installer-cleanup.test.mjs",
-      "sha256": "1a0ae220e0169239d280f34fabd3e8e6838c28240e46b26401fd086e3a7184cd"
+      "sha256": "931e139efeb1fa02dc2d8fd1da9639dd0156c56197290b2b29c2d0510eb73138"
     },
     {
       "path": "dsh-electron/tests/legacy-migration.test.mjs",
@@ -1777,7 +1777,7 @@
     },
     {
       "path": "dsh-electron/tests/startup-failure.test.mjs",
-      "sha256": "70ce48d4ef778f68ece596bb75b1fc52a6a3144ba89de36af53388a520f0f1de"
+      "sha256": "181a1157574626e5715b1e296d6629a46825c04b861617347919c7d643aeb113"
     },
     {
       "path": "dsh-electron/tests/startup-files.test.mjs",

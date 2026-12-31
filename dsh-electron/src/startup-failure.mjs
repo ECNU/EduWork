@@ -1,4 +1,14 @@
 const MAX_DIAGNOSTIC_MESSAGE = 8192
+
+// Portable Electron packages can carry the DSH version as their app version.
+// The upstream crash header has a single version field. Keep it on one line.
+export function crashReportVersion(productVersion, dshVersion) {
+  const valid = value => typeof value === 'string' && value.length <= 96
+    && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.test(value)
+  const product = valid(productVersion) ? productVersion : 'unknown'
+  return valid(dshVersion) ? `${product} (DSH ${dshVersion})` : product
+}
+
 // V8 includes the offending input in some JSON.parse messages. The excerpt can
 // contain unescaped inner quotes or a truncated tail, so match the whole quoted
 // region up to the fixed suffix instead of assuming escaped content.
