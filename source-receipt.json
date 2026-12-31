@@ -27180,7 +27180,7 @@
     },
     {
       "path": "dsh-plugins/browser-upstream/test/read-act.test.mjs",
-      "sha256": "89dd1f175924ca6bd42cac57ddb1d2e928dd5c65865b8a0f7e25b2b0589a03f5",
+      "sha256": "f794239342c5f7045213c4199b90eca8adc6dc95eb4f20d8259e72fb62ae556e",
       "kind": "synthetic-network-classification-test",
       "reason": "The private URLs are synthetic test fixtures for browser navigation, approval prompts and clearing site data. A loopback server simulates the Sidebar endpoint. These fixtures do not configure service endpoints."
     }
