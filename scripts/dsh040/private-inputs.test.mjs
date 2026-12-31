@@ -32,6 +32,25 @@ test('0.4 compiler accepts only its own private inputs and leaves normal desktop
   assert.deepEqual(plugin, pristine)
 })
 
+test('0.4 keeps a dedicated compiler lock and rejects a 0.3 toolchain before loading the Host', async () => {
+  const candidates = join(import.meta.dirname, '../../third_party/dsh')
+  const dir = join(candidates, 'candidate-v0.4.0-rc.2/desktop-compiler')
+  const manifest = await json(join(dir, 'package.json'))
+  const locked = await json(join(dir, 'package-lock.json'))
+  assert.equal(manifest.private, true)
+  assert.equal(manifest.name, 'eduwork-dsh-040-desktop-compiler')
+  assert.equal(locked.packages[''].name, manifest.name)
+  assert.deepEqual(manifest.dependencies, { esbuild: '0.28.2', lightningcss: '1.33.0' })
+  assert.deepEqual(locked.packages[''].dependencies, manifest.dependencies)
+  for (const [name, version] of Object.entries(manifest.dependencies)) {
+    assert.equal(locked.packages['node_modules/' + name].version, version)
+  }
+  await assert.rejects(privateCompiler040({
+    version: '0.0.0-dev.20261231.1',
+    compiler: join(candidates, 'candidate-v0.3.0-rc.5/desktop-compiler'),
+  }), /Unexpected compiler package\.json/)
+})
+
 test('0.4 compiler rejects release builds and mixed compiler modes', async () => {
   for (const version of [undefined, '1.0.0', '1.0.0-rc.1']) {
     await assert.rejects(privateCompiler040({ version }), /isolated development version/)

@@ -75,7 +75,7 @@ node scripts/dsh040/prepare-browser-runtime.mjs --runtime dist/dsh040 --output d
 
 ## 编译桌面自有插件
 
-清单转换测试可单独运行。实际编译还需 [#576](https://github.com/ECNU/EduWork/issues/576) 的 `scripts/dsh040/prepare-desktop-runtime.mjs` 和桌面校验模块。先从上面的原始 Runtime 准备新的桌面副本，保留两个目录。将[编译器锁](../third_party/dsh/candidate-v0.3.0-rc.5/desktop-compiler/package-lock.json)和同目录的 `package.json` 复制到 `dist/compiler040`。这个目录只提供 esbuild 和 Lightning CSS，Runtime 仍从 0.4 开发锁读取。
+清单转换测试可单独运行。实际编译还需 [#576](https://github.com/ECNU/EduWork/issues/576) 的 `scripts/dsh040/prepare-desktop-runtime.mjs` 和桌面校验模块。先从上面的原始 Runtime 准备新的桌面副本，保留两个目录。将[0.4 编译器锁](../third_party/dsh/candidate-v0.4.0-rc.2/desktop-compiler/package-lock.json)和同目录的 `package.json` 复制到 `dist/compiler040`。该目录固定 esbuild 0.28.2 和 Lightning CSS 1.33.0。请使用同一候选目录下的两份清单，混用 0.3 的清单会中止编译。
 
 `dist/plugins040/node_modules/@eduwork/dsh-artifact-services` 需事先放入本次源码构建的共享服务 0.3.8，包含导出的 `lib/video-template.js`。本步骤只检查该编译输入，不会安装或修改独立插件。请使用新的输出目录和开发版本号。
 

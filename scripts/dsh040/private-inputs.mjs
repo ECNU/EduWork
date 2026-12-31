@@ -122,13 +122,13 @@ async function installed(root, name, version) {
 
 export async function privateCompiler040({ runtime, compiler, dependencies, version }) {
   assert.match(version ?? '', /^\d+\.\d+\.\d+-dev\.[0-9a-zA-Z.-]+$/, 'Expected an isolated development version')
-  // Only a desktop build needs the separate #576 adapter.
-  const { verifyDesktopRuntime040 } = await import('./desktop-inputs.mjs')
-  const identity = await verifyDesktopRuntime040(runtime)
-  const lockRoot = join(import.meta.dirname, '../../third_party/dsh/candidate-v0.3.0-rc.5/desktop-compiler')
+  const lockRoot = join(import.meta.dirname, '../../third_party/dsh/candidate-v0.4.0-rc.2/desktop-compiler')
   for (const file of ['package.json', 'package-lock.json']) {
     assert.equal(sha(await readFile(join(compiler, file))), sha(await readFile(join(lockRoot, file))), 'Unexpected compiler ' + file)
   }
+  // Only a desktop build needs the separate #576 adapter.
+  const { verifyDesktopRuntime040 } = await import('./desktop-inputs.mjs')
+  const identity = await verifyDesktopRuntime040(runtime)
   const locked = await json(join(lockRoot, 'package-lock.json'))
   for (const [name, version] of Object.entries(locked.packages[''].dependencies)) await installed(compiler, name, version)
   for (const name of ['@deepseek-ai/cordis', '@deepseek-ai/schemastery', 'yaml']) await installed(runtime, name, versions.get(name))
