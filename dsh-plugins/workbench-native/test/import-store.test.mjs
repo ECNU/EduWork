@@ -133,6 +133,114 @@ async function writeSession(persistence, cwd, id, data = {}, title = id) {
   } finally { await log.close() }
 }
 
+async function importHistory({ home, source, persistence, registry }) {
+  const importer = new DataImporter({ home, persistence, registry })
+  try {
+    importer.preview(source); await importer.running
+    importer.start(importer.status().id); await importer.running
+    const job = importer.status()
+    assert.equal(job.state, 'complete', job.message)
+    assert.deepEqual(job.warnings, [])
+    return [job.imported, job.skipped, job.conflicts]
+  } finally { await importer.close() }
+}
+
+async function sourceProject({ legacy, shared, store }, version, sessionIds, global = {}) {
+  const times = { createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() }
+  const project = { ...times, title: 'same', sessionIds }
+  const tables = { workspaces: { original: project } }
+  if (version === 2) project.path = shared
+  else {
+    project.defaultEnvironmentId = 'env'
+    tables.environments = { env: { ...times, resources: [{ kind: 'dir', path: shared }] } }
+  }
+  await writeFile(join(legacy, 'storages/workspace.json'), JSON.stringify({
+    unit: { name: 'workspace', version }, tables,
+    global: { initialized: true, workspaceIds: ['original'], ...global },
+  }))
+  for (const id of sessionIds) await writeSession(store.persistence, shared, id)
+}
+
+test('a v2 project gets a stable owner when multiple projects share its directory', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, shared, home } = f
+    if (!registry.environments) return t.skip('shared directories require DSH 0.4')
+    const a = await registry.create(shared, 'same'), b = await registry.create(home, 'same')
+    await registry.environments.setResources(b.defaultEnvironmentId, [{ kind: 'dir', path: shared }])
+    await sourceProject(f, 2, ['first', 'second'])
+    assert.deepEqual(await importHistory(f), [2, 0, 0])
+    const owner = registry.resolveBySession('first')
+    assert.deepEqual([a.sessionIds, b.sessionIds], [[], []])
+    assert.deepEqual(owner.sessionIds, ['first', 'second'])
+    assert.deepEqual(await importHistory(f), [0, 2, 0])
+    assert.equal(registry.resolveBySession('second'), owner)
+    assert.equal(registry.list().length, 3)
+  })
+})
+
+test('archive, pin and display order follow imported ids without changing local sessions', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, shared, persistence } = f
+    await writeSession(persistence, shared, 'hidden', {}, 'Local')
+    await registry.pinSession('hidden')
+    await sourceProject(f, registry.environments ? 3 : 2, ['hidden', 'pin', 'reader'], {
+      archivedSessionIds: ['hidden'], pinnedSessionIds: ['reader', 'pin'],
+    })
+    for (const counts of [[3, 0, 1], [0, 3, 0]]) {
+      assert.deepEqual(await importHistory(f), counts)
+      const [hidden] = registry.archivedSessionIds
+      assert.match(hidden, /^session-import-/)
+      assert.deepEqual(registry.pinnedSessionIds, ['reader', 'pin', 'hidden'])
+      assert.deepEqual(registry.list().find(p => p.sessionIds.includes('reader')).sessionIds, [hidden, 'pin', 'reader'])
+    }
+    // A repeat import must not undo later user choices.
+    await registry.unarchiveSession(registry.archivedSessionIds[0])
+    await registry.unpinSession('pin')
+    assert.deepEqual(await importHistory(f), [0, 3, 0])
+    assert.deepEqual(registry.archivedSessionIds, [])
+    assert.deepEqual(registry.pinnedSessionIds, ['reader', 'hidden'])
+  })
+})
+
+test('identical logs owned by different projects remain independent across imports', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, shared, persistence } = f
+    if (!registry.environments) return t.skip('shared directories require DSH 0.4')
+    const local = await registry.create(shared, 'same')
+    await writeSession(persistence, shared, 'same')
+    await local.attachSession('same')
+    await sourceProject(f, 3, ['same'])
+    assert.deepEqual(await importHistory(f), [1, 0, 1])
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    assert.deepEqual(local.sessionIds, ['same'])
+    const [copy] = registry.list().find(p => p !== local).sessionIds
+    assert.match(copy, /^session-import-/)
+    assert.equal(registry.list().length, 2)
+  })
+})
+
+test('reimport repairs a missing legacy attachment without rewriting the log', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const source = process.platform === 'win32' ? f.source.toLowerCase() : f.source
+    const path = join(source, 'data/dsh/attachments/missing.txt')
+    await writeSession(f.store.persistence, f.shared, 'text', {}, path)
+    assert.deepEqual(await importHistory({ ...f, source }), [1, 0, 0])
+    const log = await f.persistence.open('text', 'read')
+    let target
+    try { target = (await log.read()).events[0].data.title } finally { await log.close() }
+    assert.ok(target.startsWith(join(f.home, 'attachments', 'imports')))
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, 'repaired')
+    await writeFile(join(dirname(path), 'unrelated'), 'not requested')
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    assert.equal(await readFile(target, 'utf8'), 'repaired')
+    assert.deepEqual(await fs.readdir(dirname(target)), ['missing.txt'])
+    await writeFile(target, 'local')
+    assert.deepEqual(await importHistory(f), [0, 1, 0])
+    assert.equal(await readFile(target, 'utf8'), 'local')
+  })
+})
+
 test('import preserves DSH attachment references, file aliases and legacy paths after removing the source', { skip: !runtime }, async t => {
   await withRegistry(t, async ({ ctx, home, source, legacy, shared, store, persistence }) => {
     const { LocalAttachmentStore } = await import('@deepseek-ai/dsh-attachment-local')

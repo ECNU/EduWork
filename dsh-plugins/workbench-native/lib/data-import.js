@@ -30,6 +30,8 @@ async function saveLedger(path, value) {
 async function copyTree(source, target, options) {
   const { mappings, warnings, progress, exclude } = options
   if (source === exclude) return
+  // For existing logs only repair referenced files. Paths still come from the checked tree.
+  if (options.repair && !options.repair.includes(target.replaceAll('\\', '/'))) return
   const item = await exists(source)
   if (!item) return
   if (item.isSymbolicLink()) { warnings.push(`未复制目录链接：${source}`); return }
@@ -40,6 +42,7 @@ async function copyTree(source, target, options) {
   } else if (item.isFile()) {
     const old = await exists(target)
     if (old) {
+      if (options.repair) return
       if (old.isFile() && await hashFile(source) === await hashFile(target)) return
       const alternate = `${target}.import-${(await hashFile(source)).slice(0, 12)}`
       mappings.unshift([source, alternate]); warnings.push(`同名文件保留为：${alternate}`)
@@ -121,27 +124,28 @@ async function workspaceIndex(home, registry) {
   const file = join(home, 'storages', 'workspace.json')
   await noLinks(file)
   if (!await exists(file)) return
-  const { unit, tables } = JSON.parse(await readFile(file, 'utf8'))
-  if (!unit || unit.version < 3) return
-  if (!registry?.environments) throw Error('请使用支持多目录工作区的版本导入此客户端的数据。')
+  const { unit, tables, global } = JSON.parse(await readFile(file, 'utf8'))
+  if (!unit || unit.version < 2 || (!registry && unit.version === 2)) return
+  if (unit.version >= 3 && !registry?.environments) throw Error('请使用支持多目录工作区的版本导入此客户端的数据。')
   const { workspaceDomainSpec } = await import('@deepseek-ai/dsh-workspace')
-  if (unit.version !== workspaceDomainSpec.version) throw Error('当前版本无法识别来源工作区，请先更新客户端。')
+  if (unit.version !== workspaceDomainSpec.version && !workspaceDomainSpec.compatibleVersions?.includes(unit.version)) throw Error('当前版本无法识别来源工作区，请先更新客户端。')
+  const { archivedSessionIds, pinnedSessionIds } = workspaceDomainSpec.global.schema.parse(global ?? workspaceDomainSpec.global.initial)
   const schemas = workspaceDomainSpec.tables, owners = new Map(), environments = new Map()
   for (const [id, row] of Object.entries(tables.workspaces)) {
     const ws = schemas.workspaces.valueSchema.parse(row)
     const resources = ws.defaultEnvironmentId === undefined ? [{ kind: 'dir', path: ws.path }]
       : schemas.environments.valueSchema.parse(tables.environments[ws.defaultEnvironmentId]).resources
-    const project = { key: 'workspace/' + digest(JSON.stringify([home, id])), title: ws.title, resources }
+    const project = { id, key: 'workspace/' + digest(JSON.stringify([home, id])), title: ws.title, resources }
     if (ws.defaultEnvironmentId !== undefined) {
       if (environments.has(ws.defaultEnvironmentId)) throw Error('多个工作区引用了同一个环境，请先在原客户端核对。')
       environments.set(ws.defaultEnvironmentId, project)
     }
     for (const sid of ws.sessionIds) {
       if (owners.has(sid)) throw Error('同一会话属于多个工作区，请先在原客户端核对。')
-      owners.set(sid, project)
+      owners.set(sid, { owner: project, order: owners.size })
     }
   }
-  return { owners, environments }
+  return { owners, environments, archived: new Set(archivedSessionIds), pins: new Map(pinnedSessionIds.map((id, index) => [id, index])) }
 }
 
 export class DataImporter {
@@ -204,7 +208,9 @@ export class DataImporter {
           write = await store.persistence.create(artifact.header, { inheritedEventCount: artifact.inheritedEventCount })
           await write.append(artifact.events); await write.flush(); await write.close(); write = null
           legacyDescriptors += artifact.legacyDescriptors
-          records.push({ staged, header: artifact.header, sourceHome, workspaces, media: attachmentBlocks(artifact.events) }); job.total++; job.scanned++
+          records.push({ staged, header: artifact.header, sourceHome, workspaces, ...workspaces?.owners.get(artifact.header.id),
+            media: attachmentBlocks(artifact.events) })
+          job.total++; job.scanned++
         } catch (error) { issue(candidate.path, error.category ?? 'invalid', error.message) }
         finally { await write?.close(); await store?.close() }
       }
@@ -232,7 +238,11 @@ export class DataImporter {
     try {
       log = await store.persistence.open(record.header.id, 'read')
       const { header, inheritedEventCount } = log, { events } = await log.read()
-      record.key ??= header.id + ':' + digest(JSON.stringify({ header, events }))
+      if (!record.key) {
+        const json = JSON.stringify({ header, events })
+        record.key = header.id + ':' + digest(json)
+        record.legacyPaths = json.includes('attachments')
+      }
       return { header, inheritedEventCount, events }
     } finally { await log?.close(); await store.close() }
   }
@@ -248,6 +258,10 @@ export class DataImporter {
     // Keep the original receipt if this home needs a separate copy of an
     // otherwise identical child under a different parent.
     if (known) row.scopedKey = scopedKey
+    if (row.owner && this.registry.resolveBySession) {
+      const local = this.registry.resolveBySession(known ? saved : id)
+      if (local ? local.id !== (ledger[row.owner.key] ?? row.owner.id) : !known) return
+    }
     const children = events.filter(event => localChild(event, inheritedEventCount))
     let current
     try {
@@ -255,7 +269,9 @@ export class DataImporter {
       const target = current && (await current.read()).events
       if (!known && (header.origin !== current.header.origin
         || inheritedEventCount !== current.inheritedEventCount || !prefix(events, target))) return
-      row.refs = [[header.parentSession, (known ?? current).header.parentSession]]
+      const matched = (known ?? current).header
+      row.refs = [[header.parentSession, matched.parentSession]]
+      row.cwd = matched.cwd
       for (const event of children) row.refs.push([event.data.childId, target[event.seq]?.data?.childId])
       return known ? saved : id
     } finally { await current?.close() }
@@ -304,7 +320,8 @@ export class DataImporter {
           }
         }
       } while (changed)
-      for (const row of batch) yield { row, ids }
+      // DSH prepends each attached session. Pin order is independent of project order.
+      for (const row of batch.sort((a, b) => (b.order ?? -1) - (a.order ?? -1))) yield { row, ids }
     }
   }
 
@@ -382,7 +399,7 @@ export class DataImporter {
     const projectFor = async (project, staged, mappings) => {
       const resources = []
       for (const resource of project.resources) resources.push({ kind: 'dir', path: await directory(resource.path, mappings) })
-      const previous = registry.get(ledger[project.key])
+      const previous = registry.get(ledger[project.key] ?? project.id)
       if (previous) return previous
       // create(main) reuses the first match. Each staged session has its
       // own directory, so we can create an independent workspace before
@@ -393,21 +410,23 @@ export class DataImporter {
       ledger[project.key] = workspace.id
       return workspace
     }
-    const register = async (id, cwd, workspaces, owner) => {
-      if (workspaces) {
-        if (owner && ledger[owner.key] && !registry.resolveBySession(id)) await registry.get(ledger[owner.key])?.attachSession(id)
-      } else if (registry) await (await registry.create(cwd)).attachSession(id)
-    }
-    const skipped = async (id, workspaces, owner) => {
-      job.skipped++
-      const snapshot = await this.persistence.stat(id)
-      try { if (snapshot?.header.cwd) await register(id, snapshot.header.cwd, workspaces, owner) }
-      catch (error) { job.warnings.push(`会话 ${id} 已保留，工作区登记未完成：${error.message}`) }
+    const pins = new Map()
+    const register = async ({ header, owner, workspaces, skip }, id, cwd) => {
+      if (!registry) return
+      try {
+        // Keep local changes on reimport. Archive before exposing membership to history search.
+        if (skip && (registry.resolveBySession ? registry.resolveBySession(id) : registry.list().some(p => p.sessionIds.includes(id)))) return
+        if (workspaces?.archived.has(header.id)) await registry.archiveSession(id)
+        if (workspaces && registry.environments) {
+          if (owner) await registry.get(ledger[owner.key] ?? owner.id)?.attachSession(id)
+        } else if (cwd) await (await registry.create(cwd)).attachSession(id)
+        if (workspaces?.pins.has(header.id)) pins.set(id, workspaces.pins.get(header.id))
+      } catch (error) { job.warnings.push(`会话 ${id} 已保存，工作区登记未完成：${error.message}`) }
     }
     try {
       for await (const { row, ids } of this.planImports(records, ledger)) {
-        const { staged, header, sourceHome, workspaces } = row
-        const id = ids.get(header.id), owner = workspaces?.owners.get(header.id)
+        const { staged, header, sourceHome, workspaces, owner } = row
+        const id = ids.get(header.id)
         let write
         try {
           job.message = `正在合并会话 ${job.completed + 1} / ${job.total}`
@@ -418,20 +437,31 @@ export class DataImporter {
           }
           // Older imports can have a valid session receipt but no readable media.
           await importMedia(row)
-          if (row.skip) { ledger[row.key] = id; await skipped(id, workspaces, owner); continue }
-          const read = await this.readStaged(row), { events } = read
           const mappings = [], sourceKey = digest(sourceHome).slice(0, 16)
           const source = join(sourceHome, 'attachments'), attachments = join(home, 'attachments', 'imports', sourceKey)
-          if (!workspaceCopies.has(sourceHome)) {
+          if (!workspaceCopies.has(sourceHome) && (!row.skip || row.legacyPaths)) {
             await noLinks(attachments)
             const exclude = records.some(r => r.sourceHome === sourceHome && r.media.length) ? join(source, 'v1') : undefined
-            await copyTree(source, attachments, { mappings, warnings: job.warnings, progress, exclude })
+            const options = { mappings, warnings: job.warnings, progress, exclude }
+            if (row.skip) {
+              // The original selection may have used another spelling of the source path.
+              const saved = await this.persistence.open(id, 'read')
+              try { options.repair = JSON.stringify((await saved.read()).events).replaceAll('\\\\', '/') }
+              finally { await saved.close() }
+            }
+            await copyTree(source, attachments, options)
             if (exclude) mappings.push([exclude, join(home, 'attachments', 'v1')])
             mappings.push([source, attachments])
             // Historical logs can use the selected spelling (e.g. a Windows short path).
             if (resolve(job.source) !== root) mappings.push(...mappings.map(([from, to]) => [resolve(job.source, relative(root, from)), to]))
-            workspaceCopies.set(sourceHome, mappings.slice())
-          } else mappings.push(...workspaceCopies.get(sourceHome))
+            if (!row.skip) workspaceCopies.set(sourceHome, mappings.slice())
+          } else if (!row.skip) mappings.push(...workspaceCopies.get(sourceHome))
+          if (row.skip) {
+            ledger[row.key] = id; job.skipped++
+            await register(row, id, row.cwd)
+            continue
+          }
+          const read = await this.readStaged(row), { events } = read
           const cwd = await directory(header.cwd, mappings)
           // A recorded environment takes precedence over session membership.
           // Rewrite only its typed reference, never matching text in messages.
@@ -445,12 +475,12 @@ export class DataImporter {
             if (localChild(event, read.inheritedEventCount) && ids.has(event.data.childId)) {
               rebound[i] = { ...event, data: { ...event.data, childId: ids.get(event.data.childId) } }
             }
-            if (!workspaces || event.type !== 'environment/change') continue
+            if (!workspaces || !registry.environments || event.type !== 'environment/change') continue
             const project = workspaces.environments.get(event.data.id)
             if (project) rebound[i] = { ...event, data: { ...event.data, id: (await bind(project)).defaultEnvironmentId } }
             else if (registry.environments.get(event.data.id)) throw Error('来源环境缺失且标识与当前环境冲突，请先在原客户端核对。')
           }
-          if (owner) await bind(owner)
+          if (owner && registry.environments) await bind(owner)
           const mapped = remap(rebound, mappings.sort((a, b) => b[0].length - a[0].length))
           const target = { ...read.header, id, cwd }
           if (ids.has(parent)) target.parentSession = ids.get(parent)
@@ -460,9 +490,13 @@ export class DataImporter {
           // Durable receipt after each session makes repeat imports safe even
           // if the application is closed halfway through a large migration.
           await saveLedger(ledgerPath, ledger)
-          try { await register(id, cwd, workspaces, owner) } catch (error) { job.warnings.push(`会话 ${id} 已保存，工作区登记未完成：${error.message}`) }
+          await register(row, id, cwd)
         } catch (error) { job.warnings.push(`会话 ${header.id} 未导入：${error.message}`) }
         finally { await write?.close(); job.completed++ }
+      }
+      for (const [id] of [...pins].sort((a, b) => b[1] - a[1])) {
+        try { await registry.pinSession(id) }
+        catch (error) { job.warnings.push(`会话 ${id} 未能置顶：${error.message}`) }
       }
       const failed = job.total - job.imported - job.skipped
       job.failed = failed
