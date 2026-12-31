@@ -1,0 +1,85 @@
+{
+  "name": "@eduwork/dsh-webapp-pool",
+  "version": "0.1.0",
+  "description": "Manage local web apps in the EduWork sidebar and recognize session or external instances read-only.",
+  "type": "module",
+  "license": "MulanPSL-2.0",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README_EN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "npm run build && npm test"
+  },
+  "engines": {
+    "node": ">=24.22.1",
+    "dsh": ">=0.3.0-rc.4 <0.3.1-0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.0.2 || 4.1.0 || 4.2.0 || 4.2.1",
+    "react": "^18.2.0 || 19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ECNU/EduWork.git",
+    "directory": "packages/dsh-webapp-pool"
+  },
+  "homepage": "https://github.com/ECNU/EduWork/tree/main/packages/dsh-webapp-pool#readme",
+  "bugs": {
+    "url": "https://github.com/ECNU/EduWork/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "web-app",
+    "local-apps",
+    "eduwork"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}

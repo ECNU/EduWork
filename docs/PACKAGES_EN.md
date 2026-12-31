@@ -25,6 +25,7 @@ EduWork maintains its public plugins in one source repository. Each npm package 
 | `@eduwork/dsh-diagram` | [Diagrams: editable draw.io figures](../packages/dsh-diagram/README_EN.md) | `packages/dsh-diagram` |
 | `@eduwork/dsh-artifact-services` | [Office, speech, images and media](../packages/dsh-knowledge-studio/packages/artifact-services/README_EN.md) | Studio's existing workspace |
 | `@eduwork/dsh-remote-access` | [Remote access and self-hosted relay](../packages/dsh-remote-access/README_EN.md) | `packages/dsh-remote-access` |
+| `@eduwork/dsh-webapp-pool` | [Local web app pool](../packages/dsh-webapp-pool/README_EN.md) | `packages/dsh-webapp-pool` |
 
 Each development root retains its own dependency lock without repository-wide hoisting. Studio keeps its existing `packages/artifact-services` workspace; each package still produces its own tarball. Other packages communicate through public npm exports, not relative imports into another package's implementation.
 
@@ -62,7 +63,7 @@ Existing commands also work from each development root. Run `check` before `pack
 
 Studio/shared-service Node tests generate real Office files. Prepare a separate Python 3.12+ environment, run `python -m pip install -r packages/dsh-knowledge-studio/packages/artifact-services/python/requirements.txt` and set `DSH_OFFICE_PYTHON` to that interpreter's absolute path. CI performs this setup automatically, without a browser or enterprise login.
 
-CI selects affected development roots and checks them on Linux; `dsh-auto-approval`, which handles host paths, is also checked on Windows. Shared-service changes also select Studio. Markdown/image-only changes run documentation and entry-point checks. Browser, real login/mail, Office and media acceptance remain targeted local work for relevant behavior changes. Ordinary CI does not install browsers, call real models or publish packages/desktop Releases.
+CI selects affected development roots and checks them on Linux; `dsh-auto-approval` and `dsh-webapp-pool`, which handle host paths, are also checked on Windows. Shared-service changes also select Studio. Markdown/image-only changes run documentation and entry-point checks. Browser, real login/mail, Office and media acceptance remain targeted local work for relevant behavior changes. Ordinary CI does not install browsers, call real models or publish packages/desktop Releases.
 
 ## Localized approval prompts
 
@@ -104,7 +105,7 @@ Desktop-specific extensions are still built during assembly; their adaptation on
 `@eduwork/dsh-desktop-pet` is installed from its published npm version. `third_party/dsh/candidate-v0.3.0-rc.5/desktop-pet.json` records its version, source commit, integrity and tarball SHA-256; the adjacent `source-probe/package-lock.json` pins installation. The product keeps the shell's floating-window support but never overwrites this package from workspace source or rebuilds its settings client. Publish and verify the plugin before updating the product lock.
 
 
-The desktop installs the npm plugins pinned in the [product manifest](../third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json). Plugins remain independently maintained and can also be installed in compatible DSH clients. Per-package JSON locks under `third_party/dsh/candidate-v0.3.0-rc.5/` record versions, source commits, tarball SHA-256 and npm integrity; `source-probe/package.json` and `package-lock.json` pin installation. The retained `source-probe` directory name does not imply installing plugin source.
+The desktop installs the npm plugins pinned in the [product manifest](../third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json). Plugins remain independently maintained and can also be installed in compatible DSH clients. Per-package JSON locks under `third_party/dsh/candidate-v0.3.0-rc.5/` record versions, source commits, tarball SHA-256 and npm integrity; `source-probe/package.json` and `package-lock.json` pin installation. The retained `source-probe` directory name does not imply installing plugin source. The web app pool is registered as source only and is not in this product inventory yet; after npm publication and verification, update the component lock in the order described below.
 
 Message editing is preinstalled as `@eduwork/dsh-message-edit` and initially enabled. Users can disable it through the native plugin manager; saved opt-outs survive upgrades and restarts.
 

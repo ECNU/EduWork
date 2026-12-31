@@ -138,6 +138,13 @@ export function inspectArchive(bytes, selected, expectedVersion) {
       if (name.startsWith('vendor/') && name !== 'vendor/drawio/.vendored.json') assert.ok(verifiedUpstream.has(name), `Unlisted vendored file ${name}`)
     }
   }
+  if (selected.id === 'dsh-webapp-pool') {
+    assert.ok(!manifest.private, 'Web app pool archive must be publishable')
+    assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml', 'Missing web app pool bundle')
+    for (const file of ['lib/index.js', 'lib/client.js', 'lib/scan.ps1', 'cordis.patch.yml', 'README.md', 'README_EN.md', 'LICENSE']) {
+      assert.ok(files.has(file), `Missing web app pool file ${file}`)
+    }
+  }
   if (selected.id === 'dsh-auto-approval') {
     assert.ok(!manifest.private, 'Auto-approval plugin archive must be publishable')
     assert.equal(manifest.dsh?.bundle?.patch, './cordis.patch.yml', 'Missing auto-approval plugin bundle')

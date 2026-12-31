@@ -1,0 +1,3 @@
+- insert:
+    - id: webapp-pool
+      name: '@eduwork/dsh-webapp-pool'

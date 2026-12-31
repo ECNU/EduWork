@@ -49,7 +49,7 @@ test('shared-service changes select Studio integration; unrelated packages and d
   assert.deepEqual(changedGroups(['packages/dsh-knowledge-studio/packages/artifact-services/lib/speech.js']), ['dsh-knowledge-studio'])
   assert.deepEqual(changedGroups(['packages/dsh-oidc/src/host/model-provider.ts']), ['dsh-oidc'])
   assert.deepEqual(changedGroups(['packages/dsh-mail/README.md', 'README.md']), [])
-  assert.equal(changedGroups(['scripts/packages/release.mjs']).length, 18)
+  assert.equal(changedGroups(['scripts/packages/release.mjs']).length, 19)
   assert.deepEqual(changedGroups(['packages/dsh-decision/src/core.js']), ['dsh-decision'])
   assert.deepEqual(changedGroups(['packages/dsh-annotation/src/client/selection-actions.js']), ['dsh-annotation', 'dsh-side-chat'])
   assert.equal(needsProductBuild(['packages/dsh-oidc/src/host/model-provider.ts', 'docs/PACKAGES.md']), false)
@@ -58,7 +58,7 @@ test('shared-service changes select Studio integration; unrelated packages and d
   assert.throws(() => selectPackage('../../private'), /Unknown package/)
 })
 test('independent package identities retain registry dependency contracts and product npm locks', async () => {
-  assert.equal(new Set(packages.map(p => p.name)).size, 19)
+  assert.equal(new Set(packages.map(p => p.name)).size, 20)
   for (const selected of packages) {
     const pkg = JSON.parse(await readFile(new URL(`../${selected.directory}/package.json`, import.meta.url)))
     assert.equal(pkg.name, selected.name)
@@ -70,7 +70,7 @@ test('independent package identities retain registry dependency contracts and pr
   const assembly = JSON.parse(await readFile(new URL('../config/assembly.eduwork.json', import.meta.url)))
   for (const selected of packages) {
     const declaration = assembly.externalPackages.find(p => p.name === selected.name)
-    if (['dsh-calendar', 'dsh-calendar-subscriptions', 'dsh-academic-calendar', 'dsh-external-agents', 'dsh-decision', 'dsh-auto-approval', 'dsh-desktop-pet', 'dsh-annotation', 'dsh-side-chat', 'dsh-message-edit', 'dsh-remote-access', 'dsh-verymath', 'dsh-diagram'].includes(selected.id)) {
+    if (['dsh-calendar', 'dsh-calendar-subscriptions', 'dsh-academic-calendar', 'dsh-external-agents', 'dsh-decision', 'dsh-auto-approval', 'dsh-desktop-pet', 'dsh-annotation', 'dsh-side-chat', 'dsh-message-edit', 'dsh-remote-access', 'dsh-verymath', 'dsh-diagram', 'dsh-webapp-pool'].includes(selected.id)) {
       // DSH 0.2 packages; never add them to the legacy 0.1.x product.
       assert.equal(declaration, undefined)
       continue
@@ -254,6 +254,24 @@ test('auto-approval publication requires the native bundle and every review modu
   }
   const noBundle = { ...files, 'package/package.json': JSON.stringify({ ...manifest, dsh: {} }) }
   assert.throws(() => inspectArchive(tarball(noBundle), selected, '0.1.0'), /Missing auto-approval plugin bundle/)
+})
+
+test('web app pool publication requires both bundles, the scan helper and the license', () => {
+  const selected = selectPackage('dsh-webapp-pool')
+  const manifest = {
+    name: selected.name, version: '0.1.0', repository: { url: 'git+https://github.com/ECNU/EduWork.git', directory: selected.directory },
+    exports: { '.': './lib/index.js', './client': './lib/client.js' }, dsh: { bundle: { patch: './cordis.patch.yml' } },
+  }
+  const files = Object.fromEntries(['lib/index.js', 'lib/client.js', 'lib/scan.ps1', 'cordis.patch.yml',
+    'README.md', 'README_EN.md', 'LICENSE'].map(file => ['package/' + file, 'fixture']))
+  files['package/package.json'] = JSON.stringify(manifest)
+  assert.doesNotThrow(() => inspectArchive(tarball(files), selected, '0.1.0'))
+  for (const name of ['lib/scan.ps1', 'cordis.patch.yml']) {
+    const incomplete = { ...files }; delete incomplete['package/' + name]
+    assert.throws(() => inspectArchive(tarball(incomplete), selected, '0.1.0'), /Missing web app pool file/)
+  }
+  const noBundle = { ...files, 'package/package.json': JSON.stringify({ ...manifest, dsh: {} }) }
+  assert.throws(() => inspectArchive(tarball(noBundle), selected, '0.1.0'), /Missing web app pool bundle/)
 })
 
 test('desktop pet publication rejects a package missing a referenced character image', () => {
