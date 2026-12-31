@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T04:25:13.390Z",
-  "fileSetSHA256": "78ce3d9850bb1648a0a7cf264f3bdeba2abd6a5d66e65eb0ed9301c634188aef",
+  "createdAt": "2026-12-31T08:22:52.323Z",
+  "fileSetSHA256": "27042dd1ce37657da6ef9f4dd54102a3a9926162d929588842caf3bf73aaf180",
   "files": [
     {
       "path": ".gitattributes",
@@ -25101,7 +25101,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "322c98ef3980406a95e076afc6327647d79fa35bae2383498d286346d44714cd"
+      "sha256": "f72b57b37131c23c2daf2b1bd9c9ee7de993f9e4f90126f99ca4fc99a1e0d01e"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25281,7 +25281,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
-      "sha256": "3bea84ab2b272edf32c1af8e4764d0de121176bb17c96e8c4df203081e8f5ea5"
+      "sha256": "696739e1d741b0ead0c310f9a91de41155a5fed1d9620f949369593ad8724c3e"
     },
     {
       "path": "scripts/dsh030/probe-login.mjs",
@@ -25289,11 +25289,11 @@
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "333a9dd5d4b9f556d5bcad7002faf922101f164b74fc17eb4a64e9fb19586c53"
+      "sha256": "1fa2adbe0309f4083a966110c12e6e7123e998bbab0bff57f54ed4032fbc0d36"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
-      "sha256": "ece5b63f0af75936f1a561c8c5c2ed7bbcfa9dd76e89374508e524700a609142"
+      "sha256": "d19f244a175ef7b2f3415bf3608818f3ecfeb6a8dd6936eae54f9ac2f8012dd2"
     },
     {
       "path": "scripts/dsh030/web-smoke.mjs",
@@ -25769,7 +25769,7 @@
     },
     {
       "path": "scripts/probe-pinned-dsh-settings.mjs",
-      "sha256": "686e659e9d515a8a3428a5c15bf34ce07d06c55a60c1ccf04851875b5c09ce78"
+      "sha256": "a40fc68fc0931a1909a7674675a08e277fd388ce3a611e9b453d860985729c21"
     },
     {
       "path": "scripts/probe-pinned-dsh-source-product.mjs",
