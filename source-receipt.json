@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T17:31:24.447Z",
-  "fileSetSHA256": "b3a615b6eea78bb67ebba5bc59196e8cb79e7bbf7309500ac4288a2b5632d09a",
+  "createdAt": "2026-12-31T17:55:18.934Z",
+  "fileSetSHA256": "29026bbe5030c245f9d69c829ab7dec41f055758867467ce0592617b8a28ec66",
   "files": [
     {
       "path": ".gitattributes",
@@ -2357,7 +2357,7 @@
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/transport-host.test.mjs",
-      "sha256": "1ec1dba08892085306bb588dfde83f74f78ed675c9d9d94cfc31d1a587c1032a"
+      "sha256": "ca6f560ca1e07706e83866085bf2c027e6c33ec565973db4f22ee8dfeb44b98a"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/workspace-import.test.mjs",
@@ -3125,7 +3125,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/client/sidebar-preview.js",
-      "sha256": "260bcd116cc2d21aa8de5658c39cbdbdb459d91453d5afeed98c95a136ec22a7"
+      "sha256": "9f6fe24757e4ce85976a4bf392993a1b7c251cbe0e842904a8139e8f0e8089f3"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/src/index.js",
@@ -3153,7 +3153,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/test/sidebar-preview.test.mjs",
-      "sha256": "2398cfdb022bf47764d4b51e1976427cce9a39567d9cc3900a4b0ada5283a300"
+      "sha256": "0618c5d8a8b205be4a80863d8f33b870e746daae1b9d9ee0c8a21d7bd713186e"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/tsdown.config.ts",
