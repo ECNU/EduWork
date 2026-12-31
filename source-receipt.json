@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T16:37:20.047Z",
-  "fileSetSHA256": "c64315f90febcdf05f3ef8dc981471d18fd2013ea6cd02a8adcf04125fd47839",
+  "createdAt": "2026-12-31T17:22:24.072Z",
+  "fileSetSHA256": "5c3780e9c054db4fb2a3ee15028d77244a8793e801d1facb04e31ccaad3d1ff3",
   "files": [
     {
       "path": ".gitattributes",
@@ -1909,7 +1909,7 @@
     },
     {
       "path": "dsh-host/diagnostics.mjs",
-      "sha256": "1c9c7cd2cfc81cb62f861621cca3494e9b43362c6fd8de534b9142c5033c9e25"
+      "sha256": "63002f94f7f7d8e0bbc364daebb001b220c3016932c7637727cd9b951884d909"
     },
     {
       "path": "dsh-host/distribution-policy.mjs",
@@ -2025,7 +2025,7 @@
     },
     {
       "path": "dsh-host/test/diagnostics.test.mjs",
-      "sha256": "f761beff380791cef9cea8cdc4a1a7b7b6394d4d716191cd66ec7a30eba8cb2a"
+      "sha256": "f9fd7841ed04263ee94979eca8c73255b176eb1692a927b069d55fd0b09ed5c7"
     },
     {
       "path": "dsh-host/test/dsh-compatibility.test.mjs",
