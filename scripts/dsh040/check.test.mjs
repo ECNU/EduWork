@@ -62,7 +62,8 @@ test('sources preserve the 0.3 peer baseline, admit only the tested 0.4 candidat
     'packages/dsh-academic-calendar', 'packages/dsh-desktop-pet', 'packages/dsh-auto-approval',
     'packages/dsh-verymath', 'packages/dsh-diagram', 'packages/dsh-external-agents',
     'packages/dsh-annotation', 'packages/dsh-message-edit', 'packages/dsh-oidc', 'packages/dsh-mail',
-    'packages/dsh-memory', 'packages/dsh-knowledge-studio', 'packages/dsh-knowledge-studio/packages/artifact-services']) {
+    'packages/dsh-memory', 'packages/dsh-knowledge-studio', 'packages/dsh-knowledge-studio/packages/artifact-services',
+    'packages/dsh-side-chat', 'packages/dsh-literature']) {
     const dir = new URL('../../' + relative + '/', import.meta.url)
     const manifest = await json(new URL('package.json', dir))
     const shared = manifest.name === '@eduwork/dsh-artifact-services'
