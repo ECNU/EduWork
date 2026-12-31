@@ -228,7 +228,8 @@ test('reimport repairs a missing legacy attachment without rewriting the log', {
     const log = await f.persistence.open('text', 'read')
     let target
     try { target = (await log.read()).events[0].data.title } finally { await log.close() }
-    assert.ok(target.startsWith(join(f.home, 'attachments', 'imports')))
+    assert.equal(dirname(dirname(target)), join(await fs.realpath(f.home), 'attachments', 'imports'))
+    assert.equal(basename(target), 'missing.txt')
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, 'repaired')
     await writeFile(join(dirname(path), 'unrelated'), 'not requested')

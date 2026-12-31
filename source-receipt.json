@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T04:54:05.687Z",
-  "fileSetSHA256": "d5c4df9196f7ebd2333156b6fc1946ff0b069baad5860cadf0cfef05a7c165ab",
+  "createdAt": "2026-12-31T05:00:15.777Z",
+  "fileSetSHA256": "a5470d6f6e0452004abee5c90d16eec08e45cb07d24ce85b339cf62d3f357b51",
   "files": [
     {
       "path": ".gitattributes",
@@ -3897,7 +3897,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/import-store.test.mjs",
-      "sha256": "dd8be22e98a2385d605341a513b41bf860c361fada812dcdd53218c41e7beb8c"
+      "sha256": "32e430d06baaa2dd4781991a1fc093a7edc29895767e3c6bfbce4da1633d3a77"
     },
     {
       "path": "dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs",
