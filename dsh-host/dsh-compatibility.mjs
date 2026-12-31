@@ -93,10 +93,6 @@ export function isDsh030NpmDesktop(identity) {
     && identity.releaseChannel === (stable ? 'stable' : 'development')
 }
 
-export function isDsh030Public(identity) {
-  return identity?.distribution === 'eduwork' && isDsh030NpmDesktop(identity)
-}
-
 export function isDsh030Development(identity) {
   return identity?.distribution === dsh030Distribution && identity.kind === 'eduwork-web'
     && isDsh030Runtime(identity)

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "kind": "eduwork-public-source-snapshot",
   "edition": "generic",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T04:32:05.341Z",
-  "fileSetSHA256": "f32aab31eead98ff3b95ca5eb56f21e8c52333bb5ee3c9ac08d74264334d813c",
+  "createdAt": "2026-12-31T01:51:37.804Z",
+  "fileSetSHA256": "8195393453ce7506a639adcfd253db95200511688bab30ac210d15b2acda5dc2",
   "files": [
     {
       "path": ".gitattributes",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "5af6e468519a28de727f0551dd4bcea211c41f552a9fae34988dd1b879e797cd"
+      "sha256": "87b164e4ed1cebde826b42f64e13eec3981d7fde692d46e3ecaea62592993da6"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -1113,7 +1113,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
-      "sha256": "65fc496ef4b55adafb79a452f1cd36a202df1b2e8493785bf6600e82f79039e4"
+      "sha256": "f210e78134cfd04c2f9f552c2e735d6ff883cdcd284c2d05bc0566cd7db3f553"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.ps1",
@@ -1917,7 +1917,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "18a4bd3f31970bfce6948b67beb7a6a46d0cc849058d710cc96a921a54b011c1"
+      "sha256": "cb921543bf5037a17dae4a80cf5b871749ddb5e204f22e6e967f59dce4a4d58a"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -25373,7 +25373,7 @@
     },
     {
       "path": "scripts/dsh030/windows-assembly.test.mjs",
-      "sha256": "c71b3debb8868472e8042c93c38aacd763dd4d0e92d32abdb9632aa60a9728d7"
+      "sha256": "ee51f27eca8383b1bd3df78c60b54409340fd08bc35b100fabed18bfdb9a6d74"
     },
     {
       "path": "scripts/dsh030/windows-feeds.mjs",
@@ -26017,7 +26017,7 @@
     },
     {
       "path": "scripts/test/windows-asar-runtime.test.mjs",
-      "sha256": "fce461b8aad933350c2ad8ed0ac820fa08a344aee71e7735d73d07024e0bc8f3"
+      "sha256": "650963bdca5632a6f4cce4e2781a22e3c56960d4193fc6ba787ff50a154ecb91"
     },
     {
       "path": "scripts/test/windows-installer.test.mjs",
@@ -26865,11 +26865,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/artifact-services.json",
-      "sha256": "c776a078ed05b579bbac8fdae6bb25051983bc4a9f6360759be0bcc2fce49097"
+      "sha256": "c543e6cec3ba94d6e649f002c3e8727f5009a3b3cad043a252459b21f19f09f2"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/auto-approval.json",
-      "sha256": "a8b81ea7a778805b44a3724d83eccb2b2f7c13c7fe5301ef5af5400a0b02d27c"
+      "sha256": "5f37b09b93a086c51d3f36ded9d8cbf06f3a75e235f17e391bd5e2f359b3940d"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/calendar-subscriptions.json",
@@ -26925,7 +26925,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/knowledge-studio.json",
-      "sha256": "8bda1d38721aefba77e149628a18969d2ed45743662f267a87fa8aac5243aa08"
+      "sha256": "4a1f02017c11c840332a41489f60a06c3226e332dbb84e39b4113f6f9dbe136a"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/literature.json",
@@ -26969,11 +26969,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package-lock.json",
-      "sha256": "a1c565f82cfa109158390287d5e41349bf233c624c6c8ff9ea743cf87d97ff1d"
+      "sha256": "f354974c50d645cb37a152019dc2cfa81b004a9294e8711b9d0cf16efb153d1b"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json",
-      "sha256": "556bd74cda9e3f8806858afda3c822eb7d4986cd745b4eb69ca8d03e8130cf1e"
+      "sha256": "83c1c25215962650a85b8912b7e7c53bd677dd782101c07bda4468a37c2b1b8b"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",

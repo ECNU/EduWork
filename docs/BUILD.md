@@ -20,7 +20,9 @@ Windows 迁移开发可手动运行 `development-desktop.yml`，选择实现分�
 
 勾选 `windows_installer_candidate` 时，流水线用锁定的 electron-builder 和 NSIS 生成按用户安装的安装器，上传为 `windows-installer-candidate` artifact（保留 7 天）。开发和正式安装器打包前均检查 electron-builder 的实装版本、本地锁定版本和锁定 DSH 提交的 `pnpm-lock.yaml` 桌面条目一致。安装器默认装到 `%LOCALAPPDATA%\Programs\EduWork\<发行标识>`，数据存于 `%LOCALAPPDATA%\EduWork\<发行标识>`，默认卸载保留数据。验收可用 `installed_update_url` 指定 HTTPS 静态源；配置更新源后，artifact 另含通道文件和 `.blockmap`。
 
-Windows 安装版使用 `electron-updater`。正式公版 Windows 构建在便携启动验收后，用同一批输入生成安装器，再在同一 Windows runner 静默按用户安装、用隔离数据目录启动并卸载。构建校验对应的通道文件（稳定版为 `latest.yml`，`-dev` 版为 `dev.yml`）是否与实际安装器一致。学校版、Mac 和日常开发构建不变。
+Windows 安装版使用 `electron-updater`。正式公版 Windows 构建在便携启动验收后，用同一批输入生成安装器，再在同一 Windows runner 静默按用户安装、用隔离数据目录启动并卸载。构建校验对应的通道文件（稳定版为 `latest.yml`，`-dev` 版为 `dev.yml`）是否与实际安装器一致。
+
+公版和机构版的 Windows 安装版使用相同的 DSH 0.3 npm 装配校验和 ASAR 封装流程。机构从已签名便携包派生安装版时，应在独立副本中写入安装版配置，然后调用 `dsh-electron/scripts/assemble-windows.mjs` 的 `finalizeWindowsInstalledLayout({ output, upstream, version, distribution })`。其中 `output` 指向安装版副本，`upstream` 指向锁定的 DSH 源码检出。该步骤将运行时封装到 `resources/product/app.asar`，逐字节核对保留在 `app.asar.unpacked/dsh/` 下的原生文件，再更新 `release.json` 并生成安装清单。独立验收副本也要执行相同步骤。便携包继续保留 `resources/product/d/`。
 
 Windows 便携版继续使用 Go 更新器，不会请求安装器通道文件或 `.blockmap`。公版 Windows 正式 Release 同时附带便携版和安装版更新资产；发布任务在无 npm 依赖的发布 job 校验固定文件名、回执字节数及 SHA-256。`ps1` 路径不能发布公版 Windows 候选。渠道和发布要求见[更新指南](UPDATES.md)。
 
