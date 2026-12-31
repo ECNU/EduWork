@@ -12,13 +12,14 @@ import { desktopEditMenu, desktopViewMenu, setDesktopApplicationMenu } from './d
 import { SIDEBAR_BROWSER_IPC } from './sidebar-browser.mjs'
 import { attachSidebarBrowserMenu } from './sidebar-browser-menu.mjs'
 import { watchUpdateDocument } from './update-observer.mjs'
+import { connectDesktopFrames } from './desktop-frames.mjs'
 
 export const USER_GUIDE_ROUTE = '/eduwork-user-guide'
 export const USER_GUIDE_EVENT = 'eduwork:open-user-guide'
 
 // Only main-process collaborators cross this composition boundary. Host launch
 // credentials never become a renderer API or a browser guest's session cookie.
-export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, reportFatal, onBootFailure, checkUpdates, updates, pickDirectory, bootBrand, bootHint, sidebarBrowser }) {
+export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, reportFatal, onBootFailure, checkUpdates, updates, pickDirectory, bootBrand, bootHint, sidebarBrowser, createDesktopSharedTextures }) {
   const userData = app.getPath('userData')
   const languages = app.getPreferredSystemLanguages()
   // The Host may be unavailable at startup; reuse the last language confirmed
@@ -32,6 +33,7 @@ export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, re
       || event.senderFrame !== window.webContents.mainFrame) throw new Error('Rejected desktop command')
     return window
   }
+  const frames = connectDesktopFrames({ app, ipcMain, ipc: DESKTOP_IPC, getWindow, owner, createDesktopSharedTextures })
   const guests = new DesktopBrowserGuests(() => getHost()?.origin)
   installFileActions(owner, () => getHost()?.origin)
   const disposeFileDrags = installDesktopFileDrag(owner, (address, signal) => {
@@ -228,7 +230,9 @@ export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, re
       if (available !== userGuide) { userGuide = available; refreshMenu() }
       return available
     },
+    frames,
     attach(window) {
+      frames?.attach(window)
       guests.bind(window, (guest, lease) => {
         const releaseShortcuts = shortcuts.attachGuest(window, guest, lease)
         const releaseData = sidebarBrowser.data.attach(guest)
@@ -256,6 +260,6 @@ export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, re
       window.once('closed', releaseUpdates)
     },
     disposeFileDrags,
-    dispose() { updateBinding?.dispose(); updateBinding = undefined; shortcuts.dispose(); updates?.dispose() },
+    dispose() { frames?.detach(); updateBinding?.dispose(); updateBinding = undefined; shortcuts.dispose(); updates?.dispose() },
   }
 }

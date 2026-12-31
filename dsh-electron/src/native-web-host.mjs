@@ -6,6 +6,7 @@ import { sameExecutable } from './desktop-paths.mjs'
 import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { forwardWebRequest, serveWebDocument } from './web-document.mjs'
 import { classifyDesktopRequest } from './desktop-web-paths.mjs'
+export { createDesktopSharedTextures } from './host-transport.mjs'
 
 // The static frontend is shell-owned and already present in the product tree.
 // It must not wait for the Host process that the same page is about to boot.
@@ -19,7 +20,7 @@ export function staticDesktopResponse(request, webRoot) {
 // Preserve the product shell's lifecycle contract while the pinned official
 // Host owns Web transport. Credentials never cross the renderer bridge.
 export class DesktopHostProcess {
-  #host; #ready; #cookie; #runtime; #webRoot
+  #host; #ready; #cookie; #runtime; #webRoot; #frames
   constructor(node, projectDir, inspectPort, options = {}) {
     if (!process.env.EDUWORK_PRODUCT_ROOT) throw new Error('Product Runtime location is unavailable')
     let identity = null
@@ -27,7 +28,9 @@ export class DesktopHostProcess {
     catch (error) { if (error?.code !== 'ENOENT') throw error }
     this.#runtime = join(process.env.EDUWORK_PRODUCT_ROOT, productRuntimeRelativePath(identity))
     this.#webRoot = join(this.#runtime, 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
+    this.#frames = options.frames
     this.#host = createHost(node, this.#runtime, projectDir, {
+      ...this.#frames?.hostOptions,
       inspectPort, environment: options.environment ?? process.env, onFailure: options.onFailure,
       packageManager: { pnpm: join(this.#runtime, 'node_modules/pnpm/bin/pnpm.mjs'), nodeBin: options.nodeBin ?? dirname(node) },
     }, { bootstrap: options.bootstrap, onLog: options.onLog, electronNode: sameExecutable(node, process.execPath) })
@@ -81,5 +84,10 @@ export class DesktopHostProcess {
   }
   updateTasks(action) { return this.#host.updateTasks(action) }
   resolveDragResource(address, signal) { return this.#host.resolveDragResource(address, signal) }
-  async stop(requireGraceful = false) { this.#ready = undefined; this.#cookie = undefined; await this.#host.stop(requireGraceful) }
+  async stop(requireGraceful = false) {
+    this.#ready = undefined
+    this.#cookie = undefined
+    try { await this.#host.stop(requireGraceful) }
+    finally { await this.#frames?.disposeHost() }
+  }
 }

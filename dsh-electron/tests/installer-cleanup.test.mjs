@@ -449,7 +449,7 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
       productUpdateObserver: { dispose() {}, subscribe: () => () => {}, status: async () => undefined,
         presentation: async () => ({ phase: 'idle' }), record() {} },
     })
-    mock('eduwork-host-process.mjs', { staticDesktopResponse: () => undefined, DesktopHostProcess: class {
+    mock('eduwork-host-process.mjs', { createDesktopSharedTextures: undefined, staticDesktopResponse: () => undefined, DesktopHostProcess: class {
       constructor(node, profile, inspect, options) {
         assert.equal(options.environment.PATH, 'synthetic-login-shell-path')
         assert.equal(options.environment.EDUWORK_LAUNCHER_TEST, 'launcher-owned')

@@ -13,7 +13,7 @@ import { SCHEME } from './ipc.ts'
 import { resolveDesktopLocale } from './locale.ts'
 import { brandDesktopLocale } from './desktop-locale.mjs'
 import { readDesktopLoginShellEnvironment, resolveDesktopLoginShellConfig } from './login-shell-environment.ts'
-import { DesktopHostProcess, staticDesktopResponse } from './eduwork-host-process.mjs'
+import { DesktopHostProcess, staticDesktopResponse, createDesktopSharedTextures } from './eduwork-host-process.mjs'
 import { installNativeDesktopBridge } from './native-desktop-bridge.mjs'
 import { createSidebarBrowser } from './sidebar-browser.mjs'
 import { redactDiagnostic } from './diagnostics.mjs'
@@ -40,7 +40,8 @@ const loginShellRead = new AbortController()
 const locale = () => bridge?.locale() ?? brandDesktopLocale(resolveDesktopLocale(app.getLocale()), app.getName())
 const sidebarBrowser = createSidebarBrowser({ getWindow: () => mainWindow })
 const backend = new DesktopBackendController(onFailure => new DesktopHostProcess(product.node, product.profile, undefined,
-  { bootstrap: nativeBootstrap(), onLog: desktopHostLog, onFailure, environment: hostEnvironment, nodeBin: product.nodeBin }), state => {
+  { bootstrap: nativeBootstrap(), onLog: desktopHostLog, onFailure, environment: hostEnvironment, nodeBin: product.nodeBin,
+    frames: bridge?.frames }), state => {
   if (state.phase === 'error' && !isQuitting()) reportWindowFailure(state.failure, hostStarting ? 'host' : 'main')
 })
 async function closeBackend(requireGraceful = false) {
@@ -234,6 +235,7 @@ async function main() {
   readInitialCloseAction()
   void pruneCrashReports(app.getPath('logs')).catch(() => {})
   bridge = installNativeDesktopBridge({
+    createDesktopSharedTextures,
     getHost: () => backend.host,
     waitForHost,
     getWindow: () => mainWindow,
