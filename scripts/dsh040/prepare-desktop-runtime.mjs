@@ -3,6 +3,7 @@ import { cp, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promi
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { adaptPinnedBundleSource } from '../lib/optional-bundle-source.mjs'
+import { desktopManifest040 } from './desktop-manifest.mjs'
 import { desktopBundlePatch, verifyDesktopRuntime040 } from './desktop-inputs.mjs'
 
 const { values } = parseArgs({ options: { runtime: { type: 'string' }, output: { type: 'string' }, 'workspace-browser': { type: 'boolean' } } })
@@ -29,8 +30,12 @@ async function apply(patch, adapt) {
   await writeFile(entry, adapt(await readFile(entry), patch))
   receipt.compatibilityPatches.push(patch)
 }
+const manifestFile = join(output, 'package.json')
+await checkPath(manifestFile)
+const manifest = await desktopManifest040(output)
 await apply(desktopBundlePatch, adaptPinnedBundleSource)
 if (sidebar) await apply(sidebar.browserStoragePatch, sidebar.adaptBrowserStorage)
+await writeFile(manifestFile, JSON.stringify(manifest, null, 2) + '\n')
 const receiptFile = join(output, '.chatecnu-dsh-runtime.json')
 await checkPath(receiptFile)
 await writeFile(receiptFile, JSON.stringify(receipt, null, 2) + '\n')
