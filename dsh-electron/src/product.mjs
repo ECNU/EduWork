@@ -59,7 +59,7 @@ import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
 import { applyHostGitIdentity } from './host-git-identity.mjs'
 import { installFromDmg } from './installer-cleanup.mjs'
-import { requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
+import { crashReportVersion, requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
 import { createSettingsOpenRequest } from './settings-open-request.mjs'
 import { repairWorkspaceAccess } from './workspace-access.mjs'
 
@@ -358,10 +358,17 @@ export function installEduworkFromDmg() {
   return installFromDmg({ app, shell, dialog, appPath: paths.root, warn: message => desktopHostLog(`[installer] ${message}\n`) })
 }
 export function prepareEduworkDesktop() { return lifecycle.prepare(prepareDesktop) }
+// Use only data already read during startup. Recovery can precede the web root
+// lookup or be reporting a failure reading that very manifest.
+let packagedDshVersion
+export function desktopCrashVersion() {
+  return crashReportVersion(settings?.productVersion, packagedDshVersion)
+}
 export function desktopWebRoot() {
   let identity = null
   try { identity = JSON.parse(readFileSync(join(paths.product, 'assembly.json'), 'utf8')) }
   catch (error) { if (error?.code !== 'ENOENT') throw error }
+  if (identity?.kind === 'eduwork-web' && identity.distribution === settings.distribution) packagedDshVersion = identity.dshVersion
   return join(paths.product, productRuntimeRelativePath(identity), 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
 }
 export function desktopStartupWindowPresent() {
