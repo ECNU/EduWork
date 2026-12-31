@@ -38,7 +38,7 @@ test('different source conversations own independent chats, drafts and closing s
   assert.equal(registry.findAddress(addressOf('side-source-b')), b)
 })
 
-test('snapshot routing prefers the focused eligible chat and otherwise preserves creation order', async () => {
+test('snapshot routing only reuses the exact cut regardless of focus', async () => {
   let count = 0
   const registry = new SideChatRegistry({ owner: () => String(++count).padStart(32, 'r'), request: async input => input.action === 'open'
     ? { sessionId: `side-${input.owner}` } : {} })
@@ -48,22 +48,19 @@ test('snapshot routing prefers the focused eligible chat and otherwise preserves
     return { owner, chat }
   }
   const a = await create(10), b = await create(20), c = await create(30)
-  assert.equal(registry.select('source', 25, addressOf(a.chat.sessionId)), c.owner)
-  assert.equal(registry.select('source', 15, addressOf(b.chat.sessionId)), b.owner)
-  assert.equal(registry.select('source', 15, addressOf(c.chat.sessionId)), c.owner)
-  assert.equal(registry.select('source', 15, addressOf(a.chat.sessionId)), b.owner)
-  assert.equal(registry.select('source', 5, addressOf(c.chat.sessionId)), c.owner)
-  assert.equal(registry.select('source', 15, 'unrelated-tab'), b.owner)
-  const d = registry.select('source', 40, addressOf(c.chat.sessionId))
+  assert.equal(registry.select('source', 10, addressOf(c.chat.sessionId)), a.owner)
+  assert.equal(registry.select('source', 20, addressOf(b.chat.sessionId)), b.owner)
+  assert.equal(registry.select('source', 30, addressOf(a.chat.sessionId)), c.owner)
+  const d = registry.select('source', 15, addressOf(c.chat.sessionId))
   assert.notEqual(d, a.owner); assert.notEqual(d, b.owner); assert.notEqual(d, c.owner)
   assert.deepEqual(registry.all(), [a.owner, b.owner, c.owner, d])
   await b.owner.close()
-  assert.equal(registry.select('source', 15, addressOf(a.chat.sessionId)), c.owner)
+  assert.equal(registry.findSession(b.chat.sessionId), undefined)
   assert.equal(a.owner.snapshot.phase, 'open')
   assert.equal(c.owner.snapshot.phase, 'open')
 })
 
-test('concurrent references to a covered pending snapshot share its creation', async () => {
+test('concurrent references to the same pending snapshot share its creation', async () => {
   let resolveOpen, opens = 0
   const registry = new SideChatRegistry({ owner: () => 'w'.repeat(32), request: input => {
     if (input.action !== 'open') return Promise.resolve({})
@@ -72,7 +69,7 @@ test('concurrent references to a covered pending snapshot share its creation', a
   } })
   const first = registry.select('source', 20)
   const opening = first.open('source', 20)
-  const selected = registry.select('source', 10)
+  const selected = registry.select('source', 20)
   assert.equal(selected, first)
   const second = selected.open('source', selected.snapshot.chat.atSeq)
   assert.equal(opens, 1)
@@ -89,13 +86,17 @@ test('live selections require a captured prefix from the same response', async (
   const first = registry.select('source', 5, addressOf(durable.snapshot.chat.sessionId), { key: 'step-1', prefix: 'hello', text: 'hello world' })
   assert.notEqual(first, durable)
   await first.open('source', 5)
+  assert.equal(registry.select('source', 5, addressOf(first.snapshot.chat.sessionId)), durable)
   assert.equal(registry.select('source', 5, undefined, { key: 'step-1', prefix: 'hello wor', text: 'hello world plus' }), first)
   const next = registry.select('source', 5, addressOf(first.snapshot.chat.sessionId), { key: 'step-1', prefix: 'hello world plus', text: 'hello world plus' })
   assert.notEqual(next, first)
   await next.open('source', 5)
   assert.equal(registry.select('source', 5, addressOf(next.snapshot.chat.sessionId), { key: 'step-1', prefix: 'hello', text: 'hello world plus' }), next)
   assert.notEqual(registry.select('source', 5, undefined, { key: 'other-step', prefix: 'hello', text: 'hello' }), first)
-  assert.notEqual(registry.select('source', 5, undefined, {}), first, 'legacy live references cannot assert coverage')
+  const unknown = registry.select('source', 5, undefined, {})
+  assert.notEqual(unknown, first, 'legacy live references cannot assert coverage')
+  await unknown.open('source', 5)
+  assert.equal(registry.select('source', 5, addressOf(unknown.snapshot.chat.sessionId)), durable)
 })
 
 test('closing releases snapshot and controller without disturbing other snapshot order', async () => {
@@ -299,7 +300,7 @@ test('cleanup polling never renews or closes an open chat and preserves its draf
 
 test('side policy separates inherited instructions and excludes persistent delegation', () => {
   assert.match(SIDE_BOUNDARY, /Only new requests/)
-  for (const name of ['subagent_spawn', 'subagent', 'schedule_create', 'jobs_start', 'create_worktree']) assert.equal(disallowedSideTool(name), true)
+  for (const name of ['subagent_spawn', 'subagent', 'send_message', 'interrupt_agent', 'wait_agent', 'list_agents', 'schedule_create', 'jobs_start', 'create_worktree']) assert.equal(disallowedSideTool(name), true)
   for (const name of ['read', 'grep', 'web_search', 'calendar_list_events']) assert.equal(disallowedSideTool(name), false)
 })
 
