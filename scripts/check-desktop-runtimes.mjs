@@ -84,6 +84,14 @@ assertPinnedNodeVersion(nodeVersion, 'Extracted desktop Node.js')
 const nodeArch = (await run(node, ['-p', 'process.arch'], nodeEnv)).stdout.trim()
 const targetArch = cliArch ?? nodeArch
 assert.equal(nodeArch, cliArch ?? process.arch, 'Bundled Node architecture')
+// Load native modules through the packaged Node even for cross-architecture checks.
+let frameNatives
+if (productIdentity.dshVersion?.startsWith('0.3.') && (mac || process.platform === 'win32')) {
+  const physicalRuntime = join(product, runtimeRel === 'app.asar/dsh' ? 'app.asar.unpacked/dsh' : runtimeRel)
+  const probe = join(import.meta.dirname, '../dsh-electron/scripts/frame-natives.mjs')
+  frameNatives = JSON.parse((await run(node, [probe, 'check', appRoot, physicalRuntime], nodeEnv)).stdout)
+  assert.equal(frameNatives.platform, process.platform + '-' + targetArch)
+}
 if (electronNode) {
   const shim = join(nodeBin, 'node.cmd')
   const shimVersion = (await run(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', shim, '--version'], {
@@ -182,6 +190,6 @@ assert.ok(asr, 'Offline transcription configuration is required')
 assert.ok((await stat(asr.modelPath)).size > 1_000_000, 'Offline transcription model is missing or truncated')
 const help = await run(asr.executablePath, ['--help'])
 assert.match(help.stdout + help.stderr, /usage:/i)
-const result = { passed: true, node: nodeVersion, browser: browserVersion, browserWithoutSystemInstallation: true, python, office, ffmpeg: ffmpegVersion, transcription: 'engine starts; bundled model present' }
+const result = { passed: true, node: nodeVersion, browser: browserVersion, browserWithoutSystemInstallation: true, python, office, frameNatives, ffmpeg: ffmpegVersion, transcription: 'engine starts; bundled model present' }
 if (outputPath) await writeFile(resolve(outputPath), JSON.stringify(result, null, 2) + '\n')
 console.log(JSON.stringify(result, null, 2))

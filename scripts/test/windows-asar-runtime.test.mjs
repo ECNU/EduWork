@@ -130,6 +130,8 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
     'd/node_modules/@deepseek-ai/dsh/index.js': 'export const ok = 1\n',
     'd/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/cua.exe': pe,
     'd/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/cua.exe.config': '<configuration/>',
+    'd/node_modules/@deepseek-ai/dsh-app-cast/native/bin/win32-x64/dsh-app-cast-helper.exe': pe,
+    'd/node_modules/@deepseek-ai/dsh-app-cast/native/bin/win32-x64/dsh-app-cast-helper.json': '{}',
     'd/node_modules/@eduwork/node_modules/@remotion/bundler/dist/bundle.js': 'module.exports = {}\n',
     'd/node_modules/@eduwork/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe': pe,
     'd/node_modules/@eduwork/node_modules/@esbuild/win32-x64/esbuild.exe': pe,
@@ -147,6 +149,8 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
     'node_modules/@deepseek-ai/dsh/index.js',
     'node_modules/@deepseek-ai/dsh-cua-windows/native/bin/cua.exe',
     'node_modules/@deepseek-ai/dsh-cua-windows/native/bin/cua.exe.config',
+    'node_modules/@deepseek-ai/dsh-app-cast/native/bin/win32-x64/dsh-app-cast-helper.exe',
+    'node_modules/@deepseek-ai/dsh-app-cast/native/bin/win32-x64/dsh-app-cast-helper.json',
     'node_modules/@eduwork/node_modules/@remotion/bundler/dist/bundle.js',
     'node_modules/@eduwork/node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe',
     'node_modules/@eduwork/node_modules/@esbuild/win32-x64/esbuild.exe',
@@ -158,7 +162,7 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
     'node_modules/@eduwork/dsh-verymath/skills/AI4Math-Optimization/skills/osqp-solver/scripts/solve_qp.py',
     'node_modules/@eduwork/dsh-diagram/vendor/drawio/index.html',
   ], { upstream })
-  assert.equal(peFiles.length, 3)
+  assert.equal(peFiles.length, 4)
   assert.equal(unpacked.has('node_modules/@eduwork/node_modules/@remotion/bundler/dist/bundle.js'), false)
   assert.equal(unpacked.has('node_modules/@eduwork/dsh-diagram/vendor/drawio/index.html'), false)
   assert.equal(unpacked.has('node_modules/@eduwork/dsh-verymath/skills/AI4Math-Sagemath-skill/sagemath-skill/references/doc.txt'), false)
@@ -168,10 +172,13 @@ test('packWindowsProductAsar packs d/ into product/app.asar/dsh with verified un
   const summary = await packWindowsProductAsar({ upstream, product })
   assert.equal(unpacked.has('package.json'), false)
   assert.equal(unpacked.has('node_modules/@eduwork/dsh-artifact-services/lib/runtime.js'), false)
-  assert.equal(summary.totalFiles, 14)
-  assert.equal(summary.unpackedFiles, 8)
+  assert.equal(summary.totalFiles, 16)
+  assert.equal(summary.unpackedFiles, 10)
   assert.equal(summary.packedFiles, 6)
-  assert.equal(summary.peFiles, 3)
+  assert.equal(summary.peFiles, 4)
+  const cast = join(product, 'app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-app-cast/native/bin/win32-x64')
+  assert.deepEqual(await readFile(join(cast, 'dsh-app-cast-helper.exe')), pe)
+  assert.equal(await readFile(join(cast, 'dsh-app-cast-helper.json'), 'utf8'), '{}')
   assert.equal(existsSync(join(product, 'd')), false)
   assert.equal(existsSync(join(product, 'app.asar')), true)
   assert.equal(existsSync(join(product, 'app.asar.unpacked/dsh/node_modules/@eduwork/dsh-artifact-services/python/runner.py')), true)

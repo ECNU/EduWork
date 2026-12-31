@@ -89,6 +89,10 @@ foreach ($asset in @('icon-32.png','icon-256.png','icon-1024.png','icon-blue-102
 New-Item -ItemType Directory -Path (Join-Path $resources 'product') | Out-Null
 & rsync -a ($Product + '/') ((Join-Path $resources 'product') + '/')
 if ($LASTEXITCODE -ne 0) { throw 'Product copy failed' }
+if ($identity.dshVersion -like '0.3.*') {
+    & $Node (Join-Path $PSScriptRoot 'frame-natives.mjs') install $appPayload (Join-Path $resources 'product/d') $ShellBuild
+    if ($LASTEXITCODE -ne 0) { throw 'Native frame payload verification failed' }
+}
 & (Join-Path $PSScriptRoot 'relocate-macos-compositor.ps1') -PackageRoot (Join-Path $resources 'product/d/node_modules/@remotion/compositor-darwin-arm64') -Receipt (Join-Path $resources 'compositor-relocation.json')
 New-Item -ItemType Directory -Path (Join-Path $resources 'runtime') | Out-Null
 Copy-Item -LiteralPath $Node -Destination (Join-Path $resources 'runtime/node')

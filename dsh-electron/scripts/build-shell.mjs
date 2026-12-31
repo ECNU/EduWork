@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { adaptNativeDesktopSource } from './native-desktop-source.mjs'
 import { adaptHostExit } from './host-quit-adaptation.mjs'
+import { buildFrameNatives } from './frame-natives.mjs'
 import { pinnedDshContract, pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
 import { candidate, verifyRuntime } from '../../scripts/dsh030/check.mjs'
 
@@ -77,6 +78,7 @@ for (const file of files) {
 const electronAdapters = ['runtime-access.mjs', 'workspace-access.mjs', 'update-channel-migration.mjs', 'alpha-update-migration.mjs', 'desktop-brand.mjs', 'desktop-locale.mjs', 'desktop-exit.mjs', 'task-notifications.mjs', 'taskbar-indicator.mjs', 'update-coordinator.mjs', 'update-presentation.mjs', 'update-observer.mjs', 'update-workbench.mjs', 'mac-sparkle-updates.mjs', 'portable-updates.mjs', 'portable-source-hint.mjs', 'software-update-control.mjs', 'linux-updates.mjs', 'software-update-scheduler.mjs', 'startup-failure.mjs', 'desktop-web-paths.mjs', 'startup-presentation.mjs', 'native-vault.mjs', 'product.mjs', 'window-visibility.mjs', 'desktop-menu.mjs', 'installer-cleanup.mjs', 'desktop-restart.mjs', 'settings-open-request.mjs', 'lifecycle.mjs', 'media-transport.mjs', 'configuration-files.mjs', 'configuration-policy.mjs', 'desktop-paths.mjs', 'initialize-user-config.mjs', 'legacy-migration.mjs', 'external-navigation.mjs', 'directory-picker.mjs', 'host-git-identity.mjs', 'desktop-pet.mjs', 'desktop-pet-core.mjs', 'startup-hint.mjs', 'startup-files.mjs', 'first-run.mjs', 'portable-import.mjs', 'session-header-remap.mjs']
 const migrationAdapters = ['portable-installer-feed.mjs', 'portable-migration-upgrade.mjs', 'portable-migrated-redirect.mjs', 'first-run-migration-intent.mjs', 'first-run-migration.mjs', 'first-run-progress.mjs', 'portable-import-shortcuts.mjs', 'migration-notice.mjs', 'legacy-program-cleanup.mjs', 'bootstrap-profile.mjs']
 electronAdapters.push('linux-appimage-entry.mjs', 'linux-appimage-updates.mjs')
+electronAdapters.push('desktop-frames.mjs')
 electronAdapters.push(...migrationAdapters)
 for (const name of electronAdapters) await copyFile(join(repository, 'dsh-electron/src', name), join(output, 'src', name))
 for (const name of ['embedded-views.mjs', 'embedded-policy.mjs']) {
@@ -186,14 +188,20 @@ async function collectNotice(name, from) {
 }
 for (const name of ['@deepseek-ai/dsh-client-shortcuts', '@deepseek-ai/dsh-atomic-write', 'ws']) await collectNotice(name, join(resolve(values.runtime), 'package.json'))
 for (const name of ['electron-updater', 'semver']) await collectNotice(name, desktopToolsManifest)
-if (dsh030) await collectNotice('@deepseek-ai/dsh-util-file-drag', desktopToolsManifest)
+if (dsh030) {
+  await collectNotice('@deepseek-ai/dsh-util-file-drag', desktopToolsManifest)
+  for (const name of ['@deepseek-ai/dsh-util-values', 'zod']) await collectNotice(name, join(resolve(values.runtime), 'package.json'))
+}
 await mkdir(join(output, 'third-party/jsonc-parser@3.3.1'), { recursive: true })
 await copyFile(join(repository, 'dsh-host', vendor, 'LICENSE.md'), join(output, 'third-party/jsonc-parser@3.3.1/LICENSE.md'))
 notices.push({ name: 'jsonc-parser', version: '3.3.1', license: 'MIT', source: 'dsh-host/vendor/jsonc-parser' })
 for (const file of ['dsh-electron/src/update-coordinator.mjs', 'dsh-host/content-updates.mjs', 'dsh-host/content-update-protocol.mjs', 'dsh-electron/src/configuration-policy.mjs', 'dsh-host/user-config.mjs', 'dsh-plugins/media-openai/lib/config.js', 'dsh-host/enterprise-model-updates.mjs', ...['parser.js', 'scanner.js', 'string-intern.js'].map(name => 'dsh-host/' + vendor + '/' + name)]) adapters[file] = digest(await readFile(join(repository, file)))
 await writeFile(join(output, 'third-party/notices.json'), JSON.stringify(notices, null, 2) + '\n')
 adapters['packages/dsh-academic-calendar/lib/model.js'] = digest(await readFile(join(repository, 'packages/dsh-academic-calendar/lib/model.js')))
+const frameNatives = dsh030 ? await buildFrameNatives({ upstream, desktopTools, runtime: resolve(values.runtime), output }) : undefined
+adapters['dsh-electron/scripts/frame-natives.mjs'] = digest(await readFile(join(repository, 'dsh-electron/scripts/frame-natives.mjs')))
 await writeFile(join(output, 'source-receipt.json'), JSON.stringify({ schemaVersion: 1, dshCommit: coreLock.commit,
+  ...(frameNatives ? { frameNatives } : {}),
   dshVersion: coreLock.packageVersion, shellCommit: lock.commit, kind: 'official-desktop-with-product-adapters',
   ...(dsh030 ? { ...(values.dsh030 ? { developmentOnly: true } : {}), desktopToolsLockSHA256: digest(desktopLockBytes) } : {}),
   files: rows, adapters, host: hostReceipt }, null, 2) + '\n')

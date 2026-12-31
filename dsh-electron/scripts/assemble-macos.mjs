@@ -18,6 +18,7 @@ import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { relocateMacosCompositor } from './relocate-macos-compositor.mjs'
 import { createMacOSAppArchive } from './create-macos-archive.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
+import { installFrameNatives } from './frame-natives.mjs'
 
 import { macosArchitecture } from '../../scripts/lib/macos-architecture.mjs'
 
@@ -148,6 +149,7 @@ export async function assembleMacos({
   await rsync(product, join(resources, 'product')).catch(() => { throw new Error('Product copy failed') })
   const runtimeFiles = await pruneRuntimeFiles(join(resources, 'product'), target.platform)
   await finalizeDesktopPlugins(join(resources, 'product'), identity, expectedPlugins)
+  await installFrameNatives({ shellBuild, app: appPayload, runtime: join(resources, 'product/d'), platform: target.platform, receipt })
   await relocateMacosCompositor({
     packageRoot: macosCompositorRoot(join(resources, 'product'), identity, target.platform),
     receipt: join(resources, 'compositor-relocation.json'),
