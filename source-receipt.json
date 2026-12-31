@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T09:47:15.413Z",
-  "fileSetSHA256": "33ca2a467e696c9fc5dfd8852bb6ec3c2f0e6d474ab547ac822e7315536a20ce",
+  "createdAt": "2026-12-31T12:43:25.589Z",
+  "fileSetSHA256": "0a438603bbe158a64699359bd5e0c44268cdfd74147de137b0c75b3f84bf0023",
   "files": [
     {
       "path": ".gitattributes",
@@ -1357,11 +1357,11 @@
     },
     {
       "path": "dsh-electron/src/migration-files.mjs",
-      "sha256": "618dcf8f54de3081fca88c1f61753b664901dd199482ae6cf54b577d42c57001"
+      "sha256": "e17562cb6556408b9511d9127f333555c1c3ae1ea1e87e1a4e5bd9ca23c0bab5"
     },
     {
       "path": "dsh-electron/src/migration-notice.mjs",
-      "sha256": "c7086ee1b23806d1c1485a64cd7571add1d0089f98b67b818b339cd00a43a52d"
+      "sha256": "e1332943a3cfead338c7a912fb42b2cc7b8143562a2d4c96d7da74e3cfd9988e"
     },
     {
       "path": "dsh-electron/src/native-desktop-bridge.mjs",
@@ -1385,7 +1385,7 @@
     },
     {
       "path": "dsh-electron/src/portable-import.mjs",
-      "sha256": "c0417fffe2d2823f57c4430f884313dc2731e888fef52b93b2113ebfa2079819"
+      "sha256": "0e8a9d0dd5a031725a56124d150769e6c11a02e55fe1ab7e993f6849ce78674e"
     },
     {
       "path": "dsh-electron/src/portable-installer-feed.mjs",
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "dsh-electron/src/session-header-remap.mjs",
-      "sha256": "4910153869a2b4da941fe83802745d11236e8dd4d33172e657dcb0c69d9f7306"
+      "sha256": "0ce1dc589c74c21ad9da7f7a119d56dbd8c5d7bc8b2f3012ac2dfbc2c8c5b66f"
     },
     {
       "path": "dsh-electron/src/settings-open-request.mjs",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "dsh-electron/src/upgrade-recovery.mjs",
-      "sha256": "82bdb800819528f87eb3b7733e0b7e4bb9ebf015d3f115d1ecd334556dfd9a8a"
+      "sha256": "6f7f0f5c9e73a3a08989fd3172da96b29635e13090716bda4c4e3f9da292ed74"
     },
     {
       "path": "dsh-electron/src/window-visibility.mjs",
@@ -1701,7 +1701,7 @@
     },
     {
       "path": "dsh-electron/tests/migration-notice.test.mjs",
-      "sha256": "7649fbc456f78b3acd0055699597cb875f6d67efd788a1251db0bcc4b89f2e98"
+      "sha256": "5759591f8f151c95dac325784feab9cc69077a3ecbfc366274119d1be20b42d9"
     },
     {
       "path": "dsh-electron/tests/native-vault.test.mjs",
@@ -1717,7 +1717,7 @@
     },
     {
       "path": "dsh-electron/tests/portable-import.test.mjs",
-      "sha256": "25223aa958deff7d241f3216ccbe1240d9f7ef4aae578356f01ac4ac6b310ddc"
+      "sha256": "f4386f97558548b930b92bd636332c534515a24d686589eb285a6f0fec5917e1"
     },
     {
       "path": "dsh-electron/tests/portable-installer-feed.test.mjs",
@@ -1753,7 +1753,7 @@
     },
     {
       "path": "dsh-electron/tests/session-header-remap.test.mjs",
-      "sha256": "753143c44cd32323d213cbd73a1c4a205c70e37be3a097b0763cbbb12be24c9d"
+      "sha256": "55d6ecaf6dc1337683637ef46ed46b2343e5a49d0fd750fd3bd3bfa781c9895d"
     },
     {
       "path": "dsh-electron/tests/settings-open-request.test.mjs",
@@ -1845,7 +1845,7 @@
     },
     {
       "path": "dsh-electron/tests/upgrade-recovery.test.mjs",
-      "sha256": "2be64b2dc09d97e7df9b5b10d76aec4a4e36a718c4400dc34a19d295f3658e86"
+      "sha256": "dfa63046a77142602e5c00df4c948452979625c27d508ce7caa792ae86695f49"
     },
     {
       "path": "dsh-electron/tests/user-config-electron-smoke.mjs",
@@ -3329,7 +3329,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/lib/index.js",
-      "sha256": "59445f47fe535743bff8626b54b80fa59aca48dc7cf077b0e77c44a2c7f58df8"
+      "sha256": "b146ffc0e699b6e39995987a76b5f87127eb98d7f269874fe5de3591c413e5a9"
     },
     {
       "path": "dsh-plugins/desktop-services/lib/workspace-access.js",
@@ -3345,7 +3345,7 @@
     },
     {
       "path": "dsh-plugins/desktop-services/test/portable-resume.test.mjs",
-      "sha256": "182a3deccbed8b1ad9f290b9b7cb1f53430c9ba522a28f36439aae0c17f6d81c"
+      "sha256": "457f47e92642a95bd46047cf75aa97826ad504bc46bd2adb2191ed8b5c60961d"
     },
     {
       "path": "dsh-plugins/desktop-services/test/workspace-access.test.mjs",
@@ -3765,7 +3765,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/data-import.js",
-      "sha256": "d9bec4ec5a87d7e6e5c29e2bfa5bd560b5ce50f60e4acd77ad5d9bbb5880b00a"
+      "sha256": "06a970c69650045ee3f73a8b09c116764982934a8b26db2fcdee30d2012a46f0"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/diagnostic-download.js",
@@ -3789,7 +3789,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/lib/index.js",
-      "sha256": "6b1876e75e6f4637de410c9fbd0247297810b08cfc236cfc852180bc1fc9aace"
+      "sha256": "d2fbfc0b3cd5f6806964889b9033abd0763d95fcf6c5b51e8aeb78b88499c29b"
     },
     {
       "path": "dsh-plugins/workbench-native/lib/skill-display.js",
@@ -3897,7 +3897,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/import-store.test.mjs",
-      "sha256": "07b31f39e34f1efc2fd68f608d71482bc549680d63232a0409f71ad07dadd619"
+      "sha256": "fc6bd0147d3a2b7785fbc14eb9de2c469bb0f8e0a3fb9bd9dcb9b6c6071ab6ba"
     },
     {
       "path": "dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs",
