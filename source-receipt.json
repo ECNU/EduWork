@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T16:40:12.878Z",
-  "fileSetSHA256": "a23b153f612446ab6b3103db61d54044e3840066fc28666f8caa48a29b263e3c",
+  "createdAt": "2026-12-31T17:13:32.596Z",
+  "fileSetSHA256": "289045e3c4779bd13602542eb45f49872ffab4d40f15d8f435d2cbf1d7313057",
   "files": [
     {
       "path": ".gitattributes",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".github/workflows/development-desktop.yml",
-      "sha256": "00e046ff3627db7066a3ae446047f791b4f244d20021e7d7267912cb2a4aeab2"
+      "sha256": "c207b3f53173b2b4c26b971db8868327984f9b9b98edbe304161f9df6ab67208"
     },
     {
       "path": ".github/workflows/packages-release.yml",
@@ -25257,7 +25257,7 @@
     },
     {
       "path": "scripts/dsh030/bundle-source.mjs",
-      "sha256": "1f02f69a5746925eacfe8e13c7c427aecfbbc18a0f33626c823e429c71fb3155"
+      "sha256": "ed506c3332a56ba30e549c66a05a3eeed1d3945a72c03f2d41506dc829c33084"
     },
     {
       "path": "scripts/dsh030/check.mjs",
@@ -25269,7 +25269,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
-      "sha256": "10b503156a32ef212a3b0dce4852ecb4c0955b3aa3c235e526a2e522ca0d8a6f"
+      "sha256": "1fa7bf1250905fa38eb28a547a872ef4919375822b1b171bcbb9a02df0086373"
     },
     {
       "path": "scripts/dsh030/desktop-fixture.mjs",
