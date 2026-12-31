@@ -303,10 +303,9 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   /**
    * Resolve the publisher PDF link for a reference whose direct full-text
-   * acquisition failed: fetch the bounded landing page, delegate link
-   * extraction to a zero-tool subagent, and return the PDF URL, or `null`
-   * when the page exposes no PDF link. Requires the `subagents` service and
-   * the configured provider at call time.
+   * acquisition failed: fetch the bounded landing page and use
+   * the current model to identify the PDF link. Only legacy hosts use a
+   * zero-tool child. Return null when the page exposes no PDF link.
    * @param input - the free-form reference or landing-page URL.
    * @param parent - the calling agent, which owns the subagent.
    * @param signal - cancellation.
@@ -338,6 +337,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       doi = record.doi
       page = await ctx.literature.landingPage(record.doi, signal)
     }
+    signal.throwIfAborted()
     // Newer DSH child Agents inherit their preset's tools. Use one bounded,
     // read-only model extraction instead of silently dropping toolFilter.
     if (!legacy) {
@@ -378,7 +378,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         throw new LiteratureError('publisher PDF link resolution requires a calling agent', 'LITERATURE_FULLTEXT_UNAVAILABLE')
       }
       const pdfUrl = await resolvePublisherPdfUrl(input, parent, signal)
-      if (pdfUrl === null) throw error
+      signal.throwIfAborted()
+      if (pdfUrl === null) throw new LiteratureError('no full text available: the publisher page has no PDF link', 'LITERATURE_FULLTEXT_UNAVAILABLE')
       result = await ctx.literature.fulltext(pdfUrl, signal)
     }
     return persistFulltext(result, signal, parent?.session.header.cwd, sessionSandboxPolicy(parent))
@@ -467,7 +468,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   ctx.tools.register(defineTool({
     name: 'literature_fulltext',
-    description: 'Acquire the full text of a paper (title, arXiv id, dblp key, DOI, or an explicit PDF/landing-page URL) and persist the extracted sources into the workspace. Tries the arXiv source tarball, then arXiv HTML, then arXiv PDF, then resolves the publisher PDF link via a subagent. This tool runs in the background by default and immediately returns a job id, so downloads (which can take tens of seconds on publisher sites) never block other work; collect the result with job_output. Set run_in_background: false only when your next action depends on the extracted text.',
+    description: 'Acquire the full text of a paper (title, arXiv id, dblp key, DOI, or an explicit PDF/landing-page URL) and persist the extracted sources into the workspace. Tries the arXiv source tarball, then arXiv HTML, then arXiv PDF, then checks the publisher page for a PDF with a read-only model request. This tool runs in the background by default and immediately returns a job id, so downloads (which can take tens of seconds on publisher sites) never block other work; collect the result with job_output. Set run_in_background: false only when your next action depends on the extracted text.',
     parameters: {
       query: { type: 'string', required: true, description: 'Paper title, arXiv id, dblp key, DOI, or an explicit PDF/landing-page URL' },
       run_in_background: {
