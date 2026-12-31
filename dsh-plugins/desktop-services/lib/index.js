@@ -1,25 +1,27 @@
 import { Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { realpath } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
+import { isAbsolute, join, relative, sep } from 'node:path'
 import { DesktopAttention, notificationDefaults, observeDesktopAttention } from './attention.js'
 
 // Only the last pre-import move can override a migrated header. Later moves,
 // even back into the portable tree, belong to the user.
 async function migratedDirectory(session, current, { importedAt, moves }) {
-  if (!(session.header.createdAt < importedAt)) return
-  for (const { from, to } of moves) {
-    if (to !== session.header.cwd) continue
+  if (!(session.header.createdAt < importedAt) || !moves?.length) return
+  const ordered = [...moves].sort((a, b) => Number(b.to === session.header.cwd) - Number(a.to === session.header.cwd) || b.from.length - a.from.length)
+  for (const { from, to } of ordered) {
     const sub = relative(from, current)
     if (isAbsolute(sub) || sub === '..' || sub.startsWith('..' + sep)) continue
     const change = (await session.readEvents()).findLast(event => event.type === 'workspace-root/change')
     if (!change || change.time >= importedAt || change.data.cwd !== current) return
     let path = join(to, sub)
     const actual = await realpath(path).catch(error => {
-      if (!sub || error.code !== 'ENOENT') throw error
+      if (error.code !== 'ENOENT') throw error
+      if (!sub) return null
       path = to
-      return realpath(to)
+      return realpath(to).catch(inner => { if (inner.code === 'ENOENT') return null; throw inner })
     })
+    if (!actual) return
     if (relative(path, actual)) throw Error('迁入后的工作目录包含链接')
     return actual
   }
@@ -55,8 +57,11 @@ export default class DesktopServices extends Service {
       const { session } = agent, wd = ctx.get('workingDirectory')
       if (!wd) return
       const project = session.header.cwd, current = wd.get(session)
-      if (!project || project === current || basename(dirname(project)) !== 'workspaces') return
-      migration ??= await this.requestMigration('migration-workspaces')
+      if (!project || project === current) return
+      if (!migration) {
+        try { migration = await this.requestMigration('migration-workspaces') }
+        catch (error) { logger.warn(error); return }
+      }
       const path = await migratedDirectory(session, current, migration)
       // DSH 0.4 selects the local machine on a move unless the current host is supplied.
       if (path) await wd.set(agent, path, signal, wd.host?.(session))

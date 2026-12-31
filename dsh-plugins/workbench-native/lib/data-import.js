@@ -247,7 +247,7 @@ export class DataImporter {
     } finally { await log?.close(); await store.close() }
   }
 
-  async matchSession(row, ledger, existing) {
+  async matchSession(row, ledger, existing, seenInRoot) {
     const { id } = row.header
     const { header, events, inheritedEventCount } = await this.readStaged(row)
     const scopedKey = id + ':' + digest(JSON.stringify([row.sourceHome, row.key]))
@@ -258,8 +258,9 @@ export class DataImporter {
     // Keep the original receipt if this home needs a separate copy of an
     // otherwise identical child under a different parent.
     if (known) row.scopedKey = scopedKey
-    if (row.owner && this.registry.resolveBySession) {
-      const local = this.registry.resolveBySession(known ? saved : id)
+    const targetId = known ? saved : id
+    if (row.owner && this.registry.resolveBySession && !seenInRoot?.has(targetId)) {
+      const local = this.registry.resolveBySession(targetId)
       if (local ? local.id !== (ledger[row.owner.key] ?? row.owner.id) : !known) return
     }
     const children = events.filter(event => localChild(event, inheritedEventCount))
@@ -286,6 +287,7 @@ export class DataImporter {
   // A child may sort before its parent. Resolve both directions within one
   // source home before writing any log, without retaining the event corpus.
   async *planImports(records, ledger) {
+    const seenInRoot = new Set()
     for (const batch of Map.groupBy(records, row => row.sourceHome).values()) {
       const ids = new Map(batch.map(row => [row.header.id, row.header.id]))
       const prior = new Set(Object.keys(ledger).map(key => key.slice(0, key.lastIndexOf(':'))))
@@ -304,7 +306,7 @@ export class DataImporter {
           const existing = await this.persistence.stat(id)
           const occupied = existing || this.registered(id)
           if (!occupied && !prior.has(id)) continue
-          const match = await this.matchSession(row, ledger, existing)
+          const match = await this.matchSession(row, ledger, existing, seenInRoot)
           if (match) { ids.set(id, match); row.skip = true }
           else if (occupied) await copy(row)
         } catch (error) { row.error = error; ids.delete(id) }
@@ -321,7 +323,11 @@ export class DataImporter {
         }
       } while (changed)
       // DSH prepends each attached session. Pin order is independent of project order.
-      for (const row of batch.sort((a, b) => (b.order ?? -1) - (a.order ?? -1))) yield { row, ids }
+      for (const row of batch.sort((a, b) => (b.order ?? -1) - (a.order ?? -1))) {
+        yield { row, ids }
+        const resolved = ids.get(row.header.id)
+        if (!row.error && resolved) seenInRoot.add(resolved)
+      }
     }
   }
 
@@ -399,8 +405,13 @@ export class DataImporter {
     const projectFor = async (project, staged, mappings) => {
       const resources = []
       for (const resource of project.resources) resources.push({ kind: 'dir', path: await directory(resource.path, mappings) })
-      const previous = registry.get(ledger[project.key] ?? project.id)
-      if (previous) return previous
+      const mapped = ledger[project.key] && registry.get(ledger[project.key])
+      if (mapped) return mapped
+      const sameId = registry.get(project.id)
+      if (sameId && JSON.stringify(registry.environments.get(sameId.defaultEnvironmentId)?.resources) === JSON.stringify(resources)) {
+        ledger[project.key] = sameId.id
+        return sameId
+      }
       // create(main) reuses the first match. Each staged session has its
       // own directory, so we can create an independent workspace before
       // assigning its real, possibly shared, ordered resources.
@@ -451,17 +462,13 @@ export class DataImporter {
         try {
           job.message = `正在合并会话 ${job.completed + 1} / ${job.total}`
           if (row.error) throw row.error
-          const parent = header.parentSession
-          if (parent && !ids.has(parent) && (this.registered(parent) || await this.persistence.stat(parent))) {
-            throw Error('来源父会话缺失且标识与当前会话冲突，请补齐父会话后重试。')
-          }
           // Older imports can have a valid session receipt but no readable media.
           await importMedia(row)
           const mappings = [], sourceKey = digest(sourceHome).slice(0, 16)
           const source = join(sourceHome, 'attachments'), attachments = join(home, 'attachments', 'imports', sourceKey)
           if (!workspaceCopies.has(sourceHome) && (!row.skip || row.legacyPaths)) {
             await noLinks(attachments)
-            const exclude = records.some(r => r.sourceHome === sourceHome && r.media.length) ? join(source, 'v1') : undefined
+            const exclude = join(source, 'v1')
             const options = { mappings, warnings: job.warnings, progress, exclude }
             if (row.skip) {
               // The original selection may have used another spelling of the source path.
@@ -470,8 +477,7 @@ export class DataImporter {
               finally { await saved.close() }
             }
             await copyTree(source, attachments, options)
-            if (exclude) mappings.push([exclude, join(home, 'attachments', 'v1')])
-            mappings.push([source, attachments])
+            mappings.push([exclude, join(home, 'attachments', 'v1')], [source, attachments])
             // Historical logs can use the selected spelling (e.g. a Windows short path).
             if (resolve(job.source) !== root) mappings.push(...mappings.map(([from, to]) => [resolve(job.source, relative(root, from)), to]))
             if (!row.skip) workspaceCopies.set(sourceHome, mappings.slice())
@@ -480,6 +486,10 @@ export class DataImporter {
             ledger[row.key] = id; job.skipped++
             await register(row, id, row.cwd)
             continue
+          }
+          const parent = header.parentSession
+          if (parent && !ids.has(parent) && (this.registered(parent) || await this.persistence.stat(parent))) {
+            throw Error('来源父会话缺失且标识与当前会话冲突，请补齐父会话后重试。')
           }
           const read = await this.readStaged(row), { events } = read
           const cwd = await directory(header.cwd, mappings)

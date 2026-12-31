@@ -497,3 +497,32 @@ test('retry after process exit reclaims only the abandoned copy before checking 
   assert.equal(await read(foreign), 'mine')
   assert.equal(await read(join(backup, 'dsh/sessions/thread/log.zstd')), 'old')
 })
+
+test('non-canonical Windows path casing still completes backup, begin and restore', { skip: process.platform !== 'win32' }, async t => {
+  const { paths, options, session } = await fixture(t)
+  const lower = Object.fromEntries(Object.entries(paths).map(([k, v]) => [k, typeof v === 'string' ? v.toLowerCase() : v]))
+  const alt = { ...options, paths: lower }
+  assert.equal(readUpgradeState(alt), 'none')
+  assert.ok((await previewUpgradeProtection(alt)).backupBytes > 0)
+  await protectUpgrade({ ...alt, paths: { ...lower, config: lower.config.replaceAll('\\', '/') } })
+  assert.equal(readUpgradeState(alt), 'protected')
+  const markReady = await beginUpgrade(alt)
+  await put(session, 'after')
+  await markReady()
+  assert.equal(readUpgradeState(alt), 'ready')
+  const { token } = await previewUpgradeRestore(alt)
+  await restoreUpgrade({ ...alt, token })
+  assert.equal(readUpgradeState(alt), 'restored')
+  assert.equal(await read(session), 'old')
+})
+
+test('beginUpgrade reports an already converted v3 storage without prompting an infinite re-backup loop', async t => {
+  const { workspace, options } = await fixture(t)
+  await protectUpgrade(options)
+  await put(workspace, table('workspace', 3))
+  await assert.rejects(beginUpgrade(options), error => {
+    assert.match(error.message, /新版|先恢复/)
+    assert.doesNotMatch(error.message, /重新备份/)
+    return true
+  })
+})

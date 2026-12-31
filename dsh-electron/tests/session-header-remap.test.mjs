@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { constants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
-import { rewriteSessionHeaderCwd, remapSessionLogCwd } from '../src/session-header-remap.mjs'
+import { rewriteSessionHeaderCwd, remapSessionLogCwd, sessionDirectoryCwd } from '../src/session-header-remap.mjs'
 
 const CHECKSUM = { params: { [constants.ZSTD_c_checksumFlag]: 1 } }
 const frame = text => zstdCompressSync(Buffer.from(text, 'utf8'), CHECKSUM)
@@ -78,4 +78,22 @@ test('remapSessionLogCwd rewrites every session log under a project directory', 
     assert.deepEqual(await readFile(join(project, name, 'session.v4.jsonl.zstd')), artifact(newPath))
   }
   assert.equal(await readFile(join(project, 'session-b', 'notes.txt'), 'utf8'), 'leave me alone')
+})
+
+test('remapSessionLogCwd and sessionDirectoryCwd handle format v0 session.jsonl logs', async t => {
+  const base = await mkdtemp(join(tmpdir(), 'eduwork-session-v0-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const project = join(base, 'project')
+  const v0Header = cwd => JSON.stringify({ type: 'session', version: 0, id: 'session-v0', createdAt: 100, cwd, delegationDepth: 0 }) + '\n'
+  const v0Plain = v0Header(oldPath) + events[0]
+  const v0Zstd = Buffer.concat([frame(v0Header(oldPath)), frame(events[0])])
+  await mkdir(join(project, 'plain'), { recursive: true })
+  await mkdir(join(project, 'zstd'), { recursive: true })
+  await writeFile(join(project, 'plain', 'session.jsonl'), v0Plain)
+  await writeFile(join(project, 'zstd', 'session.jsonl.zstd'), v0Zstd)
+  assert.equal(await sessionDirectoryCwd(join(project, 'plain')), oldPath)
+  assert.equal(await sessionDirectoryCwd(join(project, 'zstd')), oldPath)
+  await remapSessionLogCwd(project, oldPath, newPath)
+  assert.equal(await sessionDirectoryCwd(join(project, 'plain')), newPath)
+  assert.equal(await sessionDirectoryCwd(join(project, 'zstd')), newPath)
 })

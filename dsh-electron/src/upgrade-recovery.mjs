@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { lstatSync, readFileSync, readdirSync, renameSync } from 'node:fs'
+import { lstatSync, readFileSync, readdirSync, realpathSync, renameSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
-import { dirname, join, sep } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { assertNoLinks, copyBytes, copyPlan, exists, publishVerifiedCopy, requiredSpace, sourceEntry } from './migration-files.mjs'
 import { atomicJSON, checkDesktopHomeOwner } from '../../dsh-host/product-profile.mjs'
 import { readMigrationJSON } from './first-run-migration-intent.mjs'
@@ -17,20 +17,31 @@ async function offline({ isOffline }) {
   if (await isOffline?.() !== true) throw Error('请先完全退出旧版和新版客户端。')
 }
 
+function canonicalSync(path) {
+  path = resolve(path)
+  try { return realpathSync.native(path) }
+  catch (error) {
+    if (error.code !== 'ENOENT' || dirname(path) === path) throw error
+    return join(canonicalSync(dirname(path)), basename(path))
+  }
+}
+
 function locations({ paths, distribution }) {
-  const root = paths.userRoot
+  const root = canonicalSync(paths.userRoot), home = canonicalSync(paths.home)
+  const userData = canonicalSync(paths.userData), config = canonicalSync(paths.config)
+  const updateDataRoot = canonicalSync(paths.updateDataRoot)
   // Keep only the state consumed by the old client. Never rewind a user's
   // working directories, credentials or the entire Chromium profile.
-  const history = join(dirname(paths.home), 'upgrade-0.4')
+  const history = join(dirname(home), 'upgrade-0.4')
   const live = {
     ...Object.fromEntries(['storages', 'sessions', 'attachments', 'imports/sessions.json', 'settings.yaml',
-      'cordis.patch.yml', 'profiles/desktop-017/cordis.patch.yml'].map(name => ['dsh/' + name, join(paths.home, name)])),
-    'browser/Local Storage': join(paths.userData, 'Local Storage'),
-    'config/eduwork.jsonc': paths.config,
+      'cordis.patch.yml', 'profiles/desktop-017/cordis.patch.yml'].map(name => ['dsh/' + name, join(home, name)])),
+    'browser/Local Storage': join(userData, 'Local Storage'),
+    'config/eduwork.jsonc': config,
     ...Object.fromEntries(['update-preferences', 'software-update-preferences', 'update-channel-040']
-      .map(name => ['state/' + name + '.json', join(paths.updateDataRoot, 'state', name + '.json')])),
+      .map(name => ['state/' + name + '.json', join(updateDataRoot, 'state', name + '.json')])),
   }
-  if (paths.config !== join(root, 'config/eduwork.jsonc')) throw Error('升级保护不支持自定义配置路径。')
+  if (config !== join(root, 'config/eduwork.jsonc')) throw Error('升级保护不支持自定义配置路径。')
   const pointer = join(history, 'current.json'), pending = join(history, 'restoring')
   directory(history)
   const id = entry(pointer) ? readMigrationJSON(pointer, 128) : undefined
@@ -50,8 +61,9 @@ async function layout(options) {
   await offline(options)
   const { paths, distribution } = options
   await assertNoLinks(join(dirname(paths.home), 'upgrade-0.4'))
-  await sourceEntry(paths.userRoot, join(paths.home, '.eduwork-desktop-home.json'))
-  await checkDesktopHomeOwner({ home: paths.home, distribution, shell: 'electron' })
+  const root = canonicalSync(paths.userRoot), home = canonicalSync(paths.home)
+  await sourceEntry(root, join(home, '.eduwork-desktop-home.json'))
+  await checkDesktopHomeOwner({ home, distribution, shell: 'electron' })
   return locations(options)
 }
 
@@ -89,7 +101,7 @@ export function readUpgradeState(options) {
   return phaseOf(locations(options))
 }
 
-const isSchedule = target => target.toLowerCase() === join('dsh/storages/schedule.json')
+const isSchedule = target => (process.platform === 'win32' ? target.toLowerCase() : target) === join('dsh/storages/schedule.json')
 const attachments = 'dsh/attachments'
 async function inventory(state, folder) {
   const root = folder ?? state.root
@@ -190,7 +202,15 @@ export async function beginUpgrade(options) {
   if (phaseOf(state) !== 'protected') throw Error('升级已开始或保护未完成，请检查升级状态。')
   const started = join(before, 'started')
   const saved = await original(state)
-  if ((await inventory(state)).hash !== saved.hash) throw Error('旧版数据已变化，请重新备份。')
+  if ((await inventory(state)).hash !== saved.hash) {
+    for (const name of ['workspace', 'schedule']) {
+      const path = join(state.live['dsh/storages'], name + '.json')
+      if (await exists(path) && (await json(path).catch(() => null))?.unit?.version === 3) {
+        throw Error('数据已按新版格式改写，请保留现有副本并先恢复或核对升级状态。')
+      }
+    }
+    throw Error('旧版数据已变化，请重新备份。')
+  }
   await offline(options)
   await writeFile(started, saved.hash, { flag: 'wx', mode: 0o600, flush: true })
   // Only this launch can acknowledge readiness, from desktopReady after Host startup.

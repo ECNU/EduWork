@@ -143,3 +143,25 @@ test('0.4 keeps the selected remote host and its own directory under a remote-on
   assert.deepEqual(ctx.execHostPolicy.currentHost(next.agent.session), remote)
   await next.dispose()
 })
+
+test('a deleted migrated workspace root does not abort session resume', { skip: !runtime }, async t => {
+  const { wd, agent, from, to, finish, resume } = await fixture(t)
+  await wd.set(agent, join(from, 'sub'))
+  await finish()
+  await rm(to, { recursive: true, force: true })
+  const next = await resume()
+  try { assert.ok(next.agent) }
+  finally { await next.dispose() }
+})
+
+test('resume remaps a pre-import working directory in a secondary migrated workspace folder', { skip: !runtime }, async t => {
+  const { wd, agent, from, to, sourceRoot, root, dataDir, finish, resume } = await fixture(t)
+  const from2 = join(sourceRoot, '附加目录'), to2 = join(dataDir, 'workspaces', '附加目录')
+  for (const path of [from2, to2]) await mkdir(join(path, 'child'), { recursive: true })
+  await wd.set(agent, join(from2, 'child'))
+  await finish({ workspacesMoved: [{ id: 'project', from, to }, { id: 'project', from: from2, to: to2 }] })
+  await rename(sourceRoot, join(root, 'offline'))
+  const next = await resume()
+  try { assert.equal(await wd.ensure(next.agent), join(to2, 'child')) }
+  finally { await next.dispose() }
+})

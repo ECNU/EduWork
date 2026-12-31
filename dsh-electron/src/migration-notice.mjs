@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { migrationWorkspacesFile, readMigrationJSON, readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { legacyCleanup } from './legacy-program-cleanup.mjs'
@@ -47,7 +47,7 @@ function workspaceDetails(dataDir, receipt, workspaceRoots) {
   const key = path => process.platform === 'win32' ? resolve(path).toLowerCase() : resolve(path)
   const source = key(receipt.sourceRoot), moves = []
   for (const { from, originalRoot, to } of workspacesMoved) {
-    if (!workspaceRoots && (dirname(to) !== join(dataDir, 'workspaces') || resolve(to) !== to)) continue
+    if (!workspaceRoots && (key(dirname(to)) !== key(join(dataDir, 'workspaces')) || resolve(to) !== to)) continue
     for (const path of [originalRoot, from]) {
       if (path === undefined) continue
       if (workspaceRoots) workspaceRoots.push(path)
@@ -97,7 +97,7 @@ export function migrationNotice({ dataLayout, distribution, productVersion, prog
     if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
       || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
       || !VERSION.test(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
-    if (forResume) return workspaceDetails(dataDir, receipt)
+    if (forResume) return workspaceDetails(await realpath(dataDir), receipt)
     const workspaceRoots = []
     const details = workspaceDetails(dataDir, receipt, workspaceRoots)
     if (!details) return

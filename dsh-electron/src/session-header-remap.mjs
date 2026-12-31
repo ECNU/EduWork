@@ -4,7 +4,7 @@ import { constants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import { sessionFrames } from '../../dsh-plugins/workbench-native/lib/import-zstd.js'
 
 const CHECKSUM_OPTIONS = { params: { [constants.ZSTD_c_checksumFlag]: 1 } }
-const SESSION_LOG = /^session\.v\d+\.jsonl(?:\.zstd)?$/u
+const SESSION_LOG = /^session(?:\.v\d+)?\.jsonl(?:\.zstd)?$/u
 
 // Only the first frame belongs to the header. Leave later frames (including
 // a torn tail) to DSH, and preserve bytes after the first line verbatim.

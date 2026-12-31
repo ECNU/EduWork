@@ -7,10 +7,14 @@ async function fileDigest(path) { const hash = createHash('sha256'); for await (
 export const within = (root, path) => path !== root && path.startsWith(root.endsWith(sep) ? root : root + sep)
 export const exists = async path => lstat(path).catch(error => { if (error.code === 'ENOENT') return null; throw error })
 
+const systemAliases = process.platform === 'darwin' ? new Map([['/var', '/private/var'], ['/tmp', '/private/tmp']]) : new Map()
+
 export async function assertNoLinks(path) {
   for (let current = resolve(path); ; current = dirname(current)) {
     const info = await exists(current)
-    if (info?.isSymbolicLink()) throw Error('迁移路径包含文件系统链接，请改用真实目录')
+    if (info?.isSymbolicLink() && (!systemAliases.has(current) || await realpath(current) !== systemAliases.get(current))) {
+      throw Error('迁移路径包含文件系统链接，请改用真实目录')
+    }
     if (dirname(current) === current) break
   }
 }

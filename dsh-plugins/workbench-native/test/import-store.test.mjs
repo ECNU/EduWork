@@ -12,8 +12,13 @@ async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-import-backend-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const parentURL = pathToFileURL(join(runtime, 'package.json')).href
+  const aliases = {
+    '@chatecnu-work/dsh-skill-control-native/core': new URL('../../skill-control-native/lib/core.js', import.meta.url).href,
+    '@chatecnu-work/dsh-skill-settings-native/policy': new URL('../../skill-settings-native/lib/policy.js', import.meta.url).href,
+  }
   const hook = registerHooks({ resolve(name, context, next) {
-    return next(name, name.startsWith('@deepseek-ai/') ? { ...context, parentURL } : context)
+    if (Object.hasOwn(aliases, name)) return next(aliases[name], context)
+    return next(name, name.startsWith('@deepseek-ai/') || ['zod', 'yaml'].includes(name) ? { ...context, parentURL } : context)
   } })
   t.after(() => hook.deregister())
   return root
@@ -497,5 +502,105 @@ test('a partial permanent deletion reports only survivors and can be retried fro
     assert.deepEqual(await registry.deleteSession('parent'), ['parent', 'aside'])
     assert.deepEqual(gone, ['nested', 'parent', 'aside'])
     assert.deepEqual(await persistence.list(), [])
+  })
+})
+
+test('dual-home source skips retained older snapshots without duplicating sessions or workspaces on DSH 0.4', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, source, shared, home, persistence } = f
+    if (!registry.environments) return t.skip('multi-directory workspaces require DSH 0.4')
+    const electron = join(source, 'data/eduwork-electron/dsh')
+    const wails = join(source, 'data/eduwork-wails/dsh')
+    await mkdir(join(electron, 'storages'), { recursive: true })
+    await mkdir(join(wails, 'storages'), { recursive: true })
+    const eStore = await openImportStore(join(electron, 'sessions'))
+    const wStore = await openImportStore(join(wails, 'sessions'))
+    try {
+      await sourceProject({ legacy: electron, shared, store: eStore }, 3, ['snap'])
+      const log = await eStore.persistence.open('snap', 'append')
+      try { await log.append([{ type: 'session/title', seq: 1, time: 200, data: { title: 'newer', messageSeqs: [], source: { kind: 'user' } } }]); await log.flush() }
+      finally { await log.close() }
+      await sourceProject({ legacy: wails, shared, store: wStore }, 2, ['snap'])
+      assert.deepEqual(await importHistory({ home, source, persistence, registry }), [1, 1, 0])
+      assert.equal(registry.list().length, 1)
+      assert.deepEqual((await persistence.list()).map(r => r.header.id), ['snap'])
+    } finally { await eStore.close(); await wStore.close() }
+  })
+})
+
+test('reimporting an already-imported child whose parent is missing from source skips cleanly', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { shared, store, legacy } = f
+    await writeSession(store.persistence, shared, 'parent')
+    await writeSession(store.persistence, shared, 'child', { parentSession: 'parent', origin: 'side' })
+    assert.deepEqual(await importHistory(f), [2, 0, 0])
+    const sessions = await fs.readdir(join(legacy, 'sessions'), { recursive: true })
+    for (const rel of sessions) if (basename(rel) === 'parent') await rm(join(legacy, 'sessions', rel), { recursive: true, force: true })
+    const job = await runHistory(f)
+    assert.equal(job.failed, 0, JSON.stringify(job))
+    assert.equal(job.skipped, 1)
+    assert.deepEqual(job.warnings, [])
+  })
+})
+
+test('attachments/v1 store is never copied raw into legacy imports when sessions have no structured media blocks', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { legacy, shared, store, home } = f
+    await mkdir(join(legacy, 'attachments/v1/objects/aa'), { recursive: true })
+    await writeFile(join(legacy, 'attachments/v1/objects/aa/blob'), 'raw-v1')
+    await writeSession(store.persistence, shared, 'plain-text')
+    assert.deepEqual(await importHistory(f), [1, 0, 0])
+    const importsRoot = join(home, 'attachments', 'imports')
+    const copied = await fs.readdir(importsRoot, { recursive: true }).catch(() => [])
+    assert.ok(!copied.some(rel => basename(rel) === 'v1' || rel.includes('blob')), JSON.stringify(copied))
+  })
+})
+
+test('projectFor does not attach imported sessions to an unrelated local workspace sharing the same id', { skip: !runtime }, async t => {
+  await withRegistry(t, async f => {
+    const { registry, home, shared, legacy, store, persistence } = f
+    if (!registry.environments) return t.skip('multi-directory workspaces require DSH 0.4')
+    const unrelated = join(dirname(home), 'other-dir')
+    await mkdir(unrelated, { recursive: true })
+    const existing = await registry.create(unrelated, 'Local')
+    const times = { createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() }
+    await writeFile(join(legacy, 'storages/workspace.json'), JSON.stringify({
+      unit: { name: 'workspace', version: 3 },
+      tables: {
+        workspaces: { [existing.id]: { ...times, title: 'Imported', defaultEnvironmentId: 'env', sessionIds: ['s1'] } },
+        environments: { env: { ...times, resources: [{ kind: 'dir', path: shared }] } },
+      },
+      global: { initialized: true, workspaceIds: [existing.id] },
+    }))
+    await writeSession(store.persistence, shared, 's1')
+    assert.deepEqual(await importHistory({ home, source: f.source, persistence, registry }), [1, 0, 0])
+    assert.deepEqual(existing.sessionIds, [])
+    const owner = registry.resolveBySession('s1')
+    assert.notEqual(owner.id, existing.id)
+    assert.equal(registry.environments.get(owner.defaultEnvironmentId).resources[0].path, shared)
+  })
+})
+
+test('Workbench.importer picks up workspaceRegistry mounted after an initial status check', { skip: !runtime }, async t => {
+  await withRegistry(t, async ({ ctx, home, persistence, registry }) => {
+    const { default: Workbench } = await import('../lib/index.js')
+    const prevHome = process.env.DSH_HOME
+    process.env.DSH_HOME = home
+    try {
+      let mounted = undefined
+      const fakeCtx = {
+        sessionPersistence: persistence,
+        get: name => name === 'workspaceRegistry' ? mounted : undefined,
+        effect: () => {},
+      }
+      const wb = Object.create(Workbench.prototype)
+      wb.ctx = fakeCtx
+      assert.equal(wb.importer().status().state, 'idle')
+      mounted = registry
+      assert.equal(wb.importer().registry, registry)
+    } finally {
+      if (prevHome === undefined) delete process.env.DSH_HOME
+      else process.env.DSH_HOME = prevHome
+    }
   })
 })

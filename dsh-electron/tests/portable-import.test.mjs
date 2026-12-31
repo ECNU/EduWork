@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs, { mkdtemp, mkdir, writeFile, readFile, readdir, rm, rename, symlink, lstat, realpath } from 'node:fs/promises'
+import fs, { link, mkdtemp, mkdir, writeFile, readFile, readdir, rm, rename, stat, symlink, lstat, realpath } from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, sep } from 'node:path'
@@ -1069,5 +1069,47 @@ test('the ownership marker is published atomically once before any file copy and
     const receipt = await run({ sourceRoot: source, targetRoot: target })
     assert.equal(receipt.state, 'imported')
     assert.deepEqual(events.map(([kind]) => kind), ['write-tmp', 'publish-marker', 'first-copy'])
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('Windows case-colliding external project key keeps external sessions in place during portable import', { skip: process.platform !== 'win32' }, async () => {
+  const { base, source, target, internalPath, externalPath } = await fixture()
+  try {
+    const externalCollide = join(base, 'OLD-APP-SAMPLE-WORKSPACE-INTERNAL')
+    assert.notEqual(sessionProjectKey(internalPath), sessionProjectKey(externalCollide))
+    assert.equal(sessionProjectKey(internalPath).toLowerCase(), sessionProjectKey(externalCollide).toLowerCase())
+    await mkdir(externalCollide, { recursive: true })
+    const registryPath = join(source, 'data/eduwork-electron/dsh/storages/workspace.json')
+    const registry = JSON.parse(await readFile(registryPath, 'utf8'))
+    registry.tables.workspaces['ws-external'].path = externalCollide
+    await writeFile(registryPath, JSON.stringify(registry, null, 2))
+    await rm(join(source, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(externalPath)}`), { recursive: true, force: true })
+    const checksum = { params: { [constants.ZSTD_c_checksumFlag]: 1 } }
+    const frame = text => zstdCompressSync(Buffer.from(text, 'utf8'), checksum)
+    const headerLine = (id, cwd) => JSON.stringify({ type: 'session', version: 4, id, createdAt: 1794645447166, cwd, isSeeded: false, delegationDepth: 0, agentPreset: 'standard' }) + '\n'
+    const shared = join(source, `data/eduwork-electron/dsh/sessions/${sessionProjectKey(internalPath)}`)
+    await writeFile(join(shared, 'session-internal/session.v4.jsonl.zstd'), frame(headerLine('session-internal', internalPath)))
+    await mkdir(join(shared, 'session-external'), { recursive: true })
+    await writeFile(join(shared, 'session-external/session.v4.jsonl.zstd'), frame(headerLine('session-external', externalCollide)))
+    await run({ sourceRoot: source, targetRoot: target })
+    const newPath = join(target, 'workspaces', 'sample-workspace-internal')
+    const sessionsRoot = join(target, 'data/eduwork-electron/dsh/sessions')
+    assert.deepEqual(await readdir(join(sessionsRoot, sessionProjectKey(newPath))), ['session-internal'])
+    assert.deepEqual(await readdir(join(sessionsRoot, sessionProjectKey(externalCollide))), ['session-external'])
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('portable import preserves intra-tree hard links under dsh/attachments', async () => {
+  const { base, source, target } = await fixture()
+  try {
+    const att = join(source, 'data/eduwork-electron/dsh/attachments/v1')
+    const obj = join(att, 'file-objects/aa/hash'), alias = join(att, 'files/demo.bin')
+    await mkdir(dirname(obj), { recursive: true }); await mkdir(dirname(alias), { recursive: true })
+    await writeFile(obj, Buffer.alloc(64 * 1024, 7))
+    await link(obj, alias)
+    await run({ sourceRoot: source, targetRoot: target })
+    const dstAtt = join(target, 'data/eduwork-electron/dsh/attachments/v1')
+    assert.equal((await stat(join(dstAtt, 'file-objects/aa/hash'), { bigint: true })).ino,
+      (await stat(join(dstAtt, 'files/demo.bin'), { bigint: true })).ino)
   } finally { await rm(base, { recursive: true, force: true }) }
 })

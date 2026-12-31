@@ -202,7 +202,7 @@ export async function buildCopyPlan(source, target, originalRoots) {
   const namespace = basename(source.dataRoot)
   if (!(await sourceEntry(source.root, source.home))?.isDirectory()) throw Error('旧目录缺少 dsh 主目录')
   for (const name of (await readdir(source.home)).sort()) {
-    if (dshRetained.has(name)) await addTree(source.home, join('data', namespace, 'dsh'), name)
+    if (dshRetained.has(name)) await addTree(source.home, join('data', namespace, 'dsh'), name, name === 'attachments' ? new Map() : undefined)
     else if (name === 'profiles') {
       // User delta and plugin manifest cross; the merged runtime is rebuilt on
       // first boot. The lockfile stays behind: pnpm records link: dependencies
@@ -306,10 +306,14 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
   // The lossy project key can map several workspaces to one session directory.
   // Sessions are then split by header cwd instead of giving all to the first
   // mover — whether the co-owners are other movers or workspaces that stay.
+  const keyOf = path => {
+    const key = sessionProjectKey(path)
+    return process.platform === 'win32' ? key.toLowerCase() : key
+  }
   const byOldKey = new Map()
   for (const move of moves) {
     if (move.missing) continue
-    const key = sessionProjectKey(move.oldPath)
+    const key = keyOf(move.oldPath)
     if (!byOldKey.has(key)) byOldKey.set(key, [])
     byOldKey.get(key).push(move)
   }
@@ -321,13 +325,13 @@ async function applyWorkspaceRemap({ stage, namespace, moves }) {
   for (const [id, directory] of workspaceDirectories(registry)) {
     const to = destinations.get(sharedDirectories ? directory.path : id)
     if (to) directory.path = to
-    else stayKeys.add(sessionProjectKey(directory.path))
+    else stayKeys.add(keyOf(directory.path))
   }
   for (const move of moves) {
     if (move.missing) continue
     const oldDir = join(sessionsRoot, sessionProjectKey(move.oldPath)), newDir = join(sessionsRoot, sessionProjectKey(move.newPath))
-    const shared = byOldKey.get(sessionProjectKey(move.oldPath))
-    if (shared.length > 1 || stayKeys.has(sessionProjectKey(move.oldPath)) || await exists(newDir)) {
+    const oldKey = keyOf(move.oldPath), shared = byOldKey.get(oldKey)
+    if (shared.length > 1 || stayKeys.has(oldKey) || await exists(newDir)) {
       if (await exists(oldDir)) {
         for (const name of await readdir(oldDir)) {
           const sessionDir = join(oldDir, name)

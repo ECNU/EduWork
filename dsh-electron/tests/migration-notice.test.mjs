@@ -138,3 +138,18 @@ test('installed migration information is scoped to a valid receipt and dismissal
   assert.equal((await status()).available, true)
   assert.equal((await status()).showOnStartup, false)
 })
+
+test('migration-workspaces tolerates Windows casing differences between dataDir and receipt paths', { skip: process.platform !== 'win32' }, async t => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'eduwork-notice-case-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const programDir = join(root, 'Program'), dataDir = join(root, 'Data'), legacyDir = join(root, 'Legacy')
+  await Promise.all([programDir, dataDir, legacyDir].map(path => mkdir(path)))
+  const from = join(legacyDir, 'Workspaces', 'Demo'), to = join(dataDir, 'workspaces', 'Demo')
+  await writeFile(join(dataDir, '.eduwork-migration.json'), JSON.stringify({
+    schemaVersion: 2, state: 'imported', distribution: 'eduwork', sourceRoot: legacyDir, sourceVersion: '0.5.0',
+    createdAt: '2026-12-31T00:00:00.000Z', workspacesMoved: [{ id: 'demo', from, to }], workspacesMissing: [],
+  }))
+  const notice = migrationNotice({ dataLayout: 'installed', distribution: 'eduwork', programDir, dataDir: dataDir.toLowerCase() })
+  const result = await notice('migration-workspaces')
+  assert.deepEqual(result.moves, [{ from, to }])
+})
