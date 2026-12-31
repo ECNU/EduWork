@@ -1,6 +1,6 @@
 {
   "name": "@eduwork/dsh-diagram",
-  "version": "0.1.0",
+  "version": "0.1.1-dev.20261231.1",
   "description": "在 EduWork 里画可编辑的 draw.io 图：离线画板、Agent 读写工具、按用途检查版面和导出图片。基于 civilization-os/dsh-drawio。",
   "license": "Apache-2.0",
   "type": "module",
@@ -52,7 +52,7 @@
   },
   "engines": {
     "node": ">=24.22.1",
-    "dsh": ">=0.3.0-rc.4 <0.3.1-0"
+    "dsh": ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"
   },
   "repository": {
     "type": "git",
@@ -73,9 +73,9 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",
-    "@deepseek-ai/dsh-fs": ">=0.3.0-rc.4 <0.3.1-0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-rc.4 <0.3.1-0",
-    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4 <0.3.1-0"
+    "@deepseek-ai/dsh-fs": ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4 <0.3.1-0 || 0.4.0-rc.2"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.1",
