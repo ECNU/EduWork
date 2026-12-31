@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T16:27:24.080Z",
-  "fileSetSHA256": "4fbd9d9f6b2d80f528adee31e797a209d606acac3ccbe12af8db563423903f08",
+  "createdAt": "2026-12-31T17:08:11.345Z",
+  "fileSetSHA256": "d2a0f3f1bb31e6d04212b77733c0f02edd6639683f4f98e91e8d969e43920254",
   "files": [
     {
       "path": ".gitattributes",
@@ -25241,7 +25241,7 @@
     },
     {
       "path": "scripts/dsh030/bundle-source.mjs",
-      "sha256": "1f02f69a5746925eacfe8e13c7c427aecfbbc18a0f33626c823e429c71fb3155"
+      "sha256": "ed506c3332a56ba30e549c66a05a3eeed1d3945a72c03f2d41506dc829c33084"
     },
     {
       "path": "scripts/dsh030/check.mjs",
@@ -25253,7 +25253,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-bundles.test.mjs",
-      "sha256": "10b503156a32ef212a3b0dce4852ecb4c0955b3aa3c235e526a2e522ca0d8a6f"
+      "sha256": "1fa7bf1250905fa38eb28a547a872ef4919375822b1b171bcbb9a02df0086373"
     },
     {
       "path": "scripts/dsh030/desktop-fixture.mjs",
