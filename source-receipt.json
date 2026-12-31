@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T16:20:47.678Z",
-  "fileSetSHA256": "4cf223b580b5ff21af18eb67f3efaf2d4bc6e28c4c00342f3a590607de0d7062",
+  "createdAt": "2026-12-31T17:17:36.509Z",
+  "fileSetSHA256": "d9c84809f91f322b58bc7ebe7994a975ed3e9bc458c223a37090ba4c27189b80",
   "files": [
     {
       "path": ".gitattributes",
@@ -2357,7 +2357,7 @@
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/transport-host.test.mjs",
-      "sha256": "1ec1dba08892085306bb588dfde83f74f78ed675c9d9d94cfc31d1a587c1032a"
+      "sha256": "ca6f560ca1e07706e83866085bf2c027e6c33ec565973db4f22ee8dfeb44b98a"
     },
     {
       "path": "dsh-plugins/artifact-preview-native/test/workspace-import.test.mjs",
