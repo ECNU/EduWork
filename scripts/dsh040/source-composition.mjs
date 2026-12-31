@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { pinnedDistribution } from '../pinned-distribution.mjs'
-import { candidate as baseline } from '../dsh030/check.mjs'
+import { productPackages, selectPackage } from '../packages/catalog.mjs'
 import generic from '../../config/distributions/generic.json' with { type: 'json' }
 import { bootModule, inspectPlugin, json, readInputs } from './check.mjs'
 
@@ -17,16 +17,30 @@ export function sourceDistribution040() {
 }
 
 const remote = '@eduwork/dsh-remote-access'
-// The prior product roster supplies expected names and source versions only.
-// Files are rebuilt and verified independently. Never accept these as npm artifacts.
+// Source trials track the checked-out package and its own importer, never the
+// previous desktop release. This is independent of published npm receipts.
+export async function trialSources040() {
+  const core = join(import.meta.dirname, '../..')
+  const rows = productPackages.filter(row => row.name !== remote)
+  assert.equal(rows.length, 18, 'Review the trial package set')
+  return Promise.all(rows.map(async ({ name, directory, group }) => {
+    const root = selectPackage(group).directory
+    const { version, name: actual } = await json(join(core, directory, 'package.json'))
+    const lock = await json(join(core, root, 'package-lock.json'))
+    const importer = directory === root ? '' : directory.slice(root.length + 1)
+    assert.equal(actual, name)
+    assert.equal(lock.packages[importer]?.version, version, 'Source lock drift for ' + name)
+    return { name, version }
+  }))
+}
+
 export async function trialBundles040(distribution, packages) {
   const names = new Set(packages.map(row => row.name))
   assert.equal(names.size, packages.length, 'Duplicate source package')
   assert(!names.has(remote), 'Remote access is not qualified for this trial')
-  const { dependencies } = await json(join(baseline, 'source-probe/package.json'))
-  const roster = Object.keys(dependencies).filter(name => name.startsWith('@eduwork/') && name !== remote)
-  assert.deepEqual([...names].sort(), roster.sort(), 'Different trial plugin set')
-  for (const row of packages) assert.equal(row.version, dependencies[row.name], 'Source version drift for ' + row.name)
+  const roster = new Map((await trialSources040()).map(row => [row.name, row.version]))
+  assert.deepEqual([...names].sort(), [...roster.keys()].sort(), 'Different trial plugin set')
+  for (const row of packages) assert.equal(row.version, roster.get(row.name), 'Source version drift for ' + row.name)
   for (const name of [...distribution.packages, '@eduwork/dsh-desktop-pet']) {
     assert(names.has(name), 'Missing development package ' + name)
   }

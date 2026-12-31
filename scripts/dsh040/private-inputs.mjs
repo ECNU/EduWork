@@ -7,6 +7,7 @@ import generic from '../../config/distributions/generic.json' with { type: 'json
 import { pinnedDistribution } from '../pinned-distribution.mjs'
 import lock from '../../third_party/dsh/candidate-v0.4.0-rc.2/LOCK.json' with { type: 'json' }
 import { productPackages } from '../packages/catalog.mjs'
+import service from '../../packages/dsh-knowledge-studio/packages/artifact-services/package.json' with { type: 'json' }
 
 const entries = pinnedDistribution(generic).plugins.map(({ source, name, root }) => {
   assert.equal(root, 'core')
@@ -24,11 +25,12 @@ assert.equal(owned.size, 22, 'Review the private 0.4 plugin set')
 assert.equal(products.size, owned.size)
 assert(!productPackages.some(({ name }) => owned.has(name)), 'Published packages cannot be private compiler inputs')
 const shared = '@eduwork/dsh-artifact-services'
+assert.equal(service.name, shared)
 const inventory = '@chatecnu-work/dsh-client-ui-component-inventory'
 const retired = '@deepseek-ai/dsh-client-ui-settings-plugins'
 const versions = new Map([
   ['@deepseek-ai/cordis', '4.3.0'], ['@deepseek-ai/schemastery', '3.21.0'],
-  ['yaml', '2.9.1'], ['react', '19.3.1'], ['react-dom', '19.3.1'], [shared, '0.3.8'],
+  ['yaml', '2.9.1'], ['react', '19.3.1'], ['react-dom', '19.3.1'], [shared, service.version],
 ])
 
 // The three derivatives use the rc.2 client code and its complete injection graph.
@@ -152,9 +154,8 @@ export async function privateCompiler040({ runtime, compiler, dependencies, vers
   // development bundles must be checked separately at desktop assembly.
   const manifest = await installed(dependencies, shared, versions.get(shared))
   const root = join(dependencies, 'node_modules', shared)
-  const source = await json(new URL('../../packages/dsh-knowledge-studio/packages/artifact-services/package.json', import.meta.url))
   for (const key of ['name', 'version', 'main', 'exports', 'dependencies', 'type']) {
-    assert.deepEqual(manifest[key], source[key], 'Unexpected artifact service ' + key)
+    assert.deepEqual(manifest[key], service[key], 'Unexpected artifact service ' + key)
   }
   assert((await stat(join(root, manifest.main))).isFile())
   const manifestSHA256 = sha(await readFile(join(root, 'package.json')))

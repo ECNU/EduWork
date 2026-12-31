@@ -63,6 +63,7 @@ test('0.4 compiler rejects release builds and mixed compiler modes', async () =>
 })
 
 test('22 product sources target the new peers and remove obsolete settings and plugin management', async () => {
+  const studio = await source('packages/dsh-knowledge-studio')
   assert.equal(Object.keys(privateSources040).length, 22)
   const counts = {}
   for (const [dir, name] of Object.entries(privateSources040)) {
@@ -73,7 +74,8 @@ test('22 product sources target the new peers and remove obsolete settings and p
     assert.equal(manifest.private, true)
     assert(!manifest.dsh?.client?.inject?.includes(retired))
     const expected = { '@deepseek-ai/cordis': '4.3.0', '@deepseek-ai/schemastery': '3.21.0',
-      react: '19.3.1', 'react-dom': '19.3.1', yaml: '2.9.1', '@eduwork/dsh-artifact-services': '0.3.8' }
+      react: '19.3.1', 'react-dom': '19.3.1', yaml: '2.9.1',
+      '@eduwork/dsh-artifact-services': studio.dependencies['@eduwork/dsh-artifact-services'] }
     for (const [key, range] of Object.entries(manifest.peerDependencies)) {
       assert.notEqual(key, retired)
       assert.notEqual(key, '@chatecnu-work/dsh-plugin-manager-native')

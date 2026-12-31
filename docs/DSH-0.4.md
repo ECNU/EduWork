@@ -88,9 +88,19 @@ node scripts/build-pinned-dsh-plugin-clients.mjs --dsh040-compiler dist/compiler
 
 把环境变量 `EDUWORK_DSH040_PRIVATE_STAGE` 设为 `dist/private040` 后重新执行第一条测试命令，即可核对 22 份清单和 12 个客户端的注册信息。三个派生界面从锁定的 RC2 原包生成。完整装配仍需核对独立插件、浏览器附加包、服务实际加载及桌面交互。此入口不生成发行版本。
 
+## 分阶段编译桌面组件
+
+检出包含桌面运行时适配的 0.4 源码，使用配套 npm 的完整 Node 发行包。先在独立目录准备与当前 Studio 源码同版本的共享服务，确认 `../plugins040/node_modules/@eduwork/dsh-artifact-services` 中有清单和编译入口。以下命令复用桌面构建的阶段执行器，依次准备原始 Web Runtime、带桌面补丁的独立副本、编译器及内置插件。
+
+```sh
+node scripts/dsh040/desktop-stages.mjs --workspace ../desktop040 --dependencies ../plugins040 --version 0.0.0-dev.20261231.1
+```
+
+要同时编译 Host 与 Electron Shell，追加 `--upstream ../deepseek-harness`，该目录应包含锁定提交的源码。已集成浏览器适配时可追加 `--workspace-browser`，核对独立工作区存储补丁。每次都用全新目录，放在仓库和所有输入目录之外。检查 `receipt.json` 的执行阶段和摘要。此命令只核对开发输入，不产生安装包或切换默认桌面构建。
+
 ## 复核已装配的开发目录
 
-在独立开发目录中，公开插件使用源码构建，用户配置与现用桌面版分开。开发装配须先调用 `verifyDesktopRuntime040` 核对运行时补丁和安装锁，再调用 `composeTrial040` 读取实际安装的包和底层配置。旧版本的安装清单只用来核对插件名和源码版本。远程访问暂不装入，自动审批、画图、VeryMath 和外部智能体保持默认关闭。
+在独立开发目录中，公开插件使用源码构建，用户配置与现用桌面版分开。开发装配须先调用 `verifyDesktopRuntime040` 核对运行时补丁和安装锁，再调用 `composeTrial040` 读取实际安装的包和底层配置。插件名和版本按源码清单与各自的开发锁核对。正式装配仍须校验已发布的 npm 包和回执。远程访问暂不装入，自动审批、画图、VeryMath 和外部智能体保持默认关闭。
 
 设置 `EDUWORK_DSH040_TRIAL` 为装配根目录，保留上一步的 `EDUWORK_DSH040_PRIVATE_STAGE`，执行以下检查。
 

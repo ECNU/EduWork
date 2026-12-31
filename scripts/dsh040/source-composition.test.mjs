@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
-import { candidate as baseline } from '../dsh030/check.mjs'
 import { json } from './check.mjs'
-import { composeTrial040, inspectSourcePackage040, sourceDistribution040, trialBundles040 } from './source-composition.mjs'
+import { composeTrial040, inspectSourcePackage040, sourceDistribution040, trialBundles040, trialSources040 } from './source-composition.mjs'
 
-const { dependencies } = await json(join(baseline, 'source-probe/package.json'))
 const remote = '@eduwork/dsh-remote-access'
-const packages = Object.entries(dependencies).filter(([name]) => name.startsWith('@eduwork/') && name !== remote)
-  .map(([name, version]) => ({ name, version }))
+const packages = await trialSources040()
 
 test('the development composition preserves the native opt-in policy', async () => {
   const distribution = sourceDistribution040()

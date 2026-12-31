@@ -34,6 +34,8 @@ jobs:
         env:
           EDUWORK_DSH040_RUNTIME: dist/dsh040
         run: node --test scripts/dsh040/check.test.mjs scripts/dsh040/peers.test.mjs scripts/dsh040/bundle-source.test.mjs scripts/dsh040/prepare-agent-runtime.test.mjs scripts/dsh040/prepare-browser-runtime.test.mjs
+      - name: Check desktop stage isolation and source plugin versions
+        run: node --test scripts/dsh040/desktop-stages.test.mjs scripts/dsh040/private-inputs.test.mjs scripts/dsh040/source-composition.test.mjs
       - name: Build and test the Decision source plugin
         working-directory: packages/dsh-decision
         env:
