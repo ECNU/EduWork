@@ -4,7 +4,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { buildFrameNatives, installFrameNatives } from '../scripts/frame-natives.mjs'
+import { buildFrameNatives, installFrameNatives, verifyMacCapture } from '../scripts/frame-natives.mjs'
 
 const shellBuild = process.env.EDUWORK_TEST_NATIVE_SHELL
 const runtime = process.env.EDUWORK_TEST_RUNTIME
@@ -39,8 +39,10 @@ test('the actual native shell connects the frame transport and includes the capt
       await cp(join(runtime, manifest), join(copiedRuntime, manifest))
     }
     if (process.platform === 'darwin') {
-      const path = join(modules, 'dsh-cua-macos/native/bin', platform)
-      await cp(join(runtime, path), join(copiedRuntime, path), { recursive: true })
+      const provider = join(modules, 'dsh-cua-macos')
+      for (const path of ['native/bin', 'cua-helper.json']) {
+        await cp(join(runtime, provider, path), join(copiedRuntime, provider, path), { recursive: true })
+      }
     }
     const args = { shellBuild, app, platform, receipt, runtime: copiedRuntime }
     await installFrameNatives(args)
@@ -69,13 +71,14 @@ test('the actual native shell connects the frame transport and includes the capt
     await assert.rejects(repeat(), /Unexpected native addon/)
     if (process.platform === 'darwin') {
       await writeFile(receiver, JSON.stringify(record))
-      const provider = join(copiedRuntime, modules, 'dsh-cua-macos/native/bin', platform)
-      const { bundle } = await load(join(provider, 'current.json'))
-      const contents = join(provider, bundle, 'DSH Computer Use.app/Contents')
+      const applications = await verifyMacCapture(copiedRuntime)
+      assert.deepEqual(applications.map(app => app.platform).sort(), ['darwin-arm64', 'darwin-x64'])
+      const other = applications.find(app => app.platform !== platform)
+      const contents = join(copiedRuntime, other.path, 'Contents')
       for (const [name, error] of [
         ['Helpers/dsh-app-cast-helper', /Unexpected macOS CUA companion/],
         ['MacOS/dsh-cua-native', /Unexpected macOS CUA owner/],
-        ['Resources/LICENSE.frame-forwarding', /codesign/],
+        ['Resources/LICENSE.frame-forwarding', /Unexpected macOS CUA application digest/],
       ]) {
         const path = join(contents, name)
         const original = await readFile(path)
@@ -83,5 +86,8 @@ test('the actual native shell connects the frame transport and includes the capt
         await assert.rejects(repeat(), error)
         await writeFile(path, original)
       }
+      const current = join(copiedRuntime, modules, 'dsh-cua-macos/native/bin', other.platform, 'current.json')
+      await writeFile(current, JSON.stringify({ bundle: '0'.repeat(64) }))
+      await assert.rejects(repeat(), /Unexpected CUA generation/)
     }
   })

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T17:13:32.596Z",
-  "fileSetSHA256": "289045e3c4779bd13602542eb45f49872ffab4d40f15d8f435d2cbf1d7313057",
+  "createdAt": "2026-12-31T17:47:36.253Z",
+  "fileSetSHA256": "f04d46afe3c8f90e91e3196378d0f37cbdf4d904f06fa0efc0efb4ec5826bf18",
   "files": [
     {
       "path": ".gitattributes",
@@ -281,7 +281,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "5299529f1f456318cc001d59e4b709fa6ebcb4351793bacdcd1842396104f633"
+      "sha256": "63d47b4dd5286411d82957654cc73898ea1c0fa534b9064b4ad6030affaaf79e"
     },
     {
       "path": "docs/CONFIGURATION_EN.md",
@@ -1105,11 +1105,11 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
-      "sha256": "e6f3727e948d001d1ecc8bdce204141ff6f6b0a4a8366dc15e23864b8b42892b"
+      "sha256": "fa471707ee30dec91d24b6597acb1869e4df50947c2fae0b81081765f93933a4"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.ps1",
-      "sha256": "79638778f658333eec1ecfd89e38fe59d8c3561ef6b4fde26665eaef9a4f04f2"
+      "sha256": "5a8cabb24d0a07a0be73a2e78e7563f1809d27e7dbc9e2166f7a20e52709e827"
     },
     {
       "path": "dsh-electron/scripts/assemble-windows.mjs",
@@ -1137,7 +1137,7 @@
     },
     {
       "path": "dsh-electron/scripts/frame-natives.mjs",
-      "sha256": "613c96058fa859c86286767ee9c54d70353300e26a7aa80fe09976d573136089"
+      "sha256": "46dbe0b7c7c91073d780eaacdc69d86cc9afe26b0ed467ade1a30665e5eb3674"
     },
     {
       "path": "dsh-electron/scripts/host-quit-adaptation.mjs",
@@ -1653,7 +1653,7 @@
     },
     {
       "path": "dsh-electron/tests/frame-natives.test.mjs",
-      "sha256": "9539151eb1b78e40b45c557d2b4f53067cf66d8e60ad7416f317eba5da61039e"
+      "sha256": "477ff76f9e658c32634d7ec9c134c5912e2d95956f55878eaa3edfbebfdb6fc6"
     },
     {
       "path": "dsh-electron/tests/host-git-identity.test.mjs",
@@ -26869,7 +26869,7 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/frame-native-inputs.json",
-      "sha256": "0b0200365d11b1806a46481fa24f6dbe7bae6963bc1bf994f7938976576c17ea"
+      "sha256": "f25605af027580a37ac341101457f3730e8e8464ac2218d1c1cda68a80f83321"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/knowledge-studio.json",

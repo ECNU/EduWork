@@ -3,7 +3,8 @@
 // and the input product remain immutable.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { lstat, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -36,19 +37,71 @@ async function packageVersion(runtime, name) {
   return manifest.version
 }
 
-// macOS launches its signed companion via the CUA application, which owns the
-// Screen Recording grant. Never build or substitute a standalone helper here.
-async function verifyMacCapture(runtime, platform) {
-  const directory = join(runtime, 'node_modules', macProvider, 'native/bin', platform)
-  const { bundle } = await readJSON(join(directory, 'current.json'))
-  assert.match(bundle, /^[0-9a-f]{64}$/)
-  const app = join(directory, bundle, 'DSH Computer Use.app')
-  const expected = (await readJSON(nativeLock))[macProvider][platform]
-  const hash = await sha256File(join(app, 'Contents/Helpers', helper))
-  assert.equal(hash, expected.helper, 'Unexpected macOS CUA companion')
-  assert.equal(await sha256File(join(app, 'Contents/MacOS/dsh-cua-native')), expected.owner, 'Unexpected macOS CUA owner')
-  execFileSync('/usr/bin/codesign', ['--verify', '--strict', '--deep', app])
-  return hash
+// Match DSH scripts/cua-helper/payload.ts, including the executable bit and
+// notarization ticket. CI verifies the shipped files without an upstream checkout.
+async function applicationDigest(app) {
+  const files = []
+  async function visit(directory) {
+    for (const name of await readdir(join(app, directory))) {
+      const path = directory ? directory + '/' + name : name
+      const stat = await lstat(join(app, path))
+      if (stat.isDirectory()) await visit(path)
+      else {
+        assert.ok(stat.isFile(), 'Unexpected entry in CUA application: ' + path)
+        files.push(path)
+      }
+    }
+  }
+  await visit('')
+  const digest = createHash('sha256')
+  for (const path of files.sort()) {
+    const file = join(app, path)
+    digest.update(path + '\0').update(await sha256File(file), 'hex')
+      .update(Buffer.from([(await lstat(file)).mode & 0o111 ? 1 : 0]))
+  }
+  return digest.digest('hex')
+}
+
+// Both applications ship in each macOS package. A distributor must preserve
+// the vendor's identity for Screen Recording, even on the non-host architecture.
+export async function verifyMacCapture(runtime) {
+  const lock = await readJSON(nativeLock)
+  const root = join('node_modules', macProvider)
+  for (const dir of ['node_modules', 'node_modules/@deepseek-ai', root, join(root, 'native')]) {
+    assert.ok((await lstat(join(runtime, dir))).isDirectory(), 'Expected real CUA directory: ' + dir)
+  }
+  const manifest = join(runtime, root, 'cua-helper.json')
+  assert.ok((await lstat(manifest)).isFile())
+  assert.equal(await sha256File(manifest), lock.cuaManifestSHA256, 'Unexpected macOS CUA manifest')
+  const { applications, teamId } = await readJSON(manifest)
+  const bin = join(root, 'native/bin')
+  const checkDirectory = async (path, names) => {
+    const absolute = join(runtime, path)
+    assert.ok((await lstat(absolute)).isDirectory(), 'Expected real CUA directory: ' + path)
+    assert.deepEqual((await readdir(absolute)).sort(), names.sort(), 'Unexpected CUA layout: ' + path)
+  }
+  await checkDirectory(bin, Object.keys(lock[macProvider]))
+  const verified = []
+  for (const { architecture, bundle } of applications) {
+    const platform = 'darwin-' + architecture
+    const directory = join(bin, platform)
+    const current = join(runtime, directory, 'current.json')
+    await checkDirectory(directory, [bundle, 'current.json'])
+    assert.ok((await lstat(current)).isFile())
+    assert.deepEqual(await readJSON(current), { bundle }, 'Unexpected CUA generation')
+    await checkDirectory(join(directory, bundle), ['DSH Computer Use.app'])
+    const path = join(directory, bundle, 'DSH Computer Use.app')
+    const app = join(runtime, path)
+    assert.ok((await lstat(app)).isDirectory())
+    const expected = lock[macProvider][platform]
+    assert.equal(await sha256File(join(app, 'Contents/Helpers', helper)), expected.helper, 'Unexpected macOS CUA companion')
+    assert.equal(await sha256File(join(app, 'Contents/MacOS/dsh-cua-native')), expected.owner, 'Unexpected macOS CUA owner')
+    assert.equal(await applicationDigest(app), bundle, 'Unexpected macOS CUA application digest')
+    const identity = 'anchor apple generic and certificate leaf[subject.OU] = "' + teamId + '"'
+    execFileSync('/usr/bin/codesign', ['--verify', '--strict', '--deep', '-R=' + identity, app])
+    verified.push({ path, platform, teamId, bundle, ...expected })
+  }
+  return verified
 }
 
 async function inventory(app, runtime, platform, windowsHelper) {
@@ -78,7 +131,8 @@ async function inventory(app, runtime, platform, windowsHelper) {
     assert.equal(await sha256File(join(windowsHelper, helper + '.LICENSE')), inputs[kit]['frame-forwarding/LICENSE'])
   } else {
     assert.equal(await packageVersion(runtime, macProvider), version)
-    hashes[helper] = await verifyMacCapture(runtime, platform)
+    const applications = await verifyMacCapture(runtime)
+    hashes[helper] = applications.find(item => item.platform === platform).helper
   }
   for (const license of licenses) hashes[license] = await sha256File(join(directory, license))
   return { platform, commit, sdk, inputsSHA256: await sha256File(nativeLock), hashes }
@@ -174,7 +228,7 @@ async function checkFrameNatives(app, runtime) {
     assert.deepEqual(ready, { event: 'ready', protocol: 1 })
     assert.deepEqual(reply, { id: 'probe', ok: true, result: {} })
   } else {
-    await verifyMacCapture(runtime, platform)
+    await verifyMacCapture(runtime)
   }
   return { platform, protocolVersion: record.protocolVersion, transport: 'connected and closed',
     helper: process.platform === 'win32' ? 'ready and stopped' : 'companion signature verified' }

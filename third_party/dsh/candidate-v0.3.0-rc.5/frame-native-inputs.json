@@ -16,6 +16,7 @@
     "frame-forwarding/prebuilds/win32-arm64/dsh_frame_forwarding_sdk.lib": "814720cdacc4efe157c52427b8753e00aef478aa79de4613d515cc5ddaac4a6c",
     "frame-forwarding/prebuilds/win32-x64/dsh_frame_forwarding_sdk.lib": "155fcb5864b8c8a53b9e54e4a2f74a8589430a1c3d8ec42cedfaeb37f48d99b9"
   },
+  "cuaManifestSHA256": "cdbd34b39df40e88f37e3b3c426aed38c51f5288d797bb34bc2814408e8ef72b",
   "@deepseek-ai/dsh-cua-macos": {
     "darwin-arm64": {
       "helper": "7d320709c48d5f18b3421688fb0630c847d9c1923d80f6cc0eb993bbe45eced6",

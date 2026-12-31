@@ -18,7 +18,7 @@ import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { relocateMacosCompositor } from './relocate-macos-compositor.mjs'
 import { createMacOSAppArchive } from './create-macos-archive.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
-import { installFrameNatives } from './frame-natives.mjs'
+import { installFrameNatives, verifyMacCapture } from './frame-natives.mjs'
 
 import { macosArchitecture } from '../../scripts/lib/macos-architecture.mjs'
 
@@ -320,6 +320,7 @@ export async function assembleMacos({
       .catch(() => { throw new Error('Local ad-hoc signing failed') })
     await run('codesign', ['--verify', '--deep', '--strict', signingApp])
       .catch(() => { throw new Error('Local ad-hoc signature verification failed') })
+    await verifyMacCapture(join(signingApp, 'Contents/Resources/product/d'))
     await createMacOSAppArchive(signingApp, temporaryArchive)
       .catch(() => { throw new Error('macOS ZIP creation failed') })
     await copyFileTo(temporaryArchive, archive)

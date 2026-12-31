@@ -211,6 +211,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Local ad-hoc signing failed' }
     & codesign --verify --deep --strict $signingApp
     if ($LASTEXITCODE -ne 0) { throw 'Local ad-hoc signature verification failed' }
+    if ($identity.dshVersion -like '0.3.*') {
+        $signedResources = Join-Path $signingApp 'Contents/Resources'
+        & $Node (Join-Path $PSScriptRoot 'frame-natives.mjs') check (Join-Path $signedResources 'app') (Join-Path $signedResources 'product/d')
+        if ($LASTEXITCODE -ne 0) { throw 'Signed native frame verification failed' }
+    }
     & $Node (Join-Path $PSScriptRoot 'create-macos-archive.mjs') $signingApp $temporaryArchive
     if ($LASTEXITCODE -ne 0) { throw 'macOS ZIP creation failed' }
     Copy-Item -LiteralPath $temporaryArchive -Destination $archive
