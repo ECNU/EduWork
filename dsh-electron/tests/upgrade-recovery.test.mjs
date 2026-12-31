@@ -175,6 +175,7 @@ test('adding a review flag after preview never re-enables the old task table on 
     const task = join(dirname(workspace), 'schedule.json')
     await put(task, table('schedule', 2))
     const { backup } = await protectUpgrade(options)
+    await beginUpgrade(options)
     const { token } = await previewUpgradeRestore(options)
     const result = await restoreUpgrade({ ...options, token, tasksReviewed: true })
     assert.equal(result.tasksHeld, true)
@@ -223,6 +224,7 @@ test('a changed offline profile and an unconfirmed restore both leave the new se
   const { paths, options, session } = await fixture(t)
   await assert.rejects(protectUpgrade({ ...options, paths: { ...paths, config: join(paths.root, 'override') } }), /自定义/)
   await protectUpgrade(options)
+  await beginUpgrade(options)
   await put(session, 'later')
   await assert.rejects(restoreUpgrade(options), /变化/)
   const { token } = await previewUpgradeRestore(options)
@@ -256,6 +258,7 @@ test('cancel, edit and retry refreshes only an unstarted backup and preserves th
 test('a second upgrade with identical inputs cannot reuse confirmation or overwrite the first archive', async t => {
   const { options, session } = await fixture(t)
   const { backup } = await protectUpgrade(options)
+  await beginUpgrade(options)
   await put(session, 'new')
   const { token } = await previewUpgradeRestore(options)
   const first = await restoreUpgrade({ ...options, token })
@@ -263,6 +266,7 @@ test('a second upgrade with identical inputs cannot reuse confirmation or overwr
   const second = await protectUpgrade(options)
   assert.notEqual(second.backup, backup)
   assert.deepEqual((await previewUpgradeCleanup(options)).map(item => item.backup), [backup])
+  await beginUpgrade(options)
   await put(session, 'new')
   await assert.rejects(restoreUpgrade({ ...options, token }), /变化/)
   const preview = await previewUpgradeRestore(options)
@@ -276,11 +280,13 @@ test('cleanup follows published generations across restarts, preserving archives
   const first = await protectUpgrade(options)
   await put(session, 'edited')
   const second = await protectUpgrade(options)
+  await beginUpgrade(options)
   const { token } = await previewUpgradeRestore(options)
   const { archived } = await restoreUpgrade({ ...options, token })
   const task = join(dirname(workspace), 'schedule.json')
   await put(task, table('schedule', 2))
   const held = await protectUpgrade(options)
+  await beginUpgrade(options)
   await restoreUpgrade({ ...options, token: (await previewUpgradeRestore(options)).token })
   const current = await protectUpgrade(options)
   const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
@@ -294,6 +300,101 @@ test('cleanup follows published generations across restarts, preserving archives
   assert.deepEqual(candidates.map(item => item.bytes), [second.bytes, first.bytes])
   assert.equal(await read(join(held.backup, 'dsh/storages/schedule.json')), table('schedule', 2))
   for (const dir of [archived, current.backup]) assert.equal(await read(join(dir, 'dsh/sessions/thread/log.zstd')), 'edited')
+})
+
+const initializedWorkspace = JSON.stringify({
+  unit: { name: 'workspace', version: 3 }, global: { initialized: true, workspaceIds: [] },
+  tables: { workspaces: {}, environments: {} },
+})
+
+test('retiring the current ready backup needs an explicit separate preview and survives a failed trash', async t => {
+  const { options, paths, workspace, session } = await fixture(t)
+  const { backup } = await protectUpgrade(options)
+  const retire = { ...options, retireCurrent: true }
+  assert.deepEqual(await previewUpgradeCleanup(retire), [])
+  const ready = await beginUpgrade(options)
+  await put(workspace, initializedWorkspace)
+  await put(session, 'new')
+  assert.deepEqual(await previewUpgradeCleanup(retire), [])
+  await ready()
+  const restore = await previewUpgradeRestore(options)
+  assert.deepEqual(await previewUpgradeCleanup(options), [])
+  const [item] = await previewUpgradeCleanup(retire)
+  assert.equal(item.backup, backup)
+  assert.equal(readUpgradeState(options), 'ready')
+  const bin = join(paths.userRoot, 'bin')
+  const trash = path => rename(path, bin)
+  await assert.rejects(cleanupUpgradeBackup({ ...options, token: item.token, trash }), /确认/)
+  await assert.rejects(cleanupUpgradeBackup({ ...retire, token: item.token }), /回收站/)
+  assert.equal(readUpgradeState(options), 'ready')
+  await mkdir(bin)
+  await put(join(bin, 'keep'), 'mine')
+  await assert.rejects(cleanupUpgradeBackup({ ...retire, token: item.token, trash }))
+  assert.equal(readUpgradeState(options), 'retired')
+  await assert.rejects(previewUpgradeRestore(options), /清理/)
+  await assert.rejects(restoreUpgrade({ ...options, token: restore.token }), /清理/)
+  await assert.rejects(protectUpgrade(options), /清理/)
+  await rename(bin, join(paths.userRoot, 'occupied'))
+  const [retry] = await previewUpgradeCleanup(retire)
+  assert.notEqual(retry.token, item.token)
+  await assert.rejects(cleanupUpgradeBackup({ ...retire, token: item.token, trash }), /确认/)
+  await cleanupUpgradeBackup({ ...retire, token: retry.token, trash })
+  assert.equal(readUpgradeState(options), 'retired')
+  assert.equal(await read(join(bin, 'dsh/sessions/thread/log.zstd')), 'old')
+  assert.equal(await read(session), 'new')
+  assert.deepEqual(await previewUpgradeCleanup(retire), [])
+  await assert.rejects(cleanupUpgradeBackup({ ...retire, token: retry.token, trash }), /确认/)
+  await assert.rejects(previewUpgradeRestore(options), /清理/)
+})
+
+test('a process exit on either side of trash preserves the retirement decision and older copies', async t => {
+  for (const moved of [false, true]) {
+    const { options, paths, workspace, session } = await fixture(t, 'win32', 'portable')
+    const older = await protectUpgrade(options)
+    await put(session, 'before')
+    const { backup } = await protectUpgrade(options)
+    const ready = await beginUpgrade(options)
+    await put(workspace, initializedWorkspace)
+    await ready()
+    const retire = { ...options, retireCurrent: true }
+    const [{ token }] = await previewUpgradeCleanup(retire)
+    const bin = join(paths.userRoot, 'bin')
+    const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
+    const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import { renameSync } from 'node:fs'
+      import { cleanupUpgradeBackup } from ${JSON.stringify(module)}
+      await cleanupUpgradeBackup({ ...${JSON.stringify({ ...retire, token })}, isOffline: () => true, trash(path) {
+        if (${moved}) renameSync(path, ${JSON.stringify(bin)})
+        process.exit(85)
+      } })
+    `], { encoding: 'utf8', windowsHide: true })
+    assert.equal(child.status, 85, child.stderr)
+    assert.equal(readUpgradeState(options), 'retired')
+    assert.deepEqual((await previewUpgradeCleanup(retire)).map(item => item.backup), moved ? [] : [backup])
+    assert.deepEqual((await previewUpgradeCleanup(options)).map(item => item.backup), [older.backup])
+    assert.equal(await read(join(moved ? bin : backup, 'dsh/sessions/thread/log.zstd')), 'before')
+    await put(join(dirname(backup), 'retired'), 'broken')
+    assert.throws(() => readUpgradeState(options), /校验/)
+  }
+})
+
+test('retirement cannot discard the last good copy after losing the live registry or changing the backup', async t => {
+  const { options, workspace, session } = await fixture(t)
+  const { backup } = await protectUpgrade(options)
+  const ready = await beginUpgrade(options)
+  await put(workspace, initializedWorkspace)
+  await ready()
+  const retire = { ...options, retireCurrent: true }
+  const [{ token }] = await previewUpgradeCleanup(retire)
+  const clean = () => cleanupUpgradeBackup({ ...retire, token, trash: () => assert.fail('unexpected trash') })
+  await rm(workspace)
+  await assert.rejects(clean(), /工作区/)
+  assert.equal(readUpgradeState(options), 'ready')
+  await put(workspace, initializedWorkspace)
+  await put(join(backup, 'dsh/sessions/thread/log.zstd'), 'modified')
+  await assert.rejects(clean(), /校验/)
+  assert.equal(readUpgradeState(options), 'ready')
+  assert.equal(await read(session), 'old')
 })
 
 test('an empty archive directory cannot turn the only rollback copy into a cleanup candidate', async t => {
@@ -361,6 +462,7 @@ test('only existing attachment aliases share space inside a backup, and recovery
   assert.equal(estimate.requiredBytes, Math.ceil(copied * 1.1))
   assert.equal((await previewUpgradeProtection(options)).requiredBytes, 0)
   assert.ok(copied >= 2 * bytes && copied < 2.1 * bytes)
+  await beginUpgrade(options)
   const saved = join(backup, 'dsh/attachments/object'), object = await inode(saved)
   const record = join(dirname(backup), 'receipt.json'), receipt = await read(record)
   await put(record, JSON.stringify({ ...JSON.parse(receipt), attachments: null }))
@@ -388,6 +490,7 @@ test('a process exit after the attachment swap requires intact live files before
   const file = join(paths.home, 'attachments/old')
   await put(file, 'original')
   const { backup } = await protectUpgrade(options)
+  await beginUpgrade(options)
   await put(file, 'new')
   const { token } = await previewUpgradeRestore(options)
   const module = new URL('../src/upgrade-recovery.mjs', import.meta.url).href
@@ -514,6 +617,47 @@ test('non-canonical Windows path casing still completes backup, begin and restor
   await restoreUpgrade({ ...alt, token })
   assert.equal(readUpgradeState(alt), 'restored')
   assert.equal(await read(session), 'old')
+})
+
+test('only proven v3 writes after protection enter interrupted recovery and preserve newer work', async t => {
+  for (const name of ['workspace', 'schedule']) {
+    const { options, session, workspace } = await fixture(t)
+    const schedule = join(dirname(workspace), 'schedule.json')
+    await put(schedule, table('schedule', 2))
+    const { backup } = await protectUpgrade(options)
+    await put(session, 'later')
+    assert.equal(readUpgradeState(options), 'protected')
+    await assert.rejects(previewUpgradeRestore(options), /尚未开始/)
+    await assert.rejects(restoreUpgrade(options), /尚未开始/)
+    const changed = name === 'workspace' ? workspace : schedule
+    await put(changed, table(name, 3))
+    assert.equal(readUpgradeState(options), 'started')
+    const { token } = await previewUpgradeRestore(options)
+    await put(changed, table(name, 2))
+    await assert.rejects(restoreUpgrade({ ...options, token }), /尚未开始/)
+    await put(changed, table(name, 3))
+    const { archived, tasksHeld } = await restoreUpgrade({ ...options, token })
+    assert.equal(tasksHeld, true)
+    assert.equal(readUpgradeState(options), 'restored')
+    assert.equal(await read(session), 'old')
+    assert.equal(await read(join(archived, 'dsh/sessions/thread/log.zstd')), 'later')
+    assert.equal(await read(join(archived, 'dsh/storages', name + '.json')), table(name, 3))
+    assert.equal(await read(join(backup, 'dsh/storages/schedule.json')), table('schedule', 2))
+    await assert.rejects(read(schedule), { code: 'ENOENT' })
+  }
+})
+
+test('one v3 table cannot authorize recovery with an unknown or damaged companion table', async t => {
+  const { options, workspace, session } = await fixture(t)
+  await protectUpgrade(options)
+  await put(workspace, initializedWorkspace)
+  for (const value of ['{', table('workspace', 3), table('schedule', 4)]) {
+    await put(join(dirname(workspace), 'schedule.json'), value)
+    assert.throws(() => readUpgradeState(options))
+    await assert.rejects(previewUpgradeRestore(options))
+    await assert.rejects(protectUpgrade(options))
+    assert.equal(await read(session), 'old')
+  }
 })
 
 test('beginUpgrade reports an already converted v3 storage without prompting an infinite re-backup loop', async t => {
