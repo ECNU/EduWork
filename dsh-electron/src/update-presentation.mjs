@@ -1,8 +1,21 @@
 // Read-only conversion from the product updater snapshot to the official
 // Desktop update presentation. Content updates are intentionally not mapped.
 const IDLE = new Set(['idle', 'up_to_date', 'current', 'installed', 'disabled'])
-const FAILED_OPERATIONS = new Set(['check', 'download', 'install'])
+const FAILED_OPERATIONS = new Set(['check', 'download', 'install', 'configuration'])
+const DOWNLOAD_FAILURES = new Set(['space', 'permission', 'busy'])
+const PREPARATION_FAILURES = new Set(['stop-failed', 'tasks-changed', 'tasks-unavailable', 'fullscreen-timeout'])
 const VERIFYING_STAGES = new Set(['verifying', 'extracting'])
+
+// Both DSH presenters classify the same input. A cause is only meaningful for
+// its own operation. Never pass arbitrary failure strings through to the Web UI.
+export function desktopUpdateErrorState(update) {
+  const { failedOperation, error } = update
+  if (!FAILED_OPERATIONS.has(failedOperation) || (failedOperation === 'configuration' && !update.installedFailure)) return null
+  const { downloadFailure, preparationFailure } = update.installedFailure ?? {}
+  return { phase: 'error', failedOperation, message: typeof error === 'string' ? error : undefined,
+    ...(failedOperation === 'download' && DOWNLOAD_FAILURES.has(downloadFailure) && { downloadFailure }),
+    ...(failedOperation === 'install' && PREPARATION_FAILURES.has(preparationFailure) && { preparationFailure }) }
+}
 
 function version(update) {
   const value = update.latestVersion
@@ -24,9 +37,10 @@ function withVersion(presentation, update) {
 
 /**
  * @param status - One updateCoordinator snapshot, or null when no backend exists yet.
+ * @param presentError - The pinned shell's presentDesktopUpdate function.
  * @returns Official presentation, or null when the snapshot cannot be classified.
  */
-export function desktopUpdatePresentation(status) {
+export function desktopUpdatePresentation(status, presentError) {
   if (status === null || status === undefined) return { phase: 'idle' }
   if (typeof status !== 'object' || Array.isArray(status)) return null
   const update = status.update
@@ -36,7 +50,11 @@ export function desktopUpdatePresentation(status) {
   // A real failure must win over enabled=false, which also covers startup errors.
   // Without a proven operation there is no truthful official failure kind.
   if (state === 'error') {
-    return FAILED_OPERATIONS.has(update.failedOperation) ? { phase: 'error', failure: update.failedOperation } : null
+    const error = desktopUpdateErrorState(update)
+    if (!error) return null
+    // Only the installed DSH backend supplies these causes and DSH diagnostics.
+    const failure = update.installedFailure && presentError ? presentError(error).failure : error.failedOperation
+    return { phase: 'error', failure }
   }
   if (IDLE.has(state)) return { phase: 'idle' }
   if (state === 'checking') return { phase: 'checking' }

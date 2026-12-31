@@ -28,10 +28,10 @@ test('the desktop entry can be reproduced from the original npm package',
     assert.throws(() => verifyBundleSource(original, [bundlePatch]), /Unexpected app-boot bytes/)
   })
 
-async function fixture(t) {
+async function fixture(t, layout) {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-bundles-'))
   t.after(() => rm(root, { recursive: true, force: true }))
-  const d = join(root, 'product/d'), dir = join(root, 'home/profiles/desktop')
+  const d = join(root, 'product', layout), dir = join(root, 'home/profiles/desktop')
   const anchor = join(d, 'package.json'), manifest = join(dir, 'package.json')
   const { loadProfileDirectory, readBundlePatches, resolveBundleDir } = await import(
     pathToFileURL(resolve(runtime, 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js')))
@@ -48,17 +48,24 @@ async function fixture(t) {
   await install(join(dir, 'node_modules', core), core, '2.0.0', 'shadow')
   await write(anchor, { name: 'eduwork-product-runtime', private: true, dependencies: { [manual]: '1.0.0', [core]: '1.0.0' } })
   const assembly = join(root, 'product/assembly.json')
-  await write(assembly, { kind: 'eduwork-web', optionalBundles: [manual] })
+  await write(assembly, { kind: 'eduwork-web', optionalBundles: [manual],
+    ...(layout === 'app.asar/dsh' && { runtimeLayout: 'asar-dsh' }) })
   await write(manifest, { dependencies: { [manual]: '2.0.0', [core]: '2.0.0' },
     dsh: { profile: { bundles: [manual] } } })
   const load = () => loadProfileDirectory('dsh', dir, anchor)
   const reread = () => readBundlePatches('dsh', { dir, installAnchor: anchor })
-  return { assembly, d, dir, manifest, local, load, reread, locate: name => resolveBundleDir('dsh', name, anchor, dir) }
+  return { assembly, d, dir, manifest, local, load, reread,
+    locate: (name, file = anchor) => resolveBundleDir('dsh', name, file, dir) }
 }
 
 const options = { skip: !runtime && 'Set EDUWORK_DSH030_DESKTOP_RUNTIME to the isolated desktop Runtime' }
-test('a retained optional install supplies its own entry at boot and on settings reload', options, async t => {
-  const f = await fixture(t)
+function testLayouts(title, run) {
+  for (const layout of ['d', 'app.asar/dsh']) {
+    test(`${title} (${layout})`, options, async t => run(await fixture(t, layout)))
+  }
+}
+
+testLayouts('a retained optional install supplies its own entry at boot and on settings reload', async f => {
   const profile = f.load()
   assert.deepEqual(profile.skippedBundles, [])
   assert.equal(profile.layers[0].patches[0].insert[0].id, 'new-entry')
@@ -68,13 +75,13 @@ test('a retained optional install supplies its own entry at boot and on settings
   assert.deepEqual(f.reread(), [])
 })
 
-test('the product controls eligibility and a stray folder cannot override a bundled plugin', options, async t => {
-  const f = await fixture(t)
+testLayouts('the product controls eligibility and a stray folder cannot override a bundled plugin', async f => {
   const shipped = join(f.d, 'node_modules', manual)
   assert.equal(f.locate(core), join(f.d, 'node_modules', core))
-  await write(f.assembly, { kind: 'eduwork-web', optionalBundles: [] })
+  const assembly = await json(f.assembly)
+  await write(f.assembly, { ...assembly, optionalBundles: [] })
   assert.equal(f.locate(manual), shipped)
-  await write(f.assembly, { kind: 'eduwork-web', optionalBundles: [manual] })
+  await write(f.assembly, assembly)
   await write(f.manifest, { ...await json(f.manifest), dependencies: {} })
   assert.equal(f.locate(manual), shipped)
   await write(f.manifest, { dependencies: { [manual]: '2.0.0' } })
@@ -82,8 +89,21 @@ test('the product controls eligibility and a stray folder cannot override a bund
   assert.equal(f.locate(manual), shipped)
 })
 
-test('an incompatible retained bundle is skipped instead of combining it with a shipped patch', options, async t => {
-  const f = await fixture(t)
+test('only app.asar/dsh may use the outer assembly and never an inner copy', options, async t => {
+  const f = await fixture(t, 'app.asar/dsh')
+  const otherAnchor = join(f.d, 'other.json')
+  await write(otherAnchor, await json(join(f.d, 'package.json')))
+  assert.equal(f.locate(manual, otherAnchor), join(f.d, 'node_modules', manual))
+  await write(join(f.d, '..', 'assembly.json'), await json(f.assembly))
+  await unlink(f.assembly)
+  assert.equal(f.locate(manual), join(f.d, 'node_modules', manual))
+  for (const layout of ['other.asar/dsh', 'app.asar.unpacked/dsh', 'app.asar/other']) {
+    const other = await fixture(t, layout)
+    assert.equal(other.locate(manual), join(other.d, 'node_modules', manual), layout)
+  }
+})
+
+testLayouts('an incompatible retained bundle is skipped instead of combining it with a shipped patch', async f => {
   const path = join(f.local, 'package.json')
   await write(path, { ...await json(path), engines: { dsh: '0.2.2-rc.3' } })
   const profile = f.load()
@@ -92,8 +112,7 @@ test('an incompatible retained bundle is skipped instead of combining it with a 
   assert.match(profile.skippedBundles[0].reason, /incompatible.*engines.dsh/i)
 })
 
-test('a removed optional install cannot supply code for a shipped entry', options, async t => {
-  const f = await fixture(t)
+testLayouts('a removed optional install cannot supply code for a shipped entry', async f => {
   const marker = join(f.dir, 'loaded.txt')
   for (const dir of [f.local, join(f.d, 'node_modules', manual)]) {
     const { version } = await json(join(dir, 'package.json'))
