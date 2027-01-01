@@ -21,6 +21,7 @@ import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins as fina
 export { finalizeWindowsPlugins }
 import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
+import { installFrameNatives } from './frame-natives.mjs'
 import { loadUserConfig } from '../../dsh-host/user-config.mjs'
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
@@ -223,6 +224,9 @@ export async function assembleWindows({
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'win32-x64')
   if (expectedPlugins) await finalizeWindowsPlugins(join(output, 'resources/product'), identity, expectedPlugins)
+  if (identity.dshVersion?.startsWith('0.3.')) {
+    await installFrameNatives({ shellBuild, app, runtime: join(output, 'resources/product/d'), platform: 'win32-x64', receipt })
+  }
   await ensureDir(join(output, 'resources/runtime/bin'))
   await copyFileTo(join(scriptRoot, 'node-bin/node.cmd'), join(output, 'resources/runtime/bin/node.cmd'))
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))

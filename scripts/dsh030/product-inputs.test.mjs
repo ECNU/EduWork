@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { copyPlugins } from './prepare-product.mjs'
 import test from 'node:test'
 import { candidate } from './check.mjs'
-import { developmentIdentity, adaptPrivateManifest, checkExtras, expectedWindowsPlugins, extrasFile, json, pluginNames } from './product-inputs.mjs'
+import { developmentIdentity, adaptPrivateManifest, checkExtras, expectedWindowsPlugins, extrasFile, json, pluginNames, productRuntimeManifest } from './product-inputs.mjs'
 import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
 import { pinnedDistribution } from '../pinned-distribution.mjs'
 
@@ -19,6 +19,37 @@ const identity = {
 }
 
 const desktop = process.env.EDUWORK_DSH030_DESKTOP_RUNTIME
+test('the product anchor adds only shipped DSH options alongside product packages', async t => {
+  const runtime = await mkdtemp(join(tmpdir(), 'eduwork-options-'))
+  t.after(() => rm(runtime, { recursive: true, force: true }))
+  const version = baseline.packageVersion
+  const option = '@deepseek-ai/dsh-experimental-forge-bundle'
+  const install = async (name, fields) => {
+    const dir = join(runtime, 'node_modules', name)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'package.json'), JSON.stringify({ name, version, ...fields }))
+    return dir
+  }
+  const original = { dependencies: { '@deepseek-ai/dsh': version } }
+  const anchor = join(runtime, 'package.json')
+  await writeFile(anchor, JSON.stringify(original))
+  const catalog = await install('@deepseek-ai/dsh-official-bundles', { main: 'index.mjs' })
+  await writeFile(join(catalog, 'index.mjs'), `export const OPTIONAL_BUNDLES = ['${option}']`)
+  await install('@deepseek-ai/dsh', { dependencies: { [option]: version, unrelated: '1.0.0' } })
+  await install('@eduwork/test', { version: '1.2.3' })
+  const bundle = { dsh: { bundle: { patch: './cordis.patch.yml' } } }
+  await install(option, bundle)
+  const build = () => productRuntimeManifest(runtime, ['@eduwork/test'])
+  assert.deepEqual((await build()).dependencies, {
+    ...original.dependencies, [option]: version, '@eduwork/test': '1.2.3',
+  })
+  assert.deepEqual(await json(anchor), original)
+  await install(option, { ...bundle, version: '0.0.0' })
+  await assert.rejects(build, /Unexpected official bundle version/)
+  await install(option, {})
+  await assert.rejects(build, /Missing official bundle patch/)
+})
+
 test('0.3 candidates keep the existing development profile across Runtime upgrades', { skip: !desktop }, async () => {
   const next = await developmentIdentity(desktop, identity.version)
   assert.equal(next.distribution, 'eduwork-rc2-dev')

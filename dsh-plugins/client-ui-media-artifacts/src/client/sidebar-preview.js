@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { parseFileAddress, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { isAbsoluteWorkspacePath, parseFileAddress, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import { basename, extension, resolveSessionFilePath } from './deliverable-utils.js'
 
 const h = React.createElement
@@ -32,17 +32,17 @@ export function formatPreviewError(error, locale) {
   if (code === 'ARTIFACT_PREVIEW_TOO_LARGE' || limitMatch) {
     if (lang === 'en') {
       return limitMB
-        ? `File exceeds the ${limitMB} MB inline preview limit; use Open with app instead.`
-        : 'File exceeds the inline preview size limit; use Open with app instead.'
+        ? `File exceeds the ${limitMB} MB inline preview limit.`
+        : 'File exceeds the inline preview size limit.'
     }
     return limitMB
-      ? `文件超过 ${limitMB} MB 内联预览上限，请改用本机应用打开。`
-      : '文件超过内联预览大小上限，请改用本机应用打开。'
+      ? `文件超过 ${limitMB} MB 内联预览上限。`
+      : '文件超过内联预览大小上限。'
   }
   if (code === 'ARTIFACT_PREVIEW_UNSUPPORTED_TYPE' || /does not support inline preview/iu.test(message)) {
     return lang === 'en'
-      ? 'This file type does not support inline preview; use Open with app instead.'
-      : '当前文件类型暂不支持内联预览，请改用本机应用打开。'
+      ? 'This file type does not support inline preview.'
+      : '当前文件类型暂不支持内联预览。'
   }
   if (code === 'ARTIFACT_PREVIEW_OUTSIDE_WORKSPACE' || /must stay inside the current workspace/iu.test(message)) {
     return lang === 'en'
@@ -76,50 +76,81 @@ export function formatPreviewError(error, locale) {
   return lang === 'en' ? 'File preview is temporarily unavailable.' : '文件预览暂时不可用'
 }
 
+// The pinned 0.4 client added host-aware file addresses and WorkspaceLocation
+// together. Probe the local codec once, never retry a denied stat as a local path.
+const usesLocation = parseFileAddress(sessionFileAddress('probe', 'file', 'remote'))?.hostId === 'remote'
+
+function localSessionFile(address) {
+  const file = parseFileAddress(address)
+  // rc.5 ignores the host query, including on tabs persisted by a newer client.
+  if (file?.scope !== 'session' || file.hostId !== undefined || /[?&]host=/u.test(address)) return undefined
+  return file
+}
+
 // DSH owns tabs, navigation, splitting and fullscreen. This extension only
 // supplies playback for formats the official document viewer does not render.
 export const artifactTabDefinition = {
   id, kind: 'eduwork-artifact', priority: 'extension',
   patterns: renderedExtensions.map(value => `*.${value}`),
   canOpen: address => {
-    const file = parseFileAddress(address)
-    return file?.scope === 'session' && renderedExtensions.includes(extension(file.path))
+    const file = localSessionFile(address)
+    return Boolean(file && renderedExtensions.includes(extension(file.path)))
   },
   title: address => basename(parseFileAddress(address)?.path || address),
 }
 
-function readSessionRemote(ctx) {
-  if (typeof ctx?.get === 'function') {
-    const injected = ctx.get('remote.session')
-    if (injected) return injected
-  }
-  try {
-    return ctx?.remote?.session
-  } catch {
-    return undefined
-  }
-}
+// Resolve the action only after the desktop and the target are both available.
+// The Host permits stat outside the workspace. Match its resolved path against
+// the same owning Session root that artifactPreview.read uses, never the
+// selected Session or a URL from the player.
+export function createSessionOpenFileResolver(ctx, lifetime) {
+  const desktop = ctx.get('remote.desktopFiles')
+  const files = ctx.get('remote.workspaceFiles')
+  const sessions = ctx.get('sessions')
+  if (typeof desktop?.canOpen !== 'function' || typeof desktop.open !== 'function'
+    || typeof files?.stat !== 'function' || typeof sessions?.list?.getSnapshot !== 'function') return undefined
 
-function readSessionsService(ctx) {
-  if (typeof ctx?.get === 'function') return ctx.get('sessions')
-  try {
-    return ctx?.sessions
-  } catch {
-    return undefined
-  }
-}
-
-export function createSessionOpenFile(ctx) {
-  const openWorkspacePath = readSessionRemote(ctx)?.openWorkspacePath
-  const sessions = readSessionsService(ctx)
-  if (typeof openWorkspacePath !== 'function' || typeof sessions?.list?.getSnapshot !== 'function') return undefined
-  return async (sessionId, filePath) => {
-    const open = readSessionRemote(ctx)?.openWorkspacePath
-    if (typeof open !== 'function') throw new Error('当前宿主不支持使用本机应用打开文件')
-    const cwd = readSessionsService(ctx)?.list?.getSnapshot?.()?.byId?.[sessionId]?.cwd
-    const target = resolveSessionFilePath(cwd, filePath)
-    const result = await open({ path: target })
-    if (result?.ok !== true) throw new Error(result?.error?.message || '无法使用本机应用打开文件')
+  return async (sessionId, path, tabSignal) => {
+    const signal = AbortSignal.any([lifetime, tabSignal])
+    signal.throwIfAborted()
+    const root = () => sessions.list.getSnapshot().byId[sessionId]?.cwd
+    const cwd = root()
+    if (!cwd || !isAbsoluteWorkspacePath(cwd) || !renderedExtensions.includes(extension(path))) {
+      throw new Error('当前会话的文件地址不可用')
+    }
+    const expected = resolveSessionFilePath(cwd, path)
+    // File addresses use '/', but a Windows Host returns native separators.
+    const asHostPath = /^[A-Za-z]:[\\/]/u.test(cwd) || cwd.startsWith('\\\\')
+      ? expected.replaceAll('/', '\\') : expected
+    const verify = async () => {
+      signal.throwIfAborted()
+      const available = await desktop.canOpen()
+      signal.throwIfAborted()
+      if (available?.ok !== true || available.value !== true) throw new Error('当前无法使用本机应用打开文件')
+      if (root() !== cwd) throw new Error('会话工作区已变化，请刷新预览')
+      const result = await files.stat(sessionId, usesLocation ? { path: asHostPath } : path, signal)
+      signal.throwIfAborted()
+      if (result?.ok !== true) throw new Error('无法确认文件状态，请刷新预览')
+      const absolute = result.value?.absolutePath
+      if (root() !== cwd || typeof absolute !== 'string' || !isAbsoluteWorkspacePath(absolute)
+        || absolute !== asHostPath || typeof result.value.version !== 'string') {
+        throw new Error('文件路径已变化，请刷新预览')
+      }
+      return result.value
+    }
+    const before = await verify()
+    return async () => {
+      // Re-check at the gesture. A stale button must not launch a replacement
+      // file or follow a changed link, even if the original preview still plays.
+      const current = await verify()
+      signal.throwIfAborted()
+      if (current.version !== before.version) {
+        throw new Error('文件已变化，请刷新预览')
+      }
+      const opened = await desktop.open({ path: current.absolutePath }, signal)
+      signal.throwIfAborted()
+      if (opened?.ok !== true) throw new Error('无法使用本机应用打开文件，请检查文件与默认应用设置后刷新预览')
+    }
   }
 }
 
@@ -129,30 +160,28 @@ const EMPTY_OPEN_FILE_STORE = Object.freeze({
 })
 
 export function observeSessionOpenFile(ctx) {
-  let current = typeof ctx?.inject === 'function' ? undefined : createSessionOpenFile(ctx)
+  let current, lifetime
   const listeners = new Set()
   const notify = next => {
     if (current === next) return
     current = next
     for (const listener of [...listeners]) listener()
   }
-  if (typeof ctx?.inject === 'function') {
-    ctx.inject(['remote.session', 'sessions'], inner => {
-      const next = createSessionOpenFile(inner)
-      notify(next)
-      if (typeof inner?.effect === 'function') {
-        inner.effect(() => () => {
-          if (current === next) notify(undefined)
-        }, 'eduwork: sidebar open-file availability')
-      }
-    })
-  }
-  if (typeof ctx?.effect === 'function') {
-    ctx.effect(() => () => {
-      notify(undefined)
-      listeners.clear()
-    }, 'eduwork: clear sidebar open-file observer')
-  }
+  ctx.inject?.(['remote.desktopFiles', 'remote.workspaceFiles', 'sessions'], inner => {
+    lifetime?.abort()
+    const scope = new AbortController()
+    lifetime = scope
+    notify(createSessionOpenFileResolver(inner, scope.signal))
+    inner.effect(() => () => {
+      scope.abort()
+      if (lifetime === scope) notify(undefined)
+    }, 'eduwork: sidebar open-file availability')
+  })
+  ctx.effect(() => () => {
+    lifetime?.abort()
+    notify(undefined)
+    listeners.clear()
+  }, 'eduwork: clear sidebar open-file observer')
   return {
     getSnapshot: () => current,
     subscribe: listener => {
@@ -183,24 +212,30 @@ export function MediaPreviewContent({ preview, onRetry, onOpen, onReveal, busyAc
     h(video ? 'video' : 'audio', {
       key: preview.data, src: preview.data, controls: true, preload: 'metadata',
       'aria-label': preview.name,
-      onError: () => setError('无法播放此文件，可重试、使用本机应用打开或下载后查看。'),
+      onError: () => setError('无法播放此文件。'),
       style: { display: 'block', width: '100%', maxHeight: '100%', objectFit: 'contain' },
     }))
 }
 
+// These preview failures occur after the Host has checked the Session root
+// and the regular file. Never turn a permission or lookup failure into an open.
+const recoverableErrors = new Set([
+  'ARTIFACT_PREVIEW_TOO_LARGE', 'ARTIFACT_PREVIEW_UNSUPPORTED_TYPE', 'ARTIFACT_PREVIEW_TRANSPORT_UNAVAILABLE',
+])
+
 export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile, openFileStore }) {
   const store = openFileStore ?? EMPTY_OPEN_FILE_STORE
-  const observedOpenFile = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
-  const effectiveOpenFile = typeof openFile === 'function' ? openFile : observedOpenFile
+  const resolveOpen = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const { tab } = useTabInfo()
-  const file = parseFileAddress(tab.contentId)
-  const ownerSession = file?.scope === 'session' ? file.sessionId : undefined
+  const file = localSessionFile(tab.contentId)
+  const ownerSession = file?.sessionId
   const path = file?.path
   const canAct = Boolean(ownerSession && path)
   const [read, setRead] = useState({ busy: true })
   const [retry, setRetry] = useState(0)
   const [actionError, setActionError] = useState('')
   const [busyAction, setBusyAction] = useState(null)
+  const [prepared, setPrepared] = useState(null)
   const actionRequest = useRef(0)
   useEffect(() => {
     let disposed = false
@@ -213,26 +248,50 @@ export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile, ope
       tab.actions.openResource(tab.contentId, { replaceTab: true })
       return
     }
+    const target = { ownerSession, path, revision: tab.navigation.revision, signal: tab.signal, retry }
     previewFile(ownerSession, path).then(
-      preview => { if (!disposed && !tab.signal.aborted) setRead({ preview }) },
-      error => { if (!disposed && !tab.signal.aborted) setRead({ error: formatPreviewError(error) }) },
+      preview => { if (!disposed && !target.signal.aborted) setRead({ preview, target }) },
+      error => {
+        if (!disposed && !target.signal.aborted) {
+          setRead({ error: formatPreviewError(error), target: recoverableErrors.has(error?.code) ? target : undefined })
+        }
+      },
     )
     return () => { disposed = true; actionRequest.current += 1 }
   }, [ownerSession, path, tab.navigation.revision, tab.signal, retry])
+  const target = read.target
+  const current = target && target.ownerSession === ownerSession && target.path === path
+    && target.signal === tab.signal && !tab.signal.aborted && target.revision === tab.navigation.revision && target.retry === retry
+  useLayoutEffect(() => {
+    if (!current || !resolveOpen || openFile) return
+    const pending = new AbortController()
+    const signal = AbortSignal.any([target.signal, pending.signal])
+    resolveOpen(target.ownerSession, target.path, signal).then(
+      invoke => { if (!signal.aborted) setPrepared({ target, resolveOpen, invoke }) },
+      () => { if (!signal.aborted) setPrepared(null) },
+    )
+    return () => pending.abort()
+  }, [current, target, resolveOpen, openFile])
+  if (!canAct) return h('p', { role: 'alert' }, '文件地址不可用')
   const runAction = async (kind, action) => {
     const id = ++actionRequest.current
     setBusyAction(kind)
     setActionError('')
     try { await action() }
     catch (error) {
-      if (actionRequest.current === id) setActionError(formatPreviewError(error))
+      if (actionRequest.current === id && !tab.signal.aborted && error?.name !== 'AbortError') {
+        if (kind === 'open') setPrepared(null)
+        setActionError(formatPreviewError(error))
+      }
     } finally {
       if (actionRequest.current === id) setBusyAction(null)
     }
   }
   const actionBusy = busyAction !== null
   const reveal = () => runAction('reveal', () => revealFile(ownerSession, path))
-  const open = typeof effectiveOpenFile === 'function' ? () => runAction('open', () => effectiveOpenFile(ownerSession, path)) : undefined
+  const invoke = typeof openFile === 'function' ? () => openFile(ownerSession, path)
+    : current && prepared?.target === target && prepared.resolveOpen === resolveOpen ? prepared.invoke : undefined
+  const open = invoke ? () => runAction('open', invoke) : undefined
   const reload = () => setRetry(value => value + 1)
   return h('section', { 'data-eduwork-artifact-tab': '', 'aria-label': `预览 ${path || ''}`, 'aria-busy': Boolean(read.busy || actionBusy), style: { height: '100%', minHeight: 0, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)', color: 'var(--dsw-alias-label-primary)', background: 'var(--dsw-alias-bg-base)' } },
     h('header', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: 10, borderBottom: '1px solid var(--dsw-alias-border-l2)' } },

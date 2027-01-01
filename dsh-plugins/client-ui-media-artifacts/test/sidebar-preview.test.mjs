@@ -6,7 +6,9 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === 'react') return { url: 'virtual:react-stub', shortCircuit: true }
     if (specifier === 'react-dom') return { url: 'virtual:empty-stub', shortCircuit: true }
-    if (specifier === '@deepseek-ai/dsh-util-workspace-path') return { url: 'virtual:workspace-path-stub', shortCircuit: true }
+    if (specifier === '@deepseek-ai/dsh-util-workspace-path') {
+      return { url: context.parentURL.endsWith('?rc5') ? 'virtual:workspace-path-rc5' : 'virtual:workspace-path-stub', shortCircuit: true }
+    }
     if (specifier === '@chatecnu-work/dsh-artifact-preview-native/remote') return { url: 'virtual:preview-remote-stub', shortCircuit: true }
     if (specifier === '@eduwork/dsh-artifact-services/office-preview-client') return { url: 'virtual:empty-stub', shortCircuit: true }
     if (specifier === '@deepseek-ai/dsh-session/surface') return { url: 'virtual:empty-stub', shortCircuit: true }
@@ -27,7 +29,8 @@ const hooks = registerHooks({
             },
           }
           export default React
-          export function useEffect() {}
+          export function useEffect(callback) { globalThis.__testEffects?.push(callback) }
+          export const useLayoutEffect = useEffect
           export function useSyncExternalStore(_sub, getSnap) { return getSnap() }
           export function useRef(initial) { return { current: initial } }
           export function useState(initial) {
@@ -35,8 +38,9 @@ const hooks = registerHooks({
             if (Array.isArray(globalThis.__testStateSequence)) {
               const idx = globalThis.__testStateIndex ?? 0
               globalThis.__testStateIndex = idx + 1
-              const next = idx < globalThis.__testStateSequence.length ? globalThis.__testStateSequence[idx] : value
-              return [next, () => {}]
+              const sequence = globalThis.__testStateSequence
+              const next = idx in sequence ? sequence[idx] : value
+              return [next, update => { sequence[idx] = typeof update === 'function' ? update(next) : update }]
             }
             return [globalThis.__testStateOverride ?? value, () => {}]
           }
@@ -53,20 +57,24 @@ const hooks = registerHooks({
         source: 'export const mountOfficePreview = () => ({}); export const isAppendSurfaceEvent = () => false; export const MarkdownText = () => null; export const IconPaperclipOutline16 = () => null; export const IconPlusOutline16 = () => null; export const createPortal = v => v; export const formatFileMention = () => ""; export const workspaceFileReference = () => ({});',
       }
     }
-    if (url === 'virtual:workspace-path-stub') {
+    if (url === 'virtual:workspace-path-stub' || url === 'virtual:workspace-path-rc5') {
       return {
         format: 'module',
         shortCircuit: true,
         source: `
-          export function sessionFileAddress(sessionId, path) {
+          export function isAbsoluteWorkspacePath(path) { return path.startsWith('/') || /^[A-Za-z]:[\\\\/]/.test(path) }
+          const hosts = ${url === 'virtual:workspace-path-stub'}
+          export function sessionFileAddress(sessionId, path, hostId) {
             return 'session://' + encodeURIComponent(sessionId) + '/' + encodeURIComponent(path)
+              + (hosts && hostId ? '?host=' + encodeURIComponent(hostId) : '')
           }
           export function parseFileAddress(address) {
             if (typeof address !== 'string' || !address.startsWith('session://')) return null
-            const rest = address.slice('session://'.length)
+            const [rest, query] = address.slice('session://'.length).split('?')
+            const hostId = hosts ? new URLSearchParams(query).get('host') ?? undefined : undefined
             const slash = rest.indexOf('/')
             if (slash <= 0) return null
-            return { scope: 'session', sessionId: decodeURIComponent(rest.slice(0, slash)), path: decodeURIComponent(rest.slice(slash + 1)) }
+            return { scope: 'session', sessionId: decodeURIComponent(rest.slice(0, slash)), path: decodeURIComponent(rest.slice(slash + 1)), hostId }
           }
         `,
       }
@@ -75,7 +83,7 @@ const hooks = registerHooks({
   },
 })
 
-const { ArtifactTab, artifactTabDefinition, createSessionOpenFile, formatPreviewError, MediaPreviewContent, installSidebarPreview, observeSessionOpenFile } = await import('../src/client/sidebar-preview.js')
+const { ArtifactTab, artifactTabDefinition, createSessionOpenFileResolver, formatPreviewError, MediaPreviewContent, installSidebarPreview } = await import('../src/client/sidebar-preview.js')
 const { installArtifactInteractiveStyle } = await import('../src/client/index.js')
 test.after(() => {
   delete globalThis.__testStateOverride
@@ -91,74 +99,154 @@ function findAll(node, predicate, out = []) {
   return out
 }
 
-test('createSessionOpenFile reuses official session.openWorkspacePath while enforcing workspace containment', async () => {
-  assert.equal(createSessionOpenFile({}), undefined)
-  assert.equal(createSessionOpenFile({ remote: { session: {} }, get: () => undefined }), undefined)
-
-  const calls = []
-  const openFile = createSessionOpenFile({
-    remote: {
-      session: {
-        async openWorkspacePath(request) {
-          calls.push(request)
-          return request.path.endsWith('denied.mp4')
-            ? { ok: false, error: { message: 'native opener unavailable' } }
-            : { ok: true }
-        },
-      },
+function desktopFixture({ cwd = '/workspace/demo', absolutePath = '/workspace/demo/media/clip.mp4' } = {}) {
+  const opens = [], stats = []
+  const session = { cwd }
+  const stat = { absolutePath, version: 'v1' }
+  const desktop = {
+    async canOpen(...args) {
+      assert.equal(args.length, 0)
+      return { ok: true, value: true }
     },
-    get(name) {
-      if (name !== 'sessions') return undefined
-      return {
-        list: {
-          getSnapshot: () => ({ byId: { 'session-1': { cwd: '/workspace/demo' } } }),
-        },
-      }
+    async open(request, signal) {
+      signal.throwIfAborted()
+      opens.push(request)
+      return { ok: true, value: { opened: true } }
     },
-  })
-  assert.equal(typeof openFile, 'function')
-  await openFile('session-1', 'outputs/talk.mp4')
-  assert.deepEqual(calls, [{ path: '/workspace/demo/outputs/talk.mp4' }])
+  }
+  const files = {
+    async stat(id, path, signal) {
+      signal.throwIfAborted()
+      stats.push([id, path])
+      return { ok: true, value: { ...stat } }
+    },
+  }
+  const services = {
+    'remote.desktopFiles': desktop,
+    'remote.workspaceFiles': files,
+    sessions: { list: { getSnapshot: () => ({ byId: { owner: session, selected: { cwd: '/elsewhere' } } }) } },
+  }
+  const scope = {
+    get(name) { return services[name] },
+    get remote() { throw new Error('must use injected services') },
+  }
+  const tab = new AbortController()
+  const prepare = createSessionOpenFileResolver(scope, new AbortController().signal)
+  const resolve = (path = 'media/clip.mp4', owner = 'owner') => prepare(owner, path, tab.signal)
+  return { scope, session, stat, services, desktop, files, opens, stats, resolve, tab }
+}
 
-  await assert.rejects(openFile('session-1', '../outside.mp4'), /当前工作区内/)
-  await assert.rejects(openFile('missing-session', 'outputs/talk.mp4'), /工作区/)
-  await assert.rejects(openFile('session-1', 'outputs/denied.mp4'), /native opener unavailable/)
-  assert.equal(calls.length, 2)
+test('rc.2 desktop stats the absolute local location for the owning Session, with a fresh stat at click', async () => {
+  const f = desktopFixture()
+  const open = await f.resolve()
+  assert.deepEqual(f.opens, [])
+  await open()
+  assert.deepEqual(f.stats, [['owner', { path: f.stat.absolutePath }], ['owner', { path: f.stat.absolutePath }]])
+  assert.deepEqual(f.opens, [{ path: f.stat.absolutePath }])
+
+  for (const cwd of ['C:\\工作区\\课程', 'C:/工作区/课程']) {
+    const windows = desktopFixture({ cwd, absolutePath: 'C:\\工作区\\课程\\音频 #1%.mp3' })
+    await (await windows.resolve('C:/工作区/课程/音频 #1%.mp3'))()
+    assert.deepEqual(windows.stats, Array(2).fill(['owner', { path: windows.stat.absolutePath }]))
+    assert.deepEqual(windows.opens, [{ path: windows.stat.absolutePath }])
+  }
 })
 
-test('createSessionOpenFile reads remote.session via ctx.get without triggering Cordis uninjected property throw', async () => {
-  const strictRemote = new Proxy({}, {
-    get(_target, prop) {
-      if (prop === 'session') throw new Error('cannot get property "remote.session" without inject')
-      return undefined
-    },
-  })
-  // When remote.session is unavailable, strict Cordis proxy must degrade to undefined without throwing (with or without ctx.get).
-  assert.equal(createSessionOpenFile({ remote: strictRemote, get: () => undefined }), undefined)
-  assert.equal(createSessionOpenFile({ remote: strictRemote }), undefined)
+test('rc.5 keeps the original string stat contract for the owning Session', async () => {
+  const legacy = await import('../src/client/sidebar-preview.js?rc5')
+  const f = desktopFixture()
+  const prepare = legacy.createSessionOpenFileResolver(f.scope, new AbortController().signal)
+  const open = await prepare('owner', 'media/clip.mp4', f.tab.signal)
+  await open()
+  assert.deepEqual(f.stats, [['owner', 'media/clip.mp4'], ['owner', 'media/clip.mp4']])
+  assert.deepEqual(f.opens, [{ path: f.stat.absolutePath }])
+})
 
-  // When remote.session is available via ctx.get('remote.session'), never touch ctx.remote.session directly.
-  const calls = []
-  const openFile = createSessionOpenFile({
-    remote: strictRemote,
-    get(name) {
-      if (name === 'remote.session') {
-        return {
-          async openWorkspacePath(request) {
-            calls.push(request)
-            return { ok: true }
-          },
-        }
-      }
-      if (name === 'sessions') {
-        return { list: { getSnapshot: () => ({ byId: { 'session-cordis': { cwd: '/workspace/cordis' } } }) } }
-      }
-      return undefined
-    },
-  })
-  assert.equal(typeof openFile, 'function')
-  await openFile('session-cordis', 'audio/clip.wav')
-  assert.deepEqual(calls, [{ path: '/workspace/cordis/audio/clip.wav' }])
+test('remote file addresses never enter a local preview, including restored tabs', async () => {
+  const legacy = await import('../src/client/sidebar-preview.js?rc5')
+  const tab = { contentId: 'session://owner/media%2Fclip.mp4?host=other', navigation: { revision: 1 }, signal: new AbortController().signal }
+  const unexpected = () => assert.fail('remote tab invoked a local action')
+  for (const api of [legacy, { artifactTabDefinition, ArtifactTab }]) {
+    assert.equal(api.artifactTabDefinition.canOpen(tab.contentId), false)
+    globalThis.__testEffects = []
+    try {
+      const tree = api.ArtifactTab({ useTabInfo: () => ({ tab }), previewFile: unexpected, revealFile: unexpected, openFile: unexpected })
+      for (const effect of globalThis.__testEffects) effect()
+      assert.equal(tree.props.role, 'alert')
+      assert.equal(findAll(tree, node => node.type === 'button').length, 0)
+    } finally {
+      delete globalThis.__testEffects
+    }
+  }
+})
+
+test('stat permits files outside the workspace, so reject unsafe requests and mismatched paths', async () => {
+  const f = desktopFixture()
+  for (const path of ['../outside.mp4', '/elsewhere/clip.mp4', '//server/share/clip.mp4', 'D:clip.mp4', 'not-media.exe']) {
+    await assert.rejects(f.resolve(path), /工作区|文件地址/)
+  }
+  await assert.rejects(f.resolve('clip.mp4', 'missing'), /文件地址/)
+  assert.deepEqual(f.stats, [])
+  for (const absolute of ['/workspace/demo-2/media/clip.mp4', '/workspace/demo/media/other.mp4', 'media/clip.mp4', undefined]) {
+    f.stat.absolutePath = absolute
+    await assert.rejects(f.resolve(), /文件路径/)
+  }
+  assert.deepEqual(f.opens, [])
+})
+
+test('unavailable or denied desktop and stat calls never expose an opener or fall back to session', async () => {
+  const f = desktopFixture()
+  f.services['remote.session'] = { openWorkspacePath() { assert.fail('obsolete fallback') } }
+  for (const key of Object.keys(f.services).filter(key => key !== 'remote.session')) {
+    assert.equal(createSessionOpenFileResolver({ get: name => name === key ? undefined : f.services[name] }), undefined)
+  }
+  const saved = f.desktop.canOpen
+  for (const answer of [{ ok: true, value: false }, { ok: false, value: true }, undefined]) {
+    f.desktop.canOpen = async () => answer
+    await assert.rejects(f.resolve(), /当前无法/)
+  }
+  f.desktop.canOpen = async () => { throw new Error('unreachable') }
+  await assert.rejects(f.resolve(), /unreachable/)
+  assert.deepEqual(f.stats, [])
+  f.desktop.canOpen = saved
+  f.files.stat = async () => ({ ok: false, error: { code: 'denied' } })
+  await assert.rejects(f.resolve(), /无法确认/)
+  assert.deepEqual(f.opens, [])
+})
+
+test('refuse a stale action after the workstation, file, permission, or Session changes', async () => {
+  for (const change of [
+    f => { f.session.cwd = '/other' },
+    f => { f.stat.absolutePath = '/elsewhere/clip.mp4' },
+    f => { f.stat.version = 'v2' },
+    f => { f.desktop.canOpen = async () => ({ ok: true, value: false }) },
+    f => { f.files.stat = async () => ({ ok: false }) },
+  ]) {
+    const f = desktopFixture()
+    const open = await f.resolve()
+    change(f)
+    await assert.rejects(open())
+    assert.deepEqual(f.opens, [])
+  }
+  const f = desktopFixture()
+  f.desktop.open = async request => { f.opens.push(request); return { ok: false } }
+  await assert.rejects((await f.resolve())(), /无法使用本机应用/)
+  assert.deepEqual(f.opens, [{ path: f.stat.absolutePath }])
+})
+
+test('aborting the tab during stat cancels a pending user gesture even if the carrier still answers', async () => {
+  const f = desktopFixture()
+  const open = await f.resolve()
+  const started = Promise.withResolvers()
+  const wait = Promise.withResolvers()
+  f.files.stat = (_id, _path, signal) => { started.resolve(signal); return wait.promise }
+  const opening = open()
+  const signal = await started.promise
+  f.tab.abort()
+  assert.equal(signal.aborted, true)
+  wait.resolve({ ok: true, value: f.stat })
+  await assert.rejects(opening, { name: 'AbortError' })
+  assert.deepEqual(f.opens, [])
 })
 
 test('sidebar preview exposes open and reveal recovery actions on playback failure without duplicating document ownership', () => {
@@ -206,17 +294,17 @@ test('formatPreviewError localizes structured backend limit and unsupported erro
     code: 'ARTIFACT_PREVIEW_TOO_LARGE',
     details: { limitMB: 2 },
   })
-  assert.equal(formatPreviewError(tooLarge, 'zh'), '文件超过 2 MB 内联预览上限，请改用本机应用打开。')
-  assert.equal(formatPreviewError(tooLarge, 'en'), 'File exceeds the 2 MB inline preview limit; use Open with app instead.')
+  assert.equal(formatPreviewError(tooLarge, 'zh'), '文件超过 2 MB 内联预览上限。')
+  assert.equal(formatPreviewError(tooLarge, 'en'), 'File exceeds the 2 MB inline preview limit.')
 
   // Legacy uncoded English backend message still localizes in zh UI without leaking raw English.
   assert.equal(
     formatPreviewError(new Error('this file type does not support inline preview yet; use Open instead'), 'zh'),
-    '当前文件类型暂不支持内联预览，请改用本机应用打开。',
+    '当前文件类型暂不支持内联预览。',
   )
   assert.equal(
     formatPreviewError({ code: 'ARTIFACT_PREVIEW_UNSUPPORTED_TYPE' }, 'en'),
-    'This file type does not support inline preview; use Open with app instead.',
+    'This file type does not support inline preview.',
   )
   assert.equal(
     formatPreviewError({ code: 'ARTIFACT_PREVIEW_OUTSIDE_WORKSPACE' }, 'zh'),
@@ -254,7 +342,7 @@ test('ArtifactTab tracks per-button busyAction independently for open and reveal
     // busyAction = 'reveal' -> only 定位 shows busy text.
     globalThis.__testStateIndex = 0
     globalThis.__testStateSequence = [
-      { error: '当前文件类型暂不支持内联预览，请改用本机应用打开。' },
+      { error: '当前文件类型暂不支持内联预览。' },
       0,
       '',
       'reveal',
@@ -329,104 +417,113 @@ test('installArtifactInteractiveStyle deduplicates <style data-chatecnu-artifact
   assert.equal(styles.length, 0, 'style is removed once all effects dispose')
 })
 
-test('observeSessionOpenFile reacts to late remote.session/sessions activation and disposal without blocking mount', async () => {
-  const pendingInjects = []
-  let injectedProps
+test('late desktop injection, hot replacement and disposal invalidate the previous actions', async () => {
+  let mount, injectedProps
   const rootEffects = []
-  const ctx = {
+  installSidebarPreview({
     get(name) {
       if (name === 'sidebarRight') return { openResource() {} }
       if (name === 'sidebarRightTabs') return { register() { return () => {} } }
-      return undefined
     },
     inject(deps, callback) {
-      pendingInjects.push({ deps, callback })
+      assert.deepEqual(deps, ['remote.desktopFiles', 'remote.workspaceFiles', 'sessions'])
+      mount = callback
     },
-    effect(fn) {
-      const dispose = fn()
-      if (typeof dispose === 'function') rootEffects.push(dispose)
-      return dispose
-    },
+    effect(fn) { rootEffects.push(fn()) },
     slots: {
       inject(_name, fn) { fn() },
       register(def) { injectedProps = def.inject(); return () => {} },
     },
-  }
-  const installed = installSidebarPreview(ctx, { previewFile: async () => ({}), revealFile: async () => {} })
-  assert.equal(typeof installed, 'function')
-  assert.equal(pendingInjects.length, 1)
-  assert.deepEqual(pendingInjects[0].deps, ['remote.session', 'sessions'])
+  }, { previewFile: async () => ({}), revealFile: async () => {} })
   const store = injectedProps.openFileStore
-  assert.equal(store.getSnapshot(), undefined, 'openFile starts undefined while remote.session/sessions are pending')
-
-  const tab = {
-    contentId: 'session://s-late/media%2Fclip.mp4',
-    navigation: { revision: 1 },
-    signal: { aborted: false },
-    actions: { openResource() {} },
-  }
-  const renderHeaderLabels = () => {
-    globalThis.__testStateIndex = 0
-    globalThis.__testStateSequence = [
-      { preview: { encoding: 'url', mime: 'video/mp4', name: 'clip.mp4', data: '/api/artifactPreview/file?token=t' } },
-      0,
-      '',
-      null,
-    ]
-    const tree = ArtifactTab({
-      useTabInfo: () => ({ tab }),
-      previewFile: async () => ({}),
-      revealFile: async () => {},
-      openFileStore: store,
-    })
-    return findAll(tree, n => n.type === 'button').map(b => b.children.join(''))
-  }
-
   let notifications = 0
   const unsubscribe = store.subscribe(() => { notifications += 1 })
-  try {
-    assert.deepEqual(renderHeaderLabels(), ['定位', '刷新'], 'ArtifactTab mounts immediately without 打开 while opener is unavailable')
+  assert.equal(store.getSnapshot(), undefined)
+  const f = desktopFixture()
+  const effects = []
+  const activate = () => mount({ get: f.scope.get, effect(fn) { effects.push(fn()) } })
+  const resolve = () => store.getSnapshot()('owner', 'media/clip.mp4', f.tab.signal)
+  activate()
+  const old = await resolve()
+  activate()
+  effects[0]()
+  await assert.rejects(old(), { name: 'AbortError' })
+  const current = await resolve()
+  effects[1]()
+  await assert.rejects(current(), { name: 'AbortError' })
+  assert.deepEqual(f.opens, [])
+  assert.equal(store.getSnapshot(), undefined)
+  assert.equal(notifications, 3)
+  unsubscribe()
+  for (const dispose of rootEffects) dispose?.()
+})
 
-    // Late activation of remote.session + sessions
-    const calls = []
-    const innerEffects = []
-    pendingInjects[0].callback({
-      get(name) {
-        if (name === 'remote.session') {
-          return {
-            async openWorkspacePath(request) {
-              calls.push(request)
-              return { ok: true }
-            },
-          }
-        }
-        if (name === 'sessions') {
-          return { list: { getSnapshot: () => ({ byId: { 's-late': { cwd: '/workspace/late' } } }) } }
-        }
-        return undefined
+test('a successful media read and a failed decoder share the verified action, hidden on navigation or denial', async () => {
+  const f = desktopFixture()
+  const tab = { contentId: 'session://owner/media%2Fclip.mp4', navigation: { revision: 1 }, signal: f.tab.signal }
+  const effects = []
+  const preview = { name: 'clip.mp4', encoding: 'url', mime: 'video/mp4', data: 'stream-url' }
+  const state = []
+  const resolver = createSessionOpenFileResolver(f.scope, new AbortController().signal)
+  const render = (errorCode) => {
+    globalThis.__testStateSequence = state
+    globalThis.__testStateIndex = 0
+    effects.length = 0
+    return ArtifactTab({
+      useTabInfo: () => ({ tab }),
+      previewFile: async () => {
+        if (errorCode) throw Object.assign(new Error('preview failed'), { code: errorCode })
+        return preview
       },
-      effect(fn) {
-        const dispose = fn()
-        if (typeof dispose === 'function') innerEffects.push(dispose)
-        return dispose
-      },
+      revealFile: async () => {},
+      openFileStore: { getSnapshot: () => resolver },
     })
-    assert.equal(notifications, 1)
-    assert.equal(typeof store.getSnapshot(), 'function')
-    assert.deepEqual(renderHeaderLabels(), ['定位', '打开', '刷新'], 'late activation exposes 打开 button')
-    await store.getSnapshot()('s-late', 'media/clip.mp4')
-    assert.deepEqual(calls, [{ path: '/workspace/late/media/clip.mp4' }])
-
-    // Unloading remote.session/sessions clears opener and hides 打开
-    assert.equal(innerEffects.length, 1)
-    innerEffects[0]()
-    assert.equal(notifications, 2)
-    assert.equal(store.getSnapshot(), undefined)
-    assert.deepEqual(renderHeaderLabels(), ['定位', '刷新'], 'disposal clears dead 打开 button')
+  }
+  const load = async code => {
+    render(code)
+    effects[0]()
+    await Promise.resolve()
+    render(code)
+    const cleanup = effects[1]()
+    await new Promise(resolve => setImmediate(resolve))
+    return { tree: render(code), cleanup }
+  }
+  const buttons = tree => findAll(tree, n => n.type === 'button').map(n => n.children.join(''))
+  globalThis.__testEffects = effects
+  try {
+    const { tree, cleanup } = await load()
+    assert.deepEqual(buttons(tree), ['定位', '打开', '刷新'])
+    const props = findAll(tree, node => node.type === MediaPreviewContent)[0].props
+    assert.equal(props.onOpen, findAll(tree, n => n.type === 'button')[1].props.onClick)
+    const playerState = []
+    globalThis.__testStateSequence = playerState
+    globalThis.__testStateIndex = 0
+    findAll(MediaPreviewContent(props), n => n.type === 'video')[0].props.onError()
+    globalThis.__testStateIndex = 0
+    const recovery = MediaPreviewContent(props)
+    assert.deepEqual(buttons(recovery), ['重试', '使用本机应用打开', '在文件夹中显示'])
+    await findAll(recovery, n => n.type === 'button')[1].props.onClick()
+    assert.deepEqual(f.opens, [{ path: f.stat.absolutePath }])
+    globalThis.__testStateIndex = 0
+    assert.doesNotMatch(playerState[0], /本机应用|下载/)
+    assert.deepEqual(buttons(MediaPreviewContent({ ...props, onOpen: undefined })), ['重试', '在文件夹中显示'])
+    tab.navigation.revision++
+    assert.deepEqual(buttons(render()), ['定位', '刷新'])
+    cleanup()
+    await props.onOpen()
+    assert.equal(f.opens.length, 1, 'unmounted action must be inert')
+    const transport = await load('ARTIFACT_PREVIEW_TRANSPORT_UNAVAILABLE')
+    assert.ok(buttons(transport.tree).includes('使用本机应用打开'))
+    transport.cleanup()
+    const stats = f.stats.length
+    const denied = await load('ARTIFACT_PREVIEW_OUTSIDE_WORKSPACE')
+    assert.deepEqual(buttons(denied.tree), ['定位', '刷新', '重试', '在文件夹中显示'])
+    assert.equal(f.stats.length, stats, 'no stat after a rejected preview')
+    f.desktop.canOpen = async () => ({ ok: true, value: false })
+    assert.deepEqual(buttons((await load()).tree), ['定位', '刷新'])
   } finally {
-    unsubscribe()
+    delete globalThis.__testEffects
     delete globalThis.__testStateSequence
     delete globalThis.__testStateIndex
-    for (const dispose of rootEffects) dispose()
   }
 })

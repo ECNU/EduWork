@@ -48,6 +48,10 @@ if (Test-Path -LiteralPath (Join-Path $ShellBuild 'renderer') -PathType Containe
 Copy-Tree (Join-Path $ShellBuild 'third-party') (Join-Path $app 'third-party')
 Copy-Item -LiteralPath (Join-Path $ShellBuild 'LICENSE-DeepSeek') -Destination (Join-Path $app 'LICENSE-DeepSeek')
 Copy-Tree $Product (Join-Path $Output 'resources/product')
+if ($identity.dshVersion -like '0.3.*') {
+    & $Node (Join-Path $PSScriptRoot 'frame-natives.mjs') install $app (Join-Path $Output 'resources/product/d') $ShellBuild
+    if ($LASTEXITCODE -ne 0) { throw 'Native frame payload verification failed' }
+}
 New-Item -ItemType Directory -Path (Join-Path $Output 'resources/runtime') -Force | Out-Null
 Copy-Item -LiteralPath $Node -Destination (Join-Path $Output 'resources/runtime/node.exe')
 Copy-Item -LiteralPath $nodeLicense -Destination (Join-Path $Output 'resources/runtime/LICENSE-Node')
