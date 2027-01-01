@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.2",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2027-01-01T02:05:52.994Z",
-  "fileSetSHA256": "7e6f50e3e65ea5f8294eea5943f1b21726480e31ab62772ecf3a85e357c7170a",
+  "createdAt": "2027-01-01T11:43:36.380Z",
+  "fileSetSHA256": "bb5a91d8c153c70dadb927d144c0c3d839ce6f66ab73cba545de4d0497bd10c6",
   "files": [
     {
       "path": ".gitattributes",
@@ -27025,19 +27025,19 @@
     },
     {
       "path": "updates/macos/development.xml",
-      "sha256": "9b463cfdf115cdde972e031c6d5a79a4866e2e249276a899e0ec021d33967426"
+      "sha256": "ea5a78403d3eed32512684e034983d67e94279a803fa0491cbd3bd33fff2f087"
     },
     {
       "path": "updates/macos/stable.xml",
-      "sha256": "a832dfa7c0bd2abff60cdcf65ee12cfd1f464b3dbf49335abc3119e8d6e84ba7"
+      "sha256": "c7f2cd3c134ee12c7740fc8e48d9729974d35cfd948c56c984ebce36779519e5"
     },
     {
       "path": "updates/macos/x64/development.xml",
-      "sha256": "a862152fd8c1524807fcbb7191cea2fc940cd6cdb42b5e8358aeb0b90ef9ab51"
+      "sha256": "706e07d4370e705e97b79cc69ec5e8f1ffe1e20c0d851ae5ce3b2140910191bf"
     },
     {
       "path": "updates/macos/x64/stable.xml",
-      "sha256": "6db9ba4ff154c78a47dbbb4f4c786af50a610ffe116f80f5e98ca84abde75fc3"
+      "sha256": "29f9194dd769d03ae930f190bb7f9ab47dc3809430d9feb19565991ce2b90249"
     },
     {
       "path": "website/assets/data/community.json",
