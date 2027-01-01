@@ -96,7 +96,7 @@ node scripts/build-pinned-dsh-plugin-clients.mjs --dsh040-compiler dist/compiler
 node scripts/dsh040/desktop-stages.mjs --workspace ../desktop040 --dependencies ../plugins040 --version 0.0.0-dev.20261231.1
 ```
 
-要同时编译 Host 与 Electron Shell，追加 `--upstream ../deepseek-harness`，该目录应包含锁定提交的源码。已集成浏览器适配时可追加 `--workspace-browser`，核对独立工作区存储补丁。每次都用全新目录，放在仓库和所有输入目录之外。检查 `receipt.json` 的执行阶段和摘要。此命令只核对开发输入，不产生安装包或切换默认桌面构建。
+要同时编译 Host 与 Electron Shell，追加 `--upstream ../deepseek-harness`，该目录应包含锁定提交的源码。桌面副本自动应用并校验可选插件来源和工作区浏览器存储两项补丁。每次都用全新目录，放在仓库和所有输入目录之外。检查 `receipt.json` 的执行阶段、摘要和 `workspaceBrowser: true`。此命令只核对开发输入，不产生安装包或切换默认桌面构建。
 
 ## 复核已装配的开发目录
 

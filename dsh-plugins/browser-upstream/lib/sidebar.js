@@ -97,7 +97,7 @@ export function serverLaunch(browser, agent, sidebar, cli, environment = process
 }
 
 /** Mount Playwright MCP per Agent, as mountSessionMcp does for the official provider; sidebar is the desktop endpoint, if any. */
-export function mountBrowser(ctx, browser, sidebar) {
+export function mountBrowser(ctx, browser, sidebar, disconnected) {
   const workingDirectory = ctx.get('workingDirectory')
   if (workingDirectory === undefined) throw new Error(`${server}: browser MCP requires a working-directory provider`)
   // The Playwright MCP release the official provider pins.
@@ -138,20 +138,43 @@ export function mountBrowser(ctx, browser, sidebar) {
         signal.addEventListener('abort', cancel, { once: true })
         try {
           signal.throwIfAborted()
+          const lookup = (name, viewer) => typeof ctx.tools.getRegistration === 'function'
+            ? ctx.tools.getRegistration(name, viewer) : ctx.tools.get(name, viewer)
           scope.ctx.on('tools/execute', async (exec, next) => {
-            if (!exec.name.startsWith(prefix) || exec.agent === agent || ctx.tools.get(exec.name, exec.agent) !== ctx.tools.get(exec.name, agent)) return next()
+            if (!exec.name.startsWith(prefix) || exec.agent === agent || lookup(exec.name, exec.agent) !== lookup(exec.name, agent)) return next()
             throw new Error(`${server}: browser tool belongs to another Session`)
           })
           const { args, env } = serverLaunch(browser, agent, sidebar, cli)
-          await scope.ctx.plugin(McpClient, McpClient.Config({
+          const config = McpClient.Config({
             transport: 'stdio', serverName: server, command: process.execPath, args, env,
             cwd: await workingDirectory.ensure(agent, signal),
             startupTimeoutMs: 15_000, toolCallTimeoutMs: browser.toolCallTimeoutMs, failOnStartupError: true, reconnect: { enabled: false },
-          }))
-          signal.throwIfAborted()
-          clearMasks(agent)
-          ready.add(agent)
-          return { value: scope, close: () => { ready.delete(agent); return scope.dispose() } }
+          })
+          // A dead stdio server leaves its SessionResources entry alive. Only
+          // browser_connect may replace it. Do not replay a failed page action.
+          const host = typeof McpClient.McpClientHost === 'function' && new McpClient.McpClientHost(scope.ctx.isolate('mcpClientHost'))
+          let mounted
+          const connect = async () => {
+            if (ready.has(agent)) return
+            if (host) {
+              if (mounted) {
+                const closed = await mounted.dispose()
+                if (!closed?.closeConfirmed || closed.cleanupError) throw new Error('Browser cleanup incomplete')
+              }
+              signal.throwIfAborted()
+              mounted = host.mount(config)
+              const status = await mounted.ready
+              if (status.current().state !== 'connected') throw new Error('Browser disconnected')
+              status.onChange(state => {
+                if (state.state !== 'connected' && ready.delete(agent)) disconnected?.(agent)
+              })
+            } else await scope.ctx.plugin(McpClient, config)
+            signal.throwIfAborted()
+            clearMasks(agent)
+            ready.add(agent)
+          }
+          await connect()
+          return { value: { connect }, close: () => { ready.delete(agent); return scope.dispose() } }
         } catch (error) {
           await (cancellation ?? scope.dispose())
           throw error
@@ -204,7 +227,9 @@ export function mountBrowser(ctx, browser, sidebar) {
   return {
     ready: agent => ready.has(agent),
     connect: async (agent, signal) => {
-      try { await resources.get(agent, signal) } catch (error) {
+      try {
+        await resources.run(agent, signal, browser => browser.connect())
+      } catch (error) {
         signal.throwIfAborted()
         if (!resources.available(agent)) throw error
         throw new Error('浏览器连接失败，普通对话仍可继续。可再次调用 browser_connect 重试。')

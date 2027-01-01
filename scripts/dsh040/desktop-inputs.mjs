@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { browserStoragePatch } from './browser-storage.mjs'
 
 export const desktop040 = Object.freeze({
   commit: '29eacede0b60be1d4943f53ab40854d55a207ffd',
@@ -28,26 +29,23 @@ export async function verifyDesktopRuntime040(runtime, { original = false } = {}
   assert.equal(receipt.dshCommit, desktop040.commit)
   assert.equal(receipt.platform, process.platform)
   assert.equal(receipt.arch, process.arch)
-  const expected = original ? [] : [desktopBundlePatch]
-  if (!original && receipt.compatibilityPatches?.length === 2) {
-    const { browserStoragePatch } = await import('./browser-storage.mjs')
-    expected.push(browserStoragePatch)
-    const client = join(runtime, 'node_modules', browserStoragePatch.package, browserStoragePatch.file)
-    assert.equal(sha(await readFile(client)), browserStoragePatch.afterSHA256)
-  }
-  assert.deepEqual(receipt.compatibilityPatches, expected)
+  // A cwd-based visible page would share storage across distinct workspaces.
+  const patches = [desktopBundlePatch, browserStoragePatch]
+  assert.deepEqual(receipt.compatibilityPatches, original ? [] : patches)
   assert.equal(receipt.packageLockSHA256, desktop040.packageLockSHA256)
   const bytes = await readFile(join(runtime, '.chatecnu-dsh-npm-install-lock.json'))
   assert.equal(sha(bytes), desktop040.packageLockSHA256, 'Unexpected desktop Runtime lock')
   const lock = JSON.parse(bytes)
   const modules = join(runtime, 'node_modules')
-  for (const name of new Set([...Object.keys(lock.packages[''].dependencies), '@deepseek-ai/dsh-app-boot',
+  for (const name of new Set([...Object.keys(lock.packages[''].dependencies), ...patches.map(p => p.package),
     '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-web-frontend', '@deepseek-ai/cordis', '@deepseek-ai/schemastery'])) {
     const pkg = JSON.parse(await readFile(join(modules, name, 'package.json'), 'utf8'))
     assert.equal(pkg.name, name)
     assert.equal(pkg.version, lock.packages['node_modules/' + name].version, 'Unexpected version of ' + name)
   }
-  assert.equal(sha(await readFile(join(modules, '@deepseek-ai/dsh-app-boot/lib/index.js'))),
-    original ? desktop040.appBootSHA256 : desktopBundlePatch.afterSHA256)
+  for (const patch of patches) {
+    const bytes = await readFile(join(modules, patch.package, patch.file))
+    assert.equal(sha(bytes), original ? patch.beforeSHA256 : patch.afterSHA256, 'Unexpected desktop file for ' + patch.id)
+  }
   return receipt
 }
