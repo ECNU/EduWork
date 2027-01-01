@@ -1,6 +1,8 @@
-// Summarize check failures only at the UI boundary. Diagnostics keeps the original
+import { desktopUpdateErrorState } from './update-presentation.mjs'
+
+// Summarize installed update failures only at the UI boundary. Diagnostics keeps the original
 // snapshot and applies its existing redaction before export.
-export function createWorkbenchUpdateHandler({ getCoordinator, observer, runWorkbench, summarizeCheckError }) {
+export function createWorkbenchUpdateHandler({ getCoordinator, observer, runWorkbench, summarizeError }) {
   return async action => {
     const coordinator = getCoordinator()
     if (!coordinator) return runWorkbench(action)
@@ -10,9 +12,12 @@ export function createWorkbenchUpdateHandler({ getCoordinator, observer, runWork
     const result = action === 'status' ? await observer.status() : await coordinator.action(action)
     if (action !== 'status') observer.record(result)
     const update = result?.update
-    if (summarizeCheckError && update?.state === 'error' && update.failedOperation === 'check') {
-      const message = summarizeCheckError({ failedOperation: update.failedOperation, message: update.error })
-      return { ...result, message, update: { ...update, error: message } }
+    if (summarizeError && update?.state === 'error') {
+      const state = desktopUpdateErrorState(update)
+      const message = summarizeError(state)
+      const { installedFailure, failedOperation, ...visible } = update
+      if (state) visible.failedOperation = state.failedOperation
+      return { ...result, message, update: { ...visible, error: message } }
     }
     return result
   }

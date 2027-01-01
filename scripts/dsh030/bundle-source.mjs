@@ -8,7 +8,7 @@ export const bootEntry = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
 export const bundlePatch = Object.freeze({
   id: 'eduwork-optional-bundle-source-v2', package: '@deepseek-ai/dsh-app-boot', version: '0.3.0-rc.5',
   file: 'lib/index.js', beforeSHA256: '97f6fdd5beb6eaa9765ed113c090ce3385f23e0891748ea167237cd9799efbfe',
-  afterSHA256: '5aed488528198bff5e9bd0956a4c080be904cea07a306bd3f0a2cac2e9aa9e9f',
+  afterSHA256: '8889ac46dc7cdf86e63a002706f75c9fce21313d88009932f3d13451bbe92083',
 })
 
 const digest = input => createHash('sha256').update(input).digest('hex')

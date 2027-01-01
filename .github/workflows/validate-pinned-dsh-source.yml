@@ -230,8 +230,9 @@ jobs:
           node core/dsh-electron/scripts/build-shell.mjs --pinned-dsh-source --upstream upstream --runtime "$env:RUNNER_TEMP/native-runtime" --host "$env:RUNNER_TEMP/native-host" --desktop-tools $desktopTools --output "$env:RUNNER_TEMP/native-shell"
           if ($LASTEXITCODE) { throw 'Native desktop build failed' }
           $env:EDUWORK_TEST_NATIVE_SHELL = "$env:RUNNER_TEMP/native-shell"
-          node --experimental-test-module-mocks --experimental-transform-types --test core/dsh-electron/tests/installer-cleanup.test.mjs
-          if ($LASTEXITCODE) { throw 'Native installer startup checks failed' }
+          $env:EDUWORK_TEST_RUNTIME = "$env:RUNNER_TEMP/native-runtime"
+          node --experimental-test-module-mocks --experimental-transform-types --test core/dsh-electron/tests/installer-cleanup.test.mjs core/dsh-electron/tests/frame-natives.test.mjs core/dsh-electron/tests/desktop-frames.test.mjs
+          if ($LASTEXITCODE) { throw 'Native installer startup or frame transport checks failed' }
           $electron = if ($IsWindows) { "$env:RUNNER_TEMP/electron/runtime/electron.exe" } else { "$env:RUNNER_TEMP/electron/runtime/Electron.app/Contents/MacOS/Electron" }
           node core/dsh-electron/scripts/probe-native-desktop.mjs --shell "$env:RUNNER_TEMP/native-shell" --runtime "$env:RUNNER_TEMP/native-runtime" --desktop-tools $desktopTools --dependencies "$env:RUNNER_TEMP/source-deps" --electron $electron --output "$env:RUNNER_TEMP/native-desktop-evidence"
           if ($LASTEXITCODE) { throw 'Native Electron acceptance failed' }

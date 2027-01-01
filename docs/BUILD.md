@@ -130,6 +130,14 @@ macOS 启动验收从启动应用到显示「新建会话」和产品标题共�
 
 两端组装 product 时共用一份运行时文件精简规则：源码映射、调试符号和 Python 字节码及缓存沿用 Windows 原有规则，扩展到两端；其余删除类别为 TypeScript 声明（保留 typescript 包）及构建缓存、非目标平台的 LibreOffice 和 node-pty 资源、fs-ext 编译输出和工程文件、Domino 测试资料及 Koffi 导入库。未识别的文件保留，删除统计记在 release 回执的 `runtimeFiles` 中。
 
+### 电脑操作和 Office 原生预览
+
+DSH 0.3 的 Windows 和 macOS 桌面构建从锁定的上游 Git 提交编译共享画面模块，需保留源码检出的 Git 对象。Windows 还会编译窗口采集助手，macOS 使用上游随包提供的签名助手。编译输入和结果记录在桌面外壳的 `source-receipt.json` 中。
+
+每个 macOS 包都包含两套原厂签名的采集应用。装配、外层签名后和解压验收时均核验两套应用。发行方可从 `dsh-electron/scripts/frame-natives.mjs` 调用 `verifyMacCapture(runtime)`，传入实际的 `Contents/Resources/product/d` 目录。返回的两条记录包含相对该目录的应用路径、平台、签名团队、应用目录摘要和两个二进制摘要。发行方签名时应保留这两套原件，避免改变系统授权身份。
+
+自动检查会加载模块、建立本机连接并关闭，不采集屏幕。发行验收时，另用测试窗口检查电脑操作的首帧、窗口内容变化和关闭，再用样例文档检查 Office 原生预览的翻页、切换和关闭。关闭 GPU 加速或拒绝权限时，确认原有预览回退和普通会话可用。
+
 ## 依赖与复用
 
 桌面开发包与发布候选默认使用同一 DSH `0.2.2-rc.3` 配方。两者的区别是产品版本、发布说明和交付方式：开发包只保留 artifact；手动候选可在核对后发布 GitHub Release。产品版本与 DSH 版本分别记录，不会因为输入一个新产品版本就自动升级 DSH。旧 `--recipe npm` 配方及 `ci-eduwork-windows-release.ps1` / `ci-eduwork-macos-release.ps1` 已退役，会在构建前报错；`build-desktop-candidate.ps1` 使用锁定源码路线，仍可使用。请使用本文的 Node.js 入口；不指定配方或使用 `--recipe pinned-source` 均可。当前路线仍通过 npm 装配锁定的 Runtime 和已发布插件。旧 `build-shell.mjs` 调用须改为带 `--pinned-dsh-source --runtime <目录> --desktop-tools <目录>` 的入口。

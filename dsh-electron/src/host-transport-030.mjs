@@ -1,6 +1,7 @@
 import { session } from 'electron'
 import { DesktopHostProcess } from './eduwork-native-host-process.mjs'
 import { removeLegacyHostCookies } from './web-document.mjs'
+export { createDesktopSharedTextures } from './shared-texture/main.ts'
 
 export function createHost(node, runtime, project, options, product) {
   return new DesktopHostProcess(node, runtime, project, options, product)

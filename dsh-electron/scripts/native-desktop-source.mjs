@@ -5,7 +5,7 @@ export function adaptNativeDesktopSource(file, source) {
     if (source.split(from).length !== 2) throw new Error(`Native desktop anchor changed in ${file}: ${from.slice(0, 80)}`)
     source = source.replace(from, to)
   }
-  if (file.endsWith('/main.ts')) {
+  if (file === 'apps/desktop/src/main.ts') {
     const start = source.indexOf('function createWindow(')
     const end = source.indexOf('\nasync function main()', start)
     if (start < 0 || end < 0) throw new Error('Official window factory boundary changed')

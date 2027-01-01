@@ -25,16 +25,16 @@ async function isolatedBoot(root) {
   const bytes = await readFile(join(source, 'lib/index.js'))
   const patch = {
     beforeSHA256: lock.runtime.npm.appBootSHA256,
-    afterSHA256: 'a4c983a001d9677191b0846cd211438ba2e8470646087313c50f75001697629b',
+    afterSHA256: '886b86645599c3a8785a33f03705ee95226abf50457dc38d345160d4a4a16814',
   }
   assert.throws(() => adaptPinnedBundleSource(Buffer.from('unknown'), patch), /Unexpected DSH app-boot/)
   await writeFile(entry, adaptPinnedBundleSource(bytes, patch))
   return import(pathToFileURL(entry))
 }
 
-async function inspect(boot, root, installed, linked) {
+async function inspect(boot, root, installed, linked, layout = 'd') {
   const name = '@eduwork/fixture'
-  const d = join(root, 'product/d'), anchor = join(d, 'package.json')
+  const d = join(root, 'product', layout), anchor = join(d, 'package.json')
   const dir = join(root, 'profiles/web'), marker = join(root, 'import.txt'), applied = join(root, 'apply.txt')
   const store = join(dir, 'node_modules/.pnpm/local/node_modules', name)
   const shipped = join(d, 'node_modules', name)
@@ -84,8 +84,11 @@ test('optional bundle selection agrees at startup, refresh, schema import and ex
   const adjusted = await isolatedBoot(root)
   const shipped = ['shipped', 'shipped', 'shipped', 'shipped']
   assert.deepEqual(await inspect(upstream, join(root, 'control'), false, false), shipped)
-  assert.deepEqual(await inspect(adjusted, join(root, 'installed'), true, true), ['local', 'local', 'local', 'local'])
-  assert.deepEqual(await inspect(adjusted, join(root, 'residual'), false, true), shipped)
-  assert.deepEqual(await inspect(adjusted, join(root, 'removed'), false, false), shipped)
+  for (const layout of ['d', 'app.asar/dsh']) {
+    const base = join(root, layout)
+    assert.deepEqual(await inspect(adjusted, join(base, 'installed'), true, true, layout), ['local', 'local', 'local', 'local'])
+    assert.deepEqual(await inspect(adjusted, join(base, 'residual'), false, true, layout), shipped)
+    assert.deepEqual(await inspect(adjusted, join(base, 'removed'), false, false, layout), shipped)
+  }
   await verifyRuntime(runtime)
 })

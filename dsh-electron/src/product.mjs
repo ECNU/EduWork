@@ -52,14 +52,14 @@ import { ContentUpdates } from './content-updates.mjs'
 import { updateCoordinator } from './update-coordinator.mjs'
 import { createProductUpdateObserver } from './update-observer.mjs'
 import { createWorkbenchUpdateHandler } from './update-workbench.mjs'
-import { desktopUpdateErrorSummary } from './update-presentation.ts'
+import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
 import { resolveDesktopLocale } from './locale.ts'
 import { publisherBootstrap, readPublisherBootstrap, preparePublisherContent, retryPublisherContent } from './publisher-bootstrap.mjs'
 import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
 import { applyHostGitIdentity } from './host-git-identity.mjs'
 import { installFromDmg } from './installer-cleanup.mjs'
-import { requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
+import { crashReportVersion, requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
 import { createSettingsOpenRequest } from './settings-open-request.mjs'
 import { repairWorkspaceAccess } from './workspace-access.mjs'
 
@@ -87,6 +87,7 @@ let flushPendingSettings = () => {}
 let contentUpdates, managedContent = {}
 export const productUpdateObserver = createProductUpdateObserver({
   getCoordinator: () => portableUpdates,
+  presentError: presentDesktopUpdate,
   diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`),
 })
 let publisher
@@ -357,10 +358,17 @@ export function installEduworkFromDmg() {
   return installFromDmg({ app, shell, dialog, appPath: paths.root, warn: message => desktopHostLog(`[installer] ${message}\n`) })
 }
 export function prepareEduworkDesktop() { return lifecycle.prepare(prepareDesktop) }
+// Use only data already read during startup. Recovery can precede the web root
+// lookup or be reporting a failure reading that very manifest.
+let packagedDshVersion
+export function desktopCrashVersion() {
+  return crashReportVersion(settings?.productVersion, packagedDshVersion)
+}
 export function desktopWebRoot() {
   let identity = null
   try { identity = JSON.parse(readFileSync(join(paths.product, 'assembly.json'), 'utf8')) }
   catch (error) { if (error?.code !== 'ENOENT') throw error }
+  if (identity?.kind === 'eduwork-web' && identity.distribution === settings.distribution) packagedDshVersion = identity.dshVersion
   return join(paths.product, productRuntimeRelativePath(identity), 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
 }
 export function desktopStartupWindowPresent() {
@@ -678,7 +686,10 @@ async function prepareDesktop() {
   const workbench = createWorkbenchUpdateHandler({
     getCoordinator: () => portableUpdates,
     observer: productUpdateObserver,
-    summarizeCheckError: nativeInstaller ? state => desktopUpdateErrorSummary(state, resolveDesktopLocale(app.getLocale()).messages) : undefined,
+    summarizeError: nativeInstaller ? state => {
+      const { messages } = resolveDesktopLocale(app.getLocale())
+      return state ? desktopUpdateErrorSummary(state, messages) : messages.updateFailedTitle
+    } : undefined,
     runWorkbench,
   })
   embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })
