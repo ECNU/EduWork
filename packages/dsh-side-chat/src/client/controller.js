@@ -35,13 +35,13 @@ export class SideChatRegistry {
     list.push(controller)
     return controller
   }
-  // Only snapshots at or beyond the selected event contain its context.
-  // Array order is creation order and is never changed by focus.
+  // A later snapshot contains material the selected message has not seen.
+  // Appending a quote to another cut requires an explicit user action.
   select(sourceSessionId, atSeq, focusedAddress, liveSnapshot) {
     const eligible = (this.controllers.get(sourceSessionId) ?? []).filter(controller => {
       const { chat, phase } = controller.snapshot
-      if (!chat || (phase !== 'open' && phase !== 'opening') || chat.atSeq < atSeq) return false
-      if (!liveSnapshot || chat.atSeq > atSeq) return true
+      if (!chat || (phase !== 'open' && phase !== 'opening') || chat.atSeq !== atSeq) return false
+      if (!liveSnapshot) return !controller.liveSnapshot
       // A live assistant row is not part of the durable seed at this boundary.
       // Only a snapshot captured from that same row can cover the selection.
       const captured = controller.liveSnapshot
@@ -53,8 +53,12 @@ export class SideChatRegistry {
       ?? eligible[0]
     if (selected) return selected
     const created = this.createForSource(sourceSessionId)
-    if (liveSnapshot && typeof liveSnapshot.key === 'string' && typeof liveSnapshot.text === 'string') {
-      created.liveSnapshot = { key: liveSnapshot.key, text: liveSnapshot.text }
+    if (liveSnapshot) {
+      // An oversized or legacy quote still belongs to a live row. It must
+      // never be reused by the durable user message at that same seq.
+      created.liveSnapshot = typeof liveSnapshot.key === 'string' && typeof liveSnapshot.text === 'string'
+        ? { key: liveSnapshot.key, text: liveSnapshot.text }
+        : {}
     }
     return created
   }

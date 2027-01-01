@@ -71,6 +71,7 @@ test('a portable instance exits silently for a new intent after acquiring the de
     const events = []
     await runInNewContext(`${resolver.replace('export ', '')}\n${startup}\n  startOldHost()\n}\nmain()`, {
       earlyPortableRedirect: snapshot, bootstrapLock: snapshot ? true : undefined,
+      upgradeBlock: undefined, legacyDesktopEngine: () => true,
       readPortableRedirect: () => { events.push('recheck'); return readPortableRedirect() }, handlePortableRedirect,
       installEduworkFromDmg: async () => false, isQuitting: () => false, showDesktop() {},
       claimDesktopSingleInstance: () => { events.push('lock'); return true },
@@ -174,6 +175,8 @@ test('portable startup quarantines damaged intent, keeps both data directories a
   await writeFile(join(source, 'existing'), 'portable')
   await writeFile(join(target, 'existing'), 'installed')
   await writeFile(store.path, '{')
+  assert.ok(portableRedirectGate({ ...options, isolateInvalid: false }).error)
+  assert.equal(await readFile(store.path, 'utf8'), '{')
   assert.equal(portableRedirectGate(options), undefined)
   const backup = (await readdir(directory)).find(name => /^eduwork\.portable-migration\.invalid-\d+.*\.json$/.test(name))
   assert.equal(await readFile(join(directory, backup), 'utf8'), '{')

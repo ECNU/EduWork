@@ -13,15 +13,16 @@ export function fileCardPrimitivesBinding(source) {
   return matches[0][1]
 }
 
-export function adaptNativeFileReferenceUI(source) {
+export function adaptNativeFileReferenceUI(source, { dsh040 = false } = {}) {
   const primitives = fileCardPrimitivesBinding(source)
   const replace = (before, after) => {
     if (source.split(before).length !== 2) throw new Error(`Native file reference anchor changed: ${before.slice(0, 100)}`)
     source = source.replace(before, after)
   }
-  replace('function ReferenceChip({ label, appearance, invalid }) {', `${fileCardRuntime.toString()}
+  const props = dsh040 ? 'source, reference, label, appearance, invalid, renderSlot' : 'label, appearance, invalid'
+  replace(`function ReferenceChip({ ${props} }) {`, `${fileCardRuntime.toString()}
     const EduWorkReferenceCard = fileCardRuntime(react, ${primitives});
-    function ReferenceChip({ label, appearance, invalid, fileBytes, editor, remove }) {
+    function ReferenceChip({ ${props}, fileBytes, editor, remove }) {
       if (appearance === "file") return react.createElement(EduWorkReferenceCard, { label, invalid, fileBytes, editor, remove });`)
   // The metadata is optional and display-only. No filesystem read is introduced.
   replace('appearance: directory ? "folder" : "file",', 'appearance: directory ? "folder" : "file",\nfileBytes: directory ? void 0 : file.size,')
@@ -36,8 +37,13 @@ export function adaptNativeFileReferenceUI(source) {
     'fileBytes: reference.fileBytes, clipboardText: reference.clipboardText }, reference.invalid === true)')
   // Upstream 0.2.1 merges reference-decoration rescans into Lexical history.
   // Keep that implementation instead of carrying our previous backport.
-  replace('decorate() {\n      return (0, react_jsx_runtime.jsx)(ReferenceChip, {', `decorate(editor) {
-        return (0, react_jsx_runtime.jsx)(ReferenceChip, {
+  // rc.2 projects chip data through DecoratorPortals before rendering the
+  // reference icon slot. Preserve that path for folders, links and browser tabs.
+  const decoration = dsh040
+    ? 'return { source: this.__source, reference: this.__ref,'
+    : 'return (0, react_jsx_runtime.jsx)(ReferenceChip, {'
+  replace('decorate() {\n      ' + decoration, `decorate(editor) {
+        ${decoration}
           editor,
           fileBytes: this.__fileBytes,
           remove: () => {

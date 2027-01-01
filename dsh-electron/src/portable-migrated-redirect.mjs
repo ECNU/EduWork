@@ -7,7 +7,7 @@ export function portableMigrationEnabled({ settings, testRoot, platform = proces
     && settings.dataLayout !== 'installed' && !settings.sourceAlpha
 }
 
-export function portableRedirectGate({ root, settings, localAppData, testRoot, platform, read = readPortableMigrationReceipt }) {
+export function portableRedirectGate({ root, settings, localAppData, testRoot, platform, read = readPortableMigrationReceipt, isolateInvalid = true }) {
   if (!portableMigrationEnabled({ settings, testRoot, platform })) return
   const { distribution } = settings
   try {
@@ -17,7 +17,7 @@ export function portableRedirectGate({ root, settings, localAppData, testRoot, p
     try { receipt = read(join(store.directory, distribution), { distribution, sourceRoot, strict: true }) }
     catch (error) { return { error, receiptUnreadable: true } }
     if (receipt) return { receipt }
-    const intent = store.read({ isolateInvalid: true })
+    const intent = store.read({ isolateInvalid })
     if (sameMigrationPath(intent?.sourceRoot, sourceRoot)) return { store, intent }
   } catch (error) { return { error } }
 }

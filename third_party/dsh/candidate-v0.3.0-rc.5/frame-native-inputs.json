@@ -1,0 +1,30 @@
+{
+  "node-api-headers": {
+    "package.json": "0468894feba89a7b6557ac7fc65068146784bfd8f978516de729e30eefc79795",
+    "LICENSE": "a553508f516031c91f3af1148d44970cb81bbae6c4f091be6835d39cc252238c",
+    "include/js_native_api_types.h": "e785c16a9ce200e801242275cfd59090b029b5dae309a1a258f48d1570bf35ab",
+    "include/js_native_api.h": "0953395662ea63697cd7a77a9320d94aa2829f9c9569abf3a74272b7a2923ce8",
+    "include/node_api_types.h": "a25356630d3058f0a0c8937d9f297e9471e037fda58c2696d8a505c2bd99cb00",
+    "include/node_api.h": "2d4560831e525b47b060ec8a0864ab73993df9e20215ce9f0fe7b24cd31af32a",
+    "def/node_api.def": "e0d5e3da0520a42e26b563f6321291081bd15bdd20821d46818e5f47900f77d6"
+  },
+  "@deepseek-ai/libreoffice-kit": {
+    "package.json": "603f251657233fbca7a0f30be889c3dda4c80f873d5cbb3b8e97e545ac0b2135",
+    "frame-forwarding/sdk.json": "e2eb93fa69a1037b40837de646cc9d438f9397ee4917403bcf2c2a8a4123c7c6",
+    "frame-forwarding/include/dsh_frame_forwarding.h": "b6e9496d7bdf7061eef3ba1a5b88d98425e560d8c2766d34a868789b59cdad80",
+    "frame-forwarding/LICENSE": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be",
+    "frame-forwarding/prebuilds/win32-arm64/dsh_frame_forwarding_sdk.lib": "814720cdacc4efe157c52427b8753e00aef478aa79de4613d515cc5ddaac4a6c",
+    "frame-forwarding/prebuilds/win32-x64/dsh_frame_forwarding_sdk.lib": "155fcb5864b8c8a53b9e54e4a2f74a8589430a1c3d8ec42cedfaeb37f48d99b9"
+  },
+  "cuaManifestSHA256": "cdbd34b39df40e88f37e3b3c426aed38c51f5288d797bb34bc2814408e8ef72b",
+  "@deepseek-ai/dsh-cua-macos": {
+    "darwin-arm64": {
+      "helper": "7d320709c48d5f18b3421688fb0630c847d9c1923d80f6cc0eb993bbe45eced6",
+      "owner": "4bc927b2ca4996f132d6076a7aaf81e769e05972975669f2c9c383b07dccaa1b"
+    },
+    "darwin-x64": {
+      "helper": "23cc8a058d81534a9a6c7c81cc8526c13c329853dab3510cad2bf7ffe1b7b1d0",
+      "owner": "5b65818a6b1a16d444f1d559281d925c379f951e356b60a95ac9054e6deba0b3"
+    }
+  }
+}

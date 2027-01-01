@@ -1,7 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { parentAgentOptionsForDelegation } from '@deepseek-ai/dsh-subagent'
 import { validateJsonSchemaValue, type ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 import { LiteratureError, isHttpUrl } from '@eduwork/dsh-literature/core'
 
@@ -13,7 +12,14 @@ export async function extractPdfLink(ctx: Context, parent: Agent, prompt: string
   const llm = ctx.get('llm')
   if (!llm) throw new LiteratureError('publisher PDF link resolution requires the llm service', 'LITERATURE_FULLTEXT_UNAVAILABLE')
   try {
-    const { provider, model, reasoningEffort, maxTokens } = parentAgentOptionsForDelegation(parent)
+    // DSH 0.4 includes pending selections. A missing live route must not
+    // silently revive credentials from the previous request.
+    const current = (parent as Agent & {
+      model?: { current(): Pick<Agent['options'], 'provider' | 'model' | 'reasoningEffort'> | undefined }
+    }).model
+    const selection = current ? current.current() : parent.session.requestHeader()?.config ?? parent.options
+    const { provider, model, reasoningEffort } = selection ?? {}
+    const { maxTokens } = parent.options
     if (!provider || !model) throw new Error('the calling Agent has no selected model')
     const prepared = await llm.prepareCall({ provider, model,
       ...(reasoningEffort === undefined ? {} : { reasoningEffort }),

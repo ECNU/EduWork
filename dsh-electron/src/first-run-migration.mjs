@@ -6,11 +6,11 @@ import { firstRunPending } from './first-run.mjs'
 import { migrationIntentStore, readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
 import { importPortableData, inspectPortableSource } from './portable-import.mjs'
 
-export function installedMigrationIntent({ platform = process.platform, dataLayout, openStore = migrationIntentStore, ...options }) {
+export function installedMigrationIntent({ platform = process.platform, dataLayout, openStore = migrationIntentStore, isolateInvalid = true, ...options }) {
   if (platform !== 'win32' || dataLayout !== 'installed') return
   try {
     const store = openStore({ ...options, platform })
-    const intent = store.read({ isolateInvalid: true })
+    const intent = store.read({ isolateInvalid })
     if (intent) return { store, intent }
   } catch (error) { return { error } }
 }

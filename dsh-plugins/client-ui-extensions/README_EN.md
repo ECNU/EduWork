@@ -2,7 +2,11 @@
 
 [中文](README.md)
 
-Adds an **EduWork extensions** tab to the native DSH Plugins page for annotations, side chat, literature, mail, remote access and external agents. Only packages available in the current installation are shown.
+In DSH 0.4, the **EduWork** group sits between the built-in and experimental groups on the Plugins page. Search by display or package name, then select an entry to enable or disable it, open its guide or change available settings. Disabled bundled entries remain discoverable. DSH 0.3 keeps the **EduWork extensions** tab.
+
+The 0.4 client registers shipped optional packages through `pluginSections` and reuses the native header, preview, toggle and compact navigation. Previews use local examples and never read conversations. The component list joins `listBundles` and `listPlugins` by `entryId` to show actual runtime state. The toggle controls the whole bundle. In narrow windows, open the version information tab to view the source and package name.
+
+DSH manages user-installed packages. When adding a shipped entry, check the optional catalog, the order in `src/section.js`, the bilingual examples in `src/preview.js` and the section tests.
 
 Disabling unloads the plugin's services and UI while retaining configuration and data. Enabling restores access. Mail retrieval and remote connections still have their own settings; loading a plugin does not automatically enable these services.
 

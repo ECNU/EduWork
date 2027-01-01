@@ -7,6 +7,7 @@
 | 场景 | 入口 | 产物 |
 | --- | --- | --- |
 | 本机开发 | `node scripts/local-desktop-pipeline.mjs` | 当前平台的开发包，可选择安装 |
+| DSH 0.4 插件联调 | [独立 npm Runtime 和 Web 验证](DSH-0.4.md) | 临时 Web 环境和插件兼容性报告 |
 | Linux x64 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
 | PR 与 `main` 更新 | `validate-local-web.yml` 和 `packages.yml` | 源码检查、按变更范围执行的 Web 装配和 npm 包检查 |
 | 桌面开发包 | 在 Actions 中手动运行 **Build desktop apps**（`development-desktop.yml`），选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
@@ -128,6 +129,14 @@ macOS 启动验收从启动应用到显示「新建会话」和产品标题共�
 机构版使用相同 Node 入口，先检出 `core.lock.json` 指定的公版提交，再传入机构仓的 `--edition-root` 与 `--distribution-config edition/distribution.json`。公版构建跳过机构专属检查；机构版候选读取 `edition/desktop-build.json` 指定的签名配置描述文件，并检查首次启动激活。旧 PowerShell 候选另在配置了 `validationScript` 时执行机构仓的脚本；Node 流程不依赖该 PowerShell 文件，也不会把未执行的私有脚本记为已验收。私有配置和凭据留在机构仓或受保护的环境中，不写入公版源码。见[首次启动获取签名配置](PUBLISHER_BOOTSTRAP.md)。
 
 两端组装 product 时共用一份运行时文件精简规则：源码映射、调试符号和 Python 字节码及缓存沿用 Windows 原有规则，扩展到两端；其余删除类别为 TypeScript 声明（保留 typescript 包）及构建缓存、非目标平台的 LibreOffice 和 node-pty 资源、fs-ext 编译输出和工程文件、Domino 测试资料及 Koffi 导入库。未识别的文件保留，删除统计记在 release 回执的 `runtimeFiles` 中。
+
+### 电脑操作和 Office 原生预览
+
+DSH 0.3 的 Windows 和 macOS 桌面构建从锁定的上游 Git 提交编译共享画面模块，需保留源码检出的 Git 对象。Windows 还会编译窗口采集助手，macOS 使用上游随包提供的签名助手。编译输入和结果记录在桌面外壳的 `source-receipt.json` 中。
+
+每个 macOS 包都包含两套原厂签名的采集应用。装配、外层签名后和解压验收时均核验两套应用。发行方可从 `dsh-electron/scripts/frame-natives.mjs` 调用 `verifyMacCapture(runtime)`，传入实际的 `Contents/Resources/product/d` 目录。返回的两条记录包含相对该目录的应用路径、平台、签名团队、应用目录摘要和两个二进制摘要。发行方签名时应保留这两套原件，避免改变系统授权身份。
+
+自动检查会加载模块、建立本机连接并关闭，不采集屏幕。发行验收时，另用测试窗口检查电脑操作的首帧、窗口内容变化和关闭，再用样例文档检查 Office 原生预览的翻页、切换和关闭。关闭 GPU 加速或拒绝权限时，确认原有预览回退和普通会话可用。
 
 ## 依赖与复用
 

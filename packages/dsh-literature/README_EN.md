@@ -13,7 +13,7 @@ Forked from [SihanLv/dsh-literature](https://github.com/SihanLv/dsh-literature) 
 - Try arXiv source archives, HTML and PDFs, plus accessible publisher PDFs; extract text into the calling session's workspace.
 - Run full-text retrieval through official DSH Jobs by default, with result collection, cancellation and session sandbox enforcement.
 
-Full-text availability depends on the source, network and access permissions. The package does not guarantee access to paywalled or restricted content. Publisher PDF link extraction uses the host's model; no model or account is included. DSH 0.2.0 retains a subagent with no action tools. On 0.2.1, one structured extraction uses the calling Agent's current model without executing returned tools or inheriting Agent-loop automatic retries. Retry the full-text task after a transient failure. Cancelling the task aborts extraction.
+Full-text availability depends on the source, network and access permissions. The package does not guarantee access to paywalled or restricted content. Publisher PDF link extraction uses the host's model; no model or account is included. DSH 0.2.0 retains a subagent with no action tools. From 0.2.1 onward, one structured extraction uses the calling Agent's current model without executing returned tools or inheriting Agent-loop automatic retries. Retry the full-text task after a transient failure. Cancelling the task aborts extraction.
 
 Compatible with DSH 0.2.x, explicitly including the 0.2.1 prerelease series. Both API paths require behavioral qualification. Legacy invariant exports remain available through an optional peer; 0.2.1 does not need to install the old kernel component.
 

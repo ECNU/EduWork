@@ -28,7 +28,17 @@ export function bindMemoryCitations(root, { sessions, workspaces, uiWorkspace })
     if (!id) return
     const { byId } = sessions.list.getSnapshot()
     if (!Object.hasOwn(byId, id) || !byId[id] || byId[id].blank) return
-    if (workspaces.list.getSnapshot().archivedSessionIds.includes(id)) return
+    const catalog = workspaces.list.getSnapshot()
+    if (catalog.archivedSessionIds.includes(id)) return
+    if (workspaces.environments || catalog.items?.some(item => Object.hasOwn(item, 'defaultEnvironmentId'))) {
+      // A chat link is model-generated. Only open it inside the current
+      // workspace. Explicit navigation through global search stays available.
+      if (catalog.phase !== 'ready' || !catalog.items?.length) return
+      const main = Object.keys(byId).filter(key => byId[key]?.retainedBy?.mainView > 0)
+      if (main.length !== 1 || catalog.archivedSessionIds.includes(main[0])) return
+      const owners = catalog.items.filter(item => item.sessionIds.includes(main[0]) || item.sessionIds.includes(id))
+      if (owners.length !== 1 || !owners[0].sessionIds.includes(main[0]) || !owners[0].sessionIds.includes(id)) return
+    }
     uiWorkspace.openSession(id)
   }
   root.addEventListener('click', follow)
