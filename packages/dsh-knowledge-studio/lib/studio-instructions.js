@@ -10,8 +10,10 @@ export function parameterVisible(parameter,values={}) {
 /** Human-readable Studio request; only options relevant to this capability. */
 export function artifactRequest(capability,parameters={}) {
   const lines=[]
+  if (parameters.sourceDirectory) lines.push(`调用工具时原样传入 sourceDirectory="${parameters.sourceDirectory}"，仅使用选定的资料目录。`)
   for(const parameter of capability.parameters||[]) {
     const value=parameters[parameter.id]
+    if (parameter.id === 'sourceDirectory') continue
     if(value==null||!parameterVisible(parameter,parameters))continue
     const option=parameter.options?.find(option=>canonical(option.value)===canonical(value)&&parameterVisible(option,parameters))
     // Empty selections can be explicit choices (e.g. music off); blank text is optional.

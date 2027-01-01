@@ -18,6 +18,7 @@ export function presentArtifact(artifact) {
 }
 export function sameArtifactTarget(artifact,kind,parameters) {
   return artifact.kind===kind&&
+    artifact.parameters.sourceDirectory===parameters.sourceDirectory&&
     (artifact.parameters.pathPrefix||'')===(parameters.pathPrefix||'')
 }
 export function attemptSnapshot(artifact) {

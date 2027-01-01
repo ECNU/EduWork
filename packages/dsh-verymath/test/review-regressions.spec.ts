@@ -8,7 +8,7 @@ import { registerHttp, withinWorkspace } from '../src/http.ts'
 import { computeTopology, renderMermaid } from '../src/core/graph.ts'
 import { recordGlossaryChanges } from '../src/core/glossary-journal.ts'
 import { VeryMathRuntime, listWorkstreams, parsePaperStructure, resolveExecutable, resolvePythonExecutable, upsertTerms, VeryMathError } from '../src/core/index.ts'
-import { resolveWorkspace } from '../src/index.ts'
+import { registeredWorkspaces, resolveWorkspace } from '../src/index.ts'
 
 const directories: string[] = []
 afterEach(async () => { for (const path of directories.splice(0)) await rm(path, { recursive: true, force: true }) })
@@ -64,6 +64,26 @@ it('does not collapse punctuation-distinct Mermaid labels into one node', () => 
   const mermaid = renderMermaid({ paper: { title: 'Collision', authors: [] }, entities: ['#Lemma-1.1', '#Lemma-11', '引理一'].map(label => ({ label, type: 'LEMMA', statement: label })) })
   const ids = [...mermaid.matchAll(/^\s+(n[0-9a-f]+)\[/gm)].map(match => match[1])
   expect(ids).toHaveLength(3); expect(new Set(ids).size).toBe(3)
+})
+
+it('binds additional directory choices to the registered project even when main directories and titles match', () => {
+  const rows = ['one', 'two'].map(id => ({ id, title: 'Project', defaultEnvironmentId: id }))
+  const registry = {
+    list: () => rows,
+    environments: {
+      get: (id: string) => ({ resources: ['/shared', '/' + id].map(path => ({ kind: 'dir', path })) }),
+      mainDirectory: () => '/shared',
+    },
+  }
+  const ctx = { get: () => registry } as unknown as Context
+  const projects = registeredWorkspaces(ctx)
+  expect(projects.map(row => row.path)).toEqual(['/shared', '/shared'])
+  const directory = projects[1]!.directories!.find(item => item.path === '/two')!.id
+  const read = (id: string) => resolveWorkspace(ctx, new Request('http://localhost/?workspace=' + id + '&directory=' + directory))
+  expect(read('two')).toBe('/two')
+  expect(() => read('one')).toThrow(/失效/)
+  rows.pop()
+  expect(() => read('two')).toThrow(/选择/)
 })
 
 it('requires an explicit workspace for multi-workspace reads and refuses unknown ids', async () => {

@@ -11,7 +11,9 @@ const runtime = process.env.EDUWORK_TEST_RUNTIME || process.env.CHATECNU_TEST_RU
 if (!runtime) throw new Error('Set EDUWORK_TEST_RUNTIME to the assembled DSH Runtime')
 const sharedRuntime = process.env.CHATECNU_TEST_SHARED_RUNTIME || runtime
 const { sourceLock } = JSON.parse(await readFile(join(root, 'config/desktop-build.json'), 'utf8'))
-const { packageVersion } = JSON.parse(await readFile(resolve(root, sourceLock), 'utf8'))
+const { packageVersion: defaultVersion } = JSON.parse(await readFile(resolve(root, sourceLock), 'utf8'))
+const { version: packageVersion } = JSON.parse(await readFile(join(runtime, 'node_modules/@deepseek-ai/dsh/package.json'), 'utf8'))
+assert.ok([defaultVersion, '0.4.0-rc.2'].includes(packageVersion), `Unexpected DSH Runtime: ${packageVersion}`)
 for (const name of ['dsh-client-connection', 'dsh-host-authentication-token', 'dsh-host-webserver']) {
   const manifest = JSON.parse(await readFile(join(runtime, 'node_modules/@deepseek-ai', name, 'package.json'), 'utf8'))
   assert.equal(manifest.version, packageVersion, name)
@@ -98,6 +100,32 @@ test('real Connection + scoped plugin streams without webServer and cleans route
   await plugin.dispose()
   assert.equal((await carrier.fetch(request, owner)).status, 404)
   assert.equal(service.streams.size, 0)
+})
+
+test('a cold Session cannot reuse its ticket after changing projects at the same path', async t => {
+  const { ctx, workspace } = await host(t)
+  let project = 'A'
+  ctx.provide('workspaceRegistry', {
+    resolveBySession: id => id === 'history' ? { id: project, defaultEnvironmentId: project } : undefined,
+    environments: new Map(['A', 'B'].map(key => [key, { resources: [{ kind: 'dir', path: workspace }] }])),
+  })
+  ctx.provide('sessionQuery', {
+    async observeSession(id) {
+      assert.equal(id, 'history')
+      return { header: { id, cwd: workspace }, [Symbol.dispose]() {} }
+    },
+  })
+  await ctx.plugin(connectionPlugin); await ctx.plugin(Preview); await tick()
+  const service = ctx.artifactPreview
+  const carrier = ctx.connection.createSharedFetchHandler('/api')
+  const head = file => carrier.fetch(new Request(`dsh-app://app${file.downloadUrl}`, { method: 'HEAD' }), ctx.connection.browserPeer)
+  const first = await service.read('history', 'media.mp4')
+  assert.equal((await head(first)).status, 200)
+  project = 'B'
+  assert.equal((await head(first)).status, 404)
+  assert.equal((await head(await service.read('history', 'media.mp4'))).status, 200)
+  project = 'A'
+  assert.equal((await head(first)).status, 404)
 })
 
 test('workspace/realpath boundaries, expired tickets, and unknown tickets remain enforced', async t => {

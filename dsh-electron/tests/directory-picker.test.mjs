@@ -33,8 +33,9 @@ test('workspace entries follow picker permission and delegate to the native DSH 
   for (let i = 0; i < 2; i++) {
     assert.equal(entries.size, 0)
     const disposers = [...grant()]
-    assert.equal(entries.size, 3)
-    for (const key of ['sidebar.workspaces', 'conversation.hero.workspace', 'workspace.picker']) {
+    const owners = ['sidebar.workspaces', 'conversation.hero.workspace', 'workspace.picker', 'workspace.dialogs']
+    assert.equal(entries.size, owners.length)
+    for (const key of owners) {
       const owner = { open: true, busy: false, onPicked() {}, onCancel() {}, onError() {} }
       const result = entries.get(key + '.directoryFlow')({ ...owner, renderFactorySlot(name, props, options) {
         assert.equal(name, 'directory.browser.native')

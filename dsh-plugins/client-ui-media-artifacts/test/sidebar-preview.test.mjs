@@ -6,7 +6,9 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (specifier === 'react') return { url: 'virtual:react-stub', shortCircuit: true }
     if (specifier === 'react-dom') return { url: 'virtual:empty-stub', shortCircuit: true }
-    if (specifier === '@deepseek-ai/dsh-util-workspace-path') return { url: 'virtual:workspace-path-stub', shortCircuit: true }
+    if (specifier === '@deepseek-ai/dsh-util-workspace-path') {
+      return { url: context.parentURL.endsWith('?rc5') ? 'virtual:workspace-path-rc5' : 'virtual:workspace-path-stub', shortCircuit: true }
+    }
     if (specifier === '@chatecnu-work/dsh-artifact-preview-native/remote') return { url: 'virtual:preview-remote-stub', shortCircuit: true }
     if (specifier === '@eduwork/dsh-artifact-services/office-preview-client') return { url: 'virtual:empty-stub', shortCircuit: true }
     if (specifier === '@deepseek-ai/dsh-session/surface') return { url: 'virtual:empty-stub', shortCircuit: true }
@@ -55,21 +57,24 @@ const hooks = registerHooks({
         source: 'export const mountOfficePreview = () => ({}); export const isAppendSurfaceEvent = () => false; export const MarkdownText = () => null; export const IconPaperclipOutline16 = () => null; export const IconPlusOutline16 = () => null; export const createPortal = v => v; export const formatFileMention = () => ""; export const workspaceFileReference = () => ({});',
       }
     }
-    if (url === 'virtual:workspace-path-stub') {
+    if (url === 'virtual:workspace-path-stub' || url === 'virtual:workspace-path-rc5') {
       return {
         format: 'module',
         shortCircuit: true,
         source: `
           export function isAbsoluteWorkspacePath(path) { return path.startsWith('/') || /^[A-Za-z]:[\\\\/]/.test(path) }
-          export function sessionFileAddress(sessionId, path) {
+          const hosts = ${url === 'virtual:workspace-path-stub'}
+          export function sessionFileAddress(sessionId, path, hostId) {
             return 'session://' + encodeURIComponent(sessionId) + '/' + encodeURIComponent(path)
+              + (hosts && hostId ? '?host=' + encodeURIComponent(hostId) : '')
           }
           export function parseFileAddress(address) {
             if (typeof address !== 'string' || !address.startsWith('session://')) return null
-            const rest = address.slice('session://'.length)
+            const [rest, query] = address.slice('session://'.length).split('?')
+            const hostId = hosts ? new URLSearchParams(query).get('host') ?? undefined : undefined
             const slash = rest.indexOf('/')
             if (slash <= 0) return null
-            return { scope: 'session', sessionId: decodeURIComponent(rest.slice(0, slash)), path: decodeURIComponent(rest.slice(slash + 1)) }
+            return { scope: 'session', sessionId: decodeURIComponent(rest.slice(0, slash)), path: decodeURIComponent(rest.slice(slash + 1)), hostId }
           }
         `,
       }
@@ -131,22 +136,51 @@ function desktopFixture({ cwd = '/workspace/demo', absolutePath = '/workspace/de
   return { scope, session, stat, services, desktop, files, opens, stats, resolve, tab }
 }
 
-test('rc.5 desktop opens only the Host-verified owning Session file, with a fresh stat at click', async () => {
+test('rc.2 desktop stats the absolute local location for the owning Session, with a fresh stat at click', async () => {
   const f = desktopFixture()
   const open = await f.resolve()
   assert.deepEqual(f.opens, [])
   await open()
-  assert.deepEqual(f.stats, [['owner', 'media/clip.mp4'], ['owner', 'media/clip.mp4']])
+  assert.deepEqual(f.stats, [['owner', { path: f.stat.absolutePath }], ['owner', { path: f.stat.absolutePath }]])
   assert.deepEqual(f.opens, [{ path: f.stat.absolutePath }])
 
   for (const cwd of ['C:\\工作区\\课程', 'C:/工作区/课程']) {
     const windows = desktopFixture({ cwd, absolutePath: 'C:\\工作区\\课程\\音频 #1%.mp3' })
     await (await windows.resolve('C:/工作区/课程/音频 #1%.mp3'))()
+    assert.deepEqual(windows.stats, Array(2).fill(['owner', { path: windows.stat.absolutePath }]))
     assert.deepEqual(windows.opens, [{ path: windows.stat.absolutePath }])
   }
 })
 
-test('rc.5 stat permits files outside the workspace, so reject unsafe requests and mismatched paths', async () => {
+test('rc.5 keeps the original string stat contract for the owning Session', async () => {
+  const legacy = await import('../src/client/sidebar-preview.js?rc5')
+  const f = desktopFixture()
+  const prepare = legacy.createSessionOpenFileResolver(f.scope, new AbortController().signal)
+  const open = await prepare('owner', 'media/clip.mp4', f.tab.signal)
+  await open()
+  assert.deepEqual(f.stats, [['owner', 'media/clip.mp4'], ['owner', 'media/clip.mp4']])
+  assert.deepEqual(f.opens, [{ path: f.stat.absolutePath }])
+})
+
+test('remote file addresses never enter a local preview, including restored tabs', async () => {
+  const legacy = await import('../src/client/sidebar-preview.js?rc5')
+  const tab = { contentId: 'session://owner/media%2Fclip.mp4?host=other', navigation: { revision: 1 }, signal: new AbortController().signal }
+  const unexpected = () => assert.fail('remote tab invoked a local action')
+  for (const api of [legacy, { artifactTabDefinition, ArtifactTab }]) {
+    assert.equal(api.artifactTabDefinition.canOpen(tab.contentId), false)
+    globalThis.__testEffects = []
+    try {
+      const tree = api.ArtifactTab({ useTabInfo: () => ({ tab }), previewFile: unexpected, revealFile: unexpected, openFile: unexpected })
+      for (const effect of globalThis.__testEffects) effect()
+      assert.equal(tree.props.role, 'alert')
+      assert.equal(findAll(tree, node => node.type === 'button').length, 0)
+    } finally {
+      delete globalThis.__testEffects
+    }
+  }
+})
+
+test('stat permits files outside the workspace, so reject unsafe requests and mismatched paths', async () => {
   const f = desktopFixture()
   for (const path of ['../outside.mp4', '/elsewhere/clip.mp4', '//server/share/clip.mp4', 'D:clip.mp4', 'not-media.exe']) {
     await assert.rejects(f.resolve(path), /工作区|文件地址/)
