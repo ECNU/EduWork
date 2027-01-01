@@ -1,0 +1,62 @@
+name: DSH 0.4 development Runtime
+on:
+  pull_request:
+    branches: [integration/dsh-0.4]
+  push:
+    branches: [integration/dsh-0.4]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dsh040-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: DSH 0.4 Web (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Prepare isolated npm Runtime
+        run: node dsh-desktop/scripts/prepare-dsh-runtime.mjs --source npm --lock third_party/dsh/candidate-v0.4.0-rc.2/LOCK.json --output dist/dsh040
+      - name: Verify Runtime, plugin requirements and shared dependencies
+        env:
+          EDUWORK_DSH040_RUNTIME: dist/dsh040
+        run: node --test scripts/dsh040/check.test.mjs scripts/dsh040/peers.test.mjs scripts/dsh040/bundle-source.test.mjs scripts/dsh040/prepare-agent-runtime.test.mjs scripts/dsh040/prepare-browser-runtime.test.mjs
+      - name: Check desktop stage isolation and source plugin versions
+        run: node --test scripts/dsh040/desktop-stages.test.mjs scripts/dsh040/private-inputs.test.mjs scripts/dsh040/source-composition.test.mjs
+      - name: Build and test the Decision source plugin
+        working-directory: packages/dsh-decision
+        env:
+          EDUWORK_DECISION_RUNTIME: ../../dist/dsh040
+        run: npm run check
+      - name: Verify the official Web profile and active local Decision entry
+        run: node scripts/dsh040/web-smoke.mjs --runtime dist/dsh040 --plugin packages/dsh-decision
+      - name: Check the six calendar entries across restarts and the pet Host with a test desktop bridge
+        env:
+          EDUWORK_DSH040_RUNTIME: dist/dsh040
+          EDUWORK_TEST_RUNTIME: ${{ github.workspace }}/dist/dsh040
+        run: node --test scripts/dsh040/calendar.test.mjs packages/dsh-desktop-pet/test/host.test.mjs
+      - name: Check optional browser dependencies in a separate npm tree
+        run: node scripts/dsh040/prepare-browser-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-browser
+      - name: Prepare separate ACP and Codex providers without CLI binaries
+        run: node scripts/dsh040/prepare-agent-runtime.mjs --runtime dist/dsh040 --output dist/dsh040-agents
+      - name: Build approval and external agent bundles
+        run: |
+          npm --prefix packages/dsh-auto-approval ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          npm --prefix packages/dsh-auto-approval run build
+          npm --prefix packages/dsh-external-agents ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          npm --prefix packages/dsh-external-agents run build
+      - name: Verify opt-in state and active entries over three Web launches
+        run: node scripts/dsh040/optional-smoke.mjs --runtime dist/dsh040-agents --plugin packages/dsh-auto-approval --plugin packages/dsh-external-agents
