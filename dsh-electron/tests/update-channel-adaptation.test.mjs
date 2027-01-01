@@ -8,11 +8,14 @@ import { pathToFileURL } from 'node:url'
 import { createProductUpdateObserver } from '../src/update-observer.mjs'
 import { startInstalledUpdates } from '../src/installed-updates.mjs'
 import { createWorkbenchUpdateHandler } from '../src/update-workbench.mjs'
+import { candidate040 } from '../../scripts/dsh040/desktop-inputs.mjs'
 import { pinnedDshDirectory } from '../../scripts/pinned-dsh-contract.mjs'
 import test from 'node:test'
 import { adaptNativeDesktopSource } from '../scripts/native-desktop-source.mjs'
 
-const upstreamRoot = process.env.EDUWORK_TEST_UPSTREAM ?? 'D:/Workspace/EduWork/upstream/dsh'
+const candidateRoot = process.env.EDUWORK_DSH040_UPSTREAM
+const inputDirectory = candidateRoot ? candidate040 : pinnedDshDirectory
+const upstreamRoot = candidateRoot || (process.env.EDUWORK_TEST_UPSTREAM ?? 'D:/Workspace/EduWork/upstream/dsh')
 const upstream = file => import(pathToFileURL(join(upstreamRoot, 'apps/desktop/src', file)))
 
 test('installed checks use DSH summaries for actions and polling but keep the diagnostic snapshot', async () => {
@@ -132,7 +135,7 @@ test('Windows channel adaptation uses the release metadata names without permitt
 test('the locked upstream coordinator shows install progress and cancels its active download token on dispose', async () => {
   const file = 'apps/desktop/src/update-coordinator.ts'
   const upstream = await readFile(join(upstreamRoot, file))
-  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'upstream-electron.json'), 'utf8'))
+  const lock = JSON.parse(await readFile(join(inputDirectory, 'upstream-electron.json'), 'utf8'))
   assert.equal(createHash('sha256').update(upstream).digest('hex'), lock[file])
   const original = upstream.toString('utf8')
   assert.match(original, /downloadUpdate\(this\.cancellation\)/)
@@ -175,7 +178,7 @@ test('the locked upstream coordinator shows install progress and cancels its act
 test('the desktop update contract exposes real download byte counts', async () => {
   const file = 'apps/desktop/src/ipc.ts'
   const upstream = await readFile(join(upstreamRoot, file), 'utf8')
-  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'upstream-electron.json'), 'utf8'))
+  const lock = JSON.parse(await readFile(join(inputDirectory, 'upstream-electron.json'), 'utf8'))
   assert.equal(createHash('sha256').update(upstream).digest('hex'), lock[file])
   const source = adaptNativeDesktopSource(file, upstream)
   assert.match(source, /readonly downloadedBytes\?: number\s+readonly totalBytes\?: number/)
