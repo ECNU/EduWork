@@ -315,6 +315,11 @@ export class MemoryCore {
       throw new MemoryPolicyError('PROJECT_REQUIRED', '项目级 Memory 需要项目路径。')
     }
     const suppressions = this.matchingTombstones(content, scope, project)
+    // A path-only suppression from before workspace IDs still blocks automatic
+    // relearning. A new explicit save cannot lift another workspace's marker.
+    if (intent === 'automatic' && scope === 'project' && policy.legacyProject && policy.legacyProject !== project) {
+      suppressions.push(...this.matchingTombstones(content, scope, policy.legacyProject))
+    }
     if (suppressions.length > 0 && intent !== 'explicit-user-request') {
       throw new MemoryPolicyError('MEMORY_SUPPRESSED', '这条内容已被用户标记为遗忘，不会从旧对话自动重新生成。')
     }
