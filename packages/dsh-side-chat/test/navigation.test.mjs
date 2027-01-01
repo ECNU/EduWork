@@ -43,7 +43,7 @@ test('late earlier creation adds its tab without stealing the newest focus or re
 test('navigating away during a new creation archives its orphan after all waiters finish', async () => {
   const f = fixture()
   const first = f.navigation.open({ sourceSessionId: 'source', atSeq: 3, reference: { ref: 'first' } })
-  const second = f.navigation.open({ sourceSessionId: 'source', atSeq: 2, reference: { ref: 'second' } })
+  const second = f.navigation.open({ sourceSessionId: 'source', atSeq: 3, reference: { ref: 'second' } })
   assert.equal(f.pending.length, 1)
   const results = Promise.allSettled([first, second])
   f.setMounted('other')
@@ -71,7 +71,29 @@ test('navigating away while reusing an existing tab never closes it', async () =
   f.pending[0].finish()
   const chat = await opening
   f.setMounted('other')
-  await assert.rejects(f.navigation.open({ sourceSessionId: 'source', atSeq: 2 }), /expired/)
+  await assert.rejects(f.navigation.open({ sourceSessionId: 'source', atSeq: 3 }), /expired/)
   assert.equal(f.closed.length, 0)
   assert.equal(f.registry.findSession(chat.sessionId).snapshot.phase, 'open')
+})
+
+test('an earlier message uses its own cut even when a later tab is focused', async () => {
+  const f = fixture()
+  const open = atSeq => f.navigation.open({ sourceSessionId: 'source', atSeq })
+  const newer = open(12)
+  f.pending[0].finish()
+  const later = await newer
+  const earlier = open(2)
+  assert.equal(f.pending[1].input.atSeq, 2)
+  f.pending[1].finish()
+  const old = await earlier
+  assert.notEqual(old.sessionId, later.sessionId)
+  await open(12)
+  const fromSelection = await f.navigation.open({ sourceSessionId: 'source', atSeq: 2, reference: { ref: 'early' } })
+  assert.equal(fromSelection.sessionId, old.sessionId)
+  assert.equal(f.registry.findSession(later.sessionId).snapshot.references.length, 0)
+  await open(12)
+  f.navigation.append({ sourceSessionId: 'source', reference: { ref: 'deliberate' } })
+  assert.equal(f.registry.findSession(later.sessionId).snapshot.references[0].reference.ref, 'deliberate')
+  assert.throws(() => f.navigation.append({ sourceSessionId: 'other', reference: { ref: 'foreign' } }), /expired/)
+  assert.equal(f.pending.length, 2)
 })

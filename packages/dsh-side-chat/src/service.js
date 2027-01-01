@@ -42,6 +42,7 @@ export class SideChatService {
         throw new SideChatError('Close the existing side chat first', 409)
       }
       await existing.creation
+      if (existing.closing) throw new SideChatError('Side chat was closed while opening', 409)
       return this.describe(existing)
     }
     const entry = {
@@ -62,33 +63,31 @@ export class SideChatService {
   }
 
   async create(entry) {
-    const observed = await this.ctx.sessionQuery.observeSession(SessionId(entry.sourceSessionId))
+    const signal = entry.controller.signal
+    const observed = await this.ctx.sessionQuery.observeSession(SessionId(entry.sourceSessionId), { signal, projectionMode: 'none' })
     try {
-      if (observed.header.id.startsWith('side-')) throw new SideChatError('A temporary side chat cannot open another side chat')
-      const boundary = observed.events[entry.atSeq]
+      if (observed.header.id !== entry.sourceSessionId || observed.header.id.startsWith('side-')) throw new SideChatError('Choose a source conversation')
+      const registry = this.ctx.workspaceRegistry
+      const native = typeof registry.resolveBySession === 'function' && typeof this.ctx.agents.createFromData === 'function'
+      // Cold reads may include in-memory repairs for an interrupted turn. Only
+      // a stored event may be selected. Never fall forward to the last turn.
+      if (native && entry.atSeq >= (observed.persistedEventCount ?? observed.cursor + 1)) {
+        throw new SideChatError('The selected message has not been stored')
+      }
+      const end = SessionLogOffset(entry.atSeq + 1)
+      const events = native ? await observed.data.readEvents(SessionLogOffset(0), end) : observed.events.slice(0, end)
+      const boundary = events[entry.atSeq]
       if (boundary?.seq !== entry.atSeq || !['user/message', 'assistant/message', 'turn/end'].includes(boundary.type)) {
         throw new SideChatError('The selected message is no longer available')
       }
-      const seed = buildForkSeed(observed.events, boundary.seq)
-      // buildForkSeed appends its own end-seed marker and closers; only the
-      // copied source events belong to the inherited prefix.
-      const inheritedEventCount = SessionLogOffset(boundary.seq + 1)
-      entry.seedLength = seed.length
-      const model = seed.findLast(event => event.type === 'request/header')?.data.header.config
+      const model = events.findLast(event => event.type === 'request/header')?.data.header.config
         ?? this.ctx.get('agentDefaultModel')?.currentSelection() ?? {}
       entry.model = model
       const presets = this.ctx.get('agentPresets')
       const presetId = presets ? (await presets.resolve(observed.header.agentPreset)).id : undefined
-      entry.controller.signal.throwIfAborted()
-      entry.handle = await this.ctx.agents.create({
-        sessionId: entry.sessionId,
-        seed,
-        inheritedEventCount,
-        meta: {
-          cwd: observed.header.cwd, parentSession: observed.header.id,
-          isSeeded: true,
-          ...(presetId ? { agentPreset: presetId } : {}),
-        },
+      const meta = { parentSession: observed.header.id, ...(presetId ? { agentPreset: presetId } : {}) }
+      signal.throwIfAborted()
+      const options = {
         agentOptions: { provider: model.provider, model: model.model, reasoningEffort: model.reasoningEffort },
         signal: entry.controller.signal,
         setup: async (agentCtx, _agent) => {
@@ -98,11 +97,29 @@ export class SideChatService {
             ? Promise.resolve({ kind: 'deny', reason: 'Temporary side chats cannot own subagents or long-lived background work' })
             : next())
         },
-      })
-      // The side chat is a regular durable Session, so it must join its source
-      // Workspace explicitly. Without this the sidebar lists it under the
-      // generic Ungrouped bucket for its whole lifetime.
-      entry.workspace = await this.attachWorkspace(entry.sessionId, observed.header.cwd)
+      }
+      if (native) {
+        // 0.4 creates a durable fork with the official inherited prefix and
+        // closers. createFromData takes ownership even if Agent setup fails.
+        const sourceWorkspace = registry.resolveBySession(observed.header.id)
+        const child = await observed.data.fork(entry.sessionId, { at: boundary.seq, meta, signal })
+        entry.forked = true
+        entry.seedLength = child.seq
+        entry.handle = await this.ctx.agents.createFromData(child, options)
+        if (sourceWorkspace?.id !== registry.resolveBySession(observed.header.id)?.id) {
+          throw new SideChatError('Source workspace changed while opening', 409)
+        }
+        await sourceWorkspace?.attachSession(entry.sessionId)
+      } else {
+        const seed = buildForkSeed(events, boundary.seq)
+        entry.seedLength = seed.length
+        entry.handle = await this.ctx.agents.create({
+          sessionId: entry.sessionId, seed, inheritedEventCount: end,
+          meta: { ...meta, cwd: observed.header.cwd, isSeeded: true },
+          ...options,
+        })
+        await this.attachWorkspace(entry.sessionId, observed.header.cwd)
+      }
       if (entry.placeholder !== undefined) this.renameSession(entry, entry.placeholder)
     } finally {
       observed[Symbol.dispose]()
@@ -212,7 +229,7 @@ export class SideChatService {
       // Archive through the public registry contract. Keep both the durable
       // transcript and its Workspace membership so it can be restored later.
       // Failure retains ownership and lets retryCleanup try again.
-      if (entry.handle) await this.ctx.workspaceRegistry.archiveSession(entry.sessionId, { stopActivity: true })
+      if (entry.handle || entry.forked) await this.ctx.workspaceRegistry.archiveSession(entry.sessionId, { stopActivity: true })
       if (this.entries.get(owner) === entry) this.entries.delete(owner)
       return { closed: true }
     })().catch(error => { entry.cleanup = undefined; throw error })
