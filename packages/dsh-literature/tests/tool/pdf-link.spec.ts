@@ -38,6 +38,32 @@ test('extracts one URL using only a capture declaration', async () => {
   expect(await extract()).toBeNull()
 })
 
+test('uses the active route and output budget, including pending model switches', async () => {
+  stream = captured({ pdfUrl: null })
+  const caller = {
+    ...parent,
+    options: { provider: 'old', model: 'old', maxTokens: 222 },
+    session: { requestHeader: () => ({ config: { provider: 'old', model: 'previous' } }) },
+    model: { current: () => ({ provider: 'current', model: 'switched' }) },
+  }
+  const signal = new AbortController().signal
+  expect(await extractPdfLink(ctx, caller, 'Page', schema, signal)).toBeNull()
+  expect(dispatched[0]).toMatchObject({ provider: 'current', model: 'switched', maxTokens: 222, sessionId: caller.id })
+  const unselected = { ...caller, model: { current: () => undefined } }
+  await expect(extractPdfLink(ctx, unselected, 'Page', schema, signal)).rejects.toMatchObject({ code: 'LITERATURE_FULLTEXT_UNAVAILABLE' })
+  expect(dispatched).toHaveLength(1)
+})
+
+test('an older Agent uses its last request ahead of creation defaults', async () => {
+  stream = captured({ pdfUrl: null })
+  const caller = {
+    ...parent, options: { provider: 'old', model: 'old' },
+    session: { requestHeader: () => ({ config: { provider: 'current', model: 'last-request' } }) },
+  }
+  expect(await extractPdfLink(ctx, caller, 'Page', schema, new AbortController().signal)).toBeNull()
+  expect(dispatched[0]).toMatchObject({ provider: 'current', model: 'last-request' })
+})
+
 test('refuses operational calls and incomplete streams', async () => {
   stream = async function* () {
     yield { type: 'tool-call-delta', index: 0, id: 'bad', name: 'shell', argumentsDelta: '{}' }
