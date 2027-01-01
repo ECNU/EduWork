@@ -126,7 +126,10 @@ async function prepareCandidateManifests(directory) {
 await prepareCandidateManifests(join(repository, 'dsh-plugins'))
 if (dsh040 && report.manifests.length !== Object.keys(privateSources).length) throw Error('Incomplete private plugin inputs')
 const clients = []
-clients.push(['dsh-plugins/client-ui-extensions', 'src/client.js'])
+// The 0.4 Installed workspace owns navigation and detail slots. Keep the
+// legacy tab out of that bundle, and the section API out of the 0.3 client.
+clients.push(['dsh-plugins/client-ui-extensions',
+  runtimeReceipt.dshVersion.startsWith('0.4.') ? 'src/client040.js' : 'src/client.js'])
 clients.push(['dsh-plugins/user-guide', 'src/client.ts'])
 if (distribution.plugins.some(plugin => plugin.root === 'core' && plugin.source === 'dsh-plugins/calendar')) {
   clients.push(['dsh-plugins/calendar', 'src/client.ts'])
