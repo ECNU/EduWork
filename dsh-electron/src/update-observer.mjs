@@ -10,7 +10,7 @@ const READ_ERROR = '更新状态暂时不可用'
  * presentation itself cannot be classified.
  * Transaction decisions must keep using the coordinator directly.
  */
-export function createUpdateObserver({ readStatus, idleInterval = 2500, busyInterval = 350, staleAfter = 5000,
+export function createUpdateObserver({ readStatus, presentError, idleInterval = 2500, busyInterval = 350, staleAfter = 5000,
   now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout, diagnose = () => {} }) {
   const listeners = new Set()
   let live = true, timer, inFlight, refreshRequest
@@ -48,7 +48,7 @@ export function createUpdateObserver({ readStatus, idleInterval = 2500, busyInte
     }
   }
   const classify = status => {
-    const presentation = desktopUpdatePresentation(status)
+    const presentation = desktopUpdatePresentation(status, presentError)
     if (presentation === null) {
       report(status?.update?.state === 'error'
         ? 'update error has no proven failedOperation; hiding software indicator'
@@ -165,14 +165,14 @@ export function createUpdateObserver({ readStatus, idleInterval = 2500, busyInte
       if (!live) throw new Error(READ_ERROR)
       if (!fresh && listeners.size && hasStatus && !readFailed && !displayUnavailable
         && now() - lastStatusAt <= staleAfter) {
-        const presentation = desktopUpdatePresentation(lastStatus)
+        const presentation = classify(lastStatus)
         if (presentation === null) throw new Error(READ_ERROR)
         return presentation
       }
       if (fresh) await refresh(documentEpoch)
       else await read()
       if (readFailed || displayUnavailable) throw new Error(READ_ERROR)
-      const presentation = desktopUpdatePresentation(lastStatus)
+      const presentation = classify(lastStatus)
       if (presentation === null) throw new Error(READ_ERROR)
       return presentation
     },

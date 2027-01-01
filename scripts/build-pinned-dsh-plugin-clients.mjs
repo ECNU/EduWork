@@ -15,7 +15,7 @@ import { readPublishedPackageLocks, verifyPublishedPackageInputs } from './publi
 import { verifyPluginNotificationConsumers } from './plugin-notification-contract.mjs'
 import { calendarClientLicenseBanner, installCalendarClientDependencies } from '../dsh-plugins/calendar/client-dependencies.mjs'
 
-const { values } = parseArgs({ options: { 'dsh030-compiler': { type: 'string' }, runtime: { type: 'string' }, dependencies: { type: 'string' }, report: { type: 'string' }, output: { type: 'string' }, version: { type: 'string' } } })
+const { values } = parseArgs({ options: { 'dsh030-compiler': { type: 'string' }, 'dsh040-compiler': { type: 'string' }, runtime: { type: 'string' }, dependencies: { type: 'string' }, report: { type: 'string' }, output: { type: 'string' }, version: { type: 'string' } } })
 if (!values.runtime || !values.dependencies || !values.report || !values.output) throw new Error('Use --runtime <candidate> --dependencies <isolated dependencies> --output <new directory> --report <path>')
 const sourceRepository = fileURLToPath(new URL('../', import.meta.url))
 const repository = resolve(values.output)
@@ -29,11 +29,21 @@ const outsideSource = pathFromSource.startsWith('..' + sep) || /^[A-Za-z]:/.test
 const insideGenerated = pathFromGenerated !== '' && !pathFromGenerated.startsWith('..' + sep) && !/^[A-Za-z]:/.test(pathFromGenerated)
 if (!outsideSource && !insideGenerated) throw new Error('Qualification output must stay outside the source checkout or inside dist/')
 const runtime = resolve(values.runtime), dependencies = resolve(values.dependencies)
-const compiler = values['dsh030-compiler'] ? resolve(values['dsh030-compiler']) : null
+const dsh040 = values['dsh040-compiler'] !== undefined
+if (dsh040 && (!values['dsh040-compiler'] || values['dsh030-compiler'] !== undefined)) throw Error('Select a single DSH compiler')
+const toolchain = values['dsh040-compiler'] ?? values['dsh030-compiler']
+const compiler = toolchain ? resolve(toolchain) : null
 const require = createRequire(join(compiler ?? runtime, 'package.json'))
 const runtimeReceipt = JSON.parse(await readFile(join(runtime, '.chatecnu-dsh-runtime.json'), 'utf8'))
-let publishedLocks, identity, adaptPrivateManifest
-if (compiler) {
+let publishedLocks, identity, adaptPrivateManifest, privateSources
+if (dsh040) {
+  const dev = await import('./dsh040/private-inputs.mjs')
+  const inputs = await dev.privateCompiler040({ runtime, compiler, dependencies, version: values.version })
+  identity = inputs.identity
+  publishedLocks = inputs.externalPackages
+  privateSources = dev.privateSources040
+  adaptPrivateManifest = dev.adaptPrivateManifest040
+} else if (compiler) {
   const dev = await import('./dsh030/product-inputs.mjs')
   const { verifyRuntime } = await import('./dsh030/check.mjs')
   identity = await verifyRuntime(runtime, { desktop: true })
@@ -59,7 +69,11 @@ for (const name of ['LICENSE', 'LICENSE-MIT', 'LICENSING.md', 'THIRD_PARTY_NOTIC
 // Candidate bundles never overwrite the default-version checked-in clients.
 for (const folder of ['dsh-plugins', 'config/distributions']) {
   await cp(join(sourceRepository, folder), join(repository, folder), { recursive: true,
-    filter: path => !relative(sourceRepository, path).split(/[\\/]/).some(part => ['node_modules', '.git', 'test', 'tests', '.research'].includes(part)),
+    filter: path => {
+      const parts = relative(sourceRepository, path).split(/[\\/]/)
+      if (dsh040 && parts[0] === 'dsh-plugins' && parts.length > 1 && !Object.hasOwn(privateSources, parts.slice(0, 2).join('/'))) return false
+      return !parts.some(part => ['node_modules', '.git', 'test', 'tests', '.research'].includes(part))
+    },
   })
 }
 const { build, transform } = require('esbuild')
@@ -79,7 +93,7 @@ const { transform: transformCSS } = require('lightningcss')
 const sharedRoot = join(dependencies, 'node_modules/@eduwork/dsh-artifact-services')
 const shared = JSON.parse(await readFile(join(sharedRoot, 'package.json'), 'utf8'))
 const sharedAliases = Object.fromEntries(Object.entries(shared.exports).map(([key, path]) => [shared.name + (key === '.' ? '' : key.slice(1)), join(sharedRoot, path)]))
-const report = { scope: 'product-owned extension bundles; published plugins are not rebuilt', dshVersion: runtimeReceipt.dshVersion, productRelease, packages: [], externalPackages: publishedLocks }
+const report = { scope: dsh040 ? 'development-only 0.4 product extensions' : 'product-owned extension bundles; published plugins are not rebuilt', dshVersion: runtimeReceipt.dshVersion, productRelease, packages: [], externalPackages: publishedLocks }
 report.mediaTemplate = await verifyMediaTemplate(sharedRoot)
 // These are separately rebuilt, private candidate artifacts. Their DSH peers
 // describe this target, not the default-version npm builds in the source tree.
@@ -91,7 +105,10 @@ async function prepareCandidateManifests(directory) {
     if (entry.isDirectory()) await prepareCandidateManifests(path)
     else if (entry.name === 'package.json') {
       const manifest = JSON.parse(await readFile(path, 'utf8'))
-      if (!/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) continue
+      if (dsh040) {
+        const source = relative(repository, directory).split(sep).join('/')
+        if (!Object.hasOwn(privateSources, source) || privateSources[source] !== manifest.name) throw Error('Unexpected private plugin ' + source)
+      } else if (!/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) continue
       const originalPeers = { ...manifest.peerDependencies }
       if (compiler) adaptPrivateManifest(manifest, identity)
       else manifest.peerDependencies = rebuiltDshPeers(manifest, runtimeReceipt.dshVersion)
@@ -107,8 +124,12 @@ async function prepareCandidateManifests(directory) {
   }
 }
 await prepareCandidateManifests(join(repository, 'dsh-plugins'))
+if (dsh040 && report.manifests.length !== Object.keys(privateSources).length) throw Error('Incomplete private plugin inputs')
 const clients = []
-clients.push(['dsh-plugins/client-ui-extensions', 'src/client.js'])
+// The 0.4 Installed workspace owns navigation and detail slots. Keep the
+// legacy tab out of that bundle, and the section API out of the 0.3 client.
+clients.push(['dsh-plugins/client-ui-extensions',
+  runtimeReceipt.dshVersion.startsWith('0.4.') ? 'src/client040.js' : 'src/client.js'])
 clients.push(['dsh-plugins/user-guide', 'src/client.ts'])
 if (distribution.plugins.some(plugin => plugin.root === 'core' && plugin.source === 'dsh-plugins/calendar')) {
   clients.push(['dsh-plugins/calendar', 'src/client.ts'])
@@ -118,6 +139,7 @@ for (const folder of ['client-ui-branding', 'client-ui-component-inventory', 'ac
 }
 const localAliases = { ...sharedAliases }
 for (const folder of ['skill-manager-native', 'skill-settings-native', 'component-inventory-native', 'plugin-manager-native', 'artifact-preview-native']) {
+  if (dsh040 && folder === 'plugin-manager-native') continue
   const root = join(repository, 'dsh-plugins', folder)
   const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
   for (const [key, path] of Object.entries(manifest.exports ?? {})) {
@@ -145,7 +167,10 @@ for (const [folder, entry] of clients) {
       builder.onLoad({ filter: /\.module\.css$/ }, async ({ path }) => {
         const id = manifest.name + '/' + relative(root, path).split(sep).join('/')
         const css = transformCSS({ filename: id, code: await readFile(path), cssModules: true, minify: true })
-        const classes = Object.fromEntries(Object.entries(css.exports).map(([key, value]) => [key, [value.name, ...value.composes.map(item => item.name)].join(' ')]))
+        const entries = Object.entries(css.exports)
+        // Lightning CSS may return its class map in a different order per process.
+        if (dsh040) entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+        const classes = Object.fromEntries(entries.map(([key, value]) => [key, [value.name, ...value.composes.map(item => item.name)].join(' ')]))
         return { loader: 'js', contents: `const id=${JSON.stringify(id)}, css=${JSON.stringify(css.code.toString())};
           if(typeof document!=='undefined'){let tag=document.querySelector('style[data-plugin-css='+JSON.stringify(id)+']');if(!tag){tag=document.createElement('style');tag.dataset.pluginCss=id;document.head.append(tag)}tag.textContent=css}
           export default ${JSON.stringify(classes)};` }
@@ -183,7 +208,7 @@ for (const [folder, upstream] of [
     client = client.replace(from, to)
   }
   if (upstream === 'ui-conversation') {
-    client = adaptNativeFileReferenceUI(client)
+    client = adaptNativeFileReferenceUI(client, { dsh040 })
     const badge = productRelease.badge
     replaceOnce('"hero.headline": "探索未至之境"', '"hero.headline": "今天想一起完成什么？"')
     replaceOnce('"hero.headline": "Into the Unknown"', '"hero.headline": "What shall we accomplish today?"')
@@ -193,7 +218,7 @@ for (const [folder, upstream] of [
   if (upstream === 'ui-skill') {
     replaceOnce('ctx.on("connection/reset", clearAll);', 'ctx.on("connection/reset", clearAll);\nctx.remote.$on("settings/document-updated", clearAll);')
   }
-  if (upstream === 'ui-agent-preset') client = adaptNativePresetUI(client)
+  if (upstream === 'ui-agent-preset') client = adaptNativePresetUI(client, { dsh040 })
   await mkdir(join(root, 'lib'), { recursive: true })
   await writeFile(join(root, 'lib/client.js'), client)
   await copyFile(join(upstreamRoot, 'lib/index.js'), join(root, 'lib/index.js'))

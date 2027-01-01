@@ -83,7 +83,7 @@ test('deferred startup initializes Electron off the real profiles and claims a s
   const userData = join(base, 'installed', 'browser')
   const defaultProfile = join(base, 'roaming', 'EduWork')
   let lockPath
-  for (const deferred of ['intent', 'updated-intent', 'redirect', 'first-run', 'duplicate', 'normal']) {
+  for (const deferred of ['intent', 'updated-intent', 'redirect', 'first-run', 'duplicate', 'upgrade', 'normal']) {
     const migration = deferred === 'intent' || deferred === 'updated-intent' ? { intent: {}, store: {} } : undefined
     const argv = deferred === 'updated-intent' ? ['EduWork.exe', '--updated'] : ['EduWork.exe']
     const digest = 'a'.repeat(64)
@@ -108,6 +108,11 @@ test('deferred startup initializes Electron off the real profiles and claims a s
       desktopPaths: () => ({ userData }), applyDesktopBrand() {}, attachAppActivation() {}, activationWindows() {},
       installedMigrationIntent: () => migration, readPortableRedirect: () => deferred === 'redirect',
       firstRunPendingSync: () => deferred === 'first-run' || deferred === 'duplicate',
+      upgradeBlock: undefined, legacyDesktopEngine: () => deferred !== 'upgrade',
+      desktopUpgradeBlock: ({ migrationPending }) => {
+        assert.equal(migrationPending, !!migration || deferred === 'redirect')
+        return deferred === 'upgrade' ? '升级已暂停' : undefined
+      },
       activateEduworkPaths: () => { activated = true },
     })
     assert.equal(migration?.approval, deferred === 'updated-intent' ? digest : undefined)

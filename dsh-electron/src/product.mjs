@@ -21,6 +21,7 @@ import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
+import { desktopUpgradeBlock, legacyDesktopEngine } from './upgrade-preflight.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
@@ -52,14 +53,14 @@ import { ContentUpdates } from './content-updates.mjs'
 import { updateCoordinator } from './update-coordinator.mjs'
 import { createProductUpdateObserver } from './update-observer.mjs'
 import { createWorkbenchUpdateHandler } from './update-workbench.mjs'
-import { desktopUpdateErrorSummary } from './update-presentation.ts'
+import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
 import { resolveDesktopLocale } from './locale.ts'
 import { publisherBootstrap, readPublisherBootstrap, preparePublisherContent, retryPublisherContent } from './publisher-bootstrap.mjs'
 import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
 import { applyHostGitIdentity } from './host-git-identity.mjs'
 import { installFromDmg } from './installer-cleanup.mjs'
-import { requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
+import { crashReportVersion, requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
 import { createSettingsOpenRequest } from './settings-open-request.mjs'
 import { repairWorkspaceAccess } from './workspace-access.mjs'
 
@@ -87,6 +88,7 @@ let flushPendingSettings = () => {}
 let contentUpdates, managedContent = {}
 export const productUpdateObserver = createProductUpdateObserver({
   getCoordinator: () => portableUpdates,
+  presentError: presentDesktopUpdate,
   diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`),
 })
 let publisher
@@ -180,8 +182,9 @@ const activationWindows = () => [
   ...BrowserWindow.getAllWindows().filter(window => window !== mainWindow && !desktopPet?.owns(window)),
 ]
 export const showDesktop = () => showDesktopWindows(activationWindows())
-let pendingInstalledMigration, earlyPortableRedirect, firstRunInProgress = false
+let pendingInstalledMigration, earlyPortableRedirect, upgradeBlock, firstRunInProgress = false
 const readPortableRedirect = () => portableRedirectGate({ root: paths.root, settings,
+  isolateInvalid: legacyDesktopEngine(),
   localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })
 export function configureEduworkPaths() {
   const appRoot = app.getAppPath()
@@ -205,15 +208,19 @@ export function configureEduworkPaths() {
     void desktopExit.request()
   })
   pendingInstalledMigration = installedMigrationIntent({ dataLayout: settings.dataLayout,
+    isolateInvalid: legacyDesktopEngine(),
     localAppData: process.env.LOCALAPPDATA, testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT, distribution: settings.distribution })
   if (pendingInstalledMigration && process.argv.includes('--updated')) {
     pendingInstalledMigration.approval = process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   }
   delete process.env.EDUWORK_APPROVED_MIGRATION_SHA256
   earlyPortableRedirect = readPortableRedirect()
-  if (pendingInstalledMigration || earlyPortableRedirect || firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) {
-    return activateBootstrapPaths()
-  }
+  // Check even an apparently empty target before the first-run chooser.
+  upgradeBlock = desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv,
+    migrationPending: !!(pendingInstalledMigration || earlyPortableRedirect),
+    testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })
+  if (upgradeBlock || pendingInstalledMigration || earlyPortableRedirect ||
+    firstRunPendingSync({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return activateBootstrapPaths()
   activateEduworkPaths()
 }
 
@@ -235,6 +242,7 @@ function activateBootstrapPaths() {
   reclaimBootstrapPaths({ temp, distribution, userDataKey: key, currentProfile: profile, activeLockPath: lockPath, isPidExited: importOwnerExited })
   app.setPath('userData', profile)
   app.setAppLogsPath(join(profile, 'logs'))
+  if (upgradeBlock) paths.logs = join(profile, 'logs')
   return locked
 }
 const installedMigrationNotice = () => desktopMigrationNotice({ settings, paths,
@@ -272,7 +280,9 @@ async function locateRegisteredInstalled({ allowCorrupt = false } = {}) {
 }
 
 export async function resolvePortableRedirect() {
+  if (upgradeBlock) return 'normal' // Show the stop reason in chooseInstalledData.
   const gate = readPortableRedirect()
+  if (gate && !legacyDesktopEngine()) return 'exit'
   if (!gate) return earlyPortableRedirect ? 'relaunch' : 'normal'
   if (!earlyPortableRedirect && gate.intent) {
     desktopHostLog('[portable migration] Exiting duplicate portable startup during migration\n')
@@ -331,6 +341,14 @@ export async function resolveInstalledFirstRun() {
   finally { firstRunInProgress = false }
 }
 async function chooseInstalledData(useProgress) {
+  if (upgradeBlock) {
+    // Exit before the old helper's health timeout. No profile handoff or
+    // ready acknowledgement is safe on this path.
+    if (process.argv.includes('--update-health-file')) return { action: 'cancel' }
+    await dialog.showMessageBox({ type: 'warning', title: '启动已暂停', message: upgradeBlock,
+      buttons: ['退出'], defaultId: 0, cancelId: 0, noLink: true })
+    return { action: 'cancel' }
+  }
   if (pendingInstalledMigration) {
     return resolveInstalledMigration({ ...pendingInstalledMigration, useProgress,
       targetRoot: paths.userRoot, version: settings.productVersion,
@@ -338,6 +356,16 @@ async function chooseInstalledData(useProgress) {
       createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
+  if (!legacyDesktopEngine()) {
+    const { response } = await dialog.showMessageBox({ type: 'question', title: '全新开始',
+      message: '当前测试版仅支持全新开始，暂不导入旧版数据。',
+      buttons: ['全新开始', '退出'], defaultId: 1, cancelId: 1, noLink: true })
+    if (response !== 0 || !await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout }) ||
+      desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv,
+        testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })) return { action: 'cancel' }
+    mkdirSync(paths.userData, { recursive: true })
+    return { action: 'fresh' }
+  }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
     distribution: settings.distribution, validate: root => inspectPortableSource({ sourceRoot: root, distribution: settings.distribution }) })
   const { action, receipt } = await resolveFirstRunData({
@@ -357,10 +385,17 @@ export function installEduworkFromDmg() {
   return installFromDmg({ app, shell, dialog, appPath: paths.root, warn: message => desktopHostLog(`[installer] ${message}\n`) })
 }
 export function prepareEduworkDesktop() { return lifecycle.prepare(prepareDesktop) }
+// Use only data already read during startup. Recovery can precede the web root
+// lookup or be reporting a failure reading that very manifest.
+let packagedDshVersion
+export function desktopCrashVersion() {
+  return crashReportVersion(settings?.productVersion, packagedDshVersion)
+}
 export function desktopWebRoot() {
   let identity = null
   try { identity = JSON.parse(readFileSync(join(paths.product, 'assembly.json'), 'utf8')) }
   catch (error) { if (error?.code !== 'ENOENT') throw error }
+  if (identity?.kind === 'eduwork-web' && identity.distribution === settings.distribution) packagedDshVersion = identity.dshVersion
   return join(paths.product, productRuntimeRelativePath(identity), 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
 }
 export function desktopStartupWindowPresent() {
@@ -678,7 +713,10 @@ async function prepareDesktop() {
   const workbench = createWorkbenchUpdateHandler({
     getCoordinator: () => portableUpdates,
     observer: productUpdateObserver,
-    summarizeCheckError: nativeInstaller ? state => desktopUpdateErrorSummary(state, resolveDesktopLocale(app.getLocale()).messages) : undefined,
+    summarizeError: nativeInstaller ? state => {
+      const { messages } = resolveDesktopLocale(app.getLocale())
+      return state ? desktopUpdateErrorSummary(state, messages) : messages.updateFailedTitle
+    } : undefined,
     runWorkbench,
   })
   embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })

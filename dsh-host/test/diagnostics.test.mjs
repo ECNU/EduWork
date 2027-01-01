@@ -124,6 +124,24 @@ function report(ms, source = 'host', error = 'Error: dsh desktop host exited wit
 }
 const failures = files => JSON.parse(files.get('metadata/crashes.json'))
 
+test('diagnostic export keeps product and DSH crash versions separate without copying free text', async t => {
+  const { crashReportVersion } = await import('../../dsh-electron/src/startup-failure.mjs')
+  const args = await fixture(t)
+  const versions = ['0.5.1', crashReportVersion('0.5.2', '0.3.0-rc.5'),
+    crashReportVersion(undefined, '0.3.0-rc.5'), '0.5.2 (DSH private-secret)', 'private-value']
+  for (const [index, value] of versions.entries()) {
+    const body = report(index, 'host', 'Error: dsh desktop host exited with 134: heap out of memory')
+    await writeFile(join(args.logs, crashName(index)), body.replace('private-app 0.4.16', 'private app ' + value))
+  }
+  const { reports } = failures(unzip((await exportDiagnostics(args)).archive))
+  assert.deepEqual(reports.map(({ version, dshVersion }) => [version, dshVersion]).reverse(), [
+    ['0.5.1', undefined], ['0.5.2', '0.3.0-rc.5'], [undefined, '0.3.0-rc.5'],
+    ['0.5.2', undefined], [undefined, undefined],
+  ])
+  assert.ok(reports.every(row => row.code === 134 && row.indicators.includes('heap-out-of-memory')))
+  assert.doesNotMatch(JSON.stringify(reports), /private/)
+})
+
 test('recovery reports export typed facts only, separate from legacy exit lines without timestamps', async t => {
   const args = await fixture(t)
   await writeFile(join(args.logs, crashName(1)), report(1))

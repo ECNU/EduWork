@@ -6,5 +6,5 @@ Answer questions and perform lightweight exploration. Modify files or external s
 
 export function disallowedSideTool(name) {
   return /^(?:subagent(?:_|\b)|schedule(?:_|\b)|jobs?(?:_|\b))/.test(name)
-    || /^(?:create_worktree|send_message_to_thread|create_thread)$/.test(name)
+    || /^(?:create_worktree|send_message_to_thread|create_thread|send_message|interrupt_agent|wait_agent|list_agents)$/.test(name)
 }

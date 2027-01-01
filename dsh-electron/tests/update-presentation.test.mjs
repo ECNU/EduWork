@@ -73,6 +73,12 @@ test('applying is installing, and a cancelled install follows the real state aga
   assert.deepEqual(desktopUpdatePresentation(snapshot('ready', { latestVersion: '0.4.11' })), { phase: 'ready', version: '0.4.11' })
 })
 
+test('other software backends do not use the installed updater classification', () => {
+  const portable = snapshot('error', { failedOperation: 'download', error: 'ETIMEDOUT', downloadFailure: 'busy' })
+  assert.deepEqual(desktopUpdatePresentation(portable, assert.fail), { phase: 'error', failure: 'download' })
+  assert.equal(desktopUpdatePresentation(snapshot('error', { failedOperation: 'configuration' }), assert.fail), null)
+})
+
 test('error uses only a provable failedOperation; unclassified errors are unreadable', () => {
   for (const operation of ['check', 'download', 'install']) {
     assert.deepEqual(desktopUpdatePresentation(snapshot('error', { failedOperation: operation, error: 'private path' })), { phase: 'error', failure: operation })

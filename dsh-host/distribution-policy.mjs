@@ -12,6 +12,9 @@ export const disabledDistributionEntries = Object.freeze([
   // Keep the native office-kit service/tools; avoid a second skill catalog
   // and a loader pointing at a DSH primary-runtime layout we do not ship.
   'skill-office', 'workspace-dependencies',
+  // Optional model tools scope reads by cwd, which multiple workspaces can
+  // share. Keep session-search-sqlite and the user's sidebar fully available.
+  'optional-session-search',
 ])
 
 export const distributionPolicy = () => disabledDistributionEntries.map(id => ({ id, disabled: true }))
