@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { adaptNativeDesktopSource } from '../../dsh-electron/scripts/native-desktop-source.mjs'
 import { prepareNative } from '../../dsh-host/prepare-native.mjs'
+import { browserStoragePatch } from './browser-storage.mjs'
 import { candidate040, desktop040, desktopBundlePatch, verifyDesktopRuntime040 } from './desktop-inputs.mjs'
 
 test('private desktop host cannot select two source versions', async () => {
@@ -35,10 +36,17 @@ test('reject an unpatched, wrong-version or tampered desktop receipt before acce
   t.after(() => rm(dir, { recursive: true, force: true }))
   const receipt = { dshCommit: desktop040.commit, dshVersion: desktop040.packageVersion,
     source: 'npm-lock', platform: process.platform, arch: process.arch, packageLockSHA256: desktop040.packageLockSHA256,
-    compatibilityPatches: [desktopBundlePatch] }
-  for (const change of [{ dshVersion: '0.3.0-rc.5' }, { dshCommit: 'wrong' }, { compatibilityPatches: [] },
-    { compatibilityPatches: [{ ...desktopBundlePatch, afterSHA256: 'wrong' }] }, { packageLockSHA256: 'wrong' }]) {
+    compatibilityPatches: [desktopBundlePatch, browserStoragePatch] }
+  for (const change of [
+    { dshVersion: '0.3.0-rc.5' }, { dshCommit: 'wrong' }, { packageLockSHA256: 'wrong' },
+    { compatibilityPatches: [] }, { compatibilityPatches: [desktopBundlePatch] },
+    { compatibilityPatches: [browserStoragePatch] }, { compatibilityPatches: [desktopBundlePatch, desktopBundlePatch] },
+    { compatibilityPatches: [{ ...desktopBundlePatch, afterSHA256: 'wrong' }, browserStoragePatch] },
+    { compatibilityPatches: [desktopBundlePatch, { ...browserStoragePatch, afterSHA256: 'wrong' }] },
+  ]) {
     await writeFile(join(dir, '.chatecnu-dsh-runtime.json'), JSON.stringify({ ...receipt, ...change }))
     await assert.rejects(verifyDesktopRuntime040(dir), { code: 'ERR_ASSERTION' })
   }
+  await writeFile(join(dir, '.chatecnu-dsh-runtime.json'), JSON.stringify(receipt))
+  await assert.rejects(verifyDesktopRuntime040(dir, { original: true }), { code: 'ERR_ASSERTION' })
 })

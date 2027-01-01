@@ -21,7 +21,7 @@ node scripts/dsh040/prepare-desktop-runtime.mjs --runtime dist/dsh040 --output d
 node scripts/dsh030/desktop-smoke.mjs --dsh040 --runtime dist/desktop040 --upstream upstream --desktop-tools dist/tools040 --electron path/to/electron --output dist/check040
 ```
 
-第二步只对副本应用可选插件的配置和代码来源修正。在包含 [#582](https://github.com/ECNU/EduWork/issues/582) 浏览器适配的检出中，可在第二步追加 `--workspace-browser`，按工作区身份隔离侧栏页面。两项改动均核对修改前后的文件摘要并写入副本回执。
+第二步只修改桌面副本，自动修正可选插件的配置与代码来源，并让[侧栏浏览器](https://github.com/ECNU/EduWork/issues/582)和后台智能体按同一工作区标识隔离存储。两项改动均核对修改前后的文件摘要并写入副本回执。旧命令中的 `--workspace-browser` 仍可使用。只有一项补丁的副本需要从原始 npm Runtime 重新生成。
 
 第三步复用桌面测试程序，启动三个独立 Electron 进程。检查 Host 授权、工作台、草稿恢复、可选插件停用、同名手装覆盖及移除安装记录后残留链接的处理，最后重新打开 SQLite 检查写入。结果见输出目录下的 `report.json`、`shell/source-receipt.json` 和分阶段截图。测试使用合成插件及独立配置，不执行自动更新、迁移正式用户目录或生成发行包。
 

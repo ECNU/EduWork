@@ -57,7 +57,7 @@ export function checkClients040(report, version) {
   for (const name of clients) assert(Object.values(privateSources040).includes(name), 'Unexpected desktop client ' + name)
 }
 
-export function desktopStages040({ version, dependencies, workspaceBrowser = false, upstream }) {
+export function desktopStages040({ version, dependencies, upstream }) {
   assert.match(version ?? '', /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/, 'Expected a desktop development version')
   desktopVersion(version)
   // The npm installer verifies every integrity. Checkpoint only the two
@@ -78,7 +78,6 @@ export function desktopStages040({ version, dependencies, workspaceBrowser = fal
       async run(ws) {
         await runNode(join(import.meta.dirname, 'prepare-desktop-runtime.mjs'), [
           '--runtime', ws.resolvePath('web-runtime'), '--output', ws.resolvePath('runtime'),
-          ...(workspaceBrowser ? ['--workspace-browser'] : []),
         ])
       },
     }),
@@ -114,9 +113,9 @@ export function desktopStages040({ version, dependencies, workspaceBrowser = fal
   return stages
 }
 
-export async function runDesktopStages040({ workspace, dependencies, upstream, version, workspaceBrowser = false }) {
+export async function runDesktopStages040({ workspace, dependencies, upstream, version }) {
   const paths = await desktopPaths040({ workspace, dependencies, upstream })
-  const stages = desktopStages040({ ...paths, version, workspaceBrowser })
+  const stages = desktopStages040({ ...paths, version })
   assertPinnedNodeVersion()
   assert(await nodeBundledCli('npm'), 'Use the complete pinned Node distribution with npm')
   const { lock } = await readInputs()
@@ -125,20 +124,19 @@ export async function runDesktopStages040({ workspace, dependencies, upstream, v
   assert.equal(lock.commit, desktop040.commit)
   assert.equal(lock.runtime.npm.packageLockSHA256, desktop040.packageLockSHA256)
   assert.equal(lock.runtime.npm.appBootSHA256, desktop040.appBootSHA256)
-  if (workspaceBrowser) await import('./browser-storage.mjs')
   const shared = await json(join(paths.dependencies, 'node_modules/@eduwork/dsh-artifact-services/package.json'))
   const source = await json(join(core, 'packages/dsh-knowledge-studio/packages/artifact-services/package.json'))
   assert.equal(shared.name, source.name)
   assert.equal(shared.version, source.version)
   const parameters = { kind: 'dsh040-desktop-inputs', developmentOnly: true, publishable: false,
-    version, dshVersion: version040, dshCommit: lock.commit, workspaceBrowser, shell: !!upstream }
+    version, dshVersion: version040, dshCommit: lock.commit, workspaceBrowser: true, shell: !!upstream }
   const ws = new Workspace({ root: paths.root, parameters, stages })
   await mkdir(paths.root)
   await ws.enter()
   const { executed } = await runPipeline(ws)
   await verifyRuntime(ws.resolvePath('web-runtime'))
   const runtime = await verifyDesktopRuntime040(ws.resolvePath('runtime'))
-  assert.equal(runtime.compatibilityPatches.length, workspaceBrowser ? 2 : 1)
+  assert.equal(runtime.compatibilityPatches.length, 2)
   if (upstream) {
     const shell = await json(ws.resolvePath('shell/source-receipt.json'))
     assert.equal(shell.developmentOnly, true)
@@ -160,6 +158,6 @@ if (import.meta.main) {
     workspace: { type: 'string' }, dependencies: { type: 'string' }, version: { type: 'string' },
     upstream: { type: 'string' }, 'workspace-browser': { type: 'boolean' },
   } })
-  const result = await runDesktopStages040({ ...values, workspaceBrowser: values['workspace-browser'] })
+  const result = await runDesktopStages040(values)
   console.log('Verified development inputs for ' + result.version + ': ' + result.executed.join(', '))
 }
