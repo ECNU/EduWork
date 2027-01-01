@@ -17,6 +17,7 @@ import { RUNTIME_LAYOUT_ASAR_DSH } from '../../dsh-host/runtime-layout.mjs'
 const BUILDER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../electron-builder')
 
 const STATIC_UNPACK_DIR_PREFIXES = Object.freeze([
+  'node_modules/@deepseek-ai/dsh-app-cast/native/bin/',
   'node_modules/@deepseek-ai/dsh-cua-windows/native/bin/',
   'node_modules/@deepseek-ai/dsh-cua-animations/native/bin/',
   'node_modules/@deepseek-ai/dsh-cua-macos/native/bin/',

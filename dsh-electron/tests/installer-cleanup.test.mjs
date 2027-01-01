@@ -296,7 +296,7 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
     app.getPath = () => '/unused'
     app.getLocale = () => 'en'
     app.getName = () => 'Fixture'
-    app.getVersion = () => '0.0.0'
+    app.getVersion = () => '0.3.0-rc.5'
     app.isHidden = () => { assert.equal(process.platform, 'darwin'); return scenario === 'application-hidden' }
     app.requestSingleInstanceLock = () => { calls.push('lock'); return scenario !== 'second-instance' }
     app.whenReady = async () => { calls.push('ready') }
@@ -352,6 +352,7 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
     })
     mock('product.mjs', {
       configureEduworkPaths() {},
+      desktopCrashVersion: () => scenario === 'installer-failure' ? '0.5.1' : '0.5.1 (DSH 0.3.0-rc.5)',
       resolvePortableRedirect: async () => {
         if (scenario !== 'portable-redirect') return 'normal'
         calls.push('portable-redirect')
@@ -448,7 +449,7 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
       productUpdateObserver: { dispose() {}, subscribe: () => () => {}, status: async () => undefined,
         presentation: async () => ({ phase: 'idle' }), record() {} },
     })
-    mock('eduwork-host-process.mjs', { staticDesktopResponse: () => undefined, DesktopHostProcess: class {
+    mock('eduwork-host-process.mjs', { createDesktopSharedTextures: undefined, staticDesktopResponse: () => undefined, DesktopHostProcess: class {
       constructor(node, profile, inspect, options) {
         assert.equal(options.environment.PATH, 'synthetic-login-shell-path')
         assert.equal(options.environment.EDUWORK_LAUNCHER_TEST, 'launcher-owned')
@@ -908,6 +909,7 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
         'recovery-restart-stop-failure': 'web-boot',
       }[scenario] ?? 'renderer'
       assert.deepEqual(crashSources, [expectedSource])
+      assert.equal(crashReports[0].app.version, scenario === 'installer-failure' ? '0.5.1' : '0.5.1 (DSH 0.3.0-rc.5)')
     } else {
       assert.deepEqual(crashSources, [])
     }
@@ -990,7 +992,7 @@ test('native desktop bridge restores the confirmed language without the Host', {
 })
 
 test('native startup diagnostics keep wrapped reasons and drop private input and Host addresses', { skip: !source }, async () => {
-  const { startupDiagnostic } = await import(new URL('startup-failure.mjs?diagnostic', source))
+  const { crashReportVersion, startupDiagnostic } = await import(new URL('startup-failure.mjs?diagnostic', source))
   const { redactDiagnostic } = await import(new URL('diagnostics.mjs', source))
   const { desktopErrorState } = await import(new URL('startup-error.ts', source))
   const { renderCrashReport } = await import(new URL('crash-report.ts', source))
@@ -1023,8 +1025,9 @@ test('native startup diagnostics keep wrapped reasons and drop private input and
   assert.doesNotMatch(dialog, /secret99|single-secret-99|backslash-secret-99|127\.0\.0\.1|51234/)
   const report = renderCrashReport({
     source: 'host', phase: 'startup', error: safe, rendererConsole: [], time: new Date('2026-01-01T00:00:00Z'),
-    app: { name: 'Fixture', version: '0.0.0', platform: 'win32', arch: 'x64', electron: '44.0.0', node: '24.22.1', locale: 'en' },
+    app: { name: 'Fixture', version: crashReportVersion('0.5.1', '0.3.0-rc.5'), platform: 'win32', arch: 'x64', electron: '44.0.0', node: '24.22.1', locale: 'en' },
   })
+  assert.match(report, /^app: Fixture 0\.5\.1 \(DSH 0\.3\.0-rc\.5\)$/m)
   assert.match(report, /Host context with a "quoted value", and another line/)
   assert.match(report, /Synthetic Host start failure/)
   assert.match(report, /Synthetic Host cleanup failure/)

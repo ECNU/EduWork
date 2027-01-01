@@ -1,0 +1,55 @@
+{
+  "sources": {
+    "apps/desktop/native/shared-texture/addon-support.h": "18bfe8b26acda7798818c1c3bf9428770ba956e3622458bbe39c45f6fbbc3c14",
+    "apps/desktop/native/shared-texture/dstx-protocol.h": "263640097eeb0a3f5a5d82542e4ca8ba34012fced423e045b2c7065f630d5071",
+    "apps/desktop/native/shared-texture/hop-darwin.cc": "dda21f66b3eeb3bb8016c4ba9eb29c0e4090f768b090665ea8a0e4e7b841a0b3",
+    "apps/desktop/native/shared-texture/hop-transport.h": "d590808619fa11bd55c1fc26fcbd24d04a45ea7d6e48b9d614372e688763affb",
+    "apps/desktop/native/shared-texture/hop-win32.cc": "1ed0588bff71acb45c4440edbd0f20c700a85dfc7ded9b8682cedcd25542cb96",
+    "apps/desktop/native/shared-texture/hop.cc": "fcfa6d1d7ba8832c374c58ccb80610efafad5b6366f545d16694e880a79885dc",
+    "apps/desktop/native/shared-texture/ingress-darwin.cc": "f9c8aa44ba5cf6593df24cbe351a7217d5af71bd0f3dbbc64adae5f7c69cb7b0",
+    "apps/desktop/native/shared-texture/ingress-transport.h": "879eb3b6620fc8e1fbe7bc9002cead5c1cc7fb2c4f8a6435b68a5a08cee38ee2",
+    "apps/desktop/native/shared-texture/ingress-win32.cc": "fadcec1ed502e22ecb112267bdf91b56946568d1f4e6307085ae2b1471c8889a",
+    "apps/desktop/native/shared-texture/ingress.cc": "5a85ae7dc8c2d8b0c0b448744af99d2a4bb82c74adfc088a592becbfab107b36",
+    "apps/desktop/native/shared-texture/scripts/build.ts": "829444686215866bf9a374dd3ff03fee5c54cfa53f8c392828cf45d3770887d4",
+    "apps/desktop/native/shared-texture/shared-texture-sink.h": "583d54061fb539eecf833691abcd84e73c86dd4821d7713277f9e61117b1788b",
+    "apps/desktop/native/shared-texture/win-delay-load.LICENSE": "662a1b0115251cfb29c6aed0f221f8847bc49c6365d1c53a62c9f4bccc2489c3",
+    "apps/desktop/native/shared-texture/win-delay-load.cc": "7acf6bad7bdea695163cbf151286787eb0f9144bc53a7a137f3373888c54cb20",
+    "apps/desktop/scripts/native-package-builds.mjs": "f2c12b429d4ad12c66cf25b5a277bf87003177bb69740adb5b2843fb59943300",
+    "apps/desktop/scripts/verify-shared-texture.mjs": "e707fb95af3ef15f12251e4c8e0f21cb9b80cf1f277878d1909be9336e9399c3",
+    "packages/shared-texture/frame-forwarding/native/LICENSE": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be",
+    "packages/shared-texture/frame-forwarding/native/desktop-bridge.cc": "9b164f4f7eb200c139576532c39c03d8336497c762eabcbf26b9308413c98400",
+    "packages/shared-texture/frame-forwarding/native/desktop-bridge.h": "8125f524444ca51fc92d8c865a8099d238e3b9dc8c2fe5119a5ad6efeb332b5b",
+    "packages/shared-texture/frame-forwarding/native/receiver.cc": "f2cb2509f75722af456a1ac9be7ab648627a9b7d3ce69cf4a9291c3bea32f155",
+    "packages/shared-texture/frame-forwarding/native/relay-transport.inc": "3e96b42414c3397ed59fc3323ee29de040f9889c0c474c277e02fd077a92c607",
+    "packages/shared-texture/frame-forwarding/native/transport.cc": "53bdc911bcf6fee6c3880541e9225f18adc8a89280c537adccfe4bd2a9395bbf",
+    "packages/shared-texture/frame-forwarding/native/transport.h": "5070d39765051e506234e9903009ba36a92f50f18433a8dd5271db5b63129068"
+  },
+  "node-api-headers": {
+    "package.json": "0468894feba89a7b6557ac7fc65068146784bfd8f978516de729e30eefc79795",
+    "LICENSE": "a553508f516031c91f3af1148d44970cb81bbae6c4f091be6835d39cc252238c",
+    "include/js_native_api_types.h": "e785c16a9ce200e801242275cfd59090b029b5dae309a1a258f48d1570bf35ab",
+    "include/js_native_api.h": "0953395662ea63697cd7a77a9320d94aa2829f9c9569abf3a74272b7a2923ce8",
+    "include/node_api_types.h": "a25356630d3058f0a0c8937d9f297e9471e037fda58c2696d8a505c2bd99cb00",
+    "include/node_api.h": "2d4560831e525b47b060ec8a0864ab73993df9e20215ce9f0fe7b24cd31af32a",
+    "def/node_api.def": "e0d5e3da0520a42e26b563f6321291081bd15bdd20821d46818e5f47900f77d6"
+  },
+  "@deepseek-ai/libreoffice-kit": {
+    "frame-forwarding/LICENSE": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+  },
+  "@deepseek-ai/dsh-cua-windows": {
+    "win32-x64": {
+      "helper": "28a55a884429564a6889b3f28cfc33033421b4c394e3306845ac1358e8a33545"
+    }
+  },
+  "cuaManifestSHA256": "899cb37233d02503b9736c1615c8103e7eb969b14bb14f664dfb9943f87b290c",
+  "@deepseek-ai/dsh-cua-macos": {
+    "darwin-arm64": {
+      "helper": "57e67455bda0930ec049c5b9c14f3bfae060c5a2ed081075689a5239c2b1dd9d",
+      "owner": "635bb20e516534c660be5acdef38ccc105b3590aa9f5747521a71cacfeefa62e"
+    },
+    "darwin-x64": {
+      "helper": "b6b006ebeadb009c322b06f3643ef7b9c8bd34bc1796ca2d188ee4d2b6a86314",
+      "owner": "43f4d7ef9b5f47e17f66307e25bed8eb81268c273f642d6571d02bf3ff757f02"
+    }
+  }
+}

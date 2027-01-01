@@ -7,7 +7,7 @@ export const bootEntry = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
 export const bundlePatch = Object.freeze({
   id: 'eduwork-optional-bundle-source-v2', package: '@deepseek-ai/dsh-app-boot', version: '0.3.0-rc.5',
   file: 'lib/index.js', beforeSHA256: '97f6fdd5beb6eaa9765ed113c090ce3385f23e0891748ea167237cd9799efbfe',
-  afterSHA256: '5aed488528198bff5e9bd0956a4c080be904cea07a306bd3f0a2cac2e9aa9e9f',
+  afterSHA256: '8889ac46dc7cdf86e63a002706f75c9fce21313d88009932f3d13451bbe92083',
 })
 
 const digest = input => createHash('sha256').update(input).digest('hex')
@@ -16,9 +16,15 @@ const route = `if (name === void 0 || layer.kind !== "profile" || !resolution.pr
 \t\tconst bundleDir = resolution.bundlePlugins.get(name);`
 
 // The optional list belongs to the product, never to the mutable user profile.
+// Windows packs d as app.asar/dsh, leaving assembly.json outside the archive.
 const selection = `function isEduWorkOptionalBundle(installAnchor, packageName) {
   if (packageName.startsWith("@deepseek-ai/") || packageName === "@eduwork/generated-profile") return false;
-  const assembly = join(dirname(installAnchor), "..", "assembly.json");
+  if (basename(installAnchor) !== "package.json") return false;
+  const runtime = dirname(installAnchor);
+  const parent = dirname(runtime);
+  const asar = basename(runtime) === "dsh" && basename(parent) === "app.asar";
+  if (!asar && basename(runtime) !== "d") return false;
+  const assembly = join(asar ? dirname(parent) : parent, "assembly.json");
   if (!existsSync(assembly)) return false;
   const installation = readPackageManifest(installAnchor);
   if (installation.name !== "eduwork-product-runtime" || !Object.hasOwn(installation.dependencies ?? {}, packageName)) return false;

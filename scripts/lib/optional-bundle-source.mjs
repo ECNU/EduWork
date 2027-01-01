@@ -7,9 +7,15 @@ const route = `if (name === void 0 || layer.kind !== "profile" || !resolution.pr
 \t\tconst bundleDir = resolution.bundlePlugins.get(name);`
 
 // The optional list belongs to the product, never to the mutable user profile.
+// Windows packs d as app.asar/dsh, leaving assembly.json outside the archive.
 const selection = `function isEduWorkOptionalBundle(installAnchor, packageName) {
   if (packageName.startsWith("@deepseek-ai/") || packageName === "@eduwork/generated-profile") return false;
-  const assembly = join(dirname(installAnchor), "..", "assembly.json");
+  if (basename(installAnchor) !== "package.json") return false;
+  const runtime = dirname(installAnchor);
+  const parent = dirname(runtime);
+  const asar = basename(runtime) === "dsh" && basename(parent) === "app.asar";
+  if (!asar && basename(runtime) !== "d") return false;
+  const assembly = join(asar ? dirname(parent) : parent, "assembly.json");
   if (!existsSync(assembly)) return false;
   const installation = readPackageManifest(installAnchor);
   if (installation.name !== "eduwork-product-runtime" || !Object.hasOwn(installation.dependencies ?? {}, packageName)) return false;

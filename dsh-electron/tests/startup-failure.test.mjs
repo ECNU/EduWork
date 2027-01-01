@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { DesktopExit } from '../src/desktop-exit.mjs'
 import { DesktopLifecycle } from '../src/lifecycle.mjs'
-import { requireCredentialStorage, startupDiagnostic, startupFailureDialog, updaterStartupError } from '../src/startup-failure.mjs'
+import { crashReportVersion, requireCredentialStorage, startupDiagnostic, startupFailureDialog, updaterStartupError } from '../src/startup-failure.mjs'
 import { redactDiagnostic } from '../../dsh-host/diagnostics.mjs'
 import { ConfigurationFile } from '../../dsh-host/configuration-file.mjs'
 import { ContentUpdates } from '../../dsh-host/content-updates.mjs'
@@ -16,6 +16,35 @@ import { loadUserConfig } from '../../dsh-host/user-config.mjs'
 const settings = { productName: 'Synthetic EduWork', version: '0.0.0-test', config: 'C:\\Synthetic\\config\\eduwork.jsonc' }
 const executable = 'C:\\Synthetic with spaces\\resources\\update\\EduWork-Updater.exe'
 const failure = code => updaterStartupError(executable, Object.assign(Error(`spawn ${executable} ${code}`), { code }))
+
+test('crash headers use the desktop product and only a matching, already-read DSH assembly', () => {
+  const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const start = source.indexOf('let packagedDshVersion')
+  const end = source.indexOf('export function desktopStartupWindowPresent()', start)
+  assert.ok(start >= 0 && end > start)
+  for (const distribution of ['fixture', 'other']) {
+    let reads = 0
+    const api = runInNewContext(`${source.slice(start, end).replaceAll('export ', '')}
+      ({ desktopWebRoot, desktopCrashVersion })`, {
+      settings: { productVersion: '0.5.1', distribution: 'fixture' }, paths: { product: 'product' },
+      join, crashReportVersion, productRuntimeRelativePath: () => 'd',
+      readFileSync() { reads++; return JSON.stringify({ kind: 'eduwork-web', distribution, dshVersion: '0.3.0-rc.5' }) },
+    })
+    assert.equal(api.desktopCrashVersion(), '0.5.1')
+    api.desktopWebRoot()
+    assert.equal(api.desktopCrashVersion(), distribution === 'fixture' ? '0.5.1 (DSH 0.3.0-rc.5)' : '0.5.1')
+    assert.equal(reads, 1)
+  }
+})
+
+test('crash headers cannot substitute the shell version or include malformed manifest data', () => {
+  assert.equal(crashReportVersion('0.5.1-dev.20270101.1'), '0.5.1-dev.20270101.1')
+  assert.equal(crashReportVersion(undefined, '0.3.0-rc.5'), 'unknown (DSH 0.3.0-rc.5)')
+  for (const invalid of [undefined, null, 1, {}, [], '0.5.1\nsource: other', '1.2.3+' + 'a'.repeat(100)]) {
+    assert.equal(crashReportVersion(invalid, invalid), 'unknown')
+    assert.equal(crashReportVersion('0.5.1', invalid), '0.5.1')
+  }
+})
 
 test('permission denial identifies the component, gives recovery steps and copyable diagnostics', () => {
   const page = startupFailureDialog({ ...settings, error: failure('EACCES') })

@@ -98,6 +98,9 @@ const { build } = createRequire(join(tools, 'package.json'))('esbuild')
 await build({
   entryPoints: [join(import.meta.dirname, 'desktop-fixture.mjs')], outfile: join(root, 'main.cjs'),
   bundle: true, platform: 'node', format: 'cjs', target: 'es2024', external: ['electron'],
+  // The fixture runs as CommonJS. The shared texture loader needs its bundle URL for createRequire.
+  banner: { js: "const probeModuleURL = require('node:url').pathToFileURL(__filename).href" },
+  define: { 'import.meta.url': 'probeModuleURL' },
   nodePaths: [join(tools, 'node_modules'), modules],
   alias: {
     'probe-window': join(shell, 'src/main.ts'),

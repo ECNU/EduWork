@@ -211,6 +211,12 @@ jobs:
           node core/scripts/assemble-windows-installed-candidate.mjs \
             --workspace "$RUNNER_TEMP/ew-development" --output "$RUNNER_TEMP/ew-installed" \
             --installed-update-url "$INSTALLED_UPDATE_URL"
+          # Validate the installed ASAR and its unpacked native helpers with
+          # the packaged Electron runtime, before archiving the candidate.
+          candidate="$RUNNER_TEMP/ew-installed/electron-candidate"
+          ELECTRON_RUN_AS_NODE=1 "$candidate/EduWork-Electron.exe" \
+            "$GITHUB_WORKSPACE/core/scripts/check-desktop-runtimes.mjs" \
+            "$candidate" "$RUNNER_TEMP/installed-native-runtimes.json" --node-runtime=electron
           cd "$RUNNER_TEMP"
           # Windows tar.exe cannot write ZIP (-a only selects compression and
           # silently produced a ustar tar named .zip); the built-in .NET writer
@@ -259,6 +265,7 @@ jobs:
           path: |
             ${{ runner.temp }}/windows-installed-candidate.zip
             ${{ runner.temp }}/windows-installed-candidate.zip.sha256
+            ${{ runner.temp }}/installed-native-runtimes.json
           compression-level: 0
           retention-days: 7
           if-no-files-found: error

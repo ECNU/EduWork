@@ -18,7 +18,7 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 export const desktopBundlePatch = Object.freeze({
   id: 'eduwork-optional-bundle-source-v2', package: '@deepseek-ai/dsh-app-boot',
   version: desktop040.packageVersion, file: 'lib/index.js', beforeSHA256: desktop040.appBootSHA256,
-  afterSHA256: 'a4c983a001d9677191b0846cd211438ba2e8470646087313c50f75001697629b',
+  afterSHA256: '886b86645599c3a8785a33f03705ee95226abf50457dc38d345160d4a4a16814',
 })
 
 export async function verifyDesktopRuntime040(runtime, { original = false } = {}) {

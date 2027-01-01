@@ -148,7 +148,7 @@ let application
 const boot = async () => {
   await prepare()
   const migration = await stageLegacySettings(home)
-  const installAnchor = join(runtime, 'node_modules/@deepseek-ai/dsh/package.json')
+  const installAnchor = values['full-product'] ? join(runtime, 'package.json') : join(runtime, 'node_modules/@deepseek-ai/dsh/package.json')
   const profile = loadProfileDirectory('eduwork-settings-probe', profileDir, installAnchor)
   assert.equal(profile.layers.length, 3, 'Generated product bundle did not resolve')
     const environment = createLaunchEnvironmentSnapshot([{ source: 'process', values: {
@@ -186,6 +186,17 @@ try {
   }
   console.log('Booting the synthetic product profile')
   let ctx = await boot()
+  if (values['full-product']) {
+    const { OPTIONAL_BUNDLES } = await load('@deepseek-ai/dsh-official-bundles')
+    const bundles = await ctx.pluginManager.listBundles({})
+    for (const name of OPTIONAL_BUNDLES) {
+      const row = bundles.find(bundle => bundle.name === name)
+      assert.equal(row?.availability, 'installation', 'Missing shipped DSH option: ' + name)
+      assert.equal(row.error, undefined, 'Unavailable DSH option: ' + name)
+      assert.equal(row.enabled, false, 'An optional DSH bundle was enabled by assembly: ' + name)
+    }
+    report.shippedDshOptions = OPTIONAL_BUNDLES.length
+  }
   const waitForPresets = async expected => {
     const deadline = Date.now() + 15_000
     for (;;) {
