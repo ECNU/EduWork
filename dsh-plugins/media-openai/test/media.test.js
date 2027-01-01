@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve, relative } from 'node:path'
 import { createServer } from 'node:http'
 import { normalizeMediaConfig, loadMediaProviders } from '../lib/config.js'
 import { apply } from '../lib/index.js'
 import { generateImage, selectImageGenerationSize, prepareManagedOutput } from '../lib/core.js'
-import { resolveMediaCredential, mediaAuthorization } from '../lib/actions.js'
+import { resolveMediaCredential, mediaAuthorization, generateImageForAgent, synthesizeSpeechForAgent } from '../lib/actions.js'
 
 const tinyPNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
 const config = () => ({ providers: [{ id: 'example', title: '示例媒体', protocol: 'openai-compatible',
@@ -16,6 +16,35 @@ const config = () => ({ providers: [{ id: 'example', title: '示例媒体', prot
   speech: { enabled: true, model: 'sample-tts', voices: [{ id: 'Voice_A', title: '中文', language: 'zh-CN' }], defaultVoice: 'Voice_A' },
 }] })
 async function temporary(t) { const root = await mkdtemp(join(tmpdir(), 'eduwork-media-')); t.after(() => rm(root, { recursive: true, force: true })); return root }
+
+test('media preparation follows the approved local checkout, including a return to the project', async t => {
+  const root = await temporary(t), child = join(root, '.agents', 'worktrees', 'audit')
+  await mkdir(child, { recursive: true })
+  let cwd = child, host
+  const session = { header: { cwd: root } }
+  const ctx = {
+    get: name => name === 'workingDirectory' ? { get: s => { assert.equal(s, session); return cwd }, host: () => host } : undefined,
+    fs: { resolve: (file, options) => resolve(options.cwd, file), stat: () => ({ type: 'directory' }),
+      processPath: path => path, contains: (parent, path) => !relative(parent, path).startsWith('..') },
+    credentials: { resolve: () => { throw new Error('fixture before network') } },
+  }
+  const provider = normalizeMediaConfig(config()).providers[0]
+  const exec = { agent: { session }, projectPath: child }
+  const run = () => generateImageForAgent(ctx, provider, { prompt: 'sample' }, exec)
+  await assert.rejects(run(), /fixture before network/)
+  await assert.rejects(synthesizeSpeechForAgent(ctx, provider, { input: 'test', format: 'wav' }, exec), /fixture before network/)
+  assert.deepEqual((await readdir(join(child, '.eduwork', 'generated'))).sort(), ['audio', 'images'])
+  cwd = root
+  await assert.rejects(run(), /changed after approval/)
+  assert.deepEqual(await readdir(root), ['.agents'])
+  exec.projectPath = root
+  await assert.rejects(run(), /fixture before network/)
+  assert.deepEqual(await readdir(join(root, '.eduwork', 'generated')), ['images'])
+  cwd = join(root, '..')
+  await assert.rejects(run(), /outside workspace/)
+  host = { id: 'remote', cwd: root }
+  await assert.rejects(run(), /local session/)
+})
 
 test('configuration keeps services optional and requires explicit models, capabilities and safe URLs', () => {
   assert.deepEqual(normalizeMediaConfig(), { providers: [] })

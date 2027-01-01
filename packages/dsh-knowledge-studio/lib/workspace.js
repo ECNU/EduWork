@@ -1,4 +1,37 @@
 import { createHash } from 'node:crypto'
+import { isAbsolute, relative, sep } from 'node:path'
+
+export function studioCwd(ctx, execution) {
+  const session = execution.agent?.session
+  const service = ctx.get?.('workingDirectory')
+  if (!session || execution.host || service?.host?.(session)) throw new Error('Studio 需要本地工作区')
+  const cwd = service ? service.get(session) : session.header.cwd
+  if (typeof cwd !== 'string' || !isAbsolute(cwd)) throw new Error('Studio 当前目录不可用')
+  return cwd
+}
+
+// Persist a prefix relative to a registered source so that a later checkout
+// switch does not retarget citations. The owner always comes from the session.
+export async function studioToolSources(ctx, execution, workspace, args) {
+  if (!ctx.get?.('workingDirectory') && !execution.host) return args
+  const cwd = studioCwd(ctx, execution)
+  const options = { signal: execution.signal }
+  const current = await ctx.fs.resolve(cwd, options)
+  let closest
+  for (const directory of workspace.directories ?? [{ path: workspace.path }]) {
+    const parent = await ctx.fs.resolve(directory.path, options)
+    if (!ctx.fs.contains(parent, current)) continue
+    const prefix = relative(ctx.fs.processPath(parent), ctx.fs.processPath(current)).split(sep).join('/')
+    if (!closest || prefix.length < closest.prefix.length) closest = { id: directory.id, prefix }
+  }
+  if (!closest) throw new Error('当前目录不属于此工作区的资料目录')
+  // An explicit source selected in Studio can be another registered directory.
+  if (args.sourceDirectory && args.sourceDirectory !== closest.id) return args
+  const input = String(args.pathPrefix ?? '').replaceAll('\\', '/').replace(/^\.\//, '')
+  if (input.startsWith('/') || /^[A-Za-z]:/.test(input) || input.split('/').includes('..')) throw new Error('资料范围必须是当前目录内的相对路径')
+  const pathPrefix = [closest.prefix, input === '.' ? '' : input].filter(Boolean).join('/')
+  return { ...args, ...(closest.id && { sourceDirectory: closest.id }), pathPrefix }
+}
 
 // Session ownership and the current directory are independent in DSH 0.4.
 // Resolve choices afresh on the Host, never treat an RPC argument as a root.

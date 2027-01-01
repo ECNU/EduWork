@@ -4,6 +4,7 @@ import { extname, join, normalize, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { applyFigure } from './figure.js'
+import { diagramTarget } from './files.js'
 import { isSvgMarkup, svgMarkupOf } from './svg.js'
 import { editDrawioPage, inspectDrawio, normalizeDrawio } from './xml.js'
 
@@ -114,7 +115,7 @@ export async function apply(ctx) {
     async execute(args, exec) {
       assertDrawioPath(args.path)
       const policy = await resolvePolicy(ctx, 'diagram_write', args, exec)
-      const target = await ctx.fs.resolve(args.path, resolveOptions(exec, args.path, policy?.workspaceRoot))
+      const { target } = await diagramTarget(ctx, exec, args.path)
       const xml = await figure.route(normalizeDrawio(args.xml), exec.signal)
       // A file gone since, moved away or deleted, is written anew.
       const version = await ctx.fs.stat(target, exec.signal) && known(exec, target.targetKey)
@@ -235,7 +236,7 @@ function register(ctx, tool) {
 
 async function readDiagram(ctx, requestedPath, exec) {
   assertDrawioPath(requestedPath)
-  const target = await ctx.fs.resolve(requestedPath, resolveOptions(exec, requestedPath))
+  const { target } = await diagramTarget(ctx, exec, requestedPath)
   const { text, version } = await readSteadily(ctx, target, exec.signal)
   ctx.emit('fs/observed', target, { kind: 'present', version }, exec)
   return { target, text, version }
@@ -271,6 +272,12 @@ async function resolvePolicy(ctx, toolName, args, exec) {
 
 async function writeDiagram(ctx, target, xml, args, exec, resolvedPolicy, guard) {
   const policy = resolvedPolicy ?? await resolvePolicy(ctx, 'write', args, exec)
+  const current = await diagramTarget(ctx, exec, args.path)
+  if (current.target.targetKey !== target.targetKey) throw new Error('画图路径已改变，请重试')
+  if (policy?.mode === 'workspace-write' && policy.workspaceRoot !== undefined) {
+    const allowed = await ctx.fs.resolve(policy.workspaceRoot, { cwd: ctx.fs.processPath(current.root), signal: exec.signal })
+    if (!ctx.fs.contains(allowed, target)) throw new Error('画图路径超出允许写入的目录')
+  }
   const outcome = await ctx.fs.writeText(target, xml, guard, exec.signal, policy).catch(error => {
     throw error?.code === 'FS_NOT_OBSERVED' || error?.code === 'FS_STALE_VERSION' ? unseen(target, error) : error
   })
@@ -280,11 +287,6 @@ async function writeDiagram(ctx, target, xml, args, exec, resolvedPolicy, guard)
 
 function unseen(target, cause) {
   return new Error(`${target.displayPath} has changed since this conversation last inspected, edited or wrote it, or was not read here: the user may have changed it on the canvas. Read it with diagram_inspect, keep what the user changed, then change it.`, { cause })
-}
-
-function resolveOptions(exec, requestedPath, workspaceRoot) {
-  const cwd = workspaceRoot ?? exec.agent?.session.header.cwd
-  return { ...(cwd ? { cwd } : {}), signal: exec.signal }
 }
 
 function assertDrawioPath(value) {

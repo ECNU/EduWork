@@ -83,7 +83,7 @@ test('dialogue and direct service edits share one tool path and real authorized 
   const baseURL=`http://127.0.0.1:${server.address().port}/v1`,agent={session:{id:'synthetic',header:{cwd:f.root}}}
   const ctx={on(){},emit(){},effect:fn=>t.after(fn()),agents:{get:()=>agent},credentials:{describe:async()=>({configured:true}),resolve:()=>assert.fail('OIDC edits must never read a separate API key')},
     fs:{resolve:async()=>f.root,stat:async()=>({type:'directory'}),processPath:path=>path},
-    get:()=>({modelAuthorization:async()=>true,authorizedFetch:async(_id,url,init)=>fetch(url,{...init,headers:{...init.headers,Authorization:'Bearer synthetic-login-token'}})}),
+    get:name=>name==='oidcAccounts'?{modelAuthorization:async()=>true,authorizedFetch:async(_id,url,init)=>fetch(url,{...init,headers:{...init.headers,Authorization:'Bearer synthetic-login-token'}})}:undefined,
     artifactServices:{registerImageProvider:provider=>service.register(provider)},tools:{execute:async req=>{
       toolCalls.push(req.name)
       return {value:{reportJSON:JSON.stringify(await service.edit({...req.arguments,projectPath:f.root,execution:{...req,name:req.name},signal:req.signal}))}}

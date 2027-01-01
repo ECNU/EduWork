@@ -161,6 +161,44 @@ test('old hosts retain canonical workspace grants; unknown presets ask', async t
   assert.equal(unknown.approvals(), 1)
 })
 
+test('image approval and dispatch stay in the same local checkout', async t => {
+  const h = await harness(t, { outcome: 'allowed-once' })
+  const child = join(h.root, '.agents', 'worktrees', 'audit')
+  await mkdir(child, { recursive: true })
+  let cwd = child, host
+  const writes = []
+  h.ctx.provide('workingDirectory', { get: session => { assert.equal(session, h.agent.session); return cwd }, host: () => host })
+  installImageTools(h.ctx, { images: { generate: async ({ projectPath }) => {
+    writes.push(projectPath)
+    await writeFile(join(projectPath, 'approved.png'), 'fixture')
+    return { relativePath: 'approved.png', mime: 'image/png' }
+  } } })
+  const call = () => h.execute('image_generate', { prompt: 'fixture' })
+  h.state.workspaceRoot = child
+  const generated = await call()
+  assert.equal(generated.isError, false)
+  assert.equal(generated.value.relativePath, 'approved.png')
+  assert.equal(h.ctx.tools.get('image_generate').output.presentationMeta({}, generated.value).relativePath,
+    '.agents/worktrees/audit/approved.png')
+  assert.deepEqual(writes, [child])
+  assert.deepEqual(await readdir(h.root), ['.agents'])
+  cwd = h.root
+  assert.equal((await call()).isError, true)
+  h.state.mode = 'read-only'
+  cwd = child
+  assert.equal((await call()).isError, false)
+  assert.ok(h.requests[0].displayReason.zh.includes(child))
+  h.state.mode = 'workspace-write'
+  h.state.workspaceRoot = h.root
+  const dispose = h.ctx.on('tools/pre-execute', (exec, next) => { cwd = h.root; return next() })
+  assert.equal((await call()).isError, true)
+  dispose()
+  assert.equal((await call()).isError, false)
+  host = { id: 'remote', cwd }
+  assert.equal((await call()).isError, true)
+  assert.deepEqual(writes, [child, child, h.root])
+})
+
 test('configured media reuse the write grant without querying providers; editable code still asks', async t => {
   const h = await harness(t), speech = new SpeechService(), transcription = new TranscriptionService()
   const noProviderCall = () => { throw new Error('permission checks must not call providers') }
@@ -204,15 +242,50 @@ test('configured media reuse the write grant without querying providers; editabl
   assert.equal(await decision('speech_synthesize', { provider: 'remote' }), 'allow')
 })
 
-test('local and remote image/speech tools execute under workspace access while refusals stop providers', async t => {
-  const h = await harness(t)
-  const speech = new SpeechService(), transcription = new TranscriptionService(), images = new ImageService()
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL6WQAAAABJRU5ErkJggg==', 'base64')
+function silentWav() {
   const wav = Buffer.alloc(44 + 1600)
   wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8)
   wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22)
   wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34)
   wav.write('data', 36); wav.writeUInt32LE(1600, 40)
+  return wav
+}
+
+test('narration subcalls stay in the checkout approved for the entire render', async t => {
+  const h = await harness(t)
+  const first = join(h.root, 'first'), second = join(h.root, 'second')
+  await Promise.all([mkdir(first), mkdir(second)])
+  let cwd = first
+  h.ctx.provide('workingDirectory', { get: () => cwd })
+  const writes = []
+  const speech = { async synthesize({ directory, projectPath }) {
+    writes.push(projectPath)
+    const path = join(directory, 'speech.wav')
+    await writeFile(path, silentWav())
+    return { path }
+  } }
+  // An extension can request a governed speech tool call per segment.
+  const media = { speech: provider => ({ async synthesize({ text, execution }) {
+    const result = await h.execute('speech_synthesize', { text, provider }, { parent: execution.token })
+    if (result.isError) throw new Error(result.error.message)
+    if (cwd === second) throw new Error('unexpected synthesis in the second directory')
+    cwd = second
+    return JSON.parse(result.value.reportJSON)
+  } }) }
+  installMediaTools(h.ctx, { speech, media, mediaReadiness: async () => ({ available: true }) })
+  const spec = { kind: 'audio', segments: [{ text: 'first' }, { text: 'second' }] }
+  const result = await h.execute('media_render', { spec })
+  assert.deepEqual(writes, [first])
+  assert.deepEqual(await readdir(second), [])
+  assert.equal(result.isError, true)
+  assert.match(result.error.message, /Workspace changed/)
+})
+
+test('local and remote image/speech tools execute under workspace access while refusals stop providers', async t => {
+  const h = await harness(t)
+  const speech = new SpeechService(), transcription = new TranscriptionService(), images = new ImageService()
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL6WQAAAABJRU5ErkJggg==', 'base64')
+  const wav = silentWav()
   await writeFile(join(h.root, 'input.wav'), wav)
   await writeFile(join(h.root, 'input.png'), png)
   const calls = []
