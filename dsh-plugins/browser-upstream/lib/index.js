@@ -5,7 +5,7 @@ import { registerClearData } from './clear-data.js'
 import { browserConfig } from './config.js'
 import { registerLayout } from './layout.js'
 import { browserGuard, browserPermission } from './permission.js'
-import { noteSavedScreenshots, page, registerPageTools } from './read-act.js'
+import { forgetPage, noteSavedScreenshots, page, registerPageTools } from './read-act.js'
 import { mountBrowser, takeSidebarEndpoint, usesSidebar } from './sidebar.js'
 
 export const name = 'eduwork-browser-upstream'
@@ -25,7 +25,7 @@ export function apply(ctx, config = {}) {
   ctx.inject(['settings'], child => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
   ctx.tools.guard(exec => browserGuard(ctx, exec))
   ctx.on('tools/pre-execute', (exec, next) => browserPermission(ctx, exec, next))
-  const connection = mountBrowser(ctx, browser, sidebar)
+  const connection = mountBrowser(ctx, browser, sidebar, forgetPage)
   // Keep the connection action callable even if warm-up finishes during the
   // model step. Nested MCP calls require a *new* step declaring those tools.
   ctx.tools.register(defineTool({

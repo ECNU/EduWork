@@ -17,6 +17,7 @@ export const knowledgeStudioRemote = {
     descriptor('readUIPreferences'),
     descriptor('setUIOpenPreference', [p('open', z.boolean())]),
     descriptor('workspaceForPath', [p('path')]),
+    descriptor('workspaceForSession', [p('sessionId'), p('cwd')]),
     descriptor('workspaceStatus', [p('workspaceId')]),
     descriptor('listCapabilities'),
     descriptor('invokeStudio', [p('workspaceId'), p('capabilityId'), unknown('parameters'), p('sessionId')]),

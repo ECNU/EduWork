@@ -178,6 +178,47 @@ function configurations(patches) {
   return values
 }
 
+// rc.2 reserves 32,768 tokens even on a 32K route. The preset, not the
+// disabled root plugin, owns compaction. Keep the upstream defaults elsewhere.
+function smallWindowPresets(patches, preferences) {
+  const config = configurations([...patches, ...preferences])
+  const policies = new Map()
+  const records = list => Array.isArray(list) ? list.filter(item => item && typeof item === 'object') : []
+  function add(provider, model, window, limit) {
+    if (typeof provider !== 'string' || !provider || typeof model !== 'string' || !model) return
+    if (!Number.isSafeInteger(window) || window < 16384 || window > 32768) return
+    if (limit != null && (!Number.isSafeInteger(limit) || limit < 1)) return
+    const maxTokens = Math.min(limit ?? Infinity, Math.floor(window / 16))
+    policies.set(JSON.stringify([provider, model]), {
+      provider, model, headroomTokens: Math.floor(3 * window / 16),
+      maxTokens, minSummaryTokens: Math.min(maxTokens, Math.floor(window / 32)),
+    })
+  }
+  const personal = config.get('llm-pi-ai')?.providers ?? {}
+  for (const [provider, source] of Object.entries(personal)) {
+    for (const model of records(source?.models)) add(provider, model.id, model.contextWindow, model.maxTokens ?? source.defaultMaxTokens)
+    for (const [id, model] of Object.entries(source?.modelOverrides ?? {})) add(provider, id, model?.contextWindow, model?.maxTokens)
+  }
+  for (const profile of records(config.get('enterprise-oidc')?.profiles)) {
+    const source = profile.provider
+    for (const model of records(source?.models)) {
+      if (!model.type || model.type === 'llm') add(source.id ?? profile.id, model.id, model.contextWindow ?? source.defaultContextWindow, model.maxTokens ?? source.defaultMaxTokens)
+    }
+  }
+  if (!policies.size) return patches
+  const modelPolicies = [...policies.values()]
+  return patches.map(row => {
+    if (!['preset-standard', 'preset-ptc', 'preset-minimal', 'preset-cordis'].includes(row.id) || !Array.isArray(row.config?.plugins)) return row
+    const plugins = row.config.plugins.map(group => {
+      if (group.id !== 'compaction' || !group.group || !Array.isArray(group.config)) return group
+      return { ...group, config: group.config.map(entry =>
+        entry.name === '@deepseek-ai/dsh-compaction-basic' && entry.config === undefined
+          ? { ...entry, config: { modelPolicies } } : entry) }
+    })
+    return { ...row, config: { ...row.config, plugins } }
+  })
+}
+
 export function nativeEntryIds(patches) {
   const brand = configurations(patches).get('eduwork-brand-settings') ?? configurations(patches).get('chatecnu-brand')
   const policy = []
@@ -298,7 +339,7 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
     await refuseLink(path); await mkdir(path, { recursive: true })
   }
   const json = value => JSON.stringify(value, null, 2) + '\n'
-  const next = nativeEntryIds(patches)
+  let next = nativeEntryIds(patches)
   const bundlePath = join(bundle, 'cordis.patch.yml'), preferencesPath = join(profile, 'cordis.patch.yml')
   const journalPath = join(profile, '.eduwork-profile-update.json')
   await refuseLink(bundlePath); await refuseLink(preferencesPath)
@@ -311,6 +352,11 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
   }
   const previousText = await readFile(bundlePath, 'utf8').catch(missing)
   const preferencesText = await readFile(preferencesPath, 'utf8').catch(missing)
+  const compaction = installation && await packageManifest(join(installation, 'node_modules/@deepseek-ai/dsh-compaction-basic'))
+  if (compaction?.version === '0.4.0-rc.2') {
+    const preferences = preferencesText && parse(preferencesText)
+    next = smallWindowPresets(next, Array.isArray(preferences) ? preferences : [])
+  }
   if (previousText && preferencesText && previousText !== json(next)) {
     const before = configurations(JSON.parse(previousText)), after = configurations(next)
     const saved = parse(preferencesText)

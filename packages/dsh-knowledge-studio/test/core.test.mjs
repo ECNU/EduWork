@@ -10,6 +10,8 @@ import { tokenize } from '../lib/tokenizer.js'
 import { parsePdfBytes } from '../lib/pdf.js'
 import { basicEvidence, verifyBasicCitation } from '../lib/basic-evidence.js'
 import { ArtifactEngine } from '../lib/artifacts.js'
+import { installKnowledgeStudioTools } from '../lib/tools.js'
+import { studioWorkspace } from '../lib/workspace.js'
 
 test('tokenizer handles Chinese characters, bigrams, and code identifiers deterministically', () => {
   assert.deepEqual(tokenize('注意力 Transformer_V2'), ['注', '意', '力', '注意', '意力', 'transformer_v2', 'transformer', 'v2'])
@@ -166,6 +168,64 @@ test('file selection respects exact path boundaries and lower workspace limits',
   assert.deepEqual(await select('不存在'), [])
   await assert.rejects(select('课程', { maxFiles: 1 }), /more than 1 supported files/)
   assert.deepEqual(await select('课程/a.md', { maxFiles: 1 }), ['课程/a.md'])
+})
+
+test('Studio follows a checkout without changing workspace ownership or old citations', async t => {
+  const base = await realpath(await mkdtemp(join(tmpdir(), 'studio-checkout-')))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const project = join(base, 'project'), other = join(base, 'other')
+  const child = join(project, '.agents', 'worktrees', 'audit')
+  for (const folder of [project, child, join(child, 'docs'), join(project, '.agents', 'worktrees', 'other'), other]) {
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'sample.md'), '# Sample\n' + folder)
+  }
+  const owner = { id: 'A', defaultEnvironmentId: 'env' }
+  const registry = {
+    resolveBySession: id => id === 's' ? owner : undefined,
+    resolveByPath: () => assert.fail('ambiguous shared project path'),
+    environments: {
+      get: id => ({ id, resources: [project, other].map(path => ({ kind: 'dir', path })) }),
+      mainDirectory: () => project,
+    },
+  }
+  let cwd = child, host, tool, result
+  const fs = new TestFileSystem()
+  const ctx = { fs, workspaceRegistry: registry, tools: { register: entry => { tool = entry } },
+    get: name => name === 'workingDirectory' ? { get: () => cwd, host: () => host } : undefined }
+  installKnowledgeStudioTools(ctx, {
+    async start(workspace, kind, parameters, sessionId) {
+      assert.equal(workspace.id, 'A')
+      assert.equal(sessionId, 's')
+      const source = studioWorkspace(registry, owner, parameters.sourceDirectory)
+      result = { source, evidence: await basicEvidence(fs, source, 'Sample', parameters) }
+      return { id: 'artifact' }
+    },
+    wait: () => ({ id: 'artifact', status: 'completed' }),
+  })
+  const run = async (args = {}) => {
+    await tool.execute({ kind: 'report', ...args }, { agent: { session: { id: 's', header: { cwd: project } } } })
+    return result.evidence.map(row => row.path).sort()
+  }
+  const prefix = '.agents/worktrees/audit/'
+  assert.deepEqual(await run(), [prefix + 'docs/sample.md', prefix + 'sample.md'])
+  assert.deepEqual(await run({ pathPrefix: 'docs' }), [prefix + 'docs/sample.md'])
+  const previous = result
+  for (const pathPrefix of ['../sample.md', join(project, 'sample.md')]) await assert.rejects(run({ pathPrefix }), /相对路径/)
+  await assert.rejects(run({ sourceDirectory: other }), /attached to a workspace/)
+  const secondary = previous.source.directories[1].id
+  assert.deepEqual(await run({ sourceDirectory: secondary }), ['sample.md'])
+  assert.equal(result.source.path, other)
+  cwd = project
+  assert.deepEqual(await run(), ['sample.md'])
+  assert.equal(await verifyBasicCitation(fs, previous.source, previous.evidence[0]), true)
+  cwd = base
+  await assert.rejects(run(), /不属于/)
+  cwd = child
+  host = { id: 'remote', cwd }
+  await assert.rejects(run(), /本地工作区/)
+  host = undefined
+  ctx.workspaceRegistry = { resolveByPath: path => path === project ? { id: 'A', path } : undefined }
+  assert.deepEqual(await run({ pathPrefix: 'docs' }), [prefix + 'docs/sample.md'])
 })
 
 function simplePdf(text) {

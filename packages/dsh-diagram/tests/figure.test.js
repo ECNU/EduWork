@@ -89,11 +89,42 @@ async function mount({ imageModel = false, services = {}, resolved = () => {}, w
     return { value, content: tool.output.render(args, value) }
   }
   const decide = (name, overrides = {}) => hooks.get('tools/pre-execute')({ ...exec(name), ...overrides }, async () => ({ kind: 'allow' }))
-  const mounted = { tools, call, decide, saved, dispose: () => Promise.all(disposers.map(dispose => typeof dispose === 'function' && dispose())) }
+  const mounted = { tools, call, decide, saved, exec, hooks, dispose: () => Promise.all(disposers.map(dispose => typeof dispose === 'function' && dispose())) }
   mounts.push(mounted)
   return mounted
 }
 const plain = await mount()
+
+test('diagram checkout follows the session, not the policy root or the creation directory', async () => {
+  const child = join(workspace, '.agents', 'worktrees', 'audit')
+  await mkdir(child, { recursive: true })
+  let cwd = child, host
+  const policy = { mode: 'workspace-write', workspaceRoot: workspace }
+  const fixture = await mount({ services: {
+    workingDirectory: { get: session => { assert.equal(session.header.cwd, workspace); return cwd }, host: () => host },
+    sandboxPolicy: { resolve: () => policy },
+  } })
+  const args = { path: 'checkout.drawio', xml: model(box('a', 'A', 0, 0)) }
+  assert.equal((await fixture.call('diagram_write', args)).value.path, join(child, args.path))
+  assert.equal((await fixture.call('diagram_inspect', { path: args.path })).value.path, join(child, args.path))
+  await assert.rejects(fixture.call('diagram_inspect', { path: study }), /不在工作区/)
+  policy.workspaceRoot = join(workspace, 'elsewhere')
+  assert.equal((await fixture.decide('diagram_export')).kind, 'deny')
+  policy.mode = 'read-only'
+  const pending = { ...fixture.exec('diagram_export'), arguments: { path: args.path, format: 'png' } }
+  const ask = await fixture.hooks.get('tools/pre-execute')(pending)
+  assert.ok(ask.displayReason.zh.includes(join(child, 'checkout.png')))
+  cwd = workspace
+  await assert.rejects(fixture.tools.get('diagram_export').execute(pending.arguments, pending), /工作目录已切换/)
+  policy.mode = 'workspace-write'
+  policy.workspaceRoot = workspace
+  assert.equal((await fixture.call('diagram_write', args)).value.path, join(workspace, args.path))
+  cwd = dirname(workspace)
+  await assert.rejects(fixture.call('diagram_write', args), /不在工作区/)
+  cwd = child
+  host = { id: 'remote', cwd }
+  assert.equal((await fixture.decide('diagram_export')).kind, 'deny')
+})
 
 test('check and export join the tools the editor came with, and the Skill explains each', async () => {
   assert.deepEqual([...plain.tools.keys()].sort(), ['diagram_check', 'diagram_edit', 'diagram_export', 'diagram_inspect', 'diagram_write'])
@@ -256,6 +287,14 @@ test('DSH runs the calls of a step under the step the version check goes by', as
   const path = join(workspace, 'real.drawio'), mine = model(box('a', 'A', 0, 0)), users = model(box('a', 'A', 80, 0))
   const args = { path: 'real.drawio' }, operations = [{ type: 'update', id: 'a', label: 'B' }]
   const ctx = new Context(), agent = { session: { id: 'real', header: { cwd: workspace } }, options: {} }
+  let cwd = workspace
+  const approved = []
+  ctx.provide('workingDirectory', { get: () => cwd })
+  ctx.provide('approval', { request: async ({ toolName }) => {
+    approved.push(toolName)
+    cwd = workspace
+    return 'allowed-once'
+  } })
   // The system prompt records its sections there; no step here reads them.
   for (const [name, service] of Object.entries({ sessionProjections: { register: async () => ({}) }, webServer: { register: () => () => {} } })) {
     ctx.provide(name)
@@ -282,6 +321,17 @@ test('DSH runs the calls of a step under the step the version check goes by', as
       assert.equal(await readFile(path, 'utf8'), users)
       assert.deepEqual(await step(change), ['update'], 'the next step has seen what the inspect found')
     }
+    // The project file has already been observed. Version checks alone cannot
+    // stop a relative path from being redirected while a prompt is pending.
+    const before = await readFile(path, 'utf8')
+    ctx.on('tools/pre-execute', () => ({ kind: 'ask' }))
+    for (const change of [['diagram_edit', { ...args, operations }], ['diagram_write', { ...args, xml: mine }]]) {
+      cwd = join(workspace, 'figures')
+      const [refused] = await step(change)
+      assert.match(refused, /工作目录已切换/)
+      assert.equal(await readFile(path, 'utf8'), before)
+    }
+    assert.deepEqual(approved, ['diagram_edit', 'diagram_write'])
   } finally { for (const fiber of fibers.reverse()) await fiber.dispose() }
 })
 

@@ -208,7 +208,7 @@ export function actionNeedsApproval(format, args) {
 export function officePresentationMeta(value) {
   if (value === null || typeof value !== 'object' || typeof value.relativePath !== 'string') return {}
   return {
-    relativePath: value.relativePath,
+    relativePath: value.previewPath ?? value.relativePath,
     ...(typeof value.mime === 'string' ? { mime: value.mime } : {}),
   }
 }

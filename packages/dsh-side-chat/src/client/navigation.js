@@ -21,6 +21,19 @@ export class SideChatNavigation {
     this.pending = new Map()
   }
 
+  focused(sourceSessionId) {
+    if (this.sidebar.mounted.getSnapshot() !== sourceSessionId) return
+    const address = this.sidebar.active()?.contentId
+    const owner = address && this.registry.findAddress(address)
+    if (owner?.snapshot.phase === 'open' && owner.snapshot.chat?.sourceSessionId === sourceSessionId) return owner
+  }
+
+  append({ sourceSessionId, reference }) {
+    const owner = this.focused(sourceSessionId)
+    if (!owner || !reference) throw new Error('expired')
+    owner.queueReference(owner.snapshot.chat.sessionId, reference)
+  }
+
   async open({ sourceSessionId, atSeq, reference, topic, liveSnapshot }) {
     const mounted = this.sidebar.mounted.getSnapshot() === sourceSessionId
     const focusedAddress = mounted ? this.sidebar.active()?.contentId : undefined
@@ -31,7 +44,7 @@ export class SideChatNavigation {
     const intent = (this.intents.get(sourceSessionId) ?? 0) + 1
     this.intents.set(sourceSessionId, intent)
     try {
-      const chat = await owner.open(sourceSessionId, owner.snapshot.chat?.atSeq ?? atSeq, this.title(topic))
+      const chat = await owner.open(sourceSessionId, atSeq, this.title(topic))
       if (this.sidebar.mounted.getSnapshot() !== sourceSessionId) throw new Error('expired')
       if (reference) owner.queueReference(chat.sessionId, reference)
       const address = addressOf(chat.sessionId)

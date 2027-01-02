@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import { citationSnapshot, generateText } from './generation.js'
 import { basicEvidence, verifyBasicCitation } from './basic-evidence.js'
+import { assertOwner, studioWorkspace } from './workspace.js'
 import { CONTENT_SCHEMAS, contentItems, validateContent } from './studio-content.js'
 import {readCreationGuidance} from '@eduwork/dsh-artifact-services/creation-guidance'
 import {renderOfficePreview} from '@eduwork/dsh-artifact-services/office-preview'
@@ -335,7 +336,8 @@ export class ArtifactEngine {
   async read(artifactId, {attempt = false} = {}) {
     const stored = await this.#store.read(artifactId)
     const artifact = attempt ? stored : presentArtifact(stored)
-    const workspace = this.#ctx.workspaceRegistry.get(artifact.workspaceId)
+    const registry = this.#ctx.workspaceRegistry
+    const workspace = studioWorkspace(registry, registry.get(artifact.workspaceId), artifact.parameters?.sourceDirectory)
     if (!artifact.citations?.length) return artifact
     if (!workspace || artifact.sourceMode === 'index') return snapshotView(artifact)
     const citations = []
@@ -346,7 +348,7 @@ export class ArtifactEngine {
       if (!revisions.has(key)) revisions.set(key, await this.#verifyCitation(this.#ctx.fs, workspace, citation))
       citations.push({ ...citation, fresh: revisions.get(key) })
     }
-    return { ...artifact, citations }
+    return { ...artifact, citations, ...(workspace.sourceDirectory ? { sourceRoot: workspace.path } : {}) }
   }
   #afterEdit(artifact) {
     if (!artifact.citations?.length) return artifact
@@ -358,8 +360,9 @@ export class ArtifactEngine {
     return this.#afterEdit(await this.#store.interaction(artifactId, action, itemId, value))
   }
   async manage(artifactId, action, value, sessionId) {
-    if(action==='retry-export')return this.#retryOfficeExport(artifactId)
     const artifact = await this.#store.read(artifactId)
+    assertOwner(this.#ctx.workspaceRegistry, sessionId, artifact.workspaceId)
+    if(action==='retry-export')return this.#retryOfficeExport(artifactId)
     if (action === 'cancel') { this.#tasks.get(artifactId)?.controller.abort(new Error('用户取消生成')); return this.wait(artifactId) }
     if (action === 'rename') {
       const title=String(value||'').trim().slice(0,150); if(!title)throw new Error('名称不能为空')
@@ -443,7 +446,14 @@ export class ArtifactEngine {
   }
 
   async start(workspace, kind, parameters, sessionId, signal, execution) {
+    const registry = this.#ctx.workspaceRegistry
+    assertOwner(registry, sessionId, workspace.id)
+    if (registry.environments || parameters?.sourceDirectory) {
+      workspace = studioWorkspace(registry, registry.get(workspace.id), parameters?.sourceDirectory)
+      if (!workspace) throw new Error('所选资料目录已不可用，请重新选择。')
+    }
     const normalized = normalizeParameters(kind, parameters)
+    if (workspace.sourceDirectory) normalized.sourceDirectory = workspace.sourceDirectory
     if(['audio','video'].includes(kind)&&this.#ctx.artifactServices?.mediaReadiness) {
       signal?.throwIfAborted()
       const runtime=await this.#ctx.artifactServices.mediaReadiness()

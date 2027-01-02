@@ -4,6 +4,7 @@ import { createRequire, registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
 // Exercise the assembled Runtime's real MCP client and tool registry. Resolve
@@ -33,6 +34,7 @@ await writeFile(join(child, 'cli.js'), `
       if (mode === 'sync') return send({error: {code:-32603, message:'synthetic failure'}})
       return send({result:{tools:[{name:'browser_snapshot', inputSchema:{type:'object'}}]}})
     }
+    if (method === 'tools/call' && fs.existsSync('disconnect')) process.exit(38)
     send({result:{content:[{type:'text',text:'snapshot'}]}})
   })
 `)
@@ -130,6 +132,21 @@ test('Playwright startup is optional for chat and retry is session-local', async
   await sub.close()
   assert.ok(tools(parent).includes(raw))
   assert.match(JSON.stringify(await execute(parent, raw)), /snapshot/u)
+  const other = await start('other', 'ok')
+  other.allow()
+  await execute(other, 'browser_connect')
+  await writeFile(join(parent.cwd, 'disconnect'), '1')
+  await assert.rejects(execute(parent, raw))
+  for (let i = 0; i < 100 && tools(parent).includes('browser_read'); i++) await delay(20)
+  assert.ok(!tools(parent).includes('browser_read'))
+  assert.equal(await execute(parent, 'ordinary'), 'ok')
+  assert.match(JSON.stringify(await execute(other, raw)), /snapshot/u)
+  await rm(join(parent.cwd, 'disconnect'))
+  await Promise.all([execute(parent, 'browser_connect'), execute(parent, 'browser_connect')])
+  assert.equal(await readFile(join(parent.cwd, 'initializations'), 'utf8'), 'xx')
+  assert.equal(await readFile(join(other.cwd, 'initializations'), 'utf8'), 'x')
+  assert.match(JSON.stringify(await execute(parent, raw)), /snapshot/u)
+  await other.close()
   await parent.close()
   const leaving = await start('leaving', 'ok')
   const closed = leaving.close()

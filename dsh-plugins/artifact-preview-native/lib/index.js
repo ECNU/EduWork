@@ -14,7 +14,7 @@ import { assertOfficeSourceSize, renderOfficePreview } from './office.js'
 import { revealInFileManager } from './reveal.js'
 import { importGrantedWorkspaceFiles, importWorkspaceFiles } from './workspace-import.js'
 import { PREVIEW_FETCH_PATH, PREVIEW_LEGACY_PREFIX, fileResponse, serveLegacyStream, streamFailure, streamToken } from './stream.js'
-import { sessionCwd } from './session-workspace.js'
+import { sessionCwd, sessionDirectories } from './session-workspace.js'
 
 export const name = 'artifact-preview-native'
 const initializers = []
@@ -52,7 +52,7 @@ export class ArtifactPreviewService extends TypertRemoteService {
     ctx.effect(() => () => this.streams.clear(), 'artifact-preview: clear private tickets')
     for (const initialize of initializers) initialize.call(this)
   }
-  issueStream(target, mime, size, root) {
+  issueStream(target, mime, size, root, grant) {
     if (!this.fetchAvailable && !this.legacyAvailable) {
       throw previewError(PREVIEW_ERROR_CODES.TRANSPORT_UNAVAILABLE, 'artifact preview transport is unavailable')
     }
@@ -61,7 +61,7 @@ export class ArtifactPreviewService extends TypertRemoteService {
     while (this.streams.size >= 32) this.streams.delete(this.streams.keys().next().value)
     const token = randomBytes(24).toString('base64url')
     this.streams.set(token, {
-      path: this.ctx.fs.processPath(target), root, mime, size, expiresAt: now + 30 * 60_000,
+      path: this.ctx.fs.processPath(target), root, grant, mime, size, expiresAt: now + 30 * 60_000,
     })
     return this.fetchAvailable ? `${PREVIEW_FETCH_PATH}?token=${token}` : `${PREVIEW_LEGACY_PREFIX}${token}`
   }
@@ -80,6 +80,13 @@ export class ArtifactPreviewService extends TypertRemoteService {
     }
     // Recheck realpath containment when reopening a ticket (e.g. after a symlink changes).
     try {
+      if (entry.grant) {
+        const current = sessionDirectories(this.ctx, entry.grant.sessionId)
+        if (current?.workspaceId !== entry.grant.workspaceId || !current.paths.includes(entry.grant.path)) {
+          this.streams.delete(token)
+          return streamFailure(404)
+        }
+      }
       const target = await this.ctx.fs.resolve(entry.path, { signal: request.signal })
       if (!entry.root || !this.ctx.fs.contains(entry.root, target)) return streamFailure(404)
       entry.expiresAt = Date.now() + 30 * 60_000
@@ -98,20 +105,29 @@ export class ArtifactPreviewService extends TypertRemoteService {
     if (typeof cwd !== 'string' || cwd.length === 0) {
       throw previewError(PREVIEW_ERROR_CODES.WORKSPACE_UNAVAILABLE, 'the session workspace is unavailable')
     }
-    const root = await this.ctx.fs.resolve('.', { cwd, signal })
     const target = await this.ctx.fs.resolve(relativePath, { cwd, signal })
-    if (!this.ctx.fs.contains(root, target)) {
-      throw previewError(PREVIEW_ERROR_CODES.OUTSIDE_WORKSPACE, 'preview target must stay inside the current workspace')
+    const directories = sessionDirectories(this.ctx, sessionId)
+    for (const path of directories?.paths ?? [cwd]) {
+      let root
+      try {
+        root = await this.ctx.fs.resolve('.', { cwd: path, signal })
+      } catch (error) {
+        if (['FS_NOT_FOUND', 'FS_PERMISSION_DENIED', 'FS_SANDBOX_DENIED'].includes(error?.code)) continue
+        throw error
+      }
+      if (!this.ctx.fs.contains(root, target)) continue
+      const info = await this.ctx.fs.stat(target, signal)
+      if (info?.type !== 'file') {
+        throw previewError(PREVIEW_ERROR_CODES.NOT_REGULAR_FILE, 'preview target is not a regular file')
+      }
+      const grant = directories && { sessionId, workspaceId: directories.workspaceId, path }
+      return { root, target, info, grant }
     }
-    const info = await this.ctx.fs.stat(target, signal)
-    if (info?.type !== 'file') {
-      throw previewError(PREVIEW_ERROR_CODES.NOT_REGULAR_FILE, 'preview target is not a regular file')
-    }
-    return { root, target, info }
+    throw previewError(PREVIEW_ERROR_CODES.OUTSIDE_WORKSPACE, 'preview target must stay inside the current workspace')
   }
   async read(sessionId, relativePath) {
     const signal = AbortSignal.timeout(15_000)
-    const { root, target, info } = await this.resolveTarget(sessionId, relativePath, signal)
+    const { root, target, info, grant } = await this.resolveTarget(sessionId, relativePath, signal)
     const mime = previewType(target.displayPath)
     if (mime === undefined) {
       throw previewError(PREVIEW_ERROR_CODES.UNSUPPORTED_TYPE, 'this file type does not support inline preview yet; use Open instead')
@@ -123,7 +139,7 @@ export class ArtifactPreviewService extends TypertRemoteService {
     if (isOfficePreview(mime)) {
       assertOfficeSourceSize(Number(info?.size))
       const rendered = await renderOfficePreview(this.ctx.fs.processPath(target), signal)
-      const streamUrl = this.issueStream(target, mime, Number(info.size), root)
+      const streamUrl = this.issueStream(target, mime, Number(info.size), root, grant)
       return {
         path: relativePath, name,
         mime: 'text/html', bytes: rendered.bytes, encoding: 'utf8', data: rendered.html,
@@ -131,7 +147,7 @@ export class ArtifactPreviewService extends TypertRemoteService {
       }
     }
     if (isStreamPreview(mime)) {
-      const streamUrl = this.issueStream(target, mime, Number(info.size), root)
+      const streamUrl = this.issueStream(target, mime, Number(info.size), root, grant)
       return {
         path: relativePath, name,
         mime, bytes: Number(info.size), encoding: 'url', data: streamUrl, downloadUrl: downloadUrlFor(streamUrl),
@@ -139,7 +155,7 @@ export class ArtifactPreviewService extends TypertRemoteService {
     }
     assertInlinePreviewSize(mime, Number(info?.size))
     const bytes = await this.ctx.fs.readBytes(target, signal, previewLimit(mime))
-    const streamUrl = this.issueStream(target, mime, bytes.byteLength, root)
+    const streamUrl = this.issueStream(target, mime, bytes.byteLength, root, grant)
     return {
       path: relativePath, name,
       mime, bytes: bytes.byteLength,

@@ -6,7 +6,7 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { lstat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { workspaceFile, writeWhole } from './files.js'
+import { diagramRoot, workspaceFile, writeWhole } from './files.js'
 import { PURPOSES } from './purposes.js'
 import { createRenderer } from './renderer.js'
 import { pageCount, pageDrawio, withPage } from './xml.js'
@@ -34,7 +34,8 @@ function checkText({ path, page, purpose, width, height, smallestPt, issues, unl
 // Exports follow the session's permission mode as other workspace writes do:
 // free in full access, inside the allowed root in workspace-write, else asked.
 async function decideWrite(ctx, exec, next) {
-  if (!exec.agent?.session.header?.cwd) return { kind: 'deny', reason: 'Diagram exports need a session workspace' }
+  const checkout = await diagramRoot(ctx, exec, true).catch(() => undefined)
+  if (!checkout) return { kind: 'deny', reason: 'Diagram exports need a local session workspace' }
   const session = exec.agent.session
   const resolver = ctx.get('sandboxPolicy'), presets = ctx.get('permissionPresets')
   if (!resolver && !presets) return next()
@@ -42,8 +43,8 @@ async function decideWrite(ctx, exec, next) {
   if (policy?.mode === 'danger-full-access') return next()
   if (policy?.mode === 'workspace-write') {
     if (policy.workspaceRoot !== undefined) {
-      const options = { cwd: session.header.cwd, signal: exec.signal }
-      const root = await ctx.fs.resolve('.', options), allowed = await ctx.fs.resolve(policy.workspaceRoot, options)
+      const { root, options } = checkout
+      const allowed = await ctx.fs.resolve(policy.workspaceRoot, options)
       if (!ctx.fs.contains(allowed, root)) return { kind: 'deny', reason: 'The workspace is outside the allowed write root' }
     }
     return next()
@@ -58,8 +59,9 @@ async function decideWrite(ctx, exec, next) {
     return { kind: 'ask', reason, displayReason: { en: reason, zh: '允许把这张图导出到当前工作区' } }
   }
   const replaces = await lstat(file.absolute).then(() => true, error => error.code !== 'ENOENT')
-  const reason = `Export this diagram as ${file.relative}${replaces ? ', replacing the file there' : ''}`
-  return { kind: 'ask', reason, displayReason: { en: reason, zh: `允许把这张图导出为 ${file.relative}${replaces ? '，替换已有的同名文件' : ''}` } }
+  const path = checkout.options.cwd === session.header.cwd ? file.relative : file.absolute
+  const reason = `Export this diagram as ${path}${replaces ? ', replacing the file there' : ''}`
+  return { kind: 'ask', reason, displayReason: { en: reason, zh: `允许把这张图导出为 ${path}${replaces ? '，替换已有的同名文件' : ''}` } }
 }
 
 const exportPath = args => args.output ?? args.path.replace(/\.drawio$/i, `.${args.format}`)
@@ -85,7 +87,15 @@ export function applyFigure(ctx, readDiagram) {
     executablePath: process.env.DSH_MEDIA_BROWSER || undefined,
   })
   ctx.effect(() => () => renderer.close())
-  ctx.on('tools/pre-execute', (exec, next) => exec.name === 'diagram_export' ? decideWrite(ctx, exec, next) : next())
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    if (exec.name === 'diagram_export') return decideWrite(ctx, exec, next)
+    if (exec.name === 'diagram_write' || exec.name === 'diagram_edit') {
+      // Bind relative paths before a downstream policy can suspend for approval.
+      const checkout = await diagramRoot(ctx, exec, true).catch(() => undefined)
+      if (!checkout) return { kind: 'deny', reason: 'Diagram writes need a local session workspace' }
+    }
+    return next()
+  })
   const present = (action, kind) => args => ({ card: 'generic', title: `${action} ${args.path}`, kind, locations: [{ path: args.path }] })
   const page = async (args, exec) => {
     const { text, target } = await readDiagram(ctx, args.path, exec)
@@ -151,13 +161,14 @@ export function applyFigure(ctx, readDiagram) {
       if (!(scale >= 0.5 && scale <= 4)) throw new Error('scale 要在 0.5 到 4 之间')
       const { xml } = await page(args, exec)
       const path = exportPath(args), extension = `.${args.format}`
-      await workspaceFile(ctx, exec, path, extension)
+      const checked = await workspaceFile(ctx, exec, path, extension)
       const { exports: [exported] } = await renderer.render({ xml, exports: [{ format: EXPORTS[args.format], scale }] }, exec.signal)
       const data = args.format === 'pdf' ? Buffer.from(await renderer.pdf(exported.text, exported.width, exported.height, exec.signal))
         : exported.base64 === undefined ? Buffer.from(exported.text) : Buffer.from(exported.base64, 'base64')
       // Resolved again just before writing, as DSH's own writes are: a directory swapped for a link while
       // rendering cannot take the file outside the workspace.
       const output = await workspaceFile(ctx, exec, path, extension)
+      if (output.absolute !== checked.absolute) throw new Error('导出路径已改变，请重试')
       await writeWhole(output, data, exec.signal)
       // A PNG's size is in its header; an SVG's is what draw.io drew.
       const size = args.format === 'png' ? { width: data.readUInt32BE(16), height: data.readUInt32BE(20) }

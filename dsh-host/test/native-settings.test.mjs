@@ -6,6 +6,48 @@ import { join } from 'node:path'
 import { writeNativeProfile, rebaseNativeConfig, legacyPresetPatches, nativeEntryIds, nativePresetPatches } from '../native-profile.mjs'
 import { stageLegacySettings, importLegacySettings } from '../settings-migration.mjs'
 
+test('only pinned rc.2 presets get scoped compaction budgets for short routes', async t => {
+  const installation = await mkdtemp(join(tmpdir(), 'eduwork-small-context-'))
+  t.after(() => rm(installation, { recursive: true, force: true }))
+  const profile = join(installation, 'profile')
+  const pkg = join(installation, 'node_modules/@deepseek-ai/dsh-compaction-basic')
+  await mkdir(pkg, { recursive: true })
+  await mkdir(profile)
+  const entry = { name: '@deepseek-ai/dsh-compaction-basic' }
+  const explicit = { ...entry, config: { headroomTokens: 1024 } }
+  const plugins = [{ id: 'compaction', group: true, config: [entry, explicit] }]
+  const provider = { id: 'work', defaultContextWindow: 16384, models: [{ id: 'short', maxTokens: 256 }, { id: 'other', type: 'image' }] }
+  const patches = [{ id: 'preset-standard', config: { plugins } }, { id: 'preset-custom', config: { plugins } },
+    { insert: [{ id: 'enterprise-oidc', config: { profiles: [{ provider }] } }] }]
+  const preferences = [{ id: 'llm-pi-ai', config: { providers: {
+    local: { apiKey: 'private', models: [{ id: 'short', contextWindow: 32768 }, { id: 'large', contextWindow: 131072 }, { id: 'catalog' }] },
+    another: { modelOverrides: { test: { contextWindow: 32768, maxTokens: 512 }, removed: null } },
+    unconfigured: { models: [null, { id: { key: 'private' }, contextWindow: 32768 }] },
+  } } }]
+  await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify(preferences))
+  async function write(version) {
+    await writeFile(join(pkg, 'package.json'), JSON.stringify({ version }))
+    await writeNativeProfile({ profile, installation, bundles: [], patches })
+    const text = await readFile(join(profile, 'node_modules/@eduwork/generated-profile/cordis.patch.yml'), 'utf8')
+    assert.ok(!text.includes('private'))
+    assert.deepEqual(JSON.parse(await readFile(join(profile, 'cordis.patch.yml'), 'utf8')), preferences)
+    const [standard, custom] = JSON.parse(text)
+    assert.deepEqual(custom.config.plugins, plugins)
+    const [basic, fixed] = standard.config.plugins[0].config
+    assert.deepEqual(fixed, explicit)
+    return basic.config?.modelPolicies
+  }
+  assert.equal(await write('0.3.0-rc.5'), undefined)
+  const expected = [
+    { provider: 'local', model: 'short', headroomTokens: 6144, maxTokens: 2048, minSummaryTokens: 1024 },
+    { provider: 'another', model: 'test', headroomTokens: 6144, maxTokens: 512, minSummaryTokens: 512 },
+    { provider: 'work', model: 'short', headroomTokens: 3072, maxTokens: 256, minSummaryTokens: 256 },
+  ]
+  assert.deepEqual(await write('0.4.0-rc.2'), expected)
+  assert.deepEqual(await write('0.4.0-rc.2'), expected)
+  assert.equal(await write('0.3.0-rc.5'), undefined)
+})
+
 test('native Office tools follow product skill aliases while other preset configuration is retained', async t => {
   const runtime = await mkdtemp(join(tmpdir(), 'eduwork-office-presets-'))
   t.after(() => rm(runtime, { recursive: true, force: true }))

@@ -6,10 +6,10 @@ import { executeGovernedTool } from '@eduwork/dsh-artifact-services/tool-executi
 export const name = 'eduwork-media-openai'
 export const inject = ['artifactServices', 'tools', 'agents', 'credentials', 'fs']
 
-function executionFor(ctx, { execution, sessionId, signal }) {
+function executionFor(ctx, { execution, sessionId, signal, projectPath }) {
   const agent = execution?.agent || ctx.agents.get(sessionId)
   if (!agent) throw new Error('媒体生成需要有效的对话会话')
-  return { ...execution, agent, signal }
+  return { ...execution, agent, signal, projectPath }
 }
 async function dispatchShared(ctx, name, args, request) {
   const execution = executionFor(ctx, request)

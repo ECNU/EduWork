@@ -175,6 +175,22 @@ describe('panel renders', () => {
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'math-glossary' }) as HTMLInputElement).checked).toBe(false))
   })
 
+  it('distinguishes shared main folders and resets the selected directory on workspace switch', async () => {
+    const workspaces = ['alpha', 'beta'].map(id => ({ id, title: '项目', path: '/main',
+      directories: [{ id: id + '-main', path: '/main' }, { id: id + '-dir', path: '/' + id }] }))
+    const calls = mockFetch({ '/api/verymath/workspaces': { workspaces } })
+    render(React.createElement(loadPanel()))
+    await screen.findByRole('option', { name: '项目 · /main · beta' })
+    const project = screen.getByRole('combobox', { name: 'VeryMath 工作区' })
+    fireEvent.change(project, { target: { value: 'beta' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'VeryMath 资料目录' }), { target: { value: 'beta-dir' } })
+    fireEvent.click(screen.getByRole('button', { name: '术语库' }))
+    await waitFor(() => expect(calls.mock.calls.some(([url]) => String(url) === '/api/verymath/glossaries?workspace=beta&directory=beta-dir')).toBe(true))
+    fireEvent.change(project, { target: { value: 'alpha' } })
+    await waitFor(() => expect(calls.mock.calls.some(([url]) => String(url) === '/api/verymath/glossaries?workspace=alpha')).toBe(true))
+    expect(screen.queryByRole('option', { name: '/beta' })).toBeNull()
+  })
+
   it('scopes panel reads and writes to the selected workspace', async () => {
     const calls = mockFetch({ '/api/verymath/workspaces': { workspaces: [{ id: 'alpha', path: '/workspace/alpha' }, { id: 'beta', path: '/workspace/beta' }] } })
     render(React.createElement(loadPanel()))

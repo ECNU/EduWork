@@ -47,9 +47,9 @@ export default class Workbench extends TypertRemoteService {
   }
   importer() {
     if (!process.env.DSH_HOME) throw new Error('当前运行环境没有数据目录。')
-    return this.dataImporter ??= new DataImporter({ home: process.env.DSH_HOME, persistence: this.ctx.sessionPersistence,
-      register: async (cwd, id) => { const registry = this.ctx.get('workspaceRegistry'); if (registry) await (await registry.create(cwd)).attachSession(id) },
-    })
+    const importer = this.dataImporter ??= new DataImporter({ home: process.env.DSH_HOME, persistence: this.ctx.sessionPersistence })
+    importer.registry ??= this.ctx.get('workspaceRegistry')
+    return importer
   }
   async importData(path) { return this.importer().start(path) }
   async inspectImport(path) { return this.importer().preview(path) }

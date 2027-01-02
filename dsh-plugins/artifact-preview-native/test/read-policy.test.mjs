@@ -87,6 +87,25 @@ function createService({ files, contained = true }) {
   return { service, readCalls }
 }
 
+test('an additional directory ticket is revoked when the directory leaves its owning environment', async () => {
+  const { service } = createService({ files: { '/extra/report.md': { size: 3, content: 'yes' } } })
+  const resources = [{ kind: 'dir', path: '/workspace' }, { kind: 'dir', path: '/extra' }]
+  const registry = {
+    resolveBySession: () => ({ id: 'A', defaultEnvironmentId: 'env-A' }),
+    environments: { get: id => id === 'env-A' ? { resources } : undefined },
+  }
+  service.ctx.get = name => name === 'workspaceRegistry' ? registry : undefined
+  service.ctx.fs.resolve = async (path, { cwd }) => ({ raw: path, displayPath: path === '.' ? cwd : path })
+  service.ctx.fs.contains = (root, target) => target.displayPath.startsWith(root.displayPath + '/')
+  const before = await service.read('session-1', '/extra/report.md')
+  assert.equal(before.data, 'yes')
+  resources.pop()
+  const response = await service.fetchStream(new Request('https://app' + before.downloadUrl))
+  assert.equal(response.status, 404)
+  assert.equal(service.streams.size, 0)
+  await assert.rejects(service.read('session-1', '/extra/report.md'), /inside the current workspace/)
+})
+
 test('oversized inline text and images fail upfront without reading bytes or leaking stream tickets', async () => {
   const { service, readCalls } = createService({
     files: {

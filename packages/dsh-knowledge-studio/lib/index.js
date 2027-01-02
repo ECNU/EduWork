@@ -1,5 +1,6 @@
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { ArtifactEngine } from './artifacts.js'
+import { assertOwner, sessionWorkspace, studioWorkspace, withSourceChoices, workspaceForPath } from './workspace.js'
 import { StudioRegistry } from './capabilities.js'
 import { Config, liveSettings, KnowledgeStudioSettingsSchema, mergeDefaultSettings, SETTINGS_NAMESPACE, validateSettings } from './settings.js'
 import { installKnowledgeStudioSkill } from './skill.js'
@@ -45,7 +46,8 @@ export class KnowledgeStudioService extends TypertRemoteService {
   setUIOpenPreference(open) { return this.uiPreferences.set(open) }
 
   workspace(workspaceId) {
-    const workspace = this.ctx.workspaceRegistry.get(workspaceId)
+    const registry = this.ctx.workspaceRegistry
+    const workspace = studioWorkspace(registry, registry.get(workspaceId))
     if (!workspace) throw new Error(`Unknown DSH workspace: ${workspaceId}`)
     return workspace
   }
@@ -53,13 +55,20 @@ export class KnowledgeStudioService extends TypertRemoteService {
   async snapshot(workspace) {
     return {
       id: String(workspace.id), title: workspace.title, path: workspace.path,
-      capabilities: await this.listCapabilities(),
+      capabilities: withSourceChoices(await this.listCapabilities(), workspace),
       artifacts: await this.artifacts.list(workspace.id),
     }
   }
 
   async workspaceForPath(path) {
-    const workspace = await this.ctx.workspaceRegistry.resolveByPath(String(path ?? ''))
+    const registry = this.ctx.workspaceRegistry
+    const workspace = studioWorkspace(registry, await workspaceForPath(registry, String(path ?? '')))
+    return workspace ? this.snapshot(workspace) : null
+  }
+
+  async workspaceForSession(sessionId, cwd) {
+    const registry = this.ctx.workspaceRegistry
+    const workspace = studioWorkspace(registry, await sessionWorkspace(registry, sessionId, cwd))
     return workspace ? this.snapshot(workspace) : null
   }
 
@@ -87,6 +96,7 @@ export class KnowledgeStudioService extends TypertRemoteService {
   }
 
   async invokeStudio(workspaceId, capabilityId, parameters, sessionId) {
+    assertOwner(this.ctx.workspaceRegistry, sessionId, workspaceId)
     const workspace = this.workspace(workspaceId)
     const capability = this.registry.get(capabilityId)
     if (!capability) throw new Error(`Unknown Studio capability: ${capabilityId}`)
@@ -131,7 +141,7 @@ export class KnowledgeStudioService extends TypertRemoteService {
 
 const remoteMethods = [
   'readUIPreferences', 'setUIOpenPreference',
-  'workspaceForPath', 'workspaceStatus', 'listCapabilities',
+  'workspaceForPath', 'workspaceForSession', 'workspaceStatus', 'listCapabilities',
   'invokeStudio',
   'listArtifacts', 'readArtifact', 'updateArtifactInteraction', 'artifactAskPrompt', 'manageArtifact', 'exportArtifact',
 ]

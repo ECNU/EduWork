@@ -113,7 +113,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Locked installer tooling installation failed' }
           npm ci --ignore-scripts --no-audit --no-fund --prefix "$env:DSH_CANDIDATE/desktop-probe"
           if ($LASTEXITCODE) { throw 'Locked desktop dependencies installation failed' }
-          node --test core/dsh-electron/tests/linux-updates.test.mjs core/dsh-electron/tests/portable-installer-feed.test.mjs core/dsh-electron/tests/first-run-migration-intent.test.mjs core/dsh-electron/tests/first-run.test.mjs core/dsh-electron/tests/first-run-migration.test.mjs core/dsh-electron/tests/migration-notice.test.mjs core/dsh-electron/tests/legacy-program-cleanup.test.mjs core/dsh-electron/tests/portable-import.test.mjs core/dsh-electron/tests/portable-migration-upgrade.test.mjs core/dsh-electron/tests/portable-migrated-redirect.test.mjs core/dsh-electron/tests/workbench.test.mjs core/dsh-plugins/workbench-native/test/updates.test.mjs
+          node --test core/dsh-electron/tests/linux-updates.test.mjs core/dsh-electron/tests/portable-installer-feed.test.mjs core/dsh-electron/tests/first-run-migration-intent.test.mjs core/dsh-electron/tests/first-run.test.mjs core/dsh-electron/tests/first-run-migration.test.mjs core/dsh-electron/tests/migration-notice.test.mjs core/dsh-electron/tests/legacy-program-cleanup.test.mjs core/dsh-electron/tests/portable-import.test.mjs core/dsh-electron/tests/session-header-remap.test.mjs core/dsh-electron/tests/upgrade-recovery.test.mjs core/dsh-electron/tests/portable-migration-upgrade.test.mjs core/dsh-electron/tests/portable-migrated-redirect.test.mjs core/dsh-electron/tests/workbench.test.mjs core/dsh-plugins/workbench-native/test/updates.test.mjs
           if ($LASTEXITCODE) { throw 'Portable installer feed checks failed' }
           node --test core/dsh-electron/tests/installed-updates.test.mjs core/dsh-electron/tests/update-channel-adaptation.test.mjs core/dsh-electron/tests/portable-source-hint.test.mjs core/dsh-electron/tests/update-policy.test.mjs core/scripts/test/windows-installer.test.mjs core/scripts/test/windows-asar-runtime.test.mjs core/tests/installed-candidate.test.mjs
           if ($LASTEXITCODE) { throw 'Installed update and migration integration checks failed' }
@@ -141,8 +141,8 @@ jobs:
           $env:EDUWORK_TEST_COMPILER = $compiler
           node --test core/scripts/dsh030/*.test.mjs
           if ($LASTEXITCODE) { throw 'Desktop Runtime contract checks failed' }
-          node --test core/dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs
-          if ($LASTEXITCODE) { throw 'Migration notice Typert request and result checks failed' }
+          node --test core/dsh-plugins/workbench-native/test/migration-notice-rpc.test.mjs core/dsh-plugins/desktop-services/test/portable-resume.test.mjs
+          if ($LASTEXITCODE) { throw 'Migration notice or portable session resume checks failed' }
           node --test core/dsh-host/test/native-shadow.test.mjs
           if ($LASTEXITCODE) { throw 'Bundled plugin shadow cleanup checks failed' }
           node --test core/tests/plugin-peer-compatibility.test.mjs
@@ -179,7 +179,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Distribution policy, desktop and channel migration checks failed' }
           node --test core/scripts/test/media-template.test.mjs
           if ($LASTEXITCODE) { throw 'Shared media template build and assembly checks failed' }
-          node --test core/dsh-plugins/workbench-native/test/data-import.test.mjs core/dsh-plugins/workbench-native/test/import-catalog.test.mjs
+          node --test core/dsh-plugins/workbench-native/test/data-import.test.mjs core/dsh-plugins/workbench-native/test/import-catalog.test.mjs core/dsh-plugins/workbench-native/test/import-store.test.mjs
           if ($LASTEXITCODE) { throw 'Historical directory import qualification failed' }
       - name: Qualify authenticated Host transport and update admission
         timeout-minutes: 15

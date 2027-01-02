@@ -34,8 +34,11 @@ window.__ModuleLoader__.load({
     const useCallback = react.useCallback
 
     const PANEL_ID = 'verymath'
-    const WorkspaceContext = react.createContext('')
-    const workspacePath = (path, workspace) => path && workspace ? path + (path.includes('?') ? '&' : '?') + 'workspace=' + encodeURIComponent(workspace) : path
+    const WorkspaceContext = react.createContext(null)
+    const workspacePath = (path, selection) => path && selection?.workspace
+      ? path + (path.includes('?') ? '&' : '?') + 'workspace=' + encodeURIComponent(selection.workspace)
+        + (selection.directory ? '&directory=' + encodeURIComponent(selection.directory) : '')
+      : path
 
     // ------------------------------------------------------------ 取数
 
@@ -727,8 +730,16 @@ window.__ModuleLoader__.load({
     function VeryMathPanel() {
       const [tab, setTab] = useState('env')
       const [workspace, setWorkspace] = useState('')
+      const [directory, setDirectory] = useState('')
       const workspaceList = useEndpoint('/api/verymath/workspaces')
       const workspaces = workspaceList.data?.workspaces || []
+      const selected = workspaces.find(row => row.id === workspace)
+      const directories = selected?.directories || []
+      const selection = useMemo(() => ({ workspace, directory }), [workspace, directory])
+      const workspaceLabel = row => {
+        const shared = workspaces.some(other => other.id !== row.id && other.path === row.path)
+        return [row.title, row.path, shared && row.id].filter(Boolean).join(' · ')
+      }
       useEffect(() => { if (!workspace && workspaces.length === 1) setWorkspace(workspaces[0].id) }, [workspace, workspaces])
       return h('div', { style: S.wrap },
         h('style', null, '@keyframes verymath-spin{to{transform:rotate(360deg)}}'),
@@ -739,8 +750,14 @@ window.__ModuleLoader__.load({
             style: item.id === tab ? { ...S.tab, ...S.tabOn } : S.tab,
           }, item.label))),
         ),
-        h('label', { style: { padding: '8px 16px', ...S.hint } }, '工作区 ', h('select', { 'aria-label': 'VeryMath 工作区', value: workspace, onChange: event => setWorkspace(event.target.value), style: S.select }, h('option', { value: '' }, '请选择工作区'), ...workspaces.map(row => h('option', { key: row.id, value: row.id }, row.path)))),
-        h(WorkspaceContext.Provider, { value: workspace }, h('div', { key: workspace, style: S.body },
+        h('label', { style: { padding: '8px 16px', ...S.hint } }, '工作区 ', h('select', {
+          'aria-label': 'VeryMath 工作区', value: workspace, onChange: event => { setWorkspace(event.target.value); setDirectory('') }, style: S.select,
+        }, h('option', { value: '' }, '请选择工作区'), ...workspaces.map(row => h('option', { key: row.id, value: row.id }, workspaceLabel(row))))),
+        directories.length > 1 && h('label', { style: { padding: '8px 16px', ...S.hint } }, '资料目录 ', h('select', {
+          'aria-label': 'VeryMath 资料目录', value: directory, onChange: event => setDirectory(event.target.value), style: S.select,
+        }, h('option', { value: '' }, '主目录'), ...directories.filter(item => item.path !== selected.path)
+          .map(item => h('option', { key: item.id, value: item.id }, item.path)))),
+        h(WorkspaceContext.Provider, { value: selection }, h('div', { key: JSON.stringify(selection), style: S.body },
           tab === 'env' ? h(EnvTab, null) : null,
           tab === 'glossary' ? h(GlossaryTab, null) : null,
           tab === 'paper' ? h(PaperTab, null) : null,

@@ -76,14 +76,25 @@ export function formatPreviewError(error, locale) {
   return lang === 'en' ? 'File preview is temporarily unavailable.' : '文件预览暂时不可用'
 }
 
+// The pinned 0.4 client added host-aware file addresses and WorkspaceLocation
+// together. Probe the local codec once, never retry a denied stat as a local path.
+const usesLocation = parseFileAddress(sessionFileAddress('probe', 'file', 'remote'))?.hostId === 'remote'
+
+function localSessionFile(address) {
+  const file = parseFileAddress(address)
+  // rc.5 ignores the host query, including on tabs persisted by a newer client.
+  if (file?.scope !== 'session' || file.hostId !== undefined || /[?&]host=/u.test(address)) return undefined
+  return file
+}
+
 // DSH owns tabs, navigation, splitting and fullscreen. This extension only
 // supplies playback for formats the official document viewer does not render.
 export const artifactTabDefinition = {
   id, kind: 'eduwork-artifact', priority: 'extension',
   patterns: renderedExtensions.map(value => `*.${value}`),
   canOpen: address => {
-    const file = parseFileAddress(address)
-    return file?.scope === 'session' && renderedExtensions.includes(extension(file.path))
+    const file = localSessionFile(address)
+    return Boolean(file && renderedExtensions.includes(extension(file.path)))
   },
   title: address => basename(parseFileAddress(address)?.path || address),
 }
@@ -117,7 +128,7 @@ export function createSessionOpenFileResolver(ctx, lifetime) {
       signal.throwIfAborted()
       if (available?.ok !== true || available.value !== true) throw new Error('当前无法使用本机应用打开文件')
       if (root() !== cwd) throw new Error('会话工作区已变化，请刷新预览')
-      const result = await files.stat(sessionId, path, signal)
+      const result = await files.stat(sessionId, usesLocation ? { path: asHostPath } : path, signal)
       signal.throwIfAborted()
       if (result?.ok !== true) throw new Error('无法确认文件状态，请刷新预览')
       const absolute = result.value?.absolutePath
@@ -216,8 +227,8 @@ export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile, ope
   const store = openFileStore ?? EMPTY_OPEN_FILE_STORE
   const resolveOpen = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const { tab } = useTabInfo()
-  const file = parseFileAddress(tab.contentId)
-  const ownerSession = file?.scope === 'session' ? file.sessionId : undefined
+  const file = localSessionFile(tab.contentId)
+  const ownerSession = file?.sessionId
   const path = file?.path
   const canAct = Boolean(ownerSession && path)
   const [read, setRead] = useState({ busy: true })
@@ -261,6 +272,7 @@ export function ArtifactTab({ useTabInfo, previewFile, revealFile, openFile, ope
     )
     return () => pending.abort()
   }, [current, target, resolveOpen, openFile])
+  if (!canAct) return h('p', { role: 'alert' }, '文件地址不可用')
   const runAction = async (kind, action) => {
     const id = ++actionRequest.current
     setBusyAction(kind)

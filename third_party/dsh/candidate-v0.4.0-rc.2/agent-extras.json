@@ -1,0 +1,20 @@
+[
+  {
+    "name": "@deepseek-ai/dsh-subagent-acp",
+    "version": "0.4.0-rc.2",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-acp/-/dsh-subagent-acp-0.4.0-rc.2.tgz",
+    "integrity": "sha512-cHogtwONt4nVgkM7QPNQLyN9IqVYQ9pMhw82YuOhfZyfRyPXnwqB7fZoaLn/vS/JhtJ/pYmBDUZHvs2CbciT2Q=="
+  },
+  {
+    "name": "@deepseek-ai/dsh-subagent-codex",
+    "version": "0.4.0-rc.2",
+    "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent-codex/-/dsh-subagent-codex-0.4.0-rc.2.tgz",
+    "integrity": "sha512-v566+SAJER5Jn2Z5p6FeAvEPCkDsACMciUi8qj7njHxfoBaTl2z2qntdD2gqSzXq2brgreFn6mTW1E3tD3wS4w=="
+  },
+  {
+    "name": "@openai/codex",
+    "version": "0.153.4",
+    "resolved": "https://registry.npmjs.org/@openai/codex/-/codex-0.153.4.tgz",
+    "integrity": "sha512-wbHDmit7S/YvBGVX1DQmk13xtWblZ2cApeJ/pB7xDZ10Cna+DZc5ij7f0F4OxdsXN4FW1oLT48OpogUI1+8Y2w=="
+  }
+]

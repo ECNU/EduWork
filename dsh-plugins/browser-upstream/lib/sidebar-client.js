@@ -108,12 +108,13 @@ export function asksUser(entries) {
 }
 
 /**
- * The Sidebar browser storage of a conversation's workspace, named as
- * ui-sidebar-browser's browserWorkspace names it once the workspace list has arrived.
+ * Match the visible Sidebar page. A 0.4 Workspace keeps its storage across
+ * main-directory changes. Older profiles use the original path-based scheme.
  * @param list - ctx.workspaces.list.
  * @param signal - ends the wait.
  */
 export async function workspaceStorage(list, sessionId, signal) {
+  signal.throwIfAborted()
   if (list.getSnapshot().phase !== 'ready') {
     await new Promise((resolve, reject) => {
       const stop = () => { unsubscribe(); signal.removeEventListener('abort', abort) }
@@ -122,8 +123,13 @@ export async function workspaceStorage(list, sessionId, signal) {
       signal.addEventListener('abort', abort, { once: true })
     })
   }
-  const workspace = list.getSnapshot().items.find(item => item.sessionIds.includes(sessionId))
-  return workspace === undefined ? `session:${sessionId}` : `cwd:${workspace.path}`
+  signal.throwIfAborted()
+  const owners = list.getSnapshot().items.filter(item => item.sessionIds.includes(sessionId))
+  if (owners.length !== 1) return `session:${sessionId}`
+  const workspace = owners[0]
+  if (!Object.hasOwn(workspace, 'defaultEnvironmentId')) return `cwd:${workspace.path}`
+  return typeof workspace.workspaceId === 'string' && workspace.workspaceId.length > 0
+    ? `workspace:${workspace.workspaceId}` : `session:${sessionId}`
 }
 
 /**

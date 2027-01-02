@@ -22,7 +22,7 @@ const runtimeHooks = runtimeRequire && registerHooks({
 })
 after(() => runtimeHooks?.deregister())
 
-async function fixture() {
+async function fixture(reopen) {
   const load = name => import(pathToFileURL(runtimeRequire.resolve(name)).href)
   const { Context } = await load('@deepseek-ai/cordis')
   const { createUserMessage, createMessage, LlmAdapter } = await load('@deepseek-ai/dsh-llm')
@@ -30,7 +30,7 @@ async function fixture() {
   const ctx = new Context()
   const checkRoot = fileURLToPath(new URL('../../../dist/dev-checks/side-chat/runtime/', import.meta.url))
   await mkdir(checkRoot, { recursive: true })
-  const home = await mkdtemp(join(checkRoot, 'review-fixes-'))
+  const home = reopen ?? await mkdtemp(join(checkRoot, 'review-fixes-'))
   // rc.2 separates persisted session data and the store, and selects tools via a registry.
   const split = typeof (await load('@deepseek-ai/dsh-session')).default !== 'function'
   const sessions = split ? ['@deepseek-ai/dsh-session-data-persisted', '@deepseek-ai/dsh-session-store'] : ['@deepseek-ai/dsh-session']
@@ -52,21 +52,24 @@ async function fixture() {
     ['@deepseek-ai/dsh-workspace', {}],
   ]) { const module = await load(name); await ctx.plugin(module.default ?? module, config) }
   ctx.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'side-fixture', model: 'fixture' }) })
+  const { SideChatService } = await import('../src/service.js')
+  const service = new SideChatService(ctx)
+  const close = async () => { await service.dispose(); await ctx.fiber.dispose() }
+  if (reopen) return { ctx, service, close }
   const workspace = await ctx.workspaceRegistry.create(home, 'Synthetic workspace')
   const sourceHandle = await ctx.agents.create({ sessionId: 'fixture-source', meta: { cwd: home } })
   const source = sourceHandle.agent.session
+  await workspace.attachSession(source.id)
   source.append('turn/start', { turn: 1 })
   const selected = source.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'SOURCE_REFERENCE' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
   source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
   source.append('turn/start', { turn: 2 })
   source.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'SOURCE_FUTURE' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
   source.append('turn/end', { turn: 2, reason: { kind: 'completed' } })
-  const { SideChatService } = await import('../src/service.js')
-  const service = new SideChatService(ctx)
   return {
     ctx, service, source, sourceHandle, workspace, selected, createUserMessage, createMessage, LlmAdapter,
     assemble: agent => ctx.systemPrompt.assemble(assembleContextFor(agent)),
-    close: async () => { await service.dispose(); await ctx.fiber.dispose() },
+    close,
   }
 }
 
@@ -124,6 +127,224 @@ test('real AgentLoop sends source history and new side question to a scripted ad
   assert.ok(serialized.includes('CURRENT_SIDE_QUESTION'))
   assert.ok(!serialized.includes('SOURCE_FUTURE'))
   assert.ok(JSON.stringify(side.session.snapshotEvents()).includes('SCRIPTED_SIDE_REPLY'))
+})
+
+test('same-directory workspaces retain independent side histories after restart', options, async t => {
+  const f = await fixture()
+  const registry = f.ctx.workspaceRegistry
+  const home = f.source.header.cwd
+  let opened, workspaceId
+  try {
+    if (!registry.findByMainDirectory) return t.skip('Multiple workspaces per directory require 0.4')
+    const path = await mkdtemp(join(home, 'project-'))
+    const second = await registry.create(path, 'Second project')
+    await registry.environments.setResources(second.defaultEnvironmentId, [{ kind: 'dir', path: home }])
+    const [first, target] = await registry.findByMainDirectory(home)
+    assert.notEqual(first.id, target.id)
+    workspaceId = target.id
+    const handle = await f.ctx.agents.create({ sessionId: 'target-source', meta: { cwd: home } })
+    const source = handle.agent.session
+    await target.attachSession(source.id)
+    source.append('turn/start', { turn: 1 })
+    const question = source.append('user/message', f.createUserMessage({ content: [{ type: 'text', text: 'TARGET_PRIVATE' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+    source.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    const owner = 'w'.repeat(32)
+    opened = await f.service.open({ owner, sourceSessionId: source.id, atSeq: question.seq })
+    assert.equal(registry.resolveBySession(opened.sessionId)?.id, target.id)
+    assert.ok(!first.sessionIds.includes(opened.sessionId))
+    await f.service.close({ owner })
+    await handle.dispose()
+    await registry.archiveSession(source.id)
+    await f.ctx.sessionPersistence.flush()
+  } finally { await f.close() }
+  const reopened = await fixture(home)
+  t.after(reopened.close)
+  const restored = reopened.ctx.workspaceRegistry
+  assert.equal(restored.resolveBySession(opened.sessionId)?.id, workspaceId)
+  assert.ok(restored.archivedSessionIds.includes(opened.sessionId))
+  const again = await reopened.service.open({ owner: 'x'.repeat(32), sourceSessionId: opened.sourceSessionId, atSeq: opened.atSeq })
+  assert.equal(restored.resolveBySession(again.sessionId)?.id, workspaceId)
+  assert.ok(restored.archivedSessionIds.includes(opened.sourceSessionId))
+  const saved = await reopened.ctx.sessionQuery.observeSession(opened.sessionId)
+  try {
+    assert.match(JSON.stringify(saved.events), /TARGET_PRIVATE/)
+    assert.doesNotMatch(JSON.stringify(saved.events), /SOURCE_REFERENCE/)
+  } finally { saved[Symbol.dispose]() }
+})
+
+test('a cold interrupted turn forks from a stored question, never a synthesized closer', options, async t => {
+  const f = await fixture(); t.after(f.close)
+  if (!f.ctx.workspaceRegistry.resolveBySession) return t.skip('Persisted event count requires 0.4')
+  f.source.append('turn/start', { turn: 3 })
+  const question = f.source.append('user/message', f.createUserMessage({ content: [{ type: 'text', text: 'INTERRUPTED' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+  const sourceSessionId = f.source.id
+  await f.sourceHandle.dispose()
+  await f.ctx.sessionPersistence.flush()
+  const original = await f.ctx.sessionPersistence.stat(sourceSessionId)
+  const cold = await f.ctx.sessionQuery.observeSession(sourceSessionId)
+  try {
+    assert.equal(cold.persistedEventCount, question.seq + 1)
+    assert.equal(cold.events.at(-1).type, 'turn/end')
+    const owner = 'v'.repeat(32)
+    await assert.rejects(f.service.open({ owner, sourceSessionId, atSeq: cold.cursor }), /has not been stored/)
+    const opened = await f.service.open({ owner, sourceSessionId, atSeq: question.seq })
+    assert.match(JSON.stringify(f.ctx.agents.get(opened.sessionId).session.snapshotEvents()), /INTERRUPTED/)
+    assert.equal(f.ctx.agents.get(sourceSessionId), undefined)
+    assert.deepEqual(await f.ctx.sessionPersistence.stat(sourceSessionId), original)
+  } finally { cold[Symbol.dispose]() }
+})
+
+test('AgentLoop forks at user, assistant and turn boundaries before later discussion', options, async t => {
+  const f = await fixture(); t.after(f.close)
+  const requests = []
+  class Adapter extends f.LlmAdapter {
+    resolveModel(provider, model) { return Promise.resolve({ provider, id: model, name: model }) }
+    async *stream(request) {
+      requests.push(request)
+      yield* responseChunks(JSON.stringify(request.messages).includes('SIDE_QUESTION') ? 'SCRIPTED_SIDE_REPLY' : 'MIDDLE_REPLY')
+    }
+  }
+  f.ctx.llm.registerAdapter(['side-fixture'], new Adapter())
+  const user = text => f.createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text }] })
+  const { agent: main } = await f.ctx.agents.create({ sessionId: 'actual-source', meta: { cwd: f.source.header.cwd }, agentOptions: { provider: 'side-fixture', model: 'fixture' } })
+  await f.workspace.attachSession(main.session.id)
+  main.followup(user('MIDDLE_QUESTION'))
+  await main.whenIdle()
+  assert.equal(requests.length, 1)
+  requests.pop()
+  const history = main.session.snapshotEvents()
+  const question = history.findLast(event => event.type === 'user/message')
+  const answer = history.findLast(event => event.type === 'assistant/message')
+  const complete = history.at(-1)
+  assert.equal(complete.type, 'turn/end')
+  main.followup(user('LATER_DISCUSSION'))
+  await main.whenIdle()
+  assert.equal(requests.length, 1)
+  requests.pop()
+  const original = main.session.snapshotEvents()
+  for (const boundary of [complete, answer, question]) {
+    const opened = await f.service.open({ owner: String(boundary.seq).repeat(32), sourceSessionId: main.session.id, atSeq: boundary.seq })
+    const side = f.ctx.agents.get(opened.sessionId)
+    assert.equal(requests.length, 0)
+    side.followup(user('SIDE_QUESTION'))
+    await side.whenIdle()
+    assert.equal(requests.length, 1)
+    const sent = JSON.stringify(requests.pop().messages)
+    assert.match(sent, /MIDDLE_QUESTION/)
+    assert.equal(sent.includes('MIDDLE_REPLY'), boundary !== question)
+    assert.match(sent, /SIDE_QUESTION/)
+    assert.doesNotMatch(sent, /LATER_DISCUSSION/)
+  }
+  assert.deepEqual(main.session.snapshotEvents(), original)
+})
+
+test('compaction preserves historical boundaries for ordinary branches and side chats', options, async t => {
+  const f = await fixture(); t.after(f.close)
+  if (!f.ctx.workspaceRegistry.resolveBySession) return t.skip('Uses the 0.4 compaction and fork APIs')
+  let summarizing = false
+  for (const name of ['@deepseek-ai/dsh-token-meter', '@deepseek-ai/dsh-compaction-basic']) {
+    const module = await import(pathToFileURL(runtimeRequire.resolve(name)).href)
+    await f.ctx.plugin(module.default, name.endsWith('basic') ? { auto: false } : {})
+  }
+  const requests = []
+  class Adapter extends f.LlmAdapter {
+    resolveModel(provider, model) { return Promise.resolve({ provider, id: model, name: model }) }
+    async *stream(request) { requests.push(request); yield* responseChunks(summarizing ? 'COMPACTED_SUMMARY' : 'ORDINARY_ANSWER') }
+  }
+  f.ctx.llm.registerAdapter(['side-fixture'], new Adapter())
+  const agentOptions = { provider: 'side-fixture', model: 'fixture' }
+  const { agent } = await f.ctx.agents.create({ sessionId: 'long-history', meta: { cwd: f.source.header.cwd }, agentOptions })
+  await f.workspace.attachSession(agent.session.id)
+  const ask = async text => {
+    agent.followup(f.createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    return agent.session.snapshotEvents().findLast(event => event.type === 'user/message')
+  }
+  const earlier = await ask('BEFORE_COMPACTION ' + 'Long discussion. '.repeat(1000))
+  await ask('LATER_DURING_DISCUSSION')
+  summarizing = true
+  const compacted = await f.ctx.compaction.compactNow(agent, new AbortController().signal)
+  summarizing = false
+  assert.ok(compacted)
+  const after = await ask('AFTER_COMPACTION')
+  await ask('UNRELATED_FUTURE')
+  const view = await f.ctx.sessionQuery.observeSession(agent.session.id)
+  try {
+    const data = await view.data.fork('ordinary-branch', { at: after.seq, meta: { parentSession: agent.session.id } })
+    const branch = await f.ctx.agents.createFromData(data, { agentOptions })
+    await f.workspace.attachSession(branch.agent.session.id)
+    const original = branch.agent.session.snapshotEvents()
+    for (const boundary of [earlier, after]) {
+      const opened = await f.service.open({ owner: String(boundary.seq).repeat(32), sourceSessionId: branch.agent.session.id, atSeq: boundary.seq })
+      const side = f.ctx.agents.get(opened.sessionId)
+      side.followup(f.createUserMessage({ content: [{ type: 'text', text: 'SIDE_ONLY' }], source: { kind: 'user' } }))
+      await side.whenIdle()
+      const sent = JSON.stringify(requests.at(-1).messages)
+      assert.match(sent, /SIDE_ONLY/)
+      assert.doesNotMatch(sent, /UNRELATED_FUTURE/)
+      if (boundary === earlier) {
+        assert.match(sent, /BEFORE_COMPACTION/)
+        assert.doesNotMatch(sent, /LATER_DURING_DISCUSSION|AFTER_COMPACTION|COMPACTED_SUMMARY/)
+      } else {
+        assert.match(sent, /AFTER_COMPACTION/)
+        assert.match(sent, /COMPACTED_SUMMARY/)
+      }
+    }
+    assert.deepEqual(branch.agent.session.snapshotEvents(), original)
+  } finally { view[Symbol.dispose]() }
+})
+
+test('a fork retains readable image and file references and excludes later attachments', options, async t => {
+  const f = await fixture(); t.after(f.close)
+  if (!f.ctx.workspaceRegistry.resolveBySession) return t.skip('Uses the 0.4 local attachment service')
+  const store = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-attachment-local')).href)
+  await f.ctx.plugin(store.default, { dshHome: f.source.header.cwd })
+  const attachments = f.ctx.attachments
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const image = await attachments.saveImage({ data: pixel, name: 'pixel.png', mediaType: 'image/png' })
+  const file = await attachments.saveFile({ data: Buffer.from('markdown fixture'), name: 'notes.md' })
+  const later = await attachments.saveFile({ data: Buffer.from('private'), name: 'future.txt' })
+  const append = (turn, content) => {
+    f.source.append('turn/start', { turn })
+    const question = f.source.append('user/message', f.createUserMessage({ content, source: { kind: 'user' } }), { surfaceOp: 'append' })
+    f.source.append('turn/end', { turn, reason: { kind: 'completed' } })
+    return question
+  }
+  const question = append(3, [{ type: 'text', text: '> **quoted**\n\n> second' }, { type: 'image', attachment: image }, { type: 'file', attachment: file }])
+  append(4, [{ type: 'file', attachment: later }])
+  const owner = 'p'.repeat(32)
+  const opened = await f.service.open({ owner, sourceSessionId: f.source.id, atSeq: question.seq })
+  await f.service.close({ owner })
+  const saved = await f.ctx.sessionQuery.observeSession(opened.sessionId)
+  try {
+    const content = saved.events[question.seq].data.content
+    assert.deepEqual(content, question.data.content)
+    assert.doesNotMatch(JSON.stringify(saved.events), /future\.txt/)
+    const stored = await attachments.readImage(content[1].attachment)
+    assert.equal(stored.data.length, image.bytes)
+    const chunks = []
+    for await (const chunk of attachments.readFileStream(content[2].attachment)) chunks.push(chunk)
+    assert.equal(Buffer.concat(chunks).toString(), 'markdown fixture')
+  } finally { saved[Symbol.dispose]() }
+})
+
+test('failed Agent startup archives the stored fork and releases the owner for retry', options, async t => {
+  const f = await fixture(); t.after(f.close)
+  if (!f.ctx.workspaceRegistry.resolveBySession) return t.skip('Uses 0.4 fork startup')
+  const create = f.ctx.agents.createFromData.bind(f.ctx.agents)
+  let failedId
+  f.ctx.agents.createFromData = (data, options) => {
+    failedId = data.header.id
+    return create(data, { ...options, setup: async () => { throw new Error('fixture setup failure') } })
+  }
+  const input = { owner: 'z'.repeat(32), sourceSessionId: f.source.id, atSeq: f.selected.seq }
+  await assert.rejects(f.service.open(input), /fixture setup failure/)
+  assert.ok(f.ctx.workspaceRegistry.archivedSessionIds.includes(failedId))
+  assert.equal(f.ctx.agents.get(failedId), undefined)
+  assert.equal(f.service.entries.size, 0)
+  f.ctx.agents.createFromData = create
+  const retried = await f.service.open(input)
+  assert.notEqual(retried.sessionId, failedId)
 })
 
 test('closing a streaming side Agent cancels its model request while a normal Agent completes', options, async t => {
@@ -249,7 +470,7 @@ test('an unfinished source turn provides a frozen user-message boundary', option
   const owner = 'j'.repeat(32)
   const opened = await f.service.open({ owner, sourceSessionId: f.source.id, atSeq: boundary.seq })
   const side = f.ctx.agents.get(opened.sessionId)
-  f.source.append('assistant/message', f.createMessage({ role: 'assistant', content: [{ type: 'text', text: 'SOURCE_FINISHED_LATER' }] }), { surfaceOp: 'append' })
+  f.source.append('assistant/message', { turn: 3, step: 1, message: f.createMessage({ role: 'assistant', source: { kind: 'model', provider: 'side-fixture', model: 'fixture' }, content: [{ type: 'text', text: 'SOURCE_FINISHED_LATER' }] }), stream: [] }, { surfaceOp: 'append' })
   f.source.append('turn/end', { turn: 3, reason: { kind: 'completed' } })
   side.followup(f.createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'LIVE_SIDE_QUESTION about selected LIVE_PARTIAL' }] }))
   await side.whenIdle()
@@ -268,13 +489,14 @@ test('side chats share the Host model queue and a cancelled waiter never calls t
   const queuedA = new Promise(resolve => { sawA = resolve })
   const queuedB = new Promise(resolve => { sawB = resolve })
   t.after(async () => { releaseRoot(); await f.close() })
-  installConcurrency(f.ctx, 1)
+  // Observe requests before admission so queued callers are visible on both Cordis APIs.
   f.ctx.on('llm/stream', async function*(request, next) {
     const body = JSON.stringify(request.messages)
     if (body.includes('QUEUED_SIDE_A')) sawA()
     if (body.includes('QUEUED_SIDE_B')) sawB()
     yield* next()
-  }, true)
+  })
+  installConcurrency(f.ctx, 1)
   const entered = []
   class Adapter extends f.LlmAdapter {
     resolveModel(provider, model) { return Promise.resolve({ provider, id: model, name: model }) }
