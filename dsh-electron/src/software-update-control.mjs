@@ -124,7 +124,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
         check: stillDue => enqueue(async () => {
           const current = await snapshot()
           if (closed || reserved || !stillDue() || !enabled || !supported || !mayCheckSoftware(current.update)) return { started: false, status: current }
-          const status = await act(current.update.nativeUI ? 'check-updates-background' : 'check-updates')
+          const status = await act('check-updates')
           return { started: true, status }
         }),
       })

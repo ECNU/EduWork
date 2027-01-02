@@ -89,7 +89,6 @@ export function createPortableMigration({ source, version, justUpdated, download
       }
       if (!executable) throw Error('请先下载并校验安装器')
       failure = undefined
-      progress = { state: 'applying' }
       return run(async () => {
         let release, intent, stopped = false
         try {
@@ -100,6 +99,7 @@ export function createPortableMigration({ source, version, justUpdated, download
           const active = await inspectTasks()
           if (!await confirm()) return
           requireIdle()
+          progress = { state: 'applying' }
           await stop(active)
           stopped = true
           requireIdle()

@@ -79,7 +79,7 @@ export function externalBrowserURL(value) {
   return url.href
 }
 
-export async function startNativeBridge({ vault, openExternal, openConfiguration, workbench, migrationNotice, attention, pet, pickDirectory, workspaceAccess, embedded }) {
+export async function startNativeBridge({ vault, openExternal, openConfiguration, migrationNotice, attention, pet, pickDirectory, workspaceAccess, embedded }) {
   const token = randomBytes(32).toString('base64url')
   const authorization = Buffer.from('Bearer ' + token)
   const sockets = new Set()
@@ -151,11 +151,6 @@ export async function startNativeBridge({ vault, openExternal, openConfiguration
           : Object.keys(body).length !== 1 || !['migration-workspaces','migration-notice-status','dismiss-migration-notice','preview-legacy-cleanup','confirm-legacy-cleanup'].includes(body.action))) throw Error('Invalid migration notice action')
         if (!migrationNotice) { response.writeHead(501).end(); return }
         response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await migrationNotice(body.action, body.target))); return
-      }
-      if (request.url === '/v1/extensions/workbench') {
-        if (!body || Object.keys(body).length !== 1 || !['status','check-updates','diagnostics','download-update','schedule-update','install-update','use-stable-updates','use-development-updates','download-content-update','restart-content-update','enable-automatic-download','disable-automatic-download','enable-software-updates','disable-software-updates','download-portable-migration','install-portable-migration','cancel-portable-migration'].includes(body.action)) throw new Error('Invalid desktop action')
-        if (!workbench) { response.writeHead(501).end(); return }
-        response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await workbench(body.action))); return
       }
       if (request.url === '/v1/extensions/open-configuration') {
         if (!body || Object.keys(body).length !== 1 || !['config', 'examples'].includes(body.target)) throw new Error('Invalid configuration target')

@@ -56,6 +56,120 @@ const render = { createElement: (type, props, ...children) => typeof type === 'f
   ? type({ ...props, children }) : { type, props, children } }
 const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
 
+for (const action of ['install-update', 'install-portable-migration', 'restart-content-update']) {
+  test(`${action}: confirmed shutdown retires outstanding reads and stops polling even if the action returns ready`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    let notify, reads = 0
+    const window = Object.assign(new EventTarget(), { eduworkDesktop: {
+      onHostStopping(listener) { notify = listener; return () => { notify = undefined } },
+    } })
+    const { createUpdateController, UpdatePanel } = loadUpdates(render, undefined, (_, get) => get(), undefined, window)
+    const ready = { shell: 'electron', update: { state: 'ready', enabled: true, latestVersion: '1.2.3' } }
+    const pending = Promise.withResolvers()
+    const controller = createUpdateController(async name => {
+      if (name === 'status') return ++reads === 1 ? ready : pending.promise
+      assert.equal(name, action)
+      notify?.(action === 'restart-content-update' ? 'restart' : 'install')
+      return ready
+    })
+    t.after(() => controller.dispose())
+    await nextTurn()
+    t.mock.timers.tick(2500)
+    await nextTurn()
+    await controller.run(action)
+    t.mock.timers.tick(10000)
+    await nextTurn()
+    pending.reject(Error('transport failure for /api/workbench/desktop: HTTP 503'))
+    await nextTurn()
+    t.mock.timers.tick(2500)
+    await nextTurn()
+    const panel = UpdatePanel({ controller })
+    assert.equal(find(panel, node => node.props?.role === 'alert'), undefined)
+    assert.equal(updateButton(panel, '立即重启更新'), undefined)
+    assert.ok(find(panel, node => node.props?.role === 'status' && /正在退出/.test(node.children[0])))
+    assert.equal(reads, 2)
+    notify(null)
+    await nextTurn()
+    assert.equal(reads, 3, 'an aborted stop must refresh immediately')
+    controller.dispose()
+    assert.equal(notify, undefined)
+  })
+}
+
+test('restart requests are single-flight and cancelling keeps the ready update usable', async t => {
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, undefined, (_, get) => get(), undefined, new EventTarget())
+  const ready = { shell: 'electron', update: { state: 'ready', enabled: true } }
+  const confirmation = Promise.withResolvers()
+  let installs = 0
+  const controller = createUpdateController(async action => {
+    if (action === 'install-update') { installs++; await confirmation.promise }
+    return ready
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  const click = updateButton(UpdatePanel({ controller }), '立即重启更新').props.onClick
+  const both = Promise.all([click(), click()])
+  confirmation.resolve()
+  await both
+  assert.equal(installs, 1)
+  assert.ok(updateButton(UpdatePanel({ controller }), '立即重启更新'))
+})
+
+test('a timed-out workbench action keeps a localized retry message', async t => {
+  const { createUpdateController } = loadUpdates(render, undefined, (_, get) => get(), undefined, new EventTarget())
+  const controller = createUpdateController(async action => {
+    if (action !== 'status') throw Error('The operation was aborted due to timeout')
+    return { shell: 'electron', update: { state: 'ready', enabled: true } }
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  await controller.run('schedule-update')
+  assert.match(controller.getSnapshot().error, /^.*超时.*重试。$/)
+})
+
+test('content restart keeps the button disabled while native confirmation is in progress', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    contentUpdate: { enabled: true, configuration: true, state: 'ready', restarting: true } }
+  const panel = UpdatePanel({ controller: { getSnapshot: () => ({ status }), run() {} } })
+  const btn = updateButton(panel, '正在准备重启…')
+  assert.ok(btn && btn.props.disabled === true)
+  assert.equal(updateButton(panel, '重启使内容生效'), undefined)
+})
+
+test('a real service outage remains retryable without exposing transport details', async t => {
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, undefined, (_, get) => get(), undefined, new EventTarget())
+  const controller = createUpdateController(async () => { throw Error('transport failure for /api/workbench/desktop: HTTP 503') })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  const panel = UpdatePanel({ controller })
+  assert.ok(updateButton(panel, '重试读取状态'))
+  assert.deepEqual(find(panel, node => node.props?.role === 'alert').children, ['暂时无法读取更新状态，请重试。'])
+})
+
+test('DataImportPanel does not keep polling every 800 ms while idle', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const dataImportSource = loadSource('data-import.ts')
+  const effects = []
+  let stateSlot = 0, jobState = { id: '', state: 'idle' }
+  const ReactMock = {
+    ...render,
+    useEffect: fn => { effects.push(fn) },
+    useState: initial => [stateSlot++ === 0 ? jobState : initial, next => { if (typeof next === 'object') jobState = next }],
+  }
+  const DataImportPanel = new Function('React', 'useEffect', 'useState', `${dataImportSource}\nreturn DataImportPanel`)(
+    ReactMock, ReactMock.useEffect, ReactMock.useState,
+  )
+  let statusCalls = 0
+  DataImportPanel({ service: { status: async () => { statusCalls++; return jobState } } })
+  const cleanups = effects.map(fn => fn()).filter(Boolean)
+  t.after(() => cleanups.forEach(fn => fn()))
+  await nextTurn()
+  t.mock.timers.tick(5000)
+  await nextTurn()
+  assert.equal(statusCalls, 1, 'idle import panel must read once instead of polling continuously')
+})
+
 test('Linux in-app downloads require a click and describe only the subscribed channel', () => {
   const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
   const update = { enabled:true, canToggle:true, appImage:true, policy:'development', state:'available', latestVersion:'0.6.0-dev.20261224.1' }
@@ -176,6 +290,24 @@ test('reopening an update panel preserves an actionable software or migration er
   await nextTurn()
   assert.deepEqual(actions, ['status'])
   assert.ok(find(UpdatePanel({ controller, settings: true }), node => node.children?.includes('迁移安装失败')))
+})
+
+test('an installed update install preparation error keeps a retry-install action', async () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const actions = []
+  const controller = {
+    getSnapshot: () => ({
+      status: { shell: 'electron', update: { enabled: true, state: 'error', latestVersion: '0.5.2',
+        failedOperation: 'install', error: '正在运行的任务状态已变化，请重新确认后重试安装。' } },
+      statusError: '', error: '', working: '', stopping: null,
+    }),
+    run: async action => { actions.push(action) },
+  }
+  const tree = UpdatePanel({ controller })
+  const retry = find(tree, node => node.type === 'button' && node.children?.includes('重试安装'))
+  assert.ok(retry, 'installed install preparation error must offer a retry-install action')
+  await retry.props.onClick()
+  assert.deepEqual(actions, ['install-update'])
 })
 
 test('reopening with a ready migration keeps the installer and does not start a new check', async t => {
@@ -499,6 +631,19 @@ test('a timed-out status request can report a failure when no newer snapshot was
   assert.equal(controller.getSnapshot().statusError, '无法读取更新状态：后台连接已断开')
 })
 
+test('a timeout from a previous read cannot replace a freshly ready update', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { createUpdateController } = loadUpdates({}, undefined, undefined, undefined, new EventTarget())
+  const controller = createUpdateController(action => action === 'status' ? new Promise(() => {}) : { update: { state: 'ready' } })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  t.mock.timers.tick(9500)
+  await controller.run('schedule-update')
+  t.mock.timers.tick(500)
+  await nextTurn()
+  assert.equal(controller.getSnapshot().statusError, '')
+})
+
 test('a late status rejection cannot hide a ready update', async t => {
   const timeouts = t.mock.timers
   timeouts.enable({ apis: ['setTimeout', 'Date'] })
@@ -696,16 +841,14 @@ for (const actionFinishes of ['before dispose', 'after dispose']) {
   })
 }
 
-test('every desktop action gate accepts the same actions as the native bridge', () => {
-  const actions = file => {
-    const list = readFileSync(new URL(file, import.meta.url), 'utf8').match(/\[('status',[^\]]*)\]/)?.[1]
-    assert.ok(list, file)
-    return [...list.matchAll(/'([a-z-]+)'/g)].map(match => match[1]).sort()
-  }
-  const bridge = actions('../../../dsh-electron/src/native-vault.mjs')
-  for (const action of ['download-portable-migration', 'install-portable-migration', 'cancel-portable-migration']) assert.ok(bridge.includes(action), action)
-  for (const gate of ['../lib/typert-schemas.js', '../lib/index.js', '../../desktop-services/lib/index.js']) {
-    assert.deepEqual(actions(gate), bridge, gate)
+test('the Electron desktop bridge owns the single desktop workbench action allowlist', () => {
+  const source = readFileSync(new URL('../../../dsh-electron/src/native-desktop-bridge.mjs', import.meta.url), 'utf8')
+  const list = source.match(/WORKBENCH_ACTIONS = Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1]
+  assert.ok(list)
+  const actions = [...list.matchAll(/'([a-z-]+)'/g)].map(match => match[1])
+  for (const action of ['status', 'install-update', 'diagnostics', 'restart-content-update',
+    'download-portable-migration', 'install-portable-migration', 'cancel-portable-migration']) {
+    assert.ok(actions.includes(action), action)
   }
 })
 
@@ -896,4 +1039,48 @@ test('DataImportPanel renders safely before initial status arrives and covers sc
 
   const errored = renderWithJob({ id: '1', state: 'error', message: '目录不可读' })
   assert.match(find(errored, node => node.props?.role === 'alert' && find(node, child => child.children?.includes('目录不可读'))).props.style.color, /state-error-primary/)
+})
+
+test('aborted handoff still applies the authoritative install result and error even when resume polls a stale cache', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  let notifyStopping
+  const window = Object.assign(new EventTarget(), {
+    eduworkDesktop: { onHostStopping: fn => { notifyStopping = fn; return () => {} } },
+  })
+  const { createUpdateController } = loadUpdates(render, undefined, (_, snapshot) => snapshot(), undefined, window)
+  const ready = { shell: 'electron', phase: 'ready', update: { enabled: true, state: 'ready', latestVersion: '0.5.2' } }
+  const redownload = { shell: 'electron', phase: 'available', message: '无法读取已下载的安装包，请重新下载。',
+    update: { enabled: true, state: 'available', latestVersion: '0.5.2', error: '无法读取已下载的安装包，请重新下载。' } }
+  let finishInstall, mode = 'return'
+  const controller = createUpdateController(action => {
+    if (action === 'status') return ready
+    if (action === 'install-update') {
+      notifyStopping('install')
+      notifyStopping(null)
+      return new Promise((resolve, reject) => {
+        finishInstall = () => mode === 'return' ? resolve(redownload) : reject(Error('更新任务被阻止'))
+      })
+    }
+    return ready
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status?.update?.state, 'ready')
+
+  const pending = controller.run('install-update')
+  await nextTurn()
+  finishInstall()
+  await pending
+  assert.equal(controller.getSnapshot().status?.update?.state, 'available')
+  assert.equal(controller.getSnapshot().status?.update?.error, '无法读取已下载的安装包，请重新下载。')
+  assert.equal(controller.getSnapshot().working, '')
+
+  mode = 'throw'
+  const failing = controller.run('install-update')
+  await nextTurn()
+  finishInstall()
+  await failing
+  assert.equal(controller.getSnapshot().error, '更新任务被阻止')
+  assert.equal(controller.getSnapshot().working, '')
 })

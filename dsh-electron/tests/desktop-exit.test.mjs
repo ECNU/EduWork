@@ -4,6 +4,80 @@ import { readFileSync } from 'node:fs'
 import { DesktopExit } from '../src/desktop-exit.mjs'
 import { updateCoordinator } from '../src/update-coordinator.mjs'
 import { DesktopLifecycle } from '../src/lifecycle.mjs'
+import { DesktopDirectoryPicker } from '../src/directory-picker.mjs'
+import { EventEmitter } from 'node:events'
+
+for (const mode of ['installed', 'portable', 'retry', 'quit']) {
+  test('Host stopping follows state transitions through final quit: ' + mode, async () => {
+    const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+    const code = source.slice(source.indexOf('function cancelDesktopStartup'), source.indexOf('export function hasPendingContentTrial'))
+    const events = [], lifecycle = new DesktopLifecycle()
+    const window = { isDestroyed: () => false, webContents: { send: (_, reason) => events.push(reason) } }
+    const exit = new DesktopExit({ confirm: async () => true, close: () => stop(), quit() {}, failed: assert.fail })
+    const { stop, notify } = new Function('desktopExit', 'lifecycle', 'mainWindow', 'WORKBENCH_IPC',
+      'directoryPicker', 'contentUpdates', 'productUpdateObserver', 'taskbar', 'desktopPet', 'taskNotifications', 'tray', 'sparkleInstalling',
+      code.replace('export async', 'async') + ';return { stop: stopDesktopForExit, notify: notifyHostStopping }')(
+      exit, lifecycle, window, { hostStopping: 'eduwork:host-stopping' }, { close() {} }, null,
+      { dispose() {}, invalidate() {} }, { update() {} }, null, null, null, false)
+    let refuse = mode === 'retry'
+    lifecycle.trackHost({ updateTasks: async action => action === 'lock' && refuse, stop: () => events.push('host') })
+    lifecycle.trackBridge({ close: () => events.push('bridge') })
+    const install = () => exit.prepareInstaller(() => stop({ beforeInstall: true, requireGraceful: true }), assert.fail)
+    if (refuse) {
+      await assert.rejects(install(), { preparationFailure: 'tasks-changed' })
+      refuse = false
+    }
+    if (mode === 'portable') {
+      notify('install')
+      exit.handoff()
+    } else if (mode !== 'quit') await install()
+    await exit.request()
+    assert.deepEqual(events, [...(mode === 'retry' ? ['install', null] : []),
+      mode === 'quit' ? 'quit' : 'install', 'host', 'bridge'])
+  })
+}
+
+for (const failure of ['tasks-changed', 'tasks-unavailable', 'redownload']) {
+  test(`rejected install (${failure}) restores IPC and directory selection before retry`, async () => {
+    const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+    const code = source.slice(source.indexOf('function cancelDesktopStartup'), source.indexOf('export function hasPendingContentTrial'))
+    const events = [], lifecycle = new DesktopLifecycle(), exit = new DesktopExit({ failed: assert.fail })
+    const window = Object.assign(new EventEmitter(), {
+      isDestroyed: () => false, isMinimized: () => false, show() {}, focus() {},
+      webContents: Object.assign(new EventEmitter(), { send: (channel, value) => {
+        assert.equal(channel, 'eduwork:host-stopping')
+        events.push(value)
+      } }),
+    })
+    const picker = new DesktopDirectoryPicker({ getWindow: () => window,
+      showOpenDialog: async () => ({ canceled: false, filePaths: ['chosen'] }) })
+    const stop = new Function('directoryPicker', 'lifecycle', 'desktopExit', 'mainWindow', 'contentUpdates', 'productUpdateObserver', 'WORKBENCH_IPC',
+      code.replace('export async', 'async') + ';return stopDesktopForExit')(
+      picker, lifecycle, exit, window, { close: () => events.push('close') },
+      { invalidate: () => events.push('invalidate') }, { hostStopping: 'eduwork:host-stopping' })
+    let retry = false
+    lifecycle.trackHost({
+      async updateTasks(action) {
+        events.push(action)
+        if (action !== 'lock' || retry) return false
+        if (failure === 'tasks-unavailable') throw Error('unavailable')
+        return failure === 'tasks-changed'
+      },
+      stop() { assert.equal(picker.disposed, true); events.push('stop') },
+    })
+    const install = () => exit.prepareInstaller(() => stop({ beforeInstall: true, requireGraceful: true,
+      verifyPackage() { if (!retry && failure === 'redownload') throw Object.assign(Error('gone'), { redownload: true }) },
+    }), assert.fail)
+    await assert.rejects(install(), error => failure === 'redownload' ? error.redownload : error.preparationFailure === failure)
+    assert.equal(await picker.pick(), 'chosen')
+    assert.deepEqual(events, ['install', 'lock', 'unlock', 'invalidate', null])
+    assert.equal(exit.installerOwnsQuit, false)
+    retry = true
+    await install()
+    assert.deepEqual(events.slice(5), ['install', 'lock', 'close', 'stop'])
+    assert.equal(exit.installerOwnsQuit, true)
+  })
+}
 
 test('installed update stops the Host before installer handoff without awaiting its own queue', { timeout: 500 }, async () => {
   const events = [], lifecycle = new DesktopLifecycle()
@@ -62,31 +136,45 @@ for (const updateFirst of [false, true]) {
   })
 }
 
-test('installed update RPC leaves Host admission before asynchronous shutdown waits for drain', { timeout: 500 }, async () => {
-  const pendingRequests = new Set(), admitted = Promise.withResolvers(), installation = Promise.withResolvers()
-  const lockAdmission = async () => {
-    await Promise.all(pendingRequests)
-    admitted.resolve()
-  }
-  const coordinator = updateCoordinator({ deferInstallResponse: true, content: { snapshot: () => ({}) },
-    beforeInstall: async () => true,
-    software: { async action(action) {
-      if (action === 'install-update') {
-        await lockAdmission()
-        installation.resolve()
-      }
-      return { phase: 'installing' }
-    } } })
-  const rpc = (async () => {
-    const request = Promise.withResolvers()
-    pendingRequests.add(request.promise)
-    try { return await coordinator.action('install-update') }
-    finally { pendingRequests.delete(request.promise); request.resolve() }
-  })()
-  const response = await Promise.race([rpc, new Promise((_, reject) => setTimeout(() => reject(Error('install RPC waited for Host admission drain')), 200))])
+test('installed update runs task inspection and quit confirmation before stopping Host, without any HTTP drain detour', { timeout: 500 }, async () => {
+  const events = [], lifecycle = new DesktopLifecycle()
+  lifecycle.trackHost({
+    async updateTasks(action) { events.push(action); return false },
+    async stop(requireGraceful) { assert.equal(requireGraceful, true); events.push('host stopped') },
+  })
+  const exit = new DesktopExit({ confirm: assert.fail, close: () => lifecycle.close(), relaunch: assert.fail,
+    quit() {}, failed: assert.fail })
+  const coordinator = updateCoordinator({
+    content: { snapshot: () => ({}) },
+    software: {
+      async action(action) {
+        assert.equal(action, 'install-update')
+        const active = await lifecycle.updateTasks('inspect')
+        events.push('confirm')
+        await exit.prepareInstaller(() => lifecycle.prepareUpdateStop(active), assert.fail)
+        events.push('quitAndInstall')
+        return { phase: 'installing' }
+      },
+    },
+  })
+  const response = await coordinator.action('install-update')
   assert.equal(response.phase, 'installing')
-  await admitted.promise
-  await installation.promise
+  assert.deepEqual(events, ['inspect', 'confirm', 'lock', 'host stopped', 'quitAndInstall'])
+})
+
+test('late installer failure releases quit ownership and allows recovery to restart the desktop once', async () => {
+  const failures = [], recoveries = [], launches = []
+  const exit = new DesktopExit({ confirm: async () => true, close: async () => {}, relaunch: () => launches.push('restart'),
+    quit() {}, failed: error => failures.push(error) })
+  await exit.prepareInstaller(async () => {}, assert.fail)
+  const failure = Error('installer launch failed')
+  exit.installFailed(failure, error => recoveries.push(error))
+  exit.installFailed(failure, assert.fail)
+  assert.equal(exit.installerOwnsQuit, false)
+  assert.deepEqual(failures, [failure])
+  assert.deepEqual(recoveries, [failure])
+  await exit.restart()
+  assert.deepEqual(launches, ['restart'])
 })
 
 test('failed Host stop reports recovery and never hands off to the installer', async () => {
@@ -107,14 +195,24 @@ test('failed Host stop reports recovery and never hands off to the installer', a
   assert.equal(exit.complete, false)
 })
 
-test('an update task that starts after confirmation unlocks the Host and blocks installation', async () => {
-  const events = [], lifecycle = new DesktopLifecycle()
+test('an update task that starts after confirmation unlocks the Host, classifies tasks-changed, and never triggers fatal recovery', async () => {
+  const events = [], lifecycle = new DesktopLifecycle(), recoveries = [], failures = []
+  const exit = new DesktopExit({ confirm: assert.fail, close: assert.fail, relaunch: assert.fail, quit: assert.fail,
+    failed: error => failures.push(error) })
   lifecycle.trackHost({
     async updateTasks(action) { events.push(action); return action === 'lock' },
-    async stop() { events.push('stop'); },
+    async stop() { events.push('stop') },
   })
-  await assert.rejects(lifecycle.prepareUpdateStop(false), /New tasks started/)
+  await assert.rejects(
+    exit.prepareInstaller(() => lifecycle.prepareUpdateStop(false), error => recoveries.push(error)),
+    error => error.preparationFailure === 'tasks-changed' && /New tasks started/.test(error.message),
+  )
   assert.deepEqual(events, ['lock', 'unlock'])
+  assert.equal(lifecycle.hostStop, undefined)
+  assert.deepEqual(recoveries, [])
+  assert.deepEqual(failures, [])
+  assert.equal(exit.failure, undefined)
+  assert.equal(exit.installerOwnsQuit, false)
 })
 
 test('update installation requires a graceful Host stop', async () => {
@@ -155,30 +253,45 @@ test('an unavailable Host task inspection cannot authorize installer handoff', a
   await assert.rejects(lifecycle.updateTasks('inspect'), /Host unavailable/)
 })
 
-test('Windows installed and Linux AppImage installs require a successful Host preflight before quit confirmation', async () => {
-  const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
-  const hook = source.match(/beforeInstall:\s*(async\s*\(\)\s*=>\s*\{[\s\S]*?\n\s*\}),onPolicy:/)?.[1]
-  assert.ok(hook)
-  const installer = source.match(/const nativeInstaller = .+/)?.[0]
-  assert.ok(installer)
-  const beforeInstall = new Function('process', 'settings', 'image', 'lifecycle', 'confirmQuit',
-    `let installTasksBeforeConfirmation; ${installer}; return ${hook}`)
-  for (const message of ['Host inspection unavailable', 'Host inspection timed out']) {
-    const calls = []
-    const lifecycle = new DesktopLifecycle()
-    lifecycle.trackHost({ async updateTasks(action) { calls.push(action); throw Error(message) }, stop: assert.fail })
-    const coordinator = (dataLayout, approved) => updateCoordinator({ content: { snapshot: () => ({}) },
-      beforeInstall: beforeInstall({ platform: dataLayout ? 'win32' : 'linux' }, { dataLayout },
-        dataLayout ? undefined : { path: '/tmp/test.AppImage' }, lifecycle, async () => { calls.push('confirm'); return approved }),
-      software: { async action(action) { calls.push(action); return {} } } })
-    await assert.rejects(coordinator('installed', true).action('install-update'), { message })
-    assert.deepEqual(calls.splice(0), ['inspect'])
-    await assert.rejects(coordinator(undefined, true).action('install-update'), { message })
-    assert.deepEqual(calls.splice(0), ['inspect'])
-    await coordinator('portable', false).action('install-update')
-    assert.deepEqual(calls.splice(0), ['confirm', 'status'])
-    await coordinator('portable', true).action('install-update')
-    assert.deepEqual(calls, ['confirm', 'install-update'])
+test('installed updates require a successful Host task inspection before quit confirmation', async () => {
+  const { startInstalledUpdates } = await import('../src/installed-updates.mjs')
+  const { mkdtemp, rm, writeFile } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const resourcesPath = await mkdtemp(join(tmpdir(), 'eduwork-preflight-'))
+  try {
+    await writeFile(join(resourcesPath, 'app-update.yml'), 'provider: github\n')
+    for (const message of ['Host inspection unavailable', 'Host inspection timed out']) {
+      const calls = []
+      const lifecycle = new DesktopLifecycle()
+      lifecycle.trackHost({ async updateTasks(action) { calls.push(action); throw Error(message) }, stop: assert.fail })
+      class Coordinator {
+        state = { phase: 'ready', version: '1.0.1' }
+        constructor(_publish, beforeRestart) { this.beforeRestart = beforeRestart }
+        async install() { await this.beforeRestart() }
+        dispose() {}
+      }
+      const backend = startInstalledUpdates({
+        app: { isPackaged: true }, resourcesPath, version: '1.0.0', policy: 'stable', platform: 'linux',
+        Coordinator,
+        inspectTasks: () => lifecycle.updateTasks('inspect'),
+        confirmInstall: async () => { calls.push('confirm'); return true },
+        stopBeforeInstall: assert.fail,
+      })
+      await assert.rejects(backend.action('install-update'), { message })
+      assert.deepEqual(calls, ['inspect'])
+      await backend.close()
+    }
+    const portableCalls = []
+    const portable = updateCoordinator({
+      content: { snapshot: () => ({}) },
+      beforeInstall: async () => { portableCalls.push('confirm'); return false },
+      software: { async action(action) { portableCalls.push(action); return {} } },
+    })
+    await portable.action('install-update')
+    assert.deepEqual(portableCalls, ['confirm', 'status'])
+  } finally {
+    await rm(resourcesPath, { recursive: true, force: true })
   }
 })
 

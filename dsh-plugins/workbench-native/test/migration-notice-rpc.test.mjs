@@ -87,13 +87,7 @@ test('the real Typert gateway and result codec round-trip migration notice reque
     assert.equal(result.safeParse({ ...eligible, cleanup: { ...count, ...invalid } }).success, false)
   }
   assert.equal(result.safeParse({ ...unavailable, canCleanLegacy: true }).success, false)
-  const desktopResult = remote.descriptors.find(row => row.method === 'desktop').result.create()
-  const base = { shell: 'electron', phase: 'ready', message: '' }
-  for (const portableMigrationHint of ['check', 'restart', 'offline', 'unavailable']) {
-    const value = { ...base, portableMigrationHint }
-    assert.deepEqual(desktopResult.parse(value), value)
-  }
-  assert.equal(desktopResult.safeParse({ ...base, portableMigrationHint: 'install' }).success, false)
+  assert.equal(remote.descriptors.find(row => row.method === 'desktop'), undefined)
   const calls = []
   desktop.migrationNotice = (action, target) => {
     calls.push([action, target])

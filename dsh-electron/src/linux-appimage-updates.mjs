@@ -44,6 +44,10 @@ function unchanged(path, previous) {
     current.mtimeMs === previous.mtimeMs && current.size === previous.size
 }
 
+function invalidDownload(message) {
+  return Object.assign(Error(message), { redownload: true })
+}
+
 // electron-updater 6.8.9 unlinks the old image before moving the new one.
 // Keep its installation and relaunch path, but retain the original inode
 // until the synchronous quitAndInstall handoff has succeeded.
@@ -55,16 +59,18 @@ export async function guardAppImageInstall(image, updater, downloaded, version) 
   if (!staged || !downloaded || downloaded.version !== version || downloaded.downloadedFile !== installer ||
     files?.length !== 1 || (!files[0].sha512 && !/^[0-9a-f]{64}$/.test(files[0].sha2)) ||
     staged.size !== files[0].size || !installer.endsWith('.AppImage'))
-    throw Error('新版 AppImage 不完整，请重新下载')
+    throw invalidDownload('新版 AppImage 不完整，请重新下载')
   const hash = createHash(files[0].sha512 ? 'sha512' : 'sha256')
   for await (const chunk of createReadStream(installer)) hash.update(chunk)
   if (hash.digest(files[0].sha512 ? 'base64' : 'hex') !== (files[0].sha512 || files[0].sha2))
-    throw Error('新版 AppImage 校验失败，请重新下载')
+    throw invalidDownload('新版 AppImage 校验失败，请重新下载')
   await access(installer, constants.X_OK)
   const target = join(dirname(path), basename(installer))
-  function verify() {
-    if (process.env.APPIMAGE !== path || !unchanged(path, stat) || updater.installerPath !== installer ||
-      !unchanged(installer, staged) || (target !== path && lstatSync(target, { throwIfNoEntry: false })))
+  function verify(canRedownload = true) {
+    const changed = updater.installerPath !== installer || !unchanged(installer, staged)
+    if (changed && canRedownload) throw invalidDownload('新版 AppImage 已变化，请重新下载')
+    if (changed || process.env.APPIMAGE !== path || !unchanged(path, stat) ||
+      (target !== path && lstatSync(target, { throwIfNoEntry: false })))
       throw Error('AppImage 路径已变化或新版文件已存在，已取消替换')
   }
   verify()

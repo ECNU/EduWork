@@ -325,7 +325,14 @@ export async function apply(ctx) {
   // Updates must remain available before session and skill services are ready.
   // Only the optional workbench tools depend on those services.
   ctx.inject(['remote.workbench'], inner=>{
-    const desktop=action=>unwrap(inner.remote.workbench.desktop(action)), updates=createUpdateController(desktop)
+    const desktopBridge = (window as any).eduworkDesktop
+    const desktop = desktopBridge?.workbench
+      ? action => Promise.resolve(desktopBridge.workbench(action)).catch(error => {
+        const message = error instanceof Error ? error.message : String(error)
+        throw new Error(message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/u, ''))
+      })
+      : async () => ({ shell: 'web', phase: 'web', message: '浏览器用于功能验证；更新与桌面诊断请在客户端中使用。' })
+    const updates=createUpdateController(desktop)
     const notice=request=>unwrap(inner.remote.workbench.migrationNotice(request))
     let revealReceiptUntil = 0
     const revealListeners = new Set<() => void>()
@@ -354,17 +361,18 @@ export async function apply(ctx) {
     // Diagnostics and import still work if the first update status read fails.
     const useDesktopTools = () => {
       const {status} = useUpdates(updates)
-      return status?.shell ? status.shell !== 'web' : Boolean((window as any).dshDesktop?.updates)
+      return status?.shell ? status.shell !== 'web' : Boolean((window as any).eduworkDesktop?.workbench || (window as any).dshDesktop?.updates)
     }
     const ImportHistory = ({service}) => {
       const [open, setOpen] = useState(false)
+      const {stopping} = useUpdates(updates)
       if (!useDesktopTools()) return null
       return h('details', {'data-about-import': true, onToggle: event => setOpen(event.currentTarget.open)},
         h('summary', null,
           h('svg', {width:18, height:18, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:1.6, strokeLinecap:'round', strokeLinejoin:'round', 'aria-hidden':true},
             h('path', {d:'M12 3v12m-5-5 5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5'})),
           '导入历史数据'),
-        open && h(DataImportPanel, {service, embedded:true}))
+        open && !stopping && h(DataImportPanel, {service, embedded:true}))
     }
     for(const [name,Component] of [
       ['settings.about.check',()=>h(UpdatePanel,{controller:updates,settings:true,header:true})],

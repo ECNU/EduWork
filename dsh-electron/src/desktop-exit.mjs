@@ -38,6 +38,8 @@ export class DesktopExit {
   }
   async prepareInstaller(stop, failed) {
     try { await stop() } catch (error) {
+      // Pre-stop rejection (new tasks or unreachable task check) leaves the Host running.
+      if (error?.redownload || error?.preparationFailure === 'tasks-changed' || error?.preparationFailure === 'tasks-unavailable') throw error
       this.failure = error
       this.failed(error)
       failed?.(error)
@@ -45,6 +47,15 @@ export class DesktopExit {
     }
     this.handoff({ requestQuit: false })
     return true
+  }
+  // The updater can report a launch failure after quitAndInstall returned.
+  // Give recovery ownership of the next restart, once per handoff.
+  installFailed(error, recover) {
+    if (!this.installerOwnsQuit || this.closing || this.complete) return
+    this.installerOwnsQuit = false
+    this.failure = error
+    this.failed(error)
+    recover(error)
   }
   request({ strict = false } = {}) {
     if (this.complete) return Promise.resolve()

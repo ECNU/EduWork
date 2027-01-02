@@ -16,10 +16,20 @@ import { connectDesktopFrames } from './desktop-frames.mjs'
 
 export const USER_GUIDE_ROUTE = '/eduwork-user-guide'
 export const USER_GUIDE_EVENT = 'eduwork:open-user-guide'
+export const WORKBENCH_IPC = Object.freeze({
+  workbench: 'eduwork:workbench',
+  hostStopping: 'eduwork:host-stopping',
+})
+export const WORKBENCH_ACTIONS = Object.freeze([
+  'status', 'check-updates', 'diagnostics', 'download-update', 'schedule-update', 'install-update',
+  'use-stable-updates', 'use-development-updates', 'download-content-update', 'restart-content-update',
+  'enable-automatic-download', 'disable-automatic-download', 'enable-software-updates', 'disable-software-updates',
+  'download-portable-migration', 'install-portable-migration', 'cancel-portable-migration',
+])
 
 // Only main-process collaborators cross this composition boundary. Host launch
 // credentials never become a renderer API or a browser guest's session cookie.
-export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, reportFatal, onBootFailure, checkUpdates, updates, pickDirectory, bootBrand, bootHint, sidebarBrowser, createDesktopSharedTextures }) {
+export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, reportFatal, onBootFailure, checkUpdates, updates, workbench, pickDirectory, bootBrand, bootHint, sidebarBrowser, createDesktopSharedTextures }) {
   const userData = app.getPath('userData')
   const languages = app.getPreferredSystemLanguages()
   // The Host may be unavailable at startup; reuse the last language confirmed
@@ -193,6 +203,12 @@ export function installNativeDesktopBridge({ getHost, waitForHost, getWindow, re
     return updates.presentation(true)
   })
   ipcMain.handle(DESKTOP_IPC.updatesOpen, event => { owner(event); return checkUpdates() })
+  ipcMain.handle(WORKBENCH_IPC.workbench, (event, action) => {
+    owner(event)
+    if (typeof action !== 'string' || !WORKBENCH_ACTIONS.includes(action)) throw new Error('Invalid desktop action')
+    if (!workbench) throw new Error('桌面服务尚未就绪，请稍后重试。')
+    return workbench(action)
+  })
   if (process.platform === 'win32') {
     ipcMain.on(DESKTOP_IPC.windowsAppearance, (event, _language, color, symbolColor) => {
       let window

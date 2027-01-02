@@ -11,12 +11,13 @@ import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { EncryptedVault, startNativeBridge } from './native-vault.mjs'
+import { WORKBENCH_IPC } from './native-desktop-bridge.mjs'
 import { DesktopDirectoryPicker } from './directory-picker.mjs'
 import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
-import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { isDsh030Development } from './dsh-compatibility.mjs'
 import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
@@ -46,7 +47,7 @@ import { githubAppImageProvider, linuxReleaseChecks, startLinuxUpdates } from '.
 import { installLinuxAppImageEntry } from './linux-appimage-entry.mjs'
 import { runningAppImage } from './linux-appimage-updates.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
-import { workbenchAction } from './workbench-support.mjs'
+import { exportDiagnostics, redactDiagnostic } from './diagnostics.mjs'
 import { desktopLogger } from './desktop-log.mjs'
 import { startupHintMessage } from './startup-hint.mjs'
 import { attachExternalNavigation } from './external-navigation.mjs'
@@ -55,6 +56,7 @@ import { updateCoordinator } from './update-coordinator.mjs'
 import { createProductUpdateObserver } from './update-observer.mjs'
 import { createWorkbenchUpdateHandler } from './update-workbench.mjs'
 import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
+import { DesktopUpdatePreparationError } from './update-error.ts'
 import { resolveDesktopLocale } from './locale.ts'
 import { publisherBootstrap, readPublisherBootstrap, preparePublisherContent, retryPublisherContent } from './publisher-bootstrap.mjs'
 import { configureDesktopRelaunch } from './desktop-restart.mjs'
@@ -107,14 +109,25 @@ const relaunchDesktop = configureDesktopRelaunch(app, process.platform === 'win3
 delete process.env.EDUWORK_LAUNCHER_RESTART
 let confirmQuit = async () => true
 let reportUpdateStopFailure
-let installTasksBeforeConfirmation = false
+let getDesktopLocale = () => resolveDesktopLocale(app.getLocale())
+let workbenchHandler
+let sparkleInstalling = false
 const desktopExit = new DesktopExit({
-  confirm: () => confirmQuit(),
+  confirm: async () => {
+    const approved = await confirmQuit()
+    if (!approved) sparkleInstalling = false
+    return approved
+  },
   close: () => stopDesktopForExit(),
   relaunch: () => relaunchDesktop(migrationNoticeRelaunchArgs(process.argv.slice(1)), updateCompleted),
   quit: () => app.quit(), failed: error => desktopHostLog(`[desktop:quit] ${error.message}\n`),
 })
 export function setDesktopQuitGuard(guard, onUpdateStopFailure) { confirmQuit = guard; reportUpdateStopFailure = onUpdateStopFailure }
+export function setDesktopLocale(resolver) { getDesktopLocale = resolver }
+export function runDesktopWorkbench(action) {
+  if (!workbenchHandler) throw new Error('桌面服务尚未就绪，请稍后重试。')
+  return workbenchHandler(action)
+}
 export function restartDesktop(options) {
   return desktopExit.restart(options)
 }
@@ -133,18 +146,45 @@ export function cancelDesktopStartup() {
   startupCancelled = true
   contentUpdates?.close()
 }
-async function stopDesktopForExit(options) {
-  if (!options?.keepContentOpen) await directoryPicker.close()
-  await stopDesktopServices(options)
+const stoppingByWindow = new WeakMap()
+function notifyHostStopping(reason) {
+  // This must precede the Host admission lock. The workbench RPC cannot
+  // deliver the transition once new requests are refused.
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  // Installer handoff and before-quit can announce the same transition.
+  if (stoppingByWindow.get(mainWindow) === reason) return
+  try {
+    mainWindow.webContents.send(WORKBENCH_IPC.hostStopping, reason)
+    stoppingByWindow.set(mainWindow, reason)
+  } catch { /* Window already closing. */ }
 }
-export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false, keepContentOpen = false } = {}) {
-  const stoppingContent = keepContentOpen ? undefined : contentUpdates?.close()
+async function stopDesktopForExit(options) {
+  const installing = options?.beforeInstall || desktopExit.installerOwnsQuit || sparkleInstalling
+  notifyHostStopping(installing ? 'install' : desktopExit.relaunchRequested ? 'restart' : 'quit')
+  try {
+    if (!options?.beforeInstall && !options?.keepContentOpen) await directoryPicker.close()
+    await stopDesktopServices(options)
+  } catch (error) {
+    if (!lifecycle.hostStop && !desktopExit.closing) {
+      productUpdateObserver.invalidate()
+      notifyHostStopping(null)
+    }
+    throw error
+  }
+}
+export async function stopDesktopServices({ beforeInstall = false, requireGraceful = false, activeBeforeConfirmation = false, keepContentOpen = false, verifyPackage } = {}) {
   if (beforeInstall) {
-    await stoppingContent
-    if (requireGraceful) await lifecycle.prepareUpdateStop(activeBeforeConfirmation)
-    else await lifecycle.stopHosts()
+    const beforeStop = async () => {
+      verifyPackage?.()
+      if (keepContentOpen) return
+      await directoryPicker.close()
+      await contentUpdates?.close()
+    }
+    if (requireGraceful) await lifecycle.prepareUpdateStop(activeBeforeConfirmation, beforeStop)
+    else { await beforeStop(); await lifecycle.stopHosts() }
     return
   }
+  if (!keepContentOpen) contentUpdates?.close()
   let serviceFailure
   try { productUpdateObserver.dispose() } catch (error) { serviceFailure = error }
   try { await lifecycle.close() } catch (error) { serviceFailure ??= error }
@@ -572,6 +612,24 @@ async function prepareDesktop() {
   if (settings.linuxAppImageUpdates && !image) console.warn('AppImage update handoff unavailable')
   const manualLinux = !image && publicLinux
   const nativeInstaller = !!image || settings.dataLayout === 'installed'
+  const toPreparationError = error => {
+    if (error instanceof DesktopUpdatePreparationError) return error
+    const kind = error?.preparationFailure
+    if (!['tasks-unavailable', 'tasks-changed', 'stop-failed'].includes(kind)) return error
+    const { messages } = getDesktopLocale()
+    // DSH 0.4 removed the distinct tasks-changed message.
+    const effectiveKind = kind === 'tasks-changed' && !messages.updateTasksChanged ? 'tasks-unavailable' : kind
+    const copy = {
+      'tasks-unavailable': messages.updateTasksUnavailable,
+      'tasks-changed': messages.updateTasksChanged,
+      'stop-failed': messages.updateStopFailed,
+    }[effectiveKind]
+    return new DesktopUpdatePreparationError(effectiveKind, copy, effectiveKind === 'stop-failed' ? redactDiagnostic(error.message) : undefined)
+  }
+  const inspectUpdateTasks = async () => {
+    try { return await lifecycle.updateTasks('inspect') }
+    catch (error) { throw toPreparationError(Object.assign(error, { preparationFailure: 'tasks-unavailable' })) }
+  }
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
     supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || !!image || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
@@ -580,21 +638,31 @@ async function prepareDesktop() {
         fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
       : process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
-        feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
+        feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy,onInstall:()=>{sparkleInstalling=true}})
       : nativeInstaller
         ? import('./update-coordinator.ts').then(async ({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           image, appImageUpdater,
           appImageProvider: publicLinux ? githubAppImageProvider((url, options) => net.fetch(url, options), settings.productVersion) : undefined,
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
-          previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
+          locale: () => getDesktopLocale(),
           feedLayout: settings.installedFeedLayout,
           Coordinator:DesktopUpdateCoordinator,
-          stopBeforeInstall:()=>desktopExit.prepareInstaller(()=>stopDesktopForExit({beforeInstall:true,requireGraceful:true,
-            activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
+          inspectTasks: inspectUpdateTasks,
+          confirmInstall: () => confirmQuit(),
+          onInstallFailure: state => {
+            if (!desktopExit.installerOwnsQuit) return
+            const { messages } = getDesktopLocale()
+            desktopHostLog(`[desktop:updates] ${redactDiagnostic(state.message ?? 'install failed')}\n`)
+            desktopExit.installFailed(Error(desktopUpdateErrorSummary(state, messages)), reportUpdateStopFailure)
+          },
+          stopBeforeInstall: (active, verifyPackage) => desktopExit.prepareInstaller(
+            () => stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, verifyPackage }),
+            reportUpdateStopFailure,
+          ).catch(error => { throw toPreparationError(error) }),
         }))
       : startPortableUpdates({root:paths.root,updates:updatesWhenEnabled(user.updates),defaults:updateSourceDefaults,
         version:settings.productVersion,distribution:settings.distribution,productName:packagedProductName,
-        applyScheduled,onQuit:()=>desktopExit.handoff()})})
+        applyScheduled,onQuit:()=>{notifyHostStopping('install');desktopExit.handoff()}})})
   softwareUpdates = software
   if (installerSource) {
     const localAppData = process.env.LOCALAPPDATA, distribution = settings.distribution
@@ -617,10 +685,12 @@ async function prepareDesktop() {
         if (located.status === 'found' && (await windowsSourceProcessLister(located.root)()).length) throw Error('安装版正在运行，请先正常退出安装版')
         return inspectPortableSource({ sourceRoot: paths.root, distribution })
       },
-      inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
+      inspectTasks: inspectUpdateTasks, confirm: () => confirmQuit(),
       stop: async active => {
         requireOpenDesktop()
-        await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, keepContentOpen: true })
+        try {
+          await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, keepContentOpen: true })
+        } catch (error) { throw toPreparationError(error) }
         requireOpenDesktop()
       },
       launch: (installerPath, installer, intent) => {
@@ -637,12 +707,8 @@ async function prepareDesktop() {
   }
   portableUpdates = updateCoordinator({software,content:contentUpdates,version:settings.productVersion,onRestart:restartDesktop,
     migration,
-    deferInstallResponse:nativeInstaller,
-    beforeInstall:async()=>{
-      if(process.platform==='darwin')return true
-      if(nativeInstaller)installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
-      return confirmQuit()
-    },onPolicy:saveUpdatePolicy})
+    beforeInstall: nativeInstaller || process.platform==='darwin' ? undefined : () => confirmQuit(),
+    onPolicy:saveUpdatePolicy})
   if(portableUpdates)lifecycle.trackBridge(portableUpdates)
   await writeMigrationHealth(migrationLaunch,'starting',startupLaunchMessage(migrationLaunch))
   await importLegacyData({root:paths.root,targetHome:paths.home,launch:migrationLaunch,onProgress:progress=>
@@ -710,17 +776,22 @@ async function prepareDesktop() {
     } : undefined,
     open: key => taskNotifications.activate(key), contextMenu: () => petMenu(), changed: () => refreshTray(),
     log: message => desktopHostLog(`[desktop-pet] ${message}\n`) })
-  const runWorkbench = (action, updateStatus) => workbenchAction({ action, config: paths.config, version: settings.productVersion,
-    shell: 'electron', logs: paths.logs, root: paths.root, updateDataRoot: paths.updateDataRoot, product: paths.product, home: paths.home, updateStatus })
+  const runWorkbench = (action, updateStatus) => {
+    if (action !== 'diagnostics') throw new Error('Invalid desktop action')
+    return exportDiagnostics({ config: paths.config, version: settings.productVersion, shell: 'electron', logs: paths.logs,
+      root: paths.root, updateDataRoot: paths.updateDataRoot, product: paths.product, home: paths.home, updateStatus })
+  }
   const workbench = createWorkbenchUpdateHandler({
     getCoordinator: () => portableUpdates,
     observer: productUpdateObserver,
-    summarizeError: nativeInstaller ? state => {
-      const { messages } = resolveDesktopLocale(app.getLocale())
+    portable: !nativeInstaller,
+    summarizeError: nativeInstaller || process.platform === 'win32' ? state => {
+      const { messages } = getDesktopLocale()
       return state ? desktopUpdateErrorSummary(state, messages) : messages.updateFailedTitle
     } : undefined,
     runWorkbench,
   })
+  workbenchHandler = workbench
   embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })
   lifecycle.trackBridge(embeddedViews)
   const bridge = await startNativeBridge({ vault, pickDirectory: pickDesktopDirectory, openExternal: url => shell.openExternal(url),
@@ -729,7 +800,7 @@ async function prepareDesktop() {
     workspaceAccess: process.platform === 'win32' ? (path, signal) => repairWorkspaceAccess(path, { productName: settings.productName, root: paths.root,
       protectedRoots: [paths.home, paths.userData], out: join(paths.logs, 'workspace-access'), log: desktopHostLog, signal,
       showMessageBox: options => mainWindow && !mainWindow.isDestroyed() ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options) }) : undefined,
-    workbench, migrationNotice: installedMigrationNotice(),
+    migrationNotice: installedMigrationNotice(),
     openConfiguration: target => openConfigurationFile(paths.config, target, path => shell.openPath(path),
       process.platform === 'darwin' ? path => new Promise((resolve, reject) => execFile('/usr/bin/open', ['-t', path], error => error ? reject(error) : resolve())) : undefined,
       process.platform === 'linux' ? path => shell.openPath(path) : undefined) })

@@ -8,6 +8,7 @@ function fixture(coordinator) {
   const observer = {
     async status() { calls.push('observer.status'); return { shell: 'electron', update: { state: 'checking' } } },
     record(value) { calls.push('observer.record'); recorded.push(value) },
+    invalidate() { calls.push('observer.invalidate') },
   }
   const handler = createWorkbenchUpdateHandler({
     getCoordinator: () => coordinator,
@@ -54,11 +55,12 @@ test('every existing action returns the coordinator result unchanged and records
   }
 })
 
-test('a failed action propagates and is not recorded as a display result', async () => {
+test('a failed action propagates, invalidates stale cache and is not recorded as a display result', async () => {
   const coordinator = { action: async () => { throw new Error('synthetic action failure') } }
-  const { handler, recorded } = fixture(coordinator)
+  const { handler, recorded, calls } = fixture(coordinator)
   await assert.rejects(handler('install-update'), /synthetic action failure/)
   assert.deepEqual(recorded, [])
+  assert.deepEqual(calls, ['observer.invalidate'])
 })
 
 test('without a coordinator the existing workbench implementation still runs', async () => {

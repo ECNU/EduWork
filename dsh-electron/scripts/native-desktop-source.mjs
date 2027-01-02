@@ -95,6 +95,11 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
   }
 `)
   }
+  if (file === 'apps/desktop/src/updates/electron-updater/discard.ts') {
+    // A retry keeps the checked feed target. Channel changes still retire it.
+    replace('discardDesktopUpdate(updater: AppUpdater)', 'discardDesktopUpdate(updater: AppUpdater, keepTarget = false)')
+    replace('  internal.updateInfoAndProvider = null', '  if (!keepTarget) internal.updateInfoAndProvider = null')
+  }
   if (file === 'apps/desktop/src/update-coordinator.ts') {
     // DSH 0.3's feed extension only accepts generic servers and adds device
     // headers. Keep its HTTP executor, but let electron-updater read app-update.yml.
@@ -120,6 +125,15 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
     }
     replace('this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent })', 'this.setState({ phase: percent >= 100 ? \'verifying\' : \'downloading\', ...this.target(), percent, downloadedBytes: progress.transferred, totalBytes: progress.total })')
     replace('    this.disposed = true\n    this.updater.off(\'download-progress\', this.onProgress)', '    this.disposed = true\n    this.cancellation?.cancel()\n    this.updater.off(\'download-progress\', this.onProgress)')
+    // Allow product preflight (Windows NSIS or Linux AppImage) to return a
+    // vanished or corrupt package to available so the user can re-download.
+    const installCatch = "        if (this.current.phase === 'error' && this.current.failedOperation === 'install') return this.current"
+    replace(installCatch, `        if (error instanceof Error && 'redownload' in error && error.redownload === true) {
+          await discardDesktopUpdate(this.updater, true)
+          this.release = { kind: 'checked', version }
+          return this.setState({ phase: 'available', version, message: error.message })
+        }
+${installCatch}`)
     // Non-silent mode keeps NSIS installation progress visible.
     replace('this.updater.quitAndInstall(true, true)', 'this.updater.quitAndInstall(false, true)')
   }

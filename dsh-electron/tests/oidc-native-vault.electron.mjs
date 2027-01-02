@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { EncryptedVault, startNativeBridge } from '../src/native-vault.mjs'
 import { prepareProductProfile } from '../../dsh-host/product-profile.mjs'
-import { workbenchAction } from '../../dsh-host/workbench-support.mjs'
+import { exportDiagnostics } from '../../dsh-host/diagnostics.mjs'
 
 const args = process.argv.slice(2)
 const options = Object.fromEntries(Array.from({ length: args.length / 2 }, (_, index) => [args[index * 2], args[index * 2 + 1]]))
@@ -178,8 +178,7 @@ try {
     const vault = new EncryptedVault(vaultPath, safeStorage)
     const config = own(join(directory, 'eduwork.jsonc'))
     await writeFile(config, JSON.stringify({ schemaVersion: 1, product: { name: 'EduWork' }, organizations: [] }))
-    const bridge = await startNativeBridge({ vault, openExternal: external,
-      workbench: action => workbenchAction({ action, config, version: sourceIdentity.version, shell: 'electron' }) })
+    const bridge = await startNativeBridge({ vault, openExternal: external })
     cleanups.push(async () => { await bridge.close(); await rm(vaultPath, { force: true }); await rm(vaultPath + '.pending', { force: true }) })
     const prepared = await prepareProductProfile({ product, home: join(directory, 'home'), shell: 'electron', enterpriseProfile: profileFile })
     let host, origin, cookie
@@ -230,11 +229,7 @@ try {
   currentStep = 'real-host-start'
   const first = await createInstance('account-a')
   await check('native-workbench-through-official-Host', async () => {
-    const status = await first.rpc('workbench/desktop', { action: 'status' })
-    assert.equal(status.shell, 'electron')
-    assert.equal(status.phase, 'ready')
-    assert.equal((await first.rpc('workbench/desktop', { action: 'check-updates' })).phase, 'unconfigured')
-    const diagnostic = await first.rpc('workbench/desktop', { action: 'diagnostics' })
+    const diagnostic = await exportDiagnostics({ config, version: sourceIdentity.version, shell: 'electron' })
     assert.equal(JSON.parse(diagnostic.report).shell, 'electron')
     assert.match(diagnostic.filename, /\.zip$/)
     assert.equal(Buffer.from(diagnostic.archive, 'base64').readUInt32LE(), 0x04034b50)

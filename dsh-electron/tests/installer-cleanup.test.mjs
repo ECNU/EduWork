@@ -441,7 +441,7 @@ for (const scenario of ['installed', 'application-hidden', 'installer-exit', 'in
         await nativeRecovery(error)
       }, showDesktop: () => calls.push('activate-current-window'),
       prepareDesktopRecovery: () => calls.push('prepare-recovery'),
-      checkProductUpdates() {}, setDesktopQuitGuard: value => { guard = value }, restartDesktop,
+      checkProductUpdates() {}, setDesktopQuitGuard: value => { guard = value }, setDesktopLocale() {}, runDesktopWorkbench: async () => ({}), restartDesktop,
       pickDesktopDirectory: pickDirectory,
       desktopBootBrand: bootBrand, desktopStartupHint: () => '',
       readInitialCloseAction: () => calls.push('read-close-action'),
@@ -952,16 +952,23 @@ test('native desktop bridge restores the confirmed language without the Host', {
   mock('sidebar-browser-menu.mjs', { attachSidebarBrowserMenu() {} })
   mock('update-observer.mjs', { watchUpdateDocument: () => ({ bind() {}, release() {}, dispose() {} }) })
   let preference = null, hostUnavailable = false
-  const { installNativeDesktopBridge } = await import(new URL('native-desktop-bridge.mjs?locale', source))
+  const { installNativeDesktopBridge, WORKBENCH_IPC, WORKBENCH_ACTIONS } = await import(new URL('native-desktop-bridge.mjs?locale', source))
+  const workbenchCalls = []
   const install = () => installNativeDesktopBridge({
     getHost: () => ({ readLocalePreference: async () => preference, boot() {}, fetch: async () => new Response('', { status: 404 }),
       socketHeaders: () => ({}), resolveDragResource() {} }),
     waitForHost: async () => { if (hostUnavailable) throw new Error('synthetic Host unavailable') },
     getWindow: () => window, reportFatal() {}, onBootFailure() {}, checkUpdates() {},
-    updates: undefined, pickDirectory() {}, bootBrand: () => '', sidebarBrowser: { bind() {}, opened() {}, close() {} },
+    updates: undefined, workbench: async action => { workbenchCalls.push(action); return { shell: 'electron', action } },
+    pickDirectory() {}, bootBrand: () => '', sidebarBrowser: { bind() {}, opened() {}, close() {} },
   })
   const event = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
   let bridge = install()
+  assert.deepEqual(await handlers.get(WORKBENCH_IPC.workbench)(event, 'status'), { shell: 'electron', action: 'status' })
+  assert.deepEqual(workbenchCalls, ['status'])
+  assert.throws(() => handlers.get(WORKBENCH_IPC.workbench)(event, 'execute'), /Invalid desktop action/)
+  assert.throws(() => handlers.get(WORKBENCH_IPC.workbench)({ sender: {}, senderFrame: {} }, 'status'), /Rejected desktop command/)
+  assert.ok(WORKBENCH_ACTIONS.includes('install-update'))
   assert.equal(bridge.locale().id, 'zh-CN', 'a missing cache uses the system language')
   ipcMain.emit('windowsAppearance', event, 'en', '#ffffff', '#000000')
   assert.equal(bridge.locale().id, 'zh-CN', 'document language must not override the shell locale before bootstrap')

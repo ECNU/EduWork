@@ -91,7 +91,8 @@ app.whenReady().then(async () => {
       mainWindow.show(); mainWindow.focus()
       await mainWindow.webContents.executeJavaScript("window.dispatchEvent(new Event('eduwork:open-updates'));")
     },
-    updates: updateObserver, pickDirectory: signal => picker.pick(signal),
+    updates: updateObserver, workbench: action => action === 'status' ? updateObserver.status() : { shell: 'electron', phase: 'ready', action },
+    pickDirectory: signal => picker.pick(signal),
     bootBrand: () => bootBrand, sidebarBrowser: createSidebarBrowser({ getWindow: () => mainWindow }) })
   const visibilityRoles = () => Menu.getApplicationMenu().items[0].submenu.items
     .map(item => item.role).filter(role => ['hide', 'hideothers', 'unhide'].includes(role))
@@ -117,6 +118,14 @@ app.whenReady().then(async () => {
   await mainWindow.loadURL('dsh-app://app/index.html')
   const evaluate = code => mainWindow.webContents.executeJavaScript(code, true)
   assert.equal(await evaluate("'channels' in dshDesktop.updates"), false, 'EduWork provides the channel picker')
+  assert.equal(await evaluate("'onHostStopping' in dshDesktop.updates"), false, 'upstream dshDesktop.updates stays unmodified')
+  assert.equal((await evaluate("eduworkDesktop.workbench('status')")).shell, 'electron')
+  assert.equal(await evaluate("eduworkDesktop.workbench('execute').then(()=>false,()=>true)"), true)
+  await evaluate(`window.stopEvents = []; window.offStopping = eduworkDesktop.onHostStopping(reason => stopEvents.push(reason)); undefined`)
+  mainWindow.webContents.send('eduwork:host-stopping', 'install')
+  mainWindow.webContents.send('eduwork:host-stopping', null)
+  await until(async () => (await evaluate('stopEvents.length')) === 2)
+  assert.deepEqual(await evaluate('offStopping(); stopEvents'), ['install', null])
   const contract = await evaluate(`({platform:document.documentElement.dataset.platform,browser:typeof dshDesktop.browser.acquire,keyboard:typeof dshDesktop.keyboard.subscribe,shortcuts:typeof dshDesktop.shortcuts.get,locale:typeof __DSH_LOCALE__.read,paths:typeof __DSH_HOST_PATHS__.pathFor,account:typeof window.dshPlatform})`)
   assert.deepEqual(contract, { platform: process.platform, browser: 'function', keyboard: 'function', shortcuts: 'function', locale: 'function', paths: 'function', account: 'undefined' })
   const updateContract = await evaluate(`(async () => {
@@ -354,11 +363,12 @@ app.whenReady().then(async () => {
   const deniedUpdates = await foreign.webContents.executeJavaScript(`Promise.all([
     dshDesktop.updates.status().then(()=>false,()=>true),
     dshDesktop.updates.open().then(()=>false,()=>true),
+    eduworkDesktop.workbench('status').then(()=>false,()=>true),
   ])`)
-  assert.deepEqual(deniedUpdates, [true, true]); foreign.destroy()
+  assert.deepEqual(deniedUpdates, [true, true, true]); foreign.destroy()
   const nonApp = new BrowserWindow({ show: false, webPreferences: { preload, sandbox: true, contextIsolation: true } })
   await nonApp.loadURL('about:blank')
-  assert.equal(await nonApp.webContents.executeJavaScript(`typeof dshDesktop.updates`), 'undefined'); nonApp.destroy()
+  assert.deepEqual(await nonApp.webContents.executeJavaScript(`[typeof dshDesktop.updates, typeof window.eduworkDesktop]`), ['undefined', 'undefined']); nonApp.destroy()
   results.push('same-origin foreign window cannot read/open updates; non-app main frame has no update API')
   if (await evaluate(`typeof dshDesktop.fileDrag === 'object'`)) {
     // Exercise the actual preload and native handlers without starting an OS

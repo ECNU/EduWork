@@ -1,5 +1,5 @@
 // A shared surface; software and signed content retain separate transactions.
-export function updateCoordinator({software,content,version,onRestart,onPolicy,beforeInstall=async()=>true,deferInstallResponse=false,migration}) {
+export function updateCoordinator({software,content,version,onRestart,onPolicy,beforeInstall=async()=>true,migration}) {
   const jobs=new Set()
   let restarting=false, switching=false, closed=false
   const contentIdle=()=>!closed&&!restarting&&!switching&&!content.busy&&!content.state?.pending&&!content.state?.trial
@@ -7,7 +7,8 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
   const merge=status=>{
     const {portableMigration: authorization, ...softwareStatus}=status.update ?? {}
     const migrationState=migration?.state(status.update)
-    const base={...status,update:status.update && softwareStatus,contentUpdate:content.snapshot()}
+    const contentSnapshot=content.snapshot()
+    const base={...status,update:status.update && softwareStatus,contentUpdate:restarting?{...contentSnapshot,restarting:true}:contentSnapshot}
     if(migrationState?.mode==='same-version')return {...base,portableMigration:migrationState}
     if(migrationState?.mode!=='upgrade'){
       const hint=migration?.hint?.(status.update)
@@ -36,7 +37,9 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
         if(state?.mode===(sameVersion?'same-version':'upgrade')) {
           if(action==='schedule-update')throw Error('此更新仅支持下载后立即重启安装')
           const operation=action.startsWith('download-')?'download':'install'
-          background(migration.start(operation,update,contentIdle) ?? Promise.resolve())
+          const task=migration.start(operation,update,contentIdle) ?? Promise.resolve()
+          if(operation==='install')await task
+          else background(task)
           return snapshot()
         }
       }
@@ -46,18 +49,18 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
         throw Error('正在准备迁移，请稍候')
       }
       if(action==='check-updates'||action==='check-updates-background') {
-        if(software)await software.action(action==='check-updates-background' && !(await software.action('status')).update?.nativeUI ? 'check-updates' : action)
+        if(software)await software.action(action==='check-updates-background' ? 'check-updates' : action)
         if(!migration?.busy)background(content.check({retryFailed:action==='check-updates'}))
         return snapshot()
       }
       if(action==='download-content-update') {background(content.download());return snapshot()}
       if(action==='restart-content-update') {
         if(content.snapshot().state!=='ready')throw Error('尚无待生效的内容更新')
-        if(!restarting){
-          restarting=true
-          setImmediate(()=>{Promise.resolve(onRestart()).finally(()=>{restarting=false}).catch(()=>{})})
-        }
-        return snapshot()
+        if(restarting)return snapshot()
+        restarting=true
+        try { await onRestart() }
+        finally { restarting=false }
+        return closed?{shell:'electron',version,contentUpdate:content.snapshot()}:snapshot()
       }
       if(action==='use-stable-updates'||action==='use-development-updates') {
         if(switching||content.busy||content.state.pending)throw Error('请先完成当前内容更新再切换渠道')
@@ -77,10 +80,6 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
       if(!software)throw Error('未配置软件更新')
       if(action==='install-update') {
         if(!await beforeInstall())return snapshot()
-        if(deferInstallResponse) {
-          background(Promise.resolve().then(()=>software.action(action)))
-          return snapshot()
-        }
       }
       const result=await software.action(action);return merge(result)
     },

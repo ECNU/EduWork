@@ -9,7 +9,7 @@ export function editableMacUpdateConfiguration({ defaults = {}, updates = {}, fe
 }
 
 // Sparkle owns download validation and installation; the workbench owns reminders.
-export function startMacSparkleUpdates({ appPath, version, enabled = false, feeds = {}, policy = 'stable', onPolicy = async () => {}, platform = process.platform, loadAddon = require }) {
+export function startMacSparkleUpdates({ appPath, version, enabled = false, feeds = {}, policy = 'stable', onPolicy = async () => {}, onInstall = () => {}, platform = process.platform, loadAddon = require }) {
   if (platform !== 'darwin' || !enabled) return null
   let addon, failure
   try {
@@ -34,7 +34,7 @@ export function startMacSparkleUpdates({ appPath, version, enabled = false, feed
   }
   const status = () => ({ shell: 'electron', version, phase: failure ? 'error' : 'ready',
     message: failure ? `macOS 更新组件不可用：${failure.message}` : '检查在后台进行；可选择自动下载并在退出时安装，不会强制重启。',
-    update: { enabled: !failure, nativeUI: false, nativeUpdater: true, policy, policies:Object.keys(feeds), ...(failure ? {state:'error',error:failure.message} : nativeStatus()) } })
+    update: { enabled: !failure, nativeUpdater: true, policy, policies:Object.keys(feeds), ...(failure ? {state:'error',error:failure.message} : nativeStatus()) } })
   return {
     action: async action => {
       if (action === 'status') return status()
@@ -61,7 +61,9 @@ export function startMacSparkleUpdates({ appPath, version, enabled = false, feed
       }
       if (action === 'install-update') {
         if (failure) throw failure
-        addon.install(); return status()
+        addon.install()
+        onInstall()
+        return status()
       }
       if (action === 'download-update') {
         if (failure) throw Error(`macOS 更新组件不可用：${failure.message}`)

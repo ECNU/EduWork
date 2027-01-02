@@ -7,6 +7,22 @@ export function versionParts(version) {
   return [match.slice(1, 4).map(Number), match[4]?.split('.')]
 }
 
+export function compareVersions(a, b) {
+  const [an, ap] = versionParts(a), [bn, bp] = versionParts(b)
+  for (let i = 0; i < 3; i++) if (an[i] !== bn[i]) return Math.sign(an[i] - bn[i])
+  if (!ap || !bp) return ap ? -1 : bp ? 1 : 0
+  for (let i = 0; i < Math.max(ap.length, bp.length); i++) {
+    if (ap[i] === bp[i]) continue
+    if (ap[i] === undefined) return -1
+    if (bp[i] === undefined) return 1
+    const na = /^\d+$/u.test(ap[i]), nb = /^\d+$/u.test(bp[i])
+    if (na && nb) return Math.sign(Number(ap[i]) - Number(bp[i]))
+    if (na !== nb) return na ? -1 : 1
+    return ap[i] < bp[i] ? -1 : 1
+  }
+  return 0
+}
+
 // Publication status belongs to EduWork. An upstream RC does not make an
 // EduWork release a developer build; it currently makes it a public beta.
 export function releaseIdentity(version, dshVersion) {
