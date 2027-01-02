@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -9,8 +9,20 @@ const approve = () => true
 const cancel = () => false
 
 async function fixture(t, initial = 'none') {
-  const home = await mkdtemp(join(await realpath(tmpdir()), 'desktop-upgrade-'))
-  t.after(() => rm(home, { recursive: true, force: true }))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'desktop-upgrade-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const home = join(root, 'dsh')
+  const paths = { home, userRoot: root, userData: join(root, 'browser'), logs: join(root, 'logs') }
+  const dshVersion = '0.4.0-rc.2'
+  await mkdir(join(home, 'storages'), { recursive: true })
+  await mkdir(join(root, 'upgrade-0.4'))
+  await writeFile(join(root, 'upgrade-0.4/current.json'), '"synthetic"')
+  await mkdir(paths.logs)
+  await writeFile(join(paths.logs, 'desktop-start.json'), JSON.stringify({ shell: 'electron', dshVersion }))
+  await writeFile(join(home, 'storages/workspace.json'), JSON.stringify({
+    unit: { name: 'workspace', version: 3 }, global: { initialized: true, workspaceIds: [] },
+    tables: { workspaces: {}, environments: {} },
+  }))
   const distribution = 'example'
   const marker = join(home, '.eduwork-desktop-home.json')
   await writeFile(marker, JSON.stringify({ schemaVersion: 1, shell: 'electron', distribution }))
@@ -39,8 +51,8 @@ async function fixture(t, initial = 'none') {
       return { archived: 'after', tasksHeld: true }
     },
   }
-  const open = () => desktopUpgradeSession({ recovery, distribution, paths: { home }, isOffline: () => state.offline })
-  return { open, state, marker, recovery }
+  const open = () => desktopUpgradeSession({ recovery, distribution, paths, dshVersion, isOffline: () => state.offline })
+  return { open, state, marker, recovery, paths }
 }
 
 test('only the final launch can acknowledge readiness and a cancelled launch stays recoverable', async t => {
@@ -73,6 +85,22 @@ test('an acknowledgement without the durable ready transition is not a successfu
   state.offline = false
   await assert.rejects(ready(approve), /未生效/)
   await assert.rejects(ready(approve), /已结束/)
+})
+
+test('a changed owner, a different engine or an unfinished write cannot acknowledge the launch', async t => {
+  for (const change of ['owner', 'version', 'state', 'storage', 'history']) {
+    const { open, state, marker, paths } = await fixture(t, 'protected')
+    const ready = await open().begin()
+    state.offline = false
+    if (change === 'owner') await writeFile(marker, '{}')
+    if (change === 'version') await writeFile(join(paths.logs, 'desktop-start.json'),
+      JSON.stringify({ shell: 'electron', dshVersion: '0.4.0-rc.1' }))
+    if (change === 'state') state.phase = 'retired'
+    if (change === 'storage') await writeFile(join(paths.home, 'storages/workspace.json'), '{')
+    if (change === 'history') await rm(join(paths.userRoot, 'upgrade-0.4/current.json'))
+    await assert.rejects(ready(approve), /请保留副本/)
+    assert.deepEqual(state.calls, ['begin'])
+  }
 })
 
 test('protection must be refreshed after cancellation and cannot be used as a restore request', async t => {

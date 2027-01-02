@@ -21,6 +21,7 @@ import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
+import { readUpgradeState } from './upgrade-recovery.mjs'
 import { desktopUpgradeBlock, legacyDesktopEngine } from './upgrade-preflight.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
@@ -217,6 +218,7 @@ export function configureEduworkPaths() {
   earlyPortableRedirect = readPortableRedirect()
   // Check even an apparently empty target before the first-run chooser.
   upgradeBlock = desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv,
+    readUpgradeState: options => readUpgradeState(options),
     migrationPending: !!(pendingInstalledMigration || earlyPortableRedirect),
     testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })
   if (upgradeBlock || pendingInstalledMigration || earlyPortableRedirect ||
@@ -361,7 +363,7 @@ async function chooseInstalledData(useProgress) {
       message: '当前测试版仅支持全新开始，暂不导入旧版数据。',
       buttons: ['全新开始', '退出'], defaultId: 1, cancelId: 1, noLink: true })
     if (response !== 0 || !await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout }) ||
-      desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv,
+      desktopUpgradeBlock({ paths, distribution: settings.distribution, argv: process.argv, readUpgradeState,
         testRoot: process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT })) return { action: 'cancel' }
     mkdirSync(paths.userData, { recursive: true })
     return { action: 'fresh' }

@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { desktopUpgradeBlock } from '../src/upgrade-preflight.mjs'
 import { desktopPaths } from '../src/desktop-paths.mjs'
+import * as recovery from '../src/upgrade-recovery.mjs'
+import { desktopUpgradeSession } from '../src/upgrade-session.mjs'
 
 const dshVersion = '0.4.0-rc.2'
 const distribution = 'example'
@@ -38,6 +40,9 @@ function fixture(t, platform = 'win32', dataLayout = 'installed', isolated = fal
 
 test('the bundled engine version selects the guard, never the desktop version', () => {
   const build = readFileSync(new URL('../scripts/build-shell.mjs', import.meta.url), 'utf8')
+  const product = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  assert.match(product, /import \{ readUpgradeState \} from '\.\/upgrade-recovery\.mjs'/)
+  assert.match(product, /upgradeBlock = desktopUpgradeBlock\(\{[^}]*\breadUpgradeState\b/)
   assert.match(build, /electronAdapters\.push\([^)]*'upgrade-preflight\.mjs'/)
   assert.match(build, /'import\.meta\.eduworkDshVersion': JSON\.stringify\(coreLock\.packageVersion\)/)
   const paths = new Proxy({}, { get: () => assert.fail('0.3 must keep its original startup path') })
@@ -79,6 +84,10 @@ test('same-directory environments remain independent and a v3 envelope cannot hi
     d => { d.tables.workspaces.b.defaultEnvironmentId = 'enva' },
     d => { d.tables.workspaces.b.sessionIds = ['a'] },
     d => { d.global.workspaceIds = ['a', 'a'] },
+    d => { d.global.pinnedSessionIds = {} },
+    d => { d.global.pinnedSessionIds = ['a']; d.global.archivedSessionIds = ['a'] },
+    d => { d.global.defaultWorkspaceId = null },
+    d => { d.tables.environments.enva.resources[0].path = root + '\0leaf' },
     d => { d.global.pendingMutation = { operation: 'delete', workspaceId: 'a' } },
     d => { delete d.tables.environments.envb },
     d => { d.tables.environments.envb.resources = [] },
@@ -281,7 +290,7 @@ test('unknown, damaged, incomplete and foreign profiles stop without exposing pa
   assert.match(block(), /无法确认/)
 })
 
-test('only a ready generation with verified live data can authorize ordinary startup', t => {
+test('only ready and retired generations with verified live data can authorize ordinary startup', t => {
   const { block, history, current, put, store, paths } = fixture(t)
   put(join(history, 'current.json'), 'synthetic')
   const check = phase => block({ readUpgradeState: options => {
@@ -290,6 +299,7 @@ test('only a ready generation with verified live data can authorize ordinary sta
     return phase
   } })
   assert.match(check('ready'), /无法确认/)
+  assert.match(check('retired'), /无法确认/)
   current()
   assert.match(block(), /升级记录/)
   assert.match(check('restoring'), /恢复尚未完成/)
@@ -299,9 +309,124 @@ test('only a ready generation with verified live data can authorize ordinary sta
   for (const phase of ['unknown', 'none', 'future']) assert.match(check(phase), /升级记录/)
   assert.match(block({ readUpgradeState: () => { throw Error('bad receipt') } }), /无法确认/)
   assert.equal(check('ready'), undefined)
+  assert.equal(check('retired'), undefined)
   store('workspace', 2)
   assert.match(check('ready'), /旧版/)
+  assert.match(check('retired'), /旧版/)
 })
+
+for (const layout of ['installed', 'portable']) {
+  test(layout + ' recovers an unacknowledged launch only after confirmation with an offline owner', async t => {
+    const { paths, start, storage, put, store, current, block } = fixture(t, 'win32', layout)
+    let offline = true
+    const options = { paths, distribution, isOffline: () => offline }
+    const open = () => desktopUpgradeSession({ ...options, recovery, dshVersion })
+    const read = () => recovery.readUpgradeState(options)
+    const check = () => block({ readUpgradeState: recovery.readUpgradeState })
+    const session = join(paths.home, 'sessions', 'thread', 'session.jsonl')
+    const old = 'old session\n'
+    const newer = 'old session\nnew message\n'
+    current()
+    put(start, { shell: 'electron', dshVersion: '0.3.0-rc.5' })
+    store('workspace', 2)
+    store('schedule', 1)
+    put(session, old)
+    assert.match(check(), /旧版/)
+    assert.equal(await open().protect(() => false), undefined)
+    assert.equal(read(), 'none')
+    await assert.rejects(open().protect(() => { offline = false; return true }), /完全退出/)
+    assert.equal(read(), 'none')
+    offline = true
+    const { backup } = await open().protect(view => view.action === 'protect' && view.requiredBytes > 0)
+    const ready = await open().begin()
+    offline = false
+    current()
+    put(session, newer)
+    // The old task table is still present. A responsive Host alone is
+    // insufficient to turn a partially converted profile into ready.
+    await assert.rejects(ready(() => true), /保留副本/)
+    assert.equal(read(), 'started')
+    assert.match(check(), /升级未完成/)
+    await assert.rejects(open().restore(assert.fail), /完全退出/)
+    offline = true
+    assert.equal(await open().restore(() => false), undefined)
+    assert.equal(readFileSync(session, 'utf8'), newer)
+    await assert.rejects(open().restore(() => { offline = false; return true }), /完全退出/)
+    assert.equal(read(), 'started')
+    offline = true
+    const { archived, tasksHeld } = await open().restore(view =>
+      view.action === 'restore' && view.requiredBytes > 0 && view.taskReview === true)
+    assert.equal(tasksHeld, true)
+    assert.equal(existsSync(join(storage, 'schedule.json')), false)
+    assert.equal(readFileSync(join(backup, 'dsh/sessions/thread/session.jsonl'), 'utf8'), old)
+    assert.equal(readFileSync(join(archived, 'dsh/sessions/thread/session.jsonl'), 'utf8'), newer)
+    assert.equal(readFileSync(session, 'utf8'), old)
+    assert.equal(read(), 'restored')
+    assert.match(check(), /已回退/)
+  })
+
+  test(layout + ' retains startup evidence after retirement and retries only an already retired copy', async t => {
+    const { root, paths, history, owner, start, storage, put, store, current, block } = fixture(t, 'win32', layout)
+    const options = { paths, distribution, isOffline: () => true }
+    const check = () => block({ readUpgradeState: recovery.readUpgradeState })
+    const open = () => desktopUpgradeSession({ ...options, recovery, dshVersion })
+    const retry = { retryRetired: true }
+    const first = () => 0
+    current()
+    store('workspace', 2)
+    put(start, { shell: 'electron', dshVersion: '0.3.0-rc.5' })
+    const { backup } = await open().protect(() => true)
+    assert.match(check(), /是否继续升级/)
+    const ready = await open().begin()
+    current()
+    assert.match(check(), /升级未完成/)
+    await ready(() => true)
+    assert.equal(check(), undefined)
+    assert.equal(await open().cleanup(first, assert.fail), false)
+    await assert.rejects(open().cleanup(first, assert.fail, retry), /当前升级状态/)
+
+    // Simulate a previously consented retirement whose move to trash failed.
+    const retire = { ...options, retireCurrent: true }
+    const [{ token }] = await recovery.previewUpgradeCleanup(retire)
+    await assert.rejects(recovery.cleanupUpgradeBackup({ ...retire, token, trash: () => { throw Error('busy') } }), /busy/)
+    assert.equal(recovery.readUpgradeState(options), 'retired')
+    assert.equal(check(), undefined)
+    await assert.rejects(open().restore(assert.fail), /当前升级状态/)
+    await assert.rejects(open().protect(assert.fail), /当前升级状态/)
+    await assert.rejects(open().begin(), /当前升级状态/)
+    const workspace = join(storage, 'workspace.json')
+    const data = JSON.parse(readFileSync(workspace))
+    const broken = () => put(workspace, { ...data, global: { ...data.global, pendingMutation: {} } })
+    await assert.rejects(open().cleanup(() => { broken(); return 0 }, assert.fail, retry), /保留/)
+    assert.ok(check())
+    assert.ok(existsSync(backup))
+    put(workspace, data)
+    const schedule = join(storage, 'schedule.json')
+    for (const version of [2, 3]) {
+      const task = { record: { id: 't' }, target: { kind: 'new', create: {} }, pendingDelivery: {} }
+      put(schedule, { unit: { name: 'schedule', version }, tables: { tasks: { t: task } } })
+      assert.ok(check())
+      await assert.rejects(open().cleanup(first, assert.fail, retry), /保留/)
+    }
+    store('schedule', 3)
+    // The provider resolves the actual case of a Windows directory.
+    const lower = process.platform === 'win32'
+      ? Object.fromEntries(Object.entries(paths).map(([k, v]) => [k, typeof v === 'string' ? v.toLowerCase() : v]))
+      : paths
+    const reopened = desktopUpgradeSession({ ...options, paths: lower, recovery, dshVersion })
+    assert.equal(await reopened.cleanup(first, path => {
+      assert.equal(path, backup)
+      renameSync(path, join(root, 'synthetic-trash'))
+    }, retry), true)
+    assert.equal(check(), undefined)
+    assert.equal(await open().cleanup(first, assert.fail, retry), false)
+    put(owner, { schemaVersion: 1, shell: 'electron', distribution: 'foreign' })
+    assert.ok(check())
+    current()
+    rmSync(join(history, 'current.json'))
+    assert.ok(check())
+  })
+}
 
 test('the legacy portable helper cannot open a 0.4 profile even on a normal update', async t => {
   const { block, current, paths } = fixture(t, 'win32', 'portable')
@@ -329,6 +454,7 @@ test('a linked data directory is not considered an empty target', t => {
 })
 
 test('0.4 first run offers no import and checks the target again after confirmation', async () => {
+  const readUpgradeState = () => 'none'
   const product = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
   const choose = product.slice(product.indexOf('async function chooseInstalledData('), product.indexOf('export function installEduworkFromDmg('))
   for (const [response, changed, expected] of [[1, false, 'cancel'], [0, true, 'cancel'], [0, false, 'fresh']]) {
@@ -336,7 +462,12 @@ test('0.4 first run offers no import and checks the target again after confirmat
     const result = await runInNewContext(choose + '\nchooseInstalledData()', {
       upgradeBlock: undefined, pendingInstalledMigration: undefined, legacyDesktopEngine: () => false,
       paths: {}, settings: {}, process: { argv: [], env: {} }, firstRunPending: async () => true,
-      desktopUpgradeBlock: () => changed ? '目录已变更' : undefined, mkdirSync: () => { writes++ },
+      readUpgradeState,
+      desktopUpgradeBlock: options => {
+        assert.equal(options.readUpgradeState, readUpgradeState)
+        return changed ? '目录已变更' : undefined
+      },
+      mkdirSync: () => { writes++ },
       dialog: { showMessageBox: async options => {
         assert.deepEqual([...options.buttons], ['全新开始', '退出'])
         assert.equal(options.defaultId, 1)

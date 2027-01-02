@@ -36,6 +36,11 @@ function currentWorkspaces({ global, tables }) {
     !Array.isArray(ids) || !record(workspaces) || !record(environments) ||
     new Set(ids).size !== ids.length || Object.keys(workspaces).length !== ids.length ||
     Object.keys(environments).length !== ids.length) return false
+  const { archivedSessionIds = [], pinnedSessionIds = [] } = global
+  if (!Array.isArray(archivedSessionIds) || !Array.isArray(pinnedSessionIds) ||
+    (Object.hasOwn(global, 'defaultWorkspaceId') && !nonempty(global.defaultWorkspaceId))) return false
+  const flags = [...archivedSessionIds, ...pinnedSessionIds]
+  if (!flags.every(nonempty) || new Set(flags).size !== flags.length) return false
   const owned = new Set()
   const sessions = new Set()
   for (const id of ids) {
@@ -53,7 +58,7 @@ function currentWorkspaces({ global, tables }) {
     const env = environments[key]
     if (![row, env].every(r => record(r) && typeof r.createdAt === 'string' && typeof r.updatedAt === 'string')) return false
     if (!Array.isArray(env.resources) || !env.resources.length ||
-      !env.resources.every(r => r?.kind === 'dir' && typeof r.path === 'string' && isAbsolute(r.path))) return false
+      !env.resources.every(r => r?.kind === 'dir' && directory(r.path))) return false
   }
   return true
 }
@@ -66,7 +71,7 @@ function readStorage(folder, name) {
   if (data.unit.version === 3) {
     if (name === 'workspace' && !currentWorkspaces(data)) throw Error('Incomplete workspace registry')
     if (name === 'schedule' && (!record(data.tables.tasks) || Object.values(data.tables.tasks).some(task =>
-      !record(task) || !record(task.record) || Object.hasOwn(task, 'sessionId') ||
+      !record(task) || !record(task.record) || Object.hasOwn(task, 'sessionId') || Object.hasOwn(task, 'pendingDelivery') ||
       !['session', 'new', 'new_once'].includes(task.target?.kind)))) throw Error('Unverified schedule task')
   }
   return data
@@ -136,12 +141,37 @@ function retainedSchedule(workspace, schedule) {
   })
 }
 
+// Giving up rollback needs the same workspace and task evidence as a
+// post-upgrade restart, even when the operator is retrying an interrupted cleanup.
+export function assertRetirableStorage(folder) {
+  try {
+    entry(folder)
+    const workspace = readStorage(folder, 'workspace')
+    const schedule = readStorage(folder, 'schedule')
+    if (workspace?.unit.version === 3 && (!schedule ||
+      ([2, 3].includes(schedule.unit.version) && retainedSchedule(workspace, schedule)))) return
+  } catch { /* Missing, unreadable or invalid live storage must retain the backup. */ }
+  throw Error('无法确认当前工作区或任务，已保留旧版副本。')
+}
+
 // Run before Chromium selects userData. The build supplies the *engine* version,
 // not the independently versioned desktop release. This is a read-only stop
 // condition, never evidence that writers have stopped or a backup is valid.
-export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migrationPending, readUpgradeState,
-  dshVersion = import.meta.eduworkDshVersion }) {
-  if (legacyDesktopEngine(dshVersion)) return
+export function desktopUpgradeBlock(options) {
+  return inspectProfile(options, false)
+}
+
+// The launch that owns the one-shot acknowledgement must pass all the same
+// live checks as a restart. A started marker never admits a new process.
+export function assertUpgradeReady({ paths, distribution, readUpgradeState, dshVersion }) {
+  if (inspectProfile({ paths, distribution, readUpgradeState, dshVersion, argv: [] }, true)) {
+    throw Error('无法确认升级后的数据，请保留副本并检查恢复选项。')
+  }
+}
+
+function inspectProfile({ paths, distribution, argv, testRoot, migrationPending, readUpgradeState,
+  dshVersion = import.meta.eduworkDshVersion }, acknowledging) {
+  if (legacyDesktopEngine(dshVersion)) return acknowledging ? unknown : undefined
   if (!dsh04.test(dshVersion)) return unknown
   // The deployed portable helper rolls back binaries and relaunches the old
   // executable on a failed handshake. It cannot roll back 0.4 data.
@@ -159,24 +189,27 @@ export function desktopUpgradeBlock({ paths, distribution, argv, testRoot, migra
     for (const current of [userRoot, ...chain]) {
       entry(current)
     }
+    const hasHome = entry(home) && readdirSync(home).length > 0
+    const hasBrowser = entry(userData) && readdirSync(userData).length > 0
     const history = join(dataRoot, 'upgrade-0.4')
     const hasHistory = entry(history) && readdirSync(history).length > 0
+    if (acknowledging && !hasHistory) return unknown
     if (hasHistory) {
-      // Only the recovery provider can interpret generations. Until it is
-      // bundled, a nonempty history cannot authorize an ordinary launch.
+      // Retirement gives up rollback. It never waives the live checks below.
       const phase = readUpgradeState?.({ paths, distribution })
       if (phase === 'restoring') return '上次恢复尚未完成。请保留原目录和副本，继续恢复后再启动。'
       if (phase === 'restored') return '已回退到旧版，请保留新版归档并重新确认升级。'
-      if (phase === 'started') return '上次升级未完成，请先检查恢复选项。'
+      if (phase === 'started' && !acknowledging) return '上次升级未完成，请先检查恢复选项。'
       if (phase === 'protected') return '旧版数据已备份，请确认是否继续升级。'
-      if (phase !== 'ready') return '无法确认升级记录，请保留原目录和副本，检查升级状态后再启动。'
+      if (acknowledging ? phase !== 'started' : phase !== 'ready' && phase !== 'retired') {
+        return '无法确认升级记录，请保留原目录和副本，检查升级状态后再启动。'
+      }
     }
     // Legacy Wails imports happen later in startup, even for an empty target.
     if (migrationPending) return '检测到待处理的迁移记录。请保留原目录和迁移记录，确认迁移状态后再启动。'
     if (argv.includes('--eduwork-migration')) return legacy
-    const hasHome = entry(home) && readdirSync(home).length > 0
-    const hasBrowser = entry(userData) && readdirSync(userData).length > 0
     const previous = entry(logs) ? read(join(logs, 'desktop-start.json')) : undefined
+    if (acknowledging && previous?.dshVersion !== dshVersion) return unknown
     if (!hasHome && !hasBrowser && !previous) {
       if (hasHistory) return unknown
       if (entry(join(userRoot, '.eduwork-migration.json'), false)) return unknown

@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { assertNoLinks, copyBytes, copyPlan, exists, publishVerifiedCopy, requiredSpace, sourceEntry } from './migration-files.mjs'
 import { atomicJSON, checkDesktopHomeOwner } from '../../dsh-host/product-profile.mjs'
 import { readMigrationJSON } from './first-run-migration-intent.mjs'
+import { assertRetirableStorage } from './upgrade-preflight.mjs'
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const generationId = (key, parent, hash) => digest([key, parent, hash]).slice(0, 16)
@@ -126,7 +127,9 @@ export function readUpgradeState(options) {
   return livePhase(locations(options))
 }
 
-const isSchedule = target => (process.platform === 'win32' ? target.toLowerCase() : target) === join('dsh/storages/schedule.json')
+// A case-insensitive data volume can be mounted on any supported platform.
+// Keep every spelling in the backup and never restore it into an active home.
+const isSchedule = target => target.toLowerCase() === join('dsh/storages/schedule.json')
 const attachments = 'dsh/attachments'
 async function inventory(state, folder) {
   const root = folder ?? state.root
@@ -286,10 +289,6 @@ async function cleanupCandidates(options, selected) {
     const token = digest([state.id, cycle.id, receipt.hash, phase])
     if (retire) {
       if (phase !== 'ready' && phase !== 'retired') break
-      if (phase === 'ready') {
-        const workspace = liveStorage(state, 'workspace')
-        if (workspace?.global?.initialized !== true || !workspace.tables.workspaces) throw Error('无法确认当前工作区，已保留旧版副本。')
-      }
     } else if (current && !restored) {
       if (receipt.parent && phase !== 'retired') await original(cycle)
       continue
@@ -303,7 +302,19 @@ async function cleanupCandidates(options, selected) {
     if (token === selected) break
   }
   await offline(options)
-  if (locations(options).id !== state.id || directory(state.pending)) throw Error('升级记录已变化，请重新确认。')
+  const latest = locations(options)
+  if (latest.id !== state.id || directory(state.pending)) throw Error('升级记录已变化，请重新确认。')
+  if (retire && candidates.length) {
+    // Recheck after the asynchronous backup scan, for both preview and
+    // execution. A prior consent to retire cannot vouch for current data.
+    if (phaseOf(latest) !== candidates[0].phase) throw Error('升级记录已变化，请重新确认。')
+    const folder = latest.live['dsh/storages']
+    assertRetirableStorage(folder)
+    // On a case-sensitive disk the normal reader misses a second task table.
+    if (readdirSync(folder).some(name => name !== 'schedule.json' && name.toLowerCase() === 'schedule.json')) {
+      throw Error('任务表文件名异常，已保留旧版副本。')
+    }
+  }
   return candidates
 }
 
