@@ -16,13 +16,15 @@ async function fixture(options = {}) {
   const page = await browser.newPage({ viewport: { width: 830, height: 760 } })
   page.setDefaultTimeout(5000)
   page.on('pageerror', e => errors.push(e.message))
+  page.on('console', msg => { if (msg.text().includes('same key')) errors.push(msg.text()) })
   const darkTokens = options.dark ? `:root{--dsw-alias-bg-layer-1:#232324;--dsw-alias-bg-layer-2:#1d1d1f;--dsw-alias-bg-layer-3:#2a2a2c;--dsw-alias-border-l2:#ffffff1f;--dsw-alias-label-primary:#f5f5f5;--dsw-alias-label-secondary:#cfd3d6;--dsw-alias-label-tertiary:#9ea3a8;--dsw-alias-state-business-primary:#7aaaff;--dsw-alias-label-primary-foreground:#0f1115;--dsw-alias-state-success-primary:#22c55e;--dsw-alias-state-error-primary:#f25a5a;}body{background:#18181a;color:#f5f5f5}` : ''
   await page.setContent(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
     body{margin:0;font:14px "Microsoft YaHei UI",sans-serif;color:#20232a}
     button{font-family:inherit}main{padding:30px 36px}textarea{position:absolute;left:3px;top:4px;width:4px;height:24px;opacity:0}
     ${darkTokens}
   </style><body><textarea></textarea><div id="sidebar"></div><main></main><div id="login" role="dialog" aria-modal="true">登录</div></body></html>`)
-  for (const lib of ['react', 'react-dom']) await page.addScriptTag({ path: join(runtime, 'node_modules', lib, 'umd', lib + '.production.min.js') })
+  const build = options.missing ? '.development.js' : '.production.min.js'
+  for (const lib of ['react', 'react-dom']) await page.addScriptTag({ path: join(runtime, 'node_modules', lib, 'umd', lib + build) })
   await page.evaluate(() => {
     window.clients = []
     window.__ModuleLoader__ = { load: entry => window.clients.push(entry.factory(name => {
@@ -200,17 +202,25 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 400)
   await page.close()
   for (const missing of [0, 2]) {
-    const migrated = await fixture({ migrated: true, missing, receipt: { canCleanLegacy: true } })
+    const migrated = await fixture({ migrated: true, missing, receipt: {
+      canCleanLegacy: true, workspacesMovedTotal: 2,
+      workspacesMoved: ['main', 'extra'].map(from => ({ id: 'project', from, to: 'new/' + from })),
+      workspacesMissing: missing ? ['absent-a', 'absent-b'].map(path => ({ id: 'project', path })) : [],
+    } })
     await migrated.waitForTimeout(1300)
     assert.equal(await migrated.locator('aside').count(), 0)
     await migrated.locator('#login').evaluate(el => el.remove())
-    await migrated.getByText(missing ? /有 2 个工作区未找到/ : /旧版目录已保留/).waitFor()
-    await migrated.getByText(missing ? '请核对迁移的工作区' : /今后请从桌面或开始菜单/).waitFor()
+    await migrated.getByText(missing ? /有 2 个工作目录未找到/ : /旧版目录已保留/).waitFor()
+    await migrated.getByText(missing ? '请核对迁移的工作目录' : /今后请从桌面或开始菜单/).waitFor()
     assert.equal(await migrated.getByText('已升级至标准安装版').count(), missing ? 0 : 1)
     assert.equal(await migrated.getByText('old-copy').count(), 0)
     if (out && !missing) await migrated.screenshot({ path: join(out, 'migration.png') })
     await migrated.getByText('查看详情').click()
     await migrated.getByText('old-copy').waitFor()
+    for (const path of ['main → new/main', 'extra → new/extra', ...(missing ? ['absent-a', 'absent-b'] : [])])
+      await migrated.getByText(path, { exact: true }).waitFor()
+    assert.deepEqual(errors, [])
+    if (out && missing) await migrated.screenshot({ path: join(out, 'migration-directories.png') })
     assert.equal(await migrated.getByText('检查可清理文件').count(), 0)
     await migrated.getByText('知道了').click()
     assert.equal(await migrated.locator('aside').count(), 0)
@@ -235,6 +245,7 @@ try {
   for (const version of ['0.4.16', '0.4.16-dev.20261217.1', '0.4.17']) {
     const page = await fixture({ version, releaseNotesPage: archive, update: { policy: version.includes('-') ? 'stable' : 'development' } })
     await page.evaluate(() => window.about())
+    await page.locator('[data-eduwork-about] header p').filter({ hasText: version }).waitFor()
     const link = page.getByRole('link', { name: /更新日志/ })
     assert.equal(await link.getAttribute('href'), 'https://example.org/changes?lang=en&version=' + version)
     await page.close()

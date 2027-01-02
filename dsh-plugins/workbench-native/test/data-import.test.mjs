@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, writeFile, rm, readdir, symlink, stat } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm, readdir, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -38,28 +38,6 @@ test('legacy v0 descriptor v2 imports losslessly and remains usable by the curre
  }finally{await importer.close();await dst.close()}
 })
 
-for (const location of ['external', 'inside-program']) test(`missing ${location} workspace preserves and registers the conversation in a new empty directory`, {skip:!runtime},async t=>{
- const req=createRequire(join(runtime,'package.json')),load=name=>import(pathToFileURL(req.resolve(name)))
- const [{Context},jsonlModule,{sessionFormatCatalog:formats}]=await Promise.all([load('@deepseek-ai/cordis'),load('@deepseek-ai/dsh-session-persistence-jsonl'),load('@deepseek-ai/dsh-session-format-catalog')])
- const Jsonl=jsonlModule.default??jsonlModule
- const root=await mkdtemp(join(tmpdir(),'eduwork-cross-machine-'));t.after(()=>rm(root,{recursive:true,force:true}))
- const source=join(root,'old'),home=join(root,'new'),missing=join(location==='external'?root:source,'not-on-this-machine','project')
- await mkdir(home)
- const openStore=async path=>{const ctx=new Context();await ctx.plugin(Jsonl,{root:path,compression:'zstd'});return{persistence:ctx.sessionPersistence,close:()=>ctx.fiber.dispose()}}
- const src=await openStore(join(source,'data/dsh/sessions')),dst=await openStore(join(home,'sessions'))
- const registered=[]
- const importer=new DataImporter({home,persistence:dst.persistence,openStore,loadFormats:()=>loadImportFormats(load),register:async(cwd,id)=>registered.push({cwd,id})})
- try{
-  const h=await src.persistence.create({version:formats.currentVersion,id:'cross-machine-fixture',createdAt:100,cwd:missing,isSeeded:false,delegationDepth:0,agentPreset:'standard'})
-  await h.append([{seq:0,type:'session/title',time:100,data:{title:'Retained history',source:{kind:'user'},messageSeqs:[]}}]);await h.flush();await h.close()
-  importer.preview(source);await importer.running;assert.equal(importer.status().total,1)
-  importer.start(importer.status().id);await importer.running
-  assert.equal(importer.status().imported,1,JSON.stringify(importer.status()))
-  assert.ok(importer.status().warnings.some(w=>w.includes('原工作区不在此机器上')))
-  const restored=await dst.persistence.open('cross-machine-fixture','read')
-  try{assert.notEqual(restored.header.cwd,missing);assert.equal((await stat(restored.header.cwd)).isDirectory(),true);assert.deepEqual(await readdir(restored.header.cwd),[]);assert.equal((await restored.read()).events[0].data.title,'Retained history');assert.deepEqual(registered,[{cwd:restored.header.cwd,id:'cross-machine-fixture'}])}finally{await restored.close()}
- }finally{await importer.close();await src.close();await dst.close()}
-})
 test('imports old and current logs through official persistence, keeps conflicts and skips repeats', { skip: !runtime }, async () => {
  const req=createRequire(join(runtime,'package.json')),load=name=>import(pathToFileURL(req.resolve(name)))
  const [{Context},jsonlModule]=await Promise.all([load('@deepseek-ai/cordis'),load('@deepseek-ai/dsh-session-persistence-jsonl')])
