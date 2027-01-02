@@ -218,6 +218,18 @@ test('cache saves are non-PR writes, non-blocking, and subset workflows never wr
   assert.match(packages, /pkg_npm_enabled == 'true'/)
 })
 
+test('DSH 0.4 checks main PRs but only compiles desktop inputs on explicit request', async () => {
+  const [{ source }] = await workflows(['validate-dsh040.yml'])
+  assert.match(source, /pull_request:\s+branches: \[integration\/dsh-0\.4, main\]/)
+  assert.match(source, /push:\s+branches: \[integration\/dsh-0\.4\]/)
+  assert.match(source, /workflow_dispatch:\s+inputs:\s+desktop:\s+(?:description: .+\s+)?type: boolean\s+default: false/)
+  const desktop = jobsFrom(source).find(job => job.name === 'desktop')
+  assert.ok(desktop)
+  assert.match(desktop.text, /^    if: github\.event_name == 'workflow_dispatch' && inputs\.desktop$/m)
+  assert.match(desktop.text, /os: \[windows-latest, macos-26, macos-26-intel\]/)
+  assert.ok(desktop.text.includes('node core/scripts/dsh040/desktop-stages.mjs --source-services'))
+})
+
 test('workflows pin the Node version for the Runtime each job uses', async () => {
   const manifest = JSON.parse(await readFile(join(root, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'), 'utf8'))
   const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.5/LOCK.json'
@@ -225,7 +237,7 @@ test('workflows pin the Node version for the Runtime each job uses', async () =>
   const entries = (await readdir(join(root, '.github/workflows'))).filter(name => /\.ya?ml$/i.test(name)).sort()
   const developmentPath = 'third_party/dsh/candidate-v0.4.0-rc.2/LOCK.json'
   const development = JSON.parse(await readFile(join(root, developmentPath), 'utf8'))
-  const candidateJobs = ['packages-release.yml/pack', 'packages.yml/check', 'validate-dsh030.yml/smoke', 'validate-dsh040.yml/smoke']
+  const candidateJobs = ['packages-release.yml/pack', 'packages.yml/check', 'validate-dsh030.yml/smoke', 'validate-dsh040.yml/desktop', 'validate-dsh040.yml/smoke']
   const verified = []
   const requiredNodeWorkflows = new Set(allWorkflowNames)
   let checked = 0
@@ -233,7 +245,6 @@ test('workflows pin the Node version for the Runtime each job uses', async () =>
     const source = await readFile(join(root, '.github/workflows', name), 'utf8')
     if (name === 'validate-dsh030.yml') assert.ok(source.includes('--lock ' + candidatePath + ' --output dist/dsh030'))
     if (name === 'validate-dsh040.yml') {
-      assert.match(source, /pull_request:\s+branches: \[integration\/dsh-0\.4\]/)
       assert.match(source, /os: \[ubuntu-latest, windows-latest\]/)
       assert.ok(source.includes('--source npm --lock ' + developmentPath + ' --output dist/dsh040'))
       assert.ok(source.includes('node scripts/dsh040/web-smoke.mjs --runtime dist/dsh040 --plugin packages/dsh-decision'))
