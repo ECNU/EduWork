@@ -1,21 +1,26 @@
+import { realpathSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { readMigrationJSON } from './first-run-migration-intent.mjs'
+import { assertUpgradeReady, desktopUpgradeBlock, legacyDesktopEngine } from './upgrade-preflight.mjs'
 
 // Main process only. The caller owns exclusive access for the whole operation,
 // including the handoff from begin to the first Chromium/Host write. Neither
 // a task drain nor a process-list snapshot on its own establishes that lease.
 // The recovery provider owns the data, generation identifiers and receipts.
-export function desktopUpgradeSession({ recovery, paths, distribution, isOffline }) {
+export function desktopUpgradeSession({ recovery, paths, distribution, isOffline, dshVersion = import.meta.eduworkDshVersion }) {
   const options = { paths, distribution, isOffline }
   const phase = () => recovery.readUpgradeState(options)
   async function check(...allowed) {
-    if (await isOffline() !== true) throw Error('请先完全退出旧版和新版客户端。')
+    if (typeof isOffline !== 'function' || await isOffline() !== true) throw Error('请先完全退出旧版和新版客户端。')
     const owner = readMigrationJSON(join(paths.home, '.eduwork-desktop-home.json'))
     if (owner?.schemaVersion !== 1 || owner.shell !== 'electron' || owner.distribution !== distribution) {
       throw Error('无法确认升级目录归属。')
     }
     const current = phase()
     if (!allowed.includes(current)) throw Error('当前升级状态不允许此操作，请重新检查升级记录。')
+    if (current === 'retired' && (legacyDesktopEngine(dshVersion) || desktopUpgradeBlock({
+      paths, distribution, dshVersion, argv: [], readUpgradeState: recovery.readUpgradeState,
+    }))) throw Error('无法确认当前数据，已保留剩余副本。')
     return current
   }
   function estimate(value) {
@@ -49,6 +54,9 @@ export function desktopUpgradeSession({ recovery, paths, distribution, isOffline
         if (settled) throw Error('本次启动已结束。')
         settled = true
         if (shouldContinue() !== true) return false
+        // Chromium and Host are now running. Validate the data they produced
+        // synchronously, without taking a second offline lease or starting a new cycle.
+        assertUpgradeReady({ paths, distribution, dshVersion, readUpgradeState: phase })
         await acknowledge()
         if (phase() !== 'ready') throw Error('升级就绪记录未生效。')
         return true
@@ -57,14 +65,23 @@ export function desktopUpgradeSession({ recovery, paths, distribution, isOffline
 
     // The recovery provider owns the list and revalidates the token. The
     // caller supplies a main-process trash function, never an IPC path.
-    async cleanup(select, trash) {
-      const state = await check('protected', 'ready', 'restored')
+    async cleanup(select, trash, { retryRetired = false } = {}) {
+      // Only retry an already committed retirement. Never turn an ordinary
+      // cleanup or a stale retry into consent to retire the rollback copy.
+      const state = retryRetired === true ? await check('retired') : await check('protected', 'ready', 'restored')
+      const request = state === 'retired' ? { ...options, retireCurrent: true } : options
       if (typeof trash !== 'function') throw Error('当前无法移入回收站。')
-      const previews = await recovery.previewUpgradeCleanup(options)
+      const previews = await recovery.previewUpgradeCleanup(request)
       if (!Array.isArray(previews)) throw Error('无法核对可清理副本。')
-      const history = join(dirname(paths.home), 'upgrade-0.4')
+      let history = join(dirname(paths.home), 'upgrade-0.4')
+      if (state === 'retired' && process.platform === 'win32') {
+        const canonical = realpathSync.native(history)
+        if (canonical.toLowerCase() !== history.toLowerCase()) throw Error('无法核对可清理副本。')
+        history = canonical
+      }
       const seen = new Set()
-      const items = previews.map(({ backup, token, bytes }) => {
+      const items = previews.map(({ backup, token, bytes, phase }) => {
+        if (state === 'retired' && phase !== 'retired') throw Error('无法核对可清理副本。')
         const id = typeof backup === 'string' && basename(dirname(backup))
         if (!id || !/^[a-f0-9]{16}$/.test(id) || backup !== join(history, id, 'data') ||
           typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) || seen.has(token)) throw Error('无法核对可清理副本。')
@@ -78,7 +95,7 @@ export function desktopUpgradeSession({ recovery, paths, distribution, isOffline
       const { token, backup } = items[index]
       await check(state)
       let moved = false
-      await recovery.cleanupUpgradeBackup({ ...options, token, trash: async path => {
+      await recovery.cleanupUpgradeBackup({ ...request, token, trash: async path => {
         if (moved || path !== backup) throw Error('可清理副本已变化。')
         await check(state)
         moved = true

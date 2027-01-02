@@ -184,6 +184,23 @@ test('adding a review flag after preview never re-enables the old task table on 
   }
 })
 
+test('restore holds mixed-case task filenames even when the platform is not Windows', async t => {
+  const { workspace, options } = await fixture(t, 'darwin')
+  const task = join(dirname(workspace), 'Schedule.json')
+  const tasks = JSON.stringify({ unit: { name: 'schedule', version: 2 },
+    tables: { tasks: { one: { record: { id: 'one' }, pendingDelivery: { id: 'unsent' } } } } })
+  await put(task, tasks)
+  const { backup } = await protectUpgrade(options)
+  await beginUpgrade(options)
+  const preview = await previewUpgradeRestore(options)
+  assert.equal(preview.taskReview, true)
+  const { tasksHeld, archived } = await restoreUpgrade({ ...options, token: preview.token })
+  assert.equal(tasksHeld, true)
+  await assert.rejects(read(task), { code: 'ENOENT' })
+  assert.equal(await read(join(backup, 'dsh/storages/Schedule.json')), tasks)
+  assert.equal(await read(join(archived, 'dsh/storages/Schedule.json')), tasks)
+})
+
 test('interrupted swaps resume from disk, refuse changed data and keep the original task decision', async t => {
   const { workspace, session, options } = await fixture(t)
   const task = join(dirname(workspace), 'schedule.json')
@@ -396,6 +413,55 @@ test('retirement cannot discard the last good copy after losing the live registr
   assert.equal(readUpgradeState(options), 'ready')
   assert.equal(await read(session), 'old')
 })
+
+for (const phase of ['ready', 'retired']) {
+  test(phase + ' backup cannot be discarded if live data becomes unsafe after preview', async t => {
+    const { options, workspace } = await fixture(t)
+    const { backup } = await protectUpgrade(options)
+    const ready = await beginUpgrade(options)
+    await put(workspace, initializedWorkspace)
+    await ready()
+    const request = { ...options, retireCurrent: true }
+    if (phase === 'retired') {
+      const [{ token }] = await previewUpgradeCleanup(request)
+      await assert.rejects(cleanupUpgradeBackup({ ...request, token, trash() { throw Error('busy') } }), /busy/)
+    }
+    const [{ token }] = await previewUpgradeCleanup(request)
+    const schedule = join(dirname(workspace), 'schedule.json')
+    const task = { record: { id: 'one' }, target: { kind: 'new', create: {} } }
+    const tasks = (version, row) => JSON.stringify({ unit: { name: 'schedule', version }, tables: { tasks: { one: row } } })
+    let calls = 0
+    const clean = () => cleanupUpgradeBackup({ ...request, token, trash() { calls++ } })
+    async function blocked() {
+      await assert.rejects(previewUpgradeCleanup(request), /工作区|任务/)
+      await assert.rejects(clean(), /工作区|任务/)
+      assert.equal(calls, 0)
+      assert.equal(readUpgradeState(options), phase)
+      assert.equal(await read(join(backup, 'dsh/sessions/thread/log.zstd')), 'old')
+    }
+    for (const change of [
+      d => { d.global.workspaceIds = ['lost'] },
+      d => { d.global.pendingMutation = { kind: 'change' } },
+      d => { d.tables.workspaces = [] },
+      d => { d.tables.environments.orphan = {} },
+    ]) {
+      const data = JSON.parse(initializedWorkspace)
+      change(data)
+      await put(workspace, JSON.stringify(data))
+      await blocked()
+    }
+    await put(workspace, initializedWorkspace)
+    for (const version of [2, 3]) {
+      await put(schedule, tasks(version, { ...task, pendingDelivery: { id: 'unsent' } }))
+      await blocked()
+      await put(schedule, tasks(version, task))
+      assert.equal((await previewUpgradeCleanup(request))[0].phase, phase)
+    }
+    await rm(schedule)
+    await put(join(dirname(workspace), 'Schedule.json'), tasks(3, { ...task, pendingDelivery: {} }))
+    await blocked()
+  })
+}
 
 test('an empty archive directory cannot turn the only rollback copy into a cleanup candidate', async t => {
   const { options } = await fixture(t)
