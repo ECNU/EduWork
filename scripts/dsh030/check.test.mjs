@@ -42,11 +42,9 @@ test('desktop production pins follow the plugin build locks without installing p
   assert.throws(() => checkLock(manifest, lock, dependencies), /Unexpected production package/)
 })
 
-test('only the four staged source dependencies may use the exact published locks', async () => {
+test('only the two academic calendar dependencies may use the exact published locks', async () => {
   const { nested } = await pluginPlan()
   assert.deepEqual(nested.map(({ parent, name, version }) => [parent, name, version]), [
-    ['@eduwork/dsh-auto-approval', '@eduwork/dsh-decision', '0.1.4'],
-    ['@eduwork/dsh-calendar-subscriptions', '@eduwork/dsh-calendar', '0.1.4'],
     ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar', '0.1.4'],
     ['@eduwork/dsh-academic-calendar', '@eduwork/dsh-calendar-subscriptions', '0.1.4'],
   ])

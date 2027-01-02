@@ -23,8 +23,6 @@ const outside = (root, dir) => {
 
 // Source builds only. Remove each pair when the consumer pins the published dev package.
 const stagedPins = new Map([
-  ['@eduwork/dsh-auto-approval', ['@eduwork/dsh-decision']],
-  ['@eduwork/dsh-calendar-subscriptions', ['@eduwork/dsh-calendar']],
   ['@eduwork/dsh-academic-calendar', ['@eduwork/dsh-calendar', '@eduwork/dsh-calendar-subscriptions']],
 ])
 
