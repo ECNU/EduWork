@@ -21,8 +21,48 @@ const outside = (root, dir) => {
   return isAbsolute(path) || path === '..' || path.startsWith('..' + sep)
 }
 
+// Source builds only. Remove each pair when the consumer pins the published dev package.
+const stagedPins = new Map([
+  ['@eduwork/dsh-auto-approval', ['@eduwork/dsh-decision']],
+  ['@eduwork/dsh-calendar-subscriptions', ['@eduwork/dsh-calendar']],
+  ['@eduwork/dsh-academic-calendar', ['@eduwork/dsh-calendar', '@eduwork/dsh-calendar-subscriptions']],
+])
+
+export function stagedPin(manifest, name, sourceVersion, lock, published) {
+  const parent = manifest.name
+  assert(stagedPins.get(parent)?.includes(name), 'Unexpected internal plugin mismatch for ' + parent)
+  assert.equal(sourceVersion, '0.1.5-dev.20270102.1')
+  assert.equal(manifest.version, sourceVersion)
+  const version = manifest.dependencies[name]
+  assert.equal(version, '0.1.4')
+  assert.equal(lock.packages[''].dependencies[name], version)
+  const key = 'node_modules/' + name
+  const row = lock.packages[key]
+  assert.deepEqual(row, published.packages[key], 'Different published pin for ' + name)
+  assert(!Object.keys(lock.packages).some(path => path.startsWith(key + '/node_modules/')), 'Unexpected nested dependency for ' + name)
+  assert.equal(row.version, version)
+  assert(!row.link && !row.dev && !row.optionalDependencies)
+  assert.equal(row.resolved, 'https://registry.npmjs.org/' + name + '/-/' + name.split('/')[1] + '-' + version + '.tgz')
+  assert.match(row.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/)
+  for (const [child, pin] of Object.entries(row.dependencies ?? {})) {
+    assert.equal(manifest.dependencies[child], pin, 'Nested dependency needs its own reviewed pin')
+  }
+  return { parent, name, version }
+}
+
+export async function copyStagedPin(cwd, destination, { name, version }) {
+  const from = join(cwd, 'node_modules', name)
+  const installed = await json(join(from, 'package.json'))
+  assert.equal(installed.name, name)
+  assert.equal(installed.version, version)
+  await cp(from, join(destination, 'node_modules', name), {
+    recursive: true, force: false, errorOnExist: true, filter: file => file !== join(from, 'node_modules'),
+  })
+}
+
 export async function pluginPlan() {
-  const dependencies = {}, builds = []
+  const dependencies = {}, builds = [], nested = []
+  const published = await json(join(candidate, 'source-probe/package-lock.json'))
   const manifests = new Map()
   for (const pkg of productPackages) {
     const manifest = await json(join(repository, pkg.directory, 'package.json'))
@@ -39,7 +79,8 @@ export async function pluginPlan() {
       assert(!manifest.optionalDependencies, 'Review optional plugin dependencies')
       for (const [name, range] of Object.entries(manifest.dependencies ?? {})) {
         if (name.startsWith('@eduwork/')) {
-          assert.equal(manifests.get(name)?.version, range, 'Expected the matching internal plugin ' + name)
+          const sourceVersion = manifests.get(name)?.version
+          if (sourceVersion !== range) nested.push(stagedPin(manifest, name, sourceVersion, lock, published))
           continue
         }
         const row = lock.packages['node_modules/' + name]
@@ -49,7 +90,7 @@ export async function pluginPlan() {
       }
     }
   }
-  return { builds, dependencies }
+  return { builds, dependencies, nested }
 }
 
 export function checkLock(manifest, lock, dependencies) {
@@ -100,7 +141,7 @@ async function prepare(runtime, output, published) {
     console.log('Prepared', plugins.length, 'published npm plugins')
     return
   }
-  const { builds, dependencies } = await pluginPlan()
+  const { builds, dependencies, nested } = await pluginPlan()
   const lock = join(lockDir, 'package-lock.json')
   checkLock(await json(join(lockDir, 'package.json')), await json(lock), dependencies)
   const snapshot = await json(join(repository, 'source-receipt.json'))
@@ -126,6 +167,9 @@ async function prepare(runtime, output, published) {
         const destination = join(modules, pkg.name)
         await pacote.extract(archive, destination, { ignoreScripts: true, integrity: pack.integrity, cache: process.env.npm_config_cache })
         archives.push({ name: pkg.name, version: manifest.version, sha256: sha(bytes) })
+        for (const child of nested.filter(row => row.parent === pkg.name)) {
+          await copyStagedPin(cwd, destination, child)
+        }
       }
     } finally {
       await rm(build, { recursive: true, force: true, maxRetries: 3 })
@@ -134,7 +178,7 @@ async function prepare(runtime, output, published) {
   await checkDevelopmentPlugins(runtime, output)
   await verifyMediaTemplate(join(modules, '@eduwork/dsh-artifact-services'))
   const receipt = { developmentOnly: true, dshVersion: info.dshVersion, sourceFileSetSHA256: snapshot.fileSetSHA256,
-    productionLockSHA256: await digest(lock), builds, archives }
+    productionLockSHA256: await digest(lock), builds, archives, nested }
   await writeFile(join(output, 'development-plugins.json'), JSON.stringify(receipt, null, 2) + '\n')
   console.log('Prepared', archives.length, 'source plugins from', builds.length, 'build roots')
 }
