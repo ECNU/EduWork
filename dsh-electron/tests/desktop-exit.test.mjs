@@ -7,6 +7,36 @@ import { DesktopLifecycle } from '../src/lifecycle.mjs'
 import { DesktopDirectoryPicker } from '../src/directory-picker.mjs'
 import { EventEmitter } from 'node:events'
 
+for (const mode of ['installed', 'portable', 'retry', 'quit']) {
+  test('Host stopping follows state transitions through final quit: ' + mode, async () => {
+    const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
+    const code = source.slice(source.indexOf('function cancelDesktopStartup'), source.indexOf('export function hasPendingContentTrial'))
+    const events = [], lifecycle = new DesktopLifecycle()
+    const window = { isDestroyed: () => false, webContents: { send: (_, reason) => events.push(reason) } }
+    const exit = new DesktopExit({ confirm: async () => true, close: () => stop(), quit() {}, failed: assert.fail })
+    const { stop, notify } = new Function('desktopExit', 'lifecycle', 'mainWindow', 'WORKBENCH_IPC',
+      'directoryPicker', 'contentUpdates', 'productUpdateObserver', 'taskbar', 'desktopPet', 'taskNotifications', 'tray', 'sparkleInstalling',
+      code.replace('export async', 'async') + ';return { stop: stopDesktopForExit, notify: notifyHostStopping }')(
+      exit, lifecycle, window, { hostStopping: 'eduwork:host-stopping' }, { close() {} }, null,
+      { dispose() {} }, { update() {} }, null, null, null, false)
+    let refuse = mode === 'retry'
+    lifecycle.trackHost({ updateTasks: async action => action === 'lock' && refuse, stop: () => events.push('host') })
+    lifecycle.trackBridge({ close: () => events.push('bridge') })
+    const install = () => exit.prepareInstaller(() => stop({ beforeInstall: true, requireGraceful: true }), assert.fail)
+    if (refuse) {
+      await assert.rejects(install(), { preparationFailure: 'tasks-changed' })
+      refuse = false
+    }
+    if (mode === 'portable') {
+      notify('install')
+      exit.handoff()
+    } else if (mode !== 'quit') await install()
+    await exit.request()
+    assert.deepEqual(events, [...(mode === 'retry' ? ['install', null] : []),
+      mode === 'quit' ? 'quit' : 'install', 'host', 'bridge'])
+  })
+}
+
 for (const failure of ['tasks-changed', 'tasks-unavailable', 'redownload']) {
   test(`rejected install (${failure}) restores IPC and directory selection before retry`, async () => {
     const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
