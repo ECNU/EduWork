@@ -146,11 +146,17 @@ export function cancelDesktopStartup() {
   startupCancelled = true
   contentUpdates?.close()
 }
+const stoppingByWindow = new WeakMap()
 function notifyHostStopping(reason) {
   // This must precede the Host admission lock. The workbench RPC cannot
   // deliver the transition once new requests are refused.
   if (!mainWindow || mainWindow.isDestroyed()) return
-  try { mainWindow.webContents.send(WORKBENCH_IPC.hostStopping, reason) } catch { /* Window already closing. */ }
+  // Installer handoff and before-quit can announce the same transition.
+  if (stoppingByWindow.get(mainWindow) === reason) return
+  try {
+    mainWindow.webContents.send(WORKBENCH_IPC.hostStopping, reason)
+    stoppingByWindow.set(mainWindow, reason)
+  } catch { /* Window already closing. */ }
 }
 async function stopDesktopForExit(options) {
   const installing = options?.beforeInstall || desktopExit.installerOwnsQuit || sparkleInstalling

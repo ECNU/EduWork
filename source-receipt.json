@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.2",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2027-01-02T16:15:48.838Z",
-  "fileSetSHA256": "c8eb019cec6601ab455a7b89a2824e6d3632d23cdb2b50af5be8fec39df362dc",
+  "createdAt": "2027-01-02T18:07:02.850Z",
+  "fileSetSHA256": "f52b16d1959c2275398680f6f7a3a09ea565605db7cf5604d720c50090699db3",
   "files": [
     {
       "path": ".gitattributes",
@@ -1441,7 +1441,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "cceed8cfa09b6f187d8e9013e3d37e063d3bd25977ed58b9e71a70f3bb4b497e"
+      "sha256": "7403a65b4fe030e15cee2fc4af5c5386a327a46bdc44d136cfd1511176a78169"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1577,7 +1577,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-exit.test.mjs",
-      "sha256": "6a961e31d5f9e511c079c91bb661a5a4af7dd253a1355ae51ad0940377f3fa20"
+      "sha256": "d89bb27a1af1b29abd6e5e6f176d35202afc43dd14ea63491b810a62016595c2"
     },
     {
       "path": "dsh-electron/tests/desktop-frames.test.mjs",

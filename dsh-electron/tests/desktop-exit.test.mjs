@@ -40,7 +40,7 @@ for (const mode of ['installed', 'portable', 'retry', 'quit']) {
 for (const failure of ['tasks-changed', 'tasks-unavailable', 'redownload']) {
   test(`rejected install (${failure}) restores IPC and directory selection before retry`, async () => {
     const source = readFileSync(new URL('../src/product.mjs', import.meta.url), 'utf8')
-    const code = source.slice(source.indexOf('function notifyHostStopping'), source.indexOf('export function hasPendingContentTrial'))
+    const code = source.slice(source.indexOf('function cancelDesktopStartup'), source.indexOf('export function hasPendingContentTrial'))
     const events = [], lifecycle = new DesktopLifecycle(), exit = new DesktopExit({ failed: assert.fail })
     const window = Object.assign(new EventEmitter(), {
       isDestroyed: () => false, isMinimized: () => false, show() {}, focus() {},
