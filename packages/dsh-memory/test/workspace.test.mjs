@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { historyAccess, historyGuard, projectOf, searchWorkspace, visibleRecord } from '../lib/workspace.js'
+import { MAX_SOURCES, MemoryCore } from '../lib/core.js'
+import { historyAccess, historyGuard, projectOf, searchWorkspace, sideBoundary, visibleRecord } from '../lib/workspace.js'
 
 function fixture() {
   const a = { id: 'A', sessionIds: ['current', 'earlier', 'archived'] }
@@ -68,4 +69,49 @@ test('cwd-only tools remain blocked in other presets even if offered after start
   }
   assert.equal(historyGuard(ctx, { name: 'memory_open_thread' }), undefined)
   assert.equal(historyGuard(ctx, { name: 'read' }), undefined)
+})
+
+test('side forks exclude the live parent and other side histories before search, direct reads and citations', async () => {
+  const { ctx, a, search, core, agent } = fixture()
+  const side = { session: { id: 'side-early', header: { parentSession: 'current' } } }
+  a.sessionIds.push('side-early', 'side-later')
+  const blocked = ['current', 'side-later']
+  search.search = async request => {
+    assert.deepEqual(request.includeSessionIds, ['earlier'])
+    return { items: [...blocked, 'earlier'].map(sessionId => ({ sessionId, match: { seq: 4, snippet: 'later' } })) }
+  }
+  const page = await searchWorkspace(ctx, core, { agent: side }, 'later', 5)
+  assert.deepEqual(page.results.map(row => row.sessionId), ['earlier'])
+  for (const id of blocked) assert.throws(() => historyAccess(ctx, core, side).authorize(id), { code: 'PRIOR_CHAT_UNAVAILABLE' })
+  const row = { sources: [...blocked, 'earlier'].map(sessionId => ({ kind: 'session', sessionId, eventSeq: 4 })), citations: [] }
+  assert.deepEqual(visibleRecord(ctx, core, side, row).citations, ['earlier:4'])
+  agent.session.header.parentSession = 'earlier' // ordinary forks are unaffected
+  historyAccess(ctx, core, agent).authorize('earlier')
+  core.enabled = false
+  await assert.rejects(searchWorkspace(ctx, core, { agent: side }, 'later', 5), { code: 'PRIOR_CHAT_SEARCH_DISABLED' })
+})
+
+test('side recall filters mixed-source records before ranking, access counts and duplicate merging', async () => {
+  class Table extends Map {
+    async put(key, value) { this.set(key, value) }
+    async update(key, change) { this.set(key, change(this.get(key))) }
+  }
+  const core = new MemoryCore(new Table(), new Table(), () => ({}), new Table())
+  const boundary = sideBoundary({ session: { id: 'side-early', header: { parentSession: 'parent' } } })
+  const many = Array.from({ length: MAX_SOURCES }, (_, i) => ({ kind: 'session', sessionId: 'unrelated-' + i }))
+  assert.equal(boundary.permitsRecord({ sources: many }), false)
+  assert.equal(boundary.permitsRecord({ sources: many.slice(1) }), true)
+  assert.equal(sideBoundary({ session: { id: 'ordinary', header: { parentSession: 'parent' } } }).permitsRecord, undefined)
+  const hidden = { content: 'library future', scope: 'project', project: 'workspace:A', importance: 3,
+    sources: ['other', 'parent'].map(sessionId => ({ kind: 'session', sessionId, eventSeq: 4 })) }
+  const { stored } = await core.remember(hidden)
+  const visible = await core.remember({ scope: 'user', content: 'library preference' })
+  const query = { query: 'library', project: hidden.project, limit: 1 }
+  const page = await core.recall({ ...query, ...boundary, touch: true })
+  assert.deepEqual(page.results.map(row => row.id), [visible.stored.id])
+  assert.equal(core.get(stored.id).accessCount, 0)
+  assert.equal((await core.recall(query)).results[0].id, stored.id)
+  const copy = await core.remember({ ...hidden, sources: [{ kind: 'session', sessionId: 'side-early' }] }, boundary)
+  assert.equal(copy.merged, false)
+  assert.equal(core.get(stored.id).revision, 1)
 })
