@@ -51,3 +51,19 @@ test('desktop-services and workbench-native no longer proxy desktop workbench ac
   const schemas = await readFile(new URL('../../dsh-plugins/workbench-native/lib/typert-schemas.js', import.meta.url), 'utf8')
   assert.doesNotMatch(schemas, /\['desktop',/)
 })
+
+test('portable migration reuses the localized DSH task-preparation error helper', async () => {
+  const product = await readFile(new URL('../src/product.mjs', import.meta.url), 'utf8')
+  const start = product.indexOf('migration = createPortableMigration(')
+  const end = product.indexOf('portableUpdates = updateCoordinator(', start)
+  assert.ok(start > 0 && end > start)
+  const block = product.slice(start, end)
+  assert.doesNotMatch(block, /inspectTasks:\s*\(\)\s*=>\s*lifecycle\.updateTasks\('inspect'\)/)
+  assert.match(block, /toPreparationError/)
+})
+
+test('about-browser exercises window.eduworkDesktop instead of the removed remote.workbench.desktop RPC', async () => {
+  const source = await readFile(new URL('../../dsh-plugins/workbench-native/test/about-browser.mjs', import.meta.url), 'utf8')
+  assert.match(source, /window\.eduworkDesktop\s*=/)
+  assert.doesNotMatch(source, /\bdesktop:\s*async\s+action\s*=>/)
+})

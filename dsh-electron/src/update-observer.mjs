@@ -181,6 +181,14 @@ export function createUpdateObserver({ readStatus, presentError, idleInterval = 
       if (!live || status === null || typeof status !== 'object') return
       apply(status, ++nextTicket)
     },
+    /** Discard any cached or pre-rollback in-flight snapshot so the next read fetches fresh state. */
+    invalidate() {
+      if (!live) return
+      hasStatus = false
+      lastStatusAt = -Infinity
+      inFlight = undefined
+      appliedTicket = ++nextTicket
+    },
     dispose() {
       if (!live) return
       live = false

@@ -65,6 +65,27 @@ async function fixture(options = {}) {
     let job = { state: 'idle' }
     const update = { enabled: true, state: 'up_to_date', canToggle: true, policy: 'stable', ...options.update }
     let portableMigration = options.portableMigration ? { ...options.portableMigration } : undefined
+    if (!options.web) {
+      window.eduworkDesktop = {
+        workbench: async action => {
+          window.calls.push(action)
+          if (action === 'status' && options.statusFailure) throw new Error('status temporarily unavailable')
+          if (action === 'diagnostics') return { filename: 'EduWork-diagnostics-test.zip', archive: 'UEsDBA==' }
+          if (action === 'use-development-updates') update.policy = 'development'
+          if (action === 'disable-software-updates') update.enabled = false
+          if (action === 'download-portable-migration' && portableMigration) {
+            portableMigration = { ...portableMigration, state: 'downloading', busy: true, downloadedBytes: 44564480, totalBytes: 178257920, cancellable: true }
+          }
+          if (action === 'cancel-portable-migration' && portableMigration) {
+            portableMigration = { ...portableMigration, state: 'available', busy: false, cancellable: false }
+          }
+          return { shell: 'electron', version, update: { ...update }, portableMigrationHint: options.hint,
+            portableMigration: portableMigration ? { ...portableMigration } : undefined,
+            contentUpdate: { enabled: true, state: 'current', configuration: true, skills: true, configurationRevision: 12 } }
+        },
+        onHostStopping: () => () => {},
+      }
+    }
     let openedAboutCount = 0
     const settingsStore = { create: () => ({ actions: { openSection: section => {
       if (section === 'about') {
@@ -99,22 +120,6 @@ async function fixture(options = {}) {
             return ok({ ...receipt, cleanup: result.cleanup, canCleanLegacy: !result.cleanup.completed })
           }
           return ok({ ...receipt })
-        },
-        desktop: async action => {
-          window.calls.push(action)
-          if (action === 'status' && options.statusFailure) throw new Error('status temporarily unavailable')
-          if (options.web) return ok({ shell:'web' })
-          if (action === 'diagnostics') return ok({filename:'EduWork-diagnostics-test.zip',archive:'UEsDBA=='})
-          if (action === 'use-development-updates') update.policy = 'development'
-          if (action === 'disable-software-updates') update.enabled = false
-          if (action === 'download-portable-migration' && portableMigration) {
-            portableMigration = { ...portableMigration, state: 'downloading', busy: true, downloadedBytes: 44564480, totalBytes: 178257920, cancellable: true }
-          }
-          if (action === 'cancel-portable-migration' && portableMigration) {
-            portableMigration = { ...portableMigration, state: 'available', busy: false, cancellable: false }
-          }
-          return ok({ shell: 'electron', version, update: { ...update }, portableMigrationHint:options.hint, portableMigration: portableMigration ? { ...portableMigration } : undefined,
-            contentUpdate: { enabled: true, state: 'current', configuration: true, skills: true, configurationRevision: 12 } })
         },
       },
     }
@@ -419,18 +424,16 @@ try {
   assert.equal(await web.getByRole('button', { name: '扩展操作' }).count(), 0)
   await web.close()
   for (const desktopBridge of [true, false]) {
-    const offline = await fixture({statusFailure:true, desktopBridge, web:!desktopBridge})
+    const offline = await fixture({statusFailure:true, desktopBridge})
     await offline.locator('#login').evaluate(el => el.remove())
     await offline.evaluate(() => window.about())
     await offline.getByRole('button', {name:'重试读取状态'}).waitFor()
-    assert.equal(await offline.locator('[data-about-import]').count(), desktopBridge ? 1 : 0)
+    assert.equal(await offline.locator('[data-about-import]').count(), 1)
     const diagnostics = offline.getByRole('button', {name:'导出诊断包'})
-    assert.equal(await diagnostics.count(), desktopBridge ? 1 : 0)
-    if (desktopBridge) {
-      const file = offline.waitForEvent('download')
-      await diagnostics.click()
-      assert.equal((await file).suggestedFilename(), 'EduWork-diagnostics-test.zip')
-    }
+    assert.equal(await diagnostics.count(), 1)
+    const file = offline.waitForEvent('download')
+    await diagnostics.click()
+    assert.equal((await file).suggestedFilename(), 'EduWork-diagnostics-test.zip')
     await offline.close()
   }
   const switched = await fixture({migrated:true,receipt:{sameVersion:true,sourceVersion:'0.4.16'}})

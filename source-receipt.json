@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.2",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2027-01-02T18:07:02.850Z",
-  "fileSetSHA256": "f52b16d1959c2275398680f6f7a3a09ea565605db7cf5604d720c50090699db3",
+  "createdAt": "2027-01-02T19:38:41.228Z",
+  "fileSetSHA256": "11c5af77f042e3c734e82dd909e5fedccee2332910d58703f84df9c6574dbcb9",
   "files": [
     {
       "path": ".gitattributes",
@@ -1441,7 +1441,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "7403a65b4fe030e15cee2fc4af5c5386a327a46bdc44d136cfd1511176a78169"
+      "sha256": "b9f4fde46dc28bc46b7d94aa5c3ea018d06a21fde0dc65e575ea516345308fdc"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1513,11 +1513,11 @@
     },
     {
       "path": "dsh-electron/src/update-coordinator.mjs",
-      "sha256": "1c257780c66407bae0d55d1d8d8d4ca2d037b9abcff1d31448c4e6421949208f"
+      "sha256": "c1f5120fd3161eb2ed9d795f06b04321633ad3b979726712837508b550bc8d77"
     },
     {
       "path": "dsh-electron/src/update-observer.mjs",
-      "sha256": "a869204353a27790614e816ade62e4390a7c260afada91193d8073c7e4e75eca"
+      "sha256": "2e7a1dc9778d9b38e1133d929a2f8634b9b6567577a62bfb5b310639a755b6fa"
     },
     {
       "path": "dsh-electron/src/update-presentation.mjs",
@@ -1525,7 +1525,7 @@
     },
     {
       "path": "dsh-electron/src/update-workbench.mjs",
-      "sha256": "a67f0a8597a7583c106708333b370a6d7e31e435eb0fd30c19bf642b7d08cc19"
+      "sha256": "d18a8aeb7da047c31d17558a7b5766fe181a934903e0d1b86426a170b17f4801"
     },
     {
       "path": "dsh-electron/src/upgrade-preflight.mjs",
@@ -1569,7 +1569,7 @@
     },
     {
       "path": "dsh-electron/tests/content-coordinator.test.mjs",
-      "sha256": "57d0329e7a86e237c8438a2f72f94aadb50257928cb98102d3bfa2747aff531b"
+      "sha256": "61dcad5252b5ffc735c220754b9444f96c90e518093f478022680db73a2eebf4"
     },
     {
       "path": "dsh-electron/tests/create-macos-archive.test.mjs",
@@ -1577,7 +1577,7 @@
     },
     {
       "path": "dsh-electron/tests/desktop-exit.test.mjs",
-      "sha256": "d89bb27a1af1b29abd6e5e6f176d35202afc43dd14ea63491b810a62016595c2"
+      "sha256": "50658c19ad476cf5a64eac880d0b8fb2118d114bdba30aaafce8c28901b0fd1a"
     },
     {
       "path": "dsh-electron/tests/desktop-frames.test.mjs",
@@ -1869,7 +1869,7 @@
     },
     {
       "path": "dsh-electron/tests/update-observer.test.mjs",
-      "sha256": "f103db29e2b15ba081c7755d7dcf0fe56ad99fa4d6ae94bd3fe9255d305ec65c"
+      "sha256": "30de598ec126725d89d499719c8264c4e79d7ff40188fddc97c49476e432e8b4"
     },
     {
       "path": "dsh-electron/tests/update-policy.test.mjs",
@@ -1881,7 +1881,7 @@
     },
     {
       "path": "dsh-electron/tests/update-workbench.test.mjs",
-      "sha256": "f0b0710f4e2c09594902aa32b4abe09dc1cfc7894c7a261b30e2c4061ef0f220"
+      "sha256": "d24583ec7e201afc8301e511d185a7464874b34327fe0c1a65690b753a455141"
     },
     {
       "path": "dsh-electron/tests/updater-manifest.test.mjs",
@@ -1921,7 +1921,7 @@
     },
     {
       "path": "dsh-electron/tests/workbench.test.mjs",
-      "sha256": "def79ea6d0271f20d856e3337404699a54be0375e864bceb928635bd5a173189"
+      "sha256": "9e62ed1015d4e1c4924dd21d6a42cea20d775a9b02970b7afde4524bda1add12"
     },
     {
       "path": "dsh-electron/tests/workspace-access.test.mjs",
@@ -3941,11 +3941,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "f1d18e5e8c7c96d8a3aff15c69adfa4b71871a77f97e4f01258178e580dd01d7"
+      "sha256": "1282c004808db7d3f3956624c3e3afb4873b7a1da685b497893d516dde25be34"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
-      "sha256": "ffb2476255b1454f2e3e68d6fac905f582ac66bb2773f43160ab2daa4694fa6e"
+      "sha256": "738a63d7c63b9f6c5b54fd5f5498147c88855941471ea0ec6b413d72cffd23d8"
     },
     {
       "path": "dsh-plugins/workbench-native/test/build-client.test.mjs",
@@ -4001,11 +4001,11 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates-browser.mjs",
-      "sha256": "a413c26ec643064e317226db74b417d300b1aedfc4b4bfd64b7146bade4c99f9"
+      "sha256": "25ef30dcb924128a54e20a847b0a03d530aeeb095cac3c9cee5577664a5eb88c"
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "082b8b5ab693c4f3c5d0c19ca76f452f7470f6a710d05d1211b09d5ae483a99a"
+      "sha256": "c324b036a21453fca25466767393ce01a64bc704a2b2fd6817823c1e169a87bf"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",

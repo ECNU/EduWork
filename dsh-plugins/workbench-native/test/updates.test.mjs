@@ -1040,3 +1040,47 @@ test('DataImportPanel renders safely before initial status arrives and covers sc
   const errored = renderWithJob({ id: '1', state: 'error', message: '目录不可读' })
   assert.match(find(errored, node => node.props?.role === 'alert' && find(node, child => child.children?.includes('目录不可读'))).props.style.color, /state-error-primary/)
 })
+
+test('aborted handoff still applies the authoritative install result and error even when resume polls a stale cache', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  let notifyStopping
+  const window = Object.assign(new EventTarget(), {
+    eduworkDesktop: { onHostStopping: fn => { notifyStopping = fn; return () => {} } },
+  })
+  const { createUpdateController } = loadUpdates(render, undefined, (_, snapshot) => snapshot(), undefined, window)
+  const ready = { shell: 'electron', phase: 'ready', update: { enabled: true, state: 'ready', latestVersion: '0.5.2' } }
+  const redownload = { shell: 'electron', phase: 'available', message: '无法读取已下载的安装包，请重新下载。',
+    update: { enabled: true, state: 'available', latestVersion: '0.5.2', error: '无法读取已下载的安装包，请重新下载。' } }
+  let finishInstall, mode = 'return'
+  const controller = createUpdateController(action => {
+    if (action === 'status') return ready
+    if (action === 'install-update') {
+      notifyStopping('install')
+      notifyStopping(null)
+      return new Promise((resolve, reject) => {
+        finishInstall = () => mode === 'return' ? resolve(redownload) : reject(Error('更新任务被阻止'))
+      })
+    }
+    return ready
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status?.update?.state, 'ready')
+
+  const pending = controller.run('install-update')
+  await nextTurn()
+  finishInstall()
+  await pending
+  assert.equal(controller.getSnapshot().status?.update?.state, 'available')
+  assert.equal(controller.getSnapshot().status?.update?.error, '无法读取已下载的安装包，请重新下载。')
+  assert.equal(controller.getSnapshot().working, '')
+
+  mode = 'throw'
+  const failing = controller.run('install-update')
+  await nextTurn()
+  finishInstall()
+  await failing
+  assert.equal(controller.getSnapshot().error, '更新任务被阻止')
+  assert.equal(controller.getSnapshot().working, '')
+})

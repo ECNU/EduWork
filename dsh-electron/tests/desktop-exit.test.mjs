@@ -18,7 +18,7 @@ for (const mode of ['installed', 'portable', 'retry', 'quit']) {
       'directoryPicker', 'contentUpdates', 'productUpdateObserver', 'taskbar', 'desktopPet', 'taskNotifications', 'tray', 'sparkleInstalling',
       code.replace('export async', 'async') + ';return { stop: stopDesktopForExit, notify: notifyHostStopping }')(
       exit, lifecycle, window, { hostStopping: 'eduwork:host-stopping' }, { close() {} }, null,
-      { dispose() {} }, { update() {} }, null, null, null, false)
+      { dispose() {}, invalidate() {} }, { update() {} }, null, null, null, false)
     let refuse = mode === 'retry'
     lifecycle.trackHost({ updateTasks: async action => action === 'lock' && refuse, stop: () => events.push('host') })
     lifecycle.trackBridge({ close: () => events.push('bridge') })
@@ -51,9 +51,10 @@ for (const failure of ['tasks-changed', 'tasks-unavailable', 'redownload']) {
     })
     const picker = new DesktopDirectoryPicker({ getWindow: () => window,
       showOpenDialog: async () => ({ canceled: false, filePaths: ['chosen'] }) })
-    const stop = new Function('directoryPicker', 'lifecycle', 'desktopExit', 'mainWindow', 'contentUpdates', 'WORKBENCH_IPC',
+    const stop = new Function('directoryPicker', 'lifecycle', 'desktopExit', 'mainWindow', 'contentUpdates', 'productUpdateObserver', 'WORKBENCH_IPC',
       code.replace('export async', 'async') + ';return stopDesktopForExit')(
-      picker, lifecycle, exit, window, { close: () => events.push('close') }, { hostStopping: 'eduwork:host-stopping' })
+      picker, lifecycle, exit, window, { close: () => events.push('close') },
+      { invalidate: () => events.push('invalidate') }, { hostStopping: 'eduwork:host-stopping' })
     let retry = false
     lifecycle.trackHost({
       async updateTasks(action) {
@@ -69,11 +70,11 @@ for (const failure of ['tasks-changed', 'tasks-unavailable', 'redownload']) {
     }), assert.fail)
     await assert.rejects(install(), error => failure === 'redownload' ? error.redownload : error.preparationFailure === failure)
     assert.equal(await picker.pick(), 'chosen')
-    assert.deepEqual(events, ['install', 'lock', 'unlock', null])
+    assert.deepEqual(events, ['install', 'lock', 'unlock', 'invalidate', null])
     assert.equal(exit.installerOwnsQuit, false)
     retry = true
     await install()
-    assert.deepEqual(events.slice(4), ['install', 'lock', 'close', 'stop'])
+    assert.deepEqual(events.slice(5), ['install', 'lock', 'close', 'stop'])
     assert.equal(exit.installerOwnsQuit, true)
   })
 }

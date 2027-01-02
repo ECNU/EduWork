@@ -16,7 +16,7 @@ const component=(await loadSource('updates.ts'))
  .replace(/import \{ createPortal \} from ['"]react-dom['"];?/,'const {createPortal}=ReactDOM;')
 assert.doesNotMatch(component,/from ['"]react/)
 let policy='stable',state='up_to_date',downloaded=0,scheduled=false
-let content=null,softwareEnabled=true,nativeUI=false,nativeUpdater=false,automaticDownload=false
+let content=null,softwareEnabled=true,nativeUpdater=false,automaticDownload=false
 let nativeDetails={},canToggle=false,failPreviewSwitch=false
 const actions=[]
 const updateActions=()=>actions.filter(action=>action!=='status')
@@ -44,7 +44,7 @@ const server=createServer(async(request,response)=>{
   if(action==='test-complete')state='ready'
   if(action==='schedule-update')scheduled=true
   if(action==='install-update')state='applying'
-  response.setHeader('content-type','application/json');response.end(JSON.stringify({version:'0.3.5-dev.20260912.1',shell:'electron',phase:state,update:{nativeUI,nativeUpdater,...(canToggle?{canToggle:true,userEnabled:softwareEnabled}:{}),...(nativeUI||nativeUpdater?{automaticDownload,installOnQuit:automaticDownload&&state==='ready'}:{}),policies:['stable','development'],state,policy,enabled:softwareEnabled,latestVersion:'0.3.5',downloadedBytes:downloaded,totalBytes:1048576,installOnNextStart:scheduled,...nativeDetails},contentUpdate:content}));return
+  response.setHeader('content-type','application/json');response.end(JSON.stringify({version:'0.3.5-dev.20260912.1',shell:'electron',phase:state,update:{nativeUpdater,...(canToggle?{canToggle:true,userEnabled:softwareEnabled}:{}),...(nativeUpdater?{automaticDownload,installOnQuit:automaticDownload&&state==='ready'}:{}),policies:['stable','development'],state,policy,enabled:softwareEnabled,latestVersion:'0.3.5',downloadedBytes:downloaded,totalBytes:1048576,installOnNextStart:scheduled,...nativeDetails},contentUpdate:content}));return
  }
  response.setHeader('content-type','text/html');response.end(`<html><meta charset="utf-8"><body style="font:14px system-ui;margin:40px;max-width:600px"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script type="module">
  import {createUpdateController,UpdatePanel,UpdateFooter} from '/component.js'
@@ -182,7 +182,7 @@ try {
  await dialog.getByText('配置 r2 · 技能 r3',{exact:true}).waitFor()
  assert.ok(actions.includes('restart-content-update'))
  await page.keyboard.press('Escape')
- nativeUI=false;nativeUpdater=true;softwareEnabled=true;state='up_to_date';content={...content,state:'available',latestRevision:4}
+ nativeUpdater=true;softwareEnabled=true;state='up_to_date';content={...content,state:'available',latestRevision:4}
  await page.reload();await page.getByText('macOS 应用更新',{exact:true}).waitFor()
  await page.getByText('配置与技能更新',{exact:true}).waitFor()
  await page.getByRole('button',{name:'下载内容更新',exact:true}).click()
@@ -199,7 +199,7 @@ try {
  assert.equal(await dialog.isVisible(),true)
  await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'})
  await page.screenshot({path:join(evidence,'mac-software-and-content.png')})
- nativeUI=false;nativeUpdater=true;state='up_to_date';await page.reload()
+ nativeUpdater=true;state='up_to_date';await page.reload()
  const automatic=page.getByRole('checkbox',{name:/自动下载，退出时安装/})
  await automatic.click()
  await page.waitForFunction(()=>document.querySelector('input[type="checkbox"]')?.checked===true)
@@ -228,7 +228,7 @@ try {
  assert.equal(await page.getByRole('link',{name:'查看发行说明'}).getAttribute('href'),'https://example.org/notes')
  assert.equal(await page.getByRole('button',{name:'下载更新',exact:true}).count(),0)
  // The actual React control works by keyboard; only the backend is synthetic.
- canToggle=true;softwareEnabled=true;nativeUI=false;nativeUpdater=false;state='up_to_date';scheduled=false;nativeDetails={};content=null
+ canToggle=true;softwareEnabled=true;nativeUpdater=false;state='up_to_date';scheduled=false;nativeDetails={};content=null
  await page.reload()
  const software=page.getByRole('checkbox',{name:'启用软件更新',exact:false})
  await software.waitFor();assert.equal(await software.isChecked(),true)
@@ -253,7 +253,7 @@ try {
  // Native Electron carrier: software reminders belong to the official
  // indicator/badge; the footer only carries configuration/Skills content.
  await page.close()
- softwareEnabled=true;state='available';nativeDetails={};canToggle=false;nativeUI=false;nativeUpdater=false;scheduled=false
+ softwareEnabled=true;state='available';nativeDetails={};canToggle=false;nativeUpdater=false;scheduled=false
  content={enabled:true,configuration:true,skills:true,policy:'stable',state:'available',configurationRevision:3,skillsRevision:4,latestRevision:6,totalBytes:2048,downloadedBytes:0}
  const desktop=await browser.newPage(),desktopErrors=[];desktop.on('pageerror',e=>desktopErrors.push(e.message))
  await desktop.addInitScript(()=>{window.dshDesktop={protocolVersion:1}})

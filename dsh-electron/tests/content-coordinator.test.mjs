@@ -34,10 +34,16 @@ test('one check exposes both statuses, and software download also starts compati
   assert.equal((await coordinator.action('check-updates')).contentUpdate.state,'available')
   assert.equal((await coordinator.action('download-update')).contentUpdate.state,'downloading')
   resolveDownload();await new Promise(resolve=>setImmediate(resolve))
-  await coordinator.action('restart-content-update');await coordinator.action('restart-content-update')
+  let restartSettled=false
+  const restart=coordinator.action('restart-content-update').then(result=>{restartSettled=true;return result})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(restartSettled,false,'restart-content-update awaits confirmation/restart directly over IPC')
+  assert.equal((await coordinator.action('restart-content-update')).contentUpdate.restarting,true)
   assert.equal((await coordinator.action('status')).contentUpdate.restarting,true)
-  await new Promise(resolve=>setImmediate(resolve));assert.equal(restarts,1)
-  releaseRestart();await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(restarts,1)
+  releaseRestart()
+  const after=await restart
+  assert.equal(after.contentUpdate.restarting,undefined)
   assert.equal((await coordinator.action('status')).contentUpdate.restarting,undefined)
   await coordinator.close();assert.deepEqual(actions,['check-updates','status','download-update','status','status','status','status','close'])
 })
@@ -63,4 +69,20 @@ test('only an explicit check authorizes retrying a previously failed signed revi
   await coordinator.action('check-updates')
   await coordinator.close()
   assert.deepEqual(checks,[{retryFailed:false},{retryFailed:true}])
+})
+
+test('confirmed content restart that closes the coordinator does not read software status after close', async () => {
+  let closed = false
+  const content = { snapshot: () => ({ enabled: true, state: 'ready' }), async close() {} }
+  const software = {
+    async action(action) {
+      if (closed) throw new Error(`unexpected ${action} after close`)
+      return { shell: 'electron', phase: 'idle', update: { enabled: true, state: 'idle' } }
+    },
+    async close() { closed = true },
+  }
+  const coordinator = updateCoordinator({ software, content, version: '0.4.16', onRestart: () => coordinator.close() })
+  const result = await coordinator.action('restart-content-update')
+  assert.equal(closed, true)
+  assert.equal(result.contentUpdate.state, 'ready')
 })

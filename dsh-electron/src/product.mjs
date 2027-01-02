@@ -165,7 +165,10 @@ async function stopDesktopForExit(options) {
     if (!options?.beforeInstall && !options?.keepContentOpen) await directoryPicker.close()
     await stopDesktopServices(options)
   } catch (error) {
-    if (!lifecycle.hostStop && !desktopExit.closing) notifyHostStopping(null)
+    if (!lifecycle.hostStop && !desktopExit.closing) {
+      productUpdateObserver.invalidate()
+      notifyHostStopping(null)
+    }
     throw error
   }
 }
@@ -623,6 +626,10 @@ async function prepareDesktop() {
     }[effectiveKind]
     return new DesktopUpdatePreparationError(effectiveKind, copy, effectiveKind === 'stop-failed' ? redactDiagnostic(error.message) : undefined)
   }
+  const inspectUpdateTasks = async () => {
+    try { return await lifecycle.updateTasks('inspect') }
+    catch (error) { throw toPreparationError(Object.assign(error, { preparationFailure: 'tasks-unavailable' })) }
+  }
   const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
     supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || !!image || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
@@ -640,10 +647,7 @@ async function prepareDesktop() {
           locale: () => getDesktopLocale(),
           feedLayout: settings.installedFeedLayout,
           Coordinator:DesktopUpdateCoordinator,
-          inspectTasks: async () => {
-            try { return await lifecycle.updateTasks('inspect') }
-            catch (error) { throw toPreparationError(Object.assign(error, { preparationFailure: 'tasks-unavailable' })) }
-          },
+          inspectTasks: inspectUpdateTasks,
           confirmInstall: () => confirmQuit(),
           onInstallFailure: state => {
             if (!desktopExit.installerOwnsQuit) return
@@ -681,10 +685,12 @@ async function prepareDesktop() {
         if (located.status === 'found' && (await windowsSourceProcessLister(located.root)()).length) throw Error('安装版正在运行，请先正常退出安装版')
         return inspectPortableSource({ sourceRoot: paths.root, distribution })
       },
-      inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
+      inspectTasks: inspectUpdateTasks, confirm: () => confirmQuit(),
       stop: async active => {
         requireOpenDesktop()
-        await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, keepContentOpen: true })
+        try {
+          await stopDesktopForExit({ beforeInstall: true, requireGraceful: true, activeBeforeConfirmation: active, keepContentOpen: true })
+        } catch (error) { throw toPreparationError(error) }
         requireOpenDesktop()
       },
       launch: (installerPath, installer, intent) => {

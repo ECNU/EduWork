@@ -22,7 +22,7 @@ const hasContentState=(c,state)=>c?.state===state||c?.components?.configuration?
 // settings or the modal never stops a native download or loses its progress.
 export function createUpdateController(service) {
  let view={status:null as any,open:false,statusError:'',error:'',working:'',stopping:null as string|null},timer:any,stopped=false,statusRequest:any,statusRevision=0
- let generation=0
+ let generation=0,runId=0
  const waits=new Set<()=>void>()
  const listeners=new Set<()=>void>()
  const publish=patch=>{
@@ -87,22 +87,26 @@ export function createUpdateController(service) {
   if(stopped||view.stopping)return
   const current=generation
   if(action==='cancel-portable-migration') {
-   try { publish({status:await service(action),error:''}) } catch(e) { publish({error:e.message}) }
+   try {
+    const status=await service(action)
+    if(!stopped&&!view.stopping)publish({status,error:''})
+   } catch(e) { if(!stopped&&!view.stopping)publish({error:e.message}) }
    return
   }
   if(stopped||view.working)return
+  const token=++runId
   const started=Date.now(),working=action==='check-updates'?'checking':action==='download-update'&&view.status?.update?.manualDownload?'opening':action==='download-update'&&!view.status?.update?.migrationMode?'downloading':action.startsWith('use-')?'switching':action.includes('software-updates')?'settings':''
   const restarting=['install-update','install-portable-migration','restart-content-update'].includes(action)
   publish({error:'',working:restarting?'confirming':working})
   try {
    const status=await service(action)
-   if(current!==generation)return
+   if(stopped||view.stopping||token!==runId)return
    publish({status})
    if(!stopped&&timer!==undefined&&activePoll()){clearTimeout(timer);timer=setTimeout(poll,350)}
    if(status.phase==='error'&&!status.update?.error)publish({error:status.message})
    return status
   } catch(e) {
-   if(current!==generation)return
+   if(stopped||view.stopping||token!==runId)return
    const raw=(e?.message??String(e)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/u,'')
    if(e?.name==='TimeoutError'||raw==='The operation was aborted due to timeout')publish({error:'更新操作超时，请重试。'})
    else publish({error:/^(transport failure|failed to fetch|fetch failed|networkerror|load failed)/i.test(raw)?'暂时无法连接桌面服务，请重试。':raw})

@@ -474,3 +474,23 @@ test('an old in-flight read cannot mask the new document first-read failure', as
   newSource.dispose()
   observer.dispose()
 })
+
+test('invalidate forces the next status read to bypass the cached snapshot after a rollback', async () => {
+  const clock = fakeClock()
+  let state = 'ready', reads = 0
+  const observer = createUpdateObserver({
+    readStatus: async () => { reads++; return snapshot(state, { latestVersion: '0.5.2' }) },
+    setTimer: clock.setTimeout, clearTimer: clock.clearTimeout, now: () => 1000,
+  })
+  const off = observer.subscribe(() => {})
+  await clock.advance(0)
+  assert.equal(reads, 1)
+  assert.equal((await observer.status()).update.state, 'ready')
+  assert.equal(reads, 1, 'cached status serves within staleAfter')
+  state = 'available'
+  observer.invalidate()
+  assert.equal((await observer.status()).update.state, 'available')
+  assert.equal(reads, 2)
+  off()
+  observer.dispose()
+})

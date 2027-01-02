@@ -56,11 +56,11 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
       if(action==='download-content-update') {background(content.download());return snapshot()}
       if(action==='restart-content-update') {
         if(content.snapshot().state!=='ready')throw Error('尚无待生效的内容更新')
-        if(!restarting){
-          restarting=true
-          setImmediate(()=>{Promise.resolve(onRestart()).finally(()=>{restarting=false}).catch(()=>{})})
-        }
-        return snapshot()
+        if(restarting)return snapshot()
+        restarting=true
+        try { await onRestart() }
+        finally { restarting=false }
+        return closed?{shell:'electron',version,contentUpdate:content.snapshot()}:snapshot()
       }
       if(action==='use-stable-updates'||action==='use-development-updates') {
         if(switching||content.busy||content.state.pending)throw Error('请先完成当前内容更新再切换渠道')
