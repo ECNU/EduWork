@@ -1,10 +1,15 @@
 name: DSH 0.4 development Runtime
 on:
   pull_request:
-    branches: [integration/dsh-0.4]
+    branches: [integration/dsh-0.4, main]
   push:
     branches: [integration/dsh-0.4]
   workflow_dispatch:
+    inputs:
+      desktop:
+        description: 'Also compile isolated development desktop inputs (Windows and both Mac architectures)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -64,3 +69,52 @@ jobs:
           npm --prefix packages/dsh-external-agents run build
       - name: Verify opt-in state and active entries over three Web launches
         run: node scripts/dsh040/optional-smoke.mjs --runtime dist/dsh040-agents --plugin packages/dsh-auto-approval --plugin packages/dsh-external-agents
+
+  desktop:
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop
+    name: DSH 0.4 desktop inputs (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: core
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Resolve the reviewed development lock
+        id: pinned
+        shell: bash
+        run: |
+          commit=$(node -p "require('./core/third_party/dsh/candidate-v0.4.0-rc.2/LOCK.json').commit")
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "version=0.5.3-dev.$(date -u +%Y%m%d).$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: ${{ steps.pinned.outputs.commit }}
+          path: upstream
+          persist-credentials: false
+      - name: Build the npm Runtime, private clients, Host and Electron shell
+        shell: bash
+        env:
+          DEV_VERSION: ${{ steps.pinned.outputs.version }}
+        run: |
+          node core/scripts/dsh040/desktop-stages.mjs --source-services --upstream upstream \
+            --version "$DEV_VERSION" --workspace "$RUNNER_TEMP/desktop040"
+      - name: Save verification receipts only
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop040-inputs-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/desktop040/receipt.json
+            ${{ runner.temp }}/desktop040/client-build.json
+            ${{ runner.temp }}/desktop040/shell/source-receipt.json

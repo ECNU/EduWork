@@ -13,6 +13,20 @@
 
 ## 编译与启动
 
+### 从当前源码编译开发版组件
+
+在干净检出中，使用上面固定的 Node 和上游源码。将工作目录放在本仓库和上游目录之外，父目录必须存在。下面的示例版本号可换成同格式的开发版号。
+
+```sh
+node scripts/dsh040/desktop-stages.mjs --source-services --upstream ../deepseek-harness --workspace ../desktop040 --version 0.5.3-dev.20270102.1
+```
+
+`--source-services` 从当前 Studio 工作区复制共享服务到独立目录，使用锁定编译器生成媒体模板。它与[指定已安装依赖](DSH-0.4.md)的 `--dependencies` 互斥。检查输出目录里的 `receipt.json`、`client-build.json` 和 `shell/source-receipt.json`，确认产品版本、引擎、两项补丁及 Host 提交。该命令编译 Runtime、内置客户端、Host 和 Electron 壳，不产生用户安装包，不能用于发布。
+
+指向 main 和 0.4 集成分支的 PR 均运行 Ubuntu、Windows 的 Web 验证。手动运行 [DSH 0.4 development Runtime](../.github/workflows/validate-dsh040.yml) 时，勾选 `desktop` 可加跑 Windows、Mac ARM 和 Intel 的组件编译。只上传检查回执，公版默认构建不受影响。
+
+### 单独检查 Electron 启动
+
 在仓库根目录执行。下面使用 `dist/tools040` 作为桌面工具目录，请先将 desktop-probe 的 package.json 和 package-lock.json 复制到这个新目录。将 `upstream` 和 `path/to/electron` 替换为源码和可执行文件的实际路径。其余输出目录应为新路径。
 
 ```sh
