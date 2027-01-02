@@ -259,7 +259,13 @@ export class DataImporter {
     // otherwise identical child under a different parent.
     if (known) row.scopedKey = scopedKey
     const targetId = known ? saved : id
-    if (row.owner && this.registry.resolveBySession && !seenInRoot?.has(targetId)) {
+    // Two homes can hold snapshots of one project, or distinct projects
+    // sharing both a directory and a session id. Compare the original ids
+    // before consulting a registry that may have remapped them on import.
+    const previousOwner = seenInRoot.get(targetId)
+    if (row.owner && previousOwner !== undefined) {
+      if (previousOwner !== row.owner.id) return
+    } else if (row.owner && this.registry.resolveBySession) {
       const local = this.registry.resolveBySession(targetId)
       if (local ? local.id !== (ledger[row.owner.key] ?? row.owner.id) : !known) return
     }
@@ -287,7 +293,7 @@ export class DataImporter {
   // A child may sort before its parent. Resolve both directions within one
   // source home before writing any log, without retaining the event corpus.
   async *planImports(records, ledger) {
-    const seenInRoot = new Set()
+    const seenInRoot = new Map()
     for (const batch of Map.groupBy(records, row => row.sourceHome).values()) {
       const ids = new Map(batch.map(row => [row.header.id, row.header.id]))
       const prior = new Set(Object.keys(ledger).map(key => key.slice(0, key.lastIndexOf(':'))))
@@ -326,7 +332,7 @@ export class DataImporter {
       for (const row of batch.sort((a, b) => (b.order ?? -1) - (a.order ?? -1))) {
         yield { row, ids }
         const resolved = ids.get(row.header.id)
-        if (!row.error && resolved) seenInRoot.add(resolved)
+        if (!row.error && resolved && row.owner) seenInRoot.set(resolved, row.owner.id)
       }
     }
   }

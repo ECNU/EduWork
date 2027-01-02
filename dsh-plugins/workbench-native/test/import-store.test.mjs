@@ -155,10 +155,10 @@ async function importHistory(f) {
   return [job.imported, job.skipped, job.conflicts]
 }
 
-async function sourceProject({ legacy, shared, store }, version, sessionIds, global = {}) {
+async function sourceProject({ legacy, shared, store }, version, sessionIds, global = {}, owner = 'original') {
   const times = { createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString() }
   const project = { ...times, title: 'same', sessionIds }
-  const tables = { workspaces: { original: project } }
+  const tables = { workspaces: { [owner]: project } }
   if (version === 2) project.path = shared
   else {
     project.defaultEnvironmentId = 'env'
@@ -166,7 +166,7 @@ async function sourceProject({ legacy, shared, store }, version, sessionIds, glo
   }
   await writeFile(join(legacy, 'storages/workspace.json'), JSON.stringify({
     unit: { name: 'workspace', version }, tables,
-    global: { initialized: true, workspaceIds: ['original'], ...global },
+    global: { initialized: true, workspaceIds: [owner], ...global },
   }))
   for (const id of sessionIds) await writeSession(store.persistence, shared, id)
 }
@@ -505,9 +505,15 @@ test('a partial permanent deletion reports only survivors and can be retried fro
   })
 })
 
-test('dual-home source skips retained older snapshots without duplicating sessions or workspaces on DSH 0.4', { skip: !runtime }, async t => {
+for (const { label, same, equal, reverse, readers } of [
+  { label: 'skips a retained snapshot of the same workspace', same: true },
+  { label: 'keeps a prefix log archived in another workspace' },
+  { label: 'keeps identical logs independent across workspaces', equal: true },
+  { label: 'preserves the newer archive when the older project is active', reverse: true },
+  { label: 'attaches each copy alongside its own workspace sessions', readers: true },
+]) test(`dual-home import ${label}`, { skip: !runtime }, async t => {
   await withRegistry(t, async f => {
-    const { registry, source, shared, home, persistence } = f
+    const { registry, source, shared, persistence } = f
     if (!registry.environments) return t.skip('multi-directory workspaces require DSH 0.4')
     const electron = join(source, 'data/eduwork-electron/dsh')
     const wails = join(source, 'data/eduwork-wails/dsh')
@@ -516,14 +522,32 @@ test('dual-home source skips retained older snapshots without duplicating sessio
     const eStore = await openImportStore(join(electron, 'sessions'))
     const wStore = await openImportStore(join(wails, 'sessions'))
     try {
-      await sourceProject({ legacy: electron, shared, store: eStore }, 3, ['snap'])
-      const log = await eStore.persistence.open('snap', 'append')
-      try { await log.append([{ type: 'session/title', seq: 1, time: 200, data: { title: 'newer', messageSeqs: [], source: { kind: 'user' } } }]); await log.flush() }
-      finally { await log.close() }
-      await sourceProject({ legacy: wails, shared, store: wStore }, 2, ['snap'])
-      assert.deepEqual(await importHistory({ home, source, persistence, registry }), [1, 1, 0])
-      assert.equal(registry.list().length, 1)
-      assert.deepEqual((await persistence.list()).map(r => r.header.id), ['snap'])
+      await sourceProject({ legacy: electron, shared, store: eStore }, 3, readers ? ['snap', 'a'] : ['snap'],
+        { archivedSessionIds: reverse ? ['snap'] : [] })
+      if (!equal) {
+        const log = await eStore.persistence.open('snap', 'append')
+        try { await log.append([{ type: 'session/title', seq: 1, time: 200, data: { title: 'newer', messageSeqs: [], source: { kind: 'user' } } }]); await log.flush() }
+        finally { await log.close() }
+      }
+      await sourceProject({ legacy: wails, shared, store: wStore }, 2, readers ? ['snap', 'b'] : ['snap'],
+        { archivedSessionIds: reverse ? [] : ['snap'] }, same ? 'original' : 'other')
+      const total = readers ? 4 : 2
+      assert.deepEqual(await importHistory(f), same ? [1, 1, 0] : [total, 0, 1])
+      const first = registry.resolveBySession('snap')
+      const second = registry.list().find(p => p !== first)
+      const copy = second?.sessionIds[0]
+      if (!same) assert.match(copy, /^session-import-/)
+      const check = async () => {
+        assert.equal(registry.list().length, same ? 1 : 2)
+        assert.deepEqual(first.sessionIds, readers ? ['snap', 'a'] : ['snap'])
+        if (!same) assert.deepEqual(second.sessionIds, readers ? [copy, 'b'] : [copy])
+        const expected = [...first.sessionIds, ...(second?.sessionIds ?? [])]
+        assert.deepEqual((await persistence.list()).map(r => r.header.id).sort(), expected.sort())
+        assert.deepEqual(registry.archivedSessionIds, same ? [] : [reverse ? 'snap' : copy])
+      }
+      await check()
+      assert.deepEqual(await importHistory(f), [0, total, 0])
+      await check()
     } finally { await eStore.close(); await wStore.close() }
   })
 })
